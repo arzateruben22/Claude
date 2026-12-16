@@ -211,8 +211,8 @@
   var paintRefHint = function () {
     if (!refHint) return;
     var c = refInput.value.trim().toUpperCase();
-    refHint.textContent = !c ? "A friend’s code takes $15 off your first visit."
-      : referralCode() ? "✓ $15 off your first visit"
+    refHint.textContent = !c ? "A friend’s code takes $" + REF_OFF + " off your first visit."
+      : referralCode() ? "✓ $" + REF_OFF + " off your first visit"
       : (rw && c === rw.refCode()) ? "That’s your own code: share it with a friend instead."
       : "Codes look like GLOW-AB12.";
     refHint.classList.toggle("is-ok", !!referralCode());
@@ -366,7 +366,7 @@
      member     a member's 15% off the rest of the visit (also counts as the one discount)
      A reward picked by hand wins; otherwise the member discount, a friend's code,
      the welcome, then the birthday treat apply by themselves. */
-  var REF_OFF = 15;
+  var REF_OFF = window.LumevinaPromos ? window.LumevinaPromos.referralOff() : 15;   /* $25 through Jan 31 2027 (js/site-config.js) */
   var rewardChoice = null;   /* null = pick for me; "none" = no reward this time */
   var isFacial = function (s) { var m = MENU && MENU.get ? MENU.get(s.id) : null; return !!m && m.sector === "facials"; };
   var referralCode = function () {
@@ -2365,7 +2365,7 @@
       var code = refInput.value.trim().toUpperCase();
       if (firstVisit && code && rw && code !== rw.refCode() && usedReward === "referral") {
         refNoteEl.textContent = "✉ Referral code " + code +
-          " applied: $" + REF_OFF + " off this first facial, and your friend gets $15 in Glow Points once it's done.";
+          " applied: $" + REF_OFF + " off this first facial, and your friend gets $" + REF_OFF + " in Glow Points once it's done.";
         refNoteEl.hidden = false;
       } else {
         refNoteEl.hidden = true;

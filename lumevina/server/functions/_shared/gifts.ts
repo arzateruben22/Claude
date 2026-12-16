@@ -37,7 +37,7 @@ export async function issueGift(db: any, g: NewGift) {
     const row = {
       code: newCode(),
       kind: g.kind === "service" ? "service" : "value",
-      label: g.kind === "service" ? clip(g.label, 120) ?? "One treatment" : "Any treatment",
+      label: g.kind === "service" ? clip(g.label, 120) ?? "One treatment" : clip(g.label, 120) ?? "Any treatment",   // a value certificate may carry its own label (the holiday bonus)
       service_id: g.kind === "service" ? clip(g.serviceId, 80) : null,
       amount_cents: g.amountCents,
       balance_cents: g.amountCents,

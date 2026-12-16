@@ -310,13 +310,15 @@
     { id: "where", k: /where|address|locat|park|direction|arriv|get there/, a: function () {
       return "Lumevina Aesthetics Spa is in Woodland Hills, CA. You’ll find the exact address in your appointment confirmation email. Free street parking is available in front of the building or along either side of the building; please avoid parking in the building’s lot. When you arrive, press Call on the intercom and check in at the front desk. Then make yourself comfortable in the downstairs lobby and enjoy complimentary coffee, tea, or water while you wait."; } },
     { id: "refer", k: /\brefer|referral|invite a friend|friend'?s code|code from (a|my) friend|share my code/, a: function () {
-      return "Give $15, get $15: share your link from Glow Rewards. A friend who creates a free profile through it gets $15 off their first full-price facial booked online, and you get $15 in Glow Points once their visit is done. Got a friend’s code? Enter it when you book that first facial."; },
+      var P = window.LumevinaPromos, n = "$" + (P ? P.referralOff() : 15), hol = P && P.referralHoliday() ? " (the holiday amount, through January 31)" : "";
+      return "Give " + n + ", get " + n + hol + ": share your link from Glow Rewards. A friend who creates a free profile through it gets " + n + " off their first full-price facial booked online, and you get " + n + " in Glow Points once their visit is done. Got a friend’s code? Enter it when you book that first facial."; },
       acts: [["Book", "book"]] },
     { id: "school", k: /\bcourses?\b|\bclass(es)?\b|skin school|teach me|\blessons?\b|tutorial|masterclass/, a: function () {
       return "Skin School is Evelyn’s online course: 40 lessons in three levels, built on the products you already own. You read their labels, sort them into what stays, what goes and what waits, and leave with a morning and evening routine you can explain. Three lessons are free, with nothing to sign up for. The full course is $99 once for the first group of up to 20, with one live class with Evelyn."; },
       acts: [["Try the free case", "go:skin-school/"], ["See all 40 lessons", "go:skin-school/course/"]] },
     { id: "gift", node: "gift", k: /gift|certificate|present for/, a: function () {
-      return "Gift certificates come in $50, $100, $200, $400 or any amount you choose, and go toward any treatment. Use the balance toward your treatment: any remaining amount stays on the gift certificate, and you can pay the difference if your treatment costs more."; },
+      var P = window.LumevinaPromos, bonus = P && P.giftBonusOn() ? " Holiday bonus: give $200 or more on the website by December 31 and you get a $25 certificate for yourself, to use January 1 to March 31." : "";
+      return "Gift certificates come in $50, $100, $200, $400 or any amount you choose, and go toward any treatment. Use the balance toward your treatment: any remaining amount stays on the gift certificate, and you can pay the difference if your treatment costs more." + bonus; },
       acts: [["Send a gift", "#gift"]] },
     { id: "deposit", node: "cancel", k: /deposit|refund/, a: function () {
       return depositLine() +

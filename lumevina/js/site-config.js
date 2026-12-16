@@ -154,6 +154,40 @@
   }
 })();
 
+/* The holiday promos (Dec 2026), decided by the day in Los Angeles. The same dates and amounts as
+   server/functions/_shared/promos.ts: change both together. The server decides what's charged; this
+   only keeps the words on the page in step.
+     Give $25, get $25   through Jan 31 2027 (normally $15 and $15 in points)
+     Holiday gift bonus  through Dec 31 2026: $200+ in gift certificates online, a $25 bonus certificate for the buyer
+   On the page: [data-promo-amt="referral"] shows the friend's amount ("$25" or "$15"), and
+   [data-promo-show="referral-holiday" | "gift-bonus"] shows only while that promo runs. */
+(function () {
+  var REFERRAL_UNTIL = "2027-01-31", GIFT_UNTIL = "2026-12-31";
+  var laDay = function (ms) {
+    try {
+      return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" })
+        .format(new Date(ms == null ? Date.now() : ms));
+    } catch (e) { return new Date(ms == null ? Date.now() : ms).toISOString().slice(0, 10); }
+  };
+  var P = window.LumevinaPromos = {
+    laDay: laDay,
+    referralHoliday: function (ms) { return laDay(ms) <= REFERRAL_UNTIL; },
+    referralOff: function (ms) { return P.referralHoliday(ms) ? 25 : 15; },         /* dollars off the friend's first facial */
+    referralBonus: function (ms) { return P.referralHoliday(ms) ? 500 : 300; },     /* Glow Points for the client who shared */
+    referralUntil: "January 31",
+    giftBonusOn: function (ms) { return laDay(ms) <= GIFT_UNTIL; },
+    giftBonus: { min: 200, amount: 25, until: "December 31", use: "January 1 – March 31, 2027" },
+    on: function (name) { return name === "referral-holiday" ? P.referralHoliday() : name === "gift-bonus" ? P.giftBonusOn() : false; }
+  };
+  var paint = function () {
+    var amt = document.querySelectorAll('[data-promo-amt="referral"]');
+    for (var i = 0; i < amt.length; i++) amt[i].textContent = "$" + P.referralOff();
+    var show = document.querySelectorAll("[data-promo-show]");
+    for (var j = 0; j < show.length; j++) show[j].hidden = !P.on(show[j].getAttribute("data-promo-show"));
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", paint); else paint();
+})();
+
 /* The home page always opens at the top (Dec 7 2026): a refresh, or coming back to it, starts at the opening photo
    instead of wherever the page was left. Plain section addresses (#shop, #services…) are dropped on a refresh;
    private links that do something (#form=…, ?intake=1, a booking's manage link) are left alone. */

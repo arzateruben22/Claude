@@ -14,13 +14,13 @@
 import { CATALOG } from "./catalog.ts";
 import { esc, money, page, sendEmail } from "./mail.ts";
 import { getContact, norm } from "./contacts.ts";
-import { addPoints, balance, blocksCents, blocksUnder, earn, REFERRAL_BONUS } from "./points.ts";
+import { addPoints, balance, blocksCents, blocksUnder, earn, referralBonusPoints, referralOffCents } from "./points.ts";
 import { covers, excluded, extrasFor, memberFor, PLANS } from "./membership.ts";
 import { fmtWhen, names } from "./bookings.ts";
 import { notifyOwner } from "./notify.ts";
 import { productTax, taxRate } from "./tax.ts";
 
-const FLASH_OFF = 0.10, REFERRAL_OFF_CENTS = 1500;
+const FLASH_OFF = 0.10;
 
 export type VisitInput = {
   services?: string[]; products?: { id: string; qty: number }[]; tip_cents?: number; discount_cents?: number;
@@ -55,7 +55,8 @@ export async function quoteVisit(db: any, b: any, input: VisitInput) {
   const procell = services.filter((id: string) => excluded(id)).reduce((a: number, id: string) => a + (CATALOG[id]?.price_cents ?? 0), 0);
   let extrasOn = false;
   if (memberExtras && svc > procell && extrasFor(m) > 0) { const off = Math.round((svc - procell) * extrasFor(m)); lines.push({ label: "Member 15% off the rest of the visit", cents: -off }); svc -= off; extrasOn = off > 0; }
-  if (b.referral_code && svc > 0) { const off = Math.min(REFERRAL_OFF_CENTS, svc); lines.push({ label: `A friend's code (${b.referral_code})`, cents: -off }); svc -= off; }
+  // a friend's code: what was promised when it was booked (its reward_cents), else the amount on its booking date
+  if (b.referral_code && svc > 0) { const off = Math.min(b.reward === "referral" && Number(b.reward_cents) > 0 ? Number(b.reward_cents) : referralOffCents(b.created_at), svc); lines.push({ label: `A friend's code (${b.referral_code})`, cents: -off }); svc -= off; }
   // the reward chosen when booking (one per visit)
   if ((b.reward === "welcome" || b.reward === "birthday") && b.reward_cents > 0 && svc > 0) {
     const off = Math.min(b.reward_cents, svc);
@@ -162,7 +163,9 @@ export async function completeVisit(db: any, b: any, input: VisitInput, pay: { m
     if (!c.last_visit || b.date > c.last_visit) patch.last_visit = b.date;
     if (c.referred_by && !c.referral_credited) {
       const { data: friend } = await db.from("contacts").select("email").eq("ref_code", c.referred_by).maybeSingle();
-      if (friend) await addPoints(db, friend.email, REFERRAL_BONUS, `${b.guest_name || "A friend"}'s first visit (your link): $15 in points`, { booking_id: b.id });
+      // the amount on the friend's booking date: 500 ($25) for a booking made by Jan 31 2027, else 300 ($15)
+      const pts = referralBonusPoints(b.created_at);
+      if (friend) await addPoints(db, friend.email, pts, `${b.guest_name || "A friend"}'s first visit (your link): $${pts / 20} in points`, { booking_id: b.id });
       patch.referral_credited = true;
     }
     await db.from("contacts").update(patch).eq("email", email);

@@ -27,7 +27,7 @@ import { esc, money, page, sendEmail } from "./mail.ts";
 import { notifyOwner } from "./notify.ts";
 import { sendSMS } from "./sms.ts";
 import { getContact, norm, upsertContact } from "./contacts.ts";
-import { addPoints, BIRTHDAY_BASE, BIRTHDAY_FACIAL, birthdayAvailable, earn, REFERRAL_OFF_CENTS, useReward, WELCOME_CENTS, WELCOME_MIN_CENTS, welcomeAvailable } from "./points.ts";
+import { addPoints, BIRTHDAY_BASE, BIRTHDAY_FACIAL, birthdayAvailable, earn, referralOffCents, useReward, WELCOME_CENTS, WELCOME_MIN_CENTS, welcomeAvailable } from "./points.ts";
 import { BANK_CAP, covers, excluded, extrasFor, isLive, memberFor, PLANS } from "./membership.ts";
 import { chargeOnFile, stripe } from "./stripe.ts";
 import { buffersFor, depositCents, loadServiceSettings } from "./service-settings.ts";
@@ -164,7 +164,7 @@ export async function priceVisit(db: any, o: { services: string[]; date: string;
       const { data: owner } = await db.from("contacts").select("email").eq("ref_code", code).maybeSingle();
       const { count } = await db.from("bookings").select("id", { count: "exact", head: true })
         .eq("guest_email", norm(o.email)).in("status", ["held", "completed", "no_show"]);
-      if (owner && owner.email !== norm(o.email) && !count) { referral = code; reward = "referral"; rewardCents = Math.min(REFERRAL_OFF_CENTS, total); }
+      if (owner && owner.email !== norm(o.email) && !count) { referral = code; reward = "referral"; rewardCents = Math.min(referralOffCents(), total); }   // $25 through Jan 31 2027 (./promos.ts)
     }
     if (!reward && (want === "welcome" || !want) && welcomeAvailable(c) && total >= WELCOME_MIN_CENTS) { reward = "welcome"; rewardCents = Math.min(WELCOME_CENTS, total); }
     if (!reward && (want === "birthday" || !want) && birthdayAvailable(c, o.date) && services.includes(BIRTHDAY_FACIAL) && !m) {   // not for members: they have their own perks

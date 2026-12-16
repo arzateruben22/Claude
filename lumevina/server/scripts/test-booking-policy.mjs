@@ -338,6 +338,73 @@ await test("a new booking 6 hours away is refused as too soon", async () => {
   assert.equal(r.j.reason, "time", JSON.stringify(r.j));
 });
 
+console.log("\nHoliday promos (Dec 2026)");
+const PR = await import("../functions/_shared/promos.ts");
+const V = await import("../functions/_shared/visits.ts");
+const O = await import("../functions/_shared/orders.ts");
+const laNoon = (day) => Date.parse(day + "T12:00:00-08:00");
+await test("Give $25, get $25 through Jan 31 2027 (LA), then $15 and 300 points again", async () => {
+  assert.equal(PR.referralOffCents(laNoon("2026-12-16")), 2500);
+  assert.equal(PR.referralBonusPoints(laNoon("2026-12-16")), 500);
+  assert.equal(PR.referralOffCents(Date.parse("2027-01-31T23:30:00-08:00")), 2500);    // the last evening still counts
+  assert.equal(PR.referralOffCents(Date.parse("2027-02-01T00:30:00-08:00")), 1500);    // the next morning in LA doesn't
+  assert.equal(PR.referralBonusPoints(laNoon("2027-02-01")), 300);
+  assert.equal(PR.referralOffCents("2027-02-01T07:59:00Z"), 2500);                    // still Jan 31 in Los Angeles
+});
+await test("a visit takes off what its booking promised: $25 booked in January stays $25 in February", async () => {
+  const db = makeDb({ bookings: [] }); globalThis.__db = db;
+  const base = { guest_email: "friend@example.com", services: ["lumevina-custom-facial"], referral_code: "GLOW-AB12", membership_id: null, flash: false };
+  const line = (q) => q.lines.find((l) => /friend's code/.test(l.label));
+  const promised = await V.quoteVisit(db, { ...base, reward: "referral", reward_cents: 2500, created_at: "2027-01-20T18:00:00Z" }, {});
+  assert.equal(line(promised).cents, -2500);
+  const older = await V.quoteVisit(db, { ...base, reward: null, reward_cents: 0, created_at: "2026-11-20T18:00:00Z" }, {});
+  assert.equal(line(older).cents, -2500, "an older booking without the amount stored: decided by its booking date (Nov 20 is inside the holiday window)");
+  const later = await V.quoteVisit(db, { ...base, reward: null, reward_cents: 0, created_at: "2027-02-10T18:00:00Z" }, {});
+  assert.equal(line(later).cents, -1500);
+});
+await test("gift bonus: $25 for $200+ in certificates by Dec 31 (LA); nothing for $150, nothing after", async () => {
+  assert.equal(PR.giftBonusCents(20000, laNoon("2026-12-16")), 2500);
+  assert.equal(PR.giftBonusCents(15000, laNoon("2026-12-16")), 0);
+  assert.equal(PR.giftBonusCents(40000, Date.parse("2026-12-31T23:30:00-08:00")), 2500);
+  assert.equal(PR.giftBonusCents(40000, laNoon("2027-01-01")), 0);
+});
+const giftOrder = (over = {}) => ({
+  id: "o1", status: "pending", email: "buyer@example.com", name: "Maya Lopez", items: [], source: "web", delivery: "email",
+  gifts: [{ amount_cents: 20000, recipient_name: "Ana", recipient_email: "ana@example.com", to_buyer: false, message: null, send_date: null }],
+  subtotal_cents: 20000, shipping_cents: 0, tax_cents: 0, created_at: new Date().toISOString(), ...over,
+});
+const session = { metadata: { order_id: "o1" }, payment_intent: "pi_gift1", amount_total: 20000, total_details: {}, customer_details: { name: "Maya Lopez", email: "buyer@example.com" } };
+const giftDb = (order) => { const db = makeDb({ orders: [order], gift_cards: [], contacts: [], rewards_ledger: [] }); globalThis.__db = db; net.emails.length = 0; return db; };
+const onIfOpen = (n) => PR.laDay() <= PR.GIFT_BONUS_UNTIL ? n : 0;   // the bonus runs through Dec 31 2026; after that, none
+await test("a $200 gift order online issues one bonus certificate to the buyer (once, even if the webhook comes twice)", async () => {
+  const db = giftDb(giftOrder());
+  await O.fulfillOrder(db, session);
+  await O.fulfillOrder(db, session);                                   // a retried webhook: the order is already claimed
+  const bonus = db.tables.gift_cards.filter((c) => c.label === PR.GIFT_BONUS_LABEL);
+  assert.equal(bonus.length, onIfOpen(1));
+  if (bonus.length) {
+    assert.equal(bonus[0].amount_cents, 2500);
+    assert.equal(bonus[0].buyer_email, "buyer@example.com");
+    assert.equal(bonus[0].deliver_to_buyer, true);
+    assert.equal(db.tables.gift_cards.length, 2, "the gift itself and the bonus");
+  }
+});
+await test("no bonus for a $150 order, an order made after Dec 31, or a studio sale", async () => {
+  for (const o of [giftOrder({ gifts: [{ amount_cents: 15000, recipient_name: "Ana", recipient_email: "ana@example.com", to_buyer: false }], subtotal_cents: 15000 }),
+                   giftOrder({ created_at: "2027-01-01T20:00:00Z" }),
+                   giftOrder({ source: "studio" })]) {
+    const db = giftDb(o);
+    await O.fulfillOrder(db, session);
+    assert.equal(db.tables.gift_cards.filter((c) => c.label === PR.GIFT_BONUS_LABEL).length, 0, JSON.stringify({ src: o.source, at: o.created_at, g: o.gifts[0].amount_cents }));
+  }
+});
+await test("a bonus already on this payment is never issued again", async () => {
+  const db = giftDb(giftOrder());
+  db.tables.gift_cards.push({ code: "LUM-AAAA-BBBB", label: PR.GIFT_BONUS_LABEL, stripe_payment_intent: "pi_gift1", amount_cents: 2500, balance_cents: 2500 });
+  await O.fulfillOrder(db, session);
+  assert.equal(db.tables.gift_cards.filter((c) => c.label === PR.GIFT_BONUS_LABEL).length, 1);
+});
+
 console.error = quiet;
 console.log(`\n${passed} passed, ${failed} failed\n`);
 process.exit(failed ? 1 : 0);

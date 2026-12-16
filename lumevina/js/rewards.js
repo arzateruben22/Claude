@@ -11,7 +11,8 @@
                 100 points = $5 off. Points earned before the change keep their
                 old value (100 = $10): they're held as "legacy" points and
                 spent first.
-   Referrals    Give $15, get $15: a friend who creates a profile through a
+   Referrals    Give $15, get $15 ($25 and $25 through Jan 31 2027: LumevinaPromos,
+                js/site-config.js): a friend who creates a profile through a
                 referral link gets $15 off their first full-price facial
                 booked online; the client who shared it gets $15 in Glow Points
                 (300 points) once that visit is done.
@@ -42,8 +43,9 @@
   var BLOCK_POINTS = 100;        /* one reward block…                         */
   var BLOCK_VALUE = 5;           /* …is worth $5 off                          */
   var LEGACY_BLOCK_VALUE = 10;   /* points earned before Nov 30 2026 keep $10 */
-  var REFERRAL_BONUS = 300;      /* $15 in Glow Points                        */
-  var REFERRAL_OFF = 15;         /* the friend's $15 off a first facial       */
+  var PROMO = window.LumevinaPromos;
+  var REFERRAL_BONUS = PROMO ? PROMO.referralBonus() : 300;   /* $15 in Glow Points ($25 = 500 through Jan 31 2027) */
+  var REFERRAL_OFF = PROMO ? PROMO.referralOff() : 15;        /* the friend's $15 off a first facial ($25 then)     */
   var WELCOME_OFF = 10, WELCOME_MIN = 75;            /* $10 off a $75+ booking or order */
   var BIRTHDAY_SHOP_OFF = 10, BIRTHDAY_SHOP_MIN = 40;   /* $10 off skincare over $40       */
   /* the birthday treat (Dec 3 2026): a free add-on, dermaplaning, with a full-price Custom Facial: the Custom Facial + Dermaplaning at the Custom Facial's price */
@@ -201,7 +203,7 @@
     return (live ? location.origin + location.pathname : SITE + "/") + "?ref=" + encodeURIComponent(data.refCode);
   };
   var shareText = function () {
-    return "I love my facials at Lumevina Aesthetics Spa in Woodland Hills. Use my code " + data.refCode + " for $15 off your first facial, after you create your free profile:";
+    return "I love my facials at Lumevina Aesthetics Spa in Woodland Hills. Use my code " + data.refCode + " for $" + REFERRAL_OFF + " off your first facial, after you create your free profile:";
   };
   var share = function (statusEl) {
     var url = shareLink(), text = shareText(), all = text + " " + url;
@@ -214,7 +216,7 @@
     };
     if (navigator.share) {
       navigator.share({ title: "Lumevina Aesthetics Spa", text: text, url: url }).then(function () {
-        say("Sent. They get $15 off their first facial, and you get $15 in Glow Points when it's done.");
+        say("Sent. They get $" + REFERRAL_OFF + " off their first facial, and you get $" + REFERRAL_BONUS / 20 + " in Glow Points when it's done.");
       }, function (e) { if (!(e && e.name === "AbortError")) copy(); });
     } else copy();
   };

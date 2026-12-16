@@ -8,6 +8,7 @@
 
 // deno-lint-ignore-file no-explicit-any
 import { issueGift } from "./gifts.ts";
+import { GIFT_BONUS_LABEL, giftBonusCents } from "./promos.ts";
 import { consultPaid, isConsultItem } from "./consults.ts";
 import { esc, infoBox, money, page, sendEmail } from "./mail.ts";
 import { pickupBlock, shortLabel } from "./pickup.ts";
@@ -54,13 +55,14 @@ const shipEstimate = () => `It ships from the spa by ${bizDay(2)}, and most orde
 const today = () => new Date().toISOString().slice(0, 10);
 
 /** The certificate email: to the recipient, or to the buyer when it's theirs to hand over. */
-export async function emailGift(card: { code: string; amount_cents: number; recipient_name: string | null; recipient_email: string | null; buyer_email: string | null; message: string | null; deliver_to_buyer: boolean; kind?: string; label?: string | null }, fromName: string) {
+export async function emailGift(card: { code: string; amount_cents: number; recipient_name: string | null; recipient_email: string | null; buyer_email: string | null; message: string | null; deliver_to_buyer: boolean; kind?: string; label?: string | null }, fromName: string, bonus = false) {
   const to = card.deliver_to_buyer ? card.buyer_email : card.recipient_email;
   if (!to) return false;
   const hi = card.recipient_name ? `Hi ${esc(card.recipient_name)},` : "Hi,";
   const body =
     `<p style="font-size:15px;line-height:1.5">${hi}</p>` +
-    `<p style="font-size:15px;line-height:1.5">${card.deliver_to_buyer ? "Here's the gift certificate you bought, ready to give." : `${esc(fromName || "Someone")} sent you a gift of glow.`}</p>` +
+    `<p style="font-size:15px;line-height:1.5">${bonus ? "Thank you for giving the gift of glow this season. Here's a little something for you: a holiday bonus certificate, to use on your own visit between January 1 and March 31, 2027."
+      : card.deliver_to_buyer ? "Here's the gift certificate you bought, ready to give." : `${esc(fromName || "Someone")} sent you a gift of glow.`}</p>` +
     (card.message ? `<p style="font-size:15px;line-height:1.5;padding:12px 14px;background:#fff;border-left:2px solid #9A8E82;border-radius:0 8px 8px 0">${esc(card.message)}</p>` : "") +
     // the certificate itself: the same sandy pearl as the one on the website
     `<div style="margin:18px 0 16px;padding:18px 20px;background:#F2E2D9;border:1px solid #E6CDBF;border-radius:16px">` +
@@ -69,7 +71,7 @@ export async function emailGift(card: { code: string; amount_cents: number; reci
     `<p style="margin:4px 0 0;font-size:15px">${card.kind === "service" ? `One ${esc(card.label ?? "treatment")}, on the house` : `${money(card.amount_cents)} toward any treatment`}.</p>` +
     `</div>` +
     `<p style="font-size:14px;line-height:1.5;color:#403D39">Book your visit${site() ? ` at <a href="${esc(site())}#services" style="color:#171717">${esc(site().replace(/^https?:\/\//, ""))}</a>` : ""}, and show this code at your visit. Anything left stays on it for next time; if the visit costs more, you pay only the difference.</p>`;
-  return sendEmail(to, card.deliver_to_buyer ? "Your Lumevina Aesthetics Spa gift certificate" : "A gift for you from Lumevina Aesthetics Spa", page("A gift of glow", body));
+  return sendEmail(to, bonus ? "Your holiday bonus from Lumevina Aesthetics Spa" : card.deliver_to_buyer ? "Your Lumevina Aesthetics Spa gift certificate" : "A gift for you from Lumevina Aesthetics Spa", page(bonus ? "A thank-you from us" : "A gift of glow", body));
 }
 
 export async function fulfillOrder(db: any, session: any): Promise<string> {
@@ -125,7 +127,26 @@ export async function fulfillOrder(db: any, session: any): Promise<string> {
       }
     } catch (e) { console.error("gift", e); }
   }
-  if (codes.length) await db.from("orders").update({ gift_codes: codes }).eq("id", id);
+  // the holiday bonus (Dec 2026, ./promos.ts): $200+ in certificates bought online by Dec 31 brings the buyer a $25
+  // certificate of their own. Once per order: only the delivery that claimed the order above gets here, and a bonus
+  // already on this payment is never issued again.
+  let bonusCode: string | null = null;
+  const giftTotal = order.gifts.reduce((s: number, g: any) => s + Number(g.amount_cents || 0), 0);
+  const bonusCents = order.source === "studio" ? 0 : giftBonusCents(giftTotal, order.created_at);
+  if (bonusCents && codes.length) {
+    try {
+      const { data: had } = pi ? await db.from("gift_cards").select("code").eq("stripe_payment_intent", pi).eq("label", GIFT_BONUS_LABEL).limit(1) : { data: [] };
+      if (!had?.length) {
+        const card = await issueGift(db, {
+          amountCents: bonusCents, recipientName: name || undefined, recipientEmail: order.email, buyerEmail: order.email,
+          deliverToBuyer: true, source: "sale", paymentIntent: pi ?? undefined, label: GIFT_BONUS_LABEL,
+        });
+        bonusCode = card.code;
+        if (await emailGift(card, name, true)) await db.from("gift_cards").update({ delivered_at: new Date().toISOString() }).eq("code", card.code);
+      }
+    } catch (e) { console.error("gift bonus", e); }
+  }
+  if (codes.length) await db.from("orders").update({ gift_codes: bonusCode ? [...codes, bonusCode] : codes }).eq("id", id);
 
   // the Personalized Skin Consultation: its row, the client's "what happens next", Evelyn's phone
   const consult = order.items.some((i: any) => isConsultItem(i.id));
@@ -152,6 +173,7 @@ export async function fulfillOrder(db: any, session: any): Promise<string> {
   const lines = [
     ...order.items.map((i: any) => [i.kind ? i.name : `${i.name} × ${i.qty}`, (i.price_cents < 0 ? "−" : "") + money(Math.abs(i.price_cents * i.qty))]),
     ...order.gifts.map((g: any, k: number) => [`Gift certificate${g.recipient_name ? " for " + g.recipient_name : ""}${codes[k] && g.to_buyer ? " · " + codes[k] : ""}`, money(g.amount_cents)]),
+    ...(bonusCode ? [[`Holiday bonus certificate for you, ${money(bonusCents)} (Jan 1 – Mar 31, 2027) · ${bonusCode}`, "Free"]] : []),
     ...(order.delivery === "ship" ? [["Shipping", shipping ? money(shipping) : "Free"]] : []),
     ...(order.delivery === "pickup" ? [["Free local pickup", "Free"]] : []),
     ...(tax ? [["Sales tax", money(tax)]] : []),

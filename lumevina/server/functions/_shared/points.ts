@@ -8,7 +8,8 @@
 //   Welcome: $10 off the first $75+ booking or skincare order on the website, once,
 //   with a profile (signed in). Referrals: a friend who signs up through a link gets
 //   $15 off their first full-price facial booked online; the client who shared it
-//   gets $15 in points (300) after that visit. Birthday: one treat in the birthday
+//   gets $15 in points (300) after that visit. Through Jan 31 2027 it's $25 and 500
+//   points (the holiday "Give $25, get $25": referralOffCents / referralBonusPoints, ./promos.ts). Birthday: one treat in the birthday
 //   month — the Custom Facial + Dermaplaning at the Custom Facial's price, or $10
 //   off an online skincare order over $40. One reward or promo per transaction.
 
@@ -17,7 +18,8 @@ import { getContact, norm, upsertContact } from "./contacts.ts";
 
 export const BLOCK_POINTS = 100, BLOCK_CENTS = 500, LEGACY_BLOCK_CENTS = 1000;
 export const POINTS_V2_FROM = "2026-11-30T00:00:00Z";   // spending after this comes out of legacy points first
-export const REFERRAL_BONUS = 300, REFERRAL_OFF_CENTS = 1500;
+export const REFERRAL_BONUS = 300, REFERRAL_OFF_CENTS = 1500;   // the usual amounts; by date, use the helpers below
+export { referralBonusPoints, referralOffCents } from "./promos.ts";
 export const WELCOME_CENTS = 1000, WELCOME_MIN_CENTS = 7500;
 export const BIRTHDAY_SHOP_CENTS = 1000, BIRTHDAY_SHOP_MIN_CENTS = 4000;
 export const BIRTHDAY_FACIAL = "custom-facial-dermaplaning", BIRTHDAY_BASE = "lumevina-custom-facial";   // Dec 3 2026: a free add-on (dermaplaning) with a full-price Custom Facial
