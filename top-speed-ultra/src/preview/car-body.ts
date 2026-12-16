@@ -1353,7 +1353,10 @@ function makeBody(P: ShapeParams) {
       kit.add('dark', gridGeo(grid(-0.07), { flip: fl }), null, 0.2);
     }
     // the bonnet's centre vent and the front fenders' louvres (Corsa)
-    if (P.bonnetVent && keep(v3(0, 0.7, -1.8))) topVent(kit, -0.34, 0.34, ZF + 0.5, ZF + 0.84, 6);
+    // (the free cars' round 2, audit item 9: its blades in carbon, not the gloss black trim: from the hood camera the
+    // vent fills the view's lower half, and its black blades over the black well drew as a dark slab on Retro and, on
+    // Ultra, mirrored the sky in wavy blue-black stripes; carbon's lighter weave bands them as slats over the well)
+    if (P.bonnetVent && keep(v3(0, 0.7, -1.8))) topVent(kit, -0.34, 0.34, ZF + 0.5, ZF + 0.84, 6, 'carbon', 1, 'carbon');
     // the hypercar: one sunken, black louvred section down the bonnet's centre (2026-11-23 judge: the two panels either
     // side of a painted spine, its crease and the small carbon fin at the cowl read from the seat as a red X and a spike,
     // and from outside as stuck-on decals; the references have one bold black vented centre), its satin slats dark
