@@ -1148,6 +1148,10 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 ## 2026-12-15 ~7:25 PM PT · Earning the OC Hypercar: a long 5-star chase and miles
 - Owner, verbatim: "Just make the oc hypercar have both a high timed 5 star police chase and x amount of miles driven"
 
+## 2026-12-15 ~7:45 PM PT · Founders' Road numbers; push the ChatGPT updates
+- Owner, verbatim: "make it 400 miles and a 4 minute chase and also push the chatgpt updates"
+- So: the free OC Hypercar takes 400 active miles and one 4:00 Pursuit run at Heat 5 (by Mar 31, 2027).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
