@@ -153,8 +153,18 @@ export function addWheel(kit: Kit, o: WheelOptions, m: THREE.Matrix4, out: 1 | -
     const fuv = face.attributes.uv as THREE.BufferAttribute, fp = face.attributes.position;
     for (let k = 0; k < fuv.count; k++) { const y = fp.getY(k), z = fp.getZ(k); fuv.setXY(k, Math.atan2(z, y) / (Math.PI * 2), Math.hypot(y, z) * 6); }
     put(S, faceKey, face);
-    put(S, 'rimPaint', gridGeo(sideL, { flip: false }));
-    put(S, 'rimPaint', gridGeo(sideR, { flip: false }));
+    if (style === 'cl10') {
+      // (the free cars' round 2, audit item 10: the Tempesta's ten satin black spokes on its black barrel read as a
+      // hole on the stage; each spoke's two chamfers, face to side wall, now machined, so ten bright-edged spokes show
+      // and the wheel stays dark)
+      put(S, 'rimPaint', gridGeo(sideL.map((r) => [r[0], r[1]]), { flip: false }));
+      put(S, 'rimPaint', gridGeo(sideR.map((r) => [r[1], r[2]]), { flip: false }));
+      put(S, 'machined', gridGeo(sideL.map((r) => [r[1], r[2]]), { flip: false }));
+      put(S, 'machined', gridGeo(sideR.map((r) => [r[0], r[1]]), { flip: false }));
+    } else {
+      put(S, 'rimPaint', gridGeo(sideL, { flip: false }));
+      put(S, 'rimPaint', gridGeo(sideR, { flip: false }));
+    }
     const backRows: V3[][] = [];
     for (let i = 0; i <= nR; i++) backRows.push([sideR[i][2], sideL[i][0]]);
     put(S, 'rimPaint', gridGeo(backRows, { flip: false }));
@@ -203,8 +213,22 @@ export function addWheel(kit: Kit, o: WheelOptions, m: THREE.Matrix4, out: 1 | -
       const slot: V3[] = [], inner: V3[] = [];
       for (let j = 0; j <= nT; j++) { const t = j / nT, r = slotR(t); slot.push(at(r, near(k, t))); inner.push(at(r, far(k, t))); }
       const top = [...slot, ...inner.reverse()], bot = top.map((p) => p.clone().setX(p.x - 0.03));
-      put(S, 'dark', gridGeo([top, bot], { closeU: true, flip: true }));
-      put(S, 'dark', gridGeo([top, bot], { closeU: true, flip: false }));
+      if (o.brand === 'vela') {
+        // (the Vela E's, the free cars' round 2, audit item 10: its cover read as a plain dark dish; each slot's top
+        // 7 mm of wall machined, a bright edge round the five turbine slots, the rest down to the backing dark)
+        const mid = top.map((p) => p.clone().setX(p.x - 0.007));
+        for (const flip of [true, false]) { put(S, 'machined', gridGeo([top, mid], { closeU: true, flip })); put(S, 'dark', gridGeo([mid, bot], { closeU: true, flip })); }
+      } else {
+        put(S, 'dark', gridGeo([top, bot], { closeU: true, flip: true }));
+        put(S, 'dark', gridGeo([top, bot], { closeU: true, flip: false }));
+      }
+    }
+    // (and a thin ring on the cover round its slots in the caliper's colour, which the cover hides: a ring looks the
+    // same turning, so it rides on the caliper's own mesh, which does not spin, and costs no draw call)
+    if (o.brand === 'vela') {
+      const rr0 = slotR(1) + 0.006, rr1 = rr0 + 0.006, rows: V3[][] = [];
+      for (const r of [rr0, rr1]) { const row: V3[] = []; for (let j = 0; j <= 96; j++) row.push(at(r, (j / 96) * Math.PI * 2).setX(dish(r) + 0.0012)); rows.push(row); }
+      put(kit, 'caliper', gridGeo(rows, { flip: false }));
     }
     const back = new THREE.CircleGeometry(0.236, 48); back.rotateY(Math.PI / 2); back.translate(xh - 0.03, 0, 0); put(S, 'rimPaint', back);
     // a silver ring at the cover's edge

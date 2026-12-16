@@ -21,6 +21,7 @@
 //     cover, wing and tail lamps through the bulkhead window, so the road and the traffic behind show instead, as
 //     a rear camera would; it also saves drawing the car's quarter-million triangles into an 80-pixel-high target.
 import * as THREE from 'three';
+import { EYE } from './car-mats';
 
 const VERT = /* glsl */`
   uniform mat4 textureMatrix;
@@ -110,15 +111,16 @@ export class CarMirror extends THREE.Mesh {
       this.visible = false;
       const hidden = this.hide.filter((h) => h.visible);
       for (const h of hidden) h.visible = false;
-      const prevTarget = renderer.getRenderTarget(), prevXr = renderer.xr.enabled, prevShadow = renderer.shadowMap.autoUpdate;
+      const prevTarget = renderer.getRenderTarget(), prevXr = renderer.xr.enabled, prevShadow = renderer.shadowMap.autoUpdate, prevEye = EYE.value;
       renderer.xr.enabled = false; renderer.shadowMap.autoUpdate = false;
+      EYE.value = 0;                                            // (the paint's near-eye terms are the driver's view's, car-mats.ts)
       try {
         renderer.setRenderTarget(this.target);
         renderer.state.buffers.depth.setMask(true);
         if (renderer.autoClear === false) renderer.clear();
         renderer.render(scene, vc);
       } finally {
-        renderer.xr.enabled = prevXr; renderer.shadowMap.autoUpdate = prevShadow;
+        renderer.xr.enabled = prevXr; renderer.shadowMap.autoUpdate = prevShadow; EYE.value = prevEye;
         renderer.setRenderTarget(prevTarget);
         const vp = (camera as THREE.PerspectiveCamera & { viewport?: THREE.Vector4 }).viewport;
         if (vp !== undefined) renderer.state.viewport(vp);

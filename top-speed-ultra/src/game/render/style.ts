@@ -239,6 +239,17 @@ const RIM = /* glsl */ `#include <lights_fragment_end>
     vec3 rSheen = mix( uRetroSky, rPc / rPmx * dot( uRetroSky, vec3( 0.2126, 0.7152, 0.0722 ) ), rWarm );
     reflectedLight.indirectDiffuse += rNearP * RETRO_PAINT_SKY * ( uRetroSky * step( 0.12, rwP.y ) * rPc + rSheen * step( 0.34, rwP.y ) * 0.18 );
   }
+#endif
+#ifdef RETRO_FLOOR_K
+  {
+    // (the free cars' round 2, the same material (the Vela E's factory white): at night the night's blue light, the
+    // moon's, the shade's and the floor's, still drew its bonnet a cool lilac-blue, (97, 108, 135); at night all the
+    // light on it is drawn two thirds of the way to a neutral grey of its own brightness, so the white reads as white
+    // in the dark. By day nothing changes)
+    float rNk = 0.65 * clamp( uRetroFloor.b * 4.0, 0.0, 1.0 );
+    reflectedLight.directDiffuse = mix( reflectedLight.directDiffuse, vec3( dot( reflectedLight.directDiffuse, vec3( 0.2126, 0.7152, 0.0722 ) ) ), rNk );
+    reflectedLight.indirectDiffuse = mix( reflectedLight.indirectDiffuse, vec3( dot( reflectedLight.indirectDiffuse, vec3( 0.2126, 0.7152, 0.0722 ) ) ), rNk );
+  }
 #endif`;
 // hard shadows without the stair steps of a one-tap lookup: the four texels round the point compared and blended
 // bilinearly, then cut at one half, so the edge is a clean line between texels (sub-texel, like a vector shape)

@@ -313,7 +313,14 @@ float hoodK() { return ( 1.0 - smoothstep( uHood.x, uHood.x + 0.25, vOP.z ) ) * 
 // (the guide is a Retro frame: at the full 0.7 its band's p90 fell to 185, under the start's 198), and its faces that
 // look straight up (the crests, the deck's top: what a silver mirrors the sky on) 1.22x as bright, one hard step, as a
 // cel shader draws a sheen. Without it the shader is exactly as before.
-export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flake?: number; metal?: number; rough?: number; coat?: number; coatRough?: number; key?: string; masks?: PaintMask[]; env?: number; lift?: number | [number, number, number]; flakeMap?: number; flakeTile?: number; bloom?: number; candy?: number; retroCandy?: [number, number, number, number, number, number, number] | [number, number, number, number, number, number, number, number, number]; retroForm?: [number, number, number, number]; flop?: [number, number, number, number]; flopRetro?: [number, number, number, number, number, number, number, number]; flopTint?: number; cowl?: [number, number, number, number]; hood?: [number, number, number, number] | [number, number, number, number, number] } = {}) {
+// The eye's camera (the free cars' round 2, review): 1 while the game draws its main view from the seat or the hood
+// camera, else 0 (Game.ts sets it around that one render; a live mirror zeroes it for its own, car-mirror.ts). The paint's
+// near-eye terms (o.sky, o.night) take it, so they light the bonnet and fenders the driver sees and nothing else: Photo
+// Mode's camera at 2 to 20 m, the chase and cinematic cameras, the garage's stage, the Pursuit rear view, the mirrors and
+// the on-foot lots' parked car all draw the paint as before. (It was the distance alone, 3.5 to 5.5 m from any camera:
+// Photo Mode at 3.5 m turned the Vela E's near fender, door and bumper into a grey chrome mirror)
+export const EYE = { value: 0 };
+export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flake?: number; metal?: number; rough?: number; coat?: number; coatRough?: number; key?: string; masks?: PaintMask[]; env?: number; lift?: number | [number, number, number]; flakeMap?: number; flakeTile?: number; bloom?: number; candy?: number; retroCandy?: [number, number, number, number, number, number, number] | [number, number, number, number, number, number, number, number, number]; retroForm?: [number, number, number, number]; flop?: [number, number, number, number]; flopRetro?: [number, number, number, number, number, number, number, number]; flopTint?: number; cowl?: [number, number, number, number]; hood?: [number, number, number, number] | [number, number, number, number, number]; sky?: [number, number, number, number]; night?: number } = {}) {
   const key = 'paint' + hex + q + (o.key ?? '') + JSON.stringify(lines) + JSON.stringify(o);
   return once(key, () => {
     const m = new THREE.MeshPhysicalMaterial({
@@ -330,7 +337,7 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
     // lift (the OC Hypercar, M1b): the base coat drawn this much lighter than its colour (linear, capped at 0.97), in the
     // shader so it holds when the game repaints the material (PlayerCar.setPaint); without it the shader is unchanged
     const L = o.lift !== undefined && (Array.isArray(o.lift) || o.lift !== 1), lv = Array.isArray(o.lift) ? o.lift : [o.lift ?? 1, o.lift ?? 1, o.lift ?? 1];
-    const CA = (o.candy ?? 0) > 0, RC = CA && !!o.retroCandy, FL = !!o.flop, FT = FL && CA && (o.flopTint ?? 0) > 0, CW = !!o.cowl, HD = !!o.hood && FL;
+    const CA = (o.candy ?? 0) > 0, RC = CA && !!o.retroCandy, FL = !!o.flop, FT = FL && CA && (o.flopTint ?? 0) > 0, CW = !!o.cowl, HD = !!o.hood && FL, SK = !!o.sky, NT = (o.night ?? 0) > 0;
     const uniforms = { uShut: { value: packShut(lines) }, uShutN: { value: Math.min(MAX_SHUT, lines.length) }, uFlake: { value: q === 'high' ? (o.flake ?? 0.15) : 0 },
       ...(L ? { uLift: { value: new THREE.Vector3(lv[0], lv[1], lv[2]) } } : {}),
       ...(FL ? { uFlop: { value: new THREE.Vector4(...o.flop!) }, uFlopRetro: { value: new THREE.Vector4(...(o.flopRetro?.slice(0, 4) ?? [0, 0, 0.97, 0.97]) as [number, number, number, number]) }, uFlopRetro2: { value: new THREE.Vector4(...(o.flopRetro?.slice(4) ?? [3, 1, o.flop![1], o.flop![2]]) as [number, number, number, number]) } } : {}),
@@ -338,6 +345,8 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
       ...(CW ? { uCowl: { value: new THREE.Vector4(...o.cowl!) } } : {}),
       ...(HD ? { uHood: { value: new THREE.Vector4(o.hood![0], o.hood![1], o.hood![2], o.hood![3]) }, uHoodF: { value: o.hood![4] ?? -99 } } : {}),
       ...(M ? { uMask: { value: packMask(masks) }, uMaskN: { value: Math.min(MAX_MASK, masks.length) } } : {}),
+      ...(SK ? { uSky: { value: new THREE.Vector4(...o.sky!) } } : {}),
+      ...(SK || NT ? { uEye: EYE } : {}),
       ...(CA ? { uCandy: { value: o.candy! }, uCandyTint: { value: candyTint(hex) } } : {}),
       ...(RC ? { uRetroCandy: { value: new THREE.Vector4(...o.retroCandy!.slice(0, 4) as [number, number, number, number]) }, uRetroCandyBand: { value: new THREE.Vector2(o.retroCandy![4], o.retroCandy![6]) },
         uRetroCandyTint: { value: candyTint(hex).multiply(new THREE.Vector3(1, o.retroCandy![5], o.retroCandy![5])) },
@@ -345,14 +354,14 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
         uRetroCandyForm: { value: new THREE.Vector4(...(o.retroForm ?? [o.retroCandy![0], o.retroCandy![1], 2, 1])) } } : {}) };
     (m.userData as { uniforms: typeof uniforms }).uniforms = uniforms;
     const BL = o.bloom !== undefined && o.bloom < 1;
-    patch(m, 'paint' + q + (M ? '+mask' : '') + (L ? '+lift' : '') + (BL ? '+bloom' + o.bloom : '') + (CA ? '+candy' : '') + (RC ? '+rcandy' : '') + (FL ? '+flop' : '') + (FT ? '+ftint' : '') + (CW ? '+cowl' : '') + (HD ? '+hood' : ''), (sh) => {
+    patch(m, 'paint' + q + (M ? '+mask' : '') + (L ? '+lift' : '') + (BL ? '+bloom' + o.bloom : '') + (CA ? '+candy' : '') + (RC ? '+rcandy' : '') + (FL ? '+flop' : '') + (FT ? '+ftint' : '') + (CW ? '+cowl' : '') + (HD ? '+hood' : '') + (SK ? '+sky' : '') + (NT ? '+night' + o.night : ''), (sh) => {
       Object.assign(sh.uniforms, uniforms);
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vOP;\nvarying vec3 vON;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP = position; vON = normal;' + (FL && !RC ? '\nvEyeO = ( cameraPosition - modelMatrix[3].xyz ) * mat3( modelMatrix );' : ''));
       if (FL && !RC) sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vEyeO;');
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\n' + PAINT_PARS + (M ? MASK_PARS : '') + (L ? 'uniform vec3 uLift;\n' : '') + (CA ? 'uniform float uCandy;\nuniform vec3 uCandyTint;\n' : '') + (RC ? '#define RETRO_SPEC_SEP\nuniform vec4 uRetroCandy;\nuniform vec2 uRetroCandyBand;\nuniform vec3 uRetroCandyTint;\nuniform vec2 uRetroCandyTail;\nuniform vec4 uRetroCandyForm;\n' : '') + (FL ? 'uniform vec4 uFlop;\n' : '') + (FL && !RC ? 'uniform vec4 uFlopRetro;\nuniform vec4 uFlopRetro2;\nvarying vec3 vEyeO;\nfloat flopOut() { return 1.0 - step( abs( vEyeO.x ), 0.8 ) * step( -1.0, vEyeO.z ) * step( vEyeO.z, 0.7 ) * step( vEyeO.y, 1.4 ); }\n' : '') + (FT ? 'uniform float uFlopTint;\n' : '') + (CW ? COWL_PARS : '') + (HD ? HOOD_PARS : ''))
+        .replace('#include <common>', '#include <common>\n' + PAINT_PARS + (M ? MASK_PARS : '') + (L ? 'uniform vec3 uLift;\n' : '') + (CA ? 'uniform float uCandy;\nuniform vec3 uCandyTint;\n' : '') + (RC ? '#define RETRO_SPEC_SEP\nuniform vec4 uRetroCandy;\nuniform vec2 uRetroCandyBand;\nuniform vec3 uRetroCandyTint;\nuniform vec2 uRetroCandyTail;\nuniform vec4 uRetroCandyForm;\n' : '') + (FL ? 'uniform vec4 uFlop;\n' : '') + (FL && !RC ? 'uniform vec4 uFlopRetro;\nuniform vec4 uFlopRetro2;\nvarying vec3 vEyeO;\nfloat flopOut() { return 1.0 - step( abs( vEyeO.x ), 0.8 ) * step( -1.0, vEyeO.z ) * step( vEyeO.z, 0.7 ) * step( vEyeO.y, 1.4 ); }\n' : '') + (FT ? 'uniform float uFlopTint;\n' : '') + (CW ? COWL_PARS : '') + (HD ? HOOD_PARS : '') + (SK ? 'uniform vec4 uSky;\n' : '') + (SK || NT ? 'uniform float uEye;\n' : ''))
         .replace('#include <color_fragment>', `#include <color_fragment>${L ? `
           diffuseColor.rgb = min(diffuseColor.rgb * uLift, vec3(0.97));` : ''}${HD ? `
           float hoodW = hoodK();
@@ -501,6 +510,39 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
           #include <opaque_fragment>`);
       if (BL) sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
           gl_FragColor.a = ${o.bloom!.toFixed(3)};`);
+      // (o.sky, the Vela E's factory white, the free cars' round 2: on Ultra by day its bonnet from the hood camera drew
+      // as a flat white sheet, luminance p5-p95 237-240: a white in the sun sits on the tone curve's shoulder, where the
+      // clear coat's faint sky (about 5 % at that angle) and the bloom's glow over it vanish. Within 3.5 m of the eye,
+      // easing out by 5.5 m, from the seat and hood cameras only (EYE), by day only (the sky's light on it), the base is kept
+      // at x and the clear coat's reflection added at y, its colour z of the way from grey to the sky's own and w as
+      // bright where it sees the high sky (the bonnet near the glass) as toward the horizon, so the bonnet shows the
+      // sky's gradient and, at its front edge, the horizon line; and there it gives the bloom 0.3 of its light (o.bloom).
+      // Realistic looks only: Retro's toon twin has no clear coat)
+      if (SK) sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `#if defined( STANDARD ) && defined( USE_CLEARCOAT ) && defined( USE_ENVMAP )
+          {
+            float skyK = uEye * ( 1.0 - smoothstep( 3.5, 5.5, length( vViewPosition ) ) ) * smoothstep( 0.03, 0.15, dot( iblIrradiance * RECIPROCAL_PI, vec3( 0.2126, 0.7152, 0.0722 ) ) ) * ( 1.0 - ${M ? 'max( shutLine, paintMaskV )' : 'shutLine'} );
+            vec3 skyW = inverseTransformDirection( reflect( - geometryViewDir, geometryClearcoatNormal ), viewMatrix );
+            vec3 skyC = mix( vec3( dot( clearcoatRadiance, vec3( 0.2126, 0.7152, 0.0722 ) ) ), clearcoatRadiance, uSky.z ) * mix( 1.0, uSky.w, smoothstep( 0.05, 0.5, skyW.y ) );
+            outgoingLight = mix( outgoingLight, outgoingLight * uSky.x + skyC * uSky.y, skyK );
+          }
+          #endif
+          #include <opaque_fragment>`).replace('#include <dithering_fragment>', `#include <dithering_fragment>
+          #if defined( STANDARD ) && defined( USE_CLEARCOAT )
+          gl_FragColor.a = mix( gl_FragColor.a, 0.3, uEye * ( 1.0 - smoothstep( 3.5, 5.5, length( vViewPosition ) ) ) );
+          #endif`);
+      // (o.night, the free cars' factory paints, the free cars' round 2, audit item 13: on Ultra at night the bonnet from
+      // the hood camera drew black, the Rossini GT's (11, 2, 1): the night sky's light on it is next to nothing and no lamp
+      // reaches it. Within 3.5 m of the eye, easing out by 5.5 m, from the seat and hood cameras only (EYE), where the
+      // sky's light on it is a night's (iblIrradiance, about 0.002 against a day's over 0.15), its colour is lit at this
+      // share, a little more where it faces up, so the bonnet reads as red, blue or yellow paint under the streetlights.
+      // Realistic looks only: Retro has its own night)
+      if (NT) sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `#if defined( STANDARD ) && defined( USE_ENVMAP )
+          {
+            float ntK = uEye * ( 1.0 - smoothstep( 3.5, 5.5, length( vViewPosition ) ) ) * ( 1.0 - smoothstep( 0.02, 0.1, dot( iblIrradiance * RECIPROCAL_PI, vec3( 0.2126, 0.7152, 0.0722 ) ) ) ) * ( 1.0 - ${M ? 'max( shutLine, paintMaskV )' : 'shutLine'} );
+            outgoingLight += diffuseColor.rgb * ${o.night!.toFixed(3)} * ( 0.55 + 0.45 * inverseTransformDirection( normal, viewMatrix ).y ) * ntK;
+          }
+          #endif
+          #include <opaque_fragment>`);
     });
     return withAO(m, 0.2);
   });
