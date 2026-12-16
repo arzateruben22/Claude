@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { Game } from '../game/Game';
 import type { PhotoRig } from '../game/photo';
 import { loadMark, shareImage } from './runCard';
+import { photoResult } from '../ultra/events';
 import './photo.css';
 
 const filters = { Original: 'none', Sunset: 'sepia(0.6)', Noir: 'grayscale(1)' };
@@ -38,7 +39,9 @@ async function takePhoto(game: Game, look: Look) {
   if (mark) ctx.drawImage(mark, u * .15, y - u * .31, u, u * 171 / 480);
   ctx.fillStyle = 'white'; ctx.font = 'italic 900 ' + u * .26 + 'px sans-serif';
   ctx.fillText(mark ? 'ULTRA' : 'OC ULTRA', u * (mark ? 1.17 : .15), y);
-  return shareImage(c, 'oc-ultra-photo.png');
+  const result = await shareImage(c, 'oc-ultra-photo.png');
+  photoResult(result);
+  return result;
 }
 
 export function PhotoMode({ game }: { game: Game }) {

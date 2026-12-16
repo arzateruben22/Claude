@@ -144,6 +144,7 @@ export interface ProgressState {
   streak: { count: number; best: number; last: string; saverWeek: string };
   weekly: Weekly | null;
   firstSeen: number;
+  ultraDrive?: { week: string; start: number };   // active odometer at the start of this Pacific week
 }
 
 export type ProgressEvent =
@@ -204,6 +205,10 @@ export function migrate(raw: unknown, owned: string[], now: number): ProgressSta
   const st = (r.streak ?? {}) as Record<string, unknown>; s.streak = { count: num(st.count), best: num(st.best), last: String(st.last ?? ''), saverWeek: String(st.saverWeek ?? '') };
   s.weekly = r.weekly && typeof r.weekly === 'object' ? (r.weekly as Weekly) : null;
   s.firstSeen = num(r.firstSeen, now);
+  const meter = r.ultraDrive as Partial<ProgressState['ultraDrive']> | undefined;
+  if (meter && typeof meter.week === 'string' && typeof meter.start === 'number' && meter.start >= 0 && meter.start <= s.miles) {
+    s.ultraDrive = { week: meter.week, start: meter.start };
+  }
   s.v = PROGRESS_VERSION;
   return s;
 }
@@ -361,7 +366,9 @@ export class Progress {
   earnedCars(): string[] { return [...this.unlockedCars().filter((id) => CAR_MILES[id] > 0), ...(this.hypercarEarned() ? [FOUNDERS.car] : [])]; }
 
   // ------------------------------------------------------------------ the run's own numbers (the after-run line)
-  runStart() { this.run = { miles: 0, points: 0, cash: 0 }; }
+  private runAt = 0;
+  get recentDriverInput() { return this.lastInput > this.runAt && this.clock - this.lastInput <= ACTIVE.inputSecs; }
+  runStart() { this.runAt = this.clock; this.run = { miles: 0, points: 0, cash: 0 }; }
   runDelta() { return { ...this.run }; }
 
   // ------------------------------------------------------------------ cash spent

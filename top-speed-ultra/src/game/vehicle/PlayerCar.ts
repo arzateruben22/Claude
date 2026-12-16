@@ -15,6 +15,7 @@
 // traffic behind filling the glass. The door mirror keeps the car's flank in view.
 
 import * as THREE from 'three';
+import { carFinish, fitPlate } from '../../ultra/finish';
 import { buildCar, carPaint, caliperMaterials, SWITCHED_LAMPS } from '../../preview/car';
 import type { PaintFinish, CaliperLook } from '../../preview/car';
 import { buildCockpit, Cockpit } from '../../preview/cockpit';
@@ -250,6 +251,8 @@ export class PlayerCar {
 
   // build what changed
   configure(c: CarConfig) {
+    const trim = carFinish();
+    if (trim.paint) c = { ...c, paint: trim.paint.hex, finish: trim.paint.finish };
     const o = this.cfg;
     const carChanged = !o || o.car !== c.car || o.quality !== c.quality || o.mirrors !== c.mirrors || o.edition !== c.edition;
     const paintChanged = !carChanged && (o!.paint !== c.paint || JSON.stringify(o!.finish ?? null) !== JSON.stringify(c.finish ?? null));
@@ -264,6 +267,7 @@ export class PlayerCar {
     const t0 = performance.now();
     if (carChanged) { this.buildCarAndCockpit(c); if (c.finish) this.setPaint(c.paint, c.finish); }
     else if (paintChanged) this.setPaint(c.paint, c.finish ?? null);
+    if (this.exterior) fitPlate(this.exterior, c.car, trim.tag);
     if (caliperChanged) this.setCaliper(c);   // (the calipers are on the wheels: rebuilt just below)
     if (wheelsChanged) this.buildWheels(c);   // the garage's Wheels tab, or new calipers: only the four wheels are rebuilt
     if (handsChanged) this.buildHands(c);

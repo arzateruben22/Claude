@@ -1,3 +1,4 @@
+import {adFree} from '../ultra/wallet';
 // The iPhone app's ads, as one lazy chunk (src/ui/App.tsx loads it only when IOS_APP; a web build has no such chunk).
 // PROJECT_OC_ADS.md is the design; CLAUDE.md "Ads (owner, 2026-12-09)" the rule:
 //   - Free Drive: in-world freeway billboards (billboards.ts), no interruptions. Not in Pursuit, not on the menu's drive.
@@ -38,7 +39,7 @@ type Card = null | 'offer' | 'loading' | 'showing' | 'nofill';
 export default function AdLayer() {
   const screen = useMenuShown() ? 'menu' : 'other';
   const provider = useRef<AdProvider>(admobReady() ? ADMOB : TEST_ADS).current;
-  const [noAds, setNoAds] = useState(() => has(NO_ADS));
+  const [noAds, setNoAds] = useState(() => has(NO_ADS) || adFree());
   const [consent, setConsent] = useState<Saved | null>(loadConsent);
   const [ask, setAsk] = useState(false);
   const [card, setCard] = useState<Card>(null);
@@ -49,7 +50,7 @@ export default function AdLayer() {
   live.current = { noAds, consent };
 
   // Remove ads bought (or restored, or refunded) in the store: checked once a second, cheaply
-  useEffect(() => { const t = setInterval(() => { const v = has(NO_ADS); setNoAds((o) => (o === v ? o : v)); }, 1000); return () => clearInterval(t); }, []);
+  useEffect(() => { const t = setInterval(() => { const v = has(NO_ADS) || adFree(); setNoAds((o) => (o === v ? o : v)); }, 1000); return () => clearInterval(t); }, []);
   // a consent answered before: start the SDK with it
   useEffect(() => { if (consent && !noAds) void provider.init(consent); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 

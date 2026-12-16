@@ -332,8 +332,11 @@ function drive(pr, secs, mph, o = {}) {
   // and Game's constructor keeps the right order, in the file itself
   const { readFileSync } = await import('node:fs');
   const g = readFileSync(new URL('../src/game/Game.ts', import.meta.url), 'utf8');
-  const iE = g.indexOf('this.profile.setEarnedCars(this.progress.earnedCars())'), iS = g.indexOf('syncGarage(this.profile);');
-  ok(iE > 0 && iS > iE, 'Game.ts calls setEarnedCars before syncGarage(this.profile) in the constructor');
+  const boot = g.match(/\n  constructor\([\s\S]*?\n  \}/)?.[0] ?? '';
+  const iE = boot.indexOf('this.profile.setEarnedCars(this.progress.earnedCars())'), iS = boot.indexOf('this.syncStoreCars()');
+  const syncBody = g.match(/\n  private syncStoreCars\([\s\S]*?\n  \}/)?.[0] ?? '';
+  ok(iE > 0 && iS > iE && syncBody.includes('this.profile.setStoreCars(owned, all)'),
+    'Game.ts constructor restores earned cars before syncStoreCars reconciles the store entitlements');
 }
 
 console.log(`\n${n - fails} of ${n} checks passed`);

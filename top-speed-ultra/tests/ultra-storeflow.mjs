@@ -1,0 +1,68 @@
+// Isolate the real React shop and wallet. No payment provider or renderer.
+import {build} from 'esbuild';
+import {venueBrowser} from './venue-browser.mjs';
+import assert from 'node:assert/strict';
+const {outputFiles}=await build({bundle:true,write:false,outdir:'unused',jsx:'automatic',
+  define:{'import.meta.env':'{}','process.env.NODE_ENV':'"production"'},
+  loader:{'.webp':'dataurl'},stdin:{resolveDir:process.cwd(),loader:'tsx',contents:`
+    import {createRoot} from 'react-dom/client';
+    import {Rewards} from './src/ultra/Rewards';
+    import {wallet,startWallet,recordAge,adFree} from './src/ultra/wallet';
+    import {registerUltra} from './src/ultra/bridge';
+    Date.now=()=>Date.parse('2026-12-16T18:30:00Z');
+    registerUltra('wardrobe');registerUltra('garage');startWallet();
+    Object.assign(window,{wallet,adFree,recordAge});
+    createRoot(document.getElementById('app')).render(<Rewards game={{carId:'rossini-gt',previewFinish(){},closeReveal(){},profile:{p:{vehicles:[]}}}}/>);
+  `}});
+const browser=await venueBrowser();
+try{
+  for(const [age,region] of [[24,'US'],[16,'US'],[24,'BE']]){
+    const pg=await browser.newPage({viewport:{width:375,height:812},reducedMotion:'reduce'});
+    pg.setDefaultTimeout(45000);
+    await pg.route('https://store.invalid/**',r=>r.fulfill({contentType:'text/html',body:'<div id="app"></div>'}));
+    await pg.goto('https://store.invalid/');
+    await pg.evaluate(()=>localStorage.setItem('ocu.store.session',JSON.stringify({test:true,userId:'local-smoke',email:'',since:Date.now()})));
+    await pg.addStyleTag({content:outputFiles.find(f=>f.path.endsWith('.css')).text});
+    await pg.addScriptTag({content:outputFiles.find(f=>f.path.endsWith('.js')).text});
+    const click=text=>pg.getByRole('button',{name:text,exact:true}).click();
+    const review=id=>pg.locator('[data-offer='+id+']').click();
+    const confirm=async()=>{
+      const revision=await pg.evaluate(()=>window.wallet().revision);
+      await pg.locator('[data-confirm]').click();
+      await pg.waitForFunction(rev=>window.wallet().revision>rev,revision);
+    };
+    const read=()=>pg.evaluate(()=>window.wallet());
+    await click('Wallet');await review('starter');
+    assert.equal(await pg.locator('.ur-odds>div').count(),4);
+    await pg.fill('[name=month]','1');await pg.fill('[name=year]',String(new Date().getFullYear()-age));
+    await pg.selectOption('[name=country]',region);await click('Continue');
+    if(age<18||region==='BE'){
+      await pg.waitForSelector('text=Case purchases require');
+      assert.equal(await pg.locator('[data-confirm]').count(),0);
+      assert.equal((await read()).revision,0);await pg.close();continue;
+    }
+    await confirm();assert.equal((await read()).gems,500);
+    await click('Cases');await click('Review open · Free');
+    assert.equal(await pg.locator('.ur-odds>div').count(),4);await confirm();
+    const first=await read();assert.equal(first.cases.length,0);assert.ok(first.reveal.item);
+    await click('Continue');await pg.getByRole('button',{name:/^1 case ·/}).click();
+    assert.equal(await pg.locator('.ur-odds>div').count(),4);await confirm();
+    assert.equal((await read()).gems,350);
+    await click('Wallet');await review('gem_pack_100');await confirm();
+    assert.equal((await read()).gems,460);
+    await review('club');assert.ok(await pg.locator('[data-confirm]').isDisabled());
+    await pg.locator('[type=checkbox]').check();await confirm();
+    assert.equal((await read()).gems,500);assert.ok(await pg.evaluate(()=>window.adFree()));
+    await click('Cancel test renewal');await confirm();
+    assert.ok(!(await read()).clubRenew);assert.ok((await read()).owned.includes('club_12'));
+    await click('Pass');await review('ultra_pass_california_nights');await confirm();
+    assert.ok((await read()).seasons['2026-12-14'].premium);
+    await click('Projects');await pg.locator('[data-look=midnight_chrome]').first().click();
+    await click('Pin project');await pg.waitForSelector('text=Milestones assigned.');
+    await pg.getByRole('button',{name:/Finish ·/}).click();await confirm();await click('Equip');
+    await pg.waitForFunction(()=>window.wallet().equipped.paint==='midnight_chrome');
+    assert.equal((await read()).gems,0);
+    await pg.close();
+  }
+  console.log('PASS starter, odds × 3, reveal, pack bonus, Club and cancellation, Pass, projects, equip, US minor and Belgium gates');
+}finally{await browser.close();}

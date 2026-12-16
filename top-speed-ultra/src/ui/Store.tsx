@@ -1,3 +1,4 @@
+import { Rewards } from '../ultra/Rewards';
 // The store: optional extras, sold honestly. The catalog's listed items (src/store/catalog.json; catalog.ts STORE_LIST,
 // the owner's trim of 2026-11-16 and its update of 2026-11-17: a character pack when there is one, the Founders package
 // as a "coming soon" card with no way to pay, and the OC Hypercar Founder Edition), each with its price and what it unlocks; what you own (including
@@ -48,6 +49,7 @@ export function Store({ game, onClose }: { game: Game; onClose: () => void }) {
   const [serverSale, setServerSale] = useState<Set<string> | null>(null);
   const [busy, setBusy] = useState(false);
   const [signin, setSignin] = useState(false);
+  const [rewards,setRewards]=useState(false);
   const top = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => onStoreChange(() => bump((n) => n + 1)), []);
@@ -113,12 +115,14 @@ export function Store({ game, onClose }: { game: Game; onClose: () => void }) {
   };
 
   const owned = list();
+  if(rewards)return <Rewards game={game} back={()=>setRewards(false)} signIn={()=>{setRewards(false);setSignin(true);}}/>;
   return (
     <>
       <div className="overlay center store">
         <div className="panel wide store-panel" aria-labelledby="store-title">
           <p className="eyebrow">OC Ultra</p>
           <h2 id="store-title" ref={top} tabIndex={-1}>Store</h2>
+          <button className="ur-enter" onClick={()=>setRewards(true)}>Rewards <span>Goals · Cases · Pass · Wallet ›</span></button>
           {IOS_APP
             ? <div className="store-mode" role="note"><b>Test mode</b><span>Purchases in the app go through Apple's In-App Purchase, which this build doesn't connect yet: nothing can be bought and nothing is charged.</span></div>
             : CONFIG.preview
