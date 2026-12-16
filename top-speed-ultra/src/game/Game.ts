@@ -4483,27 +4483,52 @@ export class Game {
   // the car's paint as it is drawn (a store paint if one is on), for your car in the venue's lot
   private paintNow() { const c = carById(this.driving); return equippedPaint(c.id)?.hex ?? paintFor(c, this.settings.paints); }
   private driveParked = false;
-  // Hold the CPU scene, canvas, programs, car and traffic in place. Drop
-  // their replayable GPU allocations while the walking renderer owns the view.
-  private parkGpu() {
-    if (this.driveParked || this.ctxLost) return;
-    this.driveParked = true;
-    this.composer?.renderTarget1.dispose();
-    this.composer?.renderTarget2.dispose();
-    if (this.env.sun.shadow.map) {
+  // A phone can reach this lot with every freeway atlas from the menu
+  // still uploaded. The parked drive keeps drawing while the venue builds.
+  // Include hidden materials (the cockpit, the outside of the car) and sky
+  // so a cancelled step or a camera turn needs no replacement street maps.
+  private prepareWalkMemory() {
+    if (!this.dev.phone || !this.city || this.approach || this.departure || this.ctxLost || this.warming || this.driveParked) return;
+    if (this.warmTex.size) {
+      const live = this.sceneTextures();
+      for (const t of this.warmTex) {
+        if (live.has(t) || t === this.scene.background || t === this.scene.environment || t.isRenderTargetTexture) continue;
+        // The CPU image remains cached for three to upload on a later ramp.
+        t.dispose();
+        this.warmTex.delete(t);
+      }
+    }
+    this.releaseDriveTargets(false);
+  }
+  // Settings and the governor can leave the targets of disabled passes
+  // allocated. Active passes keep theirs through the last driving draw.
+  private releaseDriveTargets(retired: boolean) {
+    if (retired) {
+      this.composer?.renderTarget1.dispose();
+      this.composer?.renderTarget2.dispose();
+      if (this.dev.phone) this.style?.pass.target.dispose();
+    }
+    if ((retired || !this.renderer.shadowMap.enabled) && this.env.sun.shadow.map) {
       this.env.sun.shadow.map.dispose();
       this.env.restoreShadows();
     }
-    if (this.bloom) {
+    if (this.bloom && (retired || !this.bloom.enabled)) {
       this.bloom.renderTargetBright.dispose();
       for (const t of [...this.bloom.renderTargetsHorizontal, ...this.bloom.renderTargetsVertical]) t.dispose();
     }
-    if (this.gtao) {
+    if (this.gtao && (retired || !this.gtao.enabled)) {
       // Three r160 exposes the normal target at runtime only.
       (this.gtao as GTAOPass & { normalRenderTarget?: THREE.WebGLRenderTarget }).normalRenderTarget?.dispose();
       this.gtao.gtaoRenderTarget.dispose();
       this.gtao.pdRenderTarget.dispose();
     }
+  }
+  // Hold the CPU scene, canvas, programs, car and traffic in place. Drop
+  // their replayable GPU allocations while the walking renderer owns the view.
+  private parkGpu() {
+    if (this.driveParked || this.ctxLost) return;
+    this.driveParked = true;
+    this.releaseDriveTargets(true);
     this.probe.dispose();
     this.env.parkSky();
     const textures = this.sceneTextures();
@@ -4563,6 +4588,8 @@ export class Game {
   private footHostFor() { const host = document.createElement('div'); host.id = 'onfoot-host'; document.body.appendChild(host); return host; }
   private mountFor(vs: NonNullable<Game['venueState']>, host: HTMLElement, cross: CabinStep | undefined) {
     const vid = vs.vr.venue.id;
+    // Shared by staging at Park and an immediate Get out before its timer.
+    if (cross) this.prepareWalkMemory();
     return mountVenue(vid, host, {
       crossing: cross,
       onContextRestored: (rebuild) => this.onContextRestored(rebuild),
