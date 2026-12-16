@@ -345,7 +345,7 @@ if (want('ads')) {
       const c = await parkBefore(page, 'pole', 110, 'cockpit');
       await shot(page, 'board-pole-low-390-cockpit');
       const lab = await page.evaluate(() => ({ prov: window.__ads.provider, label: window.__ads.label, slots: window.__ads.slots() }));
-      expect(a.near && a.visible && c.near && lab.prov === 'test' && lab.label === 'Test ad' && lab.slots.every((k) => k === 'house'), JSON.stringify({ a, c, lab }));
+      expect(a.near && a.visible && c.near && lab.prov === 'test' && lab.label === 'Test ad' && lab.slots.every((k) => k === 'house' || k === 'sponsor') && lab.slots.filter((k) => k === 'sponsor').length === 3, JSON.stringify({ a, c, lab }));
       return `chase at 90 m: ${(a.view.screen * 100).toFixed(2)} % of the screen; cockpit at 110 m: ${(c.view.screen * 100).toFixed(2)} %`;
     });
     await check('the wall board, sideways (844 x 390)', async () => {

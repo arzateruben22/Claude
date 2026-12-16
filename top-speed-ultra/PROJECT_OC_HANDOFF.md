@@ -61,6 +61,11 @@ An extreme turn can still hide a whole side panel for a moment. Verify readabili
 
 **Standing go (owner, 2026-12-15):** publish each Codex round live once it passes QC and genuinely improves the game; no separate go per round. Still never publish anything else without a go.
 
+## Sponsor billboards (owner, 2026-12-15): Lumevina, steveeeyyy, Bite Club in the app build
+- Done: the three boards, every other board, labelled "Ad" (`src/ads/creatives.ts`, `src/ads/boards/`). Left: Bite
+  Club's web address; real AdMob ids (B7); the sponsors' OK on file (owner). See PROGRESS and
+  `control/ads/sponsors-2026-12-15/README.md`.
+
 ## v65 live (2026-12-15 ~4:16 PM PT) · iPhone app first (owner): prices set, phone layout fixed
 - Prices: Chad Pack $12.99 (still not on sale: the Rovente isn't finished), OC Hypercar $9.99, Founders Package (the
   colours for every car) $4.99. More sheet and ads ask fixed on an iPhone. See PROGRESS.

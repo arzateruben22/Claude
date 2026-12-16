@@ -14,7 +14,7 @@ import { adHooks } from './hooks';
 import type { AdProvider, Consent } from './provider';
 import { TEST_ADS } from './test-provider';
 import { ADMOB, admobReady } from './admob';
-import { HOUSE, ART } from './creatives';
+import { ART, adSlots, boardImagesReady } from './creatives';
 import { Atlas, Billboards, placeBoards, LOG_KEY } from './billboards';
 import type { Board } from './billboards';
 import { has } from '../store/entitlements';
@@ -57,8 +57,9 @@ export default function AdLayer() {
   useEffect(() => {
     let alive = true, placed: Board[] | null = null;
     const paint = (b: Billboards) => {
-      const ads = !live.current.noAds, list = ads ? HOUSE : ART;
-      b.slotCreative = Array.from({ length: 8 }, (_, i) => list[i % list.length]);
+      const ads = !live.current.noAds;
+      // (the sponsors on every other board, owner 2026-12-15; Remove ads shows the game's own art instead)
+      b.slotCreative = ads ? adSlots(8) : Array.from({ length: 8 }, (_, i) => ART[i % ART.length]);
       b.atlas.paint(b.slotCreative, ads ? provider.label : null);
     };
     const setup = () => {
@@ -75,6 +76,7 @@ export default function AdLayer() {
           hd.current = isHd;
           const b = new Billboards(placed!, new Atlas(isHd), !isHd);
           paint(b); boards.current = b; g.adopt(b.group, true);
+          void boardImagesReady().then(() => { if (alive && boards.current === b) paint(b); });
           (b as unknown as { painted: boolean }).painted = live.current.noAds;
         }
         const b = boards.current!;

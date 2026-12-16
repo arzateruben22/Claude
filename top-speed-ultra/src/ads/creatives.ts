@@ -5,6 +5,8 @@
 // Points (progress.ts), the Founders Package is in the store, Remove ads is the app's product.
 import type { Creative } from './provider';
 import { BAR_NAME } from '../onfoot/venues/sportsbar/brand';
+import lumevinaBoard from './boards/lumevina.jpg';
+import steveBoard from './boards/steveeeyyy.jpg';
 
 const DISPLAY = "'Big Shoulders Display', 'Saira Semi Condensed', system-ui, sans-serif";
 const BODY = "'Chakra Petch', 'Saira Semi Condensed', system-ui, sans-serif";
@@ -76,6 +78,109 @@ export const HOUSE: Creative[] = [
     words(c, w, h, w * 0.05, 'ROSSINI GT', 'Every mile counts. Your garage grows as you drive.', '#fff1ec', '#ffb3a6');
   } },
 ];
+
+// a burger icon, centred at (x, y), r its half-width, with a bite out of its top-right
+function burger(dst: CanvasRenderingContext2D, x: number, y: number, r: number) {
+  // drawn on its own canvas, so the bite cuts the burger and not the board
+  const cv = document.createElement('canvas'); cv.width = cv.height = Math.ceil(r * 2.6);
+  const c = cv.getContext('2d')!; const ox = x, oy = y; x = cv.width / 2; y = cv.height / 2;
+  const rr = (x0: number, y0: number, w0: number, h0: number, rad: number, col: string) => { c.fillStyle = col; c.beginPath(); c.roundRect(x0, y0, w0, h0, rad); c.fill(); };
+  c.save();
+  // top bun, a dome
+  c.fillStyle = '#f0a13a'; c.beginPath(); c.moveTo(x - r, y - r * 0.18); c.bezierCurveTo(x - r, y - r * 1.15, x + r, y - r * 1.15, x + r, y - r * 0.18); c.closePath(); c.fill();
+  c.fillStyle = '#fff1cf';
+  for (const [dx, dy] of [[-0.45, -0.55], [-0.1, -0.72], [0.25, -0.6], [0.5, -0.42], [-0.6, -0.32], [0.05, -0.4]]) { c.beginPath(); c.ellipse(x + dx * r, y + dy * r, r * 0.06, r * 0.032, -0.4, 0, Math.PI * 2); c.fill(); }
+  // lettuce, cheese, patty, bottom bun
+  c.fillStyle = '#5fbf3a'; c.beginPath(); c.moveTo(x - r * 1.05, y - r * 0.12);
+  for (let i = 0; i <= 10; i++) c.lineTo(x - r * 1.05 + i * r * 0.21, y - r * 0.12 + (i % 2 ? r * 0.16 : 0));
+  c.lineTo(x + r * 1.05, y + r * 0.02); c.lineTo(x - r * 1.05, y + r * 0.02); c.closePath(); c.fill();
+  c.fillStyle = '#ffd23a'; c.beginPath(); c.moveTo(x - r * 1.02, y + r * 0.0); c.lineTo(x + r * 1.02, y + r * 0.0); c.lineTo(x + r * 0.55, y + r * 0.22); c.lineTo(x + r * 0.35, y + r * 0.08); c.lineTo(x - r * 1.02, y + r * 0.08); c.closePath(); c.fill();
+  rr(x - r * 1.04, y + r * 0.06, r * 2.08, r * 0.34, r * 0.17, '#5a2c16');
+  rr(x - r, y + r * 0.44, r * 2, r * 0.32, r * 0.14, '#e8902e');
+  // the bite: three scallops out of the top-right, in the board's colour behind
+  c.globalCompositeOperation = 'destination-out';
+  for (const [dx, dy] of [[0.78, -0.82], [1.02, -0.5], [1.1, -0.12]]) { c.beginPath(); c.arc(x + dx * r, y + dy * r, r * 0.28, 0, Math.PI * 2); c.fill(); }
+  c.restore();
+  dst.drawImage(cv, ox - cv.width / 2, oy - cv.height / 2);
+}
+
+/** direct-sold sponsors (owner, 2026-12-15: "design text boards for now"): text boards Claude designed, no logos (the
+ *  platform is named in plain words, never its logo). The lines are the owner's (2026-12-15: "shop at" for Lumevina,
+ *  "watch live nightly" for steveeeyyy, "join the club and lets bite" for Bite Club). Each is labelled "Ad" by the
+ *  compositor. Bite Club's web address is still to come. */
+const MONO = "'JetBrains Mono', ui-monospace, monospace";
+// the photo boards (owner, 2026-12-15: Lumevina "like the actual home page", steveeeyyy from his channel banner): images
+// composed from the sponsor's own material (src/ads/boards/, sources in control/ads/sponsors-2026-12-15/README.md).
+// Until an image has decoded the board draws its text version; boardImagesReady() lets the layer paint again.
+const loaded: Promise<void>[] = [];
+function photo(src: string, fallback: (c: CanvasRenderingContext2D, w: number, h: number) => void) {
+  const img = typeof Image === 'undefined' ? null : new Image();
+  if (img) { img.decoding = 'async'; img.src = src; loaded.push(img.decode().catch(() => undefined)); }
+  return (c: CanvasRenderingContext2D, w: number, h: number) => {
+    if (img && img.complete && img.naturalWidth > 0) c.drawImage(img, 0, 0, w, h); else fallback(c, w, h);
+  };
+}
+export const boardImagesReady = () => Promise.all(loaded).then(() => undefined);
+const SAIRA = "'Saira Semi Condensed', system-ui, sans-serif";
+export const SPONSORS: Creative[] = [
+  { id: 'sponsor-lumevina', kind: 'sponsor', advertiser: 'Lumevina.com', draw: photo(lumevinaBoard, (c, w, h) => {
+    grad(c, w, h, [[0, '#0f1d1b'], [0.55, '#163430'], [1, '#24534b']]);
+    // a soft glow behind the name and two thin gold rules
+    const g = c.createRadialGradient(w * 0.5, h * 0.48, 0, w * 0.5, h * 0.48, w * 0.42);
+    g.addColorStop(0, 'rgba(242, 214, 150, 0.22)'); g.addColorStop(1, 'rgba(242, 214, 150, 0)');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#e3c27a'; c.fillRect(w * 0.18, h * 0.16, w * 0.64, Math.max(2, h * 0.012)); c.fillRect(w * 0.18, h * 0.84, w * 0.64, Math.max(2, h * 0.012));
+    c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+    const name = 'LUMEVINA';
+    const px = fit(c, name, (p) => `600 ${p}px ${SAIRA}`, Math.round(h * 0.46), w * 0.7);
+    c.save(); c.font = `600 ${px}px ${SAIRA}`;
+    if ('letterSpacing' in c) (c as unknown as { letterSpacing: string }).letterSpacing = `${Math.round(px * 0.12)}px`;
+    c.fillStyle = '#f6ecd6'; c.fillText(name, w * 0.5 + px * 0.06, h * 0.6); c.restore();
+    fit(c, 'Shop at lumevina.com', (p) => `600 ${p}px ${BODY}`, Math.round(h * 0.13), w * 0.6);
+    c.fillStyle = '#e3c27a'; c.textAlign = 'center'; c.fillText('Shop at lumevina.com', w * 0.5, h * 0.77);
+  }) },
+  { id: 'sponsor-steveeeyyy', kind: 'sponsor', advertiser: 'steveeeyyy (Twitch)', draw: photo(steveBoard, (c, w, h) => {
+    grad(c, w, h, [[0, '#120a24'], [0.6, '#2a1452'], [1, '#4b23a0']]);
+    stripes(c, w * 0.8, h * 0.18, h * 0.64, ['#c9a8ff', '#9b6bff', '#6a3fe0']);
+    // a play button
+    const cx = w * 0.12, cy = h * 0.5, r = h * 0.24;
+    c.fillStyle = '#9b6bff'; c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(cx - r * 0.32, cy - r * 0.45); c.lineTo(cx + r * 0.52, cy); c.lineTo(cx - r * 0.32, cy + r * 0.45); c.closePath(); c.fill();
+    c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+    const x = w * 0.22, maxW = w * 0.56;
+    const px = fit(c, 'STEVEEEYYY', (p) => `italic 900 ${p}px ${DISPLAY}`, Math.round(h * 0.42), maxW);
+    c.fillStyle = '#ffffff'; c.fillText('STEVEEEYYY', x, h * 0.2 + px * 0.95);
+    fit(c, 'Watch live nightly on Twitch', (p) => `600 ${p}px ${BODY}`, Math.round(h * 0.13), maxW);
+    c.fillStyle = '#d9c6ff'; c.fillText('Watch live nightly on Twitch', x + 2, h * 0.2 + px * 0.95 + h * 0.17);
+    fit(c, 'twitch.tv/steveeeyyy', (p) => `500 ${p}px ${MONO}`, Math.round(h * 0.1), maxW);
+    c.fillStyle = '#b79cff'; c.fillText('twitch.tv/steveeeyyy', x + 2, h * 0.2 + px * 0.95 + h * 0.31);
+  }) },
+  { id: 'sponsor-bite-club', kind: 'sponsor', advertiser: 'Bite Club', draw: (c, w, h) => {
+    grad(c, w, h, [[0, '#1a0606'], [0.55, '#3d0b0b'], [1, '#7a1212']]);
+    burger(c, w * 0.83, h * 0.5, h * 0.36);   // (owner, 2026-12-15: "a burger icon next to bite club")
+    c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+    const x = w * 0.06, maxW = w * 0.74;
+    const px = fit(c, 'BITE CLUB', (p) => `italic 900 ${p}px ${DISPLAY}`, Math.round(h * 0.46), maxW);
+    c.fillStyle = '#fff3e6'; c.fillText('BITE CLUB', x, h * 0.18 + px * 0.95);
+    c.fillStyle = '#ff5a3c'; c.fillRect(x, h * 0.18 + px * 0.95 + h * 0.05, w * 0.12, Math.max(3, h * 0.025));
+    fit(c, 'Join the club and let\u2019s bite', (p) => `600 ${p}px ${BODY}`, Math.round(h * 0.14), maxW);
+    c.fillStyle = '#ffc9b8'; c.fillText('Join the club and let\u2019s bite', x + 2, h * 0.18 + px * 0.95 + h * 0.24);
+  } },
+];
+
+/** the faces' order in the atlas: sponsors on the odd slots (every other board), the house ads on the rest. Board ids run
+ *  along each carriageway, and a board shows slot id % 8, so a sponsor face comes every other board. With one or two
+ *  sponsors all four odd slots go to them; with three, each takes one odd slot and the fourth is a house ad. */
+export function adSlots(n = 8): Creative[] {
+  const sp = SPONSORS, out: Creative[] = [];
+  const spSlots = sp.length ? Math.floor(4 / sp.length) * sp.length : 0;
+  let h = 0, k = 0;
+  for (let i = 0; i < n; i++) {
+    if (i % 2 === 1 && k < spSlots) out.push(sp[k++ % sp.length]);
+    else out.push(HOUSE[h++ % HOUSE.length]);
+  }
+  return out;
+}
 
 /** the game's own art: what the boards show for anyone with Remove ads (not an ad: no label, nothing advertised) */
 export const ART: Creative[] = [

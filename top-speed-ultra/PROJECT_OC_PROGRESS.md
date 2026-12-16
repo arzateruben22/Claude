@@ -15094,3 +15094,14 @@ owner-refs/DECISIONS.md. The Fable-class parts of 5 to 7 are queued with a Fable
   store-founders). store-founders, cast, cast-pack and scarlatta, after updating the old $5 and $22.22 price checks:
   40/40. `tests/app-build.mjs` on the app build: 28 PASS, 0 FAIL.
 - v65 published 2026-12-15 ~4:16 PM PT (standing go): main `1797380179-3b45` (seq 65), V&V direct `1797380183-79a1`.
+
+## 2026-12-15 ~6:50 PM PT · The first three sponsor billboards (owner; iPhone app build only)
+- Lumevina.com (a photo board made from its home page: the close-up photo, its vector logo, its type and lines, "Shop at
+  lumevina.com"), steveeeyyy (two photos from his channel banner with no other companies' marks, "Watch live nightly on
+  Twitch", twitch.tv/steveeeyyy), Bite Club (a text board with a burger icon, "Join the club and let's bite"; web
+  address to come). Sources and proofs: `control/ads/sponsors-2026-12-15/`.
+- Frequency: the boards' spacing is unchanged (383 boards, about one per 2 km, one a minute at 70 mph). Sponsors take
+  the odd slots of the 8-face atlas, so every other board; with three sponsors each is about 1 board in 8, the fourth
+  odd slot a house ad (`adSlots()` in `src/ads/creatives.ts`). Remove ads still shows the game's own art.
+- `tests/app-build.mjs` on the app build: 44/44 (its board check now expects three sponsor faces). Not published: the
+  web game has no ads, so the live links don't change.
