@@ -17,15 +17,14 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
 
 ### P1
 
-29. **The lock-in runs end to end on the page, at its slice-5 level (LK5); reminders and emails held for quiet
-    hours are still to come.** Sessions is the inbox; check-in (`I'm here` from 30 minutes before, the
+29. **The lock-in runs end to end on the page (LK5-LK8).** Sessions is the inbox; check-in (`I'm here` from 30 minutes before, the
     coral and a number on the tab while open, the now-bar on the other tabs), running late (5/10/15, three times) and the
     review gate (at the start once both checked in, else 30 minutes after) are done (LK4, see Fixed). Asks to train
     are done (LK7, see Fixed). Notice emails
-    go out at once, quiet hours included, `late` too, until the 10-minute cron holds them (LK8). Shows up is counted
-    (LK5, see Fixed); on the live server a kept session starts to count when the cron runs after check-in closes, and
-    the cron is still hourly until LK8. `usual_times`, `onboarded_at` and `asks_from` are written by the first run
-    and the profile sheet (LK6, see Fixed); `alerts_on` and `quiet_*` exist but nothing writes them yet (LK8). A member
+    go out at once outside the member's quiet hours and are held by them, then sent by the 10-minute cron if still true
+    (LK8, see Fixed); a send that fails is not retried (scan #74's second half, still open). Shows up is counted
+    (LK5, see Fixed); on the live server a kept session starts to count when the cron runs after check-in closes (every 10 minutes). `usual_times`, `onboarded_at` and `asks_from` are written by the first run
+    and the profile sheet (LK6, see Fixed); `alerts_on` and `quiet_*` are written by the first run and You (LK8). A member
     who skipped or never saw the first run has no `onboarded_at`, so `lift_ask` answers `too_new` for them and no profile offers them Ask to train. The demo seeds Dev's private session
     (+25 min, check-in open, SPEC 6.2 #1) and Leo's (+115 min, #2), and Sam asks shortly after sign-in. Because Dev's session
     is 25 minutes out, a spotter post or a Spot me on anything within about 90 minutes of it is refused as busy in a
@@ -65,10 +64,6 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     one; if both places are open, set `ship: true` and list the other id in `apart`. Nine shipped rows have no zip (never
     guessed); a typed zip can't find them. The registry's licences are as the data team recorded them (Overture places:
     CDLA-Permissive-2.0; 24 hand-added rows: facts only); GYMS_CONNECT_SPEC 2 asks for a person to confirm before release.
-16. Emails (join notices, reminders, the cancelled-Test-Day notice) print the session time on the gym's clock without
-    naming the zone: the server doesn't know the reader's zone, so `zoneTag()` has nothing to compare with. Either always
-    name the zone in emails or store a zone per member. Call sites: `facts` in `server/functions/spotme/index.ts`,
-    `spotme-reminders/index.ts`, `spotme-train/index.ts`.
 18. Feed day labels ("Today", "Yesterday") in `js/train.js` `dayLabel` compare a workout's `done_on` with the viewer's
     today, so a workout logged today in a zone ahead of the viewer reads as a weekday name instead of "Today".
 20. Two coral buttons on one screen, what's left after Slice G3: Partners' list follows the one-coral rule (the flat
@@ -118,6 +113,21 @@ When you fix one, move it to **Fixed** with the commit and the test that covers 
     assumption doesn't hold at every hour.
 
 ## Fixed
+
+- Dec 2026 (Slice LK8): **Gym alerts, quiet hours, email from notices, the 10-minute cron (KNOWN #16, scan #40, scan
+  #74's reschedule half; GC-S7, S8, S38).** Emails always print the date and the gym's zone (`whenFull`, "Tue, Dec 15 ·
+  6:00 PM PST"), in the notice emails and the moderator facts. An email kind is sent at once unless the member is in
+  quiet hours (default 10 PM-7 AM on their zone, an unknown zone is never quiet), then held (`emailed_at` null) and sent
+  by the cron if the notice is still true. Gym alerts: a member with `alerts_on` and the same `home_gym_key` gets one
+  `gym_new` a day per gym for a board post 10-70 minutes old whose host account is 24 h+ old and not banned, and only if
+  the level is near and the post is open to them (`wantsAlert`); blocks filter both ways. The cron also tells `starts_soon`
+  (host and locked), reconciles missed `session_off` / `partner_out` / `ask_yes`, keys up to 500 `gym_key=''` rows,
+  turns 3 late exits by Block in 30 days into a moderator item, and purges (`lift_purge`). Index `lifters_home_gym` is
+  recreated `where alerts_on and home_gym_key <> ''`. App: the alert switch in the first run and You; quiet hours
+  pickers once email exists; the demo's sample post comes only at a sample gym. A failed send is still never retried
+  (scan #74's second half, section 2). Tests: `test-lockin.mjs` `LS7.2#81` … `#88`, `#97`, `#99`, `#105`, `GC-S8`,
+  `GC-S38`, chat purge, `LS 7.0 reminders`; `test-levels.mjs` `LS7.1#23`, `#27`, `#83#84#85`, `#81 GC-S7`; `test-sql.mjs`
+  `lift_purge` parity, partial index, cron schedule; `test-demo.mjs` LK8 alerts; e2e `LK8 …`.
 
 - Dec 2026 (Slice G7): **Keep as partner replaces the cold Connect (scan #14, #122, #84's connect-email half; BL M14,
   B36, B20).** Nobody can send a stranger a note any more: `keep` (and `connect`, now its alias that ignores any note)

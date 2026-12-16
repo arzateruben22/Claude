@@ -1471,6 +1471,80 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
     });
     await p.context().close();
   }
+  /* ── LK8: alerts and quiet hours (SPEC 5.6 step 1, 5.8; GC Δ L18) ── */
+  {
+    const p = await open(browser, "phone", "#partners");
+    await p.evaluate(() => localStorage.setItem("spotme.demo.fast", "1"));
+    const stepNow = () => p.evaluate(() => [...document.querySelectorAll("#startSheet [data-fr]")].findIndex((s) => !s.hidden));
+    await check("LK8 first run step 1: \"Tell me when someone posts here\" under the gym, off by default; on with a sample gym, it saves and Kai's sample post arrives in Sessions as New at …", async () => {
+      await signIn(p, { firstRun: true });
+      assert.equal(await p.evaluate(() => document.querySelector("#startSheet").open), true);
+      assert.equal(await p.isVisible("#frAlerts"), true);
+      assert.equal(await p.isChecked("#frAlerts"), false, "off by default");
+      assert.equal(await text(p, "#frAlertsHint"), "At most one a day. Shows in your Sessions tab.");
+      const box = await p.locator("#frAlerts").boundingBox(); assert.ok(box.height >= 28 && box.width >= 44, "a switch you can hit");
+      await shot(p, "lk8-first-run-390");
+      await p.check("#frAlerts");
+      await pickGym(p, "#frGym", "Sample Fitness", "Sample Fitness");
+      assert.equal(await stepNow(), 1, "the pick moved on by itself");
+      await p.click("#frSkip"); await p.waitForTimeout(150); await p.click("#frSkip"); await p.waitForTimeout(700);
+      const me = await p.evaluate(() => JSON.parse(localStorage.getItem("spotme_demo_v1")).me);
+      assert.deepEqual([me.alerts_on, me.home_gym_id], [true, "s0002"]);
+      await p.waitForTimeout(1500);
+      await go(p, "sessions"); await p.waitForTimeout(400);
+      const lines = await p.locator("#recentList li").allTextContents();
+      assert.ok(lines.some((l) => /New at Sample Fitness · Demo City: Kai M\. · Upper · Tomorrow 6:00 PM/.test(l)), lines.join(" | "));
+      await p.locator("#recentWrap").scrollIntoViewIfNeeded(); await shot(p, "lk8-sessions-alert-390");
+      await noHScroll(p);
+      noErrors(p);
+    });
+    await check("LK8 You (390): the alert switch is on and saves on change with Saved.; quiet hours stay hidden in the demo (no email); without a home gym the switch waits for one", async () => {
+      await go(p, "you"); await p.click("[data-open-profile-btn]"); await p.waitForTimeout(400);
+      assert.equal(await p.isChecked("#prAlerts"), true);
+      assert.equal(await p.isDisabled("#prAlerts"), false);
+      assert.equal(await text(p, "#prAlertsHint"), "At most one a day per gym. Shows in your Sessions tab.", "no email word while there is no email");
+      assert.equal(await p.isVisible("#prQuietRow"), false, "nothing to quieten in the demo");
+      await p.locator("#prAlertsRow").scrollIntoViewIfNeeded(); await shot(p, "lk8-you-alerts-390");
+      await p.click("#prAlerts"); await p.waitForTimeout(300);
+      assert.equal(await text(p, "#prAlertsSaved"), "Saved.");
+      assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem("spotme_demo_v1")).me.alerts_on), false);
+      await p.click("#prGymRemove"); await p.waitForTimeout(300);
+      assert.equal(await p.isDisabled("#prAlerts"), true, "no home gym: nothing to match");
+      assert.equal(await text(p, "#prAlertsHint"), "Pick your home gym above to turn these on.");
+      await noHScroll(p);
+      noErrors(p);
+    });
+    await p.context().close();
+  }
+  for (const size of ["phone", "small"]) {
+    const p = await open(browser, size, "#you");
+    await check(`LK8 ${size} quiet hours: shown once the server can email (two pickers on the half hour, 16px, 44px), saved on change; a real home gym says samples only post at sample gyms; axe clean`, async () => {
+      await signIn(p);
+      await p.evaluate(() => localStorage.setItem("spotme.demo.mail", "1"));   // stands in for a server with a mail key (me.mail)
+      await p.reload(); await p.waitForTimeout(800);
+      await go(p, "you"); await p.click("[data-open-profile-btn]"); await p.waitForTimeout(400);
+      await pickGym(p, "#prGym", "EoS Santa Ana", "Santa Ana");
+      assert.match(await text(p, "#prAlertsHint"), /Shows in your Sessions tab and by email\.$/);
+      await p.click("#prAlerts"); await p.waitForTimeout(400);
+      assert.equal(await text(p, "#prAlertsHint"), "Sample members only post at sample gyms in the demo.");
+      assert.equal(await p.isVisible("#prQuietRow"), true);
+      assert.equal(await p.inputValue("#prQuietFrom"), "1320"); assert.equal(await p.inputValue("#prQuietTo"), "420");
+      assert.equal(await p.locator("#prQuietFrom option").count(), 48);
+      for (const sel of ["#prQuietFrom", "#prQuietTo"]) {
+        const st = await p.$eval(sel, (e) => ({ f: parseFloat(getComputedStyle(e).fontSize), h: e.getBoundingClientRect().height }));
+        assert.ok(st.f >= 16 && st.h >= 44, `${sel} ${JSON.stringify(st)}`);
+      }
+      await p.selectOption("#prQuietFrom", "1380"); await p.waitForTimeout(300);
+      assert.equal(await text(p, "#prQuietSaved"), "Saved.");
+      assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem("spotme_demo_v1")).me.quiet_start), 1380);
+      await p.locator("#prQuietRow").scrollIntoViewIfNeeded();
+      await shot(p, `lk8-quiet-${size === "small" ? 320 : 390}`);
+      await noHScroll(p);
+      if (AXE) await axeClean(p, "#profileSheet");
+      noErrors(p);
+    });
+    await p.context().close();
+  }
   /* ── LK6: the first run and Best matches (SPEC 5.2, 5.6, 7.5 #1-3, #21; GC-E10, GC-E23) ── */
   {
     const p = await open(browser, "phone", "#partners");
@@ -1995,7 +2069,9 @@ const clockMin = (label) => { const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(label);
       await go(p, "partners"); await p.click("#postBtn"); await p.waitForTimeout(400);
       if (!(await p.$("#pDays [data-day]"))) throw new Error("no day strip");
       await p.click("#pDays [data-day]:nth-child(1)");
-      const soon = await p.$$eval("#pTime option", (a) => a.map((o) => o.value).filter(Boolean));
+      // only times under 2 hours away (the list starts at 4 AM, so just after midnight there are none)
+      const soon = await p.$$eval("#pTime option", (a) => { const d = new Date(), now = d.getHours() * 60 + d.getMinutes();
+        return a.map((o) => o.value).filter((v) => v && Number(v) - now > 0 && Number(v) - now < 120); });
       if (soon.length) {
         await p.selectOption("#pTime", soon[0]); await p.dispatchEvent("#pTime", "change");
         await p.click('#pFocus [data-focus="Legs"]');

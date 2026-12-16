@@ -76,6 +76,18 @@ open tab's label. Old links (`#board`, `#people`, `#mine`, `#progress`, `#home`)
 
 Newest first. One entry per cycle: date, what changed, tests, deploy.
 
+- **Slice LK8, alerts, quiet hours, email from notices, the 10-minute cron (Dec 16, 2026).** Shared rules:
+  `inQuietHours`, `whenFull` (emails always name the date and the gym's zone, KNOWN #16), `mailPlan`, `ALERT`,
+  `wantsAlert`, `noticesFor("alert")` and `("soon")`. Server: `tell()` holds an email kind in quiet hours (`deliver`);
+  `profile_save` writes `alerts_on`, `quiet_start`, `quiet_end`; `me` adds them and `mail`; `spotme-reminders` rewritten
+  (sweep, gym alerts, starts_soon, reconcile, held mail, shows-up, keying, late exits by Block → moderator item, purge);
+  schema `lift_purge`, index `lifters_home_gym` recreated as a partial index, cron `*/10 * * * *`. App: the alert switch
+  on first run step 1 and You > Matching, quiet hours pickers once email exists, the demo's sample post (Kai M.) only at
+  a sample gym. `sw.js` spotme-v33. Closes KNOWN #16, scan #40, #74 (reschedule half). Tests: npm test 423; e2e 329/329 (LK8
+  block: first run, You, quiet hours at 390 and 320 with axe; LS D33 now asserts the instant hint only when a time
+  under 2 hours is offered, it failed between midnight and 2 AM). Not deployed; rerun `server/schema.sql` before deploying
+  the functions.
+
 - **Slice G7, Keep as partner (Dec 15, 2026).** The cold Connect with a note is gone: after a session both people
   committed to has started (and nobody marked the other a no-show), either can Keep the other as a partner; the other
   answers Keep / Not now on a NEEDS YOUR ANSWER card. Server: `keep` (`connect` is an alias that ignores any note),
