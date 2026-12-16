@@ -1164,6 +1164,11 @@ Owner's words: "Go off this style for navigation menu and take off the crowd sim
 - So: a standing priority on frame pacing (no hitches, no stalls at transitions) across driving, Pursuit, Anaheim and
   both venues, on iPhone first. Routed as Codex round 7 + the Fable queue (rendering architecture).
 
+## 2026-12-15 ~10:45 PM PT · Passport pill off the walking view
+- Owner, verbatim: "And take off the passport visit as well too"
+- So: the "Passport · First visit 3/9" pill leaves the on-foot screen (the passport keeps counting; Goals and passport
+  in the menu still shows it).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
