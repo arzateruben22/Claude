@@ -303,11 +303,12 @@ import { initPortfolio } from "./portfolio.js";
     const gym = Object.entries(byGym).sort((a, b) => b[1] - a[1])[0][0];
     const mins = pool.map((s) => s.start_min), lo = Math.min(...mins), hi = Math.max(...mins);
     const short = (m) => `${(Math.floor(m / 60) % 12) || 12}${m % 60 ? ":" + String(m % 60).padStart(2, "0") : ""}`, half = (m) => (m >= 720 ? "PM" : "AM");
-    const span = lo === hi ? `${short(lo)} ${half(lo)}` : half(lo) === half(hi) ? `${short(lo)}–${short(hi)} ${half(hi)}` : `${short(lo)} ${half(lo)}–${short(hi)} ${half(hi)}`;
+    // non-breaking spaces: "7 AM–6 PM" wraps as one piece, never leaving "PM" alone on a line (QC)
+    const span = lo === hi ? `${short(lo)}\u00a0${half(lo)}` : half(lo) === half(hi) ? `${short(lo)}–${short(hi)}\u00a0${half(hi)}` : `${short(lo)}\u00a0${half(lo)}–${short(hi)}\u00a0${half(hi)}`;
     el.textContent = `${hosts} lifter${hosts === 1 ? "" : "s"} open ${today.length ? "today" : "this week"}`;
     const more = Object.keys(byGym).length - 1;
     // the hours are gym time: name the zone for a viewer on another clock, and leave them out when the gyms' clocks disagree
-    const zones = [...new Set(pool.map(zoneOf))], hours = zones.length === 1 ? span + (zones[0] ? ` ${zones[0]}` : "") : "";
+    const zones = [...new Set(pool.map(zoneOf))], hours = zones.length === 1 ? span + (zones[0] ? `\u00a0${zones[0]}` : "") : "";
     $("#tonightSub").textContent = [gym + (more > 0 ? ` +${more} more` : ""), today.length ? hours : ""].filter(Boolean).join(" · ");
   }
 

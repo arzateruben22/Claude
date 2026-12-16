@@ -1598,3 +1598,12 @@ button.nw-go:hover .nw-line { text-decoration: underline; text-underline-offset:
 .bubble .link-btn[data-report-msg] { font-size: 13px; line-height: 1.3; padding-inline: 4px; margin-inline: -4px; }
 .seg:not(.seg-sm) > * { position: relative; }
 .seg:not(.seg-sm) > *::after { content: ""; position: absolute; inset: -2px 0; }
+
+/* QC: "Need a spotter" stays on one line (each option as wide as its words, the spare room shared out); the mood field
+   doesn't stretch across a desktop */
+@media (max-width: 720px) {
+  #view-feed .tn-status .seg { grid-template-columns: repeat(3, auto); }
+  #view-feed .tn-status .seg > * { white-space: nowrap; padding-inline: 8px; }
+}
+@media (max-width: 360px) { #view-feed .tn-status .seg > * { padding-inline: 6px; font-size: 12.5px; } }
+.mood-row { max-width: 36rem; }
