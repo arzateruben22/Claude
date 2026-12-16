@@ -486,3 +486,15 @@ Newest first. One entry per cycle: date, what changed, tests, deploy.
 - npm test green (462). Full e2e 398/398 on the merged branch.
 - Deployed to Cloudflare Workers, version 37bccdcf; all 28 shell files sha1-match live. App cache spotme-v38.
 - PHOTO is demo-only (sample photos, simulated screening) until Supabase and an AWS Rekognition key are connected.
+
+### QC polish (2026-12-16, app cache spotme-v39, not deployed)
+- From a QC pass on the live site: You keeps one coral (the header's Log workout; the in-page ones are quiet); the now-bar is one
+  line on phones (the what shortens, "starts" drops) and the header and tab bar are slimmer at 320; two-button sheet footers stay
+  one row (Sign out beside Save); 44px hit areas for names, workout titles, the tagged-workout link, the chat Report link and the
+  Feed tabs (padding with an equal negative margin, or an invisible box, so nothing moves); Partners grid cards top-aligned; an
+  empty gym shows no lifter count, and with a gym on screen the setup line reads "Add your usual times" beside the sort; the member
+  sheet's session row keeps its dot with the focus; gym fields say Pick until a gym is set; "Need a spotter" on one line, hours
+  with non-breaking spaces, a shorter mood placeholder, the mood field capped on desktop; the Moderate page's dot field calmed.
+- GC-E13 (e2e) also drops the seeded Dev lock-in: early in the morning it clashed with the first sample row.
+- npm test 462 green. Full e2e 410/411 at http://localhost:8830; the one failure was GC-E13's time-of-day clash (fails on v38 too),
+  fixed in the test and passing when rerun alone. 13 new QC checks in `tests/e2e/smoke.cjs`.
