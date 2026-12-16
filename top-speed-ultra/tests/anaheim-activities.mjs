@@ -74,3 +74,15 @@ test('sprint clocks exclude stopped reds, keep all moving time and ordinary stop
   d.step(7,p(10,0),0,30,false,false,true);
   assert.equal(d.elapsed,9,'non-sprint clock changed');
 });
+test('retry guides back, arms at rest in the right direction and ignores the trip back',()=>{
+  const r=new ActivityRun(route,'open');
+  r.phase='return';
+  for(const car of [p(200,1),p(100,5),p(0,5),p(0,0,Math.PI)]){
+    r.step(12,car,1,50,false,false);
+    assert.equal(r.phase,'return');assert.equal(r.elapsed,0);assert.equal(r.index,0);
+  }
+  r.step(.1,p(0,0),0,50,false,false);
+  assert.equal(r.phase,'ready');
+  drive(r);
+  assert(r.finished);assert(r.elapsed<21);assert.equal(r.settle(false),45);
+});

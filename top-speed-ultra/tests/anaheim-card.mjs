@@ -6,8 +6,13 @@ import {build} from 'esbuild';
 import {chromium} from 'playwright';
 
 const html=await readFile(process.env.GAME_HTML||'dist/top-speed-ultra.html','utf8');
-const styles=html.split('</head>')[0].match(/<style>[\s\S]*?<\/style>/g).join('\n');
+let styles=html.split('</head>')[0].match(/<style>[\s\S]*?<\/style>/g).join('\n');
 assert(styles.includes('.activity-result'));
+if(process.argv.includes('--source-styles')){
+  // Isolate current card markup and styles against an older build's fonts.
+  const fresh=await readFile('src/ui/activities.css','utf8');
+  styles+='<style>.activity-result { margin:0; max-height:none }'+fresh+'</style>';
+}
 const {outputFiles}=await build({
   stdin:{resolveDir:process.cwd(),loader:'jsx',contents:`
     import {createRoot} from 'react-dom/client';
@@ -44,14 +49,17 @@ try {
       const rows=[];
       for(const id of routes) for(const mode of [0,1,2]) {
         show(id,mode);
-        const d=document.querySelector('dialog[open]'),r=d.getBoundingClientRect();
+        const d=document.querySelector('.activity-result'),r=d.getBoundingClientRect();
+        if (document.querySelector('dialog[open]') || d.matches(':modal') || getComputedStyle(d).pointerEvents!=='none')
+          throw Error('The result interrupted play');
         const buttons=[...d.querySelectorAll('button')];
         const fits=r.top>=top && r.bottom<=innerHeight-bottom && r.left>=side && r.right<=innerWidth-side &&
           d.scrollWidth<=d.clientWidth+1 && d.scrollHeight<=d.clientHeight+1;
         const actions=buttons.length===2 && buttons.every(b=>{
           const t=b.getBoundingClientRect();
-          return t.height>=44 && t.width>=44 && t.top>=r.top && t.bottom<=r.bottom && t.left>=r.left && t.right<=r.right;
+          return getComputedStyle(b).pointerEvents==='auto' && t.height>=44 && t.width>=44 && t.top>=r.top && t.bottom<=r.bottom && t.left>=r.left && t.right<=r.right;
         });
+        if (r.bottom >= innerHeight*.5) throw Error('Result covers the horizon '+id+' '+r.bottom);
         rows.push({id,mode,fits,actions,red:d.innerText.includes('24.9 s excluded')});
       }
       return rows;

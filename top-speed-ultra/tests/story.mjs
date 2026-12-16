@@ -1,6 +1,6 @@
 // The story's logic without a browser (node --experimental-strip-types tests/story.mjs): which messages open when,
 // the weekly events by the device's day and hour, and that a job is paid once (an event once a week).
-import { inbox, unread, settle, MESSAGES, EVENTS, meets } from '../src/game/story.ts';
+import { inbox, unread, settle, settleErrand, MESSAGES, EVENTS, meets } from '../src/game/story.ts';
 
 let fails = 0;
 const ok = (c, msg) => { console.log(`  ${c ? 'PASS' : 'FAIL'}  ${msg}`); if (!c) fails++; };
@@ -31,6 +31,14 @@ ok(ev(fri20).join() === 'friday-meet', `Friday 20:30: ${ev(fri20).join()}`);
 ok(ev(sun9).join() === 'sunday-run', `Sunday 9:00: ${ev(sun9).join()}`);
 ok(ev(sat9, 1).length === 0, 'Cars & Coffee waits for level 2');
 
+// A mid-drive delivery pays only the accepted job, with the same inbox gates.
+const courier=profile({story:{done:['sal-1'],read:[]}});
+ok(!settleErrand(profile(),1,'brea-print',tue),'locked errands cannot be settled');
+const paid=settleErrand(courier,2,'brea-print',tue);
+ok(paid?.id==='sal-e1' && paid.credits===1400 && paid.xp===350 && courier.story.done.join()==='sal-1,sal-e1','delivery grants exactly the agreed job');
+ok(!settleErrand(courier,2,'brea-print',tue) && !settle(courier,2,{mode:'free',score:0,distance:0,top:0,road:'CA-57 North',errands:['brea-print']},tue).length,'retry and end of drive cannot pay twice');
+const meetup=profile();
+ok(settleErrand(meetup,5,'meet-cars-coffee',sat9) && !settleErrand(meetup,5,'meet-cars-coffee',sat9) && settleErrand(meetup,5,'meet-cars-coffee',nextSat9),'instant delivery preserves weekly reset');
 // paid once: a run that meets an event's errand pays it this week, not again this week, and again next week
 const p2 = profile();
 const run = { mode: 'free', score: 0, distance: 15000, top: 30, road: 'CA-73 South', errands: ['meet-cars-coffee'] };
