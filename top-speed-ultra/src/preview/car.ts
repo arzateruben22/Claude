@@ -55,10 +55,10 @@ export function candyFor(hex: number): number {
 // the garage card's cream-white swatch beside a silver car, and from the hood on Ultra a blank blue-grey sheet. It was
 // the shared factory metallic: 0.62 metal, which takes the sky's colour into the base and, on Retro, draws a metal a
 // shade darker. As a solid gloss white: no metal and no flake, a crisp clear coat over a smooth base, so it reads white,
-// not silver. (No horizon line shows in it: by day on Ultra the bonnet from the hood camera is a near-flat bright white,
-// luminance p5-p95 236.5-239.7 against START's 196.5-206.2, the garage pass's review.) The hex as sold (#f3f1ec) is
-// unchanged; the store's finishes on this car are as they were)
-const VELA_WHITE = (key: string) => ({ key, flake: 0, metal: 0.04, rough: 0.26, coat: 1, coatRough: 0.02 });
+// not silver. The hex as sold (#f3f1ec) is unchanged; the store's finishes on this car are as they were. (sky, the free
+// cars' round 2: by day on Ultra its bonnet from the hood camera was a near-flat bright white, luminance p5-p95
+// 236.5-239.7, no horizon line; near the eye it now mirrors the sky over a white base, car-mats.ts's o.sky)
+const VELA_WHITE = (key: string) => ({ key, flake: 0, metal: 0.04, rough: 0.26, coat: 1, coatRough: 0.02, sky: [0.4, 1.1, 0.6, 0.66] as [number, number, number, number] });
 // the body paint for a car, in its factory finish or in a store finish; cached per car, colour, quality and finish
 export function carPaint(paint: number, q: Quality, id: CarId = 'rossini-gt', finish: PaintFinish | null = null, mirror = false) {
   const P = shapeFor(id), B = bodyFor(id), vela = P.brand === 'vela', oc = P.brand === 'oc' || id === 'rossini-scarlatta';   // (the Scarlatta: the hypercar's paint path, its masks and its own finish)
