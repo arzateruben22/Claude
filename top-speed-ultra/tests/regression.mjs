@@ -7,6 +7,7 @@
 //                                         venues-trips, economy, economy-garage, economy-hyper, economy-venue, economy-lot57, economy-phone, perf,
 //                                         cast, cast-seat, cast-seat-phone, cast-venues,
 //                                         cast-pack, cast-pack-seat, cast-pack-seat-phone, cast-pack-venues, scarlatta,
+//                                         house: the house's economy core, no page (tests/house.mjs, about 2 minutes),
 //                                         chat: proximity chat (test), two tabs and bots, its own browser with a fake microphone)
 //   npm test -- --slow                    also render the High and Ultra presets (minutes per frame in SwiftShader)
 //   npm test -- --only=phone --check=wheel  in those groups, only the checks whose names contain that text (and the
@@ -11020,6 +11021,20 @@ await group('chat', async () => {
     }
   }
   await vb.close();
+});
+
+// The house's economy core (src/game/house, PROJECT_OC_HOUSE.md slice 1): pure logic, no page. tests/house.mjs checks the
+// odds against the published table and a million draws per crate, the pool rules, pity, the bench, cards, gems, the
+// storefront and age table, the saves and the Orangewood migration, that Progress pays the same with the house attached,
+// the free path played through the shipped code, and the simulator's own check (tests/house-sim.mjs --check).
+await group('house', async () => {
+  await check("house: tests/house.mjs (the economy core, the free path through the shipped code, the simulator's check)", () => {
+    let out = '', code = 0;
+    try { out = execFileSync(process.execPath, ['--experimental-strip-types', '--no-warnings', path.join(ROOT, 'tests/house.mjs')], { encoding: 'utf8', stdio: 'pipe', timeout: 900000 }); }
+    catch (e) { out = String(e.stdout ?? '') + String(e.stderr ?? ''); code = e.status ?? 1; }
+    expect(code === 0, `exit ${code}: ${out.split('\n').filter((l) => /FAIL/.test(l)).join(' | ') || out.slice(-400)}`);
+    return out.trim().split('\n').pop();
+  });
 });
 
 await browser.close();
