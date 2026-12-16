@@ -1360,6 +1360,11 @@ defence on your turf in the game's Anaheim, raid rivals' turfs for the stash, re
 **Car Show Battles** (themed styling of car and character, other players vote, style leagues). Units and trophies
 earned only; gems style what others see. Waiting on the owner's yes.
 
+### 2026-12-16 ~2:35 PM PT · Turf Wars yes; one more idea
+Owner: "I like turf wars, I'm still iffy about the other one though - we need 1 more goated idea"
+Decided: **Turf Wars** is in (round 9, after round 8D's server; design by Fable). Car Show Battles is on hold (owner
+iffy). The session is generating one more player vs player idea.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
