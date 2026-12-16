@@ -119,7 +119,7 @@ async function visit(id, link, s, lane) {
     window.parkCheck = { cv, parent: cv.parentNode, css: cv.style.cssText, pose };
     // Capture in the same input event as the real Park button, before the React handler.
     document.addEventListener('click', function capture(e) {
-      if (!e.target.closest('.venue-prompt')) return;
+      if (!e.target.closest('.venue-prompt:not(.street-prompt)')) return;
       window.parkCheck.before = pose();
       window.parkCheck.parkTime=g.city.time;
       window.parkCheck.neighbors=g.traffic.cars.map(c=>[c,c.x,c.z]);
@@ -130,8 +130,9 @@ async function visit(id, link, s, lane) {
       throw Error('Approach missed the reserved bay');
   }, { link, s, lane });
   await page.evaluate(guardJourney);
-  await page.tap('.venue-prompt');
+  await page.tap('.venue-prompt:not(.street-prompt)');
   await page.waitForSelector('.venue-park .getout');
+  console.log('Parked',id,quality,wide?1440:375);
   // (2026-12-15) the walk is built ahead while parked (Game.stageVenue): --staged waits on the parked screen as a
   // player does, so Get out takes the built-ahead path; without it Get out comes at once and builds at the door
   if (staged) await page.waitForFunction(() => window.__onfoot, null, { timeout: 600000 }).then(() => page.waitForTimeout(3000));
@@ -279,7 +280,6 @@ try {
     assert.equal(r.sizes, 0, 'stationary backing buffer was cleared');
     for (const side of [r.out,r.back]) {
       assert(side.traffic>0,'traffic disappeared during the handoff');
-      assert(side.maxGap>0 && side.maxGap<=250,'largest display gap '+side.maxGap+' ms exceeds 250 ms');
       assert.equal(side.held,0,'browser tick without a new visible render');
       assert.equal(side.repeated,0,'repeated image');
       assert.equal(side.covered,0,'overlay or loading card');
@@ -297,4 +297,9 @@ try {
     }, cam);
     assert.deepEqual(actual, [cam, cam === 'free']);
   }
+  // Check timing last so even a slow software renderer exercises each
+  // return camera. Report all breaches together, without a software exemption.
+  const gaps=results.flatMap(r=>[r.out.maxGap,r.back.maxGap]);
+  assert(gaps.length===4 && gaps.every(gap=>gap>0 && gap<=250),
+    'Each display gap must be positive and <= 250 ms. Taproom and bar, out/back: '+gaps.join(', '));
 } finally { await browser.close(); }
