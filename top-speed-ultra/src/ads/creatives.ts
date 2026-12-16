@@ -107,7 +107,7 @@ function burger(dst: CanvasRenderingContext2D, x: number, y: number, r: number) 
 /** direct-sold sponsors (owner, 2026-12-15: "design text boards for now"): text boards Claude designed, no logos (the
  *  platform is named in plain words, never its logo). The lines are the owner's (2026-12-15: "shop at" for Lumevina,
  *  "watch live nightly" for steveeeyyy, "join the club and lets bite" for Bite Club). Each is labelled "Ad" by the
- *  compositor. Bite Club's web address is still to come. */
+ *  compositor. Bite Club's address: joinbiteclubusa.com (owner, 2026-12-15). */
 const MONO = "'JetBrains Mono', ui-monospace, monospace";
 // the photo boards (owner, 2026-12-15: Lumevina "like the actual home page", steveeeyyy from his channel banner): images
 // composed from the sponsor's own material (src/ads/boards/, sources in control/ads/sponsors-2026-12-15/README.md).
@@ -159,12 +159,14 @@ export const SPONSORS: Creative[] = [
     grad(c, w, h, [[0, '#1a0606'], [0.55, '#3d0b0b'], [1, '#7a1212']]);
     burger(c, w * 0.83, h * 0.5, h * 0.36);   // (owner, 2026-12-15: "a burger icon next to bite club")
     c.textAlign = 'left'; c.textBaseline = 'alphabetic';
-    const x = w * 0.06, maxW = w * 0.74;
-    const px = fit(c, 'BITE CLUB', (p) => `italic 900 ${p}px ${DISPLAY}`, Math.round(h * 0.46), maxW);
-    c.fillStyle = '#fff3e6'; c.fillText('BITE CLUB', x, h * 0.18 + px * 0.95);
-    c.fillStyle = '#ff5a3c'; c.fillRect(x, h * 0.18 + px * 0.95 + h * 0.05, w * 0.12, Math.max(3, h * 0.025));
-    fit(c, 'Join the club and let\u2019s bite', (p) => `600 ${p}px ${BODY}`, Math.round(h * 0.14), maxW);
-    c.fillStyle = '#ffc9b8'; c.fillText('Join the club and let\u2019s bite', x + 2, h * 0.18 + px * 0.95 + h * 0.24);
+    const x = w * 0.06, maxW = w * 0.62;
+    const px = fit(c, 'BITE CLUB', (p) => `italic 900 ${p}px ${DISPLAY}`, Math.round(h * 0.36), maxW), base = h * 0.2 + px * 0.95;
+    c.fillStyle = '#fff3e6'; c.fillText('BITE CLUB', x, base);
+    c.fillStyle = '#ff5a3c'; c.fillRect(x, base + h * 0.04, w * 0.12, Math.max(3, h * 0.022));
+    fit(c, 'Join the club and let\u2019s bite', (p) => `600 ${p}px ${BODY}`, Math.round(h * 0.13), maxW);
+    c.fillStyle = '#ffc9b8'; c.fillText('Join the club and let\u2019s bite', x + 2, base + h * 0.2);
+    fit(c, 'joinbiteclubusa.com', (p) => `500 ${p}px ${MONO}`, Math.round(h * 0.1), maxW);
+    c.fillStyle = '#ff8a6a'; c.fillText('joinbiteclubusa.com', x + 2, base + h * 0.33);
   } },
 ];
 

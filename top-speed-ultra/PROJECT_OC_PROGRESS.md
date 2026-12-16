@@ -15105,3 +15105,5 @@ owner-refs/DECISIONS.md. The Fable-class parts of 5 to 7 are queued with a Fable
   odd slot a house ad (`adSlots()` in `src/ads/creatives.ts`). Remove ads still shows the game's own art.
 - `tests/app-build.mjs` on the app build: 44/44 (its board check now expects three sponsor faces). Not published: the
   web game has no ads, so the live links don't change.
+- Bite Club's board now shows joinbiteclubusa.com (owner); its text moved clear of the "Ad" label. App build checks
+  (`tests/app-build.mjs`): 44/44.
