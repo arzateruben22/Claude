@@ -149,7 +149,13 @@ async function visit(id, link, s, lane) {
   console.log('Parked',id,quality,wide?1440:375);
   // (2026-12-15) the walk is built ahead while parked (Game.stageVenue): --staged waits on the parked screen as a
   // player does, so Get out takes the built-ahead path; without it Get out comes at once and builds at the door
-  if (staged) await page.waitForFunction(() => window.__onfoot, null, { timeout: 600000 }).then(() => page.waitForTimeout(3000));
+  // (2026-12-17) Three seconds parked on a phone is about 180 browser ticks, each giving the hidden walking page a
+  // slice of warm-up (lot-warmup.ts). On the software GPU an Ultra tick takes 300 ms or more, so wait for whichever is
+  // longer: 3 s or 180 ticks. The hand-off itself is measured exactly as before.
+  if (staged) await page.waitForFunction(() => window.__onfoot, null, { timeout: 600000 }).then(() => Promise.all([
+    page.waitForTimeout(3000),
+    page.evaluate(async () => { for (let i = 0; i < 180; i++) await new Promise(requestAnimationFrame); }),
+  ]));
   const parked = await page.evaluate(async () => {
     const g = window.__game, t = window.parkCheck, n = g.frames;
     while (g.frames === n) await new Promise(requestAnimationFrame);
