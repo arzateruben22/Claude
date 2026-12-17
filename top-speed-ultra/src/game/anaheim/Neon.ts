@@ -27,7 +27,7 @@ export const FASCIA: SignArt[] = [
   { text: 'RAMEN LUNA', kind: 'fascia', colour: NEON.magenta },
   { text: 'ARCADE ANTARES', kind: 'fascia', colour: NEON.purple, anim: 1 },
   { text: 'HOTEL ORBITA', kind: 'fascia', colour: NEON.ice },
-  { text: 'CAPSULA 88', kind: 'fascia', colour: NEON.mint },
+  { text: 'CAPSULA 27', kind: 'fascia', colour: NEON.mint },
   { text: 'CLINICA ALBA', kind: 'fascia', colour: NEON.cyan },
   { text: 'VOLTAJE TECH', kind: 'fascia', colour: NEON.ice },
   { text: 'PISTON & BOLT', kind: 'fascia', colour: NEON.amber },

@@ -54,7 +54,7 @@ Shops and services (fascia, blade, rooftop and holo formats):
 2. RAMEN LUNA (ramen)
 3. ARCADE ANTARES (arcade)
 4. HOTEL ORBITA (hotel)
-5. CAPSULA 88 (capsule hotel)
+5. CAPSULA 27 (capsule hotel; 88 was dropped, as it is a hate-symbol number)
 6. CLINICA ALBA (clinic)
 7. VOLTAJE TECH (tech store)
 8. PISTON & BOLT (parts shop)

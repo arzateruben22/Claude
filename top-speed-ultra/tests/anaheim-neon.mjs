@@ -53,7 +53,9 @@ const REAL = [
 const ADULT = ['beer', 'wine', 'liquor', 'brew', 'brewery', 'pub', 'tavern', 'saloon', 'cocktail', 'cocktails', 'tequila',
   'mezcal', 'vodka', 'whiskey', 'cerveza', 'cantina', 'vape', 'vapes', 'smoke', 'smoke shop', 'tobacco', 'cigar', 'hookah',
   'cbd', 'cannabis', 'weed', 'dispensary', '420', 'casino', 'poker', 'bet', 'bets', 'lotto', 'slots', 'adult', 'xxx',
-  'strip', 'nude', 'sexy', 'gun', 'guns', 'ammo', 'pawn'];
+  'strip', 'nude', 'sexy', 'gun', 'guns', 'ammo', 'pawn',
+  // numbers that are hate symbols (ADL's list)
+  '88', '14', '1488', '18', '311'];
 const OURS = ['OC ULTRA', 'ROSSINI', 'TEMPESTA', 'FOLATA', 'VELA'];
 const words = (t) => ' ' + t.toLowerCase().replace(/[^a-z0-9áéíóúñü'&-]+/g, ' ') + ' ';
 const texts = [...new Set(CELLS.flatMap((c) => [c.text, c.sub].filter(Boolean)))];
