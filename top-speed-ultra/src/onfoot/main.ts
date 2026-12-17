@@ -882,7 +882,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     guestVisit: (s = 0) => doings.visits.report(frozen ? s : 0),
     /** (2026-12-16) the greeting and the party guest (engine/onfoot-social.ts); frozen, their clocks run `s` first. The
      *  party guest's place is in game coordinates, as go() takes them */
-    social: (s = 0) => { const r = doings.socialReport(frozen ? s : 0), g = doings.party.guest; return { ...r, circles: r.circles.map((c) => ({ id: c.id, n: c.n, ...G(c.x, c.z) })), partyAt: g ? { ...G(g.x, g.z), heading: +g.heading.toFixed(3), away: g.away, clip: crowd.clips.playing(g.p) } : null }; },
+    social: (s = 0) => { const r = doings.socialReport(frozen ? s : 0), g = doings.party.guest; return { ...r, circles: r.circles.map((c) => ({ id: c.id, n: c.n, ...G(c.x, c.z) })), partyAt: g ? { ...G(g.x, g.z), heading: +g.heading.toFixed(3), away: g.away, clip: crowd.clips.playing(g.p), near: +crowd.clips.nearness(g.p).toFixed(2), id: g.id, name: g.name } : null }; },
     frames: 0,
     buildMs: 0,
     /** (cast) the avatar's character (null: the archetype look) and its skin tone; the six base looks the people here are built from */
@@ -953,6 +953,8 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     reply(i: 0 | 1) { const b = document.getElementById('reply' + i) as HTMLButtonElement | null; if (!b || !hud.repliesShown) return false; b.click(); return true; },
     /** the order, what you hold, the circle you're in, what's on screen */
     state() { return { ...doings.state(), caption: hud.captionText, replies: hud.repliesShown, status: hud.statusText, actions: [...available()], log: doings.log.slice(-12) }; },
+    /** (2026-12-16 repair) join a group by its id, as the Join button does (walks you to your place in it) */
+    joinGroup(id: number) { const g = crowd.groups[id]; return g ? doings.join(g) : false; },
     talk() { const g = doings.joined; const t = g?.talk; return t ? { group: g!.id, stage: t.stage, n: t.n, caption: t.caption, replies: t.replies, log: t.log } : null; },
     groups() {
       return crowd.groups.map((g) => ({

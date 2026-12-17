@@ -90,6 +90,8 @@ export class BarHud {
   onPeople: () => void = () => {};
   /** (owner, 2026-12-08: the seamless HUD) "Tonight ›": its sheet (the crowd, the screens, People here, tonight's three) */
   onTonight: () => void = () => {};
+  /** (repair, 2026-12-16) Tonight's "Your needs" row: the needs panel (the Mood pill that opened it is gone) */
+  onNeedsSheet: () => void = () => {};
   /** a chat bubble over a head was tapped: that person's id */
   onTalk: (id: number) => void = () => {};
   /** (owner, 2026-12-08: free text) the chat button at the foot */
@@ -154,6 +156,7 @@ export class BarHud {
     $('chatBtn').addEventListener('click', () => this.onChat());
     $('crowd').addEventListener('click', () => { quiet(); this.onSheet(false); });
     $('tonightPeople').addEventListener('click', () => { quiet(); this.onPeople(); });
+    $('tonightNeeds').addEventListener('click', () => { quiet(); this.onNeedsSheet(); });
     // the chat bubbles over heads
     const talk = $('talk');
     for (let i = 0; i < TALK_MAX; i++) {

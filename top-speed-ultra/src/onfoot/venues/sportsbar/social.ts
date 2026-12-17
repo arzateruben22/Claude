@@ -123,7 +123,8 @@ export class Social {
     if (ms.length < 2) return null;
     let g = party.group as SGroup | null;
     if (!g || !this.groups.includes(g)) { const [x, z] = this.partyAnchor(party); g = this.newG('party', [], party.id, x, z); party.group = g; }
-    for (const m of ms) if (!m.grp && m.mode === 'live') this.add(g, m.id);
+    // (repair, 2026-12-16: never the party guest while he's out dancing; he's back in once he's home)
+    for (const m of ms) if (!m.grp && m.mode === 'live' && !m.partying) this.add(g, m.id);
     if (g.members.length < 2) { this.end(g); return null; }
     return g;
   }
@@ -196,12 +197,13 @@ export class Social {
       for (const p of this.crowd.parties) {
         if (p.leaving || p.members.length < 2) continue;
         const g = p.group as SGroup | null, active = !!g && this.groups.includes(g);
-        let home = 0; for (const m of p.members) if (m.mode === 'live' && !m.grp && !m.path && m.home && m.slot === m.home) home++;
+        // (repair, 2026-12-16: the party guest out dancing isn't "at home", however near his place he dances)
+        let home = 0; for (const m of p.members) if (m.mode === 'live' && !m.grp && !m.path && !m.partying && m.home && m.slot === m.home) home++;
         if (!active ? home >= 2 : home >= 1) {
           // back at their places: they regroup (only those at home: anyone away is out until they're back)
           let g2 = active ? g! : null;
           if (!g2) { const [x, z] = this.partyAnchor(p); g2 = this.newG('party', [], p.id, x, z); p.group = g2; }
-          for (const m of p.members) if (m.mode === 'live' && !m.grp && !m.path && m.home && m.slot === m.home) this.add(g2, m.id);
+          for (const m of p.members) if (m.mode === 'live' && !m.grp && !m.path && !m.partying && m.home && m.slot === m.home) this.add(g2, m.id);
         }
       }
     }
@@ -266,6 +268,15 @@ export class Social {
     for (let i = this.attN.length - 1; i >= 0; i--) {
       const n = this.attN[i], a = this.att.get(n);
       if (!a || n.mode !== 'live' || !this.crowd.byId(n.id)) { this.attN.splice(i, 1); this.att.delete(n); continue; }
+      if (a.to === 'back') {
+        // (repair) back from a moment's attention with no group to turn them (on their own, or their group broke up
+        // meanwhile): the body eases back to how it stood (seated: square on the seat); a walk or a group takes over
+        const sl = n.slot ? this.crowd.slots.get(n.slot) : null, st0 = sl && sl.seatId !== undefined ? this.c.venue.seats[sl.seatId] : null;
+        const want = st0 ? st0.face : a.base, off = wrap(want - n.heading);
+        if (n.path || (n.grp && this.present(n.grp, n.id)) || Math.abs(off) < 0.02) { if (!n.path && !n.grp) n.heading = want; this.attN.splice(i, 1); this.att.delete(n); continue; }
+        n.heading += off * k;
+        continue;
+      }
       if (n.path) continue;
       const tgt = a.to === 'you' || a.to === 'glance' ? YOU : a.to.id;
       const hd = this.headOf(tgt), tx = hd.x, ty = hd.y, tz = hd.z, yaw = Math.atan2(tx - n.x, tz - n.z);
@@ -282,7 +293,7 @@ export class Social {
       for (const id of g.members) {
         if (id === YOU) continue;
         const n = this.npc(id); if (!n || n.path || n.mode !== 'live' || n.act?.action === 'game') continue;
-        if (!this.present(g, id) || this.att.has(n)) continue;
+        if (!this.present(g, id) || this.attending(n)) continue;
         const tgt = id === sp ? g.lookAt : sp;
         const st = this.s(n);
         if (tgt < 0 || tgt === id) { if (st.lookId !== -1) { st.lookId = -1; n.p?.lookAt(null); } continue; }
@@ -299,15 +310,27 @@ export class Social {
   // ------------------------------------------------------------------------------------------------ 2026-12-16
   /** where someone's attention is for a moment (engine/onfoot-social.ts): on you, a glance at you (the head only), on
    *  another guest (the party guest); null: back on their group (their heads and bodies turn back in frame()) */
-  private att = new Map<Npc, { to: Npc | 'you' | 'glance'; base: number }>();
+  private att = new Map<Npc, { to: Npc | 'you' | 'glance' | 'back'; base: number }>();
   private attN: Npc[] = [];
   attend(n: Npc, to: Npc | 'you' | 'glance' | null) {
-    if (!to) { if (this.att.delete(n)) { const i = this.attN.indexOf(n); if (i >= 0) this.attN.splice(i, 1); this.s(n).lookId = -99; } return; }
+    if (!to) {
+      const a = this.att.get(n); if (!a || a.to === 'back') return;
+      // (repair, 2026-12-16) the head comes off whoever they watched (the party guest moves on; you walk off), and
+      // someone with no group present to turn them back eases back to how they stood (frame(), 'back')
+      n.p?.lookAt(null); this.s(n).lookId = -99;
+      if (n.grp && this.present(n.grp, n.id)) { this.att.delete(n); const i = this.attN.indexOf(n); if (i >= 0) this.attN.splice(i, 1); }
+      else a.to = 'back';
+      return;
+    }
     const was = this.att.get(n);
     this.att.set(n, { to, base: was ? was.base : n.heading });
     if (!was) this.attN.push(n);
   }
-  attending(n: Npc) { return this.att.get(n)?.to ?? null; }
+  attending(n: Npc) { const to = this.att.get(n)?.to ?? null; return to === 'back' ? null : to; }
+  /** the hooks: everyone whose attention is held now (on you, a glance, on the party guest, or easing back) */
+  attention() { const out: { id: number; to: string | number; grp: number | null }[] = []; for (const n of this.attN) { const a = this.att.get(n); if (a) out.push({ id: n.id, to: typeof a.to === 'string' ? a.to : a.to.id, grp: n.grp?.id ?? null }); } return out; }
+  /** (repair) you're walking up to someone you picked (a Talk, a Join): no greeting starts on the way */
+  get walkingUp() { return !!this.pendingYou; }
   /** a group's own talk paused (bit 1: a greeting; bit 2: the party guest) or picked up again */
   hush(id: number, bit: number, on: boolean) {
     const g = this.groups.find((k) => k.id === id); if (!g) return;
@@ -1017,6 +1040,8 @@ export class Social {
     for (const n of this.crowd.npcs) {
       // (a party that's settling up still talks: its menu offers Talk; one walking out of the door doesn't)
       if (n.draw === 'off' || n.mode !== 'live' || n.hiddenUntil > this.T || n.act?.action === 'leave') continue;
+      // (repair, 2026-12-16) the party guest dancing about has no chat icon: he comes to you
+      if (n.partying) continue;
       // (owner, 2026-12-08) someone with a speech bubble up has no chat icon meanwhile (the two never overlap)
       if (this.life.speech?.speaking(n.id)) continue;
       const d = Math.hypot(n.x - p.x, n.z - p.z);

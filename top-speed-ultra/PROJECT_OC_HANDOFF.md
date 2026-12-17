@@ -25,7 +25,7 @@ resets Sun Dec 20, 2 PM PT (Fable's too).
 ~9:20 AM PT, "It's near 90%": everything but cars round 2 stopped; where each piece stopped and how to resume it:
 `control/paused-2026-12-16/README.md` (patches of every local branch there too).
 
-## On-foot social pass · owner 2026-12-16 ~2:11–2:15 PM PT · built (local branch, not pushed), review next
+## On-foot social pass · owner 2026-12-16 ~2:11–2:15 PM PT · reviewed and repaired (local branch, not pushed), QC next
 
 Three asks at both venues (DECISIONS, the two entries of ~2:11 and ~2:14 PM PT; screenshot
 `owner-refs/images/on-foot-2026-12-16/`): talking groups greet you when you stand near and look at them, then go back
@@ -43,10 +43,24 @@ Builder's status, ~3:40 PM PT:
   - The unit tests are `tests/onfoot-social.mjs`.
   - The frames and README are in `control/gfx/onfoot-social/`.
 - **Results.** In PROGRESS, under "On-foot social pass".
+
+Repair round, ~4:30 PM PT (the repair agent was cut off by a container restart ~4:05 PM PT and resumed):
+- **Done.** The review's three must-fix items and the should-fix items. PROGRESS has the list, under "On-foot social
+  pass · repair round".
+  - Diamond Boulevard: the party guest out dancing is never in your talk; Join on his circle calls him home.
+  - Vega & Vinnie's: anyone he crashed or who greeted you turns back once it's over.
+  - He stops 1.4 m clear of everyone. Near anyone, or at a crash or with you, his fists pump up, not forward.
+  - The frames were re-shot.
+  - Tonight's sheet at V&V has a "Your needs" row, so phones can open the needs panel.
+  - New page test: `tests/onfoot-social-page.mjs`. It and the unit tests run in `npm test` as the `onfoot-social`
+    group.
+- **A note corrected.** Seated groups do greet you, at both venues: the head turns, the body stays on the seat. (An
+  earlier note said greetings start only with standing groups.)
 - **Left.**
-  - The review, with one repair round.
   - Merging into `claude/pursuit-one`.
   - The full suite before a release.
+  - Owner calls: the "Your needs" row's place, and the reply chips sitting in the walk stick's corner while someone
+    waits on your answer.
 
 ## OC Ultra Master package → Codex round 8 · owner 2026-12-16 ~1:00 PM PT · prompt ready, not started
 

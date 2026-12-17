@@ -26,7 +26,7 @@ function greetRoom(seed = 1, o = {}) {
     player, venue: o.venue ?? 'bar',
     facing: () => st.yaw,
     groups: () => groups.map((g) => ({id: g.id, members: g.members, cx: (g.members[0].x + g.members[1].x) / 2, cz: (g.members[0].z + g.members[1].z) / 2})),
-    free: () => st.free, quiet: () => st.quiet, sees: () => true, standing: () => true, hour: () => st.hour,
+    free: () => st.free, quiet: () => st.quiet, sees: () => true, hour: () => st.hour,
     say: (n, text, s, toYou) => st.said.push({t: st.t, id: n.id, text, toYou}),
     you: (text) => st.you.push({t: st.t, text}),
     chips: (p) => st.chips.push({t: st.t, p}),
@@ -147,7 +147,8 @@ test('greeting: lines vary, the partner sometimes says "Hey.", late-night and ve
   const lines = new Set(); let hey = 0, late = 0, lot = 0;
   for (let seed = 1; seed <= 40; seed++) {
     const r = greetRoom(seed, {venue: seed % 2 ? 'bar' : 'lot'}); r.st.hour = seed % 3 ? 21 : 1;
-    r.lookAt(0, 3); r.tick(4);
+    // (the partner's "Hey." comes 3 s into the hello: the hello's 1.2 s hold, then 3 s)
+    r.lookAt(0, 3); r.tick(4.6);
     lines.add(r.st.said[0].text);
     if (r.st.said.some((s) => s.text === 'Hey.' && s.id !== r.st.said[0].id)) hey++;
     if (S.HELLO_LATE.includes(r.st.said[0].text)) late++;
@@ -178,6 +179,8 @@ function partyRoom(seed = 1, o = {}) {
     groups: () => [...groups.filter((g) => g.members.length && !g.members.includes(st.recruited?.m)).map((g) => ({id: g.id, members: g.members, cx: g.home.cx, cz: g.home.cz})), {id: 999, members: [loner], cx: loner.x, cz: loner.z}],
     route: (ax, az, bx, bz) => [{x: ax, z: az}, {x: bx, z: bz}],
     walkable: () => true,
+    // (everyone on the floor: the groups, the stranger, a bystander a test adds; never him)
+    bodyNear: (x, z, r, not) => { let b = null, bd = r; for (const m of people) { if (m === not) continue; const d = Math.hypot(m.x - x, m.z - z); if (d < bd) { bd = d; b = m; } } return b && {x: b.x, z: b.z}; },
     free: () => st.free, quiet: () => st.quiet, typing: () => st.typing, reduced: () => st.reduced,
     move: (n, how) => st.moves.push(how),
     look: () => {},
@@ -188,9 +191,11 @@ function partyRoom(seed = 1, o = {}) {
     hush: (id, on) => st.hush.push({t: st.t, id, on}),
   };
   const p = new PartyGuest(room, seeded(seed));
+  st.minAny = Infinity;
   const tick = (s, each) => { for (let i = 0; i < Math.round(s * 30); i++) { st.t += 1 / 30; each?.(st.t); p.tick(1 / 30); const g = p.guest; if (g) st.minYou = Math.min(st.minYou, Math.hypot(g.x - player.x, g.z - player.z));
-    if (g && p.phase === 'crash') for (const m of [...groups.flatMap((q) => q.members), loner]) if (m !== g) st.minCrash = Math.min(st.minCrash, Math.hypot(g.x - m.x, g.z - m.z)); } };
-  return {p, st, room, tick, groups, loner, player, people};
+    // (once he's off: anyone on the floor, the whole time; at a crash, anyone at all)
+    if (g && p.phase !== 'off') for (const m of people) if (m !== g && !(p.phase === 'home' && m === g)) { const d = Math.hypot(g.x - m.x, g.z - m.z); if (p.phase === 'crash') st.minCrash = Math.min(st.minCrash, d); if (p.phase !== 'home' || d > 0) st.minAny = Math.min(st.minAny, d); } } };
+  return {p, st, room, tick, groups, loner, player, people, mk};
 }
 
 test('party guest: dances group to group, crashes their talk, and they react (groans, eye-rolls, then back to talking)', () => {
@@ -211,8 +216,10 @@ test('party guest: dances group to group, crashes their talk, and they react (gr
   // the dance: walk with the dance's arms, dance in place; spins
   assert(r.st.moves.includes('walk') && r.st.moves.includes('dance'));
   assert(r.p.spins >= 8, `${r.p.spins} spins`);
-  // PG: he keeps an arm's length from the people whose talk he crashes (never touches anyone)
-  assert(r.st.minCrash >= 0.95, `stood ${r.st.minCrash.toFixed(2)} m from someone he was talking to`);
+  // PG: he stands well clear (1.4 m) of everyone while he crashes a talk, the group's people and anyone else (his fist
+  // pumps never reach anyone), and never walks through anyone on the way
+  assert(r.st.minCrash >= PARTY.room - 0.05, `stood ${r.st.minCrash.toFixed(2)} m from someone while crashing`);
+  assert(r.st.minAny >= 0.5, `passed within ${r.st.minAny.toFixed(2)} m of someone`);
 });
 
 test('party guest: comes over to you now and then (not before 40 s, at most about once a minute), stops short, leaves if ignored', () => {
@@ -279,13 +286,92 @@ test('party guest and greeting lines are PG (13+): loud and goofy, never drunk, 
   assert.deepEqual(bad, []);
 });
 
+// ------------------------------------------------------------------------------------------------ repair round
+test('greeting: every line suits the hour (no "good night" by day, no "afternoon" in the morning)', () => {
+  const all = [...S.HELLO, ...S.HELLO_LATE, ...S.HELLO_DAY, ...S.HELLO_EVENING, ...S.HELLO_BAR, ...S.HELLO_LOT];
+  for (let h = 0; h < 24; h++) {
+    const ok = S.helloFits(all, h);
+    if (h >= 6 && h < 17) assert(!ok.some((l) => /night/i.test(l)), `night by day at ${h}: ${ok.filter((l) => /night/i.test(l))}`);
+    if (!(h >= 12 && h < 17)) assert(!ok.some((l) => /afternoon/i.test(l)), `afternoon at ${h}`);
+    assert(ok.length >= 8, `${ok.length} lines at ${h}`);
+  }
+  // in the room: 40 daytime greetings at the lot, none of them "night"
+  for (let seed = 1; seed <= 40; seed++) {
+    const r = greetRoom(seed, {venue: 'lot'}); r.st.hour = 10 + (seed % 6);
+    r.lookAt(0, 3); r.tick(1.5);
+    assert(!/night/i.test(r.st.said[0].text), `${r.st.hour}:00 "${r.st.said[0].text}"`);
+  }
+});
+
+test('greeting: the partner\'s "Hey." comes once the hello has been read (Diamond Boulevard has one caption)', () => {
+  let n = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const r = greetRoom(seed); r.lookAt(0, 3); r.tick(5);
+    const hello = r.st.said[0], hey = r.st.said.find((s) => s.text === 'Hey.');
+    if (!hey) continue;
+    n++;
+    assert(hey.t - hello.t >= 2.95, `"Hey." ${(hey.t - hello.t).toFixed(2)} s after the hello`);
+    assert(hey.t - hello.t < GREET.wait, 'and before the wait runs out');
+  }
+  assert(n >= 8, `"Hey." in ${n} of 40`);
+});
+
+test('party guest: a bystander next to a group keeps him off that side; he slides round people on the way, never through them', () => {
+  const r = partyRoom(31);
+  // a bystander just outside every group's ring, on each side, and a row of people across the middle of the floor
+  for (const g of r.groups) for (const a of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) r.mk(500 + r.people.length, g.home.cx + Math.sin(a) * 1.9, g.home.cz + Math.cos(a) * 1.9);
+  for (let x = -10; x <= 10; x += 2.5) r.mk(600 + r.people.length, x, 0.5);
+  r.tick(300);
+  assert(r.p.visits >= 2, `${r.p.visits} crashes`);
+  assert(r.st.minCrash >= PARTY.room - 0.05, `crashed ${r.st.minCrash.toFixed(2)} m from someone`);
+  assert(r.st.minAny >= 0.5, `came within ${r.st.minAny.toFixed(2)} m of someone`);
+  assert(r.p.passes > 0, 'slid round someone');
+});
+
+test('party guest: called home (you joined his circle), he waits beside his place while you stand on it, then takes it', () => {
+  const r = partyRoom(32);
+  r.tick(30);
+  assert(r.p.guest && r.p.phase !== 'off');
+  assert(r.p.recall(), 'recalled');
+  assert.equal(r.p.phase, 'home');
+  const h = r.st.recruited.home;
+  r.player.x = h.x + 0.1; r.player.z = h.z;
+  let min = Infinity;
+  r.tick(40, () => { const g = r.p.guest; if (g) min = Math.min(min, Math.hypot(g.x - r.player.x, g.z - r.player.z)); });
+  assert(r.p.guest, 'still waiting while you stand there');
+  assert.equal(r.st.released, 0);
+  assert(min >= 0.7, `came within ${min.toFixed(2)} m of you`);
+  r.player.x = 0; r.player.z = 0;
+  r.tick(20);
+  assert.equal(r.p.guest, null); assert.equal(r.st.released, 1);
+  const g = r.groups[0].members.at(-1);
+  assert(Math.hypot(g.x - h.x, g.z - h.z) < 1e-6, 'in his place');
+  assert(r.p.recalls === 1 && r.p.report().log.some((l) => l.kind === 'home-wait'));
+});
+
+test('a long night: the cooldown and crash bookkeeping stays small (people come and go)', () => {
+  const r = greetRoom(41);
+  let next = 1000;
+  r.lookAt(0, 3);
+  // every greeting is to "new" people: their ids change once it's over
+  for (let i = 0; i < 150; i++) { r.tick(25); r.A.id = next++; r.B.id = next++; }
+  assert(r.g.count >= 100, `${r.g.count} greetings`);
+  assert(r.g['cool'].size <= 60, `${r.g['cool'].size} cooldowns kept`);
+  const q = partyRoom(42);
+  for (let i = 0; i < 360; i++) { q.tick(10); for (const m of q.people) if (m !== q.p.guest) m.id = next++; }
+  assert(q.p.visits >= 40, `${q.p.visits} crashes`);
+  assert(q.p['crashed'].size <= 60, `${q.p['crashed'].size} crash records kept`);
+});
+
 // ------------------------------------------------------------------------------------------------ the Mood pill
-test('the Mood pill is gone from both venues\' on-foot screens (the needs panel stays on Tab)', () => {
+test('the Mood pill is gone from both venues\' on-foot screens (the needs panel stays, on Tab and in Tonight)', () => {
   const html = readFileSync('src/onfoot/sportsbar.html', 'utf8'), hud = readFileSync('src/onfoot/venues/sportsbar/hud.ts', 'utf8'), lot = readFileSync('src/onfoot/index.html', 'utf8');
   assert(!/id="needs"/.test(html) && !/#needs\b/.test(html), 'no #needs button or its style in sportsbar.html');
   assert(!/moodText|moodDot|Mood ·/.test(html + hud), 'no mood text or dot');
-  assert(!/setNeeds\(/.test(hud) && !/onNeeds/.test(hud), 'nothing feeds it');
+  assert(!/setNeeds\(/.test(hud) && !/\bonNeeds\b/.test(hud), 'nothing feeds it');
   assert(/id="needsSheet"/.test(html), 'the needs panel is still there');
+  // (repair) and a phone can open it: a "Your needs" row in Tonight's sheet (Tab on a keyboard)
+  assert(/id="tonightNeeds"/.test(html) && /onNeedsSheet\(\)/.test(hud), 'the Your needs row in Tonight');
   assert(!/id="needs"|Mood ·/.test(lot), 'Lot 57 has none either');
   for (const f of ['dist/sportsbar/sportsbar.html', 'dist/onfoot/index.html']) if (existsSync(f)) assert(!/id="needs"|Mood ·|moodDot/.test(readFileSync(f, 'utf8')), f + ' (the build) has no Mood pill');
 });

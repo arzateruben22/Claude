@@ -13,7 +13,9 @@
 //     over-friendly lines; the others groan, roll their eyes and shake their heads ("Not again..."), then go back to
 //     talking. Now and then (at most about once a minute) he comes over to you, stops short of you and steps round you,
 //     and leaves if you ignore him. PG for 13+: loud, goofy and over-friendly; never drunk, rude, insulting or touching
-//     anyone. Reduced motion: a smaller dance and no spins.
+//     anyone: he stops 1.4 m clear of everyone (the venue's own bodies, not only the group he's at), slides round people
+//     on the way, and the venue keeps his fist pumps up, not forward, within 1.5 m of anyone. Reduced motion: a smaller
+//     dance and no spins.
 //
 // Pure (no three.js, no DOM, no Math.random): each venue drives it through a small room interface (Lot 57:
 // lot57/doings.ts; Vega & Vinnie's: venues/sportsbar/life.ts), and the node test (tests/onfoot-social.mjs) drives it
@@ -42,6 +44,8 @@ export const GREET = {
   away: 6.5, lookAway: 45 * DEG,
   /** the scan's interval (s): five a second, never a scene scan every frame */
   scan: 0.2,
+  /** the partner's "Hey." comes once the hello (2.6 s, its caption 3.0 s) has been read */
+  hey: 3.0,
 };
 export const HELLO = ["Hey, what's up dude!", 'Yo! How’s it going?', 'Oh hey! You good?', "What's up, man!", 'Hey there!', 'Oh, hi! How’s your night going?'];
 export const HELLO_LATE = ['Hey! Still going strong, huh?', 'Yo, night owl! What’s good?', 'Oh hey, the late crew!'];
@@ -56,6 +60,11 @@ export const GREET_REPLIES: { chips: Chips; answers: Chips }[] = [
   { chips: ['Hey! All good.', 'Just checking it out'], answers: ['Right on. Enjoy!', 'Take your time. The patio’s the best part!'] },
 ];
 export const GREET_BACK = ['Anyway...', 'So, anyway...', 'Anyway, like I was saying...'];
+/** the lines that suit the hour: "night" only from 5 PM to 6 AM, "afternoon" only from noon to 5 PM */
+export function helloFits(lines: readonly string[], h: number) {
+  const day = h >= 6 && h < 17;
+  return lines.filter((l) => !(day && /night/i.test(l)) && !(/afternoon/i.test(l) && !(h >= 12 && h < 17)));
+}
 
 /** what the greeting needs from a venue */
 export interface GreetRoom<N extends Body> {
@@ -70,8 +79,6 @@ export interface GreetRoom<N extends Body> {
   quiet(): boolean;
   /** a clear line from you to (x, z) */
   sees(x: number, z: number): boolean;
-  /** standing (turns partly toward you) or seated (the head only) */
-  standing(n: N): boolean;
   venue: 'bar' | 'lot';
   /** the venue's clock hour (0-24) */
   hour(): number;
@@ -79,8 +86,8 @@ export interface GreetRoom<N extends Body> {
   say(n: N, text: string, seconds: number, toYou: boolean): void;
   you(text: string): void;
   chips(pair: Chips | null): void;
-  /** where someone's attention is: on you (head, and body partly round when standing), a glance (the head only), or
-   *  back on their group (null) */
+  /** where someone's attention is: on you (head, and body partly round when standing: the venue knows who is
+   *  seated), a glance (the head only), or back on their group (null) */
   attend(n: N, to: 'you' | 'glance' | null): void;
   /** the group's own talk pauses (on) or picks up again (off) */
   hush(id: number, on: boolean): void;
@@ -118,9 +125,11 @@ export class Greeter<N extends Body> {
 
   private note(kind: string, who: string, text: string) { this.log.push({ t: +this.t.toFixed(2), kind, who, text }); if (this.log.length > 60) this.log.shift(); }
   private hello() {
-    const r = this.random, h = this.room.hour(), pool = [...HELLO];
-    if (h >= 23 || h < 4) pool.push(...HELLO_LATE); else if (h >= 6 && h < 17) pool.push(...HELLO_DAY); else pool.push(...HELLO_EVENING);
-    pool.push(...(this.room.venue === 'bar' ? HELLO_BAR : HELLO_LOT));
+    const r = this.random, h = this.room.hour(), all = [...HELLO];
+    if (h >= 23 || h < 4) all.push(...HELLO_LATE); else if (h >= 6 && h < 17) all.push(...HELLO_DAY); else all.push(...HELLO_EVENING);
+    all.push(...(this.room.venue === 'bar' ? HELLO_BAR : HELLO_LOT));
+    // (repair: every line suits the hour: no "night" by day, no "afternoon" in the morning)
+    const pool = helloFits(all, h);
     // (varied: not one of the last three said)
     const fresh = pool.filter((l) => !this.recent.includes(l));
     const line = pick(r, fresh.length ? fresh : pool);
@@ -171,7 +180,7 @@ export class Greeter<N extends Body> {
     let partner: N | null = null, pd = Infinity;
     for (const m of c.members) if (m !== by && dist(m, by) < pd) { pd = dist(m, by); partner = m; }
     const replies = pick(r, GREET_REPLIES), line = this.hello();
-    this.g = { id: c.id, members: [...c.members], cx: c.cx, cz: c.cz, by, partner, phase: 'hello', t: 0, replies, offering: true, hey: partner && r() < 0.45 ? 2.0 : -1, answer: null, answered: false, said: false };
+    this.g = { id: c.id, members: [...c.members], cx: c.cx, cz: c.cz, by, partner, phase: 'hello', t: 0, replies, offering: true, hey: partner && r() < 0.45 ? GREET.hey : -1, answer: null, answered: false, said: false };
     this.count++;
     R.hush(c.id, true);
     R.attend(by, 'you');
@@ -211,6 +220,8 @@ export class Greeter<N extends Body> {
     }
     if ((this.scanIn -= dt) > 0) return;
     this.scanIn = GREET.scan;
+    // (a long night: the cooldowns that have run out are forgotten, so the map stays the size of who's cooling now)
+    if (this.cool.size > 48) for (const [id, until] of this.cool) if (until <= this.t) this.cool.delete(id);
     const since = this.t - this.lastScan; this.lastScan = this.t;
     if (this.t < this.next || !R.free() || !R.quiet()) { this.hold = 0; this.holdId = -1; return; }
     const c = this.candidate();
@@ -222,7 +233,7 @@ export class Greeter<N extends Body> {
   report() {
     const g = this.g;
     return { count: this.count, replies: this.replies, timeouts: this.timeouts, active: !!g, phase: g ? g.phase : 'quiet', group: g?.id ?? null,
-      by: g?.by.name ?? null, offering: !!g?.offering, hold: +this.hold.toFixed(2), gapLeft: +this.gapLeft.toFixed(1), log: this.log.slice(-8) };
+      by: g?.by.name ?? null, with: g ? g.members.map((m) => m.id) : [], offering: !!g?.offering, hold: +this.hold.toFixed(2), gapLeft: +this.gapLeft.toFixed(1), cooling: this.cool.size, log: this.log.slice(-8) };
   }
 }
 
@@ -230,7 +241,9 @@ export class Greeter<N extends Body> {
 export const PARTY = {
   /** walking pace (m/s), how near they stop to a group (past its edge) and to you, how near you can come before they
    *  step round you */
-  walk: 1.1, groupGap: 1.05, room: 1.0, youStop: 1.6, personal: 0.95,
+  walk: 1.1, groupGap: 1.4, room: 1.4, youStop: 1.6, personal: 0.95,
+  /** (repair) how near he passes anyone on the way (m, body centre to body centre): closer, he slides round them */
+  pass: 0.6,
   /** you: not in the first 40 s on foot, then at most once a minute (plus a little) */
   youFirst: 40, youEvery: [60, 90] as const, youRange: 14, youGiveUp: 18, youWait: 5,
   /** a group crashed isn't crashed again for this long (s) */
@@ -268,9 +281,12 @@ export interface PartyRoom<N extends Body> {
   route(ax: number, az: number, bx: number, bz: number): Pt[] | null;
   /** a spot they can stand on (for stepping round you) */
   walkable(x: number, z: number): boolean;
+  /** (repair) the nearest other body (anyone on the floor but him and you: guests, standing or seated, and staff)
+   *  within r of (x, z), or null: the stand-off and the walk check everyone, not only the group he's at */
+  bodyNear(x: number, z: number, r: number, not: N): Pt | null;
   free(): boolean;
   quiet(): boolean;
-  /** you're answering him in the chat box (his wait holds) */
+  /** you're answering him in the chat box (his wait holds): a chat box that's open to him, not any chat box */
   typing(): boolean;
   reduced(): boolean;
   /** the body: walking (with the dance's arms), dancing in place, or walking home (no dance) */
@@ -303,8 +319,10 @@ export class PartyGuest<N extends Body> {
   private spinIn = 4; private spin = -1; private spinFrom = 0;
   private lookTo: 'you' | N | null = null; private lookIn = 0;
   private replanIn = 0;
+  /** (repair) walking home, he waits beside his place while you stand on it */
+  private homeWait = false;
   /** counts and a log (the hooks and the test) */
-  visits = 0; youVisits = 0; reactions = 0; ignored = 0; answered = 0; spins = 0; stepAsides = 0;
+  visits = 0; youVisits = 0; reactions = 0; ignored = 0; answered = 0; spins = 0; stepAsides = 0; passes = 0; recalls = 0;
   /** every crash: which group, and the time */
   crashes: { t: number; group: number }[] = [];
   /** every approach to you: the time */
@@ -332,6 +350,9 @@ export class PartyGuest<N extends Body> {
     y.byeAt = this.pt + 0.9;
     return true;
   }
+  /** (repair) his friends want him back (you joined his circle): he dances off home now, his place the one the circle
+   *  keeps for him, and is handed back there */
+  recall() { const n = this.guest; if (!n || this.phase === 'home' || this.phase === 'off') return false; this.note('recall', n.name, ''); this.recalls++; this.goHome(n); return true; }
   /** let them go at once (the venue closed, the crowd was rebuilt): no walk home */
   drop() {
     if (this.crash) this.endCrash();
@@ -350,8 +371,8 @@ export class PartyGuest<N extends Body> {
     const a0 = Math.atan2(n.x - c.cx, n.z - c.cz), R = r + PARTY.groupGap;
     for (const da of [0, 0.5, -0.5, 1, -1, 1.6, -1.6]) {
       const x = c.cx + Math.sin(a0 + da) * R, z = c.cz + Math.cos(a0 + da) * R;
-      // an arm's length clear of every one of them, so the dance never touches anyone
-      if (this.room.walkable(x, z) && c.members.every((m) => Math.hypot(m.x - x, m.z - z) >= PARTY.room)) return { x, z };
+      // well clear of every one of them and of everyone else there (a bystander too), so the dance never touches anyone
+      if (this.room.walkable(x, z) && c.members.every((m) => Math.hypot(m.x - x, m.z - z) >= PARTY.room) && !this.room.bodyNear(x, z, PARTY.room, n)) return { x, z };
     }
     return null;
   }
@@ -367,6 +388,8 @@ export class PartyGuest<N extends Body> {
   private next(n: N) {
     const R = this.room, p = R.player;
     if (!R.lively()) return this.goHome(n);
+    // (a long night: crashes older than the regroup wait are forgotten, so the map stays small)
+    if (this.crashed.size > 48) for (const [id, at] of this.crashed) if (at <= this.t - PARTY.regroup) this.crashed.delete(id);
     if (this.t >= this.youNext && R.free() && R.quiet() && dist(n, p) < PARTY.youRange) {
       const to = this.youSpot(n);
       if (to && this.walkTo(n, to)) { this.goal = { kind: 'you' }; this.setPhase('walk'); R.move(n, 'walk'); this.look('you'); this.replanIn = 1; this.note('to-you', n.name, ''); return; }
@@ -393,7 +416,7 @@ export class PartyGuest<N extends Body> {
     const ux = d > 1e-3 ? (n.x - p.x) / d : 0, uz = d > 1e-3 ? (n.z - p.z) / d : 1;
     for (const da of [0, 0.4, -0.4, 0.8, -0.8]) {
       const c = Math.cos(da), s = Math.sin(da), x = p.x + (ux * c + uz * s) * PARTY.youStop, z = p.z + (uz * c - ux * s) * PARTY.youStop;
-      if (this.room.walkable(x, z)) return { x, z };
+      if (this.room.walkable(x, z) && !this.room.bodyNear(x, z, PARTY.room, n)) return { x, z };
     }
     return null;
   }
@@ -403,7 +426,7 @@ export class PartyGuest<N extends Body> {
     this.youT = null; this.goal = null;
     const h = this.room.home(n);
     if (!this.walkTo(n, h)) { n.x = h.x; n.z = h.z; this.path = null; }
-    this.setPhase('home'); this.room.move(n, 'home'); this.look(null);
+    this.setPhase('home'); this.room.move(n, 'home'); this.look(null); this.replanIn = 0.5; this.homeWait = false;
   }
   private endCrash() {
     const c = this.crash!, n = this.guest;
@@ -427,7 +450,22 @@ export class PartyGuest<N extends Body> {
       if (d <= left) { n.x = w.x; n.z = w.z; left -= d; this.pi++; if (this.pi >= this.path.length) { this.path = null; return true; } }
       else { n.x += (dx / d) * left; n.z += (dz / d) * left; left = 0; }
     }
+    this.passBy(n, dt);
     return !this.path;
+  }
+  /** (repair) never through anyone: a body closer than PARTY.pass on the way and he slides round it, to the side of
+   *  where he's going (a straight walk crosses the floor, not the people on it) */
+  private passBy(n: N, dt: number) {
+    const b = this.room.bodyNear(n.x, n.z, PARTY.pass, n); if (!b) return;
+    const d = dist(n, b), ux = d > 1e-3 ? (n.x - b.x) / d : 1, uz = d > 1e-3 ? (n.z - b.z) / d : 0;
+    const w = this.path?.[this.pi];
+    let sx = uz, sz = -ux;
+    if (w && (w.x - n.x) * sx + (w.z - n.z) * sz < 0) { sx = -sx; sz = -sz; }
+    const k = Math.min(PARTY.pass - d, Math.max(0.02, dt * 3));
+    for (const [ax, az] of [[ux * 0.7 + sx * 0.7, uz * 0.7 + sz * 0.7], [ux, uz], [sx, sz]]) {
+      const x = n.x + ax * k, z = n.z + az * k;
+      if (this.room.walkable(x, z)) { n.x = x; n.z = z; this.passes++; return; }
+    }
   }
   /** never in your way: when you're within arm's length he steps round you (away and to the side, the side he's going) */
   private stepAside(n: N, dt: number) {
@@ -463,7 +501,8 @@ export class PartyGuest<N extends Body> {
     this.pt += dt;
     // where he looks: refreshed a few times a second to follow a moving head
     if (this.lookTo && (this.lookIn -= dt) <= 0) { this.lookIn = 0.3; R.look(n, this.lookTo); }
-    if (this.phase !== 'home') this.stepAside(n, dt);
+    // (repair: on the way home too; he never walks into you)
+    this.stepAside(n, dt);
     switch (this.phase) {
       case 'dance': {
         // a spin every 2.5 to 4 s of dancing (none under reduced motion)
@@ -528,8 +567,19 @@ export class PartyGuest<N extends Body> {
         break;
       }
       case 'home': {
+        const h = R.home(n), p = R.player;
+        // (repair) his place moved (the circle re-spaced round you): a new walk there, checked twice a second
+        if ((this.replanIn -= dt) <= 0) { this.replanIn = 0.5; const last = this.path?.[this.path.length - 1]; if (last && dist(last, h) > 0.3) this.walkTo(n, h); }
+        // (repair) you're standing on his place: he dances beside it till you step off, never onto you
+        if (dist(p, h) < PARTY.personal + 0.25) {
+          if (!this.homeWait) { this.homeWait = true; this.path = null; R.move(n, 'dance'); this.note('home-wait', n.name, ''); }
+          this.faceTo(n, h.x, h.z, dt);
+          break;
+        }
+        if (this.homeWait) { this.homeWait = false; R.move(n, 'home'); this.walkTo(n, h); }
         if (this.path && !this.stepPath(n, dt)) break;
-        const h = R.home(n);
+        // (stepped round you on the way: the last bit again, then into his place)
+        if (dist(n, h) > 0.35 && this.pt < PARTY.walkMax * 2) { if (!this.walkTo(n, h)) this.path = null; else break; }
         n.x = h.x; n.z = h.z; n.heading = h.heading;
         R.release(n); this.note('home', n.name, '');
         this.guest = null; this.phase = 'off'; this.recruitIn = 20; this.lookTo = null;
@@ -571,7 +621,7 @@ export class PartyGuest<N extends Body> {
     const n = this.guest;
     return { guest: n ? { id: n.id, name: n.name, x: +n.x.toFixed(2), z: +n.z.toFixed(2) } : null, phase: this.phase,
       visits: this.visits, youVisits: this.youVisits, reactions: this.reactions, ignored: this.ignored, answered: this.answered, spins: this.spins,
-      stepAsides: this.stepAsides, crashing: this.crashing, offering: this.offering, youNext: +Math.max(0, this.youNext - this.t).toFixed(1),
+      stepAsides: this.stepAsides, passes: this.passes, recalls: this.recalls, crashing: this.crashing, crashWith: this.crash ? this.crash.members.map((m) => m.id) : [], crashedKept: this.crashed.size, offering: this.offering, youNext: +Math.max(0, this.youNext - this.t).toFixed(1),
       approaches: this.approaches.slice(-6), crashes: this.crashes.slice(-8), log: this.log.slice(-10) };
   }
 }

@@ -349,7 +349,6 @@ export class BarLife {
       free: () => this.socialFree(),
       quiet: () => quiet() && !this.party.withYou,
       sees: (x, z) => ctx.set.ray(ctx.player.x, ctx.player.z, x, z, isTall) >= 1 && this.crowd.indoorXZ(ctx.player.x, ctx.player.z) === this.crowd.indoorXZ(x, z),
-      standing: (n) => !n.slot || this.crowd.slots.get(n.slot)?.seatId === undefined,
       hour: () => this.now().hour,
       say, you: (line) => this.sayCaption('You', line, 1.25, { kind: 'you' }),
       chips: (pair) => ctx.hud.replies(pair),
@@ -367,9 +366,11 @@ export class BarLife {
       groups: () => this.circles(true),
       route: (ax, az, bx, bz) => { const p = this.crowd.partyRoute(ax, az, bx, bz); return p ? p.map(([x, z]) => ({ x, z })) : null; },
       walkable: (x, z) => { const g = this.party.guest; return ctx.grid.isFree(x, z) && (!g || side(x, z) === side(g.x, g.z)); },
+      bodyNear: (x, z, r, not) => this.crowd.bodyNear(x, z, r, not),
       free: () => this.socialFree(),
       quiet: () => quiet() && !this.greet.active,
-      typing: () => this.chat.open,
+      // (repair: a chat box open to him, not any chat box)
+      typing: () => this.chat.open && this.party.guest !== null && this.chatTo === this.party.guest.id,
       reduced: ctx.reduced,
       move: (n, how) => this.crowd.partyMove(n, how),
       look: (n, to) => this.crowd.social.lookFor(n, to),
@@ -386,6 +387,8 @@ export class BarLife {
     bh.onPeople = () => this.crowd.social.openPeople();
     // (owner, 2026-12-08: the seamless HUD) Tonight's sheet, and a tap on the chat bubble over someone's head
     bh.onTonight = () => this.openTonight();
+    // (repair, 2026-12-16: with the Mood pill gone, Tonight's sheet has a row into the needs panel; Tab still opens it)
+    bh.onNeedsSheet = () => this.openNeeds();
     bh.onTalk = (id) => { this.closeRadial(); this.openPerson(id); };
     const day = fromAbs(this.T), dateKey = this.weekNow() * 10 + day.day;
     if (!this.save.tonight || this.save.tonight.date !== dateKey || this.save.tonight.visit !== this.save.visits) this.save.tonight = { date: dateKey, visit: this.save.visits, goals: tonightsThree(dateKey, this.save.visits), done: [] };
@@ -1433,6 +1436,13 @@ export class BarLife {
    *  "i" for their card */
   openPerson(id: number, sx?: number, sy?: number) {
     const n = this.crowd.byId(id); if (!n) return false;
+    // (repair, 2026-12-16) the party guest has no menu while he dances about: a tap while he's asking you answers him
+    // ("Nice moves!"); otherwise a short note
+    if (n.partying) {
+      if (this.party.guest === n && this.party.offering) return this.party.reply(0);
+      this.tell(`${n.name} is busy dancing right now`, 2.5);
+      return true;
+    }
     if (sx === undefined || sy === undefined) { const v = this._v.set(n.x, n.y + 1.5, n.z).project(this.ctx.camera); sx = (v.x * 0.5 + 0.5) * this.ctx.canvas.clientWidth; sy = (-v.y * 0.5 + 0.5) * this.ctx.canvas.clientHeight; }
     this.radialFor = `person:${id}`;
     this.ctx.barHud.talkHintOff = true;
@@ -1490,8 +1500,10 @@ export class BarLife {
    *  card or the chat box */
   private socialFree() {
     const c = this.ctx;
+    // (repair: not while you walk to a spot you tapped or up to someone you picked)
     return c.clock().open && c.view() !== 'overhead' && !c.hud.paused && !c.hud.orderOpen && !c.barHud.anySheet() && !c.barHud.radialOpen &&
-      !this.games.mine && !c.player.seat && !this.crowd.social.exchange && !this.crowd.social.youIn && !this.watching && !this.idCard.open && !this.chat.open;
+      !this.games.mine && !c.player.seat && !c.player.path && !this.crowd.social.walkingUp && !this.crowd.social.exchange && !this.crowd.social.youIn &&
+      !this.watching && !this.idCard.open && !this.chat.open;
   }
   /** the talking groups here now (present members, not yours, not one the other piece has paused); for the party guest
    *  also the guests on their own (strangers), on his side of the walls */
@@ -1528,7 +1540,9 @@ export class BarLife {
     const C = this.crowd, P = this.ctx.player, S = C.social;
     let best: Npc | null = null, bs = -Infinity;
     for (const n of C.npcs) {
+      // (repair: never someone a greeting has turned to you, or a group being greeted)
       if (n.mode !== 'live' || n.path || n.party.leaving || n.hiddenUntil || n.partying || this.visits.visitor === n || S.heldByYou(n)) continue;
+      if (n.grp?.hush || S.attending(n)) continue;
       const sl = n.slot ? C.slots.get(n.slot) : null;
       if (!sl || sl.kind !== 'stand' || n.act?.action === 'game' || (n.grp && n.grp === S.youIn)) continue;
       const d = Math.hypot(n.x - P.x, n.z - P.z);
@@ -1543,7 +1557,8 @@ export class BarLife {
     for (let i = 0; i < Math.round(seconds * 30); i++) { this.greet.tick(1 / 30); this.party.tick(1 / 30); }
     const g = this.party.guest;
     return { greet: this.greet.report(), party: this.party.report(), circles: this.circles(false).map((c) => ({ id: c.id, n: c.members.length, x: +c.cx.toFixed(2), z: +c.cz.toFixed(2) })),
-      partyAt: g ? { x: +g.x.toFixed(2), z: +g.z.toFixed(2), heading: +g.heading.toFixed(3), how: g.partying, clip: g.p ? this.clips.playing(g.p) : null, draw: g.draw } : null };
+      partyAt: g ? { x: +g.x.toFixed(2), z: +g.z.toFixed(2), heading: +g.heading.toFixed(3), how: g.partying, clip: g.p ? this.clips.playing(g.p) : null, near: g.p ? +this.clips.nearness(g.p).toFixed(2) : null, draw: g.draw, id: g.id, name: g.name, grp: g.grp?.id ?? null } : null,
+      attention: this.crowd.social.attention(), chatIcons: this.ctx.barHud.talkShown().shown.map((t) => t.id) };
   }
   /** the free-text box, for a person (their sheet's Say something), the guard, or whoever's near (the HUD's button) */
   openChat(to: number | 'guard' | null) {

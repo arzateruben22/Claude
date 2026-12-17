@@ -110,7 +110,6 @@ export class Doings {
       free: () => this.socialFree(),
       quiet: () => !hud.captionText && !hud.repliesShown && !this.visits.speaker && !this.visits.visitor && !this.party.withYou,
       sees: (x, z) => this.canSee(x, z),
-      standing: (n) => n.mode === 'circle',
       hour: c.hour,
       say: (n, text, s, toYou) => this.socialSay(n, text, s, toYou),
       you: (line) => hud.caption('You', line, 1.25),
@@ -124,13 +123,15 @@ export class Doings {
       recruit: () => this.recruitParty(),
       alive: (n) => n.shown && !!n.away && !!n.group?.active && crowd().npcs.includes(n),
       home: (n) => ({ x: n.tx, z: n.tz, heading: n.th }),
-      release: (n) => crowd().partyOff(n),
+      release: (n) => { crowd().partyOff(n); c.refreshPeople(); },
       groups: () => this.circles(true),
       route: (ax, az, bx, bz) => { const p = c.route(ax, az, bx, bz); return p ? p.map(([x, z]) => ({ x, z })) : null; },
       walkable: c.walkable,
+      bodyNear: (x, z, r, not) => crowd().bodyNear(x, z, r, not),
       free: () => this.socialFree(),
       quiet: () => !hud.captionText && !hud.repliesShown && !this.visits.speaker && !this.visits.visitor && !this.greet.active,
-      typing: () => !!this.chat?.open,
+      // (repair: a chat box open to him, not any chat box)
+      typing: () => !!this.chat?.open && this.typingTo === this.party.guest,
       reduced: c.reduced,
       move: (n, how) => crowd().partyMove(n, how),
       look: (n, to) => crowd().partyLook(n, to),
@@ -308,6 +309,9 @@ export class Doings {
     if (P.seat) P.stand();
     const s = crowd.slotFor(g, P.x, P.z);
     crowd.join(g, s.a);
+    // (repair, 2026-12-16) his circle's party guest is out dancing: his friends call him back. He dances home to the
+    // place the circle keeps for him (and isn't in your talk till he's there)
+    if (this.party.guest?.group === g) this.party.recall();
     this.c.refreshPeople();
     // (pending before the walk: if you're already on the spot, the arrival comes inside goTo)
     this.pending = g;
@@ -334,6 +338,8 @@ export class Doings {
   }
   /** the "Type your own" chip: the one-line box (venues/sportsbar/chat.ts ChatBox); movement is off while it's up */
   private chat: ChatBox | null = null;
+  /** who the open chat box answers (the party guest's wait holds only for a chat box open to him) */
+  private typingTo: Npc | null = null;
   private typedReplies = new Replies(TYPED);
   lastTyped: { text: string; masked: number; answer: string; shown: boolean } | null = null;
   openType(): boolean {
@@ -343,9 +349,10 @@ export class Doings {
     if (!this.chat) {
       this.chat = new ChatBox();
       this.chat.onSend = (raw) => this.sayTyped(raw);
-      this.chat.onClose = () => { this.c.inputEnabled(true); this.c.hud.typing(false); };
+      this.chat.onClose = () => { this.c.inputEnabled(true); this.c.hud.typing(false); this.typingTo = null; };
     }
     this.c.inputEnabled(false); this.c.hud.typing(true);
+    this.typingTo = who;
     this.chat.show(who.name);
     this.log.push('type');
     return true;
@@ -388,17 +395,18 @@ export class Doings {
     this.c.hud.replies(null); this.c.hud.caption(null, '');
   }
   /** the party guest let go at once (closing time, a rebuilt crowd): back in their place if they're still here */
-  dropParty() { const n = this.party.guest; this.party.drop(); if (n && this.c.crowd().npcs.includes(n)) this.c.crowd().partyOff(n); }
+  dropParty() { const n = this.party.guest; this.party.drop(); if (n && this.c.crowd().npcs.includes(n)) { this.c.crowd().partyOff(n); this.c.refreshPeople(); } }
 
   // ------------------------------------------------------------------------------------------ social (2026-12-16)
   /** who is waiting on your reply chips, outside a circle you've joined: a visit's guest, a greeting, the party guest */
   private offeredBy(): Npc | null {
     return this.visits.offering ? this.visits.speaker ?? null : this.greet.offering ? this.greet.speaker : this.party.offering ? this.party.guest : null;
   }
-  /** on foot and free: not in a circle (or on the way to one), a seat, the order sheet, the pause sheet or the chat box */
+  /** on foot and free: not in a circle (or on the way to one), walking to a spot you tapped, a seat, the order sheet,
+   *  the pause sheet or the chat box */
   private socialFree() {
     const P = this.c.player;
-    return this.c.open() && !this.c.hud.paused && !this.c.hud.orderOpen && !this.joined && !this.pending && !P.seat && !this.chat?.open;
+    return this.c.open() && !this.c.hud.paused && !this.c.hud.orderOpen && !this.joined && !this.pending && !P.path && !P.seat && !this.chat?.open;
   }
   /** a greeting's or the party guest's line: the mouth always; the caption when it's said to you, or near you (8 m, in
    *  sight) with the caption free (Lot 57 has no bubbles over heads) */
@@ -434,7 +442,8 @@ export class Doings {
       const sc = (g.members.length >= 3 ? 2 : 0) - (g.id === 0 ? 5 : 0) - Math.hypot(m.x - P.x, m.z - P.z) / 100;
       if (sc > bs) { bs = sc; best = m; }
     }
-    if (best) C.partyOn(best);
+    // (his place frees up on the walk grid while he's out)
+    if (best) { C.partyOn(best); this.c.refreshPeople(); }
     return best;
   }
   /** the hooks: the greeting's and the party guest's state; frozen, their clocks run `seconds` first (at 30 Hz) */
@@ -449,7 +458,7 @@ export class Doings {
     if (!this.chat?.open) this.visits.tick(dt, this.c.open() && !this.c.hud.paused && !this.c.hud.orderOpen &&
       !this.joined && !this.pending && !P.path && !P.seat && !this.order);
     // (2026-12-16) the greeting (held while you type your answer) and the party guest
-    const C = this.c.crowd(); C.reduced = this.c.reduced();
+    const C = this.c.crowd(); C.reduced = this.c.reduced(); C.partyFacing = this.party.phase === 'crash' || this.party.phase === 'you';
     if (!this.chat?.open) this.greet.tick(dt);
     this.party.tick(dt);
     // staff mouths: speaking only for the line's length

@@ -1291,6 +1291,20 @@ export class Crowd {
     if (n.p) this.life.clips.stop(n.p);
     if (n.stash) { n.hand.drink = n.hand.drink ?? n.stash.drink; n.hand.food = n.hand.food ?? n.stash.food; n.stash = null; }
   }
+  /** (repair, 2026-12-16) the nearest body here (a live guest on the floor or seated, a filler at a table, someone on
+   *  staff; never `not`) within r of (x, z), or null: the party guest's stand-off and walk check everyone, not only the
+   *  group he's at */
+  bodyNear(x: number, z: number, r: number, not: Npc | null): { x: number; z: number } | null {
+    let bx = 0, bz = 0, bd = r, hit = false;
+    const now = this.T;
+    for (const m of this.npcs) {
+      if (m === not || m.mode !== 'live' || m.hiddenUntil > now) continue;
+      const d = Math.hypot(m.x - x, m.z - z); if (d < bd) { bd = d; bx = m.x; bz = m.z; hit = true; }
+    }
+    for (const f of this.fillers.values()) { const d = Math.hypot(f.x - x, f.z - z); if (d < bd) { bd = d; bx = f.x; bz = f.z; hit = true; } }
+    for (const s of this.staff) { if (!s.body.on) continue; const d = Math.hypot(s.body.x - x, s.body.z - z); if (d < bd) { bd = d; bx = s.body.x; bz = s.body.z; hit = true; } }
+    return hit ? { x: bx, z: bz } : null;
+  }
   /** a short walk for the party guest: straight when it's clear (and crosses no wall), else the walk grid's, kept short */
   partyRoute(ax: number, az: number, bx: number, bz: number): P2[] | null {
     const g = this.c.grid;
@@ -1736,6 +1750,9 @@ export class Crowd {
         const clip = n.partying === 'home' ? null : reduced ? 'party-small' : 'party', key = `${clip}:${n.partying === 'walk'}`;
         if (!clip) { if (n.partyKey) { this.life.clips.stop(p); n.partyKey = ''; } }
         else if (n.partyKey !== key || this.life.clips.playing(p) !== clip) { this.life.clips.play(p, clip, { upper: n.partying === 'walk', jump: reduced || n.partying === 'walk' ? 0 : 0.06 }); n.partyKey = key; }
+        // (repair: the owner's "never touching anyone") while he's at a group or with you, and within about 1.5 m of
+        // anyone (you too), the fist pumps go up, not forward
+        if (clip) { const r = this.life.clips.nearing(p) ? 1.8 : 1.5, pl = this.c.player, ph = this.life.party?.phase; this.life.clips.near(p, ph === 'crash' || ph === 'you' || !!this.bodyNear(n.x, n.z, r, n) || Math.hypot(pl.x - n.x, pl.z - n.z) < r); }
       }
       const floor = this.c.grid.height(n.x, n.z); p.group.userData.floor = floor;
       const chair = seatId !== undefined ? this.c.venue.seats[seatId] : undefined;

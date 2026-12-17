@@ -1002,12 +1002,17 @@ if (want('seamless')) {
     texts.hud = await seen();
     await H(page, 'window.__onfoot.openNeeds()'); await frames(page, 1); texts.needs = await seen(); await H(page, 'window.__onfoot.closeSheets()');
     await page.click('#tonight'); await frames(page, 1); texts.tonight = await seen();
-    const tb = {}; for (const id of ['crowd', 'tvchip', 'tonightPeople']) tb[id] = await box('#' + id);
-    expect(['crowd', 'tvchip', 'tonightPeople'].every((k) => inV(tb[k]) && tb[k].h >= 44), 'Tonight\'s rows: ' + JSON.stringify(tb));
+    // (2026-12-16 repair: "Your needs" is the needs panel's way in on a phone, with the Mood pill gone)
+    const tb = {}; for (const id of ['crowd', 'tvchip', 'tonightPeople', 'tonightNeeds']) tb[id] = await box('#' + id);
+    expect(['crowd', 'tvchip', 'tonightPeople', 'tonightNeeds'].every((k) => inV(tb[k]) && tb[k].h >= 44), 'Tonight\'s rows: ' + JSON.stringify(tb));
     expect(/Simulated people/.test(texts.tonight) && /VEGA & VINNIE'S/.test(texts.tonight) && /Tonight's three/.test(texts.tonight), texts.tonight.slice(0, 400));
     await page.click('#tvchip'); await frames(page, 1);
     const guide = await H(page, `[document.getElementById('guide').classList.contains('on'), document.getElementById('tonightSheet').classList.contains('on')]`);
     expect(guide[0] && !guide[1], 'the screens row did not open the guide: ' + guide);
+    await H(page, 'window.__onfoot.closeSheets()');
+    await page.click('#tonight'); await frames(page, 1); await page.click('#tonightNeeds'); await frames(page, 1);
+    const needsRow = await H(page, `[document.getElementById('needsSheet').classList.contains('on'), document.getElementById('tonightSheet').classList.contains('on')]`);
+    expect(needsRow[0] && !needsRow[1], 'the Your needs row did not open the needs panel: ' + needsRow);
     await H(page, 'window.__onfoot.closeSheets()');
     await page.click('#menu'); await frames(page, 1); texts.pause = await seen(); await H(page, `document.querySelector('#pause [data-close]').click()`);
     const tok = Object.entries(texts).filter(([, t]) => /token/i.test(t)).map(([k, t]) => `${k}: ${(t.match(/.{0,40}token.{0,40}/i) ?? [''])[0]}`);
@@ -1020,9 +1025,15 @@ if (want('seamless')) {
   // foot), in first and third person, inside and in the lot; and a touch there walks
   await check('seamless: the left lower third is the walk stick\'s: no button or pill there (My car moved to the top left), and a drag there walks', async () => {
     const vp = page.viewportSize(), zone = { x: 0, y: vp.height * 2 / 3, w: vp.width / 3, h: vp.height / 3 - 26 }, hitsAll = [];
+    // (2026-12-16 repair) the reply chips (#chips) are a conversation's answer row, up only while someone waits on your
+    // answer: a guest visit (round 7C), and since 2026-12-16 a greeting from a group you look at or the party guest.
+    // They come and go on their own real-time clock (a greeting can start while this check runs: the door pose looks
+    // at a talking group), so they are left out here and counted; this check is about the standing HUD
+    let chipsSeen = 0;
     for (const [pose, v] of [['door', 'first'], ['door', 'third'], ['backdoor', 'third']]) {
       await H(page, `window.__onfoot.pose('${pose}')`); await H(page, `window.__onfoot.view('${v}')`); await frames(page, 3);
-      const hits = await H(page, `(() => { const z = ${JSON.stringify(zone)}, out = []; for (const e of document.querySelectorAll('#hud button, #hud [role=button], #hud a, #hud input, [data-passport-pill]')) { const b = e.getBoundingClientRect(), cs = getComputedStyle(e); if (b.width < 1 || cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) < 0.05 || cs.pointerEvents === 'none') continue; if (b.x < z.x + z.w && z.x < b.x + b.width && b.y < z.y + z.h && z.y < b.y + b.height) out.push((e.id || e.className || e.tagName) + ' ' + [b.x, b.y, b.width, b.height].map(Math.round).join(',')); } return out; })()`);
+      const { hits, chips } = await H(page, `(() => { const z = ${JSON.stringify(zone)}, out = []; let chips = 0; for (const e of document.querySelectorAll('#hud button, #hud [role=button], #hud a, #hud input, [data-passport-pill]')) { const b = e.getBoundingClientRect(), cs = getComputedStyle(e); if (b.width < 1 || cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) < 0.05 || cs.pointerEvents === 'none') continue; if (e.closest('#chips')) { chips++; continue; } if (b.x < z.x + z.w && z.x < b.x + b.width && b.y < z.y + z.h && z.y < b.y + b.height) out.push((e.id || e.className || e.tagName) + ' ' + [b.x, b.y, b.width, b.height].map(Math.round).join(',')); } return { hits: out, chips }; })()`);
+      chipsSeen += chips;
       hitsAll.push(...hits.map((h) => `${pose}/${v}: ${h}`));
     }
     expect(!hitsAll.length, 'in the walk stick\'s corner: ' + hitsAll.join('; '));
@@ -1037,7 +1048,7 @@ if (want('seamless')) {
     const p1 = await H(page, 'window.__onfoot.pos()'); await ev('pointerup', cy - 60); await frames(page, 2);
     const moved = Math.hypot(p1.x - p0.x, p1.z - p0.z);
     expect(top === 'view' && moved > 0.2, `the corner's top element ${top}; moved ${moved.toFixed(2)} m`);
-    return `nothing to tap in x 0-${zone.w.toFixed(0)}, y ${zone.y.toFixed(0)}-${(zone.y + zone.h).toFixed(0)} (3 views); the canvas under the thumb; a drag there walked ${moved.toFixed(2)} m`;
+    return `nothing to tap in x 0-${zone.w.toFixed(0)}, y ${zone.y.toFixed(0)}-${(zone.y + zone.h).toFixed(0)} (3 views${chipsSeen ? `; ${chipsSeen} reply chips up meanwhile, left out` : ''}); the canvas under the thumb; a drag there walked ${moved.toFixed(2)} m`;
   });
   await check('seamless: chat bubbles over heads inside on a Saturday night: some (at most 8), nearest first, each on screen and 44 px to tap, "Talk to <name>"; a tap on one opens that person\'s sheet (name, Talk first, View profile), with every bubble down; View profile opens their card; none overhead', async () => {
     await H(page, `window.__onfoot.pose('door')`); await frames(page, 4);
@@ -1150,7 +1161,11 @@ if (want('seamless')) {
       if (pose === 'tv-east') await H(page, 'window.__onfoot.pose("tv-east")');
       for (let k = 0; k < 10 && !start; k++) { await frames(page, 4); start = await startTalk(); }
     }
-    expect(start, 'nobody within speaking distance');
+    // (2026-12-16 repair) on a miss, who was near and why no icon (a flake seen on the old build too)
+    const why = start ? '' : await page.evaluate(() => { const o = window.__onfoot, p = o.pos(), icons = o.talkHeads().shown.map((t) => t.id), s = o.social?.(0);
+      const near = o.npcs().map((n) => ({ n, d: Math.hypot(n.u - p.u, n.v - p.v) })).filter((x) => x.d < 3.5).map(({ n, d }) => `${n.name ?? n.kind + n.id}#${n.id} ${d.toFixed(2)} m${icons.includes(n.id) ? ' icon' : ''}${n.mode && n.mode !== 'live' ? ' ' + n.mode : ''}`);
+      return JSON.stringify({ at: [+p.u.toFixed(2), +p.v.toFixed(2)], near, icons, party: s ? [s.party.phase, s.partyAt?.id ?? null] : null, greet: s?.greet.phase ?? null, talk: o.talkCam?.().blend ?? null }); });
+    expect(start, 'nobody within speaking distance ' + why);
     const { id, before, r, moved } = start;
     expect(r.ok && r.accepted && !r.walking && moved === 0, 'stationary Talk: ' + JSON.stringify(start).slice(0, 800));
     // the ease in: sampled frame by frame (a sample can span a few frames on this slow browser: the step is per frame)

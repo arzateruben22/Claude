@@ -7,7 +7,9 @@
 //                                         venues-trips, economy, economy-garage, economy-hyper, economy-venue, economy-lot57, economy-phone, perf,
 //                                         cast, cast-seat, cast-seat-phone, cast-venues,
 //                                         cast-pack, cast-pack-seat, cast-pack-seat-phone, cast-pack-venues, scarlatta,
-//                                         chat: proximity chat (test), two tabs and bots, its own browser with a fake microphone)
+//                                         chat: proximity chat (test), two tabs and bots, its own browser with a fake microphone,
+//                                         onfoot-social: the greeting and party guest's unit tests, and their page test
+//                                         at both venues when the on-foot builds are in dist/)
 //   npm test -- --slow                    also render the High and Ultra presets (minutes per frame in SwiftShader)
 //   npm test -- --only=phone --check=wheel  in those groups, only the checks whose names contain that text (and the
 //                                         group's page-error check); the group still opens its page
@@ -11049,6 +11051,31 @@ await group('chat', async () => {
     }
   }
   await vb.close();
+});
+
+// (owner, 2026-12-16) the on-foot social pass: talking groups greet you, the party guest at both venues
+// (src/onfoot/engine/onfoot-social.ts). The engine's seeded unit tests (tests/onfoot-social.mjs), then the venue wiring
+// in the real pages (tests/onfoot-social-page.mjs: the party guest out and dancing, the phone budget with him out, never
+// touching anyone, no stuck looks, Join on his circle, reduced motion), which needs the on-foot builds
+// (npx vite build --config src/onfoot/vite.config.ts and --config src/onfoot/vite.sportsbar.config.ts).
+await group('onfoot-social', async () => {
+  const run = (args, timeout) => {
+    try { return { code: 0, out: execFileSync(process.execPath, args, { cwd: ROOT, encoding: 'utf8', stdio: 'pipe', timeout }) }; }
+    catch (e) { return { code: e.status ?? 1, out: String(e.stdout ?? '') + String(e.stderr ?? '') }; }
+  };
+  await check('onfoot-social: the greeting and the party guest, seeded unit tests (node --test tests/onfoot-social.mjs)', () => {
+    const r = run(['--test', path.join(ROOT, 'tests/onfoot-social.mjs')], 300000);
+    const pass = Number(/# pass (\d+)/.exec(r.out)?.[1] ?? 0), fail = Number(/# fail (\d+)/.exec(r.out)?.[1] ?? 0);
+    expect(r.code === 0 && fail === 0 && pass > 0, `exit ${r.code}, ${pass} passed, ${fail} failed: ${r.out.split('\n').filter((l) => /^not ok/.test(l)).join(' | ') || r.out.slice(-400)}`);
+    return `${pass}/${pass + fail} passed`;
+  });
+  await check('onfoot-social: both venues in the real page (the party guest out, the phone budget, no touching, no stuck looks, Join, reduced motion)', () => {
+    if (!existsSync(path.join(ROOT, 'dist/onfoot/index.html')) || !existsSync(path.join(ROOT, 'dist/sportsbar/sportsbar.html'))) return 'not run here: the on-foot builds are not in dist/';
+    const r = run([path.join(ROOT, 'tests/onfoot-social-page.mjs'), path.join(ROOT, 'dist')], 1800000);
+    const last = r.out.trim().split('\n').filter((l) => /passed$/.test(l)).pop() ?? '';
+    expect(r.code === 0 && /PASS onfoot-social-page/.test(r.out), `exit ${r.code}: ${r.out.split('\n').filter((l) => /FAIL/.test(l)).join(' | ') || r.out.slice(-400)}`);
+    return last.trim();
+  });
 });
 
 await browser.close();
