@@ -21,6 +21,9 @@ model: routine work to `opus`, hard reasoning to `fable`.
   `control/gfx/anaheim-cyberpunk/`. Then: merge onto `claude/pursuit-one`, QC (budgets, anaheim-park both ways,
   transitions, regression render/phone/boot), update both links, log in PROGRESS.
 - **Not in this pass:** freeways; a true screen-space reflection pass (Fable-class if wanted).
+- **Container restart ~4:05 PM PT:** the builder was cut off mid-implementation. Its worktree
+  (`.claude/worktrees/wf_7a10b575-eca-1`), the brief (679648c2b), its uncommitted code and the START build, budget
+  logs and frames (scratchpad) survived; the same run was resumed ~4:12 PM PT with a builder continuing in place.
 
 ## Codex round 7 · 2026-12-16 · 10:19 PT
 
@@ -57,6 +60,9 @@ Three asks at both venues (DECISIONS, the two entries of ~2:11 and ~2:14 PM PT; 
 to their conversation if you don't answer; the "Mood · Fine" chip removed; one dancing, over-friendly party guest per
 venue who talks to every stranger and NPC (PG). Workflow `wf_33789932-adc`: builder in its own worktree on local
 branch `claude/onfoot-social-2026-12-16`, one review, one repair round; then QC and live under the standing go.
+- **Container restart ~4:05 PM PT:** build (2 commits on `claude/onfoot-social-2026-12-16`) and review were done and
+  cached; the repair round was cut off near its end (edits uncommitted in `.claude/worktrees/wf_33789932-adc-1`).
+  Resumed ~4:10 PM PT (run `wf_33789932-adc`): a new repair agent finishes from those edits.
 
 ## OC Ultra Master package → Codex round 8 · owner 2026-12-16 ~1:00 PM PT · prompt ready, not started
 
