@@ -13,6 +13,9 @@ export type Activity = Goal | 'daily' | 'solo' | 'crew' | 'tutorial' | 'career' 
 export type Context = {
   now: number; age: number; country: string; wardrobe: boolean; garage: boolean; crew?: boolean;
   sandbox?: boolean; verified?: boolean; signedIn?: boolean;
+  // A build whose checkout is closed (the public web preview, the iPhone app without the sandbox cloud wallet). The
+  // client wallet sets it; the server never does.
+  preview?: boolean;
   random?: (max: number) => number; purchaseAt?: number; expiresAt?: number;
   off?: ('checkout' | 'projects' | 'pass' | 'cases' | 'rewards' | 'social')[];
 };
@@ -415,6 +418,9 @@ function sandboxMonth(now:number) {
 }
 function purchase(s:Ledger,product:Product,ctx:Context,id:string){
   check(ctx.verified || ctx.sandbox,'Unverified transaction');
+  // The panel hides real-money products where checkout is closed; refuse them here as well, so no call path can
+  // grant a paid product's gems in such a build, even in the no-charge test wallet (review 2026-12-16).
+  check(ctx.verified || !ctx.preview,'Checkout is closed in this build');
   // Only the server's verified settlement of an already approved order may
   // outlive the offer. New orders still go through the eligibility review.
   check(ctx.verified || (ctx.age>=13 && US_ONLY.includes(ctx.country) && !ctx.off?.includes('checkout')),'Checkout unavailable');

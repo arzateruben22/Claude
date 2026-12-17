@@ -3,6 +3,7 @@
 import {current,ageState,answerAge} from '../store/account';
 import {onStoreChange,shortId,load} from '../store/bus';
 import {CONFIG} from '../store/config';
+import {IOS_APP} from '../platform';
 import {LOCAL_ULTRA,installUltra,refreshUltra,hasUltra} from './bridge';
 import {ITEMS,fresh,transact,calendar,clubActive,type Activity,type Context,type Intent,type Ledger} from './rules';
 import {authority} from './authority';
@@ -28,7 +29,7 @@ function key(){return LOCAL_ULTRA+(identity()?'.'+identity():'');}
 export function context():Context {
   const client=authority();
   return {now:Date.now(),...eligibility(),wardrobe:hasUltra('wardrobe'),garage:hasUltra('garage'),crew:hasUltra('crew'),
-    signedIn:!!identity(),sandbox:!CONFIG.live&&!client,...client?.policy()};
+    signedIn:!!identity(),sandbox:!CONFIG.live&&!client,preview:!client&&(CONFIG.preview||IOS_APP),...client?.policy()};
 }
 let value=fresh(Date.now()), generation=0, partition='', pending=false, fault='';
 export const wallet=()=>value;

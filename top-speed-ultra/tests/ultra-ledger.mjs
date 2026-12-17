@@ -515,3 +515,14 @@ test('previous cases keep the original eligible subset after a pool expands',()=
   s.cases[0].pool.common=['aurora_wrap'];
   assert.throws(()=>quote(s),/Invalid case pool/);
 });
+
+// Defense in depth (review 2026-12-16): where the panel hides checkout (the public web preview, the iPhone app without
+// the sandbox cloud wallet), the no-charge test wallet refuses real-money products too. Earned gems still spend, and a
+// server-verified Apple settlement is never refused by the client flag.
+test('Closed-checkout builds refuse paid products in the test wallet, never gem spends or verified settlements',()=>{
+  const closed={...context,preview:true};
+  assert.throws(()=>pay(start(),'gem_pack_100',closed),/Checkout is closed/);
+  assert.throws(()=>pay(start(),'starter',closed),/Checkout is closed/);
+  assert.equal(pay(start(),'gem_pack_100',{...closed,sandbox:false,verified:true}).gems>0,true);
+  assert.ok(buy(funded(1000),'custom_plate',closed).owned.includes('custom_plate'));
+});
