@@ -1450,6 +1450,16 @@ after ChatGPT pushes each.
   screen-space reflection pass would be Fable-class and is not part of this. Brief:
   `owner-refs/briefs/anaheim-cyberpunk-2026-12-16.md` (written by the builder).
 
+- **2026-12-16 ~4:14–4:16 PM PT, a promo trailer for the owner's clipping channel.** Owner: "Provide me the latest
+  trailer and the best captions and description to put - I'm gonna start promoting it on my clipping channel", then
+  "Introduce all our new features and revisions" and "And show the the futuristic Anaheim too". So: a new trailer
+  from real in-game footage of the newest build, introducing everything new since the v60 trailer (2026-12-14) and
+  the futuristic Anaheim (once it is live), plus captions and a description for the channel. Decided by the session
+  (owner can change): a vertical 9:16 cut for Shorts/Reels/TikTok first (the game is phone-first), a 16:9 cut beside
+  it; only features that exist in the build are shown or named (no gems, cases, house, Turf Wars, Act Natural or
+  multiplayer: they are not built); no sponsor billboards until the sponsors say OK; "coming soon" (the game link is
+  private to the owner; the app is not out yet).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
