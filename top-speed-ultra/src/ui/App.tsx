@@ -51,6 +51,8 @@ import { SHOW_COMING_SOON, IOS_APP } from '../platform';
 const appCar = (c: { id: string; pack?: string | null }, owned: string[]) => SHOW_COMING_SOON || !c.pack || owned.includes(c.id) || packOffer().onSale;
 import { Seg } from './controls';
 import { SettingsPanel } from './Settings';
+import { Showcase } from '../ultra/ShowcasePanel';
+import { cardToken, runLabel } from '../ultra/showcase';
 import { BestsRecords, BestsCard, fmtScore } from './BestsCard';
 import { storeReturnPending } from '../store/payments';
 import { equippedPaint, equipPaint } from '../store/locker';
@@ -75,7 +77,7 @@ import { BAR_NAME } from '../onfoot/venues/sportsbar/brand';
 import { LOT57_NAME } from '../game/venue-names';
 
 type Screen = 'loading' | 'menu' | 'playing' | 'paused' | 'over' | 'foot';   // foot: walking a venue (its own page is up)
-type Panel = null | 'settings' | 'start' | 'activities' | 'nav' | 'board' | 'profile' | 'cast' | 'garage' | 'feedback' | 'store' | 'map' | 'homes' | 'goals';
+type Panel = null | 'showcase' | 'settings' | 'start' | 'activities' | 'nav' | 'board' | 'profile' | 'cast' | 'garage' | 'feedback' | 'store' | 'map' | 'homes' | 'goals';
 
 const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 // the owner's test build turns owner mode on at every load (settings.ts ownerTestBuild); the Settings row and the garage say so
@@ -470,6 +472,20 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     benchAsked.current = true;
     if (benchBoot) void runBench(false).finally(() => setBenchBoot(false));
   }, [inMenu, runBench]);
+  const [visitor, setVisitor] = useState('');
+  useEffect(() => {
+    if (!inMenu) return;
+    const open = () => {
+      const token = cardToken(location.hash);
+      if (!token) return;
+      setVisitor(token); setPanel('showcase');
+      // A card token must stay out of feedback, account callbacks and photos.
+      try { history.replaceState(history.state, '', location.pathname + location.search); } catch { /* embedded viewer */ }
+    };
+    open();
+    addEventListener('hashchange', open);
+    return () => removeEventListener('hashchange', open);
+  }, [inMenu]);
   useEffect(() => { if (!inMenu) setEntering(false); }, [inMenu]);
   // a switch starts at the top of the sheet; if the control that made it went with the old content, focus moves to
   // the new content so the keyboard carries on from there
@@ -693,7 +709,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           </div>
         </>,
       };
-      case 'profile': return game.current ? { cls: 'profile', body: <ProfilePanel game={game.current} onClub={(trip) => drive('free', trip)} onClose={() => setPanel(null)} onGoals={() => setPanel('goals')} onJob={(j) => {
+      case 'profile': return game.current ? { cls: 'profile', body: <ProfilePanel game={game.current} onShowcase={() => { setVisitor(''); setPanel('showcase'); }} onClub={(trip) => drive('free', trip)} onClose={() => setPanel(null)} onGoals={() => setPanel('goals')} onJob={(j) => {
         // a story job: set the tile (and the freeway) up on the menu, ready to Start run
         if (j.kind === 'drive' || j.kind === 'errand') update({ start: j.road, exit: '', tile: 'free' });
         else update({ tile: j.kind === 'survival' ? 'medium' : 'free' });
@@ -719,6 +735,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           <div className="row"><button className="btn primary" onClick={() => setPanel(null)}>Done</button></div>
         </>,
       };
+      case 'showcase': return game.current ? { cls: 'profile', body: <Showcase game={game.current} settings={settings} token={visitor} back={() => setPanel(visitor ? null : 'profile')} /> } : null;
       case 'settings': return {
         cls: 'wide settings', body: <SettingsPanel game={game.current} settings={settings} update={update} sec={setSec} setSec={setSetSec} onDone={() => setPanel(null)} onFeedback={openFeedback}
           inMenu={screen === 'menu'} benching={!!bench} runBench={() => void runBench(true)} coarse={coarse} testBuild={TEST_BUILD} />,
@@ -1277,7 +1294,7 @@ function Chevron({ left = false }: { left?: boolean }) {
   return <i className="chev" aria-hidden="true"><svg viewBox="0 0 8 14" width="8" height="14"><path d={left ? 'M7 1L1 7l6 6' : 'M1 1l6 6-6 6'} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg></i>;
 }
 
-function Board({ runs, mode, highlight, title = true }: { runs: { score: number; distance: number; top: number; streak: number; when: number; road: string; tune?: string; car?: string }[]; mode: Mode; highlight: number; title?: boolean }) {
+function Board({ runs, mode, highlight, title = true }: { runs: { score: number; distance: number; top: number; streak: number; when: number; road: string; tune?: string; car?: string; model?: string; wrap?: string }[]; mode: Mode; highlight: number; title?: boolean }) {
   return (
     <div className="board">
       {title && <p className="eyebrow">Local leaderboard · this device only</p>}
@@ -1286,7 +1303,7 @@ function Board({ runs, mode, highlight, title = true }: { runs: { score: number;
           <li key={r.when + ':' + i} className={i + 1 === highlight ? 'me' : ''}>
             {!title && <i className="board-rank" aria-hidden="true">{i + 1}</i>}
             <b>{r.score.toLocaleString()}</b>
-            <span>{r.top} mph{mode === 'survival' ? ` · ${r.streak.toFixed(1)} s streak` : ''}{r.tune === 'Unleashed' ? <em className="board-tune" data-tune="unleashed"> · {r.car ?? 'OC Hypercar'} Unleashed</em> : ''}</span>
+            <span>{r.top} mph{mode === 'survival' ? ` · ${r.streak.toFixed(1)} s streak` : ''}{r.tune === 'Unleashed' ? <em className="board-tune" data-tune="unleashed"> · {r.car ?? 'OC Hypercar'} Unleashed</em> : ''}<small className="sc-run">{runLabel(r)}</small></span>
             <time>{new Date(r.when).toLocaleDateString()}</time>
           </li>
         ))}</ol>
@@ -1685,7 +1702,7 @@ function CarCarousel({ cars, start, card, cls, peek, onMove }: { cars: GarageCar
 }
 
 // your profile: who you are, how far you've come, what you've driven
-function ProfilePanel({ game, onClose, onJob, onGoals, onClub }: { game: Game; onClub: (trip: ClubDrive) => void; onClose: () => void; onJob: (j: Job) => void; onGoals: () => void }) {
+function ProfilePanel({ game, onClose, onJob, onGoals, onClub, onShowcase }: { game: Game; onShowcase: () => void; onClub: (trip: ClubDrive) => void; onClose: () => void; onJob: (j: Job) => void; onGoals: () => void }) {
   const book = game.profile;
   const [, bump] = useState(0);
   const [tab, setTab] = useState<'profile' | 'messages' | 'club'>('profile');
@@ -1718,6 +1735,7 @@ function ProfilePanel({ game, onClose, onJob, onGoals, onClub }: { game: Game; o
         <button type="button" className="club-tab" aria-pressed={tab === 'club'} onClick={() => setTab('club')}>Club</button>
       </div>); })()}
     {tab === 'club' ? <Club game={game} drive={onClub} /> : tab === 'messages' ? <Messages book={book} level={level} onJob={onJob} /> : <>
+    <div className="row"><button type="button" className="btn sc-launch" onClick={onShowcase}>Showcase</button></div>
     {game.progress.badges().length > 0 && <p className="fine" data-badges>Venue badges: {game.progress.badges().join(' · ')}</p>}
     <ProfileMedal/>
     <p className="fine" data-miles-line>{game.progress.s.miles.toFixed(1)} active miles · {Math.floor(game.progress.s.points)} Road Points. Saved on this device.</p>

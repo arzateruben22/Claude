@@ -11,6 +11,7 @@ import { BOARDS, BOARD_LABEL, bestsFor, driftBests, shareLine } from '../game/be
 import type { Board, BestEntry, Kind } from '../game/bests';
 import { carById } from '../game/cars';
 import { board as runsOf } from '../game/records';
+import { wrapLabel } from '../ultra/showcase';
 import { Seg } from './controls';
 
 export const KIND_LABEL: Record<Kind, string> = { minute: 'Fastest Minute', drift: 'Best drift' };
@@ -23,7 +24,7 @@ function List({ list, kind, board, mine }: { list: BestEntry[]; kind: Kind; boar
     <ol className="bests-list">
       {list.slice(0, 5).map((e, i) => (
         <li key={e.when + ':' + i} className={mine === e.when ? 'me' : ''}>
-          <i>{i + 1}</i><b>{fmtScore(kind, e.v)}</b><span>{carById(e.car).name}{e.road ? ` · ${e.road}` : ''}</span><time>{when(e.when)}</time>
+          <i>{i + 1}</i><b>{fmtScore(kind, e.v)}</b><span>{carById(e.car).name}{e.road ? ` · ${e.road}` : ''}<small className="sc-run">{wrapLabel(e.wrap)}</small></span><time>{when(e.when)}</time>
         </li>
       ))}
     </ol>
