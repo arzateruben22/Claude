@@ -1157,6 +1157,27 @@ the owner is here. Log in PROJECT_OC_PROGRESS.md and update PROJECT_OC_HANDOFF.m
 
 ## Fable queue (hard items waiting for an overnight session)
 
+### Fable prompt: the Park hand-off's remaining first-frame work (queued 2026-12-16 ~7:20 PM PT by the integration session)
+
+> Rendering architecture, Fable-class. Read `top-speed-ultra/CLAUDE.md` (One drive, no loading screens; Verify before
+> you claim), `PROJECT_OC_PROGRESS.md` (the integration entry of 2026-12-16 evening: the Park loop traces) and
+> `control/reviews/one-drive-audit-2026-12-16.md`. Branch `claude/codex-integrate-2026-12-16` already takes each
+> walking program's first use while parked, compiles every shadow depth variant, keeps the drive's car and sky-filter
+> programs across the walk, skips the cantina's pixel-readback guard during the step and drops the walking context
+> after its last frames. What is left in the first walking frame (CPU profile and WebGL link log, Lot 57 and Vega &
+> Vinnie's, Ultra 375): (1) the HD and Ultra composer's passes link there (GTAO's normal override in four variants,
+> GTAO, denoise, bloom, grade, output: about 17 programs), because the composer and its full-size targets are only made
+> once the drive retires (memory); (2) texture uploads beyond warmLot's 5.5 MiB (84 ms at Ultra); (3) the cantina's
+> first-frame reflection bake at HD and Ultra (six scene renders, PMREM, and every cube-lit material's envMap program
+> variant). Design how to compile the pass materials against 1x1 stand-in targets while parked without allocating the
+> chain, a budgeted upload queue for all venue maps inside the phone GPU budget, and staging the cantina reflection
+> (same cubeUV size placeholder, or one face per parked tick), all with no loading screen, fade or pause, and inside
+> the phone memory checks (regression `phone`, `tests/venue-guests.mjs`). Proof: `tests/anaheim-park.mjs --staged` at
+> Retro Low, High and Ultra, 375 and `--wide` (its maxScript, main-thread time per tick, at or under 250 ms; the raw
+> display gap reported as it is), `tests/transitions.mjs` at the same presets, `tests/venue-warmup.mjs`, regression
+> `venues,venues-trips,phone`. Then the owner's real-iPhone pass, section B of `control/iphone-checklist-2026-12-16.md`.
+> Log it in `PROJECT_OC_PROGRESS.md`.
+
 ### Fable prompt · Round 8 pre-release review
 
 Review the integrated Round 8 PRs on a disposable branch under `top-speed-ultra/`. Read `CLAUDE.md` and `owner-refs/briefs/oc-ultra-rewards-2026-12-16.md` first. Keep checkout test-only and preserve the two-tune rule, receipt history and saved cash. Audit `src/ultra/rules.ts`, `wallet.ts`, `cloud.ts`, the `server/supabase` functions, RLS and migrations, `src/store/iap.ts` and `ios-app/ios/App/App/OCApple.swift` for receipt replay, refund races, eligibility, trusted activity and sign-out. Check shoulder clearances with the boot loop scan, preserve physics and verify ownership on every rig and both venue lots. Run package verify, all Round 8 tests and the relevant boot, store, economy, cast, venue and phone groups. Compare 375 and 1440 Retro and Ultra frames with the five folders under `control/gfx/r8-*/`. Repeat the measured peak on hardware, record every failure and log the results in `PROJECT_OC_PROGRESS.md` and outstanding risks in this handoff. No publication.

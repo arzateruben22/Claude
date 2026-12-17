@@ -1,0 +1,2 @@
+  FAIL  economy: Diamond Boulevard's passport stamps the first visit, its spots (yard, lawn, the lot) and "Talked to someone" when you join a group; the card shows them, the crowd labelled simulated  page.waitForFunction: Target page, context or browser has been closed
+  FAIL  economy-phone stopped: browser.newContext: Target page, context or browser has been closed

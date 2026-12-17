@@ -1,0 +1,41 @@
+park-ultra-375|PARK_OUT=/tmp/claude-0/s/578810119474/scratchpad/integ/m/park-ultra-375 node tests/anaheim-park.mjs dist/top-speed-ultra.html --staged --quality=ultra --style=standard
+trans-ultra-375|node tests/transitions.mjs dist/top-speed-ultra.html --quality=ultra --style=standard
+park-ultra-wide|PARK_OUT=/tmp/claude-0/s/578810119474/scratchpad/integ/m/park-ultra-wide node tests/anaheim-park.mjs dist/top-speed-ultra.html --staged --quality=ultra --style=standard --wide
+trans-ultra-wide|node tests/transitions.mjs dist/top-speed-ultra.html --quality=ultra --style=standard --wide
+build-direct|VITE_START_VENUE=stoppage npm run build && mkdir -p /tmp/claude-0/s/578810119474/scratchpad/integ/direct && cp dist/top-speed-ultra.html /tmp/claude-0/s/578810119474/scratchpad/integ/direct/vv-direct.html && npm run build && npx vite build --config src/onfoot/vite.config.ts && npx vite build --config src/onfoot/vite.sportsbar.config.ts && ls -la dist /tmp/claude-0/s/578810119474/scratchpad/integ/direct
+park-ultra-375-b|PARK_OUT=/tmp/claude-0/s/578810119474/scratchpad/integ/m/park-ultra-375-b node tests/anaheim-park.mjs dist/top-speed-ultra.html --staged --quality=ultra --style=standard
+trace-vv-pre|PROF_DIR=/tmp/claude-0/s/578810119474/scratchpad/integ/prof/vvpre PARK_OUT=/tmp/claude-0/s/578810119474/scratchpad/integ/prof/vvpre/frames VISITS=stoppage node tests/_park-trace.mjs /tmp/claude-0/s/578810119474/scratchpad/integ/base/pre-guard.html --staged --quality=ultra --style=standard
+trace-lot57-post|PROF_DIR=/tmp/claude-0/s/578810119474/scratchpad/integ/prof/l57post PARK_OUT=/tmp/claude-0/s/578810119474/scratchpad/integ/prof/l57post/frames VISITS=lot57 node tests/_park-trace.mjs dist/top-speed-ultra.html --staged --quality=ultra --style=standard
+trace-vv-post|PROF_DIR=/tmp/claude-0/s/578810119474/scratchpad/integ/prof/vvpost PARK_OUT=/tmp/claude-0/s/578810119474/scratchpad/integ/prof/vvpost/frames VISITS=stoppage node tests/_park-trace.mjs dist/top-speed-ultra.html --staged --quality=ultra --style=standard
+vv-title-pinned|node tests/vv-title.mjs /tmp/claude-0/s/578810119474/scratchpad/integ/direct/vv-direct.html --pinned
+reg-boot-render|GAME_HTML=dist/top-speed-ultra.html node tests/regression.mjs --only=boot,render
+reg-phone|GAME_HTML=dist/top-speed-ultra.html node tests/regression.mjs --only=phone
+reg-venues|GAME_HTML=dist/top-speed-ultra.html node tests/regression.mjs --only=venues,venues-trips
+reg-nav-store|GAME_HTML=dist/top-speed-ultra.html node tests/regression.mjs --only=nav-hud,store,store-founders
+reg-economy|GAME_HTML=dist/top-speed-ultra.html node tests/regression.mjs --only=economy,economy-garage,economy-hyper,economy-lot57,economy-phone,economy-venue
+venue-loading|node tests/venue-loading.mjs
+venue-guests|node tests/venue-guests.mjs dist after
+venue-targets|node tests/venue-targets.mjs
+one-drive-routes|node tests/one-drive-routes.mjs dist/top-speed-ultra.html
+venue-direct|node tests/venue-direct.mjs dist/top-speed-ultra.html
+venue-last-call|node tests/venue-last-call.mjs dist/top-speed-ultra.html
+drive-journeys|node tests/drive-journeys.mjs dist/top-speed-ultra.html
+vv-passport|node tests/vv-passport.mjs dist/top-speed-ultra.html
+ultra-finish|node tests/ultra-finish.mjs
+ultra-rewards|node tests/ultra-rewards.mjs
+cloud-panel|node tests/cloud-panel.mjs
+onfoot|node tests/onfoot.mjs
+park-low-375|PARK_OUT=/tmp/claude-0/s/578810119474/scratchpad/integ/m/park-low-375 node tests/anaheim-park.mjs dist/top-speed-ultra.html --staged --quality=low --style=retro
+trans-low-375|node tests/transitions.mjs dist/top-speed-ultra.html --quality=low --style=retro
+park-high-375|PARK_OUT=/tmp/claude-0/s/578810119474/scratchpad/integ/m/park-high-375 node tests/anaheim-park.mjs dist/top-speed-ultra.html --staged --quality=high --style=standard
+trans-high-375|node tests/transitions.mjs dist/top-speed-ultra.html --quality=high --style=standard
+park-low-wide|PARK_OUT=/tmp/claude-0/s/578810119474/scratchpad/integ/m/park-low-wide node tests/anaheim-park.mjs dist/top-speed-ultra.html --staged --quality=low --style=retro --wide
+trans-low-wide|node tests/transitions.mjs dist/top-speed-ultra.html --quality=low --style=retro --wide
+park-high-wide|PARK_OUT=/tmp/claude-0/s/578810119474/scratchpad/integ/m/park-high-wide node tests/anaheim-park.mjs dist/top-speed-ultra.html --staged --quality=high --style=standard --wide
+trans-high-wide|node tests/transitions.mjs dist/top-speed-ultra.html --quality=high --style=standard --wide
+park-ultra-wide-b|PARK_OUT=/tmp/claude-0/s/578810119474/scratchpad/integ/m/park-ultra-wide-b node tests/anaheim-park.mjs dist/top-speed-ultra.html --staged --quality=ultra --style=standard --wide
+park-low-375-base|PARK_OUT=/tmp/claude-0/s/578810119474/scratchpad/integ/m/park-low-375-base node tests/anaheim-park.mjs /tmp/claude-0/s/578810119474/scratchpad/integ/base/top-speed-ultra.html --staged --quality=low --style=retro
+park-high-375-base|PARK_OUT=/tmp/claude-0/s/578810119474/scratchpad/integ/m/park-high-375-base node tests/anaheim-park.mjs /tmp/claude-0/s/578810119474/scratchpad/integ/base/top-speed-ultra.html --staged --quality=high --style=standard
+park-ultra-375-base|PARK_OUT=/tmp/claude-0/s/578810119474/scratchpad/integ/m/park-ultra-375-base node tests/anaheim-park.mjs /tmp/claude-0/s/578810119474/scratchpad/integ/base/top-speed-ultra.html --staged --quality=ultra --style=standard
+reg-venues-rerun|GAME_HTML=dist/top-speed-ultra.html node tests/regression.mjs --only=venues
+reg-venues-base|GAME_HTML=/tmp/claude-0/s/578810119474/scratchpad/integ/base/top-speed-ultra.html node tests/regression.mjs --only=venues
