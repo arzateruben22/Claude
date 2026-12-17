@@ -87,8 +87,15 @@ export const SEASON5: Record<string, Slate> = {
     titles: ["Part 1 · The keys", "Part 2 · Coin size", "Part 3 · The ant", "Part 4 · One drop of water", "Part 5 · A hair and a flake", "Part 6 · Smaller than a cell", "Part 7 · The key"] },
 };
 
+// Season 6 (owner, 17 Dec 2026): Possibility Lab's quick one-minute "what if" Shorts, standalone (no long film behind them).
+// Batch 2 is three of them, ep36-ep38; a film's own title (film.json) wins over these fallbacks.
+export const SEASON6: Record<string, Slate> = {
+  whatif: { series: "Season 6: Quick what-ifs", objective: "Ask one silly what-if, keep one real number, and make up the rest, all in about a minute.",
+    titles: ["What if your hair grew one foot every minute?", "What if ants were as big as dogs?", "What if Grandma could text 1,000 words a minute?"] },
+};
+
 /** Every season's slates, in order. A channel's seasons follow one another with no gap. */
-const SEASONS = [SLATES, SEASON2, SEASON3, SEASON4, SEASON5];
+const SEASONS = [SLATES, SEASON2, SEASON3, SEASON4, SEASON5, SEASON6];
 
 /** Every season of a channel, with its season number and the folder number of its first episode (ep01, ep07, ep13, …):
  *  each season starts right after the previous one's last folder, so a new season needs only its slate. */
@@ -180,7 +187,7 @@ export async function importEpisodes(d = db()) {
       await d.update(S.episodes).set({
         title: film?.title?.title ? plain(film.title.title) : title, question, seasonId: season[0].id, seriesId: se.id, seriesOrder: order,
         script: info ? info.vo.join("\n\n") : ep.script, storyboard: info ? info.beats : ep.storyboard, durationS: film?.dur ?? ep.durationS,
-        captionsSrt: film?.captions ? captionsToSrt(film.captions) : ep.captionsSrt,
+        captionsSrt: typeof film?.upload?.srt === "string" ? film.upload.srt : film?.captions ? captionsToSrt(film.captions) : ep.captionsSrt,
         filmsPath: exists ? rel(dir) : ep.filmsPath, state: advance as typeof ep.state, updatedAt: new Date(),
         ...(pkg.packaging ? { packaging: pkg.packaging } : {}),
       }).where(eq(S.episodes.id, ep.id));
@@ -210,6 +217,13 @@ export async function importEpisodes(d = db()) {
       const input = metaInputFor(dir, { name: ch.name, label: ch.label, tagline: ch.tagline, topic: ch.topic as Topic },
         { number: n, title: film?.title?.title ? plain(film.title.title) : title, durationS: film?.dur, seriesTitle: slate.series, seriesOrder: order, seriesTotal: slate.titles.length, season: seasonNo });
       const meta = buildMetadata({ ...input, packagingTitle: pkgTitle });
+      // film.json "upload": the owner-approved YouTube description, hashtags and tags (and the SRT) replace the engine's text, word for word
+      const up = film?.upload as { description?: string; hashtags?: string; tags?: string[] } | undefined;
+      if (up?.description) {
+        meta.youtube.caption = up.description;
+        if (up.hashtags) meta.youtube.hashtags = up.hashtags;
+        if (up.tags?.length) meta.youtube.tags = up.tags;
+      }
       // a new or changed winner title reaches an existing YouTube export too (its approval lapses, as on any edit), unless
       // the episode is already on YouTube; the same packaging again leaves the owner's own edits alone
       const onYouTube = pkgTitleChanged && (await d.select({ id: S.publications.id }).from(S.publications)

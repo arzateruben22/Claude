@@ -22,7 +22,7 @@ describe("Season 3 slates and folder numbers", () => {
     // (owner, 7 Dec 2026) right after it, at ep29: 5 parts for One More Orbit, 7 for Possibility Lab
     const base = [[1, 1, 6], [2, 7, 6], [3, 13, 8], [4, 21, 8]];
     expect(seasonsFor("space").map((s) => [s.season, s.first, s.slate.titles.length])).toEqual([...base, [5, 29, 5]]);
-    expect(seasonsFor("whatif").map((s) => [s.season, s.first, s.slate.titles.length])).toEqual([...base, [5, 29, 7]]);
+    expect(seasonsFor("whatif").map((s) => [s.season, s.first, s.slate.titles.length])).toEqual([...base, [5, 29, 7], [6, 36, 3]]);   // Season 6 (owner, 17 Dec 2026): three quick what-ifs, ep36-38
     expect(SEASON5.space.titles).toHaveLength(5);
     expect(SEASON5.whatif.titles).toHaveLength(7);
     expect(slateForEpisode("space", 21)).toMatchObject({ season: 4, order: 1, first: 21 });
@@ -31,12 +31,14 @@ describe("Season 3 slates and folder numbers", () => {
     expect(slateForEpisode("space", 33)).toMatchObject({ season: 5, order: 5 });
     expect(slateForEpisode("space", 34)).toBeNull();
     expect(slateForEpisode("whatif", 35)).toMatchObject({ season: 5, order: 7 });
-    expect(slateForEpisode("whatif", 36)).toBeNull();
+    expect(slateForEpisode("whatif", 36)).toMatchObject({ season: 6, order: 1, first: 36 });
+    expect(slateForEpisode("whatif", 38)).toMatchObject({ season: 6, order: 3 });
+    expect(slateForEpisode("whatif", 39)).toBeNull();
     expect(seasonsFor("skincare").map((s) => [s.season, s.first, s.slate.titles.length])).toEqual([[1, 1, 6], [2, 7, 6], [3, 13, 6]]);
     expect(seasonsFor("body").map((s) => s.season)).toEqual([1]);   // no Season 2, so no Season 3 either
-    // the next season would start at ep21 (Reality Rulebook), ep34 (One More Orbit), ep36 (Possibility Lab) and ep19 (Skin Sense)
+    // the next season would start at ep21 (Reality Rulebook), ep34 (One More Orbit), ep39 (Possibility Lab) and ep19 (Skin Sense)
     const next = (slug: string) => { const s = seasonsFor(slug).at(-1)!; return s.first + s.slate.titles.length; };
-    expect(["physics", "space", "whatif"].map(next)).toEqual([21, 34, 36]);
+    expect(["physics", "space", "whatif"].map(next)).toEqual([21, 34, 39]);
     expect(next("skincare")).toBe(19);
   });
 
