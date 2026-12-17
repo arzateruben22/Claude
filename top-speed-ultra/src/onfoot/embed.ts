@@ -91,7 +91,13 @@ export class Embed {
     }
     try { renderer.renderLists.dispose(); } catch { /* fine */ }
     renderer.dispose();
-    try { renderer.forceContextLoss(); } catch { /* fine */ }
+    // Dropping the context at once waited for the GPU to finish this page's last frames, inside the first driving
+    // frame back: 603 ms of the 667 ms frame at Lot 57 Ultra on the suite's software GPU, the loss itself 21 ms
+    // (a pixel read timed just before it, 2026-12-17). The scene's GPU objects are already released above, so the
+    // drawing buffer is all that is left: shrink it now, and drop the context once those frames are done.
+    const canvas = renderer.domElement;
+    try { canvas.width = canvas.height = 1; } catch { /* fine */ }
+    setTimeout(() => { try { renderer.forceContextLoss(); } catch { /* fine */ } }, 1000);
   }
 
   /** stop: the loop sees dead, main's cleanup releases, the tracked listeners come off */
