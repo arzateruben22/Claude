@@ -5,6 +5,21 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## ChatGPT's nine open PRs (round 8 #48-#52, one drive #53-#56) · owner 2026-12-16 ~5:05 PM PT · integrating
+
+- **Asked:** "Incorporate what you could from my ChatGPT as my usage ran out". ChatGPT's last status: "Remaining:
+  Ultra's final venue checks, frame-time failures on the software renderer, and physical iPhone verification."
+- **State:** nine PRs open on `codex/*`; a trial merge (routes, lots, venues, journeys, cloud, rewards, wardrobe,
+  garage, showcase) onto `claude/pursuit-one` is textually clean. #54 left: its four Park loops over the 250 ms
+  frame-gap limit in SwiftShader, the Ultra taproom loops too, the Ultra cantina runs cut off at Park.
+- **Running:** workflow `wf_6f3eb589-b2a`: two read-only reviews (round 8 against `control/reviews/round8-2026-12-16.md`
+  and the Gems and cases rule; one drive against `control/reviews/one-drive-audit-2026-12-16.md` plus a frame-gap
+  analysis), then one integrator in its own worktree on local `claude/codex-integrate-2026-12-16`: merges, the
+  reviewers' must-fixes, the full QC list, the Ultra venue checks, traces of the long frames and fixes, and the
+  owner's iPhone checklist (`control/iphone-checklist-2026-12-16.md`). Then I merge it with the social pass and the
+  futuristic Anaheim, QC and update both links.
+- **Fable later (Sunday):** an adversarial review of round 8's business rules (Fable-class per the triage rule).
+
 ## Container restarts · 2026-12-16 ~4:05 and ~4:57 PM PT
 
 Both came while three builders ran browsers at once (tests, frame peeks, a 1080x1920 capture); probably memory (15 GB,
