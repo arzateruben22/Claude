@@ -8658,6 +8658,8 @@ async function heap(page) {
 // The only placements allowed below are explicit fixture setup (including the
 // navigation test's street-leg samples). Spy on the actual game between them.
 // Sample on the browser's frame clock even after the driving RAF hands off.
+// Fades are caught by sample()'s DOM veil and loading-element check; Game has no
+// fade method to spy on (review 2026-12-16: the old g.fade spy could never fire).
 async function watchVenue(page) {
   await game(page, () => {
     window.__trip?.stop();
@@ -8665,7 +8667,7 @@ async function watchVenue(page) {
     const errors = new Set(), undo = [];
     let frame = 0, ticks = 0, fixture = false, parked = null;
     const pose = () => [g.phys.x, g.phys.z, g.phys.psi];
-    for (const [target, method] of [[g,'placeCar'],[g.car,'teleport'],[g,'fade']]) {
+    for (const [target, method] of [[g,'placeCar'],[g.car,'teleport']]) {
       const fn = target[method];
       if (typeof fn !== 'function') continue;
       const own = Object.hasOwn(target, method);
