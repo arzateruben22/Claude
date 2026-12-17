@@ -2129,13 +2129,17 @@ export class Game {
   // navigation: head for a freeway or venue (by label), or clear it
   navigateTo(label: string | null) {
     if (!label) { this.setRoute(null); return true; }
-    if (this.outing || this.receipt) this.exitActivity();
+    // In the city a request that is refused (no street route) keeps the running activity: plan first, and leave the
+    // activity only once the route is set (review 2026-12-16). exitActivity never moves the car, so the plan holds.
+    const leave = () => { if (this.outing || this.receipt) this.exitActivity(); };
+    if (!this.city || this.venueState || this.streetChase) leave();
     if (this.venueState || this.streetChase) return false;      // parked or on foot: you're there
     if (this.city) {
       const target=venueByName(label) ?? this.net.mains.find(m=>m.label===label);
       if (!target) return false;
       const nav=new StreetDirections(this.city.graph,this.net,target);
       if (nav.plan(this.path,this.phys.s)) {
+        leave();
         this.setRoute(null);
         this.streetRoute=nav;
         return true;
