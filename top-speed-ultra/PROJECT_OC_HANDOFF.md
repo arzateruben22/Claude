@@ -5,6 +5,19 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Promo trailer for the owner's clipping channel · owner 2026-12-16 ~4:14 PM PT · part A running
+
+- **Asked:** the latest trailer with captions and a description for the owner's clipping channel, introducing every
+  new feature since the v60 trailer and the futuristic Anaheim. DECISIONS "promo trailer"; captions and description:
+  `owner-refs/briefs/promo-captions-2026-12-16.md`.
+- **Plan:** vertical 1080x1920, about 28 s on the owner's ElevenLabs score with the owner's narrator lines reused, 12
+  shots with big captions (plan in `control/trailer-promo-2026-12-16/PLAN.md`). Part A (workflow `wf_a4f75bee-4bc`,
+  local branch `claude/trailer-promo-2026-12-16`): plan, caption cards, `tools/trailer/cut_promo.py`, and the shots
+  that don't depend on the builds in flight (the 405, the exit prompt, Pursuit, the Hypercar and Founders' Road,
+  Retro or Ultra, the end card), plus a rough cut with placeholders. Part B, after the on-foot social pass and the
+  futuristic Anaheim merge: the neon Anaheim shots, the drive into the lot with no loading, walking in, the greeting,
+  the party guest; then the final cut, a review, and send it to the owner.
+
 ## Futuristic cyberpunk Anaheim · owner 2026-12-16 ~3:17 PM PT · building
 
 - **Asked:** "incorporate futuristic cyberpunk looking buildings and signs throughout Anaheim", plus yes to wet neon
