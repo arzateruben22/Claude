@@ -1588,15 +1588,17 @@ function ShowroomStage({ game, car, paint, look = null, rim, label }: { game: Ga
   // (a layout effect: the new canvas is sized and shows the car's still, or the empty showroom while the car is built,
   // before the browser first paints it; the live stage replaces it only with a real frame: Game.seedStage, renderReveal)
   // (the same car on other wheels, 2026-12-02: the canvas keeps the car's picture until the re-wheeled car has drawn)
+  // (`own`: the car you drive shows its equipped garage lighting and underglow here, Game.stageShow)
   useLayoutEffect(() => {
     const cv = ref.current; if (!cv) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.max(16, Math.round(cv.clientWidth * dpr)), h = Math.max(9, Math.round(cv.clientHeight * dpr));
+    const own = car === game.carId;
     if (shown.current !== car || cv.width !== w || cv.height !== h) {
       cv.width = w; cv.height = h;
-      game.seedStage(cv, { car, paint: paintNow.current, look: lookNow.current, rim });
+      game.seedStage(cv, { car, paint: paintNow.current, look: lookNow.current, rim, own });
     }
     shown.current = car;
-    const id = window.setTimeout(() => game.openReveal(cv, false, { car, paint: paintNow.current, look: lookNow.current, rim }), 220);
+    const id = window.setTimeout(() => game.openReveal(cv, false, { car, paint: paintNow.current, look: lookNow.current, rim, own }), 220);
     return () => { window.clearTimeout(id); game.closeReveal(); };
   }, [game, car, rim]);
   useEffect(() => { game.setRevealPaint(paint, lookNow.current); }, [game, paint, look?.id]);

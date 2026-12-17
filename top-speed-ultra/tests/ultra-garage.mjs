@@ -162,6 +162,9 @@ test('incoming run mode survives reconfigure, purchased and ordinary paint previ
     audio:{start:noop,applyVolumes:noop},menuMusic:{stop:noop},soundtrack:{stop:noop,setVolume:noop,prepare:noop,free:noop},
     govLadder(){throw stop;},car:{configure:noop,planBodywork:v=>calls.push(v)},
     showStills:new Map(),stillQueue:[],revealDead:new Set(),renderer:{compileAsync:async()=>{}},
+    // (#50's driver wardrobe and #49's showroom map release, which reads the scene, became Game fields in the merge with
+    // #51: Object.create skips field initialisers)
+    wardrobe:{read:()=>undefined},showroomMaps:new Set(),scene:new M.Group(),
   });
   for(const style of [VESPERA,AURORA]){
     G.installUltra(()=>({owned,equipped:style===AURORA?{paint:AURORA}:equipped}));
@@ -189,6 +192,20 @@ test('incoming run mode survives reconfigure, purchased and ordinary paint previ
       game.stillJob=null;
     }
   }
+  // Prism garage lighting is sold (an Epic case prize, also 675 gems directly) and only the reveal stage draws it, so
+  // the garage stage of the car you drive must show it once owned and equipped. Product cards, paint picks and stills
+  // stay stock, and the own stage never takes the equipped wrap over the garage paint (review 2026-12-16).
+  const kit=['prism_garage_lighting','pacific_tide_underglow','midnight_chrome'];
+  G.installUltra(()=>({owned:kit,equipped:{garage:kit[0],light:kit[1],paint:kit[2]}}));
+  const ownShow=game.stageShow(game.carId,0xabc034,null,undefined,undefined,true);
+  assert.equal(ownShow.trim.prism,true,'own-car garage stage shows Prism');
+  assert.equal(ownShow.trim.tide,true,'own-car garage stage shows the underglow');
+  assert.equal(ownShow.trim.paint,undefined,'own-car stage keeps the garage paint');
+  assert.equal(game.stageShow(game.carId,0xabc034,null,undefined,'custom_plate',true).trim.prism,false,'product card');
+  assert.equal(game.stageShow(game.carId,0xabc034).trim.prism,false,'paint pick or still');
+  assert.equal(game.stageShow(game.carId===DONOR?'rossini-gt':DONOR,0xabc034,null,undefined,undefined,true).trim.prism,false,'another car');
+  G.installUltra(()=>({owned:[],equipped:{garage:kit[0]}}));
+  assert.equal(game.stageShow(game.carId,0xabc034,null,undefined,undefined,true).trim.prism,false,'equipped but not owned');
 });
 
 test('Vite public and iOS flags eliminate the private collection code, owner build retains it',async()=>{

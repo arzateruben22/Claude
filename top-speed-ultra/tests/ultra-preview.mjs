@@ -45,7 +45,7 @@ try {
     assert.equal(actual.own,'midnight_chrome');assert.equal(actual.chosen,'coastal');assert.ok(!actual.other);
     assert.equal(actual.stock,'//0/0/0');
     assert.equal(await p.locator('[data-pass-badge]').getAttribute('data-pass-badge'),actual.id);
-    assert.match(readFileSync('src/game/Game.ts','utf8'),/const trim = carFinish\(preview, false\)/);
+    assert.match(readFileSync('src/game/Game.ts','utf8'),/const trim = carFinish\(preview, own \? OWN_STAGE_SLOTS : false\)/);
     for(const tab of ['Wallet','Pass','Cases']){
       await p.locator('.ur nav button').filter({hasText:tab}).evaluate(b=>b.click());
       await p.waitForFunction(tab=>document.querySelector('.ur nav [aria-current=page]')?.textContent===tab,tab);

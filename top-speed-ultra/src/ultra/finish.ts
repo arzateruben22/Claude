@@ -26,12 +26,18 @@ export function selectTag(v: string) {
 export function previewsFinish(i: Item) {
   return (i.slot === 'paint' && i.id !== 'aurora_wrap') || ['coastal_plate_frame', 'custom_plate', 'pacific_tide_underglow', 'prism_garage_lighting'].includes(i.id);
 }
-export function carFinish(preview?: string, useEquipped = true) {
+// The garage stage of the car you drive shows its equipped lighting: Prism has no other renderer (it lights the
+// showroom), and the underglow is on the car itself. Its paint, plate and body stay whatever the garage shows, so a
+// paint pick or a Founders finish on that stage is never covered by an equipped wrap.
+export const OWN_STAGE_SLOTS: readonly string[] = ['garage', 'light'];
+// `useEquipped`: every equipped slot (the car you drive and park), none (product cards, paint picks and stills), or
+// only the listed slots (OWN_STAGE_SLOTS).
+export function carFinish(preview?: string, useEquipped: boolean | readonly string[] = true) {
   const s = ultraSnapshot();
   const test = preview && ITEMS.find(i => i.id === preview && previewsFinish(i));
   function pick(slot: string) {
     if (test && test.slot === slot) return test;
-    if (!useEquipped) return undefined;
+    if (!useEquipped || (useEquipped !== true && !useEquipped.includes(slot))) return undefined;
     const id = s.equipped?.[slot];
     return id && s.owned.includes(id) ? ITEMS.find(i => i.id === id && i.slot === slot && previewsFinish(i)) : undefined;
   }

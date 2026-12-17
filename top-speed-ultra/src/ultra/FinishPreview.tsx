@@ -30,6 +30,7 @@ export function FinishPreview({ game, id }: { game: Game; id: string }) {
       </select>
     </label>}
     {i.slot === 'paint' && <small>Equipping covers your garage paint. Remove to show it again.</small>}
-    {i.slot === 'light' && <small>Lights up in the garage and when parked at either venue.</small>}
+    {i.slot === 'light' && <small>Lights up under your car in the garage and when parked at either venue.</small>}
+    {i.slot === 'garage' && <small>Lights the garage showroom when the car you drive is on the stage.</small>}
   </div>;
 }
