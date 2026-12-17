@@ -54,6 +54,14 @@ The new Round 8 suites are in `npm test`. One selected check from each passed (l
 
 The integrated source from #48–56 passed TypeScript and the single-file production build at 3:13 PM. With the revised menus, guest-pass return and last-call changes it measured 14,711,538 bytes, up 499,820 from the frozen baseline. This includes the #46 corrections in `92888733`. The next base revision added reverse audio separately. The wallet navigation, weekly shortcut, history shortcut and closed checkout checks passed for both iPhone and web preview flags. The portrait test now waits for the entrance animation to finish before measuring. Its targeted boot rerun passed 2/2 with the same 44 px requirement.
 
+### Menu memory and regression follow-up · 5:01 PM PT
+
+The cars drawn into 2D showroom cards left GPU textures behind when the player started a drive. How many cards finished before the tap affected the reading. #49 now releases only preview textures that the live scene does not use, after fitting the selected vehicle. It keeps the cards and the shared texture sources. The new regression checks reuse, render-target exclusion and a single disposal.
+
+* `npm test -- --only=phone '--check=phone 393 × 852 @3' --phone-seed` at DPR 3 passed 2/2 on the frozen original, 2/2 on the nine-branch build before cleanup and 3/3 after. Their two Ultra peaks were 269.7 / 270.0, 273.5 / 273.9 and 266.5 / 266.9 MiB. The last build returned to 92.1 MiB on Retro Low. Earlier standalone 8A and 8C runs each passed 2/2 at 273.7 and 270.0 MiB. Memory is estimated from WebGL calls.
+* A second probe sampled the menu and three frames after Start. Both the original and first combined builds showed 93,711,276 bytes in the menu and 110,692,080 while driving. The revised build showed the same menu figure and 95,749,636 while driving. Textures fell from 80 to 45 with the same 1,675 buffers. The combined build passed again at 14,711,821 bytes (+500,103).
+* The broader Store / economy / economy-garage run was 24/28. All Store and garage checks passed, including the 390 px checkout. Four economy waits timed out (widget, goals capture, Garage and Free Drive). The separate economy rerun passed 9/9. Cast and cast-pack passed 21/21, including the previous More-button failure. These are Chromium software runs. No production purchase or device test was made.
+
 ## Codex round 7 · 2026-12-16 · 10:19 PT
 
 Started Dec 15 at 23:32 PT on `6a603f29`. Three independent changes target `claude/pursuit-one`. Scorecard 71/100 before, 72/100 proposed with #47 pending review. The hardware cap stays in place.

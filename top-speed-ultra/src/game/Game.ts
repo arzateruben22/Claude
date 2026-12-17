@@ -1161,6 +1161,7 @@ export class Game {
     this.applyDensity();
     this.leaveVenue(); this.leaveCity();
     this.applyCarChoice(mode);
+    this.releaseShowroomMaps();
     // the car's own ability comes with its tune (tuneFor): the hypercar's Unleashed tune in Free Drive has it, its race
     // tune in Speed Survival does not
     this.setHyper(tuneFor(carById(this.driving), mode).ability === 'hyper');
@@ -1560,6 +1561,18 @@ export class Game {
     calls: number; tris: number; tiles?: number; frames: number; buildMs: number; compiled: boolean; show?: StageShow; shown?: number; blank: number } | null = null;
   private revealStill: HTMLCanvasElement | null = null;
   private showStills = new Map<string, HTMLCanvasElement>();
+  // A completed card is a 2D still. Its lamp, lettering and contact maps
+  // otherwise keep occupying GPU memory for every car seen on the menu.
+  private showroomMaps = new Set<THREE.Texture>();
+  private releaseShowroomMaps() {
+    if (!this.showroomMaps.size) return;
+    // Wait until the selected car is fitted. The car and any shared world
+    // materials keep their textures. Three can upload the remaining maps
+    // from the CPU cache if the player later reopens a live preview.
+    const live = this.sceneTextures();
+    for (const map of this.showroomMaps) if (!live.has(map)) map.dispose();
+    this.showroomMaps.clear();
+  }
   private showKey(sh: StageShow) { return `${sh.car}|${sh.paint}${sh.look ? '~' + sh.look.id : ''}|${sh.std ? 's' : 'f'}|${this.settings.quality}|${sh.rim ?? ''}|${sh.trim.key}`; }
   private stageShow(car: string, hex: number, look?: StageLook | null, rim?: WheelStyle, preview?: string): StageShow {
     // Product cards, paint picks and other stills never borrow the driver's kit.
@@ -1568,7 +1581,10 @@ export class Game {
     return { car, trim, paint: look ? look.hex : this.stagePaint(car, hex), std: car === FOUNDER_CAR && this.hypercarEdition === 'standard', ...(look ? { look } : {}), rim: rim ?? wheelFor(carById(car), this.settings.wheels) };
   }
   // a stage's car in its show's store look (the finish and the matching calipers), after buildReveal built it in the colour
-  private dressStage(stage: RevealStage, sh: StageShow) { if (sh.look) restyleCar(stage.car, this.revealQuality(), sh.car as CarId, { paint: sh.paint, finish: sh.look.finish, caliper: sh.look.caliper ?? null }); }
+  private dressStage(stage: RevealStage, sh: StageShow) {
+    if (sh.look) restyleCar(stage.car, this.revealQuality(), sh.car as CarId, { paint: sh.paint, finish: sh.look.finish, caliper: sh.look.caliper ?? null });
+    for (const map of this.sceneTextures(false, stage.car)) this.showroomMaps.add(map);
+  }
   // the paint a car shows in the garage for a garage paint pick (as configureCar paints the player's car)
   stagePaint(carId: string, hex: number) { return founderPaint(carId, hex, shapeFor(carId as CarId).paint); }
   previewFinish(canvas: HTMLCanvasElement, preview: string) {
@@ -2316,7 +2332,7 @@ export class Game {
     return true;
   }
 
-  private sceneTextures(visibleOnly = false): Set<THREE.Texture> {
+  private sceneTextures(visibleOnly = false, root: THREE.Object3D = this.scene): Set<THREE.Texture> {
     const out = new Set<THREE.Texture>(), seen = new Set<THREE.Material>();
     const add = (v: unknown) => { const t = v as (THREE.Texture & { isRenderTargetTexture?: boolean }) | null; if (t && t.isTexture && !t.isRenderTargetTexture) out.add(t); };
     const inspect = (m: THREE.Material) => {
@@ -2332,7 +2348,7 @@ export class Game {
       if (Array.isArray(m)) { for (const mm of m) inspect(mm); }
       else if (m) inspect(m);
     };
-    if (visibleOnly) this.scene.traverseVisible(visit); else this.scene.traverse(visit);
+    if (visibleOnly) root.traverseVisible(visit); else root.traverse(visit);
     return out;
   }
 
