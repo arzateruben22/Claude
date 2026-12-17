@@ -7,13 +7,14 @@ import { build } from 'esbuild';
 const { outputFiles } = await build({
   stdin: { resolveDir: process.cwd(), contents: `
     export * from './src/onfoot/engine/lot-warmup';
+    export { disposeTree } from './src/onfoot/embed';
     export { Environment } from './src/game/env/Environment';
     export * as T from 'three';
     export { WebGLPrograms } from 'three/src/renderers/webgl/WebGLPrograms.js';
     export { WebGLLights } from 'three/src/renderers/webgl/WebGLLights.js';` },
   bundle: true, write: false, format: 'esm',
 });
-const { compileVenue, lotBuffer, warmLot, T, WebGLPrograms, WebGLLights, Environment } =
+const { compileVenue, lotBuffer, warmLot, casterStandIns, disposeTree, T, WebGLPrograms, WebGLLights, Environment } =
   await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'));
 const map = (size = 512) => new T.Texture({ width: size, height: size });
 const mats = () => ({ asphalt: { map: map(), normalMap: map() }, concrete: { map: map(), normalMap: map() } });
@@ -87,6 +88,79 @@ test('linear scene and depth variants match real static, instanced and skinned d
   assert.equal(new Set(keys).size, 3);
   assert.deepEqual(keys, real.map(m => gl.getProgramCacheKey(params(m, new T.Scene()))));
   lot.finish();
+});
+
+test('the stand-ins cover every depth program the shadow pass makes for this scene\'s casters', () => {
+  const { scene, renderer, gl, params } = setup();
+  const geo = new T.BoxGeometry(), leaf = map(), paint = map();
+  const add = (o) => { o.castShadow = true; scene.add(o); return o; };
+  // the variants seen at Lot 57: instanced foliage cut out of its map (both sides), mapped walls, alpha-mapped
+  // fences, coloured instances, skinned people
+  const foliage = add(new T.InstancedMesh(geo, new T.MeshStandardMaterial({ map: leaf, alphaTest: 0.5, side: T.DoubleSide }), 4));
+  add(new T.Mesh(geo, new T.MeshStandardMaterial({ map: paint })));
+  add(new T.Mesh(geo, new T.MeshStandardMaterial({ alphaMap: leaf, alphaTest: 0.3, side: T.DoubleSide })));
+  const tinted = add(new T.InstancedMesh(geo, new T.MeshStandardMaterial({ map: paint }), 2));
+  tinted.instanceColor = new T.InstancedBufferAttribute(new Float32Array(6), 3);
+  const skin = add(new T.SkinnedMesh(geo, new T.MeshStandardMaterial()));
+  skin.bind(new T.Skeleton([new T.Bone()]));
+  add(new T.Mesh(geo, new T.MeshStandardMaterial({ map: paint, side: T.BackSide, shadowSide: T.DoubleSide })));
+  assert.ok(foliage.material.alphaTest > 0);
+  // what WebGLShadowMap.getDepthMaterial (r160) gives each caster on a PCF map
+  const flip = { [T.FrontSide]: T.BackSide, [T.BackSide]: T.FrontSide, [T.DoubleSide]: T.DoubleSide };
+  const shadowDepth = (mt) => Object.assign(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }), {
+    side: mt.shadowSide ?? flip[mt.side], map: mt.map, alphaMap: mt.alphaMap, alphaTest: mt.alphaTest, displacementMap: mt.displacementMap });
+  renderer.setRenderTarget(new T.WebGLRenderTarget(2048, 2048));
+  const real = new Set();
+  scene.traverse((o) => { if (o.isMesh && o.castShadow) { const r = o.clone(); r.material = shadowDepth(o.material); real.add(gl.getProgramCacheKey(params(r, new T.Scene()))); } });
+  const made = [];
+  const standIns = casterStandIns(scene, made);
+  const warmed = new Set(standIns.children.map((m) => gl.getProgramCacheKey(params(m, new T.Scene()))));
+  for (const key of real) assert.ok(warmed.has(key), 'a caster variant is left to link at the first walking frame');
+  assert.equal(made.length, standIns.children.length);
+  for (const m of standIns.children) assert.equal(m.geometry.attributes.position, undefined, 'stand-ins upload nothing');
+});
+
+test('first use of compiled programs is spread over parked ticks and never waits on a link still running', () => {
+  const { scene, camera, renderer } = setup(false);
+  let now = 0;
+  const clock = globalThis.performance.now;
+  globalThis.performance.now = () => now;
+  try {
+    const touched = [];
+    const program = (id, ready = true) => ({ isReady: () => ready, getUniforms() { now += 3; touched.push(id); }, getAttributes() {} });
+    const late = program('late', false);
+    renderer.info = { programs: [program('a'), late, program('b'), program('c'), program('d')] };
+    const lot = warmLot(renderer, scene, camera, mats());
+    lot.step(4);
+    assert.deepEqual(touched, ['a', 'b'], 'one 4 ms slice: stops once over budget, skips the program still linking');
+    lot.step(8);
+    assert.deepEqual(touched, ['a', 'b', 'c', 'd']);
+    late.isReady = () => true;
+    lot.step(4); lot.step(4);
+    assert.deepEqual(touched, ['a', 'b', 'c', 'd', 'late'], 'each program once');
+    lot.finish();
+  } finally { globalThis.performance.now = clock; }
+});
+
+test('releasing the walking page leaves the driving renderer\'s listener on the car materials it lends', () => {
+  const lent = new T.MeshStandardMaterial(), own = new T.MeshBasicMaterial();
+  const root = new T.Group();
+  root.add(new T.Mesh(new T.BufferGeometry(), lent), new T.Mesh(new T.BufferGeometry(), own));
+  const calls = [];
+  // like three's renderers, each listener takes itself off when it fires
+  const drive = (e) => { calls.push('drive'); e.target.removeEventListener('dispose', drive); };
+  const page = (e) => { calls.push('page'); e.target.removeEventListener('dispose', page); };
+  lent.addEventListener('dispose', drive); lent.addEventListener('dispose', page); own.addEventListener('dispose', page);
+  disposeTree(root, new Set([drive]));
+  assert.deepEqual(calls, ['page', 'page'], 'only the page\'s renderer lets go');
+  lent.dispose();
+  assert.deepEqual(calls, ['page', 'page', 'drive'], 'the drive still releases the material when it disposes it itself');
+  // without a keep set (the standalone page) every listener fires, as before
+  const alone = new T.MeshBasicMaterial(), r2 = new T.Group(), heard = [];
+  r2.add(new T.Mesh(new T.BufferGeometry(), alone));
+  alone.addEventListener('dispose', () => heard.push(1));
+  disposeTree(r2);
+  assert.deepEqual(heard, [1]);
 });
 
 test('one map per parked frame, no duplicates or large targets, honours context loss', () => {
