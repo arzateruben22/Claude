@@ -506,7 +506,10 @@ async function main() {
   const cutWalls = Object.entries(venue.walls).map(([id, w]) => { const [x, z] = L(w.mid[0], w.mid[1]), [nx, nz] = F.dirToLocal(w.out[0], w.out[1]); return { id, w, x, z, nx, nz }; });
   const cutState: Record<string, boolean> = {};
   const setOverheadCut = () => {
-    const cutaway = view === 'overhead' || blend.active;
+    // Cut only while the blended camera is above the wall line: going up, the walls and ceiling stay for the first,
+    // eye-level fifth of the blend instead of popping out before the camera rises; coming down, they return for its
+    // last fifth (review 2026-12-16).
+    const cutaway = view === 'overhead' ? (!blend.active || blend.progress > 0.2) : (blend.active && blend.progress < 0.8);
     for (let i = 0; i < cutWalls.length; i++) {
       const cw = cutWalls[i], c = cutaway && overhead.facing(cw.x, cw.z, cw.nx, cw.nz);
       cutState[cw.id] = c;

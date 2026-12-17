@@ -75,6 +75,8 @@ export class OverheadBlend {
   private t = 1;
 
   get active() { return this.t < 1; }
+  /** How far through the blend (1 when idle). */
+  get progress() { return this.t; }
   snap() { this.t = 1; }
   begin(camera:THREE.PerspectiveCamera, reduced:boolean) {
     this.start.copy(camera.position);
