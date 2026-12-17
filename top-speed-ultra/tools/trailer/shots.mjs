@@ -77,3 +77,38 @@ export const V60_SHOTS = [
   { id: 'v5-diamond', frames: 60, seed: 205, quality: 'ultra', onfoot: { venue: 'lot57', clock: ['sat', 20], stick: 0.75 }, hud: false,
     note: 'on foot at Diamond Boulevard' },
 ];
+
+// The promo trailer (2026-12-16; owner: "Provide me the latest trailer ... I'm gonna start promoting it on my clipping
+// channel", "Introduce all our new features and revisions", "And show the the futuristic Anaheim too";
+// control/trailer-promo-2026-12-16/PLAN.md). Vertical first: 1080x1920 rendered at a phone's CSS size, 540x960 at
+// `dpr` 2, so the game lays out its own phone UI and Ultra draws at its own pixel-ratio cap (2): nothing is upscaled.
+// `promo` adds a per-frame trace to capture.json (the road, the streets, the heat and patrol cars, the prompt). Part A
+// is shot here; part B (the futuristic Anaheim, the lot, on foot) once that build lands. `hide` is the HUD list the
+// shot hides (the venue and street prompts too, unless the shot is about one).
+const PROMO = { rossiniRed: 0xa80d10, trackYellow: 0xf5c518, electricBlue: 0x2a6fdc, coastBlue: 0x1d4f9c, platinum: 0xe6e8ea };
+const VERT = { size: '1080x1920', dpr: 2, promo: true, quality: 'ultra' };
+const HUD_OFF = '.hud, .tbar, .hud-assists, .toast, .toasts, [class*="toast"], .corner, .touch, .touch-hint, .touch-knob, .touch-rod, .touch-pedals, .asw-knob, .asw-track, .venue-prompt, .venue-park';
+export const PROMO_SHOTS = [
+  { id: 'p2-405', ...VERT, frames: 75, seed: 402, car: 'rossini-gt', paint: PROMO.rossiniRed, time: 'day', weather: 'clear', density: 'moderate',
+    start: 'I-405 North', warm: 20, settle: 51, cruise: 31, cam: 'cinematic', cine: 3, hud: false, hide: HUD_OFF,
+    note: 'the Real 405 by day: the Rossini GT (Rossini Red) from the drone, high behind (cinematic shot 3), in portrait (a sunset take had the sun ahead and its lens-flare rings in frame)' },
+  { id: 'p3-exit', ...VERT, frames: 330, seed: 403, car: 'vela-e', paint: PROMO.electricBlue, time: 'day', weather: 'clear', density: 'moderate',
+    start: 'I-5 South', place: { ramp: 209, before: 560, lane: -1, v: 27 }, warm: 1, settle: 51, cruise: 27, cam: 'chase', hud: false,
+    hide: '.hud, .tbar, .hud-assists, .tbar-hint, .corner, .touch, .touch-hint, .touch-knob, .touch-rod, .touch-pedals, .asw-knob, .asw-track, .venue-prompt:not(.street-prompt), .venue-park',
+    tap: { at: 33, sel: '.street-prompt.exit' },
+    note: "the freeway's Anaheim exit prompt (I-5 South, ramp 209, the suite's street-prompt exit), chase cam, the rest of the HUD off: the prompt, a tap on it (its own click), the route's toast, the Vela E taking the exit onto the streets" },
+  { id: 'p9-pursuit', ...VERT, frames: 105, seed: 409, car: 'rossini-corsa', paint: PROMO.trackYellow, time: 'night', weather: 'clear', density: 'light',
+    start: 'I-405 North', mode: 'pursuit', warm: 124, settle: 51, cruise: 44, cam: 'chase', hud: false, hide: HUD_OFF,
+    film: [{ from: 0, mode: 'profile', side: -7, fwd: -9, mid: 0.35, y: 1.6, aimY: 0.9, fov: 64 }, { from: 45, mode: 'profile', side: -10, fwd: 2, mid: 0.5, y: 1.1, fov: 70 }],
+    note: 'Pursuit at Heat 5 (124 s into the run: Heat 5 from 120 s), night, the Tempesta (Track Yellow); the film camera (v3c-pursuit) placed off the gap between the nearest patrol car and the car: a rear three-quarter, then from frame 45 (the music\'s break) side-on' },
+  { id: 'p10a-hypercar', ...VERT, frames: 45, seed: 410, owner: false, car: 'oc-hyper', paint: PROMO.platinum,
+    setup: { miles: 412, chase: 246, hyperEarned: true, car: 'oc-hyper' }, time: 'sunset', weather: 'clear', density: 'moderate',
+    start: 'I-405 North', warm: 20, settle: 51, cruise: 31, cam: 'cinematic', cine: 0, hud: false, hide: HUD_OFF,
+    note: "the OC Hypercar a player earns on Founders' Road (owner mode off, the goals met on this profile: the standard car, no Founder Ice lights or Glacier Silver; Platinum), the hero rear three-quarter at sunset" },
+  { id: 'p10b-founders', ...VERT, frames: 45, seed: 411, owner: false, setup: { miles: 400.4, chase: 232 }, time: 'sunset', density: 'moderate',
+    menu: true, warm: 6, cine: 0, hud: true, pick: ['.pg-open'],
+    note: "the menu's Goals and passport panel as a phone shows it: Founders' Road with its two goals (this profile: 400 / 400 mi done, a 3:52 Heat 5 chase of 4:00), the attract drive behind" },
+  { id: 'p11-retro-ultra', ...VERT, frames: 60, seed: 411, car: 'rossini-brio', paint: PROMO.coastBlue, time: 'day', weather: 'clear', density: 'none', settle: 51,
+    start: 'I-405 North', warm: 20, cruise: 31, cam: 'chase', hud: false, hide: HUD_OFF, twin: { quality: 'low', style: 'retro' },
+    note: 'the same seed and drive twice, Retro Low and Ultra (the Folata, Coast Blue, chase cam): split across the frame in the cut' },
+];

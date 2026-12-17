@@ -16,7 +16,7 @@ import { chromium } from 'playwright';
 import { mkdirSync, existsSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { SHOTS, UPDATE, V60_SHOTS, BAR } from './shots.mjs';
+import { SHOTS, UPDATE, V60_SHOTS, PROMO_SHOTS, BAR } from './shots.mjs';
 import { DRIFT_SRC } from './drift.mjs';
 
 const opt = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) ?? `=${d}`).split('=').slice(1).join('=');
@@ -24,12 +24,15 @@ const REF = process.argv.includes('--ref');
 const FPS = 30, MS = 1000 / FPS;
 const GAME = path.join(path.resolve(opt('build', 'dist')), 'top-speed-ultra.html');
 if (!existsSync(GAME)) { console.error(`No build at ${GAME}`); process.exit(2); }
-const ALL = [...SHOTS, ...UPDATE, ...V60_SHOTS];
+const ALL = [...SHOTS, ...UPDATE, ...V60_SHOTS, ...PROMO_SHOTS];
 const shot = ALL.find((s) => s.id === opt('shot', ''));
 if (!shot) { console.error(`--shot= one of ${ALL.map((s) => s.id).join(', ')}`); process.exit(2); }
 // a shot may render bigger than the frame and keep a 1920x1080 window of it (clip: [x, y, w, h] in the render's pixels):
 // a longer lens from the same game camera, no resampling
+// (the promo, 2026-12-16: `dpr` renders the page at a phone's CSS size, W/dpr x H/dpr, with that device pixel ratio, so
+// the game lays out its phone UI and the screenshot is still W x H pixels; a clip is then in CSS pixels)
 const [W, H] = opt('size', shot.size ?? '1920x1080').split('x').map(Number);
+const DPR = Number(opt('dpr', shot.dpr ?? 1));
 const CLIP = shot.clip ? { x: shot.clip[0], y: shot.clip[1], width: shot.clip[2], height: shot.clip[3] } : undefined;
 const OUT = path.resolve(opt('out', 'trailer-frames'));
 const frames = shot.frames ?? Math.round(shot.bars * BAR * FPS);
@@ -38,9 +41,9 @@ async function run(variant, dir) {
   const s = { ...shot, ...(variant ?? {}) };
   mkdirSync(dir, { recursive: true });
   const browser = await chromium.launch({ executablePath: process.env.TRAILER_CHROME || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, reducedMotion: 'no-preference' });
+  const ctx = await browser.newContext({ viewport: { width: Math.round(W / DPR), height: Math.round(H / DPR) }, deviceScaleFactor: DPR, reducedMotion: 'no-preference' });
   await ctx.addInitScript(({ s }) => {
-    const settings = { quality: s.quality, qualityChosen: true, adaptive: false, density: s.density ?? 'moderate', owner: true, look: 'ultra',
+    const settings = { quality: s.quality, qualityChosen: true, adaptive: false, density: s.density ?? 'moderate', owner: s.owner ?? true, look: 'ultra',
       theme: 'dark', time: s.time, weather: s.weather ?? 'clear', start: s.start ?? 'I-405 North', exit: '', style: s.style ?? 'standard',
       showFps: false, showPerf: false, showTouch: false, master: 0, music: 0 };
     if (s.handling != null) settings.handling = s.handling;   // (S5: the Simulation end of Handling, traction control off, as a player drifting picks)
@@ -66,6 +69,18 @@ async function run(variant, dir) {
   if (s.onfoot) await page.waitForFunction(() => window.__onfoot?.ready, null, { timeout: 900000 });
   else await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu'), null, { timeout: 240000 });
   await page.waitForTimeout(1500);
+  // (the promo) a profile set up for the shot, on the game's own progress and profile objects, before anything starts:
+  // `progress` the miles and the longest Heat 5 chase (Founders' Road's two goals), `hyperEarned` the Hypercar earned
+  // there, so with owner mode off (`owner: false`) the car is the standard OC Hypercar a player earns, not the Founder
+  // Edition (no Glacier Silver, no Founder Ice lights); `car` the profile's car
+  if (s.setup) console.error('setup', JSON.stringify(await page.evaluate(({ u }) => {
+    const g = window.__game, pr = g.progress.s;
+    if (u.miles != null) pr.miles = u.miles;
+    if (u.chase != null) pr.hyper.chase = u.chase;
+    if (u.hyperEarned) pr.hyper.earnedAt = Date.now();
+    if (u.car) { g.profile.p.car = u.car; g.applyCarChoice(); }
+    return { car: g.carId, edition: g.hypercarEdition, founders: g.progress.founders().text };
+  }, { u: s.setup })));
 
   if (s.onfoot) {
     // on foot at a venue: the venue's own Ultra, its pose (Saturday 9 PM at the bar), the frame loop frozen so only
@@ -91,6 +106,8 @@ async function run(variant, dir) {
     }, { W, H });
     await page.waitForFunction(() => { const g = window.__game; return g.rv?.compiled; }, null, { timeout: 240000 });
   } else if (s.menu) {
+    // (the promo: `pick` clicks the menu's own controls first, as a player would, e.g. a car card in the strip)
+    for (const sel of s.pick ?? []) { await page.locator(sel).first().click(); await page.waitForTimeout(1200); }
     await page.evaluate(({ s }) => { const g = window.__game; g.setPaused(true); window.__reseed(s.seed); g.fastForward(s.warm, {}, 31); g.cineShot = s.cine; g.cineT = 0; g.setPaused(false); }, { s });
   } else {
     // a drift shot reseeds before the run starts too, as drift-search.mjs does, so its traffic is the searched one
@@ -99,6 +116,17 @@ async function run(variant, dir) {
     else await page.getByRole('radio', { name: /Free Drive/ }).click();
     await page.getByRole('button', { name: /^Start (run|pursuit)$/ }).click();
     await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar'), null, { timeout: 240000 });
+    // (the promo: `place` puts the car on the freeway `before` metres short of an Anaheim exit ramp's junction, as the
+    // suite's street-prompt check does, in `lane` (-1: the outside lane, the exit's side) at `v` m/s; the roads and
+    // terrain round it are built (the game's prebuild) and the traffic refilled before the warm-up)
+    if (s.place) console.error('place', JSON.stringify(await page.evaluate(async ({ pl }) => {
+      const g = window.__game, ramp = g.net.paths[pl.ramp], j = ramp.inc.find((k) => k.to.main), m = j.to;
+      g.setPaused(true);
+      g.placeCar(m, Math.max(5, j.toS - pl.before), pl.lane < 0 ? m.lanes - 1 : pl.lane, pl.v);
+      await g.prebuild('', 0, 1); g.ev.loading(false);
+      g.traffic.fill(g.view());
+      return { main: m.label, lanes: m.lanes, s: Math.round(g.phys.s), junction: Math.round(j.toS) };
+    }, { pl: s.place })));
     await page.evaluate(({ s, src }) => {
       const g = window.__game, d = s.drift;
       g.setPaused(true);
@@ -125,10 +153,14 @@ async function run(variant, dir) {
       // a film camera for Pursuit (s.film): the game's own frame, shot from behind the nearest patrol car with the
       // player's car ahead of it, a long lens. Only the camera is placed; the drive, the patrol cars and the draw are the game's.
       if (s.film) {
-        const F = s.film, draw = g.draw.bind(g), V = g.camera.position.constructor, up = new V(0, 1, 0), M = new g.camera.matrix.constructor();
-        let sx = null;
+        // (the promo: `film` may be a list of set-ups, each from its `from` recorded frame on: a cut between two camera
+        // positions within one drive, with no ease across the cut)
+        const films = Array.isArray(s.film) ? s.film : [s.film], draw = g.draw.bind(g), V = g.camera.position.constructor, up = new V(0, 1, 0), M = new g.camera.matrix.constructor();
+        let sx = null, F = films[0];
         if (!s.hud) g.renderRearView = () => {};   // Pursuit's rear-view inset is part of the HUD: off with it
         g.draw = (now, dt) => {
+          const k = films.reduce((a, x, i) => ((g.__frame ?? -1) >= (x.from ?? 0) ? i : a), 0);
+          if (films[k] !== F) { F = films[k]; sx = null; }
           const P = g.phys, cops = g.traffic.cops.filter((c) => Math.hypot(c.x - P.x, c.z - P.z) < (F.within ?? 90));
           cops.sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z));
           const c = cops[0];
@@ -149,7 +181,10 @@ async function run(variant, dir) {
     }, { s, src: DRIFT_SRC });
   }
   if (s.onfoot) await page.addStyleTag({ content: (s.onfoot.hide ?? '#hud, .hud, .panel, .toast, #toast, #stick, #actions, #place, #credit, #fade, [data-passport]') + ' { display: none !important; }' });
-  if (!s.hud) await page.addStyleTag({ content: '.hud, .tbar, .hud-assists, .toast, .toasts, [class*="toast"], .corner, .touch, .touch-hint, .touch-knob, .touch-rod, .touch-pedals, .asw-knob, .asw-track { display: none !important; }' });
+  // (the promo: `hide` replaces the list, e.g. to keep the street prompt and its toast while the rest of the HUD is off;
+  // `hideUi` hides menu parts as well)
+  if (!s.hud) await page.addStyleTag({ content: (s.hide ?? '.hud, .tbar, .hud-assists, .toast, .toasts, [class*="toast"], .corner, .touch, .touch-hint, .touch-knob, .touch-rod, .touch-pedals, .asw-knob, .asw-track') + ' { display: none !important; }' });
+  if (s.hideUi) await page.addStyleTag({ content: s.hideUi + ' { visibility: hidden !important; }' });
   if (!s.onfoot) await page.evaluate(() => { window.__det(); const g = window.__game; if (g.__trailer && g.paused) g.setPaused(false); });
   // preroll: a few frames so programs compile and streamed tiles land before the first recorded frame (the sim
   // still advances; the warm-up already accounts for it)
@@ -178,10 +213,20 @@ async function run(variant, dir) {
     }, { o: s.onfoot, f });
     else await page.evaluate(({ ms, f, s, n }) => {
       const g = window.__game;
+      g.__frame = f;
       if (s.reveal) g.revealHold(s.revealFrom + (f / n) * ((s.revealTo ?? 6.2) - s.revealFrom));
       if (s.wake) g.car.wakeHold = s.wake.at + f / 30;
+      // (the promo: `tap` presses a HUD button with its own click at that frame, as a tap on it does; where it was on
+      // screen, in the frame's pixels, goes in capture.json for the cut's touch mark)
+      if (s.tap && f === s.tap.at) {
+        const el = document.querySelector(s.tap.sel), r = el?.getBoundingClientRect(), k = window.devicePixelRatio;
+        g.__tap = el ? { f, sel: s.tap.sel, text: el.innerText.replace(/\s+/g, ' '), box: [r.x * k, r.y * k, r.width * k, r.height * k].map(Math.round) } : { f, sel: s.tap.sel, missing: true };
+        el?.click();
+      }
       window.__tick(ms);
-      if (!s.reveal) g.__log.rows.push({ f, mph: Math.round(Math.abs(g.stats.v) * 2.237), hit: g.collisions - g.__log.c0, flare: !!g.env?.flare?.visible, wake: s.wake ? +g.car.wakeHold.toFixed(2) : undefined });
+      if (!s.reveal) g.__log.rows.push({ f, mph: Math.round(Math.abs(g.stats.v) * 2.237), hit: g.collisions - g.__log.c0, flare: !!g.env?.flare?.visible, wake: s.wake ? +g.car.wakeHold.toFixed(2) : undefined,
+        ...(s.promo ? { road: g.path?.label || 'ramp', city: g.inAnaheim, heat: g.pur?.on ? g.pur.heat : undefined, cops: g.pur?.on ? g.traffic.cops.length : undefined, over: g.over || undefined,
+          prompt: document.querySelector('.street-prompt')?.innerText.replace(/\s+/g, ' ') || undefined, film: g.__film?.cop } : {}) });
       const st = g.__trailer;
       if (s.drift && st) {
         const p = g.phys, q = g.path;
@@ -203,11 +248,14 @@ async function run(variant, dir) {
     const R = g.__log?.rows ?? [];
     const log = R.length ? { mph: [Math.min(...R.map((r) => r.mph)), Math.max(...R.map((r) => r.mph))], collisions: R[R.length - 1].hit,
       firstHit: R.find((r) => r.hit > 0)?.f ?? null, flareFrames: R.filter((r) => r.flare).map((r) => r.f), wake: R[0].wake !== undefined ? [R[0].wake, R[R.length - 1].wake] : undefined } : undefined;
-    return { road: g.stats.path, mph: Math.round(Math.abs(g.stats.v) * 2.237), traffic: g.stats.traffic, drift, log };
+    // (the promo: every recorded frame's road, the streets, the heat and the patrol cars, the prompt, and the tap)
+    const trace = R.length && R[0].road !== undefined ? R.map(({ f, mph, hit, road, city, heat, cops, over, prompt, film }) => ({ f, mph, hit, road, city, heat, cops, over, prompt, film })) : undefined;
+    return { road: g.stats.path, mph: Math.round(Math.abs(g.stats.v) * 2.237), traffic: g.stats.traffic, drift, log, tap: g.__tap, trace };
   });
   await browser.close();
-  if (!REF) writeFileSync(path.join(dir, 'capture.json'), JSON.stringify({ shot: s.id, seed: s.seed, frames: done, size: `${W}x${H}`, clip: shot.clip, ...st, errors }, null, 1));
-  return { dir, frames: done, ...st, errors };
+  if (!REF) writeFileSync(path.join(dir, 'capture.json'), JSON.stringify({ shot: s.id, seed: s.seed, frames: done, size: `${W}x${H}`, dpr: DPR, clip: shot.clip, ...st, errors }, null, 1));
+  const { trace, ...brief } = st;
+  return { dir, frames: done, ...brief, errors };
 }
 
 const res = [await run(null, shot.twin ? path.join(OUT, shot.id, 'ultra') : path.join(OUT, shot.id))];
