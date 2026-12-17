@@ -1,0 +1,132 @@
+// No writes to legacy balances or receipts. A signed-in sandbox account gets
+// its own partition. The guest save stays intact when switching accounts.
+import {current,ageState,answerAge} from '../store/account';
+import {onStoreChange,shortId,load} from '../store/bus';
+import {CONFIG} from '../store/config';
+import {LOCAL_ULTRA,installUltra,refreshUltra,hasUltra} from './bridge';
+import {ITEMS,fresh,transact,calendar,clubActive,type Activity,type Context,type Intent,type Ledger} from './rules';
+import {authority} from './authority';
+
+const AGE=LOCAL_ULTRA+'.eligibility';
+type Eligibility={age:number;country:string};
+export function eligibility():Eligibility {
+  const recorded=load(AGE,{age:0,country:''});
+  return ageState()==='ok'?recorded:{age:ageState()==='under13'?1:0,country:''};
+}
+export function recordAge(year:number,month:number,country:string){
+  const now=new Date();
+  if(eligibility().age || !['US','BE','other'].includes(country))return;
+  const result=answerAge(year,month,now);
+  if(result==='unknown')throw new Error('Check the month and year.');
+  const age=(now.getFullYear()-year)*12+now.getMonth()+1-month>216?18:13;
+  // Like the Store, retain only a band and count the birthday month conservatively.
+  localStorage.setItem(AGE,JSON.stringify({age:result==='ok'?age:1,country}));
+  refreshUltra();
+}
+const identity=()=>authority()?.account || current()?.userId || '';
+function key(){return LOCAL_ULTRA+(identity()?'.'+identity():'');}
+export function context():Context {
+  const client=authority();
+  return {now:Date.now(),...eligibility(),wardrobe:hasUltra('wardrobe'),garage:hasUltra('garage'),crew:hasUltra('crew'),
+    signedIn:!!identity(),sandbox:!CONFIG.live&&!client,...client?.policy()};
+}
+let value=fresh(Date.now()), generation=0, partition='', pending=false, fault='';
+export const wallet=()=>value;
+export const walletStatus=()=>pending?'Checking your account…':fault;
+export const adFree=()=>clubActive(value,Date.now());
+function readLocal(k:string){
+  const raw=localStorage.getItem(k);
+  if(raw===null)return fresh(Date.now());
+  const s=JSON.parse(raw) as Ledger;
+  if(s?.version!==1 || !Array.isArray(s.owned) || !Array.isArray(s.history) || !s.goals)throw new Error('Cannot read this wallet. Your save is unchanged.');
+  return s;
+}
+function publish(next:Ledger){value=next;refreshUltra();}
+function errorText(e:unknown){return e instanceof Error?e.message:'Wallet unavailable. Try again.';}
+let tail=Promise.resolve();
+export function submit(intent:Intent,confirmedRevision?:number,id=shortId(20),consent?:{parentApproved:boolean;agreed:boolean}):Promise<void>{
+  const epoch=generation;
+  const task=tail.then(async()=>{
+    if(epoch!==generation||partition!==key())throw new Error('Account changed. Review again.');
+    if(pending||fault)throw new Error(walletStatus());
+    const remote=authority();
+    const write=async()=>{
+      if(epoch!==generation)throw new Error('Account changed.');
+      const latest=remote?value:readLocal(partition);
+      if(confirmedRevision!==undefined && confirmedRevision!==latest.revision){
+        publish(latest);
+        throw new Error('Wallet changed. Check the updated price and odds, then confirm again.');
+      }
+      const action={...intent,id,revision:latest.revision};
+      if(!remote && CONFIG.live)throw new Error('The test wallet is unavailable in a live build.');
+      const ctx=context();
+      if(!remote&&action.type==='event')ctx.now=Math.max(ctx.now,latest.clock);
+      const next=remote?await remote.submit(action,consent):transact(latest,action,ctx);
+      if(epoch!==generation)return;
+      if(!remote && next!==latest)localStorage.setItem(partition,JSON.stringify(next));
+      publish(next);
+    };
+    // Check the revision again under a cross-tab lock, even for a free open.
+    if(!remote && navigator.locks)await navigator.locks.request(partition,write);
+    else await write();
+  });
+  tail=task.catch(()=>{});
+  return task;
+}
+let lastClaim='';
+export function checkClub(){
+  if(!identity()||pending||fault||!adFree())return;
+  const id='signin-'+calendar(Date.now()).day;
+  if(lastClaim===id||value.history.some(e=>e.id===id))return;
+  lastClaim=id;
+  void submit({type:'signIn'},undefined,id).catch(()=>{lastClaim='';});
+}
+export async function reloadWallet(){
+  const epoch=++generation, remote=authority();
+  partition=key(); lastClaim=''; pending=true; fault='';
+  if(remote)publish(fresh(Date.now()));
+  try {
+    const s=remote?await remote.read():readLocal(partition);
+    if(epoch!==generation)return;
+    pending=false;
+    publish(s);
+    // The saved odometer is a local fact only. Never present it as server evidence.
+    if(!remote){
+      const miles=load('tsu.progress',{miles:0})?.miles;
+      if(Number.isFinite(miles))for(const [at,event,key] of [
+        [1,'tutorial','first-mile'],[50,'career','brio'],[100,'achievement','commuter'],
+      ] as const){
+        const id=event+'.'+key;
+        if(miles>=at&&!s.history.some(h=>h.id===id))void submit({type:'event',event},undefined,id).catch(()=>{});
+      }
+    }
+    checkClub();
+  }catch(e){
+    if(epoch!==generation)return;
+    pending=false;fault=errorText(e);publish(fresh(Date.now()));
+  }
+}
+export function startWallet(){
+  installUltra(()=>({...value,account:identity()}));
+  void reloadWallet();
+  onStoreChange(()=>{if(key()!==partition)void reloadWallet();});
+  window.addEventListener('ocu:authority',reloadWallet);
+  window.addEventListener('storage',e=>{if(e.key===partition&&!authority())void reloadWallet();});
+  window.addEventListener('focus',checkClub);
+  window.addEventListener('ocu:outfit-source',e=>{
+    const d=(e as CustomEvent).detail;
+    const def=ITEMS.find(i=>i.slot==='outfit'&&i.id===d?.id);
+    if(def)d.source=def.kind==='project'?'Style project · '+def.gems+' gems':
+      def.gems+' gems · '+def.credits+' Style Credits';
+  });
+  window.addEventListener('ocu:equip',e=>{
+    const {item,slot,expected,complete}=(e as CustomEvent).detail??{};
+    if(!['body','paint','arrival','outfit'].includes(slot)||typeof item!=='string'||
+      (value.equipped[slot]||'')!==expected || (item&&!value.owned.includes(item)))return complete?.(false);
+    void submit({type:'equip',item,slot},value.revision).then(()=>complete?.(true),()=>{refreshUltra();complete?.(false);});
+  });
+  window.addEventListener('ocu:activity',e=>{
+    const {event,key}= (e as CustomEvent<{event:Activity;key:string}>).detail;
+    void submit({type:'event',event},undefined,key).catch(()=>{ /* Never interrupt a drive. */ });
+  });
+}

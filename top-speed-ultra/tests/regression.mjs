@@ -8,6 +8,8 @@
 //                                         cast, cast-seat, cast-seat-phone, cast-venues,
 //                                         cast-pack, cast-pack-seat, cast-pack-seat-phone, cast-pack-venues, scarlatta,
 //                                         chat: proximity chat (test), two tabs and bots, its own browser with a fake microphone)
+//   npm test -- --only=ultra-rewards      Round 8 also adds ultra-wardrobe, ultra-garage, ultra-cloud and
+//                                         ultra-showcase. See tests/round8.mjs for Node 24 and fixture setup.
 //   npm test -- --slow                    also render the High and Ultra presets (minutes per frame in SwiftShader)
 //   npm test -- --only=phone --check=wheel  in those groups, only the checks whose names contain that text (and the
 //                                         group's page-error check); the group still opens its page
@@ -28,6 +30,7 @@ import { createServer } from 'node:http';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { loadavg } from 'node:os';
+import { round8 } from './round8.mjs';
 import { gpuMemInit } from './gpu-mem.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -7440,6 +7443,30 @@ await group('phone', async (use) => {
   // All remaining checks use their own fresh contexts. Stop drawing this
   // group's finished game while the next one boots on the same GPU.
   await game(page, () => window.__game.hold(true));
+  await check('phone 393 × 852 @3: a menu car releases only its unshared maps when the drive starts', async () => {
+    const r = await game(page, () => {
+      // Exercise the actual scene walker on a distinct preview root. Clone
+      // textures only in memory so the test never disposes a driver asset.
+      const g = window.__game, source = [...g.sceneTextures()][0];
+      const shared = source.clone(), extra = source.clone(), target = source.clone();
+      target.isRenderTargetTexture = true;
+      let retained = 0, released = 0;
+      shared.addEventListener('dispose', () => retained++);
+      extra.addEventListener('dispose', () => released++);
+      const root = materials => ({traverse: visit => materials.forEach(material => visit({material}))});
+      const fixture = Object.create(g);
+      fixture.scene = root([{ map:shared }]);
+      fixture.showroomMaps = new Set();
+      const car = root([[{ map:shared }, {map:extra, uniforms:{ environment:{value:target} }}], {map:extra}]);
+      fixture.dressStage({car}, {});
+      const tracked = fixture.showroomMaps.size;
+      fixture.releaseShowroomMaps();
+      fixture.releaseShowroomMaps();
+      return { tracked, retained, released, remaining:fixture.showroomMaps.size };
+    });
+    expect(r.tracked === 2 && !r.retained && r.released === 1 && !r.remaining, JSON.stringify(r));
+    return 'shared world map kept, preview map released once, render target excluded';
+  });
   await check('phone 393 × 852 @3: a mid-drive switch to Ultra stays under the GPU memory budget, and Retro Low returns to baseline', async () => {
     const PHONE_GPU_MB = 350, BACK_MB = 12;
     const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
@@ -11127,6 +11154,7 @@ await group('chat', async () => {
 });
 
 await browser.close();
+await round8({ root: ROOT, game: GAME, only, group, check });
 
 // ------------------------------------------------------------------------------------------- summary
 const failed = results.filter((r) => !r.ok);

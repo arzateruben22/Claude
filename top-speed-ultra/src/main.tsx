@@ -1,3 +1,4 @@
+import { startWallet } from './ultra/wallet';
 import { createRoot } from 'react-dom/client';
 import { App } from './ui/App';
 import './ui/styles.css';
@@ -10,4 +11,5 @@ import { IOS_APP, routeExternalLinks } from './platform';
 // the iPhone app: links to other sites open in the phone's browser (src/platform.ts); folded away in a web build
 if (IOS_APP) routeExternalLinks();
 
+startWallet();
 createRoot(document.getElementById('root')!).render(<App />);

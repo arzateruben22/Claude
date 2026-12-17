@@ -61,6 +61,17 @@ the same day: the car sets the accent inside the art direction, the driver signs
   frames show the signs and mirrors readable. Re-check whenever bloom changes.)
 - Legible at 1080p; test at 1080p and 4K and scale the HUD.
 
+### New menu panels · December 16, 2026
+
+Use the [Rewards wallet](control/gfx/r8-rewards/after-ultra-375.jpg) as the phone reference for new overlays. Follow the existing main menu for the surrounding navigation.
+
+- Use one clear focal point per screen. Let artwork illustrate the balance, vehicle or selected look. Keep the rest of the screen quiet. Use small twin diagonal stripes for a section label, the italic display face for the title and regular type for instructions.
+- Use a deep navy base (#060d19), thin slate outlines (#30445c), ice blue (#9be6ff) for selection and mint (#84efd7) for positive status. Keep text contrast at least 4.5 to 1. Keep Retro corners tighter and preserve the player's chosen style.
+- Put unavailable offers under one visible Coming soon heading. Keep the contents readable without showing disabled checkout buttons. Preserve eligibility, consent and purchase disclosures whenever an offer can be reviewed.
+- Pair the rarity name with its one-to-four bar symbol and its color. Leave unranked items unranked. Keep status text separate from a selected state.
+- Give each control at least 44 × 44 CSS pixels and a visible focus state. Support keyboard navigation, reduced motion and safe areas. Returning from a preview should restore the selected item and scroll position. Check portrait at 375, short landscape and desktop at 1440.
+- No automatic menu, reveal, animation or prompt can take control during a drive or walk. Leave the horizon and driving controls clear.
+
 ## The shared navigation
 
 The library's menu is: **Drive, World Map, Garage, Lifestyle, Career, Online, Settings**. What the game has:

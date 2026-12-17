@@ -90,7 +90,15 @@ branch `claude/onfoot-social-2026-12-16`, one review, one repair round; then QC 
   cached; the repair round was cut off near its end (edits uncommitted in `.claude/worktrees/wf_33789932-adc-1`).
   Resumed ~4:10 PM PT (run `wf_33789932-adc`): a new repair agent finishes from those edits.
 
-## OC Ultra Master package → Codex round 8 · owner 2026-12-16 ~1:00 PM PT · prompt ready, not started
+## Round 8 · December 16, 2026 PT
+
+The review base is `claude/pursuit-one` at `92888733`, including the clearance fix on #46. The five independent reviews are 8A #49, 8B #50, 8C #51, 8D #48 and 8E #52. Avoid splitting or independently replacing the shared files in `src/ultra/`. The ledger rules, ownership bridge, cloud authority contract and showcase channel are intentionally identical wherever present. Read the [owner brief](owner-refs/briefs/oc-ultra-rewards-2026-12-16.md). The archive itself is reference-only.
+
+* The local ledger is a sandbox. Guest progress is retained when signing in and is never imported as an authenticated balance. The first pack bonus is 10%. Case prices, starter contents, Club, pass and one-cent comparison values are test proposals. Direct unlocks stay available independently of case eligibility. A player without both the wardrobe and garage modules keeps sealed cases. The first campaign uses December 14, 2026 through January 10, 2027 Pacific. Future themes have no offers. Review the adapted pass variants and tune duplicate credit frequency before a second season.
+* Verify on a signed iPhone before release. Try renewal, lapse, Ask to Buy, interrupted verification, restore, refund, revocation and two devices switching accounts. Keep checkout sandboxed. There are no credentials, deployment or real purchases. Complete the owner setup and the privacy, deletion and age policy review in `server/supabase/ULTRA_ACCOUNTS.md` and `ios-app/store/privacy-label.md`. Trusted server gameplay events have a queue but no live verifier. Device earnings remain available after sign-in. Never accept untrusted save data as an authenticated award.
+* Sharing needs a configured project and verified HTTPS game URL. Check public read, republish, revoke, refunds and account deletion on staging. The local card and board remain private. Crew Arrival uses fictional cast members, no multiplayer.
+
+## OC Ultra Master package → Codex round 8 · owner 2026-12-16 ~1:00 PM PT · original brief
 
 "Analyze and apply and let's have ChatGPT run this so lmk what to send when it's ready." Owner ~1:12 PM PT, "the
 whole point of a game is to be profitable": cases are also sold for gems, with guardrails (brief, "The business
@@ -1098,6 +1106,10 @@ the owner is here. Log in PROJECT_OC_PROGRESS.md and update PROJECT_OC_HANDOFF.m
 ```
 
 ## Fable queue (hard items waiting for an overnight session)
+
+### Fable prompt · Round 8 pre-release review
+
+Review the integrated Round 8 PRs on a disposable branch under `top-speed-ultra/`. Read `CLAUDE.md` and `owner-refs/briefs/oc-ultra-rewards-2026-12-16.md` first. Keep checkout test-only and preserve the two-tune rule, receipt history and saved cash. Audit `src/ultra/rules.ts`, `wallet.ts`, `cloud.ts`, the `server/supabase` functions, RLS and migrations, `src/store/iap.ts` and `ios-app/ios/App/App/OCApple.swift` for receipt replay, refund races, eligibility, trusted activity and sign-out. Check shoulder clearances with the boot loop scan, preserve physics and verify ownership on every rig and both venue lots. Run package verify, all Round 8 tests and the relevant boot, store, economy, cast, venue and phone groups. Compare 375 and 1440 Retro and Ultra frames with the five folders under `control/gfx/r8-*/`. Repeat the measured peak on hardware, record every failure and log the results in `PROJECT_OC_PROGRESS.md` and outstanding risks in this handoff. No publication.
 
 ### Fable prompt: one drive, the hard four (queued 2026-12-16 ~2:40 PM PT)
 
