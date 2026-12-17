@@ -17,6 +17,9 @@ model: routine work to `opus`, hard reasoning to `fable`.
   Retro or Ultra, the end card), plus a rough cut with placeholders. Part B, after the on-foot social pass and the
   futuristic Anaheim merge: the neon Anaheim shots, the drive into the lot with no loading, walking in, the greeting,
   the party guest; then the final cut, a review, and send it to the owner.
+- **Sponsors (owner ~4:33 PM PT):** part B adds a freeway pass with Steve's and Bite Club's billboards (iPhone app build,
+  `VITE_IOS_APP=true`); Lumevina's board must never be in any frame (check which creatives drew during the capture,
+  and by eye).
 
 ## Futuristic cyberpunk Anaheim · owner 2026-12-16 ~3:17 PM PT · building
 

@@ -35,6 +35,7 @@ What OC spot should we add next? 👇
 
 ## Notes
 - Don't promise a date or a price; "coming soon" is true.
-- The trailer's music and narrator were made by the owner with ElevenLabs; on a monetized channel, commercial use
-  depends on the owner's ElevenLabs plan.
-- Sponsor billboards (Lumevina, the streamer, Bite Club) stay out of promos until the sponsors say OK.
+- The trailer's music and narrator were made by the owner with ElevenLabs; the owner says they are fine to use
+  (~4:33 PM PT).
+- Sponsor billboards (owner ~4:33 PM PT, "exclude Lumevina from the trailer"): Steve's (twitch.tv/steveeeyyy) and
+  Bite Club's boards may appear in the trailer; Lumevina never does.

@@ -1460,6 +1460,13 @@ after ChatGPT pushes each.
   multiplayer: they are not built); no sponsor billboards until the sponsors say OK; "coming soon" (the game link is
   private to the owner; the app is not out yet).
 
+- **2026-12-16 ~4:33 PM PT, the promo trailer's music and sponsors.** Quoting my notes (ElevenLabs commercial use;
+  sponsor billboards left out until they OK it), owner: "All that is fine but exclude Lumevina from the trailer". Read
+  as: the ElevenLabs music and narrator are fine to use; the Steve (twitch.tv/steveeeyyy) and Bite Club billboards may
+  appear in the promo trailer; Lumevina must not appear anywhere in it. (Billboards are in the iPhone app build only,
+  `src/ads/creatives.ts`; the shot is taken on an app build with Lumevina's board never in frame.) This is about the
+  trailer only; the game's billboards are unchanged.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
