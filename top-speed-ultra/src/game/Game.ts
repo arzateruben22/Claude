@@ -4785,7 +4785,22 @@ export class Game {
       lotArrival: this.city?.lotArrival(vid, this.phys),
       weather: this.env.currentWeather(),
       loadFrom: this.handoff?.from,
+      keep: this.driveListeners(),
     });
+  }
+  // The driving renderer's own 'dispose' listeners, read off your car (drawn
+  // all the way here; three keeps one such listener per renderer). The page
+  // draws the same car materials, and its release leaves these on, so the
+  // drive keeps those programs linked for the way back (embed.ts disposeTree).
+  private driveListeners() {
+    const keep = new Set<unknown>();
+    this.car.root.traverse((o) => {
+      const m = (o as THREE.Mesh).material;
+      for (const mt of m ? (Array.isArray(m) ? m : [m]) : []) {
+        for (const f of (mt as unknown as { _listeners?: Record<string, unknown[]> })._listeners?.dispose ?? []) keep.add(f);
+      }
+    });
+    return keep;
   }
   /** build the walk ahead, behind the parked car (Anaheim's step only; a members-only door you can't open is skipped) */
   private stageVenue(vs: NonNullable<Game['venueState']>) {
