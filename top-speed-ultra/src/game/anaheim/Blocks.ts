@@ -1,6 +1,7 @@
 import { isVenueRoad } from '../venue-names';
 import { resort } from './Resort';
-import { finish, footprint, jambs } from './Footprints';
+import { finish, footprint, jambs, walls } from './Footprints';
+import { ORIGIN as LOT57, inVenue } from '../../onfoot/lot57/coords';
 import { drivewayAt } from './Forecourts';
 import { ballparkLots } from './BallparkLots';
 import type { Banner } from './Banners';
@@ -14,6 +15,8 @@ import { blade, boardFor, cornerTube, crown, fasciaFor, lampBanner, litWindow, l
 
 // The extract supplies footprint, orientation and height only. Materials, windows,
 // canopies, the arena shell and the roadside planting are original and deterministic.
+// The pre-cyber glazing, for the extract's buildings inside the Lot 57 compound: they keep their look exactly.
+const glass = [[0x304759,0x426365,0x374954],[0x3a6676,0x41808a,0x375465],[0x59707a,0x384d5b,0x4a5e68]];
 function clear(graph:StreetGraph,x:number,z:number,pad:number,omit?:Link) {
   if (graph.onReturn(x,z,pad)) return false;
   for (const road of graph.near(x,z)) {
@@ -43,10 +46,13 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
   const height = clamp(H/10,4,40);
   // Futuristic Anaheim (owner, 2026-12-16: "futuristic cyberpunk looking buildings"): the cyber skin (Cyber.ts)
   // replaces brick, stucco and concrete; dark curtain glass on some taller ones. Same footprint, height and faces.
-  const cy = look(seed,district,height);
-  const paint = cy.curtain || cy.wall, trim = cy.glass[seed%3];
-  const coping = cy.coping;
-  const accent = cy.canopy;
+  // (The extract's buildings inside the Lot 57 compound, the Diamond lot's own grounds, keep their look exactly: no
+  // skin, no neon, no signs. Its neighbours may glow.)
+  const plain = inVenue(x-LOT57.x,z-LOT57.z);
+  const cy = plain ? { ...look(seed,district,height), tube:0, second:0, curtain:0 } : look(seed,district,height);
+  const paint = plain ? walls[district][seed%6] : cy.curtain || cy.wall, trim = plain ? glass[district][seed%3] : cy.glass[seed%3];
+  const coping = plain ? (downtown ? 0xe0c79e : resort ? 0xf4e3c4 : 0xabb4b4) : cy.coping;
+  const accent = plain ? (downtown ? (seed%2 ? 0x286261 : 0x904839) : resort ? (seed%2 ? 0x30858b : 0xb66542) : 0x455a6a) : cy.canopy;
   const industrial = !downtown && !resort && !tall;
   // About two in three get neon edges (fewer among the warehouses); a few of those flicker.
   const neon = cy.tube && (!industrial || cy.hash%2===0) ? cy.tube : 0;
@@ -87,8 +93,8 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
   // A crown on the tall roofs (14 m and up); a big board (the game's own brands) on the tallest walls, a
   // holographic panel on some mid-height ones, a neon sign on some low roofs.
   const fx=(front<2 ? 1 : -1)*(front%2 ? c : s), fz=(front<2 ? 1 : -1)*(front%2 ? -s : c);
-  if (H>=140) crown(b,cy,x,z,w,d,angle,roof,b.neon,b.glints,[fx,fz]);
-  const boardFace = H>=200 || (H>=90 && cy.hash%2===0) ? (front+1+2*(cy.hash%2))%4 : -1;
+  if (H>=140 && !plain) crown(b,cy,x,z,w,d,angle,roof,b.neon,b.glints,[fx,fz]);
+  const boardFace = !plain && (H>=200 || (H>=90 && cy.hash%2===0)) ? (front+1+2*(cy.hash%2))%4 : -1;
   const near = nearest < (30+Math.max(w,d)/2)**2;
   // Every building near a street gets at least the parapet's light bar (in its second colour when it has no tubes).
   const bar = neon || (near ? cy.second : 0);
@@ -127,7 +133,7 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
       neonSign(b.neon,b.glints,cx+nx*0.14,cz+nz*0.14,Math.atan2(nx,nz),height-t/2-(holo ? 1.6 : 0.9),sw,t,
         boardFor(cy,holo),false,cy.phase,near,3);
     }
-    if (main && !tall && height<14 && half>=3 && !(retail && hvac) && (cy.hash>>>10)%4<(near ? 2 : 1)) {
+    if (main && !plain && !tall && height<14 && half>=3 && !(retail && hvac) && (cy.hash>>>10)%4<(near ? 2 : 1)) {
       // A neon sign standing on the roof, just behind the parapet line.
       const sw = Math.min(7.5,half*1.4), t = sw/4;
       neonSign(b.neon,b.glints,cx-nx*0.5,cz-nz*0.5,Math.atan2(nx,nz),roof+0.18+t/2,sw,t,fasciaFor(cy),true,cy.phase,near,2.9);
@@ -144,9 +150,9 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
       if (hvac) parapet(b,cx,cz,nx,nz,span,roof,roof+.88+.43*(seed%4),seed,coping);
       storefront(signs,cx,cz,nx,nz,span,Math.min(roof,step+.74),seed);
       // A blade sign at one end of every shopfront, clear of the fascia.
-      if (span>=2.4) blade(b.neon,b.glints,cy,cx,cz,nx,nz,(cy.hash&1 ? 1 : -1)*(span-0.45),roof);
+      if (span>=2.4 && !plain) blade(b.neon,b.glints,cy,cx,cz,nx,nz,(cy.hash&1 ? 1 : -1)*(span-0.45),roof);
     }
-    if (main && near && height>=8.5 && half>=4 && boardFace!==j && (tall || (cy.hash>>>12)%3!==0)) {
+    if (main && near && !plain && height>=8.5 && half>=4 && boardFace!==j && (tall || (cy.hash>>>12)%3!==0)) {
       // A holographic panel high on the street face, to one side of the shop's own name.
       const sw = Math.min(tall ? 7 : 5,half*0.8), t = sw/2, u = (cy.hash&2 ? 1 : -1)*(half-sw/2-0.6);
       neonSign(b.neon,b.glints,cx+nx*0.12+nz*u,cz+nz*0.12-nx*u,Math.atan2(nx,nz),height-t/2-0.7,sw,t,
@@ -162,9 +168,9 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
       const base = i*step;
       const lo = industrial ? height*0.6 : base+(i ? 0.88 : 0.43);
       const hi = industrial ? lo+0.98 : base+Math.min(step-0.68,i ? 2.85 : 3.05);
-      const tint = cy.glass[(seed+j+i)%3];
+      const tint = plain ? glass[district][(seed+j+i)%3] : cy.glass[(seed+j+i)%3];
       // (five deterministic patterns: Cyber.ts litWindow; a shop's ground floor stays lit)
-      const light = litWindow(cy,j,i,retail && main);
+      const light = plain ? retail && !i && main || (tall && main ? (i+seed)%3===0 : lit && i%2===0) : litWindow(cy,j,i,retail && main);
       panel(-span,span,lo,hi,light ? -tint : tint,0.055);
       b.glazing(span*2,seed+j+i);
       if (main && !i) b.tone(1,1,0.66,0.66);
@@ -175,7 +181,7 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
     }
     if (!tall && !wide) {
       // The canopy's glowing lip stays in the far LOD (a line of light down the street at night).
-      if (main && (neon || retail)) { panel(-span,span,2.42,2.5,neon || cy.second,0.95); b.code(cy.kind,cy.phase); }
+      if (main && !plain && (neon || retail)) { panel(-span,span,2.42,2.5,neon || cy.second,0.95); b.code(cy.kind,cy.phase); }
       if (main) b.near(()=>{
         panel(-entry,entry,0.015,2.48,0x26363b,0.11);
         b.glazing(6.7,seed);
@@ -199,7 +205,7 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
       });
     }
     if (!main) continue;
-    if (!industrial && (neon || retail)) {
+    if (!industrial && !plain && (neon || retail)) {
       const cover = downtown ? span : Math.min(span,retail ? 9 : 6.6);
       panel(-cover,cover,2.48,2.56,neon || cy.second,1.15);
       b.code(cy.kind,cy.phase);
