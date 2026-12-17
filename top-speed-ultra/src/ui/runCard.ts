@@ -262,7 +262,7 @@ export async function shareFile(file: File): Promise<'shared' | 'saved' | 'decli
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean; share?: (d: ShareData) => Promise<void> };
   try {
     if (nav.canShare && nav.share && nav.canShare({ files: [file] })) {
-      const link = file.name === 'oc-ultra-photo.png' && nav.canShare({ files: [file], url: gameLink }) ? { url: gameLink } : {};
+      const link = gameLink && file.name === 'oc-ultra-photo.png' && nav.canShare({ files: [file], url: gameLink }) ? { url: gameLink } : {};
       await nav.share({ files: [file], title: 'OC Ultra: Top Speed', text: '#OCUltra', ...link });
       return 'shared';
     }

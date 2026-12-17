@@ -41,7 +41,8 @@ async function takePhoto(game: Game, look: Look) {
   ctx.fillStyle = shade; ctx.fillRect(0, h - u, w, u);
   if (mark) ctx.drawImage(mark, u * .15, y - u * .31, u, u * 171 / 480);
   ctx.font = '600 ' + size + 'px sans-serif'; ctx.fillStyle = '#e8f5ff';
-  ctx.fillText(gameLink, u * .15, h - size * .54, w - u * .3);
+  // (no link printed unless the build names the game's address: showcase.ts gameLink)
+  if (gameLink) ctx.fillText(gameLink, u * .15, h - size * .54, w - u * .3);
   ctx.fillStyle = 'white'; ctx.font = 'italic 900 ' + u * .26 + 'px sans-serif';
   ctx.fillText(mark ? 'ULTRA' : 'OC ULTRA', u * (mark ? 1.17 : .15), y);
   const result = await shareImage(c, 'oc-ultra-photo.png');

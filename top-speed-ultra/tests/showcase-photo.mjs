@@ -4,20 +4,20 @@ import {resolve} from 'node:path';
 import {build} from 'esbuild';
 import assert from 'node:assert/strict';
 const src=await readFile('src/ui/PhotoMode.tsx','utf8');
-async function photo(ios=false) {
+async function photo(ios=false,env=ios?{VITE_OC_GAME_URL:'https://play.invalid/oc',VITE_OC_IOS_GAME_URL:'https://store.invalid/oc'}:
+  {VITE_OC_GAME_URL:'https://play.invalid/oc'}) {
   const {outputFiles}=await build({
     stdin:{contents:src+'\nexport {takePhoto};',loader:'tsx',resolveDir:resolve('src/ui')},
     bundle:true,write:false,platform:'node',format:'cjs',jsx:'automatic',
-    loader:{'.css':'empty','.webp':'dataurl'},define:{'__IOS_APP__':JSON.stringify(ios),'import.meta.env':JSON.stringify(ios?{
-      VITE_OC_GAME_URL:'https://play.invalid/oc',VITE_OC_IOS_GAME_URL:'https://store.invalid/oc',
-    }:{}),'process.env.NODE_ENV':'"production"'},
+    loader:{'.css':'empty','.webp':'dataurl'},define:{'__IOS_APP__':JSON.stringify(ios),'import.meta.env':JSON.stringify(env),
+      'process.env.NODE_ENV':'"production"'},
   });
   const exported={};
   new Function('module',outputFiles[0].text)(exported);
   return exported.exports.takePhoto;
 }
 const takePhoto=await photo();
-const url='https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV';
+const url='https://play.invalid/oc';
 const sent=[],text=[];
 let urlSupport=true;
 Object.defineProperty(globalThis,'navigator',{value:{
@@ -45,7 +45,8 @@ for(const [width,height] of [[375,812],[1440,810]]) {
 }
 urlSupport=true;
 text.length=0;
-globalThis.window={};
+// (an EventTarget: #49's activity events, merged after this test was written, dispatch a photo-taken event on window)
+globalThis.window=new EventTarget();
 const ios=await photo(true);
 assert.equal(await ios({photoFrame:()=>({width:393,height:852})},'Original'),'shared');
 assert.ok(text.some(t=>t.s==='https://store.invalid/oc'));
@@ -61,4 +62,14 @@ text.length=0;
 assert.equal(await ios({photoFrame:()=>({width:393,height:852})},'Original'),'shared');
 assert.ok(text.some(t=>t.s==='https://store.invalid/oc'));
 assert.deepEqual(bridge,[{kind:'photo',base64:Buffer.from('offline').toString('base64')}]);
-console.log('PASS iPhone build photo URL override and mock native bridge, preview photo URLs, unchanged PNG sizes at 375 and 1440, web share URL and files-only fallback');
+// No configured address: no link in the pixels or the share sheet (never the owner's claude.ai preview URL), and an
+// iPhone build refuses a claude.ai address even when one is configured (review 2026-12-16).
+for(const [ios,env] of [[false,{}],[true,{}],[true,{VITE_OC_GAME_URL:'https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV'}]]){
+  delete window.webkit;
+  const bare=await photo(ios,env);
+  text.length=0;sent.length=0;
+  assert.equal(await bare({photoFrame:()=>({width:393,height:852})},'Original'),'shared');
+  assert.ok(!text.some(t=>/https?:|claude\.ai/.test(t.s)),'no link printed: '+JSON.stringify(env));
+  assert.equal(sent.at(-1).url,undefined);
+}
+console.log('PASS no link without a configured address (never claude.ai on iPhone), iPhone build photo URL override and mock native bridge, preview photo URLs, unchanged PNG sizes at 375 and 1440, web share URL and files-only fallback');

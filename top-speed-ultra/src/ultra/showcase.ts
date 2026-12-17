@@ -45,8 +45,11 @@ export function gameHost(raw?: string) {
 }
 export const cardHost = gameHost(import.meta.env.VITE_OC_GAME_URL);
 // Photo exports can use the iPhone listing. Profile tokens always go to the
-// game itself. Preview builds fall back to the owner's published game address.
-export const gameLink = (IOS_APP && gameHost(import.meta.env.VITE_OC_IOS_GAME_URL)) || cardHost || 'https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV';
+// game itself. With no configured address a photo carries no link at all: the
+// owner's private preview URL must never be printed into shared images, and the
+// App Store app never links out to a claude.ai page (review 2026-12-16).
+const photoLink = (IOS_APP && gameHost(import.meta.env.VITE_OC_IOS_GAME_URL)) || cardHost;
+export const gameLink = IOS_APP && /^https:\/\/([^/]+\.)?claude\.ai\//i.test(photoLink) ? '' : photoLink;
 const valid = (t: string) => typeof t === 'string' && /^[0-9a-f]{48}$/.test(t);
 export function cardToken(hash: string) {
   const token = hash.startsWith('#showcase=') ? hash.slice(10) : '';
