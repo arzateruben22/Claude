@@ -47,6 +47,9 @@ import { beamPool, BEAM_POOL } from '../textures';
 import type { DriverLook, Presentation } from '../drivers';
 import { clamp, damp, lerp, smoothstep } from '../util';
 import { profileOf } from '../settings';
+import { applyPearl } from '../../ultra/pearl';
+import { AURORA, type CustomerStyle } from '../../ultra/atelier';
+import { buildVespera, cabinPalette, turbineWheel, VESPERA } from '../../ultra/vespera';
 
 export type CarQuality = 'phone' | 'high';
 export type MirrorMode = 'live' | 'env';
@@ -159,6 +162,17 @@ export class PlayerCar {
 
   private cfg: CarConfig | null = null;
   private exterior: THREE.Group | null = null;
+  private custom: CustomerStyle | '' = '';
+  private cherry: ReturnType<typeof buildVespera> | null = null;
+  private pearl: ReturnType<typeof applyPearl> | null = null;
+  // Rebuild only when the selected style changes, not on every wallet change.
+  planBodywork(next: CustomerStyle | '') {
+    if (this.custom !== next) { this.custom = next; this.cfg = null; }
+  }
+  releaseBodywork(){
+    this.pearl?.dispose(); this.pearl=null;
+    if(this.cherry){disposeGeometry(this.cherry.group);this.cherry.dispose();this.cherry=null;}
+  }
   private interior: Cockpit | null = null;
   private arms: DriverArms | null = null;
   private mats: Record<string, THREE.Material> = {};
@@ -273,6 +287,20 @@ export class PlayerCar {
     if (wheelsChanged) this.buildWheels(c);   // the garage's Wheels tab, or new calipers: only the four wheels are rebuilt
     if (handsChanged) this.buildHands(c);
     else if (toneChanged && this.arms) { this.arms.setTone(c.look.skin); this.armsTone = c.look.skin; }
+    if (carChanged && this.exterior) {
+      if(this.custom===AURORA)this.pearl=applyPearl(this.exterior,c.car,c.quality,true);
+      if(this.custom===VESPERA){
+        this.setPaint(0x710b21);
+        this.cherry=buildVespera(c.quality==='high',true);
+        this.body.add(this.cherry.group);
+        const shadow=this.exterior.getObjectByName('contact-shadow');
+        if(shadow)this.cherry.group.add(shadow);
+        this.interior?.group.traverse(obj=>{
+          const m=obj as THREE.Mesh;
+          if(m.isMesh && Object.hasOwnProperty.call(cabinPalette,m.name))m.material=cabinPalette[m.name];
+        });
+      }
+    }
     this.setMirrorExclusions();
     this.stats.buildMs = Math.round(performance.now() - t0);
   }
@@ -281,11 +309,12 @@ export class PlayerCar {
   private setMirrorExclusions() {
     const rv = this.interior?.mirrors.find((m) => m.name === 'rear-view-mirror');
     if (!rv) return;
-    const own: (THREE.Object3D | null | undefined)[] = [this.exterior, this.interior!.group, this.arms?.group, ...this.wheels.map((w) => w.steer)];
+    const own: (THREE.Object3D | null | undefined)[] = [this.exterior, this.cherry?.group, this.interior!.group, this.arms?.group, ...this.wheels.map((w) => w.steer)];
     rv.hide = own.filter((o): o is THREE.Object3D => !!o);
   }
 
   private buildCarAndCockpit(c: CarConfig) {
+    this.releaseBodywork();
     if (this.exterior) disposeGeometry(this.exterior);
     this.restoreCabinLight();
     if (this.interior) { for (const m of this.interior.mirrors) m.dispose(); disposeGeometry(this.interior.group); }
@@ -360,6 +389,7 @@ export class PlayerCar {
         const steer = new THREE.Group(), spin = new THREE.Group();
         hub.build(this.mats, steer, { shadow: () => false });
         spinKit.build(this.mats, spin, { shadow: (key) => key === 'tyre' || key === 'rimPaint' });
+        if(this.custom===VESPERA)turbineWheel(spin,out,front);
         steer.position.set(out * track, r, z); steer.add(spin);
         this.root.add(steer);
         this.wheels.push({ steer, spin, front, r });
@@ -471,7 +501,7 @@ export class PlayerCar {
   // built in that factory colour wearing this paint.
   setPaint(hex: number, finish: PaintFinish | null = null) {
     const old = this.mats.paint, c = this.cfg;
-    if (!old || !c) return;
+    if (!old || !c || this.cherry) return;
     const next = carPaint(hex, c.quality, c.car, finish);
     // the door mirrors wear the same paint without the shut lines, swapped the same way
     const oldM = this.mats.mirrorPaint, nextM = oldM ? carPaint(hex, c.quality, c.car, finish, true) : undefined;
@@ -501,6 +531,12 @@ export class PlayerCar {
   setOutsideView(v: boolean) {
     if (v) this.restoreCabinLight();
     for (const o of this.outsideParts) o.visible = v;
+    if(this.exterior && this.cherry){
+      // Keep the stock hood and mirror sightlines from the driver's eyes.
+      // Group visibility preserves every lamp's actual individual on/off state.
+      this.cherry.group.visible=v;
+      this.exterior.visible=!v;
+    }
     if (this.interior) for (const m of this.interior.mirrors) m.active = !v;
   }
 
@@ -791,6 +827,7 @@ export class PlayerCar {
     // the hypercar's switched lamps: the signals flash from the moment they start; reverse while backing up
     const g = this.sig, L = this.lit;
     L.signal = g.side; L.blink = g.side !== 0 && ((g.t - g.t0) * SIG_HZ) % 1 < 0.5; L.reverse = p.gear < 0 || p.vx < -0.3; L.brake = braking;
+    this.cherry?.lamps(braking,L.blink?g.side:0,L.reverse);
     if (this.lamps.L) this.lamps.L.visible = L.blink && g.side < 0;
     if (this.lamps.R) this.lamps.R.visible = L.blink && g.side > 0;
     if (this.lamps.rev) this.lamps.rev.visible = L.reverse;
