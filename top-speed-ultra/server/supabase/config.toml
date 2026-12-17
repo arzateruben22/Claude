@@ -9,3 +9,11 @@ verify_jwt = false
 
 [functions.stripe-webhook]
 verify_jwt = false
+
+# App Store Server Notifications V2 carry an Apple signature, not a game JWT.
+[functions.apple-notifications]
+verify_jwt = false
+
+# Auth is checked against Supabase Auth inside the function.
+[functions.ultra-wallet]
+verify_jwt = false

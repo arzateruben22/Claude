@@ -280,7 +280,7 @@ function Account({ signin, setSignin, busy, onRestore }: { signin: boolean; setS
 }
 
 // the neutral age question: no default, no hint of the cutoff, asked before the email
-function AgeGate() {
+export function AgeGate() {
   const [m, setM] = useState(''), [y, setY] = useState(''), [err, setErr] = useState('');
   const go = () => {
     const r = account.answerAge(Number(y), Number(m));

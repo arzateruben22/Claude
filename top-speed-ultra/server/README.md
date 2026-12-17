@@ -145,25 +145,31 @@ the link arrives within a minute.
 **It worked when** `npx supabase@latest secrets list` shows `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `SITE_URL`
 and `ALLOWED_ORIGINS` (the values stay hidden).
 
-## 6. Deploy both functions
+## 6. Check and deploy the sandbox functions
 
 In `top-speed-ultra`:
 
 ```
-npm run store:sync                 # the server's catalog copy, from src/store/catalog.json and cosmetics.json
-npm run store:check                # both catalog checks must pass
+npm run store:sync                 # catalog, Ultra wallet rules and settings version
+npm run store:check                # review the generated files before deployment
 cd server
 npx supabase@latest functions deploy create-checkout --no-verify-jwt
 npx supabase@latest functions deploy stripe-webhook --no-verify-jwt
+npx supabase@latest functions deploy ultra-wallet --no-verify-jwt
+npx supabase@latest functions deploy apple-notifications --no-verify-jwt
 ```
 
-`--no-verify-jwt` is on purpose for both. `create-checkout` checks the player's sign-in itself (it asks Supabase Auth
+For the two Ultra account functions, first follow [the sandbox account instructions](supabase/ULTRA_ACCOUNTS.md).
+Apply 0003 and 0004 in order. If 0003 was previously applied in a test project, run the updated idempotent script
+again for pending approvals and held payments. The wallet verifies bearer tokens through Auth. Apple notifications
+require signed App Store messages. Leave Ultra checkout closed outside the dedicated sandbox.
+
+The functions verify their own callers. `create-checkout` checks the player's sign-in itself (it asks Supabase Auth
 who the token belongs to), which works with the old and the new API keys. `stripe-webhook` is called by Stripe, which
 has no Supabase token: the Stripe signature is its check. (`config.toml` says the same, for the CLI.)
 
 **It worked when** opening `https://<ref>.supabase.co/functions/v1/create-checkout` in a browser shows
-`{"livemode":false,"on_sale":[ …11 skus… ]}`. Re-run `npm run store:sync` and both deploys after **any** change to
-the catalog files: the server charges and grants what its copy says, not what the game says.
+`{"livemode":false,"on_sale":[ …11 skus… ]}`. Re-run sync, review the diff, run checks and redeploy affected functions after changes to the catalog, wallet rules or settings version.
 
 ## 7. Add the webhook endpoint in Stripe
 
