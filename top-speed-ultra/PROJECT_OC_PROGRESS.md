@@ -1,5 +1,14 @@
 # Project OC: progress log
 
+## One drive · December 16, 2026 · 5:09 PM PT
+
+Four PRs target `claude/pursuit-one` with #46 merged. The nine-PR build with Round 8 passed at 14,711,821 bytes. No deployment or device test.
+
+* #53 `control/gfx/drive-routes/` keeps a routed driver on the road through both previews and quality changes. No automatic park. Unreachable directions leave the car in place. CA-22 339 returns via 128 and 1016 uses 557. Eight CPU checks passed, including 221 player and 442 traffic and pursuit returns. All 53 city crossings passed. Ramp 472 initially lost 175 drivers. It now keeps all 319 through the crossing. Both widths passed the rendered checks, including the follow-up CA-22 samples at 375. The approach run passed 22 handoffs and 85 route frames.
+* #54 `control/gfx/drive-lots/` limits Park to the streets at the venue, keeps the clock and traffic live and uses the parked pose and CabinStep on return. Direct links land in the city. The venue group passed 19/19, title 14/14, direct links and returning guests 6/6. Navigation passed four Low and High runs after correcting the pass-buffer fixture and distinguishing explicit menu starts. The first direct run failed on the old camera origin. The corrected returns had 92 frames without interruption. All four completed staged parking tests **failed timing** despite zero covered or repeated frames. Both Ultra taproom trips also exceeded 250 ms. Worst gap observed 73,847 ms on shared SwiftShader. Ultra cantina and navigation still pending at this checkpoint. The proof table has every measurement.
+* #55 `control/gfx/drive-venues/` walks players to the driver door at closing and blends the overhead camera. All eight exits and four blends passed at 375 and 1440. Closing jumps of 2.96–38.11 m fell to zero. The external scheduler errored after the test printed PASS.
+* #56 `control/gfx/drive-journeys/` keeps controls and sound live at results and pays the delivery once. Six activity, 22 story, 54 layout and six rendered journey checks passed.
+
 Newest first. Every claim names how it was checked. "Verified" means it was run in headless Chromium (SwiftShader,
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.

@@ -17,22 +17,3 @@ export async function mountVenue(id: VenueId, host: HTMLElement, o: MountOptions
   const [m, page] = await prepareVenue(id);
   return m.mount(host, { ...o, html: page.default });
 }
-
-// the fade: one black layer over everything, styled inline (the game's stylesheets are off while a venue is up)
-let veil: HTMLDivElement | null = null;
-const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-
-export async function fade(on: boolean, ms = 360) {
-  if (!veil) {
-    veil = document.createElement('div');
-    veil.setAttribute('aria-hidden', 'true');
-    veil.dataset.veil = '';
-    Object.assign(veil.style, { position: 'fixed', inset: '0', background: '#000', opacity: '0', zIndex: '2147483647', pointerEvents: 'none', transition: `opacity ${ms}ms ease` });
-    document.body.appendChild(veil);
-    void veil.offsetWidth;
-  }
-  veil.style.transition = `opacity ${ms}ms ease`;
-  veil.style.pointerEvents = on ? 'auto' : 'none';
-  veil.style.opacity = on ? '1' : '0';
-  await wait(ms + 30);
-}
