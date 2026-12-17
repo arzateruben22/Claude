@@ -17,7 +17,7 @@ const { outputFiles } = await build({
     export { BarToon } from './src/onfoot/venues/sportsbar/look';
     export { LotFolk } from './src/onfoot/venues/sportsbar/lotfolk';
     export { cullFarStreets } from './src/onfoot/venues/sportsbar/street-culling';
-  ` }, write: false, bundle: true, format: 'esm', platform: 'node', loader: { '.webp': 'dataurl' },
+  ` }, write: false, bundle: true, format: 'esm', platform: 'node', loader: { '.glb': 'dataurl', '.webp': 'dataurl' },
 });
 const { T, Kit, buildVenue, buildTrees, buildLot, buildStreets, packVenueBatch, trimVenueBatch, venueInstances, barStreets, loadSite, cullFarStreets, LotFolk, BarToon } =
   await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'));

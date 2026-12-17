@@ -219,6 +219,8 @@ export interface Accessories {
 }
 
 export interface PersonOptions {
+  wardrobe?: import('../../ultra/wardrobe/outfits').Selection;
+  wardrobePreview?: boolean;
   seed: number;
   name?: string;
   body: BodyShape;

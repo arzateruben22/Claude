@@ -1,3 +1,4 @@
+import { saved } from '../../ultra/wardrobe/outfits';
 // Your driver as the avatar (PROJECT_OC_ON_FOOT.md, "Camera": archetype, male or female version, skin tone, and the
 // cosmetics from drivers.ts). The game keeps the choice in its settings on this device; this page reads them if
 // they're there (or ?driver=closer|ace|wrench&pres=m|f&skin=0..4), and builds the person with the people builder.
@@ -35,7 +36,7 @@ export function readDriver(q: URLSearchParams): DriverChoice {
 const GOLD = 0xc9a65a, STEEL = 0xb9bcc0, DARK = 0x161616;
 
 export function driverPerson(c: DriverChoice): PersonOptions {
-  if (c.character) return { ...castPerson(c.character), seed: 9900 };
+  if (c.character) return { ...castPerson(c.character), wardrobe: saved(c.character), seed: 9900 };
   const look = lookFor(c.id, c.pres, c.skin), f = c.pres === 'f';
   // a driver's build: lean and upright, no belly (with the base body's apple and softness, a fitted shirt hung from the
   // shoulders as a lumpy bell in third person), the shoulders a little broader on the male version

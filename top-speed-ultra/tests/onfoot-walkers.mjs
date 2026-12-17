@@ -16,7 +16,7 @@ await build({
     export { LOOKS } from './src/onfoot/blocky/spec';
     export { blockyRig, layout } from './src/onfoot/blocky/figure';
   `, resolveDir: root },
-  format: 'esm', platform: 'node', bundle: true, outfile: out, loader: { '.webp': 'empty' },
+  format: 'esm', platform: 'node', bundle: true, outfile: out, loader: { '.glb': 'dataurl', '.webp': 'empty' },
 });
 const { Group, Vector3, makeSkeleton, Animator, Crowd, castPerson, CROWD_CAST, LOOKS, blockyRig, layout } = await import(pathToFileURL(out).href);
 

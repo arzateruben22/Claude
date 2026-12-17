@@ -69,6 +69,8 @@ import { Leaderboard, Run, recordRun, board as savedBoard } from './records';
 import { IOS_APP } from '../platform';
 import { adHooks, adRunReset } from '../ads/hooks';
 import { ProfileBook, Earned } from './profile';
+import { driverWardrobe } from '../ultra/wardrobe/outfits';
+import { BLOCKY_HANDS } from '../onfoot/blocky/arms';
 import { Effects, ABILITIES, AbilityId, DRIVERS, characterLook } from './drivers';
 import { Pickups } from './pickups';
 import { Score } from './audio/Score';
@@ -719,6 +721,8 @@ export class Game {
   // the profile's credits (the one currency, shown as cash): earned only, never sold.
   readonly progress = new Progress((() => { try { return localStorage; } catch { return null; } })(),
     { cash: () => this.profile.p.credits, add: (n) => { this.profile.p.credits = Math.max(0, this.profile.p.credits + n); } }, Date.now, this.profile.p.vehicles);
+  private wardrobe = driverWardrobe();
+  private offWardrobe: () => void = () => {};
   private offStore: () => void = () => {};
   private offFinish: () => void = () => {};
   // the abilities (owner, 2026-12-06): no driver or character gives one; Pursuit's pickups do (pickups.ts). `held` is the
@@ -809,6 +813,7 @@ export class Game {
     this.applyCarChoice();
     // a store paint equipped or no longer owned; a store car bought, restored on sign-in, refunded or signed out (the
     // car you drive changes on the menu at once, and mid-run at the next start, like the garage)
+    if (BLOCKY_HANDS) this.offWardrobe = this.wardrobe.watch(() => this.configureCar());
     this.offStore = onStoreChange(() => { setFounderSerial(serialOf('plaque-founder-edition')); if (this.syncStoreCars() && this.attract) this.applyCarChoice(); else this.configureCar(); });
     this.syncAtmosphere(true);         // the menu opens in the car's atmosphere, no fade from the settings' sky
     this.input = new Input(canvas);
@@ -1888,14 +1893,16 @@ export class Game {
     const desktop = !(typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
     // the chosen character's appearance (cast.ts) on the archetype's pose; no character yet: the archetype's look
     // (a pack character only while the pack is unlocked: castPack.ts; else the look without a character)
-    const { look, presentation } = characterLook(d.id, playableCharacter(s)?.id ?? '', s.presentation, s.skin);
+    const character = playableCharacter(s)?.id;
+    const { look, presentation } = characterLook(d.id, character ?? '', s.presentation, s.skin);
     const high = s.quality === 'high' || s.quality === 'ultra';
     this.jets?.setPerNozzle(high ? 24 : 12);       // the hop's jets: half the sprites on the phone build
     this.style?.unstyle(this.car.root);                         // the car swaps its own materials (paint): on the originals
     this.car.configure({
       car: c.id as CarId, paint: store?.hex ?? founderPaint(c.id, paintForEdition(c, s.paints, this.hypercarEdition), shapeFor(c.id as CarId).paint), finish: store?.finish ?? null, caliper: store?.caliper ?? null, wheel: wheelFor(c, s.wheels), quality: high ? 'high' : 'phone', mirrors: high && desktop ? 'live' : 'env',
       edition: c.founder && this.hypercarEdition === 'standard' ? 'standard' : 'founder', look, presentation, nails: look.nails !== undefined ? look.nails : presentation === 'f' ? 0x7c1426 : null,   // the driver's own polish (drivers.ts lookFor / characterLook)
-      character: playableCharacter(s)?.id ?? null,   // (the blocky hands: the character's own sleeves, watch and rings)
+      wardrobe: BLOCKY_HANDS ? this.wardrobe.read(character) : undefined,
+      character: character ?? null,   // (the blocky hands: the character's own sleeves, watch and rings)
     });
     this.style?.restyle(this.car.root);
   }
@@ -4909,6 +4916,7 @@ export class Game {
     removeEventListener('pointerdown', this.menuTouch, true); removeEventListener('keydown', this.menuTouch, true); this.menuMusic.stop();
     this.leaveVenue(); this.progress.save();
     cancelAnimationFrame(this.raf);
+    this.offWardrobe();
     this.offStore();
     removeEventListener('resize', this.onResize);
     this.offFinish();

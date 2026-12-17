@@ -28,6 +28,9 @@ import { bestOf, driftBest } from '../game/bests';
 import { board } from '../game/records';
 import { AVATARS, ACHIEVEMENTS, ROUTES_ALL, levelOf, xpFor, PROFILE_VERSION } from '../game/profile';
 import { SKINS } from '../game/drivers';
+import { watchUltraPreview } from '../ultra/bridge';
+import { returnToRewards } from '../ultra/returnRoute';
+import { isOutfit, type Outfit } from '../ultra/wardrobe/outfits';
 import { CastPicker, PORTRAITS } from './CastPicker';
 import { playableCharacter, packOffer, packTestOffered, packCarOwned } from '../game/castPack';
 import { isPackId } from '../onfoot/cast';
@@ -302,6 +305,20 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     setPanelState(p);
   }, [fade]);
   const setExitRoad = useCallback((r: string | null) => { if (r !== roadNow.current) { fade(); roadNow.current = r; } setExitRoadState(r); }, [fade]);
+  const [wardrobeFrom, setWardrobeFrom] = useState<{panel:Panel; item:Outfit} | null>(null);
+  useEffect(() => watchUltraPreview(item => {
+    if (!isOutfit(item)) return;
+    setWardrobeFrom({panel:panelNow.current, item});
+    setPanel('cast');
+  }),[setPanel]);
+  useEffect(() => { if (panel !== 'cast') setWardrobeFrom(null); },[panel]);
+  // A preview is a detour. Equip, Cancel, Back and Escape all restore the
+  // same Rewards tab, item and scroll position if it supplied the outfit.
+  const wardrobeRoute = panel === 'cast' ? wardrobeFrom : null;
+  const closeSheet = () => {
+    if (wardrobeRoute) setPanel(returnToRewards() ? 'store' : wardrobeRoute.panel);
+    else setPanel(null);
+  };
 
   const toast = useCallback((text: string, kind = 'info') => {
     const id = ++toastId.current;
@@ -511,7 +528,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         if(up){up.click();e.stopImmediatePropagation();return;}
       }
       if (e.code === 'Escape' && moreOpen) { setMoreOpen(false); e.stopPropagation(); return; }
-      if (e.code === 'Escape' && panel) { setPanel(null); e.stopPropagation(); }
+      if (e.code === 'Escape' && panel) { closeSheet(); e.stopPropagation(); }
       // Enter drives from the menu, unless it is pressing a focused control (that control gets it)
       const t = e.target as HTMLElement | null;
       if (e.code === 'Enter' && screen === 'menu' && !panel && !(t && t.closest?.('button, a, input, textarea, select, [role="radio"]'))) drive();
@@ -668,7 +685,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         game.current?.setErrand(j.kind === 'errand' ? j : null);   // an errand rides on the next Free Drive
         setPanel(null);
       }} /> } : null;
-      case 'cast': return { cls: 'wide cast', body: <CastPicker settings={settings} update={update} onClose={() => setPanel(null)} /> };
+      case 'cast': return { cls: 'wide cast', body: <CastPicker settings={settings} update={update} preview={wardrobeFrom?.item} onClose={closeSheet} /> };
       case 'garage': return game.current ? { cls: 'profile garage', body: <GaragePanel game={game.current} settings={settings} update={update} ui={slots} onClose={() => setPanel(null)} onPick={() => rerender((n) => n + 1)} onCharacter={() => setPanel('cast')} onStore={() => setPanel('store')} /> } : null;
       case 'goals': return game.current ? { cls: 'profile', body: <><h2>Goals and passport</h2><ProgressStrip game={game.current} /><div className="row"><button className="btn primary" onClick={() => setPanel(null)}>Done</button></div></> } : null;
       // (the Driver panel is gone: owner, 2026-12-07, "remove it"; the look is the character, the abilities Pursuit's pickups)
@@ -943,7 +960,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
                 <div className={'sheet-body' + (entering ? ' enter' : '')} key={view} ref={sheetBody} tabIndex={-1}
                   onAnimationEnd={(e) => { if (e.target === e.currentTarget) setEntering(false); }}>
                   {pv ? <>
-                    {panel !== 'settings' && <button type="button" className="back" onClick={() => setPanel(null)}><Chevron left />Menu</button>}
+                    {panel !== 'settings' && <button type="button" className="back" onClick={closeSheet}><Chevron left />{wardrobeRoute ? 'Back' : 'Menu'}</button>}
                     <div className={'panel in-sheet ' + pv.cls}>{pv.body}</div>
                   </> : home}
                 </div>
