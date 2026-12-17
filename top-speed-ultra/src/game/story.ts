@@ -138,3 +138,13 @@ export function settle(p: Profile, level: number, r: RunFacts, now = new Date())
   for (const m of inbox(p, level, now)) if (m.job && !st.done.includes(m.id) && meets(m.job, r)) { st.done.push(m.id); paid.push(m); }
   return paid;
 }
+
+// A delivery happens during Free Drive. Leave score, speed and distance jobs
+// untouched until the player chooses to end the run.
+export function settleErrand(p: Profile, level: number, key: string, now = new Date()): Message | undefined {
+  const story=storyOf(p);
+  const message=inbox(p,level,now).find(m => m.job?.kind==='errand' && m.job.key===key);
+  if (!message || story.done.includes(message.id)) return;
+  story.done.push(message.id);
+  return message;
+}

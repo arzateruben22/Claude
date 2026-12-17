@@ -7816,13 +7816,22 @@ await group('launch', async (use) => {
     expect(off, 'an errand past its clock is still live');
     // delivered: onto the exit's own ramp
     const c0 = await game(page, () => window.__game.profile.p.credits);
-    await game(page, () => { const g = window.__game, r = g.errand.sign.ramp; g.enterPath(r, 20, r.laneCenter(0)); g.fastForward(0.5, {}, 30); });
-    await page.waitForSelector('.result', { timeout: 10000 });
-    const text = (await page.locator('.result').innerText()).replace(/\s+/g, ' ');
-    const after = await game(page, () => { const p = window.__game.profile.p; return { done: p.story.done, credits: p.credits, errand: window.__game.errand }; });
-    expect(/Delivered/i.test(text) && /Job done for Sal\b/i.test(text), `the results say: ${text.slice(0, 160)}`);
-    expect(after.done.includes('sal-e1') && after.credits - c0 >= 1400 && after.errand === null, `done ${after.done}, +${Math.round(after.credits - c0)}, errand ${JSON.stringify(after.errand)}`);
-    await page.getByRole('button', { name: 'Main menu' }).click();
+    const after = await game(page, () => {
+      const g = window.__game, r = g.errand.sign.ramp, toast = g.ev.toast, messages = [], steps = g.steps;
+      g.ev.toast = (text, kind) => { messages.push(text); toast(text, kind); };
+      try {
+        // Set world coordinates and road station together. enterPath alone
+        // leaves the car on the distant origin until the physics projection.
+        g.placeCar(r, 20, 0, 8); g.fastForward(0.5, {}, 30);
+        return { done:g.profile.p.story.done, credits:g.profile.p.credits, errand:g.errand, messages,
+          over:g.over, paused:g.paused, steps:g.steps-steps };
+      } finally { g.ev.toast = toast; }
+    });
+    expect(after.messages.filter(t=>/Delivered for Sal\b/.test(t)).length===1, `delivery toast: ${after.messages}`);
+    expect(after.done.filter(id=>id==='sal-e1').length===1 && after.credits-c0 >= 1400 && after.errand === null, `done ${after.done}, +${Math.round(after.credits - c0)}, errand ${JSON.stringify(after.errand)}`);
+    expect(!after.over && !after.paused && after.steps>=59 && !(await page.locator('.result').count()), 'Delivery must leave the run and controls active');
+    // Only the player's explicit End drive action may show the results now.
+    await ensureMenu(page);
     await game(page, (k) => { const g = window.__game, p = g.profile.p; p.story = k.story; p.credits = k.credits; p.xp = k.xp; g.profile.save(); }, keep);
     return `"${job}"; sign ${e.text} ${(e.ahead / 1609.344).toFixed(1)} mi ahead; HUD "${hudNext}"; time-out calls it off; the ramp delivered it, +${Math.round(after.credits - c0)} credits`;
   });

@@ -497,7 +497,6 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       const t = e.target as HTMLElement | null;
       if (e.code === 'Enter' && screen === 'menu' && !panel && !(t && t.closest?.('button, a, input, textarea, select, [role="radio"]'))) drive();
       // hold Tab while driving for the quick menu (released, the menu picks or cancels)
-      if (t?.closest?.('.activity-result')) return;
       if (e.code === 'Tab' && screen === 'playing' && !panel && !e.repeat && !radial) { e.preventDefault(); clearTimeout(holdT.current); holdT.current = window.setTimeout(() => setRadial({ x: innerWidth / 2, y: innerHeight / 2 }), 300); }
     };
     // a quick Tab (let go before the quick menu opens) still moves focus, through the HUD's controls while driving
@@ -786,7 +785,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       <HUD ref={hud} showFps={settings.showFps} visible={playing && hudOn} chips={chips} onAbility={() => game.current?.useAbility()} onThrust={(on) => game.current?.input.setThrust('touch', on)}
         assists={null} onGear={() => game.current?.holdManual()} />
       {playing && mode === 'free' && !busy && !lost && !panel && game.current &&
-        <ActivityHUD ref={activityHud} game={game.current} onRetry={startActivity} />}
+        <ActivityHUD ref={activityHud} game={game.current} />}
       {/* the corner window: the road map is a round dial (the compass is its rim, HUD.tsx); the sky camera keeps its
           square frame and says it is a live view. Tap cycles map, sky camera, off. */}
       {playing && settings.corner !== 'off' && (
@@ -968,7 +967,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
                 <button type="button" className="btn ptile" onClick={() => setPanel('settings')}><Ico name="settings" /><span>Settings</span></button>
               </div>
               <div className="pause-more" role="group" aria-label="More">
-                <button type="button" className="btn slim" onClick={() => drive(tile, clubTrip.current, game.current?.activity?.route.id)}>Restart</button>
+                <button type="button" className="btn slim" onClick={() => drive(tile, clubTrip.current, game.current?.activity?.phase==='complete' ? undefined : game.current?.activity?.route.id)}>Restart</button>
                 {/* END DRIVE ends the run through the game's own ending in every mode, so the end card shows and its score is filed;
                     the card's Main menu goes on to the menu */}
                 <button type="button" className="btn slim" onClick={() => game.current?.endDrive()}>End drive</button>
@@ -1132,7 +1131,7 @@ function useIdle(active: boolean, padAt: () => number) {
 
 // the next (or previous) visible HUD control after the focused one: the icons, the map, the ability
 function focusHudControl(step: 1 | -1) {
-  const els = [...document.querySelectorAll<HTMLElement>('.tbar .tbtn, .corner, .hud-ability, .activity-guide button:not(:disabled)')].filter((e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== 'hidden');
+  const els = [...document.querySelectorAll<HTMLElement>('.tbar .tbtn, .corner, .hud-ability, .activity-guide button:not(:disabled), .activity-actions button')].filter((e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== 'hidden');
   if (!els.length) return;
   const i = els.indexOf(document.activeElement as HTMLElement);
   els[(i < 0 ? (step > 0 ? 0 : els.length - 1) : (i + step + els.length) % els.length)].focus({ focusVisible: true } as FocusOptions);

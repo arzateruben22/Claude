@@ -57,31 +57,46 @@
   .app[data-hud="pl"] .activity-guide { left: calc(var(--sa-l) + 10px); top: calc(var(--sa-t) + 101px); width: 236px; }
 }
 
-/* Native modal focus keeps Tab on the two choices while the car is held. */
+/* Only the two actions take touches. Leave the road and held pedals live. */
 .activity-result {
-  color: var(--ink); width: min(380px, 100% - 36px - var(--sa-l) - var(--sa-r));
-  max-height: calc(100dvh - var(--sa-t) - var(--sa-b) - 28px); overflow-y: auto;
-  margin: auto; padding: 0; border: 0; background: transparent;
+  position: absolute; top: calc(var(--sa-t) + 105px); left: calc(var(--sa-l) + 10px);
+  width: min(322px, 100% - var(--sa-l) - var(--sa-r) - 20px);
+  pointer-events: none; color: #f6fbff; border-radius: 12px;
+  background: #081321f2; box-shadow: inset 0 0 0 1px #526072;
+  font: 600 13px/1.26 var(--f-ui); padding: 10px;
 }
-.activity-result::backdrop { background: #030915aa; }
-.activity-result .panel { width: 100%; gap: 12px; padding: 24px 20px; grid-template-columns: minmax(0, 1fr); }
-.activity-outcome, .activity-earned { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-.activity-outcome { font: 700 14px/1.25 var(--f-mono); text-transform: uppercase; color: var(--ice-text); }
-.activity-outcome span:last-child { color: #dce7fb; text-transform: none; white-space: nowrap; }
-.activity-result .panel h2 { font-size: 36px; line-height: 1.05; padding-bottom: 12px; }
-.activity-time { display: grid; gap: 6px; }
-.activity-time strong { font: 700 clamp(32px, 11vw, 44px)/1.12 var(--f-mono); }
-.activity-result .panel p { color: #dce7fb; font-size: 16px; line-height: 1.35; }
-.activity-earned { border-top: 1px solid var(--line-2); padding-top: 10px; }
-.activity-earned b { font: 700 23px/1.15 var(--f-mono); color: #6ff7de; }
-.activity-actions { display: grid; gap: 10px; }
-.activity-result .btn { min-height: 48px; padding-inline: 8px; font-size: 15px; letter-spacing: .08em; }
-@media (max-height: 500px) {
-  .activity-result .panel { gap: 7px; padding: 14px 20px; }
-  .activity-result .panel h2 { font-size: 28px; padding-bottom: 7px; }
-  .activity-time { gap: 2px; }
-  .activity-time strong { font-size: 32px; }
-  .activity-earned { padding-top: 6px; }
-  .activity-actions { grid-template-columns: repeat(2, 1fr); }
-  .activity-result .btn { font-size: 14px; letter-spacing: .04em; }
+.activity-outcome { display:flex; justify-content:space-between; gap:6px; align-items:center; }
+.activity-outcome span { color:#b3e3ff; font:700 12px/1.2 var(--f-mono); text-transform:uppercase; }
+.activity-outcome b { color:#78f6e1; white-space:nowrap; }
+.activity-recap h2 { margin:4px 0 0; padding:0; border:0; font:italic 800 18px/1.15 var(--f-display); }
+.activity-recap small { font:500 12px/1.22 var(--f-ui); color:#dce7fb; }
+.activity-time { display:flex; gap:3px 9px; align-items:center; flex-wrap:wrap; margin-top:5px; }
+.activity-time strong { font:700 16px/1.2 var(--f-mono); }
+.activity-time span { font-size:12px; }
+.activity-actions { display:grid; grid-template-columns:1fr 1.1fr; gap:6px; margin-top:8px; }
+.activity-actions button {
+  min-width:44px; min-height:44px; cursor:pointer; pointer-events:auto; touch-action:manipulation;
+  color:#eff7ff; background:#1d3049; border:1px solid #6985a1; border-radius:8px;
+  font:700 14px/1.15 var(--f-ui);
 }
+.activity-actions button:last-child { color:#071325; background:#a2e2ff; border-color:#c3eeff; }
+.app[data-skin="retro"] .activity-result, .app[data-skin="retro"] .activity-actions button { border-radius:4px; }
+@media(min-width:690px) {
+  .activity-result { left:calc(50% + (var(--sa-l) - var(--sa-r)) / 2); transform:translateX(-50%); top:calc(var(--sa-t) + 12px); }
+}
+@media(max-height:500px) {
+  .activity-result { top:calc(var(--sa-t) + 5px); padding:7px 10px; }
+  .activity-actions { margin-top:4px; }
+  .activity-time { margin-top:3px; }
+}
+
+/* The narrow cockpit has road and drift chips directly behind the recap.
+   The speed, pedals and live navigation guide stay in place. */
+@media(max-width:689px) {
+  .app:has(.activity-result) :is(.hud-road,.hud-drift) { visibility:hidden; }
+}
+.activity-result {
+  background:linear-gradient(116deg,#10263bfa,#060d19f7 75%); box-shadow:inset 0 0 0 1px #526882,0 6px 16px #02061255;
+}
+.activity-outcome span {display:flex;align-items:center;gap:8px;color:#9be6ff}
+.activity-outcome span::before {content:"";width:4px;height:11px;margin:0 5px 0 2px;transform:skew(-21deg);background:currentColor;box-shadow:6px 0 #76aefa}

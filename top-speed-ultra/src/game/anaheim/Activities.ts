@@ -3,7 +3,7 @@ import type { ActivityRoute } from './ActivityRoutes';
 
 export interface ActivityView {
   route: ActivityRoute;
-  phase: 'ready' | 'driving' | 'photo' | 'complete';
+  phase: 'return' | 'ready' | 'driving' | 'photo' | 'complete';
   target: string;
   metres: number;
   turn: number;
@@ -72,6 +72,13 @@ export class ActivityRun {
   step(dt:number, p:{x:number; z:number; vx:number; vy:number; psi:number}, throttle:number,
        earnCap:number, eased:boolean, continued:boolean, red=false) {
     if (this.finished || dt <= 0) return;
+    // An in-drive retry guides back to the first marker. The trip back
+    // earns no timed distance and does not arm a run from the wrong end.
+    if (this.phase === 'return') {
+      const a=this.route.points[0];
+      if (Math.hypot(p.x-a.x,p.z-a.z)<14 && Math.cos(p.psi-a.h)>.7 && Math.hypot(p.vx,p.vy)<1) this.phase='ready';
+      return;
+    }
     if (eased || continued) this.eligible = false;
     if (this.phase === 'ready') {
       if (throttle <= .05 && Math.abs(p.vx) < .5) return;

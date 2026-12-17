@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { followReturn, FreewayReturn, freewayReturn } from './world/FreewayReturn';
 import { RunHighlights } from './runHighlights';
 import { ACTIVITY_ROUTES } from './anaheim/ActivityRoutes';
-import { ActivityRun, activityBest } from './anaheim/Activities';
+import { ActivityRun, activityBest, type ActivityView } from './anaheim/Activities';
 import { shareImage } from '../ui/runCard';
 import { PhotoRig } from './photo';
 import { MILE_CAR, MILE_START, MileRun } from './mileRun';
@@ -78,7 +78,7 @@ const STILL_AT = 0.95;                // reduced motion's still: shot 1 as it is
 const UP = new THREE.Vector3(0, 1, 0);
 import { playableCharacter, packCarUnlocked, PACK_CAR } from './castPack';
 import { CARS, PAINTS, WHEELS, figures, carById, applyCar, paintFor, paintForEdition, wheelFor, earnCapFor, tuneFor, hasRaceTune } from './cars';
-import { settle, characterById, jobText, type RunFacts, type Job } from './story';
+import { settle, settleErrand, characterById, jobText, type RunFacts, type Job } from './story';
 type ErrandJob = Extract<Job, { kind: 'errand' }>;
 import type { TrafficCar } from './traffic/Traffic';
 const fmtClock = (t: number) => `${Math.floor(Math.max(0, t) / 60)}:${String(Math.floor(Math.max(0, t) % 60)).padStart(2, '0')}`;
@@ -322,7 +322,12 @@ export class Game {
   net!: Network;
   private streetChase?: StreetChase;
   private outing?: ActivityRun;
-  get activity() { return this.outing?.view(this.phys) ?? null; }
+  private receipt?: { view: ActivityView; until: number };
+  get activity() {
+    if (this.outing) return this.outing.view(this.phys);
+    if (!this.receipt || this.receipt.until <= this.time || !this.city || this.venueState) return null;
+    return this.receipt.view;
+  }
   activityBest(id:string) { return activityBest(id, hasRaceTune(this.carId) ? 'unleashed' : 'open'); }
   get nearbyActivity() {
     if (!this.city || this.outing || this.mode !== 'free' || this.attract || this.over ||
@@ -335,22 +340,32 @@ export class Game {
   joinActivity(id:string) {
     const route=this.nearbyActivity;
     if (!route || route.id!==id) return false;
+    this.receipt=undefined;
     this.outing=new ActivityRun(route,this.boardNow());
     this.input.clear();
     return true;
   }
   exitActivity() {
+    this.receipt = undefined;
     if (!this.outing) return;
-    const end = this.outing.finished;
     this.outing = undefined;
     this.input.clear();
-    if (end && !this.paused) this.audio.resume();
+  }
+  retryActivity() {
+    const result=this.activity;
+    if (!result || result.phase!=='complete' || this.mode!=='free' || this.over || this.attract || this.autoDrive) return;
+    this.receipt = undefined;
+    this.outing = new ActivityRun(result.route,this.boardNow());
+    this.outing.phase = 'return';
   }
   private settleActivity(run: ActivityRun) {
+    if (this.outing!==run || !run.finished) return;
     const reward = run.settle(IOS_APP && adHooks.run.continued);
     if (reward) this.profile.reward(0,reward);
-    this.input.clear();
-    this.audio.suspend();
+    // Freeze the result only. Ending the assignment now also frees navigation,
+    // the next venue, parking and the map while the result is still visible.
+    this.receipt = {view:run.view(this.phys),until:this.time+10};
+    this.outing = undefined;
   }
   async activityPhoto() {
     const run=this.outing;
@@ -374,8 +389,9 @@ export class Game {
       this.settleActivity(run);
       // Saving is optional. The drive earns the reward even on a device
       // without file export, and a cancelled share never pays a second time.
+      const receipt=this.receipt;
       void shareImage(c,'oc-ultra-photo.png').catch(()=>'failed').then(outcome=>{
-        if (outcome==='failed' && run===this.outing) this.ev.toast('Photo taken · Save unavailable','info');
+        if (outcome==='failed' && receipt===this.receipt) this.ev.toast('Photo taken · Save unavailable','info');
       });
       return true;
     } finally { rig.restore(); this.photo=null; }
@@ -729,7 +745,7 @@ export class Game {
   private ownerPick: string | null | undefined;   // owner mode's car, kept on this device apart from the profile (undefined: not read yet)
   // a story errand (story.ts): set from the phone before a Free Drive, live during it (the sign, the time left)
   private pendingErrand: ErrandJob | null = null;
-  errand: { job: ErrandJob; sign: Sign; t: number; done: boolean } | null = null;
+  errand: { job: ErrandJob; sign: Sign; t: number } | null = null;
   readonly radio = new Radio(() => this.audio.context, () => this.audio.musicBus, () => this.audio.noiseBuffer);
   private tunnel = 0;
   private prof = { t: 0, dist: 0, paid: 0, flush: 0 };
@@ -2044,7 +2060,7 @@ export class Game {
   // navigation: head for a freeway or venue (by label), or clear it
   navigateTo(label: string | null) {
     if (!label) { this.setRoute(null); return true; }
-    if (this.outing) this.exitActivity();
+    if (this.outing || this.receipt) this.exitActivity();
     if (this.venueState || this.streetChase) return false;      // parked or on foot: you're there
     if (this.city) {
       const target=venueByName(label) ?? this.net.mains.find(m=>m.label===label);
@@ -2970,12 +2986,12 @@ export class Game {
       if (this.deviceRun.done) { this.hold(true); this.audio.suspend(); return; }
     }
     this.adapt(interval);
-    if (this.deviceRun || this.outing?.finished) {
+    if (this.deviceRun) {
       this.input.takeActions();
       this.input.clear();
     } else this.actions();
     if (!this.paused && this.intro) { this.introStep(dt); this.time += dt; }
-    else if (!this.paused && !this.outing?.finished && !(IOS_APP ? adHooks.run.hold : false)) {
+    else if (!this.paused && !(IOS_APP ? adHooks.run.hold : false)) {
       this.input.update(dt, Math.abs(this.phys.vx));
       if (this.attract) this.autopilot(this.input.c);
       else this.takeOver(this.input.steerAsked, this.input.brakeAsked);
@@ -2990,7 +3006,7 @@ export class Game {
       if (steps === 12) this.acc = 0;
       this.time += dt;
     }
-    const alpha = this.paused || this.outing?.finished ? 1 : this.acc / DT;
+    const alpha = this.paused ? 1 : this.acc / DT;
     this.stream(1);
     if (this.city && this.walkCode.size < 2 && !this.venueState && this.venueAllowed) this.preloadWalk();
     this.car.update(this.paused ? 0 : dt, alpha, this.phys, this.input.c.brake > 0.05 && this.phys.gear > 0, this.time, this.path);
@@ -3319,7 +3335,6 @@ export class Game {
 
   private simulate(dt: number) {
     const p = this.phys;
-    if (this.outing?.finished) return;
     this.steps++;
     if (this.venueState) {
       // Park fixes only our car. Signals, cars and adjoining streets keep their own clock.
@@ -3519,9 +3534,10 @@ export class Game {
         this.score += fwd * 0.1 * band * (1 + Math.min(this.streak, 60) / 30);
       }
       if (this.mode === 'free') {
+        const hadErrand = !!this.errand;
         this.errandTick(dt);
         const clean = this.highlights.cruise(fwd, this.collisions, this.wrongWay);
-        if (clean && !this.errand) this.ev.toast(clean === 1 ? 'One clean mile' : `${clean} clean miles`, 'good');
+        if (clean && !hadErrand) this.ev.toast(clean === 1 ? 'One clean mile' : `${clean} clean miles`, 'good');
       }
     }
   }
@@ -3610,14 +3626,26 @@ export class Game {
     const want = j.exit.toLowerCase();
     const sign = this.net.signs.filter((g) => g.path === m && g.s > s0 + 200 && g.text.join(' / ').toLowerCase().includes(want)).sort((a, b) => a.s - b.s)[0];
     if (!sign) { this.ev.toast(`No ${j.exit} exit ahead on ${m.label}`, 'bad'); return; }
-    this.errand = { job: j, sign, t: j.seconds, done: false };
+    this.errand = { job: j, sign, t: j.seconds };
     this.ev.toast(`Errand: ${j.what}. Take the ${j.exit} exit · ${fmtClock(j.seconds)}`, 'info');
   }
   private errandTick(dt: number) {
-    const e = this.errand; if (!e || e.done) return;
+    const e = this.errand;
+    if (!e || this.attract || this.over || this.mode !== 'free') return;
     e.t -= dt;
-    if (this.path === e.sign.ramp) { e.done = true; this.ev.toast(`Delivered with ${fmtClock(e.t)} to spare`, 'good'); this.endRun('Delivered'); return; }
-    if (e.t <= 0) { this.errand = null; this.ev.toast('Too late: the errand is off. Keep driving, or try it again from the phone.', 'bad'); }
+    if (e.t <= 0) {
+      this.errand = null;
+      this.ev.toast('Too late. The errand is off. Keep driving, or try it again from the phone.', 'bad');
+    } else if (this.path === e.sign.ramp) {
+      this.errand = null;
+      if (IOS_APP && adHooks.run.continued) return;
+      const msg=settleErrand(this.profile.p,this.profile.level,e.job.key);
+      if (!msg) return;
+      const level=this.profile.reward(msg.xp ?? 0,msg.credits ?? 0);
+      const who=characterById(msg.from)?.name ?? msg.from;
+      this.ev.toast(`Delivered for ${who} · +${(msg.credits ?? 0).toLocaleString()} cash · ${fmtClock(e.t)} to spare`, 'good');
+      if (level) this.ev.toast(`Level ${level}`, 'good');
+    }
   }
 
   // story jobs (the phone's Messages): what this run met is paid now, and the results screen lists it
@@ -3658,7 +3686,7 @@ export class Game {
     const board = unranked ? { mode: this.mode, runs: savedBoard(this.mode), rank: 0 } : recordRun(run);
     const bests: RunBests = unranked ? { kind: this.bests.diff ? 'minute' : 'drift', diff: this.bests.diff, board: this.bests.board, value: 0, counted: false, why: streetGoal ? 'Unranked Anaheim challenge' : 'Continued with an ad, so this run is not on the leaderboard and counts for no best.', placed: null } : this.finishScores();
     if (unranked) this.bests.banked = true;
-    const jobs = unranked ? undefined : this.settleJobs({ mode: this.mode, score, distance: this.distance, top: this.top, road: run.road, errands: this.errand?.done ? [this.errand.job.key] : [] });
+    const jobs = unranked ? undefined : this.settleJobs({ mode: this.mode, score, distance: this.distance, top: this.top, road: run.road });
     this.errand = null;
     this.progress.save();
     const pd = this.progress.runDelta(), fnd = this.progress.founders();
@@ -4350,8 +4378,8 @@ export class Game {
       venuePrompt: !this.venueState && !this.routeVenue && this.venueAllowed ? this.localVenue()?.venue.name ?? '' : '',
       streetPrompt: this.streetPrompt(),
       parked: this.venueState?.phase === 'parked' ? this.venueState.vr.venue.name : '',
-      parkedNote: this.venueState?.phase === 'parked' ? this.city ? 'Parked in Anaheim · Drive on to return to the street' : `Drove ${this.venueState.vr.exit.street} to ${this.venueState.vr.venue.name} · automatic parking from the exit` : '',
-      errand: this.errand && !this.errand.done ? { exit: this.errand.job.exit, left: Math.max(0, this.errand.t), dist: this.path === this.errand.sign.path ? Math.max(0, this.errand.sign.s - p.s) : -1 } : null,
+      parkedNote: this.venueState?.phase === 'parked' ? 'Parked in Anaheim · Drive on to return to the street' : '',
+      errand: this.errand ? { exit: this.errand.job.exit, left: Math.max(0, this.errand.t), dist: this.path === this.errand.sign.path ? Math.max(0, this.errand.sign.s - p.s) : -1 } : null,
       tune: hasRaceTune(this.driving) && !this.attract ? (this.mode === 'free' ? 'Unleashed' : 'Race tune') : '',
       thrustLive: this.hyper.live && !this.over, tank: this.hyper.tank, groundLock: this.hyper.fan > 0.3,
       hop: this.hopState(),
