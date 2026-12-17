@@ -116,6 +116,7 @@ const SHOTS: Shot[] = [
   { f: [-15, -12], s: 0, y: 8.5, at: 10, fov: 44, len: 6 },         // the drone, high behind
 ];
 const DT = 1 / 120;
+const PARK_SPEED = 2;               // m/s (about 4.5 mph): Park is offered and accepted at a walking pace or less
 const PROBE_HEAVY = 6000;          // an instanced roadside set with more triangles than this is left out of the probe's faces
 const PROBE_FAR = 300;             // how far the world is drawn into the reflection probe's faces (m); the sky's layers beyond it
 // the governor's traffic step (SMOOTH): `steps` density levels lighter, never under Light (no traffic at all would
@@ -2117,7 +2118,7 @@ export class Game {
     if ('exits' in nav.target && this.path===nav.legs[nav.legs.length-1].path &&
         s>=nav.legs[nav.legs.length-1].end-8 && this.localVenue()?.venue===nav.target) {
       this.setRoute(null);
-      this.ev.toast(nav.label+' · Tap Park','good');
+      this.ev.toast(nav.label+' · Stop to park','good');
     } else if (!nav.follow(this.path,s)) {
       // Never move the car when the driver misses a turn.
       this.setRoute(null);
@@ -4458,7 +4459,7 @@ export class Game {
       view: this.input.c.lookBack && !this.attract ? 'back' : this.view3(), liveCluster: this.car.clusterInView,
       brake: this.input.c.brake, clock: this.env.clockText(), tempNote: 'simulated',
       autoOffer: this.autoDriveOffered, autoOn: this.autoDrive, lanes: this.laneHint(turn, nextDist),
-      venuePrompt: !this.venueState && !this.routeVenue && this.venueAllowed ? this.localVenue()?.venue.name ?? '' : '',
+      venuePrompt: !this.venueState && !this.routeVenue && this.venueAllowed && this.parkSlow() ? this.localVenue()?.venue.name ?? '' : '',
       streetPrompt: this.streetPrompt(),
       parked: this.venueState?.phase === 'parked' ? this.venueState.vr.venue.name : '',
       parkedNote: this.venueState?.phase === 'parked' ? 'Parked in Anaheim · Drive on to return to the street' : '',
@@ -4618,8 +4619,11 @@ export class Game {
       (road === BAR_ROAD || road === 'South Claudina Way') && Math.hypot(p.x+6621,p.z+9343) < 65 ? 124 : null;
     return ramp ? this.vramps().get(this.net.paths[ramp]) : undefined;
   }
+  // Park needs a near stop. phys.park() zeroes the car in one tick, so a Park tap at 40 mph used to stop it dead
+  // (review 2026-12-16). The prompt shows once the car is down to a walking pace; a direct link starts stationary.
+  private parkSlow() { return Math.abs(this.phys.vx) < PARK_SPEED; }
   arriveVenue(vr = this.localVenue()) {
-    if (!vr || this.localVenue()?.venue !== vr.venue || this.venueState || !this.venueAllowed || this.paused) return false;
+    if (!vr || this.localVenue()?.venue !== vr.venue || this.venueState || !this.venueAllowed || this.paused || !this.parkSlow()) return false;
     const auto = this.autoDrive;
     this.rewardsDrive.park(!!this.city && this.manualPlay);
     this.venueState = { vr, phase: 'parked' };

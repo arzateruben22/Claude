@@ -9073,6 +9073,20 @@ async function venuesPhone(page) {
     }
     return 'No Park on exits '+rows.map(r=>r.path).join(', ');
   });
+  // (review 2026-12-16: phys.park() zeroes the car in one tick, so Park at speed stopped it dead)
+  await check('venues phone: Park needs a near stop (refused at 15 m/s on the lot aisle, accepted stopped)', async () => {
+    const r = await game(page, async () => {
+      const g = window.__game;
+      if (!g.inAnaheim) await g.start('free', 'Anaheim: ' + g.venues[0], null, {explicitStart:true});
+      const lot = g.city.graph.links[880].path();
+      g.placeCar(lot, 58, 1, 15); g.stream(300);
+      const fast = { local: !!g.localVenue(), accepted: g.arriveVenue(), parked: !!g.venue(), mph: Math.round(Math.abs(g.phys.vx) * 2.237) };
+      g.placeCar(lot, 58, 1, 0);
+      return { fast };
+    });
+    expect(r.fast.local && !r.fast.accepted && !r.fast.parked && r.fast.mph >= 30, JSON.stringify(r));
+    return `at ${r.fast.mph} mph on the aisle: no Park, still rolling`;
+  });
   await check('venues phone: the lot prompt parks in place and Get out replaces the pedals (44 px or more, labelled, focusable)', async () => {
     await atLot(page,'lot57',{tap:true});
     const selector='.venue-prompt:not(.street-prompt)';
