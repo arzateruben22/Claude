@@ -44,7 +44,7 @@ Builder's status, ~3:40 PM PT:
   - The frames and README are in `control/gfx/onfoot-social/`.
 - **Results.** In PROGRESS, under "On-foot social pass".
 
-Repair round, ~4:30 PM PT (the repair agent was cut off by a container restart ~4:05 PM PT and resumed):
+Repair round, ~4:30–5:10 PM PT (container restarts cut the repair agent off ~4:05 and ~4:57 PM PT; resumed each time):
 - **Done.** The review's three must-fix items and the should-fix items. PROGRESS has the list, under "On-foot social
   pass · repair round".
   - Diamond Boulevard: the party guest out dancing is never in your talk; Join on his circle calls him home.
@@ -59,6 +59,8 @@ Repair round, ~4:30 PM PT (the repair agent was cut off by a container restart ~
 - **Left.**
   - Merging into `claude/pursuit-one`.
   - The full suite before a release.
+  - A flaky check: `sportsbar.mjs` seamless's Talk check ("nobody within speaking distance") failed 2 of 5 runs, as
+    it did on the old build. It now says who was near when it misses.
   - Owner calls: the "Your needs" row's place, and the reply chips sitting in the walk stick's corner while someone
     waits on your answer.
 
