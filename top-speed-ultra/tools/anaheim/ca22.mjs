@@ -27,8 +27,8 @@ export function audit() {
     assert(net.signs.some(s=>s.ramp===id && s.text.includes('The City Drive')));
     return {id, end:points(net.paths[id].p,3).at(-1)};
   });
-  const [x,z]=exits[339];
-  assert.deepEqual(exits[1016].slice(0,2),[x,z]);
+  for (const {id} of ramps) assert(!(id in exits),'Check the new CA-22 connection');
+  const [x,z]=[-56027,-71450]; // current northern clip, never a spawn point
   const north=stadium.seg.find(s=>s.p[0]===x && s.p[1]===z && s.ow===1 && stadium.dict.name[s.n]==='The City Drive South');
   // The clipped endpoint isn't a real connector. Continue to the first
   // mapped junction in the overlap so future work can use its topology.

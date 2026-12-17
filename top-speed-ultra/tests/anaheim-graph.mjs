@@ -154,8 +154,9 @@ console.log('90 s:',city.traffic.turns,'turns,',stopped.size,'red-light stops,',
 assert(city.traffic.turns && stopped.size && departed.size && parked.size);
 city.dispose();
 
-// The two signed CA-22 transfers cross the extract boundary. On all other
-// exits the switch must land on a connected, graded strip under every lane.
+// Every exit must land on a connected, graded strip under every lane.
+// CA-22's two disconnected ends must stay on the freeway graph instead.
+for (const id of [339,1016]) assert(!(id in ANAHEIM_EXITS));
 // Collect just the rendered edge stripes, not the dashed lane dividers.
 class Edges extends Batch {
   lines = [];
@@ -190,16 +191,11 @@ const net = await Network.load();
   district.dispose();
 }
 crossPairs = throughPairs = 0;
-let joins = 0, transfers = 0, worstGap = 0, worstHeading = 0, worstStep = 0;
+let joins = 0, worstGap = 0, worstHeading = 0, worstStep = 0;
 for (const [id,[x,z,end]] of Object.entries(ANAHEIM_EXITS)) {
   const ramp = net.paths[id], s = Math.min(ramp.end,end)-30;
   const district = new District(ramp,ramp.at(s,0)), g = district.graph;
   const link = g.entry;
-  if (+id===339 || +id===1016) {
-    assert.equal(link,undefined);
-    assert.equal(district.start(ramp.at(s,0),+id).path.label,'The City Drive South');
-    transfers++; district.dispose(); continue;
-  }
   assert(link && link.lanes === ramp.lanes, id);
   const entry = link.path();
   assert(g.nodes.get(link.to).some(other => other!==link && (other.from===link.to || other.twoWay)), id);
@@ -233,10 +229,10 @@ for (const [id,[x,z,end]] of Object.entries(ANAHEIM_EXITS)) {
   }
   joins++; district.dispose();
 }
-console.log(joins,'continuous entries,',transfers,'transfers, worst projected gap',worstGap.toFixed(4),
+console.log(joins,'continuous entries,','worst projected gap',worstGap.toFixed(4),
   'm, yaw',worstHeading.toFixed(2),'degrees, vertical step',worstStep.toFixed(4),'m');
 console.log('Active entry terminals:',crossPairs,'cross pairs,',throughPairs,'through pairs');
-assert.equal(joins,22); assert.equal(transfers,2);
+assert.equal(joins,22);
 assert(worstGap<0.1 && worstHeading<1.5 && worstStep<0.01);
 
 // Ramp edge paint must clear both outside stripes and lane dividers on
@@ -250,7 +246,7 @@ class Markings extends Batch {
   }
 }
 let signCount=0, badPoles=0, junctions=0, crossings=0, closest=Infinity;
-for (const id of [0,...Object.keys(ANAHEIM_EXITS).map(Number).filter(n=>n!==339 && n!==1016)]) {
+for (const id of [0,...Object.keys(ANAHEIM_EXITS).map(Number)]) {
   const r=net.paths[id], anchor=id ? r.at(Math.min(ANAHEIM_EXITS[id][2],r.end)-30,0) : undefined;
   const district=new District(id ? r : undefined,anchor,net), g=district.graph;
   const slots=streetSlots(g);

@@ -23,7 +23,7 @@ const net=await Network.load(),city=new District(undefined,undefined,net),graph=
 const edge=p=>graph.links[(-p.id-1)>>1];
 const starts=CITY_STARTS.map(at=>city.start(at));
 const gaps=new Set(['CA-73 North','CA-261 North']);
-let routes=0,turns=0,fallbacks=0;
+let routes=0,turns=0,unreachable=0;
 for(const target of [...net.mains,...VENUES]) {
   const nav=new StreetDirections(graph,net,target);
   for(const {path,s} of starts) {
@@ -31,7 +31,7 @@ for(const target of [...net.mains,...VENUES]) {
       assert(!nav.plan(path,s));
       for(const {departure:{ramp,station}} of graph.ramps) assert(!net.route(ramp,station,target));
       assert(net.paths.some(p=>!p.main && !p.prev && !p.inc.length && net.leadsTo(p)===target.label && net.route(p,4,target)));
-      fallbacks++;
+      unreachable++;
       continue;
     }
     assert(nav.plan(path,s),nav.label);
@@ -73,7 +73,7 @@ for(const target of [...net.mains,...VENUES]) {
   }
 }
 assert.equal(routes,80); // four street starts, including the cantina aisle
-assert.equal(fallbacks,8);
+assert.equal(unreachable,8);
 
 // Both directions must take the direct exit, including I-5 South's second ramp.
 const freeway=[];
@@ -87,6 +87,14 @@ for (const [venue,main,ramp] of [[0,9,1142],[0,8,562],[0,0,1264],[1,0,124],[1,1,
   const entry=street.graph.entry.path(), nav=new StreetDirections(street.graph,net,VENUES[venue]);
   assert(nav.plan(entry,1));
   assert.equal(nav.legs.at(-1).path.label,venue ? BAR_ROAD : LOT57_ROAD);
+  // A freeway target must survive these same entrances. Confirm the
+  // street plan ends on an actual on-ramp with a route in that direction.
+  const east=net.mains.find(m=>m.label==='CA-91 East');
+  const reroute=new StreetDirections(street.graph,net,east);
+  assert(reroute.plan(entry,street.graph.entry.arrival.station));
+  const final=reroute.legs.at(-1);
+  const exit=street.graph.links[(-final.path.id-1)>>1].departure;
+  assert(exit && net.route(exit.ramp,exit.station,east)?.length);
   freeway.push(plan.target.id);
   street.dispose();
 }
@@ -100,6 +108,18 @@ for(const [i,id] of [696,747,746,745].entries()) {
   assert.equal(nav.next(3)[2],at.turn===1 ? 'right' : 'left','wrong arrow '+id);
 }
 
+// CA-22 East takes the measured loop, West already has a real continuous
+// ramp back onto the highway. Neither belongs to the Anaheim graph.
+for (const [id,via,label] of [[339,128,'CA-22 East'],[1016,557,'CA-22 West']]) {
+  const p=net.paths[id],q=net.paths[via];
+  if(id===1016) {
+    assert.equal(p.next,q);
+    const a=p.sample(p.end),b=q.sample(0);
+    assert(Math.hypot(a.x-b.x,a.z-b.z,a.y-b.y)<1);
+  } else assert.equal(JSON.parse(await readFile('src/data/return-links.json','utf8'))[id],via);
+  assert.equal(net.leadsTo(q),label);
+  assert(net.route(q,0,net.mains.find(m=>m.label===label))?.length);
+}
 const north=net.mains.find(p=>p.label==='I-5 North');
 const nav=new StreetDirections(graph,net,north);
 const {path,s}=starts[2];
@@ -115,4 +135,4 @@ assert(nav.follow(harbor,mouth+18),'missed a mid-block ramp');
 assert(nav.legs[0].end>mouth+18,'must turn ahead, not behind');
 assert.equal(nav.label,north.label);
 assert(nav.plan(path,s),'a later selection can start afresh');
-console.log({routes,turns,fallbacks,freeway,guides:COURT_GUIDES.length,missed:'Harbor Blvd',parking:'Lot 57'});
+console.log({routes,turns,unreachable,freeway,guides:COURT_GUIDES.length,missed:'Harbor Blvd',parking:'Lot 57'});

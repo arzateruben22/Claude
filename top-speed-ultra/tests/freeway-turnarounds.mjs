@@ -17,7 +17,7 @@ traffic.level.perKmLane=0; // the only cars here are the ones explicitly injecte
 traffic.cop.top=24;
 const targets=new Set(), plots=[];
 // Trace both ends of every reassignment, plus the five individual fits and eight cloverleaf merges.
-const changed=new Set([46,179,344,369,1074,589,332,821,218,447,980,1128,609,734,924,877,844,94,1113,800,122,176,319,533,684,764,808,1042]);
+const changed=new Set([339,1026,46,179,344,369,1074,589,332,821,218,447,980,1128,609,734,924,877,844,94,1113,800,122,176,319,533,684,764,808,1042]);
 let count=0,freeways=0,passed=0,ai=0,steps=0,lowest=Infinity,maxJump=0,angle=0;
 const failures=[];
 for(const source of net.paths.filter(p=>!p.next)){
@@ -79,7 +79,7 @@ console.log({count,freeways,passed,ai,steps,lowest,maxJump,angle});
 assert.deepEqual(failures,[]);
 assert.equal(passed,count);
 assert.equal(ai,count*2);
-assert(count>=220 && freeways>=7);
+assert(count>=221 && freeways>=7);
 assert.equal(changed.size,0);
 
 // XY trace of the measured player runs on every mainline loop and every revised ramp.
