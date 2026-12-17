@@ -1,0 +1,200 @@
+{
+ "start-lincoln-day-ultra.jpg": {
+  "calls": 306,
+  "tris": 659728,
+  "gpu": 475.6,
+  "tex": 311.5,
+  "buf": 14.4,
+  "road": "East Lincoln Avenue",
+  "x": -7715,
+  "z": -12917,
+  "tiles": 25
+ },
+ "start-lincoln-night-ultra.jpg": {
+  "calls": 308,
+  "tris": 647962,
+  "gpu": 475.6,
+  "tex": 311.5,
+  "buf": 14.4,
+  "road": "East Lincoln Avenue",
+  "x": -7715,
+  "z": -12917,
+  "tiles": 25
+ },
+ "start-harbor-day-ultra.jpg": {
+  "calls": 307,
+  "tris": 645890,
+  "gpu": 474.7,
+  "tex": 311.5,
+  "buf": 13.5,
+  "road": "South Harbor Boulevard",
+  "x": -7891,
+  "z": -9390,
+  "tiles": 25
+ },
+ "start-harbor-night-ultra.jpg": {
+  "calls": 309,
+  "tris": 645852,
+  "gpu": 474.7,
+  "tex": 311.5,
+  "buf": 13.5,
+  "road": "South Harbor Boulevard",
+  "x": -7891,
+  "z": -9390,
+  "tiles": 25
+ },
+ "start-ballpark-day-ultra.jpg": {
+  "calls": 309,
+  "tris": 674590,
+  "gpu": 475.5,
+  "tex": 311.5,
+  "buf": 14.3,
+  "road": "South State College Boulevard",
+  "x": -5481,
+  "z": -8980,
+  "tiles": 25
+ },
+ "start-ballpark-night-ultra.jpg": {
+  "calls": 311,
+  "tris": 674536,
+  "gpu": 475.5,
+  "tex": 311.5,
+  "buf": 14.3,
+  "road": "South State College Boulevard",
+  "x": -5481,
+  "z": -8980,
+  "tiles": 25
+ },
+ "start-side-day-ultra.jpg": {
+  "calls": 303,
+  "tris": 643077,
+  "gpu": 475.7,
+  "tex": 311.5,
+  "buf": 14.5,
+  "road": "South Olive Street",
+  "x": -7419,
+  "z": -12848,
+  "tiles": 25
+ },
+ "start-side-night-ultra.jpg": {
+  "calls": 305,
+  "tris": 648999,
+  "gpu": 475.7,
+  "tex": 311.5,
+  "buf": 14.5,
+  "road": "South Olive Street",
+  "x": -7419,
+  "z": -12848,
+  "tiles": 25
+ },
+ "start-lincoln-day-retro.jpg": {
+  "calls": 163,
+  "tris": 246947,
+  "gpu": 131,
+  "tex": 77.6,
+  "buf": 11.2,
+  "road": "East Lincoln Avenue",
+  "x": -7715,
+  "z": -12917,
+  "tiles": 25
+ },
+ "start-lincoln-night-retro.jpg": {
+  "calls": 167,
+  "tris": 235465,
+  "gpu": 131,
+  "tex": 77.6,
+  "buf": 11.2,
+  "road": "East Lincoln Avenue",
+  "x": -7715,
+  "z": -12917,
+  "tiles": 25
+ },
+ "start-harbor-day-retro.jpg": {
+  "calls": 164,
+  "tris": 239893,
+  "gpu": 129.4,
+  "tex": 77.6,
+  "buf": 9.6,
+  "road": "South Harbor Boulevard",
+  "x": -7891,
+  "z": -9390,
+  "tiles": 25
+ },
+ "start-harbor-night-retro.jpg": {
+  "calls": 168,
+  "tris": 240131,
+  "gpu": 129.4,
+  "tex": 77.6,
+  "buf": 9.6,
+  "road": "South Harbor Boulevard",
+  "x": -7891,
+  "z": -9390,
+  "tiles": 25
+ },
+ "start-ballpark-day-retro.jpg": {
+  "calls": 167,
+  "tris": 259981,
+  "gpu": 130.2,
+  "tex": 77.6,
+  "buf": 10.4,
+  "road": "South State College Boulevard",
+  "x": -5481,
+  "z": -8980,
+  "tiles": 25
+ },
+ "start-ballpark-night-retro.jpg": {
+  "calls": 171,
+  "tris": 260203,
+  "gpu": 130.2,
+  "tex": 77.6,
+  "buf": 10.4,
+  "road": "South State College Boulevard",
+  "x": -5481,
+  "z": -8980,
+  "tiles": 25
+ },
+ "start-side-day-retro.jpg": {
+  "calls": 163,
+  "tris": 245248,
+  "gpu": 130.7,
+  "tex": 77.6,
+  "buf": 10.9,
+  "road": "South Olive Street",
+  "x": -7419,
+  "z": -12848,
+  "tiles": 25
+ },
+ "start-side-night-retro.jpg": {
+  "calls": 167,
+  "tris": 245566,
+  "gpu": 130.7,
+  "tex": 77.6,
+  "buf": 10.9,
+  "road": "South Olive Street",
+  "x": -7419,
+  "z": -12848,
+  "tiles": 25
+ },
+ "start-lincoln-night-rain-ultra.jpg": {
+  "calls": 308,
+  "tris": 659730,
+  "gpu": 475.7,
+  "tex": 311.5,
+  "buf": 14.4,
+  "road": "East Lincoln Avenue",
+  "x": -7715,
+  "z": -12917,
+  "tiles": 25
+ },
+ "start-phone-lincoln-night-retro.jpg": {
+  "calls": 163,
+  "tris": 241219,
+  "gpu": 112.5,
+  "tex": 81,
+  "buf": 10.6,
+  "road": "East Lincoln Avenue",
+  "x": -7715,
+  "z": -12917,
+  "tiles": 25
+ }
+}

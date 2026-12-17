@@ -138,6 +138,7 @@ const HEAT_LINE = ['', 'one unit on you', 'a second unit', 'three units, quicker
 const MANUAL_HOLD_S = 4;            // a Q/E or paddle shift holds the gear this long before automatic takes back over
 export const TUNNEL_FROM = 150 / MPH;   // Ultra Realism's tunnel vision begins here (m/s)
 export const CORNER_PX = [112, 150, 196];
+const CITY_GLOW = new THREE.Color(0x46557e);
 const REDUCED_MOTION = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const HOP_SAY = 2500;              // a hop refusal's reason stays on the HUD's strip and the car's cluster this long (ms)
@@ -3056,6 +3057,24 @@ export class Game {
       streets.night.value = 1 - this.env.daylight;
       streets.high = (this.benchQ ?? this.settings.quality)==='high';
       streets.detail.value = (this.benchQ ?? this.settings.quality)==='ultra';
+      // Futuristic Anaheim (owner, 2026-12-16; owner-refs/briefs/anaheim-cyberpunk-2026-12-16.md). The streets look
+      // freshly wet from dusk (looks only: grip changes only in the simulated rain), and the rain makes them wet by
+      // day too: the larger of the two, never the sum, so a rainy night is no wetter than a dry one. The extras
+      // (crowns, beacons, streaks, flicker) are the first thing dropped once the frame governor steps down, and
+      // reduced motion (the OS setting) stops the flicker, the blink and the scroll.
+      const look = streets.look, dusk = smoothstep(0.08, 0.7, streets.night.value), extras = this.gov.level === 0;
+      look.wet.value = Math.max(0.85 * dusk, this.env.wet);
+      look.clock.value = (now / 1000) % 3600;
+      look.motion.value = REDUCED_MOTION || !extras ? 0 : 1;
+      look.extras.value = extras;
+      // The glass and the wet ground reflect the sky's horizon colour; after dark, the city's own glow (a deep
+      // blue-violet), so the wet streets still shine at a grazing angle under a black sky.
+      if (this.scene.fog) look.sky.value.copy(this.scene.fog.color).lerp(CITY_GLOW, 0.75 * dusk);
+      if (streets.neon) {
+        streets.neon.streak.value = dusk * look.wet.value;
+        streets.neon.flat.value = this.style ? 1 : 0;
+        streets.neon.allowStreaks = extras;
+      }
     }
     // Close the distant haze before the preview arrives. Reopen the
     // freeway view only as the normal stream repopulates the horizon.

@@ -4,7 +4,9 @@
 import type { Batch } from './StreetMesh';
 import { key, type StreetGraph } from './StreetGraph';
 
-const plaster=0xe9d6b2, limestone=0xffe9c9, bronze=0x995833, lagoon=0x20777c;
+// Futuristic Anaheim (owner, 2026-12-16): the guest wings in platinum and pearl with ice-blue glass, a silver stair
+// tower lit cool white and a neon roof line (the cyan tube under the cornice). The berms and fans are unchanged.
+const plaster=0xdfe3e7, limestone=0xf1f2f0, bronze=0x9aa6b2, lagoon=0x2c4a5e;
 
 // Use the exact same station on both sides of a tile cut. Along the corners
 // bisect the outside normals, so the banks join even at a sharp return.
@@ -73,7 +75,7 @@ function wing(b:Batch,x:number,z:number,h:number,w:number,floors:number,park=fal
       face(0x333338,-r+.5,r-.5,level,level+2.15,d+.1);
       face(0xe5d4b6,-r,r,level+2.15,level+2.68,d+.1,d+.55);
     } else {
-      const glass=i%3?0x326871:0x32566a;
+      const glass=i%3?0x3b6c8a:0x2c4d66;
       face(i%3===1?glass:-glass,-r+.8,r-.8,level,level+2.66,d+.1);
       b.glazing(w-1.6,phase+i);
       face(limestone,-r,r,level+2.67,level+3.05,d+.08,d+.63);
@@ -84,12 +86,13 @@ function wing(b:Batch,x:number,z:number,h:number,w:number,floors:number,park=fal
     face(park?0xd0bda6:limestone,u-.34,u+.34,.3,y,d+.64);
   }
   face(park?0x594940:lagoon,-r-.3,r+.3,y-.22,y+.54,d+.69);
+  if (!park) { face(0x00e5ff,-r-.3,r+.3,y-.32,y-.22,d+.7); b.code(1,Math.abs(Math.round(x))%1024); }
   face(limestone,-r-.6,r+.6,y+.54,y+.85,d+.69,d+1.03);
   if (!park) {
     const s=r*.49;
     face(bronze,s-3.1,s+3.1,0,y+.85,d+.72);
     face(0x254454,s-2.35,s+2.35,.1,y+.2,d+.81);
-    for(let j=0;j<3;j++) face(-0xc78843,s-1.9+j*1.82,s-1.76+j*1.82,1,y,d+.85);
+    for(let j=0;j<3;j++) face(-0xbfe3ff,s-1.9+j*1.82,s-1.76+j*1.82,1,y,d+.85);
     b.box(x+s*Math.cos(h),y+1.2,z-s*Math.sin(h),7.2,2.7,depth*.8,h,limestone);
   }
 }
