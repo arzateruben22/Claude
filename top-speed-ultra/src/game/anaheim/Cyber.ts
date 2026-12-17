@@ -160,7 +160,7 @@ export function sign(neon:NeonSign[], glints:Glint[], x:number, z:number, h:numb
   neon.push({ x, z, y, h, w, t, cell, two, phase: (phase % 1024) / 1024 });
   if (!glint) return;
   glints.push({ x: x + Math.sin(h) * foot, z: z + Math.cos(h) * foot, colour: artOf(cell).colour,
-    width: Math.min(1.1, Math.max(0.35, w * 0.22)), reach: Math.min(26, 10 + y * 0.8) });
+    width: Math.min(1.1, Math.max(0.35, w * 0.22)), reach: Math.min(26, 10 + y * 0.8), y });
 }
 // A blade sign beside a shopfront: one stacked word, at right angles to the facade, both faces readable.
 // (cx, cz) the facade's centre, (nx, nz) its outward normal, u along its tangent (nz, -nx).
@@ -170,7 +170,7 @@ export function blade(neon:NeonSign[], glints:Glint[], l:Look, cx:number, cz:num
   const x = cx + nx * out + nz * u, z = cz + nz * out - nx * u;
   sign(neon, glints, x, z, Math.atan2(nz, -nx), y, 0.8, t, BLADE0 + (l.hash >>> 6) % BLADES.length, true, l.phase, false);
   glints.push({ x: x + nx * 1.6, z: z + nz * 1.6, colour: BLADES[(l.hash >>> 6) % BLADES.length].colour,
-    width: 0.4, reach: 16 });
+    width: 0.4, reach: 16, y });
 }
 // Hotels get a hotel's name; everything else draws from the shops and services. (Indexes into FASCIA.)
 const HOTELS = [3, 4, 21];
@@ -221,7 +221,7 @@ export function gates(b:Batch, roads:Link[], id:number) {
 export function lampBanner(b:Batch, x:number, z:number, h:number, ox:number, oz:number, n:number, kerb:{x:number;z:number}) {
   const i = mix(n * 31 + 7) % BLADES.length, cell = BLADE0 + i;
   sign(b.neon, b.glints, x + ox * 0.5, z + oz * 0.5, h, 5.1, 0.72, 2.3, cell, true, mix(n) % 1024, false);
-  b.glints.push({ x: kerb.x, z: kerb.z, colour: BLADES[i].colour, width: 0.45, reach: 20 });
+  b.glints.push({ x: kerb.x, z: kerb.z, colour: BLADES[i].colour, width: 0.45, reach: 20, y: 5.1 });
 }
 // A pylon sign behind the walk of a wide street (the tall roadside signs of the old motor-hotel strips, made our own):
 // a dark post to 6.4 m, a board and a name stacked on top, a neon cap and a neon stripe down the post, both faces
@@ -236,7 +236,7 @@ export function pylon(b:Batch, x:number, z:number, h:number, n:number, kerb:{x:n
   b.codeBox((k >>> 4) % 5 === 0 ? 2 : 1, k % 1024);
   sign(b.neon, b.glints, x, z, h, 7.35, 3.4, 1.7, BOARD0 + (k >>> 3) % BOARDS.length, true, k, false);
   sign(b.neon, b.glints, x, z, h, 8.86, 4.2, 1.05, name, true, k >>> 2, false);
-  b.glints.push({ x: kerb.x, z: kerb.z, colour, width: 0.5, reach: 22 });
+  b.glints.push({ x: kerb.x, z: kerb.z, colour, width: 0.5, reach: 22, y: 8 });
 }
 // A neon sleeve up a lamp's mast (2.9 to 7.1 m), in one colour per street, and its streak at the kerb.
 const SLEEVES = [NEON.cyan, NEON.magenta, NEON.purple, NEON.ice, NEON.mint];
@@ -244,7 +244,7 @@ export function mastSleeve(b:Batch, x:number, z:number, h:number, road:number, k
   const colour = SLEEVES[mix(road * 13 + 5) % SLEEVES.length];
   b.box(x, 5, z, 0.17, 4.2, 0.17, h, colour);
   b.codeBox(1, mix(road) % 1024);
-  b.glints.push({ x: kerb.x, z: kerb.z, colour, width: 0.3, reach: 18 });
+  b.glints.push({ x: kerb.x, z: kerb.z, colour, width: 0.3, reach: 18, y: 5 });
 }
 // The street lamps' reflections (the lamps this tile owns; a neighbour's pool is baked here too, its streak not).
 export function lampGlints(b:Batch, id:number) {
@@ -253,6 +253,6 @@ export function lampGlints(b:Batch, id:number) {
     const k = Math.round(l.x * 2) + ',' + Math.round(l.z * 2);
     if (key(l.x, l.z) !== id || seen.has(k)) continue;
     seen.add(k);
-    b.glints.push({ x: l.x, z: l.z, colour: 0xffb46b, width: 0.5, reach: 22 });
+    b.glints.push({ x: l.x, z: l.z, colour: 0xffb46b, width: 0.5, reach: 22, y: 7.7 });
   }
 }

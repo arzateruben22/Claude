@@ -120,7 +120,7 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
         panel(-half,half,i*step+0.04,i*step+0.2,cy.second,0.1);
         b.code(cy.kind,cy.phase);
       }
-      if (main && near) b.glints.push({x:cx+nx*2.6,z:cz+nz*2.6,colour:neon,width:Math.min(1.1,half*0.2),reach:16});
+      if (main && near) b.glints.push({x:cx+nx*2.6,z:cz+nz*2.6,colour:neon,width:Math.min(1.1,half*0.2),reach:16,y:Math.min(roof,9)});
     }
     if (j===boardFace && half>=3) {
       const holo = H<200, sw = Math.min(holo ? 6 : 14,half*(holo ? 1.1 : 1.5)), t = sw/2;

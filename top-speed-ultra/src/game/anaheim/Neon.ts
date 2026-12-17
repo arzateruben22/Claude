@@ -212,11 +212,12 @@ export function neonCanvas() {
 export interface NeonSign {
   x:number; z:number; y:number; h:number; w:number; t:number; cell:number; two:boolean; phase:number;
 }
-// A bright source's foot on the road, for its reflection streak: colour, half-width and longest reach (m).
-export interface Glint { x:number; z:number; colour:number; width:number; reach:number }
+// A bright source's foot on the road, for its reflection streak: colour, half-width, longest reach and the source's
+// height (m; 6 when not given): a streak fades out when its source has risen above the top of the view.
+export interface Glint { x:number; z:number; colour:number; width:number; reach:number; y?:number }
 
 const SIGN_VERT = 'attribute vec4 signAnim; varying vec4 vSignAnim;\n';
-const SIGN_FRAG = 'uniform float signDuskK, signClock, signMotion; varying vec4 vSignAnim;\n';
+const SIGN_FRAG = 'uniform float signDuskK, signClock, signMotion, signRetro; varying vec4 vSignAnim;\n';
 export class NeonSigns {
   readonly group = new THREE.Group();
   private readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>;
@@ -228,7 +229,7 @@ export class NeonSigns {
   readonly flat = { value: 0 };
   count = 0; glintCount = 0;
 
-  constructor(dusk:{value:number}, clock:{value:number}, motion:{value:number}) {
+  constructor(dusk:{value:number}, clock:{value:number}, motion:{value:number}, retro:{value:number} = { value: 0 }) {
     this.atlas = new THREE.CanvasTexture(neonCanvas());
     this.atlas.colorSpace = THREE.SRGBColorSpace;
     this.atlas.anisotropy = 4;
@@ -237,6 +238,7 @@ export class NeonSigns {
     mat.userData.retroKeepMap = true;     // Retro posterizes the atlas instead of flattening it (style.ts)
     mat.onBeforeCompile = shader => {
       shader.uniforms.signDuskK = dusk; shader.uniforms.signClock = clock; shader.uniforms.signMotion = motion;
+      shader.uniforms.signRetro = retro;
       shader.vertexShader = SIGN_VERT + shader.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n vSignAnim = signAnim;');
       shader.fragmentShader = SIGN_FRAG + shader.fragmentShader.replace('#include <map_fragment>', `
         // x kind (0 steady, 1 flicker, 2 blinking arrow, 3 scroll), y phase, z cell's left u, w cell's width in u.
@@ -256,14 +258,14 @@ export class NeonSigns {
           diffuseColor *= textureGrad(map, signUv, dFdx(vMapUv), dFdy(vMapUv));
         #else
           diffuseColor *= texture2D(map, signUv);
-        #endif`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        #endif
+        vec3 signPaint = diffuseColor.rgb;
+        // Retro: after dark the panel is the dark the letters glow on, not a surface the night ambient lights up.
+        if (signRetro > 0.5) diffuseColor.rgb *= 1. - 0.85 * signDuskK;`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         // Plain paint by day (lit by the sun, a faint self-glow); a glowing sign from dusk.
         float signDusk = signDuskK;
-        #ifdef TOON
-          totalEmissiveRadiance += diffuseColor.rgb * signOn * (0.06 + 0.7 * signDusk);
-        #else
-          totalEmissiveRadiance += diffuseColor.rgb * signOn * (0.06 + 1.75 * signDusk);
-        #endif`);
+        // (Retro's tone map turns anything brighter to white: flat, saturated letters instead)
+        totalEmissiveRadiance += signPaint * signOn * (0.06 + (signRetro > 0.5 ? 0.5 : 1.75) * signDusk);`);
     };
     mat.customProgramCacheKey = () => 'anaheim-neon-signs';
     this.mesh = new THREE.Mesh(new THREE.BufferGeometry(), mat);
@@ -275,19 +277,25 @@ export class NeonSigns {
       uniforms: { camLocal: { value: this.cam }, strength: this.streak, stepped: this.flat },
       vertexShader: `
         uniform vec3 camLocal;
-        attribute vec2 corner; attribute vec3 tint; attribute vec2 size;
+        attribute vec2 corner; attribute vec3 tint; attribute vec3 size;
         varying vec3 vTint; varying vec2 vCorner; varying float vFade, vLen, vSeed;
         void main() {
           vec2 toCam = camLocal.xz - position.xz;
           float dist = length(toCam);
           vec2 dir = toCam / max(dist, 0.001), side = vec2(-dir.y, dir.x);
           // A long, narrow smear from the light's foot toward the eye (a rough wet mirror stretches a light along
-          // the line of sight), a little narrower where it nears the viewer.
-          float len = min(size.y, dist * 0.8);
+          // the line of sight), a little narrower where it nears the viewer. A mirror shows the light where the eye's
+          // line to its image under the road meets the road: camH / (camH + height) of the way out, so the smear runs
+          // from the foot to a little short of that point (a vertical streak on screen as long as the light is high);
+          // the source's reach caps it.
+          float camH = max(camLocal.y, 0.6), mirror = dist * camH / (camH + size.z);
+          float len = max(0., min(dist - 0.75 * mirror, size.y * 2.6));
           vec2 p = position.xz + side * corner.x * size.x * (1. - 0.35 * corner.y) + dir * (corner.y * len - 0.3);
           vTint = tint; vCorner = corner; vLen = len; vSeed = fract(position.x * 0.137 + position.z * 0.071) * 6.28;
-          // Distance-faded: gone by 140 m, and eased out right under the eye.
-          vFade = (1. - smoothstep(70., 140., dist)) * smoothstep(4., 13., dist);
+          // Distance-faded: gone by 140 m, eased out right under the eye, and gone when the source itself is above
+          // the top of the view (a gate or a lamp overhead: a streak with no light above it reads as a stain).
+          float rise = (size.z - camLocal.y) / max(dist, 0.5);
+          vFade = (1. - smoothstep(70., 140., dist)) * smoothstep(3., 10., dist) * (1. - smoothstep(0.45, 0.75, rise));
           gl_Position = projectionMatrix * modelViewMatrix * vec4(p.x, position.y, p.y, 1.);
         }`,
       fragmentShader: `
@@ -297,11 +305,14 @@ export class NeonSigns {
           float x = vCorner.x, t = vCorner.y;
           float across = 1. - x * x; across *= across;
           // Bright just off the foot, then a long tail toward the viewer, broken by the water's ripples.
-          float along = smoothstep(0., 0.05, t) * pow(1. - t, 1.4);
+          float along = smoothstep(0., 0.06, t) * (1. - smoothstep(0.35, 1., t)) * (1. - 0.35 * t);
           float ripple = 0.72 + 0.28 * sin(t * vLen * 2.3 + vSeed);
           float a = across * along * ripple * vFade * strength;
-          // Retro: three flat steps, hard edges.
-          if (stepped > 0.5) a = floor(a * 3. + 0.2) / 3. * 0.8;
+          // Retro: flat bars with hard edges in three steps, broken into dashes (the water's ripples, as pixels).
+          if (stepped > 0.5) {
+            float bar = step(abs(x), 0.5) * step(0.38, fract(t * vLen * 0.28 + vSeed));
+            a = bar * floor(along * vFade * strength * 3. + 0.25) / 3. * 0.7;
+          }
           gl_FragColor = vec4(vTint * a * 1.7, 1.);
         }`,
       // (two-sided: the quad turns to the camera in the plane of the road, so from above it can face either way)
@@ -357,7 +368,7 @@ export class NeonSigns {
       col.setHex(g.colour);
       const first = gp.length / 3;
       for (const [a, b] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) {
-        gp.push(g.x, 0.03, g.z); corner.push(a, b); tint.push(col.r, col.g, col.b); size.push(g.width, g.reach);
+        gp.push(g.x, 0.03, g.z); corner.push(a, b); tint.push(col.r, col.g, col.b); size.push(g.width, g.reach, g.y ?? 6);
       }
       gi.push(first, first + 1, first + 2, first, first + 2, first + 3);
       m++;
@@ -366,7 +377,7 @@ export class NeonSigns {
     gg.setAttribute('position', new THREE.Float32BufferAttribute(gp, 3));
     gg.setAttribute('corner', new THREE.Float32BufferAttribute(corner, 2));
     gg.setAttribute('tint', new THREE.Float32BufferAttribute(tint, 3));
-    gg.setAttribute('size', new THREE.Float32BufferAttribute(size, 2));
+    gg.setAttribute('size', new THREE.Float32BufferAttribute(size, 3));
     gg.setIndex(gi);
     this.glints.geometry.dispose(); this.glints.geometry = gg;
     this.glintCount = m;

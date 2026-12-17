@@ -3069,12 +3069,13 @@ export class Game {
       look.clock.value = (now / 1000) % 3600;
       look.motion.value = REDUCED_MOTION || !extras ? 0 : 1;
       look.extras.value = extras;
+      look.retro.value = this.style ? 1 : 0;
       // The glass and the wet ground reflect the sky's horizon colour; after dark, the city's own glow (a deep
       // blue-violet), so the wet streets still shine at a grazing angle under a black sky.
       if (this.scene.fog) look.sky.value.copy(this.scene.fog.color).lerp(CITY_GLOW, 0.75 * dusk);
       if (streets.neon) {
         streets.neon.streak.value = dusk * look.wet.value;
-        streets.neon.flat.value = this.style ? 1 : 0;
+        streets.neon.flat.value = look.retro.value;
         streets.neon.allowStreaks = extras;
       }
     }
