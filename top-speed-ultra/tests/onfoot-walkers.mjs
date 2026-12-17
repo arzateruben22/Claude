@@ -12,13 +12,14 @@ await build({
     export { makeSkeleton } from './src/onfoot/people/skeleton';
     export { Animator } from './src/onfoot/people/anim';
     export { Crowd } from './src/onfoot/lot57/npcs';
+    export { ClipLayer } from './src/onfoot/engine/sim/clips';
     export { castPerson, CROWD_CAST } from './src/onfoot/cast';
     export { LOOKS } from './src/onfoot/blocky/spec';
     export { blockyRig, layout } from './src/onfoot/blocky/figure';
   `, resolveDir: root },
   format: 'esm', platform: 'node', bundle: true, outfile: out, loader: { '.glb': 'dataurl', '.webp': 'empty' },
 });
-const { Group, Vector3, makeSkeleton, Animator, Crowd, castPerson, CROWD_CAST, LOOKS, blockyRig, layout } = await import(pathToFileURL(out).href);
+const { Group, Vector3, makeSkeleton, Animator, Crowd, ClipLayer, castPerson, CROWD_CAST, LOOKS, blockyRig, layout } = await import(pathToFileURL(out).href);
 
 function sample(id, fps, dist, ultra, rep, walk) {
   const look = LOOKS[id], dims = layout(look), rig = blockyRig(look, dims);
@@ -33,6 +34,7 @@ function sample(id, fps, dist, ultra, rep, walk) {
     look: null, lv: new Vector3(), lookAge: 0 };
   const crowd = Object.assign(Object.create(Crowd.prototype), {
     npcs: [n], walkers: [n], groups: [], prof: {}, simT: 0, frameN: 0, ultra, target: 0,
+    clips: new ClipLayer(),   // (the party and greeting overlays since the on-foot social pass; none playing here)
   });
   const feet = ['footL', 'footR'].map(name => sk.skeleton.getBoneByName(name));
   const v = new Vector3(), prev = [null, null];
