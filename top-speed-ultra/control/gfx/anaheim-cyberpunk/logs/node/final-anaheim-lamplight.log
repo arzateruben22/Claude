@@ -1,4 +1,3 @@
-$ node tests/anaheim-lamplight.mjs
 {
   radii: [
      0,  4,  8, 12,
@@ -10,4 +9,3 @@ $ node tests/anaheim-lamplight.mjs
   ]
 }
 PASS lamp falloff, pavement, sidewalk and overlap
-exit=0 secs=0

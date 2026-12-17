@@ -1,3 +1,1 @@
-$ node tests/anaheim-evening.mjs /tmp/claude-0/s/578810119474/scratchpad/final/top-speed-ultra.html
 PASS day and night venues, unchanged crossings and density 8652
-exit=0 secs=1

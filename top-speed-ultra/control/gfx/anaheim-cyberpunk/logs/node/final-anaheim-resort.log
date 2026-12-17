@@ -1,4 +1,3 @@
-$ node tests/anaheim-resort.mjs
 {
   tiles: 42,
   loops: 3,
@@ -11,4 +10,3 @@ $ node tests/anaheim-resort.mjs
   bytes: [ 757480, 292088 ],
   triangles: [ 13060, 5036 ]
 }
-exit=0 secs=1

@@ -21,15 +21,16 @@ import { pathToFileURL } from 'node:url';
 const result = await build({
   stdin: { contents: `export {District} from './src/game/anaheim/District';
     export {tile, streetMaterial} from './src/game/anaheim/StreetMesh';
-    export {TILE} from './src/game/anaheim/StreetGraph';
+    export {TILE, key} from './src/game/anaheim/StreetGraph';
     export {BAR_RING} from './src/game/anaheim/VenueLots';
+    export {CLAUDINA} from './src/game/anaheim/Claudina';
     export {ORIGIN as LOT57, PLAN as LOT57_PLAN, inVenue} from './src/onfoot/lot57/coords';
     export * from './src/game/anaheim/Neon';`, resolveDir: process.cwd() },
   format: 'esm', platform: 'node', bundle: true, write: false, define: { 'import.meta.env': '{}' },
   plugins: [{ name: 'raw', setup(b) { b.onLoad({ filter: /drive\.json$/ }, async ({ path }) => ({ contents: await readFile(path, 'utf8'), loader: 'text' })); } }],
 });
 const N = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].contents).toString('base64'));
-const { District, tile, streetMaterial, TILE, BAR_RING, LOT57, LOT57_PLAN, inVenue, FASCIA, BLADES, BOARDS, CELLS, SIGN_TEXTS, cellRect, artOf, FASCIA0, BLADE0, BOARD0 } = N;
+const { District, tile, streetMaterial, TILE, key, BAR_RING, CLAUDINA, LOT57, LOT57_PLAN, inVenue, FASCIA, BLADES, BOARDS, CELLS, SIGN_TEXTS, cellRect, artOf, FASCIA0, BLADE0, BOARD0 } = N;
 
 // ------------------------------------------------------------------------------------------------ the names
 // Real brands, chains, products, people and places' businesses the signs must never name (whole words, any case).
@@ -46,6 +47,8 @@ const REAL = [
   'motel 6', 'best western', 'radisson', 'wyndham', 'nike', 'adidas', 'rolex', 'hot wheels', 'mattel', 'lego',
   'cyberpunk', 'night city', 'arasaka', 'militech', 'kiroshi', 'blade runner', 'tyrell', 'akira', 'ghost in the shell',
   'astra', 'stics', 'mirai',
+  // a famous singer's stage name: a karaoke sign would read as hers
+  'lucero',
   // the sponsors whose OK is pending (DECISIONS.md, 2026-12-15): not on our neon until they say yes
   'lumevina', 'luemvina', 'steveeeyyy', 'twitch', 'bite club',
 ];
@@ -56,16 +59,20 @@ const ADULT = ['beer', 'wine', 'liquor', 'brew', 'brewery', 'pub', 'tavern', 'sa
   'strip', 'nude', 'sexy', 'gun', 'guns', 'ammo', 'pawn',
   // numbers that are hate symbols (ADL's list)
   '88', '14', '1488', '18', '311'];
-const OURS = ['OC ULTRA', 'ROSSINI', 'TEMPESTA', 'FOLATA', 'VELA'];
+const OURS = ['OC ULTRA', 'ROSSINI', 'TEMPESTA', 'FOLATA'];
+// Not the Vela E (nor its brand) while the owner hasn't decided whether it is visible (DECISIONS.md, Open)
+const HELD = ['vela', 'vela e'];
+// The plain sub-signs and service words: not business names
+const GENERIC = ['PARKING', 'OPEN 24 HOURS', 'ABIERTO', 'OPEN LATE'];
 const words = (t) => ' ' + t.toLowerCase().replace(/[^a-z0-9áéíóúñü'&-]+/g, ' ') + ' ';
 const texts = [...new Set(CELLS.flatMap((c) => [c.text, c.sub].filter(Boolean)))];
 for (const t of texts) {
   const w = words(t);
-  for (const bad of [...REAL, ...ADULT]) assert(!w.includes(' ' + bad + ' '), `"${t}" names "${bad}"`);
+  for (const bad of [...REAL, ...ADULT, ...HELD]) assert(!w.includes(' ' + bad + ' '), `"${t}" names "${bad}"`);
   // readable Latin letters, digits and plain punctuation only: no imitation or gibberish scripts
   assert(/^[A-Z0-9ÁÉÍÓÚÑÜ &·'.!-]+$/.test(t.trim()), `"${t}" has letters outside plain Latin capitals`);
 }
-const businesses = new Set(FASCIA.map((c) => c.text.split('  ·  ')[0].trim()).filter((t) => !OURS.some((o) => t.startsWith(o))));
+const businesses = new Set(FASCIA.map((c) => c.text.split('  ·  ')[0].trim()).filter((t) => !OURS.some((o) => t.startsWith(o)) && !GENERIC.includes(t)));
 assert(businesses.size >= 20 && businesses.size <= 40, `about 20 to 30 invented names: ${businesses.size}`);
 for (const o of OURS) assert(texts.some((t) => t.includes(o)), `the game's own ${o} on a sign`);
 assert.equal(SIGN_TEXTS.length, new Set(SIGN_TEXTS).size);
@@ -104,7 +111,12 @@ const inside = (box, x, z, pad = -2) => box.ring ? inRing(box.ring, x, z)
   : box.compound ? [[1, 1], [1, -1], [-1, 1], [-1, -1]].every(([u, v]) => inVenue(x - LOT57.x + 2 * u, z - LOT57.z + 2 * v))
   : x > box[0] - pad && x < box[2] + pad && z > box[1] - pad && z < box[3] + pad;
 const placed = new Map(), kinds = { fascia: 0, blade: 0, board: 0, holo: 0 }, anims = new Set();
-let signs = 0, glints = 0, tiles = 0, tubes = 0, crowns = 0, curtain = 0, gates = 0, perTileMax = 0;
+let signs = 0, glints = 0, tiles = 0, tubes = 0, crowns = 0, curtain = 0, gates = 0, gateBoards = 0, gatePosts = 0, cyberBays = 0,
+  dryCorners = 0, wetCorners = 0, brandBoards = 0, worstPost = Infinity, pylonBrand = 0, perTileMax = 0;
+const brand = (art) => art.kind === 'board' && !art.holo;
+// the venues' own ground (Vega & Vinnie's court, patio and car park; the Diamond lot's car park and yard): every
+// ground-level corner the venue itself draws stays dry (Batch.venue's tag), and no streak lies on it
+const venueGlints = [], dryTris = [];
 for (const id of g.cells.keys()) {
   const j = Math.round(id / 1000), i = id - 1000 * j;
   const mesh = tile(g, i * TILE, j * TILE, mat, [], false, []);
@@ -119,16 +131,45 @@ for (const id of g.cells.keys()) {
     kinds[art.holo ? 'holo' : art.kind]++;
     if (art.anim) anims.add(art.anim);
     for (const [name, box] of Object.entries(keep)) assert(!inside(box, s.x, s.z), `a neon sign on ${name}'s own building at ${s.x.toFixed(1)}, ${s.z.toFixed(1)}`);
-    // an overhead gate (a two-faced board high over the lanes): 7.4 m clear under it at least
-    if (s.two && s.y > 8.5 && s.w > 6) { gates++; assert(s.y - s.t / 2 >= 7.4, 'gate clearance'); }
+    // a board high over the lanes (a street gate's, a rooftop frame's): 7.4 m clear under it at least
+    if (s.two && s.y > 8.5 && s.w > 6) { gateBoards++; assert(s.y - s.t / 2 >= 7.4, 'gate clearance'); }
+    if (brand(art)) brandBoards++;
+    // a pylon's sub-sign (low, two-faced, 3.4 m wide) is the business's own or a plain strip, never one of our ads
+    if (s.two && s.w === 3.4 && brand(art)) pylonBrand++;
   }
+  // the street gates: every post (no collision) stands clear of every link's paved width, the turnarounds included
+  for (const gate of mesh.userData.gates) {
+    gates++;
+    for (const p of gate) {
+      gatePosts++;
+      for (const r of g.near(p.x, p.z)) {
+        const gap = r.gap(p.x, p.z);
+        worstPost = Math.min(worstPost, gap);
+        assert(gap > 0.5, `a gate post ${gap.toFixed(2)} m from ${r.label || 'an unnamed link'} ${r.id} at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`);
+      }
+      assert(!g.onReturn(p.x, p.z, 0.5), `a gate post on a turnaround at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`);
+    }
+  }
+  for (const s of gl) if (Math.hypot(s.x - LOT57.x, s.z - LOT57.z) < 250 || Math.hypot(s.x - BAR_RING[0][0], s.z - BAR_RING[0][1]) < 250) venueGlints.push(s);
   for (const s of gl) assert([s.x, s.z, s.width, s.reach].every(Number.isFinite) && s.width > 0 && s.reach > 0 && s.reach <= 30, 'streak');
   const paving = mesh.geometry.attributes.paving, pos = mesh.geometry.attributes.position;
+  const venueTile = id === CLAUDINA || id === key(LOT57.x - 41, LOT57.z - 38);
+  // (dry: a venue's own corner (0, -1), or a venue aisle's lane coordinate + 16 (x 1024))
+  const dry = (v) => (paving.getX(v) === 0 && paving.getY(v) === -1) || (paving.getX(v) >= 8 && paving.getY(v) >= 12 * 1024);
+  if (venueTile) {
+    const index = mesh.geometry.index;
+    for (let t = 0; t < index.count; t += 3) {
+      const [a, b2, c] = [index.getX(t), index.getX(t + 1), index.getX(t + 2)];
+      if ([a, b2, c].every((v) => dry(v) && pos.getY(v) < 0.06)) dryTris.push([a, b2, c].map((v) => [pos.getX(v), pos.getZ(v)]));
+    }
+  }
   for (let v = 0; v < paving.count; v++) {
-    const code = paving.getX(v);
-    if (code < 1 || code > 6) continue;
-    if (code <= 2) tubes++; else if (code <= 5) crowns++; else curtain++;
-    if (code <= 5) for (const [name, box] of Object.entries(keep)) assert(!inside(box, pos.getX(v), pos.getZ(v)), `neon on ${name} at ${pos.getX(v).toFixed(1)}, ${pos.getZ(v).toFixed(1)}`);
+    const code = paving.getX(v), x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v);
+    if (venueTile && y > -0.07 && y < 0.06) { if (dry(v)) dryCorners++; else if (inside(lotBox, x, z, 0)) wetCorners++; }
+    if (code < 1 || code > 7) continue;
+    if (code <= 2) tubes++; else if (code <= 5) crowns++; else if (code === 6) curtain++; else cyberBays++;
+    // neon (1-5) and the cyber glazing (7: the cool office light and the sky in the glass) stay off the venues
+    if (code <= 5 || code === 7) for (const [name, box] of Object.entries(keep)) assert(!inside(box, x, z), `${code === 7 ? 'cyber glazing' : 'neon'} on ${name} at ${x.toFixed(1)}, ${z.toFixed(1)}`);
   }
   mesh.geometry.dispose();
 }
@@ -136,8 +177,18 @@ const names = [...placed.keys()].filter((t) => FASCIA.some((c) => c.text === t))
 assert(names.length >= 20, `distinct shop names placed: ${names.length}`);
 assert(Object.values(kinds).every((n) => n > 20), `every format placed: ${JSON.stringify(kinds)}`);
 assert(anims.has(1) && anims.has(2) && anims.has(3), 'a flicker, a blinking arrow and a scrolling strip placed');
-assert(gates >= 2, `overhead gates on the main corridors: ${gates}`);
-assert(tubes > 10000 && crowns > 500 && curtain > 1000, `tubes ${tubes}, crowns ${crowns}, curtain glass ${curtain} corners`);
+assert(gates >= 20, `street gates on the main corridors: ${gates}`);
+assert(tubes > 10000 && crowns > 500 && curtain > 1000 && cyberBays > 10000, `tubes ${tubes}, crowns ${crowns}, curtain glass ${curtain}, cyber window corners ${cyberBays}`);
+assert(dryCorners > 200, `the venues' own ground stays dry: ${dryCorners} corners`);
+// no streak's foot on a venue's own (dry) ground: its lamps cast none, and the neighbours' fall outside it
+const inTri = ([[ax, az], [bx, bz], [cx, cz]], x, z) => {
+  const d1 = (x - bx) * (az - bz) - (ax - bx) * (z - bz), d2 = (x - cx) * (bz - cz) - (bx - cx) * (z - cz), d3 = (x - ax) * (cz - az) - (cx - ax) * (z - az);
+  return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
+};
+for (const s of venueGlints) assert(!dryTris.some((t) => inTri(t, s.x, s.z)), `a streak on a venue's own ground at ${s.x.toFixed(1)}, ${s.z.toFixed(1)}`);
+assert(pylonBrand === 0, `pylons carry our brand ads: ${pylonBrand}`);
+// the game's own brand boards: a few big billboards on the tallest walls (street gates carry fascia cells)
+assert(brandBoards < 150, `own-brand billboards: ${brandBoards}`);
 // The window's streaks share one mesh capped at 1024 quads: the busiest 5 x 5 window at the four spots stays under it.
 let windowMax = 0;
 for (const [x, z] of [[-7716, -12917], [-7891, -9390], [-5480, -8980], [-7418, -12851]]) {
@@ -146,7 +197,8 @@ for (const [x, z] of [[-7716, -12917], [-7891, -9390], [-5480, -8980], [-7418, -
 }
 assert(windowMax <= 1024, `streaks in the busiest window ${windowMax}`);
 city.dispose();
-console.log('PASS names and district', { names: businesses.size, texts: texts.length, tiles, signs, glints, perTileMax, windowMax, kinds, gates, tubes, crowns, curtain });
+console.log('PASS names and district', { names: businesses.size, texts: texts.length, tiles, signs, glints, perTileMax, windowMax, kinds, gates, gatePosts,
+  worstPostGap: +worstPost.toFixed(2), gateBoards, brandBoards, tubes, crowns, curtain, cyberBays, dryCorners, wetCorners, dryTris: dryTris.length, venueGlints: venueGlints.length });
 
 // ------------------------------------------------------------------------------------------------ the built game
 const game = process.argv.slice(2).find((a) => a.endsWith('.html')) ?? 'dist/top-speed-ultra.html';
@@ -232,6 +284,34 @@ try {
         return { mean: sum / Math.max(1, n), lit, moving, blocks: A.length / 3 };
       }, [[...off], [...on], [...off2]]);
     };
+    // The road's luminance (Rec. 709 on the sRGB bytes, 0-255) in two boxes of the frame: just ahead of the car (its
+    // headlight pool) and the near road beside it. The streaks are hidden for this, so only the asphalt is measured.
+    const BOXES = { pool: { x: 400, y: 226, width: 160, height: 44 }, near: { x: 150, y: 300, width: 200, height: 90 } };
+    const luma = async () => {
+      await page.evaluate(() => { window.__game.city.neon.glints.material.visible = false; });
+      await frames(3);
+      const out = {};
+      for (const [k, clip] of Object.entries(BOXES)) {
+        const png = await page.screenshot({ type: 'png', clip });
+        out[k] = await page.evaluate(async (u8) => {
+          const bmp = await createImageBitmap(new Blob([new Uint8Array(u8)], { type: 'image/png' })), cv = new OffscreenCanvas(bmp.width, bmp.height), x = cv.getContext('2d');
+          x.drawImage(bmp, 0, 0);
+          const p = x.getImageData(0, 0, bmp.width, bmp.height).data;
+          let sum = 0; for (let i = 0; i < p.length; i += 4) sum += 0.2126 * p[i] + 0.7152 * p[i + 1] + 0.0722 * p[i + 2];
+          return sum / (p.length / 4);
+        }, [...png]);
+      }
+      await page.evaluate(() => { window.__game.city.neon.glints.material.visible = true; });
+      return out;
+    };
+    // the same frame with the wet look held at 0 (the game sets it every frame, so the test pins the uniform)
+    const dryLuma = async () => {
+      await page.evaluate(() => { Object.defineProperty(window.__game.city.look.wet, 'value', { get: () => 0, set: () => {}, configurable: true }); });
+      const out = await luma();
+      await page.evaluate(() => { const w = window.__game.city.look.wet; delete w.value; w.value = 0; });
+      await frames(3);
+      return out;
+    };
     const r = report[g] = {};
     r.day = await at('day', 'clear');
     assert(r.day.dusk < 0.02 && r.day.streak === 0 && !r.day.streaksDrawn && r.day.wet === 0, `${g} day: plain paint, dry, no streaks ${JSON.stringify(r.day)}`);
@@ -245,9 +325,20 @@ try {
     assert(r.night.dusk > 0.98 && Math.abs(r.night.wet - 0.85) < 0.02 && Math.abs(r.night.streak - 0.85) < 0.02 && r.night.streaksDrawn, `${g} night: freshly wet, streaks on ${JSON.stringify(r.night)}`);
     r.nightDiff = await roadDiff();
     assert(r.nightDiff.mean > 2 && r.nightDiff.lit > 40, `${g} night: the streaks colour the road ${JSON.stringify(r.nightDiff)}`);
+    // the wet night keeps the road where the driver looks: the headlight pool and the near road at least 85 % of the
+    // same frame with the wet look held at 0 (the darkening and the sheen are toward the horizon)
+    r.wetLuma = await luma(); r.dryLuma = await dryLuma();
+    r.poolRatio = +(r.wetLuma.pool / r.dryLuma.pool).toFixed(3); r.nearRatio = +(r.wetLuma.near / r.dryLuma.near).toFixed(3);
+    assert(r.poolRatio >= 0.85 && r.nearRatio >= 0.85, `${g} night: the headlight pool and the near road stay bright on the wet street ${JSON.stringify({ wet: r.wetLuma, dry: r.dryLuma })}`);
     r.rainNight = await at('night', 'rain');
     assert(r.rainNight.envWet > 0.5 && Math.abs(r.rainNight.wet - Math.max(0.85, r.rainNight.envWet)) < 1e-6 && r.rainNight.streak <= 1.0001,
       `${g} rain by night: the larger of the two, never the sum ${JSON.stringify(r.rainNight)}`);
+    // and on screen: rain on the wet night doesn't double up. The streaks colour the road about as much as on a dry
+    // night (their strength is dusk x wet, wet capped at 1), and the road's own brightness stays near the dry night's
+    r.rainDiff = await roadDiff();
+    r.rainLuma = await luma();
+    assert(r.rainDiff.mean < r.nightDiff.mean * 1.5 + 1, `${g} rain by night: the streaks no stronger than a dry night's x 1.5 ${JSON.stringify({ rain: r.rainDiff, night: r.nightDiff })}`);
+    assert(r.rainLuma.pool < r.wetLuma.pool * 1.35 + 2 && r.rainLuma.near < r.wetLuma.near * 1.35 + 2, `${g} rain by night: the road no brighter than a dry wet night's x 1.35 ${JSON.stringify({ rain: r.rainLuma, night: r.wetLuma })}`);
     r.rainDay = await at('day', 'rain');
     assert(r.rainDay.wet > 0.5 && r.rainDay.streak === 0 && !r.rainDay.streaksDrawn, `${g} rain by day: wet, no streaks ${JSON.stringify(r.rainDay)}`);
     if (g === 'ultra') {
@@ -264,6 +355,23 @@ try {
       });
       r.governor = down;
       assert(down.extras === false && down.motion === 0 && down.streaksDrawn === false, `governor step-down drops the extras ${JSON.stringify(down)}`);
+      // the approach preview's cut (RampView.cut puts a clipping plane on the district's visible materials): the signs
+      // and the streaks take the tiles' planes before each draw, even if they were hidden when the cut was made
+      await at('night', 'clear');
+      const cut = await page.evaluate(async () => {
+        const g = window.__game, c = g.city, n = c.neon, planes = [{ normal: { x: 0, y: -1, z: 0 }, constant: 1e6 }];
+        const wait = async () => { const f0 = g.frames; while (g.frames < f0 + 3) await new Promise((r) => setTimeout(r, 100)); };
+        n.mesh.material.clippingPlanes = null; n.glints.material.clippingPlanes = null;
+        for (const m of c.active.values()) m.material.clippingPlanes = planes;
+        await wait();
+        const on = n.mesh.material.clippingPlanes === planes && n.glints.material.clippingPlanes === planes;
+        for (const m of c.active.values()) m.material.clippingPlanes = null;
+        await wait();
+        const off = n.mesh.material.clippingPlanes === null && n.glints.material.clippingPlanes === null;
+        return { on, off, drawn: n.glints.visible };
+      });
+      r.cut = cut;
+      assert(cut.on && cut.off && cut.drawn, `the signs and streaks follow the preview's cut ${JSON.stringify(cut)}`);
     } else {
       assert(r.night.retro === 1 && r.night.flat === 1, `retro: the flat look ${JSON.stringify(r.night)}`);
       assert(r.night.motion === 0, `reduced motion: no flicker, blink or scroll ${JSON.stringify(r.night)}`);

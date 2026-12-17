@@ -1,8 +1,8 @@
-$ node tests/anaheim-park.mjs /tmp/claude-0/s/578810119474/scratchpad/final/top-speed-ultra.html
+$ node tests/anaheim-park.mjs /tmp/claude-0/s/578810119474/scratchpad/acr/b4.html
+(started 2026-12-16 20:26 PST)
 Visiting lot57
-lot57 {"blackouts":0,"fades":0,"surfaces":0,"caption":false,"sizes":0,"out":{"n":42,"drive":31,"walk":11,"held":0,"repeated":0,"covered":0,"min":11.2,"travel":722.6},"back":{"n":24,"drive":15,"walk":9,"held":0,"repeated":0,"covered":0,"min":10.47,"travel":546.5}}
-PASS lot57 park in place, walk and Drive at -5099.418, -8320.767, 1.497
+lot57 {"blackouts":0,"fades":0,"surfaces":0,"caption":false,"sizes":0,"out":{"n":46,"drive":35,"walk":11,"held":0,"repeated":0,"covered":0,"min":10.88,"travel":728.7},"back":{"n":24,"drive":15,"walk":9,"held":0,"repeated":0,"covered":0,"min":10.16,"travel":549.5}}
+PASS lot57 park in place, walk and Drive at -5099.141, -8320.746, 1.497
 Visiting stoppage
-stoppage {"blackouts":0,"fades":0,"surfaces":0,"caption":false,"sizes":0,"out":{"n":38,"drive":27,"walk":11,"held":0,"repeated":0,"covered":0,"min":16.06,"travel":851.6},"back":{"n":25,"drive":16,"walk":9,"held":0,"repeated":0,"covered":0,"min":16.04,"travel":678.5}}
-PASS stoppage park in place, walk and Drive at -6598.026, -9379.594, -0.066
-exit=0 secs=57
+stoppage {"blackouts":0,"fades":0,"surfaces":0,"caption":false,"sizes":0,"out":{"n":41,"drive":30,"walk":11,"held":0,"repeated":0,"covered":0,"min":19.8,"travel":907.7},"back":{"n":25,"drive":16,"walk":9,"held":0,"repeated":0,"covered":0,"min":17.91,"travel":713.9}}
+PASS stoppage park in place, walk and Drive at -6597.991, -9380.120, -0.066

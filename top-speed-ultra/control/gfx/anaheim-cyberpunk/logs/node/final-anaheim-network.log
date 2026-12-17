@@ -1,4 +1,3 @@
-$ node tests/anaheim-network.mjs
 Mapped residential links 67 verified spans 264
 CA-57 North lot57 in 562 { ticks: 25353, metres: 1052, peakMm: 13 }
 CA-57 North lot57 out 233 { ticks: 23600, metres: 978, peakMm: 13 }
@@ -9,4 +8,3 @@ I-5 North stoppage out 899 { ticks: 17309, metres: 718, peakMm: 6 }
 I-5 South stoppage in 573 { ticks: 13550, metres: 562, peakMm: 9 }
 I-5 South stoppage out 534 { ticks: 17086, metres: 709, peakMm: 14 }
 PASS 8 physics drives and 14 additional exit-to-venue itineraries
-exit=0 secs=3

@@ -6,7 +6,10 @@
 // sign list the district draws in one mesh (Neon.ts). No new draw call per building, no new light.
 import type { Batch } from './StreetMesh';
 import { NEON, BLADES, BOARDS, BLADE0, BOARD0, FASCIA0, artOf, type NeonSign, type Glint } from './Neon';
-import { key, type Link } from './StreetGraph';
+import { key, type Link, type StreetGraph } from './StreetGraph';
+import { drivewayAt } from './Forecourts';
+import { CANTINA_GROUND } from './Claudina';
+import { ORIGIN as LOT57, SITE } from '../../onfoot/lot57/coords';
 
 // Integer hash: the extract's seeds are positions, so neighbours' seeds are close; mixing keeps the neon colours
 // and the crowns from running in stripes down a block.
@@ -163,10 +166,22 @@ export function sign(neon:NeonSign[], glints:Glint[], x:number, z:number, h:numb
     width: Math.min(1.1, Math.max(0.35, w * 0.22)), reach: Math.min(26, 10 + y * 0.8), y });
 }
 // A blade sign beside a shopfront: one stacked word, at right angles to the facade, both faces readable.
-// (cx, cz) the facade's centre, (nx, nz) its outward normal, u along its tangent (nz, -nx).
+// (cx, cz) the facade's centre, (nx, nz) its outward normal, u along its tangent (nz, -nx); `face` the facade's half
+// width and `name` the shop's own name board (Shopfronts.fascia). The blade never covers the name, from any angle: it
+// hangs above the board's top, or, where the roof is too low for that, past the board's end with half a metre
+// between; a shopfront too narrow for either gets none.
 export function blade(neon:NeonSign[], glints:Glint[], l:Look, cx:number, cz:number, nx:number, nz:number,
-                      u:number, roof:number) {
-  const t = 2.9, y = Math.min(3.5 + t / 2, roof + 1.2), out = 0.75;
+                      u:number, roof:number, face:number, name:{half:number;top:number}|null, cap=Infinity) {
+  // (`cap`: the highest the blade's top may reach: under the bottom of a sign standing on the roof behind it)
+  const t = 2.9, out = 0.75, side = Math.sign(u) || 1;
+  let y = Math.min(3.5 + t / 2, roof + 1.2, cap - t / 2);
+  if (name) {
+    const above = Math.max(3.5, name.top + 0.25) + t / 2;
+    if (above <= roof + 1.7 && above + t / 2 <= cap) y = above;
+    else if (name.half + 0.5 + 0.1 <= face - 0.15) u = side * Math.max(Math.abs(u), name.half + 0.6);
+    else return;
+  }
+  if (y - t / 2 < 2.7) return;
   const x = cx + nx * out + nz * u, z = cz + nz * out - nx * u;
   sign(neon, glints, x, z, Math.atan2(nz, -nx), y, 0.8, t, BLADE0 + (l.hash >>> 6) % BLADES.length, true, l.phase, false);
   glints.push({ x: x + nx * 1.6, z: z + nz * 1.6, colour: BLADES[(l.hash >>> 6) % BLADES.length].colour,
@@ -183,36 +198,74 @@ export const boardFor = (l:Look, holo:boolean) =>
   BOARD0 + (holo ? 5 + (l.hash >>> 8) % 3 : (l.hash >>> 8) % 5);
 
 // Overhead neon gates across the main corridors (owner's brief: Lincoln Avenue downtown and Harbor Boulevard; State
-// College Boulevard by the ballpark too, the third arterial of the drive): one
-// mid-block on every other long block, so never at a junction's signals (at the link's ends) and never on a ramp's
-// link (the gantries). A beam on two posts on the walks, a tube under it and a two-faced board over the lanes:
-// 8 m clear under the beam (7.4 m was the brief's floor). Looks only: the posts stand on the walk, which the
-// street's walls already keep the car off, so collisions are unchanged.
+// College Boulevard by the ballpark too, the third arterial of the drive): one mid-block on every other long block,
+// so never at a junction's signals (at the link's ends) and never on a ramp's link (the gantries). A beam on posts,
+// a tube under it and a two-faced board over the lanes: 8 m clear under the beam (7.4 m was the brief's floor).
+// The posts have no collision, so they stand only where no car drives: each one at least 0.5 m off every link's paved
+// width (the other carriageway, a turn lane, an unnamed connector) and off the turnarounds and driveways. On a divided
+// road one gate spans both carriageways (built by whichever of the pair comes first), its posts on the two outer
+// walks and a third in the median only when the median is wide enough to keep it clear; a gate whose posts can't all
+// stand clear is not built. tests/anaheim-neon.mjs checks every post against every link.
 const GATES = [27, 22, 23, 24, 26, 8];
-export function gates(b:Batch, roads:Link[], id:number) {
-  for (const road of roads) {
-    if (road.departure || road.arrival) continue;
-    const harbor = /Harbor Boulevard|State College Boulevard/.test(road.label), lincoln = /Lincoln Avenue/.test(road.label);
-    if (!harbor && !lincoln) continue;
-    const p = road.path();
-    if (p.len < 110 || (lincoln && mix(road.id * 7 + 3) % 2)) continue;
-    const s = p.len / 2, q = p.sample(s);
-    if (key(q.x, q.z) !== id || (lincoln && q.z > -11871)) continue;
-    const half = road.width + 1.15, metal = 0x2b3139, h = q.h, ax = Math.sin(h), az = Math.cos(h);
-    for (const side of [-1, 1]) {
-      const post = p.at(s, side * half);
-      b.box(post.x, 4.2, post.z, 0.3, 8.4, 0.3, h, metal);
+const CORRIDOR = /Harbor Boulevard|State College Boulevard|Lincoln Avenue/;
+function wantsGate(road:Link) {
+  if (road.departure || road.arrival || !CORRIDOR.test(road.label)) return false;
+  const lincoln = /Lincoln Avenue/.test(road.label), p = road.path();
+  if (p.len < 110 || (lincoln && mix(road.id * 7 + 3) % 2)) return false;
+  return !(lincoln && p.sample(p.len / 2).z > -11871);
+}
+export function postClear(g:StreetGraph, x:number, z:number) {
+  return g.near(x, z).every(r => r.gap(x, z) > 0.5) && !g.onReturn(x, z, 0.5) && !drivewayAt(x, z, 0.5);
+}
+// The other carriageway of a divided road: same name, one way, the opposite heading, beside this one.
+function partner(g:StreetGraph, road:Link, q:{x:number;z:number;h:number}) {
+  let best:{road:Link; s:number; d:number} | null = null;
+  if (road.twoWay) return best;
+  for (const r of g.near(q.x, q.z)) {
+    if (r === road || r.twoWay || r.label !== road.label || r.departure || r.arrival) continue;
+    const pp = r.path(), pq = pp.project(q.x, q.z, pp.len / 2);
+    if (pq.s < 0 || pq.s > pp.len || Math.abs(pq.d) > 40 || Math.cos(pp.heading(pq.s) - q.h) > -0.94) continue;
+    if (!best || Math.abs(pq.d) < Math.abs(best.d)) best = { road: r, s: pq.s, d: pq.d };
+  }
+  return best;
+}
+export function gates(b:Batch, g:StreetGraph, id:number) {
+  for (const road of g.cells.get(id) ?? []) {
+    if (!wantsGate(road)) continue;
+    const p = road.path(), s = p.len / 2, q = p.sample(s);
+    if (key(q.x, q.z) !== id) continue;
+    const half = road.width + 1.15, h = q.h, other = partner(g, road, q);
+    const boards = [{ x: q.x, z: q.z }];
+    let A = p.at(s, -half), B = p.at(s, half), mid: {x:number;z:number} | null = null;
+    if (other) {
+      if (wantsGate(other.road) && other.road.id < road.id) continue;   // its partner builds this one
+      const pp = other.road.path(), centre = pp.at(other.s, 0), side = Math.sign(p.project(centre.x, centre.z, s).d) || 1;
+      const away = -(Math.sign(other.d) || 1), median = Math.abs(other.d) - road.width - other.road.width;
+      A = p.at(s, -side * half);
+      B = pp.at(other.s, away * (other.road.width + 1.15));
+      boards.push({ x: centre.x, z: centre.z });
+      if (median >= 1.6) {
+        const m = p.at(s, side * (road.width + median / 2));
+        if (postClear(g, m.x, m.z)) mid = m;
+      }
     }
-    b.box(q.x, 8.25, q.z, 2 * half + 0.3, 0.32, 0.3, h, metal);
+    if (!postClear(g, A.x, A.z) || !postClear(g, B.x, B.z) || Math.hypot(B.x - A.x, B.z - A.z) > 45) continue;
+    const metal = 0x2b3139, posts = mid ? [A, B, mid] : [A, B];
+    for (const post of posts) b.box(post.x, 4.2, post.z, 0.3, 8.4, 0.3, h, metal);
+    b.gates.push(posts.map(({ x, z }) => ({ x, z })));
+    const dx = B.x - A.x, dz = B.z - A.z, len = Math.hypot(dx, dz), ux = dx / len, uz = dz / len;
+    const beam = Math.atan2(-uz, ux), cx = (A.x + B.x) / 2, cz = (A.z + B.z) / 2, nx = Math.sin(beam), nz = Math.cos(beam), r = len / 2;
+    b.box(cx, 8.25, cz, len + 0.3, 0.32, 0.3, beam, metal);
     const colour = [NEON.cyan, NEON.magenta, NEON.purple, NEON.amber][mix(road.id) % 4];
-    const rx = Math.cos(h) * half, rz = -Math.sin(h) * half;
     for (const side of [-1, 1]) {
-      const ox = q.x + ax * side * 0.16, oz = q.z + az * side * 0.16;
-      b.quad(colour, ox - rx, 8.1, oz - rz, ox + rx, 8.1, oz + rz, ox + rx, 8.2, oz + rz, ox - rx, 8.2, oz - rz);
+      const ox = cx + nx * side * 0.16, oz = cz + nz * side * 0.16;
+      b.quad(colour, ox - ux * r, 8.1, oz - uz * r, ox + ux * r, 8.1, oz + uz * r, ox + ux * r, 8.2, oz + uz * r, ox - ux * r, 8.2, oz - uz * r);
       b.code(1, mix(road.id) % 1024);
     }
-    const cell = FASCIA0 + GATES[mix(road.id + 11) % GATES.length];
-    sign(b.neon, b.glints, q.x, q.z, h, 8.42 + 0.85, 6.8, 1.7, cell, true, mix(road.id), true, 0);
+    boards.forEach((at, i) => {
+      const cell = FASCIA0 + GATES[(mix(road.id + 11) + i) % GATES.length];
+      sign(b.neon, b.glints, at.x, at.z, h, 8.42 + 0.85, 6.8, 1.7, cell, true, mix(road.id + i), true, 0);
+    });
   }
 }
 // A neon banner on a street lamp's mast (the masts that carry no fabric banner): one stacked word, both faces
@@ -224,17 +277,24 @@ export function lampBanner(b:Batch, x:number, z:number, h:number, ox:number, oz:
   b.glints.push({ x: kerb.x, z: kerb.z, colour: BLADES[i].colour, width: 0.45, reach: 20, y: 5.1 });
 }
 // A pylon sign behind the walk of a wide street (the tall roadside signs of the old motor-hotel strips, made our own):
-// a dark post to 6.4 m, a board and a name stacked on top, a neon cap and a neon stripe down the post, both faces
-// readable along the street; its streak falls on the kerb lane. (x, z) its foot, h the street's heading.
+// a dark post, the business's name on top and under it its own sub-sign, a neon cap and a neon stripe down the post,
+// both faces readable along the street; its streak falls on the kerb lane. (x, z) its foot, h the street's heading.
+// The sub-sign belongs to the name: the business's own holographic panel where it has one, else a plain OPEN /
+// PARKING / ABIERTO strip. (The game's own brand boards stay on the tall walls and the street gates.)
+const SUBS = [25, 26, 28, 29];   // PARKING (blinking arrow), OPEN 24 HOURS (scrolling), ABIERTO · OPEN, OPEN LATE
+const NAMES = SHOPS.filter(i => !SUBS.includes(i) && i !== 27);   // the businesses (and our own dealer and garage)
 export function pylon(b:Batch, x:number, z:number, h:number, n:number, kerb:{x:number;z:number}) {
-  const k = mix(n * 17 + 3), metal = 0x2b3139, name = FASCIA0 + SHOPS[k % SHOPS.length];
-  const colour = artOf(name).colour;
-  b.box(x, 3.2, z, 0.42, 6.4, 0.42, h, metal);
-  b.box(x, 3.3, z, 0.12, 5.8, 0.46, h, colour);
+  const k = mix(n * 17 + 3), metal = 0x2b3139, name = FASCIA0 + NAMES[k % NAMES.length];
+  const art = artOf(name), colour = art.colour;
+  const holo = BOARDS.findIndex(o => o.holo && o.text === art.text);
+  const top = holo >= 0 ? 6.4 : 7.35;
+  b.box(x, top / 2, z, 0.42, top, 0.42, h, metal);
+  b.box(x, top / 2 + 0.1, z, 0.12, top - 0.6, 0.46, h, colour);
   b.codeBox(1, k % 1024);
   b.box(x, 9.47, z, 4.3, 0.1, 0.14, h, colour);
   b.codeBox((k >>> 4) % 5 === 0 ? 2 : 1, k % 1024);
-  sign(b.neon, b.glints, x, z, h, 7.35, 3.4, 1.7, BOARD0 + (k >>> 3) % BOARDS.length, true, k, false);
+  if (holo >= 0) sign(b.neon, b.glints, x, z, h, 7.35, 3.4, 1.7, BOARD0 + holo, true, k, false);
+  else sign(b.neon, b.glints, x, z, h, 7.85, 3.4, 0.85, FASCIA0 + SUBS[(k >>> 3) % SUBS.length], true, k, false);
   sign(b.neon, b.glints, x, z, h, 8.86, 4.2, 1.05, name, true, k >>> 2, false);
   b.glints.push({ x: kerb.x, z: kerb.z, colour, width: 0.5, reach: 22, y: 8 });
 }
@@ -246,12 +306,18 @@ export function mastSleeve(b:Batch, x:number, z:number, h:number, road:number, k
   b.codeBox(1, mix(road) % 1024);
   b.glints.push({ x: kerb.x, z: kerb.z, colour, width: 0.3, reach: 18, y: 5 });
 }
+// A venue's own ground (the Diamond lot's site, Vega & Vinnie's court and car park): it stays dry at night, so no
+// streak lies on it, whoever's light it would be.
+export function onVenueGround(x:number, z:number) {
+  const [a, b, c, d] = CANTINA_GROUND, lx = x - LOT57.x, lz = z - LOT57.z;
+  return (lx > SITE.x0 && lx < SITE.x1 && lz > SITE.z0 && lz < SITE.z1) || (x > a && x < c && z > b && z < d);
+}
 // The street lamps' reflections (the lamps this tile owns; a neighbour's pool is baked here too, its streak not).
 export function lampGlints(b:Batch, id:number) {
   const seen = new Set<string>();
   for (const l of b.lamps) {
     const k = Math.round(l.x * 2) + ',' + Math.round(l.z * 2);
-    if (key(l.x, l.z) !== id || seen.has(k)) continue;
+    if (key(l.x, l.z) !== id || seen.has(k) || b.dryLamps.has(l)) continue;
     seen.add(k);
     b.glints.push({ x: l.x, z: l.z, colour: 0xffb46b, width: 0.5, reach: 22, y: 7.7 });
   }

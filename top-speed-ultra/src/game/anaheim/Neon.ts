@@ -5,7 +5,8 @@
 //
 // All text is invented, readable English or Spanish, PG for 13+, Latin letters only: no real brand, chain, product,
 // person or business, no theme-park marks, not the sponsors whose OK is pending. The game's own brands (OC Ultra,
-// Rossini, Tempesta, Folata, Vela) where they fit. tests/anaheim-neon.mjs checks the list against a deny-list.
+// Rossini, Tempesta, Folata) where they fit; not the Vela E while the owner hasn't decided whether it is visible
+// (DECISIONS.md, Open). tests/anaheim-neon.mjs checks the list against a deny-list.
 import * as THREE from 'three';
 
 export const NEON = {
@@ -38,7 +39,7 @@ export const FASCIA: SignArt[] = [
   { text: 'LAVANDERÍA NEON', kind: 'fascia', colour: NEON.cyan, anim: 1 },
   { text: 'BOBA SATÉLITE', kind: 'fascia', colour: NEON.magenta },
   { text: 'FARMACIA 24', kind: 'fascia', colour: NEON.mint },
-  { text: 'KARAOKE LUCERO', kind: 'fascia', colour: NEON.purple },
+  { text: 'KARAOKE ESTRELLA', kind: 'fascia', colour: NEON.purple },
   { text: 'CINE MIRADOR', kind: 'fascia', colour: NEON.amber },
   { text: 'BYTE MERCADO', kind: 'fascia', colour: NEON.cyan },
   { text: 'MOTO RAYO', kind: 'fascia', colour: NEON.red },
@@ -46,11 +47,14 @@ export const FASCIA: SignArt[] = [
   { text: 'LIBROS VOLTIO', kind: 'fascia', colour: NEON.ice },
   { text: 'HOTEL SOL NUEVO', kind: 'fascia', colour: NEON.amber },
   { text: 'MERCADO NOCTURNO', kind: 'fascia', colour: NEON.magenta },
-  { text: 'VELA E CHARGE', kind: 'fascia', colour: NEON.purple },
+  { text: 'FOLATA GARAGE', kind: 'fascia', colour: NEON.purple },
   { text: 'ROSSINI MOTORS', kind: 'fascia', colour: NEON.red },
   { text: 'PARKING', kind: 'fascia', colour: NEON.ice, anim: 2 },
   { text: 'OPEN 24 HOURS  ·  ABIERTO  ·  ', kind: 'fascia', colour: NEON.mint, anim: 3 },
   { text: 'OC ULTRA', kind: 'fascia', colour: NEON.cyan },
+  // (the pylons' plain sub-signs, with PARKING and OPEN 24 HOURS above)
+  { text: 'ABIERTO  ·  OPEN', kind: 'fascia', colour: NEON.red, anim: 1 },
+  { text: 'OPEN LATE', kind: 'fascia', colour: NEON.ice },
 ];
 // Blade signs: one word, stacked, readable top to bottom from either side of the street.
 export const BLADES: SignArt[] = [
@@ -77,7 +81,7 @@ export const BOARDS: SignArt[] = [
   { text: 'TEMPESTA', sub: 'FEEL THE STORM', kind: 'board', colour: NEON.amber, second: NEON.red },
   { text: 'FOLATA', sub: 'CITY SPRINT', kind: 'board', colour: NEON.mint, second: NEON.cyan },
   { text: 'ROSSINI GT', sub: 'BUILT FOR THE COAST', kind: 'board', colour: NEON.red, second: NEON.amber },
-  { text: 'VELA E', sub: 'SILENT  ·  ELECTRIC', kind: 'board', colour: NEON.purple, second: NEON.ice },
+  { text: 'OC PURSUIT', sub: 'OUTRUN THE NIGHT', kind: 'board', colour: NEON.purple, second: NEON.ice },
   { text: 'HOLO-GYM IMPULSO', sub: 'OPEN 24H', kind: 'board', colour: NEON.mint, second: NEON.purple, holo: true },
   { text: 'CLINICA ALBA', sub: 'URGENCIAS 24H', kind: 'board', colour: NEON.cyan, second: NEON.ice, holo: true },
   { text: 'ARCADE ANTARES', sub: 'PLAY ALL NIGHT', kind: 'board', colour: NEON.magenta, second: NEON.purple, holo: true },
@@ -228,6 +232,14 @@ export class NeonSigns {
   readonly streak = { value: 0 };
   readonly flat = { value: 0 };
   count = 0; glintCount = 0;
+  // The approach preview's cut (RampView.cut) puts its clipping plane on the district's materials that are visible
+  // when the preview starts. The signs and the streaks can be hidden then (by day, or before any streak is in range),
+  // so before each draw they take the tiles' planes (District sets the source), whatever they were at the cut.
+  clipFrom: (() => THREE.Plane[] | null) | null = null;
+  private follow(m: THREE.Material) {
+    const p = this.clipFrom?.() ?? null;
+    if (m.clippingPlanes !== p) m.clippingPlanes = p;
+  }
 
   constructor(dusk:{value:number}, clock:{value:number}, motion:{value:number}, retro:{value:number} = { value: 0 }) {
     this.atlas = new THREE.CanvasTexture(neonCanvas());
@@ -249,7 +261,8 @@ export class NeonSigns {
           signUv.x = vSignAnim.z + clamp(signLocal, 0.004, 0.996) * vSignAnim.w;
         } else if (vSignAnim.x > 1.5) {
           signOn = signLocal < 0.27 && signMotion > 0.5 ? step(0.45, fract(t * 1.1 + vSignAnim.y)) : 1.;
-        } else if (vSignAnim.x > 0.5) {
+        } else if (vSignAnim.x > 0.5 && signMotion > 0.5) {
+          // (a flicker: with motion off, reduced motion or a stepped-down governor, the sign stays fully lit)
           float burst = step(0.88, fract(t * 0.09 + vSignAnim.y * 3.7));
           signOn = 1. - 0.8 * burst * step(fract(sin(floor(t * 13. + vSignAnim.y * 50.) * 12.9898) * 43758.5453), 0.5);
         }
@@ -279,6 +292,7 @@ export class NeonSigns {
         uniform vec3 camLocal;
         attribute vec2 corner; attribute vec3 tint; attribute vec3 size;
         varying vec3 vTint; varying vec2 vCorner; varying float vFade, vLen, vSeed;
+        #include <clipping_planes_pars_vertex>
         void main() {
           vec2 toCam = camLocal.xz - position.xz;
           float dist = length(toCam);
@@ -296,35 +310,43 @@ export class NeonSigns {
           // the top of the view (a gate or a lamp overhead: a streak with no light above it reads as a stain).
           float rise = (size.z - camLocal.y) / max(dist, 0.5);
           vFade = (1. - smoothstep(70., 140., dist)) * smoothstep(3., 10., dist) * (1. - smoothstep(0.45, 0.75, rise));
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(p.x, position.y, p.y, 1.);
+          vec4 mvPosition = modelViewMatrix * vec4(p.x, position.y, p.y, 1.);
+          gl_Position = projectionMatrix * mvPosition;
+          // (the approach preview's cut: RampView puts a clipping plane on every material in the district)
+          #include <clipping_planes_vertex>
         }`,
       fragmentShader: `
         uniform float strength, stepped;
         varying vec3 vTint; varying vec2 vCorner; varying float vFade, vLen, vSeed;
+        #include <clipping_planes_pars_fragment>
         void main() {
+          #include <clipping_planes_fragment>
           float x = vCorner.x, t = vCorner.y;
           float across = 1. - x * x; across *= across;
           // Bright just off the foot, then a long tail toward the viewer, broken by the water's ripples.
           float along = smoothstep(0., 0.06, t) * (1. - smoothstep(0.35, 1., t)) * (1. - 0.35 * t);
           float ripple = 0.72 + 0.28 * sin(t * vLen * 2.3 + vSeed);
           float a = across * along * ripple * vFade * strength;
-          // Retro: flat bars with hard edges in three steps, broken into dashes (the water's ripples, as pixels).
+          // Retro: a solid flat bar with hard edges, narrowing and fading toward the viewer in three steps (a pixel
+          // gradient, soft in contrast: never dashed, so it can't read as a lane line or a crosswalk).
           if (stepped > 0.5) {
-            float bar = step(abs(x), 0.5) * step(0.38, fract(t * vLen * 0.28 + vSeed));
-            a = bar * floor(along * vFade * strength * 3. + 0.25) / 3. * 0.7;
+            float band = floor(min(t, 0.999) * 3.), wide = 0.55 - 0.13 * band;
+            a = step(abs(x), wide) * floor(along * vFade * strength * 3. + 0.25) / 3. * 0.42;
           }
           gl_FragColor = vec4(vTint * a * 1.7, 1.);
         }`,
       // (two-sided: the quad turns to the camera in the plane of the road, so from above it can face either way)
       side: THREE.DoubleSide, transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending,
-      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, toneMapped: true, fog: false,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, toneMapped: true, fog: false, clipping: true,
     });
     glint.name = 'anaheim-wet-streaks';
     this.glints = new THREE.Mesh(new THREE.BufferGeometry(), glint);
     this.glints.frustumCulled = false;
     this.glints.renderOrder = 2;
     this.glints.name = 'anaheim-wet-streaks';
+    this.mesh.onBeforeRender = () => this.follow(this.mesh.material as THREE.Material);
     this.glints.onBeforeRender = (_r, _s, camera) => {
+      this.follow(this.glints.material);
       this.inv.copy(this.glints.matrixWorld).invert();
       this.cam.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(this.inv);
     };

@@ -3,7 +3,7 @@ import rows from '../../data/anaheim/footprints.json';
 import type { StreetGraph } from './StreetGraph';
 import type { Batch } from './StreetMesh';
 import type { Banner } from './Banners';
-import { parapet, storefront } from './Shopfronts';
+import { fascia, parapet, storefront } from './Shopfronts';
 import { blade, boardFor, cornerTube, crown, fasciaFor, litWindow, look as cyber, sign } from './Cyber';
 
 // tools/anaheim/footprints.mjs selects visible lots already carried by the
@@ -138,15 +138,17 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []
     const span=half-Math.min(0.65,half*0.13), lit=(seed+i)%3===0;
     if (main && returning) parapet(b,cx,cz,dz,-dx,span,h,top,seed,trim);
     if (shop && (main || corner)) storefront(signs,cx,cz,dz,-dx,span,Math.min(h,step+.85),seed+i);
-    if (shop && main && span>=2.4) blade(b.neon,b.glints,cy,cx,cz,dz,-dx,(cy.hash&1 ? 1 : -1)*(span-0.45),h);
     // Hotels' names on their roofs, other low and mid roofs now and then; a holographic panel or (on the tallest)
-    // the game's own billboard on the edge after the front.
-    if (main && !pitched && top<14 && look!==DECK && w>=6 && (look===HOTEL ? cy.hash%2===0 : (cy.hash>>>10)%4<(near ? 2 : 1))) {
+    // the game's own billboard on the edge after the front. A shop's blade sign stays under a roof sign.
+    const roofSign = main && !pitched && top<14 && look!==DECK && w>=6 && (look===HOTEL ? cy.hash%2===0 : (cy.hash>>>10)%4<(near ? 2 : 1));
+    if (shop && main && span>=2.4) blade(b.neon,b.glints,cy,cx,cz,dz,-dx,(cy.hash&1 ? 1 : -1)*(span-0.45),h,half,
+      fascia(span,Math.min(h,step+.85)),roofSign ? top+0.05 : Infinity);
+    if (roofSign) {
       const sw=Math.min(7.5,w*0.7), t=sw/4;
       sign(b.neon,b.glints,cx-dz*0.5,cz+dx*0.5,Math.atan2(dz,-dx),top+0.18+t/2,sw,t,fasciaFor(cy,look===HOTEL),true,cy.phase,near,2.9);
     }
-    if (i===(front+1)%p.length && !main && w>=6 && look!==HOUSE && look!==DECK && (top>=20 || (top>=9 && cy.hash%2===0))) {
-      const holo=top<20, sw=Math.min(holo ? 6 : 14,w*(holo ? 0.55 : 0.75)), t=sw/2;
+    if (i===(front+1)%p.length && !main && w>=6 && look!==HOUSE && look!==DECK && (top>=16 || (top>=9 && cy.hash%2===0))) {
+      const holo=top<16, sw=Math.min(holo ? 6 : 14,w*(holo ? 0.55 : 0.75)), t=sw/2;
       sign(b.neon,b.glints,cx+dz*0.14,cz-dx*0.14,Math.atan2(dz,-dx),h-t/2-(holo ? 1.6 : 0.9),sw,t,boardFor(cy,holo),false,cy.phase,near,3);
     }
     const lintel=look===HOUSE ? 0x664638 : trim;
@@ -176,19 +178,19 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []
     if (look===HOUSE) {
       if (!main) {
         panel(-1.2,1.2,0.86,Math.min(2.22,h-0.46),lit ? -0x385965 : 0x385965);
-        b.glazing(2.4,seed+i);
+        b.glazing(2.4,seed+i,true);
         continue;
       }
       const bay=Math.min(1.12,span*0.18);
       for (const u of [-span*0.59,span*0.59]) {
         panel(u-bay,u+bay,0.85,Math.min(2.22,h-0.46),u<0&&lit ? -0x385965 : 0x385965);
-        b.glazing(bay*2,seed+i);
+        b.glazing(bay*2,seed+i,true);
       }
       panel(-0.62,0.62,-0.08,2.25,accent);
       b.near(()=>panel(-1.35,1.35,2.26,2.62,tile[seed%tile.length],0.92,0.045));
       for (let j=1;j<floors;j++) {
         panel(-span*0.64,span*0.64,j*step+0.78,(j+1)*step-0.5,0x435960);
-        b.glazing(span*1.28,seed+j);
+        b.glazing(span*1.28,seed+j,true);
       }
       continue;
     }
@@ -203,7 +205,7 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []
       const inset=look===OFFICE ? 0.23 : j>0 ? 0.83 : 0.35;
       const cap=look===OFFICE ? 0.24 : Math.max(0.46,step-3.25);
       panel(-span,span,y+inset,y+step-cap,light ? -glass : glass);
-      b.glazing(span*2,seed+i+j);
+      b.glazing(span*2,seed+i+j,true);
       if (shop && !j) b.tone(1.45,1.45,1.1,1.1);
       else if (main && j===0) b.tone(1,1,0.66,0.66);
       if (j && main && (look===HOTEL || look===FLATS)) {
@@ -224,7 +226,7 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []
     }
     if (look===SHOP && floors===1 && h>5.4) {
       panel(-span,span,h-1.85,h-0.84,0x486366);
-      b.glazing(span*2,seed+i);
+      b.glazing(span*2,seed+i,true);
     }
     if (corner) {
       b.near(()=>{
@@ -246,7 +248,7 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []
         b.near(()=>{
           const door=Math.min(width*0.83,1.16);
           panel(u-door,u+door,0.015,y-0.13,0x294956,0.16);
-          b.glazing(6.7,seed+j); // two narrower door leaves
+          b.glazing(6.7,seed+j,true); // two narrower door leaves
           b.tone(1,1,0.45,0.45);
           const colour=look===SHOP ? canvas[(seed+j)%canvas.length] : accent;
           const rise=shop ? .24 : district===0 ? 0.55 : district===1 ? 0.33 : 0.17;

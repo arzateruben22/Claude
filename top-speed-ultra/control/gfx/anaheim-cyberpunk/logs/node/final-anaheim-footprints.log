@@ -1,4 +1,3 @@
-$ node tests/anaheim-footprints.mjs
 PASS {
   lots: 566,
   irregular: 457,
@@ -18,4 +17,3 @@ PASS {
   margin: 2.3947996472522615,
   bytes: 48924
 }
-exit=0 secs=2

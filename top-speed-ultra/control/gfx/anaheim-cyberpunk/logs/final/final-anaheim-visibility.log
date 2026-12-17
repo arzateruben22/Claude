@@ -1,4 +1,5 @@
-$ node tests/anaheim-visibility.mjs /tmp/claude-0/s/578810119474/scratchpad/final/top-speed-ultra.html
+$ node tests/anaheim-visibility.mjs /tmp/claude-0/s/578810119474/scratchpad/acr/b4.html
+(started 2026-12-16 20:28 PST)
 {
   total: 23,
   front: 15,
@@ -9,4 +10,3 @@ $ node tests/anaheim-visibility.mjs /tmp/claude-0/s/578810119474/scratchpad/fina
   highway: true
 }
 PASS forward, rear, simulation, pursuit and freeway
-exit=0 secs=29

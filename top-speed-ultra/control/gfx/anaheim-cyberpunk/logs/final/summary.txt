@@ -1,11 +1,11 @@
-final-anaheim-budget exit=0 secs=96
-final-overlap-budget exit=0 secs=84
-final-phone-budget exit=0 secs=42
-final-anaheim-evening exit=0 secs=1
-final-anaheim-visibility exit=0 secs=29
-final-anaheim-park exit=0 secs=57
-final-anaheim-park-staged exit=0 secs=73
-final-transitions exit=1 secs=17
-final-regression-render exit=1 secs=836
-final-regression-phone exit=0 secs=877
-DONE
+final-shoot exit=0 secs=510
+final-shoot-more exit=1 secs=154
+start-shoot-more exit=1 secs=147
+final-anaheim-neon exit=0 secs=343
+final-anaheim-budget exit=0 secs=88
+final-overlap-budget exit=0 secs=90
+final-phone-budget exit=0 secs=49
+final-anaheim-park exit=0 secs=58
+final-anaheim-park-staged exit=0 secs=72
+final-transitions exit=1 secs=18
+final-anaheim-visibility exit=0 secs=23

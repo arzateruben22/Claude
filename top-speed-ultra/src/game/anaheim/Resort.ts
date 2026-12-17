@@ -79,7 +79,7 @@ function wing(b:Batch,x:number,z:number,h:number,w:number,floors:number,park=fal
     } else {
       const glass=i%3?0x3b6c8a:0x2c4d66;
       face(i%3===1?glass:-glass,-r+.8,r-.8,level,level+2.66,d+.1);
-      b.glazing(w-1.6,phase+i);
+      b.glazing(w-1.6,phase+i,true);
       face(limestone,-r,r,level+2.67,level+3.05,d+.08,d+.63);
     }
   }
@@ -118,7 +118,7 @@ function plaza(b:Batch,x:number,z:number,h:number) {
   b.pad(x,z,41,32,h,0xcfb389);
   face(0x423633,-16,16,-.1,5.4,-4.1);
   face(-0x2a5560,-15.4,15.4,.22,4.3,-4);
-  b.glazing(30.8,7);
+  b.glazing(30.8,7,true);
   for (const u of [-14,-8,0,8,14]) {
     face(limestone,u-.33,u+.33,-.12,4.45,2.2);
     face(bronze,u-.16,u+.16,.14,4.4,2.23);

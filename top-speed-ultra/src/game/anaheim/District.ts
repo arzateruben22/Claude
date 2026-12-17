@@ -83,7 +83,17 @@ export class District {
     this.neon = typeof document !== 'undefined' ? new NeonSigns(this.look.dusk,this.look.clock,this.look.motion,this.look.retro) : null;
     this.group.matrixAutoUpdate = false;
     if (this.lights) this.group.add(this.lights.group,this.walkers.mesh);
-    if (this.neon) this.group.add(this.neon.group);
+    if (this.neon) {
+      this.group.add(this.neon.group);
+      // (the approach preview's cut, as on the tiles: Neon.follow)
+      this.neon.clipFrom = () => {
+        for (const mesh of this.active.values()) {
+          const planes = (mesh.material as THREE.Material).clippingPlanes;
+          if (planes?.length) return planes;
+        }
+        return null;
+      };
+    }
   }
   readonly night = { value:0 };
   readonly detail = { value:false };

@@ -1,0 +1,17 @@
+$ node control/gfx/anaheim-cyberpunk/scripts/shoot.mjs /tmp/claude-0/s/578810119474/scratchpad/acr/b4.html control/gfx/anaheim-cyberpunk/final final --only=more
+(started 2026-12-16 20:11 PST)
+final-dusk-lincoln-sunset-ultra.jpg {"calls":309,"tris":667644,"gpu":481.4,"tex":316.8,"buf":14.9,"road":"East Lincoln Avenue","x":-7715,"z":-12917,"tiles":25}
+final-towers-lincoln-night-ultra.jpg {"calls":310,"tris":660010,"gpu":480.8,"tex":316.8,"buf":14.2,"road":"West Lincoln Avenue","x":-8540,"z":-12568,"tiles":25}
+final-towers-statecollege-night-ultra.jpg {"calls":299,"tris":661485,"gpu":480.2,"tex":316.8,"buf":13.6,"road":"South State College Boulevard","x":-5490,"z":-8151,"tiles":25}
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+page.evaluate: Error: no signalled approach within 150 m of the junction spot
+    at eval (eval at evaluate (:290:30), <anonymous>:19:24)
+    at UtilityScript.evaluate (<anonymous>:292:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+    at shot (/home/user/Claude/.claude/worktrees/wf_7a10b575-eca-1/top-speed-ultra/control/gfx/anaheim-cyberpunk/scripts/shoot.mjs:76:14)
+    at /home/user/Claude/.claude/worktrees/wf_7a10b575-eca-1/top-speed-ultra/control/gfx/anaheim-cyberpunk/scripts/shoot.mjs:126:29
+
+Node.js v22.23.5

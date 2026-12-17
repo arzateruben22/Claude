@@ -65,7 +65,7 @@ Shops and services (fascia, blade, rooftop and holo formats):
 13. LAVANDERIA NEON (laundromat)
 14. BOBA SATELITE (bubble tea)
 15. FARMACIA 24 (pharmacy)
-16. KARAOKE LUCERO (karaoke)
+16. KARAOKE ESTRELLA (karaoke; KARAOKE LUCERO until the 2026-12-16 evening review, as Lucero is a real singer's name)
 17. CINE MIRADOR (cinema)
 18. BYTE MERCADO (electronics market)
 19. MOTO RAYO (motorbike repair)
@@ -73,14 +73,22 @@ Shops and services (fascia, blade, rooftop and holo formats):
 21. LIBROS VOLTIO (bookshop)
 22. HOTEL SOL NUEVO (hotel)
 23. PARKING with a blinking arrow; OPEN 24 HOURS as a scrolling strip
+24. FOLATA GARAGE (car service; VELA E CHARGE until the 2026-12-16 evening review)
+25. Service sub-signs for the roadside pylons: ABIERTO · OPEN (flickers) and OPEN LATE
 
-The game's own: OC ULTRA, ROSSINI GT and ROSSINI MOTORS, TEMPESTA, FOLATA, VELA E and VELA E CHARGE (big billboards
-on tall buildings and the overhead street neon).
+The game's own: OC ULTRA, ROSSINI GT and ROSSINI MOTORS, TEMPESTA, FOLATA and OC PURSUIT ("OUTRUN THE NIGHT") on big
+billboards on tall buildings (16 m and up) and on the overhead street neon. Never on a roadside pylon under a shop's
+name: a pylon pairs its shop with a matching holo board or a service sign. The Vela E is held back from every sign
+until the owner decides whether it is visible (`owner-refs/DECISIONS.md`, Open); its board became OC PURSUIT.
 
 Formats: shop fascias stay as they are (the four existing names on the old atlas); new blade signs on shopfronts,
 rooftop neon on low and mid roofs, holographic wall panels on mid and tall walls, billboards on the tallest, and
 overhead street-crossing neon gates on two main corridors (Lincoln Avenue downtown and Harbor Boulevard), 7.4 m clear
-under the board, away from junction signals and ramp gantries.
+under the board, away from junction signals and ramp gantries. (Built: State College Boulevard too. The 2026-12-16
+evening review found posts standing in the opposing lanes; now each post stands at least 0.5 m off every road's paved width,
+and a divided road gets one gate across both carriageways, with a median post only where the median is wide enough.)
+Blade signs hang above the shop's name when they fit under the roof and any roof sign, otherwise past the name's
+end, otherwise not at all.
 
 Material: Lambert with the atlas (lit by the sun by day: plain paint), plus an emissive term from the night uniform
 (about 0.08 by day, about 1.9 at night on Ultra so the text blooms softly, flat on Retro). The tests check every name
@@ -113,5 +121,7 @@ untouched (Environment's grip changes only in simulated rain).
 ## Untouched
 
 Vega & Vinnie's (Claudina.ts), the Diamond lot (Lot57.ts, VenueLots.ts) and the cantina keep their own buildings and
-signs exactly (neighbours may glow). Street signals, ramp gantries, street-name and direction signs, roads,
+signs exactly (neighbours may glow). Their windows keep the old glass (the district's glazing carries its own tag,
+paving code 7, and only that gets the cool tint and sheen), and their grounds, car park aisles and lamps stay dry: no
+wet darkening and no streaks. Street signals, ramp gantries, street-name and direction signs, roads,
 collisions, traffic and the map attribution are unchanged. The freeway (Roads.ts) is unchanged.
