@@ -1,0 +1,40 @@
+$ node tests/anaheim-park.mjs /tmp/claude-0/s/578810119474/scratchpad/final/top-speed-ultra.html --staged
+Visiting lot57
+Street lot57 {
+  street: 'Lot 57',
+  metres: 44.82335566544134,
+  route: 'Diamond Boulevard',
+  traffic: 11,
+  speed: 4.926673652509626,
+  calls: 125,
+  triangles: 199266,
+  textures: 96
+}
+Door lot57 {
+  metres: 68.31872394153743,
+  left: 0.11296902230257387,
+  indoors: undefined,
+  frames: 21
+}
+lot57 {"blackouts":0,"fades":0,"surfaces":0,"caption":false,"sizes":0,"out":{"n":24,"drive":13,"walk":11,"held":0,"repeated":0,"covered":0,"min":10.65,"travel":538},"back":{"n":24,"drive":15,"walk":9,"held":0,"repeated":0,"covered":0,"min":10.34,"travel":575.9}}
+PASS lot57 park in place, walk and Drive at -5100.045, -8320.812, 1.496
+Visiting stoppage
+Street stoppage {
+  street: 'South Claudina Way',
+  metres: 53.46719347211803,
+  route: "Vega & Vinnie's",
+  traffic: 12,
+  speed: 4.955046194385155,
+  calls: 126,
+  triangles: 210209,
+  textures: 77
+}
+Door stoppage {
+  metres: 50.01790457426161,
+  left: 0.11360017605660767,
+  indoors: true,
+  frames: 20
+}
+stoppage {"blackouts":0,"fades":0,"surfaces":0,"caption":false,"sizes":0,"out":{"n":26,"drive":15,"walk":11,"held":0,"repeated":0,"covered":0,"min":16.51,"travel":663.5},"back":{"n":24,"drive":15,"walk":9,"held":0,"repeated":0,"covered":0,"min":16.32,"travel":661}}
+PASS stoppage park in place, walk and Drive at -6598.031, -9379.522, -0.066
+exit=0 secs=73

@@ -1,0 +1,16 @@
+PASS names and district {
+  names: 25,
+  texts: 56,
+  tiles: 860,
+  signs: 9884,
+  glints: 11776,
+  perTileMax: 50,
+  windowMax: 648,
+  kinds: { fascia: 3350, blade: 4378, board: 1255, holo: 901 },
+  gates: 250,
+  tubes: 148552,
+  crowns: 1980,
+  curtain: 2592
+}
+PASS in the game {"ultra":{"day":{"dusk":0,"wet":0,"envWet":0,"streak":0,"streaksDrawn":false,"signs":636,"signsDrawn":true,"glints":648,"motion":1,"extras":true,"retro":0,"flat":0,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6},"dayDiff":{"mean":0.8204370440421508,"lit":0,"moving":19,"blocks":3720},"sunset":{"dusk":0.6338811602112895,"wet":0.5387989861795961,"envWet":0,"streak":0.3415345264801889,"streaksDrawn":true,"signs":636,"signsDrawn":true,"glints":648,"motion":1,"extras":true,"retro":0,"flat":0,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6},"night":{"dusk":1,"wet":0.85,"envWet":0,"streak":0.85,"streaksDrawn":true,"signs":636,"signsDrawn":true,"glints":648,"motion":1,"extras":true,"retro":0,"flat":0,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6},"nightDiff":{"mean":19.53431446731235,"lit":502,"moving":3,"blocks":3720},"rainNight":{"dusk":1,"wet":1,"envWet":1,"streak":1,"streaksDrawn":true,"signs":636,"signsDrawn":true,"glints":648,"motion":1,"extras":true,"retro":0,"flat":0,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6},"rainDay":{"dusk":0,"wet":1,"envWet":1,"streak":0,"streaksDrawn":false,"signs":636,"signsDrawn":true,"glints":648,"motion":1,"extras":true,"retro":0,"flat":0,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6},"governor":{"extras":false,"motion":0,"streaksDrawn":false}},"retro":{"day":{"dusk":0,"wet":0,"envWet":0,"streak":0,"streaksDrawn":false,"signs":636,"signsDrawn":true,"glints":648,"motion":0,"extras":true,"retro":1,"flat":1,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6},"dayDiff":{"mean":0.3009152032632743,"lit":0,"moving":104,"blocks":3720},"sunset":{"dusk":0.6338811602112895,"wet":0.5387989861795961,"envWet":0,"streak":0.3415345264801889,"streaksDrawn":true,"signs":636,"signsDrawn":true,"glints":648,"motion":0,"extras":true,"retro":1,"flat":1,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6},"night":{"dusk":1,"wet":0.85,"envWet":0,"streak":0.85,"streaksDrawn":true,"signs":636,"signsDrawn":true,"glints":648,"motion":0,"extras":true,"retro":1,"flat":1,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6},"nightDiff":{"mean":4.907018649193549,"lit":92,"moving":0,"blocks":3720},"rainNight":{"dusk":1,"wet":1,"envWet":1,"streak":1,"streaksDrawn":true,"signs":636,"signsDrawn":true,"glints":648,"motion":0,"extras":true,"retro":1,"flat":1,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6},"rainDay":{"dusk":0,"wet":1,"envWet":1,"streak":0,"streaksDrawn":false,"signs":636,"signsDrawn":true,"glints":648,"motion":0,"extras":true,"retro":1,"flat":1,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6}}}
+exit=0

@@ -1,0 +1,21 @@
+$ node tests/anaheim-footprints.mjs
+PASS {
+  lots: 566,
+  irregular: 457,
+  styles: {
+    retail: 238,
+    hotel: 27,
+    apartments: 73,
+    office: 29,
+    parking: 27,
+    house: 172
+  },
+  pitched: 162,
+  lit: 492,
+  crowns: 41,
+  triangles: 35403,
+  skipped: 0,
+  margin: 2.3947996472522615,
+  bytes: 48924
+}
+exit=0 secs=2

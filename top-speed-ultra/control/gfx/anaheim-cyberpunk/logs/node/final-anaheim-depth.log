@@ -1,0 +1,4 @@
+$ node tests/anaheim-depth.mjs
+current { lots: 7960, vertices: 743229, triangles: 371383, nearOnly: 138248 } { doors: 7299, jambs: 4992, canopies: 9288 }
+PASS facade geometry
+exit=0 secs=0

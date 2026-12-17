@@ -1,0 +1,12 @@
+$ node tests/anaheim-visibility.mjs /tmp/claude-0/s/578810119474/scratchpad/final/top-speed-ultra.html
+{
+  total: 23,
+  front: 15,
+  rear: 16,
+  either: 23,
+  same: true,
+  pursuit: true,
+  highway: true
+}
+PASS forward, rear, simulation, pursuit and freeway
+exit=0 secs=29
