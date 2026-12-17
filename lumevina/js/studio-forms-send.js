@@ -144,6 +144,15 @@
       : "Never signed";
   };
 
+  /* a signed form's answers, flagged ones marked, with add-ons and the signature (the chart and a visit's Forms use it) */
+  var answersHtml = function (r) {
+    var fl = r.flags && r.flags.length ? r.flags : null, flagIds = fl ? fl.map(function (x) { return x.id; }) : [];
+    return '<dl class="sf-ans">' + window.LumevinaShownAnswers(r).filter(function (q) { return q.type !== "heading"; }).map(function (q) { var a = (r.answers || {})[q.id], hit = flagIds.indexOf(q.id) !== -1;
+      return "<dt" + (hit ? ' class="is-flag"' : "") + ">" + (hit ? "⚑ " : "") + esc(q.type === "initials" ? "Initialed: " + q.label : q.label) + "</dt><dd>" + esc(a === true ? "Agreed" : a === false ? "No" : Array.isArray(a) ? a.join(", ") : a || "—") + "</dd>"; }).join("") +
+      ((r.addons || []).length ? "<dt>Add-ons for this visit</dt><dd>" + r.addons.map(function (a) { return esc(a.name) + " ($" + esc(a.price) + "): " + (a.consent ? "consented, initials " + esc(a.initials || "") : "declined"); }).join("<br>") + "</dd>" : "") +
+      (r.signature_png ? '<dt>Signature</dt><dd><img src="' + esc(r.signature_png) + '" alt="Signature of ' + esc(r.signed_name || "") + '" class="sf-sig"></dd>' : "") + "</dl>";
+  };
+
   /* ── the checklist ── */
   var picker = function (box, c, services, onDone, visit) {
     visit = visit || {};
@@ -237,7 +246,62 @@
     }, function () { box.innerHTML = '<p class="ch-none">Couldn’t load their forms just now.</p>'; });
   };
 
-  /* the appointment's Forms button: the checklist in a sheet, with that visit's services */
+  /* Dec 17 2026 (Evelyn): the appointment's Forms button used to open the send-a-form checklist, so what a client had
+     filled in was never in front of her before work. Now it opens THIS VISIT's forms: a one-line status, each signed
+     form with its flagged answers up top ("See all answers" for the rest, her review under it), what's still needed with
+     one button to send it, and the old checklist behind "Send a different form". */
+  var visitView = function (body, c, services, when, booking) {
+    body.innerHTML = '<p class="ch-none">Loading their forms…</p>';
+    var mk = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    api.list(c).then(function (data) {
+      var resps = data[1], st = standing(data);
+      var needed = {}; (services || []).forEach(function (sid) { ST.formsFor(sid).forEach(function (f) { needed[f.id] = 1; }); });
+      var here = function (r) { return !!((booking && (r.booking_id === booking || r.for_booking === booking)) || (when && r.for_date && String(r.for_date) === String(when))); };
+      var picked = {}, shown = [];
+      resps.filter(here).forEach(function (r) { if (!picked[r.form_id]) { picked[r.form_id] = "here"; shown.push(r); } });          /* signed for THIS visit */
+      resps.forEach(function (r) { if (!picked[r.form_id] && needed[r.form_id]) { picked[r.form_id] = "before"; shown.push(r); } });  /* newest earlier copy of a form that goes with it */
+      var flagged = function (r) { return !!(r.flags && r.flags.length && !r.reviewed_at); };
+      shown = shown.map(function (r, i) { return [r, i]; }).sort(function (x, y) { return (flagged(y[0]) ? 1 : 0) - (flagged(x[0]) ? 1 : 0) || x[1] - y[1]; }).map(function (x) { return x[0]; });
+      var missing = ST.forms().filter(function (f) { return ST.isLive(f) && needed[f.id] && !f.declinable && (!picked[f.id] || (f.everyVisit && picked[f.id] !== "here" && (booking || when))); });
+      var unrev = shown.filter(flagged).length, f1 = first(c.name) || "They";
+      var banner = unrev ? ["is-flag", "⚑ " + unrev + (unrev === 1 ? " form has" : " forms have") + " answers to review before treating"]
+        : missing.length ? ["is-wait", "Waiting on " + missing.length + (missing.length === 1 ? " form" : " forms") + " from " + f1]
+        : shown.length ? ["is-ok", "✓ All signed. Nothing flagged."]
+        : ["is-none", "No forms go with this visit."];
+      body.innerHTML = '<p class="sv-banner ' + banner[0] + '">' + esc(banner[1]) + "</p>" +
+        (shown.length ? '<ul class="sv-list">' + shown.map(function (r, i) {
+          var fl = r.flags && r.flags.length ? r.flags : null, old = ST.form(r.form_id) && (Number(r.form_version) || 1) < (Number(ST.form(r.form_id).version) || 1);
+          return '<li class="sv-card' + (flagged(r) ? " is-flag" : "") + '"><div class="sv-head"><b>' + esc(r.form_title) + "</b><span>Signed " + esc(day(r.signed_at)) + (r.signed_name ? " by " + esc(r.signed_name) : "") +
+            (picked[r.form_id] === "here" ? "" : " · from an earlier visit") + (old ? " · older version" : "") + "</span></div>" +
+            flagBox(r, resps.indexOf(r)) + '<button type="button" class="sv-more" data-i="' + i + '" aria-expanded="false">See all answers</button><div class="sv-detail" hidden></div></li>';
+        }).join("") + "</ul>" : "") +
+        (missing.length ? '<p class="sv-sub">Still needed</p><ul class="sv-need">' + missing.map(function (f) { return "<li><b>" + esc(f.title) + "</b><span>" + esc(stateLine(st[f.id])) + "</span></li>"; }).join("") + "</ul>" +
+          '<button type="button" class="ch-btn sv-send">Send ' + esc(missing.length === 1 ? "this form" : "these " + missing.length + " forms") + " to " + esc(f1 === "They" ? "them" : f1) + "</button>" : "") +
+        '<button type="button" class="ch-link sv-other">Send a different form</button><div class="sv-pick" hidden></div>';
+      var pick = body.querySelector(".sv-pick"), openPick = function () {
+        pick.hidden = false;
+        picker(pick, c, services, function () { pick.hidden = true; visitView(body, c, services, when, booking); }, { booking: booking || null, date: when || null });
+        pick.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      };
+      var send = body.querySelector(".sv-send"); if (send) send.onclick = openPick;
+      body.querySelector(".sv-other").onclick = openPick;
+      body.onclick = function (e) {
+        var rb = e.target.closest("button"); if (!rb || rb.closest(".sv-pick")) return;
+        if (rb.classList.contains("sf-reviewed")) {
+          var rr = resps[+rb.getAttribute("data-r")]; rb.disabled = true;
+          api.review(rr).then(function (j) { rr.reviewed_at = j.reviewed_at || new Date().toISOString(); toast("Marked reviewed."); document.dispatchEvent(new CustomEvent("lumevina:forms-changed")); visitView(body, c, services, when, booking); },
+            function () { rb.disabled = false; toast("Couldn’t save that just now."); });
+          return;
+        }
+        if (rb.classList.contains("sv-more")) {
+          var card = rb.closest(".sv-card"), det = card.querySelector(".sv-detail"), r2 = shown[+rb.getAttribute("data-i")], opening = det.hidden;
+          if (opening && !det.firstChild) { det.innerHTML = answersHtml(r2); det.appendChild(reviewBox(r2, function () { visitView(body, c, services, when, booking); document.dispatchEvent(new CustomEvent("lumevina:forms-changed")); })); }
+          det.hidden = !opening; rb.setAttribute("aria-expanded", String(opening)); rb.textContent = opening ? "Hide answers" : "See all answers";
+        }
+      };
+    }, function () { body.innerHTML = '<p class="ch-none">Couldn’t load their forms just now.</p>'; });
+  };
+
   var sheet = function (c, services, when, booking) {
     var back = document.createElement("div"), sh = document.createElement("div");
     back.className = "fp-back"; sh.className = "fp-box sf-sheet"; sh.setAttribute("role", "dialog"); sh.setAttribute("aria-modal", "true"); sh.tabIndex = -1;
@@ -245,7 +309,7 @@
     var close = function () { back.remove(); sh.remove(); };
     back.addEventListener("click", close); sh.querySelector(".fp-x").addEventListener("click", close);
     document.body.append(back, sh); sh.focus();
-    picker(sh.querySelector(".sf-body"), c, services, function () { close(); }, { booking: booking || null, date: when || null });
+    visitView(sh.querySelector(".sf-body"), c, services, when, booking);
   };
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest(".ap-forms"); if (!b) return;
@@ -285,10 +349,7 @@
         return '<li class="sf-done"><b>' + esc(r.form_title) + (old ? ' <em class="sf-tag is-old">older version</em>' : "") + (fl && !r.reviewed_at ? ' <em class="sf-tag is-flag">⚑ ' + fl.length + " to review</em>" : "") + '</b><span>Signed ' + esc(day(r.signed_at)) + (r.signed_name ? " by " + esc(r.signed_name) : "") + " · version " + esc(r.form_version || 1) + (r.for_date ? " · for the visit on " + esc(day(r.for_date + "T12:00:00")) : "") + "</span>" +
           flagBox(r, i) +
           '<button type="button" class="ch-link sf-view" data-i="' + i + '">' + (openResp === i ? "Hide" : "View") + "</button>" +
-          (openResp === i ? '<dl class="sf-ans">' + window.LumevinaShownAnswers(r).filter(function (q) { return q.type !== "heading"; }).map(function (q) { var a = (r.answers || {})[q.id], hit = flagIds.indexOf(q.id) !== -1;
-            return "<dt" + (hit ? ' class="is-flag"' : "") + ">" + (hit ? "⚑ " : "") + esc(q.type === "initials" ? "Initialed: " + q.label : q.label) + "</dt><dd>" + esc(a === true ? "Agreed" : a === false ? "No" : Array.isArray(a) ? a.join(", ") : a || "—") + "</dd>"; }).join("") +
-            ((r.addons || []).length ? "<dt>Add-ons for this visit</dt><dd>" + r.addons.map(function (a) { return esc(a.name) + " ($" + esc(a.price) + "): " + (a.consent ? "consented, initials " + esc(a.initials || "") : "declined"); }).join("<br>") + "</dd>" : "") +
-            (r.signature_png ? '<dt>Signature</dt><dd><img src="' + esc(r.signature_png) + '" alt="Signature of ' + esc(r.signed_name || "") + '" class="sf-sig"></dd>' : "") + "</dl>" : "") + "</li>";
+          (openResp === i ? answersHtml(r) : "") + "</li>";
       }).join("") + "</ul>" : '<p class="ch-none">Nothing signed yet. Forms they sign when booking show here too.</p>');
     if (picking) picker(box.querySelector(".sf-pick"), cur, [], function () { picking = false; refresh(); });
     /* the open signed copy: her review under it */
