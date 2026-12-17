@@ -56,7 +56,10 @@ function offer(p:Product,s:Ledger,now:number){
 }
 const packSizes=PRODUCTS.filter(p=>p.kind==='pack');
 const amount=(n:number)=>n.toLocaleString('en-US');
-const comingSoon=CONFIG.preview||IOS_APP;
+// Purchases show only where they can complete in test mode. The iPhone app sells through Apple, so it shows them only
+// with the sandbox cloud wallet active (only sandbox builds have one: the server verifies Apple's sandbox receipts);
+// otherwise a device could never reach StoreKit's sandbox sheet (review 2026-12-16). The public web preview never does.
+const checkoutClosed=()=>IOS_APP?!authority():CONFIG.preview;
 export function ProfileMedal(){
   const [,refresh]=useState(0);
   useEffect(()=>onUltra(()=>refresh(v=>v+1)),[]);
@@ -65,6 +68,7 @@ export function ProfileMedal(){
   return medal?<p className="ur-medal" data-pass-badge={id}><span aria-hidden="true" style={{color:medal.hex}}>◆</span> {medal.name} · California Nights</p>:null;
 }
 export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;game:Game;back:()=>void;signIn:()=>void}){
+  const comingSoon=checkoutClosed();
   const [,bump]=useState(0),[tab,setTab]=useState<Tab>(initial?.tab??'Tonight'),[focus,setFocus]=useState(initial?.item??''),
     [review,setReview]=useState<Review|null>(null),[busy,setBusy]=useState(false),[note,setNote]=useState(''),
     [agreed,agree]=useState(false),[parent,approve]=useState(false);

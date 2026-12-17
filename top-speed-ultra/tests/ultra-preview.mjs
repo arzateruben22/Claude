@@ -17,13 +17,14 @@ try {
         import {fresh,PASS,SEASON_START,ITEMS} from './src/ultra/rules';
         import {LOCAL_ULTRA} from './src/ultra/bridge';
         import {carFinish} from './src/ultra/finish';
+        import {setAuthority} from './src/ultra/authority';
         Date.now=()=>SEASON_START+86400000;
         const s=fresh(Date.now()), medal=PASS[1].free;
         s.owned.push(medal.id,'midnight_chrome');s.equipped.award=medal.id;s.equipped.paint='midnight_chrome';
         localStorage.setItem(LOCAL_ULTRA,JSON.stringify(s));
         localStorage.setItem('tsu.progress',JSON.stringify({miles:128,points:990}));
         startWallet();recordAge(1990,1,'US');
-        Object.assign(window,{wallet,submit,reloadWallet,carFinish,medal});
+        Object.assign(window,{wallet,submit,reloadWallet,carFinish,medal,setAuthority});
         createRoot(document.getElementById('app')).render(<><ProfileMedal/><Rewards game={{carId:'rossini-gt',profile:{p:{vehicles:[]}},previewFinish(){},closeReveal(){}}}/></>);
       `}});
     const p=await browser.newPage({viewport:{width:375,height:812}});
@@ -75,6 +76,15 @@ try {
     await p.getByRole('button',{name:/Get directly/}).evaluate(b=>b.click());
     await p.locator('[data-confirm]').evaluate(b=>b.click());
     await p.waitForFunction(()=>window.wallet().owned.includes('coastal_plate_frame'));
+    if(native){
+      // With the sandbox cloud wallet active the app shows its Apple sandbox checkout, so a device can reach StoreKit's
+      // sandbox sheet; signing back to the device wallet closes it again (review 2026-12-16).
+      await p.evaluate(()=>window.setAuthority({account:'test',policy:()=>({}),read:async()=>window.wallet(),price:async()=>null,submit:async()=>window.wallet()}));
+      await p.locator('.ur nav button').filter({hasText:'Wallet'}).evaluate(b=>b.click());
+      await p.waitForFunction(()=>document.querySelectorAll('[data-offer]').length>0);
+      await p.evaluate(()=>window.setAuthority(null));
+      await p.waitForFunction(()=>document.querySelectorAll('[data-offer]').length===0);
+    }
     console.log('PASS',native?'iPhone flags':'public web','accurate previews, pass badge, one-time 250 gems, Coming soon, spend earned gems');
     await p.close();
   }
