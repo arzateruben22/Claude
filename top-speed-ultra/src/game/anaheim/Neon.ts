@@ -216,7 +216,7 @@ export interface NeonSign {
 export interface Glint { x:number; z:number; colour:number; width:number; reach:number }
 
 const SIGN_VERT = 'attribute vec4 signAnim; varying vec4 vSignAnim;\n';
-const SIGN_FRAG = 'uniform float signNight, signClock, signMotion; varying vec4 vSignAnim;\n';
+const SIGN_FRAG = 'uniform float signDuskK, signClock, signMotion; varying vec4 vSignAnim;\n';
 export class NeonSigns {
   readonly group = new THREE.Group();
   private readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>;
@@ -228,14 +228,15 @@ export class NeonSigns {
   readonly flat = { value: 0 };
   count = 0; glintCount = 0;
 
-  constructor(night:{value:number}, clock:{value:number}, motion:{value:number}) {
+  constructor(dusk:{value:number}, clock:{value:number}, motion:{value:number}) {
     this.atlas = new THREE.CanvasTexture(neonCanvas());
     this.atlas.colorSpace = THREE.SRGBColorSpace;
     this.atlas.anisotropy = 4;
     const mat = new THREE.MeshLambertMaterial({ map: this.atlas });
     mat.name = 'anaheim-neon-signs';
+    mat.userData.retroKeepMap = true;     // Retro posterizes the atlas instead of flattening it (style.ts)
     mat.onBeforeCompile = shader => {
-      shader.uniforms.signNight = night; shader.uniforms.signClock = clock; shader.uniforms.signMotion = motion;
+      shader.uniforms.signDuskK = dusk; shader.uniforms.signClock = clock; shader.uniforms.signMotion = motion;
       shader.vertexShader = SIGN_VERT + shader.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n vSignAnim = signAnim;');
       shader.fragmentShader = SIGN_FRAG + shader.fragmentShader.replace('#include <map_fragment>', `
         // x kind (0 steady, 1 flicker, 2 blinking arrow, 3 scroll), y phase, z cell's left u, w cell's width in u.
@@ -257,9 +258,9 @@ export class NeonSigns {
           diffuseColor *= texture2D(map, signUv);
         #endif`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         // Plain paint by day (lit by the sun, a faint self-glow); a glowing sign from dusk.
-        float signDusk = smoothstep(0.08, 0.7, signNight);
+        float signDusk = signDuskK;
         #ifdef TOON
-          totalEmissiveRadiance += diffuseColor.rgb * signOn * (0.06 + 0.95 * signDusk);
+          totalEmissiveRadiance += diffuseColor.rgb * signOn * (0.06 + 0.7 * signDusk);
         #else
           totalEmissiveRadiance += diffuseColor.rgb * signOn * (0.06 + 1.75 * signDusk);
         #endif`);
@@ -275,28 +276,33 @@ export class NeonSigns {
       vertexShader: `
         uniform vec3 camLocal;
         attribute vec2 corner; attribute vec3 tint; attribute vec2 size;
-        varying vec3 vTint; varying vec2 vCorner; varying float vFade;
+        varying vec3 vTint; varying vec2 vCorner; varying float vFade, vLen, vSeed;
         void main() {
           vec2 toCam = camLocal.xz - position.xz;
           float dist = length(toCam);
           vec2 dir = toCam / max(dist, 0.001), side = vec2(-dir.y, dir.x);
-          float len = min(size.y, dist * 0.82);
-          vec2 p = position.xz + side * corner.x * size.x + dir * (corner.y * len - 0.4);
-          vTint = tint; vCorner = corner;
+          // A long, narrow smear from the light's foot toward the eye (a rough wet mirror stretches a light along
+          // the line of sight), a little narrower where it nears the viewer.
+          float len = min(size.y, dist * 0.8);
+          vec2 p = position.xz + side * corner.x * size.x * (1. - 0.35 * corner.y) + dir * (corner.y * len - 0.3);
+          vTint = tint; vCorner = corner; vLen = len; vSeed = fract(position.x * 0.137 + position.z * 0.071) * 6.28;
           // Distance-faded: gone by 140 m, and eased out right under the eye.
-          vFade = (1. - smoothstep(70., 140., dist)) * smoothstep(3., 12., dist);
+          vFade = (1. - smoothstep(70., 140., dist)) * smoothstep(3., 10., dist);
           gl_Position = projectionMatrix * modelViewMatrix * vec4(p.x, position.y, p.y, 1.);
         }`,
       fragmentShader: `
         uniform float strength, stepped;
-        varying vec3 vTint; varying vec2 vCorner; varying float vFade;
+        varying vec3 vTint; varying vec2 vCorner; varying float vFade, vLen, vSeed;
         void main() {
-          float across = 1. - abs(vCorner.x);
-          float along = 1. - vCorner.y;
-          float a = across * across * (0.25 + 0.75 * along * along) * along * vFade * strength;
+          float x = vCorner.x, t = vCorner.y;
+          float across = 1. - x * x; across *= across;
+          // Bright just off the foot, then a long tail toward the viewer, broken by the water's ripples.
+          float along = smoothstep(0., 0.05, t) * pow(1. - t, 1.4);
+          float ripple = 0.72 + 0.28 * sin(t * vLen * 2.3 + vSeed);
+          float a = across * along * ripple * vFade * strength;
           // Retro: three flat steps, hard edges.
-          if (stepped > 0.5) a = floor(a * 3. + 0.35) / 3.;
-          gl_FragColor = vec4(vTint * a, 1.);
+          if (stepped > 0.5) a = floor(a * 3. + 0.2) / 3. * 0.8;
+          gl_FragColor = vec4(vTint * a * 1.3, 1.);
         }`,
       // (two-sided: the quad turns to the camera in the plane of the road, so from above it can face either way)
       side: THREE.DoubleSide, transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending,

@@ -3,6 +3,8 @@
 // All faces belong to the normal opaque tile, including the illuminated glass.
 import type { Batch } from './StreetMesh';
 import { key, type StreetGraph } from './StreetGraph';
+import { sign } from './Cyber';
+import { BLADE0, FASCIA0 } from './Neon';
 
 // Futuristic Anaheim (owner, 2026-12-16): the guest wings in platinum and pearl with ice-blue glass, a silver stair
 // tower lit cool white and a neon roof line (the cyan tube under the cornice). The berms and fans are unchanged.
@@ -95,6 +97,18 @@ function wing(b:Batch,x:number,z:number,h:number,w:number,floors:number,park=fal
     for(let j=0;j<3;j++) face(-0xbfe3ff,s-1.9+j*1.82,s-1.76+j*1.82,1,y,d+.85);
     b.box(x+s*Math.cos(h),y+1.2,z-s*Math.sin(h),7.2,2.7,depth*.8,h,limestone);
   }
+  // Futuristic Anaheim: each guest wing's name on its roof and a HOTEL blade down its street-side end; each car
+  // park a PARKING sign with its blinking arrow. Invented names only (Neon.ts), drawn by the district's sign mesh.
+  const nx=Math.sin(h),nz=Math.cos(h), at=(u:number,dd:number)=>[x+u*nz+dd*nx,z-u*nx+dd*nz];
+  if (park) {
+    const sw=Math.min(9,w*.3), t=sw/4, [px,pz]=at(-r*.25,d-.6);
+    sign(b.neon,b.glints,px,pz,h,y+.95+t/2,sw,t,FASCIA0+25,true,phase,true,4);
+    return;
+  }
+  const sw=Math.min(11,w*.36), t=sw/4, [px,pz]=at(-r*.3,d-1);
+  sign(b.neon,b.glints,px,pz,h,y+.95+t/2,sw,t,FASCIA0+[3,21,4][phase%3],true,phase,true,4);
+  const [bx,bz]=at(-r-.55,d-1.4), tall=Math.min(6,y*.4);
+  sign(b.neon,b.glints,bx,bz,Math.atan2(nz,-nx),y*.55,1.1,tall,BLADE0+2,true,phase,false);
 }
 
 function plaza(b:Batch,x:number,z:number,h:number) {

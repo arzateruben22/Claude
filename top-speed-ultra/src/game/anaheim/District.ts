@@ -80,7 +80,7 @@ export class District {
     this.traffic = new LocalTraffic(this.graph);
     this.lights = typeof document !== 'undefined' ? new StreetLights(this.graph,this.night) : null;
     // Futuristic Anaheim: every sign in the window in one mesh, every wet-street streak in one more (Neon.ts).
-    this.neon = typeof document !== 'undefined' ? new NeonSigns(this.night,this.look.clock,this.look.motion) : null;
+    this.neon = typeof document !== 'undefined' ? new NeonSigns(this.look.dusk,this.look.clock,this.look.motion) : null;
     this.group.matrixAutoUpdate = false;
     if (this.lights) this.group.add(this.lights.group,this.walkers.mesh);
     if (this.neon) this.group.add(this.neon.group);

@@ -3062,7 +3062,9 @@ export class Game {
       // day too: the larger of the two, never the sum, so a rainy night is no wetter than a dry one. The extras
       // (crowns, beacons, streaks, flicker) are the first thing dropped once the frame governor steps down, and
       // reduced motion (the OS setting) stops the flicker, the blink and the scroll.
-      const look = streets.look, dusk = smoothstep(0.08, 0.7, streets.night.value), extras = this.gov.level === 0;
+      // The neon's own dusk: off while the sun is well up, about 60 % at sunset (5.5 degrees), whole by twilight.
+      const look = streets.look, dusk = 1 - smoothstep(0.85, 1, this.env.daylight), extras = this.gov.level === 0;
+      look.dusk.value = dusk;
       look.wet.value = Math.max(0.85 * dusk, this.env.wet);
       look.clock.value = (now / 1000) % 3600;
       look.motion.value = REDUCED_MOTION || !extras ? 0 : 1;

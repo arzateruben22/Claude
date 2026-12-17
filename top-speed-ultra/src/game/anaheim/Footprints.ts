@@ -130,24 +130,28 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []
     panel(-half,half,-0.11,h,paint,0);
     b.tone(0.55,0.55,1.02,1.02);
     if (cy.curtain && look!==DECK && look!==HOUSE && half<120) b.code(6,half*256,0,0,half*256);
+    const near=g.near(cx,cz).some(r=>r.gap(cx,cz)<30);
+    if (!neon && main && near && !pitched && look!==HOUSE && w>=4) {
+      // Near a street, a building without tubes still gets the parapet's light bar in its second colour.
+      panel(-half,half,h,h+0.3,cy.second,0.03); b.code(cy.kind,cy.phase);
+    }
     if (neon && (main || (glaze && look!==HOUSE)) && w>=4) {
       // Neon on the roof line (on a house, under the eaves of its street face only) and up the front corners.
       if (pitched) { if (main) { panel(-half,half,h-0.16,h-0.06,neon,0.1); b.code(cy.kind,cy.phase); } }
-      else { panel(-half,half,h,h+0.12,neon,0.03); b.code(cy.kind,cy.phase); }
+      else { panel(-half,half,h,h+0.3,neon,0.03); b.code(cy.kind,cy.phase); }
       if (main && look!==HOUSE) for (const [q,t] of [[a,-1],[c,1]] as const) {
         const ox=dz+t*dx, oz=-dx+t*dz, r=Math.hypot(ox,oz);
-        cornerTube(b,cy,q.x,q.y,ox/r,oz/r,0.3,h+0.12,neon);
+        cornerTube(b,cy,q.x,q.y,ox/r,oz/r,0.3,h+0.3,neon);
       }
     }
     if (!glaze) continue;
     const span=half-Math.min(0.65,half*0.13), lit=(seed+i)%3===0;
     if (main && returning) parapet(b,cx,cz,dz,-dx,span,h,top,seed,trim);
     if (shop && (main || corner)) storefront(signs,cx,cz,dz,-dx,span,Math.min(h,step+.85),seed+i);
-    if (shop && main && (cy.hash>>>2)%3 && span>=2.4) blade(b.neon,b.glints,cy,cx,cz,dz,-dx,(cy.hash&1 ? 1 : -1)*(span-0.45),h);
-    const near=g.near(cx,cz).some(r=>r.gap(cx,cz)<30);
+    if (shop && main && span>=2.4) blade(b.neon,b.glints,cy,cx,cz,dz,-dx,(cy.hash&1 ? 1 : -1)*(span-0.45),h);
     // Hotels' names on their roofs, other low and mid roofs now and then; a holographic panel or (on the tallest)
     // the game's own billboard on the edge after the front.
-    if (main && !pitched && top<14 && look!==DECK && w>=6 && (look===HOTEL ? cy.hash%2===0 : (cy.hash>>>10)%4===1)) {
+    if (main && !pitched && top<14 && look!==DECK && w>=6 && (look===HOTEL ? cy.hash%2===0 : (cy.hash>>>10)%4<(near ? 2 : 1))) {
       const sw=Math.min(7.5,w*0.7), t=sw/4;
       sign(b.neon,b.glints,cx-dz*0.5,cz+dx*0.5,Math.atan2(dz,-dx),top+0.18+t/2,sw,t,fasciaFor(cy,look===HOTEL),true,cy.phase,near,2.9);
     }

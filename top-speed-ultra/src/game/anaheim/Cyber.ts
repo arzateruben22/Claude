@@ -161,7 +161,7 @@ export function sign(neon:NeonSign[], glints:Glint[], x:number, z:number, h:numb
   neon.push({ x, z, y, h, w, t, cell, two, phase: (phase % 1024) / 1024 });
   if (!glint) return;
   glints.push({ x: x + Math.sin(h) * foot, z: z + Math.cos(h) * foot, colour: artOf(cell).colour,
-    width: Math.min(1.5, Math.max(0.35, w * 0.3)), reach: Math.min(18, 6 + y * 0.6) });
+    width: Math.min(1.1, Math.max(0.35, w * 0.22)), reach: Math.min(26, 10 + y * 0.8) });
 }
 // A blade sign beside a shopfront: one stacked word, at right angles to the facade, both faces readable.
 // (cx, cz) the facade's centre, (nx, nz) its outward normal, u along its tangent (nz, -nx).
@@ -171,7 +171,7 @@ export function blade(neon:NeonSign[], glints:Glint[], l:Look, cx:number, cz:num
   const x = cx + nx * out + nz * u, z = cz + nz * out - nx * u;
   sign(neon, glints, x, z, Math.atan2(nz, -nx), y, 0.8, t, BLADE0 + (l.hash >>> 6) % BLADES.length, true, l.phase, false);
   glints.push({ x: x + nx * 1.6, z: z + nz * 1.6, colour: BLADES[(l.hash >>> 6) % BLADES.length].colour,
-    width: 0.4, reach: 9 });
+    width: 0.4, reach: 16 });
 }
 // Hotels get a hotel's name; everything else draws from the shops and services. (Indexes into FASCIA.)
 const HOTELS = [3, 4, 21];
@@ -183,7 +183,8 @@ export function fasciaFor(l:Look, hotel=false) {
 export const boardFor = (l:Look, holo:boolean) =>
   BOARD0 + (holo ? 5 + (l.hash >>> 8) % 3 : (l.hash >>> 8) % 5);
 
-// Overhead neon gates across two main corridors (owner's brief: Lincoln Avenue downtown and Harbor Boulevard): one
+// Overhead neon gates across the main corridors (owner's brief: Lincoln Avenue downtown and Harbor Boulevard; State
+// College Boulevard by the ballpark too, the third arterial of the drive): one
 // mid-block on every other long block, so never at a junction's signals (at the link's ends) and never on a ramp's
 // link (the gantries). A beam on two posts on the walks, a tube under it and a two-faced board over the lanes:
 // 8 m clear under the beam (7.4 m was the brief's floor). Looks only: the posts stand on the walk, which the
@@ -192,7 +193,7 @@ const GATES = [27, 22, 23, 24, 26, 8];
 export function gates(b:Batch, roads:Link[], id:number) {
   for (const road of roads) {
     if (road.departure || road.arrival) continue;
-    const harbor = /Harbor Boulevard/.test(road.label), lincoln = /Lincoln Avenue/.test(road.label);
+    const harbor = /Harbor Boulevard|State College Boulevard/.test(road.label), lincoln = /Lincoln Avenue/.test(road.label);
     if (!harbor && !lincoln) continue;
     const p = road.path();
     if (p.len < 110 || mix(road.id * 7 + 3) % 2) continue;
@@ -215,6 +216,22 @@ export function gates(b:Batch, roads:Link[], id:number) {
     sign(b.neon, b.glints, q.x, q.z, h, 8.42 + 0.85, 6.8, 1.7, cell, true, mix(road.id), true, 0);
   }
 }
+// A neon banner on a street lamp's mast (the masts that carry no fabric banner): one stacked word, both faces
+// readable along the street, hung on the walk side of the mast so it never overhangs the lanes; its streak falls on
+// the kerb lane in front of it. (x, z) the mast, h the street's heading, (ox, oz) outward from the road.
+export function lampBanner(b:Batch, x:number, z:number, h:number, ox:number, oz:number, n:number, kerb:{x:number;z:number}) {
+  const i = mix(n * 31 + 7) % BLADES.length, cell = BLADE0 + i;
+  sign(b.neon, b.glints, x + ox * 0.5, z + oz * 0.5, h, 5.1, 0.72, 2.3, cell, true, mix(n) % 1024, false);
+  b.glints.push({ x: kerb.x, z: kerb.z, colour: BLADES[i].colour, width: 0.45, reach: 20 });
+}
+// A neon sleeve up a lamp's mast (2.9 to 7.1 m), in one colour per street, and its streak at the kerb.
+const SLEEVES = [NEON.cyan, NEON.magenta, NEON.purple, NEON.ice, NEON.mint];
+export function mastSleeve(b:Batch, x:number, z:number, h:number, road:number, kerb:{x:number;z:number}) {
+  const colour = SLEEVES[mix(road * 13 + 5) % SLEEVES.length];
+  b.box(x, 5, z, 0.17, 4.2, 0.17, h, colour);
+  b.codeBox(1, mix(road) % 1024);
+  b.glints.push({ x: kerb.x, z: kerb.z, colour, width: 0.3, reach: 18 });
+}
 // The street lamps' reflections (the lamps this tile owns; a neighbour's pool is baked here too, its streak not).
 export function lampGlints(b:Batch, id:number) {
   const seen = new Set<string>();
@@ -222,6 +239,6 @@ export function lampGlints(b:Batch, id:number) {
     const k = Math.round(l.x * 2) + ',' + Math.round(l.z * 2);
     if (key(l.x, l.z) !== id || seen.has(k)) continue;
     seen.add(k);
-    b.glints.push({ x: l.x, z: l.z, colour: 0xffb46b, width: 0.55, reach: 14 });
+    b.glints.push({ x: l.x, z: l.z, colour: 0xffb46b, width: 0.5, reach: 22 });
   }
 }

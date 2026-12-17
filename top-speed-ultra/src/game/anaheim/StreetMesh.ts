@@ -437,11 +437,15 @@ export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, 
 // night's freshly wet streets or the simulated rain, whichever is more, never both added), the clock and motion
 // (flickering tubes and beacons; 0 with reduced motion or a stepped-down governor), extras (rooftop crowns: collapsed
 // in the vertex shader when off, the first thing dropped) and the sky's colour for the glass and the wet sheen.
+// dusk (0..1) is the neon's own curve: off in daylight, about 60 % at sunset, whole from twilight on (Game sets it
+// from the sun's height, so it follows the live clock too).
 export interface CityLook {
   wet:{value:number}; clock:{value:number}; motion:{value:number}; extras:{value:boolean}; sky:{value:THREE.Color};
+  dusk:{value:number};
 }
 export const cityLook = ():CityLook => ({
   wet:{value:0}, clock:{value:0}, motion:{value:1}, extras:{value:true}, sky:{value:new THREE.Color(0x9ab0c8)},
+  dusk:{value:0},
 });
 export function streetMaterial(night:{value:number},ultra:{value:boolean},look:CityLook=cityLook()) {
   const mat = new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
@@ -453,6 +457,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
     shader.uniforms.urbanMotion = look.motion;
     shader.uniforms.urbanExtras = look.extras;
     shader.uniforms.urbanSky = look.sky;
+    shader.uniforms.urbanDusk = look.dusk;
     shader.vertexShader = 'attribute float streetLamp; attribute vec2 paving; varying vec4 street; uniform bool urbanExtras;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>', `#include <begin_vertex>
       // Beacons and crowns (codes 3-5) fold to a point when the extras are off: no fragments, no rebuild.
@@ -463,7 +468,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
         if (paving.x < -32767.0) vFogDepth = length(mvPosition.xyz) * 0.40;
       #endif`);
     shader.fragmentShader = `uniform float urbanNight; uniform bool urbanDetail; varying vec4 street;
-      uniform float urbanWet, urbanClock, urbanMotion; uniform vec3 urbanSky;
+      uniform float urbanWet, urbanClock, urbanMotion, urbanDusk; uniform vec3 urbanSky;
 ` + shader.fragmentShader.replace(
       '#include <color_fragment>', `#include <color_fragment>
       float glow = street.w;
@@ -549,26 +554,33 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
       #endif
       // Freshly wet ground: asphalt, paint, walks and lots go darker (grass a little less).
       float grass = step(diffuseColor.r + 0.015, diffuseColor.g) * step(diffuseColor.b, diffuseColor.g);
-      diffuseColor.rgb *= 1. - ground * urbanWet * (0.42 - 0.2 * grass);`).replace('#include <opaque_fragment>', `
+      diffuseColor.rgb *= 1. - ground * urbanWet * (0.5 - 0.3 * grass);`).replace('#include <opaque_fragment>', `
       // Cool skylight separates silhouettes from the unlit stretches.
       // Preserve the paint and asphalt colour under the warm street lamps.
       vec3 spill = glow * mix(vec3(0.65,0.43,0.22), vec3(0.46,0.55,0.66), cool);
       if (street.z >= -0.051 && street.z <= 0.2) {
-        spill = glow * (vec3(0.53,0.35,0.17) + diffuseColor.rgb * vec3(1.25,1.01,0.76)) * (1. + 0.5 * urbanWet);
+        // (wet: the pool's own warm floor goes darker with the asphalt; the shine is the streaks', Neon.ts)
+        spill = glow * (vec3(0.53,0.35,0.17) * (1. - 0.45 * urbanWet) + diffuseColor.rgb * vec3(1.25,1.01,0.76));
       }
       outgoingLight += urbanNight * (spill + diffuseColor.rgb
         * (street.x == 0. ? vec3(0.068,0.09,0.127) : vec3(0.032,0.046,0.078)));
       // The sky in the glass and on the wet ground at a grazing angle (no environment map, no extra pass).
       float facing = clamp(dot(normalize(normal), normalize(vViewPosition)), 0., 1.);
       float fres = pow(1. - facing, 4.);
-      float sheen = glass * (0.1 + 0.5 * fres) * (1. - 0.6 * urbanNight) + ground * (1. - grass * 0.8) * urbanWet * fres * 0.75;
+      float dusk = urbanDusk;
+      // The wet ground's sheen is a mirror's: only toward the horizon (a fifth power), and after dark only a trace of
+      // the city's glow, so the asphalt reads darker and glossy, never lifted to a grey haze. The colour on the
+      // road at night comes from the streaks (Neon.ts) and the lamps' sharper pools.
+      float wetFres = fres * (1. - facing);
+      float sheen = glass * (0.1 + 0.5 * fres) * (1. - 0.6 * urbanNight)
+        + ground * (1. - grass) * urbanWet * wetFres * mix(0.55, 0.22, dusk);
       // Neon: painted trim by day, a tube at dusk and night. Lift dim colours (red, violet) so every tube reaches
       // about the same brightness, enough for Ultra's bloom threshold to take a soft halo and no more.
-      float dusk = smoothstep(0.08, 0.7, urbanNight);
       float luma = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
       #ifdef TOON
         sheen = step(0.35, sheen) * 0.35 + step(0.7, sheen) * 0.25;
-        outgoingLight += tube * diffuseColor.rgb * (0.08 + 1.15 * dusk) * min(2.2, 0.75 / max(luma, 0.2));
+        // Retro: flat, saturated tubes (the Retro pass's tone map would bleach anything brighter to white).
+        outgoingLight += tube * diffuseColor.rgb * (0.08 + 0.8 * dusk) * min(1.6, 0.6 / max(luma, 0.2));
       #else
         outgoingLight += tube * diffuseColor.rgb * (0.08 + 2.1 * dusk) * min(5., 0.62 / max(luma, 0.12));
       #endif
