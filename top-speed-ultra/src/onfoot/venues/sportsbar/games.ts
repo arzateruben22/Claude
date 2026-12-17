@@ -9,6 +9,7 @@
 // and the power are HTML, the guide line a stick and a disc). Results: the winner's moodlet and 5 house tokens, or
 // "Lost a close one" (life.ts). Nothing is wagered.
 import { sfx, type SfxKind } from './sfx';
+import { played } from '../../../ultra/events';
 import * as THREE from 'three';
 import type { Frame } from '../../engine/frame';
 import type { P2 } from '../../engine/venue-def';
@@ -355,7 +356,7 @@ export class PoolSpot extends Spot {
     if (!this.aim.dragging) return;
     this.aim.dragging = false;
     if (this.aim.power < 0.04 || !this.yourTurn()) { this.aim.power = 0; return; }
-    this.fire(this.aim.angle, 0.25 + this.aim.power * (POOL.MAX_V - 0.25), 0);
+    if (this.fire(this.aim.angle, 0.25 + this.aim.power * (POOL.MAX_V - 0.25), 0)) played('pool');
     this.aim.power = 0;
   }
   /** the screenshots' aim: an angle (degrees, table; or your best pot) and a power, shown as a drag in progress */
@@ -759,6 +760,7 @@ class DartsSpot extends Spot {
     if (vy > -1.0 || !this.yourTurn()) return;                 // no flick up: no throw
     // the hold is real time (a slow frame doesn't shorten it), up to the flick's start
     this.release(old.ax, old.ay, Math.max(0, old.t - a.t0));
+    played('darts');
   }
   /** your dart: the aim plus the sway at the moment of release, plus a few millimetres of release scatter */
   private release(ax: number, ay: number, held: number) {

@@ -1,0 +1,7 @@
+[data-rank="common"] {--rank:#cad8e8;--rank-edge:#93a7bd}
+[data-rank="rare"] {--rank:#79c4ff;--rank-edge:#348cf7}
+[data-rank="epic"] {--rank:#d5acff;--rank-edge:#b179ff}
+[data-rank="ultra"] {--rank:#85ffeb;--rank-edge:#60e9d2}
+span.oc-rank {display:inline-flex;align-items:center;gap:5px;vertical-align:middle;flex:none;white-space:nowrap;line-height:1;color:var(--rank);font:800 11px/1.1 system-ui;letter-spacing:.075em;text-transform:uppercase}
+span.oc-rank>span {display:inline;color:inherit;font:inherit;letter-spacing:inherit}
+span.oc-rank>img {width:24px;height:24px;display:block;object-fit:contain;margin:0;max-width:none}

@@ -7445,6 +7445,30 @@ await group('phone', async (use) => {
   // All remaining checks use their own fresh contexts. Stop drawing this
   // group's finished game while the next one boots on the same GPU.
   await game(page, () => window.__game.hold(true));
+  await check('phone 393 × 852 @3: a menu car releases only its unshared maps when the drive starts', async () => {
+    const r = await game(page, () => {
+      // Exercise the actual scene walker on a distinct preview root. Clone
+      // textures only in memory so the test never disposes a driver asset.
+      const g = window.__game, source = [...g.sceneTextures()][0];
+      const shared = source.clone(), extra = source.clone(), target = source.clone();
+      target.isRenderTargetTexture = true;
+      let retained = 0, released = 0;
+      shared.addEventListener('dispose', () => retained++);
+      extra.addEventListener('dispose', () => released++);
+      const root = materials => ({traverse: visit => materials.forEach(material => visit({material}))});
+      const fixture = Object.create(g);
+      fixture.scene = root([{ map:shared }]);
+      fixture.showroomMaps = new Set();
+      const car = root([[{ map:shared }, {map:extra, uniforms:{ environment:{value:target} }}], {map:extra}]);
+      fixture.dressStage({car}, {});
+      const tracked = fixture.showroomMaps.size;
+      fixture.releaseShowroomMaps();
+      fixture.releaseShowroomMaps();
+      return { tracked, retained, released, remaining:fixture.showroomMaps.size };
+    });
+    expect(r.tracked === 2 && !r.retained && r.released === 1 && !r.remaining, JSON.stringify(r));
+    return 'shared world map kept, preview map released once, render target excluded';
+  });
   await check('phone 393 × 852 @3: a mid-drive switch to Ultra stays under the GPU memory budget, and Retro Low returns to baseline', async () => {
     const PHONE_GPU_MB = 350, BACK_MB = 12;
     const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });

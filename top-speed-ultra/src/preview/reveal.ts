@@ -18,6 +18,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildCar } from './car';
+import { parkedTrim, type CarFinish } from '../ultra/finish';
 import { smoothNormals } from './car-kit';
 import type { CarOptions } from './car';
 import { wakeAt } from './car-wake';
@@ -88,7 +89,8 @@ function lightsGeometry() {
 }
 
 // `look` (the garage's showroom for every car, 2026-11-24): the paint, edition and rims to build the car in (its own if unset)
-export function buildReveal(renderer: THREE.WebGLRenderer, quality: 'phone' | 'high', car: CarId = FOUNDER_CAR as CarId, look: Pick<CarOptions, 'paint' | 'edition' | 'rim'> = {}): RevealStage {
+export function buildReveal(renderer: THREE.WebGLRenderer, quality: 'phone' | 'high', car: CarId = FOUNDER_CAR as CarId, look: Pick<CarOptions, 'paint' | 'edition' | 'rim'> = {}, trim?: CarFinish): RevealStage {
+  const prism = trim?.prism;
   const t0 = performance.now();
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x020305);
@@ -107,6 +109,10 @@ export function buildReveal(renderer: THREE.WebGLRenderer, quality: 'phone' | 'h
   // about 1,000 to 1,300 px, where the stage is taller than 16:9) widens it to keep the same horizontal angle, so the car
   // never runs into the fades at the sides.)
   const FRAME_TURN = { fov: 24, at: new THREE.Vector3(0.05, 0.52, 0.2) }, FRAME_REST = { fov: 20.5, at: new THREE.Vector3(0.28, 0.44, 0.03) };
+  if (trim?.rear) {
+    camera.position.set(-0.45, 0.85, 5.95);
+    FRAME_REST.at.set(0, 0.57, 2.29);
+  }
   let fov169 = FRAME_REST.fov;
   const project = camera.updateProjectionMatrix.bind(camera);
   camera.updateProjectionMatrix = () => {
@@ -137,6 +143,7 @@ export function buildReveal(renderer: THREE.WebGLRenderer, quality: 'phone' | 'h
   const glow = new THREE.Mesh(keep(new THREE.PlaneGeometry(6.6, 6.6)), glowMat);
   glow.rotation.x = -Math.PI / 2; glow.position.y = 0.004; table.add(glow);
   const model = buildCar({ car, quality, cabin: 'full', ...look });
+  if (trim) parkedTrim(model, car, trim);
   model.position.y = 0.06; table.add(model);
   // (Sunday's cars pass B, the owner 2026-12-03: "make sure all the other cars are as HD as possible"; cars pass 2 left
   // it first: the cabin through the glass was black on every car, tinted glass in a dark room) a showroom's courtesy
@@ -194,6 +201,7 @@ export function buildReveal(renderer: THREE.WebGLRenderer, quality: 'phone' | 'h
     const env = new THREE.Scene();
     env.background = new THREE.Color(0x030405);
     const bright = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 0.95, 1).multiplyScalar(7) });
+    if (prism) bright.color.setHex(0xc5a4ff).multiplyScalar(7);
     const eg = lightsGeometry();
     env.add(new THREE.Mesh(eg, bright));
     // a long soft box over the car (the showroom key the sheet's hero shows in the bonnet) and a dim floor
@@ -224,7 +232,7 @@ export function buildReveal(renderer: THREE.WebGLRenderer, quality: 'phone' | 'h
   // travels from the nose to the tail
   const hemi = new THREE.HemisphereLight(0x9fb4d0, 0x050608, 0.35); scene.add(hemi);
   const key = new THREE.DirectionalLight(0xeef4ff, 1.6); key.position.set(-4, 6, -4); scene.add(key, key.target);
-  const rim = new THREE.DirectionalLight(0x8fd0ff, 1.1); rim.position.set(3, 3, 7); scene.add(rim, rim.target);
+  const rim = new THREE.DirectionalLight(prism ? 0xb16aff : 0x8fd0ff, 1.1); rim.position.set(3, 3, 7); scene.add(rim, rim.target);
   const sweep = new THREE.SpotLight(0xf2f8ff, 0, 20, 0.3, 0.55, 2); scene.add(sweep, sweep.target);
 
   const pose = (t: number, kind: RevealKind = 'reveal') => {
@@ -241,8 +249,8 @@ export function buildReveal(renderer: THREE.WebGLRenderer, quality: 'phone' | 'h
       s = t >= 0.9 && t < 3.3 ? (t - 0.9) / 2.4 : -1;           // the sweep crosses from 0.9 s to 3.3 s
     }
     table.rotation.y = yaw;
-    lightsMat.color.setScalar(0.25 + 2.2 * up);
-    ringMat.color.setHex(FOUNDER_ICE.core).multiplyScalar(0.05 + 2.4 * ringK);
+    lightsMat.color.setHex(prism ? 0xb171ff : 0xffffff).multiplyScalar(0.25 + 2.2 * up);
+    ringMat.color.setHex(prism ? 0x48ffd2 : FOUNDER_ICE.core).multiplyScalar(0.05 + 2.4 * ringK);
     glowMat.opacity = ringK;
     // while the sweep runs the key and the fill drop back, so its pool of light reads as it travels
     const dim = s >= 0 ? Math.sin(Math.PI * s) : 0;
