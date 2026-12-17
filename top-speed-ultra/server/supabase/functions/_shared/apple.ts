@@ -3,6 +3,7 @@
 import { Buffer } from 'node:buffer';
 import { Environment, SignedDataVerifier, type JWSTransactionDecodedPayload } from 'npm:@apple/app-store-server-library@3.1.0';
 import { PRODUCTS } from './rules.ts';
+import { Refused } from './ultra.ts';
 
 const bundle = 'com.topspeedoc.ultra';
 const kind = {
@@ -43,12 +44,13 @@ function claims(t: JWSTransactionDecodedPayload, accountId: string, record = fal
       (t.revocationDate !== undefined && (!date(t.revocationDate) || t.revocationDate > now + 60_000)) ||
       (t.revocationDate === undefined && (t.revocationReason !== undefined || t.revocationType !== undefined)) ||
       (item.kind === 'club' ? !date(t.expiresDate) || t.expiresDate <= t.purchaseDate : t.expiresDate !== undefined))
-    throw new Error('Ineligible App Store transaction');
+    // A permanent exclusion, not an outage: notify.ts acknowledges it with 200 so Apple stops retrying for days.
+    throw new Refused(422, 'Ineligible App Store transaction');
 
   // Storefront eligibility belongs to preflight. A switched storefront cannot
   // cancel a signed renewal. Never credit an unrecognized price automatically.
   const priceMismatch = t.currency !== 'USD' || t.price !== item.cents * 10;
-  if (priceMismatch && !record) throw new Error('Ineligible App Store price');
+  if (priceMismatch && !record) throw new Refused(422, 'Ineligible App Store price');
   // Restored non-consumables refer to the same purchase. Every renewal is a
   // separate paid period. Never use notification UUIDs as purchase IDs.
   const durable = item.kind === 'starter' || item.kind === 'pass';
@@ -78,6 +80,6 @@ export async function verifyAppleNotification(signedPayload: unknown) {
   if (!accountId || !PRODUCTS.some(p => bundle + '.' + p.id === t.productId)) return null;
   const tx = claims(t, accountId, true);
   if (tx.revoked !== (notificationType === 'REFUND' || notificationType === 'REVOKE'))
-    throw new Error('Inconsistent revocation');
+    throw new Refused(422, 'Inconsistent revocation');
   return { accountId, tx };
 }

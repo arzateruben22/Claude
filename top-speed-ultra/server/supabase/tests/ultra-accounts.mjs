@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { PGlite } from '../../../tests/out/r8-db/node_modules/@electric-sql/pglite/dist/index.js';
 import { notify } from '../functions/_shared/notify.ts';
 import { SETTINGS_V } from '../functions/_shared/settings-version.ts';
-import { handleUltra, grantApple as grantVerified } from '../functions/_shared/ultra.ts';
+import { handleUltra, grantApple as grantVerified, Refused } from '../functions/_shared/ultra.ts';
 
 // Compare the JSON that crosses the function boundary. Optional undefined
 // receipt fields disappear in JSONB and in the first response alike.
@@ -347,6 +347,8 @@ test('verified notification classification, deleted account cascade and outage h
   const send=verify=>notify(new Request(env.SUPABASE_URL,{method:'POST',body:JSON.stringify({signedPayload:'test'})}),verify);
   assert.equal((await send(async()=>null)).status,200);
   assert.equal((await send(async()=>{throw new Error('verifier down');})).status,503);
+  // apple.ts claims() refuses an ineligible transaction with Refused 422: acknowledged, never retried for days.
+  assert.equal((await send(async()=>{throw new Refused(422,'Ineligible App Store transaction');})).status,200);
   const tx=receipt('4100','gem_pack_500');
   assert.equal((await send(async()=>({accountId:c,tx}))).status,204);
   assert.equal((await send(async()=>({accountId:a,tx}))).status,200);

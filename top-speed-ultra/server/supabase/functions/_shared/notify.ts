@@ -1,5 +1,7 @@
 // Only a successful verification can lead to delivery. Permanent exclusions
-// get a generic acknowledgement. Never log account IDs or receipt contents.
+// (Refused below 500, including apple.ts claims() ineligibility) get a generic
+// acknowledgement, so Apple doesn't retry them for days; a verifier or database
+// outage still answers 503. Never log account IDs or receipt contents.
 import { grantApple, Refused } from './ultra.ts';
 type AppleEvent={accountId:string;tx:Parameters<typeof grantApple>[1]};
 export async function notify(request:Request,verify:(signed:string)=>Promise<AppleEvent|null>){
