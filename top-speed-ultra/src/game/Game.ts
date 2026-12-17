@@ -4913,7 +4913,13 @@ export class Game {
     const vs = this.venueState;
     if (!vs || !this.city || (vs.phase !== 'foot' && vs.phase !== 'parked')) return false;
     const fromFoot = vs.phase === 'foot', cross = this.crossing;
-    if (fromFoot && !cross) return false;
+    if (fromFoot && !cross) {
+      // (unreachable today: every walk has a crossing) Never leave Drive doing nothing. Take the walking page down and
+      // sit in the same bay, the drive held still behind it, with no fade (review 2026-12-16).
+      this.leaveFoot(); this.hold(false);
+      this.venueState = null;
+      this.audio.start(); this.navNow(); return true;
+    }
     if (!fromFoot) this.dropStaged();
     vs.phase = 'returning'; this.navNow();
     if (fromFoot && cross) {
