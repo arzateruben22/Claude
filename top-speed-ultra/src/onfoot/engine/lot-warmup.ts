@@ -41,8 +41,8 @@ export function compileVenue(renderer: THREE.WebGLRenderer, scene: THREE.Scene, 
 
 // Spend at most the 6 MiB reclaimed by releasing the sky filter. The maps
 // here belong to the venue, never the driving scene that is about to retire.
-// Only take a slice while the door pose hasn't been reached yet. No waiting
-// for unfinished work and no drawing a second frame behind the car.
+// Only take a slice while the door pose hasn't been reached yet. No drawing a
+// second frame behind the car, and no waiting beyond one budgeted slice.
 export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera,
   mats: { asphalt: THREE.MeshStandardMaterial; concrete: THREE.MeshStandardMaterial }) {
   const queue = new Set<THREE.Texture>();
@@ -56,9 +56,29 @@ export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
   }
   let shadows = renderer.shadowMap.enabled;
   let depth: THREE.MeshDepthMaterial | null = null;
+  // renderer.compile() only starts each link. The driver finishes it at the
+  // program's first use: three reads the link log and looks up every uniform
+  // and attribute there, a blocking round trip per program (3 to 17 ms each on
+  // the suite's software GPU, 120 ms of the first walking frame in all). Take
+  // those reads here, against a small budget per tick. With
+  // KHR_parallel_shader_compile, skip a program that is still linking rather
+  // than wait for it; a later tick gets it.
+  const used = new WeakSet<object>();
+  const firstUse = (budget: number) => {
+    const t0 = performance.now();
+    for (const p of renderer.info.programs ?? []) {
+      if (used.has(p)) continue;
+      const ready = (p as { isReady?: () => boolean }).isReady;
+      if (ready && !ready.call(p)) continue;
+      used.add(p);
+      p.getUniforms(); p.getAttributes();
+      if (performance.now() - t0 > budget) return false;
+    }
+    return true;
+  };
   return {
     step() {
-      if ((!shadows && !queue.size) || renderer.getContext().isContextLost()) return;
+      if (renderer.getContext().isContextLost()) return;
       if (shadows) {
         shadows = false;
         // Three's PCF shadow pass uses the same depth program on the sun and
@@ -71,6 +91,7 @@ export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
         compileVenue(renderer, scene, camera, casters);
         return;
       }
+      if (!firstUse(4)) return;
       for (const t of queue) {
         queue.delete(t);
         try { renderer.initTexture(t); }
