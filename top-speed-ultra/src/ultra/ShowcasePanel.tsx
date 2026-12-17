@@ -6,6 +6,8 @@ import { board } from '../game/records';
 import { equippedPaint } from '../store/locker';
 import { onUltra, ultraSnapshot } from './bridge';
 import { Rarity } from './Rarity';
+import { ITEMS } from './rules';
+import { previewsFinish } from './finish';
 import { showcaseChannel } from './channel';
 import { carFor, shareableCar, cardHost, collection, groups, loadCard, category, publish, revoke, reward, runLabel, styles, wrapLabel, type Card, type StyleEntry } from './showcase';
 import './showcase.css';
@@ -118,19 +120,22 @@ function Rankings({ connected }: { connected: boolean }) {
 // Use the game's single showroom renderer. Browsing a car never selects it for driving.
 function Stage({ game, car, settings, wrap }: { game: Game; car: CarDef; settings: Settings; wrap: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const shown = !!wrap && ITEMS.some(i => i.id === wrap && previewsFinish(i));
   useLayoutEffect(() => {
     const cv = canvas.current!;
     cv.width = Math.min(960, Math.round(Math.max(320,cv.clientWidth) * Math.min(2, devicePixelRatio || 1)));
     cv.height = Math.round(cv.width * 9/16);
     const paint = paintForEdition(car, settings.paints, game.hypercarEdition);
-    const show = {car:car.id,paint,look:equippedPaint(car.id)};
+    const show = {car:car.id,paint,look:equippedPaint(car.id),...(shown ? {preview:wrap} : {})};
     game.seedStage(cv, show);
     game.openReveal(cv, false, show);
     return () => game.closeReveal();
-  }, [game, car, settings.paints, wrap]);
+  }, [game, car, settings.paints, wrap, shown]);
+  // The caption names the wrap the card records. The stage wears it when the finish can draw it; Aurora (a pearl
+  // shader, not a finish) says so instead of captioning a car that isn't wearing it (review 2026-12-16).
   return <figure>
-    <canvas ref={canvas} role="img" aria-label={car.name + ' in the showroom'}/>
-    <figcaption><strong>{car.name}</strong><span>{wrapLabel(wrap)}</span></figcaption>
+    <canvas ref={canvas} role="img" aria-label={car.name + ' in the showroom' + (shown ? ' in ' + wrapLabel(wrap) : '')}/>
+    <figcaption><strong>{car.name}</strong><span>{wrapLabel(wrap)}{wrap && !shown ? ' (not shown)' : ''}</span></figcaption>
   </figure>;
 }
 
