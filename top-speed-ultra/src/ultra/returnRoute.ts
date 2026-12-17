@@ -10,6 +10,10 @@ export function returnToRewards():boolean{
   ready=!!pending;
   return ready;
 }
+// The player left the preview another way (a dock link, another panel): no later close returns to Rewards.
+export function forgetReward(){
+  pending=null;ready=false;
+}
 export function takeRewardRoute():RewardRoute|null{
   const route=ready?pending:null;
   ready=false;pending=null;

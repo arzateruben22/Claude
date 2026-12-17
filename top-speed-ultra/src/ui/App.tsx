@@ -61,7 +61,7 @@ import { FoundersCollection } from './Founders';
 import type { StageLook } from '../game/Game';
 import { OcLockup } from './Mark';
 import {ProfileMedal} from '../ultra/Rewards';
-import {returnToRewards as returnAfterPreview} from '../ultra/returnRoute';
+import {returnToRewards as returnAfterPreview, forgetReward} from '../ultra/returnRoute';
 import { Ico } from './Icons';
 import { Homes } from './Homes';
 import { takeGpuRisk } from '../game/render/budget';
@@ -300,6 +300,10 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const setPanel = useCallback((p: Panel) => {
     const previous=panelNow.current;
     if(p===null&&previous==='garage'&&returnAfterPreview())p='store';
+    // Any other destination than the preview (garage or fitting), its way back to the Store, or the menu between them
+    // drops a pending Rewards return: left through a dock link, a later garage close must not jump to the Store
+    // (review 2026-12-16).
+    else if(p!==null&&p!=='garage'&&p!=='cast'&&p!=='store')forgetReward();
     if(p!==previous){
       // A fitting or garage preview has one transition. Avoid flashing
       // the underlying menu or replaying its entrance on the return trip.
