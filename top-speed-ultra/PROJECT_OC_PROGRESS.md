@@ -4,6 +4,114 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## On-foot social pass · repair round · 2026-12-16 ~5:10 PM PT · `claude/onfoot-social-2026-12-16` (local, not pushed)
+
+One review, one repair round. Container restarts cut the repair agent off twice (~4:05 and ~4:57 PM PT); its work was
+committed as WIP each time and resumed. The review's three must-fix items:
+- **Diamond Boulevard: the party guest out dancing spoke inside your talk.** `lot57/npcs.ts` skips a member who is
+  `away` in join, arrive, say, the reply and answer stages, the laughs and the wrap. The follow-up line and its chips
+  never come from him, and nobody turns to look at him. `lot57/doings.ts` `join()`: Join on his circle calls him
+  home (`PartyGuest.recall()`); back in his place, he looks at you with the rest.
+- **Vega & Vinnie's: looks stayed stuck after a crash or a greeting.** `social.ts` `attend(n, null)` takes the head
+  off (`lookAt(null)`). Someone with no group present eases back to how they stood (seated: square on the seat).
+- **Never touching anyone.** He stops 1.4 m clear (`PARTY.room` and `groupGap`, was 1.0 and 1.05). Within about
+  1.5 m of anyone, and the whole time he's at a group or with you, the `party` clip's fists pump up over the head,
+  not forward (`clips.ts` `near()`). The small dance brings the arms in to the sides. Both party frames re-shot
+  ([control/gfx/onfoot-social/](control/gfx/onfoot-social/)).
+
+Should-fix items, all done:
+- V&V: he is never put back in his party's talk group while out (`!m.partying` in `partyGroup` and both regroup
+  checks).
+- V&V: no chat icon over him. A tap answers him if he's asking you, otherwise a short note ("Ryan is busy dancing
+  right now").
+- Neither a greeting nor the party guest starts while you walk to a spot (`player.path`) or up to someone you
+  picked (V&V `social.walkingUp`).
+- Walking home he steps round you, and he waits beside his place while you stand on it.
+- He keeps 1.4 m from every body there, not only the group he's at, and slides round anyone closer than 0.6 m on
+  the way (`bodyNear` at both venues).
+- V&V `recruitParty` skips a group being greeted and anyone whose attention is held.
+- Lines and timing: greeting lines filtered by the hour (`helloFits`, no "night" by day); the partner's "Hey."
+  comes at 3.0 s, once the hello has been read.
+- `GreetRoom.standing` (never called) removed. Seated groups greet at both venues; the handoff note now says so.
+- Minor: his empty place at Diamond Boulevard is walkable while he's out; the cooldown and crash maps are pruned;
+  "typing" means a chat box open to him.
+- Phones: Tonight's sheet at V&V has a "Your needs" row into the needs panel (Tab still opens it).
+
+Tests added:
+- `tests/onfoot-social.mjs`: 21 seeded unit tests (16 before).
+- `tests/onfoot-social-page.mjs`: 17 checks in the real pages at both venues. They cover the guest out and dancing,
+  the phone budget with him out and with the camera on him, no touching, the arms near people, no stuck looks, no
+  talk group or chat icon for him, Join on his circle, and reduced motion.
+- Both run in `npm test` as the `onfoot-social` group (`tests/regression.mjs`).
+- `tests/sportsbar.mjs` seamless:
+  - The walk-stick check leaves the reply chips out while someone waits on your answer.
+  - The Talk check now says who was near on a miss.
+  - Tonight's rows include "Your needs".
+
+Checks, all on this branch at 5:10 PM PT:
+- `npm run typecheck`: clean.
+- `npm run build`: exit 0.
+- Both on-foot builds (`vite.config.ts`, `vite.sportsbar.config.ts`): exit 0. Sizes 1,899,212 B and 3,056,740 B.
+- `node --test tests/onfoot-social.mjs tests/guest-visits.mjs tests/guest-sight.mjs`: 32/32.
+- `node tests/venue-guests.mjs dist after vv`: PASS. 375 wide: 83–96 calls, peak 103.5 MB.
+- `node tests/venue-guests.mjs dist after lot57`: PASS. 375 wide: 71–72 calls, peak 105.6 MB.
+- `node tests/chat-replies.mjs`: all passed.
+- `node tests/onfoot-social-page.mjs dist`: 17/17. With him out, the same frame and camera:
+  - Diamond Boulevard: 71 calls, 103,173 triangles, peak 97.7 MB, as without him.
+  - V&V: 91 calls, 90,929 triangles against 90,948, peak 96.8 MB, the same.
+  - Nearest anyone: 1.17 m at Diamond Boulevard, 0.59 m at V&V. Nearest a group he crashed: 1.41 m and 1.53 m.
+- `node tests/sportsbar.mjs --only=seamless`: 10/10.
+  - The Talk check's "nobody within speaking distance" is flaky. It failed in 2 of 5 runs today, and on the old
+    build before this work. It passed in the final run.
+- `node tests/regression.mjs --only=onfoot-social`: 2/2 (21/21 unit, 17/17 page).
+- `node tests/vv-hud.mjs`: 10 shots, no page errors. Tonight's sheet with the "Your needs" row fits at 393 × 852.
+
+Not run: the full regression suite.
+
+## On-foot social pass · 2026-12-16 ~3:30 PM PT · `claude/onfoot-social-2026-12-16` (local, not pushed)
+
+The owner's three asks (DECISIONS, ~2:11 and ~2:14 PM PT) are built at both walkable venues: talking groups greet
+you, the Mood pill is gone, and there is one party guest per venue.
+- **Frames.** Before and after at 375 wide: [control/gfx/onfoot-social/](control/gfx/onfoot-social/).
+- **Greetings.** `src/onfoot/engine/onfoot-social.ts` `Greeter`.
+  - Trigger: within 4.5 m of a talking group, its centre within 20° of your look, held 1.2 s.
+  - Timing: no reply in 4.5 s and they turn back ("Anyway..."). The same group waits 2–3 min; there are at least
+    20 s between any two greetings.
+- **The party guest.** `PartyGuest`, with the `party` and `party-small` clips (reduced motion: no hops or spins).
+  - He moves group to group (and to guests on their own at V&V) and stays at least 1 m clear of everyone.
+  - The groups react with a groan line and head shakes.
+  - He comes to you at most about once a minute, from 40 s in; he steps round you and leaves if ignored.
+- **The Mood pill.** Removed from V&V at every width; the needs sheet stays on Tab.
+  - Its removal broke the object radial menu, which measured the removed `#needs` strip (a TypeError, found by
+    `sportsbar-s2a`). Fixed in `hud.ts`: it now uses the top row's edge.
+- **In a real page.** Headless probes on both pages, with no page errors:
+  - Greetings: Lena at Diamond Boulevard ("Yo! How's it going?", Kenji "Hey.", back to talking with "So,
+    anyway..."), and Elisa at V&V.
+  - Party guest: Ryan at V&V crashed three conversations in 36 s (the first a guest on their own), with "Okay,
+    bye." and head shakes.
+
+Checks, all on this branch:
+- `npm run typecheck`: clean.
+- `npm run build`: exit 0.
+- `npx vite build --config src/onfoot/vite.config.ts`: 1,896,108 B, against 1,866,366 before.
+- `npx vite build --config src/onfoot/vite.sportsbar.config.ts`: 3,052,073 B, against 3,029,950 before.
+- `node --test tests/onfoot-social.mjs tests/guest-visits.mjs tests/guest-sight.mjs`: 27/27. The 16 new seeded
+  tests cover the greeting's trigger, choice, timeout and cooldowns, the party guest's crashes, reactions, approach
+  spacing, step-aside, arm's length and reduced motion, the PG line lint, and the pill's absence.
+- `node tests/venue-guests.mjs dist after vv` and `… after lot57`: PASS. Draw calls, triangles and peak memory are
+  identical to the build before this work. That test samples the first frames, before the guest comes out.
+- `node tests/chat-replies.mjs`: 15/15.
+- `node tests/sportsbar.mjs --only=seamless`: 10/10.
+  - The top-row check now skips the on-screen map credit, hidden since 173b6cf04.
+  - The same group with the old test on the old build failed that check and a flaky "nobody within speaking
+    distance" Talk check. The Talk check passed in both runs on this branch.
+- `node tests/sportsbar-s2a.mjs --only=shots`: 9/9. The radial check now measures the top row and the foot; the
+  credit is gone.
+- `node tests/vv-hud.mjs`: 10 shots, no page errors.
+
+Not run: the full regression suite. `tests/vv-passport.mjs` and `tests/regression.mjs` still list `needs` among HUD
+ids, but both accept it being missing.
+
 ## Codex round 7 · 2026-12-16 · 10:19 PT
 
 Started Dec 15 at 23:32 PT on `6a603f29`. Three independent changes target `claude/pursuit-one`. Scorecard 71/100 before, 72/100 proposed with #47 pending review. The hardware cap stays in place.

@@ -94,7 +94,7 @@ adds none (Crew Arrival is player-opened). Codex prompt:
 
 > One drive, no loading screens: in arzateruben22/claude, read top-speed-ultra/control/reviews/one-drive-audit-2026-12-16.md (Claude's audit of every place that still stops a continuous drive, against top-speed-ultra/CLAUDE.md's "One drive, no loading screens"), branch from claude/pursuit-one with #46 (codex/r7-streets) merged (base on it if it isn't yet) and open PRs into claude/pursuit-one that remove every automatic stop on a drive or walk path, keeping only direct landings (first boot, ?venue= links, menu starts) and the player-opened pause: (1) a routed venue Go to drives into Anaheim with no fade and no ARRIVE_M auto-park; (2) Game.localVenue returns undefined off the streets, so Park shows only at the lot; (3) jumpToVenue lands at the lot in Anaheim (a city start, arriveVenue with city set, then a staged getOut with the title handoff), so Drive uses CabinStep; then limit getOut's unstaged fade branch to handoffs and delete drive()'s fade and onRampNear branch; (4) drop !routeTarget from the district checks and re-issue the freeway target through navigateTo after enterCity; (5) never cross either Anaheim seam without its preview (build earlier, keep the previews across a preset switch); (6) keep city time and local traffic stepping while parked; (7) an activity finish keeps the world, audio and car running under a non-modal result card; (8) an errand delivery pays and toasts without endRun; (9) Go to an unreachable freeway from Anaheim never moves the car: route by streets to the nearest entrance that reaches it, or refuse with a toast; (10) closing time at both venues announces last call and walks you out to your car, no teleport; (11) Vega & Vinnie's overhead-view toggle blends the camera instead of dipping the screen; (12) CA-22 exits 339 and 1016 stop jumping the map gap and become ordinary ramps with a designed return; rewrite the regression.mjs venue checks and the anaheim-approach and vv-title assertions that lock in the old fade or teleport; tighten anaheim-park.mjs (count any veil above 0 and any visible loading element on every tick, assert the largest tick gap and live traffic, take quality and style from argv); add a spy that fails if placeCar, car.teleport or fade() runs during play outside start(); and prove each fix with tests/transitions.mjs and tests/anaheim-park.mjs frames at 375 and 1440 on Low, High and Ultra with traffic on, plus a new rendered test for every journey that has none; do not touch ads, the store or payments.
 
-## On-foot social pass · owner 2026-12-16 ~2:11–2:15 PM PT · building
+## On-foot social pass · owner 2026-12-16 ~2:11–2:15 PM PT · reviewed and repaired (local branch, not pushed), QC next
 
 Three asks at both venues (DECISIONS, the two entries of ~2:11 and ~2:14 PM PT; screenshot
 `owner-refs/images/on-foot-2026-12-16/`): talking groups greet you when you stand near and look at them, then go back
@@ -104,6 +104,37 @@ branch `claude/onfoot-social-2026-12-16`, one review, one repair round; then QC 
 - **Container restart ~4:05 PM PT:** build (2 commits on `claude/onfoot-social-2026-12-16`) and review were done and
   cached; the repair round was cut off near its end (edits uncommitted in `.claude/worktrees/wf_33789932-adc-1`).
   Resumed ~4:10 PM PT (run `wf_33789932-adc`): a new repair agent finishes from those edits.
+
+Builder's status, ~3:40 PM PT:
+- **Done on the branch.**
+  - The engine, `src/onfoot/engine/onfoot-social.ts`, has `Greeter` and `PartyGuest`. Each runs on its own seed and
+    is wired into both pages (Lot 57: `lot57/doings.ts` and `npcs.ts`; V&V: `venues/sportsbar/life.ts`, `crowd.ts`
+    and `social.ts`).
+  - The `party`, `party-small` and `shake` clips are in `engine/sim/clips.ts`.
+  - The V&V Mood pill is gone; the needs sheet stays on Tab.
+  - The unit tests are `tests/onfoot-social.mjs`.
+  - The frames and README are in `control/gfx/onfoot-social/`.
+- **Results.** In PROGRESS, under "On-foot social pass".
+
+Repair round, ~4:30–5:10 PM PT (container restarts cut the repair agent off ~4:05 and ~4:57 PM PT; resumed each time):
+- **Done.** The review's three must-fix items and the should-fix items. PROGRESS has the list, under "On-foot social
+  pass · repair round".
+  - Diamond Boulevard: the party guest out dancing is never in your talk; Join on his circle calls him home.
+  - Vega & Vinnie's: anyone he crashed or who greeted you turns back once it's over.
+  - He stops 1.4 m clear of everyone. Near anyone, or at a crash or with you, his fists pump up, not forward.
+  - The frames were re-shot.
+  - Tonight's sheet at V&V has a "Your needs" row, so phones can open the needs panel.
+  - New page test: `tests/onfoot-social-page.mjs`. It and the unit tests run in `npm test` as the `onfoot-social`
+    group.
+- **A note corrected.** Seated groups do greet you, at both venues: the head turns, the body stays on the seat. (An
+  earlier note said greetings start only with standing groups.)
+- **Left.**
+  - Merging into `claude/pursuit-one`.
+  - The full suite before a release.
+  - A flaky check: `sportsbar.mjs` seamless's Talk check ("nobody within speaking distance") failed 2 of 5 runs, as
+    it did on the old build. It now says who was near when it misses.
+  - Owner calls: the "Your needs" row's place, and the reply chips sitting in the walk stick's corner while someone
+    waits on your answer.
 
 ## OC Ultra Master package → Codex round 8 · owner 2026-12-16 ~1:00 PM PT · prompt ready, not started
 
