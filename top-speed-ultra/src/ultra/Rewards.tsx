@@ -197,7 +197,8 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
     return <>
       <Rarity id={'item' in r.action?r.action.item:''}/><h2>{label}</h2>
       {p&&<><h3>{applePrice||dollars(p.cents)}{renew?' monthly':''}</h3><p>{offer(p,s,ctx.now)}</p></>}
-      {paid&&<p>Test only. No real charge. {terms}</p>}
+      {/* (a real-money product only: an earned-gem spend never had a charge to disclaim, review 2026-12-16) */}
+      {p?<p>Test only. No real charge. {terms}</p>:paid&&<p>{terms}</p>}
       {cost>0&&<p>Use {gems(cost)} · Balance {s.gems} → {Math.max(0,s.gems-cost)}</p>}
       {caseReview&&<Odds s={s} review/>}
       {caseReview&&paid&&<p>Paid cases require a US account, age 18+. Cases can also be earned without a purchase.</p>}
