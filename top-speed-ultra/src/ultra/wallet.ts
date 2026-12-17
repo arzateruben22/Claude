@@ -32,6 +32,9 @@ export function context():Context {
     signedIn:!!identity(),sandbox:!CONFIG.live&&!client,preview:!client&&(CONFIG.preview||IOS_APP),...client?.policy()};
 }
 let value=fresh(Date.now()), generation=0, partition='', pending=false, fault='';
+// Settles when the current load does (either way). A drive event that lands while a wallet is still loading (a cloud
+// read can take seconds) waits for it instead of being dropped (review 2026-12-16).
+let loaded=Promise.resolve(), settle=()=>{};
 export const wallet=()=>value;
 export const walletStatus=()=>pending?'Checking your account…':fault;
 export const adFree=()=>clubActive(value,Date.now());
@@ -48,6 +51,7 @@ let tail=Promise.resolve();
 export function submit(intent:Intent,confirmedRevision?:number,id=shortId(20),consent?:{parentApproved:boolean;agreed:boolean}):Promise<void>{
   const epoch=generation;
   const task=tail.then(async()=>{
+    if(pending&&intent.type==='event')await loaded;
     if(epoch!==generation||partition!==key())throw new Error('Account changed. Review again.');
     if(pending||fault)throw new Error(walletStatus());
     const remote=authority();
@@ -85,11 +89,13 @@ export function checkClub(){
 export async function reloadWallet(){
   const epoch=++generation, remote=authority();
   partition=key(); lastClaim=''; pending=true; fault='';
+  settle();
+  loaded=new Promise<void>(done=>{settle=done;});
   if(remote)publish(fresh(Date.now()));
   try {
     const s=remote?await remote.read():readLocal(partition);
     if(epoch!==generation)return;
-    pending=false;
+    pending=false;settle();
     publish(s);
     // The saved odometer is a local fact only. Never present it as server evidence.
     if(!remote){
@@ -104,7 +110,7 @@ export async function reloadWallet(){
     checkClub();
   }catch(e){
     if(epoch!==generation)return;
-    pending=false;fault=errorText(e);publish(fresh(Date.now()));
+    pending=false;fault=errorText(e);settle();publish(fresh(Date.now()));
   }
 }
 export function startWallet(){

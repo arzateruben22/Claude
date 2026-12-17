@@ -34,7 +34,8 @@ async function localGoal(action:Action){
   const write=()=>{
     const raw=localStorage.getItem(key);
     const s:Ledger=raw===null?fresh(Date.now()):JSON.parse(raw);
-    const next=transact(s,{...action,revision:s.revision},{now:Date.now(),age:0,country:'',garage:false,wardrobe:false});
+    // Never before the ledger's own clock (as wallet.ts does): a device clock set back must not drop credits.
+    const next=transact(s,{...action,revision:s.revision},{now:Math.max(Date.now(),s.clock),age:0,country:'',garage:false,wardrobe:false});
     if(next!==s)localStorage.setItem(key,JSON.stringify(next));
   };
   if(navigator.locks)await navigator.locks.request(key,write);
