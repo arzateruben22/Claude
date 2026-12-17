@@ -142,6 +142,11 @@ async function visit(id, link, s, lane) {
     if (!g.localVenue()) throw Error('Approach outside the venue prompt');
     if (link===880 && (Math.abs(g.phys.x+5102.95)>1 || Math.abs(g.phys.z+8321.17)>1))
       throw Error('Approach missed the reserved bay');
+    // Park needs a near stop (Game PARK_SPEED, 2 m/s, review 2026-12-16). Brake in simulation steps as a driver
+    // would, so a slow software frame rate (Ultra at 1440 coasted for 20 minutes) never decides when Park appears.
+    for (let i = 0; i < 40 && g.phys.vx > 1; i++) g.fastForward(.05, { brake: 1 });
+    g.input.clear();
+    if (g.phys.vx > 1) throw Error('Could not slow for Park: ' + g.phys.vx);
   }, { link, s, lane });
   await page.evaluate(guardJourney);
   await page.tap('.venue-prompt:not(.street-prompt)');
