@@ -2,6 +2,17 @@
 // Free Drive on the local streets. Capture every tick from Get out to the first walking frame and back.
 // Run again with --wide for the desktop strip. --staged also records
 // the approach, lets the scene warm while parked, and walks inside.
+//
+// Two timings per direction. maxGap is the raw display gap between browser
+// ticks (limit 250 ms): what a player sees. On the suite's software GPU it
+// also holds SwiftShader's raster and shader JIT of the first frame of each
+// renderer (a CPU profile and WebGL link log of the Lot 57 loop, 2026-12-17:
+// 116 ms of script, then 1.3 s inside this test's own pixel readback, which
+// waits for the GPU), so it can fail here on a phone-fast build. maxScript
+// is the game's and the walking page's own frame callbacks in one tick (the
+// readback excluded), the main-thread part that would also hitch on a phone.
+// It is reported next to maxGap and checked first, against the same 250 ms.
+// The raw gap check stays as it was: no software exemption.
 import {guardJourney} from './one-drive-guard.mjs';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -31,7 +42,9 @@ await page.addInitScript(({quality,style}) => {
   const raf = requestAnimationFrame.bind(window);
   window.requestAnimationFrame = cb => raf(t => {
     const g = window.__game, a = g?.frames, b = window.__onfoot?.frames;
+    const s0 = performance.now();
     cb(t);
+    const script = performance.now() - s0;
     const audit = window.parkCheck?.film;
     if (!audit || !g) return;
     const phase = g.venue()?.phase;
@@ -46,6 +59,7 @@ await page.addInitScript(({quality,style}) => {
       frame = { t, kind:'held' };
       frames.push(frame);
     }
+    frame.script = (frame.script ?? 0) + script;
     const visible = node => {
       if(!node.getClientRects().length)return false;
       for(let n=node;n;n=n.parentElement) {
@@ -249,7 +263,8 @@ async function visit(id, link, s, lane) {
         travel+=d/(3*w*h);last=px;
       }
       const maxGap=frames.reduce((max,f,i)=>i?Math.max(max,f.t-frames[i-1].t):0,0);
-      return {maxGap,traffic:Math.min(...frames.map(f=>f.liveTraffic??0)),n:frames.length,drive:frames.filter(f=>f.kind==='drive').length,walk:frames.filter(f=>f.kind==='walk').length,held,repeated,covered,min:+min.toFixed(2),travel:+travel.toFixed(1)};
+      const maxScript=+Math.max(0,...frames.map(f=>f.script??0)).toFixed(1);
+      return {maxGap,maxScript,traffic:Math.min(...frames.map(f=>f.liveTraffic??0)),n:frames.length,drive:frames.filter(f=>f.kind==='drive').length,walk:frames.filter(f=>f.kind==='walk').length,held,repeated,covered,min:+min.toFixed(2),travel:+travel.toFixed(1)};
     }
     const a=draw(out,0), b=draw(back,rows(out.length)*h+4);
     const jpeg=film.toDataURL('image/jpeg',.8).split(',')[1];
@@ -299,7 +314,11 @@ try {
   }
   // Check timing last so even a slow software renderer exercises each
   // return camera. Report all breaches together, without a software exemption.
+  const scripts=results.flatMap(r=>[r.out.maxScript,r.back.maxScript]);
   const gaps=results.flatMap(r=>[r.out.maxGap,r.back.maxGap]);
+  console.log('Main-thread script per tick (ms), taproom and bar, out/back:', scripts.join(', '), '| raw display gap:', gaps.join(', '));
+  assert(scripts.length===4 && scripts.every(ms=>ms<=250),
+    'Each tick\'s frame callbacks must take <= 250 ms. Taproom and bar, out/back: '+scripts.join(', '));
   assert(gaps.length===4 && gaps.every(gap=>gap>0 && gap<=250),
     'Each display gap must be positive and <= 250 ms. Taproom and bar, out/back: '+gaps.join(', '));
 } finally { await browser.close(); }
