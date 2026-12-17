@@ -63,6 +63,8 @@ Checks, all on this branch at 5:10 PM PT:
 - `node tests/sportsbar.mjs --only=seamless`: 10/10.
   - The Talk check's "nobody within speaking distance" is flaky. It failed in 2 of 5 runs today, and on the old
     build before this work. It passed in the final run.
+- `node tests/regression.mjs --only=onfoot-social`: 2/2 (21/21 unit, 17/17 page).
+- `node tests/vv-hud.mjs`: 10 shots, no page errors. Tonight's sheet with the "Your needs" row fits at 393 × 852.
 
 Not run: the full regression suite.
 
