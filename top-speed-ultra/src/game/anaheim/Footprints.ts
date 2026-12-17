@@ -86,7 +86,8 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []
   const district=finish(x/10,z/10);
   // The cyber skin (Cyber.ts): liquid silver, obsidian and ice-blue walls, curtain glass on some offices and towers.
   const cy=cyber(seed,district,H/10,look===OFFICE,look===HOUSE);
-  const neon=look===DECK ? (cy.hash%2 ? cy.tube : 0) : cy.tube;
+  // (houses keep the cyber skin only: the neon belongs to the commercial streets)
+  const neon=look===HOUSE ? 0 : look===DECK ? (cy.hash%2 ? cy.tube : 0) : cy.tube;
   const paint=look===DECK ? 0x8d949b : look===OFFICE ? cy.curtain || 0x7f95a6 : cy.curtain || cy.wall;
   const trim=look===DECK ? 0xc4c9cc : cy.coping;
   const accent=canvas[seed%canvas.length], top=H/10;
@@ -96,18 +97,6 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []
   const returning=look===SHOP && !pitched && top>=5 && p[front].distanceTo(p[(front+1)%p.length])>6;
   const h=pitched ? top-Math.min(top*0.22,2.1) : returning ? top-Math.min(top-4.25,.82+.36*(seed%4)) : top;
   cap(b,p,h,pitched ? top : h,pitched ? tile[seed%tile.length] : look===DECK ? 0x898783 : 0xa69d8f);
-  // The front edge's frame: its direction, normal and the outline's extents across it (for a crown and its board).
-  {
-    const a=p[front], c=p[(front+1)%p.length], len=a.distanceTo(c), ex=(c.x-a.x)/len, ez=(c.y-a.y)/len;
-    let u0=Infinity,u1=-Infinity,v0=Infinity,v1=-Infinity;
-    for (const q of p) {
-      const u=(q.x-a.x)*ex+(q.y-a.y)*ez, v=(q.x-a.x)*ez-(q.y-a.y)*ex;
-      u0=Math.min(u0,u); u1=Math.max(u1,u); v0=Math.min(v0,v); v1=Math.max(v1,v);
-    }
-    const mu=(u0+u1)/2, mv=(v0+v1)/2;
-    if (!pitched && top>=14 && look!==HOUSE)
-      crown(b,cy,a.x+mu*ex+mv*ez,a.y+mu*ez-mv*ex,u1-u0,v1-v0,Math.atan2(-ez,ex),top+0.02,b.neon,b.glints,[ez,-ex]);
-  }
 
   // Some lidar estimates and storey counts disagree. Keep the measured
   // height and give the glass at least a 2.35 m floor-to-floor spacing.
@@ -131,17 +120,18 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []
     b.tone(0.55,0.55,1.02,1.02);
     if (cy.curtain && look!==DECK && look!==HOUSE && half<120) b.code(6,half*256,0,0,half*256);
     const near=g.near(cx,cz).some(r=>r.gap(cx,cz)<30);
-    if (!neon && main && near && !pitched && look!==HOUSE && w>=4) {
-      // Near a street, a building without tubes still gets the parapet's light bar in its second colour.
-      panel(-half,half,h,h+0.3,cy.second,0.03); b.code(cy.kind,cy.phase);
+    if (!neon && main && near && !pitched && look!==HOUSE && !shop && w>=4) {
+      // Near a street, a building without tubes still gets the parapet's light bar in its second colour (under the
+      // parapet's top edge: the extract's height stays the building's height).
+      panel(-half,half,h-0.3,h,cy.second,0.03); b.code(cy.kind,cy.phase);
     }
-    if (neon && (main || (glaze && look!==HOUSE)) && w>=4) {
-      // Neon on the roof line (on a house, under the eaves of its street face only) and up the front corners.
+    if (neon && main && w>=4) {
+      // Neon on the street face's roof line (on a house, under its eaves) and up its two corners.
       if (pitched) { if (main) { panel(-half,half,h-0.16,h-0.06,neon,0.1); b.code(cy.kind,cy.phase); } }
-      else { panel(-half,half,h,h+0.3,neon,0.03); b.code(cy.kind,cy.phase); }
+      else { panel(-half,half,h-0.3,h,neon,0.03); b.code(cy.kind,cy.phase); }
       if (main && look!==HOUSE) for (const [q,t] of [[a,-1],[c,1]] as const) {
         const ox=dz+t*dx, oz=-dx+t*dz, r=Math.hypot(ox,oz);
-        cornerTube(b,cy,q.x,q.y,ox/r,oz/r,0.3,h+0.3,neon);
+        cornerTube(b,cy,q.x,q.y,ox/r,oz/r,0.3,h,neon);
       }
     }
     if (!glaze) continue;
@@ -206,7 +196,7 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []
     const glass=look===OFFICE ? 0x1d3a52 : look===HOTEL ? 0x3a6a86 : cy.glass[seed%3];
     for (let j=0;j<floors;j++) {
       const y=j*step, light=litWindow(cy,i,j,shop);
-      if (neon && main && j && j%2===0 && j<9 && (look===OFFICE || look===HOTEL || look===FLATS)) {
+      if (neon && main && j && j%2===0 && j<5 && (look===OFFICE || look===HOTEL || look===FLATS)) {
         panel(-half,half,y+0.04,y+0.13,cy.second,0.1);
         b.code(cy.kind,cy.phase);
       }
@@ -244,13 +234,15 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []
     }
     if (main) {
       const bays=look===SHOP ? Math.min(4,Math.max(1,Math.round(w/11))) : 1;
+      if (neon || shop) {
+        // The canopies' glowing lip: one line of light along the whole front (two triangles, in the far LOD too).
+        const y=Math.min(step-0.5,2.85);
+        panel(-span,span,y-(shop ? .47 : .28),y-(shop ? .39 : .2),neon || cy.second,shop ? 1.35 : 1.07);
+        b.code(cy.kind,cy.phase);
+      }
       for (let j=0;j<bays;j++) {
         const width=Math.min(span/bays,6), u=span*((2*j+1)/bays-1);
         const y=Math.min(step-0.5,2.85);
-        if (neon || shop) {
-          panel(u-width,u+width,y-(shop ? .47 : .28),y-(shop ? .39 : .2),neon || cy.second,shop ? 1.35 : 1.07);
-          b.code(cy.kind,cy.phase);
-        }
         b.near(()=>{
           const door=Math.min(width*0.83,1.16);
           panel(u-door,u+door,0.015,y-0.13,0x294956,0.16);
@@ -268,6 +260,20 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []
         });
       }
     }
+  }
+  // A crown on a tall flat roof (after the walls: the roof's own triangles come first in the batch). The front
+  // edge's frame: its direction, normal and the outline's extents across it.
+  {
+    const a=p[front], c=p[(front+1)%p.length], len=a.distanceTo(c), ex=(c.x-a.x)/len, ez=(c.y-a.y)/len;
+    let u0=Infinity,u1=-Infinity,v0=Infinity,v1=-Infinity;
+    for (const q of p) {
+      const u=(q.x-a.x)*ex+(q.y-a.y)*ez, v=(q.x-a.x)*ez-(q.y-a.y)*ex;
+      u0=Math.min(u0,u); u1=Math.max(u1,u); v0=Math.min(v0,v); v1=Math.max(v1,v);
+    }
+    const mu=(u0+u1)/2, mv=(v0+v1)/2;
+    // (an outline with many edges already spends most of a lot's triangles: it gets the mast, the cheapest crown)
+    if (!pitched && top>=14 && look!==HOUSE)
+      crown(b,cy,a.x+mu*ex+mv*ez,a.y+mu*ez-mv*ex,u1-u0,v1-v0,Math.atan2(-ez,ex),top+0.02,b.neon,b.glints,[ez,-ex],p.length>=10);
   }
   return true;
 }

@@ -77,8 +77,10 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
   }
   const floors = tall ? Math.max(1,Math.floor(height/3.65)) : 1;
   const step = height/floors;
-  // Vertical tubes on the four corners, from the walk to the parapet.
+  // Vertical tubes from the walk to the parapet: on all four corners of a tall building, on the street face's two
+  // of a low one (face 0 holds the corners at v = 1, 1 at u = 1, 2 at v = -1, 3 at u = -1).
   if (neon) for (const [u,v] of [[-1,-1],[-1,1],[1,1],[1,-1]]) {
+    if (!tall && (front%2 ? u!==(front===1 ? 1 : -1) : v!==(front===0 ? 1 : -1))) continue;
     const ox=u*w/2*c+v*d/2*s, oz=-u*w/2*s+v*d/2*c, r=Math.hypot(ox,oz);
     cornerTube(b,cy,x+ox,z+oz,ox/r,oz/r,0.3,roof+0.3,neon);
   }
@@ -107,8 +109,8 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
     b.tone(0.54,0.54,1.04,1.04);
     // Curtain glass: spandrels and mullions drawn by the shader from the metres along the face.
     if (cy.curtain && half<120) b.code(6,0,half*256,half*256,0);
-    if (bar) {
-      // A light bar along the parapet's top edge (a coloured metal trim by day).
+    if (bar && (tall || j!==(front+2)%4)) {
+      // A light bar along the parapet's top edge (a coloured metal trim by day; not on a low building's back).
       panel(-half,half,roof,roof+0.3,bar,0.03);
       b.code(cy.kind,cy.phase);
     }

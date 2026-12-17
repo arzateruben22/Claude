@@ -560,7 +560,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
       vec3 spill = glow * mix(vec3(0.65,0.43,0.22), vec3(0.46,0.55,0.66), cool);
       if (street.z >= -0.051 && street.z <= 0.2) {
         // (wet: the pool's own warm floor goes darker with the asphalt; the shine is the streaks', Neon.ts)
-        spill = glow * (vec3(0.53,0.35,0.17) * (1. - 0.45 * urbanWet) + diffuseColor.rgb * vec3(1.25,1.01,0.76));
+        spill = glow * (vec3(0.53,0.35,0.17) * (1. - 0.7 * urbanWet) + diffuseColor.rgb * vec3(1.25,1.01,0.76));
       }
       outgoingLight += urbanNight * (spill + diffuseColor.rgb
         * (street.x == 0. ? vec3(0.068,0.09,0.127) : vec3(0.032,0.046,0.078)));
@@ -573,7 +573,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
       // road at night comes from the streaks (Neon.ts) and the lamps' sharper pools.
       float wetFres = fres * (1. - facing);
       float sheen = glass * (0.1 + 0.5 * fres) * (1. - 0.6 * urbanNight)
-        + ground * (1. - grass) * urbanWet * wetFres * mix(0.55, 0.22, dusk);
+        + ground * (1. - grass) * urbanWet * wetFres * mix(0.55, 0.3, dusk);
       // Neon: painted trim by day, a tube at dusk and night. Lift dim colours (red, violet) so every tube reaches
       // about the same brightness, enough for Ultra's bloom threshold to take a soft halo and no more.
       float luma = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));

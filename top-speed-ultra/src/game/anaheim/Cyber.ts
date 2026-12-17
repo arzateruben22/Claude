@@ -97,38 +97,41 @@ export function bandTube(b:Batch, l:Look, cx:number, cz:number, nx:number, nz:nu
 // A crown on a tall roof (14 m and up): an antenna mast, a halo ring, stepped setbacks with neon edges, or a sign
 // frame; a blinking red beacon on top of each. Codes 3-5: the first thing the frame governor drops.
 // (x, z) centre, (w, d) extents along (cos a, -sin a) and (sin a, cos a), as Batch.box takes them.
+// Masts and beacons are two crossed quads each (four triangles, not a box's ten): they read the same from any side.
+function post(b:Batch, x:number, z:number, y0:number, y1:number, r:number, angle:number, colour:number, kind:number, phase:number) {
+  const c = Math.cos(angle) * r, s = Math.sin(angle) * r;
+  b.quad(colour, x - c, y0, z + s, x + c, y0, z - s, x + c, y1, z - s, x - c, y1, z + s);
+  b.code(kind, phase);
+  b.quad(colour, x - s, y0, z - c, x + s, y0, z + c, x + s, y1, z + c, x - s, y1, z - c);
+  b.code(kind, phase);
+}
 export function crown(b:Batch, l:Look, x:number, z:number, w:number, d:number, angle:number, roof:number,
-                      neon:NeonSign[], glints:Glint[], front:[number,number]) {
-  const type = (l.hash >>> 21) % 4, c = Math.cos(angle), s = Math.sin(angle);
-  const metal = 0x2b3139, beacon = (y:number, px=x, pz=z) => {
-    b.box(px, y, pz, 0.42, 0.34, 0.42, angle, NEON.red);
-    b.codeBox(3, l.phase);
-  };
+                      neon:NeonSign[], glints:Glint[], front:[number,number], mast=false) {
+  const type = mast ? 0 : (l.hash >>> 21) % 4, c = Math.cos(angle), s = Math.sin(angle);
+  const metal = 0x2b3139, beacon = (y:number, px=x, pz=z) => post(b, px, pz, y - 0.2, y + 0.2, 0.24, angle, NEON.red, 3, l.phase);
   const small = Math.min(w, d);
   if (type === 0 || small < 9) {
     const mast = Math.min(9, 3 + roof * 0.12);
-    b.box(x, roof + mast / 2, z, 0.32, mast, 0.32, angle, metal);
-    b.codeBox(4, 0);
+    post(b, x, z, roof, roof + mast, 0.17, angle, metal, 4, 0);
     beacon(roof + mast + 0.17);
     return;
   }
   if (type === 1) {
     // A halo: ten tube segments in a ring above the roof, on a short mast.
-    const r = Math.min(9, small * 0.32), y = roof + 2.6, n = 10, colour = l.tube || l.second;
+    const r = Math.min(9, small * 0.32), y = roof + 2.6, n = 8, colour = l.tube || l.second;
     for (let i = 0; i < n; i++) {
       const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2;
       const x0 = x + r * Math.cos(a0), z0 = z + r * Math.sin(a0), x1 = x + r * Math.cos(a1), z1 = z + r * Math.sin(a1);
       b.quad(colour, x0, y, z0, x1, y, z1, x1, y + 0.42, z1, x0, y + 0.42, z0);
       b.code(5, l.phase);
     }
-    b.box(x, roof + 2.4, z, 0.3, 4.8, 0.3, angle, metal);
-    b.codeBox(4, 0);
+    post(b, x, z, roof, roof + 4.8, 0.16, angle, metal, 4, 0);
     beacon(roof + 4.97);
     return;
   }
   if (type === 2) {
-    // Stepped setbacks: two smaller boxes in the wall's colour, a neon edge round the first one's top.
-    const w1 = w * 0.6, d1 = d * 0.6, h1 = 2.8, w2 = w * 0.32, d2 = d * 0.32, h2 = 2.2;
+    // A stepped setback in the wall's colour, a neon edge round its top and a mast above.
+    const w1 = w * 0.6, d1 = d * 0.6, h1 = 2.8, h2 = 2.2;
     b.box(x, roof + h1 / 2, z, w1, h1, d1, angle, l.curtain || l.wall);
     b.codeBox(4, 0);
     const colour = l.tube || l.second;
@@ -137,18 +140,14 @@ export function crown(b:Batch, l:Look, x:number, z:number, w:number, d:number, a
       const nx = sign * (end ? c : s), nz = sign * (end ? -s : c), half = (end ? d1 : w1) / 2, depth = (end ? w1 : d1) / 2;
       bandTube(b, l, x + nx * depth, z + nz * depth, nx, nz, -half, half, roof + h1 - 0.22, roof + h1 - 0.06, 0.03, colour, 5);
     }
-    b.box(x, roof + h1 + h2 / 2, z, w2, h2, d2, angle, metal);
-    b.codeBox(4, 0);
-    beacon(roof + h1 + h2 + 0.17);
+    post(b, x, z, roof + h1, roof + h1 + h2 + 1.6, 0.17, angle, metal, 4, 0);
+    beacon(roof + h1 + h2 + 1.77);
     return;
   }
   // A sign frame: two posts and a rooftop board facing the street.
   const [nx, nz] = front, span = Math.min(12, Math.max(w, d) * 0.62), t = span / 4;
   const bx = x + nx * small * 0.2, bz = z + nz * small * 0.2;
-  for (const u of [-span * 0.38, span * 0.38]) {
-    b.box(bx + nz * u, roof + 0.7, bz - nx * u, 0.24, 1.4, 0.24, angle, metal);
-    b.codeBox(4, 0);
-  }
+  for (const u of [-span * 0.38, span * 0.38]) post(b, bx + nz * u, bz - nx * u, roof, roof + 1.45, 0.13, angle, metal, 4, 0);
   const cell = FASCIA0 + [27, 24, 23, 3, 21, 22, 4][(l.hash >>> 9) % 7];
   sign(neon, glints, bx, bz, Math.atan2(nx, nz), roof + 1.4 + t / 2, span, t, cell, true, l.phase, false);
   beacon(roof + 1.6 + t + 0.4, bx + nz * span * 0.45, bz - nx * span * 0.45);

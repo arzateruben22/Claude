@@ -287,7 +287,7 @@ export class NeonSigns {
           vec2 p = position.xz + side * corner.x * size.x * (1. - 0.35 * corner.y) + dir * (corner.y * len - 0.3);
           vTint = tint; vCorner = corner; vLen = len; vSeed = fract(position.x * 0.137 + position.z * 0.071) * 6.28;
           // Distance-faded: gone by 140 m, and eased out right under the eye.
-          vFade = (1. - smoothstep(70., 140., dist)) * smoothstep(7., 18., dist);
+          vFade = (1. - smoothstep(70., 140., dist)) * smoothstep(4., 13., dist);
           gl_Position = projectionMatrix * modelViewMatrix * vec4(p.x, position.y, p.y, 1.);
         }`,
       fragmentShader: `
@@ -302,7 +302,7 @@ export class NeonSigns {
           float a = across * along * ripple * vFade * strength;
           // Retro: three flat steps, hard edges.
           if (stepped > 0.5) a = floor(a * 3. + 0.2) / 3. * 0.8;
-          gl_FragColor = vec4(vTint * a * 1.3, 1.);
+          gl_FragColor = vec4(vTint * a * 1.7, 1.);
         }`,
       // (two-sided: the quad turns to the camera in the plane of the road, so from above it can face either way)
       side: THREE.DoubleSide, transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending,

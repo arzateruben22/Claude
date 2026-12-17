@@ -22,7 +22,7 @@ const source=await build({
 const {District,Batch,footprint,Network}=await import('data:text/javascript;base64,'+Buffer.from(source.outputFiles[0].contents).toString('base64'));
 const district=new District(undefined,undefined,await Network.load()), graph=district.graph;
 const lots=new Map(graph.data.buildings.map(row=>[row[0]+','+row[1],row]));
-let skipped=0,irregular=0,triangles=0,pitched=0,lit=0,margin=Infinity;
+let skipped=0,irregular=0,triangles=0,pitched=0,lit=0,crowns=0,margin=Infinity;
 const styles={}, kinds=new Set();
 // Test against each actual sampled road segment, including U-shaped turns.
 // Iterating a single projection from mid-link can oscillate across the bend.
@@ -56,8 +56,13 @@ for (const {row,look,kind,slice,index} of plans) {
   const count=idx.length/3;
   assert(count<280,name+' geometry limit');
   triangles+=count;
-  const maxHeight=Math.max(...Array.from({length:pos.count},(_,i)=>pos.getY(i)));
+  // The futuristic Anaheim crowns (light codes 3-5 in the paving coordinate: masts, beacons, halos, setbacks) stand
+  // on the roofs of the tall lots only; the building itself keeps the extract's measured height exactly.
+  const paving=geometry.attributes.paving, crowned=i=>paving.getX(i)>=3 && paving.getX(i)<=5;
+  const maxHeight=Math.max(...Array.from({length:pos.count},(_,i)=>crowned(i) ? -Infinity : pos.getY(i)));
   assert(Math.abs(maxHeight-h/10)<0.001,name+' roof height');
+  const crownTop=Math.max(-Infinity,...Array.from({length:pos.count},(_,i)=>crowned(i) ? pos.getY(i) : -Infinity));
+  if (crownTop>-Infinity) { crowns++; assert(h/10>=14 && crownTop<h/10+12,name+' crown'); }
   let area=0, covered=0;
   for(let i=0;i<ring.length;i+=2){
     const j=(i+2)%ring.length;
@@ -91,6 +96,8 @@ const corner=plans.find(p=>p.slice==='resort-slice' && p.index===2487);
 assert(corner&&corner.row[2]===67&&corner.row[4]===5&&corner.row.length>19);
 assert.equal(kinds.size,6);
 assert(irregular>300 && lit>200 && pitched>40);
-assert(triangles<34100,'exceeds the rectangular lot triangle budget');
+// 32543 before the futuristic Anaheim pass (2026-12-16); the owner allowed about 10 % more for its neon edges, light
+// bars, canopy lips and rooftop crowns (owner-refs/briefs/anaheim-cyberpunk-2026-12-16.md), so the cap is START + 10 %.
+assert(triangles<35800,'exceeds the rectangular lot triangle budget');
 district.dispose();
-console.log('PASS', {lots:plans.length,irregular,styles,pitched,lit,triangles,skipped,margin,bytes:saved.length});
+console.log('PASS', {lots:plans.length,irregular,styles,pitched,lit,crowns,triangles,skipped,margin,bytes:saved.length});
