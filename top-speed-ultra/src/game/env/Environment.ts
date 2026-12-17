@@ -503,7 +503,14 @@ export class Environment {
   parkSky() {
     this.scene.environment = null;
     this.envRT?.dispose(); this.envRT = null; this.envTex = null;
-    this.pm?.dispose(); this.pm = null;
+    // Free the filter's 6 MiB scratch target but keep the generator itself.
+    // Disposing it took the blur program too, linked again inside the first
+    // driving frame back (13 to 22 ms on the suite's software GPU; a phone's
+    // shader compiler is no quicker). Three remakes a disposed target's
+    // storage at its next use. (r160 keeps the target in a private field.)
+    const scratch = (this.pm as unknown as { _pingPongRenderTarget?: THREE.WebGLRenderTarget | null } | null)?._pingPongRenderTarget;
+    if (scratch) scratch.dispose();
+    else { this.pm?.dispose(); this.pm = null; }
   }
 
   // the sun's shadow map after a lost context: its target is let go (dropped, as in restore) so the renderer makes and
