@@ -5,7 +5,7 @@
 // own batch (vertex colour plus a light code in the spare paving coordinate: StreetMesh's Batch.code) or onto the
 // sign list the district draws in one mesh (Neon.ts). No new draw call per building, no new light.
 import type { Batch } from './StreetMesh';
-import { NEON, BLADES, BLADE0, BOARD0, FASCIA0, artOf, type NeonSign, type Glint } from './Neon';
+import { NEON, BLADES, BOARDS, BLADE0, BOARD0, FASCIA0, artOf, type NeonSign, type Glint } from './Neon';
 import { key, type Link } from './StreetGraph';
 
 // Integer hash: the extract's seeds are positions, so neighbours' seeds are close; mixing keeps the neon colours
@@ -196,7 +196,7 @@ export function gates(b:Batch, roads:Link[], id:number) {
     const harbor = /Harbor Boulevard|State College Boulevard/.test(road.label), lincoln = /Lincoln Avenue/.test(road.label);
     if (!harbor && !lincoln) continue;
     const p = road.path();
-    if (p.len < 110 || mix(road.id * 7 + 3) % 2) continue;
+    if (p.len < 110 || (lincoln && mix(road.id * 7 + 3) % 2)) continue;
     const s = p.len / 2, q = p.sample(s);
     if (key(q.x, q.z) !== id || (lincoln && q.z > -11871)) continue;
     const half = road.width + 1.15, metal = 0x2b3139, h = q.h, ax = Math.sin(h), az = Math.cos(h);
@@ -223,6 +223,21 @@ export function lampBanner(b:Batch, x:number, z:number, h:number, ox:number, oz:
   const i = mix(n * 31 + 7) % BLADES.length, cell = BLADE0 + i;
   sign(b.neon, b.glints, x + ox * 0.5, z + oz * 0.5, h, 5.1, 0.72, 2.3, cell, true, mix(n) % 1024, false);
   b.glints.push({ x: kerb.x, z: kerb.z, colour: BLADES[i].colour, width: 0.45, reach: 20 });
+}
+// A pylon sign behind the walk of a wide street (the tall roadside signs of the old motor-hotel strips, made our own):
+// a dark post to 6.4 m, a board and a name stacked on top, a neon cap and a neon stripe down the post, both faces
+// readable along the street; its streak falls on the kerb lane. (x, z) its foot, h the street's heading.
+export function pylon(b:Batch, x:number, z:number, h:number, n:number, kerb:{x:number;z:number}) {
+  const k = mix(n * 17 + 3), metal = 0x2b3139, name = FASCIA0 + SHOPS[k % SHOPS.length];
+  const colour = artOf(name).colour;
+  b.box(x, 3.2, z, 0.42, 6.4, 0.42, h, metal);
+  b.box(x, 3.3, z, 0.12, 5.8, 0.46, h, colour);
+  b.codeBox(1, k % 1024);
+  b.box(x, 9.47, z, 4.3, 0.1, 0.14, h, colour);
+  b.codeBox((k >>> 4) % 5 === 0 ? 2 : 1, k % 1024);
+  sign(b.neon, b.glints, x, z, h, 7.35, 3.4, 1.7, BOARD0 + (k >>> 3) % BOARDS.length, true, k, false);
+  sign(b.neon, b.glints, x, z, h, 8.86, 4.2, 1.05, name, true, k >>> 2, false);
+  b.glints.push({ x: kerb.x, z: kerb.z, colour, width: 0.5, reach: 22 });
 }
 // A neon sleeve up a lamp's mast (2.9 to 7.1 m), in one colour per street, and its streak at the kerb.
 const SLEEVES = [NEON.cyan, NEON.magenta, NEON.purple, NEON.ice, NEON.mint];

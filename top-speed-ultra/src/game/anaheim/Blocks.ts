@@ -10,7 +10,7 @@ import type { Batch } from './StreetMesh';
 import { lot57 } from './Lot57';
 import { key, Link, StreetGraph } from './StreetGraph';
 import { clamp } from '../util';
-import { blade, boardFor, cornerTube, crown, fasciaFor, lampBanner, litWindow, look, mastSleeve, sign as neonSign } from './Cyber';
+import { blade, boardFor, cornerTube, crown, fasciaFor, lampBanner, litWindow, look, mastSleeve, pylon, sign as neonSign } from './Cyber';
 
 // The extract supplies footprint, orientation and height only. Materials, windows,
 // canopies, the arena shell and the roadside planting are original and deterministic.
@@ -438,6 +438,16 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners
         b.box(arm.x,7.7,arm.z,2.7,0.11,0.13,pt.h,0x62686c);
         b.box(bulb.x,7.59,bulb.z,0.95,0.23,0.41,pt.h,-0xffdfaa);
       }
+    }
+  }
+  // Futuristic Anaheim: neon pylon signs behind the walk of the wide streets, between the palms and lamps (every
+  // fourth gap), clear of other roads, driveways, footprints and the venues' own tiles.
+  if (p.lanes>=2 && id!==CLAUDINA && id!==key(-5141,-8388)) for (const side of road.twoWay ? [-1,1] : [1]) {
+    for (let s=26.5,i=0;s<p.len-26;s+=19,i++) {
+      if ((i+road.id+(side>0 ? 2 : 0))%4!==1) continue;
+      const q = p.at(s,side*(w+3.7));
+      if (key(q.x,q.z)!==id || !clear(graph,q.x,q.z,2.6,road) || drivewayAt(q.x,q.z,4.5) || nearBuilding(graph,id,q.x,q.z)) continue;
+      pylon(b,q.x,q.z,q.h,road.id*131+i*7+side,p.at(s,side*(w-0.6)));
     }
   }
   // Landscaped medians on divided arterials. Stay inside the actual gap between

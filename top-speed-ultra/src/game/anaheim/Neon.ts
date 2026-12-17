@@ -287,7 +287,7 @@ export class NeonSigns {
           vec2 p = position.xz + side * corner.x * size.x * (1. - 0.35 * corner.y) + dir * (corner.y * len - 0.3);
           vTint = tint; vCorner = corner; vLen = len; vSeed = fract(position.x * 0.137 + position.z * 0.071) * 6.28;
           // Distance-faded: gone by 140 m, and eased out right under the eye.
-          vFade = (1. - smoothstep(70., 140., dist)) * smoothstep(3., 10., dist);
+          vFade = (1. - smoothstep(70., 140., dist)) * smoothstep(7., 18., dist);
           gl_Position = projectionMatrix * modelViewMatrix * vec4(p.x, position.y, p.y, 1.);
         }`,
       fragmentShader: `
