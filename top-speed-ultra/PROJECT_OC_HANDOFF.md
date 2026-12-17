@@ -5,7 +5,24 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
-## ChatGPT's nine open PRs (round 8 #48-#52, one drive #53-#56) · owner 2026-12-16 ~5:05 PM PT · integrating
+## Everything paused · owner 2026-12-16 ~8:36 PM PT ("Pause everything")
+
+Nothing is running. Live: v79 (main link) and the V&V direct link at its matching build. Three local branches were
+stopped mid-work and checkpointed; their commits (as patches, no images) and the workflow scripts are in
+`control/paused-2026-12-16/` (README there: bases, heads, state, how to resume). In order of what to resume first:
+
+1. **Futuristic Anaheim** (`.claude/worktrees/wf_7a10b575-eca-1`, `claude/anaheim-cyberpunk-2026-12-16` at
+   `aa9067b6b`): repair round coded; rebuild and retest, then merge, QC, update both links.
+2. **ChatGPT's nine PRs** (`.claude/worktrees/wf_6f3eb589-b2a-3`, `claude/codex-integrate-2026-12-16` at
+   `2b94b0f10`): merged with fixes; still failing: the Ultra Park loops (frame gaps up to 709 ms at the taproom and
+   bar), regression venues (parked pose changes on Drive on), regression economy (a passport check that may be stale).
+   The owner's iPhone checklist: `control/iphone-checklist-2026-12-16.md` on that branch.
+3. **Promo trailer** (`.claude/worktrees/wf_a4f75bee-4bc-1`, `claude/trailer-promo-2026-12-16` at `8030ae4c9`):
+   part A, then part B once 1 and 2 are live. Never show Lumevina.
+
+Also still paused from the morning: the house, the V&V lot, the Fable queue (resets Sun Dec 20 ~2 PM PT).
+
+## ChatGPT's nine open PRs (round 8 #48-#52, one drive #53-#56) · owner 2026-12-16 ~5:05 PM PT · PAUSED (~8:36 PM PT)
 
 - **Asked:** "Incorporate what you could from my ChatGPT as my usage ran out". ChatGPT's last status: "Remaining:
   Ultra's final venue checks, frame-time failures on the software renderer, and physical iPhone verification."
@@ -30,7 +47,7 @@ for the social repair to finish (its continuation script is ready: `workflows/sc
 resume run `wf_a4f75bee-4bc`). Removed my old scratch worktrees `wt-pub` and `wt-r4` (only scratch test files, HEADs
 already merged) to free 1.5 GB.
 
-## Promo trailer for the owner's clipping channel · owner 2026-12-16 ~4:14 PM PT · PAUSED (owner ~6:30 PM PT, save usage)
+## Promo trailer for the owner's clipping channel · owner 2026-12-16 ~4:14 PM PT · PAUSED (owner ~6:30 PM PT, save usage; everything paused ~8:36 PM PT)
 
 - **Asked:** the latest trailer with captions and a description for the owner's clipping channel, introducing every
   new feature since the v60 trailer and the futuristic Anaheim. DECISIONS "promo trailer"; captions and description:
@@ -53,7 +70,7 @@ already merged) to free 1.5 GB.
   in the same worktree). Part B after futuristic Anaheim and the ChatGPT integration are live. Scratchpad frames can be
   wiped; the plan and tools are committed on the branch.
 
-## Futuristic cyberpunk Anaheim · owner 2026-12-16 ~3:17 PM PT · building
+## Futuristic cyberpunk Anaheim · owner 2026-12-16 ~3:17 PM PT · PAUSED (~8:36 PM PT)
 
 - **Asked:** "incorporate futuristic cyberpunk looking buildings and signs throughout Anaheim", plus yes to wet neon
   streets at night (after the "62-minute game" reel, `owner-refs/images/reference-2026-12-16/`). Decisions in

@@ -1,0 +1,264 @@
+From affe9f52f2a2af80c709503ae55e0b455ef6d495 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 02:29:45 +0000
+Subject: [PATCH 20/27] Get out: compile every shadow depth variant the venue
+ uses while parked
+
+Three's PCF shadow pass makes its depth material over per caster (side
+flipped, map, alpha map and alpha test copied, plain, instanced, coloured
+instances or skinned), and each combination is its own program. warmLot
+compiled three of them; the WebGL link log showed the other seven at Lot 57
+Ultra (two on Low) linking inside the first walking frame. casterStandIns
+builds one stand-in per combination the scene's casters use, on an empty
+geometry (no upload, no shadow map). The first-use slice is 8 ms while the
+parked view holds still and 4 ms during the head turn.
+
+tests/venue-warmup.mjs: the stand-ins cover the shadow pass's programs for a
+scene with the Lot 57 kinds of caster; first use is spread over ticks and
+skips a link still running; the page's release leaves the drive's listener.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0192s8Y6Rpx81cfM22doBd7V
+---
+ .../src/onfoot/engine/lot-warmup.ts           | 69 +++++++++++++----
+ top-speed-ultra/src/onfoot/main.ts            |  2 +-
+ .../src/onfoot/venues/sportsbar/main.ts       |  2 +-
+ top-speed-ultra/tests/venue-warmup.mjs        | 76 ++++++++++++++++++-
+ 4 files changed, 132 insertions(+), 17 deletions(-)
+
+diff --git a/top-speed-ultra/src/onfoot/engine/lot-warmup.ts b/top-speed-ultra/src/onfoot/engine/lot-warmup.ts
+index 806d2c610..6d776cc6e 100644
+--- a/top-speed-ultra/src/onfoot/engine/lot-warmup.ts
++++ b/top-speed-ultra/src/onfoot/engine/lot-warmup.ts
+@@ -55,7 +55,7 @@ export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
+     queue.add(t);
+   }
+   let shadows = renderer.shadowMap.enabled;
+-  let depth: THREE.MeshDepthMaterial | null = null;
++  const depth: THREE.Material[] = [];
+   // renderer.compile() only starts each link. The driver finishes it at the
+   // program's first use: three reads the link log and looks up every uniform
+   // and attribute there, a blocking round trip per program (3 to 17 ms each on
+@@ -66,7 +66,7 @@ export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
+   const used = new WeakSet<object>();
+   const firstUse = (budget: number) => {
+     const t0 = performance.now();
+-    for (const p of renderer.info.programs ?? []) {
++    for (const p of renderer.info?.programs ?? []) {
+       if (used.has(p)) continue;
+       const ready = (p as { isReady?: () => boolean }).isReady;
+       if (ready && !ready.call(p)) continue;
+@@ -77,21 +77,15 @@ export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
+     return true;
+   };
+   return {
+-    step() {
++    /** budget: ms of first-use reads this tick (more while the parked view holds still) */
++    step(budget = 4) {
+       if (renderer.getContext().isContextLost()) return;
+       if (shadows) {
+         shadows = false;
+-        // Three's PCF shadow pass uses the same depth program on the sun and
+-        // spots. Compile the ordinary, instanced and skinned caster variants
+-        // first. No geometry upload or full-size map until the actual draw.
+-        depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.BackSide });
+-        const geometry = new THREE.BufferGeometry();
+-        const casters = new THREE.Group();
+-        casters.add(new THREE.Mesh(geometry, depth), new THREE.InstancedMesh(geometry, depth, 1), new THREE.SkinnedMesh(geometry, depth));
+-        compileVenue(renderer, scene, camera, casters);
++        compileVenue(renderer, scene, camera, casterStandIns(scene, depth));
+         return;
+       }
+-      if (!firstUse(4)) return;
++      if (!firstUse(budget)) return;
+       for (const t of queue) {
+         queue.delete(t);
+         try { renderer.initTexture(t); }
+@@ -102,9 +96,56 @@ export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
+     finish() {
+       // Keep depth programs alive until the real casters have acquired them.
+       shadows = false;
+-      depth?.dispose();
+-      depth = null;
++      for (const m of depth.splice(0)) m.dispose();
+       queue.clear();
+     },
+   };
+ }
++
++// Three's PCF shadow pass draws every caster with one depth material, made
++// over per caster: its side flipped, its map, alpha map, alpha test and
++// displacement copied, and the object's kind (plain, instanced with or
++// without colours, skinned). Each combination is its own program. Compiling
++// only three of them left the other seven at Lot 57 Ultra (and two on Low)
++// to link inside the first walking frame. Build one stand-in per combination
++// this venue uses, on an empty geometry: nothing to upload, no shadow map.
++const FLIP: Record<number, THREE.Side> = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide };
++export function casterStandIns(scene: THREE.Object3D, made: THREE.Material[]) {
++  const casters = new THREE.Group(), geometry = new THREE.BufferGeometry(), seen = new Set<string>();
++  const add = (kind: number, material: THREE.Material) => {
++    const o = kind === 3 ? new THREE.SkinnedMesh(geometry, material) : kind ? new THREE.InstancedMesh(geometry, material, 1) : new THREE.Mesh(geometry, material);
++    if (kind === 2) (o as THREE.InstancedMesh).instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3), 3);
++    casters.add(o);
++  };
++  scene.traverse((o) => {
++    const m = o as THREE.Mesh & { customDepthMaterial?: THREE.Material };
++    if (!m.isMesh || !m.castShadow || !m.material) return;
++    const im = m as unknown as THREE.InstancedMesh;
++    const kind = (m as THREE.SkinnedMesh).isSkinnedMesh ? 3 : im.isInstancedMesh ? (im.instanceColor ? 2 : 1) : 0;
++    if (m.customDepthMaterial) {
++      const key = kind + '|custom|' + m.customDepthMaterial.uuid;
++      if (!seen.has(key)) { seen.add(key); add(kind, m.customDepthMaterial); }
++      return;
++    }
++    for (const mt of Array.isArray(m.material) ? m.material : [m.material]) {
++      const src = mt as THREE.MeshStandardMaterial;
++      const side = src.shadowSide ?? FLIP[src.side];
++      const key = [kind, side, src.map?.channel ?? '-', src.alphaMap?.channel ?? '-', src.alphaTest > 0, !!src.displacementMap].join('|');
++      if (seen.has(key)) continue;
++      seen.add(key);
++      const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side, map: src.map ?? null, alphaMap: src.alphaMap ?? null,
++        alphaTest: src.alphaTest, displacementMap: src.displacementMap ?? null });
++      made.push(d);
++      add(kind, d);
++    }
++  });
++  // The plain variants always, as before: people and cars added after Park still find them.
++  for (const kind of [0, 1, 3]) {
++    const key = [kind, THREE.BackSide, '-', '-', false, false].join('|');
++    if (seen.has(key)) continue;
++    const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.BackSide });
++    made.push(d);
++    add(kind, d);
++  }
++  return casters;
++}
+diff --git a/top-speed-ultra/src/onfoot/main.ts b/top-speed-ultra/src/onfoot/main.ts
+index b87645ca8..71c2d74eb 100644
+--- a/top-speed-ultra/src/onfoot/main.ts
++++ b/top-speed-ultra/src/onfoot/main.ts
+@@ -791,7 +791,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
+     requestAnimationFrame(frame);
+     if (embed?.crossing && !embed.crossing.canDrawLot()) {
+       warmup ??= warmLot(renderer, scene, camera, mats);
+-      warmup.step();
++      warmup.step(embed.crossing.held ? 8 : 4);   // (parked and still: a larger slice; the head turn keeps 4 ms)
+       lastT = now;
+       return;
+     }
+diff --git a/top-speed-ultra/src/onfoot/venues/sportsbar/main.ts b/top-speed-ultra/src/onfoot/venues/sportsbar/main.ts
+index 795377187..50a229d69 100644
+--- a/top-speed-ultra/src/onfoot/venues/sportsbar/main.ts
++++ b/top-speed-ultra/src/onfoot/venues/sportsbar/main.ts
+@@ -982,7 +982,7 @@ async function main() {
+     requestAnimationFrame(frame);
+     if (embed?.crossing && !embed.crossing.canDrawLot()) {
+       warmup ??= warmLot(renderer, scene, camera, mats);
+-      warmup.step();
++      warmup.step(embed.crossing.held ? 8 : 4);   // (parked and still: a larger slice; the head turn keeps 4 ms)
+       lastT = now;
+       return;
+     }
+diff --git a/top-speed-ultra/tests/venue-warmup.mjs b/top-speed-ultra/tests/venue-warmup.mjs
+index d4ed08a96..664e08853 100644
+--- a/top-speed-ultra/tests/venue-warmup.mjs
++++ b/top-speed-ultra/tests/venue-warmup.mjs
+@@ -7,13 +7,14 @@ import { build } from 'esbuild';
+ const { outputFiles } = await build({
+   stdin: { resolveDir: process.cwd(), contents: `
+     export * from './src/onfoot/engine/lot-warmup';
++    export { disposeTree } from './src/onfoot/embed';
+     export { Environment } from './src/game/env/Environment';
+     export * as T from 'three';
+     export { WebGLPrograms } from 'three/src/renderers/webgl/WebGLPrograms.js';
+     export { WebGLLights } from 'three/src/renderers/webgl/WebGLLights.js';` },
+   bundle: true, write: false, format: 'esm',
+ });
+-const { compileVenue, lotBuffer, warmLot, T, WebGLPrograms, WebGLLights, Environment } =
++const { compileVenue, lotBuffer, warmLot, casterStandIns, disposeTree, T, WebGLPrograms, WebGLLights, Environment } =
+   await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'));
+ const map = (size = 512) => new T.Texture({ width: size, height: size });
+ const mats = () => ({ asphalt: { map: map(), normalMap: map() }, concrete: { map: map(), normalMap: map() } });
+@@ -89,6 +90,79 @@ test('linear scene and depth variants match real static, instanced and skinned d
+   lot.finish();
+ });
+ 
++test('the stand-ins cover every depth program the shadow pass makes for this scene\'s casters', () => {
++  const { scene, renderer, gl, params } = setup();
++  const geo = new T.BoxGeometry(), leaf = map(), paint = map();
++  const add = (o) => { o.castShadow = true; scene.add(o); return o; };
++  // the variants seen at Lot 57: instanced foliage cut out of its map (both sides), mapped walls, alpha-mapped
++  // fences, coloured instances, skinned people
++  const foliage = add(new T.InstancedMesh(geo, new T.MeshStandardMaterial({ map: leaf, alphaTest: 0.5, side: T.DoubleSide }), 4));
++  add(new T.Mesh(geo, new T.MeshStandardMaterial({ map: paint })));
++  add(new T.Mesh(geo, new T.MeshStandardMaterial({ alphaMap: leaf, alphaTest: 0.3, side: T.DoubleSide })));
++  const tinted = add(new T.InstancedMesh(geo, new T.MeshStandardMaterial({ map: paint }), 2));
++  tinted.instanceColor = new T.InstancedBufferAttribute(new Float32Array(6), 3);
++  const skin = add(new T.SkinnedMesh(geo, new T.MeshStandardMaterial()));
++  skin.bind(new T.Skeleton([new T.Bone()]));
++  add(new T.Mesh(geo, new T.MeshStandardMaterial({ map: paint, side: T.BackSide, shadowSide: T.DoubleSide })));
++  assert.ok(foliage.material.alphaTest > 0);
++  // what WebGLShadowMap.getDepthMaterial (r160) gives each caster on a PCF map
++  const flip = { [T.FrontSide]: T.BackSide, [T.BackSide]: T.FrontSide, [T.DoubleSide]: T.DoubleSide };
++  const shadowDepth = (mt) => Object.assign(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }), {
++    side: mt.shadowSide ?? flip[mt.side], map: mt.map, alphaMap: mt.alphaMap, alphaTest: mt.alphaTest, displacementMap: mt.displacementMap });
++  renderer.setRenderTarget(new T.WebGLRenderTarget(2048, 2048));
++  const real = new Set();
++  scene.traverse((o) => { if (o.isMesh && o.castShadow) { const r = o.clone(); r.material = shadowDepth(o.material); real.add(gl.getProgramCacheKey(params(r, new T.Scene()))); } });
++  const made = [];
++  const standIns = casterStandIns(scene, made);
++  const warmed = new Set(standIns.children.map((m) => gl.getProgramCacheKey(params(m, new T.Scene()))));
++  for (const key of real) assert.ok(warmed.has(key), 'a caster variant is left to link at the first walking frame');
++  assert.equal(made.length, standIns.children.length);
++  for (const m of standIns.children) assert.equal(m.geometry.attributes.position, undefined, 'stand-ins upload nothing');
++});
++
++test('first use of compiled programs is spread over parked ticks and never waits on a link still running', () => {
++  const { scene, camera, renderer } = setup(false);
++  let now = 0;
++  const clock = globalThis.performance.now;
++  globalThis.performance.now = () => now;
++  try {
++    const touched = [];
++    const program = (id, ready = true) => ({ isReady: () => ready, getUniforms() { now += 3; touched.push(id); }, getAttributes() {} });
++    const late = program('late', false);
++    renderer.info = { programs: [program('a'), late, program('b'), program('c'), program('d')] };
++    const lot = warmLot(renderer, scene, camera, mats());
++    lot.step(4);
++    assert.deepEqual(touched, ['a', 'b'], 'one 4 ms slice: stops once over budget, skips the program still linking');
++    lot.step(8);
++    assert.deepEqual(touched, ['a', 'b', 'c', 'd']);
++    late.isReady = () => true;
++    lot.step(4); lot.step(4);
++    assert.deepEqual(touched, ['a', 'b', 'c', 'd', 'late'], 'each program once');
++    lot.finish();
++  } finally { globalThis.performance.now = clock; }
++});
++
++test('releasing the walking page leaves the driving renderer\'s listener on the car materials it lends', () => {
++  const lent = new T.MeshStandardMaterial(), own = new T.MeshBasicMaterial();
++  const root = new T.Group();
++  root.add(new T.Mesh(new T.BufferGeometry(), lent), new T.Mesh(new T.BufferGeometry(), own));
++  const calls = [];
++  // like three's renderers, each listener takes itself off when it fires
++  const drive = (e) => { calls.push('drive'); e.target.removeEventListener('dispose', drive); };
++  const page = (e) => { calls.push('page'); e.target.removeEventListener('dispose', page); };
++  lent.addEventListener('dispose', drive); lent.addEventListener('dispose', page); own.addEventListener('dispose', page);
++  disposeTree(root, new Set([drive]));
++  assert.deepEqual(calls, ['page', 'page'], 'only the page\'s renderer lets go');
++  lent.dispose();
++  assert.deepEqual(calls, ['page', 'page', 'drive'], 'the drive still releases the material when it disposes it itself');
++  // without a keep set (the standalone page) every listener fires, as before
++  const alone = new T.MeshBasicMaterial(), r2 = new T.Group(), heard = [];
++  r2.add(new T.Mesh(new T.BufferGeometry(), alone));
++  alone.addEventListener('dispose', () => heard.push(1));
++  disposeTree(r2);
++  assert.deepEqual(heard, [1]);
++});
++
+ test('one map per parked frame, no duplicates or large targets, honours context loss', () => {
+   const { scene, camera, renderer, uploads, programs } = setup(false);
+   const m = mats();
+-- 
+2.43.0
+

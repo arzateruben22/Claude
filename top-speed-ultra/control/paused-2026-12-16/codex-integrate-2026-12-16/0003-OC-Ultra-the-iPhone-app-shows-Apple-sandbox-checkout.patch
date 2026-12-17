@@ -1,0 +1,86 @@
+From 1135569821363853d1b119d020fce727673267c1 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 01:43:08 +0000
+Subject: [PATCH 03/27] OC Ultra: the iPhone app shows Apple sandbox checkout
+ with the cloud wallet active
+
+Review should-fix on #48/#49. Account told iPhone players to switch to the cloud
+wallet for Apple sandbox purchases, but Rewards hid every product whenever
+IOS_APP, so StoreKit's sandbox sheet could never be reached on a device and the
+physical sandbox check was blocked. Checkout now shows in the app only while the
+sandbox cloud wallet is the authority (only sandbox builds have one; the server
+verifies sandbox receipts), and stays closed on the public web preview.
+
+ultra-preview.mjs: with iPhone flags, a cloud authority shows the offers and
+dropping it hides them again.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0192s8Y6Rpx81cfM22doBd7V
+---
+ top-speed-ultra/src/ultra/Rewards.tsx   |  6 +++++-
+ top-speed-ultra/tests/ultra-preview.mjs | 12 +++++++++++-
+ 2 files changed, 16 insertions(+), 2 deletions(-)
+
+diff --git a/top-speed-ultra/src/ultra/Rewards.tsx b/top-speed-ultra/src/ultra/Rewards.tsx
+index 98fe42e62..1c348c7a5 100644
+--- a/top-speed-ultra/src/ultra/Rewards.tsx
++++ b/top-speed-ultra/src/ultra/Rewards.tsx
+@@ -56,7 +56,10 @@ function offer(p:Product,s:Ledger,now:number){
+ }
+ const packSizes=PRODUCTS.filter(p=>p.kind==='pack');
+ const amount=(n:number)=>n.toLocaleString('en-US');
+-const comingSoon=CONFIG.preview||IOS_APP;
++// Purchases show only where they can complete in test mode. The iPhone app sells through Apple, so it shows them only
++// with the sandbox cloud wallet active (only sandbox builds have one: the server verifies Apple's sandbox receipts);
++// otherwise a device could never reach StoreKit's sandbox sheet (review 2026-12-16). The public web preview never does.
++const checkoutClosed=()=>IOS_APP?!authority():CONFIG.preview;
+ export function ProfileMedal(){
+   const [,refresh]=useState(0);
+   useEffect(()=>onUltra(()=>refresh(v=>v+1)),[]);
+@@ -65,6 +68,7 @@ export function ProfileMedal(){
+   return medal?<p className="ur-medal" data-pass-badge={id}><span aria-hidden="true" style={{color:medal.hex}}>◆</span> {medal.name} · California Nights</p>:null;
+ }
+ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;game:Game;back:()=>void;signIn:()=>void}){
++  const comingSoon=checkoutClosed();
+   const [,bump]=useState(0),[tab,setTab]=useState<Tab>(initial?.tab??'Tonight'),[focus,setFocus]=useState(initial?.item??''),
+     [review,setReview]=useState<Review|null>(null),[busy,setBusy]=useState(false),[note,setNote]=useState(''),
+     [agreed,agree]=useState(false),[parent,approve]=useState(false);
+diff --git a/top-speed-ultra/tests/ultra-preview.mjs b/top-speed-ultra/tests/ultra-preview.mjs
+index 3945a3a1b..e9ad0e552 100644
+--- a/top-speed-ultra/tests/ultra-preview.mjs
++++ b/top-speed-ultra/tests/ultra-preview.mjs
+@@ -17,13 +17,14 @@ try {
+         import {fresh,PASS,SEASON_START,ITEMS} from './src/ultra/rules';
+         import {LOCAL_ULTRA} from './src/ultra/bridge';
+         import {carFinish} from './src/ultra/finish';
++        import {setAuthority} from './src/ultra/authority';
+         Date.now=()=>SEASON_START+86400000;
+         const s=fresh(Date.now()), medal=PASS[1].free;
+         s.owned.push(medal.id,'midnight_chrome');s.equipped.award=medal.id;s.equipped.paint='midnight_chrome';
+         localStorage.setItem(LOCAL_ULTRA,JSON.stringify(s));
+         localStorage.setItem('tsu.progress',JSON.stringify({miles:128,points:990}));
+         startWallet();recordAge(1990,1,'US');
+-        Object.assign(window,{wallet,submit,reloadWallet,carFinish,medal});
++        Object.assign(window,{wallet,submit,reloadWallet,carFinish,medal,setAuthority});
+         createRoot(document.getElementById('app')).render(<><ProfileMedal/><Rewards game={{carId:'rossini-gt',profile:{p:{vehicles:[]}},previewFinish(){},closeReveal(){}}}/></>);
+       `}});
+     const p=await browser.newPage({viewport:{width:375,height:812}});
+@@ -75,6 +76,15 @@ try {
+     await p.getByRole('button',{name:/Get directly/}).evaluate(b=>b.click());
+     await p.locator('[data-confirm]').evaluate(b=>b.click());
+     await p.waitForFunction(()=>window.wallet().owned.includes('coastal_plate_frame'));
++    if(native){
++      // With the sandbox cloud wallet active the app shows its Apple sandbox checkout, so a device can reach StoreKit's
++      // sandbox sheet; signing back to the device wallet closes it again (review 2026-12-16).
++      await p.evaluate(()=>window.setAuthority({account:'test',policy:()=>({}),read:async()=>window.wallet(),price:async()=>null,submit:async()=>window.wallet()}));
++      await p.locator('.ur nav button').filter({hasText:'Wallet'}).evaluate(b=>b.click());
++      await p.waitForFunction(()=>document.querySelectorAll('[data-offer]').length>0);
++      await p.evaluate(()=>window.setAuthority(null));
++      await p.waitForFunction(()=>document.querySelectorAll('[data-offer]').length===0);
++    }
+     console.log('PASS',native?'iPhone flags':'public web','accurate previews, pass badge, one-time 250 gems, Coming soon, spend earned gems');
+     await p.close();
+   }
+-- 
+2.43.0
+

@@ -1,0 +1,327 @@
+From ec0e800c07749e36a5efcc6346ace2232a385783 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 01:14:05 +0000
+Subject: [PATCH 05/10] Project OC: futuristic Anaheim, keep the extract's
+ heights and trim the neon's triangles
+
+Footprint lots: the light bars and corner tubes sit under the parapet's top edge, so every building keeps the
+extract's measured height; crowns are built after the walls (the roof's triangles stay first) and the
+footprint test excludes only the crown codes from its height check. Masts and beacons are crossed quads, the
+halo has eight segments, the stepped crown one setback; low buildings carry tubes on the street face's two
+corners and no bar on their back; one canopy lip per shop front. Houses keep the cyber skin without neon.
+Footprint lots 32543 -> 35403 triangles (cap START + 10 %), peak tile 60152 -> 65066. Wet streets: the lamp
+pools' warm floor darker when wet, a little more sheen, brighter streaks that ease in from 4 m.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0192s8Y6Rpx81cfM22doBd7V
+---
+ top-speed-ultra/src/game/anaheim/Blocks.ts    |  8 ++-
+ top-speed-ultra/src/game/anaheim/Cyber.ts     | 39 +++++++------
+ .../src/game/anaheim/Footprints.ts            | 56 ++++++++++---------
+ top-speed-ultra/src/game/anaheim/Neon.ts      |  4 +-
+ .../src/game/anaheim/StreetMesh.ts            |  4 +-
+ top-speed-ultra/tests/anaheim-footprints.mjs  | 15 +++--
+ 6 files changed, 70 insertions(+), 56 deletions(-)
+
+diff --git a/top-speed-ultra/src/game/anaheim/Blocks.ts b/top-speed-ultra/src/game/anaheim/Blocks.ts
+index 360a124d0..cdbeabdd4 100644
+--- a/top-speed-ultra/src/game/anaheim/Blocks.ts
++++ b/top-speed-ultra/src/game/anaheim/Blocks.ts
+@@ -77,8 +77,10 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
+   }
+   const floors = tall ? Math.max(1,Math.floor(height/3.65)) : 1;
+   const step = height/floors;
+-  // Vertical tubes on the four corners, from the walk to the parapet.
++  // Vertical tubes from the walk to the parapet: on all four corners of a tall building, on the street face's two
++  // of a low one (face 0 holds the corners at v = 1, 1 at u = 1, 2 at v = -1, 3 at u = -1).
+   if (neon) for (const [u,v] of [[-1,-1],[-1,1],[1,1],[1,-1]]) {
++    if (!tall && (front%2 ? u!==(front===1 ? 1 : -1) : v!==(front===0 ? 1 : -1))) continue;
+     const ox=u*w/2*c+v*d/2*s, oz=-u*w/2*s+v*d/2*c, r=Math.hypot(ox,oz);
+     cornerTube(b,cy,x+ox,z+oz,ox/r,oz/r,0.3,roof+0.3,neon);
+   }
+@@ -107,8 +109,8 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
+     b.tone(0.54,0.54,1.04,1.04);
+     // Curtain glass: spandrels and mullions drawn by the shader from the metres along the face.
+     if (cy.curtain && half<120) b.code(6,0,half*256,half*256,0);
+-    if (bar) {
+-      // A light bar along the parapet's top edge (a coloured metal trim by day).
++    if (bar && (tall || j!==(front+2)%4)) {
++      // A light bar along the parapet's top edge (a coloured metal trim by day; not on a low building's back).
+       panel(-half,half,roof,roof+0.3,bar,0.03);
+       b.code(cy.kind,cy.phase);
+     }
+diff --git a/top-speed-ultra/src/game/anaheim/Cyber.ts b/top-speed-ultra/src/game/anaheim/Cyber.ts
+index 07d18d3e6..bd341d7a5 100644
+--- a/top-speed-ultra/src/game/anaheim/Cyber.ts
++++ b/top-speed-ultra/src/game/anaheim/Cyber.ts
+@@ -97,38 +97,41 @@ export function bandTube(b:Batch, l:Look, cx:number, cz:number, nx:number, nz:nu
+ // A crown on a tall roof (14 m and up): an antenna mast, a halo ring, stepped setbacks with neon edges, or a sign
+ // frame; a blinking red beacon on top of each. Codes 3-5: the first thing the frame governor drops.
+ // (x, z) centre, (w, d) extents along (cos a, -sin a) and (sin a, cos a), as Batch.box takes them.
++// Masts and beacons are two crossed quads each (four triangles, not a box's ten): they read the same from any side.
++function post(b:Batch, x:number, z:number, y0:number, y1:number, r:number, angle:number, colour:number, kind:number, phase:number) {
++  const c = Math.cos(angle) * r, s = Math.sin(angle) * r;
++  b.quad(colour, x - c, y0, z + s, x + c, y0, z - s, x + c, y1, z - s, x - c, y1, z + s);
++  b.code(kind, phase);
++  b.quad(colour, x - s, y0, z - c, x + s, y0, z + c, x + s, y1, z + c, x - s, y1, z - c);
++  b.code(kind, phase);
++}
+ export function crown(b:Batch, l:Look, x:number, z:number, w:number, d:number, angle:number, roof:number,
+-                      neon:NeonSign[], glints:Glint[], front:[number,number]) {
+-  const type = (l.hash >>> 21) % 4, c = Math.cos(angle), s = Math.sin(angle);
+-  const metal = 0x2b3139, beacon = (y:number, px=x, pz=z) => {
+-    b.box(px, y, pz, 0.42, 0.34, 0.42, angle, NEON.red);
+-    b.codeBox(3, l.phase);
+-  };
++                      neon:NeonSign[], glints:Glint[], front:[number,number], mast=false) {
++  const type = mast ? 0 : (l.hash >>> 21) % 4, c = Math.cos(angle), s = Math.sin(angle);
++  const metal = 0x2b3139, beacon = (y:number, px=x, pz=z) => post(b, px, pz, y - 0.2, y + 0.2, 0.24, angle, NEON.red, 3, l.phase);
+   const small = Math.min(w, d);
+   if (type === 0 || small < 9) {
+     const mast = Math.min(9, 3 + roof * 0.12);
+-    b.box(x, roof + mast / 2, z, 0.32, mast, 0.32, angle, metal);
+-    b.codeBox(4, 0);
++    post(b, x, z, roof, roof + mast, 0.17, angle, metal, 4, 0);
+     beacon(roof + mast + 0.17);
+     return;
+   }
+   if (type === 1) {
+     // A halo: ten tube segments in a ring above the roof, on a short mast.
+-    const r = Math.min(9, small * 0.32), y = roof + 2.6, n = 10, colour = l.tube || l.second;
++    const r = Math.min(9, small * 0.32), y = roof + 2.6, n = 8, colour = l.tube || l.second;
+     for (let i = 0; i < n; i++) {
+       const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2;
+       const x0 = x + r * Math.cos(a0), z0 = z + r * Math.sin(a0), x1 = x + r * Math.cos(a1), z1 = z + r * Math.sin(a1);
+       b.quad(colour, x0, y, z0, x1, y, z1, x1, y + 0.42, z1, x0, y + 0.42, z0);
+       b.code(5, l.phase);
+     }
+-    b.box(x, roof + 2.4, z, 0.3, 4.8, 0.3, angle, metal);
+-    b.codeBox(4, 0);
++    post(b, x, z, roof, roof + 4.8, 0.16, angle, metal, 4, 0);
+     beacon(roof + 4.97);
+     return;
+   }
+   if (type === 2) {
+-    // Stepped setbacks: two smaller boxes in the wall's colour, a neon edge round the first one's top.
+-    const w1 = w * 0.6, d1 = d * 0.6, h1 = 2.8, w2 = w * 0.32, d2 = d * 0.32, h2 = 2.2;
++    // A stepped setback in the wall's colour, a neon edge round its top and a mast above.
++    const w1 = w * 0.6, d1 = d * 0.6, h1 = 2.8, h2 = 2.2;
+     b.box(x, roof + h1 / 2, z, w1, h1, d1, angle, l.curtain || l.wall);
+     b.codeBox(4, 0);
+     const colour = l.tube || l.second;
+@@ -137,18 +140,14 @@ export function crown(b:Batch, l:Look, x:number, z:number, w:number, d:number, a
+       const nx = sign * (end ? c : s), nz = sign * (end ? -s : c), half = (end ? d1 : w1) / 2, depth = (end ? w1 : d1) / 2;
+       bandTube(b, l, x + nx * depth, z + nz * depth, nx, nz, -half, half, roof + h1 - 0.22, roof + h1 - 0.06, 0.03, colour, 5);
+     }
+-    b.box(x, roof + h1 + h2 / 2, z, w2, h2, d2, angle, metal);
+-    b.codeBox(4, 0);
+-    beacon(roof + h1 + h2 + 0.17);
++    post(b, x, z, roof + h1, roof + h1 + h2 + 1.6, 0.17, angle, metal, 4, 0);
++    beacon(roof + h1 + h2 + 1.77);
+     return;
+   }
+   // A sign frame: two posts and a rooftop board facing the street.
+   const [nx, nz] = front, span = Math.min(12, Math.max(w, d) * 0.62), t = span / 4;
+   const bx = x + nx * small * 0.2, bz = z + nz * small * 0.2;
+-  for (const u of [-span * 0.38, span * 0.38]) {
+-    b.box(bx + nz * u, roof + 0.7, bz - nx * u, 0.24, 1.4, 0.24, angle, metal);
+-    b.codeBox(4, 0);
+-  }
++  for (const u of [-span * 0.38, span * 0.38]) post(b, bx + nz * u, bz - nx * u, roof, roof + 1.45, 0.13, angle, metal, 4, 0);
+   const cell = FASCIA0 + [27, 24, 23, 3, 21, 22, 4][(l.hash >>> 9) % 7];
+   sign(neon, glints, bx, bz, Math.atan2(nx, nz), roof + 1.4 + t / 2, span, t, cell, true, l.phase, false);
+   beacon(roof + 1.6 + t + 0.4, bx + nz * span * 0.45, bz - nx * span * 0.45);
+diff --git a/top-speed-ultra/src/game/anaheim/Footprints.ts b/top-speed-ultra/src/game/anaheim/Footprints.ts
+index b03e01539..f1e6f6534 100644
+--- a/top-speed-ultra/src/game/anaheim/Footprints.ts
++++ b/top-speed-ultra/src/game/anaheim/Footprints.ts
+@@ -86,7 +86,8 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []
+   const district=finish(x/10,z/10);
+   // The cyber skin (Cyber.ts): liquid silver, obsidian and ice-blue walls, curtain glass on some offices and towers.
+   const cy=cyber(seed,district,H/10,look===OFFICE,look===HOUSE);
+-  const neon=look===DECK ? (cy.hash%2 ? cy.tube : 0) : cy.tube;
++  // (houses keep the cyber skin only: the neon belongs to the commercial streets)
++  const neon=look===HOUSE ? 0 : look===DECK ? (cy.hash%2 ? cy.tube : 0) : cy.tube;
+   const paint=look===DECK ? 0x8d949b : look===OFFICE ? cy.curtain || 0x7f95a6 : cy.curtain || cy.wall;
+   const trim=look===DECK ? 0xc4c9cc : cy.coping;
+   const accent=canvas[seed%canvas.length], top=H/10;
+@@ -96,18 +97,6 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []
+   const returning=look===SHOP && !pitched && top>=5 && p[front].distanceTo(p[(front+1)%p.length])>6;
+   const h=pitched ? top-Math.min(top*0.22,2.1) : returning ? top-Math.min(top-4.25,.82+.36*(seed%4)) : top;
+   cap(b,p,h,pitched ? top : h,pitched ? tile[seed%tile.length] : look===DECK ? 0x898783 : 0xa69d8f);
+-  // The front edge's frame: its direction, normal and the outline's extents across it (for a crown and its board).
+-  {
+-    const a=p[front], c=p[(front+1)%p.length], len=a.distanceTo(c), ex=(c.x-a.x)/len, ez=(c.y-a.y)/len;
+-    let u0=Infinity,u1=-Infinity,v0=Infinity,v1=-Infinity;
+-    for (const q of p) {
+-      const u=(q.x-a.x)*ex+(q.y-a.y)*ez, v=(q.x-a.x)*ez-(q.y-a.y)*ex;
+-      u0=Math.min(u0,u); u1=Math.max(u1,u); v0=Math.min(v0,v); v1=Math.max(v1,v);
+-    }
+-    const mu=(u0+u1)/2, mv=(v0+v1)/2;
+-    if (!pitched && top>=14 && look!==HOUSE)
+-      crown(b,cy,a.x+mu*ex+mv*ez,a.y+mu*ez-mv*ex,u1-u0,v1-v0,Math.atan2(-ez,ex),top+0.02,b.neon,b.glints,[ez,-ex]);
+-  }
+ 
+   // Some lidar estimates and storey counts disagree. Keep the measured
+   // height and give the glass at least a 2.35 m floor-to-floor spacing.
+@@ -131,17 +120,18 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []
+     b.tone(0.55,0.55,1.02,1.02);
+     if (cy.curtain && look!==DECK && look!==HOUSE && half<120) b.code(6,half*256,0,0,half*256);
+     const near=g.near(cx,cz).some(r=>r.gap(cx,cz)<30);
+-    if (!neon && main && near && !pitched && look!==HOUSE && w>=4) {
+-      // Near a street, a building without tubes still gets the parapet's light bar in its second colour.
+-      panel(-half,half,h,h+0.3,cy.second,0.03); b.code(cy.kind,cy.phase);
++    if (!neon && main && near && !pitched && look!==HOUSE && !shop && w>=4) {
++      // Near a street, a building without tubes still gets the parapet's light bar in its second colour (under the
++      // parapet's top edge: the extract's height stays the building's height).
++      panel(-half,half,h-0.3,h,cy.second,0.03); b.code(cy.kind,cy.phase);
+     }
+-    if (neon && (main || (glaze && look!==HOUSE)) && w>=4) {
+-      // Neon on the roof line (on a house, under the eaves of its street face only) and up the front corners.
++    if (neon && main && w>=4) {
++      // Neon on the street face's roof line (on a house, under its eaves) and up its two corners.
+       if (pitched) { if (main) { panel(-half,half,h-0.16,h-0.06,neon,0.1); b.code(cy.kind,cy.phase); } }
+-      else { panel(-half,half,h,h+0.3,neon,0.03); b.code(cy.kind,cy.phase); }
++      else { panel(-half,half,h-0.3,h,neon,0.03); b.code(cy.kind,cy.phase); }
+       if (main && look!==HOUSE) for (const [q,t] of [[a,-1],[c,1]] as const) {
+         const ox=dz+t*dx, oz=-dx+t*dz, r=Math.hypot(ox,oz);
+-        cornerTube(b,cy,q.x,q.y,ox/r,oz/r,0.3,h+0.3,neon);
++        cornerTube(b,cy,q.x,q.y,ox/r,oz/r,0.3,h,neon);
+       }
+     }
+     if (!glaze) continue;
+@@ -206,7 +196,7 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []
+     const glass=look===OFFICE ? 0x1d3a52 : look===HOTEL ? 0x3a6a86 : cy.glass[seed%3];
+     for (let j=0;j<floors;j++) {
+       const y=j*step, light=litWindow(cy,i,j,shop);
+-      if (neon && main && j && j%2===0 && j<9 && (look===OFFICE || look===HOTEL || look===FLATS)) {
++      if (neon && main && j && j%2===0 && j<5 && (look===OFFICE || look===HOTEL || look===FLATS)) {
+         panel(-half,half,y+0.04,y+0.13,cy.second,0.1);
+         b.code(cy.kind,cy.phase);
+       }
+@@ -244,13 +234,15 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []
+     }
+     if (main) {
+       const bays=look===SHOP ? Math.min(4,Math.max(1,Math.round(w/11))) : 1;
++      if (neon || shop) {
++        // The canopies' glowing lip: one line of light along the whole front (two triangles, in the far LOD too).
++        const y=Math.min(step-0.5,2.85);
++        panel(-span,span,y-(shop ? .47 : .28),y-(shop ? .39 : .2),neon || cy.second,shop ? 1.35 : 1.07);
++        b.code(cy.kind,cy.phase);
++      }
+       for (let j=0;j<bays;j++) {
+         const width=Math.min(span/bays,6), u=span*((2*j+1)/bays-1);
+         const y=Math.min(step-0.5,2.85);
+-        if (neon || shop) {
+-          panel(u-width,u+width,y-(shop ? .47 : .28),y-(shop ? .39 : .2),neon || cy.second,shop ? 1.35 : 1.07);
+-          b.code(cy.kind,cy.phase);
+-        }
+         b.near(()=>{
+           const door=Math.min(width*0.83,1.16);
+           panel(u-door,u+door,0.015,y-0.13,0x294956,0.16);
+@@ -269,5 +261,19 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []
+       }
+     }
+   }
++  // A crown on a tall flat roof (after the walls: the roof's own triangles come first in the batch). The front
++  // edge's frame: its direction, normal and the outline's extents across it.
++  {
++    const a=p[front], c=p[(front+1)%p.length], len=a.distanceTo(c), ex=(c.x-a.x)/len, ez=(c.y-a.y)/len;
++    let u0=Infinity,u1=-Infinity,v0=Infinity,v1=-Infinity;
++    for (const q of p) {
++      const u=(q.x-a.x)*ex+(q.y-a.y)*ez, v=(q.x-a.x)*ez-(q.y-a.y)*ex;
++      u0=Math.min(u0,u); u1=Math.max(u1,u); v0=Math.min(v0,v); v1=Math.max(v1,v);
++    }
++    const mu=(u0+u1)/2, mv=(v0+v1)/2;
++    // (an outline with many edges already spends most of a lot's triangles: it gets the mast, the cheapest crown)
++    if (!pitched && top>=14 && look!==HOUSE)
++      crown(b,cy,a.x+mu*ex+mv*ez,a.y+mu*ez-mv*ex,u1-u0,v1-v0,Math.atan2(-ez,ex),top+0.02,b.neon,b.glints,[ez,-ex],p.length>=10);
++  }
+   return true;
+ }
+diff --git a/top-speed-ultra/src/game/anaheim/Neon.ts b/top-speed-ultra/src/game/anaheim/Neon.ts
+index 1fd1422a8..63ec57eb4 100644
+--- a/top-speed-ultra/src/game/anaheim/Neon.ts
++++ b/top-speed-ultra/src/game/anaheim/Neon.ts
+@@ -287,7 +287,7 @@ export class NeonSigns {
+           vec2 p = position.xz + side * corner.x * size.x * (1. - 0.35 * corner.y) + dir * (corner.y * len - 0.3);
+           vTint = tint; vCorner = corner; vLen = len; vSeed = fract(position.x * 0.137 + position.z * 0.071) * 6.28;
+           // Distance-faded: gone by 140 m, and eased out right under the eye.
+-          vFade = (1. - smoothstep(70., 140., dist)) * smoothstep(7., 18., dist);
++          vFade = (1. - smoothstep(70., 140., dist)) * smoothstep(4., 13., dist);
+           gl_Position = projectionMatrix * modelViewMatrix * vec4(p.x, position.y, p.y, 1.);
+         }`,
+       fragmentShader: `
+@@ -302,7 +302,7 @@ export class NeonSigns {
+           float a = across * along * ripple * vFade * strength;
+           // Retro: three flat steps, hard edges.
+           if (stepped > 0.5) a = floor(a * 3. + 0.2) / 3. * 0.8;
+-          gl_FragColor = vec4(vTint * a * 1.3, 1.);
++          gl_FragColor = vec4(vTint * a * 1.7, 1.);
+         }`,
+       // (two-sided: the quad turns to the camera in the plane of the road, so from above it can face either way)
+       side: THREE.DoubleSide, transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending,
+diff --git a/top-speed-ultra/src/game/anaheim/StreetMesh.ts b/top-speed-ultra/src/game/anaheim/StreetMesh.ts
+index 48d8860f1..859b05be5 100644
+--- a/top-speed-ultra/src/game/anaheim/StreetMesh.ts
++++ b/top-speed-ultra/src/game/anaheim/StreetMesh.ts
+@@ -560,7 +560,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
+       vec3 spill = glow * mix(vec3(0.65,0.43,0.22), vec3(0.46,0.55,0.66), cool);
+       if (street.z >= -0.051 && street.z <= 0.2) {
+         // (wet: the pool's own warm floor goes darker with the asphalt; the shine is the streaks', Neon.ts)
+-        spill = glow * (vec3(0.53,0.35,0.17) * (1. - 0.45 * urbanWet) + diffuseColor.rgb * vec3(1.25,1.01,0.76));
++        spill = glow * (vec3(0.53,0.35,0.17) * (1. - 0.7 * urbanWet) + diffuseColor.rgb * vec3(1.25,1.01,0.76));
+       }
+       outgoingLight += urbanNight * (spill + diffuseColor.rgb
+         * (street.x == 0. ? vec3(0.068,0.09,0.127) : vec3(0.032,0.046,0.078)));
+@@ -573,7 +573,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
+       // road at night comes from the streaks (Neon.ts) and the lamps' sharper pools.
+       float wetFres = fres * (1. - facing);
+       float sheen = glass * (0.1 + 0.5 * fres) * (1. - 0.6 * urbanNight)
+-        + ground * (1. - grass) * urbanWet * wetFres * mix(0.55, 0.22, dusk);
++        + ground * (1. - grass) * urbanWet * wetFres * mix(0.55, 0.3, dusk);
+       // Neon: painted trim by day, a tube at dusk and night. Lift dim colours (red, violet) so every tube reaches
+       // about the same brightness, enough for Ultra's bloom threshold to take a soft halo and no more.
+       float luma = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+diff --git a/top-speed-ultra/tests/anaheim-footprints.mjs b/top-speed-ultra/tests/anaheim-footprints.mjs
+index 4ac22dcca..97c594dae 100644
+--- a/top-speed-ultra/tests/anaheim-footprints.mjs
++++ b/top-speed-ultra/tests/anaheim-footprints.mjs
+@@ -22,7 +22,7 @@ const source=await build({
+ const {District,Batch,footprint,Network}=await import('data:text/javascript;base64,'+Buffer.from(source.outputFiles[0].contents).toString('base64'));
+ const district=new District(undefined,undefined,await Network.load()), graph=district.graph;
+ const lots=new Map(graph.data.buildings.map(row=>[row[0]+','+row[1],row]));
+-let skipped=0,irregular=0,triangles=0,pitched=0,lit=0,margin=Infinity;
++let skipped=0,irregular=0,triangles=0,pitched=0,lit=0,crowns=0,margin=Infinity;
+ const styles={}, kinds=new Set();
+ // Test against each actual sampled road segment, including U-shaped turns.
+ // Iterating a single projection from mid-link can oscillate across the bend.
+@@ -56,8 +56,13 @@ for (const {row,look,kind,slice,index} of plans) {
+   const count=idx.length/3;
+   assert(count<280,name+' geometry limit');
+   triangles+=count;
+-  const maxHeight=Math.max(...Array.from({length:pos.count},(_,i)=>pos.getY(i)));
++  // The futuristic Anaheim crowns (light codes 3-5 in the paving coordinate: masts, beacons, halos, setbacks) stand
++  // on the roofs of the tall lots only; the building itself keeps the extract's measured height exactly.
++  const paving=geometry.attributes.paving, crowned=i=>paving.getX(i)>=3 && paving.getX(i)<=5;
++  const maxHeight=Math.max(...Array.from({length:pos.count},(_,i)=>crowned(i) ? -Infinity : pos.getY(i)));
+   assert(Math.abs(maxHeight-h/10)<0.001,name+' roof height');
++  const crownTop=Math.max(-Infinity,...Array.from({length:pos.count},(_,i)=>crowned(i) ? pos.getY(i) : -Infinity));
++  if (crownTop>-Infinity) { crowns++; assert(h/10>=14 && crownTop<h/10+12,name+' crown'); }
+   let area=0, covered=0;
+   for(let i=0;i<ring.length;i+=2){
+     const j=(i+2)%ring.length;
+@@ -91,6 +96,8 @@ const corner=plans.find(p=>p.slice==='resort-slice' && p.index===2487);
+ assert(corner&&corner.row[2]===67&&corner.row[4]===5&&corner.row.length>19);
+ assert.equal(kinds.size,6);
+ assert(irregular>300 && lit>200 && pitched>40);
+-assert(triangles<34100,'exceeds the rectangular lot triangle budget');
++// 32543 before the futuristic Anaheim pass (2026-12-16); the owner allowed about 10 % more for its neon edges, light
++// bars, canopy lips and rooftop crowns (owner-refs/briefs/anaheim-cyberpunk-2026-12-16.md), so the cap is START + 10 %.
++assert(triangles<35800,'exceeds the rectangular lot triangle budget');
+ district.dispose();
+-console.log('PASS', {lots:plans.length,irregular,styles,pitched,lit,triangles,skipped,margin,bytes:saved.length});
++console.log('PASS', {lots:plans.length,irregular,styles,pitched,lit,crowns,triangles,skipped,margin,bytes:saved.length});
+-- 
+2.43.0
+

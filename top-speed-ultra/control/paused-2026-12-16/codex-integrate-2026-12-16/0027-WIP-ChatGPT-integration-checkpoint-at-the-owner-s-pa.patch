@@ -1,0 +1,537 @@
+From 2b94b0f1053d0b8fa051a57b2914ef1d18d35a7b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 04:37:33 +0000
+Subject: [PATCH 27/27] WIP: ChatGPT integration, checkpoint at the owner's
+ pause (~8:37 PM PT, "Pause everything"): queue results and the park trace
+ script
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0192s8Y6Rpx81cfM22doBd7V
+---
+ top-speed-ultra/PROJECT_OC_HANDOFF.md         |  21 ++
+ .../park-ultra-375-b-tail.txt                 |   1 +
+ .../park-ultra-wide-tail.txt                  |   1 +
+ .../integrate-2026-12-16/queue-summary.txt    |  33 ++
+ .../control/integrate-2026-12-16/queue.txt    |  41 +++
+ .../reg-boot-render-tail.txt                  |   6 +
+ .../integrate-2026-12-16/reg-economy-tail.txt |   2 +
+ .../integrate-2026-12-16/reg-venues-tail.txt  |   2 +
+ top-speed-ultra/tests/_park-trace.mjs         | 339 ++++++++++++++++++
+ 9 files changed, 446 insertions(+)
+ create mode 100644 top-speed-ultra/control/integrate-2026-12-16/park-ultra-375-b-tail.txt
+ create mode 100644 top-speed-ultra/control/integrate-2026-12-16/park-ultra-wide-tail.txt
+ create mode 100644 top-speed-ultra/control/integrate-2026-12-16/queue-summary.txt
+ create mode 100644 top-speed-ultra/control/integrate-2026-12-16/queue.txt
+ create mode 100644 top-speed-ultra/control/integrate-2026-12-16/reg-boot-render-tail.txt
+ create mode 100644 top-speed-ultra/control/integrate-2026-12-16/reg-economy-tail.txt
+ create mode 100644 top-speed-ultra/control/integrate-2026-12-16/reg-venues-tail.txt
+ create mode 100644 top-speed-ultra/tests/_park-trace.mjs
+
+diff --git a/top-speed-ultra/PROJECT_OC_HANDOFF.md b/top-speed-ultra/PROJECT_OC_HANDOFF.md
+index 5d3061647..a36078fd1 100644
+--- a/top-speed-ultra/PROJECT_OC_HANDOFF.md
++++ b/top-speed-ultra/PROJECT_OC_HANDOFF.md
+@@ -1157,6 +1157,27 @@ the owner is here. Log in PROJECT_OC_PROGRESS.md and update PROJECT_OC_HANDOFF.m
+ 
+ ## Fable queue (hard items waiting for an overnight session)
+ 
++### Fable prompt: the Park hand-off's remaining first-frame work (queued 2026-12-16 ~7:20 PM PT by the integration session)
++
++> Rendering architecture, Fable-class. Read `top-speed-ultra/CLAUDE.md` (One drive, no loading screens; Verify before
++> you claim), `PROJECT_OC_PROGRESS.md` (the integration entry of 2026-12-16 evening: the Park loop traces) and
++> `control/reviews/one-drive-audit-2026-12-16.md`. Branch `claude/codex-integrate-2026-12-16` already takes each
++> walking program's first use while parked, compiles every shadow depth variant, keeps the drive's car and sky-filter
++> programs across the walk, skips the cantina's pixel-readback guard during the step and drops the walking context
++> after its last frames. What is left in the first walking frame (CPU profile and WebGL link log, Lot 57 and Vega &
++> Vinnie's, Ultra 375): (1) the HD and Ultra composer's passes link there (GTAO's normal override in four variants,
++> GTAO, denoise, bloom, grade, output: about 17 programs), because the composer and its full-size targets are only made
++> once the drive retires (memory); (2) texture uploads beyond warmLot's 5.5 MiB (84 ms at Ultra); (3) the cantina's
++> first-frame reflection bake at HD and Ultra (six scene renders, PMREM, and every cube-lit material's envMap program
++> variant). Design how to compile the pass materials against 1x1 stand-in targets while parked without allocating the
++> chain, a budgeted upload queue for all venue maps inside the phone GPU budget, and staging the cantina reflection
++> (same cubeUV size placeholder, or one face per parked tick), all with no loading screen, fade or pause, and inside
++> the phone memory checks (regression `phone`, `tests/venue-guests.mjs`). Proof: `tests/anaheim-park.mjs --staged` at
++> Retro Low, High and Ultra, 375 and `--wide` (its maxScript, main-thread time per tick, at or under 250 ms; the raw
++> display gap reported as it is), `tests/transitions.mjs` at the same presets, `tests/venue-warmup.mjs`, regression
++> `venues,venues-trips,phone`. Then the owner's real-iPhone pass, section B of `control/iphone-checklist-2026-12-16.md`.
++> Log it in `PROJECT_OC_PROGRESS.md`.
++
+ ### Fable prompt · Round 8 pre-release review
+ 
+ Review the integrated Round 8 PRs on a disposable branch under `top-speed-ultra/`. Read `CLAUDE.md` and `owner-refs/briefs/oc-ultra-rewards-2026-12-16.md` first. Keep checkout test-only and preserve the two-tune rule, receipt history and saved cash. Audit `src/ultra/rules.ts`, `wallet.ts`, `cloud.ts`, the `server/supabase` functions, RLS and migrations, `src/store/iap.ts` and `ios-app/ios/App/App/OCApple.swift` for receipt replay, refund races, eligibility, trusted activity and sign-out. Check shoulder clearances with the boot loop scan, preserve physics and verify ownership on every rig and both venue lots. Run package verify, all Round 8 tests and the relevant boot, store, economy, cast, venue and phone groups. Compare 375 and 1440 Retro and Ultra frames with the five folders under `control/gfx/r8-*/`. Repeat the measured peak on hardware, record every failure and log the results in `PROJECT_OC_PROGRESS.md` and outstanding risks in this handoff. No publication.
+diff --git a/top-speed-ultra/control/integrate-2026-12-16/park-ultra-375-b-tail.txt b/top-speed-ultra/control/integrate-2026-12-16/park-ultra-375-b-tail.txt
+new file mode 100644
+index 000000000..54cdcbe28
+--- /dev/null
++++ b/top-speed-ultra/control/integrate-2026-12-16/park-ultra-375-b-tail.txt
+@@ -0,0 +1 @@
++AssertionError [ERR_ASSERTION]: Each tick's frame callbacks must take <= 250 ms. Taproom and bar, out/back: 231.6, 122.5, 709.1, 163.1
+diff --git a/top-speed-ultra/control/integrate-2026-12-16/park-ultra-wide-tail.txt b/top-speed-ultra/control/integrate-2026-12-16/park-ultra-wide-tail.txt
+new file mode 100644
+index 000000000..f88c579e8
+--- /dev/null
++++ b/top-speed-ultra/control/integrate-2026-12-16/park-ultra-wide-tail.txt
+@@ -0,0 +1 @@
++  name: 'TimeoutError'
+diff --git a/top-speed-ultra/control/integrate-2026-12-16/queue-summary.txt b/top-speed-ultra/control/integrate-2026-12-16/queue-summary.txt
+new file mode 100644
+index 000000000..23b137a35
+--- /dev/null
++++ b/top-speed-ultra/control/integrate-2026-12-16/queue-summary.txt
+@@ -0,0 +1,33 @@
++START park-ultra-375 02:42:45
++END park-ultra-375 exit=1 910s 02:57:55
++START trans-ultra-375 02:57:55
++END trans-ultra-375 exit=0 48s 02:58:43
++START park-ultra-wide 02:58:43
++END park-ultra-wide exit=1 1295s 03:20:18
++START trans-ultra-wide 03:20:18
++END trans-ultra-wide exit=0 71s 03:21:29
++START build-direct 03:21:29
++END build-direct exit=0 58s 03:22:27
++START park-ultra-375-b 03:22:27
++END park-ultra-375-b exit=1 413s 03:29:20
++START trace-vv-pre 03:29:20
++END trace-vv-pre exit=0 182s 03:32:22
++START trace-lot57-post 03:32:22
++END trace-lot57-post exit=0 234s 03:36:16
++START trace-vv-post 03:36:16
++END trace-vv-post exit=0 220s 03:39:56
++START vv-title-pinned 03:39:56
++END vv-title-pinned exit=0 66s 03:41:02
++START reg-boot-render 03:41:02
++END reg-boot-render exit=1 1096s 03:59:18
++START reg-phone 03:59:18
++END reg-phone exit=0 954s 04:15:12
++START reg-venues 04:15:12
++END reg-venues exit=1 510s 04:23:42
++START reg-nav-store 04:23:42
++END reg-nav-store exit=0 271s 04:28:13
++START reg-economy 04:28:13
++END reg-economy exit=1 526s 04:36:59
++START venue-loading 04:36:59
++END venue-loading exit=0 5s 04:37:04
++START venue-guests 04:37:04
+diff --git a/top-speed-ultra/control/integrate-2026-12-16/queue.txt b/top-speed-ultra/control/integrate-2026-12-16/queue.txt
+new file mode 100644
+index 000000000..11e7e74b7
+--- /dev/null
++++ b/top-speed-ultra/control/integrate-2026-12-16/queue.txt
+@@ -0,0 +1,41 @@
++park-ultra-375|PARK_OUT=/tmp/claude-0/s/578810119474/scratchpad/integ/m/park-ultra-375 node tests/anaheim-park.mjs dist/top-speed-ultra.html --staged --quality=ultra --style=standard
++trans-ultra-375|node tests/transitions.mjs dist/top-speed-ultra.html --quality=ultra --style=standard
++park-ultra-wide|PARK_OUT=/tmp/claude-0/s/578810119474/scratchpad/integ/m/park-ultra-wide node tests/anaheim-park.mjs dist/top-speed-ultra.html --staged --quality=ultra --style=standard --wide
++trans-ultra-wide|node tests/transitions.mjs dist/top-speed-ultra.html --quality=ultra --style=standard --wide
++build-direct|VITE_START_VENUE=stoppage npm run build && mkdir -p /tmp/claude-0/s/578810119474/scratchpad/integ/direct && cp dist/top-speed-ultra.html /tmp/claude-0/s/578810119474/scratchpad/integ/direct/vv-direct.html && npm run build && npx vite build --config src/onfoot/vite.config.ts && npx vite build --config src/onfoot/vite.sportsbar.config.ts && ls -la dist /tmp/claude-0/s/578810119474/scratchpad/integ/direct
++park-ultra-375-b|PARK_OUT=/tmp/claude-0/s/578810119474/scratchpad/integ/m/park-ultra-375-b node tests/anaheim-park.mjs dist/top-speed-ultra.html --staged --quality=ultra --style=standard
++trace-vv-pre|PROF_DIR=/tmp/claude-0/s/578810119474/scratchpad/integ/prof/vvpre PARK_OUT=/tmp/claude-0/s/578810119474/scratchpad/integ/prof/vvpre/frames VISITS=stoppage node tests/_park-trace.mjs /tmp/claude-0/s/578810119474/scratchpad/integ/base/pre-guard.html --staged --quality=ultra --style=standard
++trace-lot57-post|PROF_DIR=/tmp/claude-0/s/578810119474/scratchpad/integ/prof/l57post PARK_OUT=/tmp/claude-0/s/578810119474/scratchpad/integ/prof/l57post/frames VISITS=lot57 node tests/_park-trace.mjs dist/top-speed-ultra.html --staged --quality=ultra --style=standard
++trace-vv-post|PROF_DIR=/tmp/claude-0/s/578810119474/scratchpad/integ/prof/vvpost PARK_OUT=/tmp/claude-0/s/578810119474/scratchpad/integ/prof/vvpost/frames VISITS=stoppage node tests/_park-trace.mjs dist/top-speed-ultra.html --staged --quality=ultra --style=standard
++vv-title-pinned|node tests/vv-title.mjs /tmp/claude-0/s/578810119474/scratchpad/integ/direct/vv-direct.html --pinned
++reg-boot-render|GAME_HTML=dist/top-speed-ultra.html node tests/regression.mjs --only=boot,render
++reg-phone|GAME_HTML=dist/top-speed-ultra.html node tests/regression.mjs --only=phone
++reg-venues|GAME_HTML=dist/top-speed-ultra.html node tests/regression.mjs --only=venues,venues-trips
++reg-nav-store|GAME_HTML=dist/top-speed-ultra.html node tests/regression.mjs --only=nav-hud,store,store-founders
++reg-economy|GAME_HTML=dist/top-speed-ultra.html node tests/regression.mjs --only=economy,economy-garage,economy-hyper,economy-lot57,economy-phone,economy-venue
++venue-loading|node tests/venue-loading.mjs
++venue-guests|node tests/venue-guests.mjs dist after
++venue-targets|node tests/venue-targets.mjs
++one-drive-routes|node tests/one-drive-routes.mjs dist/top-speed-ultra.html
++venue-direct|node tests/venue-direct.mjs dist/top-speed-ultra.html
++venue-last-call|node tests/venue-last-call.mjs dist/top-speed-ultra.html
++drive-journeys|node tests/drive-journeys.mjs dist/top-speed-ultra.html
++vv-passport|node tests/vv-passport.mjs dist/top-speed-ultra.html
++ultra-finish|node tests/ultra-finish.mjs
++ultra-rewards|node tests/ultra-rewards.mjs
++cloud-panel|node tests/cloud-panel.mjs
++onfoot|node tests/onfoot.mjs
++park-low-375|PARK_OUT=/tmp/claude-0/s/578810119474/scratchpad/integ/m/park-low-375 node tests/anaheim-park.mjs dist/top-speed-ultra.html --staged --quality=low --style=retro
++trans-low-375|node tests/transitions.mjs dist/top-speed-ultra.html --quality=low --style=retro
++park-high-375|PARK_OUT=/tmp/claude-0/s/578810119474/scratchpad/integ/m/park-high-375 node tests/anaheim-park.mjs dist/top-speed-ultra.html --staged --quality=high --style=standard
++trans-high-375|node tests/transitions.mjs dist/top-speed-ultra.html --quality=high --style=standard
++park-low-wide|PARK_OUT=/tmp/claude-0/s/578810119474/scratchpad/integ/m/park-low-wide node tests/anaheim-park.mjs dist/top-speed-ultra.html --staged --quality=low --style=retro --wide
++trans-low-wide|node tests/transitions.mjs dist/top-speed-ultra.html --quality=low --style=retro --wide
++park-high-wide|PARK_OUT=/tmp/claude-0/s/578810119474/scratchpad/integ/m/park-high-wide node tests/anaheim-park.mjs dist/top-speed-ultra.html --staged --quality=high --style=standard --wide
++trans-high-wide|node tests/transitions.mjs dist/top-speed-ultra.html --quality=high --style=standard --wide
++park-ultra-wide-b|PARK_OUT=/tmp/claude-0/s/578810119474/scratchpad/integ/m/park-ultra-wide-b node tests/anaheim-park.mjs dist/top-speed-ultra.html --staged --quality=ultra --style=standard --wide
++park-low-375-base|PARK_OUT=/tmp/claude-0/s/578810119474/scratchpad/integ/m/park-low-375-base node tests/anaheim-park.mjs /tmp/claude-0/s/578810119474/scratchpad/integ/base/top-speed-ultra.html --staged --quality=low --style=retro
++park-high-375-base|PARK_OUT=/tmp/claude-0/s/578810119474/scratchpad/integ/m/park-high-375-base node tests/anaheim-park.mjs /tmp/claude-0/s/578810119474/scratchpad/integ/base/top-speed-ultra.html --staged --quality=high --style=standard
++park-ultra-375-base|PARK_OUT=/tmp/claude-0/s/578810119474/scratchpad/integ/m/park-ultra-375-base node tests/anaheim-park.mjs /tmp/claude-0/s/578810119474/scratchpad/integ/base/top-speed-ultra.html --staged --quality=ultra --style=standard
++reg-venues-rerun|GAME_HTML=dist/top-speed-ultra.html node tests/regression.mjs --only=venues
++reg-venues-base|GAME_HTML=/tmp/claude-0/s/578810119474/scratchpad/integ/base/top-speed-ultra.html node tests/regression.mjs --only=venues
+diff --git a/top-speed-ultra/control/integrate-2026-12-16/reg-boot-render-tail.txt b/top-speed-ultra/control/integrate-2026-12-16/reg-boot-render-tail.txt
+new file mode 100644
+index 000000000..7994e71a8
+--- /dev/null
++++ b/top-speed-ultra/control/integrate-2026-12-16/reg-boot-render-tail.txt
+@@ -0,0 +1,6 @@
++  PASS  both CA-241 South approaches climb steadily and clear the northbound deck  peak grade 9.12%, minimum crossing gap 10.28 m, maximum merge difference 0.05 m  (0.3 s)
++  PASS  I-5 South connectors clear both flyovers and West Main, with the right edge protected  7.14/8.08/7.4 m gaps, peak grade 7.84%, 254,362 triangles clear  (1.8 s)
++  PASS  CA-241 ridge and ramp 140 share the descent and leave the lower ramps clear  ramp 140 max grade 8.68%, adjacent gap 0.02 m, opposite 0.12 m, minimum clearance 7 m  (0.3 s)
++  PASS  palms: alpha-tested frond crowns within the old triangle budget  109 palms in 11 crown meshes, 222 triangles a crown at Low, castShadow set; blade 41.13% gaps; transparent texel rgba 91,122,57,0  (0.2 s)
++  FAIL  blocky arms: the watch band and bangle stand clear of the sleeve or skin under them (the Closer, Chadaline)  [{"ch":"","why":"no metal mesh","names":["skin","sleeves"]}]
++60/61 passed. Failed:
+diff --git a/top-speed-ultra/control/integrate-2026-12-16/reg-economy-tail.txt b/top-speed-ultra/control/integrate-2026-12-16/reg-economy-tail.txt
+new file mode 100644
+index 000000000..4c86f21a3
+--- /dev/null
++++ b/top-speed-ultra/control/integrate-2026-12-16/reg-economy-tail.txt
+@@ -0,0 +1,2 @@
++  FAIL  economy: Diamond Boulevard's passport stamps the first visit, its spots (yard, lawn, the lot) and "Talked to someone" when you join a group; the card shows them, the crowd labelled simulated  page.waitForFunction: Target page, context or browser has been closed
++  FAIL  economy-phone stopped: browser.newContext: Target page, context or browser has been closed
+diff --git a/top-speed-ultra/control/integrate-2026-12-16/reg-venues-tail.txt b/top-speed-ultra/control/integrate-2026-12-16/reg-venues-tail.txt
+new file mode 100644
+index 000000000..29e98dae4
+--- /dev/null
++++ b/top-speed-ultra/control/integrate-2026-12-16/reg-venues-tail.txt
+@@ -0,0 +1,2 @@
++  FAIL  venues phone: Drive on returns at zero speed to the same Anaheim lot pose  Venue continuity {"ticks":62,"errors":["parked pose changed"],"pose":[-5104.670652902553,-8321.169999999884,1.5707963705062866],"path":-1761}
++23/24 passed. Failed:
+diff --git a/top-speed-ultra/tests/_park-trace.mjs b/top-speed-ultra/tests/_park-trace.mjs
+new file mode 100644
+index 000000000..9fceff96b
+--- /dev/null
++++ b/top-speed-ultra/tests/_park-trace.mjs
+@@ -0,0 +1,339 @@
++// node tests/anaheim-park.mjs [frozen/top-speed-ultra.html]
++// Free Drive on the local streets. Capture every tick from Get out to the first walking frame and back.
++// Run again with --wide for the desktop strip. --staged also records
++// the approach, lets the scene warm while parked, and walks inside.
++import {guardJourney} from './one-drive-guard.mjs';
++import assert from 'node:assert/strict';
++import { mkdirSync, writeFileSync } from 'node:fs';
++import { resolve } from 'node:path';
++import { pathToFileURL } from 'node:url';
++import { chromium } from 'playwright';
++
++const arg=(key,def)=>process.argv.find(a=>a.startsWith('--'+key+'='))?.split('=')[1]||def;
++const quality=arg('quality','low'),style=arg('style',quality==='low'?'retro':'standard');
++assert.ok(['low','high','ultra'].includes(quality));
++assert.ok(['retro','standard'].includes(style));
++const out = process.env.PARK_OUT || 'tests/out/r7/park';
++const wide = process.argv.includes('--wide');
++const staged = process.argv.includes('--staged');
++mkdirSync(out, { recursive: true });
++const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
++const browser = await chromium.launch({ args }).catch(() => chromium.launch({ args, executablePath: '/opt/pw-browsers/chromium' }));
++const page = await browser.newPage({ viewport: wide ? { width: 1440, height: 810 } : { width: 375, height: 780 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
++page.setDefaultTimeout(1200000);
++const errors = [];
++const results = [];
++page.on('pageerror', e => errors.push(e.message));
++await page.addInitScript(({quality,style}) => {
++  window.expected={quality,style};
++  // Observe every browser tick in both directions, including ticks on which
++  // neither renderer drew. Read WebGL pixels inside the presenting callback.
++  const raf = requestAnimationFrame.bind(window);
++  window.__cbt = []; window.__gl = []; Error.stackTraceLimit = 40;
++  for (const C of [WebGL2RenderingContext, WebGLRenderingContext]) {
++    const P = C.prototype, src = new WeakMap(), names = new WeakMap();
++    const defs = new WeakMap(), pdefs = new WeakMap();
++    const ss = P.shaderSource; P.shaderSource = function (sh, s) { src.set(sh, (/#define SHADER_NAME (.*)/.exec(s) || [])[1] || (/#define SHADER_TYPE (.*)/.exec(s) || [])[1] || '?'); defs.set(sh, [...s.matchAll(/#define (DOUBLE_SIDED|FLIP_SIDED|USE_INSTANCING|USE_SKINNING|USE_MAP|USE_ALPHAMAP|USE_ALPHATEST|USE_ENVMAP|ENVMAP_TYPE_\w+|USE_SHADOWMAP|TONE_MAPPING|USE_FOG)/g)].map(m => m[1]).join(',') + '|' + [...s.matchAll(/uniform \w+ (\w+)/g)].slice(-4).map(m => m[1]).join(',')); return ss.call(this, sh, s); };
++    const at = P.attachShader; P.attachShader = function (p, sh) { if (!names.has(p)) names.set(p, src.get(sh)); pdefs.set(p, (pdefs.get(p) || '') + ' ' + defs.get(sh)); return at.call(this, p, sh); };
++    const who = gl => gl.canvas.id || (gl.canvas.closest?.('#onfoot-host') ? 'foot' : 'game');
++    const lk = P.linkProgram; P.linkProgram = function (p) { window.__gl.push({ op: 'link', t: performance.now(), cv: who(this), name: names.get(p), def: pdefs.get(p), ph: window.__game?.venue?.()?.phase ?? null }); return lk.call(this, p); };
++    const dp = P.deleteProgram; P.deleteProgram = function (p) { const ph = window.__game?.venue?.()?.phase ?? null; if (ph && ph !== 'parked') window.__gl.push({ op: 'delete', t: performance.now(), cv: who(this), name: names.get(p), ph, stack: (new Error().stack || '').split('\n').slice(2, 40).map(l => l.trim().replace(/\(.*\//, '(')).join(' < ') }); return dp.call(this, p); };
++    const ge = P.getExtension; P.getExtension = function (n) { const x = ge.call(this, n); if (n === 'WEBGL_lose_context' && x && !x.__w) { const gl = this, lc = x.loseContext.bind(x); x.__w = 1; x.loseContext = () => { const t0 = performance.now(); gl.finish(); const t1 = performance.now(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); const t2 = performance.now(); lc(); const t3 = performance.now(); window.__gl.push({ op: 'lose', t: t0, finish: t1 - t0, drain: t2 - t1, lose: t3 - t2, cv: who(gl), ph: window.__game?.venue?.()?.phase ?? null }); }; } return x; };
++    const il = P.getProgramInfoLog; P.getProgramInfoLog = function (p) { const t0 = performance.now(); const r = il.call(this, p); const ms = performance.now() - t0; if (ms > 2) window.__gl.push({ op: 'wait', t: t0, ms, cv: who(this), name: names.get(p), ph: window.__game?.venue?.()?.phase ?? null }); return r; };
++  }
++  window.requestAnimationFrame = cb => raf(t => {
++    const g = window.__game, a = g?.frames, b = window.__onfoot?.frames;
++    const c0 = performance.now();
++    cb(t);
++    const c1 = performance.now();
++    const ph = g?.venue?.()?.phase ?? null;
++    if (ph === 'leaving' || ph === 'returning') window.__cbt.push({ t, start: c0 - t, cb: c1 - c0, ph, drewGame: g.frames !== a, drewFoot: (window.__onfoot?.frames ?? 0) !== (b ?? 0), name: cb.name || '' });
++    const audit = window.parkCheck?.film;
++    if (!audit || !g) return;
++    const phase = g.venue()?.phase;
++    const foot = document.getElementById('view');
++    const live = foot && foot.getBoundingClientRect().width && getComputedStyle(foot).visibility !== 'hidden';
++    const canvas = live ? foot : g.renderer.domElement;
++    const direction = phase === 'leaving' ? 'out' : phase === 'returning' ? 'back' : null;
++    if (!direction) return;
++    const frames = audit[direction];
++    let frame = frames.at(-1);
++    if (frame?.t !== t) {
++      frame = { t, kind:'held' };
++      frames.push(frame);
++    }
++    const visible = node => {
++      if(!node.getClientRects().length)return false;
++      for(let n=node;n;n=n.parentElement) {
++        const css=getComputedStyle(n);
++        if(css.visibility==='hidden'||css.display==='none'||+css.opacity<=0)return false;
++      }
++      return true;
++    };
++    if([...document.querySelectorAll('[data-veil]')].some(visible))window.parkCheck.audit.fades++;
++    frame.covered ||= [...document.querySelectorAll('[data-arrival],#loading,.loading-screen,.loadbar,[data-vv-title]')].some(visible);
++    if ((live ? b === window.__onfoot?.frames : a === g.frames) || !canvas) return;
++    const {ctx,w,h} = audit;
++    const r0 = performance.now();
++    ctx.drawImage(canvas,0,0,w,h);
++    const px = ctx.getImageData(0,0,w,h);
++    const last = window.__cbt.at(-1); if (last && last.t === t) last.read = (last.read ?? 0) + performance.now() - r0;
++    frame.kind=live?'walk':'drive';
++    frame.pixels=px;
++    // A translucent canvas or an ancestor crossfade can leave the raw
++    // WebGL pixels unchanged. Inspect the actual presentation too.
++    const veil=document.querySelector('[data-veil]');
++    let faded=!!veil && Number(getComputedStyle(veil).opacity)>0;
++    for (let node=canvas;node && !faded;node=node.parentElement)
++      faded=Number(getComputedStyle(node).opacity)<1;
++    if(faded) window.parkCheck.audit.fades++;
++    frame.covered ||= !!document.querySelector('[data-arrival]') || !!document.querySelector('[data-veil][style*="opacity: 1"]') ||
++      !!(live && document.querySelector('#onfoot-host #loading')?.getBoundingClientRect().width);
++    frame.cam=g.crossing?.progress;
++    frame.liveTraffic=g.traffic.cars.length;
++  });
++  localStorage.setItem('tsu.settings', JSON.stringify({ v: 6, quality,style, adaptive: false, qualityChosen: true,
++    start: 'Anaheim: Harbor Blvd', density: 'moderate', time: 'day', weather: 'clear' }));
++  localStorage.setItem('tsu.bench', JSON.stringify({ v: 1, quality, scale: 1, target: 60, skipped: true, at: '2026-11-24', rounds: [] }));
++},{quality,style});
++
++const PROF = process.env.PROF_DIR;
++let cdp = null;
++async function profStart() { if (!PROF) return; cdp ??= await page.context().newCDPSession(page); await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 1000 }); await cdp.send('Profiler.start'); }
++async function profStop(name) { if (!PROF) return; const { profile } = await cdp.send('Profiler.stop'); writeFileSync(resolve(PROF, name + '.cpuprofile'), JSON.stringify(profile)); }
++async function visit(id, link, s, lane) {
++  console.log('Visiting', id);
++  const file = name => resolve(out, id + '-' + name + '.jpg');
++  if (staged) {
++    const approach=await page.evaluate(async ({id,link})=>{
++      const g=window.__game;
++      await g.warmIdle();
++      g.setCam('cockpit'); g.camBlend=1;
++      g.traffic.reseed(7);
++      const road=g.city.graph.links[link].path();
++      g.placeCar(road,id==='lot57' ? 12 : 119,1,5);
++      g.stream(300);
++      const destination=g.venues[id==='lot57'?0:1];
++      if(!g.navigateTo(destination)) throw Error('Missing street route to '+destination);
++      g.fastForward(.4); g.stream(300);
++      const initial=g.frames;
++      while (g.frames<initial+2) await new Promise(requestAnimationFrame);
++      return {street:road.label,metres:g.streetRoute?.distance(g.phys.s),route:g.routeName,traffic:g.traffic.cars.length,
++        speed:g.phys.vx,calls:g.stats.calls,triangles:g.stats.tris,textures:g.renderer.info.memory.textures};
++    },{id,link});
++    console.log('Street',id,approach);
++    await page.screenshot({type:'jpeg',quality:80,path:file('street')});
++  }
++  await page.evaluate(async ({ link, s, lane }) => {
++    const g = window.__game;
++    await g.warmIdle();
++    if (!g.inAnaheim || g.mode !== 'free' || g.settings.quality !== window.expected.quality || g.settings.style !== window.expected.style) throw Error('Expected Free Drive in Anaheim with requested preset and style');
++    g.setCam('cockpit');
++    g.camBlend = 1;
++    g.traffic.reseed(7);
++    g.placeCar(g.city.graph.links[link].path(), s, lane, 3);
++    g.stream(300);
++    g.fastForward(.55, { steer: .22 });
++    g.input.clear();
++    g.stream(300);
++    const cv = g.renderer.domElement;
++    const pose = () => [g.phys.x, g.phys.z, g.phys.psi];
++    window.parkCheck = { cv, parent: cv.parentNode, css: cv.style.cssText, pose };
++    // Capture in the same input event as the real Park button, before the React handler.
++    document.addEventListener('click', function capture(e) {
++      if (!e.target.closest('.venue-prompt:not(.street-prompt)')) return;
++      window.parkCheck.before = pose();
++      window.parkCheck.parkTime=g.city.time;
++      window.parkCheck.neighbors=g.traffic.cars.map(c=>[c,c.x,c.z]);
++      document.removeEventListener('click', capture, true);
++    }, true);
++    if (!g.localVenue()) throw Error('Approach outside the venue prompt');
++    if (link===880 && (Math.abs(g.phys.x+5102.95)>1 || Math.abs(g.phys.z+8321.17)>1))
++      throw Error('Approach missed the reserved bay');
++    for (let i = 0; i < 40 && g.phys.vx > 1; i++) g.fastForward(.05, { brake: 1 });
++    g.input.clear();
++  }, { link, s, lane });
++  await page.evaluate(guardJourney);
++  await page.tap('.venue-prompt:not(.street-prompt)');
++  await page.waitForSelector('.venue-park .getout');
++  console.log('Parked',id,quality,wide?1440:375);
++  // (2026-12-15) the walk is built ahead while parked (Game.stageVenue): --staged waits on the parked screen as a
++  // player does, so Get out takes the built-ahead path; without it Get out comes at once and builds at the door
++  if (staged) await page.waitForFunction(() => window.__onfoot, null, { timeout: 600000 }).then(() => Promise.all([
++    page.waitForTimeout(3000),
++    page.evaluate(async () => { for (let i = 0; i < 180; i++) await new Promise(requestAnimationFrame); }),
++  ]));
++  await profStart();
++  const parked = await page.evaluate(async () => {
++    const g = window.__game, t = window.parkCheck, n = g.frames;
++    while (g.frames === n) await new Promise(requestAnimationFrame);
++    const elapsed=g.city.time-t.parkTime;
++    const moved=t.neighbors.filter(([c,x,z])=>g.traffic.cars.includes(c)&&Math.hypot(c.x-x,c.z-z)>.001).length;
++    if(!(elapsed>0&&moved>0))throw Error('Park froze the street: '+JSON.stringify({elapsed,moved,count:g.traffic.cars.length}));
++    const image = t.cv.toDataURL('image/jpeg', .8);
++    const state = { image, id: g.venue().id, phase: g.venue().phase, before: t.before, stopped: t.pose(), speed: g.phys.vx };
++    // Observe both directions, including a veil set and cleared between slow
++    // software frames. Count requested blackouts separately from the real pixels.
++    const audit = t.audit = { elapsed,moved,blackouts: 0, fades: 0, surfaces: 0, caption: false, sizes: 0 };
++    const observer = t.observer = new MutationObserver(() => {
++      const veil = document.querySelector('[data-veil]');
++      if (veil && +getComputedStyle(veil).opacity>0) audit.blackouts = 1;
++    });
++    observer.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['style'], childList: true });
++    const cv = t.cv;
++    t.sizes = new MutationObserver(records => { audit.sizes += records.length; });
++    t.sizes.observe(cv, { attributeFilter: ['width','height'] });
++    const w=innerWidth<500 ? 64 : 132, h=innerWidth<500 ? 132 : 74;
++    const c=document.createElement('canvas');
++    c.width=w; c.height=h;
++    const ctx=c.getContext('2d',{willReadFrequently:true});
++    ctx.drawImage(t.cv,0,0,w,h);
++    const parked=ctx.getImageData(0,0,w,h);
++    t.film={w,h,ctx,parked,out:[],back:[]};
++    t.curtain = new MutationObserver(records => {
++      for (const r of records) for (const node of r.addedNodes)
++        if (node.nodeType===1 && node.hasAttribute('data-arrival')) audit.surfaces++;
++    });
++    t.curtain.observe(document.body,{childList:true});
++    document.querySelector('.venue-park .getout').click();
++    // While the venue warms, a CSS resize must not clear the buffer.
++    const width=g.applied.w;
++    g.applied.w=0;
++    window.dispatchEvent(new Event('resize'));
++    if(g.applied.w!==0) throw Error('Driving buffer reallocated during the crossing');
++    g.applied.w=width;
++    return state;
++  });
++  writeFileSync(file('parked'), Buffer.from(parked.image.split(',')[1], 'base64'));
++  assert.equal(parked.id, id);
++  assert.equal(parked.phase, 'parked');
++  assert.equal(parked.speed, 0);
++  assert.deepEqual(parked.stopped, parked.before);
++  await page.waitForFunction(() => window.__onfootError || window.__game.venue()?.phase !== 'leaving');
++  await profStop(id + '-out');
++  const ready = await page.evaluate(() => {
++    const g = window.__game, t = window.parkCheck, o = window.__onfoot;
++    if (window.__onfootError) throw Error(window.__onfootError);
++    if (!o?.ready || !o.frames || g.venue()?.phase !== 'foot' || document.querySelector('[data-arrival]') ||
++        t.cv.parentNode !== t.parent || t.cv.style.cssText !== t.css || g.raf) throw Error('Incomplete reveal');
++    return { pose: t.pose(), frames: g.frames, nearCar: o.actions().includes('Drive') };
++  });
++  assert.deepEqual(ready.pose, parked.before);
++  await page.waitForSelector('#onfoot-host #loading', { state: 'hidden' });
++  await page.screenshot({ type: 'jpeg', quality: 80, path: file('foot') });
++  if (staged) {
++    const walk=await page.evaluate(id=>{
++      const o=window.__onfoot, p=o.pos(), desk=id==='lot57';
++      const goal=desk ? o.counters().find(c=>c.id==='bar').stand : o.startAt().door;
++      if (!o.tap(goal.x,goal.z)) throw Error('No walk from the street to '+id);
++      o.sim(120,true,true);
++      const q=o.pos();
++      if (desk) o.look(90,-8);
++      return {metres:Math.hypot(p.x-q.x,p.z-q.z),left:Math.hypot(goal.x-q.x,goal.z-q.z),indoors:q.indoors,frames:o.frames};
++    },id);
++    console.log('Door',id,walk);
++    assert(walk.metres>5 && (id==='stoppage' ? walk.indoors : walk.left<2),JSON.stringify(walk));
++    await page.waitForFunction(n=>window.__onfoot.frames>n,walk.frames);
++    await page.screenshot({type:'jpeg',quality:80,path:file('door')});
++  }
++  if (!ready.nearCar || staged) {
++    await page.tap('#onfoot-host #car');
++    await page.waitForFunction(() => window.__onfoot.pos().moving || window.__onfoot.actions().includes('Drive'));
++    await page.evaluate(() => window.__onfoot.sim(90, true, true));
++  }
++  await profStart();
++  await page.locator('#onfoot-host #act.on').filter({ hasText: /^Drive$/ }).tap();
++  await page.waitForFunction(n => {
++    const g = window.__game, veil = document.querySelector('[data-veil]');
++    return !g.venue() && !window.__onfoot && !document.querySelector('#onfoot-host') && g.frames >= n + 2 &&
++      (!veil || Number(getComputedStyle(veil).opacity) === 0);
++  }, ready.frames);
++  await profStop(id + '-back');
++  if (PROF) writeFileSync(resolve(PROF, id + '-ticks.json'), JSON.stringify(await page.evaluate(() => { const r = window.__cbt; window.__cbt = []; return r; })));
++  if (PROF) writeFileSync(resolve(PROF, id + '-gl.json'), JSON.stringify(await page.evaluate(() => { const r = window.__gl; window.__gl = []; return r; })));
++  const resumed = await page.evaluate(() => {
++    const g = window.__game, t = window.parkCheck, rect = t.cv.getBoundingClientRect();
++    if (t.cv !== g.renderer.domElement || t.cv.parentElement !== t.parent || rect.width < 370 || rect.height < 760 ||
++        !g.inAnaheim || g.cam !== 'cockpit' || !g.raf || g.renderer.getContext().isContextLost()) throw Error('Cockpit not restored');
++    t.observer.disconnect(); t.sizes.disconnect(); t.curtain.disconnect();
++    const {w,h,out,back,parked}=t.film;
++    const film = document.createElement('canvas');
++    const cols=Math.min(12,Math.max(1,out.length,back.length));
++    const rows=n=>Math.max(1,Math.ceil(n/cols));
++    film.width=w*cols; film.height=h*(rows(out.length)+rows(back.length))+4;
++    const ctx=film.getContext('2d');
++    ctx.fillStyle='#091322';ctx.fillRect(0,0,film.width,film.height);
++    ctx.fillStyle='#66c0fc';ctx.fillRect(0,rows(out.length)*h,film.width,4);
++    function draw(frames,offset) {
++      let last=null, repeated=0, held=0, covered=0, min=1e9, travel=0;
++      for (let i=0;i<frames.length;i++) {
++        const f=frames[i], px=f.pixels??last??parked;
++        ctx.putImageData(px,(i%cols)*w,offset+Math.floor(i/cols)*h);
++        if (!f.pixels) held++;
++        if (f.covered) covered++;
++        let y=0,y2=0,d=0;
++        for(let j=0;j<px.data.length;j+=4){
++          const v=(px.data[j]+2*px.data[j+1]+px.data[j+2])/4;
++          y+=v; y2+=v*v;
++          if(last)d+=Math.abs(px.data[j]-last.data[j])+Math.abs(px.data[j+1]-last.data[j+1])+Math.abs(px.data[j+2]-last.data[j+2]);
++        }
++        min=Math.min(min,Math.sqrt(Math.max(0,y2/(w*h)-(y/(w*h))**2)));
++        if(last && !d)repeated++;
++        travel+=d/(3*w*h);last=px;
++      }
++      const maxGap=frames.reduce((max,f,i)=>i?Math.max(max,f.t-frames[i-1].t):0,0);
++      return {maxGap,traffic:Math.min(...frames.map(f=>f.liveTraffic??0)),n:frames.length,drive:frames.filter(f=>f.kind==='drive').length,walk:frames.filter(f=>f.kind==='walk').length,held,repeated,covered,min:+min.toFixed(2),travel:+travel.toFixed(1)};
++    }
++    const a=draw(out,0), b=draw(back,rows(out.length)*h+4);
++    const jpeg=film.toDataURL('image/jpeg',.8).split(',')[1];
++    return { pose:t.pose(), audit:{ ...t.audit,out:a,back:b }, jpeg };
++  });
++  writeFileSync(file('strip'), Buffer.from(resumed.jpeg,'base64'));
++  console.log(id, JSON.stringify(resumed.audit));
++  console.log('Journey',await page.evaluate(()=>window.driveWatch()));
++  results.push(resumed.audit);
++  await page.screenshot({ type: 'jpeg', quality: 80, path: file('return') });
++  assert.ok(Math.hypot(...resumed.pose.map((v, i) => v - parked.before[i])) < .02, JSON.stringify({ resumed, before: parked.before }));
++  assert.deepEqual(errors, []);
++  console.log('PASS', id, 'park in place, walk and Drive at', resumed.pose.map(n => n.toFixed(3)).join(', '));
++}
++
++try {
++  await page.goto(pathToFileURL(resolve(process.argv.slice(2).find(a=>!a.startsWith('--')) || process.env.GAME_HTML || 'dist/top-speed-ultra.html')).href);
++  await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu'));
++  await page.getByRole('radio', { name: /Free Drive/ }).click();
++  await page.getByRole('button', { name: 'Start run', exact: true }).click();
++  await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.overlay.menu,.loadbar'));
++  // Eastbound in the new two-way aisle, rolling up beside the reserved bay.
++  if (process.env.VISITS !== 'stoppage') await visit('lot57', 880, 58, 1);
++  if (process.env.VISITS !== 'lot57') await visit('stoppage', 745, 152, 1);
++  if (process.env.VISITS) { console.log('GAPS', JSON.stringify(results.map(r=>[r.out.maxGap,r.back.maxGap]))); process.exit(0); }
++  for (const r of results) {
++    assert.equal(r.blackouts, 0, 'black curtain on local return');
++    assert.equal(r.fades, 0, 'opacity fade across renderers');
++    assert.equal(r.sizes, 0, 'stationary backing buffer was cleared');
++    for (const side of [r.out,r.back]) {
++      assert(side.traffic>0,'traffic disappeared during the handoff');
++      assert.equal(side.held,0,'browser tick without a new visible render');
++      assert.equal(side.repeated,0,'repeated image');
++      assert.equal(side.covered,0,'overlay or loading card');
++      assert(side.drive>=3 && side.walk>=3 && side.travel>10,'both cameras must move');
++      assert(side.min>8,'low-contrast or blank image');
++    }
++    assert.equal(r.surfaces, 0, 'parked overlay');
++  }
++  for (const cam of ['hood', 'chase', 'free', 'cinematic']) {
++    const actual = await page.evaluate(async name => {
++      const g = window.__game;
++      g.setCam(name);
++      if (!g.arriveVenue() || !await g.drive()) throw Error('Park / Drive failed');
++      return [g.cam, g.input.freeLook];
++    }, cam);
++    assert.deepEqual(actual, [cam, cam === 'free']);
++  }
++  // Check timing last so even a slow software renderer exercises each
++  // return camera. Report all breaches together, without a software exemption.
++  const gaps=results.flatMap(r=>[r.out.maxGap,r.back.maxGap]);
++  assert(gaps.length===4 && gaps.every(gap=>gap>0 && gap<=250),
++    'Each display gap must be positive and <= 250 ms. Taproom and bar, out/back: '+gaps.join(', '));
++} finally { await browser.close(); }
+-- 
+2.43.0
+

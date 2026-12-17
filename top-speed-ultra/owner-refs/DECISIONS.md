@@ -1480,6 +1480,12 @@ after ChatGPT pushes each.
   4:57 PM PT restart, part B never started), and everything else not running (the house, the V&V lot, the Fable
   queue). No new work until the owner says.
 
+- **2026-12-16 ~8:36 PM PT, pause everything.** Owner: "Pause everything". Stopped both running workflows (futuristic
+  Anaheim `wf_7a10b575-eca`, mid-retest after its repair round; ChatGPT integration `wf_6f3eb589-b2a`, mid-QC queue)
+  and their test processes; checkpointed all three local branches (neon, integration, trailer) and saved their
+  commits as patches with the workflow scripts in `control/paused-2026-12-16/`. v79 stays the live version. Nothing
+  runs until the owner says.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
