@@ -1467,6 +1467,12 @@ after ChatGPT pushes each.
   `src/ads/creatives.ts`; the shot is taken on an app build with Lumevina's board never in frame.) This is about the
   trailer only; the game's billboards are unchanged.
 
+- **2026-12-16 ~5:05 PM PT, ChatGPT's unfinished work.** Owner, quoting ChatGPT's last status: "Remaining: Ultra's final
+  venue checks, frame-time failures on the software renderer, and physical iPhone verification." Then: "Incorporate
+  what you could from my ChatGPT as my usage ran out". So: find what ChatGPT pushed (its PRs and branches), review
+  and test it, merge what passes, finish what can be finished here (the venue checks on Ultra, the frame-time checks
+  on the software renderer), and list what only a real iPhone can verify.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
