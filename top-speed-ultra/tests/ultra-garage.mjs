@@ -231,3 +231,11 @@ test('Vite public and iOS flags eliminate the private collection code, owner bui
     envKeys.forEach((k,i)=>{if(original[i]===undefined)delete process.env[k];else process.env[k]=original[i];});
   }
 });
+
+test('the Vespera body swap hides the donor body, never the equipped plate or Pacific Tide',()=>{
+  const g=new M.Group(),names=['paint','plate','ultra-plate','pacific-tide','contact-shadow','parked-trim'];
+  for(const name of names){const o=new M.Group();o.name=name;g.add(o);}
+  M.replaceExterior(g,new M.Group());
+  const shown=Object.fromEntries(names.map(n=>[n,g.getObjectByName(n).visible]));
+  assert.deepEqual(shown,{paint:false,plate:false,'ultra-plate':true,'pacific-tide':true,'contact-shadow':true,'parked-trim':true});
+});

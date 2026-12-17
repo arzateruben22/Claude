@@ -33,8 +33,11 @@ registerUltra('garage');
 
 // Keep the donor's contact patch stationary. The root owns the transform and
 // the collision shape. Showroom G-buffer and body resources belong to its stage.
+// The equipped plate and Pacific Tide (finish.ts parkedTrim names them) stay on the car too: whichever order the lot
+// fits trim and body in, the Vespera never hides kit the player owns (review 2026-12-16).
+const KEEP=new Set(['contact-shadow','parked-trim','ultra-plate','pacific-tide']);
 export function replaceExterior(g:T.Group,next:T.Group){
-  for(const o of g.children)if(o.name!=='contact-shadow'&&o.name!=='parked-trim')o.visible=false;
+  for(const o of g.children)if(!KEEP.has(o.name))o.visible=false;
   g.add(next);
 }
 export function parkedBody(g:T.Group,id:CarId,q:Quality,earned=true){
