@@ -30,7 +30,7 @@ for the social repair to finish (its continuation script is ready: `workflows/sc
 resume run `wf_a4f75bee-4bc`). Removed my old scratch worktrees `wt-pub` and `wt-r4` (only scratch test files, HEADs
 already merged) to free 1.5 GB.
 
-## Promo trailer for the owner's clipping channel · owner 2026-12-16 ~4:14 PM PT · part A running
+## Promo trailer for the owner's clipping channel · owner 2026-12-16 ~4:14 PM PT · PAUSED (owner ~5:45 PM PT, save usage)
 
 - **Asked:** the latest trailer with captions and a description for the owner's clipping channel, introducing every
   new feature since the v60 trailer and the futuristic Anaheim. DECISIONS "promo trailer"; captions and description:
@@ -45,6 +45,13 @@ already merged) to free 1.5 GB.
 - **Sponsors (owner ~4:33 PM PT):** part B adds a freeway pass with Steve's and Bite Club's billboards (iPhone app build,
   `VITE_IOS_APP=true`); Lumevina's board must never be in any frame (check which creatives drew during the capture,
   and by eye).
+- **Paused ~5:45 PM PT** (owner: "put a pause on everything else to save my usage"). State: worktree
+  `.claude/worktrees/wf_a4f75bee-4bc-1`, local branch `claude/trailer-promo-2026-12-16`: PLAN.md (3f39eb729), WIP tools
+  (8030ae4c9: PROMO_SHOTS, `tools/trailer/cut_promo.py`, `tools/trailer/promo-captions.mjs`). Scratchpad
+  `promo-frames/`: p2-405 done, p3-exit partial (recapture whole), all 12 caption PNGs. To resume part A: the edited
+  script `workflows/scripts/promo-trailer-part-a-wf_a4f75bee-4bc.js` with resume run `wf_a4f75bee-4bc` (it continues
+  in the same worktree). Part B after futuristic Anaheim and the ChatGPT integration are live. Scratchpad frames can be
+  wiped; the plan and tools are committed on the branch.
 
 ## Futuristic cyberpunk Anaheim · owner 2026-12-16 ~3:17 PM PT · building
 

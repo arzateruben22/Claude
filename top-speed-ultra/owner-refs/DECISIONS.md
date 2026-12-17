@@ -1473,6 +1473,13 @@ after ChatGPT pushes each.
   and test it, merge what passes, finish what can be finished here (the venue checks on Ultra, the frame-time checks
   on the software renderer), and list what only a real iPhone can verify.
 
+- **2026-12-16 ~5:45 PM PT, save usage.** Owner: "Finish up any running task and put a pause on everything else to save
+  my usage". Running and finishing: the futuristic Anaheim build (workflow `wf_7a10b575-eca`, builder then one review
+  and at most one repair) and ChatGPT's nine PRs (workflow `wf_6f3eb589-b2a`, two reviews then the integrator); when
+  they finish, a lean QC, both links updated, logged, then stop. Paused: the promo trailer (part A stopped at the
+  4:57 PM PT restart, part B never started), and everything else not running (the house, the V&V lot, the Fable
+  queue). No new work until the owner says.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
