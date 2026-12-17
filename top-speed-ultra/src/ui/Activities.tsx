@@ -1,4 +1,4 @@
-import { forwardRef, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+import { forwardRef, useImperativeHandle, useState } from 'react';
 import type { Game } from '../game/Game';
 import { ACTIVITY_ROUTES, type ActivityRoute } from '../game/anaheim/ActivityRoutes';
 import { activityReward, type ActivityView } from '../game/anaheim/Activities';
@@ -44,42 +44,34 @@ export function ActivityChooser({ game, onStart, onBack }: {
 }
 
 function Result({ view, retry, exit }: { view: ActivityView; retry: () => void; exit: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useLayoutEffect(() => {
-    const d = dialog.current!;
-    d.showModal();
-    return () => d.close();
-  }, []);
   const sprint = view.route.kind === 'sprint';
   const result = sprint ? 'Sprint finished' : view.route.kind === 'photo' ? 'Photo taken' : 'Car delivered';
-  return <dialog ref={dialog} className="activity-result" aria-labelledby="activity-name"
-    onKeyDown={(e) => e.stopPropagation()} onCancel={(e) => { e.preventDefault(); exit(); }}>
-    <div className="panel">
+  return <section className="activity-result" aria-labelledby="activity-name">
+    <div className="activity-recap" role="status">
       <div className="activity-outcome">
         <span>{result}</span>
-        <span>{distance(view.route.metres)}</span>
+        <b>{view.reward ? '+' + view.reward : '0'} credits</b>
       </div>
-      <h2 id="activity-name">{view.route.name}</h2>
+      <h2 id="activity-name">{view.route.name} <small>· {distance(view.route.metres)}</small></h2>
       {sprint && <div className="activity-time">
         <strong>{clock(view.elapsed)}</strong>
-        <p>{view.board === 'Unranked' ? 'Unranked run' :
-          view.board + ' · ' + (view.record ? 'New local best' : view.best ? 'Local best ' + clock(view.best) : 'Time not saved')}</p>
-        {view.waited > 0 && <p>Red lights · {view.waited < .1 ? '<0.1' : view.waited.toFixed(1)} s excluded</p>}
+        <span>{view.board === 'Unranked' ? 'Unranked run' :
+          view.board + ' · ' + (view.record ? 'New local best' : view.best ? 'Local best ' + clock(view.best) : 'Time not saved')}</span>
+        {view.waited > 0 && <small>Red lights · {view.waited < .1 ? '<0.1' : view.waited.toFixed(1)} s excluded</small>}
       </div>}
-      <p className="activity-earned">Credits earned <b>{view.reward ? '+' + view.reward : '0'}</b></p>
-      <div className="activity-actions">
-        <button type="button" className="btn primary" onClick={retry}>Try again</button>
-        <button type="button" className="btn" onClick={exit}>Keep driving</button>
-      </div>
     </div>
-  </dialog>;
+    <div className="activity-actions">
+      <button type="button" onClick={retry}>Try again</button>
+      <button type="button" onClick={exit}>Keep driving</button>
+    </div>
+  </section>;
 }
 
 // Use the existing HUD's ten updates per second. Timing and guide changes
 // update this small component alone, leaving the menu and pedals untouched.
 export type ActivityHandle = { update: (v: ActivityView | ActivityRoute | null) => void };
-export const ActivityHUD = forwardRef<ActivityHandle, { game: Game; onRetry: (id: string) => void }>(
-  function ActivityHUD({ game, onRetry }, ref) {
+export const ActivityHUD = forwardRef<ActivityHandle, { game: Game }>(
+  function ActivityHUD({ game }, ref) {
     const [v, set] = useState(() => game.activity ?? game.nearbyActivity);
     const [saving, setSaving] = useState(false);
     useImperativeHandle(ref, () => ({ update: set }), []);
@@ -91,10 +83,11 @@ export const ActivityHUD = forwardRef<ActivityHandle, { game: Game; onRetry: (id
       </button>
     </div>;
     const exit = () => { game.exitActivity(); set(null); };
-    if (v.phase === 'complete') return <Result view={v} retry={() => { set(null); onRetry(v.route.id); }} exit={exit} />;
+    if (v.phase === 'complete') return <Result view={v} retry={() => { game.retryActivity(); set(game.activity); }} exit={exit} />;
     const ready = v.phase === 'ready', final = v.index === v.route.points.length - 1;
     const sprint = v.route.kind === 'sprint';
-    const action = final ? sprint ? 'Finish' : v.metres <= 55 ? 'Stop' : v.route.kind === 'photo' ? 'Photo' : 'Deliver'
+    const action = v.phase === 'return' ? (v.metres < 14 ? 'Stop facing the start' : 'Back to start')
+      : final ? sprint ? 'Finish' : v.metres <= 55 ? 'Stop' : v.route.kind === 'photo' ? 'Photo' : 'Deliver'
       : v.index + '/' + (v.route.points.length - 1);
     const shoot = async () => {
       setSaving(true);
