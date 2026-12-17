@@ -5,6 +5,16 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Container restarts · 2026-12-16 ~4:05 and ~4:57 PM PT
+
+Both came while three builders ran browsers at once (tests, frame peeks, a 1080x1920 capture); probably memory (15 GB,
+no swap). Nothing lost: each builder's work was checkpointed as WIP commits on its local branch (social d5ddda870,
+neon 29a857b3b, trailer 8030ae4c9). From now on at most two builders at once, one browser each, committing often.
+Resumed ~5:02 PM PT: the on-foot social repair and the futuristic Anaheim builder. The promo trailer's part A waits
+for the social repair to finish (its continuation script is ready: `workflows/scripts/promo-trailer-part-a-wf_a4f75bee-4bc.js`,
+resume run `wf_a4f75bee-4bc`). Removed my old scratch worktrees `wt-pub` and `wt-r4` (only scratch test files, HEADs
+already merged) to free 1.5 GB.
+
 ## Promo trailer for the owner's clipping channel · owner 2026-12-16 ~4:14 PM PT · part A running
 
 - **Asked:** the latest trailer with captions and a description for the owner's clipping channel, introducing every
