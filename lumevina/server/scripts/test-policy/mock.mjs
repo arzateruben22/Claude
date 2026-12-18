@@ -70,7 +70,7 @@ export function makeNet() {
       return json(200, { id: "re_1", status: "succeeded" });
     }
     if (u.includes("api.resend.com/emails")) {
-      net.emails.push({ to: body.to, subject: body.subject, text: String(body.html).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() });
+      net.emails.push({ to: body.to, subject: body.subject, html: String(body.html), text: String(body.html).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() });
       return json(200, { id: "em_1" });
     }
     if (u.includes("api.stripe.com/v1/checkout/sessions") && init.method === "POST") {

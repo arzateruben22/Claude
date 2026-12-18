@@ -153,6 +153,27 @@
       (r.signature_png ? '<dt>Signature</dt><dd><img src="' + esc(r.signature_png) + '" alt="Signature of ' + esc(r.signed_name || "") + '" class="sf-sig"></dd>' : "") + "</dl>";
   };
 
+  /* after sending (or for forms already sent and not signed yet): the message to text them, ready in Messages.
+     Dec 8 2026 (Evelyn): forms are texted to clients. Texting from the server isn't set up, so her phone does it:
+     "Text the link" opens Messages with their number and the link written out, ready to send */
+  var textScreen = function (box, c, count, visit, r, onDone) {
+    var digits = String(c.phone || "").replace(/\D/g, ""), e164 = digits.length === 10 ? "+1" + digits : digits.length === 11 && digits[0] === "1" ? "+" + digits : "";
+    var when = visit && visit.date ? new Date(visit.date + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) : "";
+    var msg = "Hi " + (first(c.name) || "there") + ", here " + (count === 1 ? "is your form" : "are your forms") + " for your appointment" + (when ? " on " + when : "") + ": " + r.link +
+      " Please complete " + (count === 1 ? "it" : "them") + " 24 hours before your appointment so I can review your chart. — Evelyn";
+    var head = r.resend ? "Text " + esc(first(c.name) || "them") + " the link:" : "<b>" + (LIVE ? (r.emailed ? "Emailed" : "Saved (the email didn't go out)") : "Saved (preview: no email)") + "</b>. Text " + esc(first(c.name) || "them") + " the link too:";
+    box.innerHTML = '<div class="sf-sent"><p>' + head + "</p>" +
+      '<p class="sf-sms-text">' + esc(msg) + "</p>" +
+      '<div class="sf-act">' + (e164 ? '<a class="ch-btn sm sf-sms" href="sms:' + e164 + "?&body=" + encodeURIComponent(msg) + '">Text the link</a>' : '<span class="sf-fine">No mobile number on file: copy the message and text it.</span>') +
+      '<button type="button" class="ch-link sf-copy-msg">Copy message</button><button type="button" class="ch-link sf-fin">Done</button></div></div>';
+    box.hidden = false;
+    box.querySelector(".sf-copy-msg").onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText(msg) : Promise.reject()).then(function () { toast("Copied. Paste it in a text."); }, function () { window.prompt("Copy this message", msg); }); };
+    box.querySelector(".sf-fin").onclick = function () { if (onDone) onDone(true); };
+    box.onclick = null; box.onchange = null;
+    if (!r.resend) document.dispatchEvent(new CustomEvent("lumevina:forms-changed"));
+    box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  };
+
   /* ── the checklist ── */
   var picker = function (box, c, services, onDone, visit) {
     visit = visit || {};
@@ -222,21 +243,7 @@
           api.send(c, ids, note, { booking: visit.booking || null, date: visit.date || null, addons: addonIds }).then(function (r) {
             /* Dec 8 2026 (Evelyn): forms are texted to clients. Texting from the server isn't set up, so her phone does it:
                "Text the link" opens Messages with their number and the link written out, ready to send */
-            if (r && r.link) {
-              var digits = String(c.phone || "").replace(/\D/g, ""), e164 = digits.length === 10 ? "+1" + digits : digits.length === 11 && digits[0] === "1" ? "+" + digits : "";
-              var when = visit.date ? new Date(visit.date + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) : "";
-              var msg = "Hi " + (first(c.name) || "there") + ", here " + (ids.length === 1 ? "is your form" : "are your forms") + " for your appointment" + (when ? " on " + when : "") + ": " + r.link +
-                " Please complete " + (ids.length === 1 ? "it" : "them") + " 24 hours before your appointment so I can review your chart. — Evelyn";
-              box.innerHTML = '<div class="sf-sent"><p><b>' + (LIVE ? (r.emailed ? "Emailed" : "Saved (the email didn't go out)") : "Saved (preview: no email)") + "</b>. Text " + esc(first(c.name) || "them") + " the link too:</p>" +
-                '<p class="sf-sms-text">' + esc(msg) + "</p>" +
-                '<div class="sf-act">' + (e164 ? '<a class="ch-btn sm sf-sms" href="sms:' + e164 + "?&body=" + encodeURIComponent(msg) + '">Text the link</a>' : '<span class="sf-fine">No mobile number on file: copy the message and text it.</span>') +
-                '<button type="button" class="ch-link sf-copy-msg">Copy message</button><button type="button" class="ch-link sf-done">Done</button></div></div>';
-              box.querySelector(".sf-copy-msg").onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText(msg) : Promise.reject()).then(function () { toast("Copied. Paste it in a text."); }, function () { window.prompt("Copy this message", msg); }); };
-              box.querySelector(".sf-done").onclick = function () { if (onDone) onDone(true); };
-              box.onclick = null; box.onchange = null;
-              document.dispatchEvent(new CustomEvent("lumevina:forms-changed"));
-              return;
-            }
+            if (r && r.link) { textScreen(box, c, ids.length, visit, r, onDone); return; }
             toast(LIVE ? (r.emailed ? "Sent " + ids.length + (ids.length === 1 ? " form" : " forms") + ". " + (first(c.name) || "They") + " will get an email with the link." : "Saved, but the email didn't go out. Use Copy link in their chart to text it.") : "Sent (preview: no email). Copy link in their chart opens it as the client.");
             if (onDone) onDone(true);
             document.dispatchEvent(new CustomEvent("lumevina:forms-changed"));
@@ -264,6 +271,8 @@
       shown = shown.map(function (r, i) { return [r, i]; }).sort(function (x, y) { return (flagged(y[0]) ? 1 : 0) - (flagged(x[0]) ? 1 : 0) || x[1] - y[1]; }).map(function (x) { return x[0]; });
       var missing = ST.forms().filter(function (f) { return ST.isLive(f) && needed[f.id] && !f.declinable && (!picked[f.id] || (f.everyVisit && picked[f.id] !== "here" && (booking || when))); });
       var unrev = shown.filter(flagged).length, f1 = first(c.name) || "They";
+      /* sent and not signed yet: the open request's link can be texted again; the rest still need sending */
+      var unsent = missing.filter(function (f) { return !st[f.id].open; }), openLink = missing.map(function (f) { return st[f.id].open; }).filter(Boolean).map(function (o) { return o.batch || o.token; })[0];
       var banner = unrev ? ["is-flag", "⚑ " + unrev + (unrev === 1 ? " form has" : " forms have") + " answers to review before treating"]
         : missing.length ? ["is-wait", "Waiting on " + missing.length + (missing.length === 1 ? " form" : " forms") + " from " + f1]
         : shown.length ? ["is-ok", "✓ All signed. Nothing flagged."]
@@ -276,14 +285,31 @@
             flagBox(r, resps.indexOf(r)) + '<button type="button" class="sv-more" data-i="' + i + '" aria-expanded="false">See all answers</button><div class="sv-detail" hidden></div></li>';
         }).join("") + "</ul>" : "") +
         (missing.length ? '<p class="sv-sub">Still needed</p><ul class="sv-need">' + missing.map(function (f) { return "<li><b>" + esc(f.title) + "</b><span>" + esc(stateLine(st[f.id])) + "</span></li>"; }).join("") + "</ul>" +
-          '<button type="button" class="ch-btn sv-send">Send ' + esc(missing.length === 1 ? "this form" : "these " + missing.length + " forms") + " to " + esc(f1 === "They" ? "them" : f1) + "</button>" : "") +
+          /* Dec 18 2026 (Evelyn): clients said they'd filled in their form when it was the general pre-visit form from the
+             booking emails (a separate form, the "Form ✓" on the appointment). Say so here, so the two aren't mixed up. */
+          (c.intake ? '<p class="sv-note">' + esc(f1) + " filled in the general pre-visit form from the booking emails. " + (missing.length === 1 ? "This form is separate" : "These forms are separate") + (unsent.length ? " and hasn’t been sent to " + esc(f1 === "They" ? "them" : f1) + " yet." : ".") + "</p>" : "") +
+          (unsent.length ? '<button type="button" class="ch-btn sv-send">Send ' + esc(unsent.length === 1 ? "this form" : "these " + unsent.length + " forms") + " to " + esc(f1 === "They" ? "them" : f1) + "</button>"
+            : '<button type="button" class="ch-btn sv-resend">Text ' + esc(f1 === "They" ? "them" : f1) + " the link again</button>") : "") +
         '<button type="button" class="ch-link sv-other">Send a different form</button><div class="sv-pick" hidden></div>';
       var pick = body.querySelector(".sv-pick"), openPick = function () {
         pick.hidden = false;
         picker(pick, c, services, function () { pick.hidden = true; visitView(body, c, services, when, booking); }, { booking: booking || null, date: when || null });
         pick.scrollIntoView({ behavior: "smooth", block: "nearest" });
       };
-      var send = body.querySelector(".sv-send"); if (send) send.onclick = openPick;
+      var back = function () { pick.hidden = true; visitView(body, c, services, when, booking); };
+      /* one tap: send what's still needed for this visit, then the text to send them (it used to open the checklist first) */
+      var send = body.querySelector(".sv-send");
+      if (send) send.onclick = function () {
+        var ids = unsent.map(function (f) { return f.id; });
+        send.disabled = true; send.textContent = "Sending…";
+        api.send(c, ids, "", { booking: booking || null, date: when || null, addons: [] }).then(function (r) {
+          send.style.display = "none";
+          if (r && r.link) return textScreen(pick, c, ids.length, { date: when }, r, back);
+          toast(r && r.emailed ? "Sent. " + f1 + " will get an email with the link." : "Saved, but the email didn't go out."); back();
+        }, function () { send.disabled = false; send.textContent = "Send again"; toast("Couldn't send just now."); });
+      };
+      var resend = body.querySelector(".sv-resend");
+      if (resend) resend.onclick = function () { resend.style.display = "none"; textScreen(pick, c, missing.length, { date: when }, { link: siteRoot() + "#form=" + openLink, resend: true }, back); };
       body.querySelector(".sv-other").onclick = openPick;
       body.onclick = function (e) {
         var rb = e.target.closest("button"); if (!rb || rb.closest(".sv-pick")) return;
@@ -313,7 +339,7 @@
   };
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest(".ap-forms"); if (!b) return;
-    sheet({ email: String(b.getAttribute("data-email") || "").toLowerCase(), name: b.getAttribute("data-name") || "", phone: b.getAttribute("data-phone") || "" }, String(b.getAttribute("data-services") || "").split(",").filter(Boolean), b.getAttribute("data-date"), b.getAttribute("data-booking") || "");
+    sheet({ email: String(b.getAttribute("data-email") || "").toLowerCase(), name: b.getAttribute("data-name") || "", phone: b.getAttribute("data-phone") || "", intake: b.getAttribute("data-intake") === "1" }, String(b.getAttribute("data-services") || "").split(",").filter(Boolean), b.getAttribute("data-date"), b.getAttribute("data-booking") || "");
   });
 
   /* ── in the chart ── */

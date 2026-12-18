@@ -188,7 +188,7 @@
     /* Dec 11 2026: a deposit paid somewhere else (GlossGenius): add it or change it */
     if (r.status === "held" && !r.membership_facial && (r.deposit_outside || !r.paid_cents)) acts.push('<button type="button" class="settle-btn" data-ap="deposit">' + (r.paid_cents ? "Edit deposit" : "Deposit already paid?") + "</button>");
     if (r.status === "held") acts.push('<button type="button" class="settle-btn" data-ap="cancel">Cancel</button>');
-    if (r.status === "held" && r.email) acts.push('<button type="button" class="settle-btn ap-forms" data-email="' + esc(r.email) + '" data-name="' + esc(r.name || "") + '" data-services="' + esc((r.services || []).join(",")) + '" data-date="' + esc(r.date || "") + '" data-phone="' + esc(r.phone || "") + '" data-booking="' + esc(r.sample ? "" : r.id || "") + '">Forms</button>');
+    if (r.status === "held" && r.email) acts.push('<button type="button" class="settle-btn ap-forms" data-email="' + esc(r.email) + '" data-name="' + esc(r.name || "") + '" data-services="' + esc((r.services || []).join(",")) + '" data-date="' + esc(r.date || "") + '" data-phone="' + esc(r.phone || "") + '" data-intake="' + (r.previsit ? "1" : "") + '" data-booking="' + esc(r.sample ? "" : r.id || "") + '">Forms</button>');
     return '<li class="ap-row is-' + esc(r.status) + '" data-id="' + esc(r.id) + '">' +
       '<div class="ap-time">' + fmtTime(r.start_min) + '<small>' + r.dur_min + " min</small></div>" +
       '<div class="ap-main"><div class="ap-who"><strong>' + esc(r.name || r.email) + "</strong>" + badges.join("") + "</div>" +

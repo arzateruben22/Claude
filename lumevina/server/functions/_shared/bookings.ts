@@ -28,6 +28,7 @@ import { notifyOwner } from "./notify.ts";
 import { sendSMS } from "./sms.ts";
 import { getContact, norm, upsertContact } from "./contacts.ts";
 import { closeHolidayBonus } from "./holiday-gift.ts";
+import { visitForms } from "./form-requests.ts";
 import { isHolidayBonus } from "./gifts.ts";
 import { addPoints, BIRTHDAY_BASE, BIRTHDAY_FACIAL, birthdayAvailable, earn, REFERRAL_OFF_CENTS, useReward, WELCOME_CENTS, WELCOME_MIN_CENTS, welcomeAvailable } from "./points.ts";
 import { BANK_CAP, covers, excluded, extrasFor, isLive, memberFor, PLANS } from "./membership.ts";
@@ -439,7 +440,14 @@ export async function sendBookingMessage(db: any, b: any, kind: "confirmed" | "r
   const prepLink = `<a href="${esc(site())}/#policies" style="color:#171717">full prep list</a>`;
   const prep = (isPro ? `<p style="font-size:14px;line-height:1.5"><strong>Before your microchanneling:</strong> pause retinoids, acids and scrubs 5–7 days before; no waxing, laser or tanning on your face for 7 days; Botox or fillers 2 weeks apart; skip alcohol for 24 hours before; and tell me about blood thinners or cold sores. It isn't done during pregnancy or breastfeeding. Here's the ${prepLink}.</p>` : "") +
     (isPeel ? `<p style="font-size:14px;line-height:1.5"><strong>Before your peel:</strong> pause retinoids, acids and scrubs 5–7 days before (Acne Program clients: Acne Med and mandelic 3 days before); no waxing, laser or tanning on your face for 7 days; and tell me if you get cold sores or are pregnant or breastfeeding. Expect flaking on days 3–5. Here's the ${prepLink}.</p>` : "");
-  const formLine = form ? "" : `<p style="font-size:14px;line-height:1.5">Please fill in your pre-visit form before you come: <a href="${esc(site())}/?intake=1" style="color:#171717">open it here</a> (two minutes).</p>`;
+  // the visit's own forms (a peel's consent...) when any are left to sign: the link to them, in place of the general
+  // pre-visit form, which clients took for these (Dec 18 2026, form-requests.ts → visitForms)
+  const vf = ["confirmed", "reminder", "form_reminder"].includes(kind) ? await visitForms(db, b).catch((e) => { console.error("visit forms", String(e)); return null; }) : null;
+  const vfOne = vf?.titles.length === 1;
+  const vfList = vf ? `<ul style="font-size:15px;line-height:1.5;padding-left:20px">${vf.titles.map((t) => `<li style="margin:4px 0">${esc(t)}</li>`).join("")}</ul>` : "";
+  const vfBtns = vf ? vf.links.map((l, i) => button(l, vf.links.length > 1 ? `Sign forms (${i + 1} of ${vf.links.length})` : vfOne ? "Sign my form" : "Sign my forms")).join("") : "";
+  const formLine = vf ? `<p style="font-size:15px;line-height:1.55"><strong>Before your visit:</strong> please sign ${vfOne ? "this form" : "these forms"} at least 24 hours ahead. It takes a few minutes on your phone.</p>${vfList}${vfBtns}`
+    : form ? "" : `<p style="font-size:14px;line-height:1.5">Please fill in your pre-visit form before you come: <a href="${esc(site())}/?intake=1" style="color:#171717">open it here</a> (two minutes).</p>`;
   let subject = "", title = "", body = "", sms = "";
   if (kind === "confirmed") {
     const pts = extra.points?.points ? `<p style="font-size:14px;color:#6B625A">✦ ${extra.points.points} Glow Points earned. The rest of your visit earns more when you check out.</p>` : "";
@@ -454,10 +462,10 @@ export async function sendBookingMessage(db: any, b: any, kind: "confirmed" | "r
     sms = `Lumevina Aesthetics Spa reminder: ${svc} ${when}. Need to change it? ${manageUrl(b)}`;
   } else if (kind === "form_reminder") {
     // about 24 hours before, to every client (client-reminders): finish the pre-visit form, or update it if anything has changed
-    subject = "Before your visit: your pre-visit form";
+    subject = vf ? (vfOne ? `Before your visit: please sign your ${vf.titles[0]}` : "Before your visit: please sign your forms") : "Before your visit: your pre-visit form";
     title = `See you soon${first ? ", " + first : ""}.`;
-    body = details + `<p style="font-size:15px;line-height:1.55">Please complete your pre-visit form, or update your answers if anything has changed.</p>` +
-      button(`${site()}/?intake=1`, form ? "Update my pre-visit form" : "Complete my pre-visit form") + actives + prep + manage + policy;
+    body = details + (vf ? formLine : `<p style="font-size:15px;line-height:1.55">Please complete your pre-visit form, or update your answers if anything has changed.</p>` +
+      button(`${site()}/?intake=1`, form ? "Update my pre-visit form" : "Complete my pre-visit form")) + actives + prep + manage + policy;
   } else if (kind === "cancelled") {
     subject = "Your Lumevina Aesthetics Spa appointment is cancelled";
     title = "Your appointment is cancelled.";

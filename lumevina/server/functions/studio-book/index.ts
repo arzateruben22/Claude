@@ -135,7 +135,7 @@ Deno.serve(async (req) => {
           deposit_outside: (b.paid_cents ?? 0) > 0 && !b.stripe_payment_intent,
           overlap_ok: !!b.overlap_ok,
           card: b.card_label || c?.card_label || null, member: m ? { plan: PLANS[m.plan]?.name, credits: m.credits } : null,
-          membership_facial: !!b.membership_id, intake: !!by(forms, e) || (rs ?? []).some((x: any) => x.email === e), notes: c?.notes ?? null, visits: c?.visits ?? 0,
+          membership_facial: !!b.membership_id, intake: !!by(forms, e) || (rs ?? []).some((x: any) => x.email === e), previsit: !!by(forms, e), notes: c?.notes ?? null, visits: c?.visits ?? 0,
           prefs: prefsOf(e), to_review: toReview(e),
           from_glossgenius: c?.source === "glossgenius", cancel_kind: b.cancel_kind, fee_cents: b.fee_cents, fee_kind: b.fee_kind, fee_waived: !!b.fee_waived_at,
           balance_paid_cents: b.balance_paid_cents, tip_cents: b.tip_cents, checkout: b.checkout ? { method: b.checkout.method, charged_cents: b.checkout.charged_cents } : null,

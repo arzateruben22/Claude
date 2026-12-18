@@ -549,7 +549,7 @@ html.ch-open, html.ch-open body { overflow: hidden; }
 /* after sending forms (Dec 8 2026): text the link from her phone */
 .sf-sent { display: grid; gap: 0.7rem; }
 .sf-sent p { margin: 0; }
-.sf-sms-text { padding: 0.75rem 0.85rem; border-radius: 14px; background: var(--ch-soft, #F4F1EC); font-size: 0.88rem; line-height: 1.5; overflow-wrap: anywhere; }
+.sf-sms-text { padding: 0.75rem 0.85rem; border-radius: 14px; background: #F1EEE8; color: #171717; font-size: 0.88rem; line-height: 1.5; overflow-wrap: anywhere; }
 .sf-sent .sf-act { flex-wrap: wrap; justify-content: flex-start; }
 .sf-sms { text-decoration: none; }
 
@@ -573,7 +573,9 @@ html.ch-open, html.ch-open body { overflow: hidden; }
 .sv-need li { display: grid; gap: 0.1rem; padding: 0.65rem 0.85rem; border-radius: 12px; background: #fff; border: 1px solid var(--ch-line, #E6E1D8); border-left: 4px solid var(--ch-tan, #B07A2A); }
 .sv-need li b { font-weight: 600; overflow-wrap: anywhere; }
 .sv-need li span { font-size: 0.84rem; color: var(--ch-soft, #6B625A); }
-.sv-send { width: 100%; min-height: 48px; justify-content: center; }
+.sv-note { margin: -0.3rem 0 0.8rem; font-size: 0.84rem; line-height: 1.45; color: var(--ch-soft, #6B625A); }
+.sv-pick .sf-sent { margin-top: 0.6rem; }
+.sv-send, .sv-resend { width: 100%; min-height: 48px; justify-content: center; }
 .sv-other { display: block; margin: 0.7rem auto 0; min-height: 44px; }
 .sv-pick { margin-top: 0.7rem; }
 .sv-pick[hidden] { display: none; }

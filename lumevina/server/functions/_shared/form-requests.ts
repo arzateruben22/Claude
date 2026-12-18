@@ -11,7 +11,7 @@
 //   submitRequest(db, token, response)                 → saves the signed form; Evelyn is notified
 
 // deno-lint-ignore-file no-explicit-any
-import { checkGuardian, flagsFor, isMinor, loadServiceSettings, shownQuestions, type Enhancement, type Form } from "./service-settings.ts";
+import { checkGuardian, flagsFor, formsForServices, isMinor, loadServiceSettings, shownQuestions, type Enhancement, type Form } from "./service-settings.ts";
 import { esc, page, sendEmail } from "./mail.ts";
 import { CATALOG } from "./catalog.ts";
 import { notifyOwner } from "./notify.ts";
@@ -100,6 +100,41 @@ export async function sendRequest(db: any, o: { email: string; name: string; for
     `<p style="margin-top:18px;font-size:13px;color:#6B625A">This link is just for you. Questions? Reply to this email or message me from your Blueprint.</p>`),
     Deno.env.get("OWNER_EMAIL") ?? undefined).catch(() => false) : false;
   return { requests: data, emailed: !!emailed, link };
+}
+
+/** Dec 18 2026 (Evelyn: "my client said she completed this but it's not showing"). The booking emails only linked the
+ *  general pre-visit form (?intake=1), so clients filled that in and the visit's own forms (Settings → Forms, by its
+ *  services: a peel's consent...) were never sent unless she sent them. Now the booking emails carry the visit's forms:
+ *  the ones not signed yet (at their current version; a form asked every visit, for this visit), as requests for this
+ *  booking: the open ones she already sent, and the rest made here (no email of their own: the booking email carries
+ *  the link). Optional forms (the Model Release) stay hers to send. Null when nothing is left to sign. */
+export async function visitForms(db: any, b: any): Promise<{ links: string[]; titles: string[] } | null> {
+  const email = String(b?.guest_email ?? "").trim().toLowerCase();
+  if (!email || !b?.id || !site()) return null;
+  const forms = formsForServices(await loadServiceSettings(db), b.services ?? []).filter((f) => !f.declinable);
+  if (!forms.length) return null;
+  const ids = forms.map((f) => f.id);
+  const [{ data: resps }, { data: reqs }] = await Promise.all([
+    db.from("form_responses").select("form_id, form_version, booking_id, for_booking").eq("email", email).in("form_id", ids),
+    db.from("form_requests").select("form_id, batch, token, booking_id, created_at, signed_at, declined_at").eq("email", email).in("form_id", ids).order("created_at", { ascending: false }),
+  ]);
+  const signed = (f: Form) => (resps ?? []).some((r: any) => r.form_id === f.id && (Number(r.form_version) || 1) >= (f.version ?? 1) &&
+    (!f.everyVisit || r.booking_id === b.id || r.for_booking === b.id));
+  const since = Date.now() - 45 * 864e5;   // the same window as the reminders (form-reminders.ts)
+  const open = (f: Form) => (reqs ?? []).find((r: any) => r.form_id === f.id && !r.signed_at && !r.declined_at &&
+    (r.booking_id ? r.booking_id === b.id : !f.everyVisit && new Date(r.created_at).getTime() >= since));
+  const need = forms.filter((f) => !signed(f));
+  if (!need.length) return null;
+  const links = need.map(open).filter(Boolean).map((r: any) => r.batch || r.token);
+  const unsent = need.filter((f) => !open(f));
+  if (unsent.length) {
+    const batch = newToken();
+    const { error } = await db.from("form_requests").insert(unsent.map((f) => ({ token: newToken(), batch, email, name: clip(b.guest_name, 120) || null, form_id: f.id,
+      form_title: f.title, note: null, booking_id: b.id, for_date: b.date ?? null, addons: null })));
+    if (error) console.error("visit forms", error); else links.unshift(batch);
+  }
+  const uniq = [...new Set(links)];
+  return uniq.length ? { links: uniq.map((l) => `${site()}/#form=${l}`), titles: need.map((f) => f.title) } : null;
 }
 
 export async function requestsFor(db: any, email: string) {
