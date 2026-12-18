@@ -1,14 +1,14 @@
 /* Lumevina's First-Ever Holiday Sale (Dec 18 2026), for the website's display: the same dates, amounts and rules as
  * server/functions/_shared/holiday.ts (the server decides; this only shows). A test keeps the two equal. California time.
  *   skincare  Dec 18–21: 20% off, 25% off the whole skincare order at $200+ (before discounts, tax, shipping), automatic
- *   facials   book Dec 18–24 for a visit Jan 1–31 2027: $20 off five services, regular $50 deposit, price locked in
+ *   facials   book Dec 18–31 for a visit Dec 18 2026–Jan 31 2027: $20 off five services, regular $50 deposit, price locked in
  *   gift      Dec 18–24: $200+ in gift certificates → a separate $25 discount toward a full-price facial, Jan 1–Mar 31 2027
  */
 (function () {
   "use strict";
   var H = {
     skincare: { from: "2026-12-18", to: "2026-12-21", pct: 20, bigPct: 25, bigAtCents: 20000 },
-    facials: { bookFrom: "2026-12-18", bookTo: "2026-12-24", visitFrom: "2027-01-01", visitTo: "2027-01-31" },
+    facials: { bookFrom: "2026-12-18", bookTo: "2026-12-31", visitFrom: "2026-12-18", visitTo: "2027-01-31" },
     gift: { from: "2026-12-18", to: "2026-12-24", minCents: 20000, bonusCents: 2500, useFrom: "2027-01-01", useTo: "2027-03-31" },
     specials: {
       "new-client-consultation": { regular: 25000, promo: 23000 },

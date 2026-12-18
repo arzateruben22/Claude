@@ -5,7 +5,7 @@
 //
 //  1. SKINCARE   Dec 18–21: 20% off all skincare; 25% off the WHOLE skincare order when it is $200+ (counted before discounts, tax and
 //                shipping, skincare only). Automatic, shipping or pickup. Members get it instead of their usual 10%. Nothing combines.
-//  2. FACIALS    Book Dec 18–24 for a visit Jan 1–31 2027, new online bookings only. $20 off five services (below), the regular $50
+//  2. FACIALS    Book Dec 18–31 for a visit Dec 18 2026–Jan 31 2027, new online bookings only. $20 off five services (below), the regular $50
 //                deposit, the price locked into the booking. Glow Premium: a free skincare gift (flagged for her), no price change.
 //  3. GIFT BONUS Buy $200+ of gift certificates online Dec 18–24: the BUYER gets a separate $25 promotional discount toward a
 //                full-price facial, single use, redeemable Jan 1–Mar 31 2027, not combinable. The certificate itself keeps its value.
@@ -13,7 +13,7 @@
 
 export const HOLIDAY = {
   skincare: { from: "2026-12-18", to: "2026-12-21", pct: 20, bigPct: 25, bigAtCents: 20000 },
-  facials: { bookFrom: "2026-12-18", bookTo: "2026-12-24", visitFrom: "2027-01-01", visitTo: "2027-01-31" },
+  facials: { bookFrom: "2026-12-18", bookTo: "2026-12-31", visitFrom: "2026-12-18", visitTo: "2027-01-31" },
   gift: { from: "2026-12-18", to: "2026-12-24", minCents: 20000, bonusCents: 2500, useFrom: "2027-01-01", useTo: "2027-03-31" },
 } as const;
 

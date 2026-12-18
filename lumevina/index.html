@@ -35,8 +35,8 @@
   <!-- the EV mark: the E and V of the logo, the Glow Points icon everywhere (img/ev-mark.svg) -->
   <svg hidden aria-hidden="true" focusable="false" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden"><symbol id="ev-mark" viewBox="665.7 787.7 342.3 185.4"><path fill="currentColor" d="M669.6 965.8Q679.3 965.8 683.7 964.4Q688.2 963.0 689.7 958.8Q691.3 954.7 691.3 946.1V813.9Q691.3 805.3 689.7 801.3Q688.2 797.3 683.6 795.7Q679.0 794.2 669.6 794.2Q668.7 794.2 668.7 792.4Q668.7 790.7 669.6 790.7H788.4Q791.3 790.7 791.3 793.3L791.9 830.4Q791.9 831.0 790.3 831.2Q788.7 831.3 788.4 830.4Q781.6 798.2 749.0 798.2H737.3Q726.7 798.2 722.6 801.9Q718.4 805.6 718.4 814.4V945.0Q718.4 954.4 722.0 958.1Q725.6 961.8 734.7 961.8H748.7Q787.0 961.8 797.3 925.0Q797.3 924.4 798.7 924.4Q800.7 924.4 800.7 925.3Q797.9 947.0 797.9 965.0Q797.9 967.3 797.0 968.3Q796.1 969.3 793.6 969.3H669.6Q668.7 969.3 668.7 967.6Q668.7 965.8 669.6 965.8ZM745.6 880.1H705.6V872.7H745.9Q777.3 872.7 777.3 851.6Q777.3 850.7 778.9 850.7Q780.4 850.7 780.4 851.6L780.1 876.4L780.4 889.9Q781.0 899.0 781.0 904.7Q781.0 905.3 779.3 905.3Q777.6 905.3 777.6 904.7Q777.6 880.1 745.6 880.1Z M1004.1 794.2Q994.1 794.2 985.5 801.9Q977.0 809.6 971.5 824.2L915.8 969.0Q915.5 970.1 912.7 970.1Q909.8 970.1 909.5 969.0L837.3 814.4Q832.1 803.9 827.0 799.0Q821.9 794.2 814.7 794.2Q813.9 794.2 813.9 792.4Q813.9 790.7 814.7 790.7L822.1 791.0Q829.0 791.6 836.4 791.6Q856.4 791.6 872.4 791.0Q877.0 790.7 883.8 790.7Q884.7 790.7 884.7 792.4Q884.7 794.2 883.8 794.2Q875.3 794.2 870.7 797.3Q866.1 800.4 866.1 806.4Q866.1 811.6 869.0 817.3L924.1 936.7L912.4 956.4L963.8 823.0Q966.4 816.2 966.4 810.7Q966.4 802.7 961.1 798.4Q955.8 794.2 945.5 794.2Q944.7 794.2 944.7 792.4Q944.7 790.7 945.5 790.7L958.7 791.0Q970.1 791.6 979.0 791.6Q984.4 791.6 992.4 791.0L1004.1 790.7Q1005.0 790.7 1005.0 792.4Q1005.0 794.2 1004.1 794.2Z"/></symbol></svg>
 
-  <!-- Lumevina’s First-Ever Holiday Sale (Dec 18–24 2026): shown by js/holiday-home.js only while a promotion runs, California time -->
-  <a class="hol-banner" id="holiday-banner" href="#holiday" hidden>Lumevina’s First-Ever Holiday Sale <span class="hol-banner-go">See the offers <span aria-hidden="true">&rarr;</span></span></a>
+  <!-- The Lumevina Holiday Sale (Dec 18–31 2026): shown by js/holiday-home.js only while a promotion runs, California time; the words follow what is still running -->
+  <a class="hol-banner" id="holiday-banner" href="#holiday" hidden><span class="hol-banner-text"></span> <span class="hol-banner-go"></span></a>
 
   <header class="nav" id="top">
     <a class="nav-brand" href="#top"><span class="nav-word">Lum<em class="nav-ev">ev</em>ina</span><span class="nav-brand-sub">Aesthetics Spa</span></a>
@@ -137,43 +137,44 @@
     </section>
 
     <!-- ═══════════════ SHOP (own retail + the brands we use) ═══════════════ -->
-    <!-- ═══════════════ HOLIDAY SALE (Dec 18–24 2026) ═══════════════
+    <!-- ═══════════════ HOLIDAY SALE (Dec 18–31 2026) ═══════════════
          Three promotions, each with its own deadline, filled in and hidden by js/holiday-home.js from js/holiday.js
-         (the same dates and prices the server uses, in California time). Nothing shows before Dec 18 or after Dec 24. -->
+         (the same dates and prices the server uses, in California time). Nothing shows before Dec 18 or after Dec 31. -->
     <section class="section section-holiday" id="holiday" aria-labelledby="hol-h" hidden>
       <div class="section-inner">
         <header class="hol-head">
-          <p class="eyebrow">Lumevina’s First-Ever Holiday Sale</p>
-          <h2 class="hol-title" id="hol-h">A little something for the season</h2>
-          <p class="hol-sub">Everything applies by itself. No codes to remember.</p>
+          <p class="eyebrow">December 18–31 · Individual offer dates vary</p>
+          <h2 class="hol-title" id="hol-h">The Lumevina Holiday Sale</h2>
+          <p class="hol-sub">Enjoy exclusive savings on professional skincare, facial treatments and gift certificates. A little holiday thank you for being part of Lumevina.</p>
         </header>
         <div class="hol-grid">
           <article class="hol-card" data-promo="skincare" hidden>
             <p class="hol-when"><span data-hol="skincare-when"></span></p>
-            <h3 class="hol-name">Holiday skincare sale</h3>
+            <h3 class="hol-name">Holiday Skincare Sale</h3>
             <p class="hol-big"><span data-hol="skincare-pct"></span> off all skincare</p>
-            <p class="hol-line"><strong data-hol="skincare-big-pct"></strong> off your whole skincare order at <span data-hol="skincare-big-at"></span> or more, before discounts, tax and shipping.</p>
-            <p class="hol-note">Shipped or picked up at the studio. Members get this instead of their usual member discount.</p>
-            <a class="hol-cta" href="#shop">Shop skincare <span aria-hidden="true">&rarr;</span></a>
+            <p class="hol-line"><strong data-hol="skincare-big-pct"></strong> off your entire skincare order at <span data-hol="skincare-big-at"></span> or more. The 25% replaces the 20%; they never combine.</p>
+            <p class="hol-line hol-examples" data-hol="skincare-examples"></p>
+            <p class="hol-note">No code needed: the right discount applies at checkout. Shipped or picked up at the studio. Members receive this sale price instead of their regular 10% skincare discount.</p>
+            <a class="hol-cta" href="#shop">Shop Skincare <span aria-hidden="true">&rarr;</span></a>
           </article>
           <article class="hol-card" data-promo="facials" hidden>
             <p class="hol-when"><span data-hol="facials-when"></span></p>
-            <h3 class="hol-name">Facial &amp; acne treatment specials</h3>
-            <p class="hol-line">Book <span data-hol="facials-book"></span> for an appointment <span data-hol="facials-visit"></span>.</p>
+            <h3 class="hol-name">Facial &amp; Acne Treatment Specials</h3>
             <ul class="hol-prices" data-hol="facials-list"></ul>
-            <p class="hol-note"><span data-hol="glow-gift"></span> Your holiday price is locked in once you book, even after the sale ends. The regular deposit holds your time.</p>
-            <a class="hol-cta" href="#book">Book a January visit <span aria-hidden="true">&rarr;</span></a>
+            <p class="hol-line"><span data-hol="glow-gift"></span></p>
+            <p class="hol-note">Available to new and returning clients on new bookings made December 18–31, for appointments through January 31, 2027. Existing appointments cannot be modified to receive promotional pricing. Already booked? You can still take advantage of this offer by prebooking your next visit. The regular $50 deposit secures your price, and your promotional price stays locked in even after the offer ends.</p>
+            <a class="hol-cta" href="#book">Book Your Appointment <span aria-hidden="true">&rarr;</span></a>
           </article>
           <article class="hol-card" data-promo="gift" hidden>
             <p class="hol-when"><span data-hol="gift-when"></span></p>
-            <h3 class="hol-name">Gift certificate bonus</h3>
-            <p class="hol-big">Give <span data-hol="gift-min"></span>, get <span data-hol="gift-bonus"></span></p>
-            <p class="hol-line">Buy <span data-hol="gift-min"></span> or more in gift certificates and receive a separate <span data-hol="gift-bonus"></span> discount toward your next full-price facial, <span data-hol="gift-use"></span>.</p>
-            <p class="hol-note">Emailed to you automatically. Your gift certificate keeps its full value and never expires.</p>
-            <a class="hol-cta" href="#gift">Give a gift certificate <span aria-hidden="true">&rarr;</span></a>
+            <h3 class="hol-name">A Gift for Them, a Little Something for You.</h3>
+            <p class="hol-big">Give <span data-hol="gift-min"></span>, get <span data-hol="gift-bonus"></span> off</p>
+            <p class="hol-line">Purchase a gift certificate of <span data-hol="gift-min"></span> or more and receive <span data-hol="gift-bonus"></span> off your next full-price facial, <span data-hol="gift-use"></span>.</p>
+            <p class="hol-note">Emailed to you automatically, separate from the gift. Single use, for a full-price facial only. The gift certificate itself keeps its full value and never expires.</p>
+            <a class="hol-cta" href="#gift">Purchase a Gift Certificate <span aria-hidden="true">&rarr;</span></a>
           </article>
         </div>
-        <p class="hol-fine">One promotion or reward per order or booking. Holiday offers can’t be combined with the welcome offer, Glow Points, birthday or referral rewards, or membership discounts. Facial specials are for new online bookings only; existing appointments stay at their original price and can’t be cancelled and rebooked for the sale price. Regular cancellation and deposit policies apply. Acne homecare products are purchased separately. The gift bonus is single-use, for a full-price facial, and can’t be combined with other offers. All dates are California time.</p>
+        <p class="hol-fine">Only one promotion or reward may be applied per booking or order. Holiday offers can’t be combined with the $10 welcome offer, Glow Points redemptions, birthday rewards, referral discounts, membership discounts, promotional codes or each other. Skincare and a gift certificate in the same cart need separate orders to receive both offers. Excluded from the treatment specials: Bi-Weekly Acne Treatments, ProCell, packages, memberships, chemical peels, waxing and add-ons. All dates are California time.</p>
       </div>
     </section>
 

@@ -24,12 +24,13 @@
   var S = H.skincare, F = H.facials, G = H.gift;
   set("skincare-when", range(S.from, S.to) + " · " + ends(S.to));
   set("skincare-pct", S.pct + "%"); set("skincare-big-pct", S.bigPct + "%"); set("skincare-big-at", money(S.bigAtCents));
-  set("facials-when", "Book " + range(F.bookFrom, F.bookTo) + " · " + ends(F.bookTo));
-  set("facials-book", "by " + mdFull(F.bookTo)); set("facials-visit", "in " + FULL[+F.visitFrom.slice(5, 7) - 1] + " " + F.visitFrom.slice(0, 4));
-  set("glow-gift", "Glow Premium Facial: a complimentary skincare gift with your full-price treatment.");
+  set("facials-when", "Book " + range(F.bookFrom, F.bookTo) + " · " + ends(F.bookTo) + " · appointments through " + mdFull(F.visitTo) + ", " + F.visitTo.slice(0, 4));
+  set("glow-gift", "Glow Premium Facial: a complimentary luxury skincare gift with your full-price treatment.");
+  /* the worked examples: the 25% replaces the 20% at $200, never on top of it */
+  set("skincare-examples", [10000, 15000, 20000, 30000, 50000].map(function (c) { var pct = c >= S.bigAtCents ? S.bigPct : S.pct; return money(c) + " → " + money(Math.round(c * (100 - pct) / 100)); }).join(" · "));
   set("gift-when", range(G.from, G.to) + " · " + ends(G.to));
   set("gift-min", money(G.minCents)); set("gift-bonus", money(G.bonusCents));
-  set("gift-use", "to use " + mdFull(G.useFrom) + " – " + mdFull(G.useTo));
+  set("gift-use", "to use " + mdFull(G.useFrom) + " – " + mdFull(G.useTo) + ", " + G.useTo.slice(0, 4));
   var list = section.querySelector('[data-hol="facials-list"]');
   if (list) {
     list.textContent = "";
@@ -45,7 +46,16 @@
     var on = { skincare: H.skincareActive(), facials: H.facialsBookingOpen(), gift: H.giftBonusActive() }, any = on.skincare || on.facials || on.gift;
     Array.prototype.forEach.call(section.querySelectorAll("[data-promo]"), function (c) { c.hidden = !on[c.getAttribute("data-promo")]; });
     section.hidden = !any;
-    if (banner) banner.hidden = !any;
+    if (banner) {
+      banner.hidden = !any;
+      /* the words follow what is still running, so an ended offer is never advertised (skincare ends Dec 21, the gift bonus Dec 24, the treatment specials Dec 31) */
+      var words = on.skincare ? ["Our first-ever holiday sale is here. Enjoy up to " + S.bigPct + "% off skincare + exclusive treatment specials.", "Shop now"]
+        : on.gift ? ["Our first-ever holiday sale is here. Enjoy exclusive treatment specials + a " + money(G.bonusCents) + " bonus with gift certificates.", "Book now"]
+        : ["Our first-ever holiday sale is here. Enjoy exclusive treatment specials through " + mdFull(F.bookTo) + ".", "Book now"];
+      var t = banner.querySelector(".hol-banner-text"), g = banner.querySelector(".hol-banner-go");
+      if (t) t.textContent = words[0];
+      if (g) { g.textContent = words[1] + " →"; }
+    }
     document.documentElement.classList.toggle("hol-on", !!any && !!banner);
   };
   paint();

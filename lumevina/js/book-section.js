@@ -193,7 +193,7 @@
     var line = (min ? min + " min · " : "") + priceTxt + " · " + (s.deposit ? (s.price > 0 && s.deposit >= s.price ? "paid in full to book" : money(s.deposit) + " deposit to book") : "no deposit");
     metaEl.textContent = line;
     var whyEl = root.querySelector(".bkl-why"), why = (SV && SV.get(state.svc) || {}).priceWhy ||
-      (hs ? "Holiday special: book by " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][+HOL.facials.bookTo.slice(5, 7) - 1] + " " + (+HOL.facials.bookTo.slice(8)) + " for a January visit, and your price of " + money(hs.promo / 100) + " is locked in once you book." : "");
+      (hs ? "Holiday special: book by " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][+HOL.facials.bookTo.slice(5, 7) - 1] + " " + (+HOL.facials.bookTo.slice(8)) + " for a visit through " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][+HOL.facials.visitTo.slice(5, 7) - 1] + " " + (+HOL.facials.visitTo.slice(8)) + ", and your price of " + money(hs.promo / 100) + " is locked in once you book." : "");
     if (whyEl) { whyEl.textContent = why || ""; whyEl.hidden = !why; }
     if (!pick) return;
     var opt = select.options[select.selectedIndex];

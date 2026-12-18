@@ -1,12 +1,12 @@
 /* Lumevina's First-Ever Holiday Sale (Dec 18–24 2026): the banner and the three promotions (js/holiday-home.js).
    Neutral, quiet and luxurious like the rest of the site; nothing shows unless a promotion is running (California time). */
 :root { --hol-h: 40px; }
-.hol-banner { position: fixed; top: 0; left: 0; right: 0; z-index: 60; height: var(--hol-h); box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 1rem; padding: 0 1rem;
-  background: #171717; color: #F6F4EF; font: 400 0.8rem/1 "Jost", system-ui, sans-serif; letter-spacing: 0.16em; text-transform: uppercase; text-decoration: none; white-space: nowrap; overflow: hidden; }
+.hol-banner { position: fixed; top: 0; left: 0; right: 0; z-index: 60; min-height: var(--hol-h); box-sizing: border-box; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 0.7rem; padding: 0.45rem 1rem;
+  background: #171717; color: #F6F4EF; font: 400 0.84rem/1.3 "Jost", system-ui, sans-serif; letter-spacing: 0.03em; text-align: center; text-decoration: none; }
 .hol-banner[hidden] { display: none; }
-.hol-banner-go { color: #D8D4CD; letter-spacing: 0.1em; }
+.hol-banner-go { color: #F6F4EF; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 html.hol-on .nav { top: var(--hol-h); }
-@media (max-width: 640px) { .hol-banner { font-size: 0.68rem; letter-spacing: 0.1em; } .hol-banner-go { display: none; } }
+@media (max-width: 640px) { :root { --hol-h: 58px; } .hol-banner { font-size: 0.74rem; padding: 0.4rem 0.8rem; } }
 
 .section-holiday { background: #F6F4EF; scroll-margin-top: 5rem; }
 .section-holiday[hidden] { display: none; }

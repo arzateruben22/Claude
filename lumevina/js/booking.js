@@ -211,6 +211,10 @@
   var paintRefHint = function () {
     if (!refHint) return;
     var c = refInput.value.trim().toUpperCase();
+    if (c && holidayActive()) {   /* one promotion per booking: a friend's code can't go on a holiday special */
+      refHint.textContent = "Only one promotion or reward may be applied per booking or order. Your holiday special is already applied.";
+      refHint.classList.remove("is-ok"); return;
+    }
     refHint.textContent = !c ? "A friend’s code takes $15 off your first visit."
       : referralCode() ? "✓ $15 off your first visit"
       : (rw && c === rw.refCode()) ? "That’s your own code: share it with a friend instead."
@@ -337,7 +341,7 @@
   /* everything the client actually pays for this visit */
   var payablePrice = function () { return totalPrice() - memberCovered(); };
 
-  /* the holiday special (js/holiday.js): $20 off each special service on a January visit booked Dec 18–24. Not with a flash
+  /* the holiday special (js/holiday.js): $20 off each special service on a visit Dec 18–Jan 31 booked Dec 18–31. Not with a flash
      time, a member's covered facial, a gift that prepays a service or a reschedule; the server prices it again and decides. */
   var holidayDiscount = function () {
     if (!HOL || !state.dayKey || rescheduleMode || giftIsService || memberActive() || flashActive()) return 0;
@@ -482,8 +486,8 @@
     return (liveBusy && liveBusy[dayKey] || []).some(function (b) { return start - buf.pre < b[1] && start + dur + buf.post > b[0]; });
   };
   /* ── Holiday specials (Dec 2026, js/holiday.js: California time, the server decides) ──
-     While booking is open (Dec 18–24) the five special services can be booked for any January 2027 day, even past the usual
-     month ahead; a visit in January is priced at the holiday price, locked in once booked. One promo per visit: no rewards,
+     While booking is open (Dec 18–31) the five special services can be booked for any day through Jan 31 2027, even past the usual
+     month ahead; a visit in that window is priced at the holiday price, locked in once booked. One promo per visit: no rewards,
      points, flash price or membership discount on top of it. */
   var HOL = window.LumevinaHoliday;
   var holidayId = function (id) { return !!(HOL && (HOL.specials[id] || HOL.glowGift.indexOf(id) !== -1)); };   /* the five specials, and Glow Premium (its gift) */
@@ -503,7 +507,7 @@
     var from = new Date(), to = new Date();
     to.setDate(to.getDate() + BOOK_AHEAD_DAYS + 1);
     var hEnd = holidayEnd(HOL ? Object.keys(HOL.specials) : []);   /* the specials reach Jan 31: ask for those days too */
-    if (hEnd && hEnd >= to) { to = new Date(hEnd.getFullYear(), hEnd.getMonth(), hEnd.getDate() + 1); }
+    if (hEnd && hEnd >= to) { to = hEnd; }
     var k = function (d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
     fetch(AV + (AV.indexOf("?") === -1 ? "?" : "&") + "from=" + k(from) + "&to=" + k(to))
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
@@ -1148,7 +1152,7 @@
       rewardsBox.hidden = false;
       var hk = document.createElement("p"); hk.className = "bk-rewards-k"; hk.textContent = "One promo per visit";
       var hn = document.createElement("p"); hn.className = "bk-rewards-note";
-      hn.textContent = "Your holiday special is applied and locked in, even after the sale ends. It can’t be combined with other rewards, Glow Points or discounts.";
+      hn.textContent = "Your holiday special is applied and locked in, even after the sale ends. Only one promotion or reward may be applied per booking or order.";
       rewardsBox.append(hk, hn);
       return;
     }
@@ -2593,14 +2597,14 @@
     offer_service: "That Last-Minute Opening is for a different treatment. Go back and pick it from the Last-Minute Openings.",
     offer_for_returning: "That opening is for returning clients, and there's no earlier visit under this email. Go back and pick a regular time, or use the email you've booked with before.",
     offer_for_new: "That opening is for new clients. Go back and pick a regular time.",
-    holiday_month: "A holiday special is for a visit in January. Pick a January date to keep your price, or cancel and book again.",
+    holiday_month: "A holiday special is for a visit between Dec 18 and Jan 31. Pick a date in that window to keep your price.",
     holiday_rebook: "The holiday specials are for new bookings only, not for an appointment you cancelled to rebook. Evelyn is happy to help with any question.",
-    holiday_member: "A holiday special can’t be combined with a membership benefit. Book without your membership to use it, or keep your member price.",
-    holiday_stack: "A holiday special can’t be combined with another reward or promotion. Remove the other one to keep your holiday price.",
+    holiday_member: "Only one promotion or reward may be applied per booking or order. A holiday special can’t be combined with a membership benefit.",
+    holiday_stack: "Only one promotion or reward may be applied per booking or order.",
     bonus_used: "That holiday bonus has already been used. Remove the code to book without it.",
     bonus_dates: "The holiday bonus can only be used for a visit between Jan 1 and Mar 31, 2027. Pick a date in that window, or remove the code.",
     bonus_facial: "The holiday bonus is for a full-price facial. Pick a facial, or remove the code.",
-    bonus_combine: "The holiday bonus can't be combined with another discount, reward, Glow Points, membership discount or promotional price. Remove the code, or the other discount.",
+    bonus_combine: "Only one promotion or reward may be applied per booking or order. Remove the bonus code, or the other discount.",
     payment_unavailable: "Payments aren't available right now. Please try again in a few minutes.",
     slow_down: "That's a lot of tries in a row. Give it a few minutes and try again."
   };
