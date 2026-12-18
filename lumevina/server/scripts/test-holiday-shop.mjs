@@ -6,7 +6,7 @@ import fs from "node:fs";
 import vm from "node:vm";
 import { makeDb, makeNet } from "./test-policy/mock.mjs";
 
-const env = { SUPABASE_URL: "https://x.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "service", STRIPE_SECRET_KEY: "sk_test_x", SITE_URL: "https://example.com" };
+const env = { SUPABASE_URL: "https://x.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "service", STRIPE_SECRET_KEY: "sk_test_x", SITE_URL: "https://example.com", RESEND_API_KEY: "re_test", OWNER_EMAIL: "evelyn@example.com" };
 let handler = null;
 globalThis.Deno = { env: { get: (k) => env[k] }, serve: (fn) => { handler = fn; } };
 const sessions = [];

@@ -337,6 +337,17 @@
   /* everything the client actually pays for this visit */
   var payablePrice = function () { return totalPrice() - memberCovered(); };
 
+  /* the holiday special (js/holiday.js): $20 off each special service on a January visit booked Dec 18–24. Not with a flash
+     time, a member's covered facial, a gift that prepays a service or a reschedule; the server prices it again and decides. */
+  var holidayDiscount = function () {
+    if (!HOL || !state.dayKey || rescheduleMode || giftIsService || memberActive() || flashActive()) return 0;
+    return state.services.reduce(function (a, s) {
+      var p = HOL.specialPrice(s.id, state.dayKey);
+      return a + (p != null && s.price > p / 100 ? s.price - p / 100 : 0);
+    }, 0);
+  };
+  var holidayActive = function () { return holidayDiscount() > 0; };
+
   var flashDiscount = function () {
     var o = currentOffer();
     if (o) return window.LumevinaFlash.discount(o, payablePrice(), state.services.map(function (s) { return { id: s.id, price: s.price }; }), memberActive() ? memberService().id : null);
@@ -383,7 +394,7 @@
   /* what each reward could take off right now, before any is applied */
   var rewardOptions = function () {
     var out = [];
-    if (!rw || rescheduleMode || giftIsService || !state.services.length) return out;
+    if (!rw || rescheduleMode || giftIsService || !state.services.length || holidayActive()) return out;   /* one promo per visit */
     var room = Math.max(0, payablePrice());
     if (memberExtrasRaw() > 0) out.push({ id: "member", label: "Member 15% off the rest of this visit", off: memberExtrasRaw() });
     if (referralCode() && state.services.some(isFacial)) out.push({ id: "referral", label: "Friend's code: $" + REF_OFF + " off your first facial", off: Math.min(REF_OFF, room) });
@@ -393,6 +404,7 @@
   };
   var activeReward = function () {
     if (flashActive()) return "flash";
+    if (holidayActive()) return "holiday";
     if (rewardChoice === "points") return "points";
     var opts = rewardOptions();
     var has = function (id) { return opts.some(function (o) { return o.id === id; }); };
@@ -409,7 +421,7 @@
   var welcomeOff = function () { return rewardOff("welcome"); };
   var birthdayOff = function () { return rewardOff("birthday"); };
 
-  var sessionTotal = function () { return payablePrice() - flashDiscount() - memberExtrasOff() - referralOff() - welcomeOff() - birthdayOff(); };
+  var sessionTotal = function () { return payablePrice() - flashDiscount() - holidayDiscount() - memberExtrasOff() - referralOff() - welcomeOff() - birthdayOff(); };
 
   /* a current member books with no deposit: the card on file holds it */
   var visitorMember = function () {
@@ -469,10 +481,29 @@
        this visit adds its own prep before and clean-up after */
     return (liveBusy && liveBusy[dayKey] || []).some(function (b) { return start - buf.pre < b[1] && start + dur + buf.post > b[0]; });
   };
+  /* ── Holiday specials (Dec 2026, js/holiday.js: California time, the server decides) ──
+     While booking is open (Dec 18–24) the five special services can be booked for any January 2027 day, even past the usual
+     month ahead; a visit in January is priced at the holiday price, locked in once booked. One promo per visit: no rewards,
+     points, flash price or membership discount on top of it. */
+  var HOL = window.LumevinaHoliday;
+  var holidayId = function (id) { return !!(HOL && (HOL.specials[id] || HOL.glowGift.indexOf(id) !== -1)); };   /* the five specials, and Glow Premium (its gift) */
+  var holidayEnd = function (ids) {
+    if (!HOL || !HOL.facialsBookingOpen() || !(ids || []).some(holidayId)) return null;
+    var p = HOL.facials.visitTo.split("-");
+    return new Date(+p[0], +p[1] - 1, +p[2]);
+  };
+  /* the last day a visit with these services can be booked: a month ahead, or Jan 31 for a holiday special while booking is open */
+  var lastBookableFor = function (ids) {
+    var t = new Date(); t = new Date(t.getFullYear(), t.getMonth(), t.getDate()); t.setDate(t.getDate() + BOOK_AHEAD_DAYS);
+    var e = holidayEnd(ids);
+    return e && e > t ? e : t;
+  };
   var pullBusy = function () {
     if (!AV || !window.fetch) return;
     var from = new Date(), to = new Date();
     to.setDate(to.getDate() + BOOK_AHEAD_DAYS + 1);
+    var hEnd = holidayEnd(HOL ? Object.keys(HOL.specials) : []);   /* the specials reach Jan 31: ask for those days too */
+    if (hEnd && hEnd >= to) { to = new Date(hEnd.getFullYear(), hEnd.getMonth(), hEnd.getDate() + 1); }
     var k = function (d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
     fetch(AV + (AV.indexOf("?") === -1 ? "?" : "&") + "from=" + k(from) + "&to=" + k(to))
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
@@ -738,11 +769,7 @@
   var calMonth = null;            /* the 1st of the month on screen */
 
   var startOfDay = function (d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
-  var lastBookable = function () {
-    var t = startOfDay(new Date());
-    t.setDate(t.getDate() + BOOK_AHEAD_DAYS);
-    return t;
-  };
+  var lastBookable = function () { return lastBookableFor(stateIds()); };
 
   /* how many start times are still open that day for this session
      (null until a service is picked) */
@@ -1083,6 +1110,9 @@
     if (memberExtrasOff() > 0) {
       addRow("Member 15% off the rest of this visit", "−" + pay.money(memberExtrasOff()), "sc-member");
     }
+    if (holidayDiscount() > 0) {
+      addRow("Holiday special: your price is locked in", "−" + pay.money(holidayDiscount()), "sc-flash");
+    }
     if (referralOff() > 0) {
       addRow("Friend’s code — $" + REF_OFF + " off your first facial", "−" + pay.money(referralOff()), "sc-flash");
     }
@@ -1114,6 +1144,14 @@
     if (previewEl.nextSibling !== rewardsBox) previewEl.parentNode.insertBefore(rewardsBox, previewEl.nextSibling);
     var opts = rewardOptions();
     var flash = flashActive();
+    if (holidayActive()) {
+      rewardsBox.hidden = false;
+      var hk = document.createElement("p"); hk.className = "bk-rewards-k"; hk.textContent = "One promo per visit";
+      var hn = document.createElement("p"); hn.className = "bk-rewards-note";
+      hn.textContent = "Your holiday special is applied and locked in, even after the sale ends. It can’t be combined with other rewards, Glow Points or discounts.";
+      rewardsBox.append(hk, hn);
+      return;
+    }
     if (!rw || (!opts.length && !flash)) { rewardsBox.hidden = true; return; }
     rewardsBox.hidden = false;
     var k = document.createElement("p");
@@ -2257,7 +2295,7 @@
       var earnQ = rw ? rw.quote(charge, earnOpts) : null;
       var prevLastVisit = rw ? rw.lastVisit() : null;
       var rewardValue = usedReward === "referral" ? referralOff() : usedReward === "welcome" ? welcomeOff()
-        : usedReward === "birthday" ? birthdayOff() : usedReward === "points" ? rewardsOff() : usedReward === "flash" ? flashDiscount() : usedReward === "member" ? memberExtrasOff() : 0;
+        : usedReward === "birthday" ? birthdayOff() : usedReward === "points" ? rewardsOff() : usedReward === "flash" ? flashDiscount() : usedReward === "member" ? memberExtrasOff() : usedReward === "holiday" ? holidayDiscount() : 0;
       saveBooking({
         referral: usedReward === "referral" ? referralCode() : null,
         referralOff: referralOff(),
@@ -2555,6 +2593,10 @@
     offer_service: "That Last-Minute Opening is for a different treatment. Go back and pick it from the Last-Minute Openings.",
     offer_for_returning: "That opening is for returning clients, and there's no earlier visit under this email. Go back and pick a regular time, or use the email you've booked with before.",
     offer_for_new: "That opening is for new clients. Go back and pick a regular time.",
+    holiday_month: "A holiday special is for a visit in January. Pick a January date to keep your price, or cancel and book again.",
+    holiday_rebook: "The holiday specials are for new bookings only, not for an appointment you cancelled to rebook. Evelyn is happy to help with any question.",
+    holiday_member: "A holiday special can’t be combined with a membership benefit. Book without your membership to use it, or keep your member price.",
+    holiday_stack: "A holiday special can’t be combined with another reward or promotion. Remove the other one to keep your holiday price.",
     bonus_used: "That holiday bonus has already been used. Remove the code to book without it.",
     bonus_dates: "The holiday bonus can only be used for a visit between Jan 1 and Mar 31, 2027. Pick a date in that window, or remove the code.",
     bonus_facial: "The holiday bonus is for a full-price facial. Pick a facial, or remove the code.",
@@ -2582,7 +2624,7 @@
       services: state.services.map(function (x) { return x.id; }),
       name: nameInput.value.trim(), email: emailInput.value.trim(),
       phone: phoneInput ? phoneInput.value.trim() : "", sms_ok: !!(smsCheck && smsCheck.checked),
-      consent: { signature: consentSignature, policies: true }, flash: flashActive(), offer: currentOffer() ? currentOffer().id : "",
+      consent: { signature: consentSignature, policies: true }, flash: flashActive(), holiday: holidayActive(), offer: currentOffer() ? currentOffer().id : "",
       client_type: state.clientType || "",
       forms: (collectedForms || []).map(function (r) { return { form_id: r.form_id, answers: r.answers, signed_name: r.signed_name || "", signature_png: r.signature_png || "", guardian: r.guardian || null }; }), ref_code: activeReward() === "referral" ? referralCode() || "" : "", reward: activeReward() || "",
       points: (rw && redeemCheck.checked) ? pendingBlocks * rw.blockPoints : 0,
@@ -2744,7 +2786,7 @@
     var s = byId[serviceId];
     var kind = extraKind(d);
     var info = { date: d, key: dateKey(d), extra: !!kind, kind: kind, locked: false, count: 0, state: "open" };
-    if (d < startOfDay(new Date()) || d > lastBookable()) { info.state = "out"; return info; }
+    if (d < startOfDay(new Date()) || d > lastBookableFor([serviceId])) { info.state = "out"; return info; }
     if (!hoursOf(info.key)) { info.state = "closed"; return info; }
     info.locked = kind === "monday" && lockedForVisitor(d);
     info.count = s ? startsOpen(info.key, withAddons(s, addons), [serviceId], asNew(clientType)).length : 0;
@@ -2757,6 +2799,7 @@
     external: GG,
     list: function () { return services.slice(); },
     ahead: BOOK_AHEAD_DAYS,
+    lastBookable: function (serviceId) { return lastBookableFor([serviceId]); },   /* a holiday special reaches Jan 31 while booking is open */
     day: publicDay,
     /* every start the day's hours allow, each marked free or taken */
     times: function (key, serviceId, addons, clientType) {

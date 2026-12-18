@@ -160,6 +160,9 @@
     if (r.member) badges.push('<span class="cq-pill cq-pill--member">' + esc(r.member.plan || "Member") + "</span>");
     if (r.from_glossgenius) badges.push('<span class="cq-pill">From GlossGenius</span>');
     if (r.source === "admin") badges.push('<span class="cq-pill">You booked it</span>');
+    /* the holiday sale (Dec 2026): a locked holiday price, and the Glow Premium gift she has to remember */
+    if (r.holiday && r.holiday.label) badges.push('<span class="cq-pill cq-pill--holiday">' + esc(String(r.holiday.label).split(" + ")[0].indexOf("Holiday special") === 0 ? String(r.holiday.label).split(" + ")[0] : "Holiday special") + "</span>");
+    if (r.holiday && r.holiday.glow_gift) badges.push('<span class="cq-pill cq-pill--holiday">🎁 Glow Premium: include the free skincare gift</span>');
     var facts = [];
     facts.push(r.card ? "Card: " + esc(r.card) : '<span class="ap-warn">No card on file</span>');
     facts.push(r.intake ? "Form ✓" : '<span class="ap-warn">No pre-visit form</span>');

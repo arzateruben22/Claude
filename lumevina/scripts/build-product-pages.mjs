@@ -77,7 +77,7 @@ const frameHead = (o) => {
     sheet + (o.ld || []).map((x) => "  " + jsonLd(x) + "\n").join("");
   return h.replace("</head>", extra + "</head>");
 };
-const frameTail = (pageScript) => after.replace("</body>", `  <script src="js/product-page.js?v=20261218hola"></script>\n${pageScript || ""}</body>`);
+const frameTail = (pageScript) => after.replace("</body>", `  <script src="js/product-page.js?v=20261218holb"></script>\n${pageScript || ""}</body>`);
 
 // the Journal's guides that talk about a product (its page links to them)
 const guidesFor = (p) => ARTICLES.filter((a) => a.products.includes(p.id));

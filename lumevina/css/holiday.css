@@ -19,8 +19,8 @@ html.hol-on .nav { top: var(--hol-h); }
 .hol-when { margin: 0; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #6B625A; }
 .hol-name { margin: 0; font-family: "Cormorant Garamond", Georgia, serif; font-weight: 500; font-size: 1.6rem; line-height: 1.1; }
 .hol-big { margin: 0; font-family: "Cormorant Garamond", Georgia, serif; font-weight: 500; font-size: 2rem; line-height: 1.05; }
-.hol-line, .hol-note { margin: 0; font-size: 0.95rem; line-height: 1.5; }
-.hol-note { color: #6B625A; font-size: 0.85rem; }
+.hol-line, .hol-card .hol-note { margin: 0; font-size: 0.95rem; line-height: 1.5; }
+.hol-card .hol-note { color: #6B625A; font-size: 0.85rem; }
 .hol-prices { list-style: none; margin: 0.2rem 0; padding: 0; display: grid; gap: 0.4rem; }
 .hol-prices li { display: flex; justify-content: space-between; align-items: baseline; gap: 0.8rem; padding-bottom: 0.4rem; border-bottom: 1px solid rgba(64, 61, 57, 0.09); font-size: 0.95rem; line-height: 1.3; }
 .hol-prices li > span:last-child { white-space: nowrap; }

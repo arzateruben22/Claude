@@ -71,7 +71,10 @@
   var pad = function (n) { return (n < 10 ? "0" : "") + n; };
   var keyOf = function (d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); };
   var dateOf = function (k) { var p = k.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); };
-  var lastDay = function () { var t = startOfDay(new Date()); t.setDate(t.getDate() + B.ahead); return t; };
+  var lastDay = function () {
+    if (B.lastBookable && state && state.svc) return B.lastBookable(state.svc);   /* a holiday special reaches Jan 31 while booking is open */
+    var t = startOfDay(new Date()); t.setDate(t.getDate() + B.ahead); return t;
+  };
 
   /* ── the treatment list, grouped like the menu (Facials, Peels, …) ── */
   var buildSelect = function () {
@@ -185,9 +188,12 @@
     if (!s) { metaEl.textContent = ""; return; }
     /* the treatment's own time, as on the menu (the calendar holds a 30-minute block) */
     var min = (SV && SV.get(state.svc) || {}).min || s.dur;
-    var line = (min ? min + " min · " : "") + money(s.price) + " · " + (s.deposit ? (s.price > 0 && s.deposit >= s.price ? "paid in full to book" : money(s.deposit) + " deposit to book") : "no deposit");
+    var HOL = window.LumevinaHoliday, hs = HOL && HOL.specials[state.svc] && HOL.facialsBookingOpen() ? HOL.specials[state.svc] : null;
+    var priceTxt = hs && state.day && HOL.facialVisitOk(state.day) ? money(hs.promo / 100) + " (was " + money(s.price) + ")" : money(s.price);
+    var line = (min ? min + " min · " : "") + priceTxt + " · " + (s.deposit ? (s.price > 0 && s.deposit >= s.price ? "paid in full to book" : money(s.deposit) + " deposit to book") : "no deposit");
     metaEl.textContent = line;
-    var whyEl = root.querySelector(".bkl-why"), why = (SV && SV.get(state.svc) || {}).priceWhy;
+    var whyEl = root.querySelector(".bkl-why"), why = (SV && SV.get(state.svc) || {}).priceWhy ||
+      (hs ? "Holiday special: book by " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][+HOL.facials.bookTo.slice(5, 7) - 1] + " " + (+HOL.facials.bookTo.slice(8)) + " for a January visit, and your price of " + money(hs.promo / 100) + " is locked in once you book." : "");
     if (whyEl) { whyEl.textContent = why || ""; whyEl.hidden = !why; }
     if (!pick) return;
     var opt = select.options[select.selectedIndex];
@@ -380,6 +386,7 @@
   var pickDay = function (key, keepFocus) {
     state.day = key;
     state.slot = null;
+    paintMeta();   /* a January day shows the holiday price */
     renderCal(keepFocus ? key : null);
     renderTimes();
   };
