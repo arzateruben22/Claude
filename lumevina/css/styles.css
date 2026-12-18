@@ -8576,3 +8576,17 @@ html.has-tabs .section { padding-top: var(--space-5); padding-bottom: var(--spac
   .hg-card .sh-label img, .hg-all-a { transition: none; }
   .hg-card:hover .sh-label img, .hg-card:focus-visible .sh-label img { transform: none; }
 }
+
+/* Lumevina's First-Ever Holiday Sale (Dec 18–21; js/holiday.js): the regular price crossed out beside the sale price, a one-line note
+   under a product's price, and the cart's bar with what they save and how far they are from 25% off. */
+.hol-was { text-decoration: line-through; color: var(--ink-60, #6B625A); font-weight: 400; font-size: 0.82em; margin-right: 0.1em; }
+.hol-now { color: var(--ink, #171717); }
+.hol-note { margin: 0.55rem 0 0; font-size: 0.82rem; line-height: 1.45; color: var(--ink-60, #6B625A); }
+.hol-note[hidden] { display: none; }
+.cart-holiday { margin: 0 0 0.75rem; padding: 0.7rem 0.9rem; border-radius: 12px; background: #FBFAF7; border: 1px solid #D8D4CD; display: grid; gap: 0.15rem; }
+.cart-holiday[hidden] { display: none; }
+.cart-holiday p { margin: 0; }
+.cart-holiday-k { font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; color: #6B625A; font-weight: 600; }
+.cart-holiday-off { font-weight: 600; font-size: 0.95rem; color: #171717; }
+.cart-holiday-next { font-size: 0.84rem; color: #403D39; }
+.co-holiday-next span:first-child { font-size: 0.85rem; color: var(--ink-60, #6B625A); }

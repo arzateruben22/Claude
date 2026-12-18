@@ -54,6 +54,18 @@ const shipEstimate = () => `It ships from the spa by ${bizDay(2)}, and most orde
 
 const today = () => new Date().toISOString().slice(0, 10);
 
+// ── Lumevina's First-Ever Holiday Sale (Dec 18–21), skincare lines: create-checkout saves base_cents (the regular price) and
+// holiday_pct on each line it discounted. This reads them back for the receipt, Evelyn's alert and her dashboard. ──
+export function holidayOf(order: any): { pct: number; offCents: number } | null {
+  let pct = 0, off = 0;
+  for (const i of order?.items ?? []) {
+    if (!i?.holiday_pct) continue;
+    pct = Math.max(pct, Number(i.holiday_pct) || 0);
+    off += ((Number(i.base_cents) || 0) - (Number(i.price_cents) || 0)) * (Number(i.qty) || 0);
+  }
+  return pct > 0 && off > 0 ? { pct, offCents: off } : null;
+}
+
 /** The certificate email: to the recipient, or to the buyer when it's theirs to hand over. */
 export async function emailGift(card: { code: string; amount_cents: number; recipient_name: string | null; recipient_email: string | null; buyer_email: string | null; message: string | null; deliver_to_buyer: boolean; kind?: string; label?: string | null }, fromName: string) {
   const to = card.deliver_to_buyer ? card.buyer_email : card.recipient_email;
@@ -175,6 +187,9 @@ export async function fulfillOrder(db: any, session: any): Promise<string> {
     lines.map(([a, b]) => `<tr><td style="padding:10px 12px 10px 0;border-bottom:1px solid #E7E4DE;vertical-align:top">${esc(a)}</td><td style="padding:10px 0;border-bottom:1px solid #E7E4DE;text-align:right;white-space:nowrap;vertical-align:top">${esc(b)}</td></tr>`).join("") +
     `<tr><td style="padding:14px 0 0;font-family:'Cormorant Garamond',Georgia,serif;font-size:21px">Total</td><td style="padding:14px 0 0;text-align:right;font-family:'Cormorant Garamond',Georgia,serif;font-size:21px;white-space:nowrap">${money(total)}</td></tr></table>`;
   const studio = order.source === "studio";
+  // holiday sale: said plainly on the receipt, with what they saved
+  const holiday = holidayOf(order);
+  const holidayBox = holiday ? infoBox("Lumevina's First-Ever Holiday Sale", `<p style="margin:0">${holiday.pct}% off your skincare. You saved ${money(holiday.offCents)}.</p>`) : "";
   const next = studio ? `Bought at the studio with Evelyn${session.paid_how === "card" ? ", charged to the card on file" : session.paid_how === "cash" ? ", paid in cash" : session.paid_how === "link" ? ", paid on your phone" : session.paid_how === "tap_app" ? ", paid with Tap to Pay" : ""}.`
     : order.delivery === "ship" ? (dropped.length && dropped.length < shelf.length ? "Part of it ships from the spa by " + bizDay(2) + ", most arriving between " + bizDay(4) + " and " + bizDay(7) + " (an estimate), and part straight from the supplier; each tracking number comes by email."
       : dropped.length ? "It ships straight to you from the supplier, and the tracking number comes by email as soon as it's on its way."
@@ -190,7 +205,7 @@ export async function fulfillOrder(db: any, session: any): Promise<string> {
   const pickup = !studio && order.delivery === "pickup" ? (pickupBlock(order) || infoBox("Pickup",
     `<p style="margin:0">We'll email you as soon as your order is ready at the front desk.</p>`)) : "";
   await sendEmail(order.email, studio ? "Your Lumevina Aesthetics Spa receipt" : `Your Lumevina Aesthetics Spa order ${order.ref}`, page(`Thank you${name ? ", " + name.split(" ")[0] : ""}!`,
-    `<p style="margin:0 0 14px;font-size:13px;letter-spacing:.04em;color:#6B625A">Order number <strong style="color:#171717">${esc(order.ref)}</strong></p>` + table + pickup +
+    `<p style="margin:0 0 14px;font-size:13px;letter-spacing:.04em;color:#6B625A">Order number <strong style="color:#171717">${esc(order.ref)}</strong></p>` + table + holidayBox + pickup +
     (bonusNote ? `<p style="font-size:15px;line-height:1.55;margin:18px 0 0;padding:12px 14px;background:#F2E2D9;border-radius:12px">${esc(bonusNote)}</p>` : "") +
     (next || track ? `<p style="font-size:15px;line-height:1.55;margin:18px 0 0">${esc(next)}${next ? " " : ""}${track.trim()}</p>` : "") + again));
 
@@ -199,7 +214,7 @@ export async function fulfillOrder(db: any, session: any): Promise<string> {
   await upsertContact(db, { email: order.email, name: name || undefined });
   if (order.reward) await useReward(db, order.email, order.reward);
   const itemsCents = (order.items ?? []).reduce((s: number, i: any) => s + (Number(i.price_cents) || 0) * (Number(i.qty) || 0), 0);
-  const promo = !!order.reward || (session.total_details?.amount_discount ?? 0) > 0;
+  const promo = !!order.reward || (session.total_details?.amount_discount ?? 0) > 0 || !!holiday;   // the holiday sale is a promotion: no points
   const earned = itemsCents > 0
     ? await earn(db, order.email, itemsCents, { label: studio ? "At the studio" : "Shop order", fullPrice: !promo, order_id: order.id }).catch((e) => { console.error("points", e); return null; })
     : null;
@@ -210,7 +225,7 @@ export async function fulfillOrder(db: any, session: any): Promise<string> {
   if (!studio) await notifyOwner(db, {
     kind: order.gifts.length && !order.items.length ? "gift" : "order",
     title: `New order ${order.ref}: ${money(total)}`,
-    body: `${name || order.email}: ${what}.${bonusNote ? " Holiday bonus: a $25 bonus was emailed to the buyer." : ""} ${dropped.length ? "Drop ship: order " + dropped.map((i: any) => i.qty + " × " + i.name).join(", ") + " from the supplier. " : ""}${order.delivery === "ship" ? "Ship by " + new Date(shipBy()).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) + "." : order.delivery === "pickup" ? "Pickup at the front desk: " + (shortLabel(order.pickup_day, order.pickup_window) || "time to set") + "." : ""}${zipNote(session, address)}`,
+    body: `${holiday ? `Holiday sale ${holiday.pct}% off (saved ${money(holiday.offCents)}). ` : ""}${name || order.email}: ${what}.${bonusNote ? " Holiday bonus: a $25 bonus was emailed to the buyer." : ""} ${dropped.length ? "Drop ship: order " + dropped.map((i: any) => i.qty + " × " + i.name).join(", ") + " from the supplier. " : ""}${order.delivery === "ship" ? "Ship by " + new Date(shipBy()).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) + "." : order.delivery === "pickup" ? "Pickup at the front desk: " + (shortLabel(order.pickup_day, order.pickup_window) || "time to set") + "." : ""}${zipNote(session, address)}`,
     url: "dashboard.html#orders-card", email: true,
   });
   if (studio) await notifyOwner(db, { kind: "order", email: true, url: "dashboard.html#orders",

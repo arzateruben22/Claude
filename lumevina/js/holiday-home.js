@@ -1,0 +1,53 @@
+/* Lumevina's First-Ever Holiday Sale (Dec 18–24 2026), the home page: a slim banner and three promotion cards, each with its own
+ * deadline. Dates, amounts and prices come from js/holiday.js (the same ones the server uses), in California time; every card
+ * and the banner hide themselves when their promotion ends, and nothing shows before Dec 18. No deploy needed to start or stop.
+ */
+(function () {
+  "use strict";
+  var H = window.LumevinaHoliday;
+  var section = document.getElementById("holiday"), banner = document.getElementById("holiday-banner");
+  if (!H || !section) return;
+  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var FULL = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  var md = function (day) { return MON[+day.slice(5, 7) - 1] + " " + (+day.slice(8)); };
+  var mdFull = function (day) { return FULL[+day.slice(5, 7) - 1] + " " + (+day.slice(8)); };
+  var range = function (a, b) { return md(a) + "–" + (a.slice(5, 7) === b.slice(5, 7) ? String(+b.slice(8)) : md(b)); };
+  var ends = function (day) { return "ends " + md(day) + ", 11:59 PM PT"; };
+  var money = function (c) { return "$" + (c % 100 ? (c / 100).toFixed(2) : String(c / 100)); };
+  var NAMES = {
+    "new-client-consultation": "First Visit Facial", "new-client-consultation-acne": "Acne Program Consultation + Treatment",
+    "lumevina-custom-facial": "Lumevina Custom Facial", "custom-facial-dermaplaning": "Custom Facial + Dermaplaning", "monthly-acne-treatment": "Monthly Acne Treatment"
+  };
+  var set = function (key, text) { Array.prototype.forEach.call(section.querySelectorAll('[data-hol="' + key + '"]'), function (n) { n.textContent = text; }); };
+
+  /* the words, from the shared constants */
+  var S = H.skincare, F = H.facials, G = H.gift;
+  set("skincare-when", range(S.from, S.to) + " · " + ends(S.to));
+  set("skincare-pct", S.pct + "%"); set("skincare-big-pct", S.bigPct + "%"); set("skincare-big-at", money(S.bigAtCents));
+  set("facials-when", "Book " + range(F.bookFrom, F.bookTo) + " · " + ends(F.bookTo));
+  set("facials-book", "by " + mdFull(F.bookTo)); set("facials-visit", "in " + FULL[+F.visitFrom.slice(5, 7) - 1] + " " + F.visitFrom.slice(0, 4));
+  set("glow-gift", "Glow Premium Facial: a complimentary skincare gift with your full-price treatment.");
+  set("gift-when", range(G.from, G.to) + " · " + ends(G.to));
+  set("gift-min", money(G.minCents)); set("gift-bonus", money(G.bonusCents));
+  set("gift-use", "to use " + mdFull(G.useFrom) + " – " + mdFull(G.useTo));
+  var list = section.querySelector('[data-hol="facials-list"]');
+  if (list) {
+    list.textContent = "";
+    Object.keys(H.specials).forEach(function (id) {
+      var li = document.createElement("li"), name = document.createElement("span"), price = document.createElement("span"), was = document.createElement("s"), now = document.createElement("b");
+      name.textContent = NAMES[id] || id; was.textContent = money(H.specials[id].regular); now.textContent = money(H.specials[id].promo);
+      was.setAttribute("aria-label", "was " + was.textContent); price.append(was, now); li.append(name, price); list.appendChild(li);
+    });
+  }
+
+  /* what shows right now (and again every half minute, so an ending promotion goes by itself) */
+  var paint = function () {
+    var on = { skincare: H.skincareActive(), facials: H.facialsBookingOpen(), gift: H.giftBonusActive() }, any = on.skincare || on.facials || on.gift;
+    Array.prototype.forEach.call(section.querySelectorAll("[data-promo]"), function (c) { c.hidden = !on[c.getAttribute("data-promo")]; });
+    section.hidden = !any;
+    if (banner) banner.hidden = !any;
+    document.documentElement.classList.toggle("hol-on", !!any && !!banner);
+  };
+  paint();
+  setInterval(paint, 30000);
+})();

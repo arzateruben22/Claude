@@ -44,6 +44,7 @@ import { dropships, EXPRESS_EMAIL, loadFulfillment, orderKind } from "../_shared
 import { cleanZip, FLAT_CENTS, liveRates, type ShipOption } from "../_shared/shipping.ts";
 import { open as pickupOpen, slots as pickupSlots } from "../_shared/pickup.ts";
 import { alertFailure } from "../_shared/notify.ts";
+import { isSkincare, skincarePct, skincareSale } from "../_shared/holiday.ts";   // Lumevina's First-Ever Holiday Sale (Dec 18–21: skincare)
 
 // the facials that can be given as a certificate for that treatment (the website lists the same three)
 const GIFT_FACIALS = ["new-client-consultation", "lumevina-custom-facial", "glow-premium-facial"];   // the Ageless Grace Facial came off the menu Dec 1 2026
@@ -123,10 +124,12 @@ async function handle(req: Request): Promise<Response> {
     if (isLive(signin.member)) rate = PLANS[signin.member.plan]?.retail ?? 0;
   }
   // the member's skincare discount is the order's one discount: a reward picked instead turns it off
+  const memberRate = rate;   // their plan's rate, before a reward turned it off (the holiday sale needs it)
   if (rate && (body.reward === "welcome" || body.reward === "birthday")) rate = 0;
 
   // ── what's in the cart, priced by the server ──
-  const items: { id: string; name: string; qty: number; price_cents: number; fulfill?: string }[] = [];
+  const items: { id: string; name: string; qty: number; price_cents: number; fulfill?: string; base_cents?: number; holiday_pct?: number }[] = [];
+  const baseOf = new Map<string, number>(), skinIds = new Set<string>();   // regular price, and which lines are skincare (the holiday sale)
   const canDrop = new Set<string>();   // products the supplier can send
   const services = new Set<string>();
   const shipInfo = new Map<string, { category: string | null; weight_oz: number | null }>();   // for the live shipping price
@@ -145,10 +148,29 @@ async function handle(req: Request): Promise<Response> {
       if (p.kind === "consult") services.add(id);
       if (dropships(fulfillment, p)) canDrop.add(id);
       shipInfo.set(id, { category: p.category ?? null, weight_oz: p.weight_oz ?? null });
-      items.push({ id, name: p.name, qty: p.kind === "consult" ? 1 : qty, price_cents: p.kind === "consult" || !rate ? p.price_cents : Math.round(p.price_cents * (1 - rate)),
+      baseOf.set(id, p.price_cents);
+      if (isSkincare(p.category, p.kind)) skinIds.add(id);
+      items.push({ id, name: p.name, qty: p.kind === "consult" ? 1 : qty, price_cents: p.price_cents,   // priced just below, once the holiday sale is settled
         fulfill: p.kind === "consult" ? "none" : short ? "drop" : "shelf" });
     }
   }
+
+  // ── Holiday sale (Dec 18–21, California time; _shared/holiday.ts): skincare lines 20% off, or 25% off the WHOLE skincare order when it
+  // is $200+ before discounts, tax and shipping. Automatic, shipping or pickup. It is the order's one promotion: a member gets it INSTEAD of
+  // their usual 10% on skincare (their free shipping stays, and their 10% stays on anything the sale doesn't cover), no welcome or birthday
+  // reward, no Glow Points, no promotion code. Outside the sale, and for a cart with no skincare, this is exactly as it was.
+  const skinBase = items.filter((i) => skinIds.has(i.id)).reduce((s, i) => s + (baseOf.get(i.id) ?? 0) * i.qty, 0);
+  const holidayPct = skinBase > 0 ? skincarePct(skinBase) : 0;
+  const holiday = holidayPct > 0;
+  if (holiday) rate = memberRate;
+  for (const i of items) {
+    const base = baseOf.get(i.id) ?? i.price_cents;
+    if (services.has(i.id)) i.price_cents = base;
+    else if (holiday && skinIds.has(i.id)) { i.price_cents = skincareSale(base, holidayPct); i.base_cents = base; i.holiday_pct = holidayPct; }
+    else i.price_cents = rate ? Math.round(base * (1 - rate)) : base;
+  }
+  const holidayOff = items.reduce((s, i) => s + (i.holiday_pct ? ((i.base_cents ?? i.price_cents) - i.price_cents) * i.qty : 0), 0);
+  const memberLines = rate > 0 && items.some((i) => !i.holiday_pct && !services.has(i.id));
   const physical = items.filter((i) => !services.has(i.id));
   const gifts: any[] = [];
   for (const g of Array.isArray(body.gifts) ? body.gifts.slice(0, 10) : []) {
@@ -203,7 +225,7 @@ async function handle(req: Request): Promise<Response> {
   // A reward takes the order's one discount, so Stripe's promotion-code box is off when one applies.
   let reward: "welcome" | "birthday" | null = null, rewardCents = 0;
   const wantReward = clip(body.reward, 20);
-  if ((wantReward === "welcome" || wantReward === "birthday") && signedIn === email && physicalCents > 0) {
+  if ((wantReward === "welcome" || wantReward === "birthday") && signedIn === email && physicalCents > 0 && !holiday) {   // the holiday sale is the one promotion
     const c = await getContact(db, email);
     if (wantReward === "welcome" && welcomeAvailable(c) && physicalCents >= WELCOME_MIN_CENTS) { reward = "welcome"; rewardCents = Math.min(WELCOME_CENTS, physicalCents); }
     if (wantReward === "birthday" && birthdayAvailable(c) && physicalCents > BIRTHDAY_SHOP_MIN_CENTS) { reward = "birthday"; rewardCents = Math.min(BIRTHDAY_SHOP_CENTS, physicalCents); }
@@ -213,7 +235,7 @@ async function handle(req: Request): Promise<Response> {
   const { data: order, error } = await db.from("orders").insert({
     email, name: clip(body.name, 120) || null, items, gifts, delivery,
     fulfillment: orderKind(physical), fulfill_status: "new", save_address: delivery === "ship" && !!body.save_address && signedIn === email,
-    subtotal_cents: subtotal, shipping_cents: shippingCents, reward: reward ?? (rate ? "member" : null), reward_cents: rewardCents,
+    subtotal_cents: subtotal, shipping_cents: shippingCents, reward: reward ?? (rate && (!holiday || memberLines) ? "member" : null), reward_cents: rewardCents,
     ...(pickupDay ? { pickup_day: pickupDay, pickup_window: pickupWindow, pickup_token: crypto.randomUUID().replace(/-/g, "") } : {}),
   }).select("id").single();
   if (error || !order) {
@@ -258,6 +280,9 @@ async function handle(req: Request): Promise<Response> {
   }
   f.set("metadata[order_id]", order.id);
   f.set("payment_intent_data[metadata][order_id]", order.id);
+  if (holiday) {   // a holiday-sale order, marked for Evelyn's Stripe too (the lines carry base_cents and holiday_pct in the saved order)
+    for (const pre of ["metadata", "payment_intent_data[metadata]"]) { f.set(`${pre}[holiday_pct]`, String(holidayPct)); f.set(`${pre}[holiday_off_cents]`, String(holidayOff)); }
+  }
   f.set("payment_intent_data[description]", "Lumevina Aesthetics Spa order");
   let n = 0;
   const line = (name: string, cents: number, qty: number, code: string) => {
@@ -269,7 +294,8 @@ async function handle(req: Request): Promise<Response> {
     if (tax) f.set(`line_items[${n}][price_data][tax_behavior]`, "exclusive");
     n++;
   };
-  items.forEach((i) => services.has(i.id) ? line(i.name, i.price_cents, i.qty, TAX_SERVICES) : line(i.name + (rate ? ` (member ${Math.round(rate * 100)}% off)` : ""), i.price_cents, i.qty, TAX_GOODS));
+  items.forEach((i) => services.has(i.id) ? line(i.name, i.price_cents, i.qty, TAX_SERVICES)
+    : line(i.name + (i.holiday_pct ? ` (Holiday sale ${i.holiday_pct}% off)` : rate ? ` (member ${Math.round(rate * 100)}% off)` : ""), i.price_cents, i.qty, TAX_GOODS));
   gifts.forEach((g) => line(`Lumevina Aesthetics Spa e-gift certificate · $${g.amount_cents / 100}` + (g.recipient_name ? ` for ${g.recipient_name}` : ""), g.amount_cents, 1, TAX_NONE));
   if (delivery === "ship") {
     f.set("shipping_address_collection[allowed_countries][0]", "US");
@@ -301,7 +327,9 @@ async function handle(req: Request): Promise<Response> {
   if (delivery === "pickup" && !inline) f.set("custom_text[submit][message]", "Free pickup at Lumevina Aesthetics Spa in Woodland Hills. We'll email you when it's ready.");
 
   if (!payLaterOn()) f.set("payment_method_types[0]", "card");   // PAY_LATER=off: no Klarna / Afterpay / Affirm (_shared/paylater.ts)
-  if (rate && !reward) {
+  if (holiday) {
+    // the holiday sale is already in the prices, and it is the order's one promotion: no coupon, no promotion-code box
+  } else if (rate && !reward) {
     // a member's discount is already in the prices: no promotion codes on top
   } else if (reward) {
     // a one-time coupon for this order's reward (one reward or promo per transaction)

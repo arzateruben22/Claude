@@ -29,6 +29,15 @@
   /* what a client sees: on the shelf, shipped by the supplier, or not available online */
   var cs = function (p) { var a = INV.avail ? INV.avail(p) : (INV.status(p) === "in" || INV.status(p) === "low" ? "shelf" : "none"); return a === "shelf" ? "in" : a === "drop" ? "drop" : "out"; };
 
+  /* Lumevina's First-Ever Holiday Sale (Dec 18–21, js/holiday.js): while it runs, skincare shows its regular price crossed out
+     beside the sale price; the server charges the same (functions/_shared/holiday.ts) */
+  var holidayPrice = function (node, p) {
+    node.setAttribute("data-hol-cents", String(Math.round(p.price * 100)));
+    node.setAttribute("data-hol-cat", p.cat || "");
+    if (p.kind) node.setAttribute("data-hol-kind", p.kind); else node.removeAttribute("data-hol-kind");
+    node.removeAttribute("data-hol-state");
+    if (window.LumevinaHoliday) window.LumevinaHoliday.paintPrice(node);
+  };
   var money = function (n) { return "$" + (Math.round(n * 100) % 100 ? Number(n).toFixed(2) : String(Math.round(n))); };
   var el = function (tag, cls, text) {
     var n = document.createElement(tag);
@@ -129,7 +138,9 @@
     body.appendChild(el(compact ? "h3" : "h4", "sh-name", p.name));
     body.appendChild(el("p", "sh-meta", p.size ? p.size : p.brand + " · " + p.cat));
     var foot = el("div", "sh-foot");
-    foot.appendChild(el("span", "sh-price", money(p.price)));
+    var pr = el("span", "sh-price", money(p.price));
+    holidayPrice(pr, p);
+    foot.appendChild(pr);
     foot.appendChild(el("span", "sh-stock is-" + s, stockText(p)));
     body.appendChild(foot);
     body.appendChild(buyButton(p, compact));
@@ -152,6 +163,7 @@
           '<p class="pd-size"></p>' +
           '<p class="pd-about"></p>' +
           '<div class="pd-facts"></div>' +
+          '<p class="hol-note" data-hol-note hidden>Holiday sale through Dec 21: 20% off, or 25% off skincare orders of $200 or more. Taken off automatically at checkout.</p>' +
           '<div class="pd-buy"><span class="pd-price"></span><span class="pd-stock"></span></div>' +
           '<div class="pd-action"></div>' +
           '<div class="pd-more"></div>' +
@@ -323,7 +335,11 @@
     about.textContent = p.about || "";
     about.hidden = !p.about;
     paintDetails(p);
-    sheet.querySelector(".pd-price").textContent = money(p.price);
+    var pdPrice = sheet.querySelector(".pd-price");
+    pdPrice.textContent = money(p.price);
+    holidayPrice(pdPrice, p);
+    var hnote = sheet.querySelector(".hol-note");
+    if (hnote) { hnote.setAttribute("data-hol-cat", p.cat || ""); if (p.kind) hnote.setAttribute("data-hol-kind", p.kind); else hnote.removeAttribute("data-hol-kind"); hnote.hidden = true; if (window.LumevinaHoliday) window.LumevinaHoliday.paintAll(sheet); }
     var st = sheet.querySelector(".pd-stock");
     st.textContent = stockText(p);
     st.className = "pd-stock sh-stock is-" + s;
@@ -739,7 +755,9 @@
         tx.appendChild(el("span", "sh-sg-meta", p.brand + " · " + p.cat));
         o.appendChild(tx);
         var right = el("span", "sh-sg-right");
-        right.appendChild(el("span", "sh-sg-price", money(p.price)));
+        var sgp = el("span", "sh-sg-price", money(p.price));
+        holidayPrice(sgp, p);
+        right.appendChild(sgp);
         right.appendChild(el("span", "sh-sg-stock sh-stock is-" + cs(p), stockText(p)));
         o.appendChild(right);
         o.addEventListener("mousedown", function (e) { e.preventDefault(); });

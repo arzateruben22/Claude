@@ -77,7 +77,7 @@ const frameHead = (o) => {
     sheet + (o.ld || []).map((x) => "  " + jsonLd(x) + "\n").join("");
   return h.replace("</head>", extra + "</head>");
 };
-const frameTail = (pageScript) => after.replace("</body>", `  <script src="js/product-page.js?v=20261209share"></script>\n${pageScript || ""}</body>`);
+const frameTail = (pageScript) => after.replace("</body>", `  <script src="js/product-page.js?v=20261218hola"></script>\n${pageScript || ""}</body>`);
 
 // the Journal's guides that talk about a product (its page links to them)
 const guidesFor = (p) => ARTICLES.filter((a) => a.products.includes(p.id));
@@ -160,7 +160,8 @@ const productPage = (p) => {
           ${p.size ? `<p class="pd-size">${esc(p.size)}</p>` : ""}
           ${p.about && !D.desc ? `<p class="pd-about">${esc(p.about)}</p>` : ""}
           <div class="pd-facts">${facts(p)}</div>
-          <div class="pd-cta"><div class="pd-buy"><span class="pd-price">${money(p.price)}</span><span class="pd-stock sh-stock is-${s}">${STOCK_TEXT[s]}</span></div>
+          <p class="hol-note" data-hol-note data-hol-cat="${esc(p.cat || "")}" hidden>Holiday sale through Dec 21: 20% off, or 25% off skincare orders of $200 or more. Taken off automatically at checkout.</p>
+          <div class="pd-cta"><div class="pd-buy"><span class="pd-price" data-hol-cents="${Math.round(p.price * 100)}" data-hol-cat="${esc(p.cat || "")}">${money(p.price)}</span><span class="pd-stock sh-stock is-${s}">${STOCK_TEXT[s]}</span></div>
           <div class="pd-action">${s === "out"
             ? `<a class="btn btn-ghost" href="./?product=${esc(p.id)}#shop">Request this product</a>`
             : `<button class="btn btn-solid add-to-cart" type="button" data-id="retail-${esc(p.id)}" data-name="${esc(p.brand + " " + p.name)}" data-price="${esc(String(p.price))}" aria-label="Add ${esc(p.name)} to cart, ${money(p.price)}">Add to cart</button>`}</div></div>
@@ -177,7 +178,7 @@ const productPage = (p) => {
     </article>
     ${more.length ? `<section class="pp-more" aria-labelledby="pp-more-h">
       <h2 class="pp-more-h" id="pp-more-h">More from ${esc(p.brand)}</h2>
-      <ul class="pp-grid" role="list">${more.map((x) => `<li><a class="pp-card" href="shop/${slugOf(x)}/">${picture(x, false)}<span class="pp-card-name">${esc(x.name)}</span><span class="pp-card-price">${money(x.price)}</span></a></li>`).join("")}</ul>
+      <ul class="pp-grid" role="list">${more.map((x) => `<li><a class="pp-card" href="shop/${slugOf(x)}/">${picture(x, false)}<span class="pp-card-name">${esc(x.name)}</span><span class="pp-card-price" data-hol-cents="${Math.round(x.price * 100)}" data-hol-cat="${esc(x.cat || "")}">${money(x.price)}</span></a></li>`).join("")}</ul>
       <p class="pp-all"><a class="btn btn-ghost" href="shop/">See the whole shelf</a></p>
     </section>` : ""}
   </main>`;
@@ -196,7 +197,7 @@ const shopPage = () => {
     <header class="pp-shop-head"><h1 class="pp-shop-h">Shop the shelf</h1><p class="pp-shop-sub">The professional skincare I use in my treatment room. Free pickup in Woodland Hills, or shipped to you.</p>
       <p><a class="btn btn-solid" href="./#shop">Shop with search and filters</a></p></header>
     ${brands.map((b) => `<section class="pp-more" aria-labelledby="pp-b-${slugify(b)}"><h2 class="pp-more-h" id="pp-b-${slugify(b)}">${esc(b)}</h2>
-      <ul class="pp-grid" role="list">${live.filter((p) => p.brand === b).map((x) => `<li><a class="pp-card" href="shop/${slugOf(x)}/">${picture(x, false)}<span class="pp-card-name">${esc(x.name)}</span><span class="pp-card-price">${money(x.price)}</span></a></li>`).join("")}</ul></section>`).join("\n    ")}
+      <ul class="pp-grid" role="list">${live.filter((p) => p.brand === b).map((x) => `<li><a class="pp-card" href="shop/${slugOf(x)}/">${picture(x, false)}<span class="pp-card-name">${esc(x.name)}</span><span class="pp-card-price" data-hol-cents="${Math.round(x.price * 100)}" data-hol-cat="${esc(x.cat || "")}">${money(x.price)}</span></a></li>`).join("")}</ul></section>`).join("\n    ")}
   </main>`;
   return frameHead({ title, description, image: `${site}/img/share.jpg`, url, ld }) + main + frameTail();
 };

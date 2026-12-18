@@ -53,3 +53,9 @@ export const giftBonusFor = (giftCents: number, at?: number): number =>
   giftBonusActive(at) && giftCents >= HOLIDAY.gift.minCents ? HOLIDAY.gift.bonusCents : 0;
 /** May the bonus be used for a visit on `date`? Jan 1–Mar 31 2027. */
 export const giftBonusUsable = (date: string) => within(String(date), HOLIDAY.gift.useFrom, HOLIDAY.gift.useTo);
+
+// ── Skincare sale: which shop products count (Stream A) ──
+// "Skincare" is every shelf product except supplements, tools and accessories, and the online consult (a service). Gift certificates,
+// the Glow Routine box, Skin School kits, shipping and tax are not shop products, so they never count. Evelyn can change this list.
+export const NOT_SKINCARE_CATEGORIES = ["Supplements", "Tools & accessories", "Consults"];
+export const isSkincare = (category: unknown, kind?: unknown): boolean => kind !== "consult" && !NOT_SKINCARE_CATEGORIES.includes(String(category ?? ""));
