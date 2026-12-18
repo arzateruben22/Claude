@@ -1501,7 +1501,15 @@ after ChatGPT pushes each.
   with gems earned in play; bought gems never open that case (the ledger keeps earned and bought gems apart), so power
   isn't sold. "Sundays tasks": still queued for Sunday. Brief updated (§1, §3).
 
+- **2026-12-17 ~6:39 PM PT, Tempesta with bought gems? (question, not yet decided).** Owner: "What if we make it
+  unlock able by gems you bought as well too ? Or what if we just have one gem systems and you can just buy more for
+  more loot boxes ?" Answered with the trade-offs and a middle path (any gems open the case, but a free guarantee
+  through earned gems in a stated play time, so paying only skips the wait, like the Founder Edition). Waiting on the
+  owner's pick; until then the ~6:36 PM PT answer (earned gems only) stands.
+
 ## Open (the owner decides)
+
+- **The Tempesta and bought gems (2026-12-17):** earned gems only (current), or any gems with a free guarantee by play time (recommended middle path), or any gems with no free guarantee (sells power).
 - The 1,200 membership price.
 - Whether the Vela E is visible.
 - The Scarlatta's body: a real 3D model (GLB, as for the OC Hypercar) for the sheet's sculpted shapes, or keep
