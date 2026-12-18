@@ -138,6 +138,37 @@
     }, 0);
   };
 
+  /* ── Lumevina's First-Ever Holiday Sale (Dec 18–21, California time; js/holiday.js) ──
+     Skincare lines 20% off, or 25% off the WHOLE skincare order at $200+ (counted before discounts, tax and shipping; skincare only: not
+     gift certificates, supplements, tools or the online consult). Automatic, shipping or pickup. A member gets it INSTEAD of their usual
+     10% on skincare; no reward on top. The server (functions/create-checkout) prices the same way and has the last word. */
+  var HOL = function () { return window.LumevinaHoliday || null; };
+  var cents = function (d) { return Math.round(d * 100); };
+  var isSkinId = function (id) {
+    if (id.indexOf("retail-") !== 0 || id.indexOf("retail-svc-") === 0) return false;
+    var H = HOL(), C = window.LUMEVINA_CATALOG, pid = id.replace("retail-", "");
+    var p = C && C.products ? C.products.filter(function (x) { return x.id === pid; })[0] : null;
+    return !!H && H.isSkincare(p ? p.cat : "", p ? p.kind : "");
+  };
+  var holidayBaseCents = function () {
+    return Object.keys(cart).reduce(function (sum, id) { return isSkinId(id) ? sum + cents(cart[id].price) * cart[id].qty : sum; }, 0);
+  };
+  /* 0 outside the sale or with no skincare in the bag; otherwise 20, or 25 once the skincare reaches $200 */
+  var holidayPct = function () {
+    var H = HOL();
+    if (!H || !H.skincareActive()) return 0;
+    var b = holidayBaseCents();
+    return b > 0 ? H.skincarePct(b) : 0;
+  };
+  var holidayUnit = function (item, pct) { return HOL().skincareSale(cents(item.price), pct) / 100; };
+  var holidayOff = function () {
+    var pct = holidayPct();
+    if (!pct) return 0;
+    return Object.keys(cart).reduce(function (sum, id) {
+      return isSkinId(id) ? sum + (cents(cart[id].price) - cents(holidayUnit(cart[id], pct))) * cart[id].qty / 100 : sum;
+    }, 0);
+  };
+
   /* Glow Membership: 10% off skincare products (retail items only —
      never gift certificates). Looked up by the signed-in account, or by
      the receipt email typed at checkout. */
@@ -152,8 +183,9 @@
     var LM = window.LumevinaMembership;
     var rate = LM ? LM.retailRate(memberEmail()) : 0;
     if (!rate) return 0;
+    var hp = holidayPct();
     var retail = Object.keys(cart).reduce(function (sum, id) {
-      return id.indexOf("retail-") === 0 ? sum + cart[id].price * cart[id].qty : sum;
+      return id.indexOf("retail-") === 0 && !(hp && isSkinId(id)) ? sum + cart[id].price * cart[id].qty : sum;   /* the sale replaces the 10% on skincare */
     }, 0);
     return Math.round(retail * rate * 100) / 100;
   };
@@ -235,6 +267,7 @@
       var LMx = window.LumevinaMembership, rt = LMx ? LMx.retailRate(memberEmail()) : 0;
       out.push({ id: "member", label: "Member " + Math.round(rt * 100) + "% off skincare", off: mo });
     }
+    if (holidayPct()) return out;   /* the holiday sale is the order's one promotion: no welcome or birthday reward on top */
     if (!rw || !rw.welcome) return out;
     if (rw.welcome.eligible(sk)) out.push({ id: "welcome", label: "Welcome reward: $" + rw.welcome.off + " off", off: rw.welcome.off });
     if (rw.birthday.available() && sk > rw.birthday.shopMin) out.push({ id: "birthday", label: "Birthday treat: $" + rw.birthday.shopOff + " off skincare", off: rw.birthday.shopOff });
@@ -247,7 +280,7 @@
     return hit || null;
   };
   var shopRewardOff = function () { var r = shopReward(); return r && r.id !== "member" ? Math.min(r.off, skincareSubtotal()) : 0; };
-  var orderTotal = function () { return subtotal() - memberOff() - shopRewardOff() + shipping().fee; };
+  var orderTotal = function () { return subtotal() - holidayOff() - memberOff() - shopRewardOff() + shipping().fee; };
 
   /* ── The shelf limit: a product can't go in the cart more times than
      Evelyn has it on the shelf (js/inventory.js), unless its supplier drop
@@ -305,6 +338,28 @@
     if (changed) save();
   };
 
+  /* the holiday sale's bar above the subtotal: what they save, and how far from 25% off */
+  var holBar = null;
+  var holidayNext = function (pct) {
+    var H = HOL();
+    return pct >= H.skincare.bigPct ? H.skincare.bigPct + "% off unlocked on your skincare" : "Add " + money((H.skincare.bigAtCents - holidayBaseCents()) / 100) + " more skincare to unlock " + H.skincare.bigPct + "% off";
+  };
+  var renderHolidayBar = function () {
+    var host = subtotalEl.closest ? subtotalEl.closest(".cart-subtotal") : null;
+    if (!holBar && host && host.parentNode) {
+      holBar = document.createElement("div"); holBar.className = "cart-holiday"; holBar.setAttribute("role", "status");
+      host.parentNode.insertBefore(holBar, host);
+    }
+    if (!holBar) return;
+    var pct = holidayPct();
+    holBar.hidden = !pct; holBar.textContent = "";
+    if (!pct) return;
+    var add = function (cls, t) { var p = document.createElement("p"); p.className = cls; p.textContent = t; holBar.appendChild(p); };
+    add("cart-holiday-k", "Lumevina’s First-Ever Holiday Sale");
+    add("cart-holiday-off", pct + "% off skincare · you save " + money(holidayOff()));
+    add("cart-holiday-next", holidayNext(pct));
+  };
+
   /* ── Rendering ── */
   var render = function () {
     fitToShelf();
@@ -316,10 +371,12 @@
       "Open cart, " + count + (count === 1 ? " item" : " items"));
 
     emptyMsg.hidden = ids.length > 0;
-    subtotalEl.textContent = money(subtotal());
+    subtotalEl.textContent = money(subtotal() - holidayOff());
+    renderHolidayBar();
     checkoutBtn.disabled = ids.length === 0;
 
     itemsList.textContent = "";
+    var holPct = holidayPct();
     ids.forEach(function (id) {
       var item = cart[id];
       var li = document.createElement("li");
@@ -331,11 +388,17 @@
 
       var unit = document.createElement("span");
       unit.className = "cart-item-unit";
-      unit.textContent = money(item.price) + " each";
+      var onSale = !!holPct && isSkinId(id);
+      unit.textContent = onSale ? money(holidayUnit(item, holPct)) + " each · " + holPct + "% off" : money(item.price) + " each";
 
       var line = document.createElement("span");
       line.className = "cart-item-line";
-      line.textContent = money(item.price * item.qty);
+      if (onSale) {
+        /* the regular price crossed out beside the sale price */
+        var was = document.createElement("s"); was.className = "hol-was"; was.textContent = money(item.price * item.qty);
+        var now = document.createElement("span"); now.className = "hol-now"; now.textContent = money(holidayUnit(item, holPct) * item.qty);
+        line.appendChild(was); line.appendChild(document.createTextNode(" ")); line.appendChild(now);
+      } else line.textContent = money(item.price * item.qty);
 
       var controls = document.createElement("div");
       controls.className = "cart-item-controls";
@@ -701,6 +764,11 @@
   };
   var renderMemberLine = function () {
     linesList.querySelectorAll(".co-member, .co-ship-line, .co-reward-line").forEach(function (el) { el.remove(); });
+    var hp = holidayPct();
+    if (hp) {
+      addLine("co-member co-holiday", "Holiday sale: " + hp + "% off skincare", "−" + money(holidayOff()));
+      addLine("co-member co-holiday-next", holidayNext(hp), "");
+    }
     var off = memberOff();
     if (off > 0) {
       var LM = window.LumevinaMembership;
@@ -1383,14 +1451,15 @@
            reward, none on gift certificates); a reward used here is spent */
         var rw = window.LumevinaRewards;
         var earnedEl = modal.querySelector(".rw-earned-cart");
-        var used = shopReward() && (shopRewardOff() > 0 || memberOff() > 0) ? shopReward().id : null;
+        var holNow = holidayPct();   /* read before the bag is emptied */
+        var used = holNow ? "holiday" : shopReward() && (shopRewardOff() > 0 || memberOff() > 0) ? shopReward().id : null;
         if (rw && used === "welcome") rw.welcome.use();
         if (rw && used === "birthday") rw.birthday.claim();
         if (rw && earnedEl) {
           var q = rw.award(Math.max(0, skincareSubtotal() - memberOff()), { fullPrice: !used }, "Lumevina Aesthetics Spa order");
           earnedEl.textContent = q.points
             ? "✦ +" + q.points + " Glow Points earned · balance " + rw.points() + " ✦"
-            : used ? "✦ Your " + (used === "welcome" ? "welcome reward" : used === "member" ? "member discount" : "birthday treat") + " was used on this order, so it earns no points."
+            : used ? "✦ Your " + (used === "holiday" ? "holiday sale discount" : used === "welcome" ? "welcome reward" : used === "member" ? "member discount" : "birthday treat") + " was used on this order, so it earns no points."
             : "✦ Glow Points balance " + rw.points() + " ✦";
           earnedEl.hidden = false;
         }
@@ -1418,7 +1487,7 @@
             /* only what leaves her shelf comes off the count; the supplier ships the rest */
             if (fulfillOf(id) !== "drop") window.LumevinaInventory.decrement(pid, item.qty);
             salesLog.push({ id: pid, name: item.name, price: item.price, qty: item.qty,
-              paid: Math.round(item.price * (1 - rate) * 100) / 100,
+              paid: holNow && isSkinId(id) ? holidayUnit(item, holNow) : Math.round(item.price * (1 - rate) * 100) / 100,
               cost: stock ? Number(stock.cost || 0) : 0,
               at: new Date().toISOString(), channel: "online", type: "sale" });
           });

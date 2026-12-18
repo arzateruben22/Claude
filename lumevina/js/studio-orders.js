@@ -47,11 +47,18 @@
       body: JSON.stringify(body)
     }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw j; return j; }); });
   };
+  /* Lumevina's First-Ever Holiday Sale (Dec 18–21): create-checkout saves base_cents (the regular price) and holiday_pct on each skincare line it discounted */
+  var holidayOf = function (items) {
+    var pct = 0, off = 0;
+    (items || []).forEach(function (i) { if (i && i.holiday_pct) { pct = Math.max(pct, Number(i.holiday_pct) || 0); off += ((Number(i.base_cents) || 0) - (Number(i.price_cents) || 0)) * (Number(i.qty) || 0); } });
+    return pct > 0 && off > 0 ? { pct: pct, off: off / 100 } : null;
+  };
   var fromLive = function (o) {
     var digital = o.delivery === "none";   /* gift certificates, an online consult: nothing to pack (shown so they can be refunded) */
     var refunded = (o.status_history || []).reduce(function (s, h) { return s + (h && h.status === "refunded" ? Number(h.cents) || 0 : 0); }, 0);
     return { id: o.ref || o.id, key: o.id, at: o.paid_at || o.created_at, name: o.name || "", email: o.email, delivery: o.delivery,
       items: (o.items || []).filter(function (i) { return !i.kind; }).map(function (i) { return { id: i.id, name: i.name, qty: i.qty, fulfill: digital ? "none" : i.fulfill || (o.delivery === "pickup" ? "pickup" : "spa") }; }),
+      holiday: holidayOf(o.items),
       gifts: (o.gifts || []).map(function (g) { return (g.label || "Gift certificate") + " " + money((Number(g.amount_cents) || 0) / 100) + (g.recipient_name ? " for " + g.recipient_name : ""); }),
       card: !!o.stripe_payment_intent, refunded: refunded / 100, fullyRefunded: o.status === "refunded",
       fulfillment: digital ? "digital" : o.fulfillment || (o.delivery === "pickup" ? "pickup" : "spa"),
@@ -184,6 +191,7 @@
       pills.appendChild(el("span", "or-status is-" + o.status, STATUS[o.status] || o.status));
       if (o.refunded > 0) pills.appendChild(el("span", "or-status is-refunded", "Refunded " + money(o.refunded)));
     }
+    if (o.holiday) pills.appendChild(el("span", "or-kind is-holiday", "Holiday sale " + o.holiday.pct + "% off · saved " + money(o.holiday.off)));
     head.appendChild(pills);
     li.appendChild(head);
 

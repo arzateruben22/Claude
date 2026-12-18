@@ -75,7 +75,12 @@
     if (!p) return;   /* not in the catalog any more: the page as built stands */
     var s = cs(p);
     var price = page.querySelector(".pd-price");
-    if (price) price.textContent = money(p.price);
+    if (price) {
+      price.textContent = money(p.price);
+      /* the holiday sale (js/holiday.js): the live price, crossed out while it runs */
+      price.setAttribute("data-hol-cents", String(Math.round(p.price * 100))); price.removeAttribute("data-hol-state");
+      if (window.LumevinaHoliday) window.LumevinaHoliday.paintAll(page);
+    }
     var st = page.querySelector(".pd-stock");
     if (st) { st.textContent = TEXT[s]; st.className = "pd-stock sh-stock is-" + s; }
     var how = page.querySelector(".pd-how");
