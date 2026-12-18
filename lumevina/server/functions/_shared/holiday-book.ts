@@ -5,7 +5,7 @@
 // WHERE IT IS STORED (no migration, nothing new in the database): bookings.consent is a free-form jsonb column that already
 // holds { signature, signedAt, policiesAck, policy } from the booking form; the holiday record goes in it as consent.holiday.
 //   consent.holiday = { booked_on: "2026-12-19",
-//                       special?: { lines: [{ id, regular_cents, promo_cents }], off_cents },    // the five services, $20 off each
+//                       special?: { lines: [{ id, regular_cents, promo_cents }], off_cents },    // the four services, $20 off each
 //                       glow_gift?: true,                                                       // Glow Premium: a free skincare gift
 //                       label: "Holiday special · $230 (was $250)" }
 // total_cents on the row is already the promo total, so the website and the balance due use it; the Studio checkout re-reads

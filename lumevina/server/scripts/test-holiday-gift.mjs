@@ -17,6 +17,7 @@ const quiet = console.error; console.error = () => {};
 const O = await import("../functions/_shared/orders.ts");
 const HG = await import("../functions/_shared/holiday-gift.ts");
 const G = await import("../functions/_shared/gifts.ts");
+const V = await import("../functions/_shared/visits.ts");
 await import("../functions/book/index.ts");
 await import("../functions/gift-cards/index.ts");
 const [bookHandler, giftHandler] = handlers;
@@ -79,6 +80,29 @@ await test("the buyer's order confirmation says the bonus was sent separately; E
 await test("bought in person at the studio: no online bonus", async () => {
   const { bonus } = await run(order([gift(30000)], { source: "studio" }));
   assert.equal(bonus.length, 0);
+});
+
+console.log("\nOne promotion or reward per order: no bonus when the order already had one");
+const skin = { id: "fr-a", name: "Serum", qty: 1, price_cents: 8000, base_cents: 10000, holiday_pct: 20 };
+await test("skincare sale + $200 certificate in one order: the sale applies, NO bonus (the certificate is still issued in full)", async () => {
+  const { bonus, cards } = await run(order([gift(20000)], { items: [skin], delivery: "ship" }));
+  assert.equal(bonus.length, 0); assert.equal(cards.length, 1); assert.equal(cards[0].amount_cents, 20000);
+  assert.ok(!net.emails.some((e) => /holiday bonus/i.test(e.subject)));
+});
+await test("a member's 10%, a welcome reward or a birthday treat on the order: no bonus", async () => {
+  for (const [reward, cents] of [["member", 0], ["welcome", 1000], ["birthday", 1000]]) {
+    const { bonus } = await run(order([gift(20000)], { items: [{ id: "fr-a", name: "Serum", qty: 1, price_cents: 9000 }], delivery: "ship", reward, reward_cents: cents, created_at: "2026-12-23T20:00:00Z" }));
+    assert.equal(bonus.length, 0, reward);
+  }
+});
+await test("a promotion code used on Stripe's page (any discount on the payment): no bonus", async () => {
+  const o = order([gift(20000)]); const db = makeDb({ orders: [o] });
+  await O.fulfillOrder(db, { ...session(o), total_details: { amount_discount: 2000 } });
+  assert.equal((db.tables.gift_cards ?? []).filter(G.isHolidayBonus).length, 0);
+});
+await test("full-price skincare alongside the certificate (Dec 22–24, no member, no reward): the bonus is still earned", async () => {
+  const { bonus } = await run(order([gift(20000)], { items: [{ id: "fr-a", name: "Serum", qty: 1, price_cents: 10000 }], delivery: "ship", created_at: "2026-12-23T20:00:00Z" }));
+  assert.equal(bonus.length, 1);
 });
 
 console.log("\nThe window: Dec 18 12:00 AM to Dec 24 11:59 PM, California time");
@@ -185,6 +209,24 @@ await test("an ordinary certificate redeems exactly as before", async () => {
   const db = makeDb({ gift_cards: [card({ code: "LUM-AAAA-BBBB", label: "Any treatment", amount_cents: 10000, balance_cents: 10000 })] });
   const r = await studio(db, "2026-12-31T20:00:00Z", { bill_cents: 4000 });
   assert.equal(r.status, 200); assert.equal(r.j.applied, 40); assert.equal(r.j.balance, 60); assert.equal(r.j.status, "active");
+});
+
+console.log("\nThe bonus code typed into Studio's visit checkout: the same rules");
+const visitB = (over = {}) => ({ id: "v1", status: "held", guest_email: "bea@example.com", services: ["lumevina-custom-facial"], date: "2027-01-15", start_min: 780, total_cents: 20000, deposit_cents: 5000, consent: { signature: "B" }, ...over });
+const vq = (b, input, iso = "2027-01-15T20:00:00Z") => at(iso, () => V.quoteVisit(makeDb({ site_settings: [], gift_cards: [card()] }), b, { gift_code: "LUM-AAAA-BBBB", ...input }));
+await test("a full-price facial in January with nothing else on it: taken, and the visit earns no full-price points", async () => {
+  const q = await vq(visitB(), {});
+  assert.equal(q.gift_refused, null); assert.equal(q.gift.cents, 2500); assert.equal(q.due_cents, 20000 - 5000 - 2500); assert.equal(q.full_price, false);
+});
+await test("refused on a holiday-special visit, with her discount, with Glow Points, a friend's code or a reward, and on a non-facial", async () => {
+  const special = { signature: "B", holiday: { booked_on: "2026-12-19", special: { lines: [{ id: "lumevina-custom-facial", regular_cents: 20000, promo_cents: 18000 }], off_cents: 2000 }, label: "x" } };
+  for (const [name, b, input] of [["holiday special", visitB({ consent: special }), {}], ["her discount", visitB(), { discount_cents: 1000 }], ["Glow Points", visitB(), { points: 100 }],
+    ["friend's code", visitB({ referral_code: "GLOW-ABCD" }), {}], ["welcome", visitB({ reward: "welcome", reward_cents: 1000 }), {}], ["flash", visitB({ flash: true }), {}]]) {
+    const q = await vq(b, input);
+    assert.equal(q.gift_refused, "bonus_combine", name); assert.equal(q.gift, null, name);
+  }
+  assert.equal((await vq(visitB({ services: ["biweekly-acne-treatment"] }), {})).gift_refused, "bonus_facial");
+  assert.equal((await vq(visitB(), {}, "2027-04-02T20:00:00Z")).gift_refused, "bonus_dates");
 });
 
 console.log("\nWhat Evelyn sees");

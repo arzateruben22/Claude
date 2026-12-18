@@ -20,6 +20,10 @@ import { fmtWhen, names } from "./bookings.ts";
 import { notifyOwner } from "./notify.ts";
 import { productTax, taxRate } from "./tax.ts";
 import { holidayOf, holidayOff } from "./holiday-book.ts";
+import { FACIALS } from "./catalog.ts";
+import { isHolidayBonus } from "./gifts.ts";
+import { closeHolidayBonus } from "./holiday-gift.ts";
+import { giftBonusUsable, laDay } from "./holiday.ts";
 
 const FLASH_OFF = 0.10, REFERRAL_OFF_CENTS = 1500;
 
@@ -112,10 +116,20 @@ export async function quoteVisit(db: any, b: any, input: VisitInput) {
 
   // a gift certificate: the one used when booking, or one shown at the visit
   let gift: { code: string; cents: number; kind: string } | null = null;
+  let giftRefused: string | null = null, bonusUsed = false;
   const code = String(input.gift_code || (b.gift_code && !b.gift_applied_cents ? b.gift_code : "") || "").trim().toUpperCase();
   if (code && due > 0) {
     const { data: g } = await db.from("gift_cards").select("*").eq("code", code).maybeSingle();
-    if (g && g.status === "active" && g.balance_cents > 0) {
+    // the holiday $25 bonus (_shared/holiday-gift.ts) is a promotion, not a balance: only Jan 1–Mar 31 2027, only on a full-price facial
+    // with no other discount, reward, points, membership benefit or promo price on the visit. Otherwise it isn't taken (and not spent).
+    if (g && isHolidayBonus(g)) {
+      const fullFacial = services.some((id: string) => FACIALS.includes(id) && id !== coveredId);
+      const other = !!(b.flash || holidayOn || b.referral_code || (b.reward && b.reward !== "points") || discount > 0 || extrasOn || memberShelf || coveredId
+        || (b.points_redeemed > 0) || Number(input.points) > 0);
+      giftRefused = !giftBonusUsable(laDay()) ? "bonus_dates" : !fullFacial ? "bonus_facial" : other ? "bonus_combine" : null;
+      bonusUsed = !giftRefused;
+    }
+    if (g && !giftRefused && g.status === "active" && g.balance_cents > 0) {
       const cents = g.kind === "service"
         ? (services.includes(g.service_id) ? Math.min(due, CATALOG[g.service_id]?.price_cents ?? 0) : 0)
         : Math.min(due, g.balance_cents);
@@ -126,7 +140,7 @@ export async function quoteVisit(db: any, b: any, input: VisitInput) {
   // Glow Points, in blocks of 100 ($5; points from before Nov 30 2026 still $10), only when no
   // other reward or promo is on this visit (one per transaction)
   let points = 0;
-  const promo = !!(b.flash || holidayOn || b.referral_code || (b.reward && b.reward !== "points") || discount || memberExtras || memberShelf);
+  const promo = !!(b.flash || holidayOn || b.referral_code || (b.reward && b.reward !== "points") || discount || memberExtras || memberShelf || bonusUsed);
   if (Number(input.points) > 0 && due > 0 && !promo) {
     const use = await blocksUnder(db, email, Number(input.points), due);
     points = use.points;
@@ -137,7 +151,7 @@ export async function quoteVisit(db: any, b: any, input: VisitInput) {
     full_price: !promo && !points && !(b.points_redeemed > 0),
     points_balance: await balance(db, email),
     points_value_cents: await blocksCents(db, email, Math.floor((await balance(db, email)) / 100)),
-    promo_on_visit: promo, discount_refused: discountRefused || null };
+    promo_on_visit: promo, discount_refused: discountRefused || null, gift_refused: giftRefused };
 }
 
 /** Records a paid visit and does everything that follows from it. */
@@ -158,6 +172,7 @@ export async function completeVisit(db: any, b: any, input: VisitInput, pay: { m
   if (q.gift) {
     const { error } = await db.rpc("redeem_gift", { p_code: q.gift.code, p_bill_cents: q.gift.cents, p_where: "studio", p_note: `Visit ${b.id}`, p_booking: b.id });
     if (error) console.error("gift", error);
+    else await closeHolidayBonus(db, q.gift.code);   // the holiday $25 bonus is single use, whatever part of it the visit took
   }
   if (q.points) await addPoints(db, email, -q.points, "Used at the visit", { booking_id: b.id });
   const got = await earn(db, email, q.due_cents - (q.tax_cents || 0), { label: `Visit · ${names(q.services)}`, fullPrice: q.full_price, booking_id: b.id });

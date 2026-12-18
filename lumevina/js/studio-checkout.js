@@ -466,6 +466,9 @@
         st.quote = quote; st.bad = false; st.msg = ""; st.tapMiss = false;
         /* one discount per visit: the client already has one, so hers isn't added (the server decides) */
         if (quote && quote.discount_refused) { st.msg = "One discount per visit: " + (cur.name || "this client") + " already has " + quote.discount_refused + ", so your discount isn’t added."; st.bad = true; }
+        /* the holiday $25 bonus code: only on a full-price facial, Jan 1–Mar 31 2027, with nothing else on the visit (the server decides) */
+        if (quote && quote.gift_refused) { st.msg = quote.gift_refused === "bonus_combine" ? "Only one promotion or reward may be applied per booking or order. The $25 holiday bonus isn’t taken on this visit."
+          : quote.gift_refused === "bonus_dates" ? "The $25 holiday bonus can be used January 1 – March 31, 2027 only." : quote.gift_refused === "bonus_facial" ? "The $25 holiday bonus is for a full-price facial only." : "This holiday bonus can’t be used here."; st.bad = true; }
         keepScroll(paintCo); drawPromosMsg();
         /* only the line total: redrawing the sheet would take the price box away mid-typing */
         if (edit && layer.querySelector("#edit-total")) {

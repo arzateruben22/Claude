@@ -183,9 +183,10 @@
     var LM = window.LumevinaMembership;
     var rate = LM ? LM.retailRate(memberEmail()) : 0;
     if (!rate) return 0;
-    var hp = holidayPct();
+    /* the sale replaces the 10%: one promotion or reward per order, so no member 10% anywhere on a sale order (free shipping stays) */
+    if (holidayPct()) return 0;
     var retail = Object.keys(cart).reduce(function (sum, id) {
-      return id.indexOf("retail-") === 0 && !(hp && isSkinId(id)) ? sum + cart[id].price * cart[id].qty : sum;   /* the sale replaces the 10% on skincare */
+      return id.indexOf("retail-") === 0 ? sum + cart[id].price * cart[id].qty : sum;
     }, 0);
     return Math.round(retail * rate * 100) / 100;
   };
@@ -351,13 +352,28 @@
       host.parentNode.insertBefore(holBar, host);
     }
     if (!holBar) return;
-    var pct = holidayPct();
-    holBar.hidden = !pct; holBar.textContent = "";
-    if (!pct) return;
+    var pct = holidayPct(), gift = giftBonusState();
+    holBar.hidden = !pct && !gift; holBar.textContent = "";
+    if (!pct && !gift) return;
     var add = function (cls, t) { var p = document.createElement("p"); p.className = cls; p.textContent = t; holBar.appendChild(p); };
     add("cart-holiday-k", "Lumevina’s First-Ever Holiday Sale");
-    add("cart-holiday-off", pct + "% off skincare · you save " + money(holidayOff()));
-    add("cart-holiday-next", holidayNext(pct));
+    if (pct) {
+      add("cart-holiday-off", pct + "% off skincare · you save " + money(holidayOff()));
+      add("cart-holiday-next", holidayNext(pct));
+    }
+    if (gift === "earns") add("cart-holiday-off", "This order earns your " + HOL().money(HOL().gift.bonusCents) + " holiday bonus, emailed to you separately after checkout.");
+    if (gift === "blocked") add("cart-holiday-one", ONE_PROMO + " Check out your gift certificate separately to receive the " + HOL().money(HOL().gift.bonusCents) + " bonus.");
+  };
+  /* the gift certificate bonus (Dec 18–24): $200+ of certificates earns the buyer $25, but only on an order with no other promotion
+     or reward (functions/create-checkout and orders.ts decide the same way). "earns", "blocked" (skincare sale, member 10% or a
+     reward on the same order), or "" */
+  var ONE_PROMO = "Only one promotion or reward may be applied per booking or order.";
+  var giftBonusState = function () {
+    var H = HOL();
+    if (!H) return "";
+    var gc = Object.keys(cart).reduce(function (sum, id) { return isGiftId(id) ? sum + cents(cart[id].price) * cart[id].qty : sum; }, 0);
+    if (!H.giftBonusFor(gc)) return "";
+    return holidayPct() || memberOff() > 0 || shopRewardOff() > 0 ? "blocked" : "earns";
   };
 
   /* ── Rendering ── */
@@ -777,6 +793,9 @@
     }
     var rwd = shopReward();
     if (rwd && rwd.id !== "member" && shopRewardOff() > 0) addLine("co-reward-line", rwd.label.replace(":", " —"), "−" + money(shopRewardOff()));
+    var gb = giftBonusState();
+    if (gb === "earns") addLine("co-member co-holiday-next", "Holiday bonus: " + HOL().money(HOL().gift.bonusCents) + " off a future full-price facial, emailed separately", "");
+    if (gb === "blocked") addLine("co-member co-holiday-next", ONE_PROMO + " Check out your gift certificate separately to receive the " + HOL().money(HOL().gift.bonusCents) + " bonus.", "");
     paintShopRewards();
     if (cartHasRetail()) {
       var sh = shipping();

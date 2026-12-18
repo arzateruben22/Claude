@@ -28,6 +28,7 @@ import { notifyOwner } from "./notify.ts";
 import { sendSMS } from "./sms.ts";
 import { getContact, norm, upsertContact } from "./contacts.ts";
 import { closeHolidayBonus } from "./holiday-gift.ts";
+import { isHolidayBonus } from "./gifts.ts";
 import { addPoints, BIRTHDAY_BASE, BIRTHDAY_FACIAL, birthdayAvailable, earn, REFERRAL_OFF_CENTS, useReward, WELCOME_CENTS, WELCOME_MIN_CENTS, welcomeAvailable } from "./points.ts";
 import { BANK_CAP, covers, excluded, extrasFor, isLive, memberFor, PLANS } from "./membership.ts";
 import { chargeOnFile, stripe } from "./stripe.ts";
@@ -136,7 +137,7 @@ export async function priceVisit(db: any, o: { services: string[]; date: string;
   const covered = coveredId ? CATALOG[coveredId].price_cents : 0;
   let total = list - covered;
 
-  // ── HOLIDAY SALE (Dec 2026, ./holiday.ts): a NEW online booking made Dec 18–24 for a visit Jan 1–31 2027 ────────────────────
+  // ── HOLIDAY SALE (Dec 2026, ./holiday.ts): a NEW online booking made Dec 18–31 for a visit Dec 18 2026–Jan 31 2027 ───────────
   // Only the website's own booking sends o.holiday ("auto": apply it when it qualifies; "claim": the page showed the holiday
   // price, so refuse with a reason instead of quietly charging the regular one). Studio-made bookings never send it.
   // It is the booking's ONE promo: it does not stack with a flash opening, a membership facial or its 15%, a friend's code, the
@@ -148,6 +149,8 @@ export async function priceVisit(db: any, o: { services: string[]; date: string;
     const why = !plan ? "holiday" : coveredId ? "holiday_member" : pickedOther ? "holiday_stack" : (await cancelledToRebook(db, norm(o.email))) ? "holiday_rebook" : "";
     if (plan && !why) { holiday = plan.record; holidayOffCents = plan.off_cents; total -= holidayOffCents; }
     else if (o.holiday === "claim") return { ok: false, reason: why || "holiday" };
+    // the page offered the Glow Premium gift as this visit's one offer (reward "holiday_gift"): never quietly dropped
+    if (o.reward === "holiday_gift" && !holiday?.glow_gift) return { ok: false, reason: why || "holiday" };
   }
 
   // one of the Last-Minute Openings (_shared/openings.ts): its own incentive, checked here, never trusted from the page
@@ -240,8 +243,11 @@ export async function confirmBooking(db: any, bookingId: string, pay: { customer
       if (m.on_hold && m.credits - 1 < BANK_CAP) await resumeBilling(db, m);
     }
   }
-  // a gift certificate applied when booking
+  // a gift certificate applied when booking (the holiday $25 bonus is a promotion: the visit then earns no full-price points)
+  let bonusUsed = false;
   if (b.gift_code && b.gift_applied_cents > 0) {
+    const { data: gc } = await db.from("gift_cards").select("label").eq("code", b.gift_code).maybeSingle();
+    bonusUsed = isHolidayBonus(gc);
     const { error } = await db.rpc("redeem_gift", { p_code: b.gift_code, p_bill_cents: b.gift_applied_cents, p_where: "online", p_note: `Booking ${b.id}`, p_booking: b.id });
     if (error) console.error("gift", error);
     else await closeHolidayBonus(db, b.gift_code);   // the holiday $25 bonus is single use, whatever part of it the booking took
@@ -251,7 +257,7 @@ export async function confirmBooking(db: any, bookingId: string, pay: { customer
   // a reward used on this visit is spent, and the visit earns no points (one reward or promo, full price only)
   await useReward(db, email, b.reward, b.date);
   const got = await earn(db, email, b.paid_cents ?? 0, {
-    label: `Booking · ${names(b.services)}`, fullPrice: !b.reward && !b.flash && !(b.points_redeemed > 0), booking_id: b.id,
+    label: `Booking · ${names(b.services)}`, fullPrice: !b.reward && !b.flash && !(b.points_redeemed > 0) && !holidayOf(b)?.special && !bonusUsed, booking_id: b.id,
   });
   await db.from("bookings").update({ points_earned: got.points, prev_last_visit: c?.last_visit ?? null, first_bonus: false }).eq("id", b.id);
   await db.from("waitlist").update({ status: "booked" }).eq("email", email).eq("date", b.date).in("status", ["waiting", "offered"]);

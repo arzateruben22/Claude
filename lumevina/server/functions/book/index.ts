@@ -341,9 +341,9 @@ async function handle(req: Request): Promise<Response> {
       if (!b) return json({ reason: "not_found" }, 404);
       const blocked = moveBlock(b, { acceptLate: body.accept_late === true });   // status, saturday, limit, or late (not accepted yet)
       if (blocked) return json({ reason: blocked, late_fee_cents: lateFeeCents(b) }, 409);
-      // a holiday special is for a January visit (Dec 2026): moving it out of January would keep the promo price on a visit it
-      // was never for, so it is refused with a clear message; a move within January keeps it, and a regular booking moved
-      // into January never gets it (a move never prices anything)
+      // a holiday special is for a visit Dec 18 2026–Jan 31 2027: moving it outside that window would keep the promo price on a visit
+      // it was never for, so it is refused with a clear message; a move within the window keeps it, and a regular booking moved
+      // into the window never gets it (a move never prices anything)
       if (holidayOf(b)?.special && !facialVisitOk(String(body.date ?? ""))) return json({ reason: "holiday_month" }, 409);
       const lateMove = isLate(b);
       const date = String(body.date ?? ""), start = Math.round(Number(body.start_min));

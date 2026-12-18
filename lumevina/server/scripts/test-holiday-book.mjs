@@ -31,11 +31,11 @@ const IN = T("2026-12-19T20:00:00Z");                // Dec 19, noon in Californ
 const real = Date.now;
 const at = async (ms, fn) => { Date.now = () => ms; try { return await fn(); } finally { Date.now = real; } };
 const JAN = "2027-01-12";                            // a Tuesday
-const FIVE = [["new-client-consultation", 23000], ["new-client-consultation-acne", 23000], ["lumevina-custom-facial", 18000], ["custom-facial-dermaplaning", 21000], ["monthly-acne-treatment", 18000]];
+const FIVE = [["new-client-consultation", 23000], ["new-client-consultation-acne", 23000], ["lumevina-custom-facial", 18000], ["monthly-acne-treatment", 18000]];   // the four the final spec lists
 const price = (db, o) => B.priceVisit(db, { date: JAN, start: 780, email: "c@example.com", signedIn: false, holiday: "auto", at: IN, ...o });
 const empty = () => makeDb({ site_settings: [] });
 
-console.log("\nThe five specials: price, $50 deposit, January visits booked Dec 18–24");
+console.log("\nThe four specials: price, $50 deposit, visits Dec 18–Jan 31 booked Dec 18–31");
 for (const [id, promo] of FIVE) {
   await test(`${CATALOG[id].name}: $${promo / 100} (was $${CATALOG[id].price_cents / 100}), $50 deposit, ${promo - 5000 > 0 ? "$" + (promo - 5000) / 100 : "$0"} due at the visit`, async () => {
     const p = await price(empty(), { services: [id] });
@@ -53,22 +53,26 @@ await test("the $230 specials leave $180 due at the visit, the $180 ones $130", 
 });
 
 console.log("\nWhat never gets it");
-await test("a December or February visit, or a booking made after Dec 24 11:59 PM California time, is regular price", async () => {
-  for (const [id] of FIVE) {
-    for (const o of [{ date: "2026-12-30" }, { date: "2027-02-01" }, { at: T("2026-12-25T08:00:00Z") }, { at: T("2027-01-02T20:00:00Z") }]) {
+await test("a February visit, or a booking made after Dec 31 11:59 PM California time, is regular price; a Dec 30 visit qualifies", async () => {
+  for (const [id, promo] of FIVE) {
+    for (const o of [{ date: "2027-02-01" }, { at: T("2027-01-01T08:00:00Z") }, { at: T("2027-01-02T20:00:00Z") }]) {
       const p = await price(empty(), { services: [id], ...o });
       assert.equal(p.ok, true); assert.equal(p.total_cents, CATALOG[id].price_cents, `${id} ${JSON.stringify(o)}`); assert.equal(p.holiday, null);
     }
+    for (const o of [{ date: "2026-12-30" }, { date: "2027-01-31" }, { at: T("2026-12-26T20:00:00Z") }]) {
+      const p = await price(empty(), { services: [id], ...o });
+      assert.equal(p.total_cents, promo, `${id} ${JSON.stringify(o)}`);
+    }
   }
-  const edge = await price(empty(), { services: ["lumevina-custom-facial"], at: T("2026-12-25T07:59:59Z") });          // Dec 24 11:59:59 PM
+  const edge = await price(empty(), { services: ["lumevina-custom-facial"], at: T("2027-01-01T07:59:59Z") });          // Dec 31 11:59:59 PM
   assert.equal(edge.total_cents, 18000);
   const open = await price(empty(), { services: ["lumevina-custom-facial"], at: T("2026-12-18T08:00:00Z") });          // Dec 18 12:00 AM
   assert.equal(open.total_cents, 18000);
   const before = await price(empty(), { services: ["lumevina-custom-facial"], at: T("2026-12-18T07:59:59Z") });        // Dec 17 11:59:59 PM
   assert.equal(before.total_cents, 20000);
 });
-await test("Bi-Weekly Acne, ProCell, packages, peels, waxing and an add-on keep their regular price", async () => {
-  const ids = ["biweekly-acne-treatment", "procell-acne-scars-1", "procell-package-signature", "refresh-peel", "corrective-peel", "upper-lip-wax", "brazilian-wax", "inner-thigh-add-on", "in-person-consultation", "ageless-grace-facial"].filter((id) => CATALOG[id]?.offered);
+await test("Custom Facial + Dermaplaning, Bi-Weekly Acne, ProCell, packages, peels, waxing and an add-on keep their regular price", async () => {
+  const ids = ["custom-facial-dermaplaning", "biweekly-acne-treatment", "procell-acne-scars-1", "procell-package-signature", "refresh-peel", "corrective-peel", "upper-lip-wax", "brazilian-wax", "inner-thigh-add-on", "in-person-consultation", "ageless-grace-facial"].filter((id) => CATALOG[id]?.offered);
   assert.ok(ids.length >= 7, "most of these are on the menu: " + ids.join(", "));
   for (const id of ids) {
     const p = await price(empty(), { services: [id] });
@@ -85,18 +89,19 @@ await test("a Studio-made booking (no holiday option) never gets it, whatever th
   assert.equal(p.total_cents, 20000); assert.equal(p.holiday, null);
 });
 await test("the page says it showed the holiday price but it doesn't apply: refused with a reason, never quietly regular", async () => {
-  for (const o of [{ date: "2026-12-30" }, { date: "2027-02-01" }, { at: T("2026-12-26T20:00:00Z") }, { services: ["biweekly-acne-treatment"] }]) {
+  for (const o of [{ date: "2027-02-01" }, { at: T("2027-01-01T08:00:00Z") }, { services: ["biweekly-acne-treatment"] }, { services: ["custom-facial-dermaplaning"] }]) {
     const p = await price(empty(), { services: ["lumevina-custom-facial"], holiday: "claim", ...o });
     assert.deepEqual([p.ok, p.reason], [false, "holiday"], JSON.stringify(o));
   }
 });
 
 console.log("\nGlow Premium: its price stays, a free skincare gift is flagged for Evelyn");
-await test("a Glow Premium Facial booked in the window for January: $300 as always, flagged with the gift", async () => {
+await test("a Glow Premium Facial booked in the window: its regular price, flagged with the gift", async () => {
   const p = await price(empty(), { services: ["glow-premium-facial"] });
   assert.equal(p.total_cents, CATALOG["glow-premium-facial"].price_cents); assert.equal(p.holiday.glow_gift, true); assert.equal(p.holiday.special, undefined);
   assert.match(p.holiday.label, /free skincare gift/);
-  for (const o of [{ date: "2026-12-30" }, { date: "2027-02-01" }, { at: T("2026-12-26T20:00:00Z") }]) assert.equal((await price(empty(), { services: ["glow-premium-facial"], ...o })).holiday, null);
+  assert.equal((await price(empty(), { services: ["glow-premium-facial"], date: "2026-12-30" })).holiday.glow_gift, true);   // a December visit in the window
+  for (const o of [{ date: "2027-02-01" }, { at: T("2027-01-01T08:00:00Z") }]) assert.equal((await price(empty(), { services: ["glow-premium-facial"], ...o })).holiday, null);
 });
 
 console.log("\nOne promo or reward per booking");
@@ -154,20 +159,20 @@ await test("booking a Custom Facial for January in the window: the row keeps the
   assert.equal(Number(s.body["line_items[0][price_data][unit_amount]"] ?? s.body.line_items?.[0]?.price_data?.unit_amount), 5000);
 });
 await test("a stale page claiming the holiday price after the sale (or for a February date) is refused with a reason", async () => {
-  const late = await at(T("2026-12-26T20:00:00Z"), async () => { const db = makeDb({ site_settings: [hours] }); globalThis.__db = db; const r = await bookHandler(new Request("https://x.test/f", { method: "POST", body: JSON.stringify({ action: "create", name: "S R", email: "n@example.com", consent, date: JAN, start_min: 780, services: ["lumevina-custom-facial"], holiday: true }) })); return { status: r.status, j: await r.json(), rows: db.tables.bookings?.length ?? 0 }; });
+  const late = await at(T("2027-01-02T20:00:00Z"), async () => { const db = makeDb({ site_settings: [hours] }); globalThis.__db = db; const r = await bookHandler(new Request("https://x.test/f", { method: "POST", body: JSON.stringify({ action: "create", name: "S R", email: "n@example.com", consent, date: JAN, start_min: 780, services: ["lumevina-custom-facial"], holiday: true }) })); return { status: r.status, j: await r.json(), rows: db.tables.bookings?.length ?? 0 }; });
   assert.deepEqual([late.status, late.j.reason, late.rows], [400, "holiday", 0]);
   const feb = await create(makeDb({ site_settings: [hours] }), { services: ["lumevina-custom-facial"], holiday: true, date: "2027-02-02" });
   assert.deepEqual([feb.status, feb.j.reason], [400, "holiday"]);
 });
 await test("after the sale ends the same booking is regular price, with no holiday record", async () => {
   const db = makeDb({ site_settings: [hours] }); globalThis.__db = db;
-  const r = await at(T("2026-12-26T20:00:00Z"), async () => { const x = await bookHandler(new Request("https://x.test/f", { method: "POST", body: JSON.stringify({ action: "create", name: "S R", email: "n@example.com", consent, date: JAN, start_min: 780, services: ["lumevina-custom-facial"] }) })); return { status: x.status, j: await x.json() }; });
+  const r = await at(T("2027-01-02T20:00:00Z"), async () => { const x = await bookHandler(new Request("https://x.test/f", { method: "POST", body: JSON.stringify({ action: "create", name: "S R", email: "n@example.com", consent, date: JAN, start_min: 780, services: ["lumevina-custom-facial"] }) })); return { status: x.status, j: await x.json() }; });
   assert.equal(r.status, 200, JSON.stringify(r.j)); assert.equal(db.tables.bookings[0].total_cents, 20000); assert.equal(db.tables.bookings[0].consent.holiday, undefined);
 });
 const held = (over = {}) => ({ id: "h1", manage_token: "a".repeat(32), status: "held", guest_email: "new@example.com", guest_name: "Sofia Ramirez", services: ["lumevina-custom-facial"], dur_min: 60, date: JAN, start_min: 780,
   total_cents: 18000, deposit_cents: 5000, paid_cents: 5000, reschedule_count: 0, pre_min: 0, post_min: 30, consent: { signature: "S", holiday: { booked_on: "2026-12-19", special: { lines: [{ id: "lumevina-custom-facial", regular_cents: 20000, promo_cents: 18000 }], off_cents: 2000 }, label: "Holiday special · $180 (was $200)" } }, ...over });
 const move = (db, token, date) => at(IN, async () => { const r = await bookHandler(new Request("https://x.test/f", { method: "POST", body: JSON.stringify({ action: "reschedule", token, date, start_min: 780 }) })); return { status: r.status, j: await r.json() }; });
-await test("moving a holiday booking within January keeps it; out of January is refused with a clear reason, price untouched", async () => {
+await test("moving a holiday booking within Dec 18–Jan 31 keeps it; outside it is refused with a clear reason, price untouched", async () => {
   const db = makeDb({ site_settings: [hours], bookings: [held()] }); globalThis.__db = db;
   const out = await move(db, "a".repeat(32), "2027-02-02");
   assert.deepEqual([out.status, out.j.reason], [409, "holiday_month"]); assert.equal(db.tables.bookings[0].date, JAN); assert.equal(db.tables.bookings[0].total_cents, 18000);
@@ -231,6 +236,85 @@ await test("the confirmation email names the holiday special, the locked price a
   assert.ok(!/Holiday/.test(net.emails.at(-1).text), "a regular booking's email has no holiday line");
 });
 await test("a booking's page view says it is a holiday special", () => { assert.equal(HB.holidayOf(held()).label, "Holiday special · $180 (was $200)"); assert.equal(HB.holidayOf({ consent: { signature: "S" } }), null); });
+
+console.log("\nNo stacking, for every kind of client (guest, new, returning, member)");
+const ONE = "Only one promotion or reward may be applied per booking or order.";
+const bookingJs = fs.readFileSync(new URL("../../js/booking.js", import.meta.url), "utf8");
+await test("every 'can't combine' refusal shows the one-promotion message on the booking page", () => {
+  for (const reason of ["holiday_stack", "holiday_member", "bonus_combine"]) {
+    const line = bookingJs.split("\n").find((l) => l.trim().startsWith(reason + ":"));
+    assert.ok(line && line.includes(ONE), reason);
+  }
+});
+const signedCreate = (db, who, body, ms = IN) => at(ms, async () => {
+  db.auth = { getUser: async () => ({ data: { user: { email: who, id: "u-" + who } } }) }; globalThis.__db = db;
+  const r = await bookHandler(new Request("https://x.test/f", { method: "POST", headers: { Authorization: "Bearer jwt" }, body: JSON.stringify({ action: "create", name: "Client Name", email: who, consent, date: JAN, start_min: 780, ...body }) }));
+  return { status: r.status, j: await r.json(), b: (db.tables.bookings ?? [])[0] };
+});
+await test("guest: the holiday price, $50 deposit, no reward (rewards need a profile)", async () => {
+  const r = await create(makeDb({ site_settings: [hours] }), { services: ["new-client-consultation"], holiday: true, reward: "", ref_code: "GLOW-ZZZZ" });
+  assert.equal(r.status, 200, JSON.stringify(r.j));
+});
+await test("new client with the $10 welcome and a friend's code: holiday price only; asking for either on top is refused with the message", async () => {
+  const mk = () => makeDb({ site_settings: [hours], contacts: [{ email: "new@example.com" }, { email: "pal@example.com", ref_code: "GLOW-PALS" }] });
+  const a = await signedCreate(mk(), "new@example.com", { services: ["new-client-consultation"], holiday: true });
+  assert.equal(a.status, 200, JSON.stringify(a.j)); assert.equal(a.b.total_cents, 23000); assert.equal(a.b.reward, null); assert.equal(a.b.referral_code, null); assert.equal(a.b.deposit_cents, 5000);
+  for (const extra of [{ reward: "welcome" }, { reward: "referral", ref_code: "GLOW-PALS" }]) {
+    const r = await signedCreate(mk(), "new@example.com", { services: ["new-client-consultation"], holiday: true, ...extra });
+    assert.deepEqual([r.status, r.j.reason], [400, "holiday_stack"], JSON.stringify(extra));
+  }
+});
+await test("returning client with Glow Points and a birthday this month: holiday price, points NOT spent or deducted; a birthday treat on top is refused", async () => {
+  const mk = () => makeDb({ site_settings: [hours], contacts: [{ email: "back@example.com", birth_month: 1 }], rewards_ledger: [{ email: "back@example.com", delta: 1000, label: "earned" }],
+    bookings: [{ id: "old", guest_email: "back@example.com", status: "completed", date: "2026-10-01", start_min: 600, dur_min: 60, services: ["lumevina-custom-facial"] }] });
+  const db = mk();
+  const a = await signedCreate(db, "back@example.com", { services: ["monthly-acne-treatment"], holiday: true, points: 200 });
+  const b = db.tables.bookings.find((x) => x.id !== "old");
+  assert.equal(a.status, 200, JSON.stringify(a.j)); assert.equal(b.total_cents, 18000); assert.equal(b.points_redeemed, 0); assert.equal(b.reward, null);
+  assert.equal((db.tables.rewards_ledger ?? []).filter((x) => x.delta < 0).length, 0, "no points deducted");
+  const r = await signedCreate(mk(), "back@example.com", { services: ["lumevina-custom-facial"], holiday: true, reward: "birthday" });
+  assert.deepEqual([r.status, r.j.reason], [400, "holiday_stack"]);
+});
+await test("member using their membership facial: no holiday price on top (refused with the message); without credits they get the holiday price, not the member 15%", async () => {
+  const mem = (credits) => makeDb({ site_settings: [hours], memberships: [{ id: "m1", email: "mem@example.com", plan: "glow", status: "active", credits, created_at: "2026-11-01T00:00:00Z" }] });
+  const a = await signedCreate(mem(1), "mem@example.com", { services: ["lumevina-custom-facial"], holiday: true, use_member: true });
+  assert.deepEqual([a.status, a.j.reason], [400, "holiday_member"]);
+  const p = await price(mem(0), { services: ["lumevina-custom-facial", "upper-lip-wax"], email: "mem@example.com", signedIn: true });
+  assert.equal(p.holiday.special.lines.length, 1); assert.equal(p.extras_off_cents, 0); assert.equal(p.reward, null);
+  assert.equal(p.total_cents, 18000 + CATALOG["upper-lip-wax"].price_cents);
+});
+await test("a flash opening and a holiday price never combine", async () => {
+  const p = await price(empty(), { services: ["lumevina-custom-facial"], offer: "opening-1", holiday: "claim" });
+  assert.deepEqual([p.ok, p.reason], [false, "holiday_stack"]);
+});
+await test("the $25 holiday bonus code on a holiday-special booking is refused (nothing spent); an ordinary gift certificate still pays", async () => {
+  const bonusCard = { code: "LUM-BONU-SAAA", kind: "value", label: "Holiday bonus · $25 · use Jan 1–Mar 31 · single use", amount_cents: 2500, balance_cents: 2500, status: "active" };
+  const plainCard = { code: "LUM-PLAI-NAAA", kind: "value", label: "Any treatment", amount_cents: 10000, balance_cents: 10000, status: "active" };
+  const db = makeDb({ site_settings: [hours], gift_cards: [bonusCard, plainCard] }); globalThis.__db = db;
+  const a = await create(db, { services: ["lumevina-custom-facial"], holiday: true, gift_code: bonusCard.code });
+  assert.deepEqual([a.status, a.j.reason], [400, "bonus_combine"]); assert.equal(db.tables.gift_cards[0].balance_cents, 2500);
+  const db2 = makeDb({ site_settings: [hours], gift_cards: [plainCard] }); globalThis.__db = db2;
+  const b = await create(db2, { services: ["lumevina-custom-facial"], holiday: true, gift_code: plainCard.code });
+  assert.equal(b.status, 200, JSON.stringify(b.j)); assert.equal(db2.tables.bookings[0].total_cents, 18000);
+});
+await test("Glow Premium: the gift is the one offer; a welcome reward or points instead means no gift; a promised gift that can't apply is refused", async () => {
+  const g = await price(empty(), { services: ["glow-premium-facial"], signedIn: true, reward: "holiday_gift" });
+  assert.equal(g.holiday.glow_gift, true); assert.equal(g.reward, null); assert.equal(g.total_cents, CATALOG["glow-premium-facial"].price_cents);
+  const w = await price(empty(), { services: ["glow-premium-facial"], signedIn: true, reward: "welcome" });
+  assert.equal(w.holiday, null); assert.equal(w.reward, "welcome");
+  const late = await price(empty(), { services: ["glow-premium-facial"], reward: "holiday_gift", at: T("2027-01-01T08:00:00Z") });
+  assert.deepEqual([late.ok, late.reason], [false, "holiday"]);
+});
+await test("Glow Points are not earned as full price on a holiday-special booking", async () => {
+  const db = makeDb({ site_settings: [hours] }); globalThis.__db = db;
+  const r = await create(db, { services: ["lumevina-custom-facial"], holiday: true });
+  assert.equal(r.status, 200);
+  const b = db.tables.bookings[0];
+  b.status = "pending";   // the table's default (the stand-in database has none)
+  const cr = await at(IN, () => B.confirmBooking(db, b.id, { paid_cents: 5000 }, { quiet: true }));
+  assert.equal(cr.ok, true, JSON.stringify(cr));
+  assert.equal(db.tables.bookings[0].points_earned ?? 0, 0);
+});
 
 console.error = quiet;
 console.log(`\n${passed} passed, ${failed} failed\n`);

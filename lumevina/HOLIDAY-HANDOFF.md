@@ -5,28 +5,35 @@ at e351323, so it can go live by itself without the Skin School / HSA / promo wo
 Evelyn's FINAL spec is the second pasted document ("updated and final breakdown"); the first one is out of date.
 
 ## State
-NOT LIVE. Nothing deployed, live branch untouched. NOT READY: the code was just changed to the final spec and the tests were not yet updated.
+NOT LIVE. Nothing deployed, live branch untouched. Code and tests match the final spec (Dec 18 2026, second session); ready for the owner's review.
 
 Done (final spec): one rules file server/functions/_shared/holiday.ts + js/holiday.js (kept equal by server/scripts/test-holiday.mjs, California time).
-Skincare sale (cart, shop cards, product pages, create-checkout, receipt, dashboard), facial specials (booking.js window to Jan 31, price lock in
-bookings.consent.holiday, dashboard chips, Glow Premium gift flag), gift bonus ($25 single-use code emailed to the buyer, enforced at booking and in
-gift-cards), home banner + section (index.html, css/holiday.css, js/holiday-home.js). Final-spec changes applied this session: facials book Dec 18-31
-for visits Dec 18-Jan 31; banner words follow what is still running; one-promotion message; section wording and button names.
+Skincare sale (cart, shop cards, product pages, create-checkout, receipt, dashboard), facial specials (book Dec 18-31 for visits Dec 18-Jan 31, price
+lock in bookings.consent.holiday, dashboard chips, Glow Premium gift flag), gift bonus ($25 single-use code emailed to the buyer), home banner + section.
 
-## Still to do (in this order)
-1. Mixed cart: skincare sale + a $200+ gift certificate in one order = ONE promotion. Decision made: the skincare sale applies, the gift bonus is NOT issued.
-   Server: in _shared/orders.ts fulfillOrder pass `skincareSale: !!holidayOf(order)` to issueHolidayBonus (_shared/holiday-gift.ts) and return null when true.
-   Cart: in js/cart.js renderHolidayBar add a line: "Only one promotion or reward may be applied per booking or order. Check out your gift certificate separately to receive the $25 bonus."
-2. Update the tests to the final dates and run them all (from lumevina/): `node --import ./server/scripts/test-policy/register.mjs server/scripts/<file>.mjs`
-   for test-holiday, test-holiday-book, test-holiday-gift, test-holiday-shop, test-booking-policy, test-openings, test-payments, test-shipping, test-tap-to-pay,
-   test-confirmation-copy, test-form-reminders, test-membership-extras. test-holiday/test-holiday-book assert the OLD windows (book Dec 18-24, visits Jan 1-31): change to book
-   Dec 18-31, visits Dec 18-Jan 31 (a Dec 30 visit now qualifies; Jan 1 booking does not). test-booking-policy has 2 failures that only come from today being Friday
-   (run with the clock set back a day to confirm). test-service-edits and test-facials-catalog each had 1 failure before this work: leave them.
-3. Add stacking tests (guest, new client, returning client, member): holiday facial + referral/welcome/birthday/points/member/flash/gift bonus code must be refused
-   with "Only one promotion or reward may be applied per booking or order."; skincare 20% and 25% never combine; member gets the sale % instead of 10%; no promo-code box on sale orders.
-4. Browser check with Playwright, page.clock.install at Dec 19, Dec 22, Dec 25, Jan 1 (America/Los_Angeles): banner words per date, three cards hide on their own dates,
-   no sideways scroll at 390px. Then `node scripts/build-product-pages.mjs --site https://lumevina.com` and `node scripts/check-product-pages.mjs`; bump ?v= on changed scripts.
-5. GO LIVE only when Evelyn's owner says so (CLAUDE.md): (a) deploy these 11 functions with --no-verify-jwt: book client-reminders create-checkout gift-cards membership pay rewards
+Second session (this commit):
+- Specials are exactly the FOUR services the spec lists. Custom Facial + Dermaplaning was removed (spec: "all other services not listed" are excluded).
+- Mixed cart / one promotion per order: the $25 gift bonus is only issued for an order with NO other promotion or reward in it (skincare sale, member
+  10%, welcome/birthday reward, a Stripe promotion code). create-checkout turns the promo-code box off on an order that earns the bonus;
+  orders.ts fulfillOrder re-checks when paid. Cart + checkout summary show "Only one promotion or reward may be applied per booking or order.
+  Check out your gift certificate separately to receive the $25 bonus." or "This order earns your $25 holiday bonus...".
+- Members on a skincare-sale order: the sale only, no 10% on any line of that order (was: 10% kept on supplements). Free shipping kept.
+- Glow Points: a holiday-special booking, or one paid with the $25 bonus, no longer earns full-price points (bookings.ts confirmBooking).
+- Studio visit checkout (visits.ts): a $25 bonus code typed at the visit gets the same rules as online (Jan 1-Mar 31, full-price facial, nothing
+  else on the visit); refused with a message in Studio; closed after use (single use).
+- Booking page: the Glow Premium gift is shown as the visit's one offer (reward "holiday_gift"), picked first; choosing welcome/birthday/points
+  instead means no gift; the server refuses a promised gift that can't apply instead of dropping it quietly.
+- Banner also shows on product pages and guides (links to /#holiday); body is padded below the banner. Product pages rebuilt; ?v= bumped.
+- Tests: final dates; stacking matrix for guest / new / returning / member; mixed cart; bonus at the visit; points. All holiday tests pass
+  (9, 39, 28, 23). test-booking-policy: 2 failures only on a Friday (37/37 with the clock a day back). test-service-edits and
+  test-facials-catalog each have the same 1 failure they had before this work. scripts/server-tests/one-discount.test.mjs needs a
+  visits.mjs next to it (export * from "../../server/functions/_shared/visits.ts"); with that it passes 6/6.
+- Browser (Playwright, America/Los_Angeles, clock at Dec 19, Dec 22, Dec 25, Dec 31 11:59 PM, Jan 1; 390px and 1280px): banner words and the three
+  cards follow the dates; no sideways scroll; cart shows 20%/25% and the "add $X more" line, the mixed-cart message, the bonus line.
+  NOT browser-tested: the booking page's Glow Premium gift choice (server side is tested), Studio's visit message.
+
+## Still to do
+1. GO LIVE only when Evelyn's owner says so (CLAUDE.md): (a) deploy these 11 functions with --no-verify-jwt: book client-reminders create-checkout gift-cards membership pay rewards
    stripe-webhook studio-book studio-digest studio. The Supabase key in the original session expired; the environment "Lumevina deploys" (env_0148Y9H77Krf2BSAhw1p7NYT) has a working
    one: start a session there, request_credential for api.supabase.com, copy lumevina/server/functions into a scratch supabase/functions and run
    `SUPABASE_ACCESS_TOKEN=proxy-injected npx supabase functions deploy <fn> --project-ref jvyfpinskbcuojpbvrhu --use-api --no-verify-jwt --yes`

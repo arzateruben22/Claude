@@ -138,11 +138,13 @@ export async function fulfillOrder(db: any, session: any): Promise<string> {
       }
     } catch (e) { console.error("gift", e); }
   }
-  // Holiday sale (Dec 18–24 2026): $200+ of certificates bought online earns the BUYER a separate $25 bonus, emailed on its own
+  // Holiday sale (Dec 18–24 2026): $200+ of certificates bought online earns the BUYER a separate $25 bonus, emailed on its own,
+  // but only when nothing else on the order was discounted: one promotion or reward per order
   let bonusNote = "";
   try {
     const bonus = await issueHolidayBonus(db, {
       buyerEmail: order.email, paymentIntent: pi, orderId: id, studio: order.source === "studio",
+      otherPromo: !!holidayOf(order) || !!order.reward || (Number(order.reward_cents) || 0) > 0 || (session.total_details?.amount_discount ?? 0) > 0,
       giftCents: (order.gifts ?? []).reduce((s: number, g: any) => s + (Number(g.amount_cents) || 0), 0),
       placedAt: order.created_at ? Date.parse(order.created_at) : undefined,
     });

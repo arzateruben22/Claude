@@ -1,4 +1,4 @@
-/* Lumevina's First-Ever Holiday Sale (Dec 18–24 2026), the home page: a slim banner and three promotion cards, each with its own
+/* Lumevina's First-Ever Holiday Sale (Dec 18–31 2026), the home page: a slim banner and three promotion cards, each with its own
  * deadline. Dates, amounts and prices come from js/holiday.js (the same ones the server uses), in California time; every card
  * and the banner hide themselves when their promotion ends, and nothing shows before Dec 18. No deploy needed to start or stop.
  */
@@ -6,7 +6,7 @@
   "use strict";
   var H = window.LumevinaHoliday;
   var section = document.getElementById("holiday"), banner = document.getElementById("holiday-banner");
-  if (!H || !section) return;
+  if (!H || (!section && !banner)) return;   /* product pages and guides have the banner only (its link goes to the home page's section) */
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   var FULL = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   var md = function (day) { return MON[+day.slice(5, 7) - 1] + " " + (+day.slice(8)); };
@@ -16,9 +16,9 @@
   var money = function (c) { return "$" + (c % 100 ? (c / 100).toFixed(2) : String(c / 100)); };
   var NAMES = {
     "new-client-consultation": "First Visit Facial", "new-client-consultation-acne": "Acne Program Consultation + Treatment",
-    "lumevina-custom-facial": "Lumevina Custom Facial", "custom-facial-dermaplaning": "Custom Facial + Dermaplaning", "monthly-acne-treatment": "Monthly Acne Treatment"
+    "lumevina-custom-facial": "Lumevina Custom Facial", "monthly-acne-treatment": "Monthly Acne Treatment"
   };
-  var set = function (key, text) { Array.prototype.forEach.call(section.querySelectorAll('[data-hol="' + key + '"]'), function (n) { n.textContent = text; }); };
+  var set = function (key, text) { if (section) Array.prototype.forEach.call(section.querySelectorAll('[data-hol="' + key + '"]'), function (n) { n.textContent = text; }); };
 
   /* the words, from the shared constants */
   var S = H.skincare, F = H.facials, G = H.gift;
@@ -31,7 +31,7 @@
   set("gift-when", range(G.from, G.to) + " · " + ends(G.to));
   set("gift-min", money(G.minCents)); set("gift-bonus", money(G.bonusCents));
   set("gift-use", "to use " + mdFull(G.useFrom) + " – " + mdFull(G.useTo) + ", " + G.useTo.slice(0, 4));
-  var list = section.querySelector('[data-hol="facials-list"]');
+  var list = section && section.querySelector('[data-hol="facials-list"]');
   if (list) {
     list.textContent = "";
     Object.keys(H.specials).forEach(function (id) {
@@ -44,8 +44,10 @@
   /* what shows right now (and again every half minute, so an ending promotion goes by itself) */
   var paint = function () {
     var on = { skincare: H.skincareActive(), facials: H.facialsBookingOpen(), gift: H.giftBonusActive() }, any = on.skincare || on.facials || on.gift;
-    Array.prototype.forEach.call(section.querySelectorAll("[data-promo]"), function (c) { c.hidden = !on[c.getAttribute("data-promo")]; });
-    section.hidden = !any;
+    if (section) {
+      Array.prototype.forEach.call(section.querySelectorAll("[data-promo]"), function (c) { c.hidden = !on[c.getAttribute("data-promo")]; });
+      section.hidden = !any;
+    }
     if (banner) {
       banner.hidden = !any;
       /* the words follow what is still running, so an ended offer is never advertised (skincare ends Dec 21, the gift bonus Dec 24, the treatment specials Dec 31) */

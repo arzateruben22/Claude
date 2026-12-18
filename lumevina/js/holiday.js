@@ -1,7 +1,7 @@
 /* Lumevina's First-Ever Holiday Sale (Dec 18 2026), for the website's display: the same dates, amounts and rules as
  * server/functions/_shared/holiday.ts (the server decides; this only shows). A test keeps the two equal. California time.
  *   skincare  Dec 18–21: 20% off, 25% off the whole skincare order at $200+ (before discounts, tax, shipping), automatic
- *   facials   book Dec 18–31 for a visit Dec 18 2026–Jan 31 2027: $20 off five services, regular $50 deposit, price locked in
+ *   facials   book Dec 18–31 for a visit Dec 18 2026–Jan 31 2027: $20 off four services, regular $50 deposit, price locked in
  *   gift      Dec 18–24: $200+ in gift certificates → a separate $25 discount toward a full-price facial, Jan 1–Mar 31 2027
  */
 (function () {
@@ -14,7 +14,6 @@
       "new-client-consultation": { regular: 25000, promo: 23000 },
       "new-client-consultation-acne": { regular: 25000, promo: 23000 },
       "lumevina-custom-facial": { regular: 20000, promo: 18000 },
-      "custom-facial-dermaplaning": { regular: 23000, promo: 21000 },
       "monthly-acne-treatment": { regular: 20000, promo: 18000 }
     },
     glowGift: ["glow-premium-facial"]

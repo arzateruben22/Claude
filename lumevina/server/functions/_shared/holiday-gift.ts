@@ -25,10 +25,12 @@ const site = () => (Deno.env.get("SITE_URL") ?? "").replace(/\/$/, "");
 /**
  * Called once an online order is paid (orders.ts fulfillOrder, which one webhook delivery claims). Issues the buyer's bonus
  * when the order's certificates total $200+ and the order was placed Dec 18–24 California time. Safe to run twice: a bonus
- * already issued for this payment is returned, never a second one. A studio sale (in person) never earns it.
+ * already issued for this payment is returned, never a second one. A studio sale (in person) never earns it, and neither does an
+ * order that already had another promotion or reward in it (otherPromo: the skincare sale, a member's 10%, a welcome or birthday
+ * reward, a promotion code): ONE promotion or reward per order (Evelyn's final spec).
  */
-export async function issueHolidayBonus(db: any, o: { buyerEmail: string; paymentIntent: string | null; orderId: string; giftCents: number; placedAt?: number; studio?: boolean }) {
-  if (o.studio || !o.buyerEmail) return null;
+export async function issueHolidayBonus(db: any, o: { buyerEmail: string; paymentIntent: string | null; orderId: string; giftCents: number; placedAt?: number; studio?: boolean; otherPromo?: boolean }) {
+  if (o.studio || o.otherPromo || !o.buyerEmail) return null;
   if (!giftBonusFor(o.giftCents, o.placedAt)) return null;
   const ref = o.paymentIntent ?? `order-${o.orderId}`;
   const { data: had } = await db.from("gift_cards").select("*").eq("stripe_payment_intent", ref);

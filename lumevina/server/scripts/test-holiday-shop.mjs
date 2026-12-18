@@ -102,13 +102,17 @@ await test("the server and the website agree on which products are skincare", ()
 });
 
 console.log("\nMembers get the sale instead of their 10%");
-await test("a member's skincare is the sale price, not the sale plus 10%; their 10% stays on a supplement; shipping stays free", async () => {
+await test("a member's skincare is the sale price, not the sale plus 10%; one promotion per order, so no 10% on a supplement either; shipping stays free", async () => {
   const r = await checkout([{ id: "fr-e", qty: 1 }, { id: "fr-supp", qty: 1 }], {}, { member: true });
   assert.equal(r.status, 200);
   assert.equal(unit(r.s, 0), 4000); assert.match(lname(r.s, 0), /Holiday sale 20% off/); assert.doesNotMatch(lname(r.s, 0), /member/);
-  assert.equal(unit(r.s, 1), 3960); assert.match(lname(r.s, 1), /member 10% off/);
-  assert.equal(r.s["shipping_options[0][shipping_rate_data][fixed_amount][amount]"], "0");
-  assert.equal(r.order.reward, "member");   // the member price on the supplement
+  assert.equal(unit(r.s, 1), 4400); assert.doesNotMatch(lname(r.s, 1), /member/);
+  assert.equal(r.s["shipping_options[0][shipping_rate_data][fixed_amount][amount]"], "0");   // free shipping is a benefit, not a discount: kept
+  assert.equal(r.order.reward ?? null, null); assert.equal(r.s["allow_promotion_codes"], undefined);
+});
+await test("a member at $200+: 25% on skincare, never 25% + 10%, never 20% + 25%", async () => {
+  const r = await checkout([{ id: "fr-b", qty: 2 }], {}, { member: true });
+  assert.equal(unit(r.s), 7500); assert.equal(r.order.items[0].holiday_pct, 25); assert.doesNotMatch(lname(r.s), /member/);
 });
 await test("a member with only skincare: no member discount recorded (just the sale)", async () => {
   const r = await checkout([{ id: "fr-b", qty: 2 }], {}, { member: true });
@@ -129,6 +133,33 @@ await test("the order is marked a holiday-sale order for Evelyn (Stripe metadata
   const r = await checkout([{ id: "fr-b", qty: 2 }]);
   assert.equal(r.s["metadata[holiday_pct]"], "25"); assert.equal(r.s["metadata[holiday_off_cents]"], "5000"); assert.equal(r.s["payment_intent_data[metadata][holiday_pct]"], "25");
   assert.deepEqual(O.holidayOf(r.order), { pct: 25, offCents: 5000 });
+});
+
+console.log("\nSkincare and a gift certificate in one cart; the gift bonus's own order");
+const G200 = { gifts: [{ amount: 200, recipientEmail: "friend@example.com" }] };
+await test("$200 certificate + skincare on Dec 19: the skincare sale is the order's one promotion (no gift-bonus mark, no code box); the certificate is full price", async () => {
+  const r = await checkout([{ id: "fr-c", qty: 1 }], G200);
+  assert.equal(r.status, 200); assert.equal(unit(r.s, 0), 2400); assert.equal(r.order.gifts[0].amount_cents, 20000);
+  assert.equal(r.s["metadata[holiday_gift_bonus]"], undefined); assert.equal(r.s["allow_promotion_codes"], undefined);
+});
+await test("a $200 certificate alone on Dec 19: marked for the bonus, and no promotion-code box (the bonus is its one promotion)", async () => {
+  const r = await checkout([], G200);
+  assert.equal(r.status, 200); assert.equal(r.s["metadata[holiday_gift_bonus]"], "1"); assert.equal(r.s["allow_promotion_codes"], undefined);
+  const gcLine = [0, 1].find((k) => /gift/i.test(lname(r.s, k) ?? "")); assert.equal(unit(r.s, gcLine), 20000);   // never discounted
+});
+await test("a $199 certificate, or a $200 one after Dec 24: no bonus, the code box as usual", async () => {
+  const a = await checkout([], { gifts: [{ amount: 199, recipientEmail: "friend@example.com" }] });
+  assert.equal(a.s["metadata[holiday_gift_bonus]"], undefined); assert.equal(a.s["allow_promotion_codes"], "true");
+  const b = await checkout([], G200, { at: Date.parse("2026-12-25T08:00:00Z") });
+  assert.equal(b.s["metadata[holiday_gift_bonus]"], undefined); assert.equal(b.s["allow_promotion_codes"], "true");
+});
+await test("Dec 23, a member's skincare at 10% + a $200 certificate: the member discount is the one promotion, no bonus mark", async () => {
+  const r = await checkout([{ id: "fr-e", qty: 1 }], G200, { member: true, at: Date.parse("2026-12-23T20:00:00Z") });
+  assert.equal(unit(r.s, 0), 4500); assert.equal(r.order.reward, "member"); assert.equal(r.s["metadata[holiday_gift_bonus]"], undefined);
+});
+await test("Dec 23, a welcome reward + a $200 certificate: the reward is the one promotion, no bonus mark", async () => {
+  const r = await checkout([{ id: "fr-a", qty: 1 }], { ...G200, reward: "welcome" }, { signedIn: true, at: Date.parse("2026-12-23T20:00:00Z"), contacts: [{ email: "s@example.com", welcome_used: false }] });
+  assert.equal(r.order.reward, "welcome"); assert.ok(r.coupon, "the welcome coupon"); assert.equal(r.s["metadata[holiday_gift_bonus]"], undefined);
 });
 
 console.log("\nShipping and pickup, and when it runs");

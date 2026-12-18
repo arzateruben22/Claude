@@ -1,4 +1,4 @@
-/* Lumevina's First-Ever Holiday Sale (Dec 18–24 2026): the banner and the three promotions (js/holiday-home.js).
+/* The Lumevina Holiday Sale (Dec 18–31 2026): the banner and the three promotions (js/holiday-home.js).
    Neutral, quiet and luxurious like the rest of the site; nothing shows unless a promotion is running (California time). */
 :root { --hol-h: 40px; }
 .hol-banner { position: fixed; top: 0; left: 0; right: 0; z-index: 60; min-height: var(--hol-h); box-sizing: border-box; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 0.7rem; padding: 0.45rem 1rem;
@@ -6,6 +6,8 @@
 .hol-banner[hidden] { display: none; }
 .hol-banner-go { color: #F6F4EF; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 html.hol-on .nav { top: var(--hol-h); }
+/* the page itself starts below the banner, so nothing (a product page's breadcrumb, a guide's title) sits under it */
+html.hol-on body { padding-top: var(--hol-h); }
 @media (max-width: 640px) { :root { --hol-h: 58px; } .hol-banner { font-size: 0.74rem; padding: 0.4rem 0.8rem; } }
 
 .section-holiday { background: #F6F4EF; scroll-margin-top: 5rem; }

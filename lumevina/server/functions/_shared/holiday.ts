@@ -5,7 +5,7 @@
 //
 //  1. SKINCARE   Dec 18–21: 20% off all skincare; 25% off the WHOLE skincare order when it is $200+ (counted before discounts, tax and
 //                shipping, skincare only). Automatic, shipping or pickup. Members get it instead of their usual 10%. Nothing combines.
-//  2. FACIALS    Book Dec 18–31 for a visit Dec 18 2026–Jan 31 2027, new online bookings only. $20 off five services (below), the regular $50
+//  2. FACIALS    Book Dec 18–31 for a visit Dec 18 2026–Jan 31 2027, new online bookings only. $20 off four services (below), the regular $50
 //                deposit, the price locked into the booking. Glow Premium: a free skincare gift (flagged for her), no price change.
 //  3. GIFT BONUS Buy $200+ of gift certificates online Dec 18–24: the BUYER gets a separate $25 promotional discount toward a
 //                full-price facial, single use, redeemable Jan 1–Mar 31 2027, not combinable. The certificate itself keeps its value.
@@ -17,13 +17,12 @@ export const HOLIDAY = {
   gift: { from: "2026-12-18", to: "2026-12-24", minCents: 20000, bonusCents: 2500, useFrom: "2027-01-01", useTo: "2027-03-31" },
 } as const;
 
-/** The five services with a holiday price (cents). Everything else (ProCell, packages, memberships, peels, waxing, add-ons,
- *  bi-weekly acne, other services) keeps its regular price. */
+/** The four services with a holiday price (cents), exactly as the final spec lists them. Everything else (Custom Facial +
+ *  Dermaplaning, ProCell, packages, memberships, peels, waxing, add-ons, bi-weekly acne, other services) keeps its regular price. */
 export const FACIAL_SPECIALS: Record<string, { regular: number; promo: number }> = {
   "new-client-consultation": { regular: 25000, promo: 23000 },        // First Visit Facial
   "new-client-consultation-acne": { regular: 25000, promo: 23000 },   // Acne Program Consultation + Treatment
   "lumevina-custom-facial": { regular: 20000, promo: 18000 },         // Lumevina Custom Facial
-  "custom-facial-dermaplaning": { regular: 23000, promo: 21000 },     // Custom Facial + Dermaplaning ($20 off, like the rest)
   "monthly-acne-treatment": { regular: 20000, promo: 18000 },         // Monthly Acne Treatment
 };
 /** Glow Premium keeps its price: a full-price booking in the window gets a complimentary skincare gift, flagged for her. */

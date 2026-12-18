@@ -8589,4 +8589,5 @@ html.has-tabs .section { padding-top: var(--space-5); padding-bottom: var(--spac
 .cart-holiday-k { font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; color: #6B625A; font-weight: 600; }
 .cart-holiday-off { font-weight: 600; font-size: 0.95rem; color: #171717; }
 .cart-holiday-next { font-size: 0.84rem; color: #403D39; }
+.cart-holiday-one { font-size: 0.84rem; color: #403D39; line-height: 1.45; padding-top: 0.25rem; }
 .co-holiday-next span:first-child { font-size: 0.85rem; color: var(--ink-60, #6B625A); }

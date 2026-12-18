@@ -351,6 +351,13 @@
     }, 0);
   };
   var holidayActive = function () { return holidayDiscount() > 0; };
+  /* Glow Premium in the holiday window: a complimentary skincare gift with the full-price treatment. It is one of the "one offer"
+     choices (picked for them first), so a welcome reward, a birthday treat or Glow Points can be chosen instead, never both. */
+  var glowGiftOk = function () {
+    if (!HOL || !state.dayKey || rescheduleMode || giftIsService || flashActive()) return false;
+    if (!HOL.facialsBookingOpen() || !HOL.facialVisitOk(state.dayKey)) return false;
+    return state.services.some(function (s) { return HOL.glowGift.indexOf(s.id) !== -1 && !(memberActive() && memberService().id === s.id); });
+  };
 
   var flashDiscount = function () {
     var o = currentOffer();
@@ -400,6 +407,7 @@
     var out = [];
     if (!rw || rescheduleMode || giftIsService || !state.services.length || holidayActive()) return out;   /* one promo per visit */
     var room = Math.max(0, payablePrice());
+    if (glowGiftOk()) out.push({ id: "holiday_gift", label: "Holiday gift: a complimentary luxury skincare gift with your Glow Premium Facial", off: 0 });
     if (memberExtrasRaw() > 0) out.push({ id: "member", label: "Member 15% off the rest of this visit", off: memberExtrasRaw() });
     if (referralCode() && state.services.some(isFacial)) out.push({ id: "referral", label: "Friend's code: $" + REF_OFF + " off your first facial", off: Math.min(REF_OFF, room) });
     if (rw.welcome && rw.welcome.eligible(payablePrice())) out.push({ id: "welcome", label: "Welcome reward: $" + rw.welcome.off + " off", off: Math.min(rw.welcome.off, room) });
@@ -414,7 +422,7 @@
     var has = function (id) { return opts.some(function (o) { return o.id === id; }); };
     if (rewardChoice === "none") return null;
     if (rewardChoice && has(rewardChoice)) return rewardChoice;
-    return has("member") ? "member" : has("referral") ? "referral" : has("welcome") ? "welcome" : has("birthday") ? "birthday" : null;
+    return has("holiday_gift") ? "holiday_gift" : has("member") ? "member" : has("referral") ? "referral" : has("welcome") ? "welcome" : has("birthday") ? "birthday" : null;
   };
   var rewardOff = function (id) {
     if (activeReward() !== id) return 0;
@@ -490,7 +498,7 @@
      month ahead; a visit in that window is priced at the holiday price, locked in once booked. One promo per visit: no rewards,
      points, flash price or membership discount on top of it. */
   var HOL = window.LumevinaHoliday;
-  var holidayId = function (id) { return !!(HOL && (HOL.specials[id] || HOL.glowGift.indexOf(id) !== -1)); };   /* the five specials, and Glow Premium (its gift) */
+  var holidayId = function (id) { return !!(HOL && (HOL.specials[id] || HOL.glowGift.indexOf(id) !== -1)); };   /* the four specials, and Glow Premium (its gift) */
   var holidayEnd = function (ids) {
     if (!HOL || !HOL.facialsBookingOpen() || !(ids || []).some(holidayId)) return null;
     var p = HOL.facials.visitTo.split("-");
