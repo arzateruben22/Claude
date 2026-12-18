@@ -1486,7 +1486,18 @@ after ChatGPT pushes each.
   commits as patches with the workflow scripts in `control/paused-2026-12-16/`. v79 stays the live version. Nothing
   runs until the owner says.
 
+- **2026-12-17 ~6:25 PM PT, the Sunday list.** Owner, with an iPhone screenshot of the menu
+  (`owner-refs/images/sunday-list-2026-12-17/`): "For Sundays take": a rising minimum speed at every Pursuit heat level;
+  the engine ("gas") quieter and the music louder; the Tempesta from loot only, rarity 3 of 4; pop-ups organized and
+  styled like the menu; better physics at high speed so max heat stays playable; Pursuit's pickups amplified so you
+  feel them; a Free Drive banner picture (Vega & Vinnie's, the neon buildings, the characters at Diamond Boulevard,
+  the OC Hypercar). Brief, proposed numbers and triage: `owner-refs/briefs/sunday-list-2026-12-20.md`. Nothing starts
+  before Sunday (the pause holds). Open: the Tempesta in cases conflicts with "never sell power" (gem cases, and
+  every case item buyable directly); options A/B/C in the brief, A recommended.
+
 ## Open (the owner decides)
+
+- **The Tempesta in cases (2026-12-17):** A, an earned-only case (recommended); B, every case including gem cases (changes "never sell power"); or C, keep it earnable by credits and add a cosmetic Epic edition to cases. See `owner-refs/briefs/sunday-list-2026-12-20.md` §3.
 - The 1,200 membership price.
 - Whether the Vela E is visible.
 - The Scarlatta's body: a real 3D model (GLB, as for the OC Hypercar) for the sheet's sculpted shapes, or keep

@@ -5,6 +5,21 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## The owner's Sunday list · sent 2026-12-17 ~6:25 PM PT, for Sun 2026-12-20 · queued (the pause holds until then)
+
+- **Asked:** a minimum speed at every Pursuit heat, rising each level; the engine quieter and the music louder; the
+  Tempesta from loot only at rarity 3 of 4 (Epic); pop-ups organized and styled like the menu; physics playable at max
+  heat; Pursuit's pickups amplified; a Free Drive banner picture (Vega & Vinnie's, the neon buildings, the characters at
+  Diamond Boulevard, the OC Hypercar). DECISIONS "the Sunday list"; screenshot
+  `owner-refs/images/sunday-list-2026-12-17/`; brief with proposed numbers, files and proof:
+  `owner-refs/briefs/sunday-list-2026-12-20.md`.
+- **Triage:** Opus: minimum speed, sound mix, pop-ups, pickups, banner (after the neon Anaheim is live). Fable:
+  high-speed physics (prompt below, Fable queue; it replaces the deferral on the 2026-12-15 fast-turn prompt).
+  Owner first: the Tempesta in cases breaks "never sell power" if it drops from gem cases; options A (earned-only
+  case, recommended), B (rule change), C (credits too, plus a cosmetic Epic edition).
+- **Order:** finish the paused neon Anaheim and ChatGPT integration first, then the Opus items two at a time, the banner
+  after the neon, the Tempesta after the owner's choice and the cases merge, Fable from ~2 PM PT (its limit resets).
+
 ## Everything paused · owner 2026-12-16 ~8:36 PM PT ("Pause everything")
 
 Nothing is running. Live: v79 (main link) and the V&V direct link at its matching build. Three local branches were
@@ -1168,6 +1183,20 @@ the owner is here. Log in PROJECT_OC_PROGRESS.md and update PROJECT_OC_HANDOFF.m
 ```
 
 ## Fable queue (hard items waiting for an overnight session)
+
+### Fable prompt: playable at max heat, high-speed physics (queued 2026-12-17 ~6:30 PM PT; owner's Sunday list)
+
+> The owner (2026-12-17): "make sure we have better driving physics at high speeds so when ur max heat, the game is still
+> playable." This replaces the owner's 2026-12-15 deferral of the fast-turn prompt below; read it and
+> `owner-refs/briefs/fast-turn-2026-12-15.md` (causes: `maxDelta()` under 1 deg of lock past 120 mph, the arcade ESC's
+> yaw target divided by about 8 at 200 mph; what was tried and reverted), and `owner-refs/briefs/sunday-list-2026-12-20.md`
+> §1 and §5 (Heat 5 may get a 100 mph floor). Goal: at Heat 5 speeds, in Heat 5 traffic and patrols, on every car
+> (race tunes and the Hypercar/Rovente Unleashed in Free Drive), steering that turns without twitching, lane changes
+> that settle, braking you can judge, slides you can catch, and a camera that keeps the road readable; low-speed
+> handling unchanged; the same for every car (never sell power; the two-tune rule, `PROJECT_OC_MONETIZATION.md` 3a).
+> Proof: `tests/fast-turn.mjs` before and after (g, radius, slip at 120/160/200 mph), a scripted 4:00 Heat 5 run per
+> car with crash and bust counts, the regression physics and phone groups, transitions and anaheim-park; log in
+> `PROJECT_OC_PROGRESS.md`.
 
 ### Fable prompt: one drive, the hard four (queued 2026-12-16 ~2:40 PM PT)
 
