@@ -15,8 +15,8 @@ model: routine work to `opus`, hard reasoning to `fable`.
   `owner-refs/briefs/sunday-list-2026-12-20.md`.
 - **Triage:** Opus: minimum speed, sound mix, pop-ups, pickups, banner (after the neon Anaheim is live). Fable:
   high-speed physics (prompt below, Fable queue; it replaces the deferral on the 2026-12-15 fast-turn prompt).
-  Owner first: the Tempesta in cases breaks "never sell power" if it drops from gem cases; options A (earned-only
-  case, recommended), B (rule change), C (credits too, plus a cosmetic Epic edition).
+  Owner answered ~6:36 PM PT: speed floors 50/75/100/125/150 mph (Heat 1-5); the Tempesta only from cases (Epic)
+  opened with gems earned in play, never with bought gems (brief §3).
 - **Order:** finish the paused neon Anaheim and ChatGPT integration first, then the Opus items two at a time, the banner
   after the neon, the Tempesta after the owner's choice and the cases merge, Fable from ~2 PM PT (its limit resets).
 
@@ -1190,7 +1190,7 @@ the owner is here. Log in PROJECT_OC_PROGRESS.md and update PROJECT_OC_HANDOFF.m
 > playable." This replaces the owner's 2026-12-15 deferral of the fast-turn prompt below; read it and
 > `owner-refs/briefs/fast-turn-2026-12-15.md` (causes: `maxDelta()` under 1 deg of lock past 120 mph, the arcade ESC's
 > yaw target divided by about 8 at 200 mph; what was tried and reverted), and `owner-refs/briefs/sunday-list-2026-12-20.md`
-> §1 and §5 (Heat 5 may get a 100 mph floor). Goal: at Heat 5 speeds, in Heat 5 traffic and patrols, on every car
+> §1 and §5 (Heat 5 has a 150 mph floor). Goal: at Heat 5 speeds, in Heat 5 traffic and patrols, on every car
 > (race tunes and the Hypercar/Rovente Unleashed in Free Drive), steering that turns without twitching, lane changes
 > that settle, braking you can judge, slides you can catch, and a camera that keeps the road readable; low-speed
 > handling unchanged; the same for every car (never sell power; the two-tune rule, `PROJECT_OC_MONETIZATION.md` 3a).

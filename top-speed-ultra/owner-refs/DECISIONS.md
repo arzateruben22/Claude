@@ -1495,9 +1495,13 @@ after ChatGPT pushes each.
   before Sunday (the pause holds). Open: the Tempesta in cases conflicts with "never sell power" (gem cases, and
   every case item buyable directly); options A/B/C in the brief, A recommended.
 
-## Open (the owner decides)
+- **2026-12-17 ~6:36 PM PT, Sunday list answers.** Owner: "Let's do 50, 75, 100, 125, 150 for heat levels" (Pursuit's
+  minimum speed, Heat 1 to 5). And: "Let's make it where you can open cases by earning gems through the game but that
+  car is only unlock able by cases which you can earn through gems". So the Tempesta drops only from cases (Epic) opened
+  with gems earned in play; bought gems never open that case (the ledger keeps earned and bought gems apart), so power
+  isn't sold. "Sundays tasks": still queued for Sunday. Brief updated (§1, §3).
 
-- **The Tempesta in cases (2026-12-17):** A, an earned-only case (recommended); B, every case including gem cases (changes "never sell power"); or C, keep it earnable by credits and add a cosmetic Epic edition to cases. See `owner-refs/briefs/sunday-list-2026-12-20.md` §3.
+## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
 - The Scarlatta's body: a real 3D model (GLB, as for the OC Hypercar) for the sheet's sculpted shapes, or keep

@@ -16,14 +16,15 @@ defaults the session uses unless the owner changes them.
 
 ## 1. Pursuit: a minimum speed at every heat level · Opus
 
-- Every heat has a floor, higher each level. *Proposed:* Heat 1 40 mph, 2 55, 3 70, 4 85, 5 100. Check every car,
-  including the slowest earnable one, can hold each floor with room to spare (in its race tune, in traffic).
+- Every heat has a floor, higher each level. **Owner (~6:36 PM PT): Heat 1 50 mph, 2 75, 3 100, 4 125, 5 150.** Check every car, including the slowest earnable
+  one, can hold 150 at Heat 5 in its race tune and in traffic; if one can't, tell the owner before shipping (don't
+  change the numbers on your own).
 - *Proposed* rule: the floor shows on the speedometer; below it the floor flashes and a 3 s grace counts down; after
   that the bust meter fills while you stay under. Getting back above the floor stops it. No floor for a moment after a
   crash, the start and a pickup's use, so one bump isn't a fail.
 - Where: `src/game/Game.ts` (Pursuit state `pur`, heat climbs every `HEAT_STEP` from `HEAT_START`), the HUD speedometer
   (`src/ui/HUD.tsx`).
-- Note for the owner: this makes the Founders' Road 4:00 Heat 5 chase harder (100 mph minimum the whole time). Check
+- Note for the owner: this makes the Founders' Road 4:00 Heat 5 chase harder (150 mph minimum the whole time). Check
   that a good player can still do it; say so in the handoff.
 - Proof: a regression check (under the floor fills the meter after the grace; above it doesn't), a scripted Heat 5 run,
   transitions and anaheim-park untouched.
@@ -38,7 +39,18 @@ defaults the session uses unless the owner changes them.
 - Proof: loudness of engine vs music measured from the audio graph before and after (regression audio group); the
   reverse-sound test still passes.
 
-## 3. The Tempesta: from cases only, Epic (tier 3 of 4) · needs the owner's choice first
+## 3. The Tempesta: from cases only, Epic (tier 3 of 4) · owner chose (~6:36 PM PT)
+
+- **Owner:** "you can open cases by earning gems through the game but that car is only unlock able by cases which you
+  can earn through gems". So: the Tempesta comes only from cases, at Epic; those cases open with gems earned by playing.
+- **How it stays within "never sell power":** gems are one currency, but bought gems must never reach the Tempesta. The
+  wallet keeps earned and bought gems apart in its ledger; the case that can hold the Tempesta opens with earned gems
+  only, has its own odds and guarantee counter shown before opening, and is never sold or bought directly. Gem cases
+  bought with real money hold Tempesta cosmetics only. Credits no longer buy the Tempesta; owners keep theirs.
+- Depends on round 8's cases and gem ledger (in the paused integration) being merged.
+
+### Earlier notes (before the owner's choice)
+
 
 - Today the Tempesta is bought with 30,000 earned credits at level 5 (`src/game/cars.ts`), not miles.
 - The case tiers (ChatGPT's round 8, not yet merged; in the paused integration): common, rare, epic, ultra, so
