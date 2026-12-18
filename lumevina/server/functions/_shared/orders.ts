@@ -8,6 +8,7 @@
 
 // deno-lint-ignore-file no-explicit-any
 import { issueGift } from "./gifts.ts";
+import { bonusReceiptNote, emailHolidayBonus, issueHolidayBonus } from "./holiday-gift.ts";
 import { consultPaid, isConsultItem } from "./consults.ts";
 import { esc, infoBox, money, page, sendEmail } from "./mail.ts";
 import { pickupBlock, shortLabel } from "./pickup.ts";
@@ -125,6 +126,20 @@ export async function fulfillOrder(db: any, session: any): Promise<string> {
       }
     } catch (e) { console.error("gift", e); }
   }
+  // Holiday sale (Dec 18–24 2026): $200+ of certificates bought online earns the BUYER a separate $25 bonus, emailed on its own
+  let bonusNote = "";
+  try {
+    const bonus = await issueHolidayBonus(db, {
+      buyerEmail: order.email, paymentIntent: pi, orderId: id, studio: order.source === "studio",
+      giftCents: (order.gifts ?? []).reduce((s: number, g: any) => s + (Number(g.amount_cents) || 0), 0),
+      placedAt: order.created_at ? Date.parse(order.created_at) : undefined,
+    });
+    if (bonus) {
+      if (bonus.fresh) await emailHolidayBonus(bonus.card, name).then((ok) => ok && db.from("gift_cards").update({ delivered_at: new Date().toISOString() }).eq("code", bonus.card.code));
+      bonusNote = bonusReceiptNote(order.email);
+      codes.push(bonus.card.code);   // after the certificates' own codes, so the receipt's per-certificate lines still line up
+    }
+  } catch (e) { console.error("holiday bonus", e); }
   if (codes.length) await db.from("orders").update({ gift_codes: codes }).eq("id", id);
 
   // the Personalized Skin Consultation: its row, the client's "what happens next", Evelyn's phone
@@ -176,6 +191,7 @@ export async function fulfillOrder(db: any, session: any): Promise<string> {
     `<p style="margin:0">We'll email you as soon as your order is ready at the front desk.</p>`)) : "";
   await sendEmail(order.email, studio ? "Your Lumevina Aesthetics Spa receipt" : `Your Lumevina Aesthetics Spa order ${order.ref}`, page(`Thank you${name ? ", " + name.split(" ")[0] : ""}!`,
     `<p style="margin:0 0 14px;font-size:13px;letter-spacing:.04em;color:#6B625A">Order number <strong style="color:#171717">${esc(order.ref)}</strong></p>` + table + pickup +
+    (bonusNote ? `<p style="font-size:15px;line-height:1.55;margin:18px 0 0;padding:12px 14px;background:#F2E2D9;border-radius:12px">${esc(bonusNote)}</p>` : "") +
     (next || track ? `<p style="font-size:15px;line-height:1.55;margin:18px 0 0">${esc(next)}${next ? " " : ""}${track.trim()}</p>` : "") + again));
 
   // Glow Points on full-price skincare and treatments (not gift certificates, shipping or tax; none when the
@@ -194,7 +210,7 @@ export async function fulfillOrder(db: any, session: any): Promise<string> {
   if (!studio) await notifyOwner(db, {
     kind: order.gifts.length && !order.items.length ? "gift" : "order",
     title: `New order ${order.ref}: ${money(total)}`,
-    body: `${name || order.email}: ${what}. ${dropped.length ? "Drop ship: order " + dropped.map((i: any) => i.qty + " × " + i.name).join(", ") + " from the supplier. " : ""}${order.delivery === "ship" ? "Ship by " + new Date(shipBy()).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) + "." : order.delivery === "pickup" ? "Pickup at the front desk: " + (shortLabel(order.pickup_day, order.pickup_window) || "time to set") + "." : ""}${zipNote(session, address)}`,
+    body: `${name || order.email}: ${what}.${bonusNote ? " Holiday bonus: a $25 bonus was emailed to the buyer." : ""} ${dropped.length ? "Drop ship: order " + dropped.map((i: any) => i.qty + " × " + i.name).join(", ") + " from the supplier. " : ""}${order.delivery === "ship" ? "Ship by " + new Date(shipBy()).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) + "." : order.delivery === "pickup" ? "Pickup at the front desk: " + (shortLabel(order.pickup_day, order.pickup_window) || "time to set") + "." : ""}${zipNote(session, address)}`,
     url: "dashboard.html#orders-card", email: true,
   });
   if (studio) await notifyOwner(db, { kind: "order", email: true, url: "dashboard.html#orders",

@@ -198,7 +198,7 @@
     if (!(Number(bill) > 0)) return Promise.resolve({ ok: false, reason: "nothing_due" });
     if (LIVE) {
       return call({ action: "redeem", code: norm(code), bill_cents: cents(bill), note: opts.note || null,
-        where: opts.where || "studio" }, opts.studioKey)
+        where: opts.where || "studio", facial_full_price: opts.facialFullPrice === true }, opts.studioKey)
         .then(function (r) { return { ok: true, applied: r.applied, pay: r.pay, balance: r.balance, status: r.status }; })
         .catch(function (e) { return { ok: false, reason: e.reason || "failed" }; });
     }

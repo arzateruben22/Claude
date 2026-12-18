@@ -27,6 +27,7 @@ import { esc, money, page, sendEmail } from "./mail.ts";
 import { notifyOwner } from "./notify.ts";
 import { sendSMS } from "./sms.ts";
 import { getContact, norm, upsertContact } from "./contacts.ts";
+import { closeHolidayBonus } from "./holiday-gift.ts";
 import { addPoints, BIRTHDAY_BASE, BIRTHDAY_FACIAL, birthdayAvailable, earn, REFERRAL_OFF_CENTS, useReward, WELCOME_CENTS, WELCOME_MIN_CENTS, welcomeAvailable } from "./points.ts";
 import { BANK_CAP, covers, excluded, extrasFor, isLive, memberFor, PLANS } from "./membership.ts";
 import { chargeOnFile, stripe } from "./stripe.ts";
@@ -243,6 +244,7 @@ export async function confirmBooking(db: any, bookingId: string, pay: { customer
   if (b.gift_code && b.gift_applied_cents > 0) {
     const { error } = await db.rpc("redeem_gift", { p_code: b.gift_code, p_bill_cents: b.gift_applied_cents, p_where: "online", p_note: `Booking ${b.id}`, p_booking: b.id });
     if (error) console.error("gift", error);
+    else await closeHolidayBonus(db, b.gift_code);   // the holiday $25 bonus is single use, whatever part of it the booking took
   }
   // points: what they spent, then what the deposit earns
   if (b.points_redeemed > 0) await addPoints(db, email, -b.points_redeemed, "Used on a deposit", { booking_id: b.id });
