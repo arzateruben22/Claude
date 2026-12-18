@@ -563,7 +563,7 @@
   };
   /* a time Evelyn blocked out in the dashboard */
   var overlapsBlock = function (dayKey, start, dur) {
-    return !!H && H.blocksFor(dayKey).some(function (b) { return start < b[1] && start + dur > b[0]; });
+    return !!H && (H.allBlocksFor || H.blocksFor)(dayKey).some(function (b) { return start < b[1] && start + dur > b[0]; });
   };
 
   /* a session block fits if the day is open, every cell is free,

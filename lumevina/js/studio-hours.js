@@ -81,6 +81,27 @@
     H.addBlockMany(open, a, b);
   });
 
+  /* a long block (Dec 18 2026): any start and end, or no end date. The website only stops offering those times, inside the
+     booking window it already has; nothing about it shows on the calendar. */
+  var sFd = $(".hc-s-fd"), sFt = $(".hc-s-ft"), sTd = $(".hc-s-td"), sTt = $(".hc-s-tt"), sOpen = $(".hc-s-open"), sBtn = $(".hc-span-btn");
+  var stampNice = function (v) {
+    var p = H.stampParts(v);
+    return p ? H.dateOf(p.day).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) + ", " + H.fmt(p.min) : "";
+  };
+  if (sFd) {
+    sFd.value = today;
+    var syncOpen = function () { sTd.disabled = sTt.disabled = sOpen.checked; };
+    sOpen.addEventListener("change", syncOpen); syncOpen();
+    sBtn.addEventListener("click", function () {
+      if (!sFd.value) return say("Pick the start date.");
+      if (!sOpen.checked && !sTd.value) return say("Pick the end date, or tick No end date.");
+      var from = sFd.value + "T" + (sFt.value || "00:00").slice(0, 5), to = sOpen.checked ? null : sTd.value + "T" + (sTt.value || "23:55").slice(0, 5);
+      if (!H.addSpan(from, to)) return say("The end has to be after the start (and you can keep up to 60 long blocks).");
+      note = "Blocked " + stampNice(from) + (to ? " to " + stampNice(to) : ", no end date") + ". The website stops offering those times. Appointments already booked stay.";
+      sOpen.checked = false; syncOpen(); sTd.value = "";
+    });
+  }
+
   var paintList = function () {
     var ul = $(".hc-list");
     ul.textContent = "";
@@ -105,6 +126,10 @@
       d.list.forEach(function (r, i) {
         items.push({ k: d.key + hhmm(r[0]), t: nice(d.key) + " · blocked " + H.fmt(r[0]) + "–" + H.fmt(r[1]), undo: function () { note = ""; H.removeBlock(d.key, i); } });
       });
+    });
+    var nowStamp = (function () { var d = new Date(); return H.keyOf(d) + "T" + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); })();
+    H.spans().filter(function (sp) { return !sp.to || sp.to >= nowStamp; }).forEach(function (sp) {
+      items.push({ k: sp.from, t: stampNice(sp.from) + " → " + (sp.to ? stampNice(sp.to) : "no end date") + " · blocked", undo: function () { note = ""; H.removeSpan(sp.id); } });
     });
     items.sort(function (a, b) { return a.k < b.k ? -1 : 1; });
     if (!items.length) { ul.appendChild(el("li", "", "Nothing closed or blocked coming up.")); return; }
@@ -152,7 +177,7 @@
     var first = new Date(month.getFullYear(), month.getMonth(), 1), days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
     for (var i = 0; i < first.getDay(); i++) grid.appendChild(el("span"));
     for (var d = 1; d <= days; d++) {
-      var key = H.keyOf(new Date(month.getFullYear(), month.getMonth(), d)), closed = !H.hoursFor(key), blocked = H.blocksFor(key).length, on = isPicked(key);
+      var key = H.keyOf(new Date(month.getFullYear(), month.getMonth(), d)), closed = !H.hoursFor(key), blocked = H.allBlocksFor(key).length, on = isPicked(key);
       var b = el("button", "apc-day" + (key === today ? " is-today" : "") + (on ? " is-on" : "") + (closed ? " is-closed" : "") + (key < today ? " is-past" : ""));
       b.type = "button"; b.dataset.day = key;
       b.setAttribute("aria-pressed", String(on));

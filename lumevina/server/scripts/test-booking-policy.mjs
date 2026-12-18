@@ -457,6 +457,36 @@ await test("no HSA/FSA block on a receipt without eligible items", async () => {
   assert.doesNotMatch(receipt().text, /HSA/);
 });
 
+console.log("\nLong blocks (Dec 18 2026): any dates and times, or no end date");
+const HRS = await import("../functions/_shared/hours.ts");
+await test("a long block is kept; a malformed one, or one that ends before it starts, is dropped", async () => {
+  const h = HRS.cleanHours({ spans: [{ id: "a1", from: "2026-12-18T15:20", to: "2029-05-30T15:50" }, { id: "b2", from: "2026-12-20T09:00", to: null },
+    { id: "bad", from: "tomorrow", to: null }, { id: "back", from: "2026-12-20T09:00", to: "2026-12-19T09:00" }] });
+  assert.deepEqual(h.spans.map((s) => s.id), ["a1", "b2"]);
+});
+await test("no end date: every time from the start on is refused, any date, any hour", async () => {
+  const h = HRS.cleanHours({ spans: [{ id: "x", from: "2026-12-18T15:20", to: null }] });
+  assert.equal(HRS.fitsHours(h, "2026-12-16", 780, 60), true);          // a Wednesday before it starts
+  assert.equal(HRS.fitsHours(h, "2026-12-23", 780, 60), false);         // a Wednesday after
+  assert.equal(HRS.fitsHours(h, "2031-06-04", 780, 60), false);         // years later
+});
+await test("a stretch with an end: the first day from its time, the last day to its time, days between all day, then open again", async () => {
+  const h = HRS.cleanHours({ spans: [{ id: "x", from: "2026-12-16T15:00", to: "2026-12-24T13:00" }] });
+  assert.equal(HRS.fitsHours(h, "2026-12-16", 660, 60), true);          // Wed morning, before 3:00 PM
+  assert.equal(HRS.fitsHours(h, "2026-12-16", 900, 60), false);         // Wed 3:00 PM on
+  assert.equal(HRS.fitsHours(h, "2026-12-23", 720, 60), false);         // a whole day in between
+  assert.equal(HRS.fitsHours(h, "2026-12-24", 720, 60), false);         // last day, before 1:00 PM
+  assert.equal(HRS.fitsHours(h, "2026-12-24", 840, 60), true);          // last day, after it ends
+  assert.equal(HRS.fitsHours(h, "2026-12-30", 720, 60), true);          // open again
+});
+await test("the website and the booking function use the same long blocks", async () => {
+  fresh(booking(slots.inTime()));
+  globalThis.__db.tables.site_settings = [{ key: "hours", value: { spans: [{ id: "x", from: "2000-01-01T00:00", to: null }] } }];
+  const r = await call(bookHandler, { action: "create", services: ["lumevina-custom-facial"], name: "Sofia Ramirez", email: "new@example.com",
+    consent: { signature: "Sofia Ramirez", policies: true }, ...slots.inTime() });
+  assert.equal(r.j.reason, "hours", JSON.stringify(r.j));
+});
+
 console.error = quiet;
 console.log(`\n${passed} passed, ${failed} failed\n`);
 process.exit(failed ? 1 : 0);

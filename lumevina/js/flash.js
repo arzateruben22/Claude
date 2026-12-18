@@ -352,7 +352,7 @@
       if (!h) return "You're closed that day (" + name + "). Open it first in Your calendar, or pick another day.";
       if (slot < h.open || slot + dur > h.close) return "That's outside your hours on " + name + " (" + fmt(h.open) + " to " + fmt(h.close) + ") for a " + dur + "-minute treatment. Pick a time inside them.";
       if (h.lunch != null && slot < h.lunchEnd && slot + dur > h.lunch) return "That runs into your break on " + name + " (" + fmt(h.lunch) + " to " + fmt(h.lunchEnd) + ").";
-      if (H.blocksFor && H.blocksFor(dayKey).some(function (b) { return slot < b[1] && slot + dur > b[0]; })) return "You've blocked out part of that time in Your calendar.";
+      if ((H.allBlocksFor || H.blocksFor) && (H.allBlocksFor || H.blocksFor)(dayKey).some(function (b) { return slot < b[1] && slot + dur > b[0]; })) return "You've blocked out part of that time in Your calendar.";
       return "";
     };
     form.addEventListener("submit", function (e) {
