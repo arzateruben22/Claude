@@ -44,6 +44,7 @@ import { addVisitTip } from "../_shared/tips.ts";
 import { PLANS } from "../_shared/membership.ts";
 import { addBooking, removeBooking } from "../_shared/google.ts";
 import { esc, money, page, sendEmail } from "../_shared/mail.ts";
+import { holidayOf } from "../_shared/holiday-book.ts";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const clip = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
@@ -139,6 +140,8 @@ Deno.serve(async (req) => {
           from_glossgenius: c?.source === "glossgenius", cancel_kind: b.cancel_kind, fee_cents: b.fee_cents, fee_kind: b.fee_kind, fee_waived: !!b.fee_waived_at,
           balance_paid_cents: b.balance_paid_cents, tip_cents: b.tip_cents, checkout: b.checkout ? { method: b.checkout.method, charged_cents: b.checkout.charged_cents } : null,
           link_pending: !!b.checkout?.pending,
+          // the holiday sale (Dec 2026): the locked special and the Glow Premium gift to remember (_shared/holiday-book.ts)
+          holiday: holidayOf(b) ? { label: holidayOf(b)!.label, glow_gift: !!holidayOf(b)!.glow_gift, off_cents: holidayOf(b)!.special?.off_cents ?? 0 } : null,
         };
       }), features: { tap_app: true } });   // Checkout offers Tap to Pay only once this server understands it
     }

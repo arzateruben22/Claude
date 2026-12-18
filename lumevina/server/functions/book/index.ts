@@ -56,6 +56,8 @@ import { TOKEN as REQ_TOKEN, checkResponse, declineRequest, lastAnswers, openReq
 import {
   BOOK_LEAD_HOURS, CANCEL_HOURS, LATE_RATE, chargeFee, isLate, lateFeeCents, serviceCents, cancelBooking, confirmBooking, fmtWhen, hoursUntil, isSaturday, moveBlock, movesLeft, names, priceVisit, sendBookingMessage, site,
 } from "../_shared/bookings.ts";
+import { holidayOf } from "../_shared/holiday-book.ts";
+import { HOLIDAY, facialVisitOk } from "../_shared/holiday.ts";
 
 /** What Stripe's page says beside the button: the policy the client agrees to (the cancellation / rescheduling fee is charged automatically). */
 const POLICY_AT_PAYMENT = `Your card stays on file for this visit. Move or cancel up to 24 hours ahead and your deposit moves with you; an appointment can be moved once. Cancelling or rescheduling less than 24 hours ahead, or cancelling a Saturday appointment, charges 50% of the service price to this card automatically (your deposit counts toward it).`;
@@ -81,6 +83,7 @@ const view = (b: any) => ({
   name: b.guest_name, deposit_cents: b.deposit_cents, paid_cents: b.paid_cents ?? 0, total_cents: b.total_cents,
   member: !!b.membership_id, card: b.card_label ?? null, points_earned: b.points_earned ?? 0, reward: b.reward ?? null,
   cancel_kind: b.cancel_kind ?? null,
+  holiday: holidayOf(b) ? { label: holidayOf(b)!.label, glow_gift: !!holidayOf(b)!.glow_gift, month: HOLIDAY.facials.visitFrom.slice(0, 7) } : null,
   free_change: b.status === "held" && hoursUntil(b.date, b.start_min) >= CANCEL_HOURS && !isSaturday(b.date),
   saturday: isSaturday(b.date),
   moves_left: movesLeft(b), late: b.status === "held" && isLate(b),
@@ -178,6 +181,8 @@ async function handle(req: Request): Promise<Response> {
         services: Array.isArray(body.services) ? body.services.map(String) : [], date, start, email,
         signedIn: !!signedIn, flash: !!body.flash, offer: clip(body.offer, 40), refCode: body.ref_code, useMember: body.use_member !== false,
         reward: clip(body.reward, 20),
+        // the holiday sale (Dec 2026): the page says it showed the holiday price (holiday: true), or the server applies it when it qualifies
+        holiday: body.holiday === true ? "claim" : "auto",
       });
       if (!price.ok) return json({ reason: price.reason }, 400);
       // the half hour is the grid; only an opening's own exact time (a gap she opened at 1:15) may sit off it
@@ -197,7 +202,7 @@ async function handle(req: Request): Promise<Response> {
       const contact = await upsertContact(db, { email, name, phone: clip(body.phone, 40), sms_ok: !!body.sms_ok });
       let due = price.deposit_cents, points = 0, gift = 0, giftCode: string | null = null, credit = 0;
       // Glow Points are this visit's one reward: only when nothing else is on it (and up to half the deposit)
-      if (signedIn && Number(body.points) > 0 && due > 0 && !price.reward) {
+      if (signedIn && Number(body.points) > 0 && due > 0 && !price.reward && !price.holiday) {
         const use = await blocksUnder(db, email, Number(body.points), Math.floor(due / 2));
         points = use.points;
         due -= use.cents;
@@ -227,7 +232,8 @@ async function handle(req: Request): Promise<Response> {
       const m = price.covered ? price.member : null;
       const { data: b, error } = await db.from("bookings").insert({
         client_id: clientId, guest_name: name, guest_email: email, phone: clip(body.phone, 40) || null, sms_ok: !!body.sms_ok,
-        note: clip(body.note, 500) || null, consent: { signature: clip(body.consent?.signature, 200), signedAt: new Date().toISOString(), policiesAck: true, policy: { cancelHours: CANCEL_HOURS, lateRate: LATE_RATE } },
+        note: clip(body.note, 500) || null, consent: { signature: clip(body.consent?.signature, 200), signedAt: new Date().toISOString(), policiesAck: true, policy: { cancelHours: CANCEL_HOURS, lateRate: LATE_RATE },
+          ...(price.holiday ? { holiday: price.holiday } : {}) },   // the holiday special, locked into the booking (_shared/holiday-book.ts)
         date, start_min: start, dur_min: price.dur_min, pre_min: price.pre_min, post_min: price.post_min, services: price.services,
         total_cents: price.total_cents, deposit_cents: price.deposit_cents, points_redeemed: points,
         flash: price.flash, referral_code: price.referral, source: body.source === "app" ? "app" : "web",
@@ -331,6 +337,10 @@ async function handle(req: Request): Promise<Response> {
       if (!b) return json({ reason: "not_found" }, 404);
       const blocked = moveBlock(b, { acceptLate: body.accept_late === true });   // status, saturday, limit, or late (not accepted yet)
       if (blocked) return json({ reason: blocked, late_fee_cents: lateFeeCents(b) }, 409);
+      // a holiday special is for a January visit (Dec 2026): moving it out of January would keep the promo price on a visit it
+      // was never for, so it is refused with a clear message; a move within January keeps it, and a regular booking moved
+      // into January never gets it (a move never prices anything)
+      if (holidayOf(b)?.special && !facialVisitOk(String(body.date ?? ""))) return json({ reason: "holiday_month" }, 409);
       const lateMove = isLate(b);
       const date = String(body.date ?? ""), start = Math.round(Number(body.start_min));
       if (!DAY.test(date) || !(start >= 0 && start < 1440) || start % 30) return json({ reason: "time" }, 400);

@@ -19,6 +19,7 @@ import { covers, excluded, extrasFor, memberFor, PLANS } from "./membership.ts";
 import { fmtWhen, names } from "./bookings.ts";
 import { notifyOwner } from "./notify.ts";
 import { productTax, taxRate } from "./tax.ts";
+import { holidayOf, holidayOff } from "./holiday-book.ts";
 
 const FLASH_OFF = 0.10, REFERRAL_OFF_CENTS = 1500;
 
@@ -49,8 +50,13 @@ export async function quoteVisit(db: any, b: any, input: VisitInput) {
     const off = b.offer_id ? Math.min(svc, Number(b.offer_cents) || 0) : Math.round(svc * FLASH_OFF);
     if (off > 0) { lines.push({ label: b.offer_label ? `This week's opening, ${b.offer_label}` : "Flash opening, 10% off", cents: -off }); svc -= off; }
   }
+  // the holiday special (Dec 2026): the price locked into the booking when it was made, even after the sale ended or the menu
+  // changed. It is the visit's one promo, so nothing else is added on top (it was never given one when booking).
+  const holidayCents = holidayOff(b, services);
+  if (holidayCents > 0 && svc > 0) { const off = Math.min(svc, holidayCents); lines.push({ label: "Holiday special (price locked when you booked)", cents: -off }); svc -= off; }
+  const holidayOn = holidayCents > 0;
   // the member's 15% is the visit's one discount: not with a flash time or another reward
-  const memberExtras = !!coveredId && !b.flash && (b.reward === "member" || b.reward == null);
+  const memberExtras = !!coveredId && !b.flash && !holidayOn && (b.reward === "member" || b.reward == null);
   // the memberships' 15% on the rest of the visit (Glow Premium's upgrades are in its facial), never on ProCell or a medium-depth peel
   const procell = services.filter((id: string) => excluded(id)).reduce((a: number, id: string) => a + (CATALOG[id]?.price_cents ?? 0), 0);
   let extrasOn = false;
@@ -80,7 +86,7 @@ export async function quoteVisit(db: any, b: any, input: VisitInput) {
       shelf += r.price_cents * qty;
     }
     // the member skincare discount counts as a discount too: only when nothing else is on this visit
-    if (rate && shelf && !b.flash && !b.referral_code && (b.reward == null || b.reward === "member") && !(Number(input.discount_cents) > 0) && !(Number(input.points) > 0)) {
+    if (rate && shelf && !b.flash && !holidayOn && !b.referral_code && (b.reward == null || b.reward === "member") && !(Number(input.discount_cents) > 0) && !(Number(input.points) > 0)) {
       const off = Math.round(shelf * rate); lines.push({ label: `Member ${Math.round(rate * 100)}% off skincare`, cents: -off }); shelf -= off; memberShelf = true;
     }
   }
@@ -90,6 +96,7 @@ export async function quoteVisit(db: any, b: any, input: VisitInput) {
      price, a friend's code, the welcome reward, the birthday treat or the member 15%), a discount typed at checkout isn't
      added on top; the quote says which one is already on, and Studio shows it. */
   const onVisit = b.flash ? (b.offer_label ? `This week's opening, ${b.offer_label}` : "the flash opening price")
+    : holidayOn ? "the holiday special"
     : b.referral_code ? `a friend's code (${b.referral_code})` : b.reward === "welcome" && b.reward_cents > 0 ? "the welcome reward"
     : b.reward === "birthday" && b.reward_cents > 0 ? "the birthday treat" : extrasOn ? "the member 15% off" : "";
   const asked = Math.max(0, Math.round(Number(input.discount_cents) || 0));
@@ -119,7 +126,7 @@ export async function quoteVisit(db: any, b: any, input: VisitInput) {
   // Glow Points, in blocks of 100 ($5; points from before Nov 30 2026 still $10), only when no
   // other reward or promo is on this visit (one per transaction)
   let points = 0;
-  const promo = !!(b.flash || b.referral_code || (b.reward && b.reward !== "points") || discount || memberExtras || memberShelf);
+  const promo = !!(b.flash || holidayOn || b.referral_code || (b.reward && b.reward !== "points") || discount || memberExtras || memberShelf);
   if (Number(input.points) > 0 && due > 0 && !promo) {
     const use = await blocksUnder(db, email, Number(input.points), due);
     points = use.points;

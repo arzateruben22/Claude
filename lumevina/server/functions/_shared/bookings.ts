@@ -32,18 +32,21 @@ import { BANK_CAP, covers, excluded, extrasFor, isLive, memberFor, PLANS } from 
 import { chargeOnFile, stripe } from "./stripe.ts";
 import { buffersFor, depositCents, loadServiceSettings } from "./service-settings.ts";
 import { checkOffer, offerCents, offerLabel } from "./openings.ts";
+// Holiday sale (Dec 2026): the facial specials on a booking. Rules in ./holiday.ts, storage and wording in ./holiday-book.ts.
+import { cancelledToRebook, holidayLine, holidayOff, holidayPlan, holidayOf, type HolidayRecord } from "./holiday-book.ts";
+import { laDay } from "./holiday.ts";
 
 export const TZ = "America/Los_Angeles";
 /** Her policy: a late cancellation or move is 50% of the service price; a no-show is 100% (Dec 3, 2026). */
 export const LATE_RATE = 0.5;
 export const NO_SHOW_RATE = 1;
 /** The service price of a booking (the menu's price for each service on it). */
-export const serviceCents = (b: { services: string[] }) => (b.services ?? []).reduce((a, id) => a + (CATALOG[id]?.price_cents ?? 0), 0);
+export const serviceCents = (b: { services: string[]; consent?: any }) => (b.services ?? []).reduce((a, id) => a + (CATALOG[id]?.price_cents ?? 0), 0) - holidayOff(b);   // a holiday special keeps its locked price (late and no-show fees follow what they pay)
 /** What's charged to the card for a late change or a no-show: 50% of the service, less a deposit already kept. */
-export const lateFeeCents = (b: { services: string[]; paid_cents?: number | null }) =>
+export const lateFeeCents = (b: { services: string[]; paid_cents?: number | null; consent?: any }) =>
   Math.max(0, Math.round(serviceCents(b) * LATE_RATE) - (b.paid_cents ?? 0));
 /** A no-show: 100% of the service, less a deposit already kept. */
-export const noShowFeeCents = (b: { services: string[]; paid_cents?: number | null }) =>
+export const noShowFeeCents = (b: { services: string[]; paid_cents?: number | null; consent?: any }) =>
   Math.max(0, Math.round(serviceCents(b) * NO_SHOW_RATE) - (b.paid_cents ?? 0));
 export const CANCEL_HOURS = 24;
 /** Her policy: a client can move a booking online once. */
@@ -97,6 +100,7 @@ export type Priced = {
   flash: boolean; referral: string | null; member: any | null; covered: string | null; covered_cents: number; extras_off_cents: number;
   reward: "flash" | "referral" | "welcome" | "birthday" | "member" | null; reward_cents: number;
   offer: { id: string; label: string; cents: number } | null;
+  holiday: HolidayRecord | null;   // the holiday sale's special on this booking (stored in consent.holiday); null when none
 } | { ok: false; reason: string };
 
 /**
@@ -109,7 +113,7 @@ export type Priced = {
  * the deposit are the other choice, so book/index.ts only takes them when this
  * returns no reward.
  */
-export async function priceVisit(db: any, o: { services: string[]; date: string; start: number; email: string; signedIn: boolean; flash?: boolean; offer?: string; refCode?: string; useMember?: boolean; reward?: string }): Promise<Priced> {
+export async function priceVisit(db: any, o: { services: string[]; date: string; start: number; email: string; signedIn: boolean; flash?: boolean; offer?: string; refCode?: string; useMember?: boolean; reward?: string; holiday?: "auto" | "claim"; at?: number }): Promise<Priced> {
   const services = o.services.filter((id, i) => o.services.indexOf(id) === i).slice(0, 6);
   if (!services.length) return { ok: false, reason: "services" };
   let list = 0, dur = 0, deposit = 0, procellDeposit = 0, procellCents = 0;
@@ -131,9 +135,23 @@ export async function priceVisit(db: any, o: { services: string[]; date: string;
   const covered = coveredId ? CATALOG[coveredId].price_cents : 0;
   let total = list - covered;
 
+  // ── HOLIDAY SALE (Dec 2026, ./holiday.ts): a NEW online booking made Dec 18–24 for a visit Jan 1–31 2027 ────────────────────
+  // Only the website's own booking sends o.holiday ("auto": apply it when it qualifies; "claim": the page showed the holiday
+  // price, so refuse with a reason instead of quietly charging the regular one). Studio-made bookings never send it.
+  // It is the booking's ONE promo: it does not stack with a flash opening, a membership facial or its 15%, a friend's code, the
+  // welcome reward, the birthday treat or Glow Points, and a client who picked one of those by hand gets that instead.
+  let holiday: HolidayRecord | null = null, holidayOffCents = 0;
+  if (o.holiday) {
+    const plan = holidayPlan(services, o.date, laDay(o.at), o.at);
+    const pickedOther = ["welcome", "referral", "birthday", "points"].includes(String(o.reward ?? "")) || !!o.offer;
+    const why = !plan ? "holiday" : coveredId ? "holiday_member" : pickedOther ? "holiday_stack" : (await cancelledToRebook(db, norm(o.email))) ? "holiday_rebook" : "";
+    if (plan && !why) { holiday = plan.record; holidayOffCents = plan.off_cents; total -= holidayOffCents; }
+    else if (o.holiday === "claim") return { ok: false, reason: why || "holiday" };
+  }
+
   // one of the Last-Minute Openings (_shared/openings.ts): its own incentive, checked here, never trusted from the page
   let flash = false, offer: { id: string; label: string; cents: number } | null = null;
-  if (o.offer) {
+  if (o.offer && !holiday) {
     const chk = await checkOffer(db, String(o.offer), o.date, o.start, services, o.email);
     // an opening the page showed that can't be used now (just booked, taken down, or for the other kind of client) is refused,
     // never quietly booked at the regular price after the client saw the flash price
@@ -151,13 +169,13 @@ export async function priceVisit(db: any, o: { services: string[]; date: string;
   // a member's 15% off the rest of the visit counts as the visit's one discount: it applies
   // unless a flash time or another reward was picked instead (Evelyn, Nov 30: nothing combines)
   const want0 = String(o.reward ?? "");
-  const extras = coveredId && !flash && (want0 === "" || want0 === "member") ? Math.round(Math.max(0, total - procellCents) * extrasFor(m)) : 0;
+  const extras = coveredId && !flash && !holiday && (want0 === "" || want0 === "member") ? Math.round(Math.max(0, total - procellCents) * extrasFor(m)) : 0;
   total -= extras;
 
   // one reward (a flash time already is the visit's promo)
   let referral: string | null = null, reward: "flash" | "referral" | "welcome" | "birthday" | "member" | null = flash ? "flash" : extras ? "member" : null, rewardCents = extras;
   const want = String(o.reward ?? "");
-  if (!flash && !extras && o.signedIn && want !== "points" && want !== "none") {
+  if (!flash && !extras && !holiday && o.signedIn && want !== "points" && want !== "none") {
     const c = await getContact(db, o.email);
     const code = String(o.refCode ?? "").trim().toUpperCase();
     if ((want === "referral" || !want) && /^GLOW-[A-Z0-9]{4}$/.test(code) && services.some((id) => FACIALS.includes(id) && id !== coveredId)) {
@@ -179,7 +197,7 @@ export async function priceVisit(db: any, o: { services: string[]; date: string;
     ok: true, services, dur_min: dur, pre_min: buf.pre, post_min: buf.post, list_cents: list, total_cents: total,
     deposit_cents: memberNow ? Math.min(procellDeposit, total) : Math.min(deposit, total),
     flash, referral, member: m, covered: coveredId, covered_cents: covered, extras_off_cents: extras,
-    reward, reward_cents: rewardCents, offer,
+    reward, reward_cents: rewardCents, offer, holiday,
   };
 }
 
@@ -239,7 +257,7 @@ export async function confirmBooking(db: any, bookingId: string, pay: { customer
   // her calendar (GlossGenius reads it), never blocking the rest
   try {
     const eventId = await addBooking({ id: b.id, date: b.date, start_min: b.start_min, dur_min: b.dur_min,
-      title: `${names(b.services)} · ${b.guest_name || email}`, note: [b.phone, b.note].filter(Boolean).join("\n") });
+      title: `${names(b.services)} · ${b.guest_name || email}`, note: [b.phone, b.note, holidayOf(b) ? `HOLIDAY: ${holidayOf(b)!.label}` : ""].filter(Boolean).join("\n") });
     if (eventId) await db.from("bookings").update({ google_event_id: eventId }).eq("id", b.id);
   } catch (e) { console.error("google", String(e)); }
 
@@ -248,8 +266,8 @@ export async function confirmBooking(db: any, bookingId: string, pay: { customer
   /* Dec 9 2026: by email too, so she hears about every booking even with phone alerts off */
   if (!opts.quiet) await notifyOwner(db, {
     kind: "booking", url: "dashboard.html#appointments", email: true,
-    title: `New booking: ${b.guest_name || email}`,
-    body: `${names(b.services)}, ${fmtWhen(b.date, b.start_min)}.` + (b.membership_id ? " Membership facial." : b.paid_cents ? ` Deposit ${money(b.paid_cents)}.` : "") + (b.note ? `\n“${b.note}”` : "") +
+    title: `New booking: ${b.guest_name || email}${holidayOf(b) ? " · HOLIDAY" : ""}`,
+    body: `${names(b.services)}, ${fmtWhen(b.date, b.start_min)}.` + (holidayOf(b) ? `\n${holidayOf(b)!.label}${holidayOf(b)!.glow_gift ? ". 🎁 Remember the free skincare gift." : "."}` : "") + (b.membership_id ? " Membership facial." : b.paid_cents ? ` Deposit ${money(b.paid_cents)}.` : "") + (b.note ? `\n“${b.note}”` : "") +
       "\n" + [email, b.phone].filter(Boolean).join(" · "),
   }).catch((e) => console.error("notify", e));
   return { ok: true as const, booking: full, points: got };
@@ -395,6 +413,7 @@ export async function sendBookingMessage(db: any, b: any, kind: "confirmed" | "r
   const { data: form } = await db.from("intake_forms").select("email").eq("email", email).maybeSingle();
   const details = `<table style="width:100%;border-collapse:collapse;margin:8px 0 4px">` +
     row("When", esc(when)) + row("Treatment", esc(svc)) +
+    (holidayOf(b) ? row("Holiday", esc(holidayLine(b))) : "") +   // the holiday sale (Dec 2026): the locked price and what is due at the visit
     row("Where", esc(address || "Lumevina Aesthetics Spa, Woodland Hills") + (address ? "" : "<br><span style=\"font-size:13px;color:#6B625A\">The address is in your booking text from me.</span>")) +
     (b.membership_id ? row("Paid", "Your membership facial") : b.paid_cents ? row("Deposit paid", esc(money(b.paid_cents)) + " (it goes toward your total)") : "") +
     (b.card_label ? row("Card on file", esc(b.card_label) + "<br><span style=\"font-size:13px;color:#6B625A\">Nothing is charged to it unless you choose to pay with it, or for a cancellation or reschedule less than 24 hours ahead (50% of the service price, charged automatically) or a no-show (100% of the service price).</span>") : "") +
