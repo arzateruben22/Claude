@@ -467,7 +467,7 @@
     for (var i = 0; i < first.getDay(); i++) grid.appendChild(document.createElement("span"));
     for (var d = 1; d <= days; d++) {
       var key = dayKey(new Date(calMonth.getFullYear(), calMonth.getMonth(), d)), n = held(key).length;
-      var closed = H && !H.hoursFor(key), blocked = H && H.blocksFor(key).length;
+      var closed = H && !H.hoursFor(key), blocked = H && (H.allBlocksFor || H.blocksFor)(key).length;
       var why = closed ? noteOf(key, "day") : blocked ? H.blocksFor(key).map(function (x) { return noteOf(key, x[0] + "-" + x[1]); }).filter(Boolean)[0] || "" : "";
       var b = document.createElement("button");
       b.type = "button"; b.className = "apc-day" + (key === today ? " is-today" : "") + (key === calDay ? " is-on" : "") + (closed ? " is-closed" : "") + (key < today ? " is-past" : "");
@@ -489,6 +489,11 @@
     var info = document.createElement("p"); info.className = "apc-hint";
     info.textContent = hrs ? "Open " + H.fmt(hrs.open) + "–" + H.fmt(hrs.close) : "Closed: clients can't book this day online.";
     box.appendChild(info);
+    if (H && H.spanBlocksFor && H.spanBlocksFor(calDay).length) {
+      var longNote = document.createElement("p"); longNote.className = "apc-hint";
+      longNote.textContent = "A long block covers " + H.spanBlocksFor(calDay).map(function (x) { return x[0] === 0 && x[1] === 1440 ? "the whole day" : H.fmt(x[0]) + "–" + (x[1] === 1440 ? "end of day" : H.fmt(x[1])); }).join(", ") + ". Open it again from Hours, days off & blocked times.";
+      box.appendChild(longNote);
+    }
     /* who's booked */
     var list = held(calDay);
     if (!list.length) { var none = document.createElement("p"); none.className = "apc-hint"; none.textContent = "No appointments."; box.appendChild(none); }

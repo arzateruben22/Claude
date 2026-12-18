@@ -7,6 +7,9 @@
  *   off     single dates she's away (a holiday, a trip, a sick day)
  *   extra   single dates she opens that are normally closed
  *   blocks  times blocked out inside an open day (an errand, a class)
+ *   spans   (Dec 18 2026) one long block from a date and time to a date and time, or with no end at all, any length
+ *           ({ id, from: "2026-12-18T15:20", to: "2029-05-30T15:50" | null }). Studio time. It only makes those times
+ *           unavailable inside the booking window the website already has; nothing about it is shown on the calendar.
  *
  * Times are minutes after midnight: 8:00 AM is 480, 6:00 PM is 1080.
  *
@@ -40,6 +43,12 @@
       (h.lunch == null || (h.lunchEnd > h.lunch && h.lunch >= h.open && h.lunchEnd <= h.close));
   };
 
+  /* "2026-12-18T15:20" → the day and the minutes after midnight */
+  var stampParts = function (v) {
+    var m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})$/.exec(String(v || ""));
+    return m ? { day: m[1], min: +m[2] * 60 + +m[3] } : null;
+  };
+
   var read = function () {
     var s = null;
     try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* private mode */ }
@@ -52,6 +61,7 @@
       off: s.off && typeof s.off === "object" ? s.off : {},
       extra: s.extra && typeof s.extra === "object" ? s.extra : {},
       blocks: s.blocks && typeof s.blocks === "object" ? s.blocks : {},
+      spans: Array.isArray(s.spans) ? s.spans.filter(function (x) { return x && stampParts(x.from) && (x.to == null || stampParts(x.to)); }) : [],
       at: s.at || null
     };
   };
@@ -65,7 +75,7 @@
   var readRaw = function () { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
   var sync = window.LumevinaSync ? window.LumevinaSync({
     key: KEY, row: "hours", read: readRaw,
-    body: function (s) { return { action: "hours_set", value: { week: s.week, off: s.off, extra: s.extra, blocks: s.blocks } }; },
+    body: function (s) { return { action: "hours_set", value: { week: s.week, off: s.off, extra: s.extra, blocks: s.blocks, spans: s.spans } }; },
     onLoad: function (v) { v.at = new Date().toISOString(); try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* private mode */ } listeners.forEach(function (fn) { fn(); }); },
     onStatus: function (st) { saveStatus = st; listeners.forEach(function (fn) { fn(); }); }
   }) : null;
@@ -109,6 +119,21 @@
     var b = read().blocks[keyOf(asDate(d))];
     return Array.isArray(b) ? b.filter(function (x) { return x && x[1] > x[0]; }) : [];
   };
+
+  /* the long blocks (spans) as [start, end] minutes on one date: the first day from its start time, the last day to its
+     end time, every day between all day; no end date means it never stops */
+  var spanBlocksFor = function (d) {
+    var key = keyOf(asDate(d)), out = [];
+    read().spans.forEach(function (sp) {
+      var a = stampParts(sp.from), z = sp.to ? stampParts(sp.to) : null;
+      if (!a || key < a.day || (z && key > z.day)) return;
+      var from = key === a.day ? a.min : 0, to = z && key === z.day ? z.min : 1440;
+      if (to > from) out.push([from, to]);
+    });
+    return out;
+  };
+  /* everything that keeps a time from being booked: her blocks on the day and any long block over it */
+  var allBlocksFor = function (d) { return blocksFor(d).concat(spanBlocksFor(d)); };
 
   var fmt = function (mins) {
     var h = Math.floor(mins / 60), m = mins % 60;
@@ -204,6 +229,22 @@
     });
     write(s);
   };
+  /* a long block: from "YYYY-MM-DDTHH:MM" to the same, or null for no end date */
+  var addSpan = function (from, to) {
+    var a = stampParts(from), z = to ? stampParts(to) : null;
+    if (!a || (to && !z) || (z && (z.day + pad(Math.floor(z.min / 60)) + pad(z.min % 60)) <= (a.day + pad(Math.floor(a.min / 60)) + pad(a.min % 60)))) return false;
+    var s = read();
+    if (s.spans.length >= 60) return false;
+    s.spans.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), from: from, to: to || null });
+    s.spans.sort(function (x, y) { return x.from < y.from ? -1 : 1; });
+    write(s);
+    return true;
+  };
+  var removeSpan = function (id) {
+    var s = read();
+    s.spans = s.spans.filter(function (x) { return x.id !== id; });
+    write(s);
+  };
   var removeBlock = function (d, index) {
     var s = read(), key = keyOf(asDate(d));
     if (!Array.isArray(s.blocks[key])) return;
@@ -218,7 +259,8 @@
 
   window.LumevinaHours = {
     STANDARD: copy(STANDARD), DAY_NAMES: DAY_NAMES,
-    hoursFor: hoursFor, isExtra: isExtra, isOff: isOff, blocksFor: blocksFor,
+    hoursFor: hoursFor, isExtra: isExtra, isOff: isOff, blocksFor: blocksFor, spanBlocksFor: spanBlocksFor, allBlocksFor: allBlocksFor,
+    spans: function () { return read().spans.slice(); }, addSpan: addSpan, removeSpan: removeSpan, stampParts: stampParts,
     week: function () { return read().week; },
     /* upcoming days off and blocked times, for the dashboard's list */
     offDays: function () { return Object.keys(read().off).sort(); },
