@@ -27,7 +27,7 @@
   <link rel="preload" href="fonts/jost-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/styles.css?v=20261218holc">
   <link rel="stylesheet" href="css/blueprint.css?v=20261209look">
-  <link rel="stylesheet" href="css/holiday.css?v=20261218holc">
+  <link rel="stylesheet" href="css/holiday.css?v=20261218hold">
   <!-- what's switched on, and where clients book: one file to change (js/site-config.js) -->
   <script src="js/site-config.js?v=20261207z"></script>
 </head>
@@ -149,32 +149,60 @@
         </header>
         <div class="hol-grid">
           <article class="hol-card" data-promo="skincare" hidden>
-            <p class="hol-when"><span data-hol="skincare-when"></span></p>
+            <p class="hol-when" data-hol="skincare-when"></p>
             <h3 class="hol-name">Holiday Skincare Sale</h3>
             <p class="hol-big"><span data-hol="skincare-pct"></span> off all skincare</p>
-            <p class="hol-line"><strong data-hol="skincare-big-pct"></strong> off your entire skincare order at <span data-hol="skincare-big-at"></span> or more. The 25% replaces the 20%; they never combine.</p>
-            <p class="hol-line hol-examples" data-hol="skincare-examples"></p>
-            <p class="hol-note">No code needed: the right discount applies at checkout. Shipped or picked up at the studio. Members receive this sale price instead of their regular 10% skincare discount.</p>
+            <p class="hol-line"><span data-hol="skincare-big-pct"></span> off orders of <span data-hol="skincare-big-at"></span> or more</p>
             <a class="hol-cta" href="#shop">Shop Skincare <span aria-hidden="true">&rarr;</span></a>
+            <details class="hol-more">
+              <summary>Details</summary>
+              <ul>
+                <li>Applied automatically at checkout, no code needed.</li>
+                <li>Once your skincare reaches <span data-hol="skincare-big-at"></span> (before tax and shipping), <span data-hol="skincare-big-pct"></span> off applies to your entire skincare order. It replaces the 20%; the two never combine.</li>
+                <li data-hol="skincare-examples"></li>
+                <li>For shipping and studio pickup. Members receive the sale price instead of their regular 10% skincare discount.</li>
+                <li data-hol="skincare-ends"></li>
+              </ul>
+            </details>
           </article>
           <article class="hol-card" data-promo="facials" hidden>
-            <p class="hol-when"><span data-hol="facials-when"></span></p>
+            <p class="hol-when" data-hol="facials-when"></p>
             <h3 class="hol-name">Facial &amp; Acne Treatment Specials</h3>
             <ul class="hol-prices" data-hol="facials-list"></ul>
-            <p class="hol-line"><span data-hol="glow-gift"></span></p>
-            <p class="hol-note">Available to new and returning clients on new bookings made December 18–31, for appointments through January 31, 2027. Existing appointments cannot be modified to receive promotional pricing. Already booked? You can still take advantage of this offer by prebooking your next visit. The regular $50 deposit secures your price, and your promotional price stays locked in even after the offer ends.</p>
             <a class="hol-cta" href="#book">Book Your Appointment <span aria-hidden="true">&rarr;</span></a>
+            <details class="hol-more">
+              <summary>Details</summary>
+              <ul>
+                <li>Available to new and returning clients on new bookings made December 18–31, for appointments through January 31, 2027.</li>
+                <li>Existing appointments cannot be modified to receive promotional pricing. Already booked? You can still take advantage of this offer by prebooking your next visit.</li>
+                <li>The regular $50 deposit secures your price and goes toward it. Your promotional price stays locked in even after the offer ends.</li>
+                <li>Glow Premium Facial: a complimentary luxury skincare gift with your full-price treatment.</li>
+                <li>Not included: Bi-Weekly Acne Treatments, ProCell Microchanneling, treatment packages, memberships, chemical peels, waxing, add-ons and other services not listed. Acne homecare products are purchased separately.</li>
+                <li data-hol="facials-ends"></li>
+              </ul>
+            </details>
           </article>
           <article class="hol-card" data-promo="gift" hidden>
-            <p class="hol-when"><span data-hol="gift-when"></span></p>
+            <p class="hol-when" data-hol="gift-when"></p>
             <h3 class="hol-name">A Gift for Them, a Little Something for You.</h3>
             <p class="hol-big">Give <span data-hol="gift-min"></span>, get <span data-hol="gift-bonus"></span> off</p>
-            <p class="hol-line">Purchase a gift certificate of <span data-hol="gift-min"></span> or more and receive <span data-hol="gift-bonus"></span> off your next full-price facial, <span data-hol="gift-use"></span>.</p>
-            <p class="hol-note">Emailed to you automatically, separate from the gift. Single use, for a full-price facial only. The gift certificate itself keeps its full value and never expires.</p>
+            <p class="hol-line">Your next full-price facial, on us</p>
             <a class="hol-cta" href="#gift">Purchase a Gift Certificate <span aria-hidden="true">&rarr;</span></a>
+            <details class="hol-more">
+              <summary>Details</summary>
+              <ul>
+                <li>Purchase a gift certificate of <span data-hol="gift-min"></span> or more online and receive <span data-hol="gift-bonus"></span> off your next full-price facial.</li>
+                <li>Emailed to you automatically, separate from the gift. Redeem <span data-hol="gift-use"></span>.</li>
+                <li>Single use, for a full-price facial only. The gift certificate itself keeps its full value and never expires.</li>
+                <li data-hol="gift-ends"></li>
+              </ul>
+            </details>
           </article>
         </div>
-        <p class="hol-fine">Only one promotion or reward may be applied per booking or order. Holiday offers can’t be combined with the $10 welcome offer, Glow Points redemptions, birthday rewards, referral discounts, membership discounts, promotional codes or each other. Skincare and a gift certificate in the same cart need separate orders to receive both offers. Excluded from the treatment specials: Bi-Weekly Acne Treatments, ProCell Microchanneling, treatment packages, memberships, chemical peels, waxing, add-ons and all other services not listed above. All dates are California time.</p>
+        <details class="hol-terms">
+          <summary>One promotion or reward per booking or order · Offer terms</summary>
+          <p>Only one promotion or reward may be applied per booking or order. Holiday offers can’t be combined with the $10 welcome offer, Glow Points redemptions, birthday rewards, referral discounts, membership discounts, promotional codes or each other. Skincare and a gift certificate in the same cart need separate orders to receive both offers. All dates are California time.</p>
+        </details>
       </div>
     </section>
 
@@ -2506,7 +2534,7 @@
   <script src="js/extra-days.js?v=20261207z"></script>
   <script src="js/hours.js?v=20261218span"></script>
   <script src="js/holiday.js?v=20261218holc"></script>
-<script src="js/holiday-home.js?v=20261218hold" defer></script>
+<script src="js/holiday-home.js?v=20261218hole" defer></script>
   <script src="js/services.js?v=20261208dep"></script>
   <script src="js/service-settings.js?v=20261208dec8"></script>
   <script src="js/booking.js?v=20261218holc"></script>

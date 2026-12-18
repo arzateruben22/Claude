@@ -12,7 +12,6 @@
   var md = function (day) { return MON[+day.slice(5, 7) - 1] + " " + (+day.slice(8)); };
   var mdFull = function (day) { return FULL[+day.slice(5, 7) - 1] + " " + (+day.slice(8)); };
   var range = function (a, b) { return md(a) + "–" + (a.slice(5, 7) === b.slice(5, 7) ? String(+b.slice(8)) : md(b)); };
-  var ends = function (day) { return "ends " + md(day) + ", 11:59 PM PT"; };
   var money = function (c) { return "$" + (c % 100 ? (c / 100).toFixed(2) : String(c / 100)); };
   var NAMES = {
     "new-client-consultation": "First Visit Facial", "new-client-consultation-acne": "Acne Program Consultation + Treatment",
@@ -22,15 +21,16 @@
 
   /* the words, from the shared constants */
   var S = H.skincare, F = H.facials, G = H.gift;
-  set("skincare-when", range(S.from, S.to) + " · " + ends(S.to));
+  var endsLine = function (day) { return "Ends " + mdFull(day) + " at 11:59 PM PT."; };
+  set("skincare-when", range(S.from, S.to)); set("skincare-ends", endsLine(S.to));
   set("skincare-pct", S.pct + "%"); set("skincare-big-pct", S.bigPct + "%"); set("skincare-big-at", money(S.bigAtCents));
-  set("facials-when", "Book " + range(F.bookFrom, F.bookTo) + " · " + ends(F.bookTo) + " · appointments through " + mdFull(F.visitTo) + ", " + F.visitTo.slice(0, 4));
-  set("glow-gift", "Glow Premium Facial: a complimentary luxury skincare gift with your full-price treatment.");
+  set("facials-when", "Book " + range(F.bookFrom, F.bookTo) + " · visits through " + md(F.visitTo));
+  set("facials-ends", "Booking ends " + mdFull(F.bookTo) + " at 11:59 PM PT.");
   /* the worked examples: the 25% replaces the 20% at $200, never on top of it */
-  set("skincare-examples", [10000, 15000, 20000, 30000, 50000].map(function (c) { var pct = c >= S.bigAtCents ? S.bigPct : S.pct; return money(c) + " → " + money(Math.round(c * (100 - pct) / 100)); }).join(" · "));
-  set("gift-when", range(G.from, G.to) + " · " + ends(G.to));
+  set("skincare-examples", "For example: " + [10000, 15000, 20000, 30000, 50000].map(function (c) { var pct = c >= S.bigAtCents ? S.bigPct : S.pct; return money(c) + " → " + money(Math.round(c * (100 - pct) / 100)); }).join(" · "));
+  set("gift-when", range(G.from, G.to)); set("gift-ends", "The bonus ends " + mdFull(G.to) + " at 11:59 PM PT. Gift certificates remain available afterward.");
   set("gift-min", money(G.minCents)); set("gift-bonus", money(G.bonusCents));
-  set("gift-use", "to use " + mdFull(G.useFrom) + " – " + mdFull(G.useTo) + ", " + G.useTo.slice(0, 4));
+  set("gift-use", mdFull(G.useFrom) + " – " + mdFull(G.useTo) + ", " + G.useTo.slice(0, 4));
   var list = section && section.querySelector('[data-hol="facials-list"]');
   if (list) {
     list.textContent = "";
@@ -39,6 +39,9 @@
       name.textContent = NAMES[id] || id; was.textContent = money(H.specials[id].regular); now.textContent = money(H.specials[id].promo);
       was.setAttribute("aria-label", "was " + was.textContent); price.append(was, now); li.append(name, price); list.appendChild(li);
     });
+    /* Glow Premium: its price stays, a gift comes with it */
+    var gli = document.createElement("li"), gn = document.createElement("span"), gp = document.createElement("span");
+    gn.textContent = "Glow Premium Facial"; gp.className = "hol-gift-tag"; gp.textContent = "+ luxury gift"; gli.append(gn, gp); list.appendChild(gli);
   }
 
   /* what shows right now (and again every half minute, so an ending promotion goes by itself) */
@@ -59,7 +62,9 @@
       if (g) { g.textContent = words[1] + " →"; }
     }
     document.documentElement.classList.toggle("hol-on", !!any && !!banner);
+    if (banner && any) document.documentElement.style.setProperty("--hol-h", banner.offsetHeight + "px");
   };
   paint();
   setInterval(paint, 30000);
+  window.addEventListener("resize", paint);
 })();

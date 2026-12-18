@@ -2,13 +2,13 @@
    Neutral, quiet and luxurious like the rest of the site; nothing shows unless a promotion is running (California time). */
 :root { --hol-h: 40px; }
 .hol-banner { position: fixed; top: 0; left: 0; right: 0; z-index: 60; min-height: var(--hol-h); box-sizing: border-box; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 0.7rem; padding: 0.45rem 1rem;
-  background: #171717; color: #F6F4EF; font: 400 0.84rem/1.3 "Jost", system-ui, sans-serif; letter-spacing: 0.03em; text-align: center; text-decoration: none; }
+  background: #F6F4EF; color: #171717; border-bottom: 1px solid rgba(64, 61, 57, 0.14); font: 400 0.82rem/1.35 "Jost", system-ui, sans-serif; letter-spacing: 0.02em; text-align: center; text-decoration: none; }
 .hol-banner[hidden] { display: none; }
-.hol-banner-go { color: #F6F4EF; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.hol-banner-go { color: #171717; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 html.hol-on .nav { top: var(--hol-h); }
 /* the page itself starts below the banner, so nothing (a product page's breadcrumb, a guide's title) sits under it */
 html.hol-on body { padding-top: var(--hol-h); }
-@media (max-width: 640px) { :root { --hol-h: 58px; } .hol-banner { font-size: 0.74rem; padding: 0.4rem 0.8rem; } }
+@media (max-width: 640px) { :root { --hol-h: 52px; } .hol-banner { font-size: 0.72rem; padding: 0.45rem 0.9rem; gap: 0 0.45rem; } }
 
 .section-holiday { background: #F6F4EF; scroll-margin-top: 5rem; }
 .section-holiday[hidden] { display: none; }
@@ -30,4 +30,27 @@ html.hol-on body { padding-top: var(--hol-h); }
 .hol-prices b { font-weight: 600; }
 .hol-cta { justify-self: start; margin-top: 0.35rem; min-height: 46px; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0 1.3rem; border-radius: 999px; background: #171717; color: #FBFAF7; text-decoration: none; font-weight: 500; font-size: 0.92rem; }
 .hol-cta:focus-visible, .hol-banner:focus-visible { outline: 2px solid #6B625A; outline-offset: 3px; }
-.hol-fine { max-width: 46rem; margin: 1.5rem auto 0; text-align: center; font-size: 0.8rem; line-height: 1.55; color: #6B625A; }
+
+/* Simpler cards (Evelyn, Dec 18): the offer, its dates and one button; the rules wait behind "Details" */
+.hol-head { margin-bottom: 1.6rem; }
+.hol-sub { font-size: 0.95rem; line-height: 1.5; }
+.hol-card { gap: 0.5rem; padding: 1.35rem 1.3rem 1.15rem; }
+.hol-when { font-size: 0.66rem; letter-spacing: 0.16em; }
+.hol-name { font-size: 1.45rem; }
+.hol-big { font-size: 1.85rem; }
+.hol-line { font-size: 0.92rem; color: #403D39; }
+.hol-prices li { font-size: 0.92rem; }
+.hol-gift-tag { font-size: 0.82rem; color: #6B625A; font-style: italic; white-space: nowrap; }
+.hol-cta { margin-top: 0.5rem; min-height: 44px; font-size: 0.88rem; }
+.hol-more { margin-top: 0.15rem; border-top: 1px solid rgba(64, 61, 57, 0.1); padding-top: 0.6rem; }
+.hol-more summary, .hol-terms summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.8rem; color: #6B625A; letter-spacing: 0.02em; min-height: 32px; }
+.hol-more summary::-webkit-details-marker, .hol-terms summary::-webkit-details-marker { display: none; }
+.hol-more summary::after, .hol-terms summary::after { content: "+"; font-size: 0.95rem; line-height: 1; transition: transform 200ms ease; }
+.hol-more[open] summary::after, .hol-terms[open] summary::after { transform: rotate(45deg); }
+.hol-more summary:focus-visible, .hol-terms summary:focus-visible { outline: 2px solid #6B625A; outline-offset: 2px; border-radius: 4px; }
+.hol-more ul { list-style: none; margin: 0.35rem 0 0.2rem; padding: 0; display: grid; gap: 0.45rem; }
+.hol-more li { font-size: 0.8rem; line-height: 1.5; color: #6B625A; padding-left: 0.85rem; position: relative; }
+.hol-more li::before { content: ""; position: absolute; left: 0; top: 0.62em; width: 4px; height: 4px; border-radius: 50%; background: #9A8E82; }
+.hol-terms { max-width: 46rem; margin: 1.4rem auto 0; text-align: center; }
+.hol-terms summary { justify-content: center; font-size: 0.76rem; }
+.hol-terms p { margin: 0.4rem 0 0; font-size: 0.76rem; line-height: 1.55; color: #6B625A; }
