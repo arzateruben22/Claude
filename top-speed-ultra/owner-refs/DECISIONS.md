@@ -1507,9 +1507,14 @@ after ChatGPT pushes each.
   through earned gems in a stated play time, so paying only skips the wait, like the Founder Edition). Waiting on the
   owner's pick; until then the ~6:36 PM PT answer (earned gems only) stands.
 
-## Open (the owner decides)
+- **2026-12-17 ~7:41 PM PT, the Tempesta: the middle route.** Owner: "Yea let's go the middle route then like you
+  suggested". Any gems, bought or earned, open the case that can drop the Tempesta (Epic, tier 3 of 4); every player is
+  guaranteed it free through play within a stated number of cases and hours of normal play, so paying only skips the
+  wait (like the Founder Edition). Before every open: the odds, the guarantee counter, the real-money cost and the most
+  it can take. Owners keep theirs; credits no longer buy it. Sunday sets the numbers (guarantee count, hours of play,
+  most it can cost); a Fable business-rule review of the change. Replaces the ~6:36 PM PT "earned gems only".
 
-- **The Tempesta and bought gems (2026-12-17):** earned gems only (current), or any gems with a free guarantee by play time (recommended middle path), or any gems with no free guarantee (sells power).
+## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
 - The Scarlatta's body: a real 3D model (GLB, as for the OC Hypercar) for the sheet's sculpted shapes, or keep

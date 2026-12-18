@@ -15,8 +15,8 @@ model: routine work to `opus`, hard reasoning to `fable`.
   `owner-refs/briefs/sunday-list-2026-12-20.md`.
 - **Triage:** Opus: minimum speed, sound mix, pop-ups, pickups, banner (after the neon Anaheim is live). Fable:
   high-speed physics (prompt below, Fable queue; it replaces the deferral on the 2026-12-15 fast-turn prompt).
-  Owner answered ~6:36 PM PT: speed floors 50/75/100/125/150 mph (Heat 1-5); the Tempesta only from cases (Epic)
-  opened with gems earned in play, never with bought gems (brief §3).
+  Owner answered ~6:36 PM PT: speed floors 50/75/100/125/150 mph (Heat 1-5); the Tempesta only from cases (Epic);
+  ~7:41 PM PT the middle route: any gems open the case, with a free guarantee through play (brief §3; Fable review).
 - **Order:** finish the paused neon Anaheim and ChatGPT integration first, then the Opus items two at a time, the banner
   after the neon, the Tempesta after the owner's choice and the cases merge, Fable from ~2 PM PT (its limit resets).
 

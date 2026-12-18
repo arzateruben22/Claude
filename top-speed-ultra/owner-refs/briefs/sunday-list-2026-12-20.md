@@ -43,10 +43,15 @@ defaults the session uses unless the owner changes them.
 
 - **Owner:** "you can open cases by earning gems through the game but that car is only unlock able by cases which you
   can earn through gems". So: the Tempesta comes only from cases, at Epic; those cases open with gems earned by playing.
-- **How it stays within "never sell power":** gems are one currency, but bought gems must never reach the Tempesta. The
-  wallet keeps earned and bought gems apart in its ledger; the case that can hold the Tempesta opens with earned gems
-  only, has its own odds and guarantee counter shown before opening, and is never sold or bought directly. Gem cases
-  bought with real money hold Tempesta cosmetics only. Credits no longer buy the Tempesta; owners keep theirs.
+- **Changed ~7:41 PM PT, the middle route (owner: "Yea let's go the middle route then like you suggested"):** one gem
+  balance; any gems, bought or earned, open the case that can drop the Tempesta at Epic. Every player is guaranteed it
+  free through play: a guarantee counter that lands it by a stated case number, reachable with earned gems in a stated
+  number of hours of normal play (target about 10 h; set and measure Sunday from the earn rates). Paying only skips the
+  wait, like the Founder Edition. Shown before every open: odds, the counter, the real-money cost and the most it can
+  take to reach the guarantee (App Store 3.1.1). Not buyable directly for money (an exception to "every case item is
+  also buyable directly", the owner's call); still 18+ for paid cases, off in Belgium. Credits no longer buy it; owners
+  keep theirs. Update CLAUDE.md's "Gems and cases" and "Never sell power" lines and PROJECT_OC_MONETIZATION.md to say so;
+  a Fable review of the rule change before it ships.
 - Depends on round 8's cases and gem ledger (in the paused integration) being merged.
 
 ### Earlier notes (before the owner's choice)
