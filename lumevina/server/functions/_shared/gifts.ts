@@ -37,7 +37,7 @@ export async function issueGift(db: any, g: NewGift) {
     const row = {
       code: newCode(),
       kind: g.kind === "service" ? "service" : "value",
-      label: g.kind === "service" ? clip(g.label, 120) ?? "One treatment" : "Any treatment",
+      label: g.kind === "service" ? clip(g.label, 120) ?? "One treatment" : clip(g.label, 120) ?? "Any treatment",   // a value certificate keeps its own label (the holiday bonus)
       service_id: g.kind === "service" ? clip(g.serviceId, 80) : null,
       amount_cents: g.amountCents,
       balance_cents: g.amountCents,
@@ -57,6 +57,11 @@ export async function issueGift(db: any, g: NewGift) {
   throw new Error("couldn't find a free gift code");
 }
 
+/** The holiday sale's $25 bonus (Dec 2026) is an ordinary value row told apart by its label, so it needs no new column:
+ *  see _shared/holiday-gift.ts for how it is issued and what restricts it. */
+export const BONUS_PREFIX = "Holiday bonus";
+export const isHolidayBonus = (c: any): boolean => String(c?.label ?? "").startsWith(BONUS_PREFIX);
+
 /** What anyone holding the code may see. */
 export function publicCard(c: any) {
   return {
@@ -66,5 +71,6 @@ export function publicCard(c: any) {
     amount: c.amount_cents / 100,
     balance: c.balance_cents / 100,
     status: c.status,
+    ...(isHolidayBonus(c) ? { promo: true } : {}),   // promotional, not a purchase: the dashboard keeps it out of the liability totals
   };
 }

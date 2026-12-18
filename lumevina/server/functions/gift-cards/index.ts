@@ -27,12 +27,15 @@
 // Deploy:   supabase functions deploy gift-cards --no-verify-jwt
 
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { issueGift, publicCard } from "../_shared/gifts.ts";
+import { isHolidayBonus, issueGift, publicCard } from "../_shared/gifts.ts";
+import { closeHolidayBonus, studioBonusRefusal } from "../_shared/holiday-gift.ts";
 import { studioGate } from "../_shared/studio.ts";
 import { tooMany } from "../_shared/guard.ts";
 
 const CODE = /^LUM-[A-Z2-9]{4}-[A-Z2-9]{4}$/;
 const REASONS = new Set(["not_found", "void", "empty", "nothing_due"]);
+// holiday bonus refusals (returned before the ledger is touched): bonus_used, bonus_dates, bonus_confirm
+
 
 Deno.serve(async (req) => {
   const cors = {
@@ -63,6 +66,10 @@ Deno.serve(async (req) => {
       if (!CODE.test(code)) return json({ reason: "not_found" }, 404);
       const bill = Math.round(Number(body.bill_cents));
       if (!(bill > 0)) return json({ reason: "nothing_due" }, 400);
+      // the holiday $25 bonus: today must be Jan 1–Mar 31 2027 and Evelyn confirms a full-price facial with nothing else on it
+      const { data: held } = await db.from("gift_cards").select("*").eq("code", code).maybeSingle();
+      const bonus = !!held && isHolidayBonus(held);
+      if (bonus) { const why = studioBonusRefusal(held, { fullPriceFacial: body.facial_full_price === true }); if (why) return json({ reason: why }, 400); }
       const { data, error } = await db.rpc("redeem_gift", {
         p_code: code,
         p_bill_cents: bill,
@@ -75,6 +82,7 @@ Deno.serve(async (req) => {
         return json({ reason }, reason === "not_found" ? 404 : 400);
       }
       const r = Array.isArray(data) ? data[0] : data;
+      if (bonus) { await closeHolidayBonus(db, code); r.balance_cents = 0; r.status = "redeemed"; }   // single use
       return json({
         code: r.code,
         applied: r.applied_cents / 100,

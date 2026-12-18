@@ -638,6 +638,9 @@
     .hc-or { flex-basis: 100%; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-60, #6B625A); }
     .hc-quick label, .hc-day { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; }
     .hc-quick input, .hc-day input[type=time] { font: inherit; font-size: 0.9rem; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 0.4rem 0.55rem; }
+    .gc-bonus-ok { display: flex; gap: 0.5rem; align-items: flex-start; padding: 0.7rem 0.85rem; border-radius: 12px; background: #FFF6E6; border: 1px solid #E9C98B; font-size: 0.86rem; line-height: 1.45; }
+    .gc-bonus-ok[hidden] { display: none; }
+    .gc-promo { display: inline-block; padding: 0.05rem 0.45rem; border-radius: 999px; background: #F3E7D3; color: #8A5A14; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
     .hc-quick input[type=checkbox] { width: 1.1rem; height: 1.1rem; padding: 0; accent-color: #171717; }
     .hc-long[hidden] { display: none; }
     .hc-long label:not(.hc-s-nolimit) { display: flex; width: 100%; gap: 0.4rem; }
@@ -1527,6 +1530,7 @@
               <label>Code<input type="text" id="gc-code" placeholder="LUM-XXXX-XXXX" autocapitalize="characters" spellcheck="false" required></label>
               <label>Visit total ($)<input type="number" id="gc-bill" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required></label>
               <label>Note (optional)<input type="text" id="gc-note" placeholder="e.g. Custom facial" maxlength="200"></label>
+              <label class="gc-bonus-ok" id="gc-bonus-row" hidden><input type="checkbox" id="gc-bonus-ok"> <span><strong>Holiday bonus.</strong> This visit is a full-price facial, on Jan 1–Mar 31, with no other discount, reward, Glow Points, membership or promo price.</span></label>
               <label class="gc-key" id="gc-key-row" hidden>Studio key<input type="password" id="gc-key" placeholder="From the setup guide"></label>
               <button type="submit" class="bk-export" id="gc-apply" disabled>Use certificate</button>
             </form>
@@ -2718,15 +2722,17 @@
       };
       var shown = [];
       var render = function (cards) {
-        var sold = cards.reduce(function (a, c) { return a + num(c.amount); }, 0);
-        var outstanding = cards.reduce(function (a, c) { return a + (c.status === "void" ? 0 : num(c.balance)); }, 0);
-        var activeCount = cards.filter(function (c) { return c.status !== "void" && num(c.balance) > 0; }).length;
+        var bonuses = cards.filter(function (c) { return c.promo; });            /* holiday bonuses: promotional, never sold, so not a liability */
+        var bought = cards.filter(function (c) { return !c.promo; });
+        var sold = bought.reduce(function (a, c) { return a + num(c.amount); }, 0);
+        var outstanding = bought.reduce(function (a, c) { return a + (c.status === "void" ? 0 : num(c.balance)); }, 0);
+        var activeCount = bought.filter(function (c) { return c.status !== "void" && num(c.balance) > 0; }).length;
         var tiles = [
           { l: "Sold, all time", v: money(Math.round(sold)) },
           { l: "Redeemed", v: money(Math.round(sold - outstanding)) },
           { l: "Outstanding (liability)", v: money(Math.round(outstanding)), flag: true },
           { l: "Active certificates", v: String(activeCount) }
-        ];
+        ].concat(bonuses.length ? [{ l: "Holiday bonuses · " + bonuses.filter(function (c) { return c.status !== "void" && num(c.balance) > 0; }).length + " unused of " + bonuses.length + " · promotional", v: money(Math.round(bonuses.reduce(function (a, c) { return a + num(c.amount); }, 0))) }] : []);
         document.getElementById("gc-tiles").innerHTML = tiles.map(function (t) {
           return '<div class="bk-tile' + (t.flag ? ' bk-tile--flag' : '') + '"><div class="bk-tv">' +
             t.v + '</div><div class="bk-tl">' + t.l + '</div></div>'; }).join("");
@@ -2734,7 +2740,7 @@
         document.getElementById("gc-table").innerHTML =
           '<thead><tr><th>Code</th><th>Gift</th><th>Recipient</th><th>Value</th><th>Balance</th><th>Status</th><th>Last used</th></tr></thead>' +
           '<tbody>' + shown.map(function (c) {
-            return '<tr><td>' + esc(c.code || "—") + '</td><td>' + esc(c.label || "—") + '</td><td>' + esc(c.recipientName || "—") +
+            return '<tr><td>' + esc(c.code || "—") + '</td><td>' + (c.promo ? '<span class="gc-promo">Promotional</span> ' : "") + esc(c.label || "—") + '</td><td>' + (c.promo ? "Buyer: " + esc(c.boughtBy || "—") : esc(c.recipientName || "—")) +
               '</td><td>' + money(num(c.amount)) + '</td><td>' + money(num(c.balance)) + '</td><td>' + statusLabel(c) +
               '</td><td>' + lastUsed(c) + '</td></tr>';
           }).join("") + '</tbody>';
@@ -2767,16 +2773,18 @@
       var noteIn = document.getElementById("gc-note"), keyRow = document.getElementById("gc-key-row");
       var keyIn = document.getElementById("gc-key"), applyBtn = document.getElementById("gc-apply");
       var prev = document.getElementById("gc-preview"), res = document.getElementById("gc-result");
+      var bonusRow = document.getElementById("gc-bonus-row"), bonusOk = document.getElementById("gc-bonus-ok");
       var card = null, timer = 0, ask = 0;
       if (GC.live && !studioKey()) keyRow.hidden = false;
 
       var say = function (el, html, bad) { el.innerHTML = html; if (el === res) res.classList.toggle("is-error", !!bad); };
-      var hold = function (text) { card = null; applyBtn.disabled = true; applyBtn.textContent = "Use certificate"; say(prev, text); };
+      var hold = function (text) { card = null; bonusRow.hidden = true; bonusOk.checked = false; applyBtn.disabled = true; applyBtn.textContent = "Use certificate"; say(prev, text); };
       var show = function () {
         var c = card, bill = num(billIn.value);
         var head = "<strong>" + esc(c.code) + "</strong> · " + esc(c.kind === "service" ? c.label : "toward any treatment") +
           " · " + m2(c.balance) + " left of " + m2(c.amount) + ".";
         if (!(bill > 0)) { applyBtn.disabled = true; applyBtn.textContent = "Use certificate"; say(prev, head + " Enter the visit total."); return; }
+        bonusRow.hidden = !c.promo;   /* a holiday bonus: Evelyn confirms the visit qualifies (the server checks the date and refuses a used one) */
         var p = GC.preview(c, bill);
         say(prev, head + " On this " + m2(bill) + " visit it covers <strong>" + m2(p.applied) + "</strong>, the client pays <strong>" +
           m2(p.pay) + "</strong>, and <strong>" + m2(p.left) + "</strong> stays on the certificate.");
@@ -2813,11 +2821,14 @@
           setKey(keyIn.value.trim());
         }
         var used = card.code;
+        if (card.promo && !bonusOk.checked) { say(res, "Tick the box to confirm this is a full-price facial with nothing else on it.", true); return; }
         applyBtn.disabled = true;
-        GC.spend(used, num(billIn.value), { note: noteIn.value.trim(), studioKey: studioKey() }).then(function (r) {
+        GC.spend(used, num(billIn.value), { note: noteIn.value.trim(), studioKey: studioKey(), facialFullPrice: !!bonusOk.checked }).then(function (r) {
           if (!r.ok) {
             var why = { not_found: "No certificate with that code.", void: "That certificate was cancelled.",
               empty: "That certificate is used up.", nothing_due: "Enter the visit total.",
+              bonus_used: "That holiday bonus was already used.", bonus_dates: "The holiday bonus can only be used on a visit from Jan 1 to Mar 31, 2027.",
+              bonus_confirm: "Tick the box to confirm this is a full-price facial with nothing else on it.",
               studio_key: "That studio key didn't work. Enter it again.",
               too_many_tries: "Too many wrong keys from this connection. Wait 15 minutes, then try again." }[r.reason] || "That didn't go through. Try again.";
             if (r.reason === "studio_key") { setKey(""); keyIn.value = ""; keyRow.hidden = false; }

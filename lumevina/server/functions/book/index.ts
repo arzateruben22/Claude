@@ -52,6 +52,8 @@ import { alertFailure, notifyOwner } from "../_shared/notify.ts";
 import { formsForServices, loadServiceSettings } from "../_shared/service-settings.ts";
 import { onOpening } from "../_shared/openings.ts";
 import { tooMany } from "../_shared/guard.ts";
+import { isHolidayBonus } from "../_shared/gifts.ts";
+import { bonusRefusal } from "../_shared/holiday-gift.ts";
 import { TOKEN as REQ_TOKEN, checkResponse, declineRequest, lastAnswers, openRequest, submitRequest } from "../_shared/form-requests.ts";
 import {
   BOOK_LEAD_HOURS, CANCEL_HOURS, LATE_RATE, chargeFee, isLate, lateFeeCents, serviceCents, cancelBooking, confirmBooking, fmtWhen, hoursUntil, isSaturday, moveBlock, movesLeft, names, priceVisit, sendBookingMessage, site,
@@ -205,6 +207,8 @@ async function handle(req: Request): Promise<Response> {
       const code = clip(body.gift_code, 20).toUpperCase();
       if (code) {
         const { data: g } = await db.from("gift_cards").select("*").eq("code", code).maybeSingle();
+        // the holiday $25 bonus (_shared/holiday-gift.ts): only a full-price facial Jan 1–Mar 31 with nothing else on the booking
+        if (g && isHolidayBonus(g)) { const why = bonusRefusal(g, { date, services: price.services, price, points }); if (why) return json({ reason: why }, 400); }
         if (g && g.status === "active" && g.balance_cents > 0) {
           giftCode = code;
           if (g.kind === "service") { if (price.services.includes(g.service_id)) due = 0; }   // used up at the visit

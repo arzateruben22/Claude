@@ -2555,6 +2555,10 @@
     offer_service: "That Last-Minute Opening is for a different treatment. Go back and pick it from the Last-Minute Openings.",
     offer_for_returning: "That opening is for returning clients, and there's no earlier visit under this email. Go back and pick a regular time, or use the email you've booked with before.",
     offer_for_new: "That opening is for new clients. Go back and pick a regular time.",
+    bonus_used: "That holiday bonus has already been used. Remove the code to book without it.",
+    bonus_dates: "The holiday bonus can only be used for a visit between Jan 1 and Mar 31, 2027. Pick a date in that window, or remove the code.",
+    bonus_facial: "The holiday bonus is for a full-price facial. Pick a facial, or remove the code.",
+    bonus_combine: "The holiday bonus can't be combined with another discount, reward, Glow Points, membership discount or promotional price. Remove the code, or the other discount.",
     payment_unavailable: "Payments aren't available right now. Please try again in a few minutes.",
     slow_down: "That's a lot of tries in a row. Give it a few minutes and try again."
   };
