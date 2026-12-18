@@ -88,6 +88,19 @@
     var p = H.stampParts(v);
     return p ? H.dateOf(p.day).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) + ", " + H.fmt(p.min) : "";
   };
+  /* live: the long-stretch form shows only once the server says it keeps long blocks (hours_get returns spans), so it never
+     looks saved while the server would drop it. Until then it stays hidden; nothing else changes. */
+  var longRow = $(".hc-long");
+  if (longRow && H.live) {
+    longRow.hidden = true;
+    var SHOPX = (window.LUMEVINA_CONFIG && window.LUMEVINA_CONFIG.shop) || {}, askedKey = "";
+    try { askedKey = localStorage.getItem("lumevina_studio_key") || ""; } catch (e) { /* private mode */ }
+    if (SHOPX.supabase && window.fetch) {
+      fetch(SHOPX.supabase.replace(/\/$/, "") + "/functions/v1/studio", { method: "POST",
+        headers: { "Content-Type": "application/json", apikey: SHOPX.key, Authorization: "Bearer " + SHOPX.key, "x-studio-key": askedKey }, body: JSON.stringify({ action: "hours_get" }) })
+        .then(function (r) { return r.json(); }).then(function (j) { longRow.hidden = !(j && j.value && Array.isArray(j.value.spans)); }, function () { /* stays hidden */ });
+    }
+  }
   if (sFd) {
     sFd.value = today;
     var syncOpen = function () { sTd.disabled = sTt.disabled = sOpen.checked; };
