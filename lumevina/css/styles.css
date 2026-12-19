@@ -8591,3 +8591,13 @@ html.has-tabs .section { padding-top: var(--space-5); padding-bottom: var(--spac
 .cart-holiday-next { font-size: 0.84rem; color: #403D39; }
 .cart-holiday-one { font-size: 0.84rem; color: #403D39; line-height: 1.45; padding-top: 0.25rem; }
 .co-holiday-next span:first-child { font-size: 0.85rem; color: var(--ink-60, #6B625A); }
+
+/* My Profile → Recommended for You: Evelyn's picks from their chart and her note, each with Add to cart (js/recommended.js) */
+.acct-rc-note { margin: 0 0 0.9rem; padding: 0.75rem 0.9rem; border-left: 2px solid var(--ink); background: rgba(var(--line-rgb), 0.035); border-radius: 0 10px 10px 0; }
+.acct-rc-note p { margin: 0; font-size: 0.92rem; line-height: 1.55; color: var(--ink); }
+.acct-rc-note cite { display: block; margin-top: 0.35rem; font-style: normal; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-60); }
+.acct-rc-list .acct-ag-item { align-items: center; }
+.acct-rc-add { min-height: 36px; padding: 0.35rem 0.8rem; border: 1px solid var(--ink); border-radius: 999px; background: var(--ink); color: var(--on-accent);
+  font: inherit; font-size: 0.82rem; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.acct-rc-add.is-in { background: transparent; color: var(--ink-60); border-color: var(--panel-edge); }
+@media (max-width: 480px) { .acct-rc-add { grid-area: act; justify-self: end; } }

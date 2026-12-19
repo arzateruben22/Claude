@@ -30,6 +30,16 @@ const steps = (v: unknown): { id: string; name: string; how: string }[] => (Arra
 
 const list = (v: unknown): any[] => (Array.isArray(v) ? v : []);
 
+/** Her product recommendations for one client: product ids (her shelf), an optional note to them, when she last changed it. */
+export function cleanRecs(r: any): { ids: string[]; note: string; at: string } | null {
+  if (!r || typeof r !== "object") return null;
+  const ids = [...new Set(list(r.ids).map((x) => String(x ?? "").trim()).filter((x) => /^[\w.-]{1,80}$/.test(x)))].slice(0, 12);
+  const note = str(r.note, 1200);
+  if (!ids.length && !note) return null;
+  const at = /^\d{4}-\d{2}-\d{2}T/.test(String(r.at ?? "")) ? String(r.at).slice(0, 30) : new Date().toISOString();
+  return { ids, note, at };
+}
+
 /** A plan as stored: every field bounded, products checked against the shelf. */
 export function cleanPlan(p: any) {
   const concerns: string[] = list(p?.concerns).slice(0, 8).map((c) => str(c, 60)).filter(Boolean);
@@ -58,6 +68,9 @@ export function cleanPlan(p: any) {
       at: /^\d{4}-\d{2}-\d{2}$/.test(String(e?.at)) ? String(e.at) : new Date().toISOString().slice(0, 10),
       text: str(e?.text, 400),
     })).filter((e) => e.text),
+    // Dec 19 2026 (Evelyn): products she recommends for them (client chart → Recommended products), shown in their profile under
+    // "Recommended for You" with Add to cart, and her optional note about them. Kept only when there are some.
+    ...(cleanRecs(p?.recs) ? { recs: cleanRecs(p?.recs)! } : {}),
   };
 }
 export type Plan = ReturnType<typeof cleanPlan>;

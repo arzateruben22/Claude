@@ -9,6 +9,8 @@ export function makeDb(seed = {}) {
     const b = {
       select(_c, o) { q.returning = true; if (o?.count) { q.count = true; q.head = !!o.head; } return b; },
       insert(r) { q.op = "insert"; q.rows = Array.isArray(r) ? r : [r]; return b; },
+      // upsert: matched on onConflict's columns, else id, else email, else key (the tables' primary keys)
+      upsert(r, o) { q.op = "upsert"; q.rows = Array.isArray(r) ? r : [r]; q.on = o?.onConflict ? String(o.onConflict).split(",") : null; return b; },
       update(p) { q.op = "update"; q.patch = p; return b; },
       delete() { q.op = "delete"; return b; },
       eq(k, v) { q.filters.push((r) => r[k] === v); return b; },
@@ -30,6 +32,15 @@ export function makeDb(seed = {}) {
         t.push(...added);
         return q.single || q.maybe ? { data: added[0], error: null } : { data: q.returning ? added : null, error: null };
       }
+      if (q.op === "upsert") {
+        const out = q.rows.map((r) => {
+          const keys = q.on ?? (r.id != null ? ["id"] : r.email != null ? ["email"] : ["key"]);
+          const had = t.find((x) => keys.every((k) => x[k] === r[k]));
+          if (had) { Object.assign(had, r); return had; }
+          const row = { id: r.id ?? `${name}-${++n}`, ...r }; t.push(row); return row;
+        });
+        return q.single || q.maybe ? { data: { ...out[0] }, error: null } : { data: q.returning ? out.map((r) => ({ ...r })) : null, error: null };
+      }
       if (q.op === "update") {
         const rows = hit();
         rows.forEach((r) => Object.assign(r, q.patch));
@@ -45,7 +56,9 @@ export function makeDb(seed = {}) {
     };
     return b;
   };
-  return { from, rpc: async () => ({ data: null, error: null }), tables };
+  // sign-in: a token in globalThis.__users ({ token: email }) is that client
+  const auth = { getUser: async (jwt) => { const e = (globalThis.__users ?? {})[jwt]; return { data: { user: e ? { email: e } : null }, error: e ? null : { message: "bad jwt" } }; } };
+  return { from, rpc: async () => ({ data: null, error: null }), tables, auth };
 }
 
 // A stand-in for the network: Stripe, the email service. Stripe remembers an idempotency key, like the real one.

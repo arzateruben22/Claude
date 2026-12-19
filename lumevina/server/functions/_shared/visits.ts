@@ -23,7 +23,7 @@ import { holidayOf, holidayOff } from "./holiday-book.ts";
 import { FACIALS } from "./catalog.ts";
 import { isHolidayBonus } from "./gifts.ts";
 import { closeHolidayBonus } from "./holiday-gift.ts";
-import { giftBonusUsable, laDay } from "./holiday.ts";
+import { giftBonusUsable, isSkincare, laDay, skincarePct, skincareSale } from "./holiday.ts";
 
 const FLASH_OFF = 0.10, REFERRAL_OFF_CENTS = 1500;
 
@@ -76,11 +76,12 @@ export async function quoteVisit(db: any, b: any, input: VisitInput) {
   const live = await memberFor(db, email);
   const rate = live && live.status !== "cancelled" ? PLANS[live.plan]?.retail ?? 0 : 0;
   const products: { id: string; name: string; qty: number; price_cents: number }[] = [];
-  let memberShelf = false;
+  let memberShelf = false, holidaySale = 0, holidayRefused: string | null = null;
   let shelf = 0;
   const wanted = (input.products ?? []).filter((p) => p && p.id && Number(p.qty) > 0).slice(0, 12);
   if (wanted.length) {
-    const { data: rows } = await db.from("products").select("id, name, brand, price_cents").in("id", wanted.map((p) => String(p.id)));
+    const { data: rows } = await db.from("products").select("id, name, brand, price_cents, category, kind").in("id", wanted.map((p) => String(p.id)));
+    const skin: { cents: number; qty: number }[] = [];
     for (const p of wanted) {
       const r = (rows ?? []).find((x: any) => x.id === p.id);
       if (!r) continue;
@@ -88,9 +89,23 @@ export async function quoteVisit(db: any, b: any, input: VisitInput) {
       products.push({ id: r.id, name: `${r.brand ? r.brand + " " : ""}${r.name}`, qty, price_cents: r.price_cents });
       lines.push({ label: `${r.name} × ${qty}`, cents: r.price_cents * qty });
       shelf += r.price_cents * qty;
+      if (isSkincare(r.category, r.kind)) skin.push({ cents: r.price_cents, qty });
     }
+    // Lumevina's First-Ever Holiday Sale (Dec 18–21, California time; _shared/holiday.ts), at the studio too (Evelyn, Dec 19
+    // 2026): skincare 20% off, or 25% off all of it from $200 of skincare at regular price, by itself, ending by itself. It is
+    // the visit's one promotion: it takes the member's skincare % (like online), and a discount typed at checkout or Glow
+    // Points aren't added on top. A visit that already has one (an opening's price, the holiday facial special, a friend's
+    // code, the welcome or birthday reward, points used when booking) keeps that one, and the quote says why.
+    const skinBase = skin.reduce((a, x) => a + x.cents * x.qty, 0);
+    const salePct = skinBase > 0 ? skincarePct(skinBase) : 0;
+    const otherOnVisit = !!(b.flash || holidayOn || b.referral_code || !(b.reward == null || b.reward === "member"));
+    if (salePct && !otherOnVisit) {
+      const off = skin.reduce((a, x) => a + (x.cents - skincareSale(x.cents, salePct)) * x.qty, 0);
+      if (off > 0) { lines.push({ label: `Holiday sale: ${salePct}% off skincare`, cents: -off }); shelf -= off; holidaySale = salePct; }
+    } else if (salePct) holidayRefused = b.flash ? "this week's opening price" : holidayOn ? "the holiday facial special" : b.referral_code ? "a friend's code"
+      : b.reward === "welcome" ? "the welcome reward" : b.reward === "birthday" ? "the birthday treat" : b.reward === "points" ? "Glow Points used when booking" : "a reward used when booking";
     // the member skincare discount counts as a discount too: only when nothing else is on this visit
-    if (rate && shelf && !b.flash && !holidayOn && !b.referral_code && (b.reward == null || b.reward === "member") && !(Number(input.discount_cents) > 0) && !(Number(input.points) > 0)) {
+    if (!holidaySale && rate && shelf && !b.flash && !holidayOn && !b.referral_code && (b.reward == null || b.reward === "member") && !(Number(input.discount_cents) > 0) && !(Number(input.points) > 0)) {
       const off = Math.round(shelf * rate); lines.push({ label: `Member ${Math.round(rate * 100)}% off skincare`, cents: -off }); shelf -= off; memberShelf = true;
     }
   }
@@ -100,7 +115,7 @@ export async function quoteVisit(db: any, b: any, input: VisitInput) {
      price, a friend's code, the welcome reward, the birthday treat or the member 15%), a discount typed at checkout isn't
      added on top; the quote says which one is already on, and Studio shows it. */
   const onVisit = b.flash ? (b.offer_label ? `This week's opening, ${b.offer_label}` : "the flash opening price")
-    : holidayOn ? "the holiday special"
+    : holidayOn ? "the holiday special" : holidaySale ? `the holiday sale (${holidaySale}% off skincare)`
     : b.referral_code ? `a friend's code (${b.referral_code})` : b.reward === "welcome" && b.reward_cents > 0 ? "the welcome reward"
     : b.reward === "birthday" && b.reward_cents > 0 ? "the birthday treat" : extrasOn ? "the member 15% off" : "";
   const asked = Math.max(0, Math.round(Number(input.discount_cents) || 0));
@@ -124,7 +139,7 @@ export async function quoteVisit(db: any, b: any, input: VisitInput) {
     // with no other discount, reward, points, membership benefit or promo price on the visit. Otherwise it isn't taken (and not spent).
     if (g && isHolidayBonus(g)) {
       const fullFacial = services.some((id: string) => FACIALS.includes(id) && id !== coveredId);
-      const other = !!(b.flash || holidayOn || b.referral_code || (b.reward && b.reward !== "points") || discount > 0 || extrasOn || memberShelf || coveredId
+      const other = !!(b.flash || holidayOn || holidaySale || b.referral_code || (b.reward && b.reward !== "points") || discount > 0 || extrasOn || memberShelf || coveredId
         || (b.points_redeemed > 0) || Number(input.points) > 0);
       giftRefused = !giftBonusUsable(laDay()) ? "bonus_dates" : !fullFacial ? "bonus_facial" : other ? "bonus_combine" : null;
       bonusUsed = !giftRefused;
@@ -140,7 +155,7 @@ export async function quoteVisit(db: any, b: any, input: VisitInput) {
   // Glow Points, in blocks of 100 ($5; points from before Nov 30 2026 still $10), only when no
   // other reward or promo is on this visit (one per transaction)
   let points = 0;
-  const promo = !!(b.flash || holidayOn || b.referral_code || (b.reward && b.reward !== "points") || discount || memberExtras || memberShelf || bonusUsed);
+  const promo = !!(b.flash || holidayOn || holidaySale || b.referral_code || (b.reward && b.reward !== "points") || discount || memberExtras || memberShelf || bonusUsed);
   if (Number(input.points) > 0 && due > 0 && !promo) {
     const use = await blocksUnder(db, email, Number(input.points), due);
     points = use.points;
@@ -151,7 +166,9 @@ export async function quoteVisit(db: any, b: any, input: VisitInput) {
     full_price: !promo && !points && !(b.points_redeemed > 0),
     points_balance: await balance(db, email),
     points_value_cents: await blocksCents(db, email, Math.floor((await balance(db, email)) / 100)),
-    promo_on_visit: promo, discount_refused: discountRefused || null, gift_refused: giftRefused };
+    promo_on_visit: promo, discount_refused: discountRefused || null, gift_refused: giftRefused,
+    holiday_sale_pct: holidaySale || null, holiday_refused: holidayRefused,
+    points_refused: Number(input.points) > 0 && holidaySale ? `the holiday sale (${holidaySale}% off skincare)` : null };
 }
 
 /** Records a paid visit and does everything that follows from it. */

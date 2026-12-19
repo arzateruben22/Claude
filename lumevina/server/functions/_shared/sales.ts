@@ -14,6 +14,7 @@ import { fulfillOrder } from "./orders.ts";
 import { chargeOnFile, claimTap, findTap, stripe } from "./stripe.ts";
 import { expiresAt, payUrl, saleSession } from "./paylink.ts";
 import { productTax, taxRate } from "./tax.ts";
+import { isSkincare, skincarePct, skincareSale } from "./holiday.ts";
 
 export type SaleInput = {
   email?: string; name?: string; phone?: string;
@@ -44,18 +45,20 @@ export async function recordSale(db: any, input: SaleInput) {
     const id = clip(it?.id, 80), qty = Math.round(Number(it?.qty));
     if (id && qty > 0 && qty <= 20) want.set(id, (want.get(id) ?? 0) + qty);
   }
-  const items: { id: string; name: string; qty: number; price_cents: number; kind?: string }[] = [];
+  const items: { id: string; name: string; qty: number; price_cents: number; kind?: string; base_cents?: number; holiday_pct?: number }[] = [];
+  const skinIds = new Set<string>();
   const typed = (key: string): number | null => {
     const v = Math.round(Number((input.prices ?? {})[key]));
     return Number.isFinite(v) && v >= 0 && v <= 500000 ? v : null;
   };
   if (want.size) {
-    const { data: rows } = await db.from("products").select("id, name, price_cents, stock").in("id", [...want.keys()]);
+    const { data: rows } = await db.from("products").select("id, name, price_cents, stock, category, kind").in("id", [...want.keys()]);
     for (const [id, qty] of want) {
       const p = (rows ?? []).find((r: any) => r.id === id);
       if (!p) return { ok: false as const, reason: "unavailable", id };
       if (p.stock != null && qty > p.stock) return { ok: false as const, reason: "stock", id, left: p.stock, name: p.name };
       items.push({ id, name: p.name, qty, price_cents: typed("p:" + id) ?? p.price_cents });
+      if (typed("p:" + id) == null && isSkincare(p.category, p.kind)) skinIds.add(id);   // a price she typed is her own: no sale on top
     }
   }
   // a treatment done on the spot, at the menu price
@@ -71,14 +74,20 @@ export async function recordSale(db: any, input: SaleInput) {
   }
   if (!items.length) return { ok: false as const, reason: "empty" };
 
+  // Lumevina's First-Ever Holiday Sale (Dec 18–21, California time; _shared/holiday.ts), at the studio too (Dec 19 2026): skincare
+  // 20% off, or 25% off all of it from $200 of skincare at regular price, by itself, ending by itself. The sale's one promotion:
+  // a discount typed on top isn't taken (checkout.html says so and shows the same total).
+  const skinBase = items.filter((i) => !i.kind && skinIds.has(i.id)).reduce((s, i) => s + i.price_cents * i.qty, 0);
+  const salePct = skinBase > 0 ? skincarePct(skinBase) : 0;
+  if (salePct) for (const i of items) if (!i.kind && skinIds.has(i.id)) { i.base_cents = i.price_cents; i.holiday_pct = salePct; i.price_cents = skincareSale(i.price_cents, salePct); }
   const gross = items.reduce((s, i) => s + i.price_cents * i.qty, 0);
-  const discount = Math.min(gross, Math.max(0, Math.round(Number(input.discount_cents) || 0)));
+  const discount = salePct ? 0 : Math.min(gross, Math.max(0, Math.round(Number(input.discount_cents) || 0)));
   const tip = Math.max(0, Math.round(Number(input.tip_cents) || 0));
   if (discount) items.push({ id: "discount", name: "Discount", qty: 1, price_cents: -discount, kind: "adjust" });
   // sales tax on the products (treatments aren't taxed), at her rate, after the discount on them
   const productCents = items.filter((i) => !i.kind || i.kind === "custom_tax").reduce((s, i) => s + i.price_cents * i.qty, 0);
   const rate = productCents > 0 ? await taxRate(db) : 0;
-  const tax = productTax(rate, productCents, gross, discount, input.product_discount_cents);
+  const tax = productTax(rate, productCents, gross, discount, discount ? input.product_discount_cents : 0);
   if (tip) items.push({ id: "tip", name: "Tip", qty: 1, price_cents: tip, kind: "adjust" });
   const subtotal = gross - discount;
   const total = subtotal + tax + tip;

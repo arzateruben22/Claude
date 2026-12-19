@@ -310,17 +310,28 @@
       custom: (st.custom || []).map(function (c) { return { label: c.label, cents: c.cents, qty: c.qty, taxable: !!c.taxable }; }), prices: st.prices || {} };
   };
   /* a New sale's total: the same sums as functions/studio → sale (no deposit, no membership facial, no gift certificate) */
+  /* Lumevina's First-Ever Holiday Sale (Dec 18–21, js/holiday.js), at the studio too (Dec 19 2026): skincare from her shelf 20% off,
+     or 25% off all of it from $200 of skincare at regular price, by itself, ending by itself. The same sums as the server
+     (_shared/sales.ts): a line whose price she typed keeps her price; a discount typed on top isn't taken (one promotion). */
+  var HOLI = function () { return window.LumevinaHoliday || null; };
   var saleQuote = function (inp) {
-    var lines = [], due = 0, taxBase = 0;
+    var lines = [], due = 0, taxBase = 0, H = HOLI(), skin = [], typedP = function (id) { return st && st.prices && st.prices["p:" + id] != null; };
     (inp.services || []).forEach(function (id) { var sc = unitCents("s", id); lines.push({ label: svcName(id), cents: sc }); due += sc; });
-    (inp.products || []).forEach(function (p) { var it = itemOf(p.id); if (!it) return; var c = unitCents("p", p.id) * p.qty; lines.push({ label: it.name + " × " + p.qty, cents: c }); due += c; taxBase += c; });
+    (inp.products || []).forEach(function (p) { var it = itemOf(p.id); if (!it) return; var u = unitCents("p", p.id), c = u * p.qty; lines.push({ label: it.name + " × " + p.qty, cents: c }); due += c; taxBase += c;
+      if (H && !typedP(p.id) && H.isSkincare(it.cat, it.kind)) skin.push({ cents: u, qty: p.qty }); });
     (inp.custom || []).forEach(function (c) { var cc = c.cents * c.qty; lines.push({ label: c.label + (c.qty > 1 ? " × " + c.qty : ""), cents: cc }); due += cc; if (c.taxable) taxBase += cc; });
+    var skinBase = skin.reduce(function (a, x) { return a + x.cents * x.qty; }, 0), pct = H && skinBase ? H.skincarePct(skinBase) : 0, refused = null;
+    if (pct) {
+      var off = skin.reduce(function (a, x) { return a + (x.cents - Math.round(x.cents * (100 - pct) / 100)) * x.qty; }, 0);
+      if (off > 0) { lines.push({ label: "Holiday sale: " + pct + "% off skincare", cents: -off }); due -= off; taxBase -= off; }
+      if (Math.round(inp.discount_cents || 0) > 0) refused = "the holiday sale (" + pct + "% off skincare)";
+    }
     var gross = due;
-    var disc = Math.min(Math.max(0, due), Math.round(inp.discount_cents || 0));
+    var disc = pct ? 0 : Math.min(Math.max(0, due), Math.round(inp.discount_cents || 0));
     if (disc) { lines.push({ label: "Discount", cents: -disc }); due -= disc; }
-    var T = window.LumevinaTax, tax = T && taxBase ? T.product(taxBase, gross, disc, inp.product_discount_cents) : 0;
+    var T = window.LumevinaTax, tax = T && taxBase ? T.product(taxBase, gross, disc, disc ? inp.product_discount_cents : 0) : 0;
     if (tax) { lines.push({ label: "Sales tax (" + Math.round(T.rate() * 100000) / 1000 + "% on products)", cents: tax }); due += tax; }
-    return { lines: lines, due_cents: Math.max(0, due), points_balance: 0, card: cur && cur.card };
+    return { lines: lines, due_cents: Math.max(0, due), points_balance: 0, card: cur && cur.card, holiday_sale_pct: pct || null, discount_refused: refused };
   };
   var hasLines = function () { return st.services.length + st.products.length + (st.custom || []).length > 0; };
   var METHODS = {
@@ -466,6 +477,9 @@
         st.quote = quote; st.bad = false; st.msg = ""; st.tapMiss = false;
         /* one discount per visit: the client already has one, so hers isn't added (the server decides) */
         if (quote && quote.discount_refused) { st.msg = "One discount per visit: " + (cur.name || "this client") + " already has " + quote.discount_refused + ", so your discount isn’t added."; st.bad = true; }
+        /* the holiday skincare sale (Dec 18–21): on by itself; not with another promotion already on the visit, and points wait */
+        if (quote && quote.points_refused) { st.msg = "Only one promotion or reward may be applied per booking or order: this visit has " + quote.points_refused + ", so Glow Points aren’t used."; st.bad = true; }
+        if (quote && quote.holiday_refused) { st.msg = "Only one promotion or reward may be applied per booking or order: this visit already has " + quote.holiday_refused + ", so the holiday skincare sale isn’t added."; st.bad = true; }
         /* the holiday $25 bonus code: only on a full-price facial, Jan 1–Mar 31 2027, with nothing else on the visit (the server decides) */
         if (quote && quote.gift_refused) { st.msg = quote.gift_refused === "bonus_combine" ? "Only one promotion or reward may be applied per booking or order. The $25 holiday bonus isn’t taken on this visit."
           : quote.gift_refused === "bonus_dates" ? "The $25 holiday bonus can be used January 1 – March 31, 2027 only." : quote.gift_refused === "bonus_facial" ? "The $25 holiday bonus is for a full-price facial only." : "This holiday bonus can’t be used here."; st.bad = true; }

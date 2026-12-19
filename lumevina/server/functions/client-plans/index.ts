@@ -22,7 +22,7 @@
 
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { cleanPlan } from "../_shared/plans.ts";
+import { cleanPlan, cleanRecs } from "../_shared/plans.ts";
 import { withLinks } from "../_shared/chart.ts";
 import { blueprintText, cleanBlueprint, draftReply, library, resolveGuides, thread } from "../_shared/blueprint.ts";
 import { readPhotos, savePhotos } from "../_shared/photos.ts";
@@ -106,12 +106,37 @@ Deno.serve(async (req) => {
     case "save": {
       { const g = await studioGate(req); if (g) return json({ reason: g.reason, why: g.why }, g.status); }
       if (!EMAIL.test(email)) return json({ reason: "email" }, 400);
-      const plan = cleanPlan(body.plan);
+      // the skin plan editor doesn't send her product recommendations: keep the ones saved (Dec 19 2026)
+      const { data: had } = await db.from("client_plans").select("plan").eq("email", email).maybeSingle();
+      const plan = cleanPlan(body.plan?.recs === undefined && had?.plan?.recs ? { ...body.plan, recs: had.plan.recs } : body.plan);
       const { data: c } = await db.from("clients").select("id").eq("email", email).maybeSingle();
       const row = { email, client_id: c?.id ?? null, name: body.name ? String(body.name).slice(0, 120) : null, plan, updated_at: new Date().toISOString() };
       const { error } = await db.from("client_plans").upsert(row);
       if (error) { console.error(error); return json({ reason: "failed" }, 500); }
       return json({ email, plan, updatedAt: row.updated_at });
+    }
+
+    // ── Recommended for You (Dec 19 2026): the products Evelyn recommends for a client and her note, from their chart.
+    //    Kept with their skin plan (client_plans.plan.recs), so the client reads them with "mine", in My Profile. ──
+    case "recs_get": {                            // { email } → { recs: { ids, note, at } | null }
+      { const g = await studioGate(req); if (g) return json({ reason: g.reason, why: g.why }, g.status); }
+      if (!EMAIL.test(email)) return json({ reason: "email" }, 400);
+      const { data } = await db.from("client_plans").select("plan").eq("email", email).maybeSingle();
+      return json({ recs: cleanRecs(data?.plan?.recs) });
+    }
+    case "recs_save": {                           // { email, name?, ids: [...], note? } → { recs } (none left: cleared)
+      { const g = await studioGate(req); if (g) return json({ reason: g.reason, why: g.why }, g.status); }
+      if (!EMAIL.test(email)) return json({ reason: "email" }, 400);
+      const { data: had } = await db.from("client_plans").select("plan, name, client_id").eq("email", email).maybeSingle();
+      const recs = cleanRecs({ ids: body.ids, note: body.note, at: new Date().toISOString() });
+      const { recs: _old, ...rest } = cleanPlan(had?.plan ?? {}) as any;
+      if (!had && !recs) return json({ recs: null });
+      const { data: c } = had?.client_id ? { data: { id: had.client_id } } : await db.from("clients").select("id").eq("email", email).maybeSingle();
+      const row = { email, client_id: c?.id ?? null, name: had?.name ?? (body.name ? String(body.name).slice(0, 120) : null), plan: cleanPlan(recs ? { ...rest, recs } : rest),
+        updated_at: new Date().toISOString() };
+      const { error } = await db.from("client_plans").upsert(row);
+      if (error) { console.error(error); return json({ reason: "failed" }, 500); }
+      return json({ recs });
     }
 
     case "remove": {

@@ -24,7 +24,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="preload" href="fonts/cormorant-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/jost-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/styles.css?v=20261218holc">
+  <link rel="stylesheet" href="css/styles.css?v=20261219recs">
   <link rel="stylesheet" href="css/blueprint.css?v=20261209look">
   <link rel="stylesheet" href="css/holiday.css?v=20261218hold">
   <!-- what's switched on, and where clients book: one file to change (js/site-config.js) -->
@@ -1099,6 +1099,14 @@
           </div>
           <div class="acct-plan-card acct-cs-card"></div>
         </div>
+        <!-- the products Evelyn recommends for them, from their chart, each with Add to cart (js/recommended.js) -->
+        <div class="acct-recs" hidden>
+          <div class="acct-plan-head">
+            <p class="booking-label">Recommended for You</p>
+            <p class="acct-plan-meta acct-rc-meta"></p>
+          </div>
+          <div class="acct-plan-card acct-rc-card"></div>
+        </div>
         <div class="acct-again" hidden>
           <div class="acct-plan-head">
             <p class="booking-label">Buy again</p>
@@ -1459,6 +1467,7 @@
   <script src="js/anchor-land.js?v=20261207z"></script>
   <script src="js/cart.js?v=20261218holc"></script>
   <script src="js/buy-again.js?v=20261207z"></script>
+  <script src="js/recommended.js?v=20261219recs"></script>
   <script src="js/portal.js?v=20261207z"></script>
   <script src="js/seo.js?v=20261209look"></script>
   <script src="js/install.js?v=20261207z"></script>

@@ -600,3 +600,18 @@ body:has(.fp-box) { overflow: hidden; }
   .fp-title { margin-right: 2.8rem; }
 }
 .fp-box:focus, .fp-box:focus-visible { outline: none; }
+
+/* a client's chart → Recommended products (js/studio-recs.js) */
+.rc-card { display: grid; gap: 0.8rem; }
+.rc-list, .rc-hits { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
+.rc-list li { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.6rem 0.8rem; border: 1px solid var(--ch-line, #E6E1D8); border-radius: 12px; background: #fff; }
+.rc-list li span { display: grid; gap: 0.1rem; min-width: 0; }
+.rc-list li b { font-weight: 600; overflow-wrap: anywhere; }
+.rc-list li small, .rc-hits small { color: var(--ch-soft, #6B625A); font-size: 0.82rem; }
+.rc-l { display: grid; gap: 0.3rem; font-size: 0.84rem; font-weight: 600; }
+.rc-l input, .rc-l textarea { font: inherit; font-weight: 400; font-size: 1rem; padding: 0.6rem 0.75rem; border: 1px solid var(--ch-line, #D8D4CD); border-radius: 10px; background: #fff; width: 100%; box-sizing: border-box; }
+.rc-hits button { width: 100%; display: grid; grid-template-columns: 1fr auto auto; gap: 0.6rem; align-items: center; min-height: 44px; padding: 0.5rem 0.8rem; text-align: left; font: inherit;
+  border: 1px dashed var(--ch-line, #D8D4CD); border-radius: 12px; background: #FBFAF7; cursor: pointer; }
+.rc-hits em { font-style: normal; font-weight: 600; font-size: 0.84rem; }
+.rc-act { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
+.rc-when { font-size: 0.82rem; color: var(--ch-soft, #6B625A); }
