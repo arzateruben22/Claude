@@ -19,7 +19,9 @@ export function makeDb(seed = {}) {
       is(k, v) { q.filters.push((r) => (r[k] ?? null) === v); return b; },
       gte(k, v) { q.filters.push((r) => r[k] >= v); return b; },
       lte(k, v) { q.filters.push((r) => r[k] <= v); return b; },
+      lt(k, v) { q.filters.push((r) => r[k] < v); return b; },
       order() { return b; }, limit() { return b; },
+      range(a, z) { q.range = [a, z]; return b; },
       maybeSingle() { q.maybe = true; return b; },
       single() { q.single = true; return b; },
       then(res, rej) { return Promise.resolve(run()).then(res, rej); },
@@ -52,7 +54,8 @@ export function makeDb(seed = {}) {
       if (q.count && q.head) return { data: null, count: rows.length, error: null };
       if (q.single) return rows.length ? { data: { ...rows[0] }, error: null } : { data: null, error: { code: "PGRST116", message: "no rows" } };
       if (q.maybe) return { data: rows[0] ? { ...rows[0] } : null, error: null };
-      return { data: rows.map((r) => ({ ...r })), count: rows.length, error: null };
+      const page = q.range ? rows.slice(q.range[0], q.range[1] + 1) : rows;
+      return { data: page.map((r) => ({ ...r })), count: rows.length, error: null };
     };
     return b;
   };

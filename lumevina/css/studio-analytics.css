@@ -1,0 +1,66 @@
+/* Studio → Analytics (js/studio-analytics.js), Dec 19 2026. Uses the dashboard's own colours (dashboard.html :root). */
+#analytics .an-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+#analytics .an-head h2 { margin: 0 0 0.2rem; }
+#analytics .an-sub { margin: 0; }
+#analytics .an-dates { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 1.1rem 0 0.6rem; }
+#analytics .an-chip { font: inherit; font-size: 0.88rem; padding: 0.5rem 0.9rem; border-radius: 999px; border: 1px solid var(--edge);
+  background: var(--card); color: var(--ink); cursor: pointer; min-height: 40px; }
+#analytics .an-chip[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+#analytics .an-custom { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: flex-end; margin: 0 0 0.6rem; }
+#analytics .an-custom[hidden] { display: none; }
+#analytics .an-custom label { display: grid; gap: 0.2rem; font-size: 0.8rem; color: var(--ink-45); }
+#analytics .an-custom input { font: inherit; padding: 0.5rem 0.6rem; border: 1px solid var(--edge); border-radius: 10px; background: var(--card); color: var(--ink); }
+#analytics .an-range { font-size: 0.95rem; font-weight: 500; margin: 0.2rem 0 1rem; color: var(--ink); }
+#analytics .an-vs { font-weight: 400; color: var(--ink-45); margin-left: 0.3rem; }
+
+#analytics .an-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.8rem; margin-bottom: 1.2rem; }
+#analytics .an-tile { font: inherit; text-align: left; display: grid; gap: 0.25rem; align-content: start; padding: 1rem 1.05rem;
+  background: var(--panel); border: 1px solid var(--edge); border-radius: 14px; cursor: pointer; color: var(--ink); transition: border-color .15s, transform .15s; }
+#analytics .an-tile:hover, #analytics .an-tile:focus-visible { border-color: var(--mauve); }
+#analytics .an-tile:active { transform: scale(0.99); }
+#analytics .an-t-l { font-size: 0.8rem; color: var(--ink-45); font-weight: 500; }
+#analytics .an-t-v { font-size: 1.75rem; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+#analytics .an-t-n { font-size: 0.78rem; color: var(--ink-45); }
+#analytics .an-d { font-size: 0.8rem; color: var(--ink-45); font-weight: 500; }
+#analytics .an-d.is-good { color: var(--good); }
+#analytics .an-d.is-bad { color: var(--bad); }
+
+#analytics .an-tabs { display: flex; gap: 0.3rem; overflow-x: auto; border-bottom: 1px solid var(--edge); margin: 0 0 1.1rem; scrollbar-width: none; scroll-margin-top: 80px; }
+#analytics .an-tabs::-webkit-scrollbar { display: none; }
+#analytics .an-tab { font: inherit; font-size: 0.9rem; white-space: nowrap; padding: 0.65rem 0.8rem; background: none; border: 0;
+  border-bottom: 2px solid transparent; color: var(--ink-45); cursor: pointer; margin-bottom: -1px; }
+#analytics .an-tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); font-weight: 500; }
+
+#analytics .an-h { font-size: 1rem; font-weight: 600; margin: 1.4rem 0 0.6rem; }
+#analytics .an-body > .an-h:first-child { margin-top: 0; }
+#analytics .an-chart { width: 100%; height: auto; display: block; margin-bottom: 1rem; }
+#analytics .an-chart rect { fill: var(--data); }
+#analytics .an-chart g:hover rect { fill: var(--alt); }
+#analytics .an-chart text { font-size: 10px; fill: var(--ink-45); font-family: var(--font-b); }
+#analytics .an-split { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.6rem; }
+#analytics .an-kv { display: grid; gap: 0.15rem; padding: 0.75rem 0.9rem; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+#analytics .an-kv span { font-size: 0.8rem; color: var(--ink-45); }
+#analytics .an-kv strong { font-size: 1.15rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#analytics .an-kv em { font-style: normal; }
+#analytics .an-total { background: var(--panel); border-color: var(--mauve); }
+#analytics .an-note { font-size: 0.82rem; color: var(--ink-45); line-height: 1.5; margin: 0.8rem 0 0; }
+#analytics .an-empty { font-size: 0.92rem; color: var(--ink-45); padding: 1rem 0; margin: 0; }
+#analytics .an-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.55rem; }
+#analytics .an-bars li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; gap: 0.7rem; align-items: center; font-size: 0.9rem; }
+#analytics .an-b-l { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#analytics .an-b-t { height: 8px; background: var(--data-soft); border-radius: 99px; overflow: hidden; }
+#analytics .an-b-t i { display: block; height: 100%; background: var(--data); border-radius: 99px; }
+#analytics .an-b-v { font-size: 0.82rem; color: var(--ink-45); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#analytics .an-table .an-r { text-align: right; font-variant-numeric: tabular-nums; }
+#analytics .an-tag { font-size: 0.7rem; padding: 0.1rem 0.45rem; border-radius: 99px; background: var(--data-soft); color: var(--ink); margin-left: 0.3rem; }
+#analytics .an-mail { font-size: 0.8rem; color: var(--ink-45); }
+#analytics .an-csv:disabled { opacity: 0.45; cursor: default; }
+
+@media (max-width: 720px) {
+  #analytics .an-tiles { grid-template-columns: repeat(2, 1fr); }
+  #analytics .an-t-v { font-size: 1.45rem; }
+  #analytics .an-bars li { grid-template-columns: minmax(0, 1fr) 70px auto; }
+  #analytics .an-split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #analytics .an-kv strong { font-size: 1.02rem; }
+  #analytics .an-head .an-csv { order: 3; }
+}

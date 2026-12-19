@@ -96,12 +96,11 @@
     { id: "orders", name: "Orders", title: "Online orders", g: "shelf", i: "bag", units: ["#orders-card"], kw: "online orders shop tracking drop ship pickup" },
     { id: "requests", name: "Product requests", title: "Product requests", g: "shelf", i: "search", units: ["#product-requests"], kw: "request requests product stock missing restock carry asked wish list refill" },
     { id: "shipping", name: "Shipping", title: "Shipping", g: "shelf", i: "truck", units: ["#shipping"], kw: "labels pack mail tracking kits boxes" },
-    { id: "reports", name: "Reports", title: "Reports", g: "money", i: "chart", units: ["#kpis", "#books .grid2"], kw: "numbers revenue month charts bookings retention rebooking" },
+    { id: "reports", name: "Analytics", title: "Analytics", g: "money", i: "chart", units: ["#analytics", "#visits-card"], kw: "analytics reports numbers revenue money month week year charts bookings retention rebooking no-shows clients due back top promotions sale website visits views visitors traffic instagram google csv export" },
     { id: "books", name: "Bookkeeping", title: "Bookkeeping & profit", g: "money", i: "book", units: ["#books-card"], kw: "profit expenses fees taxes costs money" },
     { id: "deposits", name: "Services & prices", title: "Services, prices & deposits", g: "studio", i: "wallet", units: ["#deposits-card"], kw: "services prices price length minutes deposit name description wording add new service hide online menu" },
     { id: "gifts", name: "Gift cards", title: "Gift certificates", g: "money", i: "gift", units: ["#gifts-card"], kw: "gift certificates balance codes redeem" },
     { id: "members", name: "Memberships", title: "Glow Membership", g: "grow", i: "heart", units: ["#members"], kw: "glow premium members plans facials owed billing" },
-    { id: "visits", name: "Website visits", title: "Website visits", g: "grow", i: "globe", units: ["#visits-card"], kw: "website visits views visitors traffic analytics instagram google people site" },
     { id: "openings", name: "Openings", title: "Last-minute openings", g: "grow", i: "clock", units: ["#flash-openings"], kw: "last minute slow week available times banner incentive flash price exact time gap cancellation" },
     { id: "live", name: "Skin School", title: "Skin School Live", g: "grow", i: "cap", units: ["#live-card"], kw: "class classes live glow party seats" },
     { id: "goals", name: "Goals", title: "Goals", g: "grow", i: "target", units: ["#goals-card"], kw: "targets month plan" },
@@ -132,7 +131,7 @@
   ];
   /* the older links into the page, and the sections' own ids */
   var ALIAS = { top: "home", today: "home", appointments: "calendar", clients: "clients", checkout: "clients",
-    questions: "tool/questions", shelf: "tool/inventory", priorities: "tool/todo", "chart-reminders": "tool/todo", books: "tool/reports", growth: "tool/members", settings: "tool/account" };
+    questions: "tool/questions", shelf: "tool/inventory", priorities: "tool/todo", "chart-reminders": "tool/todo", books: "tool/reports", visits: "tool/reports", "visits-card": "tool/reports", analytics: "tool/reports", growth: "tool/members", settings: "tool/account" };
 
   /* booking runs on the website (v3, v4) only then does Checkout have guests; in v2 it goes to the client list, as the page's own button does */
   var hasCheckout = !!(window.LumevinaFeatures && /^v[34]$/.test(window.LumevinaFeatures.version));

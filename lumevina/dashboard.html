@@ -1095,6 +1095,7 @@
 </style>
   <link rel="stylesheet" href="css/studio-app.css?v=20261209pay">
   <link rel="stylesheet" href="css/studio-chart.css?v=20261219recs">
+  <link rel="stylesheet" href="css/studio-analytics.css?v=20261219an">
   <link rel="stylesheet" href="css/blueprint.css?v=20261209look">
 </head>
 <body data-palette="#403D39,#9A8E82">
@@ -1305,16 +1306,6 @@
           <strong>Drop ship</strong>: "Brand" follows the brand switch above; choose On or Off to set one product its own way.</p>
         </div>
 
-        <!-- ── Website visits: the site's own counter (js/visits.js → functions/track; js/studio-visits.js, Dec 8 2026) ── -->
-        <div class="card" id="visits-card">
-          <h2>Website visits</h2>
-          <p class="sub">Who's visiting lumevina.com: visitors, page views, where they came from and what they looked at. Your own
-          visits from a phone or computer signed in to Studio aren't counted, and no names or emails are kept.</p>
-          <div class="or-tabs vs-tabs" role="group" aria-label="Time range"></div>
-          <p class="st-status vs-msg" role="status"></p>
-          <div class="vs-body"></div>
-        </div>
-
         <!-- ── Product requests: what clients ask you to carry or restock (js/studio-product-requests.js, Dec 8 2026) ── -->
         <div class="card" id="product-requests">
           <h2>Product requests</h2>
@@ -1369,72 +1360,21 @@
       <div class="section-inner">
         <div class="dsec-head">
           <p class="eyebrow">Books</p>
-          <h2 class="display" id="books-h">The month, <em>in numbers.</em></h2>
-          <p class="section-sub">Reporting period <strong id="period-range">Jan – Sep 2026</strong></p>
+          <h2 class="display" id="books-h">Your numbers, <em>for any dates.</em></h2>
+          <p class="section-sub">Your real numbers, from the website’s server.</p>
         </div>
 
-        <h2>This month at a glance</h2>
-        <p class="sub">September 2026, compared with the month before.</p>
-        <div class="kpis" id="kpis"></div>
+        <!-- ── Analytics: real numbers for any dates (js/studio-analytics.js → functions/studio report) ── -->
+        <div class="card" id="analytics"></div>
 
-        <div class="grid2">
-          <div class="card">
-            <h2>Revenue, month by month</h2>
-            <p class="sub">Deposits + product sales. The dashed line marks your website launch.</p>
-            <div id="chart-revenue"></div>
-          </div>
-          <div class="card">
-            <h2>Rebooking rate</h2>
-            <p class="sub">Share of clients who return — before vs after Glow Rewards.</p>
-            <div id="chart-retention"></div>
-          </div>
-        </div>
-
-        <div class="grid2">
-          <div class="card">
-            <h2>Where bookings come from</h2>
-            <p class="sub">Website vs app, since the app launched.</p>
-            <div class="legend">
-              <span><i class="swatch" style="background:#403D39"></i> App</span>
-              <span><i class="swatch" style="background:#9A8E82"></i> Website</span>
-            </div>
-            <div id="chart-source"></div>
-          </div>
-          <div class="card">
-            <h2>Glow Rewards engagement</h2>
-            <p class="sub">Loyalty is what turns first visits into regulars.</p>
-            <div class="mini" id="rewards"></div>
-            <p class="sub" style="margin:1rem 0 0">No-shows fell to <strong style="color:var(--good)">6%</strong>
-            (from 18%) — deposits at booking are doing the work.</p>
-          </div>
-        </div>
-
-        <!-- ── Most-booked services + top products ── -->
-        <div class="grid2">
-          <div class="card">
-            <h2>Most-booked services</h2>
-            <p class="sub">What's carrying the calendar — by number of bookings.</p>
-            <div id="top-services"></div>
-          </div>
-          <div class="card">
-            <h2>Top-selling products</h2>
-            <p class="sub">Best sellers — lights up when you add products to the shop.</p>
-            <div id="top-products"></div>
-          </div>
-        </div>
-
-        <!-- ── New-member retention + product sales ── -->
-        <div class="grid2">
-          <div class="card">
-            <h2>New-member retention</h2>
-            <p class="sub">Of clients whose first visit was recent, how many came back.</p>
-            <div class="retention" id="retention"></div>
-          </div>
-          <div class="card">
-            <h2>Product sales</h2>
-            <p class="sub">Retail revenue — lights up when you add products to the shop.</p>
-            <div id="product-sales"></div>
-          </div>
+        <!-- ── Website visits: the site's own counter (js/visits.js → functions/track; js/studio-visits.js, Dec 8 2026) ── -->
+        <div class="card" id="visits-card">
+          <h2>Website visits</h2>
+          <p class="sub">Who's visiting lumevina.com: visitors, page views, where they came from and what they looked at. Your own
+          visits from a phone or computer signed in to Studio aren't counted, and no names or emails are kept.</p>
+          <div class="or-tabs vs-tabs" role="group" aria-label="Time range"></div>
+          <p class="st-status vs-msg" role="status"></p>
+          <div class="vs-body"></div>
         </div>
 
         <!-- ── Bookkeeping & profit ── -->
@@ -1466,13 +1406,7 @@
           is counted twice. Log the product you use in treatments as <strong>Treatment supplies</strong>.</p>
         </div>
 
-        <div class="proof">
-          <h2>Why this sells</h2>
-          <p>These are the numbers other beauty pros will pay to reproduce: <strong>rebooking
-          nearly doubled</strong>, <strong>no-shows cut by two-thirds</strong>, and a growing share
-          of bookings coming through an app you own outright. When these are your <em>real</em>
-          figures over a few months, this screen becomes the whole pitch — proof beats promises.</p>
-        </div>
+
       </div>
     </section>
 
@@ -1854,6 +1788,7 @@
   <script src="js/studio-orders.js?v=20261218holb"></script>
   <script src="js/studio-product-requests.js"></script>
   <script src="js/studio-visits.js"></script>
+  <script src="js/studio-analytics.js?v=20261219an"></script>
   <script src="js/studio-reviews.js"></script>
   <script src="js/react-bits.js?v=20261209look"></script>
   <script src="js/shipping.js?v=20261211live"></script>
@@ -1862,14 +1797,6 @@
   window.escH = function (t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   (function () {
     "use strict";
-
-    var months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep"];
-    var revenue = [8200, 8600, 8100, 8900, 9800, 11200, 12600, 13900, 15400];
-    var launchIdx = 4; /* May — website live */
-    /* app-era months (app launched Jun): [app, web] booking counts */
-    var srcMonths = ["May","Jun","Jul","Aug","Sep"];
-    var srcApp    = [0, 14, 28, 41, 53];
-    var srcWeb    = [55, 48, 42, 36, 32];
 
     var NS = "http://www.w3.org/2000/svg";
     var tip = document.getElementById("tip");
@@ -1886,163 +1813,6 @@
       tip.style.top = (ev.clientY - 10) + "px";
     }
     function hideTip() { tip.style.opacity = "0"; }
-
-    /* ── KPI tiles ── */
-    var kpis = [
-      { label: "Revenue · Sep", val: "$15,400", note: '<span class="up">▲ 11%</span> vs Aug' },
-      { label: "Bookings · Sep", val: "85", note: '<span class="up">▲ 10%</span> vs Aug' },
-      { label: "Rebooking rate", val: "68%", note: '<span class="up">▲</span> up from 35% pre-launch' },
-      { label: "No-show rate", val: "6%", note: '<span class="down">▼</span> down from 18%' }
-    ];
-    var kbox = document.getElementById("kpis");
-    kpis.forEach(function (k) {
-      var d = document.createElement("div");
-      d.className = "kpi";
-      d.innerHTML = '<div class="kpi-label">' + k.label + '</div>' +
-        '<div class="kpi-val">' + k.val + '</div>' +
-        '<div class="kpi-note">' + k.note + '</div>';
-      kbox.appendChild(d);
-    });
-
-    /* ── Revenue area chart ── */
-    (function () {
-      var W = 560, H = 240, P = { t: 18, r: 16, b: 28, l: 46 };
-      var iw = W - P.l - P.r, ih = H - P.t - P.b;
-      var max = 16000, n = revenue.length;
-      var x = function (i) { return P.l + (n === 1 ? 0 : i / (n - 1) * iw); };
-      var y = function (v) { return P.t + ih - (v / max) * ih; };
-      var svg = el("svg", { viewBox: "0 0 " + W + " " + H, role: "img",
-        "aria-label": "Monthly revenue rising from $8,200 in January to $15,400 in September" });
-
-      /* gridlines + y labels */
-      [0, 4000, 8000, 12000, 16000].forEach(function (g) {
-        svg.appendChild(el("line", { x1: P.l, x2: W - P.r, y1: y(g), y2: y(g),
-          stroke: "var(--grid)", "stroke-width": 1 }));
-        var t = el("text", { x: P.l - 8, y: y(g) + 3, "text-anchor": "end", class: "axis-lbl" });
-        t.textContent = "$" + (g / 1000) + "k"; svg.appendChild(t);
-      });
-      /* area + line */
-      var dLine = "", dArea = "";
-      revenue.forEach(function (v, i) {
-        dLine += (i ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1) + " ";
-      });
-      dArea = dLine + "L" + x(n - 1) + " " + y(0) + " L" + x(0) + " " + y(0) + " Z";
-      svg.appendChild(el("path", { d: dArea, fill: "var(--data-soft)" }));
-      svg.appendChild(el("path", { d: dLine, fill: "none", stroke: "var(--data)",
-        "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
-      /* launch marker */
-      svg.appendChild(el("line", { x1: x(launchIdx), x2: x(launchIdx), y1: P.t, y2: P.t + ih,
-        stroke: "var(--mauve)", "stroke-width": 1, "stroke-dasharray": "3 3" }));
-      var lt = el("text", { x: x(launchIdx) + 4, y: P.t + 10, class: "axis-lbl", fill: "var(--mauve)" });
-      lt.textContent = "site live"; svg.appendChild(lt);
-      /* x labels + hover dots */
-      revenue.forEach(function (v, i) {
-        var t = el("text", { x: x(i), y: H - 8, "text-anchor": "middle", class: "axis-lbl" });
-        t.textContent = months[i]; svg.appendChild(t);
-        var dot = el("circle", { cx: x(i), cy: y(v), r: 9, fill: "transparent", style: "cursor:pointer" });
-        dot.addEventListener("mousemove", function (ev) {
-          showTip("<strong>" + months[i] + "</strong> · " + money(v), ev); });
-        dot.addEventListener("mouseleave", hideTip);
-        svg.appendChild(dot);
-        svg.appendChild(el("circle", { cx: x(i), cy: y(v), r: 2.6, fill: "var(--data)" }));
-      });
-      document.getElementById("chart-revenue").appendChild(svg);
-    })();
-
-    /* ── Retention before/after bars ── */
-    (function () {
-      var W = 360, H = 240, P = { t: 22, r: 16, b: 34, l: 16 };
-      var iw = W - P.l - P.r, ih = H - P.t - P.b;
-      var data = [{ k: "Before", v: 35, c: "var(--base)" }, { k: "After", v: 68, c: "var(--data)" }];
-      var bw = 92, gap = (iw - bw * 2) / 3;
-      var y = function (v) { return P.t + ih - (v / 100) * ih; };
-      var svg = el("svg", { viewBox: "0 0 " + W + " " + H, role: "img",
-        "aria-label": "Rebooking rate rose from 35% before to 68% after Glow Rewards" });
-      [0, 25, 50, 75, 100].forEach(function (g) {
-        svg.appendChild(el("line", { x1: P.l, x2: W - P.r, y1: y(g), y2: y(g),
-          stroke: "var(--grid)", "stroke-width": 1 }));
-      });
-      data.forEach(function (d, i) {
-        var bx = P.l + gap + i * (bw + gap);
-        var bh = ih - (y(d.v) - P.t);
-        var rect = el("rect", { x: bx, y: y(d.v), width: bw, height: bh, rx: 6, fill: d.c,
-          style: "cursor:pointer" });
-        rect.addEventListener("mousemove", function (ev) {
-          showTip("<strong>" + d.k + "</strong> · " + d.v + "% rebook", ev); });
-        rect.addEventListener("mouseleave", hideTip);
-        svg.appendChild(rect);
-        var vl = el("text", { x: bx + bw / 2, y: y(d.v) - 8, "text-anchor": "middle", class: "val-lbl" });
-        vl.textContent = d.v + "%"; svg.appendChild(vl);
-        var kl = el("text", { x: bx + bw / 2, y: H - 12, "text-anchor": "middle", class: "axis-lbl" });
-        kl.textContent = d.k; svg.appendChild(kl);
-      });
-      /* industry avg reference */
-      var refY = y(35);
-      var rl = el("text", { x: W - P.r, y: refY - 5, "text-anchor": "end", class: "axis-lbl",
-        fill: "var(--ink-45)" });
-      rl.textContent = "≈ industry avg"; svg.appendChild(rl);
-      document.getElementById("chart-retention").appendChild(svg);
-    })();
-
-    /* ── Bookings by source (stacked bars) ── */
-    (function () {
-      var W = 560, H = 230, P = { t: 16, r: 14, b: 28, l: 34 };
-      var iw = W - P.l - P.r, ih = H - P.t - P.b;
-      var n = srcMonths.length, max = 90;
-      var bw = 46, step = iw / n;
-      var y = function (v) { return P.t + ih - (v / max) * ih; };
-      var svg = el("svg", { viewBox: "0 0 " + W + " " + H, role: "img",
-        "aria-label": "Bookings by source each month; app share grows from 0 to 53 of 85" });
-      [0, 30, 60, 90].forEach(function (g) {
-        svg.appendChild(el("line", { x1: P.l, x2: W - P.r, y1: y(g), y2: y(g),
-          stroke: "var(--grid)", "stroke-width": 1 }));
-        var t = el("text", { x: P.l - 7, y: y(g) + 3, "text-anchor": "end", class: "axis-lbl" });
-        t.textContent = g; svg.appendChild(t);
-      });
-      srcMonths.forEach(function (m, i) {
-        var cx = P.l + step * i + (step - bw) / 2;
-        var web = srcWeb[i], app = srcApp[i], total = web + app;
-        var webH = (web / max) * ih, appH = (app / max) * ih;
-        var yWeb = P.t + ih - webH;
-        /* website (bottom) */
-        var rw = el("rect", { x: cx, y: yWeb, width: bw, height: Math.max(0, webH - 2), rx: 4,
-          fill: "var(--alt)", style: "cursor:pointer" });
-        rw.addEventListener("mousemove", function (ev) {
-          showTip("<strong>" + m + "</strong> · Website " + web, ev); });
-        rw.addEventListener("mouseleave", hideTip);
-        svg.appendChild(rw);
-        /* app (top) — 2px surface gap above web */
-        if (app > 0) {
-          var yApp = yWeb - appH - 2;
-          var ra = el("rect", { x: cx, y: yApp, width: bw, height: Math.max(0, appH), rx: 4,
-            fill: "var(--data)", style: "cursor:pointer" });
-          ra.addEventListener("mousemove", function (ev) {
-            showTip("<strong>" + m + "</strong> · App " + app, ev); });
-          ra.addEventListener("mouseleave", hideTip);
-          svg.appendChild(ra);
-        }
-        var tl = el("text", { x: cx + bw / 2, y: (app > 0 ? yWeb - appH - 8 : yWeb - 6),
-          "text-anchor": "middle", class: "val-lbl" });
-        tl.textContent = total; svg.appendChild(tl);
-        var ml = el("text", { x: cx + bw / 2, y: H - 9, "text-anchor": "middle", class: "axis-lbl" });
-        ml.textContent = m; svg.appendChild(ml);
-      });
-      document.getElementById("chart-source").appendChild(svg);
-    })();
-
-    /* ── Rewards mini-stats ── */
-    var rewards = [
-      { v: "214", l: "Glow Rewards members" },
-      { v: "24.6k", l: "points earned" },
-      { v: "8,900", l: "points redeemed" },
-      { v: "22", l: "flash slots filled" }
-    ];
-    var rbox = document.getElementById("rewards");
-    rewards.forEach(function (r) {
-      var d = document.createElement("div");
-      d.innerHTML = '<div class="m-val">' + r.v + '</div><div class="m-lbl">' + r.l + '</div>';
-      rbox.appendChild(d);
-    });
 
     /* ══════════════ Client CRM + retention + product sales ══════════════
        Reads the same localStorage the site writes (bookings + intake).
@@ -2132,104 +1902,6 @@
     if (usingSample) clients = SAMPLE;
     clients.sort(function (a, b) { return b.spent - a.spent; });
 
-    /* ── Retention: new members (1 visit) vs those who returned (2+) ── */
-    (function () {
-      var total = clients.length;
-      var returned = clients.filter(function (c) { return (c.visits || []).length >= 2; }).length;
-      var rate = total ? Math.round(returned / total * 100) : 0;
-      document.getElementById("retention").innerHTML =
-        '<div class="ret-num">' + rate + '%</div>' +
-        '<div class="ret-body"><strong>' + returned + ' of ' + total +
-        '</strong> new clients came back for another visit.' +
-        '<div class="ret-bar"><span class="ret-fill" style="width:' + rate + '%"></span></div>' +
-        'The industry average is about 35%.</div>';
-    })();
-
-    /* ── Most-booked services (ranked bars) ── */
-    (function () {
-      var counts = {};
-      var anyReal = false;
-      clients.forEach(function (c) {
-        (c.visits || []).forEach(function (v) {
-          (v.services || []).forEach(function (id) {
-            counts[id] = (counts[id] || 0) + 1; anyReal = true;
-          });
-        });
-      });
-      if (!anyReal) {
-        counts = { "lumevina-custom-facial": 34, "brazilian-wax": 27,
-          "glow-premium-facial": 19, "new-client-consultation": 15,
-          "light-chemical-peel": 11, "brow-wax-tweeze": 9 };
-      }
-      var rows = Object.keys(counts).map(function (id) {
-        return { id: id, n: counts[id] }; })
-        .sort(function (a, b) { return b.n - a.n; }).slice(0, 6);
-      var max = rows.length ? rows[0].n : 1;
-      var html = '<ul class="rank">' + rows.map(function (r) {
-        return '<li class="rank-row"><span class="rank-name">' + svcName(r.id) + '</span>' +
-          '<span class="rank-bar"><span class="rank-fill" style="width:' +
-          Math.round(r.n / max * 100) + '%"></span></span>' +
-          '<span class="rank-n">' + r.n + '</span></li>';
-      }).join("") + '</ul>';
-      document.getElementById("top-services").innerHTML = html;
-    })();
-
-    /* ── Product sales + top products (from the retail sales log) ── */
-    (function () {
-      var all = lget("lumevina_retail_sales") || [];
-      /* Founding Five kits went out free: not revenue, shown on their own line */
-      var sales = all.filter(function (s) { return s.type !== "promo" && s.type !== "shipping"; });
-      var given = all.filter(function (s) { return s.type === "promo"; });
-      if (!sales.length && !given.length) {
-        document.getElementById("product-sales").innerHTML =
-          '<div class="ps-empty">No retail sold yet. As products sell — online or in person — ' +
-          '<strong>units, revenue, and top sellers</strong> appear here.</div>';
-        document.getElementById("top-products").innerHTML =
-          '<div class="ps-empty">Your <strong>best-selling products</strong> will rank here ' +
-          'once retail starts moving — the same way services rank on the left.</div>';
-        return;
-      }
-      var num = function (n) { return Number(n || 0); };
-      var byProduct = {}, units = 0, revenue = 0, online = 0;
-      sales.forEach(function (s) {
-        var q = num(s.qty), rev = (s.paid != null ? num(s.paid) : num(s.price)) * q;
-        units += q; revenue += rev; if (s.channel === "online" || s.channel === "subscription") online += q;
-        var p = byProduct[s.id] || (byProduct[s.id] = { name: s.name, units: 0, rev: 0 });
-        p.units += q; p.rev += rev;
-      });
-      var pctOnline = units ? Math.round(online / units * 100) : 0;
-      document.getElementById("product-sales").innerHTML =
-        '<div class="mini">' +
-        '<div><div class="m-val">' + money(Math.round(revenue)) + '</div><div class="m-lbl">Retail revenue</div></div>' +
-        '<div><div class="m-val">' + units + '</div><div class="m-lbl">Units sold</div></div>' +
-        '<div><div class="m-val">' + Object.keys(byProduct).length + '</div><div class="m-lbl">Products sold</div></div>' +
-        '<div><div class="m-val">' + pctOnline + '%</div><div class="m-lbl">Sold online</div></div>' +
-        '</div>' +
-        (given.length ? '<p class="sub" style="margin:0.9rem 0 0">Given free in Founding Five kits: <strong>' +
-          given.reduce(function (a, s) { return a + (num(s.qty) || 1); }, 0) + ' units</strong>, ' +
-          money(given.reduce(function (a, s) { return a + num(s.cost) * (num(s.qty) || 1); }, 0)) +
-          ' at cost. Not counted as sales.</p>' : '') +
-        (function () {
-          /* Glow Routine: the product membership (js/routine.js) */
-          var rts = lget("lumevina_routines") || {};
-          var live = Object.keys(rts).map(function (k) { return rts[k]; }).filter(function (r) { return r.status === "active"; });
-          return live.length ? '<p class="sub" style="margin:0.5rem 0 0">Glow Routine: <strong>' + live.length +
-            (live.length === 1 ? ' subscriber' : ' subscribers') + '</strong>, ' +
-            money(live.reduce(function (a, r) { return a + num(r.price); }, 0)) + ' a month in product sales.</p>' : '';
-        })();
-      var rows = Object.keys(byProduct).map(function (id) { return byProduct[id]; })
-        .sort(function (a, b) { return b.units - a.units; }).slice(0, 6);
-      var max = rows.length ? rows[0].units : 1;
-      document.getElementById("top-products").innerHTML = !rows.length
-        ? '<div class="ps-empty">Your <strong>best-selling products</strong> will rank here once retail starts moving.</div>'
-        : '<ul class="rank">' + rows.map(function (r) {
-        return '<li class="rank-row"><span class="rank-name">' + escH(r.name) + '</span>' +
-          '<span class="rank-bar"><span class="rank-fill" style="width:' +
-          Math.round(r.units / max * 100) + '%"></span></span>' +
-          '<span class="rank-n">' + r.units + '</span></li>';
-      }).join("") + '</ul>';
-    })();
-
     /* ── Saving files: downloads on the live site; inside a claude.ai preview
        the viewer is asked first (js/save-file.js). The button says how it went. ── */
     var saveFile = function (btn, name, data, mime) {
@@ -2271,7 +1943,9 @@
         kitCost: 32, kitValue: 75, addonValue: i < 2 ? 27 : 0 }; });
     var storedMembers = lget("lumevina_memberships");
     var realMembers = storedMembers ? Object.keys(storedMembers).map(function (k) { return storedMembers[k]; }) : [];
-    var MEMBERS = realMembers.length ? realMembers : MEM_SAMPLE;
+    /* live (the website connected to its server): never the sample. Real members and certificates come from the server cards and Analytics */
+    var IS_LIVE = /^https:\/\//.test(((window.LUMEVINA_CONFIG || {}).shop || {}).supabase || "") && !!((window.LUMEVINA_CONFIG || {}).shop || {}).key;
+    var MEMBERS = realMembers.length || IS_LIVE ? realMembers : MEM_SAMPLE;
     var FEE = function (amt) { return amt > 0 ? +(amt * 0.029 + 0.30).toFixed(2) : 0; };
     /* every dues payment: the member's billing history, or for the sample one a month since joining */
     var DUES = [];
@@ -2311,7 +1985,7 @@
       { code: "LUM-Q2NV-6B3L", amount: 75, balance: 75, label: "Brazilian Wax", recipientName: "Dana Ruiz", status: "active", purchasedAt: "2026-07-15T18:00:00Z" }
     ];
     var storedGifts = lget("lumevina_giftcards");
-    var GIFTS = (storedGifts && storedGifts.length) ? storedGifts : GC_SAMPLE;
+    var GIFTS = (storedGifts && storedGifts.length) || IS_LIVE ? (storedGifts || []) : GC_SAMPLE;
     /* what each product costs you, for older log entries that didn't record it */
     var UNIT_COST = { "gm-cleanser": 18, "lm-serum": 32, "spf-30": 14 };
     (lget("lumevina_inventory") || []).forEach(function (p) { if (p.cost != null) UNIT_COST[p.id] = Number(p.cost); });
@@ -2755,7 +2429,7 @@
           return;
         }
         var stored = lget("lumevina_giftcards");
-        render(stored && stored.length ? stored : GC_SAMPLE);
+        render(stored && stored.length ? stored : IS_LIVE ? [] : GC_SAMPLE);
       };
       load();
 
@@ -4472,6 +4146,6 @@
     }
   })();
   </script>
-  <script src="js/studio-app.js?v=20261209pay"></script>
+  <script src="js/studio-app.js?v=20261219an"></script>
 </body>
 </html>
