@@ -100,19 +100,19 @@
       '<p class="bk-aside">Not in Money in: tips ' + m2(d.aside.tips) + " · sales tax collected " + m2(d.aside.sales_tax) + " (owed to the state)</p></div>" +
       '<div class="bk-col bk-col--out"><h3>Going out</h3><ul>' +
         line("Card fees", O.card_fees_from === "stripe" ? "from Stripe" : "estimated", O.card_fees, "−") +
-        (O.refunds || O.card_fees_from === "stripe" ? line("Refunds & disputes", "from Stripe", O.refunds, "−") : "") +
         line("Products sold, at your cost", d.aside.products_sold + " sold · cost from Inventory", O.product_cost, "−") +
         line("Postage & packing", d.aside.packages + (d.aside.packages === 1 ? " package shipped" : " packages shipped"), O.postage, "−") +
         (cats.length ? cats.map(function (c) { return line(c, "your expenses", O.expenses_by_cat[c], "−"); }).join("")
           : '<li class="bk-empty"><span class="bk-ln">Your expenses<small>none logged in these dates</small></span><span class="bk-lv">—</span></li>') +
-      '</ul><p class="bk-total"><span>Total out</span><span>−' + m2(O.total).replace("−", "") + "</span></p></div>";
+      '</ul><p class="bk-total"><span>Total out</span><span>−' + m2(O.total).replace("−", "") + "</span></p>" +
+      (O.card_fees_from === "stripe" ? '<p class="bk-aside">Refunds in these dates: ' + m2(O.refunds) + ". Not taken off again: refunded orders and refunded deposits are already left out of Money in.</p>" : "") + "</div>";
 
     var c = function (n) { return n ? m0(n) : "—"; }, neg = function (n) { return n ? "−" + m0(n).replace("−", "") : "—"; };
     $("bk-table").innerHTML = "<thead><tr><th>Month</th><th>Services</th><th>Products</th><th>Dues</th><th>Gifts</th><th>Fees &amp; shipping</th>" +
-      "<th>Card fees &amp; refunds</th><th>Product cost &amp; postage</th><th>Expenses</th><th>Profit</th></tr></thead><tbody>" +
+      "<th>Card fees</th><th>Product cost &amp; postage</th><th>Expenses</th><th>Profit</th></tr></thead><tbody>" +
       d.months.map(function (m) {
         return "<tr><td>" + esc(monthName(m.month)) + "</td><td>" + c(m.services) + "</td><td>" + c(m.products) + "</td><td>" + c(m.memberships) + "</td><td>" + c(m.gifts) +
-          "</td><td>" + c(m.fees_in + m.shipping) + "</td><td>" + neg(m.card_fees + m.refunds) + "</td><td>" + neg(m.product_cost + m.postage) + "</td><td>" + neg(m.expenses) +
+          "</td><td>" + c(m.fees_in + m.shipping) + "</td><td>" + neg(m.card_fees) + "</td><td>" + neg(m.product_cost + m.postage) + "</td><td>" + neg(m.expenses) +
           '</td><td class="bk-net' + (m.profit < 0 ? " is-neg" : "") + '">' + m0(m.profit) + "</td></tr>";
       }).join("") + "</tbody>";
 

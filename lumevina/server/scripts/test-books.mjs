@@ -98,7 +98,7 @@ await test("costs: Stripe's fees and refunds, product cost from Inventory, posta
   assert.deepEqual(B.missing_cost.map((x) => x.id), ["mask"]);
   assert.equal(B.out.postage, 650 + 120 + 800);   // label + supplies; the estimate where there's no label price
   assert.equal(B.out.expenses, 124500); assert.deepEqual(B.out.expenses_by_cat, { "Rent & utilities": 120000, "Treatment supplies": 4500 });
-  assert.equal(B.out.total, 958 + 3000 + 3000 + 1570 + 124500);
+  assert.equal(B.out.total, 958 + 3000 + 1570 + 124500);   // the refund is shown, not taken off
   assert.equal(B.profit, B.in.total - B.out.total);
 });
 await test("month by month adds up to the totals; every line is in the CSV list", async () => {

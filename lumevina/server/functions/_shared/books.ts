@@ -4,7 +4,8 @@
 // neither was complete. Now:
 //   in    the same money in as Analytics (_shared/report.ts: services, products, membership dues, gift certificates sold,
 //         cancellation and no-show fees) plus shipping charged. Tips and sales tax are shown apart: not hers to keep / not income
-//   out   card fees and refunds: Stripe's own numbers (balance transactions); if Stripe can't be read, fees are estimated
+//   out   card fees: Stripe's own numbers (refunds shown beside them, not taken off: refunded orders and deposits are
+//         already left out of money in) (balance transactions); if Stripe can't be read, fees are estimated
 //         at 2.9% + 30¢ a card payment and the card says so
 //         products sold: each product's cost from Inventory (products.cost_cents); products with no cost are listed
 //         postage: each package shipped (Shipping card), the label's real price and supplies, else the estimate
@@ -158,7 +159,8 @@ export async function buildBooks(db: any, from: string, to: string, opts: { now?
   const expenses = exps.reduce((t, e) => t + e.amount_cents, 0);
 
   const moneyIn = N.revenue_cents + N.shipping_cents;
-  const out = fees + refunds + cogs + postage + expenses;
+  // refunds are shown, not taken off: a refunded order and a refunded deposit are already left out of money in
+  const out = fees + cogs + postage + expenses;
 
   // month by month
   const months: Record<string, any> = {};
@@ -178,7 +180,7 @@ export async function buildBooks(db: any, from: string, to: string, opts: { now?
   for (const e of exps) M(e.date).expenses += e.amount_cents;
   for (const m of Object.values(months)) {
     m.in = m.services + m.products + m.memberships + m.gifts + m.fees_in + m.shipping;
-    m.out = m.card_fees + m.refunds + m.product_cost + m.postage + m.expenses;
+    m.out = m.card_fees + m.product_cost + m.postage + m.expenses;
     m.profit = m.in - m.out;
   }
 
@@ -188,7 +190,6 @@ export async function buildBooks(db: any, from: string, to: string, opts: { now?
   for (const m of Object.values(months)) {
     const last = m.month === month(to) ? to : addDays(addDays(m.month + "-28", 4).slice(0, 8) + "01", -1);
     if (m.card_fees) lines.push({ date: last, type: st ? "Card fees (Stripe)" : "Card fees (estimated)", who: "Stripe", what: "Month total", in_cents: 0, out_cents: m.card_fees, tax_cents: 0, tip_cents: 0 });
-    if (m.refunds) lines.push({ date: last, type: "Refunds & disputes (Stripe)", who: "Stripe", what: "Month total", in_cents: 0, out_cents: m.refunds, tax_cents: 0, tip_cents: 0 });
     if (m.product_cost) lines.push({ date: last, type: "Cost of products sold", who: "", what: "At your cost from Inventory", in_cents: 0, out_cents: m.product_cost, tax_cents: 0, tip_cents: 0 });
   }
   for (const s of ships) lines.push({ date: dayOf(s.shipped_at), type: "Postage", who: s.name ?? "", what: s.postage_cents != null ? "Label + supplies" : "Estimated (no label price yet)", in_cents: 0, out_cents: postageOf(s), tax_cents: 0, tip_cents: 0 });
