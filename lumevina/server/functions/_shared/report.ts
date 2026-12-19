@@ -117,7 +117,7 @@ export async function buildReport(db: any, from: string, to: string, now = Date.
   // ── one period's numbers ──
   const summarize = (f: string, t: string) => {
     const s = { revenue_cents: 0, services_cents: 0, products_cents: 0, memberships_cents: 0, gifts_cents: 0, fees_cents: 0, tips_cents: 0,
-      tax_cents: 0, bookings: 0, completed: 0, no_shows: 0, cancelled: 0, no_show_rate: null as number | null, orders: 0, online_orders: 0,
+      tax_cents: 0, shipping_cents: 0, bookings: 0, completed: 0, no_shows: 0, cancelled: 0, no_show_rate: null as number | null, orders: 0, online_orders: 0,
       studio_sales: 0, avg_visit_cents: 0, clients: 0, new_clients: 0, returning_clients: 0, rebook_rate: null as number | null,
       visitors: 0, views: 0 };
     const seen: Record<string, string> = {};   // email → their last completed visit in the period
@@ -139,7 +139,7 @@ export async function buildReport(db: any, from: string, to: string, now = Date.
       if (!inP(dayOf(o.paid_at), f, t)) continue;
       const m = orderMoney(o);
       s.orders++; if (o.source === "studio") s.studio_sales++; else s.online_orders++;
-      s.products_cents += m.products; s.services_cents += m.services; s.gifts_cents += m.gifts; s.tax_cents += n0(o.tax_cents);
+      s.products_cents += m.products; s.services_cents += m.services; s.gifts_cents += m.gifts; s.tax_cents += n0(o.tax_cents); s.shipping_cents += n0(o.shipping_cents);
     }
     for (const l of ledger) if (inP(dayOf(l.created_at), f, t)) s.memberships_cents += n0(l.amount_cents);
     s.revenue_cents = s.services_cents + s.products_cents + s.memberships_cents + s.gifts_cents + s.fees_cents;
@@ -183,19 +183,24 @@ export async function buildReport(db: any, from: string, to: string, now = Date.
   // ── what sold ──
   const svc: Record<string, { id: string; name: string; n: number }> = {};
   const prod: Record<string, { id: string; name: string; qty: number; cents: number }> = {};
+  const items: { date: string; id: string; name: string; qty: number; cents: number }[] = [];
+  let itemDay = "";
   const addProd = (id: string, name: string, qty: number, cents: number) => {
     const p = (prod[id] ??= { id, name: name || id, qty: 0, cents: 0 }); p.qty += qty; p.cents += cents;
+    items.push({ date: itemDay, id, name: name || id, qty, cents });
   };
   const sources: Record<string, number> = { web: 0, app: 0, admin: 0 };
   for (const b of bookings) {
     if (!inP(b.date, from, to) || b.status === "cancelled") continue;
     sources[b.source] = (sources[b.source] ?? 0) + 1;
     if (b.status !== "completed") continue;
+    itemDay = b.date;
     for (const id of Array.isArray(b.services) ? b.services : []) (svc[id] ??= { id, name: CATALOG[id]?.name ?? id, n: 0 }).n++;
     for (const p of Array.isArray(b.checkout?.products) ? b.checkout.products : []) addProd(p.id, p.name, Math.max(1, n0(p.qty)), n0(p.price_cents) * Math.max(1, n0(p.qty)));
   }
   for (const o of orders) {
     if (!inP(dayOf(o.paid_at), from, to)) continue;
+    itemDay = dayOf(o.paid_at);
     for (const i of Array.isArray(o.items) ? o.items : []) {
       if (i.kind === "service") { (svc[i.id] ??= { id: i.id, name: i.name || CATALOG[i.id]?.name || i.id, n: 0 }).n += Math.max(1, n0(i.qty)); continue; }
       if (i.id === "custom" || String(i.kind ?? "").startsWith("custom")) continue;
@@ -315,7 +320,7 @@ export async function buildReport(db: any, from: string, to: string, now = Date.
     const m = orderMoney(o);
     rows.push({ date: d, kind: o.source === "studio" ? "Studio sale" : "Online order " + (o.ref ?? ""), name: o.name ?? "", email: norm(o.email),
       what: (Array.isArray(o.items) ? o.items : []).map((i: any) => `${i.name ?? i.id}${n0(i.qty) > 1 ? " × " + i.qty : ""}`).concat(m.gifts ? ["Gift certificate"] : []).join(", "),
-      services_cents: m.services, products_cents: m.products, other_cents: m.gifts, tax_cents: n0(o.tax_cents), tip_cents: 0, method: o.source === "studio" ? "studio" : "online" });
+      services_cents: m.services, products_cents: m.products, other_cents: m.gifts, shipping_cents: n0(o.shipping_cents), tax_cents: n0(o.tax_cents), tip_cents: 0, method: o.source === "studio" ? "studio" : "online" });
   }
   for (const l of ledger) {
     const d = dayOf(l.created_at);
@@ -331,6 +336,7 @@ export async function buildReport(db: any, from: string, to: string, now = Date.
     series: Object.entries(series).map(([k, v]) => ({ k, ...v })),
     top_services: Object.values(svc).sort((a, b) => b.n - a.n).slice(0, 10),
     top_products: Object.values(prod).sort((a, b) => b.cents - a.cents || b.qty - a.qty).slice(0, 10),
+    items,
     sources,
     promotions: Object.values(promo).sort((a, b) => b.n - a.n),
     gifts: { sold: giftSold.length, sold_cents: giftSold.reduce((s, g) => s + n0(g.amount_cents), 0) },

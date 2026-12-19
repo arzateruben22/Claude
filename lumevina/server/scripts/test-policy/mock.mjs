@@ -61,7 +61,14 @@ export function makeDb(seed = {}) {
   };
   // sign-in: a token in globalThis.__users ({ token: email }) is that client
   const auth = { getUser: async (jwt) => { const e = (globalThis.__users ?? {})[jwt]; return { data: { user: e ? { email: e } : null }, error: e ? null : { message: "bad jwt" } }; } };
-  return { from, rpc: async () => ({ data: null, error: null }), tables, auth };
+  // private files (Storage): kept as text; failStorage makes uploads fail
+  const files = {};
+  const storage = { from: (bucket) => ({
+    upload: async (path, body) => { if (globalThis.__failStorage) return { data: null, error: { message: "denied" } }; files[bucket + "/" + path] = typeof body === "string" ? body : await body.text(); return { data: { path }, error: null }; },
+    download: async (path) => { const t = files[bucket + "/" + path]; return t == null ? { data: null, error: { message: "not found" } } : { data: new Blob([t]), error: null }; },
+    createSignedUrls: async (paths) => ({ data: paths.map((p) => ({ path: p, signedUrl: "https://signed.test/" + p })), error: null }),
+  }) };
+  return { from, rpc: async () => ({ data: null, error: null }), tables, auth, storage, files };
 }
 
 // A stand-in for the network: Stripe, the email service. Stripe remembers an idempotency key, like the real one.

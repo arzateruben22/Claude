@@ -64,3 +64,23 @@
   #analytics .an-kv strong { font-size: 1.02rem; }
   #analytics .an-head .an-csv { order: 3; }
 }
+
+/* Bookkeeping & profit, from the server (js/studio-books.js) */
+#books-card .bk-dates { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; margin: 1rem 0 1rem; }
+#books-card .bk-dates[hidden], #books-card .bk-msg[hidden] { display: none; }
+#books-card .bk-chip { font: inherit; font-size: 0.88rem; padding: 0.5rem 0.9rem; border-radius: 999px; border: 1px solid var(--edge);
+  background: var(--card); color: var(--ink); cursor: pointer; min-height: 40px; }
+#books-card .bk-chip[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+#books-card .bk-range { font-size: 0.88rem; color: var(--ink-45); margin-left: 0.3rem; }
+#books-card .bk-msg { font-size: 0.92rem; color: var(--ink-45); margin: 0 0 1rem; }
+#books-card .bk-notes { display: grid; gap: 0.5rem; margin: 0 0 1.2rem; }
+#books-card .bk-notes:empty { display: none; }
+#books-card .bk-note { margin: 0; font-size: 0.85rem; line-height: 1.5; padding: 0.7rem 0.9rem; border-radius: 10px; background: rgba(164, 67, 47, 0.06);
+  border: 1px solid rgba(164, 67, 47, 0.2); color: var(--ink); }
+#books-card .bk-note a { color: var(--ink); }
+#books-card .bk-aside { font-size: 0.76rem; color: var(--ink-45); margin: 0.5rem 0 0; }
+#books-card .bk-exps-h { font-size: 0.95rem; font-weight: 600; margin: 1.4rem 0 0.4rem; }
+#books-card .bk-exp-list { list-style: none; margin: 0; padding: 0; }
+#books-card .bk-exp-list li { display: grid; grid-template-columns: 1fr auto auto; gap: 0.9rem; align-items: center; padding: 0.55rem 0; border-bottom: 1px solid var(--edge); }
+#books-card .bk-exp-del { font: inherit; font-size: 0.78rem; background: none; border: 1px solid var(--edge); border-radius: 999px; padding: 0.3rem 0.7rem; cursor: pointer; color: var(--ink-45); }
+#books-card .bk-exp-del:hover { color: var(--bad); border-color: var(--bad); }

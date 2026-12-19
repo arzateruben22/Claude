@@ -50,6 +50,10 @@
 // POST { action: "order_status", id } → { status, total_cents, paid_at }   a studio sale paid by link: paid yet?
 // POST { action: "report", from, to } → Studio → Analytics: money in, bookings, clients, promotions, members, recommendations and
 //                                                    every sale, for those California dates and the same span before (_shared/report.ts)
+// POST { action: "books", from, to } → Bookkeeping & profit: money in, Stripe's fees and refunds, product cost, postage, her
+//                                                    expenses, month by month and every line (_shared/books.ts)
+// POST { action: "expense_add", expense: { date, what, category, amount_cents } } or { expenses: [...] } (a browser's older list, once)
+// POST { action: "expense_delete", id }
 // POST { action: "visits", days } → { days[], views, visitors, sources, devices, sections, pages, ... }   her Website visits card
 // POST { action: "product_requests" } → { requests }   the shop's Request a product form, newest first (her tally card)
 // POST { action: "product_request_set", id, status } → { ok }   new | replied | ordered | stocked | declined
@@ -109,6 +113,7 @@ import { site } from "../_shared/bookings.ts";
 import { addOrderTip } from "../_shared/tips.ts";
 import { consultDone, decideConsult } from "../_shared/consults.ts";
 import { buildReport, cleanRange } from "../_shared/report.ts";
+import { addExpenses, buildBooks, cleanExpense, deleteExpense } from "../_shared/books.ts";
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 /** "May 14", "05/14/1990", "1990-05-14" → 4 (May), or null */
@@ -201,6 +206,23 @@ Deno.serve(async (req) => {
       if (!r) return json({ reason: "bad_dates" }, 400);
       try { return json(await buildReport(db, r.from, r.to)); }
       catch (e) { console.error("report", e); return json({ reason: "not_loaded" }, 500); }
+    }
+    case "books": {
+      const r = cleanRange(body.from, body.to);
+      if (!r) return json({ reason: "bad_dates" }, 400);
+      try { return json(await buildBooks(db, r.from, r.to)); }
+      catch (e) { console.error("books", e); return json({ reason: "not_loaded" }, 500); }
+    }
+    case "expense_add": {
+      const rows = Array.isArray(body.expenses) ? body.expenses : [body.expense];
+      if (!rows.length || !rows.every((x: any) => x && typeof x === "object")) return json({ reason: "bad_request" }, 400);
+      if (!Array.isArray(body.expenses) && !cleanExpense(body.expense)) return json({ reason: "bad_expense" }, 400);
+      const r = await addExpenses(db, rows);
+      return r.ok ? json({ added: r.added, count: r.list.length }) : json({ reason: "not_saved" }, 500);
+    }
+    case "expense_delete": {
+      const r = await deleteExpense(db, String(body.id ?? ""));
+      return r.ok ? json({ ok: true }) : json({ reason: "not_saved" }, 500);
     }
     case "visits": {
       const days = Math.max(1, Math.min(90, Math.round(Number(body.days) || 7)));

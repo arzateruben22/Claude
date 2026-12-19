@@ -1095,7 +1095,7 @@
 </style>
   <link rel="stylesheet" href="css/studio-app.css?v=20261209pay">
   <link rel="stylesheet" href="css/studio-chart.css?v=20261219recs">
-  <link rel="stylesheet" href="css/studio-analytics.css?v=20261219an">
+  <link rel="stylesheet" href="css/studio-analytics.css?v=20261219bk">
   <link rel="stylesheet" href="css/blueprint.css?v=20261209look">
 </head>
 <body data-palette="#403D39,#9A8E82">
@@ -1382,8 +1382,9 @@
           <div class="crm-head">
             <div>
               <h2>Bookkeeping &amp; profit</h2>
-              <p class="sub">Everything that came in, what it cost you, and what you keep: services, membership
-              dues, retail, gift certificates, card fees, product cost and the Founding Five kits.</p>
+              <p class="sub">Everything that came in, what it cost you, and what you keep: services, products,
+              membership dues, gift certificates, fees and shipping in; card fees, refunds, product cost, postage and
+              your expenses out.</p>
             </div>
             <div class="bk-actions">
               <button class="bk-export bk-export--ghost" id="bk-exp-toggle">+ Log expense</button>
@@ -1397,10 +1398,14 @@
             <input type="number" id="bk-exp-amt" placeholder="Amount $" min="0" step="0.01" required>
             <button type="submit" class="bk-export">Add</button>
           </form>
+          <div class="bk-dates" id="bk-dates" hidden></div>
+          <p class="bk-msg" id="bk-msg" role="status" hidden></p>
           <div class="bk-tiles" id="bk-tiles"></div>
+          <div class="bk-notes" id="bk-notes"></div>
           <div class="bk-split" id="bk-split"></div>
           <div class="bk-table-wrap"><table class="bk-table" id="bk-table"></table></div>
-          <p class="sub" style="margin-top:0.9rem">Card fees are estimated at 2.9% + 30¢ a charge (Stripe).
+          <div class="bk-exps" id="bk-exps"></div>
+          <p class="sub" id="bk-foot" style="margin-top:0.9rem">Card fees are estimated at 2.9% + 30¢ a charge (Stripe).
           A balance counts once you mark the visit paid under Settle visits. Buying retail stock isn't an
           expense here: its cost counts when a product sells or goes out in a Founding Five kit, so nothing
           is counted twice. Log the product you use in treatments as <strong>Treatment supplies</strong>.</p>
@@ -1789,6 +1794,7 @@
   <script src="js/studio-product-requests.js"></script>
   <script src="js/studio-visits.js"></script>
   <script src="js/studio-analytics.js?v=20261219an"></script>
+  <script src="js/studio-books.js?v=20261219bk"></script>
   <script src="js/studio-reviews.js"></script>
   <script src="js/react-bits.js?v=20261209look"></script>
   <script src="js/shipping.js?v=20261211live"></script>
@@ -2003,6 +2009,7 @@
        Buying retail stock isn't logged as an expense: its cost is counted
        when a product sells or goes out in a kit, so it's never counted twice. */
     (function () {
+      if (IS_LIVE) return;   /* live: js/studio-books.js draws this card from the server (functions/studio → books) */
       var EXP_KEY = "lumevina_expenses";
       var CATS = ["Treatment supplies", "Rent & utilities", "Marketing", "Equipment", "Other"];
       var loadExp = function () { return lget(EXP_KEY) || []; };
