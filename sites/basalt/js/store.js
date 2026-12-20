@@ -34,19 +34,19 @@
     supabaseKey: ""
   };
 
+  // Three services. Add-ons are offered only with the services listed in
+  // `fits` (empty = every service), and the booking rules enforce it.
   var SEED_SERVICES = [
-    { id: "cut", cat: "cut", name: "The Cut", price: 55, mins: 45, desc: "Consult, clipper and scissor work, hot towel, style. Every cut starts here." },
-    { id: "skin", cat: "cut", name: "Skin Fade", price: 60, mins: 50, desc: "Foil-finish fade from the skin up, blended into whatever length you're keeping." },
-    { id: "scissor", cat: "cut", name: "All-Scissor Cut", price: 65, mins: 55, desc: "No clippers. For longer textures, curtains, and grown-out shapes." },
-    { id: "kids", cat: "cut", name: "Under 12", price: 40, mins: 35, desc: "Same chair, same attention. Parent stays close." },
-    { id: "cutbeard", cat: "beard", name: "Cut + Beard", price: 80, mins: 65, desc: "Full cut plus beard shape-up, line work, and a hot-towel finish." },
-    { id: "beard", cat: "beard", name: "Beard Sculpt", price: 35, mins: 25, desc: "Shape, bulk removal, razor lines on cheek and neck." },
-    { id: "shave", cat: "beard", name: "Hot-Towel Shave", price: 45, mins: 35, desc: "Three towels, pre-shave oil, straight razor, cold finish." },
-    { id: "enh", cat: "extra", name: "Hairline Enhancement", price: 15, mins: 10, desc: "Semi-permanent fill for a sharper line. Lasts about a week." },
-    { id: "brows", cat: "extra", name: "Brow Clean-Up", price: 10, mins: 5, desc: "Razor and scissor tidy. Natural, never drawn on." },
-    { id: "wash", cat: "extra", name: "Wash + Scalp Massage", price: 12, mins: 10, desc: "Cold rinse, scalp scrub, five quiet minutes." },
-    { id: "house", cat: "house", name: "House Call", price: 140, mins: 75, desc: "I bring the chair. Within 10 miles of the studio. Weddings and groups: text me." },
-    { id: "lineup", cat: "house", name: "Line-Up Between Cuts", price: 25, mins: 20, desc: "Edges and neck only, for regulars inside three weeks of their last cut." }
+    { id: "cut", cat: "cut", name: "Haircut", price: 50, mins: 45, desc: "Consult, fade or taper, clipper and scissor work, styled to finish." },
+    { id: "scissor", cat: "cut", name: "All-Scissor Cut", price: 60, mins: 55, desc: "Shears only, no clippers. For longer textures, curtains and grown-out shapes." },
+    { id: "beard", cat: "beard", name: "Beard Line-Up", price: 25, mins: 20, desc: "Shape and trim, razor-sharp lines on the cheek and neck." },
+    { id: "towel", cat: "extra", name: "Hot Towel Service", price: 10, mins: 10, fits: [], desc: "Steamed towel, pre-shave oil, cold-towel finish." },
+    { id: "beardadd", cat: "extra", name: "Beard Line-Up", price: 15, mins: 15, fits: ["cut", "scissor"], desc: "Shape, trim and razor lines while you're in the chair." },
+    { id: "design", cat: "extra", name: "Hair Design", price: 10, mins: 10, fits: ["cut"], desc: "A hard part or a simple razor design, sketched in the consult." },
+    { id: "wash", cat: "extra", name: "Shampoo + Scalp Massage", price: 12, mins: 10, fits: ["cut", "scissor"], desc: "Wash, scalp scrub and five quiet minutes." },
+    { id: "brows", cat: "extra", name: "Eyebrow Clean-Up", price: 8, mins: 5, fits: [], desc: "Razor and scissor tidy. Natural, never drawn on." },
+    { id: "enh", cat: "extra", name: "Hairline Enhancement", price: 10, mins: 5, fits: ["cut", "beard"], desc: "Semi-permanent fill for a sharper line. Lasts about a week." },
+    { id: "condition", cat: "extra", name: "Beard Conditioning", price: 8, mins: 5, fits: ["beard"], desc: "Wash, conditioner and balm. Softer for days." }
   ];
 
   // Minutes from midnight. null = closed.
@@ -85,23 +85,23 @@
     var bookings = [];
     // A believable book: 18 regulars on their own 2–5 week cycles.
     var POOL = [
-      ["Marcus Webb", "7145550111", "skin", 21, "Skin fade, #3 on top, keep the part."],
-      ["Daniel Ochoa", "9495550142", "cutbeard", 21, "Beard: keep length, sharpen cheek line."],
+      ["Marcus Webb", "7145550111", "cut", 21, "Skin fade, #3 on top, keep the part."],
+      ["Daniel Ochoa", "9495550142", "cut", 21, "Beard: keep length, sharpen cheek line.", ["beardadd"]],
       ["Jordan Pike", "7145550173", "cut", 28, "Low taper, textured crop."],
-      ["Andre Lewis", "6575550120", "skin", 14, ""],
+      ["Andre Lewis", "6575550120", "cut", 14, ""],
       ["Kevin Tran", "7145550134", "scissor", 35, "Growing it out. Only clean the neck."],
-      ["Sam Rivera", "9495550156", "shave", 28, ""],
-      ["Luis Mendoza", "7145550168", "kids", 28, "Son, 9. Low taper, nothing too short."],
-      ["Chris Hall", "6575550181", "skin", 14, "Mid drop fade, #2 on top."],
+      ["Sam Rivera", "9495550156", "beard", 28, ""],
+      ["Luis Mendoza", "7145550168", "cut", 28, "Son, 9. Low taper, nothing too short."],
+      ["Chris Hall", "6575550181", "cut", 14, "Mid drop fade, #2 on top."],
       ["Ray Valdez", "9495550190", "beard", 14, ""],
       ["Tomás García", "7145550102", "cut", 21, "Scissor over comb on top, light texture."],
-      ["Eli Brooks", "7145550115", "cutbeard", 28, ""],
-      ["Nate Kim", "9495550127", "skin", 21, "High fade, line-up, no part."],
+      ["Eli Brooks", "7145550115", "cut", 28, "", ["beardadd"]],
+      ["Nate Kim", "9495550127", "cut", 21, "High fade, line-up, no part."],
       ["Omar Haddad", "6575550139", "cut", 35, ""],
-      ["Gabe Ortiz", "7145550146", "skin", 14, "Burst taper, keep the curls."],
+      ["Gabe Ortiz", "7145550146", "cut", 14, "Burst taper, keep the curls."],
       ["Devin Price", "9495550151", "cut", 28, ""],
-      ["Isaiah Cole", "7145550163", "cutbeard", 21, "Beard fade into a #1."],
-      ["Mateo Ruiz", "6575550178", "skin", 21, ""],
+      ["Isaiah Cole", "7145550163", "cut", 21, "Beard fade into a #1.", ["beardadd"]],
+      ["Mateo Ruiz", "6575550178", "cut", 21, ""],
       ["Brandon Lee", "9495550185", "scissor", 42, "Curtains. Don't go above the ear."]
     ];
     var r = 7;
@@ -116,12 +116,12 @@
         if (due[i] > off || t + s.mins > h[1]) continue;
         var status = off < 0 ? (rnd() < .05 ? "noshow" : "done") : "booked";
         bookings.push({
-          id: uid(), code: code(), serviceId: s.id, addons: rnd() < .2 ? ["brows"] : [], date: isoDate(d), start: t,
+          id: uid(), code: code(), serviceId: s.id, addons: c[5] || (rnd() < .2 ? ["brows"] : []), date: isoDate(d), start: t,
           mins: s.mins, total: s.price, name: c[0], phone: c[1], email: "", notes: c[4], first: false,
           status: status, created: Date.now(), sample: true
         });
         var last = bookings[bookings.length - 1];
-        if (last.addons.length) { last.mins += 5; last.total += 10; }
+        last.addons.forEach(function (a) { var x = SEED_SERVICES.filter(function (y) { return y.id === a; })[0]; last.mins += x.mins; last.total += x.price; });
         t += Math.ceil((last.mins + 5) / 15) * 15 + (rnd() < .4 ? 30 : rnd() < .5 ? 60 : 0);
         due[i] = off + c[3] + Math.round((rnd() - .5) * 6);
         n++;
@@ -129,7 +129,7 @@
     }
     var ago = function (n) { return isoDate(addDays(today, -n)); };
     return {
-      v: 1,
+      v: 2,
       services: SEED_SERVICES.slice(),
       hours: JSON.parse(JSON.stringify(SEED_HOURS)),
       styles: SEED_STYLES.slice(),
@@ -139,16 +139,16 @@
       notes: {},
       photos: [],
       reviews: [
-        { id: uid(), name: "Marcus W.", stars: 5, service: "Skin Fade", date: ago(4), status: "live", sample: true, body: "Three years, same chair. He remembers what I said last time, down to the guard on top." },
-        { id: uid(), name: "Daniel O.", stars: 5, service: "Cut + Beard", date: ago(9), status: "live", sample: true, body: "Showed him a blurry screenshot. Walked out looking better than the screenshot." },
-        { id: uid(), name: "Jordan P.", stars: 5, service: "The Cut", date: ago(12), status: "live", sample: true, body: "On time to the minute. No waiting room, no TV, no small talk unless you want it." },
-        { id: uid(), name: "Andre L.", stars: 5, service: "House Call", date: ago(15), status: "live", sample: true, body: "Did my whole wedding party in the hotel suite. Nobody's fade was rushed." },
+        { id: uid(), name: "Marcus W.", stars: 5, service: "Haircut", date: ago(4), status: "live", sample: true, body: "Three years, same chair. He remembers what I said last time, down to the guard on top." },
+        { id: uid(), name: "Daniel O.", stars: 5, service: "Haircut + Beard Line-Up", date: ago(9), status: "live", sample: true, body: "Showed him a blurry screenshot. Walked out looking better than the screenshot." },
+        { id: uid(), name: "Jordan P.", stars: 5, service: "Haircut", date: ago(12), status: "live", sample: true, body: "On time to the minute. No waiting room, no TV, no small talk unless you want it." },
+        { id: uid(), name: "Andre L.", stars: 5, service: "Haircut + Hair Design", date: ago(15), status: "live", sample: true, body: "Asked for a hard part and got exactly the line I pictured. Clean for two weeks." },
         { id: uid(), name: "Kevin T.", stars: 4, service: "All-Scissor Cut", date: ago(21), status: "live", sample: true, body: "Growing my hair out and he actually talked me through the awkward stage instead of buzzing it." },
-        { id: uid(), name: "Sam R.", stars: 5, service: "Hot-Towel Shave", date: ago(26), status: "live", sample: true, body: "First straight-razor shave of my life. Not a single nick and the towel thing is real." },
-        { id: uid(), name: "Luis M.", stars: 5, service: "Under 12", date: ago(30), status: "live", sample: true, body: "My son sat still for 35 minutes. That has never happened anywhere." },
-        { id: uid(), name: "Chris H.", stars: 5, service: "Skin Fade", date: ago(33), status: "live", sample: true, body: "Blend is so clean it still looks right at week three." },
-        { id: uid(), name: "Ray V.", stars: 5, service: "Beard Sculpt", date: ago(40), status: "live", sample: true, body: "Finally a beard that looks intentional. Lines are razor straight." },
-        { id: uid(), name: "Tomás G.", stars: 5, service: "The Cut", date: ago(44), status: "live", sample: true, body: "Booked, got a text the day before, in and out in 45. That's the whole review." }
+        { id: uid(), name: "Sam R.", stars: 5, service: "Beard Line-Up + Hot Towel", date: ago(26), status: "live", sample: true, body: "Sharpest cheek line I've had, and the hot towel is worth every dollar." },
+        { id: uid(), name: "Luis M.", stars: 5, service: "Haircut", date: ago(30), status: "live", sample: true, body: "My son sat still for 35 minutes. That has never happened anywhere." },
+        { id: uid(), name: "Chris H.", stars: 5, service: "Haircut", date: ago(33), status: "live", sample: true, body: "Blend is so clean it still looks right at week three." },
+        { id: uid(), name: "Ray V.", stars: 5, service: "Beard Line-Up", date: ago(40), status: "live", sample: true, body: "Finally a beard that looks intentional. Lines are razor straight." },
+        { id: uid(), name: "Tomás G.", stars: 5, service: "Haircut", date: ago(44), status: "live", sample: true, body: "Booked, got a text the day before, in and out in 45. That's the whole review." }
       ],
       settings: { pin: "2468", deposit: 10, step: 15, buffer: 5, leadMins: 120, daysOut: 21, rewardEvery: 8, cancelHours: 24, rebookWeeks: 3 }
     };
@@ -170,7 +170,7 @@
     if (cache) return cache;
     if (remote) throw new Error("Basalt.ready() has not finished yet.");
     try { cache = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { cache = null; }
-    if (!cache || cache.v !== 1) { cache = seed(); saveLocal(); }
+    if (!cache || cache.v !== 2) { cache = seed(); saveLocal(); }
     return cache;
   };
   var saveLocal = function () {
@@ -268,6 +268,9 @@
     return load().bookings.filter(function (b) { return b.code === c && b.phone === p && b.status === "booked"; })[0] || null;
   };
 
+  // An add-on with no `fits` list goes with any service.
+  var fits = function (addon, svcId) { return !addon.fits || !addon.fits.length || addon.fits.indexOf(svcId) > -1; };
+
   // data: serviceId, addons, date, start, name, phone, email, notes, first,
   // and to move a booking: moveCode + phone of the original.
   var book = function (data) {
@@ -276,7 +279,7 @@
     if (String(data.name || "").trim().length < 2) return fail("What should I call you?");
     var sv = service(data.serviceId);
     if (!sv || sv.cat === "extra") return fail("Pick a service.");
-    var addons = (data.addons || []).filter(function (id) { var a = service(id); return a && a.cat === "extra"; });
+    var addons = (data.addons || []).filter(function (id) { var a = service(id); return a && a.cat === "extra" && fits(a, sv.id); });
     var mins = sv.mins, total = sv.price;
     addons.forEach(function (id) { var a = service(id); mins += a.mins; total += a.price; });
     var old = null;
@@ -402,7 +405,7 @@
     isoDate: isoDate, fromIso: fromIso, addDays: addDays, digits: digits, uid: uid, pad: pad,
     fmtTime: fmtTime, fmtDate: fmtDate, nowMins: nowMins,
     service: service, hoursFor: hoursFor, slots: slots, bookableDays: bookableDays, nextOpening: nextOpening,
-    book: book, findBooking: findBooking, cancelBooking: cancelBooking, hoursUntil: hoursUntil, setStatus: setStatus,
+    book: book, findBooking: findBooking, cancelBooking: cancelBooking, hoursUntil: hoursUntil, setStatus: setStatus, fits: fits,
     active: active, joinWaitlist: joinWaitlist, submitReview: submitReview, punches: punches, ics: ics, gcal: gcal,
     refresh: function () { return Promise.resolve(); },
     onError: function () {},

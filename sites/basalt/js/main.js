@@ -121,13 +121,13 @@
 
   /* ── 03 Work: cut sheets (SVG spec drawings) + uploaded photos ── */
   var CUTS = [
-    { style: "fade", name: "Low Skin Fade", spec: "Skin → #1 → #2 · blend under the occipital · scissor-cut top", mins: 50, svc: "skin", lo: 176, hi: 150, top: "texture" },
-    { style: "fade", name: "Mid Drop Fade", spec: "Skin at the nape, drops behind the ear · #3 to scissor over", mins: 50, svc: "skin", lo: 176, hi: 124, top: "slick" },
-    { style: "fade", name: "High Bald Fade", spec: "Foil to the parietal ridge · #2 or #3 all over on top", mins: 45, svc: "skin", lo: 170, hi: 96, top: "buzz" },
+    { style: "fade", name: "Low Skin Fade", spec: "Skin → #1 → #2 · blend under the occipital · scissor-cut top", mins: 50, svc: "cut", lo: 176, hi: 150, top: "texture" },
+    { style: "fade", name: "Mid Drop Fade", spec: "Skin at the nape, drops behind the ear · #3 to scissor over", mins: 50, svc: "cut", lo: 176, hi: 124, top: "slick" },
+    { style: "fade", name: "High Bald Fade", spec: "Foil to the parietal ridge · #2 or #3 all over on top", mins: 45, svc: "cut", lo: 170, hi: 96, top: "buzz" },
     { style: "taper", name: "Low Taper", spec: "#1.5 at the sideburn and nape only · natural weight above", mins: 45, svc: "cut", lo: 178, hi: 166, top: "texture", soft: true },
     { style: "taper", name: "Burst Taper", spec: "Curves around the ear · length kept at the back for flow", mins: 45, svc: "cut", lo: 176, hi: 140, top: "texture", soft: true },
     { style: "crop", name: "Textured Crop", spec: "Mid fade · point-cut fringe, 1–2 inches on top", mins: 45, svc: "cut", lo: 176, hi: 134, top: "crop" },
-    { style: "crop", name: "French Crop", spec: "Low skin fade · blunt fringe sitting on the brow", mins: 50, svc: "skin", lo: 176, hi: 146, top: "fringe" },
+    { style: "crop", name: "French Crop", spec: "Low skin fade · blunt fringe sitting on the brow", mins: 50, svc: "cut", lo: 176, hi: 146, top: "fringe" },
     { style: "beard", name: "Beard Sculpt", spec: "Bulk out, cheek line set by razor, neck 1 finger above the Adam's apple", mins: 25, svc: "beard", lo: 178, hi: 160, top: "slick", beard: true }
   ];
   var TOPS = {
@@ -197,12 +197,27 @@
       $("[data-svc-list]").innerHTML = db.services.filter(function (x) { return x.cat !== "extra"; }).map(function (x) {
         return '<label class="svc"><input type="radio" name="svc" value="' + x.id + '"' + (s.svc === x.id ? " checked" : "") + '><span class="svc-n">' + esc(x.name) + '</span><span class="svc-p">' + money(x.price) + '</span><span class="svc-d">' + esc(x.desc) + '</span><span class="svc-m">' + x.mins + " min</span></label>";
       }).join("");
-      $("[data-addon-list]").innerHTML = db.services.filter(function (x) { return x.cat === "extra"; }).map(function (x) {
-        return '<label class="addon"><input type="checkbox" name="addon" value="' + x.id + '"' + (s.addons.indexOf(x.id) > -1 ? " checked" : "") + "><span>" + esc(x.name) + '</span><span class="mono">+' + money(x.price) + "</span></label>";
+      renderAddons();
+    };
+    // Add-ons appear once a service is picked, and only the ones that go with it.
+    var renderAddons = function () {
+      var sv = s.svc && B.service(s.svc), box = $("[data-addons]");
+      var list = sv ? B.load().services.filter(function (x) { return x.cat === "extra" && B.fits(x, sv.id); }) : [];
+      s.addons = s.addons.filter(function (id) { return list.some(function (x) { return x.id === id; }); });
+      box.hidden = !list.length;
+      if (!list.length) return;
+      $("[data-addon-for]").textContent = sv.name;
+      $("[data-addon-list]").innerHTML = list.map(function (x) {
+        return '<label class="addon"><input type="checkbox" name="addon" value="' + x.id + '"' + (s.addons.indexOf(x.id) > -1 ? " checked" : "") + '><span class="addon-n">' + esc(x.name) + '</span><span class="addon-p mono">+' + money(x.price) + '</span><span class="addon-d">' + esc(x.desc) + " · " + x.mins + " min</span></label>";
       }).join("");
     };
     form.addEventListener("change", function (e) {
-      if (e.target.name === "svc") { s.svc = e.target.value; s.start = null; clearErr("svc"); }
+      if (e.target.name === "svc") {
+        var fresh = $("[data-addons]").hidden;
+        s.svc = e.target.value; s.start = null; clearErr("svc"); renderAddons();
+        // First pick on a phone: bring the add-ons into view so they're not missed.
+        if (fresh && !$("[data-addons]").hidden && innerWidth < 760) $("[data-addons]").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+      }
       if (e.target.name === "addon") { s.addons = $$("input[name=addon]:checked", form).map(function (i) { return i.value; }); s.start = null; }
       ticket();
     });

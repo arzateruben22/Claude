@@ -41,6 +41,8 @@ create table if not exists public.services (
   sort   int  not null default 0,
   active boolean not null default true
 );
+-- Add-ons: which services each one goes with. Empty = every service.
+alter table public.services add column if not exists fits text[] not null default '{}';
 
 -- 0 = Sunday. Null open/close = closed that day.
 create table if not exists public.hours (
@@ -257,7 +259,8 @@ begin
   v_mins := sv.mins; v_total := sv.price;
   select coalesce(array_agg(x.id order by x.sort), '{}'), v_mins + coalesce(sum(x.mins), 0), v_total + coalesce(sum(x.price), 0)
     into v_addons, v_mins, v_total
-    from public.services x where x.id = any(coalesce(p_addons, '{}')) and x.cat = 'extra' and x.active;
+    from public.services x where x.id = any(coalesce(p_addons, '{}')) and x.cat = 'extra' and x.active
+     and (cardinality(x.fits) = 0 or sv.id = any(x.fits));
 
   -- One booking at a time per day, so two people can't take the same slot.
   perform pg_advisory_xact_lock(hashtext('basalt-day-' || p_day::text));
@@ -373,19 +376,17 @@ insert into public.hours (dow, open_min, close_min) values
   (0, null, null), (1, null, null), (2, 600, 1140), (3, 600, 1140), (4, 600, 1200), (5, 540, 1200), (6, 480, 960)
 on conflict (dow) do nothing;
 
-insert into public.services (id, cat, name, price, mins, descr, sort) values
-  ('cut',      'cut',   'The Cut',              55,  45, 'Consult, clipper and scissor work, hot towel, style. Every cut starts here.', 1),
-  ('skin',     'cut',   'Skin Fade',            60,  50, 'Foil-finish fade from the skin up, blended into whatever length you''re keeping.', 2),
-  ('scissor',  'cut',   'All-Scissor Cut',      65,  55, 'No clippers. For longer textures, curtains, and grown-out shapes.', 3),
-  ('kids',     'cut',   'Under 12',             40,  35, 'Same chair, same attention. Parent stays close.', 4),
-  ('cutbeard', 'beard', 'Cut + Beard',          80,  65, 'Full cut plus beard shape-up, line work, and a hot-towel finish.', 5),
-  ('beard',    'beard', 'Beard Sculpt',         35,  25, 'Shape, bulk removal, razor lines on cheek and neck.', 6),
-  ('shave',    'beard', 'Hot-Towel Shave',      45,  35, 'Three towels, pre-shave oil, straight razor, cold finish.', 7),
-  ('enh',      'extra', 'Hairline Enhancement', 15,  10, 'Semi-permanent fill for a sharper line. Lasts about a week.', 8),
-  ('brows',    'extra', 'Brow Clean-Up',        10,   5, 'Razor and scissor tidy. Natural, never drawn on.', 9),
-  ('wash',     'extra', 'Wash + Scalp Massage', 12,  10, 'Cold rinse, scalp scrub, five quiet minutes.', 10),
-  ('house',    'house', 'House Call',          140,  75, 'I bring the chair. Within 10 miles of the studio. Weddings and groups: text me.', 11),
-  ('lineup',   'house', 'Line-Up Between Cuts', 25,  20, 'Edges and neck only, for regulars inside three weeks of their last cut.', 12)
+insert into public.services (id, cat, name, price, mins, descr, sort, fits) values
+  ('cut',       'cut',   'Haircut',                 50, 45, 'Consult, fade or taper, clipper and scissor work, styled to finish.', 1, '{}'),
+  ('scissor',   'cut',   'All-Scissor Cut',         60, 55, 'Shears only, no clippers. For longer textures, curtains and grown-out shapes.', 2, '{}'),
+  ('beard',     'beard', 'Beard Line-Up',           25, 20, 'Shape and trim, razor-sharp lines on the cheek and neck.', 3, '{}'),
+  ('towel',     'extra', 'Hot Towel Service',       10, 10, 'Steamed towel, pre-shave oil, cold-towel finish.', 4, '{}'),
+  ('beardadd',  'extra', 'Beard Line-Up',           15, 15, 'Shape, trim and razor lines while you''re in the chair.', 5, '{cut,scissor}'),
+  ('design',    'extra', 'Hair Design',             10, 10, 'A hard part or a simple razor design, sketched in the consult.', 6, '{cut}'),
+  ('wash',      'extra', 'Shampoo + Scalp Massage', 12, 10, 'Wash, scalp scrub and five quiet minutes.', 7, '{cut,scissor}'),
+  ('brows',     'extra', 'Eyebrow Clean-Up',         8,  5, 'Razor and scissor tidy. Natural, never drawn on.', 8, '{}'),
+  ('enh',       'extra', 'Hairline Enhancement',    10,  5, 'Semi-permanent fill for a sharper line. Lasts about a week.', 9, '{cut,beard}'),
+  ('condition', 'extra', 'Beard Conditioning',       8,  5, 'Wash, conditioner and balm. Softer for days.', 10, '{beard}')
 on conflict (id) do nothing;
 
 -- ── Last step: the barber's sign-in email (lowercase). Edit, then run. ─────

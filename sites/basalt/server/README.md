@@ -57,6 +57,8 @@ Rules enforced by the database, so editing the page's JavaScript can't get aroun
   same-day lead time and within the booking window.
 - Two bookings can't overlap. An exclusion constraint makes this hold even when
   two phones tap the same slot at the same moment (tested: 8 at once, 1 wins).
+- Add-ons only count with the services they're paired with (`services.fits`;
+  empty means every service). Anything else sent with a booking is dropped.
 - A phone number can hold at most 3 upcoming bookings.
 - Moving or cancelling needs the booking code **and** the phone number, and
   stops at the cutoff in chair rules.

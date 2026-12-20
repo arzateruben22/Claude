@@ -125,8 +125,10 @@ if (matchMedia("(max-width: 900px), (pointer: coarse)").matches) document.docume
         <fieldset class="st-pane" data-pane="0">
           <legend class="st-title">Services &amp; prices</legend>
           <div class="svc-list" data-svc-list></div>
-          <p class="st-sub mono">Add-ons <span class="dim">(optional)</span></p>
-          <div class="addon-list" data-addon-list></div>
+          <div class="addons" data-addons hidden>
+            <p class="st-sub mono">Add to your <span data-addon-for></span> <span class="dim">(optional)</span></p>
+            <div class="addon-list" data-addon-list></div>
+          </div>
           <p class="st-err" data-err="svc" role="alert"></p>
         </fieldset>
 

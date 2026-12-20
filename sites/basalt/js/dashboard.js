@@ -417,7 +417,8 @@
     rows.forEach(function (r) {
       var g = function (k) { return $("[data-k=" + k + "]", r).value; };
       if (!g("name").trim()) { bad = true; return; }
-      out.push({ id: r.dataset.id, cat: g("cat"), name: g("name").trim(), price: Math.max(0, Math.round(+g("price"))), mins: Math.max(5, Math.round(+g("mins"))), desc: g("desc").trim() });
+      var was = B.service(r.dataset.id) || {};
+      out.push({ id: r.dataset.id, cat: g("cat"), name: g("name").trim(), price: Math.max(0, Math.round(+g("price"))), mins: Math.max(5, Math.round(+g("mins"))), desc: g("desc").trim(), fits: was.fits || [] });
     });
     if (bad) { toast("Every service needs a name."); return; }
     if (!out.some(function (s) { return s.cat !== "extra"; })) { toast("Keep at least one main service."); return; }
