@@ -1,0 +1,23 @@
+{
+  "name": "quiet-hands-video",
+  "version": "1.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "scripts": {
+    "dev": "remotion studio",
+    "lint": "tsc",
+    "render:short": "remotion render QHShort out/short.mp4",
+    "render:long": "remotion render QHLong out/long.mp4"
+  },
+  "dependencies": {
+    "@fontsource/inter-tight": "5.3.1",
+    "@remotion/cli": "4.0.550",
+    "remotion": "4.0.550",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "typescript": "5.9.3"
+  }
+}
