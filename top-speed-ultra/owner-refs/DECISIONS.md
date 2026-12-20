@@ -1519,6 +1519,10 @@ after ChatGPT pushes each.
   merge, QC, update both links; then the Sunday list (`owner-refs/briefs/sunday-list-2026-12-20.md`), the promo trailer,
   and the Fable queue.
 
+- **2026-12-20 ~2:11 PM PT, ChatGPT postponed to Monday night.** Owner: "ETA ? also our chatgpt updates will be postponed
+  until monday night cause my usage resets tomorrow". So no new ChatGPT rounds until Monday night (Dec 21); the nine PRs
+  it already pushed keep being finished here.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
