@@ -267,7 +267,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .chip { min-height: 44px; padding: 0 1.1rem; border: 1px solid rgba(14,14,13,.35); background: transparent; cursor: pointer; font-family: var(--f-mono); font-size: .75rem; letter-spacing: .07em; text-transform: uppercase; transition: background .2s, color .2s, border-color .2s; }
 .chip:hover { border-color: var(--ink); }
 .chip.is-on { background: var(--ink); color: var(--bone); border-color: var(--ink); }
-.work-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: rgba(14,14,13,.2); border: 1px solid rgba(14,14,13,.2); }
+.work-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: rgba(14,14,13,.2); border: 1px solid rgba(14,14,13,.2); }
 .sheet-card { background: var(--bone); display: grid; grid-template-rows: auto 1fr; transition: background .3s var(--ease); }
 .sheet-card:hover { background: var(--paper); }
 .sheet-card.is-photo img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; background: #1d1c1a; filter: grayscale(1) contrast(1.08) brightness(.96); transition: filter .6s var(--ease); }

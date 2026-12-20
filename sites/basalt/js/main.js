@@ -135,14 +135,13 @@
     { img: "mullet-burst", name: "Burst Fade", spec: "Burst fade around the ear, length and curl kept on top", svc: "cut" },
     { img: "braids-fade", name: "Braids + Fade", spec: "Fade and line-up cut clean around fresh braids", svc: "cut" },
     { img: "drop-fade", name: "Drop Fade", spec: "Fade drops behind the ear, shape-up at the temple", svc: "cut" },
-    { img: "low-taper", name: "Taper + Beard", spec: "Soft taper, natural top, beard lined to match", svc: "cutbeard" },
-    { img: "mullet-back", name: "Modern Mullet", spec: "Tapered nape, weight left long at the back", svc: "cut" }
+    { img: "low-taper", name: "Taper + Beard", spec: "Soft taper, natural top, beard lined to match", svc: "cutbeard" }
   ];
   var renderWork = function () {
     var grid = $("[data-work-grid]"), db = B.load(), html = "";
     WORK.forEach(function (c, i) {
       html += '<article class="sheet-card is-photo">' +
-        '<img src="media/work/' + c.img + '-960.jpg" srcset="media/work/' + c.img + '-480.jpg 480w, media/work/' + c.img + '-960.jpg 960w" sizes="(max-width: 760px) 50vw, 33vw" width="960" height="1200" alt="' + esc(c.name + ": " + c.spec) + '" loading="lazy" decoding="async">' +
+        '<img src="media/work/' + c.img + '-960.jpg" srcset="media/work/' + c.img + '-480.jpg 480w, media/work/' + c.img + '-960.jpg 960w" sizes="(max-width: 760px) 50vw, 25vw" width="960" height="1200" alt="' + esc(c.name + ": " + c.spec) + '" loading="lazy" decoding="async">' +
         '<div class="sc-meta"><p class="sc-top mono"><span>' + B.pad(i + 1) + "</span><span>" + esc((B.service(c.svc) || {}).name || "") + "</span></p>" +
         '<h3 class="sc-name">' + esc(c.name) + '</h3><p class="sc-spec">' + esc(c.spec) + "</p>" +
         '<button type="button" class="link-btn mono sc-book" data-book-svc="' + c.svc + '" data-book-note="' + esc(c.name) + '">Book this →</button></div></article>';
