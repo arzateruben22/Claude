@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BASALT — Teo Marín, Barber · Costa Mesa</title>
+<meta name="claude:search" content="Website for a solo, appointment-only barbershop with a dark poured-concrete look. Visitors scroll through a 3D walk-in of the studio, browse cut sheets and receipt-style price lists, book a time in a four-step stepper, move or cancel with a code, read a tilted 3D reviews wall and check a punch card. Barbershop booking site, salon website template.">
+
+<meta name="description" content="One chair, by appointment. Fades, tapers, scissor work and beard sculpting by Teo Marín in Costa Mesa, CA. Book online in under a minute.">
+<meta name="theme-color" content="#0e0e0d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preload" href="fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/styles.css">
+<script>document.documentElement.classList.add("js");</script>
+</head>
+<body>
+
+<a class="skip" href="#book">Skip to booking</a>
+
+<header class="bar" id="top">
+  <button class="bar-menu" type="button" aria-expanded="false" aria-controls="index-menu">
+    <span class="bar-burger" aria-hidden="true"><i></i><i></i></span><span class="bar-menu-label">Index</span>
+  </button>
+  <a class="bar-mark" href="#top" aria-label="BASALT, back to top">BASALT</a>
+  <a class="bar-book" href="#book" data-open-book>Book <span class="mono" data-next-short></span></a>
+</header>
+
+<nav class="index" id="index-menu" aria-label="Site index" hidden>
+  <ol class="index-list">
+    <li><a href="#work"><span class="mono">01</span>Work</a></li>
+    <li><a href="#prices"><span class="mono">02</span>Prices</a></li>
+    <li><a href="#book"><span class="mono">03</span>Book</a></li>
+    <li><a href="#word"><span class="mono">04</span>Word</a></li>
+    <li><a href="#card"><span class="mono">05</span>The Card</a></li>
+    <li><a href="#visit"><span class="mono">06</span>Visit</a></li>
+  </ol>
+  <div class="index-side">
+    <p class="mono index-k">Chair status</p>
+    <p class="index-status" data-chair-status>By appointment</p>
+    <p class="mono index-k">Already booked?</p>
+    <button class="link-btn" type="button" data-open-manage>Move or cancel an appointment</button>
+    <p class="mono index-k">Elsewhere</p>
+    <p><a class="link-btn" data-ig href="https://instagram.com/basalt.teo" rel="noopener">Instagram</a> · <a class="link-btn" data-tt href="https://www.tiktok.com/@basalt.teo" rel="noopener">TikTok</a></p>
+  </div>
+</nav>
+
+<main>
+
+<!-- ── 01 · Walk-in ─────────────────────────────────────────────── -->
+<section class="walk" aria-label="Introduction">
+  <div class="walk-stage">
+    <div class="scene" aria-hidden="true">
+      <div class="room">
+        <div class="street"></div>
+        <div class="facade"><span class="sign">BASALT</span><span class="sign-sub">T. MARÍN — BARBER — SUITE 6</span><i class="lintel"></i></div>
+        <div class="face floor"></div>
+        <div class="face ceil"></div>
+        <div class="face wall wall-l">
+          <i class="mirror" style="--at:14%"></i><i class="mirror" style="--at:40%"></i><i class="mirror" style="--at:66%"></i>
+          <i class="counter"></i>
+        </div>
+        <div class="face wall wall-r">
+          <i class="mirror" style="--at:20%"></i><i class="mirror" style="--at:46%"></i><i class="mirror" style="--at:72%"></i>
+          <i class="counter"></i>
+        </div>
+        <div class="face back"><i class="back-slit"></i></div>
+        <div class="chair" style="--x:-330px; --z:-700px"></div>
+        <div class="chair" style="--x:330px; --z:-900px"></div>
+        <div class="chair" style="--x:-330px; --z:-1350px"></div>
+        <div class="chair" style="--x:330px; --z:-1550px"></div>
+        <div class="chair chair-hero" style="--x:0px; --z:-2250px"></div>
+      </div>
+    </div>
+    <div class="walk-shade" aria-hidden="true"></div>
+
+    <div class="walk-intro">
+      <p class="mono">Costa Mesa, CA — by appointment only</p>
+      <p class="mono walk-hint" aria-hidden="true">Scroll to walk in <span>↓</span></p>
+    </div>
+
+    <div class="walk-copy">
+      <h1 class="display walk-h"><span>One chair.</span><span>No shortcuts.</span></h1>
+      <div class="walk-foot">
+        <p class="walk-lede">I'm Teo. I cut hair in a private suite with one chair, one client, and no walk-ins. You book a time, you get that time, and you get all of me for it.</p>
+        <div class="walk-cta">
+          <a class="btn btn-solid" href="#book" data-open-book>Book the chair</a>
+          <a class="btn btn-line" href="#prices">See the price list</a>
+        </div>
+        <p class="mono walk-next" data-next-long>Next opening: checking…</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── 02 · Statement (light) ───────────────────────────────────── -->
+<section class="slab slab-light about" aria-labelledby="about-h">
+  <div class="about-grid">
+    <h2 class="display about-h" id="about-h" data-reveal>Nine years in.<br>My name is<br>on the door.</h2>
+    <div class="about-copy" data-reveal>
+      <p>I came up in a busy six-chair shop on Harbor, cutting forty heads on a Saturday. I learned speed there. I left to learn the other thing: taking the time a cut actually needs.</p>
+      <p>Now every appointment is booked with room on both sides. I don't double-book, I don't run behind, and the clipper doesn't come out until we've agreed on what we're doing.</p>
+      <p class="mono about-sig">— Teo Marín</p>
+    </div>
+    <dl class="ledger" data-reveal>
+      <div><dt class="mono">Years behind the chair</dt><dd>09</dd></div>
+      <div><dt class="mono">Clients at a time</dt><dd>01</dd></div>
+      <div><dt class="mono">Average cut</dt><dd>45<small>min</small></dd></div>
+      <div><dt class="mono">Walk-ins</dt><dd>00</dd></div>
+    </dl>
+  </div>
+</section>
+
+<!-- ── 03 · Work ────────────────────────────────────────────────── -->
+<section class="slab slab-light work" id="work" aria-labelledby="work-h">
+  <header class="sec-head">
+    <p class="mono sec-n">01 / Work</p>
+    <h2 class="display sec-h" id="work-h" data-reveal>What I'm<br>known for.</h2>
+    <p class="sec-note">Every style below is a cut sheet: where the fade starts, which guards, how long it takes. Bring a screenshot if you like. We'll match it to a sheet in the consult.</p>
+  </header>
+  <div class="work-filter" role="group" aria-label="Filter by style">
+    <button type="button" class="chip is-on" data-style="all" aria-pressed="true">All</button>
+    <button type="button" class="chip" data-style="fade" aria-pressed="false">Fades</button>
+    <button type="button" class="chip" data-style="taper" aria-pressed="false">Tapers</button>
+    <button type="button" class="chip" data-style="crop" aria-pressed="false">Crops</button>
+    <button type="button" class="chip" data-style="beard" aria-pressed="false">Beards</button>
+  </div>
+  <div class="work-grid" data-work-grid></div>
+</section>
+
+<!-- ── 04 · Prices ──────────────────────────────────────────────── -->
+<section class="slab slab-light prices" id="prices" aria-labelledby="prices-h">
+  <header class="sec-head">
+    <p class="mono sec-n">02 / Prices</p>
+    <h2 class="display sec-h" id="prices-h" data-reveal>The price<br>list.</h2>
+    <p class="sec-note">Every price includes the consult, a hot towel and styling. Card, cash, Apple Pay. Tips welcome, never expected. Tap any line to book it.</p>
+  </header>
+  <div class="receipts" data-receipts>
+    <article class="receipt" data-cat="cut"><h3 class="mono">Cuts</h3><ul class="rc-lines"><li><span>The Cut</span><b>$55</b></li><li><span>Skin Fade</span><b>$60</b></li><li><span>All-Scissor Cut</span><b>$65</b></li><li><span>Under 12</span><b>$40</b></li></ul></article>
+    <article class="receipt" data-cat="beard"><h3 class="mono">Beard &amp; shave</h3><ul class="rc-lines"><li><span>Cut + Beard</span><b>$80</b></li><li><span>Beard Sculpt</span><b>$35</b></li><li><span>Hot-Towel Shave</span><b>$45</b></li></ul></article>
+    <article class="receipt" data-cat="extra"><h3 class="mono">Add-ons</h3><ul class="rc-lines"><li><span>Hairline Enhancement</span><b>$15</b></li><li><span>Brow Clean-Up</span><b>$10</b></li><li><span>Wash + Scalp Massage</span><b>$12</b></li></ul></article>
+    <article class="receipt" data-cat="house"><h3 class="mono">Off the menu</h3><ul class="rc-lines"><li><span>House Call</span><b>$140</b></li><li><span>Line-Up Between Cuts</span><b>$25</b></li></ul></article>
+  </div>
+</section>
+
+<!-- ── 05 · Book (ported onboarding stepper) ────────────────────── -->
+<section class="slab slab-dark book" id="book" aria-labelledby="book-h">
+  <header class="sec-head sec-head-dark">
+    <p class="mono sec-n">03 / Book</p>
+    <h2 class="display sec-h" id="book-h">Book<br>the chair.</h2>
+    <p class="sec-note">Four steps, under a minute. You'll get a booking code you can use to move or cancel up to <span data-cancel-h>24</span> hours before.</p>
+  </header>
+
+  <div class="booker">
+    <div class="stepper" data-stepper>
+      <ol class="st-rail" aria-label="Booking progress">
+        <li data-i="0"><span class="st-dot"><span class="st-num">1</span><svg class="st-check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg></span><span class="st-lab">Service</span></li>
+        <li data-i="1"><span class="st-dot"><span class="st-num">2</span><svg class="st-check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg></span><span class="st-lab">Time</span></li>
+        <li data-i="2"><span class="st-dot"><span class="st-num">3</span><svg class="st-check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg></span><span class="st-lab">You</span></li>
+        <li data-i="3"><span class="st-dot"><span class="st-num">4</span><svg class="st-check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg></span><span class="st-lab">Done</span></li>
+      </ol>
+
+      <form class="st-body" novalidate>
+        <p class="st-live visually-hidden" aria-live="polite"></p>
+
+        <!-- Step 1 -->
+        <fieldset class="st-pane" data-pane="0">
+          <legend class="st-title">What are we doing?</legend>
+          <div class="svc-list" data-svc-list></div>
+          <p class="st-sub mono">Add-ons <span class="dim">(optional)</span></p>
+          <div class="addon-list" data-addon-list></div>
+          <p class="st-err" data-err="svc" role="alert"></p>
+        </fieldset>
+
+        <!-- Step 2 -->
+        <fieldset class="st-pane" data-pane="1" hidden>
+          <legend class="st-title">Pick a time.</legend>
+          <div class="days" data-days role="listbox" aria-label="Day"></div>
+          <div class="times" data-times role="listbox" aria-label="Start time"></div>
+          <div class="wait" data-wait hidden>
+            <p>That day is full. Leave your number and I'll text you if someone cancels.</p>
+            <div class="wait-row">
+              <label class="field"><span class="mono">Name</span><input name="wname" autocomplete="name"></label>
+              <label class="field"><span class="mono">Mobile</span><input name="wphone" inputmode="tel" autocomplete="tel"></label>
+              <button type="button" class="btn btn-line" data-join-wait>Join the waitlist</button>
+            </div>
+            <p class="st-err" data-err="wait" role="alert"></p>
+          </div>
+          <p class="st-err" data-err="time" role="alert"></p>
+        </fieldset>
+
+        <!-- Step 3 -->
+        <fieldset class="st-pane" data-pane="2" hidden>
+          <legend class="st-title">Who's in the chair?</legend>
+          <div class="fields">
+            <label class="field"><span class="mono">Name</span><span class="f-in"><input name="name" autocomplete="name" required></span><span class="st-err" data-err="name"></span></label>
+            <label class="field"><span class="mono">Mobile</span><span class="f-in"><input name="phone" inputmode="tel" autocomplete="tel" placeholder="(714) 555-0000" required></span><span class="st-err" data-err="phone"></span></label>
+            <label class="field field-wide"><span class="mono">Email <span class="dim">(optional, for the receipt)</span></span><span class="f-in"><input name="email" type="email" autocomplete="email"></span><span class="st-err" data-err="email"></span></label>
+            <label class="field field-wide"><span class="mono">What should I know? <span class="dim">(optional)</span></span><span class="f-in"><textarea name="notes" rows="2" placeholder="Growing it out, keep the part, last cut was a #2 on the sides…"></textarea></span></label>
+          </div>
+          <label class="tick"><input type="checkbox" name="first"><span>First time in my chair</span></label>
+          <label class="tick"><input type="checkbox" name="policy" required><span>I've read the <a href="#policy" class="link-btn">chair rules</a>: <span data-policy-short>10 min grace, 24h to move or cancel</span>.</span></label>
+          <p class="st-err" data-err="policy" role="alert"></p>
+        </fieldset>
+
+        <!-- Step 4 -->
+        <div class="st-pane st-done" data-pane="3" hidden tabindex="-1">
+          <p class="mono done-k">Booked</p>
+          <p class="done-h display" data-done-when></p>
+          <p class="done-code">Booking code <b class="mono" data-done-code></b> <span class="dim">— keep it to move or cancel.</span></p>
+          <div class="done-acts">
+            <a class="btn btn-solid" data-ics download="basalt-booking.ics" href="#">Add to calendar</a>
+            <a class="btn btn-line" data-gcal target="_blank" rel="noopener" href="#">Google Calendar</a>
+            <a class="btn btn-line" data-deposit target="_blank" rel="noopener" href="#" hidden>Pay deposit</a>
+          </div>
+          <div class="done-grid">
+            <div><p class="mono done-k">Where</p><p data-done-where></p></div>
+            <div><p class="mono done-k">Running late?</p><p>Text <a class="link-btn" data-sms href="#"></a>. Ten minutes of grace, then we shorten the service.</p></div>
+            <div><p class="mono done-k">Your card</p><p data-done-punch></p></div>
+          </div>
+          <p class="done-rebook" data-done-rebook></p>
+          <button type="button" class="link-btn" data-restart>Book someone else</button>
+        </div>
+
+        <div class="st-nav">
+          <button type="button" class="btn btn-ghost" data-back hidden><span aria-hidden="true">←</span> Back</button>
+          <button type="submit" class="btn btn-solid" data-next>Continue <span aria-hidden="true">→</span></button>
+        </div>
+      </form>
+    </div>
+
+    <aside class="ticket" aria-label="Your booking so far">
+      <p class="mono ticket-h">BASALT · chair ticket</p>
+      <dl class="ticket-rows" data-ticket>
+        <div><dt>Service</dt><dd data-t="svc">—</dd></div>
+        <div><dt>Add-ons</dt><dd data-t="add">—</dd></div>
+        <div><dt>When</dt><dd data-t="when">—</dd></div>
+        <div><dt>Time in chair</dt><dd data-t="mins">—</dd></div>
+      </dl>
+      <p class="ticket-total"><span>Total</span><b data-t="total">$0</b></p>
+      <p class="ticket-dep mono" data-t="dep"></p>
+      <div class="ticket-bars" aria-hidden="true"></div>
+    </aside>
+  </div>
+
+  <div class="policy" id="policy">
+    <h3 class="mono">Chair rules</h3>
+    <ol class="policy-list">
+      <li><b>Ten minutes of grace.</b> After that I'll shorten the service so the next person isn't kept waiting.</li>
+      <li><b>Move or cancel <span data-cancel-h>24</span>h out</b> with your booking code, from this page. No call needed.</li>
+      <li><b>No-shows</b> pay the <span data-dep-amt>$10</span> deposit on their next booking.</li>
+      <li><b>One person per slot.</b> Booking two? Book two slots back to back.</li>
+    </ol>
+    <button type="button" class="btn btn-line" data-open-manage>Move or cancel a booking</button>
+  </div>
+</section>
+
+<!-- ── 06 · Word (ported 3D testimonials marquee) ───────────────── -->
+<section class="slab slab-dark word" id="word" aria-labelledby="word-h">
+  <header class="sec-head sec-head-dark word-head">
+    <p class="mono sec-n">04 / Word</p>
+    <h2 class="display sec-h" id="word-h">Said in<br>the chair.</h2>
+    <p class="sec-note"><span data-review-avg>4.9</span> average from <span data-review-n>10</span> clients. Every review here comes from a booked appointment.</p>
+    <button type="button" class="btn btn-line" data-open-review>Sat in the chair? Leave one</button>
+  </header>
+  <div class="rwall" data-wall>
+    <div class="wall-tilt" data-wall-tilt></div>
+    <i class="wall-fade wall-fade-t"></i><i class="wall-fade wall-fade-b"></i><i class="wall-fade wall-fade-l"></i><i class="wall-fade wall-fade-r"></i>
+  </div>
+  <ul class="wall-list visually-hidden" data-wall-list></ul>
+</section>
+
+<!-- ── 07 · The Card (rewards + app) ────────────────────────────── -->
+<section class="slab slab-light card-sec" id="card" aria-labelledby="card-h">
+  <header class="sec-head">
+    <p class="mono sec-n">05 / The Card</p>
+    <h2 class="display sec-h" id="card-h">Every <span data-every>8</span>th cut<br>is on me.</h2>
+    <p class="sec-note">No app to download, no points math. Every finished appointment on your number gets a punch. Check yours below.</p>
+  </header>
+  <div class="card-grid">
+    <div class="punch" data-punch>
+      <p class="mono punch-top"><span>BASALT</span><span data-punch-name>Your card</span></p>
+      <ol class="punch-holes" data-holes></ol>
+      <p class="punch-foot mono" data-punch-foot>Enter your number to load your card.</p>
+    </div>
+    <form class="lookup" data-lookup>
+      <label class="field"><span class="mono">Mobile number you book with</span><span class="f-in"><input name="phone" inputmode="tel" autocomplete="tel" placeholder="(714) 555-0000"></span></label>
+      <button class="btn btn-solid" type="submit">Load my card</button>
+      <p class="st-err" data-err="lookup" role="alert"></p>
+    </form>
+    <div class="install" data-install>
+      <h3 class="mono">Keep me on your home screen</h3>
+      <p>Add BASALT to your phone and rebooking is one tap. It's this site, saved like an app, so there's nothing to install from a store.</p>
+      <button type="button" class="btn btn-line" data-install-btn>Add to home screen</button>
+      <p class="install-ios dim" data-install-ios hidden>On iPhone: tap Share, then “Add to Home Screen.”</p>
+    </div>
+  </div>
+</section>
+
+<!-- ── 08 · Visit ───────────────────────────────────────────────── -->
+<section class="slab slab-dark visit" id="visit" aria-labelledby="visit-h">
+  <header class="sec-head sec-head-dark">
+    <p class="mono sec-n">06 / Visit</p>
+    <h2 class="display sec-h" id="visit-h">Find<br>the chair.</h2>
+  </header>
+  <div class="visit-grid">
+    <div class="visit-where">
+      <p class="mono dim">Studio</p>
+      <address><span data-street>1840 Placentia Ave, Suite 6</span><br><span data-city>Costa Mesa, CA 92627</span></address>
+      <p>Inside the Westside Suites building. Park anywhere in the front lot, take the side door, Suite 6 is the second door on the left. Knock if it's closed: I'm probably finishing up.</p>
+      <p class="visit-links">
+        <a class="btn btn-line" data-map target="_blank" rel="noopener" href="https://maps.google.com/?q=1840+Placentia+Ave+Costa+Mesa+CA">Directions</a>
+        <a class="btn btn-line" data-text href="sms:+17145550186">Text Teo</a>
+      </p>
+    </div>
+    <div class="visit-hours">
+      <p class="mono dim">Hours <span class="open-pill" data-open-now></span></p>
+      <table class="hours" data-hours>
+        <tbody>
+          <tr><th>Sunday</th><td>Closed</td></tr>
+          <tr><th>Monday</th><td>Closed</td></tr>
+          <tr><th>Tuesday</th><td>10:00 AM – 7:00 PM</td></tr>
+          <tr><th>Wednesday</th><td>10:00 AM – 7:00 PM</td></tr>
+          <tr><th>Thursday</th><td>10:00 AM – 8:00 PM</td></tr>
+          <tr><th>Friday</th><td>9:00 AM – 8:00 PM</td></tr>
+          <tr><th>Saturday</th><td>8:00 AM – 4:00 PM</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <p class="foot-mark display" aria-hidden="true">BASALT</p>
+  <div class="foot-row">
+    <p class="mono">© <span data-year>2026</span> Teo Marín · Licensed barber, California</p>
+    <p class="mono"><a class="link-btn" data-ig href="https://instagram.com/basalt.teo" rel="noopener">Instagram</a> · <a class="link-btn" data-tt href="https://www.tiktok.com/@basalt.teo" rel="noopener">TikTok</a> · <a class="link-btn" href="dashboard.html">Barber login</a></p>
+  </div>
+</footer>
+
+<!-- Manage booking -->
+<dialog class="sheet" data-manage aria-labelledby="manage-h">
+  <form method="dialog" class="sheet-x"><button class="icon-btn" aria-label="Close">×</button></form>
+  <h2 class="sheet-h" id="manage-h">Move or cancel</h2>
+  <form class="sheet-body" data-manage-find>
+    <label class="field"><span class="mono">Booking code</span><span class="f-in"><input name="code" autocomplete="off" autocapitalize="characters" maxlength="5" placeholder="5 letters"></span></label>
+    <label class="field"><span class="mono">Mobile</span><span class="f-in"><input name="phone" inputmode="tel" autocomplete="tel"></span></label>
+    <button class="btn btn-solid" type="submit">Find my booking</button>
+    <p class="st-err" data-err="manage" role="alert"></p>
+  </form>
+  <div class="sheet-body" data-manage-found hidden>
+    <p class="manage-what" data-manage-what></p>
+    <div class="done-acts">
+      <button type="button" class="btn btn-solid" data-move>Pick a new time</button>
+      <button type="button" class="btn btn-line" data-cancel>Cancel it</button>
+    </div>
+    <p class="st-err" data-err="manage2" role="alert"></p>
+  </div>
+</dialog>
+
+<!-- Review (stepper, 3 short steps) -->
+<dialog class="sheet" data-review aria-labelledby="review-h">
+  <form method="dialog" class="sheet-x"><button class="icon-btn" aria-label="Close">×</button></form>
+  <h2 class="sheet-h" id="review-h">Leave a review</h2>
+  <form class="sheet-body" data-review-form novalidate>
+    <label class="field"><span class="mono">Your booking code</span><span class="f-in"><input name="code" maxlength="5" autocapitalize="characters" autocomplete="off"></span></label>
+    <label class="field"><span class="mono">Mobile</span><span class="f-in"><input name="phone" inputmode="tel" autocomplete="tel"></span></label>
+    <fieldset class="stars" aria-label="Rating">
+      <legend class="mono">How was it?</legend>
+      <label><input type="radio" name="stars" value="1"><span>1</span></label>
+      <label><input type="radio" name="stars" value="2"><span>2</span></label>
+      <label><input type="radio" name="stars" value="3"><span>3</span></label>
+      <label><input type="radio" name="stars" value="4"><span>4</span></label>
+      <label><input type="radio" name="stars" value="5" checked><span>5</span></label>
+    </fieldset>
+    <label class="field"><span class="mono">In a sentence or two</span><span class="f-in"><textarea name="body" rows="3" maxlength="240"></textarea></span></label>
+    <button class="btn btn-solid" type="submit">Send review</button>
+    <p class="st-err" data-err="review" role="alert"></p>
+  </form>
+</dialog>
+
+<div class="toast" role="status" aria-live="polite"></div>
+
+<script src="js/vendor/gsap.min.js" defer></script>
+<script src="js/vendor/ScrollTrigger.min.js" defer></script>
+<script src="js/store.js" defer></script>
+<script src="js/main.js" defer></script>
+</body>
+</html>
