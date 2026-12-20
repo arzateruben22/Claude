@@ -117,7 +117,6 @@
     $$("[data-reveal]").forEach(function (el) {
       gsap.to(el, { opacity: 1, y: 0, duration: .9, ease: "power3.out", scrollTrigger: { trigger: el, start: "top 88%" } });
     });
-    gsap.from(".receipt", { y: 60, opacity: 0, rotate: 0, stagger: .1, duration: .9, ease: "power3.out", scrollTrigger: { trigger: ".receipts", start: "top 80%" }, clearProps: "transform,opacity" });
   };
 
   /* ── 03 Work: cut sheets (SVG spec drawings) + uploaded photos ── */
@@ -174,39 +173,7 @@
         '<button type="button" class="link-btn mono sc-book" data-book-svc="' + c.svc + '" data-book-note="' + esc(c.name) + '">Book this →</button></div></article>';
     });
     grid.innerHTML = html;
-    applyFilter(currentFilter);
   };
-  var currentFilter = "all";
-  var applyFilter = function (f) {
-    currentFilter = f;
-    $$(".sheet-card").forEach(function (c) { c.classList.toggle("is-hidden", f !== "all" && c.dataset.s !== f); });
-  };
-  $$(".work-filter .chip").forEach(function (b) {
-    b.addEventListener("click", function () {
-      $$(".work-filter .chip").forEach(function (x) { x.classList.toggle("is-on", x === b); x.setAttribute("aria-pressed", String(x === b)); });
-      applyFilter(b.dataset.style);
-      if (window.ScrollTrigger) ScrollTrigger.refresh();
-    });
-  });
-
-  /* ── 04 Receipts from the live price list ── */
-  var renderReceipts = function () {
-    var db = B.load(), wrap = $("[data-receipts]");
-    var titles = { cut: "Cuts", beard: "Beard & shave", extra: "Add-ons", house: "Off the menu" };
-    var foots = { cut: "Hot towel included", beard: "Razor lines on every beard", extra: "Add to any service", house: "Text for groups & weddings" };
-    var n = 0;
-    wrap.innerHTML = Object.keys(titles).map(function (cat) {
-      var items = db.services.filter(function (s) { return s.cat === cat; });
-      return '<article class="receipt" data-cat="' + cat + '">' +
-        '<div class="rc-head"><p class="rc-shop">BASALT</p><p class="rc-meta">' + esc(C.street) + "</p><p class=\"rc-meta\">No. " + B.pad(++n) + " — " + titles[cat] + "</p></div>" +
-        '<h3 class="mono">' + titles[cat] + "</h3><ul class=\"rc-lines\">" +
-        items.map(function (s) {
-          return '<li><button type="button" class="rc-line" data-book-svc="' + s.id + '"><span class="rc-name">' + esc(s.name) + '</span><span class="rc-price">' + money(s.price) + '</span><span class="rc-desc">' + esc(s.desc) + '</span><span class="rc-mins">' + s.mins + " min</span></button></li>";
-        }).join("") +
-        '</ul><p class="rc-foot">' + foots[cat] + '</p><div class="rc-bars" aria-hidden="true"></div></article>';
-    }).join("");
-  };
-
   /* ── 05 Booking stepper (port of the 21st.dev onboarding stepper) ── */
   var Book = (function () {
     var root = $("[data-stepper]"), form = $(".st-body", root);
@@ -237,7 +204,6 @@
     form.addEventListener("change", function (e) {
       if (e.target.name === "svc") { s.svc = e.target.value; s.start = null; clearErr("svc"); }
       if (e.target.name === "addon") { s.addons = $$("input[name=addon]:checked", form).map(function (i) { return i.value; }); s.start = null; }
-      if (e.target.name === "policy" && e.target.checked) clearErr("policy");
       ticket();
     });
 
@@ -324,7 +290,6 @@
         if (name.length < 2) { err("name", "What should I call you?"); ok = false; } else clearErr("name");
         if (phone.length !== 10) { err("phone", "A 10-digit mobile, so I can text you."); ok = false; } else clearErr("phone");
         if (email && !/^\S+@\S+\.\S+$/.test(email)) { err("email", "That email doesn't look right."); ok = false; } else clearErr("email");
-        if (!form.policy.checked) { err("policy", "Tick the box to agree to the chair rules."); ok = false; } else clearErr("policy");
       }
       return ok;
     };
@@ -366,7 +331,7 @@
       B.book({
         serviceId: s.svc, addons: s.addons, date: s.date, start: s.start,
         name: form.name.value, phone: move ? move.phone : form.phone.value, email: form.email.value, notes: form.notes.value,
-        first: form.first.checked, moveCode: move ? move.code : null, moveFrom: move
+        first: false, moveCode: move ? move.code : null, moveFrom: move
       }).then(function (b) {
         s.booked = b;
         me = { name: form.name.value.trim(), phone: B.digits(form.phone.value), email: form.email.value.trim() };
@@ -552,35 +517,6 @@
   var wall = $("[data-wall]");
   wall.addEventListener("focusin", function () { wall.classList.add("is-paused"); });
 
-  /* ── 07 Punch card ── */
-  var renderPunch = function (phone, p) {
-    var st = B.load().settings;
-    p = p || { onCard: 0, every: st.rewardEvery, done: 0, free: 0 };
-    var holes = "";
-    for (var i = 1; i <= p.every; i++) {
-      holes += '<li class="' + (i <= p.onCard ? "is-punched" : "") + (i === p.every ? " is-free" : "") + '">' + (i === p.every ? "FREE" : B.pad(i)) + "</li>";
-    }
-    $("[data-holes]").innerHTML = holes;
-    $("[data-holes]").setAttribute("aria-label", p.onCard + " of " + p.every + " punches");
-    if (phone) {
-      $("[data-punch-name]").textContent = "•••-" + B.digits(phone).slice(-4);
-      $("[data-punch-foot]").textContent = p.done
-        ? (p.onCard === p.every - 1 ? "Next cut is on me." : (p.every - 1 - p.onCard) + " more cuts, then one's free.") + (p.free ? " Free cuts earned so far: " + p.free + "." : "")
-        : "No finished cuts on this number yet. Your first visit is your first punch.";
-    }
-  };
-  $("[data-lookup]").addEventListener("submit", function (e) {
-    e.preventDefault();
-    var ph = B.digits(this.phone.value);
-    if (ph.length !== 10) { $("[data-err=lookup]").textContent = "Enter the 10-digit mobile you book with."; return; }
-    var errEl = $("[data-err=lookup]"), btn = $("button", this);
-    errEl.textContent = ""; btn.disabled = true;
-    B.punches(ph).then(function (p) {
-      renderPunch(ph, p);
-      if (window.gsap && !reduce) gsap.from(".punch-holes li.is-punched", { scale: 0, stagger: .06, duration: .4, ease: "back.out(2)" });
-    }, function (x) { errEl.textContent = x.message; }).then(function () { btn.disabled = false; });
-  });
-
   /* ── Install (PWA) ── */
   (function () {
     var deferred = null, btn = $("[data-install-btn]"), ios = $("[data-install-ios]");
@@ -613,7 +549,7 @@
   };
 
   /* ── Boot ── */
-  var renderAll = function () { syncSettings(); syncNext(); renderWork(); renderReceipts(); renderWall(); renderPunch(null); renderHours(); };
+  var renderAll = function () { syncSettings(); syncNext(); renderWork(); renderWall(); renderHours(); };
   var booted = false;
   // The page's own HTML (prices, hours) shows until the live data arrives.
   B.ready().then(function () {
@@ -625,7 +561,7 @@
     $(".stepper").innerHTML = '<p class="st-body">Online booking is down right now. Text <a class="link-btn" href="sms:+1' + B.digits(C.phone) + '">' + esc(C.phone) + "</a> and I'll get you in.</p>";
     if (window.console) console.error(e);
   });
-  B.onChange(function () { if (booted) { syncSettings(); syncNext(); renderWork(); renderReceipts(); renderWall(); renderHours(); Book.refresh(); } });
+  B.onChange(function () { if (booted) { syncSettings(); syncNext(); renderWork(); renderWall(); renderHours(); Book.refresh(); } });
   // Someone else may have booked while this tab sat open.
   if (B.remote) document.addEventListener("visibilitychange", function () { if (!document.hidden && booted) B.refresh(); });
 

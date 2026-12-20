@@ -117,7 +117,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 
 /* ── 01 Walk-in (CSS 3D room) ────────────────────────── */
 .walk { position: relative; height: 100vh; height: 100svh; background: #050505; }
-.js .walk { height: 340vh; }
+.js .walk { height: 220vh; }
 .walk-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
 .scene {
   position: absolute; inset: 0; perspective: 760px; perspective-origin: 50% 46%;
@@ -258,23 +258,8 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .sec-head-dark .sec-note { color: var(--ash); }
 
 /* 02 About */
-.about { padding-bottom: clamp(3rem, 6vw, 5rem); }
-.about-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: var(--gap) calc(var(--gap) * 2); }
-.about-h { font-size: clamp(2.6rem, 7.4vw, 7.6rem); }
-.about-copy { align-self: end; max-width: 30rem; }
-.about-copy p { margin: 0 0 1rem; }
-.about-sig { color: var(--ash-d); }
-.ledger { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); margin: clamp(2rem, 5vw, 4rem) 0 0; border-top: 1.5px solid var(--ink); }
-.ledger > div { padding: 1rem 1rem 0 0; border-right: 1px solid rgba(14,14,13,.18); }
-.ledger > div + div { padding-left: 1rem; }
-.ledger > div:last-child { border-right: 0; }
-.ledger dt { color: var(--ash-d); }
-.ledger dd { margin: .3rem 0 0; font-stretch: 125%; font-weight: 860; font-size: clamp(2.6rem, 6vw, 5.4rem); line-height: 1; font-variant-numeric: tabular-nums; }
-.ledger small { font-family: var(--f-mono); font-size: .8rem; font-weight: 400; margin-left: .3rem; letter-spacing: .06em; }
-
-/* 03 Work */
+/* Work */
 .work { padding-top: clamp(3rem, 6vw, 5rem); }
-.work-filter { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.5rem; }
 .chip { min-height: 44px; padding: 0 1.1rem; border: 1px solid rgba(14,14,13,.35); background: transparent; cursor: pointer; font-family: var(--f-mono); font-size: .75rem; letter-spacing: .07em; text-transform: uppercase; transition: background .2s, color .2s, border-color .2s; }
 .chip:hover { border-color: var(--ink); }
 .chip.is-on { background: var(--ink); color: var(--bone); border-color: var(--ink); }
@@ -291,42 +276,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .sc-name { font-stretch: 118%; font-weight: 800; text-transform: uppercase; font-size: 1.25rem; line-height: 1.05; margin: 0 0 .35rem; }
 .sc-spec { margin: 0; color: var(--ash-d); font-family: var(--f-mono); font-size: .72rem; line-height: 1.6; letter-spacing: .03em; }
 .sc-book { margin-top: .6rem; }
-.sheet-card.is-hidden { display: none; }
-
-/* 04 Prices: receipts */
-.receipts { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap); align-items: start; }
-.receipt {
-  --tear: 10px;
-  position: relative; background: var(--paper); color: #1a1a19; padding: 1.5rem 1.3rem 2.2rem;
-  font-family: var(--f-mono); font-size: .82rem; letter-spacing: .01em;
-  box-shadow: 0 1px 0 rgba(0,0,0,.05), 0 24px 40px -24px rgba(0,0,0,.45);
-  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(var(--tear) * 2) 100%;
-          mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(var(--tear) * 2) 100%;
-  transform: rotate(var(--r, 0deg)); transition: transform .5s var(--ease);
-}
-.receipt:nth-child(1) { --r: -1.2deg; }
-.receipt:nth-child(2) { --r: .8deg; margin-top: 2.5rem; }
-.receipt:nth-child(3) { --r: -.5deg; margin-top: 1rem; }
-.receipt:nth-child(4) { --r: 1.4deg; margin-top: 3.5rem; }
-.receipt:hover { transform: rotate(0deg) translateY(-4px); }
-.rc-head { text-align: center; border-bottom: 1px dashed #8d897f; padding-bottom: .8rem; margin-bottom: .8rem; }
-.rc-shop { font-family: var(--f-body); font-stretch: 125%; font-weight: 880; letter-spacing: .2em; font-size: 1.05rem; margin: 0; }
-.rc-meta { margin: .25rem 0 0; font-size: .68rem; color: #5b5850; text-transform: uppercase; letter-spacing: .08em; }
-.receipt h3 { margin: 0 0 .6rem; font-size: .75rem; font-weight: 500; }
-.rc-lines { list-style: none; margin: 0; padding: 0; }
-.rc-lines li { border-bottom: 1px dotted #b3afa5; }
-.rc-line { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: .2rem .6rem; text-align: left; padding: .7rem 0; background: none; border: 0; cursor: pointer; font: inherit; color: inherit; }
-.rc-line:hover .rc-name, .rc-line:focus-visible .rc-name { text-decoration: underline; text-underline-offset: 3px; }
-.rc-lines > li > span, .rc-lines > li > b { display: inline-block; padding: .6rem 0; }
-.rc-lines > li > b { float: right; }
-.rc-name { font-weight: 500; text-transform: uppercase; }
-.rc-price { font-weight: 500; font-variant-numeric: tabular-nums; }
-.rc-desc { grid-column: 1 / -1; color: #5b5850; font-size: .72rem; line-height: 1.45; }
-.rc-mins { color: #5b5850; font-size: .7rem; }
-.rc-foot { margin-top: 1rem; text-align: center; font-size: .68rem; color: #5b5850; text-transform: uppercase; letter-spacing: .08em; }
-.rc-bars { height: 36px; margin: .8rem auto 0; width: 80%; background: repeating-linear-gradient(90deg, #1a1a19 0 2px, transparent 2px 4px, #1a1a19 4px 5px, transparent 5px 8px, #1a1a19 8px 11px, transparent 11px 12px); }
-
-/* 05 Book */
+/* Book */
 .book { background: var(--ink); }
 .booker { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: var(--gap); align-items: start; }
 .booker > * { min-width: 0; }
@@ -483,22 +433,6 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .wall-fade-r { inset: 0 0 0 auto; width: 18%; background: linear-gradient(-90deg, var(--slab), transparent); }
 
 /* 07 The Card */
-.card-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--gap) calc(var(--gap) * 2); align-items: start; }
-.punch { grid-row: span 2; background: var(--ink); color: var(--bone); padding: clamp(1.2rem, 3vw, 2rem); aspect-ratio: 1.75; display: grid; grid-template-rows: auto 1fr auto; box-shadow: 0 30px 60px -30px rgba(0,0,0,.6); position: relative; overflow: hidden; }
-.punch::before { content: ""; position: absolute; inset: 0; background: var(--pour); background-size: 512px; opacity: .55; mix-blend-mode: soft-light; pointer-events: none; }
-.punch-top { display: flex; justify-content: space-between; margin: 0; position: relative; }
-.punch-top span:first-child { font-family: var(--f-body); font-stretch: 125%; font-weight: 880; letter-spacing: .2em; font-size: 1rem; }
-.punch-holes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(.5rem, 1.5vw, 1rem); align-content: center; position: relative; }
-.punch-holes li { aspect-ratio: 1; border: 1px dashed #5d5a54; display: grid; place-items: center; font-family: var(--f-mono); font-size: .7rem; color: #6d6a63; }
-.punch-holes li.is-punched { border: 0; background: radial-gradient(circle at 50% 50%, var(--bone) 0 34%, transparent 35%); color: transparent; }
-.punch-holes li.is-free { border: 1px solid var(--bone); color: var(--bone); }
-.punch-foot { margin: 0; position: relative; color: var(--ash); }
-.lookup { display: grid; gap: .8rem; }
-.lookup .btn { justify-self: start; }
-.install { border-top: 1.5px solid var(--ink); padding-top: 1.2rem; }
-.install h3 { margin: 0 0 .5rem; }
-.install p { margin: 0 0 1rem; color: var(--ash-d); }
-
 /* 08 Visit */
 .visit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--gap) * 2); }
 .visit address { font-style: normal; font-stretch: 118%; font-weight: 760; font-size: clamp(1.5rem, 3vw, 2.4rem); line-height: 1.05; text-transform: uppercase; margin: .6rem 0 1rem; }
@@ -549,7 +483,6 @@ button, input, textarea, select { font: inherit; color: inherit; }
 /* ── Responsive ──────────────────────────────────────── */
 @media (max-width: 1100px) {
   .work-grid { grid-template-columns: repeat(2, 1fr); }
-  .receipts { grid-template-columns: repeat(2, 1fr); }
   .booker { grid-template-columns: 1fr; }
   .ticket { position: relative; top: 0; max-width: 26rem; }
   .walk-foot { grid-template-columns: 1fr; }
@@ -562,16 +495,10 @@ button, input, textarea, select { font: inherit; color: inherit; }
   .sec-head { grid-template-columns: 1fr; gap: 1rem; }
   .sec-n { justify-self: start; padding-right: 2rem; }
   .word-head .btn { grid-column: 1; }
-  .about-grid, .card-grid, .visit-grid { grid-template-columns: 1fr; }
-  .ledger { grid-template-columns: 1fr 1fr; }
-  .ledger > div:nth-child(2) { border-right: 0; }
-  .ledger > div:nth-child(3) { padding-left: 0; }
-  .ledger > div:nth-child(n+3) { border-top: 1px solid rgba(14,14,13,.18); margin-top: 1rem; }
+  .visit-grid { grid-template-columns: 1fr; }
   .work-grid { grid-template-columns: 1fr 1fr; }
   .sheet-card { min-height: 19rem; padding: .8rem; }
   .sc-name { font-size: 1rem; }
-  .receipts { grid-template-columns: 1fr; }
-  .receipt { margin-top: 0 !important; }
   .svc-list, .fields { grid-template-columns: 1fr; }
   .wait-row { grid-template-columns: 1fr; }
   .done-grid { grid-template-columns: 1fr; }
@@ -579,7 +506,6 @@ button, input, textarea, select { font: inherit; color: inherit; }
   .st-rail li.is-cur .st-lab { display: inline; }
   .policy { grid-template-columns: 1fr; }
   .policy-list { grid-template-columns: 1fr; }
-  .punch { grid-row: auto; aspect-ratio: auto; min-height: 15rem; gap: 1rem; }
   .rwall { height: 30rem; perspective: 260px; }
   .rv { width: 13rem; }
   .walk-intro { flex-direction: column; }
@@ -598,3 +524,13 @@ button, input, textarea, select { font: inherit; color: inherit; }
 /* No reviews yet (a fresh live shop) */
 .word.is-empty .rwall { display: none; }
 .word.is-empty { padding-bottom: clamp(4rem, 9vw, 8rem); }
+
+.st-fine { margin: 1rem 0 0; font-size: .85rem; }
+/* Visit sits on the light slab now (after the dark reviews). */
+.slab-light .visit-where > p { color: #3b3a36; }
+.slab-light .hours th, .slab-light .hours td { border-bottom-color: rgba(14,14,13,.16); }
+.slab-light .hours tr.is-today th, .slab-light .hours tr.is-today td { color: var(--ink); }
+/* Booking comes first now: keep its header short so the services show without scrolling. */
+.book { padding-top: clamp(3.5rem, 7vw, 5.5rem); }
+.book .sec-h { font-size: clamp(2.4rem, 5.4vw, 5.2rem); }
+.book .sec-head { margin-bottom: clamp(1.4rem, 3vw, 2.2rem); }

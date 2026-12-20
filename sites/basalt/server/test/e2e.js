@@ -27,16 +27,14 @@ const ok = (label, cond, extra) => { if (!cond) fails++; console.log((cond ? 'PA
   /* ── Client A books ── */
   const p = await mk('clientA');
   await p.goto(SITE + 'index.html', { waitUntil: 'networkidle' });
-  await p.waitForFunction(() => document.querySelectorAll('.rc-line[data-book-svc]').length > 3);
-  ok('site loads prices from the database', (await p.textContent('.rc-line[data-book-svc=skin] .rc-price')).includes('60'));
+  await p.waitForFunction(() => document.querySelectorAll('.svc input[name=svc]').length > 3);
+  ok('site loads prices from the database', (await p.textContent('.svc:has(input[value=skin]) .svc-p')).includes('60'));
   ok('client sees no bookings, only busy ranges', await p.evaluate(() => Basalt.load().bookings.length === 0 && Array.isArray(Basalt.load().busy)));
-  await p.click('.rc-line[data-book-svc="cutbeard"]'); await p.waitForTimeout(900);
-  await p.click('[data-back]'); await p.waitForTimeout(400);
+  await p.click('.svc:has(input[value="cutbeard"])'); await p.waitForTimeout(200);
   await p.click('.addon:has(input[value="brows"])'); await p.click('[data-next]'); await p.waitForTimeout(500);
   await p.click('.time >> nth=2'); await p.waitForTimeout(200);
   await p.click('[data-next]'); await p.waitForTimeout(500);
   await p.fill('input[name=name]', 'Ruben Arzate'); await p.fill('input[name=phone]', '7145550199');
-  await p.check('input[name=policy]');
   await p.click('[data-next]');
   await p.waitForFunction(() => /\S/.test(document.querySelector('[data-done-code]').textContent), null, { timeout: 8000 });
   const code = (await p.textContent('[data-done-code]')).trim();
@@ -50,7 +48,7 @@ const ok = (label, cond, extra) => { if (!cond) fails++; console.log((cond ? 'PA
   await p.waitForFunction(() => /\S/.test((document.querySelector('[data-manage-what]') || {}).textContent || ''), null, { timeout: 5000 });
   await p.click('[data-move]'); await p.waitForTimeout(900);
   await p.click('.time >> nth=0'); await p.click('[data-next]'); await p.waitForTimeout(300);
-  await p.check('input[name=policy]'); await p.click('[data-next]'); await p.waitForTimeout(1500);
+  await p.click('[data-next]'); await p.waitForTimeout(1500);
   const after = sql(`select string_agg(status||'@'||start_min, ',' order by created_at) from bookings where phone='7145550199'`);
   ok('move keeps the code, old row cancelled, new row booked', (await p.textContent('[data-done-code]')).trim() === code && /^cancelled@\d+,booked@\d+$/.test(after), after);
   const [day, start] = sql(`select day||' '||start_min from bookings where code='${code}' and status='booked'`).split(' ');
@@ -68,9 +66,8 @@ const ok = (label, cond, extra) => { if (!cond) fails++; console.log((cond ? 'PA
 
   /* ── A finished visit, so punches + a review exist ── */
   sql(`insert into bookings (code,service_id,day,start_min,mins,total,name,phone,status) values ('QQQQ2','cut',(now() at time zone 'America/Los_Angeles')::date-7,600,45,55,'Dana Okafor','7145550111','done'),('QQQQ3','cut',(now() at time zone 'America/Los_Angeles')::date-35,600,45,55,'Dana Okafor','7145550111','done')`);
-  await p2.fill('[data-lookup] input', '714-555-0111'); await p2.click('[data-lookup] button'); await p2.waitForTimeout(1200);
-  const foot = await p2.textContent('[data-punch-foot]');
-  ok('punch card counts finished visits from the database (2 of 7 paid)', /5 more/.test(foot), foot);
+  const card = await p2.evaluate(() => Basalt.punches('714-555-0111'));
+  ok('punch card counts finished visits from the database', card.done === 2 && card.every === 8, card);
   const rv = await p2.evaluate(() => Basalt.submitReview('qqqq2', '714 555 0111', 5, 'Best fade I have had in years. On time, no rush.').then(() => 'ok', e => e.message));
   ok('review accepted for a finished visit', rv === 'ok', rv);
   const rv2 = await p2.evaluate(() => Basalt.submitReview('QQQQ2', '7145550111', 4, 'Second try at a review here.').then(() => 'ok', e => e.message));
@@ -143,8 +140,8 @@ const ok = (label, cond, extra) => { if (!cond) fails++; console.log((cond ? 'PA
 
   /* ── Site reflects it all ── */
   await p2.reload({ waitUntil: 'networkidle' }); await p2.waitForTimeout(800);
-  ok('site shows the new price', (await p2.textContent('.rc-line[data-book-svc=skin] .rc-price')).includes('65'));
-  ok('removed service gone from site', !(await p2.$('.rc-line[data-book-svc=lineup]')));
+  ok('site shows the new price', (await p2.textContent('.svc:has(input[value=skin]) .svc-p')).includes('65'));
+  ok('removed service gone from site', !(await p2.$('.svc input[value=lineup]')));
   ok('blocked day has no slots', await p2.evaluate(x => Basalt.slots(x, 45).length === 0, tmr));
   ok('cancelled slot is open again', await p2.evaluate(([dd, s]) => Basalt.slots(dd, 45).indexOf(+s) > -1, [day, start]));
   ok('approved review is on the wall', await p2.$$eval('[data-wall-list] *, .rwall *', e => e.some(x => /Best fade I have had/.test(x.textContent))));

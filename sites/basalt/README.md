@@ -10,7 +10,7 @@ Swap them before launch (checklist below).
 
 | Page | For | What it does |
 |---|---|---|
-| `index.html` | Clients | Walk-in 3D hero, cut sheets + portfolio, receipt price list, 4-step booking, move/cancel by code, reviews wall, punch card, install-to-home-screen, hours/directions |
+| `index.html` | Clients | Five sections, booking first: short walk-in hero (3D on computers, flat on phones), booking (step 1 is the services and price list), cut sheets + portfolio, reviews wall, hours/directions. Move/cancel and add-to-home-screen live in the menu; the punch card shows on the booking confirmation |
 | `dashboard.html` | The barber | PIN in demo mode, emailed sign-in link in live mode. Today's chair, schedule + phone bookings, clients with notes and a "due for a cut" list, numbers, hours + time off, portfolio uploads, review approval, prices and chair rules, CSV export |
 
 ## Files
@@ -60,7 +60,7 @@ Setup, the security rules, and a local test you can run without an account:
 ## Launch checklist
 
 - [ ] `CONFIG` in `js/store.js`: shop name, barber, street, city, phone, Instagram, TikTok
-- [ ] Hero copy, about copy and the four ledger numbers in `index.html`
+- [ ] Hero copy in `index.html`
 - [ ] Prices and durations (Dashboard → Settings, or `SEED_SERVICES`)
 - [ ] Hours (Dashboard → Hours, or `SEED_HOURS`) and the address paragraph in Visit
 - [ ] Optional deposit link (Stripe Payment Link / Square / Venmo) in `CONFIG.depositLink`

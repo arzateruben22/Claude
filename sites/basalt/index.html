@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>BASALT — Teo Marín, Barber · Costa Mesa</title>
-<meta name="claude:search" content="Website for a solo, appointment-only barbershop with a dark poured-concrete look. Visitors scroll through a 3D walk-in of the studio, browse cut sheets and receipt-style price lists, book a time in a four-step stepper, move or cancel with a code, read a tilted 3D reviews wall and check a punch card. Barbershop booking site, salon website template.">
+<meta name="claude:search" content="Website for a solo, appointment-only barbershop with a dark poured-concrete look. Visitors scroll through a short 3D walk-in of the studio, pick a service and time in a three-step booking flow, browse cut sheets, move or cancel with a code, and read a tilted reviews wall. Barbershop booking site, salon website template.">
 
 <meta name="description" content="One chair, by appointment. Fades, tapers, scissor work and beard sculpting by Teo Marín in Costa Mesa, CA. Book online in under a minute.">
 <meta name="theme-color" content="#0e0e0d">
@@ -31,18 +31,18 @@ if (matchMedia("(max-width: 900px), (pointer: coarse)").matches) document.docume
 
 <nav class="index" id="index-menu" aria-label="Site index" hidden>
   <ol class="index-list">
-    <li><a href="#work"><span class="mono">01</span>Work</a></li>
-    <li><a href="#prices"><span class="mono">02</span>Prices</a></li>
-    <li><a href="#book"><span class="mono">03</span>Book</a></li>
-    <li><a href="#word"><span class="mono">04</span>Word</a></li>
-    <li><a href="#card"><span class="mono">05</span>The Card</a></li>
-    <li><a href="#visit"><span class="mono">06</span>Visit</a></li>
+    <li><a href="#book"><span class="mono">01</span>Book</a></li>
+    <li><a href="#work"><span class="mono">02</span>Work</a></li>
+    <li><a href="#word"><span class="mono">03</span>Reviews</a></li>
+    <li><a href="#visit"><span class="mono">04</span>Visit</a></li>
   </ol>
   <div class="index-side">
     <p class="mono index-k">Chair status</p>
     <p class="index-status" data-chair-status>By appointment</p>
     <p class="mono index-k">Already booked?</p>
     <button class="link-btn" type="button" data-open-manage>Move or cancel an appointment</button>
+    <p class="mono index-k">On your phone</p>
+    <div data-install><button type="button" class="link-btn" data-install-btn>Add to home screen</button><p class="install-ios dim" data-install-ios hidden>On iPhone: tap Share, then “Add to Home Screen.”</p></div>
     <p class="mono index-k">Elsewhere</p>
     <p><a class="link-btn" data-ig href="https://instagram.com/basalt.teo" rel="noopener">Instagram</a> · <a class="link-btn" data-tt href="https://www.tiktok.com/@basalt.teo" rel="noopener">TikTok</a></p>
   </div>
@@ -93,7 +93,7 @@ if (matchMedia("(max-width: 900px), (pointer: coarse)").matches) document.docume
         <p class="walk-lede">I'm Teo. I cut hair in a private suite with one chair, one client, and no walk-ins. You book a time, you get that time, and you get all of me for it.</p>
         <div class="walk-cta">
           <a class="btn btn-solid" href="#book" data-open-book>Book the chair</a>
-          <a class="btn btn-line" href="#prices">See the price list</a>
+          <a class="btn btn-line" href="#work">See the work</a>
         </div>
         <p class="mono walk-next" data-next-long>Next opening: checking…</p>
       </div>
@@ -101,62 +101,12 @@ if (matchMedia("(max-width: 900px), (pointer: coarse)").matches) document.docume
   </div>
 </section>
 
-<!-- ── 02 · Statement (light) ───────────────────────────────────── -->
-<section class="slab slab-light about" aria-labelledby="about-h">
-  <div class="about-grid">
-    <h2 class="display about-h" id="about-h" data-reveal>Nine years in.<br>My name is<br>on the door.</h2>
-    <div class="about-copy" data-reveal>
-      <p>I came up in a busy six-chair shop on Harbor, cutting forty heads on a Saturday. I learned speed there. I left to learn the other thing: taking the time a cut actually needs.</p>
-      <p>Now every appointment is booked with room on both sides. I don't double-book, I don't run behind, and the clipper doesn't come out until we've agreed on what we're doing.</p>
-      <p class="mono about-sig">— Teo Marín</p>
-    </div>
-    <dl class="ledger" data-reveal>
-      <div><dt class="mono">Years behind the chair</dt><dd>09</dd></div>
-      <div><dt class="mono">Clients at a time</dt><dd>01</dd></div>
-      <div><dt class="mono">Average cut</dt><dd>45<small>min</small></dd></div>
-      <div><dt class="mono">Walk-ins</dt><dd>00</dd></div>
-    </dl>
-  </div>
-</section>
-
-<!-- ── 03 · Work ────────────────────────────────────────────────── -->
-<section class="slab slab-light work" id="work" aria-labelledby="work-h">
-  <header class="sec-head">
-    <p class="mono sec-n">01 / Work</p>
-    <h2 class="display sec-h" id="work-h" data-reveal>What I'm<br>known for.</h2>
-    <p class="sec-note">Every style below is a cut sheet: where the fade starts, which guards, how long it takes. Bring a screenshot if you like. We'll match it to a sheet in the consult.</p>
-  </header>
-  <div class="work-filter" role="group" aria-label="Filter by style">
-    <button type="button" class="chip is-on" data-style="all" aria-pressed="true">All</button>
-    <button type="button" class="chip" data-style="fade" aria-pressed="false">Fades</button>
-    <button type="button" class="chip" data-style="taper" aria-pressed="false">Tapers</button>
-    <button type="button" class="chip" data-style="crop" aria-pressed="false">Crops</button>
-    <button type="button" class="chip" data-style="beard" aria-pressed="false">Beards</button>
-  </div>
-  <div class="work-grid" data-work-grid></div>
-</section>
-
-<!-- ── 04 · Prices ──────────────────────────────────────────────── -->
-<section class="slab slab-light prices" id="prices" aria-labelledby="prices-h">
-  <header class="sec-head">
-    <p class="mono sec-n">02 / Prices</p>
-    <h2 class="display sec-h" id="prices-h" data-reveal>The price<br>list.</h2>
-    <p class="sec-note">Every price includes the consult, a hot towel and styling. Card, cash, Apple Pay. Tips welcome, never expected. Tap any line to book it.</p>
-  </header>
-  <div class="receipts" data-receipts>
-    <article class="receipt" data-cat="cut"><h3 class="mono">Cuts</h3><ul class="rc-lines"><li><span>The Cut</span><b>$55</b></li><li><span>Skin Fade</span><b>$60</b></li><li><span>All-Scissor Cut</span><b>$65</b></li><li><span>Under 12</span><b>$40</b></li></ul></article>
-    <article class="receipt" data-cat="beard"><h3 class="mono">Beard &amp; shave</h3><ul class="rc-lines"><li><span>Cut + Beard</span><b>$80</b></li><li><span>Beard Sculpt</span><b>$35</b></li><li><span>Hot-Towel Shave</span><b>$45</b></li></ul></article>
-    <article class="receipt" data-cat="extra"><h3 class="mono">Add-ons</h3><ul class="rc-lines"><li><span>Hairline Enhancement</span><b>$15</b></li><li><span>Brow Clean-Up</span><b>$10</b></li><li><span>Wash + Scalp Massage</span><b>$12</b></li></ul></article>
-    <article class="receipt" data-cat="house"><h3 class="mono">Off the menu</h3><ul class="rc-lines"><li><span>House Call</span><b>$140</b></li><li><span>Line-Up Between Cuts</span><b>$25</b></li></ul></article>
-  </div>
-</section>
-
-<!-- ── 05 · Book (ported onboarding stepper) ────────────────────── -->
+<!-- ── 02 · Book (ported onboarding stepper) ────────────────────── -->
 <section class="slab slab-dark book" id="book" aria-labelledby="book-h">
   <header class="sec-head sec-head-dark">
-    <p class="mono sec-n">03 / Book</p>
-    <h2 class="display sec-h" id="book-h">Book<br>the chair.</h2>
-    <p class="sec-note">Four steps, under a minute. You'll get a booking code you can use to move or cancel up to <span data-cancel-h>24</span> hours before.</p>
+    <p class="mono sec-n">01 / Book</p>
+    <h2 class="display sec-h" id="book-h">Book the chair.</h2>
+    <p class="sec-note">Pick a service, pick a time, leave your name. Every price includes the consult, a hot towel and styling. Card, cash or Apple Pay.</p>
   </header>
 
   <div class="booker">
@@ -173,7 +123,7 @@ if (matchMedia("(max-width: 900px), (pointer: coarse)").matches) document.docume
 
         <!-- Step 1 -->
         <fieldset class="st-pane" data-pane="0">
-          <legend class="st-title">What are we doing?</legend>
+          <legend class="st-title">Services &amp; prices</legend>
           <div class="svc-list" data-svc-list></div>
           <p class="st-sub mono">Add-ons <span class="dim">(optional)</span></p>
           <div class="addon-list" data-addon-list></div>
@@ -206,8 +156,7 @@ if (matchMedia("(max-width: 900px), (pointer: coarse)").matches) document.docume
             <label class="field field-wide"><span class="mono">Email <span class="dim">(optional, for the receipt)</span></span><span class="f-in"><input name="email" type="email" autocomplete="email"></span><span class="st-err" data-err="email"></span></label>
             <label class="field field-wide"><span class="mono">What should I know? <span class="dim">(optional)</span></span><span class="f-in"><textarea name="notes" rows="2" placeholder="Growing it out, keep the part, last cut was a #2 on the sides…"></textarea></span></label>
           </div>
-          <label class="tick"><input type="checkbox" name="first"><span>First time in my chair</span></label>
-          <label class="tick"><input type="checkbox" name="policy" required><span>I've read the <a href="#policy" class="link-btn">chair rules</a>: <span data-policy-short>10 min grace, 24h to move or cancel</span>.</span></label>
+          <p class="st-fine dim">Booking means you're good with the <a href="#policy" class="link-btn">chair rules</a>: <span data-policy-short>10 min grace, 24h to move or cancel</span>.</p>
           <p class="st-err" data-err="policy" role="alert"></p>
         </fieldset>
 
@@ -263,10 +212,20 @@ if (matchMedia("(max-width: 900px), (pointer: coarse)").matches) document.docume
   </div>
 </section>
 
-<!-- ── 06 · Word (ported 3D testimonials marquee) ───────────────── -->
+<!-- ── 03 · Work ────────────────────────────────────────────────── -->
+<section class="slab slab-light work" id="work" aria-labelledby="work-h">
+  <header class="sec-head">
+    <p class="mono sec-n">02 / Work</p>
+    <h2 class="display sec-h" id="work-h" data-reveal>What I'm<br>known for.</h2>
+    <p class="sec-note">Each style is a cut sheet: where the fade starts, which guards, how long it takes. Tap “Book this” to go straight to open times.</p>
+  </header>
+  <div class="work-grid" data-work-grid></div>
+</section>
+
+<!-- ── 04 · Word (ported 3D testimonials marquee) ───────────────── -->
 <section class="slab slab-dark word" id="word" aria-labelledby="word-h">
   <header class="sec-head sec-head-dark word-head">
-    <p class="mono sec-n">04 / Word</p>
+    <p class="mono sec-n">03 / Word</p>
     <h2 class="display sec-h" id="word-h">Said in<br>the chair.</h2>
     <p class="sec-note"><span data-review-avg>4.9</span> average from <span data-review-n>10</span> clients. Every review here comes from a booked appointment.</p>
     <button type="button" class="btn btn-line" data-open-review>Sat in the chair? Leave one</button>
@@ -278,37 +237,10 @@ if (matchMedia("(max-width: 900px), (pointer: coarse)").matches) document.docume
   <ul class="wall-list visually-hidden" data-wall-list></ul>
 </section>
 
-<!-- ── 07 · The Card (rewards + app) ────────────────────────────── -->
-<section class="slab slab-light card-sec" id="card" aria-labelledby="card-h">
+<!-- ── 05 · Visit ───────────────────────────────────────────────── -->
+<section class="slab slab-light visit" id="visit" aria-labelledby="visit-h">
   <header class="sec-head">
-    <p class="mono sec-n">05 / The Card</p>
-    <h2 class="display sec-h" id="card-h">Every <span data-every>8</span>th cut<br>is on me.</h2>
-    <p class="sec-note">No app to download, no points math. Every finished appointment on your number gets a punch. Check yours below.</p>
-  </header>
-  <div class="card-grid">
-    <div class="punch" data-punch>
-      <p class="mono punch-top"><span>BASALT</span><span data-punch-name>Your card</span></p>
-      <ol class="punch-holes" data-holes></ol>
-      <p class="punch-foot mono" data-punch-foot>Enter your number to load your card.</p>
-    </div>
-    <form class="lookup" data-lookup>
-      <label class="field"><span class="mono">Mobile number you book with</span><span class="f-in"><input name="phone" inputmode="tel" autocomplete="tel" placeholder="(714) 555-0000"></span></label>
-      <button class="btn btn-solid" type="submit">Load my card</button>
-      <p class="st-err" data-err="lookup" role="alert"></p>
-    </form>
-    <div class="install" data-install>
-      <h3 class="mono">Keep me on your home screen</h3>
-      <p>Add BASALT to your phone and rebooking is one tap. It's this site, saved like an app, so there's nothing to install from a store.</p>
-      <button type="button" class="btn btn-line" data-install-btn>Add to home screen</button>
-      <p class="install-ios dim" data-install-ios hidden>On iPhone: tap Share, then “Add to Home Screen.”</p>
-    </div>
-  </div>
-</section>
-
-<!-- ── 08 · Visit ───────────────────────────────────────────────── -->
-<section class="slab slab-dark visit" id="visit" aria-labelledby="visit-h">
-  <header class="sec-head sec-head-dark">
-    <p class="mono sec-n">06 / Visit</p>
+    <p class="mono sec-n">04 / Visit</p>
     <h2 class="display sec-h" id="visit-h">Find<br>the chair.</h2>
   </header>
   <div class="visit-grid">
