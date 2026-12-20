@@ -99,13 +99,18 @@
       });
       art.appendChild(scr);
       var tpl = el("div", "p-tpl");
-      tpl.appendChild(el("p", "label", "Three style templates · same services, three looks"));
+      var th = el("div", "tpl-head");
+      th.appendChild(el("p", "label", "Three style templates · same services, three looks"));
+      var go = el("a", "btn btn-go", "Switch between the 3 styles →");
+      go.href = "styles.html";
+      th.appendChild(go);
+      tpl.appendChild(th);
       var tr = el("div", "tpl-row");
       p.templates.forEach(function (t) {
-        var a = el("a", "tpl"); a.href = t.href; a.target = "_blank"; a.rel = "noopener";
+        var a = el("a", "tpl"); a.href = t.href;
         a.appendChild(img(t.img, 390, 844, ""));
-        a.appendChild(el("span", null, t.label + " ↗"));
-        a.setAttribute("aria-label", "Open the " + t.label + " template in a new tab");
+        a.appendChild(el("span", null, t.label + " →"));
+        a.setAttribute("aria-label", "Open the " + t.label + " style in the style switcher");
         tr.appendChild(a);
       });
       tpl.appendChild(tr);
@@ -141,10 +146,11 @@
       p.pages.forEach(function (pg) {
         var li = el("li");
         if (pg.href) {
-          var a = el("a"); a.href = pg.href; a.target = "_blank"; a.rel = "noopener";
+          var a = el("a"); a.href = pg.href;
+          if (pg.href.indexOf("styles.html") !== 0) { a.target = "_blank"; a.rel = "noopener"; }
           a.appendChild(el("span", "ix-l", pg.label));
           a.appendChild(el("span", "ix-n", pg.note));
-          a.appendChild(el("span", "ix-o", "Open ↗"));
+          a.appendChild(el("span", "ix-o", a.target ? "Open ↗" : "Open →"));
           li.appendChild(a);
         } else {
           var d = el("div", "ix-off");

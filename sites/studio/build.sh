@@ -11,7 +11,7 @@ rm -rf "$out"
 mkdir -p "$out/work"
 
 # The showcase itself
-cp "$here"/{index.html,style.css,app.js,swirl.js,work.js} "$out/"
+cp "$here"/{index.html,styles.html,style.css,app.js,swirl.js,work.js} "$out/"
 cp -R "$here/fonts" "$here/shots" "$out/"
 
 copy() { # copy <from> <to>, leaving out notes, tests, screenshots and server code

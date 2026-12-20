@@ -156,6 +156,7 @@ legend{padding:0;margin-bottom:.7rem}
 .ix-off .ix-l{color:var(--muted)}
 .ix-wip{color:var(--accent)}
 .p-tpl{grid-column:1/-1;display:grid;gap:1rem;margin-top:1rem}
+.tpl-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem}
 .tpl-row{display:grid;grid-template-columns:repeat(3,minmax(0,13rem));gap:clamp(.75rem,2vw,1.5rem)}
 .tpl{display:grid;gap:.6rem;text-decoration:none;color:var(--type);min-width:0}
 .tpl img{border-radius:8px;border:1px solid var(--edge);transition:transform .3s ease,border-color .3s}
@@ -205,7 +206,8 @@ legend{padding:0;margin-bottom:.7rem}
   .ix-pages li a,.ix-off{grid-template-columns:minmax(0,1fr) auto}
   .ix-n{grid-column:1;grid-row:2}
   .ix-o{grid-row:1/3;grid-column:2}
-  .tpl-row{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .tpl-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem}
+.tpl-row{grid-template-columns:repeat(3,minmax(0,1fr))}
   .mark{font-size:1.05rem}
   .top nav a:not(.btn){display:none}
   .hero{grid-template-columns:minmax(0,1fr);min-height:0;gap:2.5rem}
