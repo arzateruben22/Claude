@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Builds sites/studio/dist: the showcase page plus a copy of each live demo
+# under dist/work/, so "Open the demo" works from one folder.
+# Run from anywhere:  bash sites/studio/build.sh
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+repo="$(cd "$here/../.." && pwd)"
+out="$here/dist"
+
+rm -rf "$out"
+mkdir -p "$out/work"
+
+# The showcase itself
+cp "$here"/{index.html,style.css,app.js,swirl.js,work.js} "$out/"
+cp -R "$here/fonts" "$here/shots" "$out/"
+
+copy() { # copy <from> <to>, leaving out notes, tests, screenshots and server code
+  mkdir -p "$2"
+  (cd "$1" && tar cf - --exclude='*.md' --exclude='screenshots' --exclude='shots' \
+     --exclude='server' --exclude='dist' --exclude='node_modules' .) | (cd "$2" && tar xf -)
+}
+
+# Taqueria Los Güeros lives at the repo root
+mkdir -p "$out/work/los-gueros"
+cp -R "$repo"/{index.html,css,js,fonts,media,icons,manifest.webmanifest,sw.js} "$out/work/los-gueros/"
+
+copy "$repo/sites/shawarma-queen" "$out/work/shawarma-queen"
+copy "$repo/sites/upscale-site"   "$out/work/upscale-site"
+copy "$repo/sites/basalt"         "$out/work/upscale-app"
+
+# Lumevina is not copied: its site is large and lives on another branch.
+# Its card says "Live demo shown on request" until it has a link.
+
+# Same rule as everywhere else: nothing here is listed in search yet.
+# Copies only: the originals are left as they are.
+for f in $(grep -L 'noindex' $(find "$out" -name '*.html') || true); do
+  sed -i '0,/<head>/s//<head>\n<meta name="robots" content="noindex, nofollow">/' "$f"
+done
+left=$(grep -L 'noindex' $(find "$out" -name '*.html') || true)
+[ -z "$left" ] || { echo "Still without noindex:"; echo "$left"; exit 1; }
+echo "Built $(find "$out" -type f | wc -l) files, $(du -sh "$out" | cut -f1) in $out"
