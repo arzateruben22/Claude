@@ -10,11 +10,18 @@ const { outputFiles } = await build({
     export { disposeTree } from './src/onfoot/embed';
     export { Environment } from './src/game/env/Environment';
     export * as T from 'three';
+    export { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
+    export { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+    export { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+    export { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+    export { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+    export { CopyShader } from 'three/examples/jsm/shaders/CopyShader.js';
     export { WebGLPrograms } from 'three/src/renderers/webgl/WebGLPrograms.js';
     export { WebGLLights } from 'three/src/renderers/webgl/WebGLLights.js';` },
   bundle: true, write: false, format: 'esm',
 });
-const { compileVenue, lotBuffer, warmLot, casterStandIns, disposeTree, T, WebGLPrograms, WebGLLights, Environment } =
+const { compileVenue, lotBuffer, warmLot, casterStandIns, postSteps, disposeTree, T, WebGLPrograms, WebGLLights, Environment,
+  GTAOPass, UnrealBloomPass, OutputPass, ShaderPass, RenderPass, CopyShader } =
   await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'));
 const map = (size = 512) => new T.Texture({ width: size, height: size });
 const mats = () => ({ asphalt: { map: map(), normalMap: map() }, concrete: { map: map(), normalMap: map() } });
@@ -223,4 +230,57 @@ test('a venue clock change bakes only the final bounce and frees the scratch bef
     assert.equal(env.scene.environment, output);
     assert.equal(env.pm, null);
   }
+});
+
+// (2026-12-20) The HD and Ultra chain's own programs, compiled while parked (lot-warmup.ts postSteps). What decides a
+// program's key here: the material's defines, the scene's lights and fog for the normal pass, and target or screen.
+test('the post chain compiles while parked with the keys its first frame asks for', () => {
+  const scene = new T.Scene(), fog = scene.fog = new T.Fog(0xffffff, 1, 50), camera = new T.PerspectiveCamera();
+  const ext = { has: () => false }, caps = { isWebGL2: true, precision: 'highp' }, cubes = { get: () => null };
+  const compiled = [];
+  const renderer = {
+    target: null, outputColorSpace: T.SRGBColorSpace, toneMapping: T.ACESFilmicToneMapping, toneMappingExposure: 1,
+    shadowMap: { enabled: true, type: T.PCFSoftShadowMap }, autoClearColor: true, autoClearDepth: true, autoClearStencil: true,
+    setRenderTarget(t) { this.target = t; }, getRenderTarget() { return this.target; }, clear() {},
+    // a draw compiles what it draws, as the real renderer does
+    render(root) { this.compile(root, null, null); },
+    compile(root, eye, target) {
+      root.traverse((o) => { if (o.material) compiled.push({ o, material: o.material, key: key(o, target ?? root), screen: this.target === null, fog: (target ?? root).fog ?? null }); });
+    },
+  };
+  const gl = WebGLPrograms(renderer, cubes, cubes, ext, caps, {}, { numPlanes: 0, numIntersection: 0 });
+  const lights = WebGLLights(ext, caps).state;
+  const key = (o, sc) => gl.getProgramCacheKey(gl.getParameters(o.material, lights, sc === scene ? [{}] : [], sc, o));
+  const gtao = new GTAOPass(scene, camera, 64, 64), bloom = new UnrealBloomPass(new T.Vector2(64, 64), 0.3, 0.5, 0.9);
+  const out = new OutputPass(), grade = new ShaderPass(CopyShader), off = new ShaderPass(CopyShader);
+  off.enabled = false;
+  const composer = { passes: [new RenderPass(scene, camera), gtao, bloom, out, grade, off], renderToScreen: true };
+  const keep = [], steps = postSteps(renderer, scene, camera, composer, keep);
+  for (const step of steps) { step(); assert.equal(renderer.target, null, 'each step puts the render target back'); }
+  assert.equal(scene.fog, fog);
+  // the normal pass: plain, instanced, instanced with colours, skinned, lit and fogged as the scene is
+  const normals = compiled.filter((c) => c.material === gtao.normalMaterial);
+  assert.equal(normals.length, 4);
+  assert.equal(new Set(normals.map((c) => c.key)).size, 4);
+  assert.ok(normals.every((c) => c.fog === fog && !c.screen));
+  const geo = new T.BoxGeometry(), skin = new T.SkinnedMesh(geo, gtao.normalMaterial), tinted = new T.InstancedMesh(geo, gtao.normalMaterial, 3);
+  skin.bind(new T.Skeleton([new T.Bone()])); tinted.instanceColor = new T.InstancedBufferAttribute(new Float32Array(9), 3);
+  renderer.setRenderTarget(new T.WebGLRenderTarget(64, 64));
+  const real = [new T.Mesh(geo, gtao.normalMaterial), new T.InstancedMesh(geo, gtao.normalMaterial, 3), tinted, skin].map((o) => key(o, scene));
+  assert.deepEqual(normals.map((c) => c.key).sort(), real.sort());
+  // every fullscreen material of the enabled passes once; only the pass that presents is compiled for the screen
+  const want = [gtao.gtaoMaterial, gtao.pdMaterial, gtao.copyMaterial, gtao.blendMaterial, bloom.materialHighPassFilter,
+    ...bloom.separableBlurMaterials, bloom.compositeMaterial, bloom.blendMaterial, out.material, grade.material];
+  for (const m of want) assert.equal(compiled.filter((c) => c.material === m).length, 1, m.name || m.type);
+  assert.ok(!compiled.some((c) => c.material === off.material), 'a disabled pass is left alone');
+  assert.deepEqual(compiled.filter((c) => c.screen).map((c) => c.material), [grade.material]);
+  // the output pass has written its transfer and tone map defines, as its first render would
+  assert.ok('SRGB_TRANSFER' in out.material.defines && 'ACES_FILMIC_TONE_MAPPING' in out.material.defines);
+  // and each key is the one the pass's own quad gets against a target (or the screen for the last)
+  for (const c of compiled.filter((c) => want.includes(c.material))) {
+    renderer.setRenderTarget(c.screen ? null : new T.WebGLRenderTarget(64, 64));
+    const quad = new T.Mesh(new T.PlaneGeometry(2, 2), c.material);
+    assert.equal(c.key, key(quad, quad));
+  }
+  assert.equal(gtao.copyMaterial.blending, T.NoBlending);
 });
