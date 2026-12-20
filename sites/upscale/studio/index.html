@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UPSCALE Members Barber Suite · What are you coming in for?</title>
+<meta name="description" content="Not sure which service to book at UPSCALE Members Barber Suite? Pick what you're coming in for and see the closest service, price and time.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f6f3ec">
+<link rel="preload" href="../shared/fonts/source-sans-3-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#choose">Skip to the choices</a>
+
+<header class="bar">
+  <a class="bar-logo" href="#top" aria-label="UPSCALE Members Barber Suite, back to top">
+    <svg class="logo" viewBox="30 196 480 200" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="square"><path d="M74 239 H40 V334 H186"/><path d="M354 334 H500 V241 H462"/></g><g fill="currentColor" text-anchor="middle" font-family="Logo, sans-serif"><text x="270" y="290" font-size="128" font-weight="600" style="font-stretch:62%" textLength="368" lengthAdjust="spacingAndGlyphs">UPSCALE</text><text x="270" y="343" font-size="31" font-weight="700" style="font-stretch:62%" textLength="150" lengthAdjust="spacingAndGlyphs">MEMBERS</text><text x="270" y="388" font-size="29" font-weight="760" style="font-stretch:125%" textLength="318" lengthAdjust="spacingAndGlyphs">BARBER SUITE</text></g></svg>
+  </a>
+  <nav class="bar-nav" aria-label="Sections">
+    <a href="#services"><span class="hide-s">See all services</span><span class="show-s">Services</span></a>
+    <a class="hide-s" href="#first-visit">First visit</a>
+    <a href="#arrive"><span class="hide-s">Getting here</span><span class="show-s">Find us</span></a>
+  </nav>
+  <button class="btn btn-dark bar-book" type="button" data-book="">Book</button>
+</header>
+
+<main id="top">
+  <section class="intro" id="choose" aria-labelledby="q">
+    <div class="intro-copy">
+      <p class="step" aria-hidden="true">Consultation <span>Step 1 of 2</span></p>
+      <h1 class="q" id="q">What are you coming in for?</h1>
+      <div class="choices" role="group" aria-labelledby="q" data-choices></div>
+      <p class="also">Need a 6 AM Saturday or after-hours slot? <button class="txt" type="button" data-pick="early">Early Bird</button></p>
+      <div class="answer" data-answer aria-live="polite"></div>
+      <p class="intro-links"><a href="#services">See all services and prices</a></p>
+    </div>
+    <figure class="intro-img">
+      <img src="../shared/photos/taper-lineup-960.jpg" srcset="../shared/photos/taper-lineup-480.jpg 480w, ../shared/photos/taper-lineup-960.jpg 960w" sizes="(max-width: 900px) 92vw, 36vw" width="960" height="1200" alt="Finished low taper with a crisp line up, photographed against the shop's bright wall." fetchpriority="high">
+      <figcaption>Low taper with a crisp line up</figcaption>
+    </figure>
+  </section>
+
+  <section class="compare" id="services" aria-labelledby="svc-h">
+    <h2 class="h2" id="svc-h">All services, side by side</h2>
+    <p class="lede">Every price and time, straight from the shop's booking page.</p>
+    <div data-services></div>
+  </section>
+
+  <section class="finishes" aria-labelledby="fin-h">
+    <h2 class="h2" id="fin-h">How it can look when you leave</h2>
+    <ul class="fin-grid" data-finishes></ul>
+  </section>
+
+  <section class="first" id="first-visit" aria-labelledby="first-h">
+    <h2 class="h2" id="first-h">Your first visit</h2>
+    <ol class="steps" data-steps></ol>
+  </section>
+
+  <section class="arrive" id="arrive" aria-labelledby="arrive-h">
+    <h2 class="h2" id="arrive-h">Getting here</h2>
+    <dl class="arrive-list" data-arrive></dl>
+  </section>
+</main>
+
+<footer class="foot"><p>© <span data-year></span> UPSCALE Members Barber Suite</p></footer>
+
+<div class="dock" data-dock>
+  <button class="btn btn-dark dock-btn" type="button" data-book="" data-dock-btn>Book</button>
+  <a class="dock-all" href="#services">All services</a>
+</div>
+
+<script src="../shared/shop.js"></script>
+<script src="../shared/book.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

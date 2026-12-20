@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UPSCALE Members Barber Suite · Cuts &amp; prices</title>
+<meta name="description" content="UPSCALE Members Barber Suite. Haircuts, line ups, early-hour cuts and hair unit systems, with prices and times.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f3ede1">
+<link rel="preload" href="../shared/fonts/fraunces-latin-full-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#menu">Skip to prices</a>
+
+<header class="top">
+  <nav class="top-nav" aria-label="Sections">
+    <a href="#menu">Cuts &amp; prices</a>
+    <a href="#work">The work</a>
+    <a href="#visit">Find the shop</a>
+  </nav>
+  <button class="btn btn-ox top-book" type="button" data-book="">Book</button>
+</header>
+
+<div class="sign">
+  <h1 class="sign-name">
+    <svg class="logo" viewBox="30 196 480 200" role="img" aria-label="UPSCALE Members Barber Suite"><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="square"><path d="M74 239 H40 V334 H186"/><path d="M354 334 H500 V241 H462"/></g><g fill="currentColor" text-anchor="middle" font-family="Logo, sans-serif"><text x="270" y="290" font-size="128" font-weight="600" style="font-stretch:62%" textLength="368" lengthAdjust="spacingAndGlyphs">UPSCALE</text><text x="270" y="343" font-size="31" font-weight="700" style="font-stretch:62%" textLength="150" lengthAdjust="spacingAndGlyphs">MEMBERS</text><text x="270" y="388" font-size="29" font-weight="760" style="font-stretch:125%" textLength="318" lengthAdjust="spacingAndGlyphs">BARBER SUITE</text></g></svg>
+  </h1>
+  <p class="sign-loc" data-location></p>
+</div>
+
+<main>
+  <section class="menu-wrap" id="menu" aria-labelledby="menu-h">
+    <div class="menu">
+      <div class="menu-head">
+        <h2 class="h2" id="menu-h">Cuts &amp; prices</h2>
+        <button class="link" type="button" data-book="">Been here before? Book your usual →</button>
+      </div>
+      <p class="menu-hint">Tap a service to see what's in it.</p>
+      <div data-menu></div>
+    </div>
+    <figure class="portrait">
+      <img src="../shared/photos/high-fade-960.jpg" srcset="../shared/photos/high-fade-480.jpg 480w, ../shared/photos/high-fade-960.jpg 960w" sizes="(max-width: 860px) 92vw, 30vw" width="960" height="1200" alt="Client in the chair at UPSCALE with a high skin fade and squared front line, the shop's figurine shelf behind him." fetchpriority="high">
+      <figcaption>From the chair · High Skin Fade</figcaption>
+    </figure>
+  </section>
+
+  <section class="work" id="work" aria-labelledby="work-h">
+    <div class="rule-h"><h2 class="h2" id="work-h">The work</h2></div>
+    <p class="work-note" data-barbers></p>
+    <ul class="work-grid" data-work></ul>
+  </section>
+
+  <section class="visit" id="visit" aria-labelledby="visit-h">
+    <div class="rule-h"><h2 class="h2" id="visit-h">Find the shop</h2></div>
+    <dl class="visit-list" data-visit></dl>
+  </section>
+</main>
+
+<footer class="card" aria-label="Appointment card">
+  <div class="card-face">
+    <svg class="logo card-logo" viewBox="30 196 480 200" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="square"><path d="M74 239 H40 V334 H186"/><path d="M354 334 H500 V241 H462"/></g><g fill="currentColor" text-anchor="middle" font-family="Logo, sans-serif"><text x="270" y="290" font-size="128" font-weight="600" style="font-stretch:62%" textLength="368" lengthAdjust="spacingAndGlyphs">UPSCALE</text><text x="270" y="343" font-size="31" font-weight="700" style="font-stretch:62%" textLength="150" lengthAdjust="spacingAndGlyphs">MEMBERS</text><text x="270" y="388" font-size="29" font-weight="760" style="font-stretch:125%" textLength="318" lengthAdjust="spacingAndGlyphs">BARBER SUITE</text></g></svg>
+    <p class="card-k">Your next appointment</p>
+    <div class="card-lines" aria-hidden="true"><span>Service</span><span>Day</span><span>Time</span></div>
+    <button class="btn btn-ink" type="button" data-book="">Book it now</button>
+  </div>
+  <p class="card-small">© <span data-year></span> UPSCALE Members Barber Suite</p>
+</footer>
+
+<div class="dock" data-dock>
+  <button class="btn btn-ink dock-btn" type="button" data-book="" data-dock-btn>Book a chair</button>
+</div>
+
+<script src="../shared/shop.js"></script>
+<script src="../shared/book.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
