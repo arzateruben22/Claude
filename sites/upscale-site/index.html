@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UPSCALE Members Barber Suite</title>
+<meta name="description" content="Cuts from the chair at UPSCALE Members Barber Suite, what to ask for, and which service to book.">
+<!-- Remove the robots line on launch day, once the shop approves going public. -->
+<meta name="robots" content="noindex, nofollow">
+<meta property="og:title" content="UPSCALE Members Barber Suite">
+<meta property="og:description" content="Real cuts from the chair, what to ask for, and which service to book.">
+<meta property="og:image" content="photos/waves-taper-960.jpg">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="theme-color" content="#0d0d0e">
+<link rel="preload" href="fonts/big-shoulders-display-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" as="image" href="photos/waves-taper-960.jpg" imagesrcset="photos/waves-taper-480.jpg 480w, photos/waves-taper-960.jpg 960w" imagesizes="(max-width: 860px) 100vw, 46vw">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#index">Skip to the cuts</a>
+
+<header class="rail">
+  <a class="rail-logo" href="#top" aria-label="UPSCALE Members Barber Suite, back to top">
+    <svg class="logo" viewBox="30 196 480 200" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="square"><path d="M74 239 H40 V334 H186"/><path d="M354 334 H500 V241 H462"/></g><g fill="currentColor" text-anchor="middle" font-family="Logo, sans-serif"><text x="270" y="290" font-size="128" font-weight="600" style="font-stretch:62%" textLength="368" lengthAdjust="spacingAndGlyphs">UPSCALE</text><text x="270" y="343" font-size="31" font-weight="700" style="font-stretch:62%" textLength="150" lengthAdjust="spacingAndGlyphs">MEMBERS</text><text x="270" y="388" font-size="29" font-weight="760" style="font-stretch:125%" textLength="318" lengthAdjust="spacingAndGlyphs">BARBER SUITE</text></g></svg>
+  </a>
+  <nav class="rail-nav" aria-label="Sections">
+    <a href="#index">Cuts</a>
+    <a href="#services">All services</a>
+    <a href="#find">Find us</a>
+  </nav>
+  <button class="rail-book" type="button" data-book="">Book</button>
+</header>
+
+<main id="top">
+  <section class="feature" aria-labelledby="feat-h" data-feature></section>
+
+  <section class="index" id="index" aria-labelledby="index-h">
+    <div class="sec-top">
+      <h2 class="h2" id="index-h">Cuts</h2>
+      <div class="filters" role="group" aria-label="Show cuts with" data-filters></div>
+    </div>
+    <ol class="sheet" data-sheet></ol>
+    <p class="empty" data-empty hidden>No cuts with that tag yet. <button type="button" class="txt" data-filter-reset>Show all</button></p>
+  </section>
+
+  <section class="services" id="services" aria-labelledby="svc-h">
+    <div class="sec-top"><h2 class="h2" id="svc-h">All services</h2><p class="sec-note">Same prices and times as the booking page.</p></div>
+    <div class="pick">
+      <h3 class="pick-h" id="pick-h">Not sure which one?</h3>
+      <div class="pick-rows" role="group" aria-labelledby="pick-h" data-pick-rows></div>
+      <div class="pick-ans" id="pick-ans" data-pick-ans aria-live="polite"></div>
+    </div>
+    <div data-services></div>
+  </section>
+
+  <section class="find" id="find" aria-labelledby="find-h">
+    <h2 class="h2" id="find-h">Find us</h2>
+    <dl class="find-list" data-find></dl>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>© <span data-year></span> UPSCALE Members Barber Suite</p>
+  <p class="foot-links"><a href="#services">All services</a><a href="#find">Find us</a><span data-foot-ig></span><button type="button" class="txt" data-book="">Book</button></p>
+</footer>
+
+<dialog class="look" aria-labelledby="look-h" data-look></dialog>
+
+<script src="./shop.js"></script>
+<script src="./book.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
