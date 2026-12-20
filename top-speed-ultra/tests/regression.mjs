@@ -8729,8 +8729,20 @@ async function atLot(page, id, { tap = false, cash, clearAccess = false } = {}) 
   const arrival = await game(page, ({ id, tap }) => {
     const g = window.__game;
     if (g.localVenue()?.venue.id !== id) throw Error('Wrong lot');
+    // (2026-12-20) With a tap still to come, take the pose in the tap's own input event, before the game's handler,
+    // as tests/anaheim-park.mjs does. The aisle has a slight grade and the car is live and unbraked until Park: it
+    // rolls back at about 0.02 m/s2 (9 cm in the 3.4 s between this point and the tap on the suite's software GPU,
+    // tests/_pose-probe.mjs), which the 2 cm limit then read as "parked pose changed". From the tap on (Park, the
+    // parked wait, Drive on) the pose must still hold to 2 cm.
+    if (tap) {
+      document.addEventListener('click', function capture(e) {
+        if (!e.target.closest?.('.venue-prompt:not(.street-prompt)')) return;
+        document.removeEventListener('click', capture, true);
+        window.__trip.mark();
+      }, true);
+      return true;
+    }
     window.__trip.mark();
-    if (tap) return true;
     return window.__arr = g.arriveVenue();
   }, { id, tap });
   expect(arrival, 'Could not park at '+id);
