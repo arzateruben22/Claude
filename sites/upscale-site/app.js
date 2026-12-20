@@ -51,10 +51,62 @@
   sheet.innerHTML = S.photos.map(function (p, i) {
     return '<li class="frame" data-tags="' + p.tags.join(" ") + '">' +
       '<button type="button" class="frame-btn" data-look-id="' + p.id + '" aria-label="' + esc(p.look) + ', see what to ask for">' +
-      '<span class="frame-img"><img src="' + S.img(p.id, 480) + '" srcset="' + S.srcset(p.id) + '" sizes="(max-width: 860px) 50vw, 25vw" width="480" height="600" loading="lazy" decoding="async" alt="' + esc(p.finish) + '" style="object-position:' + p.focus + '"></span>' +
+      '<span class="frame-img"><span class="pane"><img src="' + S.img(p.id, 480) + '" srcset="' + S.srcset(p.id) + '" sizes="(max-width: 860px) 50vw, 25vw" width="480" height="600" loading="lazy" decoding="async" alt="' + esc(p.finish) + '" style="object-position:' + p.focus + '"></span></span>' +
       '<span class="frame-cap"><span class="frame-no">' + frameNo(i) + '</span><span class="frame-look">' + esc(p.look) + "</span></span></button></li>";
   }).join("");
   $$("img").forEach(function (im) { im.addEventListener("error", function () { (im.closest(".frame-img, .feat-img, .look-img") || im).classList.add("no-img"); }); });
+
+  /* ── Window reveal ──
+     Ported from the "Window grid" prompt in the 21st.dev library (effect only:
+     the contact sheet keeps its own layout). Each photo opens like a window from
+     the bottom corner facing the middle of its row: the pane, which clips, grows
+     from 26% to full size while the photo inside is counter-scaled so it holds
+     still and settles from 112% to 100%. The crop marks stay put. Plays once per
+     visit, never under reduced motion, and only after the photo has loaded. */
+  (function () {
+    if (!("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var START = 0.26, DUR = 1100;
+    var ease = function (t) { return 1 - Math.pow(1 - t, 3); }; // power3.out, as in the original
+    var draw = function (pane, img, p) {
+      var f = START + (1 - START) * p;
+      pane.style.transform = "scale(" + f + ")";
+      img.style.transform = "scale(" + (1.12 - 0.12 * p) / f + ")";
+    };
+    var play = function (pane, img) {
+      var t0 = null;
+      var step = function (now) {
+        if (t0 === null) t0 = now;
+        var p = Math.min(1, (now - t0) / DUR);
+        draw(pane, img, ease(p));
+        if (p < 1) requestAnimationFrame(step);
+        else { pane.style.transform = img.style.transform = img.style.transition = ""; pane.classList.remove("is-shut"); }
+      };
+      requestAnimationFrame(step);
+    };
+    var io = new IntersectionObserver(function (entries) {
+      var k = 0; // frames that come into view together open one after another, 80 ms apart
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        io.unobserve(en.target);
+        var pane = en.target, img = pane.firstElementChild, done = false;
+        // Open toward the middle of the row: from the bottom right on the left half, bottom left on the right.
+        var r = pane.getBoundingClientRect(), s = sheet.getBoundingClientRect();
+        var origin = (r.left + r.width / 2 < s.left + s.width / 2) ? "100% 100%" : "0% 100%";
+        pane.style.transformOrigin = img.style.transformOrigin = origin;
+        var wait = 80 * k++;
+        var go = function () { if (!done) { done = true; setTimeout(function () { play(pane, img); }, wait); } };
+        if (img.complete && img.naturalWidth) go();
+        else { img.addEventListener("load", go, { once: true }); img.addEventListener("error", go, { once: true }); setTimeout(go, 1500); }
+      });
+    }, { rootMargin: "0px 0px -15% 0px" });
+    $$(".pane", sheet).forEach(function (pane) {
+      var img = pane.firstElementChild;
+      img.style.transition = "none";
+      pane.classList.add("is-shut");
+      draw(pane, img, 0);
+      io.observe(pane);
+    });
+  })();
 
   // Filters come from the tags the portfolio actually has.
   var have = {};
