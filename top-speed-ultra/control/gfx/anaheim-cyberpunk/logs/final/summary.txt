@@ -1,11 +1,17 @@
-final-shoot exit=0 secs=510
-final-shoot-more exit=1 secs=154
-start-shoot-more exit=1 secs=147
-final-anaheim-neon exit=0 secs=343
-final-anaheim-budget exit=0 secs=88
-final-overlap-budget exit=0 secs=90
-final-phone-budget exit=0 secs=49
-final-anaheim-park exit=0 secs=58
-final-anaheim-park-staged exit=0 secs=72
-final-transitions exit=1 secs=18
-final-anaheim-visibility exit=0 secs=23
+Repaired build, 2026-12-20 PT (dist/top-speed-ultra.html from 862e772e9; one browser run at a time)
+npx tsc --noEmit -p .                         clean
+npm run build                                 built (5509 KB js, 13.6 MB html)
+final-anaheim-neon            exit=0  PASS (both parts)
+final-anaheim-budget          exit=0  PASS
+final-overlap-budget          exit=0  PASS
+final-phone-budget            exit=0  no page errors
+final-anaheim-park            exit=0  PASS lot57, PASS stoppage
+final-anaheim-park-staged     exit=0  PASS lot57, PASS stoppage
+final-transitions             exit=0  PASS (after the test's stale pass stub was fixed; exit=1 before, 0 !== 1)
+final-regression-render       exit=0  33/34; fails: "blocky arms ... no metal mesh" (known)
+final-shoot-more              exit=0  (the diamond frames reshot afterwards from the new spot)
+final-shoot                   exit=0
+start-shoot-more              exit=0
+final-anaheim-evening        exit=0  PASS
+final-anaheim-visibility     exit=0  PASS
+Not rerun on the repaired build (the earlier log was removed): regression --only=phone.

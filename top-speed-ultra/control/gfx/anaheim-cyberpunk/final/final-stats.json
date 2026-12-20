@@ -66,8 +66,8 @@
   "tiles": 25
  },
  "final-side-day-ultra.jpg": {
-  "calls": 305,
-  "tris": 651449,
+  "calls": 304,
+  "tris": 648371,
   "gpu": 481.7,
   "tex": 316.8,
   "buf": 15.1,
@@ -92,7 +92,7 @@
   "tris": 250629,
   "gpu": 136.7,
   "tex": 83,
-  "buf": 11.6,
+  "buf": 11.5,
   "road": "East Lincoln Avenue",
   "x": -7715,
   "z": -12917,
@@ -228,6 +228,116 @@
   "road": "South State College Boulevard",
   "x": -5490,
   "z": -8151,
+  "tiles": 25
+ },
+ "final-junction-orangewood-night-ultra.jpg": {
+  "calls": 315,
+  "tris": 664525,
+  "gpu": 480.5,
+  "tex": 316.8,
+  "buf": 13.9,
+  "road": "East Orangewood Avenue",
+  "x": -5527,
+  "z": -8415,
+  "tiles": 25
+ },
+ "final-cockpit-lincoln-night-ultra.jpg": {
+  "calls": 363,
+  "tris": 836083,
+  "gpu": 481.4,
+  "tex": 316.8,
+  "buf": 14.9,
+  "road": "East Lincoln Avenue",
+  "x": -7715,
+  "z": -12917,
+  "tiles": 25
+ },
+ "final-vv-day-ultra.jpg": {
+  "calls": 298,
+  "tris": 650641,
+  "gpu": 481,
+  "tex": 316.8,
+  "buf": 14.4,
+  "road": "South Claudina Way",
+  "x": -6599,
+  "z": -9307,
+  "tiles": 25
+ },
+ "final-vv-night-ultra.jpg": {
+  "calls": 301,
+  "tris": 621841,
+  "gpu": 481,
+  "tex": 316.8,
+  "buf": 14.4,
+  "road": "South Claudina Way",
+  "x": -6599,
+  "z": -9307,
+  "tiles": 25
+ },
+ "final-diamond-day-ultra.jpg": {
+  "calls": 298,
+  "tris": 667734,
+  "gpu": 480.5,
+  "tex": 316.8,
+  "buf": 13.9,
+  "road": "South Dupont Drive",
+  "x": -5160,
+  "z": -8298,
+  "tiles": 25
+ },
+ "final-diamond-night-ultra.jpg": {
+  "calls": 301,
+  "tris": 668210,
+  "gpu": 480.6,
+  "tex": 316.8,
+  "buf": 14,
+  "road": "South Dupont Drive",
+  "x": -5160,
+  "z": -8298,
+  "tiles": 25
+ },
+ "final-dusk-lincoln-sunset-retro.jpg": {
+  "calls": 165,
+  "tris": 251669,
+  "gpu": 136.8,
+  "tex": 83,
+  "buf": 11.6,
+  "road": "East Lincoln Avenue",
+  "x": -7715,
+  "z": -12917,
+  "tiles": 25
+ },
+ "final-towers-lincoln-night-retro.jpg": {
+  "calls": 170,
+  "tris": 252096,
+  "gpu": 135.2,
+  "tex": 83,
+  "buf": 10,
+  "road": "West Lincoln Avenue",
+  "x": -8540,
+  "z": -12568,
+  "tiles": 25
+ },
+ "final-vv-night-retro.jpg": {
+  "calls": 160,
+  "tris": 244672,
+  "gpu": 135.2,
+  "tex": 83,
+  "buf": 10,
+  "road": "South Claudina Way",
+  "x": -6599,
+  "z": -9307,
+  "tiles": 25
+ },
+ "final-diamond-night-retro.jpg": {
+  "calls": 159,
+  "tris": 251938,
+  "gpu": 135.2,
+  "tex": 83,
+  "buf": 10,
+  "road": "South Dupont Drive",
+  "x": -5160,
+  "z": -8298,
   "tiles": 25
  }
 }

@@ -1,40 +1,39 @@
-$ node tests/anaheim-park.mjs /tmp/claude-0/s/578810119474/scratchpad/acr/b4.html --staged
-(started 2026-12-16 20:27 PST)
+(run 2026-12-20 PT on the repaired build, dist/top-speed-ultra.html built from 862e772e9)
 Visiting lot57
 Street lot57 {
   street: 'Lot 57',
-  metres: 44.8639225096748,
+  metres: 44.98567900500637,
   route: 'Diamond Boulevard',
   traffic: 11,
-  speed: 4.92768875111565,
+  speed: 4.930734039272643,
   calls: 125,
   triangles: 199350,
   textures: 96
 }
 Door lot57 {
-  metres: 68.47126341028142,
+  metres: 68.23486564799597,
   left: 0.11229425630862239,
   indoors: undefined,
-  frames: 21
+  frames: 20
 }
-lot57 {"blackouts":0,"fades":0,"surfaces":0,"caption":false,"sizes":0,"out":{"n":24,"drive":13,"walk":11,"held":0,"repeated":0,"covered":0,"min":10.08,"travel":539},"back":{"n":24,"drive":15,"walk":9,"held":0,"repeated":0,"covered":0,"min":11.09,"travel":574.9}}
-PASS lot57 park in place, walk and Drive at -5099.789, -8320.794, 1.497
+lot57 {"blackouts":0,"fades":0,"surfaces":0,"caption":false,"sizes":0,"out":{"n":25,"drive":14,"walk":11,"held":0,"repeated":0,"covered":0,"min":9.07,"travel":540.8},"back":{"n":24,"drive":15,"walk":9,"held":0,"repeated":0,"covered":0,"min":9.24,"travel":571.1}}
+PASS lot57 park in place, walk and Drive at -5100.607, -8320.855, 1.497
 Visiting stoppage
 Street stoppage {
   street: 'South Claudina Way',
-  metres: 53.38469175617734,
+  metres: 53.3022117803361,
   route: "Vega & Vinnie's",
-  traffic: 12,
-  speed: 4.953740829685148,
+  traffic: 11,
+  speed: 4.9524354928541685,
   calls: 126,
-  triangles: 210211,
+  triangles: 204415,
   textures: 77
 }
 Door stoppage {
-  metres: 49.938140013421005,
-  left: 0.11220071301033327,
+  metres: 50.13893676575066,
+  left: 0.11360017605660767,
   indoors: true,
   frames: 20
 }
-stoppage {"blackouts":0,"fades":0,"surfaces":0,"caption":false,"sizes":0,"out":{"n":26,"drive":15,"walk":11,"held":0,"repeated":0,"covered":0,"min":15.45,"travel":648.8},"back":{"n":24,"drive":15,"walk":9,"held":0,"repeated":0,"covered":0,"min":16.03,"travel":647.8}}
-PASS stoppage park in place, walk and Drive at -6598.037, -9379.427, -0.066
+stoppage {"blackouts":0,"fades":0,"surfaces":0,"caption":false,"sizes":0,"out":{"n":25,"drive":14,"walk":11,"held":0,"repeated":0,"covered":0,"min":16.48,"travel":684.4},"back":{"n":25,"drive":16,"walk":9,"held":0,"repeated":0,"covered":0,"min":17.28,"travel":696.8}}
+PASS stoppage park in place, walk and Drive at -6598.021, -9379.665, -0.066

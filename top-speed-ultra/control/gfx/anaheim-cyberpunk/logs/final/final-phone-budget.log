@@ -1,30 +1,29 @@
-$ node tests/phone-budget.mjs /tmp/claude-0/s/578810119474/scratchpad/acr/b4.html
-(started 2026-12-16 20:25 PST)
-file b4.html: 13.6 MB
+(run 2026-12-20 PT on the repaired build, dist/top-speed-ultra.html built from 862e772e9)
+file top-speed-ultra.html: 13.6 MB
   audio/mp4: 3 files, 5.6 MB as base64 (4.2 MB decoded)
   image/webp: 19 files, 1 MB as base64 (0.7 MB decoded)
   font/woff2: 12 files, 0.2 MB as base64 (0.2 MB decoded)
   image/png: 1 files, 0 MB as base64 (0 MB decoded)
   code and styles (everything else): 6.8 MB
 
-boot to the menu: 12 s here (software rendering on a shared machine: not a phone's time)
+boot to the menu: 13 s here (software rendering on a shared machine: not a phone's time)
 
 at the menu (graphics low retro, pixel ratio 2, drawing buffer 786 x 1704)
-  JS heap after GC: 98.9 MB used (167.1 MB reserved)
+  JS heap after GC: 97.5 MB used (166.7 MB reserved)
   decoded audio: 0 buffers, 0 s, 0 MB
-  three.js: 287 geometries, 59 textures, 355 draw calls, 533k triangles
-  GPU (model): 103.2 MB (textures 66.5, buffers 11.3, render targets 10, drawing buffer 15.3); peak 105.3 MB
-    tex 768x1024 881a ×3 = 18 MB
+  three.js: 330 geometries, 70 textures, 395 draw calls, 553k triangles
+  GPU (model): 102.1 MB (textures 67.5, buffers 12.2, render targets 7, drawing buffer 15.3); peak 115.2 MB
+    tex 768x1024 881a ×2 = 12 MB
     tex 512x512 8c43 mips ×8 = 10.7 MB
     tex 786x1704 881a ×1 = 10.2 MB
-    rb 768x1024 81a6 ×2 = 6 MB
+    tex 1024x128 8c43 mips ×9 = 6 MB
     tex 512x1024 8c43 mips ×2 = 5.3 MB
     tex 786x1704 81a6 mips ×1 = 5.1 MB
 
 in a Pursuit run, music playing (graphics low retro, pixel ratio 2, drawing buffer 786 x 1704)
-  JS heap after GC: 174.9 MB used (243.6 MB reserved)
+  JS heap after GC: 174.8 MB used (243.1 MB reserved)
   decoded audio: 3 buffers, 357 s, 87.2 MB
-  three.js: 505 geometries, 100 textures, 379 draw calls, 810k triangles
+  three.js: 504 geometries, 100 textures, 379 draw calls, 809k triangles
   GPU (model): 119.3 MB (textures 81.1, buffers 15.9, render targets 7, drawing buffer 15.3); peak 130 MB
     tex 768x1024 881a ×2 = 12 MB
     tex 512x512 8c43 mips ×8 = 10.7 MB
@@ -33,5 +32,5 @@ in a Pursuit run, music playing (graphics low retro, pixel ratio 2, drawing buff
     tex 512x1024 8c43 mips ×2 = 5.3 MB
     tex 786x1704 81a6 mips ×1 = 5.1 MB
 
-Pursuit adds: JS heap 76 MB, decoded audio 87.2 MB, GPU (model) 16.1 MB
+Pursuit adds: JS heap 77.4 MB, decoded audio 87.2 MB, GPU (model) 17.2 MB
 no page errors

@@ -1,6 +1,6 @@
 // The futuristic Anaheim pass (owner, 2026-12-16: "Yes like incorporate futuristic cyberpunk looking buildings and
 // signs throughout Anaheim"): the before/after frames and the frame's cost at the same four street spots.
-//   node control/gfx/anaheim-cyberpunk/scripts/shoot.mjs <game.html> <out dir> <tag> [--only=ultra|retro|extra|more]
+//   node control/gfx/anaheim-cyberpunk/scripts/shoot.mjs <game.html> <out dir> <tag> [--only=ultra|retro|extra|more] [--id=<a more frame's id>]
 // Free Drive from the menu as a player does (Anaheim: Harbor Blvd), then each spot is placed with the city graph's own
 // locate, the hour and weather snapped (Environment.set instant), the chase camera, the car stopped. 1280 x 720 at
 // device scale 1 (a desktop context: no phone caps), JPEG quality 80. Extra: a night frame in rain (Ultra) and a
@@ -20,6 +20,7 @@ import { gpuMemInit } from '../../../../tests/gpu-mem.mjs';
 
 const [game, out, tag] = process.argv.slice(2);
 const only = (process.argv.find((a) => a.startsWith('--only=')) ?? '').slice(7);
+const idOnly = (process.argv.find((a) => a.startsWith('--id=')) ?? '').slice(5);   // (with --only=more: one frame id)
 if (!game || !out || !tag) throw Error('usage: shoot.mjs <game.html> <out dir> <tag> [--only=ultra|retro|extra|more]');
 mkdirSync(out, { recursive: true });
 
@@ -31,6 +32,9 @@ export const SPOTS = [
   { id: 'side', label: 'South Olive St (a side street off Lincoln)', x: -7418, z: -12851, h: 0.27, back: 0 },
 ];
 // (`end`: the car this many metres before its link's end, a junction; `live`: unpaused, the HUD on screen)
+// South Dupont Drive northbound, the Diamond lot on the right: its car park first, the compound behind it. (Until
+// 2026-12-20 this spot looked south, away from the lot, so its frames showed only the neighbours.)
+const DIAMOND = { x: -5161, z: -8298, h: Math.PI, back: 0 };
 export const MORE = [
   { id: 'dusk-lincoln', spot: SPOTS[0], time: 'sunset', looks: ['ultra', 'retro'] },
   { id: 'towers-lincoln', spot: { x: -8560, z: -12640, h: 1.57, back: 0 }, time: 'night', looks: ['ultra', 'retro'] },
@@ -39,8 +43,8 @@ export const MORE = [
   { id: 'cockpit-lincoln', spot: SPOTS[0], time: 'night', looks: ['ultra'], cam: 'cockpit', live: true },
   { id: 'vv', spot: { x: -6597, z: -9306, h: -2.95, back: 0 }, time: 'day', looks: ['ultra'] },
   { id: 'vv', spot: { x: -6597, z: -9306, h: -2.95, back: 0 }, time: 'night', looks: ['ultra', 'retro'] },
-  { id: 'diamond', spot: { x: -5161, z: -8280, h: 0, back: 0 }, time: 'day', looks: ['ultra'] },
-  { id: 'diamond', spot: { x: -5161, z: -8280, h: 0, back: 0 }, time: 'night', looks: ['ultra', 'retro'] },
+  { id: 'diamond', spot: DIAMOND, time: 'day', looks: ['ultra'] },
+  { id: 'diamond', spot: DIAMOND, time: 'night', looks: ['ultra', 'retro'] },
 ];
 const GRAPHICS = {
   ultra: { quality: 'ultra', style: 'standard', look: 'hd' },
@@ -121,7 +125,7 @@ try {
   if (only === 'more') {
     for (const g of ['ultra', 'retro']) {
       const { ctx, page, errors } = await session(g);
-      for (const m of MORE) if (m.looks.includes(g)) {
+      for (const m of MORE) if (m.looks.includes(g) && (!idOnly || m.id === idOnly)) {
         const name = `${tag}-${m.id}-${m.time}-${g}.jpg`;
         stats[name] = await shot(page, m.spot, m.time, 'clear', path.join(out, name), { cam: m.cam, live: m.live });
         console.log(name, JSON.stringify(stats[name]));

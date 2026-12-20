@@ -1,10 +1,2 @@
-final-anaheim-footprints exit=0 secs=2
-final-anaheim-art exit=0 secs=2
-final-anaheim-lamplight exit=0 secs=0
-final-anaheim-network exit=0 secs=3
-final-anaheim-depth exit=0 secs=1
-final-anaheim-resort exit=0 secs=1
-final-anaheim-canopy exit=0 secs=0
-(repair round, 2026-12-16 PT evening: anaheim-art and anaheim-depth first failed on the new glazing tag 7 in the trim and
-window checks; both tests now accept 7 as glazing and skip the venues' dry ground, then passed as above)
-DONE
+Repaired build's sources, 2026-12-20 PT (Node, no browser): all exit 0
+anaheim-art, anaheim-depth, anaheim-footprints, anaheim-resort, anaheim-canopy, anaheim-lamplight, anaheim-network
