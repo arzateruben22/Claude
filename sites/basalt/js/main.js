@@ -194,7 +194,7 @@
     var nextBtn = $("[data-next]", root), backBtn = $("[data-back]", root), nav = $(".st-nav", root);
     var live = $(".st-live", root);
     var LAST = 3;
-    var s = { step: 0, svc: null, addons: [], date: null, start: null, replaces: null, booked: null };
+    var s = { step: 0, svc: null, addons: [], date: null, start: null, move: null, booked: null };
     var me = {};
     try { me = JSON.parse(localStorage.getItem("basalt.me") || "{}"); } catch (e) { me = {}; }
 
@@ -246,7 +246,7 @@
     });
     var renderTimes = function () {
       var wrap = $("[data-times]"), wait = $("[data-wait]");
-      var list = s.date ? B.slots(s.date, totals().mins, s.replaces) : [];
+      var list = s.date ? B.slots(s.date, totals().mins, s.move) : [];
       wait.hidden = !!list.length || !s.date;
       if (!list.length) { wrap.innerHTML = ""; return; }
       var groups = [["Morning", 0, 720], ["Afternoon", 720, 1020], ["Evening", 1020, 1440]];
@@ -267,9 +267,12 @@
     $("[data-join-wait]").addEventListener("click", function () {
       var n = form.wname.value.trim(), p = B.digits(form.wphone.value);
       if (n.length < 2 || p.length !== 10) { err("wait", "Name and a 10-digit mobile, please."); return; }
-      B.joinWaitlist(s.date, n, p);
-      err("wait", "");
-      $("[data-wait]").innerHTML = "<p>You're on the list for " + B.fmtDate(s.date, { weekday: "long", month: "short", day: "numeric" }) + ". If a slot opens I'll text " + fmtPhone(p) + ".</p>";
+      var btn = this, day = s.date;
+      btn.disabled = true;
+      B.joinWaitlist(day, n, p).then(function () {
+        err("wait", "");
+        $("[data-wait]").innerHTML = "<p>You're on the list for " + B.fmtDate(day, { weekday: "long", month: "short", day: "numeric" }) + ". If a slot opens I'll text " + fmtPhone(p) + ".</p>";
+      }, function (x) { btn.disabled = false; err("wait", x.message); });
     });
 
     var ticket = function () {
@@ -321,7 +324,7 @@
       });
       backBtn.hidden = to === 0 || to === LAST;
       nav.hidden = to === LAST;
-      nextBtn.innerHTML = to === 2 ? (s.replaces ? "Move my booking" : "Confirm booking") + ' <span aria-hidden="true">→</span>' : 'Continue <span aria-hidden="true">→</span>';
+      nextBtn.innerHTML = to === 2 ? (s.move ? "Move my booking" : "Confirm booking") + ' <span aria-hidden="true">→</span>' : 'Continue <span aria-hidden="true">→</span>';
       if (to === 1) renderDays();
       if (to === 2) {
         if (!form.name.value && me.name) form.name.value = me.name;
@@ -335,28 +338,28 @@
       }
     };
 
+    var busy = false;
     var finish = function () {
-      var t = totals();
-      try {
-        s.booked = B.book({
-          serviceId: s.svc, addons: s.addons, date: s.date, start: s.start, mins: t.mins, total: t.price,
-          name: form.name.value, phone: form.phone.value, email: form.email.value, notes: form.notes.value,
-          first: form.first.checked, replaces: s.replaces
-        });
-      } catch (e) {
-        err("policy", e.message);
-        go(1, true);
-        err("time", e.message);
-        return;
-      }
-      me = { name: form.name.value.trim(), phone: B.digits(form.phone.value), email: form.email.value.trim() };
-      try { localStorage.setItem("basalt.me", JSON.stringify(me)); } catch (e2) { /* private mode */ }
-      renderDone();
-      var moved = !!s.replaces;
-      s.replaces = null;
-      go(LAST, true);
-      toast(moved ? "Booking moved. Same code." : "You're booked. See you in the chair.");
-      syncNext();
+      if (busy) return;
+      busy = true; nav.classList.add("is-busy"); nextBtn.textContent = "Booking…";
+      var move = s.move;
+      B.book({
+        serviceId: s.svc, addons: s.addons, date: s.date, start: s.start,
+        name: form.name.value, phone: move ? move.phone : form.phone.value, email: form.email.value, notes: form.notes.value,
+        first: form.first.checked, moveCode: move ? move.code : null, moveFrom: move
+      }).then(function (b) {
+        s.booked = b;
+        me = { name: form.name.value.trim(), phone: B.digits(form.phone.value), email: form.email.value.trim() };
+        try { localStorage.setItem("basalt.me", JSON.stringify(me)); } catch (e2) { /* private mode */ }
+        renderDone();
+        s.move = null;
+        go(LAST, true);
+        toast(move ? "Booking moved. Same code." : "You're booked. See you in the chair.");
+        syncNext();
+      }, function (e) {
+        if (/taken|on the book|soon|window|Closed/.test(e.message)) { s.start = null; go(1, true); err("time", e.message); }
+        else err("policy", e.message);
+      }).then(function () { busy = false; nav.classList.remove("is-busy"); if (s.step !== LAST) go(s.step, false); });
     };
 
     var renderDone = function () {
@@ -372,8 +375,10 @@
       $("[data-gcal]").href = B.gcal(b);
       var dep = $("[data-deposit]");
       dep.hidden = !C.depositLink; if (C.depositLink) { dep.href = C.depositLink; dep.textContent = "Pay " + money(st.deposit) + " deposit"; }
-      var p = B.punches(b.phone);
-      $("[data-done-punch]").textContent = p.done ? p.onCard + " of " + p.every + " punches. " + (p.every - p.onCard) + " more until one's on me." : "This visit is your first punch. Every " + p.every + "th cut is on me.";
+      $("[data-done-punch]").textContent = "Every " + st.rewardEvery + "th cut is on me.";
+      B.punches(b.phone).then(function (p) {
+        $("[data-done-punch]").textContent = p.done ? p.onCard + " of " + p.every + " punches. " + (p.every - p.onCard) + " more until one's on me." : "This visit is your first punch. Every " + p.every + "th cut is on me.";
+      }, function () { /* card is a nicety; the booking stands */ });
       var next = B.addDays(B.fromIso(b.date), st.rebookWeeks * 7);
       var nextIso = B.isoDate(next);
       var canNext = B.hoursFor(nextIso) && B.slots(nextIso, b.mins).indexOf(b.start) > -1;
@@ -398,7 +403,7 @@
     });
     backBtn.addEventListener("click", function () { go(Math.max(0, s.step - 1), true); });
     $("[data-restart]").addEventListener("click", function () {
-      s = { step: 0, svc: null, addons: [], date: null, start: null, replaces: null, booked: null };
+      s = { step: 0, svc: null, addons: [], date: null, start: null, move: null, booked: null };
       form.reset(); renderServices(); ticket(); go(0, true);
     });
 
@@ -406,7 +411,7 @@
       opts = opts || {};
       if (svcId) { s.svc = svcId; s.start = null; }
       if (opts.addons) s.addons = opts.addons;
-      if (opts.replaces) s.replaces = opts.replaces;
+      if (opts.move) s.move = opts.move;
       if (opts.notes && !form.notes.value) form.notes.value = opts.notes;
       if (opts.name) form.name.value = opts.name;
       if (opts.phone) form.phone.value = fmtPhone(opts.phone);
@@ -418,9 +423,13 @@
       setTimeout(function () { var f = $("input, button", panes[s.step]); if (f) f.focus({ preventScroll: true }); }, reduce ? 0 : 700);
     };
 
-    renderServices(); ticket(); go(0, false);
-    B.onChange(function () { if (s.step === 1) renderDays(); });
-    return { preset: preset, refresh: function () { renderServices(); ticket(); } };
+    var ready = false;
+    B.onChange(function () { if (ready && s.step === 1) renderDays(); });
+    return {
+      preset: function (a, b) { if (ready) preset(a, b); },
+      init: function () { ready = true; renderServices(); ticket(); go(0, false); },
+      refresh: function () { if (ready) { renderServices(); ticket(); } }
+    };
   })();
 
   document.addEventListener("click", function (e) {
@@ -441,26 +450,33 @@
     $$("[data-open-manage]").forEach(function (b) { b.addEventListener("click", open); });
     find.addEventListener("submit", function (e) {
       e.preventDefault();
-      hit = B.findBooking(find.code.value, find.phone.value);
-      if (!hit) { $("[data-err=manage]").textContent = "No upcoming booking matches that code and number."; return; }
-      var sv = B.service(hit.serviceId), hrs = B.hoursUntil(hit), st = B.load().settings;
-      $("[data-manage-what]").innerHTML = "<b>" + esc(sv ? sv.name : "Appointment") + "</b><br>" + B.fmtDate(hit.date, { weekday: "long", month: "long", day: "numeric" }) + " at " + B.fmtTime(hit.start);
-      var locked = hrs < st.cancelHours;
-      $("[data-move]").disabled = locked; $("[data-cancel]").disabled = locked;
-      $("[data-err=manage2]").textContent = locked ? "This one is inside " + st.cancelHours + " hours. Text " + C.phone + " and I'll sort it out." : "";
-      find.hidden = true; found.hidden = false;
+      var go = $("button[type=submit]", find), errEl = $("[data-err=manage]");
+      go.disabled = true; errEl.textContent = "";
+      B.findBooking(find.code.value, find.phone.value).then(function (b) {
+        hit = b;
+        if (!hit) { errEl.textContent = "No upcoming booking matches that code and number."; return; }
+        var sv = B.service(hit.serviceId), st = B.load().settings;
+        $("[data-manage-what]").innerHTML = "<b>" + esc(sv ? sv.name : "Appointment") + "</b><br>" + B.fmtDate(hit.date, { weekday: "long", month: "long", day: "numeric" }) + " at " + B.fmtTime(hit.start);
+        var locked = hit.hoursUntil < st.cancelHours;
+        $("[data-move]").disabled = locked; $("[data-cancel]").disabled = locked;
+        $("[data-err=manage2]").textContent = locked ? "This one is inside " + st.cancelHours + " hours. Text " + C.phone + " and I'll sort it out." : "";
+        find.hidden = true; found.hidden = false;
+      }, function (x) { errEl.textContent = x.message; }).then(function () { go.disabled = false; });
     });
     $("[data-cancel]").addEventListener("click", function () {
       if (!hit) return;
       if (this.dataset.armed !== "1") { this.dataset.armed = "1"; this.textContent = "Tap again to cancel"; return; }
-      B.setStatus(hit.id, "cancelled");
-      this.dataset.armed = ""; this.textContent = "Cancel it";
-      dlg.close(); toast("Cancelled. The slot is open for someone else."); syncNext();
+      var btn = this;
+      btn.disabled = true;
+      B.cancelBooking(hit.code, hit.phone).then(function () {
+        dlg.close(); toast("Cancelled. The slot is open for someone else."); syncNext();
+      }, function (x) { $("[data-err=manage2]").textContent = x.message; })
+        .then(function () { btn.disabled = false; btn.dataset.armed = ""; btn.textContent = "Cancel it"; });
     });
     $("[data-move]").addEventListener("click", function () {
       if (!hit) return;
       dlg.close();
-      Book.preset(hit.serviceId, { addons: hit.addons, replaces: hit.id, name: hit.name, phone: hit.phone, date: hit.date });
+      Book.preset(hit.serviceId, { addons: hit.addons, move: hit, name: hit.name, phone: hit.phone, date: hit.date });
       toast("Pick a new time. Your code stays the same.");
     });
   })();
@@ -470,11 +486,17 @@
     var db = B.load(), live = db.reviews.filter(function (r) { return r.status === "live"; });
     var tilt = $("[data-wall-tilt]");
     var avg = live.length ? (live.reduce(function (a, r) { return a + r.stars; }, 0) / live.length) : 0;
+    // A new shop has no reviews yet: drop the wall and say so plainly.
+    // The note holds the count spans, so put it back before filling them.
+    var note = $("#word .sec-note");
+    if (!note.dataset.full) note.dataset.full = note.innerHTML;
+    note.innerHTML = note.dataset.full;
     $("[data-review-avg]").textContent = avg ? avg.toFixed(1) : "—";
     $("[data-review-n]").textContent = live.length;
     $("[data-wall-list]").innerHTML = live.map(function (r) { return "<li>" + esc(r.name) + ", " + r.stars + " of 5: " + esc(r.body) + "</li>"; }).join("");
     $("[data-wall]").setAttribute("aria-hidden", "true");
-    if (!live.length) { tilt.innerHTML = ""; return; }
+    $("#word").classList.toggle("is-empty", !live.length);
+    if (!live.length) { tilt.innerHTML = ""; note.textContent = "Nothing on the wall yet. Every review here comes from a booked appointment, so the first one is yours to write."; return; }
     var card = function (r) {
       var initials = r.name.split(/\s+/).map(function (w) { return w[0]; }).join("").slice(0, 2).toUpperCase();
       return '<figure class="rv"><div class="rv-top"><span class="rv-init">' + esc(initials) + '</span><span class="rv-who"><b>' + esc(r.name) + "</b><span>" + esc(r.service || "") + '</span></span><span class="rv-stars">' + r.stars + '/5</span></div><blockquote class="rv-body">' + esc(r.body) + "</blockquote></figure>";
@@ -499,25 +521,21 @@
     });
     form.addEventListener("submit", function (e) {
       e.preventDefault();
-      var codeV = form.code.value.trim().toUpperCase(), phone = B.digits(form.phone.value), body = form.body.value.trim();
-      var today = B.isoDate(new Date());
-      var b = B.load().bookings.filter(function (x) {
-        return x.code === codeV && x.phone === phone && (x.status === "done" || (x.status === "booked" && x.date <= today));
-      })[0];
-      var e2 = $("[data-err=review]");
-      if (!b) { e2.textContent = "Reviews come from finished appointments. Check the code from your booking."; return; }
+      var e2 = $("[data-err=review]"), btn = $("button[type=submit]", form), body = form.body.value.trim();
       if (body.length < 8) { e2.textContent = "A sentence, at least."; return; }
-      var first = b.name.split(/\s+/);
-      B.addReview({ name: first[0] + (first[1] ? " " + first[1][0] + "." : ""), stars: +form.querySelector("input[name=stars]:checked").value, service: (B.service(b.serviceId) || {}).name, body: body });
-      dlg.close(); toast("Thanks. It goes up once Teo's seen it.");
+      btn.disabled = true; e2.textContent = "";
+      B.submitReview(form.code.value, form.phone.value, +form.querySelector("input[name=stars]:checked").value, body).then(function () {
+        dlg.close(); toast("Thanks. It goes up once Teo's seen it.");
+      }, function (x) { e2.textContent = x.message; }).then(function () { btn.disabled = false; });
     });
   })();
   var wall = $("[data-wall]");
   wall.addEventListener("focusin", function () { wall.classList.add("is-paused"); });
 
   /* ── 07 Punch card ── */
-  var renderPunch = function (phone) {
-    var st = B.load().settings, p = phone ? B.punches(phone) : { onCard: 0, every: st.rewardEvery, done: 0, free: 0 };
+  var renderPunch = function (phone, p) {
+    var st = B.load().settings;
+    p = p || { onCard: 0, every: st.rewardEvery, done: 0, free: 0 };
     var holes = "";
     for (var i = 1; i <= p.every; i++) {
       holes += '<li class="' + (i <= p.onCard ? "is-punched" : "") + (i === p.every ? " is-free" : "") + '">' + (i === p.every ? "FREE" : B.pad(i)) + "</li>";
@@ -525,8 +543,7 @@
     $("[data-holes]").innerHTML = holes;
     $("[data-holes]").setAttribute("aria-label", p.onCard + " of " + p.every + " punches");
     if (phone) {
-      var b = B.load().bookings.filter(function (x) { return x.phone === B.digits(phone); }).pop();
-      $("[data-punch-name]").textContent = b ? b.name.split(" ")[0] : fmtPhone(phone);
+      $("[data-punch-name]").textContent = "•••-" + B.digits(phone).slice(-4);
       $("[data-punch-foot]").textContent = p.done
         ? (p.onCard === p.every - 1 ? "Next cut is on me." : (p.every - 1 - p.onCard) + " more cuts, then one's free.") + (p.free ? " Free cuts earned so far: " + p.free + "." : "")
         : "No finished cuts on this number yet. Your first visit is your first punch.";
@@ -536,9 +553,12 @@
     e.preventDefault();
     var ph = B.digits(this.phone.value);
     if (ph.length !== 10) { $("[data-err=lookup]").textContent = "Enter the 10-digit mobile you book with."; return; }
-    $("[data-err=lookup]").textContent = "";
-    renderPunch(ph);
-    if (window.gsap && !reduce) gsap.from(".punch-holes li.is-punched", { scale: 0, stagger: .06, duration: .4, ease: "back.out(2)" });
+    var errEl = $("[data-err=lookup]"), btn = $("button", this);
+    errEl.textContent = ""; btn.disabled = true;
+    B.punches(ph).then(function (p) {
+      renderPunch(ph, p);
+      if (window.gsap && !reduce) gsap.from(".punch-holes li.is-punched", { scale: 0, stagger: .06, duration: .4, ease: "back.out(2)" });
+    }, function (x) { errEl.textContent = x.message; }).then(function () { btn.disabled = false; });
   });
 
   /* ── Install (PWA) ── */
@@ -573,8 +593,20 @@
 
   /* ── Boot ── */
   var renderAll = function () { syncSettings(); syncNext(); renderWork(); renderReceipts(); renderWall(); renderPunch(null); renderHours(); };
-  renderAll();
-  B.onChange(function () { syncSettings(); syncNext(); renderWork(); renderReceipts(); renderWall(); renderHours(); Book.refresh(); });
+  var booted = false;
+  // The page's own HTML (prices, hours) shows until the live data arrives.
+  B.ready().then(function () {
+    booted = true;
+    renderAll(); Book.init();
+    if (window.ScrollTrigger) ScrollTrigger.refresh();
+  }, function (e) {
+    $("[data-next-long]").textContent = "Online booking is down right now. Text " + C.phone + " to book.";
+    $(".stepper").innerHTML = '<p class="st-body">Online booking is down right now. Text <a class="link-btn" href="sms:+1' + B.digits(C.phone) + '">' + esc(C.phone) + "</a> and I'll get you in.</p>";
+    if (window.console) console.error(e);
+  });
+  B.onChange(function () { if (booted) { syncSettings(); syncNext(); renderWork(); renderReceipts(); renderWall(); renderHours(); Book.refresh(); } });
+  // Someone else may have booked while this tab sat open.
+  if (B.remote) document.addEventListener("visibilitychange", function () { if (!document.hidden && booted) B.refresh(); });
 
   var start = function () { initWalk(); initReveal(); };
   if (document.readyState === "complete") start(); else addEventListener("load", start);

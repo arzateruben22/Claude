@@ -1,8 +1,8 @@
 /* BASALT — the barber's dashboard. Reads and writes the same store as the
    public site (js/store.js), so a booking made on the site shows up here
    the moment this tab is focused, and price/hour edits show up on the site.
-   The PIN keeps clients out of a shared device; it is not account security.
-   Real logins come with the backend. */
+   With Supabase configured (js/store.js CONFIG), the same code reads and
+   writes the database instead, and the PIN gives way to an emailed link. */
 (function () {
   "use strict";
   var B = window.Basalt, C = B.CONFIG;
@@ -24,15 +24,46 @@
     return svcName(b.serviceId) + (b.addons && b.addons.length ? " + " + b.addons.map(svcName).join(", ") : "");
   };
 
-  /* ── Gate ── */
-  var gate = $("[data-gate]"), app = $("[data-app]");
-  var unlock = function () { gate.hidden = true; app.hidden = false; show(current); };
-  $("[data-gate-form]").addEventListener("submit", function (e) {
+  /* ── Gate ──
+     Local mode: a PIN, which only keeps clients off a shared phone.
+     Supabase mode: an emailed sign-in link. Only the email listed in the
+     barbers table gets in, and the database checks that on every request. */
+  var gate = $("[data-gate]"), app = $("[data-app]"), gateForm = $("[data-gate-form]"), gateErr = $("[data-gate-err]");
+  var persist = function (msg) {
+    return B.save().then(function () { if (msg) toast(msg); }, function (e) { if (!B.remote) toast(e.message); });
+  };
+  B.onError(function (e) { toast(e.message); });
+  var unlock = function () {
+    gateErr.textContent = "";
+    B.ready({ barber: true }).then(function () {
+      gate.hidden = true; app.hidden = false; show(current);
+    }, function (e) { gateErr.textContent = e.message; });
+  };
+  if (B.remote) {
+    gateForm.pin.closest(".field").outerHTML = '<label class="field"><span class="mono">Your email</span><span class="f-in"><input name="email" type="email" autocomplete="email" required></span></label>';
+    $(".gate-hint", gateForm).textContent = "You'll get a sign-in link. Only the barber's address gets in.";
+    $("button[type=submit]", gateForm).textContent = "Email me a link";
+    $$("[data-clear-sample], [data-reset]").forEach(function (b) { b.hidden = true; });
+    $("[data-rules-form] [name=pin]").closest(".field").hidden = true;
+    $("[data-pane=settings] .small").textContent = "Bookings live in your Supabase database. Export a copy now and then anyway.";
+  }
+  gateForm.addEventListener("submit", function (e) {
     e.preventDefault();
-    if (this.pin.value === B.load().settings.pin) { sessionStorage.setItem("basalt.unlocked", "1"); this.reset(); unlock(); }
-    else { $("[data-gate-err]").textContent = "That's not it."; this.pin.select(); }
+    var f = this, btn = $("button[type=submit]", f);
+    if (!B.remote) {
+      if (f.pin.value === B.load().settings.pin) { sessionStorage.setItem("basalt.unlocked", "1"); f.reset(); unlock(); }
+      else { gateErr.textContent = "That's not it."; f.pin.select(); }
+      return;
+    }
+    btn.disabled = true; gateErr.textContent = "";
+    B.auth.sendLink(f.email.value.trim()).then(function () {
+      $(".gate-hint", f).textContent = "Sent. Open the link in the email on this device.";
+    }, function (x) { gateErr.textContent = x.message; }).then(function () { btn.disabled = false; });
   });
-  $("[data-lock]").addEventListener("click", function () { sessionStorage.removeItem("basalt.unlocked"); location.reload(); });
+  $("[data-lock]").addEventListener("click", function () {
+    sessionStorage.removeItem("basalt.unlocked");
+    (B.remote ? B.auth.signOut() : Promise.resolve()).then(function () { location.reload(); });
+  });
 
   /* ── Tabs ── */
   var current = "today";
@@ -60,9 +91,11 @@
     var id = a.dataset.id, act = a.dataset.act;
     if (act === "cancel" && a.dataset.armed !== "1") { a.dataset.armed = "1"; a.textContent = "Tap to confirm"; setTimeout(function () { if (a.isConnected) { a.dataset.armed = ""; a.textContent = "Cancel"; } }, 3000); return; }
     var map = { done: "done", noshow: "noshow", cancel: "cancelled", undo: "booked" };
-    B.setStatus(id, map[act]);
-    toast({ done: "Marked done. Punch added to their card.", noshow: "Marked as no-show.", cancel: "Cancelled. Slot is open on the site.", undo: "Back on the books." }[act]);
-    render(current); badge();
+    var msg = { done: "Marked done. Punch added to their card.", noshow: "Marked as no-show.", cancel: "Cancelled. Slot is open on the site.", undo: "Back on the books." }[act];
+    var p = B.setStatus(id, map[act]);
+    render(current); // optimistic: the store already changed the row
+    p.then(function () { toast(msg); }, function () { /* onError toasts; the store rolled back */ })
+      .then(function () { render(current); badge(); });
   });
 
   var noteFor = function (phone) { return B.load().notes[B.digits(phone)] || ""; };
@@ -145,12 +178,13 @@
       var s = B.service(f.svc.value), err = $("[data-err=add]");
       if (f.name.value.trim().length < 2 || B.digits(f.phone.value).length !== 10) { err.textContent = "Name and a 10-digit mobile."; return; }
       if (!f.time.value) { err.textContent = "No open time that day for that service."; return; }
-      try {
-        var b = B.book({ serviceId: s.id, addons: [], date: f.date.value, start: +f.time.value, mins: s.mins, total: s.price, name: f.name.value, phone: f.phone.value, notes: f.notes.value });
+      var btn = $("button[type=submit]", f); btn.disabled = true;
+      B.book({ serviceId: s.id, addons: [], date: f.date.value, start: +f.time.value, name: f.name.value, phone: f.phone.value, notes: f.notes.value }).then(function (b) {
         err.textContent = ""; f.reset(); f.hidden = true;
         toast("Booked " + first(b.name) + ". Code " + b.code + ".");
-        renderWeek();
-      } catch (x) { err.textContent = x.message; }
+        return B.remote ? B.refresh() : null;
+      }, function (x) { err.textContent = x.message; fillTimes(); })
+        .then(function () { btn.disabled = false; renderWeek(); });
     });
   })();
 
@@ -207,7 +241,7 @@
   $("[data-clients]").addEventListener("change", function (e) {
     if (!e.target.matches("[data-note]")) return;
     var ph = e.target.closest("[data-phone]").dataset.phone;
-    B.load().notes[ph] = e.target.value.trim(); B.save(); toast("Note saved.");
+    B.load().notes[ph] = e.target.value.trim(); persist("Note saved.");
   });
 
   /* ── Numbers ── */
@@ -261,7 +295,7 @@
       next[r.dataset.d] = open ? [a, z] : null;
     });
     if (bad) { toast("Closing time has to be after opening."); return; }
-    B.load().hours = next; B.save(); toast("Hours saved. The site and open slots are updated.");
+    B.load().hours = next; persist("Hours saved. The site and open slots are updated.");
   });
   (function () {
     var f = $("[data-block-form]");
@@ -274,14 +308,14 @@
       var x = { id: B.uid(), date: f.date.value, start: null, end: null, note: f.note.value.trim() };
       if (!f.allday.checked) { x.start = hm(f.from.value); x.end = hm(f.to.value); if (x.end <= x.start) { err.textContent = "End after start."; return; } }
       var clash = B.load().bookings.filter(function (b) { return b.date === x.date && b.status === "booked" && (x.start == null || (b.start < x.end && b.start + b.mins > x.start)); });
-      B.load().blocks.push(x); B.save(); err.textContent = "";
+      B.load().blocks.push(x); persist(); err.textContent = "";
       f.reset(); f.allday.checked = true; $("[data-block-times]").hidden = true;
       toast(clash.length ? "Blocked. Heads up: " + clash.length + " booking" + (clash.length > 1 ? "s" : "") + " still on that time. Text them from Schedule." : "Blocked. Clients can't book it.");
       renderHours();
     });
     $("[data-blocks]").addEventListener("click", function (e) {
       var b = e.target.closest("[data-unblock]"); if (!b) return;
-      var db = B.load(); db.blocks = db.blocks.filter(function (x) { return x.id !== b.dataset.unblock; }); B.save(); renderHours();
+      var db = B.load(); db.blocks = db.blocks.filter(function (x) { return x.id !== b.dataset.unblock; }); persist(); renderHours();
     });
   })();
 
@@ -313,9 +347,13 @@
     Promise.all(imgs.map(shrink)).then(function (datas) {
       var db = B.load();
       datas.forEach(function (d) { db.photos.unshift({ id: B.uid(), style: f.style.value, caption: f.caption.value.trim(), data: d }); });
-      try { B.save(); err.textContent = ""; toast(datas.length + " photo" + (datas.length > 1 ? "s" : "") + " added to the site."); }
-      catch (x) { db.photos.splice(0, datas.length); err.textContent = x.message; }
-      f.caption.value = ""; renderWork();
+      err.textContent = ""; f.caption.value = "";
+      B.save().then(function () {
+        toast(datas.length + " photo" + (datas.length > 1 ? "s" : "") + " added to the site.");
+      }, function (x) {
+        if (!B.remote) db.photos.splice(0, datas.length); // remote: the store already reloaded
+        err.textContent = x.message;
+      }).then(renderWork);
     }).catch(function (x) { err.textContent = x.message; });
   };
   $("[data-up-files]").addEventListener("change", function () { addFiles(this.files); this.value = ""; });
@@ -325,7 +363,7 @@
   drop.addEventListener("drop", function (e) { e.preventDefault(); addFiles(e.dataTransfer.files); });
   $("[data-photos]").addEventListener("click", function (e) {
     var b = e.target.closest("[data-rm-photo]"); if (!b) return;
-    var db = B.load(); db.photos = db.photos.filter(function (p) { return p.id !== b.dataset.rmPhoto; }); B.save(); renderWork();
+    var db = B.load(); db.photos = db.photos.filter(function (p) { return p.id !== b.dataset.rmPhoto; }); persist(); renderWork();
   });
 
   /* ── Reviews ── */
@@ -345,7 +383,7 @@
   $("[data-reviews]").addEventListener("click", function (e) {
     var b = e.target.closest("[data-rv]"); if (!b) return;
     var r = B.load().reviews.filter(function (x) { return x.id === b.dataset.id; })[0];
-    if (r) { r.status = b.dataset.rv; B.save(); renderReviews(); badge(); }
+    if (r) { r.status = b.dataset.rv; persist(); renderReviews(); badge(); }
   });
 
   /* ── Settings ── */
@@ -383,7 +421,7 @@
     });
     if (bad) { toast("Every service needs a name."); return; }
     if (!out.some(function (s) { return s.cat !== "extra"; })) { toast("Keep at least one main service."); return; }
-    B.load().services = out; B.save(); toast("Prices saved. The site's price list is updated.");
+    B.load().services = out; persist("Prices saved. The site's price list is updated.");
   });
   $("[data-rules-form]").addEventListener("submit", function (e) {
     e.preventDefault();
@@ -391,7 +429,7 @@
     ["deposit", "cancelHours", "rewardEvery", "rebookWeeks", "buffer", "leadMins", "daysOut"].forEach(function (k) { var v = Math.round(+f[k].value); if (!isNaN(v) && v >= 0) st[k] = v; });
     st.rewardEvery = Math.max(2, st.rewardEvery); st.daysOut = Math.min(90, Math.max(1, st.daysOut)); st.rebookWeeks = Math.max(1, st.rebookWeeks);
     if (f.pin.value) { if (!/^\d{4,8}$/.test(f.pin.value)) { toast("PIN: 4 to 8 digits."); return; } st.pin = f.pin.value; }
-    B.save(); f.pin.value = ""; toast("Rules saved.");
+    f.pin.value = ""; persist("Rules saved.");
   });
   $("[data-export]").addEventListener("click", function () {
     var rows = [["code", "date", "start", "minutes", "service", "add_ons", "total", "status", "name", "phone", "email", "notes"]];
@@ -412,7 +450,7 @@
     var db = B.load();
     db.bookings = db.bookings.filter(function (b) { return !b.sample; });
     db.reviews = db.reviews.filter(function (r) { return !r.sample; });
-    B.save(); renderAll(); toast("Sample bookings and reviews removed.");
+    persist("Sample bookings and reviews removed.").then(renderAll);
   });
   twoTap($("[data-reset]"), "Erase everything", function () { B.reset(); renderAll(); toast("Back to a fresh install."); });
 
@@ -426,6 +464,27 @@
 
   var hash = location.hash.slice(1);
   if (hash && $('[data-tab="' + hash + '"]')) current = hash;
-  if (sessionStorage.getItem("basalt.unlocked") === "1") unlock();
-  else $("[data-gate-form]").pin.focus();
+  if (B.remote) {
+    B.auth.status().then(function (st) {
+      if (st === "barber") return unlock();
+      if (st === "not-barber") {
+        B.auth.email().then(function (em) { gateErr.textContent = (em || "That account") + " isn't the barber's. Sign out and use the right email."; });
+        var out = document.createElement("button");
+        out.type = "button"; out.className = "btn btn-line"; out.textContent = "Sign out";
+        out.addEventListener("click", function () { B.auth.signOut().then(function () { location.reload(); }); });
+        gateErr.after(out);
+      }
+      gateForm.email.focus();
+    }, function (e) { gateErr.textContent = e.message; });
+    // Pull in bookings made on the site while this tab sat open.
+    var pull = function () {
+      if (app.hidden || document.hidden || ["today", "week", "reviews", "clients", "numbers"].indexOf(current) === -1) return;
+      var a = document.activeElement;
+      if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest(".pane")) return;
+      B.refresh().then(function () { badge(); render(current); }, function () {});
+    };
+    setInterval(pull, 60000);
+    document.addEventListener("visibilitychange", pull);
+  } else if (sessionStorage.getItem("basalt.unlocked") === "1") unlock();
+  else gateForm.pin.focus();
 })();

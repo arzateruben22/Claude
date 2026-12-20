@@ -11,7 +11,7 @@ Swap them before launch (checklist below).
 | Page | For | What it does |
 |---|---|---|
 | `index.html` | Clients | Walk-in 3D hero, cut sheets + portfolio, receipt price list, 4-step booking, move/cancel by code, reviews wall, punch card, install-to-home-screen, hours/directions |
-| `dashboard.html` | The barber | PIN-gated. Today's chair, schedule + phone bookings, clients with notes and a "due for a cut" list, numbers, hours + time off, portfolio uploads, review approval, prices and chair rules, CSV export |
+| `dashboard.html` | The barber | PIN in demo mode, emailed sign-in link in live mode. Today's chair, schedule + phone bookings, clients with notes and a "due for a cut" list, numbers, hours + time off, portfolio uploads, review approval, prices and chair rules, CSV export |
 
 ## Files
 
@@ -19,12 +19,15 @@ Swap them before launch (checklist below).
 |---|---|
 | `js/store.js` | **The single data layer.** Services, hours, bookings, reviews, photos, settings. Edit `CONFIG` here for name, address, phone, socials, deposit link |
 | `js/main.js` | Public site behaviour |
+| `js/remote.js` | Live mode: the same functions as `store.js`, backed by Supabase |
 | `js/dashboard.js` | Barber dashboard |
+| `server/schema.sql` | Supabase tables, security rules and booking functions |
+| `server/test/` | Runs the site against a local stand-in for Supabase |
 | `css/styles.css` | Design system + public site |
 | `css/dashboard.css` | Dashboard layout |
 | `media/concrete.jpg`, `media/grain.jpg` | Generated concrete/grain tiles (no stock photos) |
 | `fonts/` | Archivo (variable width, pushed to 125% for display) + IBM Plex Mono, self-hosted |
-| `js/vendor/` | GSAP + ScrollTrigger, self-hosted |
+| `js/vendor/` | GSAP + ScrollTrigger + supabase-js 2.120.1, self-hosted |
 | `manifest.webmanifest`, `sw.js`, `icons/` | Installable app (PWA). Bump `CACHE` in `sw.js` on each deploy |
 
 ## Ported components
@@ -38,20 +41,21 @@ Swap them before launch (checklist below).
   alternating direction, pause on hover/focus, edge fades. A hidden list carries
   the same reviews for screen readers.
 
-## Important: where the data lives today
+## Where the data lives
 
-Everything is stored in the browser's `localStorage` on **one device**. That
-means the full product works for a demo, and a barber can run it on their own
-phone, but **bookings made on a client's phone do not reach the barber's phone**
-until a backend is connected. To go live:
+Two modes, same pages:
 
-1. Create tables for `bookings`, `services`, `hours`, `blocks`, `reviews`,
-   `waitlist`, `photos` (Supabase is the easiest fit; the Lumevina kit's
-   `server/` folder has working booking functions to borrow from).
-2. Replace `load()` / `save()` and the mutation functions in `js/store.js` with
-   API calls. Every function the pages call keeps the same name and shape.
-3. Replace the dashboard PIN with real auth (Supabase Auth magic link).
-4. Send texts (confirmation, 24h reminder, waitlist) with Twilio from the backend.
+- **Demo mode** (default, `CONFIG.supabaseUrl` empty): everything lives in the
+  browser's `localStorage`. The whole product works, with sample clients and
+  reviews, but a booking made on a client's phone doesn't reach the barber's
+  phone. The dashboard is behind a PIN (2468).
+- **Live mode** (`supabaseUrl` + `supabaseKey` set): `js/remote.js` loads
+  supabase-js and every read and write goes to one Supabase database. Clients
+  only ever see busy time ranges, never names. The barber signs in with an
+  emailed link, and the database rules decide who sees what.
+
+Setup, the security rules, and a local test you can run without an account:
+**[server/README.md](server/README.md)**.
 
 ## Launch checklist
 
@@ -60,8 +64,6 @@ until a backend is connected. To go live:
 - [ ] Prices and durations (Dashboard → Settings, or `SEED_SERVICES`)
 - [ ] Hours (Dashboard → Hours, or `SEED_HOURS`) and the address paragraph in Visit
 - [ ] Optional deposit link (Stripe Payment Link / Square / Venmo) in `CONFIG.depositLink`
-- [ ] Dashboard → Settings → **Clear sample data** (removes sample bookings + reviews)
-- [ ] Change the dashboard PIN
 - [ ] Upload real cut photos in Dashboard → Work
-- [ ] Connect the backend (above) before sharing the booking link publicly
+- [ ] Connect Supabase ([server/README.md](server/README.md)) before sharing the booking link. Live mode starts with no sample data
 - [ ] Custom domain, Google Business Profile link, bump `CACHE` in `sw.js`

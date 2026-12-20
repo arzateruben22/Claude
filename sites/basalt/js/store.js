@@ -1,10 +1,13 @@
 /* BASALT — shared data layer for the public site and the barber dashboard.
 
-   Everything lives in localStorage under one key, so both pages on the same
-   device see the same bookings, hours, prices, reviews and photos. That makes
-   the whole product work today with zero backend; to take real bookings from
-   many phones, swap load()/save() for a database (Supabase, Firebase, a POS)
-   and keep every function signature below the same. */
+   Two modes, same API:
+   • Local (default): everything lives in localStorage on this device. Good for
+     a demo or a preview; bookings don't leave the phone they were made on.
+   • Supabase: fill in CONFIG.supabaseUrl + supabaseKey and js/remote.js takes
+     over the data calls. See server/README.md.
+
+   Pages call ready() once, then read with load() and the query helpers.
+   Every change (book, cancel, review, save…) returns a promise. */
 (function (global) {
   "use strict";
 
@@ -23,7 +26,12 @@
     tiktok: "basalt.teo",
     // Optional: a Stripe/Square/Venmo payment link for deposits. Empty = deposit paid at the chair.
     depositLink: "",
-    tz: "America/Los_Angeles"
+    tz: "America/Los_Angeles",
+    // Supabase (see server/README.md). Both empty = everything stays on this
+    // device, which is fine for a demo. Fill both in to take real bookings.
+    // The anon key is meant to be public; the database rules protect the data.
+    supabaseUrl: "",
+    supabaseKey: ""
   };
 
   var SEED_SERVICES = [
@@ -56,7 +64,13 @@
   var fromIso = function (s) { var p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); };
   var addDays = function (d, n) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() + n); return x; };
   var digits = function (s) { return String(s || "").replace(/\D/g, "").slice(-10); };
-  var uid = function () { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); };
+  // UUIDs, so ids made on this device are valid database ids too.
+  var uid = function () {
+    if (global.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return "10000000-1000-4000-8000-100000000000".replace(/[018]/g, function (c) {
+      return (c ^ (Math.random() * 16) >> (c / 4)).toString(16);
+    });
+  };
   var code = function () {
     var a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", s = "";
     for (var i = 0; i < 5; i++) s += a[Math.floor(Math.random() * a.length)];
@@ -142,23 +156,37 @@
 
   var cache = null;
   var listeners = [];
+  // A page that fails to redraw must not turn a saved booking into an error.
+  var notify = function () {
+    listeners.forEach(function (fn) {
+      try { fn(cache); } catch (e) { setTimeout(function () { throw e; }); }
+    });
+  };
+  var remote = !!(CONFIG.supabaseUrl && CONFIG.supabaseKey);
 
+  // Synchronous view of the data. In Supabase mode this is the copy the page
+  // loaded in ready(); in local mode it is localStorage.
   var load = function () {
     if (cache) return cache;
+    if (remote) throw new Error("Basalt.ready() has not finished yet.");
     try { cache = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { cache = null; }
-    if (!cache || cache.v !== 1) { cache = seed(); save(); }
+    if (!cache || cache.v !== 1) { cache = seed(); saveLocal(); }
     return cache;
   };
-  var save = function () {
+  var saveLocal = function () {
     try { localStorage.setItem(KEY, JSON.stringify(cache)); }
     catch (e) { throw new Error("Storage is full. Remove a few portfolio photos and try again."); }
-    listeners.forEach(function (fn) { fn(cache); });
+  };
+  // Persist whatever the page changed in load(). Always returns a promise.
+  var save = function () {
+    try { saveLocal(); } catch (e) { return Promise.reject(e); }
+    notify();
+    return Promise.resolve();
   };
   // Another tab (e.g. the dashboard) changed data: reload and notify.
   window.addEventListener("storage", function (e) {
-    if (e.key !== KEY) return;
-    cache = null; load();
-    listeners.forEach(function (fn) { fn(cache); });
+    if (e.key !== KEY || remote) return;
+    cache = null; load(); notify();
   });
 
   /* ── Time helpers ── */
@@ -181,20 +209,31 @@
   /* Open start times for a date and a total duration. A slot is free when
      [start, start+mins+buffer) misses every active booking and block, ends
      before close, and is at least leadMins from now. */
-  var slots = function (iso, mins, ignoreId) {
+  /* Busy [start, end) ranges on a day. The barber's copy has every booking;
+     a client's copy (Supabase mode) only has anonymous busy ranges. `ignore`
+     is a booking being moved, so its own slot counts as free. */
+  var taken = function (iso, ignore) {
+    var db = load(), st = db.settings;
+    if (db.busy) {
+      return db.busy.filter(function (r) {
+        return r.date === iso && !(ignore && ignore.date === iso && r.start === ignore.start && r.end === ignore.start + ignore.mins + st.buffer);
+      }).map(function (r) { return [r.start, r.end]; });
+    }
+    return db.bookings.filter(function (b) { return b.date === iso && b.status === "booked" && !(ignore && b.id === ignore.id); })
+      .map(function (b) { return [b.start, bookingEnd(b) + st.buffer]; })
+      .concat(db.blocks.filter(function (x) { return x.date === iso; }).map(function (x) { return x.start == null ? [0, 1440] : [x.start, x.end]; }));
+  };
+
+  var slots = function (iso, mins, ignore) {
     var db = load(), st = db.settings, h = hoursFor(iso);
     if (!h) return [];
-    var blocks = db.blocks.filter(function (x) { return x.date === iso; });
-    if (blocks.some(function (x) { return x.start == null; })) return [];
-    var taken = db.bookings.filter(function (b) { return b.date === iso && b.status === "booked" && b.id !== ignoreId; })
-      .map(function (b) { return [b.start, bookingEnd(b) + st.buffer]; })
-      .concat(blocks.map(function (x) { return [x.start, x.end]; }));
+    var busy = taken(iso, ignore);
     var out = [], isToday = iso === isoDate(new Date()), earliest = isToday ? nowMins() + st.leadMins : -1;
     if (iso < isoDate(new Date())) return [];
     for (var t = h[0]; t + mins <= h[1]; t += st.step) {
       if (t < earliest) continue;
       var end = t + mins + st.buffer;
-      var clash = taken.some(function (r) { return t < r[1] && end > r[0]; });
+      var clash = busy.some(function (r) { return t < r[1] && end > r[0]; });
       if (!clash) out.push(t);
     }
     return out;
@@ -215,60 +254,112 @@
     return null;
   };
 
-  /* ── Mutations ── */
-  var book = function (data) {
-    var db = load();
-    var free = slots(data.date, data.mins, data.replaces);
-    if (free.indexOf(data.start) === -1) throw new Error("That time was just taken. Pick another.");
-    var b = {
-      id: uid(), code: code(), serviceId: data.serviceId, addons: data.addons || [], date: data.date,
-      start: data.start, mins: data.mins, total: data.total, name: data.name.trim(), phone: digits(data.phone),
-      email: (data.email || "").trim(), notes: (data.notes || "").trim(), first: !!data.first,
-      status: "booked", created: Date.now()
-    };
-    if (data.replaces) {
-      var old = db.bookings.filter(function (x) { return x.id === data.replaces; })[0];
-      if (old) { old.status = "cancelled"; old.movedTo = b.id; b.code = old.code; }
-    }
-    db.bookings.push(b);
-    save();
-    return b;
-  };
-
-  var findBooking = function (codeStr, phone) {
-    var c = String(codeStr || "").trim().toUpperCase(), p = digits(phone);
-    return load().bookings.filter(function (b) {
-      return b.code === c && b.phone === p && b.status === "booked";
-    })[0] || null;
-  };
-
+  /* ── Mutations ──
+     Every one returns a promise, in both modes. The local versions apply the
+     same rules as the database functions in server/schema.sql, so the site
+     behaves the same before and after Supabase is connected. */
+  var fail = function (msg) { return Promise.reject(new Error(msg)); };
   var hoursUntil = function (b) {
     var start = fromIso(b.date); start.setMinutes(b.start);
     return (start - new Date()) / 36e5;
   };
+  var liveByCode = function (codeStr, phone) {
+    var c = String(codeStr || "").trim().toUpperCase(), p = digits(phone);
+    return load().bookings.filter(function (b) { return b.code === c && b.phone === p && b.status === "booked"; })[0] || null;
+  };
 
+  // data: serviceId, addons, date, start, name, phone, email, notes, first,
+  // and to move a booking: moveCode + phone of the original.
+  var book = function (data) {
+    var db = load(), st = db.settings, p = digits(data.phone);
+    if (p.length !== 10) return fail("A 10-digit mobile, please.");
+    if (String(data.name || "").trim().length < 2) return fail("What should I call you?");
+    var sv = service(data.serviceId);
+    if (!sv || sv.cat === "extra") return fail("Pick a service.");
+    var addons = (data.addons || []).filter(function (id) { var a = service(id); return a && a.cat === "extra"; });
+    var mins = sv.mins, total = sv.price;
+    addons.forEach(function (id) { var a = service(id); mins += a.mins; total += a.price; });
+    var old = null;
+    if (data.moveCode) {
+      old = liveByCode(data.moveCode, p);
+      if (!old) return fail("No upcoming booking matches that code and number.");
+      if (hoursUntil(old) < st.cancelHours) return fail("Inside the cutoff. Text the shop to change it.");
+    } else {
+      var today = isoDate(new Date());
+      if (db.bookings.filter(function (b) { return b.phone === p && b.status === "booked" && b.date >= today; }).length >= 3) {
+        return fail("You already have 3 upcoming bookings. Text the shop for more.");
+      }
+    }
+    if (slots(data.date, mins, old).indexOf(data.start) === -1) return fail("That time was just taken. Pick another.");
+    var b = {
+      id: uid(), code: old ? old.code : code(), serviceId: sv.id, addons: addons, date: data.date,
+      start: data.start, mins: mins, total: total, name: String(data.name).trim(), phone: p,
+      email: (data.email || "").trim(), notes: (data.notes || "").trim(), first: !!data.first,
+      status: "booked", created: Date.now()
+    };
+    if (old) { old.status = "cancelled"; old.movedTo = b.id; }
+    db.bookings.push(b);
+    return save().then(function () { return b; });
+  };
+
+  // Resolves to the booking (with hoursUntil) or null.
+  var findBooking = function (codeStr, phone) {
+    var b = liveByCode(codeStr, phone);
+    return Promise.resolve(b ? Object.assign({}, b, { hoursUntil: hoursUntil(b) }) : null);
+  };
+
+  var cancelBooking = function (codeStr, phone) {
+    var b = liveByCode(codeStr, phone);
+    if (!b) return fail("No upcoming booking matches that code and number.");
+    if (hoursUntil(b) < load().settings.cancelHours) return fail("Inside the cutoff. Text the shop to change it.");
+    b.status = "cancelled";
+    return save().then(function () { return true; });
+  };
+
+  // Barber only: done / noshow / cancelled / booked (undo).
   var setStatus = function (id, status) {
     var b = load().bookings.filter(function (x) { return x.id === id; })[0];
-    if (b) { b.status = status; save(); }
-    return b;
+    if (!b) return fail("Booking not found.");
+    b.status = status;
+    return save().then(function () { return b; });
   };
 
   var joinWaitlist = function (date, name, phone) {
-    load().waitlist.push({ id: uid(), date: date, name: name.trim(), phone: digits(phone), created: Date.now() });
-    save();
+    var p = digits(phone), db = load();
+    if (p.length !== 10 || String(name || "").trim().length < 2) return fail("Name and a 10-digit mobile, please.");
+    if (!db.waitlist.some(function (w) { return w.date === date && w.phone === p; })) {
+      db.waitlist.push({ id: uid(), date: date, name: String(name).trim(), phone: p, created: Date.now() });
+    }
+    return save().then(function () { return true; });
   };
 
-  var addReview = function (r) {
-    load().reviews.unshift({ id: uid(), name: r.name.trim(), stars: r.stars, service: r.service, body: r.body.trim(), date: isoDate(new Date()), status: "pending" });
-    save();
+  // Only from a finished appointment, one per booking, held for approval.
+  var submitReview = function (codeStr, phone, stars, body) {
+    var c = String(codeStr || "").trim().toUpperCase(), p = digits(phone), db = load();
+    var today = isoDate(new Date()), now = nowMins();
+    var b = db.bookings.filter(function (x) {
+      return x.code === c && x.phone === p && (x.status === "done" ||
+        (x.status === "booked" && (x.date < today || (x.date === today && x.start + x.mins <= now))));
+    }).sort(function (a, z) { return z.date.localeCompare(a.date); })[0];
+    if (!b) return fail("Reviews come from finished appointments. Check the code from your booking.");
+    if (db.reviews.some(function (r) { return r.bookingId === b.id; })) return fail("You already reviewed that visit. Thank you.");
+    if (String(body || "").trim().length < 8) return fail("A sentence, at least.");
+    var parts = b.name.trim().split(/\s+/);
+    db.reviews.unshift({
+      id: uid(), bookingId: b.id, name: parts[0] + (parts[1] ? " " + parts[1][0] + "." : ""),
+      stars: Math.max(1, Math.min(5, +stars || 5)), service: (service(b.serviceId) || {}).name || "",
+      body: String(body).trim().slice(0, 240), date: today, status: "pending"
+    });
+    return save().then(function () { return true; });
   };
 
   /* Rewards: every Nth completed cut is free. Counted from bookings the barber
-     marked done, matched on phone number. */
+     marked done, matched on phone number. Counts only, never a name. */
+  var cardFrom = function (done, every) { return { done: done, onCard: done % every, every: every, free: Math.floor(done / every) }; };
   var punches = function (phone) {
     var p = digits(phone), every = load().settings.rewardEvery;
     var done = load().bookings.filter(function (b) { return b.phone === p && b.status === "done"; }).length;
-    return { done: done, onCard: done % every, every: every, free: Math.floor(done / every) };
+    return Promise.resolve(cardFrom(done, every));
   };
 
   /* Calendar file for the client's phone. */
@@ -302,13 +393,21 @@
   };
 
   global.Basalt = {
-    CONFIG: CONFIG, DAY_NAMES: DAY_NAMES,
+    CONFIG: CONFIG, DAY_NAMES: DAY_NAMES, remote: remote,
+    // ready(opts) loads data; resolves when load() is safe to call.
+    // opts.barber: the dashboard, which needs every booking (Supabase mode).
+    ready: function () { load(); return Promise.resolve(); },
     load: load, save: save, onChange: function (fn) { listeners.push(fn); },
-    reset: function () { localStorage.removeItem(KEY); cache = null; return load(); },
+    reset: function () { localStorage.removeItem(KEY); cache = null; load(); notify(); },
     isoDate: isoDate, fromIso: fromIso, addDays: addDays, digits: digits, uid: uid, pad: pad,
     fmtTime: fmtTime, fmtDate: fmtDate, nowMins: nowMins,
     service: service, hoursFor: hoursFor, slots: slots, bookableDays: bookableDays, nextOpening: nextOpening,
-    book: book, findBooking: findBooking, hoursUntil: hoursUntil, setStatus: setStatus, active: active,
-    joinWaitlist: joinWaitlist, addReview: addReview, punches: punches, ics: ics, gcal: gcal
+    book: book, findBooking: findBooking, cancelBooking: cancelBooking, hoursUntil: hoursUntil, setStatus: setStatus,
+    active: active, joinWaitlist: joinWaitlist, submitReview: submitReview, punches: punches, ics: ics, gcal: gcal,
+    refresh: function () { return Promise.resolve(); },
+    onError: function () {},
+    auth: null, // set by js/remote.js in Supabase mode
+    // For js/remote.js
+    _set: function (db) { cache = db; notify(); }, _notify: notify, _cardFrom: cardFrom, _seedStyles: SEED_STYLES
   };
 })(window);

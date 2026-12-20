@@ -568,3 +568,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .wall-track { animation: none !important; }
 }
+
+/* No reviews yet (a fresh live shop) */
+.word.is-empty .rwall { display: none; }
+.word.is-empty { padding-bottom: clamp(4rem, 9vw, 8rem); }
