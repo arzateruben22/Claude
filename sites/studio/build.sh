@@ -24,9 +24,12 @@ copy() { # copy <from> <to>, leaving out notes, tests, screenshots and server co
 mkdir -p "$out/work/los-gueros"
 cp -R "$repo"/{index.html,css,js,fonts,media,icons,manifest.webmanifest,sw.js} "$out/work/los-gueros/"
 
-copy "$repo/sites/shawarma-queen" "$out/work/shawarma-queen"
+# Shawarma Queen is off the showcase for now (off: true in work.js).
+# copy "$repo/sites/shawarma-queen" "$out/work/shawarma-queen"
+rm -f "$out"/shots/shawarma-queen-*
 copy "$repo/sites/upscale-site"   "$out/work/upscale-site"
 copy "$repo/sites/basalt"         "$out/work/upscale-app"
+copy "$repo/sites/upscale"        "$out/work/upscale-templates"
 
 # Lumevina is not copied: its site is large and lives on another branch.
 # Its card says "Live demo shown on request" until it has a link.

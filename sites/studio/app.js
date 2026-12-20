@@ -1,5 +1,6 @@
 (function () {
   var S = window.STUDIO;
+  S.work = S.work.filter(function (p) { return !p.off; });
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var byId = {};
@@ -97,6 +98,18 @@
         scr.appendChild(a);
       });
       art.appendChild(scr);
+      var tpl = el("div", "p-tpl");
+      tpl.appendChild(el("p", "label", "Three style templates · same services, three looks"));
+      var tr = el("div", "tpl-row");
+      p.templates.forEach(function (t) {
+        var a = el("a", "tpl"); a.href = t.href; a.target = "_blank"; a.rel = "noopener";
+        a.appendChild(img(t.img, 390, 844, ""));
+        a.appendChild(el("span", null, t.label + " ↗"));
+        a.setAttribute("aria-label", "Open the " + t.label + " template in a new tab");
+        tr.appendChild(a);
+      });
+      tpl.appendChild(tr);
+      art.appendChild(tpl);
     } else {
       var panel = el("div", "p-panel");
       var qp = el("div", "p-pics"); qp.appendChild(browser(p));
@@ -104,6 +117,58 @@
       art.appendChild(panel);
     }
     list.appendChild(art);
+  });
+
+  // ---------- Index: every page, grouped ----------
+  var ix = $("[data-index]");
+  Object.keys(S.disciplines).forEach(function (k) {
+    var projects = S.work.filter(function (p) { return p.discipline === k; });
+    var wip = (S.inProgress || []).filter(function (p) { return p.discipline === k; });
+    if (!projects.length && !wip.length) return;
+    var g = el("section", "ix-group");
+    g.setAttribute("aria-label", S.disciplines[k].label);
+    g.appendChild(el("h3", "ix-kind", S.disciplines[k].label));
+    var col = el("div", "ix-col");
+    projects.forEach(function (p) {
+      var b = el("div", "ix-proj");
+      var hd = el("div", "ix-name");
+      hd.appendChild(el("span", null, p.name));
+      var jump = el("a", "ix-jump", "Details ↓"); jump.href = "#p-" + p.id;
+      jump.setAttribute("aria-label", "Details for " + p.name);
+      hd.appendChild(jump);
+      b.appendChild(hd);
+      var ul = el("ul", "ix-pages");
+      p.pages.forEach(function (pg) {
+        var li = el("li");
+        if (pg.href) {
+          var a = el("a"); a.href = pg.href; a.target = "_blank"; a.rel = "noopener";
+          a.appendChild(el("span", "ix-l", pg.label));
+          a.appendChild(el("span", "ix-n", pg.note));
+          a.appendChild(el("span", "ix-o", "Open ↗"));
+          li.appendChild(a);
+        } else {
+          var d = el("div", "ix-off");
+          d.appendChild(el("span", "ix-l", pg.label));
+          d.appendChild(el("span", "ix-n", pg.note));
+          d.appendChild(el("span", "ix-o", "—"));
+          li.appendChild(d);
+        }
+        ul.appendChild(li);
+      });
+      b.appendChild(ul);
+      col.appendChild(b);
+    });
+    wip.forEach(function (p) {
+      var b = el("div", "ix-proj");
+      var hd = el("div", "ix-name"); hd.appendChild(el("span", null, p.name)); b.appendChild(hd);
+      var ul = el("ul", "ix-pages"), li = el("li"), d = el("div", "ix-off");
+      d.appendChild(el("span", "ix-l", "Website"));
+      d.appendChild(el("span", "ix-n", p.note));
+      d.appendChild(el("span", "ix-o ix-wip", "In progress"));
+      li.appendChild(d); ul.appendChild(li); b.appendChild(ul); col.appendChild(b);
+    });
+    g.appendChild(col);
+    ix.appendChild(g);
   });
 
   // ---------- Filter ----------
@@ -122,7 +187,7 @@
   var CAPS = { restaurants: "ordering", barbers: "booking", spas: "booking + deposit" };
   var current = "restaurants";
   // preload the other two phones so the swap is instant
-  Object.keys(S.disciplines).forEach(function (k) { new Image().src = byId[S.disciplines[k].lead].shots.phone; });
+  Object.keys(S.disciplines).filter(function (k) { return S.disciplines[k].lead; }).forEach(function (k) { new Image().src = byId[S.disciplines[k].lead].shots.phone; });
   function setDisc(d) {
     current = d;
     var D = S.disciplines[d], p = byId[D.lead];

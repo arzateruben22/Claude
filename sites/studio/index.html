@@ -13,11 +13,12 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<a class="skip" href="#work">Skip to the work</a>
+<a class="skip" href="#index">Skip to the index</a>
 
 <header class="top">
   <a class="mark" href="#top" aria-label="Back to the top"><span class="dot" aria-hidden="true"></span><span data-studio-name>Storefront Studio</span></a>
   <nav aria-label="Sections">
+    <a href="#index">Index</a>
     <a href="#work">Work</a>
     <a href="#process">Process</a>
     <a class="btn btn-line" href="#start">Start a site</a>
@@ -53,9 +54,17 @@
     </figure>
   </section>
 
+  <section class="index" id="index" aria-labelledby="index-h">
+    <div class="sec-head">
+      <p class="label">01 — Index</p>
+      <h2 id="index-h">Every site, app and template, in one <em class="grad">list.</em></h2>
+    </div>
+    <div class="ix" data-index></div>
+  </section>
+
   <section class="work" id="work" aria-labelledby="work-h">
     <div class="sec-head">
-      <p class="label">01 — Work</p>
+      <p class="label">02 — Work</p>
       <h2 id="work-h">Each one built from its own menu, its own photos, its own <em class="grad">look.</em></h2>
       <div class="chips filter" role="group" aria-label="Filter the work">
         <button type="button" aria-pressed="true" data-filter="all">All <span data-count="all"></span></button>
@@ -70,7 +79,7 @@
 
   <section class="process" id="process" aria-labelledby="process-h">
     <div class="sec-head">
-      <p class="label">02 — Process</p>
+      <p class="label">03 — Process</p>
       <h2 id="process-h">One shop, three <em class="grad">directions.</em></h2>
     </div>
     <div class="proc">
@@ -89,7 +98,7 @@
 
   <section class="start" id="start" aria-labelledby="start-h">
     <div class="sec-head">
-      <p class="label">03 — Start a site</p>
+      <p class="label">04 — Start a site</p>
       <h2 id="start-h">Tell us about the <em class="grad">shop.</em></h2>
     </div>
     <form class="ask" novalidate>
