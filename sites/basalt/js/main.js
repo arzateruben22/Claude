@@ -74,6 +74,26 @@
       return;
     }
     gsap.registerPlugin(ScrollTrigger);
+    if (document.documentElement.classList.contains("lite")) {
+      // Flat walk-in: the storefront grows past the camera while the room comes closer.
+      // 2D only (force3D off) so nothing gets its own oversized GPU layer.
+      gsap.timeline({
+        defaults: { ease: "none", force3D: false },
+        scrollTrigger: {
+          trigger: walk, start: "top top", end: "bottom bottom", scrub: .6,
+          onUpdate: function (st) { walk.classList.toggle("is-in", st.progress > .55); }
+        }
+      })
+        .to(".flat-front", { scale: 7, duration: .6, ease: "power2.in" }, 0)
+        .to(".flat-front", { autoAlpha: 0, duration: .08 }, .52)
+        .to(".flat-in", { scale: 1.7, duration: 1, ease: "power1.inOut" }, 0)
+        .to(".walk-intro", { autoAlpha: 0, duration: .12 }, 0)
+        .to(".walk-shade", { opacity: 1.0, duration: .3 }, .62)
+        .to(".flat-dim", { opacity: 1, duration: .25 }, .58)
+        .fromTo(".walk-copy", { autoAlpha: 0, y: 40 }, { autoAlpha: 1, y: 0, duration: .22 }, .66)
+        .fromTo(".walk-h span", { yPercent: 40 }, { yPercent: 0, stagger: .05, duration: .2 }, .66);
+      return;
+    }
     var z = { v: -520 };
     var tl = gsap.timeline({
       defaults: { ease: "none" },

@@ -198,6 +198,27 @@ button, input, textarea, select { font: inherit; color: inherit; }
   background: radial-gradient(22% 40% at 50% 0%, rgba(243,240,232,.2), transparent 70%), linear-gradient(rgba(10,10,9,.7), rgba(10,10,9,.7)), var(--pour), #121211; background-size: auto, auto, 512px, auto; background-blend-mode: normal, normal, soft-light, normal;
 }
 
+/* Flat walk-in (phones, tablets): same storefront and doorway, drawn in 2D. */
+.flat { display: none; }
+.lite .scene { display: none; }
+.lite .flat { display: block; position: absolute; inset: 0; --dw: min(46vw, 19rem); --dt: 40%; --db: 80%; --vy: 60%; }
+.flat-in { position: absolute; left: 50%; top: var(--vy); width: max(125vw, 125svh); aspect-ratio: 1; translate: -50% -46%; transform-origin: 50% 46%; }
+.flat-room { display: block; width: 100%; height: 100%; }
+.flat-front {
+  position: absolute; inset: 0; transform-origin: 50% var(--vy);
+  background: linear-gradient(rgba(14,14,13,.5), rgba(14,14,13,.78)), var(--pour), #1d1c1a; background-size: auto, 512px, auto; background-blend-mode: normal, soft-light, normal;
+  clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0,
+    calc(50% - var(--dw) / 2) var(--dt), calc(50% + var(--dw) / 2) var(--dt), calc(50% + var(--dw) / 2) var(--db), calc(50% - var(--dw) / 2) var(--db), calc(50% - var(--dw) / 2) var(--dt));
+}
+.flat-front .sign { position: absolute; left: 0; right: 0; bottom: calc(100% - var(--dt) + 2.4rem); text-align: center; font-size: clamp(2.6rem, 13vw, 4.4rem); margin: 0; }
+.flat-front .sign-sub { position: absolute; left: 0; right: 0; bottom: calc(100% - var(--dt) + 1rem); text-align: center; font-size: .62rem; margin: 0; }
+.flat-front::before { content: ""; position: absolute; left: calc(50% - var(--dw) / 2 - .5rem); width: calc(var(--dw) + 1rem); top: calc(var(--dt) - .55rem); height: .55rem; background: #070707; }
+.flat-street { position: absolute; left: 0; right: 0; top: var(--db); bottom: 0;
+  background: radial-gradient(40% 60% at 50% 0%, rgba(243,240,232,.16), transparent 70%), linear-gradient(rgba(10,10,9,.72), rgba(10,10,9,.9)); border-top: 1px solid rgba(243,240,232,.08); }
+.still.lite .flat-front { opacity: 0; }
+.flat-dim { position: absolute; inset: 0; background: linear-gradient(rgba(8,8,7,.55), rgba(8,8,7,.82)); opacity: 0; }
+.still.lite .flat-dim { opacity: 1; }
+
 .walk-shade { position: absolute; inset: 0; pointer-events: none;
   background: radial-gradient(120% 80% at 50% 50%, transparent 40%, rgba(0,0,0,.75)); opacity: .9; }
 .walk-stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--noise); background-size: 256px; mix-blend-mode: overlay; opacity: .35; }
@@ -568,6 +589,11 @@ button, input, textarea, select { font: inherit; color: inherit; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .wall-track { animation: none !important; }
 }
+
+/* Phones and tablets: two flat columns of reviews instead of four tilted in 3D. */
+.lite .rwall { perspective: none; }
+.lite .wall-tilt { transform: rotate(-9deg) scale(1.08); }
+.lite .wall-col:nth-child(n+3) { display: none; }
 
 /* No reviews yet (a fresh live shop) */
 .word.is-empty .rwall { display: none; }
