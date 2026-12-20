@@ -68,11 +68,26 @@ await test("her typed discount isn't added on top, and Glow Points wait (one pro
 });
 await test("a visit that already has a promotion keeps it; the sale isn't added and the quote says why", async () => {
   const special = { signature: "B", holiday: { booked_on: "2026-12-18", special: { lines: [{ id: "lumevina-custom-facial", regular_cents: 20000, promo_cents: 18000 }], off_cents: 2000 }, label: "x" } };
-  for (const [name, b, why] of [["holiday facial special", visit({ consent: special }), /holiday facial special/], ["flash", visit({ flash: true }), /opening/],
+  for (const [name, b, why] of [["flash", visit({ flash: true }), /opening/],
     ["friend's code", visit({ referral_code: "GLOW-ABCD" }), /friend/], ["welcome", visit({ reward: "welcome", reward_cents: 1000 }), /welcome/]]) {
     const r = await q(b, { products: [{ id: "serum", qty: 1 }] });
     assert.equal(line(r, /Holiday sale/), undefined, name); assert.match(r.holiday_refused, why, name);
   }
+});
+await test("the holiday facial special and the skincare sale both apply: the special on the facial, the sale on the skincare", async () => {
+  const special = { signature: "B", holiday: { booked_on: "2026-12-18", special: { lines: [{ id: "lumevina-custom-facial", regular_cents: 20000, promo_cents: 18000 }], off_cents: 2000 }, label: "x" } };
+  const r = await q(visit({ consent: special }), { products: [{ id: "serum", qty: 1 }] });
+  assert.equal(line(r, /Holiday special/).cents, -2000); assert.equal(line(r, /Holiday sale/).cents, -1600);
+  assert.equal(r.holiday_refused, null); assert.equal(r.holiday_sale_pct, 20);
+  // still nothing on top: a typed discount, Glow Points and the member's % wait
+  const t = await q(visit({ consent: special }), { products: [{ id: "serum", qty: 1 }], discount_cents: 1000, points: 100 });
+  assert.equal(line(t, /^Discount/), undefined); assert.match(t.discount_refused, /holiday special and the holiday sale/);
+  assert.equal(t.points, 0); assert.equal(line(t, /Glow Points/), undefined);
+  // and each item has one discount: the facial isn't in the sale, the serum isn't in the special
+  assert.equal(r.lines.filter((l) => l.cents < 0 && !/Deposit/.test(l.label)).length, 2);
+  // after the sale, the special's locked price stays and skincare is back to regular price
+  const after = await q(visit({ consent: special }), { products: [{ id: "serum", qty: 1 }] }, AFTER);
+  assert.equal(line(after, /Holiday sale/), undefined); assert.equal(line(after, /Holiday special/).cents, -2000);
 });
 await test("no products, or only supplements: nothing changes", async () => {
   const r = await q(visit(), { products: [{ id: "zinc", qty: 1 }] });

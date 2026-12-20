@@ -66,6 +66,7 @@ export function makeDb(seed = {}) {
   const storage = { from: (bucket) => ({
     upload: async (path, body) => { if (globalThis.__failStorage) return { data: null, error: { message: "denied" } }; files[bucket + "/" + path] = typeof body === "string" ? body : await body.text(); return { data: { path }, error: null }; },
     download: async (path) => { const t = files[bucket + "/" + path]; return t == null ? { data: null, error: { message: "not found" } } : { data: new Blob([t]), error: null }; },
+    remove: async (paths) => { for (const p of paths) delete files[bucket + "/" + p]; return { data: paths, error: null }; },
     createSignedUrls: async (paths) => ({ data: paths.map((p) => ({ path: p, signedUrl: "https://signed.test/" + p })), error: null }),
   }) };
   return { from, rpc: async () => ({ data: null, error: null }), tables, auth, storage, files };

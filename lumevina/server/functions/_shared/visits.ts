@@ -98,11 +98,13 @@ export async function quoteVisit(db: any, b: any, input: VisitInput) {
     // code, the welcome or birthday reward, points used when booking) keeps that one, and the quote says why.
     const skinBase = skin.reduce((a, x) => a + x.cents * x.qty, 0);
     const salePct = skinBase > 0 ? skincarePct(skinBase) : 0;
-    const otherOnVisit = !!(b.flash || holidayOn || b.referral_code || !(b.reward == null || b.reward === "member"));
+    // (Dec 20 2026) the holiday facial special doesn't keep a client from the skincare sale: the special is on the facial, the sale on
+    // the skincare, so no item gets two discounts. Anything else on the visit (an opening's price, a friend's code, a reward) still does.
+    const otherOnVisit = !!(b.flash || b.referral_code || !(b.reward == null || b.reward === "member"));
     if (salePct && !otherOnVisit) {
       const off = skin.reduce((a, x) => a + (x.cents - skincareSale(x.cents, salePct)) * x.qty, 0);
       if (off > 0) { lines.push({ label: `Holiday sale: ${salePct}% off skincare`, cents: -off }); shelf -= off; holidaySale = salePct; }
-    } else if (salePct) holidayRefused = b.flash ? "this week's opening price" : holidayOn ? "the holiday facial special" : b.referral_code ? "a friend's code"
+    } else if (salePct) holidayRefused = b.flash ? "this week's opening price" : b.referral_code ? "a friend's code"
       : b.reward === "welcome" ? "the welcome reward" : b.reward === "birthday" ? "the birthday treat" : b.reward === "points" ? "Glow Points used when booking" : "a reward used when booking";
     // the member skincare discount counts as a discount too: only when nothing else is on this visit
     if (!holidaySale && rate && shelf && !b.flash && !holidayOn && !b.referral_code && (b.reward == null || b.reward === "member") && !(Number(input.discount_cents) > 0) && !(Number(input.points) > 0)) {
@@ -115,6 +117,7 @@ export async function quoteVisit(db: any, b: any, input: VisitInput) {
      price, a friend's code, the welcome reward, the birthday treat or the member 15%), a discount typed at checkout isn't
      added on top; the quote says which one is already on, and Studio shows it. */
   const onVisit = b.flash ? (b.offer_label ? `This week's opening, ${b.offer_label}` : "the flash opening price")
+    : holidayOn && holidaySale ? `the holiday special and the holiday sale (${holidaySale}% off skincare)`
     : holidayOn ? "the holiday special" : holidaySale ? `the holiday sale (${holidaySale}% off skincare)`
     : b.referral_code ? `a friend's code (${b.referral_code})` : b.reward === "welcome" && b.reward_cents > 0 ? "the welcome reward"
     : b.reward === "birthday" && b.reward_cents > 0 ? "the birthday treat" : extrasOn ? "the member 15% off" : "";

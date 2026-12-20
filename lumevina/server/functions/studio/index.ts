@@ -54,6 +54,11 @@
 //                                                    expenses, month by month and every line (_shared/books.ts)
 // POST { action: "expense_add", expense: { date, what, category, amount_cents } } or { expenses: [...] } (a browser's older list, once)
 // POST { action: "expense_delete", id }
+//   (Dec 20 2026) an entry is { kind: "out" | "in", date, what, category, amount_cents, repeat?: "monthly", miles?, rate? }:
+//   a cost, money that came in outside the site (GlossGenius, cash…), a monthly cost, or a drive (miles × the IRS rate)
+// POST { action: "expense_stop", id, until }              → a monthly entry stops after `until` (the months before stay)
+// POST { action: "expense_receipt", id, data, type }      → a receipt photo or PDF (base64, up to 6 MB), kept privately
+// POST { action: "books_settings", tax_rate?, payout?, checked? } → the share of profit to set aside; a payout ticked off as in the bank
 // POST { action: "visits", days } → { days[], views, visitors, sources, devices, sections, pages, ... }   her Website visits card
 // POST { action: "product_requests" } → { requests }   the shop's Request a product form, newest first (her tally card)
 // POST { action: "product_request_set", id, status } → { ok }   new | replied | ordered | stocked | declined
@@ -113,7 +118,7 @@ import { site } from "../_shared/bookings.ts";
 import { addOrderTip } from "../_shared/tips.ts";
 import { consultDone, decideConsult } from "../_shared/consults.ts";
 import { buildReport, cleanRange } from "../_shared/report.ts";
-import { addExpenses, buildBooks, cleanExpense, deleteExpense } from "../_shared/books.ts";
+import { addExpenses, buildBooks, cleanExpense, deleteExpense, saveReceipt, saveSettings, stopExpense } from "../_shared/books.ts";
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 /** "May 14", "05/14/1990", "1990-05-14" → 4 (May), or null */
@@ -218,7 +223,21 @@ Deno.serve(async (req) => {
       if (!rows.length || !rows.every((x: any) => x && typeof x === "object")) return json({ reason: "bad_request" }, 400);
       if (!Array.isArray(body.expenses) && !cleanExpense(body.expense)) return json({ reason: "bad_expense" }, 400);
       const r = await addExpenses(db, rows);
-      return r.ok ? json({ added: r.added, count: r.list.length }) : json({ reason: "not_saved" }, 500);
+      return r.ok ? json({ added: r.added, count: r.list.length, ids: r.ids }) : json({ reason: "not_saved" }, 500);
+    }
+    case "expense_stop": {
+      const r = await stopExpense(db, String(body.id ?? ""), String(body.until ?? ""));
+      if (!r.found) return json({ reason: "not_found" }, 404);
+      return r.ok ? json({ ok: true }) : json({ reason: "not_saved" }, 500);
+    }
+    case "expense_receipt": {
+      const r = await saveReceipt(db, String(body.id ?? ""), String(body.data ?? ""), String(body.type ?? ""));
+      if (r.ok) return json({ ok: true });
+      return json({ reason: r.reason }, r.reason === "not_saved" ? 500 : r.reason === "not_found" ? 404 : 400);
+    }
+    case "books_settings": {
+      const r = await saveSettings(db, { tax_rate: body.tax_rate, payout: body.payout, checked: !!body.checked });
+      return r.ok ? json({ settings: r.settings }) : json({ reason: "not_saved" }, 500);
     }
     case "expense_delete": {
       const r = await deleteExpense(db, String(body.id ?? ""));
