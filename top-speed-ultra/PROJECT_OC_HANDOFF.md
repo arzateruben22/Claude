@@ -20,7 +20,7 @@ model: routine work to `opus`, hard reasoning to `fable`.
 - **Order:** finish the paused neon Anaheim and ChatGPT integration first, then the Opus items two at a time, the banner
   after the neon, the Tempesta after the owner's choice and the cases merge, Fable from ~2 PM PT (its limit resets).
 
-## Everything paused · owner 2026-12-16 ~8:36 PM PT ("Pause everything")
+## Resumed Sun 2026-12-20 ~2:07 PM PT (owner: "FABLE 5.2 OVERDRIVE OUR TASKS!!!") · was: everything paused 2026-12-16 ~8:36 PM PT
 
 Nothing is running. Live: v79 (main link) and the V&V direct link at its matching build. Three local branches were
 stopped mid-work and checkpointed; their commits (as patches, no images) and the workflow scripts are in

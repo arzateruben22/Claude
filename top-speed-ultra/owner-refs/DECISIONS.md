@@ -1514,6 +1514,11 @@ after ChatGPT pushes each.
   it can take. Owners keep theirs; credits no longer buy it. Sunday sets the numbers (guarantee count, hours of play,
   most it can cost); a Fable business-rule review of the change. Replaces the ~6:36 PM PT "earned gems only".
 
+- **2026-12-20 ~2:07 PM PT, go (Sunday).** Owner, after switching the session to Fable 5.2: "FABLE 5.2 OVERDRIVE OUR
+  TASKS!!!" The pause is lifted. Order: finish the futuristic Anaheim and ChatGPT's nine PRs (two builders at once),
+  merge, QC, update both links; then the Sunday list (`owner-refs/briefs/sunday-list-2026-12-20.md`), the promo trailer,
+  and the Fable queue.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
