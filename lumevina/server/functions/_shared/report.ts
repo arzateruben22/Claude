@@ -203,7 +203,8 @@ export async function buildReport(db: any, from: string, to: string, now = Date.
     itemDay = dayOf(o.paid_at);
     for (const i of Array.isArray(o.items) ? o.items : []) {
       if (i.kind === "service") { (svc[i.id] ??= { id: i.id, name: i.name || CATALOG[i.id]?.name || i.id, n: 0 }).n += Math.max(1, n0(i.qty)); continue; }
-      if (i.id === "custom" || String(i.kind ?? "").startsWith("custom")) continue;
+      // only shelf products: a discount line ("adjust"), a custom line and anything below $0 aren't products sold
+      if (i.kind || i.id === "custom" || i.id === "discount" || n0(i.price_cents) < 0) continue;
       addProd(i.id, i.name, Math.max(1, n0(i.qty)), n0(i.price_cents) * Math.max(1, n0(i.qty)));
     }
   }

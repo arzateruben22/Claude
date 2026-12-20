@@ -47,7 +47,8 @@ const seed = () => ({
     { id: "o2", ref: "LUM-BBB", status: "paid", email: "hal@example.com", name: "Hal Ivy", source: "web", paid_at: "2026-12-10T18:00:00Z",
       items: [], gifts: [{ amount_cents: 20000 }], subtotal_cents: 20000, shipping_cents: 0, tax_cents: 0, total_cents: 20000 },
     { id: "o3", ref: "LUM-CCC", status: "paid", email: "jo@example.com", name: "Jo Kay", source: "studio", paid_at: "2026-12-11T18:00:00Z",
-      items: [{ id: "lumevina-custom-facial", name: "Custom Facial", qty: 1, price_cents: 20000, kind: "service" }, { id: "serum", name: "Serum", qty: 1, price_cents: 9000 }], gifts: [], subtotal_cents: 29000, shipping_cents: 0, tax_cents: 855, total_cents: 29855 },
+      items: [{ id: "lumevina-custom-facial", name: "Custom Facial", qty: 1, price_cents: 20000, kind: "service" }, { id: "serum", name: "Serum", qty: 1, price_cents: 9000 },
+        { id: "discount", name: "Discount", qty: 1, price_cents: -1000, kind: "adjust" }], gifts: [], subtotal_cents: 28000, shipping_cents: 0, tax_cents: 855, total_cents: 28855 },
     { id: "o4", ref: "LUM-DDD", status: "refunded", email: "x@example.com", paid_at: "2026-12-11T18:00:00Z", items: [], gifts: [], subtotal_cents: 5000, total_cents: 5000 },
     // Dec 16 at 1 AM UTC is still Dec 15 in California
     { id: "o5", ref: "LUM-EEE", status: "paid", email: "kim@example.com", name: "Kim Lu", source: "web", paid_at: "2026-12-16T01:00:00Z", items: [{ id: "spf", name: "SPF", qty: 1, price_cents: 5000 }], gifts: [], subtotal_cents: 5000, shipping_cents: 0, tax_cents: 0, total_cents: 5000 },
@@ -94,8 +95,8 @@ await test("dates: the period before is the same length, just before", async () 
 });
 await test("money in: visits split into services and products, sales tax and tips left out", async () => {
   // b1: 5000 + 22884 − 684 tax = 27200 → products 9000 − 1800 = 7200, services 20000; b2: 25000 services; b8: 18500 services
-  // o1: 9560 − 760 − 800 = 8000 products; o2: 20000 gifts; o3: 29855 − 855 = 29000 → 20000 services + 9000 products; o5: 5000 products (Dec 15 in CA)
-  assert.equal(N.products_cents, 7200 + 8000 + 9000 + 5000);
+  // o1: 9560 − 760 − 800 = 8000 products; o2: 20000 gifts; o3: 28855 − 855 = 28000 → 20000 services + 8000 products; o5: 5000 products (Dec 15 in CA)
+  assert.equal(N.products_cents, 7200 + 8000 + 8000 + 5000);   // o3: $290 less the $10 discount → services $200, products $80
   assert.equal(N.services_cents, 20000 + 25000 + 18500 + 20000);
   assert.equal(N.gifts_cents, 20000);
   assert.equal(N.memberships_cents, 17500);
@@ -130,6 +131,8 @@ await test("what sold, and where bookings came from", async () => {
   const serum = R.top_products.find((p) => p.id === "serum"); assert.equal(serum.qty, 2);
   const spf = R.top_products.find((p) => p.id === "spf"); assert.equal(spf.qty, 3);
   assert.equal(R.top_products.some((p) => p.id === "lumevina-custom-facial"), false);
+  assert.equal(R.top_products.some((p) => p.id === "discount"), false);   // a Studio sale's discount line isn't a product
+  assert.equal(R.items.some((i) => i.id === "discount"), false);
   assert.deepEqual(R.sources, { web: 4, app: 1, admin: 0 });
 });
 await test("promotions: holiday skincare sale (online and at the visit), facial specials, gift bonus, friend's code", async () => {
