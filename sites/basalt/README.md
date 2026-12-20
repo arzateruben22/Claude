@@ -62,6 +62,7 @@ Setup, the security rules, and a local test you can run without an account:
 - [ ] `CONFIG` in `js/store.js`: shop name, barber, street, city, phone, Instagram, TikTok
 - [ ] Hero copy in `index.html`
 - [ ] Prices and durations (Dashboard → Settings, or `SEED_SERVICES`)
+- [ ] Early Bird window (`days`/`win` on the service in `SEED_SERVICES`, or `only_dow`/`win_open`/`win_close` in Supabase). Default: Saturdays 6–8 AM
 - [ ] Hours (Dashboard → Hours, or `SEED_HOURS`) and the address paragraph in Visit
 - [ ] Optional deposit link (Stripe Payment Link / Square / Venmo) in `CONFIG.depositLink`
 - [ ] Upload real cut photos in Dashboard → Work

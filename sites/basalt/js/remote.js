@@ -49,8 +49,10 @@
   var SET = { deposit: "deposit", cancel_hours: "cancelHours", reward_every: "rewardEvery", rebook_weeks: "rebookWeeks", buffer_mins: "buffer", step_mins: "step", lead_mins: "leadMins", days_out: "daysOut" };
   var settingsIn = function (r) { var o = {}; Object.keys(SET).forEach(function (k) { o[SET[k]] = r[k]; }); return o; };
   var settingsOut = function (s) { var o = { id: 1 }; Object.keys(SET).forEach(function (k) { o[k] = s[SET[k]]; }); return o; };
-  var svcIn = function (r) { return { id: r.id, cat: r.cat, name: r.name, price: r.price, mins: r.mins, desc: r.descr, sort: r.sort, fits: r.fits || [] }; };
-  var svcOut = function (s, i) { return { id: s.id, cat: s.cat, name: s.name, price: s.price, mins: s.mins, descr: s.desc || "", sort: i + 1, active: true, fits: s.cat === "extra" ? (s.fits || []) : [] }; };
+  var svcIn = function (r) { return { id: r.id, cat: r.cat, name: r.name, price: r.price, mins: r.mins, desc: r.descr, sort: r.sort, fits: r.fits || [], tag: r.tag || "",
+    days: r.only_dow || [], win: r.win_open != null && r.win_close != null ? [r.win_open, r.win_close] : null }; };
+  var svcOut = function (s, i) { return { id: s.id, cat: s.cat, name: s.name, price: s.price, mins: s.mins, descr: s.desc || "", sort: i + 1, active: true, fits: s.cat === "extra" ? (s.fits || []) : [],
+    tag: s.tag || "", only_dow: s.days || [], win_open: s.win ? s.win[0] : null, win_close: s.win ? s.win[1] : null }; };
   var bookIn = function (r) {
     return { id: r.id, code: r.code, serviceId: r.service_id, addons: r.addons || [], date: r.day, start: r.start_min, mins: r.mins,
       total: r.total, name: r.name, phone: r.phone, email: r.email || "", notes: r.notes || "", first: !!r.first_visit,
@@ -91,7 +93,7 @@
     ]).then(function (r) {
       var settings = settingsIn(r[0]);
       var db = {
-        v: 2, settings: settings, services: r[1].map(svcIn), hours: hoursIn(r[2]), reviews: r[3].map(reviewIn),
+        v: 3, settings: settings, services: r[1].map(svcIn), hours: hoursIn(r[2]), reviews: r[3].map(reviewIn),
         photos: r[4].map(photoIn), styles: B._seedStyles.slice(), bookings: [], blocks: [], waitlist: [], notes: {}, busy: []
       };
       return db;

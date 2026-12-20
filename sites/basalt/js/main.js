@@ -121,14 +121,14 @@
 
   /* ── 03 Work: cut sheets (SVG spec drawings) + uploaded photos ── */
   var CUTS = [
-    { style: "fade", name: "Low Skin Fade", spec: "Skin → #1 → #2 · blend under the occipital · scissor-cut top", mins: 50, svc: "cut", lo: 176, hi: 150, top: "texture" },
-    { style: "fade", name: "Mid Drop Fade", spec: "Skin at the nape, drops behind the ear · #3 to scissor over", mins: 50, svc: "cut", lo: 176, hi: 124, top: "slick" },
-    { style: "fade", name: "High Bald Fade", spec: "Foil to the parietal ridge · #2 or #3 all over on top", mins: 45, svc: "cut", lo: 170, hi: 96, top: "buzz" },
-    { style: "taper", name: "Low Taper", spec: "#1.5 at the sideburn and nape only · natural weight above", mins: 45, svc: "cut", lo: 178, hi: 166, top: "texture", soft: true },
-    { style: "taper", name: "Burst Taper", spec: "Curves around the ear · length kept at the back for flow", mins: 45, svc: "cut", lo: 176, hi: 140, top: "texture", soft: true },
-    { style: "crop", name: "Textured Crop", spec: "Mid fade · point-cut fringe, 1–2 inches on top", mins: 45, svc: "cut", lo: 176, hi: 134, top: "crop" },
-    { style: "crop", name: "French Crop", spec: "Low skin fade · blunt fringe sitting on the brow", mins: 50, svc: "cut", lo: 176, hi: 146, top: "fringe" },
-    { style: "beard", name: "Beard Sculpt", spec: "Bulk out, cheek line set by razor, neck 1 finger above the Adam's apple", mins: 25, svc: "beard", lo: 178, hi: 160, top: "slick", beard: true }
+    { style: "fade", name: "Low Skin Fade", spec: "Skin → #1 → #2 · blend under the occipital · scissor-cut top", mins: 30, svc: "cut", lo: 176, hi: 150, top: "texture" },
+    { style: "fade", name: "Mid Drop Fade", spec: "Skin at the nape, drops behind the ear · #3 to scissor over", mins: 30, svc: "cut", lo: 176, hi: 124, top: "slick" },
+    { style: "fade", name: "High Bald Fade", spec: "Foil to the parietal ridge · #2 or #3 all over on top", mins: 30, svc: "cut", lo: 170, hi: 96, top: "buzz" },
+    { style: "taper", name: "Low Taper", spec: "#1.5 at the sideburn and nape only · natural weight above", mins: 30, svc: "cut", lo: 178, hi: 166, top: "texture", soft: true },
+    { style: "taper", name: "Burst Taper", spec: "Curves around the ear · length kept at the back for flow", mins: 30, svc: "cut", lo: 176, hi: 140, top: "texture", soft: true },
+    { style: "crop", name: "Textured Crop", spec: "Mid fade · point-cut fringe, 1–2 inches on top", mins: 30, svc: "cut", lo: 176, hi: 134, top: "crop" },
+    { style: "crop", name: "French Crop", spec: "Low skin fade · blunt fringe sitting on the brow", mins: 30, svc: "cut", lo: 176, hi: 146, top: "fringe" },
+    { style: "beard", name: "Beard Sculpt", spec: "Bulk out, cheek line set by razor, neck 1 finger above the Adam's apple", mins: 30, svc: "cutbeard", lo: 178, hi: 160, top: "slick", beard: true }
   ];
   var TOPS = {
     texture: "M58 60 l6 -10 l5 7 l6 -12 l6 9 l7 -13 l6 10 l8 -12 l5 11 l9 -10 l4 12 l9 -7 l3 13 l7 -3 C 150 60 146 54 140 46",
@@ -192,10 +192,19 @@
       return { mins: mins, price: price };
     };
 
+    var GROUPS = [["cut", "Cuts"], ["quick", "Quick & early"], ["unit", "Hair systems"]];
+    var dur = function (m) { return m < 60 ? m + " min" : Math.floor(m / 60) + " hr" + (m % 60 ? " " + (m % 60) : ""); };
+    var cost = function (n) { return n ? money(n) : "Free"; };
     var renderServices = function () {
-      var db = B.load();
-      $("[data-svc-list]").innerHTML = db.services.filter(function (x) { return x.cat !== "extra"; }).map(function (x) {
-        return '<label class="svc"><input type="radio" name="svc" value="' + x.id + '"' + (s.svc === x.id ? " checked" : "") + '><span class="svc-n">' + esc(x.name) + '</span><span class="svc-p">' + money(x.price) + '</span><span class="svc-d">' + esc(x.desc) + '</span><span class="svc-m">' + x.mins + " min</span></label>";
+      var list = B.load().services.filter(function (x) { return x.cat !== "extra"; });
+      var known = GROUPS.map(function (g) { return g[0]; });
+      var groups = GROUPS.concat([["", "More"]]).map(function (g) {
+        return [g[1], list.filter(function (x) { return g[0] ? x.cat === g[0] : known.indexOf(x.cat) === -1; })];
+      }).filter(function (g) { return g[1].length; });
+      $("[data-svc-list]").innerHTML = groups.map(function (g) {
+        return '<p class="svc-g mono"><span>' + esc(g[0]) + "</span><span>" + g[1].length + "</span></p>" + g[1].map(function (x) {
+          return '<label class="svc"><input type="radio" name="svc" value="' + x.id + '"' + (s.svc === x.id ? " checked" : "") + '><span class="svc-n">' + esc(x.name) + '</span><span class="svc-p">' + cost(x.price) + '</span><span class="svc-d">' + esc(x.desc) + '</span><span class="svc-m">' + dur(x.mins) + (x.tag ? '<span class="svc-tag">' + esc(x.tag) + "</span>" : "") + "</span></label>";
+        }).join("") + (g[1].length % 2 ? '<span class="svc-fill" aria-hidden="true"></span>' : "");
       }).join("");
       renderAddons();
     };
@@ -208,7 +217,7 @@
       if (!list.length) return;
       $("[data-addon-for]").textContent = sv.name;
       $("[data-addon-list]").innerHTML = list.map(function (x) {
-        return '<label class="addon"><input type="checkbox" name="addon" value="' + x.id + '"' + (s.addons.indexOf(x.id) > -1 ? " checked" : "") + '><span class="addon-n">' + esc(x.name) + '</span><span class="addon-p mono">+' + money(x.price) + '</span><span class="addon-d">' + esc(x.desc) + " · " + x.mins + " min</span></label>";
+        return '<label class="addon"><input type="checkbox" name="addon" value="' + x.id + '"' + (s.addons.indexOf(x.id) > -1 ? " checked" : "") + '><span class="addon-n">' + esc(x.name) + '</span><span class="addon-p mono">+' + money(x.price) + '</span><span class="addon-d">' + esc(x.desc) + " · " + dur(x.mins) + "</span></label>";
       }).join("");
     };
     form.addEventListener("change", function (e) {
@@ -225,11 +234,11 @@
     var renderDays = function () {
       var wrap = $("[data-days]"), mins = totals().mins || 45;
       var days = B.bookableDays();
-      if (!s.date || days.indexOf(s.date) === -1) {
-        s.date = days.filter(function (d) { return B.slots(d, mins).length; })[0] || days.filter(function (d) { return B.hoursFor(d); })[0];
+      if (!s.date || days.indexOf(s.date) === -1 || !B.hoursFor(s.date, s.svc)) {
+        s.date = days.filter(function (d) { return B.slots(d, mins, s.move, s.svc).length; })[0] || days.filter(function (d) { return B.hoursFor(d, s.svc); })[0];
       }
       wrap.innerHTML = days.map(function (d) {
-        var open = !!B.hoursFor(d), n = open ? B.slots(d, mins).length : 0, dt = B.fromIso(d);
+        var open = !!B.hoursFor(d, s.svc), n = open ? B.slots(d, mins, s.move, s.svc).length : 0, dt = B.fromIso(d);
         var label = B.fmtDate(d, { weekday: "long", month: "long", day: "numeric" }) + (open ? (n ? ", " + n + " openings" : ", full") : ", closed");
         return '<button type="button" class="day" role="option" data-d="' + d + '" aria-selected="' + (d === s.date) + '"' + (open ? "" : " disabled") + ' aria-label="' + label + '">' +
           "<span>" + dt.toLocaleDateString("en-US", { weekday: "short" }) + "</span><b>" + dt.getDate() + "</b>" +
@@ -247,7 +256,7 @@
     });
     var renderTimes = function () {
       var wrap = $("[data-times]"), wait = $("[data-wait]");
-      var list = s.date ? B.slots(s.date, totals().mins, s.move) : [];
+      var list = s.date ? B.slots(s.date, totals().mins, s.move, s.svc) : [];
       wait.hidden = !!list.length || !s.date;
       if (!list.length) { wrap.innerHTML = ""; return; }
       var groups = [["Morning", 0, 720], ["Afternoon", 720, 1020], ["Evening", 1020, 1440]];
@@ -281,8 +290,8 @@
       $("[data-t=svc]").textContent = sv ? sv.name : "—";
       $("[data-t=add]").textContent = s.addons.length ? s.addons.map(function (id) { return B.service(id).name; }).join(", ") : "—";
       $("[data-t=when]").textContent = s.date && s.start != null ? B.fmtDate(s.date) + ", " + B.fmtTime(s.start) : s.date ? B.fmtDate(s.date) : "—";
-      $("[data-t=mins]").textContent = t.mins ? t.mins + " min" : "—";
-      $("[data-t=total]").textContent = money(t.price);
+      $("[data-t=mins]").textContent = t.mins ? dur(t.mins) : "—";
+      $("[data-t=total]").textContent = cost(t.price);
       $("[data-t=dep]").textContent = C.depositLink ? money(st.deposit) + " deposit holds the slot, rest at the chair." : "Pay at the chair. No card needed to book.";
     };
 
@@ -381,7 +390,7 @@
       }, function () { /* card is a nicety; the booking stands */ });
       var next = B.addDays(B.fromIso(b.date), st.rebookWeeks * 7);
       var nextIso = B.isoDate(next);
-      var canNext = B.hoursFor(nextIso) && B.slots(nextIso, b.mins).indexOf(b.start) > -1;
+      var canNext = B.hoursFor(nextIso, b.serviceId) && B.slots(nextIso, b.mins, null, b.serviceId).indexOf(b.start) > -1;
       $("[data-done-rebook]").innerHTML = (sv && /fade|cut|crop|taper/i.test(sv.name) ? "Fades hold about " + st.rebookWeeks + " weeks. " : "") +
         (canNext ? "Same time on " + B.fmtDate(nextIso, { weekday: "long", month: "short", day: "numeric" }) + " is open. " +
           '<button type="button" class="link-btn" data-rebook="' + nextIso + '">Hold it now</button>' : "");

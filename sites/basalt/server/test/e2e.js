@@ -28,17 +28,20 @@ const ok = (label, cond, extra) => { if (!cond) fails++; console.log((cond ? 'PA
   const p = await mk('clientA');
   await p.goto(SITE + 'index.html', { waitUntil: 'networkidle' });
   await p.waitForFunction(() => document.querySelectorAll('.svc input[name=svc]').length >= 3);
-  ok('site loads prices from the database', (await p.textContent('.svc:has(input[value=scissor]) .svc-p')).includes('60'));
-  ok('menu is the three services', (await p.$$eval('.svc input[name=svc]', e => e.map(x => x.value))).join() === 'cut,scissor,beard');
+  ok('site loads prices from the database', (await p.textContent('.svc:has(input[value=scissor]) .svc-p')).includes('75'));
+  ok('menu is the ten services, in order', (await p.$$eval('.svc input[name=svc]', e => e.map(x => x.value))).join() === 'cut,cutbeard,full,scissor,kids,lineup,early,unitconsult,unitinstall,unitreapply');
+  ok('free consult reads Free', (await p.textContent('.svc:has(input[value=unitconsult]) .svc-p')).trim() === 'Free');
   ok('add-ons hidden until a service is picked', await p.isHidden('[data-addons]'));
-  await p.click('.svc:has(input[value="beard"])'); await p.waitForTimeout(200);
+  await p.click('.svc:has(input[value="lineup"])'); await p.waitForTimeout(200);
   const beardAdds = await p.$$eval('[data-addon-list] input', e => e.map(x => x.value).join());
-  ok('beard line-up shows only add-ons that fit it', beardAdds === 'towel,brows,enh,condition', beardAdds);
+  ok('line-up shows only add-ons that fit it', beardAdds === 'enh,brows', beardAdds);
+  await p.click('.svc:has(input[value="unitinstall"])'); await p.waitForTimeout(200);
+  ok('hair system install has no add-ons', await p.$eval('[data-addons]', e => e.hidden));
   ok('client sees no bookings, only busy ranges', await p.evaluate(() => Basalt.load().bookings.length === 0 && Array.isArray(Basalt.load().busy)));
   await p.click('.svc:has(input[value="cut"])'); await p.waitForTimeout(200);
   const cutAdds = await p.$$eval('[data-addon-list] input', e => e.map(x => x.value).join());
-  ok('haircut shows its own add-ons', cutAdds === 'towel,beardadd,design,wash,brows,enh', cutAdds);
-  await p.click('.addon:has(input[value="beardadd"])'); await p.click('.addon:has(input[value="brows"])'); await p.click('[data-next]'); await p.waitForTimeout(500);
+  ok('haircut shows its own add-ons', cutAdds === 'towel,wash,design,enh,brows', cutAdds);
+  await p.click('.addon:has(input[value="design"])'); await p.click('.addon:has(input[value="brows"])'); await p.click('[data-next]'); await p.waitForTimeout(500);
   await p.click('.time >> nth=2'); await p.waitForTimeout(200);
   await p.click('[data-next]'); await p.waitForTimeout(500);
   await p.fill('input[name=name]', 'Ruben Arzate'); await p.fill('input[name=phone]', '7145550199');
@@ -46,7 +49,7 @@ const ok = (label, cond, extra) => { if (!cond) fails++; console.log((cond ? 'PA
   await p.waitForFunction(() => /\S/.test(document.querySelector('[data-done-code]').textContent), null, { timeout: 8000 });
   const code = (await p.textContent('[data-done-code]')).trim();
   const row = sql(`select day||'|'||start_min||'|'||mins||'|'||total||'|'||array_to_string(addons,',') from bookings where code='${code}' and status='booked'`);
-  ok('booking stored with server-computed price/length', /\|65\|73\|beardadd,brows$/.test(row), row);
+  ok('booking stored with server-computed price/length', /\|45\|78\|design,brows$/.test(row), row);
   if (S) await p.screenshot({ path: S + 'r-done.png' });
 
   /* ── Move it ── */
@@ -68,8 +71,17 @@ const ok = (label, cond, extra) => { if (!cond) fails++; console.log((cond ? 'PA
   ok('other phone is not offered the taken slot', !offered);
   const steal = await p2.evaluate(([d, s]) => Basalt.book({ serviceId: 'cut', addons: [], date: d, start: +s, name: 'Al Bundy', phone: '7145550123', email: '', notes: '' }).then(() => 'booked', e => e.message), [day, start]);
   ok('booking the taken slot directly is refused', /taken/i.test(steal), steal);
-  const odd = await p2.evaluate(() => { let dd, tt; for (let i = 3; i < 15 && tt == null; i++) { dd = Basalt.isoDate(Basalt.addDays(new Date(), i)); tt = Basalt.slots(dd, 33)[0]; } return Basalt.book({ serviceId: 'beard', addons: ['design', 'condition'], date: dd, start: tt, name: 'Al Bundy', phone: '7145550124', email: '', notes: '' }).then(b => b.addons.join() + '|' + b.total, e => e.message); });
-  ok('server drops an add-on that does not fit the service', odd === 'condition|33', odd);
+  const odd = await p2.evaluate(() => { let dd, tt; for (let i = 3; i < 15 && tt == null; i++) { dd = Basalt.isoDate(Basalt.addDays(new Date(), i)); tt = Basalt.slots(dd, 25)[0]; } return Basalt.book({ serviceId: 'lineup', addons: ['design', 'enh'], date: dd, start: tt, name: 'Al Bundy', phone: '7145550124', email: '', notes: '' }).then(b => b.addons.join() + '|' + b.total, e => e.message); });
+  ok('server drops an add-on that does not fit the service', odd === 'enh|35', odd);
+  const early = await p2.evaluate(() => {
+    let sat, wk; for (let i = 2; i < 14; i++) { const d = Basalt.addDays(new Date(), i); if (d.getDay() === 6 && !sat) sat = Basalt.isoDate(d); if (d.getDay() === 3 && !wk) wk = Basalt.isoDate(d); }
+    const bk = (d, t, ph) => Basalt.book({ serviceId: 'early', addons: ['towel'], date: d, start: t, name: 'Early Riser', phone: ph, email: '', notes: '' }).then(b => b.start + '|' + b.total, e => e.message);
+    return Promise.all([bk(sat, 360, '7145550131'), bk(wk, 360, '7145550132'), bk(sat, 480, '7145550133'), Basalt.slots(sat, 40, null, 'early').join()]);
+  });
+  ok('early bird books Saturday 6 AM at its own price', early[0] === '360|110', early[0]);
+  ok('early bird refused on a weekday', /offered that day/.test(early[1]), early[1]);
+  ok('early bird refused inside regular hours', /on the book/.test(early[2]), early[2]);
+  ok('early bird slots stay before the doors open', early[3] && early[3].split(',').every(t => +t >= 360 && +t + 40 <= 480), early[3]);
   const rest = await p2.evaluate(() => fetch('http://localhost:8790/rest/v1/bookings?select=*', { headers: { apikey: 'x', authorization: 'Bearer ' + Basalt.CONFIG.supabaseKey } }).then(r => r.json()));
   ok('anonymous REST read of bookings returns nothing', Array.isArray(rest) && rest.length === 0, rest);
 
@@ -125,7 +137,8 @@ const ok = (label, cond, extra) => { if (!cond) fails++; console.log((cond ? 'PA
   await d.click('[data-tab=settings]'); await d.waitForTimeout(300);
   await d.fill('.s-row[data-id=scissor] [data-k=price]', '65'); await d.click('[data-svc-form] button[type=submit]'); await d.waitForTimeout(900);
   ok('price saved to database', sql(`select price from services where id='scissor'`) === '65');
-  ok('add-on pairings survive a price save', sql(`select array_to_string(fits, ',') from services where id='beardadd'`) === 'cut,scissor');
+  ok('add-on pairings survive a price save', sql(`select array_to_string(fits, ',') from services where id='towel'`) === 'cut,cutbeard,scissor,early');
+  ok('early bird window and tag survive a save', sql(`select tag||'|'||win_open||'|'||win_close||'|'||array_to_string(only_dow, ',') from services where id='early'`) === 'Sat · 6 AM|360|480|6');
   await d.click('.s-row[data-id=condition] [data-rm-svc]'); await d.click('[data-svc-form] button[type=submit]'); await d.waitForTimeout(900);
   ok('removed service is hidden, not deleted', sql(`select active from services where id='condition'`) === 'f');
   await d.fill('[data-rules-form] [name=cancelHours]', '12'); await d.click('[data-rules-form] button[type=submit]'); await d.waitForTimeout(800);
@@ -151,7 +164,7 @@ const ok = (label, cond, extra) => { if (!cond) fails++; console.log((cond ? 'PA
   /* ── Site reflects it all ── */
   await p2.reload({ waitUntil: 'networkidle' }); await p2.waitForTimeout(800);
   ok('site shows the new price', (await p2.textContent('.svc:has(input[value=scissor]) .svc-p')).includes('65'));
-  await p2.click('.svc:has(input[value="beard"])'); await p2.waitForTimeout(200);
+  await p2.click('.svc:has(input[value="cutbeard"])'); await p2.waitForTimeout(200);
   ok('removed add-on gone from site', !(await p2.$('[data-addon-list] input[value=condition]')));
   ok('blocked day has no slots', await p2.evaluate(x => Basalt.slots(x, 45).length === 0, tmr));
   ok('cancelled slot is open again', await p2.evaluate(([dd, s]) => Basalt.slots(dd, 45).indexOf(+s) > -1, [day, start]));

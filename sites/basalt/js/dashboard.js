@@ -164,7 +164,7 @@
     var f = $("[data-add-form]");
     var fillTimes = function () {
       var s = B.service(f.svc.value), d = f.date.value, sel = $("[data-add-time]");
-      var list = d && s ? B.slots(d, s.mins) : [];
+      var list = d && s ? B.slots(d, s.mins, null, s.id) : [];
       sel.innerHTML = list.length ? list.map(function (t) { return '<option value="' + t + '">' + B.fmtTime(t) + "</option>"; }).join("") : '<option value="">No open times</option>';
     };
     $("[data-add-open]").addEventListener("click", function () {
@@ -387,7 +387,7 @@
   });
 
   /* ── Settings ── */
-  var CATS = [["cut", "Cut"], ["beard", "Beard & shave"], ["extra", "Add-on"], ["house", "Off the menu"]];
+  var CATS = [["cut", "Cuts"], ["quick", "Quick & early"], ["unit", "Hair systems"], ["extra", "Add-on"], ["house", "Off the menu"]];
   var svcRow = function (s) {
     return '<div class="s-row" data-id="' + esc(s.id) + '"><select data-k="cat" aria-label="Section">' + CATS.map(function (c) { return '<option value="' + c[0] + '"' + (s.cat === c[0] ? " selected" : "") + ">" + c[1] + "</option>"; }).join("") + "</select>" +
       '<input data-k="name" value="' + esc(s.name) + '" aria-label="Name"><input data-k="price" type="number" min="0" value="' + s.price + '" aria-label="Price"><input data-k="mins" type="number" min="5" step="5" value="' + s.mins + '" aria-label="Minutes">' +
@@ -418,7 +418,7 @@
       var g = function (k) { return $("[data-k=" + k + "]", r).value; };
       if (!g("name").trim()) { bad = true; return; }
       var was = B.service(r.dataset.id) || {};
-      out.push({ id: r.dataset.id, cat: g("cat"), name: g("name").trim(), price: Math.max(0, Math.round(+g("price"))), mins: Math.max(5, Math.round(+g("mins"))), desc: g("desc").trim(), fits: was.fits || [] });
+      out.push({ id: r.dataset.id, cat: g("cat"), name: g("name").trim(), price: Math.max(0, Math.round(+g("price"))), mins: Math.max(5, Math.round(+g("mins"))), desc: g("desc").trim(), fits: was.fits || [], tag: was.tag || "", days: was.days || [], win: was.win || null });
     });
     if (bad) { toast("Every service needs a name."); return; }
     if (!out.some(function (s) { return s.cat !== "extra"; })) { toast("Keep at least one main service."); return; }

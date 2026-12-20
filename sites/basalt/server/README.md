@@ -59,6 +59,12 @@ Rules enforced by the database, so editing the page's JavaScript can't get aroun
   two phones tap the same slot at the same moment (tested: 8 at once, 1 wins).
 - Add-ons only count with the services they're paired with (`services.fits`;
   empty means every service). Anything else sent with a booking is dropped.
+- A service can have its own window (`only_dow`, `win_open`, `win_close`):
+  Early Bird books only on Saturdays, 6:00 to 8:00 AM, before regular hours.
+  The server checks it; outside it the booking is refused.
+- Re-running `schema.sql` on a project that already has services keeps the
+  existing menu (`on conflict do nothing`). To load the new one, delete the old
+  rows in Table Editor → services first, or edit them there.
 - A phone number can hold at most 3 upcoming bookings.
 - Moving or cancelling needs the booking code **and** the phone number, and
   stops at the cutoff in chair rules.

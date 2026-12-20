@@ -43,6 +43,15 @@ create table if not exists public.services (
 );
 -- Add-ons: which services each one goes with. Empty = every service.
 alter table public.services add column if not exists fits text[] not null default '{}';
+-- A short label on the menu ("Most booked"). Optional.
+alter table public.services add column if not exists tag text not null default '' check (length(tag) <= 24);
+-- A service with its own window (Early Bird: Saturdays 6-8 AM, before the doors open).
+-- only_dow empty = any open day. win_open/win_close null = regular hours.
+alter table public.services add column if not exists only_dow int[] not null default '{}';
+alter table public.services add column if not exists win_open int check (win_open between 0 and 1440);
+alter table public.services add column if not exists win_close int check (win_close between 0 and 1440);
+alter table public.services drop constraint if exists services_cat_check;
+alter table public.services add constraint services_cat_check check (cat in ('cut', 'quick', 'unit', 'beard', 'extra', 'house'));
 
 -- 0 = Sunday. Null open/close = closed that day.
 create table if not exists public.hours (
@@ -204,19 +213,29 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- Validate a slot. Raises a readable error, or returns nothing.
-create or replace function public._check_slot(p_day date, p_start int, p_mins int, p_ignore uuid)
+drop function if exists public._check_slot(date, int, int, uuid);
+create or replace function public._check_slot(p_day date, p_start int, p_mins int, p_ignore uuid, p_service text)
 returns void
 language plpgsql stable security definer set search_path = public as $$
-declare s public.settings; h public.hours; n record;
+declare s public.settings; h public.hours; n record; sv public.services; v_open int; v_close int;
 begin
   select * into s from public.settings where id = 1;
   select * into n from public._now();
   if p_day < n.today or p_day >= n.today + s.days_out then
     raise exception 'That day is outside the booking window.' using errcode = 'P0001';
   end if;
-  select * into h from public.hours where dow = extract(dow from p_day)::int;
-  if h.open_min is null then raise exception 'Closed that day.' using errcode = 'P0001'; end if;
-  if p_start < h.open_min or p_start + p_mins > h.close_min or (p_start - h.open_min) % s.step_mins <> 0 then
+  select * into sv from public.services where id = p_service;
+  if sv.win_open is not null and sv.win_close is not null then
+    if cardinality(sv.only_dow) > 0 and not (extract(dow from p_day)::int = any(sv.only_dow)) then
+      raise exception '% isn''t offered that day.', sv.name using errcode = 'P0001';
+    end if;
+    v_open := sv.win_open; v_close := sv.win_close;
+  else
+    select * into h from public.hours where dow = extract(dow from p_day)::int;
+    if h.open_min is null then raise exception 'Closed that day.' using errcode = 'P0001'; end if;
+    v_open := h.open_min; v_close := h.close_min;
+  end if;
+  if p_start < v_open or p_start + p_mins > v_close or (p_start - v_open) % s.step_mins <> 0 then
     raise exception 'That time isn''t on the book.' using errcode = 'P0001';
   end if;
   if p_day = n.today and p_start < n.now_min + s.lead_mins then
@@ -272,7 +291,7 @@ begin
     if (old.day + make_interval(mins => old.start_min)) - ((now() at time zone s.tz)) < make_interval(hours => s.cancel_hours) then
       raise exception 'Inside the cutoff. Text the shop to change it.' using errcode = 'P0001';
     end if;
-    perform public._check_slot(p_day, p_start, v_mins, old.id);
+    perform public._check_slot(p_day, p_start, v_mins, old.id, sv.id);
     update public.bookings set status = 'cancelled' where bookings.id = old.id;
     v_code := old.code;
   else
@@ -280,7 +299,7 @@ begin
         where b.phone = ph and b.status = 'booked' and b.day >= n.today) >= 3 then
       raise exception 'You already have 3 upcoming bookings. Text the shop for more.' using errcode = 'P0001';
     end if;
-    perform public._check_slot(p_day, p_start, v_mins, null);
+    perform public._check_slot(p_day, p_start, v_mins, null, sv.id);
     v_code := public._code();
   end if;
 
@@ -360,7 +379,7 @@ $$;
 
 -- ── Permissions ────────────────────────────────────────────────────────────
 
-revoke all on function public._now(), public._code(), public._check_slot(date, int, int, uuid) from public, anon, authenticated;
+revoke all on function public._now(), public._code(), public._check_slot(date, int, int, uuid, text) from public, anon, authenticated;
 revoke all on function public.busy(date, date), public.book(text, text[], date, int, text, text, text, text, boolean, text),
   public.find_booking(text, text), public.cancel_booking(text, text), public.join_waitlist(date, text, text),
   public.submit_review(text, text, int, text), public.punches(text), public.is_barber() from public;
@@ -376,17 +395,23 @@ insert into public.hours (dow, open_min, close_min) values
   (0, null, null), (1, null, null), (2, 600, 1140), (3, 600, 1140), (4, 600, 1200), (5, 540, 1200), (6, 480, 960)
 on conflict (dow) do nothing;
 
-insert into public.services (id, cat, name, price, mins, descr, sort, fits) values
-  ('cut',       'cut',   'Haircut',                 50, 45, 'Consult, fade or taper, clipper and scissor work, styled to finish.', 1, '{}'),
-  ('scissor',   'cut',   'All-Scissor Cut',         60, 55, 'Shears only, no clippers. For longer textures, curtains and grown-out shapes.', 2, '{}'),
-  ('beard',     'beard', 'Beard Line-Up',           25, 20, 'Shape and trim, razor-sharp lines on the cheek and neck.', 3, '{}'),
-  ('towel',     'extra', 'Hot Towel Service',       10, 10, 'Steamed towel, pre-shave oil, cold-towel finish.', 4, '{}'),
-  ('beardadd',  'extra', 'Beard Line-Up',           15, 15, 'Shape, trim and razor lines while you''re in the chair.', 5, '{cut,scissor}'),
-  ('design',    'extra', 'Hair Design',             10, 10, 'A hard part or a simple razor design, sketched in the consult.', 6, '{cut}'),
-  ('wash',      'extra', 'Shampoo + Scalp Massage', 12, 10, 'Wash, scalp scrub and five quiet minutes.', 7, '{cut,scissor}'),
-  ('brows',     'extra', 'Eyebrow Clean-Up',         8,  5, 'Razor and scissor tidy. Natural, never drawn on.', 8, '{}'),
-  ('enh',       'extra', 'Hairline Enhancement',    10,  5, 'Semi-permanent fill for a sharper line. Lasts about a week.', 9, '{cut,beard}'),
-  ('condition', 'extra', 'Beard Conditioning',       8,  5, 'Wash, conditioner and balm. Softer for days.', 10, '{beard}')
+insert into public.services (id, cat, name, price, mins, descr, sort, fits, tag, only_dow, win_open, win_close) values
+  ('cut',         'cut',   'Haircut',              60,  30, 'Any cut you want. Clean and finished, no extras.', 1, '{}', 'Most booked', '{}', null, null),
+  ('cutbeard',    'cut',   'Haircut + Beard',      65,  30, 'Any cut, with the beard lined up to match.', 2, '{}', '', '{}', null, null),
+  ('full',        'cut',   'Full Service',         80,  60, 'Haircut, head wash and hot towel. Beard lined up if it needs it.', 3, '{}', '', '{}', null, null),
+  ('scissor',     'cut',   'Scissor Cut',          75,  60, 'Shears only, with a head wash and styled to finish.', 4, '{}', '', '{}', null, null),
+  ('kids',        'cut',   'Kids & Students',      50,  30, 'Kids through high school. Same chair, same care.', 5, '{}', '', '{}', null, null),
+  ('lineup',      'quick', 'Line-Up',              25,  20, 'Hairline and nape, sharpened between cuts.', 6, '{}', '', '{}', null, null),
+  ('early',       'quick', 'Early Bird',          100,  30, 'Any cut, before the doors open. Saturdays only, from 6 AM.', 7, '{}', 'Sat · 6 AM', '{6}', 360, 480),
+  ('unitconsult', 'unit',  'Hair System Consult',   0,  20, 'Twenty minutes, no cost. We talk options, match and upkeep.', 8, '{}', '', '{}', null, null),
+  ('unitinstall', 'unit',  'Hair System Install', 450, 120, 'Full install: fit, bond, cut-in and blend to your own hair.', 9, '{}', '', '{}', null, null),
+  ('unitreapply', 'unit',  'Hair System Reapply', 125,  90, 'Remove, clean, re-bond and blend. Every three to five weeks.', 10, '{}', '', '{}', null, null),
+  ('towel',       'extra', 'Hot Towel',            10,  10, 'Steamed towel and a cold-towel finish.', 11, '{cut,cutbeard,scissor,early}', '', '{}', null, null),
+  ('wash',        'extra', 'Head Wash',            12,  10, 'Wash and scalp scrub before the cut.', 12, '{cut,cutbeard,kids,early}', '', '{}', null, null),
+  ('design',      'extra', 'Hair Design',          10,  10, 'A hard part or a simple razor design.', 13, '{cut,cutbeard,full,kids,early}', '', '{}', null, null),
+  ('enh',         'extra', 'Hairline Enhancement', 10,   5, 'Semi-permanent fill for a sharper line. About a week.', 14, '{cut,cutbeard,full,early,lineup}', '', '{}', null, null),
+  ('brows',       'extra', 'Eyebrow Clean-Up',      8,   5, 'Razor and scissor tidy. Natural, never drawn on.', 15, '{cut,cutbeard,full,scissor,kids,early,lineup}', '', '{}', null, null),
+  ('condition',   'extra', 'Beard Conditioning',    8,   5, 'Wash, conditioner and balm. Softer for days.', 16, '{cutbeard,full}', '', '{}', null, null)
 on conflict (id) do nothing;
 
 -- ── Last step: the barber's sign-in email (lowercase). Edit, then run. ─────
