@@ -15711,3 +15711,22 @@ limiter lower, darker, quieter, no chop/turbo/pops; the blend never brightens). 
 gear 1: off). `--only=boot` 27/27. `tsc` clean. V&V build: `tests/vv-title.mjs` all passed. Not checked by ear in a
 real browser with sound (headless has no audio output). Both links updated: main 1797462819-1195 (seq 77), V&V
 direct 1797462822-8cbb (seq 29).
+
+## v79: the on-foot social pass (2026-12-16, ~5:41 PM PT)
+
+Owner (~2:11–2:15 PM PT): talking groups greet you when you stand near and look at them, and go back to talking if you
+don't answer; the mood icon gone; one dancing, over-friendly party guest at each venue. Built, reviewed and repaired
+on `claude/onfoot-social-2026-12-16` (workflow `wf_33789932-adc`; two container restarts cut the repair round, resumed
+from WIP commits), merged as 97c5f773e (one conflict, in the handoff file, kept both sides).
+
+QC on the merged build (scratchpad `qc79/`): tsc clean; main, Diamond Boulevard and V&V page builds exit 0; `node
+--test` onfoot-social, guest-visits, guest-sight, venue-warmup, reverse-sound all pass; `tests/onfoot-social-page.mjs`
+17/17 (both venues, the party guest out, budgets, no touching, no stuck looks); venue-guests vv and lot57 PASS;
+chat-replies all passed; venue-loading (UHD) PASS; regression `--only=boot,venues,onfoot-social` 45/45; anaheim-park
+and `--staged` exit 0 (no blackouts, fades or covers); V&V build `tests/vv-title.mjs` all passed.
+`tests/transitions.mjs` FAILS "a clean car can score exactly once" (0 !== 1), on the v78 build too, so not this merge.
+Cause: round 7A (#45, ffa795454) made `Traffic.step` fill a reused pass array; the test's stub still returns a new
+array, so its staged pass never arrives. The game's own passes still score (Traffic.ts pushes into the array). ChatGPT's
+#54 (`codex/drive-lots`) already rewrites the stub to fill the array; it comes in with the integration under way.
+
+Both links updated: main 1797471649-6693 (seq 78), V&V direct 1797471652-8d59 (seq 30).

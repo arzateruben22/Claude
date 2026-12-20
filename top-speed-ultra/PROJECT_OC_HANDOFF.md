@@ -5,7 +5,39 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
-## ChatGPT's nine open PRs (round 8 #48-#52, one drive #53-#56) · owner 2026-12-16 ~5:05 PM PT · integrating
+## The owner's Sunday list · sent 2026-12-17 ~6:25 PM PT, for Sun 2026-12-20 · queued (the pause holds until then)
+
+- **Asked:** a minimum speed at every Pursuit heat, rising each level; the engine quieter and the music louder; the
+  Tempesta from loot only at rarity 3 of 4 (Epic); pop-ups organized and styled like the menu; physics playable at max
+  heat; Pursuit's pickups amplified; a Free Drive banner picture (Vega & Vinnie's, the neon buildings, the characters at
+  Diamond Boulevard, the OC Hypercar). DECISIONS "the Sunday list"; screenshot
+  `owner-refs/images/sunday-list-2026-12-17/`; brief with proposed numbers, files and proof:
+  `owner-refs/briefs/sunday-list-2026-12-20.md`.
+- **Triage:** Opus: minimum speed, sound mix, pop-ups, pickups, banner (after the neon Anaheim is live). Fable:
+  high-speed physics (prompt below, Fable queue; it replaces the deferral on the 2026-12-15 fast-turn prompt).
+  Owner answered ~6:36 PM PT: speed floors 50/75/100/125/150 mph (Heat 1-5); the Tempesta only from cases (Epic);
+  ~7:41 PM PT the middle route: any gems open the case, with a free guarantee through play (brief §3; Fable review).
+- **Order:** finish the paused neon Anaheim and ChatGPT integration first, then the Opus items two at a time, the banner
+  after the neon, the Tempesta after the owner's choice and the cases merge, Fable from ~2 PM PT (its limit resets).
+
+## Resumed Sun 2026-12-20 ~2:07 PM PT (owner: "FABLE 5.2 OVERDRIVE OUR TASKS!!!") · was: everything paused 2026-12-16 ~8:36 PM PT
+
+Nothing is running. Live: v79 (main link) and the V&V direct link at its matching build. Three local branches were
+stopped mid-work and checkpointed; their commits (as patches, no images) and the workflow scripts are in
+`control/paused-2026-12-16/` (README there: bases, heads, state, how to resume). In order of what to resume first:
+
+1. **Futuristic Anaheim** (`.claude/worktrees/wf_7a10b575-eca-1`, `claude/anaheim-cyberpunk-2026-12-16` at
+   `aa9067b6b`): repair round coded; rebuild and retest, then merge, QC, update both links.
+2. **ChatGPT's nine PRs** (`.claude/worktrees/wf_6f3eb589-b2a-3`, `claude/codex-integrate-2026-12-16` at
+   `2b94b0f10`): merged with fixes; still failing: the Ultra Park loops (frame gaps up to 709 ms at the taproom and
+   bar), regression venues (parked pose changes on Drive on), regression economy (a passport check that may be stale).
+   The owner's iPhone checklist: `control/iphone-checklist-2026-12-16.md` on that branch.
+3. **Promo trailer** (`.claude/worktrees/wf_a4f75bee-4bc-1`, `claude/trailer-promo-2026-12-16` at `8030ae4c9`):
+   part A, then part B once 1 and 2 are live. Never show Lumevina.
+
+Also still paused from the morning: the house, the V&V lot, the Fable queue (resets Sun Dec 20 ~2 PM PT).
+
+## ChatGPT's nine open PRs (round 8 #48-#52, one drive #53-#56) · owner 2026-12-16 ~5:05 PM PT · PAUSED (~8:36 PM PT)
 
 - **Asked:** "Incorporate what you could from my ChatGPT as my usage ran out". ChatGPT's last status: "Remaining:
   Ultra's final venue checks, frame-time failures on the software renderer, and physical iPhone verification."
@@ -30,7 +62,7 @@ for the social repair to finish (its continuation script is ready: `workflows/sc
 resume run `wf_a4f75bee-4bc`). Removed my old scratch worktrees `wt-pub` and `wt-r4` (only scratch test files, HEADs
 already merged) to free 1.5 GB.
 
-## Promo trailer for the owner's clipping channel · owner 2026-12-16 ~4:14 PM PT · part A running
+## Promo trailer for the owner's clipping channel · owner 2026-12-16 ~4:14 PM PT · PAUSED (owner ~6:30 PM PT, save usage; everything paused ~8:36 PM PT)
 
 - **Asked:** the latest trailer with captions and a description for the owner's clipping channel, introducing every
   new feature since the v60 trailer and the futuristic Anaheim. DECISIONS "promo trailer"; captions and description:
@@ -45,8 +77,15 @@ already merged) to free 1.5 GB.
 - **Sponsors (owner ~4:33 PM PT):** part B adds a freeway pass with Steve's and Bite Club's billboards (iPhone app build,
   `VITE_IOS_APP=true`); Lumevina's board must never be in any frame (check which creatives drew during the capture,
   and by eye).
+- **Paused ~6:30 PM PT** (owner: "put a pause on everything else to save my usage"). State: worktree
+  `.claude/worktrees/wf_a4f75bee-4bc-1`, local branch `claude/trailer-promo-2026-12-16`: PLAN.md (3f39eb729), WIP tools
+  (8030ae4c9: PROMO_SHOTS, `tools/trailer/cut_promo.py`, `tools/trailer/promo-captions.mjs`). Scratchpad
+  `promo-frames/`: p2-405 done, p3-exit partial (recapture whole), all 12 caption PNGs. To resume part A: the edited
+  script `workflows/scripts/promo-trailer-part-a-wf_a4f75bee-4bc.js` with resume run `wf_a4f75bee-4bc` (it continues
+  in the same worktree). Part B after futuristic Anaheim and the ChatGPT integration are live. Scratchpad frames can be
+  wiped; the plan and tools are committed on the branch.
 
-## Futuristic cyberpunk Anaheim · owner 2026-12-16 ~3:17 PM PT · building
+## Futuristic cyberpunk Anaheim · owner 2026-12-16 ~3:17 PM PT · PAUSED (~8:36 PM PT)
 
 - **Asked:** "incorporate futuristic cyberpunk looking buildings and signs throughout Anaheim", plus yes to wet neon
   streets at night (after the "62-minute game" reel, `owner-refs/images/reference-2026-12-16/`). Decisions in
@@ -98,7 +137,7 @@ adds none (Crew Arrival is player-opened). Codex prompt:
 
 > One drive, no loading screens: in arzateruben22/claude, read top-speed-ultra/control/reviews/one-drive-audit-2026-12-16.md (Claude's audit of every place that still stops a continuous drive, against top-speed-ultra/CLAUDE.md's "One drive, no loading screens"), branch from claude/pursuit-one with #46 (codex/r7-streets) merged (base on it if it isn't yet) and open PRs into claude/pursuit-one that remove every automatic stop on a drive or walk path, keeping only direct landings (first boot, ?venue= links, menu starts) and the player-opened pause: (1) a routed venue Go to drives into Anaheim with no fade and no ARRIVE_M auto-park; (2) Game.localVenue returns undefined off the streets, so Park shows only at the lot; (3) jumpToVenue lands at the lot in Anaheim (a city start, arriveVenue with city set, then a staged getOut with the title handoff), so Drive uses CabinStep; then limit getOut's unstaged fade branch to handoffs and delete drive()'s fade and onRampNear branch; (4) drop !routeTarget from the district checks and re-issue the freeway target through navigateTo after enterCity; (5) never cross either Anaheim seam without its preview (build earlier, keep the previews across a preset switch); (6) keep city time and local traffic stepping while parked; (7) an activity finish keeps the world, audio and car running under a non-modal result card; (8) an errand delivery pays and toasts without endRun; (9) Go to an unreachable freeway from Anaheim never moves the car: route by streets to the nearest entrance that reaches it, or refuse with a toast; (10) closing time at both venues announces last call and walks you out to your car, no teleport; (11) Vega & Vinnie's overhead-view toggle blends the camera instead of dipping the screen; (12) CA-22 exits 339 and 1016 stop jumping the map gap and become ordinary ramps with a designed return; rewrite the regression.mjs venue checks and the anaheim-approach and vv-title assertions that lock in the old fade or teleport; tighten anaheim-park.mjs (count any veil above 0 and any visible loading element on every tick, assert the largest tick gap and live traffic, take quality and style from argv); add a spy that fails if placeCar, car.teleport or fade() runs during play outside start(); and prove each fix with tests/transitions.mjs and tests/anaheim-park.mjs frames at 375 and 1440 on Low, High and Ultra with traffic on, plus a new rendered test for every journey that has none; do not touch ads, the store or payments.
 
-## On-foot social pass · owner 2026-12-16 ~2:11–2:15 PM PT · reviewed and repaired (local branch, not pushed), QC next
+## On-foot social pass · owner 2026-12-16 ~2:11–2:15 PM PT · live v79 (~5:41 PM PT; QC in PROGRESS)
 
 Three asks at both venues (DECISIONS, the two entries of ~2:11 and ~2:14 PM PT; screenshot
 `owner-refs/images/on-foot-2026-12-16/`): talking groups greet you when you stand near and look at them, then go back
@@ -1156,6 +1195,20 @@ the owner is here. Log in PROJECT_OC_PROGRESS.md and update PROJECT_OC_HANDOFF.m
 ```
 
 ## Fable queue (hard items waiting for an overnight session)
+
+### Fable prompt: playable at max heat, high-speed physics (queued 2026-12-17 ~6:30 PM PT; owner's Sunday list)
+
+> The owner (2026-12-17): "make sure we have better driving physics at high speeds so when ur max heat, the game is still
+> playable." This replaces the owner's 2026-12-15 deferral of the fast-turn prompt below; read it and
+> `owner-refs/briefs/fast-turn-2026-12-15.md` (causes: `maxDelta()` under 1 deg of lock past 120 mph, the arcade ESC's
+> yaw target divided by about 8 at 200 mph; what was tried and reverted), and `owner-refs/briefs/sunday-list-2026-12-20.md`
+> §1 and §5 (Heat 5 has a 150 mph floor). Goal: at Heat 5 speeds, in Heat 5 traffic and patrols, on every car
+> (race tunes and the Hypercar/Rovente Unleashed in Free Drive), steering that turns without twitching, lane changes
+> that settle, braking you can judge, slides you can catch, and a camera that keeps the road readable; low-speed
+> handling unchanged; the same for every car (never sell power; the two-tune rule, `PROJECT_OC_MONETIZATION.md` 3a).
+> Proof: `tests/fast-turn.mjs` before and after (g, radius, slip at 120/160/200 mph), a scripted 4:00 Heat 5 run per
+> car with crash and bust counts, the regression physics and phone groups, transitions and anaheim-park; log in
+> `PROJECT_OC_PROGRESS.md`.
 
 ### Fable prompt: the Park hand-off's remaining first-frame work (queued 2026-12-16 ~7:20 PM PT by the integration session)
 

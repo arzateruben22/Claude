@@ -1473,6 +1473,52 @@ after ChatGPT pushes each.
   and test it, merge what passes, finish what can be finished here (the venue checks on Ultra, the frame-time checks
   on the software renderer), and list what only a real iPhone can verify.
 
+- **2026-12-16 ~6:30 PM PT, save usage.** Owner: "Finish up any running task and put a pause on everything else to save
+  my usage". Running and finishing: the futuristic Anaheim build (workflow `wf_7a10b575-eca`, builder then one review
+  and at most one repair) and ChatGPT's nine PRs (workflow `wf_6f3eb589-b2a`, two reviews then the integrator); when
+  they finish, a lean QC, both links updated, logged, then stop. Paused: the promo trailer (part A stopped at the
+  4:57 PM PT restart, part B never started), and everything else not running (the house, the V&V lot, the Fable
+  queue). No new work until the owner says.
+
+- **2026-12-16 ~8:36 PM PT, pause everything.** Owner: "Pause everything". Stopped both running workflows (futuristic
+  Anaheim `wf_7a10b575-eca`, mid-retest after its repair round; ChatGPT integration `wf_6f3eb589-b2a`, mid-QC queue)
+  and their test processes; checkpointed all three local branches (neon, integration, trailer) and saved their
+  commits as patches with the workflow scripts in `control/paused-2026-12-16/`. v79 stays the live version. Nothing
+  runs until the owner says.
+
+- **2026-12-17 ~6:25 PM PT, the Sunday list.** Owner, with an iPhone screenshot of the menu
+  (`owner-refs/images/sunday-list-2026-12-17/`): "For Sundays take": a rising minimum speed at every Pursuit heat level;
+  the engine ("gas") quieter and the music louder; the Tempesta from loot only, rarity 3 of 4; pop-ups organized and
+  styled like the menu; better physics at high speed so max heat stays playable; Pursuit's pickups amplified so you
+  feel them; a Free Drive banner picture (Vega & Vinnie's, the neon buildings, the characters at Diamond Boulevard,
+  the OC Hypercar). Brief, proposed numbers and triage: `owner-refs/briefs/sunday-list-2026-12-20.md`. Nothing starts
+  before Sunday (the pause holds). Open: the Tempesta in cases conflicts with "never sell power" (gem cases, and
+  every case item buyable directly); options A/B/C in the brief, A recommended.
+
+- **2026-12-17 ~6:36 PM PT, Sunday list answers.** Owner: "Let's do 50, 75, 100, 125, 150 for heat levels" (Pursuit's
+  minimum speed, Heat 1 to 5). And: "Let's make it where you can open cases by earning gems through the game but that
+  car is only unlock able by cases which you can earn through gems". So the Tempesta drops only from cases (Epic) opened
+  with gems earned in play; bought gems never open that case (the ledger keeps earned and bought gems apart), so power
+  isn't sold. "Sundays tasks": still queued for Sunday. Brief updated (§1, §3).
+
+- **2026-12-17 ~6:39 PM PT, Tempesta with bought gems? (question, not yet decided).** Owner: "What if we make it
+  unlock able by gems you bought as well too ? Or what if we just have one gem systems and you can just buy more for
+  more loot boxes ?" Answered with the trade-offs and a middle path (any gems open the case, but a free guarantee
+  through earned gems in a stated play time, so paying only skips the wait, like the Founder Edition). Waiting on the
+  owner's pick; until then the ~6:36 PM PT answer (earned gems only) stands.
+
+- **2026-12-17 ~7:41 PM PT, the Tempesta: the middle route.** Owner: "Yea let's go the middle route then like you
+  suggested". Any gems, bought or earned, open the case that can drop the Tempesta (Epic, tier 3 of 4); every player is
+  guaranteed it free through play within a stated number of cases and hours of normal play, so paying only skips the
+  wait (like the Founder Edition). Before every open: the odds, the guarantee counter, the real-money cost and the most
+  it can take. Owners keep theirs; credits no longer buy it. Sunday sets the numbers (guarantee count, hours of play,
+  most it can cost); a Fable business-rule review of the change. Replaces the ~6:36 PM PT "earned gems only".
+
+- **2026-12-20 ~2:07 PM PT, go (Sunday).** Owner, after switching the session to Fable 5.2: "FABLE 5.2 OVERDRIVE OUR
+  TASKS!!!" The pause is lifted. Order: finish the futuristic Anaheim and ChatGPT's nine PRs (two builders at once),
+  merge, QC, update both links; then the Sunday list (`owner-refs/briefs/sunday-list-2026-12-20.md`), the promo trailer,
+  and the Fable queue.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

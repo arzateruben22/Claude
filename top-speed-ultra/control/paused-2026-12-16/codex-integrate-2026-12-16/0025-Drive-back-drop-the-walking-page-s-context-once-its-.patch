@@ -1,0 +1,41 @@
+From 0f8f560840f3b20cbbe4e324e171911486e55f3e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 03:06:00 +0000
+Subject: [PATCH 25/27] Drive back: drop the walking page's context once its
+ last frames are done
+
+forceContextLoss() waited for the GPU to finish the walking page's queued
+frames inside the first driving frame back. At Lot 57 Ultra on the suite's
+software GPU a pixel read timed just before the loss took 603 ms and the
+loss itself 21 ms, of a 667 ms frame. The scene's GPU objects are released
+first as before; now the drawing buffer shrinks to 1x1 at once and the
+context is dropped a second later.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0192s8Y6Rpx81cfM22doBd7V
+---
+ top-speed-ultra/src/onfoot/embed.ts | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/top-speed-ultra/src/onfoot/embed.ts b/top-speed-ultra/src/onfoot/embed.ts
+index 63b3dc23d..5baa494a0 100644
+--- a/top-speed-ultra/src/onfoot/embed.ts
++++ b/top-speed-ultra/src/onfoot/embed.ts
+@@ -91,7 +91,13 @@ export class Embed {
+     }
+     try { renderer.renderLists.dispose(); } catch { /* fine */ }
+     renderer.dispose();
+-    try { renderer.forceContextLoss(); } catch { /* fine */ }
++    // Dropping the context at once waited for the GPU to finish this page's last frames, inside the first driving
++    // frame back: 603 ms of the 667 ms frame at Lot 57 Ultra on the suite's software GPU, the loss itself 21 ms
++    // (a pixel read timed just before it, 2026-12-17). The scene's GPU objects are already released above, so the
++    // drawing buffer is all that is left: shrink it now, and drop the context once those frames are done.
++    const canvas = renderer.domElement;
++    try { canvas.width = canvas.height = 1; } catch { /* fine */ }
++    setTimeout(() => { try { renderer.forceContextLoss(); } catch { /* fine */ } }, 1000);
+   }
+ 
+   /** stop: the loop sees dead, main's cleanup releases, the tracked listeners come off */
+-- 
+2.43.0
+

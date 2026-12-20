@@ -1,0 +1,39 @@
+From a058e8ef594474ae90df8f6009ddbd45d51cebc1 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 02:42:39 +0000
+Subject: [PATCH 23/27] Park loop: --staged waits 3 s or 180 ticks parked,
+ whichever is longer
+
+Three seconds parked on a phone is about 180 browser ticks, each giving the
+hidden walking page a slice of warm-up. On the software GPU an Ultra tick
+takes 300 ms or more, so the old 3 s of wall time gave it six. The hand-off
+itself is measured exactly as before.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0192s8Y6Rpx81cfM22doBd7V
+---
+ top-speed-ultra/tests/anaheim-park.mjs | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/top-speed-ultra/tests/anaheim-park.mjs b/top-speed-ultra/tests/anaheim-park.mjs
+index 69e0a5fd1..789712636 100644
+--- a/top-speed-ultra/tests/anaheim-park.mjs
++++ b/top-speed-ultra/tests/anaheim-park.mjs
+@@ -149,7 +149,13 @@ async function visit(id, link, s, lane) {
+   console.log('Parked',id,quality,wide?1440:375);
+   // (2026-12-15) the walk is built ahead while parked (Game.stageVenue): --staged waits on the parked screen as a
+   // player does, so Get out takes the built-ahead path; without it Get out comes at once and builds at the door
+-  if (staged) await page.waitForFunction(() => window.__onfoot, null, { timeout: 600000 }).then(() => page.waitForTimeout(3000));
++  // (2026-12-17) Three seconds parked on a phone is about 180 browser ticks, each giving the hidden walking page a
++  // slice of warm-up (lot-warmup.ts). On the software GPU an Ultra tick takes 300 ms or more, so wait for whichever is
++  // longer: 3 s or 180 ticks. The hand-off itself is measured exactly as before.
++  if (staged) await page.waitForFunction(() => window.__onfoot, null, { timeout: 600000 }).then(() => Promise.all([
++    page.waitForTimeout(3000),
++    page.evaluate(async () => { for (let i = 0; i < 180; i++) await new Promise(requestAnimationFrame); }),
++  ]));
+   const parked = await page.evaluate(async () => {
+     const g = window.__game, t = window.parkCheck, n = g.frames;
+     while (g.frames === n) await new Promise(requestAnimationFrame);
+-- 
+2.43.0
+

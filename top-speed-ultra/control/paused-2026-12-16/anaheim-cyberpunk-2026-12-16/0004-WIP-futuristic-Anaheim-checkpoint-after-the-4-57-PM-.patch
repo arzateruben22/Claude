@@ -1,0 +1,104 @@
+From 29a857b3b7010703176f3ebdabd53c4362277313 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 00:59:51 +0000
+Subject: [PATCH 04/10] WIP: futuristic Anaheim, checkpoint after the 4:57 PM
+ PT restart (streak fade tuning)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0192s8Y6Rpx81cfM22doBd7V
+---
+ top-speed-ultra/src/game/anaheim/Blocks.ts | 12 +++++++++++-
+ top-speed-ultra/src/game/anaheim/Cyber.ts  | 19 +++++++++++++++++--
+ top-speed-ultra/src/game/anaheim/Neon.ts   |  2 +-
+ 3 files changed, 29 insertions(+), 4 deletions(-)
+
+diff --git a/top-speed-ultra/src/game/anaheim/Blocks.ts b/top-speed-ultra/src/game/anaheim/Blocks.ts
+index 6ae480a2f..360a124d0 100644
+--- a/top-speed-ultra/src/game/anaheim/Blocks.ts
++++ b/top-speed-ultra/src/game/anaheim/Blocks.ts
+@@ -10,7 +10,7 @@ import type { Batch } from './StreetMesh';
+ import { lot57 } from './Lot57';
+ import { key, Link, StreetGraph } from './StreetGraph';
+ import { clamp } from '../util';
+-import { blade, boardFor, cornerTube, crown, fasciaFor, lampBanner, litWindow, look, mastSleeve, sign as neonSign } from './Cyber';
++import { blade, boardFor, cornerTube, crown, fasciaFor, lampBanner, litWindow, look, mastSleeve, pylon, sign as neonSign } from './Cyber';
+ 
+ // The extract supplies footprint, orientation and height only. Materials, windows,
+ // canopies, the arena shell and the roadside planting are original and deterministic.
+@@ -440,6 +440,16 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners
+       }
+     }
+   }
++  // Futuristic Anaheim: neon pylon signs behind the walk of the wide streets, between the palms and lamps (every
++  // fourth gap), clear of other roads, driveways, footprints and the venues' own tiles.
++  if (p.lanes>=2 && id!==CLAUDINA && id!==key(-5141,-8388)) for (const side of road.twoWay ? [-1,1] : [1]) {
++    for (let s=26.5,i=0;s<p.len-26;s+=19,i++) {
++      if ((i+road.id+(side>0 ? 2 : 0))%4!==1) continue;
++      const q = p.at(s,side*(w+3.7));
++      if (key(q.x,q.z)!==id || !clear(graph,q.x,q.z,2.6,road) || drivewayAt(q.x,q.z,4.5) || nearBuilding(graph,id,q.x,q.z)) continue;
++      pylon(b,q.x,q.z,q.h,road.id*131+i*7+side,p.at(s,side*(w-0.6)));
++    }
++  }
+   // Landscaped medians on divided arterials. Stay inside the actual gap between
+   // opposing carriageways and leave the connectors open for turning traffic.
+   if (road.twoWay || p.lanes<2) return;
+diff --git a/top-speed-ultra/src/game/anaheim/Cyber.ts b/top-speed-ultra/src/game/anaheim/Cyber.ts
+index 44412095d..07d18d3e6 100644
+--- a/top-speed-ultra/src/game/anaheim/Cyber.ts
++++ b/top-speed-ultra/src/game/anaheim/Cyber.ts
+@@ -5,7 +5,7 @@
+ // own batch (vertex colour plus a light code in the spare paving coordinate: StreetMesh's Batch.code) or onto the
+ // sign list the district draws in one mesh (Neon.ts). No new draw call per building, no new light.
+ import type { Batch } from './StreetMesh';
+-import { NEON, BLADES, BLADE0, BOARD0, FASCIA0, artOf, type NeonSign, type Glint } from './Neon';
++import { NEON, BLADES, BOARDS, BLADE0, BOARD0, FASCIA0, artOf, type NeonSign, type Glint } from './Neon';
+ import { key, type Link } from './StreetGraph';
+ 
+ // Integer hash: the extract's seeds are positions, so neighbours' seeds are close; mixing keeps the neon colours
+@@ -196,7 +196,7 @@ export function gates(b:Batch, roads:Link[], id:number) {
+     const harbor = /Harbor Boulevard|State College Boulevard/.test(road.label), lincoln = /Lincoln Avenue/.test(road.label);
+     if (!harbor && !lincoln) continue;
+     const p = road.path();
+-    if (p.len < 110 || mix(road.id * 7 + 3) % 2) continue;
++    if (p.len < 110 || (lincoln && mix(road.id * 7 + 3) % 2)) continue;
+     const s = p.len / 2, q = p.sample(s);
+     if (key(q.x, q.z) !== id || (lincoln && q.z > -11871)) continue;
+     const half = road.width + 1.15, metal = 0x2b3139, h = q.h, ax = Math.sin(h), az = Math.cos(h);
+@@ -224,6 +224,21 @@ export function lampBanner(b:Batch, x:number, z:number, h:number, ox:number, oz:
+   sign(b.neon, b.glints, x + ox * 0.5, z + oz * 0.5, h, 5.1, 0.72, 2.3, cell, true, mix(n) % 1024, false);
+   b.glints.push({ x: kerb.x, z: kerb.z, colour: BLADES[i].colour, width: 0.45, reach: 20 });
+ }
++// A pylon sign behind the walk of a wide street (the tall roadside signs of the old motor-hotel strips, made our own):
++// a dark post to 6.4 m, a board and a name stacked on top, a neon cap and a neon stripe down the post, both faces
++// readable along the street; its streak falls on the kerb lane. (x, z) its foot, h the street's heading.
++export function pylon(b:Batch, x:number, z:number, h:number, n:number, kerb:{x:number;z:number}) {
++  const k = mix(n * 17 + 3), metal = 0x2b3139, name = FASCIA0 + SHOPS[k % SHOPS.length];
++  const colour = artOf(name).colour;
++  b.box(x, 3.2, z, 0.42, 6.4, 0.42, h, metal);
++  b.box(x, 3.3, z, 0.12, 5.8, 0.46, h, colour);
++  b.codeBox(1, k % 1024);
++  b.box(x, 9.47, z, 4.3, 0.1, 0.14, h, colour);
++  b.codeBox((k >>> 4) % 5 === 0 ? 2 : 1, k % 1024);
++  sign(b.neon, b.glints, x, z, h, 7.35, 3.4, 1.7, BOARD0 + (k >>> 3) % BOARDS.length, true, k, false);
++  sign(b.neon, b.glints, x, z, h, 8.86, 4.2, 1.05, name, true, k >>> 2, false);
++  b.glints.push({ x: kerb.x, z: kerb.z, colour, width: 0.5, reach: 22 });
++}
+ // A neon sleeve up a lamp's mast (2.9 to 7.1 m), in one colour per street, and its streak at the kerb.
+ const SLEEVES = [NEON.cyan, NEON.magenta, NEON.purple, NEON.ice, NEON.mint];
+ export function mastSleeve(b:Batch, x:number, z:number, h:number, road:number, kerb:{x:number;z:number}) {
+diff --git a/top-speed-ultra/src/game/anaheim/Neon.ts b/top-speed-ultra/src/game/anaheim/Neon.ts
+index 5594733e1..1fd1422a8 100644
+--- a/top-speed-ultra/src/game/anaheim/Neon.ts
++++ b/top-speed-ultra/src/game/anaheim/Neon.ts
+@@ -287,7 +287,7 @@ export class NeonSigns {
+           vec2 p = position.xz + side * corner.x * size.x * (1. - 0.35 * corner.y) + dir * (corner.y * len - 0.3);
+           vTint = tint; vCorner = corner; vLen = len; vSeed = fract(position.x * 0.137 + position.z * 0.071) * 6.28;
+           // Distance-faded: gone by 140 m, and eased out right under the eye.
+-          vFade = (1. - smoothstep(70., 140., dist)) * smoothstep(3., 10., dist);
++          vFade = (1. - smoothstep(70., 140., dist)) * smoothstep(7., 18., dist);
+           gl_Position = projectionMatrix * modelViewMatrix * vec4(p.x, position.y, p.y, 1.);
+         }`,
+       fragmentShader: `
+-- 
+2.43.0
+

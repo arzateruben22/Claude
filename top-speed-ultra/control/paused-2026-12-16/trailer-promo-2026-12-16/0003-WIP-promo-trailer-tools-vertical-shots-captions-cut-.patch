@@ -1,0 +1,693 @@
+From 8030ae4c9bdb1d29a3cc8c176730f2b1e8722c2e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 00:59:51 +0000
+Subject: [PATCH 3/3] WIP: promo trailer tools (vertical shots, captions, cut),
+ checkpoint after the 4:57 PM PT restart
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0192s8Y6Rpx81cfM22doBd7V
+---
+ top-speed-ultra/tools/trailer/capture.mjs     |  70 +++-
+ top-speed-ultra/tools/trailer/cut_promo.py    | 330 ++++++++++++++++++
+ .../tools/trailer/promo-captions.mjs          | 131 +++++++
+ top-speed-ultra/tools/trailer/shots.mjs       |  35 ++
+ 4 files changed, 555 insertions(+), 11 deletions(-)
+ create mode 100644 top-speed-ultra/tools/trailer/cut_promo.py
+ create mode 100644 top-speed-ultra/tools/trailer/promo-captions.mjs
+
+diff --git a/top-speed-ultra/tools/trailer/capture.mjs b/top-speed-ultra/tools/trailer/capture.mjs
+index cbc279ed0..afd5c4fda 100644
+--- a/top-speed-ultra/tools/trailer/capture.mjs
++++ b/top-speed-ultra/tools/trailer/capture.mjs
+@@ -16,7 +16,7 @@ import { chromium } from 'playwright';
+ import { mkdirSync, existsSync, writeFileSync } from 'node:fs';
+ import path from 'node:path';
+ import { pathToFileURL } from 'node:url';
+-import { SHOTS, UPDATE, V60_SHOTS, BAR } from './shots.mjs';
++import { SHOTS, UPDATE, V60_SHOTS, PROMO_SHOTS, BAR } from './shots.mjs';
+ import { DRIFT_SRC } from './drift.mjs';
+ 
+ const opt = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) ?? `=${d}`).split('=').slice(1).join('=');
+@@ -24,12 +24,15 @@ const REF = process.argv.includes('--ref');
+ const FPS = 30, MS = 1000 / FPS;
+ const GAME = path.join(path.resolve(opt('build', 'dist')), 'top-speed-ultra.html');
+ if (!existsSync(GAME)) { console.error(`No build at ${GAME}`); process.exit(2); }
+-const ALL = [...SHOTS, ...UPDATE, ...V60_SHOTS];
++const ALL = [...SHOTS, ...UPDATE, ...V60_SHOTS, ...PROMO_SHOTS];
+ const shot = ALL.find((s) => s.id === opt('shot', ''));
+ if (!shot) { console.error(`--shot= one of ${ALL.map((s) => s.id).join(', ')}`); process.exit(2); }
+ // a shot may render bigger than the frame and keep a 1920x1080 window of it (clip: [x, y, w, h] in the render's pixels):
+ // a longer lens from the same game camera, no resampling
++// (the promo, 2026-12-16: `dpr` renders the page at a phone's CSS size, W/dpr x H/dpr, with that device pixel ratio, so
++// the game lays out its phone UI and the screenshot is still W x H pixels; a clip is then in CSS pixels)
+ const [W, H] = opt('size', shot.size ?? '1920x1080').split('x').map(Number);
++const DPR = Number(opt('dpr', shot.dpr ?? 1));
+ const CLIP = shot.clip ? { x: shot.clip[0], y: shot.clip[1], width: shot.clip[2], height: shot.clip[3] } : undefined;
+ const OUT = path.resolve(opt('out', 'trailer-frames'));
+ const frames = shot.frames ?? Math.round(shot.bars * BAR * FPS);
+@@ -38,9 +41,9 @@ async function run(variant, dir) {
+   const s = { ...shot, ...(variant ?? {}) };
+   mkdirSync(dir, { recursive: true });
+   const browser = await chromium.launch({ executablePath: process.env.TRAILER_CHROME || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+-  const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, reducedMotion: 'no-preference' });
++  const ctx = await browser.newContext({ viewport: { width: Math.round(W / DPR), height: Math.round(H / DPR) }, deviceScaleFactor: DPR, reducedMotion: 'no-preference' });
+   await ctx.addInitScript(({ s }) => {
+-    const settings = { quality: s.quality, qualityChosen: true, adaptive: false, density: s.density ?? 'moderate', owner: true, look: 'ultra',
++    const settings = { quality: s.quality, qualityChosen: true, adaptive: false, density: s.density ?? 'moderate', owner: s.owner ?? true, look: 'ultra',
+       theme: 'dark', time: s.time, weather: s.weather ?? 'clear', start: s.start ?? 'I-405 North', exit: '', style: s.style ?? 'standard',
+       showFps: false, showPerf: false, showTouch: false, master: 0, music: 0 };
+     if (s.handling != null) settings.handling = s.handling;   // (S5: the Simulation end of Handling, traction control off, as a player drifting picks)
+@@ -66,6 +69,18 @@ async function run(variant, dir) {
+   if (s.onfoot) await page.waitForFunction(() => window.__onfoot?.ready, null, { timeout: 900000 });
+   else await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu'), null, { timeout: 240000 });
+   await page.waitForTimeout(1500);
++  // (the promo) a profile set up for the shot, on the game's own progress and profile objects, before anything starts:
++  // `progress` the miles and the longest Heat 5 chase (Founders' Road's two goals), `hyperEarned` the Hypercar earned
++  // there, so with owner mode off (`owner: false`) the car is the standard OC Hypercar a player earns, not the Founder
++  // Edition (no Glacier Silver, no Founder Ice lights); `car` the profile's car
++  if (s.setup) console.error('setup', JSON.stringify(await page.evaluate(({ u }) => {
++    const g = window.__game, pr = g.progress.s;
++    if (u.miles != null) pr.miles = u.miles;
++    if (u.chase != null) pr.hyper.chase = u.chase;
++    if (u.hyperEarned) pr.hyper.earnedAt = Date.now();
++    if (u.car) { g.profile.p.car = u.car; g.applyCarChoice(); }
++    return { car: g.carId, edition: g.hypercarEdition, founders: g.progress.founders().text };
++  }, { u: s.setup })));
+ 
+   if (s.onfoot) {
+     // on foot at a venue: the venue's own Ultra, its pose (Saturday 9 PM at the bar), the frame loop frozen so only
+@@ -91,6 +106,8 @@ async function run(variant, dir) {
+     }, { W, H });
+     await page.waitForFunction(() => { const g = window.__game; return g.rv?.compiled; }, null, { timeout: 240000 });
+   } else if (s.menu) {
++    // (the promo: `pick` clicks the menu's own controls first, as a player would, e.g. a car card in the strip)
++    for (const sel of s.pick ?? []) { await page.locator(sel).first().click(); await page.waitForTimeout(1200); }
+     await page.evaluate(({ s }) => { const g = window.__game; g.setPaused(true); window.__reseed(s.seed); g.fastForward(s.warm, {}, 31); g.cineShot = s.cine; g.cineT = 0; g.setPaused(false); }, { s });
+   } else {
+     // a drift shot reseeds before the run starts too, as drift-search.mjs does, so its traffic is the searched one
+@@ -99,6 +116,17 @@ async function run(variant, dir) {
+     else await page.getByRole('radio', { name: /Free Drive/ }).click();
+     await page.getByRole('button', { name: /^Start (run|pursuit)$/ }).click();
+     await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar'), null, { timeout: 240000 });
++    // (the promo: `place` puts the car on the freeway `before` metres short of an Anaheim exit ramp's junction, as the
++    // suite's street-prompt check does, in `lane` (-1: the outside lane, the exit's side) at `v` m/s; the roads and
++    // terrain round it are built (the game's prebuild) and the traffic refilled before the warm-up)
++    if (s.place) console.error('place', JSON.stringify(await page.evaluate(async ({ pl }) => {
++      const g = window.__game, ramp = g.net.paths[pl.ramp], j = ramp.inc.find((k) => k.to.main), m = j.to;
++      g.setPaused(true);
++      g.placeCar(m, Math.max(5, j.toS - pl.before), pl.lane < 0 ? m.lanes - 1 : pl.lane, pl.v);
++      await g.prebuild('', 0, 1); g.ev.loading(false);
++      g.traffic.fill(g.view());
++      return { main: m.label, lanes: m.lanes, s: Math.round(g.phys.s), junction: Math.round(j.toS) };
++    }, { pl: s.place })));
+     await page.evaluate(({ s, src }) => {
+       const g = window.__game, d = s.drift;
+       g.setPaused(true);
+@@ -125,10 +153,14 @@ async function run(variant, dir) {
+       // a film camera for Pursuit (s.film): the game's own frame, shot from behind the nearest patrol car with the
+       // player's car ahead of it, a long lens. Only the camera is placed; the drive, the patrol cars and the draw are the game's.
+       if (s.film) {
+-        const F = s.film, draw = g.draw.bind(g), V = g.camera.position.constructor, up = new V(0, 1, 0), M = new g.camera.matrix.constructor();
+-        let sx = null;
++        // (the promo: `film` may be a list of set-ups, each from its `from` recorded frame on: a cut between two camera
++        // positions within one drive, with no ease across the cut)
++        const films = Array.isArray(s.film) ? s.film : [s.film], draw = g.draw.bind(g), V = g.camera.position.constructor, up = new V(0, 1, 0), M = new g.camera.matrix.constructor();
++        let sx = null, F = films[0];
+         if (!s.hud) g.renderRearView = () => {};   // Pursuit's rear-view inset is part of the HUD: off with it
+         g.draw = (now, dt) => {
++          const k = films.reduce((a, x, i) => ((g.__frame ?? -1) >= (x.from ?? 0) ? i : a), 0);
++          if (films[k] !== F) { F = films[k]; sx = null; }
+           const P = g.phys, cops = g.traffic.cops.filter((c) => Math.hypot(c.x - P.x, c.z - P.z) < (F.within ?? 90));
+           cops.sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z));
+           const c = cops[0];
+@@ -149,7 +181,10 @@ async function run(variant, dir) {
+     }, { s, src: DRIFT_SRC });
+   }
+   if (s.onfoot) await page.addStyleTag({ content: (s.onfoot.hide ?? '#hud, .hud, .panel, .toast, #toast, #stick, #actions, #place, #credit, #fade, [data-passport]') + ' { display: none !important; }' });
+-  if (!s.hud) await page.addStyleTag({ content: '.hud, .tbar, .hud-assists, .toast, .toasts, [class*="toast"], .corner, .touch, .touch-hint, .touch-knob, .touch-rod, .touch-pedals, .asw-knob, .asw-track { display: none !important; }' });
++  // (the promo: `hide` replaces the list, e.g. to keep the street prompt and its toast while the rest of the HUD is off;
++  // `hideUi` hides menu parts as well)
++  if (!s.hud) await page.addStyleTag({ content: (s.hide ?? '.hud, .tbar, .hud-assists, .toast, .toasts, [class*="toast"], .corner, .touch, .touch-hint, .touch-knob, .touch-rod, .touch-pedals, .asw-knob, .asw-track') + ' { display: none !important; }' });
++  if (s.hideUi) await page.addStyleTag({ content: s.hideUi + ' { visibility: hidden !important; }' });
+   if (!s.onfoot) await page.evaluate(() => { window.__det(); const g = window.__game; if (g.__trailer && g.paused) g.setPaused(false); });
+   // preroll: a few frames so programs compile and streamed tiles land before the first recorded frame (the sim
+   // still advances; the warm-up already accounts for it)
+@@ -178,10 +213,20 @@ async function run(variant, dir) {
+     }, { o: s.onfoot, f });
+     else await page.evaluate(({ ms, f, s, n }) => {
+       const g = window.__game;
++      g.__frame = f;
+       if (s.reveal) g.revealHold(s.revealFrom + (f / n) * ((s.revealTo ?? 6.2) - s.revealFrom));
+       if (s.wake) g.car.wakeHold = s.wake.at + f / 30;
++      // (the promo: `tap` presses a HUD button with its own click at that frame, as a tap on it does; where it was on
++      // screen, in the frame's pixels, goes in capture.json for the cut's touch mark)
++      if (s.tap && f === s.tap.at) {
++        const el = document.querySelector(s.tap.sel), r = el?.getBoundingClientRect(), k = window.devicePixelRatio;
++        g.__tap = el ? { f, sel: s.tap.sel, text: el.innerText.replace(/\s+/g, ' '), box: [r.x * k, r.y * k, r.width * k, r.height * k].map(Math.round) } : { f, sel: s.tap.sel, missing: true };
++        el?.click();
++      }
+       window.__tick(ms);
+-      if (!s.reveal) g.__log.rows.push({ f, mph: Math.round(Math.abs(g.stats.v) * 2.237), hit: g.collisions - g.__log.c0, flare: !!g.env?.flare?.visible, wake: s.wake ? +g.car.wakeHold.toFixed(2) : undefined });
++      if (!s.reveal) g.__log.rows.push({ f, mph: Math.round(Math.abs(g.stats.v) * 2.237), hit: g.collisions - g.__log.c0, flare: !!g.env?.flare?.visible, wake: s.wake ? +g.car.wakeHold.toFixed(2) : undefined,
++        ...(s.promo ? { road: g.path?.label || 'ramp', city: g.inAnaheim, heat: g.pur?.on ? g.pur.heat : undefined, cops: g.pur?.on ? g.traffic.cops.length : undefined, over: g.over || undefined,
++          prompt: document.querySelector('.street-prompt')?.innerText.replace(/\s+/g, ' ') || undefined, film: g.__film?.cop } : {}) });
+       const st = g.__trailer;
+       if (s.drift && st) {
+         const p = g.phys, q = g.path;
+@@ -203,11 +248,14 @@ async function run(variant, dir) {
+     const R = g.__log?.rows ?? [];
+     const log = R.length ? { mph: [Math.min(...R.map((r) => r.mph)), Math.max(...R.map((r) => r.mph))], collisions: R[R.length - 1].hit,
+       firstHit: R.find((r) => r.hit > 0)?.f ?? null, flareFrames: R.filter((r) => r.flare).map((r) => r.f), wake: R[0].wake !== undefined ? [R[0].wake, R[R.length - 1].wake] : undefined } : undefined;
+-    return { road: g.stats.path, mph: Math.round(Math.abs(g.stats.v) * 2.237), traffic: g.stats.traffic, drift, log };
++    // (the promo: every recorded frame's road, the streets, the heat and the patrol cars, the prompt, and the tap)
++    const trace = R.length && R[0].road !== undefined ? R.map(({ f, mph, hit, road, city, heat, cops, over, prompt, film }) => ({ f, mph, hit, road, city, heat, cops, over, prompt, film })) : undefined;
++    return { road: g.stats.path, mph: Math.round(Math.abs(g.stats.v) * 2.237), traffic: g.stats.traffic, drift, log, tap: g.__tap, trace };
+   });
+   await browser.close();
+-  if (!REF) writeFileSync(path.join(dir, 'capture.json'), JSON.stringify({ shot: s.id, seed: s.seed, frames: done, size: `${W}x${H}`, clip: shot.clip, ...st, errors }, null, 1));
+-  return { dir, frames: done, ...st, errors };
++  if (!REF) writeFileSync(path.join(dir, 'capture.json'), JSON.stringify({ shot: s.id, seed: s.seed, frames: done, size: `${W}x${H}`, dpr: DPR, clip: shot.clip, ...st, errors }, null, 1));
++  const { trace, ...brief } = st;
++  return { dir, frames: done, ...brief, errors };
+ }
+ 
+ const res = [await run(null, shot.twin ? path.join(OUT, shot.id, 'ultra') : path.join(OUT, shot.id))];
+diff --git a/top-speed-ultra/tools/trailer/cut_promo.py b/top-speed-ultra/tools/trailer/cut_promo.py
+new file mode 100644
+index 000000000..30501bd7e
+--- /dev/null
++++ b/top-speed-ultra/tools/trailer/cut_promo.py
+@@ -0,0 +1,330 @@
++"""The promo trailer's cut (control/trailer-promo-2026-12-16/PLAN.md): vertical, 1080x1920, 30 fps, 28.000 s (840
++frames), every cut on a 0.5 s mark of the owner's ElevenLabs score (its beats; the break at 16.015 s, the hit at
++17.99 s), his narrator's lines where they fit, the captions from promo-captions.mjs. A shot whose frames are not there
++yet (part B) is a dark card with its name, so the cut runs before every shot exists.
++
++    python3 tools/trailer/cut_promo.py --frames=<capture.mjs out dir> --captions=<promo-captions.mjs out dir>
++        --score=owner-refs/audio/trailer-2026-12-14/elevenlabs-score-2026-12-14.mp3
++        --voice=owner-refs/audio/trailer-2026-12-14/elevenlabs-narrator-2026-12-14.mp3
++        --endcard=control/trailer-v60-2026-12-14/oc-ultra-trailer-v60.mp4
++        --out=<file.mp4> --work=<scratch dir> [--sheet=<contact sheet.jpg>] [--from=p3-exit:0,p3-exit@b:210]
++
++--from moves where a shot's frames start (shot:first capture frame; shot@b for shot 3's second piece). The end card is
++the owner's own, from the v60 trailer's frames 600-749 (his card, its fade up and light sweep, then his last frame
++held): the logo and its TOP SPEED line are lifted off his background and set on the same background stretched to 9:16;
++his small "COMING SOON / Google Play / App Store" lines are left out, and caption 12 says COMING SOON in their place.
++"""
++import argparse, json, os, subprocess, wave
++import numpy as np
++from PIL import Image, ImageDraw, ImageFont
++
++FPS, W, H, N = 30, 1080, 1920, 840
++FF = 'ffmpeg'
++ap = argparse.ArgumentParser()
++ap.add_argument('--frames', required=True); ap.add_argument('--captions', required=True)
++ap.add_argument('--score', required=True); ap.add_argument('--voice', required=True); ap.add_argument('--endcard', required=True)
++ap.add_argument('--out', required=True); ap.add_argument('--work', required=True); ap.add_argument('--sheet', default='')
++ap.add_argument('--from', dest='src', default='')
++a = ap.parse_args()
++os.makedirs(a.work, exist_ok=True)
++SRC = dict((k, int(v)) for k, v in (x.split(':') for x in a.src.split(',') if x))
++FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
++
++# ---------------------------------------------------------------------------------------------------- the timeline
++# (slot, shot id, first frame of the cut, frames, first capture frame, what it is). Shot 3 is two pieces of one drive:
++# the prompt and the tap, then the car taking the exit; shot 10 is two shots (the car on the hit, then the panel).
++SEGS = [
++    (1, 'p1-neon-hook', 0, 60, 0, 'HOOK: the futuristic Anaheim at night, wet neon street, chase cam'),
++    (2, 'p2-405', 60, 60, 0, 'The Real 405 by day, the Rossini GT from the drone'),
++    (3, 'p3-exit', 120, 33, 0, 'The exit prompt and the tap'),
++    (3, 'p3-exit@b', 153, 27, 0, 'Taking the exit'),
++    (4, 'p4-anaheim', 180, 60, 0, 'Neon Anaheim by day and dusk: buildings and signs'),
++    (5, 'p5-lot', 240, 60, 0, "One drive into Vega & Vinnie's lot: no cut, no loading"),
++    (6, 'p6-walkin', 300, 45, 0, 'On foot: walking in'),
++    (7, 'p7-locals', 345, 45, 0, 'A talking pair turns: "Hey, what\'s up dude!"'),
++    (8, 'p8-oneguy', 390, 45, 0, 'The party guest dancing up to people'),
++    (9, 'p9-pursuit', 435, 105, 0, 'Pursuit at Heat 5: the film camera, two angles'),
++    (10, 'p10a-hypercar', 540, 30, 0, 'The OC Hypercar a player earns, on the hit'),
++    (10, 'p10b-founders', 570, 45, 0, "Founders' Road in Goals and passport"),
++    (11, 'p11-retro-ultra', 615, 60, 0, 'Retro or Ultra: the same drive, split'),
++    (12, 'p12-end', 675, 165, 0, "The owner's end card, 9:16"),
++]
++PART_B = {'p1-neon-hook', 'p4-anaheim', 'p5-lot', 'p6-walkin', 'p7-locals', 'p8-oneguy'}
++# a slow push-in on a still UI shot: (zoom at its first frame, at its last, the point it closes on, x and y in the frame)
++PUSH = {'p10b-founders': (1.0, 1.07, (540, 700))}
++# the captions: slot -> (first frame, last frame) they are up (in over 5 frames from 2 frames after the cut, out over 4)
++CAPS = {}
++for slot, sid, f0, n, _, _ in SEGS:
++    lo, hi = CAPS.get(slot, (f0, f0 + n - 1)); CAPS[slot] = (min(lo, f0), max(hi, f0 + n - 1))
++CAPS[12] = (690, 812)          # the end card's words: in once his logo is up, out with the fade to black
++FADE_OUT = (810, 839)          # the picture to black over the last second
++# the narrator's lines: (source start, source end, where it lands), seconds; the take's six phrases as narrate.py
++# slices them, five of them here
++LINES = [
++    (3.14, 5.64, 0.25),    # This... is Orange County.          over the hook, into the Real 405
++    (9.49, 12.37, 9.10),   # Then park it... and walk right in.  "Then park it" as the car pulls into the lot, "and walk right in" on foot
++    (5.76, 9.36, 14.50),   # Push it too far... and they will come for you.   "and they will come for you" in the break (16.06-17.88), before the hit
++    (12.42, 14.97, 20.55), # Six cars. One coast.               over Retro or Ultra
++    (15.03, 17.70, 23.30), # OC Ultra. Coming soon.             over the end card
++]
++
++def ramp(f, i0, i1, o0, o1):
++    if f < i0 or f > o1: return 0.0
++    if f < i1: return (f - i0) / (i1 - i0)
++    if f > o0: return (o1 - f) / (o1 - o0)
++    return 1.0
++
++def ease(k): k = min(1.0, max(0.0, k)); return k * k * (3 - 2 * k)
++
++# ------------------------------------------------------------------------------------------------------ the frames
++def shot_dir(sid):
++    base = sid.split('@')[0]
++    return os.path.join(a.frames, base)
++
++def frame_path(sid, i, sub=''):
++    return os.path.join(shot_dir(sid), sub, f'f{i:04d}.jpg')
++
++def have(sid, sub=''):
++    return os.path.exists(frame_path(sid, SRC.get(sid, 0), sub))
++
++def load(sid, i, sub=''):
++    p = frame_path(sid, i, sub)
++    if not os.path.exists(p):   # past the capture's end: its last frame held
++        d = os.path.join(shot_dir(sid), sub); last = sorted(x for x in os.listdir(d) if x.endswith('.jpg'))[-1]; p = os.path.join(d, last)
++    im = Image.open(p).convert('RGB')
++    return im if im.size == (W, H) else im.resize((W, H), Image.LANCZOS)
++
++def placeholder(slot, sid, what):
++    im = Image.new('RGB', (W, H), (3, 9, 21)); d = ImageDraw.Draw(im)
++    big, mid, small = ImageFont.truetype(FONT, 160), ImageFont.truetype(FONT, 44), ImageFont.truetype(FONT, 34)
++    d.rectangle([72, 700, 80, 1180], fill=(64, 140, 255))
++    d.text((110, 690), f'{slot:02d}', font=big, fill=(139, 214, 255))
++    d.text((110, 880), sid, font=mid, fill=(246, 251, 255))
++    y = 950
++    words, line = what.split(), ''
++    for w_ in words:
++        t = (line + ' ' + w_).strip()
++        if d.textlength(t, font=small) > 800: d.text((110, y), line, font=small, fill=(221, 233, 243)); y += 46; line = w_
++        else: line = t
++    if line: d.text((110, y), line, font=small, fill=(221, 233, 243)); y += 46
++    d.text((110, y + 30), 'PART B: after the futuristic Anaheim lands' if sid in PART_B else 'not captured yet', font=small, fill=(255, 189, 61))
++    return im
++
++# the tap's mark on the exit prompt (an edit graphic): where capture.mjs pressed the button, in the frame's pixels
++TAP = None
++cj = os.path.join(shot_dir('p3-exit'), 'capture.json')
++if os.path.exists(cj):
++    t = json.load(open(cj)).get('tap')
++    if t and not t.get('missing'): TAP = t
++
++def tap_mark(img, k):
++    """a touch: a soft white dot that presses in, and a ring that opens out (k: frames since the tap)"""
++    if TAP is None or k < -2 or k > 14: return img
++    x, y, w, h = TAP['box']; cx, cy = x + w * 0.62, y + h * 0.5
++    ov = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(ov)
++    if k <= 6:
++        r = 46 - 4 * max(0, k); al = int(150 * (1 - max(0, k - 2) / 5))
++        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(255, 255, 255, max(0, al)))
++    if k >= 0:
++        r = 40 + 9 * k; al = int(200 * (1 - k / 14))
++        d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=(139, 214, 255, max(0, al)), width=6)
++    out = img.convert('RGBA'); out.alpha_composite(ov); return out.convert('RGB')
++
++def pushed(im, sid, k):
++    z0, z1, (px, py) = PUSH[sid]; z = z0 + (z1 - z0) * ease(k)
++    w, h = W / z, H / z; x = min(max(px - w / 2, 0), W - w); y = min(max(py - h / 2, 0), H - h)
++    return im.resize((W, H), Image.LANCZOS, box=(x, y, x + w, y + h))
++
++def split(retro, ultra, k):
++    """Retro or Ultra: Ultra on the right of a line that sweeps in from the right edge to the middle over 0.4 s, then holds"""
++    x = int(round(W - (W - W // 2) * ease(k / 12)))
++    out = np.asarray(retro).copy(); u = np.asarray(ultra); out[:, x:] = u[:, x:]
++    img = Image.fromarray(out)
++    if x < W:
++        ov = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(ov)
++        for g, al in ((14, 40), (8, 70), (3, 255)):
++            d.rectangle([x - g, 0, x + g, H], fill=(139, 214, 255, al) if g > 3 else (246, 251, 255, al))
++        img = img.convert('RGBA'); img.alpha_composite(ov); img = img.convert('RGB')
++    return img
++
++# ---------------------------------------------------------------------------------------------- the owner's end card
++class EndCard:
++    """his card's 150 frames (the v60 trailer's 600-749, from 20.0 s), re-set at 9:16. A clean plate of his background:
++    his last frame with his words filled in from the pixels round them (a Coons patch: his background is a smooth
++    gradient), stretched to the tall frame (his vignette becomes a tall one). His logo and its TOP SPEED line: each frame
++    minus the clean plate at the card's own fade level, set in the safe area's middle, 840 px wide. His COMING SOON and
++    store lines are filled in and left out. Frames are read one at a time from a decoder."""
++    def __init__(self, path):
++        self.path = path
++        last = self.decode(24.95, 1)[0].astype(np.float32)
++        lum = last.mean(axis=2)
++        smooth = np.asarray(Image.fromarray(np.clip(lum, 0, 255).astype(np.uint8)).resize((240, 135), Image.BOX).resize((1920, 1080), Image.BILINEAR), np.float32)
++        ink = np.abs(lum - smooth) > 6
++        rows = np.unique(np.where(ink)[0])
++        # the logo block: the ink above the widest gap in the ink's rows (the gap before his COMING SOON line); the rest below it
++        gaps = np.diff(rows); cut = int(rows[int(np.argmax(gaps))]) if len(gaps) else int(rows[-1])
++        def bbox(m, pad):
++            ys, xs = np.where(m)
++            return (int(max(1, xs.min() - pad)), int(max(1, ys.min() - pad)), int(min(1919, xs.max() + pad + 1)), int(min(1079, ys.max() + pad + 1)))
++        top = ink & (np.arange(1080)[:, None] <= cut); rest = ink & (np.arange(1080)[:, None] > cut)
++        self.box = bbox(top, 24)
++        clean = last.copy()
++        for b in [self.box] + ([bbox(rest, 16)] if rest.any() else []):
++            self.coons(clean, b)
++        self.clean = clean
++        self.bg9 = np.asarray(Image.fromarray(np.clip(clean + 0.5, 0, 255).astype(np.uint8)).resize((W, H), Image.BICUBIC), np.float32)
++        x0, y0, x1, y1 = self.box; bw, bh = x1 - x0, y1 - y0
++        self.tw = 840; self.th = int(round(bh * self.tw / bw)); cx, cy = 504, 820
++        self.tx, self.ty = int(cx - self.tw / 2), int(cy - self.th / 2)
++        fy = np.minimum(1, np.minimum(np.arange(bh) + 1, bh - np.arange(bh)) / 12)[:, None]
++        fx = np.minimum(1, np.minimum(np.arange(bw) + 1, bw - np.arange(bw)) / 12)[None, :]
++        self.feather = (fy * fx)[..., None]
++        dil = np.asarray(Image.fromarray((ink * 255).astype(np.uint8)).resize((480, 270), Image.BOX).resize((1920, 1080), Image.BILINEAR)) > 0
++        self.samp = (~dil)[::4, ::4]; self.bgmean = clean[::4, ::4][self.samp].mean()
++        # inside the logo's box his background is not quite the patch (a faint plate behind the logo): each frame's own
++        # background there is estimated from its pixels off the words (24 px cells, the words masked out) and taken off
++        x0, y0, x1, y1 = self.box
++        ib = np.abs(last[y0:y1, x0:x1] - clean[y0:y1, x0:x1]).max(axis=2) > 5   # the words, filled (a big letter's inside too)
++        self.offink = ~(np.asarray(Image.fromarray((ib * 255).astype(np.uint8)).filter(__import__('PIL.ImageFilter', fromlist=['MaxFilter']).MaxFilter(9))) > 0)
++        self.dec = None; self.held = None; self.n = 0
++    @staticmethod
++    def coons(img, b):
++        """fill box b (x0, y0, x1, y1) of img from the rows and columns just outside it (smoothed): a Coons patch"""
++        x0, y0, x1, y1 = b; h, w = y1 - y0, x1 - x0
++        def sm(a_, n=15):
++            k = np.ones(n) / n; return np.stack([np.convolve(np.pad(a_[:, c], n // 2, mode='edge'), k, 'valid') for c in range(3)], 1)
++        T, B = sm(img[y0 - 1, x0:x1]), sm(img[y1, x0:x1]); L, R = sm(img[y0:y1, x0 - 1]), sm(img[y0:y1, x1])
++        v = (np.arange(h) / max(1, h - 1))[:, None, None]; u = (np.arange(w) / max(1, w - 1))[None, :, None]
++        c00, c10, c01, c11 = img[y0 - 1, x0 - 1], img[y0 - 1, x1], img[y1, x0 - 1], img[y1, x1]
++        img[y0:y1, x0:x1] = ((1 - v) * T[None] + v * B[None] + (1 - u) * L[:, None] + u * R[:, None]
++            - ((1 - u) * (1 - v) * c00 + u * (1 - v) * c10 + (1 - u) * v * c01 + u * v * c11))
++    def decode(self, at, n):
++        raw = subprocess.run([FF, '-v', 'error', '-ss', str(at), '-i', self.path, '-frames:v', str(n), '-vf',
++            'scale=in_color_matrix=bt709:in_range=tv:out_range=full:flags=accurate_rnd+full_chroma_int,format=rgb24', '-f', 'rawvideo', '-'],
++            capture_output=True, check=True).stdout
++        return np.frombuffer(raw, dtype=np.uint8).reshape(-1, 1080, 1920, 3)
++    def frame(self):
++        """the next of his 150 frames re-set at 9:16 (then his last, held)"""
++        if self.n >= 150 and self.held is not None: return self.held
++        if self.dec is None:
++            self.dec = subprocess.Popen([FF, '-v', 'error', '-ss', '20.0', '-i', self.path, '-frames:v', '150', '-vf',
++                'scale=in_color_matrix=bt709:in_range=tv:out_range=full:flags=accurate_rnd+full_chroma_int,format=rgb24', '-f', 'rawvideo', '-'], stdout=subprocess.PIPE)
++        raw = self.dec.stdout.read(1920 * 1080 * 3); self.n += 1
++        if len(raw) < 1920 * 1080 * 3: self.n = 150; return self.held
++        f = np.frombuffer(raw, dtype=np.uint8).reshape(1080, 1920, 3).astype(np.float32)
++        k = float(np.clip(f[::4, ::4][self.samp].mean() / max(1.0, self.bgmean), 0, 1.2))   # his fade up, as a level
++        x0, y0, x1, y1 = self.box
++        delta = (f[y0:y1, x0:x1] - self.local_bg(f[y0:y1, x0:x1])) * self.feather
++        d = np.asarray(Image.fromarray(np.clip(delta + 128, 0, 255).astype(np.uint8)).resize((self.tw, self.th), Image.LANCZOS), np.float32) - 128
++        o = k * self.bg9; o[self.ty:self.ty + self.th, self.tx:self.tx + self.tw] += d
++        self.held = Image.fromarray(np.clip(o + 0.5, 0, 255).astype(np.uint8))
++        return self.held
++    def local_bg(self, fb, c=24):
++        """the frame's own background under the box: the mean of its pixels off the words in c-px cells, empty cells
++        filled from their neighbours, smoothly upsampled"""
++        h, w = fb.shape[:2]; gh, gw = (h + c - 1) // c, (w + c - 1) // c
++        pad = np.zeros((gh * c, gw * c, 3), np.float32); pad[:h, :w] = fb
++        mk = np.zeros((gh * c, gw * c), np.float32); mk[:h, :w] = self.offink
++        S = (pad * mk[..., None]).reshape(gh, c, gw, c, 3).sum((1, 3)); C = mk.reshape(gh, c, gw, c).sum((1, 3))
++        g = np.where(C[..., None] > c * 2, S / np.maximum(C, 1)[..., None], np.nan)
++        for _ in range(40):
++            if not np.isnan(g).any(): break
++            p_ = np.pad(g, ((1, 1), (1, 1), (0, 0)), mode='edge'); nb = np.stack([p_[:-2, 1:-1], p_[2:, 1:-1], p_[1:-1, :-2], p_[1:-1, 2:]])
++            g = np.where(np.isnan(g), np.nanmean(nb, 0), g)
++        g = np.nan_to_num(g, nan=float(np.nanmean(g)) if not np.isnan(g).all() else 0.0)
++        up = np.stack([np.asarray(Image.fromarray(g[..., ch].astype(np.float32), mode='F').resize((gw * c, gh * c), Image.BILINEAR)) for ch in range(3)], 2)
++        return up[:h, :w]
++    def info(self): return {'box16': self.box, 'box9': [self.tx, self.ty, self.tx + self.tw, self.ty + self.th]}
++
++# ----------------------------------------------------------------------------------------------------- the picture
++caps = {}
++for slot in CAPS:
++    p = os.path.join(a.captions, f'cap-{slot:02d}.png')
++    if os.path.exists(p): caps[slot] = np.asarray(Image.open(p).convert('RGBA'), dtype=np.float32) / 255
++
++END = EndCard(a.endcard)
++report = {'shots': [], 'missing': []}
++for slot, sid, f0, n, s0, what in SEGS:
++    if sid == 'p12-end': report['shots'].append({'slot': slot, 'shot': sid, 'frames': [f0, f0 + n - 1], 'source': 'v60 trailer 600-749, last held', **END.info()}); continue
++    sub = 'ultra' if sid == 'p11-retro-ultra' else ''
++    ok = have(sid, sub) and (sid != 'p11-retro-ultra' or have(sid, 'retro'))
++    report['shots' if ok else 'missing'].append({'slot': slot, 'shot': sid, 'frames': [f0, f0 + n - 1], 'from': SRC.get(sid, s0)})
++
++enc = subprocess.Popen([FF, '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
++    '-vf', 'scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p',
++    '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow', '-crf', '18', '-colorspace', 'bt709', '-color_primaries', 'bt709',
++    '-color_trc', 'bt709', os.path.join(a.work, 'picture.mp4')], stdin=subprocess.PIPE)
++thumbs = []
++for f in range(N):
++    seg = next(s for s in SEGS if s[2] <= f < s[2] + s[3])
++    slot, sid, f0, n, s0, what = seg
++    k = f - f0; src = SRC.get(sid, s0) + k
++    if sid == 'p12-end':
++        img = END.frame()
++    elif sid == 'p11-retro-ultra' and have(sid, 'ultra') and have(sid, 'retro'):
++        img = split(load(sid, src, 'retro'), load(sid, src, 'ultra'), k)
++    elif have(sid):
++        img = load(sid, src)
++        if sid in PUSH: img = pushed(img, sid, k / max(1, n - 1))
++        if sid.startswith('p3-exit') and TAP is not None and '@' not in sid: img = tap_mark(img, src - TAP['f'])
++    else:
++        img = placeholder(slot, sid.split('@')[0], what)
++    arr = np.asarray(img, dtype=np.float32)
++    if slot in caps:
++        c0, c1 = CAPS[slot]
++        al = ramp(f, c0 + 2, c0 + 7, c1 - 4, c1)
++        if al > 0:
++            cap = caps[slot]; dy = int(round(28 * (1 - ease((f - c0 - 2) / 5)))) if f < c0 + 7 else 0
++            if dy: cap = np.roll(cap, dy, axis=0); cap[:dy] = 0
++            A = cap[..., 3:4] * al
++            arr = arr * (1 - A) + cap[..., :3] * 255 * A
++    fo = ramp(f, -1, 0, FADE_OUT[0], FADE_OUT[1]) if f >= FADE_OUT[0] else 1.0
++    arr = np.clip(arr * fo + 0.5, 0, 255).astype(np.uint8)
++    enc.stdin.write(np.ascontiguousarray(arr).tobytes())
++    if f % 15 == 0: thumbs.append((f, Image.fromarray(arr).resize((180, 320), Image.LANCZOS)))
++enc.stdin.close(); assert enc.wait() == 0
++
++# -------------------------------------------------------------------------------------------------------- the sound
++SR = 48000
++x = np.frombuffer(subprocess.run([FF, '-v', 'error', '-i', a.voice, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, dtype=np.float32)
++vo = np.zeros(int(N / FPS * SR), dtype=np.float32)
++for s0, s1, at in LINES:
++    seg = x[int(s0 * SR):int(s1 * SR)].copy(); e = int(0.02 * SR)
++    seg[:e] *= np.linspace(0, 1, e); seg[-e:] *= np.linspace(1, 0, e)
++    i = int(at * SR); vo[i:i + len(seg)] += seg
++VOICE = os.path.join(a.work, 'voice.wav')
++with wave.open(VOICE, 'wb') as w:
++    w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(np.stack([vo, vo], 1), -1, 1) * 32767).astype('<i2').tobytes())
++# the mix, as the v60 narrated cut: the voice (high-pass, light compression, a short room) over the score ducked under it,
++# plus an unducked copy of the score that lifts its quiet open (+15 dB over 0-4 s easing to 0 by 9 s, a further +20 dB
++# over 0-0.6 s easing to 0 by 2 s); the music out over 26.5-28.0 s
++boost = "pow(10,(if(lt(t,4),15,if(lt(t,9),15*(9-t)/5,0))+if(lt(t,0.6),20,if(lt(t,2),20*(2-t)/1.4,0)))/20)-1"
++graph = (f"[0:a]atrim=0:{N / FPS},asetpts=N/SR/TB,aresample={SR},aformat=channel_layouts=stereo,asplit=2[m][mb];"
++    f"[1:a]aresample={SR},highpass=f=70,acompressor=threshold=0.1:ratio=3:attack=5:release=120,aecho=0.8:0.5:35:0.12,asplit=2[v][vs];"
++    f"[m][vs]sidechaincompress=threshold=0.03:ratio=4:attack=20:release=300[md];"
++    f"[mb]volume='{boost}':eval=frame[mx];"
++    f"[md][mx][v]amix=inputs=3:normalize=0,afade=t=out:st=26.5:d=1.5[mix]")
++MIX = os.path.join(a.work, 'mix.wav')
++subprocess.run([FF, '-v', 'error', '-y', '-i', a.score, '-i', VOICE, '-filter_complex', graph, '-map', '[mix]', '-c:a', 'pcm_s16le', MIX], check=True)
++meas = subprocess.run([FF, '-hide_banner', '-i', MIX, '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json', '-f', 'null', '-'], capture_output=True, text=True).stderr
++m = json.loads(meas[meas.rindex('{'):meas.rindex('}') + 1])
++norm = (f"loudnorm=I=-14:TP=-1.5:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}"
++    f":measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
++subprocess.run([FF, '-v', 'error', '-y', '-i', os.path.join(a.work, 'picture.mp4'), '-i', MIX, '-map', '0:v', '-map', '1:a', '-c:v', 'copy',
++    '-af', norm + f',aresample={SR}', '-c:a', 'aac', '-b:a', '256k', '-ar', str(SR), '-t', f'{N / FPS}', '-movflags', '+faststart', a.out], check=True)
++fin = subprocess.run([FF, '-hide_banner', '-i', a.out, '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json', '-f', 'null', '-'], capture_output=True, text=True).stderr
++fm = json.loads(fin[fin.rindex('{'):fin.rindex('}') + 1])
++report['loudness'] = {'integrated': fm['input_i'], 'true_peak': fm['input_tp']}
++report['voice'] = [(round(at, 2), round(at + s1 - s0, 2)) for s0, s1, at in LINES]
++
++# ------------------------------------------------------------------------------------------ the contact sheet (2 fps)
++if a.sheet:
++    cols = 8; rows = (len(thumbs) + cols - 1) // cols
++    sh = Image.new('RGB', (cols * 180, rows * 340), (12, 12, 14)); d = ImageDraw.Draw(sh); fnt = ImageFont.truetype(FONT, 14)
++    for i, (f, t) in enumerate(thumbs):
++        x0, y0 = (i % cols) * 180, (i // cols) * 340
++        sh.paste(t, (x0, y0)); d.text((x0 + 4, y0 + 322), f'{f / FPS:5.1f} s  f{f}', font=fnt, fill=(220, 220, 220))
++    sh.save(a.sheet, quality=88)
++json.dump(report, open(os.path.join(a.work, 'cut.json'), 'w'), indent=1)
++print(json.dumps(report, indent=1))
++print('wrote', a.out)
+diff --git a/top-speed-ultra/tools/trailer/promo-captions.mjs b/top-speed-ultra/tools/trailer/promo-captions.mjs
+new file mode 100644
+index 000000000..280b9dc3f
+--- /dev/null
++++ b/top-speed-ultra/tools/trailer/promo-captions.mjs
+@@ -0,0 +1,131 @@
++// The promo trailer's captions (control/trailer-promo-2026-12-16/PLAN.md, "Captions"): one transparent 1080x1920 PNG
++// per shot, big and bold for a phone, in the game's Ultra tokens (PROJECT_OC_STYLE_GUIDE.md: #030915 / #DDE9F3 /
++// #8BD6FF / #408CFF / #F6FBFF) and the v60 lower thirds' fonts: Big Shoulders Display 900 (the game's --f-display,
++// skewed as the game's own titles are) for the words, DejaVu Sans Bold, widely tracked, for a sub-line or a label.
++//   node tools/trailer/promo-captions.mjs --out=<dir> [--fonts=<dir with bsd900.ttf>] [--sheet]
++// Writes <out>/cap-01.png ... cap-12.png (the names cut_promo.py reads) and, with --sheet, cap-sheet.jpg: every caption
++// over a mid-grey frame with the 9:16 safe area drawn, to check by eye.
++// The safe area: everything inside x 64-944, y 200-1520 of the frame, clear of the bottom 20 % (y over 1536) and the
++// right 12 % (x over 950) where TikTok, Reels and Shorts draw their buttons and text, and of the top bar. The script
++// measures every caption's box in the page and fails if any of it is outside.
++// Without --fonts (or without bsd900.ttf there) Big Shoulders Display comes from Google Fonts, as the game loads it.
++import { chromium } from 'playwright';
++import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
++import path from 'node:path';
++import { pathToFileURL } from 'node:url';
++
++const opt = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) ?? `=${d}`).split('=').slice(1).join('=');
++const OUT = path.resolve(opt('out', '.')), FONTS = opt('fonts', '') && path.resolve(opt('fonts', ''));
++mkdirSync(OUT, { recursive: true });
++export const W = 1080, H = 1920;
++export const SAFE = { x0: 64, x1: 944, y0: 200, y1: 1520 };
++
++// at: 'top' (the plate's top at y 300, over the sky), 'low' (its bottom at y 1480, for the UI shot) or 'end' (the end
++// card: no plate, centred on the safe area's middle). lines: the headline, one or two lines (the second in #8BD6FF);
++// sub: a tracked sub-line under it. labels: the Retro / Ultra split's two tags.
++export const CAPTIONS = [
++  { n: 1, at: 'top', lines: ['Orange County.', 'But neon.'] },
++  { n: 2, at: 'top', lines: ['Real OC', 'freeways'] },
++  { n: 3, at: 'top', lines: ['Exit straight', 'into Anaheim'] },
++  { n: 4, at: 'top', lines: ['Anaheim,', 'reimagined'] },
++  { n: 5, at: 'top', lines: ['No loading', 'screens'] },
++  { n: 6, at: 'top', lines: ['Park.', 'Walk in.'] },
++  { n: 7, at: 'top', lines: ['The locals', 'talk back'] },
++  { n: 8, at: 'top', lines: ["...and there's", 'always that', 'one guy'] },
++  { n: 9, at: 'top', lines: ['Outrun', 'the heat'] },
++  { n: 10, at: 'low', lines: ['Earn the', 'OC Hypercar'], sub: '400 miles + a 4:00 Heat 5 chase' },
++  { n: 11, at: 'top', lines: ['Retro', 'or Ultra'], labels: [['Retro Low', 'left'], ['Ultra', 'right']] },
++  { n: 12, at: 'end', lines: ['Coming soon'], sub: 'on iPhone' },
++];
++
++const fontCss = FONTS && existsSync(path.join(FONTS, 'bsd900.ttf'))
++  ? `@font-face { font-family: 'Big Shoulders Display'; font-weight: 900; src: url('${pathToFileURL(path.join(FONTS, 'bsd900.ttf')).href}') format('truetype'); }`
++  : '@import url("https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@900&display=block");';
++const css = `${fontCss}
++html, body { margin: 0; width: ${W}px; height: ${H}px; background: transparent; overflow: hidden; }
++body.sheet { background: #6b7280; }
++.cap { position: absolute; box-sizing: border-box; padding: 26px 40px 30px 46px; border-radius: 10px;
++  background: rgba(3, 9, 21, 0.74); box-shadow: 0 10px 40px rgba(3, 9, 21, 0.45); }
++.cap::before { content: ''; position: absolute; left: 0; top: 18px; bottom: 18px; width: 8px; border-radius: 0 4px 4px 0; background: #408CFF;
++  box-shadow: 0 0 18px rgba(64, 140, 255, 0.7); }
++.cap.end { background: none; box-shadow: none; padding: 0; text-align: center; }
++.cap.end::before { display: none; }
++.h { margin: 0; font: 900 140px/0.9 'Big Shoulders Display'; letter-spacing: 0.015em; text-transform: uppercase; white-space: nowrap;
++  transform: skewX(-8deg); transform-origin: left bottom; color: #F6FBFF; text-shadow: 0 3px 0 rgba(3, 9, 21, 0.55); }
++.h + .h { color: #8BD6FF; text-shadow: 0 0 22px rgba(64, 140, 255, 0.55), 0 3px 0 rgba(3, 9, 21, 0.55); }
++.cap.end .h { transform-origin: center bottom; }
++.sub { margin: 20px 0 0; font: 700 38px/1.15 'DejaVu Sans'; letter-spacing: 0.08em; text-transform: uppercase; color: #DDE9F3; white-space: nowrap; }
++.cap.end .sub { margin-top: 26px; font-size: 44px; letter-spacing: 0.34em; color: #8BD6FF; text-shadow: 0 0 20px rgba(64, 140, 255, 0.5); }
++.tag { position: absolute; box-sizing: border-box; padding: 16px 24px; border-radius: 10px; font: 700 44px/1 'DejaVu Sans'; letter-spacing: 0.14em;
++  text-transform: uppercase; white-space: nowrap; }
++/* Retro Low's tag in the LOW direction's own tokens (#18235D / #FFBD3D), Ultra's in Ultra's */
++.tag.left { background: rgba(24, 35, 93, 0.9); color: #FFBD3D; border-radius: 4px; }
++.tag.right { background: rgba(3, 9, 21, 0.82); color: #8BD6FF; box-shadow: inset 0 0 0 2px rgba(139, 214, 255, 0.55); }
++.safe { position: absolute; left: ${SAFE.x0}px; top: ${SAFE.y0}px; width: ${SAFE.x1 - SAFE.x0}px; height: ${SAFE.y1 - SAFE.y0}px; outline: 3px dashed #ff3b3b; }
++.zone { position: absolute; background: rgba(255, 59, 59, 0.25); }
++`;
++
++const browser = await chromium.launch({ executablePath: process.env.TRAILER_CHROME || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
++const page = await (await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 })).newPage();
++const HTML = path.join(OUT, 'promo-captions.html');
++writeFileSync(HTML, `<!doctype html><html><head><meta charset="utf-8"><style>${css}</style></head><body></body></html>`);
++await page.goto(pathToFileURL(HTML).href);
++await page.evaluate(async () => { await document.fonts.load("900 140px 'Big Shoulders Display'"); await document.fonts.load("700 31px 'DejaVu Sans'"); await document.fonts.ready; });
++const bsd = await page.evaluate(() => document.fonts.check("900 140px 'Big Shoulders Display'"));
++if (!bsd) { console.error('Big Shoulders Display 900 did not load (give --fonts=<dir with bsd900.ttf>)'); process.exit(2); }
++
++const draw = (c, sheet) => page.evaluate(({ c, sheet, SAFE, W }) => {
++  document.body.innerHTML = ''; document.body.className = sheet ? 'sheet' : '';
++  const box = document.createElement('div'); box.className = 'cap' + (c.at === 'end' ? ' end' : '');
++  for (const t of c.lines) { const h = document.createElement('p'); h.className = 'h'; h.textContent = t; box.appendChild(h); }
++  if (c.sub) { const s = document.createElement('p'); s.className = 'sub'; s.textContent = c.sub; box.appendChild(s); }
++  document.body.appendChild(box);
++  // the headline's size: the largest from 150 px down that fits the safe width with the plate's padding (the skew
++  // leans the tops right by tan(8 deg) of the line height: counted)
++  const maxW = SAFE.x1 - SAFE.x0 - (c.at === 'end' ? 0 : 86) - 24;
++  let size = c.at === 'end' ? 150 : 150;
++  const fit = () => Math.max(...[...box.querySelectorAll('.h')].map((h) => h.scrollWidth + Math.tan(8 * Math.PI / 180) * h.offsetHeight));
++  for (; size >= 84; size -= 2) { box.querySelectorAll('.h').forEach((h) => { h.style.fontSize = `${size}px`; }); if (fit() <= maxW) break; }
++  const r = box.getBoundingClientRect();
++  if (c.at === 'top') { box.style.left = `${SAFE.x0 + 8}px`; box.style.top = '300px'; }
++  else if (c.at === 'low') { box.style.left = `${SAFE.x0 + 8}px`; box.style.top = `${1480 - r.height}px`; }
++  else { box.style.left = `${(SAFE.x0 + SAFE.x1) / 2 - r.width / 2}px`; box.style.top = '1090px'; }
++  for (const [text, side] of c.labels ?? []) {
++    const t = document.createElement('div'); t.className = 'tag ' + side; t.textContent = text; document.body.appendChild(t);
++    const tr = t.getBoundingClientRect();
++    t.style.top = '1400px'; t.style.left = side === 'left' ? `${SAFE.x0 + 8}px` : `${SAFE.x1 - 8 - tr.width}px`;
++  }
++  if (sheet) {
++    const s = document.createElement('div'); s.className = 'safe'; document.body.appendChild(s);
++    for (const [l, t, w, h] of [[0, 1536, W, 384], [950, 0, 130, 1920]]) { const z = document.createElement('div'); z.className = 'zone'; Object.assign(z.style, { left: `${l}px`, top: `${t}px`, width: `${w}px`, height: `${h}px` }); document.body.appendChild(z); }
++  }
++  // every drawn piece's box, the skewed tops included (the glyphs' own ink is inside the plate's padding)
++  const boxes = [box, ...document.querySelectorAll('.tag')].map((e) => { const b = e.getBoundingClientRect(); return [Math.floor(b.left), Math.floor(b.top), Math.ceil(b.right), Math.ceil(b.bottom)]; });
++  // (a line's own box: getBoundingClientRect includes its skew)
++  const lines = [...box.querySelectorAll('.h')].map((h) => { const b = h.getBoundingClientRect(); return [Math.floor(b.left), Math.ceil(b.right)]; });
++  return { size, boxes, lines };
++}, { c, sheet, SAFE, W });
++
++const report = [];
++for (const c of CAPTIONS) {
++  const m = await draw(c, false);
++  await page.waitForTimeout(150);
++  const file = path.join(OUT, `cap-${String(c.n).padStart(2, '0')}.png`);
++  await page.screenshot({ path: file, omitBackground: true });
++  const out = m.boxes.filter(([l, t, r, b]) => l < SAFE.x0 || t < SAFE.y0 || r > SAFE.x1 || b > SAFE.y1).concat(m.lines.filter(([l, r]) => l < SAFE.x0 || r > SAFE.x1).map(([l, r]) => [l, 'ink', r]));
++  report.push({ n: c.n, text: [...c.lines, c.sub ?? ''].join(' / ').replace(/ \/ $/, ''), size: m.size, boxes: m.boxes, safe: out.length === 0 });
++  console.log(JSON.stringify(report[report.length - 1]));
++}
++if (process.argv.includes('--sheet')) {
++  // every caption over grey with the safe area (dashed) and the platforms' zones (red), four across
++  const tiles = [];
++  for (const c of CAPTIONS) { await draw(c, true); await page.waitForTimeout(100); tiles.push((await page.screenshot({ type: 'png' })).toString('base64')); }
++  const cols = 4, tw = 270, th = 480;
++  await page.setViewportSize({ width: cols * tw, height: Math.ceil(tiles.length / cols) * th });
++  await page.setContent(`<body style="margin:0;display:grid;grid-template-columns:repeat(${cols},${tw}px);background:#000">${tiles.map((t) => `<img src="data:image/png;base64,${t}" width="${tw}" height="${th}">`).join('')}</body>`);
++  await page.waitForTimeout(300);
++  await page.screenshot({ path: path.join(OUT, 'cap-sheet.jpg'), type: 'jpeg', quality: 88, fullPage: true });
++}
++await browser.close();
++writeFileSync(path.join(OUT, 'captions.json'), JSON.stringify(report, null, 1));
++if (report.some((r) => !r.safe)) { console.error('a caption leaves the safe area:', report.filter((r) => !r.safe).map((r) => r.n).join(', ')); process.exit(1); }
+diff --git a/top-speed-ultra/tools/trailer/shots.mjs b/top-speed-ultra/tools/trailer/shots.mjs
+index 0390c4b46..0855ad82b 100644
+--- a/top-speed-ultra/tools/trailer/shots.mjs
++++ b/top-speed-ultra/tools/trailer/shots.mjs
+@@ -77,3 +77,38 @@ export const V60_SHOTS = [
+   { id: 'v5-diamond', frames: 60, seed: 205, quality: 'ultra', onfoot: { venue: 'lot57', clock: ['sat', 20], stick: 0.75 }, hud: false,
+     note: 'on foot at Diamond Boulevard' },
+ ];
++
++// The promo trailer (2026-12-16; owner: "Provide me the latest trailer ... I'm gonna start promoting it on my clipping
++// channel", "Introduce all our new features and revisions", "And show the the futuristic Anaheim too";
++// control/trailer-promo-2026-12-16/PLAN.md). Vertical first: 1080x1920 rendered at a phone's CSS size, 540x960 at
++// `dpr` 2, so the game lays out its own phone UI and Ultra draws at its own pixel-ratio cap (2): nothing is upscaled.
++// `promo` adds a per-frame trace to capture.json (the road, the streets, the heat and patrol cars, the prompt). Part A
++// is shot here; part B (the futuristic Anaheim, the lot, on foot) once that build lands. `hide` is the HUD list the
++// shot hides (the venue and street prompts too, unless the shot is about one).
++const PROMO = { rossiniRed: 0xa80d10, trackYellow: 0xf5c518, electricBlue: 0x2a6fdc, coastBlue: 0x1d4f9c, platinum: 0xe6e8ea };
++const VERT = { size: '1080x1920', dpr: 2, promo: true, quality: 'ultra' };
++const HUD_OFF = '.hud, .tbar, .hud-assists, .toast, .toasts, [class*="toast"], .corner, .touch, .touch-hint, .touch-knob, .touch-rod, .touch-pedals, .asw-knob, .asw-track, .venue-prompt, .venue-park';
++export const PROMO_SHOTS = [
++  { id: 'p2-405', ...VERT, frames: 75, seed: 402, car: 'rossini-gt', paint: PROMO.rossiniRed, time: 'day', weather: 'clear', density: 'moderate',
++    start: 'I-405 North', warm: 20, settle: 51, cruise: 31, cam: 'cinematic', cine: 3, hud: false, hide: HUD_OFF,
++    note: 'the Real 405 by day: the Rossini GT (Rossini Red) from the drone, high behind (cinematic shot 3), in portrait (a sunset take had the sun ahead and its lens-flare rings in frame)' },
++  { id: 'p3-exit', ...VERT, frames: 330, seed: 403, car: 'vela-e', paint: PROMO.electricBlue, time: 'day', weather: 'clear', density: 'moderate',
++    start: 'I-5 South', place: { ramp: 209, before: 560, lane: -1, v: 27 }, warm: 1, settle: 51, cruise: 27, cam: 'chase', hud: false,
++    hide: '.hud, .tbar, .hud-assists, .tbar-hint, .corner, .touch, .touch-hint, .touch-knob, .touch-rod, .touch-pedals, .asw-knob, .asw-track, .venue-prompt:not(.street-prompt), .venue-park',
++    tap: { at: 33, sel: '.street-prompt.exit' },
++    note: "the freeway's Anaheim exit prompt (I-5 South, ramp 209, the suite's street-prompt exit), chase cam, the rest of the HUD off: the prompt, a tap on it (its own click), the route's toast, the Vela E taking the exit onto the streets" },
++  { id: 'p9-pursuit', ...VERT, frames: 105, seed: 409, car: 'rossini-corsa', paint: PROMO.trackYellow, time: 'night', weather: 'clear', density: 'light',
++    start: 'I-405 North', mode: 'pursuit', warm: 124, settle: 51, cruise: 44, cam: 'chase', hud: false, hide: HUD_OFF,
++    film: [{ from: 0, mode: 'profile', side: -7, fwd: -9, mid: 0.35, y: 1.6, aimY: 0.9, fov: 64 }, { from: 45, mode: 'profile', side: -10, fwd: 2, mid: 0.5, y: 1.1, fov: 70 }],
++    note: 'Pursuit at Heat 5 (124 s into the run: Heat 5 from 120 s), night, the Tempesta (Track Yellow); the film camera (v3c-pursuit) placed off the gap between the nearest patrol car and the car: a rear three-quarter, then from frame 45 (the music\'s break) side-on' },
++  { id: 'p10a-hypercar', ...VERT, frames: 45, seed: 410, owner: false, car: 'oc-hyper', paint: PROMO.platinum,
++    setup: { miles: 412, chase: 246, hyperEarned: true, car: 'oc-hyper' }, time: 'sunset', weather: 'clear', density: 'moderate',
++    start: 'I-405 North', warm: 20, settle: 51, cruise: 31, cam: 'cinematic', cine: 0, hud: false, hide: HUD_OFF,
++    note: "the OC Hypercar a player earns on Founders' Road (owner mode off, the goals met on this profile: the standard car, no Founder Ice lights or Glacier Silver; Platinum), the hero rear three-quarter at sunset" },
++  { id: 'p10b-founders', ...VERT, frames: 45, seed: 411, owner: false, setup: { miles: 400.4, chase: 232 }, time: 'sunset', density: 'moderate',
++    menu: true, warm: 6, cine: 0, hud: true, pick: ['.pg-open'],
++    note: "the menu's Goals and passport panel as a phone shows it: Founders' Road with its two goals (this profile: 400 / 400 mi done, a 3:52 Heat 5 chase of 4:00), the attract drive behind" },
++  { id: 'p11-retro-ultra', ...VERT, frames: 60, seed: 411, car: 'rossini-brio', paint: PROMO.coastBlue, time: 'day', weather: 'clear', density: 'none', settle: 51,
++    start: 'I-405 North', warm: 20, cruise: 31, cam: 'chase', hud: false, hide: HUD_OFF, twin: { quality: 'low', style: 'retro' },
++    note: 'the same seed and drive twice, Retro Low and Ultra (the Folata, Coast Blue, chase cam): split across the frame in the cut' },
++];
+-- 
+2.43.0
+
