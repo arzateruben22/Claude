@@ -25,6 +25,7 @@ cd quiet-hands/remotion && npm i && npm run dev
 
 - **Short:** set `clip.src` to your recording, write the `hook`, set `seconds`. Captions are `words`: `[start, end, "word"]`, which a transcription tool like Whisper outputs.
 - **Zooms:** `{at: 3, until: 6.5, x: 0.25, y: 0.45, scale: 1.6}` pushes in on the left side of the screen from 3s to 6.5s.
+- **Full screen:** `fill: true` makes the footage fill the whole vertical frame. Use it for hands/desk shots filmed upright on the phone. Leave it off for screen recordings.
 - **Avatar:** set `avatar` to the HeyGen clip to show it in a round corner bubble.
 - **Long:** one entry in `chapters` per chapter. Each gets a numbered title card, then its footage.
 
