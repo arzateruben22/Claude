@@ -572,7 +572,8 @@
       ios.hidden = false;
       if (!/iphone|ipad|ipod/i.test(navigator.userAgent)) ios.textContent = "In your browser menu, choose “Install app” or “Add to Home Screen.”";
     });
-    if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    // Skip inside frames (embeds, previews): they refuse service workers.
+    if ("serviceWorker" in navigator && location.protocol !== "file:" && window.top === window) {
       addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
     }
   })();
