@@ -684,6 +684,14 @@ export class Environment {
     this.flareStats.hit = hit; this.flareStats.rayMs = performance.now() - t0;
   }
 
+  /** (2026-12-20) the flare's program ahead of its first draw (a walking page, while parked): it is drawn straight to
+   *  the screen, tone mapped, so it is compiled against the screen. It used to link on the first frame the sun came
+   *  into view, 15 ms of a frame in the middle of the step out of the car (tests/_park-trace.mjs, Ultra 375). */
+  compileFlare() {
+    const r = this.renderer, prev = r.getRenderTarget();
+    try { r.setRenderTarget(null); r.compile(this.flareScene, this.flareCam); }
+    finally { r.setRenderTarget(prev); }
+  }
   // draw the flare over the finished frame (after the composer or the plain render; before the corner window)
   renderFlare() {
     if (!this.flare.visible) return;

@@ -1,4 +1,9 @@
 import * as THREE from 'three';
+import type { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import type { Pass } from 'three/examples/jsm/postprocessing/Pass.js';
+import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 
 // A hidden walking canvas still owns colour, depth and compositor surfaces.
 // Leave it tiny during the drive on high-DPR phones. The first walking frame
@@ -44,7 +49,8 @@ export function compileVenue(renderer: THREE.WebGLRenderer, scene: THREE.Scene, 
 // Only take a slice while the door pose hasn't been reached yet. No drawing a
 // second frame behind the car, and no waiting beyond one budgeted slice.
 export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera,
-  mats: { asphalt: THREE.MeshStandardMaterial; concrete: THREE.MeshStandardMaterial }) {
+  mats: { asphalt: THREE.MeshStandardMaterial; concrete: THREE.MeshStandardMaterial },
+  post?: () => EffectComposer | null, more: (() => void)[] = []) {
   const queue = new Set<THREE.Texture>();
   let room = 5.5 * 1024 * 1024;
   for (const t of [mats.asphalt.map, mats.asphalt.normalMap, mats.concrete.map, mats.concrete.normalMap]) {
@@ -56,6 +62,7 @@ export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
   }
   let shadows = renderer.shadowMap.enabled;
   const depth: THREE.Material[] = [];
+  const standIns: THREE.Object3D[] = [];
   // renderer.compile() only starts each link. The driver finishes it at the
   // program's first use: three reads the link log and looks up every uniform
   // and attribute there, a blocking round trip per program (3 to 17 ms each on
@@ -85,6 +92,14 @@ export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
         compileVenue(renderer, scene, camera, casterStandIns(scene, depth));
         return;
       }
+      // The HD and Ultra frame's own passes, one a tick (postSteps), then the venue's extras.
+      if (post) { const c = post(); post = undefined; if (c) more.unshift(...postSteps(renderer, scene, camera, c, standIns)); }
+      const next = more.shift();
+      if (next) {
+        try { next(); }
+        catch (error) { more.length = 0; console.warn('Venue post warm-up deferred to first draw', error); }
+        return;
+      }
       if (!firstUse(budget)) return;
       for (const t of queue) {
         queue.delete(t);
@@ -97,6 +112,8 @@ export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
       // Keep depth programs alive until the real casters have acquired them.
       shadows = false;
       for (const m of depth.splice(0)) m.dispose();
+      for (const o of standIns.splice(0)) (o as THREE.InstancedMesh).isInstancedMesh && (o as THREE.InstancedMesh).dispose();
+      more.length = 0;
       queue.clear();
     },
   };
@@ -148,4 +165,73 @@ export function casterStandIns(scene: THREE.Object3D, made: THREE.Material[]) {
     add(kind, d);
   }
   return casters;
+}
+
+// (2026-12-20) The HD and Ultra frame is a chain of fullscreen passes (ambient occlusion, its denoise and blend, the
+// bloom's high pass, five blurs and composite, the output transform, the grade). Their materials exist as soon as the
+// preset is applied, but their programs used to link on the first walking frame: 17 to 20 links and their blocking
+// first-use reads, 100 ms (the taproom) and 195 ms (the cantina) of that frame at Ultra 375 on the suite's software
+// GPU (tests/_park-trace.mjs, 2026-12-17). A program's key depends on the material's defines and on whether it draws
+// to a target (linear, no tone map) or to the screen, never on the target's size. So each pass's materials are
+// compiled here on one empty quad against a 1x1 target, or against the screen for the pass that presents: no chain
+// target is allocated and nothing is drawn. One step a parked tick; warmLot's first-use reads follow.
+export function postSteps(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera,
+  composer: EffectComposer, keep: THREE.Object3D[]): (() => void)[] {
+  const steps: (() => void)[] = [];
+  const quad = new THREE.Mesh(new THREE.BufferGeometry()), flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  quad.frustumCulled = false;
+  const link = (materials: THREE.Material[], screen: boolean) => () => {
+    const prev = renderer.getRenderTarget(), pixel = screen ? null : new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
+    try {
+      renderer.setRenderTarget(pixel);
+      for (const m of materials) { quad.material = m; renderer.compile(quad, flat); }
+    } finally { renderer.setRenderTarget(prev); pixel?.dispose(); }
+  };
+  const enabled = composer.passes.filter((p) => p.enabled), last = enabled[enabled.length - 1];
+  for (const pass of enabled) {
+    const screen = pass === last && composer.renderToScreen;
+    if (pass instanceof RenderPass) continue;                    // (the scene's own programs: compileVenue)
+    if (pass instanceof GTAOPass) {
+      // Its normal and depth pass draws every mesh with one normal material: a program per kind of object.
+      const g = pass as GTAOPass & { normalMaterial: THREE.MeshNormalMaterial };
+      steps.push(() => {
+        const group = new THREE.Group(), empty = new THREE.BufferGeometry();
+        const plain = new THREE.Mesh(empty, g.normalMaterial), inst = new THREE.InstancedMesh(empty, g.normalMaterial, 1);
+        const tinted = new THREE.InstancedMesh(empty, g.normalMaterial, 1), skinned = new THREE.SkinnedMesh(empty, g.normalMaterial);
+        tinted.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3), 3);
+        group.add(plain, inst, tinted, skinned); keep.push(inst, tinted);
+        // (with the scene's lights and its fog: both are part of a program's key, lit and fogged or not)
+        const prev = renderer.getRenderTarget(), pixel = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
+        try { renderer.setRenderTarget(pixel); renderer.compile(group, camera, scene); }
+        finally { renderer.setRenderTarget(prev); pixel.dispose(); }
+      });
+      // As render() leaves them: the copy never blends, the blend multiplies.
+      g.copyMaterial.blending = THREE.NoBlending;
+      steps.push(link([g.gtaoMaterial, g.pdMaterial], false), link([g.copyMaterial, g.blendMaterial], screen));
+      continue;
+    }
+    if (pass instanceof UnrealBloomPass) {
+      const b = pass as UnrealBloomPass & { blendMaterial: THREE.Material };
+      steps.push(link([b.materialHighPassFilter, ...b.separableBlurMaterials.slice(0, 3)], false),
+        link([...b.separableBlurMaterials.slice(3), b.compositeMaterial], false), link([b.blendMaterial], screen));
+      continue;
+    }
+    const p = pass as Pass & { material?: THREE.ShaderMaterial; _outputColorSpace?: unknown };
+    if (!p.material) continue;
+    if ('_outputColorSpace' in p) {
+      // The output pass writes its transfer and tone map defines on its first render. Let it, into one pixel, when
+      // it is not the pass that presents; that is also its real program.
+      const out = pass;
+      steps.push(() => {
+        const a = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }), b = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
+        const prev = renderer.getRenderTarget(), to = out.renderToScreen;
+        try { out.renderToScreen = false; out.render(renderer, b, a, 0, false); }
+        finally { out.renderToScreen = to; renderer.setRenderTarget(prev); a.dispose(); b.dispose(); }
+      });
+      if (screen) steps.push(link([p.material], true));
+      continue;
+    }
+    steps.push(link([p.material], screen));
+  }
+  return steps;
 }
