@@ -1,4 +1,4 @@
-/* BASALT — Supabase mode. Does nothing unless CONFIG.supabaseUrl and
+/* UPSCALE — Supabase mode. Does nothing unless CONFIG.supabaseUrl and
    CONFIG.supabaseKey are set in js/store.js.
 
    Clients (index.html) load prices, hours, rules, live reviews, photos and

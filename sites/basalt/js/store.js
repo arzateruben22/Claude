@@ -1,4 +1,4 @@
-/* BASALT — shared data layer for the public site and the barber dashboard.
+/* UPSCALE — shared data layer for the public site and the barber dashboard.
 
    Two modes, same API:
    • Local (default): everything lives in localStorage on this device. Good for
@@ -16,14 +16,15 @@
 
   /* ── Config the barber can't edit from the dashboard (edit here) ── */
   var CONFIG = {
-    shop: "BASALT",
-    barber: "Teo Marín",
-    // TODO: real address, phone and handles before launch
-    street: "1840 Placentia Ave, Suite 6",
-    city: "Costa Mesa, CA 92627",
+    shop: "UPSCALE Members Barber Suite",
+    barber: "UPSCALE",
+    // TODO: real address, phone and handles before launch. Square brackets
+    // mark a placeholder; the Directions button stays hidden until it's real.
+    street: "[Street address, suite]",
+    city: "[City, State ZIP]",
     phone: "(714) 555-0186",
-    instagram: "basalt.teo",
-    tiktok: "basalt.teo",
+    instagram: "",   // handle without @; empty hides the link
+    tiktok: "",
     // Optional: a Stripe/Square/Venmo payment link for deposits. Empty = deposit paid at the chair.
     depositLink: "",
     tz: "America/Los_Angeles",
@@ -386,10 +387,10 @@
       return x.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
     };
     var lines = [
-      "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//BASALT//Booking//EN", "BEGIN:VEVENT",
-      "UID:" + b.id + "@basalt", "DTSTAMP:" + stamp(nowMins()),
+      "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//UPSCALE//Booking//EN", "BEGIN:VEVENT",
+      "UID:" + b.id + "@upscale", "DTSTAMP:" + stamp(nowMins()),
       "DTSTART:" + stamp(b.start), "DTEND:" + stamp(b.start + b.mins),
-      "SUMMARY:" + (s ? s.name : "Haircut") + " with " + CONFIG.barber,
+      "SUMMARY:" + (s ? s.name : "Haircut") + " at " + CONFIG.barber,
       "LOCATION:" + CONFIG.street + "\\, " + CONFIG.city,
       "DESCRIPTION:Booking " + b.code + ". Running late? Text " + CONFIG.phone + ".",
       "BEGIN:VALARM", "TRIGGER:-PT2H", "ACTION:DISPLAY", "DESCRIPTION:Haircut in 2 hours", "END:VALARM",
@@ -402,7 +403,7 @@
     var s = service(b.serviceId), d = fromIso(b.date);
     var f = function (mins) { var x = new Date(d); x.setMinutes(mins); return x.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""); };
     return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" +
-      encodeURIComponent((s ? s.name : "Haircut") + " with " + CONFIG.barber) +
+      encodeURIComponent((s ? s.name : "Haircut") + " at " + CONFIG.barber) +
       "&dates=" + f(b.start) + "/" + f(b.start + b.mins) +
       "&location=" + encodeURIComponent(CONFIG.street + ", " + CONFIG.city) +
       "&details=" + encodeURIComponent("Booking " + b.code);

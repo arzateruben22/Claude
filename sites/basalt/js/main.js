@@ -1,4 +1,4 @@
-/* BASALT — public site behaviour. Data lives in js/store.js (window.Basalt). */
+/* UPSCALE — public site behaviour. Data lives in js/store.js (window.Basalt). */
 (function () {
   "use strict";
   var B = window.Basalt, C = B.CONFIG;
@@ -18,9 +18,15 @@
   /* ── Config into the page ── */
   $$("[data-street]").forEach(function (e) { e.textContent = C.street; });
   $$("[data-city]").forEach(function (e) { e.textContent = C.city; });
-  $$("[data-ig]").forEach(function (e) { e.href = "https://instagram.com/" + C.instagram; });
-  $$("[data-tt]").forEach(function (e) { e.href = "https://www.tiktok.com/@" + C.tiktok; });
-  $$("[data-map]").forEach(function (e) { e.href = "https://maps.google.com/?q=" + encodeURIComponent(C.street + ", " + C.city); });
+  $$("[data-ig]").forEach(function (e) { e.href = "https://instagram.com/" + C.instagram; e.hidden = !C.instagram; });
+  $$("[data-tt]").forEach(function (e) { e.href = "https://www.tiktok.com/@" + C.tiktok; e.hidden = !C.tiktok; });
+  // A hidden link takes its " · " separator with it.
+  $$("[data-ig][hidden], [data-tt][hidden]").forEach(function (e) {
+    var n = e.nextSibling && /^\s*·\s*$/.test(e.nextSibling.textContent) ? e.nextSibling : e.previousSibling;
+    if (n && n.nodeType === 3 && /·/.test(n.textContent)) n.remove();
+  });
+  if (!C.instagram && !C.tiktok) $$("[data-social]").forEach(function (e) { e.hidden = true; });
+  $$("[data-map]").forEach(function (e) { e.href = "https://maps.google.com/?q=" + encodeURIComponent(C.street + ", " + C.city); e.hidden = /^\[/.test(C.street); });
   $$("[data-text]").forEach(function (e) { e.href = "sms:+1" + B.digits(C.phone); });
   $$("[data-year]").forEach(function (e) { e.textContent = new Date().getFullYear(); });
 
@@ -119,60 +125,39 @@
     });
   };
 
-  /* ── 03 Work: cut sheets (SVG spec drawings) + uploaded photos ── */
-  var CUTS = [
-    { style: "fade", name: "Low Skin Fade", spec: "Skin → #1 → #2 · blend under the occipital · scissor-cut top", mins: 30, svc: "cut", lo: 176, hi: 150, top: "texture" },
-    { style: "fade", name: "Mid Drop Fade", spec: "Skin at the nape, drops behind the ear · #3 to scissor over", mins: 30, svc: "cut", lo: 176, hi: 124, top: "slick" },
-    { style: "fade", name: "High Bald Fade", spec: "Foil to the parietal ridge · #2 or #3 all over on top", mins: 30, svc: "cut", lo: 170, hi: 96, top: "buzz" },
-    { style: "taper", name: "Low Taper", spec: "#1.5 at the sideburn and nape only · natural weight above", mins: 30, svc: "cut", lo: 178, hi: 166, top: "texture", soft: true },
-    { style: "taper", name: "Burst Taper", spec: "Curves around the ear · length kept at the back for flow", mins: 30, svc: "cut", lo: 176, hi: 140, top: "texture", soft: true },
-    { style: "crop", name: "Textured Crop", spec: "Mid fade · point-cut fringe, 1–2 inches on top", mins: 30, svc: "cut", lo: 176, hi: 134, top: "crop" },
-    { style: "crop", name: "French Crop", spec: "Low skin fade · blunt fringe sitting on the brow", mins: 30, svc: "cut", lo: 176, hi: 146, top: "fringe" },
-    { style: "beard", name: "Beard Sculpt", spec: "Bulk out, cheek line set by razor, neck 1 finger above the Adam's apple", mins: 30, svc: "cutbeard", lo: 178, hi: 160, top: "slick", beard: true }
+  /* ── 02 Work: real cuts from the chair. Black and white until hovered
+     (or, on phones, until the card is in the middle of the screen). ── */
+  var WORK = [
+    { img: "waves-taper", name: "Waves + Taper", spec: "Brushed-in 360 waves, low taper, sharp front line, full beard", svc: "cutbeard" },
+    { img: "high-fade", name: "High Skin Fade", spec: "Skin fade high on the sides, short texture on top, squared line", svc: "cut" },
+    { img: "lineup-waves", name: "Line-Up", spec: "Hard corner at the temple, crisp front line on a wave set", svc: "lineup" },
+    { img: "taper-lineup", name: "Low Taper", spec: "Taper at the sideburn and nape, sponge texture on top, edged up", svc: "cut" },
+    { img: "mullet-burst", name: "Burst Fade", spec: "Burst fade around the ear, length and curl kept on top", svc: "cut" },
+    { img: "braids-fade", name: "Braids + Fade", spec: "Fade and line-up cut clean around fresh braids", svc: "cut" },
+    { img: "drop-fade", name: "Drop Fade", spec: "Fade drops behind the ear, shape-up at the temple", svc: "cut" },
+    { img: "low-taper", name: "Taper + Beard", spec: "Soft taper, natural top, beard lined to match", svc: "cutbeard" },
+    { img: "mullet-back", name: "Modern Mullet", spec: "Tapered nape, weight left long at the back", svc: "cut" }
   ];
-  var TOPS = {
-    texture: "M58 60 l6 -10 l5 7 l6 -12 l6 9 l7 -13 l6 10 l8 -12 l5 11 l9 -10 l4 12 l9 -7 l3 13 l7 -3 C 150 60 146 54 140 46",
-    slick: "M54 66 C 62 30 120 18 150 46 C 158 54 160 62 160 70",
-    buzz: "",
-    crop: "M48 74 C 50 60 56 50 66 44 l4 6 l5 -9 l6 7 l6 -10 l6 8 l8 -9 l5 9 l9 -6 l4 10 l8 -3 C 150 54 152 60 154 66",
-    fringe: "M44 80 L 50 52 C 70 30 128 26 152 52 C 158 60 160 66 160 72 M44 80 L 60 80"
-  };
-  var sheetSVG = function (c, i) {
-    var id = "g" + i;
-    var top = TOPS[c.top] ? '<path d="' + TOPS[c.top] + '" fill="none" stroke="#0e0e0d" stroke-width="2.2" stroke-linejoin="round"/>' : "";
-    var beard = c.beard ? '<path d="M50 140 C 50 162 66 182 92 180 L 106 128 C 96 138 74 142 50 140Z" fill="url(#bd' + id + ')"/>' : "";
-    var lines = [[c.lo, c.soft ? "1.5" : "0"], [Math.round((c.lo + c.hi) / 2), c.soft ? "2" : "1"], [c.hi, c.soft ? "SC" : "2"]];
-    var guides = lines.map(function (l) {
-      return '<line x1="96" x2="186" y1="' + l[0] + '" y2="' + l[0] + '" stroke="#0e0e0d" stroke-width=".8" stroke-dasharray="3 3" opacity=".55"/>' +
-        '<text x="190" y="' + (l[0] + 3) + '" font-family="Plex Mono, monospace" font-size="8" fill="#57544d">' + (l[1] === "SC" ? "SC" : "#" + l[1]) + "</text>";
-    }).join("");
-    return '<svg viewBox="0 0 210 232" role="img" aria-label="' + esc(c.name) + ' cut sheet">' +
-      "<defs>" +
-      '<linearGradient id="' + id + '" gradientUnits="userSpaceOnUse" x1="0" y1="' + c.lo + '" x2="0" y2="' + c.hi + '">' +
-      '<stop offset="0" stop-color="#0e0e0d" stop-opacity="' + (c.soft ? ".25" : "0") + '"/><stop offset="1" stop-color="#0e0e0d" stop-opacity=".82"/></linearGradient>' +
-      '<pattern id="bd' + id + '" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="3" height="3" fill="#0e0e0d" opacity=".12"/><circle cx="1.5" cy="1.5" r=".9" fill="#0e0e0d" opacity=".7"/></pattern>' +
-      "</defs>" +
-      '<path d="M54 70 C 70 32 132 28 152 62 C 172 98 168 150 146 176 C 128 170 112 150 104 124 C 100 110 94 96 86 86 C 74 80 62 78 54 70Z" fill="url(#' + id + ')"/>' +
-      top + beard +
-      '<path d="M150 232 L 146 176 C 168 150 172 96 150 62 C 130 30 82 26 62 50 C 50 64 48 80 50 92 L 46 110 C 44 116 38 124 36 130 C 40 134 44 136 46 138 L 46 146 C 44 150 46 154 48 156 C 46 160 48 168 54 172 C 66 178 80 178 88 178 L 92 232" fill="none" stroke="#0e0e0d" stroke-width="1.6" stroke-linejoin="round"/>' +
-      '<path d="M120 104 C 132 100 136 116 132 126 C 130 132 124 134 120 132" fill="none" stroke="#0e0e0d" stroke-width="1.4"/>' +
-      guides + "</svg>";
-  };
-
   var renderWork = function () {
     var grid = $("[data-work-grid]"), db = B.load(), html = "";
-    db.photos.forEach(function (p) {
-      html += '<figure class="sheet-card is-photo" data-s="' + esc(p.style) + '"><img src="' + p.data + '" alt="' + esc(p.caption || "Cut by Teo") + '" loading="lazy">' +
-        '<figcaption class="sc-meta"><p class="sc-name">' + esc(p.caption || "") + '</p><p class="sc-spec">' + esc((db.styles.filter(function (s) { return s.id === p.style; })[0] || {}).name || "") + "</p></figcaption></figure>";
-    });
-    CUTS.forEach(function (c, i) {
-      html += '<article class="sheet-card" data-s="' + c.style + '">' +
-        '<p class="sc-top mono"><span>Sheet ' + B.pad(i + 1) + "</span><span>" + c.mins + " min</span></p>" +
-        '<div class="sc-art">' + sheetSVG(c, i) + "</div>" +
-        '<div><h3 class="sc-name">' + c.name + '</h3><p class="sc-spec">' + c.spec + "</p>" +
+    WORK.forEach(function (c, i) {
+      html += '<article class="sheet-card is-photo">' +
+        '<img src="media/work/' + c.img + '-960.jpg" srcset="media/work/' + c.img + '-480.jpg 480w, media/work/' + c.img + '-960.jpg 960w" sizes="(max-width: 760px) 50vw, 33vw" width="960" height="1200" alt="' + esc(c.name + ": " + c.spec) + '" loading="lazy" decoding="async">' +
+        '<div class="sc-meta"><p class="sc-top mono"><span>' + B.pad(i + 1) + "</span><span>" + esc((B.service(c.svc) || {}).name || "") + "</span></p>" +
+        '<h3 class="sc-name">' + esc(c.name) + '</h3><p class="sc-spec">' + esc(c.spec) + "</p>" +
         '<button type="button" class="link-btn mono sc-book" data-book-svc="' + c.svc + '" data-book-note="' + esc(c.name) + '">Book this →</button></div></article>';
     });
+    // Photos the barber uploads from the dashboard go after the house set.
+    db.photos.forEach(function (p) {
+      html += '<figure class="sheet-card is-photo"><img src="' + p.data + '" alt="' + esc(p.caption || "Cut at UPSCALE") + '" loading="lazy">' +
+        '<figcaption class="sc-meta"><p class="sc-name">' + esc(p.caption || "") + '</p><p class="sc-spec">' + esc((db.styles.filter(function (s) { return s.id === p.style; })[0] || {}).name || "") + "</p></figcaption></figure>";
+    });
     grid.innerHTML = html;
+    // Phones have no hover: colour comes in as a card crosses the middle of the screen.
+    if ("IntersectionObserver" in window && matchMedia("(hover: none)").matches) {
+      var io = new IntersectionObserver(function (es) { es.forEach(function (e) { e.target.classList.toggle("is-lit", e.isIntersecting); }); }, { rootMargin: "-35% 0px -35% 0px" });
+      $$(".sheet-card.is-photo", grid).forEach(function (el) { io.observe(el); });
+    }
   };
   /* ── 05 Booking stepper (port of the 21st.dev onboarding stepper) ── */
   var Book = (function () {
@@ -534,7 +519,7 @@
       if (body.length < 8) { e2.textContent = "A sentence, at least."; return; }
       btn.disabled = true; e2.textContent = "";
       B.submitReview(form.code.value, form.phone.value, +form.querySelector("input[name=stars]:checked").value, body).then(function () {
-        dlg.close(); toast("Thanks. It goes up once Teo's seen it.");
+        dlg.close(); toast("Thanks. It goes up once it's approved.");
       }, function (x) { e2.textContent = x.message; }).then(function () { btn.disabled = false; });
     });
   })();

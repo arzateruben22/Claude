@@ -1,10 +1,20 @@
-# BASALT — Teo Marín, Barber (demo brand)
+# UPSCALE Members Barber Suite
 
 A website for a solo, appointment-only barber. Static files, no build step, no
 framework. Host the folder anywhere that serves static files.
 
-The brand, address, phone, prices, clients and reviews are **placeholders**.
-Swap them before launch (checklist below).
+Built as a demo for UPSCALE Members Barber Suite, with the owner's OK to use
+their name, logo, menu and Instagram photos. The folder is still called
+`basalt` (the working name before the rebrand).
+
+Still **placeholders**: street address (in square brackets), phone, Instagram
+and TikTok handles (empty = links hidden), sample clients and reviews. Swap
+them before launch (checklist below).
+
+Logo: rebuilt as inline SVG from the 90px original, set in the site's own
+Archivo. Replace it with the shop's vector file if they have one.
+Portfolio: `media/work/`, cropped from Instagram screenshots and upscaled 2×
+(EDSR), each in a 960px and a 480px size.
 
 ## Pages
 
@@ -65,6 +75,6 @@ Setup, the security rules, and a local test you can run without an account:
 - [ ] Early Bird window (`days`/`win` on the service in `SEED_SERVICES`, or `only_dow`/`win_open`/`win_close` in Supabase). Default: Saturdays 6–8 AM
 - [ ] Hours (Dashboard → Hours, or `SEED_HOURS`) and the address paragraph in Visit
 - [ ] Optional deposit link (Stripe Payment Link / Square / Venmo) in `CONFIG.depositLink`
-- [ ] Upload real cut photos in Dashboard → Work
+- [ ] More cut photos: add to `media/work/` and the `WORK` list in `js/main.js`, or upload in Dashboard → Work
 - [ ] Connect Supabase ([server/README.md](server/README.md)) before sharing the booking link. Live mode starts with no sample data
 - [ ] Custom domain, Google Business Profile link, bump `CACHE` in `sw.js`

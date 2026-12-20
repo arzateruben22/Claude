@@ -1,7 +1,7 @@
 {
-  "name": "BASALT — Teo Marín, Barber",
-  "short_name": "BASALT",
-  "description": "Book Teo's chair, move or cancel with your code, and track your punch card.",
+  "name": "UPSCALE Members Barber Suite",
+  "short_name": "UPSCALE",
+  "description": "Book the chair, move or cancel with your code, and track your punch card.",
   "start_url": "./#book",
   "scope": "./",
   "display": "standalone",

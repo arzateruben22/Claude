@@ -1,6 +1,6 @@
-/* BASALT service worker: network-first for pages (updates always show),
+/* UPSCALE service worker: network-first for pages (updates always show),
    cache-first for static assets. Bump CACHE when core assets change. */
-var CACHE = "basalt-v6";
+var CACHE = "upscale-v7";
 var CORE = ["./", "index.html", "dashboard.html", "css/styles.css", "css/dashboard.css", "js/store.js", "js/remote.js", "js/main.js", "js/dashboard.js",
   "js/vendor/gsap.min.js", "js/vendor/ScrollTrigger.min.js", "js/vendor/supabase.js", "manifest.webmanifest",
   "fonts/archivo-latin-wdth-normal.woff2", "fonts/ibm-plex-mono-latin-400-normal.woff2", "fonts/ibm-plex-mono-latin-500-normal.woff2",

@@ -1,4 +1,4 @@
-/* BASALT — the barber's dashboard. Reads and writes the same store as the
+/* UPSCALE — the barber's dashboard. Reads and writes the same store as the
    public site (js/store.js), so a booking made on the site shows up here
    the moment this tab is focused, and price/hour edits show up on the site.
    With Supabase configured (js/store.js CONFIG), the same code reads and
@@ -80,8 +80,8 @@
   var actions = function (b, opts) {
     opts = opts || {};
     if (b.status !== "booked") return '<span class="tl-status">' + ({ done: "Done", noshow: "No-show", cancelled: "Cancelled" }[b.status] || b.status) + '</span><button class="btn btn-ghost" data-act="undo" data-id="' + b.id + '">Undo</button>';
-    var late = "Hey " + first(b.name) + ", it's Teo. Running about 10 minutes behind, see you shortly.";
-    var remind = "Hey " + first(b.name) + ", Teo here. See you " + B.fmtDate(b.date, { weekday: "long" }) + " at " + B.fmtTime(b.start) + " for your " + svcName(b.serviceId) + ". Code " + b.code + " if you need to move it: " + siteUrl();
+    var late = "Hey " + first(b.name) + ", it's UPSCALE. Running about 10 minutes behind, see you shortly.";
+    var remind = "Hey " + first(b.name) + ", UPSCALE here. See you " + B.fmtDate(b.date, { weekday: "long" }) + " at " + B.fmtTime(b.start) + " for your " + svcName(b.serviceId) + ". Code " + b.code + " if you need to move it: " + siteUrl();
     return (opts.past ? '<button class="btn btn-solid" data-act="done" data-id="' + b.id + '">Done</button><button class="btn btn-line" data-act="noshow" data-id="' + b.id + '">No-show</button>'
       : '<a class="btn btn-line" href="' + sms(b.phone, remind) + '">Remind</a>' + (opts.today ? '<a class="btn btn-line" href="' + sms(b.phone, late) + '">Running late</a><button class="btn btn-solid" data-act="done" data-id="' + b.id + '">Done</button>' : "")) +
       '<button class="btn btn-ghost" data-act="cancel" data-id="' + b.id + '">Cancel</button>';
@@ -133,11 +133,11 @@
     $("[data-next-card]").innerHTML = nx
       ? '<p class="mono dim">' + B.fmtTime(nx.start) + " · in " + Math.max(0, nx.start - B.nowMins()) + " min</p><h3>" + esc(nx.name) + "</h3><p>" + esc(withAddons(nx)) + "</p>" + (nx.notes ? "<p>“" + esc(nx.notes) + "”</p>" : "") +
         (noteFor(nx.phone) ? '<p class="mono">Your note: ' + esc(noteFor(nx.phone)) + "</p>" : "") +
-        '<div class="row-acts"><a class="btn btn-line" href="tel:+1' + nx.phone + '">Call</a><a class="btn btn-line" href="' + sms(nx.phone, "Hey " + first(nx.name) + ", it's Teo. Ready for you.") + '">Text “ready”</a></div>'
+        '<div class="row-acts"><a class="btn btn-line" href="tel:+1' + nx.phone + '">Call</a><a class="btn btn-line" href="' + sms(nx.phone, "Hey " + first(nx.name) + ", it's UPSCALE. Ready for you.") + '">Text “ready”</a></div>'
       : '<p class="dim">No one else today.</p>';
     var w = db.waitlist.filter(function (x) { return x.date === d; });
     $("[data-today-wait]").innerHTML = w.length ? w.map(function (x) {
-      return "<li><span>" + esc(x.name) + ' <span class="mono">' + fmtPhone(x.phone) + '</span></span><a class="btn btn-line" href="' + sms(x.phone, "Hey " + first(x.name) + ", Teo here. A slot just opened today. Grab it at " + siteUrl() + "#book") + '">Text</a></li>';
+      return "<li><span>" + esc(x.name) + ' <span class="mono">' + fmtPhone(x.phone) + '</span></span><a class="btn btn-line" href="' + sms(x.phone, "Hey " + first(x.name) + ", UPSCALE here. A slot just opened today. Grab it at " + siteUrl() + "#book") + '">Text</a></li>';
     }).join("") : '<li class="dim">Nobody waiting.</li>';
   };
   var stat = function (k, v, small) { return '<dl class="stat"><dt>' + k + "</dt><dd>" + v + "<small>" + small + "</small></dd></dl>"; };
@@ -216,7 +216,7 @@
       return !q || c.name.toLowerCase().indexOf(q) > -1 || (qd && c.phone.indexOf(qd) > -1);
     });
     $("[data-clients]").innerHTML = list.length ? list.map(function (c) {
-      var rebook = "Hey " + first(c.name) + ", Teo here. It's been a few weeks since your last cut. Want your usual? Book here: " + siteUrl() + "#book";
+      var rebook = "Hey " + first(c.name) + ", UPSCALE here. It's been a few weeks since your last cut. Want your usual? Book here: " + siteUrl() + "#book";
       return '<details class="client" data-phone="' + c.phone + '"><summary>' +
         '<span class="c-name"><b>' + esc(c.name) + "</b><span>" + fmtPhone(c.phone) + "</span></span>" +
         '<span class="c-k c-keep">' + c.done + "<small>visits</small></span>" +
@@ -438,7 +438,7 @@
       rows.push([b.code, b.date, B.fmtTime(b.start), b.mins, svcName(b.serviceId), (b.addons || []).map(svcName).join(" + "), b.total, b.status, b.name, fmtPhone(b.phone), b.email, b.notes]);
     });
     var csv = rows.map(function (r) { return r.map(function (v) { v = String(v == null ? "" : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(","); }).join("\n");
-    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "basalt-bookings-" + today() + ".csv"; a.click();
+    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "upscale-bookings-" + today() + ".csv"; a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   });
   var twoTap = function (btn, label, fn) {
