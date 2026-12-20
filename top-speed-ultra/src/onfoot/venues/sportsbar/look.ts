@@ -540,20 +540,66 @@ export class BarLook {
     BOX.uBoxA.value.set(F.A[0], F.A[1]); BOX.uBoxB.value.set(F.B[0], F.B[1]);
     BOX.uBoxMin.value.set(u0, floorY, v0); BOX.uBoxMax.value.set(u1, ceilY, v1); BOX.uCubePos.value.copy(at);
   }
+  /** (2026-12-20) while parked outside, before the first walking frame: the cube filter's own program, compiled ahead
+   *  against a 1x1 target (it draws to a target, so linear and no tone map, as in bake()). Nothing is allocated for
+   *  the cube itself; the next bake() uses this filter and releases it. */
+  private pmrem: THREE.PMREMGenerator | null = null;
+  warmBake() {
+    if (!PIPE[this.quality].cube || this.disposed || this.pmrem) return;
+    const r = this.renderer, prev = r.getRenderTarget(), pixel = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
+    try { r.setRenderTarget(pixel); this.pmrem = new THREE.PMREMGenerator(r); this.pmrem.compileCubemapShader(); }
+    finally { r.setRenderTarget(prev); pixel.dispose(); }
+  }
   /** the reflection cube, baked from the interior at the room's centre (people, cards, items and overlays left out,
    *  the maps not updating), once at load and again only when the night has moved by a third since the last bake (a
    *  set clock or the live clock's hours): six renders of the scene */
   bake(at: THREE.Vector3, night: number, force = false) {
     const P = PIPE[this.quality];
     if (!P.cube || this.disposed) return false;
-    if (!force && this.cubeRT && this.cubeRT.width === P.cube && Math.abs(night - this.bakedNight) < 0.33) { this.applyCube(true); return false; }
+    if (!force && this.staging && Math.abs(night - this.staging.night) < 0.33) return false;   // (already on its way, in stages)
+    if (!force && !this.staging && this.cubeRT && this.cubeRT.width === P.cube && Math.abs(night - this.bakedNight) < 0.33) { this.applyCube(true); return false; }
     const t0 = performance.now();
-    if (!this.cubeRT || this.cubeRT.width !== P.cube) {
-      this.releaseCube();
-      this.cubeRT = new THREE.WebGLCubeRenderTarget(P.cube, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
-      this.cubeRT.texture.name = 'interior-cube';
-      this.cubeCam = new THREE.CubeCamera(0.1, 80, this.cubeRT);
-    }
+    this.staging = null;                                  // (a full bake replaces one in stages)
+    this.cubeTarget(P.cube);
+    for (let face = 0; face < 6; face++) this.bakeFace(at, face);
+    this.bakeFilter(night);
+    this.lastBakeMs = performance.now() - t0;
+    return true;
+  }
+  // (2026-12-20) The first bake after stepping out of the car, in stages. All at once it was 179 ms of the first
+  // walking frame at Ultra 375 on the suite's software GPU (tests/_park-trace.mjs): six views from the middle of the
+  // room draw the whole interior, so every interior map and vertex buffer was uploaded on that frame although the
+  // camera was outside, looking down at the asphalt. Now one cube face a frame, from the second frame, then the filter:
+  // seven frames in all. Until it lands the room's surfaces keep the sky's reflection they were compiled with (the
+  // same program: both are filtered cube maps of one size), which the step out of the car never shows.
+  private staging: { at: THREE.Vector3; night: number; face: number } | null = null;
+  /** start the staged bake; bakeStep() then runs it, one stage a frame */
+  bakeStaged(at: THREE.Vector3, night: number) {
+    if (!PIPE[this.quality].cube || this.disposed) return;
+    this.staging = { at: at.clone(), night, face: 0 };
+  }
+  /** before the frame is drawn: the next stage, if a staged bake is under way (true while one is) */
+  bakeStep() {
+    const st = this.staging, P = PIPE[this.quality];
+    if (!st) return false;
+    if (!P.cube || this.disposed) { this.staging = null; return false; }
+    const t0 = performance.now();
+    if (st.face === 0) { this.cubeTarget(P.cube); this.lastBakeMs = 0; }
+    if (st.face < 6) this.bakeFace(st.at, st.face++);
+    else { this.staging = null; this.bakeFilter(st.night); }
+    this.lastBakeMs += performance.now() - t0;
+    return true;
+  }
+  private cubeTarget(size: number) {
+    if (this.cubeRT && this.cubeRT.width === size) return;
+    this.releaseCube();
+    this.cubeRT = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+    this.cubeRT.texture.name = 'interior-cube';
+    this.cubeCam = new THREE.CubeCamera(0.1, 80, this.cubeRT);
+  }
+  /** one view of the six, as CubeCamera.update() draws it (r160): mipmaps are made once, after the last face */
+  private bakeFace(at: THREE.Vector3, face: number) {
+    const r = this.renderer, cam = this.cubeCam!, rt = this.cubeRT!;
     // leave out what moves or overlays: skinned bodies, instanced meshes that move (cards, blobs, items, dots) and
     // anything that writes no depth (glass, light pools, the dance lights)
     const hidden: THREE.Object3D[] = [];
@@ -565,24 +611,34 @@ export class BarLook {
       if ((m as THREE.SkinnedMesh).isSkinnedMesh || ((m as THREE.InstancedMesh).isInstancedMesh && !m.frustumCulled) || (!Array.isArray(mt) && !mt.depthWrite)) hidden.push(m);
     });
     for (const o of hidden) o.visible = false;
-    const cubeMats = this.cubeMats();
+    const cubeMats = this.cubeMats(), was = cubeMats.map((mt) => mt.envMap);
     for (const mt of cubeMats) mt.envMap = null;
-    const sm = this.renderer.shadowMap.needsUpdate;
-    this.renderer.shadowMap.needsUpdate = false;
-    this.cubeCam!.position.copy(at);
-    this.cubeCam!.update(this.renderer, this.scene);
-    this.renderer.shadowMap.needsUpdate = sm;
+    const sm = r.shadowMap.needsUpdate, xr = r.xr.enabled, mips = rt.texture.generateMipmaps;
+    const prev = r.getRenderTarget(), prevFace = r.getActiveCubeFace(), prevMip = r.getActiveMipmapLevel();
+    r.shadowMap.needsUpdate = false; r.xr.enabled = false;
+    cam.position.copy(at); cam.updateMatrixWorld();
+    if (cam.coordinateSystem !== r.coordinateSystem) { cam.coordinateSystem = r.coordinateSystem; cam.updateCoordinateSystem(); }
+    rt.texture.generateMipmaps = mips && face === 5;
+    r.setRenderTarget(rt, face, cam.activeMipmapLevel);
+    r.render(this.scene, cam.children[face] as THREE.PerspectiveCamera);
+    rt.texture.generateMipmaps = mips;
+    if (face === 5) rt.texture.needsPMREMUpdate = true;
+    r.setRenderTarget(prev, prevFace, prevMip);
+    r.xr.enabled = xr; r.shadowMap.needsUpdate = sm;
+    cubeMats.forEach((mt, i) => { mt.envMap = was[i]; });
     for (const o of hidden) o.visible = true;
+  }
+  private bakeFilter(night: number) {
     // r160 caches filtered render-target cubemaps without listening for
     // disposal of the source. Own the filtered target so switching presets
     // reclaims both allocations. CubeUV bypasses the implicit filter.
     this.filtered?.dispose();
-    const filter = new THREE.PMREMGenerator(this.renderer);
-    try { this.filtered = filter.fromCubemap(this.cubeRT.texture); }
+    const filter = this.pmrem ?? new THREE.PMREMGenerator(this.renderer);
+    this.pmrem = null;
+    try { this.filtered = filter.fromCubemap(this.cubeRT!.texture); }
     finally { filter.dispose(); }
-    this.bakedNight = night; this.bakes++; this.lastBakeMs = performance.now() - t0;
+    this.bakedNight = night; this.bakes++;
     this.applyCube(true);
-    return true;
   }
   /** the cube's strength on each of cubeMats(), in order (oak, vinyl, cloth, steel, glass, door leaves, floor), x the
    *  mode's envGain */
@@ -647,6 +703,7 @@ export class BarLook {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
+    this.pmrem?.dispose(); this.pmrem = null;
     this.toon.dispose(); this.retro?.dispose(); this.retro = null;
     for (const s of this.swaps) s.mesh.material = s.low;
     this.swaps.length = 0;

@@ -981,7 +981,7 @@ async function main() {
     if (embed?.dead) return;
     requestAnimationFrame(frame);
     if (embed?.crossing && !embed.crossing.canDrawLot()) {
-      warmup ??= warmLot(renderer, scene, camera, mats);
+      warmup ??= warmLot(renderer, scene, camera, mats, () => (barLook.retroOn ? null : composer), [() => barLook.warmBake(), () => { if (!barLook.retroOn) env.compileFlare(); }]);
       warmup.step(embed.crossing.held ? 8 : 4);   // (parked and still: a larger slice; the head turn keeps 4 ms)
       lastT = now;
       return;
@@ -999,7 +999,7 @@ async function main() {
           continue;
         }
       }
-      barLook.bake(cubeAt, night);
+      barLook.bakeStaged(cubeAt, night);     // (one cube face a frame from the next frame: look.ts, 2026-12-20)
     }
     // Optional only after the actual walk-in handoff. No UI on a parked preview.
     if (embed && !crew && frames >= 4 && !embed.crossing?.active) {
@@ -1065,11 +1065,13 @@ async function main() {
     const av = available();
     if (av[0] !== shownAct[0] || av[1] !== shownAct[1]) { shownAct[0] = av[0]; shownAct[1] = av[1]; hud.setActions(av[0], av[1]); }
     hud.tick(dt);
+    if (frames) barLook.bakeStep();
     render();
-    // The guard reads pixels back, which waits for the GPU to finish the frame. On the first walking frame that
+    // The guard used to read pixels back at once, which waits for the GPU to finish the frame. On the first walking frame that
     // frame holds every first draw and pipeline compile: 13 s of main thread at Ultra on the suite's software GPU
     // (anaheim-park, 2026-12-17), a long stall on a phone too. Not during the step out of the car or back into it;
-    // the first check comes on the first frame after the step ends (soon() left it due).
+    // the first check comes on the first frame after the step ends (soon() left it due). (2026-12-20: the routine read
+    // now goes through a pixel buffer and a fence and is collected on a later frame, renderguard.ts.)
     if (!preparingUltra && !embed?.crossing?.active) {
       guard.afterRender(now, () => { renderer.setRenderTarget(null); renderer.render(scene, camera); }, render);
       const bad = guard.take(); if (bad) stepDown(bad);
