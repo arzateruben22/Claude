@@ -1,0 +1,31 @@
+{
+ "pass": 4,
+ "fail": 1,
+ "results": [
+  {
+   "name": "vv hd patio still: nobody within 40 m moves 0.3 m with still legs (90 figures, 11 moved)",
+   "ok": false,
+   "detail": "{\"id\":\"f:npc48\",\"who\":\"Camila live sit/do built\",\"kind\":\"flat\",\"t\":2.7,\"moved\":0.91,\"dist\":12.4,\"legChange\":0} {\"id\":\"f:npc47\",\"who\":\"Tran live interact/do built\",\"kind\":\"flat\",\"t\":3.2667,\"moved\":1.71,\"dist\":12.1,\"legChange\":0}"
+  },
+  {
+   "name": "vv hd patio still: planted feet keep to the ground (foot slide under 0.3 of the ground covered; 11 walkers)",
+   "ok": true,
+   "detail": "{\"id\":\"b:dc88dfab\",\"ratio\":0.063,\"walked\":5.02,\"slideMs\":0.082} {\"id\":\"b:7c070df5\",\"who\":\"Vanessa live lod2\",\"ratio\":0.102,\"walked\":3.82,\"slideMs\":0.132} {\"id\":\"b:7cc463a1\",\"who\":\"Ruby live lod1 walking\",\"ratio\":0.23,\"walked\":2.25,\"slideMs\":0.299} {\"id\":\"b:84a0acb3\",\"who\":\"Joe live lod1 walking\",\"ratio\":0.109,\"walked\":6.79,\"slideMs\":0.141} {\"id\":\"b:7422dfa9\",\"who\":\"Tran live lod1 walking\",\"ratio\":0.166,\"walked\":1.67,\"slideMs\":0.216} {\"id\":\"b:ece8efee\",\"who\":\"Camila live lod1 walking\",\"ratio\":0.122,\"walked\":2.58,\"slideMs\":0.159}"
+  },
+  {
+   "name": "vv hd patio you walking: nobody within 40 m moves 0.3 m with still legs (90 figures, 13 moved)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "vv hd patio you walking: planted feet keep to the ground (foot slide under 0.3 of the ground covered; 13 walkers)",
+   "ok": true,
+   "detail": "{\"id\":\"b:68a9ae0a\",\"ratio\":0.085,\"walked\":5.06,\"slideMs\":0.11} {\"id\":\"b:dc88dfab\",\"ratio\":0.06,\"walked\":5.28,\"slideMs\":0.078} {\"id\":\"b:48c53062\",\"who\":\"you\",\"ratio\":0.073,\"walked\":5.52,\"slideMs\":0.095} {\"id\":\"b:7c987b5c\",\"who\":\"Sean live lod2 walking\",\"ratio\":0.1,\"walked\":4.96,\"slideMs\":0.13} {\"id\":\"b:24efd0e1\",\"who\":\"Brenda live lod2 walking\",\"ratio\":0.096,\"walked\":4.96,\"slideMs\":0.125} {\"id\":\"b:7cc463a1\",\"who\":\"Ruby live lod1 walking\",\"ratio\":0.125,\"walked\":4.95,\"slideMs\":0.163}"
+  },
+  {
+   "name": "no page errors",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

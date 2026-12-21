@@ -307,11 +307,12 @@ if (want('audio')) {
     expect(a.panning === 'equalpower' && a.cap === 12, `panning ${a.panning}, cap ${a.cap}`);
     return `state ${a.state} at ${a.sampleRate} Hz; panning ${a.panning}; cap ${a.cap} (${a.beds} beds)`;
   });
-  await check('audio: the room\'s murmur follows the head count; the jukebox plays KFWY; the broadcast bed while a match is on; the interior reverb', async () => {
+  // (owner, 2026-12-21: "a different track for Vega and vinnies") the jukebox now plays the bar's own house track, not KFWY
+  await check('audio: the room\'s murmur follows the head count; the jukebox plays the house track; the broadcast bed while a match is on; the interior reverb', async () => {
     await frames(page, 6);
     const a = await A(), on = await H(page, 'window.__onfoot.lookInfo && window.__onfoot.clock().open');
     expect(a.heads >= 20 && a.murmur.every((g) => g > 0.02), `heads ${a.heads}, murmur ${a.murmur.join(', ')}`);
-    expect(a.jukebox && a.jukebox.on && a.jukebox.station === 'KFWY' && a.jukebox.gain > 0.1, 'jukebox ' + JSON.stringify(a.jukebox));
+    expect(a.jukebox && a.jukebox.on && /Halftime Strut/.test(a.jukebox.station ?? '') && a.jukebox.music?.playing && a.jukebox.gain > 0.1, 'jukebox ' + JSON.stringify(a.jukebox));
     expect(a.wet > 0.25, `reverb send ${a.wet} inside`);
     expect(a.levels.room > -70 && a.levels.music > -80 && a.levels.master > -60, 'levels ' + JSON.stringify(a.levels));
     // a quiet Tuesday afternoon: fewer heads, a quieter murmur

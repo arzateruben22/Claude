@@ -1,0 +1,78 @@
+{
+ "figures": 88,
+ "bodies": 23,
+ "flats": 65,
+ "moved": 7,
+ "walkers": 7,
+ "glides": [
+  {
+   "id": "f:npc13",
+   "who": "Luis live sit/do built",
+   "kind": "flat",
+   "t": 4.4333,
+   "moved": 0.91,
+   "dist": 8.4,
+   "legChange": 0
+  },
+  {
+   "id": "f:npc12",
+   "who": "Henry live interact/do built",
+   "kind": "flat",
+   "t": 4.6,
+   "moved": 1.71,
+   "dist": 8,
+   "legChange": 0
+  }
+ ],
+ "slides": [
+  {
+   "id": "b:e4335610",
+   "who": "Vanessa live lod1",
+   "ratio": 0.102,
+   "walked": 3.82,
+   "slideMs": 0.132
+  },
+  {
+   "id": "b:c415a892",
+   "who": "Henry live lod1 walking",
+   "ratio": 0.147,
+   "walked": 1,
+   "slideMs": 0.192
+  },
+  {
+   "id": "b:a48763c3",
+   "who": "Kevin live lod1 walking",
+   "ratio": 0.159,
+   "walked": 3.33,
+   "slideMs": 0.206
+  },
+  {
+   "id": "b:f4036f6b",
+   "who": "Luis live lod1 walking",
+   "ratio": 0.341,
+   "walked": 1.92,
+   "slideMs": 0.444
+  },
+  {
+   "id": "b:74928be5",
+   "who": "Joe live lod1 walking",
+   "ratio": 0.119,
+   "walked": 9.14,
+   "slideMs": 0.155
+  },
+  {
+   "id": "b:94c82198",
+   "who": "Ruby live lod1 walking",
+   "ratio": 0.129,
+   "walked": 4.44,
+   "slideMs": 0.168
+  },
+  {
+   "id": "b:546b823e",
+   "who": "Justin live lod1 party",
+   "ratio": 0.132,
+   "walked": 2.51,
+   "slideMs": 0.172
+  }
+ ]
+}

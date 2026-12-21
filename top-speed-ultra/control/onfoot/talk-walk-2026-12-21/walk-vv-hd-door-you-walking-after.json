@@ -1,0 +1,76 @@
+{
+ "figures": 79,
+ "bodies": 79,
+ "flats": 0,
+ "moved": 10,
+ "walkers": 10,
+ "glides": [],
+ "slides": [
+  {
+   "id": "b:68a9ae0a",
+   "ratio": 0.078,
+   "walked": 2.66,
+   "slideMs": 0.101
+  },
+  {
+   "id": "b:1c2d0e4f",
+   "ratio": 0.084,
+   "walked": 4.49,
+   "slideMs": 0.109
+  },
+  {
+   "id": "b:dc88dfab",
+   "ratio": 0.223,
+   "walked": 1.68,
+   "slideMs": 0.29
+  },
+  {
+   "id": "b:3c3bcab9",
+   "ratio": 0.094,
+   "walked": 4.94,
+   "slideMs": 0.122
+  },
+  {
+   "id": "b:48c53062",
+   "who": "you",
+   "ratio": 0.068,
+   "walked": 5.52,
+   "slideMs": 0.089
+  },
+  {
+   "id": "b:7c070df5",
+   "who": "Vanessa live lod1",
+   "ratio": 0.302,
+   "walked": 1.86,
+   "slideMs": 0.393
+  },
+  {
+   "id": "b:84a0acb3",
+   "who": "Joe live lod1 walking",
+   "ratio": 0.114,
+   "walked": 3.5,
+   "slideMs": 0.148
+  },
+  {
+   "id": "b:7422dfa9",
+   "who": "Tran live lod1",
+   "ratio": 0.112,
+   "walked": 3.15,
+   "slideMs": 0.146
+  },
+  {
+   "id": "b:245520a0",
+   "who": "Isabel live lod2 party",
+   "ratio": 0,
+   "walked": 1.08,
+   "slideMs": 0
+  },
+  {
+   "id": "b:8414caac",
+   "who": "Elisa live lod2",
+   "ratio": 0,
+   "walked": 1.76,
+   "slideMs": 0
+  }
+ ]
+}

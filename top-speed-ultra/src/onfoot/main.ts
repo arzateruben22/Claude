@@ -8,6 +8,7 @@
 // regulars and Leave (lot57/doings.ts, lot57/npcs.ts). P1c fills it: forty people (guests in talking groups, standing
 // and seated, who arrive and leave with the simulated crowd curve; staff; walkers on the sidewalks), drawn inside the
 // phone and desktop budgets (lot57/crowdview.ts). Test hooks: window.__onfoot (see the bottom of this file).
+import { sampleFigures, type FigureSample } from './engine/figure-probe';
 import { compileVenue, lotBuffer, uploadAhead, warmLot } from './engine/lot-warmup';
 import { lotVisitors } from './engine/lot-visitors';
 import { outfitName } from './engine/guest-visits';
@@ -802,6 +803,11 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     if (!frames) buffer.activate(onResize);
     if (resources !== renderer.properties) { restore(); lastT = now; }
     const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+    frameBody(dt, now);
+  };
+  /** one frame after its time step: the world, the camera, the draw (the frame loop, and stepFrames() for the checks
+   *  with a fixed step and, if given, a held stick) */
+  const frameBody = (dt: number, now: number, stickNow?: { x: number; y: number; run: boolean }) => {
     if (!hud.paused) visitors?.advance(dt, player, parkingCall);
     const tf = performance.now();
     const look = input.poll(dt);
@@ -815,7 +821,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
       const ts = performance.now();
       acc += dt;
       let n = 0;
-      while (acc >= STEP && n < 6) { simStep(input.stick); acc -= STEP; n++; }
+      while (acc >= STEP && n < 6) { simStep(stickNow ?? input.stick); acc -= STEP; n++; }
       if (n === 6) acc = 0;
       simMs = performance.now() - ts;
       if (Math.hypot(input.stick.x, input.stick.y) > 0.2 || Math.abs(look.dyaw) > 0.02) { if (hintT > 0 && hud.hintVisible) { hintT = 0; hud.fadeHint(); } }
@@ -1079,6 +1085,21 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     render() { render(); return { calls: stats.calls, triangles: stats.tris }; },
     /** stop drawing frames (for long unrendered test runs on a slow software renderer); false resumes */
     freeze(on: boolean) { frozen = on; return frozen; },
+    /** (2026-12-21, the walking check) the page frozen, n frames of a fixed step (the world, the camera and the draw,
+     *  as the frame loop does) with the stick held (none: still), every figure drawn sampled after each frame
+     *  (engine/figure-probe.ts); `every` samples one frame in that many */
+    stepFrames(n: number, dt = 1 / 30, stick: { x: number; y: number; run?: boolean } | null = null, every = 1) {
+      frozen = true;
+      const st = stick ? { x: stick.x, y: stick.y, run: !!stick.run } : { x: 0, y: 0, run: false }, out: { t: number; figs: FigureSample[] }[] = [];
+      let t = performance.now();
+      const who = new Map<THREE.Object3D, string>(), seated = new Map<THREE.Object3D, () => number>();
+      for (let i = 0; i < n; i++) {
+        t += dt * 1000; frameBody(dt, t, st);
+        if (i % 15 === 0) { who.clear(); seated.clear(); for (const m of crowd.npcs) { who.set(m.p.group, `${m.name} ${m.role}/${m.mode} ${m.anim} ${m.rep}${m.away ? ' party' : ''}`); const p = m.p; if (p.seated) seated.set(p.group, () => p.seated!()); } if (person) who.set(person.group, 'you'); }
+        if ((i + 1) % every === 0) out.push({ t: +((i + 1) * dt).toFixed(4), figs: sampleFigures(scene, camera, crowd.npcs.filter((m) => m.shown && m.rep === 'imp').map((m) => ({ id: m.id, x: m.x + m.ox, z: m.z + m.oz, who: `${m.name} ${m.role}/${m.mode} ${m.anim}${m.away ? ' party' : ''}` })), who, seated) });
+      }
+      return { dt, quality, samples: out };
+    },
     reducedMotion(on: boolean) { hud.onMotion(on); return { reduced, bobOff: player.reducedMotion, transitionsOff: document.body.classList.contains('rm') }; },
     /** the head-bob height over a second of walking (for the reduced-motion check) */
     bobRange() { const ys: number[] = []; for (let i = 0; i < 60; i++) { player.step({ x: 0, y: 0.75, run: false }); ys.push(player.eyePos(_eye).y - player.y); } return +(Math.max(...ys) - Math.min(...ys)).toFixed(4); },
