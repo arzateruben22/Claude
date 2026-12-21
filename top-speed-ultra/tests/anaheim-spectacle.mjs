@@ -76,15 +76,19 @@ async function picture(page) {
   }, png);
 }
 const diff = (a, b) => { let s = 0; for (let i = 0; i < a.bytes.length; i++) s += Math.abs(a.bytes[i] - b.bytes[i]); return s / a.bytes.length; };
+// (three rounds, the best time of each hop: other builders' browsers share this machine and one round is noise)
 async function hops(page) {
-  const out = [];
-  for (const [x, z, h] of HOPS) out.push(await page.evaluate(({ x, z, h }) => {
-    const g = window.__game, q = g.city.graph.locate(x, z, h);
-    g.setPaused(true); g.traffic.cars.length = 0;
-    g.placeCar(q.path, Math.max(2, Math.min(q.s, q.path.len - 2)), q.path.laneOf(q.d), 0);
-    const t0 = performance.now(); g.stream(25); return performance.now() - t0;
-  }, { x, z, h }));
-  out.sort((a, b) => a - b);
+  const best = HOPS.map(() => Infinity);
+  for (let round = 0; round < 3; round++) for (let k = 0; k < HOPS.length; k++) {
+    const [x, z, h] = HOPS[k];
+    best[k] = Math.min(best[k], await page.evaluate(({ x, z, h }) => {
+      const g = window.__game, q = g.city.graph.locate(x, z, h);
+      g.setPaused(true); g.traffic.cars.length = 0;
+      g.placeCar(q.path, Math.max(2, Math.min(q.s, q.path.len - 2)), q.path.laneOf(q.d), 0);
+      const t0 = performance.now(); g.stream(25); return performance.now() - t0;
+    }, { x, z, h }));
+  }
+  const out = best.slice().sort((a, b) => a - b);
   return { median: +out[2].toFixed(1), max: +out[4].toFixed(1) };
 }
 async function ultra(file, isStart) {

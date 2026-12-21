@@ -114,13 +114,17 @@ export class Batch {
     build();
     // (by triangle: a face with any corner off the ground is the building's, every corner of it takes the tag, so the
     // tag is one value across the face; a flat piece on the ground stays ground)
-    lists.forEach((l,k)=>{
+    const pos=this.pos, pav=this.paving;
+    for (let k=0;k<2;k++) {
+      const l=lists[k];
       for (let i=from[k];i+2<l.length;i+=3) {
-        const t=[l[i],l[i+1],l[i+2]];
-        if (!t.some(v=>this.pos[3*v+1]>0.3)) continue;
-        for (const v of t) if (this.paving[2*v]===0 && this.paving[2*v+1]===0) this.paving[2*v+1]=tag;
+        const a=l[i], b=l[i+1], c=l[i+2];
+        if (!(pos[3*a+1]>0.3 || pos[3*b+1]>0.3 || pos[3*c+1]>0.3)) continue;
+        if (pav[2*a]===0 && pav[2*a+1]===0) pav[2*a+1]=tag;
+        if (pav[2*b]===0 && pav[2*b+1]===0) pav[2*b+1]=tag;
+        if (pav[2*c]===0 && pav[2*c+1]===0) pav[2*c+1]=tag;
       }
-    });
+    }
   }
   private readonly trim:number[]=[];
   // Close-up trim is appended to the same index buffer as the kerb
