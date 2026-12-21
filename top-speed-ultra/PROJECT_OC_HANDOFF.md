@@ -5,6 +5,17 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## State at 2026-12-21 ~11:50 AM PT (read this first)
+
+- **Anaheim neon pass 3: built in part** on local branch `claude/anaheim-neon3-2026-12-21` (worktree
+  `.claude/worktrees/neon3`, not pushed). Brief `owner-refs/briefs/anaheim-neon-pass3-2026-12-21.md`; README
+  `control/gfx/anaheim-neon3/README.md`; PROGRESS 2026-12-21 ~11:50 AM PT. Done: street kit, people, parked cars, lot
+  frontage, a sharper mirror with the kit's light, filtered road grain. Left: item 2 extras, the rest of the mirror
+  (contact blur, tiles, governor rung, Retro columns), day/sunset palette, trees. Open failures: `anaheim-street`'s
+  wall-band Sobel x1.6 proof (measured 1.01 to 1.11: the kit is too subtle at chase distance); `anaheim-park`
+  script-time limit (237 to 313 ms on a loaded machine, not the kit's draw per a probe; re-run quiet); `stream()`
+  median 67 ms against the brief's 54 (no same-machine START). Next: review, then a repair round on visibility.
+
 ## State at 2026-12-21 ~7:35 AM PT (read this first)
 
 - **Pop-ups and banners: review and repair done** on local branch `claude/sunday-list-2-2026-12-21` (PROGRESS

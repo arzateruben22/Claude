@@ -16276,3 +16276,27 @@ Checks (one browser at a time; the `node tests/` count was 0 before each):
 Left open: the Pursuit banner (needs a new capture: a lit black-and-white unit, no road slabs or floating shards); the
 Vega & Vinnie's sign in the Free Drive picture (the lamp's light column, "Vega" just outside the 390 view); Escape on
 desktop still pauses rather than dismissing a notice that does not have focus; the catalog server copy.
+
+## 2026-12-21 ~11:50 AM PT · Anaheim neon pass 3 (street kit, street life, sharper mirror, road grain) · local branch
+
+Brief `owner-refs/briefs/anaheim-neon-pass3-2026-12-21.md`; branch `claude/anaheim-neon3-2026-12-21` (local, not pushed);
+README `control/gfx/anaheim-neon3/README.md` has every number, file:line and frame; `EARLY.md` the items 1-2 check-in.
+
+- Built: item 1 street kit (Kit.ts, KitRules.ts: four instanced families; pilasters, ledges, cornices, deep doors,
+  lightboxes, blade housings, scaffolds, roller doors, AC, pipes, roof plant, per-bay striped awnings); item 2 people
+  (Crowd.ts, walk/idle/talk/phone/wait, umbrellas, still with reduced motion), parked cars in lot bays, lot fences and
+  lamps; item 3 in part (mirror full buffer to 1920 desktop, 0.75 phone; 1 sharp + 4 stretched taps; the kit's light in
+  the mirror, 4 -> 6 mirror calls); item 4 only the filtered road grain. Not done: item 2's extras, contact-hardening,
+  tiles in the mirror, Retro columns, the day palette, glass, sunset, item 5 trees.
+- Cost (desktop 1280x720, START -> final): Ultra +9 to +15 calls, +5.1 to +12.0 % triangles, GPU model +10.2 MB;
+  Retro +5 to +6 calls, +3.0 to +7.9 %, +0.5 to +0.7 MB, no render target. Phone Ultra night 226.2 -> 229.5 MB; overlap
+  peak 266.6 MB (day). Busiest tile window 5,049,626 bytes.
+- Checks (one browser job of mine at a time, slot-gated; machine shared, load ~4.7-5): tsc clean; build ok;
+  anaheim-neon3 (new) PASS; anaheim-neon2 PASS; anaheim-spectacle PASS (stream median 67 ms, over the brief's 54 ms,
+  no START on the same machine); anaheim-budget PASS, --night PASS; anaheim-overlap-budget PASS (266.6); phone-budget
+  exit 0; transitions PASS; anaheim-neon PASS after hiding the walkers for the road-streak pictures (first run failed
+  "ultra day: no streaks on the road ... lit 8", walkers in the band); regression --only=boot,venues 47/47.
+- FAIL: anaheim-street (new) "ultra side-night: wall-band Sobel energy x1.02 with the kit (needs 1.6)" (Ultra 1.02,
+  1.09, 1.04; Retro 1.01, 1.11, 1.05); its other checks pass. anaheim-park: script per tick 250.2, 118.1, 312.7, 72.1
+  then 192.9, 171.7, 273.9, 71.1 (limit 250); with the kit hidden 192.2, 164.7, 237, 126.9, so not the kit's draw;
+  unresolved, re-run on a quiet machine before merge.
