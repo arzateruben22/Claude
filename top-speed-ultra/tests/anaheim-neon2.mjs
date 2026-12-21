@@ -54,7 +54,7 @@ const result = await build({
     export {TILE, key} from './src/game/anaheim/StreetGraph';
     export {towerSet, towerSigns} from './src/game/anaheim/TowerSigns';
     export {postClear} from './src/game/anaheim/Cyber';
-    export {SET_PIECES, GATES, RIBBON, crossing, pieceSpans} from './src/game/anaheim/CityFx';
+    export {SET_PIECES, GATES, RIBBON, HOLOGRAMS, crossing, pieceSpans} from './src/game/anaheim/CityFx';
     export * from './src/game/anaheim/Neon';`, resolveDir: process.cwd() },
   format: 'esm', platform: 'node', bundle: true, write: false, define: { 'import.meta.env': '{}' }, logLevel: 'silent',
   plugins: [{ name: 'raw', setup(b) { b.onLoad({ filter: /drive\.json$/ }, async ({ path }) => ({ contents: await readFile(path, 'utf8'), loader: 'text' })); } }],
@@ -150,6 +150,14 @@ console.log('PASS caps', { quadMax, cap: N.SIGN_CAP, streakMax, poolMax, streakC
   }
   assert(count.D >= 40 && count.A === 3 * N.GATES.length, `spans ${JSON.stringify(count)}`);
   assert.equal(N.SET_PIECES.length, 5);
+  // (repair, 2026-12-21) the two great holograms: 80 to 150 m across, their lowest light well over the roofs of the
+  // street (light only: no post, no collider), each over a corridor junction
+  assert.equal(N.HOLOGRAMS.length, 2);
+  for (const h of N.HOLOGRAMS) {
+    assert(h.across >= 80 && h.across <= 150, `${h.id} is ${h.across} m across`);
+    assert(h.y - h.across * 0.45 >= 20, `${h.id} hangs too low: ${h.y} m for ${h.across} m across`);
+    assert(G.near(h.x, h.z).some((r) => /Lincoln Avenue|Harbor Boulevard|Katella Avenue/.test(r.label)), `${h.id} is over no corridor`);
+  }
   console.log('PASS set pieces', { spans: spans.length, count, lowestClear: low });
 }
 c2.dispose(); city.dispose();

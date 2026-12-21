@@ -487,7 +487,7 @@ export class NeonSigns {
           // the top of the view (a gate or a lamp overhead: a streak with no light above it reads as a stain).
           float rise = (size.z - camLocal.y) / max(dist, 0.5);
           vFade = (1. - smoothstep(70., 140., dist)) * smoothstep(3., 10., dist) * (1. - smoothstep(0.45, 0.75, rise));
-          if (vPool > 0.5) vFade = (1. - smoothstep(90., 170., dist)) * smoothstep(2., 7., dist);
+          if (vPool > 0.5) vFade = (1. - smoothstep(90., 170., dist)) * smoothstep(7., 22., dist);
           vec4 mvPosition = modelViewMatrix * vec4(p.x, position.y, p.y, 1.);
           gl_Position = projectionMatrix * mvPosition;
           // (the approach preview's cut: RampView puts a clipping plane on every material in the district)
@@ -512,7 +512,7 @@ export class NeonSigns {
           across = exp(-xs * xs * 5.5);
           along = smoothstep(0., 0.22, t) * pow(1. - t, 1.5);
           ripple = 0.6 + 0.4 * sin(t * vLen * 3.1 + vSeed) * sin(t * vLen * 1.3 + 1.7 * vSeed);
-          float a = across * along * ripple * vFade * strength * 1.25;
+          float a = across * along * ripple * vFade * strength * 1.0;
           // Retro: a solid flat bar with hard edges, narrowing and fading toward the viewer in three steps (a pixel
           // gradient, soft in contrast: never dashed, so it can't read as a lane line or a crosswalk).
           if (stepped > 0.5) {
@@ -523,7 +523,7 @@ export class NeonSigns {
           if (vPool > 0.5) {
             // a pool: round on the ground (the quad is stretched toward the eye, so on screen it is not a sliver)
             float r = length(vec2(x, t * 2. - 1.)), g = 1. - smoothstep(0., 1., r);
-            a = g * g * vFade * strength * 0.5;
+            a = g * g * vFade * strength * 0.38;
             if (stepped > 0.5) a = (step(r, 0.45) * 0.5 + step(r, 0.8) * 0.5) * vFade * strength * 0.2;
           }
           gl_FragColor = vec4(vTint * a * 1.7, 1.);

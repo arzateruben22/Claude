@@ -323,7 +323,7 @@ const FRAG = /* glsl */ `
       float glitch = uMotion > 0.5 ? 1. - 0.55 * step(0.93, fract(vLocal.y * 0.011 - t * 0.21)) : 1.;
       float root = exp(-vFx.y * 5.);
       float bead = smoothstep(0.8, 0.97, vFx.y) * step(abs(vFx.z), 0.21);
-      a = (0.20 * scan * rim + 0.22 * vein + 0.7 * edgeK + 0.7 * root + 1.4 * bead) * glitch * (0.9 + 0.1 * sin(t * 5. + vLocal.x * 0.1));
+      a = (0.20 * scan * rim + 0.22 * vein + 0.7 * edgeK + 0.3 * root + 0.8 * bead) * glitch * (0.9 + 0.1 * sin(t * 5. + vLocal.x * 0.1));
       col = mix(vCol, vec3(1.), clamp(0.5 * edgeK + root + bead, 0., 0.8));
       // (the far side shows through the near: the cup reads as a volume)
       if (!gl_FrontFacing) a *= 0.7;
@@ -331,7 +331,7 @@ const FRAG = /* glsl */ `
       float across = 1. - abs(vFx.z);
       a = across * across * (1. - vFx.y) * (1. - vFx.y) * 0.34 * smoothstep(0., 0.03, vFx.y);
       // (the blossom's cone: denser, with the wet air's motes drifting up it; and no beam is a hard shard at the eye)
-      if (vRate > 0.5) a = across * across * (0.30 + 0.5 * vFx.y) * smoothstep(0., 0.05, vFx.y) * (0.75 + 0.25 * step(0.5, fract(vLocal.y * 0.22 - t * 0.7)));
+      if (vRate > 0.5) a = across * across * (0.12 + 0.16 * vFx.y) * smoothstep(0., 0.05, vFx.y) * (0.75 + 0.25 * step(0.5, fract(vLocal.y * 0.22 - t * 0.7)));
       a *= smoothstep(10., 60., dist);
       col = vCol;
     } else if (vFx.x > 0.5) {

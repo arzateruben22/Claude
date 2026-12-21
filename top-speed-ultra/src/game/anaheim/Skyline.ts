@@ -76,7 +76,7 @@ export const CITY_SKYLINE = /* glsl */ `
       // (repair: graded silhouettes. Each layer is the haze's own colour, a step lighter than the one in front, a
       // touch of its own tint by building; no flat pastel walls)
       vec3 body = mix(vec3(0.20, 0.27, 0.36) * (0.55 + 0.45 * csHash(roof.y + 3.)), haze, depth) * (1. - night)
-        + mix(vec3(0.004, 0.006, 0.012), hazeN, 0.30 + 0.30 * fi) * (0.82 + 0.18 * csHash(roof.y + 3.)) * night;
+        + hazeN * (0.20 + 0.20 * fi) * (0.82 + 0.18 * csHash(roof.y + 3.)) * night;
       vec3 col = body;
       float hgt = e * dist;                                          // metres up this layer's wall
       if (lite < 0.5) {
@@ -100,7 +100,7 @@ export const CITY_SKYLINE = /* glsl */ `
         float strip = step(0.72, csHash(roof.y + 21.)) * (1. - smoothstep(0.02, 0.06, abs(roof.z - 0.5)));
         col += dusk * strip * cc * 0.40 * smoothstep(0.1, 0.3, hgt / tall);
         // height fog: each layer's foot stands in the glow of the streets under it
-        col = mix(col, hazeN * (1.5 + 0.5 * fi) + dusk * vec3(0.03, 0.02, 0.05), night * exp(-hgt / (70. + 50. * fi)) * 0.9);
+        col = mix(col, hazeN * 1.05, night * exp(-hgt / (60. + 40. * fi)) * 0.85);
       } else {
         // the road's copy: bands of the layer's colour, brighter toward the roofline, so the wet street carries the
         // skyline's shape and its glow without a window in it

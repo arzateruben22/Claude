@@ -322,7 +322,8 @@ export class Batch {
       if (key(e.x, e.z) !== id) continue;
       const dl = Math.hypot(e.x - i.x, e.z - i.z) || 1, dx = (e.x - i.x) / dl * 0.9, dz = (e.z - i.z) / dl * 0.9;
       const l = p.at(s0, -w), r = p.at(s0, w);
-      this.quad(0x494c51, l.x, -0.004, l.z, r.x, -0.004, r.z, r.x + dx, -0.004, r.z + dz, l.x + dx, -0.004, l.z + dz);
+      // (the road's own grey less the wear its shader takes off the strips, so the patch does not read lighter by day)
+      this.quad(0x424549, l.x, -0.004, l.z, r.x, -0.004, r.z, r.x + dx, -0.004, r.z + dz, l.x + dx, -0.004, l.z + dz);
     }
     for (let a = 0; a < p.len; a += 8) {
       const b = Math.min(p.len,a+8), m = p.sample((a+b)/2);
@@ -903,8 +904,9 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
             vec2 gq = wp.xz * 6.3, gi2 = floor(gq), gf2 = gq - gi2; gf2 = gf2 * gf2 * (3. - 2. * gf2);
             float grainN = mix(mix(cHash(gi2), cHash(gi2 + vec2(1., 0.)), gf2.x), mix(cHash(gi2 + vec2(0., 1.)), cHash(gi2 + vec2(1., 1.)), gf2.x), gf2.y) - 0.5;
             // (interleaved gradient noise, two of them: the taps' jitter along and across, even to the eye)
-            float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-            float ign2 = fract(52.9829189 * fract(dot(gl_FragCoord.yx + 17.3, vec2(0.06711056, 0.00583715))));
+            // (white noise, not the interleaved gradient: its regular hatch showed on the wet bands at 100 %)
+            float ign = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+            float ign2 = fract(sin(dot(gl_FragCoord.xy + 31.7, vec2(39.3468, 11.135))) * 24634.6345);
             // rain rings in the puddles (still when motion is off)
             float ring = 0.;
             if (urbanMotion > 0.5 && pud > 0.05) {
@@ -913,13 +915,13 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
             }
             // seven taps up the mirror image (toward the light's foot: along the view), each from the target's
             // blurred levels, so a far tower is a soft vertical glow and a near sign a long smear
-            float lod = clamp(0.4 + 0.85 * rough, 0.6, 2.4);
+            float lod = clamp(0.5 + 1.0 * rough, 0.8, 3.0);
             vec3 acc = vec3(0.); float wsum = 0.;
             for (int k = 0; k < 7; k++) {
               float f = (float(k) + ign) / 7.;
               float off = (f * f * 0.13 - 0.008) * rough;
               float w = 1. - 0.7 * f;
-              vec2 tuv = uv + vec2((grainN * 0.006 * (0.4 + f) + (ign2 - 0.5) * 0.006 * f) * rough + ring * 0.01, off + ring * 0.012);
+              vec2 tuv = uv + vec2((grainN * 0.006 * (0.4 + f) + (ign2 - 0.5) * 0.016 * (0.3 + f)) * rough + ring * 0.01, off + ring * 0.012);
               acc += texture2D(urbanMirror, clamp(tuv, 0.002, 0.998), lod).rgb * w; wsum += w;
             }
             vec3 m = acc / wsum;
