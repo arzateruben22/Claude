@@ -1592,6 +1592,9 @@ Owner: "Also make the acceleration less loud and put a sift upbeat background tr
 ### 2026-12-21 ~9:35 AM PT: new R sign (no ring), taller and nearer the ballpark; the ballpark's outside reworked
 Owner, with an image (`owner-refs/images/schefller-2026-12-21/big-r-sign-v2-and-stadium.png`: an italic red R with a swoosh and neon outline; behind it a classic cream-and-green ballpark with a lattice arch, light towers, pennants and two giant red R caps at the gate): "Make that the new sign but make it closer to the stadium and taller and also be working on the stadium in the background to be displayed like that". This replaces the ringed R of ~9:20 AM. In the Schefller brief.
 
+### 2026-12-21 ~9:22 AM PT: menu cars sometimes missing; pop-ups too common; Online/Offline on Pursuit?
+Owner, with two iPhone screenshots of v88 (`owner-refs/images/popups-2026-12-21/menu-cars-missing-iphone.png`: the Race menu with no hero car and no three car pictures, only the names; `heat3-alert-in-windscreen-iphone.png`: an "ALERT / Heat 3: three units, quicker to ram" card across the windscreen at 201 mph): "Figure out why the cars wont display there - they do majority of the time but sometimes they don't. Also those pop ups are way too common and way too distracting so fix that" and "should the button for online and offline still be pop up when we click pursuit as a game mode or should we take it off?"
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
