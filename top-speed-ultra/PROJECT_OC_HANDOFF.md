@@ -51,6 +51,23 @@ Also still paused from the morning: the house, the V&V lot, the Fable queue (res
   owner's iPhone checklist (`control/iphone-checklist-2026-12-16.md`). Then I merge it with the social pass and the
   futuristic Anaheim, QC and update both links.
 - **Fable later (Sunday):** an adversarial review of round 8's business rules (Fable-class per the triage rule).
+- **Integrated (Sun 2026-12-20, ~2 PM to ~9:30 PM PT, Fable):** on local `claude/codex-integrate-2026-12-16`, with
+  `claude/pursuit-one` merged in. The hand-off's own code now passes `tests/anaheim-park.mjs`'s 250 ms script limit at
+  Low, HD and Ultra, 375 and wide (numbers and the fixes in PROGRESS, "the hand-off's long frames"). **The
+  test still exits 1 at every preset** on its second limit, the raw display gap (1.0 to 18.4 s out, 0.3 to 2.9 s
+  back): that time is inside the test's own pixel readback, the software GPU drawing the frame (a Chrome trace shows
+  `ContextVk::finishImpl` under `readPixels` for all of it), and the build before the nine PRs fails it too (Low 375:
+  1,350 / 700 / 1,300 / 383 ms). Only a phone can settle that: `control/iphone-checklist-2026-12-16.md` items 11a
+  to 11e. Not merged to `claude/pursuit-one`, not pushed, no link updated.
+- **Left for the next rendering pass (Fable-class):** (1) the first walking frame still uploads the venue's maps in
+  one frame (40 to 60 ms of main thread on the software GPU), because the phone memory rule keeps them out until the
+  drive's are released; spreading them needs a first frame that can draw before every map is in. (2) Driving back,
+  the walking page's release and the drive's first frame share a tick (Ultra wide: 157 to 193 ms over five runs, 247
+  once); the release itself is 60 ms, most of it shrinking the walking canvas, which waits for
+  the GPU. Moving it a frame later would hold both canvases' memory for that frame, so it needs a phone to say yes.
+  (3) Lot 57 still links one shadow program 4 s after stepping out (an instanced, mapped, flipped caster that
+  appears later; no long frame). (4) First draws compile pipelines on any GPU; nothing draws ahead while parked,
+  because a draw needs its maps uploaded and the memory rule forbids that.
 
 ## Container restarts · 2026-12-16 ~4:05 and ~4:57 PM PT
 

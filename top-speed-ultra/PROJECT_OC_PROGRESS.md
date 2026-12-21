@@ -15730,3 +15730,86 @@ array, so its staged pass never arrives. The game's own passes still score (Traf
 #54 (`codex/drive-lots`) already rewrites the stub to fill the array; it comes in with the integration under way.
 
 Both links updated: main 1797471649-6693 (seq 78), V&V direct 1797471652-8d59 (seq 30).
+
+## The hand-off's long frames: ChatGPT's nine PRs integrated (Sun 2026-12-20, ~2 PM to ~9:30 PM PT, Fable)
+
+Branch `claude/codex-integrate-2026-12-16` (local, not pushed, not merged), with `claude/pursuit-one` merged in
+(1765141fd; one conflict, in the handoff file, both sides kept). ChatGPT left `tests/anaheim-park.mjs` failing "each
+tick's frame callbacks must take <= 250 ms" on Ultra (taproom and bar, out/back: 231.6, 122.5, 709.1, 163.1 ms). Each
+fix below was found with a trace first (`tests/_park-trace.mjs`: a CPU profile, the WebGL link and upload log, and
+with `GPU_TRACE=1` a Chrome trace of the GPU process) and is its own commit with the numbers. All on the suite's
+software GPU (SwiftShader), V&V = Vega & Vinnie's.
+
+1. **The black-frame guard read pixels by waiting for the GPU** (630f675ca). V&V Ultra 375: a 612 to 709 ms tick a
+   few frames after stepping out. Now a pixel buffer and a fence, collected on a later frame; the rare confirming
+   read stays immediate. `tests/sportsbar.mjs --only=hdsafe` 3/3 (the step-down on a NaN frame still works).
+2. **The HD and Ultra passes' programs were never compiled while parked** (373ff4161). GTAO's normal pass (four
+   object kinds), GTAO, bloom, the output pass, the grade and the flare: 20 programs linked in the first walking
+   frame at V&V Ultra, 194 ms of waits. Now one pass a parked tick; 1 link left (the cube filter's blur, 9 ms).
+3. **The first reflection bake at V&V drew six views of the room in the first frame** (b3eab6ee7): 143 to 179 ms.
+   Now one face a frame from the second frame, then the filter: 183 ms over seven frames.
+   After 1 to 3, V&V Ultra 375 first walking frame: 410 ms to 185 ms; no later tick over 87 ms.
+4. **HD's room cube filters to a different size than the sky's map, so seven programs relinked when the bake
+   landed** (04ed7aba6): a 515 ms frame at V&V HD (460 ms of waits). Compiled while parked from a stand-in texture
+   with the filtered cube's layout: 41 ms.
+5. **Maps uploaded between draws made the main thread wait for every draw before them** (950c3eb92). Chrome sends
+   pixels through a ring buffer; full, it waits for the GPU process to reach the oldest block. V&V HD 375 first
+   frame: 1010 ms, 941 of it in six `WaitForToken` waits under three canvas uploads (the trace). The frame's maps now
+   go up before its first draw, in the same frame, after the drive is retired (the phone memory rule is unchanged):
+   105 ms. This was the HD failure (anaheim-park HD 375: 1030.8 ms at V&V).
+6. **Lot 57's path dots were made after the build's compile** (fdfce8bc7): their program linked in the first frame
+   (66 to 100 ms wait at HD 375; Ultra wide had failed at 261.7 ms there). One more compile over the scene while
+   parked: first frame 237.6 / 171.2 ms to 93.2 ms.
+7. **Low (what a phone runs): the Retro pass, the lot's people and the avatar's fill** (3b80e7ff1). V&V Low 375:
+   three programs linked in the first frame (105 ms of a 208 ms frame), and the lot's people were built one a frame
+   from that frame on. Built and compiled while parked: 68.5 ms, no link.
+8. Tests: `tests/venue-warmup.mjs` 12/12 (two new tests); `tests/regression.mjs` venues: #54's new "Drive on
+   returns to the same lot pose" check failed "parked pose changed" because it took the pose when the car was
+   placed, not at the Park tap: the unbraked car rolls back on the aisle's grade (9.3 cm in 3.4 s before the tap;
+   bit-for-bit still from Park to Drive on, `tests/_pose-probe.mjs`). The test now takes the pose at the tap
+   (e29dd8e7d). Not a game bug.
+
+**anaheim-park --staged, script per tick (ms), taproom out/back, bar out/back; limit 250.** Head 3b80e7ff1:
+
+| | 375 | wide (1440) |
+|---|---|---|
+| Low, retro | 84.9, 68.2, 57.6, 40.0 | 76.5, 73.4, 64.0, 49.0 |
+| HD | 110.9, 159.4, 86.2, 93.6 | 129.3, 118.4, 119.5, 131.1 |
+| Ultra | 109.7, 102.3, 131.2, 134.1 | 179.4, 184.9, 165.9, 188.7 |
+
+Before: Ultra 375 231.6, 122.5, 709.1, 163.1; HD 375 130.6, 73.9, 1030.8, 74.5; Low 375 85.7, 52.7, 140.2, 37.6. The
+build before the nine PRs, Low 375: 171.7, 226.8, 223.4, 121.3. Another builder was running tests on the same
+machine all day; the same build moved by 30 to 60 ms between runs (V&V HD out: 183.7, 198.8, 240.7 before fix 7).
+
+**The test still exits 1 at all six presets, on its second limit, the raw display gap** (same order, ms): Low 375
+1316.6, 300.1, 1016.7, 283.3; HD 375 3649.9, 500, 4266.5, 516.6; Ultra 375 7816.4, 983.3, 6366.5, 1000; Low wide
+1583.3, 533.3, 1200, 516.6; HD wide 3933.2, 1050, 5149.8, 1049.9; Ultra wide 15532.8, 2549.9, 8083.1, 2849.9. This is
+the software GPU drawing the frame, not the game's code: the gap is spent inside the test's own pixel readback
+after the callbacks return (V&V HD first frame: 105 ms of callbacks, then 4.6 s of readback; the Chrome trace shows
+the GPU process in `ContextVk::finishImpl` under `readPixels` for 3.3 s of a 3.6 s read), an ordinary parked Ultra drive frame
+already takes 234 to 510 ms there, and the build before the nine PRs fails the same limit (Low 375: 1349.9, 700,
+1300, 383.3). The limit was not raised and nothing was skipped. A real iPhone has to settle it: checklist items 11a
+to 11e in `control/iphone-checklist-2026-12-16.md`.
+
+**QC on the branch** (one browser at a time; scratch logs `fin/q3`, `fin/q4`). On head 3b80e7ff1's build:
+anaheim-park x6 as above (script passes, raw gap fails); `tests/transitions.mjs` x6 (Low, HD, Ultra at 375 and
+wide) exit 0; regression `venues,venues-trips` 24/24; `economy-venue,economy-lot57` 6/6; `phone` 41/41;
+`boot,render --check=turn signals` 3/3; venue-loading, venue-guests (`dist after`: "PASS after guest strips"),
+venue-targets, venue-warmup 12/12, one-drive-routes, venue-direct, venue-last-call, drive-journeys, vv-passport all
+exit 0; `tests/sportsbar.mjs --only=hdsafe` 3/3; V&V direct build + `tests/vv-title.mjs --pinned` all passed. On
+the build one commit earlier (fdfce8bc7; fix 7 touches only the parked warm-up of the embedded walking pages):
+regression `economy` + its five groups 30/30 (the "Diamond Boulevard's passport stamps the first visit" check
+passes: the earlier failure was a closed browser when work was paused, the passport pill is still hidden and its
+card still opens from the pause sheet's Passport row), `nav-hud,store,store-founders` 26/26, `boot,render` 59/61
+(the known blocky-arms "no metal mesh", and turn signals, which passed alone afterwards), `phone` 38/41 on that run
+(cluster "redrew with nothing changing" and two Go to timeouts under load; 41/41 on the rerun above), ultra-finish,
+ultra-rewards, cloud-panel exit 0, `tests/onfoot.mjs` 81/83.
+
+**Still failing, none from this branch:** anaheim-park's raw display gap (above). `tests/onfoot.mjs` crowd group:
+"listeners face the speaker in at least 70%" and, on and off, "a walker repainted mid-walk walks on" and "walkers
+on the Orangewood sidewalks" (4.07 to 4.19 m from the line, tolerance 4): the `claude/pursuit-one` build fails the
+same three (`--only=crowd`: 14 passed, 3 failed there; 15 and 2 here). `tests/onfoot-social-page.mjs` 15/17: V&V's
+"the party guest is out, dancing" and "reduced motion: the small dance" (the guest is drawn as a card, no clip): the
+same two fail on `claude/pursuit-one`'s own V&V page (8/10) and on the merge commit before any fix here. Regression
+render "blocky arms ... no metal mesh" and `tests/progress.mjs` 105/106 are known. Not run here: the full
+`tests/onfoot.mjs` and `economy`, `nav-hud`, `store`, `boot,render` groups again after fix 7.

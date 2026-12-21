@@ -37,8 +37,8 @@ step number, the graphics setting and the time of day in the game.
 
 11a. **The first picture after Get out, on Ultra and on High.** The test computer draws that one frame in 6 to 8
     seconds because it has no graphics chip, so it can't say how long your phone holds it. Our own code now takes
-    under 0.2 s of it at both venues. Watch that moment at both venues and say whether the picture freezes, and for
-    about how long (a screen recording is best).
+    under 0.2 s of it at both venues, on every setting. Watch that moment at both venues and say whether the
+    picture freezes, and for about how long (a screen recording is best).
 11b. **Vega & Vinnie's reflections, High and Ultra.** The room's reflection (floor, bar top, brass, the door glass)
     is now made over the first seven pictures after you step out, not all at once. Watch the door and the windows as
     you step out and walk in. A fail is a visible flick in the glass or floor shine in the first second, or
@@ -53,6 +53,13 @@ step number, the graphics setting and the time of day in the game.
     anything, the car rolls back very slowly (a few inches in a few seconds) until you tap Park, and again after
     Drive if you touch nothing. Parked, it stays put. Say if that slow roll bothers you; it is how the car has
     always behaved on a slope, and nothing changed it.
+11f. **Low at Vega & Vinnie's.** Low is what the phone starts on. The people standing round the lot are now made
+    while you are still parked, so they should all be there in the first picture after Get out (before, they
+    appeared one by one over the first second). A fail is someone popping in after that first picture.
+11g. **Driving away, Ultra.** Sit back down and tap Drive at each venue on Ultra. The test computer measures up to
+    a quarter of a second of our own work in that one picture, the most of any hand-off. Say if the picture
+    sticks as the car view comes back.
+
 
 ## C. Rewards, Wallet and cases (test mode)
 
