@@ -1191,8 +1191,11 @@ pushed, not merged.** Write-up and every number: `control/physics/max-heat-2026-
 same date. For whoever merges and for the owner: (1) the 2026-12-15 fast-turn numbers were the car grinding the
 barrier, not the physics; (2) full stick stays about 1.1 g, not the 0.55 to 0.8 g proposed (the roads need it); (3) the
 Heat 5 floor of 150 mph: a simple bot is under it a third of the time because of traffic, so the floor needs a grace
-or thinner or faster traffic (owner's call); (4) one regression check's traffic seed was changed (7 to 6); (5) not
-tried on a real phone; the two numbers to tune by hand are `LINE.tau` and `LINE.g` in `Physics.ts`.
+or thinner or faster traffic (owner's call); (4) reviewed and repaired the same evening (more stick could give less turn in a bend: fixed and
+checked; the regression check whose seed had been changed is back on seed 7 with the patrol off); (5) not tried on a
+real phone; the two numbers to tune by hand are `LINE.tau` and `LINE.g` in `Physics.ts`; (6) owner decisions: hands
+off, the car follows gentle freeway bends by itself, and under about 30 % stick on a straight it slides over without
+turning.
 
 
 > The owner (2026-12-17): "make sure we have better driving physics at high speeds so when ur max heat, the game is still

@@ -590,7 +590,9 @@ For the first 100 to 300 m a ramp's centreline runs inside the freeway's pavemen
     sensitivity, the weaker axle, the ESC's sideways bleed, capped at `FULL.cap` g). The ESC's yaw target there is
     `(wheel angle / full lock) · g / v`. With the stick near centre the line assist adds a wheel angle that follows
     the road's curvature (`roadK`, up to `LINE.road` g) and closes the angle between the car's course and the road
-    (`LINE.tau`, up to `LINE.g` g); it fades with the stick, with a large heading error and with the handbrake, and
+    (`LINE.tau`, up to `LINE.g` g); it fades with the stick (against the stick `LINE.s0` to `LINE.s1`; with the stick linearly to zero at full stick
+    and capped at `LINE.same` of full lock, so the wheel angle never falls as the stick rises), with a large heading
+    error and with the handbrake, and
     the autopilot switches it off (`Controls.noLine`). `node tests/max-heat-bench.mjs --check` (Node, 20 s) holds
     the bounds; `tests/max-heat.mjs` runs the same scenarios, the chase camera and a Heat 5 run in the game;
     `control/physics/max-heat-2026-12-20/README.md` has the reasoning and numbers.

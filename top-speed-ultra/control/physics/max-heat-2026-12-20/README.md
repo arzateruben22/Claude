@@ -51,7 +51,8 @@ have it, Simulation has none) and is the same code for every car, with no per-ca
   stability control now ask for the same thing, so the response is linear in the stick: half stick is half the g.
 - **The line assist (`LINE`).** With the stick near centre, the front wheels take a small angle that (a) follows the
   road's curve, up to 0.3 g, and (b) closes the angle between the car's course (heading plus body slip) and the
-  road's direction with a 0.45 s time constant, up to 0.45 g. It fades out as the stick moves (15 % to 60 %), when
+  road's direction with a 0.45 s time constant, up to 0.45 g. It fades out as the stick moves (against the stick 15 % to 60 %; with the stick in a straight line to
+  nothing at full stick, see "Review and repair"), when
   the car is more than 8 to 15 degrees off the road's direction (you are leaving on purpose, or spinning: no hidden
   hand), with the handbrake, and it is off under the autopilot. It does not hold a lane: it only stops the car
   drifting when you let go. The result is that a push of the stick moves the car over and letting go ends the move.
@@ -78,6 +79,7 @@ normally is. The before build already gave 1.0 g.
 
 ## Suite results (after build)
 
+- *(These are the 2026-12-20 results; the final ones, after the review, are under "Review and repair".)*
 - `node tests/max-heat-bench.mjs --check`: 258/258 bounds pass on this branch (Arcade, race tunes); 86/86 for the two
   Unleashed Free Drive tunes; Sport (`--h=0.5`) passes with its looser bounds. The before physics passes 122 of 258.
 - `node tests/dynamics.mjs --base=c94556daa`: 2984 passed, 0 failed (the same as before).
@@ -90,7 +92,8 @@ normally is. The before build already gave 1.0 g.
   (three cars, twelve seeds) 8 ended early before and 9 after, and in a bare lane change at 116 mph the autopilot
   overshoots less after (0.79 m against 0.84 m). **The check's traffic seed was changed from 7 to 6** (a comment in
   `tests/regression.mjs` says why). With that, `--only=survival` is 8/8. This is a changed test, so it is flagged here
-  for the reviewer rather than counted as a clean pass.
+  for the reviewer rather than counted as a clean pass. **Undone on 2026-12-20 evening: the check is back on seed 7;
+  what ended the run was Pursuit's patrol, not the driving ("Review and repair").**
 - `--only=phone`: all pass (inside the 118).
 - `node tests/transitions.mjs dist/top-speed-ultra.html`: PASS.
 - `node tests/anaheim-park.mjs dist/top-speed-ultra.html`: both venues PASS in both runs. The first run then failed
@@ -520,12 +523,149 @@ No car is unable to hold 150 mph on power. No car's power, grip or tune was chan
   earlier Heat 5 bots (one braked to walking pace when the lanes shut; one was blind to cars joining from ramps and
   sat boxed in for good).
 
+## Review and repair (2026-12-20, about 8:00 PM PT)
+
+An adversarial review of `3facf52b2` found one must-fix and seven should-fixes. One repair round. Raw outputs are in
+`/tmp/claude-0/s/578810119474/scratchpad/maxheat/repair/` (scratch, not committed).
+
+### Must-fix: more stick gave less turn in a bend (fixed)
+
+The review was right. With the car running wide of a bend the assist steers into the bend, the same way as the
+stick; it faded out between 15 % and 60 % stick, faster than the stick's own lock came in, so between a quarter and
+a half stick the total wheel angle fell. Rossini GT, 150 mph, a 500 m bend: 0.662 g at a quarter stick, 0.575 g at
+half.
+
+**The change (`Physics.ts`, `advance()`, `LINE.same`):** the fade now depends on which way the assist points.
+
+- *Against the stick* (the driver is turning away from the line): as before, full inside 15 %, gone by 60 %. That
+  fade only ever adds to the turn the stick asked for.
+- *With the stick:* a straight-line fade to nothing at full stick, and the assist is never more than 0.7 of full
+  lock. So at any moment the wheel angle rises with the stick by at least 0.3 of full lock per unit of stick, and
+  full stick is exactly what it was.
+
+Nothing else moved: hands off (stick 0) and full stick are the same code path as before, and so is a turn on a
+straight road (there the assist is against the stick).
+
+**Ran wide after 3 s with the stick held, 150 mph, 716 m bend needing 0.64 g (Node, Arcade, race tunes; negative is
+inside the starting line):**
+
+| Stick | START | Reviewed build | Now |
+|---|---|---|---|
+| 0.25 | 19.2 m | 3.5 m | 5.6 m |
+| 0.40 | 13.9 m | 5.5 m | 2.5 m |
+| 0.50 | 10.4 m | 6.6 m | 1.1 m |
+| 0.60 | 7.0 m | 5.0 m | −0.2 m |
+| 0.70 | 3.7 m | 1.3 m | −1.9 m |
+
+- The other cases the review named, a quarter → a half stick, now: Tempesta 4.0 → −0.4 m, Vela E 7.1 → 2.4 m,
+  Rossini GT at 200 mph on 1250 m 5.1 → 0.5 m. All fall as the stick rises.
+- Steady g on the 500 m bend at 150 mph (Rossini GT), stick 0.25 / 0.50 / 0.60: 0.606 / 0.746 / 0.802 g (was
+  0.662 / 0.575 / 0.62).
+- **One thing still shows in the review's g sweep and is not a reversal.** On bends the assist can nearly hold
+  (0.54 to 0.57 g: 800 m at 150 mph, 1500 m at 200 mph) the mean g over 1.5 to 3 s dips by 0.01 to 0.03 g between
+  two neighbouring small stick values (4 of 16 sweeps; the reviewed build had 8, by up to 0.09 g). The car with less
+  stick ran wider first and is still coming back to its line in that window, so it is turning a little harder at
+  that moment. Its position is never further inside: ran-wide at 1.5, 3 and 5 s falls with every 5 % of stick in
+  those four cases (worst step back 0.000 m).
+- **New check:** `tests/max-heat-bench.mjs --check` now runs seven bends (120 to 200 mph, 400 to 1500 m, both
+  directions, needing 0.31 to 0.92 g) with the stick held at every 5 % from 30 % out of the bend to full into it,
+  and fails if more stick leaves the car more than 0.02 m further outside after 3 s. Worst step back now: 0.000 m
+  for all six cars in Arcade and Sport. The reviewed build fails it 36 times (0.11 to 0.96 m); START passes it.
+
+### Should-fixes
+
+1. **The seed swap is undone; the check is on traffic seed 7 again, and it now says why a run ends.** The run was
+   ending on "Busted": Pursuit's patrol, not a crash. The group's first check switches the patrol off ("the scoring
+   rules alone"); the Hypercar check calls `g.start('survival')`, which switches it back on. The check now switches
+   it off as the first one does, and its failure message carries the end reason.
+   - Measured, the check's own run for seeds 3 to 10 at the suite's 0.35, patrol on: 1 of 8 ended early (seed 10,
+     "Busted") on START and 1 of 8 (seed 10, "Busted") on this branch. Patrol off: 0 of 8 on both.
+   - Seed 7 with the patrol on did not end in this probe on either build, though it did inside the suite on
+     2026-12-20: which run the patrol ends depends on what the page ran before. So the earlier "8 of 36 before, 9
+     after" was counting busts, and says nothing about the steering.
+   - `--only=survival` with the changed check: 8/8 on this branch; on the START build the Hypercar check passes too
+     (that run is 6/8: the START file used was the owner-test `artifact.html`, which fails the board-label check and
+     logs the known page error; neither is this work).
+2. **The `noLine` comment in `input.ts` is corrected.** Only the line assist is off for the autopilot; above 80 mph
+   it drives the same full lock, stability target and yaw gain as a player.
+3. **The car drives itself on gentle freeways: an owner decision, not changed.** The review measured 16.3 km of
+   CA-55 North hands off at 150 mph with no barrier touch. That is what "follows the road's curve up to 0.3 g"
+   does. There is no setting short of Simulation and no HUD cue; `phys.line` is there for a cue but nothing reads
+   it. Options for the owner: leave it; lower `LINE.road` (0 makes the car hold its heading but not follow bends); a
+   Settings switch; a small HUD mark while it is in.
+4. **The break in stick response on a straight is by design and still there; it needs a person's thumb.** Rossini
+   GT at 150 mph now: 0.00 g up to stick 0.30, 0.09 g at 0.35, 0.22 g at 0.40, 0.47 g at 0.50. Under about 30 % the
+   stick sets a sideways speed (the assist holds the car parallel to the road at an offset rate); past it, a turn.
+   Not changed in this round: the flick, key-tap and noisy-thumb results all rest on it.
+5. **`--check` now covers what it printed.** Added: the bot's lane change (reach, settle, overshoot, stick
+   reversals, slip), the doublet (heading and yaw left, distance moved), the bot after a tap (back in lane, slip),
+   how far a hands-off tap leaves the car off line (5 m for the 4 m/s tap, 2.5 m for the others), the 900 m arc
+   (6 to 15 m off lane in 5 s in Arcade: the 0.3 g cap is on purpose, the bound stops it moving unnoticed), the
+   Sport bound on the 2 km arc tightened from 5 m to 4.5 m (measured 3.7 to 4.1 m), and the bends above.
+   258 checks became 414.
+6. **The stale log is replaced.** `repair/dynamics-after.txt` is from this head: 2984 passed, 0 failed.
+7. **Steering onto a ramp and letting go: tried, by a script.** A crude thumb holds its lane to the diverge (or 40
+   or 80 m past its start), steers to the ramp side until the game has the car on the ramp, then lets go for 4 s.
+   30 diverges, 85 / 100 / 120 mph, Rossini GT, traffic off. Ramps are tight for these speeds and the thumb is
+   crude, so most runs end at a barrier on both builds; the comparison is what counts.
+
+   | | START | This branch |
+   |---|---|---|
+   | Runs that reached the ramp (of 270) | 110 | 97 |
+   | Barrier within 4 s of letting go | 94 | 59 |
+   | Same, in the 76 runs where both builds reached the ramp | 64 | 51 |
+   | Barrier on one build only (of those 76) | 14 | 1 |
+   | Median heading off the ramp's direction, runs with no barrier, 85 / 100 / 120 mph | 7.4° / 5.1° / 4.9° | 5.0° / 2.2° / 1.8° |
+
+   Still not exercised by anyone: city streets above 80 mph, camera frames looked at by eye, a real phone.
+
+### Final numbers on the repaired build
+
+- **`node tests/max-heat-bench.mjs --check`:** 414/414 in Arcade race tunes, 414/414 in Sport, 138/138 for the two
+  Unleashed tunes. START passes 197/414; the reviewed build 378/414.
+- **`node tests/dynamics.mjs --base=c94556daa`:** 2984 passed, 0 failed. `tsc` clean.
+- **The review's stress sweep, re-run on this head** (17,712 runs): no NaN; runs over 20° of slip 1302 at START, 652
+  now; 12 runs more than 2° worse, the same 12 as in the review (the Vela E in Sport on grip 0.6 to 0.8 from
+  100 mph, already spinning at START).
+- **The review's low-speed comparison, re-run:** 84 random 90 s runs, 0 differ from START, largest difference 0.
+  Simulation (0.9) bench output is byte-identical to START's.
+- **Low speed in the bench and in the game:** the 40 mph turn, the 70 mph held turn and the 20 mph corner are
+  identical to START for all six cars; the one exception is still the Unleashed Hypercar's end-of-run wheel angle
+  in the game (3.45° → 3.4°).
+- **`tests/fast-turn.mjs`, full stick at 120 / 160 / 200 mph:** Rossini GT 1.07 / 1.09 / 1.14 g; Tempesta 1.22 /
+  1.27 / 1.37 g; OC Hypercar (Unleashed) 1.50 / 1.49 / 1.49 g; slip 1.6 to 2.2°. Half stick: Rossini GT 0.51 /
+  0.51 / 0.52 g. Unchanged from before the repair.
+- **`tests/max-heat.mjs --only=phys,cam` in the game, six cars, 150 mph** (the same as before the repair except
+  where noted):
+  - one push to the next lane 1.33 to 1.52 s, drift left 0 to 0.04 m/s, ends 3.52 to 3.72 m over;
+  - noisy thumb wanders 0.56 to 0.83 m;
+  - 0.15 s key tap 0.09 to 0.12 m, 0.5 s hold 0.96 to 1.56 m, drift left 0 to 0.01 m/s;
+  - hands-off 4 m/s tap: straight again, 2.5 to 4.5 m off line, no barrier;
+  - bot back in lane after a tap in 1.1 to 1.9 s;
+  - braking 150 → 30 mph: 0.02 to 0.04° of yaw, 0.02 to 0.04 m sideways, 119 to 160 m;
+  - full stick at 150 / 200 mph: Rossini GT 1.10 / 1.15 g, Folata 1.15 / 1.24, Tempesta 1.26 / 1.37, Vela E
+    1.06 / 1.09, Unleashed Hypercar 1.49 / 1.49, Unleashed Rovente 1.45 / 1.48; slip 1.7 to 2.3°;
+  - half stick at 150 mph: 0.48 to 0.59 g for the four free cars (the Vela E is the 0.48);
+  - the open-loop doublet moves 2.23 m for the Rossini GT at 150 mph (2.31 m before the repair): the only
+    scenario that moved by more than rounding;
+  - chase camera: tail 40 m ahead 0.219 above the roof at 150 mph, 0.173 at 60 mph.
+- **Two-tune rule:** the OC Hypercar and Rovente race tunes are identical to the Tempesta in every bench line,
+  the new bends included (229.1 mph, 4.54 s for 100 to 150 mph, 3.10 m/s² left at 150). `LINE.same` is one number
+  for every car.
+- **Regression `--only=survival,pursuit,abilities,modes,phone`:** 119/119, with the Hypercar check on seed 7.
+- **`tests/transitions.mjs`:** PASS.
+- **Not re-run in this round:** the Heat 5 bot tables (the fix does not touch the bot's inputs enough to say
+  anything through that noise), `anaheim-park`, the render group, the full suite.
+
 ## Left open
 
 - A real phone. Everything here is a scripted thumb. The line assist's strength (0.45 s, 0.45 g) and the stick band
-  where it fades (15 % to 60 %) are the two numbers to tune by hand if it feels too sticky or too loose.
+  where it fades (15 % to 60 % against the stick) are the two numbers to tune by hand if it feels too sticky or too
+  loose. Two things for that thumb to judge: the step in response at about 30 % stick on a straight, and whether the
+  car following gentle bends by itself is wanted (both under "Review and repair").
 - The line assist follows the road you are on. At a fork or an exit it fades as soon as the stick moves 15 %, and it
-  never pulls harder than 0.45 g, but it has not been tried by a person at an interchange.
+  never pulls harder than 0.45 g. A script has now steered onto ramps and let go (fewer barrier touches than START),
+  but it has not been tried by a person at an interchange.
 - The Heat 5 floor and traffic (above).
 - A page error on every load of the single-file build opened from disk, in both builds, not from this work:
   `SyntaxError: Invalid regular expression: /[Ì€-Í¯]/g: Range out of order in character class`.

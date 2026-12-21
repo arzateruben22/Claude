@@ -41,6 +41,13 @@ playable." Full write-up, every number before and after, what was tried and reve
   changed from 7 to 6 (the autopilot's Hypercar streak run; it ends 8 of 36 seeded runs before and 9 after),
   survival 8/8; transitions PASS; anaheim-park both venues PASS (its closing held-frame assertion failed once and
   passed on the re-run). There is no regression group named `physics`.
+- **Review and repair (2026-12-20, 8:00 PM PT):** the review's must-fix is fixed: in a bend the line assist faded
+  faster than the stick's lock came in, so a half stick turned less than a quarter (0.575 g against 0.662 g). With
+  the stick it now fades in a straight line to nothing at full stick. The bench checks it on seven bends; `--check`
+  is 414/414 (START 197). The Hypercar streak check is back on traffic seed 7: its runs ended on "Busted" (the
+  patrol comes back on at `g.start()`), 1 of 8 seeds on both builds, 0 of 8 with the patrol off as in the first
+  check. Regression five groups 119/119, transitions PASS, dynamics 2984/0. Owner decisions left: the car follows
+  gentle freeway bends by itself, and the step in stick response at about 30 %.
 
 ## On-foot social pass · repair round · 2026-12-16 ~5:10 PM PT · `claude/onfoot-social-2026-12-16` (local, not pushed)
 
