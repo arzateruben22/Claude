@@ -1559,6 +1559,9 @@ Owner, after driving v82: "Driving physics seems to be off - it seems to bE auto
 
 - The line assist above 80 mph must not feel like auto-steering, and the stick must respond fully at speed.
 
+### 2026-12-21 ~6:30 AM PT: third neon pass approved
+Asked whether to start a third neon pass (modelled shopfronts, street life, daytime look), the owner answered: "Yes closer to my reference". So pass 3 starts: modelled street-level detail (awnings, ledges, pipes, signs standing off the wall), street life, a sharper wet-street mirror, a real day look, better trees. Built on Opus (the "rest of the list on Opus" rule); Fable only judges the pictures against the reference.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
