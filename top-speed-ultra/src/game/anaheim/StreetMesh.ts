@@ -1,4 +1,5 @@
 import { drawReturn } from './Turnaround';
+import { laneGuides, medianHatch, medianLine } from './LaneGuides';
 import { isVenueRoad } from '../venue-names';
 import { courtGuidePosts } from './Claudina';
 import { furniture } from './Furniture';
@@ -7,8 +8,8 @@ import type { Banner } from './Banners';
 import * as THREE from 'three';
 import { CITY_SKYLINE } from './Skyline';
 import { blocks, rampGarden, stadium, streetside } from './Blocks';
-import { Path, LANE_W } from '../world/Path';
-import { approaches, junctionMesh, type Approach } from './Signals';
+import type { Path } from '../world/Path';
+import { approaches, junctionMesh, STOP, type Approach } from './Signals';
 import { Link, StreetGraph, TILE, key } from './StreetGraph';
 import { shoulderRow } from './RampShoulder';
 import type { NeonSign, Glint } from './Neon';
@@ -210,8 +211,8 @@ export class Batch {
       this.rgb[j]*=scale; this.rgb[j+1]*=scale; this.rgb[j+2]*=1+0.78*(scale-1);
     }
   }
-  strip(p: Path, a:number, b:number, l:number, r:number, y:number, color:number, blend?:Link) {
-    const A = p.at(a,l), B = p.at(a,r), C = p.at(b,r), D = p.at(b,l);
+  strip(p: Path, a:number, b:number, l:number, r:number, y:number, color:number, blend?:Link, l0=l, r0=r) {
+    const A = p.at(a,l0), B = p.at(a,r0), C = p.at(b,r), D = p.at(b,l);
     this.quad(color,A.x,y,A.z,D.x,y,D.z,C.x,y,C.z,B.x,y,B.z);
     if (blend) this.shade(this.grade(blend,a),this.grade(blend,b));
     // Signed station in eighths of a metre. For a walk, the second value
@@ -219,9 +220,9 @@ export class Batch {
     if(y===-0.05 || y===0 || y===0.006) {
       const walk=y<0, scale=walk ? -8 : 8;
       for(let i=0;i<4;i++) {
-        const j=this.paving.length-8+i*2, d=i<2 ? l : r;
+        const j=this.paving.length-8+i*2, d=i===0 ? l0 : i===3 ? r0 : i===1 ? l : r;
         this.paving[j]=Math.round((1+(i===0||i===3 ? a : b))*scale);
-        this.paving[j+1]=Math.round(1024*(walk ? d/Math.max(Math.abs(l),Math.abs(r)) : (d-p.edgeL)/LANE_W));
+        this.paving[j+1]=Math.round(1024*(walk ? d/Math.max(Math.abs(l),Math.abs(r)) : (d-p.edgeL)/p.laneWidth));
       }
     }
   }
@@ -291,7 +292,8 @@ export class Batch {
     }
     this.strip(p,a,b,line-half,line+half,0.014,color);
   }
-  road(road:Link, id:number, graph:StreetGraph) {
+  road(road:Link, id:number, graph:StreetGraph, arms=approaches(graph,road)) {
+    const pockets=laneGuides(this,graph,road,id,arms), centre=medianLine(road);
     const join = road.arrival ?? road.departure;
     if (join) this.shoulder(road,id);
     const p = road.path(), w = road.width;
@@ -310,6 +312,9 @@ export class Batch {
     };
     const start = road.departure ? 13 : setback(road.from);
     const end = p.len - setback(road.to);
+    // Leave the signal crosswalk and the stop bar clear of centre paint.
+    const yellowStart=arms.some(a=>a.path!==p) ? STOP : start;
+    const yellowEnd=arms.some(a=>a.path===p) ? p.len-STOP : end;
     // (repair, 2026-12-21) Where two links of one street meet at a bend their strips can stop short of each other and
     // leave a sliver of the bare ground showing (a green sliver across Lincoln at -7717, -12917, in the hero frame
     // since v80). Each end of a through street is carried 0.9 m past its node on a patch 4 mm under the road. Looks
@@ -342,8 +347,9 @@ export class Batch {
       // continuous at tile boundaries, including the edges of the medians.
       // Separate the blended ramp apron from a cross street by 6 mm.
       const y=join ? 0.006 : 0;
-      this.strip(p,a,b,-w,0,y,0x494c51,join && road);
-      this.strip(p,a,b,0,w,y,0x494c51,join && road);
+      const lip=road.halfWidth(a);
+      this.strip(p,a,b,-w,0,y,0x494c51,join && road,-lip,0);
+      this.strip(p,a,b,0,w,y,0x494c51,join && road,0,lip);
       // Share the actual road edge at each station. Avoid drawing the
       // concrete joints under every lane, with 6 cm of overlap for curves.
       this.strip(p,a,b,-w-2.8,-w+0.06,-0.05,0xb6afa1);
@@ -384,10 +390,20 @@ export class Batch {
         } else this.paint(p,u,v,line,half,paint,crossing);
       }
       for (let lane=1;lane<p.lanes;lane++) {
-        const offset = p.edgeL + lane * LANE_W;
+        const offset = p.edgeL + lane * p.laneWidth;
         if (road.twoWay && lane*2 === road.lanes) {
-          for (const j of [-0.15,0.15]) this.paint(p,u,v,j,0.07,0xefbc4e,crossing);
-        } else this.paint(p,u,Math.min(v,u+3),offset,0.075,0xe9e5da,crossing);
+          const lo=Math.max(u,yellowStart), hi=Math.min(v,yellowEnd);
+          if (hi<=lo) continue;
+          for (const j of [-centre,centre]) this.paint(p,lo,hi,j,0.07,0xefbc4e,crossing);
+          if (centre>0.15 && hi-lo>=6) medianHatch(this,graph,road,(lo+hi)/2,centre);
+        } else {
+          // Solid pocket guide over the final approach, on the existing lane divider.
+          const forward=(pockets&1) && lane===(road.twoWay ? p.lanes/2+1 : 1) && p.len-v<46;
+          const reverse=(pockets&2) && lane===p.lanes/2-1 && u<46;
+          const lo=reverse ? Math.max(u,STOP) : u;
+          const hi=forward ? Math.min(v,p.len-STOP) : reverse ? v : Math.min(v,u+3);
+          if(hi>lo) this.paint(p,lo,hi,offset,0.075,0xe9e5da,crossing);
+        }
       }
       this.indices=all;
     }
@@ -453,7 +469,8 @@ export class Batch {
 export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, signals:Approach[],bowl=false,banners:Banner[]=[]) {
   const id = key(x+1,z+1), b = new Batch();
   for (const road of graph.cells.get(id) ?? []) {
-    b.road(road,id,graph);
+    const arms=road.departure ? [] : approaches(graph,road);
+    b.road(road,id,graph,arms);
     if (road.departure || road.arrival) rampGarden(b,road,id,graph);
     if (road.departure) {
       if (!road.sign) continue;
@@ -471,7 +488,7 @@ export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, 
       continue;
     }
     streetside(b,road,id,graph,banners);
-    for (const a of approaches(graph,road)) {
+    for (const a of arms) {
       const p = a.path, pt = p.at(p.len-11.24,p.edgeR-2.4);
       if (key(pt.x,pt.z) !== id) continue;
       signals.push(a); junctionMesh(b,a);
