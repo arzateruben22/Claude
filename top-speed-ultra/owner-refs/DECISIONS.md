@@ -1553,6 +1553,12 @@ Owner: "ChatGPT usage reset and said it should finish in the next 60-90 minutes 
 
 - When it reports done: check its new pull requests, QC them, and merge what passes.
 
+## 2026-12-20 ~9:18 PM PT · v82 physics feedback: it steers itself, and the stick is weak at speed
+
+Owner, after driving v82: "Driving physics seems to be off - it seems to bE auto driving / steering for some reason and when going fast, the steering button doesn't seem to be fully functioning".
+
+- The line assist above 80 mph must not feel like auto-steering, and the stick must respond fully at speed.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
