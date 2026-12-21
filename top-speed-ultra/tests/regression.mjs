@@ -2086,7 +2086,9 @@ await group('pursuit', async (use) => {
     await game(page, hyperHelpers);
     const r = await game(page, () => {
       const g = window.__game, P = g.pickups, T = g.traffic, m = g.findMain('I-405 North'), out = {};
-      g.setPaused(true);
+      // (2026-12-20) the minimum speed off: this drives at 30 m/s, under the floor from Heat 2 (the floor's own check is
+      // "Pursuit minimum speed"); left on, the run is busted before F is pressed
+      g.setPaused(true); g.floorRule = false;
       let s = m.len * 0.3; while (P.byJunction(m, s + 60) || P.byJunction(m, s + 120)) s += 50;
       // (2026-12-07: an effect the 300 s check before this one left running is let run out first, so the key starts hidden)
       g.setPaused(false); g.holdItem(null); P.next = 1e9; for (let i = 0; i < 40 && g.fx.on(); i++) g.fastForward(0.5, {}, 30); g.setPaused(true);
@@ -2340,7 +2342,9 @@ await group('pursuit', async (use) => {
         const g = window.__game;
         // two 3 s tones with 0.1 s of silence at each end (the padding a decoder can leave)
         g.soundtrack.fake = (ctx, i) => { const sr = ctx.sampleRate, b = ctx.createBuffer(2, sr * 3, sr); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let k = Math.round(sr * 0.1); k < sr * 2.9; k++) d[k] = 0.2 * Math.sin(k * (i ? 0.09 : 0.05)) + 0.01; } return b; };
-        await g.start('survival', 'I-405 North', 'medium'); g.pur.spawnT = 99;
+        // (2026-12-20) the minimum speed off: the car sits still in real time here, and on a loaded machine the floor
+        // (from 12 s) busted the run before the patrol car closed in
+        await g.start('survival', 'I-405 North', 'medium'); g.pur.spawnT = 99; g.floorRule = false;
       });
       await mp.waitForFunction(() => window.__game.soundtrack.state === 'playing' && window.__game.soundtrack.levels.a > 0.45, null, { timeout: 120000 });
       const a = await mstate();
@@ -3195,8 +3199,9 @@ await group('abilities', async (use) => {
         g.sendHud(); await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
         const f = document.querySelector('.hud-flash'), b = document.querySelector('.hud-ability');
         const res = { id, log, k0, peak, flash: f.classList.contains('go'), fc: f.style.getPropertyValue('--fc'), ring: getComputedStyle(b.querySelector('.hud-ring')).opacity, secs: b.querySelector('.hud-abil-t').textContent, ac: b.style.getPropertyValue('--ac'), vib: window.__vib.length, on: b.classList.contains('on') };
-        // the kick runs out: real frames, the game running
-        g.setPaused(false); await new Promise((res2) => setTimeout(res2, 1500)); g.setPaused(true);
+        // the kick runs out: real frames, the game running (until it ends, up to 30 s: a loaded machine draws few frames,
+        // and the game's clock steps at most a capped dt a frame)
+        g.setPaused(false); for (let w = 0; w < 300 && g.fovKickT !== -1; w++) await new Promise((res2) => setTimeout(res2, 100)); await new Promise((res2) => requestAnimationFrame(() => requestAnimationFrame(res2))); g.setPaused(true);
         res.kAfter = g.fovKickT; res.base = g.lastKick;
         return res;
       }, id);
