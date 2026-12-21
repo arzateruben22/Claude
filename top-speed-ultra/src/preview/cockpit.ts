@@ -90,7 +90,9 @@ const THEMES: Record<string, Theme> = {
 export interface Cockpit {
   group: THREE.Group;
   wheel: THREE.Object3D;
-  update?(dt: number): void;
+  // held: the game is paused. Every display is looked at each frame then (no taking turns), so what the pause itself
+  // changes is drawn at once and nothing after (2026-12-21)
+  update?(dt: number, held?: boolean): void;
   // rpm moves the tachometer's needle; every car's live cluster takes the rest (car-dash.ts)
   // profile (settings profileOf), tank (0..1) and tcs feed the sport wheel's two displays (wheel-sport wheelDials)
   // and every car's live cluster (car-dash.ts) takes the whole readout: the game sends what moves each frame (revs,
@@ -1697,7 +1699,7 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     if (s.rpm !== undefined) rpm = s.rpm;
     Object.assign(dash, s);
   };
-  const update = (dt: number) => {
+  const update = (dt: number, held = false) => {
     flutter += dt;
     if (dials && (wd.t += dt) >= 0.1) { wd.t = 0; dials.set(dash.profile, dash.gear, dash.tcs, dash.tank, dash.mode); }
     if (rossini) {
@@ -1728,7 +1730,11 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     // (the hypercar's: its driver's display looked at every dashEvery as the others' main display, its console's portrait
     // screen every other time, on a tick when the driver's display isn't drawn, so the cluster follows the game as
     // before the console was added: taking turns, the speed, the gear and the redline updated at half the rate)
-    if (hyper) {
+    // (2026-12-21) paused: each display every frame. Taking turns at the running rate, the pause's own last changes (the
+    // throttle let go, the HUD's last send) reached the console up to four slow frames into the pause, and on the suite's
+    // software renderer that drew once more after the phone check's three settling frames
+    if (held && painters.length) { for (const p of painters) p.update(dash, !high); hT.main = 0; hT.con = 0; dashT = 0; }
+    else if (hyper) {
       hT.main += dt; hT.con += dt;
       if (hT.main >= dashEvery) { hT.main = 0; painters[0].update(dash, !high); }
       else if (hT.con >= dashEvery * 2) { hT.con = 0; painters[1].update(dash, !high); }

@@ -767,7 +767,7 @@ export class PlayerCar {
       if (s.abs !== undefined) d.abs = s.abs;
       d.gx = -(s.ay ?? 0) / 9.81; d.gy = (s.ax ?? 0) / 9.81;
       this.interior.setInstruments?.(d);
-      this.interior.update?.(dt);
+      this.interior.update?.(dt, !!s.paused);
     }
     this.arms?.setWheelAngle(this.wheelAngle, s.paused ? 0 : dt);
   }

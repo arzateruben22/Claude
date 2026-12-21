@@ -6908,12 +6908,14 @@ await group('phone', async (use) => {
       const nav = await game(page, `({ turn: ${shown('turn')}, next: ${shown('next')}, dest: ${shown('dest')}, hudTurn: window.__lastHud.turn, hudNext: window.__lastHud.nextDist })`);
       expect(nav.turn === 'left' || nav.turn === 'right' || nav.turn === 'ahead', `${car}: the next turn "${nav.turn}"`);
       // paused, nothing changes: no display draws again
+      // (resumed whatever the result, 2026-12-21: a failure here left the drive paused, and the two Go to checks after it
+      // then waited 240 s each for the top bar's Pause button, which the pause screen replaces)
       await game(page, () => window.__game.setPaused(true));
-      await frames(page, 3);
       const draws = () => game(page, () => { const d = window.__game.car.interior.group.userData.dash; return Object.values(d).map((p) => p.draws).join(','); });
-      const d0 = await draws(); await frames(page, 6); const d1 = await draws();
+      let d0, d1;
+      try { await frames(page, 3); d0 = await draws(); await frames(page, 6); d1 = await draws(); }
+      finally { await game(page, () => window.__game.setPaused(false)); }
       expect(d0 === d1, `${car}: the cluster redrew with nothing changing (${d0} -> ${d1})`);
-      await game(page, () => window.__game.setPaused(false));
       // Clear route: the navigation goes
       await game(page, () => window.__game.navigateTo(null));
       await page.waitForFunction(`${shown('dest')} === '' && ${shown('turn')} === ''`, null, { timeout: FRAMES_MS, polling: 250 });

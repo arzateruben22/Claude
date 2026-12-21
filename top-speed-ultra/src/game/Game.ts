@@ -1456,7 +1456,8 @@ export class Game {
     if (on) this.endIntro('pause');                              // a pause (or a hidden tab) ends the intro: control, then the pause
     if (!on) this.photoMode(false);
     this.paused = on;
-    if (on) { this.audio.suspend(); this.input.clear(); this.profile.save(); } else { this.audio.resume(); this.last = performance.now(); }
+    // (the HUD, and the car's cluster with it, gets the paused state on the next frame: 2026-12-21)
+    if (on) { this.audio.suspend(); this.input.clear(); this.profile.save(); this.hudT = 0; } else { this.audio.resume(); this.last = performance.now(); }
     this.ev.pause(on);
   }
   get isPaused() { return this.paused; }
