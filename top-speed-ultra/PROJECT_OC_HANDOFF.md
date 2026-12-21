@@ -465,7 +465,7 @@ shown nowhere, ranking by spending …). Fix prompt for Codex given to the owner
 
 ## The house, near Diamond Boulevard; chests and gems · owner 2026-12-16 ~5:30 AM PT · in review
 
-**December 21 · PR #57** Supersedes the paused plan below. See `PROJECT_OC_HOUSE.md`. Follow Go to → Orangewood Studio. It shares the taproom walking world. Park at the curb, step out and use the wall in each room. Per-account wall choices are local and checked against the active Ultra ledger. The 80 illustrations are wall prints, with no wearable or drivable unlock implied. The existing Lifestyle property, store test mode and review requirement before live sales remain. Check the street-to-stair trip and heat on an actual iPhone before release.
+**December 21 · PR #57** Supersedes the paused plan below. See `PROJECT_OC_HOUSE.md`. Follow Go to → Orangewood Studio. It shares the taproom walking world. Park at the curb, step out and use the wall in each room. Per-account wall choices are local and checked against the active Ultra ledger. The 80 illustrations are wall prints, with no wearable or drivable unlock implied. The existing Lifestyle property, store test mode and review requirement before live sales remain. Check the street-to-stair trip and heat on an actual iPhone before release. Both studio trips passed the continuity guard. The separate staged parking test still exceeds 250 ms in SwiftShader. Check the night garage lighting and real-device step timing. Review the revised prize pool before enabling real checkout.
 
 Brief `owner-refs/briefs/house-2026-12-16.md`; rule change in CLAUDE.md and DECISIONS. Fable-class core (business-rule
 design: the economy, chests, gems, compliance) dispatched to `fable` agents from this session; the routine build on Opus.
