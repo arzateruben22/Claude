@@ -265,9 +265,10 @@ try {
       const shot = async () => (await page.screenshot({ type: 'png', clip: { x: 0, y: 232, width: 960, height: 248 } }));
       // (the game sets the streak mesh's visibility every frame, so the test hides its material instead)
       const streaks = async (on) => { await page.evaluate((on) => { window.__game.city.neon.glints.material.visible = on; }, on); await frames(3); };
-      // (neon pass 3) the sidewalk people walk on the light clock, paused or not: they are hidden for these three
-      // pictures so that only the streaks differ between them (a walker in the band read as a "lit" block)
-      const people = (on) => page.evaluate((on) => { const m = window.__game.city.kit?.meshes[2]; if (m) m.visible = on; }, on);
+      // (neon pass 3) the sidewalk people (Kit) and the crosswalk walkers (Crosswalks) move between the three pictures
+      // when frames are slow: they are hidden for them so that only the streaks differ (a walker passing through the
+      // band between the first and third picture read as a "lit" block; probe 2026-12-21: two blocks at a walker's head)
+      const people = (on) => page.evaluate((on) => { const c = window.__game.city; for (const m of [c.kit?.meshes[2], c.walkers?.mesh]) if (m) m.visible = on; }, on);
       await people(false);
       await streaks(false); const off = await shot();
       await streaks(true); const on = await shot();
