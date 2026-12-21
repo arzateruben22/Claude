@@ -1,5 +1,12 @@
 # Project OC: progress log
 
+## Orangewood Studio · December 21, 2026 · 7:02 AM PT · #57
+
+* Adapted the December 16 design, card book, two art branches, venue and editor to `e07d412a`. Go to guides you to the shop on South Dupont. Walk through the garage, upstairs studio and terrace in the existing district. The garage displays the player's car while the drivable car stays where you parked. Entering only the studio does not earn a taproom visit.
+* All 80 illustrations are decorative prints. The first is free and seven follow active driving. Four sets use the existing After Hours Cases, direct Ultra Gem purchases and Style Credit redemptions. Existing sealed pools, tier odds and both counters carry over. Per-item odds change with the larger pool and are shown before committing. No real sales. Purchases still need independent review before release.
+* `npm run build` including the game TypeScript check passed after fixing a tuple spread. Single-file artifact 15,113,985 bytes. Before, 26/26 ledger tests passed. Four old assumptions about the two-item tiers failed on the larger pools. Updated those fixtures and added coverage for all 4,096 ownership subsets. `node --test tests/house.mjs tests/ultra-ledger.mjs` passed 30/30. Ultra events 7/7. Rarity passed after adding the studio sets. Preview, store flow and the simulator passed. The standalone bundler warns about Vite's art glob. The UI test resolved all 80 faces, eight sets and three rooms. The editor passed six sizes after raising the screenshot timeout.
+* Navigation passed 84 routes and 1,033 turns with eight expected refusals. The walk test completed 364 legs with no rescues and a maximum vertical step of 1.52 cm. The Go to fixture now expects the third destination.
+
 ## One drive · December 20, 2026 · 10:40 PM PT
 
 * #54 limits Park to walking speed, records the pose at the tap, stages shader and shadow setup, protects driving materials and defers readback during the camera move. #50 selects the correct watch wearer in the fixture and restores the original selection. Focused watch render went from 1/2 to 2/2 with 3.8 mm clearance on all four sides. Warm-up tests went from 7/7 to 10/10. The venue exit, sky and Anaheim coast scripts passed 3/3.
