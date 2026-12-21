@@ -16,6 +16,12 @@ Four PRs target `claude/pursuit-one` with #46 merged. The nine-PR build with Rou
 * #55 `control/gfx/drive-venues/` walks players to the driver door at closing and blends the overhead camera. All eight exits and four blends passed at 375 and 1440. Closing jumps of 2.96–38.11 m fell to zero. The external scheduler errored after the test printed PASS.
 * #56 `control/gfx/drive-journeys/` keeps controls and sound live at results and pays the delivery once. Six activity, 22 story, 54 layout and six rendered journey checks passed.
 
+## Free Drive session test · #61 · December 21, 2026 · 1:17 PM PT
+
+* `codex/online-free-drive` starts at `d7890c86`. The new test authority is off by default. It admits up to eight drivers including the host with a six-character invite, trusted 13+ policy and chat disabled. It validates speed, displacement on the baked road decks, appearance and the 10 Hz limit. Peers carry no account ID or free-form name. All state is temporary and the kill switch clears it. Nothing connects to a service or enables Online on the player menu.
+* `node --test tests/online-client.mjs tests/online-server.mjs tests/online-roads.mjs` passed 23/23 (5 receiver, 12 authority, 6 map). Rejections include teleporting on a valid road, crossing the median, wrong deck, speeding and over-rate submissions. `node tests/online-clients.mjs` passed using two isolated Chromium clients, the second joining the first by code. At 100 mph on CA-91 West for ten simulated seconds each sent 100 packets, lost 5 and saw 150 ms end-to-end lag. Each sampled 394 other-car matrices with 39 rendered frames. Mean error was 0.0075 m and 0.0074 m. Both p95 errors were 0.0129 m and maxima 0.0327 m against 0.5 m. This straight-road, symmetric-delay test uses a virtual clock.
+* The test renderer shares one coupe silhouette, with distinct paint and synced plate, cast and car IDs. A future adapter needs authenticated age policy and mapping from each freeway entry's local elevation to the canonical district before live use. The test uses no player credentials, hosted services or public endpoints. See `server/drive/README.md`.
+
 Newest first. Every claim names how it was checked. "Verified" means it was run in headless Chromium (SwiftShader,
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
