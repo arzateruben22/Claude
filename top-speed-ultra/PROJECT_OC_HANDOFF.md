@@ -5,7 +5,19 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
-## State at 2026-12-21 ~7:35 AM PT (read this first)
+## State at 2026-12-21 ~10:15 AM PT (read this first)
+
+- **The Tempesta from After Hours Cases (Sunday list item 3): built on local branch `claude/tempesta-cases-2026-12-21`**
+  (worktree `.claude/worktrees/tempesta`, from `claude/pursuit-one` e4e4fb813), not pushed, not merged, not live. Epic
+  (tier 3 of 4), 3% a case with nothing owned, its own counter, guaranteed by case 4 (`TEMPESTA` in
+  `src/ultra/rules.ts`); no credits or miles path; never sold directly; owners keep it (`legacyTempesta`,
+  `keepTempesta`). Rules: CLAUDE.md third "Never sell power" exception and the "Gems and cases" note; MONETIZATION rule
+  3b and "The Tempesta from cases". Checks and frames: PROGRESS 2026-12-21 ~10:15 AM PT (store 19/19 after two test
+  fixes; tempesta-cases 8/8; progress 109/109). Left: the Fable business-rule review (Fable queue below); the server
+  ledger's legacy-owner reconcile; a case-won Tempesta stays in the device profile across an account switch; the phone
+  group's "follow the route" failure (not traced, not this change); merge and go live only on the owner's word.
+
+## State at 2026-12-21 ~7:35 AM PT
 
 - **Pop-ups and banners: review and repair done** on local branch `claude/sunday-list-2-2026-12-21` (PROGRESS
   2026-12-21 ~7:35 AM PT). Both must-fixes and should-fixes 3-8 fixed; the Free Drive picture recomposed for 390.
@@ -1289,6 +1301,30 @@ the owner is here. Log in PROJECT_OC_PROGRESS.md and update PROJECT_OC_HANDOFF.m
 ```
 
 ## Fable queue (hard items waiting for an overnight session)
+
+### Fable prompt: review the Tempesta-from-cases rule change (queued 2026-12-21 ~8:55 AM PT; owner's Sunday list item 3)
+
+```
+Fable prompt. Business-rule review (Fable-class: business-rule design, CLAUDE.md triage rule) of the Tempesta from
+After Hours Cases, built on local branch claude/tempesta-cases-2026-12-21 (worktree .claude/worktrees/tempesta, from
+claude/pursuit-one; not pushed). Owner's words: owner-refs/DECISIONS.md 2026-12-17 ~6:25, ~6:36, ~6:39 and ~7:41 PM PT
+("the middle route"); brief owner-refs/briefs/sunday-list-2026-12-20.md section 3.
+Read: CLAUDE.md "Never sell power" (third exception) and "Gems and cases"; PROJECT_OC_MONETIZATION.md rule 3b and
+"The Tempesta from cases"; src/ultra/rules.ts (TEMPESTA, tempestaDue, quote().tempesta, openCase, buyable, reconcile);
+src/ultra/Rewards.tsx (TempestaOdds); src/game/progress.ts (legacyTempesta, caseCars); src/ultra/wallet.ts
+(keepTempesta); tests/tempesta-cases.mjs.
+Check adversarially: (1) the case-4 guarantee and the Ultra-24 guarantee can't both be missed in any reachable state,
+including ledgers saved before tempestaMisses existed and old case snapshots without the Tempesta in their pool;
+(2) no path sells the Tempesta directly (buy, redeem, bundle, pin, equip, products, catalog skus, profile.buy,
+refunds that could leave it granted for money); (3) the disclosure's "most it can take" and real-money numbers are
+right for every stock/balance/first-pack state and for players who can't buy cases; (4) App Store 3.1.1, Belgium,
+Brazil 15.211 and the FTC Genshin order against this design (a power item in a paid random box with a free
+guarantee); (5) the server: the Supabase ledger has no legacy-owner reconcile yet (a cloud account whose device owned
+the Tempesta before 2026-12-21 could draw it again as its guarantee): design that reconcile from server-side
+evidence, never from a device claim; (6) whether case 4 is the right number (arithmetic in MONETIZATION).
+Proof: node --experimental-strip-types --no-warnings --test tests/tempesta-cases.mjs tests/ultra-ledger.mjs;
+npm run store:check. Log the review in PROJECT_OC_PROGRESS.md and fix only what is wrong, one repair round.
+```
 
 ### Fable prompt: playable at max heat, high-speed physics (queued 2026-12-17 ~6:30 PM PT; owner's Sunday list)
 
