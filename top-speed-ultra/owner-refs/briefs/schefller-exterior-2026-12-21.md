@@ -32,7 +32,7 @@ brick planter wall. They add:
   stacks sit left of and above it, a grey recessed stair bay beside it, the blue/teal balcony stack at the corner.
 - It stands across a street from the venue's lawn and brick wall, with a sidewalk, palms and a street lamp in front.
 
-## The big "R" sign (owner, ~9:20 AM PT: "Incorporate this big sign to the side of the building as well too")
+## Superseded by version 2 below: the ringed "R" sign (owner, ~9:20 AM PT: "Incorporate this big sign to the side of the building as well too")
 
 `owner-refs/images/schefller-2026-12-21/big-r-sign.png`: a giant free-standing red letter R, a riveted steel box
 section leaning like an A-frame on two bolted feet, about the height of the palms (roughly 20 m), with a ring of
@@ -43,6 +43,25 @@ reduced motion).
   in Anaheim, reads as a take on the real stadium's landmark sign. The letter is ours, but the ring is the part that
   makes it recognisable. Build as drawn unless the owner says otherwise; an easy change if a store reviewer or the
   team ever objects is a different top (no ring, or a marquee arrow).
+
+## The sign, version 2, and the ballpark behind it (owner, ~9:35 AM PT) — this replaces the ringed R above
+
+Owner, with `owner-refs/images/schefller-2026-12-21/big-r-sign-v2-and-stadium.png`: "Make that the new sign but make it
+closer to the stadium and taller and also be working on the stadium in the background to be displayed like that".
+
+- **The sign (build this one, not the ringed one):** a giant italic red R with a long pointed swoosh off its top left,
+  bevelled faces, a dark navy return (side), a red-white neon tube outlining the letter, three silver speed slashes on
+  the stem, on two dark bolted steel plinths. No ring. Stand it nearer the ballpark than the first image had it, and
+  taller than drawn (clearly above the palms; about 30 m). Neon lit at night; collider at the plinths.
+- **The ballpark in the background:** today it is a pale low box with a patterned band. Rework its outside to read
+  like the image from Diamond Boulevard and from the street: a classic two-tier cream stone and green steel facade
+  with arched bays, a green lattice arch over the main gate, red pennant flags along the roofline and red banners
+  between the columns, four light towers, palms along the front, and two giant red ball caps with our R on plinths
+  either side of the gate. Outside only; it stays a backdrop you cannot enter. Our own team marks only (the R); no
+  real team name, logo or colours scheme copied.
+- Session's note for the owner: the ring is gone, which removes the earlier caution. The two giant caps at a gate are
+  also a known feature of the real ballpark here; with our R and our own cap shape they are an homage, easy to swap
+  for something else (giant bats, a ball) if anyone objects.
 
 ## Scope now
 
