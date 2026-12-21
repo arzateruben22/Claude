@@ -378,11 +378,18 @@ test('real-money products, pack bonus once and top-up leave spend under player c
 });
 
 test('eligibility and rollout gates cover Starter and paid cases without blocking free play',()=>{
-  for(const gate of [{age:17},{age:0},{country:'BE'},{country:'BR'},{country:''},{garage:false},{wardrobe:false},{off:['cases']}]){
+  for(const gate of [{age:12},{age:1},{age:0},{country:'BE'},{country:'BR'},{country:''},{garage:false},{wardrobe:false},{off:['cases']}]){
     const ctx={...context,...gate};
     assert.equal(allowedCases(ctx),false);
     assert.throws(()=>act(funded(150),{type:'cases',count:1},ctx));
     assert.throws(()=>pay(start(),'starter',ctx));
+  }
+  // paid cases are 13+ (owner, 2026-12-21; was 18+)
+  for(const age of [13,17,18]){
+    const ctx={...context,age};
+    assert.equal(allowedCases(ctx),true);
+    assert.equal(act(funded(150),{type:'cases',count:1},ctx).gems,0);
+    assert.equal(pay(start(),'starter',ctx).gems,500);
   }
   const guest={...context,country:'BE',age:12};
   const earned=complete(start(),3);

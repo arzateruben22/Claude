@@ -16430,3 +16430,192 @@ Checks (times PT; one browser job at a time):
 - `node tests/transitions.mjs dist/top-speed-ultra.html`: PASS (veils 0, loading 0, errors none).
 - `node control/ui/tempesta-cases-2026-12-21/frames.mjs`: exit 0, page errors 0 at 1440 and 390.
 - Frames reshot: all 13 in `control/ui/tempesta-cases-2026-12-21/`.
+
+## 2026-12-21 ~11:50 AM PT: no invisible wall at Diamond Boulevard (owner, iPhone v88) · local branch `claude/diamond-wall-2026-12-21`, not published
+
+Owner: "take off the invisible wall that you bump into at diamond boulevard and make it where you can keep driving and
+access that place" (`owner-refs/images/popups-2026-12-21/diamond-boulevard-invisible-wall-iphone.png`).
+- **Cause (probe, not a guess).** In the city drive the drivable surface is only the union of the street graph's paved
+  strips (`StreetGraph.wallsNear`, the curb plane built at old line 304). The lot's surface was just its mapped aisle
+  (link 880 "Lot 57"), which the constructor cuts to end at x -5090 (old line 136), 4.26 m half width, round end cap.
+  The drawn asphalt runs on to x -5042.5 with both aisles, the bays and parked cars. The probe
+  (`tests/_lot-probe/drive.mjs`, `frames.mjs`) drove east along the aisle on the old build and stopped at
+  (-5088.45, -8321.83); the only barrier offered was link 880's end-cap tangent (x -5086.2, normal west; s 74.7 of
+  72.7). Turning into the bays or toward the second aisle stopped on the strip's side curb (z about -8318).
+  Vega & Vinnie's had the same fault: its aisle (link 881 "Claudina Court") is 17 m long and ended at x -6613 with the
+  lot drawn to its west kerb at -6640, and its north aisle unreachable.
+- **Fix.** `src/game/anaheim/LotSurface.ts` (new): each venue lot's drawn asphalt is a convex pad (Diamond Boulevard
+  x -5152.4..-5042.5, z -8332.15..-8293.6, from `onfoot/lot57/coords` PARKING/PLAN; Vega & Vinnie's from the west
+  kerb's face -6639.33 to -6601.5, z -9404..-9366.3, as `Claudina.ts` draws it), and what is drawn on it is solid:
+  every parked car (`COURT_CARS`, `TRAFFIC_SPECS` length and width, its yaw), Diamond Boulevard's planted median
+  (100 m by 1.48 m, its lamp posts inside), Vega & Vinnie's island kerb (33 m by 1.8 m) and its lamp posts on the
+  asphalt. `StreetGraph.wallsNear` adds the pad to the paved union (no curb inside it; the strip's old end cap and side
+  curbs vanish where they fall on the pad) and offers the near obstacles' sides as barriers; `StreetGraph.locate` keeps
+  a car on a pad on that lot's own aisle (its name on the HUD and its Park prompt as before). Lot edges stay where a
+  kerb, walk, hedge or building is drawn (checked by eye in frames). Traffic and police paths are unchanged (they use
+  the links, not the pads). Park, Get out and Drive on unchanged (`localVenue` untouched).
+- **New check** (regression `venues`, "venues phone: no invisible wall in the venue lots"): from Dupont Drive into
+  Diamond Boulevard on three headings (east along the first aisle to x -5058, 94.4 m in; through the west cross aisle
+  to the second aisle, 82.5 m in; southbound Dupont left across the bays, 42.3 m in), each off the old strip and
+  reversed back out onto Dupont, then north on Dupont; nose-first at the parked car in row A bay 30, the car gets going
+  and stops at its bumper (-5067.7, -8324.8); Vega & Vinnie's 32.6 m in and back out to Claudina Way. On the old build it
+  FAILS: `east: did not get 25 m into the lot off the old aisle {"inn":false,"deep":[-5088.4,-8324.2],...}`.
+- Probe extra: Vega & Vinnie's north aisle is reachable round the island's west end (3.3 m gap between the island and
+  the west kerb, both drawn).
+
+Checks (worktree build): `npx tsc --noEmit -p .` clean; `npm run build`, both walking-page builds exit 0.
+- Regression `--only=boot,venues,venues-trips`: 52/52 passed (the new check included).
+- `node tests/transitions.mjs dist/top-speed-ultra.html`: PASS (Low retro 375, veils 0, loading 0).
+- `node tests/anaheim-park.mjs dist/top-speed-ultra.html`: lot57 and stoppage PASS (park in place, walk and Drive);
+  script per tick 160.1, 83.8, 204.9, 53.6 ms (limit 250: pass); raw display gap 1433.3, 349.9, 1233.3, 316.6 ms fails
+  (the known software-renderer gap). A first run under load (3 other browser jobs) failed the script limit at 254.9 ms
+  on the bar's first walking tick; the rerun at lower load passed it.
+- Frames 390 × 844: `control/bugs/diamond-wall-2026-12-21/before-1..3`, `after-1..3` (1: on along the aisle: the old
+  build stopped at x -5088.6 with the lot and a parked car ahead, as in the owner's picture; after, 15 mph past it; 2: to the second aisle; 3: across the
+  bays, chase view).
+
+Not done: a real iPhone; Park offered anywhere in the lot only where `localVenue` already allows it (Diamond Boulevard
+within 48 m of the venue point, so not at the far east end); the full suite.
+
+## v90 (2026-12-21 ~12:55 PM PT): Tempesta from cases, drivable venue lots
+
+Both links updated: main `1797886492-d632` (seq 89), V&V direct `1797886496-b658` (seq 40). Headless Chromium on SwiftShader; nothing on a real iPhone.
+
+- Merged `claude/tempesta-cases-2026-12-21` (f5459efbe) and `claude/diamond-wall-2026-12-21` (5a565bf45).
+- Run 1, Tempesta merge only: tempesta-cases 8/8, ultra-ledger 26/26, tempesta-server 4/4, notices 32/32, progress.mjs 109/109, regression `boot,store,phone,modes,progression,economy` 143/144, transitions PASS, vv-title all passed. "follow the route" passed.
+- The one failure, "owner test build", was the test: `artifact.html` has no document shell, so from disk the browser read it as Latin-1 and the chip text "Owner mode · test build" did not match. The car and owner mode were right. The check now opens a copy with the shell's charset line; re-run alone: 2/2 (with "no page errors").
+- Run 2, with the wall fix, final build: regression `boot,venues,venues-trips` 52/52, transitions PASS, vv-title all passed.
+- Not re-run on the final build: store, phone, modes, economy groups (run 1 covered them before the wall merge); anaheim-park; the full suite.
+- Owner decision 2026-12-21: sign-in for cases in a live build is accepted. Open: the age for paid cases (18+ now; 16+ or 13+ offered).
+
+## Paid cases 13+ (2026-12-21 ~1:30 PM PT; owner: "13+ for paid cases")
+
+Was 18+ (2026-12-16). Now 13+, with the parent-or-guardian yes under 18; US only; off where `cases` is disabled (Belgium); the Chad Pack keeps its own 18+.
+
+- Changed: `allowedCases` in `src/ultra/rules.ts` and the server copy; the six texts in `src/ultra/Rewards.tsx`; new migration `server/supabase/migrations/0007_cases_13.sql` (replaces `ultra_authorize`, one line different: the starter pack no longer needs the adult band); CLAUDE.md, PROJECT_OC_MONETIZATION.md, the rewards brief (superseded note), ULTRA_ACCOUNTS.md.
+- The server already refused a 13-17 gem-spent case without `parentApproved` (ultra.ts submit); unchanged and now tested.
+- Tests: new `tests/cases-13.mjs` 7/7; tempesta-cases 9/9 (one new); ultra-ledger 26/26; tempesta-server 4/4; tsc clean; store:check in sync; regression `store,economy` 28/28.
+- Postgres 16, throwaway local: all seven migrations ran twice with no error; `ultra_authorize('starter')`: 13-17 with parent yes APPROVED, adult APPROVED; 13-17 without, under 13, unknown age, Belgium cases-off, US cases-off all refused.
+- A first attempt as a build-and-review workflow made no change: its agents declined because they could not see the owner's message themselves. The session made the change directly. No separate adversarial review was run on it.
+- Not done: legal review before live (still owed); a real iPhone.
+
+## v91 (2026-12-21 ~1:45 PM PT): paid cases 13+
+
+Both links updated: main `1797889514-d62c` (seq 90), V&V direct `1797889517-df72` (seq 41). Merged `claude/cases-13-2026-12-21`. Final build: tsc clean, store:check in sync, regression `boot,store` 46/46, transitions PASS, vv-title all passed. The branch's own results are in the entry above. Not run on the final build: economy, phone, venues groups; the full suite; a real iPhone.
+
+In flight (2026-12-21 afternoon): menus (`claude/menus-aesthetic-2026-12-21`), neon pass 3, talk menu + walking + venue music, menu cars, Cops and Robbers (`claude/cops-robbers-2026-12-21`, brief `owner-refs/briefs/cops-and-robbers-2026-12-21.md`), get-out animation and butterfly doors (`claude/getout-doors-2026-12-21`). Not started: the Schefller exterior, R sign v2, ballpark.
+
+## 2026-12-21 ~9:25 AM to ~2 PM PT: menu car pictures that sometimes don't show (owner, v88, iPhone)
+
+Owner: "Figure out why the cars wont display there - they do majority of the time but sometimes they don't"
+(`owner-refs/images/popups-2026-12-21/menu-cars-missing-iphone.png`: VELA E with no car behind it, three cards with
+names only, after a session of driving, 23-25 % battery). Local branch `claude/menu-cars-2026-12-21` (worktree
+`.claude/worktrees/menucars`), from `claude/pursuit-one` 898025fca. Opus.
+
+Diagnosis (probe `tests/regression.mjs` phone group "menu cars", plus a scratch probe at 390 x 844):
+- The owner's card area samples (5,6,14) everywhere, the page's own background: the card canvases were fully empty, not
+  even the empty-showroom seed `Game.seedStage` draws. Only a canvas with no 2D context gives that.
+- **Cause 1, reproduced (iOS canvas memory).** iOS Safari past its total canvas memory answers `getContext('2d')` with
+  null for a new canvas. The menu's cards remount after every drive; `ShowroomStill` (App.tsx) drew with
+  `cv.getContext('2d')?.drawImage(...)` and set `data-ready = 1` whatever happened, and never tried again. With
+  `getContext('2d')` refusing new canvases (an init-script stand-in), a Free Drive and back left every card empty and
+  marked ready, and they stayed empty after the stand-in was turned off: the old build FAILS the new check ("cards marked
+  ready with nothing drawn: rossini-brio, rossini-gt, vela-e, rossini-corsa, rossini-scarlatta, oc-hyper"). Frames:
+  `control/bugs/menu-cars-2026-12-21/before-canvas-full-390x844.png` (the owner's picture, reproduced) and
+  `before-canvas-memory-back-still-blank-390x844.png`.
+- **Cause 2, reproduced (same trigger, the stills queue).** A still that has to be built in that state threw:
+  `Game.drawStage` had `cv.getContext('2d')!`, and `buildReveal`'s lamp and lettering canvases throw ("TypeError: Cannot
+  read properties of null (reading 'createRadialGradient')", page error on the old build). The throw was in the frame,
+  before the game's own render (a dropped frame of the live scene), and the car had already been taken off the queue,
+  so its card waited for a still nobody would make. `frameLit` also answered "lit" for a canvas it could not read, so an
+  empty still could be kept for the session.
+- **Cause 3, by reading (not reproduced here):** after 20 blank frames `renderStills` kept the blank frame as the car's
+  still for the session (and `renderReveal` saved a blank last frame the same way). Any spell of blank stage frames
+  (maps not ready, a context on its way out) made a permanent empty card.
+- Ruled out by probe on the old build (all drawn, hero and cards): first load; Free Drive and back (twice); busted
+  Pursuit and back (twice); WebGL context lost and restored on the menu; rAF throttled to ~30 fps with timers clamped to
+  50 ms; quality changed on the menu. Stills are 2D canvases and survive a context loss; `restoreGpu` already re-queues
+  a still in progress.
+- The hero (the live scene behind the car's name) also dark in the owner's picture: not reproduced. The only way found
+  for the stills to touch it is the throw above (one lost frame per failed still). A WebGL context that iOS loses and
+  never gives back under the same memory pressure would explain it; hypothesis only.
+
+Fix:
+- `ShowroomStill` (App.tsx): ready only once the picture is on the canvas (read back, a row of pixels); a canvas with no
+  context is swapped for a new element and tried again (pause 250 ms growing to 4 s, never given up); meanwhile the
+  card shows the car's last good still as an `<img>` (an object URL made when the still was kept, `Game.showroomStillUrl`;
+  images are not counted against canvas memory); redraws when its laid-out size changes (a card first laid out at no
+  size); hands its canvas memory back (width 0) when it unmounts; no listener left behind.
+- `Game.ts`: `drawStage` returns null without a 2D context; `frameLit` treats an unreadable canvas as not lit and drops
+  its probe; `renderStills` keeps a still only when it drew, lets a stage go after 20 blank frames and re-queues the car
+  with a back-off (to 8 s), and re-queues a car whose stage fails to build; `renderReveal` saves its last frame only when
+  lit, in a fresh canvas; `keepStill` caps the session's stills at 24 and frees dropped ones at once; the stage and the
+  stills run in `stageFrame`, where a failure is reported once and never stops the frame's own render. `restoreGpu` and
+  `cancelMenuStills` clear the retry pause.
+- Seven checks in the phone group ("menu cars: ..."): hero and every card drawn as pixels (ready, lit and coloured, so
+  the empty-showroom seed doesn't count) on the first load, after a Free Drive and back, after a busted Pursuit and
+  back, after a context loss and restore, with no canvas memory (no card marked ready blank, the scene keeps drawing,
+  each card shows its last good still, all come back once memory frees, the asked-for still is made), no page errors,
+  and with rAF throttled.
+
+Checks on the fixed build (Pacific times):
+- `npx tsc --noEmit -p .`: clean. `npm run build`: ok.
+- `GAME_HTML=$PWD/dist/top-speed-ultra.html node tests/regression.mjs --only=boot,phone` (12:16 to 12:51 PM): **76/77**.
+  The one failure is not this change: "follow the route ... after clearing: {"button":1,"accent":0,"drawn":0}" fails the
+  same way on the base build (full phone group on 898025fca, 1:05 to 1:45 PM: 46/50, failures "follow the route" with the
+  same message, "notices ... radio open: {"n":0,...}" (passed on the fixed build), and the two new canvas-memory checks).
+  All seven "menu cars" checks pass on the fixed build; on the base build the canvas-memory check and its page-error
+  check fail as quoted above.
+- `node tests/phone-budget.mjs dist/top-speed-ultra.html`: exit 0, no page errors; menu GPU (model) 102.1 MB, peak 115.2;
+  Pursuit 95.5 MB, peak 130 (the same as v88).
+- `node tests/transitions.mjs dist/top-speed-ultra.html`: PASS (Low retro 375, veils 0, loading 0).
+- After frames at 390 x 844: `control/bugs/menu-cars-2026-12-21/after-{first,free,pursuit,restored,canvas-full,canvas-back,throttled}-390x844.png`
+  (`after-canvas-full`: no canvas memory, each card showing its last good still as an image).
+
+Not done: a real iPhone test (the canvas-memory limit is simulated by refusing `getContext('2d')`); the hero going dark
+is not reproduced; `FounderHero` (Store.tsx / Founders.tsx) draws its still the old way (no retry) and was left as it is;
+a WebGL context that is lost and never restored still leaves the live scene dark (no recovery path for that exists).
+
+## v92 live · the menu car pictures fix (2026-12-21, ~2:46 PM PT)
+
+Both private links updated: main `1797893189-170f` (seq 91), V&V direct `1797893192-4186` (seq 42). The build is
+`claude/pursuit-one` at the menu-cars merge 3b8b14924 (no code commit after it).
+
+Checks on the final build (headless Chromium on SwiftShader; the machine at load 11 to 13 with six other jobs running):
+- `tests/regression.mjs --only=boot,phone` (1:50 to 2:40 PM PT): **75/77**. All seven "menu cars" checks passed. The two failures:
+  - "follow the route ... after clearing: {"button":1,"accent":0,"drawn":0}": the standing one; it fails the same way
+    on builds without this change (the entry above).
+  - "notices ... radio open: {"n":0,"boxes":[],...}": no notice was on screen when the check measured the radio card.
+    Not from this change: in the fix's own runs (the entry above) it failed on the base build and passed on the fixed
+    one, and the menus job's baseline, which has no menu-cars fix, fails it too.
+  - Both re-run alone on the same build (2:41 to 2:45 PM PT): the notices check failed again with the same message;
+    "follow the route" failed earlier, with `Cannot read properties of null (reading 'getContext')` (alone it has no
+    corner map to read: the checks before it start the drive), so that solo run says nothing about it.
+- `node tests/transitions.mjs dist/top-speed-ultra.html`: PASS. `node tests/vv-title.mjs dist/vv-artifact.html`: all passed.
+
+Not covered: a real iPhone; the dark menu background in the owner's screenshot (not reproduced); `FounderHero`, which
+still draws its still the old way. Open: trace the two failures above (done next; see the following entry if there is one).
+
+## The two standing phone-check failures traced: both were the tests (2026-12-21, ~3:00 PM PT)
+
+Neither was a fault in the game. `tests/regression.mjs` only; no game code changed, so the links stay at v92.
+
+- **"follow the route ... after clearing: {"button":1,"accent":0,"drawn":0}"** (failing on some runs since the pop-up
+  rework of 2026-12-21). The check counted the Auto-drive button with `getByRole('button', { name: 'Auto-drive' })`, a
+  loose match. Each notice's close button is labelled "Dismiss: " plus the notice's words (`Notices.tsx`), and Auto-drive
+  raises its own tips ("Auto-drive to CA-55 North. Gas to go faster, steer or brake to take over", 4 s). In a drive a tip
+  shows at most once every 20 s (`notices.ts`), so one was up at the count only on runs slow enough for a second tip to
+  be let through: the loaded-machine runs.
+  - Proof (a probe on the v92 build, 390 x 844, in the scratchpad, not in the repo): with the route cleared while that
+    tip was up, the loose lookup found 1 button, `notice-x :: Dismiss: Auto-drive to CA-55 North. ...`; the exact lookup
+    found 0 and `.tbtn.auto` was gone; once the tip had gone the loose lookup found 0 too.
+  - Fix: `{ name: 'Auto-drive', exact: true }`. The check still asserts the same thing (the real button, by role and name).
+  - Not yet re-run in the full phone group (it needs the drive the checks before it start); the next phone run covers it.
+- **"notices ... radio open: {"n":0,...}"** (intermittent on old and new builds). The game's own station notice lives
+  1.6 s. The check raised it, waited for it over one round trip, waited a fixed 400 ms and read the page over another; on
+  a loaded machine that read came after the notice had gone.
+  - Fix: the notice is raised, awaited and measured in one page call, as soon as its 0.26 s slide-in is over. What is
+    asserted is unchanged (one notice, the radio card present, no overlap).
+  - Result on the v92 build, the check run alone (2:52 to 2:55 PM PT, load about 6): **PASS**, "radio open: notice
+    "KCST 101.5 · Coast" at [154,612,83,40], clear of the card (up 365 ms after the station changed, measured at 787 ms)".
+  - Not measured: how late the old read was at load 13. The cause rests on the code (1.6 s) and the pass above.

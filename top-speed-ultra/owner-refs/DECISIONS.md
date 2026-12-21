@@ -1612,6 +1612,75 @@ Owner: "ChatGPT finished its recent task - analyze and asses the next prompt to 
 - Image: `owner-refs/images/menus-2026-12-21/rewards-cases-tempesta-card-iphone.png`.
 - Session's reading: the Rewards sheet first (Cases tab above all), then the other menus in the same style. Every required disclosure stays on screen (odds, counters, real-money cost, most it can take); it is laid out as figures and short lines instead of paragraphs.
 
+### 2026-12-21 ~12:40 PM PT: Hypercar progress on the home page; more Anaheim streets for ChatGPT
+
+- The owner's words: "Also make the homepage oc hypercar loading progress more aesthetic too". Added to the menus job (branch `claude/menus-aesthetic-2026-12-21`).
+- The owner's words: "Also should chat work on more streets in Anaheim like maybe La Palma and katella and ball rd ? The goal is to keep tweaking this game to closely match Anaheim." A question; the session's answer and the prompt it gave are in the chat. The stated goal, "closely match Anaheim", stands for future street work.
+
+### 2026-12-21 ~12:50 PM PT: four lanes a side on major streets? (question)
+
+- The owner's words: "Also should we add in to have major roads, streets, boulevards, etc. have about 4 drivings paths per side to have more space in between driving through the city ?"
+- A question, not yet a decision. The session recommended: real lane counts as the base (most Anaheim avenues are 3 a side), 4 a side only where the real street has it or on the biggest boulevards (Katella, Harbor near the resort), full-width lanes, medians and turn pockets. Open until the owner picks.
+
+### 2026-12-21 ~1:00 PM PT: paid cases 13+; real lane counts
+
+- The owner's words: "13+ for paid cases and real lane counts".
+- Decision 1: paid cases are 13+, the same as every other purchase (was 18+, set 2026-12-16). The session had laid out the trade-off first (Apple sets no age limit; the FTC's January 2025 Genshin Impact settlement barred that company from selling loot boxes to under-16s without a parent's consent; 16+ was the session's pick). The owner chose 13+. Belgium stays off. Legal review before live still stands.
+- Decision 2: streets use their real lane counts from the map data; 4 a side only where the real street has it. The lane sentence goes into the ChatGPT street prompt.
+
+### 2026-12-21 ~1:05 PM PT: the Skip button; wardrobe and car navigation
+
+- The owner's words, with an iPhone screenshot of Garage > Ultra collection (OC Vespera; buttons Front, Rear, Butterfly doors, Skip): "What's the skip button for ? Also make sure the wardrobe navigation and car navigation etc is easy to find looks great and aesthetic as well too".
+- Image: `owner-refs/images/menus-2026-12-21/garage-ultra-collection-skip-iphone.png`.
+- Answer given: Skip jumps the camera move to its end (`game.skipStudy()` in `src/ultra/CollectionStage.tsx`). It reads as a view choice, so it becomes "Skip animation", shown only while a move is playing.
+- Added to the menus job: the Garage (cars, Paint & Wheels, Ultra collection) and Wardrobe navigation, easy to find and in the same style.
+
+### 2026-12-21 ~1:15 PM PT: the third game, Cops and Robbers
+
+- The owner's words: "Also let's make the 3rd game - cops and robbers and make it super easy and fast paced and fun to play".
+- Session's reading: a third mode beside Free Drive and Pursuit. Solo against computer drivers first (multiplayer is roadmap only; no claim it exists). Design brief first, then the build.
+
+### 2026-12-21 ~1:55 PM PT: Cops and Robbers, go; on-foot bonus loot at Diamond Boulevard
+
+- The owner's words: "Go with ur suggestion of all 3 and make it where you have to step off on foot as well too or have a bonus loot etc inside diamond boulevard".
+- Decisions: the name stays "Cops & Robbers"; credits 40 for a win and 20 for a loss; a round is 90 seconds. Added: a bonus loot inside Diamond Boulevard that the player collects on foot (park, get out, grab it, get back in), with no loading screen.
+- Brief: `owner-refs/briefs/cops-and-robbers-2026-12-21.md` (the on-foot section added the same day).
+
+### 2026-12-21 ~1:40 PM PT: parking and getting out must be super smooth; butterfly doors
+
+- The owner's words: "Also make sure the animations when getting out the car and parking is super smooth and butterfly doors work accordingly".
+- Session's reading: the Park, Get out and Drive on sequence (camera, door, character) with no hitch or pop, and cars that have butterfly doors open them upward when the player gets out and close them on the way back in; other cars keep ordinary doors.
+
+### 2026-12-21 ~2:05 PM PT: menus full overdrive; The Schefller inside (5 floors, hallways, rooftop pool deck); Cops and Robbers must be addicting
+
+The owner's words, with three rooftop reference images:
+
+"Go full overdrive with making the menu layout and navigation as aesthetic as possible and make sure everything can be read and is displayed seamlessly without feeling overstimulating and  congested. Go full overdrive with the the Scheffler apartment and make their be hallways to navigate within the inside as well too and it has 5 floors and one rooftop deck that'll have a big pool and jacuzzi area as well too. Provided are the reference images for the rooftop and this will be an unlock able play area as well too through chest rolls as well too and you'll find something interesting or unique that'll separate this from the other places. Maybe implement a pet system here as well too ?? (Just a suggestion). Also make sure the cops and robbers game is fun and "addicting" like every video game is supposed to feel, like something that you look forward to and don't even realize time went by etc."
+
+- Images: `owner-refs/images/schefller-rooftop-2026-12-21/` (`rooftop-day-pool-deck-ballpark-and-r-sign.png`, `rooftop-sunset-lap-pool-screen-and-gym.png`, `rooftop-sunset-jacuzzi-cabana-screen-and-gym.png`).
+- Brief: `owner-refs/briefs/schefller-interior-rooftop-2026-12-21.md` (the owner's words, what the images show, the rules that apply). The exterior brief of the same day still stands for the outside.
+- Decisions as the session reads them:
+  1. Menus: the whole menu layout and navigation, not only the Rewards sheet: good-looking, everything readable, nothing clipped, calm (not overstimulating, not congested).
+  2. The Schefller grows from "outside only" to a full place: five floors with hallways to walk, and a rooftop deck with a big pool and a jacuzzi, matched to the three images.
+  3. The rooftop (the place) is an unlockable play area, and case rolls ("chest rolls") are one way to unlock it. Under the standing case rules a case item is also obtainable directly, so there is a fixed route too (the owner's earlier words: "with enough in game cash"). Exact odds and prices need the owner's OK before anything is offered; nothing is offered before the place exists.
+  4. Something unique to this place, the session's to propose.
+  5. Pets: the owner's suggestion, not a decision. The session evaluates it and recommends.
+  6. Cops and Robbers must be something players look forward to. The session's line: through pace, variety and progress earned by play; never by paying to win or to continue.
+
+### 2026-12-21 ~3:00 PM PT: the freeway text off the home page
+
+- The owner's words: "Get rid of the freeway text at the bottom of you could from the home page".
+- What it is: the small paragraph at the bottom of the home page: "Freeways, Anaheim streets and buildings: OpenStreetMap contributors via Overture Maps (ODbL). Elevation: USGS via AWS Terrain Tiles. Traffic and weather are simulated. The car, its badge and everything you see are our own, made in code."
+- Session's reading: off the home page, "if you could". The map data's licence (ODbL) requires the credit to stay in the game where a player can find it, so the words are not deleted, they move: Settings > Credits (until now that section was only in the iPhone app build; from now it is in every build) carries the full credit with the licence link, and the World Map, the shared run card and both venue pages keep theirs. The home page shows none of it. This replaces the earlier note in `styles.css` that the map credit is never hidden on the home page.
+
+### 2026-12-21 ~3:05 PM PT: the Founders' Road card must look much better; no days countdown on it
+
+- The owner's words: "Founders road still needs to look way more better if that's the final draft and take off the eta for days on it too".
+- Session's reading:
+  1. The Founders' Road card (the OC Hypercar's free-by-driving progress, on the home page and in the garage) needs a much stronger design than the two thin bars on the links today (v92). The menus job's first restyle of it (two labelled meters; not live yet) must go further: the car's own picture on the card, a clear title, two labelled meters, calm and readable.
+  2. The "100 days left" countdown chip comes off the card, everywhere the card shows.
+- Not changed without the owner's word: the closing date itself. Founders' Road still closes on Mar 31, 2027 (`src/game/progress.ts`), and the date stays stated in the card's full text in the garage and in Goals ("Earn it free by driving, until Mar 31, 2027"), so the term is not hidden from players. The session asked the owner whether the date itself should go.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

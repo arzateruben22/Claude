@@ -31,7 +31,7 @@ const code=(r:Review)=>r.product?.id||('item' in r.action?r.action.item:r.action
 const pct=(bp:number)=>(Math.round(bp)/100).toLocaleString('en-US',{maximumFractionDigits:2})+'%';
 // The Tempesta's disclosure (owner, 2026-12-17, the middle route; CLAUDE.md "Never sell power"): before every case
 // purchase and open, its exact chance on the next case, its own counter, the case that guarantees it, the real-money
-// cost and the most it can take. `buy`: this player may buy cases (US, 18+, checkout open); otherwise earned cases only.
+// cost and the most it can take. `buy`: this player may buy cases (US, 13+, checkout open); otherwise earned cases only.
 // Prices and Style Credits come from the rules (CASE_PRICES, BONUSES), never typed in here (review 2026-12-21, S6).
 const ONE=CASE_PRICES[1];
 // What "free through play" takes, as the code counts it (review 2026-12-21, M4): weekly goals 3 and 6 each give an earned
@@ -56,7 +56,7 @@ export function TempestaOdds({s,buy,review=false}:{s:Ledger;buy:boolean;review?:
   const chance=figure+rest;
   const casesWord=t.in===1?'case':'cases', stock=Math.min(s.cases.length,t.in);
   const most=buy?'Most it can take: '+t.in+' more '+casesWord+(s.cases.length?' ('+stock+' already in your stock)':'')+' · '+money+'.'
-    :'Earned cases only for you: at most '+t.in+' more earned '+casesWord+'. Paid cases stay US, 18+.';
+    :'Earned cases only for you: at most '+t.in+' more earned '+casesWord+'. Paid cases are US only, ages 13+.';
   // The extra lines a review carries: how free play reaches it; that it comes once (a ten-case buy past the guarantee
   // buys no second chance at it, S7); an older case that can't drop it at random (S8); a live guest's account need (M2).
   const next=s.cases[0], old=!t.forced&&!!next&&!next.pool[TEMPESTA.tier]?.includes(TEMPESTA.item);
@@ -86,7 +86,7 @@ export function TempestaOdds({s,buy,review=false}:{s:Ledger;buy:boolean;review?:
           {buy?<>
             <span className="ur-fig">{more?gems(cost):'$0.00'}</span>
             <span>{[s.cases.length?stock+' already in your stock':'',more?pack?'or one '+dollars(pack.product.cents)+' gem pack with your balance':'covered by your balance':'your unopened cases reach it'].filter(Boolean).join(' · ')}</span>
-          </>:<span>Earned cases only for you · paid cases stay US, 18+</span>}
+          </>:<span>Earned cases only for you · paid cases are US only, ages 13+</span>}
         </div>
         <div className="ur-stat"><small>Guaranteed by</small><b>Case {by}</b><span>One counter, bought and earned</span></div>
         <div className="ur-stat"><small>Free route</small><b>Earned cases</b><span>Weekly goals 3 and 6 each give one</span></div>
@@ -144,7 +144,7 @@ function offer(p:Product,s:Ledger,now:number){
   switch(p.kind){
     case 'club':return 'Monthly · 40 gems each day you sign in, no ads during membership and a wrap each month. Keep the wraps after cancellation. This month · '+item(clubWrap(now)).name+'.';
     case 'pass':return 'One season through '+pt(SEASON_END-1)+' PT. No renewal. Receive all premium rewards through your current level immediately.';
-    case 'starter':return 'Once per account · 500 gems, the exclusive First Light wrap and one After Hours Case. US, 18+ only.';
+    case 'starter':return 'Once per account · 500 gems, the exclusive First Light wrap and one After Hours Case. US only, ages 13+; under 18 a parent or guardian must agree.';
     case 'pack':return s.firstPack?'One-time top-up.':'First gem pack · '+FIRST_PACK_PERCENT+'% extra, '+(p.gems*FIRST_PACK_PERCENT/100)+' bonus gems.';
   }
 }
@@ -295,7 +295,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
       {p?<p>Test only. No real charge. {terms}</p>:paid&&<p>{terms}</p>}
       {cost>0&&<p>Use {gems(cost)} · Balance {s.gems} → {Math.max(0,s.gems-cost)}</p>}
       {caseReview&&<Odds s={s} review buy={buyCases}/>}
-      {caseReview&&paid&&<p>Paid cases require a US account, age 18+. Cases can also be earned without a purchase.</p>}
+      {caseReview&&paid&&<p>Paid cases require a US account, ages 13+; under 18 a parent or guardian must agree. Cases can also be earned without a purchase.</p>}
       {renew&&<section><p>Apple bills $4.99 at confirmation and monthly until cancelled. Renews automatically at the same price within 24 hours of the end of the term. Cancel at least 24 hours before renewal under Settings → Apple Account → Subscriptions. Access continues through the paid term. In this test, cancel in Wallet. No real renewal.</p>
         {links?.privacy&&<p><a href={links.terms}>Terms of use</a> <a href={links.privacy}>Privacy</a> <a href={links.manage}>Manage membership</a></p>}
         <label><input type="checkbox" checked={agreed} onChange={e=>agree(e.target.checked)}/> I agree to automatic renewal at $4.99 per month.</label></section>}
@@ -310,7 +310,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
         <input name="year" type="number" placeholder="Year" aria-label="Year" required min="1900" max={new Date().getFullYear()}/>
         <select required name="country" aria-label="Storefront region" defaultValue=""><option value="">Storefront region</option><option value="US">United States</option><option value="BE">Belgium</option><option value="other">Other region</option></select><button>Continue</button>
        </form>:
-       invalid?<p>{adult?'Case purchases require a US account aged 18 or older. You can still earn free cases.':'Purchases are for ages 13+. Test packs are limited to the US.'}</p>:
+       invalid?<p>{adult?'Case purchases require a US account, ages 13 and over. You can still earn free cases.':'Purchases are for ages 13+. Test packs are limited to the US.'}</p>:
        p&&authority()&&(!applePrice||(renew&&!links?.privacy))?<p>Apple checkout is unavailable. No charge has been made.</p>:
        (p||adult)&&(comingSoon||(CONFIG.live&&!authority()))?<p>Checkout is closed in this build.</p>:
        (p||adult) && !ctx.signedIn?<><p>Sign in first. Your guest progress stays here when you switch accounts.</p><button onClick={signIn}>Store sign-in</button></>:
@@ -421,7 +421,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
         <button className="ur-main" disabled={!canOpen||!s.cases.length} onClick={()=>ask({type:'open'},'Open one case')}>Review open · Free</button>
         {comingSoon?<p className="ur-fine">Earn a case at 3 and 6 weekly goals. Case purchases coming soon.</p>:<>
         {([1,10] as const).map(n=><button key={n} disabled={!canOpen||!!ctx.age&&!allowedCases(ctx)} onClick={()=>ask({type:'cases',count:n},n===1?'One case':'Ten cases',CASE_PRICES[n])}>{n===1?'1 case':'10 cases'} · {gems(CASE_PRICES[n])}</button>)}
-        <p className="ur-fine">Paid cases · US, ages 18+ only. Earn cases free at 3 and 6 weekly goals.</p>
+        <p className="ur-fine">Paid cases · US, ages 13+ (under 18 with a parent's OK). Earn cases free at 3 and 6 weekly goals.</p>
         </>}
         </div>
         <h3 className="ur-head">Choose directly</h3><p className="ur-fine">Collect Aurora and Black Crown to unlock the OC Vespera look. The Epic and Ultra guarantees cover a tier, never a specific prize; the Tempesta has its own guarantee, by case {TEMPESTA.by}, and is the one case item not sold directly.</p>

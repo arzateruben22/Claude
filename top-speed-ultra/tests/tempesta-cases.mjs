@@ -3,7 +3,7 @@
 // What it proves: the odds table sums to 100% in every state; the Tempesta's own counter lands it by case TEMPESTA.by
 // for 10,000 simulated players on earned cases only (and with any prior Epic/Ultra counters, the Ultra guarantee
 // still holding); owners keep it across the save migration; an owned Tempesta converts like any owned item and is
-// never the guaranteed item again; a Belgian or under-18 player reaches it on earned cases alone; and no direct
+// never the guaranteed item again; a Belgian or under-13 player reaches it on earned cases alone (13+ may buy cases; owner, 2026-12-21); and no direct
 // purchase path exists (credits, gems, Style Credits or money).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -118,8 +118,18 @@ test('with any prior Epic and Ultra counters, both the Tempesta (by case 4) and 
   assert.throws(() => quote(start({ ultraMisses: GUARANTEE.ultra - 1, tempestaMisses: TEMPESTA.by - 1 })), /Invalid guarantee counters/);
 });
 
-test('a Belgian player and an under-18 player reach the Tempesta on earned cases alone, by the same case 4', () => {
-  for (const [who, ctx] of [['Belgium', BE], ['under 18', TEEN], ['under 13', { ...US, age: 1 }]]) {
+test('paid cases are 13+: a 13-17 player may spend gems on a case, on the same odds and counter', () => {
+  for (const age of [13, 17, 18]) {
+    const s = act(start({ gems: 3000, earned: 3000 }), { type: 'cases', count: 1 }, { ...US, age });
+    assert.equal(s.gems, 3000 - 150, `age ${age}`);
+  }
+  for (const age of [0, 1, 12]) assert.throws(() => act(start({ gems: 3000, earned: 3000 }), { type: 'cases', count: 1 }, { ...US, age }), /Paid cases unavailable/, `age ${age}`);
+  assert.throws(() => act(start({ gems: 3000, earned: 3000 }), { type: 'cases', count: 1 }, { ...TEEN, country: 'BE' }), /Paid cases unavailable/);
+  assert.throws(() => act(start({ gems: 3000, earned: 3000 }), { type: 'cases', count: 1 }, { ...TEEN, off: ['cases'] }), /Paid cases unavailable/);
+});
+
+test('a Belgian player and an under-13 player reach the Tempesta on earned cases alone, by the same case 4', () => {
+  for (const [who, ctx] of [['Belgium', BE], ['Belgium, 13-17', { ...TEEN, country: 'BE' }], ['under 13', { ...US, age: 1 }]]) {
     // they cannot buy a case with any gems, earned ones included
     assert.throws(() => act(start({ gems: 3000, earned: 3000 }), { type: 'cases', count: 1 }, ctx), /Paid cases unavailable/, who);
     for (let p = 0; p < 2000; p++) {

@@ -26,9 +26,11 @@ export const SET_SECTIONS: [string, string, string][] = [
   ['sound', 'Sound', 'The mix: radio, engine, road.'],
   ...(ownerAllowed() ? [['testing', 'Testing', 'For test builds.'] as [string, string, string]] : []),
 ];
-// the iPhone app build's Credits tab (PROJECT_OC_APP_STORE.md A9): the map, the elevation, the music, the fonts and the
-// code the game is built on, with their licences. (App only for now: the web keeps the menu's credit line, unchanged)
-if (IOS_APP) SET_SECTIONS.push(['credits', 'Credits', 'The map, the music, the fonts and the code the game is built on.']);
+// The Credits tab (PROJECT_OC_APP_STORE.md A9): the map, the elevation, the music, the fonts and the code the game is
+// built on, with their licences. In every build since 2026-12-21 (it was the iPhone app's only): the owner took the map
+// credit line off the home page that day, and the map data's licence (ODbL) needs the credit where a player can find
+// it, so this tab is now its home on the web too.
+SET_SECTIONS.push(['credits', 'Credits', 'The map, the music, the fonts and the code the game is built on.']);
 
 // Settings' live line under the presets: the preset the player chose ("Ultra · auto" while the governor runs it) and
 // where the governor stands, read from the game twice a second while Settings is open
@@ -161,7 +163,7 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
           </section>}
 
           {/* (the app's Credits tab shares this slot with Testing, which the app build never has) */}
-          {IOS_APP && cur[0] === 'credits' ? <Credits /> : cur[0] === 'testing' && <section className="sgroup" id="set-testing">
+          {cur[0] === 'credits' ? <Credits /> : cur[0] === 'testing' && <section className="sgroup" id="set-testing">
             <Toggle label="Owner mode (all cars unlocked, test builds only)" help="Every car in the garage to drive, without miles, cash, a level or a slot." value={settings.owner} onChange={(v) => update({ owner: v })} />
             {/* proximity chat, step 1 (src/net/): owner mode only, off by default, a test between tabs on one device */}
             {settings.owner && <Toggle label="Proximity chat (test)" help="Text and push-to-talk voice with players near you in Free Drive. Test: only between tabs on this device. Nothing goes online." value={settings.chat} onChange={(v) => update({ chat: v })} />}
@@ -200,9 +202,11 @@ function Credits() {
   return (
     <section className="sgroup credits" id="set-credits" aria-label="Credits and licences">
       <div className="field"><b>Map data</b>
-        <p className="help">Freeway geometry © OpenStreetMap contributors, from Overture Maps. Available under the Open Database Licence (ODbL 1.0): <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">openstreetmap.org/copyright</a>. The roads in the game are a database derived from it.</p></div>
+        <p className="help">Freeways, Anaheim streets and buildings © OpenStreetMap contributors, from Overture Maps. Available under the Open Database Licence (ODbL 1.0): <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">openstreetmap.org/copyright</a>. The roads in the game are a database derived from it.</p>
+        {/* the Anaheim slice's own credit line (tools/anaheim/README.md, "Sources and licences") */}
+        <p className="help">Anaheim also draws on a few street records from TomTom (ODbL), building outlines from Microsoft ML Buildings (ODbL), land cover from ESA WorldCover (CC BY 4.0) and places under CDLA Permissive 2.0, all through Overture Maps Foundation.</p></div>
       <div className="field"><b>Elevation</b>
-        <p className="help">USGS elevation data, via AWS Terrain Tiles.</p></div>
+        <p className="help">USGS elevation data, via AWS Terrain Tiles. Building heights from USGS lidar (3DEP).</p></div>
       <div className="field"><b>Music</b>
         <p className="help">Pursuit's two tracks, "Shadow Briefing" and "Shadow Circuit", were made for the game by its creator with ElevenLabs. The radio's stations are original, composed live in code.</p></div>
       <div className="field"><b>Simulated, not live</b>
@@ -212,7 +216,7 @@ function Credits() {
         <ul className="credits-list">{FONTS.map(([n, c]) => <li key={n}><b>{n}</b> · {c}</li>)}</ul></div>
       <div className="field"><b>Open-source code</b>
         <p className="help">Under the MIT License: permission is granted, free of charge, to use, copy, modify and distribute the software, provided the copyright notice and this permission notice are included; the software is provided "as is", without warranty of any kind.</p>
-        <ul className="credits-list">{LIBS.map(([n, v, l, c]) => <li key={n}><b>{n}</b> {v} · {l} · {c}</li>)}</ul></div>
+        <ul className="credits-list">{LIBS.filter(([n]) => IOS_APP || !/^Capacitor/.test(n)).map(([n, v, l, c]) => <li key={n}><b>{n}</b> {v} · {l} · {c}</li>)}</ul></div>
     </section>
   );
 }
