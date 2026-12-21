@@ -36,6 +36,9 @@ export function engineVoice(s: Pick<AudioState, 'rpm' | 'throttle' | 'limiter'>,
 // (owner, 2026-12-07: "make the soundtrack louder and engine noise quieter") the engine's bus sits about 5 dB under
 // what the Engine slider says; the music's own levels went up by about as much (Score.ts, MenuMusic.ts)
 const ENGINE_TRIM = 0.55;
+// the radio's bus: what the Radio volume slider is scaled by (0.55 until the owner's Sunday list, 2026-12-17: "make the
+// music more louder"; with the radio default at 0.85, settings.ts SOUND_DEFAULTS, the radio sits about 6 dB higher)
+export const MUSIC_BUS = 0.8;
 export class AudioEngine {
   private ctx: AudioContext | null = null;
   private master!: GainNode; private engineBus!: GainNode; private ambientBus!: GainNode;
@@ -61,11 +64,11 @@ export class AudioEngine {
   get noiseBuffer() { return this.noise; }
   // 20 kHz is open; lower is muffled (Ultra Realism at speed)
   setMuffle(hz: number) { if (this.ctx && this.muffleF) this.muffleF.frequency.setTargetAtTime(hz, this.ctx.currentTime, 0.25); }
-  setMusicVolume(v: number) { if (this.ctx && this.musicBus) this.musicBus.gain.setTargetAtTime(v * 0.55, this.ctx.currentTime, 0.1); }
+  setMusicVolume(v: number) { if (this.ctx && this.musicBus) this.musicBus.gain.setTargetAtTime(v * MUSIC_BUS, this.ctx.currentTime, 0.1); }
   setRain(w: number) { if (this.ctx && this.rainG) this.rainG.gain.setTargetAtTime(w * 0.16, this.ctx.currentTime, 0.4); }
   private lastThrottle = 0; private popT = 0; private limT = 0;
   rev = 0;                           // 0 forward .. 1 reversing, eased (engineVoice)
-  vol = { master: 0.8, engine: 0.9, ambient: 0.7 };
+  vol = { master: 0.8, engine: 0.6, ambient: 0.7 };   // settings.ts defaults() / SOUND_DEFAULTS set these
   get ready() { return !!this.ctx; }
 
   // must be called from a click or key press (browsers only start audio on a gesture)
@@ -202,6 +205,35 @@ export class AudioEngine {
     g.gain.cancelScheduledValues(ctx.currentTime); g.gain.setTargetAtTime(0, ctx.currentTime, 0.04);
   }
   pickup() { this.tone(1320, 0.12, 0.07, 'sine', this.engineBus); this.tone(1980, 0.2, 0.045, 'triangle', this.engineBus); }
+  // a pickup used (owner's Sunday list, 2026-12-17: effects you can feel): an original sting, all synthesized here, one
+  // per item: a rising three-note figure on two detuned voices (a fifth over its root) through a filter that opens, over
+  // a low swell and an air whoosh. Clear Path climbs bright and quick, Focus Time is lower and slower with a falling
+  // tail (the world slowing), Locked In is a short hard double hit. On the music's bus side of the mix (it plays over
+  // the engine); returns the notes played (the suite reads them)
+  abilitySting(id: 'clear' | 'focus' | 'grip'): number[] {
+    const ctx = this.ctx; if (!ctx) return [];
+    const t0 = ctx.currentTime, out = this.scoreBus ?? this.master;
+    const shape = id === 'clear' ? { root: 523.25, steps: [0, 4, 7, 12], gap: 0.055, len: 0.32, sweep: 5200, type: 'sawtooth' as OscillatorType }
+      : id === 'focus' ? { root: 392, steps: [0, 7, 3, -5], gap: 0.11, len: 0.6, sweep: 2200, type: 'triangle' as OscillatorType }
+      : { root: 466.16, steps: [0, 12, 0, 12], gap: 0.07, len: 0.22, sweep: 3600, type: 'square' as OscillatorType };
+    const bus = ctx.createGain(); bus.gain.value = 0.16; bus.connect(out);
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 4; f.frequency.setValueAtTime(600, t0); f.frequency.exponentialRampToValueAtTime(shape.sweep, t0 + shape.gap * shape.steps.length + 0.05); f.connect(bus);
+    const notes: number[] = [];
+    shape.steps.forEach((st, i) => {
+      const hz = shape.root * Math.pow(2, st / 12), t = t0 + i * shape.gap; notes.push(+hz.toFixed(2));
+      for (const [mult, det, g0] of [[1, -6, 0.5], [1.5, 7, 0.22]] as const) {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = shape.type; o.frequency.setValueAtTime(hz * mult, t); o.detune.value = det;
+        if (id === 'focus' && i === shape.steps.length - 1) o.frequency.exponentialRampToValueAtTime(hz * mult * 0.7, t + shape.len);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(g0, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + shape.len);
+        o.connect(g); g.connect(f); o.start(t); o.stop(t + shape.len + 0.03);
+      }
+    });
+    // the low swell and the whoosh under it
+    this.tone(id === 'focus' ? 55 : 82.4, 0.45, 0.22, 'sine', bus);
+    this.burst(0.4, 'bandpass', 500, 0.5, 1.2, id === 'focus' ? 260 : 3200, bus);
+    return notes;
+  }
   // Thrust Hop: the jets' whoosh at take-off; the landing: a thump through the springs and a tyre chirp
   hop() { this.burst(0.55, 'bandpass', 700, 0.55, 0.7, 180, this.engineBus); this.tone(48, 0.25, 0.4, 'sine', this.engineBus); }
   land(vz: number, speed: number) {

@@ -1155,6 +1155,19 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .hud-ability.on::before, .hud-thrustbtn.on::before { background: var(--k); }
 .hud-ability.on::after, .hud-thrustbtn.on::after { background: linear-gradient(90deg, var(--night) calc(var(--p) * 100%), rgba(0, 0, 0, 0.25) 0); }
 .hud-ability.ready { animation: abil-ready 0.3s var(--ease-out); }
+/* a pickup in use (owner's Sunday list, 2026-12-17): a ring round the key in the item's colour (--ac, drivers.ts
+   ABILITIES color) that runs down with the effect (--p), the seconds left inside it, and one full-screen flash in the
+   same colour on use (none with reduced motion) */
+.hud-ability .hud-ring { position: absolute; inset: -5px; border-radius: 50%; pointer-events: none; opacity: 0; z-index: -2;
+  background: conic-gradient(var(--ac, var(--k)) calc(var(--p) * 1turn), rgba(255, 255, 255, 0.12) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); }
+.hud-ability.on .hud-ring { opacity: 1; filter: drop-shadow(0 0 4px var(--ac, var(--k))); }
+.hud-ability .hud-abil-t { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); font: 800 11px/1 var(--f-mono); font-style: normal; color: var(--ac, var(--k)); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9); }
+.hud-ability:not(.on) .hud-abil-t { display: none; }
+.hud-flash { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at 50% 55%, transparent 25%, var(--fc, #fff) 120%); mix-blend-mode: screen; }
+.hud-flash.go { animation: abil-flash 0.55s ease-out; }
+@keyframes abil-flash { 0% { opacity: 0.95; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .hud-flash.go { animation: none; } }
 @keyframes abil-ready { 50% { transform: scale(1.08); } }
 .hud-ability:focus-visible, .hud-thrustbtn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .hud-thrustbtn { --k: var(--founder); right: calc(var(--act) + 88px + 12px); }
@@ -1239,6 +1252,16 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 /* Auto-drive: AUTO beside the gear while it drives, and the plate's edge in the accent */
 .hud-auto { align-self: center; padding: 3px 5px 2px; font: 700 10px/1 var(--f-mono); letter-spacing: 0.14em; color: #0b0b10; background: var(--ice); border-radius: 3px; }
 .hud-auto[hidden] { display: none; }
+/* Pursuit's minimum speed by the speed (Game FLOOR_MPH): MIN 150; under it the tag turns red and flashes (steady with
+   reduced motion); while the floor is off (the run's start, after a crash, a heat rise, a pickup) it is dimmed */
+.hud-floor { align-self: center; padding: 3px 5px 2px; font: 700 10px/1 var(--f-mono); letter-spacing: 0.12em; text-transform: uppercase; color: #e9f1ff; border: 1px solid rgba(233, 241, 255, 0.55); border-radius: 3px; white-space: nowrap; }
+.hud-floor b { font-weight: 800; letter-spacing: 0.04em; }
+.hud-floor[hidden] { display: none; }
+.hud-floor[data-off] { opacity: 0.5; }
+.hud-floor[data-under] { color: #fff; background: #d8352a; border-color: #ff8f80; animation: floor-flash 0.5s steps(2) infinite; }
+@keyframes floor-flash { 50% { background: #7a1712; } }
+@media (prefers-reduced-motion: reduce) { .hud-floor[data-under] { animation: none; } }
+.app:is([data-hud="pp"], [data-hud="pl"]) .hud-floor { padding: 2px 4px 1px; font-size: 9px; letter-spacing: 0.06em; }
 .tbtn.auto.on::before { box-shadow: inset 0 0 0 1.5px var(--ice), 0 0 12px var(--ice-glow); }
 .hud-dest { display: grid; gap: 5px; max-height: 120px; padding: 8px 14px 10px 12px; box-shadow: inset 0 1px 0 var(--line); overflow: hidden;
   transition: max-height 320ms var(--ease-out), padding 320ms var(--ease-out), opacity 260ms var(--ease-out), visibility 0s linear 0s; }

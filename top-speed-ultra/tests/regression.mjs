@@ -90,10 +90,10 @@ const browser = await chromium.launch({ args: launchArgs }).catch(() => chromium
 // share these 4 cores, and under that load a boot has taken over 120 s (the boot check prints the real time)
 const BOOT_MS = 300000;
 // a fresh context (empty storage) with these settings saved, loaded to the main menu
-async function open({ settings = {}, phone = false, size = [1280, 720], dpr = 2 } = {}) {
-  const ctx = await browser.newContext(phone
+async function open({ settings = {}, phone = false, size = [1280, 720], dpr = 2, reducedMotion = null } = {}) {
+  const ctx = await browser.newContext({ ...(phone
     ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: dpr }
-    : { viewport: { width: size[0], height: size[1] } });
+    : { viewport: { width: size[0], height: size[1] } }), ...(reducedMotion ? { reducedMotion } : {}) });
   // standard Low, saved at this settings version (a profile saved without its version reads as one from before Retro Low
   // became the default, and moves to Retro Low; settings.ts SETTINGS_V): the suite's checks were tuned on standard Low
   // (settings version 6: Free Drive's traffic is Light with no picker; a save from before it moves to Light, so the suite
@@ -1404,7 +1404,7 @@ await group('boot', async (use) => {
       const FOV = await game(page, () => window.__game.api.FOV_DEFAULT ?? null);
       expect(FOV === 13, `FOV_DEFAULT is ${FOV}`);
       expect(fresh.first.fov === FOV, `a new device starts at ${fresh.first.fov}`);
-      expect(old0.first.fov === FOV && old0.first.savedFov === FOV && old0.first.savedV === 7 && old0.again.fov === FOV, `an old 0 saved before: ${JSON.stringify(old0)}`);
+      expect(old0.first.fov === FOV && old0.first.savedFov === FOV && old0.first.savedV === 8 && old0.again.fov === FOV, `an old 0 saved before: ${JSON.stringify(old0)}`);
       expect(old5.first.fov === FOV && old5.again.fov === FOV, `+5 saved before: ${JSON.stringify(old5)}`);
       expect(mine0.first.fov === FOV && mine0.again.fov === FOV, `0 saved at version 2: ${JSON.stringify(mine0)}`);
       await page.getByRole('button', { name: 'Settings', exact: true }).click();
@@ -1449,7 +1449,7 @@ await group('boot', async (use) => {
       const oldMineLow = await boot({ ...base, quality: 'low', qualityChosen: true });            // ...standard Low, theirs
       const isRetro = (x) => x.q === 'low' && x.style === 'retro' && x.retro && x.label === 'Retro · Low';
       expect(isRetro(fresh.first) && !fresh.first.chosen && isRetro(fresh.again), `a new device: ${JSON.stringify(fresh)}`);
-      expect(isRetro(oldHigh.first) && oldHigh.first.saved?.q === 'low' && oldHigh.first.saved?.style === 'retro' && oldHigh.first.saved?.v === 7, `High saved before v3, no pick: ${JSON.stringify(oldHigh.first)}`);
+      expect(isRetro(oldHigh.first) && oldHigh.first.saved?.q === 'low' && oldHigh.first.saved?.style === 'retro' && oldHigh.first.saved?.v === 8, `High saved before v3, no pick: ${JSON.stringify(oldHigh.first)}`);
       expect(oldHigh.again.q === 'low' && oldHigh.again.style === 'standard' && !oldHigh.again.retro, `the player's change after the move: ${JSON.stringify(oldHigh.again)}`);
       // (settings version 4, 2026-11-18: Graphics is two choices, so a High pick moves to Ultra and a standard Low pick to Retro Low)
       expect(oldMine.first.q === 'ultra' && oldMine.first.style === 'standard' && oldMine.first.chosen && oldMine.again.q === 'ultra' && !oldMine.again.retro, `High picked before v3 (now Ultra): ${JSON.stringify(oldMine)}`);
@@ -1936,7 +1936,8 @@ await group('pursuit', async (use) => {
       return out;
     });
     expect(r.fastOk && r.fast.mph > 62 && r.fast.near >= 0 && r.fast.near < 25 && r.fast.bust === 0 && !r.fast.over, `over the pace: ${JSON.stringify(r.fast)}`);
-    expect(r.slowOk && r.slow.mph < 58 && r.slow.bust > 1.5 && r.slow.bust < 3 && !r.slow.over && r.slow.hud?.pace === 60 && r.slow.hud.bust > 0.5, `under the pace for 2 s: ${JSON.stringify(r.slow)}`);
+    // (the HUD's speed is Heat 1's minimum speed since 2026-12-20, 50 mph: the unit's pace is never over the floor)
+    expect(r.slowOk && r.slow.mph < 50 && r.slow.bust > 1.5 && r.slow.bust < 3 && !r.slow.over && r.slow.hud?.pace === 50 && r.slow.hud.bust > 0.5, `under the pace for 2 s: ${JSON.stringify(r.slow)}`);
     expect(r.drain.to < r.drain.from - 1 && !r.drain.over, `back over the pace: ${JSON.stringify(r.drain)}`);
     expect(r.graceOk && r.grace.bust === 0 && !r.grace.over && r.grace.t < 8, `the first seconds: ${JSON.stringify(r.grace)}`);
     expect(r.endOk && r.end.over && r.end.bust >= 3, `held under the pace: ${JSON.stringify(r.end)}`);
@@ -1972,6 +1973,86 @@ await group('pursuit', async (use) => {
     const esc = /Escaped\s*\S+ at Heat \d/i.exec(card)?.[0] ?? '';
     expect(/Heat 2/.test(esc) && /Pursuit/i.test(card), `end card: escaped "${esc}" in ${card.slice(card.indexOf('POINTS'), card.indexOf('POINTS') + 300)}`);
     return `busted ${r.bust.toFixed(1)} s with a unit ${Math.round(r.near)} m away; end card "${why}"`;
+  });
+  // (owner's Sunday list, 2026-12-17: "with every heat level, you have to keep a minimum speed limit and it gets higher
+  // with every heat level"; the owner's numbers 50/75/100/125/150 mph) the floor: no unit needed; under it past the
+  // heat's grace the meter fills, back over it drains; none at the run's start, after a crash, a heat rise or a pickup;
+  // the HUD shows MIN by the speed; Heat 5's traffic drives faster (Game.HEAT5_TRAFFIC), from 15 s before it
+  await check('Pursuit minimum speed: Heat 1-5 floors 50/75/100/125/150 mph; under it past the grace the meter fills and busts, over it nothing, back over it drains; no floor at the start, after a crash, a heat rise or with a pickup on; MIN shows by the speed; Heat 5 traffic drives faster', async () => {
+    if (await game(page, () => !!document.querySelector('.result'))) {
+      await page.locator('.result').getByRole('button', { name: 'Main menu', exact: true }).click();
+      await page.waitForSelector('.overlay.menu', { timeout: 120000 });
+    }
+    if (await game(page, () => window.__game.inAttract)) await drive(page, 'Pursuit');
+    const r = await game(page, async () => {
+      const g = window.__game, A = g.api, MPH = 2.236936, out = { floors: A.FLOOR_MPH, grace: A.FLOOR_GRACE_S, keep: A.HEAT5_TRAFFIC, keep4: A.HEAT4_TRAFFIC, lead: A.HEAT5_LEAD_S, endM: A.FLOOR_END_M };
+      if (g.over) await g.start('survival', g.settings.start, 'medium');
+      g.setPaused(true); g.floorRule = true; g.holdItem(null);
+      const m = g.findMain('I-405 North'), lvl = { ...g.traffic.level };
+      let seen = null; const o = g.ev.hud; g.ev.hud = (h) => { seen = h; o(h); };
+      // no units and no traffic: only the floor can fill the meter
+      const set = (heat, mph, t = 30 * (heat - 1) + 10) => { g.placeCar(m, m.len * 0.3, 1, mph / MPH); g.apLane = 1; g.traffic.clear(); g.traffic.level = { perKmLane: 0, bold: 0 }; Object.assign(g.pur, { t, heat, bust: 0, spawnT: 1e9, warnT: 0, under: 0, free: 0 }); };
+      const run = (secs, mph) => { g.fastForward(secs, {}, mph / MPH); g.sendHud(); return { mph: +(g.phys.vx * MPH).toFixed(1), bust: +g.pur.bust.toFixed(2), under: +g.pur.under.toFixed(2), over: g.over, heat: g.pur.heat, floor: seen?.pursuit?.floor, grace: seen?.pursuit?.floorGrace, off: seen?.pursuit?.floorOff };
+      };
+      const dom = () => { const f = document.querySelector('.hud-floor'); return { shown: !!f && !f.hidden, text: f?.textContent ?? '', under: !!f?.hasAttribute('data-under'), off: !!f?.hasAttribute('data-off'), rail: document.querySelector('.hud-heat em')?.textContent ?? '', bustT: document.querySelector('.heat-bust small')?.textContent ?? '' }; };
+      // over the floor at Heat 3 (100): 105 mph for 8 s, nothing
+      set(3, 105); out.over = run(8, 105);
+      // under it (90 mph): 2.5 s in, the grace still runs and nothing fills; the HUD says so
+      set(3, 90); out.inGrace = run(2.5, 90); await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res))); out.inGraceDom = dom();
+      // past the grace (5 s in all), the meter fills
+      out.past = run(2.5, 90);
+      // back over it: the meter drains and the count clears
+      const b0 = g.pur.bust; g.placeCar(m, g.view().s, 1, 108 / MPH); out.back = { from: b0, ...run(1.5, 108) };
+      // held under it, the run ends Busted
+      set(3, 90); out.end = run(9, 90);
+      await g.start('survival', g.settings.start, 'medium'); g.setPaused(true); g.floorRule = true; g.holdItem(null);
+      // the start of a run: Heat 1, 40 mph for 10 s from t 0, nothing
+      set(1, 40, 0); out.start = run(10, 40);
+      // after a crash: 4 s free
+      set(2, 60); g['crashed'](); out.crash = run(3.5, 60);
+      // a heat rise (Heat 2 to 3 at 60 s): 4 s free under the new floor
+      set(2, 90, 59.5); out.rise = run(3.5, 90);
+      // a pickup's effect: Focus Time, 5 s, nothing fills under the floor
+      set(3, 80); g.holdItem('focus'); g.setPaused(false); out.used = g.useAbility(); g.setPaused(true); out.pickup = run(4.5, 80);
+      g['endAbility']();
+      // (review and repair, 2026-12-21) the grace no longer clears in one frame over the floor: 2.5 s under, 0.2 s over,
+      // 2.5 s under again at Heat 3 and the meter fills (it counts back down at FLOOR_UNDER_DECAY times the rate)
+      set(3, 90); run(2.5, 90); g.placeCar(m, g.view().s, 1, 105 / MPH); run(0.2, 105); g.placeCar(m, g.view().s, 1, 90 / MPH); out.dip = run(2.5, 90);
+      // no floor near a road's end with nothing after it (the game slows the car there), nor on a ramp; free for a while after
+      const end = g.net.mains.find((q) => !q.next && q.len > 3000);
+      set(4, 50); g.placeCar(end, end.len - out.endM + 60, 1, 50 / MPH); out.roadEnd = { road: end.label, ...run(6, 50) };
+      const ramp = g.net.paths.find((q) => !q.main && q.len > 400);
+      set(4, 50); g.placeCar(ramp, 50, 0, 50 / MPH); out.ramp = { ...run(2, 50) };
+      // Heat 3 before Heat 4's lead: the traffic as it was
+      set(3, 105, 90 - out.lead - 3); out.h3 = { ...run(1, 105), scale: g.traffic.heatPace };
+      // Heat 5: the floor 150, its grace, the traffic at HEAT5_TRAFFIC of its pace; Heat 4: HEAT4_TRAFFIC until 15 s before Heat 5
+      set(4, 130); out.h4 = { ...run(1, 130), scale: g.traffic.heatPace };
+      set(4, 130, 120 - out.lead + 1); out.h4late = { ...run(1, 130), scale: g.traffic.heatPace };
+      set(5, 140); out.h5 = { ...run(4.5, 140), scale: g.traffic.heatPace };
+      out.h5dom = dom();
+      g.ev.hud = o; g.traffic.level = lvl;
+      return out;
+    });
+    expect(JSON.stringify(r.floors) === '[0,50,75,100,125,150]', `floors ${JSON.stringify(r.floors)}`);
+    expect(r.grace.slice(1).every((x) => x >= 3) && r.grace[5] >= r.grace[4], `grace ${JSON.stringify(r.grace)}`);
+    expect(r.over.bust === 0 && !r.over.over && r.over.floor === 100, `over the floor: ${JSON.stringify(r.over)}`);
+    expect(r.inGrace.bust === 0 && r.inGrace.grace > 0 && r.inGrace.grace <= 0.6, `in the grace: ${JSON.stringify(r.inGrace)}`);
+    expect(r.inGraceDom.shown && /Min\s*100/i.test(r.inGraceDom.text) && r.inGraceDom.under && /100\+ mph/.test(r.inGraceDom.rail) && /Too slow/.test(r.inGraceDom.bustT), `the HUD in the grace: ${JSON.stringify(r.inGraceDom)}`);
+    expect(r.past.bust > 1 && r.past.bust < 3 && !r.past.over, `past the grace: ${JSON.stringify(r.past)}`);
+    // (the grace counts back down at FLOOR_UNDER_DECAY: 5 s under, 1.5 s over leaves 2 s)
+    expect(r.back.bust < r.back.from - 1 && r.back.under <= 2.05 && r.back.grace === -1 && !r.back.over, `back over: ${JSON.stringify(r.back)}`);
+    expect(r.end.over && r.end.bust >= 3, `held under: ${JSON.stringify(r.end)}`);
+    expect(r.start.bust === 0 && !r.start.over && r.start.off, `the start: ${JSON.stringify(r.start)}`);
+    expect(r.crash.bust === 0 && r.crash.off, `after a crash: ${JSON.stringify(r.crash)}`);
+    expect(r.rise.heat === 3 && r.rise.bust === 0 && r.rise.off, `a heat rise: ${JSON.stringify(r.rise)}`);
+    expect(r.used && r.pickup.bust === 0 && r.pickup.off, `a pickup on: ${JSON.stringify(r.pickup)}`);
+    expect(r.dip.bust > 0 && !r.dip.over, `dip, one touch over, dip: ${JSON.stringify(r.dip)}`);
+    expect(r.roadEnd.bust === 0 && r.roadEnd.off && !r.roadEnd.over, `near ${r.roadEnd.road}'s end: ${JSON.stringify(r.roadEnd)}`);
+    expect(r.ramp.bust === 0 && r.ramp.off, `on a ramp: ${JSON.stringify(r.ramp)}`);
+    expect(r.h3.scale === 1 && r.h4.scale === r.keep4 && r.keep4 > 1 && r.keep4 < r.keep, `Heat 3 ${JSON.stringify(r.h3)}, Heat 4 ${JSON.stringify(r.h4)}`);
+    expect(r.h4late.scale === r.keep && r.h5.scale === r.keep && r.keep > 1 && r.h5.floor === 150 && r.h5.bust === 0, `Heat 4 ${JSON.stringify(r.h4)}, its last 15 s ${JSON.stringify(r.h4late)}, Heat 5 ${JSON.stringify(r.h5)}`);
+    expect(/Min\s*150/i.test(r.h5dom.text), `Heat 5's tag "${r.h5dom.text}"`);
+    return `floors ${r.floors.slice(1).join('/')} mph, grace ${r.grace.slice(1).join('/')} s; 105 mph at Heat 3: meter ${r.over.bust}; 90 mph: ${r.inGrace.grace.toFixed(2)} s of grace left at 2.5 s ("${r.inGraceDom.rail}", "${r.inGraceDom.bustT}", tag "${r.inGraceDom.text}"), ${r.past.bust} of 3 at 5 s, back over: ${r.back.from.toFixed(2)} → ${r.back.bust}; held under: busted; free at the start, after a crash, a heat rise, Focus Time; a dip / touch / dip: meter ${r.dip.bust}; ${r.roadEnd.road}'s last ${r.endM} m at 50 mph: meter ${r.roadEnd.bust}, a ramp: ${r.ramp.bust}; the traffic at ${r.keep4}x from ${r.lead} s before Heat 4, ${r.keep}x from ${r.lead} s before Heat 5, 140 mph for 4.5 s under Heat 5's ${r.grace[5]} s grace: meter ${r.h5.bust}`;
   });
   // Pursuit's pickups (owner, 2026-12-06: "drop the character skills and add just add mini-items to pick up while driving
   // on the pursuit game mode to use the abilities instead"; owner-refs/briefs/pursuit-pickups-2026-12-06.md): small tokens
@@ -2020,7 +2101,9 @@ await group('pursuit', async (use) => {
     await game(page, hyperHelpers);
     const r = await game(page, () => {
       const g = window.__game, P = g.pickups, T = g.traffic, m = g.findMain('I-405 North'), out = {};
-      g.setPaused(true);
+      // (2026-12-20) the minimum speed off: this drives at 30 m/s, under the floor from Heat 2 (the floor's own check is
+      // "Pursuit minimum speed"); left on, the run is busted before F is pressed
+      g.setPaused(true); g.floorRule = false;
       let s = m.len * 0.3; while (P.byJunction(m, s + 60) || P.byJunction(m, s + 120)) s += 50;
       // (2026-12-07: an effect the 300 s check before this one left running is let run out first, so the key starts hidden)
       g.setPaused(false); g.holdItem(null); P.next = 1e9; for (let i = 0; i < 40 && g.fx.on(); i++) g.fastForward(0.5, {}, 30); g.setPaused(true);
@@ -2076,9 +2159,9 @@ await group('pursuit', async (use) => {
     expect(r.none.hidden && r.placed && r.took.held === 'clear' && r.took.taken === 1, `taking one: ${JSON.stringify({ none: r.none, placed: r.placed, took: r.took })}`);
     expect(!r.key.hidden && r.key.abil === 'Clear Path' && r.key.text === 'Clear Path' && r.key.aria === 'Use Clear Path' && r.key.icon === 0 && !r.key.ring, `the key with it in hand: ${JSON.stringify(r.key)}`);
     expect(r.placed2 && r.through.held === 'clear' && r.through.through === 1 && r.through.onRoad === 1 && r.through.taken === 1, `another while holding: ${JSON.stringify(r.through)}`);
-    expect(used.during.on && used.during.scale === 0.65 && !used.during.hidden && used.during.ring && used.during.aria === 'Clear Path active' && !used.again && !used.after.on && used.after.scale === 1 && used.after.hidden, `F: ${JSON.stringify(used)}`);
+    expect(used.during.on && Math.abs(used.during.scale - 0.55) < 1e-9 && !used.during.hidden && used.during.ring && used.during.aria === 'Clear Path active' && !used.again && !used.after.on && used.after.scale === 1 && used.after.hidden, `F: ${JSON.stringify(used)}`);
     expect(car.end === 'car' && /sedan/.test(car.by) && car.goneAt && car.deepest < 0 && car.held === null, `a car reaching one: ${JSON.stringify(car)}`);
-    return `in hand after ${r.took.t} s; the key "${r.key.text}" (its road icon, "${r.key.aria}"); through a Focus Time while holding: Clear Path kept, the other left on the road; F: traffic scale 0.65 and the ring ("${used.during.aria}"), a second use refused, the key hidden after 6.2 s; a sedan at 25 m/s took one off the road with its nose ${-car.deepest} m short of the disc's centre ("${car.by}")`;
+    return `in hand after ${r.took.t} s; the key "${r.key.text}" (its road icon, "${r.key.aria}"); through a Focus Time while holding: Clear Path kept, the other left on the road; F: traffic scale ${used.during.scale} and the ring ("${used.during.aria}"), a second use refused, the key hidden after 6.2 s; a sedan at 25 m/s took one off the road with its nose ${-car.deepest} m short of the disc's centre ("${car.by}")`;
   });
   await check('Free Drive: no pickups and nothing in hand: none placed in 120 s, the round key hidden, F does nothing', async () => {
     const r = await game(page, async () => {
@@ -2238,7 +2321,9 @@ await group('pursuit', async (use) => {
       await mp.waitForFunction(() => window.__game.menuMusic.state === 'playing', null, { timeout: 60000 });
       await mp.waitForTimeout(1600);
       const b = await ms();
-      expect(b.held && b.out > 0.2 && b.out < 0.35 && Math.abs(b.loop[0] - 0.1) < 0.01 && Math.abs(b.loop[1] - 2.9) < 0.01, 'playing: ' + JSON.stringify(b));
+      // (the level follows Music: 0.2 to 0.35 at the old default 0.5; the default is 0.75 since 2026-12-20, the sound mix)
+      const mv = await game(mp, () => window.__game.settings.pursuitMusic);
+      expect(b.held && b.out > 0.4 * mv && b.out < 0.7 * mv && Math.abs(b.loop[0] - 0.1) < 0.01 && Math.abs(b.loop[1] - 2.9) < 0.01, 'playing: ' + JSON.stringify({ ...b, music: mv }));
       await game(mp, async () => { const g = window.__game; await g.start('free', 'I-405 North'); });
       const c = await ms();
       expect(c.state === 'off' && !c.held && !c.want, 'in a run: ' + JSON.stringify(c));
@@ -2272,7 +2357,9 @@ await group('pursuit', async (use) => {
         const g = window.__game;
         // two 3 s tones with 0.1 s of silence at each end (the padding a decoder can leave)
         g.soundtrack.fake = (ctx, i) => { const sr = ctx.sampleRate, b = ctx.createBuffer(2, sr * 3, sr); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let k = Math.round(sr * 0.1); k < sr * 2.9; k++) d[k] = 0.2 * Math.sin(k * (i ? 0.09 : 0.05)) + 0.01; } return b; };
-        await g.start('survival', 'I-405 North', 'medium'); g.pur.spawnT = 99;
+        // (2026-12-20) the minimum speed off: the car sits still in real time here, and on a loaded machine the floor
+        // (from 12 s) busted the run before the patrol car closed in
+        await g.start('survival', 'I-405 North', 'medium'); g.pur.spawnT = 99; g.floorRule = false;
       });
       await mp.waitForFunction(() => window.__game.soundtrack.state === 'playing' && window.__game.soundtrack.levels.a > 0.45, null, { timeout: 120000 });
       const a = await mstate();
@@ -2438,7 +2525,7 @@ await group('modes', async (use) => {
       g.traffic.reseed(7); g.traffic.fill(g.view());
       // (no patrol cars: the subject is the score and the crash. Since 2026-12-01 a unit closes the last 40 m quickly and
       // its bumper tap resets the streak; the autopilot does not dodge, so at 116 mph it was tapped inside 20 s)
-      g.traffic.cops.length = 0; g.traffic.cars = g.traffic.cars.filter((c) => !c.cop); g.pur.spawnT = 1e9;
+      g.traffic.cops.length = 0; g.traffic.cars = g.traffic.cars.filter((c) => !c.cop); g.pur.spawnT = 1e9; g.floorRule = false;
       g.fastForward(20, {}, 52);
       const run = { mode: g.mode, score: g.score, streak: g.streak, v: g.phys.vx, over: g.over };
       let seen = null; const o = g.ev.hud; g.ev.hud = (h) => { seen = h; o(h); }; g.sendHud(); g.ev.hud = o;
@@ -2597,9 +2684,52 @@ await group('modes', async (use) => {
     });
     expect(r.easy === 150 && r.easyN === 2 && r.medium === 130 && r.extreme === 120 && r.unlEasy === 230, `Light → Easy: ${JSON.stringify(r)}`);
     expect(r.drift === 7000 && r.unlDrift === 9000 && r.oldGone && r.v2 === 2 && r.pure === 'open', `Zero traffic → Best drift: ${JSON.stringify(r)}`);
-    expect(r.density === 'light' && r.v === 7, `density none → ${r.density}, version ${r.v}`);   // (version 7 since 2026-12-06: the menus open dark)
+    expect(r.density === 'light' && r.v === 8, `density none → ${r.density}, version ${r.v}`);   // (version 7 since 2026-12-06: the menus open dark; 8 since 2026-12-20: the sound mix)
     expect(r.moved === 'light' && r.kept === 'heavy', `Free Drive's traffic at version 6: a v 5 Heavy reads ${r.moved}, a v 6 Heavy ${r.kept}`);
     return `Light 150 → Easy 150; Medium 130 and Extreme 120 kept; Zero's 7,000 and Unleashed 9,000 → Best drift; the old key removed; density none → ${r.density}; a v 5 Heavy → ${r.moved} (version 6: Free Drive is Light, no picker)`;
+  });
+  // (owner's Sunday list, 2026-12-17: "Make the gas sound effect not as loud and make the music more louder") the sound
+  // mix's defaults (settings.ts SOUND_DEFAULTS, SETTINGS_V 8) and the radio's bus (AudioEngine.MUSIC_BUS); a save from
+  // before moves only the sliders still on their old defaults (migrateSound); the live audio graph's gains follow
+  await check('sound mix: engine 0.6, radio 0.85 on a 0.8 bus, Music 0.75 by default; an older save moves only untouched sliders; the audio graph has the engine quieter and the radio louder than before', async () => {
+    const r = await game(page, () => {
+      const g = window.__game, { migrateSound, SOUND_DEFAULTS, MUSIC_BUS, loadSettings } = g.api, orig = localStorage.getItem('tsu.settings');
+      const out = { d: SOUND_DEFAULTS, bus: MUSIC_BUS,
+        untouched: migrateSound({ engine: 0.9, music: 0.6, pursuitMusic: 0.5 }, 7),
+        moved: migrateSound({ engine: 0.4, music: 0.3, pursuitMusic: 1 }, 7),
+        mixed: migrateSound({ engine: 0.9, music: 0.25 }, 6),
+        missing: migrateSound({}, 3),
+        atV8: migrateSound({ engine: 0.9, music: 0.6, pursuitMusic: 0.5 }, 8),
+        junk: migrateSound({ engine: 'x', music: 7, pursuitMusic: -1 }, 8) };
+      localStorage.setItem('tsu.settings', JSON.stringify({ v: 7, quality: 'low', style: 'retro', engine: 0.9, music: 0.45, pursuitMusic: 0.5 }));
+      const l = loadSettings(); out.loaded = { engine: l.engine, music: l.music, pursuitMusic: l.pursuitMusic, v: l.v };
+      out.saved = JSON.parse(localStorage.getItem('tsu.settings') || '{}').engine;
+      if (orig === null) localStorage.removeItem('tsu.settings'); else localStorage.setItem('tsu.settings', orig);
+      return out;
+    });
+    const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    expect(eq(r.d, { engine: 0.6, music: 0.85, pursuitMusic: 0.75 }) && r.bus === 0.8, `defaults ${JSON.stringify(r.d)}, bus ${r.bus}`);
+    expect(eq(r.untouched, r.d), `untouched old defaults → ${JSON.stringify(r.untouched)}`);
+    expect(eq(r.moved, { engine: 0.4, music: 0.3, pursuitMusic: 1 }), `moved sliders kept → ${JSON.stringify(r.moved)}`);
+    expect(eq(r.mixed, { engine: 0.6, music: 0.25, pursuitMusic: 0.75 }), `mixed → ${JSON.stringify(r.mixed)}`);
+    expect(eq(r.missing, r.d) && eq(r.atV8, { engine: 0.9, music: 0.6, pursuitMusic: 0.5 }), `missing → ${JSON.stringify(r.missing)}; a v8 save at the old values is the player's: ${JSON.stringify(r.atV8)}`);
+    expect(eq(r.junk, { engine: 0.6, music: 1, pursuitMusic: 0 }), `junk → ${JSON.stringify(r.junk)}`);
+    expect(r.loaded.engine === 0.6 && r.loaded.music === 0.45 && r.loaded.pursuitMusic === 0.75 && r.loaded.v === 8 && r.saved === 0.6, `a v7 save (engine 0.9, radio 0.45, Music 0.5) loads ${JSON.stringify(r.loaded)}, written back engine ${r.saved}`);
+    // the live graph, on fresh defaults: the engine bus (slider × trim) and the radio bus (slider × MUSIC_BUS)
+    const a = await game(page, async () => {
+      const g = window.__game, s0 = { ...g.settings };
+      g.updateSettings({ ...g.settings, engine: 0.6, music: 0.85, pursuitMusic: 0.75, master: 0.8 });
+      g.audio.start(); g.audio.setMusicVolume(g.settings.music);
+      await new Promise((res) => setTimeout(res, 900));
+      const out = { engine: g.audio.engineBus.gain.value, radio: g.audio.musicBus.gain.value, ctx: g.audio.context?.state };
+      g.updateSettings(s0);
+      return out;
+    });
+    const before = { engine: 0.9 * 0.55, radio: 0.6 * 0.55 }, db = (x) => 20 * Math.log10(x);
+    const gap0 = db(before.radio) - db(before.engine), gap1 = db(a.radio) - db(a.engine);
+    expect(Math.abs(a.engine - 0.6 * 0.55) < 0.01 && Math.abs(a.radio - 0.85 * 0.8) < 0.01, `graph gains engine ${a.engine.toFixed(3)}, radio ${a.radio.toFixed(3)} (context ${a.ctx})`);
+    expect(gap1 - gap0 > 8, `radio over engine ${gap0.toFixed(1)} dB before, ${gap1.toFixed(1)} dB after`);
+    return `defaults engine 0.6 / radio 0.85 (bus 0.8) / Music 0.75; untouched old defaults move, moved sliders kept, a v7 save (engine 0.9, radio 0.45) loads engine 0.6, radio 0.45; graph: engine bus ${before.engine.toFixed(3)} → ${a.engine.toFixed(3)} (${(db(a.engine) - db(before.engine)).toFixed(1)} dB), radio bus ${before.radio.toFixed(3)} → ${a.radio.toFixed(3)} (+${(db(a.radio) - db(before.radio)).toFixed(1)} dB); radio over engine ${gap0.toFixed(1)} → ${gap1.toFixed(1)} dB`;
   });
   // Free Drive has no traffic picker since 2026-11-24 (owner: "get rid of the traffic selection when choosing free drive
   // and just have the default traffic be low"): the tile shows no Light / Moderate / Heavy / Expert row and its chip reads
@@ -2739,8 +2869,8 @@ await group('modes', async (use) => {
     await page.evaluate(() => localStorage.removeItem('tsu.bests.v2'));
     await drive(page, 'Pursuit');
     // (no patrol cars either, as in the check after this one: the meter is the subject. Since 2026-12-01 a unit that has
-    // caught you busts you under the heat's pace, 70 mph at Heat 3, and this run holds 69 mph past 60 s)
-    await game(page, () => { const g = window.__game; window.__toasts = []; const o = g.ev.toast; g.ev.toast = (m, k) => { window.__toasts.push(m); o(m, k); }; g.traffic.level = { perKmLane: 0, bold: 0 }; g.traffic.cars = []; g.traffic.cops.length = 0; g.pur.spawnT = 1e9; });
+    // caught you busts you under the heat's pace, 70 mph at Heat 3, and this run holds 69 mph past 60 s) (the minimum speed is off too, g.floorRule, since 2026-12-20: the floor has its own checks in the pursuit group)
+    await game(page, () => { const g = window.__game; window.__toasts = []; const o = g.ev.toast; g.ev.toast = (m, k) => { window.__toasts.push(m); o(m, k); }; g.traffic.level = { perKmLane: 0, bold: 0 }; g.traffic.cars = []; g.traffic.cops.length = 0; g.pur.spawnT = 1e9; g.floorRule = false; });
     const mid = await game(page, () => { const g = window.__game; g.setPaused(true); g.bests.minute.reset(); g.bests.drift.reset(); g.bests.toasted = false; g.fastForward(30, {}, 31); g.sendHud(); const m = g.bests.minute; return { t: m.t, full: m.full, avg: m.avg }; });
     await frames(page, 3);
     const half = await game(page, () => { const e = document.querySelector('.hud-bests'); return { text: e.innerText.replace(/\s+/g, ' ').trim(), kind: e.dataset.kind, fill: e.querySelector('.bm-bar s').style.transform }; });
@@ -2780,7 +2910,7 @@ await group('modes', async (use) => {
   // Pause > End drive (the end card shows and files it), Restart, and leaving the drive for the menu; an eased run is not kept
   await check('a timed run keeps its Fastest Minute however it is left: Pursuit, a full minute at about 100 mph, Pause > End drive shows the end card and files it; Restart and the menu file it too; an eased run does not; the HUD names the difficulty', async () => {
     await page.evaluate(() => localStorage.removeItem('tsu.bests.v2'));
-    const noTraffic = () => game(page, () => { const g = window.__game; g.traffic.level = { perKmLane: 0, bold: 0 }; g.traffic.cars = []; g.traffic.cops.length = 0; g.pur.spawnT = 1e9; });
+    const noTraffic = () => game(page, () => { const g = window.__game; g.traffic.level = { perKmLane: 0, bold: 0 }; g.traffic.cars = []; g.traffic.cops.length = 0; g.pur.spawnT = 1e9; g.floorRule = false; });
     const best = (diff) => game(page, (d) => window.__game.api.bestOf('open', d), diff);
     // 1. Pursuit (Medium's heat): a minute and a bit at 44.8 m/s (100.2 mph), then the pause screen's End drive
     await drive(page, 'Pursuit');
@@ -2941,11 +3071,11 @@ await group('modes', async (use) => {
       if (orig === null) localStorage.removeItem('tsu.settings'); else localStorage.setItem('tsu.settings', orig);
       return out;
     });
-    const is = (o, q, st) => o.q === q && o.st === st && o.v === 7;   // (settings version 7 since 2026-12-06: the menus open dark; 6: Free Drive Light, the fixed field of view)
+    const is = (o, q, st) => o.q === q && o.st === st && o.v === 8;   // (settings version 8 since 2026-12-20: the sound mix; 7: the menus open dark; 6: Free Drive Light, the fixed field of view)
     expect(is(r.medium, 'low', 'retro') && is(r.lowStd, 'low', 'retro') && r.lowStd.look === 'ultra', `Low/Medium: ${JSON.stringify([r.medium, r.lowStd])}`);
-    expect(r.manual.tr === 'auto' && r.manual.v === 7 && r.manual.look === 'hd' && r.high.look === 'hd' && r.medium.tr === 'auto', `a saved manual gearbox reads automatic, Ultra the realistic look: ${JSON.stringify([r.manual, r.high])}`);
+    expect(r.manual.tr === 'auto' && r.manual.v === 8 && r.manual.look === 'hd' && r.high.look === 'hd' && r.medium.tr === 'auto', `a saved manual gearbox reads automatic, Ultra the realistic look: ${JSON.stringify([r.manual, r.high])}`);
     expect(is(r.high, 'ultra', 'standard') && r.high.a === true && is(r.ultraOld, 'ultra', 'standard') && r.ultraOld.a === true, `High/Ultra: ${JSON.stringify([r.high, r.ultraOld])}`);
-    expect(is(r.unpicked, 'low', 'retro') && r.unpicked.written === 7, `unpicked: ${JSON.stringify(r.unpicked)}`);
+    expect(is(r.unpicked, 'low', 'retro') && r.unpicked.written === 8, `unpicked: ${JSON.stringify(r.unpicked)}`);
     expect(is(r.v4Ultra, 'ultra', 'standard') && r.v4Ultra.a === false && r.v4Ultra.theme === 'light' && r.v4Ultra.look === 'hd', `a v4 save keeps its graphics and theme (the look follows the graphics): ${JSON.stringify(r.v4Ultra)}`);
     expect(r.v6Auto.theme === 'dark' && r.v7Auto.theme === 'auto', `the old default Auto moves to Dark once; an Auto picked since stays: ${JSON.stringify([r.v6Auto.theme, r.v7Auto.theme])}`);
     expect(is(r.fresh, 'low', 'retro') && r.fresh.theme === 'dark', `first run (the menus open dark since 2026-12-06): ${JSON.stringify(r.fresh)}`);
@@ -3026,7 +3156,7 @@ await group('abilities', async (use) => {
     return `${r.map((x) => x.d).join(', ')}: nothing in hand, the key hidden, F refused, traffic, world and grip unchanged; no "Recharges in" or "F ability" in the build, the keys line and Pursuit's card say the pickups; the menu's More has no Driver`;
   });
   // the three effects, each from a pickup taken on the road in Pursuit, measured as before
-  await game(page, async () => { const g = window.__game; await g.start('survival', g.settings.start, 'medium'); g.setPaused(true); g.pur.spawnT = 99; g.fastForward(6, {}, 34); });
+  await game(page, async () => { const g = window.__game; await g.start('survival', g.settings.start, 'medium'); g.setPaused(true); g.pur.spawnT = 99; g.floorRule = false; g.fastForward(6, {}, 34); });
   await page.evaluate(`window.__take = ${takePickupInPage.toString()}`);
   await check('Clear Path (a pickup taken in Pursuit) thins traffic out of sight only, then ends; the item is spent', async () => {
     const took = await game(page, () => window.__take('clear'));
@@ -3039,22 +3169,23 @@ await group('abilities', async (use) => {
     expect(await fire(), 'Clear Path did not fire');
     const during = await game(page, (seen) => { const g = window.__game, ids = new Set(g.traffic.cars.map((c) => c.id)); return { all: g.traffic.cars.length, kept: seen.filter((i) => ids.has(i)).length, scale: g.traffic.scale }; }, before.seen);
     expect(during.kept === before.seen.length, `${before.seen.length - during.kept} cars in view vanished`);
-    expect(during.all < before.all && during.scale === 0.65, `${before.all} → ${during.all} cars, scale ${during.scale}`);
+    // (0.65 until 2026-12-20; the Sunday list's modest boost: 45 % fewer, drivers.ts ABILITIES power)
+    expect(during.all < before.all && Math.abs(during.scale - 0.55) < 1e-9, `${before.all} → ${during.all} cars, scale ${during.scale}`);
     const after = await game(page, () => { const g = window.__game; g.pur.spawnT = 99; g.fastForward(6 + 0.2, {}, 34); return { scale: g.traffic.scale, held: g.held }; });
     expect(after.scale === 1 && after.held === null, `after: scale ${after.scale}, in hand ${after.held}`);
     expect(!(await fire()), 'fired again with nothing in hand');
-    return `taken ${took.ahead} m ahead in ${took.t} s; ${before.all} → ${during.all} cars; all ${before.seen.length} in view kept; scale 0.65 → ${after.scale}; spent: a second use refused`;
+    return `taken ${took.ahead} m ahead in ${took.t} s; ${before.all} → ${during.all} cars; all ${before.seen.length} in view kept; scale ${during.scale} → ${after.scale}; spent: a second use refused`;
   });
-  await check('Focus Time (a pickup taken in Pursuit) slows the world to 0.70×, then ends', async () => {
+  await check('Focus Time (a pickup taken in Pursuit) slows the world to 0.65×, then ends', async () => {
     const took = await game(page, () => window.__take('focus'));
     expect(took.held === 'focus', `no Focus Time taken: ${JSON.stringify(took)}`);
     expect(await fire(), 'Focus Time did not fire');
     const r = await game(page, () => { const g = window.__game, during = g.worldScale, last = g.fx.last; g.pur.spawnT = 99; g.fastForward(5 + 0.2, {}, 34); return { during, after: g.worldScale, last }; });
-    expect(r.last === 'focus' && r.during === 0.7 && r.after === 1, JSON.stringify(r));
+    expect(r.last === 'focus' && r.during === 0.65 && r.after === 1, JSON.stringify(r));   // (0.70 until 2026-12-20)
     expect(!(await fire()), 'fired again with nothing in hand');
     return `taken in ${took.t} s; world ${r.during}× during, ${r.after}× after; spent`;
   });
-  await check('Locked In (a pickup taken in Pursuit) multiplies grip by 1.3, then ends', async () => {
+  await check('Locked In (a pickup taken in Pursuit) multiplies grip by 1.35, then ends', async () => {
     const took = await game(page, () => window.__take('grip'));
     expect(took.held === 'grip', `no Locked In taken: ${JSON.stringify(took)}`);
     expect(await fire(), 'Locked In did not fire');
@@ -3064,9 +3195,56 @@ await group('abilities', async (use) => {
       g.pur.spawnT = 99; g.fastForward(5 + 0.2, {}, 34);
       return { during, after: g.phys.grip / (g.env.grip * g.carGrip), last };
     });
-    expect(r.last === 'grip' && Math.abs(r.during - 1.3) < 1e-6 && Math.abs(r.after - 1) < 1e-6, JSON.stringify(r));
+    expect(r.last === 'grip' && Math.abs(r.during - 1.35) < 1e-6 && Math.abs(r.after - 1) < 1e-6, JSON.stringify(r));   // (1.3 until 2026-12-20)
     expect(!(await fire()), 'fired again with nothing in hand');
     return `taken in ${took.t} s; grip ×${fmt(r.during)} during, ×${fmt(r.after)} after; spent`;
+  });
+  // (owner's Sunday list, 2026-12-17: "Make the skill game drops that happen when playing pursuit are more amplified so
+  // the users can feel the effects") each use: a flash in the item's colour, an original synthesized sting, a short field
+  // of view kick, a buzz where the device has one, and the key's ring with the seconds left; with reduced motion, no
+  // flash and no kick
+  await check('pickups you can feel: each use flashes the screen in the item\'s colour, plays its own synthesized sting, kicks the field of view about 7° and back, asks for a buzz, and rings the key with the seconds left; reduced motion: no flash, no kick', async () => {
+    const out = [];
+    for (const id of ['clear', 'focus', 'grip']) {
+      await game(page, (id) => { const g = window.__game; g.setPaused(true); g['endAbility'](); g.audio.start(); g.pur.spawnT = 99; g.floorRule = false; g.traffic.level = { perKmLane: 5, bold: 0 }; g.holdItem(id); window.__vib = []; navigator.vibrate = (p) => { window.__vib.push(p); return true; }; }, id);
+      expect(await fire(), `${id} did not fire`);
+      const r = await game(page, async (id) => {
+        const g = window.__game, log = g.abilityLog[g.abilityLog.length - 1];
+        const k0 = g.fovKickT, peak = (() => { const t = g.fovKickT; g.fovKickT = 0.1; const v = g.fovKick; g.fovKickT = t; return v; })();
+        g.sendHud(); await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+        const f = document.querySelector('.hud-flash'), b = document.querySelector('.hud-ability');
+        const res = { id, log, k0, peak, flash: f.classList.contains('go'), fc: f.style.getPropertyValue('--fc'), ring: getComputedStyle(b.querySelector('.hud-ring')).opacity, secs: b.querySelector('.hud-abil-t').textContent, ac: b.style.getPropertyValue('--ac'), vib: window.__vib.length, on: b.classList.contains('on') };
+        // the kick runs out: real frames, the game running (until it ends, up to 30 s: a loaded machine draws few frames,
+        // and the game's clock steps at most a capped dt a frame)
+        g.setPaused(false); for (let w = 0; w < 300 && g.fovKickT !== -1; w++) await new Promise((res2) => setTimeout(res2, 100)); await new Promise((res2) => requestAnimationFrame(() => requestAnimationFrame(res2))); g.setPaused(true);
+        res.kAfter = g.fovKickT; res.base = g.lastKick;
+        return res;
+      }, id);
+      out.push(r);
+    }
+    for (const r of out) {
+      expect(r.log?.id === r.id && r.log.notes.length >= 3 && new Set(r.log.notes).size >= 2 && r.log.kick, `${r.id}: sting ${JSON.stringify(r.log)}`);
+      expect(r.flash && r.fc && r.fc === r.ac && r.ring === '1' && /^\d+s$/.test(r.secs) && r.on, `${r.id}: HUD ${JSON.stringify(r)}`);
+      expect(r.k0 >= 0 && Math.abs(r.peak - 7) < 1e-6 && r.kAfter === -1 && r.base === 0, `${r.id}: kick ${JSON.stringify(r)}`);
+      expect(r.vib === 1 && r.log.haptic, `${r.id}: buzz asked ${r.vib} times`);
+    }
+    // the three stings differ (their notes)
+    expect(new Set(out.map((r) => r.log.notes.join())).size === 3, 'two stings are the same');
+    // reduced motion: a fresh page; the sting and the buzz stay, no flash and no kick
+    const rm = await open({ settings: { density: 'heavy' }, reducedMotion: 'reduce' });
+    let q;
+    try {
+      await drive(rm.page, 'Free Drive');
+      q = await game(rm.page, async () => {
+        const g = window.__game; await g.start('survival', g.settings.start, 'medium'); g.setPaused(true); g.pur.spawnT = 99; g.fastForward(3, {}, 34);
+        g.audio.start(); g.holdItem('focus'); g.setPaused(false); const used = g.useAbility(); g.setPaused(true); g.sendHud();
+        await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+        const f = document.querySelector('.hud-flash');
+        return { used, kick: g.fovKickT, log: g.abilityLog[g.abilityLog.length - 1], flash: f.classList.contains('go'), anim: getComputedStyle(f).animationName, ring: getComputedStyle(document.querySelector('.hud-ability .hud-ring')).opacity };
+      });
+    } finally { await rm.ctx.close(); }
+    expect(q.used && q.kick === -1 && !q.log.kick && q.log.notes.length >= 3 && (!q.flash || q.anim === 'none') && q.ring === '1', `reduced motion: ${JSON.stringify(q)}`);
+    return out.map((r) => `${r.id}: flash ${r.fc}, sting ${r.log.notes.join('/')} Hz, kick ${r.peak}° and back, ring ${r.secs}`).join('; ') + `; reduced motion: no kick, flash ${q.flash ? 'class set, animation none' : 'not played'}, sting kept`;
   });
   // ---- the OC Hypercar's own ability (PROJECT_OC_HYPERCAR.md §6): Ground Lock (the fans, automatic) and Thrust Hop
   // (a tap of THRUST: the control's one job since 2026-11-16), part of its Unleashed tune in Free Drive only. Owner mode puts the
@@ -3547,8 +3725,8 @@ await group('abilities', async (use) => {
     });
     const [end, ask] = r;
     expect(!end.none && !ask.none, `no hop over a semi: ${JSON.stringify(r)}`);
-    expect(end.fired && end.scale0 === 0.7 && end.air[0] === 0.7 && end.air[1] === 0.7 && end.after && end.after.scale === 1 && !end.after.on && end.after.held === null, `Focus Time ending in the air: ${JSON.stringify(end)}`);
-    expect(ask.started === false && ask.toasts.includes('Focus Time on landing') && ask.scale0 === 1 && ask.air[0] === 1 && ask.air[1] === 1 && ask.after && ask.after.scale === 0.7 && ask.after.on && ask.after.held === null, `Focus Time asked for in the air: ${JSON.stringify(ask)}`);
+    expect(end.fired && end.scale0 === 0.65 && end.air[0] === 0.65 && end.air[1] === 0.65 && end.after && end.after.scale === 1 && !end.after.on && end.after.held === null, `Focus Time ending in the air: ${JSON.stringify(end)}`);
+    expect(ask.started === false && ask.toasts.includes('Focus Time on landing') && ask.scale0 === 1 && ask.air[0] === 1 && ask.air[1] === 1 && ask.after && ask.after.scale === 0.65 && ask.after.on && ask.after.held === null, `Focus Time asked for in the air: ${JSON.stringify(ask)}`);
     for (const x of r) expect(x.over > 0 && x.contacts === 0 && x.hits === 0 && x.clear >= 0.3, `${x.sc}: ${JSON.stringify(x)}`);
     return r.map((x) => `Focus Time ${x.sc} (seed ${x.seed}, semi at ${x.semiV} m/s): world ${x.air[0]}x through the air, ${x.after.scale}x on touchdown${x.after.on ? ' (Focus Time on)' : ''}; peak ${x.peak} m, ${x.clear} m over the trailer, 0 contacts`).join('; ');
   });

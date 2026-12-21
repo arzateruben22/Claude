@@ -103,7 +103,28 @@ export const FOV_DEFAULT = 13;
 // low"): Free Drive's traffic picker is gone and Free Drive runs Light; a density saved before it (Moderate, Heavy, Expert)
 // moves to Light, once. The timed runs keep their own traffic (DIFFICULTY). The field of view is fixed (FOV_DEFAULT).
 // The saved ABS | TCS choices are dropped (assistsFor).
-export const SETTINGS_V = 7;   // 7: the menus open dark (owner, 2026-12-06: "make the default color dark mode")
+// 7: the menus open dark (owner, 2026-12-06: "make the default color dark mode")
+// 8: the sound mix (owner's Sunday list, 2026-12-17: "Make the gas sound effect not as loud and make the music more
+// louder"): the engine, radio and Music defaults move to SOUND_DEFAULTS; a save from before it moves a slider only
+// where it still sits on the old default (OLD_SOUND_DEFAULTS), so a level the player chose is kept (migrateSound)
+export const SETTINGS_V = 8;
+
+// The sound mix's defaults (SETTINGS_V 8): engine 0.9 → 0.6, radio 0.6 → 0.85 (its bus factor, AudioEngine.MUSIC_BUS,
+// 0.55 → 0.8), Pursuit's and the home screen's Music 0.5 → 0.75. Master and ambient are unchanged.
+export const SOUND_DEFAULTS = { engine: 0.6, music: 0.85, pursuitMusic: 0.75 } as const;
+export const OLD_SOUND_DEFAULTS = { engine: 0.9, music: 0.6, pursuitMusic: 0.5 } as const;
+type SoundKey = keyof typeof SOUND_DEFAULTS;
+// a save made before SETTINGS_V 8: each of the three sliders still on its old default (or never saved) takes the new
+// default; one the player moved keeps its value. A save at 8 or later is returned as it was. Pure, for the suite.
+export function migrateSound(v: Partial<Pick<Settings, SoundKey>>, from: number): Pick<Settings, SoundKey> {
+  const out = {} as Pick<Settings, SoundKey>;
+  for (const k of Object.keys(SOUND_DEFAULTS) as SoundKey[]) {
+    const x = v[k], ok = typeof x === 'number' && Number.isFinite(x);
+    const val = ok ? Math.min(1, Math.max(0, x as number)) : SOUND_DEFAULTS[k];
+    out[k] = from < 8 && (!ok || Math.abs(val - OLD_SOUND_DEFAULTS[k]) < 1e-6) ? SOUND_DEFAULTS[k] : val;
+  }
+  return out;
+}
 
 export interface QualityPreset {
   label: string;
@@ -303,7 +324,7 @@ export const DEFAULT_CHARACTER = 'marcus-bell';
 export function defaults(): Settings {
   return {
     quality: DEFAULT_QUALITY, adaptive: true, qualityChosen: false, showPerf: false, density: 'light', tile: 'free', handling: PROFILES.arcade.h, transmission: 'auto',
-    master: 0.8, engine: 0.9, ambient: 0.7, pursuitMusic: 0.5, fov: FOV_DEFAULT, showFps: false, corner: 'map', cornerSize: 1, start: 'I-405 North', exit: '', showTouch: false, time: 'day', weather: 'clear', driver: 'closer', presentation: 'm', skin: 1, character: DEFAULT_CHARACTER, packTest: false, music: 0.6, ultra: false, ultraTunnel: true, ultraShake: true, ultraMuffle: true,
+    master: 0.8, engine: SOUND_DEFAULTS.engine, ambient: 0.7, pursuitMusic: SOUND_DEFAULTS.pursuitMusic, fov: FOV_DEFAULT, showFps: false, corner: 'map', cornerSize: 1, start: 'I-405 North', exit: '', showTouch: false, time: 'day', weather: 'clear', driver: 'closer', presentation: 'm', skin: 1, character: DEFAULT_CHARACTER, packTest: false, music: SOUND_DEFAULTS.music, ultra: false, ultraTunnel: true, ultraShake: true, ultraMuffle: true,
     hudStyle: firstHud(), owner: false, chat: false, style: DEFAULT_STYLE, look: 'ultra', theme: 'dark', paints: {}, wheels: {}, radioFavs: [], v: SETTINGS_V,
   };
 }
@@ -375,6 +396,7 @@ function readSettings(): { s: Settings; migrated: boolean } {
     const s: Settings = {
       ...d, ...v,
       fov, v: SETTINGS_V,
+      ...migrateSound(v, from),
       quality,
       // (a saved 'none', Zero traffic's empty freeway, reads as Light: the nearest traffic there still is)
       // (and since SETTINGS_V 6 a density saved before it reads as Light too: Free Drive's traffic is Light, no picker)

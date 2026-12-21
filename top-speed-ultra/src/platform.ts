@@ -39,3 +39,16 @@ export function routeExternalLinks(): void {
     openExternal(a.href);
   }, true);
 }
+
+/** a short buzz where the device has one (owner's Sunday list, 2026-12-17: pickups you can feel). In the app build,
+ *  Capacitor's Haptics plugin when it is installed (ios-app: `@capacitor/haptics`, not yet added: a Mac step); in a
+ *  browser, the Vibration API (Android Chrome; iPhone Safari has none, so nothing happens there). Never throws. */
+export function haptic(pattern: number[] = [18, 40, 28]): boolean {
+  try {
+    const cap = (globalThis as unknown as { Capacitor?: { Plugins?: { Haptics?: { impact(o: { style: string }): Promise<void> } } } }).Capacitor;
+    const h = cap?.Plugins?.Haptics;
+    if (h) { void h.impact({ style: 'HEAVY' }).catch(() => undefined); return true; }
+    const nav = typeof navigator !== 'undefined' ? (navigator as Navigator & { vibrate?: (p: number[]) => boolean }) : null;
+    return !!nav?.vibrate?.(pattern);
+  } catch { return false; }
+}
