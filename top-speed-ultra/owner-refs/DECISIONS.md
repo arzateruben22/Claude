@@ -1583,6 +1583,9 @@ Asked whether The Schefller is the house or a second place alongside it, the own
 ### 2026-12-21 ~9:15 AM PT: two more Schefller reference images
 Owner: "More reference images for the building design". Saved as `owner-refs/images/schefller-2026-12-21/the-schefller-{far,near}-corner-view.png`; the brief now describes the corner block and its long side wing.
 
+### 2026-12-21 ~9:20 AM PT: the big "R" sign beside The Schefller
+Owner, with an image (`owner-refs/images/schefller-2026-12-21/big-r-sign.png`: a giant red steel letter R with a ring of bulbs round its top): "Incorporate this big sign to the side of the building as well too". Added to the Schefller brief. Session's caution, told to the owner: the ring of lights makes it read as a take on the real ballpark's landmark sign.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

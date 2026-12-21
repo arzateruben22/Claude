@@ -32,6 +32,18 @@ brick planter wall. They add:
   stacks sit left of and above it, a grey recessed stair bay beside it, the blue/teal balcony stack at the corner.
 - It stands across a street from the venue's lawn and brick wall, with a sidewalk, palms and a street lamp in front.
 
+## The big "R" sign (owner, ~9:20 AM PT: "Incorporate this big sign to the side of the building as well too")
+
+`owner-refs/images/schefller-2026-12-21/big-r-sign.png`: a giant free-standing red letter R, a riveted steel box
+section leaning like an A-frame on two bolted feet, about the height of the palms (roughly 20 m), with a ring of
+warm bulbs on spokes around its top. Our own "R" badge letter. It stands beside The Schefller on the street side,
+seen from the lawn over the brick wall, with a drawn collider at its feet; the bulbs chase at night (steady with
+reduced motion).
+- Caution for the owner (session's note): a giant red letter with a ring of lights round its top, beside a ballpark
+  in Anaheim, reads as a take on the real stadium's landmark sign. The letter is ours, but the ring is the part that
+  makes it recognisable. Build as drawn unless the owner says otherwise; an easy change if a store reviewer or the
+  team ever objects is a different top (no ring, or a marquee arrow).
+
 ## Scope now
 
 - Outside only: the building's exterior as seen on foot at Diamond Boulevard and from the car (city drive and the
