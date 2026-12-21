@@ -1,5 +1,12 @@
 # Project OC: progress log
 
+## One drive · December 20, 2026 · 10:40 PM PT
+
+* #54 limits Park to walking speed, records the pose at the tap, stages shader and shadow setup, protects driving materials and defers readback during the camera move. #50 selects the correct watch wearer in the fixture and restores the original selection. Focused watch render went from 1/2 to 2/2 with 3.8 mm clearance on all four sides. Warm-up tests went from 7/7 to 10/10. The venue exit, sky and Anaheim coast scripts passed 3/3.
+* On the combined build against `6792731f`, `npm test -- --only=venues,economy-lot57` passed 22/22. `tests/transitions.mjs` passed 6/6 at 375 and 1440 on Low, High and Ultra with 32 cars. Across 369 ticks it recorded no forbidden calls, veils or loading screens during play.
+* **Timing still fails.** Both Ultra `tests/anaheim-park.mjs --staged` commands exited 1 on the unchanged 250 ms check. Four round trips retained the parked pose with live traffic, 488 observed ticks and 188 distinct handoff frames without covers or holds. The worst raw gap rose from 73,847 ms in the completed December 16 matrix to 97,512.9 ms here. Synchronous capture peaked at 97,416.2 ms. Callbacks alone peaked at 11,945.7 ms. These are shared SwiftShader runs with different workloads. No iPhone results or speedup claim. See `control/gfx/drive-lots/README.md`, `retest-ultra-375.jpg` and `retest-ultra-1440.jpg` in that folder. The taproom pavement still changes tone at the step.
+* The nine-PR single-file artifact grew from 14,859,495 to 14,861,473 bytes. After the separate v83 steering update on `claude/pursuit-one`, all nine PRs still combined cleanly against `6b1995c9`. The combined build passed and `node tests/max-heat-bench.mjs --check` passed 414/414. Browser captures predate that steering update. No deployment.
+
 ## One drive · December 16, 2026 · 5:09 PM PT
 
 Four PRs target `claude/pursuit-one` with #46 merged. The nine-PR build with Round 8 passed at 14,711,821 bytes. No deployment or device test.
@@ -16109,3 +16116,60 @@ into `claude/pursuit-one` (f7917523a).
   Folata busted by the floor in 4 of 5 Heat 5 starts); Heat 1 unit pace 60 -> 50 mph; Heat 4/5 board runs no longer compare
   with older ones.
 - Main link 1797848235-144f (seq 85); V&V direct 1797848238-ade6 (seq 37).
+
+## 2026-12-21 ~1:35 AM PT · the phone group's three failures: one real cluster fault, two knock-on timeouts (branch claude/chatgpt-followup-2026-12-21, local)
+
+On v84 (6dda33026) `regression --only=phone` failed "cluster: ... no redraw while nothing changes" (oc-hyper 93,61 -> 93,62)
+and both Go to checks (240 s timeouts), also on 6b1995c9b. Cause, with a probe (phone context, Free Drive, OC Hypercar, Go
+To set, 2.5 s of real driving, then a pause and every frame's draw counts for 2 s):
+
+- **The fault (game):** the OC Hypercar's console screen (`car-dash.ts` hyperConsole) took its speed-trace sample by the wall
+  clock: a sample left due when the game paused (the car had moved since the last one) was taken up to a second into the
+  pause. Probe on v84: the console redrew at 1608 ms / frame 8 and 1585 ms / frame 8 into the pause in 2 of 3 runs, trip
+  frozen (0.04115 / 0.04115 mi), nothing else changing. The phone build ran about 10 frames in 2 s (frame 3 at ~470 ms,
+  frame 9 at ~1.8 s), so the check's frame 3 to 9 window caught it. On faster frames the window is shorter than the delay,
+  which is why it passed before and on quiet reruns; the neon pass's heavier frames are the likely reason it now fails
+  every time (inferred from the diffs: neither physics merge touches the cluster, pause or HUD; not measured on an older build).
+- **The two Go to timeouts were knock-on, not a Go to fault:** the failing check threw between `setPaused(true)` and
+  `setPaused(false)`, so the drive stayed paused. Paused, the pause screen replaces the top bar (probe: `.tbar` absent,
+  `.panel.paused` shown), and `openGoTo` waited 240 s for `.tbar .tbtn.menu`; the next check then waited for the Go to grid.
+  Unpaused, the Pause button is there: 44 x 44 at (234, 10), enabled, visible, topmost at its centre.
+
+Fix: the console samples only while the trip moves between two looks (`src/preview/car-dash.ts` hyperConsole); while
+paused the cockpit looks at every display each frame instead of taking turns (`src/preview/cockpit.ts` update, `held`;
+`PlayerCar.updateCockpit` passes it), and a pause sends the HUD on the next frame (`Game.setPaused`), so the pause's own
+last changes are drawn on its first frames and nothing after. Test: the cluster check now resumes the drive in a
+`finally` (its assertion unchanged), so a failure there no longer cascades. Probe on the fix, 4 runs: draws change only on
+frame 1 of the pause (or not at all). tsc clean; build ok. `regression --only=phone` **41/41** (01:14 to 01:29 PT; started
+after 40 minutes of waiting for the machine, with other builders' tests still running).
+
+## 2026-12-21 ~2:20 AM PT · ChatGPT's 2026-12-20 evening pushes merged (branch claude/chatgpt-followup-2026-12-21, local)
+
+On top of the phone cluster fix (4e22220fa). Merged one at a time, by name from origin:
+
+- `codex/r8-cloud` 9c5a7593d, `r8-rewards` 5b6be6819, `r8-garage` 0359770c5, `r8-showcase` 5fe62f741: re-merges of
+  pursuit-one (6792731f6), no change to the tree; `r8-rewards` conflicted in HANDOFF only (their side empty there, ours kept).
+- `codex/r8-wardrobe` c83d25132: the regression "blocky arms" check now sets the Closer as the real driver
+  (`settings.driver='closer'`, `configureCar()`) before sampling his watch, and restores the settings and car in a `finally`.
+  The assertion is unchanged.
+- `codex/drive-lots` dcd97b488 (8129c63ea plus two evidence commits): nine conflicting files. Our side already had almost
+  all of 8129c63ea, line for line (ChatGPT's own note: #54 already adapts the same archived fixes 0012, 0017-0020, 0024-0026).
+  Kept ours everywhere both do the same, and every one of our measured fixes (630f675ca, 373ff4161, b3eab6ee7, 04ed7aba6,
+  950c3eb92, fdfce8bc7, 3b80e7ff1). Taken from theirs: `disposeTree` puts the drive's listeners back in a `finally`
+  (embed.ts); at V&V the render guard's read still waits during the step but a flagged problem (shader, target, context) is
+  acted on (sportsbar main.ts); `tests/anaheim-park.mjs` reports `maxRead` (the test's own pixel read) as a diagnostic.
+  ChatGPT's test changes to anaheim-park: per-tick script time (ours already had it) and read time recorded, and braking
+  to under 1 m/s before the Park tap (ours already had it). No limit raised, no assertion dropped, nothing subtracted from
+  the raw gap. HANDOFF: their Dec 20 Codex update and our Dec 16 checkpoint both kept; their PROGRESS entry is at the top.
+- Not reverted: `git diff 4e22220fa` over `Physics.ts` and `tests/max-heat-bench.mjs` is empty (LINE g 0.15, road 0, s0 0.02,
+  s1 0.12). The only code and test changes from all six merges are embed.ts (+try/finally), sportsbar main.ts (guard),
+  anaheim-park.mjs (maxRead) and regression.mjs (the wardrobe fixture).
+
+QC on head 4898691e4's build (one browser test at a time; the machine count was 1, then 0):
+tsc clean; `npm run build` ok (14,869,883 bytes); both walking pages built; `tests/venue-warmup.mjs` 12/12;
+`max-heat-bench --check` 414/414; `regression --only=boot,venues,venues-trips,phone` **92/92** (01:35 to 02:04 PT);
+`tests/transitions.mjs` (Low retro 375) PASS; `tests/anaheim-park.mjs --staged` (Low retro 375) exit 1 on the known raw
+display gap. Script per tick (ms), taproom out/back, bar out/back: **90.6, 73.4, 65, 45.5** (last entry's Low 375: 84.9,
+68.2, 57.6, 40.0); raw gap 1450, 350, 1133.3, 316.7 (was 1316.6, 300.1, 1016.7, 283.3); the new maxRead 1349.9, 274.5,
+1060.3, 261: nearly all of each gap is the test's own readback. 5 to 8 ms more script per tick, inside the 30 to 60 ms
+run-to-run spread logged before; no code on that path changed. Only Low 375 was run, not HD, Ultra or wide.

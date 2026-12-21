@@ -514,7 +514,7 @@ export function hyperConsole(q: 'phone' | 'high', pal: 'ice' | 'red' = 'ice'): D
     const t = tex(c), w = watch(14);
     const C: HyPal = pal === 'red' ? { ...HY_RED, ICE: '#f0b070', DEEP: '#8a5a2a', OFF: '#2e1c12', DIM: '#b89a80' } : HY;
     const { ICE, DEEP, HOT, TXT, DIM, OFF } = C;
-    const trace: number[] = []; let lastT = -1e9, lastTrip = -1;
+    const trace: number[] = []; let lastT = -1e9, lastTrip = -1, seenTrip = -1;
     // the knobs' faces, drawn once: a dark disc, a fine ice ring (the knob's own ring is geometry), an icon
     const knobs = () => {
       for (let i = 0; i < 3; i++) {
@@ -544,8 +544,12 @@ export function hyperConsole(q: 'phone' | 'high', pal: 'ice' | 'red' = 'ice'): D
       update(r, lowNow) {
         // the speed's trace, a sample a second while the car covers ground, the last 60 (paused, or stopped, it holds: a
         // display redrawn while nothing in the game moves would cost a redraw and an upload for nothing)
-        const now = performance.now();
-        if (now - lastT >= 1000 && r.tripMi !== lastTrip) { lastT = now; lastTrip = r.tripMi; trace.push(r.mph); if (trace.length > 60) trace.shift(); }
+        // (2026-12-21) a sample only while the trip moves between two looks: by the wall clock alone, a sample left due
+        // when the game paused (the car had moved since the last one) was taken up to a second into the pause, a redraw
+        // with nothing changing (the phone check's "cluster redrew with nothing changing", seen at 1.6 s into a pause)
+        const now = performance.now(), moving = r.tripMi !== seenTrip;
+        seenTrip = r.tripMi;
+        if (moving && now - lastT >= 1000 && r.tripMi !== lastTrip) { lastT = now; lastTrip = r.tripMi; trace.push(r.mph); if (trace.length > 60) trace.shift(); }
         const cur = w.cur;
         cur[0] = Math.round(clamp01(r.rpmFrac) * 12); cur[1] = Math.round(clamp01(r.kw / Math.max(1, r.kwMax)) * 12); cur[2] = Math.round(clamp01(r.tank) * 50); cur[3] = ON(r.thrustLive); cur[4] = ON(r.lock);
         cur[5] = r.tune || r.mode; cur[6] = r.profile; cur[7] = ON(r.tcs); cur[8] = ON(r.abs); cur[9] = r.clock; cur[10] = trace.length ? trace.length * 1000 + Math.round(trace[trace.length - 1]) : 0;

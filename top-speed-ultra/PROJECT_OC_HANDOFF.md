@@ -57,7 +57,7 @@ stopped mid-work and checkpointed; their commits (as patches, no images) and the
 
 Also still paused from the morning: the house, the V&V lot, the Fable queue (resets Sun Dec 20 ~2 PM PT).
 
-## ChatGPT's nine open PRs (round 8 #48-#52, one drive #53-#56) · owner 2026-12-16 ~5:05 PM PT · PAUSED (~8:36 PM PT)
+## ChatGPT's nine open PRs (round 8 #48-#52, one drive #53-#56) · owner 2026-12-16 ~5:05 PM PT · MERGED (v84; Dec 20 follow-ups on chatgpt-followup-2026-12-21)
 
 - **Asked:** "Incorporate what you could from my ChatGPT as my usage ran out". ChatGPT's last status: "Remaining:
   Ultra's final venue checks, frame-time failures on the software renderer, and physical iPhone verification."
@@ -88,6 +88,17 @@ Also still paused from the morning: the house, the V&V lot, the Fable queue (res
   (3) Lot 57 still links one shadow program 4 s after stepping out (an instanced, mapped, flipped caster that
   appears later; no long frame). (4) First draws compile pipelines on any GPU; nothing draws ahead while parked,
   because a draw needs its maps uploaded and the memory rule forbids that.
+- **Merged into `claude/pursuit-one` as v84** (2026-12-20 ~11:46 PM PT).
+- **ChatGPT's 2026-12-20 evening pushes, merged** (Mon 2026-12-21 ~2:20 AM PT, local `claude/chatgpt-followup-2026-12-21`,
+  not pushed, not yet merged into `claude/pursuit-one`): `codex/r8-cloud`, `r8-rewards`, `r8-garage`, `r8-showcase`
+  were re-merges of pursuit-one (no tree change; the handoff conflict kept ours); `r8-wardrobe` adds the blocky-arms
+  watch fixture fix (c83d25132: the check configures the Closer as the real driver and restores the settings in a
+  `finally`; assertion unchanged). `codex/drive-lots` (8129c63ea plus evidence): our side already had nearly all of it
+  (#54 carried the same archived fixes: Park at walking speed, the drive's retained programs, staged casters and
+  first-use reads); taken from it: the listeners go back on in a `finally` (embed.ts), the V&V guard still acts on a
+  flagged problem during the step (only the read waits), and anaheim-park reports `maxRead` as a diagnostic (no limit
+  or assertion changed). Physics LINE values and max-heat-bench untouched. QC in PROGRESS (2026-12-21 ~2:20 AM PT).
+  All nine PRs and their follow-ups are now in; nothing of ChatGPT's is left unmerged.
 
 ## Container restarts · 2026-12-16 ~4:05 and ~4:57 PM PT
 
@@ -187,6 +198,12 @@ resets Sun Dec 20, 2 PM PT (Fable's too).
 `control/paused-2026-12-16/README.md` (patches of every local branch there too).
 
 ## One drive, no loading screens · owner 2026-12-16 ~2:06 PM PT · audit done, Codex prompt sent to the owner
+
+### Codex update · December 20, 2026 · 10:30 PM PT
+
+- PRs #48–56 combine cleanly with `6b1995c9`. The combined v83 build and 414 handling checks passed. The browser captures use the frozen build from before v83. See `control/gfx/drive-lots/README.md` for the two matrices.
+- #54 already adapts archived integration patches 0012, 0017–0020 and 0024–0026. Avoid replaying them over the same fixes. Keep the raw 250 ms check. A callback-only replacement would miss elapsed time. #50 fixes the watch fixture and restores the saved character.
+- Both Ultra runs failed timing despite four clean functional returns. Worst raw gap 97,512.9 ms. Capture peaked at 97,416.2 ms and game callbacks at 11,945.7 ms on shared SwiftShader. Compare device traces with and without frame capture using `owner-refs/briefs/iphone-test.md`. Inspect the taproom pavement tone change at the step. Low and High parking strips still come from December 16. Leave the unmapped returns and competitive-mode transitions in the design queue.
 
 ### Codex checkpoint · December 16, 2026 · 5:09 PM PT
 
