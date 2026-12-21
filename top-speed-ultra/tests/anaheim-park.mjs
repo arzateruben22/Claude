@@ -60,6 +60,8 @@ await page.addInitScript(({quality,style}) => {
       frames.push(frame);
     }
     frame.script = (frame.script ?? 0) + script;
+    // Count population even on a missed draw. Both checks must stand alone.
+    frame.liveTraffic=Math.min(frame.liveTraffic ?? Infinity,g.traffic.cars.length);
     const visible = node => {
       if(!node.getClientRects().length)return false;
       for(let n=node;n;n=n.parentElement) {
@@ -88,7 +90,6 @@ await page.addInitScript(({quality,style}) => {
     frame.covered ||= !!document.querySelector('[data-arrival]') || !!document.querySelector('[data-veil][style*="opacity: 1"]') ||
       !!(live && document.querySelector('#onfoot-host #loading')?.getBoundingClientRect().width);
     frame.cam=g.crossing?.progress;
-    frame.liveTraffic=g.traffic.cars.length;
   });
   localStorage.setItem('tsu.settings', JSON.stringify({ v: 6, quality,style, adaptive: false, qualityChosen: true,
     start: 'Anaheim: Harbor Blvd', density: 'moderate', time: 'day', weather: 'clear' }));
@@ -166,6 +167,11 @@ async function visit(id, link, s, lane) {
   const parked = await page.evaluate(async () => {
     const g = window.__game, t = window.parkCheck, n = g.frames;
     while (g.frames === n) await new Promise(requestAnimationFrame);
+    // A tap arrives as a task, outside the animation callback batch.
+    // Otherwise this promise resumes after the drive already rendered, but
+    // before the other callbacks for that same timestamp. Arming here would
+    // count the tail of the parked tick as a fresh, undrawn crossing frame.
+    await new Promise(resolve => setTimeout(resolve, 0));
     const elapsed=g.city.time-t.parkTime;
     const moved=t.neighbors.filter(([c,x,z])=>g.traffic.cars.includes(c)&&Math.hypot(c.x-x,c.z-z)>.001).length;
     if(!(elapsed>0&&moved>0))throw Error('Park froze the street: '+JSON.stringify({elapsed,moved,count:g.traffic.cars.length}));
