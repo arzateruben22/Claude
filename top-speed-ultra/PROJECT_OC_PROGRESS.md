@@ -15911,3 +15911,26 @@ same three (`--only=crowd`: 14 passed, 3 failed there; 15 and 2 here). `tests/on
 same two fail on `claude/pursuit-one`'s own V&V page (8/10) and on the merge commit before any fix here. Regression
 render "blocky arms ... no metal mesh" and `tests/progress.mjs` 105/106 are known. Not run here: the full
 `tests/onfoot.mjs` and `economy`, `nav-hud`, `store`, `boot,render` groups again after fix 7.
+
+## 2026-12-20 ~11:46 PM PT · v84 live: ChatGPT's nine PRs (#48-#56) merged, on top of v83
+
+Merged `claude/codex-integrate-2026-12-16` (head 58314da1b; the integration report is in the entry "The hand-off's long
+frames" above and in HANDOFF) into `claude/pursuit-one` (2cd07d311). Two conflicts: this file (both kept) and the
+`tests/transitions.mjs` stub (ours kept).
+
+- Checks on the merged build: tsc clean; build ok (14.87 MB) plus both walking pages; max-heat-bench 414/414; transitions PASS;
+  phone-budget exit 0 (GPU model 102.1 MB menu, peak 130 MB in Pursuit); vv-title all passed;
+  regression boot,survival,pursuit,venues,venues-trips,store,phone 135/138.
+- The three failures, all in phone: "cluster: ... no redraw while nothing changes" (oc-hyper: the cluster redrew with nothing
+  changing), "Go to lists all twenty carriageways" and "Go to: navigation line ..." (both 240 s timeouts). They fail the same
+  way on the build before this merge (v83, 6b1995c9b; 8/11 on --check='cluster|Go to|THRUST'), so they are not from the nine
+  PRs. Cause not found yet. Two other builders were running tests on the machine (load about 4); the integration builder saw
+  the same three fail under load and pass on a quiet rerun. Not settled: load, or a real fault from tonight's neon or physics.
+- `tests/anaheim-neon.mjs` fails "ultra night: freshly wet, streaks on" (streak 0.34): from the early neon pass 2 merge
+  (4fa582135); the pass's later commit updates the test.
+- Known and accepted: anaheim-park's raw display gap fails on the software renderer at all six presets, as it does on the
+  build before the nine PRs; its script-time limit passes.
+- ChatGPT pushed again tonight (after this integration was cut): five branches only re-merged pursuit-one (plus one wardrobe
+  test fix, c83d25132); `codex/drive-lots` has new work (8129c63ea: staged venue shaders, Park at walking speed) that
+  conflicts with our own hand-off fixes in nine files. Not merged yet.
+- Main link 1797839158-5143 (seq 83); V&V direct 1797839161-d051 (seq 35). Headless only.
