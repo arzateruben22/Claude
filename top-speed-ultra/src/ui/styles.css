@@ -2814,3 +2814,18 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
   .panel.garage > .seg button[aria-pressed="true"]::after { display: none; }
 }
 .panel.garage .car-arrow { min-height: 44px; }
+
+/* Readability floor on the menus pass's screens (owner, 2026-12-21 ~2:05 PM PT, "make sure everything can be read"): no
+   text under 12 px on the home page, the garage (cars, Paint & Wheels, Ultra collection), the character picker and the
+   wardrobe. The logo's "Top Speed" lockup and the route shield's number are part of their graphics and keep their size. */
+.mp-home .mp-car small, .overlay.menu .mp-home .mp-car small { font-size: 12px; }
+.mp-home .mode-cell.pursuit .heat-one { font-size: 12px; }
+.panel.garage .gc-text small { font-size: 12px; }
+.panel.garage .car-info em, .overlay .panel.garage .gcell.car .car-stats em { font-size: 12px; }
+.panel.garage .paint-chip .pg-lock, .paints .paint-grid:not(.wheel-grid) .paint-chip .pg-lock { font-size: 12px; }
+.panel.garage .fc-head h4 { font-size: 13px; }
+.panel.garage .fc-head p, .panel.garage .fc-head p i { font-size: 12px; }
+.panel span.oc-rank, .wr-sets span.oc-rank, .overlay .wr-sets .oc-rank { font-size: 12px; }
+.overlay .panel.garage .oc-studio .oc-studio-state { font-size: 12px; }
+.cast-card small, .cast-card em { font-size: 12px; }
+.mp-home .mp-pb small { font-size: 12px; }

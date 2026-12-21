@@ -65,14 +65,14 @@
    earned); an eyebrow, the name, "Free by driving"; two meters, each value bright and its goal dim; 6 px bars, one ice
    fill, mint with a check once done. No countdown. `section.pg.hyper.pgx` outranks the menu's .mp-slot and .gcell rules. */
 .pg-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; padding: 0; }
-section.pg.hyper.pgx { --pgx-bg: #0b1524; --pgx-dim: #a9bbd0; --pgx-ice: #9be6ff; --pgx-mint: #84efd7;
+section.pg.hyper.pgx { --pgx-bg: #0b1524; --pgx-dim: #a9bbd0; --pgx-ice: #9be6ff; --pgx-mint: #84efd7; --pgx-line: rgba(255, 255, 255, .13); --pgx-radius: 12px; --pgx-bar-h: 6px; --pgx-name: 23px; --pgx-value: 19px; --pgx-car-w: 48%;
   position: relative; isolation: isolate; overflow: hidden; display: grid; gap: 0; justify-items: stretch; text-align: left;
-  padding: 14px 16px 16px; border: 1px solid rgba(255, 255, 255, .13); border-radius: 12px; background: var(--pgx-bg);
+  padding: 14px 16px 16px; border: 1px solid var(--pgx-line); border-radius: var(--pgx-radius); background: var(--pgx-bg);
   box-shadow: inset 0 1px 0 rgba(155, 230, 255, .18), 0 10px 24px rgba(0, 0, 0, .3); }
 section.pg.hyper.pgx.earned { border-color: rgba(132, 239, 215, .55); }
 /* the picture: right ~46 %, bleeding off the right edge, its left edge slanted like the mode cards; a fade to the card's
    colour leftwards and downwards, so the words and the meters keep their contrast over it */
-section.pg.hyper.pgx .pgx-car { position: absolute; z-index: -1; top: 0; right: 0; bottom: 0; width: 48%; pointer-events: none; overflow: hidden; }
+section.pg.hyper.pgx .pgx-car { position: absolute; z-index: -1; top: 0; right: 0; bottom: 0; width: var(--pgx-car-w); pointer-events: none; overflow: hidden; }
 section.pg.hyper.pgx .pgx-car img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 38% 40%;
   filter: brightness(.55) saturate(.75); }
 section.pg.hyper.pgx.earned .pgx-car img { filter: none; }
@@ -86,7 +86,7 @@ section.pg.hyper.pgx .pg-chip { border: 0; border-radius: 20px; padding: 3px 10p
   color: var(--pgx-dim); background: rgba(6, 12, 22, .86); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2); }
 section.pg.hyper.pgx.earned .pg-chip { color: var(--pgx-mint); box-shadow: inset 0 0 0 1px rgba(132, 239, 215, .6); }
 section.pg.hyper.pgx .pgx-title { display: grid; gap: 3px; margin: 8px 0 0; }
-section.pg.hyper.pgx .pg-hyper-name { display: block; font: italic 800 23px/1.05 var(--ms-type, var(--f-ui, system-ui)); letter-spacing: -.01em; text-transform: none; color: #fff; white-space: nowrap; }
+section.pg.hyper.pgx .pg-hyper-name { display: block; font: italic 800 var(--pgx-name)/1.05 var(--ms-type, var(--f-ui, system-ui)); letter-spacing: -.01em; text-transform: none; color: #fff; white-space: nowrap; }
 section.pg.hyper.pgx .pgx-sub { font: 500 14px/1.3 var(--f-ui, system-ui); letter-spacing: 0; text-transform: none; color: var(--pgx-dim); }
 section.pg.hyper.pgx .pg-big:not(.pg-sr) { display: block; margin: 6px 0 0; font: 600 14px/1.35 var(--f-ui, system-ui); letter-spacing: 0; color: var(--pgx-mint); }
 section.pg.hyper.pgx .pg-meters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: end; margin: 14px 0 0; }
@@ -94,9 +94,9 @@ section.pg.hyper.pgx .pg-meter { display: grid; gap: 7px; padding: 0; border: 0;
 section.pg.hyper.pgx .pg-meter-head { display: grid; gap: 3px; }
 section.pg.hyper.pgx .pg-meter-label { font: 700 12px/1.2 var(--f-ui, system-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--pgx-dim); white-space: nowrap; }
 section.pg.hyper.pgx .pg-meter-head b { display: block; font: 500 14px/1.1 var(--f-ui, system-ui); letter-spacing: 0; text-transform: none; color: var(--pgx-dim); font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
-section.pg.hyper.pgx .pg-meter-head b span { font: 700 19px/1 var(--f-ui, system-ui); letter-spacing: 0; color: #fff; font-variant-numeric: tabular-nums lining-nums; }
+section.pg.hyper.pgx .pg-meter-head b span { font: 700 var(--pgx-value)/1 var(--f-ui, system-ui); letter-spacing: 0; color: #fff; font-variant-numeric: tabular-nums lining-nums; }
 section.pg.hyper.pgx .pg-meter.done :is(.pg-meter-label, .pg-meter-head b span) { color: var(--pgx-mint); }
-section.pg.hyper.pgx .pg-bar { display: block; width: 100%; height: 6px; margin: 0; border-radius: 3px; overflow: hidden; background: rgba(255, 255, 255, .1); box-shadow: none; }
+section.pg.hyper.pgx .pg-bar { display: block; width: 100%; height: var(--pgx-bar-h); margin: 0; border-radius: calc(var(--pgx-bar-h) / 2); overflow: hidden; background: rgba(255, 255, 255, .1); box-shadow: none; }
 section.pg.hyper.pgx > .pg-bar { margin-top: 12px; }
 section.pg.hyper.pgx .pg-bar i { display: block; height: 100%; border-radius: 3px; background: var(--pgx-ice); box-shadow: none; transition: width .5s ease-out; }
 section.pg.hyper.pgx .pg-bar.done i { background: var(--pgx-mint); }
@@ -115,10 +115,10 @@ section.pg.hyper.pgx .pg-how { margin-top: 10px; }
 /* the full card (garage, Goals): the meters stacked, label and value on one line */
 section.pg.hyper.pgx:not(.compact) .pg-meters { grid-template-columns: minmax(0, 1fr); gap: 14px; }
 section.pg.hyper.pgx:not(.compact) .pg-meter-head { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 10px; }
-section.pg.hyper.pgx:not(.compact) .pgx-car { width: 52%; }
+section.pg.hyper.pgx:not(.compact) { --pgx-car-w: 52%; }
 section.pg.hyper.pgx:not(.compact) .pgx-car::after { background: linear-gradient(90deg, var(--pgx-bg) 0, rgba(11, 21, 36, .5) 30%, rgba(11, 21, 36, 0) 62%),
     linear-gradient(180deg, rgba(11, 21, 36, 0) 20%, rgba(11, 21, 36, .8) 36%, var(--pgx-bg) 46%); }
-@media (max-width: 360px) { section.pg.hyper.pgx .pg-meters { gap: 12px; } section.pg.hyper.pgx .pg-meter-head b span { font-size: 18px; } }
+@media (max-width: 360px) { section.pg.hyper.pgx .pg-meters { gap: 12px; } section.pg.hyper.pgx { --pgx-value: 18px; } }
 section.pg.hyper.pgx .pgx-car img { transform: scale(1.3); transform-origin: 42% 72%; }
 /* the garage's card slot paints its .pg amber and glassy (styles.css, five classes deep): the card keeps its own look */
 section.pg.hyper.pgx { background: var(--pgx-bg) !important; box-shadow: inset 0 1px 0 rgba(155, 230, 255, .18), 0 10px 24px rgba(0, 0, 0, .3) !important; }

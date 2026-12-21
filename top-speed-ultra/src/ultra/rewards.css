@@ -278,3 +278,8 @@
 .ur .ur-stat {padding:12px}
 @media(max-width:519px){.ur-t-tiles{grid-template-columns:minmax(0,1fr)}.ur .ur-stat small{letter-spacing:.06em}}
 .ur .ur-tile small {letter-spacing:.02em}
+/* floor: no Rewards text under 12 px (section labels, kickers, counts, the pips' star) */
+.ur small,.ur .ur-pips i,.ur .ur-g-count {font-size:12px}
+.ur .ur-label,.ur .ur-head,.ur section>small {font-size:12px}
+.ur span.oc-rank {font-size:12px}
+.ur .ur-kicker span.oc-rank,.ur .ur-reveal span.oc-rank {font-size:15px}
