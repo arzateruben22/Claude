@@ -7,13 +7,13 @@ model: routine work to `opus`, hard reasoning to `fable`.
 
 ## State at 2026-12-21 ~2:15 PM PT (read this first)
 
-**Live (both private links, test mode): v91.** Main `1797889514-d62c` (seq 90), V&V direct `1797889517-df72` (seq 41).
-In it since v88: quiet rationed pop-ups, Jordy as default character, softer engine, Online switch on Free Drive only
-(v89); the Tempesta from After Hours Cases and drivable venue lots, the Diamond Boulevard wall gone (v90); paid cases
-13+ with server migration `0007_cases_13.sql` (v91). Results: PROGRESS, the v89, v90 and v91 entries.
-
-**Merged on `claude/pursuit-one`, not yet on the links:** the menu car pictures fix (3b8b14924; cards retry and show
-the last good still when iPhone canvas memory is full). Its checks were running at the time of writing.
+**Live (both private links, test mode): v92** (updated ~2:46 PM PT). Main `1797893189-170f` (seq 91), V&V direct
+`1797893192-4186` (seq 42). In it since v88: quiet rationed pop-ups, Jordy as default character, softer engine, Online
+switch on Free Drive only (v89); the Tempesta from After Hours Cases and drivable venue lots, the Diamond Boulevard wall
+gone (v90); paid cases 13+ with server migration `0007_cases_13.sql` (v91); the menu car pictures fix (v92: cards retry
+and show the last good still when iPhone canvas memory is full). Results: PROGRESS, the v89 to v92 entries. v92's phone
+group was 75/77: "follow the route" (standing) and "notices ... radio open" (intermittent on old and new builds); both
+are being traced.
 
 **In flight, each on a local branch with a worktree under `.claude/worktrees/` (none pushed):**
 

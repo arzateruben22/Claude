@@ -16575,3 +16575,23 @@ Checks on the fixed build (Pacific times):
 Not done: a real iPhone test (the canvas-memory limit is simulated by refusing `getContext('2d')`); the hero going dark
 is not reproduced; `FounderHero` (Store.tsx / Founders.tsx) draws its still the old way (no retry) and was left as it is;
 a WebGL context that is lost and never restored still leaves the live scene dark (no recovery path for that exists).
+
+## v92 live · the menu car pictures fix (2026-12-21, ~2:46 PM PT)
+
+Both private links updated: main `1797893189-170f` (seq 91), V&V direct `1797893192-4186` (seq 42). The build is
+`claude/pursuit-one` at the menu-cars merge 3b8b14924 (no code commit after it).
+
+Checks on the final build (headless Chromium on SwiftShader; the machine at load 11 to 13 with six other jobs running):
+- `tests/regression.mjs --only=boot,phone` (1:50 to 2:40 PM PT): **75/77**. All seven "menu cars" checks passed. The two failures:
+  - "follow the route ... after clearing: {"button":1,"accent":0,"drawn":0}": the standing one; it fails the same way
+    on builds without this change (the entry above).
+  - "notices ... radio open: {"n":0,"boxes":[],...}": no notice was on screen when the check measured the radio card.
+    Not from this change: in the fix's own runs (the entry above) it failed on the base build and passed on the fixed
+    one, and the menus job's baseline, which has no menu-cars fix, fails it too.
+  - Both re-run alone on the same build (2:41 to 2:45 PM PT): the notices check failed again with the same message;
+    "follow the route" failed earlier, with `Cannot read properties of null (reading 'getContext')` (alone it has no
+    corner map to read: the checks before it start the drive), so that solo run says nothing about it.
+- `node tests/transitions.mjs dist/top-speed-ultra.html`: PASS. `node tests/vv-title.mjs dist/vv-artifact.html`: all passed.
+
+Not covered: a real iPhone; the dark menu background in the owner's screenshot (not reproduced); `FounderHero`, which
+still draws its still the old way. Open: trace the two failures above (done next; see the following entry if there is one).
