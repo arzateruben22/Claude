@@ -1617,6 +1617,11 @@ Owner: "ChatGPT finished its recent task - analyze and asses the next prompt to 
 - The owner's words: "Also make the homepage oc hypercar loading progress more aesthetic too". Added to the menus job (branch `claude/menus-aesthetic-2026-12-21`).
 - The owner's words: "Also should chat work on more streets in Anaheim like maybe La Palma and katella and ball rd ? The goal is to keep tweaking this game to closely match Anaheim." A question; the session's answer and the prompt it gave are in the chat. The stated goal, "closely match Anaheim", stands for future street work.
 
+### 2026-12-21 ~12:50 PM PT: four lanes a side on major streets? (question)
+
+- The owner's words: "Also should we add in to have major roads, streets, boulevards, etc. have about 4 drivings paths per side to have more space in between driving through the city ?"
+- A question, not yet a decision. The session recommended: real lane counts as the base (most Anaheim avenues are 3 a side), 4 a side only where the real street has it or on the biggest boulevards (Katella, Harbor near the resort), full-width lanes, medians and turn pockets. Open until the owner picks.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
