@@ -353,6 +353,16 @@ export class Environment {
     if (this.envDirty && this.envT <= 0) { this.envT = 4; this.envDirty = false; this.rebuildEnv(); }
   }
 
+  // (Anaheim neon pass 2) the district's own night haze and sky glow: Game sets it from how far into the district the
+  // car is (0 on the freeways: nothing changes there) times the dusk. Applied with the rest of the sky's state.
+  private cityColour = new THREE.Color(0x1b2a55);
+  private cityTint = new THREE.Color();
+  private cityAmount = 0;
+  cityGlow(colour: THREE.Color, amount: number) {
+    if (Math.abs(amount - this.cityAmount) < 0.004 && (amount > 0) === (this.cityAmount > 0)) return;
+    this.cityAmount = amount; this.cityColour.copy(colour);
+    this.apply();
+  }
   private apply() {
     const c = this.cur, day = this.daylight;
     dirFrom(c.alt, c.az, this.sunDir);
@@ -413,6 +423,9 @@ export class Environment {
     this.hemi.intensity = lerp(0.25, 0.55, day) * (1 + (1 - c.sun) * lerp(0.15, 1.6 * c.sky, day)) * (1 - 0.2 * deck);
     const fog = this.scene.fog as THREE.Fog;
     fog.color.copy(c.haze); (this.scene.background as THREE.Color).copy(c.haze);
+    // (Anaheim neon pass 2) over the district after dark the haze is the city's own light, a deep blue-violet, not
+    // the freeway's near black: the fog the tiles fade into, the sky's low glow and Retro's horizon band all follow
+    if (this.cityAmount > 0) { fog.color.lerp(this.cityColour, this.cityAmount); (this.scene.background as THREE.Color).copy(fog.color); }
     fog.near = Math.min(c.fogNear, this.farPlane * 0.12);
     fog.far = Math.max(fog.near + 60, this.farPlane * 0.92 * c.fogFar);
     // the cloud deck: under cloud its undersides go a mid grey against the bright haze and the dome flattens, so the
@@ -437,6 +450,11 @@ export class Environment {
     // (the game's only, with nightLights, as the environment map's night: the other pages keep their sky)
     const glowOn = this.nightLights ? smoothstep(0.35, 0.8, 1 - day) : 0;
     ((this.sky.material as THREE.ShaderMaterial).uniforms.skyGlow.value as THREE.Color).copy(c.haze).multiplyScalar(NIGHT_GLOW * glowOn);
+    if (this.cityAmount > 0) {
+      ((this.sky.material as THREE.ShaderMaterial).uniforms.skyGlow.value as THREE.Color).lerp(this.cityTint.copy(this.cityColour).multiplyScalar(CITY_SKY), this.cityAmount);
+      // the cloud deck's underside takes the city's light
+      cm.color.lerp(this.cityTint.copy(this.cityColour).multiplyScalar(CITY_CLOUD), this.cityAmount * 0.85);
+    }
     (this.mountains.material as THREE.MeshBasicMaterial).color.multiplyScalar(1 - (1 - RANGE_NIGHT) * glowOn);
     this.mountains.visible = c.fogFar > 0.3;
     // the stars come out once the sun is 1° under the horizon and are all there by 9° (civil twilight ends at
@@ -736,6 +754,7 @@ const FOOT_R = 0.86, FOOT_K = 0.8, FOOT_CREST = [0.6, 0.65, 0.78];
 // (freeway pass 4) the night sky's glow low down, as a multiple of the haze's colour, and the range's share of its colour
 // at night (Environment.apply)
 const NIGHT_GLOW = 1.4, RANGE_NIGHT = 0.5;
+const CITY_SKY = 2.4, CITY_CLOUD = 1.5;
 // the cloud deck: how high the dome stands on a clear day (of its radius), and how far its centre sits under the eye
 const CLOUD_FLAT = 0.66, CLOUD_DROP = -0.08 / 0.86;
 // the stock sky is calibrated for a much lower exposure than this scene; scale its output

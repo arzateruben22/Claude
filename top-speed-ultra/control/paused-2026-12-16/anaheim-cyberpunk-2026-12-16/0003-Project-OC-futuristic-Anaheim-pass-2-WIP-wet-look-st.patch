@@ -1,0 +1,484 @@
+From 60df7fdd845af01324c9207ba3c7167337a4dbce Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 00:49:52 +0000
+Subject: [PATCH 03/10] Project OC: futuristic Anaheim, pass 2 WIP (wet look,
+ streaks, lamp neon, more signs, neon dusk curve)
+
+Wet streets read darker and glossy instead of a lifted grey haze; the reflection streaks are long, rippled and
+visible; lamp masts carry neon banners or sleeves; more rooftop, blade and holo signs near the streets; resort
+wings and car parks get their signs; the stadium a neon ring; the neon has its own dusk curve (about 60 % at
+sunset); Retro keeps the sign atlas (posterized) and its tubes saturated.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0192s8Y6Rpx81cfM22doBd7V
+---
+ top-speed-ultra/src/game/Game.ts              |  4 +-
+ top-speed-ultra/src/game/anaheim/Blocks.ts    | 44 ++++++++++++++-----
+ top-speed-ultra/src/game/anaheim/Cyber.ts     | 27 +++++++++---
+ top-speed-ultra/src/game/anaheim/District.ts  |  2 +-
+ .../src/game/anaheim/Footprints.ts            | 14 +++---
+ top-speed-ultra/src/game/anaheim/Neon.ts      | 38 +++++++++-------
+ top-speed-ultra/src/game/anaheim/Resort.ts    | 14 ++++++
+ .../src/game/anaheim/StreetMesh.ts            | 24 +++++++---
+ top-speed-ultra/src/game/render/style.ts      |  4 +-
+ 9 files changed, 126 insertions(+), 45 deletions(-)
+
+diff --git a/top-speed-ultra/src/game/Game.ts b/top-speed-ultra/src/game/Game.ts
+index 783f64bd5..8bf7f73f3 100644
+--- a/top-speed-ultra/src/game/Game.ts
++++ b/top-speed-ultra/src/game/Game.ts
+@@ -3062,7 +3062,9 @@ export class Game {
+       // day too: the larger of the two, never the sum, so a rainy night is no wetter than a dry one. The extras
+       // (crowns, beacons, streaks, flicker) are the first thing dropped once the frame governor steps down, and
+       // reduced motion (the OS setting) stops the flicker, the blink and the scroll.
+-      const look = streets.look, dusk = smoothstep(0.08, 0.7, streets.night.value), extras = this.gov.level === 0;
++      // The neon's own dusk: off while the sun is well up, about 60 % at sunset (5.5 degrees), whole by twilight.
++      const look = streets.look, dusk = 1 - smoothstep(0.85, 1, this.env.daylight), extras = this.gov.level === 0;
++      look.dusk.value = dusk;
+       look.wet.value = Math.max(0.85 * dusk, this.env.wet);
+       look.clock.value = (now / 1000) % 3600;
+       look.motion.value = REDUCED_MOTION || !extras ? 0 : 1;
+diff --git a/top-speed-ultra/src/game/anaheim/Blocks.ts b/top-speed-ultra/src/game/anaheim/Blocks.ts
+index df149c480..6ae480a2f 100644
+--- a/top-speed-ultra/src/game/anaheim/Blocks.ts
++++ b/top-speed-ultra/src/game/anaheim/Blocks.ts
+@@ -10,7 +10,7 @@ import type { Batch } from './StreetMesh';
+ import { lot57 } from './Lot57';
+ import { key, Link, StreetGraph } from './StreetGraph';
+ import { clamp } from '../util';
+-import { blade, boardFor, cornerTube, crown, fasciaFor, litWindow, look, sign as neonSign } from './Cyber';
++import { blade, boardFor, cornerTube, crown, fasciaFor, lampBanner, litWindow, look, mastSleeve, sign as neonSign } from './Cyber';
+ 
+ // The extract supplies footprint, orientation and height only. Materials, windows,
+ // canopies, the arena shell and the roadside planting are original and deterministic.
+@@ -80,7 +80,7 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
+   // Vertical tubes on the four corners, from the walk to the parapet.
+   if (neon) for (const [u,v] of [[-1,-1],[-1,1],[1,1],[1,-1]]) {
+     const ox=u*w/2*c+v*d/2*s, oz=-u*w/2*s+v*d/2*c, r=Math.hypot(ox,oz);
+-    cornerTube(b,cy,x+ox,z+oz,ox/r,oz/r,0.3,roof+0.12,neon);
++    cornerTube(b,cy,x+ox,z+oz,ox/r,oz/r,0.3,roof+0.3,neon);
+   }
+   // A crown on the tall roofs (14 m and up); a big board (the game's own brands) on the tallest walls, a
+   // holographic panel on some mid-height ones, a neon sign on some low roofs.
+@@ -88,6 +88,8 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
+   if (H>=140) crown(b,cy,x,z,w,d,angle,roof,b.neon,b.glints,[fx,fz]);
+   const boardFace = H>=200 || (H>=90 && cy.hash%2===0) ? (front+1+2*(cy.hash%2))%4 : -1;
+   const near = nearest < (30+Math.max(w,d)/2)**2;
++  // Every building near a street gets at least the parapet's light bar (in its second colour when it has no tubes).
++  const bar = neon || (near ? cy.second : 0);
+   for (let j=0;j<4;j++) {
+     const main = j===front, end = j%2===1;
+     const half = (end ? d : w)/2, depth = (end ? w : d)/2;
+@@ -105,22 +107,25 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
+     b.tone(0.54,0.54,1.04,1.04);
+     // Curtain glass: spandrels and mullions drawn by the shader from the metres along the face.
+     if (cy.curtain && half<120) b.code(6,0,half*256,half*256,0);
+-    if (neon) {
+-      // A tube along the parapet's top edge; floor bands in the second colour up a tall street face.
+-      panel(-half,half,roof,roof+0.12,neon,0.03);
++    if (bar) {
++      // A light bar along the parapet's top edge (a coloured metal trim by day).
++      panel(-half,half,roof,roof+0.3,bar,0.03);
+       b.code(cy.kind,cy.phase);
++    }
++    if (neon) {
++      // Floor bands in the second colour up a tall street face.
+       if (tall && (main || j===(front+1)%4)) for (let i=2,n=0;i<floors && n<4;i+=2,n++) {
+-        panel(-half,half,i*step+0.05,i*step+0.15,cy.second,0.1);
++        panel(-half,half,i*step+0.04,i*step+0.2,cy.second,0.1);
+         b.code(cy.kind,cy.phase);
+       }
+-      if (main && near) b.glints.push({x:cx+nx*2.6,z:cz+nz*2.6,colour:neon,width:Math.min(1.4,half*0.25),reach:10});
++      if (main && near) b.glints.push({x:cx+nx*2.6,z:cz+nz*2.6,colour:neon,width:Math.min(1.1,half*0.2),reach:16});
+     }
+     if (j===boardFace && half>=3) {
+       const holo = H<200, sw = Math.min(holo ? 6 : 14,half*(holo ? 1.1 : 1.5)), t = sw/2;
+       neonSign(b.neon,b.glints,cx+nx*0.14,cz+nz*0.14,Math.atan2(nx,nz),height-t/2-(holo ? 1.6 : 0.9),sw,t,
+         boardFor(cy,holo),false,cy.phase,near,3);
+     }
+-    if (main && !tall && height<14 && half>=3 && !(retail && hvac) && (cy.hash>>>10)%4===1) {
++    if (main && !tall && height<14 && half>=3 && !(retail && hvac) && (cy.hash>>>10)%4<(near ? 2 : 1)) {
+       // A neon sign standing on the roof, just behind the parapet line.
+       const sw = Math.min(7.5,half*1.4), t = sw/4;
+       neonSign(b.neon,b.glints,cx-nx*0.5,cz-nz*0.5,Math.atan2(nx,nz),roof+0.18+t/2,sw,t,fasciaFor(cy),true,cy.phase,near,2.9);
+@@ -136,8 +141,14 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
+     if (main && retail) {
+       if (hvac) parapet(b,cx,cz,nx,nz,span,roof,roof+.88+.43*(seed%4),seed,coping);
+       storefront(signs,cx,cz,nx,nz,span,Math.min(roof,step+.74),seed);
+-      // A blade sign at one end of most shopfronts, clear of the fascia.
+-      if ((cy.hash>>>2)%3 && span>=2.4) blade(b.neon,b.glints,cy,cx,cz,nx,nz,(cy.hash&1 ? 1 : -1)*(span-0.45),roof);
++      // A blade sign at one end of every shopfront, clear of the fascia.
++      if (span>=2.4) blade(b.neon,b.glints,cy,cx,cz,nx,nz,(cy.hash&1 ? 1 : -1)*(span-0.45),roof);
++    }
++    if (main && near && height>=8.5 && half>=4 && boardFace!==j && (tall || (cy.hash>>>12)%3!==0)) {
++      // A holographic panel high on the street face, to one side of the shop's own name.
++      const sw = Math.min(tall ? 7 : 5,half*0.8), t = sw/2, u = (cy.hash&2 ? 1 : -1)*(half-sw/2-0.6);
++      neonSign(b.neon,b.glints,cx+nx*0.12+nz*u,cz+nz*0.12-nx*u,Math.atan2(nx,nz),height-t/2-0.7,sw,t,
++        boardFor(cy,true),false,cy.phase,true,3);
+     }
+     // Retain the silhouette and panes across LODs. Reallocate the front
+     // split panes to physical sills and the flat piers to splayed reveals.
+@@ -414,6 +425,14 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners
+         const ballpark=pt.x>-6060 && pt.x<-4220 && pt.z>-9710 && pt.z<-8090 &&
+           /Katella|Gene Autry|State College|Orangewood/.test(road.label);
+         if(resort || ballpark) banners.push({x:pt.x,z:pt.z,h:pt.h+(side<0 ? Math.PI : 0),ballpark});
++        // Futuristic Anaheim: elsewhere the mast carries a neon banner (every lamp on the wider streets, every
++        // other one on the narrow ones).
++        else if (p.lanes>=2 || (road.id+i)%2===0) {
++          const out=p.at(s,side*(w+2.8));
++          lampBanner(b,pt.x,pt.z,pt.h,out.x-pt.x,out.z-pt.z,road.id*97+i*13+side,p.at(s,side*(w-0.7)));
++        }
++        // and the masts that carry no neon banner a neon sleeve, one colour down each street.
++        if (resort || ballpark || !(p.lanes>=2 || (road.id+i)%2===0)) mastSleeve(b,pt.x,pt.z,pt.h,road.id,p.at(s,side*(w-0.5)));
+         const arm = p.at(s,side*(w+0.5)), bulb = p.at(s,side*(w-0.87));
+         b.box(pt.x,3.86,pt.z,0.13,7.9,0.13,pt.h,0x596368);
+         b.box(arm.x,7.7,arm.z,2.7,0.11,0.13,pt.h,0x62686c);
+@@ -489,6 +508,11 @@ export function stadium(b:Batch) {
+       ...point(i+1,9,k-2),...point(i,9,h-2));
+     b.quad(0x403e45,...point(i,9,h-2),...point(i+1,9,k-2),...point(i+1,16,k),...point(i,16,h));
+     b.quad(0xf3e8d2,...point(i,16,h),...point(i+1,16,k),...point(i+1,16,k+1.6),...point(i,16,h+1.6));
++    // Futuristic Anaheim: a neon line under the roof's edge and along the upper deck, cyan and magenta by bay.
++    b.quad(i%2 ? 0x00e5ff : 0xff2bd6,...point(i,16.2,h-0.35),...point(i+1,16.2,k-0.35),...point(i+1,16.2,k),...point(i,16.2,h));
++    b.code(1,i*37);
++    band(i%4<2 ? 0x9a4dff : 0x00e5ff,7.05,7.5,7.05,7.82);
++    b.code(1,i*53);
+     b.quad(i%4<2 ? 0xcad0cf : 0xece1cf,...point(i,16,h+1.6),...point(i+1,16,k+1.6),
+       ...point(i+1,-13,22),...point(i,-13,22));
+     // Inside the open ring the stands step back towards the roof.
+diff --git a/top-speed-ultra/src/game/anaheim/Cyber.ts b/top-speed-ultra/src/game/anaheim/Cyber.ts
+index 686df5212..44412095d 100644
+--- a/top-speed-ultra/src/game/anaheim/Cyber.ts
++++ b/top-speed-ultra/src/game/anaheim/Cyber.ts
+@@ -161,7 +161,7 @@ export function sign(neon:NeonSign[], glints:Glint[], x:number, z:number, h:numb
+   neon.push({ x, z, y, h, w, t, cell, two, phase: (phase % 1024) / 1024 });
+   if (!glint) return;
+   glints.push({ x: x + Math.sin(h) * foot, z: z + Math.cos(h) * foot, colour: artOf(cell).colour,
+-    width: Math.min(1.5, Math.max(0.35, w * 0.3)), reach: Math.min(18, 6 + y * 0.6) });
++    width: Math.min(1.1, Math.max(0.35, w * 0.22)), reach: Math.min(26, 10 + y * 0.8) });
+ }
+ // A blade sign beside a shopfront: one stacked word, at right angles to the facade, both faces readable.
+ // (cx, cz) the facade's centre, (nx, nz) its outward normal, u along its tangent (nz, -nx).
+@@ -171,7 +171,7 @@ export function blade(neon:NeonSign[], glints:Glint[], l:Look, cx:number, cz:num
+   const x = cx + nx * out + nz * u, z = cz + nz * out - nx * u;
+   sign(neon, glints, x, z, Math.atan2(nz, -nx), y, 0.8, t, BLADE0 + (l.hash >>> 6) % BLADES.length, true, l.phase, false);
+   glints.push({ x: x + nx * 1.6, z: z + nz * 1.6, colour: BLADES[(l.hash >>> 6) % BLADES.length].colour,
+-    width: 0.4, reach: 9 });
++    width: 0.4, reach: 16 });
+ }
+ // Hotels get a hotel's name; everything else draws from the shops and services. (Indexes into FASCIA.)
+ const HOTELS = [3, 4, 21];
+@@ -183,7 +183,8 @@ export function fasciaFor(l:Look, hotel=false) {
+ export const boardFor = (l:Look, holo:boolean) =>
+   BOARD0 + (holo ? 5 + (l.hash >>> 8) % 3 : (l.hash >>> 8) % 5);
+ 
+-// Overhead neon gates across two main corridors (owner's brief: Lincoln Avenue downtown and Harbor Boulevard): one
++// Overhead neon gates across the main corridors (owner's brief: Lincoln Avenue downtown and Harbor Boulevard; State
++// College Boulevard by the ballpark too, the third arterial of the drive): one
+ // mid-block on every other long block, so never at a junction's signals (at the link's ends) and never on a ramp's
+ // link (the gantries). A beam on two posts on the walks, a tube under it and a two-faced board over the lanes:
+ // 8 m clear under the beam (7.4 m was the brief's floor). Looks only: the posts stand on the walk, which the
+@@ -192,7 +193,7 @@ const GATES = [27, 22, 23, 24, 26, 8];
+ export function gates(b:Batch, roads:Link[], id:number) {
+   for (const road of roads) {
+     if (road.departure || road.arrival) continue;
+-    const harbor = /Harbor Boulevard/.test(road.label), lincoln = /Lincoln Avenue/.test(road.label);
++    const harbor = /Harbor Boulevard|State College Boulevard/.test(road.label), lincoln = /Lincoln Avenue/.test(road.label);
+     if (!harbor && !lincoln) continue;
+     const p = road.path();
+     if (p.len < 110 || mix(road.id * 7 + 3) % 2) continue;
+@@ -215,6 +216,22 @@ export function gates(b:Batch, roads:Link[], id:number) {
+     sign(b.neon, b.glints, q.x, q.z, h, 8.42 + 0.85, 6.8, 1.7, cell, true, mix(road.id), true, 0);
+   }
+ }
++// A neon banner on a street lamp's mast (the masts that carry no fabric banner): one stacked word, both faces
++// readable along the street, hung on the walk side of the mast so it never overhangs the lanes; its streak falls on
++// the kerb lane in front of it. (x, z) the mast, h the street's heading, (ox, oz) outward from the road.
++export function lampBanner(b:Batch, x:number, z:number, h:number, ox:number, oz:number, n:number, kerb:{x:number;z:number}) {
++  const i = mix(n * 31 + 7) % BLADES.length, cell = BLADE0 + i;
++  sign(b.neon, b.glints, x + ox * 0.5, z + oz * 0.5, h, 5.1, 0.72, 2.3, cell, true, mix(n) % 1024, false);
++  b.glints.push({ x: kerb.x, z: kerb.z, colour: BLADES[i].colour, width: 0.45, reach: 20 });
++}
++// A neon sleeve up a lamp's mast (2.9 to 7.1 m), in one colour per street, and its streak at the kerb.
++const SLEEVES = [NEON.cyan, NEON.magenta, NEON.purple, NEON.ice, NEON.mint];
++export function mastSleeve(b:Batch, x:number, z:number, h:number, road:number, kerb:{x:number;z:number}) {
++  const colour = SLEEVES[mix(road * 13 + 5) % SLEEVES.length];
++  b.box(x, 5, z, 0.17, 4.2, 0.17, h, colour);
++  b.codeBox(1, mix(road) % 1024);
++  b.glints.push({ x: kerb.x, z: kerb.z, colour, width: 0.3, reach: 18 });
++}
+ // The street lamps' reflections (the lamps this tile owns; a neighbour's pool is baked here too, its streak not).
+ export function lampGlints(b:Batch, id:number) {
+   const seen = new Set<string>();
+@@ -222,6 +239,6 @@ export function lampGlints(b:Batch, id:number) {
+     const k = Math.round(l.x * 2) + ',' + Math.round(l.z * 2);
+     if (key(l.x, l.z) !== id || seen.has(k)) continue;
+     seen.add(k);
+-    b.glints.push({ x: l.x, z: l.z, colour: 0xffb46b, width: 0.55, reach: 14 });
++    b.glints.push({ x: l.x, z: l.z, colour: 0xffb46b, width: 0.5, reach: 22 });
+   }
+ }
+diff --git a/top-speed-ultra/src/game/anaheim/District.ts b/top-speed-ultra/src/game/anaheim/District.ts
+index 3daece330..f31762ae0 100644
+--- a/top-speed-ultra/src/game/anaheim/District.ts
++++ b/top-speed-ultra/src/game/anaheim/District.ts
+@@ -80,7 +80,7 @@ export class District {
+     this.traffic = new LocalTraffic(this.graph);
+     this.lights = typeof document !== 'undefined' ? new StreetLights(this.graph,this.night) : null;
+     // Futuristic Anaheim: every sign in the window in one mesh, every wet-street streak in one more (Neon.ts).
+-    this.neon = typeof document !== 'undefined' ? new NeonSigns(this.night,this.look.clock,this.look.motion) : null;
++    this.neon = typeof document !== 'undefined' ? new NeonSigns(this.look.dusk,this.look.clock,this.look.motion) : null;
+     this.group.matrixAutoUpdate = false;
+     if (this.lights) this.group.add(this.lights.group,this.walkers.mesh);
+     if (this.neon) this.group.add(this.neon.group);
+diff --git a/top-speed-ultra/src/game/anaheim/Footprints.ts b/top-speed-ultra/src/game/anaheim/Footprints.ts
+index 0e7a75b49..b03e01539 100644
+--- a/top-speed-ultra/src/game/anaheim/Footprints.ts
++++ b/top-speed-ultra/src/game/anaheim/Footprints.ts
+@@ -130,24 +130,28 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []
+     panel(-half,half,-0.11,h,paint,0);
+     b.tone(0.55,0.55,1.02,1.02);
+     if (cy.curtain && look!==DECK && look!==HOUSE && half<120) b.code(6,half*256,0,0,half*256);
++    const near=g.near(cx,cz).some(r=>r.gap(cx,cz)<30);
++    if (!neon && main && near && !pitched && look!==HOUSE && w>=4) {
++      // Near a street, a building without tubes still gets the parapet's light bar in its second colour.
++      panel(-half,half,h,h+0.3,cy.second,0.03); b.code(cy.kind,cy.phase);
++    }
+     if (neon && (main || (glaze && look!==HOUSE)) && w>=4) {
+       // Neon on the roof line (on a house, under the eaves of its street face only) and up the front corners.
+       if (pitched) { if (main) { panel(-half,half,h-0.16,h-0.06,neon,0.1); b.code(cy.kind,cy.phase); } }
+-      else { panel(-half,half,h,h+0.12,neon,0.03); b.code(cy.kind,cy.phase); }
++      else { panel(-half,half,h,h+0.3,neon,0.03); b.code(cy.kind,cy.phase); }
+       if (main && look!==HOUSE) for (const [q,t] of [[a,-1],[c,1]] as const) {
+         const ox=dz+t*dx, oz=-dx+t*dz, r=Math.hypot(ox,oz);
+-        cornerTube(b,cy,q.x,q.y,ox/r,oz/r,0.3,h+0.12,neon);
++        cornerTube(b,cy,q.x,q.y,ox/r,oz/r,0.3,h+0.3,neon);
+       }
+     }
+     if (!glaze) continue;
+     const span=half-Math.min(0.65,half*0.13), lit=(seed+i)%3===0;
+     if (main && returning) parapet(b,cx,cz,dz,-dx,span,h,top,seed,trim);
+     if (shop && (main || corner)) storefront(signs,cx,cz,dz,-dx,span,Math.min(h,step+.85),seed+i);
+-    if (shop && main && (cy.hash>>>2)%3 && span>=2.4) blade(b.neon,b.glints,cy,cx,cz,dz,-dx,(cy.hash&1 ? 1 : -1)*(span-0.45),h);
+-    const near=g.near(cx,cz).some(r=>r.gap(cx,cz)<30);
++    if (shop && main && span>=2.4) blade(b.neon,b.glints,cy,cx,cz,dz,-dx,(cy.hash&1 ? 1 : -1)*(span-0.45),h);
+     // Hotels' names on their roofs, other low and mid roofs now and then; a holographic panel or (on the tallest)
+     // the game's own billboard on the edge after the front.
+-    if (main && !pitched && top<14 && look!==DECK && w>=6 && (look===HOTEL ? cy.hash%2===0 : (cy.hash>>>10)%4===1)) {
++    if (main && !pitched && top<14 && look!==DECK && w>=6 && (look===HOTEL ? cy.hash%2===0 : (cy.hash>>>10)%4<(near ? 2 : 1))) {
+       const sw=Math.min(7.5,w*0.7), t=sw/4;
+       sign(b.neon,b.glints,cx-dz*0.5,cz+dx*0.5,Math.atan2(dz,-dx),top+0.18+t/2,sw,t,fasciaFor(cy,look===HOTEL),true,cy.phase,near,2.9);
+     }
+diff --git a/top-speed-ultra/src/game/anaheim/Neon.ts b/top-speed-ultra/src/game/anaheim/Neon.ts
+index 166ac9784..5594733e1 100644
+--- a/top-speed-ultra/src/game/anaheim/Neon.ts
++++ b/top-speed-ultra/src/game/anaheim/Neon.ts
+@@ -216,7 +216,7 @@ export interface NeonSign {
+ export interface Glint { x:number; z:number; colour:number; width:number; reach:number }
+ 
+ const SIGN_VERT = 'attribute vec4 signAnim; varying vec4 vSignAnim;\n';
+-const SIGN_FRAG = 'uniform float signNight, signClock, signMotion; varying vec4 vSignAnim;\n';
++const SIGN_FRAG = 'uniform float signDuskK, signClock, signMotion; varying vec4 vSignAnim;\n';
+ export class NeonSigns {
+   readonly group = new THREE.Group();
+   private readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>;
+@@ -228,14 +228,15 @@ export class NeonSigns {
+   readonly flat = { value: 0 };
+   count = 0; glintCount = 0;
+ 
+-  constructor(night:{value:number}, clock:{value:number}, motion:{value:number}) {
++  constructor(dusk:{value:number}, clock:{value:number}, motion:{value:number}) {
+     this.atlas = new THREE.CanvasTexture(neonCanvas());
+     this.atlas.colorSpace = THREE.SRGBColorSpace;
+     this.atlas.anisotropy = 4;
+     const mat = new THREE.MeshLambertMaterial({ map: this.atlas });
+     mat.name = 'anaheim-neon-signs';
++    mat.userData.retroKeepMap = true;     // Retro posterizes the atlas instead of flattening it (style.ts)
+     mat.onBeforeCompile = shader => {
+-      shader.uniforms.signNight = night; shader.uniforms.signClock = clock; shader.uniforms.signMotion = motion;
++      shader.uniforms.signDuskK = dusk; shader.uniforms.signClock = clock; shader.uniforms.signMotion = motion;
+       shader.vertexShader = SIGN_VERT + shader.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n vSignAnim = signAnim;');
+       shader.fragmentShader = SIGN_FRAG + shader.fragmentShader.replace('#include <map_fragment>', `
+         // x kind (0 steady, 1 flicker, 2 blinking arrow, 3 scroll), y phase, z cell's left u, w cell's width in u.
+@@ -257,9 +258,9 @@ export class NeonSigns {
+           diffuseColor *= texture2D(map, signUv);
+         #endif`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+         // Plain paint by day (lit by the sun, a faint self-glow); a glowing sign from dusk.
+-        float signDusk = smoothstep(0.08, 0.7, signNight);
++        float signDusk = signDuskK;
+         #ifdef TOON
+-          totalEmissiveRadiance += diffuseColor.rgb * signOn * (0.06 + 0.95 * signDusk);
++          totalEmissiveRadiance += diffuseColor.rgb * signOn * (0.06 + 0.7 * signDusk);
+         #else
+           totalEmissiveRadiance += diffuseColor.rgb * signOn * (0.06 + 1.75 * signDusk);
+         #endif`);
+@@ -275,28 +276,33 @@ export class NeonSigns {
+       vertexShader: `
+         uniform vec3 camLocal;
+         attribute vec2 corner; attribute vec3 tint; attribute vec2 size;
+-        varying vec3 vTint; varying vec2 vCorner; varying float vFade;
++        varying vec3 vTint; varying vec2 vCorner; varying float vFade, vLen, vSeed;
+         void main() {
+           vec2 toCam = camLocal.xz - position.xz;
+           float dist = length(toCam);
+           vec2 dir = toCam / max(dist, 0.001), side = vec2(-dir.y, dir.x);
+-          float len = min(size.y, dist * 0.82);
+-          vec2 p = position.xz + side * corner.x * size.x + dir * (corner.y * len - 0.4);
+-          vTint = tint; vCorner = corner;
++          // A long, narrow smear from the light's foot toward the eye (a rough wet mirror stretches a light along
++          // the line of sight), a little narrower where it nears the viewer.
++          float len = min(size.y, dist * 0.8);
++          vec2 p = position.xz + side * corner.x * size.x * (1. - 0.35 * corner.y) + dir * (corner.y * len - 0.3);
++          vTint = tint; vCorner = corner; vLen = len; vSeed = fract(position.x * 0.137 + position.z * 0.071) * 6.28;
+           // Distance-faded: gone by 140 m, and eased out right under the eye.
+-          vFade = (1. - smoothstep(70., 140., dist)) * smoothstep(3., 12., dist);
++          vFade = (1. - smoothstep(70., 140., dist)) * smoothstep(3., 10., dist);
+           gl_Position = projectionMatrix * modelViewMatrix * vec4(p.x, position.y, p.y, 1.);
+         }`,
+       fragmentShader: `
+         uniform float strength, stepped;
+-        varying vec3 vTint; varying vec2 vCorner; varying float vFade;
++        varying vec3 vTint; varying vec2 vCorner; varying float vFade, vLen, vSeed;
+         void main() {
+-          float across = 1. - abs(vCorner.x);
+-          float along = 1. - vCorner.y;
+-          float a = across * across * (0.25 + 0.75 * along * along) * along * vFade * strength;
++          float x = vCorner.x, t = vCorner.y;
++          float across = 1. - x * x; across *= across;
++          // Bright just off the foot, then a long tail toward the viewer, broken by the water's ripples.
++          float along = smoothstep(0., 0.05, t) * pow(1. - t, 1.4);
++          float ripple = 0.72 + 0.28 * sin(t * vLen * 2.3 + vSeed);
++          float a = across * along * ripple * vFade * strength;
+           // Retro: three flat steps, hard edges.
+-          if (stepped > 0.5) a = floor(a * 3. + 0.35) / 3.;
+-          gl_FragColor = vec4(vTint * a, 1.);
++          if (stepped > 0.5) a = floor(a * 3. + 0.2) / 3. * 0.8;
++          gl_FragColor = vec4(vTint * a * 1.3, 1.);
+         }`,
+       // (two-sided: the quad turns to the camera in the plane of the road, so from above it can face either way)
+       side: THREE.DoubleSide, transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending,
+diff --git a/top-speed-ultra/src/game/anaheim/Resort.ts b/top-speed-ultra/src/game/anaheim/Resort.ts
+index 5a7ce4ec6..3fcb2ddd1 100644
+--- a/top-speed-ultra/src/game/anaheim/Resort.ts
++++ b/top-speed-ultra/src/game/anaheim/Resort.ts
+@@ -3,6 +3,8 @@
+ // All faces belong to the normal opaque tile, including the illuminated glass.
+ import type { Batch } from './StreetMesh';
+ import { key, type StreetGraph } from './StreetGraph';
++import { sign } from './Cyber';
++import { BLADE0, FASCIA0 } from './Neon';
+ 
+ // Futuristic Anaheim (owner, 2026-12-16): the guest wings in platinum and pearl with ice-blue glass, a silver stair
+ // tower lit cool white and a neon roof line (the cyan tube under the cornice). The berms and fans are unchanged.
+@@ -95,6 +97,18 @@ function wing(b:Batch,x:number,z:number,h:number,w:number,floors:number,park=fal
+     for(let j=0;j<3;j++) face(-0xbfe3ff,s-1.9+j*1.82,s-1.76+j*1.82,1,y,d+.85);
+     b.box(x+s*Math.cos(h),y+1.2,z-s*Math.sin(h),7.2,2.7,depth*.8,h,limestone);
+   }
++  // Futuristic Anaheim: each guest wing's name on its roof and a HOTEL blade down its street-side end; each car
++  // park a PARKING sign with its blinking arrow. Invented names only (Neon.ts), drawn by the district's sign mesh.
++  const nx=Math.sin(h),nz=Math.cos(h), at=(u:number,dd:number)=>[x+u*nz+dd*nx,z-u*nx+dd*nz];
++  if (park) {
++    const sw=Math.min(9,w*.3), t=sw/4, [px,pz]=at(-r*.25,d-.6);
++    sign(b.neon,b.glints,px,pz,h,y+.95+t/2,sw,t,FASCIA0+25,true,phase,true,4);
++    return;
++  }
++  const sw=Math.min(11,w*.36), t=sw/4, [px,pz]=at(-r*.3,d-1);
++  sign(b.neon,b.glints,px,pz,h,y+.95+t/2,sw,t,FASCIA0+[3,21,4][phase%3],true,phase,true,4);
++  const [bx,bz]=at(-r-.55,d-1.4), tall=Math.min(6,y*.4);
++  sign(b.neon,b.glints,bx,bz,Math.atan2(nz,-nx),y*.55,1.1,tall,BLADE0+2,true,phase,false);
+ }
+ 
+ function plaza(b:Batch,x:number,z:number,h:number) {
+diff --git a/top-speed-ultra/src/game/anaheim/StreetMesh.ts b/top-speed-ultra/src/game/anaheim/StreetMesh.ts
+index 71d6150aa..48d8860f1 100644
+--- a/top-speed-ultra/src/game/anaheim/StreetMesh.ts
++++ b/top-speed-ultra/src/game/anaheim/StreetMesh.ts
+@@ -437,11 +437,15 @@ export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material,
+ // night's freshly wet streets or the simulated rain, whichever is more, never both added), the clock and motion
+ // (flickering tubes and beacons; 0 with reduced motion or a stepped-down governor), extras (rooftop crowns: collapsed
+ // in the vertex shader when off, the first thing dropped) and the sky's colour for the glass and the wet sheen.
++// dusk (0..1) is the neon's own curve: off in daylight, about 60 % at sunset, whole from twilight on (Game sets it
++// from the sun's height, so it follows the live clock too).
+ export interface CityLook {
+   wet:{value:number}; clock:{value:number}; motion:{value:number}; extras:{value:boolean}; sky:{value:THREE.Color};
++  dusk:{value:number};
+ }
+ export const cityLook = ():CityLook => ({
+   wet:{value:0}, clock:{value:0}, motion:{value:1}, extras:{value:true}, sky:{value:new THREE.Color(0x9ab0c8)},
++  dusk:{value:0},
+ });
+ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:CityLook=cityLook()) {
+   const mat = new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
+@@ -453,6 +457,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
+     shader.uniforms.urbanMotion = look.motion;
+     shader.uniforms.urbanExtras = look.extras;
+     shader.uniforms.urbanSky = look.sky;
++    shader.uniforms.urbanDusk = look.dusk;
+     shader.vertexShader = 'attribute float streetLamp; attribute vec2 paving; varying vec4 street; uniform bool urbanExtras;\n' + shader.vertexShader.replace(
+       '#include <begin_vertex>', `#include <begin_vertex>
+       // Beacons and crowns (codes 3-5) fold to a point when the extras are off: no fragments, no rebuild.
+@@ -463,7 +468,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
+         if (paving.x < -32767.0) vFogDepth = length(mvPosition.xyz) * 0.40;
+       #endif`);
+     shader.fragmentShader = `uniform float urbanNight; uniform bool urbanDetail; varying vec4 street;
+-      uniform float urbanWet, urbanClock, urbanMotion; uniform vec3 urbanSky;
++      uniform float urbanWet, urbanClock, urbanMotion, urbanDusk; uniform vec3 urbanSky;
+ ` + shader.fragmentShader.replace(
+       '#include <color_fragment>', `#include <color_fragment>
+       float glow = street.w;
+@@ -549,26 +554,33 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
+       #endif
+       // Freshly wet ground: asphalt, paint, walks and lots go darker (grass a little less).
+       float grass = step(diffuseColor.r + 0.015, diffuseColor.g) * step(diffuseColor.b, diffuseColor.g);
+-      diffuseColor.rgb *= 1. - ground * urbanWet * (0.42 - 0.2 * grass);`).replace('#include <opaque_fragment>', `
++      diffuseColor.rgb *= 1. - ground * urbanWet * (0.5 - 0.3 * grass);`).replace('#include <opaque_fragment>', `
+       // Cool skylight separates silhouettes from the unlit stretches.
+       // Preserve the paint and asphalt colour under the warm street lamps.
+       vec3 spill = glow * mix(vec3(0.65,0.43,0.22), vec3(0.46,0.55,0.66), cool);
+       if (street.z >= -0.051 && street.z <= 0.2) {
+-        spill = glow * (vec3(0.53,0.35,0.17) + diffuseColor.rgb * vec3(1.25,1.01,0.76)) * (1. + 0.5 * urbanWet);
++        // (wet: the pool's own warm floor goes darker with the asphalt; the shine is the streaks', Neon.ts)
++        spill = glow * (vec3(0.53,0.35,0.17) * (1. - 0.45 * urbanWet) + diffuseColor.rgb * vec3(1.25,1.01,0.76));
+       }
+       outgoingLight += urbanNight * (spill + diffuseColor.rgb
+         * (street.x == 0. ? vec3(0.068,0.09,0.127) : vec3(0.032,0.046,0.078)));
+       // The sky in the glass and on the wet ground at a grazing angle (no environment map, no extra pass).
+       float facing = clamp(dot(normalize(normal), normalize(vViewPosition)), 0., 1.);
+       float fres = pow(1. - facing, 4.);
+-      float sheen = glass * (0.1 + 0.5 * fres) * (1. - 0.6 * urbanNight) + ground * (1. - grass * 0.8) * urbanWet * fres * 0.75;
++      float dusk = urbanDusk;
++      // The wet ground's sheen is a mirror's: only toward the horizon (a fifth power), and after dark only a trace of
++      // the city's glow, so the asphalt reads darker and glossy, never lifted to a grey haze. The colour on the
++      // road at night comes from the streaks (Neon.ts) and the lamps' sharper pools.
++      float wetFres = fres * (1. - facing);
++      float sheen = glass * (0.1 + 0.5 * fres) * (1. - 0.6 * urbanNight)
++        + ground * (1. - grass) * urbanWet * wetFres * mix(0.55, 0.22, dusk);
+       // Neon: painted trim by day, a tube at dusk and night. Lift dim colours (red, violet) so every tube reaches
+       // about the same brightness, enough for Ultra's bloom threshold to take a soft halo and no more.
+-      float dusk = smoothstep(0.08, 0.7, urbanNight);
+       float luma = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+       #ifdef TOON
+         sheen = step(0.35, sheen) * 0.35 + step(0.7, sheen) * 0.25;
+-        outgoingLight += tube * diffuseColor.rgb * (0.08 + 1.15 * dusk) * min(2.2, 0.75 / max(luma, 0.2));
++        // Retro: flat, saturated tubes (the Retro pass's tone map would bleach anything brighter to white).
++        outgoingLight += tube * diffuseColor.rgb * (0.08 + 0.8 * dusk) * min(1.6, 0.6 / max(luma, 0.2));
+       #else
+         outgoingLight += tube * diffuseColor.rgb * (0.08 + 2.1 * dusk) * min(5., 0.62 / max(luma, 0.12));
+       #endif
+diff --git a/top-speed-ultra/src/game/render/style.ts b/top-speed-ultra/src/game/render/style.ts
+index 0503995bd..cbef463c1 100644
+--- a/top-speed-ultra/src/game/render/style.ts
++++ b/top-speed-ultra/src/game/render/style.ts
+@@ -487,7 +487,9 @@ export class Stylizer {
+     if (s.map) {
+       const st = texStats(s.map);
+       const cut = m.alphaTest > 0 || (m.transparent && !!st?.alphaVaries);
+-      const quiet = !cut && !!st && st.std < 0.085;
++      // (futuristic Anaheim: the neon sign atlas is mostly dark panel round thin letters, which reads as quiet at this
++      // probe's size; userData.retroKeepMap keeps such a map, posterized, so the names stay readable)
++      const quiet = !cut && !!st && st.std < 0.085 && m.userData.retroKeepMap !== true;
+       // (a road's travel lanes, Roads' userData.retroRoad: two flat tones and its joints: the MAP chunk above)
+       if (!cut && st && m.userData.retroRoad === true && this.o.textures === 'auto') { t.map = s.map; defines.RETRO_ROAD = '0.11'; defines.RETRO_LINES = this.o.lines.toFixed(3); mine.uRetroMean = { value: st.mean.clone() }; this.counts.flat++; }
+       else if (!cut && st && (this.o.textures === 'flat' || (this.o.textures === 'auto' && quiet && !(lines && this.o.lines > 0)))) { tint = st.mean.clone(); t.color.multiply(tint); this.counts.flat++; }
+-- 
+2.43.0
+

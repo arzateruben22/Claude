@@ -6,6 +6,31 @@ import { clamp } from '../util';
 
 export interface AudioState {
   rpm: number; throttle: number; speed: number; slip: number; limiter: boolean; scrape: number; cockpit: boolean;
+  reverse?: boolean;               // backing up (reverse gear, or rolling backwards)
+}
+
+// The engine's voice for one frame: what update() sends to the oscillators, filter and gains. `rev` is how far into
+// reverse the sound is (0 forward, 1 reversing; update() eases it over about a third of a second).
+// (owner, 2026-12-16: "fix the reverse sound to not sound so sharp when reversing") backing up is the brake held at a
+// standstill, which drives the reverse gear at full throttle, so the engine ran to the redline with the filter wide
+// open and the limiter chopping it 22 times a second. Reversing, the voice is about half the revs above idle, much
+// darker, quieter and smooth at the limiter, with no turbo whine or exhaust pops. At rev 0 it is the forward voice
+// exactly as before.
+export function engineVoice(s: Pick<AudioState, 'rpm' | 'throttle' | 'limiter'>, rev = 0) {
+  const r = clamp(rev, 0, 1);
+  const rpm = s.rpm - r * (s.rpm - 1000) * 0.5;                 // the pitch: half the revs above idle
+  const load = clamp(s.throttle, 0, 1) * (1 - r * 0.6);
+  const f = (rpm / 60) * 4;                                       // V8 firing frequency
+  const bright = 380 + s.rpm * 0.32 + load * 3600;
+  return {
+    f, rpm, load,
+    glide: 0.012 + r * 0.05,                                      // the pitch's time constant (s): softer in reverse
+    filterHz: bright + (Math.min(bright, 260 + rpm * 0.16 + load * 500) - bright) * r,
+    gain: (0.18 + load * 0.42 + (rpm / 8000) * 0.18) * (1 - r * 0.35),
+    chop: s.limiter && r < 0.5,                                   // the limiter's on-off bounce
+    turbo: load * clamp((rpm - 2500) / 4000, 0, 1) * 0.012 * (1 - r),
+    pops: r < 0.5,
+  };
 }
 
 // (owner, 2026-12-07: "make the soundtrack louder and engine noise quieter") the engine's bus sits about 5 dB under
@@ -39,6 +64,7 @@ export class AudioEngine {
   setMusicVolume(v: number) { if (this.ctx && this.musicBus) this.musicBus.gain.setTargetAtTime(v * 0.55, this.ctx.currentTime, 0.1); }
   setRain(w: number) { if (this.ctx && this.rainG) this.rainG.gain.setTargetAtTime(w * 0.16, this.ctx.currentTime, 0.4); }
   private lastThrottle = 0; private popT = 0; private limT = 0;
+  rev = 0;                           // 0 forward .. 1 reversing, eased (engineVoice)
   vol = { master: 0.8, engine: 0.9, ambient: 0.7 };
   get ready() { return !!this.ctx; }
 
@@ -187,23 +213,24 @@ export class AudioEngine {
   update(dt: number, s: AudioState) {
     const ctx = this.ctx; if (!ctx || ctx.state !== 'running') return;
     const t = ctx.currentTime, k = 0.03;
-    const f = (s.rpm / 60) * 4;                                  // V8 firing frequency
-    for (const v of this.voices) v.osc.frequency.setTargetAtTime(f * v.mult, t, 0.012);
+    this.rev += ((s.reverse ? 1 : 0) - this.rev) * (1 - Math.exp(-dt / 0.12));
+    const ev = engineVoice(s, this.rev), f = ev.f, load = ev.load;
+    for (const v of this.voices) v.osc.frequency.setTargetAtTime(f * v.mult, t, ev.glide);
     this.lfo.frequency.setTargetAtTime(f / 4, t, 0.02);
-    this.lfoDepth.gain.setTargetAtTime(0.28 * (1 - s.throttle * 0.7) * clamp(2500 / s.rpm, 0.2, 1), t, k);
-    const load = clamp(s.throttle, 0, 1);
-    this.engFilter.frequency.setTargetAtTime(380 + s.rpm * 0.32 + load * 3600, t, k);
-    let gain = 0.18 + load * 0.42 + (s.rpm / 8000) * 0.18;
-    // the limiter bounces the engine on and off
-    if (s.limiter) { this.limT += dt; gain *= Math.floor(this.limT * 22) % 2 ? 0.25 : 1; }
+    this.lfoDepth.gain.setTargetAtTime(0.28 * (1 - load * 0.7) * clamp(2500 / ev.rpm, 0.2, 1), t, k);
+    this.engFilter.frequency.setTargetAtTime(ev.filterHz, t, k);
+    let gain = ev.gain;
+    // the limiter bounces the engine on and off (not in reverse: there it was the sharp buzz)
+    if (ev.chop) { this.limT += dt; gain *= Math.floor(this.limT * 22) % 2 ? 0.25 : 1; }
     this.eng.gain.setTargetAtTime(gain, t, 0.015);
     this.intake.frequency.setTargetAtTime(f * 2.6, t, k);
     this.intakeGain.gain.setTargetAtTime(0.05 + load * 0.22, t, k);
-    this.turbo.frequency.setTargetAtTime(1800 + s.rpm * 0.55, t, 0.08);
-    this.turboGain.gain.setTargetAtTime(load * clamp((s.rpm - 2500) / 4000, 0, 1) * 0.012, t, 0.1);
+    this.turbo.frequency.setTargetAtTime(1800 + ev.rpm * 0.55, t, 0.08);
+    this.turboGain.gain.setTargetAtTime(ev.turbo, t, 0.1);
     this.cabin.frequency.setTargetAtTime(s.cockpit ? 4200 : 9000, t, 0.2);
     // lift off from high revs: pops and crackles in the exhaust
-    if (this.lastThrottle > 0.6 && s.throttle < 0.1 && s.rpm > 4200) this.popT = 0.9;
+    if (ev.pops && this.lastThrottle > 0.6 && s.throttle < 0.1 && s.rpm > 4200) this.popT = 0.9;
+    if (!ev.pops) this.popT = 0;
     this.lastThrottle = s.throttle;
     if (this.popT > 0) { this.popT -= dt; if (Math.random() < dt * 14) this.pop(0.18 + Math.random() * 0.3); }
     const v = s.speed;

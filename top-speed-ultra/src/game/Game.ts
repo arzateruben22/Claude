@@ -38,6 +38,7 @@ import { Roads } from './world/Roads';
 import { Terrain } from './world/Terrain';
 import { STREET_CHASES, StreetChase } from './anaheim/StreetChase';
 import { GantryGuard } from './anaheim/Gantry';
+import { NEON_HD, neonWarm } from './anaheim/Neon';
 import { RampView } from './anaheim/RampView';
 import { StreetDirections } from './anaheim/StreetDirections';
 import { ANAHEIM_EXITS, District, Start as StreetStart } from './anaheim/District';
@@ -139,6 +140,9 @@ const HEAT_LINE = ['', 'one unit on you', 'a second unit', 'three units, quicker
 const MANUAL_HOLD_S = 4;            // a Q/E or paddle shift holds the gear this long before automatic takes back over
 export const TUNNEL_FROM = 150 / MPH;   // Ultra Realism's tunnel vision begins here (m/s)
 export const CORNER_PX = [112, 150, 196];
+const CITY_GLOW = new THREE.Color(0x46557e);
+// (Anaheim neon pass 2) the district's night haze: the fog the tiles fade into, the sky's low glow (Environment.cityGlow)
+const CITY_HAZE = new THREE.Color(0x141d47), SKY_DAY = new THREE.Color(0x2f6fc0), SKY_NIGHT = new THREE.Color(0x04060e);
 const REDUCED_MOTION = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const HOP_SAY = 2500;              // a hop refusal's reason stays on the HUD's strip and the car's cluster this long (ms)
@@ -535,6 +539,7 @@ export class Game {
   private composer: EffectComposer | null = null;
   private bloom: UnrealBloomPass | null = null;
   private gtao: GTAOPass | null = null;
+  private bloomBase = 0.3;
   // (freeway pass 4) what the AO's normal pass leaves out by distance: meshes wholly beyond aoFar of the camera, traffic
   // beyond aoTrafficNear of your car (applyQuality)
   aoFar = 200;
@@ -2187,9 +2192,16 @@ export class Game {
   get mainsLabels() { return this.net.mains.map((m) => m.label); }
 
   // ----------------------------------------------------------------------------------------- graphics quality
+  /** proof hook: move the district's light clock on by `seconds` (the motion strips, with the game paused) */
+  private fxClock = 0;
+  advanceFx(seconds:number) { this.fxClock += seconds; }
   private applyQuality(rebuild = false) {
     this.clearApproach();
     const q = this.preset();
+    // Neon pass 2: the signs' distance field, at twice the size on the standard looks' High and Ultra, painted a cell
+    // at a time in idle slices from here on (so entering Anaheim never pays for it)
+    NEON_HD.value = !(retroOn(this.settings) && !this.benchQ) && ((this.benchQ ?? this.settings.quality) === 'ultra' || (this.benchQ ?? this.settings.quality) === 'high') && !this.dev.phone;
+    neonWarm(NEON_HD.value);
     // (2026-11-24, the iPhone crash) the old preset's GPU memory goes first, before anything of the new one is made: the
     // composer with every pass's own targets (EffectComposer.dispose frees only its two buffers: the bloom chain and
     // GTAO's three targets were left behind at every switch), and the Retro pass's target when Retro is leaving. Three
@@ -2251,7 +2263,7 @@ export class Game {
         };
         ao.overrideVisibility = () => {
           eye.setFromMatrixPosition(this.camera.matrixWorld);
-          this.scene.traverseVisible((o) => { if ((o as THREE.Points).isPoints || (o as THREE.Line).isLine || o === ring || o === dome || ((o as THREE.Mesh).isMesh && (light((o as THREE.Mesh).material) || far(o)))) off.push(o); });
+          this.scene.traverseVisible((o) => { if ((o as THREE.Points).isPoints || (o as THREE.Line).isLine || o === ring || o === dome || o.userData.noAO || ((o as THREE.Mesh).isMesh && (light((o as THREE.Mesh).material) || far(o)))) off.push(o); });
           for (const o of off) o.visible = false;
           this.traffic?.aoNear(true);
         };
@@ -2261,7 +2273,8 @@ export class Game {
       // Ultra's bloom is set so the hypercar's LEDs bloom at night without the sky blowing out: a lower threshold
       // (0.85) lets the lamps and the cluster through, a touch more strength (0.3); High keeps its lighter bloom
       if (q.bloom) {
-        this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), q.grade ? 0.3 : 0.22, 0.45, q.grade ? 0.85 : 0.92);
+        this.bloomBase = q.grade ? 0.3 : 0.22;
+        this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), this.bloomBase, 0.45, q.grade ? 0.85 : 0.92);
         // (its chain is drawn full-screen: no depth buffers on its eleven targets)
         for (const t of [this.bloom.renderTargetBright, ...this.bloom.renderTargetsHorizontal, ...this.bloom.renderTargetsVertical]) t.depthBuffer = false;
         // (2026-11-23) the threshold reads luminance x the frame's alpha: every material writes alpha 1, so nothing
@@ -2865,6 +2878,7 @@ export class Game {
   // slows for curves, and follows the route through interchanges (pure pursuit on whichever road it's taking)
   private apLane = 1;
   private autopilot(c: Controls, cruise = 31, gas = 0) {
+    c.noLine = true;                                              // its own steering: no line assist on top (Physics LINE)
     const p = this.phys, path = this.path, v = Math.max(3, p.vx);
     const lanes = path.lanes;
     // a car counts as in lane l when it is there, or is signalling and moving into it (t.to while its change runs)
@@ -3051,7 +3065,7 @@ export class Game {
     this.draw(now, dt);
     if (!this.photo) this.renderCorner(dt);
     if (!this.attract) {
-      this.audio.update(dt, { rpm: this.phys.rpm, throttle: this.phys.throttleOut, speed: Math.abs(this.phys.vx), slip: Math.max(this.phys.slipR, this.phys.slipF) + (this.input.c.handbrake ? 0.2 : 0), limiter: this.phys.limiter, scrape: this.scrape, cockpit: this.cam === 'cockpit' || this.cam === 'free' });
+      this.audio.update(dt, { rpm: this.phys.rpm, throttle: this.phys.throttleOut, speed: Math.abs(this.phys.vx), slip: Math.max(this.phys.slipR, this.phys.slipF) + (this.input.c.handbrake ? 0.2 : 0), limiter: this.phys.limiter, scrape: this.scrape, cockpit: this.cam === 'cockpit' || this.cam === 'free', reverse: this.phys.gear < 0 || this.phys.vx < -0.3 });
       const h = this.hyper;
       this.audio.setThrust(h.fan, h.live && h.charging);
       if (h.fulls !== this.fulls) { this.fulls = h.fulls; if (h.live) this.audio.tankFull(); }
@@ -3081,6 +3095,28 @@ export class Game {
       streets.night.value = 1 - this.env.daylight;
       streets.high = (this.benchQ ?? this.settings.quality)==='high';
       streets.detail.value = (this.benchQ ?? this.settings.quality)==='ultra';
+      // Futuristic Anaheim (owner, 2026-12-16; owner-refs/briefs/anaheim-cyberpunk-2026-12-16.md). The streets look
+      // freshly wet from dusk (looks only: grip changes only in the simulated rain), and the rain makes them wet by
+      // day too: the larger of the two, never the sum, so a rainy night is no wetter than a dry one. The extras
+      // (crowns, beacons, streaks, flicker) are the first thing dropped once the frame governor steps down, and
+      // reduced motion (the OS setting) stops the flicker, the blink and the scroll.
+      // The neon's own dusk: off while the sun is well up, about 60 % at sunset (5.5 degrees), whole by twilight.
+      const look = streets.look, dusk = 1 - smoothstep(0.85, 1, this.env.daylight), extras = this.gov.level === 0;
+      look.dusk.value = dusk;
+      look.wet.value = Math.max(0.85 * dusk, this.env.wet);
+      look.clock.value = (now / 1000 + this.fxClock) % 3600;
+      look.motion.value = REDUCED_MOTION || !extras ? 0 : 1;
+      look.extras.value = extras;
+      look.retro.value = this.style ? 1 : 0;
+      // The glass and the wet ground reflect the sky's horizon colour; after dark, the city's own glow (a deep
+      // blue-violet), so the wet streets still shine at a grazing angle under a black sky.
+      if (this.scene.fog) look.sky.value.copy(this.scene.fog.color).lerp(CITY_GLOW, 0.75 * dusk);
+      if (streets.neon) {
+        // (with the planar mirror on, the streaks are only the long smear under it)
+        streets.neon.streak.value = dusk * look.wet.value * (streets.mirror?.on.value ? 0.4 : 1);
+        streets.neon.flat.value = look.retro.value;
+        streets.neon.allowStreaks = extras;
+      }
     }
     // Close the distant haze before the preview arrives. Reopen the
     // freeway view only as the normal stream repopulates the horizon.
@@ -3095,6 +3131,26 @@ export class Game {
       }
       fog.near=lerp(fog.near,Math.min(fog.near,115),local);
       fog.far=lerp(fog.far,Math.min(fog.far,320),local);
+      // Neon pass 2: the district's own night (haze colour and sky glow, a little more bloom, the grade), by how far in
+      // the car is times the dusk: all zero on the freeways, so nothing changes there.
+      const city = local * (1 - smoothstep(0.85, 1, this.env.daylight)) * (streets ? 1 : 0);
+      this.env.cityGlow(CITY_HAZE, 0.9 * city);
+      if (this.bloom) { this.bloom.strength = this.bloomBase + 0.12 * city; this.bloom.radius = 0.45 + 0.15 * city; }
+      if (this.grade) this.grade.cityGrade.value = city;
+      if (this.style) this.style.pass.mat.uniforms.uCity.value = city;
+      const sk = streets?.skyline;
+      if (sk) {
+        const S = sk.look, L = streets.look;
+        S.dusk.value = L.dusk.value; S.night.value = streets.night.value; S.clock.value = L.clock.value; S.motion.value = L.motion.value;
+        S.retro.value = L.retro.value; S.fade.value = local;
+        S.haze.value.copy(fog.color); S.fog.value.set(fog.near, fog.far);
+        L.haze.value.copy(fog.color);
+        S.sun.value.copy(this.env.sunDir); S.sunColor.value.copy(this.env.sun.color).multiplyScalar(Math.min(1.4, this.env.sun.intensity / 3.1) * this.env.daylight);
+        S.zenith.value.copy(SKY_NIGHT).lerp(SKY_DAY, this.env.daylight);
+        this.camera.updateMatrixWorld();
+        sk.update(this.camera, streets.group.matrix);
+        L.cam.value.copy(S.cam.value);
+      }
     }
     if (this.covered) {
       this.stageDrew = false;
@@ -3143,6 +3199,13 @@ export class Game {
     // render only, and only from the seat or the hood camera: not the intro's outside shots, the look back, a venue's
     // crossing or Photo Mode (whose view is the chase's); off again below, before the Pursuit rear view
     EYE.value = (view === 'hood' || view === 'cockpit' || view === 'free') && !this.introOutside && !this.input.c.lookBack && !this.crossing?.active ? 1 : 0;
+    // Neon pass 2: the wet street's mirror (the lights turned over about the ground), on the composer presets while
+    // the governor has taken nothing off, in the district proper (not the approach preview's far view)
+    const mirror = streets?.mirror;
+    if (mirror) {
+      if (this.composer && this.city === streets && this.gov.level === 0 && streets.look.wet.value > 0.05) mirror.render(this.renderer, this.scene, this.camera, streets.group.matrix);
+      else mirror.off();
+    }
     if (this.composer) {
       const c = this.composer;
       c.render(dt);
@@ -3853,7 +3916,11 @@ export class Game {
       const root = this.car.root.position, psi = p.psi;
       const fwd = this.tmpV.set(Math.sin(psi), 0, Math.cos(psi));
       this.chaseFwd.lerp(fwd, 1 - Math.exp(-dt * 4)).normalize();
-      const back = (portrait ? 8.2 : 6.6) + speedK * 1.4, up = (portrait ? 2.9 : 2.25) - speedK * 0.25;
+      // Past 80 mph the camera climbs instead of sinking (max heat, 2026-12-20): at 150 mph it sat 2.0 m up, 8 m
+      // back, and a car 40 m ahead in your lane (0.6 s away) showed in a band 40 % thinner over your own roof than at
+      // 60 mph, just when it has to be read sooner. 0.7 m higher by 150 mph gives that band back; under 80 mph nothing moves
+      const high = smoothstep(36, 67, Math.abs(p.vx)) * 0.7;
+      const back = (portrait ? 8.2 : 6.6) + speedK * 1.4, up = (portrait ? 2.9 : 2.25) - speedK * 0.25 + high;
       this.wantP.copy(root).addScaledVector(this.chaseFwd, -back); this.wantP.y = root.y + up;
       this.chasePos.y += (this.wantP.y - this.chasePos.y) * (1 - Math.exp(-dt * 8));
       this.chasePos.x = this.wantP.x; this.chasePos.z = this.wantP.z;
@@ -4862,6 +4929,7 @@ export class Game {
   fastForward(seconds: number, c: Partial<Controls> = {}, cruise = 0, gas = 0) {
     this.endIntro('test');                                        // (the suite's own clock: an intro still up ends, control first)
     Object.assign(this.input.c, c);
+    this.input.c.noLine = false;                                  // (the autopilot sets it again each step it steers)
     this.takeOver(Math.abs(c.steer ?? 0) > 0.02 || !!c.handbrake, (c.brake ?? 0) > 0.05 || !!c.handbrake);
     for (let t = 0; t < seconds; t += DT) {
       if (IOS_APP && adHooks.run.hold) break;                     // (the app build: held at a bust while the continue card is up)
