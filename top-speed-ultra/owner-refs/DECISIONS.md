@@ -1635,6 +1635,11 @@ Owner: "ChatGPT finished its recent task - analyze and asses the next prompt to 
 - Answer given: Skip jumps the camera move to its end (`game.skipStudy()` in `src/ultra/CollectionStage.tsx`). It reads as a view choice, so it becomes "Skip animation", shown only while a move is playing.
 - Added to the menus job: the Garage (cars, Paint & Wheels, Ultra collection) and Wardrobe navigation, easy to find and in the same style.
 
+### 2026-12-21 ~1:15 PM PT: the third game, Cops and Robbers
+
+- The owner's words: "Also let's make the 3rd game - cops and robbers and make it super easy and fast paced and fun to play".
+- Session's reading: a third mode beside Free Drive and Pursuit. Solo against computer drivers first (multiplayer is roadmap only; no claim it exists). Design brief first, then the build.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
