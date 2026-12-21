@@ -11,6 +11,8 @@ node --test tests/online-client.mjs tests/online-server.mjs tests/online-roads.m
 node tests/online-clients.mjs
 ```
 
+For an independent solo comparison, run `node tests/online-solo.mjs before.html after.html` with the two frozen single-file builds. It checks byte equality first, then samples the same Pursuit checkpoint with 12 controlled simulation frames. Compare this to the regular phone check, which samples after a wall-clock delay.
+
 The browser check runs two isolated clients. One creates a room, the second joins with the returned six-character code. The clock advances in 25 ms steps for ten seconds. A snapshot spends 75 ms in each direction through the authority. The harness drops five of each driver's 100 relays on distinct schedules. It compares the other car's actual instance matrix against the road position **now** at every step after first delivery. It also issues real WebGL draws at 250 ms intervals. This measures constant-speed tracking on a straight section of CA-91 West with symmetric latency. It cannot predict cellular jitter or cornering accuracy.
 
 ## Boundaries
