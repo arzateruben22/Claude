@@ -101,7 +101,10 @@ import { mountVenueCard, VenueCard } from '../ui/progressVenue';
 import { storeCars } from '../store/entitlements';
 import type { Mounted } from '../onfoot/embed';
 import { LOT_START } from '../onfoot/lot57/coords';
-import { BAR_AISLE, BAR_ROAD, LOT57_ROAD, shownRoad } from './venue-names';
+import { BAR_AISLE, BAR_ROAD, LOT57_ROAD, shownRoad, isVenueRoad as isVenueRoadLabel } from './venue-names';
+import { ARENA, ARENA_START, TAG, TagRules, handsOver, saveTagRecord, tagRecord, type Ring, type Side, type TagEvent } from './copsRobbers';
+import { TagBot } from './anaheim/TagBot';
+import { TagMarks } from './tagMarks';
 
 export type CamMode = 'cockpit' | 'hood' | 'chase' | 'free' | 'cinematic';
 const CAMS: CamMode[] = ['cockpit', 'hood', 'chase', 'free', 'cinematic'];
@@ -378,7 +381,7 @@ export class Game {
   }
   activityBest(id:string) { return activityBest(id, hasRaceTune(this.carId) ? 'unleashed' : 'open'); }
   get nearbyActivity() {
-    if (!this.city || this.outing || this.mode !== 'free' || this.attract || this.over ||
+    if (!this.city || this.outing || this.tag || this.mode !== 'free' || this.attract || this.over ||
         this.routeName || this.venueState || this.ghostRun || this.autoDrive) return null;
     const p=this.phys;
     if (Math.hypot(p.vx,p.vy)>1) return null;
@@ -444,6 +447,166 @@ export class Game {
       return true;
     } finally { rig.restore(); this.photo=null; }
   }
+  // ------------------------------------------------------------------------------------------ Cops & Robbers
+  // (owner, 2026-12-21: "make the 3rd game - cops and robbers and make it super easy and fast paced and fun to play";
+  // owner-refs/briefs/cops-and-robbers-2026-12-21.md.) Tag with cars on Anaheim's streets, in Free Drive: whoever holds
+  // the cash bag banks cash every second, the other driver steals it by touching that car. 90 s against one computer
+  // driver (TagBot.ts), the rules in copsRobbers.ts. It starts in place (no loading, no fade) from the activities panel
+  // when you are on a street, or from the menu's third card, which lands on the Platinum Triangle's streets. The result
+  // card shows over the live drive; AGAIN starts the next round where you are; ignored for 8 s it leaves you in Free
+  // Drive, same car, same street. Credits: a win 40, a loss 20, paid once a round, and only after 60 s of your own
+  // driving with no Auto-drive and no ad-continued run. The on-foot stash at Diamond Boulevard is the brief's step 7:
+  // the arena already holds that lot, and its lot is exempt from the venue-road handover (copsRobbers.ts handsOver).
+  private tag: {
+    rules: TagRules; bot: TagBot; ring: Ring; first: Side;
+    manual: number; auto: boolean; notices: number; outSaid: boolean; paid: number;
+    random: () => number;
+    result: null | { win: boolean; you: number; rival: number; streak: number; best: number; newBest: boolean; credits: number; why: string; until: number };
+  } | null = null;
+  private tagFirst: Side = 0;
+  private tagSaying = false;
+  readonly tagMarks = new TagMarks();
+  /** the toasts the rounds have shown (the suite's "at most 3 notices a round") */
+  tagNotices: string[] = [];
+  /** a round can start here: Free Drive on an Anaheim street (not a venue's lot), driving yourself */
+  get tagHere() {
+    if (!this.city || this.mode !== 'free' || this.attract || this.over || this.venueState || this.autoDrive || this.ghostRun) return false;
+    const link = this.city.graph.links[Math.floor((-this.path.id - 1) / 2)];
+    return !!link && !handsOver(link.label) && link.label !== LOT57_ROAD;
+  }
+  private tagSay(text: string, kind: 'good' | 'bad' | 'info' = 'info') {
+    const t = this.tag;
+    if (!t || t.notices >= TAG.NOTICES) return;
+    t.notices++; this.tagNotices.push(text);
+    this.tagSaying = true;
+    try { this.ev.toast(text, kind); } finally { this.tagSaying = false; }
+  }
+  /** start a round where you are (the activities panel's "Cops & Robbers here", AGAIN); false where it cannot */
+  startTag() {
+    if (!this.tagHere || !this.city) return false;
+    this.endTag();
+    this.exitActivity();
+    this.errand = null; this.pendingErrand = null;
+    const p = this.phys;
+    // the arena: the Platinum Triangle's (with Diamond Boulevard's lot) when you are in it, else 400 m round you
+    const ring: Ring = Math.hypot(p.x - ARENA.x, p.z - ARENA.z) < TAG.RING - 60 ? { ...ARENA, r: TAG.RING } : { x: p.x, z: p.z, r: 400 };
+    const first = this.tagFirst;
+    this.tagFirst = first === 0 ? 1 : 0;
+    const rules = new TagRules(first, ring);
+    const bot = new TagBot({ graph: this.city.graph, traffic: this.city.traffic }, this.traffic, first === 0 ? 'cop' : 'robber', ring);
+    let seed = (this.starts * 7919 + Math.floor(this.time * 1000)) >>> 0;
+    const random = () => ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296);
+    this.tag = { rules, bot, ring, first, manual: 0, auto: false, notices: 0, outSaid: false, paid: 0, random, result: null };
+    this.tagNotices = [];
+    bot.enter(this.view(), true);
+    this.tagDrop();
+    this.audio.thump(3);
+    this.tagSay(first === 0 ? 'Cops & Robbers · You have the bag: run!' : 'Cops & Robbers · Touch the Robber to steal the bag', first === 0 ? 'good' : 'info');
+    return true;
+  }
+  /** the result card's AGAIN: the next round from where you are (the other side holds the bag first) */
+  tagAgain() { return !!this.tag?.result && this.startTag(); }
+  /** leave a round (no pay unless it had finished): the patrol car off the street */
+  endTag() {
+    const t = this.tag;
+    if (!t) return;
+    t.bot.leave();
+    this.city?.traffic.release();
+    this.tag = null;
+    this.tagMarks.hide();
+  }
+  /** (tests) the bag moves as if the Cop had touched the Robber */
+  forceTag() {
+    const t = this.tag;
+    if (!t || t.result) return false;
+    const by = t.rules.cop;
+    t.rules.cash[by] += TAG.TAG_BONUS; t.rules.holder = by; t.rules.grace = TAG.GRACE; t.rules.swaps++;
+    this.tagEvent({ kind: 'tag', by });
+    return true;
+  }
+  // the next cash drop: on a street in the arena, 120-250 m from the Robber (not a venue road, not a ramp)
+  private tagDrop() {
+    const t = this.tag, g = this.city?.graph;
+    if (!t || !g || t.rules.drop) return;
+    const holder = t.rules.holder === 0 ? this.phys : t.bot.unit;
+    if (!holder) return;
+    for (let k = 0; k < 40; k++) {
+      const l = g.links[Math.floor(t.random() * g.links.length)];
+      if (!l || l.departure || isVenueRoadLabel(l.label)) continue;
+      const path = l.path();
+      if (path.len < 30) continue;
+      const a = path.at(path.len * (0.3 + 0.4 * t.random()), 0), d = Math.hypot(a.x - holder.x, a.z - holder.z);
+      if (d >= 120 && d <= 250 && Math.hypot(a.x - t.ring.x, a.z - t.ring.z) < t.ring.r - 30) { t.rules.drop = { x: a.x, z: a.z }; this.tagDropY = a.y; return; }
+    }
+  }
+  private tagDropY = 0;
+  private tagEvent(e: TagEvent) {
+    const t = this.tag;
+    if (!t) return;
+    if (e.kind === 'tag' || e.kind === 'handover') {
+      t.bot.setRole(t.rules.holder === 1 ? 'robber' : 'cop');
+      this.audio.thump(e.kind === 'tag' ? 6 : 3);
+      if (e.kind === 'tag' && e.by === 0) this.audio.pickup();
+      haptic([16]);
+      t.rules.drop = null; this.tagDrop();   // a new drop for the new Robber
+    } else if (e.kind === 'drop') {
+      this.audio.pickup();
+      this.tagDrop();
+    } else if (e.kind === 'last') {
+      this.tagSay('Last 15: double cash', 'bad');
+    } else if (e.kind === 'end') {
+      const win = e.winner === 0, you = Math.round(t.rules.cash[0]), rival = Math.round(t.rules.cash[1]);
+      // credits once a round: 60 s of your own driving, never with Auto-drive or on an ad-continued run
+      const continued = IOS_APP ? adHooks.run.continued : false;
+      const why = t.auto ? 'Auto-drive · no credits' : continued ? 'Continued run · no credits' : t.manual < TAG.PAY_MIN_S ? 'Drive 60 s yourself to earn credits' : '';
+      const credits = why ? 0 : TagRules.credits(win);
+      if (credits && !t.paid) { t.paid = credits; this.profile.reward(0, credits); }
+      const rec = why ? { ...tagRecord(), newBest: false } : saveTagRecord(you, win);
+      t.result = { win, you, rival, streak: rec.streak, best: rec.best, newBest: rec.newBest, credits, why, until: this.time + 8 };
+      t.bot.setRole('cop'); t.bot.hold = 1e9;   // (the patrol car pulls over while the card is up)
+      this.audio.thump(5);
+    }
+  }
+  private tagStep(dt: number) {
+    const t = this.tag;
+    if (!t) return;
+    if (!this.city || this.mode !== 'free' || this.venueState) { this.endTag(); return; }
+    if (this.autoDrive && !t.result) { t.auto = true; this.endTag(); return; }   // Auto-drive ends a round, unscored
+    if (t.result) { if (this.time >= t.result.until) this.endTag(); return; }      // ignored for 8 s: back to Free Drive
+    const p = this.phys, view = this.view(), r = t.rules;
+    if (this.manualPlay) t.manual += dt;
+    t.bot.step(dt, view, r.cash[0] - r.cash[1], r.drop, r.noBag > TAG.MERCY_S);
+    const u = t.bot.unit;
+    const link = this.city.graph.links[Math.floor((-this.path.id - 1) / 2)];
+    const me = { x: p.x, z: p.z, y: p.y - p.altitude, v: p.vx, venue: !!link && handsOver(link.label) };
+    const it = u ? { x: u.x, z: u.z, y: u.y, v: u.v, venue: false } : { x: 1e7, z: 1e7, y: 0, v: 0, venue: false };
+    for (const e of r.step(dt, [me, it])) this.tagEvent(e);
+    if (!this.tag) return;
+    // out of bounds with the bag: one notice a round
+    if (r.holder === 0 && !t.outSaid && (r.out > 0.4 || r.lot > 0.4)) { t.outSaid = true; this.tagSay('Back inside the ring in 3 s or the bag goes', 'bad'); }
+    if (!r.drop && !t.result) this.tagDrop();
+    this.soundtrack.setIntensity(r.hot ? 1 : 0);
+  }
+  /** what the HUD shows (TagHud.tsx), ten times a second; null with no round */
+  tagState() {
+    const t = this.tag;
+    if (!t) return null;
+    const r = t.rules, p = this.phys, u = t.bot.unit;
+    const bearing = (x: number, z: number) => {
+      const dx = x - p.x, dz = z - p.z, rel = p.psi - Math.atan2(dx, dz);
+      return { metres: Math.round(Math.hypot(dx, dz)), turn: Math.atan2(Math.sin(rel), Math.cos(rel)) };
+    };
+    return {
+      you: Math.round(r.cash[0]), rival: Math.round(r.cash[1]), left: r.left, last: r.last, hot: r.hot,
+      role: r.holder === 0 ? 'robber' as const : 'cop' as const, holder: r.holder, grace: r.grace, swaps: r.swaps,
+      out: r.holder === 0 ? Math.max(r.out, r.lot) : 0,
+      rivalAt: u ? bearing(u.x, u.z) : null,
+      dropAt: r.drop && r.holder === 0 ? bearing(r.drop.x, r.drop.z) : null,
+      ring: t.ring, t: r.t, notices: t.notices, manual: t.manual, paid: t.paid, reentries: t.bot.reentries,
+      result: t.result ? { ...t.result, left: Math.max(0, t.result.until - this.time) } : null,
+    };
+  }
+
   private city: District | null = null;
   private readonly gantry=new GantryGuard();
   private approach?: RampView;
@@ -584,6 +747,7 @@ export class Game {
   }
 
   private leaveCity() {
+    this.endTag();
     this.revealFrom=undefined;
     this.clearDeparture();
     this.clearApproach();
@@ -823,6 +987,10 @@ export class Game {
 
   constructor(private host: HTMLElement, settings: Settings, private ev: GameEvents) {
     this.settings = settings;
+    // Cops & Robbers: pop-ups stay rare while a round is live (at most 3 a round, its own: tagSay). The game's other
+    // notices (a clean mile, Rerouting...) wait for the round to end.
+    const toast = ev.toast;
+    this.ev = { ...ev, toast: (text, kind, prio) => { if (this.tag && !this.tag.result && !this.tagSaying) return; toast(text, kind, prio); } };
     this.seedDisplay();
     const canvas = document.createElement('canvas');
     canvas.className = 'game-canvas';
@@ -846,6 +1014,7 @@ export class Game {
     this.scene.add(this.car.root);
     this.scene.add(this.chevrons.mesh);
     this.scene.add(this.pickups.group);
+    this.scene.add(this.tagMarks.group);
     this.jets = new ThrustJets(settings.quality === 'high' || settings.quality === 'ultra' ? 24 : 12);
     this.scene.add(this.jets.mesh);
     this.driving = this.carId;
@@ -1194,6 +1363,7 @@ export class Game {
 
   private startAttract() {
     this.exitActivity();
+    this.endTag();
     this.streetChase = undefined;
     this.leaveCity();
     this.soundtrack?.stop(); this.soundtrack?.free();
@@ -1218,9 +1388,10 @@ export class Game {
   // player's own traffic (settings.density). A difficulty sets its own traffic for the run, never the saved setting.
   // `opts.intro`: the player's own start (App's Start run, Restart, Drive again): a Pursuit run opens with its intro
   // (introPlan). A start without it (the suite's, restart()) has none.
-  async start(mode: Mode, startLabel = this.settings.start, diff: Difficulty | null = null, opts: { intro?: boolean; explicitStart?: boolean; ghost?: Ghost | null; activity?: string } = {}) {
+  async start(mode: Mode, startLabel = this.settings.start, diff: Difficulty | null = null, opts: { intro?: boolean; explicitStart?: boolean; ghost?: Ghost | null; activity?: string; tag?: boolean } = {}) {
     mode = modeOf(mode);
     this.exitActivity();
+    this.endTag();
     this.endIntro('start');               // only Free Drive and Speed Survival exist; anything older starts Free Drive
     this.starts++;
     this.cancelMenuStills();
@@ -1259,6 +1430,12 @@ export class Game {
       const at=outing.points[0], q=this.city.graph.locate(at.x,at.z,at.h);
       this.placeCar(q.path,q.s,q.path.laneOf(q.d),0);
       this.outing = new ActivityRun(outing,this.boardNow());
+    }
+    // the menu's Cops & Robbers card: the Platinum Triangle's streets, in the middle of the arena
+    const tagStart = mode === 'free' && opts.tag && this.city && !outing;
+    if (tagStart && this.city) {
+      const q = this.city.graph.locate(ARENA_START.x, ARENA_START.z, ARENA_START.h);
+      this.placeCar(q.path, q.s, q.path.laneOf(q.d), 0);
     }
     this.streetChase = challenge && this.city ? new StreetChase(this.city, challenge) : undefined;
     const m = street ? street.path : exit ? exit.path : this.findMain(st.label);
@@ -1300,7 +1477,8 @@ export class Game {
     if (this.driving === FOUNDER_CAR) this.wakeFounder();          // the Founder Edition's lights wake on the line
     this.last = performance.now();
     const what = (mode === 'survival' ? 'Coast Patrol is on you: stay ahead' : 'Free Drive') + (hasRaceTune(this.driving) ? (mode === 'free' ? ' · Unleashed' : ' · race tune') : '');
-    if (outing) this.ev.toast(outing.points[0].label, 'info');
+    if (tagStart) { this.tagFirst = 0; this.startTag(); }
+    else if (outing) this.ev.toast(outing.points[0].label, 'info');
     else if (challenge) this.ev.toast(`Escape in ${challenge.metres} m · Braking assist at lights`, 'info');
     else if (this.ghostRun) this.ev.toast('Standing mile · Stay on I-405 North', 'info');
     else this.ev.toast(exit ? `${m.label} · your exit ahead: ${exit.text.join(' / ')}` : `${m.label} · ${what}`, 'info');
@@ -3190,6 +3368,11 @@ export class Game {
     if (IOS_APP) adHooks.frame?.(dt);  // the app build's billboards and their impression count (src/ads/billboards.ts)
     this.chevrons.update(this.path, this.phys.s, this.phys.d, this.route, !this.attract);
     this.pickups.frame(this.camera, 1 - this.env.daylight, this.held !== null, !this.attract && this.mode === 'survival');
+    if (this.tag) {
+      const u = this.tag.bot.unit, d = this.tag.rules.drop, live = !this.tag.result;
+      this.tagMarks.frame(this.camera, this.paused ? 0 : dt, u ? { x: u.x, y: u.y, z: u.z } : null, this.tag.rules.holder === 1,
+        live && d ? { x: d.x, y: this.tagDropY, z: d.z } : null, 1 - this.env.daylight);
+    }
     this.weatherTick(dt);
     this.realism(dt);
     this.env.follow(this.car.root.position, this.camera, this.time, this.paused ? 0 : dt, this.carVel.set(Math.sin(this.phys.psi) * this.phys.vx, 0, Math.cos(this.phys.psi) * this.phys.vx));
@@ -3738,6 +3921,7 @@ export class Game {
       }
       return;
     }
+    if (playing && this.tag) this.tagStep(dt);
     if (playing && this.outing) {
       const run=this.outing;
       if (!this.city || this.autoDrive) this.exitActivity();
@@ -4790,7 +4974,7 @@ export class Game {
   // on an unrouted exit and the title links still use automatic parking.
   private vr: Map<Path, VenueRamp> | null = null;
   private vramps() { return (this.vr ??= venueRamps(this.net)); }
-  private get venueAllowed() { return !this.outing && !this.attract && !this.over && this.mode === 'free'; }
+  private get venueAllowed() { return !this.outing && !this.tag && !this.attract && !this.over && this.mode === 'free'; }
   venueState: { vr: VenueRamp; phase: 'parked' | 'leaving' | 'foot' | 'returning' } | null = null;
   private foot: Mounted | null = null;
   private footHost: HTMLDivElement | null = null;
