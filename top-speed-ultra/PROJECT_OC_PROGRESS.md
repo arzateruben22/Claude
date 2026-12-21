@@ -15967,3 +15967,34 @@ last changes are drawn on its first frames and nothing after. Test: the cluster 
 `finally` (its assertion unchanged), so a failure there no longer cascades. Probe on the fix, 4 runs: draws change only on
 frame 1 of the pause (or not at all). tsc clean; build ok. `regression --only=phone` **41/41** (01:14 to 01:29 PT; started
 after 40 minutes of waiting for the machine, with other builders' tests still running).
+
+## 2026-12-21 ~2:20 AM PT · ChatGPT's 2026-12-20 evening pushes merged (branch claude/chatgpt-followup-2026-12-21, local)
+
+On top of the phone cluster fix (4e22220fa). Merged one at a time, by name from origin:
+
+- `codex/r8-cloud` 9c5a7593d, `r8-rewards` 5b6be6819, `r8-garage` 0359770c5, `r8-showcase` 5fe62f741: re-merges of
+  pursuit-one (6792731f6), no change to the tree; `r8-rewards` conflicted in HANDOFF only (their side empty there, ours kept).
+- `codex/r8-wardrobe` c83d25132: the regression "blocky arms" check now sets the Closer as the real driver
+  (`settings.driver='closer'`, `configureCar()`) before sampling his watch, and restores the settings and car in a `finally`.
+  The assertion is unchanged.
+- `codex/drive-lots` dcd97b488 (8129c63ea plus two evidence commits): nine conflicting files. Our side already had almost
+  all of 8129c63ea, line for line (ChatGPT's own note: #54 already adapts the same archived fixes 0012, 0017-0020, 0024-0026).
+  Kept ours everywhere both do the same, and every one of our measured fixes (630f675ca, 373ff4161, b3eab6ee7, 04ed7aba6,
+  950c3eb92, fdfce8bc7, 3b80e7ff1). Taken from theirs: `disposeTree` puts the drive's listeners back in a `finally`
+  (embed.ts); at V&V the render guard's read still waits during the step but a flagged problem (shader, target, context) is
+  acted on (sportsbar main.ts); `tests/anaheim-park.mjs` reports `maxRead` (the test's own pixel read) as a diagnostic.
+  ChatGPT's test changes to anaheim-park: per-tick script time (ours already had it) and read time recorded, and braking
+  to under 1 m/s before the Park tap (ours already had it). No limit raised, no assertion dropped, nothing subtracted from
+  the raw gap. HANDOFF: their Dec 20 Codex update and our Dec 16 checkpoint both kept; their PROGRESS entry is at the top.
+- Not reverted: `git diff 4e22220fa` over `Physics.ts` and `tests/max-heat-bench.mjs` is empty (LINE g 0.15, road 0, s0 0.02,
+  s1 0.12). The only code and test changes from all six merges are embed.ts (+try/finally), sportsbar main.ts (guard),
+  anaheim-park.mjs (maxRead) and regression.mjs (the wardrobe fixture).
+
+QC on head 4898691e4's build (one browser test at a time; the machine count was 1, then 0):
+tsc clean; `npm run build` ok (14,869,883 bytes); both walking pages built; `tests/venue-warmup.mjs` 12/12;
+`max-heat-bench --check` 414/414; `regression --only=boot,venues,venues-trips,phone` **92/92** (01:35 to 02:04 PT);
+`tests/transitions.mjs` (Low retro 375) PASS; `tests/anaheim-park.mjs --staged` (Low retro 375) exit 1 on the known raw
+display gap. Script per tick (ms), taproom out/back, bar out/back: **90.6, 73.4, 65, 45.5** (last entry's Low 375: 84.9,
+68.2, 57.6, 40.0); raw gap 1450, 350, 1133.3, 316.7 (was 1316.6, 300.1, 1016.7, 283.3); the new maxRead 1349.9, 274.5,
+1060.3, 261: nearly all of each gap is the test's own readback. 5 to 8 ms more script per tick, inside the 30 to 60 ms
+run-to-run spread logged before; no code on that path changed. Only Low 375 was run, not HD, Ultra or wide.

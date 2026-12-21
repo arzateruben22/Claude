@@ -37,7 +37,7 @@ stopped mid-work and checkpointed; their commits (as patches, no images) and the
 
 Also still paused from the morning: the house, the V&V lot, the Fable queue (resets Sun Dec 20 ~2 PM PT).
 
-## ChatGPT's nine open PRs (round 8 #48-#52, one drive #53-#56) · owner 2026-12-16 ~5:05 PM PT · PAUSED (~8:36 PM PT)
+## ChatGPT's nine open PRs (round 8 #48-#52, one drive #53-#56) · owner 2026-12-16 ~5:05 PM PT · MERGED (v84; Dec 20 follow-ups on chatgpt-followup-2026-12-21)
 
 - **Asked:** "Incorporate what you could from my ChatGPT as my usage ran out". ChatGPT's last status: "Remaining:
   Ultra's final venue checks, frame-time failures on the software renderer, and physical iPhone verification."
@@ -68,6 +68,17 @@ Also still paused from the morning: the house, the V&V lot, the Fable queue (res
   (3) Lot 57 still links one shadow program 4 s after stepping out (an instanced, mapped, flipped caster that
   appears later; no long frame). (4) First draws compile pipelines on any GPU; nothing draws ahead while parked,
   because a draw needs its maps uploaded and the memory rule forbids that.
+- **Merged into `claude/pursuit-one` as v84** (2026-12-20 ~11:46 PM PT).
+- **ChatGPT's 2026-12-20 evening pushes, merged** (Mon 2026-12-21 ~2:20 AM PT, local `claude/chatgpt-followup-2026-12-21`,
+  not pushed, not yet merged into `claude/pursuit-one`): `codex/r8-cloud`, `r8-rewards`, `r8-garage`, `r8-showcase`
+  were re-merges of pursuit-one (no tree change; the handoff conflict kept ours); `r8-wardrobe` adds the blocky-arms
+  watch fixture fix (c83d25132: the check configures the Closer as the real driver and restores the settings in a
+  `finally`; assertion unchanged). `codex/drive-lots` (8129c63ea plus evidence): our side already had nearly all of it
+  (#54 carried the same archived fixes: Park at walking speed, the drive's retained programs, staged casters and
+  first-use reads); taken from it: the listeners go back on in a `finally` (embed.ts), the V&V guard still acts on a
+  flagged problem during the step (only the read waits), and anaheim-park reports `maxRead` as a diagnostic (no limit
+  or assertion changed). Physics LINE values and max-heat-bench untouched. QC in PROGRESS (2026-12-21 ~2:20 AM PT).
+  All nine PRs and their follow-ups are now in; nothing of ChatGPT's is left unmerged.
 
 ## Container restarts · 2026-12-16 ~4:05 and ~4:57 PM PT
 
