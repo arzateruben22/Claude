@@ -16173,3 +16173,15 @@ display gap. Script per tick (ms), taproom out/back, bar out/back: **90.6, 73.4,
 68.2, 57.6, 40.0); raw gap 1450, 350, 1133.3, 316.7 (was 1316.6, 300.1, 1016.7, 283.3); the new maxRead 1349.9, 274.5,
 1060.3, 261: nearly all of each gap is the test's own readback. 5 to 8 ms more script per tick, inside the 30 to 60 ms
 run-to-run spread logged before; no code on that path changed. Only Low 375 was run, not HD, Ultra or wide.
+
+## 2026-12-21 ~2:56 AM PT · v87 live: the paused-console redraw fixed, ChatGPT's 2026-12-20 pushes merged
+
+Merged `claude/chatgpt-followup-2026-12-21` (head afa24d50b; its two entries above hold the cause, the fix and the merge detail)
+into `claude/pursuit-one` (bb9735d94).
+
+- The three phone failures open since v84 are closed: one real fault (the OC Hypercar console sampled its speed graph by the
+  wall clock after a pause) and two knock-on Go to timeouts (the failed check left the drive paused).
+- Checks on the merged build (v86 + this): tsc clean; build ok (14.90 MB) plus both walking pages;
+  regression boot,pursuit,venues,phone 109/109; transitions PASS; anaheim-neon PASS; vv-title all passed. Headless only.
+  Not run on this build: anaheim-park (known raw display gap), modes, store, the full suite.
+- Main link 1797850564-e5d5 (seq 86); V&V direct 1797850567-2fe1 (seq 38).
