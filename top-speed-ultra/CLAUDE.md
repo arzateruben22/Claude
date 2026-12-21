@@ -44,6 +44,13 @@ here, then read:
       Chad Pack (the Chad & Chadaline Pack until 2026-12-07; 2026-12-01, "yes get the OC hypercar speed"). Each is faster than any earnable car in
       Free Drive only (no clock, no rivals; Unleashed runs rank on their own board) and runs a race tune at or under
       the Tempesta in every scored mode. Nothing else sold changes how a car drives.
+    - A third exception, the owner's, dated 2026-12-20 (the Sunday list; his words 2026-12-17 ~7:41 PM PT, "Yea let's
+      go the middle route then like you suggested", `owner-refs/DECISIONS.md`), bounded to this one car: the
+      Tempesta, the fastest earnable car, drops from After Hours Cases at Epic (tier 3 of 4), and any gems, bought or
+      earned, open those cases. Every player gets it free through play: its own guarantee counter lands it by case 4
+      (`TEMPESTA` in `src/ultra/rules.ts`), reachable on earned cases alone, so paying only skips the wait. Credits no
+      longer buy it; owners keep theirs. It is never sold directly. Nothing else about power changes: no other car or
+      boost comes from a case, and the two-tune rule still measures the paid cars against the Tempesta.
   - Never sell credits. Credits are earned by driving only.
   - Gems and cases (owner, 2026-12-16; replaces "no random paid rewards (no loot boxes), no premium currency"; ~1:12 PM
     PT, "the whole point of a game is to be profitable"): Ultra Gems are the one premium currency, for cosmetics and
@@ -51,7 +58,10 @@ here, then read:
     completion, themes and After Hours Cases (the house's crates are the same cases); never power, never credits
     (cash), never better odds on a case. Bought and earned cases share one odds table and one guarantee counter. Before
     every case purchase and open: the exact odds, the guarantee counters, the real-money cost and the most it can take
-    to reach the next guarantee (App Store 3.1.1). Every case item is also buyable directly. Prizes are never gems or
+    to reach the next guarantee (App Store 3.1.1). Every case item is also buyable directly, except the Tempesta, the
+    one case item never sold directly for money, gems or credits (the owner's stated exception, 2026-12-20; its odds,
+    its counter, the real-money cost and the most it can take to its case-4 guarantee are shown before every case
+    purchase and open, and players who can't buy cases reach it on earned cases alone). Prizes are never gems or
     anything cashable, tradeable or giftable. Paid cases 18+ (younger players earn cases free) and off in Belgium. The
     Ultra Pass is a one-time cosmetic season pass. A one-time starter pack and the OC Ultra Club ($4.99 a month,
     auto-renewing; owner ~1:20 PM PT) are allowed. Gems through Apple in-app purchase in the iPhone app, and real

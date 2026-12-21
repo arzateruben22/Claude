@@ -94,6 +94,10 @@ The store's rule "never sell a faster-than-earnable car" now holds for the OC Hy
   and turns live mode on. We sell cosmetics, expansions and support. We never sell power (one exception, the owner's:
   the OC Hypercar Founder Edition, faster in Free Drive only; rule 3a), never sell credits, never sell random
   rewards, and have no premium currency. Everything the game has today stays free.
+  **Since 2026-12-16 (owner):** Ultra Gems and After Hours Cases replace "no random paid rewards, no premium currency"
+  (`CLAUDE.md` "Gems and cases"). **Since 2026-12-20 (owner, the middle route):** a third, bounded exception to "never
+  sell power": the Tempesta drops only from After Hours Cases, which any gems open, with a free guarantee by case 4
+  (rule 3b, and "The Tempesta from cases" below).
 - **The launch catalog (first 90 days).** A Founder Pack ($10, sold only until December 31, 2026). Two paint packs
   ($3 each). A wheel set for each of the four cars ($3 each). Three driver style sets ($3 each). A pay-what-you-want
   "Fuel the build" tip (from $2). That's 11 items. A livery pack ($5) is in the catalog but can't be sold until the
@@ -187,12 +191,29 @@ The game's old rule was "no real money anywhere". The owner decided on 2026-10-1
    So the no-pay-to-win rule holds in Speed Survival, Races and Time Trial, and the one board an Unleashed run can reach
    (Free Drive's, on your own device, and from 2026-11-18 the separate Hypercar Unleashed board) says which runs were Unleashed. The car is sold only once both tunes, the
    earnings cap, the marking and the physics test are in the game (`available: false` until then).
+   **3b. The Tempesta from cases (the owner's third exception, dated 2026-12-20; his words 2026-12-17).** "Make the
+   tempesta only unlock-able by loot now instead of miles, and make it rarity level 3/4" (~6:25 PM PT); then "Let's
+   make it where you can open cases by earning gems through the game but that car is only unlock able by cases which
+   you can earn through gems" (~6:36 PM PT); then, choosing the middle route, "Yea let's go the middle route then like
+   you suggested" (~7:41 PM PT; `owner-refs/DECISIONS.md`). Bounded to this one car:
+   - The Tempesta, the fastest earnable car, comes only from After Hours Cases, at Epic (tier 3 of 4). Any gems,
+     bought or earned, open the case that can drop it; bought and earned cases share one odds table and one counter.
+   - Every player is guaranteed it free through play: its own counter lands it by **case 4**, earned cases included.
+     Players who can't buy cases (under 18, Belgium, closed checkout) reach the same case 4 on earned cases alone.
+   - It is **not buyable directly** for money, gems, Style Credits or cash: the owner's one stated exception to
+     "every case item is also buyable directly". Credits no longer buy it; owners keep theirs.
+   - Before every case purchase and open: its exact odds, its counter, the real-money cost and the most it can take
+     to reach the guarantee.
+   - Nothing else about power changes. The two-tune rule (3a) still measures the paid cars' race tunes against the
+     Tempesta.
 4. **Never sell credits.** OC Credits are earned by driving only. There are no credit packs, no doublers, and no
    club bonus. This also keeps the store out of Stripe's rules on virtual currency and stored value
    ([Stripe restricted businesses][s-restricted]).
 5. **No random paid rewards.** No loot boxes, mystery packs or gacha. You see the exact item, on your own car,
    before you pay.
+   *(Replaced by the owner on 2026-12-16 for gems and cases: `CLAUDE.md` "Gems and cases" holds the current rule.)*
 6. **No premium currency.** Prices are in dollars and cents. One price per item. No "gems".
+   *(Replaced by the owner on 2026-12-16: Ultra Gems are the one premium currency; `CLAUDE.md` "Gems and cases".)*
 7. **Everything the game has today stays free** (§2).
 8. **Ads, the owner's way (2026-12-09; was "no ads at launch").** iPhone app only: billboards in Free Drive, an
    opt-in rewarded continue in Pursuit (off the leaderboard), "Remove ads" to buy, no pop-ups. See `PROJECT_OC_ADS.md`.
@@ -200,6 +221,44 @@ The game's old rule was "no real money anywhere". The owner decided on 2026-10-1
 This rule is now in `CLAUDE.md`, except rule 3a: its "Never sell power" line doesn't name the two-tune exception
 yet (§11). Until the owner makes that edit, public copy says "never pay-to-win" and names the exception wherever it
 would otherwise say "never power".
+
+### The Tempesta from cases (built 2026-12-21; rule 3b)
+
+The numbers (`TEMPESTA` and `GUARANTEE` in `src/ultra/rules.ts`; tests in `tests/tempesta-cases.mjs`):
+
+- **Odds on a case, nothing owned yet** (one table for bought and earned cases; odds never change with spending):
+
+  | Tier | Chance | Items (each) |
+  | --- | --- | --- |
+  | Common (1 of 4) | 60% | Coastal plate frame 30%, Coastline 30% |
+  | Rare (2 of 4) | 30% | Pacific Tide 15%, Nightwave 15% |
+  | Epic (3 of 4) | 9% | Prism lighting 3%, Prism Street 3%, **Tempesta 3%** |
+  | Ultra (4 of 4) | 1% | Aurora 0.5%, Black Crown 0.5% |
+
+  An item you own drops out and its share goes to the rest of its tier (all owned: that tier's Style Credits). On the
+  Epic guarantee (8th case) Epic is 99% and the Tempesta 33%. After 12 misses Ultra is 10% (Common 51%).
+- **The Tempesta's guarantee: case 4.** Its counter counts every case opened without it, bought or earned; on the open
+  that would make it 4, the case is the Tempesta (100%). If the Ultra guarantee (24) would land on that same open, the
+  Tempesta comes one case earlier, so both promises hold. Once owned (from a case, or from before the change) the counter
+  stops and the Tempesta can never come again as the guaranteed item; a later Epic draw converts like any owned item.
+  The chance it comes before the guarantee from fresh: 1 − 0.97³ ≈ 8.7%.
+- **Why 4: about 10 hours of normal play, from the real earn rates in the code.**
+  - Earned cases: weekly goals 3 and 6 each give a case (`rules.ts` `progress()`, `current.length===3 || 6`): **2 a
+    week**, for everyone, whatever their age or country (opening an earned case needs no purchase).
+  - Earned gems: 100 at the first active mile, 50 at mile 50, 100 at mile 100 (one time, `events.ts`); 15 a week for
+    three active miles; 25 a week at goal 5; 5 a day for all three daily challenges. A case is 150 gems
+    (`CASE_PRICES`).
+  - Normal driving is about 100 active miles an hour (the Founders' Road estimate above: 500 points, about 5 hours),
+    so the one-time 250 gems come in the first hour or so. Six weekly goals take about an hour.
+  - **Every player, earned cases alone:** 2 a week, so case 4 in the second Pacific week. Ten hours over two weeks
+    (5 a week) is plenty: about an hour of goals each week. This is the path for players under 18 and in Belgium,
+    who can't buy cases at all, and it reaches the same case 4.
+  - **A US adult also spending earned gems:** week 1 gives 2 earned cases and 250 + 15 + 25 = 290 gems (one more case,
+    3 in all; with the daily three done on two days, 300 gems and 4 cases in week 1). Case 4 lands by early week 2 at
+    the latest.
+- **The most it can take, paying:** 4 cases × 150 gems = 600 gems (≈$6.00 at 1¢ a gem); from an empty wallet the
+  smallest single pack that covers it is 1,100 gems for $9.99. Fewer with cases in stock. The Rewards screen works it
+  out for each player and shows it before every case purchase and open, with the odds and the counter.
 
 ## 2. What stays free
 
