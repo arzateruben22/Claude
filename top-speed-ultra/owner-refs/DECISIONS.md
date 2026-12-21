@@ -1562,6 +1562,9 @@ Owner, after driving v82: "Driving physics seems to be off - it seems to bE auto
 ### 2026-12-21 ~6:30 AM PT: third neon pass approved
 Asked whether to start a third neon pass (modelled shopfronts, street life, daytime look), the owner answered: "Yes closer to my reference". So pass 3 starts: modelled street-level detail (awnings, ledges, pipes, signs standing off the wall), street life, a sharper wet-street mirror, a real day look, better trees. Built on Opus (the "rest of the list on Opus" rule); Fable only judges the pictures against the reference.
 
+### 2026-12-21 ~6:50 AM PT: house branches pushed for ChatGPT
+Owner asked whether to give ChatGPT a prompt; offered the house and the V&V lot. Owner: "Yes push those house branches first". Pushed `claude/house-core-2026-12-16`, `-venue-`, `-ui-`, `-cards-a-`, `-cards-b-` (all paused Dec 16; venue and ui are unreviewed WIP; the design `PROJECT_OC_HOUSE.md` predates the one-economy decision and must be revised to After Hours Cases and Ultra Gems). `claude/vv-lot-2026-12-16` stays local (not asked).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
