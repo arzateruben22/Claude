@@ -1,0 +1,35 @@
+file top-speed-ultra.html: 13.8 MB
+  audio/mp4: 3 files, 5.6 MB as base64 (4.2 MB decoded)
+  image/webp: 19 files, 1 MB as base64 (0.7 MB decoded)
+  font/woff2: 12 files, 0.2 MB as base64 (0.2 MB decoded)
+  image/png: 1 files, 0 MB as base64 (0 MB decoded)
+  code and styles (everything else): 6.9 MB
+
+boot to the menu: 12 s here (software rendering on a shared machine: not a phone's time)
+
+at the menu (graphics low retro, pixel ratio 2, drawing buffer 786 x 1704)
+  JS heap after GC: 99 MB used (167.5 MB reserved)
+  decoded audio: 0 buffers, 0 s, 0 MB
+  three.js: 326 geometries, 70 textures, 402 draw calls, 556k triangles
+  GPU (model): 102 MB (textures 67.5, buffers 12.1, render targets 7, drawing buffer 15.3); peak 115.2 MB
+    tex 768x1024 881a ×2 = 12 MB
+    tex 512x512 8c43 mips ×8 = 10.7 MB
+    tex 786x1704 881a ×1 = 10.2 MB
+    tex 1024x128 8c43 mips ×9 = 6 MB
+    tex 512x1024 8c43 mips ×2 = 5.3 MB
+    tex 786x1704 81a6 mips ×1 = 5.1 MB
+
+in a Pursuit run, music playing (graphics low retro, pixel ratio 2, drawing buffer 786 x 1704)
+  JS heap after GC: 176.5 MB used (244 MB reserved)
+  decoded audio: 3 buffers, 357 s, 87.2 MB
+  three.js: 504 geometries, 100 textures, 379 draw calls, 809k triangles
+  GPU (model): 119.3 MB (textures 81.1, buffers 15.9, render targets 7, drawing buffer 15.3); peak 130 MB
+    tex 768x1024 881a ×2 = 12 MB
+    tex 512x512 8c43 mips ×8 = 10.7 MB
+    tex 786x1704 881a ×1 = 10.2 MB
+    tex 1024x128 8c43 mips ×15 = 10 MB
+    tex 512x1024 8c43 mips ×2 = 5.3 MB
+    tex 786x1704 81a6 mips ×1 = 5.1 MB
+
+Pursuit adds: JS heap 77.5 MB, decoded audio 87.2 MB, GPU (model) 17.3 MB
+no page errors

@@ -1,0 +1,17 @@
+Tile windows 687 {
+  x: -6766.3568189308835,
+  z: -8844.462973167421,
+  i: -43,
+  j: -56,
+  id: 755,
+  label: 'East Gene Autry Way',
+  margin: 44.462973167421296,
+  s: 412,
+  bytes: 5052294
+}
+{"bytes":125506310,"bufferBytes":13914730,"peakBytes":136279658,"tex":84.1,"rb":7,"buf":13.3,"fb":15.3,"total":119.7,"peak":130,"peakAt":"bufferData","nTex":100,"nRb":2,"nBuf":987,"lost":0,"quality":"low","style":"retro","i":-43,"j":-56,"tiles":25,"menu":false,"cars":14,"ratio":2}
+{"bytes":258104120,"bufferBytes":20164258,"peakBytes":258104120,"tex":159.7,"rb":58.6,"buf":19.2,"fb":8.6,"total":246.1,"peak":246.1,"peakAt":"bufferData","nTex":137,"nRb":12,"nBuf":1096,"lost":0,"quality":"ultra","style":"standard","i":-43,"j":-56,"tiles":25,"menu":false,"cars":14,"ratio":1.5}
+{"bytes":128730822,"bufferBytes":16265450,"peakBytes":258104120,"tex":84.9,"rb":7,"buf":15.5,"fb":15.3,"total":122.8,"peak":246.1,"peakAt":"reset","nTex":88,"nRb":2,"nBuf":957,"lost":0,"quality":"low","style":"retro","i":-43,"j":-56,"tiles":25,"menu":false,"cars":14,"ratio":2}
+{"bytes":258197184,"bufferBytes":20257322,"peakBytes":258197184,"tex":159.7,"rb":58.6,"buf":19.3,"fb":8.6,"total":246.2,"peak":246.2,"peakAt":"bufferData","nTex":137,"nRb":12,"nBuf":1114,"lost":0,"quality":"ultra","style":"standard","i":-43,"j":-56,"tiles":25,"menu":false,"cars":14,"ratio":1.5}
+{"bytes":128823886,"bufferBytes":16358514,"peakBytes":258197184,"tex":84.9,"rb":7,"buf":15.6,"fb":15.3,"total":122.9,"peak":246.2,"peakAt":"reset","nTex":88,"nRb":2,"nBuf":975,"lost":0,"quality":"low","style":"retro","i":-43,"j":-56,"tiles":25,"menu":false,"cars":14,"ratio":2}
+PASS Anaheim preset switch and recovery

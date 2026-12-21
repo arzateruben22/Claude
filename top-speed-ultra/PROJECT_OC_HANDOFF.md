@@ -85,7 +85,7 @@ already merged) to free 1.5 GB.
   in the same worktree). Part B after futuristic Anaheim and the ChatGPT integration are live. Scratchpad frames can be
   wiped; the plan and tools are committed on the branch.
 
-## Anaheim neon pass 2 · owner 2026-12-20 · BUILT on a local branch, not reviewed, not merged, not live
+## Anaheim neon pass 2 · owner 2026-12-20 · BUILT, reviewed (5.5/10) and repaired once on a local branch; not merged, not live
 
 - **Asked:** "we need those neon buildings more HD and more GOATED ... every part of someone driving should feel like
   wtf is this that im witnessing live in 4k and be amazed by the driving and personal experience of cruising through
@@ -97,11 +97,17 @@ already merged) to free 1.5 GB.
   more of them, the wet street's planar mirror (composer presets), facade detail and lit rooms, set pieces (arches,
   swallows, the Katella ribbon mile, ballpark halo, beams). Tests and numbers: PROGRESS (2026-12-20) and
   `control/gfx/anaheim-neon2/README.md`; frames in `control/gfx/anaheim-neon2/final/`, sheets in `compare/`.
-- **Left:** one review and at most one repair; then merge onto `claude/pursuit-one`, QC, both links. Known weak:
-  the day look; Retro (far ribbon aliases, triangles +8 to 10 %, over the brief's 8 %); the swallows from the driver's
-  eye; no phone frames, 4K crops or motion burst; reduced motion checked by its term only; nothing measured on a real
-  phone (the mirror's cost above all). Cut from the brief: the facade kit atlas, the emblem and car holograms, steam,
-  motes, crossing lights, lit shelters, lamp cones, a separate governor rung for the mirror.
+- **Review and repair (2026-12-21 ~12:35 AM PT):** one round after the art director's 5.5 of 10. Night road one dark
+  wet surface; mirror with mips, 4 calls, capped on phone; two big holograms (the azahar over the Harbor and Katella
+  plaza, a great swallow over Lincoln), thicker arches, steam, haze, bloom; tower faces and far ring redone; neon on
+  at dusk; Retro triangles now inside +8 %. All listed tests pass (render 33 of 34 and progress 105 of 106 are the
+  known ones). README "Review and repair" has the table, numbers and frames (`final/`, `compare/repair-*.jpg`).
+- **Left:** the merge onto `claude/pursuit-one`, QC, both links (no second repair round under the lean rules).
+  Still weak, for the owner to weigh before it ships: street-level buildings are flat boxes with drawn detail (no
+  geometry kit); no street life (walkers, shelters); day is plain and shows road-end patches on Lincoln; the mirror
+  is half resolution, grainy on phone, lights only, no governor rung of its own, never measured on a real phone;
+  Retro holograms are thin scribbles and a pale streak sits on the car roof in the Retro plaza frame (not traced);
+  phone Ultra uses the small sign field.
 
 ## Futuristic cyberpunk Anaheim · owner 2026-12-16 ~3:17 PM PT · LIVE v80 (2026-12-20 ~4:28 PM PT; QC in PROGRESS)
 

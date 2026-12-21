@@ -87,6 +87,99 @@ All in headless Chromium on SwiftShader (software rendering): no frame rate here
   and is the first thing the frame governor drops.
 - **Reduced motion** is checked by the term, not by the picture.
 
+## Review and repair (2026-12-20 late, into 2026-12-21 ~12:30 AM PT)
+
+The art director scored the first build 5.5 of 10 and listed nine must-fixes. One repair round; the sections above
+describe the build before it and are kept as the record. Commits ad74b2342, 4e2bb5cd0, ef242cc96, f51371cc7 and the
+one that adds this section.
+
+### What changed, by the review's list
+
+| # | Review | What was done | Where |
+| --- | --- | --- | --- |
+| 1 | The road changes colour street to street and stays pale under the lamps | At night with wet streets every paved surface is pressed to one dark wet tone; lamp pools are a small warm core; grass, planters and pale walls are pressed dark too; a slow teal and magenta drift lies on the wet ground; a red pool under the car's tail lamps. A 0.5 m gap between road ends at T junctions (the green sliver on Lincoln) is closed with patch quads. | `StreetMesh.ts`, `Game.ts` (`urbanCar`) |
+| 2 | The mirror is blocky and noisy | The mirror target has mip levels; the ground reads it with seven jittered taps up the image from the blurred levels, each tap clipped so one hot texel cannot sparkle; softer puddle edges; rain widens and brightens it. The far ring is out of the mirror (it showed upside-down slabs under buildings that hide it): 4 draw calls, not 5. On a phone the target is capped at 512 wide (295x639 measured at 393x852, ratio 3). | `Mirror.ts`, `StreetMesh.ts`, `District.ts` |
+| 3 | Street-level buildings are flat | Pools of sign light on the walls every 14 m with relief; the tree uplight is on trunks and the underside of the leaves only. **No modelled facade depth was added** (see below). | `StreetMesh.ts` |
+| 4 | Nothing overhead | Two holograms you drive at: the azahar (an orange blossom of light, 150 m across, over the Harbor and Katella plaza) and a great swallow over Lincoln (140 m), both drawn as sheets with scan lines; the arches are three times thicker with a sheath; five steady light cones; the ballpark halo is thicker. | `CityFx.ts` (`HOLOGRAMS`) |
+| 5 | Tower faces and the far ring | Towers: windows lit in runs of two to four bays, dark plant floors, room detail under 300 m, slab lines, fins, a crown wash, video faces on one tower in five. The ring: darker and hazed at night with sparse window dots and fog at its foot. | `Skyline.ts` |
+| 6 | Atmosphere | Steam vents along Lincoln and Katella; lower, denser street haze; Ultra's bloom rises by 0.17 and its radius by 0.20 inside the district; the wet glow drift. | `CityFx.ts`, `Skyline.ts`, `Game.ts` |
+| 7 | Street life | **Not done.** No walkers, no lit shelters, no extra traffic. |  |
+| 8 | Phone proof | Seven frames at 393x852, ratio 3 (`final/phone-*.jpg`, sheet `compare/repair-phone.jpg`), with stats. Still headless software rendering, not a phone. |  |
+| 9 | Day and dusk | Dusk: the neon and the holograms now come on while the sky still has colour (the dusk curve starts at 0.87 daylight). Day: the towers have bluer glass and less haze; **the street by day is otherwise unchanged and still plain.** | `Game.ts`, `Skyline.ts` |
+
+Cheap should-fixes taken: no business name repeats within 150 m in a tile (`spreadNames`, checked by the test);
+Retro's wet reflection is dithered columns of sign colour instead of a smear; the sign streaks under the mirror are
+wavy and soft; `shoot.mjs` records mirror, atlas, dropped quads, governor and preset with every frame.
+
+### Numbers after the repair (1080p night, headless software rendering)
+
+| | START (v80) | Before repair | After repair | Limit |
+| --- | --- | --- | --- | --- |
+| Draw calls, Ultra (Lincoln, Harbor, ballpark, side street) | 311, 312, 314, 307 | 320, 321, 323, 316 | 319, 320, 322, 316 | + 12: pass (+8, +9) |
+| Triangles, Ultra (same four) | 644k, 649k, 680k, 656k | 715k, 697k, 729k, 703k | 718k, 700k, 732k, 708k | +11.4, +7.7, +7.5, +8.0 % |
+| Draw calls, Retro | 169, 170, 173, 169 | 173, 174, 177, 172 | 173, 174, 177, 173 | + 12: pass (+4) |
+| Triangles, Retro | 252k, 242k, 264k, 252k | 275k, 266k, 288k, 271k | 270k, 261k, 284k, 269k | + 8 %: **pass now** (+7.3, +7.9, +7.4, +7.0 %) |
+| New spots, Ultra: plaza, plaza east, Katella ribbon | | | 313 / 704k, 351 / 752k, 322 / 715k | (no START twin) |
+| GPU (model), Ultra; Retro (MB) | 625.5; 193 | 635.5; 192 | 636 to 637; 191 to 193 | |
+| The mirror | none | 5 calls, 960x540 at 1080p | 4 calls, 960x540 with mips at 1080p (24,909 triangles) | |
+| `anaheim-budget` day: Retro Low, Ultra (MB) | 120.5, 244.2 | 119.3, 243.0 | 119.5, 243.3 | START + 6; 262: pass |
+| `anaheim-budget --night`: Retro Low, Ultra, Retro after Ultra | 120.6, 244.3, 123.6 | 119.4, 245.4, 122.5 | 119.7, 246.1, 122.8 | pass |
+| `anaheim-overlap-budget`: Retro Low, Ultra peak | 121.2, 308.3 | 120.1, 307.1 | 120.3, 307.4 | 330: pass |
+| `phone-budget`: menu, Pursuit (MB; peak) | 102.1, 119.3; 115.2, 130.0 | same | 102.0, 119.3; 115.2, 130.0 | same |
+| Phone frames (393x852 x3), Ultra: calls, triangles, GPU (MB) | | | 303 to 314; 704k to 708k; 312 to 313 (mirror 295x639, small sign field) | |
+| Phone frames, Retro Low | | | 161 to 172; 244k to 268k; 119 to 120 | |
+| Sign, pool and streak quads dropped (every frame) | | | 0 | |
+| `stream()` whole window, median ms (Ultra; Retro) | 41.3 | 45.7; 45.1 | 43.4; 38.8 | 1.25x: pass |
+| Picture, Lincoln night Ultra 1280x720: chroma; bright pixels | 20.1; 1.7 % | 53.2; 4.8 % | 55.0; 5.1 % | |
+
+### Tests on the repaired build (logs `logs/repair-*.log`)
+
+- `tsc`, `npm run build`: pass (5,601 KB js).
+- Node: `anaheim-neon2` pass (219 towers; 14,005 signs; densities unchanged; most sign quads in a window 1,394 of
+  1,600, streaks 710, pools 94; name pairs within 150 m in a tile: 0; holograms clear the road); `anaheim-art`,
+  `anaheim-depth` pass; `progress` 105 of 106 (the known one).
+- Browser: `anaheim-neon` pass; `anaheim-budget` day and `--night` pass; `anaheim-overlap-budget` pass;
+  `phone-budget` no page errors, numbers above; `anaheim-park` pass (no blackout, fade or surface change at Lot 57 and
+  Vega & Vinnie's); `transitions` pass; `anaheim-spectacle` pass (run without a START build: the START numbers are the
+  earlier ones); `regression --only=render` 33 of 34, the known "blocky arms ... no metal mesh".
+  `regression --only=phone` 40 of 40; `anaheim-park --staged` three runs, all pass (least contrast at Vega &
+  Vinnie's 15.9 and 16.7, 16.1 and 16.2, 14.8 and 13.2 against a floor of 8; the first build's one failure there did
+  not come back); `phone-budget` second run the same numbers.
+- Test changes, on the record: `anaheim-neon.mjs` expects the night streak at 0.85 on Retro and 0.85 x 0.55 on the
+  mirror presets; `anaheim-spectacle.mjs` holds the film grain at 0 for its motion pictures and now proves reduced
+  motion by the picture (still 0.177 against 0.173 with nothing moving; 2.74 with motion on); `anaheim-neon2.mjs` adds
+  the name-spacing, cap and hologram checks. The sign cap stays 1,600.
+
+### What is still weak, plainly
+
+- **Buildings at street level are still flat boxes with drawn detail.** No modelled awnings, ledges, pipes or
+  rooftop kit: the geometry kit was not built (Retro's triangle limit, and no time left to verify it). This was
+  must-fix 3 and it is only partly answered, with light.
+- **No street life** (must-fix 7): no walkers, shelters or extra traffic; the mirror still holds lights only, not
+  cars or storefronts.
+- **Day is still plain.** Towers in haze over v80's street; by day the road-end patches show as slightly different
+  rectangles of asphalt on Lincoln (`final/final-lincoln-day-ultra.jpg`).
+- **The mirror** is half resolution: tower reflections on wide junctions read as soft blocks
+  (`final-ballpark-night-ultra.jpg`), the far road under the azahar burns to white, and the jitter is visible as fine
+  grain, more so on the phone frames where the target is 295 wide. Its cost on a real phone is not measured, and it
+  still rides the governor's first step with the other extras (no rung of its own).
+- **The near road** in front of the car is a plain dark gradient: the reflections start about 15 m out.
+- **Side streets**: one side of `final-side-night-ultra.jpg` is still an empty dark lot.
+- **Retro**: the holograms are thin wire scribbles at Retro's resolution, and a pale streak sits on the car's roof
+  in the Retro plaza frames (`final-plaza-night-retro.jpg`, `phone-plaza-night-retro.jpg`); not traced.
+- **Ultra triangles** on Lincoln are +11.4 % over v80 (the brief set no Ultra limit).
+- **Phone Ultra** uses the small sign field. No motion burst or 4K crops were shot.
+
+### Frames and sheets
+
+- `final/final-*.jpg`: 50 frames at 1920x1080, all reshot on the repaired build; `final/phone-*.jpg`: 7 at 1179x2556.
+  Stats: `final/final-stats.json`, `final/phone-stats.json`.
+- Look first: `final-plaza-night-ultra.jpg`, `final-plazaE-night-ultra.jpg`, `final-lincoln-night-ultra.jpg`,
+  `final-pieceD-night-ultra.jpg`, `final-lincoln-night-rain-ultra.jpg`, `final-plaza-dusk-ultra.jpg`.
+- `compare/repair-01.jpg`, `repair-02.jpg`: before the repair against after. `compare/repair-plaza.jpg`: the new
+  plaza spots. `compare/repair-phone.jpg`: the phone frames. `compare/compare-0N.jpg`, `crop-0N.jpg`: START against
+  final, rebuilt.
+
 ## How it was run
 
 Two other builders' browser tests shared the machine. Before every browser run a wrapper waited until fewer than two

@@ -4,6 +4,22 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## Anaheim neon pass 2, review and repair · 2026-12-21 ~12:35 AM PT · `claude/anaheim-neon2-2026-12-20` (local, not pushed, not merged)
+
+- One repair round after the art director's review (5.5 of 10). What changed, the table of numbers and what is still
+  weak: `control/gfx/anaheim-neon2/README.md`, "Review and repair". Frames reshot: 50 at 1080p and 7 phone
+  (393x852, ratio 3) in `control/gfx/anaheim-neon2/final/`; sheets `compare/repair-*.jpg`.
+- Run on the repaired build (logs `control/gfx/anaheim-neon2/logs/repair-*.log`): tsc and build pass; node
+  `anaheim-neon2`, `anaheim-art`, `anaheim-depth` pass, `progress` 105 of 106 (known); browser `anaheim-neon`,
+  `anaheim-budget` (day 119.5 and 243.3 MB; night 119.7, 246.1, 122.8), `anaheim-overlap-budget` (120.3, 307.4),
+  `phone-budget` twice (102.0 and 119.3 MB, peaks 115.2 and 130.0), `anaheim-park`, `anaheim-park --staged` three
+  times, `transitions`, `anaheim-spectacle`: pass; `regression --only=render` 33 of 34 (known "blocky arms ... no
+  metal mesh"), `--only=phone` 40 of 40.
+- 1080p night, four core spots: Ultra 319 to 322 draw calls (START 307 to 314), 700k to 732k triangles (+7.5 to
+  +11.4 %); Retro 173 to 177 calls, 261k to 284k triangles (+7.0 to +7.9 %, inside the brief's 8 % now). Mirror 4
+  calls. All in headless software rendering; nothing measured on a phone.
+- Not done and said so: modelled facade depth, street life, day polish, a governor rung for the mirror.
+
 ## Anaheim neon pass 2 · 2026-12-20 ~9:25 PM PT · `claude/anaheim-neon2-2026-12-20` (local, not pushed, not merged)
 
 Owner, on v80: "we need those neon buildings more HD and more GOATED ... every part of someone driving should feel
