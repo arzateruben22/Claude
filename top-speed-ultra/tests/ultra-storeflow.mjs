@@ -1,14 +1,22 @@
 // Isolate the real React shop and wallet. No payment provider or renderer.
 import {build} from 'esbuild';
+import {globSync,readFileSync} from 'node:fs';
 import {venueBrowser} from './venue-browser.mjs';
 import assert from 'node:assert/strict';
+// The isolated browser bundle runs without Vite. Feed the real print SVGs
+// through the same path parser as its eager import.meta.glob.
+const files=globSync('src/game/house/art/*/*.svg');
+assert.equal(files.length,80);
+const prints=Object.fromEntries(files.map(file=>[file,readFileSync(file,'utf8')]));
 const {outputFiles}=await build({bundle:true,write:false,outdir:'unused',jsx:'automatic',
-  define:{'import.meta.env':'{}','process.env.NODE_ENV':'"production"'},
+  define:{'import.meta':'{"env":{}}','process.env.NODE_ENV':'"production"'},
   loader:{'.webp':'dataurl'},stdin:{resolveDir:process.cwd(),loader:'tsx',contents:`
     import {createRoot} from 'react-dom/client';
+    import {ART,artMap} from './src/ui/house/art';
     import {Rewards} from './src/ultra/Rewards';
     import {wallet,startWallet,recordAge,adFree} from './src/ultra/wallet';
     import {registerUltra} from './src/ultra/bridge';
+    Object.assign(ART,artMap(${JSON.stringify(prints)}));
     Date.now=()=>Date.parse('2026-12-16T18:30:00Z');
     registerUltra('wardrobe');registerUltra('garage');startWallet();
     Object.assign(window,{wallet,adFree,recordAge});
@@ -60,6 +68,12 @@ try{
         await pg.locator('[data-look=studio_'+id+']').click();
         await pg.waitForSelector('.ur-print-set');
         assert.equal(await pg.locator('.ur-print-set li').count(),n);
+        const art=pg.locator('.ur-print-set img');
+        assert.equal(await art.count(),n);
+        assert.ok(await art.evaluateAll(async imgs=>{
+          await Promise.all(imgs.map(img=>img.decode()));
+          return imgs.every(img=>img.naturalWidth>0&&img.naturalHeight>0);
+        }),'Every print in '+id+' decodes');
         const cost=await pg.getByRole('button',{name:/Get directly/}).textContent();
         assert.ok(cost.includes(price.toLocaleString('en-US')+' gems') && cost.includes('$'+(price/100).toFixed(2)),cost);
         await pg.locator('[data-ultra-back]').click();
