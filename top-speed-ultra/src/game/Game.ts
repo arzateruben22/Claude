@@ -4859,8 +4859,8 @@ export class Game {
     if (!vr || this.localVenue()?.venue !== vr.venue || this.venueState || !this.venueAllowed || this.paused || !this.parkSlow()) return false;
     const auto = this.autoDrive;
     this.rewardsDrive.park(!!this.city && this.manualPlay);
-    this.stopDriveSession();
     this.venueState = { vr, phase: 'parked' };
+    this.stopDriveSession();
     this.setRoute(null);
     this.input.clear();
     this.stopMile();
