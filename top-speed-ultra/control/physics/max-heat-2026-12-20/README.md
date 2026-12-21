@@ -641,7 +641,7 @@ inside the starting line):**
   - noisy thumb wanders 0.56 to 0.83 m;
   - 0.15 s key tap 0.09 to 0.12 m, 0.5 s hold 0.96 to 1.56 m, drift left 0 to 0.01 m/s;
   - hands-off 4 m/s tap: straight again, 2.5 to 4.5 m off line, no barrier;
-  - bot back in lane after a tap in 1.1 to 1.9 s;
+  - bot back in lane after the 4 m/s tap in 1.3 to 1.9 s;
   - braking 150 → 30 mph: 0.02 to 0.04° of yaw, 0.02 to 0.04 m sideways, 119 to 160 m;
   - full stick at 150 / 200 mph: Rossini GT 1.10 / 1.15 g, Folata 1.15 / 1.24, Tempesta 1.26 / 1.37, Vela E
     1.06 / 1.09, Unleashed Hypercar 1.49 / 1.49, Unleashed Rovente 1.45 / 1.48; slip 1.7 to 2.3°;
