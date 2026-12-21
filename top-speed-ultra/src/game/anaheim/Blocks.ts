@@ -296,8 +296,10 @@ export function palm(b:Batch,x:number,z:number,h:number,seed:number,resort=false
   // blade (a raised rib, its two edges hanging) that arches up off the crown, bends at about half its length and
   // hangs to a narrow tip; alternate fronds hang deeper. The crown spans about 2.5 m, not 3.1, so it no longer hides
   // the shop fronts behind it.
+  // (four fronds in the tile's batch, the other four in its close-up trim: a far palm costs what pass 2's did)
+  const fronds=(idx:number[]) => {
   const fans=[cx,h,cz], faces:number[]=[], light=[0.42];
-  for (let i=0;i<8;i++) {
+  for (const i of idx) {
     const a=seed+i*2*Math.PI/8+0.17*Math.sin(3*i+seed);
     const dx=Math.cos(a), dz=Math.sin(a);
     const at=(r:number,side:number,y:number) => [cx+dx*r-dz*side,h+y,cz+dz*r+dx*side];
@@ -314,6 +316,9 @@ export function palm(b:Batch,x:number,z:number,h:number,seed:number,resort=false
     light.push(1.25,0.92,0.92, 1.0,0.68,0.68, 0.55);
   }
   b.patch(0x5a893e,faces,fans,light);
+  };
+  fronds([0,2,4,6]);
+  b.near(()=>fronds([1,3,5,7]));
   const spears=[cx,h,cz], tips:number[]=[], sun=[0.38];
   for (let i=0;i<3;i++) {
     const a=seed+i*2*Math.PI/3+0.5, dx=Math.cos(a), dz=Math.sin(a);
@@ -356,7 +361,9 @@ export function shadeTree(b:Batch,x:number,z:number,h:number,n:number) {
     clusters.push([x+0.12+d*Math.cos(a),h+0.15+0.35*Math.sin(n+c*1.3),z+d*Math.sin(a),r0*(0.95+0.15*Math.cos(n+c))]);
   }
   clusters.push([x+0.12+0.25*Math.cos(angle),h+1.05,z+0.25*Math.sin(angle),r0*1.05]);
-  clusters.forEach(([px,py,pz,rc],c)=>{
+  // (the crown and one side cluster in the tile's batch, the other two in its close-up trim: a far tree's silhouette
+  // costs about what pass 2's lump did)
+  clusters.forEach(([px,py,pz,rc],c)=>{ (c===1 || c===2 ? b.near.bind(b) : (f:()=>void)=>f())(()=>{
     const v=[px,py-0.62*rc,pz], t=[0.45], f:number[]=[], N=5, st=2*Math.PI/N;
     for (let j=0;j<N;j++) {
       const a=angle*1.3+c+j*st, w=1+0.22*Math.sin(5*a+n);
@@ -374,7 +381,7 @@ export function shadeTree(b:Batch,x:number,z:number,h:number,n:number) {
       f.push(0,l,l2, l,u,l2, l,u2,u, 2*N+1,u,u2);
     }
     b.patch(c===3 ? (n%3 ? 0x7b9a46 : 0x5f8a47) : (n+c)%3 ? 0x709041 : 0x557f43,f,v,t);
-  });
+  }); });
 }
 
 // Low clipped planting and rounded crowns where there is room beyond the sidewalk.
