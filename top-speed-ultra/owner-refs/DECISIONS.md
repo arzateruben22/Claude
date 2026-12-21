@@ -1606,6 +1606,12 @@ Owner: "ChatGPT finished its recent task - analyze and asses the next prompt to 
 - On "in a live build, cases need a free account, so a guest can't reach the Tempesta": the owner's words, "1.) accep that". Decision: accepted. No guest path is built.
 - On under-18s not being able to spend gems on cases: "2.) explain better cause how do little kid games still have gem options like clash royale etc". Not a decision yet; the session explained that 18+ for paid cases is our own rule (2026-12-16), not Apple's, and offered options. Open until the owner picks.
 
+### 2026-12-21 ~12:25 PM PT: "Make the menus more aesthetic"
+
+- The owner's words, with an iPhone screenshot of Rewards > Cases (the Tempesta card and the guarantee rows as long paragraphs of text): "Make the menus more aesthetic".
+- Image: `owner-refs/images/menus-2026-12-21/rewards-cases-tempesta-card-iphone.png`.
+- Session's reading: the Rewards sheet first (Cases tab above all), then the other menus in the same style. Every required disclosure stays on screen (odds, counters, real-money cost, most it can take); it is laid out as figures and short lines instead of paragraphs.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
