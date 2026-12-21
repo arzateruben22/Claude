@@ -1088,8 +1088,9 @@ async function main() {
     // (anaheim-park, 2026-12-17), a long stall on a phone too. Not during the step out of the car or back into it;
     // the first check comes on the first frame after the step ends (soon() left it due). (2026-12-20: the routine read
     // now goes through a pixel buffer and a fence and is collected on a later frame, renderguard.ts.)
-    if (!preparingUltra && !embed?.crossing?.active) {
-      guard.afterRender(now, () => { renderer.setRenderTarget(null); renderer.render(scene, camera); }, render);
+    // Only the read is held back during the step; a problem already flagged is still acted on (codex/drive-lots 8129c63ea).
+    if (!preparingUltra) {
+      if (!embed?.crossing?.active) guard.afterRender(now, () => { renderer.setRenderTarget(null); renderer.render(scene, camera); }, render);
       const bad = guard.take(); if (bad) stepDown(bad);
     }
     frameMs = performance.now() - tf;

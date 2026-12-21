@@ -1,5 +1,12 @@
 # Project OC: progress log
 
+## One drive · December 20, 2026 · 10:40 PM PT
+
+* #54 limits Park to walking speed, records the pose at the tap, stages shader and shadow setup, protects driving materials and defers readback during the camera move. #50 selects the correct watch wearer in the fixture and restores the original selection. Focused watch render went from 1/2 to 2/2 with 3.8 mm clearance on all four sides. Warm-up tests went from 7/7 to 10/10. The venue exit, sky and Anaheim coast scripts passed 3/3.
+* On the combined build against `6792731f`, `npm test -- --only=venues,economy-lot57` passed 22/22. `tests/transitions.mjs` passed 6/6 at 375 and 1440 on Low, High and Ultra with 32 cars. Across 369 ticks it recorded no forbidden calls, veils or loading screens during play.
+* **Timing still fails.** Both Ultra `tests/anaheim-park.mjs --staged` commands exited 1 on the unchanged 250 ms check. Four round trips retained the parked pose with live traffic, 488 observed ticks and 188 distinct handoff frames without covers or holds. The worst raw gap rose from 73,847 ms in the completed December 16 matrix to 97,512.9 ms here. Synchronous capture peaked at 97,416.2 ms. Callbacks alone peaked at 11,945.7 ms. These are shared SwiftShader runs with different workloads. No iPhone results or speedup claim. See `control/gfx/drive-lots/README.md`, `retest-ultra-375.jpg` and `retest-ultra-1440.jpg` in that folder. The taproom pavement still changes tone at the step.
+* The nine-PR single-file artifact grew from 14,859,495 to 14,861,473 bytes. After the separate v83 steering update on `claude/pursuit-one`, all nine PRs still combined cleanly against `6b1995c9`. The combined build passed and `node tests/max-heat-bench.mjs --check` passed 414/414. Browser captures predate that steering update. No deployment.
+
 ## One drive · December 16, 2026 · 5:09 PM PT
 
 Four PRs target `claude/pursuit-one` with #46 merged. The nine-PR build with Round 8 passed at 14,711,821 bytes. No deployment or device test.

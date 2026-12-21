@@ -72,9 +72,11 @@ await page.addInitScript(({quality,style}) => {
     frame.covered ||= [...document.querySelectorAll('[data-arrival],#loading,.loading-screen,.loadbar,[data-vv-title]')].some(visible);
     if ((live ? b === window.__onfoot?.frames : a === g.frames) || !canvas) return;
     const {ctx,w,h} = audit;
+    const readStart=performance.now();
     ctx.drawImage(canvas,0,0,w,h);
     const px = ctx.getImageData(0,0,w,h);
     frame.kind=live?'walk':'drive';
+    frame.readMs=(frame.readMs||0)+performance.now()-readStart;
     frame.pixels=px;
     // A translucent canvas or an ancestor crossfade can leave the raw
     // WebGL pixels unchanged. Inspect the actual presentation too.
@@ -275,7 +277,9 @@ async function visit(id, link, s, lane) {
       }
       const maxGap=frames.reduce((max,f,i)=>i?Math.max(max,f.t-frames[i-1].t):0,0);
       const maxScript=+Math.max(0,...frames.map(f=>f.script??0)).toFixed(1);
-      return {maxGap,maxScript,traffic:Math.min(...frames.map(f=>f.liveTraffic??0)),n:frames.length,drive:frames.filter(f=>f.kind==='drive').length,walk:frames.filter(f=>f.kind==='walk').length,held,repeated,covered,min:+min.toFixed(2),travel:+travel.toFixed(1)};
+      // (maxRead: the test's own pixel read, a diagnostic only; never subtracted from maxGap. codex/drive-lots 8129c63ea)
+      const maxRead=+Math.max(0,...frames.map(f=>f.readMs??0)).toFixed(1);
+      return {maxGap,maxScript,maxRead,traffic:Math.min(...frames.map(f=>f.liveTraffic??0)),n:frames.length,drive:frames.filter(f=>f.kind==='drive').length,walk:frames.filter(f=>f.kind==='walk').length,held,repeated,covered,min:+min.toFixed(2),travel:+travel.toFixed(1)};
     }
     const a=draw(out,0), b=draw(back,rows(out.length)*h+4);
     const jpeg=film.toDataURL('image/jpeg',.8).split(',')[1];

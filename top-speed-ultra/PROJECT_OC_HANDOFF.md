@@ -144,6 +144,12 @@ resets Sun Dec 20, 2 PM PT (Fable's too).
 
 ## One drive, no loading screens · owner 2026-12-16 ~2:06 PM PT · audit done, Codex prompt sent to the owner
 
+### Codex update · December 20, 2026 · 10:30 PM PT
+
+- PRs #48–56 combine cleanly with `6b1995c9`. The combined v83 build and 414 handling checks passed. The browser captures use the frozen build from before v83. See `control/gfx/drive-lots/README.md` for the two matrices.
+- #54 already adapts archived integration patches 0012, 0017–0020 and 0024–0026. Avoid replaying them over the same fixes. Keep the raw 250 ms check. A callback-only replacement would miss elapsed time. #50 fixes the watch fixture and restores the saved character.
+- Both Ultra runs failed timing despite four clean functional returns. Worst raw gap 97,512.9 ms. Capture peaked at 97,416.2 ms and game callbacks at 11,945.7 ms on shared SwiftShader. Compare device traces with and without frame capture using `owner-refs/briefs/iphone-test.md`. Inspect the taproom pavement tone change at the step. Low and High parking strips still come from December 16. Leave the unmapped returns and competitive-mode transitions in the design queue.
+
 ### Codex checkpoint · December 16, 2026 · 5:09 PM PT
 
 Review #53 routes, #54 lots, #55 venues and #56 journeys together. #46 is already merged. At the owner’s usage cutoff both Ultra runs had completed Diamond Boulevard and parked at Vega & Vinnie’s. Check `tests/out/r8/logs/play-{park,trans}-ultra{,-wide}` in this workspace. If unavailable, repeat the two Ultra widths using `control/gfx/drive-lots/README.md` and add the remaining strips. Preserve the 250 ms check. All four completed Low/High parking runs exceeded it on SwiftShader. Profile the renderer handoff on an actual phone before claiming smoothness. Keep the remaining unmapped returns, renderer lifetime and competitive-mode transitions on the design queue. CA-22 now uses road continuations without adding invented map data.

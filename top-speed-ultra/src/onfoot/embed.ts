@@ -146,8 +146,9 @@ export function disposeTree(root: THREE.Object3D, keep?: ReadonlySet<unknown>) {
     const held = keep?.size ? disposeListeners(mt).filter((f) => keep.has(f)) : [];
     const on = mt as unknown as { addEventListener(type: string, f: unknown): void; removeEventListener(type: string, f: unknown): void };
     for (const f of held) on.removeEventListener('dispose', f);
-    mt.dispose();
-    for (const f of held) on.addEventListener('dispose', f);
+    try { mt.dispose(); } finally {
+      for (const f of held) on.addEventListener('dispose', f);   // (back on even if dispose throws: codex/drive-lots 8129c63ea)
+    }
   }
   for (const t of texs) t.dispose();
 }
