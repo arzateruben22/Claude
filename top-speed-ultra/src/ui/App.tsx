@@ -185,6 +185,8 @@ const ULTRA_PP_MAP = [76, 88, 104];
 // inside the owner's 12.5 % budget with the View button under Pause (2026-11-24; at 88 px it read 12.8 %)
 const ULTRA_PP_MAP_SHORT = [68, 76, 92];
 const SHORT_PP = 760;
+// leaving a drive (the end card, the menu): its alerts and tips go with it; an unlock or a reward it earned stays
+const keepAfterDrive = (n: { prio: Prio }) => n.prio === 'result' || n.prio === 'reward';
 const HINT_RADIAL = 'tsu.hint.radial';   // the one-time "Hold Pause for the quick menu" toast on a touch screen
 // the new HUD (2026-11-23) on a phone keeps Pause, View (since 2026-11-24) and Auto-drive in the top bar: a one-time hint, the first drive,
 // says where Go to went and what else the hold-Pause quick menu holds (Camera, Go to, Radio, Garage); it is
@@ -340,6 +342,9 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     notices.push(text, (kind === 'good' || kind === 'bad' ? kind : 'info') as Tone, { prio, ms });
   }, [notices]);
   useEffect(() => { (window as unknown as { __notices?: NoticeQueue }).__notices = notices; }, [notices]);
+  // the store sheet and its checkout (and Rewards, inside it) are over the menu: notices wait under them rather than
+  // cover the product name and the price or catch the taps meant for the sheet (review 2026-12-21), and show when it goes
+  useEffect(() => { notices.hold(panel === 'store'); }, [notices, panel]);
   // Direct links enter through the real street lot and staged walk.
   const goVenue = (g: Game, handoff?: { from: number; shown: () => void }) => {
     void g.jumpToVenue(START_VENUE, handoff).then(ok => {
@@ -375,7 +380,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           setStreetUi((v) => { const n = h.streetPrompt; return (!v && !n) || (v && n && v.kind === n.kind && v.label === n.label && v.sub === n.sub) ? v : n; });
           setVenueUi((v) => (v.prompt === h.venuePrompt && v.parked === h.parked && v.note === h.parkedNote ? v : { prompt: h.venuePrompt, parked: h.parked, note: h.parkedNote })); },
         toast: (text, kind, prio) => toast(text, kind, prio),
-        over: (r) => { setResult(r); setScreen('over'); },
+        over: (r) => { notices.clear(keepAfterDrive); setResult(r); setScreen('over'); },
         pause: (on) => setScreen((s) => (on ? (s === 'playing' ? 'paused' : s) : s === 'paused' ? 'playing' : s)),
         loading: (on, text, progress) => { if (text) setLoadingText(text); setLoadProgress((was) => (!on ? was : progress !== undefined ? Math.max(0, Math.min(1, progress)) : null)); setBusy(on); },
         context: (l, note) => { setLostNote(note ?? ''); setLostBack(!l); setLost(l || !!note); },
@@ -540,7 +545,12 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     if (layout !== 'desk') {
       let seen = true;
       try { seen = localStorage.getItem(HINT_RETRO_TBAR) === '1'; if (!seen) { localStorage.setItem(HINT_RETRO_TBAR, '1'); localStorage.setItem(HINT_RADIAL, '1'); } } catch { /* storage off: no hint */ }
-      if (!seen) setTimeout(() => toast('Hold Pause for Camera, Go to, Radio and Garage', 'info', 'tip', RETRO_HINT_MS), 2600);
+      // (beside the instruments, out of the windscreen: notices.css data-spot="side"; and not at all while navigation, the
+      // next turn or THRUST's plate is up, as before 2026-12-21: those get that space first)
+      if (!seen) setTimeout(() => {
+        if (document.querySelector('.hud-plate :is(.hud-nav, .hud-next, .hud-thr):not([hidden])')) return;
+        notices.push('Hold Pause for Camera, Go to, Radio and Garage', 'info', { prio: 'tip', ms: RETRO_HINT_MS, spot: 'side' });
+      }, 2600);
     }
     // the quick menu is the way to the radio and the garage on a phone: say once how to open it
     if (coarse) {
@@ -552,7 +562,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const startActivity = (id: string) => drive('free', undefined, id);
   const resume = () => { setPanel(null); game.current?.setPaused(false); setScreen('playing'); };
   const openFeedback = () => { if (game.current) setReport(formatReport(game.current.report())); setPanel('feedback'); };
-  const toMenu = () => { clubTrip.current = undefined; setPanel(null); setResult(null); game.current?.quitToMenu(); setScreen('menu'); };
+  const toMenu = () => { notices.clear(keepAfterDrive); clubTrip.current = undefined; setPanel(null); setResult(null); game.current?.quitToMenu(); setScreen('menu'); };
   const navigate = (label: string | null) => {
     if (game.current?.navigateTo(label)) setNavTarget(label);
     setPanel(null);

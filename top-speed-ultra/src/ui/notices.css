@@ -44,7 +44,10 @@
 @media (prefers-reduced-motion: reduce) { .notice { animation: notice-fade 0.2s linear both; } }
 
 /* where it sits: one place per screen */
-/* the menu: under the bar, centred (above the menu, under a store sheet's own dialog) */
+/* the screen reader's copy of the line (Notices.tsx): one polite and one assertive live region, not drawn */
+.notice-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+/* the menu: under the bar, centred, above the menu. A store sheet or its checkout is never covered: the queue is held
+   while one is open (App.tsx notices.hold), so the notice waits and shows when the sheet goes */
 .notices[data-place="menu"] { top: calc(80px + max(6px, env(safe-area-inset-top))); }
 /* a desktop drive: the top middle, under the instruments' row */
 .app[data-hud="desk"] .notices[data-place="drive"] { top: max(22%, calc(var(--sa-t) + 172px)); }
@@ -56,3 +59,15 @@
 .app[data-hud="pl"] .notices[data-place="drive"] { top: calc(var(--sa-t) + 156px); left: calc(var(--sa-l) + 12px); right: calc(var(--sa-r) + 12px);
   width: auto; transform: none; }
 .app[data-hud="pl"] .notices[data-place="drive"] .notice { max-width: min(100%, 460px); }
+/* a phone's first-drive hint (data-spot="side"): beside the instruments, out of the windscreen, as before 2026-12-21
+   (it is not raised at all while navigation, the next turn or THRUST's plate is up: App.tsx) */
+.notices[data-spot="side"] .notice { min-height: 44px; padding-left: 14px; }
+.notices[data-spot="side"] .notice-text b { font-size: 12.5px; line-height: 1.22; }
+.app[data-hud="pp"] .notices[data-place="drive"][data-spot="side"] { top: calc(var(--sa-t) + 104px); right: auto;
+  width: calc(100vw - var(--sa-l) - var(--sa-r) - var(--map) - 90px); justify-items: start; }
+.app[data-hud="pl"] .notices[data-place="drive"][data-spot="side"] { top: calc(var(--sa-t) + 12px); left: 50%; right: auto; transform: translateX(-50%);
+  width: clamp(200px, calc(100vw - var(--sa-l) - var(--sa-r) - 540px), 300px); }
+/* the radio card open on an upright phone (it is docked under the instruments, over the windscreen): the notice sits
+   above the drive controls instead, clear of the card, the drift plate and the item and Jump keys */
+.app[data-hud="pp"]:has(.radio-card) .notices[data-place="drive"] { top: auto;
+  bottom: calc(var(--ctl-b, 14px) + var(--nh-gas-h, 96px) + 10px + var(--nh-key, 62px) + 10px); }

@@ -5017,10 +5017,10 @@ export class Game {
     const vid = vs.vr.venue.id, guest = !this.settings.owner && this.progress.guestPass(vid);
     if (!this.settings.owner && !this.progress.canEnter(vid)) {
       const m = MEMBERSHIPS[vs.vr.venue.id];
-      this.ev.toast(`${m.name} is members only: ${m.price.toLocaleString()} cash for a lifetime entry. Join from the Get out panel`, 'info');
+      this.ev.toast(`${m.name} is members only: ${m.price.toLocaleString()} cash for a lifetime entry. Join from the Get out panel`, 'info', 'result');   // (a price: never cut short for a reward)
       return false;
     }
-    if (guest) { const m = MEMBERSHIPS[vid]; this.ev.toast(`Guest pass: your first visit to ${m.name} is on the house. After tonight, entry is ${m.price.toLocaleString()} cash, once`, 'info'); }
+    if (guest) { const m = MEMBERSHIPS[vid]; this.ev.toast(`Guest pass: your first visit to ${m.name} is on the house. After tonight, entry is ${m.price.toLocaleString()} cash, once`, 'info', 'result'); }
     vs.phase = 'leaving'; this.navNow();
     this.audio.thump(3);                                          // the door
     const current = () => this.venueState === vs;
