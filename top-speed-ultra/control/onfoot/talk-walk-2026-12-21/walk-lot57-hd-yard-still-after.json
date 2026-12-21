@@ -1,0 +1,17 @@
+{
+ "figures": 9,
+ "bodies": 8,
+ "flats": 1,
+ "moved": 1,
+ "walkers": 1,
+ "glides": [],
+ "slides": [
+  {
+   "id": "b:f4c906c2",
+   "who": "Busser busser/crew walk m2",
+   "ratio": 0.083,
+   "walked": 10.46,
+   "slideMs": 0.108
+  }
+ ]
+}

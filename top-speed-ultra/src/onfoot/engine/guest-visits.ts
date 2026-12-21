@@ -11,7 +11,8 @@ interface Line { topic: Topic; line: string; choices?: Chips; answers?: Chips }
 interface Memory { typed?: string; bucket?: Bucket; choice?: string; declined?: boolean }
 const followups: Partial<Record<Topic, Pick<Line, 'choices' | 'answers'>>> = {
   outfit: { choices: ['Try a jacket.', 'Keep that look.'], answers: ['You’re onto something.', 'That’s a relief. I love this one.'] },
-  game: { choices: ['No warm-up?', 'I’m ready.'], answers: ['One practice round, then we count.', 'That’s the spirit!'] },
+  // (owner, 2026-12-21: one default answer, the accepting one first; the other is still reachable by typing it)
+  game: { choices: ['I’m ready.', 'No warm-up?'], answers: ['That’s the spirit!', 'One practice round, then we count.'] },
   car: { choices: ['Freeway next.', 'City cruise.'], answers: ['Enjoy the open road.', 'Best way to see the lights.'] },
   drink: { choices: ['Extra lime!', 'Just soda.'], answers: ['Now we’re talking.', 'Got it, keeping it simple.'] },
   call: { choices: ['Show me around.', 'See you inside.'], answers: ['Try the patio. Best seats in the place.', 'I’ll be around.'] },
@@ -122,6 +123,14 @@ export class GuestVisits<N extends Guest> {
     if (/^(no|nope|nah|later)\b/i.test(text)) follow = false;
     c.answer = answer; c.time = 1.25;
     c.turn = follow ? c.turn + 1 : 2;
+  }
+  /** (owner, 2026-12-21) the panel closed while they wait on you: "not now" (a drink or a game offer remembered as
+   *  declined, as the old second chip did), then they head back as when nobody answers */
+  dismiss() {
+    const c = this.chat; if (!c || !this.offering) return false;
+    if (c.turn === 0 && (c.text.topic === 'drink' || c.text.topic === 'game')) this.memory.set(c.n, { ...this.memory.get(c.n), declined: true });
+    this.interrupt();
+    return true;
   }
   interrupt() {
     if (this.offering) this.room.chips(null);

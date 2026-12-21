@@ -5,7 +5,58 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
-## State at 2026-12-21 ~2:15 PM PT (read this first)
+## State at 2026-12-21 ~3:45 PM PT (read this first)
+
+**Live (both private links, test mode): v93** (updated 3:41 PM PT). Main `1797896512-da58` (seq 92), V&V direct
+`1797896515-2090` (seq 43). New in v93: no map credit paragraph on the home page (the credit lives in Settings >
+Credits, in every build, and on the World Map); no days-left chip on the Founders' Road card (the Mar 31, 2027 closing
+date itself is unchanged). Results: PROGRESS, the v93 entry.
+
+**The owner's picks since ~3:00 PM PT (DECISIONS has the words):**
+
+- **The menu look is skin B, "Neon"** ("I'm doing option B - neon"). The study is `control/ui/menu-look-2026-12-21/`
+  (kit, shell, three screens, pictures in `shots/`); the brief is `owner-refs/briefs/menu-look-2026-12-21.md`. The
+  whole-game menu build is done in B: five tabs (Race, Garage, Driver, Rewards, More), Chakra Petch for titles and
+  numerals with Inter for the rest, the gradient only for "live" things. The study's Home and Garage backdrops are real
+  captures; the game needs its menu scene moved to match.
+- **Chad's new look and fan emote**: sunglasses, a double-breasted suit buttoned up, a gentleman's cut, and an emote
+  started from the on-foot HUD in which four to seven women nearby come over as fans ("omgggg can I get a picture"),
+  with heart eyes when they talk to him. Brief: `owner-refs/briefs/chad-fans-2026-12-21.md`.
+- **Prize cars at maximum graphics, and Park / Get out / Drive on animations that flow for floating cars too.** A
+  read-only measuring pass writes its findings to the scratchpad (`scout/prize-cars/findings.md`); they are to be saved
+  as a brief before any build, which waits for the doors branch to merge (same model and parking code).
+- **A new conversation at the next clean break** (the owner asked whether to carry over to save usage; yes): after
+  tonight's merges are pushed and this file is current. The work in flight lives only on this machine until merged.
+
+**Finished since ~2:15 PM PT:** the talk menu, walking and venue music branch (`claude/onfoot-talk-walk-2026-12-21`,
+head e779bd31e; the talk panel and the two venue tracks pass their checks, walking passes at Diamond Boulevard and
+11 of 17 at Vega & Vinnie's: cards still jump about 1 m when a guest settles onto a seat, and foot slide is just over
+the 0.3 limit on three short walks). It is merged into `claude/pursuit-one` after v93; PROGRESS has its results.
+
+**Started ~3:50 PM PT, two Opus builds side by side for Chad (brief `owner-refs/briefs/chad-fans-2026-12-21.md`):**
+
+| Work | Branch (worktree) | Owns |
+|---|---|---|
+| Chad's look | `claude/chad-look-2026-12-21` (`chadlook`) | `blocky/spec.ts`, `blocky/figure.ts`, the portrait, `tests/chad-look.mjs`, pictures in `control/onfoot/chad-fans-2026-12-21/look/` |
+| Fan Club emote | `claude/chad-fans-2026-12-21` (`chadfans`) | heart eyes (`blocky/faces.ts`), the HUD button on both walking pages, the fans at both venues, `tests/chad-fans.mjs`, pictures in `.../emote/` |
+
+The session judges the pictures; one repair round. When Cops and Robbers merges, wire the emote's `enabled` gate to
+"off during a round".
+
+**Started ~3:58 PM PT, a picture study (no game code): the chat boxes in Liquid Glass** (owner: "Make the chat boxes
+more aesthetic too, maybe try Liquid Glass design ?"). Brief `owner-refs/briefs/chat-glass-2026-12-21.md`; the study
+is `control/ui/chat-glass-2026-12-21/` (clean venue frames, a shared page, two takes: G1 "Clear" and G2 "Neon glass",
+a review, one repair each). The owner picks from pictures; the game is changed after the Fan Club branch merges (same
+HUD files), and the Fan Club button takes the same glass.
+
+**v94 (the talk/walk/music merge on top of v93)** was built at 3:46 PM PT; its checks decide whether the links are
+updated (PROGRESS has the result).
+
+**Still running at ~3:45 PM PT:** menus (agent, final commit expected ~5:15 PM PT, structure only; the look comes with
+the menu system build in B), neon pass 3 (in its repair), Cops and Robbers first build, get-out and butterfly doors,
+the design run's last two judges (The Schefller; the menu system), the prize-cars measuring pass.
+
+## State at 2026-12-21 ~2:15 PM PT
 
 **Live (both private links, test mode): v92** (updated ~2:46 PM PT). Main `1797893189-170f` (seq 91), V&V direct
 `1797893192-4186` (seq 42). In it since v88: quiet rationed pop-ups, Jordy as default character, softer engine, Online

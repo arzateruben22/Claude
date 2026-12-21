@@ -384,6 +384,10 @@ export class BarLife {
     // S3b: the friendships the device kept (yours and the regulars'), your reply chips, People here
     this.relsLoaded = this.crowd.social.load(this.save.social);
     ctx.hud.onReply = (i) => { if (!this.greet.reply(i) && !this.party.reply(i) && !this.visits.reply(i)) this.crowd.social.reply(i); };
+    // (owner, 2026-12-21: one default answer and "Type your own") the panel's own Type your own opens the chat box to
+    // whoever waits on you; closing the panel is "not now": the same path as no reply or walking away
+    ctx.hud.onType = () => { const n = this.crowd.social.exchangeWith; this.openChat(n ? n.id : null); };
+    ctx.hud.onDismiss = () => this.greet.dismiss() || this.party.dismiss() || this.visits.dismiss() || this.crowd.social.dismiss();
     bh.onPeople = () => this.crowd.social.openPeople();
     // (owner, 2026-12-08: the seamless HUD) Tonight's sheet, and a tap on the chat bubble over someone's head
     bh.onTonight = () => this.openTonight();
@@ -1090,7 +1094,7 @@ export class BarLife {
       case 'watch': case 'stand-watch': if (!c.clock().open) this.finish(a, 'closed'); break;
     }
   }
-  private songToast() { const n = ['Late Merge', 'Golden Hour on the 5', 'Katella Nights', 'Carpool Lane', 'Sundown Signal'][Math.floor(this.T) % 5]; this.tell(`Picked a song: "${n}" · KFWY 96.9`, 3); }
+  private songToast() { const n = ['Late Merge', 'Golden Hour on the 5', 'Katella Nights', 'Carpool Lane', 'Sundown Signal'][Math.floor(this.T) % 5]; this.tell(`Picked a song: "${n}" · on the jukebox`, 3); }
   private clipYou(name: ClipName) { const p = this.ctx.person(); if (p && !this.dancing) this.clips.play(p, name, { upper: !!this.ctx.player.seat || name === 'drink' || name === 'eat' }); }
   private finish(a: QueuedAction, why: string) {
     if (a.slot) this.res.release(a.slot, 'you');
@@ -1610,6 +1614,8 @@ export class BarLife {
     const who = this.listener(to ?? this.visits.speaker?.id ?? this.offeredBy()?.id ?? null);
     const npc = who?.kind === 'npc' ? this.crowd.byId(who.id) : null;
     const r = npc ? this.visits.typed(npc, m.text, this.replies) : who ? this.replies.pick(m.text, true) : null;
+    // (2026-12-21) your own words in place of the conversation's default answer: its chips come down, they answer you
+    if (r && npc && this.crowd.social.exchangeWith === npc) this.crowd.social.typedEnd();
     if (r && npc && this.visits.speaker === npc) this.visits.respond(m.text, r.line);
     // (2026-12-16) a greeting's or the party guest's question answered in your own words
     else if (r && npc && this.greet.offering && this.greet.speaker === npc) this.greet.respond(m.text, r.line);

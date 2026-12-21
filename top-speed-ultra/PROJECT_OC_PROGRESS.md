@@ -16619,3 +16619,94 @@ Neither was a fault in the game. `tests/regression.mjs` only; no game code chang
   - Result on the v92 build, the check run alone (2:52 to 2:55 PM PT, load about 6): **PASS**, "radio open: notice
     "KCST 101.5 · Coast" at [154,612,83,40], clear of the card (up 365 ms after the station changed, measured at 787 ms)".
   - Not measured: how late the old read was at load 13. The cause rests on the code (1.6 s) and the pass above.
+
+## 2026-12-21 ~3:42 PM PT: v93 live (no freeway text on the home page; no days countdown on Founders' Road)
+
+Owner, ~3:00 PM PT: "Get rid of the freeway text at the bottom ... from the home page" and "take off the eta for days"
+on Founders' Road. Code: commit 03d35b6f1. Both private links updated at 3:41 PM PT, test mode: main
+`1797896512-da58` (seq 92), V&V direct `1797896515-2090` (seq 43; its known download-link warning is unchanged).
+
+- **What changed.** The map credit paragraph is off the home page; the credit itself stays in the game (the map
+  licence requires it) under Settings > Credits, now in every build, and on the World Map. The Founders' Road card has
+  no days-left chip; the closing date (Mar 31, 2027) is unchanged in `src/game/progress.ts` and in the card's words.
+- **Checks on the v93 build** (3:10 to 3:41 PM PT, machine load 8 to 11):
+  - Frames at 390x844, looked at: the home page has no credit paragraph and no days chip, START RUN ends above the tab
+    bar with no scroll, 0 page errors; Settings ends "Testing, Credits" and Credits shows the map, elevation, music,
+    simulated and fonts lines.
+  - `tests/progress.mjs`: 109 of 109.
+  - Regression `boot`: 27/27, with the new check "the home page has no map credit line; Settings > Credits carries the
+    map credit ...; the World Map keeps its credit" (13 of 13 phrases and the licence link).
+  - Regression `economy,economy-phone --check='the menu shows'`: 4/4 ("no countdown chip, bar 21.8%"; the card 554x163
+    at 1280x720 and 358x140 at 390x844).
+  - Regression `modes --check='Settings: one category at a time'`: 2/2 (tabs end Testing / Credits).
+  - Regression `phone` (six menu and Settings checks): 7/7, including START RUN above the tab bar for 4 tiles x 2
+    themes and the iPhone safe areas upright and sideways.
+  - `tests/app-build.mjs <iPhone build> --only=credits`: 2/2 (1,820 characters in a scrolling panel).
+  - `tests/transitions.mjs`: PASS. `tests/vv-title.mjs`: all passed.
+  - Regression `launch`, "Feedback report names the browser ...": failed when run alone ("locator.click: Timeout"),
+    because alone it has no drive to pause; run with the check that starts its drive: 3/3 passed
+    (`--check='Start panel lists every real exit|Feedback report names'`). The tab list it asserts now ends "Credits".
+- **Not run:** the full suite; a real iPhone.
+
+## 2026-12-21 (evening PT): on foot — two-choice talk panel, walkers that step, a track for each venue
+
+Branch `claude/onfoot-talk-walk-2026-12-21` (local, from `claude/pursuit-one` 5aeb47ce5; Opus). Owner asks: "make the
+talking menu more organized and only have one option to give a default answer and the other option to type your own",
+"make sure npcs aren't gliding when walking", and (about 9:25 AM PT) "a soft upbeat background track when ur inside
+diamond boulevard and a different track for Vega and vinnies".
+
+- **Talk.** One panel at the foot of the screen on both venues (`#talkPanel` in `src/onfoot/index.html`,
+  `src/onfoot/sportsbar.html`; `lot57/hud.ts` `replies()`), holding the speaker, the line, the default answer, "Type
+  your own" and a 44 px close. Closing it, Escape, or walking away is "not now": `dismiss()` in `engine/onfoot-social.ts`
+  (Greeter, PartyGuest), `engine/guest-visits.ts`, `venues/sportsbar/social.ts`, wired through `lot57/doings.ts` and
+  `venues/sportsbar/life.ts`. Keys: 1 answers, 2 types, Escape closes. The typed line still goes through the chat filter.
+  The game invite's follow-up now offers "I'm ready." first.
+- **Walking.** Causes found by the new figure probe (`engine/figure-probe.ts`, `stepFrames()` on both pages):
+  - Lot 57: walkers past 16 m drawn as flat impostors on Low.
+  - Lot 57: walkers 15 to 40 m posed at 10 Hz, so their planted feet slid (0.55 of the ground covered on Low, 1.0 on HD).
+  - V&V: walkers drawn as cards behind the standing crowd in the mesh order.
+  - V&V: a guest's walk starting while the body was still standing up from a booth, then dashing 3 m.
+  - Fixes: movers within 40 m rank first for a body (`lot57/crowdview.ts`, `venues/sportsbar/crowd.ts` `fillPeople`)
+    and are posed at 30 Hz (`lot57/npcs.ts`). The V&V walk waits up to 3 s on `rising()` (`crowd.ts`). The cap counts
+    are unchanged.
+- **Music.** `engine/venue-music.ts`: Web Audio, synthesized in code.
+  - Diamond Boulevard: "Patio Lights", 96 BPM, D major (keys, pad, bell), 80 s loop.
+  - Vega & Vinnie's: "Halftime Strut", 118 BPM, A dorian (kick, clap, organ, saw bass), 65 s loop.
+  - Each replaces the old radio loop at its venue (the Lot 57 Coast station, the V&V jukebox's KFWY), so tracks never
+    stack. The V&V track keeps the jukebox's speaker position and door leak.
+  - Fades in over 2 s after the audio unlock and out on leaving. Follows the music slider. None in the drive.
+
+Checks (machine loaded, 4 cores, other jobs running):
+- `npx tsc --noEmit -p .` clean.
+- Builds: `npm run build`, then both walking pages.
+- `node tests/onfoot-talkwalk.mjs dist after …` (new):
+  - talk: 31/31.
+  - music: 7/7 (two tracks differ: 96 vs 118 BPM, 12 vs 9 pitches, 3 shared; the drive has 0 live).
+  - walk, Lot 57 (Low and HD): 16/16.
+  - walk, V&V: 11/17, failing:
+    - cards that jump about 1 m as a guest settles onto a seat or a game spot (Low patio Luis 0.91 m, Henry 1.71 m;
+      HD patio Camila 0.91 m, Tran 1.71 m; Low patio "you walking", Will 0.33 m at 17 m);
+    - foot slide just over 0.3 on short walks of 1.4 to 1.9 m (Luis 0.341, Joe 0.31, Vanessa 0.302).
+  - Before: 24 passed, 9 failed (`run-before.log`).
+- `tests/onfoot-social.mjs` 21/21; `tests/chat-replies.mjs` all passed; `tests/onfoot-walkers.mjs` 12/12. That test's
+  High row at 24 m now expects 30 poses/s, and a High 42 m row was added at 5.
+- `tests/onfoot-social-page.mjs` 15/17: the two known V&V party-guest checks.
+- `tests/onfoot.mjs` 79 passed, 4 failed, cut off by my 25-minute limit:
+  - the known "listeners face the speaker";
+  - the on-and-off "a walker repainted mid-walk";
+  - two "browser closed" from the cut-off.
+- `tests/sportsbar.mjs` cut off by the limit at 184 passes. Its fails were the known hidden credit and one "browser
+  closed".
+- `tests/sportsbar-s4.mjs --only=budgets,audio --presets=low,hd`:
+  - budgets: the same failures on the pursuit-one build (`--page=`): Low tv-east/overhead 123 > 118 calls, HD "live 67
+    of 70".
+  - audio: the jukebox expectation now reads Halftime Strut and passes. The check then fails on "Tuesday heads 29 vs
+    Saturday 30", a crowd count.
+- `tests/venue-sound.mjs` 2/2; `tests/vv-title.mjs` 14/14, all passed.
+- `GAME_HTML=… tests/regression.mjs --only=boot,venues` 47/47; `tests/transitions.mjs` PASS.
+- Not run (time limit): `venue-guests.mjs`, `venue-talk-camera.mjs`, `sportsbar-social.mjs`.
+
+Frames: `control/onfoot/talk-walk-2026-12-21/`:
+- `lot57-talk-*-{before,after}.png` and `vv-talk-*-{before,after}.png`;
+- `lot57-stride-1..6.png` (the busser at 15 m) and `vv-stride-1..6.png` (Vanessa at 4.5 m), with legs and feet in
+  `stride-strip.txt`.

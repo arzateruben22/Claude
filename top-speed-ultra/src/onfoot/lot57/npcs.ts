@@ -1012,6 +1012,9 @@ export class Crowd {
       if (n.laughT > 0) { n.laughT -= dt; if (n.laughT <= 0) { if (n.pose === 'sit') n.p.setExpression('smile', 1); else { n.p.setExpression('laugh', 1); n.anim = 'laugh'; n.playing = 'laugh'; } n.laughT = -1.4; } }
       else if (n.laughT < 0) { n.laughT += dt; if (n.laughT >= 0) { n.laughT = 0; n.p.setExpression('smile', 0.6); this.setAnim(n, n.speaking ? 'talk' : 'idle'); } }
       n.p.group.position.set(n.x + n.ox, n.y, n.z + n.oz); n.p.group.rotation.y = n.heading;
+      // (2026-12-21, "npcs aren't gliding") moving now? (held half a second after they stop, for the last step)
+      { const gx = n.x + n.ox, gz = n.z + n.oz, d = n.mx === undefined ? 0 : Math.hypot(gx - n.mx, gz - n.mz!);
+        n.mx = gx; n.mz = gz; n.moving = d > 1e-4 && d < 1 ? 0.5 : Math.max(0, (n.moving ?? 0) - dt); }
     }
     const t2 = performance.now(); P.move = t2 - t1;
     // Animate nearby bodies at 30 Hz, then 10 Hz to 40 m and 5 Hz beyond. Ultra also draws moving
@@ -1019,7 +1022,9 @@ export class Crowd {
     let k = 0;
     for (const n of this.npcs) {
       if (!n.shown) continue;
-      const hz = n.dist < 15 || (this.ultra && n.anim === 'walk') ? 30 : n.dist < 40 ? 10 : 5;
+      // (2026-12-21) anyone moving within 40 m at 30 Hz on every preset: at 10 Hz the body ran on between poses and the
+      // planted foot slid with it, then snapped back (the walking check, tests/onfoot-talkwalk.mjs)
+      const hz = n.dist < 15 || (n.moving && n.dist < 40) || (this.ultra && n.anim === 'walk') ? 30 : n.dist < 40 ? 10 : 5;
       n.acc += dt;
       if ((isBody(n.rep) || !camera) && n.acc >= 1 / hz - 1e-4) { this.animate(n); k++; }
     }

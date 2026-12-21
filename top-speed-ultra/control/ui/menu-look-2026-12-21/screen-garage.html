@@ -1,0 +1,96 @@
+<main class="screen s-garage" data-screen="garage" data-state="locked">
+  <header class="topbar">
+    <span class="grow"></span>
+    <button type="button" class="iconbtn" aria-label="Settings"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg></button>
+    <button type="button" class="avatar" aria-label="Driver: Jordy"><img src="assets/portrait.png" alt=""></button>
+  </header>
+
+  <div class="stack">
+    <div class="g-head">
+      <h1 class="t-large">Garage</h1>
+      <div class="seg" role="radiogroup" aria-label="Garage section">
+        <button type="button" role="radio" aria-checked="true">Cars</button>
+        <button type="button" role="radio" aria-checked="false">Paint &amp; wheels</button>
+        <button type="button" role="radio" aria-checked="false">Collection</button>
+      </div>
+    </div>
+
+    <!-- the car: a plain card (Founders' Road below is this screen's one hero card) -->
+    <section class="card flush g-car" aria-label="OC Hypercar, car 5 of 6">
+      <div class="g-pic"><img src="assets/hero-garage-plaza.jpg" alt="The OC Hypercar, silver, parked on the neon plaza at night"></div>
+      <div class="g-cap">
+        <div class="g-name">
+          <h2 class="t-1">OC Hypercar</h2>
+          <span class="chip">Founder Edition</span>
+        </div>
+        <div class="g-page">
+          <button type="button" class="iconbtn" aria-label="Previous car"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
+          <span class="num g-count" aria-hidden="true">05 / 06</span>
+          <button type="button" class="iconbtn g-next" aria-label="Next car"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card flush" aria-label="OC Hypercar numbers">
+      <div class="stats">
+        <div class="stat"><b>2,012<small>hp</small></b><span>Power</span></div>
+        <div class="stat"><b>2.6<small>s</small></b><span>0-60 mph</span></div>
+        <div class="stat"><b>336<small>mph</small></b><span>Top speed</span></div>
+        <div class="stat"><b>1,690<small>kg</small></b><span>Weight</span></div>
+      </div>
+    </section>
+
+    <!-- Founders' Road, full: bars in skin A, rings in skin B (the kit shows one) -->
+    <section class="card hero fr full locked g-fr" aria-label="Founders' Road: the OC Hypercar, free by driving">
+      <img class="fr-car" src="assets/car-oc-hyper.jpg" alt="">
+      <div class="fr-text">
+        <div class="g-fr-eyebrow"><p class="t-eyebrow">Founders' Road</p><span class="chip good g-earned">Unlocked</span></div>
+        <h2 class="t-2">OC Hypercar</h2>
+        <p class="t-foot g-free">Free by driving</p>
+      </div>
+      <div class="fr-meters">
+        <div class="meter" data-goal="miles">
+          <div class="m-top"><span class="m-label">Active miles</span><span class="m-val"><span data-earned="400">87</span> <small>/ 400 mi</small></span></div>
+          <span class="m-bar" role="progressbar" aria-label="Active miles toward the OC Hypercar" aria-valuemin="0" aria-valuemax="400" aria-valuenow="87"><i style="width: 21.75%"></i></span>
+        </div>
+        <div class="meter" data-goal="chase">
+          <div class="m-top"><span class="m-label">Heat 5 chase, in one Pursuit run</span><span class="m-val"><span data-earned="4:00">3:10</span> <small>/ 4:00</small></span></div>
+          <span class="m-bar" role="progressbar" aria-label="Longest Heat 5 Pursuit run toward the OC Hypercar" aria-valuemin="0" aria-valuemax="240" aria-valuenow="190"><i style="width: 79.2%"></i></span>
+        </div>
+      </div>
+      <div class="fr-rings">
+        <svg class="rings" viewBox="0 0 76 76" aria-hidden="true">
+          <circle class="track" cx="38" cy="38" r="30"/>
+          <circle class="outer" cx="38" cy="38" r="30" stroke-dasharray="41 188.5" data-earned="188.5 188.5"/>
+          <circle class="track" cx="38" cy="38" r="19"/>
+          <circle class="inner" cx="38" cy="38" r="19" stroke-dasharray="94.6 119.4" data-earned="119.4 119.4"/>
+        </svg>
+        <div class="ring-key">
+          <div><span class="k"><i></i>Active miles</span><span class="v"><span data-earned="400">87</span> <small>/ 400 mi</small></span></div>
+          <div><span class="k"><i></i>Heat 5 chase, in one Pursuit run</span><span class="v"><span data-earned="4:00">3:10</span> <small>/ 4:00</small></span></div>
+        </div>
+      </div>
+      <div class="fr-note">
+        <p class="t-foot g-note-1" data-earned="The standard OC Hypercar is in your garage for good.">Earn it free by driving, until Mar 31, 2027.</p>
+        <p class="t-foot" data-earned="400.0 active miles · every mile car is open">87.0 active miles · next car: Vela E at 300 mi</p>
+      </div>
+    </section>
+
+    <nav class="card flush" aria-label="More about this car">
+      <button type="button" class="row"><span class="main">Car details</span><svg class="chev" viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg></button>
+      <button type="button" class="row"><span class="main">Founder details</span><svg class="chev" viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg></button>
+      <button type="button" class="row"><span class="thumb"><img src="assets/portrait.png" alt=""></span><span class="main">Driver</span><span class="val">Jordy</span><svg class="chev" viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg></button>
+    </nav>
+  </div>
+  <script>
+  // study only: ?state=earned shows Founders' Road with both goals done
+  (() => {
+    if (new URLSearchParams(location.search).get('state') !== 'earned') return;
+    const m = document.querySelector('.s-garage'), fr = m.querySelector('.g-fr');
+    m.dataset.state = 'earned'; fr.classList.remove('locked');
+    fr.querySelectorAll('.meter').forEach((x) => x.classList.add('done'));
+    fr.querySelectorAll('.m-bar').forEach((b) => { b.firstElementChild.style.width = '100%'; b.setAttribute('aria-valuenow', b.getAttribute('aria-valuemax')); });
+    fr.querySelectorAll('[data-earned]').forEach((e) => { if (e instanceof SVGElement) e.setAttribute('stroke-dasharray', e.dataset.earned); else e.textContent = e.dataset.earned; });
+  })();
+  </script>
+</main>

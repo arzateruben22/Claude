@@ -124,6 +124,10 @@ export class Animator {
   private qThigh0 = [new THREE.Quaternion(), new THREE.Quaternion()]; private qShin0 = [new THREE.Quaternion(), new THREE.Quaternion()];
   private blocky: boolean;
   /** for the checks: the gait's state */
+  /** 0, or a sit (1) or a stand (2) under way: the body is being carried onto or off a seat */
+  get transit() { return this.trans; }
+  /** how far down on a seat (0 standing, 1 seated) */
+  get seated() { return this.sitW; }
   get gait() { return { speed: this.spd, moving: this.moving, run: this.runW, phase: this.phase, sit: this.sitW, stepsPerSecond: this.moving ? 2 / this.Tc : 0, stance: this.stanceLen, transit: this.trans }; }
 
   constructor(private rig: Rig, private body: BodyShape, seed: number) {

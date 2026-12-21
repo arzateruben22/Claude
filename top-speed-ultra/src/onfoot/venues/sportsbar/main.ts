@@ -8,6 +8,7 @@
 // COPY of lot57 main.ts's page loop and applyQuality: E0 replaces them with engine/page.ts and engine/quality.ts.
 // Its choices (the parked cars' quality and count, your avatar's level of detail, the trees, the shadows) are the
 // bar's own, as the plan states them. Test hooks: window.__onfoot (see the bottom of this file).
+import { sampleFigures, type FigureSample } from '../../engine/figure-probe';
 import { offerCrew } from '../../../ultra/crew';
 import { compileVenue, lotBuffer, uploadAhead, warmLot } from '../../engine/lot-warmup';
 import { compactVenueAO, releaseVenueComposer, shareFirstBloom } from '../../engine/venue-targets';
@@ -1022,6 +1023,10 @@ async function main() {
     }
     if (crew?.active(nearCar() && !hud.paused && !embed?.crossing?.active)) { lastT = now; return; }
     const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+    frameBody(dt, now);
+  };
+  /** one frame after its time step (the frame loop, and stepFrames() for the checks: a fixed step, a held stick) */
+  const frameBody = (dt: number, now: number, stickNow?: { x: number; y: number; run: boolean }) => {
     if (!hud.paused) visitors?.advance(dt, player, parkingCall);
     const tf = performance.now();
     const look = input.poll(dt); bin.pollPad();
@@ -1044,7 +1049,7 @@ async function main() {
       if (Math.abs(look.dyaw) + Math.abs(look.dpitch) > 1e-4) lookTouched = 1.5; else lookTouched = Math.max(0, lookTouched - dt);
       const ts = performance.now();
       acc += dt; let n = 0;
-      while (acc >= STEP && n < 6) { simStep(input.stick); acc -= STEP; n++; }
+      while (acc >= STEP && n < 6) { simStep(stickNow ?? input.stick); acc -= STEP; n++; }
       if (n === 6) acc = 0;
       simMs = performance.now() - ts;
       simTime += dt;
@@ -1391,6 +1396,20 @@ async function main() {
     },
     render() { render(); return { calls: frameStats.calls, triangles: frameStats.tris }; },
     freeze(on: boolean) { frozen = on; return frozen; },
+    /** (2026-12-21, the walking check) the page frozen, n frames of a fixed step with the stick held (none: still), every
+     *  figure drawn sampled after each frame (engine/figure-probe.ts); `every` samples one frame in that many */
+    stepFrames(n: number, dt = 1 / 30, stick: { x: number; y: number; run?: boolean } | null = null, every = 1) {
+      frozen = true;
+      const st = stick ? { x: stick.x, y: stick.y, run: !!stick.run } : { x: 0, y: 0, run: false }, out: { t: number; figs: FigureSample[] }[] = [];
+      let t = performance.now();
+      const who = new Map<THREE.Object3D, string>(), seated = new Map<THREE.Object3D, () => number>();
+      for (let i = 0; i < n; i++) {
+        t += dt * 1000; frameBody(dt, t, st);
+        if (i % 15 === 0) { who.clear(); seated.clear(); life.crowd?.figureNames(who, seated); if (person) who.set(person.group, 'you'); }
+        if ((i + 1) % every === 0) out.push({ t: +((i + 1) * dt).toFixed(4), figs: sampleFigures(scene, camera, life.crowd ? life.crowd.flatFigures() : [], who, seated) });
+      }
+      return { dt, quality, samples: out };
+    },
     /** (Vega & Vinnie's) the inside and the patio, m2, and their ratio (the owner: the inside is 3 to 4 times the patio) */
     areas() { const inside = shoelace(site.unitInner), patio = patioArea(); return { inside: +inside.toFixed(1), patio: +patio.toFixed(1), ratio: +(inside / patio).toFixed(3), patioBox: PATIO, lot: +shoelace(site.lot).toFixed(1), lotMapped: +shoelace(site.lotMapped).toFixed(1), lotBed: +shoelace(site.lotBed).toFixed(1), stalls: def.parking.stalls.length }; },
     /** where outside.ts put the photos' pieces (game x, z), and which stalls it painted as accessible */

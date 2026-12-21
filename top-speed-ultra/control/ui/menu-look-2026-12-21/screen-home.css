@@ -1,0 +1,57 @@
+/* ===== Home (the Race tab): placement only; every colour, face, radius and shadow comes from kit.css ===== */
+
+/* the hero: full width, the picture, a dark fade at the top for the top bar and a fade into the page at the bottom */
+.s-home .h-hero { position: relative; z-index: 0; display: flex; flex-direction: column; align-items: flex-start; height: 300px; margin: 0 calc(var(--pad) * -1); padding: 0 var(--pad) 14px; }
+.s-home .h-pic { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; filter: brightness(1.16) saturate(1.1); }   /* the capture, a touch brighter: a night scene under a menu */
+.s-home .h-hero::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--bg) 46%, transparent) 0%, color-mix(in srgb, var(--bg) 12%, transparent) 22%, transparent 34%),
+    linear-gradient(0deg, var(--bg) 0%, color-mix(in srgb, var(--bg) 86%, transparent) 14%, color-mix(in srgb, var(--bg) 34%, transparent) 32%, transparent 50%); }
+/* the game's own mark: the OC letterforms (the wordmark's mask) in liquid silver, ULTRA beside it */
+.s-home .h-mark { display: inline-flex; align-items: center; gap: 9px; }
+.s-home .h-mark i { display: block; width: 76px; height: 27px; background: linear-gradient(180deg, #ffffff 0%, #e4ecf7 46%, #a9b8cf 100%); -webkit-mask: url(assets/oc-mask.png) left center / contain no-repeat; mask: url(assets/oc-mask.png) left center / contain no-repeat; }
+.s-home .h-mark b { font: 700 13px/1 var(--f-title); letter-spacing: 0.24em; color: var(--ink); }
+.s-home .h-hero .topbar { align-self: stretch; }
+.s-home .h-route { margin-top: 8px; }
+.s-home .h-shield { width: 28px; height: 28px; flex: none; }
+.s-home .h-chev { width: 8px; height: 14px; margin-left: 2px; color: var(--ink-3); }
+.s-home .h-id { margin-top: auto; display: grid; gap: 4px; }
+.s-home .h-id .t-eyebrow { color: var(--ink-2); }
+.s-home .h-id .num { font-weight: 600; }
+
+/* the body: 16 px between blocks */
+.s-home .h-body { margin-top: var(--gap); }
+.s-home .mode { aspect-ratio: 16 / 11; }   /* room for Free Drive's two-line sub line */
+.s-home .fr .fr-go { width: 8px; height: 14px; color: var(--ink-3); }
+/* compact Founders' Road: two meters side by side are 150 px each, so each label sits above its numbers, and the
+   meters stop short of the chevron */
+.s-home .fr .fr-meters { padding-right: 18px; }
+.s-home .fr .meter .m-top { flex-direction: column; align-items: flex-start; gap: 4px; }
+.s-home .fr .fr-rings { padding-right: 18px; }
+.s-home .fr .ring-key { gap: 8px; }
+
+/* ---------- landscape (a phone on its side): two columns, the tab bar a slim rail at the left ------------------------ */
+@media (orientation: landscape) and (max-height: 500px) {
+  .s-home { display: grid; grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); column-gap: 20px; align-items: start; padding: 0 var(--pad) var(--pad) 92px; }
+  .s-home .h-hero { position: sticky; top: 0; height: 100vh; height: 100dvh; margin: 0 0 0 -12px; padding: 0 16px 16px; border-radius: 0 0 var(--r-card) var(--r-card); overflow: hidden; }
+  .s-home .h-pic { object-position: 50% 70%; }
+  .s-home .h-body { margin-top: 0; padding-top: 12px; }
+  .s-home .h-controls { gap: 12px; }
+  .s-home .cars { margin: 0; padding: 5px 4px 2px; scroll-padding-left: 4px; -webkit-mask-image: linear-gradient(90deg, #000 86%, transparent); mask-image: linear-gradient(90deg, #000 86%, transparent); }
+  .s-home .car { flex-basis: 104px; }
+  .s-home .car .pic { height: 58px; }
+  .s-home .mode { aspect-ratio: 16 / 8; }
+  .s-home:not([hidden]) ~ .tabbar { left: 10px; right: auto; top: 10px; bottom: 10px; width: 68px; height: auto; padding: 6px 0; grid-auto-flow: row; grid-auto-rows: 1fr; grid-auto-columns: auto; border-radius: 34px; }
+  .s-home:not([hidden]) ~ .tabbar .tab { min-height: 44px; margin: 0 6px; }
+}
+
+/* KIT: the segmented control's buttons are 38 px tall inside a 44 px track; the brief asks for 44 px targets, so the buttons take the whole height */
+.s-home .seg > button { min-height: 44px; }
+/* KIT: the pill is 40 px tall; as the route button it needs a 44 px target */
+.s-home .h-route { min-height: 44px; }
+/* KIT: .cars bleeds to the screen edge with 20 px padding, but scroll-snap-type: mandatory snaps the first tile to x = 0,
+   so the selected tile's ring is cut by the screen edge; the snap port needs the same 20 px */
+.s-home .cars { scroll-padding-left: var(--pad); }
+/* KIT: the mode fade starts at 30 % and is still thin where a two-line sub line sits (Free Drive's game line wraps),
+   so the white text met the bright banner; the fade starts higher and is darker under the text (the kit's own --bg tint) */
+.s-home .mode .mode-pic::after { background: linear-gradient(180deg, rgba(4, 5, 10, 0.05) 0%, rgba(4, 5, 10, 0.55) 38%, rgba(4, 5, 10, 0.92) 72%, rgba(4, 5, 10, 0.96) 100%); }

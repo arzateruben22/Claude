@@ -1,0 +1,161 @@
+{
+ "pass": 31,
+ "fail": 0,
+ "results": [
+  {
+   "name": "lot57 390x844: a conversation is waiting on your reply",
+   "ok": true,
+   "detail": "{\"how\":\"join\",\"a\":{\"did\":\"join\",\"now\":[null,null]},\"st\":{\"order\":null,\"held\":null,\"joined\":0,\"pending\":null,\"sheet\":false,\"caption\":\"DaniThose light towers get me every time.\",\"replies\":true,\"status\":"
+  },
+  {
+   "name": "lot57 390x844: exactly two choices (the default answer, Type your own) and a close",
+   "ok": true,
+   "detail": "[\"Answer: Like a stadium that never switches off.\",\"Type your own reply\"]"
+  },
+  {
+   "name": "lot57 390x844: the speaker's name and line sit inside the panel",
+   "ok": true,
+   "detail": "Dani: \"DaniThose light towers get me every time.\""
+  },
+  {
+   "name": "lot57 390x844: every target 44 px or more, inside the screen",
+   "ok": true,
+   "detail": "[[\"reply0\",166,86],[\"replyType\",166,86],[\"talkClose\",44,44]]"
+  },
+  {
+   "name": "lot57 390x844: anchored at the foot of the screen (its bottom in the lower 30%)",
+   "ok": true,
+   "detail": "panel 484..644 of 844"
+  },
+  {
+   "name": "lot57 390x844: clear of Car, the view switch, pause and the venue plate",
+   "ok": true,
+   "detail": "car, viewBtn, menu, place"
+  },
+  {
+   "name": "lot57 390x844: labelled for a screen reader",
+   "ok": true,
+   "detail": "{\"role\":\"group\",\"label\":\"Conversation: answer, type your own, or close\"}"
+  },
+  {
+   "name": "lot57 390x844: close lets them go (the panel comes down, the not-now path)",
+   "ok": true,
+   "detail": "{\"focusable\":true,\"closed\":true}"
+  },
+  {
+   "name": "lot57 844x390: a conversation is waiting on your reply",
+   "ok": true,
+   "detail": "{\"how\":\"join\",\"a\":{\"did\":\"join\",\"now\":[null,null]},\"st\":{\"order\":null,\"held\":null,\"joined\":0,\"pending\":null,\"sheet\":false,\"caption\":\"DaniThose light towers get me every time.\",\"replies\":true,\"status\":"
+  },
+  {
+   "name": "lot57 844x390: exactly two choices (the default answer, Type your own) and a close",
+   "ok": true,
+   "detail": "[\"Answer: Like a stadium that never switches off.\",\"Type your own reply\"]"
+  },
+  {
+   "name": "lot57 844x390: the speaker's name and line sit inside the panel",
+   "ok": true,
+   "detail": "Dani: \"DaniThose light towers get me every time.\""
+  },
+  {
+   "name": "lot57 844x390: every target 44 px or more, inside the screen",
+   "ok": true,
+   "detail": "[[\"reply0\",225,65],[\"replyType\",225,65],[\"talkClose\",44,44]]"
+  },
+  {
+   "name": "lot57 844x390: anchored at the foot of the screen (its bottom in the lower 30%)",
+   "ok": true,
+   "detail": "panel 245..378 of 390"
+  },
+  {
+   "name": "lot57 844x390: clear of Car, the view switch, pause and the venue plate",
+   "ok": true,
+   "detail": "car, viewBtn, menu, place"
+  },
+  {
+   "name": "lot57 844x390: labelled for a screen reader",
+   "ok": true,
+   "detail": "{\"role\":\"group\",\"label\":\"Conversation: answer, type your own, or close\"}"
+  },
+  {
+   "name": "vv 390x844: a conversation is waiting on your reply",
+   "ok": true,
+   "detail": "{\"how\":\"talk\",\"id\":3,\"r\":{\"ok\":true,\"accepted\":true}}"
+  },
+  {
+   "name": "vv 390x844: exactly two choices (the default answer, Type your own) and a close",
+   "ok": true,
+   "detail": "[\"Answer: Love that. I'll have to try it.\",\"Type your own reply\"]"
+  },
+  {
+   "name": "vv 390x844: the speaker's name and line sit inside the panel",
+   "ok": true,
+   "detail": "Will: \"WillHey! Pull up a spot, there's room.\""
+  },
+  {
+   "name": "vv 390x844: every target 44 px or more, inside the screen",
+   "ok": true,
+   "detail": "[[\"reply0\",166,68],[\"replyType\",166,68],[\"talkClose\",44,44]]"
+  },
+  {
+   "name": "vv 390x844: anchored at the foot of the screen (its bottom in the lower 30%)",
+   "ok": true,
+   "detail": "panel 506..648 of 844"
+  },
+  {
+   "name": "vv 390x844: clear of Car, the view switch, pause and the venue plate",
+   "ok": true,
+   "detail": "car, viewBtn, menu, tonight, top"
+  },
+  {
+   "name": "vv 390x844: labelled for a screen reader",
+   "ok": true,
+   "detail": "{\"role\":\"group\",\"label\":\"Conversation: answer, type your own, or close\"}"
+  },
+  {
+   "name": "vv 390x844: close lets them go (the panel comes down, the not-now path)",
+   "ok": true,
+   "detail": "{\"focusable\":true,\"closed\":true}"
+  },
+  {
+   "name": "vv 844x390: a conversation is waiting on your reply",
+   "ok": true,
+   "detail": "{\"how\":\"talk\",\"id\":3,\"r\":{\"ok\":true,\"accepted\":true}}"
+  },
+  {
+   "name": "vv 844x390: exactly two choices (the default answer, Type your own) and a close",
+   "ok": true,
+   "detail": "[\"Answer: Love that. I'll have to try it.\",\"Type your own reply\"]"
+  },
+  {
+   "name": "vv 844x390: the speaker's name and line sit inside the panel",
+   "ok": true,
+   "detail": "Will: \"WillHey! Pull up a spot, there's room.\""
+  },
+  {
+   "name": "vv 844x390: every target 44 px or more, inside the screen",
+   "ok": true,
+   "detail": "[[\"reply0\",215,48],[\"replyType\",215,48],[\"talkClose\",44,44]]"
+  },
+  {
+   "name": "vv 844x390: anchored at the foot of the screen (its bottom in the lower 30%)",
+   "ok": true,
+   "detail": "panel 198..314 of 390"
+  },
+  {
+   "name": "vv 844x390: clear of Car, the view switch, pause and the venue plate",
+   "ok": true,
+   "detail": "car, viewBtn, menu, tonight, top"
+  },
+  {
+   "name": "vv 844x390: labelled for a screen reader",
+   "ok": true,
+   "detail": "{\"role\":\"group\",\"label\":\"Conversation: answer, type your own, or close\"}"
+  },
+  {
+   "name": "no page errors",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

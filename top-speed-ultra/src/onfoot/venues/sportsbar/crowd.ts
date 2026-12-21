@@ -96,7 +96,7 @@ export interface Npc {
   order: { drink: boolean; food: boolean }; orderT: number;
   clip: ClipName | null; clipUntil: number; cheerCardUntil: number;
   hiddenUntil: number;
-  stuckT: number; maxStuck: number; rescues: number; lastX: number; lastZ: number;
+  stuckT: number; maxStuck: number; /** (2026-12-21) seconds a walk has waited on the body rising off a seat */ riseT?: number; rescues: number; lastX: number; lastZ: number;
   /** (2026-12-09) where the wall audit last saw this guest (NaN: not yet, or just placed) */
   wx: number; wz: number;
   teamMomentAt?: number; teamLostAt?: number;
@@ -116,7 +116,7 @@ interface StaffRec { role: 'bartender' | 'server' | 'host' | 'barback' | 'house'
 interface Empty { x: number; y: number; z: number; yaw: number; model: 'glass' | 'basket' }
 /** one person in the frame's people list: pooled entries, refilled in place each frame and sorted by distance (no
  *  allocation in the draw path); `want` marks the LOD 1 queue's people and `cast` the casting people */
-interface PRec { kind: 'npc' | 'staff'; n: Npc | null; s: StaffRec | null; x: number; z: number; d: number; indoor: boolean; roofed: boolean; want: boolean; cast: boolean }
+interface PRec { kind: 'npc' | 'staff'; n: Npc | null; s: StaffRec | null; x: number; z: number; d: number; indoor: boolean; roofed: boolean; want: boolean; cast: boolean; /** the order key: d, or a third of it while walking within 40 m */ k: number }
 /** the plates' scale at the pass (one vector, read by putAt) */
 const PLATE_SCALE = new THREE.Vector3(0.12, 0.012, 0.12);
 
@@ -835,7 +835,11 @@ export class Crowd {
     // (2026-12-09) talking with you: they stop and face you (social.ts heldByYou), and walk on after
     if (n.path && (this.social.heldByYou(n) || (n.exitingRow !== undefined &&
       this.passages.get(n.exitingRow)?.by === n.key))) n.stuckT = 0;
+    // (2026-12-21, "npcs aren't gliding") getting up off a seat: the walk waits until the body has risen (at most 3 s,
+    // and only for a body drawn and posed), or the body rode along the path still seated and then caught up in a slide
+    else if (n.path && n.p && (n.draw === 'lod1' || n.draw === 'lod2') && n.p.rising?.() && (n.riseT = (n.riseT ?? 0) + dS) < 3) n.stuckT = 0;
     else if (n.path) {
+      n.riseT = 0;
       let left = speed * dS;
       while (left > 0 && n.path) {
         const tg = n.path[n.pi], dx = tg[0] - n.x, dz = tg[1] - n.z, d = Math.hypot(dx, dz);
@@ -1554,6 +1558,8 @@ export class Crowd {
   private nextJobFn = () => this.nextJob();
   // the frame's people (pooled, sorted by distance) and the LOD 1 queue's share of them
   private recs: PRec[] = []; private recN = 0;
+  /** each person's place last frame and how many frames they count as walking still */
+  private moved = new WeakMap<object, [number, number, number]>();
   private wanted: PRec[] = []; private wantN = 0;
   /** the frame's people: everyone live and in sight of the rule (not in the restrooms) and the staff on shift, each with
    *  their distance from the camera (the overhead's target in overhead) and inside or not, sorted nearest first. The
@@ -1563,17 +1569,29 @@ export class Crowd {
     let k = 0;
     for (const n of this.npcs) {
       if (n.mode !== 'live' || n.hiddenUntil > T) continue;
-      let r = R[k]; if (!r) { r = { kind: 'npc', n: null, s: null, x: 0, z: 0, d: 0, indoor: false, roofed: false, want: false, cast: false }; R[k] = r; }
+      let r = R[k]; if (!r) { r = { kind: 'npc', n: null, s: null, x: 0, z: 0, d: 0, indoor: false, roofed: false, want: false, cast: false, k: 0 }; R[k] = r; }
       r.kind = 'npc'; r.n = n; r.s = null; r.x = n.x; r.z = n.z; k++;
     }
     for (const s of this.staff) {
       if (!s.body.on) continue;
-      let r = R[k]; if (!r) { r = { kind: 'staff', n: null, s: null, x: 0, z: 0, d: 0, indoor: false, roofed: false, want: false, cast: false }; R[k] = r; }
+      let r = R[k]; if (!r) { r = { kind: 'staff', n: null, s: null, x: 0, z: 0, d: 0, indoor: false, roofed: false, want: false, cast: false, k: 0 }; R[k] = r; }
       r.kind = 'staff'; r.n = null; r.s = s; r.x = s.body.x; r.z = s.body.z; k++;
     }
-    for (let i = 0; i < k; i++) { const r = R[i]; r.d = Math.hypot(r.x - P.x, r.z - P.z); r.indoor = this.indoorXZ(r.x, r.z); r.roofed = !r.indoor && this.roofedXZ(r.x, r.z); r.want = false; r.cast = false; }
+    for (let i = 0; i < k; i++) {
+      const r = R[i]; r.d = Math.hypot(r.x - P.x, r.z - P.z); r.indoor = this.indoorXZ(r.x, r.z); r.roofed = !r.indoor && this.roofedXZ(r.x, r.z); r.want = false; r.cast = false;
+      // (2026-12-21, "npcs aren't gliding") someone walking within 40 m ranks as if three times nearer, so a body (with
+      // legs that step) goes to them before a standing person further on, inside the same budget: a flat card that
+      // walks glides. "Walking": their place moved since the last frame, held 90 frames (3 s) after they stop, so the
+      // settle onto a seat or a game spot at the end of a walk (a step of up to a metre) is a body's eased sit or
+      // turn, not a card that jumps
+      const who = (r.n ?? r.s!) as object, m = this.moved.get(who);
+      if (!m) this.moved.set(who, [r.x, r.z, 0]);
+      else { const d = Math.hypot(r.x - m[0], r.z - m[1]); m[0] = r.x; m[1] = r.z; m[2] = d > 1e-4 && d < 1 ? 90 : Math.max(0, m[2] - 1); }
+      // (a guest on a path counts too: their sim place can wait at a cell while the body walks on to it)
+      r.k = ((m && m[2] > 0) || !!r.n?.path) && r.d < 40 ? r.d / 3 : r.d;
+    }
     // an insertion sort over the first k entries (about 110 at most; no comparator closure, no work array)
-    for (let i = 1; i < k; i++) { const r = R[i]; let j = i - 1; while (j >= 0 && R[j].d > r.d) { R[j + 1] = R[j]; j--; } R[j + 1] = r; }
+    for (let i = 1; i < k; i++) { const r = R[i]; let j = i - 1; while (j >= 0 && R[j].k > r.k) { R[j + 1] = R[j]; j--; } R[j + 1] = r; }
     this.recN = k;
   }
   /** who should have a LOD 1 now, in the queue's order: the casters (HD 5 and Ultra 19 besides your avatar: the nearest
@@ -1776,6 +1794,19 @@ export class Crowd {
       C.blob(f.x, this.c.grid.height(f.x, f.z), f.z, f.pose === SEATED ? 0.9 : 0.75);
     }
     C.end();
+  }
+  /** (2026-12-21, the walking check) everyone drawn as a flat card this frame: guests, staff and the fillers */
+  flatFigures() {
+    const out: { id: string; x: number; z: number; who: string }[] = [];
+    for (const n of this.npcs) if (n.draw === 'card') out.push({ id: 'npc' + n.id, x: n.x, z: n.z, who: `${n.name} ${n.mode}${n.path ? ' walking' : ''}${n.partying ? ' party' : ''} ${n.act?.action ?? '-'}/${n.act?.stage ?? '-'}${n.p ? (n.q === this.pq ? ' built' : ' stale') : ' unbuilt'}` });
+    for (const s of this.staff) if (s.draw === 'card') out.push({ id: 'staff ' + s.name, x: s.body.x, z: s.body.z, who: `${s.name} staff` });
+    for (const f of this.fillers.values()) out.push({ id: 'filler ' + f.slot, x: f.x, z: f.z, who: 'filler' });
+    return out;
+  }
+  /** (the walking check) each drawn body's group, labelled */
+  figureNames(m: Map<THREE.Object3D, string>, seated: Map<THREE.Object3D, () => number>) {
+    for (const n of this.npcs) if (n.p) { const p = n.p; m.set(p.group, `${n.name} ${n.mode} ${n.draw}${n.path ? ' walking' : ''}${n.partying ? ' party' : ''}`); if (p.seated) seated.set(p.group, () => p.seated!()); }
+    for (const s of this.staff) { const p = s.body.p; m.set(p.group, `${s.name} staff ${s.draw}`); if (p.seated) seated.set(p.group, () => p.seated!()); }
   }
   private boneCache = new WeakMap<Person, { chest: THREE.Bone | null; head: THREE.Bone | null }>();
   private talking(n: Npc) { return this.social.talking(n); }

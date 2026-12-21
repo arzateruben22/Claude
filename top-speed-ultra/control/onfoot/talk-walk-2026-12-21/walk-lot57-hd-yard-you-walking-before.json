@@ -1,0 +1,22 @@
+{
+ "figures": 9,
+ "bodies": 8,
+ "flats": 1,
+ "moved": 2,
+ "walkers": 2,
+ "glides": [],
+ "slides": [
+  {
+   "id": "b:00505f99",
+   "ratio": 0.073,
+   "walked": 5.49,
+   "slideMs": 0.095
+  },
+  {
+   "id": "b:f4c906c2",
+   "ratio": 0.085,
+   "walked": 5.21,
+   "slideMs": 0.11
+  }
+ ]
+}
