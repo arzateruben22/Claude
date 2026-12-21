@@ -44,7 +44,9 @@ import { playableCharacter, packOffer, packTestOffered, packCarOwned } from '../
 import { isPackId } from '../onfoot/cast';
 import { carById, figures, garageCars, blurbFor, PAINTS, paintForEdition, cosmeticId, WHEELS, wheelFor } from '../game/cars';
 import { CAR_MILES } from '../game/progress';
-import { HypercarProgress, CarGate, ProgressStrip, RunProgressLine, VenueMembership } from './progress';
+import { HypercarProgress, CarGate, ProgressStrip, RunProgressLine, VenueMembership, TempestaGate, tempestaLine } from './progress';
+import { TEMPESTA } from '../ultra/rules';
+import { rememberReward } from '../ultra/returnRoute';
 import { GLACIER_SILVER, FOUNDER_ICE, plaqueNumber, founderWindowText } from '../game/founder';
 import { HUD, HudHandle } from './HUD';
 import { Touch } from './Touch';
@@ -1372,11 +1374,12 @@ function MenuCars({ game, paints, onPick, onLocked }: { game: Game; paints: Sett
       {(IOS_APP ? garageCars(owner, p.vehicles).filter((c) => appCar(c, p.vehicles)) : garageCars(owner, p.vehicles)).map((c) => {
         const owned = owner || p.vehicles.includes(c.id), on = game.carId === c.id;
         const miles = (CAR_MILES as Record<string, number>)[c.id];
-        const lock = owned ? null : c.founder ? "Founders' Road" : c.pack ? 'Pack' : miles ? `${miles} mi` : 'Locked';
+        const tl = c.id === TEMPESTA.car ? tempestaLine() : null;
+        const lock = owned ? null : c.founder ? "Founders' Road" : c.pack ? 'Pack' : tl ? `Cases · ${tl.misses}/${tl.by}` : miles ? `${miles} mi` : 'Locked';
         const worn = equippedPaint(c.id), paint = paintForEdition(c, paints, game.hypercarEdition), hex = worn?.hex ?? paint;
         return (
           <button key={c.id} type="button" role="radio" aria-checked={on} data-car={c.id} className={'mp-car' + (on ? ' on' : '') + (owned ? '' : ' locked')}
-            aria-label={owned ? c.name : `${c.name}: locked, ${lock}. Opens the garage`}
+            aria-label={owned ? c.name : `${c.name}: locked, ${tl ? tl.text : lock}. Opens the garage`}
             onClick={() => {
               if (!owned) { onLocked(); return; }
               if (on) return;
@@ -1519,7 +1522,7 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
                 own model in its paint (Game.showroomStill, rendered once per car and paint) */}
             {centred ? (c.founder && !std ? <FounderStage game={game} /> : <div className="car-stage"><ShowroomStage game={game} car={c.id} paint={paint} look={worn} label={`The ${c.name} on the garage's showroom stage. A model built in code.`} /></div>)
               : <div className="car-stage car-ph" aria-hidden="true"><ShowroomStill game={game} car={c.id} paint={paint} look={worn} urgent={near} /></div>}
-            {locked && <span className="car-lock"><Ico name="lock" />{c.founder ? "Founders' Road · free" : pack ? `${pack.name} · ${pack.age}+` : miles ? `Opens at ${miles} mi` : 'Locked'}</span>}
+            {locked && <span className="car-lock"><Ico name="lock" />{c.founder ? "Founders' Road · free" : pack ? `${pack.name} · ${pack.age}+` : c.id === TEMPESTA.car ? `After Hours Cases · Epic` : miles ? `Opens at ${miles} mi` : 'Locked'}</span>}
             <div className="car-info">
             <div className="carhead"><span className="paint" title={worn ? worn.name : c.founder && !std ? GLACIER_SILVER.name : undefined} style={{ background: '#' + (worn?.hex ?? paint).toString(16).padStart(6, '0') }} /><b>{c.name}</b>{c.founder && (std ? <span className="chip ice">Earned · Founders' Road</span> : <span className="chip ice">Founder Edition</span>)}{pack && <span className="chip ice pack">{byTest ? 'Pack car · TEST' : 'Pack car'}</span>}</div>
             <small className="car-stats">{([[f.hp.toLocaleString(), 'hp', 'Power'], [String(f.zeroSixty), 's', '0-60 mph'], [String(f.topMph), 'mph', 'Top speed'], [c.mass.toLocaleString(), 'kg', 'Weight']] as const).map(([v, u, l], i, a) => <span key={i}><strong><b>{v}</b> {u}</strong><em>{l}</em>{i < a.length - 1 && <i className="sep"> ·</i>}</span>)}</small>
@@ -1534,6 +1537,7 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
                 : owned ? (driving ? <em className="driving">Driving it</em> : <button className="btn primary drive-car" aria-label={`Drive the ${c.name}`} onClick={() => { act(() => { book.choose(c.id); return null; }, `${c.name} selected`); chosen(); }}>Drive</button>)
                 : c.founder ? <em>Not unlocked yet: earn it free on Founders' Road</em>
                 : pack ? <em>Locked: comes with the {pack.name} ({pack.price}, {pack.age}+){pack.onSale ? '' : ' · coming soon'}</em>
+                : c.id === TEMPESTA.car ? <em>Locked: from After Hours Cases, free by case {TEMPESTA.by} through play</em>
                 : <em>Locked: opens by miles driven</em>}
               {!owner && !owned && <span className="lock-chip" aria-hidden="true"><Ico name="lock" />Locked</span>}
             </div>
@@ -1547,8 +1551,8 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
                 <p className="fine">Test build only. This switch opens the pack's car and its two characters; it is not a purchase, nothing is charged, and it adds nothing to your store items.</p>
               </>}
             </div>}
-            {/* the economy lane's slot: "Unlocks at 150 mi · 87/150" bars (progress.tsx CarGate), and Founders' Road for the hypercar */}
-            <div className="car-slot" data-slot="unlock" data-car={c.id}>{ui?.carUnlock?.(c.id) ?? (!owner && !pack && (c.founder ? (!owned && <HypercarProgress game={game} compact />) : (!owned || glow) && <CarGate game={game} id={c.id} />))}</div>
+            {/* the economy lane's slot: "Unlocks at 300 mi · 87/300" bars (progress.tsx CarGate), the Tempesta's cases line (TempestaGate), and Founders' Road for the hypercar */}
+            <div className="car-slot" data-slot="unlock" data-car={c.id}>{ui?.carUnlock?.(c.id) ?? (!owner && !pack && (c.founder ? (!owned && <HypercarProgress game={game} compact />) : c.id === TEMPESTA.car ? (!owned || glow) && <TempestaGate game={game} onOdds={() => { rememberReward({ tab: 'Cases', item: '', from: 0, scroll: 0 }); returnToRewards(); onStore(); }} /> : (!owned || glow) && <CarGate game={game} id={c.id} />))}</div>
             {c.founder && !std && <details className="fe-more"><summary>Founder details</summary>
             <ul className="fe-list">
               <li><b>{GLACIER_SILVER.name}</b> paint and <b>{FOUNDER_ICE.name}</b> lights, on this car only</li>
@@ -1562,7 +1566,7 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
       }} />}
     {/* one line of fine print (2026-12-02: the owner-mode and the makes' paragraphs are gone; the header's chip says owner
         mode, and each car's own blurb is under Car details) */}
-    <p className="fine garage-foot" data-garage-cash>{Math.floor(p.credits).toLocaleString()} cash · {pr.s.miles.toFixed(1)} active miles · cars open by miles, cash buys looks · nothing here costs real money</p>
+    <p className="fine garage-foot" data-garage-cash>{Math.floor(p.credits).toLocaleString()} cash · {pr.s.miles.toFixed(1)} active miles · cars open by miles (the Tempesta from After Hours Cases), cash buys looks · nothing here costs real money</p>
     <div className="row"><button className="btn primary" onClick={onClose}>Done</button></div>
     </>}
   </>;

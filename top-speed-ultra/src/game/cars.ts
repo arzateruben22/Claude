@@ -1,7 +1,10 @@
 // The cars: our own fictional makes. They share one body for now (paint changes); what changes is the machine
 // underneath: weight, power, torque, revs, drag, downforce, grip. They open by active miles driven (progress.ts
-// CAR_MILES: the Brio at 50, the Corsa at 150, the Vela E at 300), the OC Hypercar by Founders' Road (400 miles and a 4:00 Heat 5 chase) or the store; never
-// with real money. (price and level are the old credit gate, kept for the numbers; nothing reads them to sell a car.)
+// CAR_MILES: the Brio at 50, the Vela E at 300), the OC Hypercar by Founders' Road (400 miles and a 4:00 Heat 5 chase) or the store; never
+// with real money. The Tempesta (the Corsa) comes only from After Hours Cases since 2026-12-21, guaranteed by case 4
+// (src/ultra/rules.ts TEMPESTA); saves that had it keep it. Never sold directly, for money, gems or credits.
+// (price and level are the old credit gate, kept for the numbers; nothing reads them to sell a car. The Tempesta's
+// price is 0: credits never buy it.)
 
 import { SPEC } from './vehicle/Physics';
 import type { TimeOfDay, Weather } from './settings';
@@ -35,7 +38,7 @@ export const CARS: CarDef[] = [
     mass: 1480, power: 530000, torque: 770, redline: 8000, CdA: 0.62, ClA: 0.5, grip: 1, paint: 0xa80d10, final: 4.44, atmosphere: { time: 'sunset', weather: 'clear' } },
   { id: 'rossini-brio', name: 'Folata', blurb: 'Light and eager: 1,250 kg and 470 hp. Gives up top speed, gets it back in the curves.', price: 9000, level: 2,
     mass: 1250, power: 350000, torque: 520, redline: 8600, CdA: 0.57, ClA: 0.55, grip: 1.07, paint: 0x1d4f9c, final: 5.0, atmosphere: { time: 'sunset', weather: 'cloudy' } },   // the coast at dusk
-  { id: 'rossini-corsa', name: 'Tempesta', blurb: 'The track-day one: 819 hp, real downforce, and it revs to 8,500.', price: 30000, level: 5,
+  { id: 'rossini-corsa', name: 'Tempesta', blurb: 'The track-day one: 819 hp, real downforce, and it revs to 8,500.', price: 0, level: 5,
     mass: 1410, power: 611000, torque: 820, redline: 8500, CdA: 0.68, ClA: 1.0, grip: 1.04, paint: 0xf5c518, final: 4.3, atmosphere: { time: 'day', weather: 'clear' } },      // a track day
   { id: 'vela-e', name: 'Vela E', blurb: 'Electric and heavy: 1,020 hp and 1,400 Nm. The tyres cap the launch; after that it just keeps pulling.', price: 60000, level: 8,
     mass: 2150, power: 760000, torque: 1400, redline: 9000, CdA: 0.6, ClA: 0.45, grip: 1.0, paint: 0xf3f1ec, final: 4.7, atmosphere: { time: 'sunrise', weather: 'mist' } },    // an electric dawn

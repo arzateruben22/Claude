@@ -19,9 +19,24 @@ export const MPS_TO_MPH = 2.236936;
 /** what makes a mile "active" */
 export const ACTIVE = { minMph: 40, inputSecs: 30 };
 
-/** cars that unlock by active miles (the Rossini GT is there from the start) */
-export const CAR_MILES: Record<string, number> = { 'rossini-gt': 0, 'rossini-brio': 50, 'rossini-corsa': 150, 'vela-e': 300 };
+/** cars that unlock by active miles (the Rossini GT is there from the start). The Tempesta (rossini-corsa) left the
+ *  miles ladder on 2026-12-21 (owner, 2026-12-17: "make the tempesta only unlock-able by loot now instead of miles"):
+ *  it comes only from After Hours Cases (src/ultra/rules.ts TEMPESTA), guaranteed by case 4. A save that already had it,
+ *  by miles (150, the old gate) or bought with credits before 2026-11-19, keeps it (`tempesta.legacy`). */
+export const CAR_MILES: Record<string, number> = { 'rossini-gt': 0, 'rossini-brio': 50, 'vela-e': 300 };
 export const MILE_CARS = Object.keys(CAR_MILES);
+/** the Tempesta: from cases only now. Its old miles gate, kept only to recognise the saves that had already passed it */
+export const TEMPESTA_CAR = 'rossini-corsa';
+export const TEMPESTA_OLD_MILES = 150;
+/** Did a save own the Tempesta before it moved to cases? `raw` is the saved progress as read (or null), `owned` the
+ *  profile's cars. Decided once, when a save without the `tempesta` field is first read, and kept from then on, so a
+ *  car won from a case never becomes "legacy". Credits already spent on it are neither refunded nor charged again. */
+export function legacyTempesta(raw: unknown, owned: string[]): boolean {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const t = r.tempesta as { legacy?: unknown } | undefined;
+  if (t && typeof t === 'object') return t.legacy === true;
+  return owned.includes(TEMPESTA_CAR) || num(r.miles) >= TEMPESTA_OLD_MILES || strs(r.announced).includes(TEMPESTA_CAR);
+}
 
 /** What a mile is worth (owner update, 2026-11-22: Free Drive plus three difficulties; there is no Zero/Drift mode).
  *  Free Drive pays 1 Road Point a mile whatever its traffic. Speed Survival's difficulty sets the rate: Easy 1, Medium
@@ -145,10 +160,11 @@ export interface ProgressState {
   weekly: Weekly | null;
   firstSeen: number;
   ultraDrive?: { week: string; start: number };   // active odometer at the start of this Pacific week
+  tempesta: { legacy: boolean };    // owned the Tempesta before it moved to After Hours Cases (2026-12-21): kept for good
 }
 
 export type ProgressEvent =
-  | { type: 'carUnlock'; car: string; miles: number }
+  | { type: 'carUnlock'; car: string; miles: number; via?: 'case' }
   | { type: 'hypercar'; miles: number; chase: number }
   | { type: 'goal'; goal: Goal; text: string }
   | { type: 'weekly'; weekly: Weekly; text: string }
@@ -183,6 +199,7 @@ function freshState(owned: string[], now: number): ProgressState {
     // anyone who already owns a car keeps it: those cars' unlock moments never fire
     announced: [...owned], unseen: [], hyper: { earnedAt: null, chase: 0 }, passport: {}, access: [], cosmetics: [],
     daily: { day: '', goals: [], bonus: false, fastToday: 0, milesToday: 0 }, streak: { count: 0, best: 0, last: '', saverWeek: '' }, weekly: null, firstSeen: now,
+    tempesta: { legacy: owned.includes(TEMPESTA_CAR) },
   };
 }
 
@@ -192,6 +209,7 @@ export function migrate(raw: unknown, owned: string[], now: number): ProgressSta
   if (!raw || typeof raw !== 'object') return base;
   const r = raw as Record<string, unknown>, s = base;
   s.miles = Math.max(0, num(r.miles)); s.points = Math.max(0, num(r.points));
+  s.tempesta = { legacy: legacyTempesta(r, owned) };
   const vp = (r.venuePts ?? {}) as Record<string, unknown>; s.venuePts = { day: String(vp.day ?? ''), n: Math.max(0, num(vp.n)) };
   const mk = (r.marketer ?? {}) as Record<string, unknown>; s.marketer = { day: String(mk.day ?? ''), cash: Math.max(0, num(mk.cash)) };
   s.announced = Array.isArray(r.announced) ? [...new Set([...strs(r.announced), ...owned])] : s.announced;
@@ -245,6 +263,8 @@ export class Progress {
   private rollFrom = 0; private rollUntil = 0; private rollDaily: ProgressState['daily'] | null = null; private rollWeek = '';
 
   private store: StorageLike | null; private wallet: Wallet; private now: () => number;
+  /** the cars won from After Hours Cases (the game wires it to the Ultra wallet: the Tempesta once a case gave it) */
+  caseCars: () => string[] = () => [];
   constructor(store: StorageLike | null, wallet: Wallet, now: () => number = Date.now, owned: string[] = ['rossini-gt']) {
     this.store = store; this.wallet = wallet; this.now = now;
     let raw: unknown = null;
@@ -310,16 +330,20 @@ export class Progress {
       else if (need > 0 && this.s.miles >= need && !this.s.announced.includes(id)) this.announce(id);
     }
   }
-  private announce(id: string) {
+  private announce(id: string, via?: 'case') {
     if (this.s.announced.includes(id)) return;
     this.s.announced.push(id); this.s.unseen.push(id); this.save();
-    this.emit({ type: 'carUnlock', car: id, miles: this.s.miles });
+    this.emit(via ? { type: 'carUnlock', car: id, miles: this.s.miles, via } : { type: 'carUnlock', car: id, miles: this.s.miles });
   }
 
   // ------------------------------------------------------------------ the cars
   carNeed(id: string) { return CAR_MILES[id] ?? null; }
+  /** the Tempesta is yours: owned before it moved to cases, or won from one */
+  tempestaOwned() { return this.s.tempesta.legacy || this.caseCars().includes(TEMPESTA_CAR); }
+  /** a car a case just gave: its unlock moment (toast, glowing card), once */
+  caseUnlocks() { for (const id of this.caseCars()) if (!this.s.announced.includes(id)) this.announce(id, 'case'); }
   carUnlocked(id: string) { const n = CAR_MILES[id]; return n !== undefined && this.s.miles >= n; }
-  /** the miles gate's numbers for a garage card: "Unlocks at 150 mi · 87 / 150" */
+  /** the miles gate's numbers for a garage card: "Unlocks at 300 mi · 87 / 300" */
   carGate(id: string): { need: number; have: number; frac: number; unlocked: boolean; text: string } | null {
     const need = CAR_MILES[id]; if (need === undefined) return null;
     const have = Math.min(this.s.miles, need), unlocked = this.s.miles >= need;
@@ -363,7 +387,7 @@ export class Progress {
   }
   hypercarEarned() { return !!this.s.hyper.earnedAt; }
   /** the cars this profile holds because of its progress: the miles' cars (not the Rossini GT, the starter that takes a slot) and the earned Hypercar */
-  earnedCars(): string[] { return [...this.unlockedCars().filter((id) => CAR_MILES[id] > 0), ...(this.hypercarEarned() ? [FOUNDERS.car] : [])]; }
+  earnedCars(): string[] { return [...this.unlockedCars().filter((id) => CAR_MILES[id] > 0), ...(this.tempestaOwned() ? [TEMPESTA_CAR] : []), ...(this.hypercarEarned() ? [FOUNDERS.car] : [])]; }
 
   // ------------------------------------------------------------------ the run's own numbers (the after-run line)
   private runAt = 0;

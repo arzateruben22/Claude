@@ -233,8 +233,10 @@ test('all reachable guarantee states agree with the first and last roll in every
   }
 });
 
+// The Tempesta's own guarantee (case 4, 2026-12-21) is covered in tests/tempesta-cases.mjs. Here it is already owned
+// (a legacy owner), so the Epic and Ultra schedule is measured on its own, exactly as before the Tempesta joined.
 test('guarantees at 8, 16, 24 on minimum rolls, repeated collection bonus and Vespera once',()=>{
-  let s=start({cases:queued(72)});
+  let s=start({cases:queued(72),owned:['tempesta']});
   for(let n=1;n<=72;n++){
     s=open(s);
     assert.equal(s.reveal.tier,n%24===0?'ultra':n%8===0?'epic':'common');
@@ -424,11 +426,16 @@ test('Club requires a signed-in user, daily claim resets Pacific, no ad benefit 
 
 test('catalog stays disjoint, working cosmetics only, both Ultras direct unlock exactly one Vespera',()=>{
   assert.equal(ITEMS.filter(x=>x.kind==='project').length,15);
-  assert.equal(ITEMS.filter(x=>x.kind==='case').length,8);
+  assert.equal(ITEMS.filter(x=>x.kind==='case').length,9);
   assert.equal(new Set(ITEMS.map(x=>x.id)).size,ITEMS.length);
   assert.notDeepEqual(featured(context.now),featured(context.now+7*day));
   for(const def of ITEMS){
-    if(def.kind==='case'){
+    // Every case item is also buyable directly, except the Tempesta (the owner's one stated exception, 2026-12-17).
+    if(def.kind==='case' && def.id==='tempesta'){
+      assert.equal(def.gems,0);assert.equal(def.credits,0);assert.equal(def.caseOnly,true);
+      assert.throws(()=>buy(funded(99999),def.id),/only from After Hours Cases/);
+      assert.equal(POOL.epic.includes(def.id),true);
+    }else if(def.kind==='case'){
       assert.equal(buy(funded(def.gems),def.id).gems,0);
       assert.throws(()=>pin(start(),def.id));
       assert.equal(POOL[def.tier].includes(def.id),true);

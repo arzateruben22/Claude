@@ -50,31 +50,39 @@ function drive(pr, secs, mph, o = {}) {
   ok(h.pr.s.miles === 0, 'driving the wrong way counts nothing');
 }
 
-// ---- the unlock gates at 50 / 150 / 300
+// ---- the unlock gates at 50 / 300; the Tempesta (rossini-corsa) left the miles ladder on 2026-12-21: After Hours Cases only
 {
   const a = mk(); const gate = (id) => a.pr.carGate(id);
   ok(gate('rossini-gt').unlocked && !gate('rossini-brio').unlocked, 'the GT from the start, the Brio locked');
   a.pr.s.miles = 49.99; ok(!a.pr.carUnlocked('rossini-brio'), 'Brio locked at 49.99 mi');
   a.pr.s.miles = 50; ok(a.pr.carUnlocked('rossini-brio') && !a.pr.carUnlocked('rossini-corsa'), 'Brio opens at 50');
-  a.pr.s.miles = 149.9; ok(!a.pr.carUnlocked('rossini-corsa'), 'Corsa locked at 149.9');
-  a.pr.s.miles = 150; ok(a.pr.carUnlocked('rossini-corsa') && !a.pr.carUnlocked('vela-e'), 'Corsa opens at 150');
+  a.pr.s.miles = 150; ok(!a.pr.carUnlocked('rossini-corsa') && !a.pr.tempestaOwned() && !a.pr.earnedCars().includes('rossini-corsa'), 'the Tempesta no longer opens at 150 mi (cases only)');
   a.pr.s.miles = 299.9; ok(!a.pr.carUnlocked('vela-e'), 'Vela E locked at 299.9');
-  a.pr.s.miles = 300; ok(a.pr.carUnlocked('vela-e'), 'Vela E opens at 300');
+  a.pr.s.miles = 300; ok(a.pr.carUnlocked('vela-e') && !a.pr.earnedCars().includes('rossini-corsa'), 'Vela E opens at 300; still no Tempesta by miles');
   const b = mk(); b.pr.s.miles = 87;
-  ok(b.pr.carGate('rossini-corsa').text === 'Unlocks at 150 mi · 87 / 150', `card text: "${b.pr.carGate('rossini-corsa').text}"`);
-  ok(near(b.pr.carGate('rossini-corsa').frac, 87 / 150), 'bar fraction 87/150');
+  ok(b.pr.carGate('vela-e').text === 'Unlocks at 300 mi · 87 / 300', `card text: "${b.pr.carGate('vela-e').text}"`);
+  ok(near(b.pr.carGate('vela-e').frac, 87 / 300), 'bar fraction 87/300');
+  ok(b.pr.carGate('rossini-corsa') === null && P.CAR_MILES['rossini-corsa'] === undefined, 'no miles gate for the Tempesta');
   // the unlock moment fires once, when the miles cross
   const c = mk(); c.pr.s.miles = 49.9; drive(c.pr, 20, 90);
   const ev = c.events.filter((e) => e.type === 'carUnlock');
   ok(ev.length === 1 && ev[0].car === 'rossini-brio', `crossing 50 mi fires one unlock for the Brio (${ev.map((e) => e.car).join()})`);
   drive(c.pr, 20, 90); ok(c.events.filter((e) => e.type === 'carUnlock').length === 1, 'and not again');
+  // crossing 150 mi after the change opens nothing
+  const c2 = mk(); c2.pr.s.miles = 149.9; drive(c2.pr, 20, 90);
+  ok(!c2.events.some((e) => e.type === 'carUnlock' && e.car === 'rossini-corsa') && !c2.pr.tempestaOwned(), 'crossing 150 mi now fires no Tempesta unlock');
+  // a case gives it: one unlock moment, "via case", and it joins the earned cars (no garage slot)
+  c2.pr.caseCars = () => ['rossini-corsa']; c2.pr.caseUnlocks(); c2.pr.caseUnlocks();
+  const viaCase = c2.events.filter((e) => e.type === 'carUnlock' && e.car === 'rossini-corsa');
+  ok(viaCase.length === 1 && viaCase[0].via === 'case' && c2.pr.tempestaOwned() && c2.pr.earnedCars().includes('rossini-corsa'), `a case's Tempesta: one unlock moment via case, an earned car (${JSON.stringify(viaCase)})`);
   // a pre-existing owned car stays owned and never gets an unlock moment; first load starts at 0 miles
   const d = mk(undefined, 0, ['rossini-gt', 'rossini-corsa']);
   ok(d.pr.s.miles === 0 && d.pr.s.announced.includes('rossini-corsa'), 'migration: starts at 0 miles, an owned Corsa is announced already');
   d.pr.s.miles = 149.99; drive(d.pr, 30, 90);
-  ok(!d.events.some((e) => e.type === 'carUnlock' && e.car === 'rossini-corsa'), 'an owned Corsa gets no unlock moment when its miles come');
-  ok(d.pr.earnedCars().join() === 'rossini-brio,rossini-corsa', `earnedCars leaves out the starter GT (it keeps its slot): ${d.pr.earnedCars().join()}`);
-  ok(d.pr.unlockedCars().join() === 'rossini-gt,rossini-brio,rossini-corsa', `unlocked by miles at ${d.pr.s.miles.toFixed(2)}: ${d.pr.unlockedCars().join()}`);
+  ok(!d.events.some((e) => e.type === 'carUnlock' && e.car === 'rossini-corsa'), 'an owned Corsa gets no unlock moment');
+  ok(d.pr.s.tempesta.legacy && d.pr.tempestaOwned(), 'a profile that owned the Tempesta keeps it (legacy)');
+  ok(d.pr.earnedCars().join() === 'rossini-brio,rossini-corsa', `earnedCars leaves out the starter GT (it keeps its slot), keeps the owned Tempesta: ${d.pr.earnedCars().join()}`);
+  ok(d.pr.unlockedCars().join() === 'rossini-gt,rossini-brio', `unlocked by miles at ${d.pr.s.miles.toFixed(2)}: ${d.pr.unlockedCars().join()}`);
 }
 
 // ---- persistence and migration
