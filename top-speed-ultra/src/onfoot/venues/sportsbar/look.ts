@@ -550,6 +550,27 @@ export class BarLook {
     try { r.setRenderTarget(pixel); this.pmrem = new THREE.PMREMGenerator(r); this.pmrem.compileCubemapShader(); }
     finally { r.setRenderTarget(prev); pixel.dispose(); }
   }
+  /** (2026-12-21) while parked outside: the room-cube variant of the seven cube-lit materials' programs. Until the
+   *  first bake lands they draw with the sky's filtered map, and a program is keyed on its filtered map's height
+   *  (the texel size is a define). Ultra's 256 cube filters to the sky's height, so one program served both; HD's 128
+   *  does not, and the frame the staged bake landed on linked seven programs: 460 ms of a 515 ms frame at HD 375 on
+   *  the suite's software GPU. A stand-in texture with the filtered cube's layout (PMREMGenerator's, r160) gives the
+   *  key; nothing is uploaded or drawn. The programs stay in each material's own list until the bake asks for them. */
+  warmCube() {
+    const P = PIPE[this.quality];
+    if (!P.cube || this.disposed || this.filtered) return;
+    const mats = this.cubeMats(), set = new Set<THREE.Material>(mats), root = new THREE.Object3D();
+    this.scene.traverse((o) => {
+      const mt = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+      if (mt && (Array.isArray(mt) ? mt.some((x) => set.has(x)) : set.has(mt))) root.children.push(o);   // (listed, not re-parented)
+    });
+    if (!root.children.length) return;
+    const size = 2 ** Math.floor(Math.log2(P.cube)), like = new THREE.Texture();
+    like.mapping = THREE.CubeUVReflectionMapping; like.image = { width: 3 * Math.max(size, 112), height: 4 * size };
+    const r = this.renderer, prev = r.getRenderTarget(), pixel = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }), was = mats.map((mt) => mt.envMap);
+    try { for (const mt of mats) mt.envMap = like; r.setRenderTarget(pixel); r.compile(root, new THREE.PerspectiveCamera(), this.scene); }
+    finally { mats.forEach((mt, i) => { mt.envMap = was[i]; }); r.setRenderTarget(prev); pixel.dispose(); root.children.length = 0; like.dispose(); }
+  }
   /** the reflection cube, baked from the interior at the room's centre (people, cards, items and overlays left out,
    *  the maps not updating), once at load and again only when the night has moved by a third since the last bake (a
    *  set clock or the live clock's hours): six renders of the scene */

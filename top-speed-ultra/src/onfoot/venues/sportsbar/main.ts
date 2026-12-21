@@ -981,7 +981,7 @@ async function main() {
     if (embed?.dead) return;
     requestAnimationFrame(frame);
     if (embed?.crossing && !embed.crossing.canDrawLot()) {
-      warmup ??= warmLot(renderer, scene, camera, mats, () => (barLook.retroOn ? null : composer), [() => barLook.warmBake(), () => { if (!barLook.retroOn) env.compileFlare(); }]);
+      warmup ??= warmLot(renderer, scene, camera, mats, () => (barLook.retroOn ? null : composer), [() => barLook.warmBake(), () => barLook.warmCube(), () => { if (!barLook.retroOn) env.compileFlare(); }]);
       warmup.step(embed.crossing.held ? 8 : 4);   // (parked and still: a larger slice; the head turn keeps 4 ms)
       lastT = now;
       return;
