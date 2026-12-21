@@ -392,14 +392,18 @@ export class Kit {
   }
   light(e: Emitter) { this.emitters.push(e); }
   finish(group: THREE.Group, emitters: Emitter[] = this.emitters, castShadows = true): THREE.Mesh[] {
-    const out: THREE.Mesh[] = [];
+    return [...this.batches(group, emitters, castShadows)];
+  }
+  // Same light list, materials and order as finish(), with a yield point
+  // between batches for the parked camera.
+  *batches(group: THREE.Group, emitters: Emitter[] = this.emitters, castShadows = true) {
     for (const e of this.entries) {
       if (e.batch.empty) continue;
       if (e.glow) e.batch.bake(emitters);
       const m = e.batch.mesh(e.mat, e.name, { cast: castShadows && e.cast, receive: e.receive });
       if (e.order !== undefined) m.renderOrder = e.order;
-      group.add(m); out.push(m);
+      group.add(m);
+      yield m;
     }
-    return out;
   }
 }

@@ -14,7 +14,7 @@ for (const sports of [false,true]) for (const reduced of [true,false]) {
     eye.rotation.set(-.23,car.rotation.y,0,'YXZ');
     const pos=eye.position.clone(), rot=eye.quaternion.clone(), foot=eye.clone();
     const door={x:1.1,z:2}, events=[];
-    const step = new CabinStep(eye,car,reduced,()=>events.push('walking'),()=>events.push('driving'),()=>events.push('retired'));
+    const step = new CabinStep(eye,car,reduced,()=>events.push('walking'),()=>events.push('driving'),()=>events.push('retired'),()=>events.push('walk retired'));
     let last=eye.clone();
     // Slow first visit. The driver keeps looking while construction proceeds.
     for(let i=0;i<900;i++) {
@@ -24,16 +24,24 @@ for (const sports of [false,true]) for (const reduced of [true,false]) {
       last.copy(eye);
     }
     assert(!step.presented && step.progress<.3);
-    assert.equal(step.canDrawLot(),false);
+    assert.equal(step.canDrawLot(0),false);
     assert.deepEqual(events,[]);
     let frames=0;
     const walk=()=>{
       foot.position.set(door.x,1.65,door.z-.2);foot.rotation.set(-.1,1.4,0);foot.fov=78;
-      if(!step.canDrawLot())return;
+      if(step.resumeAtDoor() || !step.canDrawLot(frames))return;
       assert.equal(events[0],'retired');
       step.walk(foot,door,1/60);step.drawn();
     };
-    while(!step.presented && frames++<150){step.drive(eye,1/60);walk();}
+    while(!step.presented && frames++<150){
+      const driving=!events.includes('retired');
+      // Both requestAnimationFrame registration orders occur on cold and staged visits.
+      if(sports)walk();
+      if(driving){step.drive(eye,1/60);step.drove(frames);}
+      if(!sports)walk();
+      if(driving)assert.equal(step.presented,false,'the same tick cannot draw both scenes');
+      else assert.equal(step.presented,true,'the next tick must present the walk');
+    }
     assert.deepEqual(events,['retired','walking']);
     assert(eye.quaternion.angleTo(foot.quaternion)<1e-6);
     assert(Math.abs(eye.fov-foot.fov)<1e-5);
@@ -43,8 +51,12 @@ for (const sports of [false,true]) for (const reduced of [true,false]) {
     assert.equal(foot.fov,78);
     assert(Math.abs(foot.position.y-1.65)<1e-5);
     const seated=step.returnToSeat();
-    while(step.presented && frames++<200)walk();
-    assert.deepEqual(events,['retired','walking','driving']);
+    while(step.presented && frames++<200){
+      const p=step.progress;walk();
+      if(!step.presented) assert.equal(p,step.progress,'one final walk frame at the door before Drive');
+      else if(step.progress===.58) assert.equal(events.at(-1),'walk retired');
+    }
+    assert.deepEqual(events,['retired','walking','walk retired','driving']);
     while(step.progress>0 && frames++<250)step.drive(eye,1/60);
     await seated;
     assert(eye.position.distanceTo(pos)<1e-7&&eye.quaternion.angleTo(rot)<1e-6);

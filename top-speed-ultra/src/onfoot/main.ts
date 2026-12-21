@@ -106,7 +106,15 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
 
   // ------------------------------------------------------------------------------------------ build the world
   const steps: [string, number][] = [['Painting the textures', 0.08], ['Laying out Orangewood and the block', 0.2], ['Building the Shed and the yard', 0.38], ['Striping the lot', 0.46], ['Baking the night lights', 0.6], ['Mapping where you can walk', 0.72], ['Your driver', 0.78], ['Your driver, up close', 0.84], ['The regulars and the staff', 0.9], ['Parking cars', 0.96]];
-  let si = 0; const stage = async () => { loading(steps[si][1], steps[si][0] + '…'); si++; await nextFrame(); await nextFrame(); };
+  let si = 0;
+  const stage = async () => {
+    loading(steps[si][1], steps[si][0] + '…');
+    si++;
+    // A hidden lot has no progress card to repaint. Keep yielding between
+    // work chunks, reserving the extra paint only for direct landings.
+    await nextFrame();
+    if (!embed?.crossing) await nextFrame();
+  };
   const t0 = performance.now();
   await stage();
   // the screen in the Shed shows the game's own local leaderboard (Speed Survival), labelled as the game does
@@ -132,7 +140,15 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   const treeTris = buildTrees(kit, mats, [...venue.trees, ...lot.trees]);
   await stage();
   const world = new THREE.Group(); world.name = 'world'; scene.add(world);
-  const worldMeshes = kit.finish(world, kit.emitters, true);
+  const worldMeshes: THREE.Mesh[] = [];
+  let sliceStart = performance.now();
+  for (const mesh of kit.batches(world)) {
+    worldMeshes.push(mesh);
+    if (embed?.crossing && performance.now() - sliceStart >= 4) {
+      await nextFrame();
+      sliceStart = performance.now();
+    }
+  }
   // Join only matching materials after the bake. The outer pavement stays
   // separate from venue-concrete so the tap-wall occluder can still hide it.
   // On Low the lamp poles and shed walls cast, but the street metal and
@@ -792,9 +808,9 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   const flareAhead = () => { if (postChain()) env.compileFlare(); };
   const retroAhead = () => look.warmRetro();
   const frame = (now: number) => {
-    if (embed?.dead) return;
+    if (embed?.dead || embed?.crossing?.resumeAtDoor()) return;
     requestAnimationFrame(frame);
-    if (embed?.crossing && !embed.crossing.canDrawLot()) {
+    if (embed?.crossing && !embed.crossing.canDrawLot(now)) {
       warmup ??= warmLot(renderer, scene, camera, mats, postChain, [flareAhead, retroAhead]);
       warmup.step(embed.crossing.held ? 8 : 4);   // (parked and still: a larger slice; the head turn keeps 4 ms)
       lastT = now;
