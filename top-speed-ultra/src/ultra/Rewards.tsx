@@ -8,6 +8,8 @@ import {casesNeedAccount,checkClub,context,recordAge,reloadWallet,submit,wallet,
 import {allowedCases,available,BONUSES,BUNDLES,CASE_PRICES,bundlePrice,calendar,clubActive,clubWrap,featured,FIRST_PACK_PERCENT,
   GOALS,GUARANTEE,item,ITEMS,PASS,price,PRODUCTS,quote,SEASON,SEASON_END,seasonActive,TEMPESTA,topUp,
   type Goal,type Intent,type Item,type Ledger,type Product} from './rules';
+import {printsFor} from '../game/house/config';
+import {ART,svgUrl} from '../ui/house/art';
 import {FinishPreview} from './FinishPreview';
 import closed from './after-hours-closed.webp';
 import opened from './after-hours-open.webp';
@@ -77,17 +79,20 @@ export function TempestaOdds({s,buy,review=false}:{s:Ledger;buy:boolean;review?:
     </div>
   </section>;
 }
-function Odds({s,review=false,buy=false}:{s:Ledger;review?:boolean;buy?:boolean}){
-  const {rows,epicIn,ultraIn}=quote(s);
+function Odds({s,review=false,buy=false,purchase=false}:{s:Ledger;review?:boolean;buy?:boolean;purchase?:boolean}){
+  const {rows,epicIn,ultraIn}=quote(purchase?{...s,cases:[]}:s);
   const most=(n:number)=>{
     const pack=topUp(s,Math.max(0,n-s.cases.length)*ONE);
     return n+' more · '+gems(ONE*n)+(pack?' · with your balance, one '+dollars(pack.product.cents)+' pack covers it':' · covered by your stock and balance');
   };
   const next=s.cases[0];
   return <section className="ur-odds">
-    <small>Exact odds · next case</small>
+    <small>Exact odds · {purchase?'new case at current counters':'next case'}</small>
     {rows.map(r=><div key={r.tier} data-rank={r.tier}><b><Rarity tier={r.tier}/><strong>{r.bp/100+'%'}</strong></b>
-      <span>{r.bonus?r.bonus+' Style Credits':r.items.map(i=>item(i).name+' '+pct(r.bp/r.items.length)).join(' · ')}</span></div>)}
+      <span>{r.bonus?r.bonus+' Style Credits':r.items.map(i=>item(i).name+' '+pct(r.bp/r.items.length)).join(' · ')}
+        {r.print&&r.bp>0&&<><br/>Includes {item(r.print).name} prints · {pct(r.bp)}</>}</span></div>)}
+    {rows.some(r=>r.print)&&<p>Each listed print set comes with its tier once, even if you receive Style Credits.</p>}
+    {purchase&&next&&<p>Cases open in order. Earlier cases keep their original contents. The next case and its guarantees are reviewed again before opening.</p>}
     <TempestaOdds s={s} buy={buy} review={review}/>
     {review&&<aside><p>Epic or better · {s.epicMisses}/{GUARANTEE.epic} misses<br/>At most {most(epicIn)}</p>
     <p>Ultra · {s.ultraMisses}/{GUARANTEE.ultra} misses<br/>At most {most(ultraIn)}</p>
@@ -95,6 +100,16 @@ function Odds({s,review=false,buy=false}:{s:Ledger;review?:boolean;buy?:boolean}
     {review?<><p>Limits assume single cases and no stock. You have {s.cases.length}. Earned and bought cases share every counter. After 12 misses Ultra rises to 10%. An Ultra resets both. A completed tier gives Style Credits and counts at that tier.</p>
     <p>One case · {gems(ONE)}. Ten · {gems(CASE_PRICES[10])}. {terms}</p>
     {next&&<p>Next in line · {next.source==='earned'?'earned free':next.source==='starter'?'included in the $2.99 starter pack':gems(next.cost)}. Opening costs $0.00.</p>}</>:<p>At most {epicIn} to Epic or better and {ultraIn} to Ultra. Review costs and odds before each purchase or open.</p>}
+  </section>;
+}
+function PrintSet({id}:{id:string}){
+  const prints=printsFor(id);
+  return <section className="ur-print-set">
+    <p>All {prints.length} wall prints for Orangewood Studio. Artwork only.</p>
+    <ul>{prints.map(c=><li key={c.id}>
+      {ART[c.id]&&<img src={svgUrl(ART[c.id])} alt="" loading="lazy" width="80" height="80"/>}
+      {c.name}
+    </li>)}</ul>
   </section>;
 }
 function offer(p:Product,s:Ledger,now:number){
@@ -252,7 +267,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
       {/* (a real-money product only: an earned-gem spend never had a charge to disclaim, review 2026-12-16) */}
       {p?<p>Test only. No real charge. {terms}</p>:paid&&<p>{terms}</p>}
       {cost>0&&<p>Use {gems(cost)} · Balance {s.gems} → {Math.max(0,s.gems-cost)}</p>}
-      {caseReview&&<Odds s={s} review buy={buyCases}/>}
+      {caseReview&&<Odds s={s} review buy={buyCases} purchase={r.action.type!=='open'}/>}
       {caseReview&&paid&&<p>Paid cases require a US account, ages 13+; under 18 a parent or guardian must agree. Cases can also be earned without a purchase.</p>}
       {renew&&<section><p>Apple bills $4.99 at confirmation and monthly until cancelled. Renews automatically at the same price within 24 hours of the end of the term. Cancel at least 24 hours before renewal under Settings → Apple Account → Subscriptions. Access continues through the paid term. In this test, cancel in Wallet. No real renewal.</p>
         {links?.privacy&&<p><a href={links.terms}>Terms of use</a> <a href={links.privacy}>Privacy</a> <a href={links.manage}>Manage membership</a></p>}
@@ -295,9 +310,9 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
     return <>
       <div className="ur-kicker">{i.tier?<Rarity tier={i.tier}/>:<small>{i.kind}</small>}<small>{i.slot}</small></div><h2>{i.name}</h2>
       {i.slot==='award'&&<div className="ur-medal" style={{backgroundColor:i.hex}}>OC</div>}
-      {external?<button onClick={()=>preview(i)}>Preview {i.slot==='outfit'?'in Wardrobe':i.slot==='arrival'?'Crew Arrival':'in Garage'}</button>:
+      {i.slot==='prints'?<PrintSet id={i.id}/>:external?<button onClick={()=>preview(i)}>Preview {i.slot==='outfit'?'in Wardrobe':i.slot==='arrival'?'Crew Arrival':'in Garage'}</button>:
         <FinishPreview game={game} id={i.id}/>}
-      {i.slot==='outfit'&&have?<p>Use Wardrobe to fit or remove individual pieces.</p>:i.id==='oc_vespera'&&!game.profile.p.vehicles.includes('rossini-corsa')?<p>The OC Vespera appearance needs the Tempesta: it comes from After Hours Cases, free by case {TEMPESTA.by} through play.</p>:have?<button className="ur-main"  disabled={busy} onClick={()=>void act({type:'equip',item:on?'':i.id,slot:i.slot})}>{on?'Remove':'Equip'}</button>:
+      {have&&i.slot==='prints'?<p>Choose Go to → Orangewood Studio. Walk inside and select Decorate to hang a print.</p>:i.slot==='outfit'&&have?<p>Use Wardrobe to fit or remove individual pieces.</p>:i.id==='oc_vespera'&&!game.profile.p.vehicles.includes('rossini-corsa')?<p>The OC Vespera appearance needs the Tempesta: it comes from After Hours Cases, free by case {TEMPESTA.by} through play.</p>:have?<button className="ur-main"  disabled={busy} onClick={()=>void act({type:'equip',item:on?'':i.id,slot:i.slot})}>{on?'Remove':'Equip'}</button>:
         <>
           {i.kind==='project'&&<section><h3>{s.projects[i.id]?.applied||0} milestones applied</h3>
             <p>Each milestone takes 100 gems off this item. Pausing keeps your progress. Pinning applies the {s.milestones} you have banked.</p>
@@ -367,6 +382,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
           <h2>{r.item?item(r.item).name:r.bonus+' Style Credits'}</h2>
           <p>{r.item===TEMPESTA.item?'The Tempesta is in your garage now. It’s yours for good.':r.item?'Saved to your collection.':'You completed this tier. Choose a reward in the archive.'}</p>
           <button className="ur-main" onClick={()=>void act({type:'dismiss'})}>Continue</button>
+          {r.print&&<p>Also received {item(r.print).name} prints for Orangewood Studio.</p>}
           {r.item&&<button onClick={async()=>{await act({type:'dismiss'});if(!wallet().reveal)go('Projects',r.item);}}>View reward</button>}
         </section>;
       }
@@ -382,6 +398,9 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
         </>}
         <h3>Choose directly</h3><p>Collect Aurora and Black Crown to unlock the OC Vespera look. The Epic and Ultra guarantees cover a tier, never a specific prize; the Tempesta has its own guarantee, by case {TEMPESTA.by}, and is the one case item not sold directly.</p>
         <div className="ur-grid">{caseItems.filter(eligible).map(tile)}</div>
+        <h3>Orangewood Studio prints</h3>
+        <p>Select a set to see every print or get it directly.</p>
+        <div className="ur-grid">{ITEMS.filter(i=>i.kind==='prints'&&eligible(i)).map(tile)}</div>
         <h3>Style archive</h3><div className="ur-grid">{ITEMS.filter(i=>i.kind==='archive').map(tile)}</div>
       </>;
     }

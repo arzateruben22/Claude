@@ -9,10 +9,10 @@ import './ranks.css';
 const ranks={common,rare,epic,ultra};
 export type Rank=keyof typeof ranks;
 const groups: Record<Rank,readonly string[]>={
-  common:['coastal_plate_frame','coastline_tee','archive_steel'],
-  rare:['pacific_tide_underglow','nightwave_bomber','archive_blue_hour'],
-  epic:['prism_garage_lighting','prism_street_set','tempesta','archive_orchid'],
-  ultra:['aurora_wrap','aurora_shift_set','archive_afterlight'],
+  common:['coastal_plate_frame','coastline_tee','archive_steel','studio_steel'],
+  rare:['pacific_tide_underglow','nightwave_bomber','archive_blue_hour','studio_blue'],
+  epic:['prism_garage_lighting','prism_street_set','tempesta','archive_orchid','studio_violet'],
+  ultra:['aurora_wrap','aurora_shift_set','archive_afterlight','studio_gold'],
 };
 export const rankOf=(id:string)=>(Object.keys(groups) as Rank[]).find(t=>groups[t].includes(id));
 

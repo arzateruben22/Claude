@@ -46,6 +46,22 @@ try{
         }));
         assert.ok(intact,'Each percentage fits its rank column at '+width);
       }
+      const oddsText=await pg.locator('.ur-odds').textContent();
+      assert.match(oddsText,/Tempesta 3%/);
+      assert.match(oddsText,/Studio Steel prints · 60%/);
+      assert.match(oddsText,/Studio Blue prints · 30%/);
+      assert.match(oddsText,/Studio Violet prints · 9%/);
+      assert.match(oddsText,/Studio Gold prints · 1%/);
+      assert.match(oddsText,/Aurora 0.5%/);
+      for(const [id,n,price] of [['steel',24,150],['blue',24,300],['violet',16,675],['gold',8,1500]]){
+        await pg.locator('[data-look=studio_'+id+']').click();
+        await pg.waitForSelector('.ur-print-set');
+        assert.equal(await pg.locator('.ur-print-set li').count(),n);
+        const cost=await pg.getByRole('button',{name:/Get directly/}).textContent();
+        assert.ok(cost.includes(price.toLocaleString('en-US')+' gems') && cost.includes('$'+(price/100).toFixed(2)),cost);
+        await pg.locator('[data-ultra-back]').click();
+        await pg.waitForSelector('.ur-odds');
+      }
       const list=pg.locator('.ur-scroll');
       const tile=pg.locator('[data-look=aurora_shift_set]');
       await tile.evaluate(n=>n.scrollIntoView({block:'center'}));
