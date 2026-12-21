@@ -1532,6 +1532,13 @@ after ChatGPT pushes each.
   much stronger pass on the futuristic Anaheim: high-detail buildings and signs, a real "wow" on every block while
   cruising. Art direction and plan first, then build.
 
+## 2026-12-20 ~6:07 PM PT · Neon pass 2: early push tonight, reference-level bar
+
+Owner: "push the neon early version tonight if it beats v80 ad make it as close as to the refrnede images, nothing less than i WONT ACCEPT!!!"
+
+- Push an early version of neon pass 2 tonight if its pictures clearly beat v80.
+- The bar for the finished pass is the owner's reference reel look; nothing less is accepted. Keep iterating until it is there.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
