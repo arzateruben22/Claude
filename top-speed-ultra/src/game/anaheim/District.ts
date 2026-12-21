@@ -11,6 +11,8 @@ import type { Court } from './VenueLots';
 import { Crosswalks } from './Crosswalks';
 import { tile, streetMaterial, cityLook } from './StreetMesh';
 import { NeonSigns, type NeonSign, type Glint } from './Neon';
+import { Skyline } from './Skyline';
+import { towerSigns, type TowerSet } from './TowerSigns';
 
 import exits from '../../data/anaheim/drive-exits.json';
 export const ANAHEIM_EXITS: Record<number, number[]> = exits;
@@ -94,7 +96,16 @@ export class District {
         return null;
       };
     }
+    // Neon pass 2: the megatowers, their bridges and the far ring: resident, one small instance buffer (Skyline.ts).
+    this.skyline = typeof document !== 'undefined' ? new Skyline() : null;
+    if (this.skyline) {
+      this.group.add(this.skyline.group);
+      this.skyline.clipFrom = this.neon?.clipFrom ?? null;
+    }
   }
+  readonly skyline: Skyline | null;
+  private towerAt = NaN;
+  private towerSet: TowerSet = { signs: [], glints: [] };
   readonly night = { value:0 };
   readonly detail = { value:false };
   // The futuristic look's uniforms (wet streets, the clock for flicker, motion, the extras, the sky): Game sets them.
@@ -229,7 +240,9 @@ export class District {
     }
     this.lights?.update(this.junctions,this.banners);
     this.lights?.animate(this.time);
-    this.neon?.update(this.signs,this.glints);
+    // (the towers' own signs near the car, with the window's: recomputed with the window, at its centre)
+    if (this.towerAt !== this.cx + 1000 * this.cz) { this.towerAt = this.cx + 1000 * this.cz; this.towerSet = towerSigns(this.graph,(this.cx + 0.5) * TILE,(this.cz + 0.5) * TILE); }
+    this.neon?.update(this.signs,this.glints,this.towerSet);
   }
 
   map(g:CanvasRenderingContext2D, tx:(x:number,z:number)=>[number,number], dpr:number, current:Path) {
@@ -249,6 +262,6 @@ export class District {
     this.group.removeFromParent();
     for (const mesh of this.active.values()) mesh.geometry.dispose();
     this.active.clear(); this.banners.clear(); this.mat.dispose(); this.lights?.dispose(); this.walkers.dispose();
-    this.neon?.dispose(); this.signs.clear(); this.glints.clear();
+    this.neon?.dispose(); this.signs.clear(); this.glints.clear(); this.skyline?.dispose();
   }
 }

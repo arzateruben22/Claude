@@ -30,7 +30,7 @@ const result = await build({
   plugins: [{ name: 'raw', setup(b) { b.onLoad({ filter: /drive\.json$/ }, async ({ path }) => ({ contents: await readFile(path, 'utf8'), loader: 'text' })); } }],
 });
 const N = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].contents).toString('base64'));
-const { District, tile, streetMaterial, TILE, key, BAR_RING, CLAUDINA, LOT57, LOT57_PLAN, inVenue, FASCIA, BLADES, BOARDS, CELLS, SIGN_TEXTS, cellRect, artOf, FASCIA0, BLADE0, BOARD0 } = N;
+const { District, tile, streetMaterial, TILE, key, BAR_RING, CLAUDINA, LOT57, LOT57_PLAN, inVenue, FASCIA, BLADES, BOARDS, NAMES2, CELLS, SIGN_TEXTS, cellRect, artOf, FASCIA0, BLADE0, BOARD0, NAMES20, ATLAS_W, ATLAS_H, STREAK_CAP } = N;
 
 // ------------------------------------------------------------------------------------------------ the names
 // Real brands, chains, products, people and places' businesses the signs must never name (whole words, any case).
@@ -63,7 +63,7 @@ const OURS = ['OC ULTRA', 'ROSSINI', 'TEMPESTA', 'FOLATA'];
 // Not the Vela E (nor its brand) while the owner hasn't decided whether it is visible (DECISIONS.md, Open)
 const HELD = ['vela', 'vela e'];
 // The plain sub-signs and service words: not business names
-const GENERIC = ['PARKING', 'OPEN 24 HOURS', 'ABIERTO', 'OPEN LATE'];
+const GENERIC = ['PARKING', 'OPEN 24 HOURS', 'ABIERTO', 'OPEN LATE', 'GAME NIGHT'];
 const words = (t) => ' ' + t.toLowerCase().replace(/[^a-z0-9áéíóúñü'&-]+/g, ' ') + ' ';
 const texts = [...new Set(CELLS.flatMap((c) => [c.text, c.sub].filter(Boolean)))];
 for (const t of texts) {
@@ -72,22 +72,25 @@ for (const t of texts) {
   // readable Latin letters, digits and plain punctuation only: no imitation or gibberish scripts
   assert(/^[A-Z0-9ÁÉÍÓÚÑÜ &·'.!-]+$/.test(t.trim()), `"${t}" has letters outside plain Latin capitals`);
 }
-const businesses = new Set(FASCIA.map((c) => c.text.split('  ·  ')[0].trim()).filter((t) => !OURS.some((o) => t.startsWith(o)) && !GENERIC.includes(t)));
-assert(businesses.size >= 20 && businesses.size <= 40, `about 20 to 30 invented names: ${businesses.size}`);
+const businesses = new Set([...FASCIA, ...NAMES2].map((c) => c.text.split('  ·  ')[0].trim()).filter((t) => !OURS.some((o) => t.startsWith(o)) && !GENERIC.includes(t)));
+// (neon pass 2 added twelve names in a second block of cells)
+assert(businesses.size >= 30 && businesses.size <= 50, `about 35 invented names: ${businesses.size}`);
 for (const o of OURS) assert(texts.some((t) => t.includes(o)), `the game's own ${o} on a sign`);
 assert.equal(SIGN_TEXTS.length, new Set(SIGN_TEXTS).size);
 
 // ------------------------------------------------------------------------------------------------ the atlas
 const rects = CELLS.map((_, i) => {
-  const id = i < FASCIA.length ? FASCIA0 + i : i < FASCIA.length + BLADES.length ? BLADE0 + i - FASCIA.length : BOARD0 + i - FASCIA.length - BLADES.length;
+  const id = i < FASCIA.length ? FASCIA0 + i : i < FASCIA.length + BLADES.length ? BLADE0 + i - FASCIA.length
+    : i < FASCIA.length + BLADES.length + BOARDS.length ? BOARD0 + i - FASCIA.length - BLADES.length : NAMES20 + i - FASCIA.length - BLADES.length - BOARDS.length;
   return [id, cellRect(id)];
 });
 for (const [id, [x, y, w, h]] of rects) {
-  assert(x >= 0 && y >= 0 && x + w <= 1024 && y + h <= 1024, `cell ${id} off the 1024 atlas`);
+  // (neon pass 2: the atlas is a distance field, 1024 x 1280 layout units: a fourth block of names under the boards)
+  assert(x >= 0 && y >= 0 && x + w <= ATLAS_W && y + h <= ATLAS_H, `cell ${id} off the atlas`);
   assert.equal(artOf(id), CELLS[rects.findIndex((r) => r[0] === id)]);
   for (const [other, [x2, y2, w2, h2]] of rects) if (other !== id) assert(x + w <= x2 || x2 + w2 <= x || y + h <= y2 || y2 + h2 <= y, `cells ${id} and ${other} overlap`);
 }
-assert(FASCIA.length <= 32 && BLADES.length <= 16 && BOARDS.length <= 8, 'the atlas rows hold 32 fascias, 16 blades, 8 boards');
+assert(FASCIA.length <= 32 && BLADES.length <= 16 && BOARDS.length <= 8 && NAMES2.length <= 16, 'the atlas rows hold 32 fascias, 16 blades, 8 boards, 16 more names');
 
 // ------------------------------------------------------------------------------------------------ the district
 const city = new District(), g = city.graph, mat = streetMaterial({ value: 0 }, { value: false });
@@ -124,7 +127,7 @@ for (const id of g.cells.keys()) {
   const { neon, glints: gl } = mesh.userData;
   signs += neon.length; glints += gl.length; perTileMax = Math.max(perTileMax, gl.length);
   for (const s of neon) {
-    assert(s.cell >= 0 && s.cell < BOARD0 + BOARDS.length && artOf(s.cell), `sign cell ${s.cell}`);
+    assert(s.cell >= 0 && s.cell < NAMES20 + NAMES2.length && artOf(s.cell), `sign cell ${s.cell}`);
     assert([s.x, s.y, s.z, s.h, s.w, s.t].every(Number.isFinite) && s.w > 0.3 && s.t > 0.3 && s.w < 16, 'sign size');
     const art = artOf(s.cell);
     placed.set(art.text, (placed.get(art.text) ?? 0) + 1);
@@ -193,9 +196,10 @@ assert(brandBoards < 150, `own-brand billboards: ${brandBoards}`);
 let windowMax = 0;
 for (const [x, z] of [[-7716, -12917], [-7891, -9390], [-5480, -8980], [-7418, -12851]]) {
   city.stream(x, z, 25);
-  windowMax = Math.max(windowMax, [...city.glints.values()].reduce((n, l) => n + l.length, 0));
+  // (neon pass 2: the pools under the signs share the mesh and are what is left out over the cap; the streaks must fit)
+  windowMax = Math.max(windowMax, [...city.glints.values()].reduce((n, l) => n + l.filter((g) => !g.pool).length, 0));
 }
-assert(windowMax <= 1024, `streaks in the busiest window ${windowMax}`);
+assert(windowMax <= STREAK_CAP && STREAK_CAP === 1024, `streaks in the busiest window ${windowMax}`);
 city.dispose();
 console.log('PASS names and district', { names: businesses.size, texts: texts.length, tiles, signs, glints, perTileMax, windowMax, kinds, gates, gatePosts,
   worstPostGap: +worstPost.toFixed(2), gateBoards, brandBoards, tubes, crowns, curtain, cyberBays, dryCorners, wetCorners, dryTris: dryTris.length, venueGlints: venueGlints.length });
@@ -315,7 +319,7 @@ try {
     const r = report[g] = {};
     r.day = await at('day', 'clear');
     assert(r.day.dusk < 0.02 && r.day.streak === 0 && !r.day.streaksDrawn && r.day.wet === 0, `${g} day: plain paint, dry, no streaks ${JSON.stringify(r.day)}`);
-    assert(r.day.signs > 100 && r.day.signsDrawn && r.day.atlas === '1024x1024', `${g} day: the signs on the one atlas ${JSON.stringify(r.day)}`);
+    assert(r.day.signs > 100 && r.day.signsDrawn && (r.day.atlas === '2048x2560' || r.day.atlas === '1024x1280'), `${g} day: the signs on the one atlas ${JSON.stringify(r.day)}`);
     assert(r.day.signMeshes === 1 && r.day.streakMeshes === 1, `${g}: one sign mesh and one streak mesh ${JSON.stringify(r.day)}`);
     r.dayDiff = await roadDiff();
     assert(r.dayDiff.mean < 1.5 && r.dayDiff.lit === 0, `${g} day: no streaks on the road ${JSON.stringify(r.dayDiff)}`);

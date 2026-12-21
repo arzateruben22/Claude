@@ -139,6 +139,8 @@ const MANUAL_HOLD_S = 4;            // a Q/E or paddle shift holds the gear this
 export const TUNNEL_FROM = 150 / MPH;   // Ultra Realism's tunnel vision begins here (m/s)
 export const CORNER_PX = [112, 150, 196];
 const CITY_GLOW = new THREE.Color(0x46557e);
+// (Anaheim neon pass 2) the district's night haze: the fog the tiles fade into, the sky's low glow (Environment.cityGlow)
+const CITY_HAZE = new THREE.Color(0x141d47), SKY_DAY = new THREE.Color(0x2f6fc0), SKY_NIGHT = new THREE.Color(0x04060e);
 const REDUCED_MOTION = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const HOP_SAY = 2500;              // a hop refusal's reason stays on the HUD's strip and the car's cluster this long (ms)
@@ -535,6 +537,7 @@ export class Game {
   private composer: EffectComposer | null = null;
   private bloom: UnrealBloomPass | null = null;
   private gtao: GTAOPass | null = null;
+  private bloomBase = 0.3;
   // (freeway pass 4) what the AO's normal pass leaves out by distance: meshes wholly beyond aoFar of the camera, traffic
   // beyond aoTrafficNear of your car (applyQuality)
   aoFar = 200;
@@ -2227,7 +2230,7 @@ export class Game {
         };
         ao.overrideVisibility = () => {
           eye.setFromMatrixPosition(this.camera.matrixWorld);
-          this.scene.traverseVisible((o) => { if ((o as THREE.Points).isPoints || (o as THREE.Line).isLine || o === ring || o === dome || ((o as THREE.Mesh).isMesh && (light((o as THREE.Mesh).material) || far(o)))) off.push(o); });
+          this.scene.traverseVisible((o) => { if ((o as THREE.Points).isPoints || (o as THREE.Line).isLine || o === ring || o === dome || o.userData.noAO || ((o as THREE.Mesh).isMesh && (light((o as THREE.Mesh).material) || far(o)))) off.push(o); });
           for (const o of off) o.visible = false;
           this.traffic?.aoNear(true);
         };
@@ -2237,7 +2240,8 @@ export class Game {
       // Ultra's bloom is set so the hypercar's LEDs bloom at night without the sky blowing out: a lower threshold
       // (0.85) lets the lamps and the cluster through, a touch more strength (0.3); High keeps its lighter bloom
       if (q.bloom) {
-        this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), q.grade ? 0.3 : 0.22, 0.45, q.grade ? 0.85 : 0.92);
+        this.bloomBase = q.grade ? 0.3 : 0.22;
+        this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), this.bloomBase, 0.45, q.grade ? 0.85 : 0.92);
         // (its chain is drawn full-screen: no depth buffers on its eleven targets)
         for (const t of [this.bloom.renderTargetBright, ...this.bloom.renderTargetsHorizontal, ...this.bloom.renderTargetsVertical]) t.depthBuffer = false;
         // (2026-11-23) the threshold reads luminance x the frame's alpha: every material writes alpha 1, so nothing
@@ -3092,6 +3096,26 @@ export class Game {
       }
       fog.near=lerp(fog.near,Math.min(fog.near,115),local);
       fog.far=lerp(fog.far,Math.min(fog.far,320),local);
+      // Neon pass 2: the district's own night (haze colour and sky glow, a little more bloom, the grade), by how far in
+      // the car is times the dusk: all zero on the freeways, so nothing changes there.
+      const city = local * (1 - smoothstep(0.85, 1, this.env.daylight)) * (streets ? 1 : 0);
+      this.env.cityGlow(CITY_HAZE, 0.9 * city);
+      if (this.bloom) { this.bloom.strength = this.bloomBase + 0.12 * city; this.bloom.radius = 0.45 + 0.15 * city; }
+      if (this.grade) this.grade.cityGrade.value = city;
+      if (this.style) this.style.pass.mat.uniforms.uCity.value = city;
+      const sk = streets?.skyline;
+      if (sk) {
+        const S = sk.look, L = streets.look;
+        S.dusk.value = L.dusk.value; S.night.value = streets.night.value; S.clock.value = L.clock.value; S.motion.value = L.motion.value;
+        S.retro.value = L.retro.value; S.fade.value = local;
+        S.haze.value.copy(fog.color); S.fog.value.set(fog.near, fog.far);
+        L.haze.value.copy(fog.color);
+        S.sun.value.copy(this.env.sunDir); S.sunColor.value.copy(this.env.sun.color).multiplyScalar(Math.min(1.4, this.env.sun.intensity / 3.1) * this.env.daylight);
+        S.zenith.value.copy(SKY_NIGHT).lerp(SKY_DAY, this.env.daylight);
+        this.camera.updateMatrixWorld();
+        sk.update(this.camera, streets.group.matrix);
+        L.cam.value.copy(S.cam.value);
+      }
     }
     if (this.covered) {
       this.stageDrew = false;

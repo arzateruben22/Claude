@@ -5,6 +5,7 @@ import { furniture } from './Furniture';
 import { drivewayAt, forecourts } from './Forecourts';
 import type { Banner } from './Banners';
 import * as THREE from 'three';
+import { CITY_SKYLINE } from './Skyline';
 import { blocks, rampGarden, stadium, streetside } from './Blocks';
 import { Path, LANE_W } from '../world/Path';
 import { approaches, junctionMesh, type Approach } from './Signals';
@@ -467,10 +468,12 @@ export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, 
 export interface CityLook {
   wet:{value:number}; clock:{value:number}; motion:{value:number}; extras:{value:boolean}; sky:{value:THREE.Color};
   dusk:{value:number}; retro:{value:number};
+  // (neon pass 2) the camera in the district's frame and the haze's colour, for the wet road's skyline reflection
+  cam:{value:THREE.Vector3}; haze:{value:THREE.Color};
 }
 export const cityLook = ():CityLook => ({
   wet:{value:0}, clock:{value:0}, motion:{value:1}, extras:{value:true}, sky:{value:new THREE.Color(0x9ab0c8)},
-  dusk:{value:0}, retro:{value:0},
+  dusk:{value:0}, retro:{value:0}, cam:{value:new THREE.Vector3()}, haze:{value:new THREE.Color(0x101830)},
 });
 export function streetMaterial(night:{value:number},ultra:{value:boolean},look:CityLook=cityLook()) {
   const mat = new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
@@ -484,6 +487,8 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
     shader.uniforms.urbanSky = look.sky;
     shader.uniforms.urbanDusk = look.dusk;
     shader.uniforms.urbanRetro = look.retro;
+    shader.uniforms.urbanCam = look.cam;
+    shader.uniforms.urbanHaze = look.haze;
     shader.vertexShader = 'attribute float streetLamp; attribute vec2 paving; varying vec4 street; uniform bool urbanExtras;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>', `#include <begin_vertex>
       // Beacons and crowns (codes 3-5) fold to a point when the extras are off: no fragments, no rebuild.
@@ -494,7 +499,8 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
         if (paving.x < -32767.0) vFogDepth = length(mvPosition.xyz) * 0.40;
       #endif`);
     shader.fragmentShader = `uniform float urbanNight; uniform bool urbanDetail; varying vec4 street;
-      uniform float urbanWet, urbanClock, urbanMotion, urbanDusk, urbanRetro; uniform vec3 urbanSky;
+      uniform float urbanWet, urbanClock, urbanMotion, urbanDusk, urbanRetro; uniform vec3 urbanSky, urbanCam, urbanHaze;
+      ${CITY_SKYLINE}
 ` + shader.fragmentShader.replace(
       '#include <color_fragment>', `#include <color_fragment>
       float glow = street.w;
@@ -632,6 +638,19 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
         outgoingLight += tube * tubePaint * (0.13 + 2.05 * dusk) * min(5., 0.62 / max(luma, 0.12));
       }
       outgoingLight += sheen * urbanSky;
+      // Neon pass 2: the wet road mirrors the far skyline and the sky's glow over it. No extra pass: the view ray is
+      // turned over about the ground and the ring's own silhouette function (its lite copy) is read along it. Only
+      // light is added, most toward the horizon; Retro takes it in flat steps.
+      float mirrorK = ground * (1. - grass) * urbanWet * urbanDusk;
+      if (mirrorK > 0.01) {
+        vec3 ray = normalize(-vViewPosition * mat3(viewMatrix));
+        float e = max(-ray.y, 0.) / max(length(ray.xz), 1e-4), ang = atan(ray.x, ray.z) / 6.2831853 + 0.5;
+        vec4 sk = citySkyline(ang, e, urbanCam.xz, urbanHaze, urbanDusk, urbanNight, urbanClock, vec3(0., 1., 0.), vec3(0.), 1.);
+        vec3 refl = sk.rgb + (1. - sk.a) * urbanHaze * (2.2 - 1.6 * smoothstep(0., 0.45, e));
+        float graze = pow(1. - facing, 3.) * (1. - smoothstep(0.5, 1.4, e));
+        if (urbanRetro > 0.5) { refl = floor(refl * 5. + 0.5) / 5.; graze = floor(graze * 4. + 0.5) / 4.; }
+        outgoingLight += mirrorK * graze * refl * (urbanRetro > 0.5 ? 0.6 : 0.85);
+      }
       #include <opaque_fragment>`);
   };
   return mat;

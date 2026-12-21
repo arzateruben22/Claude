@@ -12,7 +12,6 @@ import * as THREE from 'three';
 export const NEON = {
   cyan: 0x00e5ff, magenta: 0xff2bd6, purple: 0x9a4dff, amber: 0xffa733, mint: 0x5cf2d0, ice: 0x8bd6ff, red: 0xff3044,
 } as const;
-const css = (c:number) => '#'+c.toString(16).padStart(6,'0');
 
 // Kinds of cell on the atlas: a fascia (256 x 64), a blade (64 x 256, letters stacked), a board (256 x 128).
 export type CellKind = 'fascia' | 'blade' | 'board';
@@ -86,152 +85,207 @@ export const BOARDS: SignArt[] = [
   { text: 'CLINICA ALBA', sub: 'URGENCIAS 24H', kind: 'board', colour: NEON.cyan, second: NEON.ice, holo: true },
   { text: 'ARCADE ANTARES', sub: 'PLAY ALL NIGHT', kind: 'board', colour: NEON.magenta, second: NEON.purple, holo: true },
 ];
-export const CELLS: SignArt[] = [...FASCIA, ...BLADES, ...BOARDS];
-export const FASCIA0 = 0, BLADE0 = 32, BOARD0 = 48;
+// Neon pass 2 (owner, 2026-12-20): twelve more invented names and the strips the set pieces carry, in a fourth block
+// of fascia-sized cells under the boards (the first three blocks keep their cells: signs are addressed by index).
+export const NAMES2: SignArt[] = [
+  { text: 'CAFÉ AZAHAR', kind: 'fascia', colour: NEON.amber },
+  { text: 'CLUB GOLONDRINA', kind: 'fascia', colour: NEON.magenta, anim: 1 },
+  { text: 'SUSHI MAREA', kind: 'fascia', colour: NEON.cyan },
+  { text: 'TEATRO AZAHAR', kind: 'fascia', colour: NEON.red },
+  { text: 'SPA NUBE', kind: 'fascia', colour: NEON.ice },
+  { text: 'DULCERÍA COMETA', kind: 'fascia', colour: NEON.magenta },
+  { text: 'TALLER TURBINA', kind: 'fascia', colour: NEON.amber },
+  { text: 'ÓPTICA PRISMA', kind: 'fascia', colour: NEON.mint },
+  { text: 'HELADOS BRISA', kind: 'fascia', colour: NEON.cyan },
+  { text: 'BARBERÍA FILO', kind: 'fascia', colour: NEON.red },
+  { text: 'GALERÍA PRISMA', kind: 'fascia', colour: NEON.purple },
+  { text: 'TORRE NARANJA', kind: 'fascia', colour: NEON.amber },
+  { text: 'GAME NIGHT', kind: 'fascia', colour: NEON.ice },
+  { text: 'OC ULTRA  ·  DRIVE THE NIGHT  ·  ', kind: 'fascia', colour: NEON.cyan, anim: 3 },
+  { text: 'ROSSINI GT', kind: 'fascia', colour: NEON.red },
+  { text: 'TEMPESTA', kind: 'fascia', colour: NEON.amber },
+];
+export const CELLS: SignArt[] = [...FASCIA, ...BLADES, ...BOARDS, ...NAMES2];
+export const FASCIA0 = 0, BLADE0 = 32, BOARD0 = 48, NAMES20 = 56;
+// The atlas in layout units (the distance field is painted at 2 texels a unit on Ultra, 1 on Retro).
+export const ATLAS_W = 1024, ATLAS_H = 1280;
 // Every distinct sign text, for the tests (the scrolling strip's repeat trimmed).
-export const SIGN_TEXTS = [...new Set(CELLS.map(c => c.text.split('  ·  ')[0].trim()).concat(BOARDS.map(b => b.sub!)))];
+export const SIGN_TEXTS = [...new Set(CELLS.flatMap(c => c.anim === 3 ? c.text.split('  ·  ').map(t => t.trim()).filter(Boolean) : [c.text.split('  ·  ')[0].trim()]).concat(BOARDS.map(b => b.sub!)))];
 
-// The cell's pixel rectangle on the 1024 atlas: fascias in rows 0-511, blades in 512-767, boards in 768-1023.
+// The cell's rectangle on the atlas, in layout units: fascias in rows 0-511, blades in 512-767, boards in 768-1023,
+// the second block of names in 1024-1279.
 export function cellRect(id:number):[number,number,number,number] {
   if (id < BLADE0) return [(id % 4) * 256, Math.floor(id / 4) * 64, 256, 64];
   if (id < BOARD0) return [(id - BLADE0) * 64, 512, 64, 256];
-  const k = id - BOARD0;
-  return [(k % 4) * 256, 768 + Math.floor(k / 4) * 128, 256, 128];
+  if (id < NAMES20) { const k = id - BOARD0; return [(k % 4) * 256, 768 + Math.floor(k / 4) * 128, 256, 128]; }
+  const k = id - NAMES20;
+  return [(k % 4) * 256, 1024 + Math.floor(k / 4) * 64, 256, 64];
 }
 export const cellOf = (kind:CellKind, i:number) =>
   kind === 'fascia' ? FASCIA0 + i % FASCIA.length : kind === 'blade' ? BLADE0 + i % BLADES.length : BOARD0 + i % BOARDS.length;
 export const artOf = (cell:number) =>
-  cell < BLADE0 ? FASCIA[cell] : cell < BOARD0 ? BLADES[cell - BLADE0] : BOARDS[cell - BOARD0];
+  cell < BLADE0 ? FASCIA[cell] : cell < BOARD0 ? BLADES[cell - BLADE0] : cell < NAMES20 ? BOARDS[cell - BOARD0] : NAMES2[cell - NAMES20];
 
-// A tube of light: a wide faint stroke, a narrower brighter one, then the bright core. No shadowBlur (slow on a
-// phone's canvas). By day the same art reads as coloured letters on a dark panel.
-function tube(c:CanvasRenderingContext2D, draw:(fill:boolean)=>void, colour:string) {
-  c.save();
-  c.strokeStyle = colour; c.lineJoin = 'round';
-  c.globalAlpha = 0.16; c.lineWidth = 9; draw(false);
-  c.globalAlpha = 0.32; c.lineWidth = 5; draw(false);
-  c.globalAlpha = 1; c.fillStyle = colour; draw(true);
-  c.globalAlpha = 0.85; c.lineWidth = 1.1; c.strokeStyle = '#ffffff'; draw(false);
-  c.restore();
-}
-function panel(c:CanvasRenderingContext2D, x:number, y:number, w:number, h:number, colour:string) {
-  const g = c.createLinearGradient(0, y, 0, y + h);
-  g.addColorStop(0, '#0d1018'); g.addColorStop(1, '#06070c');
-  c.fillStyle = g; c.fillRect(x, y, w, h);
-  c.save(); c.strokeStyle = colour; c.globalAlpha = 0.9; c.lineWidth = 2;
-  c.beginPath(); c.roundRect(x + 4, y + 4, w - 8, h - 8, 5); c.stroke(); c.restore();
-}
+// ---------------------------------------------------------------------------------------- the distance field
+// Neon pass 2: the atlas is one channel of signed distance to the letters' edge, not painted colour. The shader builds
+// the tube from it (white core, coloured body, halo) and the panel and frame from the sign's own size, so a letter is
+// as sharp at 4k from two metres as from two hundred, and the colours come from the vertices. Each cell's shape (its
+// words, the arrow) is drawn white on a scratch canvas and transformed by the exact two-pass squared-distance
+// transform below (Felzenszwalb and Huttenlocher's lower envelope of parabolas; our own forty lines, no library).
+export const SPREAD = 8;                           // the field's reach each side of the edge, layout units
 function fit(c:CanvasRenderingContext2D, text:string, weight:string, size:number, max:number) {
   c.font = `${weight} ${size}px "Arial Black", Arial, sans-serif`;
   const w = c.measureText(text).width;
   if (w > max) { size = Math.max(10, Math.floor(size * max / w)); c.font = `${weight} ${size}px "Arial Black", Arial, sans-serif`; }
   return size;
 }
-function paintCell(c:CanvasRenderingContext2D, id:number) {
-  const art = artOf(id), [x, y, w, h] = cellRect(id), col = css(art.colour);
-  c.save();
-  c.beginPath(); c.rect(x, y, w, h); c.clip();
-  c.textAlign = 'center'; c.textBaseline = 'middle';
+// The cell's shape in layout units, origin at the cell's corner (the canvas is scaled to the atlas's texels).
+function shapeCell(c:CanvasRenderingContext2D, id:number) {
+  const art = artOf(id), [, , w, h] = cellRect(id);
+  c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
   if (art.kind === 'fascia') {
-    if (art.anim !== 3) panel(c, x, y, w, h, col);
     if (art.anim === 3) {
       // A strip that wraps: one run of text squeezed to exactly the cell's width (the run ends in its own separator),
-      // so when the shader scrolls it the wrap has no seam. No side frame: a frame would scroll with the text.
-      c.fillStyle = '#06070c'; c.fillRect(x, y, w, h);
-      c.fillStyle = col; c.fillRect(x, y + 5, w, 2); c.fillRect(x, y + h - 7, w, 2);
+      // so when the shader scrolls it the wrap has no seam.
       c.textAlign = 'left';
       fit(c, art.text, '900', 30, 1e4);
-      tube(c, f => f ? c.fillText(art.text, x, y + h / 2 + 1, w) : c.strokeText(art.text, x, y + h / 2 + 1, w), col);
+      c.fillText(art.text, 0, h / 2 + 1, w);
     } else if (art.anim === 2) {
       // The arrow (left quarter: the part that blinks) and the word.
-      tube(c, f => {
-        c.beginPath();
-        c.moveTo(x + 14, y + 24); c.lineTo(x + 36, y + 24); c.lineTo(x + 36, y + 14); c.lineTo(x + 56, y + 32);
-        c.lineTo(x + 36, y + 50); c.lineTo(x + 36, y + 40); c.lineTo(x + 14, y + 40); c.closePath();
-        if (f) c.fill(); else c.stroke();
-      }, col);
+      c.beginPath();
+      c.moveTo(14, 24); c.lineTo(36, 24); c.lineTo(36, 14); c.lineTo(56, 32);
+      c.lineTo(36, 50); c.lineTo(36, 40); c.lineTo(14, 40); c.closePath(); c.fill();
       fit(c, art.text, '900', 34, 170);
-      tube(c, f => f ? c.fillText(art.text, x + 160, y + h / 2 + 1) : c.strokeText(art.text, x + 160, y + h / 2 + 1), col);
+      c.fillText(art.text, 160, h / 2 + 1);
     } else {
-      fit(c, art.text, '900', 34, w - 30);
-      tube(c, f => f ? c.fillText(art.text, x + w / 2, y + h / 2 + 1) : c.strokeText(art.text, x + w / 2, y + h / 2 + 1), col);
+      fit(c, art.text, '900', 36, w - 34);
+      c.fillText(art.text, w / 2, h / 2 + 1);
     }
   } else if (art.kind === 'blade') {
-    panel(c, x, y, w, h, col);
-    const letters = [...art.text], step = Math.min(44, (h - 24) / letters.length);
+    const letters = [...art.text], step = Math.min(44, (h - 28) / letters.length);
     const size = Math.min(40, Math.floor(step * 0.95));
     c.font = `900 ${size}px "Arial Black", Arial, sans-serif`;
-    const top = y + h / 2 - step * (letters.length - 1) / 2;
-    letters.forEach((ch, i) => tube(c, f => f ? c.fillText(ch, x + w / 2, top + i * step + 1, w - 14) : c.strokeText(ch, x + w / 2, top + i * step + 1, w - 14), col));
+    const top = h / 2 - step * (letters.length - 1) / 2;
+    letters.forEach((ch, i) => c.fillText(ch, w / 2, top + i * step + 1, w - 18));
   } else {
-    const two = css(art.second ?? art.colour);
-    const g = c.createLinearGradient(x, y, x + w, y + h);
-    if (art.holo) {
-      // A hologram: a translucent-looking field (painted opaque), scan lines and a frame of light.
-      g.addColorStop(0, '#071a2a'); g.addColorStop(0.5, '#120a2c'); g.addColorStop(1, '#062a2a');
-      c.fillStyle = g; c.fillRect(x, y, w, h);
-      c.fillStyle = col; c.globalAlpha = 0.09;
-      for (let k = 0; k < h; k += 4) c.fillRect(x, y + k, w, 1.5);
-      c.globalAlpha = 1;
-      c.strokeStyle = two; c.lineWidth = 2; c.strokeRect(x + 5, y + 5, w - 10, h - 10);
-      c.strokeStyle = col; c.globalAlpha = 0.5; c.strokeRect(x + 10, y + 10, w - 20, h - 20); c.globalAlpha = 1;
-    } else {
-      g.addColorStop(0, '#05060c'); g.addColorStop(1, '#10061c');
-      c.fillStyle = g; c.fillRect(x, y, w, h);
-      // A sweep of colour behind the name: a car's light trail, our own art.
-      for (let k = 0; k < 3; k++) {
-        c.strokeStyle = k === 1 ? two : col; c.globalAlpha = 0.55 - k * 0.12; c.lineWidth = 6 - k * 1.5;
-        c.beginPath(); c.moveTo(x - 10, y + h * (0.78 - k * 0.05)); c.bezierCurveTo(x + w * 0.35, y + h * (0.5 - k * 0.04), x + w * 0.6, y + h * 0.95, x + w + 10, y + h * (0.62 + k * 0.05)); c.stroke();
-      }
-      c.globalAlpha = 1;
-      c.strokeStyle = col; c.lineWidth = 2; c.strokeRect(x + 3, y + 3, w - 6, h - 6);
-    }
-    fit(c, art.text, '900', 40, w - 28);
-    tube(c, f => f ? c.fillText(art.text, x + w / 2, y + h * 0.4) : c.strokeText(art.text, x + w / 2, y + h * 0.4), col);
-    if (art.sub) {
-      fit(c, art.sub, '700', 17, w - 40);
-      c.fillStyle = '#f2f7ff'; c.fillText(art.sub, x + w / 2, y + h * 0.74);
-    }
+    fit(c, art.text, '900', 42, w - 34);
+    c.fillText(art.text, w / 2, h * 0.42);
+    if (art.sub) { fit(c, art.sub, '700', 17, w - 44); c.fillText(art.sub, w / 2, h * 0.76); }
   }
-  c.restore();
 }
-
-// Painted once a session and reused by every district built after it (the approach previews and each visit):
-// entering Anaheim never paints it twice. The texture is per district (disposed with it), the pixels are not.
-let painted: HTMLCanvasElement | null = null;
-export function neonCanvas() {
-  if (painted) return painted;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 1024;
-  const c = canvas.getContext('2d')!;
-  c.fillStyle = '#05060a'; c.fillRect(0, 0, 1024, 1024);
-  for (let i = 0; i < FASCIA.length; i++) paintCell(c, FASCIA0 + i);
-  for (let i = 0; i < BLADES.length; i++) paintCell(c, BLADE0 + i);
-  for (let i = 0; i < BOARDS.length; i++) paintCell(c, BOARD0 + i);
-  return (painted = canvas);
+// One row or column: the squared distance to the nearest zero of f, in place (f, n: the samples; v, z, d: scratch).
+function edt1(f:Float32Array, n:number, v:Int32Array, z:Float32Array, d:Float32Array) {
+  let k = 0; v[0] = 0; z[0] = -1e20; z[1] = 1e20;
+  for (let q = 1; q < n; q++) {
+    let s = 0;
+    do { const p = v[k]; s = ((f[q] + q * q) - (f[p] + p * p)) / (2 * q - 2 * p); } while (s <= z[k] && --k >= 0);
+    k++; v[k] = q; z[k] = s; z[k + 1] = 1e20;
+  }
+  k = 0;
+  for (let q = 0; q < n; q++) { while (z[k + 1] < q) k++; const p = v[k]; d[q] = (q - p) * (q - p) + f[p]; }
+  for (let q = 0; q < n; q++) f[q] = d[q];
+}
+function edt(grid:Float32Array, w:number, h:number) {
+  const n = Math.max(w, h), f = new Float32Array(n), v = new Int32Array(n), z = new Float32Array(n + 1), d = new Float32Array(n);
+  for (let x = 0; x < w; x++) {
+    for (let y = 0; y < h; y++) f[y] = grid[y * w + x];
+    edt1(f, h, v, z, d);
+    for (let y = 0; y < h; y++) grid[y * w + x] = f[y];
+  }
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) f[x] = grid[y * w + x];
+    edt1(f, w, v, z, d);
+    for (let x = 0; x < w; x++) grid[y * w + x] = f[x];
+  }
+}
+// The field, one cell a slice: painted once a session per scale and reused by every district built after it.
+interface Field { data:Uint8Array; scale:number; next:number; canvas:HTMLCanvasElement | null }
+const fields = new Map<number, Field>();
+function fieldCell(F:Field) {
+  const id = [...Array(FASCIA.length).keys(), ...BLADES.map((_, i) => BLADE0 + i), ...BOARDS.map((_, i) => BOARD0 + i), ...NAMES2.map((_, i) => NAMES20 + i)][F.next++];
+  const S = F.scale, [x, y, w, h] = cellRect(id), W = w * S, H = h * S;
+  F.canvas ??= document.createElement('canvas');
+  const cv = F.canvas; cv.width = W; cv.height = H;
+  const c = cv.getContext('2d', { willReadFrequently: true })!;
+  c.clearRect(0, 0, W, H); c.save(); c.scale(S, S); shapeCell(c, id); c.restore();
+  const px = c.getImageData(0, 0, W, H).data, inside = new Float32Array(W * H), outside = new Float32Array(W * H);
+  // (the edge sits where the glyph covers half a texel: seed each side with its cover so the join is subpixel)
+  for (let i = 0; i < W * H; i++) { const a = px[i * 4 + 3] / 255; outside[i] = a >= 0.5 ? 0 : 1e12; inside[i] = a >= 0.5 ? 1e12 : 0; }
+  edt(outside, W, H); edt(inside, W, H);
+  const reach = SPREAD * S, AW = ATLAS_W * S, AH = ATLAS_H * S;
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const k = j * W + i, a = px[k * 4 + 3] / 255;
+    const sd = (a >= 0.5 ? Math.sqrt(inside[k]) - 0.5 : 0.5 - Math.sqrt(outside[k])) + (a - 0.5);
+    // (stored bottom row first, as WebGL reads a typed array: v runs up the atlas)
+    F.data[(AH - 1 - (y * S + j)) * AW + x * S + i] = Math.max(0, Math.min(255, Math.round(127.5 + 127.5 * sd / reach)));
+  }
+}
+const CELL_COUNT = FASCIA.length + BLADES.length + BOARDS.length + NAMES2.length;
+// Boot: paint the field a cell at a time in idle slices (Game asks once the graphics choice is known), so entering
+// Anaheim never pays for it; whatever is left is finished at once when a district asks for it (a direct landing in
+// Anaheim does that behind the loading screen that choice already has).
+export function neonWarm(hd:boolean) {
+  if (typeof document === 'undefined') return;
+  const S = hd ? 2 : 1;
+  let F = fields.get(S);
+  if (!F) { F = { data: new Uint8Array(ATLAS_W * S * ATLAS_H * S), scale: S, next: 0, canvas: null }; fields.set(S, F); }
+  const slice = () => {
+    if (F!.next >= CELL_COUNT) { F!.canvas = null; return; }
+    fieldCell(F!);
+    const idle = (globalThis as { requestIdleCallback?: (f:() => void, o?:{ timeout:number }) => void }).requestIdleCallback;
+    if (idle) idle(slice, { timeout: 400 }); else setTimeout(slice, 30);
+  };
+  if (F.next === 0) slice();
+}
+export const NEON_HD = { value: true };
+export function neonField(hd = NEON_HD.value) {
+  const S = hd ? 2 : 1;
+  if (!fields.has(S)) fields.set(S, { data: new Uint8Array(ATLAS_W * S * ATLAS_H * S), scale: S, next: 0, canvas: null });
+  const F = fields.get(S)!;
+  while (F.next < CELL_COUNT) fieldCell(F);
+  F.canvas = null;
+  return F;
 }
 
 // A placed sign: the centre of its face, the way it faces (normal (sin h, cos h)), its size in metres and its cell.
 // Two-sided signs (blades, roof signs, the street gates) get a second face back to back, never mirrored.
+// video (neon pass 2): a video wall, 1 to 3: its programme (the equaliser, the colour sweep, the car wipe); the cell's
+// words run along its foot as a ticker. Lit by day too, at about a third: it is a screen, not a tube.
 export interface NeonSign {
-  x:number; z:number; y:number; h:number; w:number; t:number; cell:number; two:boolean; phase:number;
+  x:number; z:number; y:number; h:number; w:number; t:number; cell:number; two:boolean; phase:number; video?:number;
 }
 // A bright source's foot on the road, for its reflection streak: colour, half-width, longest reach and the source's
 // height (m; 6 when not given): a streak fades out when its source has risen above the top of the view.
-export interface Glint { x:number; z:number; colour:number; width:number; reach:number; y?:number }
+// pool (neon pass 2): a round pool of the colour on the ground, this many metres across, instead of a streak.
+export interface Glint { x:number; z:number; colour:number; width:number; reach:number; y?:number; pool?:number }
+export const SIGN_CAP = 1600, STREAK_CAP = 1024;   // quads in the window's one sign mesh; streaks and pools in the other
 
-const SIGN_VERT = 'attribute vec4 signAnim; varying vec4 vSignAnim;\n';
-const SIGN_FRAG = 'uniform float signDuskK, signClock, signMotion, signRetro; varying vec4 vSignAnim;\n';
+const SIGN_VERT = 'attribute vec4 signAnim, signCell, signCol, signCol2; varying vec4 vSignAnim, vSignCell, vSignCol, vSignCol2;\n';
+const SIGN_FRAG = /* glsl */ `uniform float signDuskK, signClock, signMotion, signRetro; varying vec4 vSignAnim, vSignCell, vSignCol, vSignCol2;
+  float snHash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
+  float snBox(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
+  // Our own generic wedge of a sports car in profile (no make): body, cabin, two wheel arches. < 0 inside.
+  float snCar(vec2 p) {
+    float body = snBox(p - vec2(0., -0.02), vec2(0.40, 0.065), 0.05);
+    float nose = snBox(p - vec2(0.24, -0.045), vec2(0.17, 0.04), 0.04);
+    float cabin = length((p - vec2(-0.06, 0.05)) / vec2(0.2, 0.105)) - 1.;
+    float d = min(min(body, nose), cabin * 0.1);
+    d = max(d, -(length(p - vec2(-0.24, -0.09)) - 0.075));
+    d = max(d, -(length(p - vec2(0.25, -0.09)) - 0.075));
+    float wheels = min(length(p - vec2(-0.24, -0.09)) - 0.058, length(p - vec2(0.25, -0.09)) - 0.058);
+    return min(max(d, -p.y - 0.11), wheels);
+  }
+`;
 export class NeonSigns {
   readonly group = new THREE.Group();
   private readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>;
   private readonly glints: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
-  private readonly atlas: THREE.CanvasTexture;
+  readonly atlas: THREE.DataTexture;
   private readonly cam = new THREE.Vector3();
   private readonly inv = new THREE.Matrix4();
   readonly streak = { value: 0 };
   readonly flat = { value: 0 };
-  count = 0; glintCount = 0;
+  count = 0; quads = 0; glintCount = 0; poolCount = 0;
   // The approach preview's cut (RampView.cut) puts its clipping plane on the district's materials that are visible
   // when the preview starts. The signs and the streaks can be hidden then (by day, or before any streak is in range),
   // so before each draw they take the tiles' planes (District sets the source), whatever they were at the cut.
@@ -242,56 +296,149 @@ export class NeonSigns {
   }
 
   constructor(dusk:{value:number}, clock:{value:number}, motion:{value:number}, retro:{value:number} = { value: 0 }) {
-    this.atlas = new THREE.CanvasTexture(neonCanvas());
-    this.atlas.colorSpace = THREE.SRGBColorSpace;
-    this.atlas.anisotropy = 4;
+    const F = neonField();
+    this.atlas = new THREE.DataTexture(F.data, ATLAS_W * F.scale, ATLAS_H * F.scale, THREE.RedFormat, THREE.UnsignedByteType);
+    this.atlas.flipY = false;
+    this.atlas.unpackAlignment = 1;
+    this.atlas.magFilter = THREE.LinearFilter; this.atlas.minFilter = THREE.LinearMipmapLinearFilter;
+    this.atlas.generateMipmaps = true; this.atlas.anisotropy = 4;
+    this.atlas.colorSpace = THREE.NoColorSpace;
+    this.atlas.needsUpdate = true;
     const mat = new THREE.MeshLambertMaterial({ map: this.atlas });
     mat.name = 'anaheim-neon-signs';
-    mat.userData.retroKeepMap = true;     // Retro posterizes the atlas instead of flattening it (style.ts)
+    mat.userData.retroKeepMap = true;     // (Retro keeps this material as it is: its flat look is the shader's own, signRetro)
     mat.onBeforeCompile = shader => {
       shader.uniforms.signDuskK = dusk; shader.uniforms.signClock = clock; shader.uniforms.signMotion = motion;
       shader.uniforms.signRetro = retro;
-      shader.vertexShader = SIGN_VERT + shader.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n vSignAnim = signAnim;');
+      shader.vertexShader = SIGN_VERT + shader.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n vSignAnim = signAnim; vSignCell = signCell; vSignCol = signCol; vSignCol2 = signCol2;');
       shader.fragmentShader = SIGN_FRAG + shader.fragmentShader.replace('#include <map_fragment>', `
-        // x kind (0 steady, 1 flicker, 2 blinking arrow, 3 scroll), y phase, z cell's left u, w cell's width in u.
-        vec2 signUv = vMapUv;
-        float signLocal = (signUv.x - vSignAnim.z) / vSignAnim.w, signOn = 1., t = signClock * signMotion;
-        if (vSignAnim.x > 2.5) {
-          signLocal = fract(signLocal + t * 0.06);
-          signUv.x = vSignAnim.z + clamp(signLocal, 0.004, 0.996) * vSignAnim.w;
+        // signAnim: kind (0 steady, 1 flicker, 2 blinking arrow, 3 scroll), phase, format (0 name, 1 board, 2 holo,
+        // 3 video wall), the video programme. signCell: the cell's u0, v0, width, height. signCol/2: colours, and the
+        // sign's own width and height in metres in their fourth components.
+        vec2 cuv = (vMapUv - vSignCell.xy) / vSignCell.zw, size = vec2(vSignCol.a, vSignCol2.a);
+        vec3 cA = vSignCol.rgb, cB = vSignCol2.rgb;
+        float fmt = vSignAnim.z, signOn = 1., t = signClock * signMotion;
+        vec2 suv = cuv;
+        if (fmt > 2.5) {
+          // a video wall's ticker: the cell's words run along the foot of the screen
+          suv = vec2(fract(cuv.x * max(1., floor(size.x / (size.y * 0.22 * 4.) + 0.5)) + t * 0.05), clamp(cuv.y / 0.2, 0., 1.));
+        } else if (vSignAnim.x > 2.5) {
+          suv.x = clamp(fract(cuv.x + t * 0.06), 0.004, 0.996);
         } else if (vSignAnim.x > 1.5) {
-          signOn = signLocal < 0.27 && signMotion > 0.5 ? step(0.45, fract(t * 1.1 + vSignAnim.y)) : 1.;
+          signOn = cuv.x < 0.27 && signMotion > 0.5 ? step(0.45, fract(t * 1.1 + vSignAnim.y)) : 1.;
         } else if (vSignAnim.x > 0.5 && signMotion > 0.5) {
           // (a flicker: with motion off, reduced motion or a stepped-down governor, the sign stays fully lit)
           float burst = step(0.88, fract(t * 0.09 + vSignAnim.y * 3.7));
           signOn = 1. - 0.8 * burst * step(fract(sin(floor(t * 13. + vSignAnim.y * 50.) * 12.9898) * 43758.5453), 0.5);
         }
+        vec2 tuv = vSignCell.xy + suv * vSignCell.zw;
         // The scroll's wrap jumps the uv; sampling with the unwrapped uv's gradients keeps the mip level steady there.
+        vec2 gx = dFdx(vMapUv), gy = dFdy(vMapUv);
+        if (fmt > 2.5) { gx *= 0.6; gy *= 0.6; }
         #if __VERSION__ >= 300
-          diffuseColor *= textureGrad(map, signUv, dFdx(vMapUv), dFdy(vMapUv));
+          float sd = textureGrad(map, tuv, gx, gy).r;
         #else
-          diffuseColor *= texture2D(map, signUv);
+          float sd = texture2D(map, tuv).r;
         #endif
-        vec3 signPaint = diffuseColor.rgb;
+        // How many of the field's texels one pixel covers decides the edge's softness: one pixel wide at any range.
+        float texel = length(vec2(length(gx), length(gy))) * ${(ATLAS_W * 2).toFixed(1)};
+        float aa = clamp(texel / ${(SPREAD * 2 * 2).toFixed(1)} * 0.75, 0.012, 0.22);
+        float fill = smoothstep(0.5 - aa, 0.5 + aa, sd);
+        float hot = smoothstep(0.585, 0.66 + aa, sd);                       // the tube's white-hot core
+        float halo = pow(clamp(sd * 2., 0., 1.), 2.4) * (1. - fill);        // the glow round it, inside the field's reach
+        // the panel: dark, a frame of light a hand in from its edge, in the sign's own metres
+        vec2 pm = cuv * size;
+        float edge = min(min(pm.x, size.x - pm.x), min(pm.y, size.y - pm.y)), rim = clamp(min(size.x, size.y) * 0.055, 0.03, 0.4);
+        float ea = max(fwidth(edge), 1e-4);
+        float frame = 1. - smoothstep(rim * 0.32, rim * 0.32 + ea, abs(edge - rim));
+        float inner = smoothstep(rim * 1.6, rim * 1.6 + ea, edge);
+        vec3 panel = mix(vec3(0.018, 0.021, 0.032), vec3(0.008, 0.009, 0.016), cuv.y);
+        vec3 tubeCol = cA, frameCol = cA, signLight = vec3(0.), signPaint;
+        float frameK = 0.55;
+        if (fmt > 2.5) {
+          // ---- a video wall: an LED screen with one of three programmes, and the ticker along its foot
+          vec2 q = vec2(cuv.x, (cuv.y - 0.2) / 0.8);
+          float prog = vSignAnim.w, seed = vSignAnim.y;
+          vec3 pic = vec3(0.);
+          if (cuv.y > 0.2) {
+            if (prog < 1.5) {
+              // the equaliser: columns that rise and fall, cA at the foot to cB at the top
+              float n = floor(size.x / 0.9), bar = floor(q.x * n), lvl = 0.2 + 0.7 * abs(sin(t * (0.9 + snHash(bar + seed * 40.)) * 2.1 + bar * 1.7 + seed * 20.));
+              float cell = step(0.12, fract(q.x * n)) * step(0.14, fract(q.y * 14.));
+              pic = mix(cA, cB, q.y / max(lvl, 0.01)) * step(q.y, lvl) * cell + cB * 0.05;
+            } else if (prog < 2.5) {
+              // the sweep: slanted bands of the two colours crossing the screen
+              float s = fract((q.x * size.x / size.y * 0.8 + q.y * 0.45) * 1.3 - t * 0.22 + seed);
+              pic = mix(cA, cB, smoothstep(0.2, 0.8, s)) * (0.25 + 0.75 * smoothstep(0., 0.2, s) * smoothstep(1., 0.55, s));
+            } else {
+              // the car wipe: our wedge crossing the screen ahead of its light trails
+              float asp = size.x / (size.y * 0.8), cx = fract(t * 0.11 + seed) * (asp + 1.6) - 0.8;
+              vec2 cp = vec2(q.x * asp - cx, q.y - 0.42) / 0.9;
+              float car = snCar(cp), body = 1. - smoothstep(-0.006, 0.006, car);
+              float trail = step(cp.x, -0.35) * smoothstep(-2.6, -0.35, cp.x) * (1. - smoothstep(0.012, 0.03, abs(abs(cp.y + 0.02) - 0.05)));
+              float lineK = 1. - smoothstep(0., 0.012, abs(car) - 0.004);
+              pic = cB * 0.10 * (1. - q.y) + cA * body * 0.5 + (cA + 0.5) * lineK * 0.9 + mix(cB, cA, 0.3) * trail;
+            }
+          }
+          // the ticker's band and the pixel grid (it fades out as the pixels go subpixel)
+          float tick = step(cuv.y, 0.2);
+          pic = mix(pic, mix(vec3(0.01, 0.012, 0.02), vec3(1.), fill) , tick);
+          vec2 led = cuv * size * 7.;
+          float lw = max(fwidth(led.x), fwidth(led.y));
+          float grid = mix(smoothstep(0.08, 0.28, fract(led.x)) * smoothstep(0.08, 0.28, fract(led.y)), 0.72, smoothstep(0.25, 0.8, lw));
+          pic *= grid * inner;
+          signPaint = panel + pic * 0.35 + frame * 0.05;
+          signLight = pic * 1.1;
+          diffuseColor.rgb *= signPaint;
+        } else {
+          if (fmt > 0.5) {
+            // ---- a board: the name in cA over a sweep of light trails, the line under it and the frame in cB
+            float low = step(cuv.y, 0.36);
+            tubeCol = mix(cA, vec3(0.92, 0.96, 1.), low);
+            frameCol = cB; frameK = 0.8;
+            float sw = 0.;
+            for (int k = 0; k < 3; k++) {
+              float fk = float(k), yy = 0.2 + 0.05 * fk + 0.14 * sin(cuv.x * 3.1 + fk * 0.9 + 0.6) * (1. - 0.3 * fk);
+              sw += (1. - smoothstep(0.006, 0.028 - 0.006 * fk, abs(cuv.y - yy))) * (0.5 - 0.12 * fk);
+            }
+            panel += mix(cA, cB, cuv.x) * sw * 0.16 * inner;
+            signLight += mix(cA, cB, cuv.x) * sw * 0.55 * inner * (1. - fill);
+            if (fmt > 1.5) {
+              // a hologram: a field of the two colours and scan lines under the words
+              float scan = 0.5 + 0.5 * sin(pm.y * 44. + t * 2.);
+              vec3 field = mix(cB, cA, cuv.y) * (0.10 + 0.07 * scan * (1. - smoothstep(0.02, 0.2, fwidth(pm.y) * 7.)));
+              panel += field * 0.5; signLight += field * 0.9 * inner;
+            }
+          }
+          // letters as coloured paint on the dark panel by day; the tube, its core and its halo from dusk
+          signPaint = mix(panel + frame * frameCol * 0.45, tubeCol * 0.95, fill);
+          diffuseColor.rgb *= signPaint;
+          signLight += tubeCol * (fill * 1.9 + halo * (0.55 + 0.35 * signDuskK)) * signOn + vec3(1.) * hot * 1.1 * signOn
+            + frame * frameCol * frameK + inner * tubeCol * 0.035;
+        }
         // Retro: after dark the panel is the dark the letters glow on, not a surface the night ambient lights up.
         if (signRetro > 0.5) diffuseColor.rgb *= 1. - 0.85 * signDuskK;`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        // Plain paint by day (lit by the sun, a faint self-glow); a glowing sign from dusk.
-        float signDusk = signDuskK;
-        // (Retro's tone map turns anything brighter to white: flat, saturated letters instead)
-        totalEmissiveRadiance += signPaint * signOn * (0.06 + (signRetro > 0.5 ? 0.5 : 1.75) * signDusk);`);
+        // Plain paint by day (lit by the sun, a faint self-glow; a video wall is a screen: lit by day too, at about
+        // a third); the light from dusk. Retro's tone map turns anything brighter to white: flat, saturated letters.
+        float signDay = fmt > 2.5 ? 0.35 : 0.05;
+        if (signRetro > 0.5) totalEmissiveRadiance += (fmt > 2.5 ? signLight * 0.5 : tubeCol * (fill * signOn + frame * 0.5) * 0.55) * max(signDay, signDuskK);
+        else totalEmissiveRadiance += signLight * max(signDay, signDuskK);`);
     };
-    mat.customProgramCacheKey = () => 'anaheim-neon-signs';
+    mat.customProgramCacheKey = () => 'anaheim-neon-signs-2';
     this.mesh = new THREE.Mesh(new THREE.BufferGeometry(), mat);
     this.mesh.frustumCulled = false;
     this.mesh.name = 'anaheim-neon-signs';
+    // (Retro leaves this material as it is: a one-channel field is nothing its stylizer can posterize; signRetro is its flat look)
+    this.mesh.userData.retroSkip = true;
 
     // The streaks: one quad per source lying on the road, turned toward the camera in the district's own frame.
+    // The pools (neon pass 2): a round quad flat on the ground under a sign, a shelter or a machine (size.y < 0).
     const glint = new THREE.ShaderMaterial({
       uniforms: { camLocal: { value: this.cam }, strength: this.streak, stepped: this.flat },
       vertexShader: `
         uniform vec3 camLocal;
         attribute vec2 corner; attribute vec3 tint; attribute vec3 size;
-        varying vec3 vTint; varying vec2 vCorner; varying float vFade, vLen, vSeed;
+        varying vec3 vTint; varying vec2 vCorner; varying float vFade, vLen, vSeed, vPool;
         #include <clipping_planes_pars_vertex>
         void main() {
           vec2 toCam = camLocal.xz - position.xz;
@@ -305,11 +452,14 @@ export class NeonSigns {
           float camH = max(camLocal.y, 0.6), mirror = dist * camH / (camH + size.z);
           float len = max(0., min(dist - 0.75 * mirror, size.y * 2.6));
           vec2 p = position.xz + side * corner.x * size.x * (1. - 0.35 * corner.y) + dir * (corner.y * len - 0.3);
+          vPool = step(size.y, 0.);
+          if (vPool > 0.5) p = position.xz + side * corner.x * size.x + dir * (corner.y * 2. - 1.) * size.x * 1.5;
           vTint = tint; vCorner = corner; vLen = len; vSeed = fract(position.x * 0.137 + position.z * 0.071) * 6.28;
           // Distance-faded: gone by 140 m, eased out right under the eye, and gone when the source itself is above
           // the top of the view (a gate or a lamp overhead: a streak with no light above it reads as a stain).
           float rise = (size.z - camLocal.y) / max(dist, 0.5);
           vFade = (1. - smoothstep(70., 140., dist)) * smoothstep(3., 10., dist) * (1. - smoothstep(0.45, 0.75, rise));
+          if (vPool > 0.5) vFade = (1. - smoothstep(90., 170., dist)) * smoothstep(2., 7., dist);
           vec4 mvPosition = modelViewMatrix * vec4(p.x, position.y, p.y, 1.);
           gl_Position = projectionMatrix * mvPosition;
           // (the approach preview's cut: RampView puts a clipping plane on every material in the district)
@@ -317,7 +467,7 @@ export class NeonSigns {
         }`,
       fragmentShader: `
         uniform float strength, stepped;
-        varying vec3 vTint; varying vec2 vCorner; varying float vFade, vLen, vSeed;
+        varying vec3 vTint; varying vec2 vCorner; varying float vFade, vLen, vSeed, vPool;
         #include <clipping_planes_pars_fragment>
         void main() {
           #include <clipping_planes_fragment>
@@ -332,6 +482,12 @@ export class NeonSigns {
           if (stepped > 0.5) {
             float band = floor(min(t, 0.999) * 3.), wide = 0.55 - 0.13 * band;
             a = step(abs(x), wide) * floor(along * vFade * strength * 3. + 0.25) / 3. * 0.42;
+          }
+          if (vPool > 0.5) {
+            // a pool: round on the ground (the quad is stretched toward the eye, so on screen it is not a sliver)
+            float r = length(vec2(x, t * 2. - 1.)), g = 1. - smoothstep(0., 1., r);
+            a = g * g * vFade * strength * 0.5;
+            if (stepped > 0.5) a = (step(r, 0.45) * 0.5 + step(r, 0.8) * 0.5) * vFade * strength * 0.2;
           }
           gl_FragColor = vec4(vTint * a * 1.7, 1.);
         }`,
@@ -352,57 +508,84 @@ export class NeonSigns {
     };
     this.group.add(this.mesh, this.glints);
     this.group.matrixAutoUpdate = false;
+    // One geometry for the session's signs and one for the streaks, sized for the caps: a tile change rewrites the
+    // arrays in one pass and sets the draw range, with no allocation.
+    const sg = this.mesh.geometry, n = SIGN_CAP * 4;
+    for (const [name, k] of [['position', 3], ['normal', 3], ['uv', 2], ['signAnim', 4], ['signCell', 4], ['signCol', 4], ['signCol2', 4]] as [string, number][]) {
+      const a = new THREE.BufferAttribute(new Float32Array(n * k), k); a.setUsage(THREE.DynamicDrawUsage); sg.setAttribute(name, a);
+    }
+    const quadIndex = (cap:number) => { const idx = new Uint16Array(cap * 6); for (let i = 0; i < cap; i++) idx.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6); return new THREE.BufferAttribute(idx, 1); };
+    sg.setIndex(quadIndex(SIGN_CAP)); sg.setDrawRange(0, 0);
+    const gg = this.glints.geometry, m = STREAK_CAP * 4;
+    for (const [name, k] of [['position', 3], ['corner', 2], ['tint', 3], ['size', 3]] as [string, number][]) {
+      const a = new THREE.BufferAttribute(new Float32Array(m * k), k); a.setUsage(THREE.DynamicDrawUsage); gg.setAttribute(name, a);
+    }
+    gg.setIndex(quadIndex(STREAK_CAP)); gg.setDrawRange(0, 0);
   }
 
-  // Rebuilt only when the tile set changes (as the street-name plates are): a few hundred quads.
-  update(signs:Map<number,NeonSign[]>, glints:Map<number,Glint[]>) {
-    const pos:number[] = [], uv:number[] = [], anim:number[] = [], nor:number[] = [], idx:number[] = [];
+  // Rewritten only when the tile set changes (as the street-name plates are): one pass over the window's signs.
+  // extra: the signs and glints that belong to no tile (the towers', the set pieces').
+  update(signs:Map<number,NeonSign[]>, glints:Map<number,Glint[]>, extra?:{ signs:NeonSign[]; glints:Glint[] }) {
+    const g = this.mesh.geometry, at = (k:string) => (g.getAttribute(k) as THREE.BufferAttribute).array as Float32Array;
+    const pos = at('position'), nor = at('normal'), uv = at('uv'), anim = at('signAnim'), cell = at('signCell'), c1 = at('signCol'), c2 = at('signCol2');
+    const col = new THREE.Color(), col2 = new THREE.Color();
+    let q = 0;
     const face = (s:NeonSign, back:boolean) => {
+      if (q >= SIGN_CAP) return;
       const h = back ? s.h + Math.PI : s.h, nx = Math.sin(h), nz = Math.cos(h), rx = nz, rz = -nx;
       const off = s.two ? 0.06 : 0.02, cx = s.x + nx * off, cz = s.z + nz * off;
       const [px, py, pw, ph] = cellRect(s.cell), art = artOf(s.cell);
-      const u0 = (px + 2) / 1024, u1 = (px + pw - 2) / 1024, v0 = 1 - (py + ph - 2) / 1024, v1 = 1 - (py + 2) / 1024;
-      const first = pos.length / 3;
-      for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-        pos.push(cx + rx * a * s.w / 2, s.y + b * s.t / 2, cz + rz * a * s.w / 2);
-        uv.push(a < 0 ? u0 : u1, b < 0 ? v0 : v1);
-        anim.push(art.anim ?? 0, s.phase, u0, u1 - u0);
-        nor.push(nx, 0, nz);              // outward, for the sun on the paint by day
+      const u0 = (px + 1) / ATLAS_W, u1 = (px + pw - 1) / ATLAS_W, v0 = 1 - (py + ph - 1) / ATLAS_H, v1 = 1 - (py + 1) / ATLAS_H;
+      const fmt = s.video ? 3 : art.kind === 'board' ? (art.holo ? 2 : 1) : 0;
+      col.setHex(art.colour); col2.setHex(art.second ?? art.colour);
+      if (s.video && !art.second) col2.setHex([NEON.magenta, NEON.purple, NEON.cyan, NEON.amber][Math.floor(s.phase * 64) % 4]);
+      for (let k = 0; k < 4; k++) {
+        const a = k === 0 || k === 3 ? -1 : 1, b = k < 2 ? -1 : 1, v = q * 4 + k;
+        pos[v * 3] = cx + rx * a * s.w / 2; pos[v * 3 + 1] = s.y + b * s.t / 2; pos[v * 3 + 2] = cz + rz * a * s.w / 2;
+        nor[v * 3] = nx; nor[v * 3 + 1] = 0; nor[v * 3 + 2] = nz;       // outward, for the sun on the paint by day
+        uv[v * 2] = a < 0 ? u0 : u1; uv[v * 2 + 1] = b < 0 ? v0 : v1;
+        anim[v * 4] = s.video ? 0 : art.anim ?? 0; anim[v * 4 + 1] = s.phase; anim[v * 4 + 2] = fmt; anim[v * 4 + 3] = s.video ?? 0;
+        cell[v * 4] = u0; cell[v * 4 + 1] = v0; cell[v * 4 + 2] = u1 - u0; cell[v * 4 + 3] = v1 - v0;
+        c1[v * 4] = col.r; c1[v * 4 + 1] = col.g; c1[v * 4 + 2] = col.b; c1[v * 4 + 3] = s.w;
+        c2[v * 4] = col2.r; c2[v * 4 + 1] = col2.g; c2[v * 4 + 2] = col2.b; c2[v * 4 + 3] = s.t;
       }
-      idx.push(first, first + 1, first + 2, first, first + 2, first + 3);
+      q++;
     };
     let n = 0;
-    for (const list of signs.values()) for (const s of list) { face(s, false); if (s.two) face(s, true); n++; }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    geo.setAttribute('signAnim', new THREE.Float32BufferAttribute(anim, 4));
-    geo.setIndex(idx);
-    this.mesh.geometry.dispose(); this.mesh.geometry = geo;
-    this.mesh.visible = n > 0; this.count = n;
-
-    const gp:number[] = [], corner:number[] = [], tint:number[] = [], size:number[] = [], gi:number[] = [];
-    const col = new THREE.Color();
-    let m = 0;
-    for (const list of glints.values()) for (const g of list) {
-      if (m >= 1024) break;
-      col.setHex(g.colour);
-      const first = gp.length / 3;
-      for (const [a, b] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) {
-        gp.push(g.x, 0.03, g.z); corner.push(a, b); tint.push(col.r, col.g, col.b); size.push(g.width, g.reach, g.y ?? 6);
-      }
-      gi.push(first, first + 1, first + 2, first, first + 2, first + 3);
-      m++;
+    const each = (s:NeonSign) => { face(s, false); if (s.two) face(s, true); n++; };
+    if (extra) for (const s of extra.signs) each(s);
+    for (const list of signs.values()) for (const s of list) each(s);
+    for (const k of ['position', 'normal', 'uv', 'signAnim', 'signCell', 'signCol', 'signCol2']) {
+      const a = g.getAttribute(k) as THREE.BufferAttribute; a.clearUpdateRanges?.(); a.addUpdateRange?.(0, q * 4 * a.itemSize); a.needsUpdate = true;
     }
-    const gg = new THREE.BufferGeometry();
-    gg.setAttribute('position', new THREE.Float32BufferAttribute(gp, 3));
-    gg.setAttribute('corner', new THREE.Float32BufferAttribute(corner, 2));
-    gg.setAttribute('tint', new THREE.Float32BufferAttribute(tint, 3));
-    gg.setAttribute('size', new THREE.Float32BufferAttribute(size, 3));
-    gg.setIndex(gi);
-    this.glints.geometry.dispose(); this.glints.geometry = gg;
-    this.glintCount = m;
+    g.setDrawRange(0, q * 6);
+    this.mesh.visible = q > 0; this.count = n; this.quads = q;
+
+    const gg = this.glints.geometry, ga = (k:string) => (gg.getAttribute(k) as THREE.BufferAttribute).array as Float32Array;
+    const gp = ga('position'), corner = ga('corner'), tint = ga('tint'), size = ga('size');
+    let m = 0, pools = 0;
+    const put = (gl:Glint) => {
+      if (m >= STREAK_CAP) return;
+      col.setHex(gl.colour);
+      for (let k = 0; k < 4; k++) {
+        const a = k === 0 || k === 3 ? -1 : 1, b = k < 2 ? 0 : 1, v = m * 4 + k;
+        gp[v * 3] = gl.x; gp[v * 3 + 1] = gl.pool ? 0.035 : 0.03; gp[v * 3 + 2] = gl.z;
+        corner[v * 2] = a; corner[v * 2 + 1] = b;
+        tint[v * 3] = col.r; tint[v * 3 + 1] = col.g; tint[v * 3 + 2] = col.b;
+        size[v * 3] = gl.pool ? gl.pool / 2 : gl.width; size[v * 3 + 1] = gl.pool ? -1 : gl.reach; size[v * 3 + 2] = gl.y ?? 6;
+      }
+      m++; if (gl.pool) pools++;
+    };
+    // (streaks first: when the window is over the cap it is pools that are left out)
+    if (extra) for (const gl of extra.glints) if (!gl.pool) put(gl);
+    for (const list of glints.values()) for (const gl of list) if (!gl.pool) put(gl);
+    if (extra) for (const gl of extra.glints) if (gl.pool) put(gl);
+    for (const list of glints.values()) for (const gl of list) if (gl.pool) put(gl);
+    for (const k of ['position', 'corner', 'tint', 'size']) {
+      const a = gg.getAttribute(k) as THREE.BufferAttribute; a.clearUpdateRanges?.(); a.addUpdateRange?.(0, m * 4 * a.itemSize); a.needsUpdate = true;
+    }
+    gg.setDrawRange(0, m * 6);
+    this.glintCount = m; this.poolCount = pools;
     this.show();
   }
   // Streaks only when they show: no draw call by day, none with the extras off.

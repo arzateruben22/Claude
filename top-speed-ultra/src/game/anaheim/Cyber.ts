@@ -164,6 +164,8 @@ export function sign(neon:NeonSign[], glints:Glint[], x:number, z:number, h:numb
   if (!glint) return;
   glints.push({ x: x + Math.sin(h) * foot, z: z + Math.cos(h) * foot, colour: artOf(cell).colour,
     width: Math.min(1.1, Math.max(0.35, w * 0.22)), reach: Math.min(26, 10 + y * 0.8), y });
+  // (neon pass 2) and a pool of its colour on the ground under it
+  if (w >= 2.4) glints.push({ x: x + Math.sin(h) * (foot + 0.6), z: z + Math.cos(h) * (foot + 0.6), colour: artOf(cell).colour, width: 0.5, reach: 1, pool: Math.min(9, 3 + w * 0.8) });
 }
 // A blade sign beside a shopfront: one stacked word, at right angles to the facade, both faces readable.
 // (cx, cz) the facade's centre, (nx, nz) its outward normal, u along its tangent (nz, -nx); `face` the facade's half
@@ -189,7 +191,8 @@ export function blade(neon:NeonSign[], glints:Glint[], l:Look, cx:number, cz:num
 }
 // Hotels get a hotel's name; everything else draws from the shops and services. (Indexes into FASCIA.)
 const HOTELS = [3, 4, 21];
-const SHOPS = [0, 1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 23, 24, 25, 26, 27];
+// (neon pass 2: the second block's twelve names, cells 56 to 67, join the shops)
+const SHOPS = [0, 1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 23, 24, 25, 26, 27, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67];
 export function fasciaFor(l:Look, hotel=false) {
   return FASCIA0 + (hotel ? HOTELS[(l.hash >>> 5) % HOTELS.length] : SHOPS[(l.hash >>> 5) % SHOPS.length]);
 }
@@ -297,6 +300,16 @@ export function pylon(b:Batch, x:number, z:number, h:number, n:number, kerb:{x:n
   else sign(b.neon, b.glints, x, z, h, 7.85, 3.4, 0.85, FASCIA0 + SUBS[(k >>> 3) % SUBS.length], true, k, false);
   sign(b.neon, b.glints, x, z, h, 8.86, 4.2, 1.05, name, true, k >>> 2, false);
   b.glints.push({ x: kerb.x, z: kerb.z, colour, width: 0.5, reach: 22, y: 8 });
+}
+// Neon pass 2: a totem behind the walk of the four corridors, in the gaps the pylons leave: one stacked word 4.4 m tall
+// on a short dark foot, both faces readable along the street, a tube up its spine. Same ground rule as the pylons.
+export function totem(b:Batch, x:number, z:number, h:number, n:number, kerb:{x:number;z:number}) {
+  const k = mix(n * 29 + 11), i = k % BLADES.length, colour = BLADES[i].colour, t = 4.4;
+  b.box(x, 0.8, z, 0.34, 1.6, 0.34, h, 0x2b3139);
+  b.box(x, 1.6 + t / 2, z, 0.1, t, 0.5, h, colour);
+  b.codeBox((k >>> 5) % 6 === 0 ? 2 : 1, k % 1024);
+  sign(b.neon, b.glints, x, z, h, 1.65 + t / 2, 1.1, t, BLADE0 + i, true, k, false);
+  b.glints.push({ x: kerb.x, z: kerb.z, colour, width: 0.45, reach: 18, y: 4 });
 }
 // A neon sleeve up a lamp's mast (2.9 to 7.1 m), in one colour per street, and its streak at the kerb.
 const SLEEVES = [NEON.cyan, NEON.magenta, NEON.purple, NEON.ice, NEON.mint];
