@@ -16296,3 +16296,74 @@ Merged `claude/sunday-list-2-2026-12-21` (head 241031721; Opus build, review, on
   `claude/anaheim-neon3-2026-12-21`, brief to be `owner-refs/briefs/anaheim-neon-pass3-2026-12-21.md`; Fable reviews the
   pictures only) and the Tempesta cases (run `wf_9e7d425a-7a1`, worktree `.claude/worktrees/tempesta`, local branch
   `claude/tempesta-cases-2026-12-21`; Fable reviews the rule change).
+
+## 2026-12-21 ~9:25 AM to ~2 PM PT: menu car pictures that sometimes don't show (owner, v88, iPhone)
+
+Owner: "Figure out why the cars wont display there - they do majority of the time but sometimes they don't"
+(`owner-refs/images/popups-2026-12-21/menu-cars-missing-iphone.png`: VELA E with no car behind it, three cards with
+names only, after a session of driving, 23-25 % battery). Local branch `claude/menu-cars-2026-12-21` (worktree
+`.claude/worktrees/menucars`), from `claude/pursuit-one` 898025fca. Opus.
+
+Diagnosis (probe `tests/regression.mjs` phone group "menu cars", plus a scratch probe at 390 x 844):
+- The owner's card area samples (5,6,14) everywhere, the page's own background: the card canvases were fully empty, not
+  even the empty-showroom seed `Game.seedStage` draws. Only a canvas with no 2D context gives that.
+- **Cause 1, reproduced (iOS canvas memory).** iOS Safari past its total canvas memory answers `getContext('2d')` with
+  null for a new canvas. The menu's cards remount after every drive; `ShowroomStill` (App.tsx) drew with
+  `cv.getContext('2d')?.drawImage(...)` and set `data-ready = 1` whatever happened, and never tried again. With
+  `getContext('2d')` refusing new canvases (an init-script stand-in), a Free Drive and back left every card empty and
+  marked ready, and they stayed empty after the stand-in was turned off: the old build FAILS the new check ("cards marked
+  ready with nothing drawn: rossini-brio, rossini-gt, vela-e, rossini-corsa, rossini-scarlatta, oc-hyper"). Frames:
+  `control/bugs/menu-cars-2026-12-21/before-canvas-full-390x844.png` (the owner's picture, reproduced) and
+  `before-canvas-memory-back-still-blank-390x844.png`.
+- **Cause 2, reproduced (same trigger, the stills queue).** A still that has to be built in that state threw:
+  `Game.drawStage` had `cv.getContext('2d')!`, and `buildReveal`'s lamp and lettering canvases throw ("TypeError: Cannot
+  read properties of null (reading 'createRadialGradient')", page error on the old build). The throw was in the frame,
+  before the game's own render (a dropped frame of the live scene), and the car had already been taken off the queue,
+  so its card waited for a still nobody would make. `frameLit` also answered "lit" for a canvas it could not read, so an
+  empty still could be kept for the session.
+- **Cause 3, by reading (not reproduced here):** after 20 blank frames `renderStills` kept the blank frame as the car's
+  still for the session (and `renderReveal` saved a blank last frame the same way). Any spell of blank stage frames
+  (maps not ready, a context on its way out) made a permanent empty card.
+- Ruled out by probe on the old build (all drawn, hero and cards): first load; Free Drive and back (twice); busted
+  Pursuit and back (twice); WebGL context lost and restored on the menu; rAF throttled to ~30 fps with timers clamped to
+  50 ms; quality changed on the menu. Stills are 2D canvases and survive a context loss; `restoreGpu` already re-queues
+  a still in progress.
+- The hero (the live scene behind the car's name) also dark in the owner's picture: not reproduced. The only way found
+  for the stills to touch it is the throw above (one lost frame per failed still). A WebGL context that iOS loses and
+  never gives back under the same memory pressure would explain it; hypothesis only.
+
+Fix:
+- `ShowroomStill` (App.tsx): ready only once the picture is on the canvas (read back, a row of pixels); a canvas with no
+  context is swapped for a new element and tried again (pause 250 ms growing to 4 s, never given up); meanwhile the
+  card shows the car's last good still as an `<img>` (an object URL made when the still was kept, `Game.showroomStillUrl`;
+  images are not counted against canvas memory); redraws when its laid-out size changes (a card first laid out at no
+  size); hands its canvas memory back (width 0) when it unmounts; no listener left behind.
+- `Game.ts`: `drawStage` returns null without a 2D context; `frameLit` treats an unreadable canvas as not lit and drops
+  its probe; `renderStills` keeps a still only when it drew, lets a stage go after 20 blank frames and re-queues the car
+  with a back-off (to 8 s), and re-queues a car whose stage fails to build; `renderReveal` saves its last frame only when
+  lit, in a fresh canvas; `keepStill` caps the session's stills at 24 and frees dropped ones at once; the stage and the
+  stills run in `stageFrame`, where a failure is reported once and never stops the frame's own render. `restoreGpu` and
+  `cancelMenuStills` clear the retry pause.
+- Seven checks in the phone group ("menu cars: ..."): hero and every card drawn as pixels (ready, lit and coloured, so
+  the empty-showroom seed doesn't count) on the first load, after a Free Drive and back, after a busted Pursuit and
+  back, after a context loss and restore, with no canvas memory (no card marked ready blank, the scene keeps drawing,
+  each card shows its last good still, all come back once memory frees, the asked-for still is made), no page errors,
+  and with rAF throttled.
+
+Checks on the fixed build (Pacific times):
+- `npx tsc --noEmit -p .`: clean. `npm run build`: ok.
+- `GAME_HTML=$PWD/dist/top-speed-ultra.html node tests/regression.mjs --only=boot,phone` (12:16 to 12:51 PM): **76/77**.
+  The one failure is not this change: "follow the route ... after clearing: {"button":1,"accent":0,"drawn":0}" fails the
+  same way on the base build (full phone group on 898025fca, 1:05 to 1:45 PM: 46/50, failures "follow the route" with the
+  same message, "notices ... radio open: {"n":0,...}" (passed on the fixed build), and the two new canvas-memory checks).
+  All seven "menu cars" checks pass on the fixed build; on the base build the canvas-memory check and its page-error
+  check fail as quoted above.
+- `node tests/phone-budget.mjs dist/top-speed-ultra.html`: exit 0, no page errors; menu GPU (model) 102.1 MB, peak 115.2;
+  Pursuit 95.5 MB, peak 130 (the same as v88).
+- `node tests/transitions.mjs dist/top-speed-ultra.html`: PASS (Low retro 375, veils 0, loading 0).
+- After frames at 390 x 844: `control/bugs/menu-cars-2026-12-21/after-{first,free,pursuit,restored,canvas-full,canvas-back,throttled}-390x844.png`
+  (`after-canvas-full`: no canvas memory, each card showing its last good still as an image).
+
+Not done: a real iPhone test (the canvas-memory limit is simulated by refusing `getContext('2d')`); the hero going dark
+is not reproduced; `FounderHero` (Store.tsx / Founders.tsx) draws its still the old way (no retry) and was left as it is;
+a WebGL context that is lost and never restored still leaves the live scene dark (no recovery path for that exists).
