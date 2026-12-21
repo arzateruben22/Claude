@@ -90,7 +90,7 @@ const browser = await chromium.launch({ args: launchArgs }).catch(() => chromium
 // share these 4 cores, and under that load a boot has taken over 120 s (the boot check prints the real time)
 const BOOT_MS = 300000;
 // a fresh context (empty storage) with these settings saved, loaded to the main menu
-async function open({ settings = {}, phone = false, size = [1280, 720], dpr = 2, reducedMotion = null } = {}) {
+async function open({ settings = {}, phone = false, size = [1280, 720], dpr = 2, reducedMotion = null, init = null } = {}) {
   const ctx = await browser.newContext({ ...(phone
     ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: dpr }
     : { viewport: { width: size[0], height: size[1] } }), ...(reducedMotion ? { reducedMotion } : {}) });
@@ -105,6 +105,7 @@ async function open({ settings = {}, phone = false, size = [1280, 720], dpr = 2,
   // over the save, and the check failed on the test's own plumbing. What the game saved is still read from storage)
   // (the menu's warm.html page is never given the group's settings)
   await ctx.addInitScript((s) => { if (!location.pathname.endsWith('/warm.html') && localStorage.getItem('tsu.test.keep') !== '1' && window.name !== 'tsu.test.keep') localStorage.setItem('tsu.settings', JSON.stringify(s)); }, { ...base, ...settings });
+  if (init) await ctx.addInitScript(init);   // (a check's own script before the game's, e.g. the menu cars' canvas-memory stand-in)
   const page = await ctx.newPage();
   // software rendering shares the CPU with other renders and builds here: a click or a screenshot can wait a while
   // for a frame, so actions get four minutes instead of Playwright's 30 s (a check still fails on what it asserts)
@@ -7917,6 +7918,124 @@ await group('phone', async (use) => {
     }
     return out.join('; ') + '; Escape and a tap dismiss; on the menu it is on top';
   });
+
+  // The menu's car pictures (owner, 2026-12-21 from his iPhone, v88: "Figure out why the cars wont display there - they do
+  // majority of the time but sometimes they don't"; owner-refs/images/popups-2026-12-21/menu-cars-missing-iphone.png):
+  // the hero (the live scene behind the car's name) and every card's still are really drawn, read back as pixels (not
+  // data-ready), on the first load, after a Free Drive and back, after a busted Pursuit and back, after a lost and
+  // restored WebGL context, when iOS has no canvas memory left (simulated: getContext('2d') answers null for a canvas
+  // that has none yet, as iOS Safari does past its total canvas memory) and once it is back, and with rAF throttled to
+  // 30 fps and timers clamped (Low Power Mode). Fresh pages of their own, so the group's page is left as it was.
+  {
+    // the stand-in for iOS's canvas memory: off until a check turns window.__cmFull on
+    const CM_HOOK = () => {
+      const gc = HTMLCanvasElement.prototype.getContext, has = new WeakSet(); window.__cmNulls = 0;
+      HTMLCanvasElement.prototype.getContext = function (t, o) { if (t === '2d' && window.__cmFull && !has.has(this)) { window.__cmNulls++; return null; } const c = gc.call(this, t, o); if (t === '2d' && c) has.add(this); return c; };
+    };
+    const THROTTLE = () => {
+      const raf = window.requestAnimationFrame.bind(window); let last = 0;
+      window.requestAnimationFrame = (fn) => raf(function tick(t) { if (t - last < 30) return raf(tick); last = t; fn(t); });
+      const st = window.setTimeout.bind(window); window.setTimeout = (f, ms, ...a) => st(f, Math.max(ms || 0, 50), ...a);
+    };
+    // in the page: each card's still and the hero, as pixels (the canvas-memory stand-in paused while it reads)
+    const menuCarsInPage = () => {
+      const g = window.__game, was = window.__cmFull; window.__cmFull = false;
+      try {
+        const cards = [...document.querySelectorAll('.mp-car .car-still')].map((c) => {
+          // lit: bright pixels; col: coloured ones (the car's paint, its lamps and wheels: the empty showroom a card is
+          // seeded with while its still is made is grey-blue and has almost none)
+          const x = c.getContext('2d'), d = x && c.width && c.height ? x.getImageData(0, 0, c.width, c.height).data : new Uint8ClampedArray(0); let lit = 0, col = 0, n = 0;
+          for (let i = 0; i < d.length; i += 16) {
+            n++; if (d[i + 3] > 200 && (d[i] + d[i + 1] + d[i + 2]) / 3 > 45) lit++;
+            if (d[i + 3] > 200 && Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) > 40) col++;
+          }
+          const r3 = (v) => (n ? Math.round((v / n) * 1000) / 1000 : 0);
+          return { car: c.closest('.mp-car')?.dataset.car, ready: c.dataset.ready === '1', lit: r3(lit), col: r3(col) };
+        });
+        let hero = 0;
+        const gl = g.renderer.getContext();
+        if (!gl.isContextLost()) {
+          g.draw(performance.now(), 0);
+          const src = g.renderer.domElement, p = document.createElement('canvas'); p.width = 64; p.height = 64;
+          const x = p.getContext('2d'); x.drawImage(src, 0, 0, src.width, src.height * 0.45, 0, 0, 64, 64);
+          const d = x.getImageData(0, 0, 64, 64).data; let lit = 0; for (let i = 0; i < d.length; i += 4) if ((d[i] + d[i + 1] + d[i + 2]) / 3 > 30) lit++;
+          hero = Math.round((lit / 4096) * 1000) / 1000;
+        }
+        // (a card marked ready must show its car: the old build marked a card it drew nothing on)
+        const liar = cards.filter((c) => c.ready && (c.lit < 0.06 || c.col < 0.03)).map((c) => c.car);
+        return { cards, hero, liar, lost: gl.isContextLost(), q: g.showroomQueue, ok: cards.length >= 3 && cards.every((c) => c.ready && c.lit > 0.06 && c.col > 0.03) && hero > 0.15 };
+      } finally { window.__cmFull = was; }
+    };
+    const carsDrawn = async (pg, what, ms = 240000) => {
+      const t0 = Date.now(); let r = null;
+      while (Date.now() - t0 < ms) {
+        r = await game(pg, menuCarsInPage);
+        if (r.ok) return `${what}: hero ${r.hero}, cards lit/coloured ${r.cards.map((c) => `${c.lit}/${c.col}`).join(' ')}`;
+        await pg.waitForTimeout(1500);
+      }
+      throw new Error(`${what}: ${JSON.stringify(r)}`);
+    };
+    const backToMenu = async (pg) => { await game(pg, () => window.__game.setPaused(true)); await pauseToMenu(pg); };
+    const mc = await open({ phone: true, settings: { hudStyle: 'modern' }, init: CM_HOOK });
+    const pg = mc.page, shot = (n) => pg.screenshot({ path: path.join(OUT, `menu-cars-${n}.png`) });
+    try {
+      await check('menu cars: the hero and every card picture drawn on the first load (pixels, not data-ready)', async () => {
+        const r = await carsDrawn(pg, 'first load'); await shot('first'); return r;
+      });
+      await check('menu cars: drawn again after a Free Drive and back', async () => {
+        await drive(pg, 'Free Drive'); await frames(pg, 3); await backToMenu(pg);
+        const r = await carsDrawn(pg, 'after Free Drive'); await shot('free'); return r;
+      });
+      await check('menu cars: drawn again after a busted Pursuit and back', async () => {
+        await drive(pg, 'Pursuit'); await frames(pg, 3);
+        const over = await game(pg, () => { const g = window.__game; let t = 0; while (!g.over && t < 40) { g.pur.spawnT = 0; g.fastForward(0.5, { brake: 1 }, 0); t += 0.5; } return !!g.over; });
+        if (over) { await pg.waitForSelector('.result', { timeout: 120000 }); await pg.locator('.result').getByRole('button', { name: 'Main menu', exact: true }).click(); await pg.waitForSelector('.overlay.menu', { timeout: 120000 }); }
+        else await backToMenu(pg);
+        const r = await carsDrawn(pg, `after Pursuit (${over ? 'busted' : 'ended'})`); await shot('pursuit'); return r;
+      });
+      await check('menu cars: drawn again after the WebGL context is lost and restored', async () => {
+        await game(pg, () => { window.__mcLose = window.__game.renderer.getContext().getExtension('WEBGL_lose_context'); window.__mcLose.loseContext(); });
+        await pg.waitForFunction(() => window.__game.renderer.getContext().isContextLost(), null, { timeout: 60000 });
+        await pg.waitForTimeout(1000);
+        await game(pg, () => window.__mcLose.restoreContext());
+        await pg.waitForFunction(() => !window.__game.renderer.getContext().isContextLost(), null, { timeout: 120000 });
+        const r = await carsDrawn(pg, 'after context restore'); await shot('restored'); return r;
+      });
+      await check('menu cars: with no canvas memory left (iOS) no card claims a picture it lacks, the scene keeps drawing, and every picture comes back once memory frees', async () => {
+        const f0 = await game(pg, () => { window.__cmFull = true; window.__mcStill = 0; window.__mcOff = window.__game.onShowroomStill(() => { window.__mcStill++; }); window.__game.showroomStill('vela-e', 0x2a7f3c, true); return window.__game.frames; });
+        // the cards mounted afresh while no canvas can be had: back from a drive
+        await drive(pg, 'Free Drive'); await frames(pg, 3); await backToMenu(pg);
+        await pg.waitForTimeout(6000);
+        const full = await game(pg, menuCarsInPage), nulls = await game(pg, () => window.__cmNulls);
+        await shot('canvas-full');
+        expect(nulls > 0, 'the stand-in refused no canvas');
+        expect(!full.liar.length, `cards marked ready with nothing drawn: ${full.liar.join(', ')} ${JSON.stringify(full.cards)}`);
+        expect(full.hero > 0.15, `the scene behind the menu: ${full.hero}`);
+        // meanwhile each card shows its car's last good still as an image (an <img> isn't counted against canvas memory)
+        const backups = await game(pg, () => [...document.querySelectorAll('.mp-car')].map((c) => { const i = c.querySelector('.mp-car-img .car-still-img'); return !!i && i.complete && i.naturalWidth > 0; }));
+        expect(backups.length >= 3 && backups.every(Boolean), `cards without their last good still meanwhile: ${JSON.stringify(backups)}`);
+        expect(!mc.errors.length, `page errors with no canvas memory: ${mc.errors.slice(0, 3).join(' | ')}`);
+        await game(pg, () => { window.__cmFull = false; });
+        const r = await carsDrawn(pg, 'memory back', 180000);
+        // the still asked for while canvases were refused is made once they are not (not dropped from the queue)
+        await pg.waitForFunction(() => !!window.__game.showroomStill('vela-e', 0x2a7f3c), null, { timeout: 180000, polling: 2000 });
+        await game(pg, () => window.__mcOff());
+        await shot('canvas-back');
+        const after = await game(pg, () => document.querySelectorAll('.mp-car-img .car-still-img').length);
+        expect(after === 0, `${after} stand-in images left once the canvases drew`);
+        return `${nulls} canvases refused, no card marked ready blank, each showed its last good still as an image, hero ${full.hero}; ${r}`;
+      });
+      await check('menu cars: no page errors on the menu cars page', () => { expect(!mc.errors.length, mc.errors.slice(0, 3).join(' | ')); });
+    } finally { await mc.ctx.close(); }
+    await check('menu cars: drawn with rAF throttled to 30 fps and timers clamped (Low Power Mode)', async () => {
+      const lp = await open({ phone: true, settings: { hudStyle: 'modern' }, init: THROTTLE });
+      try {
+        const r = await carsDrawn(lp.page, 'throttled'); await lp.page.screenshot({ path: path.join(OUT, 'menu-cars-throttled.png') });
+        expect(!lp.errors.length, lp.errors.slice(0, 3).join(' | '));
+        return r;
+      } finally { await lp.ctx.close(); }
+    });
+  }
 });
 
 // the driving HUD with a destination set (owner, 2026-11-09, "lets fix the interface when i choose a destiantion", with

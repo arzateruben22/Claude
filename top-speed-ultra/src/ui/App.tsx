@@ -1637,28 +1637,74 @@ function ShowroomStage({ game, car, paint, look = null, rim, label }: { game: Ga
 // showroom stage at its hero angle, and keeps it; the live stage is the centred card's alone)
 // (`urgent`: the card the carousel is settling on, whose still goes to the head of the queue; until a still lands the
 // canvas shows the empty showroom, never a black box: Game.seedStage)
+// (owner, 2026-12-21 from his iPhone, v88: the Race menu with no car in any card, after a session of driving. iOS Safari
+// past its total canvas memory gives a new canvas no 2D context, and this card drew nothing into it yet said it was
+// ready, for good. A card is ready only once its picture is really on it: a canvas with no context is swapped for a new
+// one and tried again, with a pause that grows to 4 s; a card first laid out at no size draws again once it has one;
+// and a card that goes hands its canvas's memory back at once.)
+function stillDrawn(cv: HTMLCanvasElement, g: CanvasRenderingContext2D) {
+  try {
+    const y = Math.floor(cv.height / 2), d = g.getImageData(0, y, cv.width, 1).data;
+    for (let i = 3; i < d.length; i += 4) if (d[i] > 0) return true;
+    return false;
+  } catch { return true; }   // (a canvas that can't be read back: the draw is taken as done)
+}
 function ShowroomStill({ game, car, paint, look = null, urgent = false }: { game: Game; car: string; paint: number; look?: StageLook | null; urgent?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const [gen, setGen] = useState(0);   // (a new canvas element, when the last one could not be drawn on)
+  const [backup, setBackup] = useState<string | null>(null);   // (meanwhile, the car's last good still as an image)
+  const tries = useRef(0);
   useLayoutEffect(() => {
-    const size = (cv: HTMLCanvasElement) => {
+    let done = false, retry = 0, drawnAt = '';
+    const target = (cv: HTMLCanvasElement) => {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
-      const w = Math.max(16, Math.round(cv.clientWidth * dpr)), h = Math.max(9, Math.round(cv.clientHeight * dpr));
-      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+      return [Math.max(16, Math.round(cv.clientWidth * dpr)), Math.max(9, Math.round(cv.clientHeight * dpr))] as const;
+    };
+    const size = (cv: HTMLCanvasElement) => { const [w, h] = target(cv); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } };
+    // the canvas can't be drawn on: a fresh element after a pause (the memory may be back by then)
+    const again = () => {
+      if (retry || done) return;
+      setBackup(game.showroomStillUrl(car, paint, look));
+      const wait = Math.min(4000, 250 * 2 ** Math.min(4, tries.current++));
+      retry = window.setTimeout(() => { retry = 0; const cv = ref.current; if (cv) { delete cv.dataset.ready; cv.width = 0; cv.height = 0; } setGen((n) => n + 1); }, wait);
     };
     const draw = () => {
-      const cv = ref.current, still = game.showroomStill(car, paint, urgent, look); if (!cv || !still) return false;
+      const cv = ref.current; if (!cv) return false;
+      const still = game.showroomStill(car, paint, urgent, look); if (!still) return false;
       size(cv);
-      cv.getContext('2d')?.drawImage(still, 0, 0, cv.width, cv.height);
-      cv.dataset.ready = '1';
+      const g = cv.getContext('2d');
+      if (!g) { again(); return true; }   // (true: stop listening; `again` mounts a new canvas, whose effect listens afresh)
+      g.clearRect(0, 0, cv.width, cv.height);
+      g.drawImage(still, 0, 0, cv.width, cv.height);
+      if (!stillDrawn(cv, g)) { again(); return true; }
+      cv.dataset.ready = '1'; tries.current = 0; drawnAt = `${cv.width}x${cv.height}`;
+      setBackup(null);
       return true;
     };
-    if (draw()) return;
-    const cv = ref.current;
-    if (cv) { size(cv); game.seedStage(cv, { car, paint, look }, urgent); }
-    const off = game.onShowroomStill(() => { if (draw()) off(); });
-    return off;
-  }, [game, car, paint, urgent, look?.id]);
-  return <canvas ref={ref} className="car-still" />;
+    let off = () => {};
+    if (!draw()) {
+      const cv = ref.current;
+      if (cv) { size(cv); if (cv.getContext('2d')) game.seedStage(cv, { car, paint, look }, urgent); else again(); }
+      off = game.onShowroomStill(() => { if (draw()) off(); });
+    }
+    // drawn at one size and now laid out at another (first laid out with no width, under a sheet or a hidden menu): again
+    const cv0 = ref.current;
+    const ro = cv0 && typeof ResizeObserver === 'function' ? new ResizeObserver(() => {
+      const cv = ref.current; if (!cv || !cv.dataset.ready) return;
+      const [w, h] = target(cv); if (`${w}x${h}` !== drawnAt) draw();
+    }) : null;
+    if (cv0) ro?.observe(cv0);
+    return () => {
+      done = true; off(); ro?.disconnect(); if (retry) window.clearTimeout(retry);
+      // (the card's canvas memory handed back as it goes, iOS counts a canvas until it is collected; a card that stays
+      // draws again at once in the next run of this effect, before the browser paints)
+      if (cv0) { delete cv0.dataset.ready; cv0.width = 0; cv0.height = 0; }
+    };
+  }, [game, car, paint, urgent, look?.id, gen]);
+  return <>
+    <canvas key={gen} ref={ref} className="car-still" />
+    {backup && <img className="car-still-img" src={backup} alt="" decoding="async" />}
+  </>;
 }
 // The Vehicles tab as a carousel (owner, 2026-11-24: "make a carousel effect for the car selection"): one card centred
 // and large with its car on the stage, the neighbours peeking at the edges; a swipe (scroll-snap), the arrows, or the

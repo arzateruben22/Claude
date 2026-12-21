@@ -2250,6 +2250,9 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 /* (each figure is its value and unit over its label since the garage of 2026-12-01: the grid above lays them out) */
 .gcell.car small.car-stats > span { white-space: nowrap; }
 .car-ph .car-still { display: block; width: 100%; height: 100%; }
+/* a card whose canvas iOS refused (canvas memory full): the car's last good still as an image over it until the canvas draws */
+.car-ph:has(.car-still-img) { position: relative; }
+.car-still-img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .gcell.car .row { margin-top: 4px; }
 
 /* Pursuit (2026-11-29): the heat's five pips and the unit count under the score meter; the Busted bar while a stop
@@ -2608,7 +2611,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .mp-home .mp-car .sw { display: none; }
 .mp-home .mp-car-img { order: -1; grid-column: 1; display: block; position: relative; width: 100%; height: 58px; overflow: hidden;
   -webkit-mask-image: radial-gradient(70% 62% at 50% 52%, #000 60%, transparent 100%); mask-image: radial-gradient(70% 62% at 50% 52%, #000 60%, transparent 100%); }
-.mp-home .mp-car-img canvas { position: absolute; display: block; width: 140%; height: 162%; left: -20%; top: -34%; }
+.mp-home .mp-car-img canvas, .mp-home .mp-car-img .car-still-img { position: absolute; display: block; width: 140%; height: 162%; left: -20%; top: -34%; }
 .mp-home .mp-car b { grid-column: 1; display: inline-flex; align-items: center; gap: 6px; font: italic 600 15px/1.15 var(--ms-type); letter-spacing: 0; text-transform: none; white-space: nowrap; color: var(--ink); }
 .mp-home .mp-car-check { color: var(--ms-ice); flex: none; }
 .mp-home .mp-car b, .mp-home .mp-car small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
