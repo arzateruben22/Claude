@@ -1586,6 +1586,9 @@ Owner: "More reference images for the building design". Saved as `owner-refs/ima
 ### 2026-12-21 ~9:20 AM PT: the big "R" sign beside The Schefller
 Owner, with an image (`owner-refs/images/schefller-2026-12-21/big-r-sign.png`: a giant red steel letter R with a ring of bulbs round its top): "Incorporate this big sign to the side of the building as well too". Added to the Schefller brief. Session's caution, told to the owner: the ring of lights makes it read as a take on the real ballpark's landmark sign.
 
+### 2026-12-21 ~9:25 AM PT: quieter acceleration; a background track inside each venue
+Owner: "Also make the acceleration less loud and put a sift upbeat background track when ur inside diamond boulevard and a different track for Vega and vinnies". So: the engine under throttle comes down again (after v86's 0.9 to 0.6); on foot, Diamond Boulevard gets a soft upbeat background track and Vega & Vinnie's a different one. Original (synthesized in code) audio only, per the radio rule.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
