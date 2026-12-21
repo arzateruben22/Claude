@@ -1,18 +1,21 @@
 import { isVenueRoad } from '../venue-names';
 import { resort } from './Resort';
 import { finish, footprint, jambs, walls } from './Footprints';
+import { ORIGIN as LOT57, inVenue } from '../../onfoot/lot57/coords';
 import { drivewayAt } from './Forecourts';
 import { ballparkLots } from './BallparkLots';
 import type { Banner } from './Banners';
-import { storefront, parapet } from './Shopfronts';
+import { storefront, parapet, fascia } from './Shopfronts';
 import { cantina, CLAUDINA } from './Claudina';
 import type { Batch } from './StreetMesh';
 import { lot57 } from './Lot57';
 import { key, Link, StreetGraph } from './StreetGraph';
 import { clamp } from '../util';
+import { blade, boardFor, cornerTube, crown, fasciaFor, lampBanner, litWindow, look, mastSleeve, pylon, totem, sign as neonSign } from './Cyber';
 
 // The extract supplies footprint, orientation and height only. Materials, windows,
 // canopies, the arena shell and the roadside planting are original and deterministic.
+// The pre-cyber glazing, for the extract's buildings inside the Lot 57 compound: they keep their look exactly.
 const glass = [[0x304759,0x426365,0x374954],[0x3a6676,0x41808a,0x375465],[0x59707a,0x384d5b,0x4a5e68]];
 function clear(graph:StreetGraph,x:number,z:number,pad:number,omit?:Link) {
   if (graph.onReturn(x,z,pad)) return false;
@@ -23,28 +26,45 @@ function clear(graph:StreetGraph,x:number,z:number,pad:number,omit?:Link) {
   }
   return true;
 }
+// Whether a rectangular lot is built at all (the same test building() makes): the neon pass 2's towers stand only on
+// roofs that exist (tools/anaheim-towers, tests/anaheim-neon2.mjs).
+export function lotClear(g:StreetGraph,data:number[]) {
+  const [X,Z,W,D,,A] = data;
+  const x = X/10, z = Z/10, w = W/10, d = D/10, angle = -A/1000;
+  const c = Math.cos(angle), s = Math.sin(angle);
+  if (!clear(g,x,z,Math.min(w,d)*0.43+2)) return false;
+  // Exclude the corners and centre of each facade too. A rectangular approximation
+  // must never close the street in front of the original, irregular footprint.
+  for (const dx of [-w/2,0,w/2]) for (const dz of [-d/2,0,d/2]) {
+    if (dx===0 && dz===0) continue; // already checked with the larger pad above
+    if (!clear(g,x+dx*c+dz*s,z-dx*s+dz*c,1.2)) return false;
+  }
+  return true;
+}
 function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
   if (footprint(b,g,data,signs)) return;
   const [X,Z,W,D,H,A] = data;
   const x = X/10, z = Z/10, w = W/10, d = D/10, angle = -A/1000;
   const c = Math.cos(angle), s = Math.sin(angle);
-  if (!clear(g,x,z,Math.min(w,d)*0.43+2)) return;
-  // Exclude the corners and centre of each facade too. A rectangular approximation
-  // must never close the street in front of the original, irregular footprint.
-  for (const dx of [-w/2,0,w/2]) for (const dz of [-d/2,0,d/2]) {
-    if (dx===0 && dz===0) continue; // already checked with the larger pad above
-    if (!clear(g,x+dx*c+dz*s,z-dx*s+dz*c,1.2)) return;
-  }
+  if (!lotClear(g,data)) return;
   const seed = Math.abs((X*57+Z*13)|0);
   const district = finish(x,z);
   const resort = district===1, downtown = district===0;
   const tall = H > 100 || (resort && w > 33 && d > 20);
   const wide = w > 22 && d > 12;
   const height = clamp(H/10,4,40);
-  const paint = walls[district][seed%6], trim = glass[district][seed%3];
-  const coping = downtown ? 0xe0c79e : resort ? 0xf4e3c4 : 0xabb4b4;
-  const accent = downtown ? (seed%2 ? 0x286261 : 0x904839) : resort ? (seed%2 ? 0x30858b : 0xb66542) : 0x455a6a;
+  // Futuristic Anaheim (owner, 2026-12-16: "futuristic cyberpunk looking buildings"): the cyber skin (Cyber.ts)
+  // replaces brick, stucco and concrete; dark curtain glass on some taller ones. Same footprint, height and faces.
+  // (The extract's buildings inside the Lot 57 compound, the Diamond lot's own grounds, keep their look exactly: no
+  // skin, no neon, no signs. Its neighbours may glow.)
+  const plain = inVenue(x-LOT57.x,z-LOT57.z);
+  const cy = plain ? { ...look(seed,district,height), tube:0, second:0, curtain:0 } : look(seed,district,height);
+  const paint = plain ? walls[district][seed%6] : cy.curtain || cy.wall, trim = plain ? glass[district][seed%3] : cy.glass[seed%3];
+  const coping = plain ? (downtown ? 0xe0c79e : resort ? 0xf4e3c4 : 0xabb4b4) : cy.coping;
+  const accent = plain ? (downtown ? (seed%2 ? 0x286261 : 0x904839) : resort ? (seed%2 ? 0x30858b : 0xb66542) : 0x455a6a) : cy.canopy;
   const industrial = !downtown && !resort && !tall;
+  // About two in three get neon edges (fewer among the warehouses); a few of those flicker.
+  const neon = cy.tube && (!industrial || cy.hash%2===0) ? cy.tube : 0;
   b.pad(x,z,w+3,d+3,angle,0x656457);
   // Separate the membrane from the stucco and put the raised mechanical
   // housing just behind the parapet. Its four sides share the wall basis.
@@ -72,6 +92,21 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
   }
   const floors = tall ? Math.max(1,Math.floor(height/3.65)) : 1;
   const step = height/floors;
+  // Vertical tubes from the walk to the parapet: on all four corners of a tall building, on the street face's two
+  // of a low one (face 0 holds the corners at v = 1, 1 at u = 1, 2 at v = -1, 3 at u = -1).
+  if (neon) for (const [u,v] of [[-1,-1],[-1,1],[1,1],[1,-1]]) {
+    if (!tall && (front%2 ? u!==(front===1 ? 1 : -1) : v!==(front===0 ? 1 : -1))) continue;
+    const ox=u*w/2*c+v*d/2*s, oz=-u*w/2*s+v*d/2*c, r=Math.hypot(ox,oz);
+    cornerTube(b,cy,x+ox,z+oz,ox/r,oz/r,0.3,height-0.56,neon);
+  }
+  // A crown on the tall roofs (14 m and up); a big board (the game's own brands) on the tallest walls, a
+  // holographic panel on some mid-height ones, a neon sign on some low roofs.
+  const fx=(front<2 ? 1 : -1)*(front%2 ? c : s), fz=(front<2 ? 1 : -1)*(front%2 ? -s : c);
+  if (H>=140 && !plain) crown(b,cy,x,z,w,d,angle,roof,b.neon,b.glints,[fx,fz]);
+  const boardFace = !plain && (H>=160 || (H>=90 && cy.hash%2===0)) ? (front+1+2*(cy.hash%2))%4 : -1;
+  const near = nearest < (30+Math.max(w,d)/2)**2;
+  // Every building near a street gets at least the parapet's light bar (in its second colour when it has no tubes).
+  const bar = neon || (near ? cy.second : 0);
   for (let j=0;j<4;j++) {
     const main = j===front, end = j%2===1;
     const half = (end ? d : w)/2, depth = (end ? w : d)/2;
@@ -87,6 +122,36 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
     };
     panel(-half,half,-0.11,roof,paint,0);
     b.tone(0.54,0.54,1.04,1.04);
+    // Curtain glass: spandrels and mullions drawn by the shader from the metres along the face.
+    if (cy.curtain && half<120) b.code(6,0,half*256,half*256,0);
+    if (bar && (tall || j!==(front+2)%4)) {
+      // A light bar just under the parapet's coping and its bevel (a coloured metal trim by day; not on a low
+      // building's back): under the top edge, so the extract's height stays the building's height.
+      panel(-half,half,height-0.86,height-0.56,bar,0.06);
+      b.code(cy.kind,cy.phase);
+    }
+    if (neon) {
+      // Floor bands in the second colour up a tall street face.
+      if (tall && (main || j===(front+1)%4)) for (let i=2,n=0;i<floors && n<4;i+=2,n++) {
+        panel(-half,half,i*step+0.04,i*step+0.2,cy.second,0.1);
+        b.code(cy.kind,cy.phase);
+      }
+      if (main && near) b.glints.push({x:cx+nx*2.6,z:cz+nz*2.6,colour:neon,width:Math.min(1.1,half*0.2),reach:16,y:Math.min(roof,9)});
+    }
+    if (j===boardFace && half>=3) {
+      const holo = H<160, sw = Math.min(holo ? 6 : 14,half*(holo ? 1.1 : 1.5)), t = sw/2;
+      neonSign(b.neon,b.glints,cx+nx*0.14,cz+nz*0.14,Math.atan2(nx,nz),height-t/2-(holo ? 1.6 : 0.9),sw,t,
+        boardFor(cy,holo),false,cy.phase,near,3);
+    }
+    const roofSign = main && !plain && !tall && height<14 && half>=3 && !(retail && hvac) && (cy.hash>>>10)%4<(near ? 2 : 1);
+    // A holographic panel high on the street face (below) takes one end; the blade sign takes the other.
+    const holoPanel = main && near && !plain && height>=8.5 && half>=4 && boardFace!==j && (tall || (cy.hash>>>12)%3!==0);
+    const holoSide = cy.hash&2 ? 1 : -1;
+    if (roofSign) {
+      // A neon sign standing on the roof, just behind the parapet line.
+      const sw = Math.min(7.5,half*1.4), t = sw/4;
+      neonSign(b.neon,b.glints,cx-nx*0.5,cz-nz*0.5,Math.atan2(nx,nz),roof+0.18+t/2,sw,t,fasciaFor(cy),true,cy.phase,near,2.9);
+    }
     if (hvac && !retail) b.near(()=>{
       const u=end ? rd : rw;
       panel(-u,u,roof,roof+1.37,0x828889,(end ? rw : rd)-depth);
@@ -98,6 +163,15 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
     if (main && retail) {
       if (hvac) parapet(b,cx,cz,nx,nz,span,roof,roof+.88+.43*(seed%4),seed,coping);
       storefront(signs,cx,cz,nx,nz,span,Math.min(roof,step+.74),seed);
+      // A blade sign at one end of every shopfront, clear of the fascia.
+      if (span>=2.4 && !plain) blade(b.neon,b.glints,cy,cx,cz,nx,nz,(holoPanel ? -holoSide : cy.hash&1 ? 1 : -1)*(span-0.45),roof,half,
+        fascia(span,Math.min(roof,step+.74)),roofSign ? roof+0.05 : Infinity);
+    }
+    if (holoPanel) {
+      // A holographic panel high on the street face, to one side of the shop's own name.
+      const sw = Math.min(tall ? 7 : 5,half*0.8), t = sw/2, u = holoSide*(half-sw/2-0.6);
+      neonSign(b.neon,b.glints,cx+nx*0.12+nz*u,cz+nz*0.12-nx*u,Math.atan2(nx,nz),height-t/2-0.7,sw,t,
+        boardFor(cy,true),false,cy.phase,true,3);
     }
     // Retain the silhouette and panes across LODs. Reallocate the front
     // split panes to physical sills and the flat piers to splayed reveals.
@@ -109,10 +183,11 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
       const base = i*step;
       const lo = industrial ? height*0.6 : base+(i ? 0.88 : 0.43);
       const hi = industrial ? lo+0.98 : base+Math.min(step-0.68,i ? 2.85 : 3.05);
-      const tint = glass[district][(seed+j+i)%3];
-      const light = retail && !i && main || (tall && main ? (i+seed)%3===0 : lit && i%2===0);
+      const tint = plain ? glass[district][(seed+j+i)%3] : cy.glass[(seed+j+i)%3];
+      // (five deterministic patterns: Cyber.ts litWindow; a shop's ground floor stays lit)
+      const light = plain ? retail && !i && main || (tall && main ? (i+seed)%3===0 : lit && i%2===0) : litWindow(cy,j,i,retail && main);
       panel(-span,span,lo,hi,light ? -tint : tint,0.055);
-      b.glazing(span*2,seed+j+i);
+      b.glazing(span*2,seed+j+i,!plain);
       if (main && !i) b.tone(1,1,0.66,0.66);
       if (main && tall && i) b.near(()=>{
         panel(-span,span,lo-0.31,lo,coping,0.52,0.055);
@@ -120,9 +195,11 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
       });
     }
     if (!tall && !wide) {
+      // The canopy's glowing lip stays in the far LOD (a line of light down the street at night).
+      if (main && !plain && (neon || retail)) { panel(-span,span,2.42,2.5,neon || cy.second,0.95); b.code(cy.kind,cy.phase); }
       if (main) b.near(()=>{
         panel(-entry,entry,0.015,2.48,0x26363b,0.11);
-        b.glazing(6.7,seed);
+        b.glazing(6.7,seed,!plain);
         panel(-span,span,2.5,2.97,accent,0.94,0.04);
         b.tone(1.1,1.1,0.56,0.56);
       });
@@ -143,6 +220,11 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
       });
     }
     if (!main) continue;
+    if (!industrial && !plain && (neon || retail)) {
+      const cover = downtown ? span : Math.min(span,retail ? 9 : 6.6);
+      panel(-cover,cover,2.48,2.56,neon || cy.second,1.15);
+      b.code(cy.kind,cy.phase);
+    }
     b.near(()=>{
       if (industrial) {
         const size=Math.min(2.5,span*0.46);
@@ -156,7 +238,7 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
       }
       const cover = downtown ? span : Math.min(span,retail ? 9 : 6.6);
       panel(-entry,entry,0.015,2.73,0x243a43,0.135);
-      b.glazing(6.7,seed);
+      b.glazing(6.7,seed,!plain);
       b.tone(1,1,0.48,0.48);
       panel(-0.07,0.07,-0.08,2.64,coping,0.16);
       panel(-cover,cover,2.56,2.85,accent,1.14);
@@ -165,7 +247,7 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
       if (tall) panel(-cover,cover,2.7,2.7,-0xd9b784,0.025,1.02);
       if (floors===1 && height>=5.5) {
         panel(-span,span,height-2.04,height-0.93,lit ? -trim : trim);
-        b.glazing(span*2,seed+1);
+        b.glazing(span*2,seed+1,!plain);
       }
     });
   }
@@ -366,11 +448,43 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners
         const ballpark=pt.x>-6060 && pt.x<-4220 && pt.z>-9710 && pt.z<-8090 &&
           /Katella|Gene Autry|State College|Orangewood/.test(road.label);
         if(resort || ballpark) banners.push({x:pt.x,z:pt.z,h:pt.h+(side<0 ? Math.PI : 0),ballpark});
+        // Futuristic Anaheim: elsewhere the mast carries a neon banner (every lamp on the wider streets, every
+        // other one on the narrow ones).
+        else if (p.lanes>=2 || (road.id+i)%2===0) {
+          const out=p.at(s,side*(w+2.8));
+          lampBanner(b,pt.x,pt.z,pt.h,out.x-pt.x,out.z-pt.z,road.id*97+i*13+side,p.at(s,side*(w-0.7)));
+        }
+        // and the masts that carry no neon banner a neon sleeve, one colour down each street.
+        if (resort || ballpark || !(p.lanes>=2 || (road.id+i)%2===0)) mastSleeve(b,pt.x,pt.z,pt.h,road.id,p.at(s,side*(w-0.5)));
         const arm = p.at(s,side*(w+0.5)), bulb = p.at(s,side*(w-0.87));
         b.box(pt.x,3.86,pt.z,0.13,7.9,0.13,pt.h,0x596368);
         b.box(arm.x,7.7,arm.z,2.7,0.11,0.13,pt.h,0x62686c);
         b.box(bulb.x,7.59,bulb.z,0.95,0.23,0.41,pt.h,-0xffdfaa);
       }
+    }
+  }
+  // Futuristic Anaheim: neon pylon signs behind the walk of the wide streets, between the palms and lamps (every
+  // fourth gap; every other gap on State College Boulevard, whose day look was the weakest), clear of other roads,
+  // driveways, footprints and the venues' own tiles.
+  // Neon pass 2: on the four corridors (Lincoln, Harbor, Katella, State College) a pylon every other gap and a
+  // totem (one stacked word) in the gaps between: the street is lined with light, at least 14 signs per 100 m.
+  const corridor = /Lincoln Avenue|Harbor Boulevard|Katella Avenue|State College Boulevard/.test(road.label);
+  const every = corridor ? 2 : 4;
+  if ((p.lanes>=2 || corridor) && id!==CLAUDINA && id!==key(-5141,-8388)) for (const side of road.twoWay ? [-1,1] : [1]) {
+    for (let s=26.5,i=0;s<p.len-26;s+=19,i++) {
+      const pick = (i+road.id+(side>0 ? 2 : 0))%every===1;
+      if (!pick && !corridor) continue;
+      const q = p.at(s,side*(w+3.7));
+      if (key(q.x,q.z)!==id || !clear(graph,q.x,q.z,2.6,road) || drivewayAt(q.x,q.z,4.5) || nearBuilding(graph,id,q.x,q.z)) continue;
+      if (pick) pylon(b,q.x,q.z,q.h,road.id*131+i*7+side,p.at(s,side*(w-0.6)));
+      else totem(b,q.x,q.z,q.h,road.id*53+i*11+side,p.at(s,side*(w-0.6)));
+    }
+    // (Katella and Harbor carry fabric banners on their masts, not neon ones: a totem in every other half gap too)
+    if (/Katella Avenue|Harbor Boulevard/.test(road.label)) for (let s=36,i=0;s<p.len-26;s+=19,i++) {
+      if ((i+road.id)%2) continue;
+      const q = p.at(s,side*(w+3.7));
+      if (key(q.x,q.z)!==id || !clear(graph,q.x,q.z,2.6,road) || drivewayAt(q.x,q.z,4.5) || nearBuilding(graph,id,q.x,q.z)) continue;
+      totem(b,q.x,q.z,q.h,road.id*71+i*13+side,p.at(s,side*(w-0.6)));
     }
   }
   // Landscaped medians on divided arterials. Stay inside the actual gap between
@@ -401,14 +515,18 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners
 }
 export function blocks(b:Batch,id:number,graph:StreetGraph,signs:Banner[] = []) {
   ballparkLots(b,id);
-  if (id === CLAUDINA) cantina(b);
-  if (id === key(-5141,-8388)) lot57(b);
+  // (the venues' grounds stay dry at night: Batch.venue)
+  if (id === CLAUDINA) b.venue(()=>cantina(b));
+  if (id === key(-5141,-8388)) b.venue(()=>lot57(b));
   for (const data of graph.lots.get(id) ?? []) {
     // The Shed replaces the warehouse beside the Lot 57 driveway.
     if (data[0] === -51147 && data[1] === -83511) continue;
     // Actual outline of building 61 replaces its coarse bounding box.
     if (data[0] === -66456 && data[1] === -93770) continue;
-    if (!graph.onReturn(data[0]/10,data[1]/10,Math.hypot(data[2],data[3])/20)) building(b,graph,data,signs);
+    if (graph.onReturn(data[0]/10,data[1]/10,Math.hypot(data[2],data[3])/20)) continue;
+    // (neon pass 2: the district's own buildings carry the facade tag; the Lot 57 compound's keep their plain walls)
+    if (inVenue(data[0]/10-LOT57.x,data[1]/10-LOT57.z)) building(b,graph,data,signs);
+    else b.walls(Math.abs((data[0]*57+data[1]*13)|0),()=>building(b,graph,data,signs));
   }
   resort(b,id,graph);
 }
@@ -441,6 +559,11 @@ export function stadium(b:Batch) {
       ...point(i+1,9,k-2),...point(i,9,h-2));
     b.quad(0x403e45,...point(i,9,h-2),...point(i+1,9,k-2),...point(i+1,16,k),...point(i,16,h));
     b.quad(0xf3e8d2,...point(i,16,h),...point(i+1,16,k),...point(i+1,16,k+1.6),...point(i,16,h+1.6));
+    // Futuristic Anaheim: a neon line under the roof's edge and along the upper deck, cyan and magenta by bay.
+    b.quad(i%2 ? 0x00e5ff : 0xff2bd6,...point(i,16.2,h-0.35),...point(i+1,16.2,k-0.35),...point(i+1,16.2,k),...point(i,16.2,h));
+    b.code(1,i*37);
+    band(i%4<2 ? 0x9a4dff : 0x00e5ff,7.05,7.5,7.05,7.82);
+    b.code(1,i*53);
     b.quad(i%4<2 ? 0xcad0cf : 0xece1cf,...point(i,16,h+1.6),...point(i+1,16,k+1.6),
       ...point(i+1,-13,22),...point(i,-13,22));
     // Inside the open ring the stands step back towards the roof.

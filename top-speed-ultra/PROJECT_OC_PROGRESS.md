@@ -4,6 +4,159 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## Playable at max heat: high-speed physics · 2026-12-20 ~6:55 PM PT · `claude/max-heat-physics-2026-12-20` (local, not pushed)
+
+Owner (2026-12-17): "make sure we have better driving physics at high speeds so when ur max heat, the game is still
+playable." Full write-up, every number before and after, what was tried and reverted:
+[control/physics/max-heat-2026-12-20/README.md](control/physics/max-heat-2026-12-20/README.md).
+
+- **The 2026-12-15 "0.16 to 0.4 g past 120 mph" was a measuring fault.** `tests/fast-turn.mjs` measured the car
+  grinding the median barrier (a 1 g turn crosses the freeway in 2 s), with Free Drive's traffic on the road.
+  Corrected, the build before this work turns at about 1.0 g at 120 to 240 mph with under 2 degrees of slip.
+- **What was actually wrong:** the stick set a turn rate and nothing brought the car back to straight. One flick at
+  150 mph moved a lane and kept going (6.1 m at 5 s, still drifting 1.3 m/s).
+- **Built** (`src/game/vehicle/Physics.ts`; fades in 80 to 112 mph, zero below 80 mph, none in Simulation, the same
+  for every car): a line assist that follows the road's curve and straightens the car's course when the stick is near
+  centre; full lock from each car's own grip at that speed (two thirds of it, capped at 1.4 g); a stability target
+  that matches. The chase camera rises 0.7 m by 150 mph (`Game.ts`).
+- **Measured** (Node bench and in the game, six cars; headless, no real phone): one push of the stick moves one lane
+  in 1.33 to 1.52 s and stays (no drift left); a noisy thumb wanders 0.55 to 0.82 m in 5 s (was 2.6 to 5.5 m); a
+  0.15 s key tap moves 0.1 m and stops; after a 4 m/s tap with a 1.2 rad/s yaw kick the car straightens itself (was:
+  kept the new heading to the barrier); full stick 1.06 to 1.5 g with 1.5 to 2.5 degrees of slip; worst slip above 80
+  mph from any stick input 4.2 degrees (Arcade). Braking from 150 mph: 145 to 160 m as before, yaw 0.02 to 0.04
+  degrees. Chase camera: a tail 40 m ahead sits 0.219 NDC above your roof at 150 mph (was 0.116).
+- **Low speed unchanged:** the 40 mph turn, a turn held at 70 mph and a 20 mph street corner are identical to the
+  printed digit for all six cars, bench and game.
+- **Every car can hold 150 mph in its race tune:** top speed / 100 to 150 mph: Rossini GT 209.1 mph / 5.30 s, Folata
+  199.6 / 7.23 (the least margin), Tempesta 229.1 / 4.54, Vela E 222.6 / 4.95, OC Hypercar and Rovente race tunes
+  229.1 / 4.54. No power, grip or tune was changed.
+- **Not met, stated plainly:** (1) full stick was not lowered to the proposed 0.55 to 0.8 g: I-405 North needs over
+  0.9 g for 460 m at 150 mph; half stick is in that band. (2) A simple lane-choosing bot does not hold 150 mph at
+  Heat 5 in any car, before or after: under 150 mph for 546 s of 1440 before and 521 s after (crashes 3 and 0, busts
+  7 and 15, inside the run-to-run noise; the same build gave 95 s and 54 s for one car). Every dip is traffic (closing
+  at 45 m/s on 65 mph traffic, boxed in), not handling. The Heat 5 floor needs a grace or thinner or faster traffic:
+  a rules decision for the owner.
+- **Checks:** `node tests/max-heat-bench.mjs --check` 258/258 (the build before: 122/258); `tests/dynamics.mjs`
+  2984/0; regression `--only=survival,pursuit,abilities,modes,phone` 118/119 then, with one check's traffic seed
+  changed from 7 to 6 (the autopilot's Hypercar streak run; it ends 8 of 36 seeded runs before and 9 after),
+  survival 8/8; transitions PASS; anaheim-park both venues PASS (its closing held-frame assertion failed once and
+  passed on the re-run). There is no regression group named `physics`.
+- **Review and repair (2026-12-20, 8:00 PM PT):** the review's must-fix is fixed: in a bend the line assist faded
+  faster than the stick's lock came in, so a half stick turned less than a quarter (0.575 g against 0.662 g). With
+  the stick it now fades in a straight line to nothing at full stick. The bench checks it on seven bends; `--check`
+  is 414/414 (START 197). The Hypercar streak check is back on traffic seed 7: its runs ended on "Busted" (the
+  patrol comes back on at `g.start()`), 1 of 8 seeds on both builds, 0 of 8 with the patrol off as in the first
+  check. Regression five groups 119/119, transitions PASS, dynamics 2984/0. Owner decisions left: the car follows
+  gentle freeway bends by itself, and the step in stick response at about 30 %.
+
+## On-foot social pass · repair round · 2026-12-16 ~5:10 PM PT · `claude/onfoot-social-2026-12-16` (local, not pushed)
+
+One review, one repair round. Container restarts cut the repair agent off twice (~4:05 and ~4:57 PM PT); its work was
+committed as WIP each time and resumed. The review's three must-fix items:
+- **Diamond Boulevard: the party guest out dancing spoke inside your talk.** `lot57/npcs.ts` skips a member who is
+  `away` in join, arrive, say, the reply and answer stages, the laughs and the wrap. The follow-up line and its chips
+  never come from him, and nobody turns to look at him. `lot57/doings.ts` `join()`: Join on his circle calls him
+  home (`PartyGuest.recall()`); back in his place, he looks at you with the rest.
+- **Vega & Vinnie's: looks stayed stuck after a crash or a greeting.** `social.ts` `attend(n, null)` takes the head
+  off (`lookAt(null)`). Someone with no group present eases back to how they stood (seated: square on the seat).
+- **Never touching anyone.** He stops 1.4 m clear (`PARTY.room` and `groupGap`, was 1.0 and 1.05). Within about
+  1.5 m of anyone, and the whole time he's at a group or with you, the `party` clip's fists pump up over the head,
+  not forward (`clips.ts` `near()`). The small dance brings the arms in to the sides. Both party frames re-shot
+  ([control/gfx/onfoot-social/](control/gfx/onfoot-social/)).
+
+Should-fix items, all done:
+- V&V: he is never put back in his party's talk group while out (`!m.partying` in `partyGroup` and both regroup
+  checks).
+- V&V: no chat icon over him. A tap answers him if he's asking you, otherwise a short note ("Ryan is busy dancing
+  right now").
+- Neither a greeting nor the party guest starts while you walk to a spot (`player.path`) or up to someone you
+  picked (V&V `social.walkingUp`).
+- Walking home he steps round you, and he waits beside his place while you stand on it.
+- He keeps 1.4 m from every body there, not only the group he's at, and slides round anyone closer than 0.6 m on
+  the way (`bodyNear` at both venues).
+- V&V `recruitParty` skips a group being greeted and anyone whose attention is held.
+- Lines and timing: greeting lines filtered by the hour (`helloFits`, no "night" by day); the partner's "Hey."
+  comes at 3.0 s, once the hello has been read.
+- `GreetRoom.standing` (never called) removed. Seated groups greet at both venues; the handoff note now says so.
+- Minor: his empty place at Diamond Boulevard is walkable while he's out; the cooldown and crash maps are pruned;
+  "typing" means a chat box open to him.
+- Phones: Tonight's sheet at V&V has a "Your needs" row into the needs panel (Tab still opens it).
+
+Tests added:
+- `tests/onfoot-social.mjs`: 21 seeded unit tests (16 before).
+- `tests/onfoot-social-page.mjs`: 17 checks in the real pages at both venues. They cover the guest out and dancing,
+  the phone budget with him out and with the camera on him, no touching, the arms near people, no stuck looks, no
+  talk group or chat icon for him, Join on his circle, and reduced motion.
+- Both run in `npm test` as the `onfoot-social` group (`tests/regression.mjs`).
+- `tests/sportsbar.mjs` seamless:
+  - The walk-stick check leaves the reply chips out while someone waits on your answer.
+  - The Talk check now says who was near on a miss.
+  - Tonight's rows include "Your needs".
+
+Checks, all on this branch at 5:10 PM PT:
+- `npm run typecheck`: clean.
+- `npm run build`: exit 0.
+- Both on-foot builds (`vite.config.ts`, `vite.sportsbar.config.ts`): exit 0. Sizes 1,899,212 B and 3,056,740 B.
+- `node --test tests/onfoot-social.mjs tests/guest-visits.mjs tests/guest-sight.mjs`: 32/32.
+- `node tests/venue-guests.mjs dist after vv`: PASS. 375 wide: 83–96 calls, peak 103.5 MB.
+- `node tests/venue-guests.mjs dist after lot57`: PASS. 375 wide: 71–72 calls, peak 105.6 MB.
+- `node tests/chat-replies.mjs`: all passed.
+- `node tests/onfoot-social-page.mjs dist`: 17/17. With him out, the same frame and camera:
+  - Diamond Boulevard: 71 calls, 103,173 triangles, peak 97.7 MB, as without him.
+  - V&V: 91 calls, 90,929 triangles against 90,948, peak 96.8 MB, the same.
+  - Nearest anyone: 1.17 m at Diamond Boulevard, 0.59 m at V&V. Nearest a group he crashed: 1.41 m and 1.53 m.
+- `node tests/sportsbar.mjs --only=seamless`: 10/10.
+  - The Talk check's "nobody within speaking distance" is flaky. It failed in 2 of 5 runs today, and on the old
+    build before this work. It passed in the final run.
+- `node tests/regression.mjs --only=onfoot-social`: 2/2 (21/21 unit, 17/17 page).
+- `node tests/vv-hud.mjs`: 10 shots, no page errors. Tonight's sheet with the "Your needs" row fits at 393 × 852.
+
+Not run: the full regression suite.
+
+## On-foot social pass · 2026-12-16 ~3:30 PM PT · `claude/onfoot-social-2026-12-16` (local, not pushed)
+
+The owner's three asks (DECISIONS, ~2:11 and ~2:14 PM PT) are built at both walkable venues: talking groups greet
+you, the Mood pill is gone, and there is one party guest per venue.
+- **Frames.** Before and after at 375 wide: [control/gfx/onfoot-social/](control/gfx/onfoot-social/).
+- **Greetings.** `src/onfoot/engine/onfoot-social.ts` `Greeter`.
+  - Trigger: within 4.5 m of a talking group, its centre within 20° of your look, held 1.2 s.
+  - Timing: no reply in 4.5 s and they turn back ("Anyway..."). The same group waits 2–3 min; there are at least
+    20 s between any two greetings.
+- **The party guest.** `PartyGuest`, with the `party` and `party-small` clips (reduced motion: no hops or spins).
+  - He moves group to group (and to guests on their own at V&V) and stays at least 1 m clear of everyone.
+  - The groups react with a groan line and head shakes.
+  - He comes to you at most about once a minute, from 40 s in; he steps round you and leaves if ignored.
+- **The Mood pill.** Removed from V&V at every width; the needs sheet stays on Tab.
+  - Its removal broke the object radial menu, which measured the removed `#needs` strip (a TypeError, found by
+    `sportsbar-s2a`). Fixed in `hud.ts`: it now uses the top row's edge.
+- **In a real page.** Headless probes on both pages, with no page errors:
+  - Greetings: Lena at Diamond Boulevard ("Yo! How's it going?", Kenji "Hey.", back to talking with "So,
+    anyway..."), and Elisa at V&V.
+  - Party guest: Ryan at V&V crashed three conversations in 36 s (the first a guest on their own), with "Okay,
+    bye." and head shakes.
+
+Checks, all on this branch:
+- `npm run typecheck`: clean.
+- `npm run build`: exit 0.
+- `npx vite build --config src/onfoot/vite.config.ts`: 1,896,108 B, against 1,866,366 before.
+- `npx vite build --config src/onfoot/vite.sportsbar.config.ts`: 3,052,073 B, against 3,029,950 before.
+- `node --test tests/onfoot-social.mjs tests/guest-visits.mjs tests/guest-sight.mjs`: 27/27. The 16 new seeded
+  tests cover the greeting's trigger, choice, timeout and cooldowns, the party guest's crashes, reactions, approach
+  spacing, step-aside, arm's length and reduced motion, the PG line lint, and the pill's absence.
+- `node tests/venue-guests.mjs dist after vv` and `… after lot57`: PASS. Draw calls, triangles and peak memory are
+  identical to the build before this work. That test samples the first frames, before the guest comes out.
+- `node tests/chat-replies.mjs`: 15/15.
+- `node tests/sportsbar.mjs --only=seamless`: 10/10.
+  - The top-row check now skips the on-screen map credit, hidden since 173b6cf04.
+  - The same group with the old test on the old build failed that check and a flaky "nobody within speaking
+    distance" Talk check. The Talk check passed in both runs on this branch.
+- `node tests/sportsbar-s2a.mjs --only=shots`: 9/9. The radial check now measures the top row and the foot; the
+  credit is gone.
+- `node tests/vv-hud.mjs`: 10 shots, no page errors.
+
+Not run: the full regression suite. `tests/vv-passport.mjs` and `tests/regression.mjs` still list `needs` among HUD
+ids, but both accept it being missing.
+
 ## Codex round 8 · December 16, 2026, Pacific time
 
 Started at 1:27 PM from `c3d5ad30`. The owner brief in `owner-refs/briefs/oc-ultra-rewards-2026-12-16.md` overrides the supplied package on paid cases. Test mode only. No deployment, publication, real payment or new online play.
@@ -15576,3 +15729,79 @@ rounds' paint options kept).
 - Not covered by #46 (its own notes): 79 ramp ends, all of I-405 North's among them, still use the old rejoin; queued
   (Fable, "one drive, the hard four").
 - **Updated:** main `1797461438-9338`, V&V `1797461442-d58b`.
+
+## v78: a softer reverse sound (2026-12-16, ~3:14 PM PT)
+
+Owner (~2:58 PM PT): "fix the reverse sound to not sound so sharp when reversing". There was no separate reverse
+sound: backing up (the brake held at a standstill) drives the reverse gear at full throttle, and the in-game check
+measured the engine at 7,986 rpm while backing up at 5.7 m/s, at the 8,000 redline, with the engine filter wide open
+and the limiter chopping the sound 22 times a second. `src/game/audio/AudioEngine.ts` now has `engineVoice(state, rev)`:
+reversing, the voice runs at half the revs above idle, the filter is far darker (about 1.2 kHz at the redline against
+6.5 kHz forward), it is about 40% quieter, with no limiter chop, turbo whine or exhaust pops, and the blend eases in
+and out over about a third of a second. `Game.ts` passes `reverse` (reverse gear, or rolling backwards). Forward
+driving sounds exactly as before (checked value by value). Reverse physics unchanged.
+
+Checked: `node --test tests/reverse-sound.mjs` 4/4 (forward identical at 18 rev/throttle points; reversing at the
+limiter lower, darker, quieter, no chop/turbo/pops; the blend never brightens). Regression `--only=abilities
+--check=reverse sound` passed (backing up at -5.7 m/s, gear -1, 7,986 rpm: reverse sound on; forward at 9.5 m/s,
+gear 1: off). `--only=boot` 27/27. `tsc` clean. V&V build: `tests/vv-title.mjs` all passed. Not checked by ear in a
+real browser with sound (headless has no audio output). Both links updated: main 1797462819-1195 (seq 77), V&V
+direct 1797462822-8cbb (seq 29).
+
+## v79: the on-foot social pass (2026-12-16, ~5:41 PM PT)
+
+Owner (~2:11–2:15 PM PT): talking groups greet you when you stand near and look at them, and go back to talking if you
+don't answer; the mood icon gone; one dancing, over-friendly party guest at each venue. Built, reviewed and repaired
+on `claude/onfoot-social-2026-12-16` (workflow `wf_33789932-adc`; two container restarts cut the repair round, resumed
+from WIP commits), merged as 97c5f773e (one conflict, in the handoff file, kept both sides).
+
+QC on the merged build (scratchpad `qc79/`): tsc clean; main, Diamond Boulevard and V&V page builds exit 0; `node
+--test` onfoot-social, guest-visits, guest-sight, venue-warmup, reverse-sound all pass; `tests/onfoot-social-page.mjs`
+17/17 (both venues, the party guest out, budgets, no touching, no stuck looks); venue-guests vv and lot57 PASS;
+chat-replies all passed; venue-loading (UHD) PASS; regression `--only=boot,venues,onfoot-social` 45/45; anaheim-park
+and `--staged` exit 0 (no blackouts, fades or covers); V&V build `tests/vv-title.mjs` all passed.
+`tests/transitions.mjs` FAILS "a clean car can score exactly once" (0 !== 1), on the v78 build too, so not this merge.
+Cause: round 7A (#45, ffa795454) made `Traffic.step` fill a reused pass array; the test's stub still returns a new
+array, so its staged pass never arrives. The game's own passes still score (Traffic.ts pushes into the array). ChatGPT's
+#54 (`codex/drive-lots`) already rewrites the stub to fill the array; it comes in with the integration under way.
+
+Both links updated: main 1797471649-6693 (seq 78), V&V direct 1797471652-8d59 (seq 30).
+
+## 2026-12-20 ~4:28 PM PT · v80 live: futuristic Anaheim
+
+- Merged `claude/anaheim-cyberpunk-2026-12-16` (head 8bc98778b) into `claude/pursuit-one`; both links updated (main
+  `1797812899-13c4`, V&V direct `1797812902-6657`).
+- Builder's retest on the repaired build (README `control/gfx/anaheim-cyberpunk/`): tsc clean; anaheim-neon, -art
+  (+8.1 % triangles, +8.6 % bytes vs START), -depth, -footprints, -resort, -canopy, -lamplight, -network PASS;
+  anaheim-budget PASS (Retro Low 120.5 MB, +5.0 %; Ultra 244.2, +2.4 %); overlap-budget PASS; phone-budget exit 0;
+  anaheim-park and --staged PASS both venues, 0 blackouts, 0 fades; transitions PASS after its stale stub was fixed;
+  regression render 33/34 (the known "blocky arms").
+- My checks on the merged build: tsc clean, build ok (14.33 MB), regression boot 27/27, vv-title all passed.
+- Open, left as built: a neon sleeve on the public street lamp by Vega & Vinnie's forecourt; Retro Low near-road
+  brightness x0.86 against a 0.85 floor; one pylon streak beside the car on State College. Headless only, no phone run.
+
+## 2026-12-20 ~6:32 PM PT · v81 live: neon Anaheim pass 2, early version
+
+The owner asked for an early push tonight if pass 2 beats v80 (DECISIONS, same date). It does on the first frames
+(`control/gfx/anaheim-neon2/wip/w3-*.jpg` vs `start/`, in the builder's worktree until it commits them): skyline towers, city haze and grade, the sign
+atlas, facade detail, the wet street's mirror, set pieces. Built from 4fa582135 (branch `claude/anaheim-neon2-2026-12-20`, still in progress).
+
+- Checks on this build: tsc clean; build ok (14.40 MB); regression boot 27/27; phone-budget exit 0 (GPU model 102.1 MB
+  menu, 119.3 MB in Pursuit, peak 130 MB); transitions PASS; vv-title all passed. Headless only.
+- Not run on this early build: anaheim-park (both venues), the three Anaheim budgets, regression render. The builder runs them
+  on the finished pass.
+- Not at the owner's reference yet: blocky reflections, plain near shopfronts, more haze, glow and overhead life wanted.
+  The harsh review and repair round are still to come.
+- Main link version 1797820358-1abf (seq 80); V&V direct 1797820361-f651 (seq 32).
+
+## 2026-12-20 ~8:09 PM PT · v82 live: high-speed physics at max heat (on top of the early neon pass 2)
+
+Merged `claude/max-heat-physics-2026-12-20` (head 54c13fac2; build, adversarial review, one repair; full numbers in
+`control/physics/max-heat-2026-12-20/README.md`) into `claude/pursuit-one` (860c38c98).
+
+- Checks on the merged build: tsc clean; build ok (14.41 MB); max-heat-bench --check 414/414; regression boot 27/27;
+  vv-title all passed. The builder's runs on its branch: dynamics 2984/0, regression survival/pursuit/abilities/modes/phone,
+  transitions PASS, anaheim-park both venues PASS. Headless only; no real phone; city streets above 80 mph not exercised.
+- Open for the owner: (1) the Heat 5 150 mph floor against today's traffic (the test driver is under 150 about a third of a
+  run, boxed in by 65 mph traffic); (2) hands off above 80 mph the line assist now follows gentle freeway curves.
+- Main link version 1797826153-3384 (seq 81); V&V direct 1797826157-d837 (seq 33).

@@ -3,13 +3,14 @@
 // hint, pause sheet, quality and clock controls, action buttons, crowd chip and order sheet work unchanged. BarHud
 // adds the three-way view control (Lot 57's segView already passes a button's data-v, so data-v="overhead" arrives as
 // onView('overhead')), the Ultra lock (an entitlement flag only: no price and no purchase path), and S2a's life-sim
-// layer: the needs strip with the mood face, the needs panel, the action queue's icons, the TV chip and guide card
+// layer: the needs panel, the action queue's icons, the TV chip and guide card
 // with "Pick a side", the radial menu, the Cheer button, the tired prompt and the text size. Every need is shown with
 // a word and a number, never by colour alone. S3b adds a person's card (the "i" in their menu), the pick list (More…
 // and Introduce…), "People here" from the pause menu, and the sparks and puffs over heads: HTML in the HUD layer at a
 // head's screen position, so they cost no draw calls.
 // The seamless HUD (owner, 2026-12-08, owner-refs/images/vv-hud-2026-12-08/hud-reference-seamless.png; social first, no
-// earning shown): one top row (Tonight with the clock, the Mood pill with the face and a dot for the lowest need, pause),
+// earning shown): one top row (Tonight with the clock, and pause; the Mood pill went, owner 2026-12-16: "Get rid of the
+// mood icon too"; the needs panel is still on Tab),
 // My car and the view at the foot, the crowd and screens chips in Tonight's sheet, a person's menu as a bottom sheet
 // (View profile replaces the "i"), and a chat bubble over the head of each person near you that you could talk to
 // (pooled buttons in the HUD layer, placed as the sparks are).
@@ -76,7 +77,6 @@ export interface GuideData { note: string; groups: { title: string; empty?: stri
 
 export class BarHud {
   readonly hud: Hud;
-  onNeeds: () => void = () => {};
   onGuide: () => void = () => {};
   onCancel: (id: number) => void = () => {};
   onRadial: (key: string) => void = () => {};
@@ -90,6 +90,8 @@ export class BarHud {
   onPeople: () => void = () => {};
   /** (owner, 2026-12-08: the seamless HUD) "Tonight ›": its sheet (the crowd, the screens, People here, tonight's three) */
   onTonight: () => void = () => {};
+  /** (repair, 2026-12-16) Tonight's "Your needs" row: the needs panel (the Mood pill that opened it is gone) */
+  onNeedsSheet: () => void = () => {};
   /** a chat bubble over a head was tapped: that person's id */
   onTalk: (id: number) => void = () => {};
   /** (owner, 2026-12-08: free text) the chat button at the foot */
@@ -107,30 +109,26 @@ export class BarHud {
   private onPerson: ((id: number) => void) | null = null;
   private sparkEls: HTMLElement[] = []; private sparkI = 0;
   radialOpen = false; radialItems: RadialItem[] = [];
-  /** the bottom edge of the top row (Tonight, Mood, pause), in CSS pixels */
+  /** the bottom edge of the top row (Tonight, pause), in CSS pixels */
   topBottom = 0;
   /** the top edge of the pills at the foot (My car, the view), in CSS pixels */
   footTop = 0;
   /** no "Tap a person to interact" bubble (the page's ?hint=0, and once you've opened a person's menu) */
   talkHintOff = false;
-  private needsEl = $('needs'); private moodEl = $('mood'); private moodText = $('moodText'); private moodDot = $('moodDot');
-  private lastNeeds = ''; private lastQueue = ''; private lastTv = '';
+  private lastQueue = ''; private lastTv = '';
   /** the chat bubbles over heads: a pool of buttons, each with the id it shows and where it was put (no per-frame
    *  allocation: a bubble's style is written only when it moves by a pixel or changes person) */
   private talkEls: HTMLButtonElement[] = []; private talkId = new Int32Array(TALK_MAX).fill(-1); private talkX = new Float32Array(TALK_MAX); private talkY = new Float32Array(TALK_MAX); private talkN = 0;
   private hintEl = $('talkHint'); private capEl = $('caption'); private hintOn = false; private hintX = NaN; private hintY = NaN;
   constructor(hud: Hud) {
     this.hud = hud;
-    // the Mood pill: the face, "Mood · Fine" and a dot for the lowest need (its words are in the pill's label)
-    this.needsEl.innerHTML = '<span id="mood" aria-hidden="true"></span><span id="moodText">Mood</span><span id="moodDot" class="good" aria-hidden="true"></span>';
-    this.moodEl = $('mood'); this.moodText = $('moodText'); this.moodDot = $('moodDot');
     // The top row's and the foot's edges, measured when the window or the text size changes (never per frame): the
     // toasts sit under the top row (sportsbar.html's #toast reads --tcb), menus and the chat bubbles stay between them
     const hudEl = $('hud');
     const mark = () => {
       let bottom = 0;
       // (My car is under Tonight since 2026-12-09: the toasts and the chat bubbles stay under it too)
-      for (const id of ['tonight', 'needs', 'menu', 'car']) { const r = $(id).getBoundingClientRect(); if (r.height > 0) bottom = Math.max(bottom, r.bottom); }
+      for (const id of ['tonight', 'menu', 'car']) { const r = $(id).getBoundingClientRect(); if (r.height > 0) bottom = Math.max(bottom, r.bottom); }
       let foot = innerHeight;
       // (My car moved to the top left, 2026-12-09: the foot is the view switch and the chat button)
       for (const id of ['viewBtn', 'chatBtn']) { const r = $(id).getBoundingClientRect(); if (r.height > 0) foot = Math.min(foot, r.top); }
@@ -158,6 +156,7 @@ export class BarHud {
     $('chatBtn').addEventListener('click', () => this.onChat());
     $('crowd').addEventListener('click', () => { quiet(); this.onSheet(false); });
     $('tonightPeople').addEventListener('click', () => { quiet(); this.onPeople(); });
+    $('tonightNeeds').addEventListener('click', () => { quiet(); this.onNeedsSheet(); });
     // the chat bubbles over heads
     const talk = $('talk');
     for (let i = 0; i < TALK_MAX; i++) {
@@ -166,7 +165,6 @@ export class BarHud {
       b.addEventListener('click', () => { const id = this.talkId[i]; if (id >= 0) this.onTalk(id); });
       talk.append(b); this.talkEls.push(b);
     }
-    this.needsEl.addEventListener('click', () => this.onNeeds());
     // the 1st | 3rd switch: a capture listener on the HUD takes the tap before Lot 57's own listener on #viewBtn (which
     // steps through the views). (owner, 2026-12-09: "1st/3rd as one tap toggle") one tap anywhere on it flips first and
     // third person; from the top view it goes back to the person view you had (as V does)
@@ -314,20 +312,6 @@ export class BarHud {
   }
   anySheet() { return ['needsSheet', 'guide', 'tired', 'order', 'pause', 'about', 'card', 'pick', 'peopleSheet', 'tonightSheet'].some((id) => $(id).classList.contains('on')); }
   isOpen(id: string) { return $(id).classList.contains('on'); }
-  /** the strip: each ring's fill and colour band, the low word under a ring under 30, the mood face and the emotion */
-  setNeeds(n: Record<ShownNeed, number>, mood: { value: number; label: MoodLabel; emotion: string }) {
-    const key = SHOWN.map((k) => Math.round(n[k])).join(',') + mood.label + mood.emotion;
-    if (key === this.lastNeeds) return; this.lastNeeds = key;
-    // the dot: the lowest need's band (good, fair, low), said in words in the pill's label, never by colour alone
-    let lo = 100, loK: ShownNeed = SHOWN[0];
-    for (const k of SHOWN) { const v = Math.max(0, Math.min(100, n[k])); if (v < lo) { lo = v; loK = k; } }
-    const b = band(lo), word = b === 'good' ? 'all your needs are good' : `${NEED_LABEL[loK]} is ${b === 'low' ? 'low' : 'fair'} (${needWord(loK, lo)})`;
-    this.moodDot.className = b;
-    this.moodText.textContent = `Mood · ${mood.label}`;
-    this.needsEl.setAttribute('aria-label', `Mood ${mood.label}, feeling ${mood.emotion.toLowerCase()}; ${word}. Your needs: ` + SHOWN.map((k) => `${NEED_LABEL[k]} ${Math.round(n[k])}, ${needWord(k, n[k])}`).join('; ') + '. Open the panel (Tab).');
-    this.needsEl.title = b === 'good' ? 'Needs: all good' : `${NEED_LABEL[loK]}: ${needWord(loK, lo)}`;
-    this.moodEl.innerHTML = moodFace(mood.label);
-  }
   /** the needs panel's content (labelled bars with the word and the number, the moodlets, the tokens, tonight's three) */
   fillNeeds(d: { needs: Record<ShownNeed, number>; mood: { value: number; label: string; emotion: string }; moodlets: { label: string; value: number; left: number | null }[]; tokens: number; tokenNote: string; three: { text: string; done: boolean }[]; save: string }) {
     $('needRows').innerHTML = SHOWN.map((k) => { const v = d.needs[k], b = band(v); return `<div class="needrow">${svgIcon(k, '')}<span>${NEED_LABEL[k]}</span><span class="bar"><i class="${b}" style="width:${Math.round(v)}%"></i></span><span class="word">${needWord(k, v)}</span><span class="num">${Math.round(v)}</span></div>`; }).join('');
@@ -379,9 +363,10 @@ export class BarHud {
       (el.querySelector('button[role=menuitem]') as HTMLElement | null)?.focus();
       return;
     }
-    const strip = $('needs').getBoundingClientRect(), credit = $('credit').getBoundingClientRect();
+    // (the needs strip under the top row is gone with the Mood pill, 2026-12-16: the top row's edge is the limit)
+    const credit = $('credit').getBoundingClientRect();
     const foot = Math.min(credit.height ? credit.top : innerHeight, this.footTop || innerHeight);
-    const top = Math.max(strip.height ? strip.bottom : 0, this.topBottom) + 6, bottom = Math.min(innerHeight, foot) - 6, HALF = 34;
+    const top = this.topBottom + 6, bottom = Math.min(innerHeight, foot) - 6, HALF = 34;
     // the ring's radius: the usual, or less on a screen too short for it between the top row and the foot
     const R = Math.max(56, Math.min(portrait ? 80 : 92, (bottom - top) / 2 - HALF));
     const cx = Math.max(R + 60, Math.min(innerWidth - R - 60, x)), cy = Math.max(top + R + HALF, Math.min(bottom - R - HALF, y));

@@ -1,0 +1,15 @@
+$ node control/gfx/anaheim-cyberpunk/scripts/shoot.mjs /tmp/claude-0/s/578810119474/scratchpad/acr/start.html control/gfx/anaheim-cyberpunk/start start --only=more
+(started 2026-12-20 14:49 PST)
+start-dusk-lincoln-sunset-ultra.jpg {"calls":306,"tris":659728,"gpu":475.6,"tex":311.5,"buf":14.4,"road":"East Lincoln Avenue","x":-7715,"z":-12917,"tiles":25}
+start-towers-lincoln-night-ultra.jpg {"calls":307,"tris":653764,"gpu":475.1,"tex":311.5,"buf":13.8,"road":"West Lincoln Avenue","x":-8540,"z":-12568,"tiles":25}
+start-towers-statecollege-night-ultra.jpg {"calls":296,"tris":656679,"gpu":474.6,"tex":311.5,"buf":13.4,"road":"South State College Boulevard","x":-5490,"z":-8151,"tiles":25}
+start-junction-orangewood-night-ultra.jpg {"calls":312,"tris":659587,"gpu":474.9,"tex":311.5,"buf":13.7,"road":"East Orangewood Avenue","x":-5527,"z":-8415,"tiles":25}
+start-cockpit-lincoln-night-ultra.jpg {"calls":258,"tris":582922,"gpu":475.6,"tex":311.5,"buf":14.4,"road":"East Lincoln Avenue","x":-7715,"z":-12917,"tiles":25}
+start-vv-day-ultra.jpg {"calls":296,"tris":648093,"gpu":475.4,"tex":311.5,"buf":14.1,"road":"South Claudina Way","x":-6599,"z":-9307,"tiles":25}
+start-vv-night-ultra.jpg {"calls":298,"tris":648111,"gpu":475.4,"tex":311.5,"buf":14.1,"road":"South Claudina Way","x":-6599,"z":-9307,"tiles":25}
+start-diamond-day-ultra.jpg {"calls":298,"tris":647788,"gpu":474.9,"tex":311.5,"buf":13.7,"road":"South Dupont Drive","x":-5160,"z":-8280,"tiles":25}
+start-diamond-night-ultra.jpg {"calls":300,"tris":653718,"gpu":474.9,"tex":311.5,"buf":13.7,"road":"South Dupont Drive","x":-5160,"z":-8280,"tiles":25}
+start-dusk-lincoln-sunset-retro.jpg {"calls":163,"tris":246947,"gpu":131,"tex":77.6,"buf":11.2,"road":"East Lincoln Avenue","x":-7715,"z":-12917,"tiles":25}
+start-towers-lincoln-night-retro.jpg {"calls":168,"tris":248252,"gpu":129.6,"tex":77.6,"buf":9.8,"road":"West Lincoln Avenue","x":-8540,"z":-12568,"tiles":25}
+start-vv-night-retro.jpg {"calls":158,"tris":242678,"gpu":129.7,"tex":77.6,"buf":9.9,"road":"South Claudina Way","x":-6599,"z":-9307,"tiles":25}
+start-diamond-night-retro.jpg {"calls":160,"tris":246503,"gpu":129.9,"tex":77.6,"buf":10.1,"road":"South Dupont Drive","x":-5160,"z":-8280,"tiles":25}

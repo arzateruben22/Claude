@@ -1,0 +1,39 @@
+From d655631cdb113f87e9502e4421a0badefda20461 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 02:59:58 +0000
+Subject: [PATCH 24/27] Vega & Vinnie's: no pixel readback during the step out
+ of the car or back
+
+The render guard reads three rows back after a frame, which waits for the
+GPU to finish it. soon() made the first walking frame due for a check, and
+that frame holds every first draw and pipeline compile: 13 s of the frame
+callback at Ultra 375 on the suite's software GPU (anaheim-park maxScript,
+against 290 ms at the taproom, which has no such guard). The guard now waits
+while the CabinStep is active and checks the first frame after it ends.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0192s8Y6Rpx81cfM22doBd7V
+---
+ top-speed-ultra/src/onfoot/venues/sportsbar/main.ts | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/top-speed-ultra/src/onfoot/venues/sportsbar/main.ts b/top-speed-ultra/src/onfoot/venues/sportsbar/main.ts
+index 50a229d69..222cd2152 100644
+--- a/top-speed-ultra/src/onfoot/venues/sportsbar/main.ts
++++ b/top-speed-ultra/src/onfoot/venues/sportsbar/main.ts
+@@ -1066,7 +1066,11 @@ async function main() {
+     if (av[0] !== shownAct[0] || av[1] !== shownAct[1]) { shownAct[0] = av[0]; shownAct[1] = av[1]; hud.setActions(av[0], av[1]); }
+     hud.tick(dt);
+     render();
+-    if (!preparingUltra) {
++    // The guard reads pixels back, which waits for the GPU to finish the frame. On the first walking frame that
++    // frame holds every first draw and pipeline compile: 13 s of main thread at Ultra on the suite's software GPU
++    // (anaheim-park, 2026-12-17), a long stall on a phone too. Not during the step out of the car or back into it;
++    // the first check comes on the first frame after the step ends (soon() left it due).
++    if (!preparingUltra && !embed?.crossing?.active) {
+       guard.afterRender(now, () => { renderer.setRenderTarget(null); renderer.render(scene, camera); }, render);
+       const bad = guard.take(); if (bad) stepDown(bad);
+     }
+-- 
+2.43.0
+

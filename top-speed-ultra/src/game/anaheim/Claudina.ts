@@ -10,6 +10,9 @@ import { key } from './StreetGraph';
 import { BAR_FRAME, BAR_POLES, BAR_POINT, BAR_RING as outline, BAR_ROWS, barGame as arm, barX, carAt, PYLON_AT } from './VenueLots';
 
 export const CLAUDINA = key(...BAR_POINT);
+// The court, patio and parking rows this file draws (x0, z0, x1, z1): Vega & Vinnie's own ground, which stays dry
+// under the futuristic district's wet night look (no streak lies on it: StreetMesh.tile).
+export const CANTINA_GROUND = [-6666, -9405, -6599, -9322];
 const [fx,fz]=outline[4], angle=Math.atan2(fz-outline[3][1],outline[3][0]-fx), sn=Math.sin(angle), cs=Math.cos(angle);
 const front=(along:number,out:number)=>[fx+cs*along+sn*out,fz-sn*along+cs*out];
 const pylon=arm(...PYLON_AT), rotation=BAR_FRAME.rot;

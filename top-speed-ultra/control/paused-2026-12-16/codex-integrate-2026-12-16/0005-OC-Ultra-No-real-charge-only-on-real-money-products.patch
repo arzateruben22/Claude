@@ -1,0 +1,32 @@
+From 0fbedfe1b11f10c1444c011c3d47552a6db2f448 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 01:43:08 +0000
+Subject: [PATCH 05/27] OC Ultra: 'No real charge' only on real-money products
+
+Review should-fix on #49. The review sheet said 'Test only. No real charge.' on
+earned-gem spends too, where there was never a charge. Gem spends keep the
+licence terms line.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0192s8Y6Rpx81cfM22doBd7V
+---
+ top-speed-ultra/src/ultra/Rewards.tsx | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/top-speed-ultra/src/ultra/Rewards.tsx b/top-speed-ultra/src/ultra/Rewards.tsx
+index 1c348c7a5..5a259b292 100644
+--- a/top-speed-ultra/src/ultra/Rewards.tsx
++++ b/top-speed-ultra/src/ultra/Rewards.tsx
+@@ -197,7 +197,8 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
+     return <>
+       <Rarity id={'item' in r.action?r.action.item:''}/><h2>{label}</h2>
+       {p&&<><h3>{applePrice||dollars(p.cents)}{renew?' monthly':''}</h3><p>{offer(p,s,ctx.now)}</p></>}
+-      {paid&&<p>Test only. No real charge. {terms}</p>}
++      {/* (a real-money product only: an earned-gem spend never had a charge to disclaim, review 2026-12-16) */}
++      {p?<p>Test only. No real charge. {terms}</p>:paid&&<p>{terms}</p>}
+       {cost>0&&<p>Use {gems(cost)} · Balance {s.gems} → {Math.max(0,s.gems-cost)}</p>}
+       {caseReview&&<Odds s={s} review/>}
+       {caseReview&&paid&&<p>Paid cases require a US account, age 18+. Cases can also be earned without a purchase.</p>}
+-- 
+2.43.0
+
