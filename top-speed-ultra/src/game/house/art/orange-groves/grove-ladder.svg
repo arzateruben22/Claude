@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<defs><linearGradient id="og-grove-ladder-bg" x2="0" y2="1"><stop offset="0" stop-color="#FFD08A"/><stop offset="1" stop-color="#F5A04A"/></linearGradient></defs>
+<rect width="240" height="240" fill="url(#og-grove-ladder-bg)"/>
+<rect y="172" width="240" height="68" fill="#5A2E14" opacity=".12"/>
+<path d="M0 172.5h240" stroke="#FFF4DC" stroke-opacity=".5"/>
+<ellipse cx="132" cy="193" rx="80" ry="9" fill="#5A2E14" opacity=".35"/>
+<g stroke="#5A2E14" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<path d="M126 38l8-4 72 154-9 4z" fill="#8E5027"/>
+<path d="M104 64h32v8h-32zM99 96h42v8H99zM94 128h52v8H94zM89 160h62v8H89z" fill="#B9703A"/>
+<path d="M105 65h14M100 97h18M95 129h20M90 161h22" stroke="#DE9A5C" stroke-width="2"/>
+<path d="M78 192l26-158h10L90 192z" fill="#C47A40"/>
+<path d="M150 192l-24-158h10l26 158z" fill="#A86232"/>
+<path d="M82 186l24-148" stroke="#E8AE70" stroke-width="2.5"/>
+<rect x="98" y="28" width="44" height="10" rx="2" fill="#C47A40"/>
+<path d="M101 30h24" stroke="#E8AE70" stroke-width="2"/>
+<path d="M76 186h18v6H76zM146 186h18v6h-18z" fill="#5A2E14"/>
+<path d="M108 100L80 110" fill="none" stroke="#7A5A3A" stroke-width="2.5"/>
+<path d="M58 110h44l-4 40q-2 10-18 10t-18-10z" fill="#EFE3C8"/>
+<path d="M92 112h10l-4 38q-2 8-10 9q8-14 4-47z" fill="#D4C3A0" stroke="none"/>
+<path d="M58 110h44v8H58z" fill="#C9B48C"/>
+<circle cx="70" cy="106" r="9" fill="#F26A12"/><circle cx="88" cy="105" r="9" fill="#F26A12"/>
+<circle cx="67" cy="103" r="2.5" fill="#FFB36B" stroke="none"/><circle cx="85" cy="102" r="2.5" fill="#FFB36B" stroke="none"/>
+<circle cx="120" cy="18" r="10" fill="#F26A12"/>
+<path d="M128 21a10 10 0 0 1-14 6a10 10 0 0 0 14-6z" fill="#CC4F0B" stroke="none"/>
+<circle cx="116.5" cy="14.5" r="2.5" fill="#FFB36B" stroke="none"/>
+<path d="M120 8q6-6 12-3q-5 6-12 3z" fill="#2F7A3E"/>
+</g>
+</svg>

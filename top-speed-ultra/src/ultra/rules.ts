@@ -30,18 +30,18 @@ export type Action = Intent & { id: string; revision: number };
 export type Product = { id:string; name:string; gems:number; cents:number; kind:'pack'|'starter'|'club'|'pass' };
 export type Item = {
   id:string; name:string; slot:string; hex:string; gems:number; credits:number;
-  tier?:Tier; kind:'case'|'project'|'archive'|'pass'|'wrap'|'collection';
+  tier?:Tier; kind:'case'|'prints'|'project'|'archive'|'pass'|'wrap'|'collection';
   // From cases only: no direct gem price, no Style Credit redemption, never in a bundle or project (the Tempesta).
   caseOnly?:true;
 };
 export type Pool = Record<Tier, string[]>;
-export type Result = { tier:Tier; item:string; bonus:number };
+export type Result = { tier:Tier; item:string; bonus:number; print?:string };
 export type Quote = { revision:number; epicIn:number; ultraIn:number;
-  rows: {tier:Tier; bp:number; items:string[]; bonus:number}[];
+  rows: {tier:Tier; bp:number; items:string[]; bonus:number; print?:string}[];
   // The Tempesta on the next case: its exact chance in basis points (10000 when its guarantee fires), the cases opened
   // since its counter started, and how many more opens reach its guarantee (0 once owned).
   tempesta: {bp:number; misses:number; in:number; owned:boolean; forced:boolean} };
-export type Case = { id:string; version:number; pool:Pool; source:'earned'|'gems'|'starter'; cost:number };
+export type Case = { id:string; version:number; pool:Pool; prints?:1; source:'earned'|'gems'|'starter'; cost:number };
 export type Entry = { id:string; at:number; label:string; gems:number; credits:number; cents:number;
   grants:string[]; product?:string; removed?:string[]; fingerprint:string; draw?:Result; earned:number; purchased:number };
 export type Ledger = {
@@ -81,6 +81,9 @@ export const BUNDLES = [
   {id:'pacific',name:'Pacific Coast',items:['custom_plate','midnight_chrome'],discount:15},
   {id:'after_dark',name:'After Dark',items:['nightfall_tailoring','silverline_racing'],discount:20},
 ];
+// Sealed cases issued with the Studio include a one-time print set alongside the
+// normal result at that tier. No new draw slot, reroll or change to the nine prizes.
+const PRINTS:Record<Tier,string> = {common:'studio_steel',rare:'studio_blue',epic:'studio_violet',ultra:'studio_gold'};
 export const POOL:Pool = {
   common:['coastal_plate_frame','coastline_tee'], rare:['pacific_tide_underglow','nightwave_bomber'],
   epic:['prism_garage_lighting','prism_street_set',TEMPESTA.item], ultra:['aurora_wrap','aurora_shift_set'],
@@ -90,7 +93,7 @@ const exact:Record<Tier,number> = {common:50,rare:100,epic:225,ultra:500};
 const direct:Record<Tier,number> = {common:150,rare:300,epic:675,ultra:1500};
 
 function cosmetic(id:string,name:string,slot:string,hex:string,kind:Item['kind'],tier?:Tier,gems=0):Item {
-  return {id,name,slot,hex,kind,tier,gems:tier && kind==='case'?direct[tier]:gems,credits:tier?exact[tier]:0};
+  return {id,name,slot,hex,kind,tier,gems:tier && (kind==='case'||kind==='prints')?direct[tier]:gems,credits:tier?exact[tier]:0};
 }
 const projects:[string,string,number,string,string][] = [
   ['custom_plate','Custom plate',100,'plate','#add4f5'],
@@ -161,6 +164,10 @@ export const ITEMS:Item[] = [
   {id:TEMPESTA.item,name:'Tempesta',slot:'car',hex:'#f5c518',kind:'case',tier:'epic',gems:0,credits:0,caseOnly:true},
   cosmetic('aurora_wrap','Aurora','paint','#9edee2','case','ultra'),
   cosmetic('aurora_shift_set','Black Crown','outfit','#ccb086','case','ultra'),
+  cosmetic('studio_steel','Studio Steel','prints','#90d8ef','prints','common'),
+  cosmetic('studio_blue','Studio Blue','prints','#429cfe','prints','rare'),
+  cosmetic('studio_violet','Studio Violet','prints','#ae6eff','prints','epic'),
+  cosmetic('studio_gold','Studio Gold','prints','#ffd87d','prints','ultra'),
   // Archive v1 consists entirely of usable, redemption-only variants.
   cosmetic('archive_steel','Steel badge','award','#bdc5dc','archive','common'),
   cosmetic('archive_blue_hour','Blue Hour wrap','paint','#345ea4','archive','rare'),
@@ -319,7 +326,8 @@ export function quote(s:Ledger,_ctx?:Context):Quote {
   const odds=forced?[0,0,10000,0]:weights(s.epicMisses,s.ultraMisses);
   const rows=TIERS.map((tier,i)=>{
     const items=forced?(tier===TEMPESTA.tier?[TEMPESTA.item]:[]):pool[tier].filter(id=>!s.owned.includes(id));
-    return {tier,bp:odds[i],items,bonus:items.length||forced?0:BONUSES[tier]};
+    const print=(!first || first.prints===1) && !s.owned.includes(PRINTS[tier]) ? PRINTS[tier] : undefined;
+    return {tier,bp:odds[i],items,bonus:items.length||forced?0:BONUSES[tier],print};
   });
   const epic=rows[TIERS.indexOf(TEMPESTA.tier)];
   const bp=epic.items.includes(TEMPESTA.item)?epic.bp/epic.items.length:0;
@@ -343,14 +351,15 @@ function openCase(s:Ledger,ctx:Context):Result {
   check(ctx.wardrobe && ctx.garage && !ctx.off?.includes('cases'),'Case rewards unavailable');
   const {rows}=quote(s,ctx);
   const tier=tierAt(rows.map(r=>r.bp),random(10000,ctx));
-  const {items,bonus}=rows[TIERS.indexOf(tier)];
+  const {items,bonus,print}=rows[TIERS.indexOf(tier)];
   const id=items.length?items[random(items.length,ctx)]:'';
   if(id)s.owned.push(id);
   else s.styleCredits+=bonus;
+  if(print)grant(s,print);
   Object.assign(s,misses(tier,s.epicMisses,s.ultraMisses));
   s.tempestaMisses=s.owned.includes(TEMPESTA.item)?0:(s.tempestaMisses??0)+1;
   s.cases.shift();
-  return s.reveal={tier,item:id,bonus};
+  return s.reveal={tier,item:id,bonus,...(print?{print}:{})};
 }
 
 function grant(s:Ledger,id:string) {
@@ -373,7 +382,7 @@ function debit(s:Ledger,cost:number){
   s.gems-=cost;
 }
 function addCase(s:Ledger,source:Case['source'],id:string,cost=0) {
-  s.cases.push({id,source,version:VERSION,cost,pool:copyPool(POOL)});
+  s.cases.push({id,source,version:VERSION,cost,prints:1,pool:copyPool(POOL)});
 }
 function assign(s:Ledger) {
   const id=s.pinned;
@@ -591,7 +600,7 @@ export function transact(current:Ledger,a:Action,ctx:Context):Ledger {
     case 'buy':{
       check(ctx.age>=13 && !ctx.off?.includes('checkout'),'Purchases unavailable');
       const def=buyable(s,a.item,ctx);
-      check(def.kind==='case'||def.kind==='project','No direct gem price');
+      check(def.kind==='case'||def.kind==='prints'||def.kind==='project','No direct gem price');
       debit(s,price(s,a.item));
       grant(s,a.item);
       label=def.name;
@@ -623,7 +632,7 @@ export function transact(current:Ledger,a:Action,ctx:Context):Ledger {
         const def=item(a.item);
         check(!def.caseOnly,'Choose cars in the Garage');
         check(available(a.item,ctx) && s.owned.includes(a.item),'Equip owned items only');
-        check(!a.slot || a.slot===def.slot,'Incompatible slot');
+        check(def.slot!=='prints' && (!a.slot || a.slot===def.slot),'Incompatible slot');
         s.equipped[def.slot]=a.item;
         label='Equipped '+def.name;
       }
