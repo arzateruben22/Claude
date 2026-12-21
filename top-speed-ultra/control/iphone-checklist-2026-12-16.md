@@ -33,6 +33,27 @@ step number, the graphics setting and the time of day in the game.
     the moment you step out, the first look at the venue, or the moment you sit back down.
 11. On Ultra, also watch for the phone getting hot or the game slowing down after a few visits.
 
+### Added December 20 (the hand-off work finished that day; only a real iPhone can settle these)
+
+11a. **The first picture after Get out, on Ultra and on High.** The test computer draws that one frame in 6 to 8
+    seconds because it has no graphics chip, so it can't say how long your phone holds it. Our own code now takes
+    under 0.2 s of it at both venues. Watch that moment at both venues and say whether the picture freezes, and for
+    about how long (a screen recording is best).
+11b. **Vega & Vinnie's reflections, High and Ultra.** The room's reflection (floor, bar top, brass, the door glass)
+    is now made over the first seven pictures after you step out, not all at once. Watch the door and the windows as
+    you step out and walk in. A fail is a visible flick in the glass or floor shine in the first second, or
+    reflections that stay sky-coloured once you're inside.
+11c. **Vega & Vinnie's must never go black on High or Ultra.** The check that catches a black picture now reads the
+    screen a different way (no waiting on the graphics chip). Play there for two minutes on each setting, in and
+    out of the door. A fail is a black or frozen screen. If the phone can't draw a setting it should say so in a
+    short message and drop one setting by itself within a couple of seconds.
+11d. **Get out twice in a row.** Park, Get out, Drive, pull forward, Park again, Get out again, at each venue on
+    Ultra. The second time should be at least as smooth as the first, with no missing glow, shadows or shading.
+11e. **The car on the lot's slope.** If you stop in the Diamond Boulevard aisle without braking and don't touch
+    anything, the car rolls back very slowly (a few inches in a few seconds) until you tap Park, and again after
+    Drive if you touch nothing. Parked, it stays put. Say if that slow roll bothers you; it is how the car has
+    always behaved on a slope, and nothing changed it.
+
 ## C. Rewards, Wallet and cases (test mode)
 
 12. Open Rewards. The page should say it is a test, with no real charge. Nothing should ask for a real card.
