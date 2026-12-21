@@ -1,0 +1,114 @@
+<main class="screen s-home" data-screen="home">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+    <!-- the generic interstate marker the game already draws (src/ui/App.tsx RouteShield): red band, blue field, the number -->
+    <symbol id="i-shield-405" viewBox="0 0 32 32">
+      <path d="M16 1.5c4 1.8 8.5 2 12.5 0 1.6 2.4 2.2 5 2 8-.4 10-6.4 16.6-14.5 21-8.1-4.4-14.1-11-14.5-21-.2-3 .4-5.6 2-8 4 2 8.5 1.8 12.5 0z" fill="#fff"/>
+      <path d="M16 3.4c3.6 1.6 7.7 1.8 11.4.3.9 1.6 1.3 3.4 1.4 5.3H3.2c.1-1.9.5-3.7 1.4-5.3 3.7 1.5 7.8 1.3 11.4-.3z" fill="#c8202c"/>
+      <path d="M3.2 10.2h25.6c-.6 8.6-5.9 14.4-12.8 18.4C9.1 24.6 3.8 18.8 3.2 10.2z" fill="#1d4fa8"/>
+      <text x="16" y="21.6" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="700" font-family="system-ui, sans-serif">405</text>
+    </symbol>
+  </defs></svg>
+
+  <section class="h-hero" aria-label="Your car and route">
+    <img class="h-pic" src="assets/hero-home-lincoln-rain.jpg" alt="The Rossini GT on Lincoln Avenue in the rain, under Anaheim's neon signs" width="780" height="700">
+    <div class="topbar">
+      <span class="h-mark" role="img" aria-label="OC Ultra"><i></i><b>ULTRA</b></span>
+      <span class="grow"></span>
+      <button type="button" class="iconbtn" aria-label="Settings"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg></button>
+      <button type="button" class="avatar" aria-label="Driver: Jordy"><img src="assets/portrait.png" alt=""></button>
+    </div>
+    <button type="button" class="pill h-route" aria-label="Route: I-405 North. Change">
+      <svg class="h-shield" viewBox="0 0 32 32" aria-hidden="true"><use href="#i-shield-405"/></svg>
+      I-405 North
+      <svg class="icon sm h-chev" viewBox="0 0 8 14" aria-hidden="true"><use href="#i-chev"/></svg>
+    </button>
+    <div class="h-id">
+      <p class="t-eyebrow">Your car</p>
+      <h1 class="t-large">Rossini GT</h1>
+      <p class="t-body"><span class="num">711</span> hp · 0-60 in <span class="num">3.3</span> s · <span class="num">211</span> mph</p>
+    </div>
+  </section>
+
+  <div class="stack h-body">
+    <div class="h-controls stack">
+      <div class="cars" role="radiogroup" aria-label="Choose your car">
+        <button type="button" class="car" role="radio" aria-checked="true">
+          <span class="frame"><span class="pic"><img src="assets/car-rossini-gt.jpg" alt="" width="480" height="270"></span></span>
+          <span class="name">Rossini GT</span>
+        </button>
+        <button type="button" class="car locked" role="radio" aria-checked="false" aria-disabled="true">
+          <span class="frame"><span class="pic"><img src="assets/car-rossini-brio.jpg" alt="" width="480" height="270"></span></span>
+          <span class="name">Folata</span>
+          <span class="lock"><svg class="icon sm" aria-hidden="true"><use href="#i-lock"/></svg>50 mi</span>
+        </button>
+        <button type="button" class="car locked" role="radio" aria-checked="false" aria-disabled="true">
+          <span class="frame"><span class="pic"><img src="assets/car-vela-e.jpg" alt="" width="480" height="270"></span></span>
+          <span class="name">Vela E</span>
+          <span class="lock"><svg class="icon sm" aria-hidden="true"><use href="#i-lock"/></svg>300 mi</span>
+        </button>
+        <button type="button" class="car locked" role="radio" aria-checked="false" aria-disabled="true">
+          <span class="frame"><span class="pic"><img src="assets/car-rossini-corsa.jpg" alt="" width="480" height="270"></span></span>
+          <span class="name">Tempesta</span>
+          <span class="lock"><svg class="icon sm" aria-hidden="true"><use href="#i-lock"/></svg>From cases</span>
+        </button>
+        <button type="button" class="car locked" role="radio" aria-checked="false" aria-disabled="true">
+          <span class="frame"><span class="pic"><img src="assets/car-oc-hyper.jpg" alt="" width="480" height="270"></span></span>
+          <span class="name">OC Hypercar</span>
+          <span class="lock"><svg class="icon sm" aria-hidden="true"><use href="#i-lock"/></svg>Founders' Road</span>
+        </button>
+      </div>
+
+      <div class="modes" role="radiogroup" aria-label="Choose your mode">
+        <button type="button" class="mode" role="radio" aria-checked="true">
+          <span class="mode-pic"><img src="assets/banner-free.webp" alt="" width="840" height="350"></span>
+          <span class="tick"><svg class="icon sm" aria-hidden="true"><use href="#i-check"/></svg></span>
+          <span class="mode-text"><b>Free Drive</b><span>No clock. Take any interchange.</span></span>
+        </button>
+        <button type="button" class="mode" role="radio" aria-checked="false">
+          <span class="mode-pic"><img src="assets/banner-pursuit.webp" alt="" width="840" height="350"></span>
+          <span class="tick"><svg class="icon sm" aria-hidden="true"><use href="#i-check"/></svg></span>
+          <span class="mode-text"><b>Pursuit</b><span>Escape the cops</span></span>
+        </button>
+      </div>
+
+      <div class="seg" role="radiogroup" aria-label="Connection">
+        <button type="button" role="radio" aria-checked="true">Offline</button>
+        <button type="button" role="radio" aria-checked="false">Online</button>
+      </div>
+
+      <button type="button" class="btn primary">Start run<svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></button>
+    </div>
+
+    <a class="card hero fr locked" href="#founders-road" aria-label="Founders' Road: the OC Hypercar, free by driving. Active miles 87 of 400. Heat 5 chase 3:10 of 4:00.">
+      <img class="fr-car" src="assets/car-oc-hyper.jpg" alt="" width="480" height="270">
+      <span class="fr-text">
+        <span class="t-eyebrow">Founders' Road</span>
+        <span class="t-2">OC Hypercar</span>
+        <span class="t-foot">Free by driving</span>
+      </span>
+      <span class="fr-meters">
+        <span class="meter">
+          <span class="m-top"><span class="m-label">Active miles</span><span class="m-val">87 <small>/ 400 mi</small></span></span>
+          <span class="m-bar"><i style="width: 21.75%"></i></span>
+        </span>
+        <span class="meter">
+          <span class="m-top"><span class="m-label">Heat 5 chase</span><span class="m-val">3:10 <small>/ 4:00</small></span></span>
+          <span class="m-bar"><i style="width: 79.2%"></i></span>
+        </span>
+      </span>
+      <div class="fr-rings">
+        <svg class="rings" viewBox="0 0 76 76" aria-hidden="true">
+          <circle class="track" cx="38" cy="38" r="30"/>
+          <circle class="outer" cx="38" cy="38" r="30" stroke-dasharray="41 188.5"/>
+          <circle class="track" cx="38" cy="38" r="19"/>
+          <circle class="inner" cx="38" cy="38" r="19" stroke-dasharray="94.6 119.4"/>
+        </svg>
+        <div class="ring-key">
+          <div><span class="k"><i></i>Active miles</span><span class="v">87 <small>/ 400 mi</small></span></div>
+          <div><span class="k"><i></i>Heat 5 chase</span><span class="v">3:10 <small>/ 4:00</small></span></div>
+        </div>
+      </div>
+      <svg class="icon sm fr-go" viewBox="0 0 8 14" aria-hidden="true"><use href="#i-chev"/></svg>
+    </a>
+  </div>
+</main>

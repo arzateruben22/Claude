@@ -1,0 +1,55 @@
+/* ---------- Rewards, the Cases tab (screen-rewards) : placement only ---------------------------------------------- */
+.s-rewards { padding-bottom: calc(176px + env(safe-area-inset-bottom, 0px)); }
+.s-rewards .topbar { justify-content: flex-end; }
+.s-rewards .rw-title { display: grid; gap: 4px; margin: 4px 0 12px; }
+.s-rewards .rw-body { margin-top: 16px; }
+
+/* the case: the one thing that draws the eye */
+.s-rewards .rw-case { display: grid; gap: 8px; padding: 18px 20px 20px; }
+.s-rewards .rw-case-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.s-rewards .rw-case-pic { width: 74%; height: auto; margin: -4px auto -6px; }
+.s-rewards .rw-case-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--hair); }
+.s-rewards .rw-case-foot p { margin: 0; }
+.s-rewards .rw-price { display: flex; align-items: center; gap: 6px; margin: 0; font: 400 15px/1 var(--f-text); color: var(--ink-2); white-space: nowrap; }
+.s-rewards .rw-price .num { font-size: 22px; }
+.s-rewards .rw-price .icon { color: var(--ink); }
+.s-rewards .rw-usd { color: var(--ink-3); font-size: 13px; }
+.s-rewards .rw-credits .num { font-size: 13px; color: var(--ink-2); }
+
+/* the Tempesta */
+.s-rewards .rw-temp { display: grid; gap: 12px; }
+.s-rewards .rw-temp-head { display: grid; grid-template-columns: 128px 1fr; align-items: center; gap: 14px; }
+.s-rewards .rw-temp-pic { display: block; aspect-ratio: 16 / 9; border-radius: var(--r-tile); overflow: hidden; background: var(--fill-1); box-shadow: inset 0 0 0 1px var(--hair); }
+.s-rewards .rw-temp-pic img { width: 100%; height: 100%; object-fit: cover; }
+.s-rewards .rw-temp-id { display: grid; gap: 6px; }
+.s-rewards .rw-tier { display: flex; align-items: center; gap: 8px; margin: 0; font: 500 13px/1.3 var(--f-text); color: var(--ink-2); }
+.s-rewards .rw-chance { margin: 4px 0 0; font: 400 15px/1.2 var(--f-text); color: var(--ink-2); }
+.s-rewards .rw-chance .num { margin-right: 4px; font-size: 28px; font-weight: 700; }
+.s-rewards .rw-counter { margin: -4px 0 0; font: 400 13px/1.35 var(--f-text); color: var(--ink-2); }
+.s-rewards .rw-counter .num { font-size: 13px; }
+.s-rewards .rw-temp-notes { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--hair); }
+
+/* the grouped lists */
+.s-rewards .rw-group { display: grid; gap: 8px; }
+.s-rewards .rw-eyebrow { display: flex; align-items: center; gap: 6px; padding: 0 4px; }
+.s-rewards .row .main { font-size: 17px; }
+.s-rewards .rw-most { flex-wrap: wrap; row-gap: 0; padding-top: 14px; padding-bottom: 14px; }
+.s-rewards .rw-most > .sub { flex: 1 0 100%; margin-top: 4px; }
+.s-rewards .rw-most .val .num { font-size: 17px; }
+.s-rewards .rw-odd { flex-wrap: wrap; row-gap: 0; padding-top: 12px; padding-bottom: 12px; }
+.s-rewards .rw-odd > .sub { flex: 1 0 100%; margin-top: 2px; padding-left: 22px; }
+.s-rewards .rw-n { font-size: 17px; }
+.s-rewards .rw-fine { display: grid; gap: 8px; padding: 4px 4px 0; }
+
+/* the main button, docked above the tab bar, with a dark fade so the page scrolls under it cleanly */
+.s-rewards .rw-dock { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; padding: 36px var(--pad) calc(86px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(180deg, transparent 0%, var(--bg) 44%); pointer-events: none; }
+.s-rewards .rw-dock .btn { pointer-events: auto; }
+
+/* KIT: .steps has no "next" state; a counter at 0 of 4 otherwise reads as four dead bars. Marks the step the next case fills. */
+.s-rewards .steps i.next { box-shadow: inset 0 0 0 1px var(--hair-2); background: var(--fill-1); }
+/* KIT: .chip.gem is 32 px tall and is a button here (it opens the Store); give it a 44 px target. */
+.s-rewards .chip.gem { position: relative; border: 0; }
+.s-rewards .chip.gem::after { content: ""; position: absolute; inset: -6px -2px; }
+/* KIT: .seg.scroll buttons are 40 px tall, under the 44 px target the brief requires. */
+.s-rewards .seg.scroll > button { min-height: 44px; border-radius: 22px; }
