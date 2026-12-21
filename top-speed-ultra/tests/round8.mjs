@@ -1,6 +1,6 @@
 // npm test runs the installed feature groups. Filter with --only=ultra-wardrobe
 // or --check=wardrobe-wallet. The games in these tests use the normal main build.
-// Use Node 24 and Playwright Chromium. The cloud and showcase groups install their PGlite fixture on first use;
+// Use Node 24 and Playwright Chromium. The cloud, drive and showcase groups install their PGlite fixture on first use;
 // offline, install it by hand: npm install --prefix tests/out/r8-db --no-save --ignore-scripts @electric-sql/pglite@0.3.15
 // Standalone 8B needs ULTRA_REWARDS_SRC=/path/to/8A/top-speed-ultra/src/ultra.
 // Standalone 8E needs ULTRA_ACCOUNTS_SQL=/path/to/8D/top-speed-ultra/server/supabase/migrations/0003_ultra_accounts.sql
@@ -15,9 +15,10 @@ const suites = {
   'ultra-wardrobe': ['wardrobe','wardrobe-menu','wardrobe-wallet','wardrobe-stage'],
   'ultra-garage': ['ultra-garage','crew-arrival','ultra-garage-render','ultra-garage-frames'],
   'ultra-cloud': ['apple-iap','cloud-client','cloud-delete','cloud-save','cloud-metrics','ultra-accounts','cloud-panel'],
+  'drive-sessions': ['drive-protocol','realtime-drive','drive','free-drive-peers'],
   'ultra-showcase': ['showcase-core','showcase-inventory','showcase-photo','showcase-api','showcase'],
 };
-const script = id => (id === 'ultra-accounts' ? 'server/supabase/tests/' : 'tests/') + id + '.mjs';
+const script = id => (['ultra-accounts','drive'].includes(id) ? 'server/supabase/tests/' : 'tests/') + id + '.mjs';
 const dbSetup = 'npm install --prefix tests/out/r8-db --no-save --ignore-scripts @electric-sql/pglite@0.3.15';
 
 export async function round8({ root, game, only, group, check }) {
@@ -37,7 +38,7 @@ export async function round8({ root, game, only, group, check }) {
           args.push(wallet);
         }
         if (id === 'ultra-rewards' && has(script('wardrobe')) && has(script('ultra-garage'))) args.push('--integrated');
-        if (['cloud-metrics','ultra-accounts','showcase-api'].includes(id)) {
+        if (['cloud-metrics','ultra-accounts','showcase-api','drive'].includes(id)) {
           const db = (id === 'showcase-api' && process.env.R8_DB) || 'tests/out/r8-db';
           const pglite = () => has(resolve(root, db, 'node_modules/@electric-sql/pglite/dist/index.js'));
           // A clean checkout installs the pinned fixture once (npm's registry; tests/out is ignored), so npm test
