@@ -893,13 +893,6 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
         if (urbanRetro > 0.5) upK = floor(upK * 3. + 0.5) / 3. * 0.6;
         outgoingLight += urbanDusk * leaf * upC * 0.16 * upK;
       }
-      // (pass 3 review repair) Retro by night: the sidewalk a step lighter than the asphalt and the kerb's lip a pale
-      // line, so a person on the walk reads as on the walk, not in the road (Retro has no mirror or lamp pools there)
-      if (urbanRetro > 0.5 && street.x < 0. && street.x > -4095. && abs(normalize(cityNor).y) > 0.7) {
-        float kEdge = 1. - abs(street.y);
-        float lip = 1. - smoothstep(0.012, 0.03, kEdge);
-        outgoingLight += urbanDusk * (vec3(0.012, 0.011, 0.016) + lip * vec3(0.045, 0.042, 0.05));
-      }
       // Neon pass 2: the wet road mirrors the far skyline and the sky's glow over it. No extra pass: the view ray is
       // turned over about the ground and the ring's own silhouette function (its lite copy) is read along it. Only
       // light is added, most toward the horizon; Retro takes it in flat steps.

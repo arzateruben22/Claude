@@ -18,7 +18,7 @@ import fixtures from '../../data/anaheim/furniture.json';
 import courts from '../../data/anaheim/forecourts.json';
 import { CLAUDINA } from './Claudina';
 
-export const CLEAR = 0.5, PEOPLE_CLEAR = 0.6, HIGH = 5.5;
+export const CLEAR = 0.5, PEOPLE_CLEAR = 0.6, KERB_CLEAR = 1.5, HIGH = 5.5;
 const R0 = 0, R1 = 1, R2 = 2;
 const h01 = (n:number) => (mix(n) % 10007) / 10007;
 
@@ -330,7 +330,10 @@ function standHere(ctx:Ctx, g:StreetGraph, x:number, z:number) {
       if (inside) return false;
     }
   }
-  return !venueNear(x, z, 6) && pavedGap(g, x, z) >= PEOPLE_CLEAR && !drivewayAt(x, z, 0.4);
+  // (review repair) people keep 1.5 m off the paved width (the kerb), not 0.6: on Retro by night the walk and the
+  // asphalt share one dark tone, and a person by the kerb read as standing in the road. (A lift of Retro's sidewalk
+  // tone was tried: the posterizer turned it into a pale band across the walk and the parking lane.)
+  return !venueNear(x, z, 6) && pavedGap(g, x, z) >= KERB_CLEAR && !drivewayAt(x, z, 0.4);
 }
 function rimNear(signs:NeonSign[], x:number, z:number) {
   let best = 144, colour = 0;
