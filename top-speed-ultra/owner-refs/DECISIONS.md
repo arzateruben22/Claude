@@ -1747,6 +1747,20 @@ about speed, score, credits or any scored mode, and it is off wherever a crowd a
 (Cops and Robbers rounds, Pursuit). The Chad Pack keeps its own 18+ and its price; nothing new is sold. The store's
 words for the pack change only once the look and the emote exist in the game.
 
+## 2026-12-21 ~3:52 PM PT: the chat boxes, more aesthetic ("maybe try Liquid Glass design ?")
+
+The owner, right after the status that named the tidier talk menu (one answer plus "Type your own"):
+
+> Make the chat boxes more aesthetic too, maybe try Liquid Glass design ?
+
+My reading: "chat boxes" are everything a conversation is shown in: the on-foot talk panel (the speaker's name, the
+line, the answer, "Type your own", close), the typing field, the speech bubbles over people's heads, and the drive's
+chat panel (`src/ui/ProximityChat.tsx`). "Liquid Glass" is Apple's 2025 look: a clear, floating slab that blurs and
+brightens what is behind it, with a thin bright rim like light on a lens. "Maybe try" asks to see it, so it is shown
+first as pictures over real frames of the two venues, in two takes, and the owner picks; the game is changed after.
+It sits with the menu look the owner picked an hour earlier (B, "Neon"): the same two type faces, the same gradient for
+the one main action. Brief: `owner-refs/briefs/chat-glass-2026-12-21.md`.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
