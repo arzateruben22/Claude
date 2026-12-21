@@ -1539,6 +1539,14 @@ Owner: "push the neon early version tonight if it beats v80 ad make it as close 
 - Push an early version of neon pass 2 tonight if its pictures clearly beat v80.
 - The bar for the finished pass is the owner's reference reel look; nothing less is accepted. Keep iterating until it is there.
 
+## 2026-12-20 ~9:05 PM PT · The rest of the Sunday list runs on Opus
+
+Owner, after asking what the week's Fable usage (37 %) bought: "Yes run the rest of the list on Opus".
+
+- The two running builds (ChatGPT's 9 updates, neon pass 2) finish as they are.
+- Sound mix, pop-ups, pickups amplified, Pursuit minimum speeds and the Free Drive banner run on Opus, one or two at a time.
+- Only the Tempesta rule-change review stays on Fable.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
