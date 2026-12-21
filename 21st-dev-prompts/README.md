@@ -1,3 +1,5 @@
+> **Old copy, December 20, 2026.** These five prompts were recovered from git history. The full, current library is the owner's private `21st-dev-prompts` repo.
+
 # 21st.dev prompts recovered from this repo's git history
 
 ## Saved word for word (5)

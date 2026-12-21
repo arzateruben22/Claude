@@ -1,5 +1,7 @@
 # Sites
 
+Rules for working here are in `CLAUDE.md`.
+
 One folder per site. The studio showcase (`studio/`) shows them all and copies
 each one into `studio/dist/work/` when it builds.
 
@@ -13,7 +15,7 @@ each one into `studio/dist/work/` when it builds.
 | `md-cleaning/` | MD Cleaning Solutions, mobile detailing | Car care · Studio Bay | Client preview, waiting on the owner |
 | `shawarma-queen/` | Shawarma Queen | Off the showcase for now | Paused |
 | repo root | Taqueria Los Güeros (`index.html`, `css/`, `js/`) | Restaurants · Candlelit | Client demo, not live |
-| other branch | Lumevina | Spas · Linen | Shown on request |
+| branch `claude/holiday-sale`, `lumevina/` | Lumevina | Spas · Linen | Shown on request |
 
 ## See everything
 

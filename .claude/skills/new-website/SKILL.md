@@ -8,14 +8,18 @@ description: Run the studio's full website build process for a new client or pro
 This repo doubles as the studio template: the Los Güeros taqueria site at the
 repo root is the reference implementation. Follow this process start to finish.
 
+Read `sites/CLAUDE.md` first. The owner's standing rules there (private until
+approved, real facts only, the master prompt, the 21st.dev library) win over
+anything below.
+
 ## Step 0 — Where does the new site live?
 
 Ask the user (or infer from context):
 - **Real client project** → its own GitHub repo. Ask the user to create an empty
   repo and add it to the session (`add_repo`), then build there and copy
   reusable pieces from this repo.
-- **Quick build / demo** → a subfolder in this repo (e.g. `sites/<client>/`),
-  servable via GitHub Pages at `/<repo>/sites/<client>/`.
+- **Quick build / demo** → a subfolder in this repo (`sites/<client>/`), then
+  added to the studio showcase (see `sites/studio/README.md`).
 
 ## Step 1 — Intake questionnaire (always, before building)
 
@@ -37,6 +41,8 @@ Use AskUserQuestion. Adapt wording to the business, but always cover these four:
 
 ## Step 2 — Design plan (before any code)
 
+- Read the owner's master prompt (`sites/CLAUDE.md` says where it is) and pick
+  the one customer question this site leads with.
 - Load the `frontend-design` skill and follow its process: token system
   (4–6 named colors, 2 typefaces, layout concept, one signature element).
 - Optionally run `ui-ux-pro-max` search for the industry:
@@ -78,16 +84,17 @@ Proven pieces in this repo — copy the pattern, swap tokens/content:
   `prefers-reduced-motion` respected, no emoji as icons.
 - Never collect real card numbers without a payment processor.
 - Verify in Chromium via Playwright (`playwright-core`,
-  executablePath `/opt/pw-browsers/chromium`) at 1440px and 375px; drive the
-  key flows, screenshot, and fix what you see before showing the user.
+  executablePath `/opt/pw-browsers/chromium`) at every width and check listed in
+  `sites/CLAUDE.md`; drive the key flows, screenshot, and fix what you see before
+  showing the user.
 
 ## Step 5 — Deliver
 
-1. Screenshots to the user + a self-contained Artifact preview (inline CSS/JS/
-   fonts as data URIs — see the session pattern: strip doctype/head, single file).
+1. Screenshots to the user + a private artifact preview, visible to the owner only.
 2. Commit with clear messages; push; open a PR only when the user asks or the
    repo's flow expects it.
-3. Deploy: GitHub Pages (Settings → Pages → main → root) or Netlify.
+3. Don't deploy. Merging into `main`, GitHub Pages, Netlify and public links all
+   wait for the owner's explicit OK.
 4. Launch checklist to the user: real phone/hours/prices, ordering or payment
    link (Stripe/PayPal/Venmo), catering email, socials, custom domain,
    Google Business profile link.
