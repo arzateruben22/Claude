@@ -9,6 +9,7 @@
 // Its choices (the parked cars' quality and count, your avatar's level of detail, the trees, the shadows) are the
 // bar's own, as the plan states them. Test hooks: window.__onfoot (see the bottom of this file).
 import { sampleFigures, type FigureSample } from '../../engine/figure-probe';
+import { venueRatio } from '../../engine/venue-resolution';
 import { offerCrew } from '../../../ultra/crew';
 import { compileVenue, lotBuffer, uploadAhead, warmLot } from '../../engine/lot-warmup';
 import { compactVenueAO, releaseVenueComposer, shareFirstBloom } from '../../engine/venue-targets';
@@ -543,7 +544,7 @@ async function main() {
     renderer.shadowMap.enabled = P.shadows > 0;
     if (composer) releaseVenueComposer(composer, gtao, bloom, barLook.grade);
     composer = null; bloom = null; gtao = null;
-    const pr = clamp((devicePixelRatio || 1) * P.scale, P.minPR, P.maxPR);
+    const pr = venueRatio('stoppage', quality, coarse, innerWidth, innerHeight, clamp((devicePixelRatio || 1) * P.scale, P.minPR, P.maxPR));
     buffer.resize(innerWidth, innerHeight, pr);
     firstReflection = !!embed?.crossing && !embed.crossing.presented;
     if (P.post) {
@@ -629,7 +630,7 @@ async function main() {
   const _near = { x: 0, z: 0 };
   const nearPoint = () => { if (view === 'overhead') { _near.x = overhead.target.x; _near.z = overhead.target.z; } else { _near.x = camera.position.x; _near.z = camera.position.z; } return _near; };
   const onResize = () => {
-    const P = PRESET[quality], pr = clamp((devicePixelRatio || 1) * P.scale, P.minPR, P.maxPR);
+    const P = PRESET[quality], pr = venueRatio('stoppage', quality, coarse, innerWidth, innerHeight, clamp((devicePixelRatio || 1) * P.scale, P.minPR, P.maxPR));
     buffer.resize(innerWidth, innerHeight, pr);
     composer?.setPixelRatio(pr); composer?.setSize(innerWidth, innerHeight); barLook.resize();
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();

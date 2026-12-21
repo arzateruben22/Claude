@@ -9,6 +9,7 @@
 // and seated, who arrive and leave with the simulated crowd curve; staff; walkers on the sidewalks), drawn inside the
 // phone and desktop budgets (lot57/crowdview.ts). Test hooks: window.__onfoot (see the bottom of this file).
 import { sampleFigures, type FigureSample } from './engine/figure-probe';
+import { venueRatio } from './engine/venue-resolution';
 import { compileVenue, lotBuffer, uploadAhead, warmLot } from './engine/lot-warmup';
 import { lotVisitors } from './engine/lot-visitors';
 import { outfitName } from './engine/guest-visits';
@@ -500,7 +501,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     }
     renderer.shadowMap.enabled = P.shadows > 0;
     world.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.userData.cast === undefined) m.userData.cast = m.castShadow; if (m.isMesh) m.castShadow = P.shadows > 0 && !!m.userData.cast && (qq === 'ultra' || !m.name.endsWith('venue-plants')); });
-    const pr = clamp((devicePixelRatio || 1) * P.scale, 0.5, P.maxPR);
+    const pr = venueRatio('lot57', quality, coarse, innerWidth, innerHeight, clamp((devicePixelRatio || 1) * P.scale, 0.5, P.maxPR));
     buffer.resize(innerWidth, innerHeight, pr);
     // a few real lights near you on High and Ultra (the yard's strings and heaters), so your driver is lit by them
     while (pointLights.length > P.lights) { const l = pointLights.pop()!; scene.remove(l); l.dispose(); }
@@ -549,7 +550,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   };
   applyQuality(quality, false);
   const onResize = () => {
-    const P = PRESET[quality], pr = clamp((devicePixelRatio || 1) * P.scale, 0.5, P.maxPR);
+    const P = PRESET[quality], pr = venueRatio('lot57', quality, coarse, innerWidth, innerHeight, clamp((devicePixelRatio || 1) * P.scale, 0.5, P.maxPR));
     buffer.resize(innerWidth, innerHeight, pr);
     look.resize(pr);
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();

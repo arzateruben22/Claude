@@ -13,6 +13,7 @@ import { resolve } from 'node:path';
 const suites = {
   'house': ['house','house-ui','house-walk','house-journey'],
   'ultra-rewards': ['ultra-ledger','ultra-events','ultra-rarity','ultra-sim','ultra-preview','ultra-finish','ultra-storeflow','ultra-rewards'],
+  'venue-phone': ['venue-resolution','venue-step-memory'],
   'ultra-wardrobe': ['wardrobe','wardrobe-menu','wardrobe-wallet','wardrobe-stage'],
   'ultra-garage': ['ultra-garage','crew-arrival','ultra-garage-render','ultra-garage-frames'],
   'ultra-cloud': ['apple-iap','cloud-client','cloud-delete','cloud-save','cloud-metrics','ultra-accounts','cloud-panel'],
