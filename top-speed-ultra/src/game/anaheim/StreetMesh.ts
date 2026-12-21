@@ -898,7 +898,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
       if (urbanRetro > 0.5 && street.x < 0. && street.x > -4095. && abs(normalize(cityNor).y) > 0.7) {
         float kEdge = 1. - abs(street.y);
         float lip = 1. - smoothstep(0.012, 0.03, kEdge);
-        outgoingLight += urbanDusk * (vec3(0.055, 0.05, 0.068) + lip * vec3(0.09, 0.085, 0.1));
+        outgoingLight += urbanDusk * (vec3(0.012, 0.011, 0.016) + lip * vec3(0.045, 0.042, 0.05));
       }
       // Neon pass 2: the wet road mirrors the far skyline and the sky's glow over it. No extra pass: the view ray is
       // turned over about the ground and the ring's own silhouette function (its lite copy) is read along it. Only
@@ -952,10 +952,12 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
             float wsum = sharpW;
             float farK = 1. + 0.9 * smoothstep(12., 90., dcam);
             for (int k = 0; k < 7; k++) {
-              float f = (float(k) + ign) / 7.;
+              // (the per-pixel jitter is a third of a step: enough to hide the steps between the blurred taps, too little
+              // to speckle a high-contrast reflection)
+              float f = (float(k) + 0.5 + 0.35 * (ign - 0.5)) / 7.;
               float off = (f * f * 0.15 - 0.006) * rough * farK;
               float w = 1. - 0.65 * f;
-              vec2 tuv = uv + vec2((grainN * 0.006 * (0.4 + f) + (ign2 - 0.5) * 0.006 * (0.3 + f)) * rough + ring * 0.01, off + ring * 0.012);
+              vec2 tuv = uv + vec2((grainN * 0.006 * (0.4 + f) + (ign2 - 0.5) * 0.003 * (0.3 + f)) * rough + ring * 0.01, off + ring * 0.012);
               acc += min(texture2D(urbanMirror, clamp(tuv, 0.002, 0.998), lod + f * 0.8).rgb, vec3(1.15)) * w; wsum += w;
             }
             vec3 m = acc / wsum;
