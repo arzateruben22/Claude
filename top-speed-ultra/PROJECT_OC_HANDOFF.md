@@ -20,6 +20,9 @@ model: routine work to `opus`, hard reasoning to `fable`.
   (brief `owner-refs/briefs/schefller-exterior-2026-12-21.md`).
 - In the working tree, not yet live: quiet chip pop-ups in a drive, Jordy as the default character (SETTINGS_V 9),
   ASCII-escaped regexes in `src/net/filter.ts` (a file:// test page without a charset read them as a syntax error).
+- ChatGPT PRs open, NOT merged yet: #57 `codex/orangewood` (the house as Orangewood Studio) and #58 `codex/vv-lot`. Integrate on a
+  local branch, check the get-out script time (their report: up to 1,153 ms against the 250 ms limit) and the Ultra
+  walking memory, then merge. Its next round: those two fixes, then Online Free Drive groundwork (DECISIONS ~11:00 AM).
 - ChatGPT: the owner has a prompt for the house and the V&V lot; the five `claude/house-*-2026-12-16` branches are
   pushed for it. Merge its PRs when the owner says it is done.
 - Owner answers still open: steering feel above 80 mph since v83; Heat 5 at the 150 mph floor; music vs engine volume.

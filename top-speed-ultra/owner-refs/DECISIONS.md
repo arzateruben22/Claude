@@ -1598,6 +1598,9 @@ Owner, with two iPhone screenshots of v88 (`owner-refs/images/popups-2026-12-21/
 ### 2026-12-21 ~9:45 AM PT: Offline | Online switch off for Pursuit, on for Free Drive
 Session recommended removing the dead switch from both modes; the owner: "Leave it on for the free drive as I'm planning on working on that and getting it done asap". So it shows for Free Drive only (still "coming soon"); Pursuit has none.
 
+### 2026-12-21 ~11:00 AM PT: ChatGPT finished the house and the V&V lot; next prompt asked for
+Owner: "ChatGPT finished its recent task - analyze and asses the next prompt to give it". Open PRs: #57 `codex/orangewood` (the house as "Orangewood Studio", +4,022 lines, 136 files) and #58 `codex/vv-lot` (+507). Both report the get-out timing gate failing with script time up to 1,153 ms (limit 250 ms; our v84 had it at 60-190 ms), and #58 reports Ultra walking GPU memory at 375.6 MiB at phone DPR 3 (same before and after). Not merged yet: integrate and check after v89. Next prompt given to the owner: fix those two faults on its own PRs, then Online Free Drive groundwork in test mode (owner ~9:45 AM: "planning on working on that and getting it done asap"), kept "coming soon" until a server is connected.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
