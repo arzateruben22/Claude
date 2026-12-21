@@ -25,7 +25,7 @@ const net=await Network.load(),city=new District(undefined,undefined,net),graph=
 const edge=p=>graph.links[(-p.id-1)>>1];
 const starts=CITY_STARTS.map(at=>city.start(at));
 const gaps=new Set(['CA-73 North','CA-261 North']);
-let routes=0,turns=0,unreachable=0;
+let routes=0,studioRoutes=0,turns=0,unreachable=0;
 assert.equal(venueByName('Orangewood Studio'),STUDIO);
 for(const target of [...net.mains,...VENUES,STUDIO]) {
   const nav=target===STUDIO ? new StudioDirections(graph,net) : new StreetDirections(graph,net,target);
@@ -67,21 +67,25 @@ for(const target of [...net.mains,...VENUES,STUDIO]) {
       const {ramp,station}=edge(last.path).departure;
       assert.equal(station,last.end);
       assert(net.route(ramp,station,target)?.length);
-    } else if (target === STUDIO) {
-      const {x,z}=last.path.sample(last.end);
-      assert(studioCurb(last.path,x,z));
-      assert(Math.hypot(x+5031.6,z+8358)<1);
-      assert(!studioCurb(last.path,x,z+18));
     } else {
       const {x,z}=last.path.sample(last.end);
+      if(target===STUDIO) {
+        assert(studioCurb(last.path,x,z));
+        assert(Math.hypot(x+5031.6,z+8358)<1);
+        assert(!studioCurb(last.path,x,z+18));
+        studioRoutes++;
+        continue;
+      }
       assert.equal(last.path.label,target.id==='lot57' ? LOT57_ROAD : BAR_ROAD);
       assert(target.id==='lot57' ? Math.hypot(x+5140,z+8340)<48 : Math.hypot(x+6621,z+9343)<65);
     }
     routes++;
   }
 }
-assert.equal(routes,84); // 80 original routes plus four starts to Orangewood Studio
+assert.equal(routes,80); // four street starts, including the cantina aisle
 assert.equal(unreachable,8);
+
+assert.equal(studioRoutes,starts.length);
 
 // Both directions must take the direct exit, including I-5 South's second ramp.
 const freeway=[];
@@ -153,7 +157,7 @@ assert(nav.follow(harbor,mouth+18),'missed a mid-block ramp');
 assert(nav.legs[0].end>mouth+18,'must turn ahead, not behind');
 assert.equal(nav.label,north.label);
 assert(nav.plan(path,s),'a later selection can start afresh');
-console.log({routes,turns,unreachable,freeway,guides:COURT_GUIDES.length,missed:'Harbor Blvd',parking:'Lot 57'});
+console.log({routes,studioRoutes,turns,unreachable,freeway,guides:COURT_GUIDES.length,missed:'Harbor Blvd',parking:'Lot 57'});
 
 // The street and the walking page share the shop's footprint. Streaming it
 // twice must add no draw call, overlapping warehouse or retained tile.
