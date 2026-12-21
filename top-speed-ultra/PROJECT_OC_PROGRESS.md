@@ -65,6 +65,14 @@ playable." Full write-up, every number before and after, what was tried and reve
   check. Regression five groups 119/119, transitions PASS, dynamics 2984/0. Owner decisions left: the car follows
   gentle freeway bends by itself, and the step in stick response at about 30 %.
 
+## Anaheim street grid · #60 · December 21, 2026 · 1:20 PM PT
+
+* Added 639 links to reach 1,610, with three new starts, 35 exit joins and 48 entrance joins. Named drivable metres on the ten arterials increased from 64,377 to 150,647 (sum of rounded StreetGraph lengths, one per carriageway). The clipped Overture extracts still require mapped detours around gaps on Ball and Orangewood and a short connecting road on Anaheim Boulevard. The source does not cover two westbound CA-91 joins at Brookhurst and Euclid. Two stubs do not meet the 55 m approach minimum.
+* Street paths and markings use 3.60 m lanes. Through lanes per side are 3 for Lincoln, Euclid, Brookhurst and State College, 2–3 for La Palma, Ball and Orangewood, 3–4 for Harbor and Katella, and 2–3 plus eight single-lane connectors on Anaheim Boulevard. These are inferred from class and separation. The map has no lane counts or turn-pocket tags. Observed signals cover 107 junctions and speed tags 444 links. La Palma, Euclid and Brookhurst have no speed tags. Other light locations and timing are simulated. Additional shopfronts are fictional.
+* `tests/anaheim-grid-drive.mjs` passed 28 runs, 904/904 named links, 2,672,675 ticks, minimum 4.8 m/s. The isolated CPU sweeps cover 241,329 m with overlaps. Ten 390 × 844 Free Drive frames with 27–32 cars are in `control/gfx/anaheim-grid-2026-12-21/`. `anaheim-grid-lanes` passed 12/12, `-limits` 4/4, `-junctions` 3,502 map spans and 69 crossings, `-pockets` all 101 turn guides, and `-signs` 829 name blades and 193 posted limits.
+* `anaheim-turnarounds` passed 97 loops, 266 player and 194 traffic/patrol runs. `anaheim-graph` and `anaheim-shoulders` passed 83 seams with 0 mm peak shoulder mismatch. After correcting corners at 296 and 899 and shifting four guide posts, `anaheim-side-streets` passed 61 steering approaches over 160,287 ticks. `anaheim-network` passed 8 venue drives, 9 through-ramp guards and 70 itineraries. `anaheim-navigation` passed 140 routes and 14 expected refusals. `anaheim-entrances-data` passed all seven starts to all 48 entrances.
+* The first type check and build failed on the player signal snapshot type. Fixed it to read the active path’s lane width. `npx tsc --noEmit` and `npm run build` passed (15,076,612 bytes). `tests/transitions.mjs` passed on Retro Low at 375 with 32 cars at all six samples and no relocation, veil or loading ticks across 42 frames.
+
 ## Anaheim neon pass 2, review and repair · 2026-12-21 ~12:35 AM PT · `claude/anaheim-neon2-2026-12-20` (local, not pushed, not merged)
 
 - One repair round after the art director's review (5.5 of 10). What changed, the table of numbers and what is still
