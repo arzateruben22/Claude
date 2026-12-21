@@ -1708,6 +1708,8 @@ export class Game {
       hold:null,calls:0,tris:0,frames:0,buildMs:stage.buildMs,compiled:false,blank:0};
     this.compileStage(stage);
   }
+  /** read-only: an Ultra collection camera move is playing right now (the studio shows "Skip animation" only then) */
+  get studyPlaying(): boolean { return !!this.rv && this.studyDuration !== undefined && this.rv.playing; }
   skipStudy() {
     if(this.rv && this.studyDuration!==undefined){
       this.rv.t=this.studyDuration||WAKE_ONLY_SECONDS;

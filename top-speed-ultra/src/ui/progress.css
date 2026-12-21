@@ -58,3 +58,53 @@
 /* parked at a venue the car is not driven: the HUD's ability and THRUST keys step aside, so they never sit over the
    Get out panel's Join button (390 x 844: the Clear Path key overlapped "Join · 1,200 cash") */
 .app:has(.venue-park) .hud-ability, .app:has(.venue-park) .hud-thrustbtn { visibility: hidden; pointer-events: none; }
+
+/* Founders' Road as a card (menus pass, owner 2026-12-21: "make the homepage oc hypercar loading progress more
+   aesthetic"): the title, two labelled meters with tabular figures and a done state, no paragraph on the card. The
+   .mp-slot selectors match the menu's own (styles.css) and win by specificity, so the phone strip becomes the card. */
+.pg-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; padding: 0; }
+.pg.hyper, .mp-slot .pg.hyper.compact { position: relative; gap: 10px; padding: 14px 16px; border-radius: 14px; background: radial-gradient(ellipse at 100% 0, rgba(139, 214, 255, .14), transparent 60%), linear-gradient(160deg, rgba(18, 40, 63, .92), rgba(6, 13, 25, .92) 70%); box-shadow: inset 0 0 0 1px rgba(155, 230, 255, .32), 0 10px 26px rgba(0, 0, 0, .28); border: 0; }
+.pg.hyper.earned, .mp-slot .pg.hyper.compact.earned { box-shadow: inset 0 0 0 1px #84efd7, 0 0 24px rgba(132, 239, 215, .22); }
+.pg.hyper .pg-hyper-head { align-items: center; }
+.pg.hyper h3, .mp-slot .pg.hyper.compact h3 { display: flex; align-items: center; font: 800 11px/1.2 var(--f-ui, system-ui); letter-spacing: .14em; color: #9be6ff; }
+.pg.hyper h3::before { content: ""; flex: none; width: 4px; height: 10px; background: #a1ecff; transform: skew(-27deg); box-shadow: 6px 0 #69a5ff; margin: 0 12px 0 2px; }
+.pg.hyper .pg-chip, .mp-slot .pg.hyper.compact .pg-chip { border: 0; border-radius: 20px; padding: 3px 10px; background: rgba(155, 230, 255, .1); box-shadow: inset 0 0 0 1px rgba(155, 230, 255, .45); color: #bfefff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pg.hyper .pg-hyper-title { align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+.pg-hyper-name { font: italic 850 24px/1.05 var(--f-ui, system-ui); letter-spacing: -.035em; color: #fff; }
+.pg.hyper .pg-hyper-title .pg-big, .mp-slot .pg.hyper.compact .pg-big { font: 600 14px/1.3 var(--f-ui, system-ui); letter-spacing: 0; color: #84efd7; }
+.pg-meters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.pg.hyper .pg-meter { padding: 0; border: 0; gap: 6px; min-width: 0; }
+.pg-meter-head { display: grid; gap: 2px; }
+.pg-meter-label { font: 700 10.5px/1.25 var(--f-ui, system-ui); letter-spacing: .09em; text-transform: uppercase; color: #b4c6dc; }
+.pg-meter-head b { font: 600 13px/1.1 var(--f-ui, system-ui); color: #b4c6dc; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
+.pg-meter-head b span { font: 800 22px/1 var(--f-ui, system-ui); letter-spacing: -.02em; color: #fff; }
+.pg.hyper .pg-bar, .mp-slot .pg.hyper.compact .pg-bar { height: 8px; border-radius: 5px; background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1px rgba(155, 230, 255, .22); }
+.pg.hyper .pg-bar i { border-radius: 5px; background: linear-gradient(90deg, #69a5ff, #9be6ff); }
+.pg.hyper .pg-bar.done i { background: linear-gradient(90deg, #4fd6b4, #84efd7); }
+.pg-meter.done .pg-meter-label, .pg-meter.done .pg-meter-head b span { color: #84efd7; }
+.pg.hyper .pg-tag { color: #b4c6dc; font-size: 12px; }
+.pg.hyper .pg-note[data-pg="miles"] { margin: 0; color: #b4c6dc; }
+.pg.hyper .pg-open { border-radius: 10px; }
+.pg-how summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: #9be6ff; font-weight: 700; }
+.pg-how small { display: block; margin-bottom: 6px; }
+.pg.compact .pg-hyper-name { font-size: 20px; }
+.pg.compact .pg-meter-head b span { font-size: 19px; }
+@media (max-width: 360px) { .pg-meters { gap: 10px; } .pg-meter-head b span { font-size: 18px; } }
+/* the garage card's slot is narrow: the meters stack there */
+.car-slot .pg.hyper .pg-meters { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.car-slot .pg.hyper .pg-meter-head { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; }
+/* inside a garage card (.gcell.driver styles every b and small in its display and mono faces): the card keeps its own */
+.gcell .pg.hyper .pg-hyper-name { font: italic 850 21px/1.05 var(--f-ui, system-ui); letter-spacing: -.035em; text-transform: none; color: #fff; }
+.gcell .pg.hyper .pg-meter-head b { font: 600 13px/1.1 var(--f-ui, system-ui); letter-spacing: 0; text-transform: none; color: #b4c6dc; }
+.gcell .pg.hyper .pg-meter-head b span { font: 800 19px/1 var(--f-ui, system-ui); letter-spacing: -.02em; color: #fff; }
+.gcell .pg.hyper .pg-meter.done .pg-meter-head b span { color: #84efd7; }
+.gcell .pg.hyper small, .gcell .pg.hyper .pg-note, .gcell .pg.hyper .pg-note b { font: 500 12px/1.4 var(--f-ui, system-ui); letter-spacing: 0; text-transform: none; color: #b4c6dc; }
+.gcell .pg.hyper .pg-note b { font-weight: 700; color: #f6fbff; }
+.gcell .pg.hyper .pg-chip { font: 700 10.5px/1.5 var(--f-ui, system-ui); letter-spacing: .1em; }
+/* readability floor (owner, 2026-12-21): labels 12 px, body 14 px */
+.pg.hyper .pg-meter-label, .gcell .pg.hyper .pg-meter-label { font-size: 12px; }
+.pg.hyper .pg-chip, .mp-slot .pg.hyper.compact .pg-chip, .gcell .pg.hyper .pg-chip { font-size: 12px; }
+.pg.hyper .pg-tag, .pg.hyper .pg-note[data-pg="miles"], .gcell .pg.hyper small, .gcell .pg.hyper .pg-note, .gcell .pg.hyper .pg-note b, .pg-how small { font-size: 14px; }
+.pg.hyper h3, .mp-slot .pg.hyper.compact h3 { font-size: 12px; }
+.pg-meters { align-items: end; }
+.pg-meter-label { letter-spacing: .05em; }

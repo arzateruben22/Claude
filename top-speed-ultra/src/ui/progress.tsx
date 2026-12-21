@@ -25,25 +25,32 @@ export function HypercarProgress({ game, compact = false, onOpen }: { game: Game
   useTick();
   const pr = game.progress, f = pr.founders(), tier = game.trafficTier;
   const left = f.days > 0 ? `${f.days} day${f.days === 1 ? '' : 's'} left` : `${f.hours} hour${f.hours === 1 ? '' : 's'} left`;
+  // The card (menus pass, owner 2026-12-21, "make the homepage oc hypercar loading progress more aesthetic"): a title, the
+  // two goals as two labelled meters with tabular figures and a done state, no paragraph on the card; the long rules sit
+  // in "How it works" (full card only). The goal line stays in data-pg="hypercar-text" (shown once earned or closed).
+  const meter = (key: string, label: string, have: string, goal: string, frac: number, done: boolean, max: number, now: number, aria: string) => (
+    <span className={'pg-goal pg-meter' + (done ? ' done' : '')} data-pg={key}>
+      <span className="pg-meter-head"><span className="pg-meter-label">{done ? '✓ ' : ''}{label}</span><b><span>{have}</span> / {goal}</b></span>
+      <span className={'pg-bar' + (done ? ' done' : '')} role="progressbar" aria-valuemin={0} aria-valuemax={max} aria-valuenow={now} aria-label={aria}><i style={{ width: `${(frac * 100).toFixed(1)}%` }} /></span>
+    </span>);
+  const chaseClock = f.chaseText.replace(/^Heat 5 chase /, '').split(' / ');
   return (
     <section className={'pg hyper' + (f.earned ? ' earned' : '') + (compact ? ' compact' : '')} aria-label="Founders' Road: the OC Hypercar, free by driving" data-pg="hypercar">
-      <div className="pg-row"><h3>Founders' Road</h3>{f.earned ? <span className="pg-chip">Unlocked</span> : f.open ? <span className="pg-chip" data-pg="days-left">{left}</span> : <span className="pg-chip">Closed</span>}</div>
-      <div className="pg-row"><span className="pg-big" data-pg="hypercar-text">{f.text}</span></div>
-      {f.earned ? <span className="pg-bar done" role="progressbar" aria-valuemin={0} aria-valuemax={1} aria-valuenow={1} aria-label="OC Hypercar unlocked"><i style={{ width: '100%' }} /></span> : <>
-        <span className="pg-goal" data-pg="hyper-miles"><small>{f.milesDone ? '✓ ' : ''}{f.milesText} driven</small>
-          <span className={'pg-bar' + (f.milesDone ? ' done' : '')} role="progressbar" aria-valuemin={0} aria-valuemax={FOUNDERS.miles} aria-valuenow={f.miles} aria-label="Active miles toward the OC Hypercar"><i style={{ width: `${(f.milesFrac * 100).toFixed(1)}%` }} /></span></span>
-        <span className="pg-goal" data-pg="hyper-chase"><small>{f.chaseDone ? '✓ ' : ''}{f.chaseText} (one Pursuit run)</small>
-          <span className={'pg-bar' + (f.chaseDone ? ' done' : '')} role="progressbar" aria-valuemin={0} aria-valuemax={FOUNDERS.chaseSecs} aria-valuenow={Math.floor(f.chase)} aria-label="Longest Heat 5 Pursuit run toward the OC Hypercar"><i style={{ width: `${(f.chaseFrac * 100).toFixed(1)}%` }} /></span></span>
-      </>}
-      {compact && !f.earned && !f.missed && <small>Earn it free by driving: 400 miles, and 4:00 in one Pursuit run. Free until Mar 31, 2027.</small>}
+      <div className="pg-row pg-hyper-head"><h3>Founders' Road</h3>{f.earned ? <span className="pg-chip">Unlocked</span> : f.open ? <span className="pg-chip" data-pg="days-left">{left}</span> : <span className="pg-chip">Closed</span>}</div>
+      <div className="pg-row pg-hyper-title"><b className="pg-hyper-name">OC Hypercar</b><span className={'pg-big' + (f.open ? ' pg-sr' : '')} data-pg="hypercar-text">{f.text}</span></div>
+      {f.earned ? <span className="pg-bar done" role="progressbar" aria-valuemin={0} aria-valuemax={1} aria-valuenow={1} aria-label="OC Hypercar unlocked"><i style={{ width: '100%' }} /></span> : <div className="pg-meters">
+        {meter('hyper-miles', 'Active miles', String(f.miles), f.milesText.split(' / ')[1], f.milesFrac, f.milesDone, FOUNDERS.miles, f.miles, 'Active miles toward the OC Hypercar')}
+        {meter('hyper-chase', 'Heat 5 chase · one Pursuit run', chaseClock[0], chaseClock[1], f.chaseFrac, f.chaseDone, FOUNDERS.chaseSecs, Math.floor(f.chase), 'Longest Heat 5 Pursuit run toward the OC Hypercar')}
+      </div>}
+      {compact && !f.earned && !f.missed && <small className="pg-tag">Earn it free by driving · until Mar 31, 2027</small>}
       {compact && <MilesLine game={game} />}
       {onOpen && <button type="button" className="pg-open" data-pg="open-goals" onClick={onOpen}>Goals and passport<i aria-hidden="true">›</i></button>}
-      {!compact && <>
+      {!compact && <details className="pg-how"><summary>How it works</summary>
         <small>{f.earned ? 'The standard OC Hypercar is in your garage for good. The Founder Edition keeps its numbered plaque, Glacier Silver paint and Founder Ice lights.'
           : f.missed ? "Founders' Road closed on Mar 31, 2027, so the free OC Hypercar can't be earned any more. Everything you earned stays yours."
             : `Earn it free by driving, until Mar 31, 2027, with both goals: drive ${FOUNDERS.miles} active miles (any mode), and stay ahead of the police for 4:00 in one Pursuit run. The heat tops out at Heat 5 two minutes in, so that's two minutes at the top. A run continued with an ad doesn't count.`}</small>
         <small className="pg-note">Only active driving counts toward the miles: unpaused, above 40 mph, your hands on the car. Road Points still add up ({TIER_MULT[tier]} a mile in {TIER_LABEL[tier]}, venue time up to {VENUE_POINTS.perDay} a day). {GOAL_COPY.saved}</small>
-      </>}
+      </details>}
     </section>
   );
 }
