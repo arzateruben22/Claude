@@ -5,8 +5,52 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
-## State at 2026-12-21 ~8:30 AM PT (read this first)
-## State at 2026-12-21 ~11:25 AM PT (read this first)
+## State at 2026-12-21 ~2:15 PM PT (read this first)
+
+**Live (both private links, test mode): v91.** Main `1797889514-d62c` (seq 90), V&V direct `1797889517-df72` (seq 41).
+In it since v88: quiet rationed pop-ups, Jordy as default character, softer engine, Online switch on Free Drive only
+(v89); the Tempesta from After Hours Cases and drivable venue lots, the Diamond Boulevard wall gone (v90); paid cases
+13+ with server migration `0007_cases_13.sql` (v91). Results: PROGRESS, the v89, v90 and v91 entries.
+
+**Merged on `claude/pursuit-one`, not yet on the links:** the menu car pictures fix (3b8b14924; cards retry and show
+the last good still when iPhone canvas memory is full). Its checks were running at the time of writing.
+
+**In flight, each on a local branch with a worktree under `.claude/worktrees/` (none pushed):**
+
+| Work | Branch (worktree) | What the owner asked | Brief or refs |
+|---|---|---|---|
+| Menus | `claude/menus-aesthetic-2026-12-21` (`menus`) | Rewards sheet (all five tabs), the home Hypercar progress card, "Skip" renamed and moved, Garage and Wardrobe navigation | `owner-refs/images/menus-2026-12-21/`, DECISIONS 2026-12-21 |
+| Neon pass 3 | `claude/anaheim-neon3-2026-12-21` (`neon3`) | "closer to my reference" | workflow `anaheim-neon-pass3`; then reshoot the Free Drive and Pursuit banners |
+| Talk menu, walking, venue music | `claude/onfoot-talk-walk-2026-12-21` (`talkwalk`) | one default answer plus type-your-own; feet that walk; a soft upbeat track at Diamond Boulevard, a different one at V&V | `owner-refs/images/onfoot-talk-2026-12-21/` |
+| Cops and Robbers (third mode) | `claude/cops-robbers-2026-12-21` (`tag`) | bag tag on Anaheim streets, 90 s, 40/20 credits, an on-foot stash at Diamond Boulevard | `owner-refs/briefs/cops-and-robbers-2026-12-21.md` |
+| Get out, park, butterfly doors | `claude/getout-doors-2026-12-21` (`doors`) | "super smooth", butterfly doors that work | DECISIONS 2026-12-21 ~1:40 PM PT |
+
+**Design runs started ~2:15 PM PT (briefs, no code):** The Schefller inside and rooftop
+(`owner-refs/briefs/schefller-interior-rooftop-2026-12-21.md`, three rooftop images); the menu system as a whole
+("full overdrive": readable, calm, not congested); the Cops and Robbers fun layer ("addicting"). Their plans are
+appended to the briefs when they return.
+
+**Queued, in this order:** The Schefller outside, R sign version 2 and the ballpark backdrop
+(`owner-refs/briefs/schefller-exterior-2026-12-21.md`; waits for neon pass 3 to merge, same streets); the menu system
+build after the menus branch merges; the Cops and Robbers fun pass after its first build; The Schefller inside and
+rooftop by its build plan; ChatGPT's PRs #57 and #58 (not merged; get-out stutter and memory to check).
+
+**Owner decisions today (DECISIONS has the words):** sign-in to earn cases in a live build is accepted; paid cases 13+;
+streets use real lane counts; The Schefller is a second place beside the house; Cops and Robbers as recommended.
+
+**Still open:** legal review of cases before live; a second rule review of the 13+ change (the session made it
+directly); the phone check "follow the route" fails on some runs, old and new builds alike, untraced; the Founder
+Edition store picture can still blank under iPhone canvas memory pressure; the dark menu background from the owner's
+screenshot is not reproduced; steering feel above 80 mph; nothing has been run on a real iPhone.
+
+**ChatGPT (Codex):** three one-line prompts were given to the owner on 2026-12-21 (chat only): A, Anaheim's main street
+grid with real lane counts (`codex/anaheim-grid`); B, Online Free Drive groundwork in test mode
+(`codex/online-free-drive`); C, test health and the get-out stutter (`codex/test-health`).
+
+**Machine:** 4 cores; with six jobs the load is about 11, so browser tests run slowly and timing checks can fail from
+load alone (re-run a single failing check with `--check=`). Disk is about 4.6 GB free; remove merged worktrees.
+
+## State at 2026-12-21 ~11:25 AM PT
 
 - **The Tempesta from After Hours Cases: reviewed and repaired** on local branch `claude/tempesta-cases-2026-12-21`
   (PROGRESS 2026-12-21 ~11:25 AM PT, "Review and repair"). Not pushed, not merged, not live. Ready to merge for test
