@@ -5,7 +5,23 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
-## State at 2026-12-21 ~10:15 AM PT (read this first)
+## State at 2026-12-21 ~11:25 AM PT (read this first)
+
+- **The Tempesta from After Hours Cases: reviewed and repaired** on local branch `claude/tempesta-cases-2026-12-21`
+  (PROGRESS 2026-12-21 ~11:25 AM PT, "Review and repair"). Not pushed, not merged, not live. Ready to merge for test
+  mode on the owner's word. **Before live mode, all of these:** (1) apply migration 0006 with the `ultra-wallet`
+  deploy (server legacy grant, done in code); a device that owned it but never cloud-saved before 0006 is not covered;
+  (2) owner accepts "sign in (free) to earn cases" in a live build, or a guest path to earned cases is built (M2);
+  (3) owner decision on minors spending earned gems on cases (S1; gems are one balance today); (4) refund and
+  account-binding policy for a case-won car (S5: ownership is per device; a refunded pack that paid for the cases
+  is flagged for review and the car is kept); (5) the cases kill switch also freezes earned opens and the counter
+  (S3); (6) legal review of a power item in paid random boxes (App Store 3.1.1, Belgium, Brazil, FTC); (7) full
+  regression green, including the untraced phone "follow the route" failure. Owner awareness (S4): a free player now
+  needs two calendar weeks of six weekly goals instead of 150 miles; players at 100-149 miles lose a near unlock.
+  CLAUDE.md's third exception (lines 47-53) is accurate but does not state the goal and calendar condition; the owner
+  or main session may add "six weekly goals in each of two Pacific weeks" there (an agent did not edit CLAUDE.md).
+
+## State at 2026-12-21 ~10:15 AM PT
 
 - **The Tempesta from After Hours Cases (Sunday list item 3): built on local branch `claude/tempesta-cases-2026-12-21`**
   (worktree `.claude/worktrees/tempesta`, from `claude/pursuit-one` e4e4fb813), not pushed, not merged, not live. Epic
@@ -1303,6 +1319,8 @@ the owner is here. Log in PROJECT_OC_PROGRESS.md and update PROJECT_OC_HANDOFF.m
 ## Fable queue (hard items waiting for an overnight session)
 
 ### Fable prompt: review the Tempesta-from-cases rule change (queued 2026-12-21 ~8:55 AM PT; owner's Sunday list item 3)
+
+*Done 2026-12-21: reviewed (d6f1dcefc) and repaired (PROGRESS ~11:25 AM PT). Kept for the record.*
 
 ```
 Fable prompt. Business-rule review (Fable-class: business-rule design, CLAUDE.md triage rule) of the Tempesta from
