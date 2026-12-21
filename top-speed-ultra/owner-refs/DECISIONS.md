@@ -1690,6 +1690,12 @@ The owner's words, with three rooftop reference images:
   2. Apple simplicity: few elements a screen, one clear action, generous space, large calm type, soft rounded shapes, nothing shouting; the same "readable, not overstimulating or congested" the owner asked for at ~2:05 PM PT.
 - How it will be done: the look is shown to the owner as rendered pictures of real screens (home, garage with Founders' Road, Rewards) before it is built across the game, because the look is the owner's call; the structure and readability fixes go ahead meanwhile.
 
+### 2026-12-21 ~3:35 PM PT: the cars that come from cases must be fully rendered at maximum graphics too
+
+- The owner's words: "And make the new cars that ar shocked through chests etc. are fully rendered for maximum graphics as well too" (read as: "the new cars that are unlocked through chests etc.").
+- Session's reading: every car a player gets from After Hours Cases (the Tempesta) and from the Ultra collection (the cars shown in Garage > Ultra collection, such as the OC Vespera), and any other car that arrives as a reward, gets the same full treatment at the highest graphics setting as the paid cars: a full-detail body, wheels, lights, glass and cabin, working doors where it has them, correct materials and reflections, in the showroom, on the road, and in the case-opening reveal. No car that is a prize may look like a placeholder next to the OC Hypercar or the Rovente.
+- It follows the earlier standing request (2026-12-13: "keep making the graphics better for the cars on both retro and ultra specifically the paid models but also the other ones as well too").
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
