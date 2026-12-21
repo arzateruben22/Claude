@@ -180,11 +180,6 @@ async function visit(id, link, s, lane) {
   const parked = await page.evaluate(async () => {
     const g = window.__game, t = window.parkCheck, n = g.frames;
     while (g.frames === n) await new Promise(requestAnimationFrame);
-    // A tap arrives as a task, outside the animation callback batch.
-    // Otherwise this promise resumes after the drive already rendered, but
-    // before the other callbacks for that same timestamp. Arming here would
-    // count the tail of the parked tick as a fresh, undrawn crossing frame.
-    await new Promise(resolve => setTimeout(resolve, 0));
     const elapsed=g.city.time-t.parkTime;
     const moved=t.neighbors.filter(([c,x,z])=>g.traffic.cars.includes(c)&&Math.hypot(c.x-x,c.z-z)>.001).length;
     if(!(elapsed>0&&moved>0))throw Error('Park froze the street: '+JSON.stringify({elapsed,moved,count:g.traffic.cars.length}));
@@ -207,6 +202,13 @@ async function visit(id, link, s, lane) {
     const ctx=c.getContext('2d',{willReadFrequently:true});
     ctx.drawImage(t.cv,0,0,w,h);
     const parked=ctx.getImageData(0,0,w,h);
+    // WebGL can discard the parked pixels once this callback returns.
+    if (!parked.data.some((value,i)=>i%4!==3 && value>32)) throw Error('Blank parked capture');
+    // A tap arrives as a task, outside the animation callback batch.
+    // Otherwise this promise resumes after the drive already rendered, but
+    // before the other callbacks for that same timestamp. Arming here would
+    // count the tail of the parked tick as a fresh, undrawn crossing frame.
+    await new Promise(resolve => setTimeout(resolve, 0));
     t.film={w,h,ctx,parked,out:[],back:[]};
     t.curtain = new MutationObserver(records => {
       for (const r of records) for (const node of r.addedNodes)
