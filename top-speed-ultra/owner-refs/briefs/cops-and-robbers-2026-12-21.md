@@ -135,3 +135,30 @@ The owner's words: "Go with ur suggestion of all 3 and make it where you have to
 - This replaces the earlier lot rule for the Diamond Boulevard lot only ("3 s on a venue road hands the bag over"): the Robber may be in that lot. The rule stays for Vega & Vinnie's.
 - The arena must contain the Diamond Boulevard lot: centre the 400 m ring so both the start streets and the lot are inside, or use a 500 m ring; say which in the progress log.
 - Build it as step 7, after the driving round is complete and tested, so the driving game ships even if the on-foot part needs another pass. Tests: a headless round that parks, gets out, takes the stash, gets back in and finishes with +$500 and +15 s once; the Cop-at-the-entrance handover; no stash for the Cop; no loading or fade frames; walking-page memory and frame-time budgets unchanged.
+
+## Must fix before the first build ships (added 2026-12-21 ~3:05 PM PT, from the design run's code check)
+
+These two are part of the first build, not a later pass. Whoever reads this next: if they are not fixed when you start,
+fix them (a builder or the repair) or report them as must-fix (the reviewer).
+
+1. **The two-tune rule: a round runs the race tune.** A round is scored (a clock, a computer opponent, credits), so the
+   two paid cars (the OC Hypercar Founder Edition and the Rovente) must run their race tune in it, never their Free Drive
+   tune (`CLAUDE.md`, "Never sell power"; `PROJECT_OC_MONETIZATION.md` rule 3a). Today `startTag()` (`Game.ts`) starts a
+   round inside Free Drive (`mode === 'free'`) without re-applying the car, and `tuneFor(c, mode)` (`cars.ts`) gives the
+   race tune only when the mode is not `'free'`: so those two cars keep the faster tune, and the Hypercar its thrust,
+   in a round that pays credits.
+   - When a round starts: apply the race tune (`applyCar(car, 'tag')`, and everything else that follows the tune: grip,
+     top speed, the sound) and switch the hyper ability off (`setHyper(false)`).
+   - When the round ends or is left (the result card closed without AGAIN, `endTag`, leaving for a venue, the menu): put
+     the Free Drive tune and the ability back, with no jump in speed (cap the speed to the race tune's top speed on the
+     way in; never add speed on the way out).
+   - AGAIN keeps the race tune between rounds.
+   - A round's bests, if any, are race-tune bests (the `open` board, never `unleashed`).
+   - Check to add (CPU-only where possible): for each of the two cars, the power, top speed and ability read race-tune
+     values during a round (at or under the Tempesta's) and Free Drive values again after it; every other car is unchanged.
+2. **Other notices are held, not dropped.** The round's wrapper round `ev.toast` (`Game.ts`, "pop-ups stay rare while a
+   round is live") returns without showing anything that is not the round's own line. That also throws away what the
+   player must not lose: the hourly break reminder, an unlock, a purchase result, a failure. Keep the cap of three for
+   the round's own lines, drop tips and rewards as now, but hold `critical` and `result` notices (and the break reminder,
+   whatever its priority) and show them when the result card is up. Check to add: a break reminder raised mid-round
+   appears after the round, once.
