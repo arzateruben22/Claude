@@ -1628,6 +1628,13 @@ Owner: "ChatGPT finished its recent task - analyze and asses the next prompt to 
 - Decision 1: paid cases are 13+, the same as every other purchase (was 18+, set 2026-12-16). The session had laid out the trade-off first (Apple sets no age limit; the FTC's January 2025 Genshin Impact settlement barred that company from selling loot boxes to under-16s without a parent's consent; 16+ was the session's pick). The owner chose 13+. Belgium stays off. Legal review before live still stands.
 - Decision 2: streets use their real lane counts from the map data; 4 a side only where the real street has it. The lane sentence goes into the ChatGPT street prompt.
 
+### 2026-12-21 ~1:05 PM PT: the Skip button; wardrobe and car navigation
+
+- The owner's words, with an iPhone screenshot of Garage > Ultra collection (OC Vespera; buttons Front, Rear, Butterfly doors, Skip): "What's the skip button for ? Also make sure the wardrobe navigation and car navigation etc is easy to find looks great and aesthetic as well too".
+- Image: `owner-refs/images/menus-2026-12-21/garage-ultra-collection-skip-iphone.png`.
+- Answer given: Skip jumps the camera move to its end (`game.skipStudy()` in `src/ultra/CollectionStage.tsx`). It reads as a view choice, so it becomes "Skip animation", shown only while a move is playing.
+- Added to the menus job: the Garage (cars, Paint & Wheels, Ultra collection) and Wardrobe navigation, easy to find and in the same style.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
