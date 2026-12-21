@@ -43,12 +43,12 @@ const CLUTCH_T = 0.25;       // the clutch comes back in over this long after a 
 // angle is a share of the car's own full lock at that speed (fastLock), so each one answers at the same rate.
 export const LINE = {
   v0: 36, v1: 50,            // fades in from 80 to 112 mph (m/s)
-  s0: 0.15, s1: 0.6,         // against the stick: full with the stick inside 15 %, gone by 60 %
+  s0: 0.02, s1: 0.12,        // against the stick: gone by 12 % of stick (owner, 2026-12-20: at 15 to 60 % it ate the stick)
   same: 0.7,                 // with the stick: a straight fade to nothing at full stick, at most this share of full lock
   rel0: 0.14, rel1: 0.26,    // full within 8 degrees of the road's direction, gone by 15
   tau: 0.45,                 // the heading error closes at 1/tau per second ...
-  g: 0.45,                   // ... using at most this much lateral acceleration (g)
-  road: 0.3,                 // and it follows the road's own curve up to this much (g): a tighter bend is the driver's
+  g: 0.15,                   // ... using at most this much lateral acceleration (g); was 0.45, which drove the car itself
+  road: 0,                   // it no longer follows the road's curve (was 0.3 g; owner, 2026-12-20: "auto driving"): bends are the driver's
   esc: 1.2,                  // the stability control's yaw gain past v1 is (1 + esc) times its low-speed one (see rWant)
 };
 // Full stick at speed (the same blend, LINE.v0 to LINE.v1): the lock that asks for `share` of the lateral grip the car

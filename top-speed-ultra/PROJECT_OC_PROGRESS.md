@@ -15747,3 +15747,17 @@ Merged `claude/max-heat-physics-2026-12-20` (head 54c13fac2; build, adversarial 
 - Open for the owner: (1) the Heat 5 150 mph floor against today's traffic (the test driver is under 150 about a third of a
   run, boxed in by 65 mph traffic); (2) hands off above 80 mph the line assist now follows gentle freeway curves.
 - Main link version 1797826153-3384 (seq 81); V&V direct 1797826157-d837 (seq 33).
+
+## 2026-12-20 ~10:11 PM PT · v83 live: the high-speed line assist turned down (owner feedback on v82)
+
+The owner drove v82: it felt like auto-driving, and the steering button did not fully work at speed (DECISIONS, same date).
+`src/game/vehicle/Physics.ts` LINE: `g` 0.45 -> 0.15, `road` 0.3 -> 0 (no road-curve following), against the stick it is gone
+by 12 % of stick (was 15 to 60 %). The bounds in `tests/max-heat-bench.mjs` were rewritten to the new rule (hands off, the car
+must now run wide of a bend; taps and flicks settle more slowly): this is an edit to the checks, made because the owner changed
+what the assist should do.
+
+- Checks: max-heat-bench --check 414/414 (new bounds); dynamics 2984 passed, 0 failed; tsc clean; build ok;
+  regression boot,survival,pursuit 55/55. Headless only.
+- Cost, measured in the bench: a 4 m/s tap hands off now leaves the car 10 to 13 m off line (was 2.5 to 4.5 m); one push reaches
+  the next lane in 1.9 to 2.25 s (was 1.3 to 1.5 s).
+- Main link 1797833449-9fd2 (seq 82); V&V direct 1797833452-1bf7 (seq 34).
