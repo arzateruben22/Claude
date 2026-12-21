@@ -1612,6 +1612,11 @@ Owner: "ChatGPT finished its recent task - analyze and asses the next prompt to 
 - Image: `owner-refs/images/menus-2026-12-21/rewards-cases-tempesta-card-iphone.png`.
 - Session's reading: the Rewards sheet first (Cases tab above all), then the other menus in the same style. Every required disclosure stays on screen (odds, counters, real-money cost, most it can take); it is laid out as figures and short lines instead of paragraphs.
 
+### 2026-12-21 ~12:40 PM PT: Hypercar progress on the home page; more Anaheim streets for ChatGPT
+
+- The owner's words: "Also make the homepage oc hypercar loading progress more aesthetic too". Added to the menus job (branch `claude/menus-aesthetic-2026-12-21`).
+- The owner's words: "Also should chat work on more streets in Anaheim like maybe La Palma and katella and ball rd ? The goal is to keep tweaking this game to closely match Anaheim." A question; the session's answer and the prompt it gave are in the chat. The stated goal, "closely match Anaheim", stands for future street work.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
