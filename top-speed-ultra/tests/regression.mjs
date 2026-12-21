@@ -141,7 +141,7 @@ const centreCar = async (page, id) => {
 };
 const menuCastLine = async (page) => { await openMore(page); const t = await page.locator('.mp-more .cast-pick-btn').textContent(); await openMore(page); return t ?? ''; };
 // Settings shows one category at a time: the rail's tab on a desktop, the dropdown on a phone
-const SET_KEYS = ['graphics', 'hud', 'world', 'driving', 'sound', 'testing'];
+const SET_KEYS = ['graphics', 'hud', 'world', 'driving', 'sound', 'testing', 'credits'];
 async function settingsSection(page, key) {
   const phone = await page.evaluate(() => getComputedStyle(document.querySelector('.s-pick')).display !== 'none');
   if (phone) await page.locator('.s-pick select').selectOption(key);
@@ -1349,10 +1349,35 @@ await group('boot', async (use) => {
     expect(r.endOff <= 0.001, `the baked ends are off the pass's: ${r.endAt}: npm run levels`);
     return `baked heights and ends (${r.trimmed} roads cut back) applied in ${r.baked.toFixed(0)} ms at boot, within ${(r.worst * 1000).toFixed(1)} mm and ${(r.endOff * 1000).toFixed(1)} mm of the passes' (which take ${r.passes.toFixed(0)} ms here)`;
   });
-  await check('menu credits the map data and has no Controls screen', async () => {
+  // (owner, 2026-12-21: "get rid of the freeway text at the bottom ... from the home page") the home page carries no
+  // map credit line any more. The credit stays in the game, as the map data's licence (ODbL) requires: Settings > Credits
+  // (in every build since), with the licence link, and the World Map's header.
+  await check('the home page has no map credit line; Settings > Credits carries the map credit (OpenStreetMap, Overture, ODbL, the licence link), the elevation, the music, the fonts and the libraries; the World Map keeps its credit; no Controls screen', async () => {
     const text = await page.locator('.overlay.menu').innerText();
-    expect(/OpenStreetMap contributors via Overture Maps \(ODbL\)/.test(text), 'no OSM/Overture credit');
+    expect(!/OpenStreetMap|Overture|ODbL|USGS|made in code/.test(text) && !(await page.locator('.mp-credit').count()), `the credit line is back on the home page: "${text.match(/[^\n]*(OpenStreetMap|Overture|ODbL|USGS|made in code)[^\n]*/)?.[0] ?? '.mp-credit'}"`);
     expect(!(await page.getByRole('button', { name: /^Controls$/ }).count()), 'a Controls button is back');
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await settingsSection(page, 'credits');
+    const c = await page.locator('#set-credits').evaluate((el) => ({ text: el.innerText, links: [...el.querySelectorAll('a')].map((a) => a.href), visible: el.getBoundingClientRect().height > 0,
+      scrolls: (() => { const m = el.closest('.s-main, .sheet-scroll'); return !!m && getComputedStyle(m).overflowY !== 'visible'; })() }));
+    const need = ['Freeways, Anaheim streets and buildings', 'OpenStreetMap contributors', 'Overture Maps', 'ODbL 1.0', 'TomTom', 'Microsoft ML Buildings', 'ESA WorldCover', 'USGS', 'Traffic and weather are simulated', 'ElevenLabs', 'Open Font License', 'three.js', 'MIT'];
+    const missing = need.filter((w) => !c.text.includes(w));
+    expect(c.visible && !missing.length, `Settings > Credits is missing: ${missing.join(', ') || 'the panel itself'}`);
+    expect(c.links.includes('https://www.openstreetmap.org/copyright'), `no licence link: ${c.links.join(', ')}`);
+    // the iPhone app's shell is named in the app build only (tests/app-build.mjs checks it there)
+    expect(!/Capacitor/.test(c.text), 'the web build credits the iPhone app shell');
+    expect(c.scrolls, 'the Credits panel does not scroll');
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
+    await page.waitForSelector('#set-credits', { state: 'detached' });
+    // the World Map, where the map itself is shown, keeps its own line
+    await openMore(page);
+    await page.getByRole('button', { name: 'World Map', exact: true }).click();
+    await page.waitForSelector('.worldmap canvas');
+    const wm = await page.locator('.wm-head').innerText();
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await page.waitForSelector('.worldmap', { state: 'detached' });
+    expect(/OpenStreetMap contributors via Overture Maps \(ODbL\)/.test(wm), `the World Map's header: "${wm.replace(/\s+/g, ' ')}"`);
+    return `home page: no credit line; Settings > Credits: ${need.length} of ${need.length} phrases and the licence link; World Map: "${wm.split('\n').pop()}"`;
   });
   // (owner, 2026-12-07: "make there be a new character display icon on the main menu") the character's round portrait on
   // the menu, clear of the car line, at least 44 px, and a tap opens the character picker. Since the menu's style of
@@ -3005,10 +3030,10 @@ await group('modes', async (use) => {
     expect(r.grew < 64 * 1024 && r.full && Math.abs(r.t - 60) < 1e-6, `the window: ${JSON.stringify(r)}`);
     return `worst difference from brute force ${Object.entries(r.worst).map(([k, [w]]) => `${k} ${w}`).join(', ')} mph; heap ${r.grew >= 0 ? '+' : ''}${r.grew} bytes over 1,000,000 steps`;
   });
-  await check('Settings: one category at a time (Graphics, HUD & Map, World, Driving, Sound, Testing), one line of help per control, Compare handling closed until asked for', async () => {
+  await check('Settings: one category at a time (Graphics, HUD & Map, World, Driving, Sound, Testing, Credits), one line of help per control, Compare handling closed until asked for', async () => {
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
     const tabs = await page.locator('.s-rail .s-tab').allTextContents();
-    expect(JSON.stringify(tabs) === JSON.stringify(['Graphics', 'HUD & Map', 'World', 'Driving', 'Sound', 'Testing']), `tabs ${JSON.stringify(tabs)}`);
+    expect(JSON.stringify(tabs) === JSON.stringify(['Graphics', 'HUD & Map', 'World', 'Driving', 'Sound', 'Testing', 'Credits']), `tabs ${JSON.stringify(tabs)}`);
     const groups = [];
     for (const k of SET_KEYS) { await settingsSection(page, k); groups.push(await game(page, () => ({ n: document.querySelectorAll('.sgroup').length, id: document.querySelector('.sgroup').id, helps: document.querySelectorAll('.sgroup .help, .sgroup .toggle small').length })));  }
     expect(groups.every((g, i) => g.n === 1 && g.id === 'set-' + SET_KEYS[i]), `one section at a time: ${JSON.stringify(groups)}`);
@@ -8259,7 +8284,7 @@ await group('launch', async (use) => {
     await settingsSection(page, 'sound');
     const same = await game(page, () => ({ tabs: [...document.querySelectorAll('.panel.settings .s-rail .s-tab')].map((t) => t.textContent), done: !!document.querySelector('.panel.settings .set-foot .done'), themed: !!document.querySelector('.overlay.themed .panel.settings'),
       radio: (() => { const i = [...document.querySelectorAll('#set-sound input[role="switch"]')][0]; return i ? { on: i.checked, disabled: i.disabled, label: i.closest('label').innerText.split('\n')[0] } : null; })() }));
-    expect(JSON.stringify(same.tabs) === JSON.stringify(['Graphics', 'HUD & Map', 'World', 'Driving', 'Sound', 'Testing']) && same.done && same.themed, `Settings from the pause screen: ${JSON.stringify(same)}`);
+    expect(JSON.stringify(same.tabs) === JSON.stringify(['Graphics', 'HUD & Map', 'World', 'Driving', 'Sound', 'Testing', 'Credits']) && same.done && same.themed, `Settings from the pause screen: ${JSON.stringify(same)}`);
     expect(same.radio && same.radio.label === 'Radio' && !same.radio.disabled, `the radio's switch in Settings > Sound while driving: ${JSON.stringify(same.radio)}`);
     await settingsSection(page, 'graphics');
     await page.locator('.panel.settings').getByRole('button', { name: 'Feedback', exact: true }).click();
@@ -9938,21 +9963,25 @@ const ECON_VIEW = async (page, name) => {
 };
 async function econMenu(page, tag) {
   // the menu's Founders' Road widget at 87 / 400 mi and a 3:10 chase, the goals and passport panel, and the garage's miles gates
-  await check(`economy ${tag}: the menu shows "87 / 400 mi · Heat 5 chase 3:10 / 4:00 to the OC Hypercar", a bar per goal and the days to Mar 31, 2027`, async () => {
+  // (owner, 2026-12-21: "take off the eta for days on it too") the card has no "N days left" chip any more; the closing
+  // date stays in the card's own words
+  await check(`economy ${tag}: the menu shows "87 / 400 mi · Heat 5 chase 3:10 / 4:00 to the OC Hypercar", a bar per goal, no days countdown, and the closing date (Mar 31, 2027) in its words`, async () => {
     await game(page, () => { const g = window.__game; g.progress.s.points = 312.4; g.progress.s.miles = 87; g.progress.s.hyper.chase = 190; g.progress.s.announced = ['rossini-gt', 'rossini-brio']; g.profile.setEarnedCars(g.progress.earnedCars()); g.profile.p.credits = 640; });
     await page.waitForSelector('[data-pg="hypercar"]');
     await page.waitForFunction(() => /87 \/ 400 mi · Heat 5 chase 3:10 \/ 4:00 to the OC Hypercar/.test(document.querySelector('[data-pg="hypercar-text"]')?.textContent ?? ''), null, { timeout: 10000 });
     const r = await game(page, () => { const e = document.querySelector('[data-pg="hypercar"]'), b = e.querySelector('.pg-bar i'), bb = e.getBoundingClientRect(), m = document.querySelector('[data-pg="miles"]');
-      return { text: e.querySelector('[data-pg="hypercar-text"]').textContent, chip: e.querySelector('.pg-chip').textContent, w: b.style.width, box: { x: bb.x, y: bb.y, w: bb.width, h: bb.height }, vw: innerWidth, vh: innerHeight, miles: m?.textContent ?? '', note: e.textContent };
+      return { text: e.querySelector('[data-pg="hypercar-text"]').textContent, chip: e.querySelector('.pg-chip')?.textContent ?? '', daysChip: !!document.querySelector('[data-pg="days-left"]'), w: b.style.width, box: { x: bb.x, y: bb.y, w: bb.width, h: bb.height }, vw: innerWidth, vh: innerHeight, miles: m?.textContent ?? '', note: e.textContent };
     });
-    expect(r.text === '87 / 400 mi · Heat 5 chase 3:10 / 4:00 to the OC Hypercar' && /\d+ days? left/.test(r.chip), `widget: ${JSON.stringify(r)}`);
+    expect(r.text === '87 / 400 mi · Heat 5 chase 3:10 / 4:00 to the OC Hypercar', `widget: ${JSON.stringify(r)}`);
+    expect(r.chip === '' && !/\b(days?|hours?) left\b/i.test(r.note) && !r.daysChip, `a countdown is back on the card: chip "${r.chip}", ${r.note.slice(0, 200)}`);
+    expect(/until Mar 31, 2027/.test(r.note), `the card no longer says when Founders' Road closes: ${r.note.slice(0, 240)}`);
     expect(Math.abs(parseFloat(r.w) - 21.75) < 0.5, `miles bar ${r.w}`);
-    // the widget is the free goal: a countdown, and no purchase line beside it (the Founder Edition is in the Store only)
+    // the widget is the free goal: no purchase line beside it (the Founder Edition is in the Store only)
     expect(/Earn it free by driving/.test(r.note) && !/Founder Edition|get the|buy|\$|price|in the Store|while it lasts/i.test(r.note), `widget copy has a purchase pitch or lacks the free line: ${r.note.slice(0, 240)}`);
     expect(r.box.x >= 0 && r.box.x + r.box.w <= r.vw + 1 && r.box.w > 150, `box ${JSON.stringify(r.box)}`);
     await ECON_SCROLL(page, '[data-pg="hypercar"]');
     await ECON_VIEW(page, `econ-menu-${tag}.png`);
-    return `"${r.text}", ${r.chip}, bar ${r.w}, ${r.miles}; widget ${Math.round(r.box.w)} x ${Math.round(r.box.h)} at (${Math.round(r.box.x)}, ${Math.round(r.box.y)})`;
+    return `"${r.text}", no countdown chip, bar ${r.w}, ${r.miles}; widget ${Math.round(r.box.w)} x ${Math.round(r.box.h)} at (${Math.round(r.box.x)}, ${Math.round(r.box.y)})`;
   });
   await check(`economy ${tag}: the goals panel lists three goals, the weekly challenge and the streak, with honest copy`, async () => {
     // the way in: on a desktop the widget's own button (the rail's Goals button is laid out but not seen at 1280 x 720); on

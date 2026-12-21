@@ -18,16 +18,17 @@ function useTick(ms = 1000) {
 }
 const mins = (secs: number) => { const m = Math.floor(secs / 60); return m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`; };
 
-/** Founders' Road: two goals, "312 / 400 mi" and "Heat 5 chase 3:10 / 4:00", a bar each and the days to Mar 31, 2027. The countdown is for this free goal only:
- *  nothing here sells anything (the Founder Edition is in the Store, not on this widget). `onOpen` (the menu) adds a button that
- *  opens the Goals and passport panel. */
+/** Founders' Road: two goals, "312 / 400 mi" and "Heat 5 chase 3:10 / 4:00", and a bar each. No countdown: the "N days left"
+ *  chip went on 2026-12-21 (owner: "take off the eta for days on it too"). The road still closes on Mar 31, 2027
+ *  (progress.ts), and the card's own words keep saying so ("Earn it free by driving, until Mar 31, 2027"), so the term is
+ *  not hidden. Nothing here sells anything (the Founder Edition is in the Store, not on this widget). `onOpen` (the menu)
+ *  adds a button that opens the Goals and passport panel. */
 export function HypercarProgress({ game, compact = false, onOpen }: { game: Game; compact?: boolean; onOpen?: () => void }) {
   useTick();
   const pr = game.progress, f = pr.founders(), tier = game.trafficTier;
-  const left = f.days > 0 ? `${f.days} day${f.days === 1 ? '' : 's'} left` : `${f.hours} hour${f.hours === 1 ? '' : 's'} left`;
   return (
     <section className={'pg hyper' + (f.earned ? ' earned' : '') + (compact ? ' compact' : '')} aria-label="Founders' Road: the OC Hypercar, free by driving" data-pg="hypercar">
-      <div className="pg-row"><h3>Founders' Road</h3>{f.earned ? <span className="pg-chip">Unlocked</span> : f.open ? <span className="pg-chip" data-pg="days-left">{left}</span> : <span className="pg-chip">Closed</span>}</div>
+      <div className="pg-row"><h3>Founders' Road</h3>{f.earned ? <span className="pg-chip">Unlocked</span> : !f.open && <span className="pg-chip">Closed</span>}</div>
       <div className="pg-row"><span className="pg-big" data-pg="hypercar-text">{f.text}</span></div>
       {f.earned ? <span className="pg-bar done" role="progressbar" aria-valuemin={0} aria-valuemax={1} aria-valuenow={1} aria-label="OC Hypercar unlocked"><i style={{ width: '100%' }} /></span> : <>
         <span className="pg-goal" data-pg="hyper-miles"><small>{f.milesDone ? '✓ ' : ''}{f.milesText} driven</small>

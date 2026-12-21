@@ -853,7 +853,10 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           <div className="mp-slot" data-slot="road-points">{slots?.roadPoints ?? (game.current ? <HypercarProgress game={game.current} compact onOpen={() => setPanel('goals')} /> : null)}</div>
         </div>
       </div>
-      <p className="mp-credit fine">Freeways, Anaheim streets and buildings: OpenStreetMap contributors via Overture Maps (ODbL). Elevation: USGS via AWS Terrain Tiles. Traffic and weather are simulated. The car, its badge and everything you see are our own, made in code.</p>
+      {/* (owner, 2026-12-21: "get rid of the freeway text at the bottom ... from the home page") the map credit line that
+          closed the home page is gone from here. The credit itself stays in the game, as the map data's licence (ODbL)
+          requires: Settings > Credits (Settings.tsx Credits, in every build since), the World Map's header, the shared
+          run card and both venue pages. */}
     </div>
   );
   // the top bar's overflow: every screen that is not on the front page
