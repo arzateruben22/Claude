@@ -104,6 +104,11 @@ export interface Npc {
   seatedSince: number; walkedM: number; exitingRow?: number;
   /** S3b: the talking group they're in (social.ts), and a game's walk: the way to face and what to do on arrival */
   grp: SGroup | null; faceYaw: number | null; onArrive: (() => void) | null;
+  /** (owner, 2026-12-16; engine/onfoot-social.ts) the party guest, moved by the engine: walking (the dance's arms over
+   *  the walk), dancing in place, or walking home; what they held waits in `stash` till they're back */
+  partying?: 'walk' | 'dance' | 'home' | null; partyKey?: string; stash?: { drink: Hand | null; food: Hand | null } | null;
+  /** a greeting's or a groan's line: the talk gesture runs till then (real seconds) */
+  sayTill?: number;
 }
 interface Filler { slot: string; unit: string; look: number; pose: CardPose; yaw: number; cheerUntil: number; x: number; y: number; z: number }
 interface Unit { id: string; kind: 'table' | 'single'; slots: string[]; zone: string; patio: boolean; fillerOk: boolean; object: string | null; x: number; z: number }
@@ -380,6 +385,7 @@ export class Crowd {
     return n;
   }
   private removeNpc(n: Npc) {
+    this.unparty(n);
     this.social.gone(n, true);
     this.releaseAll(n);
     // a body kept as a spare forgets its draw state and its clip, so its next applyBody sets its visibility, LOD and
@@ -752,6 +758,7 @@ export class Crowd {
     const viaMain = !toLot || r() < 0.6;
     for (const m of p.members) {
       if (m.mode !== 'live') continue;
+      this.unparty(m);
       this.social.gone(m, false);
       this.releaseAll(m); m.slot = null; m.home = null; m.order.drink = m.order.food = false;
       m.act = { action: 'leave', object: 'door', slot: null, stage: 'walk', t0: this.T, dur: Infinity, continuous: false, tags: [], score: 0, screen: null, why: 'stay over' };
@@ -815,7 +822,8 @@ export class Crowd {
 
   // ------------------------------------------------------------------------------------------------ one guest's step
   private stepNpc(n: Npc, dS: number, now: number) {
-    if (this.life.visits.visitor === n && !n.path && !n.party.leaving) {
+    // (the party guest and a visit's guest are moved in real time by their engines, not by the sim's step)
+    if ((this.life.visits.visitor === n || n.partying) && !n.path && !n.party.leaving) {
       n.y = this.c.grid.height(n.x, n.z);
       return;
     }
@@ -1034,7 +1042,7 @@ export class Crowd {
     const t0 = performance.now();
     while (this.dueQ.length && k < 6) {
       const n = this.dueQ.shift()!; if (!this.byKey.has(n.key) || n.mode !== 'live' || n.path || n.hiddenUntil > now) continue;
-      if (this.life.visits.visitor === n) continue;
+      if (this.life.visits.visitor === n || n.partying) continue;
       this.decideFor(n, now); k++;
     }
     if (k) { this.decideMs.push(performance.now() - t0); if (this.decideMs.length > 400) this.decideMs.shift(); }
@@ -1258,6 +1266,52 @@ export class Crowd {
   play(n: Npc, clip: ClipName, seconds?: number) { if (!n.p) return; const seated = !!n.slot && this.slots.get(n.slot)?.seatId !== undefined; this.life.clips.play(n.p, clip, { upper: seated || clip === 'drink' || clip === 'eat', seconds: seconds && Number.isFinite(seconds) ? seconds / 1 : undefined }); this.clipLog.push({ t: +(this.T / SECS).toFixed(3), npc: n.key, clip, lod: n.p.stats().lod, draw: n.draw }); if (this.clipLog.length > 2000) this.clipLog.shift(); }
   clipLog: Record<string, unknown>[] = [];
 
+  // ------------------------------------------------------------------------------------------------ the party guest
+  /** (owner, 2026-12-16; engine/onfoot-social.ts) a guest becomes the party guest: out of their group and its talk,
+   *  their drink and food set down (kept, not finished), their place kept for them */
+  partyOn(n: Npc) {
+    this.social.gone(n, false, 'party guest');
+    n.partying = 'dance'; n.partyKey = ''; n.clip = null;
+    n.stash = { drink: n.hand.drink, food: n.hand.food }; n.hand.drink = null; n.hand.food = null;
+    if (n.p) this.life.clips.stop(n.p);
+  }
+  partyMove(n: Npc, how: 'walk' | 'dance' | 'home') { if (n.partying) n.partying = how; }
+  /** back in their place (the engine walked them there): what they held back in hand, their rest act, a decision soon */
+  partyOff(n: Npc) {
+    if (!n.partying) return;
+    this.unparty(n);
+    const s = n.slot ? this.slots.get(n.slot) : null;
+    if (s) { this.placeAt(n, s); n.act = this.restAct(n, s); }
+    n.decideAt = this.T + 2;
+  }
+  /** out of the party at once (leaving, removed): no walk back */
+  private unparty(n: Npc) {
+    if (!n.partying) return;
+    n.partying = null; n.partyKey = '';
+    if (n.p) this.life.clips.stop(n.p);
+    if (n.stash) { n.hand.drink = n.hand.drink ?? n.stash.drink; n.hand.food = n.hand.food ?? n.stash.food; n.stash = null; }
+  }
+  /** (repair, 2026-12-16) the nearest body here (a live guest on the floor or seated, a filler at a table, someone on
+   *  staff; never `not`) within r of (x, z), or null: the party guest's stand-off and walk check everyone, not only the
+   *  group he's at */
+  bodyNear(x: number, z: number, r: number, not: Npc | null): { x: number; z: number } | null {
+    let bx = 0, bz = 0, bd = r, hit = false;
+    const now = this.T;
+    for (const m of this.npcs) {
+      if (m === not || m.mode !== 'live' || m.hiddenUntil > now) continue;
+      const d = Math.hypot(m.x - x, m.z - z); if (d < bd) { bd = d; bx = m.x; bz = m.z; hit = true; }
+    }
+    for (const f of this.fillers.values()) { const d = Math.hypot(f.x - x, f.z - z); if (d < bd) { bd = d; bx = f.x; bz = f.z; hit = true; } }
+    for (const s of this.staff) { if (!s.body.on) continue; const d = Math.hypot(s.body.x - x, s.body.z - z); if (d < bd) { bd = d; bx = s.body.x; bz = s.body.z; hit = true; } }
+    return hit ? { x: bx, z: bz } : null;
+  }
+  /** a short walk for the party guest: straight when it's clear (and crosses no wall), else the walk grid's, kept short */
+  partyRoute(ax: number, az: number, bx: number, bz: number): P2[] | null {
+    const g = this.c.grid;
+    if (g.clear(ax, az, bx, bz) && !this.crossesWall(ax, az, bx, bz)) return [[ax, az], [bx, bz]];
+    return g.path(ax, az, bx, bz, 30000);
+  }
+
   // ------------------------------------------------------------------------------------------------ the staff's step
   private houseGame = false;
   private stepStaff(dS: number, dtReal: number) {
@@ -1412,6 +1466,7 @@ export class Crowd {
   }
   private hold(n: Npc) {
     if (n.mode === 'held') return;
+    if (n.partying) this.partyOff(n);
     this.social.gone(n, false);
     // someone walking is held at the slot they're walking to
     if (n.path && n.act?.slot) { const s = this.slots.get(n.act.slot); if (s) { this.placeAt(n, s); n.slot = s.id; this.life.res.use(s.id, n.key); } }
@@ -1673,8 +1728,9 @@ export class Crowd {
     const now = this.T;
     // pending reaction clips start at their staggered time
     for (let i = this.pendingClips.length - 1; i >= 0; i--) { const pc = this.pendingClips[i]; if (now >= pc.at + pc.seconds) { this.pendingClips.splice(i, 1); this.clipLog.push({ t: +(now / SECS).toFixed(3), npc: pc.n.key, clip: pc.clip, missed: true }); continue; } if (now >= pc.at) { this.pendingClips.splice(i, 1); if (pc.n.p && (pc.n.draw === 'lod1' || pc.n.draw === 'lod2')) { const seated = !!pc.n.slot && this.slots.get(pc.n.slot)?.seatId !== undefined; this.life.clips.play(pc.n.p, pc.clip, { upper: seated, seconds: pc.seconds, jump: pc.jump }); this.clipLog.push({ t: +(now / SECS).toFixed(3), npc: pc.n.key, clip: pc.clip, lod: pc.n.p.stats().lod, draw: pc.n.draw }); } } }
+    const realNow = performance.now() / 1000, reduced = this.c.reduced();
     for (const n of this.npcs) {
-      const seatId = n.slot && !n.path ? this.slots.get(n.slot)?.seatId : undefined;
+      const seatId = n.slot && !n.path && !n.partying ? this.slots.get(n.slot)?.seatId : undefined;
       const seated = seatId !== undefined;
       if (n.p) this.applyBody(n.p, n.draw, n.caster, n.key);
       if (n.draw === 'off') continue;
@@ -1688,7 +1744,16 @@ export class Crowd {
       const p = n.p!; p.group.position.set(n.x, n.y, n.z); p.group.rotation.y = n.heading; this.setFill(p, n.x, n.z);
       const held = !!n.path && this.social.heldByYou(n);
       const atCounter = n.slot?.startsWith('bar gap ') && !n.hand.drink && !n.hand.food && !this.life.clips.playing(p);
-      p.play(this.life.visits.walking(n) || (n.path && !held) ? 'walk' : seated ? 'sit' : this.life.visits.speaker === n || held || this.talking(n) ? 'talk' : atCounter ? 'counter' : 'idle');
+      p.play(n.partying ? (n.partying === 'dance' ? 'idle' : 'walk') : this.life.visits.walking(n) || (n.path && !held) ? 'walk' : seated ? 'sit' : this.life.visits.speaker === n || held || this.talking(n) || (n.sayTill ?? 0) > realNow ? 'talk' : atCounter ? 'counter' : 'idle');
+      // (2026-12-16) the party guest's dance on whatever body they have now (a rebuilt body starts it again)
+      if (n.partying) {
+        const clip = n.partying === 'home' ? null : reduced ? 'party-small' : 'party', key = `${clip}:${n.partying === 'walk'}`;
+        if (!clip) { if (n.partyKey) { this.life.clips.stop(p); n.partyKey = ''; } }
+        else if (n.partyKey !== key || this.life.clips.playing(p) !== clip) { this.life.clips.play(p, clip, { upper: n.partying === 'walk', jump: reduced || n.partying === 'walk' ? 0 : 0.06 }); n.partyKey = key; }
+        // (repair: the owner's "never touching anyone") while he's at a group or with you, and within about 1.5 m of
+        // anyone (you too), the fist pumps go up, not forward
+        if (clip) { const r = this.life.clips.nearing(p) ? 1.8 : 1.5, pl = this.c.player, ph = this.life.party?.phase; this.life.clips.near(p, ph === 'crash' || ph === 'you' || !!this.bodyNear(n.x, n.z, r, n) || Math.hypot(pl.x - n.x, pl.z - n.z) < r); }
+      }
       const floor = this.c.grid.height(n.x, n.z); p.group.userData.floor = floor;
       const chair = seatId !== undefined ? this.c.venue.seats[seatId] : undefined;
       p.group.userData.seatKind = chair?.kind;

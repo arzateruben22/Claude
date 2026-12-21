@@ -1,0 +1,406 @@
+From 1ceed28cda9c1b6a460a19162fbe535399be328d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 02:08:41 +0000
+Subject: [PATCH 07/10] Futuristic Anaheim: the Lot 57 compound keeps its look,
+ and a neon test
+
+The Diamond lot's compound buildings (inside the venue's fence) keep their old paint, glass and
+windows with no neon, crown, sign or canopy. tests/anaheim-neon.mjs checks the names (invented,
+readable, PG), the atlas, every tile's signs, tubes, crowns and gates, no neon on Vega & Vinnie's
+or the Lot 57 compound and car park, and in the built game, Ultra and Retro by day, sunset, night
+and rain, the governor step-down and reduced motion.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0192s8Y6Rpx81cfM22doBd7V
+---
+ top-speed-ultra/src/game/anaheim/Blocks.ts |  34 +--
+ top-speed-ultra/tests/anaheim-neon.mjs     | 275 +++++++++++++++++++++
+ 2 files changed, 295 insertions(+), 14 deletions(-)
+ create mode 100644 top-speed-ultra/tests/anaheim-neon.mjs
+
+diff --git a/top-speed-ultra/src/game/anaheim/Blocks.ts b/top-speed-ultra/src/game/anaheim/Blocks.ts
+index c06b58ab8..f6efaa144 100644
+--- a/top-speed-ultra/src/game/anaheim/Blocks.ts
++++ b/top-speed-ultra/src/game/anaheim/Blocks.ts
+@@ -1,6 +1,7 @@
+ import { isVenueRoad } from '../venue-names';
+ import { resort } from './Resort';
+-import { finish, footprint, jambs } from './Footprints';
++import { finish, footprint, jambs, walls } from './Footprints';
++import { ORIGIN as LOT57, inVenue } from '../../onfoot/lot57/coords';
+ import { drivewayAt } from './Forecourts';
+ import { ballparkLots } from './BallparkLots';
+ import type { Banner } from './Banners';
+@@ -14,6 +15,8 @@ import { blade, boardFor, cornerTube, crown, fasciaFor, lampBanner, litWindow, l
+ 
+ // The extract supplies footprint, orientation and height only. Materials, windows,
+ // canopies, the arena shell and the roadside planting are original and deterministic.
++// The pre-cyber glazing, for the extract's buildings inside the Lot 57 compound: they keep their look exactly.
++const glass = [[0x304759,0x426365,0x374954],[0x3a6676,0x41808a,0x375465],[0x59707a,0x384d5b,0x4a5e68]];
+ function clear(graph:StreetGraph,x:number,z:number,pad:number,omit?:Link) {
+   if (graph.onReturn(x,z,pad)) return false;
+   for (const road of graph.near(x,z)) {
+@@ -43,10 +46,13 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
+   const height = clamp(H/10,4,40);
+   // Futuristic Anaheim (owner, 2026-12-16: "futuristic cyberpunk looking buildings"): the cyber skin (Cyber.ts)
+   // replaces brick, stucco and concrete; dark curtain glass on some taller ones. Same footprint, height and faces.
+-  const cy = look(seed,district,height);
+-  const paint = cy.curtain || cy.wall, trim = cy.glass[seed%3];
+-  const coping = cy.coping;
+-  const accent = cy.canopy;
++  // (The extract's buildings inside the Lot 57 compound, the Diamond lot's own grounds, keep their look exactly: no
++  // skin, no neon, no signs. Its neighbours may glow.)
++  const plain = inVenue(x-LOT57.x,z-LOT57.z);
++  const cy = plain ? { ...look(seed,district,height), tube:0, second:0, curtain:0 } : look(seed,district,height);
++  const paint = plain ? walls[district][seed%6] : cy.curtain || cy.wall, trim = plain ? glass[district][seed%3] : cy.glass[seed%3];
++  const coping = plain ? (downtown ? 0xe0c79e : resort ? 0xf4e3c4 : 0xabb4b4) : cy.coping;
++  const accent = plain ? (downtown ? (seed%2 ? 0x286261 : 0x904839) : resort ? (seed%2 ? 0x30858b : 0xb66542) : 0x455a6a) : cy.canopy;
+   const industrial = !downtown && !resort && !tall;
+   // About two in three get neon edges (fewer among the warehouses); a few of those flicker.
+   const neon = cy.tube && (!industrial || cy.hash%2===0) ? cy.tube : 0;
+@@ -87,8 +93,8 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
+   // A crown on the tall roofs (14 m and up); a big board (the game's own brands) on the tallest walls, a
+   // holographic panel on some mid-height ones, a neon sign on some low roofs.
+   const fx=(front<2 ? 1 : -1)*(front%2 ? c : s), fz=(front<2 ? 1 : -1)*(front%2 ? -s : c);
+-  if (H>=140) crown(b,cy,x,z,w,d,angle,roof,b.neon,b.glints,[fx,fz]);
+-  const boardFace = H>=200 || (H>=90 && cy.hash%2===0) ? (front+1+2*(cy.hash%2))%4 : -1;
++  if (H>=140 && !plain) crown(b,cy,x,z,w,d,angle,roof,b.neon,b.glints,[fx,fz]);
++  const boardFace = !plain && (H>=200 || (H>=90 && cy.hash%2===0)) ? (front+1+2*(cy.hash%2))%4 : -1;
+   const near = nearest < (30+Math.max(w,d)/2)**2;
+   // Every building near a street gets at least the parapet's light bar (in its second colour when it has no tubes).
+   const bar = neon || (near ? cy.second : 0);
+@@ -127,7 +133,7 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
+       neonSign(b.neon,b.glints,cx+nx*0.14,cz+nz*0.14,Math.atan2(nx,nz),height-t/2-(holo ? 1.6 : 0.9),sw,t,
+         boardFor(cy,holo),false,cy.phase,near,3);
+     }
+-    if (main && !tall && height<14 && half>=3 && !(retail && hvac) && (cy.hash>>>10)%4<(near ? 2 : 1)) {
++    if (main && !plain && !tall && height<14 && half>=3 && !(retail && hvac) && (cy.hash>>>10)%4<(near ? 2 : 1)) {
+       // A neon sign standing on the roof, just behind the parapet line.
+       const sw = Math.min(7.5,half*1.4), t = sw/4;
+       neonSign(b.neon,b.glints,cx-nx*0.5,cz-nz*0.5,Math.atan2(nx,nz),roof+0.18+t/2,sw,t,fasciaFor(cy),true,cy.phase,near,2.9);
+@@ -144,9 +150,9 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
+       if (hvac) parapet(b,cx,cz,nx,nz,span,roof,roof+.88+.43*(seed%4),seed,coping);
+       storefront(signs,cx,cz,nx,nz,span,Math.min(roof,step+.74),seed);
+       // A blade sign at one end of every shopfront, clear of the fascia.
+-      if (span>=2.4) blade(b.neon,b.glints,cy,cx,cz,nx,nz,(cy.hash&1 ? 1 : -1)*(span-0.45),roof);
++      if (span>=2.4 && !plain) blade(b.neon,b.glints,cy,cx,cz,nx,nz,(cy.hash&1 ? 1 : -1)*(span-0.45),roof);
+     }
+-    if (main && near && height>=8.5 && half>=4 && boardFace!==j && (tall || (cy.hash>>>12)%3!==0)) {
++    if (main && near && !plain && height>=8.5 && half>=4 && boardFace!==j && (tall || (cy.hash>>>12)%3!==0)) {
+       // A holographic panel high on the street face, to one side of the shop's own name.
+       const sw = Math.min(tall ? 7 : 5,half*0.8), t = sw/2, u = (cy.hash&2 ? 1 : -1)*(half-sw/2-0.6);
+       neonSign(b.neon,b.glints,cx+nx*0.12+nz*u,cz+nz*0.12-nx*u,Math.atan2(nx,nz),height-t/2-0.7,sw,t,
+@@ -162,9 +168,9 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
+       const base = i*step;
+       const lo = industrial ? height*0.6 : base+(i ? 0.88 : 0.43);
+       const hi = industrial ? lo+0.98 : base+Math.min(step-0.68,i ? 2.85 : 3.05);
+-      const tint = cy.glass[(seed+j+i)%3];
++      const tint = plain ? glass[district][(seed+j+i)%3] : cy.glass[(seed+j+i)%3];
+       // (five deterministic patterns: Cyber.ts litWindow; a shop's ground floor stays lit)
+-      const light = litWindow(cy,j,i,retail && main);
++      const light = plain ? retail && !i && main || (tall && main ? (i+seed)%3===0 : lit && i%2===0) : litWindow(cy,j,i,retail && main);
+       panel(-span,span,lo,hi,light ? -tint : tint,0.055);
+       b.glazing(span*2,seed+j+i);
+       if (main && !i) b.tone(1,1,0.66,0.66);
+@@ -175,7 +181,7 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
+     }
+     if (!tall && !wide) {
+       // The canopy's glowing lip stays in the far LOD (a line of light down the street at night).
+-      if (main && (neon || retail)) { panel(-span,span,2.42,2.5,neon || cy.second,0.95); b.code(cy.kind,cy.phase); }
++      if (main && !plain && (neon || retail)) { panel(-span,span,2.42,2.5,neon || cy.second,0.95); b.code(cy.kind,cy.phase); }
+       if (main) b.near(()=>{
+         panel(-entry,entry,0.015,2.48,0x26363b,0.11);
+         b.glazing(6.7,seed);
+@@ -199,7 +205,7 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
+       });
+     }
+     if (!main) continue;
+-    if (!industrial && (neon || retail)) {
++    if (!industrial && !plain && (neon || retail)) {
+       const cover = downtown ? span : Math.min(span,retail ? 9 : 6.6);
+       panel(-cover,cover,2.48,2.56,neon || cy.second,1.15);
+       b.code(cy.kind,cy.phase);
+diff --git a/top-speed-ultra/tests/anaheim-neon.mjs b/top-speed-ultra/tests/anaheim-neon.mjs
+new file mode 100644
+index 000000000..edcb5ee79
+--- /dev/null
++++ b/top-speed-ultra/tests/anaheim-neon.mjs
+@@ -0,0 +1,275 @@
++// node tests/anaheim-neon.mjs [dist/top-speed-ultra.html] [--node]
++// Futuristic Anaheim (owner, 2026-12-16 ~3:17 PM PT: "Yes like incorporate futuristic cyberpunk looking buildings and
++// signs throughout Anaheim"; owner-refs/briefs/anaheim-cyberpunk-2026-12-16.md).
++// Part 1, no browser: every sign name is invented, readable, PG and ours (a deny-list of real brands, the pending
++// sponsors, theme-park marks and adult, alcohol, vape, casino and drug words), Latin letters only; every cell sits on
++// the one 1024 atlas without overlapping another; the whole district is built tile by tile and its signs, streaks,
++// tubes and crowns counted (enough distinct names placed, every format and animation used, the street gates' clear
++// height, the streak cap per window, nothing glowing on Vega & Vinnie's or the Diamond lot's own buildings).
++// Part 2, in the built game (one browser, two contexts one after the other): Ultra and Retro Low at one street spot;
++// day (signs plain paint, no streaks, no streak draw), sunset (the neon about 60 %), night (full; streaks on and
++// visibly colouring the road: the frame with and without them differs there), rain by night (the wet look is the
++// larger of night and rain, never the sum), rain by day (wet, no streaks), one sign mesh and one streak mesh in the
++// scene, a governor step-down drops the extras, reduced motion stops the flicker, Retro flags its flat look.
++import assert from 'node:assert/strict';
++import { build } from 'esbuild';
++import { readFile } from 'node:fs/promises';
++import { existsSync } from 'node:fs';
++import path from 'node:path';
++import { pathToFileURL } from 'node:url';
++
++const result = await build({
++  stdin: { contents: `export {District} from './src/game/anaheim/District';
++    export {tile, streetMaterial} from './src/game/anaheim/StreetMesh';
++    export {TILE} from './src/game/anaheim/StreetGraph';
++    export {BAR_RING} from './src/game/anaheim/VenueLots';
++    export {ORIGIN as LOT57, PLAN as LOT57_PLAN, inVenue} from './src/onfoot/lot57/coords';
++    export * from './src/game/anaheim/Neon';`, resolveDir: process.cwd() },
++  format: 'esm', platform: 'node', bundle: true, write: false, define: { 'import.meta.env': '{}' },
++  plugins: [{ name: 'raw', setup(b) { b.onLoad({ filter: /drive\.json$/ }, async ({ path }) => ({ contents: await readFile(path, 'utf8'), loader: 'text' })); } }],
++});
++const N = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].contents).toString('base64'));
++const { District, tile, streetMaterial, TILE, BAR_RING, LOT57, LOT57_PLAN, inVenue, FASCIA, BLADES, BOARDS, CELLS, SIGN_TEXTS, cellRect, artOf, FASCIA0, BLADE0, BOARD0 } = N;
++
++// ------------------------------------------------------------------------------------------------ the names
++// Real brands, chains, products, people and places' businesses the signs must never name (whole words, any case).
++const REAL = [
++  'disney', 'disneyland', 'pixar', 'marvel', 'lucasfilm', 'star wars', 'mickey', 'minnie', 'goofy', 'donald duck', 'epcot',
++  'knott', 'universal', 'six flags', 'angels', 'ducks', 'honda center', 'angel stadium', 'anaheim',
++  'starbucks', "mcdonald", 'mcdonalds', 'in-n-out', 'taco bell', 'chipotle', 'subway', 'wendy', 'burger king', 'kfc',
++  'denny', 'dennys', 'ihop', 'del taco', 'jack in the box', 'carl', 'panda express', 'boba guys', 'coca-cola', 'coca cola',
++  'coke', 'pepsi', 'red bull', 'monster', 'apple', 'iphone', 'samsung', 'sony', 'playstation', 'nintendo', 'sega', 'atari',
++  'xbox', 'microsoft', 'google', 'amazon', 'netflix', 'youtube', 'instagram', 'tiktok', 'facebook', 'uber', 'lyft',
++  'toyota', 'honda', 'ford', 'nissan', 'bmw', 'mercedes', 'tesla', 'ferrari', 'lamborghini', 'porsche', 'chevrolet', 'chevy',
++  'shell', 'chevron', 'arco', 'mobil', 'exxon', 'texaco', 'walmart', 'target', 'costco', 'best buy', '7-eleven', 'cvs',
++  'walgreens', 'rite aid', 'autozone', "o'reilly", 'pep boys', 'hilton', 'marriott', 'hyatt', 'sheraton', 'holiday inn',
++  'motel 6', 'best western', 'radisson', 'wyndham', 'nike', 'adidas', 'rolex', 'hot wheels', 'mattel', 'lego',
++  'cyberpunk', 'night city', 'arasaka', 'militech', 'kiroshi', 'blade runner', 'tyrell', 'akira', 'ghost in the shell',
++  'astra', 'stics', 'mirai',
++  // the sponsors whose OK is pending (DECISIONS.md, 2026-12-15): not on our neon until they say yes
++  'lumevina', 'luemvina', 'steveeeyyy', 'twitch', 'bite club',
++];
++// Not PG for a 13+ game, or not for a street sign of ours.
++const ADULT = ['beer', 'wine', 'liquor', 'brew', 'brewery', 'pub', 'tavern', 'saloon', 'cocktail', 'cocktails', 'tequila',
++  'mezcal', 'vodka', 'whiskey', 'cerveza', 'cantina', 'vape', 'vapes', 'smoke', 'smoke shop', 'tobacco', 'cigar', 'hookah',
++  'cbd', 'cannabis', 'weed', 'dispensary', '420', 'casino', 'poker', 'bet', 'bets', 'lotto', 'slots', 'adult', 'xxx',
++  'strip', 'nude', 'sexy', 'gun', 'guns', 'ammo', 'pawn'];
++const OURS = ['OC ULTRA', 'ROSSINI', 'TEMPESTA', 'FOLATA', 'VELA'];
++const words = (t) => ' ' + t.toLowerCase().replace(/[^a-z0-9áéíóúñü'&-]+/g, ' ') + ' ';
++const texts = [...new Set(CELLS.flatMap((c) => [c.text, c.sub].filter(Boolean)))];
++for (const t of texts) {
++  const w = words(t);
++  for (const bad of [...REAL, ...ADULT]) assert(!w.includes(' ' + bad + ' '), `"${t}" names "${bad}"`);
++  // readable Latin letters, digits and plain punctuation only: no imitation or gibberish scripts
++  assert(/^[A-Z0-9ÁÉÍÓÚÑÜ &·'.!-]+$/.test(t.trim()), `"${t}" has letters outside plain Latin capitals`);
++}
++const businesses = new Set(FASCIA.map((c) => c.text.split('  ·  ')[0].trim()).filter((t) => !OURS.some((o) => t.startsWith(o))));
++assert(businesses.size >= 20 && businesses.size <= 40, `about 20 to 30 invented names: ${businesses.size}`);
++for (const o of OURS) assert(texts.some((t) => t.includes(o)), `the game's own ${o} on a sign`);
++assert.equal(SIGN_TEXTS.length, new Set(SIGN_TEXTS).size);
++
++// ------------------------------------------------------------------------------------------------ the atlas
++const rects = CELLS.map((_, i) => {
++  const id = i < FASCIA.length ? FASCIA0 + i : i < FASCIA.length + BLADES.length ? BLADE0 + i - FASCIA.length : BOARD0 + i - FASCIA.length - BLADES.length;
++  return [id, cellRect(id)];
++});
++for (const [id, [x, y, w, h]] of rects) {
++  assert(x >= 0 && y >= 0 && x + w <= 1024 && y + h <= 1024, `cell ${id} off the 1024 atlas`);
++  assert.equal(artOf(id), CELLS[rects.findIndex((r) => r[0] === id)]);
++  for (const [other, [x2, y2, w2, h2]] of rects) if (other !== id) assert(x + w <= x2 || x2 + w2 <= x || y + h <= y2 || y2 + h2 <= y, `cells ${id} and ${other} overlap`);
++}
++assert(FASCIA.length <= 32 && BLADES.length <= 16 && BOARDS.length <= 8, 'the atlas rows hold 32 fascias, 16 blades, 8 boards');
++
++// ------------------------------------------------------------------------------------------------ the district
++const city = new District(), g = city.graph, mat = streetMaterial({ value: 0 }, { value: false });
++// the buildings of Vega & Vinnie's (the cantina) and the Diamond lot (the Lot 57 compound and its car park) keep their
++// own look: no neighbour's neon on them
++const lotBox = (() => { const l = LOT57_PLAN.lot; return [LOT57.x + l.x0, LOT57.z + l.z0, LOT57.x + l.x1, LOT57.z + l.z1]; })();
++const keep = { cantina: { ring: BAR_RING }, lot57: { compound: true }, 'lot57 car park': lotBox };
++// (Vega & Vinnie's: its U-shaped building's outline and 1 m round it; the street lamps on the public roads past its
++// car park may carry neon. The Lot 57 compound: 2 m in from its edges, as the neighbours' walls on the fence line may glow.)
++const inRing = (ring, x, z) => {
++  let odd = false, near = Infinity;
++  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
++    const [xi, zi] = ring[i], [xj, zj] = ring[j];
++    if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) odd = !odd;
++    const dx = xj - xi, dz = zj - zi, t = Math.max(0, Math.min(1, ((x - xi) * dx + (z - zi) * dz) / (dx * dx + dz * dz || 1)));
++    near = Math.min(near, Math.hypot(x - xi - t * dx, z - zi - t * dz));
++  }
++  return odd || near < 1;
++};
++const inside = (box, x, z, pad = -2) => box.ring ? inRing(box.ring, x, z)
++  : box.compound ? [[1, 1], [1, -1], [-1, 1], [-1, -1]].every(([u, v]) => inVenue(x - LOT57.x + 2 * u, z - LOT57.z + 2 * v))
++  : x > box[0] - pad && x < box[2] + pad && z > box[1] - pad && z < box[3] + pad;
++const placed = new Map(), kinds = { fascia: 0, blade: 0, board: 0, holo: 0 }, anims = new Set();
++let signs = 0, glints = 0, tiles = 0, tubes = 0, crowns = 0, curtain = 0, gates = 0, perTileMax = 0;
++for (const id of g.cells.keys()) {
++  const j = Math.round(id / 1000), i = id - 1000 * j;
++  const mesh = tile(g, i * TILE, j * TILE, mat, [], false, []);
++  tiles++;
++  const { neon, glints: gl } = mesh.userData;
++  signs += neon.length; glints += gl.length; perTileMax = Math.max(perTileMax, gl.length);
++  for (const s of neon) {
++    assert(s.cell >= 0 && s.cell < BOARD0 + BOARDS.length && artOf(s.cell), `sign cell ${s.cell}`);
++    assert([s.x, s.y, s.z, s.h, s.w, s.t].every(Number.isFinite) && s.w > 0.3 && s.t > 0.3 && s.w < 16, 'sign size');
++    const art = artOf(s.cell);
++    placed.set(art.text, (placed.get(art.text) ?? 0) + 1);
++    kinds[art.holo ? 'holo' : art.kind]++;
++    if (art.anim) anims.add(art.anim);
++    for (const [name, box] of Object.entries(keep)) assert(!inside(box, s.x, s.z), `a neon sign on ${name}'s own building at ${s.x.toFixed(1)}, ${s.z.toFixed(1)}`);
++    // an overhead gate (a two-faced board high over the lanes): 7.4 m clear under it at least
++    if (s.two && s.y > 8.5 && s.w > 6) { gates++; assert(s.y - s.t / 2 >= 7.4, 'gate clearance'); }
++  }
++  for (const s of gl) assert([s.x, s.z, s.width, s.reach].every(Number.isFinite) && s.width > 0 && s.reach > 0 && s.reach <= 30, 'streak');
++  const paving = mesh.geometry.attributes.paving, pos = mesh.geometry.attributes.position;
++  for (let v = 0; v < paving.count; v++) {
++    const code = paving.getX(v);
++    if (code < 1 || code > 6) continue;
++    if (code <= 2) tubes++; else if (code <= 5) crowns++; else curtain++;
++    if (code <= 5) for (const [name, box] of Object.entries(keep)) assert(!inside(box, pos.getX(v), pos.getZ(v)), `neon on ${name} at ${pos.getX(v).toFixed(1)}, ${pos.getZ(v).toFixed(1)}`);
++  }
++  mesh.geometry.dispose();
++}
++const names = [...placed.keys()].filter((t) => FASCIA.some((c) => c.text === t));
++assert(names.length >= 20, `distinct shop names placed: ${names.length}`);
++assert(Object.values(kinds).every((n) => n > 20), `every format placed: ${JSON.stringify(kinds)}`);
++assert(anims.has(1) && anims.has(2) && anims.has(3), 'a flicker, a blinking arrow and a scrolling strip placed');
++assert(gates >= 2, `overhead gates on the main corridors: ${gates}`);
++assert(tubes > 10000 && crowns > 500 && curtain > 1000, `tubes ${tubes}, crowns ${crowns}, curtain glass ${curtain} corners`);
++// The window's streaks share one mesh capped at 1024 quads: the busiest 5 x 5 window at the four spots stays under it.
++let windowMax = 0;
++for (const [x, z] of [[-7716, -12917], [-7891, -9390], [-5480, -8980], [-7418, -12851]]) {
++  city.stream(x, z, 25);
++  windowMax = Math.max(windowMax, [...city.glints.values()].reduce((n, l) => n + l.length, 0));
++}
++assert(windowMax <= 1024, `streaks in the busiest window ${windowMax}`);
++city.dispose();
++console.log('PASS names and district', { names: businesses.size, texts: texts.length, tiles, signs, glints, perTileMax, windowMax, kinds, gates, tubes, crowns, curtain });
++
++// ------------------------------------------------------------------------------------------------ the built game
++const game = process.argv.slice(2).find((a) => a.endsWith('.html')) ?? 'dist/top-speed-ultra.html';
++if (process.argv.includes('--node') || !existsSync(game)) {
++  console.log(process.argv.includes('--node') ? 'skipped the browser part (--node)' : `skipped the browser part: no ${game}`);
++  process.exit(0);
++}
++const { launch, close } = await import('../control/gfx/freeway-pass4/scripts/lib.mjs');
++const GRAPHICS = { ultra: { quality: 'ultra', style: 'standard', look: 'hd' }, retro: { quality: 'low', style: 'retro', look: 'ultra' } };
++const SPOT = { x: -7418, z: -12851, h: 0.27 };      // South Olive St off Lincoln: shops, signs and lamps both sides
++const browser = await launch();
++const report = {};
++try {
++  for (const g of ['ultra', 'retro']) {
++    // (Retro also runs with the OS's reduced motion: the flicker, the blink and the scroll stop)
++    const ctx = await browser.newContext({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 1, reducedMotion: g === 'retro' ? 'reduce' : 'no-preference' });
++    await ctx.addInitScript((s) => {
++      localStorage.setItem('tsu.settings', JSON.stringify(s));
++      localStorage.setItem('tsu.bench', JSON.stringify({ v: 1, quality: s.quality, scale: 1, target: 60, skipped: true, at: '2026-12-16', rounds: [] }));
++    }, { ...GRAPHICS[g], v: 6, qualityChosen: true, adaptive: false, start: 'Anaheim: Harbor Blvd', density: 'light', time: 'day', weather: 'clear', handling: 0.35 });
++    const page = await ctx.newPage(), errors = [];
++    page.setDefaultTimeout(1200000);
++    page.on('pageerror', (e) => errors.push(String(e)));
++    await page.goto(pathToFileURL(path.resolve(game)).href);
++    await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu'), null, { timeout: 1200000 });
++    await page.addStyleTag({ content: '.toasts{display:none!important} .overlay:has(.panel.paused){display:none!important}' });
++    await page.getByRole('radio', { name: /Free Drive/ }).click();
++    await page.getByRole('button', { name: 'Start run', exact: true }).click();
++    await page.waitForFunction(() => window.__game.inAnaheim && !window.__game.inAttract && !document.querySelector('.overlay.menu, .loadbar'), null, { timeout: 1200000, polling: 500 });
++    const frames = async (n) => { const f0 = await page.evaluate(() => window.__game.frames); await page.waitForFunction((t) => window.__game.frames >= t, f0 + n, { timeout: 1200000, polling: 250 }); };
++    const at = async (time, weather) => {
++      await page.evaluate(({ spot, time, weather }) => {
++        const g = window.__game;
++        g.setPaused(true);
++        if (g.settings.time !== time || g.settings.weather !== weather) window.__updateSettings({ time, weather });
++        g.env.set(time, weather, true); g.env.flushEnv();
++        const q = g.city.graph.locate(spot.x, spot.z, spot.h);
++        g.traffic.cars.length = 0;
++        g.placeCar(q.path, Math.max(2, q.s), q.path.laneOf(q.d), 0);
++        g.stream(25); g.setCam('chase');
++        g.setPaused(false); g.fastForward(1, {}, 0); g.setPaused(true); g.stream(25);
++      }, { spot: SPOT, time, weather });
++      await frames(4);
++      await page.evaluate(({ time, weather }) => { const g = window.__game; g.env.set(time, weather, true); g.env.flushEnv(); }, { time, weather });
++      await frames(4);
++      return page.evaluate(() => {
++        const g = window.__game, c = g.city, n = c.neon, l = c.look;
++        let signMeshes = 0, streakMeshes = 0;
++        g.scene.traverse((o) => { if (o.name === 'anaheim-neon-signs') signMeshes++; if (o.name === 'anaheim-wet-streaks') streakMeshes++; });
++        const mats = new Set(); c.group.traverse((o) => { if (o.isMesh) mats.add(o.material.uuid ?? o.material); });
++        return { dusk: l.dusk.value, wet: l.wet.value, envWet: g.env.wet, streak: n.streak.value, streaksDrawn: n.glints.visible, signs: n.count, signsDrawn: n.mesh.visible,
++          glints: n.glintCount, motion: l.motion.value, extras: l.extras.value, retro: l.retro.value, flat: n.flat.value,
++          atlas: n.atlas.image.width + 'x' + n.atlas.image.height, signMeshes, streakMeshes, materials: mats.size };
++      });
++    };
++    // the mean colour difference over the road ahead (the lower half of the frame) with the streaks on and off. The
++    // signs' scroll and the sky keep moving while the game is paused, so the "on" shot sits between two "off" shots and
++    // only the pixels that stayed put across them count.
++    const roadDiff = async () => {
++      const shot = async () => (await page.screenshot({ type: 'png', clip: { x: 0, y: 232, width: 960, height: 248 } }));
++      // (the game sets the streak mesh's visibility every frame, so the test hides its material instead)
++      const streaks = async (on) => { await page.evaluate((on) => { window.__game.city.neon.glints.material.visible = on; }, on); await frames(3); };
++      await streaks(false); const off = await shot();
++      await streaks(true); const on = await shot();
++      await streaks(false); const off2 = await shot();
++      await streaks(true);
++      return page.evaluate(async ([a, b, c]) => {
++        // (8 x 8 blocks: Ultra's film grain changes every pixel a little every frame; a streak shifts a whole block)
++        const img = async (u8) => {
++          const bmp = await createImageBitmap(new Blob([new Uint8Array(u8)], { type: 'image/png' })), cv = new OffscreenCanvas(bmp.width, bmp.height), x = cv.getContext('2d');
++          x.drawImage(bmp, 0, 0);
++          const p = x.getImageData(0, 0, bmp.width, bmp.height).data, W = bmp.width >> 3, H = bmp.height >> 3, out = new Float32Array(W * H * 3);
++          for (let y = 0; y < H * 8; y++) for (let x2 = 0; x2 < W * 8; x2++) for (let k = 0; k < 3; k++) out[((y >> 3) * W + (x2 >> 3)) * 3 + k] += p[(y * bmp.width + x2) * 4 + k] / 64;
++          return out;
++        };
++        const A = await img(a), B = await img(b), C = await img(c);
++        const d = (P, Q, i) => Math.abs(P[i] - Q[i]) + Math.abs(P[i + 1] - Q[i + 1]) + Math.abs(P[i + 2] - Q[i + 2]);
++        let sum = 0, lit = 0, n = 0, moving = 0;
++        for (let i = 0; i < A.length; i += 3) {
++          if (d(A, C, i) > 6) { moving++; continue; }
++          const k = d(A, B, i); n++; sum += k; if (k > 20) lit++;
++        }
++        return { mean: sum / Math.max(1, n), lit, moving, blocks: A.length / 3 };
++      }, [[...off], [...on], [...off2]]);
++    };
++    const r = report[g] = {};
++    r.day = await at('day', 'clear');
++    assert(r.day.dusk < 0.02 && r.day.streak === 0 && !r.day.streaksDrawn && r.day.wet === 0, `${g} day: plain paint, dry, no streaks ${JSON.stringify(r.day)}`);
++    assert(r.day.signs > 100 && r.day.signsDrawn && r.day.atlas === '1024x1024', `${g} day: the signs on the one atlas ${JSON.stringify(r.day)}`);
++    assert(r.day.signMeshes === 1 && r.day.streakMeshes === 1, `${g}: one sign mesh and one streak mesh ${JSON.stringify(r.day)}`);
++    r.dayDiff = await roadDiff();
++    assert(r.dayDiff.mean < 1.5 && r.dayDiff.lit === 0, `${g} day: no streaks on the road ${JSON.stringify(r.dayDiff)}`);
++    r.sunset = await at('sunset', 'clear');
++    assert(r.sunset.dusk > 0.4 && r.sunset.dusk < 0.8 && r.sunset.streak > 0.1 && r.sunset.streak < r.sunset.dusk, `${g} sunset: the neon comes on ${JSON.stringify(r.sunset)}`);
++    r.night = await at('night', 'clear');
++    assert(r.night.dusk > 0.98 && Math.abs(r.night.wet - 0.85) < 0.02 && Math.abs(r.night.streak - 0.85) < 0.02 && r.night.streaksDrawn, `${g} night: freshly wet, streaks on ${JSON.stringify(r.night)}`);
++    r.nightDiff = await roadDiff();
++    assert(r.nightDiff.mean > 2 && r.nightDiff.lit > 40, `${g} night: the streaks colour the road ${JSON.stringify(r.nightDiff)}`);
++    r.rainNight = await at('night', 'rain');
++    assert(r.rainNight.envWet > 0.5 && Math.abs(r.rainNight.wet - Math.max(0.85, r.rainNight.envWet)) < 1e-6 && r.rainNight.streak <= 1.0001,
++      `${g} rain by night: the larger of the two, never the sum ${JSON.stringify(r.rainNight)}`);
++    r.rainDay = await at('day', 'rain');
++    assert(r.rainDay.wet > 0.5 && r.rainDay.streak === 0 && !r.rainDay.streaksDrawn, `${g} rain by day: wet, no streaks ${JSON.stringify(r.rainDay)}`);
++    if (g === 'ultra') {
++      assert(r.night.motion === 1 && r.night.extras === true && r.night.retro === 0 && r.night.flat === 0, `ultra: motion, extras, not retro ${JSON.stringify(r.night)}`);
++      // the frame governor steps down: crowns, beacons, streaks and flicker go first
++      await at('night', 'clear');
++      const down = await page.evaluate(async () => {
++        const g = window.__game, saved = g.gov.level;
++        g.gov.level = 1;
++        const f0 = g.frames; while (g.frames < f0 + 3) await new Promise((r) => setTimeout(r, 100));
++        const l = g.city.look, out = { extras: l.extras.value, motion: l.motion.value, streaksDrawn: g.city.neon.glints.visible };
++        g.gov.level = saved;
++        return out;
++      });
++      r.governor = down;
++      assert(down.extras === false && down.motion === 0 && down.streaksDrawn === false, `governor step-down drops the extras ${JSON.stringify(down)}`);
++    } else {
++      assert(r.night.retro === 1 && r.night.flat === 1, `retro: the flat look ${JSON.stringify(r.night)}`);
++      assert(r.night.motion === 0, `reduced motion: no flicker, blink or scroll ${JSON.stringify(r.night)}`);
++    }
++    assert.deepEqual(errors, [], `${g} page errors`);
++    await ctx.close();
++  }
++} finally {
++  await close();
++}
++console.log('PASS in the game', JSON.stringify(report));
+-- 
+2.43.0
+

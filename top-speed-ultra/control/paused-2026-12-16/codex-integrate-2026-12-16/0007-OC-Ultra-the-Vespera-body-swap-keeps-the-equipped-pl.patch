@@ -1,0 +1,56 @@
+From 8ec534c701fb5fe964e55ee4fe679d994de0ded0 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 01:43:08 +0000
+Subject: [PATCH 07/27] OC Ultra: the Vespera body swap keeps the equipped
+ plate and Pacific Tide
+
+Review should-fix on #49/#51. replaceExterior hid every child except the
+contact shadow and 'parked-trim', but #49 names its meshes 'ultra-plate' and
+'pacific-tide', so trim fitted before the swap vanished with oc_vespera on. Both
+names are kept now, whatever order the lot fits trim and body in.
+
+ultra-garage.mjs checks which children stay visible.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0192s8Y6Rpx81cfM22doBd7V
+---
+ top-speed-ultra/src/ultra/atelier.ts   | 5 ++++-
+ top-speed-ultra/tests/ultra-garage.mjs | 8 ++++++++
+ 2 files changed, 12 insertions(+), 1 deletion(-)
+
+diff --git a/top-speed-ultra/src/ultra/atelier.ts b/top-speed-ultra/src/ultra/atelier.ts
+index 3c501ebf8..f5e171298 100644
+--- a/top-speed-ultra/src/ultra/atelier.ts
++++ b/top-speed-ultra/src/ultra/atelier.ts
+@@ -33,8 +33,11 @@ registerUltra('garage');
+ 
+ // Keep the donor's contact patch stationary. The root owns the transform and
+ // the collision shape. Showroom G-buffer and body resources belong to its stage.
++// The equipped plate and Pacific Tide (finish.ts parkedTrim names them) stay on the car too: whichever order the lot
++// fits trim and body in, the Vespera never hides kit the player owns (review 2026-12-16).
++const KEEP=new Set(['contact-shadow','parked-trim','ultra-plate','pacific-tide']);
+ export function replaceExterior(g:T.Group,next:T.Group){
+-  for(const o of g.children)if(o.name!=='contact-shadow'&&o.name!=='parked-trim')o.visible=false;
++  for(const o of g.children)if(!KEEP.has(o.name))o.visible=false;
+   g.add(next);
+ }
+ export function parkedBody(g:T.Group,id:CarId,q:Quality,earned=true){
+diff --git a/top-speed-ultra/tests/ultra-garage.mjs b/top-speed-ultra/tests/ultra-garage.mjs
+index d956f53f3..f0ff5ee64 100644
+--- a/top-speed-ultra/tests/ultra-garage.mjs
++++ b/top-speed-ultra/tests/ultra-garage.mjs
+@@ -231,3 +231,11 @@ test('Vite public and iOS flags eliminate the private collection code, owner bui
+     envKeys.forEach((k,i)=>{if(original[i]===undefined)delete process.env[k];else process.env[k]=original[i];});
+   }
+ });
++
++test('the Vespera body swap hides the donor body, never the equipped plate or Pacific Tide',()=>{
++  const g=new M.Group(),names=['paint','plate','ultra-plate','pacific-tide','contact-shadow','parked-trim'];
++  for(const name of names){const o=new M.Group();o.name=name;g.add(o);}
++  M.replaceExterior(g,new M.Group());
++  const shown=Object.fromEntries(names.map(n=>[n,g.getObjectByName(n).visible]));
++  assert.deepEqual(shown,{paint:false,plate:false,'ultra-plate':true,'pacific-tide':true,'contact-shadow':true,'parked-trim':true});
++});
+-- 
+2.43.0
+

@@ -1,0 +1,116 @@
+From e6b5c0dd929588a1b118c63efe0fde31c1a7fd2d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 01:43:08 +0000
+Subject: [PATCH 04/27] OC Ultra: closed-checkout builds refuse paid products
+ in the test wallet too
+
+Review should-fix on #49 (defense in depth). The panel hides real-money products
+where checkout is closed, but the local no-charge wallet could still grant a
+paid product's gems if called. Context gains preview (set by the client wallet
+only: the public web preview, or the iPhone app without the cloud wallet) and
+rules.purchase refuses it unless the settlement is server-verified. Synced to
+server/_shared/rules.ts with npm run store:sync; store:check passes.
+
+ultra-ledger.mjs: pack and starter refused, a verified settlement and earned-gem
+spends still pass.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0192s8Y6Rpx81cfM22doBd7V
+---
+ .../server/supabase/functions/_shared/rules.ts        |  6 ++++++
+ top-speed-ultra/src/ultra/rules.ts                    |  6 ++++++
+ top-speed-ultra/src/ultra/wallet.ts                   |  3 ++-
+ top-speed-ultra/tests/ultra-ledger.mjs                | 11 +++++++++++
+ 4 files changed, 25 insertions(+), 1 deletion(-)
+
+diff --git a/top-speed-ultra/server/supabase/functions/_shared/rules.ts b/top-speed-ultra/server/supabase/functions/_shared/rules.ts
+index de0eb3e9b..c21ae7dc7 100644
+--- a/top-speed-ultra/server/supabase/functions/_shared/rules.ts
++++ b/top-speed-ultra/server/supabase/functions/_shared/rules.ts
+@@ -13,6 +13,9 @@ export type Activity = Goal | 'daily' | 'solo' | 'crew' | 'tutorial' | 'career'
+ export type Context = {
+   now: number; age: number; country: string; wardrobe: boolean; garage: boolean; crew?: boolean;
+   sandbox?: boolean; verified?: boolean; signedIn?: boolean;
++  // A build whose checkout is closed (the public web preview, the iPhone app without the sandbox cloud wallet). The
++  // client wallet sets it; the server never does.
++  preview?: boolean;
+   random?: (max: number) => number; purchaseAt?: number; expiresAt?: number;
+   off?: ('checkout' | 'projects' | 'pass' | 'cases' | 'rewards' | 'social')[];
+ };
+@@ -415,6 +418,9 @@ function sandboxMonth(now:number) {
+ }
+ function purchase(s:Ledger,product:Product,ctx:Context,id:string){
+   check(ctx.verified || ctx.sandbox,'Unverified transaction');
++  // The panel hides real-money products where checkout is closed; refuse them here as well, so no call path can
++  // grant a paid product's gems in such a build, even in the no-charge test wallet (review 2026-12-16).
++  check(ctx.verified || !ctx.preview,'Checkout is closed in this build');
+   // Only the server's verified settlement of an already approved order may
+   // outlive the offer. New orders still go through the eligibility review.
+   check(ctx.verified || (ctx.age>=13 && US_ONLY.includes(ctx.country) && !ctx.off?.includes('checkout')),'Checkout unavailable');
+diff --git a/top-speed-ultra/src/ultra/rules.ts b/top-speed-ultra/src/ultra/rules.ts
+index de0eb3e9b..c21ae7dc7 100644
+--- a/top-speed-ultra/src/ultra/rules.ts
++++ b/top-speed-ultra/src/ultra/rules.ts
+@@ -13,6 +13,9 @@ export type Activity = Goal | 'daily' | 'solo' | 'crew' | 'tutorial' | 'career'
+ export type Context = {
+   now: number; age: number; country: string; wardrobe: boolean; garage: boolean; crew?: boolean;
+   sandbox?: boolean; verified?: boolean; signedIn?: boolean;
++  // A build whose checkout is closed (the public web preview, the iPhone app without the sandbox cloud wallet). The
++  // client wallet sets it; the server never does.
++  preview?: boolean;
+   random?: (max: number) => number; purchaseAt?: number; expiresAt?: number;
+   off?: ('checkout' | 'projects' | 'pass' | 'cases' | 'rewards' | 'social')[];
+ };
+@@ -415,6 +418,9 @@ function sandboxMonth(now:number) {
+ }
+ function purchase(s:Ledger,product:Product,ctx:Context,id:string){
+   check(ctx.verified || ctx.sandbox,'Unverified transaction');
++  // The panel hides real-money products where checkout is closed; refuse them here as well, so no call path can
++  // grant a paid product's gems in such a build, even in the no-charge test wallet (review 2026-12-16).
++  check(ctx.verified || !ctx.preview,'Checkout is closed in this build');
+   // Only the server's verified settlement of an already approved order may
+   // outlive the offer. New orders still go through the eligibility review.
+   check(ctx.verified || (ctx.age>=13 && US_ONLY.includes(ctx.country) && !ctx.off?.includes('checkout')),'Checkout unavailable');
+diff --git a/top-speed-ultra/src/ultra/wallet.ts b/top-speed-ultra/src/ultra/wallet.ts
+index 2a075df23..75560d8ac 100644
+--- a/top-speed-ultra/src/ultra/wallet.ts
++++ b/top-speed-ultra/src/ultra/wallet.ts
+@@ -3,6 +3,7 @@
+ import {current,ageState,answerAge} from '../store/account';
+ import {onStoreChange,shortId,load} from '../store/bus';
+ import {CONFIG} from '../store/config';
++import {IOS_APP} from '../platform';
+ import {LOCAL_ULTRA,installUltra,refreshUltra,hasUltra} from './bridge';
+ import {ITEMS,fresh,transact,calendar,clubActive,type Activity,type Context,type Intent,type Ledger} from './rules';
+ import {authority} from './authority';
+@@ -28,7 +29,7 @@ function key(){return LOCAL_ULTRA+(identity()?'.'+identity():'');}
+ export function context():Context {
+   const client=authority();
+   return {now:Date.now(),...eligibility(),wardrobe:hasUltra('wardrobe'),garage:hasUltra('garage'),crew:hasUltra('crew'),
+-    signedIn:!!identity(),sandbox:!CONFIG.live&&!client,...client?.policy()};
++    signedIn:!!identity(),sandbox:!CONFIG.live&&!client,preview:!client&&(CONFIG.preview||IOS_APP),...client?.policy()};
+ }
+ let value=fresh(Date.now()), generation=0, partition='', pending=false, fault='';
+ export const wallet=()=>value;
+diff --git a/top-speed-ultra/tests/ultra-ledger.mjs b/top-speed-ultra/tests/ultra-ledger.mjs
+index c16623a68..388eea656 100644
+--- a/top-speed-ultra/tests/ultra-ledger.mjs
++++ b/top-speed-ultra/tests/ultra-ledger.mjs
+@@ -515,3 +515,14 @@ test('previous cases keep the original eligible subset after a pool expands',()=
+   s.cases[0].pool.common=['aurora_wrap'];
+   assert.throws(()=>quote(s),/Invalid case pool/);
+ });
++
++// Defense in depth (review 2026-12-16): where the panel hides checkout (the public web preview, the iPhone app without
++// the sandbox cloud wallet), the no-charge test wallet refuses real-money products too. Earned gems still spend, and a
++// server-verified Apple settlement is never refused by the client flag.
++test('Closed-checkout builds refuse paid products in the test wallet, never gem spends or verified settlements',()=>{
++  const closed={...context,preview:true};
++  assert.throws(()=>pay(start(),'gem_pack_100',closed),/Checkout is closed/);
++  assert.throws(()=>pay(start(),'starter',closed),/Checkout is closed/);
++  assert.equal(pay(start(),'gem_pack_100',{...closed,sandbox:false,verified:true}).gems>0,true);
++  assert.ok(buy(funded(1000),'custom_plate',closed).owned.includes('custom_plate'));
++});
+-- 
+2.43.0
+

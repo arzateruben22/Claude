@@ -89,7 +89,8 @@ for(const [name,x,z] of positions){
         assert(a.paving.getX(v)!==-32768,'stadium truncated');
         if (k<index.count-trim) assert(a.position.getY(v)<0.1,'missing elevated road face');
         else {
-          assert.equal(a.paving.getX(v),0,'decorative LOD contains paving');
+          // glazing only: 0, or 7 for the futuristic district's tagged glazing (never road or walk paving)
+          assert([0,7].includes(a.paving.getX(v)),'decorative LOD contains paving');
           assert(a.position.getY(v)>=-0.12 && a.position.getY(v)<100,'detail outside building envelope');
         }
       }
@@ -98,8 +99,9 @@ for(const [name,x,z] of positions){
     assert(a.paving.count===a.position.count && a.paving.itemSize===2);
     // Screen-space frames use the spare coordinate on architectural glass.
     // A wrapped span would be mistaken for ordinary construction or a kerb.
+    // (7: the futuristic district's tagged glazing; y below zero with x zero: a venue's dry ground, not glass)
     for(let i=0;i<a.paving.count;i++){
-      if(a.paving.getX(i)!==0 || !a.paving.getY(i)) continue;
+      if((a.paving.getX(i)!==0 && a.paving.getX(i)!==7) || a.paving.getY(i)<=0) continue;
       const u=a.paving.getY(i)/1024;
       assert(Number.isInteger(u)&&u>=1&&u<=30);
       assert(a.position.getY(i)>0);

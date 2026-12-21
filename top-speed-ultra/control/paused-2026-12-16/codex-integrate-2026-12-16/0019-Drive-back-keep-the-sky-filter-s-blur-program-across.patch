@@ -1,0 +1,40 @@
+From 4d67f23855962bd86e9db1b0b4f1a58898ee2997 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 02:24:39 +0000
+Subject: [PATCH 19/27] Drive back: keep the sky filter's blur program across
+ the walk
+
+parkSky disposed the PMREM generator to reclaim its 6 MiB scratch target,
+which also dropped the blur program, linked again in the first driving
+frame back (13 to 22 ms on the suite's software GPU). Free only the scratch
+target; three remakes its storage at the next sky rebuild.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0192s8Y6Rpx81cfM22doBd7V
+---
+ top-speed-ultra/src/game/env/Environment.ts | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/top-speed-ultra/src/game/env/Environment.ts b/top-speed-ultra/src/game/env/Environment.ts
+index dd5d591f9..fda0acba1 100644
+--- a/top-speed-ultra/src/game/env/Environment.ts
++++ b/top-speed-ultra/src/game/env/Environment.ts
+@@ -503,7 +503,14 @@ export class Environment {
+   parkSky() {
+     this.scene.environment = null;
+     this.envRT?.dispose(); this.envRT = null; this.envTex = null;
+-    this.pm?.dispose(); this.pm = null;
++    // Free the filter's 6 MiB scratch target but keep the generator itself.
++    // Disposing it took the blur program too, linked again inside the first
++    // driving frame back (13 to 22 ms on the suite's software GPU; a phone's
++    // shader compiler is no quicker). Three remakes a disposed target's
++    // storage at its next use. (r160 keeps the target in a private field.)
++    const scratch = (this.pm as unknown as { _pingPongRenderTarget?: THREE.WebGLRenderTarget | null } | null)?._pingPongRenderTarget;
++    if (scratch) scratch.dispose();
++    else { this.pm?.dispose(); this.pm = null; }
+   }
+ 
+   // the sun's shadow map after a lost context: its target is let go (dropped, as in restore) so the renderer makes and
+-- 
+2.43.0
+

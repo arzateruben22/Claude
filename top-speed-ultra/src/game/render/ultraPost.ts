@@ -46,13 +46,13 @@ export function configureOcclusion(ao: GTAOPass, renderer: THREE.WebGLRenderer) 
 export function addUltraGrade(out: OutputPass, size: THREE.Vector2) {
   const grade = {
     resolution: { value: size.clone() }, time: { value: 0 },
-    aberration: { value: 1.5 }, grain: { value: 0.012 }, vignette: { value: 0.32 },
+    aberration: { value: 1.5 }, grain: { value: 0.012 }, vignette: { value: 0.32 }, cityGrade: { value: 0 },
   };
   Object.assign(out.uniforms, grade);
   out.material.fragmentShader = out.material.fragmentShader
     .replace('void main() {', `
       uniform vec2 resolution;
-      uniform float time, aberration, grain, vignette;
+      uniform float time, aberration, grain, vignette, cityGrade;
       float grainHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       void main() {`)
     .replace('// tone mapping', `
@@ -63,6 +63,15 @@ export function addUltraGrade(out: OutputPass, size: THREE.Vector2) {
       float n = grainHash(gl_FragCoord.xy + vec2(fract(time * 7.31) * 977.0, fract(time * 3.17) * 613.0)) * 2.0 - 1.0;
       col *= 1.0 + n * grain * 4.0;
       col *= 1.0 - vignette * smoothstep(0.25, 1.1, r2);
+      // (Anaheim neon pass 2) the district's night grade, zero anywhere else: teal shadows, amber and magenta
+      // highlights, a hair of black lift and a mild S-curve, in linear HDR before the tone map
+      if (cityGrade > 0.0) {
+        float gl = dot(col, vec3(0.2126, 0.7152, 0.0722));
+        vec3 toned = col * mix(vec3(0.80, 1.04, 1.16), vec3(1.10, 0.97, 0.94), smoothstep(0.02, 0.6, gl));
+        toned = toned * (1.0 + 0.22 * smoothstep(0.03, 0.5, gl)) + vec3(0.004, 0.006, 0.010);
+        toned = mix(vec3(dot(toned, vec3(0.2126, 0.7152, 0.0722))), toned, 1.14);
+        col = mix(col, max(toned, 0.0), cityGrade);
+      }
       gl_FragColor.rgb = col;
       // tone mapping`);
   return grade;

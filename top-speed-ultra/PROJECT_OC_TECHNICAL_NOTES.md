@@ -584,6 +584,18 @@ For the first 100 to 300 m a ramp's centreline runs inside the freeway's pavemen
     120 m/s reads as a rear-end (100 % of the closing speed along the nose at every offset up to 1.6 m) rather than
     a sideways rub, and ends a Speed Survival run. `collide()` fills a preallocated buffer and returns a count; a car
     below the player's altitude (a hop) is skipped.
+  - Past 80 mph (2026-12-20, `LINE` and `FULL` in `Physics.ts`; all of it fades in from 36 to 50 m/s, is zero below,
+    scales with the profile's assist and is off in Simulation). Full lock is the wheel angle of the steady turn that
+    uses `FULL.share` of the car's own lateral grip at that speed (`fastLock()`: axle loads with downforce, load
+    sensitivity, the weaker axle, the ESC's sideways bleed, capped at `FULL.cap` g). The ESC's yaw target there is
+    `(wheel angle / full lock) · g / v`. With the stick near centre the line assist adds a wheel angle that follows
+    the road's curvature (`roadK`, up to `LINE.road` g) and closes the angle between the car's course and the road
+    (`LINE.tau`, up to `LINE.g` g); it fades with the stick (against the stick `LINE.s0` to `LINE.s1`; with the stick linearly to zero at full stick
+    and capped at `LINE.same` of full lock, so the wheel angle never falls as the stick rises), with a large heading
+    error and with the handbrake, and
+    the autopilot switches it off (`Controls.noLine`). `node tests/max-heat-bench.mjs --check` (Node, 20 s) holds
+    the bounds; `tests/max-heat.mjs` runs the same scenarios, the chase camera and a Heat 5 run in the game;
+    `control/physics/max-heat-2026-12-20/README.md` has the reasoning and numbers.
   - The dynamics harness: `node tests/dynamics.mjs` (about 15 s, no browser) bundles the physics with esbuild and
     writes `tests/out/dynamics-report.md`: the control table against the parent commit, brakes/TC, the drift
     scenarios, the stability runs, the swept contact and the 120/240 Hz comparison. It exits non-zero on a failed

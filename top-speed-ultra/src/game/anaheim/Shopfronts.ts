@@ -49,11 +49,17 @@ export function paintStores(c:CanvasRenderingContext2D) {
   c.restore();
 }
 
-export function storefront(out:Banner[],x:number,z:number,nx:number,nz:number,span:number,h:number,seed:number) {
-  if(span<2.2 || h<4.25) return;
+// The shop's name board: centred on the facade, `half` either side of it, from `bottom` to `top` (null: no board).
+export function fascia(span:number,h:number) {
+  if(span<2.2 || h<4.25) return null;
   const width=Math.min(10.4,span*1.65), bottom=3.13;
+  return {width,half:width/2,bottom,top:Math.min(h-.14,bottom+width*.198)};
+}
+export function storefront(out:Banner[],x:number,z:number,nx:number,nz:number,span:number,h:number,seed:number) {
+  const f=fascia(span,h);
+  if(!f) return;
   out.push({x,z,h:Math.atan2(nx,nz),ballpark:false,shop:{
-    index:seed%4,pane:Math.min(7.2,span*1.65),width,bottom,top:Math.min(h-.14,bottom+width*.198)
+    index:seed%4,pane:Math.min(7.2,span*1.65),width:f.width,bottom:f.bottom,top:f.top
   }});
 }
 

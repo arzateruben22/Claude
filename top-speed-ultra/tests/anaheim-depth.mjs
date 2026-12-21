@@ -55,7 +55,7 @@ for(const lot of graph.data.buildings) {
   for(let i=0;i<b.trim.length;i+=6) {
     const a=b.trim[i], c=b.trim[i+1], d=b.trim[i+2], p=b.pos;
     assert(!core.has(a) && !core.has(c) && !core.has(d));
-    assert.equal(b.paving[a*2],0);
+    assert([0,7].includes(b.paving[a*2]));  // glazing (7: the futuristic district's tagged glazing)
     const width=Math.hypot(p[c*3]-p[a*3],p[c*3+2]-p[a*3+2]);
     const run=Math.hypot(p[d*3]-p[c*3],p[d*3+2]-p[c*3+2]);
     const rise=p[d*3+1]-p[c*3+1];

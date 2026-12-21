@@ -1,0 +1,77 @@
+From 3ab996837f23dbe8631e664659bbbfd03dd66538 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 02:32:27 +0000
+Subject: [PATCH 22/27] Tests: three CPU fixtures catch up with the merged
+ build
+
+drive-retirement bundles Game's import graph, which reaches the wardrobe's
+.glb headwear since #50 (loader added). venue-batches reads the store's
+build settings through import.meta.env since the Round 8 cloud wallet
+(defined empty, as the other CPU bundles do). onfoot-walkers builds Crowd
+with Object.create, which skipped the clip layer the on-foot social pass
+added (already failing on claude/pursuit-one); it gets a real ClipLayer.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0192s8Y6Rpx81cfM22doBd7V
+---
+ top-speed-ultra/tests/drive-retirement.mjs | 2 +-
+ top-speed-ultra/tests/onfoot-walkers.mjs   | 4 +++-
+ top-speed-ultra/tests/venue-batches.mjs    | 1 +
+ 3 files changed, 5 insertions(+), 2 deletions(-)
+
+diff --git a/top-speed-ultra/tests/drive-retirement.mjs b/top-speed-ultra/tests/drive-retirement.mjs
+index e36c0fdec..7d3f8a62e 100644
+--- a/top-speed-ultra/tests/drive-retirement.mjs
++++ b/top-speed-ultra/tests/drive-retirement.mjs
+@@ -6,7 +6,7 @@ import { build } from 'esbuild';
+ const result = await build({
+   stdin: { contents: "export {Game} from './src/game/Game.ts'; export * as T from 'three';", resolveDir: process.cwd() },
+   format: 'esm', bundle: true, write: false, platform: 'node', define: { 'import.meta.env': '{}' },
+-  loader: { '.webp': 'empty', '.m4a': 'empty', '.html': 'empty', '.css': 'empty' },
++  loader: { '.webp': 'empty', '.m4a': 'empty', '.html': 'empty', '.css': 'empty', '.glb': 'empty' },   // (the wardrobe's headwear, #50)
+ });
+ const { Game, T } = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].contents).toString('base64'));
+ const disposed = [];
+diff --git a/top-speed-ultra/tests/onfoot-walkers.mjs b/top-speed-ultra/tests/onfoot-walkers.mjs
+index b3d7b1986..f259da80f 100644
+--- a/top-speed-ultra/tests/onfoot-walkers.mjs
++++ b/top-speed-ultra/tests/onfoot-walkers.mjs
+@@ -12,13 +12,14 @@ await build({
+     export { makeSkeleton } from './src/onfoot/people/skeleton';
+     export { Animator } from './src/onfoot/people/anim';
+     export { Crowd } from './src/onfoot/lot57/npcs';
++    export { ClipLayer } from './src/onfoot/engine/sim/clips';
+     export { castPerson, CROWD_CAST } from './src/onfoot/cast';
+     export { LOOKS } from './src/onfoot/blocky/spec';
+     export { blockyRig, layout } from './src/onfoot/blocky/figure';
+   `, resolveDir: root },
+   format: 'esm', platform: 'node', bundle: true, outfile: out, loader: { '.glb': 'dataurl', '.webp': 'empty' },
+ });
+-const { Group, Vector3, makeSkeleton, Animator, Crowd, castPerson, CROWD_CAST, LOOKS, blockyRig, layout } = await import(pathToFileURL(out).href);
++const { Group, Vector3, makeSkeleton, Animator, Crowd, ClipLayer, castPerson, CROWD_CAST, LOOKS, blockyRig, layout } = await import(pathToFileURL(out).href);
+ 
+ function sample(id, fps, dist, ultra, rep, walk) {
+   const look = LOOKS[id], dims = layout(look), rig = blockyRig(look, dims);
+@@ -33,6 +34,7 @@ function sample(id, fps, dist, ultra, rep, walk) {
+     look: null, lv: new Vector3(), lookAge: 0 };
+   const crowd = Object.assign(Object.create(Crowd.prototype), {
+     npcs: [n], walkers: [n], groups: [], prof: {}, simT: 0, frameN: 0, ultra, target: 0,
++    clips: new ClipLayer(),   // (the party and greeting overlays since the on-foot social pass; none playing here)
+   });
+   const feet = ['footL', 'footR'].map(name => sk.skeleton.getBoneByName(name));
+   const v = new Vector3(), prev = [null, null];
+diff --git a/top-speed-ultra/tests/venue-batches.mjs b/top-speed-ultra/tests/venue-batches.mjs
+index 3a202446c..b2f6f7bdb 100644
+--- a/top-speed-ultra/tests/venue-batches.mjs
++++ b/top-speed-ultra/tests/venue-batches.mjs
+@@ -18,6 +18,7 @@ const { outputFiles } = await build({
+     export { LotFolk } from './src/onfoot/venues/sportsbar/lotfolk';
+     export { cullFarStreets } from './src/onfoot/venues/sportsbar/street-culling';
+   ` }, write: false, bundle: true, format: 'esm', platform: 'node', loader: { '.glb': 'dataurl', '.webp': 'dataurl' },
++  define: { 'import.meta.env': '{}' },   // (the store's build settings, read since the Round 8 cloud wallet)
+ });
+ const { T, Kit, buildVenue, buildTrees, buildLot, buildStreets, packVenueBatch, trimVenueBatch, venueInstances, barStreets, loadSite, cullFarStreets, LotFolk, BarToon } =
+   await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'));
+-- 
+2.43.0
+
