@@ -1640,6 +1640,12 @@ Owner: "ChatGPT finished its recent task - analyze and asses the next prompt to 
 - The owner's words: "Also let's make the 3rd game - cops and robbers and make it super easy and fast paced and fun to play".
 - Session's reading: a third mode beside Free Drive and Pursuit. Solo against computer drivers first (multiplayer is roadmap only; no claim it exists). Design brief first, then the build.
 
+### 2026-12-21 ~1:55 PM PT: Cops and Robbers, go; on-foot bonus loot at Diamond Boulevard
+
+- The owner's words: "Go with ur suggestion of all 3 and make it where you have to step off on foot as well too or have a bonus loot etc inside diamond boulevard".
+- Decisions: the name stays "Cops & Robbers"; credits 40 for a win and 20 for a loss; a round is 90 seconds. Added: a bonus loot inside Diamond Boulevard that the player collects on foot (park, get out, grab it, get back in), with no loading screen.
+- Brief: `owner-refs/briefs/cops-and-robbers-2026-12-21.md` (the on-foot section added the same day).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

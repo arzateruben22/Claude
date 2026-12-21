@@ -121,3 +121,17 @@ Corrections to the proposals, from reading the code:
 | 3 Rob or Chase, adaptive | 6 | 8 | 8 | 5 | 6 | 4 | 37 |
 
 Proposal 1 won because it has one rule, one bot and one symmetric state machine. That fits `LocalTraffic`'s single target and a one-day build, and a person can later take the bot's seat. Proposal 2 needs a per-car target refactor, up to 4 patrol cars, 14 hand-placed spots and two bots. Proposal 3 changes the `Mode` union and leans on in-drive Pursuit starts that are still queued. Grafted in: the cash drop (2), and the lot rule, re-entry, mercy and the no-online string scan (3).
+
+## Owner's answers and addition (2026-12-21 ~1:55 PM PT)
+
+The owner's words: "Go with ur suggestion of all 3 and make it where you have to step off on foot as well too or have a bonus loot etc inside diamond boulevard". So: the name "Cops & Robbers", 40/20 credits and 90 seconds are settled.
+
+### The Diamond Boulevard stash (on foot)
+
+- Once a round, a bonus stash is marked inside Diamond Boulevard (a gold beacon over the venue and a HUD chevron "STASH · Diamond Blvd"). It is optional and worth much more than a cash drop: +$500.
+- Only the bag holder (the Robber) can take it. They drive into the lot (drivable since the wall fix, `src/game/anaheim/LotSurface.ts`), park, get out with the existing Park and Get out flow, walk to the stash a short way inside (10 to 15 m from the door, about 15 to 20 seconds on foot there and back), touch it, walk back and Drive on. No loading screen, fade or pause at any step (the one-drive rule; `tests/anaheim-park.mjs` and `tests/transitions.mjs` must cover it).
+- Risk: while the Robber is out of the car the per-second cash stops, and the computer Cop drives to the lot entrance. If the Cop waits at the entrance for 5 seconds while the Robber is on foot, the Cop takes the bag (+$100, roles flip) and the Robber comes back to an ordinary chase. The clock keeps running, and collecting the stash adds 15 seconds to it once, so the detour never ends a round on foot.
+- When the player is the Cop and the computer holds the bag, the computer never goes on foot; the stash simply stays unclaimed (keeps the bot simple). The player-as-Cop may not collect it.
+- This replaces the earlier lot rule for the Diamond Boulevard lot only ("3 s on a venue road hands the bag over"): the Robber may be in that lot. The rule stays for Vega & Vinnie's.
+- The arena must contain the Diamond Boulevard lot: centre the 400 m ring so both the start streets and the lot are inside, or use a 500 m ring; say which in the progress log.
+- Build it as step 7, after the driving round is complete and tested, so the driving game ships even if the on-foot part needs another pass. Tests: a headless round that parks, gets out, takes the stash, gets back in and finishes with +$500 and +15 s once; the Cop-at-the-entrance handover; no stash for the Cop; no loading or fade frames; walking-page memory and frame-time budgets unchanged.
