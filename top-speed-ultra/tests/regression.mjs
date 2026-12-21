@@ -1404,7 +1404,7 @@ await group('boot', async (use) => {
       const FOV = await game(page, () => window.__game.api.FOV_DEFAULT ?? null);
       expect(FOV === 13, `FOV_DEFAULT is ${FOV}`);
       expect(fresh.first.fov === FOV, `a new device starts at ${fresh.first.fov}`);
-      expect(old0.first.fov === FOV && old0.first.savedFov === FOV && old0.first.savedV === 7 && old0.again.fov === FOV, `an old 0 saved before: ${JSON.stringify(old0)}`);
+      expect(old0.first.fov === FOV && old0.first.savedFov === FOV && old0.first.savedV === 8 && old0.again.fov === FOV, `an old 0 saved before: ${JSON.stringify(old0)}`);
       expect(old5.first.fov === FOV && old5.again.fov === FOV, `+5 saved before: ${JSON.stringify(old5)}`);
       expect(mine0.first.fov === FOV && mine0.again.fov === FOV, `0 saved at version 2: ${JSON.stringify(mine0)}`);
       await page.getByRole('button', { name: 'Settings', exact: true }).click();
@@ -1449,7 +1449,7 @@ await group('boot', async (use) => {
       const oldMineLow = await boot({ ...base, quality: 'low', qualityChosen: true });            // ...standard Low, theirs
       const isRetro = (x) => x.q === 'low' && x.style === 'retro' && x.retro && x.label === 'Retro · Low';
       expect(isRetro(fresh.first) && !fresh.first.chosen && isRetro(fresh.again), `a new device: ${JSON.stringify(fresh)}`);
-      expect(isRetro(oldHigh.first) && oldHigh.first.saved?.q === 'low' && oldHigh.first.saved?.style === 'retro' && oldHigh.first.saved?.v === 7, `High saved before v3, no pick: ${JSON.stringify(oldHigh.first)}`);
+      expect(isRetro(oldHigh.first) && oldHigh.first.saved?.q === 'low' && oldHigh.first.saved?.style === 'retro' && oldHigh.first.saved?.v === 8, `High saved before v3, no pick: ${JSON.stringify(oldHigh.first)}`);
       expect(oldHigh.again.q === 'low' && oldHigh.again.style === 'standard' && !oldHigh.again.retro, `the player's change after the move: ${JSON.stringify(oldHigh.again)}`);
       // (settings version 4, 2026-11-18: Graphics is two choices, so a High pick moves to Ultra and a standard Low pick to Retro Low)
       expect(oldMine.first.q === 'ultra' && oldMine.first.style === 'standard' && oldMine.first.chosen && oldMine.again.q === 'ultra' && !oldMine.again.retro, `High picked before v3 (now Ultra): ${JSON.stringify(oldMine)}`);
@@ -2036,7 +2036,7 @@ await group('pursuit', async (use) => {
     expect(r.used && r.pickup.bust === 0 && r.pickup.off, `a pickup on: ${JSON.stringify(r.pickup)}`);
     expect(r.h4.scale === 1 && r.h5.scale === r.keep && r.keep < 1 && r.h5.floor === 150 && r.h5.bust === 0, `Heat 4 ${JSON.stringify(r.h4)}, Heat 5 ${JSON.stringify(r.h5)}`);
     expect(/Min\s*150/i.test(r.h5dom.text), `Heat 5's tag "${r.h5dom.text}"`);
-    return `floors ${r.floors.slice(1).join('/')} mph, grace ${r.grace.slice(1).join('/')} s; 105 mph at Heat 3: meter ${r.over.bust}; 90 mph: ${r.inGrace.grace} s of grace left at 2.5 s ("${r.inGraceDom.rail}", "${r.inGraceDom.bustT}", tag "${r.inGraceDom.text}"), ${r.past.bust} of 3 at 5.5 s, back over: ${r.back.from.toFixed(2)} → ${r.back.bust}; held under: busted; free at the start, after a crash, a heat rise, Focus Time; Heat 5 keeps ${r.keep} of the traffic, 140 mph for 4.5 s under its 5 s grace: meter ${r.h5.bust}`;
+    return `floors ${r.floors.slice(1).join('/')} mph, grace ${r.grace.slice(1).join('/')} s; 105 mph at Heat 3: meter ${r.over.bust}; 90 mph: ${r.inGrace.grace.toFixed(2)} s of grace left at 2.5 s ("${r.inGraceDom.rail}", "${r.inGraceDom.bustT}", tag "${r.inGraceDom.text}"), ${r.past.bust} of 3 at 5 s, back over: ${r.back.from.toFixed(2)} → ${r.back.bust}; held under: busted; free at the start, after a crash, a heat rise, Focus Time; Heat 5 keeps ${r.keep} of the traffic, 140 mph for 4.5 s under its 5 s grace: meter ${r.h5.bust}`;
   });
   // Pursuit's pickups (owner, 2026-12-06: "drop the character skills and add just add mini-items to pick up while driving
   // on the pursuit game mode to use the abilities instead"; owner-refs/briefs/pursuit-pickups-2026-12-06.md): small tokens
@@ -2303,7 +2303,9 @@ await group('pursuit', async (use) => {
       await mp.waitForFunction(() => window.__game.menuMusic.state === 'playing', null, { timeout: 60000 });
       await mp.waitForTimeout(1600);
       const b = await ms();
-      expect(b.held && b.out > 0.2 && b.out < 0.35 && Math.abs(b.loop[0] - 0.1) < 0.01 && Math.abs(b.loop[1] - 2.9) < 0.01, 'playing: ' + JSON.stringify(b));
+      // (the level follows Music: 0.2 to 0.35 at the old default 0.5; the default is 0.75 since 2026-12-20, the sound mix)
+      const mv = await game(mp, () => window.__game.settings.pursuitMusic);
+      expect(b.held && b.out > 0.4 * mv && b.out < 0.7 * mv && Math.abs(b.loop[0] - 0.1) < 0.01 && Math.abs(b.loop[1] - 2.9) < 0.01, 'playing: ' + JSON.stringify({ ...b, music: mv }));
       await game(mp, async () => { const g = window.__game; await g.start('free', 'I-405 North'); });
       const c = await ms();
       expect(c.state === 'off' && !c.held && !c.want, 'in a run: ' + JSON.stringify(c));
@@ -3049,11 +3051,11 @@ await group('modes', async (use) => {
       if (orig === null) localStorage.removeItem('tsu.settings'); else localStorage.setItem('tsu.settings', orig);
       return out;
     });
-    const is = (o, q, st) => o.q === q && o.st === st && o.v === 7;   // (settings version 7 since 2026-12-06: the menus open dark; 6: Free Drive Light, the fixed field of view)
+    const is = (o, q, st) => o.q === q && o.st === st && o.v === 8;   // (settings version 8 since 2026-12-20: the sound mix; 7: the menus open dark; 6: Free Drive Light, the fixed field of view)
     expect(is(r.medium, 'low', 'retro') && is(r.lowStd, 'low', 'retro') && r.lowStd.look === 'ultra', `Low/Medium: ${JSON.stringify([r.medium, r.lowStd])}`);
-    expect(r.manual.tr === 'auto' && r.manual.v === 7 && r.manual.look === 'hd' && r.high.look === 'hd' && r.medium.tr === 'auto', `a saved manual gearbox reads automatic, Ultra the realistic look: ${JSON.stringify([r.manual, r.high])}`);
+    expect(r.manual.tr === 'auto' && r.manual.v === 8 && r.manual.look === 'hd' && r.high.look === 'hd' && r.medium.tr === 'auto', `a saved manual gearbox reads automatic, Ultra the realistic look: ${JSON.stringify([r.manual, r.high])}`);
     expect(is(r.high, 'ultra', 'standard') && r.high.a === true && is(r.ultraOld, 'ultra', 'standard') && r.ultraOld.a === true, `High/Ultra: ${JSON.stringify([r.high, r.ultraOld])}`);
-    expect(is(r.unpicked, 'low', 'retro') && r.unpicked.written === 7, `unpicked: ${JSON.stringify(r.unpicked)}`);
+    expect(is(r.unpicked, 'low', 'retro') && r.unpicked.written === 8, `unpicked: ${JSON.stringify(r.unpicked)}`);
     expect(is(r.v4Ultra, 'ultra', 'standard') && r.v4Ultra.a === false && r.v4Ultra.theme === 'light' && r.v4Ultra.look === 'hd', `a v4 save keeps its graphics and theme (the look follows the graphics): ${JSON.stringify(r.v4Ultra)}`);
     expect(r.v6Auto.theme === 'dark' && r.v7Auto.theme === 'auto', `the old default Auto moves to Dark once; an Auto picked since stays: ${JSON.stringify([r.v6Auto.theme, r.v7Auto.theme])}`);
     expect(is(r.fresh, 'low', 'retro') && r.fresh.theme === 'dark', `first run (the menus open dark since 2026-12-06): ${JSON.stringify(r.fresh)}`);
@@ -3702,8 +3704,8 @@ await group('abilities', async (use) => {
     });
     const [end, ask] = r;
     expect(!end.none && !ask.none, `no hop over a semi: ${JSON.stringify(r)}`);
-    expect(end.fired && end.scale0 === 0.7 && end.air[0] === 0.7 && end.air[1] === 0.7 && end.after && end.after.scale === 1 && !end.after.on && end.after.held === null, `Focus Time ending in the air: ${JSON.stringify(end)}`);
-    expect(ask.started === false && ask.toasts.includes('Focus Time on landing') && ask.scale0 === 1 && ask.air[0] === 1 && ask.air[1] === 1 && ask.after && ask.after.scale === 0.7 && ask.after.on && ask.after.held === null, `Focus Time asked for in the air: ${JSON.stringify(ask)}`);
+    expect(end.fired && end.scale0 === 0.65 && end.air[0] === 0.65 && end.air[1] === 0.65 && end.after && end.after.scale === 1 && !end.after.on && end.after.held === null, `Focus Time ending in the air: ${JSON.stringify(end)}`);
+    expect(ask.started === false && ask.toasts.includes('Focus Time on landing') && ask.scale0 === 1 && ask.air[0] === 1 && ask.air[1] === 1 && ask.after && ask.after.scale === 0.65 && ask.after.on && ask.after.held === null, `Focus Time asked for in the air: ${JSON.stringify(ask)}`);
     for (const x of r) expect(x.over > 0 && x.contacts === 0 && x.hits === 0 && x.clear >= 0.3, `${x.sc}: ${JSON.stringify(x)}`);
     return r.map((x) => `Focus Time ${x.sc} (seed ${x.seed}, semi at ${x.semiV} m/s): world ${x.air[0]}x through the air, ${x.after.scale}x on touchdown${x.after.on ? ' (Focus Time on)' : ''}; peak ${x.peak} m, ${x.clear} m over the trailer, 0 contacts`).join('; ');
   });
