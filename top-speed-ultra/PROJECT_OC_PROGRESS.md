@@ -16476,3 +16476,14 @@ Checks (worktree build): `npx tsc --noEmit -p .` clean; `npm run build`, both wa
 
 Not done: a real iPhone; Park offered anywhere in the lot only where `localVenue` already allows it (Diamond Boulevard
 within 48 m of the venue point, so not at the far east end); the full suite.
+
+## v90 (2026-12-21 ~12:55 PM PT): Tempesta from cases, drivable venue lots
+
+Both links updated: main `1797886492-d632` (seq 89), V&V direct `1797886496-b658` (seq 40). Headless Chromium on SwiftShader; nothing on a real iPhone.
+
+- Merged `claude/tempesta-cases-2026-12-21` (f5459efbe) and `claude/diamond-wall-2026-12-21` (5a565bf45).
+- Run 1, Tempesta merge only: tempesta-cases 8/8, ultra-ledger 26/26, tempesta-server 4/4, notices 32/32, progress.mjs 109/109, regression `boot,store,phone,modes,progression,economy` 143/144, transitions PASS, vv-title all passed. "follow the route" passed.
+- The one failure, "owner test build", was the test: `artifact.html` has no document shell, so from disk the browser read it as Latin-1 and the chip text "Owner mode · test build" did not match. The car and owner mode were right. The check now opens a copy with the shell's charset line; re-run alone: 2/2 (with "no page errors").
+- Run 2, with the wall fix, final build: regression `boot,venues,venues-trips` 52/52, transitions PASS, vv-title all passed.
+- Not re-run on the final build: store, phone, modes, economy groups (run 1 covered them before the wall merge); anaheim-park; the full suite.
+- Owner decision 2026-12-21: sign-in for cases in a live build is accepted. Open: the age for paid cases (18+ now; 16+ or 13+ offered).

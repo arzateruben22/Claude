@@ -4297,6 +4297,8 @@ await group('progression', async (use) => {
     expect(existsSync(ART), `no ${ART}`);
     const marked = /<div id="root" data-build="owner-test">/.test(readFileSync(ART, 'utf8')), plain = !/data-build=/.test(readFileSync(GAME, 'utf8'));
     expect(marked && plain, `artifact marked ${marked}, top-speed-ultra.html unmarked ${plain}`);
+    // artifact.html has no document shell (its host adds one, served as UTF-8); from disk a browser would read it as Latin-1, so the test gives it the shell's charset line
+    const ART_PAGE = path.join(path.dirname(GAME), '.artifact-utf8.html'); writeFileSync(ART_PAGE, '<!doctype html><meta charset="utf-8">\n' + readFileSync(ART, 'utf8'));
     const ctx = await browser.newContext({ viewport: { width: 640, height: 360 } });
     await ctx.addInitScript(() => { try { localStorage.setItem('tsu.settings', JSON.stringify({ quality: 'low', style: 'standard', v: 6, adaptive: false, density: 'moderate', owner: false })); } catch { /* about:blank */ } });
     const pg = await ctx.newPage(); pg.setDefaultTimeout(240000);
@@ -4304,7 +4306,7 @@ await group('progression', async (use) => {
     const errs = []; pg.on('pageerror', (e) => errs.push(String(e)));
     const boot = async (hash) => {
       await pg.goto('about:blank');   // a load, not a fragment change on the open page
-      await pg.goto(pathToFileURL(ART).href + hash);
+      await pg.goto(pathToFileURL(ART_PAGE).href + hash);
       await pg.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu .mp-carline'), null, { timeout: BOOT_MS });
       await pg.locator('.mp-carline').click({ timeout: BOOT_MS });
       await pg.waitForSelector('.panel.profile .gcell.car', { timeout: BOOT_MS });
