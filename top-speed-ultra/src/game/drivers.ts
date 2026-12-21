@@ -13,15 +13,20 @@ export type AbilityId = 'clear' | 'focus' | 'grip';
 export type DriverId = 'closer' | 'ace' | 'wrench';
 export type Presentation = 'm' | 'f';
 
-export interface AbilityDef { id: AbilityId; name: string; blurb: string; duration: number }
+// (owner's Sunday list, 2026-12-17: "Make the skill game drops that happen when playing pursuit are more amplified so the
+// users can feel the effects") `power` is each effect's strength, a modest step up from the first version (Clear Path
+// 35 % → 45 % fewer cars, Focus Time 0.70× → 0.65×, Locked In grip ×1.30 → ×1.35); the times are unchanged. `color`
+// is the item's colour for the flash on use (the HUD's) and its sting (AudioEngine.abilitySting). Pursuit's floor is
+// off while an effect runs (Game.floorOff). Nothing here is sold and no car's power changes: these come off the road.
+export interface AbilityDef { id: AbilityId; name: string; blurb: string; duration: number; power: number; color: string }
 export const ABILITIES: Record<AbilityId, AbilityDef> = {
-  // 35% fewer cars, by flow and spawning: cars ahead move out of your lane and fewer join beyond the haze.
+  // `power` of the cars thinned, by flow and spawning: cars ahead move out of your lane and fewer join beyond the haze.
   // Nothing in view disappears.
-  clear: { id: 'clear', name: 'Clear Path', blurb: 'Traffic eases off 35% for 6 s: cars ahead move over, fewer join. Nothing vanishes in view.', duration: 6 },
-  // the world (traffic, its lights and sounds) runs at 70% speed; you and your car don't
-  focus: { id: 'focus', name: 'Focus Time', blurb: 'The world slows to 70% for 5 s. Your car doesn\'t.', duration: 5 },
-  // tyres bite: grip x1.3 (it beats the rain)
-  grip: { id: 'grip', name: 'Locked In', blurb: '30% more grip for 5 s, rain or shine.', duration: 5 },
+  clear: { id: 'clear', name: 'Clear Path', blurb: 'Traffic eases off 45% for 6 s: cars ahead move over, fewer join. Nothing vanishes in view.', duration: 6, power: 0.45, color: '#5fe3ff' },
+  // the world (traffic, its lights and sounds) runs at `power` of its speed; you and your car don't
+  focus: { id: 'focus', name: 'Focus Time', blurb: 'The world slows to 65% for 5 s. Your car doesn\'t.', duration: 5, power: 0.65, color: '#c9a6ff' },
+  // tyres bite: grip × `power` (it beats the rain)
+  grip: { id: 'grip', name: 'Locked In', blurb: '35% more grip for 5 s, rain or shine.', duration: 5, power: 1.35, color: '#7dffa8' },
 };
 export const ABILITY_IDS = Object.keys(ABILITIES) as AbilityId[];
 

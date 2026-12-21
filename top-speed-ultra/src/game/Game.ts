@@ -69,7 +69,7 @@ import { ultraSlot } from '../ultra/bridge';
 import { Leaderboard, Run, recordRun, board as savedBoard } from './records';
 // the iPhone app's ads (src/ads/, PROJECT_OC_ADS.md): every use below is inside `if (IOS_APP)` or `IOS_APP ? ... : false` (a bare `IOS_APP && x` as a value kept
 // the constant in the web build), so a web build folds them away and keeps none of src/ads/
-import { IOS_APP } from '../platform';
+import { IOS_APP, haptic } from '../platform';
 import { adHooks, adRunReset } from '../ads/hooks';
 import { ProfileBook, Earned } from './profile';
 import { driverWardrobe } from '../ultra/wardrobe/outfits';
@@ -165,6 +165,7 @@ const CITY_GLOW = new THREE.Color(0x46557e);
 // (Anaheim neon pass 2) the district's night haze: the fog the tiles fade into, the sky's low glow (Environment.cityGlow)
 const CITY_HAZE = new THREE.Color(0x141d47), SKY_DAY = new THREE.Color(0x2f6fc0), SKY_NIGHT = new THREE.Color(0x04060e);
 const CAR_M = new THREE.Matrix4(), CAR_P = new THREE.Vector3(), CAR_D = new THREE.Vector3();
+const FOV_KICK = 7;                 // a pickup's use: the field of view's kick, degrees (Game.abilityMoment)
 const REDUCED_MOTION = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const HOP_SAY = 2500;              // a hop refusal's reason stays on the HUD's strip and the car's cluster this long (ms)
@@ -187,6 +188,8 @@ export interface Hud {
   road: string; next: string; nextDist: number; wrongWay: boolean; streak: number; bestStreak: number; nearMisses: number; top: number;
   // the round key (Pursuit's pickups): the item held ('' none), or with none held the effect just used while it runs
   ability: string; abilityOn: number; abilityHeld: boolean;
+  abilityLeft: number;                     // seconds left of the effect on the key's ring (0: none)
+  abilityFlash: number; abilityColor: string;   // the uses so far (the HUD flashes once per new count) and the item's colour
   tunnel: number; radio: string;
   // the adaptive HUD (U1): the compass bearing the car points along (degrees from north, clockwise), the simulated air
   // temperature (°F) for the clock chip, and which way the next manoeuvre goes for the nav bubble ('' with no route)
@@ -1961,10 +1964,11 @@ export class Game {
   }
 
   // the round key: the item in hand; with none, the effect used last while it runs (its ring); else nothing (hidden)
-  private abilityKey(): { ability: string; abilityOn: number; abilityHeld: boolean } {
-    if (this.held) return { ability: ABILITIES[this.held].name, abilityOn: 0, abilityHeld: true };
+  private abilityKey(): { ability: string; abilityOn: number; abilityHeld: boolean; abilityLeft: number; abilityFlash: number; abilityColor: string } {
+    const flash = { abilityFlash: this.abilityFlash, abilityColor: this.abilityFlashId ? ABILITIES[this.abilityFlashId].color : '' };
+    if (this.held) return { ability: ABILITIES[this.held].name, abilityOn: 0, abilityHeld: true, abilityLeft: 0, ...flash };
     const l = this.fx.last, on = l !== null && (this.fx.on(l) || (l === 'focus' && this.abilityEndHeld));
-    return on && l ? { ability: ABILITIES[l].name, abilityOn: Math.max(0.01, this.fx.frac(l)), abilityHeld: false } : { ability: '', abilityOn: 0, abilityHeld: false };
+    return on && l ? { ability: ABILITIES[l].name, abilityOn: Math.max(0.01, this.fx.frac(l)), abilityHeld: false, abilityLeft: this.fx.left[l], ...flash } : { ability: '', abilityOn: 0, abilityHeld: false, abilityLeft: 0, ...flash };
   }
   /** (tests) what the cockpit's arms show now: the look they were built with, the tone set through setTone */
   get driverArms() { return this.car.armsLook; }
@@ -1993,21 +1997,45 @@ export class Game {
     this.held = null;
     this.fx.start(id);
     const v = this.view();
+    const A = ABILITIES[id];
     if (id === 'clear') {
-      this.traffic.scale = 0.65;
+      this.traffic.scale = 1 - A.power;
       const cf = new THREE.Vector3(); this.camera.getWorldDirection(cf);
-      this.traffic.thin(0.35, v, cf.x, cf.z);
+      this.traffic.thin(A.power, v, cf.x, cf.z);
       this.traffic.makeWay(v);
       this.car.setPose('wave'); this.poseT = 1.6;
     } else if (id === 'focus') {
-      this.worldScale = 0.7; this.abilityEndHeld = false;
+      this.worldScale = A.power; this.abilityEndHeld = false;
       this.car.setPose('watch'); this.poseT = 0.9;
     } else {
-      this.gripBoost = 1.3;
+      this.gripBoost = A.power;
       this.car.setPose('knee'); this.poseT = ABILITIES.grip.duration;   // one hand on the wheel
     }
     this.ev.toast(ABILITIES[id].name, 'good');
+    this.abilityMoment(id);
     return true;
+  }
+  // (owner's Sunday list, 2026-12-17: "more amplified so the users can feel the effects of the power up") the moment
+  // of use: the HUD's flash in the item's colour (abilityFlash, counted so the HUD plays it once per use), the sting
+  // (AudioEngine.abilitySting, synthesized), a short field-of-view kick (FOV_KICK) and a buzz where there is one
+  // (platform.haptic). With reduced motion: no flash and no kick; the sting and the buzz stay
+  abilityFlash = 0; abilityFlashId: AbilityId | null = null;
+  private fovKickT = -1;                 // seconds since the kick started (-1: none)
+  private lastKick = 0;                  // the kick's degrees in the camera's fov last frame (taken off before easing)
+  readonly abilityLog: { id: AbilityId; t: number; notes: number[]; haptic: boolean; kick: boolean }[] = [];
+  private abilityMoment(id: AbilityId) {
+    this.abilityFlash++; this.abilityFlashId = id;
+    if (!REDUCED_MOTION) this.fovKickT = 0;
+    const notes = this.attract ? [] : this.audio.abilitySting(id);
+    const buzz = haptic();
+    this.abilityLog.push({ id, t: this.pur.t, notes, haptic: buzz, kick: !REDUCED_MOTION });
+    if (this.abilityLog.length > 8) this.abilityLog.shift();
+  }
+  // the kick's degrees at this moment: up in a tenth of a second, back over half a second
+  private get fovKick() {
+    const t = this.fovKickT;
+    if (t < 0) return 0;
+    return FOV_KICK * (t < 0.1 ? t / 0.1 : Math.max(0, 1 - (t - 0.1) / 0.5));
   }
   // the hypercar's systems for this run (latched at its start, like the tune). Public: the suite's abilities group and
   // the proof script call it through window.__game to put the systems on or off without starting a new run
@@ -4134,7 +4162,11 @@ export class Game {
     const streetEye=view==='chase' && !this.photo && !this.intro && !this.attract && !lookBack;
     this.gantry.apply(streetEye ? this.city ?? this.departure?.city ?? null : null,
       this.car.root.position,this.camera.position,dt);
-    if (Math.abs(this.camera.fov - fov) > 0.005) { this.camera.fov = lerp(this.camera.fov, fov, 1 - Math.exp(-dt * 6)); this.camera.updateProjectionMatrix(); }
+    // (a pickup's use: the kick, on top of the view's own field of view; it is not eased, so it lands as a jolt)
+    if (this.fovKickT >= 0) { this.fovKickT += dt; if (this.fovKickT > 0.6) this.fovKickT = -1; }
+    const kick = this.fovKick;
+    if (Math.abs(this.camera.fov - this.lastKick - fov) > 0.005 || kick !== this.lastKick) { this.camera.fov = lerp(this.camera.fov - this.lastKick, fov, 1 - Math.exp(-dt * 6)) + kick; this.camera.updateProjectionMatrix(); }
+    this.lastKick = kick;
     this.camera.near = ((view === 'chase' || view === 'cinematic') && !lookBack) || this.introOutside ? 0.15 : 0.05;
   }
 

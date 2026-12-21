@@ -90,10 +90,10 @@ const browser = await chromium.launch({ args: launchArgs }).catch(() => chromium
 // share these 4 cores, and under that load a boot has taken over 120 s (the boot check prints the real time)
 const BOOT_MS = 300000;
 // a fresh context (empty storage) with these settings saved, loaded to the main menu
-async function open({ settings = {}, phone = false, size = [1280, 720], dpr = 2 } = {}) {
-  const ctx = await browser.newContext(phone
+async function open({ settings = {}, phone = false, size = [1280, 720], dpr = 2, reducedMotion = null } = {}) {
+  const ctx = await browser.newContext({ ...(phone
     ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: dpr }
-    : { viewport: { width: size[0], height: size[1] } });
+    : { viewport: { width: size[0], height: size[1] } }), ...(reducedMotion ? { reducedMotion } : {}) });
   // standard Low, saved at this settings version (a profile saved without its version reads as one from before Retro Low
   // became the default, and moves to Retro Low; settings.ts SETTINGS_V): the suite's checks were tuned on standard Low
   // (settings version 6: Free Drive's traffic is Light with no picker; a save from before it moves to Light, so the suite
@@ -2141,9 +2141,9 @@ await group('pursuit', async (use) => {
     expect(r.none.hidden && r.placed && r.took.held === 'clear' && r.took.taken === 1, `taking one: ${JSON.stringify({ none: r.none, placed: r.placed, took: r.took })}`);
     expect(!r.key.hidden && r.key.abil === 'Clear Path' && r.key.text === 'Clear Path' && r.key.aria === 'Use Clear Path' && r.key.icon === 0 && !r.key.ring, `the key with it in hand: ${JSON.stringify(r.key)}`);
     expect(r.placed2 && r.through.held === 'clear' && r.through.through === 1 && r.through.onRoad === 1 && r.through.taken === 1, `another while holding: ${JSON.stringify(r.through)}`);
-    expect(used.during.on && used.during.scale === 0.65 && !used.during.hidden && used.during.ring && used.during.aria === 'Clear Path active' && !used.again && !used.after.on && used.after.scale === 1 && used.after.hidden, `F: ${JSON.stringify(used)}`);
+    expect(used.during.on && Math.abs(used.during.scale - 0.55) < 1e-9 && !used.during.hidden && used.during.ring && used.during.aria === 'Clear Path active' && !used.again && !used.after.on && used.after.scale === 1 && used.after.hidden, `F: ${JSON.stringify(used)}`);
     expect(car.end === 'car' && /sedan/.test(car.by) && car.goneAt && car.deepest < 0 && car.held === null, `a car reaching one: ${JSON.stringify(car)}`);
-    return `in hand after ${r.took.t} s; the key "${r.key.text}" (its road icon, "${r.key.aria}"); through a Focus Time while holding: Clear Path kept, the other left on the road; F: traffic scale 0.65 and the ring ("${used.during.aria}"), a second use refused, the key hidden after 6.2 s; a sedan at 25 m/s took one off the road with its nose ${-car.deepest} m short of the disc's centre ("${car.by}")`;
+    return `in hand after ${r.took.t} s; the key "${r.key.text}" (its road icon, "${r.key.aria}"); through a Focus Time while holding: Clear Path kept, the other left on the road; F: traffic scale ${used.during.scale} and the ring ("${used.during.aria}"), a second use refused, the key hidden after 6.2 s; a sedan at 25 m/s took one off the road with its nose ${-car.deepest} m short of the disc's centre ("${car.by}")`;
   });
   await check('Free Drive: no pickups and nothing in hand: none placed in 120 s, the round key hidden, F does nothing', async () => {
     const r = await game(page, async () => {
@@ -3147,22 +3147,23 @@ await group('abilities', async (use) => {
     expect(await fire(), 'Clear Path did not fire');
     const during = await game(page, (seen) => { const g = window.__game, ids = new Set(g.traffic.cars.map((c) => c.id)); return { all: g.traffic.cars.length, kept: seen.filter((i) => ids.has(i)).length, scale: g.traffic.scale }; }, before.seen);
     expect(during.kept === before.seen.length, `${before.seen.length - during.kept} cars in view vanished`);
-    expect(during.all < before.all && during.scale === 0.65, `${before.all} → ${during.all} cars, scale ${during.scale}`);
+    // (0.65 until 2026-12-20; the Sunday list's modest boost: 45 % fewer, drivers.ts ABILITIES power)
+    expect(during.all < before.all && Math.abs(during.scale - 0.55) < 1e-9, `${before.all} → ${during.all} cars, scale ${during.scale}`);
     const after = await game(page, () => { const g = window.__game; g.pur.spawnT = 99; g.fastForward(6 + 0.2, {}, 34); return { scale: g.traffic.scale, held: g.held }; });
     expect(after.scale === 1 && after.held === null, `after: scale ${after.scale}, in hand ${after.held}`);
     expect(!(await fire()), 'fired again with nothing in hand');
-    return `taken ${took.ahead} m ahead in ${took.t} s; ${before.all} → ${during.all} cars; all ${before.seen.length} in view kept; scale 0.65 → ${after.scale}; spent: a second use refused`;
+    return `taken ${took.ahead} m ahead in ${took.t} s; ${before.all} → ${during.all} cars; all ${before.seen.length} in view kept; scale ${during.scale} → ${after.scale}; spent: a second use refused`;
   });
-  await check('Focus Time (a pickup taken in Pursuit) slows the world to 0.70×, then ends', async () => {
+  await check('Focus Time (a pickup taken in Pursuit) slows the world to 0.65×, then ends', async () => {
     const took = await game(page, () => window.__take('focus'));
     expect(took.held === 'focus', `no Focus Time taken: ${JSON.stringify(took)}`);
     expect(await fire(), 'Focus Time did not fire');
     const r = await game(page, () => { const g = window.__game, during = g.worldScale, last = g.fx.last; g.pur.spawnT = 99; g.fastForward(5 + 0.2, {}, 34); return { during, after: g.worldScale, last }; });
-    expect(r.last === 'focus' && r.during === 0.7 && r.after === 1, JSON.stringify(r));
+    expect(r.last === 'focus' && r.during === 0.65 && r.after === 1, JSON.stringify(r));   // (0.70 until 2026-12-20)
     expect(!(await fire()), 'fired again with nothing in hand');
     return `taken in ${took.t} s; world ${r.during}× during, ${r.after}× after; spent`;
   });
-  await check('Locked In (a pickup taken in Pursuit) multiplies grip by 1.3, then ends', async () => {
+  await check('Locked In (a pickup taken in Pursuit) multiplies grip by 1.35, then ends', async () => {
     const took = await game(page, () => window.__take('grip'));
     expect(took.held === 'grip', `no Locked In taken: ${JSON.stringify(took)}`);
     expect(await fire(), 'Locked In did not fire');
@@ -3172,9 +3173,55 @@ await group('abilities', async (use) => {
       g.pur.spawnT = 99; g.fastForward(5 + 0.2, {}, 34);
       return { during, after: g.phys.grip / (g.env.grip * g.carGrip), last };
     });
-    expect(r.last === 'grip' && Math.abs(r.during - 1.3) < 1e-6 && Math.abs(r.after - 1) < 1e-6, JSON.stringify(r));
+    expect(r.last === 'grip' && Math.abs(r.during - 1.35) < 1e-6 && Math.abs(r.after - 1) < 1e-6, JSON.stringify(r));   // (1.3 until 2026-12-20)
     expect(!(await fire()), 'fired again with nothing in hand');
     return `taken in ${took.t} s; grip ×${fmt(r.during)} during, ×${fmt(r.after)} after; spent`;
+  });
+  // (owner's Sunday list, 2026-12-17: "Make the skill game drops that happen when playing pursuit are more amplified so
+  // the users can feel the effects") each use: a flash in the item's colour, an original synthesized sting, a short field
+  // of view kick, a buzz where the device has one, and the key's ring with the seconds left; with reduced motion, no
+  // flash and no kick
+  await check('pickups you can feel: each use flashes the screen in the item\'s colour, plays its own synthesized sting, kicks the field of view about 7° and back, asks for a buzz, and rings the key with the seconds left; reduced motion: no flash, no kick', async () => {
+    const out = [];
+    for (const id of ['clear', 'focus', 'grip']) {
+      await game(page, (id) => { const g = window.__game; g.setPaused(true); g['endAbility'](); g.audio.start(); g.pur.spawnT = 99; g.floorRule = false; g.traffic.level = { perKmLane: 5, bold: 0 }; g.holdItem(id); window.__vib = []; navigator.vibrate = (p) => { window.__vib.push(p); return true; }; }, id);
+      expect(await fire(), `${id} did not fire`);
+      const r = await game(page, async (id) => {
+        const g = window.__game, log = g.abilityLog[g.abilityLog.length - 1];
+        const k0 = g.fovKickT, peak = (() => { const t = g.fovKickT; g.fovKickT = 0.1; const v = g.fovKick; g.fovKickT = t; return v; })();
+        g.sendHud(); await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+        const f = document.querySelector('.hud-flash'), b = document.querySelector('.hud-ability');
+        const res = { id, log, k0, peak, flash: f.classList.contains('go'), fc: f.style.getPropertyValue('--fc'), ring: getComputedStyle(b.querySelector('.hud-ring')).opacity, secs: b.querySelector('.hud-abil-t').textContent, ac: b.style.getPropertyValue('--ac'), vib: window.__vib.length, on: b.classList.contains('on') };
+        // the kick runs out: real frames, the game running
+        g.setPaused(false); await new Promise((res2) => setTimeout(res2, 1500)); g.setPaused(true);
+        res.kAfter = g.fovKickT; res.base = g.lastKick;
+        return res;
+      }, id);
+      out.push(r);
+    }
+    for (const r of out) {
+      expect(r.log?.id === r.id && r.log.notes.length >= 3 && new Set(r.log.notes).size >= 2 && r.log.kick, `${r.id}: sting ${JSON.stringify(r.log)}`);
+      expect(r.flash && r.fc && r.fc === r.ac && r.ring === '1' && /^\d+s$/.test(r.secs) && r.on, `${r.id}: HUD ${JSON.stringify(r)}`);
+      expect(r.k0 >= 0 && Math.abs(r.peak - 7) < 1e-6 && r.kAfter === -1 && r.base === 0, `${r.id}: kick ${JSON.stringify(r)}`);
+      expect(r.vib === 1 && r.log.haptic, `${r.id}: buzz asked ${r.vib} times`);
+    }
+    // the three stings differ (their notes)
+    expect(new Set(out.map((r) => r.log.notes.join())).size === 3, 'two stings are the same');
+    // reduced motion: a fresh page; the sting and the buzz stay, no flash and no kick
+    const rm = await open({ settings: { density: 'heavy' }, reducedMotion: 'reduce' });
+    let q;
+    try {
+      await drive(rm.page, 'Free Drive');
+      q = await game(rm.page, async () => {
+        const g = window.__game; await g.start('survival', g.settings.start, 'medium'); g.setPaused(true); g.pur.spawnT = 99; g.fastForward(3, {}, 34);
+        g.audio.start(); g.holdItem('focus'); g.setPaused(false); const used = g.useAbility(); g.setPaused(true); g.sendHud();
+        await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+        const f = document.querySelector('.hud-flash');
+        return { used, kick: g.fovKickT, log: g.abilityLog[g.abilityLog.length - 1], flash: f.classList.contains('go'), anim: getComputedStyle(f).animationName, ring: getComputedStyle(document.querySelector('.hud-ability .hud-ring')).opacity };
+      });
+    } finally { await rm.ctx.close(); }
+    expect(q.used && q.kick === -1 && !q.log.kick && q.log.notes.length >= 3 && (!q.flash || q.anim === 'none') && q.ring === '1', `reduced motion: ${JSON.stringify(q)}`);
+    return out.map((r) => `${r.id}: flash ${r.fc}, sting ${r.log.notes.join('/')} Hz, kick ${r.peak}° and back, ring ${r.secs}`).join('; ') + `; reduced motion: no kick, flash ${q.flash ? 'class set, animation none' : 'not played'}, sting kept`;
   });
   // ---- the OC Hypercar's own ability (PROJECT_OC_HYPERCAR.md §6): Ground Lock (the fans, automatic) and Thrust Hop
   // (a tap of THRUST: the control's one job since 2026-11-16), part of its Unleashed tune in Free Drive only. Owner mode puts the
