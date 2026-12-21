@@ -85,7 +85,7 @@ already merged) to free 1.5 GB.
   in the same worktree). Part B after futuristic Anaheim and the ChatGPT integration are live. Scratchpad frames can be
   wiped; the plan and tools are committed on the branch.
 
-## Futuristic cyberpunk Anaheim · owner 2026-12-16 ~3:17 PM PT · PAUSED (~8:36 PM PT)
+## Futuristic cyberpunk Anaheim · owner 2026-12-16 ~3:17 PM PT · LIVE v80 (2026-12-20 ~4:28 PM PT; QC in PROGRESS)
 
 - **Asked:** "incorporate futuristic cyberpunk looking buildings and signs throughout Anaheim", plus yes to wet neon
   streets at night (after the "62-minute game" reel, `owner-refs/images/reference-2026-12-16/`). Decisions in

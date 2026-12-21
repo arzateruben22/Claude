@@ -15663,3 +15663,16 @@ array, so its staged pass never arrives. The game's own passes still score (Traf
 #54 (`codex/drive-lots`) already rewrites the stub to fill the array; it comes in with the integration under way.
 
 Both links updated: main 1797471649-6693 (seq 78), V&V direct 1797471652-8d59 (seq 30).
+
+## 2026-12-20 ~4:28 PM PT · v80 live: futuristic Anaheim
+
+- Merged `claude/anaheim-cyberpunk-2026-12-16` (head 8bc98778b) into `claude/pursuit-one`; both links updated (main
+  `1797812899-13c4`, V&V direct `1797812902-6657`).
+- Builder's retest on the repaired build (README `control/gfx/anaheim-cyberpunk/`): tsc clean; anaheim-neon, -art
+  (+8.1 % triangles, +8.6 % bytes vs START), -depth, -footprints, -resort, -canopy, -lamplight, -network PASS;
+  anaheim-budget PASS (Retro Low 120.5 MB, +5.0 %; Ultra 244.2, +2.4 %); overlap-budget PASS; phone-budget exit 0;
+  anaheim-park and --staged PASS both venues, 0 blackouts, 0 fades; transitions PASS after its stale stub was fixed;
+  regression render 33/34 (the known "blocky arms").
+- My checks on the merged build: tsc clean, build ok (14.33 MB), regression boot 27/27, vv-title all passed.
+- Open, left as built: a neon sleeve on the public street lamp by Vega & Vinnie's forecourt; Retro Low near-road
+  brightness x0.86 against a 0.85 floor; one pylon streak beside the car on State College. Headless only, no phone run.
