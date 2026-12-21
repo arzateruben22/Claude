@@ -1,5 +1,11 @@
 # Project OC: progress log
 
+## Online Free Drive groundwork · December 21, 2026 · 11:24 AM PT
+
+* Owner-only Free Drive sessions have one room per freeway or Anaheim, nine seats, filtered account handles, validated 4 Hz updates, a 125 ms playback delay and up to half a second of dead reckoning. Cars are paint-matched ghost proxies with model and handle tags. They never enter traffic or collision lists. The Online control remains disabled and Pursuit stays offline.
+* Added an opt-in Supabase adapter, private receive-only inboxes, server-side admission, rate and motion checks, block and report hooks. No service was connected. Local fixtures supply fake account handles only for tests. The existing text chat and name entry now require confirmed age 13+. The new link carries neither voice nor text.
+* Rebased onto `da63733a`. TypeScript and the production single-file build passed. `node --test tests/drive-protocol.mjs tests/realtime-drive.mjs server/supabase/tests/drive.mjs` passed 19/19 (9 protocol and lifecycle, 4 adapter, 6 local database). See `server/DRIVE_TEST.md` for the owner setup. Hosted delivery and device performance remain unverified.
+
 ## One drive · December 20, 2026 · 10:40 PM PT
 
 * #54 limits Park to walking speed, records the pose at the tap, stages shader and shadow setup, protects driving materials and defers readback during the camera move. #50 selects the correct watch wearer in the fixture and restores the original selection. Focused watch render went from 1/2 to 2/2 with 3.8 mm clearance on all four sides. Warm-up tests went from 7/7 to 10/10. The venue exit, sky and Anaheim coast scripts passed 3/3.

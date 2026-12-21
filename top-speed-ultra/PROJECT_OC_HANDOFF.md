@@ -57,6 +57,8 @@ model: routine work to `opus`, hard reasoning to `fable`.
 - Owner answers still open: steering feel above 80 mph since v83; Heat 5 at the 150 mph floor; music vs engine volume.
 - Rule: the rest of the list runs on Opus; Fable only for reviews (owner, 2026-12-20).
 
+**December 21 · Free Drive session tests.** `codex/free-drive-sessions` is owner-only. Run `npm run build` and `npm test -- --only=drive-sessions`. Keep public Online disabled. Before any future hosted trial, review `server/DRIVE_TEST.md`, provision consenting accounts and filtered handles, and verify private-channel policies, rate limits, disconnects and reports against the owner's test project. No migration has been deployed.
+
 ## State at 2026-12-21 ~6:20 AM PT
 
 - **Pop-ups (Sunday item 4) and the mode-card banners (item 7): built on local branch `claude/sunday-list-2-2026-12-21`
