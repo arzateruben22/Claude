@@ -66,6 +66,8 @@ function cap(b:Batch,p:Vector2[],eave:number,top:number,colour:number) {
   }
 }
 
+// (a lot drawn from its measured outline, not as the extract's rectangle)
+export const hasPlan = (lot:number[]) => plans.has(key(lot[0],lot[1]));
 export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []) {
   const row=plans.get(key(lot[0],lot[1]));
   if (!row) return false;

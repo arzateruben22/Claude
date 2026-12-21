@@ -11,7 +11,7 @@ import type { Batch } from './StreetMesh';
 import { lot57 } from './Lot57';
 import { key, Link, StreetGraph } from './StreetGraph';
 import { clamp } from '../util';
-import { blade, boardFor, cornerTube, crown, fasciaFor, lampBanner, litWindow, look, mastSleeve, pylon, sign as neonSign } from './Cyber';
+import { blade, boardFor, cornerTube, crown, fasciaFor, lampBanner, litWindow, look, mastSleeve, pylon, totem, sign as neonSign } from './Cyber';
 
 // The extract supplies footprint, orientation and height only. Materials, windows,
 // canopies, the arena shell and the roadside planting are original and deterministic.
@@ -26,18 +26,27 @@ function clear(graph:StreetGraph,x:number,z:number,pad:number,omit?:Link) {
   }
   return true;
 }
+// Whether a rectangular lot is built at all (the same test building() makes): the neon pass 2's towers stand only on
+// roofs that exist (tools/anaheim-towers, tests/anaheim-neon2.mjs).
+export function lotClear(g:StreetGraph,data:number[]) {
+  const [X,Z,W,D,,A] = data;
+  const x = X/10, z = Z/10, w = W/10, d = D/10, angle = -A/1000;
+  const c = Math.cos(angle), s = Math.sin(angle);
+  if (!clear(g,x,z,Math.min(w,d)*0.43+2)) return false;
+  // Exclude the corners and centre of each facade too. A rectangular approximation
+  // must never close the street in front of the original, irregular footprint.
+  for (const dx of [-w/2,0,w/2]) for (const dz of [-d/2,0,d/2]) {
+    if (dx===0 && dz===0) continue; // already checked with the larger pad above
+    if (!clear(g,x+dx*c+dz*s,z-dx*s+dz*c,1.2)) return false;
+  }
+  return true;
+}
 function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
   if (footprint(b,g,data,signs)) return;
   const [X,Z,W,D,H,A] = data;
   const x = X/10, z = Z/10, w = W/10, d = D/10, angle = -A/1000;
   const c = Math.cos(angle), s = Math.sin(angle);
-  if (!clear(g,x,z,Math.min(w,d)*0.43+2)) return;
-  // Exclude the corners and centre of each facade too. A rectangular approximation
-  // must never close the street in front of the original, irregular footprint.
-  for (const dx of [-w/2,0,w/2]) for (const dz of [-d/2,0,d/2]) {
-    if (dx===0 && dz===0) continue; // already checked with the larger pad above
-    if (!clear(g,x+dx*c+dz*s,z-dx*s+dz*c,1.2)) return;
-  }
+  if (!lotClear(g,data)) return;
   const seed = Math.abs((X*57+Z*13)|0);
   const district = finish(x,z);
   const resort = district===1, downtown = district===0;
@@ -457,13 +466,25 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners
   // Futuristic Anaheim: neon pylon signs behind the walk of the wide streets, between the palms and lamps (every
   // fourth gap; every other gap on State College Boulevard, whose day look was the weakest), clear of other roads,
   // driveways, footprints and the venues' own tiles.
-  const every = /State College/.test(road.label) ? 2 : 4;
-  if (p.lanes>=2 && id!==CLAUDINA && id!==key(-5141,-8388)) for (const side of road.twoWay ? [-1,1] : [1]) {
+  // Neon pass 2: on the four corridors (Lincoln, Harbor, Katella, State College) a pylon every other gap and a
+  // totem (one stacked word) in the gaps between: the street is lined with light, at least 14 signs per 100 m.
+  const corridor = /Lincoln Avenue|Harbor Boulevard|Katella Avenue|State College Boulevard/.test(road.label);
+  const every = corridor ? 2 : 4;
+  if ((p.lanes>=2 || corridor) && id!==CLAUDINA && id!==key(-5141,-8388)) for (const side of road.twoWay ? [-1,1] : [1]) {
     for (let s=26.5,i=0;s<p.len-26;s+=19,i++) {
-      if ((i+road.id+(side>0 ? 2 : 0))%every!==1) continue;
+      const pick = (i+road.id+(side>0 ? 2 : 0))%every===1;
+      if (!pick && !corridor) continue;
       const q = p.at(s,side*(w+3.7));
       if (key(q.x,q.z)!==id || !clear(graph,q.x,q.z,2.6,road) || drivewayAt(q.x,q.z,4.5) || nearBuilding(graph,id,q.x,q.z)) continue;
-      pylon(b,q.x,q.z,q.h,road.id*131+i*7+side,p.at(s,side*(w-0.6)));
+      if (pick) pylon(b,q.x,q.z,q.h,road.id*131+i*7+side,p.at(s,side*(w-0.6)));
+      else totem(b,q.x,q.z,q.h,road.id*53+i*11+side,p.at(s,side*(w-0.6)));
+    }
+    // (Katella and Harbor carry fabric banners on their masts, not neon ones: a totem in every other half gap too)
+    if (/Katella Avenue|Harbor Boulevard/.test(road.label)) for (let s=36,i=0;s<p.len-26;s+=19,i++) {
+      if ((i+road.id)%2) continue;
+      const q = p.at(s,side*(w+3.7));
+      if (key(q.x,q.z)!==id || !clear(graph,q.x,q.z,2.6,road) || drivewayAt(q.x,q.z,4.5) || nearBuilding(graph,id,q.x,q.z)) continue;
+      totem(b,q.x,q.z,q.h,road.id*71+i*13+side,p.at(s,side*(w-0.6)));
     }
   }
   // Landscaped medians on divided arterials. Stay inside the actual gap between
@@ -502,7 +523,10 @@ export function blocks(b:Batch,id:number,graph:StreetGraph,signs:Banner[] = []) 
     if (data[0] === -51147 && data[1] === -83511) continue;
     // Actual outline of building 61 replaces its coarse bounding box.
     if (data[0] === -66456 && data[1] === -93770) continue;
-    if (!graph.onReturn(data[0]/10,data[1]/10,Math.hypot(data[2],data[3])/20)) building(b,graph,data,signs);
+    if (graph.onReturn(data[0]/10,data[1]/10,Math.hypot(data[2],data[3])/20)) continue;
+    // (neon pass 2: the district's own buildings carry the facade tag; the Lot 57 compound's keep their plain walls)
+    if (inVenue(data[0]/10-LOT57.x,data[1]/10-LOT57.z)) building(b,graph,data,signs);
+    else b.walls(Math.abs((data[0]*57+data[1]*13)|0),()=>building(b,graph,data,signs));
   }
   resort(b,id,graph);
 }
