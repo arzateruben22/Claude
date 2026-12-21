@@ -104,26 +104,30 @@ async function ultra(file, isStart) {
       programs: names.filter((n) => /anaheim/.test(n)), calls: g.perfCalls, tris: g.perfTris, gpu: window.__gpuMem.snap().total,
     };
   });
-  let moved = null;
+  // (base: two pictures with the light clock where it is, whatever else still settles; moved: the clock half a second on)
+  let moved = null, base = null;
   if (!isStart) {
+    await frames(page, 30);
+    const a = await picture(page); await frames(page, 4);
+    const b = await picture(page); base = diff(a, b);
     await page.evaluate(() => window.__game.advanceFx(0.5)); await frames(page, 4);
-    moved = diff(pic, await picture(page));
+    moved = diff(b, await picture(page));
   }
   const stream = await hops(page);
   await close(browser);
-  return { pic: { chroma: pic.chroma, luma: pic.luma, bright: pic.bright }, state, moved, stream, errors: errors.filter((e) => !/KHR_parallel|favicon|net::ERR/.test(e)) };
+  return { pic: { chroma: pic.chroma, luma: pic.luma, bright: pic.bright }, state, moved, base, stream, errors: errors.filter((e) => !/KHR_parallel|favicon|net::ERR/.test(e)) };
 }
 
 const out = {};
 if (arg('start')) { out.start = await ultra(arg('start'), true); console.log('START', JSON.stringify(out.start.pic), JSON.stringify(out.start.stream), out.start.state.calls, out.start.state.tris); }
 const U = out.ultra = await ultra(game, false);
-console.log('ultra', JSON.stringify(U.pic), JSON.stringify(U.state), 'moved', U.moved, JSON.stringify(U.stream));
+console.log('ultra', JSON.stringify(U.pic), JSON.stringify(U.state), 'moved', U.moved, 'base', U.base, JSON.stringify(U.stream));
 assert.deepEqual(U.errors, [], 'shader or page errors: ' + U.errors.join(' | '));
 assert(U.state.skyline && U.state.fx && U.state.mirror === 1, 'the skyline, the light mesh and the mirror are on in Ultra at night');
 assert(U.state.mirrorCalls >= 3 && U.state.mirrorCalls <= 8, `the mirror is ${U.state.mirrorCalls} draw calls`);
 assert(U.state.atlas && U.state.atlas[0] >= 1024, 'the sign field');
 for (const n of ['anaheim-towers', 'anaheim-far-ring', 'anaheim-city-fx']) assert(U.state.programs.includes(n), `no program ${n}`);
-assert(U.moved > 0.02, `the light does not move (${U.moved})`);
+assert(U.moved > U.base + 0.5, `the light does not move (${U.moved} against ${U.base} with the clock still)`);
 if (out.start) {
   assert(U.pic.chroma >= out.start.pic.chroma * 1.25, `chroma ${U.pic.chroma} against START ${out.start.pic.chroma}`);
   assert(U.pic.bright >= out.start.pic.bright, `bright share ${U.pic.bright} against START ${out.start.pic.bright}`);
@@ -135,13 +139,17 @@ console.log('PASS ultra');
 {
   const { browser, page, errors } = await session(game, 'ultra', true);
   await place(page, SPOT);
-  const a = await picture(page);
+  await frames(page, 30);
+  const a = await picture(page); await frames(page, 4);
+  const b = await picture(page), base = diff(a, b);
+  const motion = await page.evaluate(() => window.__game.city.look.motion.value);
   await page.evaluate(() => window.__game.advanceFx(0.5)); await frames(page, 4);
-  const still = diff(a, await picture(page));
+  const still = diff(b, await picture(page));
   await close(browser);
-  out.reduced = { still };
-  console.log('reduced motion', still);
-  assert(still < 0.6, `with reduced motion the picture still changes (${still}; the film grain alone is under 0.6)`);
+  out.reduced = { still, base, motion };
+  console.log('reduced motion', JSON.stringify(out.reduced));
+  assert.equal(motion, 0, 'reduced motion: the district\'s motion term is 0');
+  assert(still < base + 0.6, `with reduced motion the picture changes with the light clock (${still} against ${base} with the clock still)`);
   assert.deepEqual(errors.filter((e) => !/KHR_parallel|favicon|net::ERR/.test(e)), []);
   console.log('PASS reduced motion');
 }

@@ -3178,6 +3178,7 @@ export class Game {
     const mirror = streets?.mirror;
     if (mirror) {
       if (this.composer && this.city === streets && this.gov.level === 0 && streets.look.wet.value > 0.05) mirror.render(this.renderer, this.scene, this.camera, streets.group.matrix);
+      else if (!this.composer && mirror.target) mirror.dispose();   // Retro: no target is kept for a mirror it never draws
       else mirror.off();
     }
     if (this.composer) {
