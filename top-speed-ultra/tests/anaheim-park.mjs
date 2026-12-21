@@ -60,6 +60,8 @@ await page.addInitScript(({quality,style}) => {
       frames.push(frame);
     }
     frame.script = (frame.script ?? 0) + script;
+    // Count population even on a missed draw. Both checks must stand alone.
+    frame.liveTraffic=Math.min(frame.liveTraffic ?? Infinity,g.traffic.cars.length);
     const visible = node => {
       if(!node.getClientRects().length)return false;
       for(let n=node;n;n=n.parentElement) {
@@ -88,7 +90,6 @@ await page.addInitScript(({quality,style}) => {
     frame.covered ||= !!document.querySelector('[data-arrival]') || !!document.querySelector('[data-veil][style*="opacity: 1"]') ||
       !!(live && document.querySelector('#onfoot-host #loading')?.getBoundingClientRect().width);
     frame.cam=g.crossing?.progress;
-    frame.liveTraffic=g.traffic.cars.length;
   });
   localStorage.setItem('tsu.settings', JSON.stringify({ v: 6, quality,style, adaptive: false, qualityChosen: true,
     start: 'Anaheim: Harbor Blvd', density: 'moderate', time: 'day', weather: 'clear' }));
@@ -188,6 +189,13 @@ async function visit(id, link, s, lane) {
     const ctx=c.getContext('2d',{willReadFrequently:true});
     ctx.drawImage(t.cv,0,0,w,h);
     const parked=ctx.getImageData(0,0,w,h);
+    // WebGL can discard the parked pixels once this callback returns.
+    if (!parked.data.some((value,i)=>i%4!==3 && value>32)) throw Error('Blank parked capture');
+    // A tap arrives as a task, outside the animation callback batch.
+    // Otherwise this promise resumes after the drive already rendered, but
+    // before the other callbacks for that same timestamp. Arming here would
+    // count the tail of the parked tick as a fresh, undrawn crossing frame.
+    await new Promise(resolve => setTimeout(resolve, 0));
     t.film={w,h,ctx,parked,out:[],back:[]};
     t.curtain = new MutationObserver(records => {
       for (const r of records) for (const node of r.addedNodes)
