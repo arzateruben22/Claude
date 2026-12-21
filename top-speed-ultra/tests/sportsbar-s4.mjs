@@ -460,6 +460,9 @@ if (want('budgets')) {
         const ms = await ensureGames();
         await frames(page, 2);
         await H(page, 'window.__onfoot.freeze(true)');
+        // pose() re-settles the normal 60 guests. Stress every preset with
+        // its full live population, including the extra seated parties.
+        await H(page, 'window.__onfoot.crowdAtCap()');
         await H(page, 'window.__onfoot.itemsAtCap(true)');
         await H(page, 'window.__onfoot.render()');
         const s = await H(page, 'window.__onfoot.stats()'), v = await H(page, 'window.__onfoot.vis()'), p = await H(page, 'window.__onfoot.peopleBrief()'), L = await H(page, 'window.__onfoot.lookInfo()');

@@ -541,11 +541,13 @@ export class Crowd {
   }
   /** the clock was set: the crowd settles at once (Lot 57's rule): closed, nobody; open, the live guests come to their
    *  target (parties added seated, or the farthest removed), then the fillers */
-  settle(reset = false) {
+  settle(reset = false, atCap = false) {
     const c = this.c.clock();
     this.applyStaff();
     if (!c.open) { for (const x of [...this.npcs]) this.removeNpc(x); this.fillers.clear(); this.empties = []; return; }
-    const G = this.target(), Lstar = Math.min(G, this.guestCap());
+    // A stress pose seats actual extra parties at the renderer's live cap.
+    // Normal play retains the steady guest target irrespective of preset.
+    const Lstar = atCap ? this.guestCap() : Math.min(this.target(), this.guestCap());
     const pl = this.c.player, r = mulberry(hash32('settle', this.seedN, Math.floor(this.life.T)));
     // the settled guests' drink state draws from its own stream, so it doesn't reshuffle who sits where
     const rd = mulberry(hash32('settle-drinks', this.seedN, Math.floor(this.life.T)));

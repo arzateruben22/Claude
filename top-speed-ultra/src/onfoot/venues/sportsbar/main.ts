@@ -52,6 +52,7 @@ import { buildBarLot, standInGeometry, markSightStalls } from './lot';
 import { buildOutside, OUTSIDE } from './outside';
 import { LotFolk } from './lotfolk';
 import { finishLod, applyLod } from './lod';
+import { batchRetroRoom, ROOM_TAPS } from './retro-room';
 import { BarPlayer } from './player';
 import { BarInput, BarAction } from './input';
 import { BarHud } from './hud';
@@ -507,6 +508,7 @@ async function main() {
   // setOverheadCut runs every frame in the overhead view and allocates nothing
   const cutWalls = Object.entries(venue.walls).map(([id, w]) => { const [x, z] = L(w.mid[0], w.mid[1]), [nx, nz] = F.dirToLocal(w.out[0], w.out[1]); return { id, w, x, z, nx, nz }; });
   const cutState: Record<string, boolean> = {};
+  let retroRoom: ReturnType<typeof batchRetroRoom> | undefined;
   const setOverheadCut = () => {
     // Cut only while the blended camera is above the wall line: going up, the walls and ceiling stay for the first,
     // eye-level fifth of the blend instead of popping out before the camera rises; coming down, they return for its
@@ -519,6 +521,7 @@ async function main() {
       for (let k = 0; k < cw.w.cut.length; k++) cw.w.cut[k].visible = c;
     }
     ceiling.visible = !cutaway;
+    retroRoom?.update();
     roof.geometry.setDrawRange(0, ceiling.visible ? Infinity : venue.hostRoofCorners);
     return cutState;
   };
@@ -527,6 +530,8 @@ async function main() {
   const applyQuality = (qq: Quality, rebuildPeople: boolean) => {
     const P = PRESET[qq];
     quality = qq;
+    retroRoom?.dispose();
+    retroRoom = undefined;
     applyDetail(qq);
     lotFolk.setQuality(qq); refreshDynamic();
     const mobileUltra = coarse && qq === 'ultra';
@@ -622,6 +627,7 @@ async function main() {
     vis.applyCasting(qq);
     life.setQuality(qq, rebuildPeople);
     barLook.setQuality(qq);
+    if (qq === 'low' && barLook.retroOn) retroRoom = batchRetroRoom(world);
     if (!firstReflection) barLook.bake(cubeAt, night);
     sound.setQuality(qq);
     compileVenue(renderer, scene, camera);
@@ -737,6 +743,7 @@ async function main() {
   hud.onMotion = (rm) => { reduced = rm; player.reducedMotion = rm; overhead.reducedMotion = rm; hud.setMotion(rm); };
   hud.onPause = (on) => { input.enabled = !on && view !== 'overhead'; if (on) life.fillSheets(); };
   const ray = new THREE.Raycaster();
+  ray.layers.enable(ROOM_TAPS);
   const tapMeshes = () => [...worldMeshes, ...streets.near.meshes].filter((m) => m.visible && (m as THREE.Mesh).isMesh && !((m as THREE.Mesh).material as THREE.Material).transparent && !/plants|signs|neon|screens|lamps|exit|wordmark|blade/.test(m.name));
   const tapScreen = (sx: number, sy: number, menus = true) => {
     const ndc = new THREE.Vector2((sx / canvas.clientWidth) * 2 - 1, -(sy / canvas.clientHeight) * 2 + 1);
@@ -1147,6 +1154,8 @@ async function main() {
   // is left only by closing it (pagehide, not kept in the back-forward cache); the live game's mount layer calls the
   // same release when it takes the venue down. The rest of the page's release paths are unchanged
   s4Release = () => {
+    retroRoom?.dispose();
+    retroRoom = undefined;
     lotFolk.dispose();
     sound.dispose();
     if (composer) composer.passes = composer.passes.filter((p) => p !== barLook.grade);   // the grade out of the chain first
