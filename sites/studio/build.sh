@@ -27,6 +27,10 @@ cp -R "$repo"/{index.html,css,js,fonts,media,icons,manifest.webmanifest,sw.js} "
 # Shawarma Queen is off the showcase for now (off: true in work.js).
 # copy "$repo/sites/shawarma-queen" "$out/work/shawarma-queen"
 rm -f "$out"/shots/shawarma-queen-*
+# Ship only the screenshots the pages use (the rest stay in shots/ for later).
+for f in "$out"/shots/*; do
+  grep -q "shots/$(basename "$f")" "$out"/{index.html,viewer.html,app.js,viewer.js,work.js} || rm -f "$f"
+done
 copy "$repo/sites/upscale-site"   "$out/work/upscale-site"
 copy "$repo/sites/basalt"         "$out/work/upscale-app"
 copy "$repo/sites/upscale"        "$out/work/upscale-templates"
