@@ -30,7 +30,9 @@ const streets = buildStreets(kit, {}, (x, z) => {
   const [a, b] = frame(x,z);
   return Math.abs(a) < HALF_W + 1 && b > -43 && b < DEPTH + 1;
 });
-const house = buildHouse(kit, {}, {});
+const phases = [];
+const house = await buildHouse(kit, {}, {}, async part => phases.push(part));
+assert.deepEqual(phases, ['garage','forecourt','studio','furniture']);
 const lot = buildLot(kit, {});
 const venue = buildVenue(kit, {fire:{map:{}}});
 const grid = new HouseGrid(-392, -104, 304, 192);

@@ -53,11 +53,15 @@ export interface HouseWorld {
   /** the key on its hook */
   key: THREE.Object3D | null;
   /** the hand-painted board (its own small texture here; the street atlas carries it on the drive) */
-  sign: THREE.Mesh;
+  sign: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>;
 }
 export interface HouseMats { shop: THREE.Material; lit: THREE.Material; glass: THREE.Material }
 
-export function buildHouse(kit: Kit, m: Mats, hm: HouseMats): HouseWorld {
+// Keep the parked camera moving through the shell, paving, upper floor and
+// furniture builds. No partially built room is added to the visible scene.
+export async function buildHouse(kit: Kit, m: Mats, hm: HouseMats,
+  start?: (part: 'garage' | 'forecourt' | 'studio' | 'furniture') => Promise<void>): Promise<HouseWorld> {
+  if (start) await start('garage');
   const shell = kit.get('house-shell', m.concrete, { uv: 3, cast: true });
   const paint = kit.get('house-paint', m.paint, { cast: true });
   const steel = kit.get('house-steel', m.steel, { cast: true });
@@ -113,7 +117,7 @@ export function buildHouse(kit: Kit, m: Mats, hm: HouseMats): HouseWorld {
   box(paint, L.sign.a - L.sign.w / 2 - 0.12, L.sign.a + L.sign.w / 2 + 0.12, -0.2, -0.1, L.sign.y - L.sign.h / 2 - 0.1, L.sign.y + L.sign.h / 2 + 0.1, trim);
   box(paint, L.neon.a0, L.neon.a1, -0.14, -0.04, L.neon.y - 0.25, L.neon.y + 0.25, 0x2b2826);
   for (let i = 0; i < 5; i++) box(paint, L.neon.a0 + 0.25 + i * 0.47, L.neon.a0 + 0.55 + i * 0.47, -0.17, -0.13, L.neon.y - 0.16, L.neon.y + 0.16, 0x5b3030);
-  let sign: THREE.Mesh;
+  let sign: HouseWorld['sign'];
   {
     const s = L.sign, mat = new THREE.MeshStandardMaterial({ map: signTexture(), roughness: 0.7 });
     sign = new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), mat); sign.name = 'house-sign';
@@ -161,6 +165,7 @@ export function buildHouse(kit: Kit, m: Mats, hm: HouseMats): HouseWorld {
   box(inside, 0.4, 1.0, F.b1 - 0.05, F.b1 - 0.03, 1.5, 2.3, 0xf4efe4); box(inside, 0.45, 0.95, F.b1 - 0.055, F.b1 - 0.05, 1.9, 2.25, 0xa8352a);
   box(inside, 5.6, 6.2, F.b1 - 0.05, F.b1 - 0.03, 1.6, 2.05, 0x6e4a2e);
 
+  if (start) await start('forecourt');
   // ---------------------------------------------------------------- the forecourt
   const fa0 = L.forecourt.a0, fa1 = L.forecourt.a1;
   const paving = (a: number[], b: number[], c: number[], d: number[], colour: number) => ground.quadTo(a,b,c,d,[0,1,0],colour);
@@ -199,6 +204,7 @@ export function buildHouse(kit: Kit, m: Mats, hm: HouseMats): HouseWorld {
   for (let a = ld.a0 + 0.5; a < ld.a1; a += 0.5) box(steel, a - 0.015, a + 0.015, ld.b0 - 0.015, ld.b0 + 0.015, H, H + 0.97, 0x3b4045);
   for (let v = ld.b0 + 0.5; v < 0.4; v += 0.5) box(steel, ld.a1 - 0.015, ld.a1 + 0.015, v - 0.015, v + 0.015, H, H + 0.97, 0x3b4045);
   colliders.push(wallSeg(st.a0, st.b0, st.a1, st.b0, 'rail'), wallSeg(st.a1, st.b0, ld.a0, ld.b0, 'rail'), wallSeg(ld.a0, ld.b0, ld.a1, ld.b0, 'rail'), wallSeg(ld.a1, ld.b0, ld.a1, 0.45, 'rail'));
+  if (start) await start('studio');
   // ---------------------------------------------------------------- the studio
   const sd = L.studio, top = L.top - 0.3, siding = 0xe9dfc9, CEIL = H + L.ceil;
   const studioWall = (a0: number, b0: number, a1: number, b1: number, openings: { s0: number; s1: number; y0: number; y1: number }[]) => {
@@ -250,6 +256,7 @@ export function buildHouse(kit: Kit, m: Mats, hm: HouseMats): HouseWorld {
   for (const a of [12.3, 19.7]) box(steel, a - 0.025, a + 0.025, 11.5, 11.55, H, H + 2.7, 0x344456);
   box(steel, 12.3, 19.7, 11.5, 11.54, H + 2.66, H + 2.7, 0x344456);
   for (let a = 12.6; a < 19.6; a += 0.56) cylAt(litB, a, 11.52, H + 2.55, 0.06, 0.04, 0.11, 6, 0xffddad);
+  if (start) await start('furniture');
   // the furniture and the six starter pieces (def.ts objects)
   const at = (o: { at: P2 }) => o.at;
   let key: THREE.Object3D | null = null;

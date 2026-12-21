@@ -113,7 +113,15 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
 
   // ------------------------------------------------------------------------------------------ build the world
   const steps: [string, number][] = [['Painting the textures', 0.08], ['Laying out Orangewood and the block', 0.2], ['Building the Shed and the yard', 0.38], ['Striping the lot', 0.46], ['Baking the night lights', 0.6], ['Mapping where you can walk', 0.72], ['Your driver', 0.78], ['Your driver, up close', 0.84], ['The regulars and the staff', 0.9], ['Parking cars', 0.96]];
-  let si = 0; const stage = async () => { loading(steps[si][1], steps[si][0] + '…'); si++; await nextFrame(); await nextFrame(); };
+  let si = 0;
+  const stage = async () => {
+    loading(steps[si][1], steps[si][0] + '…');
+    si++;
+    // A hidden lot has no progress card to repaint. Keep yielding between
+    // work chunks, reserving the extra paint only for direct landings.
+    await nextFrame();
+    if (!embed?.crossing) await nextFrame();
+  };
   const t0 = performance.now();
   await stage();
   // the screen in the Shed shows the game's own local leaderboard (Speed Survival), labelled as the game does
@@ -135,7 +143,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
       '#include <emissivemap_fragment>\ntotalEmissiveRadiance += 0.34 * diffuseColor.rgb * vec3(1., .96, .9);');
   };
   bay.customProgramCacheKey = () => 'studio-bay';
-  const house = buildHouse(kit, mats, { shop: bay, glass: mats.glass, lit: glazing });
+  const house = await buildHouse(kit, mats, { shop: bay, glass: mats.glass, lit: glazing }, embed?.crossing ? nextFrame : undefined);
   buildFrames(kit, mats);
   await stage();
   const venue = buildVenue(kit, mats);
@@ -152,7 +160,15 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   const treeTris = buildTrees(kit, mats, [...venue.trees, ...lot.trees]);
   await stage();
   const world = new THREE.Group(); world.name = 'world'; scene.add(world);
-  const worldMeshes = kit.finish(world, kit.emitters, true);
+  const worldMeshes: THREE.Mesh[] = [];
+  let sliceStart = performance.now();
+  for (const mesh of kit.batches(world)) {
+    worldMeshes.push(mesh);
+    if (embed?.crossing && performance.now() - sliceStart >= 4) {
+      await nextFrame();
+      sliceStart = performance.now();
+    }
+  }
   world.add(house.sign);
   if (house.key) world.add(house.key);
   // Join only matching materials after the bake. The outer pavement stays
@@ -251,6 +267,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   const carId = yourCarId(choice.car);
   const mine = yourCar(lot.mine, carId, embed?.paint, PRESET[quality].people);
   world.add(mine.group);
+  if (embed?.crossing) await nextFrame();
   const gallery = installGallery(world, mine.group, embed?.houseMiles);
   // Inside details behind the shopfront are smaller than a pixel from the taproom.
   // The shop itself and the staircase remain in view from either side of Dupont.
@@ -548,6 +565,10 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     look.apply(qq, pr);
     compileVenue(renderer, scene, camera);
   };
+  // The actual garage material, house sign and placed prints must be in
+  // the same shader sweep as the rest of the walk, before the first draw.
+  await gallery.ready;
+  if (embed?.crossing) await nextFrame();
   applyQuality(quality, false);
   const onResize = () => {
     const P = PRESET[quality], pr = venueRatio('lot57', quality, coarse, innerWidth, innerHeight, clamp((devicePixelRatio || 1) * P.scale, 0.5, P.maxPR));
@@ -890,10 +911,11 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
       open ? 'Open till ' + C.closesAt(clock.day, clock.hour) : 'Closed · opens ' + C.opensAt(clock.day, clock.hour));
   };
   const frame = (now: number) => {
-    if (embed?.dead) return;
+    if (embed?.dead || embed?.crossing?.resumeAtDoor()) return;
     requestAnimationFrame(frame);
-    if (embed?.crossing && !embed.crossing.canDrawLot()) {
-      warmup ??= warmLot(renderer, scene, camera, mats, postChain, [flareAhead, retroAhead]);
+    if (embed?.crossing && !embed.crossing.canDrawLot(now)) {
+      warmup ??= warmLot(renderer, scene, camera, mats, postChain, [flareAhead, retroAhead],
+        gallery.display.visible ? [house.sign.material.map, ...gallery.maps()] : []);
       warmup.step(embed.crossing.held ? 8 : 4);   // (parked and still: a larger slice; the head turn keeps 4 ms)
       lastT = now;
       return;

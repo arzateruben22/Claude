@@ -72,6 +72,7 @@ export function installGallery(world: THREE.Group, source: THREE.Group, activeMi
   });
   const refresh = () => {
     const next = book.view().placed;
+    const pending: Promise<void>[] = [];
     for (const {room, picture} of surfaces) {
       const id = next[room];
       if (id === desired[room]) continue;
@@ -81,23 +82,34 @@ export function installGallery(world: THREE.Group, source: THREE.Group, activeMi
       m.map?.dispose();
       m.map = null;
       if (!id || !ART[id]) continue;
-      const image = new Image();
-      image.onload = () => {
-        if (desired[room] !== id || m.map) return;
-        const canvas = document.createElement('canvas');
-        canvas.width = canvas.height = 240;
-        canvas.getContext('2d')!.drawImage(image, 0, 0, 240, 240);
-        m.map = new THREE.CanvasTexture(canvas);
-        m.map.colorSpace = THREE.SRGBColorSpace;
-        m.needsUpdate = true;
-        picture.visible = true;
-        art[room] = id;
-      };
-      image.src = svgUrl(ART[id]);
+      pending.push(new Promise<void>(resolve => {
+        const image = new Image();
+        image.onerror = () => resolve();
+        image.onload = () => {
+          try {
+            if (desired[room] !== id || m.map) return;
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = 240;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+            ctx.drawImage(image, 0, 0, 240, 240);
+            m.map = new THREE.CanvasTexture(canvas);
+            m.map.colorSpace = THREE.SRGBColorSpace;
+            m.needsUpdate = true;
+            picture.visible = true;
+            art[room] = id;
+          } finally { resolve(); }
+        };
+        image.src = svgUrl(ART[id]);
+      }));
     }
     desired = next;
+    return Promise.all(pending);
   };
-  refresh();
+  // Finish painting the saved prints before compiling the loaded room.
+  // Otherwise Three links the untextured variant and stalls on the first view.
+  const ready = refresh();
+  const maps = () => surfaces.map(({ picture }) => picture.material.map);
   const off = book.subscribe(refresh);
-  return { book, display, art, dispose() { off(); desired = {}; } };
+  return { book, display, art, ready, maps, dispose() { off(); desired = {}; } };
 }

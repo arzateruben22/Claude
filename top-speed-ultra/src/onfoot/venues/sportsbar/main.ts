@@ -138,7 +138,16 @@ async function main() {
   // clock, then the crowd (life.attach seats the room before the first frame)
   const steps: [string, number][] = [['Finding South Claudina Way', 0.05], ['Painting the walls', 0.1], ['Laying out Claudina Way and the I-5', 0.24], ['Pouring the taps', 0.42], ['Striping the lot', 0.5], ['Lighting the patio', 0.6], ['Clearing a path to the bar', 0.7], ['Your driver', 0.77], ["Your driver's close-up", 0.82], ['Parking the cars', 0.86], ['Seating the crowd', 0.92]];
   paintLoadScreen(reduced, quality === 'ultra');
-  let si = 0; const stage = async (skipTo?: number) => { if (skipTo !== undefined) si = skipTo; loadStep(steps[si][1], steps[si][0] + '…'); si++; await nextFrame(); await nextFrame(); };
+  let si = 0;
+  const stage = async (skipTo?: number) => {
+    if (skipTo !== undefined) si = skipTo;
+    loadStep(steps[si][1], steps[si][0] + '…');
+    si++;
+    // A hidden lot has no progress card to repaint. Keep yielding between
+    // work chunks, reserving the extra paint only for direct landings.
+    await nextFrame();
+    if (!embed?.crossing) await nextFrame();
+  };
   const t0 = performance.now();
   await stage();
   const site = await loadSite();
@@ -995,9 +1004,9 @@ async function main() {
   };
   const ahead: (() => void)[] = [() => barLook.warmBake(), () => barLook.warmCube(), () => { if (!barLook.retroOn) env.compileFlare(); }, () => barLook.warmRetro(), folkAhead];
   const frame = (now: number) => {
-    if (embed?.dead) return;
+    if (embed?.dead || embed?.crossing?.resumeAtDoor()) return;
     requestAnimationFrame(frame);
-    if (embed?.crossing && !embed.crossing.canDrawLot()) {
+    if (embed?.crossing && !embed.crossing.canDrawLot(now)) {
       warmup ??= warmLot(renderer, scene, camera, mats, () => (barLook.retroOn ? null : composer), ahead);
       warmup.step(embed.crossing.held ? 8 : 4);   // (parked and still: a larger slice; the head turn keeps 4 ms)
       lastT = now;

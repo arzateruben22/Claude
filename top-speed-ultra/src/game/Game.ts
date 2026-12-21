@@ -97,6 +97,7 @@ import { streamDistrict } from './house-street';
 import { STUDIO, VENUES, Venue, VenueId, VenueExit, VenueRamp, venueByName, venueRamps, venueRoute, toStreet, venueQuality, venueClock } from './venues';
 import { mountVenue, prepareVenue } from './onfoot';
 import { CabinStep } from './CabinStep';
+import { uploadAhead } from './render/upload-ahead';
 import { Progress, ProgressEvent, TickIn, tierOf, TIER_CASH, CAR_MILES, MEMBERSHIPS, passportVenue, GOAL_COPY, SIT_IDLE_SECS, VENUE_IDLE_SECS } from './progress';
 import { dailyComplete, DriveEvents, played } from '../ultra/events';
 import { mountVenueCard, VenueCard } from '../ui/progressVenue';
@@ -3296,6 +3297,7 @@ export class Game {
     this.hudT -= dt;
     if (this.hudT <= 0) { this.hudT = 0.1; this.sendHud(); }
     if (this.injectMs > 0) while (performance.now() - t0 < this.injectMs) { /* the test hook's artificial frame cost */ }
+    this.crossing?.drove(now);
     this.workMs = performance.now() - t0;
   };
 
@@ -4928,7 +4930,9 @@ export class Game {
     this.lastVenueToast = 'Parked in Anaheim';
     if (auto) this.ev.toast('Auto-drive off: you have control', 'info');
     const vs = this.venueState;
-    setTimeout(() => { if (this.venueState === vs) this.stageVenue(vs); }, 400);
+    // Let the parked view paint, then use the next refresh to start preparing
+    // the walk. Getting out immediately or driving off cancels the duplicate.
+    requestAnimationFrame(() => { if (this.venueState === vs) this.stageVenue(vs); });
     return true;
   }
   lastVenueToast = '';
@@ -5056,7 +5060,19 @@ export class Game {
       this.frames++;
       this.updateCamera(1/60);
       this.draw(performance.now(), 1/60);
-    }, () => { if (current()) this.hold(true); });
+    }, () => { if (current()) this.hold(true); }, () => {
+      if (!current() || this.crossing !== cross) return;
+      // The last walking image has been drawn. Release its assets, keeping
+      // its live canvas until the next refresh. Restore the visible maps and
+      // sky now, so uploads for the first drive frame needn't wait behind
+      // the sky filter. The two sets of scene resources never overlap.
+      try { this.foot?.retireScene(); }
+      catch (error) { console.warn('venue dispose', error); return; }
+      if (this.driveParked && !this.ctxLost) {
+        uploadAhead(this.renderer, this.scene, this.camera);
+        this.env.flushEnv();
+      }
+    });
     return cross;
   }
   private footHostFor() { const host = document.createElement('div'); host.id = 'onfoot-host'; document.body.appendChild(host); return host; }

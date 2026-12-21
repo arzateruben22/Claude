@@ -2,6 +2,8 @@
 // Free Drive on the local streets. Capture every tick from Get out to the first walking frame and back.
 // Run again with --wide for the desktop strip. --staged also records
 // the approach, lets the scene warm while parked, and walks inside.
+// --memory adds the GPU allocation model to measure both directions. It
+// instruments WebGL calls, so keep it off when comparing script timings.
 //
 // Two timings per direction. maxGap is the raw display gap between browser
 // ticks (limit 250 ms): what a player sees. On the suite's software GPU it
@@ -14,6 +16,7 @@
 // It is reported next to maxGap and checked first, against the same 250 ms.
 // The raw gap check stays as it was: no software exemption.
 import {guardJourney} from './one-drive-guard.mjs';
+import {gpuMemInit} from './gpu-mem.mjs';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -35,6 +38,7 @@ page.setDefaultTimeout(1200000);
 const errors = [];
 const results = [];
 page.on('pageerror', e => errors.push(e.message));
+if (process.argv.includes('--memory')) await page.addInitScript(gpuMemInit);
 await page.addInitScript(({quality,style}) => {
   window.expected={quality,style};
   // Observe every browser tick in both directions, including ticks on which
@@ -97,6 +101,10 @@ await page.addInitScript(({quality,style}) => {
 
 async function visit(id, link, s, lane) {
   console.log('Visiting', id);
+  const studio = id === 'studio';
+  // Exercise an existing arrangement, including the starter print's textured shader.
+  if (studio) await page.evaluate(() => localStorage.setItem('tsu.studio.layout.v1.guest',
+    JSON.stringify({studio:'tyre-shop.hubcap-clock'})));
   const file = name => resolve(out, id + '-' + name + '.jpg');
   if (staged) {
     const approach=await page.evaluate(async ({id,link})=>{
@@ -105,9 +113,10 @@ async function visit(id, link, s, lane) {
       g.setCam('cockpit'); g.camBlend=1;
       g.traffic.reseed(7);
       const road=g.city.graph.links[link].path();
-      g.placeCar(road,id==='lot57' ? 12 : 119,1,5);
+      const start=id==='studio' ? road.project(-5031.6,-8338,road.len/2).s : id==='lot57' ? 12 : 119;
+      g.placeCar(road,start,1,5);
       g.stream(300);
-      const destination=g.venues[id==='lot57'?0:1];
+      const destination=id==='studio' ? 'Orangewood Studio' : g.venues[id==='lot57'?0:1];
       if(!g.navigateTo(destination)) throw Error('Missing street route to '+destination);
       g.fastForward(.4); g.stream(300);
       const initial=g.frames;
@@ -125,7 +134,9 @@ async function visit(id, link, s, lane) {
     g.setCam('cockpit');
     g.camBlend = 1;
     g.traffic.reseed(7);
-    g.placeCar(g.city.graph.links[link].path(), s, lane, 3);
+    const path=g.city.graph.links[link].path();
+    const curb=link===632 ? path.project(-5031.6,-8352,path.len/2).s : s;
+    g.placeCar(path, curb, lane, 3);
     g.stream(300);
     g.fastForward(.55, { steer: .22 });
     g.input.clear();
@@ -136,12 +147,14 @@ async function visit(id, link, s, lane) {
     // Capture in the same input event as the real Park button, before the React handler.
     document.addEventListener('click', function capture(e) {
       if (!e.target.closest('.venue-prompt:not(.street-prompt)')) return;
+      window.__gpuMem?.resetPeak();
       window.parkCheck.before = pose();
       window.parkCheck.parkTime=g.city.time;
       window.parkCheck.neighbors=g.traffic.cars.map(c=>[c,c.x,c.z]);
       document.removeEventListener('click', capture, true);
     }, true);
     if (!g.localVenue()) throw Error('Approach outside the venue prompt');
+    if (link===632 && g.localVenue().venue.name!=='Orangewood Studio') throw Error('Missed the Studio curb');
     if (link===880 && (Math.abs(g.phys.x+5102.95)>1 || Math.abs(g.phys.z+8321.17)>1))
       throw Error('Approach missed the reserved bay');
     // Park needs a near stop (Game PARK_SPEED, 2 m/s, review 2026-12-16). Brake in simulation steps as a driver
@@ -170,7 +183,7 @@ async function visit(id, link, s, lane) {
     const moved=t.neighbors.filter(([c,x,z])=>g.traffic.cars.includes(c)&&Math.hypot(c.x-x,c.z-z)>.001).length;
     if(!(elapsed>0&&moved>0))throw Error('Park froze the street: '+JSON.stringify({elapsed,moved,count:g.traffic.cars.length}));
     const image = t.cv.toDataURL('image/jpeg', .8);
-    const state = { image, id: g.venue().id, phase: g.venue().phase, before: t.before, stopped: t.pose(), speed: g.phys.vx };
+    const state = { image, id: g.venue().id, name: g.venue().name, phase: g.venue().phase, before: t.before, stopped: t.pose(), speed: g.phys.vx };
     // Observe both directions, including a veil set and cleared between slow
     // software frames. Count requested blackouts separately from the real pixels.
     const audit = t.audit = { elapsed,moved,blackouts: 0, fades: 0, surfaces: 0, caption: false, sizes: 0 };
@@ -204,7 +217,8 @@ async function visit(id, link, s, lane) {
     return state;
   });
   writeFileSync(file('parked'), Buffer.from(parked.image.split(',')[1], 'base64'));
-  assert.equal(parked.id, id);
+  assert.equal(parked.id, studio ? 'lot57' : id);
+  if (studio) assert.equal(parked.name, 'Orangewood Studio');
   assert.equal(parked.phase, 'parked');
   assert.equal(parked.speed, 0);
   assert.deepEqual(parked.stopped, parked.before);
@@ -222,6 +236,21 @@ async function visit(id, link, s, lane) {
   if (staged) {
     const walk=await page.evaluate(id=>{
       const o=window.__onfoot, p=o.pos(), desk=id==='lot57';
+      if (id==='studio') {
+        if (o.house().artwork.studio !== 'tyre-shop.hubcap-clock') throw Error('Missing saved Studio artwork');
+        o.view('first');
+        const rescues=o.stats().rescues;
+        for (const room of ['garage','studio']) {
+          const target=o.house().targets[room];
+          if(!o.tap(target.x,target.z))throw Error('No path to '+room);
+          const {end}=o.sim(120,true,true);
+          if(end.gaveUp || end.moving || o.house().room!==room || o.stats().rescues!==rescues)
+            throw Error('Did not reach '+room+' on foot');
+        }
+        const q=o.pos();
+        o.look(166,-5);
+        return {metres:Math.hypot(p.x-q.x,p.z-q.z),room:o.house().room,y:q.y,view:q.view,frames:o.frames};
+      }
       const goal=desk ? o.counters().find(c=>c.id==='bar').stand : o.startAt().door;
       if (!o.tap(goal.x,goal.z)) throw Error('No walk from the street to '+id);
       o.sim(120,true,true);
@@ -230,7 +259,7 @@ async function visit(id, link, s, lane) {
       return {metres:Math.hypot(p.x-q.x,p.z-q.z),left:Math.hypot(goal.x-q.x,goal.z-q.z),indoors:q.indoors,frames:o.frames};
     },id);
     console.log('Door',id,walk);
-    assert(walk.metres>5 && (id==='stoppage' ? walk.indoors : walk.left<2),JSON.stringify(walk));
+    assert(walk.metres>5 && (studio ? walk.room==='studio' && walk.y>3.8 && walk.view==='first' : id==='stoppage' ? walk.indoors : walk.left<2),JSON.stringify(walk));
     await page.waitForFunction(n=>window.__onfoot.frames>n,walk.frames);
     await page.screenshot({type:'jpeg',quality:80,path:file('door')});
   }
@@ -239,6 +268,12 @@ async function visit(id, link, s, lane) {
     await page.waitForFunction(() => window.__onfoot.pos().moving || window.__onfoot.actions().includes('Drive'));
     await page.evaluate(() => window.__onfoot.sim(90, true, true));
   }
+  await page.evaluate(() => {
+    if (!window.__gpuMem) return;
+    const {peak,peakAt} = window.__gpuMem.snap();
+    window.parkCheck.audit.walkMiB = {peak,peakAt};
+    window.__gpuMem.resetPeak();
+  });
   await page.locator('#onfoot-host #act.on').filter({ hasText: /^Drive$/ }).tap();
   await page.waitForFunction(n => {
     const g = window.__game, veil = document.querySelector('[data-veil]');
@@ -250,6 +285,10 @@ async function visit(id, link, s, lane) {
     if (t.cv !== g.renderer.domElement || t.cv.parentElement !== t.parent || rect.width < 370 || rect.height < 760 ||
         !g.inAnaheim || g.cam !== 'cockpit' || !g.raf || g.renderer.getContext().isContextLost()) throw Error('Cockpit not restored');
     t.observer.disconnect(); t.sizes.disconnect(); t.curtain.disconnect();
+    if (window.__gpuMem) {
+      const {peak,peakAt} = window.__gpuMem.snap();
+      t.audit.returnMiB = {peak,peakAt};
+    }
     const {w,h,out,back,parked}=t.film;
     const film = document.createElement('canvas');
     const cols=Math.min(12,Math.max(1,out.length,back.length));
@@ -304,6 +343,7 @@ try {
   // Eastbound in the new two-way aisle, rolling up beside the reserved bay.
   await visit('lot57', 880, 58, 1);
   await visit('stoppage', 745, 152, 1);
+  await visit('studio', 632, null, 1);
   for (const r of results) {
     assert.equal(r.blackouts, 0, 'black curtain on local return');
     assert.equal(r.fades, 0, 'opacity fade across renderers');
@@ -331,9 +371,9 @@ try {
   // return camera. Report all breaches together, without a software exemption.
   const scripts=results.flatMap(r=>[r.out.maxScript,r.back.maxScript]);
   const gaps=results.flatMap(r=>[r.out.maxGap,r.back.maxGap]);
-  console.log('Main-thread script per tick (ms), taproom and bar, out/back:', scripts.join(', '), '| raw display gap:', gaps.join(', '));
-  assert(scripts.length===4 && scripts.every(ms=>ms<=250),
-    'Each tick\'s frame callbacks must take <= 250 ms. Taproom and bar, out/back: '+scripts.join(', '));
-  assert(gaps.length===4 && gaps.every(gap=>gap>0 && gap<=250),
-    'Each display gap must be positive and <= 250 ms. Taproom and bar, out/back: '+gaps.join(', '));
+  console.log('Main-thread script per tick (ms), taproom, bar and studio, out/back:', scripts.join(', '), '| raw display gap:', gaps.join(', '));
+  assert(scripts.length===6 && scripts.every(ms=>ms<=250),
+    'Each tick\'s frame callbacks must take <= 250 ms. Taproom, bar and studio, out/back: '+scripts.join(', '));
+  assert(gaps.length===6 && gaps.every(gap=>gap>0 && gap<=250),
+    'Each display gap must be positive and <= 250 ms. Taproom, bar and studio, out/back: '+gaps.join(', '));
 } finally { await browser.close(); }
