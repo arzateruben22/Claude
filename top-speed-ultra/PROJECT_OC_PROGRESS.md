@@ -16296,3 +16296,49 @@ Merged `claude/sunday-list-2-2026-12-21` (head 241031721; Opus build, review, on
   `claude/anaheim-neon3-2026-12-21`, brief to be `owner-refs/briefs/anaheim-neon-pass3-2026-12-21.md`; Fable reviews the
   pictures only) and the Tempesta cases (run `wf_9e7d425a-7a1`, worktree `.claude/worktrees/tempesta`, local branch
   `claude/tempesta-cases-2026-12-21`; Fable reviews the rule change).
+
+## 2026-12-21 ~11:50 AM PT: no invisible wall at Diamond Boulevard (owner, iPhone v88) · local branch `claude/diamond-wall-2026-12-21`, not published
+
+Owner: "take off the invisible wall that you bump into at diamond boulevard and make it where you can keep driving and
+access that place" (`owner-refs/images/popups-2026-12-21/diamond-boulevard-invisible-wall-iphone.png`).
+- **Cause (probe, not a guess).** In the city drive the drivable surface is only the union of the street graph's paved
+  strips (`StreetGraph.wallsNear`, the curb plane built at old line 304). The lot's surface was just its mapped aisle
+  (link 880 "Lot 57"), which the constructor cuts to end at x -5090 (old line 136), 4.26 m half width, round end cap.
+  The drawn asphalt runs on to x -5042.5 with both aisles, the bays and parked cars. The probe
+  (`tests/_lot-probe/drive.mjs`, `frames.mjs`) drove east along the aisle on the old build and stopped at
+  (-5088.45, -8321.83); the only barrier offered was link 880's end-cap tangent (x -5086.2, normal west; s 74.7 of
+  72.7). Turning into the bays or toward the second aisle stopped on the strip's side curb (z about -8318).
+  Vega & Vinnie's had the same fault: its aisle (link 881 "Claudina Court") is 17 m long and ended at x -6613 with the
+  lot drawn to its west kerb at -6640, and its north aisle unreachable.
+- **Fix.** `src/game/anaheim/LotSurface.ts` (new): each venue lot's drawn asphalt is a convex pad (Diamond Boulevard
+  x -5152.4..-5042.5, z -8332.15..-8293.6, from `onfoot/lot57/coords` PARKING/PLAN; Vega & Vinnie's from the west
+  kerb's face -6639.33 to -6601.5, z -9404..-9366.3, as `Claudina.ts` draws it), and what is drawn on it is solid:
+  every parked car (`COURT_CARS`, `TRAFFIC_SPECS` length and width, its yaw), Diamond Boulevard's planted median
+  (100 m by 1.48 m, its lamp posts inside), Vega & Vinnie's island kerb (33 m by 1.8 m) and its lamp posts on the
+  asphalt. `StreetGraph.wallsNear` adds the pad to the paved union (no curb inside it; the strip's old end cap and side
+  curbs vanish where they fall on the pad) and offers the near obstacles' sides as barriers; `StreetGraph.locate` keeps
+  a car on a pad on that lot's own aisle (its name on the HUD and its Park prompt as before). Lot edges stay where a
+  kerb, walk, hedge or building is drawn (checked by eye in frames). Traffic and police paths are unchanged (they use
+  the links, not the pads). Park, Get out and Drive on unchanged (`localVenue` untouched).
+- **New check** (regression `venues`, "venues phone: no invisible wall in the venue lots"): from Dupont Drive into
+  Diamond Boulevard on three headings (east along the first aisle to x -5058, 94.4 m in; through the west cross aisle
+  to the second aisle, 82.5 m in; southbound Dupont left across the bays, 42.3 m in), each off the old strip and
+  reversed back out onto Dupont, then north on Dupont; nose-first at the parked car in row A bay 30, the car gets going
+  and stops at its bumper (-5067.7, -8324.8); Vega & Vinnie's 32.6 m in and back out to Claudina Way. On the old build it
+  FAILS: `east: did not get 25 m into the lot off the old aisle {"inn":false,"deep":[-5088.4,-8324.2],...}`.
+- Probe extra: Vega & Vinnie's north aisle is reachable round the island's west end (3.3 m gap between the island and
+  the west kerb, both drawn).
+
+Checks (worktree build): `npx tsc --noEmit -p .` clean; `npm run build`, both walking-page builds exit 0.
+- Regression `--only=boot,venues,venues-trips`: 52/52 passed (the new check included).
+- `node tests/transitions.mjs dist/top-speed-ultra.html`: PASS (Low retro 375, veils 0, loading 0).
+- `node tests/anaheim-park.mjs dist/top-speed-ultra.html`: lot57 and stoppage PASS (park in place, walk and Drive);
+  script per tick 160.1, 83.8, 204.9, 53.6 ms (limit 250: pass); raw display gap 1433.3, 349.9, 1233.3, 316.6 ms fails
+  (the known software-renderer gap). A first run under load (3 other browser jobs) failed the script limit at 254.9 ms
+  on the bar's first walking tick; the rerun at lower load passed it.
+- Frames 390 × 844: `control/bugs/diamond-wall-2026-12-21/before-1..3`, `after-1..3` (1: on along the aisle: the old
+  build stopped at x -5088.6 with the lot and a parked car ahead, as in the owner's picture; after, 15 mph past it; 2: to the second aisle; 3: across the
+  bays, chase view).
+
+Not done: a real iPhone; Park offered anywhere in the lot only where `localVenue` already allows it (Diamond Boulevard
+within 48 m of the venue point, so not at the far east end); the full suite.

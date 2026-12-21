@@ -8,6 +8,7 @@ import { Turnaround, travelLane } from './Turnaround';
 import type { CarPhysics } from '../vehicle/Physics';
 import { BAR_ROAD, LOT57_ROAD, isVenueRoad } from '../venue-names';
 import { LOT_START } from '../../onfoot/lot57/coords';
+import { courtNear, courtWalls, padRoom } from './LotSurface';
 
 interface Data {
   names: string[]; roads: number[][]; residential:[number,number]; buildings: number[][]; walls: number[][];
@@ -252,7 +253,9 @@ export class StreetGraph {
   }
   locate(x: number, z: number, h: number, current?: Path) {
     let score = Infinity, s = 0, d = 0, path = current;
-    for (const road of this.near(x,z)) {
+    // On a venue lot's asphalt you are on that lot's own aisle (its name, its Park prompt), not the street beyond it.
+    const court = courtNear(x,z), own = court && padRoom(court,x,z,this.room).room > 0 && this.near(x,z).filter(r=>r.label===court.road);
+    for (const road of own && own.length ? own : this.near(x,z)) {
       const p = road.path(), q = p.project(x,z,p.len/2);
       const along = clamp(q.s,0,p.len), point = p.sample(along);
       const cos = Math.cos(h - point.h);
@@ -278,10 +281,20 @@ export class StreetGraph {
   private readonly wall: Wall = { ax:0,az:0,bx:0,bz:0,nx:0,nz:0,y:0,capA:false,capB:false };
   private readonly proj = { s:0, d:0 };
   private readonly point = { x:0,z:0,y:0,h:0,k:0,slope:0 };
+  private readonly room = { room:0, nx:0, nz:0 };
   wallsNear(x:number, z:number, _y:number, r:number, out:Wall[]) {
     out.length = 0;
     if (this.onReturn(x,z)) return out;
+    // A venue lot's asphalt is part of the paved union too (LotSurface.ts), and what is drawn on it (the parked cars,
+    // a median, an island kerb, a lamp post) is solid wherever you are.
+    const court = courtNear(x,z,r+8);
+    if (court) courtWalls(court,x,z,r,out);
     let room = -Infinity, nx = 0, nz = 0, owner:Link|undefined;
+    if (court) {
+      const pad = padRoom(court,x,z,this.room);
+      if (pad.room > r) return out;
+      room = pad.room; nx = pad.nx; nz = pad.nz;
+    }
     for (const road of this.near(x,z)) {
       const path = road.path(), q = path.project(x,z,path.len/2,this.proj);
       const p = path.sample(clamp(q.s,0,path.len),this.point);
@@ -295,11 +308,15 @@ export class StreetGraph {
     // A wide cross street can win by millimetres at a narrow ramp mouth.
     // Its proposed curb then spans the spur (notably 472). Test that actual
     // contact point against the rest of the paved union, including end caps.
-    if (room>0) for(const other of this.near(a,b)) {
-      if(other===owner) continue;
-      const path=other.path(), q=path.project(a,b,path.len/2,this.proj);
-      const edge=path.sample(clamp(q.s,0,path.len),this.point);
-      if(Math.hypot(a-edge.x,b-edge.z)<other.halfWidth(q.s)-0.02) return out;
+    if (room>0) {
+      for(const other of this.near(a,b)) {
+        if(other===owner) continue;
+        const path=other.path(), q=path.project(a,b,path.len/2,this.proj);
+        const edge=path.sample(clamp(q.s,0,path.len),this.point);
+        if(Math.hypot(a-edge.x,b-edge.z)<other.halfWidth(q.s)-0.02) return out;
+      }
+      // (a strip's curb that falls on the lot's asphalt, as at the aisle's old end cap, is no curb)
+      if (owner && court && padRoom(court,a,b,this.room).room > 0.02) return out;
     }
     w.ax = a - 5*nz; w.az = b + 5*nx; w.bx = a + 5*nz; w.bz = b - 5*nx;
     w.nx = nx; w.nz = nz; w.y = this.base + EAST*a + SOUTH*b;

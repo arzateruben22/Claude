@@ -9468,6 +9468,87 @@ async function venuesPhone(page) {
     expect(r.fast.local && !r.fast.accepted && !r.fast.parked && r.fast.mph >= 30, JSON.stringify(r));
     return `at ${r.fast.mph} mph on the aisle: no Park, still rolling`;
   });
+  // (owner, 2026-12-21, owner-refs/images/popups-2026-12-21/diamond-boulevard-invisible-wall-iphone.png: "take off the
+  // invisible wall that you bump into at diamond boulevard and make it where you can keep driving and access that
+  // place") The lot's drivable surface was only its mapped aisle, which ended in a round cap at x -5090 with the
+  // drawn lot, bays and parked cars beyond it (src/game/anaheim/StreetGraph.ts wallsNear). From Dupont Drive, drive in
+  // on three headings to at least 25 m inside, off the old aisle strip, and back out onto Dupont; and a drawn parked
+  // car still stops you. Then Vega & Vinnie's: past its aisle's old end (x -6615) to its west kerb, and back out.
+  await check('venues phone: no invisible wall in the venue lots: Diamond Boulevard in from Dupont on three headings (25 m or more inside, off the old aisle) and back out; a parked car is solid; Vega & Vinnie\'s past its old aisle end and back', async () => {
+    const r = await game(page, async () => {
+      const g = window.__game;
+      if (!g.inAnaheim) await g.start('free', 'Anaheim: ' + g.venues[0], null, {explicitStart:true});
+      const G = g.city.graph, p = g.phys, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+      // which way +steer turns the car
+      g.placeCar(G.links[630].path(), 30, 1, 0); g.stream(300);
+      g.fastForward(1.5, { throttle: .5 }); const a0 = p.psi; g.fastForward(.4, { throttle: .2, steer: 1 });
+      const sign = Math.sign(p.psi - a0); g.input.clear();
+      // follow waypoints at parking-lot pace, forward (dir 1) or in reverse (-1); true once the last one is reached
+      const follow = (pts, dir, maxT = 60, v = 6) => {
+        let i = 0, t = 0, best = Infinity, still = 0;
+        while (i < pts.length && t < maxT) {
+          const [tx, tz] = pts[i], gap = Math.hypot(tx - p.x, tz - p.z);
+          if (gap < (i === pts.length - 1 ? 2 : 4)) { i++; best = Infinity; continue; }
+          const err = wrap(Math.atan2(tx - p.x, tz - p.z) - (dir > 0 ? p.psi : p.psi + Math.PI));
+          const c = { steer: Math.max(-1, Math.min(1, sign * dir * 2.2 * err)), throttle: 0, brake: 0 };
+          const want = Math.abs(err) > .6 ? Math.min(v, 3.5) : v, sp = dir * p.vx;
+          if (dir > 0) { if (sp < want) c.throttle = .45; else if (sp > want + 1.5) c.brake = .4; }
+          else if (sp < want) c.brake = 1; else c.throttle = .3;
+          g.fastForward(.05, c); t += .05;
+          if (Math.round(t * 20) % 20 === 0) { if (gap < best - .5) { best = gap; still = 0; } else if (++still >= 4) break; }
+        }
+        g.fastForward(.6, { brake: 1 }); g.input.clear();
+        return i >= pts.length;
+      };
+      const pose = () => [+p.x.toFixed(1), +p.z.toFixed(1)];
+      const start = (link, rev) => {
+        g.traffic.clearAround(p.x, p.z, 400);
+        const path = G.links[link].path(rev);
+        g.placeCar(path, path.len - 45, 1, 0); g.stream(300);
+        g.traffic.clearAround(p.x, p.z, 400);
+      };
+      // a drawn parked car (row A, bay 30: x -5067.2, its body z -8331.8 to -8327) is solid: from the aisle, nose
+      // north at it with the wheel straight, the car gets going and then stops at its bumper
+      g.placeCar(G.links[880].path(), 60, 1, 0);
+      p.x = p.px = -5067.2; p.z = p.pz = -8321.5; p.psi = p.ppsi = Math.PI; g.stream(300);
+      let top = 0;
+      for (let k = 0; k < 12; k++) { g.fastForward(.25, { throttle: .5, steer: 0 }); top = Math.max(top, p.vx); }
+      g.fastForward(.6, { brake: 1 }); g.input.clear();
+      const parked = { stop: pose(), top: +top.toFixed(1), body: p.z < -8325.5 };
+      const mouthOut = [[-5155, -8319], [-5161, -8323]], north = [[-5160, -8300], [-5160, -8280]];
+      const runs = {
+        east: { link: 630, rev: false, in: [[-5160.5, -8330], [-5158, -8318.3], [-5140, -8322.6], [-5100, -8323], [-5058, -8323]], back: [[-5110, -8323], [-5140, -8322.4], ...mouthOut] },
+        aisle2: { link: 630, rev: false, in: [[-5160.5, -8330], [-5158, -8318.3], [-5149, -8316.5], [-5148.5, -8308], [-5143, -8303.4], [-5110, -8303], [-5070, -8303]], back: [[-5110, -8303], [-5143, -8303.4], [-5148.5, -8308], [-5149, -8316.5], ...mouthOut] },
+        bays: { link: 631, rev: true, in: [[-5160, -8320], [-5150, -8318.5], [-5138, -8316], [-5110, -8316.2]], back: [[-5138, -8316], [-5150, -8318.5], ...mouthOut] },
+      };
+      const out = { parked };
+      for (const [name, run] of Object.entries(runs)) {
+        start(run.link, run.rev);
+        const inn = follow(run.in, 1), deep = pose(), lot = g.path.label;
+        const back = inn && follow(run.back, -1);
+        g.traffic.clearAround(p.x, p.z, 400);
+        const off = back && follow(north, 1);
+        const blocked = off ? undefined : { walls: G.wallsNear(p.x, p.z, p.y, 4, []).map((w) => [w.ax, w.az, w.bx, w.bz].map((n) => +n.toFixed(1))),
+          cars: g.traffic.cars.filter((c) => Math.hypot(c.x - p.x, c.z - p.z) < 10).map((c) => [+c.x.toFixed(1), +c.z.toFixed(1)]), psi: +p.psi.toFixed(2) };
+        out[name] = { inn, deep, lot, inside: +(deep[0] + 5152.4).toFixed(1), offAisle: Math.abs(deep[1] + 8323) > 4.3 || deep[0] > -5085, back, off, street: g.path.label, end: pose(), blocked };
+      }
+      // Vega & Vinnie's: Claudina Way north, left into the aisle, on to the west kerb, back out to the street
+      start(745, false);
+      const vvIn = follow([[-6597, -9376.5], [-6608, -9375], [-6634, -9375]], 1), vvDeep = pose();
+      const vvBack = vvIn && follow([[-6608, -9375], [-6598, -9375.5], [-6594, -9380]], -1);
+      out.vv = { inn: vvIn, deep: vvDeep, inside: +(-6601.5 - vvDeep[0]).toFixed(1), back: vvBack, street: g.path.label };
+      g.placeCar(G.links[880].path(), 58, 1, 0); g.stream(300);
+      return out;
+    });
+    for (const k of ['east', 'aisle2', 'bays']) {
+      const v = r[k];
+      expect(v.inn && v.lot === 'Lot 57' && v.inside >= 25 && v.offAisle, `${k}: did not get 25 m into the lot off the old aisle ${JSON.stringify(v)}`);
+      expect(v.back && v.off && v.street === 'South Dupont Drive', `${k}: did not drive back out onto Dupont ${JSON.stringify(v)}`);
+    }
+    expect(!r.parked.body && r.parked.top > 2 && r.parked.stop[1] < -8323.5, `drove into a parked car (or never got going) ${JSON.stringify(r.parked)}`);
+    expect(r.vv.inn && r.vv.inside >= 25 && r.vv.back && /Claudina/.test(r.vv.street), `Vega & Vinnie's ${JSON.stringify(r.vv)}`);
+    return ['east', 'aisle2', 'bays'].map((k) => `${k} ${r[k].inside} m in at (${r[k].deep}) and out`).join('; ') + `; parked car stops you at (${r.parked.stop}); V&V ${r.vv.inside} m in and out`;
+  });
   await check('venues phone: the lot prompt parks in place and Get out replaces the pedals (44 px or more, labelled, focusable)', async () => {
     await atLot(page,'lot57',{tap:true});
     const selector='.venue-prompt:not(.street-prompt)';
