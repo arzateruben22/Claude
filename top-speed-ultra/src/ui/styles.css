@@ -2644,6 +2644,20 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 @media (hover: hover) { .mp-home .mode-cell:not(.on):hover { color: var(--ink); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3); } }
 /* the light theme: the picked card solid (App's light rules colour it), the stripes kept */
 :root[data-theme="light"] .themed .mp-home .mode-cell.on { border-color: transparent; }
+/* the cards' pictures (owner, 2026-12-17: "a better image inside the banner"; control/gfx/banners-2026-12-21/): night
+   Anaheim from the game's own frames, inside the slanted card and straightened in it (the picture is not sheared), the
+   label at the foot on a dark fade (4.5:1 or better measured at 390 wide: banners-2026-12-21/README.md), the icon left
+   out (the picture says it). The card not picked is dimmed, as its label is. */
+.mp-home .mode-pic { position: absolute; inset: 0; overflow: hidden; border-radius: 8px; pointer-events: none; }
+.mp-home .mode-pic img { position: absolute; top: 0; left: -12%; width: 124%; height: 100%; max-width: none; object-fit: cover; transform: skewX(10deg);
+  filter: brightness(0.58) saturate(0.8); transition: filter 0.2s var(--ease); }
+.mp-home .mode-cell.on .mode-pic img { filter: none; }
+.mp-home .mode-pic::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5, 9, 17, 0) 34%, rgba(5, 9, 17, 0.62) 66%, rgba(5, 9, 17, 0.92) 100%); }
+.mp-home .mode-cell.has-pic .mode { position: relative; align-content: end; justify-items: start; padding: 10px 12px 9px 16px; }
+.mp-home .mode-cell.has-pic .tile-ico { display: none; }
+.mp-home .mode-cell.has-pic .mode-text b { color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 14px rgba(0, 0, 0, 0.7); }
+.mp-home .mode-cell.has-pic:not(.on) .mode-text b { color: #dfe7f2; }
+@media (prefers-reduced-motion: reduce) { .mp-home .mode-pic img { transition: none; } }
 :root[data-theme="light"] .themed .mp-home .mode-cell:not(.on) { color: var(--dim); }
 
 /* Offline | Online, centred under the modes */

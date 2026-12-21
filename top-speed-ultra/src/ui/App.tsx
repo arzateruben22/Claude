@@ -13,6 +13,10 @@ import { AURORA,isAppearance,type Design } from '../ultra/atelier';
 import { watchUltraPreview as watchStudio } from '../ultra/bridge';
 import { returnToRewards as leaveStudio } from '../ultra/returnRoute';
 import garageMap from './assets/loading-oc.webp';
+// the mode cards' pictures (owner, 2026-12-17): composed from real in-game captures, control/gfx/banners-2026-12-21/
+// one 840 x 350 file each (the desktop card's 2x width; a 1x copy would only add bytes to the single-file build)
+import bannerFree from './assets/banner-free.webp';
+import bannerPursuit from './assets/banner-pursuit.webp';
 import { LoadingScreen } from './LoadingScreen';
 import type { CSSProperties, ReactNode, KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Game, Result, CORNER_PX } from '../game/Game';
@@ -795,7 +799,10 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           {(['free', 'pursuit'] as const).map((t, i) => {
             const on = t === 'free' ? tile === 'free' : tile !== 'free';
             return (
-            <div key={t} className={'mode-cell' + (on ? ' on' : '') + (t === 'free' ? ' free' : ' pursuit')} data-tile={t}>
+            <div key={t} className={'mode-cell has-pic' + (on ? ' on' : '') + (t === 'free' ? ' free' : ' pursuit')} data-tile={t}>
+              {/* the card's picture (decoration; the label says what it is): night Anaheim from the game itself */}
+              <span className="mode-pic" aria-hidden="true"><img alt="" width={840} height={350} decoding="async"
+                src={t === 'free' ? bannerFree : bannerPursuit} /></span>
               <button type="button" className="mode" role="radio" aria-checked={on} tabIndex={on ? 0 : -1} aria-describedby={t === 'free' ? 'run-brief' : 'mode-line'}
                 onClick={() => update({ tile: t === 'free' ? 'free' : lastHeat.current })}>
                 {t === 'free' ? <TileIcon id="free" /> : <BadgeIcon />}

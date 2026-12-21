@@ -1,0 +1,114 @@
+[
+ {
+  "tag": "390x844 Free Drive picked",
+  "card": "free",
+  "picked": true,
+  "label": "rgb(255, 255, 255)",
+  "box": [
+   39,
+   374,
+   105,
+   22
+  ],
+  "worst": 6.19,
+  "p95": 15.11
+ },
+ {
+  "tag": "390x844 Free Drive picked",
+  "card": "pursuit",
+  "picked": false,
+  "label": "rgb(223, 231, 242)",
+  "box": [
+   214,
+   374,
+   75,
+   22
+  ],
+  "worst": 11.54,
+  "p95": 14.68
+ },
+ {
+  "tag": "390x844 Pursuit picked",
+  "card": "free",
+  "picked": false,
+  "label": "rgb(223, 231, 242)",
+  "box": [
+   39,
+   374,
+   105,
+   22
+  ],
+  "worst": 9.07,
+  "p95": 14.16
+ },
+ {
+  "tag": "390x844 Pursuit picked",
+  "card": "pursuit",
+  "picked": true,
+  "label": "rgb(255, 255, 255)",
+  "box": [
+   214,
+   374,
+   75,
+   22
+  ],
+  "worst": 9.72,
+  "p95": 15.07
+ },
+ {
+  "tag": "1440x900 Free Drive picked",
+  "card": "free",
+  "picked": true,
+  "label": "rgb(255, 255, 255)",
+  "box": [
+   62,
+   668,
+   124,
+   26
+  ],
+  "worst": 6.83,
+  "p95": 10.48
+ },
+ {
+  "tag": "1440x900 Free Drive picked",
+  "card": "pursuit",
+  "picked": false,
+  "label": "rgb(223, 231, 242)",
+  "box": [
+   388,
+   668,
+   88,
+   26
+  ],
+  "worst": 11.35,
+  "p95": 13.93
+ },
+ {
+  "tag": "1440x900 Pursuit picked",
+  "card": "free",
+  "picked": false,
+  "label": "rgb(223, 231, 242)",
+  "box": [
+   62,
+   626,
+   124,
+   26
+  ],
+  "worst": 9.57,
+  "p95": 11.97
+ },
+ {
+  "tag": "1440x900 Pursuit picked",
+  "card": "pursuit",
+  "picked": true,
+  "label": "rgb(255, 255, 255)",
+  "box": [
+   388,
+   626,
+   88,
+   26
+  ],
+  "worst": 9.3,
+  "p95": 13.43
+ }
+]

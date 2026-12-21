@@ -1,0 +1,47 @@
+{
+ "free": {
+  "contrast": 1.06,
+  "panels": [
+   {
+    "file": "vv-chase.png",
+    "cx": 0.05,
+    "cy": 0.37,
+    "zoom": 2.2,
+    "edge": 240,
+    "bright": 1.08
+   },
+   {
+    "file": "hero-plaza-a.png",
+    "cx": 0.5,
+    "cy": 0.56,
+    "zoom": 1.12,
+    "edge": 610
+   },
+   {
+    "file": "crowd-0-a.png",
+    "cx": 0.46,
+    "cy": 0.48,
+    "zoom": 1.6,
+    "bright": 1.12
+   }
+  ]
+ },
+ "pursuit": {
+  "contrast": 1.06,
+  "panels": [
+   {
+    "file": "pursuit-lincoln-a.png",
+    "cx": 0.55,
+    "cy": 0.5,
+    "zoom": 1.15,
+    "edge": 265
+   },
+   {
+    "file": "pursuit-plaza-e.png",
+    "cx": 0.53,
+    "cy": 0.5,
+    "zoom": 1.0
+   }
+  ]
+ }
+}

@@ -3,7 +3,9 @@
    the menu's italic heavy title type, the wide-tracked caps label of "FOUNDERS' ROAD", the ice blue of the menu
    (#8fd3ff). No new colours: the edge is ice for a result, the menu's Pursuit red for an alert, the style guide's mint
    (#84efd7, positive status) for a reward, the plain card edge for info. Always dark, like the menu bar, in every theme.
-   Text: #f4f8ff on rgba(22, 32, 48, 0.94) is 15.6:1 over black and 12.9:1 over white; the detail #c3cfdf 10.2:1 / 8.4:1. */
+   Contrast on the card (rgba(22, 32, 48, 0.94) plus its 8% ice tint at the top), over black / over white behind it
+   (WCAG, computed): title #f4f8ff 13.2 / 10.8:1, detail #c3cfdf 8.9 / 7.3:1, labels: ice 8.7 / 7.1, alert #ff98a2
+   6.9 / 5.6, reward mint 10.2 / 8.4, info #b4c2d6 7.8 / 6.3. */
 .notices {
   --ms-ice: #8fd3ff; --ms-ice-glow: rgba(143, 211, 255, 0.55); --ms-card-on: rgba(22, 32, 48, 0.94); --ms-edge: rgba(255, 255, 255, 0.13);
   --ms-red: #ff3b4e; --ms-type: "Montserrat", "Arial Black", var(--f-ui); --n-mint: #84efd7;
