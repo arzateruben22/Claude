@@ -1565,6 +1565,9 @@ Asked whether to start a third neon pass (modelled shopfronts, street life, dayt
 ### 2026-12-21 ~6:50 AM PT: house branches pushed for ChatGPT
 Owner asked whether to give ChatGPT a prompt; offered the house and the V&V lot. Owner: "Yes push those house branches first". Pushed `claude/house-core-2026-12-16`, `-venue-`, `-ui-`, `-cards-a-`, `-cards-b-` (all paused Dec 16; venue and ui are unreviewed WIP; the design `PROJECT_OC_HOUSE.md` predates the one-economy decision and must be revised to After Hours Cases and Ultra Gems). `claude/vv-lot-2026-12-16` stays local (not asked).
 
+### 2026-12-21 ~8:45 AM PT: pop-ups less distracting in a drive; Tyrone becomes Jordy
+Owner, with an iPhone screenshot of v88 (`owner-refs/images/popups-2026-12-21/reward-one-clean-mile-iphone.png`: a "REWARD / One clean mile" card in the middle of the windscreen at 287 mph): "These pops up need to be less distracting when driving and also make the dusky character Jordy instea dog Tyrone". So: in a drive, notices get small and move out of the road view; the cast member named Tyrone is renamed Jordy (name only).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
