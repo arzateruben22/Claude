@@ -779,7 +779,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     requestAnimationFrame(frame);
     if (embed?.crossing && !embed.crossing.canDrawLot()) {
       warmup ??= warmLot(renderer, scene, camera, mats);
-      warmup.step();
+      warmup.step(embed.crossing.held ? 8 : 4);   // (parked and still: a larger slice; the head turn keeps 4 ms)
       lastT = now;
       return;
     }

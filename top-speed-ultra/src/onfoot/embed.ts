@@ -34,6 +34,9 @@ export interface MountOptions {
   loadFrom?: number;
   /** the page's index.html as text: put into the host (the game). Without it the markup is already in the document. */
   html?: string;
+  /** the driving renderer's own 'dispose' listeners (Game.driveListeners): on the materials the game lends the page
+   *  (your car's), release() leaves these on */
+  keep?: ReadonlySet<unknown>;
 }
 export interface Mounted { present(): void; ready: Promise<void>; dispose(): void }
 
@@ -47,6 +50,7 @@ export class Embed {
   paint: number | undefined;
   lotArrival?: MountOptions['lotArrival'];
   weather?: MountOptions['weather'];
+  keep?: ReadonlySet<unknown>;
   /** set by main() once everything it builds exists: releases its scene, renderer, people and listeners */
   cleanup: (() => void) | null = null;
   private undo: (() => void)[] = [];
@@ -77,7 +81,7 @@ export class Embed {
    */
   release(renderer: THREE.WebGLRenderer, scene: THREE.Object3D, parts: Disposable[] = [], huds: object[] = []) {
     for (const p of parts) { try { p?.dispose(); } catch { /* already gone */ } }
-    disposeTree(scene);
+    disposeTree(scene, this.keep);
     const sc = scene as THREE.Scene;
     for (const t of [sc.environment, sc.background]) if (t && (t as THREE.Texture).isTexture) (t as THREE.Texture).dispose();
     for (const h of huds) for (const k of Object.keys(h)) {
@@ -87,7 +91,16 @@ export class Embed {
     }
     try { renderer.renderLists.dispose(); } catch { /* fine */ }
     renderer.dispose();
-    try { renderer.forceContextLoss(); } catch { /* fine */ }
+    // Dropping the context at once waited for the GPU to finish this page's last frames, inside the first driving
+    // frame back: 603 ms of the 667 ms frame at Lot 57 Ultra on the suite's software GPU, the loss itself 21 ms
+    // (a pixel read timed just before it, 2026-12-17). The scene's GPU objects are already released above, so the
+    // drawing buffer is all that is left: shrink it now, and drop the context once those frames are done.
+    const releaseContext = () => { try { renderer.forceContextLoss(); } catch { /* already lost */ } };
+    if (this.crossing?.returning) {
+      const canvas = renderer.domElement;
+      canvas.width = canvas.height = 1;
+      setTimeout(releaseContext, 1000);
+    } else releaseContext();
   }
 
   /** stop: the loop sees dead, main's cleanup releases, the tracked listeners come off */
@@ -101,8 +114,11 @@ export class Embed {
   }
 }
 
-/** dispose every geometry, material and texture under root (each once) */
-export function disposeTree(root: THREE.Object3D) {
+/** three r160 keeps an EventDispatcher's listeners in _listeners (not typed) */
+const disposeListeners = (o: THREE.EventDispatcher) => ((o as unknown as { _listeners?: Record<string, unknown[]> })._listeners?.dispose ?? []).slice();
+
+/** dispose every geometry, material and texture under root (each once); listeners in keep stay on the materials */
+export function disposeTree(root: THREE.Object3D, keep?: ReadonlySet<unknown>) {
   const geos = new Set<THREE.BufferGeometry>(), mats = new Set<THREE.Material>(), texs = new Set<THREE.Texture>();
   const tex = (v: unknown) => { if (v && (v as THREE.Texture).isTexture) texs.add(v as THREE.Texture); };
   root.traverse((o) => {
@@ -123,7 +139,20 @@ export function disposeTree(root: THREE.Object3D) {
     if (u) for (const k of Object.keys(u)) { const v = u[k]?.value; if (Array.isArray(v)) v.forEach(tex); else tex(v); }
   }
   for (const g of geos) g.dispose();
-  for (const mt of mats) mt.dispose();
+  for (const mt of mats) {
+    // The game lends the page your car's materials, which still carry the
+    // driving renderer's listener. Firing it too dropped the drive's programs
+    // (paint, stipple, honeycomb...), linked again inside the first driving
+    // frame back (about 80 ms on the suite's software GPU). Fire only this
+    // page's renderer. Textures and geometries need no such care: the drive
+    // let go of its own while you walked (Game.parkGpu).
+    const held = keep?.size ? disposeListeners(mt).filter((f) => keep.has(f)) : [];
+    const on = mt as unknown as { addEventListener(type: string, f: unknown): void; removeEventListener(type: string, f: unknown): void };
+    for (const f of held) on.removeEventListener('dispose', f);
+    try { mt.dispose(); } finally {
+      for (const f of held) on.addEventListener('dispose', f);
+    }
+  }
   for (const t of texs) t.dispose();
 }
 
@@ -137,7 +166,7 @@ export function mountPage(host: HTMLElement, o: MountOptions, run: (e: Embed) =>
   e.crossing = o.crossing;
   let present = () => {};
   e.onDrive = o.onDrive ?? null; e.paint = o.paint;
-  e.lotArrival = o.lotArrival; e.weather = o.weather;
+  e.lotArrival = o.lotArrival; e.weather = o.weather; e.keep = o.keep;
   let restore: (() => void) | null = null;
   if (o.html) {
     const doc = new DOMParser().parseFromString(o.html, 'text/html');

@@ -948,7 +948,7 @@ async function main() {
     requestAnimationFrame(frame);
     if (embed?.crossing && !embed.crossing.canDrawLot()) {
       warmup ??= warmLot(renderer, scene, camera, mats);
-      warmup.step();
+      warmup.step(embed.crossing.held ? 8 : 4);   // (parked and still: a larger slice; the head turn keeps 4 ms)
       lastT = now;
       return;
     }
@@ -1027,8 +1027,12 @@ async function main() {
     if (av[0] !== shownAct[0] || av[1] !== shownAct[1]) { shownAct[0] = av[0]; shownAct[1] = av[1]; hud.setActions(av[0], av[1]); }
     hud.tick(dt);
     render();
+    // The guard reads pixels back, which waits for the GPU to finish the frame. On the first walking frame that
+    // frame holds every first draw and pipeline compile: 13 s of main thread at Ultra on the suite's software GPU
+    // (anaheim-park, 2026-12-17). Defer only the readback during the step. Keep handling pending errors.
+    // the first check comes on the first frame after the step ends (soon() left it due).
     if (!preparingUltra) {
-      guard.afterRender(now, () => { renderer.setRenderTarget(null); renderer.render(scene, camera); }, render);
+      if (!embed?.crossing?.active) guard.afterRender(now, () => { renderer.setRenderTarget(null); renderer.render(scene, camera); }, render);
       const bad = guard.take(); if (bad) stepDown(bad);
     }
     frameMs = performance.now() - tf;

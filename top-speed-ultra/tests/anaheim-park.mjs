@@ -31,7 +31,9 @@ await page.addInitScript(({quality,style}) => {
   const raf = requestAnimationFrame.bind(window);
   window.requestAnimationFrame = cb => raf(t => {
     const g = window.__game, a = g?.frames, b = window.__onfoot?.frames;
+    const start=performance.now();
     cb(t);
+    const scriptMs=performance.now()-start;
     const audit = window.parkCheck?.film;
     if (!audit || !g) return;
     const phase = g.venue()?.phase;
@@ -46,6 +48,7 @@ await page.addInitScript(({quality,style}) => {
       frame = { t, kind:'held' };
       frames.push(frame);
     }
+    frame.scriptMs=(frame.scriptMs||0)+scriptMs;
     const visible = node => {
       if(!node.getClientRects().length)return false;
       for(let n=node;n;n=n.parentElement) {
@@ -58,9 +61,11 @@ await page.addInitScript(({quality,style}) => {
     frame.covered ||= [...document.querySelectorAll('[data-arrival],#loading,.loading-screen,.loadbar,[data-vv-title]')].some(visible);
     if ((live ? b === window.__onfoot?.frames : a === g.frames) || !canvas) return;
     const {ctx,w,h} = audit;
+    const readStart=performance.now();
     ctx.drawImage(canvas,0,0,w,h);
     const px = ctx.getImageData(0,0,w,h);
     frame.kind=live?'walk':'drive';
+    frame.readMs=(frame.readMs||0)+performance.now()-readStart;
     frame.pixels=px;
     // A translucent canvas or an ancestor crossfade can leave the raw
     // WebGL pixels unchanged. Inspect the actual presentation too.
@@ -128,6 +133,11 @@ async function visit(id, link, s, lane) {
     if (!g.localVenue()) throw Error('Approach outside the venue prompt');
     if (link===880 && (Math.abs(g.phys.x+5102.95)>1 || Math.abs(g.phys.z+8321.17)>1))
       throw Error('Approach missed the reserved bay');
+    // Park needs a near stop (Game PARK_SPEED, 2 m/s, review 2026-12-16). Brake in simulation steps as a driver
+    // would, so a slow software frame rate (Ultra at 1440 coasted for 20 minutes) never decides when Park appears.
+    for (let i = 0; i < 40 && g.phys.vx > 1; i++) g.fastForward(.05, { brake: 1 });
+    g.input.clear();
+    if (g.phys.vx > 1) throw Error('Could not slow for Park: ' + g.phys.vx);
   }, { link, s, lane });
   await page.evaluate(guardJourney);
   await page.tap('.venue-prompt:not(.street-prompt)');
@@ -249,7 +259,9 @@ async function visit(id, link, s, lane) {
         travel+=d/(3*w*h);last=px;
       }
       const maxGap=frames.reduce((max,f,i)=>i?Math.max(max,f.t-frames[i-1].t):0,0);
-      return {maxGap,traffic:Math.min(...frames.map(f=>f.liveTraffic??0)),n:frames.length,drive:frames.filter(f=>f.kind==='drive').length,walk:frames.filter(f=>f.kind==='walk').length,held,repeated,covered,min:+min.toFixed(2),travel:+travel.toFixed(1)};
+      // Diagnostics only. Never subtract readback or script time from the raw display gap.
+      const peak=key=>+Math.max(0,...frames.map(f=>f[key]||0)).toFixed(1);
+      return {maxGap,maxScript:peak('scriptMs'),maxRead:peak('readMs'),traffic:Math.min(...frames.map(f=>f.liveTraffic??0)),n:frames.length,drive:frames.filter(f=>f.kind==='drive').length,walk:frames.filter(f=>f.kind==='walk').length,held,repeated,covered,min:+min.toFixed(2),travel:+travel.toFixed(1)};
     }
     const a=draw(out,0), b=draw(back,rows(out.length)*h+4);
     const jpeg=film.toDataURL('image/jpeg',.8).split(',')[1];

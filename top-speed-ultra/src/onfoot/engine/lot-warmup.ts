@@ -41,8 +41,8 @@ export function compileVenue(renderer: THREE.WebGLRenderer, scene: THREE.Scene, 
 
 // Spend at most the 6 MiB reclaimed by releasing the sky filter. The maps
 // here belong to the venue, never the driving scene that is about to retire.
-// Only take a slice while the door pose hasn't been reached yet. No waiting
-// for unfinished work and no drawing a second frame behind the car.
+// Only take a slice while the door pose hasn't been reached yet. No drawing a
+// second frame behind the car, and no waiting beyond one budgeted slice.
 export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera,
   mats: { asphalt: THREE.MeshStandardMaterial; concrete: THREE.MeshStandardMaterial }) {
   const queue = new Set<THREE.Texture>();
@@ -55,22 +55,37 @@ export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
     queue.add(t);
   }
   let shadows = renderer.shadowMap.enabled;
-  let depth: THREE.MeshDepthMaterial | null = null;
+  const depth: THREE.Material[] = [];
+  // renderer.compile() only starts each link. The driver finishes it at the
+  // program's first use: three reads the link log and looks up every uniform
+  // and attribute there, a blocking round trip per program (3 to 17 ms each on
+  // the suite's software GPU, 120 ms of the first walking frame in all). Take
+  // those reads here, against a small budget per tick. With
+  // KHR_parallel_shader_compile, skip a program that is still linking rather
+  // than wait for it; a later tick gets it.
+  const used = new WeakSet<object>();
+  const firstUse = (budget: number) => {
+    const t0 = performance.now();
+    for (const p of renderer.info?.programs ?? []) {
+      if (used.has(p)) continue;
+      const ready = (p as { isReady?: () => boolean }).isReady;
+      if (ready && !ready.call(p)) continue;
+      used.add(p);
+      p.getUniforms(); p.getAttributes();
+      if (performance.now() - t0 > budget) return false;
+    }
+    return true;
+  };
   return {
-    step() {
-      if ((!shadows && !queue.size) || renderer.getContext().isContextLost()) return;
+    /** budget: ms of first-use reads this tick (more while the parked view holds still) */
+    step(budget = 4) {
+      if (renderer.getContext().isContextLost()) return;
       if (shadows) {
         shadows = false;
-        // Three's PCF shadow pass uses the same depth program on the sun and
-        // spots. Compile the ordinary, instanced and skinned caster variants
-        // first. No geometry upload or full-size map until the actual draw.
-        depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.BackSide });
-        const geometry = new THREE.BufferGeometry();
-        const casters = new THREE.Group();
-        casters.add(new THREE.Mesh(geometry, depth), new THREE.InstancedMesh(geometry, depth, 1), new THREE.SkinnedMesh(geometry, depth));
-        compileVenue(renderer, scene, camera, casters);
+        compileVenue(renderer, scene, camera, casterStandIns(scene, depth));
         return;
       }
+      if (!firstUse(budget)) return;
       for (const t of queue) {
         queue.delete(t);
         try { renderer.initTexture(t); }
@@ -81,9 +96,56 @@ export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
     finish() {
       // Keep depth programs alive until the real casters have acquired them.
       shadows = false;
-      depth?.dispose();
-      depth = null;
+      for (const m of depth.splice(0)) m.dispose();
       queue.clear();
     },
   };
+}
+
+// Three's PCF shadow pass draws every caster with one depth material, made
+// over per caster: its side flipped, its map, alpha map, alpha test and
+// displacement copied, and the object's kind (plain, instanced with or
+// without colours, skinned). Each combination is its own program. Compiling
+// only three of them left the other seven at Lot 57 Ultra (and two on Low)
+// to link inside the first walking frame. Build one stand-in per combination
+// this venue uses, on an empty geometry: nothing to upload, no shadow map.
+const FLIP: Record<number, THREE.Side> = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide };
+export function casterStandIns(scene: THREE.Object3D, made: THREE.Material[]) {
+  const casters = new THREE.Group(), geometry = new THREE.BufferGeometry(), seen = new Set<string>();
+  const add = (kind: number, material: THREE.Material) => {
+    const o = kind === 3 ? new THREE.SkinnedMesh(geometry, material) : kind ? new THREE.InstancedMesh(geometry, material, 1) : new THREE.Mesh(geometry, material);
+    if (kind === 2) (o as THREE.InstancedMesh).instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3), 3);
+    casters.add(o);
+  };
+  scene.traverse((o) => {
+    const m = o as THREE.Mesh & { customDepthMaterial?: THREE.Material };
+    if (!m.isMesh || !m.castShadow || !m.material) return;
+    const im = m as unknown as THREE.InstancedMesh;
+    const kind = (m as THREE.SkinnedMesh).isSkinnedMesh ? 3 : im.isInstancedMesh ? (im.instanceColor ? 2 : 1) : 0;
+    if (m.customDepthMaterial) {
+      const key = kind + '|custom|' + m.customDepthMaterial.uuid;
+      if (!seen.has(key)) { seen.add(key); add(kind, m.customDepthMaterial); }
+      return;
+    }
+    for (const mt of Array.isArray(m.material) ? m.material : [m.material]) {
+      const src = mt as THREE.MeshStandardMaterial;
+      const side = src.shadowSide ?? FLIP[src.side];
+      const key = [kind, side, src.map?.channel ?? '-', src.alphaMap?.channel ?? '-', src.alphaTest > 0, !!src.displacementMap].join('|');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side, map: src.map ?? null, alphaMap: src.alphaMap ?? null,
+        alphaTest: src.alphaTest, displacementMap: src.displacementMap ?? null });
+      made.push(d);
+      add(kind, d);
+    }
+  });
+  // The plain variants always, as before: people and cars added after Park still find them.
+  for (const kind of [0, 1, 3]) {
+    const key = [kind, THREE.BackSide, '-', '-', false, false].join('|');
+    if (seen.has(key)) continue;
+    const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.BackSide });
+    made.push(d);
+    add(kind, d);
+  }
+  return casters;
 }
