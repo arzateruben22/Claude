@@ -183,3 +183,20 @@ test('owner loopback uses only an eligible account handle and leaves the old roo
   session.dispose();
   assert.deepEqual([timers,links,groups], [0,0,0]);
 });
+
+test('a packet arriving one frame early or late does not jump the ghost at 30 or 200 mph', () => {
+  for (const mph of [30,200]) {
+    const track = new DriveTrack(), v = mph * 0.44704;
+    let last;
+    for (let i = 0; i <= 150; i++) {
+      const t = Math.round(i * 1000 / 60);
+      if (i % 15 === 0) {
+        const jitter = i === 75 ? -17 : i === 105 ? 17 : 0;
+        track.push(packet({ t, z: v * t / 1000, v }), 7000 + t + jitter);
+      }
+      const z = track.sample(7000 + t).z;
+      if (i > 15) assert.ok(z > last && z - last <= 2 * v / 60, mph + ' mph, step ' + (z - last));
+      last = z;
+    }
+  }
+});

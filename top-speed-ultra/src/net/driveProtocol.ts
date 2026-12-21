@@ -75,18 +75,24 @@ const signed = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 export type DrivePose = Pick<DrivePacket, 'x' | 'y' | 'z' | 'h' | 'v'>;
 export class DriveTrack {
   private samples: DrivePacket[] = [];
-  private offset = Infinity;
+  private offset = 0;
+  private targetOffset = 0;
   private shown?: DrivePose;
   private sampled = 0;
   at = 0;
   push(p: DrivePacket, now: number) {
-    this.offset = Math.min(now - p.t, this.offset + (now - this.at) * 0.01);
+    // Reception time includes scheduling jitter. Correct the playback clock
+    // gradually, even when a fresh packet beats the previous transit record.
+    this.targetOffset = now - p.t;
+    if (!this.samples.length) this.offset = this.targetOffset;
     this.at = now;
     this.samples.push(p);
     if (this.samples.length > 4) this.samples.shift();
   }
   get last() { return this.samples[this.samples.length - 1]; }
   sample(now: number): DrivePose {
+    const slew = Math.min(50, Math.max(0, now - this.sampled)) * 0.01;
+    this.offset += Math.max(-slew, Math.min(slew, this.targetOffset - this.offset));
     const t = now - this.offset - DELAY;
     while (this.samples.length > 1 && this.samples[1].t <= t) this.samples.shift();
     const [a, b] = this.samples;
