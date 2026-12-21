@@ -1,0 +1,6 @@
+Visiting lot57
+lot57 {"blackouts":0,"fades":0,"surfaces":0,"caption":false,"sizes":0,"out":{"n":45,"drive":34,"walk":11,"held":0,"repeated":0,"covered":0,"min":10.56,"travel":728.7},"back":{"n":24,"drive":15,"walk":9,"held":0,"repeated":0,"covered":0,"min":10.34,"travel":546}}
+PASS lot57 park in place, walk and Drive at -5099.256, -8320.755, 1.497
+Visiting stoppage
+stoppage {"blackouts":0,"fades":0,"surfaces":0,"caption":false,"sizes":0,"out":{"n":41,"drive":30,"walk":11,"held":0,"repeated":0,"covered":0,"min":19.72,"travel":907.7},"back":{"n":26,"drive":17,"walk":9,"held":0,"repeated":0,"covered":0,"min":17.74,"travel":728.4}}
+PASS stoppage park in place, walk and Drive at -6597.988, -9380.168, -0.066

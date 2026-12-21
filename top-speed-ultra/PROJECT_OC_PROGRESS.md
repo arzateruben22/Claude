@@ -4,6 +4,38 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## Anaheim neon pass 2 · 2026-12-20 ~9:25 PM PT · `claude/anaheim-neon2-2026-12-20` (local, not pushed, not merged)
+
+Owner, on v80: "we need those neon buildings more HD and more GOATED ... every part of someone driving should feel
+like wtf is this that im witnessing live in 4k". Brief `owner-refs/briefs/anaheim-neon-pass2-2026-12-20.md`; frames,
+logs, numbers and what is still weak in `control/gfx/anaheim-neon2/README.md`. From `claude/pursuit-one` at a84ce29b6.
+
+- **Built:** 219 megatowers on the roofs of the map's own buildings and 24 sky bridges (instanced, shader-drawn
+  facades); a three-layer far megacity ring with a light dome; city haze, sky glow, bloom and grade that follow how
+  far into the district the car is (zero on the freeways); the sign atlas as a distance field (2048x2560 on desktop
+  High and Ultra, 1024x1280 elsewhere), 12 new invented names, video walls, tower blades, totems and pylons; a planar
+  mirror of the lights on the wet street (composer presets, 5 draw calls, first thing the governor drops; Retro gets
+  an analytic skyline reflection); analytic facade detail and interior-mapped rooms; one additive mesh for the set
+  pieces (Lincoln arches, swallow holograms, the Katella ribbon mile, the ballpark halo and beams, tower beams).
+  Looks only: no collider, route or driving change.
+- **Checked (headless Chromium, SwiftShader; no phone, no real GPU):** `tsc` and build pass. Node: `anaheim-neon2`
+  (new), `anaheim-art`, `anaheim-depth` pass. Browser, final build against the START build run the same night:
+  `anaheim-budget` Retro Low 119.3 MB (START 120.5), Ultra 243.0 (244.2); `--night` Ultra 245.4 (244.3), Retro Low
+  after Ultra and back 122.5 (123.6); `anaheim-overlap-budget` Retro Low 120.1 (121.2), Ultra peak 307.1 (308.3);
+  `phone-budget` 102.1 at the menu and 119.3 in Pursuit, both the same as START (a first run read 111.1 at the menu;
+  the rerun did not). `anaheim-park` pass; `--staged` failed once (least contrast 7.79 at the cantina against a floor
+  of 8) and passed on the rerun (16.3), as START does (16.0). `transitions` pass. `regression --only=render` 33 of
+  34 (the known "blocky arms ... no metal mesh"), `--only=phone` 40 of 40. `anaheim-neon` pass after one change to
+  the test (night streak strength 0.34 with the mirror on). 1080p Ultra: +9 draw calls, +7 to +11 % triangles, +10 MB
+  GPU (model). 1080p Retro: +3 to +4 calls, **+7.6 to +9.8 % triangles (the brief said 8 %)**, -1 MB. Whole-window
+  `stream()` 41.7 ms median against START 47.2 (best of three rounds; a first single-round run read 80.7 against 58.8
+  before the wall-tag loop stopped allocating). Lincoln at night, Ultra: mean chroma 53.2 against 20.1.
+- **`anaheim-spectacle` (new):** pass on its last run (four earlier runs failed while the build and the test were repaired: stream timing, then the motion check). Ultra at night on Lincoln: skyline, light mesh and mirror on (5 calls, 23,867 triangles, 640x360), the 2048x2560 field, no shader or page error; chroma 53.1 against START 20.1; whole-window `stream()` median 45.7 ms against START 41.3 (Retro 45.1). Reduced motion: the motion term is 0 (picture difference 1.13 against 1.17 without it: grain and jitter, so the picture proves nothing there). Retro: no mirror, no target, the 1024x1280 field. Freeway start: no district, glow 0, grade 0, bloom 0.30 and 0.45 as before.
+- **Not done:** phone frames, 4K crops, a motion burst, sunset frames (the machine was shared with two other
+  builders' browsers; a slot took up to 45 minutes). Reduced motion is checked by the district's motion term (0), not
+  by the picture. Cuts and weak points (day look, Retro scribbles from the far ribbon, thin swallows, flat facades up
+  close) are listed in the README.
+
 ## On-foot social pass · repair round · 2026-12-16 ~5:10 PM PT · `claude/onfoot-social-2026-12-16` (local, not pushed)
 
 One review, one repair round. Container restarts cut the repair agent off twice (~4:05 and ~4:57 PM PT); its work was

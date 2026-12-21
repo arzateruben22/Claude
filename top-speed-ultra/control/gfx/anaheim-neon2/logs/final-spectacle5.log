@@ -1,0 +1,10 @@
+START {"chroma":20.09,"luma":29.64,"bright":1.7} {"median":41.3,"max":56.3} 340 710525
+ultra {"chroma":53.1,"luma":56.71,"bright":4.8} {"skyline":true,"fx":true,"fxTris":10255,"mirror":1,"mirrorCalls":5,"mirrorTris":23867,"mirrorSize":[640,360],"atlas":[2048,2560,1028],"programs":["anaheim-neon-signs","anaheim-wet-streaks","anaheim-towers","anaheim-far-ring","anaheim-city-fx","anaheim-neon-signs"],"calls":353,"tris":780976,"gpu":488} moved 1.2707407407407407 base 1.2940740740740742 {"median":45.7,"max":56.6}
+PASS ultra
+reduced motion {"still":1.1262962962962964,"base":1.1696296296296296,"motion":0}
+PASS reduced motion
+retro {"st":{"mirror":0,"target":false,"skyline":true,"fx":true,"atlas":[1024,1280],"calls":173,"tris":274792,"gpu":135.7,"city":1},"pic":{"chroma":31.2,"luma":28.62,"bright":2.82},"stream":{"median":45.1,"max":51}}
+PASS retro
+freeway {"city":false,"inAnaheim":false,"glow":0,"grade":0,"bloom":[0.3,0.3,0.45]}
+PASS freeway
+PASS anaheim-spectacle

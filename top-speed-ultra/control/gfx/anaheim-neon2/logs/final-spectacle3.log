@@ -1,0 +1,17 @@
+START {"chroma":20.08,"luma":29.71,"bright":1.71} {"median":45.1,"max":57.7} 328 687898
+ultra {"chroma":53.35,"luma":56.95,"bright":4.84} {"skyline":true,"fx":true,"fxTris":10255,"mirror":1,"mirrorCalls":5,"mirrorTris":23867,"mirrorSize":[640,360],"atlas":[2048,2560,1028],"programs":["anaheim-neon-signs","anaheim-wet-streaks","anaheim-towers","anaheim-far-ring","anaheim-city-fx","anaheim-neon-signs"],"calls":353,"tris":780976,"gpu":488} moved 1.27 base 1.248888888888889 {"median":45.9,"max":52.4}
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: the light does not move (1.27 against 1.248888888888889 with the clock still)
+    at file:///home/user/Claude/.claude/worktrees/wf_4f33e6bb-8d6-2/top-speed-ultra/tests/anaheim-spectacle.mjs:130:1 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v22.23.5

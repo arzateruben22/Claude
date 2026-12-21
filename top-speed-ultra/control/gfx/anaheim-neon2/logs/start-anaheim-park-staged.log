@@ -1,0 +1,38 @@
+Visiting lot57
+Street lot57 {
+  street: 'Lot 57',
+  metres: 44.98567900500768,
+  route: 'Diamond Boulevard',
+  traffic: 11,
+  speed: 4.9307340392680485,
+  calls: 125,
+  triangles: 199350,
+  textures: 96
+}
+Door lot57 {
+  metres: 67.99402345059364,
+  left: 0.1194738465109141,
+  indoors: undefined,
+  frames: 20
+}
+lot57 {"blackouts":0,"fades":0,"surfaces":0,"caption":false,"sizes":0,"out":{"n":25,"drive":14,"walk":11,"held":0,"repeated":0,"covered":0,"min":9.96,"travel":539.3},"back":{"n":24,"drive":15,"walk":9,"held":0,"repeated":0,"covered":0,"min":10.66,"travel":576.1}}
+PASS lot57 park in place, walk and Drive at -5100.466, -8320.843, 1.496
+Visiting stoppage
+Street stoppage {
+  street: 'South Claudina Way',
+  metres: 53.46719347211803,
+  route: "Vega & Vinnie's",
+  traffic: 11,
+  speed: 4.955046194385155,
+  calls: 126,
+  triangles: 204415,
+  textures: 77
+}
+Door stoppage {
+  metres: 50.33623173222269,
+  left: 0.11860016863482442,
+  indoors: true,
+  frames: 20
+}
+stoppage {"blackouts":0,"fades":0,"surfaces":0,"caption":false,"sizes":0,"out":{"n":27,"drive":16,"walk":11,"held":0,"repeated":0,"covered":0,"min":15.98,"travel":716.6},"back":{"n":25,"drive":16,"walk":9,"held":0,"repeated":0,"covered":0,"min":17.37,"travel":713.7}}
+PASS stoppage park in place, walk and Drive at -6598.006, -9379.904, -0.066

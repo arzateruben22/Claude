@@ -1,0 +1,17 @@
+START {"chroma":20.07,"luma":29.68,"bright":1.69} {"median":58.8,"max":95.3} 340 710525
+ultra {"chroma":53.39,"luma":56.87,"bright":4.84} {"skyline":true,"fx":true,"fxTris":10255,"mirror":1,"mirrorCalls":5,"mirrorTris":23867,"mirrorSize":[640,360],"atlas":[2048,2560,1028],"programs":["anaheim-neon-signs","anaheim-wet-streaks","anaheim-towers","anaheim-far-ring","anaheim-city-fx","anaheim-neon-signs"],"calls":353,"tris":780976,"gpu":488} moved 8.606296296296296 {"median":80.7,"max":100.2}
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: stream() 80.7 ms against START 58.8
+    at file:///home/user/Claude/.claude/worktrees/wf_4f33e6bb-8d6-2/top-speed-ultra/tests/anaheim-spectacle.mjs:126:3 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v22.23.5

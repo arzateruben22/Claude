@@ -1,0 +1,19 @@
+START {"chroma":20.08,"luma":29.7,"bright":1.7} {"median":47.2,"max":66.4} 340 710525
+ultra {"chroma":53.18,"luma":56.85,"bright":4.83} {"skyline":true,"fx":true,"fxTris":10255,"mirror":1,"mirrorCalls":5,"mirrorTris":23867,"mirrorSize":[640,360],"atlas":[2048,2560,1028],"programs":["anaheim-neon-signs","anaheim-wet-streaks","anaheim-towers","anaheim-far-ring","anaheim-city-fx","anaheim-neon-signs"],"calls":353,"tris":780976,"gpu":488} moved 1.1844444444444444 base 1.1311111111111112 {"median":41.7,"max":53.9}
+PASS ultra
+reduced motion {"still":1.0888888888888888,"base":1.5651851851851852,"motion":0}
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: with reduced motion the picture still changes (1.0888888888888888, 1.5651851851851852; the film grain alone is under 0.6)
+    at file:///home/user/Claude/.claude/worktrees/wf_4f33e6bb-8d6-2/top-speed-ultra/tests/anaheim-spectacle.mjs:153:3 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v22.23.5
