@@ -1681,6 +1681,45 @@ The owner's words, with three rooftop reference images:
   2. The "100 days left" countdown chip comes off the card, everywhere the card shows.
 - Not changed without the owner's word: the closing date itself. Founders' Road still closes on Mar 31, 2027 (`src/game/progress.ts`), and the date stays stated in the card's full text in the garage and in Goals ("Earn it free by driving, until Mar 31, 2027"), so the term is not hidden from players. The session asked the owner whether the date itself should go.
 
+### 2026-12-21 ~3:10 PM PT: the menu's look: futuristic cyberpunk crossed with Apple simplicity
+
+- The owner's words, with one image: "Menu still needs to look better like on some futuristic cyber punk hybrid with Apple simplicity".
+- Image: `owner-refs/images/menus-2026-12-21/menu-look-owner-sent-garage-founders-road-card.png`. It is the menus job's own work-in-progress frame of the garage (stats tiles, Car details, the restyled Founders' Road card with its "100 days left" chip, Founder details, the Character card, DONE), which the session had opened in the chat a few minutes earlier; it is not on the links. The owner's verdict on it: still not good enough.
+- Session's reading: a new visual direction for the whole menu system, and it replaces "stay inside the ULTRA board look, a clean-up and not a re-theme" (the line the design run's menu spec was written under):
+  1. Futuristic and cyberpunk: the neon city the owner asked for in Anaheim carried into the menus (glass, thin light lines, a restrained neon accent), not the flat orange-and-navy panels of the frame.
+  2. Apple simplicity: few elements a screen, one clear action, generous space, large calm type, soft rounded shapes, nothing shouting; the same "readable, not overstimulating or congested" the owner asked for at ~2:05 PM PT.
+- How it will be done: the look is shown to the owner as rendered pictures of real screens (home, garage with Founders' Road, Rewards) before it is built across the game, because the look is the owner's call; the structure and readability fixes go ahead meanwhile.
+
+### 2026-12-21 ~3:35 PM PT: the cars that come from cases must be fully rendered at maximum graphics too
+
+- The owner's words: "And make the new cars that ar shocked through chests etc. are fully rendered for maximum graphics as well too" (read as: "the new cars that are unlocked through chests etc.").
+- Session's reading: every car a player gets from After Hours Cases (the Tempesta) and from the Ultra collection (the cars shown in Garage > Ultra collection, such as the OC Vespera), and any other car that arrives as a reward, gets the same full treatment at the highest graphics setting as the paid cars: a full-detail body, wheels, lights, glass and cabin, working doors where it has them, correct materials and reflections, in the showroom, on the road, and in the case-opening reveal. No car that is a prize may look like a placeholder next to the OC Hypercar or the Rovente.
+- It follows the earlier standing request (2026-12-13: "keep making the graphics better for the cars on both retro and ultra specifically the paid models but also the other ones as well too").
+
+### 2026-12-21 ~3:27 PM PT: Anaheim must flow, with no floating cars, coming off the freeway and when parking
+
+- The owner's words: "Also make sure the Anaheim's flow smoothly with any floating cars as well too when getting off and how it looks parking etc."
+- Session's reading (the sentence drops a word; read as "without any floating cars"):
+  1. No car in Anaheim floats above the road or sinks into it: traffic, cars parked at the kerb and in the lots, and the player's own car, on the streets, on the ramps, in the Diamond Boulevard and Vega & Vinnie's lots, and on the walking pages.
+  2. Coming off the freeway into Anaheim is smooth: no jump in the car's height at a seam, no hitch as the streets load in, nothing popping into view close to the car.
+  3. Parking looks right: the car settles on the ground inside its bay, level, wheels on the surface, and still looks right once the player is out and walking around it.
+- It extends the same day's request about the get-out animation and doors ("make sure the animations when getting out the car and parking is super smooth and butterfly doors work accordingly"); the fixes are built after that job lands, because both change the parking code.
+
+### 2026-12-21 ~3:31 PM PT: correction: "animations", not "Anaheim"
+
+- The owner's words: "I mean *animations". It corrects the message before it, which now reads: "Also make sure the animations flow smoothly with any floating cars as well too when getting off and how it looks parking etc."
+- Session's corrected reading (this replaces the reading in the ~3:27 PM entry above; nothing about Anaheim's streets or freeway exits was asked):
+  1. The Park, Get out and Drive on animations must flow smoothly for every kind of car, the floating (hover) cars included. The game has two hover studies today, the OC Monarch and the OC Halo (`src/ultra/hoverStudy.ts`), which exist only in the owner's test build's private turntable and are not drivable; the OC Vespera is the collection's one car body (`src/ultra/vespera.ts`, a look on the Tempesta's chassis).
+  2. For a floating car that means its own sequence: it lowers and settles when it parks, the driver steps out at ground level, and it lifts again on Drive on; it must look right parked (not hanging in the air beside ordinary cars, a shadow under it).
+  3. Read with the message before it ("make the new cars that are unlocked through chests ... fully rendered for maximum graphics"): the cars that arrive as prizes, the floating ones included, are to be real, fully detailed cars at the top graphics setting, with these animations.
+- What the session did with the misreading: a measuring pass aimed at Anaheim's streets and freeway exits ran for about eight minutes and was stopped; it was replaced by one aimed at the prize cars, the floating cars and their park and get-out behaviour.
+- Rule check, to hold when this is built: a car that comes from a case may not drive better than the earnable cars (CLAUDE.md: "no other car or boost comes from a case" apart from the Tempesta). The collection's cars are bodies (looks) on an existing car's chassis, and a floating body must stay exactly that: it changes how the car looks and animates, never how fast it is or how it handles.
+
+### 2026-12-21 ~3:33 PM PT: should this carry over to a new conversation to waste less usage?
+
+- The owner's words: "And lmk if we should carry this over to a new conversation to waste less usage".
+- Session's answer (facts from the session's own record at 3:33 PM PT): yes, at the next clean break. This conversation began on 2026-12-08, holds about 350,000 of its 400,000 tokens of context, and every step re-reads it; it runs on Fable 5.2 at the highest effort setting. A new conversation starts small, and the owner's own model policy puts routine integration on Opus 5.5. Not this minute: seven jobs are running inside this conversation's machine and their work exists only here until it is merged and pushed. The switch point is after tonight's jobs are merged to `claude/pursuit-one` and the handoff is written (the session says when).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
