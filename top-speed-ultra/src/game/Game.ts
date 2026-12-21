@@ -3575,13 +3575,13 @@ export class Game {
       // Keep the window fixed across the cut, including the chase camera.
       const centre=this.departure?.anchor ?? this.approach?.anchor ?? p;
       this.city.stream(centre.x,centre.z,budget);
-      syncCourt(this.city, ultra || (this.settings.quality === 'low' && this.settings.style === 'retro'));
       if (this.approach) {
         // A new entrance takes the preview slot, even during a look back.
         const next=this.city.graph.links[(-this.path.id-1)>>1]?.departure;
         if (next || !this.approach.inView(p.x,p.z,this.camera,ultra)) this.clearApproach();
         else this.approach.rebase();
       }
+      syncCourt(this.city, ultra || (this.settings.quality === 'low' && this.settings.style === 'retro'));
       if (this.city.graph.ramps.length) this.streamDeparture(budget);
       return;
     }
