@@ -20,6 +20,11 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## Vega & Vinnie's parking court · December 21, 2026 · 7:02 AM PT · #58
+
+* Reworked the parking court on `e07d412a` with worn paving, a marked crossing, accessible stalls, lit signs and ground lighting. Added wheel, glass and lamp details to parked cars. The crossing and signs share one layout between the road and the walk. The reduced lot footprint stays in place.
+* `npm run build` including the game TypeScript check passed. Single-file artifact 14,902,167 bytes. `tests/vv-court-geometry.mjs` passed 2/2. `tests/venue-batches.mjs` passed 7/7 before and 7/7 after. The captures use the build before moving the lamp sync below the approach check to coexist with #57. That change left the artifact size unchanged.
+
 ## Playable at max heat: high-speed physics · 2026-12-20 ~6:55 PM PT · `claude/max-heat-physics-2026-12-20` (local, not pushed)
 
 Owner (2026-12-17): "make sure we have better driving physics at high speeds so when ur max heat, the game is still

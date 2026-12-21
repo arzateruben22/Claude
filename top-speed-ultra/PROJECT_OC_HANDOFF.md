@@ -482,7 +482,9 @@ house's crates are After Hours Cases, earned and bought for gems under the same 
 Belgium); house decor joins the case pools and the gem catalog later. Revise
 `PROJECT_OC_HOUSE.md` to the package's ledger before the house resumes (section above).
 
-## Vega & Vinnie's parking lot graphics · owner 2026-12-16 ~5:10 AM PT · in progress
+## Vega & Vinnie's parking lot graphics · owner 2026-12-16 ~5:10 AM PT · in review
+
+**December 21 · PR #58** Supersedes the local lot workflow below. The new crossing and signs use shared coordinates, and parked-car detail stays local to the venue. Keep the small lot layout. See `control/gfx/vv-lot-2026-12-21/` and the log for coverage. Check the night lighting and thermal load on hardware before release.
 
 "Keep rendering the outside parking lot for Vega and vinnies too." Brief `owner-refs/briefs/vv-lot-graphics-2026-12-16.md`
 (on foot and from the car; day, sunset, busy night; Low/HD/Ultra and Retro Low/Ultra; car models out of bounds while
