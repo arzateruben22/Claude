@@ -1526,6 +1526,12 @@ after ChatGPT pushes each.
 - **2026-12-20 ~2:11 PM PT.** Owner: "Yes keep finishing the 9 updates" (ChatGPT's nine PRs, finished here; only new
   ChatGPT rounds wait for Monday night).
 
+- **2026-12-20 ~4:42 PM PT, the neon Anaheim (v80) isn't good enough.** Owner: "we need those neon buildings more HD and more
+  GOATED, wtf was that bullshit you gave us, every part of someone drivig should feel like wtf is this that im
+  witnessing live in 4k and be amazed by the driving and perosnal experiece of crusing though anahiem". So: a second,
+  much stronger pass on the futuristic Anaheim: high-detail buildings and signs, a real "wow" on every block while
+  cruising. Art direction and plan first, then build.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
