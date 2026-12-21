@@ -138,9 +138,7 @@ export function buildHouse(kit: Kit, m: Mats, hm: HouseMats): HouseWorld {
   box(inside, C.a0 + 0.05, C.a1 - 0.05, C.b - 0.26, C.b + 0.26, 0, 1.0, 0x2e4a3c);
   box(inside, C.a0 + 0.4, C.a0 + 0.75, C.b - 0.2, C.b + 0.1, 1.06, 1.36, 0x2a2b2d);   // the till
   solid(C.a0, C.a1, C.b - 0.3, C.b + 0.3, 'counter');
-  for (const a of [-4.6, -1.4]) { box(inside, a - 0.15, a + 0.15, 4.4, 4.7, 0, 3.0, 0xc9a227); solid(a - 0.15, a + 0.15, 4.4, 4.7, 'post'); }
-  box(inside, -4.6, -1.4, 4.45, 4.65, 2.9, 3.05, 0xc9a227);
-  // The lift is a display only. The player's driveable car stays at its door.
+  // A low display platform leaves the sightline from the counter clear. The drivable car stays outside.
   box(inside, -4.32, -1.68, 1.75, 7.25, 0.01, 0.22, 0x26343e);
   for (const a of [-4.25, -1.85]) box(inside, a - 0.04, a + 0.04, 1.86, 7.14, 0.22, 0.24, 0xffc445);
   solid(-4.32, -1.68, 1.75, 7.25, 'car');

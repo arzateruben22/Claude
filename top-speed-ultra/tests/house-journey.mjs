@@ -182,10 +182,20 @@ async function walk(page,quality,widths) {
       await page.setViewportSize(viewport(width));
       const n=await page.evaluate(()=>window.__onfoot.frames);
       await page.waitForFunction(n=>window.__onfoot.frames>n,n);
-      const stats=await page.evaluate(()=>{
+      const stats=await page.evaluate(name=>{
         const {quality,calls,triangles,textures}=window.__onfoot.stats();
+        if(name!=='editor'){
+          const el=document.querySelector('#onfoot-host #act.on[aria-label="Decorate"]');
+          if(!el)throw Error(name+' has no visible Decorate action');
+          const box=el.getBoundingClientRect(), range=document.createRange();
+          range.selectNodeContents(el);
+          const label=range.getBoundingClientRect();
+          if(box.width<44 || box.height<44 || box.left<0 || box.right>innerWidth || box.top<0 || box.bottom>innerHeight ||
+             !label.width || label.left<box.left || label.right>box.right || label.top<box.top || label.bottom>box.bottom)
+            throw Error('Clipped Decorate button in '+name+': '+JSON.stringify({box,label}));
+        }
         return {quality,calls,triangles,textures};
-      });
+      },name);
       console.log(name,width,stats);
       await page.screenshot({type:'jpeg',quality:80,path:resolve(out,[name,quality,width].join('-')+'.jpg')});
     }
