@@ -16487,3 +16487,14 @@ Both links updated: main `1797886492-d632` (seq 89), V&V direct `1797886496-b658
 - Run 2, with the wall fix, final build: regression `boot,venues,venues-trips` 52/52, transitions PASS, vv-title all passed.
 - Not re-run on the final build: store, phone, modes, economy groups (run 1 covered them before the wall merge); anaheim-park; the full suite.
 - Owner decision 2026-12-21: sign-in for cases in a live build is accepted. Open: the age for paid cases (18+ now; 16+ or 13+ offered).
+
+## Paid cases 13+ (2026-12-21 ~1:30 PM PT; owner: "13+ for paid cases")
+
+Was 18+ (2026-12-16). Now 13+, with the parent-or-guardian yes under 18; US only; off where `cases` is disabled (Belgium); the Chad Pack keeps its own 18+.
+
+- Changed: `allowedCases` in `src/ultra/rules.ts` and the server copy; the six texts in `src/ultra/Rewards.tsx`; new migration `server/supabase/migrations/0007_cases_13.sql` (replaces `ultra_authorize`, one line different: the starter pack no longer needs the adult band); CLAUDE.md, PROJECT_OC_MONETIZATION.md, the rewards brief (superseded note), ULTRA_ACCOUNTS.md.
+- The server already refused a 13-17 gem-spent case without `parentApproved` (ultra.ts submit); unchanged and now tested.
+- Tests: new `tests/cases-13.mjs` 7/7; tempesta-cases 9/9 (one new); ultra-ledger 26/26; tempesta-server 4/4; tsc clean; store:check in sync; regression `store,economy` 28/28.
+- Postgres 16, throwaway local: all seven migrations ran twice with no error; `ultra_authorize('starter')`: 13-17 with parent yes APPROVED, adult APPROVED; 13-17 without, under 13, unknown age, Belgium cases-off, US cases-off all refused.
+- A first attempt as a build-and-review workflow made no change: its agents declined because they could not see the owner's message themselves. The session made the change directly. No separate adversarial review was run on it.
+- Not done: legal review before live (still owed); a real iPhone.
