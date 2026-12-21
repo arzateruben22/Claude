@@ -1574,6 +1574,9 @@ Owner, with an iPhone screenshot (`owner-refs/images/popups-2026-12-21/diamond-b
 ### 2026-12-21 ~8:55 AM PT: The Schefller, the new outside of the Diamond Boulevard building
 Owner, with a design image (`owner-refs/images/schefller-2026-12-21/the-schefller-exterior-design.png`): "This will be the new outside building layout as well too and it will be a future place to stay at as well too with enough in game cash but for now re-edit the outside building design". Brief: `owner-refs/briefs/schefller-exterior-2026-12-21.md`. Now: the exterior only. Later: a place to stay for earned credits (open: is it the house, or a second place?).
 
+### 2026-12-21 ~9:02 AM PT: tidier talk menu on foot; NPCs walk with their feet
+Owner, with an iPhone screenshot at Diamond Boulevard (`owner-refs/images/onfoot-talk-2026-12-21/talk-menu-lena-iphone.png`: Lena's line in a card mid-screen; below it three stacked buttons, "Reply: I'm in.", "Reply: Not now.", "Chat: Type your own"): "Make the talking menu / navigation more organized and only have one option to give a default answer and the other option to toe ur own text and also make sure npcs aren't gladding when walking and actually have a walking animation with their feet". So: the talk menu shows one default answer and one "type your own", laid out tidily; NPCs must not glide: legs and feet animate in step with how far they move, at both venues.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
