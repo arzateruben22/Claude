@@ -25,12 +25,14 @@ node tests/vv-court.mjs --view=walk --html="$bar" --tag="$tag"
 node tests/vv-court.mjs --view=drive --html="$game" --tag="$tag"
 node tests/vv-court.mjs --view=walk --html="$bar" --tag="$tag" --times=sunset --q=low,hd,ultra --widths=393
 node tests/vv-court.mjs --view=step --html="$game" --tag="$tag"
+node tests/vv-court.mjs --view=step --q=ultra --html="$game" --tag="$tag"
+node tests/vv-court.mjs --view=step --q=ultra --step375 --html="$game" --tag="$tag"
 node tests/phone-budget.mjs "$game" --graphics=retro
 ```
 
 ## Cost
 
-Frozen builds, same camera positions in Playwright Chromium with SwiftShader. Court stills at DPR 1 include the current crowd and traffic. These are frame samples. GPU MiB estimates are resident at capture because a resize would carry a wider frame's peak into the next phone view. The phone checks below use separate DPR 3 contexts. None of these are hardware readings.
+Frozen builds, same camera positions in Playwright Chromium with SwiftShader. Court stills at DPR 1 include the current crowd and traffic. These are frame samples. GPU MiB estimates are resident at capture because a resize would carry a wider frame's peak into the next phone view. The phone checks below use separate contexts. The historic 375 handoff runs at DPR 1 and the 393 checks at DPR 3. None of these are hardware readings.
 
 | View | Preset | Time | Width | Calls | Triangles | GPU MiB |
 | --- | --- | --- | ---: | ---: | ---: | ---: |
@@ -63,7 +65,13 @@ At the actual court the handoff probe resets the peak, parks, waits for the stag
 
 | View | Parked MiB | On foot MiB | Peak MiB |
 | --- | ---: | ---: | ---: |
-| Retro Low | 120 → 120 | 136.7 → 136.7 | 136.7 → 136.7 |
+| Retro Low 393 DPR 3 | 120 → 120 | 136.7 → 136.7 | 136.7 → 136.7 |
+| Ultra 393 DPR 3 | 248.1 → 248.1 | 372.5 → 372.5 | 375.6 → 375.6 |
+| Ultra 375 DPR 1 | 207.3 → 207.4 | 271.4 → 271.4 | 274.5 → 274.5 |
+
+Both 375 Ultra steps passed. The unrounded peak decreased by 35,870 bytes, from 287,862,713 to 287,826,843.
+
+Both Ultra handoffs at 393 DPR 3 fail the unchanged 296 MiB assertion by 79.6 MiB. The historical 296.1 MiB reference was 375 × 812 at DPR 1. The earlier 393 DPR 3 V&V walk was also above that threshold at 372.1 MiB (see `PROJECT_OC_HANDOFF.md`). The extra lot detail leaves the 393 step peak unchanged to one decimal place. The Ultra memory issue remains open.
 
 The original drive probe moved from Harbor and sampled after just 0.25 s. It correctly failed on zero live cars in both builds. The corrected fixture simulates 1.8 s at the court for two 0.85 s local traffic seeding windows. Every driving sample still requires positive calls, triangles and traffic. The test for the walk requires a nonempty parked fleet.
 
