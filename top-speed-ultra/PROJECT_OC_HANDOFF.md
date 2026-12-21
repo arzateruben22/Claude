@@ -484,7 +484,7 @@ Belgium); house decor joins the case pools and the gem catalog later. Revise
 
 ## Vega & Vinnie's parking lot graphics · owner 2026-12-16 ~5:10 AM PT · in review
 
-**December 21 · PR #58** Supersedes the local lot workflow below. The new crossing and signs use shared coordinates, and parked-car detail stays local to the venue. Keep the small lot layout. See `control/gfx/vv-lot-2026-12-21/` and the log for coverage. Check the night lighting and thermal load on hardware before release.
+**December 21 · PR #58** Supersedes the local lot workflow below. The new crossing and signs use shared coordinates, and parked-car detail stays local to the venue. Keep the small lot layout. See `control/gfx/vv-lot-2026-12-21/` and the log for coverage. Check the night lighting and thermal load on hardware before release. The original 375 Ultra check stayed at 274.5 MiB but the 393 DPR 3 peak still reaches 375.6 MiB on both builds. Review the full-size scene targets and shadows during the visible walk before treating that configuration as ready. The 11 existing S4 failures concern crowd counts and the Low TV and overhead calls. Overhead costs one extra call in this revision. The staged parking timing test also remains red.
 
 "Keep rendering the outside parking lot for Vega and vinnies too." Brief `owner-refs/briefs/vv-lot-graphics-2026-12-16.md`
 (on foot and from the car; day, sunset, busy night; Low/HD/Ultra and Retro Low/Ultra; car models out of bounds while
