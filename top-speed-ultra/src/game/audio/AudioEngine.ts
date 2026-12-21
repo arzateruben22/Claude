@@ -36,6 +36,9 @@ export function engineVoice(s: Pick<AudioState, 'rpm' | 'throttle' | 'limiter'>,
 // (owner, 2026-12-07: "make the soundtrack louder and engine noise quieter") the engine's bus sits about 5 dB under
 // what the Engine slider says; the music's own levels went up by about as much (Score.ts, MenuMusic.ts)
 const ENGINE_TRIM = 0.55;
+// the radio's bus: what the Radio volume slider is scaled by (0.55 until the owner's Sunday list, 2026-12-17: "make the
+// music more louder"; with the radio default at 0.85, settings.ts SOUND_DEFAULTS, the radio sits about 6 dB higher)
+export const MUSIC_BUS = 0.8;
 export class AudioEngine {
   private ctx: AudioContext | null = null;
   private master!: GainNode; private engineBus!: GainNode; private ambientBus!: GainNode;
@@ -61,11 +64,11 @@ export class AudioEngine {
   get noiseBuffer() { return this.noise; }
   // 20 kHz is open; lower is muffled (Ultra Realism at speed)
   setMuffle(hz: number) { if (this.ctx && this.muffleF) this.muffleF.frequency.setTargetAtTime(hz, this.ctx.currentTime, 0.25); }
-  setMusicVolume(v: number) { if (this.ctx && this.musicBus) this.musicBus.gain.setTargetAtTime(v * 0.55, this.ctx.currentTime, 0.1); }
+  setMusicVolume(v: number) { if (this.ctx && this.musicBus) this.musicBus.gain.setTargetAtTime(v * MUSIC_BUS, this.ctx.currentTime, 0.1); }
   setRain(w: number) { if (this.ctx && this.rainG) this.rainG.gain.setTargetAtTime(w * 0.16, this.ctx.currentTime, 0.4); }
   private lastThrottle = 0; private popT = 0; private limT = 0;
   rev = 0;                           // 0 forward .. 1 reversing, eased (engineVoice)
-  vol = { master: 0.8, engine: 0.9, ambient: 0.7 };
+  vol = { master: 0.8, engine: 0.6, ambient: 0.7 };   // settings.ts defaults() / SOUND_DEFAULTS set these
   get ready() { return !!this.ctx; }
 
   // must be called from a click or key press (browsers only start audio on a gesture)

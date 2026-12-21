@@ -2597,9 +2597,52 @@ await group('modes', async (use) => {
     });
     expect(r.easy === 150 && r.easyN === 2 && r.medium === 130 && r.extreme === 120 && r.unlEasy === 230, `Light → Easy: ${JSON.stringify(r)}`);
     expect(r.drift === 7000 && r.unlDrift === 9000 && r.oldGone && r.v2 === 2 && r.pure === 'open', `Zero traffic → Best drift: ${JSON.stringify(r)}`);
-    expect(r.density === 'light' && r.v === 7, `density none → ${r.density}, version ${r.v}`);   // (version 7 since 2026-12-06: the menus open dark)
+    expect(r.density === 'light' && r.v === 8, `density none → ${r.density}, version ${r.v}`);   // (version 7 since 2026-12-06: the menus open dark; 8 since 2026-12-20: the sound mix)
     expect(r.moved === 'light' && r.kept === 'heavy', `Free Drive's traffic at version 6: a v 5 Heavy reads ${r.moved}, a v 6 Heavy ${r.kept}`);
     return `Light 150 → Easy 150; Medium 130 and Extreme 120 kept; Zero's 7,000 and Unleashed 9,000 → Best drift; the old key removed; density none → ${r.density}; a v 5 Heavy → ${r.moved} (version 6: Free Drive is Light, no picker)`;
+  });
+  // (owner's Sunday list, 2026-12-17: "Make the gas sound effect not as loud and make the music more louder") the sound
+  // mix's defaults (settings.ts SOUND_DEFAULTS, SETTINGS_V 8) and the radio's bus (AudioEngine.MUSIC_BUS); a save from
+  // before moves only the sliders still on their old defaults (migrateSound); the live audio graph's gains follow
+  await check('sound mix: engine 0.6, radio 0.85 on a 0.8 bus, Music 0.75 by default; an older save moves only untouched sliders; the audio graph has the engine quieter and the radio louder than before', async () => {
+    const r = await game(page, () => {
+      const g = window.__game, { migrateSound, SOUND_DEFAULTS, MUSIC_BUS, loadSettings } = g.api, orig = localStorage.getItem('tsu.settings');
+      const out = { d: SOUND_DEFAULTS, bus: MUSIC_BUS,
+        untouched: migrateSound({ engine: 0.9, music: 0.6, pursuitMusic: 0.5 }, 7),
+        moved: migrateSound({ engine: 0.4, music: 0.3, pursuitMusic: 1 }, 7),
+        mixed: migrateSound({ engine: 0.9, music: 0.25 }, 6),
+        missing: migrateSound({}, 3),
+        atV8: migrateSound({ engine: 0.9, music: 0.6, pursuitMusic: 0.5 }, 8),
+        junk: migrateSound({ engine: 'x', music: 7, pursuitMusic: -1 }, 8) };
+      localStorage.setItem('tsu.settings', JSON.stringify({ v: 7, quality: 'low', style: 'retro', engine: 0.9, music: 0.45, pursuitMusic: 0.5 }));
+      const l = loadSettings(); out.loaded = { engine: l.engine, music: l.music, pursuitMusic: l.pursuitMusic, v: l.v };
+      out.saved = JSON.parse(localStorage.getItem('tsu.settings') || '{}').engine;
+      if (orig === null) localStorage.removeItem('tsu.settings'); else localStorage.setItem('tsu.settings', orig);
+      return out;
+    });
+    const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    expect(eq(r.d, { engine: 0.6, music: 0.85, pursuitMusic: 0.75 }) && r.bus === 0.8, `defaults ${JSON.stringify(r.d)}, bus ${r.bus}`);
+    expect(eq(r.untouched, r.d), `untouched old defaults → ${JSON.stringify(r.untouched)}`);
+    expect(eq(r.moved, { engine: 0.4, music: 0.3, pursuitMusic: 1 }), `moved sliders kept → ${JSON.stringify(r.moved)}`);
+    expect(eq(r.mixed, { engine: 0.6, music: 0.25, pursuitMusic: 0.75 }), `mixed → ${JSON.stringify(r.mixed)}`);
+    expect(eq(r.missing, r.d) && eq(r.atV8, { engine: 0.9, music: 0.6, pursuitMusic: 0.5 }), `missing → ${JSON.stringify(r.missing)}; a v8 save at the old values is the player's: ${JSON.stringify(r.atV8)}`);
+    expect(eq(r.junk, { engine: 0.6, music: 1, pursuitMusic: 0 }), `junk → ${JSON.stringify(r.junk)}`);
+    expect(r.loaded.engine === 0.6 && r.loaded.music === 0.45 && r.loaded.pursuitMusic === 0.75 && r.loaded.v === 8 && r.saved === 0.6, `a v7 save (engine 0.9, radio 0.45, Music 0.5) loads ${JSON.stringify(r.loaded)}, written back engine ${r.saved}`);
+    // the live graph, on fresh defaults: the engine bus (slider × trim) and the radio bus (slider × MUSIC_BUS)
+    const a = await game(page, async () => {
+      const g = window.__game, s0 = { ...g.settings };
+      g.updateSettings({ ...g.settings, engine: 0.6, music: 0.85, pursuitMusic: 0.75, master: 0.8 });
+      g.audio.start(); g.audio.setMusicVolume(g.settings.music);
+      await new Promise((res) => setTimeout(res, 900));
+      const out = { engine: g.audio.engineBus.gain.value, radio: g.audio.musicBus.gain.value, ctx: g.audio.context?.state };
+      g.updateSettings(s0);
+      return out;
+    });
+    const before = { engine: 0.9 * 0.55, radio: 0.6 * 0.55 }, db = (x) => 20 * Math.log10(x);
+    const gap0 = db(before.radio) - db(before.engine), gap1 = db(a.radio) - db(a.engine);
+    expect(Math.abs(a.engine - 0.6 * 0.55) < 0.01 && Math.abs(a.radio - 0.85 * 0.8) < 0.01, `graph gains engine ${a.engine.toFixed(3)}, radio ${a.radio.toFixed(3)} (context ${a.ctx})`);
+    expect(gap1 - gap0 > 8, `radio over engine ${gap0.toFixed(1)} dB before, ${gap1.toFixed(1)} dB after`);
+    return `defaults engine 0.6 / radio 0.85 (bus 0.8) / Music 0.75; untouched old defaults move, moved sliders kept, a v7 save (engine 0.9, radio 0.45) loads engine 0.6, radio 0.45; graph: engine bus ${before.engine.toFixed(3)} → ${a.engine.toFixed(3)} (${(db(a.engine) - db(before.engine)).toFixed(1)} dB), radio bus ${before.radio.toFixed(3)} → ${a.radio.toFixed(3)} (+${(db(a.radio) - db(before.radio)).toFixed(1)} dB); radio over engine ${gap0.toFixed(1)} → ${gap1.toFixed(1)} dB`;
   });
   // Free Drive has no traffic picker since 2026-11-24 (owner: "get rid of the traffic selection when choosing free drive
   // and just have the default traffic be low"): the tile shows no Light / Moderate / Heavy / Expert row and its chip reads
