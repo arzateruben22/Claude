@@ -52,6 +52,9 @@ Frozen builds, same camera positions in Playwright Chromium with SwiftShader. Co
 | drive | ultra | day | 1440 | 262 → 264 | 687,888 → 688,788 | 323.3 → 323.4 |
 | drive | ultra | night | 375 | 236 → 238 | 692,067 → 692,967 | 239.7 → 239.7 |
 | drive | ultra | night | 1440 | 268 → 270 | 742,439 → 743,339 | 325.6 → 325.6 |
+| walk | low | sunset | 393 | 81 → 82 | 113,392 → 113,774 | 84.3 → 84.3 |
+| walk | hd | sunset | 393 | 171 → 172 | 487,234 → 487,412 | 202.8 → 202.8 |
+| walk | ultra | sunset | 393 | 319 → 321 | 1,158,802 → 1,158,846 | 273.9 → 273.9 |
 
 The Retro day sample at 1440 includes 27 → 32 live traffic vehicles, so the additional 29,750 triangles include a changed traffic population. The three other Retro comparisons isolate the expected extra draw call and 450 triangles. Ultra draws the same 450 triangles twice, adding two calls and 900 rendered triangles. The Low walk uses one additional call and the Ultra walk two. Culling and crowd changes account for variation between these frame counts and the static trim cost.
 
@@ -73,8 +76,14 @@ Both 375 Ultra steps passed. The unrounded peak decreased by 35,870 bytes, from 
 
 Both Ultra handoffs at 393 DPR 3 fail the unchanged 296 MiB assertion by 79.6 MiB. The historical 296.1 MiB reference was 375 × 812 at DPR 1. The earlier 393 DPR 3 V&V walk was also above that threshold at 372.1 MiB (see `PROJECT_OC_HANDOFF.md`). The extra lot detail leaves the 393 step peak unchanged to one decimal place. The Ultra memory issue remains open.
 
+## Focused regression
+
+- `node tests/sportsbar-s4.mjs --only=budgets --presets=low,hd --page="$bar"` passed 5/16 before and 5/16 after. Low TV was 123 → 123 pass calls against 118, overhead 123 → 124 in landscape and 122 → 123 in portrait. Low patio reported 34 of 36 live guests in both. The seven HD views reported 67 of 70 in both. The suite checks guest count before drawing cost.
+- Across the Low rows the largest full frame was 124 → 125 calls, with a maximum of 168,273 → 168,495 triangles. Both remain under 150 calls and 250,000 triangles. At the stall the Low and HD frames held at 122 and 222 calls respectively. At the patio Low went 78 → 79 and HD 147 → 148. The source tests and caps are unchanged.
+- `BAR_HTML="$bar" node tests/sportsbar.mjs --only=cars` passed 3/3 both times. The same 18 parked cars kept their model, colour and transform through the HD to Ultra switch.
+
 The original drive probe moved from Harbor and sampled after just 0.25 s. It correctly failed on zero live cars in both builds. The corrected fixture simulates 1.8 s at the court for two 0.85 s local traffic seeding windows. Every driving sample still requires positive calls, triangles and traffic. The test for the walk requires a nonempty parked fleet.
 
-All 16 matched frame pairs passed the checks above. Each of the four sheet pairs shows four comparisons.
+All 16 day and night comparisons passed. Each of the four sheet pairs shows four comparisons. Three additional 393-wide evening checks passed on each build. The sunset fixture uses Saturday 17:45, when the lot was already dark, with 34 parked cars on each preset.
 
 The old game and bar are frozen from `e07d412a`. The after frames use `93abf83b`. The subsequent integration moved the trim hook below the approach check within the same stream tick so the house branch can merge. It left the mesh and venue rendering unchanged.
