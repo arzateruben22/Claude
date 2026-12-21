@@ -128,6 +128,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   const runs = (() => { try { return localBoard('survival'); } catch { return []; } })();
   const board = { title: 'Pursuit · best runs', rows: runs.slice(0, 6).map((r) => ({ name: r.road || 'Run', value: Math.round(r.score).toLocaleString('en-US') })), empty: 'No runs on this device yet. Go drive.' };
   const mats = makeMats(board);
+  const arrivalMaps: (THREE.Texture | null)[] = [];
   mats.ground.map!.repeat.set(400, 400); mats.ground.normalMap!.repeat.set(400, 400);
   await stage();
   const kit = new Kit();
@@ -169,14 +170,14 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
       sliceStart = performance.now();
     }
   }
-  world.add(house.sign);
-  if (house.key) world.add(house.key);
   // Join only matching materials after the bake. The outer pavement stays
   // separate from venue-concrete so the tap-wall occluder can still hide it.
   // On Low the lamp poles and shed walls cast, but the street metal and
   // neighbouring walls do not. Put those casters first in the joined ranges.
   const lowShadows = new Map<THREE.Mesh, number>();
   const detailRanges: { mesh: THREE.Mesh; low: number }[] = [];
+  world.add(house.sign);
+  if (house.key) world.add(house.key);
   function append(base: string, parts: string[], range: 'all' | 'shadow' | 'detail') {
     const mesh = worldMeshes.find(m => m.name === base);
     if (!mesh) return false;
@@ -568,6 +569,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   // The actual garage material, house sign and placed prints must be in
   // the same shader sweep as the rest of the walk, before the first draw.
   await gallery.ready;
+  if (gallery.display.visible) arrivalMaps.push(house.sign.material.map, ...gallery.maps());
   if (embed?.crossing) await nextFrame();
   applyQuality(quality, false);
   const onResize = () => {
@@ -914,8 +916,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     if (embed?.dead || embed?.crossing?.resumeAtDoor()) return;
     requestAnimationFrame(frame);
     if (embed?.crossing && !embed.crossing.canDrawLot(now)) {
-      warmup ??= warmLot(renderer, scene, camera, mats, postChain, [flareAhead, retroAhead],
-        gallery.display.visible ? [house.sign.material.map, ...gallery.maps()] : []);
+      warmup ??= warmLot(renderer, scene, camera, mats, postChain, [flareAhead, retroAhead], arrivalMaps);
       warmup.step(embed.crossing.held ? 8 : 4);   // (parked and still: a larger slice; the head turn keeps 4 ms)
       lastT = now;
       return;
