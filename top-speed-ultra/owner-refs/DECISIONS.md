@@ -1577,6 +1577,9 @@ Owner, with a design image (`owner-refs/images/schefller-2026-12-21/the-scheflle
 ### 2026-12-21 ~9:02 AM PT: tidier talk menu on foot; NPCs walk with their feet
 Owner, with an iPhone screenshot at Diamond Boulevard (`owner-refs/images/onfoot-talk-2026-12-21/talk-menu-lena-iphone.png`: Lena's line in a card mid-screen; below it three stacked buttons, "Reply: I'm in.", "Reply: Not now.", "Chat: Type your own"): "Make the talking menu / navigation more organized and only have one option to give a default answer and the other option to toe ur own text and also make sure npcs aren't gladding when walking and actually have a walking animation with their feet". So: the talk menu shows one default answer and one "type your own", laid out tidily; NPCs must not glide: legs and feet animate in step with how far they move, at both venues.
 
+### 2026-12-21 ~9:10 AM PT: The Schefller is a second place, not the house
+Asked whether The Schefller is the house or a second place alongside it, the owner answered: "A second place". So the house (ChatGPT's round, near Diamond Boulevard) stays as planned; The Schefller is a separate, later place to stay for earned credits. Now: its exterior only.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

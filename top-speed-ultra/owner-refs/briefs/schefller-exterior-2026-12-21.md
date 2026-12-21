@@ -30,8 +30,8 @@ on-foot view at Diamond Boulevard, third person, day).
 ## Later (not now; nothing sold or promised yet)
 
 - "A future place to stay ... with enough in game cash": staying at The Schefller bought with earned credits. Credits
-  are earned by driving only and are never sold. This overlaps the house feature (one house near Diamond Boulevard,
-  `owner-refs/briefs/house-2026-12-16.md`): the owner should say whether The Schefller is the house, or a second place.
+  are earned by driving only and are never sold. Owner, ~9:10 AM PT: The Schefller is "a second place", separate from the house
+  (`owner-refs/briefs/house-2026-12-16.md`), which stays as planned.
 
 ## Proof
 
