@@ -1667,6 +1667,12 @@ The owner's words, with three rooftop reference images:
   5. Pets: the owner's suggestion, not a decision. The session evaluates it and recommends.
   6. Cops and Robbers must be something players look forward to. The session's line: through pace, variety and progress earned by play; never by paying to win or to continue.
 
+### 2026-12-21 ~3:00 PM PT: the freeway text off the home page
+
+- The owner's words: "Get rid of the freeway text at the bottom of you could from the home page".
+- What it is: the small paragraph at the bottom of the home page: "Freeways, Anaheim streets and buildings: OpenStreetMap contributors via Overture Maps (ODbL). Elevation: USGS via AWS Terrain Tiles. Traffic and weather are simulated. The car, its badge and everything you see are our own, made in code."
+- Session's reading: off the home page, "if you could". The map data's licence (ODbL) requires the credit to stay in the game where a player can find it, so the words are not deleted, they move: Settings > Credits (until now that section was only in the iPhone app build; from now it is in every build) carries the full credit with the licence link, and the World Map, the shared run card and both venue pages keep theirs. The home page shows none of it. This replaces the earlier note in `styles.css` that the map credit is never hidden on the home page.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
