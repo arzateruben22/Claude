@@ -1571,6 +1571,9 @@ Owner, with an iPhone screenshot of v88 (`owner-refs/images/popups-2026-12-21/re
 ### 2026-12-21 ~8:50 AM PT: no invisible wall at Diamond Boulevard
 Owner, with an iPhone screenshot (`owner-refs/images/popups-2026-12-21/diamond-boulevard-invisible-wall-iphone.png`: stopped at 1 mph at the edge of the Diamond Boulevard lot, the "PARK AT DIAMOND BOULEVARD" plate up, parked cars ahead): "Also take off the invisible wall that you bump into at diamond boulevard and make it where you can keep driving and access that place". So: the car drives into and around the lot; only things you can see stop it.
 
+### 2026-12-21 ~8:55 AM PT: The Schefller, the new outside of the Diamond Boulevard building
+Owner, with a design image (`owner-refs/images/schefller-2026-12-21/the-schefller-exterior-design.png`): "This will be the new outside building layout as well too and it will be a future place to stay at as well too with enough in game cash but for now re-edit the outside building design". Brief: `owner-refs/briefs/schefller-exterior-2026-12-21.md`. Now: the exterior only. Later: a place to stay for earned credits (open: is it the house, or a second place?).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

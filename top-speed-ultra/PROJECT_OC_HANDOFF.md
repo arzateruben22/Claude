@@ -14,6 +14,12 @@ model: routine work to `opus`, hard reasoning to `fable`.
   ends: read the report, look at the frames, merge, QC, update both links, log.
 - After neon pass 3: reshoot the Free Drive and Pursuit mode-card pictures (`control/gfx/banners-2026-12-21/`; the
   Pursuit one is weak).
+- Also running (Opus agent): the invisible wall at Diamond Boulevard (worktree `.claude/worktrees/dbwall`, local branch
+  `claude/diamond-wall-2026-12-21`; owner 2026-12-21 ~8:50 AM).
+- Queued, starts when the wall fix lands (same area): The Schefller, the Diamond Boulevard building's new exterior
+  (brief `owner-refs/briefs/schefller-exterior-2026-12-21.md`).
+- In the working tree, not yet live: quiet chip pop-ups in a drive, Jordy as the default character (SETTINGS_V 9),
+  ASCII-escaped regexes in `src/net/filter.ts` (a file:// test page without a charset read them as a syntax error).
 - ChatGPT: the owner has a prompt for the house and the V&V lot; the five `claude/house-*-2026-12-16` branches are
   pushed for it. Merge its PRs when the owner says it is done.
 - Owner answers still open: steering feel above 80 mph since v83; Heat 5 at the 150 mph floor; music vs engine volume.
