@@ -1566,7 +1566,10 @@ Asked whether to start a third neon pass (modelled shopfronts, street life, dayt
 Owner asked whether to give ChatGPT a prompt; offered the house and the V&V lot. Owner: "Yes push those house branches first". Pushed `claude/house-core-2026-12-16`, `-venue-`, `-ui-`, `-cards-a-`, `-cards-b-` (all paused Dec 16; venue and ui are unreviewed WIP; the design `PROJECT_OC_HOUSE.md` predates the one-economy decision and must be revised to After Hours Cases and Ultra Gems). `claude/vv-lot-2026-12-16` stays local (not asked).
 
 ### 2026-12-21 ~8:45 AM PT: pop-ups less distracting in a drive; Tyrone becomes Jordy
-Owner, with an iPhone screenshot of v88 (`owner-refs/images/popups-2026-12-21/reward-one-clean-mile-iphone.png`: a "REWARD / One clean mile" card in the middle of the windscreen at 287 mph): "These pops up need to be less distracting when driving and also make the dusky character Jordy instea dog Tyrone". So: in a drive, notices get small and move out of the road view; the cast member named Tyrone is renamed Jordy (name only).
+Owner, with an iPhone screenshot of v88 (`owner-refs/images/popups-2026-12-21/reward-one-clean-mile-iphone.png`: a "REWARD / One clean mile" card in the middle of the windscreen at 287 mph): "These pops up need to be less distracting when driving and also make the dusky character Jordy instea dog Tyrone". Read as "default character" (a cast member named Jordy already exists, id `mateo-reyes`): in a drive, notices other than alerts become a small chip out of the road view; the default character is Jordy instead of Tyrone, and a save still on the old default moves to Jordy once (SETTINGS_V 9). Asked the owner to say if they meant a rename instead.
+
+### 2026-12-21 ~8:50 AM PT: no invisible wall at Diamond Boulevard
+Owner, with an iPhone screenshot (`owner-refs/images/popups-2026-12-21/diamond-boulevard-invisible-wall-iphone.png`: stopped at 1 mph at the edge of the Diamond Boulevard lot, the "PARK AT DIAMOND BOULEVARD" plate up, parked cars ahead): "Also take off the invisible wall that you bump into at diamond boulevard and make it where you can keep driving and access that place". So: the car drives into and around the lot; only things you can see stop it.
 
 ## Open (the owner decides)
 - The 1,200 membership price.
