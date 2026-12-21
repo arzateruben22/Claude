@@ -4941,14 +4941,19 @@ await group('render', async (use) => {
   await check('blocky arms: the watch band and bangle stand clear of the sleeve or skin under them (the Closer, Chadaline)', async () => {
     const r = await game(page, () => {
       const g = window.__game, c0 = g.car.config, res = [];
-      for (const ch of ['']) {   // (2026-12-07: Chadaline is out of the game, the owner's word; her bangle went with her)
-
-        g.car.configure({ ...c0, character: ch });
+      // A saved character supplies their own clothes. Ask the real driver
+      // configuration for the Closer before sampling his watch geometry.
+      const original = g.settings;
+      try {
+        g.settings = { ...original, driver: 'closer', presentation: 'm', character: '' };
+        g.configureCar();
+        g.car.configure({ ...g.car.config, character: '', wardrobe: undefined });
+        const ch = 'the Closer';
         const grp = g.car.arms.group;
-        if (!grp.userData.blocky) { res.push({ ch, why: 'not block arms' }); continue; }
+        if (!grp.userData.blocky) { res.push({ ch, why: 'not block arms' }); return res; }
         const meshes = {}; grp.traverse((m) => { if (m.isSkinnedMesh) meshes[m.name] = m; });
         const metal = meshes.metal, under = [meshes.sleeves, meshes.skin].filter(Boolean);
-        if (!metal) { res.push({ ch, why: 'no metal mesh', names: Object.keys(meshes) }); continue; }
+        if (!metal) { res.push({ ch, why: 'no metal mesh', names: Object.keys(meshes) }); return res; }
         const V = metal.position.constructor;
         const pts = (m, bi) => {
           const P = m.geometry.attributes.position, S = m.geometry.attributes.skinIndex, W = m.geometry.attributes.skinWeight, inv = m.skeleton.boneInverses[bi], out = [];
@@ -4964,10 +4969,12 @@ await group('render', async (use) => {
           const margins = [];
           for (const k of [0, 1, 2]) { if (k === along) continue; const b = ext(band, k), u = ext(at, k); margins.push(u[0] - b[0], b[1] - u[1]); }
           margins.sort((x, y) => x - y);
-          res.push({ ch: ch || 'the Closer', side: bi === 4 ? 'L' : 'R', band: band.length, under: at.length, mm: margins.map((m) => +(m * 1000).toFixed(1)) });
+          res.push({ ch, side: bi === 4 ? 'L' : 'R', band: band.length, under: at.length, mm: margins.map((m) => +(m * 1000).toFixed(1)) });
         }
+      } finally {
+        g.settings = original;
+        g.car.configure(c0);
       }
-      g.car.configure(c0);
       return res;
     });
     expect(r.length >= 1 && r.every((x) => !x.why && x.under > 0 && x.mm[1] >= 2), JSON.stringify(r));   // (was 3 with Chadaline's watch and bangle)
