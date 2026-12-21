@@ -1,0 +1,106 @@
+{
+ "before-01-menu-390x844.png": [],
+ "before-02-menu-toast-390x844.png": [],
+ "before-03-store-panel-390x844.png": [],
+ "before-04-drive-first-hints-390x844.png": [
+  {
+   "text": "Hold Pause for Camera, Go to, Radio and Garage",
+   "cls": "toast tbar-hint",
+   "box": [
+    13,
+    100,
+    212,
+    42
+   ],
+   "onTop": false
+  }
+ ],
+ "before-05-drive-burst-of-five-390x844.png": [
+  {
+   "text": "Unlocked: Folata · 50 miles driven",
+   "cls": "toast good",
+   "box": [
+    12,
+    178,
+    226,
+    39
+   ],
+   "onTop": false
+  },
+  {
+   "text": "Level 4",
+   "cls": "toast good",
+   "box": [
+    12,
+    225,
+    75,
+    24
+   ],
+   "onTop": false
+  }
+ ],
+ "before-06-drive-burst-plus-1.8s-390x844.png": [],
+ "before-07-drive-long-info-390x844.png": [
+  {
+   "text": "Guest pass: your first visit to Vega & Vinnie's is on the house. After tonight, entry is 2,500 cash, or join for life",
+   "cls": "toast info",
+   "box": [
+    12,
+    178,
+    226,
+    81
+   ],
+   "onTop": false
+  }
+ ],
+ "before-08-pause-panel-390x844.png": [],
+ "before-09-end-card-390x844.png": [],
+ "before-10-pursuit-intro-390x844.png": [],
+ "before-11-pursuit-critical-390x844.png": [
+  {
+   "text": "Under 50 mph: speed up or you're busted",
+   "cls": "toast bad",
+   "box": [
+    12,
+    178,
+    226,
+    39
+   ],
+   "onTop": false
+  },
+  {
+   "text": "Heat 2 · Keep moving above 75 mph",
+   "cls": "toast bad",
+   "box": [
+    12,
+    225,
+    226,
+    39
+   ],
+   "onTop": false
+  }
+ ],
+ "before-01-menu-1440x900.png": [],
+ "before-02-menu-toast-1440x900.png": [],
+ "before-03-store-panel-1440x900.png": [],
+ "before-04-drive-first-hints-1440x900.png": [],
+ "before-05-drive-burst-of-five-1440x900.png": [],
+ "before-06-drive-burst-plus-1.8s-1440x900.png": [],
+ "before-07-drive-long-info-1440x900.png": [
+  {
+   "text": "Guest pass: your first visit to Vega & Vinnie's is on the house. After tonight, entry is 2,500 cash, or join for life",
+   "cls": "toast info",
+   "box": [
+    440,
+    198,
+    560,
+    39
+   ],
+   "onTop": false
+  }
+ ],
+ "before-08-pause-panel-1440x900.png": [],
+ "before-09-end-card-1440x900.png": [],
+ "before-10-pursuit-intro-1440x900.png": [],
+ "before-11-pursuit-critical-1440x900.png": []
+}

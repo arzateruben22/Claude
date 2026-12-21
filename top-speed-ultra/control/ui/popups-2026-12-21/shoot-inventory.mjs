@@ -1,7 +1,7 @@
 // The pop-ups inventory's frames (2026-12-21): every pop-up we can trigger from a script, on the menu and in a drive,
 // at 390x844 (phone) and 1440x900 (desktop), DPR 1.
 //   node control/ui/popups-2026-12-21/shoot-inventory.mjs <game.html> <out dir> <tag> [--sizes=390x844,1440x900]
-// Writes <out>/<tag>-<NN>-<what>-<WxH>.png and <tag>-inventory.json (what was on screen: the visible notices' text and
+// Writes <out>/<tag>-<NN>-<what>-<WxH>.jpg and <tag>-inventory.json (what was on screen: the visible notices' text and
 // boxes, how many at once).
 import { writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
@@ -23,7 +23,7 @@ try {
   for (const [w, h] of sizes) {
     const phone = w < 700, sz = `${w}x${h}`;
     const shot = async (page, n, what) => {
-      const file = `${tag}-${String(n).padStart(2, '0')}-${what}-${sz}.png`;
+      const file = `${tag}-${String(n).padStart(2, '0')}-${what}-${sz}.jpg`;
       await page.screenshot({ path: path.join(out, file) });
       log[file] = await seen(page);
       console.log(file, JSON.stringify(log[file]));
@@ -37,7 +37,7 @@ try {
     await step('menu toast', async () => {
       const ok = await page.evaluate(() => { const b = document.querySelector('.mp-net .soon'); b?.click(); return !!b; });
       if (!ok) throw Error('no Online button');
-      await page.waitForTimeout(250); await shot(page, 2, 'menu-toast'); await page.waitForTimeout(4500);
+      await page.waitForTimeout(600); await shot(page, 2, 'menu-toast'); await page.waitForTimeout(4500);
     });
     // the store / rewards sheet (odds and prices live here: not toasts, unchanged)
     await step('store panel', async () => {
@@ -65,7 +65,7 @@ try {
       g.ev.toast('Unlocked: Folata · 50 miles driven', 'good');
       g.ev.toast('Level 4', 'good');
     });
-    await page.waitForTimeout(150); await frames(page, 2);
+    await page.waitForTimeout(600); await frames(page, 2);
     await shot(page, 5, 'drive-burst-of-five');
     await page.waitForTimeout(1800); await frames(page, 2);
     await shot(page, 6, 'drive-burst-plus-1.8s');
@@ -91,7 +91,7 @@ try {
     await page.evaluate(() => window.__game.skipIntro?.());
     await page.waitForTimeout(1500); await frames(page, 3);
     await page.evaluate(() => { const g = window.__game; g.ev.toast('Near miss +250', 'good'); g.ev.toast('Under 50 mph: speed up or you\'re busted', 'bad'); g.ev.toast('Heat 2 · Keep moving above 75 mph', 'bad'); });
-    await page.waitForTimeout(150); await frames(page, 2);
+    await page.waitForTimeout(600); await frames(page, 2);
     await shot(page, 11, 'pursuit-critical');
     if (errors.length) console.log('page errors', errors);
     await ctx.close();
