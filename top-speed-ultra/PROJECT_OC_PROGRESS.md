@@ -16619,3 +16619,32 @@ Neither was a fault in the game. `tests/regression.mjs` only; no game code chang
   - Result on the v92 build, the check run alone (2:52 to 2:55 PM PT, load about 6): **PASS**, "radio open: notice
     "KCST 101.5 · Coast" at [154,612,83,40], clear of the card (up 365 ms after the station changed, measured at 787 ms)".
   - Not measured: how late the old read was at load 13. The cause rests on the code (1.6 s) and the pass above.
+
+## 2026-12-21 ~3:42 PM PT: v93 live (no freeway text on the home page; no days countdown on Founders' Road)
+
+Owner, ~3:00 PM PT: "Get rid of the freeway text at the bottom ... from the home page" and "take off the eta for days"
+on Founders' Road. Code: commit 03d35b6f1. Both private links updated at 3:41 PM PT, test mode: main
+`1797896512-da58` (seq 92), V&V direct `1797896515-2090` (seq 43; its known download-link warning is unchanged).
+
+- **What changed.** The map credit paragraph is off the home page; the credit itself stays in the game (the map
+  licence requires it) under Settings > Credits, now in every build, and on the World Map. The Founders' Road card has
+  no days-left chip; the closing date (Mar 31, 2027) is unchanged in `src/game/progress.ts` and in the card's words.
+- **Checks on the v93 build** (3:10 to 3:41 PM PT, machine load 8 to 11):
+  - Frames at 390x844, looked at: the home page has no credit paragraph and no days chip, START RUN ends above the tab
+    bar with no scroll, 0 page errors; Settings ends "Testing, Credits" and Credits shows the map, elevation, music,
+    simulated and fonts lines.
+  - `tests/progress.mjs`: 109 of 109.
+  - Regression `boot`: 27/27, with the new check "the home page has no map credit line; Settings > Credits carries the
+    map credit ...; the World Map keeps its credit" (13 of 13 phrases and the licence link).
+  - Regression `economy,economy-phone --check='the menu shows'`: 4/4 ("no countdown chip, bar 21.8%"; the card 554x163
+    at 1280x720 and 358x140 at 390x844).
+  - Regression `modes --check='Settings: one category at a time'`: 2/2 (tabs end Testing / Credits).
+  - Regression `phone` (six menu and Settings checks): 7/7, including START RUN above the tab bar for 4 tiles x 2
+    themes and the iPhone safe areas upright and sideways.
+  - `tests/app-build.mjs <iPhone build> --only=credits`: 2/2 (1,820 characters in a scrolling panel).
+  - `tests/transitions.mjs`: PASS. `tests/vv-title.mjs`: all passed.
+  - Regression `launch`, "Feedback report names the browser ...": failed when run alone ("locator.click: Timeout"),
+    because alone it has no drive to pause; run with the check that starts its drive: 3/3 passed
+    (`--check='Start panel lists every real exit|Feedback report names'`). The tab list it asserts now ends "Credits".
+- **Not run:** the full suite; a real iPhone.
+
