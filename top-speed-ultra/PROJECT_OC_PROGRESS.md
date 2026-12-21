@@ -15731,7 +15731,7 @@ array, so its staged pass never arrives. The game's own passes still score (Traf
 
 Both links updated: main 1797471649-6693 (seq 78), V&V direct 1797471652-8d59 (seq 30).
 
-## The hand-off's long frames: ChatGPT's nine PRs integrated (Sun 2026-12-20, ~2 PM to ~9:30 PM PT, Fable)
+## The hand-off's long frames: ChatGPT's nine PRs integrated (Sun 2026-12-20, ~2 PM to ~10 PM PT, Fable)
 
 Branch `claude/codex-integrate-2026-12-16` (local, not pushed, not merged), with `claude/pursuit-one` merged in
 (1765141fd; one conflict, in the handoff file, both sides kept). ChatGPT left `tests/anaheim-park.mjs` failing "each

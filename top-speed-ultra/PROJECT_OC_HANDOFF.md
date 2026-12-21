@@ -51,7 +51,7 @@ Also still paused from the morning: the house, the V&V lot, the Fable queue (res
   owner's iPhone checklist (`control/iphone-checklist-2026-12-16.md`). Then I merge it with the social pass and the
   futuristic Anaheim, QC and update both links.
 - **Fable later (Sunday):** an adversarial review of round 8's business rules (Fable-class per the triage rule).
-- **Integrated (Sun 2026-12-20, ~2 PM to ~9:30 PM PT, Fable):** on local `claude/codex-integrate-2026-12-16`, with
+- **Integrated (Sun 2026-12-20, ~2 PM to ~10 PM PT, Fable):** on local `claude/codex-integrate-2026-12-16`, with
   `claude/pursuit-one` merged in. The hand-off's own code now passes `tests/anaheim-park.mjs`'s 250 ms script limit at
   Low, HD and Ultra, 375 and wide (numbers and the fixes in PROGRESS, "the hand-off's long frames"). **The
   test still exits 1 at every preset** on its second limit, the raw display gap (1.0 to 18.4 s out, 0.3 to 2.9 s
