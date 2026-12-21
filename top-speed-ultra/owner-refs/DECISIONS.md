@@ -1547,6 +1547,12 @@ Owner, after asking what the week's Fable usage (37 %) bought: "Yes run the rest
 - Sound mix, pop-ups, pickups amplified, Pursuit minimum speeds and the Free Drive banner run on Opus, one or two at a time.
 - Only the Tempesta rule-change review stays on Fable.
 
+## 2026-12-20 ~9:09 PM PT · ChatGPT is running again tonight
+
+Owner: "ChatGPT usage reset and said it should finish in the next 60-90 minutes so be on the lookout". This replaces "postponed until Monday night".
+
+- When it reports done: check its new pull requests, QC them, and merge what passes.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
