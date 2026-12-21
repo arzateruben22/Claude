@@ -265,10 +265,14 @@ try {
       const shot = async () => (await page.screenshot({ type: 'png', clip: { x: 0, y: 232, width: 960, height: 248 } }));
       // (the game sets the streak mesh's visibility every frame, so the test hides its material instead)
       const streaks = async (on) => { await page.evaluate((on) => { window.__game.city.neon.glints.material.visible = on; }, on); await frames(3); };
+      // (neon pass 3) the sidewalk people walk on the light clock, paused or not: they are hidden for these three
+      // pictures so that only the streaks differ between them (a walker in the band read as a "lit" block)
+      const people = (on) => page.evaluate((on) => { const m = window.__game.city.kit?.meshes[2]; if (m) m.visible = on; }, on);
+      await people(false);
       await streaks(false); const off = await shot();
       await streaks(true); const on = await shot();
       await streaks(false); const off2 = await shot();
-      await streaks(true);
+      await streaks(true); await people(true);
       return page.evaluate(async ([a, b, c]) => {
         // (8 x 8 blocks: Ultra's film grain changes every pixel a little every frame; a streak shifts a whole block)
         const img = async (u8) => {

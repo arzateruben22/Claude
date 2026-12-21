@@ -1,0 +1,6 @@
+[slot] waited 525s at 10:25:21
+[start] 10:25:21 node tests/transitions.mjs dist/top-speed-ultra.html
+Preset low retro 375
+{"counts":[32,32,32,32,32,32],"refused":["CA-73 North","CA-261 North"],"travel":0.4096008557509884,"contact":0,"clean":1,"cards":[],"entered":true,"local":"Lot 57","logged":false,"guided":true,"grants":[],"returned":true,"errors":[],"journey":{"calls":[],"starts":2,"menuExitTicks":0,"veils":0,"loading":0,"frames":99}}
+PASS transitions
+[exit 0] 10:25:43
