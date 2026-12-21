@@ -138,6 +138,8 @@ test('first use of compiled programs is spread over parked ticks and never waits
     const late = program('late', false);
     renderer.info = { programs: [program('a'), late, program('b'), program('c'), program('d')] };
     const lot = warmLot(renderer, scene, camera, mats());
+    lot.step(4);   // (the sweep over the whole scene comes first)
+    assert.deepEqual(touched, []);
     lot.step(4);
     assert.deepEqual(touched, ['a', 'b'], 'one 4 ms slice: stops once over budget, skips the program still linking');
     lot.step(8);
@@ -178,11 +180,29 @@ test('one map per parked frame, no duplicates or large targets, honours context 
   const lot = warmLot(renderer, scene, camera, m);
   renderer.lost = true; lot.step();
   assert.equal(uploads.length, 0);
-  renderer.lost = false; lot.step();
+  renderer.lost = false; lot.step();   // (the scene sweep)
+  assert.equal(uploads.length, 0);
+  lot.step();
   assert.equal(uploads.length, 1);
   lot.step(); lot.step();
   assert.deepEqual(uploads, [m.asphalt.map, m.concrete.map]);
-  assert.equal(programs.length, 0);
+  assert.equal(programs.length, 1, 'the scene sweep alone: no shadow stand-ins without shadows');
+  lot.finish();
+});
+
+test('what joins the scene after the build is compiled once while parked, with the fog, before any map', () => {
+  const { scene, fog, camera, renderer, programs, uploads } = setup(false);
+  const lot = warmLot(renderer, scene, camera, mats());
+  const dots = new T.InstancedMesh(new T.BufferGeometry(), new T.MeshBasicMaterial(), 4);   // (Lot 57's path dots: made after the build's compile)
+  scene.add(dots);
+  lot.step();
+  assert.equal(programs.length, 1);
+  assert.equal(programs[0].params.length, 2);
+  assert.equal(programs[0].fog, fog);
+  assert.equal(programs[0].params[1].instancing, true);
+  assert.equal(uploads.length, 0);
+  lot.step(); lot.step(); lot.step();
+  assert.equal(programs.length, 1, 'once');
   lot.finish();
 });
 
@@ -203,8 +223,8 @@ test('a failed warm-up restores the previous framebuffer and fog, then yields to
   const warning = t.mock.method(console, 'warn', () => {});
   renderer.compile = renderer.initTexture = () => { throw new Error('context unavailable'); };
   const lot = warmLot(renderer, scene, camera, mats());
-  lot.step(); lot.step(); lot.step();
-  assert.equal(warning.mock.calls.length, 2);
+  lot.step(); lot.step(); lot.step();   // (the shadow stand-ins, the scene sweep, the first map)
+  assert.equal(warning.mock.calls.length, 3);
   assert.equal(scene.fog, fog);
   assert.equal(renderer.target, prev);
   lot.finish();

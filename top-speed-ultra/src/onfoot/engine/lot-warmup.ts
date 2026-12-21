@@ -61,6 +61,7 @@ export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
     queue.add(t);
   }
   let shadows = renderer.shadowMap.enabled;
+  let swept = false;
   const depth: THREE.Material[] = [];
   const standIns: THREE.Object3D[] = [];
   // renderer.compile() only starts each link. The driver finishes it at the
@@ -92,6 +93,12 @@ export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
         compileVenue(renderer, scene, camera, casterStandIns(scene, depth));
         return;
       }
+      // (2026-12-21) Once more over the whole scene, for what joined it after the build's own compile. At Lot 57
+      // the path dots are made after it (an instanced, fogged basic material, used nowhere else), and their
+      // program linked inside the first walking frame: a 66 to 100 ms wait there at HD 375 on the suite's software
+      // GPU (tests/_park-trace.mjs), because reading the link back waits for every draw sent before it. Programs
+      // already made are found by key and cost nothing.
+      if (!swept) { swept = true; compileVenue(renderer, scene, camera); return; }
       // The HD and Ultra frame's own passes, one a tick (postSteps), then the venue's extras.
       if (post) { const c = post(); post = undefined; if (c) more.unshift(...postSteps(renderer, scene, camera, c, standIns)); }
       const next = more.shift();
@@ -110,7 +117,7 @@ export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
     },
     finish() {
       // Keep depth programs alive until the real casters have acquired them.
-      shadows = false;
+      shadows = false; swept = true;
       for (const m of depth.splice(0)) m.dispose();
       for (const o of standIns.splice(0)) (o as THREE.InstancedMesh).isInstancedMesh && (o as THREE.InstancedMesh).dispose();
       more.length = 0;
