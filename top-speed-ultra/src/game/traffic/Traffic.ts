@@ -71,6 +71,7 @@ export class Traffic {
   private nextId = 1;
   level: TrafficLevel = { perKmLane: 5, bold: 0 };
   scale = 1;                                           // a temporary thinning (the Clear Path ability)
+  heatScale = 1;                                       // Pursuit's Heat 5 thinning (Game.HEAT5_TRAFFIC), on top of it
   pace = 1;                                            // how fast everyone drives (slower in rain and fog)
   viewAhead = 1600;
   cop: CopTuning = { close: 8, top: 70, ramEvery: 12 };
@@ -240,7 +241,7 @@ export class Traffic {
   }
 
   private topUp(player: PlayerView, initial: boolean) {
-    const per = this.level.perKmLane * this.scale;
+    const per = this.level.perKmLane * this.scale * this.heatScale;
     if (per <= 0) return;
     const windows = this.windows(player.x, player.z);
     for (const w of windows.values()) w.count = 0;

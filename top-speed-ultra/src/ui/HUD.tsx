@@ -99,6 +99,10 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
   const exitKey = useRef<HTMLElement>(null), exitText = useRef<HTMLSpanElement>(null);
   // following the route: the lane hint's lanes beside the sign, and the AUTO tag beside the gear while Auto-drive drives
   const lanes = useRef<HTMLSpanElement>(null), autoTag = useRef<HTMLSpanElement>(null);
+  // Pursuit's minimum speed by the speed (Game FLOOR_MPH): "MIN 150"; data-under while under it, data-off while it is off
+  const floorTag = useRef<HTMLSpanElement>(null), floorNo = useRef<HTMLElement>(null);
+  // a pickup's use (owner's Sunday list, 2026-12-17): the screen's flash in the item's colour, and the key's ring and seconds
+  const flash = useRef<HTMLDivElement>(null), abilT = useRef<HTMLElement>(null);
   const dest = useRef<HTMLDivElement>(null), destRoad = useRef<HTMLElement>(null), destDist = useRef<HTMLElement>(null), destEta = useRef<HTMLElement>(null), traffic = useRef<HTMLElement>(null);
   // what the wake rules remember between calls (kept across re-renders)
   const st = useRef({ t: 0, road: '', roadAt: -1e9, wakeUntil: 0, brakeS: 0, held: false });
@@ -175,18 +179,22 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
           const gap = !danger && !urgent && pu.escapeLeft > 0 && pu.bust <= 0.05;
           const escaping = gap && pu.escapeProgress > 0;
           const close = pu.near >= 0 && pu.near < 100;
+          // (the floor: under it, its grace counts down before the meter fills)
+          const graceOn = !urgent && !pu.street && pu.floorGrace >= 0;
           const info = pu.street ? pu.goal : pu.block > 0 ? `Block L${pu.lane} ${Math.ceil(pu.block)}m`
             : urgent ? `Hold ${pu.pace}+ mph`
+            : graceOn ? `Speed up: ${pu.floor}+ mph`
             : escaping ? 'Losing tail'
             : pu.tail > 0 && pu.tail < 100 && pu.tail <= pu.near ? `Tail · ${Math.ceil(pu.tail)} m`
             : close ? `${pu.cops} unit${pu.cops === 1 ? '' : 's'} ${Math.round(pu.near)}m` : pu.goal;
           put(heatT.current, 'heatT', info);
           attr(heat.current, 'data-block', pu.block > 0);
-          attr(heat.current, 'data-bust', urgent || pu.bust > 0.05 || gap);
+          attr(heat.current, 'data-bust', urgent || pu.bust > 0.05 || gap || graceOn);
           attr(heat.current, 'data-clear', !urgent);
           attr(heat.current, 'data-target', gap && !escaping);
           const guide = pu.bust >= 1 ? 'Busted'
             : urgent ? (danger ? `${pu.pace}+ mph · ${countdown(pu.left)}` : `Bust in ${countdown(pu.left)}`)
+            : graceOn ? `Too slow · ${countdown(pu.floorGrace)}`
             : escaping ? `Escape in ${countdown(pu.escapeLeft)}`
             : gap ? `Open ${ESCAPE_METRES}m gap` : 'Recovering';
           put(bustT.current, 'bustT', guide);
@@ -231,6 +239,16 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
       }
       // Auto-drive: the tag beside the gear, and data-auto on the root for the plate's accent
       if (autoTag.current) autoTag.current.hidden = !h.autoOn;
+      // the floor by the speed: shown through a Pursuit on the freeway; under it, it flashes (steady with reduced motion)
+      if (floorTag.current) {
+        const f = h.pursuit && !h.pursuit.street ? h.pursuit.floor : 0, el = floorTag.current;
+        if (el.hidden === f > 0) el.hidden = !(f > 0);
+        if (f > 0) {
+          put(floorNo.current, 'floorNo', String(f));
+          attr(el, 'data-under', h.speed < f && !h.pursuit!.floorOff);
+          attr(el, 'data-off', h.pursuit!.floorOff);
+        }
+      }
       attr(R, 'data-auto', h.autoOn);
       const destOn = !!h.dest;
       if (dest.current) dest.current.hidden = !destOn;
@@ -368,7 +386,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
             <div className="hud-rpm"><div ref={bar} /></div>
             <div className="hud-main">
               <div className="hud-revs" ref={revs}>{[0, 1, 2, 3, 4, 5, 6, 7].map((k) => <i key={k} />)}</div>
-              <div className="hud-row"><span className="hud-mph" ref={speed}>0</span><span className="hud-unit">mph</span><span className="hud-auto" ref={autoTag} hidden>AUTO</span><span className="hud-gear" ref={gear} onClick={onGear}>1</span></div>
+              <div className="hud-row"><span className="hud-mph" ref={speed}>0</span><span className="hud-unit">mph</span><span className="hud-auto" ref={autoTag} hidden>AUTO</span><span className="hud-floor" ref={floorTag} hidden>Min <b ref={floorNo as El}>0</b></span><span className="hud-gear" ref={gear} onClick={onGear}>1</span></div>
               <div className="hud-chips">{chips.map((c) => <i key={c}>{c}</i>)}<i ref={tune} style={{ display: 'none' }} /></div>
               <span className="hud-cam" ref={cam} />
             </div>
