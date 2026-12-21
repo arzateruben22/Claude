@@ -1646,6 +1646,11 @@ Owner: "ChatGPT finished its recent task - analyze and asses the next prompt to 
 - Decisions: the name stays "Cops & Robbers"; credits 40 for a win and 20 for a loss; a round is 90 seconds. Added: a bonus loot inside Diamond Boulevard that the player collects on foot (park, get out, grab it, get back in), with no loading screen.
 - Brief: `owner-refs/briefs/cops-and-robbers-2026-12-21.md` (the on-foot section added the same day).
 
+### 2026-12-21 ~1:40 PM PT: parking and getting out must be super smooth; butterfly doors
+
+- The owner's words: "Also make sure the animations when getting out the car and parking is super smooth and butterfly doors work accordingly".
+- Session's reading: the Park, Get out and Drive on sequence (camera, door, character) with no hitch or pop, and cars that have butterfly doors open them upward when the player gets out and close them on the way back in; other cars keep ordinary doors.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
