@@ -39,6 +39,17 @@ await page.addInitScript(({quality,style}) => {
     const lk = P.linkProgram; P.linkProgram = function (p) { window.__gl.push({ op: 'link', t: performance.now(), cv: who(this), name: names.get(p), def: pdefs.get(p), ph: window.__game?.venue?.()?.phase ?? null }); return lk.call(this, p); };
     const dp = P.deleteProgram; P.deleteProgram = function (p) { const ph = window.__game?.venue?.()?.phase ?? null; if (ph && ph !== 'parked') window.__gl.push({ op: 'delete', t: performance.now(), cv: who(this), name: names.get(p), ph, stack: (new Error().stack || '').split('\n').slice(2, 40).map(l => l.trim().replace(/\(.*\//, '(')).join(' < ') }); return dp.call(this, p); };
     const ge = P.getExtension; P.getExtension = function (n) { const x = ge.call(this, n); if (n === 'WEBGL_lose_context' && x && !x.__w) { const gl = this, lc = x.loseContext.bind(x); x.__w = 1; x.loseContext = () => { const t0 = performance.now(); gl.finish(); const t1 = performance.now(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); const t2 = performance.now(); lc(); const t3 = performance.now(); window.__gl.push({ op: 'lose', t: t0, finish: t1 - t0, drain: t2 - t1, lose: t3 - t2, cv: who(gl), ph: window.__game?.venue?.()?.phase ?? null }); }; } return x; };
+    // texture uploads over 2 ms: size, source kind, level, and which phase (texSubImage2D with a canvas or image
+    // source converts on the main thread)
+    for (const fn of ['texSubImage2D', 'texImage2D', 'texSubImage3D', 'compressedTexSubImage2D', 'generateMipmap']) {
+      const orig = P[fn]; if (!orig) continue;
+      P[fn] = function (...a) { const t0 = performance.now(); const r = orig.apply(this, a); const ms = performance.now() - t0;
+        if (ms > 2) { const src = a[a.length - 1], big = a.find((v) => v && typeof v === 'object');
+          window.__gl.push({ op: 'tex', fn, t: t0, ms, cv: who(this), ph: window.__game?.venue?.()?.phase ?? null, level: a[1],
+            w: big?.width ?? (fn === 'texSubImage2D' && typeof a[4] === 'number' ? a[4] : null), h: big?.height ?? (fn === 'texSubImage2D' && typeof a[5] === 'number' ? a[5] : null),
+            src: big ? big.constructor.name : typeof src, bytes: big?.byteLength ?? null, internal: a[2], format: a.find((v, i) => i > 3 && typeof v === 'number' && v > 6000) }); }
+        return r; };
+    }
     const il = P.getProgramInfoLog; P.getProgramInfoLog = function (p) { const t0 = performance.now(); const r = il.call(this, p); const ms = performance.now() - t0; if (ms > 2) window.__gl.push({ op: 'wait', t: t0, ms, cv: who(this), name: names.get(p), ph: window.__game?.venue?.()?.phase ?? null }); return r; };
   }
   window.requestAnimationFrame = cb => raf(t => {
@@ -99,8 +110,20 @@ await page.addInitScript(({quality,style}) => {
 
 const PROF = process.env.PROF_DIR;
 let cdp = null;
-async function profStart() { if (!PROF) return; cdp ??= await page.context().newCDPSession(page); await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 1000 }); await cdp.send('Profiler.start'); }
-async function profStop(name) { if (!PROF) return; const { profile } = await cdp.send('Profiler.stop'); writeFileSync(resolve(PROF, name + '.cpuprofile'), JSON.stringify(profile)); }
+// GPU_TRACE=1 also records a Chrome trace of the GPU process (ANGLE and the command decoder) for the step out and
+// back: what the software GPU does between two callbacks, which the page's own CPU profile cannot see.
+const GPU = !!process.env.GPU_TRACE && !!PROF;
+async function profStart() {
+  if (!PROF) return;
+  cdp ??= await page.context().newCDPSession(page);
+  await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 1000 }); await cdp.send('Profiler.start');
+  if (GPU) await browser.startTracing(page, { categories: ['toplevel', 'blink', 'cc', 'ipc', 'mojom', 'skia', 'gpu', 'gpu.angle', 'viz', 'disabled-by-default-gpu.angle', 'disabled-by-default-gpu.service', 'disabled-by-default-gpu.decoder', 'disabled-by-default-gpu_decoder'] });
+}
+async function profStop(name) {
+  if (!PROF) return;
+  const { profile } = await cdp.send('Profiler.stop'); writeFileSync(resolve(PROF, name + '.cpuprofile'), JSON.stringify(profile));
+  if (GPU) writeFileSync(resolve(PROF, name + '.trace.json'), await browser.stopTracing());
+}
 async function visit(id, link, s, lane) {
   console.log('Visiting', id);
   const file = name => resolve(out, id + '-' + name + '.jpg');
