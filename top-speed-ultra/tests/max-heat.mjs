@@ -44,7 +44,7 @@ function heatRun({ secs, seed, first }) {
     g.placeCar(m, m.len * 0.12, 1, 60); g.apLane = 1;
     g.traffic.reseed(seed); g.traffic.fill(g.view());
     Object.assign(g.pur, { t: 120, heat: 5, bust: 0, spawnT: 2 }); g.copTune?.();
-    S.stick = 0; S.i = 0; S.lane = -1; S.started = false;
+    S.stick = 0; S.i = 0; S.lane = -1; S.started = false; S.trace = [];
     // which way d grows for a left turn
     const d0 = p.d; p.psi += 0.02; g.fastForward(DT, { steer: 0, throttle: 1, brake: 0 }); S.dSign = Math.sign(p.d - d0) || 1; p.psi -= 0.02;
   }
@@ -57,11 +57,21 @@ function heatRun({ secs, seed, first }) {
       const cur = path.laneOf(p.d);
       const gap = [], vAhead = [], side = [];
       for (let L = 0; L < lanes; L++) { gap.push(600); vAhead.push(v); side.push(false); }
+      const LW = path.laneCenter(1) - path.laneCenter(0), edgeL = path.laneCenter(0) - LW / 2, edgeR = edgeL + lanes * LW;
       for (const t of g.traffic.cars) {
-        if (t.path !== path) continue;
-        const len = g.traffic.classes[t.cls].len, ds = t.s - p.s;
+        const len = g.traffic.classes[t.cls].len;
+        let ds, ls;
+        if (t.path === path) { ds = t.s - p.s; ls = t.t >= 0 ? [t.from, t.to] : [t.lane]; }
+        else {
+          // a car on another road (a ramp joining or leaving): where it is across this one, if it is on or beside it
+          const dx = t.x - p.x, dz = t.z - p.z, far = Math.hypot(dx, dz);
+          if (far > 400) continue;
+          let q = null, err = 1e9;
+          for (const sg of [1, -1]) { const o = path.project(t.x, t.z, Math.max(0, Math.min(path.len, p.s + sg * far)), {}); const w = path.at(o.s, o.d, {}), e2 = Math.hypot(w.x - t.x, w.z - t.z); if (e2 < err) { err = e2; q = { s: o.s, d: o.d }; } }
+          if (!q || err > 3 || q.d < edgeL - LW || q.d > edgeR + LW) continue;
+          ds = q.s - p.s; ls = [...new Set([path.laneOf(q.d - 1.1), path.laneOf(q.d + 1.1)])];
+        }
         if (ds < -(len / 2 + 14) || ds > 600) continue;
-        const ls = t.t >= 0 ? [t.from, t.to] : [t.lane];
         for (const L of ls) {
           if (L < 0 || L >= lanes) continue;
           const free = ds - len / 2 - 2.4;
@@ -96,8 +106,12 @@ function heatRun({ secs, seed, first }) {
       // speed: flat out to the cruise; brake only when the lanes it is in have no room
       let room = 600, cl = 0;
       for (let L = 0; L < lanes; L++) if (Math.abs(path.laneCenter(L) - p.d) < 2.9 && gap[L] < room) { room = gap[L]; cl = Math.max(0, v - vAhead[L]); }
-      const stop = 6 + cl * 0.3 + (cl * cl) / 24;                         // 1.2 g of braking and a third of a second
+      // boxed in (no room ahead and nowhere to go): drop back 25 m so the next lane's cars are clear ahead, then go round
+      const boxed = S.lane === cur && room < need(cur) && v < FLOOR;
+      const stop = (boxed ? 28 : 6) + cl * 0.3 + (cl * cl) / 24;          // 1.2 g of braking and a third of a second
       c.brake = room < stop ? 1 : 0; c.throttle = c.brake ? 0 : v < CRUISE ? 1 : 0.35;
+      // the last 3 s, for reading a crash back: time, mph, offset, lane now and wanted, the stick, the room ahead, and each lane's gap
+      if (k % 12 === 0) { (S.trace ??= []).push(`${S.t.toFixed(1)}s ${(v * MPH).toFixed(0)}mph d${p.d.toFixed(1)} lane${cur}>${S.lane} stick${S.stick.toFixed(2)} room${room.toFixed(0)} brake${c.brake} gaps[${gap.map((x, L) => x.toFixed(0) + (side[L] ? '*' : '')).join(' ')}]`); if (S.trace.length > 30) S.trace.shift(); }
     }
     const er = S.rWant - p.r;
     S.i = Math.max(-0.5, Math.min(0.5, S.i + 20 * er * DT));
@@ -118,7 +132,7 @@ function heatRun({ secs, seed, first }) {
     const wall = !!p.grinding; if (wall && !S.wasWall) S.walls++; S.wasWall = wall;
     if (g.collisions > col0) { S.hits += g.collisions - col0; col0 = g.collisions; }
   }
-  return { over: g.over, reason: g.over ? (window.__reason ?? 'ended') : null, t: S.t, heat: g.pur.heat, path: g.path.label, cops: g.traffic.cops.length, traffic: g.traffic.cars.length,
+  return { over: g.over, trace: g.over ? S.trace : null, reason: g.over ? (window.__reason ?? 'ended') : null, t: S.t, heat: g.pur.heat, path: g.path.label, cops: g.traffic.cops.length, traffic: g.traffic.cars.length,
     under: S.under, dips: S.dips, longDip: S.longDip, mean: S.n ? S.vs / S.n : 0, vmin: S.vmin, vmax: S.vmax, changes: S.changes, walls: S.walls, hits: S.hits, slipMax: S.slipMax, mph: p.vx * MPH };
 }
 
@@ -190,6 +204,7 @@ for (const car of CARS) {
       t0 = r.t; driven += t0; n++;
       R.run.runs.push({ secs: +t0.toFixed(1), ended: r.reason, under150: +r.under.toFixed(1), dipsOver3s: r.dips, longestDip: +r.longDip.toFixed(1), meanMph: +r.mean.toFixed(1), minMph: +r.vmin.toFixed(0), maxMph: +r.vmax.toFixed(0), laneChanges: r.changes, wallTouches: r.walls, hits: r.hits, slipMax: +r.slipMax.toFixed(1), heat: r.heat, road: r.path, cops: r.cops, traffic: r.traffic });
       console.log(`run ${car} #${n}: ` + JSON.stringify(R.run.runs[R.run.runs.length - 1]));
+      if (r.trace && process.argv.includes('--trace')) console.log(r.trace.map((x) => '    ' + x).join('\n'));
     }
     const rr = R.run.runs;
     R.run.summary = { car, driven: +driven.toFixed(1), runs: rr.length, crashes: rr.filter((x) => x.ended && /crash|wall|hit/i.test(x.ended)).length, busts: rr.filter((x) => x.ended && /bust/i.test(x.ended)).length, ends: rr.filter((x) => x.ended).map((x) => `${x.ended} at ${x.secs} s`),

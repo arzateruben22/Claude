@@ -40,11 +40,11 @@ const out = await page.evaluate((tune) => {
     g.traffic.clear();
     g.placeCar(straight.m, straight.s, straight.m.lanes - 1, v);            // the lane furthest from a left turn
     let rs = [], vs = [], ro = [], vo = [], bmax = 0, wall = -1;
-    for (let k = 0; k < 150; k++) {
-      g.fastForward(0.02, { steer: -steer, throttle: 0.9, brake: 0 });
-      if (wall < 0 && g.phys.grinding) wall = (k + 1) * 0.02;
-      if (wall < 0) { bmax = Math.max(bmax, Math.abs(Math.atan2(g.phys.vy, g.phys.vx)) * 57.3); if (k >= 40) { rs.push(Math.abs(g.phys.r)); vs.push(g.phys.vx); } }
-      if (k >= 75) { ro.push(Math.abs(g.phys.r)); vo.push(g.phys.vx); }
+    for (let k = 0; k < 360; k++) {                                         // one physics step at a time: a barrier touch inside a longer step goes unseen
+      g.fastForward(1 / 120, { steer: -steer, throttle: 0.9, brake: 0 });
+      if (wall < 0 && g.phys.grinding) wall = (k + 1) / 120;
+      if (wall < 0) { bmax = Math.max(bmax, Math.abs(Math.atan2(g.phys.vy, g.phys.vx)) * 57.3); if (k >= 96) { rs.push(Math.abs(g.phys.r)); vs.push(g.phys.vx); } }
+      if (k >= 180) { ro.push(Math.abs(g.phys.r)); vo.push(g.phys.vx); }
     }
     const mean = (a) => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
     const r = mean(rs), vx = mean(vs) || v, r0 = mean(ro), v0 = mean(vo);

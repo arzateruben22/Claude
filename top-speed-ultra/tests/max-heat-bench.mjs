@@ -74,3 +74,23 @@ for (const [id, r] of Object.entries(res)) {
     else console.log(`${k}: ${row(v)}`);
   }
 }
+
+// --check: the bounds this work is held to (Arcade; looser where noted for Sport, whose assist is about half; a dry
+// road, the whole scenario set). Exits 1 on a miss. The build of c94556daa fails 100+ of them.
+if (process.argv.includes('--check')) {
+  const fails = []; let n = 0;
+  const ok = (cond, msg) => { n++; if (!cond) fails.push(msg); };
+  for (const [id, r] of Object.entries(res)) {
+    for (const t of r.turn ?? []) if (t.frac === 1) { ok(t.g >= (H > 0.3 ? 0.85 : 0.9) && t.g <= 1.6, `${id}: full stick at ${t.mph} mph is ${t.g} g, not 0.9 to 1.6`); ok(t.slipMax <= 6, `${id}: ${t.slipMax} deg of body slip in a held turn at ${t.mph} mph`); }
+    for (const f of r.flick ?? []) { ok(f.tReach >= 1.2 && f.tReach <= (H > 0.3 ? 2.4 : 1.8), `${id}: one push at ${f.mph} mph reaches the next lane in ${f.tReach} s`); ok(Math.abs(f.driftAt3s) <= 0.15, `${id}: still drifting ${f.driftAt3s} m/s 3 s after one push at ${f.mph} mph`); ok(f.at5s >= 3 && f.at5s <= 4.2, `${id}: one push at ${f.mph} mph ends ${f.at5s} m over, not one lane`); }
+    for (const k of r.keys ?? []) ok(Math.abs(k.driftLeft) <= 0.05, `${id}: a ${k.held} s key press at ${k.mph} mph leaves ${k.driftLeft} m/s of drift`);
+    for (const x of r.jitter ?? []) ok(x.wandered <= (H > 0.3 ? 1.5 : 1), `${id}: a noisy thumb wanders ${x.wandered} m at ${x.mph} mph`);
+    for (const b of r.brake ?? []) { if (b.steer === 0) ok(b.yawMax <= 0.2 && Math.abs(b.lateral) <= 0.1, `${id}: braking from ${b.mph} mph yaws ${b.yawMax} deg, ${b.lateral} m sideways`); ok(b.slipMaxOver80 <= (H > 0.3 ? 10 : 6), `${id}: ${b.slipMaxOver80} deg of slip above 80 mph braking from ${b.mph} with the stick at ${b.steer}`); }
+    for (const x of r.impulse?.handsOff ?? []) ok(Math.abs(x.headingEnd) <= 0.3 && !x.wall, `${id}: after a ${x.dv} m/s tap the car is still ${x.headingEnd} deg off the road 5 s on`);
+    for (const s of r.spin ?? []) ok(Math.max(s.held, s.lift, s.brake, s.slalom05, s.slalom1, s.flick) <= (H > 0.3 ? 10 : 6), `${id}: a stick input at ${s.mph} mph reaches ${Math.max(s.held, s.lift, s.brake, s.slalom05, s.slalom1, s.flick)} deg of slip`);
+    if (r.perf) ok(r.perf.topMph >= 170 && r.perf.accelAt150 >= 1, `${id}: top ${r.perf.topMph} mph, ${r.perf.accelAt150} m/s2 left at 150: cannot hold Heat 5's floor with margin`);
+    for (const a of r.arc ?? []) if (Math.abs(a.R) >= 2000) ok(Math.abs(a.at5s) <= (H > 0.3 ? 5 : 0.5), `${id}: hands off on a ${a.R} m bend the car is ${a.at5s} m off its lane in 5 s`);
+  }
+  console.log(`\n${n - fails.length}/${n} checks passed${fails.length ? '. Failed:\n  ' + fails.join('\n  ') : ''}`);
+  if (fails.length) process.exit(1);
+}

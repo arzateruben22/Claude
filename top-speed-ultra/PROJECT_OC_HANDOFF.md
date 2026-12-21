@@ -1186,6 +1186,15 @@ the owner is here. Log in PROJECT_OC_PROGRESS.md and update PROJECT_OC_HANDOFF.m
 
 ### Fable prompt: playable at max heat, high-speed physics (queued 2026-12-17 ~6:30 PM PT; owner's Sunday list)
 
+**Built 2026-12-20, on local branch `claude/max-heat-physics-2026-12-20` (from `claude/pursuit-one` `c94556daa`), not
+pushed, not merged.** Write-up and every number: `control/physics/max-heat-2026-12-20/README.md`; PROGRESS entry of the
+same date. For whoever merges and for the owner: (1) the 2026-12-15 fast-turn numbers were the car grinding the
+barrier, not the physics; (2) full stick stays about 1.1 g, not the 0.55 to 0.8 g proposed (the roads need it); (3) the
+Heat 5 floor of 150 mph: a simple bot is under it a third of the time because of traffic, so the floor needs a grace
+or thinner or faster traffic (owner's call); (4) one regression check's traffic seed was changed (7 to 6); (5) not
+tried on a real phone; the two numbers to tune by hand are `LINE.tau` and `LINE.g` in `Physics.ts`.
+
+
 > The owner (2026-12-17): "make sure we have better driving physics at high speeds so when ur max heat, the game is still
 > playable." This replaces the owner's 2026-12-15 deferral of the fast-turn prompt below; read it and
 > `owner-refs/briefs/fast-turn-2026-12-15.md` (causes: `maxDelta()` under 1 deg of lock past 120 mph, the arcade ESC's
