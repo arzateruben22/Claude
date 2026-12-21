@@ -1580,6 +1580,9 @@ Owner, with an iPhone screenshot at Diamond Boulevard (`owner-refs/images/onfoot
 ### 2026-12-21 ~9:10 AM PT: The Schefller is a second place, not the house
 Asked whether The Schefller is the house or a second place alongside it, the owner answered: "A second place". So the house (ChatGPT's round, near Diamond Boulevard) stays as planned; The Schefller is a separate, later place to stay for earned credits. Now: its exterior only.
 
+### 2026-12-21 ~9:15 AM PT: two more Schefller reference images
+Owner: "More reference images for the building design". Saved as `owner-refs/images/schefller-2026-12-21/the-schefller-{far,near}-corner-view.png`; the brief now describes the corner block and its long side wing.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

@@ -20,6 +20,18 @@ on-foot view at Diamond Boulevard, third person, day).
   a paved path; lawn in front. A dark gate frame at the right edge.
 - Our own design language otherwise; no real brand or logo. The name is the owner's.
 
+## Two more views (owner, ~9:15 AM PT: "More reference images for the building design")
+
+`the-schefller-far-corner-view.png` and `the-schefller-near-corner-view.png`, both seen from across the street over the
+brick planter wall. They add:
+- The building is a long corner block: the sign front faces the street, and a long side wing runs back down the side
+  street, four storeys of regular dark-framed windows in white render with grey recessed bays.
+- The ground floor is a continuous row of tall glass shopfronts between orange panelled piers, round the corner and
+  all the way down the side wing.
+- The sign panel is a raised two-storey magenta box over the shopfronts at the left-centre; the red and yellow balcony
+  stacks sit left of and above it, a grey recessed stair bay beside it, the blue/teal balcony stack at the corner.
+- It stands across a street from the venue's lawn and brick wall, with a sidewalk, palms and a street lamp in front.
+
 ## Scope now
 
 - Outside only: the building's exterior as seen on foot at Diamond Boulevard and from the car (city drive and the
