@@ -1705,6 +1705,21 @@ The owner's words, with three rooftop reference images:
   3. Parking looks right: the car settles on the ground inside its bay, level, wheels on the surface, and still looks right once the player is out and walking around it.
 - It extends the same day's request about the get-out animation and doors ("make sure the animations when getting out the car and parking is super smooth and butterfly doors work accordingly"); the fixes are built after that job lands, because both change the parking code.
 
+### 2026-12-21 ~3:31 PM PT: correction: "animations", not "Anaheim"
+
+- The owner's words: "I mean *animations". It corrects the message before it, which now reads: "Also make sure the animations flow smoothly with any floating cars as well too when getting off and how it looks parking etc."
+- Session's corrected reading (this replaces the reading in the ~3:27 PM entry above; nothing about Anaheim's streets or freeway exits was asked):
+  1. The Park, Get out and Drive on animations must flow smoothly for every kind of car, the floating (hover) cars included. The game has two hover studies today, the OC Monarch and the OC Halo (`src/ultra/hoverStudy.ts`), which exist only in the owner's test build's private turntable and are not drivable; the OC Vespera is the collection's one car body (`src/ultra/vespera.ts`, a look on the Tempesta's chassis).
+  2. For a floating car that means its own sequence: it lowers and settles when it parks, the driver steps out at ground level, and it lifts again on Drive on; it must look right parked (not hanging in the air beside ordinary cars, a shadow under it).
+  3. Read with the message before it ("make the new cars that are unlocked through chests ... fully rendered for maximum graphics"): the cars that arrive as prizes, the floating ones included, are to be real, fully detailed cars at the top graphics setting, with these animations.
+- What the session did with the misreading: a measuring pass aimed at Anaheim's streets and freeway exits ran for about eight minutes and was stopped; it was replaced by one aimed at the prize cars, the floating cars and their park and get-out behaviour.
+- Rule check, to hold when this is built: a car that comes from a case may not drive better than the earnable cars (CLAUDE.md: "no other car or boost comes from a case" apart from the Tempesta). The collection's cars are bodies (looks) on an existing car's chassis, and a floating body must stay exactly that: it changes how the car looks and animates, never how fast it is or how it handles.
+
+### 2026-12-21 ~3:33 PM PT: should this carry over to a new conversation to waste less usage?
+
+- The owner's words: "And lmk if we should carry this over to a new conversation to waste less usage".
+- Session's answer (facts from the session's own record at 3:33 PM PT): yes, at the next clean break. This conversation began on 2026-12-08, holds about 350,000 of its 400,000 tokens of context, and every step re-reads it; it runs on Fable 5.2 at the highest effort setting. A new conversation starts small, and the owner's own model policy puts routine integration on Opus 5.5. Not this minute: seven jobs are running inside this conversation's machine and their work exists only here until it is merged and pushed. The switch point is after tonight's jobs are merged to `claude/pursuit-one` and the handoff is written (the session says when).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
