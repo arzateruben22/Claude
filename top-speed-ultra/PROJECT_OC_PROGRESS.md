@@ -16096,3 +16096,16 @@ assist no longer follows the road). Conflicts kept both sides: `manualPlay`/`pla
 - **Machine rule:** the literal `ps -eo args | grep -c '[n]ode tests/'` read 2-3 the whole time with no other test
   running (it counts bash wrappers whose command lines contain the text). As the reviewer did, I ran when the processes
   whose args start with `node tests/` were under 2, one browser of mine at a time.
+
+## 2026-12-21 ~2:17 AM PT · v86 live: sound mix, Pursuit minimum speeds, pickups amplified (Sunday list, Opus run)
+
+Merged `claude/sunday-list-2026-12-20` (head fd160f176; build, one review, one repair; the builder's entries above hold the detail)
+into `claude/pursuit-one` (f7917523a).
+
+- Checks on the merged build: tsc clean; build ok (14.90 MB) plus both walking pages; max-heat-bench 414/414;
+  regression boot,pursuit,abilities,survival 81/81; transitions PASS; vv-title all passed. Not run on the merged build:
+  modes, phone, anaheim-park. Headless only.
+- Owner decisions still open (told to the owner): Heat 5 is harder with the 150 mph floor (bot average run 90 s -> 65 s; the
+  Folata busted by the floor in 4 of 5 Heat 5 starts); Heat 1 unit pace 60 -> 50 mph; Heat 4/5 board runs no longer compare
+  with older ones.
+- Main link 1797848235-144f (seq 85); V&V direct 1797848238-ade6 (seq 37).

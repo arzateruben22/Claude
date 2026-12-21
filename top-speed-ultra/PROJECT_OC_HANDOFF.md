@@ -5,6 +5,17 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## State at 2026-12-21 ~2:20 AM PT (read this first)
+
+- **Live: v86** on `claude/pursuit-one`: v80 neon, then tonight neon pass 2 (finished), max-heat physics with the line assist turned
+  down after the owner drove it, ChatGPT's nine PRs (#48-#56 as of Dec 16), sound mix, Pursuit minimum speeds (50/75/100/125/150), pickups amplified.
+- **Running (Opus, workflow wf_9a615471-75e, local branch `claude/chatgpt-followup-2026-12-21`):** the cause of three phone checks failing
+  since v82/v83 (cluster redraw, two Go to timeouts), then ChatGPT's Dec 20 pushes (five clean branches, `codex/drive-lots` by hand).
+- **Left on the Sunday list:** pop-ups (ask the owner which bother them; inventory first), Free Drive banner (neon pass 2 is now in),
+  Tempesta cases (middle route; round 8 cases are merged now; Fable reviews the rule change; update CLAUDE.md and MONETIZATION).
+- **Owner decisions open:** Heat 5 difficulty with the floor; a third neon pass (modelled street detail, street life, day look), proposed on Opus with Fable reviewing frames.
+- **Owner's rule since 2026-12-20:** the rest of the list runs on Opus; Fable only for the Tempesta rule review.
+
 ## The owner's Sunday list · sent 2026-12-17 ~6:25 PM PT, for Sun 2026-12-20 · queued (the pause holds until then)
 
 - **Asked:** a minimum speed at every Pursuit heat, rising each level; the engine quieter and the music louder; the
