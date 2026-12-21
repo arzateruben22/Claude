@@ -1595,6 +1595,9 @@ Owner, with an image (`owner-refs/images/schefller-2026-12-21/big-r-sign-v2-and-
 ### 2026-12-21 ~9:22 AM PT: menu cars sometimes missing; pop-ups too common; Online/Offline on Pursuit?
 Owner, with two iPhone screenshots of v88 (`owner-refs/images/popups-2026-12-21/menu-cars-missing-iphone.png`: the Race menu with no hero car and no three car pictures, only the names; `heat3-alert-in-windscreen-iphone.png`: an "ALERT / Heat 3: three units, quicker to ram" card across the windscreen at 201 mph): "Figure out why the cars wont display there - they do majority of the time but sometimes they don't. Also those pop ups are way too common and way too distracting so fix that" and "should the button for online and offline still be pop up when we click pursuit as a game mode or should we take it off?"
 
+### 2026-12-21 ~9:45 AM PT: Offline | Online switch off for Pursuit, on for Free Drive
+Session recommended removing the dead switch from both modes; the owner: "Leave it on for the free drive as I'm planning on working on that and getting it done asap". So it shows for Free Drive only (still "coming soon"); Pursuit has none.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
