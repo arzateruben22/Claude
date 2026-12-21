@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Private preview. Remove only when the owner approves going public. -->
+<meta name="robots" content="noindex, nofollow">
+<title>MD Cleaning Solutions — mobile car detailing, LA &amp; Orange County</title>
+<meta name="description" content="Mobile car washing and detailing across Los Angeles and Orange County. Four packages from $50. Request a time and MD confirms by text.">
+<meta name="theme-color" content="#07080a">
+<meta property="og:title" content="MD Cleaning Solutions — mobile car detailing">
+<meta property="og:description" content="We come to you across LA and Orange County. Packages from $50.">
+<link rel="icon" href="img/icon-192.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="preload" href="fonts/anybody-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#packages">Skip to packages</a>
+
+<header class="top">
+  <a class="brand" href="#top" aria-label="MD Cleaning Solutions, back to top">
+    <img src="img/md-logo-white.png" width="640" height="640" alt="">
+    <span class="brand-t">MD Cleaning<br>Solutions</span>
+  </a>
+  <nav aria-label="Sections">
+    <a href="#packages">Packages</a>
+    <a href="#how">How it works</a>
+    <a href="#area">Area</a>
+  </nav>
+  <button class="btn btn-go" type="button" data-book>Request a time</button>
+</header>
+
+<main id="top">
+  <!-- The wash: dirt comes off the car as you scroll. Without JS or with
+       reduced motion it shows the clean car and every line at once. -->
+  <section class="wash" aria-labelledby="wash-h" data-wash>
+    <div class="bay">
+      <div class="lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="wash-copy">
+        <p class="tag">Mobile detailing · Los Angeles &amp; Orange County</p>
+        <h1 id="wash-h" class="wash-h">
+          <span class="ln on" data-ln="0">Leave it dirty.</span>
+          <span class="ln" data-ln="1">We come to you.</span>
+          <span class="ln" data-ln="2">Spot-free rinse. Hand finish.</span>
+          <span class="ln" data-ln="3">Keys back clean.</span>
+        </h1>
+      </div>
+      <figure class="car">
+        <div class="car-frame">
+          <img class="car-img" src="img/mclaren-1600.jpg" srcset="img/mclaren-960.jpg 960w, img/mclaren-1600.jpg 1600w" sizes="(max-width: 720px) 100vw, 70vw" width="1600" height="1199" alt="A light gray McLaren with its doors up, washed and parked">
+          <canvas class="grime" aria-hidden="true"></canvas>
+          <div class="sheen" aria-hidden="true"></div>
+        </div>
+        <figcaption class="cap">From MD's Instagram</figcaption>
+      </figure>
+      <div class="wash-foot">
+        <ol class="stages" aria-label="Wash stages">
+          <li class="on">Rinse</li><li>Wash</li><li>Dry</li><li>Finish</li>
+        </ol>
+        <p class="hint" data-hint>Scroll to wash it</p>
+        <div class="wash-acts">
+          <button class="btn btn-go" type="button" data-book>Request a time</button>
+          <a class="btn btn-line" data-call href="tel:+19169454843">Call (916) 945-4843</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec packages" id="packages" aria-labelledby="pk-h">
+    <header class="sec-head">
+      <p class="tag">01 · Packages</p>
+      <h2 id="pk-h">Four packages. <span class="dim">One price each, no surprises.</span></h2>
+    </header>
+    <div class="pk" data-packages></div>
+    <noscript>
+      <ul class="pk-plain">
+        <li>Wash &amp; Vacuum — $50</li><li>Interior Detail — $150</li>
+        <li>Exterior Detail — $200</li><li>Complete Detail — $300</li>
+      </ul>
+      <p>Call or text (916) 945-4843 to book.</p>
+    </noscript>
+    <p class="pk-addons" data-addons-note hidden></p>
+  </section>
+
+  <section class="sec how" id="how" aria-labelledby="how-h">
+    <header class="sec-head">
+      <p class="tag">02 · How it works</p>
+      <h2 id="how-h">You stay put. <span class="dim">The car gets the attention.</span></h2>
+    </header>
+    <ol class="steps">
+      <li><span class="n">01</span><h3>Request a time</h3><p>Pick a package, a day and a time of day, and tell us where the car is parked.</p></li>
+      <li><span class="n">02</span><h3>We confirm by text</h3><p>MD texts back to lock in the time, or to suggest another one.</p></li>
+      <li><span class="n">03</span><h3>We pull up</h3><p>At your home or work, anywhere in LA or Orange County.</p></li>
+      <li><span class="n">04</span><h3>Keys back clean</h3><p>Look it over with us before we leave.</p></li>
+    </ol>
+  </section>
+
+  <section class="sec ba" aria-labelledby="ba-h">
+    <header class="sec-head">
+      <p class="tag">03 · Before / after</p>
+      <h2 id="ba-h">Drag across. <span class="dim">See the difference.</span></h2>
+    </header>
+    <div class="ba-box" data-ba>
+      <img src="img/mclaren-1600.jpg" srcset="img/mclaren-960.jpg 960w, img/mclaren-1600.jpg 1600w" sizes="(max-width: 1100px) 100vw, 1000px" width="1600" height="1199" alt="" loading="lazy">
+      <div class="ba-before" aria-hidden="true"><canvas></canvas></div>
+      <div class="ba-line" aria-hidden="true"><span></span></div>
+      <span class="ba-lab l" aria-hidden="true">Before</span><span class="ba-lab r" aria-hidden="true">After</span>
+      <input class="ba-range" type="range" min="0" max="100" value="50" aria-label="Compare before and after">
+    </div>
+    <p class="note">Slider preview: the dirt here is simulated. Real before-and-after photos from MD go here.</p>
+  </section>
+
+  <section class="sec area" id="area" aria-labelledby="area-h">
+    <header class="sec-head">
+      <p class="tag">04 · Where we go</p>
+      <h2 id="area-h">Los Angeles <span class="amp">&amp;</span> Orange County.</h2>
+    </header>
+    <form class="zip" data-zip novalidate>
+      <label for="zip-in">Check your ZIP</label>
+      <div class="zip-row">
+        <input id="zip-in" name="zip" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="90210">
+        <button class="btn btn-line" type="submit">Check</button>
+      </div>
+      <p class="zip-out" data-zip-out role="status"></p>
+    </form>
+  </section>
+
+  <section class="sec gram" aria-labelledby="gram-h">
+    <a class="gram-card" data-ig href="https://www.instagram.com/MD_Cleaning_Solutions/" target="_blank" rel="noopener">
+      <img src="img/mclaren-960.jpg" width="960" height="719" alt="" loading="lazy">
+      <span class="gram-t">
+        <span class="tag">05 · Instagram</span>
+        <span id="gram-h" class="gram-h">More cars on @MD_Cleaning_Solutions</span>
+        <span class="gram-go">Open Instagram ↗</span>
+      </span>
+    </a>
+  </section>
+
+  <section class="sec reach" aria-labelledby="reach-h">
+    <h2 id="reach-h">Ready when <span class="dim">the car is.</span></h2>
+    <div class="reach-acts">
+      <button class="btn btn-go big" type="button" data-book>Request a time</button>
+      <a class="btn btn-line big" data-call href="tel:+19169454843">Call</a>
+      <a class="btn btn-line big" data-text href="sms:+19169454843">Text</a>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <img src="img/md-logo-white.png" width="640" height="640" alt="MD Cleaning Solutions">
+  <div>
+    <p>Mobile car detailing · Los Angeles &amp; Orange County</p>
+    <p><a data-call href="tel:+19169454843">(916) 945-4843</a> · <a data-ig href="https://www.instagram.com/MD_Cleaning_Solutions/" target="_blank" rel="noopener">@MD_Cleaning_Solutions</a></p>
+    <p class="fine">Preview site, not listed in search yet.</p>
+  </div>
+</footer>
+
+<!-- Booking request -->
+<dialog class="book" aria-labelledby="bk-h">
+  <form method="dialog" class="bk" novalidate>
+    <header class="bk-top">
+      <h2 id="bk-h">Request a time</h2>
+      <p class="bk-step" data-step-label>Step 1 of 4</p>
+      <button class="x" type="submit" value="close" aria-label="Close">×</button>
+    </header>
+
+    <div class="bk-body">
+      <fieldset class="pane" data-pane="0">
+        <legend>Pick a package</legend>
+        <div class="choices" data-pk-choices></div>
+        <div data-addon-wrap hidden>
+          <p class="sub">Add-ons <span class="dim">· priced when MD confirms</span></p>
+          <div class="choices addons" data-addon-choices></div>
+        </div>
+      </fieldset>
+
+      <fieldset class="pane" data-pane="1" hidden>
+        <legend>When works?</legend>
+        <p class="sub">Day</p>
+        <div class="days" data-days></div>
+        <p class="sub">Time of day</p>
+        <div class="choices row" data-windows></div>
+        <p class="hint2">MD confirms the exact time by text.</p>
+      </fieldset>
+
+      <fieldset class="pane" data-pane="2" hidden>
+        <legend>Where's the car?</legend>
+        <label class="f"><span>Street address</span><input name="street" autocomplete="street-address" required></label>
+        <div class="f2">
+          <label class="f"><span>City</span><input name="city" autocomplete="address-level2" required></label>
+          <label class="f"><span>ZIP</span><input name="zip" inputmode="numeric" maxlength="5" autocomplete="postal-code" required></label>
+        </div>
+        <p class="zip-warn" data-zip-warn hidden></p>
+        <label class="f"><span>The car</span><input name="car" placeholder="Year, make and model" required></label>
+      </fieldset>
+
+      <fieldset class="pane" data-pane="3" hidden>
+        <legend>Who should MD text?</legend>
+        <label class="f"><span>Your name</span><input name="name" autocomplete="name" required></label>
+        <label class="f"><span>Mobile number</span><input name="phone" type="tel" autocomplete="tel" required></label>
+        <label class="f"><span>Anything we should know <span class="dim">(optional)</span></span><textarea name="note" rows="2" placeholder="Gate code, parking spot, pet hair…"></textarea></label>
+        <div class="sum" data-summary></div>
+      </fieldset>
+
+      <div class="pane sent" data-pane="4" hidden>
+        <p class="tag">Request ready</p>
+        <h3>Send it to MD</h3>
+        <p class="sub2" data-sent-copy>Your message is written. Tap Send as text and press send in your messages app.</p>
+        <pre class="msg" data-msg></pre>
+        <div class="sent-acts">
+          <a class="btn btn-go" data-sms href="#">Send as text</a>
+          <button class="btn btn-line" type="button" data-copy>Copy message</button>
+          <a class="btn btn-line" data-call href="tel:+19169454843">Call instead</a>
+        </div>
+        <p class="copied" data-copied role="status"></p>
+      </div>
+    </div>
+
+    <p class="bk-err" data-err role="alert" hidden></p>
+    <footer class="bk-foot" data-foot>
+      <p class="total"><span class="dim">Estimate</span> <strong data-total>$0</strong></p>
+      <button class="btn btn-line" type="button" data-back hidden>Back</button>
+      <button class="btn btn-go" type="button" data-next>Next</button>
+    </footer>
+  </form>
+</dialog>
+
+<script src="shop.js"></script>
+<script src="grime.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
