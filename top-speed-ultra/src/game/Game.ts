@@ -1,7 +1,8 @@
 // Runs the whole thing: renderer, scene, the 120 Hz simulation, the real Orange County freeway network, cameras,
 // modes, sound, navigation, and the numbers the HUD shows.
 
-import { fitted, study, watchBodywork, type Design, type View } from '../ultra/atelier';
+import { carDoorKind, fitted, study, watchBodywork, type Design, type View } from '../ultra/atelier';
+import { doorClearance } from '../preview/car-doors';
 import * as THREE from 'three';
 import { followReturn, FreewayReturn, freewayReturn } from './world/FreewayReturn';
 import { RunHighlights } from './runHighlights';
@@ -47,6 +48,7 @@ import { PlayerCar } from './vehicle/PlayerCar';
 import { HyperAbility, planHop, HOP, TANK, HopVehicle, hopCostFor, hopNeedAt } from './vehicle/HyperAbility';
 import { ThrustJets } from './vehicle/ThrustJets';
 import { CAR_IDS, shapeFor } from '../preview/car-shape';
+import { curve } from '../preview/car-kit';
 import type { CarId } from '../preview/car-shape';
 import { buildReveal, RevealStage, RevealKind, REVEAL_SECONDS, WAKE_ONLY_SECONDS } from '../preview/reveal';
 import type { WheelStyle } from '../preview/car-wheel';
@@ -1978,6 +1980,7 @@ export class Game {
     this.jets?.setPerNozzle(high ? 24 : 12);       // the hop's jets: half the sprites on the phone build
     this.style?.unstyle(this.car.root);                         // the car swaps its own materials (paint): on the originals
     this.car.planBodywork(fitted(c.id,this.profile.p.vehicles.includes(c.id),mode==='free'));
+    this.car.planDoor(carDoorKind(c.id,this.profile.p.vehicles.includes(c.id)));
     this.car.configure({
       car: c.id as CarId, paint: store?.hex ?? founderPaint(c.id, paintForEdition(c, s.paints, this.hypercarEdition), shapeFor(c.id as CarId).paint), finish: store?.finish ?? null, caliper: store?.caliper ?? null, wheel: wheelFor(c, s.wheels), quality: high ? 'high' : 'phone', mirrors: high && desktop ? 'live' : 'env',
       edition: c.founder && this.hypercarEdition === 'standard' ? 'standard' : 'founder', look, presentation, nails: look.nails !== undefined ? look.nails : presentation === 'f' ? 0x7c1426 : null,   // the driver's own polish (drivers.ts lookFor / characterLook)
@@ -3311,7 +3314,12 @@ export class Game {
     } else if (this.shadows) this.shadows.mesh.visible = false;
     if (!this.photo) this.renderSky(now);                                // into the corner's own canvas, before the main view (see renderSky)
     const view = this.view3(), seat = (view === 'cockpit' || view === 'free') && !this.introOutside;   // (the intro's shots are from outside the car)
-    this.car.setOutsideView(!seat || (this.crossing?.progress ?? 0) > .47);
+    // (2026-12-21) stepping out: the cabin's outside stand-ins (the dark cabin shape, the seat silhouettes) only once the
+    // eye is outside the skin, and the cockpit itself off once the eye has passed the door card, so the eye never sees
+    // the inside of either on its way out through the open door (before, frames of near-black cabin shape at p 0.35-0.5)
+    const step = this.crossing?.active ? this.stepSide() : 0;
+    this.car.setOutsideView(!seat || step === 2);
+    this.car.setCabinHidden(step >= 1);
     if (seat) this.car.setCabinLight(this.env.daylight, this.cabinSun());
     if (this.outputSat) this.outputSat.value = this.env.saturation;
     if (this.grade) this.grade.time.value = (now / 1000) % 1000;   // the grain moves every frame, paused or not
@@ -4073,8 +4081,11 @@ export class Game {
   private updateCamera(dt: number) {
     if (this.crossing?.active) {
       this.crossing.drive(this.camera, dt);
+      this.setDoor(this.crossing);
       return;
     }
+    if (this.doorPose !== null) this.car.door?.set(this.doorPose);
+    else if (this.car.door?.amount) this.car.door.set(0);
     if (this.photo) return this.photo.frame(this.camera, this.car.root.position, this.phys.psi);
     const c = this.input.c, p = this.phys, portrait = this.camera.aspect < 0.95, view = this.view3();
     // Give the middle of the speed range more movement and ease into the
@@ -4795,6 +4806,29 @@ export class Game {
   private foot: Mounted | null = null;
   private footHost: HTMLDivElement | null = null;
   private crossing: CabinStep | null = null;
+  // the driver's door in the drive scene follows the crossing's timeline (CabinStep.door), within the bay's limit,
+  // which the walking page measured from its own parked cars
+  private stepW: { car: string; W: (z: number) => number; card: number } | null = null;
+  /** where the eye is on its way out: 0 in the cabin, 1 past the door card, 2 outside the skin */
+  private stepSide() {
+    if (this.stepW?.car !== this.driving) { const P = shapeFor(this.driving as CarId); this.stepW = { car: this.driving, W: curve(P.WP), card: P.cabinW }; }
+    const p = this.car.root.worldToLocal(this.tmpV.copy(this.camera.position)), x = -p.x;
+    return x > this.stepW.W(p.z) + 0.03 ? 2 : x > this.stepW.card - 0.02 ? 1 : 0;
+  }
+  private setDoor(c: CabinStep) {
+    const d = this.car.door; if (!d) return;
+    const was = d.amount;
+    d.limit = c.doorLimit; d.set(c.door);
+    // the latch (AudioEngine.latch): as the door starts to open, and as it shuts
+    if (was === 0 && d.amount > 0) this.audio.latch(true, d.kind);
+    else if (was > 0 && d.amount === 0) this.audio.latch(false, d.kind);
+  }
+  /** test hook: hold the driver's door at an opening outside a crossing (proof shots); null lets it go */
+  doorPose: number | null = null;
+  /** test hook: the driver's door now (kind, opening, hinge angle, how far its rear corner rose / stands out) */
+  carDoor() { return this.car.door?.state() ?? null; }
+  /** test hook: the door's clipping report (preview/car-doors.ts doorClearance) for the car you drive */
+  doorCheck() { const d = this.car.door; return d ? { kind: d.kind, ...doorClearance(this.driving as CarId, d) } : null; }
   private readonly walkCode = new Set<VenueId>();
   private preloadWalk() {
     const {x,z} = this.phys;
@@ -4830,6 +4864,7 @@ export class Game {
     this.stopMile();
     this.bests.minute.broken();
     this.apPush = 0;
+    this.car.settle(this.phys.vx);                                // the body rocks to rest on its springs (no snap)
     this.phys.park();
     this.car.snapshot(this.phys);
     this.lastVenueToast = 'Parked in Anaheim';
@@ -4938,7 +4973,7 @@ export class Game {
     }
     if (on) { cancelAnimationFrame(this.raf); this.raf = 0; this.audio.suspend(); this.input.detach(); this.input.clear(); this.input.takeActions(); return; }
     this.input.attach(); this.input.clear(); this.input.takeActions();
-    this.audio.start(); this.audio.resume();
+    this.audio.start(); this.audio.resume(); this.audio.engineFade(true);
     this.last = performance.now(); this.acc = 0;
     if (!this.raf) this.raf = requestAnimationFrame(this.frame);
   }
@@ -4976,6 +5011,7 @@ export class Game {
       onContextRestored: (rebuild) => this.onContextRestored(rebuild),
       car: this.driving, paint: this.paintNow(), quality: venueQuality(this.settings.quality, COARSE), clock: venueClock(this.settings.time),
       reducedMotion: REDUCED_MOTION, onDrive: () => { void this.drive(); },
+      doors: this.car.door?.kind ?? 'swing', doorSound: (open: boolean) => this.audio.latch(open, this.car.door?.kind ?? 'swing'),
       lotArrival: this.city?.lotArrival(vid, this.phys),
       weather: this.env.currentWeather(),
       loadFrom: this.handoff?.from,
@@ -5027,7 +5063,7 @@ export class Game {
     }
     if (guest) { const m = MEMBERSHIPS[vid]; this.ev.toast(`Guest pass: your first visit to ${m.name} is on the house. After tonight, entry is ${m.price.toLocaleString()} cash, once`, 'info', 'result'); }
     vs.phase = 'leaving'; this.navNow();
-    this.audio.thump(3);                                          // the door
+    this.audio.engineFade(false);                                 // the engine off as the door opens (the latch: CabinStep)
     const current = () => this.venueState === vs;
     // a walk built ahead while parked (stageVenue) takes the seat as it is now; else build it here, as before
     const st = this.staged && this.staged.vs === vs ? this.staged : null; this.staged = null;

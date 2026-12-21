@@ -16,7 +16,8 @@ import { truckWheel } from './wheels';
 import type { Mats } from './mats';
 import type { Tree } from './venue';
 import { dressLot } from './dress';
-import { parkedBody } from '../../ultra/atelier';
+import { carDoorKind, parkedBody } from '../../ultra/atelier';
+import { addCarDoor, type DoorKind } from '../../preview/car-doors';
 
 /** low: only a sedan or a coupe parks here, never a taller car (something behind the stall has to stay in view) */
 export interface Stall { x: number; z: number; face: number; row: number; mine: boolean; ada: boolean; low?: boolean }
@@ -375,7 +376,7 @@ function proxyGeometry(S: { len: number; wid: number; belt: number; roof: number
 export const yourCarId = (id: string): CarId => ((CAR_IDS as string[]).includes(id) ? id as CarId : 'rossini-gt');
 
 /** your own car in your stall, with its paint (the game's car builder) */
-export function yourCar(stall: Stall, car: CarId, paint: number | undefined, quality: 'phone' | 'high') {
+export function yourCar(stall: Stall, car: CarId, paint: number | undefined, quality: 'phone' | 'high', doors?: DoorKind) {
   // (P1d repair: on Low, the phone, a cheaper car: its body as before but four plain wheels, the food trucks' Low
   // tyre and rim scaled to the car's, in place of the garage wheels' turned tyres, machined faces, calipers and
   // discs: about 28k of the car's 62k triangles, and the lot's views were within 1% of the phone's budget)
@@ -409,7 +410,9 @@ export function yourCar(stall: Stall, car: CarId, paint: number | undefined, qua
     m.material = c;
   });
   parkedTrim(g, car, trim);
+  // the driver's door that opens at Get out and Drive on (2026-12-21; preview/car-doors.ts, engine/car-door-walk.ts)
+  const door = addCarDoor(g, car, doors ?? carDoorKind(car), quality);
   g.name = 'your-car';
   const collider = box(stall.x, stall.z - 0.15, 2.05, 4.7, stall.face, 'car', true, false);
-  return { group: g, collider };
+  return { group: g, collider, door };
 }

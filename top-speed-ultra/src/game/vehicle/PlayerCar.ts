@@ -50,6 +50,7 @@ import { profileOf } from '../settings';
 import { applyPearl } from '../../ultra/pearl';
 import { AURORA, type CustomerStyle } from '../../ultra/atelier';
 import { buildVespera, cabinPalette, turbineWheel, VESPERA } from '../../ultra/vespera';
+import { buildCarDoor, type CarDoor, type DoorKind } from '../../preview/car-doors';
 
 export type CarQuality = 'phone' | 'high';
 export type MirrorMode = 'live' | 'env';
@@ -164,6 +165,26 @@ export class PlayerCar {
   private exterior: THREE.Group | null = null;
   private custom: CustomerStyle | '' = '';
   private cherry: ReturnType<typeof buildVespera> | null = null;
+  /** the driver's door that opens at Get out and Drive on (preview/car-doors.ts); hidden while shut */
+  door: CarDoor | null = null;
+  private doorKind: DoorKind = 'swing';
+  /** the kind the next build gives the driver's door (Game: atelier carDoorKind) */
+  planDoor(kind: DoorKind) { this.doorKind = kind; }
+  private fitDoor(c: CarConfig) {
+    if (this.door) { this.door.group.parent?.remove(this.door.group); disposeGeometry(this.door.group); this.door = null; }
+    if (!this.exterior) return;
+    // (on the Vespera body the stock exterior and the Vespera swap with the view: the door rides on the sprung body)
+    const host = this.cherry ? this.body : this.exterior;
+    this.door = buildCarDoor(c.car, this.doorKind, this.mats, c.quality);
+    host.add(this.door.group);
+  }
+  // Parking (2026-12-21, "super smooth"): the stop itself is in place (the bay is where you tapped Park), so the body
+  // settles on its springs instead, a small nose dip and rise from the speed you stopped at, the way a car rocks as it
+  // comes to rest; the springs below carry it, so it eases out with their damping
+  settle(speed: number) {
+    const v = Math.min(3, Math.abs(speed));
+    this.sus.pv -= 0.05 + 0.05 * v; this.sus.hv -= 0.012 + 0.006 * v;
+  }
   private pearl: ReturnType<typeof applyPearl> | null = null;
   // Rebuild only when the selected style changes, not on every wallet change.
   planBodywork(next: CustomerStyle | '') {
@@ -301,6 +322,7 @@ export class PlayerCar {
         });
       }
     }
+    if (carChanged || (this.door && this.door.kind !== this.doorKind)) this.fitDoor(c);
     this.setMirrorExclusions();
     this.stats.buildMs = Math.round(performance.now() - t0);
   }
@@ -528,6 +550,11 @@ export class PlayerCar {
   flickPaddle(_dir: 1 | -1) { /* the preview's paddles are fixed */ }
   // from outside the car the tinted glass and the cabin silhouette show; from the seat they would be in the way.
   // The live mirrors only render from the seat: from outside they are a few pixels behind the glass.
+  /** the cockpit and the arms off while the eye steps out past the door card (Game.stepSide) */
+  setCabinHidden(h: boolean) {
+    if (this.interior) this.interior.group.visible = !h;
+    if (this.arms) this.arms.group.visible = !h;
+  }
   setOutsideView(v: boolean) {
     if (v) this.restoreCabinLight();
     for (const o of this.outsideParts) o.visible = v;

@@ -16498,3 +16498,48 @@ Was 18+ (2026-12-16). Now 13+, with the parent-or-guardian yes under 18; US only
 - Postgres 16, throwaway local: all seven migrations ran twice with no error; `ultra_authorize('starter')`: 13-17 with parent yes APPROVED, adult APPROVED; 13-17 without, under 13, unknown age, Belgium cases-off, US cases-off all refused.
 - A first attempt as a build-and-review workflow made no change: its agents declined because they could not see the owner's message themselves. The session made the change directly. No separate adversarial review was run on it.
 - Not done: legal review before live (still owed); a real iPhone.
+
+## 2026-12-21 ~3:00 PM PT · Park, Get out and Drive on: one eased step, opening doors, butterfly doors (local branch `claude/getout-doors-2026-12-21`, not pushed)
+
+Owner: "make sure the animations when getting out the car and parking is super smooth and butterfly doors work accordingly".
+
+- **Butterfly doors** (`atelier.carDoorKind`): the Rovente (`rossini-scarlatta`; the owner's 2026-11-16 ask, `owner-refs/briefs/brief-scarlatta.md`), the OC Vespera body fitted on the Tempesta (the master prompt's "Vespera with ... butterfly doors"), and any car with the Ultra `butterfly_doors` item equipped. Every other car (the OC Hypercar included: its spec has no opening doors) gets a conventional 60° swing door.
+- **The door** (`src/preview/car-doors.ts`, new): an overlay leaf cut from the car's own door outline (paint panel, interior card, glass) plus a dark opening, hidden and drawing nothing while shut. Built in the drive scene (`PlayerCar.fitDoor`) and in both walking pages (`lot.yourCar`). The butterfly motion is `src/ultra/door-pose.ts`, shared with the showroom study (`vespera.ts`); the swing-out and tilt now lead the rise (cubic ease-out), so the foot clears the sill. Its hinge is on the front edge at the skin, low; on a raked (dihedral) front edge (the Rovente/Hypercar body), at the edge's top. In a tight bay the opening is limited (`bayLimit`, from the page's colliders).
+- **Clipping** (`doorClearance`, 10 openings per door, every leaf point): all six bodies × both kinds have 0 points inside the skin or the roof, and the mirror is at least 0.034 m clear (Rovente butterfly 0.044 m). Before the pivot/lead change, the butterfly had 13 to 21 points under the skin.
+- **One timeline** (`CabinStep`): the door opens over the first 20% (before the head moves), stays open through the swap and shuts over the last 20%. The eye follows a Hermite path that arrives at the swap with the walking side's own velocity, and the field of view eases from the seat to the walking value. The cockpit is hidden once the eye passes the door card, and the outside view is drawn once the eye leaves the skin (before, this switched at p 0.47). Duration 1.42 s each way (reduced motion 0.6 s, was 0.25, with the door cue kept). On Drive on, a wide turn back to the car is taken more slowly (at most ~95° in the usual time).
+- **Butterfly hold**: in the walking page the butterfly stays open while you are within 2.4 m and closes as you walk off (`engine/car-door-walk.ts`).
+- **Park**: the body dips on its springs (`PlayerCar.settle`).
+- **Sound**: a synthesized latch on open and shut, with a hiss for the butterfly (`AudioEngine.latch`). The engine fades out at Get out and back in on Drive on (`engineFade`, replacing the old thump).
+- **Measured** (`tests/getout-doors.mjs`, new; 390×844, Retro Low, swiftshader). Camera numbers are per frame, normalised to 60 fps. Script = the largest main-thread script time per tick. Gap = the raw display gap (software renderer).
+
+  | car, venue, step | before: swap jump | before: max turn | before: fov/frame | before: script / gap | after: swap jump | after: max turn | after: fov/frame | after: script / gap |
+  |---|---|---|---|---|---|---|---|---|
+  | GT lot57 Get out | 0.036 m 0.15° fov 0.43 | 3.15° | 0.87 | 278 / 3267 ms | 0.010 m 0.06° fov 0.13 | 3.15° | 0.19 | 216 / 3567 ms |
+  | GT lot57 Drive on | 0.058 m 1.13° fov 0.45 | 6.21° | 0.87 | 127 / 733 ms | 0.020 m 0.08° fov 0.29 | 3.95° | 0.19 | 166 / 750 ms |
+  | GT stoppage Get out | 0.038 m 0.15° fov 0.43 | 5.21° | 0.87 | 275 / 3633 ms | 0.007 m 0.06° fov 0.13 | 5.21° | 0.19 | 139 / 2483 ms |
+  | GT stoppage Drive on | 0.056 m 1.56° fov 0.45 | 5.29° | 0.87 | 185 / 650 ms | 0.037 m 1.54° fov 0.61 | 3.95° | 0.19 | 88 / 483 ms |
+  | Rovente lot57 Get out | 0.042 m 0.15° fov 0.47 | 3.14° | 0.87 | 307 / 4366 ms | 0.011 m 0.06° fov 0.16 | 3.14° | 0.24 | 161 / 3483 ms |
+  | Rovente lot57 Drive on | 0.067 m 1.14° fov 0.51 | 6.21° | 0.87 | 209 / 967 ms | 0.021 m 0.08° fov 0.36 | 3.95° | 0.24 | 193 / 800 ms |
+  | Rovente stoppage Get out | 0.044 m 0.15° fov 0.47 | 5.17° | 0.87 | 273 / 3133 ms | 0.007 m 0.06° fov 0.16 | 5.16° | 0.24 | 194 / 3167 ms |
+  | Rovente stoppage Drive on | 0.066 m 1.57° fov 0.51 | 5.31° | 0.87 | 211 / 733 ms | 0.039 m 1.74° fov 0.80 | 3.95° | 0.24 | 108 / 550 ms |
+
+  - Park: the car moves 0 m in both builds. Body pitch peak 0.0001–0.0002 before, 0.0024–0.0029 after (the settle).
+  - No loading, veil or fade frames in any step, before or after.
+  - The door: GT swing 0→1→0 on Get out and again on Drive on. Rovente butterfly 0→1 on Get out, held while beside the car, 0 once walked away (4.4 m at lot57, 3.75 m at stoppage), 1→0 on Drive on. The leaf's rear corner rises 1.32 m for the butterfly and stays flat for the swing.
+  - `Game.parkGpu` takes 6–24 ms. The worst script tick is still the first walking draw at the swap (p 0.58). It is now under 250 ms everywhere (was 273–307 ms at Get out).
+- **Checks**
+  - `getout-doors` PASS for the GT (lot57 and stoppage) and PASS for the Rovente (lot57 and stoppage).
+  - `npx tsc --noEmit -p .` clean.
+  - `npm run build` OK.
+  - Both onfoot vite builds OK.
+  - Regression `--only=boot,venues,venues-trips`: "52/52 passed", then the runner's final "65/65 passed" (its run also took in modes and cops-robbers), EXIT 0.
+  - `transitions` PASS.
+  - `anaheim-park`: both venues PASS, and script per tick 188.2, 128, 214.4, 79.9 ms (all ≤ 250). It exits 1 on the known raw display-gap check on this software renderer (1816.7, 383.3, 1716.7, 350 ms).
+  - `phone-budget` exit 0, no page errors. On foot: GPU (model) 102.1 MB, peak 115.2 MB. Pursuit: 95.5 MB, peak 130 MB.
+- **Sheets**: `control/anim/getout-2026-12-21/before-*.jpg` and `after-*.jpg` (12 frames per step), plus close views `after-*-walk-door-open.jpg` and `after-*-drive-chase-door.jpg`, and the JSON logs. The before stoppage log is `before-<car>-stoppage-log.json`. The stoppage half of `before-<car>-log.json` came from an earlier run of the test with a camera-offset bug: ignore it.
+- **Not done**
+  - The cockpit's own door card does not move (the cabin is hidden once the eye is past it).
+  - The walk is first person by default, so the character is seen beside the door only in third person. The walking close view frames the door, not the character.
+  - The Rovente's walking-page body renders near-black at Lot 57 (the same in the before sheets: an existing look, not from this change).
+  - The software renderer's raw display gaps at the swap (2.5–3.6 s) are unchanged; they are renderer-bound.
+  - No real iPhone check.

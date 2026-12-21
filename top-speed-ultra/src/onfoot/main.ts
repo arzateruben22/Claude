@@ -9,6 +9,7 @@
 // and seated, who arrive and leave with the simulated crowd curve; staff; walkers on the sidewalks), drawn inside the
 // phone and desktop budgets (lot57/crowdview.ts). Test hooks: window.__onfoot (see the bottom of this file).
 import { compileVenue, lotBuffer, uploadAhead, warmLot } from './engine/lot-warmup';
+import { walkDoor } from './engine/car-door-walk';
 import { lotVisitors } from './engine/lot-visitors';
 import { outfitName } from './engine/guest-visits';
 import { driverDoor } from './engine/lot-arrival';
@@ -225,7 +226,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   });
   const choice = readDriver(q);
   const carId = yourCarId(choice.car);
-  const mine = yourCar(lot.mine, carId, embed?.paint, PRESET[quality].people);
+  const mine = yourCar(lot.mine, carId, embed?.paint, PRESET[quality].people, embed?.doors);
   world.add(mine.group);
   const visitors = arrival && lotVisitors(arrival, [ORIGIN.x, ORIGIN.z], scene);
   await stage();
@@ -250,6 +251,8 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   let peopleNow: () => { x: number; z: number; r: number }[] = () => [];
   const refreshDynamic = () => { set.all = set.all.filter((o) => !o.dyn || dynamic.includes(o)); for (const c of parked.colliders) set.all.push(c); set.rebuild(); grid.computeFree(set, true, peopleNow()); };
   set.rebuild(); grid.computeFree(set);
+  // your car's driver's door (2026-12-21): the crossing's timeline, a butterfly's hold beside the car, the bay's limit
+  const carDoor = walkDoor(mine.door, mine.group, { crossing: embed?.crossing, sound: embed?.doorSound, reduced, set, own: mine.collider });
   await stage();
 
   // ------------------------------------------------------------------------------------------ you
@@ -795,6 +798,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     if (embed?.crossing && !embed.crossing.canDrawLot()) {
       warmup ??= warmLot(renderer, scene, camera, mats, postChain, [flareAhead, retroAhead]);
       warmup.step(embed.crossing.held ? 8 : 4);   // (parked and still: a larger slice; the head turn keeps 4 ms)
+      carDoor.prime();
       lastT = now;
       return;
     }
@@ -842,6 +846,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     if (fixedCam) { camera.position.copy(fixedCam.p); camera.lookAt(fixedCam.t); hideAvatar = false; }
     else { const c = player.camera(camera); hideAvatar = c.hide; }
     embed?.crossing?.walk(camera, lot.door, dt);
+    carDoor.update(dt, player.x, player.z, lot.door.x, lot.door.z);
     person?.signature?.(!hideAvatar && player.view === 'third');
     if (person) person.group.visible = true;
     if (person && hideAvatar && player.view === 'third') person.group.visible = false;
@@ -893,6 +898,11 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   const G = (lx: number, lz: number) => { const [x, z] = toGame(lx, lz); return { x: +x.toFixed(3), z: +z.toFixed(3) }; };
   const L = (gx: number, gz: number) => toLocal(gx, gz);
   const hooks = {
+    /** your car's driver's door (preview/car-doors.ts state, plus a butterfly's hold beside the car) */
+    carDoor: () => carDoor.state(),
+    posedDoor: (a: number | null) => { carDoor.pose(a); return carDoor.state(); },
+    /** whether your own body is drawn (third person, or a crossing's step) */
+    avatarShown: () => !!person?.group.visible,
     get contextRestores() { return restores; },
     ready: false,
     sound: () => patioSound.stats(),

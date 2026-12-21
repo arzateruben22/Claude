@@ -146,12 +146,37 @@ export class AudioEngine {
     const t = this.ctx.currentTime;
     this.master.gain.setTargetAtTime(this.vol.master, t, 0.05);
     this.scoreBus?.gain.setTargetAtTime(this.vol.master, t, 0.05);
-    this.engineBus.gain.setTargetAtTime(this.vol.engine * ENGINE_TRIM, t, 0.05);
+    this.engineBus.gain.setTargetAtTime(this.engineOff ? 0 : this.vol.engine * ENGINE_TRIM, t, 0.05);
     this.ambientBus.gain.setTargetAtTime(this.vol.ambient, t, 0.05);
   }
 
-  suspend() { void this.ctx?.suspend(); }
-  resume() { void this.ctx?.resume(); }
+  private held = false; private wake = 0;
+  suspend() { this.held = true; void this.ctx?.suspend(); }
+  resume() { this.held = false; clearTimeout(this.wake); void this.ctx?.resume(); }
+  // the engine's level off (getting out: the engine stops as the door opens) or back (Drive on), eased so it never
+  // cuts in or out (2026-12-21, "super smooth")
+  private engineOff = false;
+  engineFade(on: boolean) {
+    if (!this.ctx || this.engineOff === !on) return;
+    this.engineOff = !on;
+    const t = this.ctx.currentTime, g = this.engineBus.gain;
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
+    g.setTargetAtTime(on ? this.vol.engine * ENGINE_TRIM : 0, t, on ? 0.45 : 0.18);
+  }
+  // the driver's door's latch, synthesized (no audio files): a short click and a low knock as it shuts; opening, the
+  // click alone. A butterfly door adds the gas strut's soft hiss. While the walk holds the game's sound (suspend), the
+  // context is woken for the latch alone and suspended again after it.
+  latch(open: boolean, kind: 'swing' | 'butterfly' = 'swing') {
+    const ctx = this.ctx; if (!ctx) return;
+    if (this.held) {
+      void ctx.resume();
+      clearTimeout(this.wake);
+      this.wake = window.setTimeout(() => { if (this.held) void this.ctx?.suspend(); }, 900);
+    }
+    this.burst(0.05, 'highpass', 3200, open ? 0.1 : 0.14, 1.2);
+    if (!open) { this.tone(110, 0.16, 0.22); this.burst(0.12, 'lowpass', 700, 0.18, 0.8); }
+    if (kind === 'butterfly') this.burst(open ? 0.7 : 0.5, 'bandpass', open ? 900 : 1400, 0.05, 1.4, open ? 1500 : 800);
+  }
   silence() {
     if (!this.ctx) return; const t = this.ctx.currentTime;
     for (const g of [this.eng, this.roll, this.screech, this.wind, this.scrapeG, this.turboGain, this.intakeGain, this.fanG, this.fanNoiseG, this.compG]) g?.gain.setTargetAtTime(0, t, 0.05);
