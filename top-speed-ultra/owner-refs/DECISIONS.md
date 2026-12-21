@@ -1651,6 +1651,22 @@ Owner: "ChatGPT finished its recent task - analyze and asses the next prompt to 
 - The owner's words: "Also make sure the animations when getting out the car and parking is super smooth and butterfly doors work accordingly".
 - Session's reading: the Park, Get out and Drive on sequence (camera, door, character) with no hitch or pop, and cars that have butterfly doors open them upward when the player gets out and close them on the way back in; other cars keep ordinary doors.
 
+### 2026-12-21 ~2:05 PM PT: menus full overdrive; The Schefller inside (5 floors, hallways, rooftop pool deck); Cops and Robbers must be addicting
+
+The owner's words, with three rooftop reference images:
+
+"Go full overdrive with making the menu layout and navigation as aesthetic as possible and make sure everything can be read and is displayed seamlessly without feeling overstimulating and  congested. Go full overdrive with the the Scheffler apartment and make their be hallways to navigate within the inside as well too and it has 5 floors and one rooftop deck that'll have a big pool and jacuzzi area as well too. Provided are the reference images for the rooftop and this will be an unlock able play area as well too through chest rolls as well too and you'll find something interesting or unique that'll separate this from the other places. Maybe implement a pet system here as well too ?? (Just a suggestion). Also make sure the cops and robbers game is fun and "addicting" like every video game is supposed to feel, like something that you look forward to and don't even realize time went by etc."
+
+- Images: `owner-refs/images/schefller-rooftop-2026-12-21/` (`rooftop-day-pool-deck-ballpark-and-r-sign.png`, `rooftop-sunset-lap-pool-screen-and-gym.png`, `rooftop-sunset-jacuzzi-cabana-screen-and-gym.png`).
+- Brief: `owner-refs/briefs/schefller-interior-rooftop-2026-12-21.md` (the owner's words, what the images show, the rules that apply). The exterior brief of the same day still stands for the outside.
+- Decisions as the session reads them:
+  1. Menus: the whole menu layout and navigation, not only the Rewards sheet: good-looking, everything readable, nothing clipped, calm (not overstimulating, not congested).
+  2. The Schefller grows from "outside only" to a full place: five floors with hallways to walk, and a rooftop deck with a big pool and a jacuzzi, matched to the three images.
+  3. The rooftop (the place) is an unlockable play area, and case rolls ("chest rolls") are one way to unlock it. Under the standing case rules a case item is also obtainable directly, so there is a fixed route too (the owner's earlier words: "with enough in game cash"). Exact odds and prices need the owner's OK before anything is offered; nothing is offered before the place exists.
+  4. Something unique to this place, the session's to propose.
+  5. Pets: the owner's suggestion, not a decision. The session evaluates it and recommends.
+  6. Cops and Robbers must be something players look forward to. The session's line: through pace, variety and progress earned by play; never by paying to win or to continue.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
