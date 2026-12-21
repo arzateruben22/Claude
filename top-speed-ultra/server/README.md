@@ -4,6 +4,8 @@ The store in the game runs in **TEST MODE** until you finish every step below an
 mode nothing is charged, the card form takes Stripe's test cards only, and nothing leaves the player's browser. This
 folder is everything the live store needs on the server side. **Nothing here is deployed yet.**
 
+The [Free Drive session experiment](drive/README.md) runs separately in local tests. It has no deployment or store setup.
+
 ```
 server/
   README.md                                    this file: the go-live steps, in order
