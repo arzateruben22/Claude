@@ -66,7 +66,7 @@ const THREATS: RegExp[] = [
 // matching form: lower case, accents off, look-alikes to letters
 const LEET: Record<string, string> = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '@': 'a', '$': 's', '!': 'i' };
 function norm(s: string): string {
-  let t = s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  let t = s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '')   /* escapes, not the characters: a chunk read with the wrong charset made this a syntax error */.toLowerCase();
   t = t.replace(/[013457@$!]/g, (c) => LEET[c] ?? c);
   return t.replace(/[^a-z]/g, '');
 }
@@ -128,7 +128,7 @@ export interface Sanitised { text: string; removed: string[]; blocked: '' | 'thr
 export function sanitise(raw: string): Sanitised {
   const removed: string[] = [];
   let t = String(raw ?? '').normalize('NFKC')
-    .replace(/[\u0000-\u001f\u007f​-‏‪-‮⁠-⁤﻿]/g, '')
+    .replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/g, '')
     .replace(/\s+/g, ' ').trim();
   const mark = (what: string) => { if (!removed.includes(what)) removed.push(what); };
   const sub = (re: RegExp, what: string, label: string) => { t = t.replace(re, () => { mark(what); return label; }); };

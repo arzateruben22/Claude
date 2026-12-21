@@ -107,7 +107,7 @@ export const FOV_DEFAULT = 13;
 // 8: the sound mix (owner's Sunday list, 2026-12-17: "Make the gas sound effect not as loud and make the music more
 // louder"): the engine, radio and Music defaults move to SOUND_DEFAULTS; a save from before it moves a slider only
 // where it still sits on the old default (OLD_SOUND_DEFAULTS), so a level the player chose is kept (migrateSound)
-export const SETTINGS_V = 8;
+export const SETTINGS_V = 9;
 
 // The sound mix's defaults (SETTINGS_V 8): engine 0.9 → 0.6, radio 0.6 → 0.85 (its bus factor, AudioEngine.MUSIC_BUS,
 // 0.55 → 0.8), Pursuit's and the home screen's Music 0.5 → 0.75. Master and ambient are unchanged.
@@ -318,8 +318,11 @@ const firstHud = (): HudStyle => (typeof matchMedia === 'function' && matchMedia
 // hint in Settings, but it never changes this preset: only the player's own pick in Settings does (qualityChosen).
 export const DEFAULT_QUALITY: Quality = 'low';
 export const DEFAULT_STYLE: Style = 'retro';
-// Who drives when the player hasn't picked (owner, 2026-12-09: "choose Tyrone as default"); Tyrone's id stays 'marcus-bell'
-export const DEFAULT_CHARACTER = 'marcus-bell';
+// Who drives when the player hasn't picked: Jordy, id 'mateo-reyes' (owner, 2026-12-21: "make the [default] character
+// Jordy instea[d of] Tyrone"; Tyrone, id 'marcus-bell', was the default from 2026-12-09). SETTINGS_V 9: the old default
+// was written into every save, so it cannot be told from a pick; a save from before 9 still on Tyrone moves to Jordy once.
+export const DEFAULT_CHARACTER = 'mateo-reyes';
+export const DEFAULT_CHARACTER_OLD = 'marcus-bell';
 
 export function defaults(): Settings {
   return {
@@ -410,8 +413,8 @@ function readSettings(): { s: Settings; migrated: boolean } {
       driver: 'closer',       // (owner, 2026-12-07: the Driver choice, looks only since the pickups, "remove it": one look for all)
       presentation: v.presentation === 'f' ? 'f' : 'm',
       skin: Math.max(0, Math.min(4, Number(v.skin ?? d.skin) || 0)),
-      // (owner, 2026-12-09: "choose Tyrone as default") no character saved, or the old empty default: Tyrone
-      character: isCastId(v.character) ? v.character : DEFAULT_CHARACTER,
+      // no character saved, or the old empty default, or (before SETTINGS_V 9) the old default Tyrone: Jordy
+      character: isCastId(v.character) && !(from < 9 && v.character === DEFAULT_CHARACTER_OLD) ? v.character : DEFAULT_CHARACTER,
       packTest: v.packTest === true,
       transmission: 'auto',   // SETTINGS_V 5: automatic for everyone, a saved 'manual' included
       hudStyle: v.hudStyle === 'minimal' || v.hudStyle === 'modern' ? v.hudStyle : d.hudStyle,

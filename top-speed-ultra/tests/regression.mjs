@@ -1404,7 +1404,7 @@ await group('boot', async (use) => {
       const FOV = await game(page, () => window.__game.api.FOV_DEFAULT ?? null);
       expect(FOV === 13, `FOV_DEFAULT is ${FOV}`);
       expect(fresh.first.fov === FOV, `a new device starts at ${fresh.first.fov}`);
-      expect(old0.first.fov === FOV && old0.first.savedFov === FOV && old0.first.savedV === 8 && old0.again.fov === FOV, `an old 0 saved before: ${JSON.stringify(old0)}`);
+      expect(old0.first.fov === FOV && old0.first.savedFov === FOV && old0.first.savedV === 9 && old0.again.fov === FOV, `an old 0 saved before: ${JSON.stringify(old0)}`);
       expect(old5.first.fov === FOV && old5.again.fov === FOV, `+5 saved before: ${JSON.stringify(old5)}`);
       expect(mine0.first.fov === FOV && mine0.again.fov === FOV, `0 saved at version 2: ${JSON.stringify(mine0)}`);
       await page.getByRole('button', { name: 'Settings', exact: true }).click();
@@ -1449,7 +1449,7 @@ await group('boot', async (use) => {
       const oldMineLow = await boot({ ...base, quality: 'low', qualityChosen: true });            // ...standard Low, theirs
       const isRetro = (x) => x.q === 'low' && x.style === 'retro' && x.retro && x.label === 'Retro · Low';
       expect(isRetro(fresh.first) && !fresh.first.chosen && isRetro(fresh.again), `a new device: ${JSON.stringify(fresh)}`);
-      expect(isRetro(oldHigh.first) && oldHigh.first.saved?.q === 'low' && oldHigh.first.saved?.style === 'retro' && oldHigh.first.saved?.v === 8, `High saved before v3, no pick: ${JSON.stringify(oldHigh.first)}`);
+      expect(isRetro(oldHigh.first) && oldHigh.first.saved?.q === 'low' && oldHigh.first.saved?.style === 'retro' && oldHigh.first.saved?.v === 9, `High saved before v3, no pick: ${JSON.stringify(oldHigh.first)}`);
       expect(oldHigh.again.q === 'low' && oldHigh.again.style === 'standard' && !oldHigh.again.retro, `the player's change after the move: ${JSON.stringify(oldHigh.again)}`);
       // (settings version 4, 2026-11-18: Graphics is two choices, so a High pick moves to Ultra and a standard Low pick to Retro Low)
       expect(oldMine.first.q === 'ultra' && oldMine.first.style === 'standard' && oldMine.first.chosen && oldMine.again.q === 'ultra' && !oldMine.again.retro, `High picked before v3 (now Ultra): ${JSON.stringify(oldMine)}`);
@@ -2684,7 +2684,7 @@ await group('modes', async (use) => {
     });
     expect(r.easy === 150 && r.easyN === 2 && r.medium === 130 && r.extreme === 120 && r.unlEasy === 230, `Light → Easy: ${JSON.stringify(r)}`);
     expect(r.drift === 7000 && r.unlDrift === 9000 && r.oldGone && r.v2 === 2 && r.pure === 'open', `Zero traffic → Best drift: ${JSON.stringify(r)}`);
-    expect(r.density === 'light' && r.v === 8, `density none → ${r.density}, version ${r.v}`);   // (version 7 since 2026-12-06: the menus open dark; 8 since 2026-12-20: the sound mix)
+    expect(r.density === 'light' && r.v === 9, `density none → ${r.density}, version ${r.v}`);   // (version 7 since 2026-12-06: the menus open dark; 8 since 2026-12-20: the sound mix)
     expect(r.moved === 'light' && r.kept === 'heavy', `Free Drive's traffic at version 6: a v 5 Heavy reads ${r.moved}, a v 6 Heavy ${r.kept}`);
     return `Light 150 → Easy 150; Medium 130 and Extreme 120 kept; Zero's 7,000 and Unleashed 9,000 → Best drift; the old key removed; density none → ${r.density}; a v 5 Heavy → ${r.moved} (version 6: Free Drive is Light, no picker)`;
   });
@@ -2714,7 +2714,7 @@ await group('modes', async (use) => {
     expect(eq(r.mixed, { engine: 0.6, music: 0.25, pursuitMusic: 0.75 }), `mixed → ${JSON.stringify(r.mixed)}`);
     expect(eq(r.missing, r.d) && eq(r.atV8, { engine: 0.9, music: 0.6, pursuitMusic: 0.5 }), `missing → ${JSON.stringify(r.missing)}; a v8 save at the old values is the player's: ${JSON.stringify(r.atV8)}`);
     expect(eq(r.junk, { engine: 0.6, music: 1, pursuitMusic: 0 }), `junk → ${JSON.stringify(r.junk)}`);
-    expect(r.loaded.engine === 0.6 && r.loaded.music === 0.45 && r.loaded.pursuitMusic === 0.75 && r.loaded.v === 8 && r.saved === 0.6, `a v7 save (engine 0.9, radio 0.45, Music 0.5) loads ${JSON.stringify(r.loaded)}, written back engine ${r.saved}`);
+    expect(r.loaded.engine === 0.6 && r.loaded.music === 0.45 && r.loaded.pursuitMusic === 0.75 && r.loaded.v === 9 && r.saved === 0.6, `a v7 save (engine 0.9, radio 0.45, Music 0.5) loads ${JSON.stringify(r.loaded)}, written back engine ${r.saved}`);
     // the live graph, on fresh defaults: the engine bus (slider × trim) and the radio bus (slider × MUSIC_BUS)
     const a = await game(page, async () => {
       const g = window.__game, s0 = { ...g.settings };
@@ -3071,11 +3071,11 @@ await group('modes', async (use) => {
       if (orig === null) localStorage.removeItem('tsu.settings'); else localStorage.setItem('tsu.settings', orig);
       return out;
     });
-    const is = (o, q, st) => o.q === q && o.st === st && o.v === 8;   // (settings version 8 since 2026-12-20: the sound mix; 7: the menus open dark; 6: Free Drive Light, the fixed field of view)
+    const is = (o, q, st) => o.q === q && o.st === st && o.v === 9;   // (settings version 8 since 2026-12-20: the sound mix; 7: the menus open dark; 6: Free Drive Light, the fixed field of view)
     expect(is(r.medium, 'low', 'retro') && is(r.lowStd, 'low', 'retro') && r.lowStd.look === 'ultra', `Low/Medium: ${JSON.stringify([r.medium, r.lowStd])}`);
-    expect(r.manual.tr === 'auto' && r.manual.v === 8 && r.manual.look === 'hd' && r.high.look === 'hd' && r.medium.tr === 'auto', `a saved manual gearbox reads automatic, Ultra the realistic look: ${JSON.stringify([r.manual, r.high])}`);
+    expect(r.manual.tr === 'auto' && r.manual.v === 9 && r.manual.look === 'hd' && r.high.look === 'hd' && r.medium.tr === 'auto', `a saved manual gearbox reads automatic, Ultra the realistic look: ${JSON.stringify([r.manual, r.high])}`);
     expect(is(r.high, 'ultra', 'standard') && r.high.a === true && is(r.ultraOld, 'ultra', 'standard') && r.ultraOld.a === true, `High/Ultra: ${JSON.stringify([r.high, r.ultraOld])}`);
-    expect(is(r.unpicked, 'low', 'retro') && r.unpicked.written === 8, `unpicked: ${JSON.stringify(r.unpicked)}`);
+    expect(is(r.unpicked, 'low', 'retro') && r.unpicked.written === 9, `unpicked: ${JSON.stringify(r.unpicked)}`);
     expect(is(r.v4Ultra, 'ultra', 'standard') && r.v4Ultra.a === false && r.v4Ultra.theme === 'light' && r.v4Ultra.look === 'hd', `a v4 save keeps its graphics and theme (the look follows the graphics): ${JSON.stringify(r.v4Ultra)}`);
     expect(r.v6Auto.theme === 'dark' && r.v7Auto.theme === 'auto', `the old default Auto moves to Dark once; an Auto picked since stays: ${JSON.stringify([r.v6Auto.theme, r.v7Auto.theme])}`);
     expect(is(r.fresh, 'low', 'retro') && r.fresh.theme === 'dark', `first run (the menus open dark since 2026-12-06): ${JSON.stringify(r.fresh)}`);
@@ -7775,7 +7775,7 @@ await group('phone', async (use) => {
     }
     return { n: notes.length, boxes: notes.map((e) => { const b = R(e); return [Math.round(b.l), Math.round(b.t), Math.round(b.r - b.l), Math.round(b.b - b.t)]; }), controls: controls.map((c) => c.className.split(' ')[0]), hits, out };
   }, band);
-  await check('notices: a burst of five in a drive shows one at a time, in priority order (critical, result, reward, reward, info), never over the speed, pedals, steering, heat rail or keys, inside the safe areas, at 390 x 844 and 844 x 390', async () => {
+  await check('notices: a burst of five in a drive shows one at a time, in priority order and rationed (critical, result, one reward; the second reward and the tip are dropped: notices.ts quiet), never over the speed, pedals, steering, heat rail or keys, inside the safe areas, at 390 x 844 and 844 x 390', async () => {
     const { IPHONE_INSETS, setInsets } = await import('./safe-areas.mjs');
     const out = [];
     for (const [w, h] of [[390, 844], [844, 390]]) {
@@ -7804,7 +7804,7 @@ await group('phone', async (use) => {
           // what is drawn, every 80 ms until all five have been seen and none is left up (16 s at most): how many at once,
           // and the order each line first appeared in
           let quiet = 0;
-          while (performance.now() - t0 < 16000 && (seen.length < 5 || quiet < 3)) {
+          while (performance.now() - t0 < 16000 && (seen.length < 3 || quiet < 12)) {
             hold();
             await new Promise((res) => setTimeout(res, 80));
             const shown = shownNow();
@@ -7818,7 +7818,7 @@ await group('phone', async (use) => {
           return { max: Math.max(...samples), n: samples.length, order: seen.map(prioOf), texts: seen };
         });
         expect(r.max === 1, `${w} x ${h}: up to ${r.max} notices on screen at once (${r.n} samples)`);
-        expect(JSON.stringify(r.order) === JSON.stringify(['critical', 'result', 'reward', 'reward', 'tip']), `${w} x ${h}: order ${r.order.join(' > ')} (${r.texts.join(' | ')})`);
+        expect(JSON.stringify(r.order) === JSON.stringify(['critical', 'result', 'reward']), `${w} x ${h}: order ${r.order.join(' > ')} (${r.texts.join(' | ')})`);
         // geometry: the longest line we show (a venue's guest-pass line), with the heat rail up
         await game(pg, () => { const g = window.__game; window.__notices?.clear(); g.ev.toast("Guest pass: your first visit to Vega & Vinnie's is on the house. After tonight, entry is 2,500 cash, or join for life", 'info'); });
         await pg.waitForSelector('.notice', { timeout: 30000 });
@@ -10553,10 +10553,10 @@ await group('cast', async (use) => {
     for (const r of rows) expect(r.blocky ? [0, 1, 2].every((l) => r[l].decal > 0 && r[l].calls === 1) : r[1].face >= 60 && r[2].face >= 12 && r[1].calls === 1 && r[2].calls === 1, r.blocky ? `${r.id}: the face decal's vertices at LOD 0/1/2 ${r[0].decal}/${r[1].decal}/${r[2].decal}, calls ${r[0].calls}/${r[1].calls}/${r[2].calls} (want every level's decal, one call each)` : `${r.id}: the face's features at LOD 1 / LOD 2 are ${r[1].face} / ${r[2].face} triangles (want 60+ / 12+, in one draw call)`);
     return rows.map((r) => `${r.id} ${r[2].tris}/${r[1].tris}/${r[0].tris} tris, ${r[0].calls} calls, ${r[2].ms}+${r[1].ms}+${r[0].ms} ms`).join('; ');
   });
-  await check('cast: an old save (female, tone 1, no character) plays as Tyrone, the default (owner, 2026-12-09); the picker opens on him', async () => {
+  await check('cast: an old save (female, tone 1, no character) plays as Jordy, the default (owner, 2026-12-21; Tyrone from 2026-12-09); the picker opens on him', async () => {
     const before = await game(page, () => ({ arms: window.__game.driverArms, s: JSON.parse(localStorage.getItem('tsu.settings')) }));
-    // (owner, 2026-12-09: "choose Tyrone as default") a save with no character picked now reads as Tyrone, his tone #65402f
-    expect(before.arms.skin === 0x65402f && before.arms.presentation === 'm', JSON.stringify(before).slice(0, 300));
+    // (owner, 2026-12-21) a save with no character picked now reads as Jordy, his tone #c08a64
+    expect(before.arms.skin === 0xc08a64 && before.arms.presentation === 'm', JSON.stringify(before).slice(0, 300));
     await openCast(page);
     await page.waitForSelector('.cast-card');
     await page.waitForFunction(() => window.__castStage?.lod === 0, null, { timeout: 600000 });
@@ -10564,8 +10564,8 @@ await group('cast', async (use) => {
     await page.screenshot({ path: path.join(CAST_OUT, 'picker-1450x767.png') });
     await page.locator('.cast-card.on').scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(CAST_OUT, 'picker-1450x767-cards.png') });
-    expect(st.cards === 6 && st.sel === 'Tyrone' && st.imgs.every((w) => w > 0), JSON.stringify(st));
-    return `Tyrone's tone #${before.arms.skin.toString(16)} (${before.arms.presentation}); picker opened on ${st.sel}; turntable LOD ${st.stage.lod}, ${st.stage.tris} tris (${st.stage.ms} ms)`;
+    expect(st.cards === 6 && st.sel === 'Jordy' && st.imgs.every((w) => w > 0), JSON.stringify(st));
+    return `Jordy's tone #${before.arms.skin.toString(16)} (${before.arms.presentation}); picker opened on ${st.sel}; turntable LOD ${st.stage.lod}, ${st.stage.tris} tris (${st.stage.ms} ms)`;
   });
   const ability0 = await game(page, () => window.__game.abilityId);
   await check('cast: the picker saves the choice and a reload restores it', async () => {
@@ -10745,7 +10745,7 @@ async function crowdFrame(page, file) {
   return cam;
 }
 await group('cast-venues', async (use) => {
-  const { page } = await use({ size: [1280, 720], settings: { time: 'sunset', character: 'marcus-bell' } });
+  const { page } = await use({ size: [1280, 720], settings: { time: 'sunset', character: 'marcus-bell', v: 9 } });   // v 9: a pick, not the old default (settings.ts)
   await drive(page, 'Free Drive');
   // (owner, 2026-12-01: "all the npcs should be our character selection": the six and the pack's two)
   const base = new Set([...(await game(page, () => window.__castInfo())).cast.filter((c) => c.unlock === 'base').map((c) => c.id), 'chad']);

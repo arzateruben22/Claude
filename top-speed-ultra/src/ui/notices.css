@@ -71,3 +71,27 @@
    above the drive controls instead, clear of the card, the drift plate and the item and Jump keys */
 .app[data-hud="pp"]:has(.radio-card) .notices[data-place="drive"] { top: auto;
   bottom: calc(var(--ctl-b, 14px) + var(--nh-gas-h, 96px) + 10px + var(--nh-key, 62px) + 10px); }
+
+/* In a drive every notice is a small quiet chip (owner, 2026-12-21, on the reward card in the middle of the windscreen
+   at 287 mph: "These pops up need to be less distracting when driving"; then on the Heat 3 alert card: "way too common
+   and way too distracting"): one plain line, no label, no glow, no close button (a tap still dismisses it), a little
+   see-through. An alert is the same chip with its red edge. */
+.notices[data-place="drive"] .notice { min-height: 0; grid-template-columns: minmax(0, 1fr); padding: 5px 12px; opacity: 0.86; }
+.notices[data-place="drive"] .notice::before { transform: none; border-width: 1px; border-radius: 8px; box-shadow: none;
+  background: linear-gradient(rgba(16, 22, 32, 0.78), rgba(16, 22, 32, 0.78)) padding-box, linear-gradient(var(--n-edge), var(--n-edge)) border-box; }
+.notices[data-place="drive"] .notice .notice-text { gap: 1px; }
+.notices[data-place="drive"] .notice .notice-text::before { display: none; }
+.notices[data-place="drive"] .notice .notice-text b { font: 600 12px/1.25 var(--f-ui); }
+.notices[data-place="drive"] .notice .notice-detail { font-size: 11px; line-height: 1.25; }
+/* (not drawn, still there for the keyboard: Escape with focus on it dismisses) */
+.notices[data-place="drive"] .notice .notice-x { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.notices[data-place="drive"] .notice .notice-x:focus-visible { position: static; width: 28px; height: 28px; opacity: 1; }
+.notices[data-place="drive"] .notice[data-count]::after { position: static; grid-column: 1; font-size: 10px; }
+/* and on a phone it leaves the windscreen for the first-drive hint's place beside the instruments, unless the route's
+   plates or the radio card are there */
+/* an upright phone: low, over the cabin just above the drive controls (where the radio-open rule already puts it), so
+   nothing is drawn over the road or the instruments */
+.app[data-hud="pp"] .notices[data-place="drive"]:has(.notice) { top: auto;
+  bottom: calc(var(--ctl-b, 14px) + var(--nh-gas-h, 96px) + 10px + var(--nh-key, 62px) + 10px); }
+.app[data-hud="pl"]:not(:has(.hud-road, .hud-dest)) .notices[data-place="drive"]:has(.notice) {
+  top: calc(var(--sa-t) + 12px); left: 50%; right: auto; transform: translateX(-50%); width: clamp(200px, calc(100vw - var(--sa-l) - var(--sa-r) - 540px), 300px); }

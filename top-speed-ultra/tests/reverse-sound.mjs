@@ -8,10 +8,11 @@ const {outputFiles} = await build({stdin:{resolveDir:process.cwd(),contents:`exp
   write:false,bundle:true,format:'esm',platform:'node'});
 const {engineVoice} = await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'));
 
-// the forward voice as it was before the change (AudioEngine.update, v77)
+// the forward voice as it was before the reverse change (AudioEngine.update, v77), at the owner's quieter
+// throttle level of 2026-12-21 ("make the acceleration less loud": load's share 0.42 -> 0.24)
 const before = (s) => {
   const load = Math.min(1, Math.max(0, s.throttle));
-  return {f: (s.rpm / 60) * 4, filterHz: 380 + s.rpm * 0.32 + load * 3600, gain: 0.18 + load * 0.42 + (s.rpm / 8000) * 0.18, chop: s.limiter,
+  return {f: (s.rpm / 60) * 4, filterHz: 380 + s.rpm * 0.32 + load * 3600, gain: 0.18 + load * 0.24 + (s.rpm / 8000) * 0.18, chop: s.limiter,
     turbo: load * Math.min(1, Math.max(0, (s.rpm - 2500) / 4000)) * 0.012};
 };
 

@@ -16296,3 +16296,28 @@ Merged `claude/sunday-list-2-2026-12-21` (head 241031721; Opus build, review, on
   `claude/anaheim-neon3-2026-12-21`, brief to be `owner-refs/briefs/anaheim-neon-pass3-2026-12-21.md`; Fable reviews the
   pictures only) and the Tempesta cases (run `wf_9e7d425a-7a1`, worktree `.claude/worktrees/tempesta`, local branch
   `claude/tempesta-cases-2026-12-21`; Fable reviews the rule change).
+
+## 2026-12-21 ~11:02 AM PT: v89 live (quiet pop-ups in a drive, Jordy default, softer acceleration, no Online switch on Pursuit)
+
+Owner feedback on v88 the same morning (DECISIONS ~8:45, ~9:22, ~9:25, ~9:45 AM). Done by the session directly.
+- Pop-ups in a drive: every notice is a small one-line chip (no label, glow or close button; an alert keeps a red
+  edge); on an upright phone it sits low over the cabin above the drive controls, off the road and the instruments
+  (frame `tests/out/notices-390x844.png`: [12,592,366,40]). Rewards and tips are rationed to one per 20 s in a drive and
+  dropped when stale (10 s) (`src/ui/notices.ts` quiet, `QUIET_GAP_MS`); the ration starts afresh on a full clear. The
+  radio's station line is a `result` (the answer to a press, never rationed).
+- Default character Jordy (`mateo-reyes`) instead of Tyrone; SETTINGS_V 9 moves a save still on the old default once
+  (`src/game/settings.ts`, `src/onfoot/lot57/driver.ts`); `npm run store:sync` for the server's copy of the version.
+- Engine under throttle quieter: load's share of the engine gain 0.42 -> 0.24, intake 0.22 -> 0.12
+  (`src/game/audio/AudioEngine.ts`).
+- The Offline | Online switch shows for Free Drive only (`src/ui/App.tsx`).
+- `src/net/filter.ts`: two regexes now use \u escapes. With the characters typed in, a page without a charset (the
+  artifact file opened from disk, as `tests/vv-title.mjs` does) read them as a syntax error, which stopped every
+  on-demand chunk and left the V&V start at 8 %. The hosted links serve UTF-8 and were not affected.
+- Checks: tsc clean; build, both walking pages, V&V build. `tests/notices.mjs` 32 of 32 (3 new); `tests/reverse-sound.mjs`
+  4/4. Regression: run 1 `boot,phone,cast,store` 96/100 and run 2 `boot,phone,modes` 95/98, every failure from this
+  change (tests expecting settings version 8; the ration counting the drive's own first tip; the station line rationed;
+  the hidden close button) and fixed; run 3 `--check='notices|saved settings migrate|no page errors'` 6/6; run 4 after
+  the last CSS move `--check='notices|no page errors|safe areas'` 5/5. `tests/transitions.mjs` PASS (run 1);
+  `tests/vv-title.mjs` all passed (runs 1 to 3). NOT re-run as whole groups on the final build: boot, phone, cast,
+  modes, store (only the named checks); nothing on a real iPhone.
+- Links: main `1797879703-ab04` (seq 88), V&V `1797879706-733e` (seq 39).

@@ -26,7 +26,8 @@ export function engineVoice(s: Pick<AudioState, 'rpm' | 'throttle' | 'limiter'>,
     f, rpm, load,
     glide: 0.012 + r * 0.05,                                      // the pitch's time constant (s): softer in reverse
     filterHz: bright + (Math.min(bright, 260 + rpm * 0.16 + load * 500) - bright) * r,
-    gain: (0.18 + load * 0.42 + (rpm / 8000) * 0.18) * (1 - r * 0.35),
+    // (owner, 2026-12-21: "make the acceleration less loud": the throttle's share of the level 0.42 -> 0.24, the intake's 0.22 -> 0.12)
+    gain: (0.18 + load * 0.24 + (rpm / 8000) * 0.18) * (1 - r * 0.35),
     chop: s.limiter && r < 0.5,                                   // the limiter's on-off bounce
     turbo: load * clamp((rpm - 2500) / 4000, 0, 1) * 0.012 * (1 - r),
     pops: r < 0.5,
@@ -256,7 +257,7 @@ export class AudioEngine {
     if (ev.chop) { this.limT += dt; gain *= Math.floor(this.limT * 22) % 2 ? 0.25 : 1; }
     this.eng.gain.setTargetAtTime(gain, t, 0.015);
     this.intake.frequency.setTargetAtTime(f * 2.6, t, k);
-    this.intakeGain.gain.setTargetAtTime(0.05 + load * 0.22, t, k);
+    this.intakeGain.gain.setTargetAtTime(0.05 + load * 0.12, t, k);
     this.turbo.frequency.setTargetAtTime(1800 + ev.rpm * 0.55, t, 0.08);
     this.turboGain.gain.setTargetAtTime(ev.turbo, t, 0.1);
     this.cabin.frequency.setTargetAtTime(s.cockpit ? 4200 : 9000, t, 0.2);

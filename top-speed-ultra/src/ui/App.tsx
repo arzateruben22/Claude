@@ -456,6 +456,8 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   }, [loadingOn]);
 
   const inMenu = screen === 'menu' && !directTitle && !busy && !error;
+  // in a drive the queue rations rewards and tips (notices.ts quiet)
+  useEffect(() => { notices.quiet = !inMenu; }, [notices, inMenu]);
   // The graphics check: on this device's first run it starts on its own on the menu (about 5 s, Skip on its card); Settings
   // runs it again. Run on its own it only measures: the preset stays (Retro Low for a new player, owner 2026-11-16) and
   // the pick is saved for the governor and Settings' hint. Asked for from Settings, the player asked for its pick
@@ -828,13 +830,14 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         </div>
         {/* the connection, one switch under both modes (owner, 2026-12-09). Offline is the game; Online is the live-servers
             work, not built in either mode, so it says so and cannot be picked (multiplayer is roadmap only) */}
-        <div className="mp-net">
+        {/* (owner, 2026-12-21: off for Pursuit, a solo scored run; "Leave it on for the free drive", whose online is next) */}
+        {!pursuitOn && <div className="mp-net">
           <div className="net" role="group" aria-label={`${pursuitOn ? 'Pursuit' : 'Free Drive'} connection`}>
             <button type="button" aria-pressed="true">Offline</button>
             {SHOW_COMING_SOON && <button type="button" className="soon" aria-pressed="false" aria-disabled="true" title={`${FREE_DRIVE_ONLINE.label}: ${FREE_DRIVE_ONLINE.note}`} onClick={() => toast(`Online ${pursuitOn ? 'Pursuit' : 'Free Drive'}: ${FREE_DRIVE_ONLINE.note}`)}>Online</button>}
             {SHOW_COMING_SOON && <small>Online: {FREE_DRIVE_ONLINE.note}</small>}
           </div>
-        </div>
+        </div>}
         {/* Free Drive runs light traffic with no picker (owner, 2026-11-24); Pursuit says what its run is */}
         {pursuitOn && <div className="mp-brief mode-line" id="mode-line">{DIFFICULTY[tile as Difficulty].line}</div>}
       </section>
