@@ -56,7 +56,9 @@ try {
         if (!link) throw Error('No Claudina Court');
         g.placeCar(link.path(),7,0,0);
         g.stream(300);
-        g.fastForward(.25);
+        // The fixture starts at Harbor, outside this district's traffic bubble.
+        // Let at least two 0.85 s seed windows pass at the new position.
+        g.fastForward(1.8);
         g.stream(300);
       },q);
     }
@@ -98,12 +100,12 @@ try {
           while(o.frames<n+3) await new Promise(requestAnimationFrame);
           const data=walk ? o.render() : {calls:o.stats.calls,triangles:o.stats.tris};
           const memory=window.__gpuMem.snap();
-          return {...data,gpu:memory.total,peak:memory.peak,parked:walk?o.parkedList().count:o.traffic.cars.length};
+          return {...data,gpu:memory.total,peak:memory.peak,...(walk?{parked:o.parkedList().count}:{traffic:o.traffic.cars.length})};
         },walk);
         const name=[walk?'walk':'drive',q,time,width].join('-');
         await page.screenshot({path:resolve(dir,name+'.jpg'),type:'jpeg',quality:80,timeout:1200000});
         console.log(name,JSON.stringify(capture));
-        assert.ok(capture.calls>0 && capture.triangles>0 && capture.parked>0);
+        assert.ok(capture.calls>0 && capture.triangles>0 && (walk ? capture.parked : capture.traffic)>0);
         assert.deepEqual(errors,[]);
       }
     }
