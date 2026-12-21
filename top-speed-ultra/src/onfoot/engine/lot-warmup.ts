@@ -93,7 +93,7 @@ export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
         compileVenue(renderer, scene, camera, casterStandIns(scene, depth));
         return;
       }
-      // (2026-12-21) Once more over the whole scene, for what joined it after the build's own compile. At Lot 57
+      // (2026-12-20) Once more over the whole scene, for what joined it after the build's own compile. At Lot 57
       // the path dots are made after it (an instanced, fogged basic material, used nowhere else), and their
       // program linked inside the first walking frame: a 66 to 100 ms wait there at HD 375 on the suite's software
       // GPU (tests/_park-trace.mjs), because reading the link back waits for every draw sent before it. Programs
@@ -126,7 +126,7 @@ export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
   };
 }
 
-// (2026-12-21) The maps a view is about to draw, uploaded before its first draw call instead of between them. three
+// (2026-12-20) The maps a view is about to draw, uploaded before its first draw call instead of between them. three
 // uploads a map when the first object using it is drawn, so on the first walking frame the uploads sat between draws
 // whose pipelines the GPU process was still building. Chrome sends pixels through a ring buffer and, when it is full,
 // waits for the GPU process to reach the oldest block, that is to finish every draw sent before it. At Vega &

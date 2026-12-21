@@ -357,5 +357,9 @@ void main() {
     r.setRenderTarget(prev);
     r.render(this.quad as unknown as THREE.Object3D, this.cam);
   }
+  /** (2026-12-20) the pass's own program, compiled ahead against the screen it draws to (lot-warmup.ts runs it while
+   *  parked): it linked inside the first walking frame on Low, a 55 ms wait there at Vega & Vinnie's on the suite's
+   *  software GPU (tests/_park-trace.mjs --quality=low --style=retro). Nothing is drawn. */
+  warm() { const r = this.renderer, prev = r.getRenderTarget(); try { r.setRenderTarget(null); r.compile(this.quad as unknown as THREE.Object3D, this.cam); } finally { r.setRenderTarget(prev); } }
   dispose() { this.rt.depthTexture?.dispose(); this.rt.dispose(); this.mat.dispose(); this.quad.geometry.dispose(); }
 }

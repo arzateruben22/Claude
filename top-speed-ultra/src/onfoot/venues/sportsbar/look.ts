@@ -511,6 +511,8 @@ export class BarLook {
   }
   /** Low draws through the Retro pass (the page's render() asks) */
   get retroOn() { return this.retro !== null; }
+  /** Low, while parked: the Retro pass's program ahead of the first walking frame (RetroPass.warm) */
+  warmRetro() { this.retro?.warm(); }
   /** how the I-5's streams are drawn at this mode (engine/streets.ts's update) */
   get streamLook(): StreamLook { return PIPE[this.quality].streams; }
   /** the wordmark after dark: a warm cream at every mode (Low a little brighter: its pass flattens light), so the
@@ -551,7 +553,7 @@ export class BarLook {
     try { r.setRenderTarget(pixel); this.pmrem = new THREE.PMREMGenerator(r); this.pmrem.compileCubemapShader(); }
     finally { r.setRenderTarget(prev); pixel.dispose(); }
   }
-  /** (2026-12-21) while parked outside: the room-cube variant of the seven cube-lit materials' programs. Until the
+  /** (2026-12-20) while parked outside: the room-cube variant of the seven cube-lit materials' programs. Until the
    *  first bake lands they draw with the sky's filtered map, and a program is keyed on its filtered map's height
    *  (the texel size is a define). Ultra's 256 cube filters to the sky's height, so one program served both; HD's 128
    *  does not, and the frame the staged bake landed on linked seven programs: 460 ms of a 515 ms frame at HD 375 on

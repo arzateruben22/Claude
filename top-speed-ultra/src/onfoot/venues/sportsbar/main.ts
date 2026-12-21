@@ -977,11 +977,26 @@ async function main() {
   let crew: ReturnType<typeof offerCrew> | undefined;
   embed?.onDispose(() => crew?.dispose());
   let warmup: ReturnType<typeof warmLot> | null = null;
+  // While parked outside, one a tick after the frame's own passes (lot-warmup.ts): the reflection filter and the room
+  // cube's program variants (HD and Ultra), the flare, the Retro pass (Low), then the lot's people.
+  // (2026-12-20) The lot's people were built one a frame from the first walking frame on, and your avatar got its fill
+  // and rim there, a new program key. On Low, where the crowd is cards and no other body has that program, two
+  // programs linked inside the first walking frame: with the Retro pass's own, 105 ms of a 208 ms frame at Low 375 on
+  // the suite's software GPU (tests/_park-trace.mjs --quality=low --style=retro). Now the bodies are built one a
+  // parked tick, the avatar's materials get what its first frame gives them, and one compile over the scene follows.
+  let folkTicks = 0;
+  const folkAhead = () => {
+    if (!lotFolk.ready && folkTicks++ < 60) { lotFolk.update(0, player.x, player.z); ahead.unshift(folkAhead); return; }
+    const p = person;
+    if (p) for (const n of ['lod0', 'lod1', 'lod2']) { const m = p.group.getObjectByName(n) as THREE.Mesh | undefined; if (m) withFillRim(m.material as THREE.Material, avFill); }
+    compileVenue(renderer, scene, camera);
+  };
+  const ahead: (() => void)[] = [() => barLook.warmBake(), () => barLook.warmCube(), () => { if (!barLook.retroOn) env.compileFlare(); }, () => barLook.warmRetro(), folkAhead];
   const frame = (now: number) => {
     if (embed?.dead) return;
     requestAnimationFrame(frame);
     if (embed?.crossing && !embed.crossing.canDrawLot()) {
-      warmup ??= warmLot(renderer, scene, camera, mats, () => (barLook.retroOn ? null : composer), [() => barLook.warmBake(), () => barLook.warmCube(), () => { if (!barLook.retroOn) env.compileFlare(); }]);
+      warmup ??= warmLot(renderer, scene, camera, mats, () => (barLook.retroOn ? null : composer), ahead);
       warmup.step(embed.crossing.held ? 8 : 4);   // (parked and still: a larger slice; the head turn keeps 4 ms)
       lastT = now;
       return;

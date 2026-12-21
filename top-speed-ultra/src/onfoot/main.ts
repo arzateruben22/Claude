@@ -788,11 +788,12 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   let warmup: ReturnType<typeof warmLot> | null = null;
   const postChain = () => look.composer;   // (frame() has its own `look`: the stick's)
   const flareAhead = () => { if (postChain()) env.compileFlare(); };
+  const retroAhead = () => look.warmRetro();
   const frame = (now: number) => {
     if (embed?.dead) return;
     requestAnimationFrame(frame);
     if (embed?.crossing && !embed.crossing.canDrawLot()) {
-      warmup ??= warmLot(renderer, scene, camera, mats, postChain, [flareAhead]);
+      warmup ??= warmLot(renderer, scene, camera, mats, postChain, [flareAhead, retroAhead]);
       warmup.step(embed.crossing.held ? 8 : 4);   // (parked and still: a larger slice; the head turn keeps 4 ms)
       lastT = now;
       return;
