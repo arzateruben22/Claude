@@ -16185,3 +16185,45 @@ into `claude/pursuit-one` (bb9735d94).
   regression boot,pursuit,venues,phone 109/109; transitions PASS; anaheim-neon PASS; vv-title all passed. Headless only.
   Not run on this build: anaheim-park (known raw display gap), modes, store, the full suite.
 - Main link 1797850564-e5d5 (seq 86); V&V direct 1797850567-2fe1 (seq 38).
+
+## 2026-12-21 ~6:20 AM PT · Sunday list items 4 (pop-ups) and 7 (mode-card banners) (branch claude/sunday-list-2-2026-12-21, local)
+
+From `claude/pursuit-one` 0f3ee8a36 (v87). Not pushed, not merged, not live.
+
+**Item 4, pop-ups.** Inventory `control/ui/popups-2026-12-21/INVENTORY.md`: 42 entries (transient groups A1-A7 with 84
+call sites: 61 `ev.toast` and 9 `say` in Game.ts, 3 in mileRun.ts, 11 in App.tsx; banners B 6, cards C 8, panels and
+modals D 13, unlock/reward screens E 8); 11 triggered by `shoot-inventory.mjs` with before/after frames at 390 x 844 and
+1440 x 900 (JPEG). Found on the base: a burst of five kept the last two and dropped the alert; a menu notice drew under
+the menu. Now one queue, `src/ui/notices.ts`: one notice at a time; priority alert > result (purchase, unlock, photo,
+copy/share) > reward > info, first in first out within a level; 5 waiting at most (the lowest and newest dropped);
+duplicates collapse (×N); a higher one waiting cuts the current one short. `Notices.tsx`/`notices.css`: the menu's card
+(slanted glass, 10 px corners, 2 px edge by priority, its caps label and italic title type, no new colours), placed
+below the speed/map and heat rail on a phone (portrait and landscape, safe areas), above the menu, an `aria-live`
+region (alerts `role="alert"`), Escape or a tap dismisses, focus goes back, reduced motion fades only. Case odds,
+price and guarantee disclosures are untouched (not notices).
+
+**Item 7, banners.** `control/gfx/banners-2026-12-21/` (README): `capture.mjs` takes real frames (Ultra, HD, night):
+the OC Hypercar at the Harbor/Katella plaza, Vega & Vinnie's front, the Diamond Boulevard crowd from its walking page,
+and a Pursuit run on Anaheim's streets with units spawned behind the Rossini GT; `compose.py` makes one 840 x 350 WebP
+per card (slanted dividers only); `proof.mjs` takes the menu frames and measures the labels. Cards 181 x 104 at 390 x 844,
+335 x 120 at 1440 x 900. WebPs 31,618 + 24,842 = 56,460 bytes; single file 14,902,865 (after item 4) -> 14,979,523
+(+76,658); 14,897,557 before the branch (+81,966 for both items). Label contrast against the brightest pixel behind it:
+6.19:1 or better at 390 x 844, 6.83:1 or better at 1440 x 900 (all eight, `contrast.json`).
+
+Checks (one browser at a time; the `node tests/` count was 0 before each):
+- `npx tsc --noEmit -p .` clean; `npm run build` ok (14,979,523 bytes).
+- `node --experimental-strip-types tests/notices.mjs`: 15 of 15 passed.
+- `node tests/regression.mjs --only=boot,phone,store` (05:48 to ~06:14 PT): **87/88**. New phone checks PASS ("notices: a
+  burst of five ... 390 x 844: max 1 at once over 33 samples, critical > result > reward > reward > tip; long notice at
+  [12,263,366,79] clear of 5 controls; 844 x 390: max 1 at once over 32 samples, critical > result > reward > reward >
+  tip; long notice at [192,156,460,62] clear of 5 controls (88.2 s)"; "notices: with reduced motion ... reduce:
+  notice-fade (no transform), role alert; no-preference: notice-in (slides), role alert; Escape and a tap dismiss; on
+  the menu it is on top (84.8 s)"). FAIL "catalog: the two files agree with each other, the code and the server copy:
+  Server settings-version.ts differs. Run npm run store:sync and review the server diff." Not from this branch:
+  `git diff 0f3ee8a36 -- src/game/settings.ts server src/store tools` is empty; the base's 2a27e629c raised
+  SETTINGS_V to 8 and the server copy still says 7. Not fixed here (store/server files out of this task's scope).
+- `node tests/transitions.mjs dist/top-speed-ultra.html`: PASS (Low retro 375).
+- `node tests/phone-budget.mjs dist/top-speed-ultra.html`: exit 0; menu GPU (model) 102 MB, peak 115.2; Pursuit 95.5 MB,
+  peak 130; JS heap 99.9 / 177.6 MB; no page errors.
+- Not run: modes, venues, the full suite, anaheim-park. The venues group reads `.toast` text right after parking; a
+  notice queued behind another could change that timing (not checked).
