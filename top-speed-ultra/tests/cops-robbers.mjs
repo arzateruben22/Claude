@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const { outputFiles } = await build({
-  stdin: { contents: "export * from './src/game/copsRobbers'; export { StreetGraph } from './src/game/anaheim/StreetGraph'; export { LocalTraffic } from './src/game/anaheim/LocalTraffic'; export { TagBot, walk, BOT } from './src/game/anaheim/TagBot'; export { CITY_STARTS } from './src/game/settings'; export { LOT_START } from './src/onfoot/lot57/coords'; export { isVenueRoad, LOT57_ROAD, BAR_ROAD } from './src/game/venue-names'; export { rng } from './src/game/util'", loader: 'ts', resolveDir: process.cwd() },
+  stdin: { contents: "export * from './src/game/copsRobbers'; export { StreetGraph } from './src/game/anaheim/StreetGraph'; export { LocalTraffic } from './src/game/anaheim/LocalTraffic'; export { TagBot, walk, BOT } from './src/game/anaheim/TagBot'; export { CITY_STARTS } from './src/game/settings'; export { LOT_START } from './src/onfoot/lot57/coords'; export { isVenueRoad, LOT57_ROAD, BAR_ROAD } from './src/game/venue-names'; export { rng } from './src/game/util'; export { COURTS } from './src/game/anaheim/LotSurface'", loader: 'ts', resolveDir: process.cwd() },
   define: { 'import.meta.env': '{}' }, format: 'esm', platform: 'node', bundle: true, write: false,
   plugins: [{ name: 'raw', setup(b) { b.onLoad({ filter: /drive\.json$/ }, async ({ path }) => ({ contents: await readFile(path, 'utf8'), loader: 'text' })); } }],
 });
@@ -146,11 +146,14 @@ test('formats: money and clock', () => {
 const graph = new StreetGraph();
 const local = new LocalTraffic(graph);
 const pt = CITY_STARTS.find((s) => s.label === 'Anaheim: Platinum Triangle');
-const arena = { x: (pt.x + LOT_START.x) / 2, z: (pt.z + LOT_START.z) / 2, r: TAG.RING };
+const arena = { ...M.ARENA, r: TAG.RING };
 const endOf = (p) => ({ x: p.xs[p.n - 1], z: p.zs[p.n - 1] });
 
-test('the arena holds the Platinum Triangle start and the Diamond Boulevard lot', () => {
+test('the arena holds the Platinum Triangle start, the round\'s start and the whole Diamond Boulevard lot', () => {
   assert.ok(Math.hypot(pt.x - arena.x, pt.z - arena.z) < arena.r - 80);
+  assert.ok(Math.hypot(M.ARENA_START.x - arena.x, M.ARENA_START.z - arena.z) < arena.r - 200);
+  const lot = M.COURTS.find((c) => c.road === LOT57_ROAD);
+  for (const [x, z] of lot.ring) assert.ok(Math.hypot(x - arena.x, z - arena.z) < arena.r - 40, `lot corner ${x},${z} at ${Math.hypot(x - arena.x, z - arena.z).toFixed(0)} m`);
   assert.ok(Math.hypot(LOT_START.x - arena.x, LOT_START.z - arena.z) < arena.r - 80);
 });
 

@@ -52,6 +52,8 @@ export class LocalTraffic {
   private nextDecision = 0;
   turns = 0;
   density = 0;
+  /** (tests/cops-robbers-play.mjs: its stand-in for the player may turn round at a junction, as a player can) */
+  uTurns = false;
   private readonly shuttles:Shuttles;
   private readonly drives:Driveways;
   constructor(private readonly graph:StreetGraph) {
@@ -65,10 +67,10 @@ export class LocalTraffic {
     const h = path.heading(path.len);
     const choices = [];
     for (const edge of this.graph.nodes.get(node) ?? []) {
-      if (edge === street || isVenueRoad(edge.label) || (edge.from !== node && !edge.twoWay)) continue;
+      if ((edge === street && !(this.uTurns && edge.twoWay)) || isVenueRoad(edge.label) || (edge.from !== node && !edge.twoWay)) continue;
       const p = edge.path(edge.from !== node), turn = p.heading(0)-h;
       const angle = Math.atan2(Math.sin(turn),Math.cos(turn));
-      if (Math.abs(angle) > 2.2) continue; // no U-turn through opposing traffic
+      if (Math.abs(angle) > 2.2 && !this.uTurns) continue; // no U-turn through opposing traffic
       const radius = Math.abs(angle)>0.3 ? 7.8 : 3.2;
       choices.push({ path:p, street:edge, lane:inLane(edge), begin:path.len-Math.min(radius,path.len*0.35), end:Math.min(radius,p.len*0.35), angle });
     }
@@ -120,13 +122,43 @@ export class LocalTraffic {
   // that drives into the player rather than queueing behind (the computer Cop must be able to touch your bumper).
   private readonly choosers = new WeakMap<TrafficCar,(choices:Choice[])=>Choice|undefined>();
   chaser?: TrafficCar;
+  /** the one car that goes round queued traffic (Cops & Robbers' computer car, in either role) */
+  passer?: TrafficCar;
+  private passT = 0;
+  /** the passer may go through a red (the computer Robber with the Cop within 20 m: a getaway) */
+  runReds = false;
   /** a round over: no chase target, no chaser (the seeding's free-roam rules come back) */
-  release() { this.target = undefined; this.chaser = undefined; }
+  release() { this.target = undefined; this.chaser = this.passer = undefined; this.runReds = false; }
   /** choose `c`'s turns with `fn` (null: back to the ordinary rule); replans the next junction unless committed */
   steerBy(c:TrafficCar, fn:((choices:Choice[])=>Choice|undefined)|null) {
     if (fn) this.choosers.set(c,fn); else this.choosers.delete(c);
     const driver=this.drivers.get(c);
     if (!driver || (!driver.crossing && c.path.len-c.s > 8)) this.plan(c,driver?.street ?? this.graph.links[Math.floor((-c.path.id-1)/2)]);
+  }
+  /** Cops & Robbers' computer Cop: the street chase's intercept search toward `to.path`, and where that finds no way
+   * within its 64 states, the way whose end (two links on) is nearest the player, so it never wanders off */
+  hunt(c:TrafficCar, to:{x:number; z:number; path?:Path}) {
+    this.steerBy(c, (choices) => {
+      if (choices.length < 2) return choices[0];
+      if (to.path) {
+        const queue = choices.map(turn=>({turn,first:turn})), seen = new Set<Path>();
+        for (let i=0; i<queue.length && i<64; i++) {
+          const {turn,first} = queue[i];
+          if (turn.path === to.path) return first;
+          if (seen.has(turn.path)) continue;
+          seen.add(turn.path);
+          for (const next of this.turnsFrom(turn.path,turn.street)) if (!seen.has(next.path)) queue.push({turn:next,first});
+        }
+      }
+      let best = choices[0], top = Infinity;
+      for (const q of choices) {
+        const e=endOf(q.path);
+        let d = Math.hypot(e.x-to.x,e.z-to.z);
+        for (const n of this.turnsFrom(q.path,q.street)) { const f=endOf(n.path); d = Math.min(d, Math.hypot(f.x-to.x,f.z-to.z)); }
+        if (d < top) { top = d; best = q; }
+      }
+      return best;
+    });
   }
   /** the computer Robber: at each junction the way that ends furthest from `from` two links on, inside the arena, with
    * a small pull to the cash drop and some noise (so it is not predictable); straight while `from.straight` > 0 */
@@ -135,15 +167,22 @@ export class LocalTraffic {
     if (!choices.length) return undefined;
     if (from.straight > 0 && Math.abs(choices[0].angle) < 0.35) { from.straight--; return choices[0]; }
     const {ring} = from;
+    // a road that leaves the arena anywhere along it costs the bag (copsRobbers.ts: 3 s out hands it over)
+    const out = (p:Path) => { for (let i=0;i<p.n;i+=3) if (Math.hypot(p.xs[i]-ring.x,p.zs[i]-ring.z) > ring.r-15) return true;
+      const e=endOf(p); return Math.hypot(e.x-ring.x,e.z-ring.z) > ring.r-15; };
     const value = (p:Path) => {
       const e=endOf(p), d=Math.hypot(e.x-from.x,e.z-from.z);
-      return d - (Math.hypot(e.x-ring.x,e.z-ring.z) > ring.r ? 600 : 0);
+      return d - (out(p) ? 600 : 0);
+    };
+    // the best that can be reached two junctions on (a long road with no side street can still lead out)
+    const reach = (q:Choice, depth:number):number => {
+      let top = -Infinity;
+      for (const n of this.turnsFrom(q.path,q.street)) top = Math.max(top, depth > 1 ? Math.max(value(n.path), reach(n,depth-1)) : value(n.path));
+      return top === -Infinity ? value(q.path) - 150 : top;          // a dead end: only its turnaround back
     };
     let best = choices[0], top = -Infinity;
     for (const q of choices) {
-      let ahead = -Infinity;
-      for (const n of this.turnsFrom(q.path,q.street)) ahead = Math.max(ahead, value(n.path));
-      if (ahead === -Infinity) ahead = value(q.path) - 150;          // a dead end: only its turnaround back
+      const ahead = reach(q,2);
       const e=endOf(q.path);
       const score = 0.5*value(q.path) + 0.5*ahead
         - (from.drop ? 0.2*Math.hypot(e.x-from.drop.x,e.z-from.drop.z) : 0) + 40*noise();
@@ -279,14 +318,15 @@ export class LocalTraffic {
       if (decide) {
         let target = bus && !driver.crossing ? this.shuttles.speed(c) : c.v0;
         const turn = driver.turn;
-        if (turn?.loop && (driver.crossing || left<27)) target=Math.min(target,10);
+        if (turn?.loop && (driver.crossing || left<27)) target=Math.min(target,c === this.passer ? 12 : 10);
         else if (turn && Math.abs(turn.angle)>0.45 && left < 27) {
           c.sig = -Math.sign(turn.angle);
-          target = Math.min(target,6);
+          target = Math.min(target,c === this.passer ? 8.5 : 6);   // (Cops & Robbers' car takes corners a little quicker)
         }
         // 2.5 m between the car centre and its stop line. Once past, clear the box.
         const dist = left - STOP - 2.5;
-        if (!driver.crossing && driver.phaseHeading !== undefined && dist > -0.6 && !canDrive(driver.phaseHeading,time)) {
+        const reds = c === this.passer && this.runReds;   // (Cops & Robbers' getaway car with the Cop on it)
+        if (!driver.crossing && driver.phaseHeading !== undefined && dist > -0.6 && !canDrive(driver.phaseHeading,time) && !reds) {
           target = Math.min(target,Math.sqrt(7*Math.max(0,dist)),Math.max(0,dist*1.7));
         }
         const sn = Math.sin(c.h), cs = Math.cos(c.h);
@@ -315,12 +355,20 @@ export class LocalTraffic {
           // patrol's higher cruise speed. Follow the same signals as local cars.
           if (c.cop) target = Math.min(target,Math.sqrt(9*Math.max(0,gap)));
           target = Math.min(target,Math.max(0,gap*0.82));
+          // Cops & Robbers' car goes round a slow or queued car (into the next lane, the oncoming one if that is all
+          // there is) rather than wait behind it for the round
+          if (o && c === this.passer && gap < 30 && o.v < 4 && !driver.crossing) this.passT = time + 2.5;
         }
         c.acc = clamp((target-c.v)*4,-6.5,2.2);
       }
       c.v = Math.max(0,c.v+c.acc*dt); c.s += c.v*dt; c.spin += c.v*dt/(bus?0.37:0.34);
+      if (c === this.passer && !driver.crossing) {
+        const home = c.path.laneCenter(c.lane), side = c.lane > 0 ? c.lane-1 : c.lane+1;
+        const want = time < this.passT && side < c.path.lanes ? c.path.laneCenter(side) : home;
+        c.pd = c.d; c.d += clamp(want-c.d,-3*dt,3*dt);
+      }
       const line = c.path.len-STOP-2.5;
-      if (!driver.crossing && driver.phaseHeading !== undefined && c.ps <= line && c.s > line && !canDrive(driver.phaseHeading,time)) {
+      if (!driver.crossing && driver.phaseHeading !== undefined && c.ps <= line && c.s > line && !canDrive(driver.phaseHeading,time) && !(c === this.passer && this.runReds)) {
         c.s = line; c.v = 0;
       }
       if (c.s >= (driver.crossing ? c.path.len : far) && !this.transfer(c,driver)) { cars.splice(i,1); continue; }

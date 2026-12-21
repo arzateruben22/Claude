@@ -6,6 +6,11 @@
 
 import { LOT57_ROAD, isVenueRoad } from './venue-names';
 
+/** the arena: a 500 m ring (TAG.RING) between the Platinum Triangle start and Diamond Boulevard's lot, so the start
+ * streets, East Katella Avenue's stretch and the whole lot (its far corner 448 m out) are inside. The menu card's round
+ * starts on South State College Boulevard, 200 m north of the Platinum Triangle start, 243 m from the centre. */
+export const ARENA = { x: -5250, z: -8690 };
+export const ARENA_START = { x: -5480, z: -8780, h: Math.PI };
 export const TAG = {
   ROUND: 90,          // s, one round
   RATE: 10,           // $ a second for the Robber while moving
@@ -103,8 +108,10 @@ export class TagRules {
       // out of bounds: 3 s outside the ring or on a venue road that hands over moves the bag without the bonus
       this.out = this.inRing(r.x, r.z) ? 0 : this.out + dt;
       this.lot = r.venue ? this.lot + dt : 0;
-      if (this.out >= TAG.OUT_S || this.lot >= TAG.OUT_S) {
-        const why = this.out >= TAG.OUT_S ? 'ring' : 'lot', to = this.cop;
+      // (only to a Cop nearer the middle: two drivers outside the ring would pass the bag back and forth)
+      const nearer = Math.hypot(c.x - this.ring.x, c.z - this.ring.z) < Math.hypot(r.x - this.ring.x, r.z - this.ring.z);
+      if ((this.out >= TAG.OUT_S && nearer) || (this.lot >= TAG.OUT_S && !c.venue)) {
+        const why = this.lot >= TAG.OUT_S && !c.venue ? 'lot' : 'ring', to = this.cop;
         this.swap(to);
         this.event(ev, { kind: 'handover', to, why });
       }

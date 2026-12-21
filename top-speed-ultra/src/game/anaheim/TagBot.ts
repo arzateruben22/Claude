@@ -9,7 +9,7 @@
 import { isVenueRoad } from '../venue-names';
 import type { PlayerView, TrafficCar } from '../traffic/Traffic';
 import type { Path } from '../world/Path';
-import { clamp } from '../util';
+import { clamp, rng } from '../util';
 import type { FleeFrom, LocalTraffic } from './LocalTraffic';
 import type { Link, StreetGraph } from './StreetGraph';
 import { travelLane } from './Turnaround';
@@ -23,11 +23,15 @@ export const BOT = {
   START_HOLD: 3,       // s the Cop waits at the start of a round
   SWAP_HOLD: 1.5,      // s a new Cop waits after a swap
   APART_M: 150, APART_S: 6,
+  COP_APART_M: 110, COP_APART_S: 4,   // (tuning: the Cop re-enters sooner than the brief's 150 m / 6 s)
   STUCK_S: 4,
-  COP_BASE: 16, COP_CAP: 26,
-  ROBBER_MIN: 17, ROBBER_MAX: 21,
-  BEHIND: [60, 85, 110] as readonly number[],
-  AHEAD: [120, 150, 180] as readonly number[],
+  COP_BASE: 19, COP_CAP: 28,
+  CLOSE_FROM: 25, CLOSE_K: 0.15, CLOSE_MAX: 7,   // the catch-up: +0.15 m/s a metre past 25 m behind, at most +7
+  LUNGE_M: 60, LUNGE_V: 5,   // the last 60 m: your speed + 5 m/s
+  ROBBER_MIN: 11, ROBBER_MAX: 21, ROBBER_WAIT: 6, RUN_RED_M: 20,
+  BEHIND: [55, 70, 90, 120] as readonly number[],
+  LOST_S: 3,           // s the Cop has been driving away from you (a missed turn: no U-turns on the street graph)
+  AHEAD: [90, 120, 150] as readonly number[],
   START_AHEAD: [70, 90, 110] as readonly number[],
 };
 
@@ -40,7 +44,7 @@ const turn = (a: number, b: number) => Math.cos(a - b);
 function before(g: StreetGraph, p: Path) {
   const l = linkOf(g, p); if (!l) return null;
   const node = startNode(l, p);
-  let best: Path | null = null, top = 0.3;
+  let best: Path | null = null, top = -0.2;
   for (const e of g.nodes.get(node) ?? []) {
     if (e === l || isVenueRoad(e.label) || e.departure) continue;
     const q = e.to === node ? e.path(false) : e.twoWay && e.from === node ? e.path(true) : null;
@@ -54,7 +58,7 @@ function before(g: StreetGraph, p: Path) {
 function after(g: StreetGraph, p: Path) {
   const l = linkOf(g, p); if (!l) return null;
   const node = endNode(l, p);
-  let best: Path | null = null, top = 0.3;
+  let best: Path | null = null, top = -0.2;
   for (const e of g.nodes.get(node) ?? []) {
     if (e === l || isVenueRoad(e.label) || e.departure) continue;
     const q = e.from === node ? e.path(false) : e.twoWay && e.to === node ? e.path(true) : null;
@@ -81,9 +85,13 @@ export class TagBot {
   unit?: TrafficCar;
   role: Role;
   hold: number;
-  apart = 0; stuck = 0; reentries = 0;
+  apart = 0; stuck = 0; lost = 0; reentries = 0;
+  /** why it re-entered (the fun check and the suite read these) */
+  readonly why = { apart: 0, stuck: 0, lost: 0, culled: 0 };
   /** what the Robber runs from (mutated each tick; LocalTraffic.flee reads it at each junction) */
   readonly from: FleeFrom;
+  /** what the Cop hunts: the player's road and position (mutated each tick) */
+  readonly to: { x: number; z: number; path?: Path } = { x: 0, z: 0 };
   private mercyUsed = false;
   private lastX = 0; private lastZ = 0;
   constructor(readonly city: Streets, readonly fleet: Fleet, role: Role, ring: { x: number; z: number; r: number }) {
@@ -97,14 +105,15 @@ export class TagBot {
     if (role === this.role) return;
     this.role = role;
     this.hold = role === 'cop' ? BOT.SWAP_HOLD : 0;
-    if (this.unit) this.apply(this.unit, true);
+    if (this.unit) this.apply(this.unit);
   }
 
-  private apply(c: TrafficCar, replan: boolean) {
+  private apply(c: TrafficCar) {
     const local = this.city.traffic;
     c.lightsOff = this.role === 'robber';
+    local.passer = c;
     if (this.role === 'robber') { if (local.chaser === c) local.chaser = undefined; local.flee(c, this.from); }
-    else { local.chaser = c; if (replan) local.steerBy(c, null); }
+    else { local.chaser = c; local.hunt(c, this.to); }
   }
 
   private spot(view: PlayerView, start: boolean) {
@@ -119,23 +128,42 @@ export class TagBot {
       if (!link || isVenueRoad(link.label)) continue;
       const lane = travelLane(link), pt = w.path.at(w.s, w.path.laneCenter(lane));
       // out of sight behind you (the Cop), and in the arena (the Robber would lose the bag outside it)
-      if (dir < 0 && (pt.x - view.x) * fx + (pt.z - view.z) * fz > -50) continue;
+      // (behind the view plane: 50 m back, or anywhere behind you once round a corner 60 m off)
+      const along = (pt.x - view.x) * fx + (pt.z - view.z) * fz;
+      if (dir < 0 && along > -50 && !(along < 0 && Math.hypot(pt.x - view.x, pt.z - view.z) > 60)) continue;
       if (dir > 0 && Math.hypot(pt.x - ring.x, pt.z - ring.z) > ring.r - 20) continue;
       if (fleet.cars.some((c) => Math.hypot(pt.x - c.x, pt.z - c.z) < 22)) continue;
       if (fleet.addPatrol(w.path, w.s, lane, this.role === 'cop' ? Math.min(Math.max(0, view.v), 14) : 12)) return fleet.cops[fleet.cops.length - 1];
     }
+    // nowhere on your own way (a dead end, a road out of the arena): any street in the arena 90-200 m from you that
+    // you cannot see (behind you, or round the block)
+    for (let k = 0; k < 40; k++) {
+      const link = g.links[Math.floor(this.random() * g.links.length)];
+      if (!link || link.departure || isVenueRoad(link.label)) continue;
+      const p = link.path(link.twoWay && this.random() > 0.5);
+      if (p.len < 40) continue;
+      const s = p.len * (0.3 + 0.4 * this.random()), lane = travelLane(link), pt = p.at(s, p.laneCenter(lane));
+      const d = Math.hypot(pt.x - view.x, pt.z - view.z), along = (pt.x - view.x) * fx + (pt.z - view.z) * fz;
+      // (the window widens while nothing works, e.g. with you outside the arena)
+      if (d < 90 || d > 200 + 20 * Math.min(5, this.misses) || Math.hypot(pt.x - ring.x, pt.z - ring.z) > ring.r - 30 || (along > 0 && d < 140)) continue;
+      if (fleet.cars.some((c) => Math.hypot(pt.x - c.x, pt.z - c.z) < 22)) continue;
+      if (fleet.addPatrol(p, s, lane, 12)) return fleet.cops[fleet.cops.length - 1];
+    }
+    this.misses++;
     return undefined;
   }
+  private readonly random = rng(4242);
+  private misses = 0;
 
   /** put the car on the street (the round's start, or a re-entry); false where no spot works this tick */
   enter(view: PlayerView, start = false) {
     this.leave();
     const c = this.spot(view, start);
     if (!c) return false;
-    this.unit = c; this.apart = this.stuck = 0; this.lastX = c.x; this.lastZ = c.z;
+    this.unit = c; this.apart = this.stuck = this.lost = this.misses = 0; this.lastX = c.x; this.lastZ = c.z;
     if (!start) this.reentries++;
-    this.apply(c, false);
-    if (this.role === 'cop') this.city.traffic.pursue(c, view.path);
+    this.to.x = view.x; this.to.z = view.z; this.to.path = view.path;
+    this.apply(c);
     return true;
   }
 
@@ -150,37 +178,59 @@ export class TagBot {
     if (k >= 0) (this.fleet.cops as TrafficCar[]).splice(k, 1);
     this.city.traffic.steerBy(c, null);
     if (this.city.traffic.chaser === c) this.city.traffic.chaser = undefined;
+    if (this.city.traffic.passer === c) this.city.traffic.passer = undefined;
   }
 
   /** one tick: `lead` is the player's cash minus the bot's; `drop` the cash drop; `mercy` the player has gone 25 s
    * without the bag */
   step(dt: number, view: PlayerView, lead: number, drop: { x: number; z: number } | null, mercy: boolean) {
     // the street traffic culls every car beyond 330 m, the patrol included
-    if (this.unit && !this.fleet.cars.includes(this.unit)) { this.unit = undefined; }
+    if (this.unit && !this.fleet.cars.includes(this.unit)) { this.unit = undefined; this.why.culled++; }
     if (!this.unit) { this.enter(view); return; }
     const c = this.unit;
     this.hold = Math.max(0, this.hold - dt);
     const dx = c.x - view.x, dz = c.z - view.z, dist = Math.hypot(dx, dz);
     const fx = Math.sin(view.psi), fz = Math.cos(view.psi), ahead = dx * fx + dz * fz;
     // far apart for 6 s, or stuck for 4 s out of view: re-enter out of sight
-    this.apart = dist > BOT.APART_M ? this.apart + dt : 0;
+    // (a Robber far from a player who is standing still waits instead: see ROBBER_WAIT)
+    const cop = this.role === 'cop';
+    this.apart = dist > (cop ? BOT.COP_APART_M : BOT.APART_M) && (cop || Math.abs(view.v) > 3) ? this.apart + dt : 0;
     const moved = Math.hypot(c.x - this.lastX, c.z - this.lastZ);
     this.lastX = c.x; this.lastZ = c.z;
     const inView = ahead > 0 && dist < 90;
     this.stuck = this.hold <= 0 && moved < 0.5 * dt && !inView && dist > 30 ? this.stuck + dt : 0;
-    if (this.apart >= BOT.APART_S || this.stuck >= BOT.STUCK_S) { this.enter(view); return; }
+    // a Cop going the wrong way (you are behind it, out of its reach) for 3 s re-enters behind you as well
+    const away = (-dx * Math.sin(c.h) - dz * Math.cos(c.h)) / Math.max(1, dist);
+    this.lost = this.role === 'cop' && this.hold <= 0 && dist > 60 && away < -0.3 && !inView ? this.lost + dt : 0;
+    const apart = this.apart >= (cop ? BOT.COP_APART_S : BOT.APART_S);
+    if (apart || this.stuck >= BOT.STUCK_S || this.lost >= BOT.LOST_S) {
+      this.why[apart ? 'apart' : this.stuck >= BOT.STUCK_S ? 'stuck' : 'lost']++;
+      this.enter(view); return;
+    }
     if (this.role === 'cop') {
       this.city.traffic.chaser = c;
-      this.city.traffic.pursue(c, view.path);
+      const t = this.to;
+      t.x = view.x; t.z = view.z;
+      // a new road for the player: plan the next junction again (LocalTraffic.pursue's rule: not inside the last 8 m)
+      if (t.path !== view.path) { t.path = view.path; this.city.traffic.steerBy(c, null); this.city.traffic.hunt(c, t); }
       const behind = -ahead;
-      c.v0 = this.hold > 0 ? 0 : Math.min(BOT.COP_CAP, BOT.COP_BASE + clamp((behind - 30) * 0.08, 0, 5) + clamp(lead / 100, -2, 3));
+      const pace = BOT.COP_BASE + clamp((behind - BOT.CLOSE_FROM) * BOT.CLOSE_K, 0, BOT.CLOSE_MAX) + clamp(lead / 100, -2, 3);
+      // the last 40 m: a lunge, a few m/s over your own speed, so a close chase ends in a touch rather than a tail
+      const lunge = dist < BOT.LUNGE_M ? Math.max(0, view.v) + BOT.LUNGE_V : 0;
+      c.v0 = this.hold > 0 ? 0 : Math.min(BOT.COP_CAP, Math.max(pace, lunge));
+      // lights and siren: the Cop goes through a red once it is moving (tuning, 2026-12-21: a Cop that waited at
+      // every red could not catch a player who does not; the cross traffic is not stopped for it)
+      this.city.traffic.runReds = this.hold <= 0;
     } else {
       const f = this.from;
       f.x = view.x; f.z = view.z; f.drop = drop;
       if (mercy && !this.mercyUsed) { this.mercyUsed = true; f.straight = 2; }
       if (!mercy) this.mercyUsed = false;
-      // the reverse rubber band: full pace with you close, easing off when it is well clear
-      c.v0 = BOT.ROBBER_MIN + (BOT.ROBBER_MAX - BOT.ROBBER_MIN) * clamp((120 - dist) / 80, 0, 1);
+      // the reverse rubber band: full pace with you close, easing off when it is well clear, and hardly moving once it
+      // is out past 150 m (it waits for you rather than running out of the street traffic's reach)
+      c.v0 = dist > BOT.APART_M ? BOT.ROBBER_WAIT : BOT.ROBBER_MIN + (BOT.ROBBER_MAX - BOT.ROBBER_MIN) * clamp((110 - dist) / 70, 0, 1);
+      // a getaway: with the Cop right on it, it goes through a red
+      this.city.traffic.runReds = dist < BOT.RUN_RED_M;
     }
   }
 }
