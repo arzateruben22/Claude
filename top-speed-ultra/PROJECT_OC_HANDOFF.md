@@ -127,9 +127,9 @@ resets Sun Dec 20, 2 PM PT (Fable's too).
 
 ## One drive, no loading screens · owner 2026-12-16 ~2:06 PM PT · audit done, Codex prompt sent to the owner
 
-### Codex checkpoint · December 16, 2026 · 5:09 PM PT
+### Codex update · December 20, 2026 · 9:16 PM PT
 
-Review #53 routes, #54 lots, #55 venues and #56 journeys together. #46 is already merged. At the owner’s usage cutoff both Ultra runs had completed Diamond Boulevard and parked at Vega & Vinnie’s. Check `tests/out/r8/logs/play-{park,trans}-ultra{,-wide}` in this workspace. If unavailable, repeat the two Ultra widths using `control/gfx/drive-lots/README.md` and add the remaining strips. Preserve the 250 ms check. All four completed Low/High parking runs exceeded it on SwiftShader. Profile the renderer handoff on an actual phone before claiming smoothness. Keep the remaining unmapped returns, renderer lifetime and competitive-mode transitions on the design queue. CA-22 now uses road continuations without adding invented map data.
+The December 16 Ultra runs finished after the original usage checkpoint. Both widths completed both venues with zero holds, repeats and visible covers. The 250 ms timing assertion still failed on SwiftShader. All six navigation runs passed. The complete matrix and reproduction commands are in `control/gfx/drive-lots/README.md`. The current tests record both JavaScript time and synchronous sample time. Neither is subtracted from the display gap. Use `owner-refs/briefs/iphone-test.md` for the device check. Keep the unmapped returns and competitive-mode transitions in the design queue.
 
 Rule in CLAUDE.md. Audit `control/reviews/one-drive-audit-2026-12-16.md` (workflow `wf_18fa4642-119`): 17 places still
 stop the drive. 12 go to Codex in one prompt (below); 4 need design (Fable queue "one drive: the hard four"); round 8
