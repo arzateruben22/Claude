@@ -5,12 +5,19 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
-## State at 2026-12-21 ~7:35 AM PT (read this first)
+## State at 2026-12-21 ~8:30 AM PT (read this first)
 
-- **Pop-ups and banners: review and repair done** on local branch `claude/sunday-list-2-2026-12-21` (PROGRESS
-  2026-12-21 ~7:35 AM PT). Both must-fixes and should-fixes 3-8 fixed; the Free Drive picture recomposed for 390.
-  Open: the Pursuit banner needs a new capture (a lit black-and-white unit; the current frame has road slabs and
-  floating shards); the V&V sign in the Free Drive picture; desktop Escape; the catalog server copy (base). Not pushed.
+- Live: v88 on the main link (pop-ups in one queue, mode-card pictures). Branch `claude/pursuit-one`.
+- Running, both on Opus: neon pass 3 (run `wf_bc557a3b-9fb`, local branch `claude/anaheim-neon3-2026-12-21`, owner
+  2026-12-21 "Yes closer to my reference"; Fable reviews pictures only) and the Tempesta cases, the owner's middle route
+  (run `wf_9e7d425a-7a1`, local branch `claude/tempesta-cases-2026-12-21`; Fable reviews the rule change). When each
+  ends: read the report, look at the frames, merge, QC, update both links, log.
+- After neon pass 3: reshoot the Free Drive and Pursuit mode-card pictures (`control/gfx/banners-2026-12-21/`; the
+  Pursuit one is weak).
+- ChatGPT: the owner has a prompt for the house and the V&V lot; the five `claude/house-*-2026-12-16` branches are
+  pushed for it. Merge its PRs when the owner says it is done.
+- Owner answers still open: steering feel above 80 mph since v83; Heat 5 at the 150 mph floor; music vs engine volume.
+- Rule: the rest of the list runs on Opus; Fable only for reviews (owner, 2026-12-20).
 
 ## State at 2026-12-21 ~6:20 AM PT
 

@@ -16276,3 +16276,23 @@ Checks (one browser at a time; the `node tests/` count was 0 before each):
 Left open: the Pursuit banner (needs a new capture: a lit black-and-white unit, no road slabs or floating shards); the
 Vega & Vinnie's sign in the Free Drive picture (the lamp's light column, "Vega" just outside the 390 view); Escape on
 desktop still pauses rather than dismissing a notice that does not have focus; the catalog server copy.
+
+## 2026-12-21 ~8:27 AM PT: v88 live (pop-ups in one queue and style; mode-card pictures)
+
+Merged `claude/sunday-list-2-2026-12-21` (head 241031721; Opus build, review, one repair) into `claude/pursuit-one`, plus
+`npm run store:sync` (the server copy of the settings version was still 7; now 8, which clears the `catalog` check).
+- Pop-ups: one queue (`src/ui/notices.ts`, `Notices.tsx`, `notices.css`), one at a time, alert > result > reward > tip,
+  in the menu's style, clear of the drive controls, held while the store sheet is open. Inventory of 42 kinds in
+  `control/ui/popups-2026-12-21/INVENTORY.md`.
+- Mode cards: Free Drive and Pursuit pictures composed from real captures (`control/gfx/banners-2026-12-21/`).
+  Session's read of the frames: the Free Drive picture is acceptable but small and dark on a phone; the Pursuit picture
+  is weak (dark, no lit unit; the reviewer gave it 3/10). Both to be reshot after neon pass 3.
+- Checks on the merged build: tsc clean; build and both walking pages ok; `tests/notices.mjs` 29 of 29;
+  regression `--only=boot,phone,store` 88/88; `tests/transitions.mjs` PASS. `tests/vv-title.mjs` crashed once inside the
+  chained run and was still running on a loaded machine when the main link was updated (result below when it lands).
+  Not run: venues on the merged build (24/24 on the branch), anaheim-park, modes, the full suite, a real iPhone.
+- Main link version `1797870418-31f5` (seq 87).
+- Started ~8:05 AM PT, both on Opus: neon pass 3 (run `wf_bc557a3b-9fb`, worktree `.claude/worktrees/neon3`, local branch
+  `claude/anaheim-neon3-2026-12-21`, brief to be `owner-refs/briefs/anaheim-neon-pass3-2026-12-21.md`; Fable reviews the
+  pictures only) and the Tempesta cases (run `wf_9e7d425a-7a1`, worktree `.claude/worktrees/tempesta`, local branch
+  `claude/tempesta-cases-2026-12-21`; Fable reviews the rule change).
