@@ -1601,6 +1601,11 @@ Session recommended removing the dead switch from both modes; the owner: "Leave 
 ### 2026-12-21 ~11:00 AM PT: ChatGPT finished the house and the V&V lot; next prompt asked for
 Owner: "ChatGPT finished its recent task - analyze and asses the next prompt to give it". Open PRs: #57 `codex/orangewood` (the house as "Orangewood Studio", +4,022 lines, 136 files) and #58 `codex/vv-lot` (+507). Both report the get-out timing gate failing with script time up to 1,153 ms (limit 250 ms; our v84 had it at 60-190 ms), and #58 reports Ultra walking GPU memory at 375.6 MiB at phone DPR 3 (same before and after). Not merged yet: integrate and check after v89. Next prompt given to the owner: fix those two faults on its own PRs, then Online Free Drive groundwork in test mode (owner ~9:45 AM: "planning on working on that and getting it done asap"), kept "coming soon" until a server is connected.
 
+### 2026-12-21 ~12:10 PM PT: Tempesta cases, sign-in accepted; under-18 gems question
+
+- On "in a live build, cases need a free account, so a guest can't reach the Tempesta": the owner's words, "1.) accep that". Decision: accepted. No guest path is built.
+- On under-18s not being able to spend gems on cases: "2.) explain better cause how do little kid games still have gem options like clash royale etc". Not a decision yet; the session explained that 18+ for paid cases is our own rule (2026-12-16), not Apple's, and offered options. Open until the owner picks.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
