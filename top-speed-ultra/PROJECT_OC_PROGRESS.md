@@ -15934,3 +15934,29 @@ frames" above and in HANDOFF) into `claude/pursuit-one` (2cd07d311). Two conflic
   test fix, c83d25132); `codex/drive-lots` has new work (8129c63ea: staged venue shaders, Park at walking speed) that
   conflicts with our own hand-off fixes in nine files. Not merged yet.
 - Main link 1797839158-5143 (seq 83); V&V direct 1797839161-d051 (seq 35). Headless only.
+
+## 2026-12-21 ~1:35 AM PT · the phone group's three failures: one real cluster fault, two knock-on timeouts (branch claude/chatgpt-followup-2026-12-21, local)
+
+On v84 (6dda33026) `regression --only=phone` failed "cluster: ... no redraw while nothing changes" (oc-hyper 93,61 -> 93,62)
+and both Go to checks (240 s timeouts), also on 6b1995c9b. Cause, with a probe (phone context, Free Drive, OC Hypercar, Go
+To set, 2.5 s of real driving, then a pause and every frame's draw counts for 2 s):
+
+- **The fault (game):** the OC Hypercar's console screen (`car-dash.ts` hyperConsole) took its speed-trace sample by the wall
+  clock: a sample left due when the game paused (the car had moved since the last one) was taken up to a second into the
+  pause. Probe on v84: the console redrew at 1608 ms / frame 8 and 1585 ms / frame 8 into the pause in 2 of 3 runs, trip
+  frozen (0.04115 / 0.04115 mi), nothing else changing. The phone build ran about 10 frames in 2 s (frame 3 at ~470 ms,
+  frame 9 at ~1.8 s), so the check's frame 3 to 9 window caught it. On faster frames the window is shorter than the delay,
+  which is why it passed before and on quiet reruns; the neon pass's heavier frames are the likely reason it now fails
+  every time (inferred from the diffs: neither physics merge touches the cluster, pause or HUD; not measured on an older build).
+- **The two Go to timeouts were knock-on, not a Go to fault:** the failing check threw between `setPaused(true)` and
+  `setPaused(false)`, so the drive stayed paused. Paused, the pause screen replaces the top bar (probe: `.tbar` absent,
+  `.panel.paused` shown), and `openGoTo` waited 240 s for `.tbar .tbtn.menu`; the next check then waited for the Go to grid.
+  Unpaused, the Pause button is there: 44 x 44 at (234, 10), enabled, visible, topmost at its centre.
+
+Fix: the console samples only while the trip moves between two looks (`src/preview/car-dash.ts` hyperConsole); while
+paused the cockpit looks at every display each frame instead of taking turns (`src/preview/cockpit.ts` update, `held`;
+`PlayerCar.updateCockpit` passes it), and a pause sends the HUD on the next frame (`Game.setPaused`), so the pause's own
+last changes are drawn on its first frames and nothing after. Test: the cluster check now resumes the drive in a
+`finally` (its assertion unchanged), so a failure there no longer cascades. Probe on the fix, 4 runs: draws change only on
+frame 1 of the pause (or not at all). tsc clean; build ok. `regression --only=phone` **41/41** (01:14 to 01:29 PT; started
+after 40 minutes of waiting for the machine, with other builders' tests still running).
