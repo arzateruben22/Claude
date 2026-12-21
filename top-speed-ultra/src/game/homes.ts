@@ -4,6 +4,8 @@
 // from: the nearest real exit to it (Game.nearestExit). The interior style names the walk-in room it gets.
 // Positions are a neighbourhood's middle (lat, lon), projected like the road data (Game: LAT0 33.72, LON0 -117.83).
 import { slotsFor } from './cars';
+import { LOT57_NAME } from './venue-names';
+import { HOUSE_NAME } from '../onfoot/venues/house/def';
 
 export type HomeStyle = 'studio' | 'craftsman' | 'loft' | 'bungalow' | 'modern' | 'ranch' | 'retreat' | 'penthouse' | 'clifftop';
 export interface Home {
@@ -15,8 +17,8 @@ export interface Home {
 }
 
 export const HOMES: Home[] = [
-  { id: 'orangewood', name: 'Orangewood Studio', area: 'Anaheim', style: 'studio', lat: 33.794, lon: -117.879, price: 8000, level: 1, slots: 1,
-    blurb: 'A one-room studio over a tyre shop, two blocks from Diamond Boulevard. The 57 is at the end of the street.' },
+  { id: 'orangewood', name: HOUSE_NAME, area: 'Anaheim', style: 'studio', lat: 33.79556, lon: -117.88366, price: 8000, level: 1, slots: 1,
+    blurb: `Above the tyre shop on South Dupont Drive, a block from ${LOT57_NAME}. Find the studio in Go to.` },
   { id: 'old-towne', name: 'Old Towne Craftsman', area: 'Orange', style: 'craftsman', lat: 33.787, lon: -117.853, price: 22000, level: 3, slots: 1,
     blurb: 'A 1920s craftsman with a deep porch and a detached garage, off the Plaza. The 55 and the 22 are minutes away.' },
   { id: 'legacy', name: 'Legacy Loft', area: 'Tustin', style: 'loft', lat: 33.705, lon: -117.826, price: 32000, level: 4, slots: 1,

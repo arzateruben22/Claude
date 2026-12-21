@@ -9515,11 +9515,11 @@ await group('venues', async (use) => {
     } finally { await map.getByRole('button',{name:'Back',exact:true}).click(); }
   });
   await drive(page, 'Free Drive');
-  await check('venues: Diamond Boulevard and Vega & Vinnie\'s are places in the Go to sheet', async () => {
+  await check('venues: both venues and the studio are places in the Go to sheet', async () => {
     await page.getByRole('button', { name: 'Go to', exact: true }).click();
     const places = await page.locator('.grid.places .gcell b').allTextContents();
     await page.getByRole('button', { name: 'Back', exact: true }).click();
-    expect(places.join() === "Diamond Boulevard,Vega & Vinnie's", places.join());
+    expect(places.join() === "Diamond Boulevard,Vega & Vinnie's,Orangewood Studio", places.join());
     return places.join(', ');
   });
   // the rename (2026-11-16): a save, a link or a Go To target naming the bar's old name (or the new one typed with a

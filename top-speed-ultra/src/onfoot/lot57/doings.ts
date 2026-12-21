@@ -20,7 +20,7 @@ import { Items, ItemId, MENUS, Counter, itemName, isDrink, formOf } from './item
 import { Crowd, Group, Npc, holdPose, placeHeld } from './npcs';
 import type { Person } from '../people';
 
-export type ActLabel = 'Pick up' | 'Leave' | 'Stand' | 'Drive' | 'Order' | 'Join' | 'Sit';
+export type ActLabel = 'Studio' | 'Decorate' | 'Pick up' | 'Leave' | 'Stand' | 'Drive' | 'Order' | 'Join' | 'Sit';
 
 const SIGHT = new Set(['wall', 'fence', 'gate', 'glass', 'door', 'building', 'truck', 'tank', 'sign', 'cage', 'generator']);
 /** what you can't act through: walls and the like (thin poles and posts don't count, a tank does) */
@@ -228,6 +228,7 @@ export class Doings {
     if (!label) return null;
     const P = this.c.player;
     switch (label) {
+      case 'Studio': case 'Decorate': return null; // local view handles the walk and the print book
       case 'Pick up': return this.pickUp() ? 'pickup' : null;
       case 'Leave': return this.leave() ? 'leave' : null;
       case 'Stand': if (!P.seat) return null; P.stand(); return 'stand';

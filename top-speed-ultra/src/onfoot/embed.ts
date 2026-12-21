@@ -20,6 +20,7 @@ export interface MountOptions {
   onContextRestored?: (rebuild: () => void) => () => void;
   /** the car you drove there (a game car id) and its paint (a hex colour); else the page reads the game's profile */
   car?: string; paint?: number;
+  houseMiles?: number;
   lotArrival?: import('../game/anaheim/VenueLots').LotArrival;
   quality?: VenueQuality;
   weather?: Exclude<import('../game/env/Environment').Weather, 'changing'>;
@@ -48,6 +49,7 @@ export class Embed {
   dead = false;
   onDrive: (() => void) | null = null;
   paint: number | undefined;
+  houseMiles?: number;
   lotArrival?: MountOptions['lotArrival'];
   weather?: MountOptions['weather'];
   keep?: ReadonlySet<unknown>;
@@ -163,6 +165,7 @@ export function mountPage(host: HTMLElement, o: MountOptions, run: (e: Embed) =>
   e.crossing = o.crossing;
   let present = () => {};
   e.onDrive = o.onDrive ?? null; e.paint = o.paint;
+  e.houseMiles = o.houseMiles;
   e.lotArrival = o.lotArrival; e.weather = o.weather; e.keep = o.keep;
   let restore: (() => void) | null = null;
   if (o.html) {
