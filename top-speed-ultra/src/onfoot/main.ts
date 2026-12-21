@@ -121,6 +121,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   const runs = (() => { try { return localBoard('survival'); } catch { return []; } })();
   const board = { title: 'Pursuit · best runs', rows: runs.slice(0, 6).map((r) => ({ name: r.road || 'Run', value: Math.round(r.score).toLocaleString('en-US') })), empty: 'No runs on this device yet. Go drive.' };
   const mats = makeMats(board);
+  const arrivalMaps: (THREE.Texture | null)[] = [];
   mats.ground.map!.repeat.set(400, 400); mats.ground.normalMap!.repeat.set(400, 400);
   await stage();
   const kit = new Kit();
@@ -811,7 +812,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     if (embed?.dead || embed?.crossing?.resumeAtDoor()) return;
     requestAnimationFrame(frame);
     if (embed?.crossing && !embed.crossing.canDrawLot(now)) {
-      warmup ??= warmLot(renderer, scene, camera, mats, postChain, [flareAhead, retroAhead]);
+      warmup ??= warmLot(renderer, scene, camera, mats, postChain, [flareAhead, retroAhead], arrivalMaps);
       warmup.step(embed.crossing.held ? 8 : 4);   // (parked and still: a larger slice; the head turn keeps 4 ms)
       lastT = now;
       return;
