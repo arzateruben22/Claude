@@ -156,3 +156,32 @@ test('a full tier keeps its Style Credits, adds its print once and never changes
   assert.deepEqual(draw.history.at(-1).grants,[POOL.common[0]]);
   assert.equal(draw.reveal.print,undefined);
 });
+
+test('96 newly sealed cases keep all original outcomes and credits while each matching print arrives once',()=>{
+  // Take minimum rolls, as in the original ledger guarantee run. The owner already has the car.
+  let sealed={...start(),owned:['tempesta'],gems:13500,earned:13500};
+  for(let i=0;i<10;i++)sealed=act(sealed,{type:'cases',count:10});
+  let legacy={...sealed,cases:sealed.cases.map(({prints,...c})=>c)};
+  const random=()=>0;
+  for(let n=1;n<=96;n++){
+    for(const t of TIERS){
+      const row=(s)=>quote(s).rows[TIERS.indexOf(t)];
+      assert.deepEqual(row(sealed).items,row(legacy).items);
+      assert.equal(row(sealed).bp,row(legacy).bp);
+    }
+    sealed=act(sealed,{type:'open'},{random});
+    legacy=act(legacy,{type:'open'},{random});
+    const {print,...core}=sealed.reveal;
+    assert.deepEqual(core,legacy.reveal);
+    assert.equal(sealed.styleCredits,legacy.styleCredits);
+    assert.equal(core.tier,n%24===0?'ultra':n%8===0?'epic':'common');
+    if(n===24)assert.equal(print,'studio_gold');
+    if(n===72||n===96)assert.equal(core.bonus,250);
+    sealed=act(sealed,{type:'dismiss'});
+    legacy=act(legacy,{type:'dismiss'});
+  }
+  const grants=sealed.history.flatMap(e=>e.grants);
+  assert.deepEqual(grants.filter(i=>sets.includes(i)),['studio_steel','studio_violet','studio_gold']);
+  assert.equal(grants.filter(i=>i==='oc_vespera').length,1);
+  assert.equal(sealed.epicMisses+sealed.ultraMisses,0);
+});

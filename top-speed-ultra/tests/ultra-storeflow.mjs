@@ -40,7 +40,10 @@ try{
       assert.equal(await pg.locator('.ur-scroll').evaluate(n=>n.scrollWidth<=n.clientWidth+1),true);
       for(const width of [1440,375]){
         await pg.setViewportSize({width,height:812});
-        const intact=await pg.locator('.ur-odds strong').evaluateAll(items=>items.length===4&&items.every(item=>{
+        // The car now has its own fifth percentage outside the four tier columns.
+        assert.match(await pg.locator('[data-tempesta-chance]').textContent(),/3% on the next case/);
+        assert.match(await pg.locator('[data-tempesta-counter]').textContent(),/Counter 0 \/ 4 · guaranteed by case 4/);
+        const intact=await pg.locator('.ur-odds [data-rank] strong').evaluateAll(items=>items.length===4&&items.every(item=>{
           const r=document.createRange();r.selectNodeContents(item);
           return r.getClientRects().length===1&&item.getBoundingClientRect().right<=item.parentElement.getBoundingClientRect().right+1;
         }));
@@ -52,7 +55,7 @@ try{
       assert.match(oddsText,/Studio Blue prints · 30%/);
       assert.match(oddsText,/Studio Violet prints · 9%/);
       assert.match(oddsText,/Studio Gold prints · 1%/);
-      assert.match(oddsText,/Aurora 0.5%/);
+      assert.match(oddsText,/Aurora 0\.5%/);
       for(const [id,n,price] of [['steel',24,150],['blue',24,300],['violet',16,675],['gold',8,1500]]){
         await pg.locator('[data-look=studio_'+id+']').click();
         await pg.waitForSelector('.ur-print-set');
@@ -92,6 +95,8 @@ try{
     await click('Cases');await click('Review open · Free');
     assert.equal(await pg.locator('.ur-odds>div').count(),4);await confirm();
     const first=await read();assert.equal(first.cases.length,0);assert.ok(first.reveal.item);
+    assert.ok(first.reveal.print&&first.owned.includes(first.reveal.print));
+    assert.match(await pg.locator('.ur-reveal').textContent(),/Also received Studio (Steel|Blue|Violet|Gold) prints/);
     await click('Continue');await pg.getByRole('button',{name:/^1 case ·/}).click();
     assert.equal(await pg.locator('.ur-odds>div').count(),4);await confirm();
     assert.equal((await read()).gems,350);
