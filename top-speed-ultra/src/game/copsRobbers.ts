@@ -24,8 +24,9 @@ export const TAG = {
   END_BONUS: 50,      // $ to the bag holder at 0:00
   DROP: 150,          // $ for a cash drop
   DROP_M: 6,          // drive through: within this of the drop's centre
+  DROP_NEAR: 80, DROP_FAR: 180,   // m from the Robber a new drop stands (tuning: the brief's 120-250 m gave one drop a round)
   OUT_S: 3,           // s outside the ring (or on a venue road that hands the bag over) before the bag is handed over
-  MERCY_S: 25,        // s without the bag before the computer Robber goes easy
+  MERCY_S: 10,        // s without the bag before the computer Robber goes easy (tuning: the brief said 25)
   CREDITS_WIN: 40, CREDITS_LOSS: 20,
   PAY_MIN_S: 60,      // s of the player's own driving before a round pays credits
   NOTICES: 3,         // at most this many notices a round
@@ -108,8 +109,8 @@ export class TagRules {
       // out of bounds: 3 s outside the ring or on a venue road that hands over moves the bag without the bonus
       this.out = this.inRing(r.x, r.z) ? 0 : this.out + dt;
       this.lot = r.venue ? this.lot + dt : 0;
-      // (only to a Cop nearer the middle: two drivers outside the ring would pass the bag back and forth)
-      const nearer = Math.hypot(c.x - this.ring.x, c.z - this.ring.z) < Math.hypot(r.x - this.ring.x, r.z - this.ring.z);
+      // (only to a Cop inside the ring: two drivers outside it would pass the bag back and forth every 3 s)
+      const nearer = this.inRing(c.x, c.z);
       if ((this.out >= TAG.OUT_S && nearer) || (this.lot >= TAG.OUT_S && !c.venue)) {
         const why = this.lot >= TAG.OUT_S && !c.venue ? 'lot' : 'ring', to = this.cop;
         this.swap(to);

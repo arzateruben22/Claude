@@ -3,7 +3,7 @@
 //
 //   npm run build && npm test             every group
 //   npm test -- --only=modes,survival     some groups (boot, interchanges, survival, modes, abilities,
-//                                         progression, render, phone, nav-hud, launch, store, store-founders, store-live, venues,
+//                                         progression, render, phone, cops-robbers, nav-hud, launch, store, store-founders, store-live, venues,
 //                                         venues-trips, economy, economy-garage, economy-hyper, economy-venue, economy-lot57, economy-phone, perf,
 //                                         cast, cast-seat, cast-seat-phone, cast-venues,
 //                                         cast-pack, cast-pack-seat, cast-pack-seat-phone, cast-pack-venues, scarlatta,
@@ -3121,6 +3121,109 @@ await group('modes', async (use) => {
     await page.waitForSelector('.sheet.home .modes');
     expect(r.menu && g.cards > 0 && g.slots === g.cards, `slots: ${JSON.stringify([r, g])}`);
     return `menu slot present; ${g.slots} of ${g.cards} garage cards have an unlock slot`;
+  });
+});
+
+// Cops & Robbers (2026-12-21, owner-refs/briefs/cops-and-robbers-2026-12-21.md): the menu's third card, a 90 s round of tag
+// for a bag of cash against the computer in Anaheim. The rules themselves are unit-tested (tests/cops-robbers.mjs) and
+// played headless (tests/cops-robbers-play.mjs); these checks drive the built game.
+await group('cops-robbers', async (use) => {
+  const { page } = await use({ size: [1440, 900] });
+  const banned = /online|multiplayer|\brivals\b|\bRaces?\b|Time Trial/i;
+  const menu = async (w, h) => {
+    await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(500);
+    return game(page, () => {
+      // (the layout boxes, before the cards' slant: a slanted card's bounding box reaches over its neighbour's)
+      const R = (e) => { const b = e.getBoundingClientRect(), w = e.offsetWidth, h = e.offsetHeight, cx = (b.left + b.right) / 2, cy = (b.top + b.bottom) / 2; return { l: cx - w / 2, r: cx + w / 2, t: cy - h / 2, b: cy + h / 2 }; };
+      const cells = [...document.querySelectorAll('.modes > .mode-cell, .modes > .tag-cell')].map(R);
+      const radios = [...document.querySelectorAll('.modes [role="radio"]')].map((b) => b.querySelector('.mode-text b')?.textContent);
+      const overlap = cells.some((a, i) => cells.some((c, j) => j > i && a.l < c.r - 2 && c.l < a.r - 2 && a.t < c.b - 2 && c.t < a.b - 2));
+      return { radios, overlap, cells: cells.length, inside: cells.every((c) => c.l >= 0 && c.r <= innerWidth) };
+    });
+  };
+  await check('cops-robbers: the menu has three cards (Free Drive, Pursuit, Cops & Robbers) at 1440 and 375, none overlapping; picked, it says "vs the computer" and nothing of online play', async () => {
+    const wide = await menu(1440, 900), narrow = await menu(375, 812);
+    for (const r of [wide, narrow]) expect(r.radios.join() === 'Free Drive,Pursuit,Cops & Robbers' && !r.overlap && r.inside && r.cells === 3, JSON.stringify(r));
+    await page.locator('.tag-cell > [role="radio"]').click();
+    const r = await game(page, () => ({ checked: document.querySelector('.tag-cell [role="radio"]')?.getAttribute('aria-checked'), others: [...document.querySelectorAll('.mode-cell [aria-checked="true"]')].length,
+      net: document.querySelectorAll('.mp-net').length, go: document.querySelector('.mp-go .go')?.textContent, text: document.querySelector('.overlay.menu')?.innerText ?? '' }));
+    await page.screenshot({ path: path.join(OUT, 'cops-robbers-menu-375.png') });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    expect(r.checked === 'true' && r.others === 0 && r.net === 0 && r.go === 'Start round' && /vs the computer/.test(r.text), JSON.stringify({ ...r, text: undefined }));
+    expect(!banned.test(r.text), `the menu says: ${(/.{0,40}(online|multiplayer|rivals|Races?|Time Trial).{0,40}/i.exec(r.text) ?? [''])[0]}`);
+    return `${wide.radios.join(' / ')} at 1440 and 375; picked: "${r.go}", no connection switch`;
+  });
+  await check('cops-robbers: Start round lands on Anaheim\'s streets with a round on: you hold the bag, the computer\'s Cop has its lights on', async () => {
+    await page.getByRole('button', { name: 'Start round', exact: true }).click();
+    await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar'), null, { timeout: 900000, polling: 500 });
+    await page.evaluate(() => window.__game.skipIntro?.());
+    const r = await game(page, () => { const g = window.__game, s = g.tagState(), u = g.tag?.bot.unit;
+      return { s: s && { role: s.role, swaps: s.swaps, left: s.left, ring: s.ring }, mode: g.mode, city: !!g.city, cop: u ? { cop: !!u.cop, off: !!u.lightsOff, d: Math.round(Math.hypot(u.x - g.phys.x, u.z - g.phys.z)) } : null }; });
+    expect(r.s && r.s.role === 'robber' && r.s.swaps === 0 && r.mode === 'free' && r.city && r.cop?.cop && !r.cop.off, JSON.stringify(r));
+    return `robber first, ring r ${r.s.ring.r} m, the Cop ${r.cop.d} m away, lights on`;
+  });
+  await check('cops-robbers: the computer\'s Cop closes on a player who sits still (20 s)', async () => {
+    const r = await game(page, () => { const g = window.__game, d = []; const s0 = g.tagState();
+      for (let i = 0; i < 20; i++) { g.fastForward(1, { throttle: 0, brake: 1, steer: 0 }); const s = g.tagState(); d.push(s?.rivalAt?.metres ?? -1); if (s?.swaps) break; }
+      return { d0: s0.rivalAt?.metres ?? -1, d, swaps: g.tagState()?.swaps ?? -1 }; });
+    expect(r.swaps >= 1 || Math.min(...r.d.filter((x) => x >= 0)) < r.d0 - 20, JSON.stringify(r));
+    return `from ${r.d0} m: ${r.d.join(', ')} m; swaps ${r.swaps}`;
+  });
+  await check('cops-robbers: a touch moves the bag: the sides swap and the computer\'s car turns its lights off as Robber', async () => {
+    const r = await game(page, () => { const g = window.__game; if (g.tagState().role === 'cop') g.forceTag(); const before = g.tagState().swaps; g.forceTag(); g.fastForward(0.2, { brake: 1 }); const s = g.tagState(), u = g.tag.bot.unit;
+      return { role: s.role, swaps: s.swaps - before, off: !!u?.lightsOff, bot: g.tag.bot.role, notices: g.tagNotices.slice() }; });
+    expect(r.role === 'cop' && r.swaps === 1 && r.off && r.bot === 'robber', JSON.stringify(r));
+    return `you Cop, the computer Robber (lights off)`;
+  });
+  await check('cops-robbers: the computer\'s Robber stays inside the ring for 30 s', async () => {
+    const r = await game(page, () => { const g = window.__game, ring = g.tagState().ring, far = [];
+      for (let i = 0; i < 30; i++) { g.fastForward(1, { brake: 1 }); const u = g.tag?.bot.unit; if (u) far.push(Math.round(Math.hypot(u.x - ring.x, u.z - ring.z))); }
+      return { far, r: ring.r, role: g.tagState()?.role, re: g.tag?.bot.reentries }; });
+    expect(r.far.length >= 25 && Math.max(...r.far) <= r.r + 30, JSON.stringify(r));
+    return `furthest ${Math.max(...r.far)} m of ${r.r} m (re-entries ${r.re})`;
+  });
+  await check('cops-robbers: a full round to the result card pays 40 or 20 credits once after 60 s of driving, and at most 3 notices', async () => {
+    const r = await game(page, () => { const g = window.__game, c0 = g.profile.p.credits; g.tag.manual = 61;
+      for (let i = 0; i < 120 && !g.tagState()?.result; i++) g.fastForward(1, { brake: 1 });
+      const s = g.tagState(), c1 = g.profile.p.credits; g.fastForward(1, { brake: 1 });
+      return { res: s?.result && { win: s.result.win, credits: s.result.credits, you: s.result.you, rival: s.result.rival }, paid: c1 - c0, again: g.profile.p.credits - c1, notices: g.tagNotices.slice() }; });
+    await page.waitForSelector('.tag-result', { timeout: 240000 });
+    const card = await page.locator('.tag-result').innerText();
+    expect(r.res && r.paid === (r.res.win ? 40 : 20) && r.res.credits === r.paid && r.again === 0, JSON.stringify(r));
+    expect(r.notices.length <= 3 && !r.notices.some((n) => banned.test(n)), r.notices.join(' | '));
+    expect(/Again/i.test(card) && /credits/.test(card), card);
+    return `${r.res.win ? 'won' : 'lost'} $${r.res.you} to $${r.res.rival}, +${r.paid} credits once; notices: ${r.notices.join(' | ')}`;
+  });
+  await check('cops-robbers: AGAIN starts the next round from the same spot with no loading screen, the computer holding the bag first', async () => {
+    const before = await game(page, () => ({ x: window.__game.phys.x, z: window.__game.phys.z }));
+    await page.locator('.tag-result').getByRole('button', { name: 'Again' }).click();
+    const r = await game(page, () => { const g = window.__game, s = g.tagState(); return { s: s && { role: s.role, result: !!s.result }, x: g.phys.x, z: g.phys.z, load: !!document.querySelector('.loadbar'), city: !!g.city }; });
+    const moved = Math.hypot(r.x - before.x, r.z - before.z);
+    expect(r.s && !r.s.result && r.s.role === 'cop' && moved < 2 && !r.load && r.city, JSON.stringify({ ...r, moved }));
+    return `moved ${moved.toFixed(2)} m, you start as Cop`;
+  });
+  await check('cops-robbers: a player who sits still as Cop loses; under 60 s of driving pays nothing; the card goes and Free Drive goes on', async () => {
+    const r = await game(page, () => { const g = window.__game, c0 = g.profile.p.credits;
+      for (let i = 0; i < 120 && !g.tagState()?.result; i++) g.fastForward(1, { brake: 1 });
+      const s = g.tagState(); const res = s?.result && { win: s.result.win, credits: s.result.credits, why: s.result.why, you: s.result.you, rival: s.result.rival };
+      g.fastForward(9, { brake: 1 });
+      return { res, paid: g.profile.p.credits - c0, after: g.tagState(), mode: g.mode, city: !!g.city, lights: g.traffic.cars.filter((c) => c.cop).length }; });
+    expect(r.res && !r.res.win && r.res.credits === 0 && /60 s/.test(r.res.why) && r.paid === 0, JSON.stringify(r));
+    expect(r.after === null && r.mode === 'free' && r.city, JSON.stringify(r));
+    return `lost $${r.res.you} to $${r.res.rival}, "${r.res.why}"; back to Free Drive in Anaheim`;
+  });
+  await check('cops-robbers: Auto-drive ends a round unscored; the pause screen offers "Cops & Robbers here" on a street', async () => {
+    const r = await game(page, () => { const g = window.__game; const ok = g.startTag(); const c0 = g.profile.p.credits; g.autoDrive = true; g.fastForward(0.2, {}); const s = g.tagState(); g.autoDrive = false;
+      return { ok, s, paid: g.profile.p.credits - c0, here: g.tagHere }; });
+    expect(r.ok && r.s === null && r.paid === 0, JSON.stringify(r));
+    await game(page, () => window.__game.setPaused(true));
+    await page.waitForSelector('.panel.paused', { timeout: 60000 });
+    const has = await page.locator('.panel.paused [data-tag-here]').count();
+    await page.locator('.panel.paused [data-tag-here]').click();
+    const s = await game(page, () => ({ s: !!window.__game.tagState(), paused: window.__game.paused, load: !!document.querySelector('.loadbar') }));
+    await game(page, () => window.__game.endTag());
+    expect(has === 1 && s.s && !s.paused && !s.load, JSON.stringify({ has, ...s }));
+    return 'Auto-drive: round over, 0 credits; pause → "Cops & Robbers here" starts a round in place';
   });
 });
 

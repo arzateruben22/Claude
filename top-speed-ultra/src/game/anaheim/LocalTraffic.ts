@@ -181,11 +181,13 @@ export class LocalTraffic {
       return top === -Infinity ? value(q.path) - 150 : top;          // a dead end: only its turnaround back
     };
     let best = choices[0], top = -Infinity;
+    // with the Cop well back (over 80 m) it goes for the cash drop; close, it mostly runs
+    const p0 = choices[0].path, pull = Math.hypot(p0.xs[0]-from.x,p0.zs[0]-from.z) > 80 ? 0.9 : 0.2;
     for (const q of choices) {
       const ahead = reach(q,2);
       const e=endOf(q.path);
       const score = 0.5*value(q.path) + 0.5*ahead
-        - (from.drop ? 0.2*Math.hypot(e.x-from.drop.x,e.z-from.drop.z) : 0) + 40*noise();
+        - (from.drop ? pull*Math.hypot(e.x-from.drop.x,e.z-from.drop.z) : 0) + 40*noise();
       if (score > top) { top = score; best = q; }
     }
     return best;
@@ -321,7 +323,7 @@ export class LocalTraffic {
         if (turn?.loop && (driver.crossing || left<27)) target=Math.min(target,c === this.passer ? 12 : 10);
         else if (turn && Math.abs(turn.angle)>0.45 && left < 27) {
           c.sig = -Math.sign(turn.angle);
-          target = Math.min(target,c === this.passer ? 8.5 : 6);   // (Cops & Robbers' car takes corners a little quicker)
+          target = Math.min(target,c === this.chaser ? 11 : c === this.passer ? 8.5 : 6);   // (Cops & Robbers' car takes corners a little quicker, its Cop quicker still)
         }
         // 2.5 m between the car centre and its stop line. Once past, clear the box.
         const dist = left - STOP - 2.5;
@@ -359,12 +361,21 @@ export class LocalTraffic {
           // there is) rather than wait behind it for the round
           if (o && c === this.passer && gap < 30 && o.v < 4 && !driver.crossing) this.passT = time + 2.5;
         }
-        c.acc = clamp((target-c.v)*4,-6.5,2.2);
+        c.acc = clamp((target-c.v)*4,-6.5,c === this.chaser ? 3.6 : 2.2);   // (the computer Cop pulls away from a junction harder)
       }
       c.v = Math.max(0,c.v+c.acc*dt); c.s += c.v*dt; c.spin += c.v*dt/(bus?0.37:0.34);
       if (c === this.passer && !driver.crossing) {
         const home = c.path.laneCenter(c.lane), side = c.lane > 0 ? c.lane-1 : c.lane+1;
-        const want = time < this.passT && side < c.path.lanes ? c.path.laneCenter(side) : home;
+        let want = time < this.passT && side < c.path.lanes ? c.path.laneCenter(side) : home;
+        // the computer Cop close behind the player: it moves across to the player's line to touch them (a car two lanes
+        // over would run alongside at 7 m for ever); never past the outermost lanes of its side
+        if (c === this.chaser && Math.hypot(x-c.x,z-c.z) < 35) {
+          const lo = Math.min(c.path.laneCenter(0),c.path.laneCenter(c.path.lanes-1)), hi = Math.max(c.path.laneCenter(0),c.path.laneCenter(c.path.lanes-1));
+          const a = c.path.at(c.s,lo), b = c.path.at(c.s,hi), ta = Math.hypot(x-a.x,z-a.z), tb = Math.hypot(x-b.x,z-b.z);
+          // (the player's lateral place, from the two edges' distances; clamped to the lanes)
+          const w = Math.hypot(a.x-b.x,a.z-b.z) || 1, f = clamp(0.5 + (ta*ta - tb*tb)/(2*w*w),0,1);
+          want = lo + (hi-lo)*f;
+        }
         c.pd = c.d; c.d += clamp(want-c.d,-3*dt,3*dt);
       }
       const line = c.path.len-STOP-2.5;

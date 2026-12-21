@@ -16,13 +16,24 @@ const kinds = {
   photo: { icon: 'camera', label: 'Photo spot' },
 } as const;
 
-export function ActivityChooser({ game, onStart, onBack }: {
-  game: Game; onStart: (id: string) => void; onBack: () => void;
+export function ActivityChooser({ game, onStart, onTag, onBack }: {
+  game: Game; onStart: (id: string) => void; onTag?: () => void; onBack: () => void;
 }) {
+  // Cops & Robbers: from right here on an Anaheim street, else it lands on the Platinum Triangle's streets
+  const here = game.tagHere;
   return <>
     <h2>Anaheim activities</h2>
     <p className="fine">Pick a route to line up at its start. Follow the green marker and stop at the last one for deliveries and photos.</p>
     <div className="activity-list">
+      {onTag && <button type="button" className="activity-tag" data-activity-tag onClick={onTag}>
+        <Ico name="focus" />
+        <span>
+          <small>Cops &amp; Robbers · vs the computer · 90 s</small>
+          <b>{here ? 'Cops & Robbers here' : 'Cops & Robbers'}</b>
+          <span>Got the bag? Run. No bag? Touch them to steal it.</span>
+        </span>
+        <span className="activity-pay">+40<small>credits</small></span>
+      </button>}
       {ACTIVITY_ROUTES.map((route) => {
         const kind = kinds[route.kind];
         const best = route.kind === 'sprint' ? game.activityBest(route.id) : null;

@@ -26,6 +26,7 @@ import { pursuitResult } from './pursuitResult';
 import './pursuitResult.css';
 import { PhotoMode } from './PhotoMode';
 import { ActivityChooser, ActivityHUD, type ActivityHandle } from './Activities';
+import { TagHud, type TagHandle } from './TagHud';
 import { STREET_CHASES } from '../game/anaheim/StreetChase';
 import { Club, type ClubDrive } from './Club';
 import { raceAlias } from '../game/clubProfile';
@@ -201,6 +202,11 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const game = useRef<Game | null>(null);
   const hud = useRef<HudHandle>(null);
   const activityHud = useRef<ActivityHandle>(null);
+  const tagHud = useRef<TagHandle>(null);
+  // Cops & Robbers (the menu's third card; a Free Drive in Anaheim with a round on): picked here, not saved
+  const [tagPick, setTagPick] = useState(false);
+  const tagPickRef = useRef(false); tagPickRef.current = tagPick;
+  const [tagOn, setTagOn] = useState(false);
   const lastHud = useRef<HudData | null>(null);                        // the latest readouts, for the pause screen
   const mapRef = useRef<HTMLCanvasElement>(null);
   const [screen, setScreen] = useState<Screen>('loading');
@@ -377,7 +383,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     let g: Game;
     try {
       g = new Game(host.current, settings, {
-        hud: (h) => { lastHud.current = h; hud.current?.set(h); activityHud.current?.update(g.activity ?? g.nearbyActivity); setManualOn((m) => (m === !h.auto ? m : !h.auto)); setAutoDrive((a) => (a.offer === h.autoOffer && a.on === h.autoOn ? a : { offer: h.autoOffer, on: h.autoOn }));
+        hud: (h) => { lastHud.current = h; hud.current?.set(h); activityHud.current?.update(g.activity ?? g.nearbyActivity); { const tv = g.tagState(); tagHud.current?.update(tv); setTagOn((o) => (o === !!tv ? o : !!tv)); } setManualOn((m) => (m === !h.auto ? m : !h.auto)); setAutoDrive((a) => (a.offer === h.autoOffer && a.on === h.autoOn ? a : { offer: h.autoOffer, on: h.autoOn }));
           if (game.current?.inAnaheim && !h.dest) setNavTarget(null);
           setStreetUi((v) => { const n = h.streetPrompt; return (!v && !n) || (v && n && v.kind === n.kind && v.label === n.label && v.sub === n.sub) ? v : n; });
           setVenueUi((v) => (v.prompt === h.venuePrompt && v.parked === h.parked && v.note === h.parkedNote ? v : { prompt: h.venuePrompt, parked: h.parked, note: h.parkedNote })); },
@@ -537,14 +543,15 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   },[setPanel]);
   // Restart and Drive again repeat the trip without overwriting the player's saved start or exit.
   const clubTrip = useRef<ClubDrive>();
-  const drive = (t: Tile = tile, club: ClubDrive | undefined = clubTrip.current, activity?: string) => {
-    if (activity) club = undefined;
+  const drive = (t: Tile = tile, club: ClubDrive | undefined = clubTrip.current, activity?: string, tag = false) => {
+    if (activity || tag) club = undefined;
     clubTrip.current = club;
     setMoreOpen(false); if (t !== settingsRef.current.tile) update({ tile: t }); setPanel(null); setResult(null); setNavTarget(null);
     setScreen('playing');
     if (club || activity) game.current?.setErrand(null);
-    void game.current?.start(t === 'free' ? 'free' : 'survival', club?.start ?? settings.start, t === 'free' ? null : t, { intro: true, explicitStart: !!club || !!activity, ghost: club?.ghost, activity });
-    if (activity) return;
+    // (Cops & Robbers lands on the Platinum Triangle's streets, the menu's "start at" landing, then the round starts in the drive)
+    void game.current?.start(t === 'free' || tag ? 'free' : 'survival', tag ? 'Anaheim: Platinum Triangle' : club?.start ?? settings.start, t === 'free' || tag ? null : t, { intro: true, explicitStart: !!club || !!activity || tag, ghost: club?.ghost, activity, tag });
+    if (activity || tag) return;
     // the new HUD on a phone (hud-layout.css): View and Go to left the top bar for the quick menu; say so once
     if (layout !== 'desk') {
       let seen = true;
@@ -564,6 +571,11 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     }
   };
   const startActivity = (id: string) => drive('free', undefined, id);
+  // Cops & Robbers: in place on an Anaheim street (no loading, the drive goes on), else the menu's landing
+  const startTagHere = () => {
+    if (game.current?.startTag()) { setPanel(null); setMoreOpen(false); if (screen === 'paused') resume(); else setScreen('playing'); return; }
+    drive('free', undefined, undefined, true);
+  };
   const resume = () => { setPanel(null); game.current?.setPaused(false); setScreen('playing'); };
   const openFeedback = () => { if (game.current) setReport(formatReport(game.current.report())); setPanel('feedback'); };
   const toMenu = () => { notices.clear(keepAfterDrive); clubTrip.current = undefined; setPanel(null); setResult(null); game.current?.quitToMenu(); setScreen('menu'); };
@@ -584,7 +596,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       if (e.code === 'Escape' && panel) { closeSheet(); e.stopPropagation(); }
       // Enter drives from the menu, unless it is pressing a focused control (that control gets it)
       const t = e.target as HTMLElement | null;
-      if (e.code === 'Enter' && screen === 'menu' && !panel && !(t && t.closest?.('button, a, input, textarea, select, [role="radio"]'))) drive();
+      if (e.code === 'Enter' && screen === 'menu' && !panel && !(t && t.closest?.('button, a, input, textarea, select, [role="radio"]'))) drive(undefined, undefined, undefined, tagPickRef.current);
       // hold Tab while driving for the quick menu (released, the menu picks or cancels)
       if (e.code === 'Tab' && screen === 'playing' && !panel && !e.repeat && !radial) { e.preventDefault(); clearTimeout(holdT.current); holdT.current = window.setTimeout(() => setRadial({ x: innerWidth / 2, y: innerHeight / 2 }), 300); }
     };
@@ -647,7 +659,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const panelView = (): { cls: string; body: ReactNode } | null => {
     switch (panel) {
       case 'activities': return game.current ? {
-        cls: 'wide', body: <ActivityChooser game={game.current} onStart={startActivity} onBack={() => setPanel('start')} />,
+        cls: 'wide', body: <ActivityChooser game={game.current} onStart={startActivity} onTag={startTagHere} onBack={() => setPanel('start')} />,
       } : null;
       case 'start': return {
         cls: 'wide', body: exitRoad ? <>
@@ -779,10 +791,11 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
     if (!step) return;
     e.preventDefault();
-    // the two modes (Free Drive, Pursuit at its last starting heat)
-    const toFree = tile !== 'free';
-    update({ tile: toFree ? 'free' : lastHeat.current });
-    e.currentTarget.querySelectorAll<HTMLElement>(':scope > .mode-cell > [role="radio"]')[toFree ? 0 : 1]?.focus();
+    // the three modes (Free Drive, Pursuit at its last starting heat, Cops & Robbers)
+    const at = tagPick ? 2 : tile === 'free' ? 0 : 1, to = (at + step + 3) % 3;
+    setTagPick(to === 2);
+    update({ tile: to === 1 ? lastHeat.current : 'free' });
+    e.currentTarget.querySelectorAll<HTMLElement>(':scope > :is(.mode-cell, .tag-cell) > [role="radio"]')[to]?.focus();
   };
   const unreadN = game.current ? unreadCount(game.current.profile, levelOf(game.current.profile.p.xp)) : 0;
   // The Race tab in the owner's style of 2026-12-09 (owner-refs/briefs/menu-style-2026-12-09.md, two refs): the route chip
@@ -791,10 +804,10 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   // underlined, two slanted mode cards, one Offline | Online switch under them, and a brushed-metal START RUN or START
   // PURSUIT. The profile (the character) and the settings gear are in the bar. The lines that explain a run stay for
   // screen readers (and on a desktop, the line under the modes).
-  const pursuitOn = tile !== 'free';
+  const pursuitOn = tile !== 'free' && !tagPick;
   const roadLabel = myExit ? exitRoadOf : start.label;
   const home = (
-    <div className="mp-home" data-tile={pursuitOn ? 'pursuit' : 'free'}>
+    <div className="mp-home" data-tile={tagPick ? 'tag' : pursuitOn ? 'pursuit' : 'free'}>
       <button type="button" className="mp-loc" onClick={() => { setExitRoadState(null); roadNow.current = null; setPanel('start'); }} aria-label={`Start on ${myExit ? exitRoadOf + ' ' + myExit.text : start.label}. Change`}>
         <RouteShield road={roadLabel} /><span><b>{roadLabel}</b><small>{myExit ? `${myExit.text} exit` : start.blurb}</small></span><em aria-hidden="true">›</em>
       </button>
@@ -811,14 +824,14 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         <p className="mp-label" id="mp-modes-h">Choose your mode</p>
         <div className="modes two" role="radiogroup" aria-label="Mode" onKeyDown={tileKeys}>
           {(['free', 'pursuit'] as const).map((t, i) => {
-            const on = t === 'free' ? tile === 'free' : tile !== 'free';
+            const on = !tagPick && (t === 'free' ? tile === 'free' : tile !== 'free');
             return (
             <div key={t} className={'mode-cell has-pic' + (on ? ' on' : '') + (t === 'free' ? ' free' : ' pursuit')} data-tile={t}>
               {/* the card's picture (decoration; the label says what it is): night Anaheim from the game itself */}
               <span className="mode-pic" aria-hidden="true"><img alt="" width={840} height={350} decoding="async"
                 src={t === 'free' ? bannerFree : bannerPursuit} /></span>
               <button type="button" className="mode" role="radio" aria-checked={on} tabIndex={on ? 0 : -1} aria-describedby={t === 'free' ? 'run-brief' : 'mode-line'}
-                onClick={() => update({ tile: t === 'free' ? 'free' : lastHeat.current })}>
+                onClick={() => { setTagPick(false); update({ tile: t === 'free' ? 'free' : lastHeat.current }); }}>
                 {t === 'free' ? <TileIcon id="free" /> : <BadgeIcon />}
                 <span className="mode-text"><i>{String(i + 1).padStart(2, '0')}</i><b>{t === 'free' ? 'Free Drive' : 'Pursuit'}</b>
                   <span>{t === 'free' ? `Best drift ${dbest > 0 ? dbest.toLocaleString('en-US') : '—'}` : 'Escape the cops'}</span></span>
@@ -829,11 +842,24 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
             </div>
             );
           })}
+          {/* the third mode (2026-12-21): Cops & Robbers, a 90 s round of tag for a bag of cash against the computer in
+              Anaheim. Its own wide card under the two (a .tag-cell, so the two modes' cards keep their own rules) */}
+          <div className={'tag-cell' + (tagPick ? ' on' : '')} data-tile="tag">
+            <button type="button" className="mode" role="radio" aria-checked={tagPick} tabIndex={tagPick ? 0 : -1} aria-describedby="tag-line"
+              onClick={() => { setTagPick(true); if (tile !== 'free') update({ tile: 'free' }); }}>
+              <svg className="tag-ico" viewBox="0 0 24 24" width="34" height="34" aria-hidden="true">
+                <path d="M8 3h8l-2.2 4h-3.6zM9.5 8h5c3.2 2.4 5.5 6 5.5 9.2 0 2.6-2 3.8-4.5 3.8h-7C6 21 4 19.8 4 17.2 4 14 6.3 10.4 9.5 8z" fill="currentColor" />
+                <path d="M12 11v7M14 12.4c-.6-.6-1.3-.8-2-.8-1.2 0-2 .6-2 1.5 0 2 4 1 4 3 0 .9-.8 1.5-2 1.5-.8 0-1.6-.3-2.1-.9" stroke="#0b0f1a" strokeWidth="1.5" fill="none" />
+              </svg>
+              <span className="mode-text"><i>03</i><b>Cops &amp; Robbers</b><span>Got the bag? Run. No bag? Touch them to steal it.</span></span>
+              <span className="tag-sub">vs the computer · 90 s</span>
+            </button>
+          </div>
         </div>
         {/* the connection, one switch under both modes (owner, 2026-12-09). Offline is the game; Online is the live-servers
             work, not built in either mode, so it says so and cannot be picked (multiplayer is roadmap only) */}
         {/* (owner, 2026-12-21: off for Pursuit, a solo scored run; "Leave it on for the free drive", whose online is next) */}
-        {!pursuitOn && <div className="mp-net">
+        {!pursuitOn && !tagPick && <div className="mp-net">
           <div className="net" role="group" aria-label={`${pursuitOn ? 'Pursuit' : 'Free Drive'} connection`}>
             <button type="button" aria-pressed="true">Offline</button>
             {SHOW_COMING_SOON && <button type="button" className="soon" aria-pressed="false" aria-disabled="true" title={`${FREE_DRIVE_ONLINE.label}: ${FREE_DRIVE_ONLINE.note}`} onClick={() => toast(`Online ${pursuitOn ? 'Pursuit' : 'Free Drive'}: ${FREE_DRIVE_ONLINE.note}`)}>Online</button>}
@@ -842,9 +868,10 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         </div>}
         {/* Free Drive runs light traffic with no picker (owner, 2026-11-24); Pursuit says what its run is */}
         {pursuitOn && <div className="mp-brief mode-line" id="mode-line">{DIFFICULTY[tile as Difficulty].line}</div>}
+        {tagPick && <div className="mp-brief mode-line" id="tag-line">Anaheim's Platinum Triangle. The Robber banks cash while moving; the Cop steals the bag with a touch. Most cash at 0:00 wins.</div>}
       </section>
       <div className="mp-go">
-        <button type="button" className={'btn primary go' + (pursuitOn ? ' pursuit' : '')} onClick={() => drive()}><span>{pursuitOn ? 'Start pursuit' : 'Start run'}</span></button>
+        <button type="button" className={'btn primary go' + (pursuitOn ? ' pursuit' : tagPick ? ' tag' : '')} onClick={() => drive(undefined, undefined, undefined, tagPick)}><span>{pursuitOn ? 'Start pursuit' : tagPick ? 'Start round' : 'Start run'}</span></button>
         <div className="mp-side">
           <button type="button" className="mp-pb" onClick={openBoard} aria-label={`${tile === 'free' ? 'Best drift' : 'Personal best'} ${pb > 0 ? fmtScore(pbKind, pb) : 'none yet'}. Open Bests`}>
             <small>{tile === 'free' ? 'Best drift' : 'Personal best'}</small><b>{pb > 0 ? fmtScore(pbKind, pb) : '—'}</b>
@@ -878,8 +905,10 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       <div className="stage" ref={host} />
       <HUD ref={hud} showFps={settings.showFps} visible={playing && hudOn} chips={chips} onAbility={() => game.current?.useAbility()} onThrust={(on) => game.current?.input.setThrust('touch', on)}
         assists={null} onGear={() => game.current?.holdManual()} />
-      {playing && mode === 'free' && !busy && !lost && !panel && game.current &&
+      {playing && mode === 'free' && !busy && !lost && !panel && game.current && !tagOn &&
         <ActivityHUD ref={activityHud} game={game.current} />}
+      {playing && mode === 'free' && !busy && !lost && !panel && game.current &&
+        <TagHud ref={tagHud} game={game.current} />}
       {/* the corner window: the road map is a round dial (the compass is its rim, HUD.tsx); the sky camera keeps its
           square frame and says it is a live view. Tap cycles map, sky camera, off. */}
       {playing && settings.corner !== 'off' && (
@@ -1065,6 +1094,9 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
                     the card's Main menu goes on to the menu */}
                 <button type="button" className="btn slim" onClick={() => game.current?.endDrive()}>End drive</button>
               </div>
+              {/* on an Anaheim street in Free Drive: a round of Cops & Robbers from right here (no loading, the drive goes on) */}
+              {mode === 'free' && game.current?.tagHere && !game.current.tagState() &&
+                <button type="button" className="btn slim pause-tag" data-tag-here onClick={startTagHere}>Cops &amp; Robbers here</button>}
             </div>
           </div>
         );

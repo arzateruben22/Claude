@@ -2,7 +2,7 @@
 // The fun check for Cops & Robbers (owner-refs/briefs/cops-and-robbers-2026-12-21.md): whole 90 s rounds, headless,
 // on the real Anaheim street graph with its signals and light local traffic, the real TagRules and the real TagBot.
 // The player's seat is taken by a scripted stand-in that drives the same lanes through LocalTraffic (it is not the
-// physics car): "runner" drives away at random as Robber and chases as Cop; "chaser" is the same script starting as
+// physics car): "runner" drives away as Robber (mostly toward the cash drop the HUD points at, else at random) and chases as Cop; "chaser" is the same script starting as
 // Cop; "idle" never moves. Prints each round's final cash, swaps and the longest stretch with nothing happening (no
 // tag, handover or drop), and fails (exit 1) if a round where both sides try has under 2 swaps or a quiet stretch over
 // 20 s, or the idle player does not lose.
@@ -15,8 +15,10 @@ const { outputFiles } = await build({
   plugins: [{ name: 'raw', setup(b) { b.onLoad({ filter: /drive\.json$/ }, async ({ path }) => ({ contents: await readFile(path, 'utf8'), loader: 'text' })); } }],
 });
 const M = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].text).toString('base64'));
-const { TagRules, TAG, StreetGraph, LocalTraffic, TagBot, CITY_STARTS, LOT_START, travelLane, money, handsOver, ARENA_START } = M;
+const { TagRules, TAG, StreetGraph, LocalTraffic, TagBot, BOT, CITY_STARTS, LOT_START, travelLane, money, handsOver, ARENA_START } = M;
 
+// (TUNE='{"BOT":{"COP_BASE":22},"TAG":{"MERCY_S":20}}' tries other numbers without editing the sources)
+if (process.env.TUNE) for (const [k, v] of Object.entries(JSON.parse(process.env.TUNE))) Object.assign(M[k], v);
 const arg = (k, d) => Number((process.argv.find((a) => a.startsWith(`--${k}=`)) ?? `=${d}`).split('=')[1]);
 const SEED = arg('seed', 1), ROUNDS = arg('rounds', 1), DT = 1 / 60, QUIET = arg('quiet', 20);
 const graph = new StreetGraph();
@@ -62,9 +64,39 @@ function playRound(script, seed) {
     const ok = choices.filter((c) => { for (let i = 0; i < c.path.n; i++) if (Math.hypot(c.path.xs[i] - ring.x, c.path.zs[i] - ring.z) > ring.r - 20) return false; return true; });
     const fwd = ok.filter((c) => Math.abs(c.angle) < 2.2);   // (a U-turn only to stay in the arena)
     const list = fwd.length ? fwd : ok.length ? ok : choices;
+    // the HUD's arrow points at the cash drop: most of the time the runner takes the way that gets nearer it
+    if (rules.drop && dropLink >= 0 && rand() < 0.75) {
+      // (the shortest way by junctions to the drop's street, either direction)
+      const queue = list.map((turn) => ({ turn, first: turn })), seen = new Set();
+      for (let i = 0; i < queue.length && i < 200; i++) {
+        const { turn, first } = queue[i];
+        if (Math.floor((-turn.path.id - 1) / 2) === dropLink) return first;
+        if (seen.has(turn.path)) continue;
+        seen.add(turn.path);
+        for (const n of me.turnsFrom(turn.path, turn.street)) if (!seen.has(n.path) && Math.abs(n.angle) < 2.2) queue.push({ turn: n, first });
+      }
+    }
     return list[Math.floor(rand() * list.length)];
   };
+  // the stand-in Cop: the shortest way by junctions to the computer's street (either direction, 400 states), else the
+  // turn that ends nearest it two links on (a player follows the HUD's arrow)
+  const huntBot = (choices) => {
+    const u = bot.unit; if (!u) return choices[0];
+    const target = Math.floor((-u.path.id - 1) / 2);
+    const queue = choices.map((turn) => ({ turn, first: turn })), seen = new Set();
+    for (let i = 0; i < queue.length && i < 400; i++) {
+      const { turn, first } = queue[i];
+      if (Math.floor((-turn.path.id - 1) / 2) === target) return first;
+      if (seen.has(turn.path)) continue;
+      seen.add(turn.path);
+      for (const n of me.turnsFrom(turn.path, turn.street)) if (!seen.has(n.path)) queue.push({ turn: n, first });
+    }
+    return chase(choices);
+  };
   // the chaser: the same intercept search the computer Cop uses, toward the bot's road (a player follows the car they see)
+  let dropLink = -1;
+  // (the drop's whole street inside the ring, so going for it never costs the bag)
+  const inside = (p) => { for (let i = 0; i < p.n; i++) if (Math.hypot(p.xs[i] - ring.x, p.zs[i] - ring.z) > ring.r - 30) return false; return true; };
   const prey = { x: 0, z: 0, path: undefined };
   const role = () => (rules.holder === 0 ? 'robber' : 'cop');
   let mine = '';
@@ -72,28 +104,45 @@ function playRound(script, seed) {
     const want = script === 'idle' ? 'idle' : role();
     if (want === mine) return;
     mine = want;
-    if (want === 'cop') me.hunt(player, prey); else me.steerBy(player, wander);
+    me.steerBy(player, want === 'cop' ? huntBot : wander);
     player.v0 = want === 'idle' ? 0 : want === 'cop' ? 23 : 21;
   };
   setMine();
-  let time = 0, spawned = false;
+  let time = 0, spawned = false; let flipAt = 0;
   const log = [], samples = [];
   while (!rules.done) {
     time += DT;
     if (!spawned) spawned = bot.enter(view(), true);
     else bot.step(DT, view(), rules.cash[0] - rules.cash[1], rules.drop, rules.noBag > TAG.MERCY_S);
-    if (bot.unit) { prey.x = bot.unit.x; prey.z = bot.unit.z; if (prey.path !== bot.unit.path && mine === 'cop') { prey.path = bot.unit.path; me.steerBy(player, null); me.hunt(player, prey); } }
+    if (bot.unit) { prey.x = bot.unit.x; prey.z = bot.unit.z; if (prey.path !== bot.unit.path && mine === 'cop') { prey.path = bot.unit.path; me.steerBy(player, huntBot); } }
     local.step(DT, time, cars, player.x, player.z, 2.2, true);
-    me.step(DT, time, [player], player.x, player.z, 1, false);
+    // (a player whose rival is well behind them turns round on the spot, as anyone would with the HUD's arrow pointing
+    // back; the street graph has no such turn, so the stand-in swaps to the other side of the road at a crawl, once in 6 s)
+    if (mine === 'cop' && bot.unit && time > flipAt && !me.drivers.get(player)?.crossing) {
+      const u = bot.unit, dx = u.x - player.x, dz = u.z - player.z, d = Math.hypot(dx, dz);
+      const q = d > 60 && (dx * Math.sin(player.h) + dz * Math.cos(player.h)) / d < -0.5 ? graph.locate(player.x, player.z, player.h + Math.PI) : null;
+      const bl = q && graph.links[Math.floor((-q.path.id - 1) / 2)];
+      if (q && bl && q.path !== player.path && Math.hypot(q.path.at(q.s, 0).x - player.x, q.path.at(q.s, 0).z - player.z) < 30) {
+        const back = q.path, s = Math.max(0, Math.min(back.len - 1, q.s)), lane = travelLane(bl);
+        player.path = back; player.s = player.ps = s; player.lane = player.from = player.to = lane; player.d = player.pd = back.laneCenter(lane); player.v = 3;
+        me.steerBy(player, huntBot); flipAt = time + 6;
+      }
+    }
+    // (as Cop the stand-in closes like a player: across to the Robber's line, hard off the junctions; LocalTraffic's chaser
+    // rules, aimed at the computer's car while it is within 100 m)
+    const near = mine === 'cop' && bot.unit && Math.hypot(bot.unit.x - player.x, bot.unit.z - player.z) < 100;
+    me.chaser = near ? player : undefined;
+    me.step(DT, time, [player], near ? bot.unit.x : player.x, near ? bot.unit.z : player.z, 1, false);
     if (!player.path) break;
-    // the cash drop: 120-250 m from the Robber, on a street in the arena
+    // the cash drop: 80-180 m from the Robber and not behind them, on a street in the arena (as Game.tagDrop)
     if (!rules.drop) {
       const holder = rules.holder === 0 ? player : bot.unit ?? player;
       for (let k = 0; k < 30; k++) {
         const l = graph.links[Math.floor(rand() * graph.links.length)];
         if (l.departure || handsOver(l.label) || l.label === 'Lot 57') continue;
-        const p = l.path(), a = p.at(p.len / 2, 0), d = Math.hypot(a.x - holder.x, a.z - holder.z);
-        if (d >= 120 && d <= 250 && Math.hypot(a.x - ring.x, a.z - ring.z) < ring.r - 30) { rules.drop = { x: a.x, z: a.z }; break; }
+        const p = l.path(), a = p.at(p.len / 2, p.laneCenter(travelLane(l))), d = Math.hypot(a.x - holder.x, a.z - holder.z);
+        const ahead = (Math.sin(holder.h) * (a.x - holder.x) + Math.cos(holder.h) * (a.z - holder.z)) / Math.max(1, d) > -0.2;
+        if (d >= TAG.DROP_NEAR && d <= TAG.DROP_FAR && ahead && inside(p)) { rules.drop = { x: a.x, z: a.z }; dropLink = graph.links.indexOf(l); break; }
       }
     }
     const u = bot.unit;
@@ -105,7 +154,7 @@ function playRound(script, seed) {
       const ru = rules.holder === 0 ? bot.unit : player;   // (the side that just lost the bag, for a handover)
       if (process.env.TRACE && e.kind === 'handover' && ru) console.log('   handover from', Math.round(Math.hypot(ru.x - ring.x, ru.z - ring.z)), ru.path.label, ru === player ? 'player' : 'bot');
       log.push(`${rules.t.toFixed(1)} ${e.kind}${'by' in e ? ' by ' + e.by : ''}${'to' in e ? ' to ' + e.to : ''}${'why' in e ? ' ' + e.why : ''}`);
-      if (e.kind === 'tag' || e.kind === 'handover') { bot.setRole(rules.holder === 1 ? 'robber' : 'cop'); setMine(); }
+      if (e.kind === 'tag' || e.kind === 'handover') { bot.setRole(rules.holder === 1 ? 'robber' : 'cop'); setMine(); rules.drop = null; }   // (a new drop for the new Robber, as Game)
     }
   }
   return { script, cash: rules.cash.map(Math.round), swaps: rules.swaps, quiet: +rules.longestQuiet.toFixed(1), winner: rules.winner === 0 ? 'player' : 'bot', reentries: bot.reentries, why: bot.why, log, samples };

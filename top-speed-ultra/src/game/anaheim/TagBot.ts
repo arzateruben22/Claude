@@ -20,19 +20,20 @@ export interface Fleet { cars: TrafficCar[]; readonly cops: TrafficCar[]; addPat
 export interface Streets { graph: StreetGraph; traffic: LocalTraffic }
 
 export const BOT = {
-  START_HOLD: 3,       // s the Cop waits at the start of a round
+  START_HOLD: 1.5,     // s the Cop waits at the start of a round (tuning: the brief's 3 s left a 30 s chase before anything)
   SWAP_HOLD: 1.5,      // s a new Cop waits after a swap
-  APART_M: 150, APART_S: 6,
-  COP_APART_M: 110, COP_APART_S: 4,   // (tuning: the Cop re-enters sooner than the brief's 150 m / 6 s)
+  APART_M: 120, APART_S: 4,   // (tuning: the brief's 150 m / 6 s left the Cop 25 s with nothing to chase)
+  COP_APART_M: 70, COP_APART_S: 2,   // (tuning: the Cop re-enters sooner than the brief's 150 m / 6 s)
   STUCK_S: 4,
-  COP_BASE: 19, COP_CAP: 28,
+  COP_BASE: 26, COP_CAP: 34,   // (tuning: the fun check's chases; see PROJECT_OC_PROGRESS.md 2026-12-21)
   CLOSE_FROM: 25, CLOSE_K: 0.15, CLOSE_MAX: 7,   // the catch-up: +0.15 m/s a metre past 25 m behind, at most +7
-  LUNGE_M: 60, LUNGE_V: 5,   // the last 60 m: your speed + 5 m/s
-  ROBBER_MIN: 11, ROBBER_MAX: 21, ROBBER_WAIT: 6, RUN_RED_M: 20,
+  LUNGE_M: 60, LUNGE_V: 10,   // the last 60 m: your speed + 10 m/s
+  ROBBER_MIN: 11, ROBBER_MAX: 19, ROBBER_WAIT: 6, RUN_RED_M: 20,
+  MERCY_V: 11,         // m/s at most under mercy (tuning: the brief's mercy was the straight way only)
   BEHIND: [55, 70, 90, 120] as readonly number[],
   LOST_S: 3,           // s the Cop has been driving away from you (a missed turn: no U-turns on the street graph)
-  AHEAD: [90, 120, 150] as readonly number[],
-  START_AHEAD: [70, 90, 110] as readonly number[],
+  AHEAD: [60, 80, 100] as readonly number[],   // (tuning: the brief's 120-180 m restarted the chase too far off)
+  START_AHEAD: [45, 60, 75] as readonly number[],
 };
 
 const linkOf = (g: StreetGraph, p: Path): Link | undefined => g.links[Math.floor((-p.id - 1) / 2)];
@@ -157,9 +158,12 @@ export class TagBot {
 
   /** put the car on the street (the round's start, or a re-entry); false where no spot works this tick */
   enter(view: PlayerView, start = false) {
-    this.leave();
+    // (the old car stays on the street until a new spot is found: with you far outside the arena there may be none, and
+    // a rival that vanished for 20 s left the HUD's arrow pointing at nothing)
+    const old = this.unit;
     const c = this.spot(view, start);
     if (!c) return false;
+    if (old) { this.unit = old; this.leave(); }
     this.unit = c; this.apart = this.stuck = this.lost = this.misses = 0; this.lastX = c.x; this.lastZ = c.z;
     if (!start) this.reentries++;
     this.to.x = view.x; this.to.z = view.z; this.to.path = view.path;
@@ -204,8 +208,8 @@ export class TagBot {
     this.lost = this.role === 'cop' && this.hold <= 0 && dist > 60 && away < -0.3 && !inView ? this.lost + dt : 0;
     const apart = this.apart >= (cop ? BOT.COP_APART_S : BOT.APART_S);
     if (apart || this.stuck >= BOT.STUCK_S || this.lost >= BOT.LOST_S) {
-      this.why[apart ? 'apart' : this.stuck >= BOT.STUCK_S ? 'stuck' : 'lost']++;
-      this.enter(view); return;
+      const why = apart ? 'apart' : this.stuck >= BOT.STUCK_S ? 'stuck' : 'lost';
+      if (this.enter(view)) { this.why[why]++; return; }
     }
     if (this.role === 'cop') {
       this.city.traffic.chaser = c;
@@ -229,8 +233,10 @@ export class TagBot {
       // the reverse rubber band: full pace with you close, easing off when it is well clear, and hardly moving once it
       // is out past 150 m (it waits for you rather than running out of the street traffic's reach)
       c.v0 = dist > BOT.APART_M ? BOT.ROBBER_WAIT : BOT.ROBBER_MIN + (BOT.ROBBER_MAX - BOT.ROBBER_MIN) * clamp((110 - dist) / 70, 0, 1);
-      // a getaway: with the Cop right on it, it goes through a red
-      this.city.traffic.runReds = dist < BOT.RUN_RED_M;
+      // mercy (you have gone a while without the bag): it eases off as well, so a chase ends in a catch
+      if (mercy) c.v0 = Math.min(c.v0, BOT.MERCY_V);
+      // a getaway: with the Cop right on it, it goes through a red (not under mercy)
+      this.city.traffic.runReds = dist < BOT.RUN_RED_M && !mercy;
     }
   }
 }

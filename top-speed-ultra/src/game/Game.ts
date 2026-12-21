@@ -104,6 +104,7 @@ import { LOT_START } from '../onfoot/lot57/coords';
 import { BAR_AISLE, BAR_ROAD, LOT57_ROAD, shownRoad, isVenueRoad as isVenueRoadLabel } from './venue-names';
 import { ARENA, ARENA_START, TAG, TagRules, handsOver, saveTagRecord, tagRecord, type Ring, type Side, type TagEvent } from './copsRobbers';
 import { TagBot } from './anaheim/TagBot';
+import { travelLane } from './anaheim/Turnaround';
 import { TagMarks } from './tagMarks';
 
 export type CamMode = 'cockpit' | 'hood' | 'chase' | 'free' | 'cinematic';
@@ -524,19 +525,22 @@ export class Game {
     this.tagEvent({ kind: 'tag', by });
     return true;
   }
-  // the next cash drop: on a street in the arena, 120-250 m from the Robber (not a venue road, not a ramp)
+  // the next cash drop: on a street in the arena, 80-180 m from the Robber and not behind them (not a venue road, not a ramp)
   private tagDrop() {
     const t = this.tag, g = this.city?.graph;
     if (!t || !g || t.rules.drop) return;
-    const holder = t.rules.holder === 0 ? this.phys : t.bot.unit;
+    const u = t.bot.unit, holder = t.rules.holder === 0 ? { x: this.phys.x, z: this.phys.z, h: this.phys.psi } : u ? { x: u.x, z: u.z, h: u.h } : null;
     if (!holder) return;
+    // (the drop's whole street inside the ring, so going for it never costs the bag)
+    const inside = (p: Path) => { for (let i = 0; i < p.n; i++) if (Math.hypot(p.xs[i] - t.ring.x, p.zs[i] - t.ring.z) > t.ring.r - 30) return false; return true; };
     for (let k = 0; k < 40; k++) {
       const l = g.links[Math.floor(t.random() * g.links.length)];
       if (!l || l.departure || isVenueRoadLabel(l.label)) continue;
       const path = l.path();
       if (path.len < 30) continue;
-      const a = path.at(path.len * (0.3 + 0.4 * t.random()), 0), d = Math.hypot(a.x - holder.x, a.z - holder.z);
-      if (d >= 120 && d <= 250 && Math.hypot(a.x - t.ring.x, a.z - t.ring.z) < t.ring.r - 30) { t.rules.drop = { x: a.x, z: a.z }; this.tagDropY = a.y; return; }
+      const a = path.at(path.len * (0.3 + 0.4 * t.random()), path.laneCenter(travelLane(l))), d = Math.hypot(a.x - holder.x, a.z - holder.z);
+      const ahead = (Math.sin(holder.h) * (a.x - holder.x) + Math.cos(holder.h) * (a.z - holder.z)) / Math.max(1, d) > -0.2;
+      if (d >= TAG.DROP_NEAR && d <= TAG.DROP_FAR && ahead && inside(path)) { t.rules.drop = { x: a.x, z: a.z }; this.tagDropY = a.y; return; }
     }
   }
   private tagDropY = 0;
