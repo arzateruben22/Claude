@@ -192,8 +192,11 @@ export function available(id:string,ctx:Context):boolean {
   if(id==='aurora_wrap'||id==='oc_vespera')return ctx.garage;
   return def.slot!=='outfit'||ctx.wardrobe;
 }
+// Paid cases and gems spent on cases: 13+, the same as every other purchase (owner, 2026-12-21; was 18+). US only, off
+// where `cases` is disabled (Belgium). Under 18 the parent-or-guardian yes is asked on the review and enforced by the
+// server for money (ultra_authorize).
 export function allowedCases(ctx:Context):boolean {
-  return ctx.age>=18 && US_ONLY.includes(ctx.country) && ctx.wardrobe && ctx.garage && !ctx.off?.includes('cases');
+  return ctx.age>=13 && US_ONLY.includes(ctx.country) && ctx.wardrobe && ctx.garage && !ctx.off?.includes('cases');
 }
 export function clubActive(ledger:Ledger,now:number){return ledger.clubUntil>now;}
 export function price(ledger:Ledger,id:string) {
