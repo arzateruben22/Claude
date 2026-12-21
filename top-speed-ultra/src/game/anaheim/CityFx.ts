@@ -149,9 +149,9 @@ function build(g:StreetGraph, dry = false) {
     swallow(o, SET_PIECES[1].x, 95, SET_PIECES[1].z, 80, 70, 1.1, MAGENTA);
     // and a ring of light round the plaza's sky, under her
     const pr = (r:number, y:number) => Array.from({ length: 49 }, (_, i) => [PLAZA.x + Math.cos(i / 48 * 6.2831853) * r, y, PLAZA.z + Math.sin(i / 48 * 6.2831853) * r]);
-    ribbon(o, pr(46, 30), 2.4, MAGENTA, 0.1, 2, true);
-    ribbon(o, pr(52, 36), 1.2, CYAN, 0.6, -3, true);
-    ribbon(o, pr(40, 25), 0.8, AMBER, 0.3, 3, true);
+    ribbon(o, pr(46, 30), 5, MAGENTA, 0.1, 2, true);
+    ribbon(o, pr(52, 38), 2.4, CYAN, 0.6, -3, true);
+    ribbon(o, pr(40, 23), 1.6, AMBER, 0.3, 3, true);
   }
   return { o, spans };
 }
@@ -179,7 +179,7 @@ const VERT = /* glsl */ `
       // a hologram bird: it flaps, banks and circles its anchor
       float ang = fx.w - t * 0.11, flap = sin(t * 1.5 + fx.w * 3.);
       p.y += flap * fx.z * fx.z * abs(p.x) * 0.55 - 0.08 * abs(p.x);
-      float bank = 0.5;
+      float bank = 1.0;
       p = vec3(p.x * cos(bank) - p.y * sin(bank), p.x * sin(bank) + p.y * cos(bank), p.z);
       float c = cos(ang), s = sin(ang);
       // nose along the tangent of the circle, the inside wing down
@@ -209,12 +209,12 @@ const FRAG = /* glsl */ `
       col = vCol;
     } else if (vFx.x > 0.5) {
       // lines of light along every edge, a faint fill cut by scan lines, a slow shimmer
-      float e = min(vB.x, min(vB.y, vB.z)), w = fwidth(e);
-      float line = 1. - smoothstep(w * 0.8, w * 2.4 + 0.012, e);
+      float e = min(vB.x, min(vB.y, vB.z)), px = e / max(fwidth(e), 1e-5);
+      float line = 1. - smoothstep(1.2, 3.2, px), edge = exp(-px / 12.);
       float scan = 0.55 + 0.45 * step(0.5, fract(vLocal.y * 0.9 + t * 0.6));
       float feather = 0.6 + 0.4 * step(0.5, fract(vFx.z * 14.));
       float shimmer = 0.85 + 0.15 * sin(t * 7. + vLocal.x * 0.2);
-      a = (line * 2.2 + 0.34 * scan * feather) * shimmer;
+      a = (line * 2.4 + edge * 0.9 + 0.5 * scan * feather) * shimmer;
       col = mix(vCol, vec3(1.), line * 0.35);
     } else {
       // a tube with its halo, and the chase running along it

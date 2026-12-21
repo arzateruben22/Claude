@@ -179,7 +179,7 @@ const TOWER_FRAG = /* glsl */ `
     vec2 g = vec2(vFace.x / vFace.z * bays, vFace.y / 3.6);
     if (uRetro > 0.5) g *= 0.5;
     vec2 gi = floor(g), gf = fract(g);
-    float gw = max(fwidth(g.x), fwidth(g.y)), fine = 1. - smoothstep(0.35, 0.95, gw);
+    float gw = max(fwidth(g.x), fwidth(g.y)), fine = 1. - smoothstep(0.22, 0.7, gw);
     float ax = clamp(fwidth(g.x), 0.001, 0.5), ay = clamp(fwidth(g.y), 0.001, 0.5);
     float mull = smoothstep(0.5 - 0.07 - ax, 0.5 - 0.07 + ax, abs(gf.x - 0.5));           // the mullion between bays
     float slab = smoothstep(0.5 - 0.16 - ay, 0.5 - 0.16 + ay, abs(gf.y - 0.5));           // the spandrel between floors
@@ -197,7 +197,7 @@ const TOWER_FRAG = /* glsl */ `
     float wl = th(r * 3.3);
     float winLevel = (0.14 + 0.72 * wl * wl) * max(lit, lobby);
     float litShare = (1. - thr) * 0.55;
-    float win = mix(litShare * 0.6, winLevel * pane, fine);
+    float win = mix(litShare * (0.25 + 1.1 * step(0.45, zone)) * (0.5 + 0.5 * step(0.2, fract(g.y))), winLevel * pane, fine);
     // ---- day: glass that takes the sky, cladding that takes the sun
     vec3 R = reflect(-V, N);
     float ndv = clamp(dot(N, V), 0., 1.), fres = 0.16 + 0.84 * pow(1. - ndv, 3.);

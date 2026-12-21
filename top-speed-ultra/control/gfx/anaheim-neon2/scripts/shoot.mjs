@@ -51,6 +51,7 @@ const SETS = {
     .concat(['towers-lincoln:night:clear:ultra', 'towers-lincoln:night:clear:retro', 'towers-statecollege:night:clear:ultra', 'towers-statecollege:dusk:clear:ultra', 'vv:night:clear:ultra', 'diamond:night:clear:ultra', 'lincoln:night:clear:ultra:cockpit']),
   show: ['pieceA:night:clear:ultra', 'pieceB:night:clear:ultra', 'pieceC:night:clear:ultra', 'pieceD:night:clear:ultra', 'pieceE:night:clear:ultra', 'pieceC:night:clear:retro', 'pieceD:night:clear:retro',
     'pieceB:night:rain:ultra', 'pieceA:dusk:clear:ultra', 'pieceE:day:clear:ultra', 'lincoln+25:night:clear:ultra', 'lincoln+50:night:clear:ultra', 'lincoln+75:night:clear:ultra', 'lincoln+100:night:clear:ultra', 'lincoln+125:night:clear:ultra'],
+  startcore: ['harbor', 'ballpark', 'side', 'lincoln'].flatMap((s) => [`${s}:night:clear:ultra`, `${s}:night:rain:ultra`, `${s}:night:clear:retro`]).concat(['towers-statecollege:dusk:clear:ultra', 'towers-statecollege:night:clear:ultra', 'harbor:dusk:clear:ultra', 'harbor:day:clear:ultra']),
   quick: ['lincoln:night:clear:ultra', 'towers-lincoln:night:clear:ultra', 'lincoln:day:clear:ultra', 'lincoln:night:clear:retro'],
 };
 const set = arg('set');
