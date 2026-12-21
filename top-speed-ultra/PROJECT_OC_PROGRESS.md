@@ -9,6 +9,8 @@
 
 ## Online Free Drive groundwork · December 21, 2026 · 11:24 AM PT
 
+* **2:00 PM PT.** This is #59, the earlier local-room prototype. The separate eight-seat 10 Hz test is #61. Reserved migration 0007 for the target’s cases policy and moved this optional database test to 0008. The protocol, Realtime and server checks passed 20/20 after the move. Before the number change `npm test -- --only=drive-sessions` passed 4/4 scripts and `tests/transitions.mjs` passed at Retro Low with 32 cars in each of six samples. No hosted service, change to eligibility or new live access.
+
 * Owner-only Free Drive sessions have one room per freeway or Anaheim, nine seats, filtered account handles, validated 4 Hz updates, a 125 ms playback delay and up to half a second of dead reckoning. Cars are paint-matched ghost proxies with model and handle tags. They never enter traffic or collision lists. The Online control remains disabled and Pursuit stays offline.
 * Added an opt-in Supabase adapter, private receive-only inboxes, server-side admission, rate and motion checks, block and report hooks. No service was connected. Local fixtures supply fake account handles only for tests. The existing text chat and name entry now require confirmed age 13+. The new link carries neither voice nor text.
 * Rebased onto `da63733a`. TypeScript and the production single-file build passed. `node --test tests/drive-protocol.mjs tests/realtime-drive.mjs server/supabase/tests/drive.mjs` passed 19/19 (9 protocol and lifecycle, 4 adapter, 6 local database). See `server/DRIVE_TEST.md` for the owner setup. Hosted delivery and device performance remain unverified.

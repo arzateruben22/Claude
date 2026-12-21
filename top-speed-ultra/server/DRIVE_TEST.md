@@ -16,7 +16,7 @@ The first command uses a fake signed-in client and clock. The SQL test exercises
 
 ## Owner hookup for a future private test
 
-1. Use an isolated Supabase project with the account migrations, Realtime Broadcast from Database and private channel authorization. Disable public channels. Review and apply `supabase/migrations/0007_drive_test.sql`. Keep the Realtime schema outside the Data API, keep row security on, and allow only trusted functions to write into the reserved `oc-drive:` namespace.
+1. Use an isolated Supabase project with the account migrations, Realtime Broadcast from Database and private channel authorization. Disable public channels. Review and apply `supabase/migrations/0008_drive_test.sql`. Keep the Realtime schema outside the Data API, keep row security on, and allow only trusted functions to write into the reserved `oc-drive:` namespace.
 2. Enroll only consenting test accounts with an eligible `ultra_policy` row, age band 13+ and social access. Provision each account's existing filtered, unique handle in admin-controlled `app_metadata.drive_handle`. Apply `safeHandle` in `src/net/driveProtocol.ts` at provisioning. It allows 3–16 ASCII letters, digits and underscores subject to the game's filter. The client cannot edit this field. Email, editable profile data and save names are never fallbacks.
 3. From the private owner harness, during Free Drive with legacy proximity chat off, inject the signed-in Supabase client for that same account. The adapter uses only `rpc`, `channel` and `removeChannel`. Keep its Realtime auth synced with the current access token. Keep service credentials on the server.
 

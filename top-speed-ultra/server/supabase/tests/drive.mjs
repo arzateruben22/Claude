@@ -49,7 +49,7 @@ before(async () => {
     $$;
     revoke all on function realtime.send(jsonb,text,text,boolean) from public;
   `);
-  for (const name of ['0001_oc_ultra_store','0002_founder_serials','0003_ultra_accounts','0007_drive_test','0007_drive_test'])
+  for (const name of ['0001_oc_ultra_store','0002_founder_serials','0003_ultra_accounts','0008_drive_test','0008_drive_test'])
     await db.exec(read('../migrations/'+name+'.sql'));
 });
 after(async () => db.close());
