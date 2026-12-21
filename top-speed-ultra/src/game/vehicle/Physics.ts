@@ -36,13 +36,15 @@ const CLUTCH_T = 0.25;       // the clutch comes back in over this long after a 
 // a heading, and at 150 mph one degree of heading left over is 1.2 m/s of drift, a lane in three seconds. A wheel in
 // two hands finds that degree; a thumb on glass does not. So with the stick near its centre the front wheels take a
 // small angle of their own that brings the heading back along the road (and follows the road's own curve), the way a
-// lane-keeping car does: through the tyres, never a yaw moment from nowhere. Nothing under LINE.v0, nothing once the
-// stick is past LINE.s1 (a turn is the driver's), nothing with the handbrake, under the autopilot (Controls.noLine), or
+// lane-keeping car does: through the tyres, never a yaw moment from nowhere. Nothing under LINE.v0, nothing against
+// the stick once it is past LINE.s1 (a turn is the driver's; with the stick it fades to nothing at full stick, see
+// advance()), nothing with the handbrake, under the autopilot (Controls.noLine), or
 // more than 15 degrees off the road's direction; and the Simulation profile has none. The same for every car: the
 // angle is a share of the car's own full lock at that speed (fastLock), so each one answers at the same rate.
 export const LINE = {
   v0: 36, v1: 50,            // fades in from 80 to 112 mph (m/s)
-  s0: 0.15, s1: 0.6,         // full with the stick inside 15 %, gone by 60 %
+  s0: 0.15, s1: 0.6,         // against the stick: full with the stick inside 15 %, gone by 60 %
+  same: 0.7,                 // with the stick: a straight fade to nothing at full stick, at most this share of full lock
   rel0: 0.14, rel1: 0.26,    // full within 8 degrees of the road's direction, gone by 15
   tau: 0.45,                 // the heading error closes at 1/tau per second ...
   g: 0.45,                   // ... using at most this much lateral acceleration (g)
@@ -310,11 +312,21 @@ export class CarPhysics {
     let lineDelta = 0; this.line = 0;
     if (v > LINE.v0 && this.vx > 0 && !c.handbrake && !c.noLine && assist > 0.1) {
       let rel = this.psi - this.roadH; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
-      const w = this.fastWeight(v) * (1 - smoothstep(LINE.s0, LINE.s1, Math.abs(c.steer))) * (1 - smoothstep(LINE.rel0, LINE.rel1, Math.abs(rel)));
-      if (w > 0) {
+      const w0 = this.fastWeight(v) * (1 - smoothstep(LINE.rel0, LINE.rel1, Math.abs(rel)));
+      if (w0 > 0) {
         const rMax = (LINE.g * G) / v;
         const rRoad = (LINE.road * G) / v, rLine = clamp(clamp(v * this.roadK, -rRoad, rRoad) + clamp(-(rel + Math.atan2(this.vy, v)) / LINE.tau, -rMax, rMax), -rMax, rMax);
-        lineDelta = w * this.fastLock(v) * ((rLine * v) / this.fastG);
+        // The stick's fade. Against the stick (the driver is turning away from the line) the assist goes quickly,
+        // LINE.s0 to LINE.s1: that only ever adds to the turn the stick asked for. With the stick (a bend the car is
+        // running wide of, and the driver adding lock) a quick fade took the assist away faster than the stick's own
+        // lock came in, so more stick gave less turn (review, 2026-12-21: 0.66 g at a quarter stick, 0.575 g at half,
+        // on a 500 m bend at 150 mph). There it goes in a straight line to nothing at full stick and is never more than
+        // LINE.same of the car's full lock, so the wheel angle always rises with the stick, by at least
+        // (1 - LINE.same) of the lock per unit of stick, and full stick is still exactly the stick's own.
+        const a = Math.abs(c.steer), share = (rLine * v) / this.fastG;
+        const withStick = share * -c.steer > 0;
+        const w = w0 * (withStick ? 1 - a : 1 - smoothstep(LINE.s0, LINE.s1, a));
+        lineDelta = w * this.fastLock(v) * (withStick ? clamp(share, -LINE.same, LINE.same) : share);
         this.line = w;
       }
     }

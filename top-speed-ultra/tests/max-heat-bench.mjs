@@ -1,7 +1,7 @@
 // The max-heat scenarios on the bare physics (Node, no browser): bundles Physics.ts and cars.ts with esbuild and runs
 // tests/max-heat-lib.mjs on a 30 km straight with no barriers, so a held 0.7 g turn can run its full 4 s. Also each
 // car's top speed and 100-150 mph time in its Pursuit (race) tune.
-//   node tests/max-heat-bench.mjs [--cars=rossini-gt,...] [--h=0.15] [--only=turn,low,lane,doublet,flick,keys,jitter,brake,impulse,spin,arc,perf] [--grip=0.8] [--tune=free] [--json=path] [--src=dir]
+//   node tests/max-heat-bench.mjs [--cars=rossini-gt,...] [--h=0.15] [--only=turn,low,lane,doublet,flick,keys,jitter,brake,impulse,spin,arc,bend,perf] [--grip=0.8] [--tune=free] [--json=path] [--src=dir]
 // --src: another checkout's top-speed-ultra (a START worktree), for the before column.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -13,7 +13,7 @@ import { makeStraight, makeArc, net } from './dynamics-lib.mjs';
 const here = dirname(fileURLToPath(import.meta.url)), root = resolve(here, '..'), out = join(here, 'out');
 mkdirSync(out, { recursive: true });
 const arg = (k, d) => { const a = process.argv.find((a) => a.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
-const src = resolve(arg('src', root)), H = Number(arg('h', 0.15)), ONLY = arg('only', 'turn,low,lane,doublet,flick,keys,jitter,brake,impulse,spin,arc,perf').split(',');
+const src = resolve(arg('src', root)), H = Number(arg('h', 0.15)), ONLY = arg('only', 'turn,low,lane,doublet,flick,keys,jitter,brake,impulse,spin,arc,bend,perf').split(',');
 const TUNE = arg('tune', 'race');                                     // race (Pursuit) or free (the two Unleashed cars differ)
 const GRIP = Number(arg('grip', 1));                                  // the road: 0.8 is the rain
 const tag = src === root ? 'cur' : 'src';
@@ -61,6 +61,28 @@ for (const id of ids) {
       r.arc.push({ R: R * sign, leftLaneBy: +dmax.toFixed(2), at5s: +(p.d - d0).toFixed(2), ay: +(p.ay / 9.81).toFixed(2) });
     }
   }
+  if (ONLY.includes('bend')) {
+    // the stick against a bend (review, 2026-12-21: with the line assist fading faster than the stick's lock came in,
+    // a quarter stick turned harder than a half). A bend that needs more than the assist will give (0.35 to 0.9 g),
+    // both ways, the stick held from 30 % out of the bend to full into it in steps of 5 %, 3 s each: how far inside
+    // its starting line the car is then. More stick into the bend must never leave the car further outside.
+    r.bend = [];
+    for (const [mph, R, sign] of [[150, 500, 1], [150, 716, 1], [150, 716, -1], [150, 1500, 1], [200, 1250, 1], [200, 1250, -1], [120, 400, 1]]) {
+      const arc = makeArc(M.Path, R, sign, 6000), v0 = mph / MPH, rows = []; let slip = 0;
+      for (let k = -6; k <= 20; k++) {
+        const s = k / 20; let sv = 0;
+        p.placeAt(arc, 300, arc.laneCenter(1), v0); p.gear = 6; p.rpm = ((p.vx / M.SPEC.wheelR) * 30 / Math.PI) * p.ratio * M.SPEC.final;
+        const d0 = p.d;
+        for (let i = 0; i < 360; i++) { slip = Math.max(slip, Math.abs(Math.atan2(p.vy, Math.max(1, p.vx))) * 57.2958); sv = sv < s ? Math.min(s, sv + 8 * DT) : Math.max(s, sv - 8 * DT); c.steer = -sign * sv; c.throttle = Math.min(1, Math.max(0, 0.5 + 0.25 * (v0 - p.vx))); c.brake = 0; p.step(DT, c, arc, net); }
+        rows.push({ s, d: p.d - d0 });
+      }
+      const k = Math.sign(rows[rows.length - 1].d - rows[0].d) || 1;      // which way d grows toward the inside of this bend
+      let worst = 0, at = null;
+      for (let i = 1; i < rows.length; i++) { const back = k * (rows[i - 1].d - rows[i].d); if (back > worst) { worst = back; at = rows[i].s; } }
+      const ins = (s) => +(k * rows.find((x) => x.s === s).d).toFixed(2);
+      r.bend.push({ mph, R: R * sign, needsG: +((v0 * v0) / R / 9.81).toFixed(2), in0: ins(0), in25: ins(0.25), in40: ins(0.4), in50: ins(0.5), in60: ins(0.6), in70: ins(0.7), in100: ins(1), worstStepBack: +worst.toFixed(3), atStick: at, slipMax: +slip.toFixed(1) });
+    }
+  }
   res[id] = r;
 }
 const j = arg('json', ''); if (j) writeFileSync(j, JSON.stringify(res, null, 1));
@@ -86,10 +108,17 @@ if (process.argv.includes('--check')) {
     for (const k of r.keys ?? []) ok(Math.abs(k.driftLeft) <= 0.05, `${id}: a ${k.held} s key press at ${k.mph} mph leaves ${k.driftLeft} m/s of drift`);
     for (const x of r.jitter ?? []) ok(x.wandered <= (H > 0.3 ? 1.5 : 1), `${id}: a noisy thumb wanders ${x.wandered} m at ${x.mph} mph`);
     for (const b of r.brake ?? []) { if (b.steer === 0) ok(b.yawMax <= 0.2 && Math.abs(b.lateral) <= 0.1, `${id}: braking from ${b.mph} mph yaws ${b.yawMax} deg, ${b.lateral} m sideways`); ok(b.slipMaxOver80 <= (H > 0.3 ? 10 : 6), `${id}: ${b.slipMaxOver80} deg of slip above 80 mph braking from ${b.mph} with the stick at ${b.steer}`); }
-    for (const x of r.impulse?.handsOff ?? []) ok(Math.abs(x.headingEnd) <= 0.3 && !x.wall, `${id}: after a ${x.dv} m/s tap the car is still ${x.headingEnd} deg off the road 5 s on`);
+    for (const x of r.impulse?.handsOff ?? []) { ok(Math.abs(x.headingEnd) <= 0.3 && !x.wall, `${id}: after a ${x.dv} m/s tap the car is still ${x.headingEnd} deg off the road 5 s on`); ok(Math.abs(x.driftedIn5s) <= (H > 0.3 ? 22 : x.dv >= 4 ? 5 : 2.5), `${id}: a ${x.dv} m/s tap, hands off, leaves the car ${x.driftedIn5s} m off its line`); }
+    for (const x of r.impulse?.bot ?? []) ok(!x.wall && x.backInLane >= 0 && x.backInLane <= (H > 0.3 ? 4.5 : 2.2) && x.slipMax <= 6, `${id}: after a ${x.dv} m/s tap the bot is back in lane in ${x.backInLane} s (slip ${x.slipMax} deg)`);
+    for (const l of r.lane ?? []) { ok(l.tReach >= 1.2 && l.tReach <= (H > 0.3 ? 1.9 : 1.7) && l.tSettled > 0 && l.tSettled <= (H > 0.3 ? 5.5 : 4.5), `${id}: the bot's lane change at ${l.mph} mph reaches in ${l.tReach} s, settles in ${l.tSettled} s`); ok(l.overshoot <= (H > 0.3 ? 1.2 : 0.85) && l.stickReversals <= 1 && l.slipMax <= 4 && !l.wall, `${id}: the bot's lane change at ${l.mph} mph overshoots ${l.overshoot} m, ${l.stickReversals} stick reversals, ${l.slipMax} deg of slip`); }
+    for (const d of r.doublet ?? []) ok(Math.abs(d.headingLeft) <= 0.2 && Math.abs(d.yawLeft) <= 0.2 && d.moved >= 1.5 && d.moved <= 4 && d.slipMax <= 4 && !d.wall, `${id}: a left-right doublet at ${d.mph} mph moves ${d.moved} m and leaves ${d.headingLeft} deg, ${d.yawLeft} deg/s`);
+    for (const b of r.bend ?? []) ok(b.worstStepBack <= 0.02 && b.slipMax <= (H > 0.3 ? 10 : 6), `${id}: on a ${b.R} m bend at ${b.mph} mph more stick leaves the car ${b.worstStepBack} m further outside (at stick ${b.atStick}); most slip ${b.slipMax} deg`);
     for (const s of r.spin ?? []) ok(Math.max(s.held, s.lift, s.brake, s.slalom05, s.slalom1, s.flick) <= (H > 0.3 ? 10 : 6), `${id}: a stick input at ${s.mph} mph reaches ${Math.max(s.held, s.lift, s.brake, s.slalom05, s.slalom1, s.flick)} deg of slip`);
     if (r.perf) ok(r.perf.topMph >= 170 && r.perf.accelAt150 >= 1, `${id}: top ${r.perf.topMph} mph, ${r.perf.accelAt150} m/s2 left at 150: cannot hold Heat 5's floor with margin`);
-    for (const a of r.arc ?? []) if (Math.abs(a.R) >= 2000) ok(Math.abs(a.at5s) <= (H > 0.3 ? 5 : 0.5), `${id}: hands off on a ${a.R} m bend the car is ${a.at5s} m off its lane in 5 s`);
+    // hands off on a bend: a 2 km radius (0.23 g at 150 mph) is inside what the assist follows, so the car keeps its lane
+    // in Arcade (Sport has about half the assist and drifts 4 m); 900 m (0.51 g) is past LINE.road on purpose, the car
+    // gives it about 0.3 g and the rest is the driver's: bounded here so the cap cannot move unnoticed
+    for (const a of r.arc ?? []) { if (Math.abs(a.R) >= 2000) ok(Math.abs(a.at5s) <= (H > 0.3 ? 4.5 : 0.5), `${id}: hands off on a ${a.R} m bend the car is ${a.at5s} m off its lane in 5 s`); else ok(Math.abs(a.at5s) >= (H > 0.3 ? 20 : 6) && Math.abs(a.at5s) <= (H > 0.3 ? 40 : 15), `${id}: hands off on a ${a.R} m bend the car is ${a.at5s} m off its lane in 5 s (the assist's cap moved)`); }
   }
   console.log(`\n${n - fails.length}/${n} checks passed${fails.length ? '. Failed:\n  ' + fails.join('\n  ') : ''}`);
   if (fails.length) process.exit(1);
