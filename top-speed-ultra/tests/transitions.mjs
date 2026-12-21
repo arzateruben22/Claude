@@ -97,10 +97,39 @@ try {
     }finally{g.draw=draw;}
     const travel=Math.hypot(p.x-initial[0],p.z-initial[1]);
     const strip=film.toDataURL('image/jpeg',.8).split(',')[1];
+    // Cops & Robbers in place (2026-12-21): a round started where you are on the street, played to its result, AGAIN, and
+    // left, all inside the drive (the guard above counts any loading screen, veil, fade or placement). Real display ticks
+    // run between the steps so the guard samples them.
+    const ticks=async(n)=>{for(let i=0;i<n;i++)await new Promise(requestAnimationFrame);};
+    const tagCase={};
+    g.navigateTo(null);
+    for(let i=0;i<60 && !g.tagHere;i++)g.fastForward(.5,{throttle:.5});
+    tagCase.here=g.tagHere;
+    const at=()=>[p.x,p.z], jump=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+    let before=at();
+    tagCase.started=g.startTag();
+    tagCase.startJump=jump(before,at());
+    await ticks(3);
+    g.fastForward(5,{throttle:.4});
+    await ticks(2);
+    g.tag.rules.t=89.95; g.fastForward(.2,{brake:1});
+    tagCase.result=!!g.tagState()?.result;
+    await ticks(2);
+    before=at();
+    tagCase.again=g.tagAgain();
+    tagCase.againJump=jump(before,at());
+    tagCase.role=g.tagState()?.role;
+    await ticks(3);
+    g.fastForward(2,{throttle:.4});
+    before=at();
+    g.endTag();
+    tagCase.exitJump=jump(before,at());
+    tagCase.after=g.tagState()===null && g.mode==='free' && !!g.city;
+    await ticks(3);
     g.leaveCity();
     g.enterPath(g.findMain('I-5 North'), 100, 0);
     g.profile.add = add;
-    return { counts,refused,travel,strip,contact, clean, cards, entered, local, logged, guided, grants, returned: !g.inAnaheim };
+    return { tagCase,counts,refused,travel,strip,contact, clean, cards, entered, local, logged, guided, grants, returned: !g.inAnaheim };
   },{width,quality,style});
   const dir=process.env.PARK_OUT || 'tests/out/drive-'+quality+'-'+width;
   mkdirSync(dir,{recursive:true});writeFileSync(dir+'/navigation.jpg',Buffer.from(strip,'base64'));
@@ -117,5 +146,8 @@ try {
   assert.ok(info.guided, 'Go to from a street plans street directions and leaves the car where it is');
   assert.equal(info.logged, false, 'a city street is not a freeway');
   assert.deepEqual(info.grants, [], 'a return from a city is not a freeway interchange');
+  const tc=info.tagCase;
+  assert.ok(tc.here && tc.started && tc.result && tc.again && tc.role==='cop' && tc.after, 'Cops & Robbers in place, to its result, AGAIN and out: '+JSON.stringify(tc));
+  assert.ok(tc.startJump<1 && tc.againJump<1 && tc.exitJump<1, 'no move of the car at the start, AGAIN or the exit: '+JSON.stringify(tc));
   console.log('PASS transitions');
 } finally { await close(); }

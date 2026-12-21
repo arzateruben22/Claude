@@ -462,7 +462,7 @@ export class Game {
     rules: TagRules; bot: TagBot; ring: Ring; first: Side;
     manual: number; auto: boolean; notices: number; outSaid: boolean; paid: number;
     random: () => number;
-    result: null | { win: boolean; you: number; rival: number; streak: number; best: number; newBest: boolean; credits: number; why: string; until: number };
+    result: null | { win: boolean; you: number; rival: number; streak: number; best: number; newBest: boolean; credits: number; why: string; left: number };
   } | null = null;
   private tagFirst: Side = 0;
   private tagSaying = false;
@@ -566,7 +566,7 @@ export class Game {
       const credits = why ? 0 : TagRules.credits(win);
       if (credits && !t.paid) { t.paid = credits; this.profile.reward(0, credits); }
       const rec = why ? { ...tagRecord(), newBest: false } : saveTagRecord(you, win);
-      t.result = { win, you, rival, streak: rec.streak, best: rec.best, newBest: rec.newBest, credits, why, until: this.time + 8 };
+      t.result = { win, you, rival, streak: rec.streak, best: rec.best, newBest: rec.newBest, credits, why, left: 8 };   // (s on the simulation's clock: a pause holds it)
       t.bot.setRole('cop'); t.bot.hold = 1e9;   // (the patrol car pulls over while the card is up)
       this.audio.thump(5);
     }
@@ -576,7 +576,7 @@ export class Game {
     if (!t) return;
     if (!this.city || this.mode !== 'free' || this.venueState) { this.endTag(); return; }
     if (this.autoDrive && !t.result) { t.auto = true; this.endTag(); return; }   // Auto-drive ends a round, unscored
-    if (t.result) { if (this.time >= t.result.until) this.endTag(); return; }      // ignored for 8 s: back to Free Drive
+    if (t.result) { t.result.left -= dt; if (t.result.left <= 0) this.endTag(); return; }   // ignored for 8 s: back to Free Drive
     const p = this.phys, view = this.view(), r = t.rules;
     if (this.manualPlay) t.manual += dt;
     t.bot.step(dt, view, r.cash[0] - r.cash[1], r.drop, r.noBag > TAG.MERCY_S);
@@ -607,7 +607,7 @@ export class Game {
       rivalAt: u ? bearing(u.x, u.z) : null,
       dropAt: r.drop && r.holder === 0 ? bearing(r.drop.x, r.drop.z) : null,
       ring: t.ring, t: r.t, notices: t.notices, manual: t.manual, paid: t.paid, reentries: t.bot.reentries,
-      result: t.result ? { ...t.result, left: Math.max(0, t.result.until - this.time) } : null,
+      result: t.result ? { ...t.result, left: Math.max(0, t.result.left) } : null,
     };
   }
 
