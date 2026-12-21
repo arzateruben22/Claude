@@ -31,6 +31,24 @@ const L = SPEC.a + SPEC.b, G = 9.81, RHO = 1.225;
 const U0 = 2.0;              // floor of the slip-ratio denominator (m/s)
 const W_STICK = 1.0;         // below this wheel speed (rad/s) a brake that can hold the wheel does
 const CLUTCH_T = 0.25;       // the clutch comes back in over this long after a handbrake pull (the clutch kick)
+// The line assist (max heat, 2026-12-20; control/physics/max-heat-2026-12-20/README.md). Past 80 mph a car is an
+// integrator twice over from the stick to its place in the lane: the stick sets a yaw rate, the yaw rate adds up into
+// a heading, and at 150 mph one degree of heading left over is 1.2 m/s of drift, a lane in three seconds. A wheel in
+// two hands finds that degree; a thumb on glass does not. So with the stick near its centre the front wheels take a
+// small angle of their own that brings the heading back along the road (and follows the road's own curve), the way a
+// lane-keeping car does: through the tyres, never a yaw moment from nowhere. Nothing under LINE.v0, nothing once the
+// stick is past LINE.s1 (a turn is the driver's), nothing in a slide the driver is holding, with the handbrake, or
+// more than 15 degrees off the road's direction; and the Simulation profile has none. The same for every car: the
+// angle comes from the car's own understeer gradient, so each one answers at the same rate.
+export const TUNE = { escFast: 1.2 };
+export const LINE = {
+  v0: 36, v1: 50,            // fades in from 80 to 112 mph (m/s)
+  s0: 0.15, s1: 0.6,         // full with the stick inside 15 %, gone by 60 %
+  rel0: 0.14, rel1: 0.26,    // full within 8 degrees of the road's direction, gone by 15
+  tau: 0.45,                 // the heading error closes at 1/tau per second ...
+  g: 0.45,                   // ... using at most this much lateral acceleration (g)
+  road: 0.3,                 // and it follows the road's own curve up to this much (g): a tighter bend is the driver's
+};
 
 export function engineTorque(rpm: number) {
   const ramp = rpm < 3300 ? lerp(430, SPEC.peakTorque, clamp((rpm - 1000) / 2300, 0, 1)) : SPEC.peakTorque;
@@ -121,6 +139,8 @@ export class CarPhysics {
   drift = { angle: 0, active: false, time: 0 };
   impacts: Impact[] = [];
   roadH = 0;
+  roadK = 0;                  // the road's curvature under the car (heading per metre, + to the left)
+  line = 0;                   // how much of the line assist is in (0..1), for the suite and the HUD
   private driftLapse = 0;
   private hbWas = false; private hbMz = 0; private hbT = 1;
   private clutch = 1;         // 0 with the handbrake pulled (clutch in), back to 1 over CLUTCH_T after it
@@ -150,7 +170,7 @@ export class CarPhysics {
 
   placeAt(road: Path, s: number, d: number, speed: number) {
     const p = road.at(s, d, this.at);
-    this.x = this.px = p.x; this.z = this.pz = p.z; this.y = p.y; this.psi = this.ppsi = p.h; this.roadH = p.h;
+    this.x = this.px = p.x; this.z = this.pz = p.z; this.y = p.y; this.psi = this.ppsi = p.h; this.roadH = p.h; this.roadK = 0; this.line = 0;
     this.vx = speed; this.vy = 0; this.r = 0; this.delta = 0;
     this.s = s; this.d = d; this.gear = speed > 20 ? 4 : 1; this.shiftT = 0;
     this.wF = this.wR = speed / SPEC.wheelR; this.kF = this.kR = 0; this.spin = 0;
@@ -238,7 +258,20 @@ export class CarPhysics {
     const v = Math.abs(this.vx);
     const base = this.maxDelta(v);
     const side = c.steer < 0 ? 1 : -1;
-    const want = -c.steer * this.steerLock(side, v);
+    // the line assist's own angle (see LINE): the yaw rate that follows the road and closes the heading error, turned
+    // into a wheel angle by the car's steady-state response r = v delta / (L + K v^2)
+    let lineDelta = 0; this.line = 0;
+    if (v > LINE.v0 && this.vx > 0 && !c.handbrake && assist > 0.1) {
+      let rel = this.psi - this.roadH; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+      const w = smoothstep(LINE.v0, LINE.v1, v) * smoothstep(0.1, 0.85, assist) * (1 - smoothstep(LINE.s0, LINE.s1, Math.abs(c.steer))) * (1 - smoothstep(LINE.rel0, LINE.rel1, Math.abs(rel)));
+      if (w > 0) {
+        const rMax = (LINE.g * G) / v, Kus = (SPEC.mass / L) * (SPEC.b / SPEC.Cf - SPEC.a / SPEC.Cr);
+        const rRoad = (LINE.road * G) / v, rLine = clamp(clamp(v * this.roadK, -rRoad, rRoad) + clamp(-rel / LINE.tau, -rMax, rMax), -rMax, rMax);
+        lineDelta = (w * rLine * (L + Kus * v * v)) / v;
+        this.line = w;
+      }
+    }
+    const want = -c.steer * this.steerLock(side, v) + lineDelta;
     const betaCs = this.vx >= 3 && side * this.vy > 0 ? Math.abs(Math.atan2(this.vy, this.vx)) : 0;
     const rate = SPEC.steerRate * (1 + (SPEC.csRate - 1) * smoothstep(0.08, 0.2, betaCs)) * dt;
     this.delta += clamp(want - this.delta, -rate, rate);
@@ -391,7 +424,14 @@ export class CarPhysics {
     // Its target is the neutral (kinematic) yaw rate for the wheel angle, not the stability control's understeering
     // one: it pulls the car toward the line the driver asked for, so a car with it turns in harder, never less
     const rCap = (mu * G) / Math.max(5, v);
-    const rWant = clamp((this.vx * Math.tan(delta)) / L / (1 + 0.0009 * v * v), -rCap, rCap);
+    // (at speed, the car's own steady-state yaw for this wheel angle, r = v delta / (L + K v^2) with its understeer
+    // gradient K: the old target's 0.0009 is 2.4 times the Rossini GT's K / L, so past 100 mph the control asked for
+    // 40 % of the yaw the tyres were already giving and leaned on every turn. With the two agreeing, the control can
+    // be firmer at speed, ESC_FAST, and only ever damps what the driver did not ask for: a tap's spin, a wag)
+    const fastW = smoothstep(LINE.v0, LINE.v1, v) * smoothstep(0.1, 0.85, assist);
+    const Kus = (SPEC.mass / L) * (SPEC.b / SPEC.Cf - SPEC.a / SPEC.Cr);
+    let rWant = clamp((this.vx * Math.tan(delta)) / L / (1 + 0.0009 * v * v), -rCap, rCap);
+    if (fastW > 0) rWant = lerp(rWant, clamp((this.vx * Math.tan(delta)) / (L + Kus * v * v), -rCap, rCap), fastW);
     if (SPEC.vector > 0) {
       const rNeutral = clamp((this.vx * Math.tan(delta)) / L, -rCap, rCap);
       const cap = muR * Fzr, spare = Math.sqrt(Math.max(0, cap * cap - fxR * fxR - fyR * fyR));
@@ -441,7 +481,7 @@ export class CarPhysics {
     // Both back off while the driver holds the slide. Hands straight or turned into the slide, as in a lift or a
     // brake in a fast sweeper, it catches the car as before.
     if (assist > 0 || race > 0) {
-      this.r += (rWant - this.r) * (1 - Math.exp(-dt * (5 * assist + 3.5 * race) * (1 - holding)));
+      this.r += (rWant - this.r) * (1 - Math.exp(-dt * (5 * assist * (1 + TUNE.escFast * fastW) + 3.5 * race) * (1 - holding)));
       this.vy *= Math.exp(-dt * (2.2 * assist * assist + 1.6 * race) * (1 - holding) * (1 - holding));
     }
     if (brake > 0 && Math.abs(this.vx) <= 0.05) this.vx *= Math.exp(-12.6 * dt);
@@ -466,7 +506,7 @@ export class CarPhysics {
     road.project(this.x, this.z, this.s, this.proj);
     this.s = this.proj.s; this.d = this.proj.d;
     const p = road.sample(Math.min(Math.max(this.s, 0), road.len), this.rp);
-    this.y = p.y; this.slope = p.slope; this.roadH = p.h;
+    this.y = p.y; this.slope = p.slope; this.roadH = p.h; this.roadK = p.k;
     net.wallsNear(this.x, this.z, this.y, 4, this.wallBuf);
     const fx = sf, fz = cf, rx = -cf, rz = sf;
     const walls = this.wallBuf;
