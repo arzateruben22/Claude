@@ -1,0 +1,2 @@
+Repaired build's sources, 2026-12-20 PT (Node, no browser): all exit 0
+anaheim-art, anaheim-depth, anaheim-footprints, anaheim-resort, anaheim-canopy, anaheim-lamplight, anaheim-network

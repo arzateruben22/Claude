@@ -1,0 +1,61 @@
+From a0c08da2778a66edec24b5da2a0e60768327e196 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 02:18:35 +0000
+Subject: [PATCH 08/10] Futuristic Anaheim: rename CAPSULA 88 to CAPSULA 27,
+ and keep hate-symbol numbers off the signs
+
+88 is a hate-symbol number; the capsule hotel is CAPSULA 27 now. The neon test's deny-list also
+refuses 14, 18, 88, 311 and 1488.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0192s8Y6Rpx81cfM22doBd7V
+---
+ .../owner-refs/briefs/anaheim-cyberpunk-2026-12-16.md         | 2 +-
+ top-speed-ultra/src/game/anaheim/Neon.ts                      | 2 +-
+ top-speed-ultra/tests/anaheim-neon.mjs                        | 4 +++-
+ 3 files changed, 5 insertions(+), 3 deletions(-)
+
+diff --git a/top-speed-ultra/owner-refs/briefs/anaheim-cyberpunk-2026-12-16.md b/top-speed-ultra/owner-refs/briefs/anaheim-cyberpunk-2026-12-16.md
+index fc69bb99c..292b545e2 100644
+--- a/top-speed-ultra/owner-refs/briefs/anaheim-cyberpunk-2026-12-16.md
++++ b/top-speed-ultra/owner-refs/briefs/anaheim-cyberpunk-2026-12-16.md
+@@ -54,7 +54,7 @@ Shops and services (fascia, blade, rooftop and holo formats):
+ 2. RAMEN LUNA (ramen)
+ 3. ARCADE ANTARES (arcade)
+ 4. HOTEL ORBITA (hotel)
+-5. CAPSULA 88 (capsule hotel)
++5. CAPSULA 27 (capsule hotel; 88 was dropped, as it is a hate-symbol number)
+ 6. CLINICA ALBA (clinic)
+ 7. VOLTAJE TECH (tech store)
+ 8. PISTON & BOLT (parts shop)
+diff --git a/top-speed-ultra/src/game/anaheim/Neon.ts b/top-speed-ultra/src/game/anaheim/Neon.ts
+index c5037aea0..af3498f5c 100644
+--- a/top-speed-ultra/src/game/anaheim/Neon.ts
++++ b/top-speed-ultra/src/game/anaheim/Neon.ts
+@@ -27,7 +27,7 @@ export const FASCIA: SignArt[] = [
+   { text: 'RAMEN LUNA', kind: 'fascia', colour: NEON.magenta },
+   { text: 'ARCADE ANTARES', kind: 'fascia', colour: NEON.purple, anim: 1 },
+   { text: 'HOTEL ORBITA', kind: 'fascia', colour: NEON.ice },
+-  { text: 'CAPSULA 88', kind: 'fascia', colour: NEON.mint },
++  { text: 'CAPSULA 27', kind: 'fascia', colour: NEON.mint },
+   { text: 'CLINICA ALBA', kind: 'fascia', colour: NEON.cyan },
+   { text: 'VOLTAJE TECH', kind: 'fascia', colour: NEON.ice },
+   { text: 'PISTON & BOLT', kind: 'fascia', colour: NEON.amber },
+diff --git a/top-speed-ultra/tests/anaheim-neon.mjs b/top-speed-ultra/tests/anaheim-neon.mjs
+index edcb5ee79..6cd9e8ab3 100644
+--- a/top-speed-ultra/tests/anaheim-neon.mjs
++++ b/top-speed-ultra/tests/anaheim-neon.mjs
+@@ -53,7 +53,9 @@ const REAL = [
+ const ADULT = ['beer', 'wine', 'liquor', 'brew', 'brewery', 'pub', 'tavern', 'saloon', 'cocktail', 'cocktails', 'tequila',
+   'mezcal', 'vodka', 'whiskey', 'cerveza', 'cantina', 'vape', 'vapes', 'smoke', 'smoke shop', 'tobacco', 'cigar', 'hookah',
+   'cbd', 'cannabis', 'weed', 'dispensary', '420', 'casino', 'poker', 'bet', 'bets', 'lotto', 'slots', 'adult', 'xxx',
+-  'strip', 'nude', 'sexy', 'gun', 'guns', 'ammo', 'pawn'];
++  'strip', 'nude', 'sexy', 'gun', 'guns', 'ammo', 'pawn',
++  // numbers that are hate symbols (ADL's list)
++  '88', '14', '1488', '18', '311'];
+ const OURS = ['OC ULTRA', 'ROSSINI', 'TEMPESTA', 'FOLATA', 'VELA'];
+ const words = (t) => ' ' + t.toLowerCase().replace(/[^a-z0-9áéíóúñü'&-]+/g, ' ') + ' ';
+ const texts = [...new Set(CELLS.flatMap((c) => [c.text, c.sub].filter(Boolean)))];
+-- 
+2.43.0
+

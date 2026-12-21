@@ -1,0 +1,129 @@
+From 292d97d11dbccce52df1832eddc1703946931289 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 01:37:59 +0000
+Subject: [PATCH 02/27] OC Ultra: no claude.ai link in Photo Mode pictures or
+ the share sheet
+
+Review should-fix on #52. gameLink fell back to the owner's claude.ai artifact
+URL, printed into every Photo Mode PNG and passed to the share sheet, in every
+build including the iPhone app. A photo now carries a link only when the build
+names the game (VITE_OC_GAME_URL, or VITE_OC_IOS_GAME_URL in the app), and the
+app refuses a claude.ai address even if one is configured.
+
+showcase-photo.mjs: the default build prints and shares no URL, the iPhone build
+refuses claude.ai, and its window stub is an EventTarget (#49's photo activity
+event, merged after the test was written, dispatches on window).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0192s8Y6Rpx81cfM22doBd7V
+---
+ top-speed-ultra/src/ui/PhotoMode.tsx     |  3 ++-
+ top-speed-ultra/src/ui/runCard.ts        |  2 +-
+ top-speed-ultra/src/ultra/showcase.ts    |  7 +++++--
+ top-speed-ultra/tests/showcase-photo.mjs | 25 +++++++++++++++++-------
+ 4 files changed, 26 insertions(+), 11 deletions(-)
+
+diff --git a/top-speed-ultra/src/ui/PhotoMode.tsx b/top-speed-ultra/src/ui/PhotoMode.tsx
+index d41b07a37..cdb985149 100644
+--- a/top-speed-ultra/src/ui/PhotoMode.tsx
++++ b/top-speed-ultra/src/ui/PhotoMode.tsx
+@@ -41,7 +41,8 @@ async function takePhoto(game: Game, look: Look) {
+   ctx.fillStyle = shade; ctx.fillRect(0, h - u, w, u);
+   if (mark) ctx.drawImage(mark, u * .15, y - u * .31, u, u * 171 / 480);
+   ctx.font = '600 ' + size + 'px sans-serif'; ctx.fillStyle = '#e8f5ff';
+-  ctx.fillText(gameLink, u * .15, h - size * .54, w - u * .3);
++  // (no link printed unless the build names the game's address: showcase.ts gameLink)
++  if (gameLink) ctx.fillText(gameLink, u * .15, h - size * .54, w - u * .3);
+   ctx.fillStyle = 'white'; ctx.font = 'italic 900 ' + u * .26 + 'px sans-serif';
+   ctx.fillText(mark ? 'ULTRA' : 'OC ULTRA', u * (mark ? 1.17 : .15), y);
+   const result = await shareImage(c, 'oc-ultra-photo.png');
+diff --git a/top-speed-ultra/src/ui/runCard.ts b/top-speed-ultra/src/ui/runCard.ts
+index 0d7d3d591..4e038c4f6 100644
+--- a/top-speed-ultra/src/ui/runCard.ts
++++ b/top-speed-ultra/src/ui/runCard.ts
+@@ -262,7 +262,7 @@ export async function shareFile(file: File): Promise<'shared' | 'saved' | 'decli
+   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean; share?: (d: ShareData) => Promise<void> };
+   try {
+     if (nav.canShare && nav.share && nav.canShare({ files: [file] })) {
+-      const link = file.name === 'oc-ultra-photo.png' && nav.canShare({ files: [file], url: gameLink }) ? { url: gameLink } : {};
++      const link = gameLink && file.name === 'oc-ultra-photo.png' && nav.canShare({ files: [file], url: gameLink }) ? { url: gameLink } : {};
+       await nav.share({ files: [file], title: 'OC Ultra: Top Speed', text: '#OCUltra', ...link });
+       return 'shared';
+     }
+diff --git a/top-speed-ultra/src/ultra/showcase.ts b/top-speed-ultra/src/ultra/showcase.ts
+index 9c73656e5..614dbc275 100644
+--- a/top-speed-ultra/src/ultra/showcase.ts
++++ b/top-speed-ultra/src/ultra/showcase.ts
+@@ -45,8 +45,11 @@ export function gameHost(raw?: string) {
+ }
+ export const cardHost = gameHost(import.meta.env.VITE_OC_GAME_URL);
+ // Photo exports can use the iPhone listing. Profile tokens always go to the
+-// game itself. Preview builds fall back to the owner's published game address.
+-export const gameLink = (IOS_APP && gameHost(import.meta.env.VITE_OC_IOS_GAME_URL)) || cardHost || 'https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV';
++// game itself. With no configured address a photo carries no link at all: the
++// owner's private preview URL must never be printed into shared images, and the
++// App Store app never links out to a claude.ai page (review 2026-12-16).
++const photoLink = (IOS_APP && gameHost(import.meta.env.VITE_OC_IOS_GAME_URL)) || cardHost;
++export const gameLink = IOS_APP && /^https:\/\/([^/]+\.)?claude\.ai\//i.test(photoLink) ? '' : photoLink;
+ const valid = (t: string) => typeof t === 'string' && /^[0-9a-f]{48}$/.test(t);
+ export function cardToken(hash: string) {
+   const token = hash.startsWith('#showcase=') ? hash.slice(10) : '';
+diff --git a/top-speed-ultra/tests/showcase-photo.mjs b/top-speed-ultra/tests/showcase-photo.mjs
+index d9e6a716c..df85681d9 100644
+--- a/top-speed-ultra/tests/showcase-photo.mjs
++++ b/top-speed-ultra/tests/showcase-photo.mjs
+@@ -4,20 +4,20 @@ import {resolve} from 'node:path';
+ import {build} from 'esbuild';
+ import assert from 'node:assert/strict';
+ const src=await readFile('src/ui/PhotoMode.tsx','utf8');
+-async function photo(ios=false) {
++async function photo(ios=false,env=ios?{VITE_OC_GAME_URL:'https://play.invalid/oc',VITE_OC_IOS_GAME_URL:'https://store.invalid/oc'}:
++  {VITE_OC_GAME_URL:'https://play.invalid/oc'}) {
+   const {outputFiles}=await build({
+     stdin:{contents:src+'\nexport {takePhoto};',loader:'tsx',resolveDir:resolve('src/ui')},
+     bundle:true,write:false,platform:'node',format:'cjs',jsx:'automatic',
+-    loader:{'.css':'empty','.webp':'dataurl'},define:{'__IOS_APP__':JSON.stringify(ios),'import.meta.env':JSON.stringify(ios?{
+-      VITE_OC_GAME_URL:'https://play.invalid/oc',VITE_OC_IOS_GAME_URL:'https://store.invalid/oc',
+-    }:{}),'process.env.NODE_ENV':'"production"'},
++    loader:{'.css':'empty','.webp':'dataurl'},define:{'__IOS_APP__':JSON.stringify(ios),'import.meta.env':JSON.stringify(env),
++      'process.env.NODE_ENV':'"production"'},
+   });
+   const exported={};
+   new Function('module',outputFiles[0].text)(exported);
+   return exported.exports.takePhoto;
+ }
+ const takePhoto=await photo();
+-const url='https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV';
++const url='https://play.invalid/oc';
+ const sent=[],text=[];
+ let urlSupport=true;
+ Object.defineProperty(globalThis,'navigator',{value:{
+@@ -45,7 +45,8 @@ for(const [width,height] of [[375,812],[1440,810]]) {
+ }
+ urlSupport=true;
+ text.length=0;
+-globalThis.window={};
++// (an EventTarget: #49's activity events, merged after this test was written, dispatch a photo-taken event on window)
++globalThis.window=new EventTarget();
+ const ios=await photo(true);
+ assert.equal(await ios({photoFrame:()=>({width:393,height:852})},'Original'),'shared');
+ assert.ok(text.some(t=>t.s==='https://store.invalid/oc'));
+@@ -61,4 +62,14 @@ text.length=0;
+ assert.equal(await ios({photoFrame:()=>({width:393,height:852})},'Original'),'shared');
+ assert.ok(text.some(t=>t.s==='https://store.invalid/oc'));
+ assert.deepEqual(bridge,[{kind:'photo',base64:Buffer.from('offline').toString('base64')}]);
+-console.log('PASS iPhone build photo URL override and mock native bridge, preview photo URLs, unchanged PNG sizes at 375 and 1440, web share URL and files-only fallback');
++// No configured address: no link in the pixels or the share sheet (never the owner's claude.ai preview URL), and an
++// iPhone build refuses a claude.ai address even when one is configured (review 2026-12-16).
++for(const [ios,env] of [[false,{}],[true,{}],[true,{VITE_OC_GAME_URL:'https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV'}]]){
++  delete window.webkit;
++  const bare=await photo(ios,env);
++  text.length=0;sent.length=0;
++  assert.equal(await bare({photoFrame:()=>({width:393,height:852})},'Original'),'shared');
++  assert.ok(!text.some(t=>/https?:|claude\.ai/.test(t.s)),'no link printed: '+JSON.stringify(env));
++  assert.equal(sent.at(-1).url,undefined);
++}
++console.log('PASS no link without a configured address (never claude.ai on iPhone), iPhone build photo URL override and mock native bridge, preview photo URLs, unchanged PNG sizes at 375 and 1440, web share URL and files-only fallback');
+-- 
+2.43.0
+

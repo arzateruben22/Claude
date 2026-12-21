@@ -1,0 +1,12 @@
+(run 2026-12-20 PT on the repaired build, dist/top-speed-ultra.html built from 862e772e9)
+{
+  total: 23,
+  front: 15,
+  rear: 16,
+  either: 23,
+  same: true,
+  pursuit: true,
+  highway: true
+}
+PASS forward, rear, simulation, pursuit and freeway
+exit=0

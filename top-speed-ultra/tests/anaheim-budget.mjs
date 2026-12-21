@@ -51,13 +51,14 @@ try {
   await ctx.addInitScript(gpuMemInit);
   await ctx.addInitScript(() => {
     localStorage.setItem('tsu.settings', JSON.stringify({ quality: 'low', style: 'retro', qualityChosen: true, look: 'ultra',
-      v: 6, start: 'Anaheim: Harbor Blvd', adaptive: false, density: 'light', time: 'day', weather: 'clear', handling: 0.35 }));
+      v: 6, start: 'Anaheim: Harbor Blvd', adaptive: false, density: 'light', time: location.hash === '#night' ? 'night' : 'day', weather: 'clear', handling: 0.35 }));
     localStorage.setItem('tsu.bench', JSON.stringify({ v: 1, quality: 'low', scale: 1, target: 60, skipped: true, at: '2026-11-24', rounds: [] }));
   });
   const page = await ctx.newPage(), errors = [];
   page.setDefaultTimeout(900000);
   page.on('pageerror', e => errors.push(String(e)));
-  await page.goto(pathToFileURL(file).href);
+  // (--night, neon pass 2: the same measurement after dark, when the wet street's mirror and the lights are on)
+  await page.goto(pathToFileURL(file).href + (process.argv.includes('--night') ? '#night' : ''));
   await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu'));
   page.on('load', () => errors.push('Unexpected reload'));
   // Go through React so the showroom actually unmounts. Calling Game.start

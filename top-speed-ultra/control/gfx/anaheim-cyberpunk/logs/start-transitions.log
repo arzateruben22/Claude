@@ -1,0 +1,20 @@
+{"contact":0,"clean":0,"cards":[],"entered":true,"local":"Lot 57","logged":false,"guided":true,"grants":[],"returned":true,"errors":[]}
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: a clean car can score exactly once
+
+0 !== 1
+
+    at file:///home/user/Claude/.claude/worktrees/wf_7a10b575-eca-1/top-speed-ultra/tests/transitions.mjs:50:10 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 0,
+  expected: 1,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v22.23.5
+exit=1
