@@ -28,12 +28,16 @@ export class Hud {
   onReply: (i: 0 | 1) => void = () => {};
   /** the "Type your own" chip */
   onType: () => void = () => {};
+  /** (owner, 2026-12-21) the talk panel closed (its x, or Escape): "not now", as no reply or walking away */
+  onDismiss: () => void = () => {};
   onOrderPick: (id: ItemId) => void = () => {};
   onOrderClose: () => void = () => {};
   paused = false;
   orderOpen = false;
   private capEl = $('caption'); private capT = 0;
   private chipsEl = $('chips');
+  /** (owner, 2026-12-21) the talk panel: who speaks, their line, the default answer and "Type your own", in one block */
+  private talkEl = document.getElementById('talkPanel');
   private status2 = $('status2'); private status2Text = $('status2Text'); private statusP = -1;
   private orderItems: ItemId[] = [];
 
@@ -65,8 +69,10 @@ export class Hud {
     $('menuItems').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (b?.dataset.item) this.onOrderPick(b.dataset.item as ItemId); });
     order.querySelector('[data-close]')!.addEventListener('click', () => this.onOrderClose());
     order.addEventListener('click', (e) => { if (e.target === order) this.onOrderClose(); });
-    // reply chips (1 and 2 on a keyboard)
+    // the talk panel (owner, 2026-12-21): the default answer (1 on a keyboard), "Type your own" (2), and the close
+    // (Escape): one answer offered; declining is closing it or walking away
     this.chipsEl.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (b?.dataset.r) this.onReply(Number(b.dataset.r) as 0 | 1); else if (b?.dataset.type !== undefined) this.onType(); });
+    document.getElementById('talkClose')?.addEventListener('click', () => this.onDismiss());
     addEventListener('keydown', (e) => {
       if (this.orderOpen) {
         if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); this.onOrderClose(); return; }
@@ -74,7 +80,8 @@ export class Hud {
         return;
       }
       if ((e.target as HTMLElement | null)?.tagName === 'INPUT') return;   // typing in the chat box
-      if (this.chipsEl.classList.contains('on') && !this.paused && (e.key === '1' || e.key === '2')) { e.preventDefault(); this.onReply(e.key === '1' ? 0 : 1); }
+      if (this.chipsEl.classList.contains('on') && !this.paused && (e.key === '1' || e.key === '2')) { e.preventDefault(); if (e.key === '1') this.onReply(0); else this.onType(); }
+      else if (this.chipsEl.classList.contains('on') && !this.paused && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.onDismiss(); }
     }, true);
   }
 
@@ -116,11 +123,23 @@ export class Hud {
     this.capEl.classList.add('on'); this.capT = seconds;
   }
   get captionText() { return this.capEl.classList.contains('on') ? this.capEl.textContent ?? '' : ''; }
-  /** the two reply chips (null hides them) */
+  /**
+   * A question waiting on you (null: none). (owner, 2026-12-21: "Make the talking menu / navigation more organized and
+   * only have one option to give a default answer and the other option to type your own text") The engines still offer
+   * two lines (the second is their "not now"); the panel shows only the first, the default, beside "Type your own" and a
+   * close. Closing it, Escape, walking away or waiting runs the engines' own "not now". The line they said stays in
+   * the panel while it waits (the caption is held, not timed out).
+   */
   replies(r: [string, string] | null) {
     this.chipsEl.classList.toggle('on', !!r);
-    if (!r) return;
-    r.forEach((t, i) => { const b = $<HTMLButtonElement>('reply' + i); b.innerHTML = ''; const k = document.createElement('small'); k.textContent = coarseHint() ? 'Reply' : `Reply · ${i + 1}`; b.append(k, document.createTextNode(t)); b.setAttribute('aria-label', 'Reply: ' + t); });
+    this.talkEl?.classList.toggle('on', !!r);
+    if (!r) { if (this.capT <= 0) this.capEl.classList.remove('on'); return; }
+    const b = $<HTMLButtonElement>('reply0'); b.innerHTML = '';
+    const k = document.createElement('small'); k.textContent = coarseHint() ? 'Answer' : 'Answer · 1';
+    b.append(k, document.createTextNode(r[0])); b.setAttribute('aria-label', 'Answer: ' + r[0]);
+    const r1 = document.getElementById('reply1'); if (r1) { r1.hidden = true; r1.textContent = r[1]; }
+    const ty = document.getElementById('replyType');
+    if (ty) { const sm = ty.querySelector('small'); if (sm) sm.textContent = coarseHint() ? 'Or' : 'Or · 2'; }
   }
   /** the chat box is up: the chips step aside */
   typing(on: boolean) { this.root.classList.toggle('typing', on); }
@@ -166,7 +185,8 @@ export class Hud {
   fadeHint() { this.hintEl.style.opacity = '0'; setTimeout(() => { this.hintEl.style.display = 'none'; }, document.body.classList.contains('rm') ? 0 : 650); }
   tick(dt: number) {
     if (this.toastT > 0) { this.toastT -= dt; if (this.toastT <= 0) { this.toastEl.classList.remove('on'); this.lastToast = ''; } }
-    if (this.capT > 0) { this.capT -= dt; if (this.capT <= 0) this.capEl.classList.remove('on'); }
+    // (a question's line stays up in the talk panel until it's answered or let go)
+    if (this.capT > 0) { this.capT -= dt; if (this.capT <= 0 && !this.repliesShown) this.capEl.classList.remove('on'); }
   }
   get toastText() { return this.toastEl.classList.contains('on') ? this.toastEl.textContent ?? '' : ''; }
 }

@@ -1,0 +1,2 @@
+lot57: no walker within 12 m found in 40 s
+vv: no walker within 12 m found in 40 s

@@ -1,0 +1,91 @@
+{
+ "pass": 11,
+ "fail": 6,
+ "results": [
+  {
+   "name": "vv low patio still: nobody within 40 m moves 0.3 m with still legs (88 figures, 7 moved)",
+   "ok": false,
+   "detail": "{\"id\":\"f:npc13\",\"who\":\"Luis live sit/do built\",\"kind\":\"flat\",\"t\":4.4333,\"moved\":0.91,\"dist\":8.4,\"legChange\":0} {\"id\":\"f:npc12\",\"who\":\"Henry live interact/do built\",\"kind\":\"flat\",\"t\":4.6,\"moved\":1.71,\"dist\":8,\"legChange\":0}"
+  },
+  {
+   "name": "vv low patio still: planted feet keep to the ground (foot slide under 0.3 of the ground covered; 7 walkers)",
+   "ok": false,
+   "detail": "{\"id\":\"b:f4036f6b\",\"who\":\"Luis live lod1 walking\",\"ratio\":0.341,\"walked\":1.92,\"slideMs\":0.444}"
+  },
+  {
+   "name": "vv low patio you walking: nobody within 40 m moves 0.3 m with still legs (79 figures, 10 moved)",
+   "ok": false,
+   "detail": "{\"id\":\"f:npc3\",\"who\":\"Will live walking game/do built\",\"kind\":\"flat\",\"t\":1.2667,\"moved\":0.33,\"dist\":17.4,\"legChange\":0}"
+  },
+  {
+   "name": "vv low patio you walking: planted feet keep to the ground (foot slide under 0.3 of the ground covered; 8 walkers)",
+   "ok": true,
+   "detail": "{\"id\":\"b:08f83373\",\"ratio\":0.087,\"walked\":5.34,\"slideMs\":0.113} {\"id\":\"b:481869a3\",\"who\":\"you\",\"ratio\":0.073,\"walked\":5.52,\"slideMs\":0.095} {\"id\":\"b:90efb1f8\",\"who\":\"Will live lod2 walking\",\"ratio\":0.078,\"walked\":1.04,\"slideMs\":0.101} {\"id\":\"b:606e77d5\",\"who\":\"Frank live lod2 walking\",\"ratio\":0.167,\"walked\":3.04,\"slideMs\":0.217} {\"id\":\"b:c415a892\",\"who\":\"Henry live lod1 walking\",\"ratio\":0.082,\"walked\":4.96,\"slideMs\":0.107} {\"id\":\"b:a48763c3\",\"who\":\"Kevin live lod1 walking\",\"ratio\":0.083,\"walked\":4.96,\"slideMs\":0.108}"
+  },
+  {
+   "name": "vv low door still: nobody within 40 m moves 0.3 m with still legs (72 figures, 11 moved)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "vv low door still: planted feet keep to the ground (foot slide under 0.3 of the ground covered; 10 walkers)",
+   "ok": true,
+   "detail": "{\"id\":\"b:08f83373\",\"ratio\":0.084,\"walked\":10.99,\"slideMs\":0.109} {\"id\":\"b:20b8cf90\",\"ratio\":0.079,\"walked\":5.2,\"slideMs\":0.103} {\"id\":\"b:208789c4\",\"who\":\"Elisa live lod2\",\"ratio\":0.155,\"walked\":1.33,\"slideMs\":0.201} {\"id\":\"b:546b823e\",\"who\":\"Justin live lod2 party\",\"ratio\":0.142,\"walked\":3.23,\"slideMs\":0.185} {\"id\":\"b:e4335610\",\"who\":\"Vanessa live lod1 walking\",\"ratio\":0.146,\"walked\":2.44,\"slideMs\":0.19} {\"id\":\"b:c415a892\",\"who\":\"Henry live lod1 walking\",\"ratio\":0.084,\"walked\":9.43,\"slideMs\":0.11}"
+  },
+  {
+   "name": "vv low door you walking: nobody within 40 m moves 0.3 m with still legs (72 figures, 9 moved)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "vv low door you walking: planted feet keep to the ground (foot slide under 0.3 of the ground covered; 6 walkers)",
+   "ok": true,
+   "detail": "{\"id\":\"b:08f83373\",\"ratio\":0.083,\"walked\":2.38,\"slideMs\":0.108} {\"id\":\"b:20b8cf90\",\"ratio\":0.082,\"walked\":4.49,\"slideMs\":0.106} {\"id\":\"b:481869a3\",\"who\":\"you\",\"ratio\":0.068,\"walked\":5.52,\"slideMs\":0.089} {\"id\":\"b:546b823e\",\"who\":\"Justin live lod2 party\",\"ratio\":0.012,\"walked\":1.04,\"slideMs\":0.015} {\"id\":\"b:94c82198\",\"who\":\"Ruby live lod1\",\"ratio\":0.092,\"walked\":1.26,\"slideMs\":0.119} {\"id\":\"b:74928be5\",\"who\":\"Joe live lod1\",\"ratio\":0.148,\"walked\":3.18,\"slideMs\":0.193}"
+  },
+  {
+   "name": "vv hd patio still: nobody within 40 m moves 0.3 m with still legs (93 figures, 11 moved)",
+   "ok": false,
+   "detail": "{\"id\":\"f:npc48\",\"who\":\"Camila live sit/do built\",\"kind\":\"flat\",\"t\":2.7,\"moved\":0.91,\"dist\":12.4,\"legChange\":0} {\"id\":\"f:npc47\",\"who\":\"Tran live interact/do built\",\"kind\":\"flat\",\"t\":3.2667,\"moved\":1.71,\"dist\":12.1,\"legChange\":0}"
+  },
+  {
+   "name": "vv hd patio still: planted feet keep to the ground (foot slide under 0.3 of the ground covered; 11 walkers)",
+   "ok": true,
+   "detail": "{\"id\":\"b:dc88dfab\",\"ratio\":0.063,\"walked\":5.02,\"slideMs\":0.082} {\"id\":\"b:7c070df5\",\"who\":\"Vanessa live lod2\",\"ratio\":0.102,\"walked\":3.82,\"slideMs\":0.132} {\"id\":\"b:7cc463a1\",\"who\":\"Ruby live lod1 walking\",\"ratio\":0.23,\"walked\":2.25,\"slideMs\":0.299} {\"id\":\"b:84a0acb3\",\"who\":\"Joe live lod1 walking\",\"ratio\":0.109,\"walked\":6.79,\"slideMs\":0.141} {\"id\":\"b:7422dfa9\",\"who\":\"Tran live lod1 walking\",\"ratio\":0.166,\"walked\":1.67,\"slideMs\":0.216} {\"id\":\"b:f8a5710c\",\"who\":\"Julia live lod2\",\"ratio\":0.137,\"walked\":4.12,\"slideMs\":0.178}"
+  },
+  {
+   "name": "vv hd patio you walking: nobody within 40 m moves 0.3 m with still legs (90 figures, 14 moved)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "vv hd patio you walking: planted feet keep to the ground (foot slide under 0.3 of the ground covered; 13 walkers)",
+   "ok": true,
+   "detail": "{\"id\":\"b:68a9ae0a\",\"ratio\":0.085,\"walked\":5.06,\"slideMs\":0.11} {\"id\":\"b:dc88dfab\",\"ratio\":0.06,\"walked\":5.28,\"slideMs\":0.078} {\"id\":\"b:48c53062\",\"who\":\"you\",\"ratio\":0.073,\"walked\":5.52,\"slideMs\":0.095} {\"id\":\"b:7c987b5c\",\"who\":\"Sean live lod2 walking\",\"ratio\":0.1,\"walked\":4.96,\"slideMs\":0.13} {\"id\":\"b:24efd0e1\",\"who\":\"Brenda live lod2 walking\",\"ratio\":0.096,\"walked\":4.96,\"slideMs\":0.125} {\"id\":\"b:7cc463a1\",\"who\":\"Ruby live lod1 walking\",\"ratio\":0.125,\"walked\":4.95,\"slideMs\":0.163}"
+  },
+  {
+   "name": "vv hd door still: nobody within 40 m moves 0.3 m with still legs (79 figures, 14 moved)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "vv hd door still: planted feet keep to the ground (foot slide under 0.3 of the ground covered; 14 walkers)",
+   "ok": false,
+   "detail": "{\"id\":\"b:84a0acb3\",\"who\":\"Joe live lod1\",\"ratio\":0.31,\"walked\":1.36,\"slideMs\":0.403}"
+  },
+  {
+   "name": "vv hd door you walking: nobody within 40 m moves 0.3 m with still legs (79 figures, 10 moved)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "vv hd door you walking: planted feet keep to the ground (foot slide under 0.3 of the ground covered; 10 walkers)",
+   "ok": false,
+   "detail": "{\"id\":\"b:7c070df5\",\"who\":\"Vanessa live lod1\",\"ratio\":0.302,\"walked\":1.86,\"slideMs\":0.393}"
+  },
+  {
+   "name": "no page errors",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}
