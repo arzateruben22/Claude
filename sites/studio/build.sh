@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Builds sites/studio/dist: the showcase page plus a copy of each live demo
-# under dist/work/, so "Open the demo" works from one folder.
+# Builds sites/studio/dist: the showcase, the live viewer, and a copy of each
+# live demo under dist/work/, so every link works from one folder.
 # Run from anywhere:  bash sites/studio/build.sh
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -11,7 +11,7 @@ rm -rf "$out"
 mkdir -p "$out/work"
 
 # The showcase itself
-cp "$here"/{index.html,styles.html,style.css,app.js,swirl.js,work.js} "$out/"
+cp "$here"/{index.html,viewer.html,styles.html,style.css,viewer.css,app.js,viewer.js,swirl.js,work.js} "$out/"
 cp -R "$here/fonts" "$here/shots" "$out/"
 
 copy() { # copy <from> <to>, leaving out notes, tests, screenshots and server code
@@ -30,6 +30,8 @@ rm -f "$out"/shots/shawarma-queen-*
 copy "$repo/sites/upscale-site"   "$out/work/upscale-site"
 copy "$repo/sites/basalt"         "$out/work/upscale-app"
 copy "$repo/sites/upscale"        "$out/work/upscale-templates"
+copy "$repo/sites/fade-district"  "$out/work/fade-district"
+copy "$repo/sites/md-cleaning"    "$out/work/md-cleaning"
 
 # Lumevina is not copied: its site is large and lives on another branch.
 # Its card says "Live demo shown on request" until it has a link.

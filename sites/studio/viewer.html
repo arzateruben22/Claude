@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en" class="vw-html">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Private preview. Remove this line only when the studio approves going public. -->
+<meta name="robots" content="noindex, nofollow">
+<title>Live viewer — Storefront Studio</title>
+<meta name="theme-color" content="#000000">
+<link rel="preload" href="fonts/inter-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="viewer.css">
+</head>
+<body class="vw">
+<h1 class="vh">Live viewer: every site the studio has built</h1>
+
+<header class="vw-bar">
+  <a class="vw-back" href="index.html#work"><span aria-hidden="true">←</span><span class="vw-back-t">Studio</span></a>
+  <p class="vw-crumb" data-crumb aria-live="polite"></p>
+  <button class="vw-pick" type="button" data-pick aria-haspopup="dialog">
+    <span class="vw-pick-t" data-pick-t>All work</span>
+    <span class="vw-pick-i" aria-hidden="true">▾</span>
+  </button>
+  <div class="vw-tools">
+    <div class="seg dev" role="group" aria-label="Screen size">
+      <button type="button" data-dev="phone" aria-pressed="true">Phone</button>
+      <button type="button" data-dev="desk" aria-pressed="false">Desktop</button>
+    </div>
+    <a class="vw-open" data-open href="#" target="_blank" rel="noopener"><span class="vw-open-t">Open on its own</span> <span aria-hidden="true">↗</span></a>
+  </div>
+</header>
+
+<div class="vw-body">
+  <nav class="vw-rail" aria-label="All work">
+    <div data-rail></div>
+    <p class="vw-keys label">← → next · P phone · D desktop</p>
+  </nav>
+
+  <main class="vw-stage" data-stage>
+    <div class="vw-area" data-area>
+      <div class="frame" data-frame>
+        <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span data-url></span></div>
+        <div class="frame-vp" data-vp>
+          <p class="frame-wait label" aria-hidden="true">Loading</p>
+          <iframe data-iframe title="Site preview"></iframe>
+        </div>
+      </div>
+    </div>
+    <aside class="vw-notes" data-notes aria-label="About this site"></aside>
+  </main>
+</div>
+
+<footer class="vw-foot">
+  <button class="vw-step" type="button" data-step="-1"><span aria-hidden="true">←</span><span class="vw-step-t" data-prev></span></button>
+  <p class="vw-where" data-where></p>
+  <button class="vw-step nx" type="button" data-step="1"><span class="vw-step-t" data-next></span><span aria-hidden="true">→</span></button>
+</footer>
+
+<dialog class="vw-sheet" data-sheet aria-labelledby="sheet-h">
+  <div class="sheet-head">
+    <h2 id="sheet-h" class="label">All work</h2>
+    <button class="sheet-x" type="button" data-close aria-label="Close">×</button>
+  </div>
+  <div class="sheet-notes" data-sheet-notes></div>
+  <div data-sheet-rail></div>
+</dialog>
+
+<noscript><p class="vw-nojs">The viewer needs JavaScript. Every site is also in the <code>work/</code> folder.</p></noscript>
+
+<script src="work.js"></script>
+<script src="viewer.js"></script>
+</body>
+</html>
