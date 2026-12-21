@@ -116,7 +116,7 @@ async function drive(pages, mph, frames) {
       const mesh = g.scene.getObjectByName('free-drive-peers')?.children.find(o => o.instanceColor);
       const m = mesh?.instanceMatrix.array, pos = g.car.root.position;
       const model = mesh?.count === 1 ? { x: m[12] + x - pos.x, z: m[14] + z - pos.z } : null;
-      return { x, z, car: g.driving, paint: g.paintNow(), state, model };
+      return { at: performance.now(), x, z, car: g.driving, paint: g.paintNow(), state, model };
     }))));
   }
   return log;
@@ -127,7 +127,7 @@ function motion(log, mph, throttled) {
   const speed = mph * .44704;
   for (const i of [0, 1]) {
     const other = 1 - i;
-    let last, travelled = 0, max = 0, lag = 0;
+    let last, lastAt = 0, travelled = 0, max = 0, lag = 0;
     for (const frame of log) {
       const { state, model } = frame[i], driver = frame[other];
       const [peer] = state.peers;
@@ -140,17 +140,21 @@ function motion(log, mph, throttled) {
       lag = Math.max(lag, distance(model, driver));
       if (last) {
         const step = distance(model, last);
-        assert.ok(step > 0 && step <= 2 * speed / 60, 'held frame or jump: ' + step);
+        const dt = frame[i].at - lastAt;
+        assert.ok(dt === 16 || dt === 17, 'unexpected simulation step ' + dt);
+        assert.ok(step > 0 && step <= 2 * speed / 60,
+          `held frame or jump for ${handles[i]} at ${mph} mph, ${dt} ms step, ${step} m moved, last pose ${peer.age} ms old, ${state.received} packets`);
         max = Math.max(max, step);
         travelled += step;
       }
       last = model;
+      lastAt = frame[i].at;
     }
     const hz = throttled && i === 1 ? 2 : 4;
     const sent = log.at(-1)[i].state.sent - log[0][i].state.sent;
     assert.equal(sent, hz * log.length / 60);
     const measured = travelled * 60 / (log.length - 1) / .44704;
-    console.log(handles[i], 'sent', sent, 'saw', measured.toFixed(1), 'mph, max step', max.toFixed(3), 'm, lag', lag.toFixed(2), 'm');
+    console.log(handles[i], throttled ? 'throttle' : 'normal', 'sent', sent, 'saw', measured.toFixed(1), 'mph, max step', max.toFixed(3), 'm, lag', lag.toFixed(2), 'm');
     assert.ok(Math.abs(measured - mph) < mph * .05);
     assert.ok(lag < speed * .30, 'remote pose must follow actual peer motion');
   }
@@ -184,7 +188,8 @@ async function render(page, name, count) {
     const color = session.cars.col.clone();
     mesh.getColorAt(0, color);
     const model = document.querySelector('.drive-peers [data-car="oc-hyper"] small')?.textContent;
-    return { model, paint: color.getHex(), expected: peer.paint, drawn, labels, gpu: window.__gpuMem.snap(), calls: g.renderer.info.render.calls };
+    return { model, paint: color.getHex(), expected: peer.paint, drawn, labels, gpu: window.__gpuMem.snap(),
+      calls: g.renderer.info.render.calls, triangles: g.renderer.info.render.triangles };
   }, name);
   assert.equal(snap.drawn, count);
   assert.equal(snap.paint, snap.expected);
@@ -217,7 +222,7 @@ async function capacity(page) {
   await context.clock.runFor(1);
   const eight = await render(page, handles[1], 8);
   console.log(quality, '1 → 8 ghosts, GPU MiB', one.gpu.total, '→', eight.gpu.total, 'peak', eight.gpu.peak,
-    'buffer bytes', one.gpu.bufferBytes, '→', eight.gpu.bufferBytes, 'calls', one.calls, '→', eight.calls);
+    'buffer bytes', one.gpu.bufferBytes, '→', eight.gpu.bufferBytes, 'calls', one.calls, '→', eight.calls, 'triangles', one.triangles, '→', eight.triangles);
   assert.equal(eight.gpu.bufferBytes, one.gpu.bufferBytes);
   assert.equal(eight.gpu.bytes, one.gpu.bytes);
   assert.equal(eight.gpu.peakBytes, one.gpu.peakBytes);
@@ -282,10 +287,11 @@ try {
     g.draw(performance.now(), 1 / 60);
     const gl = g.renderer.getContext();
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
-    return { gpu: window.__gpuMem.snap(), calls: g.renderer.info.render.calls };
+    return { gpu: window.__gpuMem.snap(), calls: g.renderer.info.render.calls, triangles: g.renderer.info.render.triangles };
   });
   console.log(quality, 'offline → 8 ghosts, GPU MiB', offline.gpu.total, '→', eight.gpu.total, 'delta bytes',
-    eight.gpu.bytes - offline.gpu.bytes, 'calls', offline.calls, '→', eight.calls);
+    eight.gpu.bytes - offline.gpu.bytes, 'calls', offline.calls, '→', eight.calls,
+    'triangles', offline.triangles, '→', eight.triangles);
   assert.ok(eight.gpu.bytes - offline.gpu.bytes < 1048576, 'shared ghost geometry must fit within 1 MiB');
   assert.ok(await join(a, 0));
   await context.clock.resume();
