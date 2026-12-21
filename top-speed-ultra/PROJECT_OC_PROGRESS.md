@@ -4,6 +4,51 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## Playable at max heat: high-speed physics · 2026-12-20 ~6:55 PM PT · `claude/max-heat-physics-2026-12-20` (local, not pushed)
+
+Owner (2026-12-17): "make sure we have better driving physics at high speeds so when ur max heat, the game is still
+playable." Full write-up, every number before and after, what was tried and reverted:
+[control/physics/max-heat-2026-12-20/README.md](control/physics/max-heat-2026-12-20/README.md).
+
+- **The 2026-12-15 "0.16 to 0.4 g past 120 mph" was a measuring fault.** `tests/fast-turn.mjs` measured the car
+  grinding the median barrier (a 1 g turn crosses the freeway in 2 s), with Free Drive's traffic on the road.
+  Corrected, the build before this work turns at about 1.0 g at 120 to 240 mph with under 2 degrees of slip.
+- **What was actually wrong:** the stick set a turn rate and nothing brought the car back to straight. One flick at
+  150 mph moved a lane and kept going (6.1 m at 5 s, still drifting 1.3 m/s).
+- **Built** (`src/game/vehicle/Physics.ts`; fades in 80 to 112 mph, zero below 80 mph, none in Simulation, the same
+  for every car): a line assist that follows the road's curve and straightens the car's course when the stick is near
+  centre; full lock from each car's own grip at that speed (two thirds of it, capped at 1.4 g); a stability target
+  that matches. The chase camera rises 0.7 m by 150 mph (`Game.ts`).
+- **Measured** (Node bench and in the game, six cars; headless, no real phone): one push of the stick moves one lane
+  in 1.33 to 1.52 s and stays (no drift left); a noisy thumb wanders 0.55 to 0.82 m in 5 s (was 2.6 to 5.5 m); a
+  0.15 s key tap moves 0.1 m and stops; after a 4 m/s tap with a 1.2 rad/s yaw kick the car straightens itself (was:
+  kept the new heading to the barrier); full stick 1.06 to 1.5 g with 1.5 to 2.5 degrees of slip; worst slip above 80
+  mph from any stick input 4.2 degrees (Arcade). Braking from 150 mph: 145 to 160 m as before, yaw 0.02 to 0.04
+  degrees. Chase camera: a tail 40 m ahead sits 0.219 NDC above your roof at 150 mph (was 0.116).
+- **Low speed unchanged:** the 40 mph turn, a turn held at 70 mph and a 20 mph street corner are identical to the
+  printed digit for all six cars, bench and game.
+- **Every car can hold 150 mph in its race tune:** top speed / 100 to 150 mph: Rossini GT 209.1 mph / 5.30 s, Folata
+  199.6 / 7.23 (the least margin), Tempesta 229.1 / 4.54, Vela E 222.6 / 4.95, OC Hypercar and Rovente race tunes
+  229.1 / 4.54. No power, grip or tune was changed.
+- **Not met, stated plainly:** (1) full stick was not lowered to the proposed 0.55 to 0.8 g: I-405 North needs over
+  0.9 g for 460 m at 150 mph; half stick is in that band. (2) A simple lane-choosing bot does not hold 150 mph at
+  Heat 5 in any car, before or after: under 150 mph for 546 s of 1440 before and 521 s after (crashes 3 and 0, busts
+  7 and 15, inside the run-to-run noise; the same build gave 95 s and 54 s for one car). Every dip is traffic (closing
+  at 45 m/s on 65 mph traffic, boxed in), not handling. The Heat 5 floor needs a grace or thinner or faster traffic:
+  a rules decision for the owner.
+- **Checks:** `node tests/max-heat-bench.mjs --check` 258/258 (the build before: 122/258); `tests/dynamics.mjs`
+  2984/0; regression `--only=survival,pursuit,abilities,modes,phone` 118/119 then, with one check's traffic seed
+  changed from 7 to 6 (the autopilot's Hypercar streak run; it ends 8 of 36 seeded runs before and 9 after),
+  survival 8/8; transitions PASS; anaheim-park both venues PASS (its closing held-frame assertion failed once and
+  passed on the re-run). There is no regression group named `physics`.
+- **Review and repair (2026-12-20, 8:00 PM PT):** the review's must-fix is fixed: in a bend the line assist faded
+  faster than the stick's lock came in, so a half stick turned less than a quarter (0.575 g against 0.662 g). With
+  the stick it now fades in a straight line to nothing at full stick. The bench checks it on seven bends; `--check`
+  is 414/414 (START 197). The Hypercar streak check is back on traffic seed 7: its runs ended on "Busted" (the
+  patrol comes back on at `g.start()`), 1 of 8 seeds on both builds, 0 of 8 with the patrol off as in the first
+  check. Regression five groups 119/119, transitions PASS, dynamics 2984/0. Owner decisions left: the car follows
+  gentle freeway bends by itself, and the step in stick response at about 30 %.
+
 ## On-foot social pass · repair round · 2026-12-16 ~5:10 PM PT · `claude/onfoot-social-2026-12-16` (local, not pushed)
 
 One review, one repair round. Container restarts cut the repair agent off twice (~4:05 and ~4:57 PM PT); its work was

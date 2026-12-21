@@ -1770,6 +1770,11 @@ await group('survival', async (use) => {
   // first check's mark in the same seeded heavy traffic, at the suite's handling (SUITE_HANDLING runs it per profile).
   // carTop() is the game's flat-out estimate from gearing and drag (the rivals' pace): 234 mph for the race tune, 341
   // for Unleashed
+  // (The patrol is off here as it is for the first check, since 2026-12-21: g.start() switches Pursuit's patrol back on,
+  // and what ended this run was never the driving: the end reason is "Busted". With the patrol on, the autopilot is
+  // busted in 1 of 8 seeded runs (seeds 3 to 10) on the build before the max-heat steering and on the one after, and
+  // which seed depends on what the page ran before; with it off, 0 of 8 end on either. For one day (2026-12-20) this
+  // check ran traffic seed 6 instead; it is back on the first check's 7. control/physics/max-heat-2026-12-20/README.md.)
   await check('the OC Hypercar (race tune) builds a streak over 100 mph in the same heavy traffic', async () => {
     const r = await game(page, async () => {
       const g = window.__game;
@@ -1780,12 +1785,15 @@ await group('survival', async (use) => {
       const m = g.findMain('I-405 North');
       g.placeCar(m, m.len * 0.12, 1, 30); g.apLane = 1;
       g.traffic.reseed(7); g.traffic.fill(g.view());
+      g.pur.on = false;            // (the scoring rules alone, as in the first check)
+      let why = null; const end = g.endRun; g.endRun = function (r) { why = r; return end.call(g, r); };
       g.fastForward(45, {}, 52);
-      return { car: g.driving, live: g.hyper.live, grip: g.carGrip, carTop: g.carTop(), h: g.phys.handling, score: g.score, best: g.bestStreak, passes: g.overtakes, near: g.nearMisses, over: g.over, top: g.top };
+      g.endRun = end;
+      return { why, car: g.driving, live: g.hyper.live, grip: g.carGrip, carTop: g.carTop(), h: g.phys.handling, score: g.score, best: g.bestStreak, passes: g.overtakes, near: g.nearMisses, over: g.over, top: g.top };
     });
     expect(r.car === 'oc-hyper' && !r.live && r.grip === 1.04 && r.carTop * MPH < 240, `not the race tune: ${JSON.stringify(r)}`);
     expect(r.h === HANDLING, `the run drove at handling ${r.h}, not the suite's ${HANDLING}`);
-    expect(!r.over, 'the run ended');
+    expect(!r.over, `the run ended (${r.why})`);
     expect(r.score > 0 && r.best > 5, `score ${fmt(r.score)}, best streak ${fmt(r.best)} s`);
     return `race tune (grip ${r.grip}, the game's flat-out estimate ${Math.round(r.carTop * MPH)} mph) at handling ${r.h} (${profileName(r.h)}): score ${Math.round(r.score)}, best streak ${fmt(r.best)} s, ${r.passes} clean passes, ${r.near} near misses, top ${Math.round(r.top * MPH)} mph`;
   });
