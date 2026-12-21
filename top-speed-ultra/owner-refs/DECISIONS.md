@@ -1720,6 +1720,33 @@ The owner's words, with three rooftop reference images:
 - The owner's words: "And lmk if we should carry this over to a new conversation to waste less usage".
 - Session's answer (facts from the session's own record at 3:33 PM PT): yes, at the next clean break. This conversation began on 2026-12-08, holds about 350,000 of its 400,000 tokens of context, and every step re-reads it; it runs on Fable 5.2 at the highest effort setting. A new conversation starts small, and the owner's own model policy puts routine integration on Opus 5.5. Not this minute: seven jobs are running inside this conversation's machine and their work exists only here until it is merged and pushed. The switch point is after tonight's jobs are merged to `claude/pursuit-one` and the handoff is written (the session says when).
 
+## 2026-12-21 ~3:38 PM PT: the menu look is B (Neon); Chad's new look and his fan emote
+
+The owner, after seeing the look study's four comparison pictures (A "Glass" beside B "Neon"; Home, the Founders' Road
+card, Garage, Rewards > Cases), in their words:
+
+> I'm doing option B - neon and also let's make Chad have sunglasses and wear a double breasted button up suit and have a
+> gentlemen's cut and he has a unique emote (that's also seamless on the hud menu) that has girls like 4-7 and say omgggg
+> can I get a picture etc and have heart eyes 😍 when they talk to him and go off that idea and see what you can work with
+
+Decided:
+
+- **The menu look is skin B, "Neon"** (`owner-refs/briefs/menu-look-2026-12-21.md`; the kit in
+  `control/ui/menu-look-2026-12-21/`): radius 16 cards with an edge light, the cyan-violet-magenta gradient on the one
+  main button and on selection, rings on Founders' Road, the faint grid. Skin A is dropped. The whole-game menu build
+  (the menu system spec) is done in B.
+- **Chad's look** (the Chad Pack's character): sunglasses, a double-breasted suit buttoned up, a gentleman's cut (short
+  tapered sides, a side part).
+- **Chad's own emote**, started from the HUD and sitting in it cleanly ("seamless on the hud menu"): four to seven
+  women nearby come over as fans ("omgggg can I get a picture" and lines like it), with heart eyes when they talk to
+  him. The owner gave room to design from there ("go off that idea and see what you can work with").
+
+My reading, to be checked against the owner if any of it is wrong: "4-7" is how many fans come over (a group of four to
+seven), not anything else. The fans are the venues' adult regulars. It is a look and a gag only: it changes nothing
+about speed, score, credits or any scored mode, and it is off wherever a crowd around the player would change a result
+(Cops and Robbers rounds, Pursuit). The Chad Pack keeps its own 18+ and its price; nothing new is sold. The store's
+words for the pack change only once the look and the emote exist in the game.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
