@@ -10,6 +10,7 @@ import { cantina, CLAUDINA } from './Claudina';
 import type { Batch } from './StreetMesh';
 import { lot57 } from './Lot57';
 import { key, Link, StreetGraph } from './StreetGraph';
+import { onGrid } from './GridSigns';
 import { clamp } from '../util';
 import { blade, boardFor, cornerTube, crown, fasciaFor, lampBanner, litWindow, look, mastSleeve, pylon, totem, sign as neonSign } from './Cyber';
 
@@ -426,9 +427,33 @@ export function rampGarden(b:Batch,road:Link,id:number,graph:StreetGraph) {
   }
 }
 
+// Beyond the four footprint extracts, add fictional low-rise frontage on
+// long arterial blocks. No business POIs, invented street links or solid walls.
+// Use the normal district batch and materials, with the same road clearance
+// and return-loop exclusion as the mapped buildings.
+function outerFrontage(b:Batch,road:Link,id:number,graph:StreetGraph,banners:Banner[]) {
+  if (!onGrid(road.label) || road.arrival || road.departure) return;
+  const p=road.path();
+  for(const side of road.twoWay ? [-1,1] : [1]) {
+    for(let s=61,i=0;s<p.len-54;s+=48,i++){
+      const seed=road.id*37+i*17+side;
+      const q=p.at(s,side*(road.width+24+seed%6));
+      if (key(q.x,q.z)!==id || (q.x>-9550 && q.x< -3370 && q.z>-13900 && q.z< -7000)) continue;
+      if (nearBuilding(graph,id,q.x,q.z) || !clear(graph,q.x,q.z,19)) continue;
+      if (graph.plantingEdge && Math.abs(graph.plantingEdge(q.x,q.z))<20) continue;
+      // Alternate bays with stepped offices. Their widest half-diagonal
+      // stays below 17 m, retaining an open sidewalk on the nearest edge.
+      const data=[Math.round(q.x*10),Math.round(q.z*10),125+seed%34,197+seed%80,
+        seed%4 ? 55+seed%27 : 111+seed%59,Math.round(-q.h*1000)];
+      b.walls(seed,()=>building(b,graph,data,banners));
+    }
+  }
+}
+
 export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners:Banner[]) {
   const p = road.path(), w = road.width;
   if (isVenueRoad(p.label)) return;
+  outerFrontage(b,road,id,graph,banners);
   for (const side of road.twoWay ? [-1,1] : [1]) {
     for (let s=17,i=0;s<p.len-19;s+=19,i++) {
       const pt = p.at(s,side*(w+1.8));

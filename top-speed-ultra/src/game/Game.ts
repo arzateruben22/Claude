@@ -41,7 +41,7 @@ import { GantryGuard } from './anaheim/Gantry';
 import { NEON_HD, neonWarm } from './anaheim/Neon';
 import { RampView } from './anaheim/RampView';
 import { StreetDirections } from './anaheim/StreetDirections';
-import { ANAHEIM_EXITS, District, Start as StreetStart } from './anaheim/District';
+import { ANAHEIM_EXITS, cityExit, District, Start as StreetStart } from './anaheim/District';
 import { CarPhysics, SPEC } from './vehicle/Physics';
 import { PlayerCar } from './vehicle/PlayerCar';
 import { HyperAbility, planHop, HOP, TANK, HopVehicle, hopCostFor, hopNeedAt } from './vehicle/HyperAbility';
@@ -523,13 +523,13 @@ export class Game {
     if (this.departure && this.departure.ramp !== link?.ramp) this.clearDeparture();
     city.lift=0;
     if (!link) return;
-    const {ramp,station,rise}=link;
-    const q=ramp.project(p.x,p.z,p.s);
-    const u=clamp(q.s/station,0,1);
+    const {ramp,station,start,rampStation,rise}=link;
+    const q=ramp.project(p.x,p.z,start+p.s);
+    const u=clamp((q.s-start)/station,0,1);
     city.lift=rise*u*u*(3-2*u);
     p.y=this.path.height(p.s)+city.lift;
-    if (station-q.s<12 && !this.departure?.visible && p.vx>0.5) this.stream(1);
-    if (q.s<station || Math.abs(q.d)>ramp.edgeR+0.6 || p.vx<=0.5 || Math.cos(p.psi-ramp.heading(station))<0.5) return;
+    if (rampStation-q.s<12 && !this.departure?.visible && p.vx>0.5) this.stream(1);
+    if (q.s<rampStation || Math.abs(q.d)>ramp.edgeR+0.6 || p.vx<=0.5 || Math.cos(p.psi-ramp.heading(rampStation))<0.5) return;
     const v=this.departure;
     if (!v?.visible) return;
     this.path=ramp; p.s=q.s; p.d=q.d; p.y=ramp.height(q.s);
@@ -563,8 +563,8 @@ export class Game {
       if (this.departure) this.clearDeparture();
       return;
     }
-    const {ramp,station,rise}=link;
-    const v=this.departure ??= new RampView(ramp,station,this.net,city);
+    const {ramp,station,rampStation,rise}=link;
+    const v=this.departure ??= new RampView(ramp,rampStation,this.net,city);
     v.roadLift=this.roads.group.position.y=this.terrain.group.position.y=city.lift-rise;
     if (v.visible) { v.rebase(); return; }
     const a=v.anchor, left=station-p.s;
@@ -3500,12 +3500,12 @@ export class Game {
     }
     if (this.departure) {
       const v=this.departure;
-      if (!ANAHEIM_EXITS[this.path.id] && v.inView(p.x,p.z,this.camera,ultra)) { v.rebase(); return; }
+      if (!cityExit(this.path.id,p.s) && v.inView(p.x,p.z,this.camera,ultra)) { v.rebase(); return; }
       this.revealFrom={x:p.x,z:p.z};
       this.clearDeparture();
     }
     const ramp = this.path;
-    const exit = !ramp.main && this.venueAllowed && ANAHEIM_EXITS[ramp.id];
+    const exit = !ramp.main && this.venueAllowed && cityExit(ramp.id,p.s);
     const station = exit ? Math.min(ramp.end,exit[2])-30 : Infinity;
     const canPreview = exit && station-p.s <= 240;
     if (this.approach && (!canPreview || this.approach.ramp !== ramp)) this.clearApproach();
@@ -3570,7 +3570,8 @@ export class Game {
     const pending = this.approach ?? this.departure;
     let assist = stopAssist;
     if (pending && !pending.visible && p.vx>18) {
-      const safe = Math.sqrt(18*18 + 6*Math.max(0,pending.station-p.s));
+      const cut=this.city?.graph.links[(-this.path.id-1)>>1]?.departure?.station ?? pending.station;
+      const safe = Math.sqrt(18*18 + 6*Math.max(0,cut-p.s));
       assist = Math.max(assist,clamp((p.vx-safe)/15,0,.6));
     }
     if (assist) p.hold = true; // assisted braking must never engage reverse
@@ -3610,7 +3611,7 @@ export class Game {
       }
       if (this.ghostRun && !this.ghostRun.step(this.path, p.s, p.d, this.autoDrive, this.ev.toast)) this.stopMile();
       // A routed visit follows the same continuous approach as Free Drive.
-      const district = this.venueAllowed && ANAHEIM_EXITS[this.path.id];
+      const district = this.venueAllowed && cityExit(this.path.id,p.s);
       // Also service a short spur entered between two rendered frames.
       if (district && !p.airborne && p.vx>0.5 && !this.approach?.visible &&
           Math.min(district[2],this.path.end)-30-p.s<12) this.stream(1);

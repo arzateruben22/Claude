@@ -232,7 +232,7 @@ for (const [id,[x,z,end]] of Object.entries(ANAHEIM_EXITS)) {
 console.log(joins,'continuous entries,','worst projected gap',worstGap.toFixed(4),
   'm, yaw',worstHeading.toFixed(2),'degrees, vertical step',worstStep.toFixed(4),'m');
 console.log('Active entry terminals:',crossPairs,'cross pairs,',throughPairs,'through pairs');
-assert.equal(joins,22);
+assert.equal(joins,35);
 assert(worstGap<0.1 && worstHeading<1.5 && worstStep<0.01);
 
 // Ramp edge paint must clear both outside stripes and lane dividers on
@@ -282,5 +282,5 @@ for (const id of [0,...Object.keys(ANAHEIM_EXITS).map(Number)]) {
   district.dispose();
 }
 console.log({junctions,crossings,signCount,badPoles,closest});
-assert.equal(junctions,53); assert.equal(crossings,0);
-assert.equal(signCount,31); assert.equal(badPoles,0);
+assert.equal(junctions,83); assert.equal(crossings,0);
+assert.equal(signCount,48); assert.equal(badPoles,0);

@@ -2,6 +2,9 @@
 // Decimetres throughout, including the keys used to join the slices. No network requests.
 import { readFileSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
+import { extendGrid, inferGridLanes } from './arterials.mjs';
+import { speedLimit, observedSignals } from './speed-limits.mjs';
+import { appendRampCrossings, gridExits } from './grid-ramps.mjs';
 const file = name => new URL('../../src/data/anaheim/' + name + '.json', import.meta.url);
 const read = name => JSON.parse(readFileSync(file(name)));
 const city = read('streets-city'), stadium = read('slice'), resort = read('resort-slice');
@@ -133,6 +136,8 @@ for (let n=0;n<base;n++) {
 for (const road of ['Harbor','Anaheim Blvd','Lincoln','Katella','Orangewood','State College','Gene Autry','Ball Road','City Drive']) {
   assert(roads.some(e => names[e[0]].replace('Boulevard','Blvd').includes(road)), 'Disconnected ' + road);
 }
+extendGrid(city,resort,roads,names,unpack);
+inferGridLanes(roads,names);
 const freeway = JSON.parse(readFileSync(new URL('../../src/data/oc-network.json', import.meta.url)));
 const exits = {};
 // A signed ramp can continue back onto a freeway after crossing an arterial. Find the
@@ -187,6 +192,8 @@ for (const id of [929,1188,203,383,525,577,1020]) {
   assert(valid,'Unmapped freeway terminal '+id);
   exits[id]=[x,z,nearest([id],x,z)[1]];
 }
+appendRampCrossings(city,roads);
+Object.assign(exits,gridExits(city,roads,freeway));
 // The CA-22 terminals outside the extract use 339’s return and 1016’s mapped continuation
 // until the street data reaches both terminals (tools/anaheim/ca22.mjs).
 for (const id of [339,1016]) assert(!(id in exits));
@@ -216,7 +223,14 @@ for (const src of [stadium, resort, read('sportsbar-slice'), read('downtown-slic
   buildings.push([x,z,Math.round(w*0.86),Math.round(d*0.86),Math.round(10*(b.h || 6)),Math.round(1000*heading)]);
 }
 const walls = resort.landuse.filter(s => resort.dict.lu[s.c] === 'theme_park').map(s => unpack(s.p).flat());
-const output = JSON.stringify({ attribution: city.attribution, names, roads, residential, buildings, walls });
+const speedLimits = {};
+for (const [id,road] of roads.entries()) {
+  const pts=[];
+  for (let i=2;i<road.length;i+=2) pts.push(road.slice(i,i+2));
+  const speed=speedLimit(pts,names[road[0]]);
+  if (speed) speedLimits[id]=speed;
+}
+const output = JSON.stringify({ attribution: city.attribution, names, roads, residential, buildings, walls, speedLimits, observedSignals: observedSignals(roads,names) });
 writeFileSync(file('drive-exits'), JSON.stringify(exits) + '\n');
 writeFileSync(file('drive'), output + '\n');
 console.log(roads.length, 'links,', Object.keys(exits).length, 'exit ramps,', buildings.length, 'footprints,', walls.length, 'walled sites,', output.length, 'bytes');

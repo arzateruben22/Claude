@@ -1,7 +1,7 @@
 // Keep the offline layer as text until the first Anaheim drive. Coordinates are x east, z south.
 import entrances from '../../data/anaheim/drive-entrances.json';
 import raw from '../../data/anaheim/drive.json?raw';
-import { Path, LANE_W } from '../world/Path';
+import { Path, STEP, type RoadPoint } from '../world/Path';
 import type { Network, Wall } from '../world/Network';
 import { clamp } from '../util';
 import { Turnaround, travelLane } from './Turnaround';
@@ -11,8 +11,11 @@ import { LOT_START } from '../../onfoot/lot57/coords';
 import { courtNear, courtWalls, padRoom } from './LotSurface';
 
 interface Data {
+  speedLimits: Record<number,number>; observedSignals: number[];
   names: string[]; roads: number[][]; residential:[number,number]; buildings: number[][]; walls: number[][];
 }
+// Anaheim surface streets use 3.6 m lanes. Freeway approaches keep the network’s 12 ft.
+export const STREET_LANE = 3.6;
 export const TILE = 160;
 export const key = (x: number, z: number) => Math.floor(x / TILE) + 1000 * Math.floor(z / TILE);
 export const junction = (x: number, z: number) => Math.round(x * 10) + 1000000 * Math.round(z * 10);
@@ -24,10 +27,19 @@ export const EAST = 0.00276, SOUTH = -0.00234;
 const datum = 47.15 + EAST * 6400 + SOUTH * 10600;
 export interface Anchor { x:number; y:number; z:number }
 
+// A boundary can clip the last arm to less than the 2 m sample step.
+// Use its true length at every approach, including the first AI pose.
+class ShortPath extends Path {
+  override sample(s:number,out?:RoadPoint) {
+    return super.sample(this.len>0 ? s*STEP/this.len : 0,out);
+  }
+}
+
 export class Link {
   arrival?: { ramp:Path; station:number; rampStation:number };
-  departure?: { ramp:Path; station:number; rise:number };
+  departure?: { ramp:Path; station:number; rampStation:number; start:number; rise:number };
   sign?: {s:number; offset:number};
+  speedLimit?: number; // mph where the Overture extract includes a signed limit
   readonly twoWay: boolean;
   readonly width: number;
   readonly lanes: number;
@@ -41,7 +53,7 @@ export class Link {
     // two full-width lanes would run straight through the parked cars.
     const shared = label===BAR_ROAD;
     this.lanes = shared ? 1 : this.twoWay ? -2 * data[1] : data[1];
-    this.width = this.lanes * LANE_W / 2 + (shared ? 0.3 : 0.6);
+    this.width = this.lanes * STREET_LANE / 2 + (shared ? 0.3 : 0.6);
     this.from = junction(data[2]/10, data[3]/10);
     this.to = junction(data[data.length-2]/10, data[data.length-1]/10);
   }
@@ -66,6 +78,9 @@ export class Link {
   // Room for a left or right turn through the flared driveway at Dupont.
   // Outside the first 15 metres keep to the two marked lanes.
   halfWidth(s:number) {
+    // Signalised through interchanges also take turns from single-lane
+    // cross streets. Flare the first slab for the rear wheels at the corner.
+    if (this.departure?.start && s<8) return this.width+3.2*clamp(1-s/8,0,1);
     if (this.label===BAR_ROAD) return this.width+2*clamp((7-s)/3,0,1);
     return this.label===LOT57_ROAD ? this.width+2.4*clamp((15-s)/7,0,1) : this.width;
   }
@@ -88,7 +103,8 @@ export class Link {
       points[(i - 2) * 1.5 + 1] = d[at + 1] / 10;
       points[(i - 2) * 1.5 + 2] = this.base + EAST * d[at] / 10 + SOUTH * d[at + 1] / 10;
     }
-    const p = new Path(-2*this.id - (reverse ? 2 : 1), 'm', this.lanes, points);
+    const Street = points.length===6 && Math.hypot(points[3]-points[0],points[4]-points[1])<STEP ? ShortPath : Path;
+    const p = new Street(-2*this.id - (reverse ? 2 : 1), 'm', this.lanes, points, null, null, null, false, STREET_LANE);
     p.label = this.label || 'Anaheim';
     if (reverse) this.back = p; else this.forward = p;
     return p;
@@ -97,6 +113,7 @@ export class Link {
 
 export class StreetGraph {
   readonly data: Data = JSON.parse(raw);
+  readonly observedSignals = new Set(this.data.observedSignals);
   readonly base: number;
   readonly links: Link[];
   readonly entry?: Link;
@@ -119,6 +136,8 @@ export class StreetGraph {
         for (let i=2; i<road.length; i+=2) if (road[i] === x && road[i+1] === z) {
           entry[0] = road[0];
           if (i>2 && i<road.length-2) {
+            const speed=this.data.speedLimits[this.data.roads.indexOf(road)];
+            if (speed) this.data.speedLimits[this.data.roads.length]=speed;
             this.data.roads.push([road[0],road[1],...road.slice(i)]);
             road.length = i+2;
           }
@@ -140,21 +159,24 @@ export class StreetGraph {
     if (entry) this.entry = this.links[this.links.length-1];
     // Reuse the baked freeway centreline, including any real fork curvature.
     // A few metres of overlap let the tyre sweep cross the cut without an end wall.
-    if (net) for (const [id,[x,z]] of Object.entries(entrances)) {
-      const ramp = net.paths[+id], station = Math.min(70,ramp.end-8);
+    // At a through interchange the freeway spline starts well before
+    // the junction. Street distances still begin at the mapped mouth.
+    if (net) for (const [id,[x,z,start]] of Object.entries(entrances)) {
+      const ramp = net.paths[+id], station = Math.min(70,ramp.end-start-8), rampStation=start+station;
       const d = [0,ramp.lanes,x,z];
       for (let s=4;s<station+8;s+=4) {
-        const q = ramp.sample(s);
+        const q = ramp.sample(start+s);
         d.push(Math.round(q.x*10),Math.round(q.z*10));
       }
-      const a = ramp.sample(station);
+      const a = ramp.sample(rampStation);
       const link = new Link(this.links.length,d,ramp.label,this.base);
-      link.departure = {ramp,station,rise:a.y-this.base-EAST*a.x-SOUTH*a.z};
-      link.checkMerge(net,ramp,station);
+      link.departure = {ramp,station,rampStation,start,rise:a.y-this.base-EAST*a.x-SOUTH*a.z};
+      link.checkMerge(net,ramp,rampStation);
       this.links.push(link); this.ramps.push(link);
     }
     // A terminal is directional. Two divided carriageways ending beside one
     // another should connect, not both turn back against one-way traffic.
+    const arrivals=new Set(this.links.map(e=>e.to));
     const exits=new Map<number,Link[]>();
     for (const e of this.links) for (const node of e.twoWay?[e.from,e.to]:[e.from]) {
       if (!exits.has(node)) exits.set(node,[]);
@@ -169,9 +191,15 @@ export class StreetGraph {
         let source=road.path(rev), back=road, reverse=!rev;
         if (!road.twoWay) {
           const x=source.xs[source.n-1], z=source.zs[source.n-1];
+          // The signage can drop a prefix exactly at the boundary. Pair
+          // East La Palma Avenue with La Palma Avenue before falling back.
+          const street=(label:string)=>label.replace(/^(North|South|East|West) /,'');
           const pair=road.label && this.links.find(e=>
-            e!==road && !e.twoWay && !e.departure && e.label===road.label &&
-            Math.hypot(e.data[2]/10-x,e.data[3]/10-z)<26 &&
+            e!==road && !e.twoWay && !e.departure && street(e.label)===street(road.label) &&
+            !arrivals.has(e.from) &&
+            // The two Euclid boundary cuts are staggered by 62 m beyond Katella.
+            // Use the inbound arm that starts at the cut, never one mid-block.
+            Math.hypot(e.data[2]/10-x,e.data[3]/10-z)<(road.label==='Euclid Street' ? 68 : 26) &&
             Math.cos(e.path().hs[0]-source.hs[source.n-1])<-.95);
           if (pair) { back=pair; reverse=false; }
           else {
@@ -195,6 +223,7 @@ export class StreetGraph {
     }
     for (const link of this.links) {
       const d = link.data;
+      link.speedLimit=this.data.speedLimits[link.id];
       // Leave the local AI on its street network. Ramp traffic belongs to Traffic.
       if (!link.departure) for (const id of [link.from,link.to]) {
         if (!this.nodes.has(id)) this.nodes.set(id, []);

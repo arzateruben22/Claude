@@ -457,15 +457,14 @@ at every exit and checks for a position, speed, height or heading reset.
   nodes so stop lines fit on the approach to a junction.
 * The separate ramp index contains the map x,z in decimetres and a station in
   metres along the freeway ramp. The driving engine caps the station at the
-  ramp end. The two CA-22 exits for The City Drive use the first mapped
-  northbound point at the slice boundary because the extract stops short of
-  the freeway there.
+  ramp end. The two CA-22 exits for The City Drive stay on the freeway
+  graph because the extract stops short of a continuous connection.
 * Continuing past the optional venue prompt takes a manual Free Drive into
-  the street district. At the 22 mapped exits the final approach uses the
+  the street district. At the 35 mapped exits the final approach uses the
   freeway alignment through to the street node. The layers change with the
-  player's position, yaw and speed intact. The two clipped CA-22 exits still
-  transfer. Venue guidance continues along streets to the parking aisle.
-  In the city, **Go to** starts freeway guidance from one of 31 entrances.
+  player's position, yaw and speed intact. Venue guidance continues along
+  streets to the parking aisle. In the city, **Go to** starts freeway
+  guidance from one of 48 entrances.
 * The street district streams a five-by-five window of 160 m tiles. Streets
   share an approximate plane fitted to the existing OC terrain. It rises
   2.76 m/km east and 2.34 m/km north. At a mapped exit its elevation is
@@ -477,14 +476,98 @@ at every exit and checks for a position, speed, height or heading reset.
   topology with a simulated cycle. Street furniture, traffic volumes, parked
   cars and pedestrians are simulated. There are no live traffic or map calls.
 
+### City grid geometry and limits
+
+`arterials.mjs` runs inside `drive.mjs`. It preserves the first 971 link IDs
+and adds 639 links including the freeway intersection channels. Keep the
+OpenStreetMap contributors and ODbL 1.0 attribution with these Overture Maps
+2026-09-23.1 extracts. The city layer supplies the ten arterial corridors
+and intersecting streets. The Resort slice continues Orangewood west of
+Harbor to its clip. The stadium slice already covers the approaches south
+of Orangewood and east toward The City Drive. Distances count each mapped
+carriageway once. Figures for a divided road include both sides of its median.
+
+* Every shared source node between two of the ten streets is a junction.
+  69 nodes represent 22 street pairs, including divided intersections.
+  Crossings in projection alone do not create a junction. A 59 m Euclid
+  span without an explicit direction runs south between two southbound
+  links. Northbound traffic uses the separate mapped carriageway.
+* The city boundary cuts through Ball around West Anaheim and Orangewood
+  west of Harbor. The checked-in data leaves gaps of about 397 m and
+  275 m respectively. Ball can be traversed via Magnolia, Lincoln and
+  Brookhurst. The Orangewood detour uses Waverly, Wakefield, 9th, Katella
+  and Harbor. Anaheim Boulevard also has a short offset at La Palma.
+  These routes use existing streets. Closing the two direct gaps requires
+  more Overture geometry. No street runs straight across missing data.
+* Terminal loops are game turnarounds. They do not add surveyed road
+  length. South of Katella the opposite Euclid carriageways are clipped
+  62 m apart along the road, so the turnaround connects the two cuts.
+  The shorter approach measures only 0.9 m. A street shorter than the
+  2 m sampling step uses its exact length for both drivers and traffic.
+* Use `node tests/anaheim-grid-lengths.mjs` for source and playable lengths.
+  Run `node tests/anaheim-grid-junctions.mjs` for source checks and round
+  trips from every city start, `node tests/anaheim-turnarounds.mjs` for
+  player, civilian and police turns, and
+  `node tests/anaheim-grid-drive.mjs --cpu` for directional driving.
+  Run the last command without
+  `--cpu` after `npm run build` to include the ten driver-seat views.
+
+### Freeway crossings in the city grid
+
+`grid-ramps.mjs` checks the directed Overture motorway links in
+`streets-city.json` against `oc-network.json`. Connector numbers belong
+to this extract. Recheck them when replacing the extract. An intersection
+in plan view cannot authorize a turn. At nine junctions a single freeway
+path crosses the arterial and continues back to the same freeway. The
+street graph takes over 30 m before the first mapped crossing and follows
+the one-way Overture channels. At the last crossing the departure begins
+at the recorded distance along the freeway path. Its local station starts
+at zero. After up to 70 m the driver rejoins the same freeway path, already
+past the exit. The first 8 m of the through ramp have a flared corner
+for turning from a narrow single lane.
+
+Run `node tools/anaheim/drive.mjs` and then
+`node tools/anaheim/entrances.mjs --write`. Keep the 55 m minimum for a
+usable on-ramp. Short stubs such as paths 170 and 601 cannot fit the
+approach, gantry and transition. The checked-in north boundary includes
+the eastbound CA-91 junctions at Brookhurst and Euclid. It lacks matching
+westbound connections there. The existing CA-57 interchanges remain.
+Use `node tests/anaheim-entrances-data.mjs` to audit the source and
+directed paths, `node tests/anaheim-network.mjs` for freeway route and
+venue checks and `node tests/anaheim-side-streets.mjs` to drive each
+entrance from every incoming direction. The rendered seam checks are
+`node tests/anaheim-approach.mjs` and `node tests/anaheim-return.mjs`
+against the built game.
+
+### City grid speed limits and signal coverage
+
+`drive.mjs` uses `speed-limits.mjs` to join the four Overture Maps
+`2026-09-23.1` slices to the city graph in integer decimetres. Keep the
+OpenStreetMap contributors credit and ODbL 1.0 attribution in `drive.json`.
+The slices retain aggregate source licences. Infrastructure is entirely OSM.
+A few transportation records list an additional ODbL source. The extracts
+cannot identify the contributor of each individual speed tag.
+
+* `speedLimits` maps road indices to mph. Every piece must match a source
+  line with the exact street name within 2 m. Conflicting or incomplete
+  coverage leaves the field absent for that road. The slices contain no
+  speed tags on La Palma, Euclid or Brookhurst. The release lacks lane
+  counts and dedicated turn-pocket data. Lane widths and counts remain
+  game estimates. The clipped data also leaves gaps on Ball and Orangewood.
+* `observedSignals` holds StreetGraph junction keys. Across the slices,
+  273 distinct `transportation:traffic_signals` points can match a connector
+  or lie along an incident road within 25 m of a crossing and 2 m laterally.
+  A point can match only one junction. Run `node tests/anaheim-grid-limits.mjs`
+  after regeneration for the exact counts. Coverage outside the slices is
+  unknown. The game simulates signal phases and does not know real timings.
+
 ### CA-22 source coverage
 
 `node tools/anaheim/ca22.mjs` audits the five raw street layers and checks the
 freeway bridge index. It prints distances in metres from the raw ends of ramps
 339 and 1016 to each layer's nearest line segment, including footways. These
-are conservative lower bounds on the missing centreline distances. The car
-actually changes layers 30 m before each ramp end. Its jump has a separate
-measurement in `tests/anaheim-entries.mjs`.
+are conservative lower bounds on the missing centreline distances.
+Both ramps remain on the freeway graph until the street data connects.
 
 For a future **approved local extract**, keep both directions of The City
 Drive, the approach links and their Overture transportation connectors. The
@@ -508,4 +591,4 @@ slice. Crossing lines never create a turn. Start candidates can be within
 releases. A passing result still needs source and turn review. Check vertical
 clearance and grades, extend the clip in `drive.mjs`, split at the shared
 connector, rebuild and re-run every entry and both traffic directions before
-removing the transfers in `District.ts`. The checker never writes game data.
+enabling a street transfer in `District.ts`. The checker never writes game data.

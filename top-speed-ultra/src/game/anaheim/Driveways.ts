@@ -3,7 +3,7 @@ import type { TrafficCar } from '../traffic/Traffic';
 import { Path } from '../world/Path';
 import { SHUTTLE } from './Shuttles';
 import { clamp } from '../util';
-import { EAST, SOUTH, key, type Link, type StreetGraph } from './StreetGraph';
+import { EAST, SOUTH, STREET_LANE, key, type Link, type StreetGraph } from './StreetGraph';
 
 const tiles:Record<number,number[][]> = aprons;
 interface Trip {
@@ -54,7 +54,7 @@ export class Driveways {
         const court=(t:number)=>point(a+u*t,b+v*t,-0.09);
         const points=[street(14),street(10),street(6),street(2,1.4),court(0),court(3),court(depth)];
         if(this.leaving) points.reverse();
-        const path=new Path(lane.id,'m',1,new Float64Array(points.flat()));
+        const path=new Path(lane.id,'m',1,new Float64Array(points.flat()),null,null,null,false,STREET_LANE);
         const finish=this.leaving ? path.ctrlS[5] : path.len;
         c.path=path; c.s=c.ps=this.leaving ? 0 : path.ctrlS[1]; c.d=c.pd=0;
         c.v0=3.6; c.v=this.leaving ? 0 : c.v0; c.sig=1;

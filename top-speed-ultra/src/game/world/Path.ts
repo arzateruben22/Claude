@@ -35,8 +35,9 @@ export class Path {
   minX = 0; maxX = 0; minZ = 0; maxZ = 0;
 
   constructor(readonly id: number, readonly kind: 'm' | 'l', readonly lanes: number, ctrl: Float64Array,
-    readonly route: string | null = null, readonly dir: string | null = null, readonly name: string | null = null, readonly conn = false) {
-    const half = lanes * LANE_W / 2;
+    readonly route: string | null = null, readonly dir: string | null = null, readonly name: string | null = null, readonly conn = false,
+    readonly laneWidth = LANE_W) {
+    const half = lanes * laneWidth / 2;
     this.edgeL = -half; this.edgeR = half;
     const shL = kind === 'm' ? (lanes >= 4 ? 2.4 : 1.5) : 1.2, shR = kind === 'm' ? 3.0 : 2.4;
     this.paveL = -half - shL; this.paveR = half + shR;
@@ -111,8 +112,8 @@ export class Path {
   }
 
   get main() { return this.kind === 'm'; }
-  laneCenter(i: number) { return this.edgeL + LANE_W * (i + 0.5); }
-  laneOf(d: number) { return clamp(Math.floor((d - this.edgeL) / LANE_W), 0, this.lanes - 1); }
+  laneCenter(i: number) { return this.edgeL + this.laneWidth * (i + 0.5); }
+  laneOf(d: number) { return clamp(Math.floor((d - this.edgeL) / this.laneWidth), 0, this.lanes - 1); }
   // the rightmost lanes: where trucks keep to
   truckLane(i: number) { return i >= this.lanes - 2; }
 

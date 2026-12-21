@@ -2,10 +2,10 @@
 import { open, close } from '../control/gfx/freeway-pass4/scripts/lib.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-const ids=Object.keys(JSON.parse(readFileSync('src/data/anaheim/drive-entrances.json'))).map(Number);
+const entrances=JSON.parse(readFileSync('src/data/anaheim/drive-entrances.json'));
 try {
   const {page,errors}=await open({game:process.argv[2]??'dist/top-speed-ultra.html',dpr:1,settings:{quality:'low',style:'retro'}});
-  const result=await page.evaluate(ids=>{
+  const result=await page.evaluate(entrances=>{
     const g=window.__game, p=g.phys;
     g.hold(true);g.attract=false;g.mode='free';g.setPaused(true);
     // Leave attract-mode inputs behind. Measure the actual handoff inside the
@@ -24,10 +24,10 @@ try {
         !g.roads.group.visible || !g.terrain.group.visible || g.terrain.group.position.y || g.roads.group.position.y)
         throw Error('Leftover overlap '+id);
     }
-    for(const id of ids) {
-      const r=g.net.paths[id],s=Math.min(r.end-8,70);
-      g.leaveCity();g.traffic.reseed(7);g.enterCity(r.at(0,0));
-      const city=g.city;
+    for(const id of Object.keys(entrances).map(Number)) {
+      const r=g.net.paths[id], start=entrances[id][2], s=Math.min(r.end-8,start+70);
+      g.leaveCity();g.traffic.reseed(7);g.enterCity(r.at(start,0));
+      const city=g.city, local=city.graph.ramps.find(link=>link.departure.ramp===r).path();
       function place(t) {
         const a=r.at(t,0), q=city.graph.locate(a.x,a.z,a.h);
         g.placeCar(q.path,q.s,0,12);
@@ -35,8 +35,11 @@ try {
         g.updateDeparture();
       }
       let worst=0;
-      for(let t=0;t<s;t+=1) {
-        const a=r.at(t,0),q=city.graph.locate(a.x,a.z,a.h), walls=[];
+      for(let t=start;t<s;t+=1) {
+        // The first four metres join the exact mapped junction to the
+        // smoothed spline. Use the actual drivable centreline there.
+        const a=start && t<start+4 ? local.at(t-start,0) : r.at(t,0);
+        const q=city.graph.locate(a.x,a.z,a.h), walls=[];
         if(city.graph.links[(-q.path.id-1)>>1].departure?.ramp!==r) throw Error('Missing centreline '+id+' @ '+t);
         city.graph.wallsNear(a.x,a.z,a.y,2,walls);
         if(walls.length) throw Error('False curb '+id+' @ '+t);
@@ -75,10 +78,10 @@ try {
     g.mode='survival';g.enterCity(g.net.paths[472].at(0,0));
     if(g.city.graph.ramps.length) throw Error('Pursuit escape');
     return rows;
-  },ids);
+  },entrances);
   console.table(result);
   assert.deepEqual(errors,[]);
-  assert.equal(result.length,31);
+  assert.equal(result.length,48);
   for(const row of result) {
     assert(row.transfer===0 && row.joined && row.preview && row.tiles===25 && row.drivers && row.kept===row.drivers,JSON.stringify(row));
     assert(row.travel>0.098 && row.travel<0.102 && row.dy<0.01 && row.dv<0.03 && row.yaw<0.002 && row.worst<0.08,JSON.stringify(row));

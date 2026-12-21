@@ -64,7 +64,7 @@ try {
     const nav=g.streetRoute, last=nav?.legs.at(-1);
     const exit=last && g.city.graph.links[(-last.path.id-1)>>1].departure;
     const routed=!!(staged.visible && staged.joined && g.city===staged.city && target===nav?.target &&
-      nav.legs[0].path===g.path && exit && g.net.route(exit.ramp,exit.station,target)?.length);
+      nav.legs[0].path===g.path && exit && g.net.route(exit.ramp,exit.rampStation,target)?.length);
     for(const label of ['CA-73 North','CA-261 North']) {
       const p=g.phys, before=[p.x,p.y,p.z,p.psi,p.vx,p.s,p.d];
       if (g.navigateTo(label) || nav!==g.streetRoute || g.city!==staged.city ||
@@ -127,7 +127,7 @@ try {
   assert.deepEqual(errors,[]);
   if(!process.argv.includes('--measure')) {
     const {rows,open,restored,pursuit,routed}=result;
-    assert.equal(rows.length,22);
+    assert.equal(rows.length,35);
     for(const row of rows) {
       assert(row.loaded && row.joined && row.same && row.tiles===25, JSON.stringify(row));
       assert(row.local>0 && row.retained===row.local && row.visible===row.seen, JSON.stringify(row));
@@ -137,6 +137,6 @@ try {
     assert(open && restored && pursuit && routed, JSON.stringify({open,restored,pursuit,routed}));
     assert.equal(result.visits.length,5);
     console.log('PASS 85 consecutive routed simulation frames, 5 exit plans to both parking aisles');
-    console.log('PASS 22 handoffs, backing out, Pursuit isolation, freeway reroute and two in-place refusals');
+    console.log('PASS 35 handoffs, backing out, Pursuit isolation, freeway reroute and two in-place refusals');
   }
 } finally { await close(); }

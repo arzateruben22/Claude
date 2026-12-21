@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import { gridEntrances } from './grid-ramps.mjs';
 
 const file = name => new URL('../../src/data/anaheim/'+name+'.json',import.meta.url);
 const read = name => JSON.parse(readFileSync(file(name)));
@@ -93,7 +94,7 @@ export function audit(net) {
         if (!street) continue;
         const h = Math.atan2(x-prev[0],z-prev[1]);
         for (const p of net.paths) {
-          if (p.main || p.prev || p.inc.length || entrances[p.id] || !p.label) continue;
+          if (p.main || p.prev || p.inc.length || entrances[p.id] || !p.label || p.end<55) continue;
           if (Math.round(10*p.xs[0])!==x || Math.round(10*p.zs[0])!==z) continue;
           const ramp = ramps.find(r=>angle(r.h,p.hs[0])<4);
           if (!ramp || angle(h,p.hs[0])>90) continue;
@@ -103,6 +104,14 @@ export function audit(net) {
           evidence.push({path:p.id,destination:p.label,source,connector:id,street:street.index,link:ramp.index,road,reverse,chain});
         }
       }
+    }
+  }
+  // Independent connector and heading checks also cover the through ramps.
+  for (const {point,...row} of gridEntrances(read('streets-city'),roads,net)) {
+    if (entrances[row.path]) assert.deepEqual(entrances[row.path],point);
+    else {
+      entrances[row.path]=point;
+      evidence.push(row);
     }
   }
   return {entrances,evidence:evidence.sort((a,b)=>a.path-b.path)};

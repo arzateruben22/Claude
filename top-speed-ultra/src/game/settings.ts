@@ -292,6 +292,9 @@ export const CITY_STARTS = [
   { label: 'Anaheim: Harbor Blvd', blurb: 'Resort district · northbound', x: -7891, z: -9390, h: Math.PI },
   { label: LOT57_START, blurb: 'Parked off Orangewood', ...LOT_START },
   { label: `Anaheim: ${BAR_NAME}`, blurb: 'Parked off South Claudina Way', ...BAR_AISLE },
+  { label: 'Anaheim: La Palma Ave', blurb: 'Eastbound · north Anaheim', x: -6270, z: -14071, h: Math.PI/2 },
+  { label: 'Anaheim: Euclid St', blurb: 'Northbound · west side', x: -10319, z: -11383, h: Math.PI },
+  { label: 'Anaheim: Brookhurst St', blurb: 'Southbound · west side', x: -11948, z: -12845, h: 0 },
 ];
 
 // Free Drive starting points: a carriageway, and how far along it (0..1)

@@ -41,7 +41,7 @@ import { glowTex } from '../../preview/car-tex';
 const GAUGE_M = mat(-0.37, 0.835, -0.62, -0.41).multiply(mat(-0.158, -0.004, -0.0055, 0, 0.2, 0));
 import { CarPhysics, SPEC } from './Physics';
 import { jetCone } from './ThrustJets';
-import { ORIGIN, LANE_W } from '../world/Path';
+import { ORIGIN } from '../world/Path';
 import type { Path } from '../world/Path';
 import { beamPool, BEAM_POOL } from '../textures';
 import type { DriverLook, Presentation } from '../drivers';
@@ -719,7 +719,7 @@ export class PlayerCar {
     let lineAhead = !road;
     if (road && road.lanes > 1 && side !== 0) {
       for (let k = 1; k < road.lanes; k++) {
-        const ahead = (road.edgeL + LANE_W * k - p.d) * side;       // metres to this line in the direction of the move
+        const ahead = (road.edgeL + road.laneWidth * k - p.d) * side;       // metres to this line in the direction of the move
         if (ahead > -0.5 && ahead < Math.min(Math.abs(g.rate) * SIG_TTL, SIG_NEAR)) { lineAhead = true; break; }
       }
     }

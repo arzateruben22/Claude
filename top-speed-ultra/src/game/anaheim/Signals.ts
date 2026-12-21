@@ -1,3 +1,4 @@
+import { gridPanels, gridPanelMesh, onGrid, paintLimits } from './GridSigns';
 import { bannerPanels, paintBanners, type Banner } from './Banners';
 import { paintTaproom, taproomSigns } from './Lot57';
 import { cantinaSigns, CLAUDINA, courtGuideNames, paintCantina } from './Claudina';
@@ -24,12 +25,20 @@ export function approaches(graph:StreetGraph, road:Link) {
     // Keep neighbourhood streets (including the Via Aloha traffic circle)
     // unsignalised. A crossing with an arterial still gets the normal lights.
     const [local,end]=graph.data.residential;
-    if (joins.every(link=>link.id>=local && link.id<end)) continue;
+    const observed=graph.observedSignals.has(node);
+    if (!observed && joins.every(link=>link.id>=local && link.id<end)) continue;
     const p = road.path(back), h = p.heading(p.len);
     // Collinear splits and lane transitions aren't crossings. A pair of divided roads
     // can share four connectors. Only long approaches get a light, never the short links inside.
-    const cross = joins.find(other => other !== road && !isVenueRoad(other.label) &&
-      Math.abs(Math.sin(other.path().heading(other.from === node ? 0 : other.path().len) - h)) > 0.57);
+    // An OSM control point can confirm an oblique crossing. Preserve the
+    // established simulated signal rule where coverage is missing.
+    let cross:Link|undefined;
+    for(const other of joins){
+      if(other===road || isVenueRoad(other.label)) continue;
+      const angle=other.path().heading(other.from===node ? 0 : other.path().len)-h;
+      if(Math.abs(Math.sin(angle)) <= (observed ? 0.35 : 0.57)) continue;
+      if(!cross || (!cross.label && other.label)) cross=other;
+    }
     if (!cross) continue;
     // Align opposing movements to one axis, even on a diagonal. At a
     // skew T-junction two crossing roads can both look east-west in
@@ -117,15 +126,17 @@ function signalFace(c:CanvasRenderingContext2D) {
 export function streetSlots(graph:StreetGraph) {
   const names=new Set(graph.ramps.map(r=>r.label+'  ↑'));
   const [local,end]=graph.data.residential;
-  for (const joins of graph.nodes.values()) {
-    if (joins.length<3 || joins.every(r=>r.id>=local && r.id<end)) continue;
+  for (const [node,joins] of graph.nodes) {
+    if (joins.length<3 || (!graph.observedSignals.has(node) && joins.every(r=>r.id>=local && r.id<end))) continue;
     for (const road of joins) if (road.label && !isVenueRoad(road.label)) names.add(road.label);
   }
+  for (const road of graph.links) if (onGrid(road.label)) names.add(road.label);
   const sorted=[...names].sort((a,b)=>b.length-a.length);
-  const fullRows=Math.max(0,22-Math.ceil(Math.max(0,sorted.length-88)/2));
+  const columns=Math.max(6,Math.ceil(sorted.length/20));
+  const fullRows=Math.min(20,Math.floor((20*columns-sorted.length)/(columns-4)));
   const slots=new Map<string,{u:number;v:number;width:number}>();
   for (const [i,name] of sorted.entries()) {
-    const small=i>=fullRows*4, col=small ? 6 : 4, j=small ? i-fullRows*4 : i;
+    const small=i>=fullRows*4, col=small ? columns : 4, j=small ? i-fullRows*4 : i;
     const width=Math.floor(1024/col)/1024;
     slots.set(name,{u:j%col*width,v:1-((small ? fullRows : 0)+Math.floor(j/col))*40/1024,width});
   }
@@ -140,6 +151,8 @@ export class StreetLights {
   private readonly bulbs:THREE.InstancedMesh<THREE.PlaneGeometry,THREE.MeshBasicMaterial>;
   private readonly signs: ReturnType<typeof streetSlots>;
   private readonly ramps:Link[];
+  private readonly grid:ReturnType<typeof gridPanels>;
+  private readonly limits:ReturnType<typeof paintLimits>;
   private readonly atlas: THREE.CanvasTexture;
   private readonly matrix = new THREE.Matrix4();
   private readonly color = new THREE.Color();
@@ -177,6 +190,8 @@ export class StreetLights {
       label(c,shownRoad(name),0,0);
       c.restore();
     }
+    this.grid=gridPanels(graph);
+    this.limits=paintLimits(c,this.grid);
     signalFace(c);
     paintCantina(c);
     paintTaproom(c);
@@ -230,6 +245,10 @@ export class StreetLights {
         pos.push(pt.x-0.14*Math.sin(centre.h),bottom ? 5.07 : 6.53,pt.z-0.14*Math.cos(centre.h));
         uv.push(u+(right ? width-0.001 : 0.001),v-(bottom ? 39 : 1)/1024);
       }
+    }
+    for(const id of apps.keys()){
+      const row=this.grid.get(id);
+      if(row) gridPanelMesh(row,this.signs,this.limits,pos,uv);
     }
     for(const row of banners.values()) bannerPanels(row,pos,uv);
     courtGuideNames(apps,pos,uv);

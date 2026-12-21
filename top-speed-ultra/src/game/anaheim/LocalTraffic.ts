@@ -234,6 +234,8 @@ export class LocalTraffic {
       const far = driver.turn?.begin ?? c.path.len;
       if (decide) {
         let target = bus && !driver.crossing ? this.shuttles.speed(c) : c.v0;
+        const limit = driver.street.speedLimit;
+        if (limit && !c.cop) target=Math.min(target,limit*0.44704);
         const turn = driver.turn;
         if (turn?.loop && (driver.crossing || left<27)) target=Math.min(target,10);
         else if (turn && Math.abs(turn.angle)>0.45 && left < 27) {
@@ -284,7 +286,8 @@ export class LocalTraffic {
       if (bus && !driver.crossing) this.shuttles.pullIn(c);
       // Enter the bulb at the true end of a partial Path sample.
       let station=c.s;
-      if (driver.turn?.loop && !driver.crossing) {
+      // Clipped streets shorter than one step already sample their exact length.
+      if (driver.turn?.loop && !driver.crossing && c.path.len>=STEP) {
         const a=(c.path.n-2)*STEP;
         if (station>a && c.path.len>a) station=a+STEP*(station-a)/(c.path.len-a);
       }
