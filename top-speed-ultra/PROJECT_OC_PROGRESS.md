@@ -16321,3 +16321,112 @@ Owner feedback on v88 the same morning (DECISIONS ~8:45, ~9:22, ~9:25, ~9:45 AM)
   `tests/vv-title.mjs` all passed (runs 1 to 3). NOT re-run as whole groups on the final build: boot, phone, cast,
   modes, store (only the named checks); nothing on a real iPhone.
 - Links: main `1797879703-ab04` (seq 88), V&V `1797879706-733e` (seq 39).
+## 2026-12-21 ~10:15 AM PT · The Tempesta from After Hours Cases (owner's Sunday list item 3; branch claude/tempesta-cases-2026-12-21, local)
+
+The owner's decision, final (`owner-refs/DECISIONS.md` 2026-12-17 ~6:25 to ~7:41 PM PT, "the middle route"; the Sunday
+list): the Tempesta comes only from After Hours Cases, at Epic (tier 3 of 4); any gems, bought or earned, open them;
+every player gets it free through play by a stated case number; it is never sold directly; owners keep it. Built on
+local branch `claude/tempesta-cases-2026-12-21` (worktree `.claude/worktrees/tempesta`, from `claude/pursuit-one`
+e4e4fb813). Not pushed, not merged, not live.
+
+- **Rules text** (d4afa3a3a): CLAUDE.md "Never sell power" third exception (dated 2026-12-20, the owner's words quoted)
+  and the "Gems and cases" note (the Tempesta is the one case item not also buyable directly, the owner's stated
+  exception); PROJECT_OC_MONETIZATION.md rule 3b, "The Tempesta from cases" (odds table, case 4 and its arithmetic, the
+  most it can take) and a note under "What stays free". Every other rule's wording kept.
+- **Ledger** (a48d92762): `TEMPESTA` in `src/ultra/rules.ts` (item `tempesta`, car `rossini-corsa`, tier epic, `by: 4`),
+  its own counter `tempestaMisses`, `tempestaDue()` (pulled one case earlier if the Ultra-24 guarantee would land on the
+  same open), `quote().tempesta` (bp, misses, cases to go, owned, forced), `caseOnly` (no buy, redeem, bundle or equip
+  path), reconcile zeroes the counter for an owner; server copy synced (`store:sync`, `store:check` ok).
+- **Game** (a48d92762): `CAR_MILES` no longer has the Tempesta (no miles, no credits; `cars.ts` price 0, level 5 kept for
+  the two-tune rule; `profile.buy` refuses it). `progress.ts` `legacyTempesta()` migrates saves: anyone who owned it,
+  had passed its old 150 mi, or was told it unlocked keeps it (no refund, no charge); `wallet.ts` `keepTempesta()`
+  records it in the device ledger so it never comes as the guarantee. A case-won Tempesta reaches the garage through
+  `Game.ts` `caseCars` and a toast "Unlocked: Tempesta · from an After Hours Case".
+- **Screens**: menu car row "Cases · m/4"; garage card "After Hours Cases · Epic", "From After Hours Cases · Epic ·
+  guaranteed by case 4 · your counter m / 4", a counter bar and "See the odds"; Rewards › Cases, the purchase review
+  and the open review all carry the Tempesta card (chance, counter, guarantee, the most it can take in cases, gems and
+  dollars, "never sold directly") with a screen-reader sentence (`[data-tempesta-sr]`, group "Tempesta odds and
+  guarantee").
+- **Case 4, from the code's earn rates**: 2 earned cases a week (weekly goals 3 and 6, `rules.ts` ~412) so case 4 in
+  the second Pacific week on earned cases alone (players under 18 and in Belgium included); earned gems 250 one-time
+  (`rules.ts` ~400-402) + 15 a week (~399) + 25 at goal 5 (~417) + 5 a day (~397), cases 150 gems (`CASE_PRICES`
+  ~62): a US adult reaches case 4 in week 1. Ten hours at ~100 active mi/h covers both weeks' goals.
+
+Checks (one browser job at a time; times PT):
+- `npx tsc --noEmit -p tsconfig.json` and `-p tsconfig.game.json`: clean. `npm run build`: ok (artifact.html
+  14,989,192 bytes).
+- `node --experimental-strip-types --no-warnings --test tests/tempesta-cases.mjs`: 8/8 pass ("Tempesta reached at case
+  1/2/3/4: 267 / 299 / 324 / 9110 of 10,000 (all by case 4)"). `tests/ultra-ledger.mjs` 26/26 (two checks updated to
+  the new rule), ultra-sim 1/1, ultra-rarity PASS, ultra-events 7/7.
+- `node tests/progress.mjs`: 109 of 109 checks passed.
+- `node tests/regression.mjs --only=boot,store,phone,modes,progression,economy,economy-garage,economy-phone` (~7:53 to
+  ~8:49 AM PT): 3 FAIL. (1) the owner test build chip "Owner mode Â· test build" (the known no-charset intermittent,
+  PROGRESS 2026-11-09); (2) phone "follow the route … after clearing: {"button":1,"accent":0,"drawn":0}" (navigation,
+  not touched here; failed again in the rerun below; not run on the base); (3) my new store check timed out waiting
+  for a garage card that was not centred in the carousel: the check now centres it first.
+- `--only=store,phone` rerun (~8:50 to ~9:30 AM PT): the Tempesta check PASSED, but its 1440 half ran on the group's
+  shared page and left the Tempesta and a seeded ledger there, so 7 later store checks failed (Founder purchase,
+  declined card, reload, hypercar grant: "garage {"vehicles":["rossini-gt","rossini-corsa"],…}"). Fixed: the 1440 half
+  opens its own page.
+- `--only=store` rerun (~9:45 to ~9:55 AM PT): **19/19 passed**.
+- `node control/ui/tempesta-cases-2026-12-21/frames.mjs`: exit 0, page errors 0 at 1440 and 390.
+- `node tests/transitions.mjs dist/top-speed-ultra.html`: PASS (Low retro 375; veils 0, loading 0, errors none).
+- Frames: `control/ui/tempesta-cases-2026-12-21/` (390 x 844: menu-cars, garage-tempesta-locked, cases-odds,
+  case-purchase-review, case-open-review, cases-owned; 1440 x 900: cases-odds-due, case-purchase-review,
+  case-open-review, case-reveal-tempesta, cases-owned, garage-tempesta-locked, garage-tempesta-unlocked).
+
+Left open: no Fable business-rule review yet (queued in HANDOFF); the server ledger has no legacy-owner reconcile (a
+cloud account could draw the Tempesta as its guarantee though its device owned it); a case-won Tempesta stays in the
+device profile after switching accounts; the Tempesta now takes two weeks of weekly goals for a free player instead of
+150 active miles.
+
+## 2026-12-21 ~11:25 AM PT · Review and repair: the Tempesta from After Hours Cases (branch claude/tempesta-cases-2026-12-21, local)
+
+The adversarial review (Fable, of d6f1dcefc) said: safe to ship in test mode once M3 and M4 are fixed; not safe for
+live until M1 and M2 are. One repair round, all four must-fixes addressed (adae354ac, frames be4799894):
+
+- **M1, a connected legacy owner handed the Tempesta as the guarantee: fixed on the server.** New
+  `server/supabase/migrations/0006_tempesta_legacy.sql` records, once, every account whose cloud save the server
+  already held showed the car (in the garage, its unlock announced, 150+ active miles, or a save that already recorded
+  `tempesta.legacy`); saves written later never add to it, and re-running the file changes nothing. `ultra.ts`
+  `load()` reads that record and `keepTempesta()` grants the car into the wallet with `reconcile` (counter 0) through
+  `ultra_apply` before any action runs, so case 4 never forces it and its Epic share converts; a lost write race
+  refuses the request (409) instead of opening a case without the grant. New `tests/tempesta-server.mjs` (4/4) drives
+  the real handler with in-memory REST answers. Server README has the apply step. Not covered: a device that owned it
+  but never cloud-saved before the migration (its account wallet is a separate wallet; HANDOFF).
+- **M2, a live guest can't earn cases: stated, not built.** `wallet.ts` `casesNeedAccount()`; in a live build the
+  Tempesta card and the garage line say "sign in (free) to earn cases". Whether the owner accepts sign-in as the
+  condition, or wants a guest path to earned cases, is queued before live.
+- **M3, rule text: fixed.** PROJECT_OC_MONETIZATION.md: the miles line no longer lists the Tempesta at 150; "What
+  stays free" says how each car is free now, without "earned with credits".
+- **M4, the guarantee wording: fixed.** The screen states the code's condition: "weekly goals 3 and 6 each give a
+  case, so six of the ten weekly goals in each of two Pacific weeks reach case 4 (the soonest is your second week;
+  three to five goals in a week give one case that week)"; no "about 10 hours" on screen. MONETIZATION "Why 4" gives
+  the bound as goals and calendar (week 2 at six goals a week, week 4 at three to five, never week 1 on earned cases
+  alone; Pursuit and Photo Mode among the six without leaving the car) and keeps "about 10 hours" only as the owner's
+  loose budget. CLAUDE.md:47-53 has no hours claim; not edited by this agent (rules file).
+- Should-fixes done: **S1** earned-only players no longer read "driving earns gems" (the line "Earned gems can open
+  cases too" shows only where gems can buy cases); MONETIZATION says why gems are one balance and that letting minors
+  spend earned gems is an owner decision. **S2** MONETIZATION states plainly that the guarantee makes 600 gems a
+  ceiling price. **S3** the kill switch freezes the counter: written down, split left to the owner and legal.
+  **S5 (part)** `Progress.reset()` keeps the legacy flag, so a case-won car never becomes legacy (unit check added);
+  per-device ownership and the refund policy stay open. **S6** case price and Style Credits come from `CASE_PRICES` and
+  `BONUSES`. **S7** every review says "It comes once: no case after the one that brings it can bring it again, so more
+  than N cases never helps toward it". **S8** a next case issued before the change says it can't drop the Tempesta at
+  random but counts toward the guarantee. S4 is owner awareness (HANDOFF).
+
+Checks (times PT; one browser job at a time):
+- `npx tsc --noEmit`: clean. `npm run build`: ok.
+- Unit: tempesta-cases 8/8 (reset check added), ultra-ledger 26/26, ultra-sim 1/1, ultra-events 7/7, tempesta-server
+  4/4. `npm run store:check`: "Server catalog in sync with 24 SKUs, ledger rules and settings v8."
+- `node tests/regression.mjs --only=boot,store,phone,modes` (~10:31 to ~11:05 AM PT): **116/117 passed. Failed:
+  follow the route: … touch steer and brake take over: after clearing: {"button":1,"accent":0,"drawn":0}** (the same
+  phone failure as before this change). The Tempesta store check passed with its stricter review assertions.
+- The base branch for that failure: the base tree built in this worktree and `--only=phone '--check=follow the route'`
+  run alone FAILED with "page.evaluate: TypeError: Cannot read properties of null (reading 'getContext')", a different
+  error from running the check without its group; inconclusive, not traced. The worktree was restored to the branch
+  and rebuilt.
+- `node tests/progress.mjs`: 109 of 109 checks passed.
+- `node tests/transitions.mjs dist/top-speed-ultra.html`: PASS (veils 0, loading 0, errors none).
+- `node control/ui/tempesta-cases-2026-12-21/frames.mjs`: exit 0, page errors 0 at 1440 and 390.
+- Frames reshot: all 13 in `control/ui/tempesta-cases-2026-12-21/`.

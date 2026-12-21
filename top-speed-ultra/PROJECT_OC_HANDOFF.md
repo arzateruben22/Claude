@@ -6,6 +6,35 @@ The session that ends updates it. Inside a session, workflow scripts route agent
 model: routine work to `opus`, hard reasoning to `fable`.
 
 ## State at 2026-12-21 ~8:30 AM PT (read this first)
+## State at 2026-12-21 ~11:25 AM PT (read this first)
+
+- **The Tempesta from After Hours Cases: reviewed and repaired** on local branch `claude/tempesta-cases-2026-12-21`
+  (PROGRESS 2026-12-21 ~11:25 AM PT, "Review and repair"). Not pushed, not merged, not live. Ready to merge for test
+  mode on the owner's word. **Before live mode, all of these:** (1) apply migration 0006 with the `ultra-wallet`
+  deploy (server legacy grant, done in code); a device that owned it but never cloud-saved before 0006 is not covered;
+  (2) owner accepts "sign in (free) to earn cases" in a live build, or a guest path to earned cases is built (M2);
+  (3) owner decision on minors spending earned gems on cases (S1; gems are one balance today); (4) refund and
+  account-binding policy for a case-won car (S5: ownership is per device; a refunded pack that paid for the cases
+  is flagged for review and the car is kept); (5) the cases kill switch also freezes earned opens and the counter
+  (S3); (6) legal review of a power item in paid random boxes (App Store 3.1.1, Belgium, Brazil, FTC); (7) full
+  regression green, including the untraced phone "follow the route" failure. Owner awareness (S4): a free player now
+  needs two calendar weeks of six weekly goals instead of 150 miles; players at 100-149 miles lose a near unlock.
+  CLAUDE.md's third exception (lines 47-53) is accurate but does not state the goal and calendar condition; the owner
+  or main session may add "six weekly goals in each of two Pacific weeks" there (an agent did not edit CLAUDE.md).
+
+## State at 2026-12-21 ~10:15 AM PT
+
+- **The Tempesta from After Hours Cases (Sunday list item 3): built on local branch `claude/tempesta-cases-2026-12-21`**
+  (worktree `.claude/worktrees/tempesta`, from `claude/pursuit-one` e4e4fb813), not pushed, not merged, not live. Epic
+  (tier 3 of 4), 3% a case with nothing owned, its own counter, guaranteed by case 4 (`TEMPESTA` in
+  `src/ultra/rules.ts`); no credits or miles path; never sold directly; owners keep it (`legacyTempesta`,
+  `keepTempesta`). Rules: CLAUDE.md third "Never sell power" exception and the "Gems and cases" note; MONETIZATION rule
+  3b and "The Tempesta from cases". Checks and frames: PROGRESS 2026-12-21 ~10:15 AM PT (store 19/19 after two test
+  fixes; tempesta-cases 8/8; progress 109/109). Left: the Fable business-rule review (Fable queue below); the server
+  ledger's legacy-owner reconcile; a case-won Tempesta stays in the device profile across an account switch; the phone
+  group's "follow the route" failure (not traced, not this change); merge and go live only on the owner's word.
+
+## State at 2026-12-21 ~7:35 AM PT
 
 - Live: v88 on the main link (pop-ups in one queue, mode-card pictures). Branch `claude/pursuit-one`.
 - Running, both on Opus: neon pass 3 (run `wf_bc557a3b-9fb`, local branch `claude/anaheim-neon3-2026-12-21`, owner
@@ -1305,6 +1334,32 @@ the owner is here. Log in PROJECT_OC_PROGRESS.md and update PROJECT_OC_HANDOFF.m
 ```
 
 ## Fable queue (hard items waiting for an overnight session)
+
+### Fable prompt: review the Tempesta-from-cases rule change (queued 2026-12-21 ~8:55 AM PT; owner's Sunday list item 3)
+
+*Done 2026-12-21: reviewed (d6f1dcefc) and repaired (PROGRESS ~11:25 AM PT). Kept for the record.*
+
+```
+Fable prompt. Business-rule review (Fable-class: business-rule design, CLAUDE.md triage rule) of the Tempesta from
+After Hours Cases, built on local branch claude/tempesta-cases-2026-12-21 (worktree .claude/worktrees/tempesta, from
+claude/pursuit-one; not pushed). Owner's words: owner-refs/DECISIONS.md 2026-12-17 ~6:25, ~6:36, ~6:39 and ~7:41 PM PT
+("the middle route"); brief owner-refs/briefs/sunday-list-2026-12-20.md section 3.
+Read: CLAUDE.md "Never sell power" (third exception) and "Gems and cases"; PROJECT_OC_MONETIZATION.md rule 3b and
+"The Tempesta from cases"; src/ultra/rules.ts (TEMPESTA, tempestaDue, quote().tempesta, openCase, buyable, reconcile);
+src/ultra/Rewards.tsx (TempestaOdds); src/game/progress.ts (legacyTempesta, caseCars); src/ultra/wallet.ts
+(keepTempesta); tests/tempesta-cases.mjs.
+Check adversarially: (1) the case-4 guarantee and the Ultra-24 guarantee can't both be missed in any reachable state,
+including ledgers saved before tempestaMisses existed and old case snapshots without the Tempesta in their pool;
+(2) no path sells the Tempesta directly (buy, redeem, bundle, pin, equip, products, catalog skus, profile.buy,
+refunds that could leave it granted for money); (3) the disclosure's "most it can take" and real-money numbers are
+right for every stock/balance/first-pack state and for players who can't buy cases; (4) App Store 3.1.1, Belgium,
+Brazil 15.211 and the FTC Genshin order against this design (a power item in a paid random box with a free
+guarantee); (5) the server: the Supabase ledger has no legacy-owner reconcile yet (a cloud account whose device owned
+the Tempesta before 2026-12-21 could draw it again as its guarantee): design that reconcile from server-side
+evidence, never from a device claim; (6) whether case 4 is the right number (arithmetic in MONETIZATION).
+Proof: node --experimental-strip-types --no-warnings --test tests/tempesta-cases.mjs tests/ultra-ledger.mjs;
+npm run store:check. Log the review in PROJECT_OC_PROGRESS.md and fix only what is wrong, one repair round.
+```
 
 ### Fable prompt: playable at max heat, high-speed physics (queued 2026-12-17 ~6:30 PM PT; owner's Sunday list)
 

@@ -8,6 +8,8 @@ import {
   CAR_MILES, FOUNDERS, GOAL_COPY, LADDER, MARKETER, MEMBERSHIPS, PASSPORT, TIER_LABEL, TIER_MULT, VENUE_POINTS, goalText, weeklyText, REGULAR_SECS, LEGEND_SECS,
 } from '../game/progress';
 import { carById } from '../game/cars';
+import { quote, TEMPESTA } from '../ultra/rules';
+import { casesNeedAccount, wallet } from '../ultra/wallet';
 import './progress.css';
 
 function useTick(ms = 1000) {
@@ -53,7 +55,7 @@ export function MilesLine({ game }: { game: Game }) {
   return <p className="pg-note" data-pg="miles"><b>{pr.s.miles.toFixed(1)} active miles</b>{next ? ` · next car: ${carById(next[0]).name} at ${next[1]} mi` : ' · every mile car is open'}</p>;
 }
 
-/** a garage card's miles gate: "Unlocks at 150 mi · 87 / 150" and a bar; a "just unlocked" chip while its card glows */
+/** a garage card's miles gate: "Unlocks at 300 mi · 87 / 300" and a bar; a "just unlocked" chip while its card glows */
 export function CarGate({ game, id }: { game: Game; id: string }) {
   useTick();
   const pr = game.progress, g = pr.carGate(id); if (!g) return null;
@@ -63,6 +65,29 @@ export function CarGate({ game, id }: { game: Game; id: string }) {
       {fresh && <span className="pg-chip gate-new">Just unlocked</span>}
       <span className="gate-text" data-gate-text>{g.unlocked ? `Unlocked at ${g.need} mi` : g.text}</span>
       {!g.unlocked && <span className={'pg-bar'} role="progressbar" aria-valuemin={0} aria-valuemax={g.need} aria-valuenow={Math.floor(g.have)} aria-label={`Miles toward the ${carById(id).name}`}><i style={{ width: `${(g.frac * 100).toFixed(1)}%` }} /></span>}
+    </div>
+  );
+}
+
+/** The Tempesta's line everywhere the car is shown locked (2026-12-21: from After Hours Cases only, guaranteed by case 4):
+ *  where it comes from, the case that guarantees it and this player's counter, from the Ultra wallet. */
+export function tempestaLine(): { text: string; misses: number; by: number; short: string } {
+  let misses = 0;
+  try { misses = quote(wallet()).tempesta.misses; } catch { /* a wallet still loading reads as a fresh counter */ }
+  const by = TEMPESTA.by;
+  return { misses, by, short: 'Cases', text: `From After Hours Cases · Epic · guaranteed by case ${by} · your counter ${misses} / ${by}${casesNeedAccount() ? ' · sign in (free) to earn cases' : ''}` };
+}
+/** a locked Tempesta's garage card: the cases line and its counter bar; `onOdds` opens Rewards on the Cases tab (odds first) */
+export function TempestaGate({ game, onOdds }: { game: Game; onOdds?: () => void }) {
+  useTick();
+  const fresh = game.progress.glowing(TEMPESTA.car), owned = game.progress.tempestaOwned();
+  if (owned) return fresh ? <div className="gate" data-gate={TEMPESTA.car}><span className="pg-chip gate-new">Just unlocked</span><span className="gate-text" data-gate-text>Unlocked from an After Hours Case</span></div> : null;
+  const t = tempestaLine();
+  return (
+    <div className="gate" data-gate={TEMPESTA.car}>
+      <span className="gate-text" data-gate-text>{t.text}</span>
+      <span className="pg-bar" role="progressbar" aria-valuemin={0} aria-valuemax={t.by} aria-valuenow={t.misses} aria-label={`Tempesta guarantee counter: ${t.misses} of ${t.by} cases`}><i style={{ width: `${(100 * t.misses / t.by).toFixed(1)}%` }} /></span>
+      {onOdds && <button type="button" className="btn gate-odds" onClick={onOdds}>See the odds</button>}
     </div>
   );
 }

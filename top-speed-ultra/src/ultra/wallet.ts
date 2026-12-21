@@ -5,7 +5,8 @@ import {onStoreChange,shortId,load} from '../store/bus';
 import {CONFIG} from '../store/config';
 import {IOS_APP} from '../platform';
 import {LOCAL_ULTRA,installUltra,refreshUltra,hasUltra} from './bridge';
-import {ITEMS,fresh,transact,calendar,clubActive,type Activity,type Context,type Intent,type Ledger} from './rules';
+import {ITEMS,TEMPESTA,fresh,reconcile,transact,calendar,clubActive,type Activity,type Context,type Intent,type Ledger} from './rules';
+import {legacyTempesta,PROGRESS_KEY} from '../game/progress';
 import {authority} from './authority';
 
 const AGE=LOCAL_ULTRA+'.eligibility';
@@ -38,6 +39,9 @@ let loaded=Promise.resolve(), settle=()=>{};
 export const wallet=()=>value;
 export const walletStatus=()=>pending?'Checking your account…':fault;
 export const adFree=()=>clubActive(value,Date.now());
+// A live build keeps the wallet, earned cases included, on the account (no local test wallet). A guest there earns no
+// cases toward the Tempesta until they sign in (free); every screen that shows its guarantee says so (review 2026-12-21, M2).
+export const casesNeedAccount=()=>CONFIG.live&&!authority();
 function readLocal(k:string){
   const raw=localStorage.getItem(k);
   if(raw===null)return fresh(Date.now());
@@ -96,7 +100,7 @@ export async function reloadWallet(){
     const s=remote?await remote.read():readLocal(partition);
     if(epoch!==generation)return;
     pending=false;settle();
-    publish(s);
+    publish(remote?s:keepTempesta(s));
     // The saved odometer is a local fact only. Never present it as server evidence.
     if(!remote){
       const miles=load('tsu.progress',{miles:0})?.miles;
@@ -112,6 +116,19 @@ export async function reloadWallet(){
     if(epoch!==generation)return;
     pending=false;fault=errorText(e);settle();publish(fresh(Date.now()));
   }
+}
+// A device save that owned the Tempesta before it moved to cases (2026-12-21) keeps it in the test wallet too, so it is
+// never drawn again as the guaranteed item (a later drop converts like any owned item). Local sandbox only: a connected
+// account's ledger is the server's, which grants it from its own evidence (migration 0006, ultra.ts keepTempesta).
+function keepTempesta(s:Ledger):Ledger{
+  try{
+    const vehicles=load<{vehicles?:unknown}>('tsu.profile',{}).vehicles;
+    const owned=Array.isArray(vehicles)?vehicles.filter((v):v is string=>typeof v==='string'):[];
+    if(s.owned.includes(TEMPESTA.item)||!legacyTempesta(load<unknown>(PROGRESS_KEY,null),owned))return s;
+    const next=reconcile(s,{...context(),now:Math.max(Date.now(),s.clock)},[TEMPESTA.item]);
+    if(next!==s)localStorage.setItem(partition,JSON.stringify(next));
+    return next;
+  }catch{return s;}
 }
 export function startWallet(){
   installUltra(()=>({...value,account:identity()}));

@@ -4134,7 +4134,8 @@ await group('progression', async (use) => {
       await frames(page, 2).catch(() => {});
     }
   });
-  await check('showroom: cars open by miles (50 / 150 / 300), not cash; nothing is bought or sold; a car you own stays; then drive the Brio\'s numbers', async () => {
+  // (2026-12-21: the Tempesta left the miles ladder: After Hours Cases only, guaranteed by case 4; cash never buys it)
+  await check('showroom: cars open by miles (50 / 300), not cash; the Tempesta by no miles and no cash; nothing is bought or sold; a car you own stays; then drive the Brio\'s numbers', async () => {
     const r = await game(page, () => {
       const g = window.__game, pb = g.profile, pr = g.progress, gtTop = g.carTop();
       const was = { miles: pr.s.miles, vehicles: [...pb.p.vehicles], credits: pb.p.credits, car: pb.p.car };
@@ -4148,11 +4149,11 @@ await group('progression', async (use) => {
       pb.p.vehicles = was.vehicles; pb.setEarnedCars([]); pr.s.miles = was.miles; pb.p.car = was.car; g.applyCarChoice(); pb.p.credits = was.credits;
       return out;
     });
-    expect(/by miles/.test(r.bought) && /stay in your garage/.test(r.sold) && r.cash === 999999, `cash buys nothing: buy "${r.bought}", sell "${r.sold}", cash ${r.cash}`);
-    expect(r.gates.m49 === '' && r.gates.m50 === 'rossini-brio' && r.gates.m149 === 'rossini-brio' && r.gates.m150 === 'rossini-brio,rossini-corsa' && r.gates.m299 === 'rossini-brio,rossini-corsa' && r.gates.m300 === 'rossini-brio,rossini-corsa,vela-e', `gates: ${JSON.stringify(r.gates)}`);
+    expect(/only from After Hours Cases/.test(r.bought) && /never by cash/.test(r.bought) && /stay in your garage/.test(r.sold) && r.cash === 999999, `cash buys nothing: buy "${r.bought}", sell "${r.sold}", cash ${r.cash}`);
+    expect(r.gates.m49 === '' && r.gates.m50 === 'rossini-brio' && r.gates.m149 === 'rossini-brio' && r.gates.m150 === 'rossini-brio' && r.gates.m299 === 'rossini-brio' && r.gates.m300 === 'rossini-brio,vela-e', `gates: ${JSON.stringify(r.gates)}`);
     expect(r.slotsUsed === 1, `the earned cars take no garage slot (slots used ${r.slotsUsed})`);
     expect(r.brioTop < r.gtTop, `top speed GT ${fmt(r.gtTop)} vs Brio ${fmt(r.brioTop)} m/s`);
-    return `a million cash buys no car; the Brio opens at 50 mi, the Corsa at 150, the Vela E at 300 (garage after each: ${Object.values(r.gates).map((x) => x || 'GT only').join(' | ')}); computed top ${Math.round(r.gtTop * MPH)} → ${Math.round(r.brioTop * MPH)} mph`;
+    return `a million cash buys no car ("${r.bought}"); the Brio opens at 50 mi, the Vela E at 300, the Tempesta at no mileage (garage after each: ${Object.values(r.gates).map((x) => x || 'GT only').join(' | ')}); computed top ${Math.round(r.gtTop * MPH)} → ${Math.round(r.brioTop * MPH)} mph`;
   });
   // Ultra Realism's tunnel vision starts at 150 mph (owner, 2026-11-18; it began near 100): none at 125 mph, plenty at 200
   await check('Ultra Realism: locked below level 5, tunnel vision starts at 150 mph (none at 125, strong at 200), switches off', async () => {
@@ -4457,7 +4458,8 @@ await group('progression', async (use) => {
     const lit = await game(page, () => [...document.querySelectorAll('.car-track .car-still')].map((c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let m = 0; for (let i = 0; i < d.length; i += 16) m = Math.max(m, (d[i] + d[i + 1] + d[i + 2]) / 3); return Math.round(m); }));
     expect(lit.every((m) => m > 60), `a neighbour's still is blank: brightest ${lit.join(', ')}`);
     // (2026-12-01: the sixth card is the Rossini Scarlatta, the pack's car: its chip names the pack and its age rule, never miles)
-    for (const [id, t] of Object.entries(r0.locks)) expect(!r0.owned.includes(id) && (id === 'rossini-scarlatta' ? /^Chad Pack · 18\+$/.test(t) : /^Opens at \d+ mi$/.test(t) || /Founders' Road/.test(t)), `${id}'s lock chip: "${t}"`);
+    // (2026-12-21: the Tempesta's chip names the cases it comes from, never miles or cash)
+    for (const [id, t] of Object.entries(r0.locks)) expect(!r0.owned.includes(id) && (id === 'rossini-scarlatta' ? /^Chad Pack · 18\+$/.test(t) : id === 'rossini-corsa' ? /^After Hours Cases · Epic$/.test(t) : /^Opens at \d+ mi$/.test(t) || /Founders' Road/.test(t)), `${id}'s lock chip: "${t}"`);
     expect(r0.missing.length === 0 && Object.keys(r0.locks).length > 0, `lock chips: ${JSON.stringify(r0.locks)}, a locked car without one: ${r0.missing.join()}`);
     expect(r0.cast.h >= 44 && r0.cast.stacked && /^Character: /.test(r0.cast.label), `the character card: ${JSON.stringify(r0.cast)}`);
     // the next arrow, then the keys
@@ -8353,6 +8355,123 @@ await group('store', async (use) => {
     return `${a}; ${b}`;
   });
 
+  // The Tempesta from After Hours Cases (owner, 2026-12-17, the middle route; built 2026-12-21): before every case
+  // purchase and open, the Rewards screens show its exact odds, its counter, the case that guarantees it, the real-money
+  // cost and the most it can take, with a screen-reader sentence; at 1440 × 900 and 390 × 844. On the desktop the
+  // guarantee then fires through the real wallet (counter 3 of 4: the next case is the Tempesta) and the garage gets it.
+  await check('store: the Tempesta disclosure (odds, counter, guarantee by case 4, real-money cost, most it can take) before every case purchase and open, 1440 and 390; the guaranteed open puts it in the garage', async () => {
+    const FR = path.join(ROOT, 'control', 'ui', 'tempesta-cases-2026-12-21');
+    mkdirSync(FR, { recursive: true });
+    const POOLJ = { common: ['coastal_plate_frame', 'coastline_tee'], rare: ['pacific_tide_underglow', 'nightwave_bomber'], epic: ['prism_garage_lighting', 'prism_street_set', 'tempesta'], ultra: ['aurora_wrap', 'aurora_shift_set'] };
+    const seed = (p, ledger) => game(p, ({ ledger }) => {
+      localStorage.setItem('ocu.store.age', JSON.stringify({ ok13: true, at: Date.now() }));
+      localStorage.setItem('oc.ultra.sandbox.v1.eligibility', JSON.stringify({ age: 18, country: 'US' }));
+      localStorage.setItem('oc.ultra.sandbox.v1', JSON.stringify({ version: 1, revision: 0, clock: Date.now() - 1000, gems: 0, earned: 0, purchased: 0, styleCredits: 0, owned: [], equipped: {}, history: [], pinned: '', milestones: 0, projects: {}, reveal: null, starter: false, firstPack: false, clubUntil: 0, clubRenew: false, goals: {}, seasons: {}, claims: [], retired: [], refunds: [], ...ledger }));
+      window.dispatchEvent(new Event('ocu:authority'));
+    }, { ledger });
+    const cases = (n) => Array.from({ length: n }, (_, i) => ({ id: 'fixture/' + i, version: 1, cost: 0, source: 'earned', pool: POOLJ }));
+    const openCases = async (p) => {
+      await openMore(p); await p.getByRole('button', { name: 'Store', exact: true }).click();
+      await p.waitForSelector('.store-panel');
+      await p.locator('.ur-enter').click();
+      await p.locator('.ur nav button').filter({ hasText: 'Cases' }).click();
+      await p.waitForSelector('.ur-odds .ur-tempesta');
+    };
+    const read = (p) => p.evaluate(() => { const t = document.querySelector('.ur-tempesta'); return { sr: t?.querySelector('[data-tempesta-sr]')?.textContent ?? '', vis: (t?.querySelector('[aria-hidden="true"]')?.textContent ?? '').replace(/\s+/g, ' '), role: t?.getAttribute('role'), label: t?.getAttribute('aria-label'), state: t?.dataset.tempesta, wide: document.querySelector('.ur').scrollWidth > document.querySelector('.ur').clientWidth + 1, rows: [...document.querySelectorAll('.ur-odds>div>span')].map((e) => e.textContent) }; });
+    const shot = (p, name) => p.screenshot({ path: path.join(FR, name), timeout: FRAMES_MS });
+    const scrollTo = (p, sel) => p.evaluate((sel) => document.querySelector(sel)?.scrollIntoView({ block: 'center' }), sel);
+    const out = [];
+    // ---- 390 × 844: a fresh counter, one earned case in stock, no gems
+    const ph = await open({ phone: true });
+    try {
+      const p = ph.page;
+      // the menu's car row and the garage card before any case: the Tempesta's cases line and counter
+      await p.waitForSelector('.mp-car[data-car="rossini-corsa"]');
+      const row = await p.locator('.mp-car[data-car="rossini-corsa"]').evaluate((b) => ({ chip: b.querySelector('small')?.textContent, label: b.getAttribute('aria-label') }));
+      expect(row.chip === 'Cases · 0/4' && /^Tempesta: locked, From After Hours Cases · Epic · guaranteed by case 4 · your counter 0 \/ 4\. Opens the garage$/.test(row.label), `menu car row: ${JSON.stringify(row)}`);
+      await p.locator('.mp-car[data-car="rossini-corsa"]').scrollIntoViewIfNeeded();
+      await shot(p, 'menu-cars-390x844.png');
+      await p.locator('.mp-carline').click();
+      // the garage carousel shows a card's details only once it is centred: bring the Tempesta to the centre
+      await p.waitForSelector('.gcell[data-car="rossini-corsa"]');
+      await p.locator('.gcell[data-car="rossini-corsa"]').click();
+      await p.waitForSelector('.gcell.centred[data-car="rossini-corsa"] [data-gate-text]');
+      await scrollTo(p, '.gcell[data-car="rossini-corsa"]');
+      const card = await p.evaluate(() => { const c = document.querySelector('.gcell[data-car="rossini-corsa"]'); return { lock: c.querySelector('.car-lock')?.textContent, gate: c.querySelector('[data-gate-text]')?.textContent, em: [...c.querySelectorAll('em')].map((e) => e.textContent).join(' | '), bar: c.querySelector('[data-gate="rossini-corsa"] .pg-bar')?.getAttribute('aria-label'), odds: !!c.querySelector('.gate-odds') }; });
+      expect(card.lock === 'After Hours Cases · Epic' && card.gate === 'From After Hours Cases · Epic · guaranteed by case 4 · your counter 0 / 4' && /free by case 4 through play/.test(card.em) && card.bar === 'Tempesta guarantee counter: 0 of 4 cases' && card.odds, `garage card: ${JSON.stringify(card)}`);
+      await shot(p, 'garage-tempesta-locked-390x844.png');
+      await p.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click();
+      await p.waitForSelector('.overlay.menu');
+      await seed(p, { cases: cases(1), epicMisses: 0, ultraMisses: 0, tempestaMisses: 0 });
+      await openCases(p);
+      const a = await read(p);
+      expect(a.state === 'open' && a.role === 'group' && a.label === 'Tempesta odds and guarantee' && !a.wide, `card: ${JSON.stringify(a)}`);
+      expect(a.sr === 'Tempesta, Epic, rarity 3 of 4. Chance 3% on the next case. Counter 0 of 4. Guaranteed by case 4. Most it can take: 4 more cases (1 already in your stock) · 450 gems · ≈$4.50, or one $4.99 gem pack with your balance. Never sold directly for money, gems or credits.', `screen reader: ${a.sr}`);
+      expect(/3% on the next case/.test(a.vis) && /Counter 0 \/ 4 · guaranteed by case 4/.test(a.vis) && /never sold directly for money, gems, Style Credits or cash/.test(a.vis) && a.rows.some((r) => /Tempesta 3%/.test(r)), `visible: ${a.vis} | rows ${a.rows.join(' / ')}`);
+      await scrollTo(p, '.ur-tempesta');
+      await shot(p, 'cases-odds-390x844.png');
+      // the purchase review (no gems: short, and the disclosure still comes first)
+      await p.getByRole('button', { name: /^1 case · 150 gems/ }).click();
+      await p.waitForSelector('.ur-tempesta');
+      const b = await read(p);
+      // the review adds how free play reaches it (the goal and calendar condition, review 2026-12-21 M4; no "driving earns
+      // gems" line to a player who can't spend gems on cases, S1) and that it comes once (S7), aloud and on screen
+      const freeLine = 'Free through play: weekly goals 3 and 6 each give a case, so six of the ten weekly goals in each of two Pacific weeks reach case 4 (the soonest is your second week; three to five goals in a week give one case that week). Earned gems can open cases too, at 150 gems each.';
+      const onceLine = 'It comes once: no case after the one that brings it can bring it again, so more than 4 cases never helps toward it.';
+      expect(b.sr === a.sr + ' ' + freeLine + ' ' + onceLine && b.vis.includes(freeLine) && b.vis.includes(onceLine) && !/10 hours|driving earns gems/.test(b.vis) && !b.wide, `purchase review: ${JSON.stringify(b)}`);
+      const order = await p.evaluate(() => { const t = document.querySelector('.ur-tempesta'), btn = [...document.querySelectorAll('.ur-scroll button, .ur-scroll p')].find((e) => /Short by|Confirm test purchase|Use gems|Sign in first/.test(e.textContent)); return !!btn && !!(t.compareDocumentPosition(btn) & Node.DOCUMENT_POSITION_FOLLOWING); });
+      expect(order, 'the disclosure comes before the purchase answer');
+      await scrollTo(p, '.ur-tempesta');
+      await shot(p, 'case-purchase-review-390x844.png');
+      await p.getByRole('button', { name: 'Cancel', exact: true }).click();
+      // the open review
+      await p.getByRole('button', { name: 'Review open · Free', exact: true }).click();
+      await p.waitForSelector('[data-confirm]');
+      const c = await read(p);
+      expect(c.sr === b.sr && (await p.locator('[data-confirm]').textContent()) === 'Open now · $0.00', `open review: ${JSON.stringify(c)}`);
+      await scrollTo(p, '.ur-tempesta');
+      await shot(p, 'case-open-review-390x844.png');
+      out.push(`390: "${a.sr}"`);
+    } finally { await ph.ctx.close(); }
+    // ---- 1440 × 900: the counter at 3 of 4, so the next case is the Tempesta; open it for real (its own page, so the group's shared page keeps its fresh garage and ledger)
+    const dk = await open({ size: [1440, 900] });
+    try {
+      const dp = dk.page;
+      await seed(dp, { cases: cases(2), epicMisses: 3, ultraMisses: 3, tempestaMisses: 3 });
+      await openCases(dp);
+      const d = await read(dp);
+      expect(d.state === 'due' && d.sr === 'Tempesta, Epic, rarity 3 of 4. Chance 100% on the next case: its guarantee. Counter 3 of 4. Guaranteed by case 4. Most it can take: 1 more case (1 already in your stock) · $0.00: your unopened cases reach it. Never sold directly for money, gems or credits.' && !d.wide, `due: ${JSON.stringify(d)}`);
+      await scrollTo(dp, '.ur-tempesta');
+      await shot(dp, 'cases-odds-due-1440x900.png');
+      await dp.getByRole('button', { name: /^1 case · 150 gems/ }).click();
+      await dp.waitForSelector('.ur-tempesta');
+      const dr = (await read(dp)).sr;
+      expect(dr.startsWith(d.sr + ' Free through play: ') && dr.endsWith('so more than 1 case never helps toward it.'), `the purchase review repeats the disclosure: ${dr}`);
+      await shot(dp, 'case-purchase-review-1440x900.png');
+      await dp.getByRole('button', { name: 'Cancel', exact: true }).click();
+      await dp.getByRole('button', { name: 'Review open · Free', exact: true }).click();
+      await dp.waitForSelector('[data-confirm]');
+      expect((await read(dp)).sr === dr, 'the open review repeats the disclosure');
+      await scrollTo(dp, '.ur-tempesta');
+      await shot(dp, 'case-open-review-1440x900.png');
+      await dp.locator('[data-confirm]').click();
+      await dp.waitForSelector('.ur-reveal');
+      const rev = await dp.evaluate(() => ({ h: document.querySelector('.ur-reveal h2')?.textContent, p: document.querySelector('.ur-reveal p')?.textContent, rank: document.querySelector('.ur-reveal .oc-rank')?.dataset.rank }));
+      expect(rev.h === 'Tempesta' && rev.rank === 'epic' && /in your garage now/.test(rev.p), `reveal: ${JSON.stringify(rev)}`);
+      await shot(dp, 'case-reveal-tempesta-1440x900.png');
+      const g = await dp.waitForFunction(() => { const gm = window.__game; return gm.profile.p.vehicles.includes('rossini-corsa') && gm.progress.tempestaOwned() ? { veh: [...gm.profile.p.vehicles], unseen: [...gm.progress.s.unseen], slots: gm.profile.slotsUsed, ledger: JSON.parse(localStorage.getItem('oc.ultra.sandbox.v1')) } : null; }, null, { timeout: 30000 }).then((h) => h.jsonValue());
+      expect(g.unseen.includes('rossini-corsa') && g.ledger.owned.includes('tempesta') && g.ledger.tempestaMisses === 0, `garage after the open: ${JSON.stringify({ veh: g.veh, unseen: g.unseen, owned: g.ledger.owned, t: g.ledger.tempestaMisses })}`);
+      await dp.locator('.ur-reveal').getByRole('button', { name: 'Continue', exact: true }).click();
+      await dp.waitForSelector('.ur-tempesta[data-tempesta="owned"]');
+      const o = await read(dp);
+      expect(/^Tempesta, Epic: in your garage\. It can’t come again as the guaranteed item\. On a case its share goes to the Epic items you don’t own, or 75 Style Credits once you own them all\.$/.test(o.sr) && !o.rows.some((r) => /Tempesta/.test(r)), `owned: ${JSON.stringify(o)}`);
+      await scrollTo(dp, '.ur-tempesta');
+      await shot(dp, 'cases-owned-1440x900.png');
+      out.push(`1440: "${d.sr}" → reveal "${rev.h}", garage ${g.veh.join(', ')}`);
+    } finally { await dk.ctx.close(); }
+    return out.join(' ‖ ');
+  });
+
   await check('webhook: the Stripe-Signature check passes known vectors and refuses tampering, wrong keys and old timestamps', async () => {
     const m = await importServerTs('server/supabase/functions/_shared/stripe-signature.ts');
     const { createHmac } = await import('node:crypto');
@@ -9652,7 +9771,7 @@ async function econMenu(page, tag) {
     await page.waitForSelector('.overlay.menu');
     return `${r.goals.length} goals (${r.goals.slice(0, 3).map((x) => x.split('+')[0].trim()).join(' | ')}), streak "${r.streak}", passports ${r.passports.join(' / ')}`;
   });
-  await check(`economy ${tag}: garage cards show the miles gate ("Unlocks at 150 mi · 87 / 150") with a bar; no Buy or Sell; Brio open, Corsa and Vela E locked`, async () => {
+  await check(`economy ${tag}: garage cards show the miles gate ("Unlocks at 300 mi · 87 / 300") with a bar, the Tempesta its cases line and counter; no Buy or Sell; Brio open, Tempesta and Vela E locked`, async () => {
     await page.locator('.mp-carline').click();
     await page.waitForSelector('.panel.profile .gcell.car');
     const r = await game(page, () => {
@@ -9661,7 +9780,7 @@ async function econMenu(page, tag) {
       return { cards, head: panel.querySelector('[data-garage-cash]').textContent, hasBuy: /Buy ·|Sell/.test(panel.textContent.replace(/Buy · [\d,]+ cash/g, '')), sw: panel.scrollWidth, cw: panel.clientWidth, hyper: document.querySelector('.gcell[data-car="oc-hyper"] [data-pg="hypercar-text"]')?.textContent ?? null };
     });
     const c = r.cards;
-    expect(c['rossini-corsa'].gate === 'Unlocks at 150 mi · 87 / 150' && Math.abs(parseFloat(c['rossini-corsa'].bar) - 58) < 0.5, `Corsa ${JSON.stringify(c['rossini-corsa'])}`);
+    expect(c['rossini-corsa'].gate === 'From After Hours Cases · Epic · guaranteed by case 4 · your counter 0 / 4' && parseFloat(c['rossini-corsa'].bar) === 0, `Tempesta ${JSON.stringify(c['rossini-corsa'])}`);
     expect(c['vela-e']?.gate === 'Unlocks at 300 mi · 87 / 300', `Vela ${JSON.stringify(c['vela-e'])}`);
     expect(/Drive|Driving it/.test(c['rossini-brio'].btn) && c['rossini-brio'].gate === null && /Locked/.test(c['rossini-corsa'].btn), `Brio "${c['rossini-brio'].btn}", Corsa "${c['rossini-corsa'].btn}"`);
     expect(r.hyper === '87 / 400 mi · Heat 5 chase 3:10 / 4:00 to the OC Hypercar' && !r.hasBuy, `hypercar card "${r.hyper}", buy/sell text ${r.hasBuy}`);
@@ -9672,7 +9791,7 @@ async function econMenu(page, tag) {
     await ECON_VIEW(page, `econ-hypercar-${tag}.png`);
     await page.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click();
     await page.waitForSelector('.overlay.menu');
-    return `Corsa "${c['rossini-corsa'].gate}" (bar ${c['rossini-corsa'].bar}), Vela E "${c['vela-e'].gate}", Brio open, hypercar card "${r.hyper}"; header "${r.head.slice(0, 60)}"`;
+    return `Tempesta "${c['rossini-corsa'].gate}" (bar ${c['rossini-corsa'].bar}), Vela E "${c['vela-e'].gate}", Brio open, hypercar card "${r.hyper}"; header "${r.head.slice(0, 60)}"`;
   });
 }
 await group('economy', async (use) => {
@@ -9854,12 +9973,13 @@ await group('economy-garage', async (use) => {
     await page.waitForSelector('.overlay.menu');
     return `profile shows "${r.badges}" and "${r.miles}"`;
   });
+  // (2026-12-21: and the Tempesta, off the miles ladder now, stays a legacy owner's for good: the migration marks it)
   await check('economy: a pre-existing owned car stays owned: a save with the Corsa and no progress opens at 0 miles with the Corsa in the garage and no unlock moment', async () => {
     await game(page, () => { const g = window.__game; localStorage.removeItem('tsu.progress'); const p = g.profile.p; p.vehicles = ['rossini-gt', 'rossini-corsa']; p.car = 'rossini-corsa'; g.profile.save(); });
     await page.reload();
     await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu'), null, { timeout: BOOT_MS });
-    const r = await game(page, () => { const g = window.__game; return { miles: g.progress.s.miles, veh: [...g.profile.p.vehicles], car: g.profile.p.car, announced: [...g.progress.s.announced], carId: g.carId }; });
-    expect(r.miles === 0 && r.veh.includes('rossini-corsa') && r.car === 'rossini-corsa' && r.carId === 'rossini-corsa' && r.announced.includes('rossini-corsa'), JSON.stringify(r));
+    const r = await game(page, () => { const g = window.__game; return { miles: g.progress.s.miles, veh: [...g.profile.p.vehicles], car: g.profile.p.car, announced: [...g.progress.s.announced], carId: g.carId, legacy: g.progress.s.tempesta?.legacy, earned: g.progress.earnedCars(), slots: g.profile.slotsUsed }; });
+    expect(r.miles === 0 && r.veh.includes('rossini-corsa') && r.car === 'rossini-corsa' && r.carId === 'rossini-corsa' && r.announced.includes('rossini-corsa') && r.legacy === true && r.earned.includes('rossini-corsa') && r.slots === 1, JSON.stringify(r));
     return `0 miles, garage ${r.veh.join(', ')}, driving ${r.carId}, Corsa already announced (no unlock moment)`;
   });
 });
@@ -10045,8 +10165,13 @@ await group('economy-phone', async (use) => {
     return `page ${r.sw} <= ${r.vw} px, ${r.wide} widgets past the edge`;
   });
   await drive(page, 'Free Drive');
-  await game(page, () => { const g = window.__game, pr = g.progress; g.setPaused(true); pr.s.announced = pr.s.announced.filter((x) => x !== 'rossini-corsa'); pr.s.miles = 149.9; pr.s.unseen = []; g.profile.p.credits = 1000; g.placeCar(g.path, g.phys.s, 1, 50); g.fastForward(10, {}, 50); });
-  await check('economy phone: the Corsa opens at 150 miles: the unlock moment (toast) and the glowing garage card, and the result line, at 390 x 844', async () => {
+  // (2026-12-21: the Tempesta left the miles ladder, so the unlock moment is measured on the Vela E at 300 mi, and 150 mi
+  // must open nothing: the run crosses both)
+  await game(page, () => { const g = window.__game, pr = g.progress; g.setPaused(true); pr.s.announced = pr.s.announced.filter((x) => x !== 'rossini-corsa' && x !== 'vela-e'); pr.s.miles = 149.9; pr.s.unseen = []; g.profile.p.credits = 1000; g.placeCar(g.path, g.phys.s, 1, 50); g.fastForward(10, {}, 50); });
+  const at150 = await game(page, () => { const g = window.__game; return { miles: g.progress.s.miles, veh: [...g.profile.p.vehicles], unseen: [...g.progress.s.unseen] }; });
+  await game(page, () => { const g = window.__game, pr = g.progress; g.setPaused(true); pr.s.miles = 299.9; g.placeCar(g.path, g.phys.s, 1, 50); g.fastForward(10, {}, 50); });
+  await check('economy phone: crossing 150 mi opens no Tempesta; the Vela E opens at 300 miles: the unlock moment (toast) and the glowing garage card, and the result line, at 390 x 844', async () => {
+    expect(at150.miles >= 150 && !at150.veh.includes('rossini-corsa') && !at150.unseen.includes('rossini-corsa'), `150 mi opened the Tempesta: ${JSON.stringify(at150)}`);
     const toasts = await game(page, () => [...document.querySelectorAll('.toast')].map((t) => t.textContent));
     await page.locator('.panel.paused').waitFor();
     await page.locator('.panel.paused').getByRole('button', { name: 'End drive', exact: true }).click();
@@ -10058,14 +10183,15 @@ await group('economy-phone', async (use) => {
     await page.waitForSelector('.overlay.menu', { timeout: 120000 });
     await page.locator('.mp-carline').click();
     await page.waitForSelector('.panel.profile .gcell.car');
-    await page.evaluate(() => document.querySelector('.gcell[data-car="rossini-corsa"]').scrollIntoView({ block: 'center' }));
+    await page.evaluate(() => document.querySelector('.gcell[data-car="vela-e"]').scrollIntoView({ block: 'center' }));
     await page.screenshot({ path: path.join(OUT, 'econ-unlock-390x844.png') });
-    const r = await game(page, () => { const c = document.querySelector('.gcell[data-car="rossini-corsa"]'); const b = c.getBoundingClientRect(); return { glow: c.classList.contains('unlocked-now'), chip: c.querySelector('.gate .pg-chip')?.textContent ?? null, gate: c.querySelector('[data-gate-text]')?.textContent ?? null, x: b.x, w: b.width, vw: innerWidth }; });
-    expect(r.glow && r.chip === 'Just unlocked' && r.gate === 'Unlocked at 150 mi' && r.x >= 0 && r.x + r.w <= r.vw + 1, JSON.stringify(r));
+    const r = await game(page, () => { const c = document.querySelector('.gcell[data-car="vela-e"]'); const b = c.getBoundingClientRect(); const t = document.querySelector('.gcell[data-car="rossini-corsa"] [data-gate-text]')?.textContent ?? null; return { glow: c.classList.contains('unlocked-now'), chip: c.querySelector('.gate .pg-chip')?.textContent ?? null, gate: c.querySelector('[data-gate-text]')?.textContent ?? null, x: b.x, w: b.width, vw: innerWidth, tempesta: t }; });
+    expect(r.glow && r.chip === 'Just unlocked' && r.gate === 'Unlocked at 300 mi' && r.x >= 0 && r.x + r.w <= r.vw + 1, JSON.stringify(r));
+    expect(/^From After Hours Cases · Epic · guaranteed by case 4 · your counter \d \/ 4$/.test(r.tempesta ?? ''), `the Tempesta's card: ${r.tempesta}`);
     expect(/active mi/.test(line) && /Road Points/.test(line), line);
     await page.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click();
     await page.waitForSelector('.overlay.menu');
-    return `Corsa card glows with "${r.chip}", "${r.gate}"; result line "${line}"; toasts seen: ${toasts.join(' | ') || 'none left on screen'}`;
+    return `150 mi opened nothing (${at150.miles.toFixed(1)} mi); Vela E card glows with "${r.chip}", "${r.gate}"; Tempesta "${r.tempesta}"; result line "${line}"; toasts seen: ${toasts.join(' | ') || 'none left on screen'}`;
   });
   await check('economy phone: Vega & Vinnie\'s: the membership panel at Get out, then the passport card on foot', async () => {
     await drive(page, 'Free Drive');

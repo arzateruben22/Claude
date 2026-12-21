@@ -5,7 +5,7 @@ import { cors, env, json, rest, userFrom } from './store.ts';
 import { deleteAccount } from './deletion.ts';
 import { SETTINGS_V } from './settings-version.ts';
 import {
-  fresh, PRODUCTS, reconcileRefund, transact,
+  fresh, PRODUCTS, reconcile, reconcileRefund, TEMPESTA, transact,
   type Action, type Context, type Ledger,
 } from './rules.ts';
 
@@ -71,9 +71,10 @@ async function first<T>(table:string,user:string,fields:string):Promise<T|undefi
 }
 async function load(user:string):Promise<Account>{
   check(UUID.test(user));
-  const [saved,policy]=await Promise.all([
+  const [saved,policy,legacy]=await Promise.all([
     first<{state:Ledger}>('ultra_wallets',user,'state'),
     first<Policy>('ultra_policy',user,'age_band,country,disabled'),
+    first<{user_id:string}>('ultra_tempesta_legacy',user,'user_id'),
   ]);
   const now=Date.now();
   const off=new Set(policy?.disabled||[]);
@@ -82,7 +83,19 @@ async function load(user:string):Promise<Account>{
   if(env('ULTRA_CHECKOUT')!=='sandbox')off.add('checkout');
   const ctx:Context={now,signedIn:true,age:policy?.age_band??0,country:policy?.country??'',off:[...off],
     crew:env('ULTRA_CREW')==='1',garage:env('ULTRA_GARAGE')==='1',wardrobe:env('ULTRA_WARDROBE')==='1'};
-  return {user,ledger:saved?.state??fresh(now),ctx,policy};
+  const account={user,ledger:saved?.state??fresh(now),ctx,policy};
+  return legacy?await keepTempesta(account):account;
+}
+// The Tempesta moved to After Hours Cases on 2026-12-21. An account the server already knew had it (its cloud save as
+// stored when migration 0006 ran: ultra_tempesta_legacy; saves written later never add to that list) keeps it in the
+// wallet, with its counter ended, before any case opens: a case never hands it over as the guaranteed item, and a
+// later Epic converts like any owned item (review 2026-12-21, M1). Once written, the grant is in the ledger for good.
+async function keepTempesta(a:Account):Promise<Account>{
+  if(a.ledger.owned.includes(TEMPESTA.item))return a;
+  const state=reconcile(a.ledger,a.ctx,[TEMPESTA.item]);
+  if(state===a.ledger)return a;
+  check(await write(a,state,{migration:'tempesta-legacy'}),409,'Wallet changed. Refresh before retrying.');
+  return {...a,ledger:state};
 }
 function response(a:Account,ledger:Ledger){
   const {age,country,off}=a.ctx;
