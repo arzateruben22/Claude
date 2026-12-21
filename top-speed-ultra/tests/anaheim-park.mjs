@@ -287,7 +287,10 @@ async function visit(id, link, s, lane) {
       const maxScript=+Math.max(0,...frames.map(f=>f.script??0)).toFixed(1);
       // (maxRead: the test's own pixel read, a diagnostic only; never subtracted from maxGap. codex/drive-lots 8129c63ea)
       const maxRead=+Math.max(0,...frames.map(f=>f.readMs??0)).toFixed(1);
-      return {maxGap,maxScript,maxRead,traffic:Math.min(...frames.map(f=>f.liveTraffic??0)),n:frames.length,drive:frames.filter(f=>f.kind==='drive').length,walk:frames.filter(f=>f.kind==='walk').length,held,repeated,covered,min:+min.toFixed(2),travel:+travel.toFixed(1)};
+      // Identify the expensive tick without adding any work to the callback.
+      const peak=frames.reduce((a,b)=>!a || b.script>a.script ? b : a,null);
+      const peakTick=peak && {index:frames.indexOf(peak),kind:peak.kind,progress:peak.cam};
+      return {maxGap,maxScript,maxRead,peakTick,traffic:Math.min(...frames.map(f=>f.liveTraffic??0)),n:frames.length,drive:frames.filter(f=>f.kind==='drive').length,walk:frames.filter(f=>f.kind==='walk').length,held,repeated,covered,min:+min.toFixed(2),travel:+travel.toFixed(1)};
     }
     const a=draw(out,0), b=draw(back,rows(out.length)*h+4);
     const jpeg=film.toDataURL('image/jpeg',.8).split(',')[1];
