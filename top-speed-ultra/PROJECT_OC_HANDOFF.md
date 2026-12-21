@@ -10,7 +10,6 @@ model: routine work to `opus`, hard reasoning to `fable`.
 - **Live: v87** (v86 plus the paused-console fix and ChatGPT's Dec 20 pushes) on `claude/pursuit-one`: v80 neon, then tonight neon pass 2 (finished), max-heat physics with the line assist turned
   down after the owner drove it, ChatGPT's nine PRs (#48-#56 as of Dec 16), sound mix, Pursuit minimum speeds (50/75/100/125/150), pickups amplified.
 - **Nothing is running.** The phone-check cause and ChatGPT's Dec 20 pushes are merged (v87).
-  since v82/v83 (cluster redraw, two Go to timeouts), then ChatGPT's Dec 20 pushes (five clean branches, `codex/drive-lots` by hand).
 - **Left on the Sunday list:** pop-ups (ask the owner which bother them; inventory first), Free Drive banner (neon pass 2 is now in),
   Tempesta cases (middle route; round 8 cases are merged now; Fable reviews the rule change; update CLAUDE.md and MONETIZATION).
 - **Owner decisions open:** Heat 5 difficulty with the floor; a third neon pass (modelled street detail, street life, day look), proposed on Opus with Fable reviewing frames.
