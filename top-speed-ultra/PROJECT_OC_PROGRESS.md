@@ -16595,3 +16595,27 @@ Checks on the final build (headless Chromium on SwiftShader; the machine at load
 
 Not covered: a real iPhone; the dark menu background in the owner's screenshot (not reproduced); `FounderHero`, which
 still draws its still the old way. Open: trace the two failures above (done next; see the following entry if there is one).
+
+## The two standing phone-check failures traced: both were the tests (2026-12-21, ~3:00 PM PT)
+
+Neither was a fault in the game. `tests/regression.mjs` only; no game code changed, so the links stay at v92.
+
+- **"follow the route ... after clearing: {"button":1,"accent":0,"drawn":0}"** (failing on some runs since the pop-up
+  rework of 2026-12-21). The check counted the Auto-drive button with `getByRole('button', { name: 'Auto-drive' })`, a
+  loose match. Each notice's close button is labelled "Dismiss: " plus the notice's words (`Notices.tsx`), and Auto-drive
+  raises its own tips ("Auto-drive to CA-55 North. Gas to go faster, steer or brake to take over", 4 s). In a drive a tip
+  shows at most once every 20 s (`notices.ts`), so one was up at the count only on runs slow enough for a second tip to
+  be let through: the loaded-machine runs.
+  - Proof (a probe on the v92 build, 390 x 844, in the scratchpad, not in the repo): with the route cleared while that
+    tip was up, the loose lookup found 1 button, `notice-x :: Dismiss: Auto-drive to CA-55 North. ...`; the exact lookup
+    found 0 and `.tbtn.auto` was gone; once the tip had gone the loose lookup found 0 too.
+  - Fix: `{ name: 'Auto-drive', exact: true }`. The check still asserts the same thing (the real button, by role and name).
+  - Not yet re-run in the full phone group (it needs the drive the checks before it start); the next phone run covers it.
+- **"notices ... radio open: {"n":0,...}"** (intermittent on old and new builds). The game's own station notice lives
+  1.6 s. The check raised it, waited for it over one round trip, waited a fixed 400 ms and read the page over another; on
+  a loaded machine that read came after the notice had gone.
+  - Fix: the notice is raised, awaited and measured in one page call, as soon as its 0.26 s slide-in is over. What is
+    asserted is unchanged (one notice, the radio card present, no overlap).
+  - Result on the v92 build, the check run alone (2:52 to 2:55 PM PT, load about 6): **PASS**, "radio open: notice
+    "KCST 101.5 · Coast" at [154,612,83,40], clear of the card (up 365 ms after the station changed, measured at 787 ms)".
+  - Not measured: how late the old read was at load 13. The cause rests on the code (1.6 s) and the pass above.

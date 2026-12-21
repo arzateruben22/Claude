@@ -12,8 +12,10 @@ model: routine work to `opus`, hard reasoning to `fable`.
 switch on Free Drive only (v89); the Tempesta from After Hours Cases and drivable venue lots, the Diamond Boulevard wall
 gone (v90); paid cases 13+ with server migration `0007_cases_13.sql` (v91); the menu car pictures fix (v92: cards retry
 and show the last good still when iPhone canvas memory is full). Results: PROGRESS, the v89 to v92 entries. v92's phone
-group was 75/77: "follow the route" (standing) and "notices ... radio open" (intermittent on old and new builds); both
-are being traced.
+group was 75/77: "follow the route" and "notices ... radio open". Both were traced the same afternoon to the tests
+themselves (a loose button lookup that matched a notice's close button; a read that came after a 1.6 s notice had gone)
+and repaired in `tests/regression.mjs`; PROGRESS has the proof. The repaired "follow the route" has not yet run in a
+full phone group.
 
 **In flight, each on a local branch with a worktree under `.claude/worktrees/` (none pushed):**
 

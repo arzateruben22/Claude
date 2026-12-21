@@ -7196,7 +7196,10 @@ await group('phone', async (use) => {
       expect(withRoute.drawn > 20 && withRoute.accent > 4 * none.accent + 30, `the map's accent pixels: ${none.accent} without a route, ${withRoute.accent} with one (${withRoute.drawn} route points)`);
       const hint = await game(page, () => ({ lit: document.querySelectorAll('.hud-nav-lanes:not([hidden]) i.on').length, all: document.querySelectorAll('.hud-nav-lanes:not([hidden]) i:not([hidden])').length, act: document.querySelector('.hud-nav-dist span')?.textContent }));
       expect(hint.lit >= 1 && hint.all > hint.lit && /Keep (left|right)/i.test(hint.act ?? ''), `lane hint ${JSON.stringify(hint)}`);
-      const auto = page.getByRole('button', { name: 'Auto-drive' });
+      // the button by its exact name: a looser match also finds the close button of the takeover notice ("Dismiss:
+      // Braking: Auto-drive off. You have control", Notices.tsx), which read as "after clearing: button 1" on the
+      // runs where that notice was still up (traced 2026-12-21)
+      const auto = page.getByRole('button', { name: 'Auto-drive', exact: true });
       expect(await auto.count() === 1 && await auto.getAttribute('aria-pressed') === 'false', 'no Auto-drive button with a route');
       // the HUD's DOM (the AUTO tag, the button's aria-pressed) is waited on as state, not counted frames: three frames
       // hold a HUD send only when frames run 33 ms or more, which a quiet machine beats
@@ -7766,7 +7769,7 @@ await group('phone', async (use) => {
     return { ctx, pg, errs };
   };
   // in the page: every visible notice's box, and which drive controls it overlaps; the safe-area bands it reaches into
-  const noticeGeometry = (pg, band) => game(pg, (band) => {
+  const noticeGeometryInPage = (band) => {
     const vis = (e) => { const s = getComputedStyle(e), b = e.getBoundingClientRect(); return s.display !== 'none' && s.visibility !== 'hidden' && !e.closest('[hidden]') && b.width > 0 && b.height > 0; };
     const R = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
     const notes = [...document.querySelectorAll('.notice, .toast')].filter(vis);
@@ -7779,7 +7782,8 @@ await group('phone', async (use) => {
       if (a.t < band.top || a.l < band.left || a.r > innerWidth - band.right || a.b > innerHeight - band.bottom) out.push(`${n.textContent.slice(0, 24)} ${JSON.stringify(a)}`);
     }
     return { n: notes.length, boxes: notes.map((e) => { const b = R(e); return [Math.round(b.l), Math.round(b.t), Math.round(b.r - b.l), Math.round(b.b - b.t)]; }), controls: controls.map((c) => c.className.split(' ')[0]), hits, out };
-  }, band);
+  };
+  const noticeGeometry = (pg, band) => game(pg, noticeGeometryInPage, band);
   await check('notices: a burst of five in a drive shows one at a time, in priority order and rationed (critical, result, one reward; the second reward and the tip are dropped: notices.ts quiet), never over the speed, pedals, steering, heat rail or keys, inside the safe areas, at 390 x 844 and 844 x 390', async () => {
     const { IPHONE_INSETS, setInsets } = await import('./safe-areas.mjs');
     const out = [];
@@ -7903,15 +7907,24 @@ await group('phone', async (use) => {
         expect(afterEsc === 0 && afterTap === 0, `still up: after Escape ${afterEsc}, after a tap ${afterTap}`);
         expect(errs.length === 0, errs.slice(0, 2).join(' | '));
         if (rm === 'no-preference') {
-          // the radio card open (docked under the instruments on an upright phone): its station notice is clear of it
+          // the radio card open (docked under the instruments on an upright phone): its station notice is clear of it.
+          // The game's own station notice lives 1.6 s (notices.ts durationOf), so it is raised, awaited and measured
+          // in ONE page call, as soon as its 0.26 s slide-in is over: with a fixed 400 ms wait and two more round
+          // trips, a loaded machine read the page after the notice had gone ("radio open: n 0", traced 2026-12-21)
           await game(pg, () => { window.__notices.clear(); document.querySelector('.tbtn.radio')?.click(); });
           await pg.waitForSelector('.radio-card', { timeout: 30000 });
-          await game(pg, () => window.__game.cycleRadio());
-          await pg.waitForSelector('.notice');
-          await pg.waitForTimeout(400);
-          const geo = await noticeGeometry(pg, { top: 0, left: 0, right: 0, bottom: 0 });
+          await pg.evaluate(`window.__noticeGeometry = ${noticeGeometryInPage.toString()}`);
+          const geo = await game(pg, async (band) => {
+            const t0 = performance.now(), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+            window.__game.cycleRadio();
+            let el = null;
+            while (!(el = document.querySelector('.notice')) && performance.now() - t0 < 30000) await wait(16);
+            const shown = Math.round(performance.now() - t0);
+            if (el) await Promise.race([Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => 0))), wait(600)]);
+            return { ...window.__noticeGeometry(band), text: el?.textContent ?? null, shown, ms: Math.round(performance.now() - t0) };
+          }, { top: 0, left: 0, right: 0, bottom: 0 });
           expect(geo.n === 1 && geo.controls.includes('radio-card') && !geo.hits.length, `radio open: ${JSON.stringify(geo)}`);
-          out.push(`radio open: notice at ${JSON.stringify(geo.boxes[0])}, clear of the card`);
+          out.push(`radio open: notice "${geo.text}" at ${JSON.stringify(geo.boxes[0])}, clear of the card (up ${geo.shown} ms after the station changed, measured at ${geo.ms} ms)`);
         }
         out.push(`${rm}: ${r.anim} (${r.keyTransforms.length ? 'slides' : 'no transform'}), live regions not nested, the alert assertive`);
       } finally { await ctx.close(); }
