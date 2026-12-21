@@ -7,12 +7,16 @@
 
 import { CloudAccount } from '../ultra/Account';
 import { VenueTitle, HANDOFF } from './VenueTitle';
-import { useEffect, useLayoutEffect, useRef, useState, useCallback, lazy, Suspense } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useCallback, useMemo, lazy, Suspense } from 'react';
 import { Atelier } from '../ultra/CollectionStage';
 import { AURORA,isAppearance,type Design } from '../ultra/atelier';
 import { watchUltraPreview as watchStudio } from '../ultra/bridge';
 import { returnToRewards as leaveStudio } from '../ultra/returnRoute';
 import garageMap from './assets/loading-oc.webp';
+// the mode cards' pictures (owner, 2026-12-17): composed from real in-game captures, control/gfx/banners-2026-12-21/
+// one 840 x 350 file each (the desktop card's 2x width; a 1x copy would only add bytes to the single-file build)
+import bannerFree from './assets/banner-free.webp';
+import bannerPursuit from './assets/banner-pursuit.webp';
 import { LoadingScreen } from './LoadingScreen';
 import type { CSSProperties, ReactNode, KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Game, Result, CORNER_PX } from '../game/Game';
@@ -68,6 +72,8 @@ import { takeGpuRisk } from '../game/render/budget';
 import type { Job } from '../game/story';
 import { WorldMap } from './WorldMap';
 import { RadioCard } from './RadioCard';
+import { Notices } from './Notices';
+import { NoticeQueue, type Prio, type Tone } from './notices';
 import { Messages, unreadCount } from './Messages';
 import { RadialMenu, RadialPick } from './RadialMenu';
 import { DeviceTest, beginDeviceTest, prepareDeviceTest } from './DeviceTest';
@@ -179,6 +185,8 @@ const ULTRA_PP_MAP = [76, 88, 104];
 // inside the owner's 12.5 % budget with the View button under Pause (2026-11-24; at 88 px it read 12.8 %)
 const ULTRA_PP_MAP_SHORT = [68, 76, 92];
 const SHORT_PP = 760;
+// leaving a drive (the end card, the menu): its alerts and tips go with it; an unlock or a reward it earned stays
+const keepAfterDrive = (n: { prio: Prio }) => n.prio === 'result' || n.prio === 'reward';
 const HINT_RADIAL = 'tsu.hint.radial';   // the one-time "Hold Pause for the quick menu" toast on a touch screen
 // the new HUD (2026-11-23) on a phone keeps Pause, View (since 2026-11-24) and Auto-drive in the top bar: a one-time hint, the first drive,
 // says where Go to went and what else the hold-Pause quick menu holds (Camera, Go to, Radio, Garage); it is
@@ -231,7 +239,8 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const mode: Mode = tile === 'free' ? 'free' : 'survival';
   const [result, setResult] = useState<Result | null>(null);
   const chase = pursuitResult(result);
-  const [toasts, setToasts] = useState<{ id: number; text: string; kind: string }[]>([]);
+  // every pop-up notice goes through one queue: one on screen at a time, by priority (notices.ts, Notices.tsx)
+  const notices = useMemo(() => new NoticeQueue(), []);
   const [hudOn, setHudOn] = useState(true);
   // Pursuit's intro (game/pursuitIntro.ts): which part is up; the HUD and the controls wait under it
   const [introUi, setIntroUi] = useState<'full' | 'still' | 'flash' | 'hud' | 'off'>('off');
@@ -244,7 +253,6 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const [navTarget, setNavTarget] = useState<string | null>(null);
   const [exitRoad, setExitRoadState] = useState<string | null>(null);    // the Start panel: which carriageway's exits are listed
   const [radioOpen, setRadioOpen] = useState(false);                  // the radio card beside the controls while driving
-  const [tbarHint, setTbarHint] = useState(false);                    // the phone's one-time quick-menu hint (the new HUD; it also stands for the old "Hold Pause for the quick menu" hint)
   // Auto-drive (Game.setAutoDrive): offered with a route in Free Drive, and whether it drives; from the HUD's readouts,
   // set only when one of them changes
   const [autoDrive, setAutoDrive] = useState({ offer: false, on: false });
@@ -268,7 +276,6 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const [loadShown, setLoadShown] = useState(true);                   // the loading screen, kept up while it fades out
   const [, rerender] = useState(0);                                   // the garage changed the car: the atmosphere follows
   const reportRef = useRef<HTMLTextAreaElement>(null);
-  const toastId = useRef(0);
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
   // the graphics check (Game.benchmark): its progress while it runs, and how to stop it
@@ -330,12 +337,14 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     else setPanel(null);
   };
 
-  const toast = useCallback((text: string, kind = 'info') => {
-    const id = ++toastId.current;
-    setToasts((t) => [...t.slice(-1), { id, text, kind }]);
-    // (a long one, the venues' arrival and drive-off, stays long enough to read)
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), text.length > 60 ? 4000 : 1400);
-  }, []);
+  // (kind: good / bad / info; the priority follows from it unless given: notices.ts prioOf)
+  const toast = useCallback((text: string, kind = 'info', prio?: Prio, ms?: number) => {
+    notices.push(text, (kind === 'good' || kind === 'bad' ? kind : 'info') as Tone, { prio, ms });
+  }, [notices]);
+  useEffect(() => { (window as unknown as { __notices?: NoticeQueue }).__notices = notices; }, [notices]);
+  // the store sheet and its checkout (and Rewards, inside it) are over the menu: notices wait under them rather than
+  // cover the product name and the price or catch the taps meant for the sheet (review 2026-12-21), and show when it goes
+  useEffect(() => { notices.hold(panel === 'store'); }, [notices, panel]);
   // Direct links enter through the real street lot and staged walk.
   const goVenue = (g: Game, handoff?: { from: number; shown: () => void }) => {
     void g.jumpToVenue(START_VENUE, handoff).then(ok => {
@@ -370,8 +379,8 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           if (game.current?.inAnaheim && !h.dest) setNavTarget(null);
           setStreetUi((v) => { const n = h.streetPrompt; return (!v && !n) || (v && n && v.kind === n.kind && v.label === n.label && v.sub === n.sub) ? v : n; });
           setVenueUi((v) => (v.prompt === h.venuePrompt && v.parked === h.parked && v.note === h.parkedNote ? v : { prompt: h.venuePrompt, parked: h.parked, note: h.parkedNote })); },
-        toast: (text, kind) => toast(text, kind),
-        over: (r) => { setResult(r); setScreen('over'); },
+        toast: (text, kind, prio) => toast(text, kind, prio),
+        over: (r) => { notices.clear(keepAfterDrive); setResult(r); setScreen('over'); },
         pause: (on) => setScreen((s) => (on ? (s === 'playing' ? 'paused' : s) : s === 'paused' ? 'playing' : s)),
         loading: (on, text, progress) => { if (text) setLoadingText(text); setLoadProgress((was) => (!on ? was : progress !== undefined ? Math.max(0, Math.min(1, progress)) : null)); setBusy(on); },
         context: (l, note) => { setLostNote(note ?? ''); setLostBack(!l); setLost(l || !!note); },
@@ -531,12 +540,17 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     setScreen('playing');
     if (club || activity) game.current?.setErrand(null);
     void game.current?.start(t === 'free' ? 'free' : 'survival', club?.start ?? settings.start, t === 'free' ? null : t, { intro: true, explicitStart: !!club || !!activity, ghost: club?.ghost, activity });
-    if (activity) { setTbarHint(false); return; }
+    if (activity) return;
     // the new HUD on a phone (hud-layout.css): View and Go to left the top bar for the quick menu; say so once
     if (layout !== 'desk') {
       let seen = true;
       try { seen = localStorage.getItem(HINT_RETRO_TBAR) === '1'; if (!seen) { localStorage.setItem(HINT_RETRO_TBAR, '1'); localStorage.setItem(HINT_RADIAL, '1'); } } catch { /* storage off: no hint */ }
-      if (!seen) setTimeout(() => { setTbarHint(true); setTimeout(() => setTbarHint(false), RETRO_HINT_MS); }, 2600);
+      // (beside the instruments, out of the windscreen: notices.css data-spot="side"; and not at all while navigation, the
+      // next turn or THRUST's plate is up, as before 2026-12-21: those get that space first)
+      if (!seen) setTimeout(() => {
+        if (document.querySelector('.hud-plate :is(.hud-nav, .hud-next, .hud-thr):not([hidden])')) return;
+        notices.push('Hold Pause for Camera, Go to, Radio and Garage', 'info', { prio: 'tip', ms: RETRO_HINT_MS, spot: 'side' });
+      }, 2600);
     }
     // the quick menu is the way to the radio and the garage on a phone: say once how to open it
     if (coarse) {
@@ -548,7 +562,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const startActivity = (id: string) => drive('free', undefined, id);
   const resume = () => { setPanel(null); game.current?.setPaused(false); setScreen('playing'); };
   const openFeedback = () => { if (game.current) setReport(formatReport(game.current.report())); setPanel('feedback'); };
-  const toMenu = () => { clubTrip.current = undefined; setPanel(null); setResult(null); game.current?.quitToMenu(); setScreen('menu'); };
+  const toMenu = () => { notices.clear(keepAfterDrive); clubTrip.current = undefined; setPanel(null); setResult(null); game.current?.quitToMenu(); setScreen('menu'); };
   const navigate = (label: string | null) => {
     if (game.current?.navigateTo(label)) setNavTarget(label);
     setPanel(null);
@@ -707,7 +721,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           <p className="fine">This report is about your device and this drive, nothing personal, and the game never sends it anywhere. Copy it, add what you saw, and send it to us wherever you got the game.</p>
           <textarea ref={reportRef} className="report" readOnly value={report} rows={10} aria-label="Feedback report" />
           <div className="row">
-            <button className="btn primary" onClick={() => void copyText(report, reportRef.current).then((ok) => toast(ok ? 'Copied' : 'Select the text and copy it', ok ? 'good' : 'info'))}>Copy</button>
+            <button className="btn primary" onClick={() => void copyText(report, reportRef.current).then((ok) => toast(ok ? 'Copied' : 'Select the text and copy it', ok ? 'good' : 'info', 'result'))}>Copy</button>
             {typeof navigator.share === 'function' && <button className="btn" onClick={() => navigator.share({ title: 'OC Ultra feedback', text: report }).catch(() => { /* cancelled */ })}>Share</button>}
             <button className="btn" onClick={() => setPanel(null)}>Back</button>
           </div>
@@ -795,7 +809,10 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           {(['free', 'pursuit'] as const).map((t, i) => {
             const on = t === 'free' ? tile === 'free' : tile !== 'free';
             return (
-            <div key={t} className={'mode-cell' + (on ? ' on' : '') + (t === 'free' ? ' free' : ' pursuit')} data-tile={t}>
+            <div key={t} className={'mode-cell has-pic' + (on ? ' on' : '') + (t === 'free' ? ' free' : ' pursuit')} data-tile={t}>
+              {/* the card's picture (decoration; the label says what it is): night Anaheim from the game itself */}
+              <span className="mode-pic" aria-hidden="true"><img alt="" width={840} height={350} decoding="async"
+                src={t === 'free' ? bannerFree : bannerPursuit} /></span>
               <button type="button" className="mode" role="radio" aria-checked={on} tabIndex={on ? 0 : -1} aria-describedby={t === 'free' ? 'run-brief' : 'mode-line'}
                 onClick={() => update({ tile: t === 'free' ? 'free' : lastHeat.current })}>
                 {t === 'free' ? <TileIcon id="free" /> : <BadgeIcon />}
@@ -924,7 +941,6 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           <button type="button" className="btn" onClick={skipBench}>Skip</button>
         </div>
       )}
-      <div className="toasts" aria-live="polite">{toasts.map((t) => <div key={t.id} className={'toast ' + t.kind}>{t.text}</div>)}{playing && tbarHint && <div className="toast tbar-hint">Hold Pause for Camera, Go to, Radio and Garage</div>}</div>
       {/* At a venue lot, Park replaces the pedals with Get out and Drive on. */}
       {playing && venueUi.prompt && !venueUi.parked && (
         <button type="button" className="venue-prompt" onClick={() => game.current?.arriveVenue()} aria-label={`Park at ${venueUi.prompt}`}>
@@ -1072,7 +1088,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
               </dl>
             )}
             {/* The board's value, rank and gap stay above the points and the full stats. */}
-            {result.bests && <BestsCard rb={result.bests} car={result.car} onShare={(line) => void copyText(line, null).then((ok) => toast(ok ? 'Copied. Paste it to share' : 'Could not copy', ok ? 'good' : 'info'))} />}
+            {result.bests && <BestsCard rb={result.bests} car={result.car} onShare={(line) => void copyText(line, null).then((ok) => toast(ok ? 'Copied. Paste it to share' : 'Could not copy', ok ? 'good' : 'info', 'result'))} />}
             <div className="big">{result.score.toLocaleString()}<small>points</small></div>
             {result.newBest ? <p className="good">New personal best</p> : <p className="muted">Best {result.best.toLocaleString()}</p>}
             </>}
@@ -1098,7 +1114,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
             {!result.streetGoal && <Board runs={result.board.runs} mode={result.mode} highlight={result.board.rank} />}
             <div className="row">
               <button className="btn primary" aria-describedby={chase ? 'pursuit-next' : undefined} onClick={() => drive(result.bests?.diff ?? 'free')}>Drive again</button>
-              {!result.streetGoal && <button className="btn" onClick={() => void shareRunCard(result, raceAlias()).then((r) => toast({ shared: 'Shared', saved: 'Run card saved', declined: 'Not saved', failed: 'Could not save the card' }[r], r === 'failed' ? 'bad' : r === 'declined' ? 'info' : 'good'))}>Share run</button>}
+              {!result.streetGoal && <button className="btn" onClick={() => void shareRunCard(result, raceAlias()).then((r) => toast({ shared: 'Shared', saved: 'Run card saved', declined: 'Not saved', failed: 'Could not save the card' }[r], r === 'failed' ? 'bad' : r === 'declined' ? 'info' : 'good', 'result'))}>Share run</button>}
               <button className="btn" onClick={toMenu}>Main menu</button>
             </div>
           </div>
@@ -1136,6 +1152,8 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           tuning={benchBoot && !!bench} />
       )}
       {bootShown && !lost && <div className="overlay center"><div className="panel narrow" role="alertdialog" aria-label="Started on Retro Low"><h2>Started on Retro Low</h2><p>{bootShown}</p><button className="btn primary" onClick={() => setBootShown('')}>OK</button></div></div>}
+      {/* the one notice (toasts, hints, results): over the menu and the drive, under a lost-context card */}
+      <Notices queue={notices} place={inMenu ? 'menu' : 'drive'} />
       {/* (over everything, the pause screen and a "Preparing Ultra" sheet too: a loss mid-switch must be seen) */}
       {lost && <div className="overlay center"><div className="panel narrow"><h2>Graphics reset</h2><p>{lostBack ? 'The 3D context is back.' : 'The browser dropped the 3D context for a moment. It\'s coming back on its own; press Resume when it does.'}</p>{lostNote && <p>{lostNote}</p>}<button className="btn primary" onClick={() => { if (lostBack) { setLost(false); setLostNote(''); setLostBack(false); } resume(); }}>Resume</button></div></div>}
     </div>

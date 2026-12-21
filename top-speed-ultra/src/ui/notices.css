@@ -1,0 +1,73 @@
+/* The one notice (Notices.tsx, notices.ts), in the menu's style (owner-refs/images/sunday-list-2026-12-17/menu-iphone-2026-12-17.png;
+   styles.css, "the Race tab"): the mode cards' slanted dark glass (skewX(-10deg), 10 px corners, a 2 px edge lit from the top),
+   the menu's italic heavy title type, the wide-tracked caps label of "FOUNDERS' ROAD", the ice blue of the menu
+   (#8fd3ff). No new colours: the edge is ice for a result, the menu's Pursuit red for an alert, the style guide's mint
+   (#84efd7, positive status) for a reward, the plain card edge for info. Always dark, like the menu bar, in every theme.
+   Contrast on the card (rgba(22, 32, 48, 0.94) plus its 8% ice tint at the top), over black / over white behind it
+   (WCAG, computed): title #f4f8ff 13.2 / 10.8:1, detail #c3cfdf 8.9 / 7.3:1, labels: ice 8.7 / 7.1, alert #ff98a2
+   6.9 / 5.6, reward mint 10.2 / 8.4, info #b4c2d6 7.8 / 6.3. */
+.notices {
+  --ms-ice: #8fd3ff; --ms-ice-glow: rgba(143, 211, 255, 0.55); --ms-card-on: rgba(22, 32, 48, 0.94); --ms-edge: rgba(255, 255, 255, 0.13);
+  --ms-red: #ff3b4e; --ms-type: "Montserrat", "Arial Black", var(--f-ui); --n-mint: #84efd7;
+  position: absolute; z-index: 30; left: 50%; top: 22%; transform: translateX(-50%); width: min(calc(100vw - 24px), 440px);
+  display: grid; justify-items: center; pointer-events: none;
+}
+.notice {
+  --n-edge: var(--ms-edge); --n-glow: transparent; --n-label: #b4c2d6;
+  position: relative; isolation: isolate; pointer-events: auto; display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; column-gap: 2px;
+  max-width: 100%; min-height: 52px; padding: 7px 2px 7px 20px; color: #f4f8ff; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  animation: notice-in 0.26s var(--ease) both;
+}
+.notice::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(-10deg); border: 2px solid transparent; border-radius: 10px;
+  background: linear-gradient(180deg, rgba(143, 211, 255, 0.08), rgba(143, 211, 255, 0) 55%) padding-box, linear-gradient(var(--ms-card-on), var(--ms-card-on)) padding-box,
+    linear-gradient(180deg, var(--n-edge), rgba(255, 255, 255, 0.06) 55%, rgba(255, 255, 255, 0.04)) border-box;
+  box-shadow: 0 -6px 18px -8px var(--n-glow), 0 10px 24px rgba(0, 0, 0, 0.35);
+}
+.notice[data-prio="result"] { --n-edge: var(--ms-ice); --n-glow: var(--ms-ice-glow); --n-label: var(--ms-ice); }
+.notice[data-prio="critical"] { --n-edge: var(--ms-red); --n-glow: rgba(255, 59, 78, 0.6); --n-label: #ff98a2; }
+.notice[data-prio="reward"] { --n-edge: var(--n-mint); --n-glow: rgba(132, 239, 215, 0.45); --n-label: var(--n-mint); }
+.notice-text { display: grid; gap: 3px; min-width: 0; }
+.notice-text::before { content: attr(data-label); font: 600 10px/1.1 var(--f-mono); letter-spacing: 0.22em; text-transform: uppercase; color: var(--n-label); }
+.notice-text b { font: italic 800 15px/1.18 var(--ms-type); letter-spacing: 0; overflow-wrap: anywhere; }
+.notice[data-long] .notice-text b { font-size: 13.5px; font-weight: 700; line-height: 1.25; }
+.notice-sep { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.notice-detail { font: 500 13px/1.3 var(--f-ui); color: #c3cfdf; overflow-wrap: anywhere; }
+/* a duplicate collapsed into it: the count, top right, beside the close */
+.notice[data-count]::after { content: attr(data-count); position: absolute; top: 6px; right: 46px; font: 700 11px/1 var(--f-mono); color: var(--n-label); }
+.notice-x { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: #c3cfdf; cursor: pointer; }
+.notice-x:focus-visible { outline: 2px solid var(--ms-ice); outline-offset: -4px; }
+@media (hover: hover) { .notice-x:hover { color: #fff; } }
+@keyframes notice-in { from { opacity: 0; transform: translateY(-8px); } }
+@keyframes notice-fade { from { opacity: 0; } }
+/* reduced motion: a fade only, no slide */
+@media (prefers-reduced-motion: reduce) { .notice { animation: notice-fade 0.2s linear both; } }
+
+/* where it sits: one place per screen */
+/* the screen reader's copy of the line (Notices.tsx): one polite and one assertive live region, not drawn */
+.notice-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+/* the menu: under the bar, centred, above the menu. A store sheet or its checkout is never covered: the queue is held
+   while one is open (App.tsx notices.hold), so the notice waits and shows when the sheet goes */
+.notices[data-place="menu"] { top: calc(80px + max(6px, env(safe-area-inset-top))); }
+/* a desktop drive: the top middle, under the instruments' row */
+.app[data-hud="desk"] .notices[data-place="drive"] { top: max(22%, calc(var(--sa-t) + 172px)); }
+/* a phone upright: full width under the speed (left) and the map, compass and heat rail (right), over the windscreen */
+.app[data-hud="pp"] .notices[data-place="drive"] { top: calc(var(--sa-t) + var(--map) + 116px); left: calc(var(--sa-l) + 12px); right: calc(var(--sa-r) + 12px);
+  width: auto; transform: none; }
+/* a phone on its side: centred under the top row (the speed on the left; the heat rail, the map and the buttons on the
+   right), over the middle of the windscreen; the steering and the pedals are at the foot, well below */
+.app[data-hud="pl"] .notices[data-place="drive"] { top: calc(var(--sa-t) + 156px); left: calc(var(--sa-l) + 12px); right: calc(var(--sa-r) + 12px);
+  width: auto; transform: none; }
+.app[data-hud="pl"] .notices[data-place="drive"] .notice { max-width: min(100%, 460px); }
+/* a phone's first-drive hint (data-spot="side"): beside the instruments, out of the windscreen, as before 2026-12-21
+   (it is not raised at all while navigation, the next turn or THRUST's plate is up: App.tsx) */
+.notices[data-spot="side"] .notice { min-height: 44px; padding-left: 14px; }
+.notices[data-spot="side"] .notice-text b { font-size: 12.5px; line-height: 1.22; }
+.app[data-hud="pp"] .notices[data-place="drive"][data-spot="side"] { top: calc(var(--sa-t) + 104px); right: auto;
+  width: calc(100vw - var(--sa-l) - var(--sa-r) - var(--map) - 90px); justify-items: start; }
+.app[data-hud="pl"] .notices[data-place="drive"][data-spot="side"] { top: calc(var(--sa-t) + 12px); left: 50%; right: auto; transform: translateX(-50%);
+  width: clamp(200px, calc(100vw - var(--sa-l) - var(--sa-r) - 540px), 300px); }
+/* the radio card open on an upright phone (it is docked under the instruments, over the windscreen): the notice sits
+   above the drive controls instead, clear of the card, the drift plate and the item and Jump keys */
+.app[data-hud="pp"]:has(.radio-card) .notices[data-place="drive"] { top: auto;
+  bottom: calc(var(--ctl-b, 14px) + var(--nh-gas-h, 96px) + 10px + var(--nh-key, 62px) + 10px); }

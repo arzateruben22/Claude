@@ -1043,13 +1043,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 @keyframes rev-flash { to { opacity: 0.25; } }
 
 
-.toasts { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); display: grid; gap: 8px; justify-items: center; pointer-events: none; width: max-content; max-width: min(92vw, 560px); }
-.toast { position: relative; isolation: isolate; padding: 5px 12px; font: 600 11px/1.3 var(--f-mono); opacity: 0.88; letter-spacing: 0.06em; text-align: center; color: var(--ink); animation: pop 0.28s var(--ease); }
-.toast::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(var(--skew)); background: var(--glass-2); box-shadow: inset 0 0 0 1px var(--line-2), inset 3px 0 0 var(--chrome); }
-.toast.good { color: var(--good); }
-.toast.good::before { box-shadow: inset 0 0 0 1px var(--line-2), inset 3px 0 0 var(--good); }
-.toast.bad { color: var(--bad); }
-.toast.bad::before { box-shadow: inset 0 0 0 1px var(--line-2), inset 3px 0 0 var(--bad); }
+/* the pop-up notices: notices.css (one queue, the menu's style; 2026-12-21) */
 @keyframes pop { from { transform: translateY(8px); opacity: 0; } }
 
 /* where you are: the road as a green guide sign (the shield, then the direction), top centre; the errand's exit under it */
@@ -1435,10 +1429,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
   .app[data-hud="pp"]:has(.touch-shift) .hud-ability { right: calc(var(--sa-r) + 20px + 66px + 10px); width: 66px; }
   .app[data-hud="pp"]:has(.touch-shift) .hud-thrustbtn { width: 66px; }
 }
-/* transient things: toasts under the cluster, the radio card docked under it */
-.app[data-hud="pp"] .toasts { top: calc(var(--sa-t) + 168px); left: 12px; transform: none; justify-items: start; max-width: 58vw; }
-.app[data-hud="pp"] .toast { text-align: left; }
-.app[data-hud="pl"] .toasts { top: 30%; }
+/* transient things: the radio card docked under the cluster (the notices: notices.css) */
 .app[data-hud="pp"] .radio-card { top: calc(var(--sa-t) + 164px); left: calc(var(--sa-l) + var(--edge)); right: calc(var(--sa-r) + var(--edge)); width: auto; transform: none; }
 .app[data-hud="pl"] .radio-card { top: calc(var(--sa-t) + 104px); left: auto; right: calc(var(--sa-r) + var(--edge)); width: 300px; transform: none; }
 
@@ -1579,7 +1570,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 /* motion is a garnish: off when asked */
 /* (the sheet then cuts between screens: App.tsx skips the cross-fade; the Minimal HUD just shows and hides) */
 @media (prefers-reduced-motion: reduce) {
-  .panel, .mp-hero, .mp-more, .bests-card, .s-main, .toast, .loadbar i, .gcell.on::after, .hud-revs i,
+  .panel, .mp-hero, .mp-more, .bests-card, .s-main, .loadbar i, .gcell.on::after, .hud-revs i,
   .brand.hero .word span::after, .sheet.sub .panel.in-sheet, .sheet-body, .sheet-ghost > * { animation: none !important; }
   .overlay.loading-screen.leaving { animation: none !important; visibility: hidden; }
   .back, .toggle input { transition: none !important; }
@@ -2653,6 +2644,20 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 @media (hover: hover) { .mp-home .mode-cell:not(.on):hover { color: var(--ink); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3); } }
 /* the light theme: the picked card solid (App's light rules colour it), the stripes kept */
 :root[data-theme="light"] .themed .mp-home .mode-cell.on { border-color: transparent; }
+/* the cards' pictures (owner, 2026-12-17: "a better image inside the banner"; control/gfx/banners-2026-12-21/): night
+   Anaheim from the game's own frames, inside the slanted card and straightened in it (the picture is not sheared), the
+   label at the foot on a dark fade (4.5:1 or better measured at 390 wide: banners-2026-12-21/README.md), the icon left
+   out (the picture says it). The card not picked is dimmed, as its label is. */
+.mp-home .mode-pic { position: absolute; inset: 0; overflow: hidden; border-radius: 8px; pointer-events: none; }
+.mp-home .mode-pic img { position: absolute; top: 0; left: -12%; width: 124%; height: 100%; max-width: none; object-fit: cover; transform: skewX(10deg);
+  filter: brightness(0.58) saturate(0.8); transition: filter 0.2s var(--ease); }
+.mp-home .mode-cell.on .mode-pic img { filter: none; }
+.mp-home .mode-pic::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5, 9, 17, 0) 34%, rgba(5, 9, 17, 0.62) 66%, rgba(5, 9, 17, 0.92) 100%); }
+.mp-home .mode-cell.has-pic .mode { position: relative; align-content: end; justify-items: start; padding: 10px 12px 9px 16px; }
+.mp-home .mode-cell.has-pic .tile-ico { display: none; }
+.mp-home .mode-cell.has-pic .mode-text b { color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 14px rgba(0, 0, 0, 0.7); }
+.mp-home .mode-cell.has-pic:not(.on) .mode-text b { color: #dfe7f2; }
+@media (prefers-reduced-motion: reduce) { .mp-home .mode-pic img { transition: none; } }
 :root[data-theme="light"] .themed .mp-home .mode-cell:not(.on) { color: var(--dim); }
 
 /* Offline | Online, centred under the modes */

@@ -5,12 +5,29 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
-## State at 2026-12-21 ~2:20 AM PT (read this first)
+## State at 2026-12-21 ~7:35 AM PT (read this first)
+
+- **Pop-ups and banners: review and repair done** on local branch `claude/sunday-list-2-2026-12-21` (PROGRESS
+  2026-12-21 ~7:35 AM PT). Both must-fixes and should-fixes 3-8 fixed; the Free Drive picture recomposed for 390.
+  Open: the Pursuit banner needs a new capture (a lit black-and-white unit; the current frame has road slabs and
+  floating shards); the V&V sign in the Free Drive picture; desktop Escape; the catalog server copy (base). Not pushed.
+
+## State at 2026-12-21 ~6:20 AM PT
+
+- **Pop-ups (Sunday item 4) and the mode-card banners (item 7): built on local branch `claude/sunday-list-2-2026-12-21`
+  (worktree `.claude/worktrees/sunday-opus-2`, from `claude/pursuit-one` 0f3ee8a36), not pushed, not merged, not live.**
+  Pop-ups: one queue (`src/ui/notices.ts`), one card in the menu's style (`Notices.tsx`, `notices.css`), inventory
+  `control/ui/popups-2026-12-21/INVENTORY.md` (42 entries). Banners: `control/gfx/banners-2026-12-21/` (README, scripts,
+  frames). Checks: PROGRESS 2026-12-21 ~6:20 AM PT. Left: the owner to look at the frames; merge and go live; the
+  `catalog` check fails on the base too (server `settings-version.ts` still 7 after the sound mix's SETTINGS_V 8: run
+  `npm run store:sync`).
+
+## State at 2026-12-21 ~2:20 AM PT
 
 - **Live: v87** (v86 plus the paused-console fix and ChatGPT's Dec 20 pushes) on `claude/pursuit-one`: v80 neon, then tonight neon pass 2 (finished), max-heat physics with the line assist turned
   down after the owner drove it, ChatGPT's nine PRs (#48-#56 as of Dec 16), sound mix, Pursuit minimum speeds (50/75/100/125/150), pickups amplified.
 - **Nothing is running.** The phone-check cause and ChatGPT's Dec 20 pushes are merged (v87).
-- **Left on the Sunday list:** pop-ups (ask the owner which bother them; inventory first), Free Drive banner (neon pass 2 is now in),
+- **Left on the Sunday list:** pop-ups and the Free Drive banner (built ~6:20 AM PT, see above),
   Tempesta cases (middle route; round 8 cases are merged now; Fable reviews the rule change; update CLAUDE.md and MONETIZATION).
 - **Owner decisions open:** Heat 5 difficulty with the floor; a third neon pass (modelled street detail, street life, day look), proposed on Opus with Fable reviewing frames.
 - **Owner's rule since 2026-12-20:** the rest of the list runs on Opus; Fable only for the Tempesta rule review.

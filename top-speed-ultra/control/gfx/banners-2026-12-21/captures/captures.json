@@ -1,0 +1,222 @@
+{
+ "hero-plaza-a.png": {
+  "car": "oc-hyper",
+  "road": "South Harbor Boulevard",
+  "x": -7910,
+  "z": -9530,
+  "cops": 0
+ },
+ "hero-plaza-b.png": {
+  "car": "oc-hyper",
+  "road": "South Harbor Boulevard",
+  "x": -7910,
+  "z": -9530,
+  "cops": 0
+ },
+ "hero-plaza-c.png": {
+  "car": "oc-hyper",
+  "road": "South Harbor Boulevard",
+  "x": -7910,
+  "z": -9530,
+  "cops": 0
+ },
+ "hero-plaza-d.png": {
+  "car": "oc-hyper",
+  "road": "South Harbor Boulevard",
+  "x": -7910,
+  "z": -9530,
+  "cops": 0
+ },
+ "plaza-chase.png": {
+  "car": "oc-hyper",
+  "road": "South Harbor Boulevard",
+  "x": -7910,
+  "z": -9530
+ },
+ "towers-lincoln-chase.png": {
+  "car": "oc-hyper",
+  "road": "West Lincoln Avenue",
+  "x": -8540,
+  "z": -12568
+ },
+ "towers-lincoln-hero.png": {
+  "car": "oc-hyper",
+  "road": "West Lincoln Avenue",
+  "x": -8540,
+  "z": -12568,
+  "cops": 0
+ },
+ "vv-chase.png": {
+  "car": "oc-hyper",
+  "road": "South Claudina Way",
+  "x": -6599,
+  "z": -9307
+ },
+ "vv-photo-a.png": {
+  "car": "oc-hyper",
+  "road": "South Claudina Way",
+  "x": -6599,
+  "z": -9307,
+  "cops": 0
+ },
+ "vv-photo-b.png": {
+  "car": "oc-hyper",
+  "road": "South Claudina Way",
+  "x": -6599,
+  "z": -9307,
+  "cops": 0
+ },
+ "diamond-chase.png": {
+  "car": "oc-hyper",
+  "road": "South Dupont Drive",
+  "x": -5160,
+  "z": -8298
+ },
+ "pursuit-plaza-a.png": {
+  "car": "rossini-gt",
+  "road": "South Harbor Boulevard",
+  "x": -7910,
+  "z": -9489,
+  "cops": 2
+ },
+ "pursuit-plaza-b.png": {
+  "car": "rossini-gt",
+  "road": "South Harbor Boulevard",
+  "x": -7910,
+  "z": -9489,
+  "cops": 2
+ },
+ "pursuit-plaza-c.png": {
+  "car": "rossini-gt",
+  "road": "South Harbor Boulevard",
+  "x": -7910,
+  "z": -9489,
+  "cops": 2
+ },
+ "pursuit-plaza-d.png": {
+  "car": "rossini-gt",
+  "road": "South Harbor Boulevard",
+  "x": -7910,
+  "z": -9489,
+  "cops": 2
+ },
+ "pursuit-plaza-e.png": {
+  "car": "rossini-gt",
+  "road": "South Harbor Boulevard",
+  "x": -7910,
+  "z": -9489,
+  "cops": 2
+ },
+ "pursuit-lincoln-a.png": {
+  "car": "rossini-gt",
+  "road": "East Lincoln Avenue",
+  "x": -7667,
+  "z": -12931,
+  "cops": 2
+ },
+ "pursuit-lincoln-b.png": {
+  "car": "rossini-gt",
+  "road": "East Lincoln Avenue",
+  "x": -7667,
+  "z": -12931,
+  "cops": 2
+ },
+ "pursuit-lincoln-c.png": {
+  "car": "rossini-gt",
+  "road": "East Lincoln Avenue",
+  "x": -7667,
+  "z": -12931,
+  "cops": 2
+ },
+ "pursuit-lincoln-d.png": {
+  "car": "rossini-gt",
+  "road": "East Lincoln Avenue",
+  "x": -7667,
+  "z": -12931,
+  "cops": 2
+ },
+ "pursuit-lincoln-e.png": {
+  "car": "rossini-gt",
+  "road": "East Lincoln Avenue",
+  "x": -7667,
+  "z": -12931,
+  "cops": 2
+ },
+ "crowd-0-a.png": {
+  "group": {
+   "cx": -5103,
+   "cz": -8369,
+   "k": 4
+  }
+ },
+ "crowd-0-b.png": {
+  "group": {
+   "cx": -5103,
+   "cz": -8369,
+   "k": 4
+  }
+ },
+ "crowd-0-c.png": {
+  "group": {
+   "cx": -5103,
+   "cz": -8369,
+   "k": 4
+  }
+ },
+ "crowd-1-a.png": {
+  "group": {
+   "cx": -5098.5,
+   "cz": -8376,
+   "k": 3
+  }
+ },
+ "crowd-1-b.png": {
+  "group": {
+   "cx": -5098.5,
+   "cz": -8376,
+   "k": 3
+  }
+ },
+ "crowd-1-c.png": {
+  "group": {
+   "cx": -5098.5,
+   "cz": -8376,
+   "k": 3
+  }
+ },
+ "crowd-2-a.png": {
+  "group": {
+   "cx": -5063.500333333333,
+   "cz": -8375.5,
+   "k": 3
+  }
+ },
+ "crowd-2-b.png": {
+  "group": {
+   "cx": -5063.500333333333,
+   "cz": -8375.5,
+   "k": 3
+  }
+ },
+ "crowd-2-c.png": {
+  "group": {
+   "cx": -5063.500333333333,
+   "cz": -8375.5,
+   "k": 3
+  }
+ },
+ "pursuit-plaza-f.png": {
+  "car": "rossini-gt",
+  "road": "South Harbor Boulevard",
+  "x": -7910,
+  "z": -9489,
+  "cops": 2
+ },
+ "pursuit-lincoln-f.png": {
+  "car": "rossini-gt",
+  "road": "East Lincoln Avenue",
+  "x": -7667,
+  "z": -12931,
+  "cops": 2
+ }
+}
