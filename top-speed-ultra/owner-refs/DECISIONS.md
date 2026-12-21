@@ -1681,6 +1681,15 @@ The owner's words, with three rooftop reference images:
   2. The "100 days left" countdown chip comes off the card, everywhere the card shows.
 - Not changed without the owner's word: the closing date itself. Founders' Road still closes on Mar 31, 2027 (`src/game/progress.ts`), and the date stays stated in the card's full text in the garage and in Goals ("Earn it free by driving, until Mar 31, 2027"), so the term is not hidden from players. The session asked the owner whether the date itself should go.
 
+### 2026-12-21 ~3:10 PM PT: the menu's look: futuristic cyberpunk crossed with Apple simplicity
+
+- The owner's words, with one image: "Menu still needs to look better like on some futuristic cyber punk hybrid with Apple simplicity".
+- Image: `owner-refs/images/menus-2026-12-21/menu-look-owner-sent-garage-founders-road-card.png`. It is the menus job's own work-in-progress frame of the garage (stats tiles, Car details, the restyled Founders' Road card with its "100 days left" chip, Founder details, the Character card, DONE), which the session had opened in the chat a few minutes earlier; it is not on the links. The owner's verdict on it: still not good enough.
+- Session's reading: a new visual direction for the whole menu system, and it replaces "stay inside the ULTRA board look, a clean-up and not a re-theme" (the line the design run's menu spec was written under):
+  1. Futuristic and cyberpunk: the neon city the owner asked for in Anaheim carried into the menus (glass, thin light lines, a restrained neon accent), not the flat orange-and-navy panels of the frame.
+  2. Apple simplicity: few elements a screen, one clear action, generous space, large calm type, soft rounded shapes, nothing shouting; the same "readable, not overstimulating or congested" the owner asked for at ~2:05 PM PT.
+- How it will be done: the look is shown to the owner as rendered pictures of real screens (home, garage with Founders' Road, Rewards) before it is built across the game, because the look is the owner's call; the structure and readability fixes go ahead meanwhile.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
