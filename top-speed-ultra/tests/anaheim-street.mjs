@@ -94,7 +94,7 @@ const diff = (a, b) => { let s = 0; for (let i = 0; i < a.bytes.length; i++) s +
 const kitShown = (page, on) => page.evaluate((on) => { window.__game.city.kit.group.visible = on; }, on);
 const state = (page) => page.evaluate(() => {
   const g = window.__game, k = g.city.kit, m = g.city.mirror;
-  return { calls: g.perfCalls, tris: g.perfTris, kit: k?.counts() ?? null, gpu: +(window.__gpuMem.snap().total / 1048576).toFixed(1),
+  return { calls: g.perfCalls, tris: g.perfTris, kit: k?.counts() ?? null, gpu: window.__gpuMem.snap().total,
     mirror: m?.target ? [m.target.width, m.target.height] : null, mirrorOn: m?.on.value ?? null, mirrorCalls: m?.calls ?? 0,
     canvas: [g.renderer.domElement.width, g.renderer.domElement.height],
     layers: k ? k.meshes.map((mm) => mm.layers.isEnabled(5)) : null, motion: g.city.look.motion.value };

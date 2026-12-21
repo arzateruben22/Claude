@@ -1,0 +1,270 @@
+{
+ "ultra": {
+  "frames": {
+   "side-night": {
+    "sobelOn": 37.117,
+    "sobelOff": 36.387,
+    "ratio": 1.02,
+    "kit": {
+     "blocks": 1616,
+     "awnings": 110,
+     "crowd": 22,
+     "parked": 2
+    },
+    "calls": [
+     335,
+     362,
+     27
+    ],
+    "tris": [
+     747901,
+     887967,
+     18.7
+    ],
+    "gpu": 0,
+    "mirror": [
+     1280,
+     720
+    ],
+    "mirrorOn": 1,
+    "mirrorCalls": 6,
+    "canvas": [
+     1280,
+     720
+    ],
+    "layers": [
+     true,
+     true,
+     false,
+     false
+    ],
+    "lanes": {
+     "n": 24,
+     "worst": 2.65
+    }
+   },
+   "lincoln-day": {
+    "sobelOn": 42.35,
+    "sobelOff": 38.99,
+    "ratio": 1.09,
+    "kit": {
+     "blocks": 950,
+     "awnings": 87,
+     "crowd": 100,
+     "parked": 2
+    },
+    "calls": [
+     312,
+     341,
+     29
+    ],
+    "tris": [
+     691239,
+     822968,
+     19.1
+    ],
+    "gpu": 0,
+    "mirror": [
+     1280,
+     720
+    ],
+    "mirrorOn": 0,
+    "mirrorCalls": 6,
+    "canvas": [
+     1280,
+     720
+    ],
+    "layers": [
+     true,
+     true,
+     false,
+     false
+    ],
+    "lanes": {
+     "n": 102,
+     "worst": 2.65
+    }
+   },
+   "lincoln-night": {
+    "sobelOn": 32.762,
+    "sobelOff": 31.446,
+    "ratio": 1.04,
+    "kit": {
+     "blocks": 950,
+     "awnings": 87,
+     "crowd": 100,
+     "parked": 2
+    },
+    "calls": [
+     319,
+     330,
+     11
+    ],
+    "tris": [
+     717502,
+     788254,
+     9.9
+    ],
+    "gpu": 0,
+    "mirror": [
+     1280,
+     720
+    ],
+    "mirrorOn": 1,
+    "mirrorCalls": 6,
+    "canvas": [
+     1280,
+     720
+    ],
+    "layers": [
+     true,
+     true,
+     false,
+     false
+    ],
+    "lanes": {
+     "n": 102,
+     "worst": 2.65
+    }
+   }
+  },
+  "errors": []
+ },
+ "retro": {
+  "frames": {
+   "side-night": {
+    "sobelOn": 54.375,
+    "sobelOff": 53.921,
+    "ratio": 1.01,
+    "kit": {
+     "blocks": 718,
+     "awnings": 67,
+     "crowd": 9,
+     "parked": 2
+    },
+    "calls": [
+     173,
+     179,
+     6
+    ],
+    "tris": [
+     269275,
+     290737,
+     8
+    ],
+    "gpu": 0,
+    "mirror": null,
+    "mirrorOn": 0,
+    "mirrorCalls": 0,
+    "canvas": [
+     1280,
+     720
+    ],
+    "layers": [
+     true,
+     true,
+     false,
+     false
+    ],
+    "lanes": {
+     "n": 11,
+     "worst": 2.65
+    }
+   },
+   "lincoln-day": {
+    "sobelOn": 47.514,
+    "sobelOff": 42.85,
+    "ratio": 1.11,
+    "kit": {
+     "blocks": 349,
+     "awnings": 43,
+     "crowd": 42,
+     "parked": 2
+    },
+    "calls": [
+     168,
+     174,
+     6
+    ],
+    "tris": [
+     233242,
+     251122,
+     7.7
+    ],
+    "gpu": 0,
+    "mirror": null,
+    "mirrorOn": 0,
+    "mirrorCalls": 0,
+    "canvas": [
+     1280,
+     720
+    ],
+    "layers": [
+     true,
+     true,
+     false,
+     false
+    ],
+    "lanes": {
+     "n": 44,
+     "worst": 2.65
+    }
+   },
+   "lincoln-night": {
+    "sobelOn": 51.888,
+    "sobelOff": 49.341,
+    "ratio": 1.05,
+    "kit": {
+     "blocks": 349,
+     "awnings": 43,
+     "crowd": 42,
+     "parked": 2
+    },
+    "calls": [
+     173,
+     179,
+     6
+    ],
+    "tris": [
+     270188,
+     288068,
+     6.6
+    ],
+    "gpu": 0,
+    "mirror": null,
+    "mirrorOn": 0,
+    "mirrorCalls": 0,
+    "canvas": [
+     1280,
+     720
+    ],
+    "layers": [
+     true,
+     true,
+     false,
+     false
+    ],
+    "lanes": {
+     "n": 44,
+     "worst": 2.65
+    }
+   }
+  },
+  "errors": []
+ },
+ "reduced": {
+  "motion": 0,
+  "base": 0.778,
+  "moved": 0.465,
+  "errors": [
+   "THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.",
+   "THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.",
+   "THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.",
+   "THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.",
+   "THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.",
+   "THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.",
+   "THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.",
+   "THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported."
+  ]
+ }
+}
