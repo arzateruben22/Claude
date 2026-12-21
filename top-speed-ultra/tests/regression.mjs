@@ -10,6 +10,8 @@
 //                                         chat: proximity chat (test), two tabs and bots, its own browser with a fake microphone,
 //                                         onfoot-social: the greeting and party guest's unit tests, and their page test
 //                                         at both venues when the on-foot builds are in dist/)
+//   npm test -- --only=ultra-rewards      Round 8 also adds ultra-wardrobe, ultra-garage, ultra-cloud and
+//                                         ultra-showcase. See tests/round8.mjs for Node 24 and fixture setup.
 //   npm test -- --slow                    also render the High and Ultra presets (minutes per frame in SwiftShader)
 //   npm test -- --only=phone --check=wheel  in those groups, only the checks whose names contain that text (and the
 //                                         group's page-error check); the group still opens its page
@@ -30,6 +32,7 @@ import { createServer } from 'node:http';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { loadavg } from 'node:os';
+import { round8 } from './round8.mjs';
 import { gpuMemInit } from './gpu-mem.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -1356,6 +1359,10 @@ await group('boot', async (use) => {
   // up"; reduced motion: no pop)
   await check('menu: the character icon (the bar\'s profile button, top right: a round portrait that pops in, clear of the car line; it opens the character picker)', async () => {
     await page.waitForSelector('.mp-who');
+    // The face begins at scale(.4). Measure the finished portrait while
+    // retaining the animation, hit-size, layout and picker checks below.
+    await page.locator('.mp-who-face').evaluate(el =>
+      Promise.all(el.getAnimations().filter(a => a.animationName === 'mp-who-pop').map(a => a.finished.then(() => true))));
     const r = await game(page, () => { const b = (s) => document.querySelector(s).getBoundingClientRect(), w = b('.mp-who'), c = b('.mp-carline'), f = b('.mp-who-face');
       return { label: document.querySelector('.mp-who').getAttribute('aria-label'), face: [f.width, f.height], apart: w.left >= c.right - 0.5 || w.right <= c.left + 0.5 || w.top >= c.bottom - 0.5 || w.bottom <= c.top + 0.5, inside: w.left >= 0 && w.right <= innerWidth,
         inBar: !!document.querySelector('.mp-bar .mp-who'), topRight: w.left > innerWidth * 0.6 && w.bottom <= document.querySelector('.mp-bar').getBoundingClientRect().bottom + 0.5,
@@ -7450,6 +7457,30 @@ await group('phone', async (use) => {
   // All remaining checks use their own fresh contexts. Stop drawing this
   // group's finished game while the next one boots on the same GPU.
   await game(page, () => window.__game.hold(true));
+  await check('phone 393 × 852 @3: a menu car releases only its unshared maps when the drive starts', async () => {
+    const r = await game(page, () => {
+      // Exercise the actual scene walker on a distinct preview root. Clone
+      // textures only in memory so the test never disposes a driver asset.
+      const g = window.__game, source = [...g.sceneTextures()][0];
+      const shared = source.clone(), extra = source.clone(), target = source.clone();
+      target.isRenderTargetTexture = true;
+      let retained = 0, released = 0;
+      shared.addEventListener('dispose', () => retained++);
+      extra.addEventListener('dispose', () => released++);
+      const root = materials => ({traverse: visit => materials.forEach(material => visit({material}))});
+      const fixture = Object.create(g);
+      fixture.scene = root([{ map:shared }]);
+      fixture.showroomMaps = new Set();
+      const car = root([[{ map:shared }, {map:extra, uniforms:{ environment:{value:target} }}], {map:extra}]);
+      fixture.dressStage({car}, {});
+      const tracked = fixture.showroomMaps.size;
+      fixture.releaseShowroomMaps();
+      fixture.releaseShowroomMaps();
+      return { tracked, retained, released, remaining:fixture.showroomMaps.size };
+    });
+    expect(r.tracked === 2 && !r.retained && r.released === 1 && !r.remaining, JSON.stringify(r));
+    return 'shared world map kept, preview map released once, render target excluded';
+  });
   await check('phone 393 × 852 @3: a mid-drive switch to Ultra stays under the GPU memory budget, and Retro Low returns to baseline', async () => {
     const PHONE_GPU_MB = 350, BACK_MB = 12;
     const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
@@ -7824,13 +7855,22 @@ await group('launch', async (use) => {
     expect(off, 'an errand past its clock is still live');
     // delivered: onto the exit's own ramp
     const c0 = await game(page, () => window.__game.profile.p.credits);
-    await game(page, () => { const g = window.__game, r = g.errand.sign.ramp; g.enterPath(r, 20, r.laneCenter(0)); g.fastForward(0.5, {}, 30); });
-    await page.waitForSelector('.result', { timeout: 10000 });
-    const text = (await page.locator('.result').innerText()).replace(/\s+/g, ' ');
-    const after = await game(page, () => { const p = window.__game.profile.p; return { done: p.story.done, credits: p.credits, errand: window.__game.errand }; });
-    expect(/Delivered/i.test(text) && /Job done for Sal\b/i.test(text), `the results say: ${text.slice(0, 160)}`);
-    expect(after.done.includes('sal-e1') && after.credits - c0 >= 1400 && after.errand === null, `done ${after.done}, +${Math.round(after.credits - c0)}, errand ${JSON.stringify(after.errand)}`);
-    await page.getByRole('button', { name: 'Main menu' }).click();
+    const after = await game(page, () => {
+      const g = window.__game, r = g.errand.sign.ramp, toast = g.ev.toast, messages = [], steps = g.steps;
+      g.ev.toast = (text, kind) => { messages.push(text); toast(text, kind); };
+      try {
+        // Set world coordinates and road station together. enterPath alone
+        // leaves the car on the distant origin until the physics projection.
+        g.placeCar(r, 20, 0, 8); g.fastForward(0.5, {}, 30);
+        return { done:g.profile.p.story.done, credits:g.profile.p.credits, errand:g.errand, messages,
+          over:g.over, paused:g.paused, steps:g.steps-steps };
+      } finally { g.ev.toast = toast; }
+    });
+    expect(after.messages.filter(t=>/Delivered for Sal\b/.test(t)).length===1, `delivery toast: ${after.messages}`);
+    expect(after.done.filter(id=>id==='sal-e1').length===1 && after.credits-c0 >= 1400 && after.errand === null, `done ${after.done}, +${Math.round(after.credits - c0)}, errand ${JSON.stringify(after.errand)}`);
+    expect(!after.over && !after.paused && after.steps>=59 && !(await page.locator('.result').count()), 'Delivery must leave the run and controls active');
+    // Only the player's explicit End drive action may show the results now.
+    await ensureMenu(page);
     await game(page, (k) => { const g = window.__game, p = g.profile.p; p.story = k.story; p.credits = k.credits; p.xp = k.xp; g.profile.save(); }, keep);
     return `"${job}"; sign ${e.text} ${(e.ahead / 1609.344).toFixed(1)} mi ahead; HUD "${hudNext}"; time-out calls it off; the ramp delivered it, +${Math.round(after.credits - c0)} credits`;
   });
@@ -8611,8 +8651,8 @@ await group('store-live', async () => {
 // The venues (PROJECT_OC_ON_FOOT.md Phase 3a, PROJECT_OC_SPORTS_BAR.md J1): Lot 57 and Stoppage Time from the driving
 // game. For each: Free Drive on the carriageway its default exit leaves, navigateTo the venue, Auto-drive (fastForward)
 // down to the exit; follow the street route and Park in the aisle. Get out mounts the venue's own
-// page (window.__onfoot) over the paused game, with the venue's own Drive on offer where you stand; a short walk and
-// one action; then Car walks you back and the venue's own Drive (tapped, not __game.drive()) returns you to that exact parking pose at
+// page (window.__onfoot) via CabinStep. The venue offers Drive beside the parked car. After a short walk and
+// one action, Car walks you back and the venue's own Drive restores the same parking pose at
 // 0 mph with the venue gone. Then three Lot 57 round trips with the memory read after each, and the phone layout of Get out.
 // The game's time is Sunset (7:30 PM on the game's clock), when both venues are open every day.
 const VENUE_MS = 600000;   // a venue's build under SwiftShader on a shared machine (about 30-60 s idle)
@@ -8623,30 +8663,130 @@ async function heap(page) {
     const seen = new Set(); g.scene.traverse((o) => { if (o.geometry) seen.add(o.geometry); });
     return { heapMB: performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null, geometries: m.geometries, sceneGeo: seen.size, textures: m.textures, programs: g.renderer.info.programs?.length ?? 0 }; });
 }
-// Free Drive on the carriageway the venue's default exit leaves, `before` metres ahead of it, then route there and
-// let Auto-drive take it down to the exit (fastForward: the simulation without rendering)
+// The only placements allowed below are explicit fixture setup (including the
+// navigation test's street-leg samples). Spy on the actual game between them.
+// Sample on the browser's frame clock even after the driving RAF hands off.
+// Fades are caught by sample()'s DOM veil and loading-element check; Game has no
+// fade method to spy on (review 2026-12-16: the old g.fade spy could never fire).
+async function watchVenue(page) {
+  await game(page, () => {
+    window.__trip?.stop();
+    const g = window.__game, canvas = g.renderer.domElement, parent = canvas.parentNode;
+    const errors = new Set(), undo = [];
+    let frame = 0, ticks = 0, fixture = false, parked = null;
+    const pose = () => [g.phys.x, g.phys.z, g.phys.psi];
+    for (const [target, method] of [[g,'placeCar'],[g.car,'teleport']]) {
+      const fn = target[method];
+      if (typeof fn !== 'function') continue;
+      const own = Object.hasOwn(target, method);
+      target[method] = function(...args) {
+        if (!fixture) errors.add(method + ' during play');
+        return fn.apply(this,args);
+      };
+      undo.push(() => { if (own) target[method] = fn; else delete target[method]; });
+    }
+    function sample() {
+      for (const el of document.querySelectorAll('[data-veil], [data-arrival], .loadbar, .loading-screen, [data-vv-title], #onfoot-host #loading')) {
+        const css = getComputedStyle(el);
+        if (Number(css.opacity) > 0 && (el.hasAttribute('data-veil') ||
+            (el.getClientRects().length && css.visibility !== 'hidden'))) errors.add(el.outerHTML.slice(0,120));
+      }
+      if (g.renderer.domElement !== canvas || canvas.parentNode !== parent) errors.add('driving canvas replaced');
+      if (parked && (g.city !== parked.city || g.path !== parked.path ||
+          Math.hypot(...pose().map((v,i) => v - parked.pose[i])) >= .02)) errors.add('parked pose changed');
+      if (!canvas.getClientRects().length && !document.querySelector('#onfoot-host #view')?.getClientRects().length)
+        errors.add('both surfaces hidden');
+      return { ticks, errors: [...errors], pose: parked?.pose, path: parked?.path.id };
+    }
+    const clock = () => { ticks++; sample(); frame = requestAnimationFrame(clock); };
+    frame = requestAnimationFrame(clock);
+    window.__trip = {
+      sample,
+      place(...args) { fixture = true; try { g.placeCar(...args); } finally { fixture = false; } },
+      mark() {
+        if (!g.inAnaheim || g.path.id >= 0 || !g.localVenue() || g.venue()) throw Error('Expected a live Anaheim lot');
+        parked = { city:g.city, path:g.path, pose:pose() };
+      },
+      stop() { cancelAnimationFrame(frame); undo.forEach(fn => fn()); delete window.__trip; },
+    };
+  });
+}
+async function venueAudit(page, stop = false) {
+  const r = await game(page, stop => {
+    const w = window.__trip, r = w.sample();
+    if (stop) w.stop();
+    return r;
+  }, stop);
+  expect(r.ticks > 0 && !r.errors.length, 'Venue continuity ' + JSON.stringify(r));
+  return r;
+}
+// Camera and economy checks begin at the same mapped approaches as anaheim-park.
+// A start menu landing is allowed only during setup, never between Park and Drive.
+async function atLot(page, id, { tap = false, cash, clearAccess = false } = {}) {
+  await game(page, async ({ id, cash, clearAccess }) => {
+    const g = window.__game, db = id === 'lot57';
+    if (!g.inAnaheim) await g.start('free', 'Anaheim: ' + g.venues[db ? 0 : 1], null, {explicitStart:true});
+    if (cash !== undefined) g.profile.p.credits = cash;
+    if (clearAccess) g.progress.s.access = [];
+    g.placeCar(g.city.graph.links[db ? 880 : 745].path(), db ? 58 : 152, 1, 0);
+    g.stream(300);
+    if (g.localVenue()?.venue.id !== id || g.venue()) throw Error('No local Park for '+id);
+  }, { id, cash, clearAccess });
+  await frames(page, 2);
+  await watchVenue(page);
+  const arrival = await game(page, ({ id, tap }) => {
+    const g = window.__game;
+    if (g.localVenue()?.venue.id !== id) throw Error('Wrong lot');
+    // (2026-12-20) With a tap still to come, take the pose in the tap's own input event, before the game's handler,
+    // as tests/anaheim-park.mjs does. The aisle has a slight grade and the car is live and unbraked until Park: it
+    // rolls back at about 0.02 m/s2 (9 cm in the 3.4 s between this point and the tap on the suite's software GPU,
+    // tests/_pose-probe.mjs), which the 2 cm limit then read as "parked pose changed". From the tap on (Park, the
+    // parked wait, Drive on) the pose must still hold to 2 cm.
+    if (tap) {
+      document.addEventListener('click', function capture(e) {
+        if (!e.target.closest?.('.venue-prompt:not(.street-prompt)')) return;
+        document.removeEventListener('click', capture, true);
+        window.__trip.mark();
+      }, true);
+      return true;
+    }
+    window.__trip.mark();
+    return window.__arr = g.arriveVenue();
+  }, { id, tap });
+  expect(arrival, 'Could not park at '+id);
+}
+// Free Drive on the carriageway the venue's default exit leaves, then
+// Auto-drive down the real exit. Render the handoff before checking the legs.
 async function autoDriveTo(page, venue, before = 2500) {
-  return game(page, ({ venue, before }) => {
+  await watchVenue(page);
+  const result = await game(page, async ({ venue, before }) => {
     const g = window.__game, ramp = g.net.paths[venue === 'Diamond Boulevard' ? 1142 : 124], j = ramp.inc[0];
     g.leaveCity();
-    g.placeCar(j.to, Math.max(5, j.toS - before), 1, 28);
+    window.__trip.place(j.to, Math.max(5, j.toS - before), 1, 28);
     const nav = g.navigateTo(venue), auto = g.setAutoDrive(true);
     const route = g.route.map((r) => r.to.id), dest = g.routeName;
     let t = 0;
-    while (t < 400 && !g.venue() && !g.inAnaheim) { g.fastForward(1); t++; }
+    while (t < 400 && !g.venue() && !g.inAnaheim) {
+      g.fastForward(1); t++;
+      if (!g.inAnaheim && g.path === ramp && g.localVenue()) throw Error('Ramp offered Park');
+      window.__trip.sample();
+    }
     const street=g.streetRoute, speed=g.phys.vx;
     if (g.venue() || g.autoDriving || !street || street.label!==venue || g.city.graph.entry?.arrival?.ramp!==ramp)
       throw Error('Go to must hand the same destination to the street navigator on the selected exit: '+JSON.stringify({t,route,dest,street:street?.label,auto:g.autoDriving,path:g.path.id}));
+    await new Promise(requestAnimationFrame);
+    if (g.venue() || !g.inAnaheim) throw Error('Street handoff lost on presentation');
     const legs=street.legs.slice();
     // Freeway Auto-drive hands back to the player here. Exercise every
     // directed street leg, then park at the indicated bay. The complete
     // physics routes and seam frames have separate Anaheim tests.
     for (const {path,end} of legs) {
-      g.placeCar(path,Math.min(1,end),Math.floor(path.lanes/2),5);
+      window.__trip.place(path,Math.min(1,end),Math.floor(path.lanes/2),5);
       g.followStreet();
+      if (g.venue() || !g.inAnaheim) throw Error('Premature arrival on '+path.label);
     }
     const last=legs.at(-1);
-    g.placeCar(last.path,last.end,1,0);
+    window.__trip.place(last.path,last.end,1,0);
     g.stream(300); g.stream(300);
     if (g.streetRoute) g.followStreet();
     const labels=[],cv=document.createElement('canvas'),ctx=cv.getContext('2d'),paint=ctx.fillText.bind(ctx);
@@ -8654,10 +8794,14 @@ async function autoDriveTo(page, venue, before = 2500) {
     g.drawMap(cv);
     if (!labels.includes(ramp.id===124 ? 'V&V' : 'DB')) throw Error('No venue pin on the driving map');
     const pose=[g.phys.x,g.phys.z,g.phys.psi];
+    window.__trip.mark();
     if (g.routeName || g.localVenue()?.venue.name!==venue || !g.arriveVenue()) throw Error('Missing Park in '+last.path.label);
     return { nav, auto, route, dest, t, speed, pose, legs:legs.length, venue: g.venue(), autoOn: g.autoDriving, v: g.phys.vx, path: g.path.id,
-      s: +g.phys.s.toFixed(1), toast: g.lastVenueToast, black: !!document.querySelector('[data-veil][style*="opacity: 1"],[data-arrival]') };
+      s: +g.phys.s.toFixed(1), toast: g.lastVenueToast };
   }, { venue, before });
+  await frames(page,2);
+  await venueAudit(page);
+  return result;
 }
 async function getOut(page) {
   const t0 = Date.now();
@@ -8665,7 +8809,10 @@ async function getOut(page) {
   await page.evaluate(() => { const g = window.__game; if (!g.progress.hasAccess('stoppage')) g.progress.s.access.push('stoppage'); });
   const ok = await page.evaluate(() => window.__game.getOut());
   const st = await page.evaluate(() => ({ venue: window.__game.venue(), ready: !!window.__onfoot?.ready, err: window.__onfootError ?? null, host: !!document.getElementById('onfoot-host'),
-    gameHidden: getComputedStyle(window.__game.renderer.domElement.closest('.app')).display === 'none', frames0: window.__game.frames }));
+    staged: !!window.__game.crossing && !window.__game.raf && window.__onfoot?.frames > 0 &&
+      !!document.querySelector('#onfoot-host #view')?.getClientRects().length, frames0: window.__game.frames }));
+  await venueAudit(page);
+  expect(st.staged && !st.err, 'No presented step into the lot: '+JSON.stringify(st));
   return { ok, s: (Date.now() - t0) / 1000, ...st };
 }
 async function driveBack(page) {
@@ -8697,10 +8844,14 @@ async function driveByButton(page, touch = false) {
   return { ok: true, spot, walk, btn, ...(await backState(page, f0)) };
 }
 async function backState(page, f0) {
-  return game(page, (f0) => { const g = window.__game, st = g.stats;
-    return { venue: g.venue(), onfoot: !!window.__onfoot, host: !!document.getElementById('onfoot-host'), path: st.id, city:g.inAnaheim, pose:[g.phys.x,g.phys.z,g.phys.psi], main: st.main, leads: g.net.leadsTo(g.path), s: +st.s.toFixed(1), mph: Math.round(Math.abs(st.v) * 2.236936), framesAfter: g.frames - f0,
+  const parked = await venueAudit(page,true);
+  const r = await game(page, (f0) => { const g = window.__game, st = g.stats;
+    return { venue: g.venue(), onfoot: !!window.__onfoot, host: !!document.getElementById('onfoot-host'), path: st.id, city:g.inAnaheim, pose:[g.phys.x,g.phys.z,g.phys.psi], main: st.main, leads: g.path.label, s: +st.s.toFixed(1), mph: Math.round(Math.abs(st.v) * 2.236936), framesAfter: g.frames - f0,
       venueStyles: document.querySelectorAll('style[data-onfoot]').length, offSheets: [...document.querySelectorAll('style, link[rel=stylesheet]')].filter((x) => x.disabled).length,
       toast: [...document.querySelectorAll('.toast')].map((t) => t.textContent).join(' | '), screen: !!document.querySelector('.tbar') }; }, f0);
+  expect(r.city && r.path < 0 && r.path === parked.path && r.mph === 0 &&
+    Math.hypot(...r.pose.map((v,i) => v-parked.pose[i])) < .02, JSON.stringify({r,parked}));
+  return r;
 }
 await group('venues', async (use) => {
   const { page } = await use({ settings: { time: 'sunset' } });
@@ -8754,17 +8905,31 @@ await group('venues', async (use) => {
       expect(r.nav && r.auto && r.dest === venue && r.route.at(-1) === rampId, `route ${JSON.stringify(r)}`);
       expect(r.venue && r.venue.phase === 'parked' && r.venue.name === venue && r.venue.ramp === rampId, `not parked: ${JSON.stringify(r)}`);
       expect(Math.abs(r.v) < 0.01 && !r.autoOn, `still moving or Auto-drive on: ${JSON.stringify(r)}`);
-      expect(!r.black && r.toast==='Parked in Anaheim' && r.path<0 && r.legs>=2 && r.speed>0 && r.speed<16, JSON.stringify(r));
+      expect(r.toast==='Parked in Anaheim' && r.path<0 && r.legs>=2 && r.speed>0 && r.speed<16, JSON.stringify(r));
       await page.waitForFunction(() => document.querySelector('.venue-park .getout') && /^Parked in Anaheim/.test(document.querySelector('.venue-note')?.textContent ?? ''), null, { timeout: 120000 });
       const ui = await game(page, () => ({ pedals: !!document.querySelector('.touch-pedals'), focus: document.activeElement?.textContent }));
       expect(ui.focus === 'Get out', `focus on ${ui.focus}`);
       return `${r.t} s of Auto-drive on ${r.route.length} hand-offs; exit ${r.venue.ramp}, handback at ${r.speed.toFixed(1)} m/s, ${r.legs} street legs; "${r.toast}"`;
     });
+    await check(`venues: ${tag}: the parked seat stays fixed while the signal clock and local traffic advance`, async () => {
+      expect(arrived?.venue, 'did not arrive');
+      const movement = await game(page, () => {
+        const g=window.__game, time=g.city.time;
+        const seen = g.traffic.cars.map(c => [c,c.x,c.z]);
+        g.fastForward(1);
+        const moved=seen.filter(([c,x,z]) => g.traffic.cars.includes(c) && Math.hypot(c.x-x,c.z-z)>.1).length;
+        return {seconds:g.city.time-time, moved, cars:g.traffic.cars.length, parked:g.venue()?.phase, speed:g.phys.vx};
+      });
+      expect(movement.seconds >= .99 && movement.moved > 0 && movement.cars > 0 &&
+        movement.parked==='parked' && movement.speed===0, JSON.stringify(movement));
+      await venueAudit(page);
+      return movement.moved+' moving cars while parked';
+    });
     let out = null;
-    await check(`venues: ${tag}: Get out pauses the game and mounts the venue (window.__onfoot ready, your car in the stall)`, async () => {
+    await check(`venues: ${tag}: Get out steps from the same parked car into a presented walking frame`, async () => {
       expect(arrived?.venue, 'did not arrive');
       out = await getOut(page);
-      expect(out.ok && out.ready && out.venue?.phase === 'foot' && out.host && out.gameHidden, JSON.stringify(out));
+      expect(out.ok && out.ready && out.venue?.phase === 'foot' && out.host && out.staged, JSON.stringify(out));
       const f = await game(page, () => window.__game.frames); await page.waitForTimeout(1500);
       const f2 = await game(page, () => window.__game.frames);
       const st = await game(page, () => { const o = window.__onfoot, s = o.stats(); return { frames: o.frames, quality: s.quality, npcs: s.npcs ?? null, car: o.yourCar(), pos: o.pos(), clock: o.clock(), actions: o.actions() }; });
@@ -8812,15 +8977,14 @@ await group('venues-trips', async (use) => {
   await check('venues: three Diamond Boulevard round trips: no growth in the game renderer or the JS heap, no errors', async () => {
     const rows = [], base = await heap(page);
     for (let i = 0; i < 3; i++) {
-      const a = await game(page, () => { const g = window.__game; g.placeCar(g.net.paths[1142], 290, 0, 0); return g.arriveVenue(); });
-      expect(a, `trip ${i + 1}: no arrival`);
+      await atLot(page, 'lot57');
       await page.waitForTimeout(1500);
       const o = await getOut(page);
       expect(o.ok && o.ready, `trip ${i + 1}: ${JSON.stringify(o)}`);
       const v = await game(page, () => { const s = window.__onfoot.stats(); return { calls: s.calls, tris: s.triangles, textures: s.textures, geometries: s.geometries }; });
       const d = await driveByButton(page);
       expect(d.ok && !d.venue && !d.onfoot && d.spot.actions[0] === 'Drive', `trip ${i + 1} back: ${JSON.stringify(d)}`);
-      // the roads, scenery and traffic round the on-ramp stream in over frames, slower the busier the machine: read the
+      // the roads, scenery and traffic around the lot stream in over frames, slower the busier the machine: read the
       // game renderer once its geometry count has held still over two 20-frame stretches (at most 8)
       let last = -1, still = 0, rd = null;
       for (let k = 0; k < 8 && still < 2; k++) { await frames(page, 20); rd = await heap(page); still = rd.geometries === last ? still + 1 : 0; last = rd.geometries; }
@@ -8840,22 +9004,44 @@ await group('venues-trips', async (use) => {
     writeFileSync(path.join(OUT, 'venues-roundtrips.json'), JSON.stringify(rows, null, 1));
     return `heap ${base.heapMB} MB before, then ${h.join(', ')} MB after each trip; game renderer geometries ${g.map((x) => x.geometries).join('/')} (scene graph ${g.map((x) => x.sceneGeo).join('/')}), textures ${g.map((x) => x.textures).join('/')}, programs ${g.map((x) => x.programs).join('/')}; venue renderer at ready ${rows.map((r) => `${r.venue.geometries} geo ${r.venue.textures} tex`).join(', ')}`;
   });
-  // (owner bug report, 2026-12-15: Drive on, then reverse, rolled off the start of the on-ramp onto the open map)
-  await check('venues: Drive on, then reverse: the on-ramp\'s start is a barrier (never off the map); forward drives on', async () => {
+  // A street can cross s=0 onto another paved link. Check every physics
+  // tick against the same mapped strips and end caps that define its curbs.
+  await check('venues: Drive on stays in the bay, reverse stays on pavement and forward drives on', async () => {
     const r = [];
-    for (const pid of [124, 1142]) {
-      r.push(await game(page, async (pid) => {
-        const g = window.__game; if (!g.progress.hasAccess('stoppage')) g.progress.s.access.push('stoppage');
-        g.placeCar(g.net.paths[pid], pid === 1142 ? 290 : 200, 0, 0); g.arriveVenue();
-        const ok = await g.drive(), path = g.path;
-        let minS = 1e9, off = 0;
-        for (let k = 0; k < 15; k++) { g.fastForward(1, { throttle: 0, brake: 1 }); minS = Math.min(minS, g.phys.s); if (!g.city && g.net.surfaces(g.phys.x, g.phys.z, g.phys.y, 0.8, []).length === 0) off++; }
-        const s0 = g.phys.s; g.fastForward(4, { throttle: 1, brake: 0 });
-        return { ok, label: path.label, same: g.path === path || g.phys.s > s0, minS: +minS.toFixed(1), off, fwd: +(g.phys.s - s0).toFixed(1) };
-      }, pid));
+    for (const id of ['stoppage', 'lot57']) {
+      await atLot(page, id);
+      await frames(page, 2);
+      const back = await driveBack(page);
+      expect(back.ok && !back.venue && !back.host, JSON.stringify(back));
+      r.push(await game(page, () => {
+        const g = window.__game, p = g.phys, graph = g.city.graph;
+        const distance = ([x,z]) => Math.hypot(p.x-x,p.z-z);
+        const initial = [p.x,p.z];
+        let off = 0, reverse = 0, minV = 0, maxV = 0;
+        const run = (seconds,controls) => {
+          for (let tick = 0; tick < seconds*120; tick++) {
+            g.fastForward(1/120, controls);
+            if (!g.city || !(graph.near(p.x,p.z).some(link => link.gap(p.x,p.z) <= 0) ||
+                graph.onReturn(p.x,p.z))) off++;
+            if (controls.brake) {
+              minV = Math.min(minV,p.vx);
+              reverse = Math.max(reverse,distance(initial));
+            } else maxV = Math.max(maxV,p.vx);
+          }
+        };
+        run(15,{throttle:0,brake:1});
+        // Reverse can still be at its limit on a long, open street. Check the
+        // brake-to-forward transition too, then measure four seconds in Drive.
+        let shift = 0;
+        while (p.vx < 0 && shift < 480) { run(1/120,{throttle:1,brake:0}); shift++; }
+        const from = [p.x,p.z];
+        run(4,{throttle:1,brake:0});
+        g.input.clear();
+        return { label:g.path.label, city:g.inAnaheim, shift, reverse, minV, maxV, off, fwd:distance(from) };
+      }));
     }
-    expect(r.every((x) => x.ok && x.off === 0 && x.minS >= 1 && x.fwd > 20), JSON.stringify(r));
-    return r.map((x) => `${x.label}: reversed to s ${x.minS}, 0 frames off the road, then ${x.fwd} m forward`).join('; ');
+    expect(r.every(x => x.city && x.off === 0 && x.shift < 480 && x.reverse > 1 && x.minV < -1 && x.fwd > 20 && x.maxV > 1), JSON.stringify(r));
+    return r.map(x => x.label+' reversed '+x.reverse.toFixed(1)+' m, 0 ticks off the road, then '+x.fwd.toFixed(1)+' m forward').join(', ');
   });
   // (owner, 2026-12-15: "how do i drive on streets? make that option appear to naturally get off on the freeway and where
   // the entrance back is in game"): the freeway offers the next Anaheim exit; a tap routes you off it and onto the
@@ -8864,6 +9050,7 @@ await group('venues-trips', async (use) => {
   await check('streets: the freeway offers the next Anaheim exit (tap: routed off onto the streets); the streets offer the way back to an entrance', async () => {
     const set = await game(page, () => {
       const g = window.__game, ramp = g.net.paths[209], j = ramp.inc.find((k) => k.to.main);
+      g.leaveCity();
       g.placeCar(j.to, Math.max(5, j.toS - 900), 1, 26); return { main: j.to.label, ramp: ramp.id };
     });
     await page.waitForSelector('.street-prompt.exit', { timeout: 60000 });
@@ -8890,11 +9077,44 @@ await group('venues', async (use) => {
 });
 async function venuesPhone(page) {
   await drive(page, 'Free Drive');
-  await check('venues phone: on the exit ramp the venue prompt shows; a tap parks you; Get out replaces the pedals (44 px or more, labelled, focusable)', async () => {
-    await game(page, () => { const g = window.__game; g.placeCar(g.net.paths[1142], 120, 0, 8); });
-    await page.waitForSelector('.venue-prompt', { timeout: 120000 });
-    const pr = await game(page, () => { const b = document.querySelector('.venue-prompt').getBoundingClientRect(); return { w: b.width, h: b.height, label: document.querySelector('.venue-prompt').getAttribute('aria-label') }; });
-    await page.tap('.venue-prompt');
+  await check('venues phone: no exit ramp offers Park, even without a destination', async () => {
+    const rows = [];
+    for (const id of [1142, 124, 573, 1264, 562]) {
+      await game(page, id => {
+        const g = window.__game;
+        g.placeCar(g.net.paths[id],Math.min(120,g.net.paths[id].end/2),0,0);
+      },id);
+      await frames(page, 3);
+      rows.push(await game(page, () => {
+        const g=window.__game;
+        return { path:g.path.id, city:g.inAnaheim, local:!!g.localVenue(), accepted:g.arriveVenue(),
+          prompt:!!document.querySelector('.venue-prompt:not(.street-prompt)'), parked:!!g.venue() };
+      }));
+      const r=rows.at(-1);
+      expect(r.path===id && !r.city && !r.local && !r.accepted && !r.prompt && !r.parked, JSON.stringify(r));
+    }
+    return 'No Park on exits '+rows.map(r=>r.path).join(', ');
+  });
+  // (review 2026-12-16: phys.park() zeroes the car in one tick, so Park at speed stopped it dead)
+  await check('venues phone: Park needs a near stop (refused at 15 m/s on the lot aisle, accepted stopped)', async () => {
+    const r = await game(page, async () => {
+      const g = window.__game;
+      if (!g.inAnaheim) await g.start('free', 'Anaheim: ' + g.venues[0], null, {explicitStart:true});
+      const lot = g.city.graph.links[880].path();
+      g.placeCar(lot, 58, 1, 15); g.stream(300);
+      const fast = { local: !!g.localVenue(), accepted: g.arriveVenue(), parked: !!g.venue(), mph: Math.round(Math.abs(g.phys.vx) * 2.237) };
+      g.placeCar(lot, 58, 1, 0);
+      return { fast };
+    });
+    expect(r.fast.local && !r.fast.accepted && !r.fast.parked && r.fast.mph >= 30, JSON.stringify(r));
+    return `at ${r.fast.mph} mph on the aisle: no Park, still rolling`;
+  });
+  await check('venues phone: the lot prompt parks in place and Get out replaces the pedals (44 px or more, labelled, focusable)', async () => {
+    await atLot(page,'lot57',{tap:true});
+    const selector='.venue-prompt:not(.street-prompt)';
+    await page.waitForSelector(selector, { timeout: 120000 });
+    const pr = await game(page, selector => { const e=document.querySelector(selector), b=e.getBoundingClientRect(); return { w:b.width, h:b.height, label:e.getAttribute('aria-label') }; }, selector);
+    await page.tap(selector);
     await page.waitForSelector('.venue-park .getout', { timeout: 120000 });
     await page.waitForTimeout(1500);
     const r = await game(page, () => {
@@ -8909,14 +9129,14 @@ async function venuesPhone(page) {
     expect(r.getOut.w >= 44 && r.getOut.h >= 44 && r.driveOn.h >= 44 && inView(r.getOut) && inView(r.driveOn) && r.getOut.text === 'Get out' && r.getOut.tab >= 0 && r.getOut.focused, JSON.stringify(r));
     return `prompt ${Math.round(pr.w)}x${Math.round(pr.h)} "${pr.label}"; Get out ${Math.round(r.getOut.w)}x${Math.round(r.getOut.h)} at (${Math.round(r.getOut.x)}, ${Math.round(r.getOut.y)}), focused; Drive on ${Math.round(r.driveOn.w)}x${Math.round(r.driveOn.h)}; no pedals`;
   });
-  await check('venues phone: a tap on Drive on goes straight back to an on-ramp', async () => {
+  await check('venues phone: Drive on returns at zero speed to the same Anaheim lot pose', async () => {
     const f0 = await game(page, () => window.__game.frames);
     await page.tap('.venue-park .driveon');
     await page.waitForFunction(() => !window.__game.venue(), null, { timeout: 120000 });
     await frames(page, 3);
     const r = { ok: true, ...(await backState(page, f0)) };
-    expect(r.ok && !r.venue && !r.main && r.mph === 0, JSON.stringify(r));
-    return `on the ramp to ${r.leads}`;
+    expect(r.ok && !r.venue && r.city && r.path<0 && r.mph===0 && r.framesAfter>=3, JSON.stringify(r));
+    return `parked on ${r.leads} at ${r.s} m`;
   });
   // (owner, 2026-12-09: "Fix ... the passport logo / banner" and "make the car button somewhere else so it's easier to
   // use that side to walk"; owner-refs/images/vv-legs-passport-2026-12-09/) on foot on a phone, at Vega & Vinnie's and
@@ -8928,8 +9148,8 @@ async function venuesPhone(page) {
   // Vega & Vinnie's no pill: the card opens from a Passport row in Tonight's sheet; Lot 57 keeps its pill
   await check('venues phone: on foot, no passport pill at Vega & Vinnie\'s (its card from Tonight\'s Passport row), Diamond Boulevard\'s pill at the top left clear of My car, the view, chat and the walk stick\'s corner; My car takes its own taps; a thumb in the corner starts the stick', async () => {
     const res = {};
-    for (const [name, pathId, s, side] of [['vv', 124, 200, 0], ['lot57', 1142, 120, 8]]) {
-      await game(page, ({ pathId, s, side }) => { const g = window.__game; if (!g.progress.hasAccess('stoppage')) g.progress.s.access.push('stoppage'); g.placeCar(g.net.paths[pathId], s, 0, side); window.__arr = g.arriveVenue(); }, { pathId, s, side });
+    for (const name of ['vv','lot57']) {
+      await atLot(page, name==='vv'?'stoppage':'lot57');
       await page.waitForSelector('.venue-park .getout', { timeout: 300000 });
       await page.waitForTimeout(1200);
       const go = await getOut(page);
@@ -9337,7 +9557,7 @@ await group('economy-venue', async (use) => {
   const { page } = await use({ settings: { start: 'I-405 North', time: 'sunset' } });
   await check('economy: Vega & Vinnie\'s asks a 1,200 cash membership before Get out (the first visit a free guest pass; Join takes the cash once)', async () => {
     await drive(page, 'Free Drive');
-    await game(page, () => { const g = window.__game; g.profile.p.credits = 1000; g.placeCar(g.net.paths[124], 200, 0, 0); window.__arr = g.arriveVenue(); });
+    await atLot(page, 'stoppage', {cash:1000});
     await page.waitForSelector('.venue-park .getout', { timeout: 120000 });
     // never visited: the guest pass (owner, 2026-11-29): the panel says the first visit is free and Get out may go ahead
     const guest = await game(page, () => { const g = window.__game, pr = g.progress, m = document.querySelector('[data-pg="membership"]'); return { visits: pr.pass('stoppage').visits, guest: pr.guestPass('stoppage'), enter: pr.canEnter('stoppage'), member: pr.hasAccess('stoppage'), flag: m?.dataset.guest, free: /first visit is free/.test(m?.textContent ?? '') }; });
@@ -9349,7 +9569,7 @@ await group('economy-venue', async (use) => {
     expect(gate.arrived && gate.member && /members only/.test(gate.text) && /1,200 cash/.test(gate.text) && gate.join === true && /200 more cash/.test(gate.text), JSON.stringify(gate));
     await page.waitForTimeout(3000);
     // the arrival words are on screen once (the parked panel's note), not again as a toast stacked over the membership panel
-    const said = await game(page, () => ({ toasts: [...document.querySelectorAll('.toast')].filter((t) => /automatic parking from the exit/.test(t.textContent)).length, notes: [...document.querySelectorAll('.venue-note')].filter((t) => /automatic parking from the exit/.test(t.textContent)).length, all: [...document.querySelectorAll('.toast')].map((t) => t.textContent) }));
+    const said = await game(page, () => ({ toasts: [...document.querySelectorAll('.toast')].filter((t) => /Parked in Anaheim/.test(t.textContent)).length, notes: [...document.querySelectorAll('.venue-note')].filter((t) => /Parked in Anaheim/.test(t.textContent)).length, all: [...document.querySelectorAll('.toast')].map((t) => t.textContent) }));
     expect(said.toasts === 0 && said.notes === 1, `the arrival note is not shown once: ${JSON.stringify(said)}`);
     await ECON_VIEW(page, 'econ-membership-1280x720.png');
     const refused = await page.evaluate(() => window.__game.getOut());
@@ -9363,6 +9583,7 @@ await group('economy-venue', async (use) => {
   });
   await check('economy: at Vega & Vinnie\'s the passport stamps the first visit, each spot, sitting and ordering, counts only active time, and pays Road Points and marketer cash', async () => {
     const out = await page.evaluate(() => window.__game.getOut());
+    await venueAudit(page,true);
     expect(out === true, 'Get out failed after joining');
     await page.waitForFunction(() => window.__onfoot?.ready, null, { timeout: VENUE_MS });
     const read = () => page.evaluate(() => { const g = window.__game, pr = g.progress, p = pr.pass('stoppage'); return { visits: p.visits, spots: [...p.spots], stamps: [...p.stamps], secs: +p.seconds.toFixed(1), rung: p.rung, hook: window.__onfoot.passport(), card: !!document.querySelector('[data-passport="stoppage"]'), pill: document.querySelector('[data-passport-pill]')?.textContent, pts: pr.s.points, cash: g.profile.p.credits, today: pr.venueToday() }; });
@@ -9424,6 +9645,7 @@ await group('economy-lot57', async (use) => {
     await page.waitForSelector('.venue-park .getout', { timeout: 120000 });
     expect(await game(page, () => !document.querySelector('[data-pg="membership"]')), 'Diamond Boulevard asked for a membership');
     const out = await page.evaluate(() => window.__game.getOut());
+    await venueAudit(page,true);
     expect(out === true, 'Get out failed at Diamond Boulevard');
     await page.waitForFunction(() => window.__onfoot?.ready, null, { timeout: VENUE_MS });
     const read = () => page.evaluate(() => { const g = window.__game, pr = g.progress, p = pr.pass('lot57'); return { visits: p.visits, spots: [...p.spots], stamps: [...p.stamps], secs: +p.seconds.toFixed(1), rung: p.rung, hook: window.__onfoot.passport(), pill: document.querySelector('[data-passport-pill]')?.textContent, pts: pr.s.points }; });
@@ -9488,7 +9710,7 @@ await group('economy-phone', async (use) => {
   });
   await check('economy phone: Vega & Vinnie\'s: the membership panel at Get out, then the passport card on foot', async () => {
     await drive(page, 'Free Drive');
-    await game(page, () => { const g = window.__game; g.profile.p.credits = 1500; g.progress.s.access = []; g.placeCar(g.net.paths[124], 200, 0, 0); window.__arr = g.arriveVenue(); });
+    await atLot(page, 'stoppage', {cash:1500, clearAccess:true});
     await page.waitForSelector('.venue-park .getout', { timeout: 120000 });
     await page.waitForSelector('[data-pg="membership"]');
     await page.waitForTimeout(1500);
@@ -9501,6 +9723,7 @@ await group('economy-phone', async (use) => {
     await ECON_VIEW(page, 'econ-membership-390x844.png');
     await page.locator('[data-pg="membership"] button').click();
     const out = await page.evaluate(() => window.__game.getOut());
+    await venueAudit(page,true);
     expect(out === true, 'Get out failed');
     await page.waitForFunction(() => window.__onfoot?.ready, null, { timeout: VENUE_MS });
     await page.waitForTimeout(3500);
@@ -11162,6 +11385,7 @@ await group('onfoot-social', async () => {
 });
 
 await browser.close();
+await round8({ root: ROOT, game: GAME, only, group, check });
 
 // ------------------------------------------------------------------------------------------- summary
 const failed = results.filter((r) => !r.ok);

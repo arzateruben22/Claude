@@ -51,6 +51,23 @@ Also still paused from the morning: the house, the V&V lot, the Fable queue (res
   owner's iPhone checklist (`control/iphone-checklist-2026-12-16.md`). Then I merge it with the social pass and the
   futuristic Anaheim, QC and update both links.
 - **Fable later (Sunday):** an adversarial review of round 8's business rules (Fable-class per the triage rule).
+- **Integrated (Sun 2026-12-20, ~2 PM to ~10 PM PT, Fable):** on local `claude/codex-integrate-2026-12-16`, with
+  `claude/pursuit-one` merged in. The hand-off's own code now passes `tests/anaheim-park.mjs`'s 250 ms script limit at
+  Low, HD and Ultra, 375 and wide (numbers and the fixes in PROGRESS, "the hand-off's long frames"). **The
+  test still exits 1 at every preset** on its second limit, the raw display gap (1.0 to 18.4 s out, 0.3 to 2.9 s
+  back): that time is inside the test's own pixel readback, the software GPU drawing the frame (a Chrome trace shows
+  `ContextVk::finishImpl` under `readPixels` for all of it), and the build before the nine PRs fails it too (Low 375:
+  1,350 / 700 / 1,300 / 383 ms). Only a phone can settle that: `control/iphone-checklist-2026-12-16.md` items 11a
+  to 11e. Not merged to `claude/pursuit-one`, not pushed, no link updated.
+- **Left for the next rendering pass (Fable-class):** (1) the first walking frame still uploads the venue's maps in
+  one frame (40 to 60 ms of main thread on the software GPU), because the phone memory rule keeps them out until the
+  drive's are released; spreading them needs a first frame that can draw before every map is in. (2) Driving back,
+  the walking page's release and the drive's first frame share a tick (Ultra wide: 157 to 193 ms over five runs, 247
+  once); the release itself is 60 ms, most of it shrinking the walking canvas, which waits for
+  the GPU. Moving it a frame later would hold both canvases' memory for that frame, so it needs a phone to say yes.
+  (3) Lot 57 still links one shadow program 4 s after stepping out (an instanced, mapped, flipped caster that
+  appears later; no long frame). (4) First draws compile pipelines on any GPU; nothing draws ahead while parked,
+  because a draw needs its maps uploaded and the memory rule forbids that.
 
 ## Container restarts · 2026-12-16 ~4:05 and ~4:57 PM PT
 
@@ -127,6 +144,10 @@ resets Sun Dec 20, 2 PM PT (Fable's too).
 
 ## One drive, no loading screens · owner 2026-12-16 ~2:06 PM PT · audit done, Codex prompt sent to the owner
 
+### Codex checkpoint · December 16, 2026 · 5:09 PM PT
+
+Review #53 routes, #54 lots, #55 venues and #56 journeys together. #46 is already merged. At the owner’s usage cutoff both Ultra runs had completed Diamond Boulevard and parked at Vega & Vinnie’s. Check `tests/out/r8/logs/play-{park,trans}-ultra{,-wide}` in this workspace. If unavailable, repeat the two Ultra widths using `control/gfx/drive-lots/README.md` and add the remaining strips. Preserve the 250 ms check. All four completed Low/High parking runs exceeded it on SwiftShader. Profile the renderer handoff on an actual phone before claiming smoothness. Keep the remaining unmapped returns, renderer lifetime and competitive-mode transitions on the design queue. CA-22 now uses road continuations without adding invented map data.
+
 Rule in CLAUDE.md. Audit `control/reviews/one-drive-audit-2026-12-16.md` (workflow `wf_18fa4642-119`): 17 places still
 stop the drive. 12 go to Codex in one prompt (below); 4 need design (Fable queue "one drive: the hard four"); round 8
 adds none (Crew Arrival is player-opened). Codex prompt:
@@ -175,7 +196,15 @@ Repair round, ~4:30–5:10 PM PT (container restarts cut the repair agent off ~4
   - Owner calls: the "Your needs" row's place, and the reply chips sitting in the walk stick's corner while someone
     waits on your answer.
 
-## OC Ultra Master package → Codex round 8 · owner 2026-12-16 ~1:00 PM PT · prompt ready, not started
+## Round 8 · December 16, 2026 PT
+
+The review base is `claude/pursuit-one` at `92888733`, including the clearance fix on #46. The five independent reviews are 8A #49, 8B #50, 8C #51, 8D #48 and 8E #52. Avoid splitting or independently replacing the shared files in `src/ultra/`. The ledger rules, ownership bridge, cloud authority contract and showcase channel are intentionally identical wherever present. Read the [owner brief](owner-refs/briefs/oc-ultra-rewards-2026-12-16.md). The archive itself is reference-only.
+
+* The local ledger is a sandbox. Guest progress is retained when signing in and is never imported as an authenticated balance. The first pack bonus is 10%. Case prices, starter contents, Club, pass and one-cent comparison values are test proposals. Direct unlocks stay available independently of case eligibility. A player without both the wardrobe and garage modules keeps sealed cases. The first campaign uses December 14, 2026 through January 10, 2027 Pacific. Future themes have no offers. Review the adapted pass variants and tune duplicate credit frequency before a second season.
+* Verify on a signed iPhone before release. Try renewal, lapse, Ask to Buy, interrupted verification, restore, refund, revocation and two devices switching accounts. Keep checkout sandboxed. There are no credentials, deployment or real purchases. Complete the owner setup and the privacy, deletion and age policy review in `server/supabase/ULTRA_ACCOUNTS.md` and `ios-app/store/privacy-label.md`. Trusted server gameplay events have a queue but no live verifier. Device earnings remain available after sign-in. Never accept untrusted save data as an authenticated award.
+* Sharing needs a configured project and verified HTTPS game URL. Check public read, republish, revoke, refunds and account deletion on staging. The local card and board remain private. Crew Arrival uses fictional cast members, no multiplayer.
+
+## OC Ultra Master package → Codex round 8 · owner 2026-12-16 ~1:00 PM PT · original brief
 
 "Analyze and apply and let's have ChatGPT run this so lmk what to send when it's ready." Owner ~1:12 PM PT, "the
 whole point of a game is to be profitable": cases are also sold for gems, with guardrails (brief, "The business
@@ -1209,6 +1238,31 @@ turning.
 > Proof: `tests/fast-turn.mjs` before and after (g, radius, slip at 120/160/200 mph), a scripted 4:00 Heat 5 run per
 > car with crash and bust counts, the regression physics and phone groups, transitions and anaheim-park; log in
 > `PROJECT_OC_PROGRESS.md`.
+
+### Fable prompt: the Park hand-off's remaining first-frame work (queued 2026-12-16 ~7:20 PM PT by the integration session)
+
+> Rendering architecture, Fable-class. Read `top-speed-ultra/CLAUDE.md` (One drive, no loading screens; Verify before
+> you claim), `PROJECT_OC_PROGRESS.md` (the integration entry of 2026-12-16 evening: the Park loop traces) and
+> `control/reviews/one-drive-audit-2026-12-16.md`. Branch `claude/codex-integrate-2026-12-16` already takes each
+> walking program's first use while parked, compiles every shadow depth variant, keeps the drive's car and sky-filter
+> programs across the walk, skips the cantina's pixel-readback guard during the step and drops the walking context
+> after its last frames. What is left in the first walking frame (CPU profile and WebGL link log, Lot 57 and Vega &
+> Vinnie's, Ultra 375): (1) the HD and Ultra composer's passes link there (GTAO's normal override in four variants,
+> GTAO, denoise, bloom, grade, output: about 17 programs), because the composer and its full-size targets are only made
+> once the drive retires (memory); (2) texture uploads beyond warmLot's 5.5 MiB (84 ms at Ultra); (3) the cantina's
+> first-frame reflection bake at HD and Ultra (six scene renders, PMREM, and every cube-lit material's envMap program
+> variant). Design how to compile the pass materials against 1x1 stand-in targets while parked without allocating the
+> chain, a budgeted upload queue for all venue maps inside the phone GPU budget, and staging the cantina reflection
+> (same cubeUV size placeholder, or one face per parked tick), all with no loading screen, fade or pause, and inside
+> the phone memory checks (regression `phone`, `tests/venue-guests.mjs`). Proof: `tests/anaheim-park.mjs --staged` at
+> Retro Low, High and Ultra, 375 and `--wide` (its maxScript, main-thread time per tick, at or under 250 ms; the raw
+> display gap reported as it is), `tests/transitions.mjs` at the same presets, `tests/venue-warmup.mjs`, regression
+> `venues,venues-trips,phone`. Then the owner's real-iPhone pass, section B of `control/iphone-checklist-2026-12-16.md`.
+> Log it in `PROJECT_OC_PROGRESS.md`.
+
+### Fable prompt · Round 8 pre-release review
+
+Review the integrated Round 8 PRs on a disposable branch under `top-speed-ultra/`. Read `CLAUDE.md` and `owner-refs/briefs/oc-ultra-rewards-2026-12-16.md` first. Keep checkout test-only and preserve the two-tune rule, receipt history and saved cash. Audit `src/ultra/rules.ts`, `wallet.ts`, `cloud.ts`, the `server/supabase` functions, RLS and migrations, `src/store/iap.ts` and `ios-app/ios/App/App/OCApple.swift` for receipt replay, refund races, eligibility, trusted activity and sign-out. Check shoulder clearances with the boot loop scan, preserve physics and verify ownership on every rig and both venue lots. Run package verify, all Round 8 tests and the relevant boot, store, economy, cast, venue and phone groups. Compare 375 and 1440 Retro and Ultra frames with the five folders under `control/gfx/r8-*/`. Repeat the measured peak on hardware, record every failure and log the results in `PROJECT_OC_PROGRESS.md` and outstanding risks in this handoff. No publication.
 
 ### Fable prompt: one drive, the hard four (queued 2026-12-16 ~2:40 PM PT)
 

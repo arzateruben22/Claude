@@ -15,11 +15,13 @@
 // traffic behind filling the glass. The door mirror keeps the car's flank in view.
 
 import * as THREE from 'three';
+import { carFinish, fitPlate } from '../../ultra/finish';
 import { buildCar, carPaint, caliperMaterials, SWITCHED_LAMPS } from '../../preview/car';
 import type { PaintFinish, CaliperLook } from '../../preview/car';
 import { buildCockpit, Cockpit } from '../../preview/cockpit';
 import type { DashReadout } from '../../preview/car-dash';
 import { buildDriverArms, DriverArms, HandPose } from '../../preview/hands';
+import { sameOutfit, type Selection } from '../../ultra/wardrobe/outfits';
 import { buildBlockyArms, armLookOf, BLOCKY_HANDS } from '../../onfoot/blocky/arms';
 import { addWheel, type WheelStyle } from '../../preview/car-wheel';
 import { Kit, mat } from '../../preview/car-kit';
@@ -45,12 +47,15 @@ import { beamPool, BEAM_POOL } from '../textures';
 import type { DriverLook, Presentation } from '../drivers';
 import { clamp, damp, lerp, smoothstep } from '../util';
 import { profileOf } from '../settings';
+import { applyPearl } from '../../ultra/pearl';
+import { AURORA, type CustomerStyle } from '../../ultra/atelier';
+import { buildVespera, cabinPalette, turbineWheel, VESPERA } from '../../ultra/vespera';
 
 export type CarQuality = 'phone' | 'high';
 export type MirrorMode = 'live' | 'env';
 // finish: a store paint's finish (gloss, metallic, satin, pearl); null or absent is the car's factory metallic flake
 // wheel: the garage's rim style (cars.ts WHEELS); absent, the car's own
-export interface CarConfig { car: CarId; paint: number; finish?: PaintFinish | null; /** brake calipers in another colour (a store finish's matching calipers); absent: the car's own */ caliper?: CaliperLook | null; quality: CarQuality; mirrors: MirrorMode; look: DriverLook; presentation: Presentation; nails: number | null; wheel?: WheelStyle; edition?: 'founder' | 'standard'; /** the chosen character (cast.ts id; the blocky hands' sleeves, watch and rings are its sheet's), null without one */ character?: string | null }
+export interface CarConfig { wardrobe?: Selection; car: CarId; paint: number; finish?: PaintFinish | null; /** brake calipers in another colour (a store finish's matching calipers); absent: the car's own */ caliper?: CaliperLook | null; quality: CarQuality; mirrors: MirrorMode; look: DriverLook; presentation: Presentation; nails: number | null; wheel?: WheelStyle; edition?: 'founder' | 'standard'; /** the chosen character (cast.ts id; the blocky hands' sleeves, watch and rings are its sheet's), null without one */ character?: string | null }
 // paused: the game is paused (the hands' off-wheel blend and wave hold still)
 // handling, tank and tcs feed the sport steering wheel's displays: the handling value (its profile on the left dial),
 // the hypercar's Thrust tank (0..1) and whether the traction control is on (the right dial)
@@ -157,6 +162,17 @@ export class PlayerCar {
 
   private cfg: CarConfig | null = null;
   private exterior: THREE.Group | null = null;
+  private custom: CustomerStyle | '' = '';
+  private cherry: ReturnType<typeof buildVespera> | null = null;
+  private pearl: ReturnType<typeof applyPearl> | null = null;
+  // Rebuild only when the selected style changes, not on every wallet change.
+  planBodywork(next: CustomerStyle | '') {
+    if (this.custom !== next) { this.custom = next; this.cfg = null; }
+  }
+  releaseBodywork(){
+    this.pearl?.dispose(); this.pearl=null;
+    if(this.cherry){disposeGeometry(this.cherry.group);this.cherry.dispose();this.cherry=null;}
+  }
   private interior: Cockpit | null = null;
   private arms: DriverArms | null = null;
   private mats: Record<string, THREE.Material> = {};
@@ -250,6 +266,8 @@ export class PlayerCar {
 
   // build what changed
   configure(c: CarConfig) {
+    const trim = carFinish();
+    if (trim.paint) c = { ...c, paint: trim.paint.hex, finish: trim.paint.finish };
     const o = this.cfg;
     const carChanged = !o || o.car !== c.car || o.quality !== c.quality || o.mirrors !== c.mirrors || o.edition !== c.edition;
     const paintChanged = !carChanged && (o!.paint !== c.paint || JSON.stringify(o!.finish ?? null) !== JSON.stringify(c.finish ?? null));
@@ -258,16 +276,31 @@ export class PlayerCar {
     const wheelsChanged = !carChanged && (o!.wheel !== c.wheel || caliperChanged);
     // a new skin tone alone (another character of the same presentation and sleeves) goes through the hands' public
     // setTone; anything else about the arms rebuilds them
-    const handsChanged = carChanged || o!.presentation !== c.presentation || o!.nails !== c.nails || JSON.stringify({ ...o!.look, skin: 0 }) !== JSON.stringify({ ...c.look, skin: 0 }) || (BLOCKY_HANDS && (o!.character ?? null) !== (c.character ?? null));
+    const handsChanged = carChanged || (BLOCKY_HANDS && !sameOutfit(o!.wardrobe,c.wardrobe)) || o!.presentation !== c.presentation || o!.nails !== c.nails || JSON.stringify({ ...o!.look, skin: 0 }) !== JSON.stringify({ ...c.look, skin: 0 }) || (BLOCKY_HANDS && (o!.character ?? null) !== (c.character ?? null));
     const toneChanged = !handsChanged && o!.look.skin !== c.look.skin;
     this.cfg = c;
     const t0 = performance.now();
     if (carChanged) { this.buildCarAndCockpit(c); if (c.finish) this.setPaint(c.paint, c.finish); }
     else if (paintChanged) this.setPaint(c.paint, c.finish ?? null);
+    if (this.exterior) fitPlate(this.exterior, c.car, trim.tag);
     if (caliperChanged) this.setCaliper(c);   // (the calipers are on the wheels: rebuilt just below)
     if (wheelsChanged) this.buildWheels(c);   // the garage's Wheels tab, or new calipers: only the four wheels are rebuilt
     if (handsChanged) this.buildHands(c);
     else if (toneChanged && this.arms) { this.arms.setTone(c.look.skin); this.armsTone = c.look.skin; }
+    if (carChanged && this.exterior) {
+      if(this.custom===AURORA)this.pearl=applyPearl(this.exterior,c.car,c.quality,true);
+      if(this.custom===VESPERA){
+        this.setPaint(0x710b21);
+        this.cherry=buildVespera(c.quality==='high',true);
+        this.body.add(this.cherry.group);
+        const shadow=this.exterior.getObjectByName('contact-shadow');
+        if(shadow)this.cherry.group.add(shadow);
+        this.interior?.group.traverse(obj=>{
+          const m=obj as THREE.Mesh;
+          if(m.isMesh && Object.hasOwnProperty.call(cabinPalette,m.name))m.material=cabinPalette[m.name];
+        });
+      }
+    }
     this.setMirrorExclusions();
     this.stats.buildMs = Math.round(performance.now() - t0);
   }
@@ -276,11 +309,12 @@ export class PlayerCar {
   private setMirrorExclusions() {
     const rv = this.interior?.mirrors.find((m) => m.name === 'rear-view-mirror');
     if (!rv) return;
-    const own: (THREE.Object3D | null | undefined)[] = [this.exterior, this.interior!.group, this.arms?.group, ...this.wheels.map((w) => w.steer)];
+    const own: (THREE.Object3D | null | undefined)[] = [this.exterior, this.cherry?.group, this.interior!.group, this.arms?.group, ...this.wheels.map((w) => w.steer)];
     rv.hide = own.filter((o): o is THREE.Object3D => !!o);
   }
 
   private buildCarAndCockpit(c: CarConfig) {
+    this.releaseBodywork();
     if (this.exterior) disposeGeometry(this.exterior);
     this.restoreCabinLight();
     if (this.interior) { for (const m of this.interior.mirrors) m.dispose(); disposeGeometry(this.interior.group); }
@@ -355,6 +389,7 @@ export class PlayerCar {
         const steer = new THREE.Group(), spin = new THREE.Group();
         hub.build(this.mats, steer, { shadow: () => false });
         spinKit.build(this.mats, spin, { shadow: (key) => key === 'tyre' || key === 'rimPaint' });
+        if(this.custom===VESPERA)turbineWheel(spin,out,front);
         steer.position.set(out * track, r, z); steer.add(spin);
         this.root.add(steer);
         this.wheels.push({ steer, spin, front, r });
@@ -446,7 +481,7 @@ export class PlayerCar {
     // (2026-12-07, the owner: "yes make the hands blocky": the character's blocky arms, its sheet's sleeves, watch and
     // rings, closed round the same rim; BLOCKY_HANDS = false puts the realistic arms back)
     this.arms = BLOCKY_HANDS
-      ? buildBlockyArms({ look: armLookOf(c.character, c.look), quality: c.quality, room: shapeFor(c.car).armRoom,
+      ? buildBlockyArms({ look: armLookOf(c.character, c.look, c.wardrobe), quality: c.quality, room: shapeFor(c.car).armRoom,
           rim: c.car === 'rossini-scarlatta' ? 'scarlatta' : 'shared',
           roundTach: c.car === 'rossini-gt' || c.car === 'rossini-brio' || c.car === 'rossini-corsa' })
       : buildDriverArms({ look: c.look, presentation: c.presentation, nails: c.nails, quality: c.quality, room: shapeFor(c.car).armRoom, grip: c.car === 'rossini-scarlatta' ? scarlattaGrip() : undefined });
@@ -466,7 +501,7 @@ export class PlayerCar {
   // built in that factory colour wearing this paint.
   setPaint(hex: number, finish: PaintFinish | null = null) {
     const old = this.mats.paint, c = this.cfg;
-    if (!old || !c) return;
+    if (!old || !c || this.cherry) return;
     const next = carPaint(hex, c.quality, c.car, finish);
     // the door mirrors wear the same paint without the shut lines, swapped the same way
     const oldM = this.mats.mirrorPaint, nextM = oldM ? carPaint(hex, c.quality, c.car, finish, true) : undefined;
@@ -496,6 +531,12 @@ export class PlayerCar {
   setOutsideView(v: boolean) {
     if (v) this.restoreCabinLight();
     for (const o of this.outsideParts) o.visible = v;
+    if(this.exterior && this.cherry){
+      // Keep the stock hood and mirror sightlines from the driver's eyes.
+      // Group visibility preserves every lamp's actual individual on/off state.
+      this.cherry.group.visible=v;
+      this.exterior.visible=!v;
+    }
     if (this.interior) for (const m of this.interior.mirrors) m.active = !v;
   }
 
@@ -786,6 +827,7 @@ export class PlayerCar {
     // the hypercar's switched lamps: the signals flash from the moment they start; reverse while backing up
     const g = this.sig, L = this.lit;
     L.signal = g.side; L.blink = g.side !== 0 && ((g.t - g.t0) * SIG_HZ) % 1 < 0.5; L.reverse = p.gear < 0 || p.vx < -0.3; L.brake = braking;
+    this.cherry?.lamps(braking,L.blink?g.side:0,L.reverse);
     if (this.lamps.L) this.lamps.L.visible = L.blink && g.side < 0;
     if (this.lamps.R) this.lamps.R.visible = L.blink && g.side > 0;
     if (this.lamps.rev) this.lamps.rev.visible = L.reverse;

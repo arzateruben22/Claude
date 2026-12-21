@@ -9,12 +9,14 @@ import { type Batch, type P2, Kit, rand } from './geom';
 import { ORIGIN, PARKING, PLAN } from './coords';
 import { Collider, box, circ, boxMM } from './collide';
 import { trafficParts, trafficMaterials, TrafficKind } from '../../preview/traffic';
-import { buildCar, CarId } from '../../preview/car';
+import { buildCar, restyleCar, CarId } from '../../preview/car';
+import { carFinish, parkedTrim } from '../../ultra/finish';
 import { shapeFor, CAR_IDS } from '../../preview/car-shape';
 import { truckWheel } from './wheels';
 import type { Mats } from './mats';
 import type { Tree } from './venue';
 import { dressLot } from './dress';
+import { parkedBody } from '../../ultra/atelier';
 
 /** low: only a sedan or a coupe parks here, never a taller car (something behind the stall has to stay in view) */
 export interface Stall { x: number; z: number; face: number; row: number; mine: boolean; ada: boolean; low?: boolean }
@@ -378,7 +380,9 @@ export function yourCar(stall: Stall, car: CarId, paint: number | undefined, qua
   // tyre and rim scaled to the car's, in place of the garage wheels' turned tyres, machined faces, calipers and
   // discs: about 28k of the car's 62k triangles, and the lot's views were within 1% of the phone's budget)
   const low = quality === 'phone';
-  const g = buildCar({ car, paint, quality, cabin: 'full', wheels: !low });
+  const trim = carFinish();
+  const g = buildCar({ car, paint: trim.paint?.hex ?? paint, quality, cabin: 'full', wheels: !low });
+  if (trim.paint) restyleCar(g, quality, car, { paint: trim.paint.hex, finish: trim.paint.finish });
   if (low) {
     const A = shapeFor(car).axle, mats = g.userData.materials as Record<string, THREE.Material>, w = truckWheel(0), s = A.r / 0.41;
     const tyre = mats.tyre ?? new THREE.MeshStandardMaterial({ color: 0x1b1b1c, roughness: 0.9 }), rim = mats.machined ?? mats.rimPaint ?? new THREE.MeshStandardMaterial({ color: 0xc9ccd0, roughness: 0.3, metalness: 0.8 });
@@ -390,6 +394,7 @@ export function yourCar(stall: Stall, car: CarId, paint: number | undefined, qua
       }
     }
   }
+  parkedBody(g,car,quality);
   g.position.set(stall.x, 0, stall.z - 0.15);
   g.rotation.y = stall.face;
   g.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
@@ -403,6 +408,7 @@ export function yourCar(stall: Stall, car: CarId, paint: number | undefined, qua
     let c = off.get(mat); if (!c) { const cc = mat.clone(); cc.emissiveIntensity = 0.03; c = cc; off.set(mat, c); }
     m.material = c;
   });
+  parkedTrim(g, car, trim);
   g.name = 'your-car';
   const collider = box(stall.x, stall.z - 0.15, 2.05, 4.7, stall.face, 'car', true, false);
   return { group: g, collider };

@@ -521,7 +521,14 @@ export class Environment {
   parkSky() {
     this.scene.environment = null;
     this.envRT?.dispose(); this.envRT = null; this.envTex = null;
-    this.pm?.dispose(); this.pm = null;
+    // Free the filter's 6 MiB scratch target but keep the generator itself.
+    // Disposing it took the blur program too, linked again inside the first
+    // driving frame back (13 to 22 ms on the suite's software GPU; a phone's
+    // shader compiler is no quicker). Three remakes a disposed target's
+    // storage at its next use. (r160 keeps the target in a private field.)
+    const scratch = (this.pm as unknown as { _pingPongRenderTarget?: THREE.WebGLRenderTarget | null } | null)?._pingPongRenderTarget;
+    if (scratch) scratch.dispose();
+    else { this.pm?.dispose(); this.pm = null; }
   }
 
   // the sun's shadow map after a lost context: its target is let go (dropped, as in restore) so the renderer makes and
@@ -695,6 +702,14 @@ export class Environment {
     this.flareStats.hit = hit; this.flareStats.rayMs = performance.now() - t0;
   }
 
+  /** (2026-12-20) the flare's program ahead of its first draw (a walking page, while parked): it is drawn straight to
+   *  the screen, tone mapped, so it is compiled against the screen. It used to link on the first frame the sun came
+   *  into view, 15 ms of a frame in the middle of the step out of the car (tests/_park-trace.mjs, Ultra 375). */
+  compileFlare() {
+    const r = this.renderer, prev = r.getRenderTarget();
+    try { r.setRenderTarget(null); r.compile(this.flareScene, this.flareCam); }
+    finally { r.setRenderTarget(prev); }
+  }
   // draw the flare over the finished frame (after the composer or the plain render; before the corner window)
   renderFlare() {
     if (!this.flare.visible) return;

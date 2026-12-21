@@ -1,11 +1,12 @@
 // Runs the whole thing: renderer, scene, the 120 Hz simulation, the real Orange County freeway network, cameras,
 // modes, sound, navigation, and the numbers the HUD shows.
 
+import { fitted, study, watchBodywork, type Design, type View } from '../ultra/atelier';
 import * as THREE from 'three';
 import { followReturn, FreewayReturn, freewayReturn } from './world/FreewayReturn';
 import { RunHighlights } from './runHighlights';
 import { ACTIVITY_ROUTES } from './anaheim/ActivityRoutes';
-import { ActivityRun, activityBest } from './anaheim/Activities';
+import { ActivityRun, activityBest, type ActivityView } from './anaheim/Activities';
 import { shareImage } from '../ui/runCard';
 import { PhotoRig } from './photo';
 import { MILE_CAR, MILE_START, MileRun } from './mileRun';
@@ -64,12 +65,15 @@ import * as P from './road/props';
 import { Radio } from './audio/Radio';
 import { RouteChevrons } from './road/chevrons';
 import { clamp, damp, lerp, smoothstep, MPH } from './util';
+import { ultraSlot } from '../ultra/bridge';
 import { Leaderboard, Run, recordRun, board as savedBoard } from './records';
 // the iPhone app's ads (src/ads/, PROJECT_OC_ADS.md): every use below is inside `if (IOS_APP)` or `IOS_APP ? ... : false` (a bare `IOS_APP && x` as a value kept
 // the constant in the web build), so a web build folds them away and keeps none of src/ads/
 import { IOS_APP } from '../platform';
 import { adHooks, adRunReset } from '../ads/hooks';
 import { ProfileBook, Earned } from './profile';
+import { driverWardrobe } from '../ultra/wardrobe/outfits';
+import { BLOCKY_HANDS } from '../onfoot/blocky/arms';
 import { Effects, ABILITIES, AbilityId, DRIVERS, characterLook } from './drivers';
 import { Pickups } from './pickups';
 import { Score } from './audio/Score';
@@ -79,22 +83,24 @@ const STILL_AT = 0.95;                // reduced motion's still: shot 1 as it is
 const UP = new THREE.Vector3(0, 1, 0);
 import { playableCharacter, packCarUnlocked, PACK_CAR } from './castPack';
 import { CARS, PAINTS, WHEELS, figures, carById, applyCar, paintFor, paintForEdition, wheelFor, earnCapFor, tuneFor, hasRaceTune } from './cars';
-import { settle, characterById, jobText, type RunFacts, type Job } from './story';
+import { settle, settleErrand, characterById, jobText, type RunFacts, type Job } from './story';
 type ErrandJob = Extract<Job, { kind: 'errand' }>;
 import type { TrafficCar } from './traffic/Traffic';
 const fmtClock = (t: number) => `${Math.floor(Math.max(0, t) / 60)}:${String(Math.floor(Math.max(0, t) % 60)).padStart(2, '0')}`;
 import { equippedPaint } from '../store/locker';
+import { carFinish, watchFinish, OWN_STAGE_SLOTS, type CarFinish } from '../ultra/finish';
 import { onStoreChange } from '../store/bus';
 import { serialOf } from '../store/entitlements';
 import { VENUES, Venue, VenueId, VenueExit, VenueRamp, venueByName, venueRamps, venueRoute, toStreet, venueQuality, venueClock } from './venues';
-import { mountVenue, fade, prepareVenue } from './onfoot';
+import { mountVenue, prepareVenue } from './onfoot';
 import { CabinStep } from './CabinStep';
 import { Progress, ProgressEvent, TickIn, tierOf, TIER_CASH, CAR_MILES, MEMBERSHIPS, passportVenue, GOAL_COPY, SIT_IDLE_SECS, VENUE_IDLE_SECS } from './progress';
+import { dailyComplete, DriveEvents, played } from '../ultra/events';
 import { mountVenueCard, VenueCard } from '../ui/progressVenue';
 import { storeCars } from '../store/entitlements';
 import type { Mounted } from '../onfoot/embed';
 import { LOT_START } from '../onfoot/lot57/coords';
-import { BAR_AISLE, shownRoad } from './venue-names';
+import { BAR_AISLE, BAR_ROAD, LOT57_ROAD, shownRoad } from './venue-names';
 
 export type CamMode = 'cockpit' | 'hood' | 'chase' | 'free' | 'cinematic';
 const CAMS: CamMode[] = ['cockpit', 'hood', 'chase', 'free', 'cinematic'];
@@ -111,6 +117,7 @@ const SHOTS: Shot[] = [
   { f: [-15, -12], s: 0, y: 8.5, at: 10, fov: 44, len: 6 },         // the drone, high behind
 ];
 const DT = 1 / 120;
+const PARK_SPEED = 2;               // m/s (about 4.5 mph): Park is offered and accepted at a walking pace or less
 const PROBE_HEAVY = 6000;          // an instanced roadside set with more triangles than this is left out of the probe's faces
 const PROBE_FAR = 300;             // how far the world is drawn into the reflection probe's faces (m); the sky's layers beyond it
 // the governor's traffic step (SMOOTH): `steps` density levels lighter, never under Light (no traffic at all would
@@ -299,7 +306,7 @@ export interface GameEvents {
 /** a store finish on the showroom's car: the paint entitlement's id, its colour, its finish numbers, its calipers */
 export interface StageLook { id: string; hex: number; finish: PaintFinish; caliper?: CaliperLook }
 // (rim: the wheel style the stage's car wears; the garage's Paint & Wheels view shows a rim pick live, 2026-12-02)
-interface StageShow { car: string; paint: number; std: boolean; look?: StageLook; rim?: WheelStyle }
+interface StageShow { trim: CarFinish; car: string; paint: number; std: boolean; look?: StageLook; rim?: WheelStyle; own?: boolean }
 export class Game {
   readonly renderer: THREE.WebGLRenderer;
   /** a phone or a desktop (render/budget.ts): a phone takes the memory caps on High and Ultra */
@@ -326,7 +333,12 @@ export class Game {
   net!: Network;
   private streetChase?: StreetChase;
   private outing?: ActivityRun;
-  get activity() { return this.outing?.view(this.phys) ?? null; }
+  private receipt?: { view: ActivityView; until: number };
+  get activity() {
+    if (this.outing) return this.outing.view(this.phys);
+    if (!this.receipt || this.receipt.until <= this.time || !this.city || this.venueState) return null;
+    return this.receipt.view;
+  }
   activityBest(id:string) { return activityBest(id, hasRaceTune(this.carId) ? 'unleashed' : 'open'); }
   get nearbyActivity() {
     if (!this.city || this.outing || this.mode !== 'free' || this.attract || this.over ||
@@ -339,22 +351,32 @@ export class Game {
   joinActivity(id:string) {
     const route=this.nearbyActivity;
     if (!route || route.id!==id) return false;
+    this.receipt=undefined;
     this.outing=new ActivityRun(route,this.boardNow());
     this.input.clear();
     return true;
   }
   exitActivity() {
+    this.receipt = undefined;
     if (!this.outing) return;
-    const end = this.outing.finished;
     this.outing = undefined;
     this.input.clear();
-    if (end && !this.paused) this.audio.resume();
+  }
+  retryActivity() {
+    const result=this.activity;
+    if (!result || result.phase!=='complete' || this.mode!=='free' || this.over || this.attract || this.autoDrive) return;
+    this.receipt = undefined;
+    this.outing = new ActivityRun(result.route,this.boardNow());
+    this.outing.phase = 'return';
   }
   private settleActivity(run: ActivityRun) {
+    if (this.outing!==run || !run.finished) return;
     const reward = run.settle(IOS_APP && adHooks.run.continued);
     if (reward) this.profile.reward(0,reward);
-    this.input.clear();
-    this.audio.suspend();
+    // Freeze the result only. Ending the assignment now also frees navigation,
+    // the next venue, parking and the map while the result is still visible.
+    this.receipt = {view:run.view(this.phys),until:this.time+10};
+    this.outing = undefined;
   }
   async activityPhoto() {
     const run=this.outing;
@@ -378,8 +400,9 @@ export class Game {
       this.settleActivity(run);
       // Saving is optional. The drive earns the reward even on a device
       // without file export, and a cancelled share never pays a second time.
+      const receipt=this.receipt;
       void shareImage(c,'oc-ultra-photo.png').catch(()=>'failed').then(outcome=>{
-        if (outcome==='failed' && run===this.outing) this.ev.toast('Photo taken · Save unavailable','info');
+        if (outcome==='failed' && receipt===this.receipt) this.ev.toast('Photo taken · Save unavailable','info');
       });
       return true;
     } finally { rig.restore(); this.photo=null; }
@@ -395,17 +418,20 @@ export class Game {
     if (v.joined) { this.roads.clear(); this.terrain.clear(); }
   }
 
+  private readonly rewardsDrive = new DriveEvents();
   /** the freeway whose exit put you on the streets (the street prompt's way back) */
   private cityMain = '';
   private enterCity(at: StreetStart, ramp?: number) {
     const from = ramp !== undefined ? this.net.paths[ramp]?.inc.find((j) => j.to.main)?.to : undefined;
+    this.rewardsDrive.enterCity(ramp !== undefined && !this.autoDrive && this.progress.recentDriverInput);
     this.cityMain = from?.label ?? this.lastMain?.label ?? '';
     const p = this.phys;
-    const v = this.approach;
-    const preview = v?.visible && v.ramp === this.path && ramp === v.ramp.id ? v : null;
-    if (!preview) this.clearApproach();
-    const city = this.city = preview?.city ?? new District(ramp ? this.path : undefined,p,this.mode==='free' ? this.net : undefined);
-    const entry = city.graph.entry?.path();
+    // Direct district starts have no upstream simulation. Driving in always
+    // uses the very same graph and drivers that are already on screen.
+    const preview = ramp === undefined ? undefined : this.approach;
+    if (ramp !== undefined && (!preview?.visible || preview.ramp !== this.path ||
+        preview.ramp.id !== ramp || !preview.city.graph.entry)) return;
+    const city = this.city = preview?.city ?? new District(undefined,undefined,this.mode==='free' ? this.net : undefined);
     let start;
     if (preview) {
       this.traffic.cars = preview.handoff(this.traffic.cars);
@@ -414,11 +440,12 @@ export class Game {
       this.roads.clear(); this.terrain.clear();
       this.traffic.cars.length = 0;
     }
-    const destination = ramp && this.routeVenue?.venue;
+    const destination = preview && (this.routeVenue?.venue.name ?? this.routeTarget?.label);
     const handBack = this.autoDrive;
     if (handBack) this.input.clear();
     this.setRoute(null);
-    if (entry) {
+    if (preview) {
+      const entry = city.graph.entry!.path();
       // Same driving session and world pose. Only the path-relative coordinates
       // change. A placement here would reset steering, speed and camera history.
       const q = entry.project(p.x,p.z,entry.len/2);
@@ -426,16 +453,16 @@ export class Game {
       this.lastMain = null; this.stopMile();
       start = { path:entry, s:q.s, lane:entry.laneOf(q.d) };
     } else {
-      start = city.start(at,ramp);
-      this.placeCar(start.path, start.s, start.lane, ramp ? Math.min(12, Math.abs(p.vx)) : 0);
+      start = city.start(at);
+      this.placeCar(start.path, start.s, start.lane, 0);
+      this.stream(25);
     }
-    this.stream(25);
     if (destination) {
       // Use the projected entry and the same vehicle. Only the navigator
       // changes at the seam. Street driving is always under player control.
-      if (this.navigateTo(destination.name))
-        this.ev.toast((handBack ? 'Auto-drive off · Take the wheel' : 'Anaheim')+' · Follow the line to '+destination.name, 'info');
-    } else if (ramp) this.ev.toast('Anaheim · ' + (entry ? start.path.label : 'Map gap skipped'), 'info');
+      if (this.navigateTo(destination))
+        this.ev.toast((handBack ? 'Auto-drive off · Take the wheel' : 'Anaheim')+' · Follow the line to '+destination, 'info');
+    } else if (preview) this.ev.toast('Anaheim · ' + start.path.label, 'info');
     return start;
   }
   private departure?: RampView;
@@ -464,18 +491,15 @@ export class Game {
     const u=clamp(q.s/station,0,1);
     city.lift=rise*u*u*(3-2*u);
     p.y=this.path.height(p.s)+city.lift;
+    if (station-q.s<12 && !this.departure?.visible && p.vx>0.5) this.stream(1);
     if (q.s<station || Math.abs(q.d)>ramp.edgeR+0.6 || p.vx<=0.5 || Math.cos(p.psi-ramp.heading(station))<0.5) return;
     const v=this.departure;
+    if (!v?.visible) return;
     this.path=ramp; p.s=q.s; p.d=q.d; p.y=ramp.height(q.s);
     this.lastMain=null; this.city=null;
-    if (v?.visible) {
-      this.traffic.cars=v.depart(this.traffic.cars);
-      v.roadLift=this.roads.group.position.y=this.terrain.group.position.y=0;
-      city.stream(v.anchor.x,v.anchor.z,1);
-    } else {
-      this.clearDeparture(); city.dispose();
-      this.stream(60); this.traffic.fill(this.view());
-    }
+    this.traffic.cars=v.depart(this.traffic.cars);
+    v.roadLift=this.roads.group.position.y=this.terrain.group.position.y=0;
+    city.stream(v.anchor.x,v.anchor.z,1);
     // Build freeway guidance from the ramp actually taken, at the
     // player's station. The street navigator never controls the car.
     if (this.streetRoute) {
@@ -484,6 +508,15 @@ export class Game {
       this.navigateTo(label);
     }
     this.ev.toast('Joining · '+ramp.label,'info');
+  }
+
+  // Build just the overlap inside district fog, including every chunk
+  // touching the cut. A full batch means there might still be work left.
+  private previewRoads(v:RampView, budget:number) {
+    const a=v.anchor;
+    const roads=this.roads.update(a.x,a.z,Math.sin(a.h),Math.cos(a.h),budget,330);
+    const tiles=this.terrain.update(a.x,a.z,budget,330);
+    return roads<budget && tiles<budget;
   }
 
   private streamDeparture(budget:number) {
@@ -500,10 +533,7 @@ export class Game {
     const a=v.anchor, left=station-p.s;
     // A short, fog-bounded preview. Build the nearest pieces first, hidden
     // until both surfaces can be cut together. Reuse them on the freeway.
-    const n=left<20 ? 80 : budget*2;
-    const roads=this.roads.update(a.x,a.z,Math.sin(a.h),Math.cos(a.h),n,330);
-    const tiles=this.terrain.update(a.x,a.z,n,330);
-    const ready=left<20 || (roads<n && tiles<n);
+    const ready=this.previewRoads(v,left<16 ? Infinity : budget*(left<40 ? 4 : 2));
     this.roads.group.visible=this.terrain.group.visible=ready;
     if (!ready) return;
     // Fill the trailing edge before clipping. A tile border can be less
@@ -512,7 +542,7 @@ export class Game {
     v.show(this.scene,this.renderer,this.roads.group,this.terrain.group);
     const local=this.traffic.cars;
     this.traffic.fill(this.view());
-    v.cars.push(...this.traffic.cars);
+    v.previewFreeway(this.traffic.cars,this.traffic.viewAhead);
     this.traffic.cars=local; this.traffic.rampView=v;
   }
 
@@ -699,7 +729,10 @@ export class Game {
   // the profile's credits (the one currency, shown as cash): earned only, never sold.
   readonly progress = new Progress((() => { try { return localStorage; } catch { return null; } })(),
     { cash: () => this.profile.p.credits, add: (n) => { this.profile.p.credits = Math.max(0, this.profile.p.credits + n); } }, Date.now, this.profile.p.vehicles);
+  private wardrobe = driverWardrobe();
+  private offWardrobe: () => void = () => {};
   private offStore: () => void = () => {};
+  private offFinish: () => void = () => {};
   // the abilities (owner, 2026-12-06): no driver or character gives one; Pursuit's pickups do (pickups.ts). `held` is the
   // item in hand (one at a time), `fx` the effects running (each on its own clock, no cooldown)
   held: AbilityId | null = null;
@@ -729,7 +762,7 @@ export class Game {
   private ownerPick: string | null | undefined;   // owner mode's car, kept on this device apart from the profile (undefined: not read yet)
   // a story errand (story.ts): set from the phone before a Free Drive, live during it (the sign, the time left)
   private pendingErrand: ErrandJob | null = null;
-  errand: { job: ErrandJob; sign: Sign; t: number; done: boolean } | null = null;
+  errand: { job: ErrandJob; sign: Sign; t: number } | null = null;
   readonly radio = new Radio(() => this.audio.context, () => this.audio.musicBus, () => this.audio.noiseBuffer);
   private tunnel = 0;
   private prof = { t: 0, dist: 0, paid: 0, flush: 0 };
@@ -783,10 +816,12 @@ export class Game {
     this.profile.setEarnedCars(this.progress.earnedCars());       // the cars miles and Founders' Road have opened, outside the slot count
     this.syncStoreCars();                                         // a car from the store, outside the slot count
     this.progress.on((e) => this.onProgress(e));
+    this.offFinish = watchFinish(() => this.configureCar());
     setFounderSerial(serialOf('plaque-founder-edition'));         // the plaque's number: the server's, on the entitlement row
     this.applyCarChoice();
     // a store paint equipped or no longer owned; a store car bought, restored on sign-in, refunded or signed out (the
     // car you drive changes on the menu at once, and mid-run at the next start, like the garage)
+    if (BLOCKY_HANDS) this.offWardrobe = this.wardrobe.watch(() => this.configureCar());
     this.offStore = onStoreChange(() => { setFounderSerial(serialOf('plaque-founder-edition')); if (this.syncStoreCars() && this.attract) this.applyCarChoice(); else this.configureCar(); });
     this.syncAtmosphere(true);         // the menu opens in the car's atmosphere, no fade from the settings' sky
     this.input = new Input(canvas);
@@ -1083,7 +1118,7 @@ export class Game {
 
   private ghostRun: MileRun | null = null;
   private stopMile() { this.ghostRun?.dispose(); this.ghostRun = null; }
-  private placeCar(path: Path, s: number, lane: number, speed: number, parkInPlace = false) {
+  private placeCar(path: Path, s: number, lane: number, speed: number) {
     this.stopMile();
     this.bests.minute.broken();                                 // a reset or a teleport breaks the 60 s stretch
     this.apPush = 0;                                            // (and Auto-drive's gas-held speed)
@@ -1092,13 +1127,7 @@ export class Game {
     // carriageways count toward visits and interchange awards.
     if (this.city) this.lastMain = null;
     else if (path.main) { this.lastMain = path; this.visited.add(path.label); }
-    if (parkInPlace) {
-      // A local arrival can be midway across a lane, turned or facing back down the street.
-      // Reset drivetrain and suspension in place, without snapping to lane zero.
-      const p = this.phys, { x, y, z, psi } = p;
-      p.placeAt(path, p.s, p.d, 0);
-      p.x = p.px = x; p.z = p.pz = z; p.y = y; p.psi = p.ppsi = psi;
-    } else this.phys.placeAt(path, s, path.laneCenter(clamp(lane, 0, path.lanes - 1)), speed);
+    this.phys.placeAt(path, s, path.laneCenter(clamp(lane, 0, path.lanes - 1)), speed);
     this.phys.ext.fx = 0; this.phys.ext.fz = 0;
     this.jets?.clear();
     this.focusOnLand = false;                                   // a Focus Time queued in a hop is dropped by a reset
@@ -1160,6 +1189,7 @@ export class Game {
     this.applyDensity();
     this.leaveVenue(); this.leaveCity();
     this.applyCarChoice(mode);
+    this.releaseShowroomMaps();
     // the car's own ability comes with its tune (tuneFor): the hypercar's Unleashed tune in Free Drive has it, its race
     // tune in Speed Survival does not
     this.setHyper(tuneFor(carById(this.driving), mode).ability === 'hyper');
@@ -1204,7 +1234,7 @@ export class Game {
     if (IOS_APP) adRunReset(adHooks.run);
     this.copTune();
     this.streetChase?.patrol(this.traffic, this.view(), this.pur.heat, true);
-    this.progress.runStart();
+    this.progress.runStart(); this.rewardsDrive.start();
     this.distance = 0; this.score = 0; this.combo = 1; this.comboT = 0; this.overtakes = 0; this.top = 0; this.pace = 0;
     this.streak = 0; this.bestStreak = 0; this.nearMisses = 0; this.collisions = 0;
     this.beginScores();
@@ -1513,7 +1543,8 @@ export class Game {
     this.earnCap = earnCapFor(c, mode);
     // a car whose tune has no ability of its own never keeps the hypercar's (it is latched again at the next start)
     if (this.hyper.live && tuneFor(c, mode).ability !== 'hyper') this.setHyper(false);
-    this.configureCar();
+    // start() banks the prior run before publishing the new mode. Match the tune already selected above.
+    this.configureCar(mode);
     if (this.attract) this.syncAtmosphere();   // the menu's attract drive takes the car's atmosphere
     // chosen in the garage: the Founder Edition's lights wake
     if (c.id === FOUNDER_CAR && was !== c.id) this.wakeFounder();
@@ -1559,16 +1590,44 @@ export class Game {
     calls: number; tris: number; tiles?: number; frames: number; buildMs: number; compiled: boolean; show?: StageShow; shown?: number; blank: number } | null = null;
   private revealStill: HTMLCanvasElement | null = null;
   private showStills = new Map<string, HTMLCanvasElement>();
-  private showKey(sh: StageShow) { return `${sh.car}|${sh.paint}${sh.look ? '~' + sh.look.id : ''}|${sh.std ? 's' : 'f'}|${this.settings.quality}|${sh.rim ?? ''}`; }
-  private stageShow(car: string, hex: number, look?: StageLook | null, rim?: WheelStyle): StageShow { return { car, paint: look ? look.hex : this.stagePaint(car, hex), std: car === FOUNDER_CAR && this.hypercarEdition === 'standard', ...(look ? { look } : {}), rim: rim ?? wheelFor(carById(car), this.settings.wheels) }; }
+  // A completed card is a 2D still. Its lamp, lettering and contact maps
+  // otherwise keep occupying GPU memory for every car seen on the menu.
+  private showroomMaps = new Set<THREE.Texture>();
+  private releaseShowroomMaps() {
+    if (!this.showroomMaps.size) return;
+    // Wait until the selected car is fitted. The car and any shared world
+    // materials keep their textures. Three can upload the remaining maps
+    // from the CPU cache if the player later reopens a live preview.
+    const live = this.sceneTextures();
+    for (const map of this.showroomMaps) if (!live.has(map)) map.dispose();
+    this.showroomMaps.clear();
+  }
+  private showKey(sh: StageShow) { return `${sh.car}|${sh.paint}${sh.look ? '~' + sh.look.id : ''}|${sh.std ? 's' : 'f'}|${this.settings.quality}|${sh.rim ?? ''}|${sh.trim.key}`; }
+  private stageShow(car: string, hex: number, look?: StageLook | null, rim?: WheelStyle, preview?: string, own = false): StageShow {
+    // Product cards, paint picks and other stills never borrow the driver's kit. The garage stage of the car you drive
+    // (`own`, no try-on) shows its equipped lighting: Prism garage lighting is drawn by this stage alone, so without it
+    // an owned, equipped Prism never showed anywhere (review 2026-12-16).
+    own = own && !preview && car === this.carId;
+    const trim = carFinish(preview, own ? OWN_STAGE_SLOTS : false);
+    if (trim.paint) look = { ...look, ...trim.paint };
+    return { car, trim, paint: look ? look.hex : this.stagePaint(car, hex), std: car === FOUNDER_CAR && this.hypercarEdition === 'standard', ...(look ? { look } : {}), rim: rim ?? wheelFor(carById(car), this.settings.wheels), ...(own ? { own } : {}) };
+  }
   // a stage's car in its show's store look (the finish and the matching calipers), after buildReveal built it in the colour
-  private dressStage(stage: RevealStage, sh: StageShow) { if (sh.look) restyleCar(stage.car, this.revealQuality(), sh.car as CarId, { paint: sh.paint, finish: sh.look.finish, caliper: sh.look.caliper ?? null }); }
+  private dressStage(stage: RevealStage, sh: StageShow) {
+    if (sh.look) restyleCar(stage.car, this.revealQuality(), sh.car as CarId, { paint: sh.paint, finish: sh.look.finish, caliper: sh.look.caliper ?? null });
+    for (const map of this.sceneTextures(false, stage.car)) this.showroomMaps.add(map);
+  }
   // the paint a car shows in the garage for a garage paint pick (as configureCar paints the player's car)
   stagePaint(carId: string, hex: number) { return founderPaint(carId, hex, shapeFor(carId as CarId).paint); }
-  openReveal(canvas: HTMLCanvasElement, autoplay: boolean, show?: { car: string; paint: number; look?: StageLook | null; rim?: WheelStyle }): 'playing' | 'still' {
+  previewFinish(canvas: HTMLCanvasElement, preview: string) {
+    const car = carById(this.carId);
+    const paint = paintForEdition(car, this.settings.paints, this.hypercarEdition);
+    this.openReveal(canvas, false, { car: car.id, paint, look: equippedPaint(car.id), preview });
+  }
+  openReveal(canvas: HTMLCanvasElement, autoplay: boolean, show?: { car: string; paint: number; look?: StageLook | null; rim?: WheelStyle; preview?: string; own?: boolean }): 'playing' | 'still' {
     this.closeReveal();
     if (show) {
-      const sh = this.stageShow(show.car, show.paint, show.look, show.rim);
+      const sh = this.stageShow(show.car, show.paint, show.look, show.rim, show.preview, show.own);
       this.rv = { stage: null, canvas, t: WAKE_ONLY_SECONDS, kind: 'wake', playing: false, dirty: true, hold: null, calls: 0, tris: 0, frames: 0, buildMs: 0, compiled: false, show: sh, blank: 0 };
       if (this.showStills.has(this.showKey(sh))) { this.rv.dirty = false; this.drawStill(); return 'still'; }
       this.buildRevealStage();
@@ -1593,13 +1652,29 @@ export class Game {
     const r = this.rv;
     if (r?.stage) { if (r.compiled) r.stage.dispose(); else this.revealDead.add(r.stage); }
     this.rv = null;
+    this.studyDuration = undefined;
+  }
+  private studyDuration: number | undefined;
+  openStudy(canvas:HTMLCanvasElement,car:CarId,design:Design,view:View) {
+    this.closeReveal();
+    const q=this.revealQuality(), stage=buildReveal(this.renderer,q,car);
+    const duration=this.studyDuration=study(stage,car,q,design,view,this.ownerMode);
+    this.rv={stage,canvas,t:duration?0:WAKE_ONLY_SECONDS,kind:'wake',playing:!!duration,dirty:true,
+      hold:null,calls:0,tris:0,frames:0,buildMs:stage.buildMs,compiled:false,blank:0};
+    this.compileStage(stage);
+  }
+  skipStudy() {
+    if(this.rv && this.studyDuration!==undefined){
+      this.rv.t=this.studyDuration||WAKE_ONLY_SECONDS;
+      this.rv.playing=false;this.rv.dirty=true;
+    }
   }
   private revealDead = new Set<RevealStage>();
   // the showroom's car in another garage paint, live (from the session's frame when it was shown in it before)
   // (look: a store finish on it, with its own finish numbers and matching calipers; null: the garage paint `hex`)
   setRevealPaint(hex: number, look: StageLook | null = null) {
     const r = this.rv; if (!r?.show) return;
-    const next = this.stageShow(r.show.car, hex, look, r.show.rim);
+    const next = this.stageShow(r.show.car, hex, look, r.show.rim, undefined, r.show.own);
     if (next.paint === r.show.paint && (next.look?.id ?? '') === (r.show.look?.id ?? '')) return;
     r.show = next;
     if (r.stage) {
@@ -1620,11 +1695,13 @@ export class Game {
   private buildRevealStage() {
     const r = this.rv; if (!r || r.stage) return;
     const q = this.revealQuality(), sh = r.show;
-    r.stage = sh ? buildReveal(this.renderer, q, sh.car as CarId, { paint: sh.paint, edition: sh.std ? 'standard' : 'founder', rim: sh.rim ?? wheelFor(carById(sh.car), this.settings.wheels) }) : buildReveal(this.renderer, q);
+    r.stage = sh ? buildReveal(this.renderer, q, sh.car as CarId, { paint: sh.paint, edition: sh.std ? 'standard' : 'founder', rim: sh.rim ?? wheelFor(carById(sh.car), this.settings.wheels) }, sh.trim) : buildReveal(this.renderer, q);
     if (sh) this.dressStage(r.stage, sh);
     r.buildMs = r.stage.buildMs;
     // its shaders compile off the main thread where the browser can; until then it waits (the card shows its dark stage)
-    const st = r.stage;
+    this.compileStage(r.stage);
+  }
+  private compileStage(st: RevealStage) {
     this.renderer.compileAsync(st.scene, st.camera).catch(() => undefined).then(() => {
       if (this.revealDead.delete(st)) { st.dispose(); return; }
       if (this.rv?.stage === st) { this.rv.compiled = true; this.rv.dirty = true; }
@@ -1707,8 +1784,8 @@ export class Game {
   private stillListeners = new Set<() => void>();
   onShowroomStill(fn: () => void) { this.stillListeners.add(fn); return () => { this.stillListeners.delete(fn); }; }
   // `urgent`: the card the carousel has centred (or is settling on) goes to the head of the queue
-  showroomStill(car: string, hex: number, urgent = false, look: StageLook | null = null, rim?: WheelStyle): HTMLCanvasElement | null {
-    const sh = this.stageShow(car, hex, look, rim);
+  showroomStill(car: string, hex: number, urgent = false, look: StageLook | null = null, rim?: WheelStyle, own = false): HTMLCanvasElement | null {
+    const sh = this.stageShow(car, hex, look, rim, undefined, own);
     const key = this.showKey(sh), have = this.showStills.get(key);
     if (have) return have;
     if (this.stillJob && this.showKey(this.stillJob.show) === key) return null;
@@ -1723,10 +1800,10 @@ export class Game {
   // with the session's still of that car in that paint, or the Founder Edition's own frame, or (nothing rendered yet,
   // the first open) the empty showroom drawn in 2D; the stage then queues or builds that car, and the live stage
   // replaces the picture only with a frame that has really drawn (renderReveal). Returns what it drew.
-  seedStage(cv: HTMLCanvasElement, show?: { car: string; paint: number; look?: StageLook | null; rim?: WheelStyle }, urgent = true): 'still' | 'room' {
+  seedStage(cv: HTMLCanvasElement, show?: { car: string; paint: number; look?: StageLook | null; rim?: WheelStyle; own?: boolean }, urgent = true): 'still' | 'room' {
     const g = cv.getContext('2d'); if (!g || !cv.width || !cv.height) return 'room';
     let s: HTMLCanvasElement | null | undefined = null;
-    if (show) s = this.showroomStill(show.car, show.paint, urgent, show.look ?? null, show.rim);
+    if (show) s = this.showroomStill(show.car, show.paint, urgent, show.look ?? null, show.rim, show.own);
     else {
       s = this.revealStill;
       if (!s) for (const [k, v] of this.showStills) if (k.startsWith(FOUNDER_CAR + '|') && k.endsWith('|f|' + this.settings.quality)) { s = v; break; }
@@ -1763,7 +1840,7 @@ export class Game {
       const next = this.stillQueue.shift(); if (!next) return;
       if (this.showStills.has(this.showKey(next))) return;
       const q = this.revealQuality();
-      const stage = buildReveal(this.renderer, q, next.car as CarId, { paint: next.paint, edition: next.std ? 'standard' : 'founder', rim: next.rim ?? wheelFor(carById(next.car), this.settings.wheels) });
+      const stage = buildReveal(this.renderer, q, next.car as CarId, { paint: next.paint, edition: next.std ? 'standard' : 'founder', rim: next.rim ?? wheelFor(carById(next.car), this.settings.wheels) }, next.trim);
       this.dressStage(stage, next);
       const job = { stage, show: next, compiled: false, blank: 0 };
       this.stillJob = job;
@@ -1785,7 +1862,7 @@ export class Game {
   private renderReveal(dt: number) {
     const r = this.rv;
     if (!r || !r.stage || !r.compiled) return;
-    const T = r.kind === 'wake' ? WAKE_ONLY_SECONDS : REVEAL_SECONDS;
+    const T = this.studyDuration || (r.kind === 'wake' ? WAKE_ONLY_SECONDS : REVEAL_SECONDS);
     if (r.playing && r.hold === null) { r.t += dt; if (r.t >= T) { r.t = T; r.playing = false; r.dirty = true; } }
     if (!r.playing && !r.dirty) return;
     const cv = r.canvas, g = cv.getContext('2d');
@@ -1811,7 +1888,7 @@ export class Game {
     }
     r.dirty = false;
     r.shown = (r.shown ?? 0) + 1;
-    if (!r.playing && r.hold === null) {
+    if (!r.playing && r.hold === null && this.studyDuration===undefined) {
       // the last frame, for the session (the showroom's: one per car and paint)
       const key = r.show ? this.showKey(r.show) : '';
       const s = (r.show ? this.showStills.get(key) : this.revealStill) ?? document.createElement('canvas');
@@ -1840,20 +1917,27 @@ export class Game {
   // the car, its paint, the graphics quality and the driver's look: PlayerCar rebuilds only what changed. Live
   // mirrors (the road and the traffic behind, one extra low-resolution render a frame) come with High and Ultra on
   // a device with a fine pointer; phones keep the environment map whatever the preset.
-  private configureCar() {
+  private readonly offBodywork=watchBodywork(()=>{
+    this.configureCar();
+  });
+
+  private configureCar(mode: string = this.mode) {
     const s = this.settings, c = carById(this.driving), d = DRIVERS.find((x) => x.id === s.driver) ?? DRIVERS[0];
     const store = equippedPaint(c.id);                          // a paint from the store (src/store), if you put one on
     const desktop = !(typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
     // the chosen character's appearance (cast.ts) on the archetype's pose; no character yet: the archetype's look
     // (a pack character only while the pack is unlocked: castPack.ts; else the look without a character)
-    const { look, presentation } = characterLook(d.id, playableCharacter(s)?.id ?? '', s.presentation, s.skin);
+    const character = playableCharacter(s)?.id;
+    const { look, presentation } = characterLook(d.id, character ?? '', s.presentation, s.skin);
     const high = s.quality === 'high' || s.quality === 'ultra';
     this.jets?.setPerNozzle(high ? 24 : 12);       // the hop's jets: half the sprites on the phone build
     this.style?.unstyle(this.car.root);                         // the car swaps its own materials (paint): on the originals
+    this.car.planBodywork(fitted(c.id,this.profile.p.vehicles.includes(c.id),mode==='free'));
     this.car.configure({
       car: c.id as CarId, paint: store?.hex ?? founderPaint(c.id, paintForEdition(c, s.paints, this.hypercarEdition), shapeFor(c.id as CarId).paint), finish: store?.finish ?? null, caliper: store?.caliper ?? null, wheel: wheelFor(c, s.wheels), quality: high ? 'high' : 'phone', mirrors: high && desktop ? 'live' : 'env',
       edition: c.founder && this.hypercarEdition === 'standard' ? 'standard' : 'founder', look, presentation, nails: look.nails !== undefined ? look.nails : presentation === 'f' ? 0x7c1426 : null,   // the driver's own polish (drivers.ts lookFor / characterLook)
-      character: playableCharacter(s)?.id ?? null,   // (the blocky hands: the character's own sleeves, watch and rings)
+      wardrobe: BLOCKY_HANDS ? this.wardrobe.read(character) : undefined,
+      character: character ?? null,   // (the blocky hands: the character's own sleeves, watch and rings)
     });
     this.style?.restyle(this.car.root);
   }
@@ -2039,7 +2123,7 @@ export class Game {
     if ('exits' in nav.target && this.path===nav.legs[nav.legs.length-1].path &&
         s>=nav.legs[nav.legs.length-1].end-8 && this.localVenue()?.venue===nav.target) {
       this.setRoute(null);
-      this.ev.toast(nav.label+' · Tap Park','good');
+      this.ev.toast(nav.label+' · Stop to park','good');
     } else if (!nav.follow(this.path,s)) {
       // Never move the car when the driver misses a turn.
       this.setRoute(null);
@@ -2050,30 +2134,25 @@ export class Game {
   // navigation: head for a freeway or venue (by label), or clear it
   navigateTo(label: string | null) {
     if (!label) { this.setRoute(null); return true; }
-    if (this.outing) this.exitActivity();
+    // In the city a request that is refused (no street route) keeps the running activity: plan first, and leave the
+    // activity only once the route is set (review 2026-12-16). exitActivity never moves the car, so the plan holds.
+    const leave = () => { if (this.outing || this.receipt) this.exitActivity(); };
+    if (!this.city || this.venueState || this.streetChase) leave();
     if (this.venueState || this.streetChase) return false;      // parked or on foot: you're there
     if (this.city) {
       const target=venueByName(label) ?? this.net.mains.find(m=>m.label===label);
       if (!target) return false;
       const nav=new StreetDirections(this.city.graph,this.net,target);
       if (nav.plan(this.path,this.phys.s)) {
+        leave();
         this.setRoute(null);
         this.streetRoute=nav;
         return true;
       }
-      if ('exits' in target) { this.ev.toast('No street route to '+label,'bad'); return false; }
-      // Some directions (CA-73 and CA-261 north) cannot be reached from
-      // any mapped entrance. Only an explicit Go to may cross a gap,
-      // and only onto a real entrance that reaches the chosen direction.
-      let best: Path | undefined, distance = Infinity;
-      for (const path of this.net.paths) {
-        if (path.main || path.prev || path.inc.length || this.net.leadsTo(path)!==label) continue;
-        const d = Math.hypot(path.xs[0] - this.phys.x, path.zs[0] - this.phys.z);
-        if (d < distance && this.net.route(path,4,target)) { distance = d; best = path; }
-      }
-      if (!best) { this.ev.toast('No route to '+label,'bad'); return false; }
-      this.ev.toast('No street link · Starting on the '+label+' ramp','info');
-      this.leaveCity(); this.placeCar(best,4,0,0); this.stream(100); this.traffic.fill(this.view());
+      // StreetDirections already tests every mapped entrance against
+      // the target freeway. Keep both the car and any prior route intact.
+      this.ev.toast('No street route to '+label,'bad');
+      return false;
     }
     // Plan to the last ramp of each mapped exit. In particular the
     // southbound I-5 approach forks onto 573 after leaving on 791.
@@ -2127,7 +2206,7 @@ export class Game {
       // a hand-off already behind the car (or no plan from the last road): plan again from here before driving it.
       // Planned before switching on, so no plan from here says so once ("No way to X from here"), not twice
       if ((!this.route.length || this.missedHandOff()) && !this.replan()) { this.ev.toast(`No way to ${this.routeName} from here`, 'bad'); return false; }
-      this.autoDrive = true;
+      this.autoDrive = true; this.rewardsDrive.automated();
       // from the lane you're in, so it doesn't swerve to its own
       const p = this.path; this.apLane = p.laneOf(clamp(this.phys.d, p.edgeL, p.edgeR));
       this.autoCruise = Math.min(AUTO_CRUISE, this.carTop() * 0.85);   // the car's tune as it is now (never above its limit)
@@ -2171,7 +2250,9 @@ export class Game {
   private fxClock = 0;
   advanceFx(seconds:number) { this.fxClock += seconds; }
   private applyQuality(rebuild = false) {
-    this.clearApproach();
+    const crossing = this.approach ?? this.departure;
+    const reclip = crossing?.visible;
+    if (reclip) crossing.unclip(this.renderer);
     const q = this.preset();
     // Neon pass 2: the signs' distance field, at twice the size on the standard looks' High and Ultra, painted a cell
     // at a time in idle slices from here on (so entering Anaheim never pays for it)
@@ -2187,7 +2268,6 @@ export class Game {
     // The return preview owns the only visible freeway tiles while in town.
     // Include their atlas textures in the old preset before removing the tiles.
     const before = rebuild ? this.sceneTextures() : null;
-    this.clearDeparture();
     this.syncLive();
     this.startScale = this.pickStart();
     this.govScale = this.startScale; this.renderScale = q.renderScale * this.govScale;
@@ -2202,7 +2282,9 @@ export class Game {
       this.configureCar();                 // the car's own quality tier may have changed
       this.buildWorld();
       const p = this.phys;
-      for (let i = 0; !this.city && i < 200 && this.roads.update(p.x, p.z, Math.sin(p.psi), Math.cos(p.psi), 6) + this.terrain.update(p.x, p.z, 3) > 0; i++) { /* rebuild what's in view */ }
+      if (reclip) this.previewRoads(crossing,Infinity);
+      else if (this.departure) this.roads.group.visible=this.terrain.group.visible=false;
+      else for (let i = 0; !this.city && i < 200 && this.roads.update(p.x, p.z, Math.sin(p.psi), Math.cos(p.psi), 6) + this.terrain.update(p.x, p.z, 3) > 0; i++) { /* rebuild what's in view */ }
     }
     if (q.post) {
       const size = this.renderer.getDrawingBufferSize(new THREE.Vector2());
@@ -2271,6 +2353,10 @@ export class Game {
       this.composer = c;
     }
     this.applyStyle();
+    if (reclip) {
+      this.roads.group.position.y=this.terrain.group.position.y=crossing.roadLift;
+      crossing.show(this.scene,this.renderer,this.roads.group,this.terrain.group);
+    }
     // the textures only the old preset's world, car and look used (Ultra's building atlases and their maps, the car's
     // high tier, the maps Retro's toon materials don't read...) are let go now, with what the last warm-up uploaded:
     // three would keep them on the GPU for the session. One the scene takes again later is simply uploaded again then
@@ -2313,7 +2399,7 @@ export class Game {
     return true;
   }
 
-  private sceneTextures(visibleOnly = false): Set<THREE.Texture> {
+  private sceneTextures(visibleOnly = false, root: THREE.Object3D = this.scene): Set<THREE.Texture> {
     const out = new Set<THREE.Texture>(), seen = new Set<THREE.Material>();
     const add = (v: unknown) => { const t = v as (THREE.Texture & { isRenderTargetTexture?: boolean }) | null; if (t && t.isTexture && !t.isRenderTargetTexture) out.add(t); };
     const inspect = (m: THREE.Material) => {
@@ -2329,7 +2415,7 @@ export class Game {
       if (Array.isArray(m)) { for (const mm of m) inspect(mm); }
       else if (m) inspect(m);
     };
-    if (visibleOnly) this.scene.traverseVisible(visit); else this.scene.traverse(visit);
+    if (visibleOnly) root.traverseVisible(visit); else root.traverse(visit);
     return out;
   }
 
@@ -2987,12 +3073,12 @@ export class Game {
       if (this.deviceRun.done) { this.hold(true); this.audio.suspend(); return; }
     }
     this.adapt(interval);
-    if (this.deviceRun || this.outing?.finished) {
+    if (this.deviceRun) {
       this.input.takeActions();
       this.input.clear();
     } else this.actions();
     if (!this.paused && this.intro) { this.introStep(dt); this.time += dt; }
-    else if (!this.paused && !this.outing?.finished && !(IOS_APP ? adHooks.run.hold : false)) {
+    else if (!this.paused && !(IOS_APP ? adHooks.run.hold : false)) {
       this.input.update(dt, Math.abs(this.phys.vx));
       if (this.attract) this.autopilot(this.input.c);
       else this.takeOver(this.input.steerAsked, this.input.brakeAsked);
@@ -3007,7 +3093,7 @@ export class Game {
       if (steps === 12) this.acc = 0;
       this.time += dt;
     }
-    const alpha = this.paused || this.outing?.finished ? 1 : this.acc / DT;
+    const alpha = this.paused ? 1 : this.acc / DT;
     this.stream(1);
     if (this.city && this.walkCode.size < 2 && !this.venueState && this.venueAllowed) this.preloadWalk();
     this.car.update(this.paused ? 0 : dt, alpha, this.phys, this.input.c.brake > 0.05 && this.phys.gear > 0, this.time, this.path);
@@ -3333,14 +3419,14 @@ export class Game {
     }
     if (this.departure) {
       const v=this.departure;
-      if (v.inView(p.x,p.z,this.camera,ultra)) { v.rebase(); return; }
+      if (!ANAHEIM_EXITS[this.path.id] && v.inView(p.x,p.z,this.camera,ultra)) { v.rebase(); return; }
       this.revealFrom={x:p.x,z:p.z};
       this.clearDeparture();
     }
     const ramp = this.path;
-    const exit = !ramp.main && this.venueAllowed && (!this.routeTarget || this.routeVenue) && ANAHEIM_EXITS[ramp.id];
+    const exit = !ramp.main && this.venueAllowed && ANAHEIM_EXITS[ramp.id];
     const station = exit ? Math.min(ramp.end,exit[2])-30 : Infinity;
-    const canPreview = exit && ramp.id !== 339 && ramp.id !== 1016 && station-p.s <= 160;
+    const canPreview = exit && station-p.s <= 240;
     if (this.approach && (!canPreview || this.approach.ramp !== ramp)) this.clearApproach();
     if (this.approach?.visible) {
       const v = this.approach;
@@ -3361,11 +3447,8 @@ export class Game {
     if (canPreview) {
       const v = this.approach ??= new RampView(ramp,station,this.net);
       const left = station-p.s;
-      v.city.stream(v.anchor.x,v.anchor.z,left < 45 ? 25 : budget*2);
-      if (v.city.ready && left<=100) {
-        // A cold jump can build the roads first and defer the terrain.
-        // Fill the seam before freezing both sides for the first time.
-        this.terrain.update(v.anchor.x,v.anchor.z,12,330);
+      v.city.stream(v.anchor.x,v.anchor.z,left < 20 ? 25 : budget*(left<70 ? 4 : 2));
+      if (v.city.ready && left<=100 && this.previewRoads(v,left<20 ? Infinity : budget*2)) {
         this.style?.restyle(v.city.group);
         v.show(this.scene,this.renderer,this.roads.group,this.terrain.group);
         v.step(0,this.traffic.level.perKmLane);
@@ -3374,22 +3457,46 @@ export class Game {
     }
   }
 
+  private stepStreets(dt:number) {
+    const p=this.phys;
+    if (this.departure?.visible) this.departure.step(dt*this.worldScale,this.traffic.level.perKmLane);
+    if (this.approach?.visible) this.approach.step(dt*this.worldScale,this.traffic.level.perKmLane);
+    if (this.city) {
+      // Include the tick on which trackPath handed off the approach.
+      this.city.time += dt*this.worldScale;
+      this.city.traffic.step(dt*this.worldScale,this.city.time,this.traffic.cars,p.x,p.z,this.traffic.level.perKmLane,
+        true,this.departure ? p : undefined,this.outing?.route);
+    }
+  }
+
   private simulate(dt: number) {
     const p = this.phys;
-    if (this.outing?.finished) return;
     this.steps++;
-    if (this.venueState) { this.car.snapshot(p); return; }        // parked at a venue (or on foot): the car stays put
+    if (this.venueState) {
+      // Park fixes only our car. Signals, cars and adjoining streets keep their own clock.
+      this.stepStreets(dt);
+      this.car.snapshot(p);
+      return;
+    }
     const c = this.input.c;
     p.grip = this.env.grip * this.gripBoost * this.carGrip;
     this.hyper.step(dt, p, c, !this.attract && !this.over);       // writes p.ext (thrust, fan suction); zero for every other car
     // Finer pedal travel around town. Full gas still reaches the car's own tune.
     const controls = this.city && c.throttle > 0 && c.throttle < 1 ? { ...c, throttle:c.throttle**1.45 } : c;
-    const assist = this.streetChase?.brake(this.path, p.s, p.vx, dt) ?? 0;
+    const stopAssist = this.streetChase?.brake(this.path, p.s, p.vx, dt) ?? 0;
+    // A short ramp at high speed may reach the seam before the next
+    // streaming tick. Ease the pedals only while its preview is pending.
+    const pending = this.approach ?? this.departure;
+    let assist = stopAssist;
+    if (pending && !pending.visible && p.vx>18) {
+      const safe = Math.sqrt(18*18 + 6*Math.max(0,pending.station-p.s));
+      assist = Math.max(assist,clamp((p.vx-safe)/15,0,.6));
+    }
     if (assist) p.hold = true; // assisted braking must never engage reverse
     p.step(dt, this.over ? { ...c, throttle: 0, brake: 0.3 } : assist ? { ...controls, throttle: 0, brake: Math.max(c.brake, assist) } : controls, this.path, this.city?.graph ?? this.net);
     if (assist) {
       p.hold = false;
-      if (!this.over && !p.airborne) p.vx = Math.min(p.vx, this.streetChase!.stopSpeed);
+      if (stopAssist && !this.over && !p.airborne) p.vx = Math.min(p.vx, this.streetChase!.stopSpeed);
     }
     if (p.airborne) { this.hopLog.apex = Math.max(this.hopLog.apex, p.altitude); this.hopLog.air += dt; }
     if (this.city) {
@@ -3422,7 +3529,10 @@ export class Game {
       }
       if (this.ghostRun && !this.ghostRun.step(this.path, p.s, p.d, this.autoDrive, this.ev.toast)) this.stopMile();
       // A routed visit follows the same continuous approach as Free Drive.
-      const district = this.venueAllowed && (!this.routeTarget || this.routeVenue) && ANAHEIM_EXITS[this.path.id];
+      const district = this.venueAllowed && ANAHEIM_EXITS[this.path.id];
+      // Also service a short spur entered between two rendered frames.
+      if (district && !p.airborne && p.vx>0.5 && !this.approach?.visible &&
+          Math.min(district[2],this.path.end)-30-p.s<12) this.stream(1);
       if (!p.airborne && p.s > (district ? Math.min(district[2], this.path.end) : this.path.end) - 30 && p.vx > 0.5) {
         if (district) this.enterCity({ x:p.x,z:p.z,h:p.psi },this.path.id);
         else if (!this.path.next && !freewayReturn(this.net,this.path)) { this.rejoin(); this.route = []; this.followRoute(this.path, this.phys.s); }
@@ -3459,14 +3569,7 @@ export class Game {
     if (!p.airborne && this.focusOnLand) { this.focusOnLand = false; this.tryAbility(); }
     if (this.poseT > 0) { this.poseT -= dt; if (this.poseT <= 0) this.car.setPose(null); }
     this.ghostOutStep(dt);
-    if (this.departure?.visible) this.departure.step(dt*this.worldScale,this.traffic.level.perKmLane);
-    if (this.approach?.visible) this.approach.step(dt*this.worldScale,this.traffic.level.perKmLane);
-    if (this.city) {
-      // Include the tick on which trackPath handed off the approach.
-      this.city.time += dt*this.worldScale;
-      this.city.traffic.step(dt*this.worldScale,this.city.time,this.traffic.cars,p.x,p.z,this.traffic.level.perKmLane,
-        true,this.departure ? p : undefined,this.outing?.route);
-    }
+    this.stepStreets(dt);
     const passes = this.passEvents;
     if (this.city) passes.length = 0;
     else this.traffic.step(dt * this.worldScale, view, this.time, passes);
@@ -3541,10 +3644,17 @@ export class Game {
       const v = Math.max(0, view.v);
       const pin = this.pin;                                       // one object reused every step: nothing allocated on the drive path
       pin.mps = v; pin.paid = this.earnCap > 0 ? Math.min(v, this.earnCap) : undefined; pin.driving = playing; pin.auto = this.autoDrive; pin.wrongWay = this.wrongWay; pin.controls = c; pin.tier = this.trafficTier;
-      if (!(IOS_APP ? adHooks.run.continued : false)) this.progress.tick(dt, pin);
+      if (!(IOS_APP ? adHooks.run.continued : false)) {
+        const s = this.progress.s, before = s.miles;
+        this.progress.tick(dt, pin);
+        if (playing) this.rewardsDrive.drive(s, before, this.wrongWay);
+      }
     }
     if (playing && this.streetChase) {
-      if (!this.over && this.distance >= this.streetChase.route.metres) this.endRun('Escaped in Anaheim');
+      if (!this.over && this.distance >= this.streetChase.route.metres) {
+        if (this.manualPlay) played('escape');
+        this.endRun('Escaped in Anaheim');
+      }
       return;
     }
     if (playing && this.outing) {
@@ -3567,9 +3677,10 @@ export class Game {
         this.score += fwd * 0.1 * band * (1 + Math.min(this.streak, 60) / 30);
       }
       if (this.mode === 'free') {
+        const hadErrand = !!this.errand;
         this.errandTick(dt);
         const clean = this.highlights.cruise(fwd, this.collisions, this.wrongWay);
-        if (clean && !this.errand) this.ev.toast(clean === 1 ? 'One clean mile' : `${clean} clean miles`, 'good');
+        if (clean && !hadErrand) this.ev.toast(clean === 1 ? 'One clean mile' : `${clean} clean miles`, 'good');
       }
     }
   }
@@ -3580,13 +3691,19 @@ export class Game {
     this.traffic.cop = { close: 10 + 3 * h, top: 62 + 8 * h, ramEvery: Math.max(4, 14 - 2 * h) };
   }
   private get pursuitPace() { return this.streetChase ? 4 + this.pur.heat : PACE_MPH[this.pur.heat]; }
+  private get manualPlay() {
+    return !this.deviceRun && !this.attract && !this.paused && !this.autoDrive && !this.wrongWay &&
+      !(IOS_APP && adHooks.run.continued) && this.progress.recentDriverInput;
+  }
   private pursuitTick(dt: number, view: PlayerView) {
     const P = this.pur, p = this.phys, street = this.streetChase;
     P.t += dt;
     const h = Math.min(5, HEAT_START[this.runDiff ?? 'medium'] + Math.floor(P.t / HEAT_STEP));
     // Founders' Road's chase (progress.ts): your own driving only, never Auto-drive or a run an ad continued
     if (!this.autoDrive && !this.attract && !(IOS_APP ? adHooks.run.continued : false)) this.progress.chase(P.t, Math.max(P.heat, h));
-    if (h > P.heat) { P.heat = h; this.copTune(); this.ev.toast(street ? `Heat ${h} · Keep moving above ${this.pursuitPace} mph` : `Heat ${h}: ${HEAT_LINE[h]}`, 'bad'); this.audio.thump(4); }
+    if (h > P.heat) {
+      if (this.manualPlay && view.v > 0) played('heat');
+      P.heat = h; this.copTune(); this.ev.toast(street ? `Heat ${h} · Keep moving above ${this.pursuitPace} mph` : `Heat ${h}: ${HEAT_LINE[h]}`, 'bad'); this.audio.thump(4); }
     const cops = this.traffic.cops;
     P.spawnT -= dt;
     // From the second wave, one new unit can form a rolling roadblock. If the stretch isn't suitable, send
@@ -3612,6 +3729,7 @@ export class Game {
     if (this.highlights.evade(dt, P.near, !this.wrongWay && view.v > 10)) {
       // A short breather before reinforcements. Existing units still drive normally.
       P.spawnT = Math.max(P.spawnT, 6);
+      if (this.manualPlay) played('escape');
       this.ev.toast('Lost the tail', 'good');
     }
     // the nearest unit on your tail (behind you on your road, within 150 m): it opens the rear view (renderRearView)
@@ -3658,14 +3776,26 @@ export class Game {
     const want = j.exit.toLowerCase();
     const sign = this.net.signs.filter((g) => g.path === m && g.s > s0 + 200 && g.text.join(' / ').toLowerCase().includes(want)).sort((a, b) => a.s - b.s)[0];
     if (!sign) { this.ev.toast(`No ${j.exit} exit ahead on ${m.label}`, 'bad'); return; }
-    this.errand = { job: j, sign, t: j.seconds, done: false };
+    this.errand = { job: j, sign, t: j.seconds };
     this.ev.toast(`Errand: ${j.what}. Take the ${j.exit} exit · ${fmtClock(j.seconds)}`, 'info');
   }
   private errandTick(dt: number) {
-    const e = this.errand; if (!e || e.done) return;
+    const e = this.errand;
+    if (!e || this.attract || this.over || this.mode !== 'free') return;
     e.t -= dt;
-    if (this.path === e.sign.ramp) { e.done = true; this.ev.toast(`Delivered with ${fmtClock(e.t)} to spare`, 'good'); this.endRun('Delivered'); return; }
-    if (e.t <= 0) { this.errand = null; this.ev.toast('Too late: the errand is off. Keep driving, or try it again from the phone.', 'bad'); }
+    if (e.t <= 0) {
+      this.errand = null;
+      this.ev.toast('Too late. The errand is off. Keep driving, or try it again from the phone.', 'bad');
+    } else if (this.path === e.sign.ramp) {
+      this.errand = null;
+      if (IOS_APP && adHooks.run.continued) return;
+      const msg=settleErrand(this.profile.p,this.profile.level,e.job.key);
+      if (!msg) return;
+      const level=this.profile.reward(msg.xp ?? 0,msg.credits ?? 0);
+      const who=characterById(msg.from)?.name ?? msg.from;
+      this.ev.toast(`Delivered for ${who} · +${(msg.credits ?? 0).toLocaleString()} cash · ${fmtClock(e.t)} to spare`, 'good');
+      if (level) this.ev.toast(`Level ${level}`, 'good');
+    }
   }
 
   // story jobs (the phone's Messages): what this run met is paid now, and the results screen lists it
@@ -3701,15 +3831,16 @@ export class Game {
     const unranked = cont || !!streetGoal;
     const best = loadBest(this.mode), newBest = !unranked && score > best;
     if (newBest) saveBest(this.mode, score);
-    const run: Run = { mode: this.mode, score, distance: Math.round(this.distance), top: Math.round(this.top * MPH), streak: Math.round(this.bestStreak * 10) / 10, nearMisses: this.nearMisses, overtakes: this.overtakes, collisions: this.collisions, when: Date.now(), road: this.runRoad };
+    const run: Run = { mode: this.mode, model: this.driving, wrap: ultraSlot('paint'), score, distance: Math.round(this.distance), top: Math.round(this.top * MPH), streak: Math.round(this.bestStreak * 10) / 10, nearMisses: this.nearMisses, overtakes: this.overtakes, collisions: this.collisions, when: Date.now(), road: this.runRoad };
     const rc = this.runCar(); if (rc.tune) { run.tune = rc.tune; run.car = carById(rc.car).name; }   // a two-tune car's runs carry their tune and its name (the board marks Unleashed)
     const board = unranked ? { mode: this.mode, runs: savedBoard(this.mode), rank: 0 } : recordRun(run);
     const bests: RunBests = unranked ? { kind: this.bests.diff ? 'minute' : 'drift', diff: this.bests.diff, board: this.bests.board, value: 0, counted: false, why: streetGoal ? 'Unranked Anaheim challenge' : 'Continued with an ad, so this run is not on the leaderboard and counts for no best.', placed: null } : this.finishScores();
     if (unranked) this.bests.banked = true;
-    const jobs = unranked ? undefined : this.settleJobs({ mode: this.mode, score, distance: this.distance, top: this.top, road: run.road, errands: this.errand?.done ? [this.errand.job.key] : [] });
+    const jobs = unranked ? undefined : this.settleJobs({ mode: this.mode, score, distance: this.distance, top: this.top, road: run.road });
     this.errand = null;
     this.progress.save();
     const pd = this.progress.runDelta(), fnd = this.progress.founders();
+    if (!cont && !this.deviceRun && !this.attract && this.mode === 'free') this.rewardsDrive.finish(pd.miles, this.collisions);
     const hi = this.highlights;
     const highlights = this.pur.on
       ? { pursuit: { heat: this.pur.heat, time: this.pur.t, goals: hi.goals, combo: hi.combo, evaded: hi.evaded, goal: hi.next() } }
@@ -3780,23 +3911,23 @@ export class Game {
     b.banked = true;
     if (b.diff) {
       const v = round1(b.minute.best);
-      if (!b.eased && v > 0) recordBest(b.board, b.diff, { v, when: Date.now(), car: this.driving, road: this.runRoad, run: this.mode });
+      if (!b.eased && v > 0) recordBest(b.board, b.diff, { v, when: Date.now(), car: this.driving, wrap: ultraSlot('paint'), road: this.runRoad, run: this.mode });
     } else if (this.mode === 'free') {
       b.drift.finish();
       const v = Math.round(b.drift.best);
-      if (v > 0) recordDrift(b.board, { v, when: Date.now(), car: this.driving, road: this.runRoad, run: 'free' });
+      if (v > 0) recordDrift(b.board, { v, when: Date.now(), car: this.driving, wrap: ultraSlot('paint'), road: this.runRoad, run: 'free' });
     }
   }
   private finishScores(): RunBests {
     const b = this.bests; b.drift.finish();
     if (!b.diff) {
-      const value = Math.round(b.drift.best), placed = value > 0 && !b.banked ? recordDrift(b.board, { v: value, when: Date.now(), car: this.driving, road: this.runRoad, run: 'free' }) : null;
+      const value = Math.round(b.drift.best), placed = value > 0 && !b.banked ? recordDrift(b.board, { v: value, when: Date.now(), car: this.driving, wrap: ultraSlot('paint'), road: this.runRoad, run: 'free' }) : null;
       b.banked = true;
       return { kind: 'drift', diff: null, board: b.board, value, counted: true, why: '', placed };
     }
     const value = round1(b.minute.best), counted = !b.eased;
     b.banked = true;
-    const placed = counted && value > 0 ? recordBest(b.board, b.diff, { v: value, when: Date.now(), car: this.driving, road: this.runRoad, run: this.mode }) : null;
+    const placed = counted && value > 0 ? recordBest(b.board, b.diff, { v: value, when: Date.now(), car: this.driving, wrap: ultraSlot('paint'), road: this.runRoad, run: this.mode }) : null;
     return { kind: 'minute', diff: b.diff, board: b.board, value, counted, why: counted ? '' : 'Adaptive quality eased the traffic to hold your frame rate, so this run does not count.', placed };
   }
 
@@ -4399,11 +4530,11 @@ export class Game {
       view: this.input.c.lookBack && !this.attract ? 'back' : this.view3(), liveCluster: this.car.clusterInView,
       brake: this.input.c.brake, clock: this.env.clockText(), tempNote: 'simulated',
       autoOffer: this.autoDriveOffered, autoOn: this.autoDrive, lanes: this.laneHint(turn, nextDist),
-      venuePrompt: !this.venueState && !this.routeVenue && this.venueAllowed ? this.localVenue()?.venue.name ?? '' : '',
+      venuePrompt: !this.venueState && !this.routeVenue && this.venueAllowed && this.parkSlow() ? this.localVenue()?.venue.name ?? '' : '',
       streetPrompt: this.streetPrompt(),
       parked: this.venueState?.phase === 'parked' ? this.venueState.vr.venue.name : '',
-      parkedNote: this.venueState?.phase === 'parked' ? this.city ? 'Parked in Anaheim · Drive on to return to the street' : `Drove ${this.venueState.vr.exit.street} to ${this.venueState.vr.venue.name} · automatic parking from the exit` : '',
-      errand: this.errand && !this.errand.done ? { exit: this.errand.job.exit, left: Math.max(0, this.errand.t), dist: this.path === this.errand.sign.path ? Math.max(0, this.errand.sign.s - p.s) : -1 } : null,
+      parkedNote: this.venueState?.phase === 'parked' ? 'Parked in Anaheim · Drive on to return to the street' : '',
+      errand: this.errand ? { exit: this.errand.job.exit, left: Math.max(0, this.errand.t), dist: this.path === this.errand.sign.path ? Math.max(0, this.errand.sign.s - p.s) : -1 } : null,
       tune: hasRaceTune(this.driving) && !this.attract ? (this.mode === 'free' ? 'Unleashed' : 'Race tune') : '',
       thrustLive: this.hyper.live && !this.over, tank: this.hyper.tank, groundLock: this.hyper.fan > 0.3,
       hop: this.hopState(),
@@ -4504,7 +4635,7 @@ export class Game {
       case 'carUnlock': this.profile.setEarnedCars(this.progress.earnedCars()); this.say(`Unlocked: ${carById(e.car).name} · ${CAR_MILES[e.car]} miles driven`); break;
       case 'hypercar': this.profile.setEarnedCars(this.progress.earnedCars()); this.say("OC Hypercar unlocked: 400 miles and a 4:00 Heat 5 chase. It's yours for good"); break;
       case 'goal': this.say(`Goal done: ${e.text} · +${e.goal.cash} cash`); break;
-      case 'allthree': this.say(`All three goals done · +${e.cash} cash`); break;
+      case 'allthree': dailyComplete(); this.say(`All three goals done · +${e.cash} cash`); break;
       case 'weekly': this.say(`Weekly challenge done: ${e.text} · +${e.weekly.cash} cash`); break;
       case 'streak': this.say(`${e.count}-day streak${e.saver ? " (this week's free saver used)" : ''}${e.cash ? ` · +${e.cash} cash` : ''}`); break;
       case 'stamp': this.footMsg?.(`Passport stamp: ${e.label}`); break;
@@ -4548,47 +4679,59 @@ export class Game {
   /** where you are: null driving; else the venue, the ramp you came by and parked, getting out, on foot or driving off */
   venue() { const v = this.venueState; return v ? { id: v.vr.venue.id, name: v.vr.venue.name, phase: v.phase, ramp: v.vr.path.id, street: v.vr.exit.street, from: v.vr.exit.from } : null; }
   get venues() { return VENUES.map((v) => v.name); }
-  /** park at the venue whose ramp you're on (the trigger, or a tap on the prompt) */
+  /** Only the local lot can offer Park. An exit is still a live road. */
   private localVenue() {
-    if (!this.city) return this.vramps().get(this.path);
+    if (!this.city) return undefined;
     const p = this.phys;
-    const ramp = Math.hypot(p.x+5140,p.z+8340) < 48 ? 1142 : Math.hypot(p.x+6621,p.z+9343) < 65 ? 124 : null;
+    // The radius also touches Dupont and Anaheim Way. Only offer Park on
+    // the two actual aisles and the marked curb on the cantina frontage.
+    const road = this.path.label;
+    const ramp = road === LOT57_ROAD && Math.hypot(p.x+5140,p.z+8340) < 48 ? 1142 :
+      (road === BAR_ROAD || road === 'South Claudina Way') && Math.hypot(p.x+6621,p.z+9343) < 65 ? 124 : null;
     return ramp ? this.vramps().get(this.net.paths[ramp]) : undefined;
   }
+  // Park needs a near stop. phys.park() zeroes the car in one tick, so a Park tap at 40 mph used to stop it dead
+  // (review 2026-12-16). The prompt shows once the car is down to a walking pace; a direct link starts stationary.
+  private parkSlow() { return Math.abs(this.phys.vx) < PARK_SPEED; }
   arriveVenue(vr = this.localVenue()) {
-    if (!vr || this.venueState || !this.venueAllowed || this.paused) return false;
+    if (!vr || this.localVenue()?.venue !== vr.venue || this.venueState || !this.venueAllowed || this.paused || !this.parkSlow()) return false;
     const auto = this.autoDrive;
+    this.rewardsDrive.park(!!this.city && this.manualPlay);
     this.venueState = { vr, phase: 'parked' };
     this.setRoute(null);
     this.input.clear();
-    this.placeCar(this.path, clamp(this.phys.s, 2, this.path.len - 2), 0, 0, !!this.city);
-    // (Auto-drive hands back on arrival as at any destination, in the same toast)
-    const text = this.city ? 'Parked in Anaheim' : `Drove ${vr.exit.street} to ${vr.venue.name} · automatic parking from the exit` + (auto ? '. Auto-drive off: you have control' : '');
-    this.lastVenueToast = text;
-    // (the parked panel states "Drove <road> to <venue> · automatic parking from the exit" itself and keeps it up, so a toast of the
-    // same words would stack over the membership panel: only the hand-back, which the panel doesn't say, is a toast)
-    if (this.city) {
-      if (auto) this.ev.toast('Auto-drive off: you have control', 'info');
-      const vs = this.venueState; setTimeout(() => { if (this.venueState === vs) this.stageVenue(vs); }, 400);
-    } else if (!this.handoff) void fade(true).then(() => new Promise((r) => setTimeout(r, 240))).then(() => { if (auto) this.ev.toast('Auto-drive off: you have control', 'info'); return fade(false, 420); });
+    this.stopMile();
+    this.bests.minute.broken();
+    this.apPush = 0;
+    this.phys.park();
+    this.car.snapshot(this.phys);
+    this.lastVenueToast = 'Parked in Anaheim';
+    if (auto) this.ev.toast('Auto-drive off: you have control', 'info');
+    const vs = this.venueState;
+    setTimeout(() => { if (this.venueState === vs) this.stageVenue(vs); }, 400);
     return true;
   }
   lastVenueToast = '';
-  /** (owner, 2026-12-07: "give me a link to directly go to Vega and vinnies") from the menu straight to a venue's
-   *  door: a Free Drive start, the car parked at the foot of its ramp, then out of the car as Get out does (the
-   *  membership rule is Get out's own). The page's address (?venue=stoppage) or a build made for it asks (App.tsx). */
+  /** Only a link or an explicit direct start may land here. Reuse the mapped
+   * parking aisle and the live street world for the whole return trip. */
   async jumpToVenue(id: string, handoff?: { from: number; shown: () => void }): Promise<boolean> {
-    const vr = [...this.vramps().values()].find((v) => v.venue.id === id && Number.isFinite(v.sTerm));
-    if (!vr) return false;
-    await this.start('free', STARTS[0].label, null, { explicitStart: true });
-    this.placeCar(vr.path, clamp(vr.sTerm - 3, 2, vr.path.len - 2), 0, 0);
-    // a title screen in front (the V&V link's, App.tsx VenueTitle): no black fades (the park's or the door's), and the
-    // venue's loading bar carries on from the title's
+    const venue = VENUES.find(v => v.id === id);
+    const start = venue && CITY_STARTS.find(s => s.label === 'Anaheim: ' + venue.name);
+    if (!start) return false;
+    await this.start('free', start.label, null, { explicitStart: true });
     this.handoff = handoff ?? null;
-    try { return this.arriveVenue(vr) && await this.getOut(); } finally { this.handoff = null; }
+    try {
+      if (this.localVenue()?.venue.id !== id || !this.arriveVenue()) return false;
+      // A direct link can park before the first city frame. The menu's
+      // camera is still on the freeway. Resolve the actual seat now so
+      // CabinStep returns to this car, even when warm-up drew no frames.
+      this.cam = 'cockpit'; this.camBlend = 1; this.input.freeLook = false;
+      this.car.update(0, 1, this.phys, false, this.time, this.path);
+      this.updateCamera(1);
+      this.stageVenue(this.venueState!);
+      return await this.getOut();
+    } finally { this.handoff = null; }
   }
-  /** the title screen in front while jumpToVenue runs: where the venue's bar starts, and told once the venue's own
-   *  loading screen is in the page (so it can go without a frame of the game between) */
   private handoff: { from: number; shown: () => void } | null = null;
   // the car's paint as it is drawn (a store paint if one is on), for your car in the venue's lot
   private paintNow() { const c = carById(this.driving); return equippedPaint(c.id)?.hex ?? paintFor(c, this.settings.paints); }
@@ -4684,6 +4827,7 @@ export class Game {
       if (!current()) return;
       if (app) app.style.display = 'none';
       this.foot?.present();
+      this.handoff?.shown();
     }, () => {
       if (!current() || this.crossing !== cross) return;
       this.leaveFoot(true);
@@ -4708,7 +4852,22 @@ export class Game {
       lotArrival: this.city?.lotArrival(vid, this.phys),
       weather: this.env.currentWeather(),
       loadFrom: this.handoff?.from,
+      keep: this.driveListeners(),
     });
+  }
+  // The driving renderer's own 'dispose' listeners, read off your car (drawn
+  // all the way here; three keeps one such listener per renderer). The page
+  // draws the same car materials, and its release leaves these on, so the
+  // drive keeps those programs linked for the way back (embed.ts disposeTree).
+  private driveListeners() {
+    const keep = new Set<unknown>();
+    this.car.root.traverse((o) => {
+      const m = (o as THREE.Mesh).material;
+      for (const mt of m ? (Array.isArray(m) ? m : [m]) : []) {
+        for (const f of (mt as unknown as { _listeners?: Record<string, unknown[]> })._listeners?.dispose ?? []) keep.add(f);
+      }
+    });
+    return keep;
   }
   /** build the walk ahead, behind the parked car (Anaheim's step only; a members-only door you can't open is skipped) */
   private stageVenue(vs: NonNullable<Game['venueState']>) {
@@ -4730,7 +4889,7 @@ export class Game {
   }
   async getOut(): Promise<boolean> {
     const vs = this.venueState;
-    if (!vs || vs.phase !== 'parked' || this.paused) return false;
+    if (!vs || !this.city || vs.phase !== 'parked' || this.paused) return false;
     // Vega & Vinnie's asks a one-time cash membership (owner mode skips it; the first visit is a free guest pass); the
     // HUD's Join button buys it
     const vid = vs.vr.venue.id, guest = !this.settings.owner && this.progress.guestPass(vid);
@@ -4742,22 +4901,15 @@ export class Game {
     if (guest) { const m = MEMBERSHIPS[vid]; this.ev.toast(`Guest pass: your first visit to ${m.name} is on the house. After tonight, entry is ${m.price.toLocaleString()} cash, once`, 'info'); }
     vs.phase = 'leaving'; this.navNow();
     this.audio.thump(3);                                          // the door
-    const app = this.host.parentElement;
     const current = () => this.venueState === vs;
     // a walk built ahead while parked (stageVenue) takes the seat as it is now; else build it here, as before
     const st = this.staged && this.staged.vs === vs ? this.staged : null; this.staged = null;
-    const cross: CabinStep | undefined = st?.cross ?? (this.city ? this.makeCross(vs) : undefined);
-    if (cross) { cross.rebase(this.camera, this.car.root); cross.held = false; }
-    this.crossing = cross ?? null;
+    const cross = st?.cross ?? this.makeCross(vs);
+    cross.rebase(this.camera, this.car.root);
+    cross.held = false;
+    this.crossing = cross;
     const handoff = this.handoff;
-    if (!cross) {
-      if (!handoff) await fade(true);
-      if (!current()) return false;
-      this.hold(true);
-      if (app && !handoff) app.style.display = 'none';          // (a title screen in the app stays up until the venue's is in)
-    } else {
-      this.input.detach(); this.input.clear(); this.input.takeActions();
-    }
+    this.input.detach(); this.input.clear(); this.input.takeActions();
     const host = st?.host ?? this.footHostFor();
     this.footHost = host;
     this.ev.foot?.(true);
@@ -4767,14 +4919,9 @@ export class Game {
         mounted.dispose(); void mounted.ready.catch(() => {}); return false;
       }
       this.foot = mounted;
-      if (handoff) { handoff.shown(); if (!cross && app) app.style.display = 'none'; }
-      if (!cross && !handoff) void fade(false, 300);
       await mounted.ready;
       if (!current()) return false;
-      if (cross) {
-        await cross.entered;
-        if (!current()) return false;
-      }
+      await cross.entered;
       if (this.venueState === vs) { vs.phase = 'foot'; this.startFootPoll(vs.vr.venue.id); }
       return true;
     } catch (e) {
@@ -4784,7 +4931,6 @@ export class Game {
       this.navNow();
       handoff?.shown();
       this.ev.toast(`Couldn't open ${vs.vr.venue.name}: ${String((e as Error)?.message ?? e).slice(0, 120)}`, 'bad');
-      if (!cross && !handoff) await fade(false);
       return false;
     }
   }
@@ -4806,10 +4952,11 @@ export class Game {
   // sit, order or talk and whether it is paused; the game turns that into stamps, active time, Road Points and (at Vega &
   // Vinnie's, for members) marketer cash. Standing still for 30 s counts as idle; sitting or talking counts for up to 10 min.
   private footPoll = 0; private footCard: VenueCard | null = null;
-  private startFootPoll(id: string) {
+  private startFootPoll(id: VenueId) {
     this.stopFootPoll();
     const pv = passportVenue(id), host = this.footHost; if (!pv || !host) return;
     const pr = this.progress; pr.venueEnter(id);
+    if (!this.deviceRun && !this.attract) played(id);
     const card = this.footCard = mountVenueCard(host, id, pr);
     this.footMsg = (t) => card.say(t);
     let last = performance.now(), clock = 0, lastAct = 0, holdFrom = -1e9, px = NaN, pz = NaN, spot = '', sat = false, talked = false, orders = 0;
@@ -4843,60 +4990,29 @@ export class Game {
     this.footCard?.dispose(); this.footCard = null;
     this.profile.setEarnedCars(this.progress.earnedCars()); this.progress.save(); this.profile.save();
   }
-  /** the on-ramp nearest where the exit met the street, preferring one back onto the freeway you left by */
-  private onRampNear(exit: VenueExit): Path | null {
-    let best: Path | null = null, bs = Infinity;
-    for (const q of this.net.paths) {
-      if (q.main || q.prev || q.inc.length) continue;
-      const d = Math.hypot(q.xs[0] - exit.x, q.zs[0] - exit.z);
-      if (d > 1500) continue;
-      const lead = this.net.leadsTo(q);
-      if (!lead) continue;
-      const sc = d + (lead === exit.from ? 0 : 350);
-      if (sc < bs) { bs = sc; best = q; }
-    }
-    return best;
-  }
-  /** Resume locally at the parked pose. An automatic freeway trip returns via its nearest on-ramp. */
+  /** Return to the same parked seat. The world stays mounted throughout. */
   async drive(): Promise<boolean> {
     const vs = this.venueState;
-    if (!vs || (vs.phase !== 'foot' && vs.phase !== 'parked')) return false;
-    const fromFoot = vs.phase === 'foot';
-    if (!fromFoot) this.dropStaged();
-    vs.phase = 'returning'; this.navNow();
-    if (this.city) {
-      // Resume the exact view that was parked, including a free-look or exterior camera.
-      if (fromFoot) {
-        const cross = this.crossing;
-        if (cross) {
-          this.stopFootPoll();
-          await cross.returnToSeat();
-          if (this.venueState !== vs) return false;
-          this.crossing = null;
-          this.ev.foot?.(false);
-        } else {
-          this.leaveFoot(); this.hold(false);
-        }
-      }
+    if (!vs || !this.city || (vs.phase !== 'foot' && vs.phase !== 'parked')) return false;
+    const fromFoot = vs.phase === 'foot', cross = this.crossing;
+    if (fromFoot && !cross) {
+      // (unreachable today: every walk has a crossing) Never leave Drive doing nothing. Take the walking page down and
+      // sit in the same bay, the drive held still behind it, with no fade (review 2026-12-16).
+      this.leaveFoot(); this.hold(false);
       this.venueState = null;
       this.audio.start(); this.navNow(); return true;
     }
-    await fade(true);
-    if (fromFoot) this.leaveFoot();
-    const ramp = this.onRampNear(vs.vr.exit);
-    if (ramp) this.placeCar(ramp, 4, 0, 0);
-    else { const m = this.lastMain ?? this.net.mains[0], pr = m.project(vs.vr.exit.x, vs.vr.exit.z, 0); this.placeCar(m, clamp(pr.s, 5, m.len - 5), 1, 0); }
+    if (!fromFoot) this.dropStaged();
+    vs.phase = 'returning'; this.navNow();
+    if (fromFoot && cross) {
+      this.stopFootPoll();
+      await cross.returnToSeat();
+      if (this.venueState !== vs) return false;
+      this.crossing = null;
+      this.ev.foot?.(false);
+    }
     this.venueState = null;
-    this.cam = 'cockpit'; this.camBlend = 1; this.input.freeLook = false;
-    const p = this.phys;
-    for (let i = 0; i < 300 && this.roads.update(p.x, p.z, Math.sin(p.psi), Math.cos(p.psi), 6) + this.terrain.update(p.x, p.z, 3) > 0; i++) { /* build what's in view */ }
-    this.traffic.fill(this.view());
-    if (fromFoot) this.hold(false);
-    this.audio.start();
-    this.navNow();
-    this.ev.toast(ramp ? `On the ramp to ${this.net.leadsTo(ramp)}` : `Back on ${this.path.label}`, 'info');
-    await fade(false, 420);
-    return true;
+    this.audio.start(); this.navNow(); return true;
   }
 
   // testing aids: run the simulation ahead with fixed controls (or the autopilot), without waiting for frames
@@ -4926,8 +5042,10 @@ export class Game {
     removeEventListener('pointerdown', this.menuTouch, true); removeEventListener('keydown', this.menuTouch, true); this.menuMusic.stop();
     this.leaveVenue(); this.progress.save();
     cancelAnimationFrame(this.raf);
+    this.offWardrobe();
     this.offStore();
     removeEventListener('resize', this.onResize);
+    this.offFinish();
     this.resizeObs?.disconnect();
     document.removeEventListener('visibilitychange', this.onVisibility);
     this.input.detach();
@@ -4937,6 +5055,7 @@ export class Game {
     this.restorers.clear();
     this.style?.detach(); this.style = null;
     this.shadows?.dispose();
+    this.offBodywork(); this.car.releaseBodywork();
     this.reflected?.dispose();
     this.renderer.dispose();
   }

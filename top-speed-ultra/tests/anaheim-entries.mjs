@@ -15,6 +15,8 @@ try {
       const r = g.net.paths[id], s = Math.min(r.end,end)-30;
       g.placeCar(r,s,0,22);
       const p = g.phys, a = {x:p.x,y:p.y,z:p.z,h:p.psi,v:p.vx};
+      g.stream(100);
+      if (!g.approach?.visible) throw Error('Missing preview on '+id);
       g.enterCity(a,+id);
       const dxz = Math.hypot(p.x-a.x,p.z-a.z), dy = Math.abs(p.y-a.y), dv = Math.abs(p.vx-a.v);
       const yaw = Math.abs(Math.atan2(Math.sin(p.psi-a.h),Math.cos(p.psi-a.h)));
@@ -27,15 +29,11 @@ try {
   },exits);
   console.log(JSON.stringify({result,errors},null,2));
   assert.deepEqual(errors,[]);
-  assert.equal(result.length,24);
+  assert.equal(result.length,22);
+  for (const id of [339,1016]) assert(!(id in exits),'CA-22 must use its tested freeway return');
   for (const row of result) {
     assert.equal(row.count,25);
-    if (row.id==='339' || row.id==='1016') {
-      assert.equal(row.name,'The City Drive South');
-      assert(row.dxz>500);
-    } else {
-      assert.equal(row.dxz+row.dy+row.yaw+row.dv,0,'pose or speed reset on exit '+row.id);
-      assert(row.dyTick<0.01,'height step on exit '+row.id);
-    }
+    assert.equal(row.dxz+row.dy+row.yaw+row.dv,0,'pose or speed reset on exit '+row.id);
+    assert(row.dyTick<0.01,'height step on exit '+row.id);
   }
 } finally { await close(); }

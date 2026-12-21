@@ -5,7 +5,15 @@ import Capacitor
 final class OCGameController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
-        webView?.configuration.userContentController.addScriptMessageHandler(
+        guard let view = webView else { return }
+        let messages = view.configuration.userContentController
+        messages.addScriptMessageHandler(OCAppleSignIn(), contentWorld: .page, name: "ocAppleSignIn")
+        #if DEBUG
+        if #available(iOS 16.0, *) {
+            messages.addScriptMessageHandler(OCUltraStore(view), contentWorld: .page, name: "ocUltraStore")
+        }
+        #endif
+        messages.addScriptMessageHandler(
             OCFileShare(self), contentWorld: .page, name: "ocShare")
     }
 }

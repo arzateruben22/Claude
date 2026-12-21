@@ -215,6 +215,15 @@ export class CarPhysics {
     return base + clamp(beta + 0.14 - base, 0, cap - base) * smoothstep(0.04, 0.12, beta);
   }
 
+  /** Settle the drivetrain without moving the car or the camera. */
+  park() {
+    this.px=this.x; this.pz=this.z; this.ppsi=this.psi;
+    this.vx=this.vy=this.r=this.ax=this.ay=this.wF=this.wR=this.kF=this.kR=this.spin=0;
+    this.gear=1; this.rpm=SPEC.idle; this.shiftT=0;
+    this.drift.active=false; this.drift.time=this.drift.angle=this.driftLapse=0;
+    this.ext.fx=this.ext.fz=0;
+  }
+
   placeAt(road: Path, s: number, d: number, speed: number) {
     const p = road.at(s, d, this.at);
     this.x = this.px = p.x; this.z = this.pz = p.z; this.y = p.y; this.psi = this.ppsi = p.h; this.roadH = p.h; this.roadK = 0; this.line = 0;

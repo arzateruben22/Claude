@@ -6,7 +6,7 @@ import { build } from 'esbuild';
 const result = await build({
   stdin: { contents: "export {Game} from './src/game/Game.ts'; export * as T from 'three';", resolveDir: process.cwd() },
   format: 'esm', bundle: true, write: false, platform: 'node', define: { 'import.meta.env': '{}' },
-  loader: { '.webp': 'empty', '.m4a': 'empty', '.html': 'empty', '.css': 'empty' },
+  loader: { '.webp': 'empty', '.m4a': 'empty', '.html': 'empty', '.css': 'empty', '.glb': 'empty' },   // (the wardrobe's headwear, #50)
 });
 const { Game, T } = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].contents).toString('base64'));
 const disposed = [];

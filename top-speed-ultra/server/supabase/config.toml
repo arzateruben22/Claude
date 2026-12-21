@@ -4,8 +4,20 @@
 # If the CLI asks for a fuller file, run `npx supabase@latest init` here and copy these two blocks into it.
 project_id = "oc-ultra"
 
+# Hash-based card reads are public. Writes and board reads use Supabase Auth in the function.
+[functions.ultra-showcase]
+verify_jwt = false
+
 [functions.create-checkout]
 verify_jwt = false
 
 [functions.stripe-webhook]
+verify_jwt = false
+
+# App Store Server Notifications V2 carry an Apple signature, not a game JWT.
+[functions.apple-notifications]
+verify_jwt = false
+
+# Auth is checked against Supabase Auth inside the function.
+[functions.ultra-wallet]
 verify_jwt = false

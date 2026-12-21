@@ -7,7 +7,8 @@
 //   - a lost WebGL context (on a phone, usually memory),
 //   - a frame that comes out black through the post chain while the same view drawn straight to the screen isn't.
 // Any of them steps the page down one preset (Ultra to HD, HD to Low) and says so in a toast (main.ts does the step).
-// The frame test is cheap: every 1.5 s at HD or Ultra three one-pixel rows of the drawn frame are read back (a few KB);
+// The frame test is cheap: every 1.5 s at HD or Ultra three one-pixel rows of the drawn frame are read back (a few KB),
+// through a pixel buffer and a fence so the page never waits for the GPU (2026-12-20);
 // only if they're near black is the view drawn again without post to compare (one extra render, then the frame again).
 import * as THREE from 'three';
 
@@ -54,27 +55,82 @@ export class RenderGuard {
   /** soon after a preset is applied or the page starts: check the very next frames */
   soon() { this.nextAt = 0; }
 
-  /** near-black share of three one-pixel rows of what was just drawn (25%, 50% and 75% up the frame) */
-  private rows() {
-    const gl = this.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
-    if (this.rowBuf.length !== w * 4) this.rowBuf = new Uint8Array(w * 4);
+  /** near-black share of three one-pixel rows (25%, 50% and 75% up the frame), `w` pixels each, in `buf` */
+  private share(buf: Uint8Array, w: number) {
     let black = 0, n = 0;
-    for (const f of [0.25, 0.5, 0.75]) {
-      gl.readPixels(0, Math.floor(h * f), w, 1, gl.RGBA, gl.UNSIGNED_BYTE, this.rowBuf);
-      for (let i = 0; i < this.rowBuf.length; i += 4) { const y = 0.2126 * this.rowBuf[i] + 0.7152 * this.rowBuf[i + 1] + 0.0722 * this.rowBuf[i + 2]; if (y < 6) black++; n++; }
-    }
+    for (let i = 0; i < w * 12; i += 4) { const y = 0.2126 * buf[i] + 0.7152 * buf[i + 1] + 0.0722 * buf[i + 2]; if (y < 6) black++; n++; }
     return n ? black / n : 0;
   }
+  /** the three rows of what was just drawn, read at once: this waits for the GPU to finish the frame (the rare confirm,
+   *  and a context with no pixel buffers) */
+  private rows() {
+    const gl = this.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
+    if (this.rowBuf.length !== w * 12) this.rowBuf = new Uint8Array(w * 12);
+    const row = new Uint8Array(w * 4);
+    [0.25, 0.5, 0.75].forEach((f, k) => { gl.readPixels(0, Math.floor(h * f), w, 1, gl.RGBA, gl.UNSIGNED_BYTE, row); this.rowBuf.set(row, k * w * 4); });
+    return this.share(this.rowBuf, w);
+  }
+  // (2026-12-20) The routine check no longer waits for the GPU. readPixels into client memory blocks until the frame
+  // just drawn has finished: a whole frame of raster on the suite's software GPU (570 to 700 ms of one tick at Ultra,
+  // tests/_park-trace.mjs, the tick the walk's step out of the car ended on), and a stall of up to a frame on a phone
+  // every 1.5 s. The rows are now copied into a pixel buffer on the GPU's own time behind a fence; a later frame
+  // collects them once the fence has passed, without waiting. A black frame is caught a frame or two later than before.
+  private pbo: WebGLBuffer | null = null;
+  private fence: WebGLSync | null = null;
+  private fenceW = 0;
+  private gl2() { const gl = this.renderer.getContext() as WebGL2RenderingContext; return typeof gl.fenceSync === 'function' ? gl : null; }
+  /** start the copy of the three rows (WebGL2); false when it has to be read at once instead */
+  private begin() {
+    const gl = this.gl2(); if (!gl) return false;
+    const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
+    if (this.pbo && !gl.isBuffer(this.pbo)) this.pbo = null;   // (a restored context: the old buffer went with the lost one)
+    this.pbo ??= gl.createBuffer();
+    if (!this.pbo) return false;
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo);
+    gl.bufferData(gl.PIXEL_PACK_BUFFER, w * 12, gl.STREAM_READ);
+    [0.25, 0.5, 0.75].forEach((f, k) => gl.readPixels(0, Math.floor(h * f), w, 1, gl.RGBA, gl.UNSIGNED_BYTE, k * w * 4));
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    this.fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); this.fenceW = w;
+    gl.flush();
+    return !!this.fence;
+  }
+  /** the rows' near-black share once the GPU has copied them; -1 while it hasn't (or the read was lost) */
+  private collect() {
+    const gl = this.gl2(), fence = this.fence;
+    if (!gl || !fence) return -1;
+    if (gl.isContextLost()) { this.fence = null; this.pbo = null; return -1; }
+    const st = gl.clientWaitSync(fence, 0, 0);
+    if (st === gl.TIMEOUT_EXPIRED) return -1;
+    gl.deleteSync(fence); this.fence = null;
+    if (st === gl.WAIT_FAILED) return -1;
+    const w = this.fenceW;
+    if (this.rowBuf.length !== w * 12) this.rowBuf = new Uint8Array(w * 12);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo);
+    gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, this.rowBuf);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    return this.share(this.rowBuf, w);
+  }
+  /** is a read still on its way? (test hook) */
+  get reading() { return !!this.fence; }
 
   /** right after the frame is drawn (same task, before it's shown). `direct` draws the view straight to the screen with
-   *  no post chain; `redraw` draws the frame again as it should be. Returns true when the post chain made it black. */
+   *  no post chain; `redraw` draws the frame again as it should be. Returns true when the post chain made it black.
+   *  The rows of one frame are judged on a later one; only a near-black result draws and reads at once to confirm. */
   afterRender(now: number, direct: () => void, redraw: () => void, force = false) {
-    if (!this.post() || (!force && now < this.nextAt)) return false;
-    this.nextAt = now + 1500; this.log.checks++;
-    const r = this.renderer; r.setRenderTarget(null);
-    const a = this.rows(); this.log.lastRows = +a.toFixed(3);
+    if (!this.post()) return false;
+    let a = -1;
+    if (this.fence) { a = this.collect(); if (a < 0 && this.fence) return false; }   // (still copying: nothing new yet)
+    if (a < 0) {
+      if (!force && now < this.nextAt) return false;
+      this.nextAt = now + 1500; this.log.checks++;
+      const r = this.renderer; r.setRenderTarget(null);
+      if (this.begin()) return false;
+      a = this.rows();
+    }
+    this.log.lastRows = +a.toFixed(3);
     if (a < 0.9) return false;
     this.log.confirms++;
+    this.renderer.setRenderTarget(null);
     direct(); const b = this.rows(); this.log.lastDirect = +b.toFixed(3);
     redraw();
     if (b < 0.6) { this.flag('black'); return true; }

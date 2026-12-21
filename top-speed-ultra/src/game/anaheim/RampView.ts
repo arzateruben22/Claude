@@ -12,6 +12,13 @@ import { District } from './District';
 export class RampView {
   readonly city: District;
   readonly cars: TrafficCar[] = [];
+  // A preset change may shrink the freeway search window before the handoff.
+  // Keep the original drivers until this two-world view is released.
+  freewayReach = 0;
+  previewFreeway(cars: TrafficCar[], reach: number) {
+    this.freewayReach = reach;
+    this.cars.push(...cars);
+  }
   readonly anchor;
   private readonly toward = new THREE.Plane();
   private readonly back = new THREE.Plane();
@@ -157,7 +164,7 @@ export class RampView {
     this.cut(roads,this.back);
     this.cut(terrain,this.back);
     this.cut(this.city.group,this.toward);
-    scene.add(this.city.group);
+    if (this.city.group.parent !== scene) scene.add(this.city.group);
     renderer.localClippingEnabled = true;
     this.rebase();
   }
@@ -240,7 +247,9 @@ export class RampView {
     for (const c of streets) if (this.driverVisible(c,false) && (!eye || this.inFrame(c,eye,streets===active))) list.push(c);
     return list;
   }
-  release(renderer:THREE.WebGLRenderer) {
+  // A graphics change replaces road meshes, never the two traffic sets
+  // or the local graph. Undo the old cuts before clipping the new meshes.
+  unclip(renderer:THREE.WebGLRenderer) {
     this.restoreView();
     if (this.enabled) {
       // A Retro material created during the overlap inherits the plane
@@ -251,8 +260,14 @@ export class RampView {
       }
       for (const o of this.casters) o.castShadow=true;
       for (const o of this.hidden) o.visible=true;
+      this.materials.clear();
+      this.casters.length = this.hidden.length = 0;
       renderer.localClippingEnabled = this.wasClipping;
+      this.enabled = false;
     }
+  }
+  release(renderer:THREE.WebGLRenderer) {
+    this.unclip(renderer);
     if (this.outbound ? this.joined : !this.joined) this.city.dispose();
   }
 }

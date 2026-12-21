@@ -5,8 +5,13 @@
 // the wordmark and the Drive dock stay put, and only what the sheet shows changes, the old content fading out where it
 // stood while the new fades in. Opened from the pause screen, the same panels show as a card over the paused drive.
 
+import { CloudAccount } from '../ultra/Account';
 import { VenueTitle, HANDOFF } from './VenueTitle';
 import { useEffect, useLayoutEffect, useRef, useState, useCallback, lazy, Suspense } from 'react';
+import { Atelier } from '../ultra/CollectionStage';
+import { AURORA,isAppearance,type Design } from '../ultra/atelier';
+import { watchUltraPreview as watchStudio } from '../ultra/bridge';
+import { returnToRewards as leaveStudio } from '../ultra/returnRoute';
 import garageMap from './assets/loading-oc.webp';
 import { LoadingScreen } from './LoadingScreen';
 import type { CSSProperties, ReactNode, KeyboardEvent as ReactKeyboardEvent } from 'react';
@@ -27,6 +32,9 @@ import { bestOf, driftBest } from '../game/bests';
 import { board } from '../game/records';
 import { AVATARS, ACHIEVEMENTS, ROUTES_ALL, levelOf, xpFor, PROFILE_VERSION } from '../game/profile';
 import { SKINS } from '../game/drivers';
+import { watchUltraPreview } from '../ultra/bridge';
+import { returnToRewards } from '../ultra/returnRoute';
+import { isOutfit, type Outfit } from '../ultra/wardrobe/outfits';
 import { CastPicker, PORTRAITS } from './CastPicker';
 import { playableCharacter, packOffer, packTestOffered, packCarOwned } from '../game/castPack';
 import { isPackId } from '../onfoot/cast';
@@ -43,6 +51,8 @@ import { SHOW_COMING_SOON, IOS_APP } from '../platform';
 const appCar = (c: { id: string; pack?: string | null }, owned: string[]) => SHOW_COMING_SOON || !c.pack || owned.includes(c.id) || packOffer().onSale;
 import { Seg } from './controls';
 import { SettingsPanel } from './Settings';
+import { Showcase } from '../ultra/ShowcasePanel';
+import { cardToken, runLabel } from '../ultra/showcase';
 import { BestsRecords, BestsCard, fmtScore } from './BestsCard';
 import { storeReturnPending } from '../store/payments';
 import { equippedPaint, equipPaint } from '../store/locker';
@@ -50,6 +60,8 @@ import { has } from '../store/entitlements';
 import { FoundersCollection } from './Founders';
 import type { StageLook } from '../game/Game';
 import { OcLockup } from './Mark';
+import {ProfileMedal} from '../ultra/Rewards';
+import {returnToRewards as returnAfterPreview, forgetReward} from '../ultra/returnRoute';
 import { Ico } from './Icons';
 import { Homes } from './Homes';
 import { takeGpuRisk } from '../game/render/budget';
@@ -65,7 +77,7 @@ import { BAR_NAME } from '../onfoot/venues/sportsbar/brand';
 import { LOT57_NAME } from '../game/venue-names';
 
 type Screen = 'loading' | 'menu' | 'playing' | 'paused' | 'over' | 'foot';   // foot: walking a venue (its own page is up)
-type Panel = null | 'settings' | 'start' | 'activities' | 'nav' | 'board' | 'profile' | 'cast' | 'garage' | 'feedback' | 'store' | 'map' | 'homes' | 'goals';
+type Panel = null | 'showcase' | 'settings' | 'start' | 'activities' | 'nav' | 'board' | 'profile' | 'cast' | 'garage' | 'feedback' | 'store' | 'map' | 'homes' | 'goals';
 
 const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 // the owner's test build turns owner mode on at every load (settings.ts ownerTestBuild); the Settings row and the garage say so
@@ -145,6 +157,7 @@ const BENCH_URL = QUERY.get('bench') === '1';
 // straight to a venue's door at load: ?venue=stoppage (or lot57), or a build made with VITE_START_VENUE (Game.jumpToVenue)
 declare const __START_VENUE__: string;
 const START_VENUE = QUERY.get('venue') || (typeof __START_VENUE__ !== 'undefined' ? __START_VENUE__ : '');
+const DIRECT_LINK = !DEVICE_TEST && (START_VENUE === 'stoppage' || START_VENUE === 'lot57');
 const STILLS_MAX_MS = 6000;   // the loading screen waits at most this long for the menu's car pictures
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 // our own venues in the Go to sheet (src/game/venues.ts; the World Map's Places tab lists them too)
@@ -181,17 +194,16 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const lastHud = useRef<HudData | null>(null);                        // the latest readouts, for the pause screen
   const mapRef = useRef<HTMLCanvasElement>(null);
   const [screen, setScreen] = useState<Screen>('loading');
-  // the Vega & Vinnie's link's title screen (VenueTitle.tsx): up from the first frame, its button live once the game is ready
-  const [vvTitle, setVvTitle] = useState(START_VENUE === 'stoppage');
-  // the title screen's bar (owner, 2026-12-16: "like the Roblox ... loading bar"): the boot creeps to 8%, the drive to
-  // the door (Game.start's own progress) fills to HANDOFF, and the bar's loading screen takes it from there
-  const [vvDriving, setVvDriving] = useState(false);
-  const [vvT, setVvT] = useState(0);
+  // One title covers a direct landing from the first paint until CabinStep
+  // presents the first walking frame. Street arrivals never enter this state.
+  const [directTitle, setDirectTitle] = useState(DIRECT_LINK);
+  const [linkDriving, setLinkDriving] = useState(false);
+  const [linkTime, setLinkTime] = useState(0);
   useEffect(() => {
-    if (!vvTitle || vvDriving) return;
-    const t0 = performance.now(), id = window.setInterval(() => setVvT((performance.now() - t0) / 1000), 150);
+    if (!directTitle || linkDriving) return;
+    const t0 = performance.now(), id = window.setInterval(() => setLinkTime((performance.now() - t0) / 1000), 150);
     return () => window.clearInterval(id);
-  }, [vvTitle, vvDriving]);
+  }, [directTitle, linkDriving]);
   const [panel, setPanelState] = useState<Panel>(() => (storeReturnPending() ? 'store' : null));   // back from Stripe or a sign-in link
   const [mapHome, setMapHome] = useState<string | undefined>(undefined);   // the World Map opened from Lifestyle, on a home
   const [busy, setBusy] = useState(true);
@@ -264,11 +276,11 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   // (owner, 2026-12-02, with a picture of the check's card over the menu: "is there a way to just fully load graphics in
   // the loading screen instead of the home menu?") a first visit's graphics check runs behind the loading screen as its
   // last step: the loading screen stays up until the check ends or is skipped, and says what it is doing
-  const [benchBoot, setBenchBoot] = useState(() => !DEVICE_TEST && isFirstRun() && !loadBench() && !settingsRef.current.qualityChosen && (!navigator.webdriver || BENCH_URL));
+  const [benchBoot, setBenchBoot] = useState(() => !DEVICE_TEST && !DIRECT_LINK && isFirstRun() && !loadBench() && !settingsRef.current.qualityChosen && (!navigator.webdriver || BENCH_URL));
   // and the menu's car pictures (each car's showroom still, the owner's menu mockup of 2026-12-06) are built behind it too,
   // after the check, at most STILLS_MAX_MS; {ready, total} while they build. (Not under automation: the suite's pages don't
   // wait on pictures; `?stills=1` asks for it there.)
-  const [stillsBoot, setStillsBoot] = useState<null | { ready: number; total: number }>(() => (!DEVICE_TEST && (!navigator.webdriver || QUERY.get('stills') === '1') ? { ready: 0, total: 0 } : null));
+  const [stillsBoot, setStillsBoot] = useState<null | { ready: number; total: number }>(() => (!DEVICE_TEST && !DIRECT_LINK && (!navigator.webdriver || QUERY.get('stills') === '1') ? { ready: 0, total: 0 } : null));
   const benchCancel = useRef<{ cancelled: boolean } | null>(null);
 
   // the sheet: its scroll area, the content in it, and the layer the outgoing content fades out on
@@ -285,8 +297,38 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     if (reshape) { if (sheetBody.current && !reducedMotion()) setEntering(true); return; }
     if (crossFade(sheetMain.current, sheetBody.current, ghost.current, ghostTimer)) setEntering(true);
   }, []);
-  const setPanel = useCallback((p: Panel) => { if (p !== panelNow.current) { fade(!inSheet(p) || !inSheet(panelNow.current)); panelNow.current = p; } setPanelState(p); }, [fade]);
+  const setPanel = useCallback((p: Panel) => {
+    const previous=panelNow.current;
+    if(p===null&&previous==='garage'&&returnAfterPreview())p='store';
+    // Any other destination than the preview (garage or fitting), its way back to the Store, or the menu between them
+    // drops a pending Rewards return: left through a dock link, a later garage close must not jump to the Store
+    // (review 2026-12-16).
+    else if(p!==null&&p!=='garage'&&p!=='cast'&&p!=='store')forgetReward();
+    if(p!==previous){
+      // A fitting or garage preview has one transition. Avoid flashing
+      // the underlying menu or replaying its entrance on the return trip.
+      const preview=(v:Panel)=>v==='garage'||v==='cast';
+      if((preview(p)&&previous==='store')||(preview(previous)&&p==='store'))switched.current=true;
+      else fade(!inSheet(p)||!inSheet(previous));
+      panelNow.current=p;
+    }
+    setPanelState(p);
+  }, [fade]);
   const setExitRoad = useCallback((r: string | null) => { if (r !== roadNow.current) { fade(); roadNow.current = r; } setExitRoadState(r); }, [fade]);
+  const [wardrobeFrom, setWardrobeFrom] = useState<{panel:Panel; item:Outfit} | null>(null);
+  useEffect(() => watchUltraPreview(item => {
+    if (!isOutfit(item)) return;
+    setWardrobeFrom({panel:panelNow.current, item});
+    setPanel('cast');
+  }),[setPanel]);
+  useEffect(() => { if (panel !== 'cast') setWardrobeFrom(null); },[panel]);
+  // A preview is a detour. Equip, Cancel, Back and Escape all restore the
+  // same Rewards tab, item and scroll position if it supplied the outfit.
+  const wardrobeRoute = panel === 'cast' ? wardrobeFrom : null;
+  const closeSheet = () => {
+    if (wardrobeRoute) setPanel(returnToRewards() ? 'store' : wardrobeRoute.panel);
+    else setPanel(null);
+  };
 
   const toast = useCallback((text: string, kind = 'info') => {
     const id = ++toastId.current;
@@ -294,10 +336,24 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     // (a long one, the venues' arrival and drive-off, stays long enough to read)
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), text.length > 60 ? 4000 : 1400);
   }, []);
-  // straight to the venue's door (Game.jumpToVenue): at load, or from the Vega & Vinnie's title screen's Go inside
-  const goVenue = (g: Game, handoff?: { from: number; shown: () => void }) => { void g.jumpToVenue(START_VENUE, handoff).then((ok) => { if (!ok) { handoff?.shown(); toast('Could not open that venue from here: use Go to on the map', 'info'); } }, (e) => { handoff?.shown(); toast(`Could not open that venue: ${String((e as Error)?.message ?? e).slice(0, 120)}`, 'bad'); }); };
-  // the title screen goes the moment the bar's own loading screen is in the page (before it is painted: no frame between)
-  const vvShown = () => { const el = document.querySelector<HTMLElement>('[data-vv-title]'); if (el) el.style.display = 'none'; setVvTitle(false); };
+  // Direct links enter through the real street lot and staged walk.
+  const goVenue = (g: Game, handoff?: { from: number; shown: () => void }) => {
+    void g.jumpToVenue(START_VENUE, handoff).then(ok => {
+      if (ok) return;
+      handoff?.shown();
+      // A returning guest without membership landed successfully. Leave the
+      // membership prompt and Drive on available at their parked car.
+      if (g.venue()?.phase === 'parked') return;
+      if (g.inAttract) setScreen('menu');
+      toast('Could not open that venue from here. Use Go to on the map', 'info');
+    }, e => {
+      handoff?.shown();
+      if (g.inAttract) setScreen('menu');
+      toast(`Could not open that venue. ${String((e as Error)?.message ?? e).slice(0, 120)}`, 'bad');
+    });
+  };
+  // No residual menu loading fade when the driver returns to the bay.
+  const linkShown = () => { setLoadShown(false); setDirectTitle(false); };
 
   const update = (patch: Partial<Settings>) => {
     const next = { ...settingsRef.current, ...patch };
@@ -342,7 +398,13 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         void beginDeviceTest(g, settings).then(() => setScreen('playing'), e => setError(String(e)));
         return;
       }
-      setScreen('menu'); if (bootNote.current) setBootShown(bootNote.current); if (START_VENUE === 'stoppage') { setVvDriving(true); goVenue(g, { from: HANDOFF, shown: vvShown }); } else if (START_VENUE) goVenue(g); }, (e) => setError(String(e)));
+      setScreen(DIRECT_LINK ? 'playing' : 'menu');
+      if (bootNote.current) setBootShown(bootNote.current);
+      if (DIRECT_LINK) {
+        setLinkDriving(true);
+        goVenue(g, { from: HANDOFF, shown: linkShown });
+      } else if (START_VENUE) goVenue(g);
+    }, (e) => setError(String(e)));
     return () => { g.dispose(); game.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -384,7 +446,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     return () => clearTimeout(t);
   }, [loadingOn]);
 
-  const inMenu = screen === 'menu' && !busy && !error;
+  const inMenu = screen === 'menu' && !directTitle && !busy && !error;
   // The graphics check: on this device's first run it starts on its own on the menu (about 5 s, Skip on its card); Settings
   // runs it again. Run on its own it only measures: the preset stays (Retro Low for a new player, owner 2026-11-16) and
   // the pick is saved for the governor and Settings' hint. Asked for from Settings, the player asked for its pick
@@ -414,6 +476,20 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     benchAsked.current = true;
     if (benchBoot) void runBench(false).finally(() => setBenchBoot(false));
   }, [inMenu, runBench]);
+  const [visitor, setVisitor] = useState('');
+  useEffect(() => {
+    if (!inMenu) return;
+    const open = () => {
+      const token = cardToken(location.hash);
+      if (!token) return;
+      setVisitor(token); setPanel('showcase');
+      // A card token must stay out of feedback, account callbacks and photos.
+      try { history.replaceState(history.state, '', location.pathname + location.search); } catch { /* embedded viewer */ }
+    };
+    open();
+    addEventListener('hashchange', open);
+    return () => removeEventListener('hashchange', open);
+  }, [inMenu]);
   useEffect(() => { if (!inMenu) setEntering(false); }, [inMenu]);
   // a switch starts at the top of the sheet; if the control that made it went with the old content, focus moves to
   // the new content so the keyboard carries on from there
@@ -435,6 +511,17 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     return () => removeEventListener('pointerdown', f, true);
   }, [moreOpen]);
 
+  useEffect(()=>{
+    const off=watchStudio(id=>{
+      if(game.current && isAppearance(id)){
+        studioRequest.set(game.current,id);
+        setPanel('garage');
+      }
+    });
+    const crewClosed=()=>{if(leaveStudio())setPanel('store');};
+    window.addEventListener('ocu:crew-closed',crewClosed);
+    return ()=>{off();window.removeEventListener('ocu:crew-closed',crewClosed);};
+  },[setPanel]);
   // Restart and Drive again repeat the trip without overwriting the player's saved start or exit.
   const clubTrip = useRef<ClubDrive>();
   const drive = (t: Tile = tile, club: ClubDrive | undefined = clubTrip.current, activity?: string) => {
@@ -471,13 +558,16 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
+      if (e.code==='Escape' && panel==='store') {
+        const up=document.querySelector<HTMLButtonElement>('[data-ultra-back]');
+        if(up){up.click();e.stopImmediatePropagation();return;}
+      }
       if (e.code === 'Escape' && moreOpen) { setMoreOpen(false); e.stopPropagation(); return; }
-      if (e.code === 'Escape' && panel) { setPanel(null); e.stopPropagation(); }
+      if (e.code === 'Escape' && panel) { closeSheet(); e.stopPropagation(); }
       // Enter drives from the menu, unless it is pressing a focused control (that control gets it)
       const t = e.target as HTMLElement | null;
       if (e.code === 'Enter' && screen === 'menu' && !panel && !(t && t.closest?.('button, a, input, textarea, select, [role="radio"]'))) drive();
       // hold Tab while driving for the quick menu (released, the menu picks or cancels)
-      if (t?.closest?.('.activity-result')) return;
       if (e.code === 'Tab' && screen === 'playing' && !panel && !e.repeat && !radial) { e.preventDefault(); clearTimeout(holdT.current); holdT.current = window.setTimeout(() => setRadial({ x: innerWidth / 2, y: innerHeight / 2 }), 300); }
     };
     // a quick Tab (let go before the quick menu opens) still moves focus, through the HUD's controls while driving
@@ -623,14 +713,14 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           </div>
         </>,
       };
-      case 'profile': return game.current ? { cls: 'profile', body: <ProfilePanel game={game.current} onClub={(trip) => drive('free', trip)} onClose={() => setPanel(null)} onGoals={() => setPanel('goals')} onJob={(j) => {
+      case 'profile': return game.current ? { cls: 'profile', body: <ProfilePanel game={game.current} onShowcase={() => { setVisitor(''); setPanel('showcase'); }} onClub={(trip) => drive('free', trip)} onClose={() => setPanel(null)} onGoals={() => setPanel('goals')} onJob={(j) => {
         // a story job: set the tile (and the freeway) up on the menu, ready to Start run
         if (j.kind === 'drive' || j.kind === 'errand') update({ start: j.road, exit: '', tile: 'free' });
         else update({ tile: j.kind === 'survival' ? 'medium' : 'free' });
         game.current?.setErrand(j.kind === 'errand' ? j : null);   // an errand rides on the next Free Drive
         setPanel(null);
       }} /> } : null;
-      case 'cast': return { cls: 'wide cast', body: <CastPicker settings={settings} update={update} onClose={() => setPanel(null)} /> };
+      case 'cast': return { cls: 'wide cast', body: <CastPicker settings={settings} update={update} preview={wardrobeFrom?.item} onClose={closeSheet} /> };
       case 'garage': return game.current ? { cls: 'profile garage', body: <GaragePanel game={game.current} settings={settings} update={update} ui={slots} onClose={() => setPanel(null)} onPick={() => rerender((n) => n + 1)} onCharacter={() => setPanel('cast')} onStore={() => setPanel('store')} /> } : null;
       case 'goals': return game.current ? { cls: 'profile', body: <><h2>Goals and passport</h2><ProgressStrip game={game.current} /><div className="row"><button className="btn primary" onClick={() => setPanel(null)}>Done</button></div></> } : null;
       // (the Driver panel is gone: owner, 2026-12-07, "remove it"; the look is the character, the abilities Pursuit's pickups)
@@ -649,6 +739,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           <div className="row"><button className="btn primary" onClick={() => setPanel(null)}>Done</button></div>
         </>,
       };
+      case 'showcase': return game.current ? { cls: 'profile', body: <Showcase game={game.current} settings={settings} token={visitor} back={() => setPanel(visitor ? null : 'profile')} /> } : null;
       case 'settings': return {
         cls: 'wide settings', body: <SettingsPanel game={game.current} settings={settings} update={update} sec={setSec} setSec={setSetSec} onDone={() => setPanel(null)} onFeedback={openFeedback}
           inMenu={screen === 'menu'} benching={!!bench} runBench={() => void runBench(true)} coarse={coarse} testBuild={TEST_BUILD} />,
@@ -766,7 +857,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       <HUD ref={hud} showFps={settings.showFps} visible={playing && hudOn} chips={chips} onAbility={() => game.current?.useAbility()} onThrust={(on) => game.current?.input.setThrust('touch', on)}
         assists={null} onGear={() => game.current?.holdManual()} />
       {playing && mode === 'free' && !busy && !lost && !panel && game.current &&
-        <ActivityHUD ref={activityHud} game={game.current} onRetry={startActivity} />}
+        <ActivityHUD ref={activityHud} game={game.current} />}
       {/* the corner window: the road map is a round dial (the compass is its rim, HUD.tsx); the sky camera keeps its
           square frame and says it is a live view. Tap cycles map, sky camera, off. */}
       {playing && settings.corner !== 'off' && (
@@ -834,7 +925,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         </div>
       )}
       <div className="toasts" aria-live="polite">{toasts.map((t) => <div key={t.id} className={'toast ' + t.kind}>{t.text}</div>)}{playing && tbarHint && <div className="toast tbar-hint">Hold Pause for Camera, Go to, Radio and Garage</div>}</div>
-      {/* a venue's exit ramp: its prompt (tap to park there now); parked at the venue, Get out replaces the pedals */}
+      {/* At a venue lot, Park replaces the pedals with Get out and Drive on. */}
       {playing && venueUi.prompt && !venueUi.parked && (
         <button type="button" className="venue-prompt" onClick={() => game.current?.arriveVenue()} aria-label={`Park at ${venueUi.prompt}`}>
           <small>Park at</small><b>{venueUi.prompt}</b><i aria-hidden="true">›</i>
@@ -867,9 +958,9 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         </div>
       )}
       {error && <div className="overlay center"><div className="panel narrow"><Brand /><p>{error}</p></div></div>}
-      {vvTitle && !error && <VenueTitle
-        progress={vvDriving ? 0.08 + (HANDOFF - 0.08) * (loadProgress ?? 0) : 0.08 * (1 - Math.exp(-vvT / 3))}
-        text={vvDriving ? 'Parking out front…' : vvT < 2.5 ? 'Finding South Claudina Way…' : 'Waking up Anaheim…'} />}
+      {directTitle && !error && <VenueTitle taproom={START_VENUE === 'lot57'}
+        progress={linkDriving ? 0.08 + (HANDOFF - 0.08) * (loadProgress ?? 0) : 0.08 * (1 - Math.exp(-linkTime / 3))}
+        text={linkDriving ? 'Parking out front…' : linkTime < 2.5 ? 'Finding South Claudina Way…' : 'Waking up Anaheim…'} />}
 
       {inMenu && (
         <div className="overlay menu themed" data-panel={panel ?? 'home'}>
@@ -905,7 +996,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
                 <div className={'sheet-body' + (entering ? ' enter' : '')} key={view} ref={sheetBody} tabIndex={-1}
                   onAnimationEnd={(e) => { if (e.target === e.currentTarget) setEntering(false); }}>
                   {pv ? <>
-                    {panel !== 'settings' && <button type="button" className="back" onClick={() => setPanel(null)}><Chevron left />Menu</button>}
+                    {panel !== 'settings' && <button type="button" className="back" onClick={closeSheet}><Chevron left />{wardrobeRoute ? 'Back' : 'Menu'}</button>}
                     <div className={'panel in-sheet ' + pv.cls}>{pv.body}</div>
                   </> : home}
                 </div>
@@ -948,7 +1039,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
                 <button type="button" className="btn ptile" onClick={() => setPanel('settings')}><Ico name="settings" /><span>Settings</span></button>
               </div>
               <div className="pause-more" role="group" aria-label="More">
-                <button type="button" className="btn slim" onClick={() => drive(tile, clubTrip.current, game.current?.activity?.route.id)}>Restart</button>
+                <button type="button" className="btn slim" onClick={() => drive(tile, clubTrip.current, game.current?.activity?.phase==='complete' ? undefined : game.current?.activity?.route.id)}>Restart</button>
                 {/* END DRIVE ends the run through the game's own ending in every mode, so the end card shows and its score is filed;
                     the card's Main menu goes on to the menu */}
                 <button type="button" className="btn slim" onClick={() => game.current?.endDrive()}>End drive</button>
@@ -1033,7 +1124,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       )}
 
       {/* last, so it lies over the menu while it fades into it; it lets taps through as it goes */}
-      {(loadingOn || loadShown) && !error && (
+      {(loadingOn || loadShown) && !directTitle && !error && (
         <LoadingScreen leaving={!loadingOn}
           // (the last steps: loading fills the bar to 85 %, the first visit's graphics check to 95 % (no Skip, owner
           // 2026-12-06: "let the graphics fully render before the user can play"), the menu's car pictures the rest)
@@ -1112,7 +1203,7 @@ function useIdle(active: boolean, padAt: () => number) {
 
 // the next (or previous) visible HUD control after the focused one: the icons, the map, the ability
 function focusHudControl(step: 1 | -1) {
-  const els = [...document.querySelectorAll<HTMLElement>('.tbar .tbtn, .corner, .hud-ability, .activity-guide button:not(:disabled)')].filter((e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== 'hidden');
+  const els = [...document.querySelectorAll<HTMLElement>('.tbar .tbtn, .corner, .hud-ability, .activity-guide button:not(:disabled), .activity-actions button')].filter((e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== 'hidden');
   if (!els.length) return;
   const i = els.indexOf(document.activeElement as HTMLElement);
   els[(i < 0 ? (step > 0 ? 0 : els.length - 1) : (i + step + els.length) % els.length)].focus({ focusVisible: true } as FocusOptions);
@@ -1207,7 +1298,7 @@ function Chevron({ left = false }: { left?: boolean }) {
   return <i className="chev" aria-hidden="true"><svg viewBox="0 0 8 14" width="8" height="14"><path d={left ? 'M7 1L1 7l6 6' : 'M1 1l6 6-6 6'} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg></i>;
 }
 
-function Board({ runs, mode, highlight, title = true }: { runs: { score: number; distance: number; top: number; streak: number; when: number; road: string; tune?: string; car?: string }[]; mode: Mode; highlight: number; title?: boolean }) {
+function Board({ runs, mode, highlight, title = true }: { runs: { score: number; distance: number; top: number; streak: number; when: number; road: string; tune?: string; car?: string; model?: string; wrap?: string }[]; mode: Mode; highlight: number; title?: boolean }) {
   return (
     <div className="board">
       {title && <p className="eyebrow">Local leaderboard · this device only</p>}
@@ -1216,7 +1307,7 @@ function Board({ runs, mode, highlight, title = true }: { runs: { score: number;
           <li key={r.when + ':' + i} className={i + 1 === highlight ? 'me' : ''}>
             {!title && <i className="board-rank" aria-hidden="true">{i + 1}</i>}
             <b>{r.score.toLocaleString()}</b>
-            <span>{r.top} mph{mode === 'survival' ? ` · ${r.streak.toFixed(1)} s streak` : ''}{r.tune === 'Unleashed' ? <em className="board-tune" data-tune="unleashed"> · {r.car ?? 'OC Hypercar'} Unleashed</em> : ''}</span>
+            <span>{r.top} mph{mode === 'survival' ? ` · ${r.streak.toFixed(1)} s streak` : ''}{r.tune === 'Unleashed' ? <em className="board-tune" data-tune="unleashed"> · {r.car ?? 'OC Hypercar'} Unleashed</em> : ''}<small className="sc-run">{runLabel(r)}</small></span>
             <time>{new Date(r.when).toLocaleDateString()}</time>
           </li>
         ))}</ol>
@@ -1287,8 +1378,12 @@ function MenuCars({ game, paints, onPick, onLocked }: { game: Game; paints: Sett
   );
 }
 // the garage: what you own, pick one; each car shows the miles that open it (progress.ts CAR_MILES) in the menu's unlock slot
+const studioRequest = new WeakMap<Game,Design>();
 function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter, onStore }: { game: Game; settings: Settings; update: (p: Partial<Settings>) => void; ui?: AppSlots; onClose: () => void; onPick: () => void; onCharacter: () => void; onStore: () => void }) {
-  const [tab, setTab] = useState<'cars' | 'style'>('cars');
+  const [fromPreview]=useState(()=>studioRequest.has(game));
+  const [studio,setStudio]=useState<Design|null>(()=>studioRequest.get(game)??null);
+  useEffect(()=>{studioRequest.delete(game);},[game]);
+  const [tab, setTab] = useState<'cars' | 'style'>(studio?'style':'cars');
   const wide = useMedia(WIDE_GARAGE);
   const book = game.profile;
   const [, bump] = useState(0);
@@ -1326,6 +1421,10 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
     ); })()}
     </div>
     {msg && <p className="good" role="status">{msg}</p>}
+    {studio?<Atelier game={game} initial={studio} fromPreview={fromPreview} back={()=>{
+      if(fromPreview&&leaveStudio())onStore();
+      else {setStudio(null);setTab('style');}
+    }}/>:<>
     {/* (owner, 2026-12-02, with three screenshots of the garage: "make this all more seamless an easier and more aesthetic
         to navigate so take off anything unnecessary or integrate multiple selections into one") two views: the cars, and
         everything the car you drive wears in one place. Until then five tabs: Vehicles, Paint, Wheels, and two that only
@@ -1351,6 +1450,7 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
             <div className="paint-stage car-stage"><ShowroomStage game={game} car={car.id} paint={now} look={st} rim={rim} label={`The ${car.name} in ${wearing} on ${rimName}, on the garage's showroom stage`} /></div>
             <p className="style-now"><b>{car.name}</b><span>{wearing}{st?.caliper ? ' · matching calipers' : ''} · {rimName}</span></p>
           </div>
+          <button type="button" className="oc-studio-go" onClick={()=>setStudio(AURORA)}>Ultra collection · Aurora &amp; Vespera ›</button>
           <h4 className="style-h">Paint</h4>
           <div className="paint-grid" role="radiogroup" aria-label={`Paint for the ${car.name}`}>
             {list.map((x) => (
@@ -1446,6 +1546,7 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
         mode, and each car's own blurb is under Car details) */}
     <p className="fine garage-foot" data-garage-cash>{Math.floor(p.credits).toLocaleString()} cash · {pr.s.miles.toFixed(1)} active miles · cars open by miles, cash buys looks · nothing here costs real money</p>
     <div className="row"><button className="btn primary" onClick={onClose}>Done</button></div>
+    </>}
   </>;
 }
 
@@ -1491,15 +1592,17 @@ function ShowroomStage({ game, car, paint, look = null, rim, label }: { game: Ga
   // (a layout effect: the new canvas is sized and shows the car's still, or the empty showroom while the car is built,
   // before the browser first paints it; the live stage replaces it only with a real frame: Game.seedStage, renderReveal)
   // (the same car on other wheels, 2026-12-02: the canvas keeps the car's picture until the re-wheeled car has drawn)
+  // (`own`: the car you drive shows its equipped garage lighting and underglow here, Game.stageShow)
   useLayoutEffect(() => {
     const cv = ref.current; if (!cv) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.max(16, Math.round(cv.clientWidth * dpr)), h = Math.max(9, Math.round(cv.clientHeight * dpr));
+    const own = car === game.carId;
     if (shown.current !== car || cv.width !== w || cv.height !== h) {
       cv.width = w; cv.height = h;
-      game.seedStage(cv, { car, paint: paintNow.current, look: lookNow.current, rim });
+      game.seedStage(cv, { car, paint: paintNow.current, look: lookNow.current, rim, own });
     }
     shown.current = car;
-    const id = window.setTimeout(() => game.openReveal(cv, false, { car, paint: paintNow.current, look: lookNow.current, rim }), 220);
+    const id = window.setTimeout(() => game.openReveal(cv, false, { car, paint: paintNow.current, look: lookNow.current, rim, own }), 220);
     return () => { window.clearTimeout(id); game.closeReveal(); };
   }, [game, car, rim]);
   useEffect(() => { game.setRevealPaint(paint, lookNow.current); }, [game, paint, look?.id]);
@@ -1605,7 +1708,7 @@ function CarCarousel({ cars, start, card, cls, peek, onMove }: { cars: GarageCar
 }
 
 // your profile: who you are, how far you've come, what you've driven
-function ProfilePanel({ game, onClose, onJob, onGoals, onClub }: { game: Game; onClub: (trip: ClubDrive) => void; onClose: () => void; onJob: (j: Job) => void; onGoals: () => void }) {
+function ProfilePanel({ game, onClose, onJob, onGoals, onClub, onShowcase }: { game: Game; onShowcase: () => void; onClub: (trip: ClubDrive) => void; onClose: () => void; onJob: (j: Job) => void; onGoals: () => void }) {
   const book = game.profile;
   const [, bump] = useState(0);
   const [tab, setTab] = useState<'profile' | 'messages' | 'club'>('profile');
@@ -1614,6 +1717,7 @@ function ProfilePanel({ game, onClose, onJob, onGoals, onClub }: { game: Game; o
   const av = AVATARS[p.avatar];
   const hours = p.timeDriven / 3600;
   return <>
+    <CloudAccount/>
     <div className="who">
       <span className="avatar" style={{ background: av.bg, color: av.fg }} aria-hidden="true">{(p.username || 'D').slice(0, 1).toUpperCase()}</span>
       <div className="who-main">
@@ -1637,7 +1741,9 @@ function ProfilePanel({ game, onClose, onJob, onGoals, onClub }: { game: Game; o
         <button type="button" className="club-tab" aria-pressed={tab === 'club'} onClick={() => setTab('club')}>Club</button>
       </div>); })()}
     {tab === 'club' ? <Club game={game} drive={onClub} /> : tab === 'messages' ? <Messages book={book} level={level} onJob={onJob} /> : <>
+    <div className="row"><button type="button" className="btn sc-launch" onClick={onShowcase}>Showcase</button></div>
     {game.progress.badges().length > 0 && <p className="fine" data-badges>Venue badges: {game.progress.badges().join(' · ')}</p>}
+    <ProfileMedal/>
     <p className="fine" data-miles-line>{game.progress.s.miles.toFixed(1)} active miles · {Math.floor(game.progress.s.points)} Road Points. Saved on this device.</p>
     <div className="row"><button type="button" className="btn" data-goals onClick={onGoals}>Goals and passport</button></div>
     <dl className="stats">

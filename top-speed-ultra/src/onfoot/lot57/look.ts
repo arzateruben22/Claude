@@ -213,6 +213,8 @@ export class Look {
     return { radius: u.radius.value, scale: u.scale.value, thickness: u.thickness.value, distanceExponent: u.distanceExponent.value, distanceFallOff: u.distanceFallOff?.value };
   }
 
+  /** Low, while parked: the Retro pass's program ahead of the first walking frame (RetroPass.warm) */
+  warmRetro() { this.retro?.warm(); }
   /** the window changed size */
   resize(pr: number) {
     this.composer?.setPixelRatio(pr); this.composer?.setSize(innerWidth, innerHeight);

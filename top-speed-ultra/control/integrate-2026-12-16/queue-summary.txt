@@ -1,0 +1,160 @@
+START park-ultra-375 02:42:45
+END park-ultra-375 exit=1 910s 02:57:55
+START trans-ultra-375 02:57:55
+END trans-ultra-375 exit=0 48s 02:58:43
+START park-ultra-wide 02:58:43
+END park-ultra-wide exit=1 1295s 03:20:18
+START trans-ultra-wide 03:20:18
+END trans-ultra-wide exit=0 71s 03:21:29
+START build-direct 03:21:29
+END build-direct exit=0 58s 03:22:27
+START park-ultra-375-b 03:22:27
+END park-ultra-375-b exit=1 413s 03:29:20
+START trace-vv-pre 03:29:20
+END trace-vv-pre exit=0 182s 03:32:22
+START trace-lot57-post 03:32:22
+END trace-lot57-post exit=0 234s 03:36:16
+START trace-vv-post 03:36:16
+END trace-vv-post exit=0 220s 03:39:56
+START vv-title-pinned 03:39:56
+END vv-title-pinned exit=0 66s 03:41:02
+START reg-boot-render 03:41:02
+END reg-boot-render exit=1 1096s 03:59:18
+START reg-phone 03:59:18
+END reg-phone exit=0 954s 04:15:12
+START reg-venues 04:15:12
+END reg-venues exit=1 510s 04:23:42
+START reg-nav-store 04:23:42
+END reg-nav-store exit=0 271s 04:28:13
+START reg-economy 04:28:13
+END reg-economy exit=1 526s 04:36:59
+START venue-loading 04:36:59
+END venue-loading exit=0 5s 04:37:04
+START venue-guests 04:37:04
+
+== Sun 2026-12-20 PT, Fable: queue on fdfce8bc7 ==
+START park-high-375 17:31:43
+END park-high-375 exit=1 258s 17:36:01
+START park-ultra-375 17:36:01
+END park-ultra-375 exit=1 399s 17:42:40
+START park-low-375 17:42:40
+END park-low-375 exit=1 89s 17:44:09
+START trans-ultra-375 17:44:09
+END trans-ultra-375 exit=0 58s 17:45:07
+START trans-low-375 17:45:07
+END trans-low-375 exit=0 20s 17:45:27
+START trans-high-375 17:45:27
+END trans-high-375 exit=0 51s 17:46:18
+START park-ultra-wide 17:46:18
+END park-ultra-wide exit=1 1074s 18:04:12
+START trans-ultra-wide 18:04:12
+END trans-ultra-wide exit=0 67s 18:05:19
+START park-low-wide 18:05:19
+END park-low-wide exit=1 171s 18:08:10
+START trans-low-wide 18:08:10
+END trans-low-wide exit=0 20s 18:08:30
+START park-high-wide 18:08:30
+END park-high-wide exit=1 581s 18:18:11
+START trans-high-wide 18:18:11
+END trans-high-wide exit=0 50s 18:19:01
+START reg-venues 18:19:01
+END reg-venues exit=0 505s 18:27:26
+START reg-economy 18:27:26
+END reg-economy exit=0 695s 18:39:01
+START reg-phone 18:39:01
+END reg-phone exit=1 1286s 19:00:27
+START reg-nav-store 19:00:27
+END reg-nav-store exit=0 241s 19:04:28
+START reg-boot-render 19:04:28
+END reg-boot-render exit=1 1146s 19:23:34
+START venue-loading 19:23:34
+END venue-loading exit=0 5s 19:23:39
+START venue-guests 19:23:39
+END venue-guests exit=0 20s 19:23:59
+START venue-targets 19:23:59
+END venue-targets exit=0 2s 19:24:01
+START venue-warmup 19:24:01
+END venue-warmup exit=0 0s 19:24:01
+START one-drive-routes 19:24:01
+END one-drive-routes exit=0 70s 19:25:11
+START venue-direct 19:25:11
+END venue-direct exit=0 48s 19:25:59
+START venue-last-call 19:25:59
+END venue-last-call exit=0 18s 19:26:17
+START drive-journeys 19:26:17
+END drive-journeys exit=0 30s 19:26:47
+START vv-passport 19:26:47
+END vv-passport exit=0 124s 19:28:51
+START ultra-finish 19:28:51
+END ultra-finish exit=0 9s 19:29:00
+START ultra-rewards 19:29:00
+END ultra-rewards exit=0 31s 19:29:31
+START cloud-panel 19:29:31
+END cloud-panel exit=0 32s 19:30:03
+START sportsbar-hdsafe 19:30:03
+END sportsbar-hdsafe exit=0 97s 19:31:40
+START park-low-375-base 19:31:40
+END park-low-375-base exit=1 80s 19:33:00
+START onfoot 19:33:00
+END onfoot exit=1 1682s 20:01:02
+QUEUE3 DONE
+== queue on 3b80e7ff1 ==
+START park-low-375 20:08:56
+END park-low-375 exit=1 79s 20:10:15
+START park-high-375 20:10:15
+END park-high-375 exit=1 225s 20:14:00
+START park-ultra-375 20:14:00
+END park-ultra-375 exit=1 370s 20:20:10
+START trans-ultra-375 20:20:10
+END trans-ultra-375 exit=0 48s 20:20:58
+START trans-low-375 20:20:58
+END trans-low-375 exit=0 15s 20:21:13
+START trans-high-375 20:21:13
+END trans-high-375 exit=0 44s 20:21:57
+START reg-venues 20:21:57
+END reg-venues exit=0 469s 20:29:46
+START venue-loading 20:29:46
+END venue-loading exit=0 4s 20:29:50
+START venue-guests 20:29:50
+END venue-guests exit=0 21s 20:30:11
+START venue-targets 20:30:11
+END venue-targets exit=0 2s 20:30:13
+START venue-warmup 20:30:13
+END venue-warmup exit=0 0s 20:30:13
+START one-drive-routes 20:30:13
+END one-drive-routes exit=0 71s 20:31:24
+START venue-direct 20:31:24
+END venue-direct exit=0 48s 20:32:12
+START venue-last-call 20:32:12
+END venue-last-call exit=0 20s 20:32:32
+START drive-journeys 20:32:32
+END drive-journeys exit=0 31s 20:33:03
+START vv-passport 20:33:03
+END vv-passport exit=0 115s 20:34:58
+START sportsbar-hdsafe 20:34:58
+END sportsbar-hdsafe exit=0 95s 20:36:33
+START onfoot-social-page 20:36:33
+END onfoot-social-page exit=1 49s 20:37:22
+START park-low-wide 20:37:22
+END park-low-wide exit=1 175s 20:40:17
+START trans-low-wide 20:40:17
+END trans-low-wide exit=0 17s 20:40:34
+START park-high-wide 20:40:34
+END park-high-wide exit=1 567s 20:50:01
+START trans-high-wide 20:50:01
+END trans-high-wide exit=0 52s 20:50:53
+START park-ultra-wide 20:50:53
+END park-ultra-wide exit=1 1075s 21:08:48
+START trans-ultra-wide 21:08:48
+END trans-ultra-wide exit=0 68s 21:09:56
+START reg-phone 21:09:56
+END reg-phone exit=0 801s 21:23:17
+START reg-turn-signals 21:23:17
+END reg-turn-signals exit=0 51s 21:24:08
+START reg-economy-venue 21:24:08
+END reg-economy-venue exit=0 220s 21:27:48
+START onfoot-crowd-base 21:27:48
+END onfoot-crowd-base exit=1 736s 21:40:04
+START onfoot-crowd 21:40:04
+END onfoot-crowd exit=1 759s 21:52:43
+QUEUE4 DONE

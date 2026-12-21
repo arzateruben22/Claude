@@ -8,7 +8,7 @@
 // regulars and Leave (lot57/doings.ts, lot57/npcs.ts). P1c fills it: forty people (guests in talking groups, standing
 // and seated, who arrive and leave with the simulated crowd curve; staff; walkers on the sidewalks), drawn inside the
 // phone and desktop budgets (lot57/crowdview.ts). Test hooks: window.__onfoot (see the bottom of this file).
-import { compileVenue, lotBuffer, warmLot } from './engine/lot-warmup';
+import { compileVenue, lotBuffer, uploadAhead, warmLot } from './engine/lot-warmup';
 import { lotVisitors } from './engine/lot-visitors';
 import { outfitName } from './engine/guest-visits';
 import { driverDoor } from './engine/lot-arrival';
@@ -22,6 +22,7 @@ import { LOT57_NAME } from '../game/venue-names';
 import { buildPerson, Person } from './people';
 import { makeMats, setNight, setUltraMaps } from './lot57/mats';
 import { packVenueBatch, trimVenueBatch, venueInstances } from './engine/venue-batches';
+import { LastCall } from './engine/lastcall';
 import { Kit, P2, rand } from './lot57/geom';
 import { buildStreets, DATA_ATTRIBUTION } from './lot57/data';
 import { buildVenue, Seat, Tree } from './lot57/venue';
@@ -386,6 +387,13 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   };
   if (quality === 'ultra') crowd.buildCloseUps();
   const stateMeshes = (prefix: string) => world.children.filter((o) => o.name.startsWith(prefix));
+  const lastCall = new LastCall(player, venue.closedOnly, inVenue);
+  const setAccess = (unlocked:boolean) => {
+    for (const o of stateMeshes('when-open')) o.visible = unlocked;
+    for (const o of stateMeshes('when-closed')) o.visible = !unlocked;
+    for (const c of venue.closedOnly) c.on = !unlocked;
+    for (const c of venue.openOnly) c.on = unlocked;
+  };
   const applyClock = (firstTime = false, settle = true) => {
     simDate = live ? new Date() : C.anaheimDate(clock.day, clock.hour);
     if (live) clock = C.liveClock();
@@ -397,10 +405,8 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     night = Math.pow(1 - env.daylight, 0.75);
     setNight(mats, night, open);
     tuneBloom();
-    for (const o of stateMeshes('when-open')) o.visible = open;
-    for (const o of stateMeshes('when-closed')) o.visible = !open;
-    for (const c of venue.closedOnly) c.on = !open;
-    for (const c of venue.openOnly) c.on = open;
+    const closing = lastCall.closing(wasOpen, open);
+    setAccess(open || lastCall.active);
     // the simulated crowd: the parties the hour calls for (settled at once when the clock is set, arriving and leaving
     // over the minutes on the live clock), the staff, the walkers; nobody inside when it's closed
     if (!open) doings.cancelAll();
@@ -415,9 +421,14 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     hud.setPlace(C.fmtClock(clock), open ? `Open till ${C.closesAt(clock.day, clock.hour)}` : `Closed · opens ${C.opensAt(clock.day, clock.hour)}`);
     hud.setCrowd(level);
     hud.setClockMode(live, clock.day, clock.hour);
-    // closed with you inside the fence: you're shown out to the lot walk by the gate
-    if (!firstTime && !open && inVenue(player.x, player.z)) { player.seat = null; player.place(-5, 13.5); hud.toast(`${LOT57_NAME} is closed · opens ${C.opensAt(clock.day, clock.hour)}`); }
-    else if (player.clearance(player.x, player.z) < RADIUS - 0.02 && !player.seat) { player.place(player.x, player.z); player.rescues++; }
+    if (closing) {
+      const path = lastCall.walk(lot.door.x, lot.door.z, player.indoors ? backWalk : undefined);
+      showPath(path);
+      followWalk = !reduced;
+      hud.toast(`Last call · ${LOT57_NAME} is closed · ${path ? 'Walking to your car' : 'Leave through the lot gate'}`, 5);
+    } else if ((open || firstTime) && player.clearance(player.x, player.z) < RADIUS - 0.02 && !player.seat) {
+      player.place(player.x, player.z); player.rescues++;
+    }
   };
   applyClock(true);
 
@@ -664,7 +675,8 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
 
   const simStep = (stick: { x: number; y: number; run: boolean }) => {
     player.step(stick);
-    if (followWalk && !reduced && returning() && player.speed > 0.2) {
+    if (lastCall.left()) { setAccess(false); refreshDynamic(); }
+    if (followWalk && !reduced && (returning() || lastCall.guiding) && player.speed > 0.2) {
       const d = Math.atan2(player.vx, player.vz) - player.yaw;
       player.look(clamp(4 * Math.atan2(Math.sin(d), Math.cos(d)), -2.1, 2.1) * STEP, 0);
     }
@@ -774,12 +786,15 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   if (!embed) canvas.addEventListener('webglcontextrestored', restore);
   let frozen = false;
   let warmup: ReturnType<typeof warmLot> | null = null;
+  const postChain = () => look.composer;   // (frame() has its own `look`: the stick's)
+  const flareAhead = () => { if (postChain()) env.compileFlare(); };
+  const retroAhead = () => look.warmRetro();
   const frame = (now: number) => {
     if (embed?.dead) return;
     requestAnimationFrame(frame);
     if (embed?.crossing && !embed.crossing.canDrawLot()) {
-      warmup ??= warmLot(renderer, scene, camera, mats);
-      warmup.step();
+      warmup ??= warmLot(renderer, scene, camera, mats, postChain, [flareAhead, retroAhead]);
+      warmup.step(embed.crossing.held ? 8 : 4);   // (parked and still: a larger slice; the head turn keeps 4 ms)
       lastT = now;
       return;
     }
@@ -827,6 +842,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     if (fixedCam) { camera.position.copy(fixedCam.p); camera.lookAt(fixedCam.t); hideAvatar = false; }
     else { const c = player.camera(camera); hideAvatar = c.hide; }
     embed?.crossing?.walk(camera, lot.door, dt);
+    person?.signature?.(!hideAvatar && player.view === 'third');
     if (person) person.group.visible = true;
     if (person && hideAvatar && player.view === 'third') person.group.visible = false;
     // what you hold, in the corner of the first-person view; and the light on it (the string lights after dark,
@@ -854,6 +870,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     const av = available();
     if (av[0] !== shownAct[0] || av[1] !== shownAct[1]) { shownAct[0] = av[0]; shownAct[1] = av[1]; hud.setActions(av[0], av[1]); }
     hud.tick(dt);
+    if (!frames && embed?.crossing) uploadAhead(renderer, scene, camera);   // (the first frame after Get out: its maps before its draws, lot-warmup.ts)
     render();
     frameMs = performance.now() - tf;
     if (!frames && renderer.getContext().isContextLost()) return;
@@ -891,6 +908,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     attribution: DATA_ATTRIBUTION,
     /** set the simulated clock: day 0-6 (Sunday 0) or a name, hour 0-24; `ms` is how long setting it took (the crowd
      *  settling, posed at once) */
+    lastCall() { return lastCall.active; },
     setClock(day: number | string, hour: number) { live = false; clock = { day: C.parseDay(day), hour: clamp(hour, 0, 23.99) }; const t = performance.now(); applyClock(); return { ...hooks.clock(), ms: +(performance.now() - t).toFixed(2) }; },
     liveClock() { live = true; applyClock(); return hooks.clock(); },
     clock() { return { day: clock.day, hour: clock.hour, label: C.fmtClock(clock), open, level, share: +share.toFixed(3), night: +night.toFixed(3) }; },

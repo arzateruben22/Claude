@@ -16,7 +16,7 @@ const {Network,Traffic,District,ANAHEIM_EXITS,RampView}=await import('data:text/
 const net=await Network.load(), traffic=new Traffic(net);
 traffic.viewAhead=960;
 const density=traffic.level.perKmLane, dt=1/120;
-const inbound=Object.keys(ANAHEIM_EXITS).map(Number).filter(id=>id!==339 && id!==1016);
+const inbound=Object.keys(ANAHEIM_EXITS).map(Number);
 const outbound=Object.keys(JSON.parse(readFileSync('src/data/anaheim/drive-entrances.json','utf8'))).map(Number);
 for(const leaving of [false,true]) {
   let visible=0,retiring=0,moving=0,turns=0;
@@ -29,7 +29,7 @@ for(const leaving of [false,true]) {
     traffic.reseed(7);
     traffic.fill({...view.anchor,path:ramp,s:station,d:0});
     if(leaving) {
-      view.cars.push(...traffic.cars);
+      view.previewFreeway(traffic.cars,traffic.viewAhead);
       traffic.cars=[];
       district.traffic.step(0,0,traffic.cars,view.anchor.x,view.anchor.z,density);
     } else view.step(0,density);
@@ -84,4 +84,34 @@ for(const leaving of [false,true]) {
   }
   assert(moving>0 && (!leaving || turns>0));
   console.log({leaving,ramps:ramps.length,visible,retiring,moving,turns});
+}
+
+// On this entrance the High → Low switch used to lose 175 drivers at
+// ownership transfer. They may retire normally once the overlap ends.
+{
+  const ramp=net.paths[472], city=new District(undefined,undefined,net);
+  const view=new RampView(ramp,70,net,city);
+  const player={...ramp.at(68.96,0),path:ramp,s:68.96,d:0,v:12,vd:0,len:4.5,wid:2};
+  traffic.reseed(7);
+  traffic.viewAhead=1800*.95;
+  traffic.fill(player);
+  view.previewFreeway(traffic.cars,traffic.viewAhead);
+  traffic.cars=[];
+  traffic.rampView=view;
+  const drivers=view.cars.slice();
+  traffic.viewAhead=900*.95;
+  for(let i=0;i<10;i++) view.step(dt,density);
+  traffic.cars=view.depart([]);
+  Object.assign(player,ramp.at(70.1,0),{s:70.1});
+  const far=drivers.filter(c=>Math.hypot(c.x-player.x,c.z-player.z)>traffic.viewAhead*1.25+5);
+  assert(far.length>0,'fixture must span both draw distances');
+  for(let i=0;i<2;i++) {
+    traffic.step(dt,player,i*dt);
+    assert(drivers.every(c=>traffic.cars.includes(c)),'driver lost at quality handoff');
+  }
+  traffic.rampView=undefined;
+  traffic.step(dt,player,2*dt);
+  assert(far.every(c=>!traffic.cars.includes(c)),'freeway retention leaked after the overlap');
+  console.log({ramp:472,retained:drivers.length,retired:far.length});
+  city.dispose();
 }

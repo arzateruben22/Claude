@@ -1,0 +1,159 @@
+// The saved ids belong to the ledger. Only the presentation is local.
+// No wallet writes, character grants or changes to the store's Chad entitlement.
+import type { FaceId } from '../../onfoot/blocky/faces';
+import { onUltra, ownsUltra, refreshUltra, registerUltra, ultraSlot, ultraSnapshot } from '../bridge';
+
+registerUltra('wardrobe');
+export const SLOTS = ['top', 'bottom', 'shoes', 'gloves'] as const;
+export type Slot = typeof SLOTS[number];
+export type Fit = 'classic' | 'muse';
+export const CROWN = 'aurora_shift_set';
+export const LOOKS = {
+  coastline_tee: { name:'Coastline', color:'#f7ebd8', panels:{top:'ivory_tee_steel_wave'} },
+  nightwave_bomber: { name:'Nightwave', color:'#2860ff', panels:{top:'navy_bomber_cobalt_wave'} },
+  prism_street_set: { name:'Prism Street', color:'#c374ff', panels:{top:'prism_moto', bottom:'prism_cargo', shoes:'prism_high_tops'} },
+  aurora_shift_set: { name:'Black Crown', color:'#f5c070', panels:{top:'black_crown_bomber', bottom:'onyx_trousers', shoes:'black_ivory_low_tops'} },
+  nightfall_tailoring: { name:'Nightfall', color:'#bc7c99', panels:{top:'plum_double_breasted', bottom:'plum_dress_trousers', shoes:'onyx_dress_shoes'} },
+  silverline_racing: { name:'Silverline', color:'#c7d3db', panels:{top:'silver_race_jacket', bottom:'graphite_track_pants', shoes:'pearl_low_tops', gloves:'matte_black_gloves'} },
+} as const;
+export const MUSE = { top:'muse_ivory_jacket', bottom:'muse_wrap_skirt_tights', shoes:'muse_ruby_knee_boots' } as const;
+export type Outfit = keyof typeof LOOKS;
+export const IDS = Object.keys(LOOKS) as Outfit[];
+export const isOutfit = (v:unknown): v is Outfit => typeof v === 'string' && IDS.includes(v as Outfit);
+export const RIGS = {
+  'mateo-reyes':'mateo', 'jas-cruz':'jas', 'danny-tran':'danny', 'marcus-bell':'marcus',
+  'kate-morgan':'kate', 'leila-farahani':'leila', chad:'chad', chadaline:'chadaline',
+} as const satisfies Record<FaceId,string>;
+export interface Selection { slots:Partial<Record<Slot,Outfit>>; fits:Partial<Record<Slot,Fit>> }
+export const defaults = (): Selection => ({slots:{}, fits:{}});
+// Rewards supplies current terms synchronously if installed. An isolated
+// wardrobe never advertises a currency or project that isn't available.
+export function outfitSource(id:Outfit) {
+  const detail = { id, source:'' };
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('ocu:outfit-source',{detail}));
+  return detail.source || 'Not owned yet';
+}
+export const firstFit = (id:FaceId): Fit => id === 'jas-cruz' ? 'muse' : 'classic';
+export const slotsOf = (item:Outfit) => SLOTS.filter(s => s in LOOKS[item].panels);
+export function change(base:Selection, item:Outfit | null, fit:Fit, slot?:Slot): Selection {
+  const slots = {...base.slots}, fits = {...base.fits};
+  for (const s of slot ? [slot] : item ? slotsOf(item) : SLOTS) {
+    delete slots[s]; delete fits[s];
+    if (item && s in LOOKS[item].panels) {
+      slots[s] = item;
+      if (item === CROWN) fits[s] = fit;
+    }
+  }
+  return {slots,fits};
+}
+
+type Pieces = Partial<Record<Slot,string>>;
+const map = (x:unknown): x is Record<string,unknown> => !!x && typeof x === 'object' && Object.getPrototypeOf(x) === Object.prototype;
+export function resolve(id:FaceId, look:Selection, preview=false):Pieces | null {
+  if (!Object.hasOwnProperty.call(RIGS,id) || !map(look?.slots) || !map(look?.fits)) return null;
+  const { slots, fits } = look;
+  if (Object.keys(fits).some(k => slots[k as Slot] !== CROWN)) return null;
+  const pieces:Pieces = {};
+  for (const [key,item] of Object.entries(slots)) {
+    const slot = key as Slot;
+    if (!SLOTS.includes(slot) || !isOutfit(item) || (!preview && !ownsUltra(item))) return null;
+    const fit = fits[slot];
+    if (item === CROWN && fit !== 'classic' && fit !== 'muse') return null;
+    const panels:Pieces = fit === 'muse' ? MUSE : LOOKS[item].panels;
+    if (!panels[slot]) return null;
+    pieces[slot] = panels[slot];
+  }
+  return pieces;
+}
+
+// Empty identity is always the original guest partition. No guest outfit
+// migrates to a signed-in owner, even if both own the same top.
+export function wardrobeKey() {
+  const id = ultraSnapshot().account;
+  return 'oc.wardrobe.v1' + (id ? '.' + id : '');
+}
+function read() {
+  const all:unknown = JSON.parse(localStorage.getItem(wardrobeKey()) ?? '{}');
+  if (!map(all)) throw Error('Unreadable wardrobe');
+  return all;
+}
+export function saved(id:FaceId):Selection {
+  try {
+    const all = read(), raw = all[id];
+    if (raw === undefined && !Object.keys(all).length && ultraSnapshot().account) {
+      // First visit on another device: a cloud outfit is a set. Once the
+      // player has fitted individual parts here, those per-rig choices win.
+      const item = ultraSlot('outfit');
+      // A ledger without fit metadata predates the split. Even on Jessica,
+      // it represents Classic. Muse is only the default for a new selection.
+      if (isOutfit(item)) return change(defaults(),item,'classic');
+    }
+    if (!map(raw) || !map(raw.slots) || (raw.fits !== undefined && !map(raw.fits))) return defaults();
+    const look = {slots:{...raw.slots}, fits:{...(raw.fits || {})}} as Selection;
+    // v0 only stored slots. An old Classic stays Classic, even on Jessica.
+    let migrated = false;
+    for (const s of SLOTS) if (look.slots[s] === CROWN && look.fits[s] === undefined) {
+      migrated = true; look.fits[s] = 'classic';
+    }
+    if (!resolve(id,look)) return defaults();
+    if (migrated) {
+      try { localStorage.setItem(wardrobeKey(),JSON.stringify({...all,[id]:{...raw,...look}})); } catch { /* read-only storage */ }
+    }
+    return look;
+  } catch { return defaults(); }
+}
+export function sameOutfit(a?:Selection,b?:Selection) {
+  return a===b || SLOTS.every(s=>a?.slots[s]===b?.slots[s] && a?.fits[s]===b?.fits[s]);
+}
+
+// A mile, wallet receipt or challenge progress publishes the same event as
+// a wardrobe change. Keep the active driver's resolved selection until its
+// ownership, account, equipped fallback or local fit can actually differ.
+let generation=0;
+export function driverWardrobe() {
+  let active:FaceId|undefined, appearance:Selection|undefined;
+  let account:string|undefined, lead:string|undefined, owned=0, version=-1;
+  const read = (id?:FaceId) => {
+    if (!id) { active=undefined; appearance=undefined; return; }
+    const state=ultraSnapshot();
+    let mask=0;
+    for (let i=0; i<IDS.length; i++) if (state.owned.includes(IDS[i])) mask |= 1<<i;
+    if (active!==id || version!==generation || account!==state.account || owned!==mask || lead!==state.equipped.outfit) {
+      active=id; version=generation; account=state.account; owned=mask; lead=state.equipped.outfit;
+      appearance=saved(id);
+    }
+    return appearance;
+  };
+  const watch = (refit:()=>void) => {
+    const check=()=>{ const prior=appearance; if (!sameOutfit(prior,read(active))) refit(); };
+    const storage=(e:StorageEvent)=>{ if (!e.key || e.key===wardrobeKey()) { version=-1; check(); } };
+    const off=onUltra(check);
+    window.addEventListener('storage',storage);
+    return ()=>{ off(); window.removeEventListener('storage',storage); };
+  };
+  return {read,watch};
+}
+
+export async function equip(id:FaceId, look:Selection):Promise<boolean> {
+  // Read the current ledger again both before and after approval. The ledger
+  // slot names the lead set, while the per-rig file holds the mix and fit.
+  if (!resolve(id,look)) return false;
+  const key = wardrobeKey(), expected = ultraSlot('outfit');
+  const item = look.slots.top ?? look.slots.bottom ?? look.slots.shoes ?? look.slots.gloves ?? '';
+  try {
+    read(); // an unreadable partition must not be overwritten
+    if (ultraSnapshot().account !== undefined && item !== expected) {
+      const ok = await new Promise<boolean>(done => {
+        const timeout = setTimeout(()=>done(false),15000);
+        const complete = (accepted:boolean) => { clearTimeout(timeout); done(accepted); };
+        window.dispatchEvent(new CustomEvent('ocu:equip',{detail:{slot:'outfit',item,expected,complete}}));
+      });
+      if (!ok || key !== wardrobeKey() || ultraSlot('outfit') !== item || !resolve(id,look)) return false;
+    }
+    const all = read();
+    localStorage.setItem(key,JSON.stringify({...all,[id]:{slots:look.slots, fits:look.fits}}));
+  } catch { return false; }
+  generation++;
+  refreshUltra();
+  return true;
+}

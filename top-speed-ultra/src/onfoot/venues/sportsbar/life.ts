@@ -1104,6 +1104,15 @@ export class BarLife {
     this.next();
   }
   private next() { const n = this.queue.current; if (n && n.stage === 'queued') this.start(n); }
+  /** Empty the queue first. Finishing an action normally starts the next
+   *  walk, which must never replace the route back to the parked car. */
+  cancelForClosing() {
+    for (const a of this.queue.clear()) {
+      if (a.stage === 'walking') { this.ctx.player.path = null; this.ctx.player.pathGoal = null; }
+      this.finish(a, 'cancelled');
+    }
+    this.cancelled = null;
+  }
   cancel(id: number) {
     const a = this.queue.items.find((x) => x.id === id); if (!a) return false;
     if (a.stage === 'walking') { this.ctx.player.path = null; this.ctx.player.pathGoal = null; }

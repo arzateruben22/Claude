@@ -1,7 +1,9 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import { gameLink } from '../ultra/showcase';
 import type { Game } from '../game/Game';
 import type { PhotoRig } from '../game/photo';
 import { loadMark, shareImage } from './runCard';
+import { photoResult } from '../ultra/events';
 import './photo.css';
 
 const filters = { Original: 'none', Sunset: 'sepia(0.6)', Noir: 'grayscale(1)' };
@@ -31,14 +33,21 @@ async function takePhoto(game: Game, look: Look) {
     }
     ctx.putImageData(pic, 0, 0);
   }
-  const u = Math.min(w * .2, h * .32), y = h - u * .15;
+  // Keep the link in the pixels too, for saved PNGs and share sheets that discard the URL.
+  const size = Math.min(w * .033, h * .047);
+  const u = Math.min(w * .2, h * .32), y = h - 2.05 * size;
   const shade = ctx.createLinearGradient(0, h - u, 0, h);
   shade.addColorStop(0, 'transparent'); shade.addColorStop(1, '#050713e6');
   ctx.fillStyle = shade; ctx.fillRect(0, h - u, w, u);
   if (mark) ctx.drawImage(mark, u * .15, y - u * .31, u, u * 171 / 480);
+  ctx.font = '600 ' + size + 'px sans-serif'; ctx.fillStyle = '#e8f5ff';
+  // (no link printed unless the build names the game's address: showcase.ts gameLink)
+  if (gameLink) ctx.fillText(gameLink, u * .15, h - size * .54, w - u * .3);
   ctx.fillStyle = 'white'; ctx.font = 'italic 900 ' + u * .26 + 'px sans-serif';
   ctx.fillText(mark ? 'ULTRA' : 'OC ULTRA', u * (mark ? 1.17 : .15), y);
-  return shareImage(c, 'oc-ultra-photo.png');
+  const result = await shareImage(c, 'oc-ultra-photo.png');
+  photoResult(result);
+  return result;
 }
 
 export function PhotoMode({ game }: { game: Game }) {

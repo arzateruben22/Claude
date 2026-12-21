@@ -1,28 +1,14 @@
-// The iPhone app's payment provider: Apple's In-App Purchase, behind the store's one payment interface
-// (payments.ts PaymentProvider). Only the app build (src/platform.ts IOS_APP) uses it; a web build never includes it.
-//
-// TODAY (no Mac, no Apple account): a stub. There is no StoreKit bridge in the page, so buy() and restore() say so
-// honestly, charge nothing and grant nothing. Nothing in the app build can open Stripe or show our own card fields.
-//
-// THE MAC STEP (ios-app/README.md, PROJECT_OC_APP_STORE.md C3) fills it: a Capacitor plugin named `OcStore`, written
-// in Swift with StoreKit 2, that implements StoreKitBridge below and is reachable as Capacitor.Plugins.OcStore. The
-// contract, product ids in and entitlements out:
-//   products(ids)          Product.products(for:) -> each product's id and its localized displayPrice ("$9.99")
-//   purchase(id)           product.purchase() -> 'purchased' with the verified Transaction (finish() it after this
-//                          returns), 'cancelled', 'pending' (Ask to Buy, SCA) or 'failed' with a message
-//   currentEntitlements()  Transaction.currentEntitlements -> every verified, unrevoked non-consumable this Apple ID owns
-//   sync()                 AppStore.sync(), for the Restore Purchases button (asks for the Apple ID password)
-// Every transaction the bridge returns maps through IAP_PRODUCTS to a catalog sku and that sku's grants
-// (catalog.json), kept on the device in the store's ledger (entitlements.ts grantIap). Restore replaces the ledger with
-// what Apple says this Apple ID owns, so a refund (revocation) takes the items back. No account or email is needed:
-// the Apple ID is the account. Verify the server side (App Store Server API or notifications) before live.
+// Legacy non-consumables still use the original optional OcStore contract.
+// The new account-bound StoreKit 2 sandbox uses ocUltraStore below. Its
+// transactions never enter the legacy device-only entitlement book.
+import { PRODUCTS } from '../ultra/rules';
 import type { CheckoutRequest, CheckoutResult, PaymentProvider, RestoreResult } from './payments';
 import { skuById, saleState, carFor, CAR_NAMES, CATALOG, Sku, grantsAt } from './catalog';
 import { ageState } from './account';
 import { grantIap, Owned } from './entitlements';
 
 // The App Store Connect product id of each catalog sku the app can sell (ios-app/store/products.md). Every one is a
-// non-consumable. TODO (owner): the prefix is the app's bundle id, a placeholder until the owner registers it.
+// legacy non-consumable. Keep historic ids even after delisting.
 export const BUNDLE_ID = 'com.topspeedoc.ultra';
 export const IAP_PRODUCTS: Record<string, string> = {
   'hypercar-founder': `${BUNDLE_ID}.hypercar_founder`,
@@ -114,3 +100,96 @@ export const APPLE_IAP: PaymentProvider = {
     } catch { return null; }
   },
 };
+
+// StoreKit 2 sandbox, available only to the native debug build with an Apple
+// sandbox app receipt. See OCApple.swift. The pass is for one named season.
+const ultraId = (product: string) => BUNDLE_ID + '.' + product;
+interface UltraReceipt { id: string; productId: string; signedTransactionInfo: string }
+interface UltraNative {
+  postMessage(command: { op: 'price'; productId: string }): Promise<{displayPrice: string; cents: string}>;
+  postMessage(command: { op: 'purchase'; productId: string; account: string; cents: string; price: string }):
+    Promise<({status: 'purchased'} & UltraReceipt) | {status: 'pending'} | {status: 'cancelled'}>;
+  postMessage(command: { op: 'restore' | 'pending'; account: string }): Promise<UltraReceipt[]>;
+  postMessage(command: { op: 'finish'; account: string; id: string }): Promise<boolean>;
+}
+function ultraNative(): UltraNative | undefined {
+  const host = globalThis as unknown as { webkit?: { messageHandlers?: { ocUltraStore?: UltraNative } } };
+  return host.webkit?.messageHandlers?.ocUltraStore;
+}
+function privacyPage() {
+  try {
+    const u = new URL(import.meta.env.VITE_OC_PRIVACY_URL);
+    if (u.protocol === 'https:' && !u.username && !u.password) return u.href;
+  } catch { /* The owner has not configured the privacy policy URL. */ }
+  return '';
+}
+export const CLUB_LINKS = {
+  terms: 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/',
+  privacy: privacyPage(),
+  manage: 'https://apps.apple.com/account/subscriptions',
+};
+export const CLUB_TERMS = (price: string) =>
+  'OC Ultra Club costs ' + price + ' per month and renews automatically until you cancel. ' +
+  'Your Apple Account is charged when you confirm and within 24 hours before each monthly renewal. ' +
+  'Cancel at least 24 hours before renewal in Apple Account › Subscriptions. No minimum term. ' +
+  'You keep access through the paid month. Sign in for 40 gems per day, play without ads and keep each monthly wrap after cancellation.';
+
+// Never substitute a USD example for the localized StoreKit confirmation.
+const quoted = new Map<string, string>();
+export async function ultraPrice(product: string): Promise<string | null> {
+  const b = ultraNative(), item = PRODUCTS.find(p => p.id === product);
+  quoted.delete(product);
+  if (!b || !item || (product === 'club' && !CLUB_LINKS.privacy)) return null;
+  try {
+    const p = await b.postMessage({ op: 'price', productId: ultraId(product) });
+    if (p.cents !== String(item.cents) || !p.displayPrice) return null;
+    quoted.set(product, p.displayPrice);
+    return p.displayPrice;
+  } catch { return null; }
+}
+
+// Resolve only after a successful wallet commit. On a timeout, retry the same
+// receipt from Transaction.unfinished. The provider ID makes retries harmless.
+export type VerifyUltra = (body: {op: 'apple'; signedTransactionInfo: string; approval?: string}) => Promise<unknown>;
+async function deliver(b: UltraNative, account: string, t: UltraReceipt, verify: VerifyUltra, approval?: string) {
+  if (!t.signedTransactionInfo || !t.id || !PRODUCTS.some(p => ultraId(p.id) === t.productId))
+    throw new Error('Unknown App Store purchase.');
+  await verify({op: 'apple', signedTransactionInfo: t.signedTransactionInfo, approval});
+  await b.postMessage({op: 'finish', account, id: t.id});
+}
+
+export async function purchaseUltra(account: string, product: string, approval: string, verify: VerifyUltra,
+  pending: (approval:string)=>Promise<unknown>): Promise<void> {
+  const b = ultraNative(), item = PRODUCTS.find(p => p.id === product), price = quoted.get(product);
+  if (!b || !item || !price || !account || !approval) throw new Error('Review this sandbox purchase again.');
+  quoted.delete(product);
+  const productId = ultraId(product);
+  const t = await b.postMessage({ op: 'purchase', productId, account, price, cents: String(item.cents) });
+  if (t.status === 'cancelled') throw new Error('Purchase cancelled.');
+  if (t.status === 'pending') {
+    await pending(approval);
+    throw new Error('Waiting for Apple approval. Use Restore purchases once approved.');
+  }
+  if (t.status !== 'purchased' || t.productId !== productId) throw new Error('Unexpected App Store response.');
+  await deliver(b, account, t, verify, approval);
+}
+
+export async function restoreUltra(account: string, verify: VerifyUltra, sync = true): Promise<number> {
+  const b = ultraNative();
+  if (!b || !account) {
+    if (!sync) return 0;
+    throw new Error('Sign in on a connected StoreKit sandbox device to restore purchases.');
+  }
+  const transactions = await b.postMessage({op: sync ? 'restore' : 'pending', account});
+  const seen = new Set<string>();
+  let failed = false;
+  for (const t of transactions) {
+    if (seen.has(t.id)) continue;
+    try {
+      await deliver(b, account, t, verify);
+      seen.add(t.id);
+    } catch { failed = true; } // One pending receipt must not block unrelated restores.
+  }
+  if (failed) throw new Error('Some receipts are still pending. Retry Restore Purchases.');
+  return seen.size;
+}

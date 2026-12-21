@@ -145,25 +145,31 @@ the link arrives within a minute.
 **It worked when** `npx supabase@latest secrets list` shows `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `SITE_URL`
 and `ALLOWED_ORIGINS` (the values stay hidden).
 
-## 6. Deploy both functions
+## 6. Check and deploy the sandbox functions
 
 In `top-speed-ultra`:
 
 ```
-npm run store:sync                 # the server's catalog copy, from src/store/catalog.json and cosmetics.json
-npm run store:check                # both catalog checks must pass
+npm run store:sync                 # catalog, Ultra wallet rules and settings version
+npm run store:check                # review the generated files before deployment
 cd server
 npx supabase@latest functions deploy create-checkout --no-verify-jwt
 npx supabase@latest functions deploy stripe-webhook --no-verify-jwt
+npx supabase@latest functions deploy ultra-wallet --no-verify-jwt
+npx supabase@latest functions deploy apple-notifications --no-verify-jwt
 ```
 
-`--no-verify-jwt` is on purpose for both. `create-checkout` checks the player's sign-in itself (it asks Supabase Auth
+For the two Ultra account functions, first follow [the sandbox account instructions](supabase/ULTRA_ACCOUNTS.md).
+Apply 0003 and 0004 in order. If 0003 was previously applied in a test project, run the updated idempotent script
+again for pending approvals and held payments. The wallet verifies bearer tokens through Auth. Apple notifications
+require signed App Store messages. Leave Ultra checkout closed outside the dedicated sandbox.
+
+The functions verify their own callers. `create-checkout` checks the player's sign-in itself (it asks Supabase Auth
 who the token belongs to), which works with the old and the new API keys. `stripe-webhook` is called by Stripe, which
 has no Supabase token: the Stripe signature is its check. (`config.toml` says the same, for the CLI.)
 
 **It worked when** opening `https://<ref>.supabase.co/functions/v1/create-checkout` in a browser shows
-`{"livemode":false,"on_sale":[ …11 skus… ]}`. Re-run `npm run store:sync` and both deploys after **any** change to
-the catalog files: the server charges and grants what its copy says, not what the game says.
+`{"livemode":false,"on_sale":[ …11 skus… ]}`. Re-run sync, review the diff, run checks and redeploy affected functions after changes to the catalog, wallet rules or settings version.
 
 ## 7. Add the webhook endpoint in Stripe
 
@@ -198,6 +204,28 @@ the catalog files: the server charges and grants what its copy says, not what th
 
 **It worked when** the Store on the game's website says **Secure checkout** where it said **Test mode**, and the
 checkout sheet's button says "Checkout" instead of "Pay … (test)".
+
+### Optional Showcase links and Photo Mode
+
+Keep checkout in test mode while setting up sharing. Install Accounts (8D) first, with migrations
+0001 through 0004. Apply `server/supabase/migrations/0005_ultra_showcase.sql` and deploy
+`ultra-showcase` from the same checkout as the game. The function accepts anonymous reads by
+bearer link and checks every other request with Supabase Auth. Keep the project configured for
+Accounts. Set `ULTRA_OFF=social` on the server to pause sharing while still allowing revocation.
+
+Set `VITE_OC_GAME_URL` in the game's build environment to the public HTTPS page running this
+game, with no credentials, query or fragment. Rebuild the web and app versions. Without that
+address players can still browse their own garage, but cannot create new public links. For
+iPhone Photo Mode only, optionally set `VITE_OC_IOS_GAME_URL` to the published App Store listing
+or official game page. Photos otherwise use the game page, then the project's existing preview
+address if neither is configured. Profile links never use the photo fallback.
+
+Test a link in a signed-out browser, then revoke it and reload. Listing the featured car and
+wrap in Recent shares requires a separate opt-in. Entries appear newest first. Public cars
+are limited to the starter and active server grants for the OC Hypercar and Rovente. Local
+vehicle unlocks stay off the public card until there is a verified source for them. Each account
+can publish 12 times and load the recent list 20 times per minute. The active link allows
+120 reads per minute across all visitors.
 
 ## 9. One test purchase, end to end (Stripe test mode)
 

@@ -1,5 +1,14 @@
 # Project OC: progress log
 
+## One drive · December 16, 2026 · 5:09 PM PT
+
+Four PRs target `claude/pursuit-one` with #46 merged. The nine-PR build with Round 8 passed at 14,711,821 bytes. No deployment or device test.
+
+* #53 `control/gfx/drive-routes/` keeps a routed driver on the road through both previews and quality changes. No automatic park. Unreachable directions leave the car in place. CA-22 339 returns via 128 and 1016 uses 557. Eight CPU checks passed, including 221 player and 442 traffic and pursuit returns. All 53 city crossings passed. Ramp 472 initially lost 175 drivers. It now keeps all 319 through the crossing. Both widths passed the rendered checks, including the follow-up CA-22 samples at 375. The approach run passed 22 handoffs and 85 route frames.
+* #54 `control/gfx/drive-lots/` limits Park to the streets at the venue, keeps the clock and traffic live and uses the parked pose and CabinStep on return. Direct links land in the city. The venue group passed 19/19, title 14/14, direct links and returning guests 6/6. Navigation passed four Low and High runs after correcting the pass-buffer fixture and distinguishing explicit menu starts. The first direct run failed on the old camera origin. The corrected returns had 92 frames without interruption. All four completed staged parking tests **failed timing** despite zero covered or repeated frames. Both Ultra taproom trips also exceeded 250 ms. Worst gap observed 73,847 ms on shared SwiftShader. Ultra cantina and navigation still pending at this checkpoint. The proof table has every measurement.
+* #55 `control/gfx/drive-venues/` walks players to the driver door at closing and blends the overhead camera. All eight exits and four blends passed at 375 and 1440. Closing jumps of 2.96–38.11 m fell to zero. The external scheduler errored after the test printed PASS.
+* #56 `control/gfx/drive-journeys/` keeps controls and sound live at results and pays the delivery once. Six activity, 22 story, 54 layout and six rendered journey checks passed.
+
 Newest first. Every claim names how it was checked. "Verified" means it was run in headless Chromium (SwiftShader,
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
@@ -156,6 +165,64 @@ Checks, all on this branch:
 
 Not run: the full regression suite. `tests/vv-passport.mjs` and `tests/regression.mjs` still list `needs` among HUD
 ids, but both accept it being missing.
+
+## Codex round 8 · December 16, 2026, Pacific time
+
+Started at 1:27 PM from `c3d5ad30`. The owner brief in `owner-refs/briefs/oc-ultra-rewards-2026-12-16.md` overrides the supplied package on paid cases. Test mode only. No deployment, publication, real payment or new online play.
+
+| Review | Player-visible change | Reproduction and proof |
+| --- | --- | --- |
+| [#46](https://github.com/arzateruben22/Claude/pull/46) · streets | Eight return loops follow the outside shoulder to clear the cloverleaf lanes. | LANES_SCAN includes the named return mesh. For 176→703, 319→751 and 533→860 the minimum gaps were 5.7783, 5.7448 and 5.8747 m. Minimum over the eight was 4.8939 m. Original expanded check failed, 1/2. Corrected targeted run passed 3/3, including the new self-clearance check. All 220 player traversals and 440 traffic and patrol runs passed. |
+| [#49](https://github.com/arzateruben22/Claude/pull/49) · 8A Rewards | Store → Rewards. Play ten weekly objectives, pin projects, collect cases and compare direct prices. Try the starter, monthly Club and California Nights in test mode. | `control/gfx/r8-rewards/` · `tests/ultra-rewards.mjs` |
+| [#50](https://github.com/arzateruben22/Claude/pull/50) · 8B Wardrobe | Character → Wardrobe. Six looks, one Black Crown unlock with Classic and Muse, default and removable pieces. | `control/gfx/r8-wardrobe/` · `tests/wardrobe-stage.mjs` |
+| [#51](https://github.com/arzateruben22/Claude/pull/51) · 8C Garage | Aurora paint, the Vespera appearance for the earnable Tempesta, owner-only hover studies and a local Crew Arrival at Vega & Vinnie’s. | `control/gfx/r8-garage/` · `tests/ultra-garage-frames.mjs` |
+| [#48](https://github.com/arzateruben22/Claude/pull/48) · 8D Accounts | Profile → Account & saves. Optional sign-in, versioned backup, server wallet and signed Apple sandbox transactions. No cloud activity by default. | `control/gfx/r8-cloud/` · `tests/cloud-panel.mjs` |
+| [#52](https://github.com/arzateruben22/Claude/pull/52) · 8E Showcase | Personal card, showroom, car and wrap on run records, linked Photo Mode exports and revocable opt-in collection links when connected. | `control/gfx/r8-showcase/` · `tests/showcase.mjs` |
+
+**Local checks.** The reference verifier passed 56/56 in each run, verifying 212 files and 454 prior records. The history is outside the game. The five-branch merge probe passed TypeScript checking. The original artifact was 14,211,718 bytes. Initial individual 8A–E builds measured 14,331,978 / 14,414,541 / 14,255,017 / 14,229,907 / 14,230,203 bytes.
+
+* 8A passed `tests/ultra-ledger.mjs` 25/25, `tests/ultra-events.mjs` 7/7, `tests/ultra-storeflow.mjs` (including the age and Belgium gates), `npm run store:check` and the seeded simulation. First Ultra averaged 17.71 opens with a maximum of 24. See `PROJECT_OC_ULTRA_TUNING.md` for the free path. The six-car fixture covered 46 paints, accessory restoration and parked trim. The original progress test failed 105/106 because the constructor now delegates to syncStoreCars. Checking both the call order and helper body passed 106/106 on original and revised sources.
+* 8B passed 168 mesh checks for 56 combinations across three detail levels, one draw each. The maximums were 26,704 / 12,720 / 2,168 triangles. Ledger adapter and identity-switch fixtures passed. The retired rig remains outside the selector.
+* 8C passed 7/7 garage and 4/4 crew groups. The offscreen check covered six cars at two qualities, parked collider parity and seven rendered views. The hover studies use a private display stage. No vehicle tuning was changed.
+* 8D passed 12 PGlite and Edge scenarios, three Apple verification and bridge groups, the cloud client, save and metrics tests, and Deno checks. The client test uses simulated Apple and Supabase responses. No live PKI, StoreKit sheet, credential or hardware was available.
+* 8E passed eight database and API checks, Deno validation, card and board logic, and photo export checks. Public listing order uses recency. Car and wrap claims require verified ownership.
+
+
+**Readability and movement.** The same four symbols, words and colors identify Common, Rare, Epic and Ultra throughout the case catalog, reveals and collections. Each symbol has one to four bars, so recognition does not rely on color. Items without a rarity stay unranked. Tonight starts with three suggested objectives and keeps all ten available. A player can return to a specific item from a preview and leave the item at the same scroll position. The Playwright wallet flow passed under reduced motion, including labels, keyboard selection and scroll restoration. The rank assignments passed the catalog consistency test.
+
+The budget is 16 MiB total and at most 1.2 MB added. JPEGs are quality 80. Browser work used headless Chromium with SwiftShader. Local software results cannot establish iPhone memory, thermals, refresh rate or real transaction reliability.
+
+### December 16 review · 2:59 PM PT
+
+All five branches were rebased onto `92888733` with the corrected #46. The two review conflicts in Game and the cantina were resolved. The five parts together built at 14,656,567 bytes after the review. The first integration with the four One Drive PRs passed `npm run build` at 14,684,033 bytes. This precedes the extra guest-pass and last-call fixes on those PRs and the exit-credit correction below.
+
+* **#49.** Store stills, paint choices and previews now respect an explicit finish. Crew has a separate availability gate and an equipped pass badge appears in Profile. Lifetime awards catch up existing saves once. The same 128-mile save went from zero to 250 gems, including after reload. A real-money preview on a phone or the public web went from 11 checkout buttons to zero and from zero Coming soon labels to 11. Earned gems remain usable. Both browser flag tests passed. The weekly exit requires a manual freeway entrance into the city followed by a manual lot park. The old ramp-only credit test now exercises two separate trips and rejects repeated parking, Auto-drive and direct landings. All 7 event groups passed again.
+* **#50.** Only an actual outfit change reconfigures the driver. One hundred unrelated wallet publishes caused zero extra refits. Ownership hints update, Classic is a valid fallback, and reduced motion retains the fixed Muse bag. The preview moved from 22,528 to 23,176 triangles. Three older fixtures needed a GLB loader. The 28 booth cycles, ten walkers and seven batch checks passed with the loader.
+* **#51.** Body and paint are chosen for the incoming mode and the player's own car only. An explicit preview of the stock car in Obsidian was correct in 0/4 comparisons before and 4/4 after. The 375 stage stayed at 33 calls, the 1440 stage rose from 31 to 33 to draw the correct Tempesta. Crew is explicitly invited. A proximity or inventory change never starts a reveal on a drive or walk.
+* **#48.** Verified charged renewals and completed Ask to Buy transactions are durably recorded, with review holds for unresolved cases. Edge dependencies are under server/ and the sync check caught a stale local copy. Signing in preserves Device earnings and keeps them separate from the verified server wallet. The app supports account deletion with Apple reauthorization and revocation. Local deletion, sync and Deno checks passed.
+* **#52.** Server entitlements determine public cars and cosmetics. Uploaded progress cannot grant a car. Public discovery is recent shares with separate listing consent, independent of spending. Added throttling and the game URL override for photo links. Local card, sharing and consent tests passed.
+
+The new Round 8 suites are in `npm test`. One selected check from each passed (ledger, wardrobe wallet, garage, account deletion, showcase API). See the five proof folders above for four pre-review and revised pairs per panel at 375 and 1440 in Retro and Ultra. The original full-game captures remain in the branch history. Isolated panel and renderer fixtures are labelled in each README.
+
+**Regression limits.** Broader boot and interchange run 38/39 on #46, then 1/2 on the focused retry. The portrait check timed out once and sampled the 44 px face at 17.6 px during its scale-in animation on retry. Base Store and economy run 25/27. The revised 390 px Store, checkout and receipt fit passed after the Founders strip fix. The economy widget's 10-second wait timed out on both builds. The original cast-pack run also timed out on More. The 393 × 852 DPR 3 phone switch check passed 2/2 per tested initial build. Peaks in MB were 270.2 on base, 270.0 on 8B, 270.2 on 8D and 270.0 on 8E.
+
+### Wallet and menu follow-up · 3:08 PM PT
+
+* #49 replaces 11 repeated availability labels with one shared label. The balance now sits over an original vector skyline. The case, Club crest and gems distinguish the three groups, with all nine pack sizes under one disclosure. History and Weekly goals go directly to their content. The four revised browser fixtures passed at 375 / 1440 on Retro and Ultra, including those navigation actions. Checkout buttons stayed at zero and the test balance stayed at 250. Compare `control/gfx/r8-rewards/`. The earlier 11-to-zero pricing review remains in `6ce2f427`. The React sandbox checkout walkthrough passed again.
+* #50 and #51 bring the same typography, selected states and labeled ranks to Wardrobe and Collection. The 20 isolated layout checks passed at 320, 375, 812 landscape and 1440. Touch targets measured at least 44 px with no horizontal overflow. All six wardrobe cards and seven garage checks passed. The 3D stages in the isolated layout tests were placeholders. The earlier renderer proof covers the car and outfit fixes.
+* #48 Account and #52 Showcase share the profile sheet style. Eight rendered views fitted at 375 and 1440 and all 42 measured controls met 44 px. The account client, deletion, showcase inventory and core fixtures passed. See `control/gfx/r8-cloud/` and `control/gfx/r8-showcase/`. Future menu guidance is in `PROJECT_OC_STYLE_GUIDE.md`.
+
+### Combined build · 3:23 PM PT
+
+The integrated source from #48–56 passed TypeScript and the single-file production build at 3:13 PM. With the revised menus, guest-pass return and last-call changes it measured 14,711,538 bytes, up 499,820 from the frozen baseline. This includes the #46 corrections in `92888733`. The next base revision added reverse audio separately. The wallet navigation, weekly shortcut, history shortcut and closed checkout checks passed for both iPhone and web preview flags. The portrait test now waits for the entrance animation to finish before measuring. Its targeted boot rerun passed 2/2 with the same 44 px requirement.
+
+### Menu memory and regression follow-up · 5:01 PM PT
+
+The cars drawn into 2D showroom cards left GPU textures behind when the player started a drive. How many cards finished before the tap affected the reading. #49 now releases only preview textures that the live scene does not use, after fitting the selected vehicle. It keeps the cards and the shared texture sources. The new regression checks reuse, render-target exclusion and a single disposal.
+
+* `npm test -- --only=phone '--check=phone 393 × 852 @3' --phone-seed` at DPR 3 passed 2/2 on the frozen original, 2/2 on the nine-branch build before cleanup and 3/3 after. Their two Ultra peaks were 269.7 / 270.0, 273.5 / 273.9 and 266.5 / 266.9 MiB. The last build returned to 92.1 MiB on Retro Low. Earlier standalone 8A and 8C runs each passed 2/2 at 273.7 and 270.0 MiB. Memory is estimated from WebGL calls.
+* A second probe sampled the menu and three frames after Start. Both the original and first combined builds showed 93,711,276 bytes in the menu and 110,692,080 while driving. The revised build showed the same menu figure and 95,749,636 while driving. Textures fell from 80 to 45 with the same 1,675 buffers. The combined build passed again at 14,711,821 bytes (+500,103).
+* The broader Store / economy / economy-garage run was 24/28. All Store and garage checks passed, including the 390 px checkout. Four economy waits timed out (widget, goals capture, Garage and Free Drive). The separate economy rerun passed 9/9. Cast and cast-pack passed 21/21, including the previous More-button failure. These are Chromium software runs. No production purchase or device test was made.
 
 ## Codex round 7 · 2026-12-16 · 10:19 PT
 
@@ -15761,3 +15828,86 @@ what the assist should do.
 - Cost, measured in the bench: a 4 m/s tap hands off now leaves the car 10 to 13 m off line (was 2.5 to 4.5 m); one push reaches
   the next lane in 1.9 to 2.25 s (was 1.3 to 1.5 s).
 - Main link 1797833449-9fd2 (seq 82); V&V direct 1797833452-1bf7 (seq 34).
+
+## The hand-off's long frames: ChatGPT's nine PRs integrated (Sun 2026-12-20, ~2 PM to ~10 PM PT, Fable)
+
+Branch `claude/codex-integrate-2026-12-16` (local, not pushed, not merged), with `claude/pursuit-one` merged in
+(1765141fd; one conflict, in the handoff file, both sides kept). ChatGPT left `tests/anaheim-park.mjs` failing "each
+tick's frame callbacks must take <= 250 ms" on Ultra (taproom and bar, out/back: 231.6, 122.5, 709.1, 163.1 ms). Each
+fix below was found with a trace first (`tests/_park-trace.mjs`: a CPU profile, the WebGL link and upload log, and
+with `GPU_TRACE=1` a Chrome trace of the GPU process) and is its own commit with the numbers. All on the suite's
+software GPU (SwiftShader), V&V = Vega & Vinnie's.
+
+1. **The black-frame guard read pixels by waiting for the GPU** (630f675ca). V&V Ultra 375: a 612 to 709 ms tick a
+   few frames after stepping out. Now a pixel buffer and a fence, collected on a later frame; the rare confirming
+   read stays immediate. `tests/sportsbar.mjs --only=hdsafe` 3/3 (the step-down on a NaN frame still works).
+2. **The HD and Ultra passes' programs were never compiled while parked** (373ff4161). GTAO's normal pass (four
+   object kinds), GTAO, bloom, the output pass, the grade and the flare: 20 programs linked in the first walking
+   frame at V&V Ultra, 194 ms of waits. Now one pass a parked tick; 1 link left (the cube filter's blur, 9 ms).
+3. **The first reflection bake at V&V drew six views of the room in the first frame** (b3eab6ee7): 143 to 179 ms.
+   Now one face a frame from the second frame, then the filter: 183 ms over seven frames.
+   After 1 to 3, V&V Ultra 375 first walking frame: 410 ms to 185 ms; no later tick over 87 ms.
+4. **HD's room cube filters to a different size than the sky's map, so seven programs relinked when the bake
+   landed** (04ed7aba6): a 515 ms frame at V&V HD (460 ms of waits). Compiled while parked from a stand-in texture
+   with the filtered cube's layout: 41 ms.
+5. **Maps uploaded between draws made the main thread wait for every draw before them** (950c3eb92). Chrome sends
+   pixels through a ring buffer; full, it waits for the GPU process to reach the oldest block. V&V HD 375 first
+   frame: 1010 ms, 941 of it in six `WaitForToken` waits under three canvas uploads (the trace). The frame's maps now
+   go up before its first draw, in the same frame, after the drive is retired (the phone memory rule is unchanged):
+   105 ms. This was the HD failure (anaheim-park HD 375: 1030.8 ms at V&V).
+6. **Lot 57's path dots were made after the build's compile** (fdfce8bc7): their program linked in the first frame
+   (66 to 100 ms wait at HD 375; Ultra wide had failed at 261.7 ms there). One more compile over the scene while
+   parked: first frame 237.6 / 171.2 ms to 93.2 ms.
+7. **Low (what a phone runs): the Retro pass, the lot's people and the avatar's fill** (3b80e7ff1). V&V Low 375:
+   three programs linked in the first frame (105 ms of a 208 ms frame), and the lot's people were built one a frame
+   from that frame on. Built and compiled while parked: 68.5 ms, no link.
+8. Tests: `tests/venue-warmup.mjs` 12/12 (two new tests); `tests/regression.mjs` venues: #54's new "Drive on
+   returns to the same lot pose" check failed "parked pose changed" because it took the pose when the car was
+   placed, not at the Park tap: the unbraked car rolls back on the aisle's grade (9.3 cm in 3.4 s before the tap;
+   bit-for-bit still from Park to Drive on, `tests/_pose-probe.mjs`). The test now takes the pose at the tap
+   (e29dd8e7d). Not a game bug.
+
+**anaheim-park --staged, script per tick (ms), taproom out/back, bar out/back; limit 250.** Head 3b80e7ff1:
+
+| | 375 | wide (1440) |
+|---|---|---|
+| Low, retro | 84.9, 68.2, 57.6, 40.0 | 76.5, 73.4, 64.0, 49.0 |
+| HD | 110.9, 159.4, 86.2, 93.6 | 129.3, 118.4, 119.5, 131.1 |
+| Ultra | 109.7, 102.3, 131.2, 134.1 | 179.4, 184.9, 165.9, 188.7 |
+
+Before: Ultra 375 231.6, 122.5, 709.1, 163.1; HD 375 130.6, 73.9, 1030.8, 74.5; Low 375 85.7, 52.7, 140.2, 37.6. The
+build before the nine PRs, Low 375: 171.7, 226.8, 223.4, 121.3. Another builder was running tests on the same
+machine all day; the same build moved by 30 to 60 ms between runs (V&V HD out: 183.7, 198.8, 240.7 before fix 7).
+
+**The test still exits 1 at all six presets, on its second limit, the raw display gap** (same order, ms): Low 375
+1316.6, 300.1, 1016.7, 283.3; HD 375 3649.9, 500, 4266.5, 516.6; Ultra 375 7816.4, 983.3, 6366.5, 1000; Low wide
+1583.3, 533.3, 1200, 516.6; HD wide 3933.2, 1050, 5149.8, 1049.9; Ultra wide 15532.8, 2549.9, 8083.1, 2849.9. This is
+the software GPU drawing the frame, not the game's code: the gap is spent inside the test's own pixel readback
+after the callbacks return (V&V HD first frame: 105 ms of callbacks, then 4.6 s of readback; the Chrome trace shows
+the GPU process in `ContextVk::finishImpl` under `readPixels` for 3.3 s of a 3.6 s read), an ordinary parked Ultra drive frame
+already takes 234 to 510 ms there, and the build before the nine PRs fails the same limit (Low 375: 1349.9, 700,
+1300, 383.3). The limit was not raised and nothing was skipped. A real iPhone has to settle it: checklist items 11a
+to 11e in `control/iphone-checklist-2026-12-16.md`.
+
+**QC on the branch** (one browser at a time; scratch logs `fin/q3`, `fin/q4`). On head 3b80e7ff1's build:
+anaheim-park x6 as above (script passes, raw gap fails); `tests/transitions.mjs` x6 (Low, HD, Ultra at 375 and
+wide) exit 0; regression `venues,venues-trips` 24/24; `economy-venue,economy-lot57` 6/6; `phone` 41/41;
+`boot,render --check=turn signals` 3/3; venue-loading, venue-guests (`dist after`: "PASS after guest strips"),
+venue-targets, venue-warmup 12/12, one-drive-routes, venue-direct, venue-last-call, drive-journeys, vv-passport all
+exit 0; `tests/sportsbar.mjs --only=hdsafe` 3/3; V&V direct build + `tests/vv-title.mjs --pinned` all passed. On
+the build one commit earlier (fdfce8bc7; fix 7 touches only the parked warm-up of the embedded walking pages):
+regression `economy` + its five groups 30/30 (the "Diamond Boulevard's passport stamps the first visit" check
+passes: the earlier failure was a closed browser when work was paused, the passport pill is still hidden and its
+card still opens from the pause sheet's Passport row), `nav-hud,store,store-founders` 26/26, `boot,render` 59/61
+(the known blocky-arms "no metal mesh", and turn signals, which passed alone afterwards), `phone` 38/41 on that run
+(cluster "redrew with nothing changing" and two Go to timeouts under load; 41/41 on the rerun above), ultra-finish,
+ultra-rewards, cloud-panel exit 0, `tests/onfoot.mjs` 81/83.
+
+**Still failing, none from this branch:** anaheim-park's raw display gap (above). `tests/onfoot.mjs` crowd group:
+"listeners face the speaker in at least 70%" and, on and off, "a walker repainted mid-walk walks on" and "walkers
+on the Orangewood sidewalks" (4.07 to 4.19 m from the line, tolerance 4): the `claude/pursuit-one` build fails the
+same three (`--only=crowd`: 14 passed, 3 failed there; 15 and 2 here). `tests/onfoot-social-page.mjs` 15/17: V&V's
+"the party guest is out, dancing" and "reduced motion: the small dance" (the guest is drawn as a card, no clip): the
+same two fail on `claude/pursuit-one`'s own V&V page (8/10) and on the merge commit before any fix here. Regression
+render "blocky arms ... no metal mesh" and `tests/progress.mjs` 105/106 are known. Not run here: the full
+`tests/onfoot.mjs` and `economy`, `nav-hud`, `store`, `boot,render` groups again after fix 7.

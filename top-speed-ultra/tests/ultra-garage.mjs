@@ -1,0 +1,241 @@
+// CPU geometry + real CarPhysics. No browser or on-foot build needed.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { runInThisContext } from 'node:vm';
+import { build } from 'esbuild';
+import { ctl, makeStraight, net, setup } from './dynamics-lib.mjs';
+
+const main=`
+  export * from './src/ultra/atelier';
+  export * from './src/ultra/bridge';
+  export * from './src/ultra/garageBuild';
+  export * from './src/ultra/hoverStudy';
+  export * from './src/ultra/vespera';
+  export * from './src/ultra/pearl';
+  export { CARS,applyCar } from './src/game/cars';
+  export { SPEC,CarPhysics } from './src/game/vehicle/Physics';
+  export { Path } from './src/game/world/Path';
+  export { Box3,Group } from 'three';`;
+async function bundle(input=main,env={},ios=false,flag=true){
+  const {outputFiles}=await build({stdin:{contents:input,resolveDir:process.cwd()},
+    bundle:true,platform:'node',format:'esm',write:false,loader:{'.webp':'dataurl'},minify:true,
+    define:{'import.meta.env':JSON.stringify(env),'__IOS_APP__':String(ios),'__PRIVATE_GARAGE__':String(flag)}});
+  return outputFiles[0].text;
+}
+const M=await import('data:text/javascript;base64,'+Buffer.from(await bundle()).toString('base64'));
+const { AURORA, DONOR, VESPERA, installUltra, fitted, buildVespera, buildHover, hoverPose, pearlPhase }=M;
+const equipped={paint:AURORA,body:VESPERA},owned=[AURORA,VESPERA,'aurora_shift_set'];
+const designs=['oc_monarch','oc_halo'];
+function checkMesh(root){
+  let indices=0;
+  root.traverse(m=>{
+    if(!m.isMesh)return;
+    for(const attribute of Object.values(m.geometry.attributes))assert.ok(attribute.array.every(Number.isFinite),m.name+' NaN');
+    indices+=m.geometry.index?.count||m.geometry.getAttribute('position').count;
+  });
+  assert.ok(indices>3000);
+  return new M.Box3().setFromObject(root);
+}
+test('earned base only, saved wrap survives, no owner flag or stale equipment unlocks it',()=>{
+  installUltra(()=>({owned:[],equipped}));assert.equal(fitted(DONOR),'');
+  installUltra(()=>({owned,equipped}));assert.equal(fitted(DONOR),VESPERA);
+  assert.equal(fitted(DONOR,false),AURORA);
+  assert.equal(fitted(DONOR,true,false),'');
+  for(const car of M.CARS)if(car.id!==DONOR)assert.equal(fitted(car.id),AURORA);
+  installUltra(()=>({owned,equipped:{paint:AURORA}}));assert.equal(fitted(DONOR),AURORA);
+  for(const proto of designs){
+    installUltra(()=>({owned:[proto],equipped:{body:proto,paint:proto}}));
+    assert.equal(fitted(DONOR),'');
+  }
+});
+test('Vespera door poses, split lights, brakes interrupt a sweep, both LODs and finite donor footprint',()=>{
+  for(const high of [false,true]){
+    const car=buildVespera(high);
+    const bounds=checkMesh(car.group);
+    assert.ok(bounds.max.y<1.36 && bounds.min.y>=-.001);
+    assert.ok(bounds.max.x<1.062 && bounds.min.x>-1.062 && bounds.max.z<=2.40 && bounds.min.z>=-2.46);
+    car.doors(1);assert.ok(checkMesh(car.group).max.y>1.75);
+    car.doors(0);assert.deepEqual(checkMesh(car.group),bounds);
+    const leds=car.group.getObjectByName('tail');
+    car.lamps(false,0,false,450);
+    assert.ok(leds.geometry.getAttribute('color').array.some(v=>v>1));
+    for(const signal of [[true,0,false], [false,1,false], [false,-1,false], [false,0,true]]){
+      car.lamps(...signal,500);
+      assert.ok(leds.geometry.getAttribute('color').array.every(v=>v===1));
+    }
+    car.dispose();
+  }
+});
+test('pearl 1.2s cue, still or skipped rests, hover curve constrained to the stand',()=>{
+  for(const ms of [-1,Infinity,NaN,1200])assert.equal(pearlPhase(ms,true),-1);
+  assert.equal(pearlPhase(600,true),.5);
+  assert.equal(pearlPhase(600,false),-1);
+  assert.equal(hoverPose(0,true,false,false).y,0);
+  assert.equal(hoverPose(910,true,false,false).y,.18);
+  assert.equal(hoverPose(1400,true,false,false).y,.16);
+  for(let ms=0;ms<1500;ms+=5){
+    assert.equal(hoverPose(ms,false,false,false),null);
+    assert.equal(hoverPose(ms,true,true,false).y,.16);
+    assert.equal(hoverPose(ms,true,false,true).y,.16);
+    const pose=hoverPose(ms,true,false,false);assert.ok(pose.y>=0 && pose.y<=.18);
+  }
+  for(const which of designs){
+    const proto=buildHover(which);
+    const base=checkMesh(proto.group);
+    assert.ok(base.min.y>.08 && base.max.y < 1.87);
+    assert.ok(base.max.x<1.02 && base.min.x>-1.02);
+    proto.dispose();
+  }
+});
+test('a private preview never writes to inventory, seats, collisions or simulation during a 12-second drive',()=>{
+  const run=(style)=>{
+    const account={owned:[...owned],equipped:style?{...equipped}:{}},record=JSON.stringify(account);
+    installUltra(()=>account);
+    const car=M.CARS.find(c=>c.id===DONOR),road=makeStraight(M.Path,2),c=ctl();
+    const p=setup(M,car,.35);p.placeAt(road,150,0,26);
+    const root=new M.Group(),seat=new M.Group();root.add(seat);
+    const controller=designs.includes(style)?buildHover(style):style===VESPERA?buildVespera(true,true):null;
+    if(controller)root.add(controller.group);
+    const states=[];
+    for(let i=0;i<1440;i++){
+      c.throttle=i<1080?.86:0;c.brake=i>=1080?.55:0;c.steer=.02*Math.sin(i/71);
+      p.step(1/120,c,road,net);
+      if(designs.includes(style))controller.group.position.y=hoverPose(i*1000/120,true,false,true).y;
+      if(style===VESPERA)controller.lamps(!!c.brake,0,false);
+      if(style===AURORA)pearlPhase(i*1000/120,true);
+      root.updateMatrixWorld();
+      states.push([p.s,p.vx,p.vy,p.gear,p.psi,p.r,M.SPEC.halfW,M.SPEC.halfL,...seat.matrixWorld.elements]);
+    }
+    assert.equal(JSON.stringify(account),record);
+    controller?.dispose();return states;
+  };
+  const stock=run(null);
+  assert.ok(stock[1439][0]>stock[0][0]+250);
+  for(const variant of [AURORA,VESPERA,...designs])assert.deepEqual(run(variant),stock);
+});
+test('public and iOS entry points disable private prototype selection',async()=>{
+  assert.equal(M.includeStudies({}),true);
+  assert.equal(M.includeStudies({VITE_PUBLIC_BUILD:' true '}),false);
+  const entry="export {canStudy} from './src/ultra/atelier'";
+  for(const [env,ios] of [[{VITE_PUBLIC_BUILD:'true'},false],[{},true],[{VITE_OWNER_TEST_BUILD:'false'},false],[{VITE_PAYMENTS_LIVE:'true'},false]]){
+    const flag=M.includeStudies({...env,VITE_IOS_APP:String(ios)});
+    assert.equal(flag,false);
+    const s=await bundle(entry,env,ios,flag);
+    const lib=await import('data:text/javascript;base64,'+Buffer.from(s).toString('base64'));
+    globalThis.document={getElementById:()=>({dataset:{build:'owner-test'}})};
+    assert.equal(lib.canStudy(true),false);delete globalThis.document;
+  }
+});
+
+// Exercise Game's actual start path, reconfiguration, store stills and live
+// picker without booting a WebGL context. Only the GPU stage is substituted.
+test('incoming run mode survives reconfigure, purchased and ordinary paint previews stay independent',async()=>{
+  const result=await build({
+    stdin:{contents:`
+      export {Game} from './src/game/Game';
+      export {defaults} from './src/game/settings';
+      export {carPaint} from './src/preview/car';
+      export {installUltra} from './src/ultra/bridge';`,resolveDir:process.cwd()},
+    format:'iife',globalName:'testGarageGame',bundle:true,write:false,platform:'node',define:{'import.meta.env':'{}'},
+    loader:{'.webp':'empty','.m4a':'empty','.html':'empty','.css':'empty','.glb':'empty'},
+    plugins:[{name:'test-stage',setup(b){
+      b.onLoad({filter:/preview\/reveal\.ts$/},()=>({loader:'ts',contents:`
+        import {Group, Mesh} from 'three';
+        import {carPaint} from './car';
+        export const REVEAL_SECONDS=5,WAKE_ONLY_SECONDS=1.7;
+        export function buildReveal(_,q,id,{paint}){
+          const car=new Group(),mats={};car.userData.materials=mats;
+          for(const k of ['paint','mirrorPaint']){
+            const m=new Mesh(undefined,carPaint(paint,q,id,null,k==='mirrorPaint'));
+            m.name=k;mats[k]=m.material;car.add(m);
+          }
+          return {car,buildMs:1,dispose(){}};
+        }`}));
+    }}],
+  });
+  const G=runInThisContext('(()=>{'+result.outputFiles[0].text+';return testGarageGame;})()',{filename:'garage-game.js'});
+  const calls=[],stop=new Error('start reached road setup'),noop=()=>{};
+  const game=Object.assign(Object.create(G.Game.prototype),{
+    settings:{...G.defaults(),quality:'low',owner:false},mode:'free',profile:{p:{car:DONOR,vehicles:[DONOR]}},
+    progress:{hypercarEarned:()=>false},starts:0,hyper:{live:false},exitActivity:noop,endIntro:noop,stopBench:()=>false,bankRun:noop,
+    applyDensity:noop,leaveVenue:noop,leaveCity:noop,setHyper:noop,syncAtmosphere:noop,
+    audio:{start:noop,applyVolumes:noop},menuMusic:{stop:noop},soundtrack:{stop:noop,setVolume:noop,prepare:noop,free:noop},
+    govLadder(){throw stop;},car:{configure:noop,planBodywork:v=>calls.push(v)},
+    showStills:new Map(),stillQueue:[],revealDead:new Set(),renderer:{compileAsync:async()=>{}},
+    // (#50's driver wardrobe and #49's showroom map release, which reads the scene, became Game fields in the merge with
+    // #51: Object.create skips field initialisers)
+    wardrobe:{read:()=>undefined},showroomMaps:new Set(),scene:new M.Group(),
+  });
+  for(const style of [VESPERA,AURORA]){
+    G.installUltra(()=>({owned,equipped:style===AURORA?{paint:AURORA}:equipped}));
+    for(const mode of ['survival','free']){
+      calls.length=0;
+      await assert.rejects(game.start(mode),e=>e===stop);
+      assert.equal(game.mode,mode);
+      game.configureCar();
+      const expected=mode==='free'?style:'';
+      assert.deepEqual(calls,[expected,expected],mode+' start and mid-run');
+    }
+    for(const look of [undefined,{id:'paint-test',hex:0x975533,finish:{metalness:.85,roughness:.2}}]){
+      const hex=look?.hex??0xabc034;
+      const sh=game.stageShow(DONOR,hex,look);
+      const check=stage=>{
+        assert.equal(stage.car.getObjectByName(VESPERA),undefined);
+        for(const k of ['paint','mirrorPaint']){
+          const m=stage.car.getObjectByName(k);
+          assert.equal(m.visible,true);
+          assert.ok(m.material===G.carPaint(hex,'phone',DONOR,look?.finish??null,k==='mirrorPaint'),k+' material');
+        }
+      };
+      game.rv={stage:null,show:sh};game.buildRevealStage();check(game.rv.stage);
+      game.rv=null;game.stillQueue.push(sh);game.renderStills();check(game.stillJob.stage);
+      game.stillJob=null;
+    }
+  }
+  // Prism garage lighting is sold (an Epic case prize, also 675 gems directly) and only the reveal stage draws it, so
+  // the garage stage of the car you drive must show it once owned and equipped. Product cards, paint picks and stills
+  // stay stock, and the own stage never takes the equipped wrap over the garage paint (review 2026-12-16).
+  const kit=['prism_garage_lighting','pacific_tide_underglow','midnight_chrome'];
+  G.installUltra(()=>({owned:kit,equipped:{garage:kit[0],light:kit[1],paint:kit[2]}}));
+  const ownShow=game.stageShow(game.carId,0xabc034,null,undefined,undefined,true);
+  assert.equal(ownShow.trim.prism,true,'own-car garage stage shows Prism');
+  assert.equal(ownShow.trim.tide,true,'own-car garage stage shows the underglow');
+  assert.equal(ownShow.trim.paint,undefined,'own-car stage keeps the garage paint');
+  assert.equal(game.stageShow(game.carId,0xabc034,null,undefined,'custom_plate',true).trim.prism,false,'product card');
+  assert.equal(game.stageShow(game.carId,0xabc034).trim.prism,false,'paint pick or still');
+  assert.equal(game.stageShow(game.carId===DONOR?'rossini-gt':DONOR,0xabc034,null,undefined,undefined,true).trim.prism,false,'another car');
+  G.installUltra(()=>({owned:[],equipped:{garage:kit[0]}}));
+  assert.equal(game.stageShow(game.carId,0xabc034,null,undefined,undefined,true).trim.prism,false,'equipped but not owned');
+});
+
+test('Vite public and iOS flags eliminate the private collection code, owner build retains it',async()=>{
+  const {resolveConfig}=await import('vite');
+  const envKeys=['VITE_OWNER_TEST_BUILD','VITE_PUBLIC_BUILD','VITE_IOS_APP','VITE_PAYMENTS_LIVE'];
+  const original=envKeys.map(k=>process.env[k]);
+  try {
+    for(const [owner,ios] of [[true,false],[false,false],[false,true]]){
+      Object.assign(process.env,{VITE_OWNER_TEST_BUILD:String(owner),VITE_PUBLIC_BUILD:String(!owner),
+        VITE_IOS_APP:String(ios),VITE_PAYMENTS_LIVE:'false'});
+      const {define}=await resolveConfig({mode:'production'},'build');
+      assert.equal(define.__PRIVATE_GARAGE__,String(owner));
+      const output=await build({stdin:{resolveDir:process.cwd(),contents:`
+        export {Atelier} from './src/ultra/CollectionStage';
+        export {study} from './src/ultra/atelier';`},
+        bundle:true,format:'esm',platform:'browser',write:false,minifySyntax:true,jsx:'automatic',
+        define:{...define,'import.meta.env':'{}'},loader:{'.webp':'empty','.css':'empty','.glb':'empty'}});
+      const code=output.outputFiles[0].text;
+      for(const key of ['oc_monarch','oc_halo','buildHover'])assert.equal(code.includes(key),owner,key);
+      assert.ok(code.includes('oc_vespera'));
+    }
+  }finally{
+    envKeys.forEach((k,i)=>{if(original[i]===undefined)delete process.env[k];else process.env[k]=original[i];});
+  }
+});
+
+test('the Vespera body swap hides the donor body, never the equipped plate or Pacific Tide',()=>{
+  const g=new M.Group(),names=['paint','plate','ultra-plate','pacific-tide','contact-shadow','parked-trim'];
+  for(const name of names){const o=new M.Group();o.name=name;g.add(o);}
+  M.replaceExterior(g,new M.Group());
+  const shown=Object.fromEntries(names.map(n=>[n,g.getObjectByName(n).visible]));
+  assert.deepEqual(shown,{paint:false,plate:false,'ultra-plate':true,'pacific-tide':true,'contact-shadow':true,'parked-trim':true});
+});

@@ -9,7 +9,12 @@ try {
     g.hold(true);g.attract=false;g.mode='free';g.setPaused(true);g.setCam('chase');
     const ramp=g.net.paths[124];
     g.placeCar(ramp,ramp.end-29,0,12);
+    g.stream(100);
     g.enterCity({x:p.x,z:p.z,h:p.psi},124);
+    if (!g.approach?.joined) throw Error('Missing street transfer');
+    // Match the city-only camera being measured. The overlap has its
+    // own two-sided visibility and collision checks in anaheim-coast.
+    g.clearApproach();
     g.city.traffic.step(0,0,g.traffic.cars,p.x,p.z,g.traffic.level.perKmLane);
     g.stream(25);g.car.update(0,1,p,false,0,g.path);
     const pos=g.car.root.position,all=g.traffic.cars.slice();

@@ -1,0 +1,6 @@
+  PASS  both CA-241 South approaches climb steadily and clear the northbound deck  peak grade 9.12%, minimum crossing gap 10.28 m, maximum merge difference 0.05 m  (0.3 s)
+  PASS  I-5 South connectors clear both flyovers and West Main, with the right edge protected  7.14/8.08/7.4 m gaps, peak grade 7.84%, 254,362 triangles clear  (1.8 s)
+  PASS  CA-241 ridge and ramp 140 share the descent and leave the lower ramps clear  ramp 140 max grade 8.68%, adjacent gap 0.02 m, opposite 0.12 m, minimum clearance 7 m  (0.3 s)
+  PASS  palms: alpha-tested frond crowns within the old triangle budget  109 palms in 11 crown meshes, 222 triangles a crown at Low, castShadow set; blade 41.13% gaps; transparent texel rgba 91,122,57,0  (0.2 s)
+  FAIL  blocky arms: the watch band and bangle stand clear of the sleeve or skin under them (the Closer, Chadaline)  [{"ch":"","why":"no metal mesh","names":["skin","sleeves"]}]
+60/61 passed. Failed:
