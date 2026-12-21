@@ -469,11 +469,13 @@ export class Game {
   readonly tagMarks = new TagMarks();
   /** the toasts the rounds have shown (the suite's "at most 3 notices a round") */
   tagNotices: string[] = [];
-  /** a round can start here: Free Drive on an Anaheim street (not a venue's lot), driving yourself */
+  /** a round can start here: Free Drive on an Anaheim street, driving yourself. Not on a venue road that hands the bag
+   * over; Diamond Boulevard's lot (Lot 57) is part of the arena and exempt from that rule (copsRobbers.ts handsOver), so a
+   * round can start there too: the computer's car comes in from the streets */
   get tagHere() {
     if (!this.city || this.mode !== 'free' || this.attract || this.over || this.venueState || this.autoDrive || this.ghostRun) return false;
     const link = this.city.graph.links[Math.floor((-this.path.id - 1) / 2)];
-    return !!link && !handsOver(link.label) && link.label !== LOT57_ROAD;
+    return !!link && !handsOver(link.label);
   }
   private tagSay(text: string, kind: 'good' | 'bad' | 'info' = 'info') {
     const t = this.tag;

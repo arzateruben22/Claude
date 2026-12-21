@@ -102,8 +102,8 @@ try {
     // run between the steps so the guard samples them.
     const ticks=async(n)=>{for(let i=0;i<n;i++)await new Promise(requestAnimationFrame);};
     const tagCase={};
+    // (here: Diamond Boulevard's Lot 57, part of the arena; the computer's car comes in from the streets)
     g.navigateTo(null);
-    for(let i=0;i<60 && !g.tagHere;i++)g.fastForward(.5,{throttle:.5});
     tagCase.here=g.tagHere;
     const at=()=>[p.x,p.z], jump=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
     let before=at();
@@ -112,7 +112,8 @@ try {
     await ticks(3);
     g.fastForward(5,{throttle:.4});
     await ticks(2);
-    g.tag.rules.t=89.95; g.fastForward(.2,{brake:1});
+    tagCase.live=!!g.tag; tagCase.auto=g.autoDrive; tagCase.road=g.path.label;
+    if(g.tag){g.tag.rules.t=89.95; g.fastForward(.2,{brake:1});}
     tagCase.result=!!g.tagState()?.result;
     await ticks(2);
     before=at();
