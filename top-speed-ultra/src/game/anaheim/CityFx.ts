@@ -341,7 +341,7 @@ const FRAG = /* glsl */ `
       float scan = 0.55 + 0.45 * step(0.5, fract(vLocal.y * 0.9 + t * 0.6));
       float feather = 0.6 + 0.4 * step(0.5, fract(vFx.z * 14.));
       float shimmer = 0.85 + 0.15 * sin(t * 7. + vLocal.x * 0.2);
-      a = (line * 1.5 + edge * 0.45 + 0.30 * scan * feather) * shimmer * 0.6;
+      a = (line * 1.5 + edge * 0.45 + 0.30 * scan * feather) * shimmer * 0.4;
       col = mix(vCol, vec3(1.), line * 0.35);
     } else {
       // a tube with its halo, and the chase running along it

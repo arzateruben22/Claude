@@ -921,8 +921,8 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
               float f = (float(k) + ign) / 7.;
               float off = (f * f * 0.13 - 0.008) * rough;
               float w = 1. - 0.7 * f;
-              vec2 tuv = uv + vec2((grainN * 0.006 * (0.4 + f) + (ign2 - 0.5) * 0.016 * (0.3 + f)) * rough + ring * 0.01, off + ring * 0.012);
-              acc += texture2D(urbanMirror, clamp(tuv, 0.002, 0.998), lod).rgb * w; wsum += w;
+              vec2 tuv = uv + vec2((grainN * 0.006 * (0.4 + f) + (ign2 - 0.5) * 0.008 * (0.3 + f)) * rough + ring * 0.01, off + ring * 0.012);
+              acc += min(texture2D(urbanMirror, clamp(tuv, 0.002, 0.998), lod).rgb, vec3(1.15)) * w; wsum += w;
             }
             vec3 m = acc / wsum;
             float fr2 = mix(0.22, 1., pow(1. - facing, 1.6));
