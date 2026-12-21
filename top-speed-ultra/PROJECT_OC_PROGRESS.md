@@ -16498,3 +16498,9 @@ Was 18+ (2026-12-16). Now 13+, with the parent-or-guardian yes under 18; US only
 - Postgres 16, throwaway local: all seven migrations ran twice with no error; `ultra_authorize('starter')`: 13-17 with parent yes APPROVED, adult APPROVED; 13-17 without, under 13, unknown age, Belgium cases-off, US cases-off all refused.
 - A first attempt as a build-and-review workflow made no change: its agents declined because they could not see the owner's message themselves. The session made the change directly. No separate adversarial review was run on it.
 - Not done: legal review before live (still owed); a real iPhone.
+
+## v91 (2026-12-21 ~1:45 PM PT): paid cases 13+
+
+Both links updated: main `1797889514-d62c` (seq 90), V&V direct `1797889517-df72` (seq 41). Merged `claude/cases-13-2026-12-21`. Final build: tsc clean, store:check in sync, regression `boot,store` 46/46, transitions PASS, vv-title all passed. The branch's own results are in the entry above. Not run on the final build: economy, phone, venues groups; the full suite; a real iPhone.
+
+In flight (2026-12-21 afternoon): menus (`claude/menus-aesthetic-2026-12-21`), neon pass 3, talk menu + walking + venue music, menu cars, Cops and Robbers (`claude/cops-robbers-2026-12-21`, brief `owner-refs/briefs/cops-and-robbers-2026-12-21.md`), get-out animation and butterfly doors (`claude/getout-doors-2026-12-21`). Not started: the Schefller exterior, R sign v2, ballpark.
