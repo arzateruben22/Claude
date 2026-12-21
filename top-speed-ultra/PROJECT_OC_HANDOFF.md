@@ -43,6 +43,12 @@ the 0.3 limit on three short walks). It is merged into `claude/pursuit-one` afte
 The session judges the pictures; one repair round. When Cops and Robbers merges, wire the emote's `enabled` gate to
 "off during a round".
 
+**Started ~3:58 PM PT, a picture study (no game code): the chat boxes in Liquid Glass** (owner: "Make the chat boxes
+more aesthetic too, maybe try Liquid Glass design ?"). Brief `owner-refs/briefs/chat-glass-2026-12-21.md`; the study
+is `control/ui/chat-glass-2026-12-21/` (clean venue frames, a shared page, two takes: G1 "Clear" and G2 "Neon glass",
+a review, one repair each). The owner picks from pictures; the game is changed after the Fan Club branch merges (same
+HUD files), and the Fan Club button takes the same glass.
+
 **v94 (the talk/walk/music merge on top of v93)** was built at 3:46 PM PT; its checks decide whether the links are
 updated (PROGRESS has the result).
 
