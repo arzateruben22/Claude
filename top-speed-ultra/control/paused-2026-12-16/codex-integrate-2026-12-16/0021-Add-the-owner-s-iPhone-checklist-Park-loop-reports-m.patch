@@ -1,0 +1,160 @@
+From 98d165d0e2df2a6b9e870d9a42e1f2955ec3ec3a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 02:30:27 +0000
+Subject: [PATCH 21/27] Add the owner's iPhone checklist; Park loop reports
+ main-thread time per tick
+
+control/iphone-checklist-2026-12-16.md: numbered plain steps for a real
+iPhone (Safari on the artifact link, later the app build): one drive to
+both venues with no loading screen, Park, Get out, walk, Drive, last call,
+activities and deliveries carrying on, what a hitch at the hand-off looks
+like on Retro Low and Ultra, Rewards and cases in test mode with odds shown
+first, wardrobe, garage and showcase previews, and what to record.
+
+tests/anaheim-park.mjs: next to the raw display gap (maxGap), each
+direction now reports maxScript, the game's and walking page's frame
+callbacks in one tick with the test's own pixel readback left out. On the
+suite's software GPU the raw gap also holds SwiftShader's raster and shader
+JIT of each renderer's first frame (profiled 2026-12-17: 116 ms of script,
+then 1.3 s inside the readback at Lot 57 Low), so it can fail here on a
+build that would be smooth on a phone. maxScript is the part a phone would
+also feel. It is checked first against the same 250 ms; the raw gap check
+is unchanged, with no software exemption.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0192s8Y6Rpx81cfM22doBd7V
+---
+ .../control/iphone-checklist-2026-12-16.md    | 58 +++++++++++++++++++
+ top-speed-ultra/tests/anaheim-park.mjs        | 21 ++++++-
+ 2 files changed, 78 insertions(+), 1 deletion(-)
+ create mode 100644 top-speed-ultra/control/iphone-checklist-2026-12-16.md
+
+diff --git a/top-speed-ultra/control/iphone-checklist-2026-12-16.md b/top-speed-ultra/control/iphone-checklist-2026-12-16.md
+new file mode 100644
+index 000000000..57499d5b2
+--- /dev/null
++++ b/top-speed-ultra/control/iphone-checklist-2026-12-16.md
+@@ -0,0 +1,58 @@
++# iPhone check · December 16, 2026
++
++For the owner, on a real iPhone. Nothing below has been tried on a phone yet. The test computer has no real
++graphics chip, so it can't tell how smooth the game feels on yours.
++
++Open https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV in Safari once the integration build is published there.
++Later, run the same steps in the iPhone app build. Close other apps first. Keep the phone plugged in or above 30%
++battery, since Low Power Mode slows the game down.
++
++**If something looks wrong:** take a screenshot (side button + volume up). If it moves wrong (a stall, a flash, a
++jump), use a screen recording (Control Center, Screen Recording) and say roughly when it happened. Write down the
++step number, the graphics setting and the time of day in the game.
++
++## A. One drive, no loading screens
++
++1. Start Free Drive on a freeway. Drive to Anaheim, then to Diamond Boulevard (the taproom).
++2. No loading screen, black screen or fade should appear anywhere on the way. Note any you see.
++3. Slow down near the venue. Park should only work once you've almost stopped. At speed it says "Stop to park".
++4. Tap Park, then Get out. The view turns from the seat to the door and you're standing outside, all in one move.
++5. Walk around for a minute. Then go back to the car and tap Drive. You should be back in the seat with the
++   traffic still moving and the car where you left it.
++6. Drive on to Vega & Vinnie's (the cantina). Park, Get out, walk inside, come back, Drive. Same checks.
++7. Stay at one venue until closing ("Last call"). You should be walked back to your car door, then drive off with
++   no jump and no loading screen.
++8. Start an activity or a delivery. Stop at a venue on the way, walk, then drive on. The activity should still be
++   running, and a delivery should pay once.
++
++## B. Smoothness at the hand-offs
++
++9. Watch Get out and Drive closely at both venues. A hitch looks like the picture freezing, then jumping ahead.
++   A short freeze under a quarter of a second is the limit. Longer than that, or more than one freeze, is a fail.
++10. Do step 9 on Retro Low first, then again on Ultra (Settings, Graphics). Note which feels worse, and where:
++    the moment you step out, the first look at the venue, or the moment you sit back down.
++11. On Ultra, also watch for the phone getting hot or the game slowing down after a few visits.
++
++## C. Rewards, Wallet and cases (test mode)
++
++12. Open Rewards. The page should say it is a test, with no real charge. Nothing should ask for a real card.
++13. Before buying or opening any case, check that the exact odds and the guarantee counter ("Exact odds · next
++    case") are shown on that screen, with the real-money price next to it.
++14. Open one case with test gems. Afterwards the counter should move. Every prize should be a look for the car or
++    the driver, never cash, gems or speed.
++15. In the iPhone app build, buying should be closed ("coming soon") until the server side is connected.
++
++## D. Looks: wardrobe, garage and showroom
++
++16. Open the Wardrobe. Try on two outfits and check the preview changes before you equip anything.
++17. Open the Garage. Preview a paint and a finish on the car you drive. The car on the stage should change before
++    you buy or equip anything. Under-car lights should show under your car in the garage and when parked at either
++    venue.
++18. Open your showcase card. It should show your car, paint and wrap. A wrap the stage can't draw says "(not
++    shown)" instead of showing the wrong thing.
++19. Take a photo in Photo Mode and save it. In the app build it should have no claude.ai link printed on it.
++
++## E. What to send back
++
++20. For each step, send pass or fail, with any screenshots or recordings. Include the iPhone model and iOS version
++    (Settings, General, About).
+diff --git a/top-speed-ultra/tests/anaheim-park.mjs b/top-speed-ultra/tests/anaheim-park.mjs
+index 26749f666..69e0a5fd1 100644
+--- a/top-speed-ultra/tests/anaheim-park.mjs
++++ b/top-speed-ultra/tests/anaheim-park.mjs
+@@ -2,6 +2,17 @@
+ // Free Drive on the local streets. Capture every tick from Get out to the first walking frame and back.
+ // Run again with --wide for the desktop strip. --staged also records
+ // the approach, lets the scene warm while parked, and walks inside.
++//
++// Two timings per direction. maxGap is the raw display gap between browser
++// ticks (limit 250 ms): what a player sees. On the suite's software GPU it
++// also holds SwiftShader's raster and shader JIT of the first frame of each
++// renderer (a CPU profile and WebGL link log of the Lot 57 loop, 2026-12-17:
++// 116 ms of script, then 1.3 s inside this test's own pixel readback, which
++// waits for the GPU), so it can fail here on a phone-fast build. maxScript
++// is the game's and the walking page's own frame callbacks in one tick (the
++// readback excluded), the main-thread part that would also hitch on a phone.
++// It is reported next to maxGap and checked first, against the same 250 ms.
++// The raw gap check stays as it was: no software exemption.
+ import {guardJourney} from './one-drive-guard.mjs';
+ import assert from 'node:assert/strict';
+ import { mkdirSync, writeFileSync } from 'node:fs';
+@@ -31,7 +42,9 @@ await page.addInitScript(({quality,style}) => {
+   const raf = requestAnimationFrame.bind(window);
+   window.requestAnimationFrame = cb => raf(t => {
+     const g = window.__game, a = g?.frames, b = window.__onfoot?.frames;
++    const s0 = performance.now();
+     cb(t);
++    const script = performance.now() - s0;
+     const audit = window.parkCheck?.film;
+     if (!audit || !g) return;
+     const phase = g.venue()?.phase;
+@@ -46,6 +59,7 @@ await page.addInitScript(({quality,style}) => {
+       frame = { t, kind:'held' };
+       frames.push(frame);
+     }
++    frame.script = (frame.script ?? 0) + script;
+     const visible = node => {
+       if(!node.getClientRects().length)return false;
+       for(let n=node;n;n=n.parentElement) {
+@@ -249,7 +263,8 @@ async function visit(id, link, s, lane) {
+         travel+=d/(3*w*h);last=px;
+       }
+       const maxGap=frames.reduce((max,f,i)=>i?Math.max(max,f.t-frames[i-1].t):0,0);
+-      return {maxGap,traffic:Math.min(...frames.map(f=>f.liveTraffic??0)),n:frames.length,drive:frames.filter(f=>f.kind==='drive').length,walk:frames.filter(f=>f.kind==='walk').length,held,repeated,covered,min:+min.toFixed(2),travel:+travel.toFixed(1)};
++      const maxScript=+Math.max(0,...frames.map(f=>f.script??0)).toFixed(1);
++      return {maxGap,maxScript,traffic:Math.min(...frames.map(f=>f.liveTraffic??0)),n:frames.length,drive:frames.filter(f=>f.kind==='drive').length,walk:frames.filter(f=>f.kind==='walk').length,held,repeated,covered,min:+min.toFixed(2),travel:+travel.toFixed(1)};
+     }
+     const a=draw(out,0), b=draw(back,rows(out.length)*h+4);
+     const jpeg=film.toDataURL('image/jpeg',.8).split(',')[1];
+@@ -299,7 +314,11 @@ try {
+   }
+   // Check timing last so even a slow software renderer exercises each
+   // return camera. Report all breaches together, without a software exemption.
++  const scripts=results.flatMap(r=>[r.out.maxScript,r.back.maxScript]);
+   const gaps=results.flatMap(r=>[r.out.maxGap,r.back.maxGap]);
++  console.log('Main-thread script per tick (ms), taproom and bar, out/back:', scripts.join(', '), '| raw display gap:', gaps.join(', '));
++  assert(scripts.length===4 && scripts.every(ms=>ms<=250),
++    'Each tick\'s frame callbacks must take <= 250 ms. Taproom and bar, out/back: '+scripts.join(', '));
+   assert(gaps.length===4 && gaps.every(gap=>gap>0 && gap<=250),
+     'Each display gap must be positive and <= 250 ms. Taproom and bar, out/back: '+gaps.join(', '));
+ } finally { await browser.close(); }
+-- 
+2.43.0
+

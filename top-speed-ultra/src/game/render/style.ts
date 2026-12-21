@@ -487,7 +487,9 @@ export class Stylizer {
     if (s.map) {
       const st = texStats(s.map);
       const cut = m.alphaTest > 0 || (m.transparent && !!st?.alphaVaries);
-      const quiet = !cut && !!st && st.std < 0.085;
+      // (futuristic Anaheim: the neon sign atlas is mostly dark panel round thin letters, which reads as quiet at this
+      // probe's size; userData.retroKeepMap keeps such a map, posterized, so the names stay readable)
+      const quiet = !cut && !!st && st.std < 0.085 && m.userData.retroKeepMap !== true;
       // (a road's travel lanes, Roads' userData.retroRoad: two flat tones and its joints: the MAP chunk above)
       if (!cut && st && m.userData.retroRoad === true && this.o.textures === 'auto') { t.map = s.map; defines.RETRO_ROAD = '0.11'; defines.RETRO_LINES = this.o.lines.toFixed(3); mine.uRetroMean = { value: st.mean.clone() }; this.counts.flat++; }
       else if (!cut && st && (this.o.textures === 'flat' || (this.o.textures === 'auto' && quiet && !(lines && this.o.lines > 0)))) { tint = st.mean.clone(); t.color.multiply(tint); this.counts.flat++; }
@@ -864,7 +866,7 @@ const PASS_FRAG = /* glsl */ `
 uniform sampler2D tColor;
 uniform sampler2D tDepth;
 uniform vec2 uTexel;
-uniform float uStep, uNear, uFar, uSat, uInk, uInkFar;
+uniform float uStep, uNear, uFar, uSat, uInk, uInkFar, uCity;
 uniform vec3 uLevels;
 varying vec2 vUv;
 // 1/z from the depth buffer: affine across the screen on any plane, so its second difference finds only edges
@@ -881,7 +883,9 @@ void main() {
     c = linearToOutputTexel(vec4(c, 1.0)).rgb;
     float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
     float chroma = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
-    c = clamp(mix(vec3(l), c, 1.0 + uSat * chroma), 0.0, 1.0);
+    c = clamp(mix(vec3(l), c, 1.0 + (uSat + 0.25 * uCity) * chroma), 0.0, 1.0);
+    // (Anaheim neon pass 2) the district's night tint, before the palette: teal in the shade, a warm magenta in the lights
+    if (uCity > 0.0) c = clamp(mix(c, c * mix(vec3(0.82, 1.03, 1.16), vec3(1.08, 0.97, 0.98), smoothstep(0.05, 0.6, l)) + vec3(0.0, 0.004, 0.012), uCity), 0.0, 1.0);
   } else c = linearToOutputTexel(vec4(clamp(c, 0.0, 1.0), 1.0)).rgb;    // the sky: display colours already, as authored
   // ink on silhouettes and convex edges, on the nearer side, a CSS pixel wide, fading out with distance. An edge is a
   // jump or a kink in 1/z, so its second difference is large next to its first; a curved panel seen edge-on (the
@@ -925,7 +929,7 @@ export class RetroPass {
       uniforms: {
         tColor: { value: this.target.texture }, tDepth: { value: this.target.depthTexture }, uTexel: { value: new THREE.Vector2(1, 1) },
         uStep: { value: 1 }, uNear: { value: 0.05 }, uFar: { value: 1000 }, uLevels: { value: new THREE.Vector3(...o.palette) }, uSat: { value: o.saturation },
-        uInk: { value: o.ink }, uInkFar: { value: o.inkFar },
+        uInk: { value: o.ink }, uInkFar: { value: o.inkFar }, uCity: { value: 0 },
       },
       vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
       fragmentShader: PASS_FRAG, depthTest: false, depthWrite: false, toneMapped: true,

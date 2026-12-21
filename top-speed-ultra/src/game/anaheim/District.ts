@@ -9,7 +9,12 @@ import { StreetLights, approaches, redSignal, STOP, type Approach } from './Sign
 import { LocalTraffic } from './LocalTraffic';
 import type { Court } from './VenueLots';
 import { Crosswalks } from './Crosswalks';
-import { tile, streetMaterial } from './StreetMesh';
+import { tile, streetMaterial, cityLook } from './StreetMesh';
+import { NeonSigns, type NeonSign, type Glint } from './Neon';
+import { Mirror, MIRROR_LAYER } from './Mirror';
+import { CityFx } from './CityFx';
+import { Skyline } from './Skyline';
+import { towerSigns, type TowerSet } from './TowerSigns';
 
 import exits from '../../data/anaheim/drive-exits.json';
 export const ANAHEIM_EXITS: Record<number, number[]> = exits;
@@ -78,12 +83,50 @@ export class District {
     }
     this.traffic = new LocalTraffic(this.graph);
     this.lights = typeof document !== 'undefined' ? new StreetLights(this.graph,this.night) : null;
+    // Futuristic Anaheim: every sign in the window in one mesh, every wet-street streak in one more (Neon.ts).
+    this.neon = typeof document !== 'undefined' ? new NeonSigns(this.look.dusk,this.look.clock,this.look.motion,this.look.retro) : null;
     this.group.matrixAutoUpdate = false;
     if (this.lights) this.group.add(this.lights.group,this.walkers.mesh);
+    if (this.neon) {
+      this.group.add(this.neon.group);
+      // (the approach preview's cut, as on the tiles: Neon.follow)
+      this.neon.clipFrom = () => {
+        for (const mesh of this.active.values()) {
+          const planes = (mesh.material as THREE.Material).clippingPlanes;
+          if (planes?.length) return planes;
+        }
+        return null;
+      };
+    }
+    // Neon pass 2: the megatowers, their bridges and the far ring: resident, one small instance buffer (Skyline.ts).
+    this.skyline = typeof document !== 'undefined' ? new Skyline() : null;
+    if (this.skyline) {
+      this.group.add(this.skyline.group);
+      this.skyline.clipFrom = this.neon?.clipFrom ?? null;
+      // the wet street's mirror holds the lights: the signs and the skyline
+      this.mirror = new Mirror();
+      this.look.mirror = this.mirror.tex; this.look.mirrorM = this.mirror.matrix; this.look.mirrorOn = this.mirror.on;
+      for (const m of [this.skyline.towers, this.skyline.bridges, this.skyline.ring]) m.layers.enable(MIRROR_LAYER);
+      this.neon?.mirrorLayer(MIRROR_LAYER);
+      // the city's moving light and its set pieces: one more mesh, in the mirror too
+      this.fx = new CityFx(this.graph, this.skyline.look);
+      this.fx.clipFrom = this.skyline.clipFrom; this.fx.mesh.layers.enable(MIRROR_LAYER);
+      this.skyline.group.add(this.fx.mesh);
+    }
   }
+  readonly skyline: Skyline | null;
+  mirror: Mirror | null = null;
+  fx: CityFx | null = null;
+  private towerAt = NaN;
+  private towerSet: TowerSet = { signs: [], glints: [] };
   readonly night = { value:0 };
   readonly detail = { value:false };
-  private readonly mat = streetMaterial(this.night,this.detail);
+  // The futuristic look's uniforms (wet streets, the clock for flicker, motion, the extras, the sky): Game sets them.
+  readonly look = cityLook();
+  readonly neon: NeonSigns | null;
+  private readonly signs = new Map<number,NeonSign[]>();
+  private readonly glints = new Map<number,Glint[]>();
+  private readonly mat = streetMaterial(this.night,this.detail,this.look);
   private fast=false;
   set high(value:boolean) {
     if(value===this.fast) return;
@@ -188,6 +231,7 @@ export class District {
       for (const [id,mesh] of this.active) if (!this.wanted.has(id)) {
         if (id===this.bowlTile) this.bowlTile=undefined;
         this.group.remove(mesh); mesh.geometry.dispose(); this.active.delete(id); this.junctions.delete(id); this.banners.delete(id);
+        this.signs.delete(id); this.glints.delete(id);
       }
     }
     for(const [id,mesh] of this.active) this.range(id,mesh,x,z);
@@ -200,6 +244,8 @@ export class District {
           Math.hypot(x+4866.85,z+8874.55)<1120) this.bowlTile=id;
       const mesh = tile(this.graph,i*TILE,j*TILE,this.mat,signals,this.bowlTile===id,banners);
       if(banners.length) this.banners.set(id,banners);
+      if(mesh.userData.neon.length) this.signs.set(id,mesh.userData.neon);
+      if(mesh.userData.glints.length) this.glints.set(id,mesh.userData.glints);
       this.junctions.set(id,signals);
       this.range(id,mesh,x,z);
       this.group.add(mesh); this.active.set(id,mesh);
@@ -207,6 +253,9 @@ export class District {
     }
     this.lights?.update(this.junctions,this.banners);
     this.lights?.animate(this.time);
+    // (the towers' own signs near the car, with the window's: recomputed with the window, at its centre)
+    if (this.towerAt !== this.cx + 1000 * this.cz) { this.towerAt = this.cx + 1000 * this.cz; this.towerSet = towerSigns(this.graph,(this.cx + 0.5) * TILE,(this.cz + 0.5) * TILE); }
+    this.neon?.update(this.signs,this.glints,this.towerSet);
   }
 
   map(g:CanvasRenderingContext2D, tx:(x:number,z:number)=>[number,number], dpr:number, current:Path) {
@@ -226,5 +275,6 @@ export class District {
     this.group.removeFromParent();
     for (const mesh of this.active.values()) mesh.geometry.dispose();
     this.active.clear(); this.banners.clear(); this.mat.dispose(); this.lights?.dispose(); this.walkers.dispose();
+    this.neon?.dispose(); this.signs.clear(); this.glints.clear(); this.skyline?.dispose(); this.mirror?.dispose(); this.fx?.dispose();
   }
 }

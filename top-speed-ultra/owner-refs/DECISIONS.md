@@ -1420,6 +1420,139 @@ venues; one guest at Diamond Boulevard and one at Vega & Vinnie's is the life of
 group to group talking to every stranger (the player too, with a cooldown), interrupts conversations, and the others
 react (eye-rolls, "not again"). Kept PG for 13+: loud and over-friendly, never drunk, rude or touching anyone.
 
+### 2026-12-16 ~2:42 PM PT · "ETA ?"
+Answered: streets fix live ~3:00 PM PT; on-foot social pass ~4:00 PM PT; round 8 and the one-drive fixes about 1.5 hours
+after ChatGPT pushes each.
+
+- **2026-12-16 ~2:58 PM PT, reverse sound.** Owner: "Also fix the reverse sound to not sound so sharp when reversing".
+  Found: there is no separate reverse sound. Backing up is the brake held at a standstill, which puts the car in
+  reverse at full throttle, so the engine sound revs to the 8,000 rpm redline in reverse gear and the limiter chops it
+  on and off 22 times a second, with the filter wide open: the sharp buzz. Fix (audio only, reverse physics unchanged):
+  while reversing the engine sound is lower in pitch, darker, quieter and smooth at the limiter, with no turbo whine
+  or exhaust pops.
+
+- **2026-12-16 ~3:11 PM PT, the "62-minute game" reel.** Owner sent an 18 s screen recording of an Instagram reel
+  (stics.ai: "GPT-6.3 Astra built an open-world cyberpunk game in 62 minutes with just two prompts. The entire game
+  runs in a browser") and asked: "How is that possible in 62 minutes? Are they not including the fact of an insane
+  amount of usage tokens and a super computer?" A question, not a feature request. Two frames kept (not the video):
+  `images/reference-2026-12-16/reel-62-minute-game-*.jpg`. Answered in chat; nothing built from it.
+
+- **2026-12-16 ~3:17 PM PT, futuristic Anaheim.** After the reel and my offer of a wet-road neon night look, owner:
+  "Yes like incorporate futuristic cyberpunk looking buildings and signs throughout Anaheim". So: yes to wet neon
+  streets at night, plus futuristic cyberpunk buildings and signs across the whole Anaheim street district.
+  Decided by the session (the owner can change any): buildings keep their real footprints and heights (the extract)
+  and get futuristic facades, neon edge light, lit window patterns and rooftop crowns; signs are our own invented
+  brands in readable English and Spanish (no real brands, no sponsors until they say OK, no imitation Asian script);
+  neon glows at dusk and night; streets look wet at night with the signs' colours reflected (looks only: grip changes
+  only in simulated rain); both graphics choices (Retro Low gets a flat synthwave neon version, Ultra the glass and
+  reflections); Vega & Vinnie's, the Diamond lot and the cantina keep their own signs; phone budgets and the one-drive
+  rule hold. Triage: Opus-class (content, materials, signs within the existing batched street mesh); a true
+  screen-space reflection pass would be Fable-class and is not part of this. Brief:
+  `owner-refs/briefs/anaheim-cyberpunk-2026-12-16.md` (written by the builder).
+
+- **2026-12-16 ~4:14–4:16 PM PT, a promo trailer for the owner's clipping channel.** Owner: "Provide me the latest
+  trailer and the best captions and description to put - I'm gonna start promoting it on my clipping channel", then
+  "Introduce all our new features and revisions" and "And show the the futuristic Anaheim too". So: a new trailer
+  from real in-game footage of the newest build, introducing everything new since the v60 trailer (2026-12-14) and
+  the futuristic Anaheim (once it is live), plus captions and a description for the channel. Decided by the session
+  (owner can change): a vertical 9:16 cut for Shorts/Reels/TikTok first (the game is phone-first), a 16:9 cut beside
+  it; only features that exist in the build are shown or named (no gems, cases, house, Turf Wars, Act Natural or
+  multiplayer: they are not built); no sponsor billboards until the sponsors say OK; "coming soon" (the game link is
+  private to the owner; the app is not out yet).
+
+- **2026-12-16 ~4:33 PM PT, the promo trailer's music and sponsors.** Quoting my notes (ElevenLabs commercial use;
+  sponsor billboards left out until they OK it), owner: "All that is fine but exclude Lumevina from the trailer". Read
+  as: the ElevenLabs music and narrator are fine to use; the Steve (twitch.tv/steveeeyyy) and Bite Club billboards may
+  appear in the promo trailer; Lumevina must not appear anywhere in it. (Billboards are in the iPhone app build only,
+  `src/ads/creatives.ts`; the shot is taken on an app build with Lumevina's board never in frame.) This is about the
+  trailer only; the game's billboards are unchanged.
+
+- **2026-12-16 ~5:05 PM PT, ChatGPT's unfinished work.** Owner, quoting ChatGPT's last status: "Remaining: Ultra's final
+  venue checks, frame-time failures on the software renderer, and physical iPhone verification." Then: "Incorporate
+  what you could from my ChatGPT as my usage ran out". So: find what ChatGPT pushed (its PRs and branches), review
+  and test it, merge what passes, finish what can be finished here (the venue checks on Ultra, the frame-time checks
+  on the software renderer), and list what only a real iPhone can verify.
+
+- **2026-12-16 ~6:30 PM PT, save usage.** Owner: "Finish up any running task and put a pause on everything else to save
+  my usage". Running and finishing: the futuristic Anaheim build (workflow `wf_7a10b575-eca`, builder then one review
+  and at most one repair) and ChatGPT's nine PRs (workflow `wf_6f3eb589-b2a`, two reviews then the integrator); when
+  they finish, a lean QC, both links updated, logged, then stop. Paused: the promo trailer (part A stopped at the
+  4:57 PM PT restart, part B never started), and everything else not running (the house, the V&V lot, the Fable
+  queue). No new work until the owner says.
+
+- **2026-12-16 ~8:36 PM PT, pause everything.** Owner: "Pause everything". Stopped both running workflows (futuristic
+  Anaheim `wf_7a10b575-eca`, mid-retest after its repair round; ChatGPT integration `wf_6f3eb589-b2a`, mid-QC queue)
+  and their test processes; checkpointed all three local branches (neon, integration, trailer) and saved their
+  commits as patches with the workflow scripts in `control/paused-2026-12-16/`. v79 stays the live version. Nothing
+  runs until the owner says.
+
+- **2026-12-17 ~6:25 PM PT, the Sunday list.** Owner, with an iPhone screenshot of the menu
+  (`owner-refs/images/sunday-list-2026-12-17/`): "For Sundays take": a rising minimum speed at every Pursuit heat level;
+  the engine ("gas") quieter and the music louder; the Tempesta from loot only, rarity 3 of 4; pop-ups organized and
+  styled like the menu; better physics at high speed so max heat stays playable; Pursuit's pickups amplified so you
+  feel them; a Free Drive banner picture (Vega & Vinnie's, the neon buildings, the characters at Diamond Boulevard,
+  the OC Hypercar). Brief, proposed numbers and triage: `owner-refs/briefs/sunday-list-2026-12-20.md`. Nothing starts
+  before Sunday (the pause holds). Open: the Tempesta in cases conflicts with "never sell power" (gem cases, and
+  every case item buyable directly); options A/B/C in the brief, A recommended.
+
+- **2026-12-17 ~6:36 PM PT, Sunday list answers.** Owner: "Let's do 50, 75, 100, 125, 150 for heat levels" (Pursuit's
+  minimum speed, Heat 1 to 5). And: "Let's make it where you can open cases by earning gems through the game but that
+  car is only unlock able by cases which you can earn through gems". So the Tempesta drops only from cases (Epic) opened
+  with gems earned in play; bought gems never open that case (the ledger keeps earned and bought gems apart), so power
+  isn't sold. "Sundays tasks": still queued for Sunday. Brief updated (§1, §3).
+
+- **2026-12-17 ~6:39 PM PT, Tempesta with bought gems? (question, not yet decided).** Owner: "What if we make it
+  unlock able by gems you bought as well too ? Or what if we just have one gem systems and you can just buy more for
+  more loot boxes ?" Answered with the trade-offs and a middle path (any gems open the case, but a free guarantee
+  through earned gems in a stated play time, so paying only skips the wait, like the Founder Edition). Waiting on the
+  owner's pick; until then the ~6:36 PM PT answer (earned gems only) stands.
+
+- **2026-12-17 ~7:41 PM PT, the Tempesta: the middle route.** Owner: "Yea let's go the middle route then like you
+  suggested". Any gems, bought or earned, open the case that can drop the Tempesta (Epic, tier 3 of 4); every player is
+  guaranteed it free through play within a stated number of cases and hours of normal play, so paying only skips the
+  wait (like the Founder Edition). Before every open: the odds, the guarantee counter, the real-money cost and the most
+  it can take. Owners keep theirs; credits no longer buy it. Sunday sets the numbers (guarantee count, hours of play,
+  most it can cost); a Fable business-rule review of the change. Replaces the ~6:36 PM PT "earned gems only".
+
+- **2026-12-20 ~2:07 PM PT, go (Sunday).** Owner, after switching the session to Fable 5.2: "FABLE 5.2 OVERDRIVE OUR
+  TASKS!!!" The pause is lifted. Order: finish the futuristic Anaheim and ChatGPT's nine PRs (two builders at once),
+  merge, QC, update both links; then the Sunday list (`owner-refs/briefs/sunday-list-2026-12-20.md`), the promo trailer,
+  and the Fable queue.
+
+- **2026-12-20 ~2:11 PM PT, ChatGPT postponed to Monday night.** Owner: "ETA ? also our chatgpt updates will be postponed
+  until monday night cause my usage resets tomorrow". So no new ChatGPT rounds until Monday night (Dec 21); the nine PRs
+  it already pushed keep being finished here.
+
+- **2026-12-20 ~2:11 PM PT.** Owner: "Yes keep finishing the 9 updates" (ChatGPT's nine PRs, finished here; only new
+  ChatGPT rounds wait for Monday night).
+
+- **2026-12-20 ~4:42 PM PT, the neon Anaheim (v80) isn't good enough.** Owner: "we need those neon buildings more HD and more
+  GOATED, wtf was that bullshit you gave us, every part of someone drivig should feel like wtf is this that im
+  witnessing live in 4k and be amazed by the driving and perosnal experiece of crusing though anahiem". So: a second,
+  much stronger pass on the futuristic Anaheim: high-detail buildings and signs, a real "wow" on every block while
+  cruising. Art direction and plan first, then build.
+
+## 2026-12-20 ~6:07 PM PT · Neon pass 2: early push tonight, reference-level bar
+
+Owner: "push the neon early version tonight if it beats v80 ad make it as close as to the refrnede images, nothing less than i WONT ACCEPT!!!"
+
+- Push an early version of neon pass 2 tonight if its pictures clearly beat v80.
+- The bar for the finished pass is the owner's reference reel look; nothing less is accepted. Keep iterating until it is there.
+
+## 2026-12-20 ~9:05 PM PT · The rest of the Sunday list runs on Opus
+
+Owner, after asking what the week's Fable usage (37 %) bought: "Yes run the rest of the list on Opus".
+
+- The two running builds (ChatGPT's 9 updates, neon pass 2) finish as they are.
+- Sound mix, pop-ups, pickups amplified, Pursuit minimum speeds and the Free Drive banner run on Opus, one or two at a time.
+- Only the Tempesta rule-change review stays on Fable.
+
+## 2026-12-20 ~9:09 PM PT · ChatGPT is running again tonight
+
+Owner: "ChatGPT usage reset and said it should finish in the next 60-90 minutes so be on the lookout". This replaces "postponed until Monday night".
+
+- When it reports done: check its new pull requests, QC them, and merge what passes.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

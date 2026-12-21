@@ -1,0 +1,13 @@
+(run 2026-12-20 PT on the repaired build, dist/top-speed-ultra.html built from 862e772e9)
+{
+  tiles: 42,
+  loops: 3,
+  runs: 443,
+  samples: 92725,
+  margin: 1.883405952600981,
+  high: 34.22999954223633,
+  panes: 54,
+  lit: 31,
+  bytes: [ 757480, 292088 ],
+  triangles: [ 13060, 5036 ]
+}
