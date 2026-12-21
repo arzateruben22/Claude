@@ -487,7 +487,9 @@ export class Stylizer {
     if (s.map) {
       const st = texStats(s.map);
       const cut = m.alphaTest > 0 || (m.transparent && !!st?.alphaVaries);
-      const quiet = !cut && !!st && st.std < 0.085;
+      // (futuristic Anaheim: the neon sign atlas is mostly dark panel round thin letters, which reads as quiet at this
+      // probe's size; userData.retroKeepMap keeps such a map, posterized, so the names stay readable)
+      const quiet = !cut && !!st && st.std < 0.085 && m.userData.retroKeepMap !== true;
       // (a road's travel lanes, Roads' userData.retroRoad: two flat tones and its joints: the MAP chunk above)
       if (!cut && st && m.userData.retroRoad === true && this.o.textures === 'auto') { t.map = s.map; defines.RETRO_ROAD = '0.11'; defines.RETRO_LINES = this.o.lines.toFixed(3); mine.uRetroMean = { value: st.mean.clone() }; this.counts.flat++; }
       else if (!cut && st && (this.o.textures === 'flat' || (this.o.textures === 'auto' && quiet && !(lines && this.o.lines > 0)))) { tint = st.mean.clone(); t.color.multiply(tint); this.counts.flat++; }

@@ -1,0 +1,7 @@
+(run 2026-12-20 PT on the repaired build, dist/top-speed-ultra.html built from 862e772e9)
+Visiting lot57
+lot57 {"blackouts":0,"fades":0,"surfaces":0,"caption":false,"sizes":0,"out":{"n":43,"drive":32,"walk":11,"held":0,"repeated":0,"covered":0,"min":11.24,"travel":728},"back":{"n":24,"drive":15,"walk":9,"held":0,"repeated":0,"covered":0,"min":10.66,"travel":550.5}}
+PASS lot57 park in place, walk and Drive at -5099.464, -8320.770, 1.497
+Visiting stoppage
+stoppage {"blackouts":0,"fades":0,"surfaces":0,"caption":false,"sizes":0,"out":{"n":42,"drive":31,"walk":11,"held":0,"repeated":0,"covered":0,"min":20.9,"travel":927.2},"back":{"n":24,"drive":15,"walk":9,"held":0,"repeated":0,"covered":0,"min":19.7,"travel":718.8}}
+PASS stoppage park in place, walk and Drive at -6597.977, -9380.336, -0.066

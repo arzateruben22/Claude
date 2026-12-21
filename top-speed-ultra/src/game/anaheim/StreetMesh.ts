@@ -10,6 +10,8 @@ import { Path, LANE_W } from '../world/Path';
 import { approaches, junctionMesh, type Approach } from './Signals';
 import { Link, StreetGraph, TILE, key } from './StreetGraph';
 import { shoulderRow } from './RampShoulder';
+import type { NeonSign, Glint } from './Neon';
+import { gates, lampGlints, onVenueGround } from './Cyber';
 
 // One vertex-coloured batch per occupied tile. Absolute coordinates are small (<14 km)
 // and the group is translated by the floating origin when it changes.
@@ -21,6 +23,12 @@ export class Batch {
   private rgb: number[] = [];
   private light: number[] = [];
   readonly lamps: {x:number;z:number}[] = [];
+  // Futuristic Anaheim: the tile's neon signs and its wet-street reflections, drawn by the district's one sign mesh
+  // and one streak mesh (Neon.ts), never by the tile.
+  readonly neon: NeonSign[] = [];
+  readonly glints: Glint[] = [];
+  // The street gates' posts, one list per gate (for the tests: every post clear of every link's paved width).
+  readonly gates: {x:number;z:number}[][] = [];
   // Position along the road and signed lane coordinate. Packed into
   // four bytes per corner. Zero denotes ordinary architecture.
   private readonly paving:number[]=[];
@@ -54,12 +62,16 @@ export class Batch {
   }
   // Reuse the spare paving coordinate on glass. Give the lintel a cool
   // reflection and the sill a dark return. Whole bays fit between the jambs.
-  glazing(width:number,seed:number) {
+  // Futuristic Anaheim: `cyber` tags the bays with code 7 (the spare code), and only tagged bays take the cool-white
+  // office light and the sky in the glass; untagged glazing (Vega & Vinnie's, the Diamond lot's shed and compound)
+  // keeps its START look exactly.
+  glazing(width:number,seed:number,cyber=false) {
     const bays=Math.min(26,Math.max(1,Math.round(width/3.35)));
     const offset=1+seed%4, start=this.light.length-4;
     const lit=this.light[start]>0;
     for(let i=0;i<4;i++) {
       const j=start+i, k=j*3;
+      if (cyber) this.paving[j*2]=7;
       this.paving[j*2+1]=(offset+(i===1 || i===2 ? bays : 0))*1024;
       this.light[j]=lit ? (i<2 ? 81 : 220) : (i<2 ? 4 : 16);
       if(i<2) {
@@ -68,6 +80,29 @@ export class Batch {
         this.rgb[k]+=0.09;this.rgb[k+1]+=0.14;this.rgb[k+2]+=0.18;
       }
     }
+  }
+  // Futuristic Anaheim (owner, 2026-12-16: "incorporate futuristic cyberpunk looking buildings and signs throughout
+  // Anaheim"). Tag the last `count` corners with a light code in the spare paving coordinate. Codes 1-7 sit below
+  // the road's first station (8 eighths), so the lane, kerb and glazing branches never see them: 1 a neon tube,
+  // 2 a flickering tube, 3 a red aviation beacon, 4 crown structure (unlit), 5 a crown tube, 6 curtain glass. `y`
+  // is the tube's phase (0..1023) or, on curtain glass, metres along the face x 128 per corner.
+  code(kind:number,...y:number[]) {
+    const n=Math.max(y.length,4), first=this.paving.length-2*n;
+    for (let i=0;i<n;i++) { this.paving[first+2*i]=kind; this.paving[first+2*i+1]=y[i] ?? y[0] ?? 0; }
+  }
+  // A whole box (five faces, twenty corners) as one code.
+  codeBox(kind:number,phase:number) {
+    for (let i=this.paving.length-40;i<this.paving.length;i+=2) { this.paving[i]=kind; this.paving[i+1]=phase; }
+  }
+  // Futuristic Anaheim: a venue's own grounds (Vega & Vinnie's court and patio, the Diamond lot's car park and yard)
+  // stay as they were: its plain ground corners are tagged dry (paving (0, -1)) so the night's wet look passes them
+  // by, and its lamps cast no streak (Cyber.lampGlints).
+  readonly dryLamps = new Set<{x:number;z:number}>();
+  venue(build:()=>void) {
+    const first=this.light.length, lamps=this.lamps.length;
+    build();
+    for (let i=first;i<this.light.length;i++) if (this.paving[2*i]===0 && this.paving[2*i+1]===0) this.paving[2*i+1]=-1;
+    for (let i=lamps;i<this.lamps.length;i++) this.dryLamps.add(this.lamps[i]);
   }
   private readonly trim:number[]=[];
   // Close-up trim is appended to the same index buffer as the kerb
@@ -167,6 +202,10 @@ export class Batch {
       }
     }
   }
+  // A venue aisle's last strip stays dry at night: its lane coordinate + 16 (the shader's fract() is unchanged).
+  private dry() {
+    for (let i=this.paving.length-7;i<this.paving.length;i+=2) this.paving[i]+=16*1024;
+  }
   // The bevel shares the lighter shoulder tone with the freeway, even when
   // rounding a bend. Ease to the darker street mix over the next two slabs.
   private grade(road:Link,s:number) {
@@ -256,7 +295,9 @@ export class Batch {
         // Only the Dupont mouth needs a wider apron for turning cars.
         const edge=road.halfWidth(a);
         this.strip(p,a,b,-edge,0,0,0x494c51);
+        this.dry();
         this.strip(p,a,b,0,edge,0,0x494c51);
+        this.dry();
         continue;
       }
       // Give the lamp pools a centre sample and keep the normal road surface
@@ -365,6 +406,9 @@ export class Batch {
     geo.setAttribute('normal',new THREE.BufferAttribute(packed,3,true));
     const mesh = new THREE.Mesh(geo,mat);
     mesh.receiveShadow = true;
+    mesh.userData.neon = this.neon;
+    mesh.userData.glints = this.glints;
+    mesh.userData.gates = this.gates;
     return mesh;
   }
 }
@@ -402,6 +446,10 @@ export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, 
   forecourts(b,graph,id);
   blocks(b,id,graph,banners);
   furniture(b,graph,id);
+  gates(b,graph,id);
+  lampGlints(b,id);
+  // (no streak on a venue's own ground: it stays dry at night)
+  for (let i=b.glints.length-1;i>=0;i--) if (onVenueGround(b.glints[i].x,b.glints[i].z)) b.glints.splice(i,1);
   if (bowl) b.addStadium();
   // Opaque geometry fills the depth buffer before the underlying ground.
   b.ground(x,z);
@@ -410,50 +458,119 @@ export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, 
 
 // The lane and slab coordinates turn with the road and stay put as the origin moves.
 // Keep the draw budget and the colour pass shared with the buildings.
-export function streetMaterial(night:{value:number},ultra:{value:boolean}) {
+// The futuristic Anaheim pass (owner, 2026-12-16) adds its looks to the same material, as uniforms: wet (0..1, the
+// night's freshly wet streets or the simulated rain, whichever is more, never both added), the clock and motion
+// (flickering tubes and beacons; 0 with reduced motion or a stepped-down governor), extras (rooftop crowns: collapsed
+// in the vertex shader when off, the first thing dropped) and the sky's colour for the glass and the wet sheen.
+// dusk (0..1) is the neon's own curve: off in daylight, about 60 % at sunset, whole from twilight on (Game sets it
+// from the sun's height, so it follows the live clock too).
+export interface CityLook {
+  wet:{value:number}; clock:{value:number}; motion:{value:number}; extras:{value:boolean}; sky:{value:THREE.Color};
+  dusk:{value:number}; retro:{value:number};
+}
+export const cityLook = ():CityLook => ({
+  wet:{value:0}, clock:{value:0}, motion:{value:1}, extras:{value:true}, sky:{value:new THREE.Color(0x9ab0c8)},
+  dusk:{value:0}, retro:{value:0},
+});
+export function streetMaterial(night:{value:number},ultra:{value:boolean},look:CityLook=cityLook()) {
   const mat = new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
   mat.onBeforeCompile = shader => {
     shader.uniforms.urbanNight = night;
     shader.uniforms.urbanDetail = ultra;
-    shader.vertexShader = 'attribute float streetLamp; attribute vec2 paving; varying vec4 street;\n' + shader.vertexShader.replace(
-      '#include <begin_vertex>', '#include <begin_vertex>\nstreet = vec4(paving.x * 0.125,paving.y * 0.0009765625,position.y,streetLamp);').replace(
+    shader.uniforms.urbanWet = look.wet;
+    shader.uniforms.urbanClock = look.clock;
+    shader.uniforms.urbanMotion = look.motion;
+    shader.uniforms.urbanExtras = look.extras;
+    shader.uniforms.urbanSky = look.sky;
+    shader.uniforms.urbanDusk = look.dusk;
+    shader.uniforms.urbanRetro = look.retro;
+    shader.vertexShader = 'attribute float streetLamp; attribute vec2 paving; varying vec4 street; uniform bool urbanExtras;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', `#include <begin_vertex>
+      // Beacons and crowns (codes 3-5) fold to a point when the extras are off: no fragments, no rebuild.
+      if (!urbanExtras && paving.x > 2.5 && paving.x < 5.5) transformed = vec3(0.);
+      street = vec4(paving.x * 0.125,paving.y * 0.0009765625,position.y,streetLamp);`).replace(
       '#include <fog_vertex>', `#include <fog_vertex>
       #ifdef USE_FOG
         if (paving.x < -32767.0) vFogDepth = length(mvPosition.xyz) * 0.40;
       #endif`);
-    shader.fragmentShader = 'uniform float urbanNight; uniform bool urbanDetail; varying vec4 street;\n' + shader.fragmentShader.replace(
+    shader.fragmentShader = `uniform float urbanNight; uniform bool urbanDetail; varying vec4 street;
+      uniform float urbanWet, urbanClock, urbanMotion, urbanDusk, urbanRetro; uniform vec3 urbanSky;
+` + shader.fragmentShader.replace(
       '#include <color_fragment>', `#include <color_fragment>
       float glow = street.w;
+      // Neon (codes 1-5), curtain glass (6), cool-white office bays and the wet ground share these.
+      float tube = 0., cool = 0., glass = 0., cyber = 0., curtain = 0.;
+      float ground = step(street.z, 0.06) * step(-32760., street.x * 8.);
+      // Ground that stays dry: the venues' own courts, patios and car parks (paving (0, -1)) and their aisles (a
+      // venue road's lane coordinate + 16, Batch.venue): they keep their START look.
+      float dryRoad = street.x > 0.95 && street.y > 12. ? 1. : 0.;
+      if ((street.x == 0. && street.y < 0.) || dryRoad > 0.5) ground = 0.;
+      if (street.x > 0. && street.x < 0.95) {
+        float code = floor(street.x * 8. + 0.5), phase = street.y * 1.024;
+        // (7: a cyber building's window bay, Batch.glazing: lit and shaded by the glazing branch below)
+        if (code > 6.5) cyber = 1.;
+        else if (code > 5.5) {
+          glow = 0.;
+          // Spandrels every 3.6 m of height and mullions every 1.5 m along the face, from the corner coordinate.
+          glass = 1.;
+          float rise = street.z * 0.2778, along = street.y * 5.333;
+          float aa = clamp(fwidth(rise) + fwidth(along), 0.002, 0.5);
+          float slab = smoothstep(0.37 - aa, 0.40 + aa, abs(fract(rise) - 0.5));
+          float mull = smoothstep(0.455 - aa, 0.48 + aa, abs(fract(along) - 0.5)) * (1. - 2. * aa);
+          diffuseColor.rgb *= 1. + 0.55 * slab + 0.35 * mull;
+          // Each pane catches the sky a little differently (a deterministic hash per pane, fading with distance as
+          // the panes become subpixel), and the glass reflects more sky higher up: by day a tower reads as glass.
+          float pane = fract(sin(dot(floor(vec2(rise, along)), vec2(12.9898, 78.233))) * 43758.5453);
+          curtain = (0.75 + 0.5 * pane * (1. - smoothstep(0.1, 0.4, aa))) * mix(0.8, 1.35, smoothstep(2., 30., street.z));
+        } else if (code < 3.5 || code > 4.5) {
+          glow = 0.;
+          tube = 1.;
+          float t = urbanClock * urbanMotion;
+          if (code > 1.5 && code < 2.5) {
+            // A tube that stutters now and then: short bursts of drop-outs, steady in between (and steady, fully
+            // lit, when motion is off: reduced motion or a stepped-down governor).
+            float burst = step(0.86, fract(t * 0.11 + phase * 7.31));
+            float n = fract(sin(floor(t * 14. + phase * 91.) * 12.9898) * 43758.5453);
+            tube = urbanMotion > 0.5 ? 1. - 0.85 * burst * step(n, 0.45) : 1.;
+          } else if (code > 2.5) {
+            // An aviation beacon: a short red flash every 1.4 s (steady when motion is off).
+            tube = urbanMotion > 0.5 ? 0.12 + 0.88 * step(0.78, fract(t * 0.714 + phase)) : 0.8;
+          }
+        } else glow = 0.;
+      }
       #ifdef CITY_HIGH
       // Simpler wear, glazing and joint profiles for High. Keep the paint,
       // physical kerb and actual facade mesh shared between the presets.
-      if (street.x > 0.) {
+      if (street.x > 0.95) {
         float rut = abs(abs(fract(street.y)-0.5)-0.225);
         diffuseColor.rgb *= 0.915+clamp(1.05*rut-0.047,0.,0.105);
-      } else if (street.x==0. && street.y>0.) {
+      } else if ((street.x==0. || cyber > 0.5) && street.y>0.) {
         float pane=clamp(15.*(0.482-abs(fract(street.y)-0.5)),0.,1.);
         float blind=fract(floor(street.y)*0.618);
         diffuseColor.rgb *= (0.3+0.7*pane)*(0.9+0.2*blind);
         glow *= pane*(0.2+0.8*step(0.46,blind));
+        cool = cyber * step(0.68, fract(floor(street.y)*0.371+0.21));
+        glass = cyber;
+        ground = 0.;
       } else if (street.x<0. && street.x>-4095.) {
         float joint=abs(fract(street.x*0.625)-0.5);
         diffuseColor.rgb *= 1.0-clamp(0.32-10.*joint,0.,0.32);
       }
       #else
-      if (street.x > 0.) {
+      if (street.x > 0.95) {
         // Vary the two polished paths in each lane without changing the paint.
         float wheel = abs(fract(street.y)-0.5);
         float tracks = smoothstep(0.045,0.144,abs(wheel-0.225));
         diffuseColor.rgb *= 0.915 + 0.105 * tracks;
         if (urbanDetail) {
-          vec2 cell = floor(street.xy * vec2(19.,70.));
+          vec2 cell = floor((street.xy - vec2(0., 16. * dryRoad)) * vec2(19.,70.));
           vec3 p = fract(cell.xyx * 0.1031);
           p += dot(p, p.yzx + 33.33);
           float grain = fract((p.x + p.y) * p.z);
           float fade = 1. - smoothstep(0.15,1.1,fwidth(street.x));
-          diffuseColor.rgb *= 1. + fade * (grain - 0.5) * 0.32;
+          diffuseColor.rgb *= 1. + fade * (grain - 0.5) * 0.32 * (1. - 0.6 * urbanWet);
         }
-      } else if (street.x == 0. && street.y > 0.) {
+      } else if ((street.x == 0. || cyber > 0.5) && street.y > 0.) {
         // Glazing uses no texture. Fade the mullions as they become subpixel.
         float aa = min(0.5, fwidth(street.y)*0.55);
         float pane = abs(fract(street.y)-0.5);
@@ -461,6 +578,10 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean}) {
         float blind = fract(floor(street.y)*0.618);
         diffuseColor.rgb *= (1.05 - 0.78*frame) * (0.84 + 0.3*blind);
         glow *= mix((0.12 + 0.88*smoothstep(0.3,0.65,blind))*(1.-frame),0.55,2.*aa);
+        // A cyber building's office bays: some burn a cool white instead of the warm interior light.
+        cool = cyber * step(0.68, fract(floor(street.y)*0.371+0.21));
+        glass = cyber;
+        ground = 0.;
       } else if (street.x < 0. && street.x > -4095.) {
         // Cast concrete joints, pale lip and a narrow dark score behind the curb.
         float edge = 1. - abs(street.y);
@@ -470,15 +591,47 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean}) {
         float score = 1.-smoothstep(0.001,0.007,abs(edge-0.026));
         diffuseColor.rgb *= 1.0 + 0.26*(1.-smoothstep(0.010,0.024,edge)) - 0.44*score - 0.34*seam;
       }
-      #endif`).replace('#include <opaque_fragment>', `
+      #endif
+      // Freshly wet ground: asphalt, paint, walks and lots go darker (grass a little less), most of all toward the
+      // horizon where the sheen is. Near the car (its headlight pool) and under the street lamps' pools it stays
+      // close to the dry road, so the night drive is no darker where the driver looks.
+      float grass = step(diffuseColor.r + 0.015, diffuseColor.g) * step(diffuseColor.b, diffuseColor.g);
+      float wetFar = mix(0.3, 1., smoothstep(12., 60., length(vViewPosition)));
+      diffuseColor.rgb *= 1. - ground * urbanWet * (0.5 - 0.3 * grass) * wetFar * (1. - clamp(2.5 * glow, 0., 0.7));
+      vec3 tubePaint = diffuseColor.rgb;
+      // Retro: after dark a tube is its own light, not a bright paint the night's flat ambient lifts to white.
+      // (urbanRetro, not TOON: the tiles that stream in after the Retro style attached keep this material itself)
+      if (urbanRetro > 0.5) diffuseColor.rgb *= 1. - 0.85 * tube * urbanDusk;`).replace('#include <opaque_fragment>', `
       // Cool skylight separates silhouettes from the unlit stretches.
       // Preserve the paint and asphalt colour under the warm street lamps.
-      vec3 spill = glow * vec3(0.65,0.43,0.22);
+      vec3 spill = glow * mix(vec3(0.65,0.43,0.22), vec3(0.46,0.55,0.66), cool);
       if (street.z >= -0.051 && street.z <= 0.2) {
+        // (the pools as at START on the wet road too: the shine on top is the streaks', Neon.ts)
         spill = glow * (vec3(0.53,0.35,0.17) + diffuseColor.rgb * vec3(1.25,1.01,0.76));
       }
       outgoingLight += urbanNight * (spill + diffuseColor.rgb
         * (street.x == 0. ? vec3(0.068,0.09,0.127) : vec3(0.032,0.046,0.078)));
+      // The sky in the glass and on the wet ground at a grazing angle (no environment map, no extra pass).
+      float facing = clamp(dot(normalize(normal), normalize(vViewPosition)), 0., 1.);
+      float fres = pow(1. - facing, 4.);
+      float dusk = urbanDusk;
+      // The wet ground's sheen is a mirror's: only toward the horizon (a fifth power), and after dark only a trace of
+      // the city's glow, so the asphalt reads darker and glossy, never lifted to a grey haze. The colour on the
+      // road at night comes from the streaks (Neon.ts) and the lamps' sharper pools.
+      float wetFres = fres * (1. - facing);
+      float sheen = glass * (0.1 + 0.5 * fres + 0.12 * curtain) * (1. - 0.6 * urbanNight) * (1. + 0.35 * curtain)
+        + ground * (1. - grass) * urbanWet * wetFres * mix(0.55, 0.3, dusk);
+      // Neon: painted trim by day, a tube at dusk and night. Lift dim colours (red, violet) so every tube reaches
+      // about the same brightness, enough for Ultra's bloom threshold to take a soft halo and no more.
+      float luma = dot(tubePaint, vec3(0.2126, 0.7152, 0.0722));
+      if (urbanRetro > 0.5) {
+        // Retro: a hard-edged sheen band; flat, saturated tubes (its tone map bleaches anything brighter to white).
+        sheen = step(0.35, sheen) * 0.35 + step(0.7, sheen) * 0.25;
+        outgoingLight += tube * tubePaint * (0.05 + 0.5 * dusk) * min(1.3, 0.5 / max(luma, 0.2));
+      } else {
+        outgoingLight += tube * tubePaint * (0.13 + 2.05 * dusk) * min(5., 0.62 / max(luma, 0.12));
+      }
+      outgoingLight += sheen * urbanSky;
       #include <opaque_fragment>`);
   };
   return mat;

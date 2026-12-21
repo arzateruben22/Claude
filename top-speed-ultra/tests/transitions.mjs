@@ -11,7 +11,8 @@ try {
     g.hold(true);
     await g.start('survival', 'I-405 North');
     const t = g.traffic, step = t.step, collide = t.collide, car = { ...t.cars[0], cls: 0, touched: -99, v: 16 };
-    const pass = () => [{ car, clean: true, close: true, gap: 0.5, rel: 12 }];
+    // Traffic.step(dt, player, time, passes) fills the caller's reused array; fill it here too (and return it).
+    const pass = (_dt, _player, _time, out = []) => { out.length = 0; out.push({ car, clean: true, close: true, gap: 0.5, rel: 12 }); return out; };
     t.step = pass;
     // The collision phase runs after the pass report, before points are banked.
     t.collide = () => { t.bump(car, 1, g.time); return 0; };
