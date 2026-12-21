@@ -13,6 +13,7 @@
 // tiles' streetMaterial), so Retro's Stylizer converts them as it converts the tiles (ink edges from depth for free).
 import * as THREE from 'three';
 import type { CityLook } from './StreetMesh';
+import { MIRROR_LAYER } from './Mirror';
 import { crowdGeometry, CROWD_VERTEX, CROWD_PARS, mergeParts } from './Crowd';
 
 export const REC_M = 16, REC_C = 3, REC_I = 4;
@@ -234,12 +235,17 @@ const PARKED_DETAIL = `
   vec3 kGlow = vec3(1., 0.08, 0.06) * tail * vKit.y * (0.2 + kNight);
 `;
 
+/** 1 while the wet street's mirror (Mirror.ts) draws: the blocks and awnings give their light only (lit lightboxes,
+ * shop doors, marquee lips, the awnings' underside glow), so the road mirrors every shop front's light at its foot */
+const KIT_MIRROR = { value: 0 };
+const MIRROR_MASK = 1 << MIRROR_LAYER;
 export interface KitUniforms { night:{value:number}; detail:{value:boolean}; look:CityLook; }
 function kitMaterial(family:number, u:KitUniforms) {
   const mat = new THREE.MeshLambertMaterial({ side: family === F_AWNING ? THREE.DoubleSide : THREE.FrontSide });
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.urbanNight = u.night; sh.uniforms.urbanRetro = u.look.retro; sh.uniforms.urbanClock = u.look.clock;
     sh.uniforms.urbanMotion = u.look.motion; sh.uniforms.urbanRain = u.look.rain; sh.uniforms.urbanDetail = u.detail;
+    sh.uniforms.urbanKitMirror = KIT_MIRROR;
     const crowd = family === F_CROWD;
     sh.vertexShader = `attribute vec4 kitInfo; varying vec4 vKit; varying vec3 vKitP, vKitS, vKitN, vKitL; varying float vPart;
       uniform float urbanClock, urbanMotion, urbanNight, urbanRain;
@@ -251,7 +257,7 @@ function kitMaterial(family:number, u:KitUniforms) {
         vKitP = position * vKitS;
         ${family === F_PARKED ? 'vPart = part;' : 'vPart = 0.;'}
         ${crowd ? CROWD_VERTEX.position : ''}`);
-    sh.fragmentShader = `uniform float urbanNight, urbanRetro, urbanClock, urbanMotion; uniform bool urbanDetail;
+    sh.fragmentShader = `uniform float urbanNight, urbanRetro, urbanClock, urbanMotion, urbanKitMirror; uniform bool urbanDetail;
       varying vec4 vKit; varying vec3 vKitP, vKitS, vKitN, vKitL; varying float vPart;
       ${crowd ? 'varying vec3 vCrowdC; varying float vCrowdGlow; varying vec3 vCrowdRim;' : ''}
       ${COMMON}\n` + sh.fragmentShader
@@ -261,7 +267,7 @@ function kitMaterial(family:number, u:KitUniforms) {
           float kNight = urbanNight;
           vec3 kSpill = (diffuseColor.rgb * 0.06 + vCrowdRim * 0.22 * vCrowdGlow) * kNight;
           vec3 kGlow = vec3(0.);`}`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += kSpill + kGlow;');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += kSpill + kGlow;\n diffuseColor.rgb *= 1. - urbanKitMirror;');
   };
   mat.customProgramCacheKey = () => 'anaheim-kit-' + family;
   return mat;
@@ -295,7 +301,13 @@ export class Kit {
       // in the vertex shader, so they are kept out of the shadow and the occlusion passes (which draw the rest pose)
       mesh.castShadow = f === F_BLOCK || f === F_AWNING; mesh.receiveShadow = f !== F_CROWD;
       if (f === F_CROWD) mesh.userData.noAO = true;
-      mesh.onBeforeRender = () => { const p = this.clipFrom?.() ?? null; if (mat.clippingPlanes !== p) mat.clippingPlanes = p; };
+      // (pass 3, item 3) the blocks and awnings are in the mirror, as light only (KIT_MIRROR)
+      const mirrored = f === F_BLOCK || f === F_AWNING;
+      if (mirrored) mesh.layers.enable(MIRROR_LAYER);
+      mesh.onBeforeRender = (_r, _s, cam) => {
+        const p = this.clipFrom?.() ?? null; if (mat.clippingPlanes !== p) mat.clippingPlanes = p;
+        if (mirrored) { KIT_MIRROR.value = cam.layers.mask === MIRROR_MASK ? 1 : 0; }   // (uploaded: each family is its own material, so every draw refreshes its uniforms)
+      };
       this.meshes.push(mesh); this.info.push(info); this.mats.push(mat);
       this.group.add(mesh);
     });

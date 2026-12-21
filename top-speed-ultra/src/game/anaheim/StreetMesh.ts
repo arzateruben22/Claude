@@ -554,6 +554,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
       uniform float urbanWet, urbanClock, urbanMotion, urbanDusk, urbanRetro; uniform vec3 urbanSky, urbanCam, urbanHaze; uniform sampler2D urbanMirror; uniform mat4 urbanMirrorM; uniform float urbanMirrorOn; uniform vec4 urbanCar;
       ${CITY_SKYLINE}
       float cHash(vec2 p) { return fract(sin(dot(p, vec2(41.31, 289.17))) * 43758.5453); }
+      float cNoise(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); return mix(mix(cHash(i), cHash(i + vec2(1., 0.)), f.x), mix(cHash(i + vec2(0., 1.)), cHash(i + vec2(1., 1.)), f.x), f.y); }
       // a line d metres from its centre, w wide, one pixel soft, fading out as it goes subpixel
       float cLine(float d, float w, float aa) { return (1. - smoothstep(w, w + aa, d)) * min(1., 2.5 * w / max(aa, 1e-5) + 0.12); }
       vec3 cAccent(float k) {
@@ -630,12 +631,14 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
         float tracks = smoothstep(0.045,0.144,abs(wheel-0.225));
         diffuseColor.rgb *= 0.915 + 0.105 * tracks;
         if (urbanDetail) {
-          vec2 cell = floor((street.xy - vec2(0., 16. * dryRoad)) * vec2(19.,70.));
-          vec3 p = fract(cell.xyx * 0.1031);
-          p += dot(p, p.yzx + 33.33);
-          float grain = fract((p.x + p.y) * p.z);
+          // (pass 3, item 4) filtered aggregate, not a nearest-sampled cell: two octaves of value noise, each faded
+          // as it nears a pixel (fwidth)
+          vec2 gq = (street.xy - vec2(0., 16. * dryRoad)) * vec2(19.,70.);
+          float fw = fwidth(street.x) * 19.;
+          float gA = cNoise(gq), gB = cNoise(gq * 2.7 + 5.3);
+          float grain = 0.5 + (gA - 0.5) * (1. - smoothstep(0.6, 1.8, fw)) * 0.75 + (gB - 0.5) * (1. - smoothstep(0.25, 0.7, fw)) * 0.55;
           float fade = 1. - smoothstep(0.15,1.1,fwidth(street.x));
-          diffuseColor.rgb *= 1. + fade * (grain - 0.5) * 0.32 * (1. - 0.6 * urbanWet);
+          diffuseColor.rgb *= 1. + fade * (grain - 0.5) * 0.36 * (1. - 0.6 * urbanWet);
         }
       } else if ((street.x == 0. || cyber > 0.5) && street.y > 0.) {
         // Glazing uses no texture. Fade the mullions as they become subpixel.
@@ -922,16 +925,18 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
               vec2 rc = wp.xz * 0.9, ri = floor(rc); float rt = fract(urbanClock * (0.9 + 0.8 * rainK) + cHash(ri) * 7.);
               ring = (1. - smoothstep(0., 0.07, abs(length(rc - ri - 0.5) - rt * 0.45))) * (1. - rt) * pud * (1. + rainK);
             }
-            // seven taps up the mirror image (toward the light's foot: along the view), each from the target's
-            // blurred levels, so a far tower is a soft vertical glow and a near sign a long smear
-            float lod = clamp(0.5 + 1.0 * rough, 0.8, 3.0);
-            vec3 acc = vec3(0.); float wsum = 0.;
-            for (int k = 0; k < 7; k++) {
-              float f = (float(k) + ign) / 7.;
-              float off = (f * f * 0.13 - 0.008) * rough;
-              float w = 1. - 0.7 * f;
+            // (pass 3, item 3) one sharp tap at the fragment's own place (the target is twice as fine: a shop front's
+            // light meets its foot crisply) and four taps stretched up the mirror image (the screen's vertical, the
+            // way wet reflections stretch), each from the target's blurred levels a step coarser than the last
+            float lod = clamp(0.5 + 1.0 * rough, 0.8, 3.0) + 1.;
+            vec3 acc = min(texture2D(urbanMirror, clamp(uv + vec2((ign2 - 0.5) * 0.002, 0.), 0.002, 0.998), max(0., lod - 2.2)).rgb, vec3(1.15)) * 1.3 * (1. - 0.5 * min(rough - 0.5, 1.));
+            float wsum = 1.3 * (1. - 0.5 * min(rough - 0.5, 1.));
+            for (int k = 0; k < 4; k++) {
+              float f = (float(k) + ign) / 4.;
+              float off = (f * f * 0.15 - 0.004) * rough;
+              float w = 1. - 0.6 * f;
               vec2 tuv = uv + vec2((grainN * 0.006 * (0.4 + f) + (ign2 - 0.5) * 0.008 * (0.3 + f)) * rough + ring * 0.01, off + ring * 0.012);
-              acc += min(texture2D(urbanMirror, clamp(tuv, 0.002, 0.998), lod).rgb, vec3(1.15)) * w; wsum += w;
+              acc += min(texture2D(urbanMirror, clamp(tuv, 0.002, 0.998), lod + f * 0.8).rgb, vec3(1.15)) * w; wsum += w;
             }
             vec3 m = acc / wsum;
             float fr2 = mix(0.22, 1., pow(1. - facing, 1.6));
