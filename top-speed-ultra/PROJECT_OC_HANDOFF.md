@@ -127,9 +127,11 @@ resets Sun Dec 20, 2 PM PT (Fable's too).
 
 ## One drive, no loading screens · owner 2026-12-16 ~2:06 PM PT · audit done, Codex prompt sent to the owner
 
-### Codex update · December 20, 2026 · 9:16 PM PT
+### Codex update · December 20, 2026 · 10:30 PM PT
 
-The December 16 Ultra runs finished after the original usage checkpoint. Both widths completed both venues with zero holds, repeats and visible covers. The 250 ms timing assertion still failed on SwiftShader. All six navigation runs passed. The complete matrix and reproduction commands are in `control/gfx/drive-lots/README.md`. The current tests record both JavaScript time and synchronous sample time. Neither is subtracted from the display gap. Use `owner-refs/briefs/iphone-test.md` for the device check. Keep the unmapped returns and competitive-mode transitions in the design queue.
+- PRs #48–56 combine cleanly with `6b1995c9`. The combined v83 build and 414 handling checks passed. The browser captures use the frozen build from before v83. See `control/gfx/drive-lots/README.md` for the two matrices.
+- #54 already adapts archived integration patches 0012, 0017–0020 and 0024–0026. Avoid replaying them over the same fixes. Keep the raw 250 ms check. A callback-only replacement would miss elapsed time. #50 fixes the watch fixture and restores the saved character.
+- Both Ultra runs failed timing despite four clean functional returns. Worst raw gap 97,512.9 ms. Capture peaked at 97,416.2 ms and game callbacks at 11,945.7 ms on shared SwiftShader. Compare device traces with and without frame capture using `owner-refs/briefs/iphone-test.md`. Inspect the taproom pavement tone change at the step. Low and High parking strips still come from December 16. Leave the unmapped returns and competitive-mode transitions in the design queue.
 
 Rule in CLAUDE.md. Audit `control/reviews/one-drive-audit-2026-12-16.md` (workflow `wf_18fa4642-119`): 17 places still
 stop the drive. 12 go to Codex in one prompt (below); 4 need design (Fable queue "one drive: the hard four"); round 8

@@ -32,3 +32,20 @@ npm test -- --only=venues
 ```
 
 All three navigation presets passed at both widths with 32 cars each. The High retry distinguishes the end of the two requested menu starts from gameplay. The first run counted four ticks of the menu exit. All six direct checks passed after resolving the initial cockpit pose, including both expired-pass choices. The four direct returns had 92 frames with no holds, covers or fades. Title checks passed 14/14. The venue group passed 19/19.
+
+## December 20 Ultra retest
+
+[375 px](retest-ultra-375.jpg) · [1440 px](retest-ultra-1440.jpg) · Frozen nine-PR build against `6792731f`. The last three columns show separate maxima for Get out / Drive back. Callback time measures the animation callback. Capture time includes drawing the WebGL canvas to the test canvas and reading pixels. These maxima can occur on different ticks.
+
+| Width | Venue | Ticks | Cars moving while parked | Out / back frames | Raw gap (ms) | Callback (ms) | Capture (ms) |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 375 | Taproom | 111 | 24 | 24 / 23 | 29248.8 / 37298.6 | 3835.8 / 1751.4 | 25402.4 / 37248.9 |
+| 375 | Cantina | 134 | 18 | 24 / 23 | 51797.9 / 19865.8 | 11945.7 / 4082.1 | 48236.6 / 15735.9 |
+| 1440 | Taproom | 114 | 24 | 24 / 23 | 60397.5 / 97512.9 | 3400.6 / 2581.9 | 56885.5 / 97416.2 |
+| 1440 | Cantina | 129 | 16 | 24 / 23 | 50664.6 / 14066.1 | 7228.9 / 1915.4 | 46499.8 / 12106.0 |
+
+All four trips returned within 2 cm of the parked pose. Across 488 observed ticks and 188 handoff frames, the harness recorded zero holds, repeats, blackouts, veils, loading screens or placement calls. Both camera paths moved with 32 traffic cars. The taproom strip still shows a change in pavement shading where the walking view takes over.
+
+**Both commands failed the 250 ms limit.** Every direction exceeded it. The worst observed gap rose from 73,847 to 97,512.9 ms. Synchronous capture alone peaked at 97,416.2 ms and game callbacks also exceeded the limit. Workload, shared CPU contention and the city build differ between dates. These runs establish neither an isolated speed improvement nor an iPhone frame rate. Keep the raw timing gate and profile on device before claiming smoothness.
+
+Navigation passed 6/6 with 32 traffic cars and no unexpected calls or visible loading UI. Low, High and Ultra logged 90, 83 and 53 observed ticks at 375 px and 65, 27 and 51 at 1440 px. The venue and taproom passport regressions passed 22/22. Only Ultra parking was rerun on this build.
