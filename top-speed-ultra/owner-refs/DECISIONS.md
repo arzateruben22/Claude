@@ -1696,6 +1696,15 @@ The owner's words, with three rooftop reference images:
 - Session's reading: every car a player gets from After Hours Cases (the Tempesta) and from the Ultra collection (the cars shown in Garage > Ultra collection, such as the OC Vespera), and any other car that arrives as a reward, gets the same full treatment at the highest graphics setting as the paid cars: a full-detail body, wheels, lights, glass and cabin, working doors where it has them, correct materials and reflections, in the showroom, on the road, and in the case-opening reveal. No car that is a prize may look like a placeholder next to the OC Hypercar or the Rovente.
 - It follows the earlier standing request (2026-12-13: "keep making the graphics better for the cars on both retro and ultra specifically the paid models but also the other ones as well too").
 
+### 2026-12-21 ~3:27 PM PT: Anaheim must flow, with no floating cars, coming off the freeway and when parking
+
+- The owner's words: "Also make sure the Anaheim's flow smoothly with any floating cars as well too when getting off and how it looks parking etc."
+- Session's reading (the sentence drops a word; read as "without any floating cars"):
+  1. No car in Anaheim floats above the road or sinks into it: traffic, cars parked at the kerb and in the lots, and the player's own car, on the streets, on the ramps, in the Diamond Boulevard and Vega & Vinnie's lots, and on the walking pages.
+  2. Coming off the freeway into Anaheim is smooth: no jump in the car's height at a seam, no hitch as the streets load in, nothing popping into view close to the car.
+  3. Parking looks right: the car settles on the ground inside its bay, level, wheels on the surface, and still looks right once the player is out and walking around it.
+- It extends the same day's request about the get-out animation and doors ("make sure the animations when getting out the car and parking is super smooth and butterfly doors work accordingly"); the fixes are built after that job lands, because both change the parking code.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
