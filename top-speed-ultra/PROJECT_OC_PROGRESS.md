@@ -15735,3 +15735,15 @@ atlas, facade detail, the wet street's mirror, set pieces. Built from 4fa582135 
 - Not at the owner's reference yet: blocky reflections, plain near shopfronts, more haze, glow and overhead life wanted.
   The harsh review and repair round are still to come.
 - Main link version 1797820358-1abf (seq 80); V&V direct 1797820361-f651 (seq 32).
+
+## 2026-12-20 ~8:09 PM PT · v82 live: high-speed physics at max heat (on top of the early neon pass 2)
+
+Merged `claude/max-heat-physics-2026-12-20` (head 54c13fac2; build, adversarial review, one repair; full numbers in
+`control/physics/max-heat-2026-12-20/README.md`) into `claude/pursuit-one` (860c38c98).
+
+- Checks on the merged build: tsc clean; build ok (14.41 MB); max-heat-bench --check 414/414; regression boot 27/27;
+  vv-title all passed. The builder's runs on its branch: dynamics 2984/0, regression survival/pursuit/abilities/modes/phone,
+  transitions PASS, anaheim-park both venues PASS. Headless only; no real phone; city streets above 80 mph not exercised.
+- Open for the owner: (1) the Heat 5 150 mph floor against today's traffic (the test driver is under 150 about a third of a
+  run, boxed in by 65 mph traffic); (2) hands off above 80 mph the line assist now follows gentle freeway curves.
+- Main link version 1797826153-3384 (seq 81); V&V direct 1797826157-d837 (seq 33).
