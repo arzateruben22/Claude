@@ -1,2 +1,12 @@
-lot57: no walker within 12 m found in 40 s
-vv: no walker within 12 m found in 40 s
+lot57-stride-1.png: Busser busser/crew walk m2 {"x":-5.8803,"z":-28.2622,"dist":14.9212,"feet":[-5.816,0.0963,-28.3902,-5.9291,0.18,-28.1309],"thighL":-0.1379}
+lot57-stride-2.png: Busser busser/crew walk m2 {"x":-5.7527,"z":-28.2933,"dist":14.8418,"feet":[-5.816,0.0963,-28.3902,-5.5978,0.1484,-28.2048],"thighL":-0.0617}
+lot57-stride-3.png: Busser busser/crew walk m2 {"x":-5.6245,"z":-28.3213,"dist":14.7605,"feet":[-5.7944,0.1195,-28.395,-5.3493,0.1025,-28.2603],"thighL":-0.1553}
+lot57-stride-4.png: Busser busser/crew walk m2 {"x":-5.495,"z":-28.3439,"dist":14.6756,"feet":[-5.6482,0.1731,-28.4276,-5.3395,0.0964,-28.2625],"thighL":-0.2207}
+lot57-stride-5.png: Busser busser/crew walk m2 {"x":-5.3661,"z":-28.3686,"dist":14.5931,"feet":[-5.3408,0.1629,-28.4962,-5.3392,0.0963,-28.2625],"thighL":-0.3828}
+lot57-stride-6.png: Busser busser/crew walk m2 {"x":-5.2402,"z":-28.4072,"dist":14.5227,"feet":[-5.1665,0.139,-28.5351,-5.299,0.097,-28.2715],"thighL":-0.3562}
+vv-stride-1.png: Vanessa live lod1 walking {"x":-6.341,"z":-8.617,"dist":4.2987,"feet":[-6.4583,0.2463,-8.5846,-6.2096,0.2987,-8.6995],"thighL":-0.0384}
+vv-stride-2.png: Vanessa live lod1 walking {"x":-6.3154,"z":-8.7393,"dist":4.4031,"feet":[-6.4533,0.272,-8.6091,-6.1471,0.2525,-8.9655],"thighL":-0.152}
+vv-stride-3.png: Vanessa live lod1 walking {"x":-6.2843,"z":-8.8606,"dist":4.5114,"feet":[-6.4326,0.3146,-8.7104,-6.1451,0.2466,-8.9751],"thighL":-0.1273}
+vv-stride-4.png: Vanessa live lod1 walking {"x":-6.2553,"z":-8.9822,"dist":4.6195,"feet":[-6.3728,0.3213,-9.002,-6.145,0.2463,-8.9757],"thighL":-0.3563}
+vv-stride-5.png: Vanessa live lod1 walking {"x":-6.2284,"z":-9.1043,"dist":4.7273,"feet":[-6.3092,0.2839,-9.3123,-6.1442,0.2512,-8.9796],"thighL":-0.3069}
+vv-stride-6.png: Vanessa live lod1 walking {"x":-6.2057,"z":-9.2273,"dist":4.8338,"feet":[-6.2784,0.2514,-9.4623,-6.1367,0.2838,-9.0164],"thighL":-0.2488}
