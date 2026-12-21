@@ -347,9 +347,9 @@ export class Batch {
       // continuous at tile boundaries, including the edges of the medians.
       // Separate the blended ramp apron from a cross street by 6 mm.
       const y=join ? 0.006 : 0;
-      const lip=road.halfWidth(a);
-      this.strip(p,a,b,-w,0,y,0x494c51,join && road,-lip,0);
-      this.strip(p,a,b,0,w,y,0x494c51,join && road,0,lip);
+      const lip=road.halfWidth(a), tail=road.halfWidth(b);
+      this.strip(p,a,b,-tail,0,y,0x494c51,join && road,-lip,0);
+      this.strip(p,a,b,0,tail,y,0x494c51,join && road,0,lip);
       // Share the actual road edge at each station. Avoid drawing the
       // concrete joints under every lane, with 6 cm of overlap for curves.
       this.strip(p,a,b,-w-2.8,-w+0.06,-0.05,0xb6afa1);

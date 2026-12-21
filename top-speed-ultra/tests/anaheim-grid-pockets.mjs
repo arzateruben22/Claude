@@ -128,14 +128,26 @@ for (const link of graph.links) {
       const dh=o.path(o.from!==node).heading(0)-p.heading(p.len);
       return Math.sin(dh)>=0.76 && Math.cos(dh)>=-0.58;
     }),'a left turn must exist');
+    const segments=[];
     class Stripe extends Batch {
       strip(q,a,b,l,r,y,...args) {
         const offset=arm.stopLeft+p.laneWidth;
-        if (y===0.014 && Math.abs((l+r)/2-(mask===1 ? offset : -offset))<0.01 && b-a>3.1) dividers++;
+        if (y===0.014 && args[0]===0xe9e5da && Math.abs((l+r)/2-(mask===1 ? offset : -offset))<0.01) {
+          if(b-a>3.1) dividers++;
+          segments.push(mask===1 ? [p.len-b,p.len-a] : [a,b]);
+        }
         super.strip(q,a,b,l,r,y,...args);
       }
     }
     for(const id of keys)new Stripe().road(link,id,graph,[arm]);
+    // Follow the stripe away from the stop bar across any tile seams.
+    let solid=STOP;
+    for (const [lo,hi] of segments.sort((a,b)=>a[0]-b[0])) {
+      assert(lo>=STOP-1e-6,'pocket crossed stop line');
+      if (lo>solid+1e-6) break;
+      solid=hi;
+    }
+    assert(solid>=46-1e-6,'gap in last 28 m of pocket at '+link.label);
   }
 }
 let maxBytes=0, maxTris=0;

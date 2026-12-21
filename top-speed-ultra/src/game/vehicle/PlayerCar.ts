@@ -682,7 +682,7 @@ export class PlayerCar {
     this.lampsOn = on;
   }
 
-  snapshot(p: CarPhysics, dt = 1 / 120, road?: { edgeL: number; lanes: number }) {
+  snapshot(p: CarPhysics, dt = 1 / 120, road?: Pick<Path, 'edgeL' | 'lanes' | 'laneWidth'>) {
     this.prev.x = this.cur.x; this.prev.y = this.cur.y; this.prev.z = this.cur.z; this.prev.psi = this.cur.psi; this.cur.x = p.x; this.cur.y = p.y; this.cur.z = p.z; this.cur.psi = p.psi;
     this.stepSignals(p, dt, road);
   }
@@ -702,7 +702,7 @@ export class PlayerCar {
   // more than a metre in one step is a change of road, not a move) smoothed over about 0.25 s, so a tap of a key
   // does not register as a move. The rules are with SIG_HZ above. Only driving forward: weaving while reversing is
   // not a lane change. Without a road (a venue) a lane change needs no line ahead.
-  private stepSignals(p: CarPhysics, dt: number, road?: { edgeL: number; lanes: number }) {
+  private stepSignals(p: CarPhysics, dt: number, road?: Pick<Path, 'edgeL' | 'lanes' | 'laneWidth'>) {
     const g = this.sig;
     g.t += dt;
     const dd = p.d - g.d, jump = Math.abs(dd) > 1 || Math.abs(p.s - g.s) > 5;

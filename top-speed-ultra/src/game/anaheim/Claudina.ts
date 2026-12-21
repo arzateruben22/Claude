@@ -217,10 +217,10 @@ export function cantinaSigns(pos:number[],uv:number[]) {
 // The post and reflective arrow stay in the road draw, the face in the
 // street-name draw. No per-marker texture, mesh or update loop.
 export const COURT_GUIDES = [
-  { x:-6548.64, z:-9232.94, approach:-1.580, turn: 1 },
-  { x:-6579.81, z:-9251.26, approach:-2.399, turn: 1 },
-  { x:-6590.49, z:-9335.07, approach:-3.058, turn:-1 },
-  { x:-6600.82, z:-9392.04, approach: 0.013, turn: 1 },
+  { x:-6548.63, z:-9234.65, approach:-1.580, turn: 1 },
+  { x:-6579.88, z:-9251.20, approach:-2.399, turn: 1 },
+  { x:-6590.52, z:-9335.07, approach:-3.058, turn:-1 },
+  { x:-6600.76, z:-9392.04, approach: 0.013, turn: 1 },
 ];
 
 export function courtGuidePosts(b:Batch,id:number) {

@@ -78,9 +78,12 @@ export class Link {
   // Room for a left or right turn through the flared driveway at Dupont.
   // Outside the first 15 metres keep to the two marked lanes.
   halfWidth(s:number) {
-    // Signalised through interchanges also take turns from single-lane
-    // cross streets. Flare the first slab for the rear wheels at the corner.
-    if (this.departure?.start && s<8) return this.width+3.2*clamp(1-s/8,0,1);
+    // Flare one slab at signalised crossings. The 126° right from
+    // South Anaheim Boulevard to I-5 North needs two slabs to straighten.
+    if (this.departure && s<16) {
+      const apron=this.departure.ramp.id===899 ? 16 : this.departure.start ? 8 : 0;
+      if (apron && s<apron) return this.width+STREET_LANE*clamp(1-s/apron,0,1);
+    }
     if (this.label===BAR_ROAD) return this.width+2*clamp((7-s)/3,0,1);
     return this.label===LOT57_ROAD ? this.width+2.4*clamp((15-s)/7,0,1) : this.width;
   }
