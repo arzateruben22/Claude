@@ -78,7 +78,7 @@ export function makeBarMats() {
     // warm after dark by their own baked glow (venue.ts), not one flat emissive for every pane
     window: std({ roughness: 0.07, metalness: 0.7, envMapIntensity: 1.25 }),
     glow: new THREE.PointsMaterial({ map: T.glowTex(), size: 2.4, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xfff0d8, opacity: 0 }),
-    pool: new THREE.MeshBasicMaterial({ map: T.poolTex(), color: 0xffe0b4, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }),
+    pool: new THREE.MeshBasicMaterial({ map: T.poolTex(), color: 0xffdbad, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }),
     blob: new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: T.blobTex(), transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }),
     dots: new THREE.MeshBasicMaterial({ color: 0xc3f23a, transparent: true, opacity: 0.7, depthWrite: false }),
     // the I-5's lamps: soft streaks (S4's repair; their brightness by mode is look.ts's)
@@ -122,8 +122,9 @@ export function setBarNight(m: BarMats, k: number, open: boolean, shaded = false
   // the patio's heaters (Vega & Vinnie's): lit while open, a low glow by day and bright after dark; the page flickers
   // them about this base on HD and Ultra
   m.flame.emissiveIntensity = open ? 0.7 + k * 3.0 : 0; m.flame.userData.base = m.flame.emissiveIntensity;
-  m.glow.opacity = k * 0.55;
-  m.pool.opacity = k * 0.5;   // (bar-people graphics pass 1: from 0.42, with the lot's pools wider: main.ts)
+  m.glow.opacity = k * 0.7;
+  // Let the asphalt grain and painted crossing show under the warm pool.
+  m.pool.opacity = k * 0.32;
   // At noon both additive passes are entirely transparent.
   m.glow.visible = m.pool.visible = k > 0;
 }
