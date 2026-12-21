@@ -54,7 +54,7 @@ const result = await build({
     export {TILE, key} from './src/game/anaheim/StreetGraph';
     export {towerSet, towerSigns} from './src/game/anaheim/TowerSigns';
     export {postClear} from './src/game/anaheim/Cyber';
-    export * from './src/game/anaheim/SetPieces';
+    export {SET_PIECES, GATES, RIBBON, crossing, pieceSpans} from './src/game/anaheim/CityFx';
     export * from './src/game/anaheim/Neon';`, resolveDir: process.cwd() },
   format: 'esm', platform: 'node', bundle: true, write: false, define: { 'import.meta.env': '{}' }, logLevel: 'silent',
   plugins: [{ name: 'raw', setup(b) { b.onLoad({ filter: /drive\.json$/ }, async ({ path }) => ({ contents: await readFile(path, 'utf8'), loader: 'text' })); } }],
@@ -114,15 +114,21 @@ assert(quadMax <= N.SIGN_CAP, `sign quads in the busiest window ${quadMax} (cap 
 assert(streakMax <= N.STREAK_CAP, `streaks in the busiest window ${streakMax}`);
 console.log('PASS caps', { quadMax, cap: N.SIGN_CAP, streakMax, poolMax, streakCap: N.STREAK_CAP });
 
-// the set pieces' posts: more than 0.5 m off every paved width (the gates' own rule)
-if (N.piecePosts) {
-  let worst = Infinity, posts = 0;
-  for (const p of N.piecePosts(G)) {
-    posts++;
-    assert(N.postClear(G, p.x, p.z), `a set piece's post on pavement at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`);
-    for (const r of G.near(p.x, p.z)) worst = Math.min(worst, r.gap(p.x, p.z));
+// the set pieces are light only: nothing of them stands on the ground. Every span over a street (the ribbon mile's
+// hoops, the arches on Lincoln) is at least 7 m over the road at its lowest, and is where its street is.
+{
+  const spans = N.pieceSpans(G);
+  let low = Infinity;
+  const count = {};
+  for (const sp of spans) {
+    low = Math.min(low, sp.clear); count[sp.piece] = (count[sp.piece] ?? 0) + 1;
+    assert(sp.clear >= 7, `a set piece's span ${sp.clear} m over the road`);
+    const near = G.near(sp.x, sp.z).filter((r) => (sp.piece === 'D' ? /Katella Avenue/ : /Lincoln Avenue/).test(r.label));
+    assert(near.length > 0, `set piece ${sp.piece} at ${sp.x}, ${sp.z.toFixed(1)} is not over its street`);
   }
-  console.log('PASS set-piece posts', { posts, worstGap: +worst.toFixed(2) });
+  assert(count.D >= 40 && count.A === 3 * N.GATES.length, `spans ${JSON.stringify(count)}`);
+  assert.equal(N.SET_PIECES.length, 5);
+  console.log('PASS set pieces', { spans: spans.length, count, lowestClear: low });
 }
 c2.dispose(); city.dispose();
 console.log('PASS anaheim-neon2');

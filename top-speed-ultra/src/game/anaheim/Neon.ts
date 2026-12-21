@@ -290,6 +290,8 @@ export class NeonSigns {
   // when the preview starts. The signs and the streaks can be hidden then (by day, or before any streak is in range),
   // so before each draw they take the tiles' planes (District sets the source), whatever they were at the cut.
   clipFrom: (() => THREE.Plane[] | null) | null = null;
+  /** the signs (not their streaks) are drawn into the wet street's mirror too */
+  mirrorLayer(n:number) { this.mesh.layers.enable(n); }
   private follow(m: THREE.Material) {
     const p = this.clipFrom?.() ?? null;
     if (m.clippingPlanes !== p) m.clippingPlanes = p;

@@ -28,7 +28,7 @@ export const CITY_HAZE = /* glsl */ `
     float a = sin(xz.x * 0.0131 + 1.7) * cos(xz.y * 0.0117) , b = sin(xz.x * 0.0071 - xz.y * 0.0093 + 0.6);
     vec3 neon = mix(vec3(0.05, 0.42, 0.50), vec3(0.52, 0.10, 0.46), 0.5 + 0.5 * a);
     neon = mix(neon, vec3(0.55, 0.30, 0.08), smoothstep(0.55, 1., b));
-    return haze + dusk * neon * 0.16;
+    return haze + dusk * neon * 0.30;
   }
   float cityHazeAmount(float dist, float height, vec2 fogRange, float reach) {
     float low = smoothstep(fogRange.x, fogRange.y, dist) * exp(-max(height - 14., 0.) / 46.);
@@ -46,9 +46,9 @@ export const CITY_SKYLINE = /* glsl */ `
   // x: the roofline here (0..1.3 of the layer's tallest), y: this building's id, z: 0..1 across the building
   vec3 csRoof(float a, float cells, float seed) {
     float x = a * cells, id = floor(x), f = fract(x);
-    float h1 = csHash(id + seed), parts = 2. + floor(csHash(id * 1.7 + seed) * 3.);
+    float h1 = csHash(id + seed), parts = 1. + floor(csHash(id * 1.7 + seed) * 2.6);
     float sub = floor(f * parts), h2 = csHash(id * 7.13 + sub * 3.1 + seed * 2.3);
-    float h = 0.16 + 0.42 * h1 * h1 + 0.5 * step(0.74, h1) * h2 + 0.16 * h2;
+    float h = 0.16 + 0.40 * h1 * h1 + 0.40 * step(0.8, h1) * h2 + 0.16 * h2;
     float fs = fract(f * parts);
     // a setback near the top of some, a slot between neighbours
     h -= 0.07 * step(0.6, h2) * step(0.5, abs(fs - 0.5) * 2. + 0.12 - h2 * 0.3);
@@ -59,11 +59,11 @@ export const CITY_SKYLINE = /* glsl */ `
   vec4 citySkyline(float ang, float e, vec2 cam, vec3 haze, float dusk, float night, float clock, vec3 sun, vec3 sunCol, float lite) {
     vec4 acc = vec4(0.);
     for (int i = 0; i < 3; i++) {
-      float fi = float(i), dist = i == 0 ? 1500. : i == 1 ? 2500. : 4000., tall = i == 0 ? 230. : i == 1 ? 330. : 430.;
+      float fi = float(i), dist = i == 0 ? 1500. : i == 1 ? 2500. : 4000., tall = i == 0 ? 330. : i == 1 ? 500. : 700.;
       // the layer slides as the camera moves sideways to the view: the nearest layer fastest
       float c = cos(ang * 6.2831853), s = sin(ang * 6.2831853);
       float a = ang + (cam.x * c - cam.y * s) / (dist * 6.2831853);
-      float cells = i == 0 ? 64. : i == 1 ? 90. : 128.;
+      float cells = i == 0 ? 44. : i == 1 ? 60. : 84.;
       vec3 roof = csRoof(a, cells, fi * 17.3 + 5.);
       float top = roof.x * tall / dist, aa = max(fwidth(e) * 1.2, 1e-5);
       float cover = 1. - smoothstep(top - aa, top + aa, e);
@@ -84,7 +84,7 @@ export const CITY_SKYLINE = /* glsl */ `
         float pane = smoothstep(0.12, 0.22, gf.x) * smoothstep(0.9, 0.8, gf.x) * smoothstep(0.15, 0.3, gf.y) * smoothstep(0.9, 0.75, gf.y);
         float w = mix(lit * pane, 0.16, smoothstep(0.35, 0.9, gw));
         vec3 wc = mix(vec3(1., 0.74, 0.42), vec3(0.55, 0.80, 1.), step(0.6, csHash(roof.y * 1.9 + gi.y * 0.13)));
-        col += night * w * wc * (0.55 - 0.13 * fi) * (1. - 0.4 * depth);
+        col += night * w * wc * (0.95 - 0.2 * fi) * (1. - 0.4 * depth);
         // by day some panes catch the sun
         col += (1. - night) * step(0.93, csHash2(gi * 1.3 + roof.y)) * pane * (1. - smoothstep(0.3, 0.8, gw)) * sunCol * 0.55 * max(sun.y, 0.1);
         // a line of light under the roofline of some; a red beacon on the tallest (steady when motion is off)
@@ -187,13 +187,15 @@ const TOWER_FRAG = /* glsl */ `
     float style = floor(th(seed * 2.3 + 0.9) * 4.);                                       // how the floors light up
     float fl = gi.y, r = th2(gi + seed * 37.);
     float thr = style < 0.5 ? 0.52 : style < 1.5 ? (mod(fl, 3.) < 1. ? 0.15 : 0.82) : style < 2.5 ? 0.38 + 0.5 * th(fl * 0.37 + seed) : 0.66;
-    float lit = step(thr, r);
+    float zone = th2(floor(gi / vec2(3., 2.)) + seed * 11.);
+    float lit = step(clamp(thr + (zone - 0.5) * 0.7, 0.04, 0.97), r);
     // whole sky lobbies: a floor in the accent colour every so often
     float lobby = step(0.93, th(fl * 1.31 + seed * 3.)) * step(4., fl);
     vec3 warm = mix(vec3(1.0, 0.70, 0.38), vec3(1.0, 0.86, 0.66), th(r * 9.)), cool = mix(vec3(0.50, 0.76, 1.0), vec3(0.72, 0.9, 1.), th(r * 5.));
     vec3 winCol = mix(warm, cool, step(0.55 + 0.3 * (th(seed * 4.1) - 0.5), th2(gi.yx + seed)));
     winCol = mix(winCol, accent, lobby * 0.85);
-    float winLevel = (0.34 + 0.5 * th(r * 3.3)) * max(lit, lobby);
+    float wl = th(r * 3.3);
+    float winLevel = (0.14 + 0.72 * wl * wl) * max(lit, lobby);
     float litShare = (1. - thr) * 0.55;
     float win = mix(litShare * 0.6, winLevel * pane, fine);
     // ---- day: glass that takes the sky, cladding that takes the sun
@@ -218,6 +220,9 @@ const TOWER_FRAG = /* glsl */ `
     if (roofFace > 0.5 || part > 2.5) day = vec3(0.16, 0.17, 0.19) * (0.4 * (uHaze + uZenith) + uSunColor * sunLit);
     // ---- night: a dark body, its windows, and its light lines
     vec3 nightCol = mix(vec3(0.010, 0.013, 0.022), vec3(0.03, 0.035, 0.05), frame * fine) + fres * uHaze * 0.5;
+    // the street's light up the foot of the tower, and its own colour in the glass
+    float foot = exp(-max(vLocal.y - 6., 0.) / 55.);
+    nightCol += (cityHazeTint(vLocal.xz, uHaze, 1.) * 0.55 * foot + accent * 0.018) * (1. - roofFace);
     vec3 emit = vec3(0.);
     if (roofFace < 0.5 && part < 2.5) emit += win * winCol;
     // light lines (HDR, over the bloom threshold): tubes up the corners, a band under each segment's top, the fins
@@ -279,6 +284,12 @@ const RING_FRAG = /* glsl */ `
       c.a = max(c.a, on * dot_ * uDusk);
     }
     if (uRetro > 0.5) c.rgb = floor(c.rgb * 6. + 0.5) / 6.;
+    // the megacity's light dome behind it: the haze over thirty kilometres of signs, teal and magenta by bearing,
+    // brightest at the roofline and gone by twenty degrees up. It stands in front of the far range after dark.
+    float domeA = uDusk * (1. - smoothstep(0.02, 0.36, e)) * (uRetro > 0.5 ? 0.5 : 0.92);
+    vec3 domeC = uHaze * (uRetro > 0.5 ? 0.5 : 1.3) + (uRetro > 0.5 ? 0.3 : 1.) * mix(vec3(0.02, 0.17, 0.24), vec3(0.26, 0.04, 0.22), 0.5 + 0.5 * sin(ang * 18.85 + 1.)) * (0.25 + 0.75 * exp(-max(e, 0.) * 9.));
+    c.rgb += (1. - c.a) * domeA * domeC; c.a += (1. - c.a) * domeA;
+
     // the foot of the ring stands in the district's haze
     float foot = 1. - smoothstep(-0.004, 0.02, e);
     c.rgb = mix(c.rgb, uHaze * c.a, foot);

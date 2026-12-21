@@ -11,6 +11,8 @@ import type { Court } from './VenueLots';
 import { Crosswalks } from './Crosswalks';
 import { tile, streetMaterial, cityLook } from './StreetMesh';
 import { NeonSigns, type NeonSign, type Glint } from './Neon';
+import { Mirror, MIRROR_LAYER } from './Mirror';
+import { CityFx } from './CityFx';
 import { Skyline } from './Skyline';
 import { towerSigns, type TowerSet } from './TowerSigns';
 
@@ -101,9 +103,20 @@ export class District {
     if (this.skyline) {
       this.group.add(this.skyline.group);
       this.skyline.clipFrom = this.neon?.clipFrom ?? null;
+      // the wet street's mirror holds the lights: the signs and the skyline
+      this.mirror = new Mirror();
+      this.look.mirror = this.mirror.tex; this.look.mirrorM = this.mirror.matrix; this.look.mirrorOn = this.mirror.on;
+      for (const m of [this.skyline.towers, this.skyline.bridges, this.skyline.ring]) m.layers.enable(MIRROR_LAYER);
+      this.neon?.mirrorLayer(MIRROR_LAYER);
+      // the city's moving light and its set pieces: one more mesh, in the mirror too
+      this.fx = new CityFx(this.graph, this.skyline.look);
+      this.fx.clipFrom = this.skyline.clipFrom; this.fx.mesh.layers.enable(MIRROR_LAYER);
+      this.skyline.group.add(this.fx.mesh);
     }
   }
   readonly skyline: Skyline | null;
+  mirror: Mirror | null = null;
+  fx: CityFx | null = null;
   private towerAt = NaN;
   private towerSet: TowerSet = { signs: [], glints: [] };
   readonly night = { value:0 };
@@ -262,6 +275,6 @@ export class District {
     this.group.removeFromParent();
     for (const mesh of this.active.values()) mesh.geometry.dispose();
     this.active.clear(); this.banners.clear(); this.mat.dispose(); this.lights?.dispose(); this.walkers.dispose();
-    this.neon?.dispose(); this.signs.clear(); this.glints.clear(); this.skyline?.dispose();
+    this.neon?.dispose(); this.signs.clear(); this.glints.clear(); this.skyline?.dispose(); this.mirror?.dispose(); this.fx?.dispose();
   }
 }

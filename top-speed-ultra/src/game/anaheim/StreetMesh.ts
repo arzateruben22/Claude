@@ -479,10 +479,12 @@ export interface CityLook {
   dusk:{value:number}; retro:{value:number};
   // (neon pass 2) the camera in the district's frame and the haze's colour, for the wet road's skyline reflection
   cam:{value:THREE.Vector3}; haze:{value:THREE.Color};
+  mirror:{value:THREE.Texture|null}; mirrorM:{value:THREE.Matrix4}; mirrorOn:{value:number};
 }
 export const cityLook = ():CityLook => ({
   wet:{value:0}, clock:{value:0}, motion:{value:1}, extras:{value:true}, sky:{value:new THREE.Color(0x9ab0c8)},
   dusk:{value:0}, retro:{value:0}, cam:{value:new THREE.Vector3()}, haze:{value:new THREE.Color(0x101830)},
+  mirror:{value:null}, mirrorM:{value:new THREE.Matrix4()}, mirrorOn:{value:0},
 });
 export function streetMaterial(night:{value:number},ultra:{value:boolean},look:CityLook=cityLook()) {
   const mat = new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
@@ -498,6 +500,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
     shader.uniforms.urbanRetro = look.retro;
     shader.uniforms.urbanCam = look.cam;
     shader.uniforms.urbanHaze = look.haze;
+    shader.uniforms.urbanMirror = look.mirror; shader.uniforms.urbanMirrorM = look.mirrorM; shader.uniforms.urbanMirrorOn = look.mirrorOn;
     shader.vertexShader = 'attribute float streetLamp; attribute vec2 paving; varying vec4 street; varying vec3 cityPos, cityNor; uniform bool urbanExtras;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>', `#include <begin_vertex>
       // Beacons and crowns (codes 3-5) fold to a point when the extras are off: no fragments, no rebuild.
@@ -509,7 +512,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
         if (paving.x < -32767.0) vFogDepth = length(mvPosition.xyz) * 0.40;
       #endif`);
     shader.fragmentShader = `uniform float urbanNight; uniform bool urbanDetail; varying vec4 street; varying vec3 cityPos, cityNor;
-      uniform float urbanWet, urbanClock, urbanMotion, urbanDusk, urbanRetro; uniform vec3 urbanSky, urbanCam, urbanHaze;
+      uniform float urbanWet, urbanClock, urbanMotion, urbanDusk, urbanRetro; uniform vec3 urbanSky, urbanCam, urbanHaze; uniform sampler2D urbanMirror; uniform mat4 urbanMirrorM; uniform float urbanMirrorOn;
       ${CITY_SKYLINE}
       float cHash(vec2 p) { return fract(sin(dot(p, vec2(41.31, 289.17))) * 43758.5453); }
       // a line d metres from its centre, w wide, one pixel soft, fading out as it goes subpixel
@@ -669,10 +672,10 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
           float pw = seed < 0.33 ? 1.2 : seed < 0.66 ? 1.8 : 2.4;
           vec2 pc = vec2(u / pw, v / 1.8), pf = fract(pc), pi = floor(pc);
           float sx = min(pf.x, 1. - pf.x) * pw, sy = min(pf.y, 1. - pf.y) * 1.8;
-          float seam = max(cLine(sx, 0.011, fu), cLine(sy, 0.011, fv));
+          float seam = max(cLine(sx, 0.016, fu), cLine(sy, 0.016, fv));
           float fy = fract(v / 3.6) * 3.6;
           float ledge = cLine(abs(fy - 0.07), 0.07, fv), under = smoothstep(3.25, 3.6, fy) * 0.24;
-          float shade = (1. - 0.4 * seam) * (1. + 0.16 * ledge) * (1. - under) * (0.94 + 0.12 * cHash(pi + seed));
+          float shade = (1. - 0.55 * seam) * (1. + 0.24 * ledge) * (1. - under) * (0.87 + 0.26 * cHash(pi + seed));
           float lightK = 0.;
           if (urbanRetro < 0.5) {
             float kit = cHash(pi * 1.37 + seed * 91.);
@@ -706,7 +709,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
           // light: a line under the ledges of some buildings, a status lamp on the units, the wash up from the street
           float strip = cLine(abs(fy - 3.5), 0.03, fv) * step(0.55, fract(seed * 3.77)) * step(3.4, v);
           wallGlow = accent * (strip * 1.5 + lightK * 2.) * urbanDusk * fade
-            + accent * diffuseColor.rgb * exp(-max(v, 0.) / 3.2) * 0.42 * urbanNight;
+            + accent * (diffuseColor.rgb + 0.04) * exp(-max(v, 0.) / 5.5) * 1.1 * urbanNight;
         } else if (wn.y > 0.6 && v > 2.) {
           // a flat roof: the membrane's laps and a grid of pavers
           vec2 rc = cityPos.xz / 2.4, rf = fract(rc);
@@ -759,15 +762,59 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
       // Neon pass 2: the wet road mirrors the far skyline and the sky's glow over it. No extra pass: the view ray is
       // turned over about the ground and the ring's own silhouette function (its lite copy) is read along it. Only
       // light is added, most toward the horizon; Retro takes it in flat steps.
-      float mirrorK = ground * (1. - grass) * urbanWet * urbanDusk;
+      float mirrorK = ground * (1. - grass) * urbanWet * step(0.7, abs(normalize(cityNor).y));
       if (mirrorK > 0.01) {
-        vec3 ray = normalize(-vViewPosition * mat3(viewMatrix));
-        float e = max(-ray.y, 0.) / max(length(ray.xz), 1e-4), ang = atan(ray.x, ray.z) / 6.2831853 + 0.5;
-        vec4 sk = citySkyline(ang, e, urbanCam.xz, urbanHaze, urbanDusk, urbanNight, urbanClock, vec3(0., 1., 0.), vec3(0.), 1.);
-        vec3 refl = sk.rgb + (1. - sk.a) * urbanHaze * (2.2 - 1.6 * smoothstep(0., 0.45, e));
-        float graze = pow(1. - facing, 3.) * (1. - smoothstep(0.5, 1.4, e));
-        if (urbanRetro > 0.5) { refl = floor(refl * 5. + 0.5) / 5.; graze = floor(graze * 4. + 0.5) / 4.; }
-        outgoingLight += mirrorK * graze * refl * (urbanRetro > 0.5 ? 0.6 : 0.85);
+        vec3 rel = -vViewPosition * mat3(viewMatrix);
+        vec3 ray = normalize(rel);
+        float got = 0.;
+        if (urbanMirrorOn > 0.5) {
+          // The planar mirror (Mirror.ts): the lights of the street, the towers and the far city, turned over. Wet
+          // asphalt is rough: each light is drawn out toward the driver (taps up the mirror image, jittered so the
+          // steps never show) and broken by the grain; the puddles (slow patches) are flat and show it sharp.
+          vec3 wp = cameraPosition + rel;
+          vec4 q = urbanMirrorM * vec4(wp, 1.);
+          vec2 uv = q.xy / max(q.w, 1e-4);
+          float inside = step(0.01, q.w) * smoothstep(0., 0.05, uv.x) * smoothstep(1., 0.95, uv.x) * smoothstep(0., 0.04, uv.y) * smoothstep(1., 0.96, uv.y);
+          if (inside > 0.001) {
+            vec2 pq = wp.xz * 0.085, pi2 = floor(pq), pf2 = pq - pi2; pf2 = pf2 * pf2 * (3. - 2. * pf2);
+            float pn = mix(mix(cHash(pi2), cHash(pi2 + vec2(1., 0.)), pf2.x), mix(cHash(pi2 + vec2(0., 1.)), cHash(pi2 + vec2(1., 1.)), pf2.x), pf2.y);
+            float road = step(0.95, street.x);
+            float pud = smoothstep(0.56, 0.68, pn) * road;
+            float rough = mix(1., 0.1, pud) * mix(1.5, 1., road);
+            vec2 gq = wp.xz * 3.1, gi2 = floor(gq), gf2 = gq - gi2; gf2 = gf2 * gf2 * (3. - 2. * gf2);
+            float grainN = mix(mix(cHash(gi2), cHash(gi2 + vec2(1., 0.)), gf2.x), mix(cHash(gi2 + vec2(0., 1.)), cHash(gi2 + vec2(1., 1.)), gf2.x), gf2.y) - 0.5;
+            // (interleaved gradient noise: the taps' jitter, even to the eye)
+            float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+            // rain rings in the puddles (still when motion is off)
+            float ring = 0.;
+            if (urbanMotion > 0.5 && pud > 0.05) {
+              vec2 rc = wp.xz * 0.9, ri = floor(rc); float rt = fract(urbanClock * 0.9 + cHash(ri) * 7.);
+              ring = (1. - smoothstep(0., 0.07, abs(length(rc - ri - 0.5) - rt * 0.45))) * (1. - rt) * pud;
+            }
+            vec3 acc = vec3(0.); float wsum = 0.;
+            for (int k = 0; k < 10; k++) {
+              float f = (float(k) + ign) / 10.;
+              float off = (f * f * 0.17 - 0.015) * rough;
+              float w = 1. - 0.75 * f;
+              acc += texture2D(urbanMirror, uv + vec2(grainN * 0.012 * rough * (0.4 + f) + ring * 0.01, off + ring * 0.012)).rgb * w; wsum += w;
+            }
+            vec3 m = acc / wsum;
+            float fr2 = mix(0.3, 1., pow(1. - facing, 2.));
+            float lvl = mix(1.2, 1.5, pud) * mix(0.55, 1., road) * (0.25 + 0.75 * urbanDusk);
+            outgoingLight += mirrorK * inside * m * fr2 * lvl;
+            // the sky's own glow in the puddles and toward the horizon (the mirror holds only the lights)
+            outgoingLight += mirrorK * inside * urbanHaze * urbanDusk * (0.5 * pud + 1.4 * pow(1. - facing, 5.));
+            got = inside;
+          }
+        }
+        if (got < 0.999 && urbanDusk > 0.01) {
+          float e = max(-ray.y, 0.) / max(length(ray.xz), 1e-4), ang = atan(ray.x, ray.z) / 6.2831853 + 0.5;
+          vec4 sk = citySkyline(ang, e, urbanCam.xz, urbanHaze, urbanDusk, urbanNight, urbanClock, vec3(0., 1., 0.), vec3(0.), 1.);
+          vec3 refl = sk.rgb + (1. - sk.a) * urbanHaze * (2.2 - 1.6 * smoothstep(0., 0.45, e));
+          float graze = pow(1. - facing, 3.) * (1. - smoothstep(0.5, 1.4, e));
+          if (urbanRetro > 0.5) { refl = floor(refl * 5. + 0.5) / 5.; graze = floor(graze * 4. + 0.5) / 4.; }
+          outgoingLight += (1. - got) * mirrorK * urbanDusk * graze * refl * (urbanRetro > 0.5 ? 0.38 : 0.85);
+        }
       }
       #include <opaque_fragment>`);
   };

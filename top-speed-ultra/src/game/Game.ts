@@ -37,6 +37,7 @@ import { Roads } from './world/Roads';
 import { Terrain } from './world/Terrain';
 import { STREET_CHASES, StreetChase } from './anaheim/StreetChase';
 import { GantryGuard } from './anaheim/Gantry';
+import { NEON_HD, neonWarm } from './anaheim/Neon';
 import { RampView } from './anaheim/RampView';
 import { StreetDirections } from './anaheim/StreetDirections';
 import { ANAHEIM_EXITS, District, Start as StreetStart } from './anaheim/District';
@@ -2166,9 +2167,16 @@ export class Game {
   get mainsLabels() { return this.net.mains.map((m) => m.label); }
 
   // ----------------------------------------------------------------------------------------- graphics quality
+  /** proof hook: move the district's light clock on by `seconds` (the motion strips, with the game paused) */
+  private fxClock = 0;
+  advanceFx(seconds:number) { this.fxClock += seconds; }
   private applyQuality(rebuild = false) {
     this.clearApproach();
     const q = this.preset();
+    // Neon pass 2: the signs' distance field, at twice the size on the standard looks' High and Ultra, painted a cell
+    // at a time in idle slices from here on (so entering Anaheim never pays for it)
+    NEON_HD.value = !(retroOn(this.settings) && !this.benchQ) && ((this.benchQ ?? this.settings.quality) === 'ultra' || (this.benchQ ?? this.settings.quality) === 'high') && !this.dev.phone;
+    neonWarm(NEON_HD.value);
     // (2026-11-24, the iPhone crash) the old preset's GPU memory goes first, before anything of the new one is made: the
     // composer with every pass's own targets (EffectComposer.dispose frees only its two buffers: the bloom chain and
     // GTAO's three targets were left behind at every switch), and the Retro pass's target when Retro is leaving. Three
@@ -3070,7 +3078,7 @@ export class Game {
       const look = streets.look, dusk = 1 - smoothstep(0.85, 1, this.env.daylight), extras = this.gov.level === 0;
       look.dusk.value = dusk;
       look.wet.value = Math.max(0.85 * dusk, this.env.wet);
-      look.clock.value = (now / 1000) % 3600;
+      look.clock.value = (now / 1000 + this.fxClock) % 3600;
       look.motion.value = REDUCED_MOTION || !extras ? 0 : 1;
       look.extras.value = extras;
       look.retro.value = this.style ? 1 : 0;
@@ -3078,7 +3086,8 @@ export class Game {
       // blue-violet), so the wet streets still shine at a grazing angle under a black sky.
       if (this.scene.fog) look.sky.value.copy(this.scene.fog.color).lerp(CITY_GLOW, 0.75 * dusk);
       if (streets.neon) {
-        streets.neon.streak.value = dusk * look.wet.value;
+        // (with the planar mirror on, the streaks are only the long smear under it)
+        streets.neon.streak.value = dusk * look.wet.value * (streets.mirror?.on.value ? 0.4 : 1);
         streets.neon.flat.value = look.retro.value;
         streets.neon.allowStreaks = extras;
       }
@@ -3164,6 +3173,13 @@ export class Game {
     // render only, and only from the seat or the hood camera: not the intro's outside shots, the look back, a venue's
     // crossing or Photo Mode (whose view is the chase's); off again below, before the Pursuit rear view
     EYE.value = (view === 'hood' || view === 'cockpit' || view === 'free') && !this.introOutside && !this.input.c.lookBack && !this.crossing?.active ? 1 : 0;
+    // Neon pass 2: the wet street's mirror (the lights turned over about the ground), on the composer presets while
+    // the governor has taken nothing off, in the district proper (not the approach preview's far view)
+    const mirror = streets?.mirror;
+    if (mirror) {
+      if (this.composer && this.city === streets && this.gov.level === 0 && streets.look.wet.value > 0.05) mirror.render(this.renderer, this.scene, this.camera, streets.group.matrix);
+      else mirror.off();
+    }
     if (this.composer) {
       const c = this.composer;
       c.render(dt);
