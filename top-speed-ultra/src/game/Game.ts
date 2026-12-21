@@ -319,7 +319,9 @@ export interface Result {
 }
 export interface GameEvents {
   hud: (h: Hud) => void;
-  toast: (text: string, kind?: 'good' | 'bad' | 'info') => void;
+  // a pop-up notice (src/ui/notices.ts): kind good / bad / info; prio orders it in the one queue (critical > result >
+  // reward > tip), and when left out follows the kind (bad is critical, good a reward, info a tip)
+  toast: (text: string, kind?: 'good' | 'bad' | 'info', prio?: 'critical' | 'result' | 'reward' | 'tip') => void;
   over: (r: Result) => void;
   pause: (on: boolean) => void;
   /** the loading screen on or off; `progress` (0..1) when the work is measured, else the bar runs on its own */
@@ -436,7 +438,7 @@ export class Game {
       // without file export, and a cancelled share never pays a second time.
       const receipt=this.receipt;
       void shareImage(c,'oc-ultra-photo.png').catch(()=>'failed').then(outcome=>{
-        if (outcome==='failed' && receipt===this.receipt) this.ev.toast('Photo taken · Save unavailable','info');
+        if (outcome==='failed' && receipt===this.receipt) this.ev.toast('Photo taken · Save unavailable','info','result');
       });
       return true;
     } finally { rig.restore(); this.photo=null; }
@@ -4746,14 +4748,14 @@ export class Game {
   // what the progress engine says worth telling the player: cars opening, the Hypercar, goals, the passport. In a venue
   // the game's own toasts are hidden, so the venue card shows them (footMsg).
   private footMsg: ((t: string) => void) | null = null;
-  private say(text: string, kind: 'good' | 'info' = 'good') {
+  private say(text: string, kind: 'good' | 'info' = 'good', prio?: 'result') {
     if (this.attract) return;
-    if (this.footMsg) this.footMsg(text); else this.ev.toast(text, kind);
+    if (this.footMsg) this.footMsg(text); else this.ev.toast(text, kind, prio);
   }
   private onProgress(e: ProgressEvent) {
     switch (e.type) {
-      case 'carUnlock': this.profile.setEarnedCars(this.progress.earnedCars()); this.say(`Unlocked: ${carById(e.car).name} · ${CAR_MILES[e.car]} miles driven`); break;
-      case 'hypercar': this.profile.setEarnedCars(this.progress.earnedCars()); this.say("OC Hypercar unlocked: 400 miles and a 4:00 Heat 5 chase. It's yours for good"); break;
+      case 'carUnlock': this.profile.setEarnedCars(this.progress.earnedCars()); this.say(`Unlocked: ${carById(e.car).name} · ${CAR_MILES[e.car]} miles driven`, 'good', 'result'); break;
+      case 'hypercar': this.profile.setEarnedCars(this.progress.earnedCars()); this.say("OC Hypercar unlocked: 400 miles and a 4:00 Heat 5 chase. It's yours for good", 'good', 'result'); break;
       case 'goal': this.say(`Goal done: ${e.text} · +${e.goal.cash} cash`); break;
       case 'allthree': dailyComplete(); this.say(`All three goals done · +${e.cash} cash`); break;
       case 'weekly': this.say(`Weekly challenge done: ${e.text} · +${e.weekly.cash} cash`); break;

@@ -7741,6 +7741,132 @@ await group('phone', async (use) => {
     }
     return out.join('; ');
   });
+  // The pop-up notices (owner, 2026-12-17: "make the pop ups more organized and aesthetic with the screen menu";
+  // src/ui/notices.ts, Notices.tsx, notices.css; control/ui/popups-2026-12-21/INVENTORY.md): one queue, one notice on
+  // screen at a time, critical > result > reward > info and first in, first out within a priority, in one place that
+  // never covers the speed, the pedals, the steering, the heat rail or the item and Jump keys, inside the iPhone's safe
+  // areas (tests/safe-areas.mjs), a fade only with reduced motion. Each in its own phone context (390 x 844 and 844 x
+  // 390, DPR 1, the Modern HUD so the controls stay up), one page at a time. The game's own notices are held back while
+  // the burst runs (its g.ev.toast is swapped for a no-op), so the order measured is the burst's.
+  const noticeCtx = async (w, h, reducedMotion = null) => {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 1, ...(reducedMotion ? { reducedMotion } : {}) });
+    await ctx.addInitScript((s) => { if (!location.pathname.endsWith('/warm.html')) localStorage.setItem('tsu.settings', JSON.stringify(s)); },
+      { quality: 'low', style: 'standard', v: 6, adaptive: false, density: 'moderate', time: 'day', weather: 'clear', handling: HANDLING, hudStyle: 'modern' });
+    const pg = await ctx.newPage(); pg.setDefaultTimeout(240000);
+    const errs = []; pg.on('pageerror', (e) => errs.push(String(e)));
+    await firstGoto(pg, pathToFileURL(GAME).href);
+    await pg.waitForFunction(() => window.__game?.net && window.__notices && document.querySelector('.overlay.menu'), null, { timeout: BOOT_MS });
+    return { ctx, pg, errs };
+  };
+  // in the page: every visible notice's box, and which drive controls it overlaps; the safe-area bands it reaches into
+  const noticeGeometry = (pg, band) => game(pg, (band) => {
+    const vis = (e) => { const s = getComputedStyle(e), b = e.getBoundingClientRect(); return s.display !== 'none' && s.visibility !== 'hidden' && !e.closest('[hidden]') && b.width > 0 && b.height > 0; };
+    const R = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
+    const notes = [...document.querySelectorAll('.notice, .toast')].filter(vis);
+    const controls = [...document.querySelectorAll('.hud-plate, .touch-steer, .pedal, .hud-heat, .hud-ability, .hud-thrustbtn')].filter(vis);
+    const hits = [], out = [];
+    for (const n of notes) {
+      const a = R(n);
+      for (const c of controls) { const b = R(c); if (a.r > b.l && a.l < b.r && a.b > b.t && a.t < b.b) hits.push(`${n.textContent.slice(0, 24)} over ${c.className}`); }
+      if (a.t < band.top || a.l < band.left || a.r > innerWidth - band.right || a.b > innerHeight - band.bottom) out.push(`${n.textContent.slice(0, 24)} ${JSON.stringify(a)}`);
+    }
+    return { n: notes.length, boxes: notes.map((e) => { const b = R(e); return [Math.round(b.l), Math.round(b.t), Math.round(b.r - b.l), Math.round(b.b - b.t)]; }), controls: controls.map((c) => c.className.split(' ')[0]), hits, out };
+  }, band);
+  await check('notices: a burst of five in a drive shows one at a time, in priority order (critical, result, reward, reward, info), never over the speed, pedals, steering, heat rail or keys, inside the safe areas, at 390 x 844 and 844 x 390', async () => {
+    const { IPHONE_INSETS, setInsets } = await import('./safe-areas.mjs');
+    const out = [];
+    for (const [w, h] of [[390, 844], [844, 390]]) {
+      const { ctx, pg, errs } = await noticeCtx(w, h);
+      try {
+        const band = w > h ? IPHONE_INSETS.landscape : IPHONE_INSETS.portrait;
+        await setInsets(pg, band);
+        // Pursuit: the heat rail is up; the run kept going while the notices are measured (no units spawned, the floor's
+        // grace and the bust meter held: test plumbing, nothing asserted on them)
+        await drive(pg, 'Pursuit');
+        await frames(pg, 4);
+        const r = await game(pg, async () => {
+          const g = window.__game, q = window.__notices, say = g.ev.toast;
+          g.ev.toast = () => {};                     // the game's own notices wait outside the burst
+          q.clear();
+          const log0 = q.log.length, samples = [];
+          say('Rerouting', 'info');
+          say('Near miss +250', 'good');
+          say("Under 50 mph: speed up or you're busted", 'bad');
+          say('Unlocked: Folata · 50 miles driven', 'good', 'result');
+          say('Level 4', 'good');
+          const t0 = performance.now();
+          const hold = () => { if (g.pur) { g.pur.bust = 0; g.pur.spawnT = 99; g.pur.free = 99; } };
+          while (performance.now() - t0 < 16000 && (q.current || q.waiting.length || samples.length < 3)) {
+            hold();
+            await new Promise((res) => setTimeout(res, 80));
+            const shown = [...document.querySelectorAll('.notice, .toast')].filter((e) => { const s = getComputedStyle(e), b = e.getBoundingClientRect(); return s.display !== 'none' && s.visibility !== 'hidden' && b.width > 0; });
+            samples.push(shown.length);
+          }
+          hold(); window.__holdPursuit = setInterval(hold, 100);
+          g.ev.toast = say;
+          return { max: Math.max(...samples), n: samples.length, order: q.log.slice(log0).map((l) => l.prio), texts: q.log.slice(log0).map((l) => l.text), left: q.waiting.length };
+        });
+        expect(r.max === 1, `${w} x ${h}: up to ${r.max} notices on screen at once (${r.n} samples)`);
+        expect(JSON.stringify(r.order) === JSON.stringify(['critical', 'result', 'reward', 'reward', 'tip']), `${w} x ${h}: order ${r.order.join(' > ')} (${r.texts.join(' | ')})`);
+        // geometry: the longest line we show (a venue's guest-pass line), with the heat rail up
+        await game(pg, () => { const g = window.__game; window.__notices.clear(); g.ev.toast("Guest pass: your first visit to Vega & Vinnie's is on the house. After tonight, entry is 2,500 cash, or join for life", 'info'); });
+        await pg.waitForSelector('.notice', { timeout: 30000 });
+        await pg.waitForTimeout(500);
+        const geo = await noticeGeometry(pg, band);
+        await pg.screenshot({ path: path.join(OUT, `notices-${w}x${h}.png`) });
+        expect(geo.n === 1 && geo.controls.includes('hud-heat') && geo.controls.includes('pedal') && geo.controls.includes('touch-steer') && geo.controls.includes('hud-plate'), `${w} x ${h}: ${JSON.stringify(geo)}`);
+        expect(!geo.hits.length && !geo.out.length, `${w} x ${h}: overlaps ${geo.hits.join('; ') || 'none'}; outside the safe area ${geo.out.join('; ') || 'none'}`);
+        expect(errs.length === 0, `${w} x ${h}: ${errs.slice(0, 2).join(' | ')}`);
+        out.push(`${w} x ${h}: max ${r.max} at once over ${r.n} samples, ${r.order.join(' > ')}; long notice at ${JSON.stringify(geo.boxes[0])} clear of ${geo.controls.length} controls`);
+      } finally { await ctx.close(); }
+    }
+    return out.join('; ');
+  });
+  await check('notices: with reduced motion a notice fades in without sliding (and slides with it off); Escape on it and its close button dismiss it; an alert is role="alert" in an aria-live region; on the menu it is on top, not under the menu', async () => {
+    const out = [];
+    for (const rm of ['reduce', 'no-preference']) {
+      const { ctx, pg, errs } = await noticeCtx(390, 844, rm);
+      try {
+        // the menu: Online is "coming soon"; its notice is above the menu (it was drawn under it before 2026-12-21)
+        pg.setDefaultTimeout(90000);
+        await game(pg, () => window.__notices.clear());
+        await game(pg, () => window.__notices.push('Online Free Drive · coming soon', 'info', { ms: 60000 }));
+        await pg.waitForSelector('.notice');
+        await pg.waitForTimeout(400);   // (past its 0.26 s entrance)
+        const menu = await game(pg, () => {
+          const n = document.querySelector('.notice'), b = n.getBoundingClientRect(), hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+          return { onTop: !!hit && n.contains(hit), place: n.parentElement.dataset.place, live: n.parentElement.getAttribute('aria-live') };
+        });
+        expect(menu && menu.onTop && menu.place === 'menu' && menu.live === 'polite', `menu: ${JSON.stringify(menu)}`);
+        await drive(pg, 'Free Drive');
+        await frames(pg, 3);
+        await game(pg, () => { const q = window.__notices; q.clear(); q.push('Rolling roadblock in your lane', 'bad', { ms: 60000 }); });   // (held up a minute: the software renderer is slow)
+        await pg.waitForSelector('.notice');
+        const r = await game(pg, () => {
+          const n = document.querySelector('.notice'), s = getComputedStyle(n);
+          const frames = [...document.styleSheets].flatMap((ss) => { try { return [...ss.cssRules]; } catch { return []; } })
+            .filter((k) => k.type === 7 && k.name === s.animationName).flatMap((k) => [...k.cssRules].map((f) => f.style.transform)).filter(Boolean);
+          return { anim: s.animationName, keyTransforms: frames, role: n.getAttribute('role') };
+        });
+        if (rm === 'reduce') expect(r.anim === 'notice-fade' && r.keyTransforms.length === 0, `reduced motion: ${JSON.stringify(r)}`);
+        else expect(r.anim === 'notice-in' && r.keyTransforms.length > 0, `motion on: ${JSON.stringify(r)}`);
+        expect(r.role === 'alert', `the roadblock warning is not an alert: ${JSON.stringify(r)}`);
+        // Escape with focus on its close button, then a tap on the next one
+        await pg.locator('.notice-x').focus();
+        await pg.keyboard.press('Escape');
+        const afterEsc = await game(pg, () => document.querySelectorAll('.notice').length);
+        await game(pg, () => window.__notices.push('Near miss +250', 'good', { ms: 60000 }));
+        await pg.waitForSelector('.notice');
+        await pg.locator('.notice').tap();
+        await pg.waitForTimeout(300);
+        const afterTap = await game(pg, () => document.querySelectorAll('.notice').length);
+        expect(afterEsc === 0 && afterTap === 0, `still up: after Escape ${afterEsc}, after a tap ${afterTap}`);
+        expect(errs.length === 0, errs.slice(0, 2).join(' | '));
+        out.push(`${rm}: ${r.anim} (${r.keyTransforms.length ? 'slides' : 'no transform'}), role ${r.role}`);
+      } finally { await ctx.close(); }
+    }
+    return out.join('; ') + '; Escape and a tap dismiss; on the menu it is on top';
+  });
 });
 
 // the driving HUD with a destination set (owner, 2026-11-09, "lets fix the interface when i choose a destiantion", with
