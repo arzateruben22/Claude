@@ -70,14 +70,21 @@ function piece(b:Batch, g:StreetGraph, f:Face, ring:number, u:number, y:number, 
                colour:number, kind:number, emit = 0, rim = 0) {
   // anything low that would come within 0.5 m of a paved width is not placed (the wall's own face is the limit)
   if (y < HIGH) {
-    for (const s of [-1, 1]) {
-      const p = at(f, u + s * w / 2, out + d);
+    // (review repair: all four corners, the wall side too: a side wall can stand within a paved width's reach)
+    for (const s of [-1, 1]) for (const o of [out, out + d]) {
+      const p = at(f, u + s * w / 2, o);
       if (pavedGap(g, p.x, p.z) < CLEAR) return false;
     }
   }
   const c = at(f, u, out + d / 2);
   if (venueNear(c.x, c.z, 1)) return false;
   b.kit.put(F_BLOCK, ring, c.x, y + h / 2, c.z, w, h, d, Math.atan2(f.nx, f.nz), colour, kind, emit, f.seed + Math.round(u * 7), rim);
+  return true;
+}
+/** whether a sign standing straight out from the wall at u, reaching `out`, keeps 0.5 m off every paved width (its
+ * tip, both sides of its `w`-wide edge) */
+function clearOut(g:StreetGraph, f:Face, u:number, out:number, w:number) {
+  for (const s of [-1, 1]) { const p = at(f, u + s * w, out); if (pavedGap(g, p.x, p.z) < CLEAR) return false; }
   return true;
 }
 /** the setback: how far the face stands from the nearest paved width, measured straight out from u */
@@ -122,15 +129,15 @@ export function kitFace(b:Batch, g:StreetGraph, f:Face) {
     }
     // awnings on two shops in three, one over each glazed bay (the door's bay left open), under the name board; else
     // a flat metal canopy the length of the front
-    const reach = Math.min(1.6, setback(g, f, 0) - CLEAR);
+    const reach = Math.min(2.0, setback(g, f, 0) - CLEAR);   // (review repair: 1.6 -> 2.0 m, so it reads from the car)
     if (hash % 3 !== 0 && reach >= 0.8) {
-      const top = 3.1, drop = (top - 2.6) / 1.32, yaw = Math.atan2(f.nx, f.nz);
+      const top = 3.25, drop = (top - 2.62) / 1.32, yaw = Math.atan2(f.nx, f.nz);
       const fabric = FABRIC[(hash >>> 3) % FABRIC.length], marquee = f.tall && (hash >>> 5) % 3 === 0;
       const bw = (2 * f.span) / bays;
       for (let k = 0; k < bays; k++) {
         const u = -f.span + (k + 0.5) * bw;
         if (door && Math.abs(u) < door + 0.3 && bays > 1) continue;
-        const r = Math.min(reach, setback(g, f, u) - CLEAR);
+        const r = Math.min(reach, setback(g, f, u) - CLEAR - 0.05);
         if (r < 0.8) continue;
         const c = at(f, u, 0.02);
         b.kit.put(F_AWNING, R0, c.x, top, c.z, bw - (bays > 1 ? 0.3 : 0), drop, r, yaw, fabric, marquee ? K.MARQUEE : K.AWNING, bayLight(k) ? 1 : 0.4, (hash + k * (hash & 1)) % 4096, rim);
@@ -141,13 +148,17 @@ export function kitFace(b:Batch, g:StreetGraph, f:Face) {
       res.awning = true;
     }
     // a lightbox on a bracket on one shop in three, at the end the blade sign leaves free
-    if (hash % 3 === 1 && f.span > 3.2) {
-      const side = (hash >>> 7) & 1 ? 1 : -1, u = side * (f.span - 0.3), y = 3.4 + ((hash >>> 9) % 3) * 0.3;
-      const c = at(f, u, 0.15 + 0.6), yaw = Math.atan2(f.nz, -f.nx);
-      const colour = f.rim || 0xff5fb0;
-      b.kit.put(F_BLOCK, R0, c.x, y + 0.4, c.z, 1.2, 0.8, 0.22, yaw, colour, K.LIGHTBOX, 1, hash % 4096, rim);
-      const k = at(f, u, 0.45);
-      b.kit.put(F_BLOCK, R0, k.x, y + 0.86, k.z, 0.9, 0.05, 0.05, yaw, METAL, K.BRACKET);
+    // (review repair: on two shops in three, and 2.7x the area, 1.9 x 1.4 m, so it reads at chase distance)
+    if (hash % 3 !== 0 && f.span > 3.2) {
+      const side = (hash >>> 7) & 1 ? 1 : -1, u = side * (f.span - 0.3), y = 3.5 + ((hash >>> 9) % 3) * 0.3;
+      const yaw = Math.atan2(f.nz, -f.nx), colour = f.rim || 0xff5fb0;
+      // (it stands out 2 m and is below 5.5 m: its outer corners keep 0.5 m off every paved width, like piece())
+      if (clearOut(g, f, u, 0.15 + 1.9, 0.15)) {
+        const c = at(f, u, 0.15 + 0.95);
+        b.kit.put(F_BLOCK, R0, c.x, y + 0.7, c.z, 1.9, 1.4, 0.3, yaw, colour, K.LIGHTBOX, 1, hash % 4096, rim);
+        const k = at(f, u, 0.6);
+        b.kit.put(F_BLOCK, R0, k.x, y + 1.36, k.z, 1.2, 0.06, 0.06, yaw, METAL, K.BRACKET);
+      }
     }
     // a meter box and a conduit run up to the roof (one face in two)
     if ((hash >>> 4) % 2 === 0) {
@@ -174,6 +185,17 @@ export function kitFace(b:Batch, g:StreetGraph, f:Face) {
       if ((hash >>> 2) % 3 !== 0) piece(b, g, f, R0, 0, f.height + 0.02, 0, 2 * f.half + 0.5, 0.2, 0.62, paint, K.CORNICE);
     }
   }
+  // (review repair, must-fix 3) a big box's long walls (side walls and plain street faces): a plinth, pilasters every
+  // 5-6 m up to a band course, the band, and a coping, so a 40 m wall reads by day as a made front with bays and
+  // shadow lines, not a flat grey card. The pilasters are ring 1 (every look's inner tiles), the bands ring 0.
+  if (!f.house && !f.tall && !(f.main && f.shop) && f.half >= 5 && f.height >= 4) {
+    const bays = Math.max(2, Math.round((2 * f.half) / 5.5)), bw = (2 * f.half) / bays;
+    const band = Math.min(f.height - 0.9, Math.max(3.2, f.height * 0.62));
+    piece(b, g, f, R0, 0, 0, 0, 2 * f.half, 0.55, 0.12, paint, K.SILL);
+    for (let k = 1; k < bays; k++) piece(b, g, f, R1, -f.half + k * bw, 0.55, 0, 0.55, band - 0.55, 0.28, paint, K.PILASTER);
+    piece(b, g, f, R0, 0, band, 0, 2 * f.half + 0.1, 0.3, 0.32, paint, K.LEDGE);
+    if (!f.main) piece(b, g, f, R0, 0, f.height - 0.3, 0, 2 * f.half + 0.2, 0.3, 0.36, paint, K.CORNICE);
+  }
   // AC units under one bay in four on flats, hotels and offices under 8 floors (above the ground floor)
   if (f.flats && f.floors >= 2 && f.floors < 8) {
     const bays = Math.max(1, Math.round((2 * f.span) / 3.4));
@@ -186,17 +208,18 @@ export function kitFace(b:Batch, g:StreetGraph, f:Face) {
   }
   // stacked lightboxes up one end of a street face (one floor each, two to four floors): the signs standing off the
   // wall at every storey that the reference's streets are full of. Our own coloured panels: no lettering, no brand.
-  if (f.main && !f.house && f.height >= 7 && f.half >= 3 && hash % 2 === 0) {
+  if (f.main && !f.house && f.height >= 7 && f.half >= 3 && hash % 4 !== 3) {   // (review repair: 3 faces in 4, was 1 in 2)
     const side = (hash >>> 11) & 1 ? 1 : -1, u = side * (f.half - 0.75), yaw = Math.atan2(f.nz, -f.nx);
     const tubes = [0xff2bd6, 0x00e5ff, 0xffa733, 0x9a4dff, 0x5cf2d0, 0xff3044];
     const n = Math.min(4, Math.max(2, Math.floor((f.height - 4) / Math.max(2.6, f.step))));
     for (let k = 0; k < n; k++) {
       const y = 4.4 + k * Math.max(2.6, f.step), h = Math.min(2.1, Math.max(2.6, f.step) - 0.5);
       if (y + h > f.height - 0.4) break;
-      const c = at(f, u, 0.18 + 0.5);
-      b.kit.put(F_BLOCK, R0, c.x, y + h / 2, c.z, 1.0, h, 0.24, yaw, tubes[(hash >>> (k + 3)) % tubes.length], K.LIGHTBOX, 1, (hash + k * 37) % 4096, rim);
-      const k2 = at(f, u, 0.1);
-      b.kit.put(F_BLOCK, R0, k2.x, y + h - 0.15, k2.z, 0.36, 0.05, 0.05, yaw, METAL, K.BRACKET);
+      if (y < HIGH && !clearOut(g, f, u, 0.18 + 1.6, 0.15)) continue;
+      const c = at(f, u, 0.18 + 0.8);
+      b.kit.put(F_BLOCK, R0, c.x, y + h / 2, c.z, 1.6, h, 0.3, yaw, tubes[(hash >>> (k + 3)) % tubes.length], K.LIGHTBOX, 1, (hash + k * 37) % 4096, rim);
+      const k2 = at(f, u, 0.15);
+      b.kit.put(F_BLOCK, R0, k2.x, y + h - 0.15, k2.z, 0.6, 0.06, 0.06, yaw, METAL, K.BRACKET);
     }
   }
   // balconies on flats and hotels: a slab and a railing on one bay in three, up to the sixth floor
@@ -337,7 +360,10 @@ export function streetLife(b:Batch, g:StreetGraph, id:number) {
       };
       for (let s = 8; s <= p.len - 8; s += 3) {
         const q = p.at(s, side * (w + 2.65));
-        if (key(q.x, q.z) !== id || !standHere(ctx, g, q.x, q.z)) { flush(); continue; }
+        // (review repair) the palms and lamp masts stand 0.85 m off the walk line every 19 m from s = 17
+        // (Blocks.streetside): a run ends 1.6 m before each, so nobody (nor an umbrella) walks or stands through one
+        const tree = Math.abs(((s - 17) % 19 + 19) % 19 - 9.5) > 9.5 - 1.6;
+        if (tree || key(q.x, q.z) !== id || !standHere(ctx, g, q.x, q.z)) { flush(); continue; }
         // (a walk is a straight segment: a run ends where the road bends)
         if (run.length && Math.abs(Math.sin(p.heading(s) - p.heading(run[0]))) > 0.03) flush();
         run.push(s);

@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { LOOKS } from '../../onfoot/blocky/spec';
 
-export const CROWD_TRIS = 186;
+export const CROWD_TRIS = 188;   // (review repair: +2, the contact shadow)
 export function mergeParts(parts:THREE.BufferGeometry[]) {
   const names = Object.keys(parts[0].attributes);
   const out = new THREE.BufferGeometry();
@@ -24,7 +24,7 @@ export function mergeParts(parts:THREE.BufferGeometry[]) {
   }
   return out;
 }
-const SKIN = 0, HAIR = 1, TOP = 2, BOTTOM = 3, SHOES = 4, BROLLY = 5;
+const SKIN = 0, HAIR = 1, TOP = 2, BOTTOM = 3, SHOES = 4, BROLLY = 5, SHADOW = 6;
 // bones: 0 body, 1 head, 2 arm L, 3 arm R, 4 thigh L, 5 thigh R, 6 shin L, 7 shin R, 8 umbrella
 export function crowdGeometry() {
   const parts:THREE.BufferGeometry[] = [];
@@ -59,6 +59,13 @@ export function crowdGeometry() {
   g.setAttribute('bone', new THREE.Float32BufferAttribute(new Array(n).fill(8), 1));
   g.setAttribute('part', new THREE.Float32BufferAttribute(new Array(n).fill(BROLLY), 1));
   parts.push(g);
+  // (review repair) a contact shadow: a flat square 1 cm over the walk, cut to a soft-edged disc by the shader
+  const sh = new THREE.BufferGeometry(), q = 0.42, sy = 0.012;
+  sh.setAttribute('position', new THREE.Float32BufferAttribute([-q, sy, -q, -q, sy, q, q, sy, q, -q, sy, -q, q, sy, q, q, sy, -q], 3));
+  sh.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
+  sh.setAttribute('bone', new THREE.Float32BufferAttribute(new Array(6).fill(0), 1));
+  sh.setAttribute('part', new THREE.Float32BufferAttribute(new Array(6).fill(SHADOW), 1));
+  parts.push(sh);
   return mergeParts(parts);
 }
 
@@ -68,7 +75,7 @@ const glsl = (hex:number) => { const c = new THREE.Color(hex); return `vec3(${c.
 
 export const CROWD_PARS = `
   attribute float bone; attribute float part;
-  varying vec3 vCrowdC; varying float vCrowdGlow; varying vec3 vCrowdRim;
+  varying vec3 vCrowdC; varying float vCrowdGlow; varying vec3 vCrowdRim; varying float vCrowdUp;
   vec3 crowdPos;
   vec3 cLook(int i, int k) {
     ${CROWD_LOOKS.map((l, i) => `if (i == ${i}) { ${l.map((h, k) => `if (k == ${k}) return ${glsl(h)};`).join(' ')} }`).join('\n    ')}
@@ -133,7 +140,10 @@ export const CROWD_PARS = `
       : part < 4.5 ? cLook(look, 4) : (umb > 0.5 ? vec3(0.08, 0.09, 0.12) + 0.5 * vec3(cHash(ph * 11.), cHash(ph * 12.), cHash(ph * 13.)) : vec3(0.1));
     vCrowdC = col;
     vCrowdRim = kitInfo.w > 0. ? cUnpack(kitInfo.w) : vec3(0.5, 0.4, 0.95);
-    vCrowdGlow = 0.35 + 0.25 * step(1.0, p.y);
+    // (review repair) lit by the street at night: the nearest sign's colour wraps the sides (strongest on the faces
+    // turned across the walk), the lamps' warm light falls on the tops of the head, shoulders and umbrella
+    vCrowdGlow = (0.45 + 0.35 * step(1.0, p.y)) * (0.55 + 0.45 * abs(n.x) + 0.25 * abs(n.z));
+    vCrowdUp = max(n.y, 0.) * (0.4 + 0.6 * step(1.2, p.y)) + 0.12;
   }
 `;
 export const CROWD_VERTEX = {

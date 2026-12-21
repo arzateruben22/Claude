@@ -743,6 +743,15 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
         vec3 accent = cAccent(fract(seed * 7.31));
         float v = cityPos.y;
         if (abs(wn.y) < 0.4) {
+          // (pass 3 review repair, the wall day palette) the cyber skin's silver and obsidian stay the night identity;
+          // by day each building's walls move toward a day partner by its seed: sun-faded stucco, painted brick,
+          // terracotta, sage, ceramic white, kept at the skin's own lightness order (a dark skin a deeper partner)
+          float pk = fract(seed * 13.7);
+          vec3 dayP = pk < 0.24 ? vec3(0.80, 0.70, 0.56) : pk < 0.40 ? vec3(0.60, 0.34, 0.27) : pk < 0.58 ? vec3(0.77, 0.50, 0.36)
+            : pk < 0.76 ? vec3(0.56, 0.63, 0.51) : pk < 0.9 ? vec3(0.87, 0.86, 0.82) : vec3(0.66, 0.68, 0.71);
+          float lum0 = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+          dayP *= clamp(0.62 + 0.9 * lum0, 0.62, 1.12);
+          diffuseColor.rgb = mix(diffuseColor.rgb, dayP, 0.62 * (1. - urbanDusk));
           vec2 tg = normalize(vec2(-wn.z, wn.x));
           float u = dot(cityPos.xz, tg), fu = max(fwidth(u), 1e-4), fv = max(fwidth(v), 1e-4);
           float fade = 1. - smoothstep(0.2, 0.8, max(fu, fv));
@@ -884,6 +893,13 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
         if (urbanRetro > 0.5) upK = floor(upK * 3. + 0.5) / 3. * 0.6;
         outgoingLight += urbanDusk * leaf * upC * 0.16 * upK;
       }
+      // (pass 3 review repair) Retro by night: the sidewalk a step lighter than the asphalt and the kerb's lip a pale
+      // line, so a person on the walk reads as on the walk, not in the road (Retro has no mirror or lamp pools there)
+      if (urbanRetro > 0.5 && street.x < 0. && street.x > -4095. && abs(normalize(cityNor).y) > 0.7) {
+        float kEdge = 1. - abs(street.y);
+        float lip = 1. - smoothstep(0.012, 0.03, kEdge);
+        outgoingLight += urbanDusk * (vec3(0.055, 0.05, 0.068) + lip * vec3(0.09, 0.085, 0.1));
+      }
       // Neon pass 2: the wet road mirrors the far skyline and the sky's glow over it. No extra pass: the view ray is
       // turned over about the ground and the ring's own silhouette function (its lite copy) is read along it. Only
       // light is added, most toward the horizon; Retro takes it in flat steps.
@@ -925,17 +941,21 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
               vec2 rc = wp.xz * 0.9, ri = floor(rc); float rt = fract(urbanClock * (0.9 + 0.8 * rainK) + cHash(ri) * 7.);
               ring = (1. - smoothstep(0., 0.07, abs(length(rc - ri - 0.5) - rt * 0.45))) * (1. - rt) * pud * (1. + rainK);
             }
-            // (pass 3, item 3) one sharp tap at the fragment's own place (the target is twice as fine: a shop front's
-            // light meets its foot crisply) and four taps stretched up the mirror image (the screen's vertical, the
-            // way wet reflections stretch), each from the target's blurred levels a step coarser than the last
+            // (pass 3, item 3; review repair) the puddles alone get a crisp tap at the fragment's own place, no finer
+            // than the target's first blurred level and with no per-pixel jitter (a near-mip-0 tap jittered per pixel
+            // was the salt-and-pepper road on the phone). Seven taps (as pass 2) are stretched up the mirror image
+            // (the screen's vertical, the way wet reflections stretch), each a step coarser than the last, and drawn
+            // out further with distance so a far light is a long soft streak, not a bar.
             float lod = clamp(0.5 + 1.0 * rough, 0.8, 3.0) + 1.;
-            vec3 acc = min(texture2D(urbanMirror, clamp(uv + vec2((ign2 - 0.5) * 0.002, 0.), 0.002, 0.998), max(0., lod - 2.2)).rgb, vec3(1.15)) * 1.3 * (1. - 0.5 * min(rough - 0.5, 1.));
-            float wsum = 1.3 * (1. - 0.5 * min(rough - 0.5, 1.));
-            for (int k = 0; k < 4; k++) {
-              float f = (float(k) + ign) / 4.;
-              float off = (f * f * 0.15 - 0.004) * rough;
-              float w = 1. - 0.6 * f;
-              vec2 tuv = uv + vec2((grainN * 0.006 * (0.4 + f) + (ign2 - 0.5) * 0.008 * (0.3 + f)) * rough + ring * 0.01, off + ring * 0.012);
+            float sharpW = 1.4 * pud;
+            vec3 acc = min(texture2D(urbanMirror, clamp(uv, 0.002, 0.998), max(1., lod - 1.6)).rgb, vec3(1.15)) * sharpW;
+            float wsum = sharpW;
+            float farK = 1. + 0.9 * smoothstep(12., 90., dcam);
+            for (int k = 0; k < 7; k++) {
+              float f = (float(k) + ign) / 7.;
+              float off = (f * f * 0.15 - 0.006) * rough * farK;
+              float w = 1. - 0.65 * f;
+              vec2 tuv = uv + vec2((grainN * 0.006 * (0.4 + f) + (ign2 - 0.5) * 0.006 * (0.3 + f)) * rough + ring * 0.01, off + ring * 0.012);
               acc += min(texture2D(urbanMirror, clamp(tuv, 0.002, 0.998), lod + f * 0.8).rgb, vec3(1.15)) * w; wsum += w;
             }
             vec3 m = acc / wsum;

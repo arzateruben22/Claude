@@ -292,36 +292,39 @@ export function palm(b:Batch,x:number,z:number,h:number,seed:number,resort=false
     b.rings(1.1,h);
     if (resort) b.uplight(29,1);
   }
-  // Six broad, arching fans and four upright spears share a hub per tier.
-  // Alternate the depth of the droop and fork the long blades at the bend.
+  // (neon pass 3, review repair) Nine drooping fronds and three upright spears share a hub. Each frond is a folded
+  // blade (a raised rib, its two edges hanging) that arches up off the crown, bends at about half its length and
+  // hangs to a narrow tip; alternate fronds hang deeper. The crown spans about 2.5 m, not 3.1, so it no longer hides
+  // the shop fronts behind it.
   const fans=[cx,h,cz], faces:number[]=[], light=[0.42];
-  const spears=[cx,h,cz], tips:number[]=[], sun=[0.38];
-  for (let i=0;i<10;i++) {
-    const a=seed+(i<6 ? i*Math.PI/3 : (i-6)*Math.PI/2+0.45);
+  for (let i=0;i<9;i++) {
+    const a=seed+i*2*Math.PI/9+0.17*Math.sin(3*i+seed);
     const dx=Math.cos(a), dz=Math.sin(a);
     const at=(r:number,side:number,y:number) => [cx+dx*r-dz*side,h+y,cz+dz*r+dx*side];
-    if (i<6) {
-      const span=3.11+0.13*dz, tip=(i%2 ? -0.62 : -1.41)+0.2*dx;
-      const rise=1.16+0.29*Math.sin(2*a);
-      const k=fans.length/3;
-      fans.push(...at(1.26,0.8,rise-0.25),...at(1.95,-0.88,rise),
-        ...at(2.58,0.54,0.65*rise+0.35*tip),...at(span,-0.22,tip));
-      faces.push(0,k,k+1, k+1,k,k+2, k+1,k+2,k+3);
-      light.push(1.26,0.88,1.18,0.53);
-      if(i%2===0) {
-        fans.push(...at(2.52,1.17,tip+0.33));
-        faces.push(k,k+4,k+2);
-        light.push(0.74);
-      }
-    } else {
-      const k=spears.length/3, rise=1.59+0.22*dx;
-      spears.push(...at(1.14,0.78,rise),...at(1.93+0.25*dz,0,2.24+0.49*dx),
-        ...at(0.98,-0.7,rise-0.32));
-      tips.push(0,k,k+1, 0,k+1,k+2);
-      sun.push(1.22,1.36,0.78);
-    }
+    const deep=i%2 ? 1 : 0.7, len=2.35+0.25*Math.sin(5*i+seed);
+    const k=fans.length/3;
+    // rib and edges at three stations, then the tip
+    fans.push(
+      ...at(0.75,0,0.58), ...at(0.72,0.34,0.38), ...at(0.72,-0.34,0.38),
+      ...at(1.5,0,0.62-0.15*deep), ...at(1.48,0.42,0.30-0.15*deep), ...at(1.48,-0.42,0.30-0.15*deep),
+      ...at(len*0.86,0,-0.25-0.55*deep), ...at(len*0.84,0.24,-0.45-0.55*deep), ...at(len*0.84,-0.24,-0.45-0.55*deep),
+      ...at(len,0.05*dx,-0.95-0.65*deep));
+    faces.push(0,k+1,k, 0,k,k+2,
+      k,k+1,k+4, k,k+4,k+3, k+2,k,k+3, k+2,k+3,k+5,
+      k+3,k+4,k+7, k+3,k+7,k+6, k+5,k+3,k+6, k+5,k+6,k+8,
+      k+6,k+7,k+9, k+8,k+6,k+9);
+    light.push(1.25,0.95,0.95, 1.2,0.8,0.8, 0.95,0.62,0.62, 0.55);
   }
   b.patch(0x5a893e,faces,fans,light);
+  const spears=[cx,h,cz], tips:number[]=[], sun=[0.38];
+  for (let i=0;i<3;i++) {
+    const a=seed+i*2*Math.PI/3+0.5, dx=Math.cos(a), dz=Math.sin(a);
+    const at=(r:number,side:number,y:number) => [cx+dx*r-dz*side,h+y,cz+dz*r+dx*side];
+    const k=spears.length/3;
+    spears.push(...at(0.55,0.28,1.05),...at(0.95,0,2.0+0.2*dx),...at(0.5,-0.28,0.95));
+    tips.push(0,k,k+1, 0,k+1,k+2);
+    sun.push(1.22,1.36,0.78);
+  }
   b.patch(0x89a947,tips,spears,sun);
   // Dry cut bases under the live fronds are only distinct at street level.
   b.near(()=>{
@@ -337,33 +340,43 @@ export function palm(b:Batch,x:number,z:number,h:number,seed:number,resort=false
 // A flared bole and two offset rings share their corners and normals. The
 // underside is in leaf shade, with the palest new growth above the shoulder.
 export function shadeTree(b:Batch,x:number,z:number,h:number,n:number) {
-  const angle=n*1.52, r=2.67+(n%7)*0.1;
+  const angle=n*1.52;
   const stem:number[]=[];
   for(let j=0;j<3;j++) {
     const a=angle+j*2*Math.PI/3, dx=Math.cos(a), dz=Math.sin(a);
     stem.push(x+dx*0.31,-0.1,z+dz*0.31,x+dx*0.16+0.12,h,z+dz*0.16);
   }
   b.patch(0x745a40,[0,1,2,2,1,3,2,3,4,4,3,5,4,5,0,0,5,1],stem,[1,0.5,1,0.5,1,0.5]);
-  // Offset the high point from the trunk and vary the shoulder height.
-  // A broad, uneven skyline stays legible behind the smaller street furniture.
-  const crown=[x,h-1.55,z,x+0.89*Math.cos(angle),h+2.67,z+0.89*Math.sin(angle)];
-  const faces:number[]=[], light=[0.36,1.41];
-  for(let j=0;j<8;j++) {
-    const a=angle+j*Math.PI/4, upper=j%2;
-    const scale=r*((upper ? 0.89 : 1.02)+0.09*Math.sin(3*a));
-    const y=(upper ? 1.48 : -0.64)+0.52*Math.sin(2*a);
-    crown.push(x+Math.cos(a)*scale,h+y,z+Math.sin(a)*scale);
-    light.push((upper ? 1.17 : 0.64)+0.21*Math.cos(3*a));
+  // (neon pass 3, review repair) A canopy of four leaf clusters, not one lump: three around the leader and one on
+  // top, each a rounded mass of its own size and lean, with every outer point pushed in or out so the outline is
+  // broken. Shade is baked per point: dark under each cluster, pale new growth at the crowns. About 2.2 m across.
+  const r0=1.0+(n%5)*0.06;
+  const clusters:[number,number,number,number][]=[];
+  for (let c=0;c<3;c++) {
+    const a=angle+c*2*Math.PI/3+0.3*Math.sin(n+c);
+    const d=0.85+0.2*Math.sin(n*1.7+c*2.1);
+    clusters.push([x+0.12+d*Math.cos(a),h+0.15+0.35*Math.sin(n+c*1.3),z+d*Math.sin(a),r0*(0.95+0.15*Math.cos(n+c))]);
   }
-  for(let j=2;j<10;j+=2) {
-    const next=j===8 ? 2 : j+2;
-    faces.push(0,j,next, j,j+1,next, next,j+1,next+1, 1,next+1,j+1);
-  }
-  b.patch(n%3 ? 0x709041 : 0x557f43,faces,crown,light);
-  // The lower spray shares the outline of the outer limbs.
-  const a=angle+Math.PI/4;
-  b.near(()=>b.triangle(0x49653b,...crown.slice(6,9),...crown.slice(12,15),
-    x+r*Math.cos(a),h-1.36,z+r*Math.sin(a)));
+  clusters.push([x+0.12+0.25*Math.cos(angle),h+1.05,z+0.25*Math.sin(angle),r0*1.05]);
+  clusters.forEach(([px,py,pz,rc],c)=>{
+    const v=[px,py-0.62*rc,pz], t=[0.45], f:number[]=[];
+    for (let j=0;j<6;j++) {
+      const a=angle*1.3+c+j*Math.PI/3, w=1+0.22*Math.sin(5*a+n);
+      v.push(px+Math.cos(a)*rc*w,py-0.12*rc+0.18*Math.sin(3*a),pz+Math.sin(a)*rc*w);
+      t.push(0.7+0.12*Math.cos(2*a+c));
+    }
+    for (let j=0;j<6;j++) {
+      const a=angle*1.3+c+(j+0.5)*Math.PI/3, w=0.62+0.16*Math.cos(4*a+n);
+      v.push(px+Math.cos(a)*rc*w,py+0.5*rc+0.12*Math.sin(2*a),pz+Math.sin(a)*rc*w);
+      t.push(1.08+0.14*Math.sin(3*a+c));
+    }
+    v.push(px+0.1*rc,py+0.88*rc,pz-0.08*rc); t.push(1.3);
+    for (let j=0;j<6;j++) {
+      const l=1+j, l2=1+(j+1)%6, u=7+j, u2=7+(j+5)%6;
+      f.push(0,l,l2, l,u,l2, l,u2,u, 13,u,u2);
+    }
+    b.patch(c===3 ? (n%3 ? 0x7b9a46 : 0x5f8a47) : (n+c)%3 ? 0x709041 : 0x557f43,f,v,t);
+  });
 }
 
 // Low clipped planting and rounded crowns where there is room beyond the sidewalk.

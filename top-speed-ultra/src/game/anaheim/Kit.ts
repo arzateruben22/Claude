@@ -6,7 +6,7 @@
 // records into the buffers with TypedArray.set (no allocation) and uploads one range. Nothing is allocated on the GPU
 // after the constructor; no draw call is added per piece; the families are one draw each.
 //
-// Rings: 0 the whole 5x5 window on Ultra (frames, ledges, cornices, housings, awnings), and the 3x3 on the other looks;
+// Rings: 0 the whole 5x5 window on every look (frames, ledges, cornices, housings, awnings; Retro since the review repair);
 // 1 the inner 3x3 tiles on every look; 2 the inner 3x3 on Ultra only (pipes, conduit, roof plant, the busier crowd).
 // The kinds' detail (louvres, fan grilles, corrugation, mouldings, stripes, scallops) is drawn by the shader from each
 // piece's own local coordinates: no texture. The materials are MeshLambertMaterial hooked with onBeforeCompile (as the
@@ -20,7 +20,7 @@ export const REC_M = 16, REC_C = 3, REC_I = 4;
 export const FAMILIES = ['blocks', 'awnings', 'crowd', 'parked'] as const;
 export const F_BLOCK = 0, F_AWNING = 1, F_CROWD = 2, F_PARKED = 3;
 // capacities (records drawn at once); the busiest window measured is logged by tests/anaheim-neon3.mjs
-export const KIT_CAP = [5120, 512, 512, 128];
+export const KIT_CAP = [7168, 512, 512, 128];   // (review repair: blocks 5,120 -> 7,168 for the bigger frontage; +0.19 MB)
 // K1's kinds (the first number of a record's kind data); the shader draws each one's detail
 export const K = {
   LEDGE: 0, CORNICE: 1, PILASTER: 2, REVEAL: 3, DOOR: 4, LIGHTBOX: 5, HOUSING: 6, BRACKET: 7, AC: 8, METER: 9,
@@ -136,12 +136,29 @@ const BLOCK_DETAIL = `
     glowK = front * (transom * 1.2 + 0.25 * (1. - transom) * step(0.06, abs(P.x)));
     glowC = vec3(1., 0.78, 0.5);
   } else if (kind < 5.5) {                        // a lightbox: printed panel by day, lit by night, our own bars of lettering
+    // (review repair: bold blocky letters, not noise) a coloured band top and bottom, and in the ivory field a word of
+    // three to five heavy letters: each a filled block with a counter cut at the top, the bottom or the middle, so
+    // it reads as lettering at a glance and never as a code. Read across the panel's long side.
     float face = step(0.5, abs(N.z));
-    float rows = step(0.5, fract(P.y / max(S.y, 0.01) * 2.2 + 0.25)) * step(abs(P.x), S.x * 0.38);
-    float bars = step(0.35, kHash(floor(P.x * 9.) + seed)) * rows;
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.94, 0.93, 0.88), face * 0.75);
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.08), face * bars * 0.8);
-    glowK = face * (1.4 - 1.1 * bars);
+    vec2 q = vec2(P.x / max(S.x, 0.01), P.y / max(S.y, 0.01));    // -0.5..0.5
+    bool tallBox = S.y > S.x * 1.3;
+    vec2 t = tallBox ? vec2(-q.y, q.x) * vec2(S.y / max(S.x, 0.01), 1.) : q;   // a stacked box's word runs down it
+    float band = step(0.36, abs(q.y)) * (tallBox ? 0. : 1.) + (tallBox ? step(0.38, abs(q.x)) : 0.);
+    float nL = 3. + floor(kHash(seed + 1.) * 3.);
+    float span = tallBox ? 0.7 * S.y / max(S.x, 0.01) : 0.8;
+    float lx = (t.x + span * 0.5) / span * nL, li = floor(lx), lf = fract(lx);
+    float inWord = step(0., lx) * step(lx, nL) * step(abs(t.y), tallBox ? 0.3 : 0.24);
+    float body = step(0.14, lf) * step(lf, 0.86);
+    float cut = kHash(seed + li * 7.31);
+    float ly = t.y / (tallBox ? 0.3 : 0.24);                        // -1..1 inside the letter
+    float counter = step(0.36, lf) * step(lf, 0.64) * (cut < 0.33 ? step(0.15, ly) * step(ly, 0.6) : cut < 0.66 ? step(-0.6, ly) * step(ly, -0.15) : step(-0.25, ly) * step(ly, 0.25));
+    float letters = inWord * body * (1. - counter);
+    vec3 ink = mix(vec3(0.07), diffuseColor.rgb * 0.45, step(0.5, kHash(seed + 9.)));
+    vec3 boxC = diffuseColor.rgb;
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.95, 0.93, 0.87), face * (1. - band));
+    diffuseColor.rgb = mix(diffuseColor.rgb, ink, face * letters);
+    glowK = face * (2.2 - 1.6 * letters - 0.6 * band);
+    glowC = mix(vec3(1., 0.96, 0.9), boxC, 0.35 + 0.4 * band);
   } else if (kind < 6.5) {                        // a sign's housing: dark metal, a lit edge in the sign's colour
     float lip = kLine(min(e.x, e.y), 0.03) * step(0.5, abs(N.z));
     glowK = lip * 1.2; glowC = rim;
@@ -201,7 +218,7 @@ const BLOCK_DETAIL = `
   // the street's light on the kit after dark: a little of its own colour and the nearest sign's
   float kNight = urbanNight;
   vec3 kSpill = (diffuseColor.rgb * 0.10 + rim * 0.16 * (0.4 + 0.6 * max(0., N.z))) * kNight * (1. - urbanRetro * 0.3);
-  vec3 kGlow = glowC * glowK * emitK * mix(0.12, 1.0, kNight);
+  vec3 kGlow = glowC * glowK * emitK * mix(0.12, 1.35, kNight);   // (review repair: 1.0 -> 1.35 at night, so the lit pieces stand off the wall)
 `;
 const AWNING_DETAIL = `
   vec3 P = vKitP, S = vKitS; float kind = vKit.x, seed = vKit.z;
@@ -209,7 +226,10 @@ const AWNING_DETAIL = `
   float valance = step(vKitL.y, -0.99) * step(0.99, vKitL.z);
   // stripes on two awnings in three (ivory between), scallops on one in two (cut by discard)
   float striped = step(0.34, kHash(seed));
-  float stripe = step(0.5, fract(P.x / 0.42));
+  // (review repair) the stripes antialiased, and faded to their mean where a stripe is under two pixels (no dotted line)
+  float sx = P.x / 0.42, sw = max(fwidth(sx), 1e-4);
+  float stripe = clamp((abs(fract(sx) - 0.5) - 0.25) / sw + 0.5, 0., 1.);
+  stripe = mix(stripe, 0.5, smoothstep(0.25, 0.6, sw));
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.9, 0.82), striped * stripe * 0.85);
   if (valance > 0.5 && kHash(seed + 3.) > 0.5) {
     float sc = 0.09 * abs(sin(P.x * 3.14159 / 0.42));
@@ -255,17 +275,24 @@ function kitMaterial(family:number, u:KitUniforms) {
         vKit = kitInfo; vKitN = normal; vKitL = position;
         vKitS = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
         vKitP = position * vKitS;
-        ${family === F_PARKED ? 'vPart = part;' : 'vPart = 0.;'}
+        ${family === F_PARKED || crowd ? 'vPart = part;' : 'vPart = 0.;'}
         ${crowd ? CROWD_VERTEX.position : ''}`);
     sh.fragmentShader = `uniform float urbanNight, urbanRetro, urbanClock, urbanMotion, urbanKitMirror; uniform bool urbanDetail;
       varying vec4 vKit; varying vec3 vKitP, vKitS, vKitN, vKitL; varying float vPart;
-      ${crowd ? 'varying vec3 vCrowdC; varying float vCrowdGlow; varying vec3 vCrowdRim;' : ''}
+      ${crowd ? 'varying vec3 vCrowdC; varying float vCrowdGlow; varying vec3 vCrowdRim; varying float vCrowdUp;' : ''}
       ${COMMON}\n` + sh.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
         ${family === F_BLOCK ? BLOCK_DETAIL : family === F_AWNING ? AWNING_DETAIL : family === F_PARKED ? PARKED_DETAIL : `
           diffuseColor.rgb = vCrowdC;
           float kNight = urbanNight;
-          vec3 kSpill = (diffuseColor.rgb * 0.06 + vCrowdRim * 0.22 * vCrowdGlow) * kNight;
+          // (review repair) the contact shadow: a dark disc, its edge broken by an ordered dither (no blending)
+          if (vPart > 5.5) {
+            float r = length(vKitL.xz) / 0.42;
+            float dth = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
+            if (r > 1. || r * r > 0.55 + 0.45 * dth) discard;
+            diffuseColor.rgb = vec3(0.012);
+          }
+          vec3 kSpill = (diffuseColor.rgb * 0.10 + vCrowdRim * 0.55 * vCrowdGlow + vec3(1., 0.8, 0.56) * 0.16 * vCrowdUp * (0.5 + diffuseColor.rgb)) * kNight * step(vPart, 5.5);
           vec3 kGlow = vec3(0.);`}`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += kSpill + kGlow;\n diffuseColor.rgb *= 1. - urbanKitMirror;');
   };
@@ -326,8 +353,9 @@ export class Kit {
       const inner = near(id);
       for (let f = 0; f < FAMILIES.length; f++) {
         const r = kit[f];
-        // ring 0 everywhere on Ultra and on the inner tiles elsewhere; ring 1 on the inner tiles; ring 2 Ultra's inner
-        const take = inner ? r.n[0] + r.n[1] + (ultra ? r.n[2] : 0) : ultra ? r.n[0] : 0;
+        // ring 0 on the whole window on every look (review repair: Retro too, so its corridors get the frontage; the
+        // families are one draw each, so it costs triangles only); ring 1 on the inner tiles; ring 2 Ultra's inner
+        const take = inner ? r.n[0] + r.n[1] + (ultra ? r.n[2] : 0) : r.n[0];
         if (!take) continue;
         const room = Math.min(take, KIT_CAP[f] - n[f]);
         dropped += take - room;
