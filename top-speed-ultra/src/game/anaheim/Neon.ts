@@ -258,7 +258,31 @@ export interface NeonSign {
 // height (m; 6 when not given): a streak fades out when its source has risen above the top of the view.
 // pool (neon pass 2): a round pool of the colour on the ground, this many metres across, instead of a streak.
 export interface Glint { x:number; z:number; colour:number; width:number; reach:number; y?:number; pool?:number }
-export const SIGN_CAP = 1600, STREAK_CAP = 1024;   // quads in the window's one sign mesh; streaks and pools in the other
+export const SIGN_CAP = 1600, STREAK_CAP = 1024;
+// (repair, 2026-12-21) No business's name twice within 150 m. A tile's signs are walked in order: a name sign (a
+// fascia of the businesses' block or the new block, or a holographic panel) that has its own name already standing
+// within 150 m of it takes the next name of its block that does not. A pylon's name and its own panel stand together
+// (within a metre) and are left as they are, and so are our own brands' boards and the plain strips. Within a tile
+// only (a tile's signs are built without its neighbours), so a pair across a tile's edge can remain.
+// (the hotels' names, FASCIA 3, 4 and 21, stay on the hotels and are given to nothing else)
+const NAME_POOL = [...Array(23).keys(), ...Array(12).keys()].map((k, i) => i < 23 ? FASCIA0 + k : NAMES20 + k).filter(c => c !== 3 && c !== 4 && c !== 21);
+const HOLO_POOL = [BOARD0 + 5, BOARD0 + 6, BOARD0 + 7];
+export const NAME_GAP = 150;
+export function spreadNames(signs:NeonSign[]) {
+  const placed:{ x:number; z:number; cell:number }[] = [];
+  const near = (s:NeonSign, cell:number) => placed.some(p => p.cell === cell && Math.hypot(p.x - s.x, p.z - s.z) < NAME_GAP && Math.hypot(p.x - s.x, p.z - s.z) > 1);
+  for (const s of signs) {
+    const pool = NAME_POOL.includes(s.cell) ? NAME_POOL : HOLO_POOL.includes(s.cell) ? HOLO_POOL : null;
+    if (!pool) continue;
+    const own = signs.some(o => o !== s && Math.hypot(o.x - s.x, o.z - s.z) < 1 && (HOLO_POOL.includes(o.cell) || NAME_POOL.includes(o.cell)));
+    if (!own && near(s, s.cell)) {
+      const i = pool.indexOf(s.cell);
+      for (let j = 1; j < pool.length; j++) { const c = pool[(i + j * 7) % pool.length]; if (!near(s, c)) { s.cell = c; break; } }
+    }
+    placed.push({ x: s.x, z: s.z, cell: s.cell });
+  }
+  return signs;
+}   // quads in the window's one sign mesh; streaks and pools in the other
 
 const SIGN_VERT = 'attribute vec4 signAnim, signCell, signCol, signCol2; varying vec4 vSignAnim, vSignCell, vSignCol, vSignCol2;\n';
 const SIGN_FRAG = /* glsl */ `uniform float signDuskK, signClock, signMotion, signRetro; varying vec4 vSignAnim, vSignCell, vSignCol, vSignCol2;
@@ -286,6 +310,8 @@ export class NeonSigns {
   readonly streak = { value: 0 };
   readonly flat = { value: 0 };
   count = 0; quads = 0; glintCount = 0; poolCount = 0;
+  /** (repair) what the last update left out over the caps: sign faces, pools, streaks. The tests hold all three at 0. */
+  dropped = { signs: 0, pools: 0, streaks: 0 };
   // The approach preview's cut (RampView.cut) puts its clipping plane on the district's materials that are visible
   // when the preview starts. The signs and the streaks can be hidden then (by day, or before any streak is in range),
   // so before each draw they take the tiles' planes (District sets the source), whatever they were at the cut.
@@ -478,12 +504,21 @@ export class NeonSigns {
           // Bright just off the foot, then a long tail toward the viewer, broken by the water's ripples.
           float along = smoothstep(0., 0.06, t) * (1. - smoothstep(0.35, 1., t)) * (1. - 0.35 * t);
           float ripple = 0.72 + 0.28 * sin(t * vLen * 2.3 + vSeed);
-          float a = across * along * ripple * vFade * strength;
+          // (repair, 2026-12-21: no rectangle with a flat top lying on the road. The smear wanders from side to side
+          // down its length as the water does, is a soft glow across (no edge), eases in from its foot and thins out
+          // toward the eye, broken by finer ripples)
+          float wob = 0.30 * sin(t * vLen * 0.9 + vSeed) + 0.14 * sin(t * vLen * 2.9 + vSeed * 2.3);
+          float xs = x + wob * smoothstep(0.02, 0.3, t);
+          across = exp(-xs * xs * 5.5);
+          along = smoothstep(0., 0.22, t) * pow(1. - t, 1.5);
+          ripple = 0.6 + 0.4 * sin(t * vLen * 3.1 + vSeed) * sin(t * vLen * 1.3 + 1.7 * vSeed);
+          float a = across * along * ripple * vFade * strength * 1.25;
           // Retro: a solid flat bar with hard edges, narrowing and fading toward the viewer in three steps (a pixel
           // gradient, soft in contrast: never dashed, so it can't read as a lane line or a crosswalk).
           if (stepped > 0.5) {
-            float band = floor(min(t, 0.999) * 3.), wide = 0.55 - 0.13 * band;
-            a = step(abs(x), wide) * floor(along * vFade * strength * 3. + 0.25) / 3. * 0.42;
+            // (repair: Retro's bar is ordered-dithered into its three steps, soft across: no solid pixel block)
+            float dth = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
+            a = floor(exp(-x * x * 4.) * smoothstep(0., 0.15, t) * pow(1. - t, 1.2) * vFade * strength * 3. + dth * 0.95) / 3. * 0.42;
           }
           if (vPool > 0.5) {
             // a pool: round on the ground (the quad is stretched toward the eye, so on screen it is not a sliver)
@@ -532,8 +567,9 @@ export class NeonSigns {
     const pos = at('position'), nor = at('normal'), uv = at('uv'), anim = at('signAnim'), cell = at('signCell'), c1 = at('signCol'), c2 = at('signCol2');
     const col = new THREE.Color(), col2 = new THREE.Color();
     let q = 0;
+    this.dropped = { signs: 0, pools: 0, streaks: 0 };
     const face = (s:NeonSign, back:boolean) => {
-      if (q >= SIGN_CAP) return;
+      if (q >= SIGN_CAP) { this.dropped.signs++; return; }
       const h = back ? s.h + Math.PI : s.h, nx = Math.sin(h), nz = Math.cos(h), rx = nz, rz = -nx;
       const off = s.two ? 0.06 : 0.02, cx = s.x + nx * off, cz = s.z + nz * off;
       const [px, py, pw, ph] = cellRect(s.cell), art = artOf(s.cell);
@@ -567,7 +603,7 @@ export class NeonSigns {
     const gp = ga('position'), corner = ga('corner'), tint = ga('tint'), size = ga('size');
     let m = 0, pools = 0;
     const put = (gl:Glint) => {
-      if (m >= STREAK_CAP) return;
+      if (m >= STREAK_CAP) { if (gl.pool) this.dropped.pools++; else this.dropped.streaks++; return; }
       col.setHex(gl.colour);
       for (let k = 0; k < 4; k++) {
         const a = k === 0 || k === 3 ? -1 : 1, b = k < 2 ? 0 : 1, v = m * 4 + k;

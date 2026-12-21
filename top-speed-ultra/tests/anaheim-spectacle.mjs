@@ -107,6 +107,9 @@ async function ultra(file, isStart) {
   // (base: two pictures with the light clock where it is, whatever else still settles; moved: the clock half a second on)
   let moved = null, base = null;
   if (!isStart) {
+    // (repair, 2026-12-21: the film grain is held at 0 for the motion pictures, here and in the reduced-motion
+    // session, so two pictures of the paused game differ only by what the light does)
+    await page.evaluate(() => { const g = window.__game; if (g.grade?.grain) g.grade.grain.value = 0; });
     await frames(page, 30);
     const a = await picture(page); await frames(page, 4);
     const b = await picture(page); base = diff(a, b);
@@ -140,6 +143,7 @@ console.log('PASS ultra');
 {
   const { browser, page, errors } = await session(game, 'ultra', true);
   await place(page, SPOT);
+  await page.evaluate(() => { const g = window.__game; if (g.grade?.grain) g.grade.grain.value = 0; });
   await frames(page, 30);
   const a = await picture(page); await frames(page, 4);
   const b = await picture(page), base = diff(a, b);
@@ -153,6 +157,10 @@ console.log('PASS ultra');
   // (measured 2026-12-20: two pictures of the paused game differ by about 1.1 to 1.6 on this sparse sample with or
   // without motion (grain and the mirror's jitter), so the picture cannot tell the two apart here: the numbers are
   // logged, and what is asserted is the term itself, which every new shader multiplies its clock by)
+  // (repair, 2026-12-21: and by the picture. With the grain held at 0 the reduced-motion picture half a second of
+  // light clock on must be as still as two pictures at one instant, and the same step with motion on must show)
+  assert(still <= Math.max(base * 1.5, base + 0.15), `reduced motion: the picture moved ${still} with the light clock (two pictures at one instant: ${base})`);
+  assert(U.moved > Math.max(still * 2, still + 0.3), `motion on: half a second of light moved the picture ${U.moved}, reduced motion ${still}`);
   assert.deepEqual(errors.filter((e) => !/KHR_parallel|favicon|net::ERR/.test(e)), []);
   console.log('PASS reduced motion');
 }

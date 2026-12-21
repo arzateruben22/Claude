@@ -122,7 +122,9 @@ async function shot(page, spot, time, weather, file, { cam = 'chase', live = fal
   await frames(page, live ? 20 : 4);
   const st = await page.evaluate(() => {
     const g = window.__game, m = window.__gpuMem.snap();
-    return { calls: g.perfCalls, tris: g.perfTris, gpu: m.total, tex: m.tex, buf: m.buf, road: g.path.label, x: Math.round(g.phys.x), z: Math.round(g.phys.z), tiles: g.city.active.size };
+    return { calls: g.perfCalls, tris: g.perfTris, gpu: m.total, tex: m.tex, buf: m.buf, road: g.path.label, x: Math.round(g.phys.x), z: Math.round(g.phys.z), tiles: g.city.active.size,
+      mirror: g.city.mirror?.on.value ?? null, mirrorSize: g.city.mirror?.target ? g.city.mirror.target.width + 'x' + g.city.mirror.target.height : null, mirrorCalls: g.city.mirror?.calls ?? 0,
+      atlas: g.city.neon?.atlas ? g.city.neon.atlas.image.width + 'x' + g.city.neon.atlas.image.height : null, dropped: g.city.neon?.dropped ?? null, gov: g.gov?.level ?? null, quality: g.settings.quality, style: g.settings.style };
   });
   await page.screenshot({ path: file, type: 'jpeg', quality: Q });
   for (let i = 1; i <= burst; i++) {   // motion: frames 0.5 s of game clock apart, the game left paused between

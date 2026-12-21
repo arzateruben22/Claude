@@ -70,6 +70,25 @@ for (const id of ids) {
   all.push(...mesh.userData.neon);
   mesh.geometry.dispose();
 }
+// (repair, 2026-12-21) no business's name twice within 150 m inside a tile (pylons with their own panel apart)
+{
+  const POOL = (c) => (c < 23 && c !== 3 && c !== 4 && c !== 21) || (c >= 56 && c < 68);
+  let pairs = 0, closest = Infinity;
+  for (const id of ids) {
+    const j = Math.round(id / 1000), i = id - j * 1000;
+    const mesh = N.tile(G, i * N.TILE, j * N.TILE, mat, []), s = mesh.userData.neon.filter((q) => POOL(q.cell));
+    mesh.geometry.dispose();
+    for (let a = 0; a < s.length; a++) for (let b = a + 1; b < s.length; b++) {
+      const d = Math.hypot(s[a].x - s[b].x, s[a].z - s[b].z);
+      if (s[a].cell !== s[b].cell || d <= 1) continue;
+      // (a pylon keeps its name with its own panel: such a pair is the exception spreadNames documents)
+      const kept = (q) => mesh.userData.neon.some((o) => o !== q && Math.hypot(o.x - q.x, o.z - q.z) < 1 && (POOL(o.cell) || (o.cell >= 53 && o.cell <= 55)));
+      if (d < N.NAME_GAP && !kept(s[a]) && !kept(s[b])) { pairs++; closest = Math.min(closest, d); }
+    }
+  }
+  console.log('names within a tile closer than', N.NAME_GAP, 'm:', pairs, pairs ? 'closest ' + closest.toFixed(1) : '');
+  assert(pairs === 0, `${pairs} pairs of one name within ${N.NAME_GAP} m in a tile (closest ${closest.toFixed(1)} m)`);
+}
 plan.towers.forEach((_, i) => all.push(...N.towerSet(G, i).signs));
 // each sign to its nearest road (within 45 m of its paved edge); a corridor's frontage is its centre line's length,
 // a divided road's two carriageways counting as one road (half each)
@@ -112,6 +131,9 @@ for (const [x, z] of SPOTS) {
 }
 assert(quadMax <= N.SIGN_CAP, `sign quads in the busiest window ${quadMax} (cap ${N.SIGN_CAP})`);
 assert(streakMax <= N.STREAK_CAP, `streaks in the busiest window ${streakMax}`);
+// (repair, 2026-12-21: nothing is left out at the proof spots: streaks and pools together fit their mesh. The cap on
+// sign quads stays 1,600 against the brief's 1,400: headroom, on the record; NeonSigns.dropped counts anything over.)
+assert(streakMax + poolMax <= N.STREAK_CAP, `streaks and pools in the busiest window ${streakMax} + ${poolMax} (cap ${N.STREAK_CAP})`);
 console.log('PASS caps', { quadMax, cap: N.SIGN_CAP, streakMax, poolMax, streakCap: N.STREAK_CAP });
 
 // the set pieces are light only: nothing of them stands on the ground. Every span over a street (the ribbon mile's

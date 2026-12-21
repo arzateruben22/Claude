@@ -28,10 +28,11 @@ export const CITY_HAZE = /* glsl */ `
     float a = sin(xz.x * 0.0131 + 1.7) * cos(xz.y * 0.0117) , b = sin(xz.x * 0.0071 - xz.y * 0.0093 + 0.6);
     vec3 neon = mix(vec3(0.05, 0.42, 0.50), vec3(0.52, 0.10, 0.46), 0.5 + 0.5 * a);
     neon = mix(neon, vec3(0.55, 0.30, 0.08), smoothstep(0.55, 1., b));
-    return haze + dusk * neon * 0.30;
+    return haze + dusk * neon * 0.46;   // (repair: 0.30; the haze is where the city's colour hangs)
   }
   float cityHazeAmount(float dist, float height, vec2 fogRange, float reach) {
-    float low = smoothstep(fogRange.x, fogRange.y, dist) * exp(-max(height - 14., 0.) / 46.);
+    // (repair: the low haze stands deeper, 46 to 64 m, so a far tower's foot and the far streets dissolve into it)
+    float low = smoothstep(fogRange.x, fogRange.y, dist) * exp(-max(height - 14., 0.) / 64.);
     float far = 1. - exp(-dist / (reach * 0.55));
     float end = smoothstep(reach * 0.78, reach, dist);
     return clamp(max(max(low, far * 0.62), end), 0., 1.);
@@ -65,34 +66,41 @@ export const CITY_SKYLINE = /* glsl */ `
       float a = ang + (cam.x * c - cam.y * s) / (dist * 6.2831853);
       float cells = i == 0 ? 44. : i == 1 ? 60. : 84.;
       vec3 roof = csRoof(a, cells, fi * 17.3 + 5.);
-      float top = roof.x * tall / dist, aa = max(fwidth(e) * 1.2, 1e-5);
+      // (repair: a softer roofline the farther the layer: no bar-chart edge, least of all at Retro's resolution)
+      float top = roof.x * tall / dist, aa = max(fwidth(e) * (1.6 + 1.2 * fi), 1e-5);
       float cover = 1. - smoothstep(top - aa, top + aa, e);
       if (cover <= 0.001) continue;
       float depth = 0.34 + 0.25 * fi;                              // how far into the haze this layer stands
       vec3 hazeN = haze + dusk * mix(vec3(0.03, 0.20, 0.26), vec3(0.26, 0.05, 0.24), 0.5 + 0.5 * sin(ang * 31. + fi * 2.)) * 0.5;
       // by day a blue aerial-perspective silhouette, lighter with distance; after dark nearly black against the glow
+      // (repair: graded silhouettes. Each layer is the haze's own colour, a step lighter than the one in front, a
+      // touch of its own tint by building; no flat pastel walls)
       vec3 body = mix(vec3(0.20, 0.27, 0.36) * (0.55 + 0.45 * csHash(roof.y + 3.)), haze, depth) * (1. - night)
-        + mix(vec3(0.004, 0.006, 0.012), hazeN, depth * 0.55) * night;
+        + mix(vec3(0.004, 0.006, 0.012), hazeN, 0.30 + 0.30 * fi) * (0.82 + 0.18 * csHash(roof.y + 3.)) * night;
       vec3 col = body;
       float hgt = e * dist;                                          // metres up this layer's wall
       if (lite < 0.5) {
         // coarse windows: a grid per building, a share of it lit, fading to its average as the cells go subpixel
         float cw = 5. + 3. * fi, ch = 4.5 + 2. * fi;
         vec2 g = vec2(a * 6.2831853 * dist / cw, hgt / ch), gi = floor(g), gf = fract(g);
-        float lit = step(0.56 + 0.2 * csHash(roof.y), csHash2(gi + roof.y * 0.37));
+        // (repair: sparse dots, one cell in eight or so, in runs along a floor; far off they average to a faint
+        // warmth, not to a cream wall)
+        float lit = step(0.80 + 0.14 * csHash(roof.y), csHash2(vec2(floor(gi.x * 0.5), gi.y) + roof.y * 0.37));
         float gw = clamp(max(fwidth(g.x), fwidth(g.y)), 0., 1.);
         float pane = smoothstep(0.12, 0.22, gf.x) * smoothstep(0.9, 0.8, gf.x) * smoothstep(0.15, 0.3, gf.y) * smoothstep(0.9, 0.75, gf.y);
-        float w = mix(lit * pane, 0.16, smoothstep(0.35, 0.9, gw));
+        float w = mix(lit * pane, 0.035, smoothstep(0.35, 0.9, gw));
         vec3 wc = mix(vec3(1., 0.74, 0.42), vec3(0.55, 0.80, 1.), step(0.6, csHash(roof.y * 1.9 + gi.y * 0.13)));
-        col += night * w * wc * (0.95 - 0.2 * fi) * (1. - 0.4 * depth);
+        col += night * w * wc * (1.25 - 0.3 * fi) * (1. - 0.4 * depth);
         // by day some panes catch the sun
         col += (1. - night) * step(0.93, csHash2(gi * 1.3 + roof.y)) * pane * (1. - smoothstep(0.3, 0.8, gw)) * sunCol * 0.55 * max(sun.y, 0.1);
         // a line of light under the roofline of some; a red beacon on the tallest (steady when motion is off)
-        float crown = (1. - smoothstep(0., 3.5 / dist + aa, top - e)) * step(0.45, csHash(roof.y + 9.));
+        float crown = (1. - smoothstep(0., 3.5 / dist + aa, top - e)) * step(0.62, csHash(roof.y + 9.));
         vec3 cc = csHash(roof.y + 4.) < 0.33 ? vec3(0.05, 0.9, 1.) : csHash(roof.y + 4.) < 0.66 ? vec3(1., 0.17, 0.84) : vec3(1., 0.65, 0.2);
-        col += dusk * crown * cc * (1.5 - 0.3 * fi);
+        col += dusk * crown * cc * (1.1 - 0.3 * fi);
         float strip = step(0.72, csHash(roof.y + 21.)) * (1. - smoothstep(0.02, 0.06, abs(roof.z - 0.5)));
-        col += dusk * strip * cc * 0.55 * smoothstep(0.1, 0.3, hgt / tall);
+        col += dusk * strip * cc * 0.40 * smoothstep(0.1, 0.3, hgt / tall);
+        // height fog: each layer's foot stands in the glow of the streets under it
+        col = mix(col, hazeN * (1.5 + 0.5 * fi) + dusk * vec3(0.03, 0.02, 0.05), night * exp(-hgt / (70. + 50. * fi)) * 0.9);
       } else {
         // the road's copy: bands of the layer's colour, brighter toward the roofline, so the wet street carries the
         // skyline's shape and its glow without a window in it
@@ -185,17 +193,32 @@ const TOWER_FRAG = /* glsl */ `
     float slab = smoothstep(0.5 - 0.16 - ay, 0.5 - 0.16 + ay, abs(gf.y - 0.5));           // the spandrel between floors
     float frame = max(mull, slab), pane = (1. - mull) * (1. - slab);
     float style = floor(th(seed * 2.3 + 0.9) * 4.);                                       // how the floors light up
-    float fl = gi.y, r = th2(gi + seed * 37.);
+    // (repair: lit in runs of two to four bays (an office, a flat), by floor; whole plant floors dark; larger zones
+    // of a tower lit or dark together. Per-bay noise read as speckle)
+    float fl = gi.y, runW = 2. + floor(th(fl * 0.73 + seed) * 3.);
+    float runId = floor((gi.x + floor(th(fl * 1.9 + seed * 3.) * runW)) / runW);
+    float r = th2(vec2(runId, fl) + seed * 37.);
+    float plantFloor = step(0.9, th(fl * 2.17 + seed * 5.)) * step(3., fl);
     float thr = style < 0.5 ? 0.52 : style < 1.5 ? (mod(fl, 3.) < 1. ? 0.15 : 0.82) : style < 2.5 ? 0.38 + 0.5 * th(fl * 0.37 + seed) : 0.66;
-    float zone = th2(floor(gi / vec2(3., 2.)) + seed * 11.);
-    float lit = step(clamp(thr + (zone - 0.5) * 0.7, 0.04, 0.97), r);
+    float zone = th2(floor(gi / vec2(7., 5.)) + seed * 11.);
+    float lit = step(clamp(thr + (zone - 0.5) * 0.9, 0.04, 0.97), r) * (1. - plantFloor);
     // whole sky lobbies: a floor in the accent colour every so often
     float lobby = step(0.93, th(fl * 1.31 + seed * 3.)) * step(4., fl);
     vec3 warm = mix(vec3(1.0, 0.70, 0.38), vec3(1.0, 0.86, 0.66), th(r * 9.)), cool = mix(vec3(0.50, 0.76, 1.0), vec3(0.72, 0.9, 1.), th(r * 5.));
     vec3 winCol = mix(warm, cool, step(0.55 + 0.3 * (th(seed * 4.1) - 0.5), th2(gi.yx + seed)));
     winCol = mix(winCol, accent, lobby * 0.85);
     float wl = th(r * 3.3);
-    float winLevel = (0.14 + 0.72 * wl * wl) * max(lit, lobby);
+    float winLevel = (0.14 + 0.72 * wl * wl) * max(lit, lobby) * (0.8 + 0.2 * th2(gi + 1.7));
+    // the near tier (under 300 m): a pane is a room: a blind part drawn, the ceiling's light brighter at its head, a
+    // dark sill, a desk's shape in some
+    float nearT = (1. - smoothstep(170., 300., dist)) * fine;
+    if (nearT > 0.01) {
+      float py = (gf.y - 0.16) / 0.68, px = (gf.x - 0.07) / 0.86, ph = th2(gi + seed * 3.3);
+      float blind = step(0.55, ph) * smoothstep(0.03, 0., (0.35 + 0.5 * th2(gi + 9.)) - py);
+      float head = 0.7 + 0.6 * smoothstep(0.6, 1., py), sill = smoothstep(0.02, 0.14, py);
+      float desk = step(ph, 0.3) * step(abs(px - 0.3 - 0.4 * th2(gi + 4.)), 0.16) * step(py, 0.36);
+      winLevel *= mix(1., head * sill * (1. - 0.6 * blind) * (1. - 0.75 * desk), nearT);
+    }
     float litShare = (1. - thr) * 0.55;
     float win = mix(litShare * (0.25 + 1.1 * step(0.45, zone)) * (0.5 + 0.5 * step(0.2, fract(g.y))), winLevel * pane, fine);
     // ---- day: glass that takes the sky, cladding that takes the sun
@@ -205,7 +228,7 @@ const TOWER_FRAG = /* glsl */ `
     float paneTone = 0.82 + 0.36 * th2(gi * 1.7 + seed) * fine;
     float kind = th(seed * 6.1);
     vec3 tint = kind < 0.3 ? vec3(0.10, 0.20, 0.26) : kind < 0.55 ? vec3(0.13, 0.15, 0.21) : kind < 0.8 ? vec3(0.20, 0.17, 0.14) : vec3(0.22, 0.25, 0.28);
-    vec3 glass = (tint * 0.5 + skyR * (0.25 + 0.75 * fres)) * paneTone;
+    vec3 glass = (tint * 0.5 + mix(skyR, skyR * vec3(0.72, 0.92, 1.25), 0.6) * (0.30 + 0.75 * fres)) * paneTone;
     float glint = pow(max(dot(R, uSun), 0.), 90.) * (0.4 + 2.2 * step(0.8, th2(gi + 3.))) * fine;
     glass += uSunColor * glint * 1.6 * max(uSun.y + 0.08, 0.);
     float ck = th(seed * 9.3);
@@ -224,7 +247,46 @@ const TOWER_FRAG = /* glsl */ `
     float foot = exp(-max(vLocal.y - 6., 0.) / 55.);
     nightCol += (cityHazeTint(vLocal.xz, uHaze, 1.) * 0.55 * foot + accent * 0.018) * (1. - roofFace);
     vec3 emit = vec3(0.);
-    if (roofFace < 0.5 && part < 2.5) emit += win * winCol;
+    if (roofFace < 0.5 && part < 2.5) emit += win * winCol * (1. - plantFloor * (1. - fine) * 0.6);
+    // (repair) the slab edges of some towers carry a faint line of their colour floor by floor; some carry fins of
+    // light up every fourth mullion; the top of the crown washes down the wall
+    float towerKind = th(seed * 8.8);
+    if (roofFace < 0.5 && part < 2.5) {
+      emit += accent * slab * 0.10 * step(0.62, towerKind) * fine;
+      float finL = mull * step(mod(gi.x, 4.), 0.5) * step(towerKind, 0.34);
+      emit += second * finL * 0.55 * mix(0.35, 1., fine);
+      emit += accent * 0.30 * exp(-(1. - vTower.w) * H * (part < 0.5 ? 0.5 : 0.3) / 7.) * step(1.5, part);
+    }
+    // a video face on one tower in five: the wide faces of its foot, between a quarter and three quarters of the way
+    // up, an LED wall of slow colour (bars that rise and fall, a sweep, a sun that turns; no words, no mark)
+    float vidOn = step(0.80, th(seed * 12.7)) * step(part, 0.5) * step(0.5, 1. - roofFace) * step(18., vFace.z);
+    if (vidOn > 0.5) {
+      vec2 vq = vec2(vFace.x / vFace.z, vTower.w);
+      vec2 box = vec2(abs(vq.x - 0.5) - 0.40, abs(vq.y - 0.56) - 0.26);
+      float inV = step(max(box.x, box.y), 0.);
+      if (inV > 0.5) {
+        float tv = uClock * uMotion;
+        vec2 led = floor(vec2(vFace.x, vFace.y) / 1.2), lf = fract(vec2(vFace.x, vFace.y) / 1.2);
+        vec2 lq = vec2(led.x * 1.2 / vFace.z, (vq.y - 0.30) / 0.52);
+        float prog = floor(th(seed * 3.9) * 3.);
+        vec3 vc;
+        if (prog < 0.5) {
+          float barH = 0.25 + 0.6 * th2(vec2(floor(lq.x * 14.), floor(tv * 2.5 + seed * 9.)));
+          vc = mix(accent, second, lq.y) * step(lq.y, barH) * step(0.2, fract(lq.x * 14.));
+        } else if (prog < 1.5) {
+          float sw = fract(lq.x * 0.8 + lq.y * 0.5 - tv * 0.12);
+          vc = mix(accent, second, smoothstep(0.2, 0.8, sw)) * (0.35 + 0.65 * step(0.5, fract(sw * 4.)));
+        } else {
+          vec2 sc2 = vec2((lq.x - 0.5) * vFace.z / (H * 0.3), lq.y - 0.5);
+          float rr = length(sc2), aa2 = atan(sc2.y, sc2.x);
+          vc = accent * step(rr, 0.22) + second * step(0.26, rr) * step(rr, 0.75) * step(0.5, fract(aa2 * 1.91 + tv * 0.1)) * (1. - rr);
+        }
+        float dotK = mix(1., smoothstep(0.08, 0.2, lf.x) * smoothstep(0.92, 0.8, lf.x) * smoothstep(0.08, 0.2, lf.y) * smoothstep(0.92, 0.8, lf.y) * 1.5, fine);
+        emit = vc * dotK * 1.5 + vec3(0.012);
+        float fr = 1. - smoothstep(0., 0.012, -max(box.x, box.y));
+        emit += accent * fr * 1.2;
+      }
+    }
     // light lines (HDR, over the bloom threshold): tubes up the corners, a band under each segment's top, the fins
     float edgeM = min(vFace.x, vFace.z - vFace.x), ea = max(fwidth(vFace.x), 0.02);
     float corner = (1. - smoothstep(0.32 - ea, 0.32 + ea, edgeM)) * step(0.4, th(seed + 6.3));
@@ -242,11 +304,12 @@ const TOWER_FRAG = /* glsl */ `
     }
     float tubeK = uRetro > 0.5 ? 0.85 : 2.2;
     emit *= uRetro > 0.5 ? 1.25 : 1.;
-    vec3 col = mix(day, nightCol, uNight) + emit * smoothstep(0.25, 0.9, uNight) + lines * lineCol * (0.10 + tubeK * uDusk);
+    vec3 col = mix(day, nightCol, uNight) + emit * max(smoothstep(0.25, 0.9, uNight), 0.5 * vidOn * uDusk + 0.22 * vidOn) + lines * lineCol * (0.10 + tubeK * uDusk);
     if (uRetro > 0.5) col = mix(day, nightCol, uNight) * (0.75 + 0.25 * step(0.5, paneTone)) + emit * smoothstep(0.25, 0.9, uNight) + lines * lineCol * (0.10 + tubeK * uDusk);
     // ---- the haze
     float hz = cityHazeAmount(dist, vLocal.y, uFog, uReach);
-    col = mix(col, cityHazeTint(vLocal.xz, uHaze, uDusk * uNight), hz);
+    // (repair: by day the haze takes two thirds of what it takes at night: the towers were pale ghosts in a white sky)
+    col = mix(col, cityHazeTint(vLocal.xz, uHaze, uDusk * uNight), hz * mix(0.62, 1., uNight));
     gl_FragColor = vec4(col, 1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -288,6 +351,8 @@ const RING_FRAG = /* glsl */ `
     // brightest at the roofline and gone by twenty degrees up. It stands in front of the far range after dark.
     float domeA = uDusk * (1. - smoothstep(0.02, 0.36, e)) * (uRetro > 0.5 ? 0.5 : 0.92);
     vec3 domeC = uHaze * (uRetro > 0.5 ? 0.5 : 1.3) + (uRetro > 0.5 ? 0.3 : 1.) * mix(vec3(0.02, 0.17, 0.24), vec3(0.26, 0.04, 0.22), 0.5 + 0.5 * sin(ang * 18.85 + 1.)) * (0.25 + 0.75 * exp(-max(e, 0.) * 9.));
+    // (repair) at dusk the low sky behind the city goes from the sun's amber to magenta
+    domeC += uDusk * (1. - uNight) * mix(vec3(0.62, 0.26, 0.10), vec3(0.50, 0.08, 0.34), smoothstep(0., 0.2, e)) * (uRetro > 0.5 ? 0.4 : 0.9);
     c.rgb += (1. - c.a) * domeA * domeC; c.a += (1. - c.a) * domeA;
 
     // the foot of the ring stands in the district's haze

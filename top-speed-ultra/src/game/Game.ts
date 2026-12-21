@@ -142,6 +142,7 @@ export const CORNER_PX = [112, 150, 196];
 const CITY_GLOW = new THREE.Color(0x46557e);
 // (Anaheim neon pass 2) the district's night haze: the fog the tiles fade into, the sky's low glow (Environment.cityGlow)
 const CITY_HAZE = new THREE.Color(0x141d47), SKY_DAY = new THREE.Color(0x2f6fc0), SKY_NIGHT = new THREE.Color(0x04060e);
+const CAR_M = new THREE.Matrix4(), CAR_P = new THREE.Vector3(), CAR_D = new THREE.Vector3();
 const REDUCED_MOTION = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const HOP_SAY = 2500;              // a hop refusal's reason stays on the HUD's strip and the car's cluster this long (ms)
@@ -3075,7 +3076,8 @@ export class Game {
       // (crowns, beacons, streaks, flicker) are the first thing dropped once the frame governor steps down, and
       // reduced motion (the OS setting) stops the flicker, the blink and the scroll.
       // The neon's own dusk: off while the sun is well up, about 60 % at sunset (5.5 degrees), whole by twilight.
-      const look = streets.look, dusk = 1 - smoothstep(0.85, 1, this.env.daylight), extras = this.gov.level === 0;
+      // (repair, 2026-12-21: on a little earlier, about 70 % at sunset: the dusk frames read grey)
+      const look = streets.look, dusk = 1 - smoothstep(0.87, 1, this.env.daylight), extras = this.gov.level === 0;
       look.dusk.value = dusk;
       look.wet.value = Math.max(0.85 * dusk, this.env.wet);
       look.clock.value = (now / 1000 + this.fxClock) % 3600;
@@ -3087,7 +3089,9 @@ export class Game {
       if (this.scene.fog) look.sky.value.copy(this.scene.fog.color).lerp(CITY_GLOW, 0.75 * dusk);
       if (streets.neon) {
         // (with the planar mirror on, the streaks are only the long smear under it)
-        streets.neon.streak.value = dusk * look.wet.value * (streets.mirror?.on.value ? 0.4 : 1);
+        // (repair: 0.4 to 0.55. The mirror holds the signs, the towers and the sky's light; the street's own lamps,
+        // tubes and shop bands are not in it, so their streaks carry them on the road)
+        streets.neon.streak.value = dusk * look.wet.value * (streets.mirror?.on.value ? 0.55 : 1);
         streets.neon.flat.value = look.retro.value;
         streets.neon.allowStreaks = extras;
       }
@@ -3107,9 +3111,10 @@ export class Game {
       fog.far=lerp(fog.far,Math.min(fog.far,320),local);
       // Neon pass 2: the district's own night (haze colour and sky glow, a little more bloom, the grade), by how far in
       // the car is times the dusk: all zero on the freeways, so nothing changes there.
-      const city = local * (1 - smoothstep(0.85, 1, this.env.daylight)) * (streets ? 1 : 0);
+      const city = local * (1 - smoothstep(0.87, 1, this.env.daylight)) * (streets ? 1 : 0);
       this.env.cityGlow(CITY_HAZE, 0.9 * city);
-      if (this.bloom) { this.bloom.strength = this.bloomBase + 0.12 * city; this.bloom.radius = 0.45 + 0.15 * city; }
+      // (repair: + 0.12 was barely visible; the signs and tubes take a real halo in the district's wet air)
+      if (this.bloom) { this.bloom.strength = this.bloomBase + 0.17 * city; this.bloom.radius = 0.45 + 0.20 * city; }
       if (this.grade) this.grade.cityGrade.value = city;
       if (this.style) this.style.pass.mat.uniforms.uCity.value = city;
       const sk = streets?.skyline;
@@ -3124,6 +3129,10 @@ export class Game {
         this.camera.updateMatrixWorld();
         sk.update(this.camera, streets.group.matrix);
         L.cam.value.copy(S.cam.value);
+        // (repair) the car in the district's frame, for its tail lamps' pool on the wet road
+        CAR_M.copy(streets.group.matrix).invert(); CAR_P.copy(this.car.root.position).applyMatrix4(CAR_M);
+        CAR_D.set(0, 0, -1).transformDirection(this.car.root.matrixWorld).transformDirection(CAR_M);
+        L.car.value.set(CAR_P.x, CAR_P.z, CAR_D.x, CAR_D.z);
       }
     }
     if (this.covered) {
@@ -3177,7 +3186,7 @@ export class Game {
     // the governor has taken nothing off, in the district proper (not the approach preview's far view)
     const mirror = streets?.mirror;
     if (mirror) {
-      if (this.composer && this.city === streets && this.gov.level === 0 && streets.look.wet.value > 0.05) mirror.render(this.renderer, this.scene, this.camera, streets.group.matrix);
+      if (this.composer && this.city === streets && this.gov.level === 0 && streets.look.wet.value > 0.05) mirror.render(this.renderer, this.scene, this.camera, streets.group.matrix, this.dev.phone);
       else if (!this.composer && mirror.target) mirror.dispose();   // Retro: no target is kept for a mirror it never draws
       else mirror.off();
     }
