@@ -267,6 +267,8 @@ Everything that exists today, and the free customisation the UI pass is adding:
 - Every freeway, every real exit start, every mode (Free Drive, Speed Survival, Races, Time Trial) and every race
   course.
 - The four cars, earned with credits by driving: Rossini GT (the starter), Folata (the Rossini Brio until 2026-12-01), Tempesta (the Rossini Corsa until 2026-12-01), Vela E.
+  *(Since 2026-12-21, rule 3b: the Tempesta is no longer earned with credits or miles; it stays free through play,
+  from earned After Hours Cases, guaranteed by case 4. The other cars open by active miles.)*
 - Each car's factory paint, wheels and interior.
 - The free Garage palette from the UI pass (`PROJECT_OC_UI_TARGET.md`, U5): six paints per car and two rim styles per
   car. Paid paints and wheels sit on top of this palette. They never replace it and never duplicate it. When U5 lands,
