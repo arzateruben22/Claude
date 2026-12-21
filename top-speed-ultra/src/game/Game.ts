@@ -20,7 +20,9 @@ import { addUltraGrade, configureOcclusion } from './render/ultraPost';
 import { VehicleShadows } from './render/vehicleShadows';
 import { ProbeDetails } from './render/probeDetails';
 import { ReflectionProbe } from './render/probe';
-import { Settings, QUALITY, DENSITY, Mode, modeOf, STARTS, CITY_STARTS, TimeOfDay, Weather, loadBest, saveBest, VERSION, loadSettings, DIFFICULTY, FREE_DRIVE_ONLINE, trafficFor, FOV_DEFAULT, assistsFor, migrateSound, SOUND_DEFAULTS } from './settings';
+import type { DriveAccess, DriveSession } from '../net/driveSession';
+import type { RealtimeOptions } from '../net/realtimeTransport';
+import { ownerAllowed, Settings, QUALITY, DENSITY, Mode, modeOf, STARTS, CITY_STARTS, TimeOfDay, Weather, loadBest, saveBest, VERSION, loadSettings, DIFFICULTY, FREE_DRIVE_ONLINE, trafficFor, FOV_DEFAULT, assistsFor, migrateSound, SOUND_DEFAULTS } from './settings';
 import type { Difficulty } from './settings';
 import { MinuteMeter, DriftTracker, bestOf, bestsFor, recordBest, recordDrift, driftBest, driftBests, migrateBests, shareLine, round1 } from './bests';
 import type { Board, Kind, Placed } from './bests';
@@ -814,6 +816,35 @@ export class Game {
   // the camera moves and before the frame is drawn; null while chat is off (nothing runs). adopt() puts its objects in the
   // scene (in the Retro style's materials while that style is on) or takes them out.
   chatFrame: ((dt: number) => void) | null = null;
+  // Owner harness only. No import, transport or scene objects on normal runs.
+  driveSession?: DriveSession;
+  private driveEpoch = 0;
+  private stopDriveSession() {
+    this.driveEpoch++;
+    this.driveSession?.dispose(); this.driveSession = undefined;
+  }
+  testDriveSession(account: { handle: string } | null) {
+    return this.openDriveSession(account ? { fixture: account } : null);
+  }
+  connectDrive(options: RealtimeOptions) {
+    return this.openDriveSession({ realtime: options });
+  }
+  private async openDriveSession(access: DriveAccess | null) {
+    this.stopDriveSession();
+    const epoch = this.driveEpoch;
+    const eligible = () => epoch === this.driveEpoch && ownerAllowed() && this.settings.owner && !this.settings.chat &&
+      this.mode === 'free' && !this.attract && !this.over && !this.venueState && !this.streetChase &&
+      (!access || !('realtime' in access) || (access.realtime?.enabled === true && access.realtime.isCurrent()));
+    if (!access || !eligible()) return false;
+    const { DriveSession } = await import('../net/driveSession');
+    const session = await DriveSession.open(this, {
+      eligible, route: () => this.lastMain?.route ?? this.path.route,
+      car: () => ({ car: this.driving, paint: this.paintNow() }),
+    }, access);
+    if (!session || !eligible()) { session?.dispose(); return false; }
+    this.driveSession = session;
+    return true;
+  }
   adopt(o: THREE.Object3D, on: boolean) {
     if (on) { this.scene.add(o); this.style?.restyle(o); } else { this.style?.unstyle(o); this.scene.remove(o); }
   }
@@ -1193,6 +1224,7 @@ export class Game {
   }
 
   private startAttract() {
+    this.stopDriveSession();
     this.exitActivity();
     this.streetChase = undefined;
     this.leaveCity();
@@ -1220,6 +1252,7 @@ export class Game {
   // (introPlan). A start without it (the suite's, restart()) has none.
   async start(mode: Mode, startLabel = this.settings.start, diff: Difficulty | null = null, opts: { intro?: boolean; explicitStart?: boolean; ghost?: Ghost | null; activity?: string } = {}) {
     mode = modeOf(mode);
+    this.stopDriveSession();
     this.exitActivity();
     this.endIntro('start');               // only Free Drive and Speed Survival exist; anything older starts Free Drive
     this.starts++;
@@ -3186,6 +3219,7 @@ export class Game {
     this.traffic.render(alpha, this.intro ? this.intro.t + INTRO.LEAD : this.time, this.car.root.position, this.aoTrafficNear, eye);
     if (!eye) this.updateCamera(dt);
     this.ghostRun?.frame(this.phys.s, this.phys.d);
+    this.driveSession?.frame(dt);
     this.chatFrame?.(dt);              // proximity chat (test): the other players' cars and tags, with this frame's camera
     if (IOS_APP) adHooks.frame?.(dt);  // the app build's billboards and their impression count (src/ads/billboards.ts)
     this.chevrons.update(this.path, this.phys.s, this.phys.d, this.route, !this.attract);
@@ -3943,6 +3977,7 @@ export class Game {
   private get runRoad() { return this.city ? this.path.label : this.lastMain?.label ?? ''; }
 
   private endRun(reason: string) {
+    this.stopDriveSession();
     this.stopMile();
     this.over = true; this.autoDrive = false;
     this.soundtrack.stop(1.5);
@@ -4824,6 +4859,7 @@ export class Game {
     if (!vr || this.localVenue()?.venue !== vr.venue || this.venueState || !this.venueAllowed || this.paused || !this.parkSlow()) return false;
     const auto = this.autoDrive;
     this.rewardsDrive.park(!!this.city && this.manualPlay);
+    this.stopDriveSession();
     this.venueState = { vr, phase: 'parked' };
     this.setRoute(null);
     this.input.clear();
@@ -5164,6 +5200,7 @@ export class Game {
   }
 
   dispose() {
+    this.stopDriveSession();
     this.leaveCity();
     this.stopMile();
     removeEventListener('pointerdown', this.menuTouch, true); removeEventListener('keydown', this.menuTouch, true); this.menuMusic.stop();

@@ -15,6 +15,7 @@ import type * as THREE from 'three';
 import type { Game } from '../game/Game';
 import type { Settings } from '../game/settings';
 import { playableCharacter } from '../game/castPack';
+import { ageState } from '../store/account';
 import { LocalTransport } from './localTransport';
 import { ChatTransport, Presence, TextLine, ROOM_FREE_DRIVE } from './transport';
 import { RADII, nearest, textReaches, voiceSet, voiceGain, Near } from './proximity';
@@ -27,6 +28,8 @@ import { RemoteCars, Shown } from './remoteCars';
 
 export const LABEL = 'Test: only between tabs on this device. Nothing goes online.';
 const PREFS = 'tsu.chat.prefs', REPORTS = 'tsu.chat.reports', HANDLE = 'tsu.chat.handle';
+// The same age gate applies to typed nicknames, the dock and the test hooks.
+const textAllowed = () => ageState() === 'ok';
 const LOG_MAX = 40;
 const bubbleMs = (text: string) => Math.min(8000, 3000 + 60 * text.length);
 
@@ -118,11 +121,14 @@ export class ChatSession {
   // ------------------------------------------------------------------------------------------ presence and proximity
   private me = (): Presence => {
     const p = this.game.phys;
-    return { id: this.t.id, handle: this.handle, x: p.x, y: p.y, z: p.z, h: p.psi, v: p.vx, car: this.game.carId, mode: 'free', voice: this.voice.on, talking: this.voice.talking, t: performance.now() };
+    return { id: this.t.id, handle: textAllowed() ? this.handle : 'Driver', x: p.x, y: p.y, z: p.z, h: p.psi, v: p.vx, car: this.game.carId, mode: 'free', voice: this.voice.on, talking: this.voice.talking, t: performance.now() };
   };
   private hidden = (id: string) => this.blocked.has(id) || this.blockedBy.has(id);
   /** 4 times a second: who is near, which voices to keep, bubbles that ran out; the UI is told when anything it shows changed */
   private tick = () => {
+    if ((this.log.length || this.bubbles.size) && !textAllowed()) {
+      this.log.length = 0; this.bubbles.clear(); this.theirLines.clear(); this.changed();
+    }
     const me = this.me(), list = [...this.others.values()].map((o) => o.p);
     this.nearL = nearest(me, list, RADII.text, RADII.maxNear, this.hidden);
     if (this.voice.on) {
@@ -164,6 +170,7 @@ export class ChatSession {
 
   // ------------------------------------------------------------------------------------------ text
   private onText(m: TextLine) {
+    if (!textAllowed()) return;
     if (this.hidden(m.from)) { this.stats.blockedHidden++; return; }
     if (!textReaches(m.at, this.me())) { this.stats.far++; return; }
     const known = this.nearL.some((n) => n.id === m.from);
@@ -178,6 +185,7 @@ export class ChatSession {
   }
   /** send a line: '' when sent, otherwise why not */
   send(raw: string): string {
+    if (!textAllowed()) return 'Text chat is for players 13 and over.';
     const s = sanitise(raw);
     if (!s.text) return 'Nothing to send.';
     if (s.blocked) { this.say(s.blocked === 'threat' ? 'Not sent: threats are blocked in this chat.' : 'Not sent: that word is blocked in this chat.'); return this.notice; }
@@ -198,7 +206,9 @@ export class ChatSession {
   // ------------------------------------------------------------------------------------------ the player's controls
   setLevel(n: number) { this.level = Math.min(10, Math.max(1, Math.round(n))); ls.set(PREFS, { level: this.level }); this.changed(); }
   /** a new handle: '' when taken, otherwise why not */
+  get canType() { return textAllowed(); }
   setHandle(raw: string): string {
+    if (!textAllowed()) return 'Text chat is for players 13 and over.';
     const h = String(raw ?? '').normalize('NFKC').replace(/[^\p{L}\p{N} _-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16);
     if (h.length < 2) return 'Use 2 to 16 letters or numbers.';
     if (mask(h, 4) !== h || blockedWhy(h)) return 'Pick another name.';

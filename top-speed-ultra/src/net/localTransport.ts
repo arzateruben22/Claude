@@ -2,11 +2,23 @@
 // where a page has no BroadcastChannel, the `storage` event of localStorage). Nothing leaves the browser: no server, no
 // network request. Each tab is a player with a random session id (transport.ts sessionId), kept in memory only.
 //
-// It implements ChatTransport (transport.ts) exactly as the online version will, so the rest of the chat cannot tell
-// them apart. What it cannot do, and the online one must: check anything (every tab trusts every other; positions,
-// rates and blocks are the clients' own honesty here), and reach another device.
+// The car-only rooms enforce the same packet shape, rate and movement checks
+// as the Realtime client. Local tabs cannot establish account identity or
+// enforce a server-wide ban. Keep loopback restricted to the test harness.
 
 import { ChatTransport, TransportEvents, Presence, TextLine, Signal, BlockNote, PRESENCE_HZ, DROP_MS, sessionId } from './transport';
+
+import { DriveGate, exactFields, readDrive, validDriver, validRoom } from './driveProtocol';
+
+// Presence rooms carry no text or signalling. Check the envelope before the
+// tab bus retains a single value or hands it to any observer.
+function validCarWire(w: Wire, from: string, gate?: DriveGate, at = 0) {
+  if (!w || !validDriver(from)) return false;
+  if (w.k === 'pres') return exactFields(w, ['k', 'p']) && !!(gate ? gate.accept(w.p, from, at) : readDrive(w.p, from));
+  if (w.k === 'bye') return exactFields(w, ['k', 'from']) && w.from === from;
+  return w.k === 'block' && exactFields(w, ['k', 'b']) && exactFields(w.b, ['from', 'to', 'on']) &&
+    w.b.from === from && validDriver(w.b.to) && typeof w.b.on === 'boolean';
+}
 
 const CHANNEL = 'tsu.chat.v1';     // + ':' + room
 const BUS_KEY = 'tsu.chat.bus';    // the storage fallback's one key (each write carries a nonce, so every write is an event)
@@ -29,6 +41,7 @@ export class LocalTransport implements ChatTransport {
   private room = '';
   private me: (() => Presence) | null = null;
   private timer = 0;
+  private gate = new DriveGate();
   private seen = new Map<string, { p: Presence; at: number }>();
   private fns: { [K in keyof TransportEvents]: Set<TransportEvents[K]> } = { presence: new Set(), leave: new Set(), text: new Set(), signal: new Set(), block: new Set() };
   private nonce = 0;
@@ -62,7 +75,7 @@ export class LocalTransport implements ChatTransport {
     clearInterval(this.timer); this.timer = 0;
     removeEventListener('pagehide', this.onHide);
     for (const id of [...this.seen.keys()]) this.drop(id);
-    this.room = ''; this.me = null;
+    this.gate.clear(); this.room = ''; this.me = null;
   }
   /** leave and close the channel for good */
   close() {
@@ -87,10 +100,10 @@ export class LocalTransport implements ChatTransport {
     const t = this.now();
     for (const [id, v] of this.seen) if (t - v.at > DROP_MS) this.drop(id);
   };
-  private drop(id: string) { if (this.seen.delete(id)) this.emit('leave', id); }
+  private drop(id: string) { this.gate.leave(id); if (this.seen.delete(id)) this.emit('leave', id); }
   private onHide = () => { this.post({ k: 'bye', from: this.id }); };
   private post(w: Wire) {
-    if (!this.room) return;
+    if (!this.room || (validRoom(this.room) && !validCarWire(w, this.id))) return;
     const env: Envelope = { v: 1, room: this.room, from: this.id, w };
     try {
       if (this.bc) this.bc.postMessage(env);
@@ -99,13 +112,19 @@ export class LocalTransport implements ChatTransport {
     } catch { /* a full or closed bus: this message is lost, as a dropped packet would be */ }
   }
   private onStorage = (e: StorageEvent) => {
-    if (e.key !== BUS_KEY || !e.newValue) return;
+    if (e.key !== BUS_KEY || !e.newValue || (validRoom(this.room) && e.newValue.length > 768)) return;
     try { this.onWire(JSON.parse(e.newValue) as Envelope); } catch { /* not ours */ }
   };
   private onWire(env: Envelope) {
     if (!env || env.v !== 1 || env.room !== this.room || env.from === this.id || !this.room) return;
-    this.received++;
     const w = env.w;
+    if (!w) return;
+    if (validRoom(this.room)) {
+      const keys = ['v', 'room', 'from', 'w'];
+      if (env.n !== undefined && Number.isSafeInteger(env.n)) keys.push('n');
+      if (!exactFields(env, keys) || !validCarWire(w, env.from, this.gate, this.now())) return;
+    }
+    this.received++;
     switch (w.k) {
       case 'pres': {
         if (!w.p || w.p.id !== env.from) return;

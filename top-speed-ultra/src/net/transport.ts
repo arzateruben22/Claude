@@ -1,14 +1,14 @@
 // Proximity chat, step 1 (owner, 2026-12-06: "can you be building a live proximity chat in the meantime with what you
 // can work with ?"; brief: owner-refs/briefs/proximity-chat-local-2026-12-06.md). The link between players.
 //
-// ChatTransport is the one seam between the chat and the network. Today's only implementation is LocalTransport
-// (localTransport.ts): tabs of the same page on one device, nothing leaves the browser. The online version (the Fable
+// LocalTransport connects tabs on one device. RealtimeTransport is an optional authenticated adapter
+// for car-only test sessions. No text or voice is connected to it. The future chat version (the Fable
 // design in PROJECT_OC_HANDOFF.md, "Fable prompt: live proximity chat") implements this same interface over its presence
 // server: the chat (chat.ts), the proximity rules, the filter, the voice and the drawing of the other cars do not change.
 // What the online one adds behind it: sign-in tickets in join(), the server's own checks (positions validated, text
 // delivered only within range, rate limits, blocks enforced on the server), and a TURN/SFU path for voice.
 //
-// Nothing here is loaded unless the owner turns "Proximity chat (test)" on (src/ui/ProximityChat.tsx is a lazy chunk).
+// Both the proximity chat test and the separate Free Drive harness are lazy and off by default.
 
 /** what a player shares about 4 times a second (PRESENCE_HZ) */
 export interface Presence {

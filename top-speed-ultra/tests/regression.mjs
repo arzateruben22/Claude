@@ -11549,6 +11549,7 @@ await group('chat', async () => {
   const errors = [];
   // counts what chat off must not do: open a channel, a peer connection or the microphone
   const COUNTS = () => {
+    localStorage.setItem('ocu.store.age', JSON.stringify({ ok13: true }));
     const w = window; w.__chatCounts = { bc: 0, rtc: 0, gum: 0 };
     const BC = w.BroadcastChannel; if (BC) w.BroadcastChannel = class extends BC { constructor(n) { super(n); w.__chatCounts.bc++; } };
     const PC = w.RTCPeerConnection; if (PC) w.RTCPeerConnection = class extends PC { constructor(c) { super(c); w.__chatCounts.rtc++; } };
@@ -11627,6 +11628,25 @@ await group('chat', async () => {
       expect(far.present === 1 && far.drawn === 0 && far.tags === 0 && far.near.length === 0, `far: ${JSON.stringify(far)}`);
       expect(counts.bc === 1 && counts.rtc === 0 && counts.gum === 0, `chat on, voice off: ${JSON.stringify(counts)}`);
       return `${a.road} (${a.lanes} lanes): at ${near.near[0].d} m A sees "${near.near[0].handle}" (1 car drawn, 1 tag), B sees A; at 400 m B is present but not near (0 drawn, 0 tags); chat on: ${counts.bc} channel, no peer connection, no microphone until voice is turned on`;
+    });
+    await check('chat: unknown age and under 13 cannot type, rename, send or receive a line', async () => {
+      const result = await game(A, () => {
+        const c = window.__tsuChat, s = c.session, key = 'ocu.store.age';
+        const ok = () => {
+          const lines = c.state().log.length;
+          const failures = [c.send('hello'), c.setHandle('TestName')];
+          const p = window.__game.phys;
+          s.onText({ id: 'fixture.1', from: 'fixture', handle: 'Fixture', text: 'hello', at: { x:p.x,y:p.y,z:p.z }, t: Date.now() });
+          return !s.canType && failures.every(m => /13/.test(m)) && c.state().log.length === lines;
+        };
+        try {
+          localStorage.removeItem(key);
+          const unknown = ok();
+          localStorage.setItem(key, JSON.stringify({ ok13: false }));
+          return { unknown, child: ok() };
+        } finally { localStorage.setItem(key, JSON.stringify({ ok13: true })); }
+      });
+      expect(result.unknown && result.child, JSON.stringify(result));
     });
     await check('chat: text arrives near (log and bubble) and not far', async () => {
       await place(B, s0 + 30, 2);

@@ -11,6 +11,8 @@
 .pc-tag > b, .pc-tag > small, .pc-tag > .pc-bubble { transform: translateX(-50%); }
 .pc-tag > b { padding: 2px 8px; font: 700 12px/1.25 var(--f-ui); letter-spacing: 0.02em; color: var(--ink); background: var(--hud); border: 1px solid var(--line-2); border-radius: 999px; white-space: nowrap; }
 .pc-tag > small { font: 600 10px/1 var(--f-mono); color: var(--ink); text-shadow: 0 1px 2px #000, 0 0 6px #000; }
+.drive-peers .pc-tag > b { border-color: var(--ice); }
+.drive-peers .pc-tag > small { white-space: nowrap; }
 .pc-tag.far > b { opacity: 0.78; }
 .pc-tag.talking > b { border-color: var(--ice); box-shadow: 0 0 0 2px var(--ice-glow); }
 .pc-tag.muted > b::after { content: " · muted"; font-weight: 500; color: var(--dim); }

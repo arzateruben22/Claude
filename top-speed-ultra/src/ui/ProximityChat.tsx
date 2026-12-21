@@ -76,7 +76,7 @@ function Dock({ chat, visible, coarse }: { chat: ChatSession; visible: boolean; 
     const typing = (t: EventTarget | null) => t instanceof HTMLElement && !!t.closest('input, textarea, select, [contenteditable="true"]');
     const down = (e: KeyboardEvent) => {
       if (typing(e.target)) return;
-      if ((e.code === 'KeyT' || (e.code === 'Enter' && !(e.target instanceof HTMLElement && e.target.closest('button, a')))) && !e.repeat) {
+      if (chat.canType && (e.code === 'KeyT' || (e.code === 'Enter' && !(e.target instanceof HTMLElement && e.target.closest('button, a')))) && !e.repeat) {
         e.preventDefault(); e.stopPropagation(); setFolded(false); setOpen(true); requestAnimationFrame(() => box.current?.focus({ preventScroll: true }));
         return;
       }
@@ -152,7 +152,7 @@ function Dock({ chat, visible, coarse }: { chat: ChatSession; visible: boolean; 
           <li key={l.key} className={l.mine ? 'mine' : ''}><b>{l.mine ? 'You' : l.handle}</b> {l.text}</li>
         ))}
       </ol>
-      {open && (
+      {chat.canType && open && (
         <form className="pc-box" onSubmit={submit}>
           <input ref={box} value={draft} maxLength={MAX_LEN + 40} onChange={(e) => setDraft(e.target.value)} enterKeyHint="send" autoComplete="off" spellCheck
             placeholder={v.near.length ? 'Say something to players near you' : 'Nobody near you yet'} aria-label="Message to players near you"
@@ -163,8 +163,8 @@ function Dock({ chat, visible, coarse }: { chat: ChatSession; visible: boolean; 
       )}
       {noticeOn && <p className="pc-notice" role="status">{v.notice}</p>}
       <div className="pc-bar">
-        <button type="button" className={'pc-btn chat' + (open ? ' on' : '')} aria-expanded={open} onClick={() => { setOpen((o) => !o); if (!open) requestAnimationFrame(() => box.current?.focus({ preventScroll: true })); }}>
-          Chat{!coarse && <kbd>T</kbd>}
+        <button type="button" disabled={!chat.canType} className={'pc-btn chat' + (open ? ' on' : '')} aria-expanded={open} onClick={() => { setOpen((o) => !o); if (!open) requestAnimationFrame(() => box.current?.focus({ preventScroll: true })); }}>
+          {chat.canType ? 'Chat' : 'Chat · 13+'}{chat.canType && !coarse && <kbd>T</kbd>}
         </button>
         {v.voice.on ? (
           <button type="button" className={'pc-btn mic on' + (v.voice.talking ? ' talking' : '')} aria-pressed={v.voice.talking}
@@ -204,12 +204,12 @@ function Dock({ chat, visible, coarse }: { chat: ChatSession; visible: boolean; 
             <button type="button" className="pc-mini" aria-pressed={v.voice.on} disabled={v.voice.asking} onClick={() => void chat.voiceOn(!v.voice.on)}>{v.voice.on ? 'Turn off' : 'Turn on'}</button>
             <button type="button" className="pc-mini" aria-pressed={v.muteAll} onClick={() => chat.setMuteAll(!v.muteAll)}>{v.muteAll ? 'Unmute all' : 'Mute all'}</button>
           </div>
-          <form className="pc-row" onSubmit={(e) => { e.preventDefault(); setNameNote(chat.setHandle(nameDraft)); }}>
+          {chat.canType && <form className="pc-row" onSubmit={(e) => { e.preventDefault(); setNameNote(chat.setHandle(nameDraft)); }}>
             <label htmlFor="pc-name">Your name</label>
             <input id="pc-name" value={nameDraft} maxLength={16} onChange={(e) => setNameDraft(e.target.value)} autoComplete="off" />
             <button type="submit" className="pc-mini">Save</button>
             {nameNote && <small className="pc-warn" role="status">{nameNote}</small>}
-          </form>
+          </form>}
           <div className="pc-row">
             <label htmlFor="pc-level">Filter <small>{v.level} of 10{v.level === FILTER_DEFAULT ? ' (default)' : ''}</small></label>
             <input id="pc-level" type="range" min={1} max={10} step={1} value={v.level} onChange={(e) => chat.setLevel(Number(e.target.value))} aria-valuetext={`${v.level} of 10`} />

@@ -10,10 +10,12 @@ import * as THREE from 'three';
 import { trafficParts } from '../preview/traffic';
 import { wheelGeometry } from '../game/traffic/carModels';
 import { ORIGIN } from '../game/world/Path';
+import { carById } from '../game/cars';
 import { RADII } from './proximity';
 
 export interface Shown {
   id: string; handle: string; x: number; y: number; z: number; h: number; v: number; age: number;   // age: s since the position was sent
+  sampled?: boolean; car?: string; paint?: number;
   d: number; bubble: string; talking: boolean; muted: boolean;
 }
 
@@ -65,10 +67,11 @@ export class RemoteCars {
     for (const o of list) {
       if (n >= MAX) break;
       keep.add(o.id);
-      const lead = Math.min(LEAD_S, Math.max(0, o.age));
+      const lead = o.sampled ? 0 : Math.min(LEAD_S, Math.max(0, o.age));
       const tx = o.x + Math.sin(o.h) * o.v * lead, tz = o.z + Math.cos(o.h) * o.v * lead;
       let s = this.pose.get(o.id);
       if (!s || Math.hypot(s.x - tx, s.z - tz) > 40) { s = { x: tx, y: o.y, z: tz, h: o.h, spin: 0 }; this.pose.set(o.id, s); }
+      else if (o.sampled) { s.x = tx; s.y = o.y; s.z = tz; s.h = o.h; }
       else {
         s.x += (tx - s.x) * k; s.y += (o.y - s.y) * k; s.z += (tz - s.z) * k;
         let dh = o.h - s.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); s.h += dh * k;
@@ -78,7 +81,7 @@ export class RemoteCars {
       this.q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, s.h + Math.PI);   // (the model faces -z)
       this.m4.compose(this.p, this.q, this.one);
       this.body.setMatrixAt(n, this.m4); this.glass.setMatrixAt(n, this.m4); this.trim.setMatrixAt(n, this.m4);
-      this.body.setColorAt(n, this.col.setHex(paintOf(o.id)));
+      this.body.setColorAt(n, this.col.setHex(o.paint ?? paintOf(o.id)));
       this.wq.setFromAxisAngle(X_AXIS, -s.spin);
       for (let w = 0; w < 4; w++) {
         const [x, y, z] = this.wheelAt[w];
@@ -102,14 +105,18 @@ export class RemoteCars {
     let t = this.tags.get(o.id);
     if (!t) {
       const el = document.createElement('div'); el.className = 'pc-tag'; el.dataset.id = o.id;
+      if (o.car) el.dataset.car = o.car;
       const bub = document.createElement('p'); bub.className = 'pc-bubble'; bub.setAttribute('role', 'note');
       const name = document.createElement('b'); const dist = document.createElement('small');
       el.append(bub, name, dist); this.layer.appendChild(el);
       t = { el, name, dist, bub, tx: '', text: '', cls: '' }; this.tags.set(o.id, t);
     }
     const ft = Math.round((o.d * 3.281) / 10) * 10 + ' ft';
+    // Shared phone mesh for all models, but each ghost carries its selected
+    // paint and the catalog name corresponding to the validated car ID.
+    const detail = o.car ? carById(o.car).name + ' · ' + ft : ft;
     if (t.name.textContent !== o.handle) t.name.textContent = o.handle;
-    if (t.dist.textContent !== ft) t.dist.textContent = ft;
+    if (t.dist.textContent !== detail) t.dist.textContent = detail;
     if (t.text !== o.bubble) { t.text = o.bubble; t.bub.textContent = o.bubble; }
     const cls = 'pc-tag' + (o.bubble ? ' has-bubble' : '') + (o.talking && !o.muted ? ' talking' : '') + (o.muted ? ' muted' : '') + (o.d > 120 ? ' far' : '');
     if (cls !== t.cls) { t.cls = cls; t.el.className = cls; }
