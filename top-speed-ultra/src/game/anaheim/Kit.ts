@@ -6,7 +6,7 @@
 // records into the buffers with TypedArray.set (no allocation) and uploads one range. Nothing is allocated on the GPU
 // after the constructor; no draw call is added per piece; the families are one draw each.
 //
-// Rings: 0 the whole 5x5 window on every look (frames, ledges, cornices, housings, awnings; Retro since the review repair);
+// Rings: 0 the whole 5x5 window on Ultra (frames, ledges, cornices, housings, awnings), and the 3x3 on the other looks;
 // 1 the inner 3x3 tiles on every look; 2 the inner 3x3 on Ultra only (pipes, conduit, roof plant, the busier crowd).
 // The kinds' detail (louvres, fan grilles, corrugation, mouldings, stripes, scallops) is drawn by the shader from each
 // piece's own local coordinates: no texture. The materials are MeshLambertMaterial hooked with onBeforeCompile (as the
@@ -353,9 +353,9 @@ export class Kit {
       const inner = near(id);
       for (let f = 0; f < FAMILIES.length; f++) {
         const r = kit[f];
-        // ring 0 on the whole window on every look (review repair: Retro too, so its corridors get the frontage; the
-        // families are one draw each, so it costs triangles only); ring 1 on the inner tiles; ring 2 Ultra's inner
-        const take = inner ? r.n[0] + r.n[1] + (ultra ? r.n[2] : 0) : r.n[0];
+        // ring 0 everywhere on Ultra and on the inner tiles elsewhere; ring 1 on the inner tiles; ring 2 Ultra's inner
+        // (review repair: Retro's ring 0 on the whole window was tried and put Retro's triangles over its +15 % budget)
+        const take = inner ? r.n[0] + r.n[1] + (ultra ? r.n[2] : 0) : ultra ? r.n[0] : 0;
         if (!take) continue;
         const room = Math.min(take, KIT_CAP[f] - n[f]);
         dropped += take - room;

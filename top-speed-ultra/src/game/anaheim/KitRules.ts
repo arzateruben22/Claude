@@ -187,12 +187,12 @@ export function kitFace(b:Batch, g:StreetGraph, f:Face) {
   }
   // (review repair, must-fix 3) a big box's long walls (side walls and plain street faces): a plinth, pilasters every
   // 5-6 m up to a band course, the band, and a coping, so a 40 m wall reads by day as a made front with bays and
-  // shadow lines, not a flat grey card. The pilasters are ring 1 (every look's inner tiles), the bands ring 0.
+  // shadow lines, not a flat grey card. The pilasters are ring 2 (Ultra's inner tiles: Retro's triangle budget), the bands ring 0.
   if (!f.house && !f.tall && !(f.main && f.shop) && f.half >= 5 && f.height >= 4) {
     const bays = Math.max(2, Math.round((2 * f.half) / 5.5)), bw = (2 * f.half) / bays;
     const band = Math.min(f.height - 0.9, Math.max(3.2, f.height * 0.62));
     piece(b, g, f, R0, 0, 0, 0, 2 * f.half, 0.55, 0.12, paint, K.SILL);
-    for (let k = 1; k < bays; k++) piece(b, g, f, R1, -f.half + k * bw, 0.55, 0, 0.55, band - 0.55, 0.28, paint, K.PILASTER);
+    for (let k = 1; k < bays; k++) piece(b, g, f, R2, -f.half + k * bw, 0.55, 0, 0.55, band - 0.55, 0.28, paint, K.PILASTER);
     piece(b, g, f, R0, 0, band, 0, 2 * f.half + 0.1, 0.3, 0.32, paint, K.LEDGE);
     if (!f.main) piece(b, g, f, R0, 0, f.height - 0.3, 0, 2 * f.half + 0.2, 0.3, 0.36, paint, K.CORNICE);
   }

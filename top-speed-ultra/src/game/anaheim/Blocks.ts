@@ -292,28 +292,26 @@ export function palm(b:Batch,x:number,z:number,h:number,seed:number,resort=false
     b.rings(1.1,h);
     if (resort) b.uplight(29,1);
   }
-  // (neon pass 3, review repair) Nine drooping fronds and three upright spears share a hub. Each frond is a folded
+  // (neon pass 3, review repair) Eight drooping fronds and three upright spears share a hub. Each frond is a folded
   // blade (a raised rib, its two edges hanging) that arches up off the crown, bends at about half its length and
   // hangs to a narrow tip; alternate fronds hang deeper. The crown spans about 2.5 m, not 3.1, so it no longer hides
   // the shop fronts behind it.
   const fans=[cx,h,cz], faces:number[]=[], light=[0.42];
-  for (let i=0;i<9;i++) {
-    const a=seed+i*2*Math.PI/9+0.17*Math.sin(3*i+seed);
+  for (let i=0;i<8;i++) {
+    const a=seed+i*2*Math.PI/8+0.17*Math.sin(3*i+seed);
     const dx=Math.cos(a), dz=Math.sin(a);
     const at=(r:number,side:number,y:number) => [cx+dx*r-dz*side,h+y,cz+dz*r+dx*side];
     const deep=i%2 ? 1 : 0.7, len=2.35+0.25*Math.sin(5*i+seed);
     const k=fans.length/3;
-    // rib and edges at three stations, then the tip
+    // rib and edges at the bend, then at the hang, then the tip (8 triangles a frond)
     fans.push(
-      ...at(0.75,0,0.58), ...at(0.72,0.34,0.38), ...at(0.72,-0.34,0.38),
-      ...at(1.5,0,0.62-0.15*deep), ...at(1.48,0.42,0.30-0.15*deep), ...at(1.48,-0.42,0.30-0.15*deep),
-      ...at(len*0.86,0,-0.25-0.55*deep), ...at(len*0.84,0.24,-0.45-0.55*deep), ...at(len*0.84,-0.24,-0.45-0.55*deep),
+      ...at(1.0,0,0.66-0.1*deep), ...at(0.98,0.4,0.40-0.1*deep), ...at(0.98,-0.4,0.40-0.1*deep),
+      ...at(len*0.8,0,-0.15-0.55*deep), ...at(len*0.78,0.3,-0.38-0.55*deep), ...at(len*0.78,-0.3,-0.38-0.55*deep),
       ...at(len,0.05*dx,-0.95-0.65*deep));
     faces.push(0,k+1,k, 0,k,k+2,
       k,k+1,k+4, k,k+4,k+3, k+2,k,k+3, k+2,k+3,k+5,
-      k+3,k+4,k+7, k+3,k+7,k+6, k+5,k+3,k+6, k+5,k+6,k+8,
-      k+6,k+7,k+9, k+8,k+6,k+9);
-    light.push(1.25,0.95,0.95, 1.2,0.8,0.8, 0.95,0.62,0.62, 0.55);
+      k+3,k+4,k+6, k+5,k+3,k+6);
+    light.push(1.25,0.92,0.92, 1.0,0.68,0.68, 0.55);
   }
   b.patch(0x5a893e,faces,fans,light);
   const spears=[cx,h,cz], tips:number[]=[], sun=[0.38];
@@ -359,21 +357,21 @@ export function shadeTree(b:Batch,x:number,z:number,h:number,n:number) {
   }
   clusters.push([x+0.12+0.25*Math.cos(angle),h+1.05,z+0.25*Math.sin(angle),r0*1.05]);
   clusters.forEach(([px,py,pz,rc],c)=>{
-    const v=[px,py-0.62*rc,pz], t=[0.45], f:number[]=[];
-    for (let j=0;j<6;j++) {
-      const a=angle*1.3+c+j*Math.PI/3, w=1+0.22*Math.sin(5*a+n);
+    const v=[px,py-0.62*rc,pz], t=[0.45], f:number[]=[], N=5, st=2*Math.PI/N;
+    for (let j=0;j<N;j++) {
+      const a=angle*1.3+c+j*st, w=1+0.22*Math.sin(5*a+n);
       v.push(px+Math.cos(a)*rc*w,py-0.12*rc+0.18*Math.sin(3*a),pz+Math.sin(a)*rc*w);
       t.push(0.7+0.12*Math.cos(2*a+c));
     }
-    for (let j=0;j<6;j++) {
-      const a=angle*1.3+c+(j+0.5)*Math.PI/3, w=0.62+0.16*Math.cos(4*a+n);
+    for (let j=0;j<N;j++) {
+      const a=angle*1.3+c+(j+0.5)*st, w=0.62+0.16*Math.cos(4*a+n);
       v.push(px+Math.cos(a)*rc*w,py+0.5*rc+0.12*Math.sin(2*a),pz+Math.sin(a)*rc*w);
       t.push(1.08+0.14*Math.sin(3*a+c));
     }
     v.push(px+0.1*rc,py+0.88*rc,pz-0.08*rc); t.push(1.3);
-    for (let j=0;j<6;j++) {
-      const l=1+j, l2=1+(j+1)%6, u=7+j, u2=7+(j+5)%6;
-      f.push(0,l,l2, l,u,l2, l,u2,u, 13,u,u2);
+    for (let j=0;j<N;j++) {
+      const l=1+j, l2=1+(j+1)%N, u=1+N+j, u2=1+N+(j+N-1)%N;
+      f.push(0,l,l2, l,u,l2, l,u2,u, 2*N+1,u,u2);
     }
     b.patch(c===3 ? (n%3 ? 0x7b9a46 : 0x5f8a47) : (n+c)%3 ? 0x709041 : 0x557f43,f,v,t);
   });

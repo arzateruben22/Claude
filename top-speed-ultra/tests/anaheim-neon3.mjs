@@ -3,8 +3,8 @@
 // district is built tile by tile (StreetMesh.tile) and the street kit's records (Kit.ts, KitRules.ts) are checked:
 //  - the kit is on the streets: every family has records, the kinds the brief lists are there;
 //  - the records re-derive identically (a tile built twice gives the same numbers);
-//  - the busiest window fits each family's capacity (Ultra: ring 0 on the 5x5, rings 0 to 2 on the 3x3; Retro: ring 0
-//    on the 5x5, rings 0 and 1 on the 3x3), nothing dropped;
+//  - the busiest window fits each family's capacity (Ultra: ring 0 on the 5x5, rings 0 to 2 on the 3x3; Retro: rings 0
+//    and 1 on the 3x3), nothing dropped;
 //  - clearances: every block piece and awning below 5.5 m stays 0.5 m off every link's paved width; every person stands
 //    0.6 m off it, out of the buildings, with the whole walk segment clear; every parked car's corners 0.5 m off it;
 //  - nothing on a venue (Vega & Vinnie's and its ground, the cantina, the Lot 57 and Diamond compound, the ballpark
@@ -101,7 +101,7 @@ for (const id of ids) {
     const n = per.get(i + a + 1000 * (j + b));
     if (!n) continue;
     const inner = Math.abs(a) <= 1 && Math.abs(b) <= 1;
-    n.forEach((x, f) => { u[f] += inner ? x[0] + x[1] + x[2] : x[0]; r[f] += inner ? x[0] + x[1] : x[0]; });   // (review repair: Retro draws ring 0 on the 5x5 too)
+    n.forEach((x, f) => { u[f] += inner ? x[0] + x[1] + x[2] : x[0]; r[f] += inner ? x[0] + x[1] : 0; });
   }
   for (let f = 0; f < 4; f++) { best.ultra[f] = Math.max(best.ultra[f], u[f]); best.retro[f] = Math.max(best.retro[f], r[f]); }
 }

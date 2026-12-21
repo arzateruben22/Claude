@@ -59,7 +59,7 @@
  },
  "final-side-night-ultra.jpg": {
   "calls": 327,
-  "tris": 830812,
+  "tris": 842580,
   "gpu": 473,
   "tex": 300.6,
   "buf": 19.2,
@@ -87,8 +87,8 @@
   "style": "standard"
  },
  "final-harbor-cockpit-night-ultra.jpg": {
-  "calls": 393,
-  "tris": 992295,
+  "calls": 280,
+  "tris": 658466,
   "gpu": 471.7,
   "tex": 300.6,
   "buf": 17.9,
@@ -117,7 +117,7 @@
  },
  "final-lincoln-day-ultra.jpg": {
   "calls": 321,
-  "tris": 753811,
+  "tris": 777359,
   "gpu": 472.9,
   "tex": 300.6,
   "buf": 19.1,
@@ -292,9 +292,9 @@
  "final-lincoln-day-retro.jpg": {
   "calls": 174,
   "tris": 316843,
-  "gpu": 112.2,
+  "gpu": 112.4,
   "tex": 55.5,
-  "buf": 14.5,
+  "buf": 14.7,
   "road": "East Lincoln Avenue",
   "x": -7715,
   "z": -12917,
