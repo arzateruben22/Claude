@@ -1,0 +1,18 @@
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+start-lincoln-night-ultra.jpg {"calls":311,"tris":667646,"gpu":625.7,"tex":360.1,"buf":14.9,"road":"East Lincoln Avenue","x":-7715,"z":-12917,"tiles":25} 40s
+start-towers-lincoln-night-ultra.jpg {"calls":310,"tris":660010,"gpu":625.1,"tex":360.1,"buf":14.2,"road":"West Lincoln Avenue","x":-8540,"z":-12568,"tiles":25} 39s
+start-lincoln-day-ultra.jpg {"calls":308,"tris":643016,"gpu":625.7,"tex":360.1,"buf":14.9,"road":"East Lincoln Avenue","x":-7715,"z":-12917,"tiles":25} 39s
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+start-lincoln-night-retro.jpg {"calls":169,"tris":251955,"gpu":193.9,"tex":96.2,"buf":11.6,"road":"East Lincoln Avenue","x":-7715,"z":-12917,"tiles":25} 7s

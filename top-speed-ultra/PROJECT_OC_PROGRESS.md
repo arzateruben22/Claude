@@ -58,6 +58,54 @@ playable." Full write-up, every number before and after, what was tried and reve
   check. Regression five groups 119/119, transitions PASS, dynamics 2984/0. Owner decisions left: the car follows
   gentle freeway bends by itself, and the step in stick response at about 30 %.
 
+## Anaheim neon pass 2, review and repair · 2026-12-21 ~12:35 AM PT · `claude/anaheim-neon2-2026-12-20` (local, not pushed, not merged)
+
+- One repair round after the art director's review (5.5 of 10). What changed, the table of numbers and what is still
+  weak: `control/gfx/anaheim-neon2/README.md`, "Review and repair". Frames reshot: 50 at 1080p and 7 phone
+  (393x852, ratio 3) in `control/gfx/anaheim-neon2/final/`; sheets `compare/repair-*.jpg`.
+- Run on the repaired build (logs `control/gfx/anaheim-neon2/logs/repair-*.log`): tsc and build pass; node
+  `anaheim-neon2`, `anaheim-art`, `anaheim-depth` pass, `progress` 105 of 106 (known); browser `anaheim-neon`,
+  `anaheim-budget` (day 119.5 and 243.3 MB; night 119.7, 246.1, 122.8), `anaheim-overlap-budget` (120.3, 307.4),
+  `phone-budget` twice (102.0 and 119.3 MB, peaks 115.2 and 130.0), `anaheim-park`, `anaheim-park --staged` three
+  times, `transitions`, `anaheim-spectacle`: pass; `regression --only=render` 33 of 34 (known "blocky arms ... no
+  metal mesh"), `--only=phone` 40 of 40.
+- 1080p night, four core spots: Ultra 319 to 322 draw calls (START 307 to 314), 700k to 732k triangles (+7.5 to
+  +11.4 %); Retro 173 to 177 calls, 261k to 284k triangles (+7.0 to +7.9 %, inside the brief's 8 % now). Mirror 4
+  calls. All in headless software rendering; nothing measured on a phone.
+- Not done and said so: modelled facade depth, street life, day polish, a governor rung for the mirror.
+
+## Anaheim neon pass 2 · 2026-12-20 ~9:25 PM PT · `claude/anaheim-neon2-2026-12-20` (local, not pushed, not merged)
+
+Owner, on v80: "we need those neon buildings more HD and more GOATED ... every part of someone driving should feel
+like wtf is this that im witnessing live in 4k". Brief `owner-refs/briefs/anaheim-neon-pass2-2026-12-20.md`; frames,
+logs, numbers and what is still weak in `control/gfx/anaheim-neon2/README.md`. From `claude/pursuit-one` at a84ce29b6.
+
+- **Built:** 219 megatowers on the roofs of the map's own buildings and 24 sky bridges (instanced, shader-drawn
+  facades); a three-layer far megacity ring with a light dome; city haze, sky glow, bloom and grade that follow how
+  far into the district the car is (zero on the freeways); the sign atlas as a distance field (2048x2560 on desktop
+  High and Ultra, 1024x1280 elsewhere), 12 new invented names, video walls, tower blades, totems and pylons; a planar
+  mirror of the lights on the wet street (composer presets, 5 draw calls, first thing the governor drops; Retro gets
+  an analytic skyline reflection); analytic facade detail and interior-mapped rooms; one additive mesh for the set
+  pieces (Lincoln arches, swallow holograms, the Katella ribbon mile, the ballpark halo and beams, tower beams).
+  Looks only: no collider, route or driving change.
+- **Checked (headless Chromium, SwiftShader; no phone, no real GPU):** `tsc` and build pass. Node: `anaheim-neon2`
+  (new), `anaheim-art`, `anaheim-depth` pass. Browser, final build against the START build run the same night:
+  `anaheim-budget` Retro Low 119.3 MB (START 120.5), Ultra 243.0 (244.2); `--night` Ultra 245.4 (244.3), Retro Low
+  after Ultra and back 122.5 (123.6); `anaheim-overlap-budget` Retro Low 120.1 (121.2), Ultra peak 307.1 (308.3);
+  `phone-budget` 102.1 at the menu and 119.3 in Pursuit, both the same as START (a first run read 111.1 at the menu;
+  the rerun did not). `anaheim-park` pass; `--staged` failed once (least contrast 7.79 at the cantina against a floor
+  of 8) and passed on the rerun (16.3), as START does (16.0). `transitions` pass. `regression --only=render` 33 of
+  34 (the known "blocky arms ... no metal mesh"), `--only=phone` 40 of 40. `anaheim-neon` pass after one change to
+  the test (night streak strength 0.34 with the mirror on). 1080p Ultra: +9 draw calls, +7 to +11 % triangles, +10 MB
+  GPU (model). 1080p Retro: +3 to +4 calls, **+7.6 to +9.8 % triangles (the brief said 8 %)**, -1 MB. Whole-window
+  `stream()` 41.7 ms median against START 47.2 (best of three rounds; a first single-round run read 80.7 against 58.8
+  before the wall-tag loop stopped allocating). Lincoln at night, Ultra: mean chroma 53.2 against 20.1.
+- **`anaheim-spectacle` (new):** pass on its last run (four earlier runs failed while the build and the test were repaired: stream timing, then the motion check). Ultra at night on Lincoln: skyline, light mesh and mirror on (5 calls, 23,867 triangles, 640x360), the 2048x2560 field, no shader or page error; chroma 53.1 against START 20.1; whole-window `stream()` median 45.7 ms against START 41.3 (Retro 45.1). Reduced motion: the motion term is 0 (picture difference 1.13 against 1.17 without it: grain and jitter, so the picture proves nothing there). Retro: no mirror, no target, the 1024x1280 field. Freeway start: no district, glow 0, grade 0, bloom 0.30 and 0.45 as before.
+- **Not done:** phone frames, 4K crops, a motion burst, sunset frames (the machine was shared with two other
+  builders' browsers; a slot took up to 45 minutes). Reduced motion is checked by the district's motion term (0), not
+  by the picture. Cuts and weak points (day look, Retro scribbles from the far ribbon, thin swallows, flat facades up
+  close) are listed in the README.
+
 ## On-foot social pass · repair round · 2026-12-16 ~5:10 PM PT · `claude/onfoot-social-2026-12-16` (local, not pushed)
 
 One review, one repair round. Container restarts cut the repair agent off twice (~4:05 and ~4:57 PM PT); its work was

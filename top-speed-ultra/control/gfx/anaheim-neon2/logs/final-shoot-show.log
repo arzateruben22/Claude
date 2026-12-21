@@ -1,0 +1,29 @@
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+final-pieceA-night-ultra.jpg {"calls":318,"tris":714126,"gpu":636,"tex":365.3,"buf":17.9,"road":"East Lincoln Avenue","x":-7544,"z":-12969,"tiles":25} 40s
+final-pieceB-night-ultra.jpg {"calls":348,"tris":787066,"gpu":636,"tex":365.3,"buf":17.9,"road":"East Lincoln Avenue","x":-7603,"z":-12960,"tiles":25} 43s
+final-pieceC-night-ultra.jpg {"calls":320,"tris":697348,"gpu":634.7,"tex":365.3,"buf":16.6,"road":"South Harbor Boulevard","x":-7892,"z":-9560,"tiles":25} 42s
+final-pieceD-night-ultra.jpg {"calls":323,"tris":713989,"gpu":634.7,"tex":365.3,"buf":16.6,"road":"West Katella Avenue","x":-7500,"z":-9210,"tiles":25} 43s
+final-pieceE-night-ultra.jpg {"calls":318,"tris":717212,"gpu":635.8,"tex":365.3,"buf":17.7,"road":"East Katella Avenue","x":-5650,"z":-9209,"tiles":25} 42s
+final-pieceB-night-rain-ultra.jpg {"calls":318,"tris":718794,"gpu":635.5,"tex":365.3,"buf":17.4,"road":"East Lincoln Avenue","x":-7603,"z":-12960,"tiles":25} 43s
+final-pieceA-dusk-ultra.jpg {"calls":317,"tris":713276,"gpu":636.1,"tex":365.8,"buf":17.5,"road":"East Lincoln Avenue","x":-7544,"z":-12969,"tiles":25} 41s
+final-pieceE-day-ultra.jpg {"calls":310,"tris":692895,"gpu":636.3,"tex":365.8,"buf":17.8,"road":"East Katella Avenue","x":-5650,"z":-9209,"tiles":25} 37s
+final-lincoln-25-night-ultra.jpg {"calls":320,"tris":716740,"gpu":636,"tex":365.8,"buf":17.5,"road":"East Lincoln Avenue","x":-7702,"z":-12921,"tiles":25} 43s
+final-lincoln-50-night-ultra.jpg {"calls":351,"tris":767507,"gpu":636.4,"tex":365.8,"buf":17.9,"road":"East Lincoln Avenue","x":-7678,"z":-12928,"tiles":25} 40s
+final-lincoln-75-night-ultra.jpg {"calls":322,"tris":721171,"gpu":636.4,"tex":365.8,"buf":17.9,"road":"East Lincoln Avenue","x":-7653,"z":-12935,"tiles":25} 40s
+final-lincoln-100-night-ultra.jpg {"calls":319,"tris":708028,"gpu":636.4,"tex":365.8,"buf":17.9,"road":"East Lincoln Avenue","x":-7629,"z":-12941,"tiles":25} 40s
+final-lincoln-125-night-ultra.jpg {"calls":351,"tris":774669,"gpu":636.4,"tex":365.8,"buf":17.9,"road":"East Lincoln Avenue","x":-7605,"z":-12948,"tiles":25} 42s
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+final-pieceC-night-retro.jpg {"calls":174,"tris":266147,"gpu":191,"tex":92.5,"buf":12.4,"road":"South Harbor Boulevard","x":-7892,"z":-9560,"tiles":25} 10s
+final-pieceD-night-retro.jpg {"calls":177,"tris":275022,"gpu":191.9,"tex":92.5,"buf":13.3,"road":"West Katella Avenue","x":-7500,"z":-9210,"tiles":25} 9s

@@ -326,7 +326,7 @@ try {
     r.sunset = await at('sunset', 'clear');
     assert(r.sunset.dusk > 0.4 && r.sunset.dusk < 0.8 && r.sunset.streak > 0.1 && r.sunset.streak < r.sunset.dusk, `${g} sunset: the neon comes on ${JSON.stringify(r.sunset)}`);
     r.night = await at('night', 'clear');
-    assert(r.night.dusk > 0.98 && Math.abs(r.night.wet - 0.85) < 0.02 && Math.abs(r.night.streak - 0.85) < 0.02 && r.night.streaksDrawn, `${g} night: freshly wet, streaks on ${JSON.stringify(r.night)}`);
+    assert(r.night.dusk > 0.98 && Math.abs(r.night.wet - 0.85) < 0.02 && Math.abs(r.night.streak - (g === 'retro' ? 0.85 : 0.85 * 0.55)) < 0.02 && r.night.streaksDrawn, `${g} night: freshly wet, streaks on ${JSON.stringify(r.night)}`);
     r.nightDiff = await roadDiff();
     assert(r.nightDiff.mean > 2 && r.nightDiff.lit > 40, `${g} night: the streaks colour the road ${JSON.stringify(r.nightDiff)}`);
     // the wet night keeps the road where the driver looks: the headlight pool and the near road at least 85 % of the

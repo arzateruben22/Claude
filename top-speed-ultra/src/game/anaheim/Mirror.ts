@@ -26,22 +26,23 @@ export class Mirror {
   constructor() { this.cam.layers.set(MIRROR_LAYER); this.cam.matrixAutoUpdate = true; }
 
   /** bytes of the target as the memory model counts them (colour and depth) */
-  get bytes() { return this.target ? this.target.width * this.target.height * (8 + 4) : 0; }
+  get bytes() { return this.target ? Math.round(this.target.width * this.target.height * (8 * 4 / 3 + 4)) : 0; }
 
-  private fit(r:THREE.WebGLRenderer) {
+  private fit(r:THREE.WebGLRenderer, phone = false) {
     r.getDrawingBufferSize(this.size);
-    const k = Math.min(0.5, 1024 / Math.max(this.size.x, 1));
+    // (repair: a phone's 1179-wide buffer gets a 512-wide mirror, not 590: it is read blurred)
+    const k = Math.min(0.5, (phone ? 512 : 1024) / Math.max(this.size.x, 1));
     const w = Math.max(64, Math.round(this.size.x * k)), h = Math.max(64, Math.round(this.size.y * k));
     if (this.target && this.target.width === w && this.target.height === h) return;
     this.target?.dispose();
-    this.target = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: true, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+    this.target = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: true, stencilBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });   // (repair: the ground reads its blurred levels: a rough road's soft reflection for seven taps)
     this.target.texture.name = 'anaheim-mirror';
     this.tex.value = this.target.texture;
   }
 
   /** Draw the mirror for this frame's camera. `district` is the district group's world matrix (its ground is y = 0). */
-  render(r:THREE.WebGLRenderer, scene:THREE.Scene, camera:THREE.PerspectiveCamera, district:THREE.Matrix4) {
-    this.fit(r);
+  render(r:THREE.WebGLRenderer, scene:THREE.Scene, camera:THREE.PerspectiveCamera, district:THREE.Matrix4, phone = false) {
+    this.fit(r, phone);
     const n = this.n.setFromMatrixColumn(district, 1).normalize(), o = this.o.setFromMatrixPosition(district);
     this.plane.setFromNormalAndCoplanarPoint(n, o);
     const e = camera.matrixWorld.elements;

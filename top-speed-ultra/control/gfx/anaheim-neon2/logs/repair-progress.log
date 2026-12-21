@@ -1,0 +1,108 @@
+  PASS  60 s at 60 mph, steering: 1.0006 mi (1.0 expected)
+  PASS  30 mph counts nothing (0)
+  PASS  paused counts nothing (0)
+  PASS  the menu's attract drive (not driving) counts nothing
+  PASS  Auto-drive counts nothing
+  PASS  a held pedal on a straight stops counting after 30 s: 0.6667 mi in 300 s (a 300 s farm would be 6.67)
+  PASS  idle past 30 s pauses the count and a new input resumes it (0.223 -> 0.890 -> 1.113)
+  PASS  driving the wrong way counts nothing
+  PASS  the GT from the start, the Brio locked
+  PASS  Brio locked at 49.99 mi
+  PASS  Brio opens at 50
+  PASS  Corsa locked at 149.9
+  PASS  Corsa opens at 150
+  PASS  Vela E locked at 299.9
+  PASS  Vela E opens at 300
+  PASS  card text: "Unlocks at 150 mi · 87 / 150"
+  PASS  bar fraction 87/150
+  PASS  crossing 50 mi fires one unlock for the Brio (rossini-brio)
+  PASS  and not again
+  PASS  migration: starts at 0 miles, an owned Corsa is announced already
+  PASS  an owned Corsa gets no unlock moment when its miles come
+  PASS  earnedCars leaves out the starter GT (it keeps its slot): rossini-brio,rossini-corsa
+  PASS  unlocked by miles at 150.74: rossini-gt,rossini-brio,rossini-corsa
+  PASS  saved with a version and read back
+  PASS  a corrupt save starts clean
+  PASS  a partial save fills in the rest
+  PASS  Free Drive 1 / Easy 1 / Medium 1.25 / Extreme 1.5: 1.00 / 1.00 / 1.25 / 1.50
+  PASS  no Zero tier: free,easy,medium,extreme
+  PASS  Speed Survival densities map to free,easy,medium,extreme,extreme
+  PASS  Free Drive is always free, whatever its traffic: free,free,free,free,free
+  PASS  miles alone (and any Road Points) don't unlock it: 400.7 mi, 901 pts
+  PASS  a 3:59 chase is short
+  PASS  a long run below Heat 5 does not count
+  PASS  both goals unlock the Hypercar once
+  PASS  and only once
+  PASS  earnedCars lists the OC Hypercar
+  PASS  the chase alone does not unlock it
+  PASS  the chase first, then the miles: it unlocks on the mile
+  PASS  at 8 pm on Mar 31, 2027 it still unlocks
+  PASS  on Apr 1 the miles count but the free Hypercar does not unlock
+  PASS  widget: "312 / 400 mi · Heat 5 chase 3:10 / 4:00 to the OC Hypercar", 129 days left
+  PASS  the best chase is saved
+  PASS  10 active venue minutes pay 5.00 points (0.5 a minute plus the goal's)
+  PASS  140 mph earns no speed bonus (0)
+  PASS  180 mph: 18.01 cash for 3.002 mi (6/mi)
+  PASS  220 mph: 58.70 cash for 3.669 mi (6+10/mi)
+  PASS  TIER_CASH {"free":1,"easy":1,"medium":1,"extreme":1.5}
+  PASS  180 mph for 60 s pays 18.01 free / 18.01 easy / 18.01 medium / 27.02 extreme (x1.5)
+  PASS  a pedal held at 180 mph for 300 s with no input earns only the first 30 s (9.0 cash)
+  PASS  the hypercar's earnings cap (paid speed 100 mph) pays no speed bonus at 250 mph (0)
+  PASS  too little cash: "200 more cash needed", nothing taken
+  PASS  membership: 1,200 taken once
+  PASS  and not twice
+  PASS  Lot 57 asks nothing
+  PASS  a cash cosmetic costs 800
+  PASS  first visit: a stamp and rung 1
+  PASS  a second visit is not a second first-visit stamp
+  PASS  six spots found once each, an unknown one ignored
+  PASS  every spot but no hour yet: still First visit
+  PASS  sitting, ordering and talking are stamps
+  PASS  an idle or paused venue slice counts nothing
+  PASS  all spots + 1 h of active time: Regular, with its badge
+  PASS  a ladder event fired for Regular
+  PASS  no legend paint yet
+  PASS  five hours: Local legend, with the venue paint
+  PASS  an hour at Lot 57 without finding every spot is still First visit
+  PASS  then the spots make it Regular
+  PASS  a whole day at a venue pays 50.00 venue points (cap 50)
+  PASS  points added by the day: 50.0 (venue 50 plus any goal's)
+  PASS  Lot 57 pays no marketer cash (0 from goals only)
+  PASS  the next day the cap starts over
+  PASS  without a membership, Vega & Vinnie's pays no marketer cash (0.0)
+  PASS  5 active minutes as a member: 50 cash (10/min)
+  PASS  socialising pays more (70 vs 50) until the social window ends
+  PASS  the marketer's day caps at 400.0 cash
+  PASS  three goals: Drive 10 active miles | Spend 25 s above 150 mph | Sit down at a venue
+  PASS  driving 10 active miles finishes the drive goal (10.75 mi)
+  PASS  it paid 140 cash (wallet 140)
+  PASS  the first goal starts a 1-day streak
+  PASS  25 s above 150 mph finishes the speed goal
+  PASS  entering a venue finishes a visit goal (or the day's goal asks for another action)
+  PASS  all three done: the bonus is paid once
+  PASS  a goal never pays twice in a day
+  PASS  the next day: fresh goals, the streak waiting
+  PASS  day 2: streak 2 with a +40 bonus (160 cash incl. the goal)
+  PASS  a missed day: the free saver would cover it
+  PASS  the saver kept the streak: 3, saver used true
+  PASS  a second missed day in the same week resets it (same week true, streak 1)
+  PASS  weekly: Drive 100 active miles this week
+  PASS  the weekly challenge pays when done
+  PASS  a new week starts a new challenge
+  PASS  no break at 59:50, one at an hour (0 then 1)
+  PASS  copy: "You've been playing for an hour. Time for a break? Your progress is saved on this device."
+  PASS  goal and passport copy has no spending prompts, timers or chance words (27 strings checked)
+  PASS  the goals have no purchase hook
+  PASS  before midnight the same day, the same goal objects (roll() made nothing)
+  PASS  a tick past midnight rolled the day (2026-11-22 -> 2026-11-23), goals fresh
+  PASS  the new day's miles goal is the one that is fed (0.056 -> 0.334)
+  PASS  Monday starts a new weekly challenge (2026-11-16 -> 2026-11-23)
+  PASS  earned and chosen: the Hypercar is in the garage and selected
+  PASS  after a reload the earned Hypercar stays chosen (car oc-hyper)
+  PASS  it takes no garage slot (1 used with it, 1 without)
+  PASS  control: sync before the earned cars resets the car (why the order matters)
+  PASS  a home sells with a bought car in the garage (sold, 4800 cash)
+  PASS  a bought car's refusal doesn't say it opened by miles ("Cars stay in your garage for good: they are not sold back")
+  FAIL  Game.ts calls setEarnedCars before syncGarage(this.profile) in the constructor
+
+105 of 106 checks passed

@@ -359,7 +359,9 @@ export class Environment {
   private cityTint = new THREE.Color();
   private cityAmount = 0;
   cityGlow(colour: THREE.Color, amount: number) {
-    if (Math.abs(amount - this.cityAmount) < 0.004 && (amount > 0) === (this.cityAmount > 0)) return;
+    // (repair, 2026-12-21: steps of 0.02, not 0.004: the ramp into the district recomputes the sky at most 45 times,
+    // not every frame; the ends (0 and the full amount) are still reached exactly)
+    if (Math.abs(amount - this.cityAmount) < 0.02 && (amount > 0) === (this.cityAmount > 0) && !(amount >= 0.9 && this.cityAmount < 0.9)) return;
     this.cityAmount = amount; this.cityColour.copy(colour);
     this.apply();
   }

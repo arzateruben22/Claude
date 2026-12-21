@@ -51,6 +51,7 @@ const SETS = {
     .concat(['towers-lincoln:night:clear:ultra', 'towers-lincoln:night:clear:retro', 'towers-statecollege:night:clear:ultra', 'towers-statecollege:dusk:clear:ultra', 'vv:night:clear:ultra', 'diamond:night:clear:ultra', 'lincoln:night:clear:ultra:cockpit']),
   show: ['pieceA:night:clear:ultra', 'pieceB:night:clear:ultra', 'pieceC:night:clear:ultra', 'pieceD:night:clear:ultra', 'pieceE:night:clear:ultra', 'pieceC:night:clear:retro', 'pieceD:night:clear:retro',
     'pieceB:night:rain:ultra', 'pieceA:dusk:clear:ultra', 'pieceE:day:clear:ultra', 'lincoln+25:night:clear:ultra', 'lincoln+50:night:clear:ultra', 'lincoln+75:night:clear:ultra', 'lincoln+100:night:clear:ultra', 'lincoln+125:night:clear:ultra'],
+  startcore: ['harbor', 'ballpark', 'side', 'lincoln'].flatMap((s) => [`${s}:night:clear:ultra`, `${s}:night:rain:ultra`, `${s}:night:clear:retro`]).concat(['towers-statecollege:dusk:clear:ultra', 'towers-statecollege:night:clear:ultra', 'harbor:dusk:clear:ultra', 'harbor:day:clear:ultra']),
   quick: ['lincoln:night:clear:ultra', 'towers-lincoln:night:clear:ultra', 'lincoln:day:clear:ultra', 'lincoln:night:clear:retro'],
 };
 const set = arg('set');
@@ -121,7 +122,9 @@ async function shot(page, spot, time, weather, file, { cam = 'chase', live = fal
   await frames(page, live ? 20 : 4);
   const st = await page.evaluate(() => {
     const g = window.__game, m = window.__gpuMem.snap();
-    return { calls: g.perfCalls, tris: g.perfTris, gpu: m.total, tex: m.tex, buf: m.buf, road: g.path.label, x: Math.round(g.phys.x), z: Math.round(g.phys.z), tiles: g.city.active.size };
+    return { calls: g.perfCalls, tris: g.perfTris, gpu: m.total, tex: m.tex, buf: m.buf, road: g.path.label, x: Math.round(g.phys.x), z: Math.round(g.phys.z), tiles: g.city.active.size,
+      mirror: g.city.mirror?.on.value ?? null, mirrorSize: g.city.mirror?.target ? g.city.mirror.target.width + 'x' + g.city.mirror.target.height : null, mirrorCalls: g.city.mirror?.calls ?? 0,
+      atlas: g.city.neon?.atlas ? g.city.neon.atlas.image.width + 'x' + g.city.neon.atlas.image.height : null, dropped: g.city.neon?.dropped ?? null, gov: g.gov?.level ?? null, quality: g.settings.quality, style: g.settings.style };
   });
   await page.screenshot({ path: file, type: 'jpeg', quality: Q });
   for (let i = 1; i <= burst; i++) {   // motion: frames 0.5 s of game clock apart, the game left paused between

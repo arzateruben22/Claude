@@ -1,0 +1,163 @@
+{
+ "phone-lincoln-night-ultra.jpg": {
+  "calls": 310,
+  "tris": 706238,
+  "gpu": 312.7,
+  "tex": 227.8,
+  "buf": 17.7,
+  "road": "East Lincoln Avenue",
+  "x": -7715,
+  "z": -12917,
+  "tiles": 25,
+  "mirror": 1,
+  "mirrorSize": "295x639",
+  "mirrorCalls": 4,
+  "atlas": "1024x1280",
+  "dropped": {
+   "signs": 0,
+   "pools": 0,
+   "streaks": 0
+  },
+  "gov": 0,
+  "quality": "ultra",
+  "style": "standard"
+ },
+ "phone-plaza-night-ultra.jpg": {
+  "calls": 303,
+  "tris": 703537,
+  "gpu": 311.8,
+  "tex": 227.8,
+  "buf": 16.8,
+  "road": "South Harbor Boulevard",
+  "x": -7910,
+  "z": -9560,
+  "tiles": 25,
+  "mirror": 1,
+  "mirrorSize": "295x639",
+  "mirrorCalls": 4,
+  "atlas": "1024x1280",
+  "dropped": {
+   "signs": 0,
+   "pools": 0,
+   "streaks": 0
+  },
+  "gov": 0,
+  "quality": "ultra",
+  "style": "standard"
+ },
+ "phone-pieceD-night-ultra.jpg": {
+  "calls": 314,
+  "tris": 707652,
+  "gpu": 311.9,
+  "tex": 227.8,
+  "buf": 16.9,
+  "road": "West Katella Avenue",
+  "x": -7500,
+  "z": -9210,
+  "tiles": 25,
+  "mirror": 1,
+  "mirrorSize": "295x639",
+  "mirrorCalls": 4,
+  "atlas": "1024x1280",
+  "dropped": {
+   "signs": 0,
+   "pools": 0,
+   "streaks": 0
+  },
+  "gov": 0,
+  "quality": "ultra",
+  "style": "standard"
+ },
+ "phone-lincoln-night-retro.jpg": {
+  "calls": 169,
+  "tris": 263728,
+  "gpu": 120.3,
+  "tex": 84.1,
+  "buf": 13.9,
+  "road": "East Lincoln Avenue",
+  "x": -7715,
+  "z": -12917,
+  "tiles": 25,
+  "mirror": 0,
+  "mirrorSize": null,
+  "mirrorCalls": 0,
+  "atlas": "1024x1280",
+  "dropped": {
+   "signs": 0,
+   "pools": 0,
+   "streaks": 0
+  },
+  "gov": 0,
+  "quality": "low",
+  "style": "retro"
+ },
+ "phone-plaza-night-retro.jpg": {
+  "calls": 161,
+  "tris": 261390,
+  "gpu": 119.7,
+  "tex": 84.1,
+  "buf": 13.3,
+  "road": "South Harbor Boulevard",
+  "x": -7910,
+  "z": -9560,
+  "tiles": 25,
+  "mirror": 0,
+  "mirrorSize": null,
+  "mirrorCalls": 0,
+  "atlas": "1024x1280",
+  "dropped": {
+   "signs": 0,
+   "pools": 0,
+   "streaks": 0
+  },
+  "gov": 0,
+  "quality": "low",
+  "style": "retro"
+ },
+ "phone-pieceD-night-retro.jpg": {
+  "calls": 172,
+  "tris": 267757,
+  "gpu": 119.7,
+  "tex": 84.1,
+  "buf": 13.3,
+  "road": "West Katella Avenue",
+  "x": -7500,
+  "z": -9210,
+  "tiles": 25,
+  "mirror": 0,
+  "mirrorSize": null,
+  "mirrorCalls": 0,
+  "atlas": "1024x1280",
+  "dropped": {
+   "signs": 0,
+   "pools": 0,
+   "streaks": 0
+  },
+  "gov": 0,
+  "quality": "low",
+  "style": "retro"
+ },
+ "phone-lincoln-day-retro.jpg": {
+  "calls": 164,
+  "tris": 244378,
+  "gpu": 118.9,
+  "tex": 84.1,
+  "buf": 12.5,
+  "road": "East Lincoln Avenue",
+  "x": -7715,
+  "z": -12917,
+  "tiles": 25,
+  "mirror": 0,
+  "mirrorSize": null,
+  "mirrorCalls": 0,
+  "atlas": "1024x1280",
+  "dropped": {
+   "signs": 0,
+   "pools": 0,
+   "streaks": 0
+  },
+  "gov": 0,
+  "quality": "low",
+  "style": "retro"
+ }
+}

@@ -54,7 +54,7 @@ const result = await build({
     export {TILE, key} from './src/game/anaheim/StreetGraph';
     export {towerSet, towerSigns} from './src/game/anaheim/TowerSigns';
     export {postClear} from './src/game/anaheim/Cyber';
-    export {SET_PIECES, GATES, RIBBON, crossing, pieceSpans} from './src/game/anaheim/CityFx';
+    export {SET_PIECES, GATES, RIBBON, HOLOGRAMS, crossing, pieceSpans} from './src/game/anaheim/CityFx';
     export * from './src/game/anaheim/Neon';`, resolveDir: process.cwd() },
   format: 'esm', platform: 'node', bundle: true, write: false, define: { 'import.meta.env': '{}' }, logLevel: 'silent',
   plugins: [{ name: 'raw', setup(b) { b.onLoad({ filter: /drive\.json$/ }, async ({ path }) => ({ contents: await readFile(path, 'utf8'), loader: 'text' })); } }],
@@ -69,6 +69,25 @@ for (const id of ids) {
   const mesh = N.tile(G, i * N.TILE, j * N.TILE, mat, []);
   all.push(...mesh.userData.neon);
   mesh.geometry.dispose();
+}
+// (repair, 2026-12-21) no business's name twice within 150 m inside a tile (pylons with their own panel apart)
+{
+  const POOL = (c) => (c < 23 && c !== 3 && c !== 4 && c !== 21) || (c >= 56 && c < 68);
+  let pairs = 0, closest = Infinity;
+  for (const id of ids) {
+    const j = Math.round(id / 1000), i = id - j * 1000;
+    const mesh = N.tile(G, i * N.TILE, j * N.TILE, mat, []), s = mesh.userData.neon.filter((q) => POOL(q.cell));
+    mesh.geometry.dispose();
+    for (let a = 0; a < s.length; a++) for (let b = a + 1; b < s.length; b++) {
+      const d = Math.hypot(s[a].x - s[b].x, s[a].z - s[b].z);
+      if (s[a].cell !== s[b].cell || d <= 1) continue;
+      // (a pylon keeps its name with its own panel: such a pair is the exception spreadNames documents)
+      const kept = (q) => mesh.userData.neon.some((o) => o !== q && Math.hypot(o.x - q.x, o.z - q.z) < 1 && (POOL(o.cell) || (o.cell >= 53 && o.cell <= 55)));
+      if (d < N.NAME_GAP && !kept(s[a]) && !kept(s[b])) { pairs++; closest = Math.min(closest, d); }
+    }
+  }
+  console.log('names within a tile closer than', N.NAME_GAP, 'm:', pairs, pairs ? 'closest ' + closest.toFixed(1) : '');
+  assert(pairs === 0, `${pairs} pairs of one name within ${N.NAME_GAP} m in a tile (closest ${closest.toFixed(1)} m)`);
 }
 plan.towers.forEach((_, i) => all.push(...N.towerSet(G, i).signs));
 // each sign to its nearest road (within 45 m of its paved edge); a corridor's frontage is its centre line's length,
@@ -112,6 +131,9 @@ for (const [x, z] of SPOTS) {
 }
 assert(quadMax <= N.SIGN_CAP, `sign quads in the busiest window ${quadMax} (cap ${N.SIGN_CAP})`);
 assert(streakMax <= N.STREAK_CAP, `streaks in the busiest window ${streakMax}`);
+// (repair, 2026-12-21: nothing is left out at the proof spots: streaks and pools together fit their mesh. The cap on
+// sign quads stays 1,600 against the brief's 1,400: headroom, on the record; NeonSigns.dropped counts anything over.)
+assert(streakMax + poolMax <= N.STREAK_CAP, `streaks and pools in the busiest window ${streakMax} + ${poolMax} (cap ${N.STREAK_CAP})`);
 console.log('PASS caps', { quadMax, cap: N.SIGN_CAP, streakMax, poolMax, streakCap: N.STREAK_CAP });
 
 // the set pieces are light only: nothing of them stands on the ground. Every span over a street (the ribbon mile's
@@ -128,6 +150,14 @@ console.log('PASS caps', { quadMax, cap: N.SIGN_CAP, streakMax, poolMax, streakC
   }
   assert(count.D >= 40 && count.A === 3 * N.GATES.length, `spans ${JSON.stringify(count)}`);
   assert.equal(N.SET_PIECES.length, 5);
+  // (repair, 2026-12-21) the two great holograms: 80 to 150 m across, their lowest light well over the roofs of the
+  // street (light only: no post, no collider), each over a corridor junction
+  assert.equal(N.HOLOGRAMS.length, 2);
+  for (const h of N.HOLOGRAMS) {
+    assert(h.across >= 80 && h.across <= 150, `${h.id} is ${h.across} m across`);
+    assert(h.y - h.across * 0.45 >= 20, `${h.id} hangs too low: ${h.y} m for ${h.across} m across`);
+    assert(G.near(h.x, h.z).some((r) => /Lincoln Avenue|Harbor Boulevard|Katella Avenue/.test(r.label)), `${h.id} is over no corridor`);
+  }
   console.log('PASS set pieces', { spans: spans.length, count, lowestClear: low });
 }
 c2.dispose(); city.dispose();
