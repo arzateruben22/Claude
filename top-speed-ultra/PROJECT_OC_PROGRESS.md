@@ -16011,8 +16011,8 @@ Brief: `owner-refs/briefs/sunday-list-2026-12-20.md` items 2, 1 and 6.
     time. The bot holds Heat 5 for most of a 240 s run in some runs (180, 168, 235 s), not in every run.
 - **Pickups amplified (item 6).** On use: a screen flash in the item's colour, its own synthesized sting (three
   distinct), a 7° field-of-view kick and back, a buzz (`navigator.vibrate`; the iPhone's Capacitor Haptics plugin is not
-  installed, a Mac step), a ring on the key with the seconds left. Strength: Clear Path 45% (was 30%), Focus Time 0.65x
-  (was 0.7x), Locked In 1.35x grip (was 1.25x); durations unchanged. Reduced motion: no flash, no kick. No car's power
+  installed, a Mac step), a ring on the key with the seconds left. Strength: Clear Path 45% (was 35%), Focus Time 0.65x
+  (was 0.7x), Locked In 1.35x grip (was 1.3x); durations unchanged. Reduced motion: no flash, no kick. No car's power
   changes; nothing is sold.
 - **Checks (headless Chromium, swiftshader, a machine shared with two other builders):**
   - `npx tsc --noEmit` clean; `npm run build` ok (single-file 5589 KB js).
@@ -16025,3 +16025,58 @@ Brief: `owner-refs/briefs/sunday-list-2026-12-20.md` items 2, 1 and 6.
     `shoot.mjs`). The pickup frames catch the ring and seconds; the flash is gone by the frame.
 - Not done: every car at Heat 5 (three cars run); a real phone; Free Drive banner, pop-ups and the Tempesta case items
   of the Sunday list (not in this task).
+
+## 2026-12-21 ~1:40 AM PT · Sunday list: review and repair (local branch, not live)
+
+Review verdict: not ready to merge (two must-fix faults in the minimum speed, the branch no longer merged cleanly). One
+repair round. Branch `claude/sunday-list-2026-12-20` rebased onto `claude/pursuit-one` 669825dc8 (v83 physics: the line
+assist no longer follows the road). Conflicts kept both sides: `manualPlay`/`played('heat')` and the floor's `P.free`/
+`P.under` at a heat rise (Game.ts), a FOV constant beside `CAR_M` (Game.ts), and this log (both entries kept).
+
+- **Fixed: a freeway's end busted the player whatever they did.** The game slows the car there (FreewayReturn's loop
+  about 49 mph, `rejoin()` 56 mph or less, an off-ramp's end 27 mph). Now no floor within 450 m of a road end with
+  nothing after it, on a return loop or off the freeway (ramps, connectors), and for 10 s after (`FLOOR_END_M`,
+  `FLOOR_ROAD_END_S`; `rejoin()` gives the 10 s too). The reviewer's probe (traffic and units off, the car 700 m before
+  the end, autopilot at 140/165 mph), before: 8 of 8 "Busted (floor)" 12-16 s after placing. After: I-5 North, I-5
+  South, CA-91 East at Heat 4 and 5 and I-405 North at Heat 4: no bust in 40 s. I-405 North at Heat 5 busted 31 s
+  after placing, on I-405 South 11 s after the free time ended: the probe's autopilot held 129-146 mph there (it slows
+  for bends at 0.76 g), not the road end.
+- **Fixed: Heat 4 was the new wall.** Heat 4's grace 3 -> 5 s and its traffic 1.3x (`HEAT4_TRAFFIC`) from 15 s before
+  Heat 4. Bot (`tests/max-heat.mjs --only=run --heat=4 --secs=180`, Folata and Rossini GT, floor 125, cruise 145):
+  before (reviewer, 3 s, 1x): 10 runs, 8 busts (6 by the floor, 2 "both"). After: 4 runs, 2 busts (floor, 21.7 and
+  19.8 s: the same opening knot of seed 7 for both cars, the bot hanging back behind it at 85-105 mph), the other two
+  ran out the 180 s (158 and 160 s). Tried: grace 6 s, the same two busts (22.7, 20.7 s); traffic 1.45x, two busts
+  (one "both", one by a unit). Kept 5 s and 1.3x.
+- **Fixed: the grace restarted after one frame over the floor.** It counts back down at 2x over the floor
+  (`FLOOR_UNDER_DECAY`); the regression check covers dip 2.5 s / 0.2 s over / dip 2.5 s (meter 1.76).
+- **Fixed (should-fix):** rolling roadblock units keep their own pace (no Heat 4/5 traffic speed, Traffic.ts); the heat
+  rail's "Speed up: N+ mph" comes before "Block L2 ...m"; the Min tag turns red on the exact speed (`floorUnder`), not
+  the rounded one; the ad-continue snapshot is not taken while under the floor, and its fallback speed is at least the
+  floor; this log's old pickup values corrected (Clear Path was 35%, Locked In 1.3x, not 30% / 1.25x).
+- **Re-measured on the rebased build (v83 physics, the decay on):**
+  - Heat 2 (floor 75): Folata, Rossini GT 180 s each, 0 busts.
+  - Heat 3 (floor 100): Rossini GT 180 s, 0 busts; Folata 1 bust ("both", unit and floor) at 158.5 s.
+  - Heat 4: above.
+  - Heat 5 (240 s each, grace 8 s, traffic 1.6x): Folata 5 starts, 4 floor busts (21.9, 21.5, 120.5, 33.7 s);
+    Rossini GT 3 starts, 1 floor bust (21.5 s), 1 crash (big rig 4.9 s after a start), 213.6 s unfinished; OC
+    Hypercar 4 starts, 1 floor bust (188.9 s), 2 crashes (big rig 4.9 s, SUV 14.3 s). Before the rebase the builder
+    measured 11 runs, 6 floor busts, 2 crashes in 720 s (Rossini GT, Folata, Tempesta): the Folata is now the weakest.
+- **Founders' Road (240 s chase that reaches Heat 5, progress.ts):** a medium run reaches Heat 5 at 120 s, so it needs
+  Heat 4's 30 s and about 120 s at Heat 5. The bot held 120 s or more at Heat 5 in 3 of 12 starts (Folata 120.5,
+  Rossini GT 213.6, Hypercar 188.9). A good player can still do it; it is clearly harder than before the floor, and
+  hardest in the Folata. The owner should judge it.
+- **Owner decisions, flagged:** Heat 1's unit pace drops 60 -> 50 mph (the pace is now the floor); Heat 4 and 5
+  traffic drive faster (fewer passes and near misses a minute, so lower Heat 4/5 score and earnings; board runs are no
+  longer comparable with older ones); a fixed floor weighs most on the Folata (7.2 s from 100 to 150 mph); only 2-3
+  cars run per heat.
+- **Checks (headless Chromium, swiftshader):** `npx tsc --noEmit` clean; `npm run build` ok. regression
+  `--only=boot,pursuit,abilities,survival,modes,phone` 149/150: the one failure was the floor check's "back over"
+  assertion (the grace now counts down, the test expected 0) and, after that fix, its Heat 3 traffic sample (taken 1 s
+  late, inside Heat 4's lead); both test-only; `--only=pursuit --check=minimum speed` then 4/4. `tests/transitions.mjs`
+  PASS.
+- **Not done (left open):** brief item 6's in-effect visuals (Focus Time's tint, Clear Path's visible move-aside,
+  Locked In's tyre glow); `tests/anaheim-park.mjs` (item 1's proof) not run; every car at every heat; a real phone; the
+  iPhone haptics plugin (Mac).
+- **Machine rule:** the literal `ps -eo args | grep -c '[n]ode tests/'` read 2-3 the whole time with no other test
+  running (it counts bash wrappers whose command lines contain the text). As the reviewer did, I ran when the processes
+  whose args start with `node tests/` were under 2, one browser of mine at a time.

@@ -2024,7 +2024,7 @@ await group('pursuit', async (use) => {
       const ramp = g.net.paths.find((q) => !q.main && q.len > 400);
       set(4, 50); g.placeCar(ramp, 50, 0, 50 / MPH); out.ramp = { ...run(2, 50) };
       // Heat 3 before Heat 4's lead: the traffic as it was
-      set(3, 105, 90 - out.lead - 1); out.h3 = { ...run(1, 105), scale: g.traffic.heatPace };
+      set(3, 105, 90 - out.lead - 3); out.h3 = { ...run(1, 105), scale: g.traffic.heatPace };
       // Heat 5: the floor 150, its grace, the traffic at HEAT5_TRAFFIC of its pace; Heat 4: HEAT4_TRAFFIC until 15 s before Heat 5
       set(4, 130); out.h4 = { ...run(1, 130), scale: g.traffic.heatPace };
       set(4, 130, 120 - out.lead + 1); out.h4late = { ...run(1, 130), scale: g.traffic.heatPace };
@@ -2039,7 +2039,8 @@ await group('pursuit', async (use) => {
     expect(r.inGrace.bust === 0 && r.inGrace.grace > 0 && r.inGrace.grace <= 0.6, `in the grace: ${JSON.stringify(r.inGrace)}`);
     expect(r.inGraceDom.shown && /Min\s*100/i.test(r.inGraceDom.text) && r.inGraceDom.under && /100\+ mph/.test(r.inGraceDom.rail) && /Too slow/.test(r.inGraceDom.bustT), `the HUD in the grace: ${JSON.stringify(r.inGraceDom)}`);
     expect(r.past.bust > 1 && r.past.bust < 3 && !r.past.over, `past the grace: ${JSON.stringify(r.past)}`);
-    expect(r.back.bust < r.back.from - 1 && r.back.under === 0 && !r.back.over, `back over: ${JSON.stringify(r.back)}`);
+    // (the grace counts back down at FLOOR_UNDER_DECAY: 5 s under, 1.5 s over leaves 2 s)
+    expect(r.back.bust < r.back.from - 1 && r.back.under <= 2.05 && r.back.grace === -1 && !r.back.over, `back over: ${JSON.stringify(r.back)}`);
     expect(r.end.over && r.end.bust >= 3, `held under: ${JSON.stringify(r.end)}`);
     expect(r.start.bust === 0 && !r.start.over && r.start.off, `the start: ${JSON.stringify(r.start)}`);
     expect(r.crash.bust === 0 && r.crash.off, `after a crash: ${JSON.stringify(r.crash)}`);

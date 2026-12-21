@@ -21,10 +21,13 @@ model: routine work to `opus`, hard reasoning to `fable`.
   after the neon, the Tempesta after the owner's choice and the cases merge, Fable from ~2 PM PT (its limit resets).
 - **Built 2026-12-20/21 (local branch `claude/sunday-list-2026-12-20`, worktree `.claude/worktrees/sunday-opus`, not
   pushed or merged):** the sound mix (item 2), the Pursuit minimum speed (item 1: floors 50/75/100/125/150, grace
-  3/3/3/3/8 s, Heat 5 traffic 1.6x from 15 s before), pickups amplified (item 6). Results and the Heat 5 bot's before and
-  after: `PROJECT_OC_PROGRESS.md` (2026-12-21 ~12:05 AM PT). Left: merge into `claude/pursuit-one` and go live; the owner
-  to judge Heat 5 (the bot's mean run 90 → 65 s with the floor); every car at Heat 5; the iPhone haptics plugin (Mac);
-  the engine's throttle-load softening; the banner, pop-ups and the Tempesta items.
+  3/3/3/5/8 s, Heat 4 traffic 1.3x and Heat 5 1.6x from 15 s before each, no floor near a road's end), pickups
+  amplified (item 6). Reviewed and repaired 2026-12-21 ~1:40 AM PT (rebased on `claude/pursuit-one` 669825dc8; road-end
+  busts fixed, Heat 4 retuned, Heats 2-5 re-measured): `PROJECT_OC_PROGRESS.md` (2026-12-21 ~12:05 AM and ~1:40 AM PT).
+  Left: merge into `claude/pursuit-one` and go live; the owner to judge Heat 5 and Founders' Road's 240 s chase (the bot
+  held 120 s at Heat 5 in 3 of 12 starts; the Folata is the weakest), Heat 1's unit pace 60 -> 50 mph, and lower Heat
+  4/5 scores with faster traffic; every car at every heat; item 6's in-effect visuals; anaheim-park; the iPhone haptics
+  plugin (Mac); the engine's throttle-load softening; the banner, pop-ups and the Tempesta items.
 
 ## Resumed Sun 2026-12-20 ~2:07 PM PT (owner: "FABLE 5.2 OVERDRIVE OUR TASKS!!!") · was: everything paused 2026-12-16 ~8:36 PM PT
 
