@@ -15982,3 +15982,19 @@ frames" above and in HANDOFF) into `claude/pursuit-one` (2cd07d311). Two conflic
   test fix, c83d25132); `codex/drive-lots` has new work (8129c63ea: staged venue shaders, Park at walking speed) that
   conflicts with our own hand-off fixes in nine files. Not merged yet.
 - Main link 1797839158-5143 (seq 83); V&V direct 1797839161-d051 (seq 35). Headless only.
+
+## 2026-12-21 ~1:58 AM PT · v85 live: neon Anaheim pass 2 finished (reviewed, one repair), on top of v84
+
+Merged `claude/anaheim-neon2-2026-12-20` (head 8a5c3d6c2; the builder's entry and `control/gfx/anaheim-neon2/README.md` hold the
+review, the repair and the remaining weaknesses) into `claude/pursuit-one` (669825dc8).
+
+- Checks on the merged build: tsc clean; build ok (14.89 MB) plus both walking pages; regression boot,venues 47/47; transitions PASS;
+  anaheim-neon PASS; phone-budget exit 0 (102.1 MB menu, peak 130 MB in Pursuit); vv-title all passed.
+  anaheim-park: both venues PASS in place, then exit 1 on the raw display gap (1499.9, 383.3, 1449.9, 333.3 ms), the known
+  software-renderer failure. Headless only.
+- I looked at final-plaza-night-ultra.jpg and final-lincoln-night-ultra.jpg: better than the early version (holograms, thicker
+  arches, tower windows in runs), not at the owner's reference. Open: modelled street-level detail, street life, mirror at
+  half resolution, day look, low-poly trees.
+- Still open from v84: the three phone checks (cluster redraw, two Go to). The neon builder's own phone run on its branch was
+  40/40, so neon is not the cause; an Opus run is on it.
+- Main link 1797847071-6d6c (seq 84); V&V direct 1797847074-62cf (seq 36).
