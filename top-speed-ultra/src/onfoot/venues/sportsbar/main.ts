@@ -9,7 +9,7 @@
 // Its choices (the parked cars' quality and count, your avatar's level of detail, the trees, the shadows) are the
 // bar's own, as the plan states them. Test hooks: window.__onfoot (see the bottom of this file).
 import { offerCrew } from '../../../ultra/crew';
-import { compileVenue, lotBuffer, warmLot } from '../../engine/lot-warmup';
+import { compileVenue, lotBuffer, uploadAhead, warmLot } from '../../engine/lot-warmup';
 import { compactVenueAO, releaseVenueComposer, shareFirstBloom } from '../../engine/venue-targets';
 import { lotVisitors } from '../../engine/lot-visitors';
 import { driverDoor } from '../../engine/lot-arrival';
@@ -1066,6 +1066,7 @@ async function main() {
     if (av[0] !== shownAct[0] || av[1] !== shownAct[1]) { shownAct[0] = av[0]; shownAct[1] = av[1]; hud.setActions(av[0], av[1]); }
     hud.tick(dt);
     if (frames) barLook.bakeStep();
+    else if (embed?.crossing) uploadAhead(renderer, scene, camera);   // (the first frame after Get out: its maps before its draws, lot-warmup.ts)
     render();
     // The guard used to read pixels back at once, which waits for the GPU to finish the frame. On the first walking frame that
     // frame holds every first draw and pipeline compile: 13 s of main thread at Ultra on the suite's software GPU

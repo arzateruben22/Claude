@@ -34,6 +34,7 @@ import type { BarMats } from './mats';
 import { makeRelief, disposeRelief, makeSisal, type BarRelief } from './surfaces';
 import { Toon, RetroPass } from '../../engine/retro';
 import { releaseStreakTex, type StreamLook } from '../../engine/streets';
+import { uploadAhead } from '../../engine/lot-warmup';
 import { UNIT, POOL_TABLES } from './layout';
 
 /** Lot 57's toon materials, honouring the bar's `retroSkip` (a LOD 0 body's hair cap and hair cards, whose hooks don't
@@ -640,6 +641,7 @@ export class BarLook {
     cam.position.copy(at); cam.updateMatrixWorld();
     if (cam.coordinateSystem !== r.coordinateSystem) { cam.coordinateSystem = r.coordinateSystem; cam.updateCoordinateSystem(); }
     rt.texture.generateMipmaps = mips && face === 5;
+    if (this.staging) uploadAhead(r, this.scene, cam.children[face] as THREE.PerspectiveCamera);   // (a staged face: its maps before its draws, lot-warmup.ts)
     r.setRenderTarget(rt, face, cam.activeMipmapLevel);
     r.render(this.scene, cam.children[face] as THREE.PerspectiveCamera);
     rt.texture.generateMipmaps = mips;

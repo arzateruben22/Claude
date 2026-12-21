@@ -8,7 +8,7 @@
 // regulars and Leave (lot57/doings.ts, lot57/npcs.ts). P1c fills it: forty people (guests in talking groups, standing
 // and seated, who arrive and leave with the simulated crowd curve; staff; walkers on the sidewalks), drawn inside the
 // phone and desktop budgets (lot57/crowdview.ts). Test hooks: window.__onfoot (see the bottom of this file).
-import { compileVenue, lotBuffer, warmLot } from './engine/lot-warmup';
+import { compileVenue, lotBuffer, uploadAhead, warmLot } from './engine/lot-warmup';
 import { lotVisitors } from './engine/lot-visitors';
 import { outfitName } from './engine/guest-visits';
 import { driverDoor } from './engine/lot-arrival';
@@ -869,6 +869,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     const av = available();
     if (av[0] !== shownAct[0] || av[1] !== shownAct[1]) { shownAct[0] = av[0]; shownAct[1] = av[1]; hud.setActions(av[0], av[1]); }
     hud.tick(dt);
+    if (!frames && embed?.crossing) uploadAhead(renderer, scene, camera);   // (the first frame after Get out: its maps before its draws, lot-warmup.ts)
     render();
     frameMs = performance.now() - tf;
     if (!frames && renderer.getContext().isContextLost()) return;
