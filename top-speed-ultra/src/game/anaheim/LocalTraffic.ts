@@ -20,6 +20,12 @@ class PatrolTurn extends Path {
   }
 }
 
+export interface Choice { path:Path; street:Link; lane:number; begin:number; end:number; angle:number }
+/** what Cops & Robbers' computer Robber runs from (LocalTraffic.flee): the player's position, the arena and the cash
+ * drop; `straight` junctions left on which it takes the straight way (the mercy rule). Mutated in place each tick. */
+export interface FleeFrom { x:number; z:number; ring:{x:number; z:number; r:number}; drop:{x:number; z:number}|null; straight:number }
+const endOf = (p:Path) => { const i=p.n-1; return {x:p.xs[i], z:p.zs[i]}; };
+
 interface Driver {
   street: Link;
   phaseHeading?: number;
@@ -53,7 +59,8 @@ export class LocalTraffic {
     this.drives=new Driveways(graph,(car,road)=>this.plan(car,road));
   }
 
-  private turnsFrom(path:Path, street:Link) {
+  /** the legal ways on from the end of `path` (no venue roads, no U-turn through opposing traffic), straightest first */
+  turnsFrom(path:Path, street:Link):Choice[] {
     const node = path.id % 2 === 0 ? street.from : street.to;
     const h = path.heading(path.len);
     const choices = [];
@@ -104,8 +111,45 @@ export class LocalTraffic {
       driver.turn=next;
       return;
     }
-    driver.turn = c.cop ? this.intercept(c.path,choices)
+    const choose = this.choosers.get(c);
+    driver.turn = choose ? choose(choices) ?? choices[0] : c.cop ? this.intercept(c.path,choices)
       : choices.length > 1 && this.random() < 0.35 ? choices[1] : choices[0];
+  }
+
+  // Cops & Robbers (copsRobbers.ts, TagBot.ts). A car whose junctions are chosen by a rule of its own, and the one car
+  // that drives into the player rather than queueing behind (the computer Cop must be able to touch your bumper).
+  private readonly choosers = new WeakMap<TrafficCar,(choices:Choice[])=>Choice|undefined>();
+  chaser?: TrafficCar;
+  /** a round over: no chase target, no chaser (the seeding's free-roam rules come back) */
+  release() { this.target = undefined; this.chaser = undefined; }
+  /** choose `c`'s turns with `fn` (null: back to the ordinary rule); replans the next junction unless committed */
+  steerBy(c:TrafficCar, fn:((choices:Choice[])=>Choice|undefined)|null) {
+    if (fn) this.choosers.set(c,fn); else this.choosers.delete(c);
+    const driver=this.drivers.get(c);
+    if (!driver || (!driver.crossing && c.path.len-c.s > 8)) this.plan(c,driver?.street ?? this.graph.links[Math.floor((-c.path.id-1)/2)]);
+  }
+  /** the computer Robber: at each junction the way that ends furthest from `from` two links on, inside the arena, with
+   * a small pull to the cash drop and some noise (so it is not predictable); straight while `from.straight` > 0 */
+  flee(c:TrafficCar, from:FleeFrom) { this.steerBy(c, (choices) => this.fleeChoice(choices,from)); }
+  fleeChoice(choices:Choice[], from:FleeFrom, noise=this.random) {
+    if (!choices.length) return undefined;
+    if (from.straight > 0 && Math.abs(choices[0].angle) < 0.35) { from.straight--; return choices[0]; }
+    const {ring} = from;
+    const value = (p:Path) => {
+      const e=endOf(p), d=Math.hypot(e.x-from.x,e.z-from.z);
+      return d - (Math.hypot(e.x-ring.x,e.z-ring.z) > ring.r ? 600 : 0);
+    };
+    let best = choices[0], top = -Infinity;
+    for (const q of choices) {
+      let ahead = -Infinity;
+      for (const n of this.turnsFrom(q.path,q.street)) ahead = Math.max(ahead, value(n.path));
+      if (ahead === -Infinity) ahead = value(q.path) - 150;          // a dead end: only its turnaround back
+      const e=endOf(q.path);
+      const score = 0.5*value(q.path) + 0.5*ahead
+        - (from.drop ? 0.2*Math.hypot(e.x-from.drop.x,e.z-from.drop.z) : 0) + 40*noise();
+      if (score > top) { top = score; best = q; }
+    }
+    return best;
   }
 
   pursue(c:TrafficCar, target:Path) {
@@ -263,7 +307,7 @@ export class LocalTraffic {
         }
         for (let j=-1;j<cars.length;j++) {
           const o = cars[j];
-          if (o === c) continue;
+          if (o === c || (!o && c === this.chaser)) continue;
           const dx = (o ? o.x : x)-c.x, dz = (o ? o.z : z)-c.z;
           const gap = sn*dx + cs*dz - (bus || o?.cls===SHUTTLE ? 7.5 : 6);
           if (gap < -4 || gap > (c.cop ? 65 : 27) || Math.abs(cs*dx-sn*dz)>2) continue;

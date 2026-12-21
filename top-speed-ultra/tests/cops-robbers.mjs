@@ -1,0 +1,193 @@
+// node --experimental-strip-types --no-warnings --test tests/cops-robbers.mjs
+// Cops & Robbers' rules (src/game/copsRobbers.ts) and the computer Robber's choices on the real Anaheim street graph
+// (LocalTraffic.flee), without a browser. Brief: owner-refs/briefs/cops-and-robbers-2026-12-21.md, "Tests required".
+import { build } from 'esbuild';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const { outputFiles } = await build({
+  stdin: { contents: "export * from './src/game/copsRobbers'; export { StreetGraph } from './src/game/anaheim/StreetGraph'; export { LocalTraffic } from './src/game/anaheim/LocalTraffic'; export { TagBot, walk, BOT } from './src/game/anaheim/TagBot'; export { CITY_STARTS } from './src/game/settings'; export { LOT_START } from './src/onfoot/lot57/coords'; export { isVenueRoad, LOT57_ROAD, BAR_ROAD } from './src/game/venue-names'; export { rng } from './src/game/util'", loader: 'ts', resolveDir: process.cwd() },
+  define: { 'import.meta.env': '{}' }, format: 'esm', platform: 'node', bundle: true, write: false,
+  plugins: [{ name: 'raw', setup(b) { b.onLoad({ filter: /drive\.json$/ }, async ({ path }) => ({ contents: await readFile(path, 'utf8'), loader: 'text' })); } }],
+});
+const M = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].text).toString('base64'));
+const { TagRules, TAG, handsOver, money, clock, StreetGraph, LocalTraffic, CITY_STARTS, LOT_START, isVenueRoad, LOT57_ROAD, BAR_ROAD, rng } = M;
+
+const DT = 1 / 120;
+const ring = { x: 0, z: 0, r: 500 };
+const actor = (x, z = 0, v = 10, extra = {}) => ({ x, z, y: 0, v, venue: false, ...extra });
+const run = (r, seconds, a, b) => { const ev = []; for (let t = 0; t < seconds - 1e-9; t += DT) ev.push(...r.step(DT, [typeof a === 'function' ? a(r) : a, typeof b === 'function' ? b(r) : b])); return ev; };
+const near = (a, b, e = 0.05) => Math.abs(a - b) <= e;
+
+test('cash: $10 a second while moving, nothing standing still or for the Cop', () => {
+  const r = new TagRules(0, ring);
+  run(r, 10, actor(0, 0, 10), actor(200, 0, 10));
+  assert.ok(near(r.cash[0], 100), `robber ${r.cash[0]}`);
+  assert.equal(r.cash[1], 0);
+  const still = new TagRules(0, ring);
+  run(still, 5, actor(0, 0, 1), actor(200));
+  assert.equal(still.cash[0], 0, 'under 5 mph banks nothing');
+});
+
+test('HOT (Cop within 25 m) doubles, the last 15 s double, and they stack to x4', () => {
+  const r = new TagRules(0, ring);
+  run(r, 10, actor(0), actor(20));     // HOT, not last
+  assert.ok(near(r.cash[0], 200), `hot ${r.cash[0]}`);
+  assert.equal(r.hot, true);
+  const l = new TagRules(0, ring);
+  const ev = run(l, 75, actor(0), actor(300));    // 75 s plain: 750
+  ev.push(...run(l, 5, actor(0), actor(300)));   // last 15: x2
+  assert.ok(ev.some((e) => e.kind === 'last'), 'the last-15 event');
+  assert.ok(near(l.cash[0], 750 + 100, 0.2), `last ${l.cash[0]}`);
+  run(l, 5, actor(0), actor(20));       // last + HOT: x4
+  assert.ok(near(l.cash[0], 850 + 200, 0.4), `x4 ${l.cash[0]}`);
+  assert.equal(l.rate(true, true), 40);
+});
+
+test('a touch at 5 m moves the bag (+$100), not at 6 m; nor across a 3 m height difference', () => {
+  const r = new TagRules(0, ring);
+  let ev = r.step(DT, [actor(0), actor(6)]);
+  assert.equal(r.holder, 0, 'no tag at 6 m');
+  ev = r.step(DT, [actor(0), actor(5)]);
+  assert.deepEqual(ev.find((e) => e.kind === 'tag'), { kind: 'tag', by: 1 });
+  assert.equal(r.holder, 1); assert.equal(r.cash[1], 100); assert.equal(r.swaps, 1);
+  const deck = new TagRules(0, ring);
+  deck.step(DT, [actor(0), actor(2, 0, 10, { y: 3.5 })]);
+  assert.equal(deck.holder, 0, 'a car on the deck above is no touch');
+});
+
+test('3 s grace: no tag-back for 3 s after a swap', () => {
+  const r = new TagRules(0, ring);
+  r.step(DT, [actor(0), actor(4)]);
+  assert.equal(r.holder, 1);
+  run(r, 2.9, actor(0), actor(4));
+  assert.equal(r.holder, 1, 'tag-back inside the grace');
+  run(r, 0.2, actor(0), actor(4));
+  assert.equal(r.holder, 0, 'tag-back after the grace');
+  assert.equal(r.swaps, 2); assert.ok(r.cash[0] >= 100 && r.cash[0] < 105, `${r.cash[0]}`);   // +$100, then 0.1 s HOT as Robber
+});
+
+test('bounds: 3 s outside the ring hands the bag over without the $100', () => {
+  const r = new TagRules(0, ring);
+  run(r, 2.9, actor(520), actor(0));
+  assert.equal(r.holder, 0);
+  const ev = run(r, 0.2, actor(520), actor(0));
+  assert.deepEqual(ev.find((e) => e.kind === 'handover'), { kind: 'handover', to: 1, why: 'ring' });
+  assert.equal(r.holder, 1); assert.ok(r.cash[1] < 5, 'no tag bonus');   // (a tenth of a second banked as the new Robber)
+});
+
+test('the lot rule: 3 s on Vega & Vinnie\'s aisle hands over; Diamond Boulevard\'s lot does not (the stash, step 7)', () => {
+  assert.equal(handsOver(BAR_ROAD), true);
+  assert.equal(handsOver(LOT57_ROAD), false);
+  assert.equal(handsOver('State College Boulevard'), false);
+  const r = new TagRules(0, ring);
+  const ev = run(r, 3.05, actor(0, 0, 10, { venue: handsOver(BAR_ROAD) }), actor(300));
+  assert.ok(ev.some((e) => e.kind === 'handover' && e.why === 'lot'), JSON.stringify(ev));
+  const d = new TagRules(0, ring);
+  run(d, 10, actor(0, 0, 10, { venue: handsOver(LOT57_ROAD) }), actor(300));
+  assert.equal(d.holder, 0, 'Diamond Boulevard keeps the bag');
+});
+
+test('the cash drop: +$150 to the Robber driving through it; the Cop cannot take it', () => {
+  const r = new TagRules(0, ring);
+  r.drop = { x: 100, z: 0 };
+  run(r, 1, actor(0), actor(100));   // the Cop sits on the drop
+  assert.ok(r.drop, 'the Cop took the drop');
+  const ev = r.step(DT, [actor(97), actor(300)]);
+  assert.deepEqual(ev.find((e) => e.kind === 'drop'), { kind: 'drop', by: 0 });
+  assert.equal(r.drop, null);
+  assert.ok(near(r.cash[0], 10 + 150, 0.2), `${r.cash[0]}`);
+});
+
+test('ends at exactly 90 s with +$50 to the holder; nothing after', () => {
+  const r = new TagRules(0, ring);
+  let end = null, at = -1;
+  for (let i = 0; i < 120 * 100 && !end; i++) { const ev = r.step(DT, [actor(0), actor(300)]); end = ev.find((e) => e.kind === 'end'); at = r.t; }
+  assert.ok(end, 'no end');
+  assert.ok(near(at, 90, 1e-6), `ended at ${at}`);
+  assert.ok(near(r.cash[0], 750 + 300 + 50, 0.5), `cash ${r.cash[0]}`);   // 75 s x1 + 15 s x2 + 50
+  assert.equal(end.winner, 0);
+  const before = r.cash[0];
+  assert.deepEqual(r.step(DT, [actor(0), actor(300)]), []);
+  assert.equal(r.cash[0], before);
+});
+
+test('a tie goes to the bag holder', () => {
+  const r = new TagRules(1, ring);
+  r.cash = [500, 450];
+  r.t = TAG.ROUND - DT / 2;
+  const ev = r.step(DT, [actor(0, 0, 0), actor(300, 0, 0)]);   // standing still: only the +$50
+  assert.deepEqual(r.cash, [500, 500]);
+  assert.equal(ev.find((e) => e.kind === 'end').winner, 1);
+});
+
+test('the same results with the actors swapped (one rule for both)', () => {
+  const script = (t) => [actor(Math.min(200, t * 12), 0, 12), actor(Math.max(0, 260 - t * 20), 3, 20)];
+  const a = new TagRules(0, ring), b = new TagRules(1, ring);
+  const ea = [], eb = [];
+  for (let i = 0; i < 120 * 95; i++) {
+    const [p, q] = script(a.t);
+    ea.push(...a.step(DT, [p, q])); eb.push(...b.step(DT, [q, p]));
+  }
+  assert.ok(near(a.cash[0], b.cash[1], 1e-6) && near(a.cash[1], b.cash[0], 1e-6), `${a.cash} vs ${b.cash}`);
+  assert.equal(a.swaps, b.swaps); assert.ok(a.swaps >= 1);
+  assert.equal(a.winner, 1 - b.winner);
+  assert.deepEqual(ea.map((e) => e.kind), eb.map((e) => e.kind));
+});
+
+test('formats: money and clock', () => {
+  assert.equal(money(2340), '$2,340');
+  assert.equal(clock(90), '1:30'); assert.equal(clock(72.2), '1:13'); assert.equal(clock(0), '0:00');
+  assert.equal(TAG.CREDITS_WIN, 40); assert.equal(TAG.CREDITS_LOSS, 20);
+});
+
+// ------------------------------------------------------------------------------------------------ flee, real graph
+const graph = new StreetGraph();
+const local = new LocalTraffic(graph);
+const pt = CITY_STARTS.find((s) => s.label === 'Anaheim: Platinum Triangle');
+const arena = { x: (pt.x + LOT_START.x) / 2, z: (pt.z + LOT_START.z) / 2, r: TAG.RING };
+const endOf = (p) => ({ x: p.xs[p.n - 1], z: p.zs[p.n - 1] });
+
+test('the arena holds the Platinum Triangle start and the Diamond Boulevard lot', () => {
+  assert.ok(Math.hypot(pt.x - arena.x, pt.z - arena.z) < arena.r - 80);
+  assert.ok(Math.hypot(LOT_START.x - arena.x, LOT_START.z - arena.z) < arena.r - 80);
+});
+
+test('flee on the real graph: 200 poses, never a venue road, in the arena when it can be, distance grows in 80 %+', () => {
+  const R = rng(2112);
+  const roads = graph.links.filter((l) => !isVenueRoad(l.label) && !l.departure && l.path().len > 40 &&
+    Math.hypot(l.path().xs[0] - arena.x, l.path().zs[0] - arena.z) < arena.r);
+  let poses = 0, grew = 0, inside = 0, couldStay = 0;
+  for (let k = 0; k < 2000 && poses < 200; k++) {
+    const road = roads[Math.floor(R() * roads.length)];
+    const p = road.path(road.twoWay && R() > 0.5);
+    const choices = local.turnsFrom(p, road);
+    if (!choices.length) continue;
+    // the player 30-80 m behind the bot on its road
+    const back = 30 + 50 * R(), at = p.at(Math.max(0, p.len - back), 0), e0 = endOf(p);
+    const from = { x: at.x, z: at.z, ring: arena, drop: null, straight: 0 };
+    const q = local.fleeChoice(choices, from, R);
+    poses++;
+    assert.ok(!isVenueRoad(q.street.label), `chose ${q.street.label}`);
+    const e = endOf(q.path);
+    if (choices.some((c) => { const x = endOf(c.path); return Math.hypot(x.x - arena.x, x.z - arena.z) <= arena.r; })) {
+      couldStay++;
+      if (Math.hypot(e.x - arena.x, e.z - arena.z) <= arena.r) inside++;
+    }
+    if (Math.hypot(e.x - from.x, e.z - from.z) > Math.hypot(e0.x - from.x, e0.z - from.z)) grew++;
+  }
+  assert.equal(poses, 200);
+  assert.equal(inside, couldStay, `left the arena ${couldStay - inside} times of ${couldStay}`);
+  assert.ok(grew >= 160, `distance grew in ${grew} of 200`);
+  console.log(`  flee: 200 poses, ${grew} grew (${(grew / 2).toFixed(0)} %), in the arena ${inside}/${couldStay}`);
+});
+
+test('mercy: the straight way at the next two junctions', () => {
+  const road = graph.links.find((l) => !isVenueRoad(l.label) && local.turnsFrom(l.path(), l).length >= 2 && Math.abs(local.turnsFrom(l.path(), l)[0].angle) < 0.35);
+  const choices = local.turnsFrom(road.path(), road);
+  const from = { x: 0, z: 0, ring: arena, drop: null, straight: 2 };
+  assert.equal(local.fleeChoice(choices, from, () => 0.99), choices[0]);
+  assert.equal(local.fleeChoice(choices, from, () => 0.99), choices[0]);
+  assert.equal(from.straight, 0);
+});
