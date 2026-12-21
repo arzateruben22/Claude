@@ -21,12 +21,12 @@ export function maxHeatScenarios(env, opts = {}) {
 
   // 1. a held turn: the stick to `frac` (left) for T s at 90 % throttle. g and radius over the second half, measured
   // up to the first barrier contact (a real freeway is 15 m wide: 0.7 g crosses it in 2 s)
-  const turn = (mph, frac, T = 3) => {
+  const turn = (mph, frac, T = 3, held = false) => {
     env.place(mph, env.walls ? 3 : 1); stick.v = 0;
     let bmax = 0, n = 0, rs = 0, vs = 0, tWall = -1, bEnd = 0, ays = 0;
     const N = Math.round(T / DT);
     for (let i = 0; i < N; i++) {
-      env.step({ steer: -thumb(frac), throttle: 0.9, brake: 0 });
+      env.step({ steer: -thumb(frac), throttle: held ? hold(mph / MPH) : 0.9, brake: 0 });
       if (env.wall()) { tWall = i * DT; break; }
       const b = Math.abs(beta()); if (b > bmax) bmax = b;
       if (i >= N * 0.4) { rs += p.r; vs += p.vx; ays += p.ay; n++; bEnd = b; }
@@ -39,10 +39,10 @@ export function maxHeatScenarios(env, opts = {}) {
     out.turn = [];
     for (const mph of opts.turnMph ?? [120, 150, 160, 200, 240]) for (const f of [1, 0.5]) out.turn.push(turn(mph, f, env.walls ? 1.6 : 4));
   }
-  // 2. the low-speed regression: a 40 mph held turn and a street corner (20 mph, full stick through 90 degrees of
+  // 2. the low-speed regression: a 40 mph turn, a turn held at 70 mph, and a street corner (20 mph, full stick through 90 degrees of
   // heading). Must not move: the high-speed law is off under 80 mph
   if (want.includes('low')) {
-    const t40 = turn(40, 1, env.walls ? 1.4 : 4), t70 = turn(70, 1, env.walls ? 1.4 : 4);
+    const t40 = turn(40, 1, env.walls ? 1.4 : 4), t70 = turn(70, 1, env.walls ? 1.4 : 4, true);
     env.place(20, env.walls ? 3 : 1); stick.v = 0;
     const x0 = p.x, z0 = p.z, psi0 = p.psi; let t = 0, wall = false, bmax = 0;
     while (t < 8 && Math.abs(p.psi - psi0) < Math.PI / 2) { env.step({ steer: -thumb(1), throttle: hold(20 / MPH), brake: 0 }); t += DT; if (env.wall()) wall = true; bmax = Math.max(bmax, Math.abs(beta())); }

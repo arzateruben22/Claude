@@ -17,6 +17,8 @@ export interface Controls {
   analog: boolean;    // last input came from a stick or touch (skip key smoothing)
   thrust: number;     // 1 while the OC Hypercar's THRUST control is held, else 0. Nothing turns it into force: THRUST is the
                       // jump only (owner, 2026-11-16), a press is a Thrust Hop and holding adds nothing
+  noLine?: boolean;   // the autopilot is steering (Auto-drive, the menu's drive, the suite's cruise): the physics' line
+                      // assist stays out of it, so its lane changes and its pace are the ones they always were
 }
 
 export const TOUCH_HB_HOLD = 0.22;   // s: see Input.hbHold
@@ -141,6 +143,7 @@ export class Input {
   // dt in seconds; speed in m/s (steering slows down as speed rises)
   update(dt: number, speed: number) {
     const c = this.c;
+    c.noLine = false;                                             // (the autopilot sets it again each step it steers)
     let thrT = this.held.has('up') ? 1 : 0, brkT = this.held.has('down') ? 1 : 0;
     let steerT = (this.held.has('right') ? 1 : 0) - (this.held.has('left') ? 1 : 0);
     let hb = this.held.has('handbrake');

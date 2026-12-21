@@ -7,8 +7,9 @@
 //       change with a scripted thumb, an open-loop doublet, braking from 150 and 200, a traffic tap (the game's push).
 // run   a Pursuit run at Heat 5 (medium's traffic, the clock put at 2:00 so the heat is 5 from the start) for --secs
 //       seconds of driving, with a simple lane-choosing bot on the stick that tries to hold 165 mph and never under 150:
-//       crashes and busts (each ends the run; the bot starts another until the seconds are driven), time under 150 mph,
-//       barrier touches, lane changes, the speed held.
+//       crashes and busts (each ends the run; the bot starts another until the seconds are driven), time under 150 mph
+//       (and the stretches under it longer than 3 s, the floor's proposed grace), barrier touches, lane changes, the
+//       speed held. The bot brakes when every lane it can reach is shut, so its dips are the traffic's, not the car's.
 // cam   the chase camera at 150 and 200 mph: its field of view, and how far up the screen a car's tail 40 and 80 m
 //       ahead in your lane sits above your own roof (under 0: your own car hides it).
 import { chromium } from 'playwright';
@@ -36,14 +37,14 @@ async function open(car, density) {
 // the bot's run, in the page: `secs` seconds of driving in one call (chunks keep the page responsive)
 function heatRun({ secs, seed, first }) {
   const g = window.__game, p = g.phys, MPH = 2.236936, DT = 1 / 120;
-  const S = (window.__mh ??= { stick: 0, i: 0, lane: -1, t: 0, under: 0, underT: [], vs: 0, vmin: 1e9, vmax: 0, n: 0, changes: 0, walls: 0, wasWall: false, hits: 0, tapYaw: 0, slipMax: 0, started: false, ev: [], dSign: 0, floorFrom: -1 });
+  const S = (window.__mh ??= { stick: 0, i: 0, lane: -1, t: 0, under: 0, underT: [], vs: 0, vmin: 1e9, vmax: 0, n: 0, changes: 0, walls: 0, wasWall: false, hits: 0, slipMax: 0, started: false, dSign: 0, dip: 0, dips: 0, longDip: 0 });
   if (first) {
     const m = g.findMain('I-405 North');
     g.setPaused(true);
     g.placeCar(m, m.len * 0.12, 1, 60); g.apLane = 1;
     g.traffic.reseed(seed); g.traffic.fill(g.view());
     Object.assign(g.pur, { t: 120, heat: 5, bust: 0, spawnT: 2 }); g.copTune?.();
-    S.stick = 0; S.i = 0; S.lane = -1; S.started = false; S.floorFrom = -1;
+    S.stick = 0; S.i = 0; S.lane = -1; S.started = false;
     // which way d grows for a left turn
     const d0 = p.d; p.psi += 0.02; g.fastForward(DT, { steer: 0, throttle: 1, brake: 0 }); S.dSign = Math.sign(p.d - d0) || 1; p.psi -= 0.02;
   }
@@ -68,16 +69,17 @@ function heatRun({ secs, seed, first }) {
           else if (free < gap[L]) { gap[L] = free; vAhead[L] = t.v; }
         }
       }
-      // the room a lane must have to go into it at this closing speed (0.8 s of it and a full-brake margin)
-      const need = (L) => { const cl = Math.max(0, v - vAhead[L]); return 12 + cl * 0.9 + (cl * cl) / 24; };
+      // the room a lane must have to go into it: 1.7 s at this closing speed (a lane change takes about 1.4 s) and 12 m
+      const need = (L) => { const cl = Math.max(0, v - vAhead[L]); return 12 + cl * 1.7; };
       if (S.lane < 0 || S.lane >= lanes) S.lane = cur;
       let best = S.lane, bestScore = -1e9;
       for (let L = 0; L < lanes; L++) {
         // reachable: every lane between here and there is clear alongside and has the room
         let ok = true; const dir = Math.sign(L - cur);
-        for (let q = cur + dir; dir && q !== L + dir; q += dir) if (side[q] || gap[q] < need(q) * 0.6) { ok = false; break; }
+        for (let q = cur + dir; dir && q !== L + dir; q += dir) if (side[q] || gap[q] < need(q)) { ok = false; break; }
         if (!ok) continue;
-        const score = Math.min(gap[L], 500) - 30 * Math.abs(L - cur) + (L === S.lane ? 45 : 0) - (L === 0 || L === lanes - 1 ? 15 : 0);
+        // the lane that stays open longest at this closing speed (seconds, capped), a little for staying put
+        const score = Math.min(gap[L] / Math.max(4, v - vAhead[L]), 12) - 0.5 * Math.abs(L - cur) + (L === S.lane ? 0.8 : 0);
         if (score > bestScore) { bestScore = score; best = L; }
       }
       if (best !== S.lane) { S.lane = best; S.changes++; }
@@ -94,7 +96,7 @@ function heatRun({ secs, seed, first }) {
       // speed: flat out to the cruise; brake only when the lanes it is in have no room
       let room = 600, cl = 0;
       for (let L = 0; L < lanes; L++) if (Math.abs(path.laneCenter(L) - p.d) < 2.9 && gap[L] < room) { room = gap[L]; cl = Math.max(0, v - vAhead[L]); }
-      const stop = 6 + cl * 0.35 + (cl * cl) / 22;
+      const stop = 6 + cl * 0.3 + (cl * cl) / 24;                         // 1.2 g of braking and a third of a second
       c.brake = room < stop ? 1 : 0; c.throttle = c.brake ? 0 : v < CRUISE ? 1 : 0.35;
     }
     const er = S.rWant - p.r;
@@ -106,15 +108,18 @@ function heatRun({ secs, seed, first }) {
     S.t += DT;
     const mph = p.vx * MPH;
     if (!S.started && p.vx >= FLOOR) S.started = true;
-    if (S.started) { S.n++; S.vs += mph; S.vmin = Math.min(S.vmin, mph); if (p.vx < FLOOR) S.under += DT; }
+    if (S.started) {
+      S.n++; S.vs += mph; S.vmin = Math.min(S.vmin, mph);
+      // a dip: a stretch under 150 mph; one longer than 3 s (the floor's proposed grace) is counted
+      if (p.vx < FLOOR) { S.under += DT; S.dip += DT; if (S.dip >= 3 && S.dip - DT < 3) S.dips++; S.longDip = Math.max(S.longDip, S.dip); } else S.dip = 0;
+    }
     S.vmax = Math.max(S.vmax, mph);
     S.slipMax = Math.max(S.slipMax, Math.abs(Math.atan2(p.vy, Math.max(1, p.vx))) * 57.2958);
     const wall = !!p.grinding; if (wall && !S.wasWall) S.walls++; S.wasWall = wall;
     if (g.collisions > col0) { S.hits += g.collisions - col0; col0 = g.collisions; }
   }
-  const last = window.__results?.[window.__results.length - 1];
-  return { over: g.over, reason: g.over ? (last?.reason ?? last?.title ?? 'ended') : null, t: S.t, heat: g.pur.heat, path: g.path.label, cops: g.traffic.cops.length, traffic: g.traffic.cars.length,
-    under: S.under, mean: S.n ? S.vs / S.n : 0, vmin: S.vmin, vmax: S.vmax, changes: S.changes, walls: S.walls, hits: S.hits, slipMax: S.slipMax, mph: p.vx * MPH };
+  return { over: g.over, reason: g.over ? (window.__reason ?? 'ended') : null, t: S.t, heat: g.pur.heat, path: g.path.label, cops: g.traffic.cops.length, traffic: g.traffic.cars.length,
+    under: S.under, dips: S.dips, longDip: S.longDip, mean: S.n ? S.vs / S.n : 0, vmin: S.vmin, vmax: S.vmax, changes: S.changes, walls: S.walls, hits: S.hits, slipMax: S.slipMax, mph: p.vx * MPH };
 }
 
 for (const car of CARS) {
@@ -177,18 +182,18 @@ for (const car of CARS) {
     R.run = { runs: [], driven: 0 };
     let driven = 0, n = 0;
     while (driven < SECS - 0.5 && n < 12) {
-      await page.evaluate(() => { const g = window.__game, o = g.__ov ?? (g.__ov = g.ev.over); window.__results = []; g.ev.over = (r) => { window.__results.push(r); o(r); }; return g.start('survival', 'I-405 North', 'medium'); });
+      await page.evaluate(() => { const g = window.__game; if (!g.__end) { g.__end = g.endRun.bind(g); g.endRun = (r) => { window.__reason = r; return g.__end(r); }; } window.__reason = null; return g.start('survival', 'I-405 North', 'medium'); });
       await page.waitForFunction(() => !window.__game.attract && !window.__game.inAttract, null, { timeout: 300000 });
       await page.evaluate(() => { window.__game.skipIntro?.(); window.__mh = undefined; });
       let r = null, first = true, t0 = 0;
       for (let left = SECS - driven; left > 0.01 && !(r && r.over); left -= 20) { r = await page.evaluate(heatRun, { secs: Math.min(20, left), seed: SEED + n, first }); first = false; }
       t0 = r.t; driven += t0; n++;
-      R.run.runs.push({ secs: +t0.toFixed(1), ended: r.reason, under150: +r.under.toFixed(1), meanMph: +r.mean.toFixed(1), minMph: +r.vmin.toFixed(0), maxMph: +r.vmax.toFixed(0), laneChanges: r.changes, wallTouches: r.walls, hits: r.hits, slipMax: +r.slipMax.toFixed(1), heat: r.heat, road: r.path, cops: r.cops, traffic: r.traffic });
+      R.run.runs.push({ secs: +t0.toFixed(1), ended: r.reason, under150: +r.under.toFixed(1), dipsOver3s: r.dips, longestDip: +r.longDip.toFixed(1), meanMph: +r.mean.toFixed(1), minMph: +r.vmin.toFixed(0), maxMph: +r.vmax.toFixed(0), laneChanges: r.changes, wallTouches: r.walls, hits: r.hits, slipMax: +r.slipMax.toFixed(1), heat: r.heat, road: r.path, cops: r.cops, traffic: r.traffic });
       console.log(`run ${car} #${n}: ` + JSON.stringify(R.run.runs[R.run.runs.length - 1]));
     }
     const rr = R.run.runs;
-    R.run.summary = { car, driven: +driven.toFixed(1), runs: rr.length, crashes: rr.filter((x) => x.ended && /crash|wall|hit/i.test(x.ended)).length, busts: rr.filter((x) => x.ended && /bust/i.test(x.ended)).length, otherEnds: rr.filter((x) => x.ended && !/crash|wall|hit|bust/i.test(x.ended)).map((x) => x.ended),
-      under150: +rr.reduce((a, x) => a + x.under150, 0).toFixed(1), longest: Math.max(...rr.map((x) => x.secs)), wallTouches: rr.reduce((a, x) => a + x.wallTouches, 0), hits: rr.reduce((a, x) => a + x.hits, 0), laneChanges: rr.reduce((a, x) => a + x.laneChanges, 0),
+    R.run.summary = { car, driven: +driven.toFixed(1), runs: rr.length, crashes: rr.filter((x) => x.ended && /crash|wall|hit/i.test(x.ended)).length, busts: rr.filter((x) => x.ended && /bust/i.test(x.ended)).length, ends: rr.filter((x) => x.ended).map((x) => `${x.ended} at ${x.secs} s`),
+      under150: +rr.reduce((a, x) => a + x.under150, 0).toFixed(1), dipsOver3s: rr.reduce((a, x) => a + x.dipsOver3s, 0), longestDip: Math.max(...rr.map((x) => x.longestDip)), longest: Math.max(...rr.map((x) => x.secs)), wallTouches: rr.reduce((a, x) => a + x.wallTouches, 0), hits: rr.reduce((a, x) => a + x.hits, 0), laneChanges: rr.reduce((a, x) => a + x.laneChanges, 0),
       meanMph: +(rr.reduce((a, x) => a + x.meanMph * x.secs, 0) / Math.max(1, driven)).toFixed(1) };
     console.log(`RUN ${car}: ` + JSON.stringify(R.run.summary));
     await ctx.close();

@@ -2841,6 +2841,7 @@ export class Game {
   // slows for curves, and follows the route through interchanges (pure pursuit on whichever road it's taking)
   private apLane = 1;
   private autopilot(c: Controls, cruise = 31, gas = 0) {
+    c.noLine = true;                                              // its own steering: no line assist on top (Physics LINE)
     const p = this.phys, path = this.path, v = Math.max(3, p.vx);
     const lanes = path.lanes;
     // a car counts as in lane l when it is there, or is signalling and moving into it (t.to while its change runs)
@@ -3850,7 +3851,11 @@ export class Game {
       const root = this.car.root.position, psi = p.psi;
       const fwd = this.tmpV.set(Math.sin(psi), 0, Math.cos(psi));
       this.chaseFwd.lerp(fwd, 1 - Math.exp(-dt * 4)).normalize();
-      const back = (portrait ? 8.2 : 6.6) + speedK * 1.4, up = (portrait ? 2.9 : 2.25) - speedK * 0.25;
+      // Past 80 mph the camera climbs instead of sinking (max heat, 2026-12-20): at 150 mph it sat 2.0 m up, 8 m
+      // back, and a car 40 m ahead in your lane (0.6 s away) showed in a band 40 % thinner over your own roof than at
+      // 60 mph, just when it has to be read sooner. 0.7 m higher by 150 mph gives that band back; under 80 mph nothing moves
+      const high = smoothstep(36, 67, Math.abs(p.vx)) * 0.7;
+      const back = (portrait ? 8.2 : 6.6) + speedK * 1.4, up = (portrait ? 2.9 : 2.25) - speedK * 0.25 + high;
       this.wantP.copy(root).addScaledVector(this.chaseFwd, -back); this.wantP.y = root.y + up;
       this.chasePos.y += (this.wantP.y - this.chasePos.y) * (1 - Math.exp(-dt * 8));
       this.chasePos.x = this.wantP.x; this.chasePos.z = this.wantP.z;
@@ -4859,6 +4864,7 @@ export class Game {
   fastForward(seconds: number, c: Partial<Controls> = {}, cruise = 0, gas = 0) {
     this.endIntro('test');                                        // (the suite's own clock: an intro still up ends, control first)
     Object.assign(this.input.c, c);
+    this.input.c.noLine = false;                                  // (the autopilot sets it again each step it steers)
     this.takeOver(Math.abs(c.steer ?? 0) > 0.02 || !!c.handbrake, (c.brake ?? 0) > 0.05 || !!c.handbrake);
     for (let t = 0; t < seconds; t += DT) {
       if (IOS_APP && adHooks.run.hold) break;                     // (the app build: held at a bust while the continue card is up)
