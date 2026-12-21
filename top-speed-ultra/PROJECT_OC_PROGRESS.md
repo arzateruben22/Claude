@@ -15982,3 +15982,46 @@ frames" above and in HANDOFF) into `claude/pursuit-one` (2cd07d311). Two conflic
   test fix, c83d25132); `codex/drive-lots` has new work (8129c63ea: staged venue shaders, Park at walking speed) that
   conflicts with our own hand-off fixes in nine files. Not merged yet.
 - Main link 1797839158-5143 (seq 83); V&V direct 1797839161-d051 (seq 35). Headless only.
+
+## 2026-12-21 ~12:05 AM PT · Sunday list: sound mix, Pursuit minimum speed, pickups amplified (local branch, not live)
+
+Branch `claude/sunday-list-2026-12-20` (local, from `claude/pursuit-one` a7b0ea14c; not pushed, not merged, not live).
+Brief: `owner-refs/briefs/sunday-list-2026-12-20.md` items 2, 1 and 6.
+
+- **Sound mix (item 2).** Engine default 0.6 (was 0.9), radio 0.85 (was 0.6) on a music bus of 0.8 (was 0.55), Pursuit
+  music 0.75 (was 0.5); settings v8. An older save moves only sliders still on the old default; a moved slider is kept
+  (`migrateSound`, `src/game/settings.ts`). Measured on the live audio graph: engine bus 0.495 → 0.330 (-3.5 dB), radio
+  bus 0.330 → 0.680 (+6.3 dB); radio over engine -3.5 → +6.3 dB. Not done: softening the engine under throttle load
+  (kept out so `tests/reverse-sound.mjs` stays valid; it passed 4/0).
+- **Pursuit minimum speed (item 1).** Floors 50/75/100/125/150 mph at Heat 1-5 (the owner's numbers), the same for every
+  car. Under the floor past the heat's grace (`FLOOR_GRACE_S` 3/3/3/3/8 s) the Busted meter fills; back over it drains. No
+  floor for a run's first 12 s, 4 s after a crash or a heat rise, or while a pickup runs. HUD: "Min N" by the speed
+  (red while under), the heat rail "Speed up: N+ mph" and "Too slow · X.Xs". The cop-pace rule's pace is now the floor
+  (Heat 1 pace 50, was 60). Heat 5 traffic drives 1.6x its pace (`HEAT5_TRAFFIC`) from 15 s before Heat 5; patrol cars
+  keep theirs.
+- **Heat 5 bot** (`tests/max-heat.mjs --only=run`, Rossini GT, Folata, Tempesta, 240 s each, start 150 mph, headless):
+  - before (no floor, traffic 1x): 8 runs, 5 busts (all by units), 0 crashes, under 150 mph 49% of the time, mean run
+    90 s, longest 94/217/154 s.
+  - after (floor on, grace 8 s, traffic 1.6x): 11 runs, 6 busts (all by the floor), 2 crashes (into a big rig 4.9 s
+    after a start, both), under 150 mph 19%, mean run 65 s, longest 180/168/235 s. Most floor busts come 21-27 s into
+    a run.
+  - tried and dropped: thinning Heat 5 traffic out of sight (keep 0.35-0.5) did not help (10-31 busts per 720 s); 1.6x
+    with a 5 s grace: 9 busts, mean run 65 s; 1.4x: 26 busts; 1.8x: 11 busts.
+  - So: the floor makes Heat 5 harder than before (mean run 90 → 65 s), though the bot holds 150 mph far more of the
+    time. The bot holds Heat 5 for most of a 240 s run in some runs (180, 168, 235 s), not in every run.
+- **Pickups amplified (item 6).** On use: a screen flash in the item's colour, its own synthesized sting (three
+  distinct), a 7° field-of-view kick and back, a buzz (`navigator.vibrate`; the iPhone's Capacitor Haptics plugin is not
+  installed, a Mac step), a ring on the key with the seconds left. Strength: Clear Path 45% (was 30%), Focus Time 0.65x
+  (was 0.7x), Locked In 1.35x grip (was 1.25x); durations unchanged. Reduced motion: no flash, no kick. No car's power
+  changes; nothing is sold.
+- **Checks (headless Chromium, swiftshader, a machine shared with two other builders):**
+  - `npx tsc --noEmit` clean; `npm run build` ok (single-file 5589 KB js).
+  - regression `--only=boot,pursuit,abilities,survival,modes,phone`: 147/149. The two failures were timing on the
+    loaded machine (the FOV kick measured in wall time; the pickups check busted by the new floor while driving at
+    67 mph). Both fixed in the tests; `--only=pursuit,abilities` then 45/46 (Pursuit's music cross-fade: the run busted
+    by the floor while sitting still in real time; fixed); `--only=pursuit --check=music` 7/7.
+  - `tests/transitions.mjs` PASS.
+  - Proof frames (1x): `control/gfx/sunday-list-2026-12-20/` (floor-heat5-under and pickup-use at 1440 and 375;
+    `shoot.mjs`). The pickup frames catch the ring and seconds; the flash is gone by the frame.
+- Not done: every car at Heat 5 (three cars run); a real phone; Free Drive banner, pop-ups and the Tempesta case items
+  of the Sunday list (not in this task).
