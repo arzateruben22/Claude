@@ -21,9 +21,10 @@ const GAME = process.argv[2];
 const arg = (k, d) => { const a = process.argv.find((a) => a.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
 const CARS = arg('cars', 'rossini-gt,rossini-brio,rossini-corsa,vela-e,oc-hyper,rossini-scarlatta').split(',');
 const ONLY = arg('only', 'phys,run,cam').split(','), SECS = Number(arg('secs', 240)), SEED = Number(arg('seed', 7));
-// (2026-12-20, the minimum speed) --keep=: the share of traffic Heat 5 keeps (Game.heat5Traffic; the game's own
-// HEAT5_TRAFFIC when not given); --nofloor: the floor rule off (Game.floorRule), the run as before the floor
-const KEEP = arg('keep', ''), NOFLOOR = process.argv.includes('--nofloor');
+// (2026-12-20, the minimum speed) --pace5=: Heat 5's traffic speed (Game.heat5Traffic; the game's own HEAT5_TRAFFIC
+// when not given; 1 is the traffic as before); --grace5=: Heat 5's grace under the floor (Game.floorGrace[5]);
+// --nofloor: the floor rule off (Game.floorRule), the run as before the floor
+const NOFLOOR = process.argv.includes('--nofloor'), GRACE5 = arg('grace5', ''), PACE5 = arg('pace5', '');
 const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const res = {};
 
@@ -44,9 +45,12 @@ function heatRun({ secs, seed, first }) {
   if (first) {
     const m = g.findMain('I-405 North');
     g.setPaused(true);
-    g.placeCar(m, m.len * 0.12, 1, 60); g.apLane = 1;
+    g.placeCar(m, m.len * 0.12, 1, 67.1); g.apLane = 1;
     g.traffic.reseed(seed); g.traffic.fill(g.view());
-    Object.assign(g.pur, { t: 120, heat: 5, bust: 0, spawnT: 2 }); g.copTune?.();
+    // (the traffic already at Heat 5's pace, as it is in a run: it speeds up HEAT5_LEAD_S before Heat 5)
+    const hp = g.heat5Traffic ?? 1; for (const c of g.traffic.cars) if (!c.cop) c.v = c.v0 * hp;
+    // (2026-12-20, the minimum speed) on at 150 mph, with the 4 s free the game gives as the heat rises to 5 (FLOOR_HEAT_UP_S)
+    Object.assign(g.pur, { t: 120, heat: 5, bust: 0, spawnT: 2, free: g.api.FLOOR_HEAT_UP_S ?? 0, under: 0 }); g.copTune?.();
     S.stick = 0; S.i = 0; S.lane = -1; S.started = false; S.trace = [];
     // which way d grows for a left turn
     const d0 = p.d; p.psi += 0.02; g.fastForward(DT, { steer: 0, throttle: 1, brake: 0 }); S.dSign = Math.sign(p.d - d0) || 1; p.psi -= 0.02;
@@ -135,8 +139,8 @@ function heatRun({ secs, seed, first }) {
     const wall = !!p.grinding; if (wall && !S.wasWall) S.walls++; S.wasWall = wall;
     if (g.collisions > col0) { S.hits += g.collisions - col0; col0 = g.collisions; }
   }
-  return { over: g.over, trace: g.over ? S.trace : null, reason: g.over ? (window.__reason ?? 'ended') : null, t: S.t, heat: g.pur.heat, path: g.path.label, cops: g.traffic.cops.length, traffic: g.traffic.cars.length,
-    under: S.under, dips: S.dips, dips5: S.dips5 ?? 0, keep: g.traffic.heatScale, longDip: S.longDip, mean: S.n ? S.vs / S.n : 0, vmin: S.vmin, vmax: S.vmax, changes: S.changes, walls: S.walls, hits: S.hits, slipMax: S.slipMax, mph: p.vx * MPH };
+  return { over: g.over, trace: g.over ? S.trace : null, reason: g.over ? (window.__reason ?? 'ended') + (/Busted/.test(window.__reason ?? '') && g.pur.cause ? ` (${g.pur.cause})` : '') : null, t: S.t, heat: g.pur.heat, path: g.path.label, cops: g.traffic.cops.length, traffic: g.traffic.cars.length,
+    under: S.under, dips: S.dips, dips5: S.dips5 ?? 0, pace5: g.traffic.heatPace, longDip: S.longDip, mean: S.n ? S.vs / S.n : 0, vmin: S.vmin, vmax: S.vmax, changes: S.changes, walls: S.walls, hits: S.hits, slipMax: S.slipMax, mph: p.vx * MPH };
 }
 
 for (const car of CARS) {
@@ -201,11 +205,11 @@ for (const car of CARS) {
     while (driven < SECS - 0.5 && n < 12) {
       await page.evaluate(() => { const g = window.__game; if (!g.__end) { g.__end = g.endRun.bind(g); g.endRun = (r) => { window.__reason = r; return g.__end(r); }; } window.__reason = null; return g.start('survival', 'I-405 North', 'medium'); });
       await page.waitForFunction(() => !window.__game.attract && !window.__game.inAttract, null, { timeout: 300000 });
-      await page.evaluate(([keep, nofloor]) => { const g = window.__game; g.skipIntro?.(); window.__mh = undefined; if (keep !== '') g.heat5Traffic = Number(keep); if (nofloor) g.floorRule = false; }, [KEEP, NOFLOOR]);
+      await page.evaluate(([nofloor, grace5, pace5]) => { const g = window.__game; g.skipIntro?.(); window.__mh = undefined; if (nofloor) g.floorRule = false; if (grace5 !== '') g.floorGrace[5] = Number(grace5); if (pace5 !== '') g.heat5Traffic = Number(pace5); }, [NOFLOOR, GRACE5, PACE5]);
       let r = null, first = true, t0 = 0;
       for (let left = SECS - driven; left > 0.01 && !(r && r.over); left -= 20) { r = await page.evaluate(heatRun, { secs: Math.min(20, left), seed: SEED + n, first }); first = false; }
       t0 = r.t; driven += t0; n++;
-      R.run.runs.push({ secs: +t0.toFixed(1), ended: r.reason, under150: +r.under.toFixed(1), dipsOver3s: r.dips, dipsOver5s: r.dips5, keep: r.keep, longestDip: +r.longDip.toFixed(1), meanMph: +r.mean.toFixed(1), minMph: +r.vmin.toFixed(0), maxMph: +r.vmax.toFixed(0), laneChanges: r.changes, wallTouches: r.walls, hits: r.hits, slipMax: +r.slipMax.toFixed(1), heat: r.heat, road: r.path, cops: r.cops, traffic: r.traffic });
+      R.run.runs.push({ secs: +t0.toFixed(1), ended: r.reason, under150: +r.under.toFixed(1), dipsOver3s: r.dips, dipsOver5s: r.dips5, pace5: r.pace5, longestDip: +r.longDip.toFixed(1), meanMph: +r.mean.toFixed(1), minMph: +r.vmin.toFixed(0), maxMph: +r.vmax.toFixed(0), laneChanges: r.changes, wallTouches: r.walls, hits: r.hits, slipMax: +r.slipMax.toFixed(1), heat: r.heat, road: r.path, cops: r.cops, traffic: r.traffic });
       console.log(`run ${car} #${n}: ` + JSON.stringify(R.run.runs[R.run.runs.length - 1]));
       if (r.trace && process.argv.includes('--trace')) console.log(r.trace.map((x) => '    ' + x).join('\n'));
     }

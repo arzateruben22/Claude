@@ -151,12 +151,16 @@ export const PACE_MPH = [0, 60, 60, 70, 80, 90];   // the speed to hold with a u
 export const FLOOR_MPH = [0, 50, 75, 100, 125, 150];
 // seconds under the floor before the meter starts to fill, per heat (index: the heat). Heat 5's is longer: the max-heat
 // report (control/physics/max-heat-2026-12-20) found a driver boxed in by 65 mph traffic for stretches of several seconds
-export const FLOOR_GRACE_S = [0, 3, 3, 3, 3, 5];
+export const FLOOR_GRACE_S = [0, 3, 3, 3, 3, 8];   // Heat 5: 8 s held the bot twice as long as 5 s (PROJECT_OC_PROGRESS.md, Sunday list)
 export const FLOOR_START_S = 12, FLOOR_CRASH_S = 4, FLOOR_HEAT_UP_S = 4;
-// Heat 5's traffic: the share of the run's normal traffic kept on the road at Heat 5 (cars beyond view leave, fewer join;
-// nothing vanishes in view). Chosen with the max-heat bot (tests/max-heat.mjs --only=run) so a simple driver holds the
-// 150 mph floor for most of a run; see PROJECT_OC_PROGRESS.md (Sunday list, minimum speed) for the before and after
-export const HEAT5_TRAFFIC = 0.5;
+// Heat 5's traffic: how fast it drives at Heat 5, against its own pace (1.6: about 104 mph for a 65 mph car). The
+// max-heat report found a driver boxed in by 65 mph traffic, closing at 45 m/s; faster traffic closes slower, and
+// nothing vanishes or pops in. Patrol cars keep their own pace. It starts HEAT5_LEAD_S before Heat 5, so the road is
+// already moving when the 150 mph floor comes. Chosen with the max-heat bot (tests/max-heat.mjs --only=run); the before
+// and after are in PROJECT_OC_PROGRESS.md (Sunday list, minimum speed). Thinning out of sight (0.35 to 0.5 kept) was
+// tried first and did not help: the traffic near you, where the boxes happen, stays as it was for the first 20-30 s.
+export const HEAT5_TRAFFIC = 1.6;
+const HEAT5_LEAD_S = 15;
 const HEAT_LINE = ['', 'one unit on you', 'a second unit', 'three units, quicker to ram', 'four units, closing fast', 'every unit in the county'];
 const MANUAL_HOLD_S = 4;            // a Q/E or paddle shift holds the gear this long before automatic takes back over
 export const TUNNEL_FROM = 150 / MPH;   // Ultra Realism's tunnel vision begins here (m/s)
@@ -727,8 +731,9 @@ export class Game {
   // the heat's pace, PACE_MPH, with a cop within BUST_M for BUST_S)
   // tail: metres back to the nearest patrol car behind you on your road within 150 m (-1: none), which opens the rear view
   private highlights = new RunHighlights();
-  // (the floor: `under` the seconds under it so far, `free` the seconds left with no floor after a crash or a heat rise)
-  private pur = { on: false, heat: 1, t: 0, bust: 0, spawnT: 0, near: -1, tail: -1, warnT: 0, left: 0, block: 0, lane: 0, blockHeat: 0, under: 0, free: 0 };
+  // (the floor: `under` the seconds under it so far, `free` the seconds left with no floor after a crash or a heat rise;
+  // `cause` what filled the meter last: 'unit' (a unit on you, under its pace), 'floor', or 'both')
+  private pur = { on: false, heat: 1, t: 0, bust: 0, spawnT: 0, near: -1, tail: -1, warnT: 0, left: 0, block: 0, lane: 0, blockHeat: 0, under: 0, free: 0, cause: '' };
   private rearCam = new THREE.PerspectiveCamera(30, 2.4, 0.3, 900);
   rearDraws = 0;                                       // frames the rear view was drawn (the suite reads it)
   deviceRun?: import('./DriveSoak').DriveSoak;
@@ -1250,8 +1255,8 @@ export class Game {
     this.traffic.reseed(1000 + Math.floor(Math.random() * 1e6));
     if (!street) this.traffic.fill(this.view());
     this.highlights = new RunHighlights();
-    this.pur = { on: mode === 'survival', heat: HEAT_START[this.runDiff ?? 'medium'], t: 0, bust: 0, spawnT: 3, near: -1, tail: -1, warnT: 0, left: 0, block: 0, lane: 0, blockHeat: 0, under: 0, free: 0 };
-    this.traffic.heatScale = 1;
+    this.pur = { on: mode === 'survival', heat: HEAT_START[this.runDiff ?? 'medium'], t: 0, bust: 0, spawnT: 3, near: -1, tail: -1, warnT: 0, left: 0, block: 0, lane: 0, blockHeat: 0, under: 0, free: 0, cause: '' };
+    this.traffic.heatPace = 1;
     if (IOS_APP) adRunReset(adHooks.run);
     this.copTune();
     this.streetChase?.patrol(this.traffic, this.view(), this.pur.heat, true);
@@ -2081,7 +2086,7 @@ export class Game {
       const cl = this.traffic.classes[t.cls], ws = this.worldScale;
       // its cruising speed as it drives it now (the weather's pace; none while it stops after a hit),
       // seen at the world's pace like its speed; projected from another road, along this one
-      const v0 = (t.stopT > 0 ? 0 : t.v0 * this.traffic.pace) * (t.v > 0.1 ? v / t.v : 1);
+      const v0 = (t.stopT > 0 ? 0 : t.v0 * this.traffic.pace * this.traffic.heatPace) * (t.v > 0.1 ? v / t.v : 1);
       cars.push({ ds, v: v * ws, v0: v0 * ws, bold: t.bold, acc: t.acc * ws * ws, dd, len: cl.len, wid: cl.wid, height: cl.height, kind: cl.id, other: t.path !== this.path });
     }
     // (the car's drag slows it in the air, where nothing pushes it: the plan allows for it)
@@ -2148,7 +2153,7 @@ export class Game {
   private poseT = 0;
   // every effect off (a new run, the menu)
   private endAbility() {
-    if (this.traffic) { this.traffic.scale = 1; this.traffic.heatScale = 1; }
+    if (this.traffic) { this.traffic.scale = 1; this.traffic.heatPace = 1; }
     this.worldScale = 1; this.gripBoost = 1;
     this.abilityEndHeld = false; this.focusOnLand = false;
     this.fx.reset();
@@ -3756,12 +3761,14 @@ export class Game {
     const P = this.pur;
     if (!P.on || this.streetChase || this.attract) return { floor: 0, off: false, grace: -1 };
     const off = this.floorOff;
-    return { floor: FLOOR_MPH[P.heat], off, grace: !off && P.under > 0 ? Math.max(0, FLOOR_GRACE_S[P.heat] - P.under) : -1 };
+    return { floor: FLOOR_MPH[P.heat], off, grace: !off && P.under > 0 ? Math.max(0, this.floorGrace[P.heat] - P.under) : -1 };
   }
   // (tests) false: no minimum speed, for the suite's checks of other things that drive a Pursuit slowly with the patrol off
   floorRule = true;
-  // (tests) the share of traffic Heat 5 keeps: HEAT5_TRAFFIC; tests/max-heat.mjs --keep= measures other values with it
+  // (tests) Heat 5's traffic speed: HEAT5_TRAFFIC; tests/max-heat.mjs --pace5= measures other values with it
   heat5Traffic = HEAT5_TRAFFIC;
+  // (tests) the grace per heat: FLOOR_GRACE_S; tests/max-heat.mjs --grace5= measures another Heat 5 grace with it
+  floorGrace = FLOOR_GRACE_S.slice();
   private hudFloor() { const f = this.floorState; return { floor: f.floor, floorOff: f.off, floorGrace: f.grace }; }
   private get floorOff() {
     const P = this.pur;
@@ -3815,20 +3822,18 @@ export class Game {
     const copSlow = !street?.waiting && near < (street ? 16 : BUST_M) && v < pace && P.t > (IOS_APP ? Math.max(BUST_GRACE, adHooks.run.graceUntil) : BUST_GRACE);
     // the floor (FLOOR_MPH): time under it counts while it applies; past the heat's grace, the meter fills
     P.free = Math.max(0, P.free - dt);
-    // Heat 5's traffic (HEAT5_TRAFFIC): thinned out of sight once, on reaching it; fewer join while it lasts
-    const thin = !street && P.heat >= 5 ? this.heat5Traffic : 1;
-    if (this.traffic.heatScale !== thin) {
-      this.traffic.heatScale = thin;
-      if (thin < 1) { const cf = new THREE.Vector3(); this.camera.getWorldDirection(cf); this.traffic.thin(1 - thin, view, cf.x, cf.z); }
-    }
+    // Heat 5's traffic (HEAT5_TRAFFIC): faster, from HEAT5_LEAD_S before Heat 5 (the time it comes: HEAT_START, HEAT_STEP)
+    const heat5At = (5 - HEAT_START[this.runDiff ?? 'medium']) * HEAT_STEP;
+    this.traffic.heatPace = !street && (P.heat >= 5 || P.t >= heat5At - HEAT5_LEAD_S) ? this.heat5Traffic : 1;
     const floor = street ? 0 : FLOOR_MPH[P.heat] / MPH, under = floor > 0 && v < floor && !this.floorOff;
     P.under = under ? P.under + dt : 0;
-    const floorSlow = under && P.under > FLOOR_GRACE_S[P.heat];
+    const floorSlow = under && P.under > this.floorGrace[P.heat];
     const slow = copSlow || floorSlow;
     // (the app build: where the car last was clear of the meter, for a continue after a bust)
     if (IOS_APP && P.bust <= 0 && !slow && this.path === view.path) { const sn = adHooks.run.snap; sn.path = this.path; sn.s = p.s; sn.d = p.d; sn.v = p.vx; sn.ok = true; }
     P.warnT -= dt;
     if (slow) {
+      P.cause = copSlow && floorSlow ? 'both' : copSlow ? 'unit' : 'floor';
       if (P.bust <= 0 && P.warnT <= 0) { P.warnT = 12; this.ev.toast(copSlow ? `Too slow: a unit is on you. Over ${this.pursuitPace} mph or you're busted` : `Under ${this.pursuitPace} mph: speed up or you're busted`, 'bad'); }
       const ref = floorSlow ? floor : pace, rate = 1 + Math.max(0, ref - v) / ref;
       P.bust += dt * rate;
@@ -3952,7 +3957,7 @@ export class Game {
   // race tune included, is on the open board
   private boardNow(): Board { return hasRaceTune(this.driving) && this.mode === 'free' ? 'unleashed' : 'open'; }
   // test hooks (the suite checks the scoring rules, the traffic rule and the settings migration on synthetic runs)
-  get api() { return { MinuteMeter, DriftTracker, recordBest, recordDrift, bestsFor, bestOf, driftBest, driftBests, migrateBests, shareLine, loadSettings, DIFFICULTY, FREE_DRIVE_ONLINE, trafficFor, FOV_DEFAULT, scarlattaRimDepth, migrateSound, SOUND_DEFAULTS, MUSIC_BUS, FLOOR_MPH, FLOOR_GRACE_S, FLOOR_START_S, FLOOR_CRASH_S, FLOOR_HEAT_UP_S, HEAT5_TRAFFIC, PACE_MPH }; }
+  get api() { return { MinuteMeter, DriftTracker, recordBest, recordDrift, bestsFor, bestOf, driftBest, driftBests, migrateBests, shareLine, loadSettings, DIFFICULTY, FREE_DRIVE_ONLINE, trafficFor, FOV_DEFAULT, scarlattaRimDepth, migrateSound, SOUND_DEFAULTS, MUSIC_BUS, FLOOR_MPH, FLOOR_GRACE_S, FLOOR_START_S, FLOOR_CRASH_S, FLOOR_HEAT_UP_S, HEAT5_TRAFFIC, HEAT5_LEAD_S, PACE_MPH }; }
   // a Free Drive run's drift and a difficulty's Fastest Minute start from nothing
   private beginScores() {
     const b = this.bests;

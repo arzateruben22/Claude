@@ -71,7 +71,7 @@ export class Traffic {
   private nextId = 1;
   level: TrafficLevel = { perKmLane: 5, bold: 0 };
   scale = 1;                                           // a temporary thinning (the Clear Path ability)
-  heatScale = 1;                                       // Pursuit's Heat 5 thinning (Game.HEAT5_TRAFFIC), on top of it
+  heatPace = 1;                                        // Pursuit's Heat 5 traffic speed (Game.HEAT5_TRAFFIC), on top of pace; patrol cars keep their own
   pace = 1;                                            // how fast everyone drives (slower in rain and fog)
   viewAhead = 1600;
   cop: CopTuning = { close: 8, top: 70, ramEvery: 12 };
@@ -241,7 +241,7 @@ export class Traffic {
   }
 
   private topUp(player: PlayerView, initial: boolean) {
-    const per = this.level.perKmLane * this.scale * this.heatScale;
+    const per = this.level.perKmLane * this.scale;
     if (per <= 0) return;
     const windows = this.windows(player.x, player.z);
     for (const w of windows.values()) w.count = 0;
@@ -367,7 +367,7 @@ export class Traffic {
           if (pd > 0 && inLane) { const g = pd - (player.len + cl.len) / 2; if (g < gap) { gap = g; vl = player.v; } }
         }
         if (c.stopT > 0) c.stopT -= dt;
-        let v0 = c.stopT > 0 ? 0 : c.v0 * this.pace;
+        let v0 = c.stopT > 0 ? 0 : c.v0 * this.pace * this.heatPace;
         // The blocker drives like a regular lead car until passed. Release on a fork or a timeout so slowing
         // down can't strand a unit. Delay its first lane change and bumper tap until the player is clear.
         if (c.blockFor) c.blockFor = playerHere && c.s + 6 > player.s ? Math.max(0, c.blockFor - dt) : 0;

@@ -1977,15 +1977,15 @@ await group('pursuit', async (use) => {
   // (owner's Sunday list, 2026-12-17: "with every heat level, you have to keep a minimum speed limit and it gets higher
   // with every heat level"; the owner's numbers 50/75/100/125/150 mph) the floor: no unit needed; under it past the
   // heat's grace the meter fills, back over it drains; none at the run's start, after a crash, a heat rise or a pickup;
-  // the HUD shows MIN by the speed; Heat 5 thins its traffic (Game.HEAT5_TRAFFIC)
-  await check('Pursuit minimum speed: Heat 1-5 floors 50/75/100/125/150 mph; under it past the grace the meter fills and busts, over it nothing, back over it drains; no floor at the start, after a crash, a heat rise or with a pickup on; MIN shows by the speed; Heat 5 thins traffic', async () => {
+  // the HUD shows MIN by the speed; Heat 5's traffic drives faster (Game.HEAT5_TRAFFIC), from 15 s before it
+  await check('Pursuit minimum speed: Heat 1-5 floors 50/75/100/125/150 mph; under it past the grace the meter fills and busts, over it nothing, back over it drains; no floor at the start, after a crash, a heat rise or with a pickup on; MIN shows by the speed; Heat 5 traffic drives faster', async () => {
     if (await game(page, () => !!document.querySelector('.result'))) {
       await page.locator('.result').getByRole('button', { name: 'Main menu', exact: true }).click();
       await page.waitForSelector('.overlay.menu', { timeout: 120000 });
     }
     if (await game(page, () => window.__game.inAttract)) await drive(page, 'Pursuit');
     const r = await game(page, async () => {
-      const g = window.__game, A = g.api, MPH = 2.236936, out = { floors: A.FLOOR_MPH, grace: A.FLOOR_GRACE_S, keep: A.HEAT5_TRAFFIC };
+      const g = window.__game, A = g.api, MPH = 2.236936, out = { floors: A.FLOOR_MPH, grace: A.FLOOR_GRACE_S, keep: A.HEAT5_TRAFFIC, lead: A.HEAT5_LEAD_S };
       if (g.over) await g.start('survival', g.settings.start, 'medium');
       g.setPaused(true); g.floorRule = true; g.holdItem(null);
       const m = g.findMain('I-405 North'), lvl = { ...g.traffic.level };
@@ -2015,9 +2015,10 @@ await group('pursuit', async (use) => {
       // a pickup's effect: Focus Time, 5 s, nothing fills under the floor
       set(3, 80); g.holdItem('focus'); g.setPaused(false); out.used = g.useAbility(); g.setPaused(true); out.pickup = run(4.5, 80);
       g['endAbility']();
-      // Heat 5: the floor 150, its grace 5 s, the traffic kept HEAT5_TRAFFIC; Heat 4: all of it
-      set(4, 130); g.traffic.level = { perKmLane: 5, bold: 0.04 }; out.h4 = { ...run(1, 130), scale: g.traffic.heatScale };
-      set(5, 140); g.traffic.level = { perKmLane: 5, bold: 0.04 }; out.h5 = { ...run(4.5, 140), scale: g.traffic.heatScale };
+      // Heat 5: the floor 150, its grace, the traffic at HEAT5_TRAFFIC of its pace; Heat 4: as it was until 15 s before Heat 5
+      set(4, 130); out.h4 = { ...run(1, 130), scale: g.traffic.heatPace };
+      set(4, 130, 120 - out.lead + 1); out.h4late = { ...run(1, 130), scale: g.traffic.heatPace };
+      set(5, 140); out.h5 = { ...run(4.5, 140), scale: g.traffic.heatPace };
       out.h5dom = dom();
       g.ev.hud = o; g.traffic.level = lvl;
       return out;
@@ -2034,9 +2035,9 @@ await group('pursuit', async (use) => {
     expect(r.crash.bust === 0 && r.crash.off, `after a crash: ${JSON.stringify(r.crash)}`);
     expect(r.rise.heat === 3 && r.rise.bust === 0 && r.rise.off, `a heat rise: ${JSON.stringify(r.rise)}`);
     expect(r.used && r.pickup.bust === 0 && r.pickup.off, `a pickup on: ${JSON.stringify(r.pickup)}`);
-    expect(r.h4.scale === 1 && r.h5.scale === r.keep && r.keep < 1 && r.h5.floor === 150 && r.h5.bust === 0, `Heat 4 ${JSON.stringify(r.h4)}, Heat 5 ${JSON.stringify(r.h5)}`);
+    expect(r.h4.scale === 1 && r.h4late.scale === r.keep && r.h5.scale === r.keep && r.keep > 1 && r.h5.floor === 150 && r.h5.bust === 0, `Heat 4 ${JSON.stringify(r.h4)}, its last 15 s ${JSON.stringify(r.h4late)}, Heat 5 ${JSON.stringify(r.h5)}`);
     expect(/Min\s*150/i.test(r.h5dom.text), `Heat 5's tag "${r.h5dom.text}"`);
-    return `floors ${r.floors.slice(1).join('/')} mph, grace ${r.grace.slice(1).join('/')} s; 105 mph at Heat 3: meter ${r.over.bust}; 90 mph: ${r.inGrace.grace.toFixed(2)} s of grace left at 2.5 s ("${r.inGraceDom.rail}", "${r.inGraceDom.bustT}", tag "${r.inGraceDom.text}"), ${r.past.bust} of 3 at 5 s, back over: ${r.back.from.toFixed(2)} → ${r.back.bust}; held under: busted; free at the start, after a crash, a heat rise, Focus Time; Heat 5 keeps ${r.keep} of the traffic, 140 mph for 4.5 s under its 5 s grace: meter ${r.h5.bust}`;
+    return `floors ${r.floors.slice(1).join('/')} mph, grace ${r.grace.slice(1).join('/')} s; 105 mph at Heat 3: meter ${r.over.bust}; 90 mph: ${r.inGrace.grace.toFixed(2)} s of grace left at 2.5 s ("${r.inGraceDom.rail}", "${r.inGraceDom.bustT}", tag "${r.inGraceDom.text}"), ${r.past.bust} of 3 at 5 s, back over: ${r.back.from.toFixed(2)} → ${r.back.bust}; held under: busted; free at the start, after a crash, a heat rise, Focus Time; the traffic at ${r.keep}x its pace from ${r.lead} s before Heat 5, 140 mph for 4.5 s under Heat 5's ${r.grace[5]} s grace: meter ${r.h5.bust}`;
   });
   // Pursuit's pickups (owner, 2026-12-06: "drop the character skills and add just add mini-items to pick up while driving
   // on the pursuit game mode to use the abilities instead"; owner-refs/briefs/pursuit-pickups-2026-12-06.md): small tokens
