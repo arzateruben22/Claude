@@ -1622,6 +1622,12 @@ Owner: "ChatGPT finished its recent task - analyze and asses the next prompt to 
 - The owner's words: "Also should we add in to have major roads, streets, boulevards, etc. have about 4 drivings paths per side to have more space in between driving through the city ?"
 - A question, not yet a decision. The session recommended: real lane counts as the base (most Anaheim avenues are 3 a side), 4 a side only where the real street has it or on the biggest boulevards (Katella, Harbor near the resort), full-width lanes, medians and turn pockets. Open until the owner picks.
 
+### 2026-12-21 ~1:00 PM PT: paid cases 13+; real lane counts
+
+- The owner's words: "13+ for paid cases and real lane counts".
+- Decision 1: paid cases are 13+, the same as every other purchase (was 18+, set 2026-12-16). The session had laid out the trade-off first (Apple sets no age limit; the FTC's January 2025 Genshin Impact settlement barred that company from selling loot boxes to under-16s without a parent's consent; 16+ was the session's pick). The owner chose 13+. Belgium stays off. Legal review before live still stands.
+- Decision 2: streets use their real lane counts from the map data; 4 a side only where the real street has it. The lane sentence goes into the ChatGPT street prompt.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
