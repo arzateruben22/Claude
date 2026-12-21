@@ -16,7 +16,9 @@ const viewport = reference ? {width:375,height:812} : {width:393,height:852};
 const quality = args.includes('--retro') ? 'low' : 'ultra';
 const browser = await venueBrowser();
 try {
-  for (const venue of single ? [single] : ['stoppage','lot57']) {
+  const venues = ['stoppage','lot57'];
+  if (existsSync('src/onfoot/venues/house/build.ts')) venues.push('studio');
+  for (const venue of single ? [single] : venues) {
     assert.ok(['stoppage','lot57','studio'].includes(venue));
     const page = await browser.newPage({ viewport, isMobile:true, hasTouch:true, deviceScaleFactor:reference?1:3 });
     page.setDefaultTimeout(1200000);
@@ -25,7 +27,7 @@ try {
     page.on('console', m => { if(m.type()==='error' && /WebGL|shader/i.test(m.text())) errors.push(m.text()); });
     await page.addInitScript(gpuMemInit);
     await page.addInitScript(quality => {
-      localStorage.setItem('tsu.settings',JSON.stringify({v:8,quality,style:quality==='low'?'retro':'standard',
+      localStorage.setItem('tsu.settings',JSON.stringify({v:9,quality,style:quality==='low'?'retro':'standard',
         adaptive:false,qualityChosen:true,start:'Anaheim: Harbor Blvd',density:'moderate',time:'day',weather:'clear'}));
       localStorage.setItem('tsu.bench',JSON.stringify({v:1,quality,scale:1,target:60,skipped:true,at:'2026-12-21',rounds:[]}));
     },quality);
@@ -64,7 +66,7 @@ try {
       for(let i=0;i<6;i++){o.walk(i<3?.55:-.55,0,.1);await new Promise(requestAnimationFrame);}
       const {quality,pixelRatio,look,gtao}=o.stats();
       const {total,peak,peakBytes,tex,rb,buf,fb,lost,peakAt,top}=window.__gpuMem.snap(8);
-      return {quality,pixelRatio,ao:gtao??look?.ao,studio:!!o.house,msaa:look?.msaa,
+      return {quality,pixelRatio,ao:gtao??look?.ao,studio:window.__game.venue()?.name==='Orangewood Studio' && typeof o.house==='function',msaa:look?.msaa,
         total,peak,peakBytes,tex,rb,buf,fb,lost,peakAt,top};
     });
     console.log(venue,viewport,reference?'DPR 1':'DPR 3',{parked:entry,...data});
