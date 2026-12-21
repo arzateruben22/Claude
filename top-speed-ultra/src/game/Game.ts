@@ -151,8 +151,16 @@ export const PACE_MPH = [0, 60, 60, 70, 80, 90];   // the speed to hold with a u
 export const FLOOR_MPH = [0, 50, 75, 100, 125, 150];
 // seconds under the floor before the meter starts to fill, per heat (index: the heat). Heat 5's is longer: the max-heat
 // report (control/physics/max-heat-2026-12-20) found a driver boxed in by 65 mph traffic for stretches of several seconds
-export const FLOOR_GRACE_S = [0, 3, 3, 3, 3, 8];   // Heat 5: 8 s held the bot twice as long as 5 s (PROJECT_OC_PROGRESS.md, Sunday list)
+// (review and repair, 2026-12-21) Heat 4's grace 3 -> 5 s: with 3 s the bot was busted by the floor 6 times in 360 s at
+// Heat 4, 12 to 23 s in, where its dips behind 65 mph traffic last about 5 s (PROJECT_OC_PROGRESS.md, Sunday list review)
+export const FLOOR_GRACE_S = [0, 3, 3, 3, 5, 8];   // Heat 5: 8 s held the bot twice as long as 5 s (PROJECT_OC_PROGRESS.md, Sunday list)
 export const FLOOR_START_S = 12, FLOOR_CRASH_S = 4, FLOOR_HEAT_UP_S = 4;
+// No floor near a freeway's end: the game itself slows the car there (FreewayReturn's loop, about 49 mph; rejoin() puts
+// it back on at 56 mph or less, an off-ramp's end at 27 mph). Off within FLOOR_END_M of a road end with nothing after it,
+// on a return loop and on anything but a freeway (ramps, connectors), and for FLOOR_ROAD_END_S after, to get back up.
+export const FLOOR_END_M = 450, FLOOR_ROAD_END_S = 10;
+// Under the floor the grace counts up; back over it, it counts down this many times as fast (it used to clear in one frame)
+export const FLOOR_UNDER_DECAY = 2;
 // Heat 5's traffic: how fast it drives at Heat 5, against its own pace (1.6: about 104 mph for a 65 mph car). The
 // max-heat report found a driver boxed in by 65 mph traffic, closing at 45 m/s; faster traffic closes slower, and
 // nothing vanishes or pops in. Patrol cars keep their own pace. It starts HEAT5_LEAD_S before Heat 5, so the road is
@@ -161,6 +169,9 @@ export const FLOOR_START_S = 12, FLOOR_CRASH_S = 4, FLOOR_HEAT_UP_S = 4;
 // tried first and did not help: the traffic near you, where the boxes happen, stays as it was for the first 20-30 s.
 export const HEAT5_TRAFFIC = 1.6;
 const HEAT5_LEAD_S = 15;
+// (review and repair, 2026-12-21) Heat 4's traffic: 1.3x (about 85 mph for a 65 mph car) from HEAT5_LEAD_S before Heat 4,
+// for the same reason as Heat 5's: the 125 mph floor through 65 mph traffic was the new wall
+export const HEAT4_TRAFFIC = 1.3;
 const HEAT_LINE = ['', 'one unit on you', 'a second unit', 'three units, quicker to ram', 'four units, closing fast', 'every unit in the county'];
 const MANUAL_HOLD_S = 4;            // a Q/E or paddle shift holds the gear this long before automatic takes back over
 export const TUNNEL_FROM = 150 / MPH;   // Ultra Realism's tunnel vision begins here (m/s)
@@ -210,7 +221,7 @@ export interface Hud {
   view: CamMode | 'back'; liveCluster: boolean;
   // Pursuit (the scored run since 2026-11-29): the heat (1..5), the patrol cars on you, the nearest one's distance (m;
   // -1 with none), how close you are to being busted (0..1) and the time you've stayed ahead (s); null in Free Drive
-  pursuit: { heat: number; cops: number; near: number; bust: number; left: number; escapeLeft: number; escapeProgress: number; block: number; lane: number; tail: number; street?: boolean; goal: string; time: number; pace: number; floor: number; floorOff: boolean; floorGrace: number } | null;   // (pace: the speed to hold, mph; floor: the heat's minimum speed, mph, 0 none; floorOff: no floor for now; floorGrace: s of grace left while under it, -1 not under)
+  pursuit: { heat: number; cops: number; near: number; bust: number; left: number; escapeLeft: number; escapeProgress: number; block: number; lane: number; tail: number; street?: boolean; goal: string; time: number; pace: number; floor: number; floorOff: boolean; floorUnder: boolean; floorGrace: number } | null;   // (pace: the speed to hold, mph; floor: the heat's minimum speed, mph, 0 none; floorOff: no floor for now; floorGrace: s of grace left while under it, -1 not under)
   // the condensed HUD: the brake pedal (0..1; a hard stop wakes the tucked map), the time the sky shows ('12:30 PM') and
   // where the temperature comes from ('simulated'), for the pause screen, the phone and the desktop map caption
   brake: number; clock: string; tempNote: string;
@@ -889,7 +900,7 @@ export class Game {
         // back to where the car last was clear of the Busted meter, at the speed it had there; the units drop back
         // behind and come again as the heat sends them; the meter starts empty and can't fill for 8 s
         const sn = r.snap, path = (sn.ok ? sn.path : this.path) as Path;
-        if (!this.streetChase) this.placeCar(path, sn.ok ? sn.s : this.phys.s, path.laneOf(sn.ok ? sn.d : this.phys.d), sn.ok ? Math.max(0, sn.v) : PACE_MPH[P.heat] / MPH);
+        if (!this.streetChase) this.placeCar(path, sn.ok ? sn.s : this.phys.s, path.laneOf(sn.ok ? sn.d : this.phys.d), sn.ok ? Math.max(0, sn.v) : Math.max(PACE_MPH[P.heat], FLOOR_MPH[P.heat]) / MPH);
         this.traffic.cars = this.traffic.cars.filter((c) => !c.cop); this.traffic.cops.length = 0;
         this.highlights.cancelGap();
         P.bust = P.left = P.block = 0; P.near = -1; P.tail = -1; P.spawnT = 6; r.graceUntil = P.t + 8;
@@ -2956,6 +2967,8 @@ export class Game {
   // the end of the road: turn around (a freeway that just stops) or rejoin from the street (an off-ramp)
   private rejoin() {
     const p = this.phys, cur = this.path;
+    // (Pursuit) no floor while getting back up to speed (FLOOR_ROAD_END_S)
+    if (this.pur.on) { this.pur.free = Math.max(this.pur.free, FLOOR_ROAD_END_S); this.pur.under = 0; }
     if (cur.main) {
       const other = this.net.mains.find((m) => m.route === cur.route && m !== cur)!;
       const pr = other.project(p.x, p.z, other.len - p.s);
@@ -3759,17 +3772,24 @@ export class Game {
   // the floor's state for the HUD: the floor (mph, 0: none here), whether it is off for now, and the grace left while under it
   get floorState() {
     const P = this.pur;
-    if (!P.on || this.streetChase || this.attract) return { floor: 0, off: false, grace: -1 };
-    const off = this.floorOff;
-    return { floor: FLOOR_MPH[P.heat], off, grace: !off && P.under > 0 ? Math.max(0, this.floorGrace[P.heat] - P.under) : -1 };
+    if (!P.on || this.streetChase || this.attract) return { floor: 0, off: false, under: false, grace: -1 };
+    const off = this.floorOff, under = !off && Math.abs(this.phys.vx) < FLOOR_MPH[P.heat] / MPH;
+    return { floor: FLOOR_MPH[P.heat], off, under, grace: under && P.under > 0 ? Math.max(0, this.floorGrace[P.heat] - P.under) : -1 };
   }
   // (tests) false: no minimum speed, for the suite's checks of other things that drive a Pursuit slowly with the patrol off
   floorRule = true;
   // (tests) Heat 5's traffic speed: HEAT5_TRAFFIC; tests/max-heat.mjs --pace5= measures other values with it
   heat5Traffic = HEAT5_TRAFFIC;
+  // (tests) Heat 4's traffic speed: HEAT4_TRAFFIC; tests/max-heat.mjs --pace4=
+  heat4Traffic = HEAT4_TRAFFIC;
   // (tests) the grace per heat: FLOOR_GRACE_S; tests/max-heat.mjs --grace5= measures another Heat 5 grace with it
   floorGrace = FLOOR_GRACE_S.slice();
-  private hudFloor() { const f = this.floorState; return { floor: f.floor, floorOff: f.off, floorGrace: f.grace }; }
+  private hudFloor() { const f = this.floorState; return { floor: f.floor, floorOff: f.off, floorUnder: f.under, floorGrace: f.grace }; }
+  // near a road's end, on a return loop or off the freeway (FLOOR_END_M): the game slows the car there, so no floor
+  private get floorRoadEnd() {
+    const path = this.path;
+    return path instanceof FreewayReturn || !path.main || (!path.next && path.end - this.phys.s < FLOOR_END_M);
+  }
   private get floorOff() {
     const P = this.pur;
     return !this.floorRule || P.t < (IOS_APP ? Math.max(FLOOR_START_S, adHooks.run.graceUntil) : FLOOR_START_S) || P.free > 0 || this.fx.on();
@@ -3823,14 +3843,18 @@ export class Game {
     // the floor (FLOOR_MPH): time under it counts while it applies; past the heat's grace, the meter fills
     P.free = Math.max(0, P.free - dt);
     // Heat 5's traffic (HEAT5_TRAFFIC): faster, from HEAT5_LEAD_S before Heat 5 (the time it comes: HEAT_START, HEAT_STEP)
-    const heat5At = (5 - HEAT_START[this.runDiff ?? 'medium']) * HEAT_STEP;
-    this.traffic.heatPace = !street && (P.heat >= 5 || P.t >= heat5At - HEAT5_LEAD_S) ? this.heat5Traffic : 1;
-    const floor = street ? 0 : FLOOR_MPH[P.heat] / MPH, under = floor > 0 && v < floor && !this.floorOff;
-    P.under = under ? P.under + dt : 0;
+    // (and Heat 4's, HEAT4_TRAFFIC, the same way before Heat 4)
+    const heatAt = (k: number) => (k - HEAT_START[this.runDiff ?? 'medium']) * HEAT_STEP;
+    this.traffic.heatPace = street ? 1 : P.heat >= 5 || P.t >= heatAt(5) - HEAT5_LEAD_S ? this.heat5Traffic
+      : P.heat >= 4 || P.t >= heatAt(4) - HEAT5_LEAD_S ? this.heat4Traffic : 1;
+    // a road's end (FLOOR_END_M): free while there and FLOOR_ROAD_END_S after
+    if (!street && this.floorRoadEnd) P.free = Math.max(P.free, FLOOR_ROAD_END_S);
+    const floor = street ? 0 : FLOOR_MPH[P.heat] / MPH, off = this.floorOff, under = floor > 0 && v < floor && !off;
+    P.under = under ? P.under + dt : off || !floor ? 0 : Math.max(0, P.under - FLOOR_UNDER_DECAY * dt);
     const floorSlow = under && P.under > this.floorGrace[P.heat];
     const slow = copSlow || floorSlow;
     // (the app build: where the car last was clear of the meter, for a continue after a bust)
-    if (IOS_APP && P.bust <= 0 && !slow && this.path === view.path) { const sn = adHooks.run.snap; sn.path = this.path; sn.s = p.s; sn.d = p.d; sn.v = p.vx; sn.ok = true; }
+    if (IOS_APP && P.bust <= 0 && !slow && P.under <= 0 && this.path === view.path) { const sn = adHooks.run.snap; sn.path = this.path; sn.s = p.s; sn.d = p.d; sn.v = p.vx; sn.ok = true; }
     P.warnT -= dt;
     if (slow) {
       P.cause = copSlow && floorSlow ? 'both' : copSlow ? 'unit' : 'floor';
@@ -3957,7 +3981,7 @@ export class Game {
   // race tune included, is on the open board
   private boardNow(): Board { return hasRaceTune(this.driving) && this.mode === 'free' ? 'unleashed' : 'open'; }
   // test hooks (the suite checks the scoring rules, the traffic rule and the settings migration on synthetic runs)
-  get api() { return { MinuteMeter, DriftTracker, recordBest, recordDrift, bestsFor, bestOf, driftBest, driftBests, migrateBests, shareLine, loadSettings, DIFFICULTY, FREE_DRIVE_ONLINE, trafficFor, FOV_DEFAULT, scarlattaRimDepth, migrateSound, SOUND_DEFAULTS, MUSIC_BUS, FLOOR_MPH, FLOOR_GRACE_S, FLOOR_START_S, FLOOR_CRASH_S, FLOOR_HEAT_UP_S, HEAT5_TRAFFIC, HEAT5_LEAD_S, PACE_MPH }; }
+  get api() { return { MinuteMeter, DriftTracker, recordBest, recordDrift, bestsFor, bestOf, driftBest, driftBests, migrateBests, shareLine, loadSettings, DIFFICULTY, FREE_DRIVE_ONLINE, trafficFor, FOV_DEFAULT, scarlattaRimDepth, migrateSound, SOUND_DEFAULTS, MUSIC_BUS, FLOOR_MPH, FLOOR_GRACE_S, FLOOR_START_S, FLOOR_CRASH_S, FLOOR_HEAT_UP_S, HEAT5_TRAFFIC, HEAT5_LEAD_S, PACE_MPH, HEAT4_TRAFFIC, FLOOR_END_M, FLOOR_ROAD_END_S, FLOOR_UNDER_DECAY }; }
   // a Free Drive run's drift and a difficulty's Fastest Minute start from nothing
   private beginScores() {
     const b = this.bests;

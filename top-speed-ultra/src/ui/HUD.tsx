@@ -181,9 +181,10 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
           const close = pu.near >= 0 && pu.near < 100;
           // (the floor: under it, its grace counts down before the meter fills)
           const graceOn = !urgent && !pu.street && pu.floorGrace >= 0;
-          const info = pu.street ? pu.goal : pu.block > 0 ? `Block L${pu.lane} ${Math.ceil(pu.block)}m`
+          // (review, 2026-12-21: the floor's grace comes before a roadblock's line, which hid it)
+          const info = pu.street ? pu.goal : graceOn ? `Speed up: ${pu.floor}+ mph`
+            : pu.block > 0 ? `Block L${pu.lane} ${Math.ceil(pu.block)}m`
             : urgent ? `Hold ${pu.pace}+ mph`
-            : graceOn ? `Speed up: ${pu.floor}+ mph`
             : escaping ? 'Losing tail'
             : pu.tail > 0 && pu.tail < 100 && pu.tail <= pu.near ? `Tail · ${Math.ceil(pu.tail)} m`
             : close ? `${pu.cops} unit${pu.cops === 1 ? '' : 's'} ${Math.round(pu.near)}m` : pu.goal;
@@ -245,7 +246,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
         if (el.hidden === f > 0) el.hidden = !(f > 0);
         if (f > 0) {
           put(floorNo.current, 'floorNo', String(f));
-          attr(el, 'data-under', h.speed < f && !h.pursuit!.floorOff);
+          attr(el, 'data-under', h.pursuit!.floorUnder);   // the exact speed (h.speed is rounded: 149.6 shows 150)
           attr(el, 'data-off', h.pursuit!.floorOff);
         }
       }
