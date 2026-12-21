@@ -15676,3 +15676,17 @@ Both links updated: main 1797471649-6693 (seq 78), V&V direct 1797471652-8d59 (s
 - My checks on the merged build: tsc clean, build ok (14.33 MB), regression boot 27/27, vv-title all passed.
 - Open, left as built: a neon sleeve on the public street lamp by Vega & Vinnie's forecourt; Retro Low near-road
   brightness x0.86 against a 0.85 floor; one pylon streak beside the car on State College. Headless only, no phone run.
+
+## 2026-12-20 ~6:32 PM PT · v81 live: neon Anaheim pass 2, early version
+
+The owner asked for an early push tonight if pass 2 beats v80 (DECISIONS, same date). It does on the first frames
+(`control/gfx/anaheim-neon2/wip/w3-*.jpg` vs `start/`, in the builder's worktree until it commits them): skyline towers, city haze and grade, the sign
+atlas, facade detail, the wet street's mirror, set pieces. Built from 4fa582135 (branch `claude/anaheim-neon2-2026-12-20`, still in progress).
+
+- Checks on this build: tsc clean; build ok (14.40 MB); regression boot 27/27; phone-budget exit 0 (GPU model 102.1 MB
+  menu, 119.3 MB in Pursuit, peak 130 MB); transitions PASS; vv-title all passed. Headless only.
+- Not run on this early build: anaheim-park (both venues), the three Anaheim budgets, regression render. The builder runs them
+  on the finished pass.
+- Not at the owner's reference yet: blocky reflections, plain near shopfronts, more haze, glow and overhead life wanted.
+  The harsh review and repair round are still to come.
+- Main link version 1797820358-1abf (seq 80); V&V direct 1797820361-f651 (seq 32).
