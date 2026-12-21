@@ -46,6 +46,11 @@ const SETS = {
     'vv:day:clear:ultra', 'vv:night:clear:ultra', 'vv:night:clear:retro', 'diamond:day:clear:ultra', 'diamond:night:clear:ultra', 'diamond:night:clear:retro'],
   pieces: ['A', 'B', 'C', 'D', 'E'].flatMap((p) => [`piece${p}:night:clear:ultra`, `piece${p}:night:clear:retro`, `piece${p}:dusk:clear:ultra`, `piece${p}:day:clear:ultra`])
     .concat(['pieceB:night:rain:ultra', 'pieceC:night:rain:ultra']),
+  // what was shot in the end, START and final alike (the machine was shared: the base set without Retro's dusk, day and rain)
+  core: ['lincoln', 'harbor', 'ballpark', 'side'].flatMap((s) => [`${s}:night:clear:ultra`, `${s}:dusk:clear:ultra`, `${s}:day:clear:ultra`, `${s}:night:rain:ultra`, `${s}:night:clear:retro`])
+    .concat(['towers-lincoln:night:clear:ultra', 'towers-lincoln:night:clear:retro', 'towers-statecollege:night:clear:ultra', 'towers-statecollege:dusk:clear:ultra', 'vv:night:clear:ultra', 'diamond:night:clear:ultra', 'lincoln:night:clear:ultra:cockpit']),
+  show: ['pieceA:night:clear:ultra', 'pieceB:night:clear:ultra', 'pieceC:night:clear:ultra', 'pieceD:night:clear:ultra', 'pieceE:night:clear:ultra', 'pieceC:night:clear:retro', 'pieceD:night:clear:retro',
+    'pieceB:night:rain:ultra', 'pieceA:dusk:clear:ultra', 'pieceE:day:clear:ultra', 'lincoln+25:night:clear:ultra', 'lincoln+50:night:clear:ultra', 'lincoln+75:night:clear:ultra', 'lincoln+100:night:clear:ultra', 'lincoln+125:night:clear:ultra'],
   quick: ['lincoln:night:clear:ultra', 'towers-lincoln:night:clear:ultra', 'lincoln:day:clear:ultra', 'lincoln:night:clear:retro'],
 };
 const set = arg('set');

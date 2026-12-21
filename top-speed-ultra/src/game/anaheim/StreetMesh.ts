@@ -110,9 +110,17 @@ export class Batch {
   // the light codes have their own x), and the shader draws the facade's detail on them: seams, ledges, conduits,
   // vents, a wash of the building's own light. The venues' buildings are never wrapped, so they keep their walls.
   walls(seed:number,build:()=>void) {
-    const first=this.light.length, tag=-2-(Math.abs(seed)%2000);
+    const tag=-2-(Math.abs(seed)%2000), lists=[this.indices,this.trim], from=lists.map(l=>l.length);
     build();
-    for (let i=first;i<this.light.length;i++) if (this.paving[2*i]===0 && this.paving[2*i+1]===0 && this.pos[3*i+1]>0.3) this.paving[2*i+1]=tag;
+    // (by triangle: a face with any corner off the ground is the building's, every corner of it takes the tag, so the
+    // tag is one value across the face; a flat piece on the ground stays ground)
+    lists.forEach((l,k)=>{
+      for (let i=from[k];i+2<l.length;i+=3) {
+        const t=[l[i],l[i+1],l[i+2]];
+        if (!t.some(v=>this.pos[3*v+1]>0.3)) continue;
+        for (const v of t) if (this.paving[2*v]===0 && this.paving[2*v+1]===0) this.paving[2*v+1]=tag;
+      }
+    });
   }
   private readonly trim:number[]=[];
   // Close-up trim is appended to the same index buffer as the kerb
@@ -532,7 +540,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
       float dryRoad = street.x > 0.95 && street.y > 12. ? 1. : 0.;
       if ((street.x == 0. && street.y < 0.) || dryRoad > 0.5) ground = 0.;
       vec3 wallGlow = vec3(0.), roomGlow = vec3(0.);
-      float roomK = 0.;
+      float roomK = 0., wallShade = 1.;
       if (street.x > 0. && street.x < 0.95) {
         float code = floor(street.x * 8. + 0.5), phase = street.y * 1.024;
         // (7: a cyber building's window bay, Batch.glazing: lit and shaded by the glazing branch below)
@@ -612,7 +620,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
         ground = 0.;
         // Neon pass 2, Ultra: a room behind each of the district's own bays within 60 m (interior mapping: the view
         // ray is carried into one box per bay and floor; no march, no texture). About a third are dark.
-        float roomNear = cyber * (urbanDetail ? 1. : 0.) * (1. - urbanRetro) * (1. - smoothstep(34., 60., length(vViewPosition)));
+        float roomNear = cyber * (urbanDetail ? 1. : 0.) * (1. - urbanRetro) * (1. - smoothstep(55., 95., length(vViewPosition)));
         if (roomNear > 0.01) {
           vec3 wn = normalize(cityNor);
           vec2 tg = normalize(vec2(-wn.z, wn.x) + vec2(1e-5, 0.));
@@ -625,25 +633,60 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
           vec2 tw = (step(0., rt.xy) - rp) * ri.xy;
           float tb = deep * ri.z, th = min(min(tw.x, tw.y), tb);
           vec3 hit = vec3(rp, 0.) + rt * th;
-          vec3 lc = rh < 0.45 ? vec3(1.0, 0.74, 0.44) : rh < 0.7 ? vec3(0.62, 0.82, 1.0) : rh < 0.85 ? vec3(1.0, 0.35, 0.75) : vec3(0.3, 0.95, 0.85);
+          vec3 lc = rh < 0.45 ? vec3(1.0, 0.78, 0.52) : rh < 0.7 ? vec3(0.66, 0.84, 1.0) : rh < 0.85 ? vec3(1.0, 0.42, 0.78) : vec3(0.36, 0.95, 0.85);
+          vec3 pop = cAccent(cHash(rid + 5.));
           vec3 room;
           if (th == tb) {
-            // the back wall: shelves, a doorway, or pictures, by the room
-            float kind = floor(cHash(rid + 11.) * 3.);
-            float shelf = step(0.82, fract(hit.y * 5.)) * step(0.1, hit.x) * step(hit.x, 0.9);
-            float door = step(abs(hit.x - 0.68), 0.13) * step(hit.y, 0.72);
-            float pic = step(abs(hit.x - 0.32), 0.14) * step(abs(hit.y - 0.6), 0.14);
-            room = vec3(0.55, 0.52, 0.5) * (kind < 0.5 ? 1. - 0.55 * shelf : kind < 1.5 ? 1. - 0.6 * door : 1. - 0.5 * pic) + (kind > 1.5 ? pic * lc * 0.3 : vec3(0.));
+            // the back wall, by the room: shelves of goods (every ground floor is a shop), a doorway with light behind
+            // it and a picture, a wall screen that plays, or a glass partition
+            vec2 q = hit.xy;
+            float kind = floor(cHash(rid + 11.) * 4.);
+            room = vec3(0.30, 0.29, 0.31);
+            if (rid.y < 0.5 || kind < 1.) {
+              vec2 sg = q * vec2(9., 5.), si = floor(sg), sf = fract(sg);
+              float item = step(0.12, sf.x) * step(sf.x, 0.88) * step(0.09, sf.y) * step(sf.y, 0.2 + 0.65 * cHash(si + rid)) * step(0.1, q.y) * step(q.y, 0.8);
+              vec3 ic = 0.2 + 0.8 * vec3(cHash(si + rid + 1.), cHash(si + rid + 2.), cHash(si + rid + 3.));
+              room = mix(room, ic, item);
+              room *= 1. - 0.55 * step(sf.y, 0.08) * step(0.1, q.y) * step(q.y, 0.85);
+              // (a shop's own strip of light over the shelves)
+              room += pop * 1.6 * step(abs(q.y - 0.9), 0.02) * step(abs(q.x - 0.5), 0.42) * step(rid.y, 0.5);
+            } else if (kind < 2.) {
+              float door = step(abs(q.x - 0.7), 0.12) * step(q.y, 0.7);
+              float pic = step(abs(q.x - 0.3), 0.16) * step(abs(q.y - 0.58), 0.13);
+              room = mix(room, vec3(1.3, 1.1, 0.8), door); room = mix(room, pop * 0.9, pic);
+            } else if (kind < 3.) {
+              float scr = step(abs(q.x - 0.5), 0.3) * step(abs(q.y - 0.55), 0.2);
+              float col = floor(q.x * 16.);
+              float bars = step(fract(q.x * 16.), 0.62) * step(q.y - 0.37, 0.34 * cHash(vec2(col, rid.x + floor(urbanClock * 3. * urbanMotion))));
+              room = mix(room, pop * (0.25 + 2.2 * bars), scr);
+            } else room *= 0.55 + 0.7 * step(0.5, fract(q.x * 6.));
           } else if (th == tw.y) {
-            // the ceiling with its light panel, or the floor
-            room = rt.y > 0. ? vec3(0.5) + step(abs(hit.x - 0.5), 0.28) * step(abs(hit.z / deep - 0.45), 0.25) * 1.6 : vec3(0.22, 0.2, 0.19);
-          } else room = vec3(0.4, 0.39, 0.4);
-          room *= 1. - 0.45 * hit.z / deep;
-          float litRoom = step(0.34, cHash(rid + 19.));
+            // the ceiling with its light panel; the floor, with the panel's shine in it
+            float panel = step(abs(hit.x - 0.5), 0.3) * step(abs(hit.z / deep - 0.45), 0.22);
+            room = rt.y > 0. ? vec3(0.2) + panel * 3.2 : vec3(0.13, 0.12, 0.12) * (0.8 + 0.4 * step(0.5, fract(hit.x * 4.) ) * step(0.5, fract(hit.z * 4.))) + panel * 0.35;
+          } else room = vec3(0.27, 0.26, 0.29) * (hit.y < 0.3 ? 0.6 : 1.);
+          room *= 1.15 - 0.6 * hit.z / deep;
+          // what stands in the room, on a plane halfway back: a desk with its screen and somebody at it, or a plant
+          float tm = 0.5 * deep * ri.z;
+          if (tm < th && rid.y > 0.5) {
+            vec2 m = rp + rt.xy * tm;
+            float fk = cHash(rid + 23.);
+            if (fk < 0.62) {
+              float desk = step(abs(m.x - 0.42), 0.26) * step(abs(m.y - 0.27), 0.022) + step(abs(abs(m.x - 0.42) - 0.24), 0.012) * step(m.y, 0.27);
+              float mon = step(abs(m.x - 0.36), 0.085) * step(abs(m.y - 0.405), 0.065);
+              float who = (step(length(m - vec2(0.62, 0.52)), 0.05) + step(abs(m.x - 0.62), 0.065) * step(m.y, 0.45) * step(0.1, m.y)) * step(0.28, fk);
+              room = mix(room, vec3(0.02, 0.02, 0.03), min(1., desk + who));
+              room = mix(room, pop * 2.4, mon * (1. - min(1., who)));
+            } else if (fk < 0.82) {
+              float plant = step(length((m - vec2(0.8, 0.44)) * vec2(1.5, 1.)), 0.11) + step(abs(m.x - 0.8), 0.03) * step(m.y, 0.3);
+              room = mix(room, vec3(0.02, 0.07, 0.03), min(1., plant));
+            }
+          }
+          float litRoom = step(0.3, cHash(rid + 19.));
           roomK = roomNear * (1. - frame);
-          roomGlow = room * lc * litRoom * roomK;
+          roomGlow = room * mix(vec3(1.), lc, 0.55) * (0.05 + 0.95 * litRoom) * roomK;
           // by day the room shows faintly behind the glass; at night it is the bay's own light (not the flat glow)
-          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * (0.55 + 0.9 * room), 0.5 * roomK);
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * (0.55 + 0.9 * min(room, vec3(1.2))), 0.5 * roomK);
           glow *= 1. - 0.85 * roomK;
         }
       } else if (street.x < 0. && street.x > -4095.) {
@@ -706,6 +749,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
             shade *= 1. - 0.34 * pipe + 0.5 * pipe * cLine(abs(du + 0.018), 0.008, fu);
           }
           diffuseColor.rgb *= mix(1., shade, fade);
+          wallShade = mix(1., shade, fade);
           // light: a line under the ledges of some buildings, a status lamp on the units, the wash up from the street
           float strip = cLine(abs(fy - 3.5), 0.03, fv) * step(0.55, fract(seed * 3.77)) * step(3.4, v);
           wallGlow = accent * (strip * 1.5 + lightK * 2.) * urbanDusk * fade
@@ -735,6 +779,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
         // (the pools as at START on the wet road too: the shine on top is the streaks', Neon.ts)
         spill = glow * (vec3(0.53,0.35,0.17) + diffuseColor.rgb * vec3(1.25,1.01,0.76));
       }
+      spill *= wallShade;
       outgoingLight += urbanNight * (spill + diffuseColor.rgb
         * (street.x == 0. ? vec3(0.068,0.09,0.127) : vec3(0.032,0.046,0.078)));
       // The sky in the glass and on the wet ground at a grazing angle (no environment map, no extra pass).
@@ -759,6 +804,12 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
       }
       outgoingLight += sheen * urbanSky;
       outgoingLight += wallGlow + roomGlow * (0.10 + 0.85 * urbanNight);
+      // Neon pass 2: the trees after dark, lit from below in the street's colours (a patch of trees shares one)
+      if (street.x == 0. && street.y > -0.0015 && street.y <= 0. && street.z > 1.0 && urbanRetro < 0.5) {
+        float leaf = step(diffuseColor.r + 0.015, diffuseColor.g) * step(diffuseColor.b, diffuseColor.g);
+        vec3 upC = cAccent(cHash(floor(cityPos.xz / 24.) + 3.));
+        outgoingLight += urbanDusk * urbanNight * leaf * upC * (0.012 + 0.3 * diffuseColor.g) * (0.15 + 0.85 * clamp(0.5 - 0.5 * normalize(cityNor).y, 0., 1.));
+      }
       // Neon pass 2: the wet road mirrors the far skyline and the sky's glow over it. No extra pass: the view ray is
       // turned over about the ground and the ring's own silhouette function (its lite copy) is read along it. Only
       // light is added, most toward the horizon; Retro takes it in flat steps.
@@ -781,7 +832,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
             float road = step(0.95, street.x);
             float pud = smoothstep(0.56, 0.68, pn) * road;
             float rough = mix(1., 0.1, pud) * mix(1.5, 1., road);
-            vec2 gq = wp.xz * 3.1, gi2 = floor(gq), gf2 = gq - gi2; gf2 = gf2 * gf2 * (3. - 2. * gf2);
+            vec2 gq = wp.xz * 6.3, gi2 = floor(gq), gf2 = gq - gi2; gf2 = gf2 * gf2 * (3. - 2. * gf2);
             float grainN = mix(mix(cHash(gi2), cHash(gi2 + vec2(1., 0.)), gf2.x), mix(cHash(gi2 + vec2(0., 1.)), cHash(gi2 + vec2(1., 1.)), gf2.x), gf2.y) - 0.5;
             // (interleaved gradient noise: the taps' jitter, even to the eye)
             float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
@@ -796,7 +847,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
               float f = (float(k) + ign) / 10.;
               float off = (f * f * 0.17 - 0.015) * rough;
               float w = 1. - 0.75 * f;
-              acc += texture2D(urbanMirror, uv + vec2(grainN * 0.012 * rough * (0.4 + f) + ring * 0.01, off + ring * 0.012)).rgb * w; wsum += w;
+              acc += texture2D(urbanMirror, uv + vec2(grainN * 0.006 * rough * (0.4 + f) + ring * 0.01, off + ring * 0.012)).rgb * w; wsum += w;
             }
             vec3 m = acc / wsum;
             float fr2 = mix(0.3, 1., pow(1. - facing, 2.));

@@ -43,7 +43,7 @@ export function crossing(g:StreetGraph, name:RegExp, X:number) {
   const [, dx, dz, w] = hit[0];
   return { z: (z0 + z1) / 2, ax: -dz, az: dx, half: (z1 - z0) / 2 + w + 4 };
 }
-export const RIBBON = { x0: -8700, x1: -5700, step: 46 };   // Katella's hoops: from west of Harbor to State College
+export const RIBBON = { x0: -8700, x1: -5700, step: 34 };   // Katella's hoops: from west of Harbor to State College
 
 const CYAN = [0.05, 0.9, 1.0], MAGENTA = [1.0, 0.17, 0.84], AMBER = [1.0, 0.62, 0.18], VIOLET = [0.6, 0.3, 1.0];
 
@@ -117,8 +117,9 @@ function build(g:StreetGraph, dry = false) {
     const half = w + 7;
     spans.push({ piece: 'D', x, z, clear: 7 });
     if (!dry) {
-      ribbon(o, arc(x, z, ax, az, half, 6.5, 7, 18), 0.55, k % 2 ? MAGENTA : CYAN, k * 0.11, 1);
-      if (k % 4 === 0) ribbon(o, arc(x, z, ax, az, half + 2.2, 7.5, 8, 18), 0.3, AMBER, k * 0.11 + 0.3, 1);
+      ribbon(o, arc(x, z, ax, az, half, 10, 7, 22), 1.1, k % 2 ? MAGENTA : CYAN, k * 0.11, 1);
+      ribbon(o, arc(x, z, ax, az, half + 2.4, 11.5, 7.6, 22), 0.45, k % 2 ? CYAN : VIOLET, k * 0.11 + 0.5, 1);
+      if (k % 3 === 0) ribbon(o, arc(x, z, ax, az, half + 5, 14, 8.5, 22), 0.6, AMBER, k * 0.11 + 0.3, 1);
     }
   }
   // A. Puerta Anaheim: three nested arches at each end of the Lincoln canyon
@@ -141,15 +142,16 @@ function build(g:StreetGraph, dry = false) {
     const tall = [...TOWERS].sort((a, b) => b[6] - a[6]).slice(0, 14);
     tall.forEach((t, i) => beam(o, t[0] / 10, t[5] / 10 + t[6], t[1] / 10, 420, 1.3 + i * 0.71, [CYAN, MAGENTA, [0.8, 0.9, 1.0]][i % 3]));
     // C. La Golondrina and her three, over the plaza; B. one more over the canyon
-    swallow(o, PLAZA.x, 118, PLAZA.z, 92, 70, 0, CYAN);
-    swallow(o, PLAZA.x, 96, PLAZA.z, 34, 104, 2.2, MAGENTA);
-    swallow(o, PLAZA.x, 140, PLAZA.z, 28, 120, 3.6, VIOLET);
-    swallow(o, PLAZA.x, 84, PLAZA.z, 24, 132, 5.1, AMBER);
-    swallow(o, SET_PIECES[1].x, 150, SET_PIECES[1].z, 70, 90, 1.1, MAGENTA);
+    swallow(o, PLAZA.x, 82, PLAZA.z, 110, 60, 0, CYAN);
+    swallow(o, PLAZA.x, 62, PLAZA.z, 38, 104, 2.2, MAGENTA);
+    swallow(o, PLAZA.x, 104, PLAZA.z, 32, 120, 3.6, VIOLET);
+    swallow(o, PLAZA.x, 54, PLAZA.z, 26, 132, 5.1, AMBER);
+    swallow(o, SET_PIECES[1].x, 95, SET_PIECES[1].z, 80, 70, 1.1, MAGENTA);
     // and a ring of light round the plaza's sky, under her
     const pr = (r:number, y:number) => Array.from({ length: 49 }, (_, i) => [PLAZA.x + Math.cos(i / 48 * 6.2831853) * r, y, PLAZA.z + Math.sin(i / 48 * 6.2831853) * r]);
-    ribbon(o, pr(46, 42), 1.6, MAGENTA, 0.1, 2, true);
-    ribbon(o, pr(52, 47), 0.8, CYAN, 0.6, -3, true);
+    ribbon(o, pr(46, 30), 2.4, MAGENTA, 0.1, 2, true);
+    ribbon(o, pr(52, 36), 1.2, CYAN, 0.6, -3, true);
+    ribbon(o, pr(40, 25), 0.8, AMBER, 0.3, 3, true);
   }
   return { o, spans };
 }
@@ -172,7 +174,7 @@ const VERT = /* glsl */ `
       vec3 dir = normalize(vec3(sin(a) * cos(b), cos(a), sin(a) * sin(b)));
       vec3 at = fxAnchor.xyz + dir * fxAnchor.w * fx.y;
       vec3 side = normalize(cross(dir, uCam - at));
-      p = at + side * fx.z * mix(2.2, 15., fx.y);
+      p = at + side * fx.z * mix(3., 22., fx.y);
     } else if (fx.x > 0.5) {
       // a hologram bird: it flaps, banks and circles its anchor
       float ang = fx.w - t * 0.11, flap = sin(t * 1.5 + fx.w * 3.);
@@ -203,7 +205,7 @@ const FRAG = /* glsl */ `
     vec3 col; float a;
     if (vFx.x > 1.5) {
       float across = 1. - abs(vFx.z);
-      a = across * across * (1. - vFx.y) * (1. - vFx.y) * 0.16 * smoothstep(0., 0.03, vFx.y);
+      a = across * across * (1. - vFx.y) * (1. - vFx.y) * 0.34 * smoothstep(0., 0.03, vFx.y);
       col = vCol;
     } else if (vFx.x > 0.5) {
       // lines of light along every edge, a faint fill cut by scan lines, a slow shimmer
@@ -212,7 +214,7 @@ const FRAG = /* glsl */ `
       float scan = 0.55 + 0.45 * step(0.5, fract(vLocal.y * 0.9 + t * 0.6));
       float feather = 0.6 + 0.4 * step(0.5, fract(vFx.z * 14.));
       float shimmer = 0.85 + 0.15 * sin(t * 7. + vLocal.x * 0.2);
-      a = (line * 1.5 + 0.20 * scan * feather) * shimmer;
+      a = (line * 2.2 + 0.34 * scan * feather) * shimmer;
       col = mix(vCol, vec3(1.), line * 0.35);
     } else {
       // a tube with its halo, and the chase running along it
