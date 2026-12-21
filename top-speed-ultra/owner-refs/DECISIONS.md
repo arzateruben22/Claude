@@ -1673,6 +1673,14 @@ The owner's words, with three rooftop reference images:
 - What it is: the small paragraph at the bottom of the home page: "Freeways, Anaheim streets and buildings: OpenStreetMap contributors via Overture Maps (ODbL). Elevation: USGS via AWS Terrain Tiles. Traffic and weather are simulated. The car, its badge and everything you see are our own, made in code."
 - Session's reading: off the home page, "if you could". The map data's licence (ODbL) requires the credit to stay in the game where a player can find it, so the words are not deleted, they move: Settings > Credits (until now that section was only in the iPhone app build; from now it is in every build) carries the full credit with the licence link, and the World Map, the shared run card and both venue pages keep theirs. The home page shows none of it. This replaces the earlier note in `styles.css` that the map credit is never hidden on the home page.
 
+### 2026-12-21 ~3:05 PM PT: the Founders' Road card must look much better; no days countdown on it
+
+- The owner's words: "Founders road still needs to look way more better if that's the final draft and take off the eta for days on it too".
+- Session's reading:
+  1. The Founders' Road card (the OC Hypercar's free-by-driving progress, on the home page and in the garage) needs a much stronger design than the two thin bars on the links today (v92). The menus job's first restyle of it (two labelled meters; not live yet) must go further: the car's own picture on the card, a clear title, two labelled meters, calm and readable.
+  2. The "100 days left" countdown chip comes off the card, everywhere the card shows.
+- Not changed without the owner's word: the closing date itself. Founders' Road still closes on Mar 31, 2027 (`src/game/progress.ts`), and the date stays stated in the card's full text in the garage and in Goals ("Earn it free by driving, until Mar 31, 2027"), so the term is not hidden from players. The session asked the owner whether the date itself should go.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
