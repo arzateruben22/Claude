@@ -39,6 +39,9 @@ let loaded=Promise.resolve(), settle=()=>{};
 export const wallet=()=>value;
 export const walletStatus=()=>pending?'Checking your account…':fault;
 export const adFree=()=>clubActive(value,Date.now());
+// A live build keeps the wallet, earned cases included, on the account (no local test wallet). A guest there earns no
+// cases toward the Tempesta until they sign in (free); every screen that shows its guarantee says so (review 2026-12-21, M2).
+export const casesNeedAccount=()=>CONFIG.live&&!authority();
 function readLocal(k:string){
   const raw=localStorage.getItem(k);
   if(raw===null)return fresh(Date.now());
@@ -116,7 +119,7 @@ export async function reloadWallet(){
 }
 // A device save that owned the Tempesta before it moved to cases (2026-12-21) keeps it in the test wallet too, so it is
 // never drawn again as the guaranteed item (a later drop converts like any owned item). Local sandbox only: a connected
-// account's ledger is the server's, which reconciles from its own records (PROJECT_OC_HANDOFF.md).
+// account's ledger is the server's, which grants it from its own evidence (migration 0006, ultra.ts keepTempesta).
 function keepTempesta(s:Ledger):Ledger{
   try{
     const vehicles=load<{vehicles?:unknown}>('tsu.profile',{}).vehicles;

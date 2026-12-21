@@ -8414,7 +8414,11 @@ await group('store', async (use) => {
       await p.getByRole('button', { name: /^1 case · 150 gems/ }).click();
       await p.waitForSelector('.ur-tempesta');
       const b = await read(p);
-      expect(b.sr === a.sr && /Free through play: weekly goals 3 and 6 each give a case/.test(b.vis) && !b.wide, `purchase review: ${JSON.stringify(b)}`);
+      // the review adds how free play reaches it (the goal and calendar condition, review 2026-12-21 M4; no "driving earns
+      // gems" line to a player who can't spend gems on cases, S1) and that it comes once (S7), aloud and on screen
+      const freeLine = 'Free through play: weekly goals 3 and 6 each give a case, so six of the ten weekly goals in each of two Pacific weeks reach case 4 (the soonest is your second week; three to five goals in a week give one case that week). Earned gems can open cases too, at 150 gems each.';
+      const onceLine = 'It comes once: no case after the one that brings it can bring it again, so more than 4 cases never helps toward it.';
+      expect(b.sr === a.sr + ' ' + freeLine + ' ' + onceLine && b.vis.includes(freeLine) && b.vis.includes(onceLine) && !/10 hours|driving earns gems/.test(b.vis) && !b.wide, `purchase review: ${JSON.stringify(b)}`);
       const order = await p.evaluate(() => { const t = document.querySelector('.ur-tempesta'), btn = [...document.querySelectorAll('.ur-scroll button, .ur-scroll p')].find((e) => /Short by|Confirm test purchase|Use gems|Sign in first/.test(e.textContent)); return !!btn && !!(t.compareDocumentPosition(btn) & Node.DOCUMENT_POSITION_FOLLOWING); });
       expect(order, 'the disclosure comes before the purchase answer');
       await scrollTo(p, '.ur-tempesta');
@@ -8424,7 +8428,7 @@ await group('store', async (use) => {
       await p.getByRole('button', { name: 'Review open · Free', exact: true }).click();
       await p.waitForSelector('[data-confirm]');
       const c = await read(p);
-      expect(c.sr === a.sr && (await p.locator('[data-confirm]').textContent()) === 'Open now · $0.00', `open review: ${JSON.stringify(c)}`);
+      expect(c.sr === b.sr && (await p.locator('[data-confirm]').textContent()) === 'Open now · $0.00', `open review: ${JSON.stringify(c)}`);
       await scrollTo(p, '.ur-tempesta');
       await shot(p, 'case-open-review-390x844.png');
       out.push(`390: "${a.sr}"`);
@@ -8441,12 +8445,13 @@ await group('store', async (use) => {
       await shot(dp, 'cases-odds-due-1440x900.png');
       await dp.getByRole('button', { name: /^1 case · 150 gems/ }).click();
       await dp.waitForSelector('.ur-tempesta');
-      expect((await read(dp)).sr === d.sr, 'the purchase review repeats the disclosure');
+      const dr = (await read(dp)).sr;
+      expect(dr.startsWith(d.sr + ' Free through play: ') && dr.endsWith('so more than 1 case never helps toward it.'), `the purchase review repeats the disclosure: ${dr}`);
       await shot(dp, 'case-purchase-review-1440x900.png');
       await dp.getByRole('button', { name: 'Cancel', exact: true }).click();
       await dp.getByRole('button', { name: 'Review open · Free', exact: true }).click();
       await dp.waitForSelector('[data-confirm]');
-      expect((await read(dp)).sr === d.sr, 'the open review repeats the disclosure');
+      expect((await read(dp)).sr === dr, 'the open review repeats the disclosure');
       await scrollTo(dp, '.ur-tempesta');
       await shot(dp, 'case-open-review-1440x900.png');
       await dp.locator('[data-confirm]').click();
@@ -8459,7 +8464,7 @@ await group('store', async (use) => {
       await dp.locator('.ur-reveal').getByRole('button', { name: 'Continue', exact: true }).click();
       await dp.waitForSelector('.ur-tempesta[data-tempesta="owned"]');
       const o = await read(dp);
-      expect(/^Tempesta, Epic: in your garage\. It cannot come again as the guaranteed item/.test(o.sr) && !o.rows.some((r) => /Tempesta/.test(r)), `owned: ${JSON.stringify(o)}`);
+      expect(/^Tempesta, Epic: in your garage\. It can’t come again as the guaranteed item\. On a case its share goes to the Epic items you don’t own, or 75 Style Credits once you own them all\.$/.test(o.sr) && !o.rows.some((r) => /Tempesta/.test(r)), `owned: ${JSON.stringify(o)}`);
       await scrollTo(dp, '.ur-tempesta');
       await shot(dp, 'cases-owned-1440x900.png');
       out.push(`1440: "${d.sr}" → reveal "${rev.h}", garage ${g.veh.join(', ')}`);

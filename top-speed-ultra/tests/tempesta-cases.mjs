@@ -176,6 +176,12 @@ test('owners keep the Tempesta across the save migration; credits spent are neit
   const fresh2 = new P.Progress(mem(), wallet, () => SEASON_START, ['rossini-gt']);
   fresh2.s.miles = 500;
   assert.ok(!fresh2.tempestaOwned() && !fresh2.earnedCars().includes(T));
+  // a reset with a case-won car in the garage keeps it a case car, never "legacy" (review 2026-12-21, S5)
+  const won = new P.Progress(mem(), wallet, () => SEASON_START, ['rossini-gt']);
+  won.reset(['rossini-gt', T]);
+  assert.equal(won.s.tempesta.legacy, false);
+  pr.reset(['rossini-gt']);
+  assert.equal(pr.s.tempesta.legacy, true, 'a legacy owner stays one across a reset');
   // the test wallet's ledger learns the legacy ownership (trusted migration): counter 0, never the guaranteed item
   let s = start({ tempestaMisses: 2, cases: queued(8) });
   s = reconcile(s, US, [TEMPESTA.item]);

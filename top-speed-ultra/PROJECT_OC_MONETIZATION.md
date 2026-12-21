@@ -73,8 +73,9 @@ The store's rule "never sell a faster-than-earnable car" now holds for the OC Hy
   The purchase pitch lives in the Store only: the menu's Founders' Road widget is the free goal ("312 / 500 to the OC
   Hypercar · N days left") and never carries a price or a buy line next to a countdown. Nothing about how a
   car drives is sold; the Founder Edition's only advantage over an earner is time and the collector finish.
-- **Cars unlock by miles, not cash:** Rossini GT from the start, the Folata at 50 active miles, the Tempesta at 150, the Vela E
-  at 300. The old credit price and level gate is gone from the garage (nothing is bought or sold back; cars you already
+- **Cars unlock by miles, not cash:** Rossini GT from the start, the Folata at 50 active miles, the Vela E at 300. The
+  Tempesta left the miles ladder on 2026-12-21: it comes only from After Hours Cases, free through play by case 4 (rule
+  3b); a save that had it (150 miles, the old gate, or bought with credits) keeps it. The old credit price and level gate is gone from the garage (nothing is bought or sold back; cars you already
   owned stay yours and take no slot). The store never sold these cars, so nothing paid changes.
 - **Cash is the existing credits, shown as "cash". Earned only; never sold; no premium currency.** It comes from runs (as
   before), a speed bonus (6 cash per active mile above 150 mph, 10 more above 200 mph; under the Hypercar's Free Drive
@@ -199,7 +200,8 @@ The game's old rule was "no real money anywhere". The owner decided on 2026-10-1
    - The Tempesta, the fastest earnable car, comes only from After Hours Cases, at Epic (tier 3 of 4). Any gems,
      bought or earned, open the case that can drop it; bought and earned cases share one odds table and one counter.
    - Every player is guaranteed it free through play: its own counter lands it by **case 4**, earned cases included.
-     Players who can't buy cases (under 18, Belgium, closed checkout) reach the same case 4 on earned cases alone.
+     Players who can't buy cases (under 18, Belgium, closed checkout) reach the same case 4 on earned cases alone:
+     six weekly goals in each of two Pacific weeks (2 earned cases a week; "Why 4" below).
    - It is **not buyable directly** for money, gems, Style Credits or cash: the owner's one stated exception to
      "every case item is also buyable directly". Credits no longer buy it; owners keep theirs.
    - Before every case purchase and open: its exact odds, its counter, the real-money cost and the most it can take
@@ -242,7 +244,7 @@ The numbers (`TEMPESTA` and `GUARANTEE` in `src/ultra/rules.ts`; tests in `tests
   Tempesta comes one case earlier, so both promises hold. Once owned (from a case, or from before the change) the counter
   stops and the Tempesta can never come again as the guaranteed item; a later Epic draw converts like any owned item.
   The chance it comes before the guarantee from fresh: 1 − 0.97³ ≈ 8.7%.
-- **Why 4: about 10 hours of normal play, from the real earn rates in the code.**
+- **Why 4: two Pacific weeks of six weekly goals (within the owner's "about 10 hours"), from the real earn rates in the code.**
   - Earned cases: weekly goals 3 and 6 each give a case (`rules.ts` `progress()`, `current.length===3 || 6`): **2 a
     week**, for everyone, whatever their age or country (opening an earned case needs no purchase).
   - Earned gems: 100 at the first active mile, 50 at mile 50, 100 at mile 100 (one time, `events.ts`); 15 a week for
@@ -250,15 +252,41 @@ The numbers (`TEMPESTA` and `GUARANTEE` in `src/ultra/rules.ts`; tests in `tests
     (`CASE_PRICES`).
   - Normal driving is about 100 active miles an hour (the Founders' Road estimate above: 500 points, about 5 hours),
     so the one-time 250 gems come in the first hour or so. Six weekly goals take about an hour.
-  - **Every player, earned cases alone:** 2 a week, so case 4 in the second Pacific week. Ten hours over two weeks
-    (5 a week) is plenty: about an hour of goals each week. This is the path for players under 18 and in Belgium,
-    who can't buy cases at all, and it reaches the same case 4.
+  - **Every player, earned cases alone:** 2 a week, so case 4 in the second Pacific week. **The condition is goals and
+    the calendar, not hours:** six of the ten distinct weekly goals in each of two Pacific weeks (`rules.ts`
+    `progress()`; a goal counts once a week). Three to five goals in a week give one case, so case 4 comes in week 4;
+    under three give none. No amount of play reaches it in week 1 on earned cases alone. Without leaving the car,
+    six goals means miles, clean, exit, heat, escape and photo, so Pursuit and Photo Mode are part of it; the venue
+    goals (taproom, Vega & Vinnie's, darts, pool) are the alternatives. "About 10 hours" is the owner's loose
+    budget, not the bound: those six goals take about an hour a week, so ten hours of normal play across the two
+    weeks covers them with room to spare, but ten hours in one week does not. This is the path for players under 18
+    and in Belgium, who can't buy cases at all, and it reaches the same case 4. The Rewards screen states this
+    condition, not the hours (review 2026-12-21, M4).
   - **A US adult also spending earned gems:** week 1 gives 2 earned cases and 250 + 15 + 25 = 290 gems (one more case,
     3 in all; with the daily three done on two days, 300 gems and 4 cases in week 1). Case 4 lands by early week 2 at
     the latest.
 - **The most it can take, paying:** 4 cases × 150 gems = 600 gems (≈$6.00 at 1¢ a gem); from an empty wallet the
   smallest single pack that covers it is 1,100 gems for $9.99. Fewer with cases in stock. The Rewards screen works it
   out for each player and shows it before every case purchase and open, with the odds and the counter.
+- **Said plainly for the owner (review 2026-12-21, S2): the guarantee is a ceiling price.** "Never sold directly" is
+  true in form: no button buys the Tempesta. In practice, because case 4 is certain, a US adult can always have it for
+  at most 600 gems of cases (from a fresh wallet: the $2.99 starter's 500 gems and its case, three more cases, four
+  opens, 50 gems left). The screen's "most it can take" ($9.99 from an empty wallet, single packs) is a valid upper
+  bound, so nothing is hidden. It comes once: a ten-case buy (1,350 gems) past the guarantee buys no second chance at
+  it, and the review says so.
+- **Earned gems and minors (S1).** Gems are one balance, bought and earned alike, so a gem-bought case is a paid case:
+  under 18, outside the US or in Belgium, gems (earned ones included) don't buy cases. Those players reach the
+  Tempesta on earned cases alone, by the same case 4; their screen no longer says "driving earns gems". If the owner
+  wants earned gems to open cases for them too, that needs earned and bought gems kept apart: an owner decision.
+- **The cases kill switch (S3).** `ULTRA_OFF=cases` or a `disabled` policy row stops every open, earned ones too
+  (opening any case is a random reward), so while it is on the Tempesta's counter is frozen: nothing is lost, and it
+  resumes where it was. Splitting paid and earned opens is an owner and legal decision, queued before live.
+- **Guests in a live build (M2).** A live build has no local test wallet: cases, earned ones too, live on the account,
+  so a guest earns cases toward the Tempesta only once signed in (free). Every place that shows its guarantee says
+  so in a live build. This is a condition the owner must accept before live, or a guest path to earned cases must be
+  built (queued in `PROJECT_OC_HANDOFF.md`).
+- **Owners before the change.** A device save that had it keeps it (`legacyTempesta`); an account the server knew had
+  it (its cloud save when migration 0006 ran) gets it in the account's wallet before any case opens (M1).
 
 ## 2. What stays free
 
@@ -266,9 +294,10 @@ Everything that exists today, and the free customisation the UI pass is adding:
 
 - Every freeway, every real exit start, every mode (Free Drive, Speed Survival, Races, Time Trial) and every race
   course.
-- The four cars, earned with credits by driving: Rossini GT (the starter), Folata (the Rossini Brio until 2026-12-01), Tempesta (the Rossini Corsa until 2026-12-01), Vela E.
-  *(Since 2026-12-21, rule 3b: the Tempesta is no longer earned with credits or miles; it stays free through play,
-  from earned After Hours Cases, guaranteed by case 4. The other cars open by active miles.)*
+- The four cars, free through play: the Rossini GT (the starter), the Folata (the Rossini Brio until 2026-12-01) and the
+  Vela E open by active miles; the Tempesta (the Rossini Corsa until 2026-12-01) comes from earned After Hours Cases,
+  guaranteed by case 4 (rule 3b; six weekly goals in each of two Pacific weeks, see "Why 4"). Credits no longer buy
+  any car; a car you already had stays yours.
 - Each car's factory paint, wheels and interior.
 - The free Garage palette from the UI pass (`PROJECT_OC_UI_TARGET.md`, U5): six paints per car and two rim styles per
   car. Paid paints and wheels sit on top of this palette. They never replace it and never duplicate it. When U5 lands,

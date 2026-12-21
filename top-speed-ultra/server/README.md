@@ -205,6 +205,14 @@ has no Supabase token: the Stripe signature is its check. (`config.toml` says th
 **It worked when** the Store on the game's website says **Secure checkout** where it said **Test mode**, and the
 checkout sheet's button says "Checkout" instead of "Pay … (test)".
 
+### The Tempesta from cases (migration 0006)
+
+Apply `server/supabase/migrations/0006_tempesta_legacy.sql` once, in the same deploy as the `ultra-wallet` function
+that reads it, and before any game build with the Tempesta in cases reaches accounts. It records, once, every account
+whose cloud save already showed the Tempesta (in the garage, its unlock announced, or 150+ active miles); `ultra-wallet`
+then grants the car into that account's wallet before any case opens, so a case never hands it over as the guaranteed
+item. Saves written after the migration never add to the list. Re-running the file changes nothing.
+
 ### Optional Showcase links and Photo Mode
 
 Keep checkout in test mode while setting up sharing. Install Accounts (8D) first, with migrations

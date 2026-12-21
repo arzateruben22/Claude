@@ -9,7 +9,7 @@ import {
 } from '../game/progress';
 import { carById } from '../game/cars';
 import { quote, TEMPESTA } from '../ultra/rules';
-import { wallet } from '../ultra/wallet';
+import { casesNeedAccount, wallet } from '../ultra/wallet';
 import './progress.css';
 
 function useTick(ms = 1000) {
@@ -75,7 +75,7 @@ export function tempestaLine(): { text: string; misses: number; by: number; shor
   let misses = 0;
   try { misses = quote(wallet()).tempesta.misses; } catch { /* a wallet still loading reads as a fresh counter */ }
   const by = TEMPESTA.by;
-  return { misses, by, short: 'Cases', text: `From After Hours Cases · Epic · guaranteed by case ${by} · your counter ${misses} / ${by}` };
+  return { misses, by, short: 'Cases', text: `From After Hours Cases · Epic · guaranteed by case ${by} · your counter ${misses} / ${by}${casesNeedAccount() ? ' · sign in (free) to earn cases' : ''}` };
 }
 /** a locked Tempesta's garage card: the cases line and its counter bar; `onOdds` opens Rewards on the Cases tab (odds first) */
 export function TempestaGate({ game, onOdds }: { game: Game; onOdds?: () => void }) {

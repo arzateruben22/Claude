@@ -275,7 +275,9 @@ export class Progress {
   on(fn: (e: ProgressEvent) => void) { this.listeners.push(fn); return () => { this.listeners = this.listeners.filter((f) => f !== fn); }; }
   private emit(e: ProgressEvent) { for (const f of this.listeners) { try { f(e); } catch { /* a listener must not stop the game */ } } }
   save() { this.sinceSave = 0; try { this.store?.setItem(PROGRESS_KEY, JSON.stringify(this.s)); } catch { /* a convenience */ } }
-  reset(owned: string[] = ['rossini-gt']) { this.s = freshState(owned, this.now()); this.rollUntil = 0; this.roll(); this.save(); }
+  /** a fresh progress save. Whether the Tempesta was owned before it moved to cases is kept as it was: a car won from a
+   *  case and now in `owned` never turns into a "legacy" one here (review 2026-12-21, S5) */
+  reset(owned: string[] = ['rossini-gt']) { const legacy = this.s.tempesta.legacy; this.s = freshState(owned, this.now()); this.s.tempesta = { legacy }; this.rollUntil = 0; this.roll(); this.save(); }
 
   // ------------------------------------------------------------------ cash
   private pay(amount: number, why: string, quiet = false) {
