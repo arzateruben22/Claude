@@ -14,9 +14,9 @@ window.Grime = (function () {
 
     // film: dull brown haze, heavier low on the car
     var lg = g.createLinearGradient(0, 0, 0, h);
-    lg.addColorStop(0, "rgba(96,84,66,0.30)");
-    lg.addColorStop(0.55, "rgba(92,76,56,0.42)");
-    lg.addColorStop(1, "rgba(70,56,40,0.68)");
+    lg.addColorStop(0, "rgba(96,84,66,0.40)");
+    lg.addColorStop(0.55, "rgba(92,76,56,0.52)");
+    lg.addColorStop(1, "rgba(70,56,40,0.74)");
     g.fillStyle = lg; g.fillRect(0, 0, w, h);
 
     // dust: fine specks everywhere
@@ -29,7 +29,7 @@ window.Grime = (function () {
     }
 
     // road splatter: clusters thrown up from the wheels, lower half
-    for (i = 0; i < 46; i++) {
+    for (i = 0; i < 64; i++) {
       var cx = r() * w, cy = h * (0.52 + r() * 0.5), spread = (30 + r() * 90) * k;
       var blobs = 12 + Math.floor(r() * 26);
       for (var j = 0; j < blobs; j++) {

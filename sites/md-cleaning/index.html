@@ -14,6 +14,7 @@
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="preload" href="fonts/anybody-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add("js");if(matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("still")</script>
 </head>
 <body>
 <a class="skip" href="#packages">Skip to packages</a>
@@ -131,7 +132,7 @@
       <img src="img/mclaren-960.jpg" width="960" height="719" alt="" loading="lazy">
       <span class="gram-t">
         <span class="tag">05 · Instagram</span>
-        <span id="gram-h" class="gram-h">More cars on @MD_Cleaning_Solutions</span>
+        <span id="gram-h" class="gram-h">More cars on @MD_<wbr>Cleaning_<wbr>Solutions</span>
         <span class="gram-go">Open Instagram ↗</span>
       </span>
     </a>
@@ -158,11 +159,11 @@
 
 <!-- Booking request -->
 <dialog class="book" aria-labelledby="bk-h">
-  <form method="dialog" class="bk" novalidate>
+  <form class="bk" novalidate>
     <header class="bk-top">
       <h2 id="bk-h">Request a time</h2>
       <p class="bk-step" data-step-label>Step 1 of 4</p>
-      <button class="x" type="submit" value="close" aria-label="Close">×</button>
+      <button class="x" type="button" data-close aria-label="Close">×</button>
     </header>
 
     <div class="bk-body">
@@ -221,7 +222,7 @@
     <footer class="bk-foot" data-foot>
       <p class="total"><span class="dim">Estimate</span> <strong data-total>$0</strong></p>
       <button class="btn btn-line" type="button" data-back hidden>Back</button>
-      <button class="btn btn-go" type="button" data-next>Next</button>
+      <button class="btn btn-go" type="submit" data-next>Next</button>
     </footer>
   </form>
 </dialog>
