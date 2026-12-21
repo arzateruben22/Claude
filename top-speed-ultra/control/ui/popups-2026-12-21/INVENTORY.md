@@ -29,6 +29,16 @@ per screen, tap / close button / Escape to dismiss, `aria-live` region, alerts `
 only. Placement (notices.css): menu under the top bar; phone upright under the speed and the map/heat rail; phone
 sideways centred under the top row; desktop under the top-middle readouts.
 
+Review and repair (2026-12-21, after the review of d7414c6a3): a line pushed again while it shows only stays up longer
+when nothing waits (it starved an alert before); one cut short by a higher priority goes back and shows again in full,
+once; the cap drops tips and rewards first, then an older alert of the same kind, and past 10 the oldest alert, never
+an unlock; the queue is held while the store sheet or its checkout is open (the notice covered "Founders Package" and
+"$4.99" at 844 x 390), and shows when it closes; leaving a drive clears its alerts and tips (results and rewards stay);
+with the radio card open on an upright phone the notice sits above the drive controls; the first-drive hint sits beside
+the instruments again and is skipped while navigation is up. Screen readers: two hidden live regions (polite and
+assertive), the card is no longer `role="status"`/`role="alert"` and its words are aria-hidden (no double reading).
+Frames: `frames/repair-01` to `repair-07` and the reshot `after-*`.
+
 | # | What | When | Where it comes from | Priority now | Frames |
 |---|------|------|---------------------|--------------|--------|
 | A1 | Pursuit warnings: "Heat N · Keep moving above X mph", "Under X mph: speed up or you're busted", "Too slow: a unit is on you…", "Rolling roadblock in your lane" | Pursuit, heat up / under the floor / a roadblock | `Game.ts` (heat step, floor, roadblock), kind `bad` | critical | ✓ 11 |

@@ -16227,3 +16227,52 @@ Checks (one browser at a time; the `node tests/` count was 0 before each):
   peak 130; JS heap 99.9 / 177.6 MB; no page errors.
 - Not run: modes, venues, the full suite, anaheim-park. The venues group reads `.toast` text right after parking; a
   notice queued behind another could change that timing (not checked).
+
+## 2026-12-21 ~7:35 AM PT · Review and repair: Sunday items 4 (pop-ups) and 7 (banners) (branch claude/sunday-list-2-2026-12-21, local)
+
+One repair round after the review of d7414c6a3 (verdict: don't ship yet). Not pushed, not merged, not live.
+
+Fixed (pop-ups, `src/ui/notices.ts`, `Notices.tsx`, `notices.css`, `App.tsx`, `Game.ts`):
+- Must-fix 1, starvation: a line pushed again while it shows only stays up longer when nothing waits; with others
+  waiting its cut-short end holds. Mock clock: an alert behind "Rerouting" pushed every 500 ms shows after 550 ms (it
+  had not shown after 20 s); an unlock behind "Too slow…" repeated every second shows after 1,450 ms.
+- Must-fix 2, checkout covered: the queue is held while the store sheet (and its checkout, and Rewards inside it) is
+  open; nothing is drawn over it and the notice shows when the sheet closes. The false CSS comment is corrected.
+- Should-fix 3: a notice cut short for a higher priority goes back to wait and shows again in full, once (it is not cut
+  a second time); the venue members-only and guest-pass price lines are `result`.
+- Should-fix 4: the cap drops tips and rewards first, then an older alert of the same kind ("Heat 2" when "Heat 3"
+  waits), and past 10 waiting the oldest alert; an unlock is never what the cap drops.
+- Should-fix 5: with the radio card open on an upright phone the notice sits above the drive controls (radio card
+  [10,164,380,563], notice [124,586,266,652] at 390 x 844); the first-drive hint sits beside the instruments again
+  (`data-spot="side"`, [12,104,224,163]) and is not raised while the nav, next-turn or THRUST plate is up. The phone
+  geometry checks now also look at .radio-card, .hud-road, .hud-dest, .hud-bests, .hud-drift and the top bar's buttons.
+- Should-fix 6: the burst check drives notices only through `g.ev.toast` and counts and orders what is drawn; the boot
+  wait no longer needs `window.__notices` (not run against the old build: no second dist on this disk).
+- Should-fix 7: `--only=venues,venues-trips` run: 24/24 passed (the "Parked in Anaheim" reads hold).
+- Should-fix 8: one polite and one assertive hidden live region, never nested; the card is not a live region and its
+  words, eyebrow and count are aria-hidden; the close button is "Dismiss: <line>".
+- Small: `clear()` on the end card and on Main menu (alerts and tips go, results and rewards stay); the test wrappers
+  at regression.mjs ~412 and ~2873 pass the priority on.
+- Banners: the Free Drive picture recomposed (`layout.json` free: dividers 280/575, car zoom 1.0, crowd centred on the
+  table) so the blocky crowd and the whole OC Hypercar sit inside the source x 115-725 a 390 card shows; the README's
+  crop figure corrected (about 115 of 840 source px each side, not ~50) and its Pursuit "black-and-white unit, light
+  bar lit" claim corrected. banner-free.webp 30,734 bytes; Pursuit unchanged.
+
+Checks (one browser at a time; the `node tests/` count was 0 before each):
+- `npx tsc --noEmit -p .` clean; `npm run build` ok, dist/top-speed-ultra.html 14,980,812 bytes.
+- `node --experimental-strip-types --no-warnings tests/notices.mjs`: 29 of 29 passed (14 new cases).
+- `node tests/regression.mjs --only=venues,venues-trips`: 24/24 passed.
+- `node tests/regression.mjs --only=boot,phone,store` (~6:57 to ~7:25 AM PT): 86/88. Both notices checks PASS. FAIL
+  "catalog: … Command failed: node …/tools/store-sync-catalog.mjs --check" (on the base too, as logged above). FAIL
+  "iPhone safe areas: … 852 x 393: {"store":["button.mp-carline \"Garage: Rossini GT, paints a\" left 4 px","b \"Rossini GT\" left 4 px"]}";
+  re-run alone (`--only=phone --check=iPhone safe areas`): PASS "393 x 852 clear; 852 x 393 clear" (it passed in the
+  builder's run too); intermittent under load, not traced.
+- `node tests/transitions.mjs dist/top-speed-ultra.html`: PASS (Low retro 375, veils 0, loading 0).
+- `node tests/phone-budget.mjs dist/top-speed-ultra.html`: exit 0; menu GPU (model) 102.1 MB, peak 115.2; Pursuit 95.5
+  MB, peak 130; JS heap 100.2 / 177.6 MB; no page errors.
+- Frames: `control/ui/popups-2026-12-21/frames/repair-01..07` (probe frames), `after-*` reshot;
+  `control/gfx/banners-2026-12-21/menu-*` and `contrast.json` reshot (labels 6.27:1 or better at 390, 8.49:1 at 1440).
+
+Left open: the Pursuit banner (needs a new capture: a lit black-and-white unit, no road slabs or floating shards); the
+Vega & Vinnie's sign in the Free Drive picture (the lamp's light column, "Vega" just outside the 390 view); Escape on
+desktop still pauses rather than dismissing a notice that does not have focus; the catalog server copy.

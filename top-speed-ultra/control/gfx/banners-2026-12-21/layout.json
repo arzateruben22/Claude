@@ -4,23 +4,23 @@
   "panels": [
    {
     "file": "vv-chase.png",
-    "cx": 0.05,
+    "cx": 0.0,
     "cy": 0.37,
     "zoom": 2.2,
-    "edge": 240,
+    "edge": 280,
     "bright": 1.08
    },
    {
     "file": "hero-plaza-a.png",
     "cx": 0.5,
     "cy": 0.56,
-    "zoom": 1.12,
-    "edge": 610
+    "zoom": 1.0,
+    "edge": 575
    },
    {
     "file": "crowd-0-a.png",
-    "cx": 0.46,
-    "cy": 0.48,
+    "cx": 0.56,
+    "cy": 0.46,
     "zoom": 1.6,
     "bright": 1.12
    }

@@ -5,7 +5,14 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
-## State at 2026-12-21 ~6:20 AM PT (read this first)
+## State at 2026-12-21 ~7:35 AM PT (read this first)
+
+- **Pop-ups and banners: review and repair done** on local branch `claude/sunday-list-2-2026-12-21` (PROGRESS
+  2026-12-21 ~7:35 AM PT). Both must-fixes and should-fixes 3-8 fixed; the Free Drive picture recomposed for 390.
+  Open: the Pursuit banner needs a new capture (a lit black-and-white unit; the current frame has road slabs and
+  floating shards); the V&V sign in the Free Drive picture; desktop Escape; the catalog server copy (base). Not pushed.
+
+## State at 2026-12-21 ~6:20 AM PT
 
 - **Pop-ups (Sunday item 4) and the mode-card banners (item 7): built on local branch `claude/sunday-list-2-2026-12-21`
   (worktree `.claude/worktrees/sunday-opus-2`, from `claude/pursuit-one` 0f3ee8a36), not pushed, not merged, not live.**

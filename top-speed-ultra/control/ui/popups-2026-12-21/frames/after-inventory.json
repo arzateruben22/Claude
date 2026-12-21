@@ -1,21 +1,21 @@
 {
- "after-01-menu-390x844.png": [],
- "after-02-menu-toast-390x844.png": [],
- "after-03-store-panel-390x844.png": [],
- "after-04-drive-first-hints-390x844.png": [
+ "after-01-menu-390x844.jpg": [],
+ "after-02-menu-toast-390x844.jpg": [],
+ "after-03-store-panel-390x844.jpg": [],
+ "after-04-drive-first-hints-390x844.jpg": [
   {
    "text": "Hold Pause for Camera, Go to, Radio and Garage",
    "cls": "toast notice info",
    "box": [
     12,
-    204,
-    366,
-    63
+    104,
+    212,
+    59
    ],
    "onTop": true
   }
  ],
- "after-05-drive-burst-of-five-390x844.png": [
+ "after-05-drive-burst-of-five-390x844.jpg": [
   {
    "text": "No way to Vega & Vinnie's from here",
    "cls": "toast notice bad",
@@ -28,7 +28,7 @@
    "onTop": true
   }
  ],
- "after-06-drive-burst-plus-1.8s-390x844.png": [
+ "after-06-drive-burst-plus-1.8s-390x844.jpg": [
   {
    "text": "Unlocked: Folata · 50 miles driven",
    "cls": "toast notice good",
@@ -41,7 +41,7 @@
    "onTop": true
   }
  ],
- "after-07-drive-long-info-390x844.png": [
+ "after-07-drive-long-info-390x844.jpg": [
   {
    "text": "Guest pass: your first visit to Vega & Vinnie's is on the house. After tonight, entry is 2,500 cash, or join for life",
    "cls": "toast notice info",
@@ -54,10 +54,10 @@
    "onTop": true
   }
  ],
- "after-08-pause-panel-390x844.png": [],
- "after-09-end-card-390x844.png": [],
- "after-10-pursuit-intro-390x844.png": [],
- "after-11-pursuit-critical-390x844.png": [
+ "after-08-pause-panel-390x844.jpg": [],
+ "after-09-end-card-390x844.jpg": [],
+ "after-10-pursuit-intro-390x844.jpg": [],
+ "after-11-pursuit-critical-390x844.jpg": [
   {
    "text": "Under 50 mph: speed up or you're busted",
    "cls": "toast notice bad",
@@ -70,24 +70,24 @@
    "onTop": true
   }
  ],
- "after-01-menu-1440x900.png": [],
- "after-02-menu-toast-1440x900.png": [],
- "after-03-store-panel-1440x900.png": [],
- "after-04-drive-first-hints-1440x900.png": [],
- "after-05-drive-burst-of-five-1440x900.png": [
+ "after-01-menu-1440x900.jpg": [],
+ "after-02-menu-toast-1440x900.jpg": [],
+ "after-03-store-panel-1440x900.jpg": [],
+ "after-04-drive-first-hints-1440x900.jpg": [],
+ "after-05-drive-burst-of-five-1440x900.jpg": [
   {
-   "text": "Near miss +250",
+   "text": "Unlocked: Folata · 50 miles driven",
    "cls": "toast notice good",
    "box": [
-    630,
-    198,
-    179,
-    58
+    627,
+    190,
+    186,
+    66
    ],
    "onTop": true
   }
  ],
- "after-06-drive-burst-plus-1.8s-1440x900.png": [
+ "after-06-drive-burst-plus-1.8s-1440x900.jpg": [
   {
    "text": "Rerouting",
    "cls": "toast notice info",
@@ -100,7 +100,7 @@
    "onTop": true
   }
  ],
- "after-07-drive-long-info-1440x900.png": [
+ "after-07-drive-long-info-1440x900.jpg": [
   {
    "text": "Guest pass: your first visit to Vega & Vinnie's is on the house. After tonight, entry is 2,500 cash, or join for life",
    "cls": "toast notice info",
@@ -113,10 +113,10 @@
    "onTop": true
   }
  ],
- "after-08-pause-panel-1440x900.png": [],
- "after-09-end-card-1440x900.png": [],
- "after-10-pursuit-intro-1440x900.png": [],
- "after-11-pursuit-critical-1440x900.png": [
+ "after-08-pause-panel-1440x900.jpg": [],
+ "after-09-end-card-1440x900.jpg": [],
+ "after-10-pursuit-intro-1440x900.jpg": [],
+ "after-11-pursuit-critical-1440x900.jpg": [
   {
    "text": "Heat 2 · Keep moving above 75 mph",
    "cls": "toast notice bad",
