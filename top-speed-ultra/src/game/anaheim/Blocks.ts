@@ -523,7 +523,10 @@ export function blocks(b:Batch,id:number,graph:StreetGraph,signs:Banner[] = []) 
     if (data[0] === -51147 && data[1] === -83511) continue;
     // Actual outline of building 61 replaces its coarse bounding box.
     if (data[0] === -66456 && data[1] === -93770) continue;
-    if (!graph.onReturn(data[0]/10,data[1]/10,Math.hypot(data[2],data[3])/20)) building(b,graph,data,signs);
+    if (graph.onReturn(data[0]/10,data[1]/10,Math.hypot(data[2],data[3])/20)) continue;
+    // (neon pass 2: the district's own buildings carry the facade tag; the Lot 57 compound's keep their plain walls)
+    if (inVenue(data[0]/10-LOT57.x,data[1]/10-LOT57.z)) building(b,graph,data,signs);
+    else b.walls(Math.abs((data[0]*57+data[1]*13)|0),()=>building(b,graph,data,signs));
   }
   resort(b,id,graph);
 }

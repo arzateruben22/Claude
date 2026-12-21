@@ -105,6 +105,15 @@ export class Batch {
     for (let i=first;i<this.light.length;i++) if (this.paving[2*i]===0 && this.paving[2*i+1]===0) this.paving[2*i+1]=-1;
     for (let i=lamps;i<this.lamps.length;i++) this.dryLamps.add(this.lamps[i]);
   }
+  // Neon pass 2 (owner, 2026-12-20: "more HD"): a district building's plain surfaces above the ground are tagged
+  // with its seed in the spare paving coordinate ((0, -2 - seed): -1 is the venues' dry ground, glazing is positive,
+  // the light codes have their own x), and the shader draws the facade's detail on them: seams, ledges, conduits,
+  // vents, a wash of the building's own light. The venues' buildings are never wrapped, so they keep their walls.
+  walls(seed:number,build:()=>void) {
+    const first=this.light.length, tag=-2-(Math.abs(seed)%2000);
+    build();
+    for (let i=first;i<this.light.length;i++) if (this.paving[2*i]===0 && this.paving[2*i+1]===0 && this.pos[3*i+1]>0.3) this.paving[2*i+1]=tag;
+  }
   private readonly trim:number[]=[];
   // Close-up trim is appended to the same index buffer as the kerb
   // strips. Beyond the existing tile range it costs no submitted faces.
@@ -489,18 +498,26 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
     shader.uniforms.urbanRetro = look.retro;
     shader.uniforms.urbanCam = look.cam;
     shader.uniforms.urbanHaze = look.haze;
-    shader.vertexShader = 'attribute float streetLamp; attribute vec2 paving; varying vec4 street; uniform bool urbanExtras;\n' + shader.vertexShader.replace(
+    shader.vertexShader = 'attribute float streetLamp; attribute vec2 paving; varying vec4 street; varying vec3 cityPos, cityNor; uniform bool urbanExtras;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>', `#include <begin_vertex>
       // Beacons and crowns (codes 3-5) fold to a point when the extras are off: no fragments, no rebuild.
       if (!urbanExtras && paving.x > 2.5 && paving.x < 5.5) transformed = vec3(0.);
-      street = vec4(paving.x * 0.125,paving.y * 0.0009765625,position.y,streetLamp);`).replace(
+      street = vec4(paving.x * 0.125,paving.y * 0.0009765625,position.y,streetLamp);
+      cityPos = position; cityNor = normal;`).replace(
       '#include <fog_vertex>', `#include <fog_vertex>
       #ifdef USE_FOG
         if (paving.x < -32767.0) vFogDepth = length(mvPosition.xyz) * 0.40;
       #endif`);
-    shader.fragmentShader = `uniform float urbanNight; uniform bool urbanDetail; varying vec4 street;
+    shader.fragmentShader = `uniform float urbanNight; uniform bool urbanDetail; varying vec4 street; varying vec3 cityPos, cityNor;
       uniform float urbanWet, urbanClock, urbanMotion, urbanDusk, urbanRetro; uniform vec3 urbanSky, urbanCam, urbanHaze;
       ${CITY_SKYLINE}
+      float cHash(vec2 p) { return fract(sin(dot(p, vec2(41.31, 289.17))) * 43758.5453); }
+      // a line d metres from its centre, w wide, one pixel soft, fading out as it goes subpixel
+      float cLine(float d, float w, float aa) { return (1. - smoothstep(w, w + aa, d)) * min(1., 2.5 * w / max(aa, 1e-5) + 0.12); }
+      vec3 cAccent(float k) {
+        return k < 0.17 ? vec3(0.0, 0.90, 1.0) : k < 0.34 ? vec3(1.0, 0.17, 0.84) : k < 0.5 ? vec3(0.60, 0.30, 1.0)
+          : k < 0.67 ? vec3(1.0, 0.65, 0.20) : k < 0.84 ? vec3(0.36, 0.95, 0.82) : vec3(0.55, 0.84, 1.0);
+      }
 ` + shader.fragmentShader.replace(
       '#include <color_fragment>', `#include <color_fragment>
       float glow = street.w;
@@ -511,6 +528,8 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
       // venue road's lane coordinate + 16, Batch.venue): they keep their START look.
       float dryRoad = street.x > 0.95 && street.y > 12. ? 1. : 0.;
       if ((street.x == 0. && street.y < 0.) || dryRoad > 0.5) ground = 0.;
+      vec3 wallGlow = vec3(0.), roomGlow = vec3(0.);
+      float roomK = 0.;
       if (street.x > 0. && street.x < 0.95) {
         float code = floor(street.x * 8. + 0.5), phase = street.y * 1.024;
         // (7: a cyber building's window bay, Batch.glazing: lit and shaded by the glazing branch below)
@@ -588,6 +607,42 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
         cool = cyber * step(0.68, fract(floor(street.y)*0.371+0.21));
         glass = cyber;
         ground = 0.;
+        // Neon pass 2, Ultra: a room behind each of the district's own bays within 60 m (interior mapping: the view
+        // ray is carried into one box per bay and floor; no march, no texture). About a third are dark.
+        float roomNear = cyber * (urbanDetail ? 1. : 0.) * (1. - urbanRetro) * (1. - smoothstep(34., 60., length(vViewPosition)));
+        if (roomNear > 0.01) {
+          vec3 wn = normalize(cityNor);
+          vec2 tg = normalize(vec2(-wn.z, wn.x) + vec2(1e-5, 0.));
+          vec3 ray = normalize(-vViewPosition * mat3(viewMatrix));
+          vec3 rt = vec3(dot(ray.xz, tg), ray.y, max(abs(dot(ray, wn)), 0.03));
+          vec2 rp = vec2(fract(street.y), fract(street.z / 3.4));
+          vec2 rid = vec2(floor(street.y), floor(street.z / 3.4));
+          float rh = cHash(rid + 7.), deep = 1.1 + 0.8 * cHash(rid + 3.);
+          vec3 ri = 1. / (abs(rt) + 1e-4) * vec3(sign(rt.x + 1e-6), sign(rt.y + 1e-6), 1.);
+          vec2 tw = (step(0., rt.xy) - rp) * ri.xy;
+          float tb = deep * ri.z, th = min(min(tw.x, tw.y), tb);
+          vec3 hit = vec3(rp, 0.) + rt * th;
+          vec3 lc = rh < 0.45 ? vec3(1.0, 0.74, 0.44) : rh < 0.7 ? vec3(0.62, 0.82, 1.0) : rh < 0.85 ? vec3(1.0, 0.35, 0.75) : vec3(0.3, 0.95, 0.85);
+          vec3 room;
+          if (th == tb) {
+            // the back wall: shelves, a doorway, or pictures, by the room
+            float kind = floor(cHash(rid + 11.) * 3.);
+            float shelf = step(0.82, fract(hit.y * 5.)) * step(0.1, hit.x) * step(hit.x, 0.9);
+            float door = step(abs(hit.x - 0.68), 0.13) * step(hit.y, 0.72);
+            float pic = step(abs(hit.x - 0.32), 0.14) * step(abs(hit.y - 0.6), 0.14);
+            room = vec3(0.55, 0.52, 0.5) * (kind < 0.5 ? 1. - 0.55 * shelf : kind < 1.5 ? 1. - 0.6 * door : 1. - 0.5 * pic) + (kind > 1.5 ? pic * lc * 0.3 : vec3(0.));
+          } else if (th == tw.y) {
+            // the ceiling with its light panel, or the floor
+            room = rt.y > 0. ? vec3(0.5) + step(abs(hit.x - 0.5), 0.28) * step(abs(hit.z / deep - 0.45), 0.25) * 1.6 : vec3(0.22, 0.2, 0.19);
+          } else room = vec3(0.4, 0.39, 0.4);
+          room *= 1. - 0.45 * hit.z / deep;
+          float litRoom = step(0.34, cHash(rid + 19.));
+          roomK = roomNear * (1. - frame);
+          roomGlow = room * lc * litRoom * roomK;
+          // by day the room shows faintly behind the glass; at night it is the bay's own light (not the flat glow)
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * (0.55 + 0.9 * room), 0.5 * roomK);
+          glow *= 1. - 0.85 * roomK;
+        }
       } else if (street.x < 0. && street.x > -4095.) {
         // Cast concrete joints, pale lip and a narrow dark score behind the curb.
         float edge = 1. - abs(street.y);
@@ -598,6 +653,68 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
         diffuseColor.rgb *= 1.0 + 0.26*(1.-smoothstep(0.010,0.024,edge)) - 0.44*score - 0.34*seam;
       }
       #endif
+      // Neon pass 2: the facade's detail on a district building's tagged surfaces, all analytic (sharp at any
+      // resolution, fading out as it goes subpixel): panel seams, a ledge at each floor with its shadow, conduit runs,
+      // vents, fans and stains by panel, rivets; after dark a line of light under some ledges and a wash of the
+      // building's own colour up from the street.
+      if (street.x == 0. && street.y < -0.0015) {
+        float seed = fract(-street.y * 1024. * 0.61803398);
+        vec3 wn = normalize(cityNor);
+        vec3 accent = cAccent(fract(seed * 7.31));
+        float v = cityPos.y;
+        if (abs(wn.y) < 0.4) {
+          vec2 tg = normalize(vec2(-wn.z, wn.x));
+          float u = dot(cityPos.xz, tg), fu = max(fwidth(u), 1e-4), fv = max(fwidth(v), 1e-4);
+          float fade = 1. - smoothstep(0.2, 0.8, max(fu, fv));
+          float pw = seed < 0.33 ? 1.2 : seed < 0.66 ? 1.8 : 2.4;
+          vec2 pc = vec2(u / pw, v / 1.8), pf = fract(pc), pi = floor(pc);
+          float sx = min(pf.x, 1. - pf.x) * pw, sy = min(pf.y, 1. - pf.y) * 1.8;
+          float seam = max(cLine(sx, 0.011, fu), cLine(sy, 0.011, fv));
+          float fy = fract(v / 3.6) * 3.6;
+          float ledge = cLine(abs(fy - 0.07), 0.07, fv), under = smoothstep(3.25, 3.6, fy) * 0.24;
+          float shade = (1. - 0.4 * seam) * (1. + 0.16 * ledge) * (1. - under) * (0.94 + 0.12 * cHash(pi + seed));
+          float lightK = 0.;
+          if (urbanRetro < 0.5) {
+            float kit = cHash(pi * 1.37 + seed * 91.);
+            vec2 q = (pf - 0.5) * vec2(pw, 1.8);
+            if (kit > 0.87) {
+              // a louvred vent: an inset frame and its slats
+              float inR = step(abs(q.x), pw * 0.34) * step(abs(q.y), 0.56);
+              float slat = smoothstep(0.35, 0.5, abs(fract(q.y * 11.) - 0.5)) * (1. - smoothstep(0.05, 0.25, fv * 11.));
+              shade *= 1. - inR * (0.3 + 0.3 * slat);
+              shade *= 1. + 0.2 * cLine(abs(max(abs(q.x) - pw * 0.34, abs(q.y) - 0.56)), 0.018, max(fu, fv));
+            } else if (kit > 0.80) {
+              // a cooling unit: a box proud of the wall with a round fan
+              float bx = max(abs(q.x) - 0.42, abs(q.y + 0.2) - 0.36), r = length(q + vec2(0., 0.2));
+              float box = 1. - smoothstep(0., max(fu, fv), bx);
+              shade *= mix(1., 1.16 - 0.42 * cLine(abs(r - 0.24), 0.022, max(fu, fv)) - 0.3 * step(r, 0.22) * smoothstep(0.3, 0.5, abs(fract(atan(q.y + 0.2, q.x) * 1.9) - 0.5)), box);
+              shade *= 1. - 0.3 * (1. - box) * (1. - smoothstep(0., 0.09, bx)) * step(q.y, 0.2);
+              lightK = step(length(q - vec2(0.33, 0.08)), 0.022) * box;
+            } else if (kit > 0.70) {
+              // a stain down from the seam
+              float run = cHash(vec2(floor(u * 9.), pi.y + seed));
+              shade *= 1. - 0.2 * (1. - pf.y) * smoothstep(0.45, 1., run) * smoothstep(1., 0.6, pf.y);
+            }
+            // rivets at the corners of metal panels
+            if (seed > 0.5) shade *= 1. - 0.3 * (1. - smoothstep(0.011, 0.011 + max(fu, fv), length(vec2(sx, sy) - 0.075))) * min(1., 0.03 / max(fu, fv));
+            // conduit: a pipe up the wall in some six-metre runs, with its lit edge
+            float run = floor(u / 6.4), cx = (0.15 + 0.7 * cHash(vec2(run, seed * 13.))) * 6.4, du = u - run * 6.4 - cx;
+            float pipe = cLine(abs(du), 0.035, fu) * step(0.55, cHash(vec2(run, seed * 5.)));
+            shade *= 1. - 0.34 * pipe + 0.5 * pipe * cLine(abs(du + 0.018), 0.008, fu);
+          }
+          diffuseColor.rgb *= mix(1., shade, fade);
+          // light: a line under the ledges of some buildings, a status lamp on the units, the wash up from the street
+          float strip = cLine(abs(fy - 3.5), 0.03, fv) * step(0.55, fract(seed * 3.77)) * step(3.4, v);
+          wallGlow = accent * (strip * 1.5 + lightK * 2.) * urbanDusk * fade
+            + accent * diffuseColor.rgb * exp(-max(v, 0.) / 3.2) * 0.42 * urbanNight;
+        } else if (wn.y > 0.6 && v > 2.) {
+          // a flat roof: the membrane's laps and a grid of pavers
+          vec2 rc = cityPos.xz / 2.4, rf = fract(rc);
+          float fr = max(fwidth(rc.x), fwidth(rc.y)) * 2.4;
+          float lap = max(cLine(min(rf.x, 1. - rf.x) * 2.4, 0.02, fr), cLine(min(rf.y, 1. - rf.y) * 2.4, 0.02, fr));
+          diffuseColor.rgb *= 1. - 0.22 * lap * (1. - smoothstep(0.2, 0.8, fr)) + 0.06 * (cHash(floor(rc)) - 0.5);
+        }
+      }
       // Freshly wet ground: asphalt, paint, walks and lots go darker (grass a little less), most of all toward the
       // horizon where the sheen is. Near the car (its headlight pool) and under the street lamps' pools it stays
       // close to the dry road, so the night drive is no darker where the driver looks.
@@ -638,6 +755,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
         outgoingLight += tube * tubePaint * (0.13 + 2.05 * dusk) * min(5., 0.62 / max(luma, 0.12));
       }
       outgoingLight += sheen * urbanSky;
+      outgoingLight += wallGlow + roomGlow * (0.10 + 0.85 * urbanNight);
       // Neon pass 2: the wet road mirrors the far skyline and the sky's glow over it. No extra pass: the view ray is
       // turned over about the ground and the ring's own silhouette function (its lite copy) is read along it. Only
       // light is added, most toward the horizon; Retro takes it in flat steps.
