@@ -1,0 +1,43 @@
+export const meta = {
+  name: 'promo-trailer-part-a',
+  description: 'Vertical promo trailer, part A: plan, caption cards, vertical cut tooling, and the shots that do not depend on the two builds in flight',
+  phases: [{ title: 'Prepare and capture' }],
+}
+const SPEC = `OC Ultra (top-speed-ultra/ in this repo). The owner (2026-12-16 ~4:14 PM PT) wants a new trailer to promote the game on their clipping channel (Shorts / Reels / TikTok), introducing everything new since the v60 trailer (control/trailer-v60-2026-12-14/, README there; tools in tools/trailer/: capture.mjs with its seeded virtual clock and --size, shots.mjs, lower-thirds.mjs, cut_v60.py, narrate.py) AND the futuristic cyberpunk Anaheim that is being built right now (it lands tonight, ~7:30 PM PT). Owner decisions: top-speed-ultra/owner-refs/DECISIONS.md (newest entries: "promo trailer", "futuristic Anaheim").
+
+The cut (vertical first, 1080x1920, 30 fps, about 28 s to fit the owner's ElevenLabs score owner-refs/audio/trailer-2026-12-14/elevenlabs-score-2026-12-14.mp3, with the owner's narrator lines from owner-refs/audio/trailer-2026-12-14/elevenlabs-narrator-2026-12-14.mp3 reused where they fit: "Every legend... starts somewhere.", "This... is Orange County.", "Push it too far... and they will come for you.", "Then park it... and walk right in.", "Six cars. One coast.", "OC Ultra. Coming soon." — narrate.py knows how they are sliced). Cuts on the score's beats as in v60 (its break at 16.015 s, its hit at 17.99 s). Big bold on-screen captions, short, readable on a phone, inside the 9:16 safe area (keep clear of the bottom ~20% and right ~12% where TikTok/Reels put their buttons and text). Proposed shots and captions (about 2 s each; adjust to the beats):
+ 1. HOOK, 0-2 s: futuristic Anaheim at night, wet neon street, chase cam ("ORANGE COUNTY. BUT NEON.")  [part B]
+ 2. The Real 405, Ultra, day or sunset ("REAL OC FREEWAYS")  [part A]
+ 3. The green exit prompt on the freeway ("Exit ... · Anaheim streets"), a tap, taking the exit ("EXIT STRAIGHT INTO ANAHEIM")  [part A if the freeway part is unaffected; the street end in part B]
+ 4. Neon Anaheim by day and dusk, buildings and signs ("ANAHEIM, REIMAGINED")  [part B]
+ 5. A continuous drive into Vega & Vinnie's lot, no cut, no loading ("NO LOADING SCREENS")  [part B]
+ 6. On foot, walking in ("PARK. WALK IN.")  [part B]
+ 7. A talking pair turning to say "Hey, what's up dude!" ("THE LOCALS TALK BACK")  [part B]
+ 8. The party guest dancing up to people ("...AND THERE'S ALWAYS THAT ONE GUY")  [part B]
+ 9. Pursuit at Heat 5, patrol cars and light bars, film camera side-on ("OUTRUN THE HEAT")  [part A]
+10. The OC Hypercar and the Founders' Road goals: 400 miles + a 4:00 Heat 5 chase ("EARN THE OC HYPERCAR")  [part A]
+11. Retro or Ultra: the same car and spot in both graphics choices, a wipe or split ("RETRO OR ULTRA")  [part A]
+12. End card: OC ULTRA, COMING SOON (on iPhone) — the owner's end card from the v60 trailer reframed to vertical  [part A]
+Rules: real in-game footage only, from the newest build (no mockups, no AI images); only features that exist in the build (never gems, cases, the house, Turf Wars, Act Natural, multiplayer, or prices); no sponsor billboards (Lumevina, the streamer, Bite Club: their OK is pending; capture on the web build, where they do not exist); no real car brands; the map attribution need not be in frame but nothing may claim real live weather or traffic; PG.`
+const OUT = { type: 'object', properties: { worktree: { type: 'string' }, branch: { type: 'string' }, head: { type: 'string' }, summary: { type: 'string' }, shots_done: { type: 'string', description: 'each captured shot: id, frames, where the frames are, any problem' }, part_b_plan: { type: 'string', description: 'exactly what part B must capture and run, with the commands' }, open_issues: { type: 'string' } }, required: ['worktree','branch','head','summary','shots_done','part_b_plan','open_issues'] }
+phase('Prepare and capture')
+const WT = '/home/user/Claude/.claude/worktrees/wf_a4f75bee-4bc-1'
+const a = await agent(`${SPEC}
+
+You are PART A, RESUMING after a container restart at about 4:57 PM PT (probably memory: several browsers at once; run ONE browser at a time, and commit after every meaningful step). Work in the worktree ${WT} (cd into it for every command; branch claude/trailer-promo-2026-12-16). What exists:
+- Committed: 3f39eb729 PLAN.md (read it first: control/trailer-promo-2026-12-16/PLAN.md), 8030ae4c9 WIP tools (capture.mjs changes, PROMO_SHOTS in shots.mjs, tools/trailer/cut_promo.py, tools/trailer/promo-captions.mjs).
+- In /tmp/claude-0/s/578810119474/scratchpad/promo-frames/: p2-405 (finished, check the frame count against the shot), p3-exit (171 of 330 frames: the capture was cut off; recapture it whole, it is deterministic), captions/ (all 12 caption PNGs, cap-sheet.jpg, captions.json), cutwork/endcard-test.jpg, probe/.
+- The last agent's transcript, if you need detail: /root/.claude/projects/-home-user-Claude/ea3436eb-0757-5795-ae9c-6c7f8497df20/subagents/workflows/wf_a4f75bee-4bc/agent-ad422518ee03290d9.jsonl (read only its last part).
+Owner update (~4:33 PM PT): the ElevenLabs music and narrator are fine; Steve's (twitch.tv/steveeeyyy) and Bite Club's billboards MAY appear in the trailer, Lumevina NEVER (billboards exist only in the iPhone app build, VITE_IOS_APP=true; src/ads/creatives.ts). Part A keeps capturing on the web build; put a billboard shot in the part B plan (a freeway pass on an app build, with a capture-time check of which creatives drew so Lumevina never appears).
+If top-speed-ultra/node_modules is missing, symlink it to /home/user/Claude/top-speed-ultra/node_modules. Disk is tight: frames stay in the scratchpad folder above, delete what you throw away. Finish the steps below that are not done yet.
+
+Do:
+1. Write top-speed-ultra/control/trailer-promo-2026-12-16/PLAN.md: the shot list with timings on the score's beats, each caption, which narrator line sits where, the safe-area rule, which shots are part A and which part B (and why), the 16:9 version (only if it costs little: e.g. part A shots also captured at 1920x1080 when the capture is cheap; otherwise say it is a follow-up). Commit.
+2. Add vertical shots to tools/trailer/shots.mjs (a PROMO_SHOTS list exported and included in capture.mjs's ALL), sized 1080x1920 (the game is phone-first: check the HUD and camera look right in portrait, and hide the HUD except where the shot is about a HUD element, e.g. the exit prompt or the Founders' Road widget; for UI shots capture the real UI, not a drawing). Build the current branch (npm run build in top-speed-ultra; it is v78) and capture the part A shots: 2, 3 (the freeway part: the prompt appearing and the tap; if the exit itself already shows Anaheim buildings, capture it anyway and mark it for a re-take in part B), 9, 10, 11, and the end card. For 10, capture the real Founders' Road widget/Store screen and the Hypercar in the game (the showroom or driving), and say how it was set up. For 11, the same seeded drive in Retro Low and in Ultra. Use the film camera trick from v60's v3c-pursuit for 9. Zero collisions in the driving shots (the capture reports them; retake with another seed if not).
+3. Caption cards: extend tools/trailer/lower-thirds.mjs (or a new promo-captions.mjs) to make the vertical captions as transparent PNGs in the game's Ultra tokens (PROJECT_OC_STYLE_GUIDE.md: #030915 / #DDE9F3 / #8BD6FF / #408CFF, an extended geometric sans; the fonts the v60 lower thirds used), big and bold for phones, inside the safe area. All 12.
+4. A cut script tools/trailer/cut_promo.py: takes the shot frame folders, the caption PNGs, the score and the narrator take, and renders the vertical MP4 (H.264 High, CRF 18, yuv420p, AAC, -14 LUFS like v60), with placeholders allowed for missing part B shots (a black card with the shot's name) so it can be run now. Run it once to make a rough vertical cut with the part A shots and placeholders: top-speed-ultra/control/trailer-promo-2026-12-16/rough-part-a.mp4, plus a 2 fps contact sheet; LOOK at the sheet (Read it) and fix what looks wrong (captions off the safe area, HUD clutter, dark or blurry frames).
+5. Write top-speed-ultra/control/trailer-promo-2026-12-16/README.md (what exists, how to rerun) and commit, with messages ending in:
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0192s8Y6Rpx81cfM22doBd7V
+Do not push. Return the worktree path (${WT}), branch, head, a summary, the shots done (with frame folders), the exact part B plan with commands, and open issues.`, { label: 'part A (resumed)', phase: 'Prepare and capture', schema: OUT })
+return a

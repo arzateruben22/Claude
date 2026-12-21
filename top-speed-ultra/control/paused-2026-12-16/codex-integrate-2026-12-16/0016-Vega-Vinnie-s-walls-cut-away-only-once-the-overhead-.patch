@@ -1,0 +1,50 @@
+From 9b3a87bf1916d76325224b2c9366d483a86be7ae Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 01:47:26 +0000
+Subject: [PATCH 16/27] Vega & Vinnie's: walls cut away only once the overhead
+ camera is above them
+
+One-drive review should-fix on #55. With the blend, cutaway was on for the whole
+blend, so walls and ceiling popped out on its first, eye-level frame before the
+camera rose. Going up they now go after the first fifth of the blend; coming
+down they return for its last fifth. OverheadBlend exposes its progress.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0192s8Y6Rpx81cfM22doBd7V
+---
+ top-speed-ultra/src/onfoot/engine/overhead.ts       | 2 ++
+ top-speed-ultra/src/onfoot/venues/sportsbar/main.ts | 5 ++++-
+ 2 files changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/top-speed-ultra/src/onfoot/engine/overhead.ts b/top-speed-ultra/src/onfoot/engine/overhead.ts
+index c5181f0ea..6bf00cfd0 100644
+--- a/top-speed-ultra/src/onfoot/engine/overhead.ts
++++ b/top-speed-ultra/src/onfoot/engine/overhead.ts
+@@ -75,6 +75,8 @@ export class OverheadBlend {
+   private t = 1;
+ 
+   get active() { return this.t < 1; }
++  /** How far through the blend (1 when idle). */
++  get progress() { return this.t; }
+   snap() { this.t = 1; }
+   begin(camera:THREE.PerspectiveCamera, reduced:boolean) {
+     this.start.copy(camera.position);
+diff --git a/top-speed-ultra/src/onfoot/venues/sportsbar/main.ts b/top-speed-ultra/src/onfoot/venues/sportsbar/main.ts
+index cfbc729ae..795377187 100644
+--- a/top-speed-ultra/src/onfoot/venues/sportsbar/main.ts
++++ b/top-speed-ultra/src/onfoot/venues/sportsbar/main.ts
+@@ -506,7 +506,10 @@ async function main() {
+   const cutWalls = Object.entries(venue.walls).map(([id, w]) => { const [x, z] = L(w.mid[0], w.mid[1]), [nx, nz] = F.dirToLocal(w.out[0], w.out[1]); return { id, w, x, z, nx, nz }; });
+   const cutState: Record<string, boolean> = {};
+   const setOverheadCut = () => {
+-    const cutaway = view === 'overhead' || blend.active;
++    // Cut only while the blended camera is above the wall line: going up, the walls and ceiling stay for the first,
++    // eye-level fifth of the blend instead of popping out before the camera rises; coming down, they return for its
++    // last fifth (review 2026-12-16).
++    const cutaway = view === 'overhead' ? (!blend.active || blend.progress > 0.2) : (blend.active && blend.progress < 0.8);
+     for (let i = 0; i < cutWalls.length; i++) {
+       const cw = cutWalls[i], c = cutaway && overhead.facing(cw.x, cw.z, cw.nx, cw.nz);
+       cutState[cw.id] = c;
+-- 
+2.43.0
+

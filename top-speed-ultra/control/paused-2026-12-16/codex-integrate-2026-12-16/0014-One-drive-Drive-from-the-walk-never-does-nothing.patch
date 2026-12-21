@@ -1,0 +1,38 @@
+From 699d31502dee21aabce392fbf24823c4d727a477 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 01:47:25 +0000
+Subject: [PATCH 14/27] One drive: Drive from the walk never does nothing
+
+One-drive review should-fix on #54. drive() returned false on foot with no
+crossing, leaving the Drive button dead. That path is unreachable today, but now
+it recovers: the walking page comes down and the player sits in the same bay,
+the drive held still behind it, with no fade.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0192s8Y6Rpx81cfM22doBd7V
+---
+ top-speed-ultra/src/game/Game.ts | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/top-speed-ultra/src/game/Game.ts b/top-speed-ultra/src/game/Game.ts
+index 3a6e72e22..0caae10a5 100644
+--- a/top-speed-ultra/src/game/Game.ts
++++ b/top-speed-ultra/src/game/Game.ts
+@@ -4913,7 +4913,13 @@ export class Game {
+     const vs = this.venueState;
+     if (!vs || !this.city || (vs.phase !== 'foot' && vs.phase !== 'parked')) return false;
+     const fromFoot = vs.phase === 'foot', cross = this.crossing;
+-    if (fromFoot && !cross) return false;
++    if (fromFoot && !cross) {
++      // (unreachable today: every walk has a crossing) Never leave Drive doing nothing. Take the walking page down and
++      // sit in the same bay, the drive held still behind it, with no fade (review 2026-12-16).
++      this.leaveFoot(); this.hold(false);
++      this.venueState = null;
++      this.audio.start(); this.navNow(); return true;
++    }
+     if (!fromFoot) this.dropStaged();
+     vs.phase = 'returning'; this.navNow();
+     if (fromFoot && cross) {
+-- 
+2.43.0
+

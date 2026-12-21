@@ -60,7 +60,7 @@ for (const [tag, vw, vh] of [['portrait', 393, 852], ['landscape', 852, 393]]) {
       if (await page.$('#radial .info')) { await page.click('#radial .info'); await frames(page, 2); await shot(4, 'person-card', `${who.name}'s card`); await H(page, "document.querySelector('.sheet.on [data-close], .sheet[open] [data-close]')?.click()"); }
       await H(page, 'window.__onfoot.closeRadial()');
     }
-    await page.click('#needs'); await frames(page, 2); await shot(5, 'needs', 'your needs and mood (the Mood pill at the top)');
+    await H(page, 'window.__onfoot.openNeeds()'); await frames(page, 2); await shot(5, 'needs', 'your needs and mood (on Tab; the Mood pill came off the screen 2026-12-16)');
     await H(page, "document.querySelectorAll('[data-close]').forEach((b) => { if (b.offsetParent) b.click(); })"); await frames(page, 1);
     await page.click('#tonight'); await frames(page, 2); await shot('5b', 'tonight', 'Tonight: the hours, the crowd, the screens, People here, tonight\'s three');
     await H(page, "document.querySelectorAll('[data-close]').forEach((b) => { if (b.offsetParent) b.click(); })"); await frames(page, 1);

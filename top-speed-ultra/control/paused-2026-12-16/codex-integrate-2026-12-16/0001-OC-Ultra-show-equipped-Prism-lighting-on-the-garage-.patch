@@ -1,0 +1,229 @@
+From 9841bca432f507dff8e6a21c4e3908cf6a0b7694 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 01:37:01 +0000
+Subject: [PATCH 01/27] OC Ultra: show equipped Prism lighting on the garage
+ stage of the car you drive
+
+Review must-fix on #49. Prism garage lighting is sold (Epic case prize, 675 gems
+directly, featured shelf) and only the reveal stage draws it. Since stageShow
+called carFinish(preview, false) everywhere, an owned and equipped Prism never
+showed. The garage ShowroomStage now marks the car you drive as `own`; stageShow
+then takes the equipped garage and light slots only (OWN_STAGE_SLOTS), never the
+paint, plate or body, so paint picks, product cards and stills stay stock.
+FinishPreview copy says where each light shows.
+
+ultra-garage.mjs asserts Prism and Tide on the own stage and stock on a product
+card, a paint pick, another car and an unowned equip. Its Game fixture also gains
+the #50 wardrobe and #49 showroom-map fields, which the merge made Game fields.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0192s8Y6Rpx81cfM22doBd7V
+---
+ top-speed-ultra/src/game/Game.ts            | 29 ++++++++++++---------
+ top-speed-ultra/src/ui/App.tsx              |  6 +++--
+ top-speed-ultra/src/ultra/FinishPreview.tsx |  3 ++-
+ top-speed-ultra/src/ultra/finish.ts         | 10 +++++--
+ top-speed-ultra/tests/ultra-garage.mjs      | 17 ++++++++++++
+ top-speed-ultra/tests/ultra-preview.mjs     |  2 +-
+ 6 files changed, 48 insertions(+), 19 deletions(-)
+
+diff --git a/top-speed-ultra/src/game/Game.ts b/top-speed-ultra/src/game/Game.ts
+index 0d5ef14d9..07b0f90b0 100644
+--- a/top-speed-ultra/src/game/Game.ts
++++ b/top-speed-ultra/src/game/Game.ts
+@@ -87,7 +87,7 @@ type ErrandJob = Extract<Job, { kind: 'errand' }>;
+ import type { TrafficCar } from './traffic/Traffic';
+ const fmtClock = (t: number) => `${Math.floor(Math.max(0, t) / 60)}:${String(Math.floor(Math.max(0, t) % 60)).padStart(2, '0')}`;
+ import { equippedPaint } from '../store/locker';
+-import { carFinish, watchFinish, type CarFinish } from '../ultra/finish';
++import { carFinish, watchFinish, OWN_STAGE_SLOTS, type CarFinish } from '../ultra/finish';
+ import { onStoreChange } from '../store/bus';
+ import { serialOf } from '../store/entitlements';
+ import { VENUES, Venue, VenueId, VenueExit, VenueRamp, venueByName, venueRamps, venueRoute, toStreet, venueQuality, venueClock } from './venues';
+@@ -301,7 +301,7 @@ export interface GameEvents {
+ /** a store finish on the showroom's car: the paint entitlement's id, its colour, its finish numbers, its calipers */
+ export interface StageLook { id: string; hex: number; finish: PaintFinish; caliper?: CaliperLook }
+ // (rim: the wheel style the stage's car wears; the garage's Paint & Wheels view shows a rim pick live, 2026-12-02)
+-interface StageShow { trim: CarFinish; car: string; paint: number; std: boolean; look?: StageLook; rim?: WheelStyle }
++interface StageShow { trim: CarFinish; car: string; paint: number; std: boolean; look?: StageLook; rim?: WheelStyle; own?: boolean }
+ export class Game {
+   readonly renderer: THREE.WebGLRenderer;
+   /** a phone or a desktop (render/budget.ts): a phone takes the memory caps on High and Ultra */
+@@ -1597,11 +1597,14 @@ export class Game {
+     this.showroomMaps.clear();
+   }
+   private showKey(sh: StageShow) { return `${sh.car}|${sh.paint}${sh.look ? '~' + sh.look.id : ''}|${sh.std ? 's' : 'f'}|${this.settings.quality}|${sh.rim ?? ''}|${sh.trim.key}`; }
+-  private stageShow(car: string, hex: number, look?: StageLook | null, rim?: WheelStyle, preview?: string): StageShow {
+-    // Product cards, paint picks and other stills never borrow the driver's kit.
+-    const trim = carFinish(preview, false);
++  private stageShow(car: string, hex: number, look?: StageLook | null, rim?: WheelStyle, preview?: string, own = false): StageShow {
++    // Product cards, paint picks and other stills never borrow the driver's kit. The garage stage of the car you drive
++    // (`own`, no try-on) shows its equipped lighting: Prism garage lighting is drawn by this stage alone, so without it
++    // an owned, equipped Prism never showed anywhere (review 2026-12-16).
++    own = own && !preview && car === this.carId;
++    const trim = carFinish(preview, own ? OWN_STAGE_SLOTS : false);
+     if (trim.paint) look = { ...look, ...trim.paint };
+-    return { car, trim, paint: look ? look.hex : this.stagePaint(car, hex), std: car === FOUNDER_CAR && this.hypercarEdition === 'standard', ...(look ? { look } : {}), rim: rim ?? wheelFor(carById(car), this.settings.wheels) };
++    return { car, trim, paint: look ? look.hex : this.stagePaint(car, hex), std: car === FOUNDER_CAR && this.hypercarEdition === 'standard', ...(look ? { look } : {}), rim: rim ?? wheelFor(carById(car), this.settings.wheels), ...(own ? { own } : {}) };
+   }
+   // a stage's car in its show's store look (the finish and the matching calipers), after buildReveal built it in the colour
+   private dressStage(stage: RevealStage, sh: StageShow) {
+@@ -1615,10 +1618,10 @@ export class Game {
+     const paint = paintForEdition(car, this.settings.paints, this.hypercarEdition);
+     this.openReveal(canvas, false, { car: car.id, paint, look: equippedPaint(car.id), preview });
+   }
+-  openReveal(canvas: HTMLCanvasElement, autoplay: boolean, show?: { car: string; paint: number; look?: StageLook | null; rim?: WheelStyle; preview?: string }): 'playing' | 'still' {
++  openReveal(canvas: HTMLCanvasElement, autoplay: boolean, show?: { car: string; paint: number; look?: StageLook | null; rim?: WheelStyle; preview?: string; own?: boolean }): 'playing' | 'still' {
+     this.closeReveal();
+     if (show) {
+-      const sh = this.stageShow(show.car, show.paint, show.look, show.rim, show.preview);
++      const sh = this.stageShow(show.car, show.paint, show.look, show.rim, show.preview, show.own);
+       this.rv = { stage: null, canvas, t: WAKE_ONLY_SECONDS, kind: 'wake', playing: false, dirty: true, hold: null, calls: 0, tris: 0, frames: 0, buildMs: 0, compiled: false, show: sh, blank: 0 };
+       if (this.showStills.has(this.showKey(sh))) { this.rv.dirty = false; this.drawStill(); return 'still'; }
+       this.buildRevealStage();
+@@ -1665,7 +1668,7 @@ export class Game {
+   // (look: a store finish on it, with its own finish numbers and matching calipers; null: the garage paint `hex`)
+   setRevealPaint(hex: number, look: StageLook | null = null) {
+     const r = this.rv; if (!r?.show) return;
+-    const next = this.stageShow(r.show.car, hex, look, r.show.rim);
++    const next = this.stageShow(r.show.car, hex, look, r.show.rim, undefined, r.show.own);
+     if (next.paint === r.show.paint && (next.look?.id ?? '') === (r.show.look?.id ?? '')) return;
+     r.show = next;
+     if (r.stage) {
+@@ -1775,8 +1778,8 @@ export class Game {
+   private stillListeners = new Set<() => void>();
+   onShowroomStill(fn: () => void) { this.stillListeners.add(fn); return () => { this.stillListeners.delete(fn); }; }
+   // `urgent`: the card the carousel has centred (or is settling on) goes to the head of the queue
+-  showroomStill(car: string, hex: number, urgent = false, look: StageLook | null = null, rim?: WheelStyle): HTMLCanvasElement | null {
+-    const sh = this.stageShow(car, hex, look, rim);
++  showroomStill(car: string, hex: number, urgent = false, look: StageLook | null = null, rim?: WheelStyle, own = false): HTMLCanvasElement | null {
++    const sh = this.stageShow(car, hex, look, rim, undefined, own);
+     const key = this.showKey(sh), have = this.showStills.get(key);
+     if (have) return have;
+     if (this.stillJob && this.showKey(this.stillJob.show) === key) return null;
+@@ -1791,10 +1794,10 @@ export class Game {
+   // with the session's still of that car in that paint, or the Founder Edition's own frame, or (nothing rendered yet,
+   // the first open) the empty showroom drawn in 2D; the stage then queues or builds that car, and the live stage
+   // replaces the picture only with a frame that has really drawn (renderReveal). Returns what it drew.
+-  seedStage(cv: HTMLCanvasElement, show?: { car: string; paint: number; look?: StageLook | null; rim?: WheelStyle }, urgent = true): 'still' | 'room' {
++  seedStage(cv: HTMLCanvasElement, show?: { car: string; paint: number; look?: StageLook | null; rim?: WheelStyle; own?: boolean }, urgent = true): 'still' | 'room' {
+     const g = cv.getContext('2d'); if (!g || !cv.width || !cv.height) return 'room';
+     let s: HTMLCanvasElement | null | undefined = null;
+-    if (show) s = this.showroomStill(show.car, show.paint, urgent, show.look ?? null, show.rim);
++    if (show) s = this.showroomStill(show.car, show.paint, urgent, show.look ?? null, show.rim, show.own);
+     else {
+       s = this.revealStill;
+       if (!s) for (const [k, v] of this.showStills) if (k.startsWith(FOUNDER_CAR + '|') && k.endsWith('|f|' + this.settings.quality)) { s = v; break; }
+diff --git a/top-speed-ultra/src/ui/App.tsx b/top-speed-ultra/src/ui/App.tsx
+index d3782372d..8e5c57568 100644
+--- a/top-speed-ultra/src/ui/App.tsx
++++ b/top-speed-ultra/src/ui/App.tsx
+@@ -1588,15 +1588,17 @@ function ShowroomStage({ game, car, paint, look = null, rim, label }: { game: Ga
+   // (a layout effect: the new canvas is sized and shows the car's still, or the empty showroom while the car is built,
+   // before the browser first paints it; the live stage replaces it only with a real frame: Game.seedStage, renderReveal)
+   // (the same car on other wheels, 2026-12-02: the canvas keeps the car's picture until the re-wheeled car has drawn)
++  // (`own`: the car you drive shows its equipped garage lighting and underglow here, Game.stageShow)
+   useLayoutEffect(() => {
+     const cv = ref.current; if (!cv) return;
+     const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.max(16, Math.round(cv.clientWidth * dpr)), h = Math.max(9, Math.round(cv.clientHeight * dpr));
++    const own = car === game.carId;
+     if (shown.current !== car || cv.width !== w || cv.height !== h) {
+       cv.width = w; cv.height = h;
+-      game.seedStage(cv, { car, paint: paintNow.current, look: lookNow.current, rim });
++      game.seedStage(cv, { car, paint: paintNow.current, look: lookNow.current, rim, own });
+     }
+     shown.current = car;
+-    const id = window.setTimeout(() => game.openReveal(cv, false, { car, paint: paintNow.current, look: lookNow.current, rim }), 220);
++    const id = window.setTimeout(() => game.openReveal(cv, false, { car, paint: paintNow.current, look: lookNow.current, rim, own }), 220);
+     return () => { window.clearTimeout(id); game.closeReveal(); };
+   }, [game, car, rim]);
+   useEffect(() => { game.setRevealPaint(paint, lookNow.current); }, [game, paint, look?.id]);
+diff --git a/top-speed-ultra/src/ultra/FinishPreview.tsx b/top-speed-ultra/src/ultra/FinishPreview.tsx
+index 86b66a948..70b4b1dfe 100644
+--- a/top-speed-ultra/src/ultra/FinishPreview.tsx
++++ b/top-speed-ultra/src/ultra/FinishPreview.tsx
+@@ -30,6 +30,7 @@ export function FinishPreview({ game, id }: { game: Game; id: string }) {
+       </select>
+     </label>}
+     {i.slot === 'paint' && <small>Equipping covers your garage paint. Remove to show it again.</small>}
+-    {i.slot === 'light' && <small>Lights up in the garage and when parked at either venue.</small>}
++    {i.slot === 'light' && <small>Lights up under your car in the garage and when parked at either venue.</small>}
++    {i.slot === 'garage' && <small>Lights the garage showroom when the car you drive is on the stage.</small>}
+   </div>;
+ }
+diff --git a/top-speed-ultra/src/ultra/finish.ts b/top-speed-ultra/src/ultra/finish.ts
+index aef0dc417..84889ce42 100644
+--- a/top-speed-ultra/src/ultra/finish.ts
++++ b/top-speed-ultra/src/ultra/finish.ts
+@@ -26,12 +26,18 @@ export function selectTag(v: string) {
+ export function previewsFinish(i: Item) {
+   return (i.slot === 'paint' && i.id !== 'aurora_wrap') || ['coastal_plate_frame', 'custom_plate', 'pacific_tide_underglow', 'prism_garage_lighting'].includes(i.id);
+ }
+-export function carFinish(preview?: string, useEquipped = true) {
++// The garage stage of the car you drive shows its equipped lighting: Prism has no other renderer (it lights the
++// showroom), and the underglow is on the car itself. Its paint, plate and body stay whatever the garage shows, so a
++// paint pick or a Founders finish on that stage is never covered by an equipped wrap.
++export const OWN_STAGE_SLOTS: readonly string[] = ['garage', 'light'];
++// `useEquipped`: every equipped slot (the car you drive and park), none (product cards, paint picks and stills), or
++// only the listed slots (OWN_STAGE_SLOTS).
++export function carFinish(preview?: string, useEquipped: boolean | readonly string[] = true) {
+   const s = ultraSnapshot();
+   const test = preview && ITEMS.find(i => i.id === preview && previewsFinish(i));
+   function pick(slot: string) {
+     if (test && test.slot === slot) return test;
+-    if (!useEquipped) return undefined;
++    if (!useEquipped || (useEquipped !== true && !useEquipped.includes(slot))) return undefined;
+     const id = s.equipped?.[slot];
+     return id && s.owned.includes(id) ? ITEMS.find(i => i.id === id && i.slot === slot && previewsFinish(i)) : undefined;
+   }
+diff --git a/top-speed-ultra/tests/ultra-garage.mjs b/top-speed-ultra/tests/ultra-garage.mjs
+index 7eb90af03..d956f53f3 100644
+--- a/top-speed-ultra/tests/ultra-garage.mjs
++++ b/top-speed-ultra/tests/ultra-garage.mjs
+@@ -162,6 +162,9 @@ test('incoming run mode survives reconfigure, purchased and ordinary paint previ
+     audio:{start:noop,applyVolumes:noop},menuMusic:{stop:noop},soundtrack:{stop:noop,setVolume:noop,prepare:noop,free:noop},
+     govLadder(){throw stop;},car:{configure:noop,planBodywork:v=>calls.push(v)},
+     showStills:new Map(),stillQueue:[],revealDead:new Set(),renderer:{compileAsync:async()=>{}},
++    // (#50's driver wardrobe and #49's showroom map release, which reads the scene, became Game fields in the merge with
++    // #51: Object.create skips field initialisers)
++    wardrobe:{read:()=>undefined},showroomMaps:new Set(),scene:new M.Group(),
+   });
+   for(const style of [VESPERA,AURORA]){
+     G.installUltra(()=>({owned,equipped:style===AURORA?{paint:AURORA}:equipped}));
+@@ -189,6 +192,20 @@ test('incoming run mode survives reconfigure, purchased and ordinary paint previ
+       game.stillJob=null;
+     }
+   }
++  // Prism garage lighting is sold (an Epic case prize, also 675 gems directly) and only the reveal stage draws it, so
++  // the garage stage of the car you drive must show it once owned and equipped. Product cards, paint picks and stills
++  // stay stock, and the own stage never takes the equipped wrap over the garage paint (review 2026-12-16).
++  const kit=['prism_garage_lighting','pacific_tide_underglow','midnight_chrome'];
++  G.installUltra(()=>({owned:kit,equipped:{garage:kit[0],light:kit[1],paint:kit[2]}}));
++  const ownShow=game.stageShow(game.carId,0xabc034,null,undefined,undefined,true);
++  assert.equal(ownShow.trim.prism,true,'own-car garage stage shows Prism');
++  assert.equal(ownShow.trim.tide,true,'own-car garage stage shows the underglow');
++  assert.equal(ownShow.trim.paint,undefined,'own-car stage keeps the garage paint');
++  assert.equal(game.stageShow(game.carId,0xabc034,null,undefined,'custom_plate',true).trim.prism,false,'product card');
++  assert.equal(game.stageShow(game.carId,0xabc034).trim.prism,false,'paint pick or still');
++  assert.equal(game.stageShow(game.carId===DONOR?'rossini-gt':DONOR,0xabc034,null,undefined,undefined,true).trim.prism,false,'another car');
++  G.installUltra(()=>({owned:[],equipped:{garage:kit[0]}}));
++  assert.equal(game.stageShow(game.carId,0xabc034,null,undefined,undefined,true).trim.prism,false,'equipped but not owned');
+ });
+ 
+ test('Vite public and iOS flags eliminate the private collection code, owner build retains it',async()=>{
+diff --git a/top-speed-ultra/tests/ultra-preview.mjs b/top-speed-ultra/tests/ultra-preview.mjs
+index 5e2f302a4..3945a3a1b 100644
+--- a/top-speed-ultra/tests/ultra-preview.mjs
++++ b/top-speed-ultra/tests/ultra-preview.mjs
+@@ -45,7 +45,7 @@ try {
+     assert.equal(actual.own,'midnight_chrome');assert.equal(actual.chosen,'coastal');assert.ok(!actual.other);
+     assert.equal(actual.stock,'//0/0/0');
+     assert.equal(await p.locator('[data-pass-badge]').getAttribute('data-pass-badge'),actual.id);
+-    assert.match(readFileSync('src/game/Game.ts','utf8'),/const trim = carFinish\(preview, false\)/);
++    assert.match(readFileSync('src/game/Game.ts','utf8'),/const trim = carFinish\(preview, own \? OWN_STAGE_SLOTS : false\)/);
+     for(const tab of ['Wallet','Pass','Cases']){
+       await p.locator('.ur nav button').filter({hasText:tab}).evaluate(b=>b.click());
+       await p.waitForFunction(tab=>document.querySelector('.ur nav [aria-current=page]')?.textContent===tab,tab);
+-- 
+2.43.0
+

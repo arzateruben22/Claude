@@ -7,7 +7,9 @@
 //                                         venues-trips, economy, economy-garage, economy-hyper, economy-venue, economy-lot57, economy-phone, perf,
 //                                         cast, cast-seat, cast-seat-phone, cast-venues,
 //                                         cast-pack, cast-pack-seat, cast-pack-seat-phone, cast-pack-venues, scarlatta,
-//                                         chat: proximity chat (test), two tabs and bots, its own browser with a fake microphone)
+//                                         chat: proximity chat (test), two tabs and bots, its own browser with a fake microphone,
+//                                         onfoot-social: the greeting and party guest's unit tests, and their page test
+//                                         at both venues when the on-foot builds are in dist/)
 //   npm test -- --only=ultra-rewards      Round 8 also adds ultra-wardrobe, ultra-garage, ultra-cloud and
 //                                         ultra-showcase. See tests/round8.mjs for Node 24 and fixture setup.
 //   npm test -- --slow                    also render the High and Ultra presets (minutes per frame in SwiftShader)
@@ -1775,6 +1777,11 @@ await group('survival', async (use) => {
   // first check's mark in the same seeded heavy traffic, at the suite's handling (SUITE_HANDLING runs it per profile).
   // carTop() is the game's flat-out estimate from gearing and drag (the rivals' pace): 234 mph for the race tune, 341
   // for Unleashed
+  // (The patrol is off here as it is for the first check, since 2026-12-21: g.start() switches Pursuit's patrol back on,
+  // and what ended this run was never the driving: the end reason is "Busted". With the patrol on, the autopilot is
+  // busted in 1 of 8 seeded runs (seeds 3 to 10) on the build before the max-heat steering and on the one after, and
+  // which seed depends on what the page ran before; with it off, 0 of 8 end on either. For one day (2026-12-20) this
+  // check ran traffic seed 6 instead; it is back on the first check's 7. control/physics/max-heat-2026-12-20/README.md.)
   await check('the OC Hypercar (race tune) builds a streak over 100 mph in the same heavy traffic', async () => {
     const r = await game(page, async () => {
       const g = window.__game;
@@ -1785,12 +1792,15 @@ await group('survival', async (use) => {
       const m = g.findMain('I-405 North');
       g.placeCar(m, m.len * 0.12, 1, 30); g.apLane = 1;
       g.traffic.reseed(7); g.traffic.fill(g.view());
+      g.pur.on = false;            // (the scoring rules alone, as in the first check)
+      let why = null; const end = g.endRun; g.endRun = function (r) { why = r; return end.call(g, r); };
       g.fastForward(45, {}, 52);
-      return { car: g.driving, live: g.hyper.live, grip: g.carGrip, carTop: g.carTop(), h: g.phys.handling, score: g.score, best: g.bestStreak, passes: g.overtakes, near: g.nearMisses, over: g.over, top: g.top };
+      g.endRun = end;
+      return { why, car: g.driving, live: g.hyper.live, grip: g.carGrip, carTop: g.carTop(), h: g.phys.handling, score: g.score, best: g.bestStreak, passes: g.overtakes, near: g.nearMisses, over: g.over, top: g.top };
     });
     expect(r.car === 'oc-hyper' && !r.live && r.grip === 1.04 && r.carTop * MPH < 240, `not the race tune: ${JSON.stringify(r)}`);
     expect(r.h === HANDLING, `the run drove at handling ${r.h}, not the suite's ${HANDLING}`);
-    expect(!r.over, 'the run ended');
+    expect(!r.over, `the run ended (${r.why})`);
     expect(r.score > 0 && r.best > 5, `score ${fmt(r.score)}, best streak ${fmt(r.best)} s`);
     return `race tune (grip ${r.grip}, the game's flat-out estimate ${Math.round(r.carTop * MPH)} mph) at handling ${r.h} (${profileName(r.h)}): score ${Math.round(r.score)}, best streak ${fmt(r.best)} s, ${r.passes} clean passes, ${r.near} near misses, top ${Math.round(r.top * MPH)} mph`;
   });
@@ -3062,6 +3072,31 @@ await group('abilities', async (use) => {
   // (a tap of THRUST: the control's one job since 2026-11-16), part of its Unleashed tune in Free Drive only. Owner mode puts the
   // car in the garage for the test; nothing is bought.
   await game(page, hyperHelpers);
+  // (owner, 2026-12-16: "fix the reverse sound to not sound so sharp when reversing"; the voice itself: tests/reverse-sound.mjs)
+  await check('reverse sound: holding the brake at a standstill backs up and the engine sound is told it is reversing (lower, darker, no limiter buzz); forward again, it is not', async () => {
+    await game(page, async () => {
+      const g = window.__game;
+      g.setPaused(true); await g.start('free'); g.setPaused(true);
+      const st = window.findStraight('I-405 North', 900), m = g.findMain(st.label);
+      g.placeCar(m, st.s0 + 200, 1, 0); g.apLane = 1; g.traffic.clearAround(g.phys.x, g.phys.z, 400);
+      window.__rev = []; const a = g.audio, up = a.update.bind(a);
+      a.update = (dt, s) => { window.__rev.push({ rev: !!s.reverse, gear: g.phys.gear, vx: +g.phys.vx.toFixed(1), rpm: Math.round(s.rpm) }); return up(dt, s); };
+      g.setPaused(false);
+    });
+    await page.keyboard.down('KeyS');
+    await page.waitForFunction(() => window.__game.phys.vx < -3, null, { timeout: 900000, polling: 100 });
+    await frames(page, 4, 900000);
+    const back = await game(page, () => { const r = window.__rev; return { last: r[r.length - 1], n: r.length }; });
+    await page.keyboard.up('KeyS');
+    await page.keyboard.down('KeyW');
+    await page.waitForFunction(() => window.__game.phys.vx > 3, null, { timeout: 900000, polling: 100 });
+    await frames(page, 4, 900000);
+    await page.keyboard.up('KeyW');
+    const fwd = await game(page, () => { const g = window.__game, r = window.__rev; g.setPaused(true); delete g.audio.update; return { last: r[r.length - 1] }; });
+    expect(back.last.rev && back.last.gear === -1 && back.last.vx < -3, `backing up: ${JSON.stringify(back)}`);
+    expect(!fwd.last.rev && fwd.last.gear > 0 && fwd.last.vx > 3, `forward again: ${JSON.stringify(fwd)}`);
+    return `backing up at ${back.last.vx} m/s (gear ${back.last.gear}, ${back.last.rpm} rpm): reverse sound on; forward at ${fwd.last.vx} m/s (gear ${fwd.last.gear}): off`;
+  });
   await check('OC Hypercar: THRUST comes with its Unleashed tune in Free Drive, and with no other car', async () => {
     const before = await game(page, () => { const g = window.__game; return { car: g.driving, live: g.hyper.live, keys: g.input.thrustLive, btn: !document.querySelector('.hud-thrustbtn')?.hidden }; });
     const r = await hyperIn(page, 'free');
@@ -11106,6 +11141,31 @@ await group('chat', async () => {
     }
   }
   await vb.close();
+});
+
+// (owner, 2026-12-16) the on-foot social pass: talking groups greet you, the party guest at both venues
+// (src/onfoot/engine/onfoot-social.ts). The engine's seeded unit tests (tests/onfoot-social.mjs), then the venue wiring
+// in the real pages (tests/onfoot-social-page.mjs: the party guest out and dancing, the phone budget with him out, never
+// touching anyone, no stuck looks, Join on his circle, reduced motion), which needs the on-foot builds
+// (npx vite build --config src/onfoot/vite.config.ts and --config src/onfoot/vite.sportsbar.config.ts).
+await group('onfoot-social', async () => {
+  const run = (args, timeout) => {
+    try { return { code: 0, out: execFileSync(process.execPath, args, { cwd: ROOT, encoding: 'utf8', stdio: 'pipe', timeout }) }; }
+    catch (e) { return { code: e.status ?? 1, out: String(e.stdout ?? '') + String(e.stderr ?? '') }; }
+  };
+  await check('onfoot-social: the greeting and the party guest, seeded unit tests (node --test tests/onfoot-social.mjs)', () => {
+    const r = run(['--test', path.join(ROOT, 'tests/onfoot-social.mjs')], 300000);
+    const pass = Number(/# pass (\d+)/.exec(r.out)?.[1] ?? 0), fail = Number(/# fail (\d+)/.exec(r.out)?.[1] ?? 0);
+    expect(r.code === 0 && fail === 0 && pass > 0, `exit ${r.code}, ${pass} passed, ${fail} failed: ${r.out.split('\n').filter((l) => /^not ok/.test(l)).join(' | ') || r.out.slice(-400)}`);
+    return `${pass}/${pass + fail} passed`;
+  });
+  await check('onfoot-social: both venues in the real page (the party guest out, the phone budget, no touching, no stuck looks, Join, reduced motion)', () => {
+    if (!existsSync(path.join(ROOT, 'dist/onfoot/index.html')) || !existsSync(path.join(ROOT, 'dist/sportsbar/sportsbar.html'))) return 'not run here: the on-foot builds are not in dist/';
+    const r = run([path.join(ROOT, 'tests/onfoot-social-page.mjs'), path.join(ROOT, 'dist')], 1800000);
+    const last = r.out.trim().split('\n').filter((l) => /passed$/.test(l)).pop() ?? '';
+    expect(r.code === 0 && /PASS onfoot-social-page/.test(r.out), `exit ${r.code}: ${r.out.split('\n').filter((l) => /FAIL/.test(l)).join(' | ') || r.out.slice(-400)}`);
+    return last.trim();
+  });
 });
 
 await browser.close();

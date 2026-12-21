@@ -1,0 +1,980 @@
+From 60eed509594c9d328e47870d4dd458dc3944ce09 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 02:58:10 +0000
+Subject: [PATCH 09/10] Futuristic Anaheim: final frames, START vs final
+ compare sheets, test logs and README
+
+Four street spots by day and night in Ultra and Retro Low, a night rain frame and a 375-wide
+phone night frame, each beside its START frame; frame cost, the three budget tests and the
+listed suite START vs final in control/gfx/anaheim-cyberpunk/README.md.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0192s8Y6Rpx81cfM22doBd7V
+---
+ .../control/gfx/anaheim-cyberpunk/README.md   | 199 +++++++++++++++++
+ .../anaheim-cyberpunk/final/final-stats.json  | 200 ++++++++++++++++++
+ .../logs/final/final-anaheim-budget.log       |  19 ++
+ .../logs/final/final-anaheim-evening.log      |   3 +
+ .../logs/final/final-anaheim-neon.log         |  16 ++
+ .../logs/final/final-anaheim-park-staged.log  |  40 ++++
+ .../logs/final/final-anaheim-park.log         |   8 +
+ .../logs/final/final-anaheim-visibility.log   |  12 ++
+ .../logs/final/final-overlap-budget.log       |   6 +
+ .../logs/final/final-phone-budget.log         |  37 ++++
+ .../logs/final/final-regression-phone.log     |  48 +++++
+ .../logs/final/final-regression-render.log    |  43 ++++
+ .../logs/final/final-transitions.log          |  21 ++
+ .../anaheim-cyberpunk/logs/final/summary.txt  |  11 +
+ .../logs/node/final-anaheim-art.log           |  18 ++
+ .../logs/node/final-anaheim-canopy.log        |   4 +
+ .../logs/node/final-anaheim-depth.log         |   4 +
+ .../logs/node/final-anaheim-footprints.log    |  21 ++
+ .../logs/node/final-anaheim-lamplight.log     |  13 ++
+ .../logs/node/final-anaheim-network.log       |  12 ++
+ .../logs/node/final-anaheim-resort.log        |  14 ++
+ .../anaheim-cyberpunk/logs/node/summary.txt   |   8 +
+ .../logs/start-transitions.log                |  20 ++
+ 23 files changed, 777 insertions(+)
+ create mode 100644 top-speed-ultra/control/gfx/anaheim-cyberpunk/README.md
+ create mode 100644 top-speed-ultra/control/gfx/anaheim-cyberpunk/final/final-stats.json
+ create mode 100644 top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-budget.log
+ create mode 100644 top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-evening.log
+ create mode 100644 top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-neon.log
+ create mode 100644 top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-park-staged.log
+ create mode 100644 top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-park.log
+ create mode 100644 top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-visibility.log
+ create mode 100644 top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-overlap-budget.log
+ create mode 100644 top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-phone-budget.log
+ create mode 100644 top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-regression-phone.log
+ create mode 100644 top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-regression-render.log
+ create mode 100644 top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-transitions.log
+ create mode 100644 top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/summary.txt
+ create mode 100644 top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-art.log
+ create mode 100644 top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-canopy.log
+ create mode 100644 top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-depth.log
+ create mode 100644 top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-footprints.log
+ create mode 100644 top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-lamplight.log
+ create mode 100644 top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-network.log
+ create mode 100644 top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-resort.log
+ create mode 100644 top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/summary.txt
+ create mode 100644 top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/start-transitions.log
+
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/README.md b/top-speed-ultra/control/gfx/anaheim-cyberpunk/README.md
+new file mode 100644
+index 000000000..7d2cf0cda
+--- /dev/null
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/README.md
+@@ -0,0 +1,199 @@
++# Futuristic Anaheim: neon buildings, signs and wet streets
++
++Owner, 2026-12-16 ~3:17 PM PT: "Yes like incorporate futuristic cyberpunk looking buildings and signs throughout
++Anaheim". Brief: [`owner-refs/briefs/anaheim-cyberpunk-2026-12-16.md`](../../../owner-refs/briefs/anaheim-cyberpunk-2026-12-16.md).
++Branch `claude/anaheim-cyberpunk-2026-12-16` from `claude/pursuit-one` at `8c2c5bef6`. Not published.
++
++All frames are headless Chromium (SwiftShader, software rendering) through Playwright. No phone or GPU was used, so
++nothing here is a frame rate on real hardware.
++
++## What changed
++
++- **Buildings** (`src/game/anaheim/Cyber.ts`, `Blocks.ts`, `Footprints.ts`). Every district lot keeps its real
++  footprint, orientation and height, and gets one deterministic look from its seed:
++  - dark glass and metal curtain walls;
++  - neon corner tubes, floor bands and parapet lines on about two buildings in three, in six colours (cyan,
++    magenta, electric purple, amber, mint, ice);
++  - five patterns of lit windows at night (warm and cool white);
++  - rooftop crowns on buildings of 14 m and up: masts with blinking red beacons, halos, stepped setbacks, sign
++    frames;
++  - blade signs, rooftop signs and glowing canopy lips on low buildings and shops.
++  - The resort's guest wings (`Resort.ts`) go platinum and ice blue with a neon roof line and invented hotel names.
++- **Signs** (`src/game/anaheim/Neon.ts`). Everything is on one 1024 x 1024 atlas, painted once and cached, and drawn
++  as one mesh, so every sign in the tile window costs one draw call.
++  - There are 25 invented shop and service names in English and Spanish, plus the game's own brands (OC ULTRA,
++    ROSSINI, TEMPESTA, FOLATA, VELA E) on billboards and on overhead gates over Lincoln, Harbor and State College.
++  - Some signs flicker, one arrow blinks and one strip scrolls; reduced motion stops all three.
++  - By day the signs are plain paint lit by the sun; they glow at dusk and night.
++- **Wet streets at dusk and night** (`StreetMesh.ts`, `Neon.ts`, `Game.ts`).
++  - The asphalt goes darker and glossy, with a sheen of the sky's colour.
++  - The colours of signs and lamps run down the road as additive streaks. A streak is as long as the light's mirror
++    image would be, and fades near the car so nothing glows under it.
++  - Looks only: grip is unchanged.
++  - Rain and night take the larger wet value, never the sum. Rain by day makes the streets wet but draws no streaks.
++  - Not on the freeways.
++- **Both graphics choices.**
++  - Ultra: curtain glass, HDR neon through the existing bloom (the threshold is unchanged, so road signs, mirrors and
++    the HUD stay readable), smooth streaks.
++  - Retro Low: flat, saturated tubes, dark sign panels with bright letters, a hard sheen band and dashed flat
++    streaks.
++  - A runtime uniform (`urbanRetro` / `signRetro`) picks the look on every tile, including tiles that stream in after
++    the Retro stylizer has run.
++- **Adaptive quality.** Once the frame governor steps down at all, the crowns and beacons collapse, the streaks hide
++  and the flicker stops.
++- **Unchanged.**
++  - Vega & Vinnie's (Claudina.ts) and the Diamond lot (Lot57.ts, VenueLots.ts) keep their own buildings and signs.
++    The Lot 57 compound's district buildings keep their old paint, with no neon.
++  - Signals, gantries, street-name and direction signs, the map attribution, roads, collisions, traffic and the
++    freeway.
++- **Cost.** No new lights. Two new materials (signs, streaks), one new 1024 texture, and two new draw calls in
++  Anaheim. The trims and crowns go into the existing tile batches, using the spare paving code, with no new attribute.
++
++## Frames (1280 x 720, device scale 1, JPEG 80)
++
++`scripts/shoot.mjs <game.html> <out dir> <tag>` starts Free Drive from the menu (Anaheim: Harbor Blvd). At each spot
++it places the car with the city graph's own `locate`, snaps the hour and weather, and shoots from the chase camera
++with the car stopped. START is the build at `8c2c5bef6`; final is this branch. The four spots:
++
++- **lincoln:** East Lincoln Ave downtown, the main corridor.
++- **harbor:** Harbor Blvd northbound, the resort corridor.
++- **ballpark:** State College Blvd by the ballpark.
++- **side:** South Olive St, a side street off Lincoln.
++
++| | START | final |
++| --- | --- | --- |
++| Ultra, day and night, 4 spots | `start/start-<spot>-{day,night}-ultra.jpg` | `final/final-<spot>-{day,night}-ultra.jpg` |
++| Retro Low, day and night, 4 spots | `start/start-<spot>-{day,night}-retro.jpg` | `final/final-<spot>-{day,night}-retro.jpg` |
++| Night rain, Ultra, Lincoln | `start/start-lincoln-night-rain-ultra.jpg` | `final/final-lincoln-night-rain-ultra.jpg` |
++| Phone 375 wide (DPR 2), night, Retro Low, Lincoln | `start/start-phone-lincoln-night-retro.jpg` | `final/final-phone-lincoln-night-retro.jpg` |
++
++Compare sheets put START and final side by side:
++
++- `compare-ultra.jpg` and `compare-retro.jpg`: one row per spot, in the order START day, final day, START night,
++  final night.
++- `compare-extra.jpg`: night rain.
++- `compare-phone.jpg`: the phone.
++
++Note: the frames were shot before the capsule hotel's sign was renamed from CAPSULA 88 to CAPSULA 27 (a text change
++on one atlas cell; that sign is not in any of the frames).
++
++## Frame cost, START → final
++
++These are `renderer.info` after warm-up and the GPU memory model (`tests/gpu-mem.mjs`), from `start/start-stats.json`
++and `final/final-stats.json`:
++
++| Frame | Draw calls | Triangles | GPU memory model (MB) |
++| --- | ---: | ---: | ---: |
++| lincoln-day-ultra | 306 → 308 (+0.7 %) | 659,728 → 666,724 (+1.1 %) | 475.6 → 481.4 (+1.2 %) |
++| lincoln-night-ultra | 308 → 311 (+1.0 %) | 647,962 → 656,016 (+1.2 %) | 475.6 → 481.5 (+1.2 %) |
++| harbor-day-ultra | 307 → 309 (+0.7 %) | 645,890 → 649,012 (+0.5 %) | 474.7 → 480.2 (+1.2 %) |
++| harbor-night-ultra | 309 → 312 (+1.0 %) | 645,852 → 649,366 (+0.5 %) | 474.7 → 480.2 (+1.2 %) |
++| ballpark-day-ultra | 309 → 311 (+0.6 %) | 674,590 → 679,368 (+0.7 %) | 475.5 → 481.1 (+1.2 %) |
++| ballpark-night-ultra | 311 → 314 (+1.0 %) | 674,536 → 679,962 (+0.8 %) | 475.5 → 481.1 (+1.2 %) |
++| side-day-ultra | 303 → 304 (+0.3 %) | 643,077 → 654,371 (+1.8 %) | 475.7 → 481.7 (+1.3 %) |
++| side-night-ultra | 305 → 308 (+1.0 %) | 648,999 → 658,791 (+1.5 %) | 475.7 → 481.7 (+1.3 %) |
++| lincoln-day-retro | 163 → 164 (+0.6 %) | 246,947 → 250,689 (+1.5 %) | 131 → 136.8 (+4.4 %) |
++| lincoln-night-retro | 167 → 169 (+1.2 %) | 235,465 → 240,265 (+2.0 %) | 131 → 136.9 (+4.5 %) |
++| harbor-day-retro | 164 → 165 (+0.6 %) | 239,893 → 241,519 (+0.7 %) | 129.4 → 134.8 (+4.2 %) |
++| harbor-night-retro | 168 → 170 (+1.2 %) | 240,131 → 242,149 (+0.8 %) | 129.4 → 134.9 (+4.3 %) |
++| ballpark-day-retro | 167 → 168 (+0.6 %) | 259,981 → 262,761 (+1.1 %) | 130.2 → 135.7 (+4.2 %) |
++| ballpark-night-retro | 171 → 173 (+1.2 %) | 260,203 → 263,635 (+1.3 %) | 130.2 → 135.7 (+4.2 %) |
++| side-day-retro | 163 → 163 (+0.0 %) | 245,248 → 246,918 (+0.7 %) | 130.7 → 136.3 (+4.3 %) |
++| side-night-retro | 167 → 169 (+1.2 %) | 245,566 → 251,610 (+2.5 %) | 130.7 → 136.7 (+4.6 %) |
++| lincoln-night-rain-ultra | 308 → 311 (+1.0 %) | 659,730 → 667,784 (+1.2 %) | 475.7 → 481.5 (+1.2 %) |
++| phone-lincoln-night-retro | 163 → 165 (+1.2 %) | 241,219 → 245,505 (+1.8 %) | 112.5 → 118.3 (+5.2 %) |
++
++## Tests
++
++Frames shot 6:09 to 6:16 PM PT and tests run 6:17 to 6:57 PM PT on 2026-12-16. Browser tests ran one at a time on
++the frozen final build; START is the base build at `8c2c5bef6`. The base Node numbers come from a detached checkout of `8c2c5bef6`.
++
++**The three budget tests (browser), START → final**
++
++| Test | START | final |
++| --- | --- | --- |
++| `tests/anaheim-budget.mjs` (preset switch and recovery at the heaviest tile window, East Gene Autry Way) | PASS. Retro Low 114.8 MB (peak 130), Ultra 238.4 MB, back on Retro 117.6 MB; heaviest window 4,650,238 bytes | PASS. Retro Low 120.5 MB (+5.0 %, peak 130), Ultra 244.2 MB (+2.4 %), back on Retro 123.4 MB (+4.9 %); heaviest window 4,951,838 bytes (+6.5 %) |
++| `tests/anaheim-overlap-budget.mjs` (freeway and district joined) | PASS. Retro Low 115.7 MB, Ultra 302.8 MB peak, back on Retro 116.2 MB | PASS. Retro Low 121.2 MB (+4.8 %), Ultra 308.3 MB peak (+1.8 %), back on Retro 121.7 MB (+4.7 %) |
++| `tests/phone-budget.mjs` (393 x 852 at DPR 3, the default graphics) | menu 379 calls, 548k triangles, 111.1 MB (peak 117.3); Pursuit run 379 calls, 804k triangles, 119.3 MB (peak 130); no page errors | menu 395 calls, 553k triangles, 102.1 MB (peak 115.2); Pursuit run 379 calls, 808k triangles, 119.3 MB (peak 130); no page errors |
++
++On the phone test, the menu's draw count and memory move from run to run (its textures and render targets differ
++between these two runs too). The Pursuit run's memory is the same 119.3 MB. "Pursuit adds" reads 8.2 → 17.2 MB only
++because the menu's figure fell.
++
++The regression suite's phone memory check (`--only=phone`, 393 x 852 at DPR 3) passed. Retro Low was 102.2 MB, and
++the switch to Ultra peaked at 273.5 and 274 MB against the 350 MB budget.
++
++**The other checks (final build)**
++
++| Command | Result |
++| --- | --- |
++| `npx tsc --noEmit -p .` | clean |
++| `npm run build` | built: 5504 KB js, `dist/top-speed-ultra.html` 13.6 MB |
++| `node tests/anaheim-neon.mjs dist/top-speed-ultra.html` (new) | PASS (see below) |
++| `node tests/anaheim-art.mjs` | PASS. Peak tile 60,152 → 65,066 triangles (+8.2 %) and 3,308,168 → 3,593,180 bytes (+8.6 %); cap 12 MB |
++| `node tests/anaheim-footprints.mjs` | PASS. Rectangular-lot triangles 32,543 → 35,403 (+8.8 %), 41 crowns. The test's cap moved from 34,100 to 35,800 (START + 10 %, the owner's allowance) |
++| `node tests/anaheim-depth.mjs` | PASS. Facade geometry over all 7,960 lots 315,983 → 371,383 triangles; near-only 138,248 |
++| `node tests/anaheim-resort.mjs` | PASS. Frontage 13,060 / 5,022 → 13,060 / 5,036 triangles |
++| `node tests/anaheim-canopy.mjs` | PASS (unchanged) |
++| `node tests/anaheim-lamplight.mjs` | PASS |
++| `node tests/anaheim-network.mjs` | PASS: 8 physics drives and 14 exit-to-venue itineraries |
++| `node tests/anaheim-evening.mjs` | PASS |
++| `node tests/anaheim-visibility.mjs` | PASS: forward, rear, simulation, pursuit and freeway |
++| `node tests/anaheim-park.mjs <build>` | PASS. V&V, Lot 57 and stoppage: park in place, walk and drive back; 0 blackouts, 0 fades |
++| `node tests/anaheim-park.mjs <build> --staged` | PASS |
++| `node tests/transitions.mjs <build>` | FAIL "a clean car can score exactly once" (0 !== 1). START fails the same assertion with the same output (`logs/start-transitions.log`), so it is not from this change. The Anaheim handoff parts (entered, guided, returned, no grants) match |
++| `GAME_HTML=<build> node tests/regression.mjs --only=render` | 33/34. The one failure is the known one: "blocky arms: the watch band and bangle ... (no metal mesh)" |
++| `GAME_HTML=<build> node tests/regression.mjs --only=phone` | 40/40 |
++
++**What `tests/anaheim-neon.mjs` checks**
++
++Part 1 runs in Node:
++
++- Every sign name is invented, readable and PG. It is checked against a deny-list of real brands and chains, theme
++  parks, the pending sponsors, other games' cyberpunk names, adult, alcohol, vape, casino and drug words, and
++  hate-symbol numbers. Only Latin capitals are allowed.
++- There are 25 business names, and each of the game's own brands is on a sign.
++- Every cell fits on the 1024 atlas, with no overlaps.
++- All 860 tiles are built one by one and counted: 9,884 signs, all four formats, all three animations, 250 gate
++  boards with at least 7.4 m clear under them, 148,552 tube corners, 1,980 crown corners and 2,592 curtain corners.
++- Nothing glows on Vega & Vinnie's building, the Lot 57 compound or its car park.
++- The busiest tile window at the four spots has 648 streaks, under the cap of 1,024.
++
++Part 2 runs in the game (South Olive St; Ultra, then Retro Low with reduced motion):
++
++- **Day:** dry, no streak draw, and the road is the same with and without streaks (8 x 8 block mean 0.8 / 0.3, 0
++  blocks changed).
++- **Sunset:** the neon is at 63 % and the streaks at 34 %.
++- **Night:** wet 0.85, and the streaks colour the road (block mean 19.5 Ultra / 4.9 Retro; 502 / 92 blocks).
++- **Rain:** at night, wet is max(night, rain) = 1, never the sum; by day it is wet with no streaks.
++- One sign mesh and one streak mesh; the atlas is 1024 x 1024.
++- The governor's step-down drops the extras. Reduced motion stops the animation. Retro flags its flat look.
++- No page errors.
++
++Logs are in `logs/`. START runs have the prefix `start-`; final runs are under `logs/final/` (browser) and
++`logs/node/` (Node).
++
++## Open points
++
++- **Triangle cap raised.** The footprint test's rectangular-lot triangle cap was raised from 34,100 to 35,800
++  (START 32,543 + 10 %). The neon trims, crowns and canopies take 35,403. All the frame budgets stay within +5 %.
++- **The whole district has more facade geometry.** Across all 7,960 lots it rises 17.5 % (anaheim-depth: 315,983 →
++  371,383 triangles), because the crowns and tubes are in every tile. The tile window and the frame stay within
++  +10 % (the tables above): the busiest tile +8.2 % triangles and +8.6 % bytes, the frames +0.5 to +2.5 %.
++- **Ballpark spot.** The wide State College Blvd reads darker and more matte than the downtown streets at night.
++  Few signs and lamps stand close to its lanes, so it gets few streaks.
++- **Headlight pool.** On the wet night streets the car's headlight pool on the asphalt is dimmer than at START
++  (darker wet asphalt, and the lamp-pool floor is 1 - 0.7 x wet). Lane lines still read, and anaheim-visibility
++  passes.
++- **Clutter on narrow shops.** On a narrow shop the blade sign hangs close to the end of the fascia and can overlap
++  it in perspective (South Olive St: CINE and MALLOW FINCH).
++- **Resort.** The guest wings now carry invented hotel names (HOTEL ORBITA, HOTEL SOL NUEVO, CAPSULA 27) and
++  PARKING signs. The three restricted resort streets stay unsigned as before.
++- **One sign renamed.** CAPSULA 88 became CAPSULA 27, because 88 is a hate-symbol number. The frames and the
++  frozen-build tests ran before the rename; anaheim-neon ran after it, on the rebuilt `dist`.
++- **Not done.**
++  - `PROJECT_OC_PROGRESS.md` and the handoff entry, which the plan leaves for after review and merge.
++  - The artifact republish.
++  - Wet streets on the freeways (out of scope).
++  - A true screen-space reflection pass (Fable-class).
++- **transitions.mjs fails** on START and on final alike ("a clean car can score exactly once").
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/final/final-stats.json b/top-speed-ultra/control/gfx/anaheim-cyberpunk/final/final-stats.json
+new file mode 100644
+index 000000000..768762509
+--- /dev/null
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/final/final-stats.json
+@@ -0,0 +1,200 @@
++{
++ "final-lincoln-day-ultra.jpg": {
++  "calls": 308,
++  "tris": 666724,
++  "gpu": 481.4,
++  "tex": 316.8,
++  "buf": 14.8,
++  "road": "East Lincoln Avenue",
++  "x": -7715,
++  "z": -12917,
++  "tiles": 25
++ },
++ "final-lincoln-night-ultra.jpg": {
++  "calls": 311,
++  "tris": 656016,
++  "gpu": 481.5,
++  "tex": 316.8,
++  "buf": 14.9,
++  "road": "East Lincoln Avenue",
++  "x": -7715,
++  "z": -12917,
++  "tiles": 25
++ },
++ "final-harbor-day-ultra.jpg": {
++  "calls": 309,
++  "tris": 649012,
++  "gpu": 480.2,
++  "tex": 316.8,
++  "buf": 13.7,
++  "road": "South Harbor Boulevard",
++  "x": -7891,
++  "z": -9390,
++  "tiles": 25
++ },
++ "final-harbor-night-ultra.jpg": {
++  "calls": 312,
++  "tris": 649366,
++  "gpu": 480.2,
++  "tex": 316.8,
++  "buf": 13.7,
++  "road": "South Harbor Boulevard",
++  "x": -7891,
++  "z": -9390,
++  "tiles": 25
++ },
++ "final-ballpark-day-ultra.jpg": {
++  "calls": 311,
++  "tris": 679368,
++  "gpu": 481.1,
++  "tex": 316.8,
++  "buf": 14.6,
++  "road": "South State College Boulevard",
++  "x": -5481,
++  "z": -8980,
++  "tiles": 25
++ },
++ "final-ballpark-night-ultra.jpg": {
++  "calls": 314,
++  "tris": 679962,
++  "gpu": 481.1,
++  "tex": 316.8,
++  "buf": 14.6,
++  "road": "South State College Boulevard",
++  "x": -5481,
++  "z": -8980,
++  "tiles": 25
++ },
++ "final-side-day-ultra.jpg": {
++  "calls": 304,
++  "tris": 654371,
++  "gpu": 481.7,
++  "tex": 316.8,
++  "buf": 15.1,
++  "road": "South Olive Street",
++  "x": -7419,
++  "z": -12848,
++  "tiles": 25
++ },
++ "final-side-night-ultra.jpg": {
++  "calls": 308,
++  "tris": 658791,
++  "gpu": 481.7,
++  "tex": 316.8,
++  "buf": 15.1,
++  "road": "South Olive Street",
++  "x": -7419,
++  "z": -12848,
++  "tiles": 25
++ },
++ "final-lincoln-day-retro.jpg": {
++  "calls": 164,
++  "tris": 250689,
++  "gpu": 136.8,
++  "tex": 83,
++  "buf": 11.7,
++  "road": "East Lincoln Avenue",
++  "x": -7715,
++  "z": -12917,
++  "tiles": 25
++ },
++ "final-lincoln-night-retro.jpg": {
++  "calls": 169,
++  "tris": 240265,
++  "gpu": 136.9,
++  "tex": 83,
++  "buf": 11.8,
++  "road": "East Lincoln Avenue",
++  "x": -7715,
++  "z": -12917,
++  "tiles": 25
++ },
++ "final-harbor-day-retro.jpg": {
++  "calls": 165,
++  "tris": 241519,
++  "gpu": 134.8,
++  "tex": 83,
++  "buf": 9.7,
++  "road": "South Harbor Boulevard",
++  "x": -7891,
++  "z": -9390,
++  "tiles": 25
++ },
++ "final-harbor-night-retro.jpg": {
++  "calls": 170,
++  "tris": 242149,
++  "gpu": 134.9,
++  "tex": 83,
++  "buf": 9.7,
++  "road": "South Harbor Boulevard",
++  "x": -7891,
++  "z": -9390,
++  "tiles": 25
++ },
++ "final-ballpark-day-retro.jpg": {
++  "calls": 168,
++  "tris": 262761,
++  "gpu": 135.7,
++  "tex": 83,
++  "buf": 10.6,
++  "road": "South State College Boulevard",
++  "x": -5481,
++  "z": -8980,
++  "tiles": 25
++ },
++ "final-ballpark-night-retro.jpg": {
++  "calls": 173,
++  "tris": 263635,
++  "gpu": 135.7,
++  "tex": 83,
++  "buf": 10.6,
++  "road": "South State College Boulevard",
++  "x": -5481,
++  "z": -8980,
++  "tiles": 25
++ },
++ "final-side-day-retro.jpg": {
++  "calls": 163,
++  "tris": 246918,
++  "gpu": 136.3,
++  "tex": 83,
++  "buf": 11.2,
++  "road": "South Olive Street",
++  "x": -7419,
++  "z": -12848,
++  "tiles": 25
++ },
++ "final-side-night-retro.jpg": {
++  "calls": 169,
++  "tris": 251610,
++  "gpu": 136.7,
++  "tex": 83,
++  "buf": 11.5,
++  "road": "South Olive Street",
++  "x": -7419,
++  "z": -12848,
++  "tiles": 25
++ },
++ "final-lincoln-night-rain-ultra.jpg": {
++  "calls": 311,
++  "tris": 667784,
++  "gpu": 481.5,
++  "tex": 316.8,
++  "buf": 14.9,
++  "road": "East Lincoln Avenue",
++  "x": -7715,
++  "z": -12917,
++  "tiles": 25
++ },
++ "final-phone-lincoln-night-retro.jpg": {
++  "calls": 165,
++  "tris": 245505,
++  "gpu": 118.3,
++  "tex": 86.4,
++  "buf": 11,
++  "road": "East Lincoln Avenue",
++  "x": -7715,
++  "z": -12917,
++  "tiles": 25
++ }
++}
+\ No newline at end of file
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-budget.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-budget.log
+new file mode 100644
+index 000000000..57adab3fd
+--- /dev/null
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-budget.log
+@@ -0,0 +1,19 @@
++$ node tests/anaheim-budget.mjs /tmp/claude-0/s/578810119474/scratchpad/final/top-speed-ultra.html
++Tile windows 687 {
++  x: -6766.3568189308835,
++  z: -8844.462973167421,
++  i: -43,
++  j: -56,
++  id: 755,
++  label: 'East Gene Autry Way',
++  margin: 44.462973167421296,
++  s: 412,
++  bytes: 4951838
++}
++{"bytes":126349888,"bufferBytes":10913530,"peakBytes":136279658,"tex":87.8,"rb":7,"buf":10.4,"fb":15.3,"total":120.5,"peak":130,"peakAt":"bufferData","nTex":100,"nRb":2,"nBuf":956,"lost":0,"quality":"low","style":"retro","i":-43,"j":-56,"tiles":25,"menu":false,"cars":14,"ratio":2}
++{"bytes":256054182,"bufferBytes":17034282,"peakBytes":256054182,"tex":161.5,"rb":57.9,"buf":16.2,"fb":8.6,"total":244.2,"peak":244.2,"peakAt":"bufferData","nTex":136,"nRb":11,"nBuf":1068,"lost":0,"quality":"ultra","style":"standard","i":-43,"j":-56,"tiles":25,"menu":false,"cars":14,"ratio":1.5}
++{"bytes":129392416,"bufferBytes":13082266,"peakBytes":256054182,"tex":88.6,"rb":7,"buf":12.5,"fb":15.3,"total":123.4,"peak":244.2,"peakAt":"reset","nTex":88,"nRb":2,"nBuf":920,"lost":0,"quality":"low","style":"retro","i":-43,"j":-56,"tiles":25,"menu":false,"cars":14,"ratio":2}
++{"bytes":256054462,"bufferBytes":17034562,"peakBytes":256054462,"tex":161.5,"rb":57.9,"buf":16.2,"fb":8.6,"total":244.2,"peak":244.2,"peakAt":"bufferData","nTex":136,"nRb":11,"nBuf":1076,"lost":0,"quality":"ultra","style":"standard","i":-43,"j":-56,"tiles":25,"menu":false,"cars":14,"ratio":1.5}
++{"bytes":129392696,"bufferBytes":13082546,"peakBytes":256054462,"tex":88.6,"rb":7,"buf":12.5,"fb":15.3,"total":123.4,"peak":244.2,"peakAt":"reset","nTex":88,"nRb":2,"nBuf":928,"lost":0,"quality":"low","style":"retro","i":-43,"j":-56,"tiles":25,"menu":false,"cars":14,"ratio":2}
++PASS Anaheim preset switch and recovery
++exit=0 secs=96
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-evening.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-evening.log
+new file mode 100644
+index 000000000..e29c9990b
+--- /dev/null
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-evening.log
+@@ -0,0 +1,3 @@
++$ node tests/anaheim-evening.mjs /tmp/claude-0/s/578810119474/scratchpad/final/top-speed-ultra.html
++PASS day and night venues, unchanged crossings and density 8652
++exit=0 secs=1
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-neon.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-neon.log
+new file mode 100644
+index 000000000..c399d30d1
+--- /dev/null
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-neon.log
+@@ -0,0 +1,16 @@
++PASS names and district {
++  names: 25,
++  texts: 56,
++  tiles: 860,
++  signs: 9884,
++  glints: 11776,
++  perTileMax: 50,
++  windowMax: 648,
++  kinds: { fascia: 3350, blade: 4378, board: 1255, holo: 901 },
++  gates: 250,
++  tubes: 148552,
++  crowns: 1980,
++  curtain: 2592
++}
++PASS in the game {"ultra":{"day":{"dusk":0,"wet":0,"envWet":0,"streak":0,"streaksDrawn":false,"signs":636,"signsDrawn":true,"glints":648,"motion":1,"extras":true,"retro":0,"flat":0,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6},"dayDiff":{"mean":0.8204370440421508,"lit":0,"moving":19,"blocks":3720},"sunset":{"dusk":0.6338811602112895,"wet":0.5387989861795961,"envWet":0,"streak":0.3415345264801889,"streaksDrawn":true,"signs":636,"signsDrawn":true,"glints":648,"motion":1,"extras":true,"retro":0,"flat":0,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6},"night":{"dusk":1,"wet":0.85,"envWet":0,"streak":0.85,"streaksDrawn":true,"signs":636,"signsDrawn":true,"glints":648,"motion":1,"extras":true,"retro":0,"flat":0,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6},"nightDiff":{"mean":19.53431446731235,"lit":502,"moving":3,"blocks":3720},"rainNight":{"dusk":1,"wet":1,"envWet":1,"streak":1,"streaksDrawn":true,"signs":636,"signsDrawn":true,"glints":648,"motion":1,"extras":true,"retro":0,"flat":0,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6},"rainDay":{"dusk":0,"wet":1,"envWet":1,"streak":0,"streaksDrawn":false,"signs":636,"signsDrawn":true,"glints":648,"motion":1,"extras":true,"retro":0,"flat":0,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6},"governor":{"extras":false,"motion":0,"streaksDrawn":false}},"retro":{"day":{"dusk":0,"wet":0,"envWet":0,"streak":0,"streaksDrawn":false,"signs":636,"signsDrawn":true,"glints":648,"motion":0,"extras":true,"retro":1,"flat":1,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6},"dayDiff":{"mean":0.3009152032632743,"lit":0,"moving":104,"blocks":3720},"sunset":{"dusk":0.6338811602112895,"wet":0.5387989861795961,"envWet":0,"streak":0.3415345264801889,"streaksDrawn":true,"signs":636,"signsDrawn":true,"glints":648,"motion":0,"extras":true,"retro":1,"flat":1,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6},"night":{"dusk":1,"wet":0.85,"envWet":0,"streak":0.85,"streaksDrawn":true,"signs":636,"signsDrawn":true,"glints":648,"motion":0,"extras":true,"retro":1,"flat":1,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6},"nightDiff":{"mean":4.907018649193549,"lit":92,"moving":0,"blocks":3720},"rainNight":{"dusk":1,"wet":1,"envWet":1,"streak":1,"streaksDrawn":true,"signs":636,"signsDrawn":true,"glints":648,"motion":0,"extras":true,"retro":1,"flat":1,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6},"rainDay":{"dusk":0,"wet":1,"envWet":1,"streak":0,"streaksDrawn":false,"signs":636,"signsDrawn":true,"glints":648,"motion":0,"extras":true,"retro":1,"flat":1,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6}}}
++exit=0
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-park-staged.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-park-staged.log
+new file mode 100644
+index 000000000..cabf8b3d3
+--- /dev/null
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-park-staged.log
+@@ -0,0 +1,40 @@
++$ node tests/anaheim-park.mjs /tmp/claude-0/s/578810119474/scratchpad/final/top-speed-ultra.html --staged
++Visiting lot57
++Street lot57 {
++  street: 'Lot 57',
++  metres: 44.82335566544134,
++  route: 'Diamond Boulevard',
++  traffic: 11,
++  speed: 4.926673652509626,
++  calls: 125,
++  triangles: 199266,
++  textures: 96
++}
++Door lot57 {
++  metres: 68.31872394153743,
++  left: 0.11296902230257387,
++  indoors: undefined,
++  frames: 21
++}
++lot57 {"blackouts":0,"fades":0,"surfaces":0,"caption":false,"sizes":0,"out":{"n":24,"drive":13,"walk":11,"held":0,"repeated":0,"covered":0,"min":10.65,"travel":538},"back":{"n":24,"drive":15,"walk":9,"held":0,"repeated":0,"covered":0,"min":10.34,"travel":575.9}}
++PASS lot57 park in place, walk and Drive at -5100.045, -8320.812, 1.496
++Visiting stoppage
++Street stoppage {
++  street: 'South Claudina Way',
++  metres: 53.46719347211803,
++  route: "Vega & Vinnie's",
++  traffic: 12,
++  speed: 4.955046194385155,
++  calls: 126,
++  triangles: 210209,
++  textures: 77
++}
++Door stoppage {
++  metres: 50.01790457426161,
++  left: 0.11360017605660767,
++  indoors: true,
++  frames: 20
++}
++stoppage {"blackouts":0,"fades":0,"surfaces":0,"caption":false,"sizes":0,"out":{"n":26,"drive":15,"walk":11,"held":0,"repeated":0,"covered":0,"min":16.51,"travel":663.5},"back":{"n":24,"drive":15,"walk":9,"held":0,"repeated":0,"covered":0,"min":16.32,"travel":661}}
++PASS stoppage park in place, walk and Drive at -6598.031, -9379.522, -0.066
++exit=0 secs=73
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-park.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-park.log
+new file mode 100644
+index 000000000..8c7f11d3b
+--- /dev/null
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-park.log
+@@ -0,0 +1,8 @@
++$ node tests/anaheim-park.mjs /tmp/claude-0/s/578810119474/scratchpad/final/top-speed-ultra.html
++Visiting lot57
++lot57 {"blackouts":0,"fades":0,"surfaces":0,"caption":false,"sizes":0,"out":{"n":42,"drive":31,"walk":11,"held":0,"repeated":0,"covered":0,"min":11.2,"travel":722.6},"back":{"n":24,"drive":15,"walk":9,"held":0,"repeated":0,"covered":0,"min":10.47,"travel":546.5}}
++PASS lot57 park in place, walk and Drive at -5099.418, -8320.767, 1.497
++Visiting stoppage
++stoppage {"blackouts":0,"fades":0,"surfaces":0,"caption":false,"sizes":0,"out":{"n":38,"drive":27,"walk":11,"held":0,"repeated":0,"covered":0,"min":16.06,"travel":851.6},"back":{"n":25,"drive":16,"walk":9,"held":0,"repeated":0,"covered":0,"min":16.04,"travel":678.5}}
++PASS stoppage park in place, walk and Drive at -6598.026, -9379.594, -0.066
++exit=0 secs=57
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-visibility.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-visibility.log
+new file mode 100644
+index 000000000..96d075bba
+--- /dev/null
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-visibility.log
+@@ -0,0 +1,12 @@
++$ node tests/anaheim-visibility.mjs /tmp/claude-0/s/578810119474/scratchpad/final/top-speed-ultra.html
++{
++  total: 23,
++  front: 15,
++  rear: 16,
++  either: 23,
++  same: true,
++  pursuit: true,
++  highway: true
++}
++PASS forward, rear, simulation, pursuit and freeway
++exit=0 secs=29
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-overlap-budget.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-overlap-budget.log
+new file mode 100644
+index 000000000..30a5bfed0
+--- /dev/null
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-overlap-budget.log
+@@ -0,0 +1,6 @@
++$ node tests/anaheim-overlap-budget.mjs /tmp/claude-0/s/578810119474/scratchpad/final/top-speed-ultra.html
++{"bytes":127111226,"bufferBytes":11674868,"peakBytes":136279658,"tex":87.8,"rb":7,"buf":11.1,"fb":15.3,"total":121.2,"peak":130,"peakAt":"bufferData","nTex":100,"nRb":2,"nBuf":1280,"lost":0,"top":["tex 768x1024 881a ×2 = 12 MB","tex 1024x1024 8c43 mips ×2 = 10.7 MB","tex 512x512 8c43 mips ×8 = 10.7 MB","tex 786x1704 881a ×1 = 10.2 MB","tex 1024x128 8c43 mips ×15 = 10 MB","tex 512x1024 8c43 mips ×2 = 5.3 MB","tex 786x1704 81a6 mips ×1 = 5.1 MB","tex 512x128 8c43 mips ×13 = 4.3 MB","tex 1024x1024 8058 ×1 = 4 MB","rb 1024x1024 81a6 ×1 = 4 MB","tex 256x512 8058 mips ×5 = 3.3 MB","rb 768x1024 81a6 ×1 = 3 MB","tex 512x512 8058 mips ×2 = 2.7 MB","tex 256x256 8c43 mips ×7 = 2.3 MB","tex 256x256 8058 mips ×6 = 2 MB","tex 1024x216 8c43 mips ×1 = 1.1 MB"],"quality":"low","style":"retro","joined":true,"tiles":25,"menu":false,"cars":23,"ratio":2}
++{"bytes":323228600,"bufferBytes":27935100,"peakBytes":323228600,"tex":215.1,"rb":57.9,"buf":26.6,"fb":8.6,"total":308.3,"peak":308.3,"peakAt":"bufferData","nTex":170,"nRb":11,"nBuf":4161,"lost":0,"top":["tex 512x512 8058 mips ×20 = 26.7 MB","rb 589.5x1278 881a 4x ×1 = 23 MB","tex 1024x2048 8c43 mips ×2 = 21.3 MB","tex 1024x1024 8c43 mips ×4 = 21.3 MB","tex 768x1024 881a ×3 = 18 MB","tex 512x512 8c43 mips ×13 = 17.3 MB","tex 589x1278 881a ×3 = 17.2 MB","tex 512x256 8c43 mips ×24 = 16 MB","tex 2048x2048 8058 ×1 = 16 MB","rb 2048x2048 81a6 ×1 = 16 MB","rb 589.5x1278 81a6 4x ×1 = 11.5 MB","tex 1024x2048 8058 mips ×1 = 10.7 MB","tex 1024x128 8c43 mips ×15 = 10 MB","tex 512x128 8c43 mips ×13 = 4.3 MB","tex 295x639 881a ×3 = 4.3 MB","tex 256x256 8058 mips ×11 = 3.7 MB"],"quality":"ultra","style":"standard","joined":true,"tiles":25,"menu":false,"cars":23,"ratio":1.5}
++{"bytes":127596034,"bufferBytes":11285884,"peakBytes":323228600,"tex":88.6,"rb":7,"buf":10.8,"fb":15.3,"total":121.7,"peak":308.3,"peakAt":"reset","nTex":88,"nRb":2,"nBuf":1202,"lost":0,"top":["tex 768x1024 881a ×2 = 12 MB","tex 512x512 8c43 mips ×9 = 12 MB","tex 1024x1024 8c43 mips ×2 = 10.7 MB","tex 786x1704 881a ×1 = 10.2 MB","tex 1024x128 8c43 mips ×15 = 10 MB","tex 512x1024 8c43 mips ×2 = 5.3 MB","tex 786x1704 81a6 mips ×1 = 5.1 MB","tex 512x128 8c43 mips ×12 = 4 MB","tex 1024x1024 8058 ×1 = 4 MB","rb 1024x1024 81a6 ×1 = 4 MB","tex 256x512 8058 mips ×5 = 3.3 MB","rb 768x1024 81a6 ×1 = 3 MB","tex 1024x512 8c43 mips ×1 = 2.7 MB","tex 512x512 8058 mips ×2 = 2.7 MB","tex 256x256 8c43 mips ×6 = 2 MB","tex 1024x216 8c43 mips ×1 = 1.1 MB"],"quality":"low","style":"retro","joined":true,"tiles":25,"menu":false,"cars":23,"ratio":2}
++PASS Anaheim overlap, preset switch and recovery
++exit=0 secs=84
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-phone-budget.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-phone-budget.log
+new file mode 100644
+index 000000000..aa72ce223
+--- /dev/null
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-phone-budget.log
+@@ -0,0 +1,37 @@
++$ node tests/phone-budget.mjs /tmp/claude-0/s/578810119474/scratchpad/final/top-speed-ultra.html
++file top-speed-ultra.html: 13.6 MB
++  audio/mp4: 3 files, 5.6 MB as base64 (4.2 MB decoded)
++  image/webp: 19 files, 1 MB as base64 (0.7 MB decoded)
++  font/woff2: 12 files, 0.2 MB as base64 (0.2 MB decoded)
++  image/png: 1 files, 0 MB as base64 (0 MB decoded)
++  code and styles (everything else): 6.8 MB
++
++boot to the menu: 13 s here (software rendering on a shared machine: not a phone's time)
++
++at the menu (graphics low retro, pixel ratio 2, drawing buffer 786 x 1704)
++  JS heap after GC: 97.4 MB used (166.2 MB reserved)
++  decoded audio: 0 buffers, 0 s, 0 MB
++  three.js: 330 geometries, 70 textures, 395 draw calls, 553k triangles
++  GPU (model): 102.1 MB (textures 67.5, buffers 12.2, render targets 7, drawing buffer 15.3); peak 115.2 MB
++    tex 768x1024 881a ×2 = 12 MB
++    tex 512x512 8c43 mips ×8 = 10.7 MB
++    tex 786x1704 881a ×1 = 10.2 MB
++    tex 1024x128 8c43 mips ×9 = 6 MB
++    tex 512x1024 8c43 mips ×2 = 5.3 MB
++    tex 786x1704 81a6 mips ×1 = 5.1 MB
++
++in a Pursuit run, music playing (graphics low retro, pixel ratio 2, drawing buffer 786 x 1704)
++  JS heap after GC: 174.7 MB used (244.3 MB reserved)
++  decoded audio: 3 buffers, 357 s, 87.2 MB
++  three.js: 504 geometries, 100 textures, 379 draw calls, 808k triangles
++  GPU (model): 119.3 MB (textures 81.1, buffers 15.9, render targets 7, drawing buffer 15.3); peak 130 MB
++    tex 768x1024 881a ×2 = 12 MB
++    tex 512x512 8c43 mips ×8 = 10.7 MB
++    tex 786x1704 881a ×1 = 10.2 MB
++    tex 1024x128 8c43 mips ×15 = 10 MB
++    tex 512x1024 8c43 mips ×2 = 5.3 MB
++    tex 786x1704 81a6 mips ×1 = 5.1 MB
++
++Pursuit adds: JS heap 77.3 MB, decoded audio 87.2 MB, GPU (model) 17.2 MB
++no page errors
++exit=0 secs=42
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-regression-phone.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-regression-phone.log
+new file mode 100644
+index 000000000..47f08c994
+--- /dev/null
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-regression-phone.log
+@@ -0,0 +1,48 @@
++$ GAME_HTML=/tmp/claude-0/s/578810119474/scratchpad/final/top-speed-ultra.html node tests/regression.mjs --only=phone
++handling 0.35 (Custom)
++
++phone
++  PASS  menu fits a 390 × 844 phone    (5.8 s)
++  PASS  375 px menu gives the full progress card a 44 px or larger Goals target  343 × 141 px Goals button, Start ends 210 px above tabs  (2.9 s)
++  PASS  menu: START RUN is fully above the tab bar on the first view, for every tile, in the dark and the light theme  START RUN ends 235 to 235 px above the tab bar across 8 views (4 tiles x 2 themes), nothing scrolled  (29.2 s)
++  PASS  menu: one sheet; the top bar stays and marks where you are while its screens change; one Start run on the front page  same sheet, the bar marks Settings, one Start run button  (4.2 s)
++  PASS  the keys in Settings and the Store tile on a phone: tap JUMP to hop, no Cold Thrust, no double-tap, no hold  keys: "OC Hypercar in Free Drive: tap JUMP (over GAS) to hop over the traffic ahead."; Store tile: "OPTIONAL STORE OC Hypercar · Founders package. The OC Hypercar Founder Edition, and the Founders package: five finishes with matching calipers. Every freeway, every mode and every car you can earn stays free."  (11.1 s)
++  PASS  profile screen renders    (5.6 s)
++  PASS  garage at 390 × 844: the character card; the carousel centred with the neighbours peeking, a swipe snaps the next car in; the Paint tab shows the car and the swatches together  centred card 318 px wide, 0.0 px off the middle, neighbours peek 14 / 14 px; a swipe snapped vela-e in (0.0 px off); character card 71 px; Paint: stage 154..333, first swatch to 478 (floor 778)  (5.1 s)
++  PASS  the Founder Edition card at 390 × 844: the reveal stage fits the card at 16:9 and plays; caption and Replay apart; no sideways scroll  stage 318 × 179 px in a 318 px card; a stage frame 36 calls, 77,703 triangles (the phone build), 24 frames so far  (4.6 s)
++  PASS  Settings at 390 × 844: Arcade, Sport and Simulation set the handling to 0.15 / 0.5 / 0.9; off those points it reads Custom; one line each; saved  Arcade 0.15: "Strong stability and traction control, the most grip; forgiving past the limit."; Sport 0.5: "Lighter stability control, 8% less grip; the rear can step out on the power."; Simulation 0.9: "Stability control only in a real slide, 16% less grip; the tyres let go past the limit."; slider to 0.85: "Custom · 0.85", "Between Sport and Simulation: every assist scales smoothly with the slider."; back to Custom · 0.35  (17.8 s)
++  PASS  driving HUD: condensed, inside its budget, controls reachable  390x844 8.9%, cluster to 13.0%, controls from 81.3%; 390x715 in the app 10.1%, cluster to 14.5%, controls from 75.1%; 844x390 10.0%, cluster to 25.9%, controls from 59.5%  (10.6 s)
++  PASS  two fingers on a phone control keep the first drag until its own release or cancel  steer, gas, brake and slide stay independent and release cleanly  (0.3 s)
++  PASS  phone handbrake on BRAKE: press brakes; a 12 px slide up, a slide down and a sideways drag pull nothing; a slide up past 28 px pulls Controls.handbrake (brake off) and drifts while held, back down brakes, lift lets go after 0.22 s; a quick flick pulls for the hold; the emblem and its arc; no HANDBRAKE button; the one-time hint  ultra skin, no HANDBRAKE button, BRAKE's emblem 40 px (stroke rgb(255, 75, 62)); BRAKE pressed and held (no slide): brake held, max 2.2°; a 12 px slide up from BRAKE: brake held, max 2.2°; a 40 px slide down from BRAKE: brake held, max 2.3°; a 60 px sideways drag from BRAKE: brake held, max 2.3°; a 40 px slide up at 64 mph: brake off, handbrake on for 108 steps, drift up to 45.1° (first at 0.31 s), the ring's arc lit; sideways above the line still pulled; back down brakes; on lift held at 100 ms, gone at 400 ms; a flick pulled it for 27 steps; readout "Drift45°0.6 s"; hint "↑Slide up to drift" once  (17.0 s)
++  PASS  new HUD controls: no HANDBRAKE button and no ABS | TCS bar, BRAKE (with its emblem) between the steering pad and GAS; VIEW by Pause; no overlap among the pedals, the pad, CLEAR PATH, JUMP, the drift readout, Pause, VIEW, the map and the route shield at 390 x 844 and 844 x 390; 44 px or more  390x844 (ultra): steer to 196, BRAKE 206..294 (emblem 40 px), GAS from 304, CLEAR PATH 238..300 x 686..748, JUMP 306..368 x 662..724, VIEW 234,60, no overlaps among emb/brake/gas/steer/clear/thrust/drift/menu/view/map/road; .hud-ability face: 5 layers, 2 conic, inside pixel 39/255; .hud-thrustbtn face: 5 layers, 2 conic, inside pixel 39/255; 844x390 (ultra): steer to 281, BRAKE 613..701 (emblem 40 px), GAS from 711, CLEAR PATH 645..707 x 232..294, JUMP 713..775 x 208..270, VIEW 589,10, no overlaps among emb/brake/gas/steer/clear/thrust/drift/menu/view/map/road  (14.9 s)
++  PASS  new HUD top bar: Pause, VIEW (a tap changes the camera) and Auto-drive, the quick menu has Camera and Go to; no ABS | TCS bar or switch: Physics.abs always on, Physics.tc follows the handling (off at Simulation), the display follows  top bar Pause + View + Auto-drive (hidden: Go to, Radio); VIEW at 234,60 over nothing, taps chase → free → cinematic; quick menu Map, Go to, Auto-drive, Garage, Settings, Camera, Radio; no ABS | TCS bar; ABS on at every handling; TCS Arcade true, Sport true, Custom 0.85 true, Simulation false (kept on a re-place), back at 0.35 true; the display follows  (17.7 s)
++  PASS  ABS | TCS from a saved profile: saved switches off are dropped; ABS on, TCS by the handling (Sport on, Simulation off), across a reload  saved abs/tcs false: Sport → ABS true, TCS true; Simulation → ABS true, TCS false; the keys dropped from the save; the same after a reload; no bar  (134.6 s)
++  PASS  Retro look: a slide up from BRAKE pulls the handbrake, a BRAKE tap does not; the flat emblem; no HANDBRAKE button, no ABS | TCS bar; top bar Pause and VIEW; no overlaps  Retro: BRAKE tap brakes only; the slide up pulls (brake off, the flat emblem's arc lit), lift lets go; no HANDBRAKE button, no ABS | TCS bar; ABS/TCS true/true at handling 0.35; top bar Pause,View; boxes clear (emb/brake/gas/steer/clear/thrust/drift/menu/view/map/road)  (47.7 s)
++  PASS  seat view: horizon, cluster and windscreen clear; the duplicate speed only where the car shows none  oc-hyper: horizon 30.2%, cluster centre 58.4%, HUD speed hidden, 6.5%; rossini-gt: horizon 30.2%, cluster centre 53.8%, HUD speed shown, 9.9%  (6.0 s)
++  PASS  the hood from the seat on an iPhone: bonnet and fenders in view over the cowl  bonnet 3.5% of the frame (floor 1.4%), 78 rows, from 39.9% down (fov 92.9, 3 of it the hypercar's wider view, 166 mph)  (7.8 s)
++  PASS  the hypercar's seat view on a phone sideways and on a desktop: the wheel's hub and the cluster in view, the bonnet over the cowl  852x393: hub 80.8%-92.9% (centre 86.7%), cluster 71.0%-76.6%, horizon 33.2%, bonnet 2.6% from 41.2% (fov 75, 194 mph) | 1280x720: hub 80.7%-92.8% (centre 86.6%), cluster 70.9%-76.6%, horizon 33.4%, bonnet 3.1% from 41.3% (fov 74.9, 155 mph)  (19.9 s)
++  PASS  sleeves from the seat on a phone: in front of the near plane, shaded and creased, not clipped white  block arms, straight (wheel 0 rad, fov 92.3): nearest 0.256 m (5.1x near); L 5.1% of the frame, R 3.1%; L mean 167.7 spread 93 detail 1.33 clip 0; R mean 216.7 spread 55 detail 1.36 clip 0; sun at the arms 1,1,0.8,0.2,0.2,0,1 | block arms, full lock (wheel 0.62 rad, fov 92.3): nearest 0.255 m (5.1x near); L 3.3% of the frame, R 7.9%; L mean 160.8 spread 111 detail 1.67 clip 0; R mean 212.9 spread 35 detail 1.02 clip 0; sun at the arms 1,1,1,0,0,0,1 | Ace straight: cabin 42.9; L mean 20.1 (0.47 of it) spread 23 detail 0.63; R mean 31.3 (0.73) spread 21 detail 0.99 | Ace full lock: cabin 44.5; L mean 20.2 (0.45 of it) spread 29 detail 0.81; R mean 30.7 (0.69) spread 20 detail 0.81  (18.7 s)
++  PASS  the forearms from the seat on an iPhone: not behind the door or the dash when the wheel turns  wheel 0.58 rad (low/standard, fov 92.3, 71 mph): Lfore 100.0% of 4.0%, Lhand 76.4% of 1.8%, Rfore 100.0% of 7.6%, Rhand 99.8% of 1.3% | wheel 0.61 rad (low/standard, fov 92.3, 71 mph): Lfore 100.0% of 4.0%, Lhand 75.1% of 1.8%, Rfore 100.0% of 8.0%, Rhand 100.0% of 1.3% | wheel -0.58 rad (low/standard, fov 92.3, 71 mph): Lfore 100.0% of 8.4%, Lhand 99.5% of 1.3%, Rfore 100.0% of 2.3%, Rhand 88.1% of 1.8% | wheel -0.61 rad (low/standard, fov 92.3, 71 mph): Lfore 100.0% of 8.6%, Lhand 100.0% of 1.2%, Rfore 100.0% of 2.3%, Rhand 88.0% of 1.9%  (17.8 s)
++  PASS  sleeves under an overpass (High): the arms go dark with the cabin  under Jeffrey Road (s 6744, the deck's shadow 0.1 m off, sun -0.15,0.82,0.55): the cabin 48.5 to 36.8 (0.76); L sleeve 165.7 to 135.2 (0.82); R sleeve 220 to 154.3 (0.7); sun at the arms 1,1,0.8,0.2,0.2,0,1 to 1,1,0.8,0.2,0.2,0,0; in the open L 5.6% of the frame, R 3.0%  (53.7 s)
++  PASS  steering wheel: each car's parts by name, the centre's included; the left dial follows the profile and redraws only on a change; shift lights  oc-hyper luxury 23 meshes, 12174 triangles, accent #7cc8ff, rossini-gt default sport 14 meshes, 7908 triangles, accent #c8874c, rossini-corsa default sport 14 meshes, 7236 triangles, accent #f0c020, rossini-brio own 16 meshes, 9308 triangles, accent #8fb0e0, vela-e own 11 meshes, 6912 triangles, accent #4fb3ff; left dial 0.15 ARCADE, 0.5 SPORT, 0.9 SIM, 0.35 CUSTOM; right "100|UNLEASHED"; no redraw while unchanged; shift lights 000 110 111  (6.7 s)
++  PASS  steering wheel centre: the arms and hands stay clear of it at full lock both ways (GT, Hypercar, Vela E)  block arms, rossini-gt: -2.2 rad 5 arm vertices over the centre, least clearance 152.5 mm (wheel-hub-bezel), nearest 79.1 mm; +2.2 rad 5 arm vertices over the centre, least clearance 152.5 mm (wheel-hub-bezel), nearest 79.1 mm | block arms, oc-hyper: -2.2 rad 36 arm vertices over the centre, least clearance 127.3 mm (wheel-hub-bezel), nearest 64.7 mm; +2.2 rad 36 arm vertices over the centre, least clearance 127.3 mm (wheel-hub-bezel), nearest 64.7 mm | block arms, vela-e: -2.2 rad 8 arm vertices over the centre, least clearance 146.9 mm (wheel-hub-insert), nearest 95.2 mm; +2.2 rad 8 arm vertices over the centre, least clearance 146.9 mm (wheel-hub-insert), nearest 95.2 mm  (3.4 s)
++  PASS  cluster: the shown fields follow the game state (gear, profile, TCS/ABS, Go To next turn and destination); no redraw while nothing changes; the redline lights with the shift lights  rossini-gt: gear 4, profile SIM then ARCADE, TCS/ABS on/on, Go To "Vega & Vinnie's" right 3.9 mi, no redraw paused (157,36,6), redline -- -G; oc-hyper: gear 2, profile SIM then ARCADE, TCS/ABS on/on, Go To "Vega & Vinnie's" right 3.8 mi, no redraw paused (89,65), redline -- RA  (13.3 s)
++  PASS  Go to lists all twenty carriageways  20 listed  (3.6 s)
++  PASS  Go to: navigation line, destination line and road chevrons; Clear route hides them  "3.8 mi KEEP RIGHT CA-55 NORTH" / "4 minat your paceModerate trafficsimulated"; 72 chevrons; cleared  (9.3 s)
++  PASS  follow the route: route on the corner map, lane hint, an Auto-drive button that adds nothing to the HUD cover; touch steer and brake take over  map accent pixels 0 → 2078 (655 route points); lanes 2 of 5 lit, "Keep right"; AUTO on; 390x844 13.5% → 13.5%, controls from 78.4%; 390x760 14.9% → 14.9%, controls from 76.1%; 844x390 14.1% → 14.1%, cluster to 36.4% → 36.4%; steer drag and BRAKE each took over; cleared  (24.3 s)
++  PASS  reach: hold Pause for the six-wedge quick menu; sliding to its Radio wedge and letting go (the real touch gesture) opens the radio card, so does a tap; letting go in the middle picks nothing  6 wedges; let go in the middle: nothing; slide to Radio and let go: radio card at y 164; a tap on the wedge: radio card  (17.4 s)
++  PASS  pause screen (Midnight / Velocity): the run line, Resume, Map, Store, Settings, then Restart and one exit; no Phone, no Radio, no Feedback; fits 390 × 844 unscrolled; Go to a freeway from the World Map; Esc resumes  Resume; tiles World map / Store / Settings; row Restart / End drive; panel 372 to 844 of 844 px, overlay 844 / 844; focus on Resume; World Map > Go to a freeway > "GO TO" (20 freeways) > Back > map > Back > pause; Esc resumed  (10.1 s)
++  PASS  HUD: compass ring; clock in the pause screen; Minimal tucks the map away after 4 s, Pause stays, a tap brings it back  compass 295.6°, "12:30 PM · 72° · simulated"; tucked away 4.95 s after Resume; a tap brought it back; the chip paused  (21.3 s)
++  PASS  sky camera: a sharp live picture inside its frame; it stays while Minimal tucks the map  172 px for 86 CSS px at 2x, mean 141.03, sd 31.73, up while the HUD is tucked; self-check "copy ok: 49/49 opaque, 49 lit (the view: 49), 49/49 match the view"  (10.3 s)
++  PASS  sky camera fallback: drawn into the main canvas, inside its see-through frame  the screen inside the frame is 1.48 levels from the copy's picture (the road behind it: 52.94); frame rgba(0, 0, 0, 0), radius 0px  (8.6 s)
++  PASS  Retro on a phone: the Retro Low choice turns it on at full resolution, the speed readout over it, the sky camera in the style too  pixel ratio 2 on a 2x screen, 780x1688; speed "16" over it; sky camera 220x220, 100.0% on the palette (0.1% back on standard)  (41.9 s)
++  PASS  OC Hypercar THRUST key at 390 × 844: over GAS (the ability over the BRAKE / GAS gap), clear of the pedals; a tap is a hop, holding adds nothing  "Jump" 62 × 62 px over GAS (10 px above it), the ability over the BRAKE / GAS gap; a press: a hop at once, held through the landing: 0 N, no second hop (63.3 mph); a second tap: a 1.89 m hop  (6.9 s)
++  PASS  THRUST in the seat view at 390 × 844: no HUD box over the car; the cluster shows the tank %, Ground Lock and the hop; THRUST and the ability clear of the wheel hub and the cluster; the chase view's strip a line of the plate  seat: THRUST 306-368 × 662-724, the ability 238-300 × 686-748; the hub 98-292 × 545-682, the cluster 76-314 × 458-523; no HUD box; the cluster "JUMP 93%", Ground Lock on, "HOP READY"; chase: the strip "Jump100%LockHop ready" in the plate, the HUD 10.5%  (7.7 s)
++  PASS  OC Hypercar HUD at 844 × 390 (a phone sideways): THRUST over GAS, the ability over the BRAKE / GAS gap, the strip in the plate; clear of the corner map, the pedals, the steering rail and the road plate  844 × 390: THRUST 760-822 × 208-270 over GAS (758-824), the ability 692-754 × 232-294 over the BRAKE / GAS gap; the strip in the plate at 63-76; the corner map 742-830 × 8-96; no overlaps  (0.9 s)
++  PASS  phone 393 × 852 @3: a mid-drive switch to Ultra stays under the GPU memory budget, and Retro Low returns to baseline  Retro Low 102.2 MB (pixel ratio 2); round 1: switch peak 273.5 MB, Ultra 273.5 MB at pixel ratio 1.5, back on Retro Low 101.8 MB; round 2: switch peak 274 MB, Ultra 274 MB at pixel ratio 1.5, back on Retro Low 99.9 MB; budget 350 MB  (83.6 s)
++  PASS  iPhone safe areas: no control or HUD text under the Dynamic Island, the home bar or the sides, upright and sideways (menu, garage, store, character picker, map, HUD, pause, end card, Pursuit)  393 x 852 clear; 852 x 393 clear  (140.4 s)
++  PASS  phone: no page errors    (0.0 s)
++  (876 s)
++
++40/40 passed
++exit=0 secs=877
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-regression-render.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-regression-render.log
+new file mode 100644
+index 000000000..1420f8cdf
+--- /dev/null
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-regression-render.log
+@@ -0,0 +1,43 @@
++$ GAME_HTML=/tmp/claude-0/s/578810119474/scratchpad/final/top-speed-ultra.html node tests/regression.mjs --only=render
++handling 0.35 (Custom)
++
++render
++  PASS  renders day, clear  grip 1, wet 0, visibility 1, daylight 1  (2.3 s)
++  PASS  renders sunset, clear  grip 1, wet 0, visibility 1, daylight 0.92  (3.0 s)
++  PASS  renders night, clear  grip 1, wet 0, visibility 1, daylight 0  (2.8 s)
++  PASS  renders day, rain  grip 0.8, wet 1, visibility 0.55, daylight 1  (3.1 s)
++  PASS  renders day, fog  grip 0.95, wet 0.35, visibility 0.14, daylight 1  (3.0 s)
++  PASS  renders day, mist  grip 0.98, wet 0.1, visibility 0.42, daylight 1  (2.8 s)
++  PASS  road chunks build within three times base 8b13bf9's time  1307 chunks: median 2.3 ms, p95 7.3 ms, 3.8 s in all (base 8b13bf9 measured 2.0, 6.5 and 3.4 s)  (13.8 s)
++  PASS  palms: alpha-tested frond crowns within the old triangle budget  109 palms in 11 crown meshes, 222 triangles a crown at Low, castShadow set; blade 41.13% gaps; transparent texel rgba 91,122,57,0  (0.2 s)
++  PASS  buildings: house plans and office types, one draw call each, a look per instance  house-0 376 in 11 meshes, 38 tris; house-1 445 in 11 meshes, 46 tris; office-2 30, office-3 7, office-8 1; roofs 0,1,2, office styles 0,1,2, 92 stucco tints; mask 6.0% untinted  (0.2 s)
++  PASS  Live time follows the real sun over OC  02:13 Pacific: daylight 0; 13:00: 1  (5.8 s)
++  PASS  OC Hypercar: seat, beams from the blades, brake bar and haze, turn signals, reversing lamps (M2)  eye -0.27,1.02,-0.12, cabin 0.023 m under the skin by the hoop (233 vertices), along the flanks 0.002 m (outside interior, 42560 vertices), beam 0.71,0.49,-2.16 (0.02 m from the blade); bar 0.5 → 6 and its haze; right signal lit 0.75 s into a lane change (1.41 m); turns at 2.55 and 2.55 m/s signal -1, 1; reverse lamps on in gear -1, no signal; left driving at 30 m/s, 3 frames in 1.12 s  (2.3 s)
++  PASS  cars pass: the hypercar silver takes the flop, the cowl and the hood (a store paint does not), its vents a dark mesh; every machined rim lip has its glint cap  flop 0.45,0.08,0.55,0.5, cowl -1.27,0.9,0.75,0.55, hood -1.3,0.7,1.4,0.7; vent wells meshed and recessed; machined meshes capped rossini-gt 4/4, rossini-brio 4/4, rossini-corsa 4/4, vela-e 4/4, oc-hyper 4/4, rossini-scarlatta 4/4  (2.3 s)
++  PASS  cars pass: the Rovente's polished bronze carries its Retro tint, the satin bronze none  bronze 1/1, bronze-blade 1/1, bronze-satin 0/1  (1.6 s)
++  PASS  cars at night: every cabin's trim carries the night fill (the paint none), on from the seat at night only; the Rovente's lower carries its tail lamps' spill  rossini-gt 33/33, rossini-brio 30/30, rossini-corsa 34/34, vela-e 24/24, oc-hyper 41/41, rossini-scarlatta 36/36; the Rovente's lower 3/3; the fill 3 at night from the seat, 0 by day, 0 outside  (1.3 s)
++  PASS  max graphics: the shadow box ahead of the car along the view; a wet road darker than dry; Retro's lamps reach in ratio bands  the box 13.22 m ahead (0.6 x 22); wet/dry 0.4,0.48, map x1.5,1.5, roughness 0.28,0.34; 53/53 lit Retro programs band the reach in ratios  (7.2 s)
++  PASS  cockpit interiors: the cabin's daylight is on from the seat by day, follows the heading, off at night and outside; the roof's cut; the Folata's spoke  day 1: GT sky 2.739, bounce 2.7261 and 3.7693 turned round, cut 0.75; Rovente sky 1.3695, cut 0; hypercar sky 1.6434; 0 at night and outside; the Folata's inset to y -0.127  (0.9 s)
++  PASS  max graphics 2: Low and Medium (Retro Low) run no reflection probe, no lamp lights; rain's sky is a grey deck  low standard: no probe (no target, 0 of the car's 28 outside materials hold a map of their own), no lamp lights; rain by day: the sky's colour 1 -> 0.1, its level x0.75, the sky light x0.8; clear (1.38) and cloudy (1.1) as they were; no deck at night  (0.2 s)
++  FAIL  blocky arms: the watch band and bangle stand clear of the sleeve or skin under them (the Closer, Chadaline)  [{"ch":"","why":"no metal mesh","names":["skin","sleeves"]}]
++  PASS  turn signals are calculated: none cruising or for a correction inside the lane; a lane change flashes at least 3 times and cancels itself; a slow turn signals and cancels when the wheel comes back  cruising 0 s on; a correction 0 s; a lane change right 5 flashes over 2.9 s, off 1.65 s before the end; a slow turn right on after the wheel held, off 0.15 s after it came back  (1.1 s)
++  PASS  the OC Hypercar's cluster digits read the speed (64 and 190 mph, after a climb through the speeds; again with its cached canvases blank)  64 mph read "64" (0.97/1), 190 mph read "190" (0.93/1/1), blank cache 64 mph read "64" (0.97/1), blank cache 190 mph read "190" (0.93/1/1)  (37.4 s)
++  PASS  the Rovente's and the Vela E's clusters redraw whole: no cached canvas is copied into the display, and the figure follows the speed  rossini-scarlatta copies 0, shows 141; vela-e copies 0, shows 141  (18.7 s)
++  PASS  the OC Hypercar's cabin after the owner's interior reference: white dash ends, door panels and bolsters, carbon door cards, pedals, the mirror and roof console, ambient light all round; none of it in the other cars  the hypercar: white {"dash":398,"door":1074,"seat":2612,"lum":0.6870341588865534} (dash, door, seat vertices; lightness 0.69), door cards carbon, pedals 2700, mirror 1792 (live false), ambient {"lip":420,"door":376,"foot":116,"console":60,"roof":28}; the other four none  (5.0 s)
++  PASS  OC Hypercar: no cabin on its skin at the front (the owner's q-front-left camera)  114453 cabin vertices from z -1.45 to 0.6, none out (the closest 0.002 m inside, interior); at q-front-left 2998 cabin px all through the glass, 0 on the skin (480x270)  (2.9 s)
++  PASS  pause stops the simulation, resume carries on  held at s 6135 m over 5 frames, then moved 5.57 m  (5.5 s)
++  PASS  reset puts the car back on the road, stopped  40.01 → 0.01 m/s  (3.3 s)
++  PASS  recovers from a lost WebGL context  paused while lost, rendering again after Resume (71 road chunks)  (21.8 s)
++  PASS  a lost context comes back as it was: Low and High, seat view, no black cabin; onContextRestored runs once a restore  low: 0 levels from the frame before (noise 0), 0.0% pure black; high: 0.37 levels from the frame before (noise 0.14), 0.0% pure black; the hook ran once for 2 restores  (116.5 s)
++  PASS  Retro style on Low: toon materials, hard shadows, banded sky, full resolution; switching back restores it all  on: 607 toon materials on meshes (103 made: 29 flat, 28 posterized maps), 2 left lit, one-step shadows, pass 640x360, 100.0% on the palette, 49 programs, 54 marking meshes, 3 films put away; after a lost context 100.0%; back: 616 lit, 0 toon, 0 programs; 0.2% on the palette before  (40.0 s)
++  PASS  Retro seat view, every car: the cabin and arms cast no hard shadow (back on standard); the shadow box on the light's texel grid; no near-coplanar cabin layers within 0.1 mm (ray probe)  rossini-gt 49 cabin meshes, 0 casting, 0 coplanar layers (0 seams) in 5192 rays; rossini-brio 50 cabin meshes, 0 casting, 0 coplanar layers (0 seams) in 5236 rays; rossini-corsa 51 cabin meshes, 0 casting, 0 coplanar layers (0 seams) in 5267 rays; vela-e 41 cabin meshes, 0 casting, 0 coplanar layers (0 seams) in 5185 rays; oc-hyper 59 cabin meshes, 0 casting, 0 coplanar layers (0 seams) in 3659 rays (the wheel straight, the outside-only parts hidden; the checks before left it at 0.000 rad); shadow box on the light's grid (0, 0 of a 4.3 cm texel); standard: 9 of 59 cabin meshes cast again (the style had turned off 9)  (89.2 s)
++  PASS  High and Ultra presets rebuild mid-drive (rebuild only; --slow renders them)  high: 100 chunks, 78 tiles, post on, mirrors live, palm crowns 382 triangles, 4 house plans; ultra: 121 chunks, 127 tiles, post on, mirrors live, palm crowns 382 triangles, 4 house plans; low: 57 chunks, 30 tiles, post off, mirrors env, palm crowns 222 triangles, 2 house plans, 3 frames in 1 s  (5.3 s)
++  PASS  the Founder Edition's lights wake on the start line: dark, a 1.2 s sweep, then steady; only its own lights take part; at once with reduced motion  GT tail shader without the wake; the hypercar's LEDs, blades and red bar with it; over 92 frames: dark for 16, then 0.01 → 0.55 → 1.1 (74 frames mid-sweep), then steady (9); reduced motion: steady at once  (43.3 s)
++  PASS  Ultra: no shader program compiled after the loading screen, in the first seconds of a drive or on the first View cycle  loading 143.34 s (warm-up 1581 ms: 125 textures, programs 218 → 218, views cockpit, hood, chase, free, cinematic); 101 programs before control, 0 in 185 frames after it (to 50 mph, View: hood, chase, free, cinematic, cockpit)  (339.4 s)
++  PASS  streaming at 230 mph: at most one road chunk a frame, never a chunk and a terrain tile on the same frame  4 chunks and 5 tiles built over 9 frames at 230 mph; at most 1 chunk a frame; 0 frames with both  (14.0 s)
++  PASS  render: no page errors    (0.0 s)
++  (836 s)
++
++33/34 passed. Failed:
++  blocky arms: the watch band and bangle stand clear of the sleeve or skin under them (the Closer, Chadaline): [{"ch":"","why":"no metal mesh","names":["skin","sleeves"]}]
++exit=1 secs=836
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-transitions.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-transitions.log
+new file mode 100644
+index 000000000..0967f9eea
+--- /dev/null
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-transitions.log
+@@ -0,0 +1,21 @@
++$ node tests/transitions.mjs /tmp/claude-0/s/578810119474/scratchpad/final/top-speed-ultra.html
++{"contact":0,"clean":0,"cards":[],"entered":true,"local":"Lot 57","logged":false,"guided":true,"grants":[],"returned":true,"errors":[]}
++node:internal/modules/run_main:123
++    triggerUncaughtException(
++    ^
++
++AssertionError [ERR_ASSERTION]: a clean car can score exactly once
++
++0 !== 1
++
++    at file:///home/user/Claude/.claude/worktrees/wf_7a10b575-eca-1/top-speed-ultra/tests/transitions.mjs:50:10 {
++  generatedMessage: false,
++  code: 'ERR_ASSERTION',
++  actual: 0,
++  expected: 1,
++  operator: 'strictEqual',
++  diff: 'simple'
++}
++
++Node.js v22.23.5
++exit=1 secs=17
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/summary.txt b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/summary.txt
+new file mode 100644
+index 000000000..342b33f66
+--- /dev/null
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/summary.txt
+@@ -0,0 +1,11 @@
++final-anaheim-budget exit=0 secs=96
++final-overlap-budget exit=0 secs=84
++final-phone-budget exit=0 secs=42
++final-anaheim-evening exit=0 secs=1
++final-anaheim-visibility exit=0 secs=29
++final-anaheim-park exit=0 secs=57
++final-anaheim-park-staged exit=0 secs=73
++final-transitions exit=1 secs=17
++final-regression-render exit=1 secs=836
++final-regression-phone exit=0 secs=877
++DONE
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-art.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-art.log
+new file mode 100644
+index 000000000..cf6e89ff0
+--- /dev/null
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-art.log
+@@ -0,0 +1,18 @@
++$ node tests/anaheim-art.mjs
++Claudina minimum clearance 1.00 m 1494 triangles
++Harbor 2199788 38832 0 136
++Resort 2047930 36749 0 121
++Claudina 2834022 52905 0 13
++Lincoln 3593180 65066 0 299
++Gene Autry 2870096 52881 1 69
++Dupont 2174148 40972 1 55
++Orangewood 1681266 31885 1 28
++Katella 1534260 27911 1 47
++Lot 57 2251540 42240 1 50
++State College 3102230 57302 1 80
++Harbor 2199788 38832 0 136
++PASS 239 meshes, peak 3593180 bytes, 65066 triangles, 70 rolling updates
++Distant triangles omitted across samples 36160
++Clipped 154 of 200 portrait tiles
++{ trimOmitted: 18370 }
++exit=0 secs=2
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-canopy.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-canopy.log
+new file mode 100644
+index 000000000..bd918d01e
+--- /dev/null
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-canopy.log
+@@ -0,0 +1,4 @@
++$ node tests/anaheim-canopy.mjs
++palm 180 seeds, peak vertices 77 near/far triangles 48 45
++shade tree 180 seeds, peak vertices 19 near/far triangles 23 22
++exit=0 secs=1
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-depth.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-depth.log
+new file mode 100644
+index 000000000..30d5e5e01
+--- /dev/null
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-depth.log
+@@ -0,0 +1,4 @@
++$ node tests/anaheim-depth.mjs
++current { lots: 7960, vertices: 743229, triangles: 371383, nearOnly: 138248 } { doors: 7299, jambs: 4992, canopies: 9288 }
++PASS facade geometry
++exit=0 secs=0
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-footprints.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-footprints.log
+new file mode 100644
+index 000000000..fc1191299
+--- /dev/null
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-footprints.log
+@@ -0,0 +1,21 @@
++$ node tests/anaheim-footprints.mjs
++PASS {
++  lots: 566,
++  irregular: 457,
++  styles: {
++    retail: 238,
++    hotel: 27,
++    apartments: 73,
++    office: 29,
++    parking: 27,
++    house: 172
++  },
++  pitched: 162,
++  lit: 492,
++  crowns: 41,
++  triangles: 35403,
++  skipped: 0,
++  margin: 2.3947996472522615,
++  bytes: 48924
++}
++exit=0 secs=2
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-lamplight.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-lamplight.log
+new file mode 100644
+index 000000000..28693677f
+--- /dev/null
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-lamplight.log
+@@ -0,0 +1,13 @@
++$ node tests/anaheim-lamplight.mjs
++{
++  radii: [
++     0,  4,  8, 12,
++    16, 20, 24
++  ],
++  stops: [
++    112, 98, 65, 34,
++     13,  2,  0
++  ]
++}
++PASS lamp falloff, pavement, sidewalk and overlap
++exit=0 secs=0
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-network.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-network.log
+new file mode 100644
+index 000000000..fdea141a0
+--- /dev/null
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-network.log
+@@ -0,0 +1,12 @@
++$ node tests/anaheim-network.mjs
++Mapped residential links 67 verified spans 264
++CA-57 North lot57 in 562 { ticks: 25353, metres: 1052, peakMm: 13 }
++CA-57 North lot57 out 233 { ticks: 23600, metres: 978, peakMm: 13 }
++CA-57 South lot57 in 1142 { ticks: 21186, metres: 879, peakMm: 13 }
++CA-57 South lot57 out 923 { ticks: 48057, metres: 1992, peakMm: 12 }
++I-5 North stoppage in 124 { ticks: 9201, metres: 382, peakMm: 3 }
++I-5 North stoppage out 899 { ticks: 17309, metres: 718, peakMm: 6 }
++I-5 South stoppage in 573 { ticks: 13550, metres: 562, peakMm: 9 }
++I-5 South stoppage out 534 { ticks: 17086, metres: 709, peakMm: 14 }
++PASS 8 physics drives and 14 additional exit-to-venue itineraries
++exit=0 secs=3
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-resort.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-resort.log
+new file mode 100644
+index 000000000..7278bf986
+--- /dev/null
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-resort.log
+@@ -0,0 +1,14 @@
++$ node tests/anaheim-resort.mjs
++{
++  tiles: 42,
++  loops: 3,
++  runs: 443,
++  samples: 92725,
++  margin: 1.883405952600981,
++  high: 34.22999954223633,
++  panes: 54,
++  lit: 31,
++  bytes: [ 757480, 292088 ],
++  triangles: [ 13060, 5036 ]
++}
++exit=0 secs=1
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/summary.txt b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/summary.txt
+new file mode 100644
+index 000000000..0b36b2d76
+--- /dev/null
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/summary.txt
+@@ -0,0 +1,8 @@
++final-anaheim-footprints exit=0 secs=2
++final-anaheim-art exit=0 secs=2
++final-anaheim-lamplight exit=0 secs=0
++final-anaheim-network exit=0 secs=3
++final-anaheim-depth exit=0 secs=0
++final-anaheim-resort exit=0 secs=1
++final-anaheim-canopy exit=0 secs=1
++DONE
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/start-transitions.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/start-transitions.log
+new file mode 100644
+index 000000000..7fe298319
+--- /dev/null
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/start-transitions.log
+@@ -0,0 +1,20 @@
++{"contact":0,"clean":0,"cards":[],"entered":true,"local":"Lot 57","logged":false,"guided":true,"grants":[],"returned":true,"errors":[]}
++node:internal/modules/run_main:123
++    triggerUncaughtException(
++    ^
++
++AssertionError [ERR_ASSERTION]: a clean car can score exactly once
++
++0 !== 1
++
++    at file:///home/user/Claude/.claude/worktrees/wf_7a10b575-eca-1/top-speed-ultra/tests/transitions.mjs:50:10 {
++  generatedMessage: false,
++  code: 'ERR_ASSERTION',
++  actual: 0,
++  expected: 1,
++  operator: 'strictEqual',
++  diff: 'simple'
++}
++
++Node.js v22.23.5
++exit=1
+-- 
+2.43.0
+

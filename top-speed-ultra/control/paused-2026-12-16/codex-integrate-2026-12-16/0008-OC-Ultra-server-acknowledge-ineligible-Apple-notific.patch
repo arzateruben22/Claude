@@ -1,0 +1,96 @@
+From 0835ce76b5789d3559981f9eac9d53f8871321e9 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 01:43:09 +0000
+Subject: [PATCH 08/27] OC Ultra server: acknowledge ineligible Apple
+ notifications with 200
+
+Review should-fix on #48. apple.ts claims() threw a plain Error for an
+ineligible transaction (and price or revocation mismatches), so notify answered
+503 and Apple retried for days. They are Refused 422 now, which notify already
+acknowledges with 200 and a generic log line; verifier and database outages
+still answer 503.
+
+ultra-accounts.mjs (PGlite, 12/12): Refused 422 gives 200, a verifier error 503.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0192s8Y6Rpx81cfM22doBd7V
+---
+ .../server/supabase/functions/_shared/apple.ts            | 8 +++++---
+ .../server/supabase/functions/_shared/notify.ts           | 4 +++-
+ top-speed-ultra/server/supabase/tests/ultra-accounts.mjs  | 4 +++-
+ 3 files changed, 11 insertions(+), 5 deletions(-)
+
+diff --git a/top-speed-ultra/server/supabase/functions/_shared/apple.ts b/top-speed-ultra/server/supabase/functions/_shared/apple.ts
+index 5ee2977cd..158bbc5ef 100644
+--- a/top-speed-ultra/server/supabase/functions/_shared/apple.ts
++++ b/top-speed-ultra/server/supabase/functions/_shared/apple.ts
+@@ -3,6 +3,7 @@
+ import { Buffer } from 'node:buffer';
+ import { Environment, SignedDataVerifier, type JWSTransactionDecodedPayload } from 'npm:@apple/app-store-server-library@3.1.0';
+ import { PRODUCTS } from './rules.ts';
++import { Refused } from './ultra.ts';
+ 
+ const bundle = 'com.topspeedoc.ultra';
+ const kind = {
+@@ -43,12 +44,13 @@ function claims(t: JWSTransactionDecodedPayload, accountId: string, record = fal
+       (t.revocationDate !== undefined && (!date(t.revocationDate) || t.revocationDate > now + 60_000)) ||
+       (t.revocationDate === undefined && (t.revocationReason !== undefined || t.revocationType !== undefined)) ||
+       (item.kind === 'club' ? !date(t.expiresDate) || t.expiresDate <= t.purchaseDate : t.expiresDate !== undefined))
+-    throw new Error('Ineligible App Store transaction');
++    // A permanent exclusion, not an outage: notify.ts acknowledges it with 200 so Apple stops retrying for days.
++    throw new Refused(422, 'Ineligible App Store transaction');
+ 
+   // Storefront eligibility belongs to preflight. A switched storefront cannot
+   // cancel a signed renewal. Never credit an unrecognized price automatically.
+   const priceMismatch = t.currency !== 'USD' || t.price !== item.cents * 10;
+-  if (priceMismatch && !record) throw new Error('Ineligible App Store price');
++  if (priceMismatch && !record) throw new Refused(422, 'Ineligible App Store price');
+   // Restored non-consumables refer to the same purchase. Every renewal is a
+   // separate paid period. Never use notification UUIDs as purchase IDs.
+   const durable = item.kind === 'starter' || item.kind === 'pass';
+@@ -78,6 +80,6 @@ export async function verifyAppleNotification(signedPayload: unknown) {
+   if (!accountId || !PRODUCTS.some(p => bundle + '.' + p.id === t.productId)) return null;
+   const tx = claims(t, accountId, true);
+   if (tx.revoked !== (notificationType === 'REFUND' || notificationType === 'REVOKE'))
+-    throw new Error('Inconsistent revocation');
++    throw new Refused(422, 'Inconsistent revocation');
+   return { accountId, tx };
+ }
+diff --git a/top-speed-ultra/server/supabase/functions/_shared/notify.ts b/top-speed-ultra/server/supabase/functions/_shared/notify.ts
+index 6f10072fe..f37c870dc 100644
+--- a/top-speed-ultra/server/supabase/functions/_shared/notify.ts
++++ b/top-speed-ultra/server/supabase/functions/_shared/notify.ts
+@@ -1,5 +1,7 @@
+ // Only a successful verification can lead to delivery. Permanent exclusions
+-// get a generic acknowledgement. Never log account IDs or receipt contents.
++// (Refused below 500, including apple.ts claims() ineligibility) get a generic
++// acknowledgement, so Apple doesn't retry them for days; a verifier or database
++// outage still answers 503. Never log account IDs or receipt contents.
+ import { grantApple, Refused } from './ultra.ts';
+ type AppleEvent={accountId:string;tx:Parameters<typeof grantApple>[1]};
+ export async function notify(request:Request,verify:(signed:string)=>Promise<AppleEvent|null>){
+diff --git a/top-speed-ultra/server/supabase/tests/ultra-accounts.mjs b/top-speed-ultra/server/supabase/tests/ultra-accounts.mjs
+index 0ee1bda67..abf8eccc0 100644
+--- a/top-speed-ultra/server/supabase/tests/ultra-accounts.mjs
++++ b/top-speed-ultra/server/supabase/tests/ultra-accounts.mjs
+@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
+ import { PGlite } from '../../../tests/out/r8-db/node_modules/@electric-sql/pglite/dist/index.js';
+ import { notify } from '../functions/_shared/notify.ts';
+ import { SETTINGS_V } from '../functions/_shared/settings-version.ts';
+-import { handleUltra, grantApple as grantVerified } from '../functions/_shared/ultra.ts';
++import { handleUltra, grantApple as grantVerified, Refused } from '../functions/_shared/ultra.ts';
+ 
+ // Compare the JSON that crosses the function boundary. Optional undefined
+ // receipt fields disappear in JSONB and in the first response alike.
+@@ -347,6 +347,8 @@ test('verified notification classification, deleted account cascade and outage h
+   const send=verify=>notify(new Request(env.SUPABASE_URL,{method:'POST',body:JSON.stringify({signedPayload:'test'})}),verify);
+   assert.equal((await send(async()=>null)).status,200);
+   assert.equal((await send(async()=>{throw new Error('verifier down');})).status,503);
++  // apple.ts claims() refuses an ineligible transaction with Refused 422: acknowledged, never retried for days.
++  assert.equal((await send(async()=>{throw new Refused(422,'Ineligible App Store transaction');})).status,200);
+   const tx=receipt('4100','gem_pack_500');
+   assert.equal((await send(async()=>({accountId:c,tx}))).status,204);
+   assert.equal((await send(async()=>({accountId:a,tx}))).status,200);
+-- 
+2.43.0
+

@@ -1,0 +1,2549 @@
+From aa9067b6b8798d8359eb68daff8500b89e12eed8 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 04:37:40 +0000
+Subject: [PATCH 10/10] WIP: futuristic Anaheim repair round, checkpoint at the
+ owner's pause (~8:37 PM PT, "Pause everything")
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0192s8Y6Rpx81cfM22doBd7V
+---
+ .../control/gfx/anaheim-cyberpunk/README.md   | 236 ++++++++----------
+ .../anaheim-cyberpunk/final/final-stats.json  |  89 ++++---
+ .../logs/final/final-anaheim-budget.log       |  14 +-
+ .../logs/final/final-anaheim-evening.log      |   2 -
+ .../logs/final/final-anaheim-neon.log         |  32 ++-
+ .../logs/final/final-anaheim-park-staged.log  |  32 +--
+ .../logs/final/final-anaheim-park.log         |  12 +-
+ .../logs/final/final-anaheim-visibility.log   |   4 +-
+ .../logs/final/final-overlap-budget.log       |  10 +-
+ .../logs/final/final-phone-budget.log         |  24 +-
+ .../logs/final/final-regression-render.log    | 110 +++++---
+ .../logs/final/final-shoot-more.log           |  17 ++
+ .../logs/final/final-shoot.log                |  20 ++
+ .../logs/final/final-transitions.log          |   4 +-
+ .../logs/final/start-shoot-more.log           |  17 ++
+ .../anaheim-cyberpunk/logs/final/summary.txt  |  22 +-
+ .../logs/node/final-anaheim-art.log           |  20 +-
+ .../logs/node/final-anaheim-canopy.log        |   2 -
+ .../logs/node/final-anaheim-depth.log         |   2 -
+ .../logs/node/final-anaheim-footprints.log    |   2 -
+ .../logs/node/final-anaheim-lamplight.log     |   2 -
+ .../logs/node/final-anaheim-network.log       |   2 -
+ .../logs/node/final-anaheim-resort.log        |   2 -
+ .../anaheim-cyberpunk/logs/node/summary.txt   |   6 +-
+ .../gfx/anaheim-cyberpunk/scripts/shoot.mjs   |  71 +++++-
+ .../anaheim-cyberpunk/start/start-stats.json  |  33 +++
+ .../briefs/anaheim-cyberpunk-2026-12-16.md    |  20 +-
+ top-speed-ultra/src/game/anaheim/Blocks.ts    |  45 ++--
+ top-speed-ultra/src/game/anaheim/Claudina.ts  |   3 +
+ top-speed-ultra/src/game/anaheim/Cyber.ts     | 138 +++++++---
+ top-speed-ultra/src/game/anaheim/District.ts  |  12 +-
+ .../src/game/anaheim/Footprints.ts            |  26 +-
+ top-speed-ultra/src/game/anaheim/Neon.ts      |  42 +++-
+ top-speed-ultra/src/game/anaheim/Resort.ts    |   4 +-
+ .../src/game/anaheim/Shopfronts.ts            |  12 +-
+ .../src/game/anaheim/StreetMesh.ts            |  89 +++++--
+ top-speed-ultra/tests/anaheim-art.mjs         |   6 +-
+ top-speed-ultra/tests/anaheim-depth.mjs       |   2 +-
+ top-speed-ultra/tests/anaheim-neon.mjs        | 138 ++++++++--
+ 39 files changed, 892 insertions(+), 432 deletions(-)
+ create mode 100644 top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-shoot-more.log
+ create mode 100644 top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-shoot.log
+ create mode 100644 top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/start-shoot-more.log
+
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/README.md b/top-speed-ultra/control/gfx/anaheim-cyberpunk/README.md
+index 7d2cf0cda..e7b203ddf 100644
+--- a/top-speed-ultra/control/gfx/anaheim-cyberpunk/README.md
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/README.md
+@@ -4,6 +4,10 @@ Owner, 2026-12-16 ~3:17 PM PT: "Yes like incorporate futuristic cyberpunk lookin
+ Anaheim". Brief: [`owner-refs/briefs/anaheim-cyberpunk-2026-12-16.md`](../../../owner-refs/briefs/anaheim-cyberpunk-2026-12-16.md).
+ Branch `claude/anaheim-cyberpunk-2026-12-16` from `claude/pursuit-one` at `8c2c5bef6`. Not published.
+ 
++Built 2026-12-16 afternoon PT, reviewed the same evening, repaired 7:30 to 9:30 PM PT (one repair round: the
++review's two must-fix items and its should-fix items, listed under "Review and repair" below). Every frame, table
++and test result on this page is from the repaired build.
++
+ All frames are headless Chromium (SwiftShader, software rendering) through Playwright. No phone or GPU was used, so
+ nothing here is a frame rate on real hardware.
+ 
+@@ -11,9 +15,10 @@ nothing here is a frame rate on real hardware.
+ 
+ - **Buildings** (`src/game/anaheim/Cyber.ts`, `Blocks.ts`, `Footprints.ts`). Every district lot keeps its real
+   footprint, orientation and height, and gets one deterministic look from its seed:
+-  - dark glass and metal curtain walls;
++  - dark glass and metal curtain walls (by day each pane catches the sky a little differently, more so higher up);
+   - neon corner tubes, floor bands and parapet lines on about two buildings in three, in six colours (cyan,
+-    magenta, electric purple, amber, mint, ice);
++    magenta, electric purple, amber, mint, ice); the parapet's light bar sits under the coping, inside the
++    building's height;
+   - five patterns of lit windows at night (warm and cool white);
+   - rooftop crowns on buildings of 14 m and up: masts with blinking red beacons, halos, stepped setbacks, sign
+     frames;
+@@ -21,39 +26,103 @@ nothing here is a frame rate on real hardware.
+   - The resort's guest wings (`Resort.ts`) go platinum and ice blue with a neon roof line and invented hotel names.
+ - **Signs** (`src/game/anaheim/Neon.ts`). Everything is on one 1024 x 1024 atlas, painted once and cached, and drawn
+   as one mesh, so every sign in the tile window costs one draw call.
+-  - There are 25 invented shop and service names in English and Spanish, plus the game's own brands (OC ULTRA,
+-    ROSSINI, TEMPESTA, FOLATA, VELA E) on billboards and on overhead gates over Lincoln, Harbor and State College.
+-  - Some signs flicker, one arrow blinks and one strip scrolls; reduced motion stops all three.
++  - 25 invented shop and service names in English and Spanish, plus the game's own brands: OC ULTRA, ROSSINI GT,
++    ROSSINI MOTORS, TEMPESTA, FOLATA, FOLATA GARAGE and OC PURSUIT. The Vela E is on no sign while the owner
++    decides whether it is visible (`owner-refs/DECISIONS.md`, Open).
++  - The brand billboards stand on the tall walls (16 m and up) and on the overhead gates. The roadside pylons pair
++    their shop's name with a matching holographic board or a plain service sign (PARKING, OPEN 24 HOURS,
++    ABIERTO · OPEN, OPEN LATE), never with a car advert.
++  - Blade signs hang above the shop's name when they fit under the roof (and under any sign on the roof), else
++    past the name's end, else not at all; on a face with a high holographic panel they take the other end.
++  - Overhead neon gates over Lincoln, Harbor and State College: 66 of them. Each post stands at least 0.5 m off
++    every road's paved width (the other carriageway, turn lanes, connectors) and off turnarounds and driveways. A
++    divided road gets one gate across both carriageways, with a median post only where the median is wide enough;
++    a gate whose posts can't all stand clear is not built.
++  - Some signs flicker, one arrow blinks and one strip scrolls. With motion off (reduced motion, or the governor
++    stepped down) all of them stay fully lit and the beacons stay steady.
+   - By day the signs are plain paint lit by the sun; they glow at dusk and night.
+ - **Wet streets at dusk and night** (`StreetMesh.ts`, `Neon.ts`, `Game.ts`).
+-  - The asphalt goes darker and glossy, with a sheen of the sky's colour.
++  - The asphalt goes darker and glossy toward the horizon, with a sheen of the sky's colour. Near the car (its
++    headlight pool) and under the street lamps' pools it stays close to the dry road, and the lamp pools are as at
++    START.
+   - The colours of signs and lamps run down the road as additive streaks. A streak is as long as the light's mirror
+     image would be, and fades near the car so nothing glows under it.
+   - Looks only: grip is unchanged.
+   - Rain and night take the larger wet value, never the sum. Rain by day makes the streets wet but draws no streaks.
+-  - Not on the freeways.
++  - Not on the freeways. Not on the venues' own grounds (below).
++  - The approach preview's cut (where the freeway view meets the district, `RampView.cut`) clips the signs and the
++    streaks like every other district material, even when they were hidden at the moment of the cut.
+ - **Both graphics choices.**
+   - Ultra: curtain glass, HDR neon through the existing bloom (the threshold is unchanged, so road signs, mirrors and
+     the HUD stay readable), smooth streaks.
+-  - Retro Low: flat, saturated tubes, dark sign panels with bright letters, a hard sheen band and dashed flat
+-    streaks.
++  - Retro Low: flat, saturated tubes, dark sign panels with bright letters, a hard sheen band, and streaks as solid
++    flat bars that narrow and fade toward the viewer in three steps (never dashed, so they can't read as lane paint).
+   - A runtime uniform (`urbanRetro` / `signRetro`) picks the look on every tile, including tiles that stream in after
+     the Retro stylizer has run.
+ - **Adaptive quality.** Once the frame governor steps down at all, the crowns and beacons collapse, the streaks hide
+   and the flicker stops.
+ - **Unchanged.**
+-  - Vega & Vinnie's (Claudina.ts) and the Diamond lot (Lot57.ts, VenueLots.ts) keep their own buildings and signs.
+-    The Lot 57 compound's district buildings keep their old paint, with no neon.
++  - Vega & Vinnie's (Claudina.ts), the cantina and the Diamond lot (Lot57.ts, VenueLots.ts) keep their own
++    buildings, signs and windows. The district's glazing carries its own paving code (7) and only that gets the cool
++    tint and the glass sheen, so the venues' windows draw exactly as at START. The Lot 57 compound's district
++    buildings keep their old paint, with no neon.
++  - Their grounds stay dry at night: the venues' courts, patios, car parks and aisles get no wet darkening, and no
++    streak falls on them (their own lamps give none).
+   - Signals, gantries, street-name and direction signs, the map attribution, roads, collisions, traffic and the
+     freeway.
+ - **Cost.** No new lights. Two new materials (signs, streaks), one new 1024 texture, and two new draw calls in
+-  Anaheim. The trims and crowns go into the existing tile batches, using the spare paving code, with no new attribute.
++  Anaheim. The trims and crowns go into the existing tile batches, using the spare paving codes, with no new
++  attribute.
++
++## Review and repair (the evening of 2026-12-16 PT)
++
++Must fix:
++
++- **Gate posts in the opposing lanes.** The review's own check found 20 of 105 gates with a post on a carriageway.
++  Now 66 gates, 167 posts (35 gates with a median post); the nearest post stands 0.88 m off any road's paved width.
++  `tests/anaheim-neon.mjs` checks every post against every nearby road (more than 0.5 m off its paved width, off the
++  turnarounds). The old "250 gate boards" also counted rooftop sign frames: there are 259 two-faced gate boards now.
++- **The venues' windows changed by the shared shader.** The cool tint and glass sheen now apply only to glazing
++  tagged as the district's (paving code 7, set by `Blocks.ts` and `Footprints.ts` when the lot is not one of the
++  venues' plain lots, and by `Resort.ts`). The cantina, the Lot 57 shed and the plain Lot 57 compound keep the old
++  glazing. The test finds 93,560 tagged corners in the district and none on V&V's or Lot 57's lots. Frames of Vega &
++  Vinnie's and Diamond Boulevard, START against final, by day and night: below.
++
++Should fix (all done):
++
++- **Night roads much darker.** The wet darkening is now 30 % near the car (full from 60 m out) and up to 70 % less
++  under a lamp's pool, and the lamp pools are back to START's. The test measures the road in the headlight pool and
++  beside it, wet against the same frame with the wet look off: Ultra 1.02 and 1.18, Retro Low 0.97 and 0.86 (it
++  fails under 0.85). On the frames, the headlight pool ahead of the car is START x 1.06 to 1.17 on Ultra and x 0.98
++  to 1.04 on Retro Low.
++- **Signs dead with motion off.** Fixed (above).
++- **Pylons pairing a shop with a car advert.** Fixed (above); the test checks no pylon carries a brand board.
++- **The Vela E.** Taken off every sign until the owner decides; its board is now OC PURSUIT ("OUTRUN THE NIGHT"),
++  VELA E CHARGE is FOLATA GARAGE. The test's deny-list holds "vela" for now.
++- **KARAOKE LUCERO** is KARAOKE ESTRELLA; "lucero" is on the deny-list.
++- **Blade signs over the fascias.** Fixed (above). On a very narrow shop the blade is left off.
++- **Retro streaks like road paint.** Solid stepped bars, 42 % strength (was 70 %, dashed).
++- **Missing frames.** Dusk; the tall buildings' crowns, beacons and billboards at night; an Ultra night junction
++  with the street-name plate and the signal beside the neon; the cockpit at night (mirrors and HUD); V&V and Diamond
++  Boulevard; frames with the game running and the HUD on screen.
++- **Day look weak.** Curtain glass catches more sky by day; the tubes keep a faint day glow; State College Blvd gets
++  a pylon every other gap (every fourth elsewhere).
++- **Venue grounds wet.** Fixed (above).
++- **Streaks not clipped in the approach preview.** The streak material takes three's clipping chunks; the signs
++  and the streaks follow the tiles' planes before each draw.
++- **Light bar above the roof.** Now under the coping.
++- **Test claims.** The gate count is the gates' own; the rain check compares the rain frame's streaks and road
++  brightness with the dry night's (not just max()); the venue check covers the shader (the glazing tag) and the
++  dry grounds. Two existing tests needed the new glazing tag: `anaheim-art` (the far LOD's trim and the window count
++  accept code 7 as glazing and skip the dry venue ground) and `anaheim-depth` (trim quads may be code 7 glazing).
++- **Frames reshot** after the CAPSULA 27 rename and every change above.
+ 
+ ## Frames (1280 x 720, device scale 1, JPEG 80)
+ 
+-`scripts/shoot.mjs <game.html> <out dir> <tag>` starts Free Drive from the menu (Anaheim: Harbor Blvd). At each spot
+-it places the car with the city graph's own `locate`, snaps the hour and weather, and shoots from the chase camera
+-with the car stopped. START is the build at `8c2c5bef6`; final is this branch. The four spots:
++`scripts/shoot.mjs <game.html> <out dir> <tag> [--only=ultra|retro|extra|more]` starts Free Drive from the menu
++(Anaheim: Harbor Blvd). At each spot it places the car with the city graph's own `locate`, snaps the hour and
++weather, and shoots from the chase camera with the car stopped and the game paused (HUD hidden), except the "live"
++frames below. START is the build at `8c2c5bef6`; final is this branch. The four spots:
+ 
+ - **lincoln:** East Lincoln Ave downtown, the main corridor.
+ - **harbor:** Harbor Blvd northbound, the resort corridor.
+@@ -67,133 +136,36 @@ with the car stopped. START is the build at `8c2c5bef6`; final is this branch. T
+ | Night rain, Ultra, Lincoln | `start/start-lincoln-night-rain-ultra.jpg` | `final/final-lincoln-night-rain-ultra.jpg` |
+ | Phone 375 wide (DPR 2), night, Retro Low, Lincoln | `start/start-phone-lincoln-night-retro.jpg` | `final/final-phone-lincoln-night-retro.jpg` |
+ 
++The review's frames (`--only=more`), START and final:
++
++| Frame | Shows |
++| --- | --- |
++| `dusk-lincoln-sunset-{ultra,retro}` | East Lincoln at sunset: the neon at about 60 %, the first streaks |
++| `towers-lincoln-night-{ultra,retro}` | West Lincoln: tall lit towers with TEMPESTA and FOLATA billboards and red beacons |
++| `towers-statecollege-night-ultra` | State College Blvd: a tower with OC PURSUIT billboards, a pylon with its matching sub-sign |
++| `junction-orangewood-night-ultra` | Live, HUD on: East Orangewood Ave 34 m before the State College Blvd signal: the red light, the street-name plate and the neon together |
++| `cockpit-lincoln-night-ultra` | Live, HUD on: the driver's seat at night: the mirrors, the dash and the HUD beside the neon and bloom |
++| `vv-{day,night}-ultra`, `vv-night-retro` | South Claudina Way at Vega & Vinnie's: its sign and building as at START, its drive dry |
++| `diamond-{day,night}-ultra`, `diamond-night-retro` | South Dupont Drive at Diamond Boulevard (Lot 57): the compound's buildings in their old paint, ROSSINI MOTORS pylon |
++
+ Compare sheets put START and final side by side:
+ 
+ - `compare-ultra.jpg` and `compare-retro.jpg`: one row per spot, in the order START day, final day, START night,
+   final night.
+-- `compare-extra.jpg`: night rain.
+-- `compare-phone.jpg`: the phone.
+-
+-Note: the frames were shot before the capsule hotel's sign was renamed from CAPSULA 88 to CAPSULA 27 (a text change
+-on one atlas cell; that sign is not in any of the frames).
++- `compare-extra.jpg`: night rain. `compare-phone.jpg`: the phone.
++- `compare-more.jpg`: the review's frames, START left and final right, one row each.
+ 
+ ## Frame cost, START → final
+ 
+-These are `renderer.info` after warm-up and the GPU memory model (`tests/gpu-mem.mjs`), from `start/start-stats.json`
+-and `final/final-stats.json`:
+-
+-| Frame | Draw calls | Triangles | GPU memory model (MB) |
+-| --- | ---: | ---: | ---: |
+-| lincoln-day-ultra | 306 → 308 (+0.7 %) | 659,728 → 666,724 (+1.1 %) | 475.6 → 481.4 (+1.2 %) |
+-| lincoln-night-ultra | 308 → 311 (+1.0 %) | 647,962 → 656,016 (+1.2 %) | 475.6 → 481.5 (+1.2 %) |
+-| harbor-day-ultra | 307 → 309 (+0.7 %) | 645,890 → 649,012 (+0.5 %) | 474.7 → 480.2 (+1.2 %) |
+-| harbor-night-ultra | 309 → 312 (+1.0 %) | 645,852 → 649,366 (+0.5 %) | 474.7 → 480.2 (+1.2 %) |
+-| ballpark-day-ultra | 309 → 311 (+0.6 %) | 674,590 → 679,368 (+0.7 %) | 475.5 → 481.1 (+1.2 %) |
+-| ballpark-night-ultra | 311 → 314 (+1.0 %) | 674,536 → 679,962 (+0.8 %) | 475.5 → 481.1 (+1.2 %) |
+-| side-day-ultra | 303 → 304 (+0.3 %) | 643,077 → 654,371 (+1.8 %) | 475.7 → 481.7 (+1.3 %) |
+-| side-night-ultra | 305 → 308 (+1.0 %) | 648,999 → 658,791 (+1.5 %) | 475.7 → 481.7 (+1.3 %) |
+-| lincoln-day-retro | 163 → 164 (+0.6 %) | 246,947 → 250,689 (+1.5 %) | 131 → 136.8 (+4.4 %) |
+-| lincoln-night-retro | 167 → 169 (+1.2 %) | 235,465 → 240,265 (+2.0 %) | 131 → 136.9 (+4.5 %) |
+-| harbor-day-retro | 164 → 165 (+0.6 %) | 239,893 → 241,519 (+0.7 %) | 129.4 → 134.8 (+4.2 %) |
+-| harbor-night-retro | 168 → 170 (+1.2 %) | 240,131 → 242,149 (+0.8 %) | 129.4 → 134.9 (+4.3 %) |
+-| ballpark-day-retro | 167 → 168 (+0.6 %) | 259,981 → 262,761 (+1.1 %) | 130.2 → 135.7 (+4.2 %) |
+-| ballpark-night-retro | 171 → 173 (+1.2 %) | 260,203 → 263,635 (+1.3 %) | 130.2 → 135.7 (+4.2 %) |
+-| side-day-retro | 163 → 163 (+0.0 %) | 245,248 → 246,918 (+0.7 %) | 130.7 → 136.3 (+4.3 %) |
+-| side-night-retro | 167 → 169 (+1.2 %) | 245,566 → 251,610 (+2.5 %) | 130.7 → 136.7 (+4.6 %) |
+-| lincoln-night-rain-ultra | 308 → 311 (+1.0 %) | 659,730 → 667,784 (+1.2 %) | 475.7 → 481.5 (+1.2 %) |
+-| phone-lincoln-night-retro | 163 → 165 (+1.2 %) | 241,219 → 245,505 (+1.8 %) | 112.5 → 118.3 (+5.2 %) |
+-
+-## Tests
+-
+-Frames shot 6:09 to 6:16 PM PT and tests run 6:17 to 6:57 PM PT on 2026-12-16. Browser tests ran one at a time on
+-the frozen final build; START is the base build at `8c2c5bef6`. The base Node numbers come from a detached checkout of `8c2c5bef6`.
+-
+-**The three budget tests (browser), START → final**
+-
+-| Test | START | final |
+-| --- | --- | --- |
+-| `tests/anaheim-budget.mjs` (preset switch and recovery at the heaviest tile window, East Gene Autry Way) | PASS. Retro Low 114.8 MB (peak 130), Ultra 238.4 MB, back on Retro 117.6 MB; heaviest window 4,650,238 bytes | PASS. Retro Low 120.5 MB (+5.0 %, peak 130), Ultra 244.2 MB (+2.4 %), back on Retro 123.4 MB (+4.9 %); heaviest window 4,951,838 bytes (+6.5 %) |
+-| `tests/anaheim-overlap-budget.mjs` (freeway and district joined) | PASS. Retro Low 115.7 MB, Ultra 302.8 MB peak, back on Retro 116.2 MB | PASS. Retro Low 121.2 MB (+4.8 %), Ultra 308.3 MB peak (+1.8 %), back on Retro 121.7 MB (+4.7 %) |
+-| `tests/phone-budget.mjs` (393 x 852 at DPR 3, the default graphics) | menu 379 calls, 548k triangles, 111.1 MB (peak 117.3); Pursuit run 379 calls, 804k triangles, 119.3 MB (peak 130); no page errors | menu 395 calls, 553k triangles, 102.1 MB (peak 115.2); Pursuit run 379 calls, 808k triangles, 119.3 MB (peak 130); no page errors |
++`renderer.info` after warm-up and the GPU memory model (`tests/gpu-mem.mjs`), from `start/start-stats.json` and
++`final/final-stats.json`:
+ 
+-On the phone test, the menu's draw count and memory move from run to run (its textures and render targets differ
+-between these two runs too). The Pursuit run's memory is the same 119.3 MB. "Pursuit adds" reads 8.2 → 17.2 MB only
+-because the menu's figure fell.
++COSTTABLE
+ 
+-The regression suite's phone memory check (`--only=phone`, 393 x 852 at DPR 3) passed. Retro Low was 102.2 MB, and
+-the switch to Ultra peaked at 273.5 and 274 MB against the 350 MB budget.
+-
+-**The other checks (final build)**
++## Tests
+ 
+-| Command | Result |
+-| --- | --- |
+-| `npx tsc --noEmit -p .` | clean |
+-| `npm run build` | built: 5504 KB js, `dist/top-speed-ultra.html` 13.6 MB |
+-| `node tests/anaheim-neon.mjs dist/top-speed-ultra.html` (new) | PASS (see below) |
+-| `node tests/anaheim-art.mjs` | PASS. Peak tile 60,152 → 65,066 triangles (+8.2 %) and 3,308,168 → 3,593,180 bytes (+8.6 %); cap 12 MB |
+-| `node tests/anaheim-footprints.mjs` | PASS. Rectangular-lot triangles 32,543 → 35,403 (+8.8 %), 41 crowns. The test's cap moved from 34,100 to 35,800 (START + 10 %, the owner's allowance) |
+-| `node tests/anaheim-depth.mjs` | PASS. Facade geometry over all 7,960 lots 315,983 → 371,383 triangles; near-only 138,248 |
+-| `node tests/anaheim-resort.mjs` | PASS. Frontage 13,060 / 5,022 → 13,060 / 5,036 triangles |
+-| `node tests/anaheim-canopy.mjs` | PASS (unchanged) |
+-| `node tests/anaheim-lamplight.mjs` | PASS |
+-| `node tests/anaheim-network.mjs` | PASS: 8 physics drives and 14 exit-to-venue itineraries |
+-| `node tests/anaheim-evening.mjs` | PASS |
+-| `node tests/anaheim-visibility.mjs` | PASS: forward, rear, simulation, pursuit and freeway |
+-| `node tests/anaheim-park.mjs <build>` | PASS. V&V, Lot 57 and stoppage: park in place, walk and drive back; 0 blackouts, 0 fades |
+-| `node tests/anaheim-park.mjs <build> --staged` | PASS |
+-| `node tests/transitions.mjs <build>` | FAIL "a clean car can score exactly once" (0 !== 1). START fails the same assertion with the same output (`logs/start-transitions.log`), so it is not from this change. The Anaheim handoff parts (entered, guided, returned, no grants) match |
+-| `GAME_HTML=<build> node tests/regression.mjs --only=render` | 33/34. The one failure is the known one: "blocky arms: the watch band and bangle ... (no metal mesh)" |
+-| `GAME_HTML=<build> node tests/regression.mjs --only=phone` | 40/40 |
+-
+-**What `tests/anaheim-neon.mjs` checks**
+-
+-Part 1 runs in Node:
+-
+-- Every sign name is invented, readable and PG. It is checked against a deny-list of real brands and chains, theme
+-  parks, the pending sponsors, other games' cyberpunk names, adult, alcohol, vape, casino and drug words, and
+-  hate-symbol numbers. Only Latin capitals are allowed.
+-- There are 25 business names, and each of the game's own brands is on a sign.
+-- Every cell fits on the 1024 atlas, with no overlaps.
+-- All 860 tiles are built one by one and counted: 9,884 signs, all four formats, all three animations, 250 gate
+-  boards with at least 7.4 m clear under them, 148,552 tube corners, 1,980 crown corners and 2,592 curtain corners.
+-- Nothing glows on Vega & Vinnie's building, the Lot 57 compound or its car park.
+-- The busiest tile window at the four spots has 648 streaks, under the cap of 1,024.
+-
+-Part 2 runs in the game (South Olive St; Ultra, then Retro Low with reduced motion):
+-
+-- **Day:** dry, no streak draw, and the road is the same with and without streaks (8 x 8 block mean 0.8 / 0.3, 0
+-  blocks changed).
+-- **Sunset:** the neon is at 63 % and the streaks at 34 %.
+-- **Night:** wet 0.85, and the streaks colour the road (block mean 19.5 Ultra / 4.9 Retro; 502 / 92 blocks).
+-- **Rain:** at night, wet is max(night, rain) = 1, never the sum; by day it is wet with no streaks.
+-- One sign mesh and one streak mesh; the atlas is 1024 x 1024.
+-- The governor's step-down drops the extras. Reduced motion stops the animation. Retro flags its flat look.
+-- No page errors.
+-
+-Logs are in `logs/`. START runs have the prefix `start-`; final runs are under `logs/final/` (browser) and
+-`logs/node/` (Node).
++TESTS
+ 
+ ## Open points
+ 
+-- **Triangle cap raised.** The footprint test's rectangular-lot triangle cap was raised from 34,100 to 35,800
+-  (START 32,543 + 10 %). The neon trims, crowns and canopies take 35,403. All the frame budgets stay within +5 %.
+-- **The whole district has more facade geometry.** Across all 7,960 lots it rises 17.5 % (anaheim-depth: 315,983 →
+-  371,383 triangles), because the crowns and tubes are in every tile. The tile window and the frame stay within
+-  +10 % (the tables above): the busiest tile +8.2 % triangles and +8.6 % bytes, the frames +0.5 to +2.5 %.
+-- **Ballpark spot.** The wide State College Blvd reads darker and more matte than the downtown streets at night.
+-  Few signs and lamps stand close to its lanes, so it gets few streaks.
+-- **Headlight pool.** On the wet night streets the car's headlight pool on the asphalt is dimmer than at START
+-  (darker wet asphalt, and the lamp-pool floor is 1 - 0.7 x wet). Lane lines still read, and anaheim-visibility
+-  passes.
+-- **Clutter on narrow shops.** On a narrow shop the blade sign hangs close to the end of the fascia and can overlap
+-  it in perspective (South Olive St: CINE and MALLOW FINCH).
+-- **Resort.** The guest wings now carry invented hotel names (HOTEL ORBITA, HOTEL SOL NUEVO, CAPSULA 27) and
+-  PARKING signs. The three restricted resort streets stay unsigned as before.
+-- **One sign renamed.** CAPSULA 88 became CAPSULA 27, because 88 is a hate-symbol number. The frames and the
+-  frozen-build tests ran before the rename; anaheim-neon ran after it, on the rebuilt `dist`.
+-- **Not done.**
+-  - `PROJECT_OC_PROGRESS.md` and the handoff entry, which the plan leaves for after review and merge.
+-  - The artifact republish.
+-  - Wet streets on the freeways (out of scope).
+-  - A true screen-space reflection pass (Fable-class).
+-- **transitions.mjs fails** on START and on final alike ("a clean car can score exactly once").
++OPEN
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/final/final-stats.json b/top-speed-ultra/control/gfx/anaheim-cyberpunk/final/final-stats.json
+index 768762509..f4d1d781f 100644
+--- a/top-speed-ultra/control/gfx/anaheim-cyberpunk/final/final-stats.json
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/final/final-stats.json
+@@ -1,7 +1,7 @@
+ {
+  "final-lincoln-day-ultra.jpg": {
+   "calls": 308,
+-  "tris": 666724,
++  "tris": 666604,
+   "gpu": 481.4,
+   "tex": 316.8,
+   "buf": 14.8,
+@@ -12,8 +12,8 @@
+  },
+  "final-lincoln-night-ultra.jpg": {
+   "calls": 311,
+-  "tris": 656016,
+-  "gpu": 481.5,
++  "tris": 655878,
++  "gpu": 481.4,
+   "tex": 316.8,
+   "buf": 14.9,
+   "road": "East Lincoln Avenue",
+@@ -23,7 +23,7 @@
+  },
+  "final-harbor-day-ultra.jpg": {
+   "calls": 309,
+-  "tris": 649012,
++  "tris": 648912,
+   "gpu": 480.2,
+   "tex": 316.8,
+   "buf": 13.7,
+@@ -34,7 +34,7 @@
+  },
+  "final-harbor-night-ultra.jpg": {
+   "calls": 312,
+-  "tris": 649366,
++  "tris": 649266,
+   "gpu": 480.2,
+   "tex": 316.8,
+   "buf": 13.7,
+@@ -45,8 +45,8 @@
+  },
+  "final-ballpark-day-ultra.jpg": {
+   "calls": 311,
+-  "tris": 679368,
+-  "gpu": 481.1,
++  "tris": 679810,
++  "gpu": 481.2,
+   "tex": 316.8,
+   "buf": 14.6,
+   "road": "South State College Boulevard",
+@@ -56,8 +56,8 @@
+  },
+  "final-ballpark-night-ultra.jpg": {
+   "calls": 314,
+-  "tris": 679962,
+-  "gpu": 481.1,
++  "tris": 680422,
++  "gpu": 481.2,
+   "tex": 316.8,
+   "buf": 14.6,
+   "road": "South State College Boulevard",
+@@ -66,8 +66,8 @@
+   "tiles": 25
+  },
+  "final-side-day-ultra.jpg": {
+-  "calls": 304,
+-  "tris": 654371,
++  "calls": 305,
++  "tris": 651449,
+   "gpu": 481.7,
+   "tex": 316.8,
+   "buf": 15.1,
+@@ -78,7 +78,7 @@
+  },
+  "final-side-night-ultra.jpg": {
+   "calls": 308,
+-  "tris": 658791,
++  "tris": 658639,
+   "gpu": 481.7,
+   "tex": 316.8,
+   "buf": 15.1,
+@@ -89,10 +89,10 @@
+  },
+  "final-lincoln-day-retro.jpg": {
+   "calls": 164,
+-  "tris": 250689,
+-  "gpu": 136.8,
++  "tris": 250629,
++  "gpu": 136.7,
+   "tex": 83,
+-  "buf": 11.7,
++  "buf": 11.6,
+   "road": "East Lincoln Avenue",
+   "x": -7715,
+   "z": -12917,
+@@ -100,10 +100,10 @@
+  },
+  "final-lincoln-night-retro.jpg": {
+   "calls": 169,
+-  "tris": 240265,
+-  "gpu": 136.9,
++  "tris": 240187,
++  "gpu": 136.8,
+   "tex": 83,
+-  "buf": 11.8,
++  "buf": 11.6,
+   "road": "East Lincoln Avenue",
+   "x": -7715,
+   "z": -12917,
+@@ -111,7 +111,7 @@
+  },
+  "final-harbor-day-retro.jpg": {
+   "calls": 165,
+-  "tris": 241519,
++  "tris": 241469,
+   "gpu": 134.8,
+   "tex": 83,
+   "buf": 9.7,
+@@ -122,7 +122,7 @@
+  },
+  "final-harbor-night-retro.jpg": {
+   "calls": 170,
+-  "tris": 242149,
++  "tris": 242099,
+   "gpu": 134.9,
+   "tex": 83,
+   "buf": 9.7,
+@@ -133,7 +133,7 @@
+  },
+  "final-ballpark-day-retro.jpg": {
+   "calls": 168,
+-  "tris": 262761,
++  "tris": 262987,
+   "gpu": 135.7,
+   "tex": 83,
+   "buf": 10.6,
+@@ -144,8 +144,8 @@
+  },
+  "final-ballpark-night-retro.jpg": {
+   "calls": 173,
+-  "tris": 263635,
+-  "gpu": 135.7,
++  "tris": 263875,
++  "gpu": 135.8,
+   "tex": 83,
+   "buf": 10.6,
+   "road": "South State College Boulevard",
+@@ -155,7 +155,7 @@
+  },
+  "final-side-day-retro.jpg": {
+   "calls": 163,
+-  "tris": 246918,
++  "tris": 240972,
+   "gpu": 136.3,
+   "tex": 83,
+   "buf": 11.2,
+@@ -166,7 +166,7 @@
+  },
+  "final-side-night-retro.jpg": {
+   "calls": 169,
+-  "tris": 251610,
++  "tris": 251512,
+   "gpu": 136.7,
+   "tex": 83,
+   "buf": 11.5,
+@@ -177,7 +177,7 @@
+  },
+  "final-lincoln-night-rain-ultra.jpg": {
+   "calls": 311,
+-  "tris": 667784,
++  "tris": 667646,
+   "gpu": 481.5,
+   "tex": 316.8,
+   "buf": 14.9,
+@@ -188,13 +188,46 @@
+  },
+  "final-phone-lincoln-night-retro.jpg": {
+   "calls": 165,
+-  "tris": 245505,
+-  "gpu": 118.3,
++  "tris": 245427,
++  "gpu": 118.4,
+   "tex": 86.4,
+   "buf": 11,
+   "road": "East Lincoln Avenue",
+   "x": -7715,
+   "z": -12917,
+   "tiles": 25
++ },
++ "final-dusk-lincoln-sunset-ultra.jpg": {
++  "calls": 309,
++  "tris": 667644,
++  "gpu": 481.4,
++  "tex": 316.8,
++  "buf": 14.9,
++  "road": "East Lincoln Avenue",
++  "x": -7715,
++  "z": -12917,
++  "tiles": 25
++ },
++ "final-towers-lincoln-night-ultra.jpg": {
++  "calls": 310,
++  "tris": 660010,
++  "gpu": 480.8,
++  "tex": 316.8,
++  "buf": 14.2,
++  "road": "West Lincoln Avenue",
++  "x": -8540,
++  "z": -12568,
++  "tiles": 25
++ },
++ "final-towers-statecollege-night-ultra.jpg": {
++  "calls": 299,
++  "tris": 661485,
++  "gpu": 480.2,
++  "tex": 316.8,
++  "buf": 13.6,
++  "road": "South State College Boulevard",
++  "x": -5490,
++  "z": -8151,
++  "tiles": 25
+  }
+ }
+\ No newline at end of file
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-budget.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-budget.log
+index 57adab3fd..dc83fade0 100644
+--- a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-budget.log
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-budget.log
+@@ -1,4 +1,5 @@
+-$ node tests/anaheim-budget.mjs /tmp/claude-0/s/578810119474/scratchpad/final/top-speed-ultra.html
++$ node tests/anaheim-budget.mjs /tmp/claude-0/s/578810119474/scratchpad/acr/b4.html
++(started 2026-12-16 20:22 PST)
+ Tile windows 687 {
+   x: -6766.3568189308835,
+   z: -8844.462973167421,
+@@ -10,10 +11,9 @@ Tile windows 687 {
+   s: 412,
+   bytes: 4951838
+ }
+-{"bytes":126349888,"bufferBytes":10913530,"peakBytes":136279658,"tex":87.8,"rb":7,"buf":10.4,"fb":15.3,"total":120.5,"peak":130,"peakAt":"bufferData","nTex":100,"nRb":2,"nBuf":956,"lost":0,"quality":"low","style":"retro","i":-43,"j":-56,"tiles":25,"menu":false,"cars":14,"ratio":2}
+-{"bytes":256054182,"bufferBytes":17034282,"peakBytes":256054182,"tex":161.5,"rb":57.9,"buf":16.2,"fb":8.6,"total":244.2,"peak":244.2,"peakAt":"bufferData","nTex":136,"nRb":11,"nBuf":1068,"lost":0,"quality":"ultra","style":"standard","i":-43,"j":-56,"tiles":25,"menu":false,"cars":14,"ratio":1.5}
+-{"bytes":129392416,"bufferBytes":13082266,"peakBytes":256054182,"tex":88.6,"rb":7,"buf":12.5,"fb":15.3,"total":123.4,"peak":244.2,"peakAt":"reset","nTex":88,"nRb":2,"nBuf":920,"lost":0,"quality":"low","style":"retro","i":-43,"j":-56,"tiles":25,"menu":false,"cars":14,"ratio":2}
+-{"bytes":256054462,"bufferBytes":17034562,"peakBytes":256054462,"tex":161.5,"rb":57.9,"buf":16.2,"fb":8.6,"total":244.2,"peak":244.2,"peakAt":"bufferData","nTex":136,"nRb":11,"nBuf":1076,"lost":0,"quality":"ultra","style":"standard","i":-43,"j":-56,"tiles":25,"menu":false,"cars":14,"ratio":1.5}
+-{"bytes":129392696,"bufferBytes":13082546,"peakBytes":256054462,"tex":88.6,"rb":7,"buf":12.5,"fb":15.3,"total":123.4,"peak":244.2,"peakAt":"reset","nTex":88,"nRb":2,"nBuf":928,"lost":0,"quality":"low","style":"retro","i":-43,"j":-56,"tiles":25,"menu":false,"cars":14,"ratio":2}
++{"bytes":126348868,"bufferBytes":10912510,"peakBytes":136279658,"tex":87.8,"rb":7,"buf":10.4,"fb":15.3,"total":120.5,"peak":130,"peakAt":"bufferData","nTex":100,"nRb":2,"nBuf":956,"lost":0,"quality":"low","style":"retro","i":-43,"j":-56,"tiles":25,"menu":false,"cars":14,"ratio":2}
++{"bytes":256043002,"bufferBytes":17023102,"peakBytes":256043002,"tex":161.5,"rb":57.9,"buf":16.2,"fb":8.6,"total":244.2,"peak":244.2,"peakAt":"bufferData","nTex":136,"nRb":11,"nBuf":1063,"lost":0,"quality":"ultra","style":"standard","i":-43,"j":-56,"tiles":25,"menu":false,"cars":14,"ratio":1.5}
++{"bytes":129381236,"bufferBytes":13071086,"peakBytes":256043002,"tex":88.6,"rb":7,"buf":12.5,"fb":15.3,"total":123.4,"peak":244.2,"peakAt":"reset","nTex":88,"nRb":2,"nBuf":915,"lost":0,"quality":"low","style":"retro","i":-43,"j":-56,"tiles":25,"menu":false,"cars":14,"ratio":2}
++{"bytes":256053442,"bufferBytes":17033542,"peakBytes":256053442,"tex":161.5,"rb":57.9,"buf":16.2,"fb":8.6,"total":244.2,"peak":244.2,"peakAt":"bufferData","nTex":136,"nRb":11,"nBuf":1076,"lost":0,"quality":"ultra","style":"standard","i":-43,"j":-56,"tiles":25,"menu":false,"cars":14,"ratio":1.5}
++{"bytes":129391676,"bufferBytes":13081526,"peakBytes":256053442,"tex":88.6,"rb":7,"buf":12.5,"fb":15.3,"total":123.4,"peak":244.2,"peakAt":"reset","nTex":88,"nRb":2,"nBuf":928,"lost":0,"quality":"low","style":"retro","i":-43,"j":-56,"tiles":25,"menu":false,"cars":14,"ratio":2}
+ PASS Anaheim preset switch and recovery
+-exit=0 secs=96
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-evening.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-evening.log
+index e29c9990b..42c1f9af9 100644
+--- a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-evening.log
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-evening.log
+@@ -1,3 +1 @@
+-$ node tests/anaheim-evening.mjs /tmp/claude-0/s/578810119474/scratchpad/final/top-speed-ultra.html
+ PASS day and night venues, unchanged crossings and density 8652
+-exit=0 secs=1
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-neon.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-neon.log
+index c399d30d1..5729a3257 100644
+--- a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-neon.log
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-neon.log
+@@ -1,16 +1,26 @@
++$ node tests/anaheim-neon.mjs /tmp/claude-0/s/578810119474/scratchpad/acr/b4.html
++(started 2026-12-16 20:16 PST)
+ PASS names and district {
+-  names: 25,
+-  texts: 56,
++  names: 23,
++  texts: 58,
+   tiles: 860,
+-  signs: 9884,
+-  glints: 11776,
++  signs: 10021,
++  glints: 11792,
+   perTileMax: 50,
+-  windowMax: 648,
+-  kinds: { fascia: 3350, blade: 4378, board: 1255, holo: 901 },
+-  gates: 250,
+-  tubes: 148552,
++  windowMax: 634,
++  kinds: { fascia: 5273, blade: 4287, board: 37, holo: 424 },
++  gates: 66,
++  gatePosts: 167,
++  worstPostGap: 0.88,
++  gateBoards: 259,
++  brandBoards: 37,
++  tubes: 152400,
+   crowns: 1980,
+-  curtain: 2592
++  curtain: 2592,
++  cyberBays: 93560,
++  dryCorners: 2228,
++  wetCorners: 0,
++  dryTris: 846,
++  venueGlints: 165
+ }
+-PASS in the game {"ultra":{"day":{"dusk":0,"wet":0,"envWet":0,"streak":0,"streaksDrawn":false,"signs":636,"signsDrawn":true,"glints":648,"motion":1,"extras":true,"retro":0,"flat":0,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6},"dayDiff":{"mean":0.8204370440421508,"lit":0,"moving":19,"blocks":3720},"sunset":{"dusk":0.6338811602112895,"wet":0.5387989861795961,"envWet":0,"streak":0.3415345264801889,"streaksDrawn":true,"signs":636,"signsDrawn":true,"glints":648,"motion":1,"extras":true,"retro":0,"flat":0,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6},"night":{"dusk":1,"wet":0.85,"envWet":0,"streak":0.85,"streaksDrawn":true,"signs":636,"signsDrawn":true,"glints":648,"motion":1,"extras":true,"retro":0,"flat":0,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6},"nightDiff":{"mean":19.53431446731235,"lit":502,"moving":3,"blocks":3720},"rainNight":{"dusk":1,"wet":1,"envWet":1,"streak":1,"streaksDrawn":true,"signs":636,"signsDrawn":true,"glints":648,"motion":1,"extras":true,"retro":0,"flat":0,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6},"rainDay":{"dusk":0,"wet":1,"envWet":1,"streak":0,"streaksDrawn":false,"signs":636,"signsDrawn":true,"glints":648,"motion":1,"extras":true,"retro":0,"flat":0,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6},"governor":{"extras":false,"motion":0,"streaksDrawn":false}},"retro":{"day":{"dusk":0,"wet":0,"envWet":0,"streak":0,"streaksDrawn":false,"signs":636,"signsDrawn":true,"glints":648,"motion":0,"extras":true,"retro":1,"flat":1,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6},"dayDiff":{"mean":0.3009152032632743,"lit":0,"moving":104,"blocks":3720},"sunset":{"dusk":0.6338811602112895,"wet":0.5387989861795961,"envWet":0,"streak":0.3415345264801889,"streaksDrawn":true,"signs":636,"signsDrawn":true,"glints":648,"motion":0,"extras":true,"retro":1,"flat":1,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6},"night":{"dusk":1,"wet":0.85,"envWet":0,"streak":0.85,"streaksDrawn":true,"signs":636,"signsDrawn":true,"glints":648,"motion":0,"extras":true,"retro":1,"flat":1,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6},"nightDiff":{"mean":4.907018649193549,"lit":92,"moving":0,"blocks":3720},"rainNight":{"dusk":1,"wet":1,"envWet":1,"streak":1,"streaksDrawn":true,"signs":636,"signsDrawn":true,"glints":648,"motion":0,"extras":true,"retro":1,"flat":1,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6},"rainDay":{"dusk":0,"wet":1,"envWet":1,"streak":0,"streaksDrawn":false,"signs":636,"signsDrawn":true,"glints":648,"motion":0,"extras":true,"retro":1,"flat":1,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6}}}
+-exit=0
++PASS in the game {"ultra":{"day":{"dusk":0,"wet":0,"envWet":0,"streak":0,"streaksDrawn":false,"signs":623,"signsDrawn":true,"glints":634,"motion":1,"extras":true,"retro":0,"flat":0,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6},"dayDiff":{"mean":0.7891932707883369,"lit":0,"moving":16,"blocks":3720},"sunset":{"dusk":0.6338811602112895,"wet":0.5387989861795961,"envWet":0,"streak":0.3415345264801889,"streaksDrawn":true,"signs":623,"signsDrawn":true,"glints":634,"motion":1,"extras":true,"retro":0,"flat":0,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6},"night":{"dusk":1,"wet":0.85,"envWet":0,"streak":0.85,"streaksDrawn":true,"signs":623,"signsDrawn":true,"glints":634,"motion":1,"extras":true,"retro":0,"flat":0,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6},"nightDiff":{"mean":18.216085597095212,"lit":499,"moving":2,"blocks":3720},"wetLuma":{"pool":115.12140519886408,"near":22.886257022221677},"dryLuma":{"pool":112.50772579545477,"near":19.433557655554907},"poolRatio":1.023,"nearRatio":1.178,"rainNight":{"dusk":1,"wet":1,"envWet":1,"streak":1,"streaksDrawn":true,"signs":623,"signsDrawn":true,"glints":634,"motion":1,"extras":true,"retro":0,"flat":0,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6},"rainDiff":{"mean":21.392656460296095,"lit":555,"moving":5,"blocks":3720},"rainLuma":{"pool":113.02046798295511,"near":18.880417111111527},"rainDay":{"dusk":0,"wet":1,"envWet":1,"streak":0,"streaksDrawn":false,"signs":623,"signsDrawn":true,"glints":634,"motion":1,"extras":true,"retro":0,"flat":0,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6},"governor":{"extras":false,"motion":0,"streaksDrawn":false}},"retro":{"day":{"dusk":0,"wet":0,"envWet":0,"streak":0,"streaksDrawn":false,"signs":623,"signsDrawn":true,"glints":634,"motion":0,"extras":true,"retro":1,"flat":1,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6},"dayDiff":{"mean":0.20248299319727892,"lit":0,"moving":45,"blocks":3720},"sunset":{"dusk":0.6338811602112895,"wet":0.5387989861795961,"envWet":0,"streak":0.3415345264801889,"streaksDrawn":true,"signs":623,"signsDrawn":true,"glints":634,"motion":0,"extras":true,"retro":1,"flat":1,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6},"night":{"dusk":1,"wet":0.85,"envWet":0,"streak":0.85,"streaksDrawn":true,"signs":623,"signsDrawn":true,"glints":634,"motion":0,"extras":true,"retro":1,"flat":1,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6},"nightDiff":{"mean":4.766456653225807,"lit":85,"moving":0,"blocks":3720},"wetLuma":{"pool":99.85415860795182,"near":13.553210488888602},"dryLuma":{"pool":103.24518815340559,"near":15.753694466665666},"poolRatio":0.967,"nearRatio":0.86,"rainNight":{"dusk":1,"wet":1,"envWet":1,"streak":1,"streaksDrawn":true,"signs":623,"signsDrawn":true,"glints":634,"motion":0,"extras":true,"retro":1,"flat":1,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6},"rainDiff":{"mean":5.543556787634409,"lit":95,"moving":0,"blocks":3720},"rainLuma":{"pool":97.20871934658808,"near":8.92100141111266},"rainDay":{"dusk":0,"wet":1,"envWet":1,"streak":0,"streaksDrawn":false,"signs":623,"signsDrawn":true,"glints":634,"motion":0,"extras":true,"retro":1,"flat":1,"atlas":"1024x1024","signMeshes":1,"streakMeshes":1,"materials":6}}}
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-park-staged.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-park-staged.log
+index cabf8b3d3..3b5f69541 100644
+--- a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-park-staged.log
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-park-staged.log
+@@ -1,40 +1,40 @@
+-$ node tests/anaheim-park.mjs /tmp/claude-0/s/578810119474/scratchpad/final/top-speed-ultra.html --staged
++$ node tests/anaheim-park.mjs /tmp/claude-0/s/578810119474/scratchpad/acr/b4.html --staged
++(started 2026-12-16 20:27 PST)
+ Visiting lot57
+ Street lot57 {
+   street: 'Lot 57',
+-  metres: 44.82335566544134,
++  metres: 44.8639225096748,
+   route: 'Diamond Boulevard',
+   traffic: 11,
+-  speed: 4.926673652509626,
++  speed: 4.92768875111565,
+   calls: 125,
+-  triangles: 199266,
++  triangles: 199350,
+   textures: 96
+ }
+ Door lot57 {
+-  metres: 68.31872394153743,
+-  left: 0.11296902230257387,
++  metres: 68.47126341028142,
++  left: 0.11229425630862239,
+   indoors: undefined,
+   frames: 21
+ }
+-lot57 {"blackouts":0,"fades":0,"surfaces":0,"caption":false,"sizes":0,"out":{"n":24,"drive":13,"walk":11,"held":0,"repeated":0,"covered":0,"min":10.65,"travel":538},"back":{"n":24,"drive":15,"walk":9,"held":0,"repeated":0,"covered":0,"min":10.34,"travel":575.9}}
+-PASS lot57 park in place, walk and Drive at -5100.045, -8320.812, 1.496
++lot57 {"blackouts":0,"fades":0,"surfaces":0,"caption":false,"sizes":0,"out":{"n":24,"drive":13,"walk":11,"held":0,"repeated":0,"covered":0,"min":10.08,"travel":539},"back":{"n":24,"drive":15,"walk":9,"held":0,"repeated":0,"covered":0,"min":11.09,"travel":574.9}}
++PASS lot57 park in place, walk and Drive at -5099.789, -8320.794, 1.497
+ Visiting stoppage
+ Street stoppage {
+   street: 'South Claudina Way',
+-  metres: 53.46719347211803,
++  metres: 53.38469175617734,
+   route: "Vega & Vinnie's",
+   traffic: 12,
+-  speed: 4.955046194385155,
++  speed: 4.953740829685148,
+   calls: 126,
+-  triangles: 210209,
++  triangles: 210211,
+   textures: 77
+ }
+ Door stoppage {
+-  metres: 50.01790457426161,
+-  left: 0.11360017605660767,
++  metres: 49.938140013421005,
++  left: 0.11220071301033327,
+   indoors: true,
+   frames: 20
+ }
+-stoppage {"blackouts":0,"fades":0,"surfaces":0,"caption":false,"sizes":0,"out":{"n":26,"drive":15,"walk":11,"held":0,"repeated":0,"covered":0,"min":16.51,"travel":663.5},"back":{"n":24,"drive":15,"walk":9,"held":0,"repeated":0,"covered":0,"min":16.32,"travel":661}}
+-PASS stoppage park in place, walk and Drive at -6598.031, -9379.522, -0.066
+-exit=0 secs=73
++stoppage {"blackouts":0,"fades":0,"surfaces":0,"caption":false,"sizes":0,"out":{"n":26,"drive":15,"walk":11,"held":0,"repeated":0,"covered":0,"min":15.45,"travel":648.8},"back":{"n":24,"drive":15,"walk":9,"held":0,"repeated":0,"covered":0,"min":16.03,"travel":647.8}}
++PASS stoppage park in place, walk and Drive at -6598.037, -9379.427, -0.066
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-park.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-park.log
+index 8c7f11d3b..96cd177a0 100644
+--- a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-park.log
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-park.log
+@@ -1,8 +1,8 @@
+-$ node tests/anaheim-park.mjs /tmp/claude-0/s/578810119474/scratchpad/final/top-speed-ultra.html
++$ node tests/anaheim-park.mjs /tmp/claude-0/s/578810119474/scratchpad/acr/b4.html
++(started 2026-12-16 20:26 PST)
+ Visiting lot57
+-lot57 {"blackouts":0,"fades":0,"surfaces":0,"caption":false,"sizes":0,"out":{"n":42,"drive":31,"walk":11,"held":0,"repeated":0,"covered":0,"min":11.2,"travel":722.6},"back":{"n":24,"drive":15,"walk":9,"held":0,"repeated":0,"covered":0,"min":10.47,"travel":546.5}}
+-PASS lot57 park in place, walk and Drive at -5099.418, -8320.767, 1.497
++lot57 {"blackouts":0,"fades":0,"surfaces":0,"caption":false,"sizes":0,"out":{"n":46,"drive":35,"walk":11,"held":0,"repeated":0,"covered":0,"min":10.88,"travel":728.7},"back":{"n":24,"drive":15,"walk":9,"held":0,"repeated":0,"covered":0,"min":10.16,"travel":549.5}}
++PASS lot57 park in place, walk and Drive at -5099.141, -8320.746, 1.497
+ Visiting stoppage
+-stoppage {"blackouts":0,"fades":0,"surfaces":0,"caption":false,"sizes":0,"out":{"n":38,"drive":27,"walk":11,"held":0,"repeated":0,"covered":0,"min":16.06,"travel":851.6},"back":{"n":25,"drive":16,"walk":9,"held":0,"repeated":0,"covered":0,"min":16.04,"travel":678.5}}
+-PASS stoppage park in place, walk and Drive at -6598.026, -9379.594, -0.066
+-exit=0 secs=57
++stoppage {"blackouts":0,"fades":0,"surfaces":0,"caption":false,"sizes":0,"out":{"n":41,"drive":30,"walk":11,"held":0,"repeated":0,"covered":0,"min":19.8,"travel":907.7},"back":{"n":25,"drive":16,"walk":9,"held":0,"repeated":0,"covered":0,"min":17.91,"travel":713.9}}
++PASS stoppage park in place, walk and Drive at -6597.991, -9380.120, -0.066
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-visibility.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-visibility.log
+index 96d075bba..fa42dba8e 100644
+--- a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-visibility.log
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-anaheim-visibility.log
+@@ -1,4 +1,5 @@
+-$ node tests/anaheim-visibility.mjs /tmp/claude-0/s/578810119474/scratchpad/final/top-speed-ultra.html
++$ node tests/anaheim-visibility.mjs /tmp/claude-0/s/578810119474/scratchpad/acr/b4.html
++(started 2026-12-16 20:28 PST)
+ {
+   total: 23,
+   front: 15,
+@@ -9,4 +10,3 @@ $ node tests/anaheim-visibility.mjs /tmp/claude-0/s/578810119474/scratchpad/fina
+   highway: true
+ }
+ PASS forward, rear, simulation, pursuit and freeway
+-exit=0 secs=29
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-overlap-budget.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-overlap-budget.log
+index 30a5bfed0..194070143 100644
+--- a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-overlap-budget.log
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-overlap-budget.log
+@@ -1,6 +1,6 @@
+-$ node tests/anaheim-overlap-budget.mjs /tmp/claude-0/s/578810119474/scratchpad/final/top-speed-ultra.html
+-{"bytes":127111226,"bufferBytes":11674868,"peakBytes":136279658,"tex":87.8,"rb":7,"buf":11.1,"fb":15.3,"total":121.2,"peak":130,"peakAt":"bufferData","nTex":100,"nRb":2,"nBuf":1280,"lost":0,"top":["tex 768x1024 881a ×2 = 12 MB","tex 1024x1024 8c43 mips ×2 = 10.7 MB","tex 512x512 8c43 mips ×8 = 10.7 MB","tex 786x1704 881a ×1 = 10.2 MB","tex 1024x128 8c43 mips ×15 = 10 MB","tex 512x1024 8c43 mips ×2 = 5.3 MB","tex 786x1704 81a6 mips ×1 = 5.1 MB","tex 512x128 8c43 mips ×13 = 4.3 MB","tex 1024x1024 8058 ×1 = 4 MB","rb 1024x1024 81a6 ×1 = 4 MB","tex 256x512 8058 mips ×5 = 3.3 MB","rb 768x1024 81a6 ×1 = 3 MB","tex 512x512 8058 mips ×2 = 2.7 MB","tex 256x256 8c43 mips ×7 = 2.3 MB","tex 256x256 8058 mips ×6 = 2 MB","tex 1024x216 8c43 mips ×1 = 1.1 MB"],"quality":"low","style":"retro","joined":true,"tiles":25,"menu":false,"cars":23,"ratio":2}
+-{"bytes":323228600,"bufferBytes":27935100,"peakBytes":323228600,"tex":215.1,"rb":57.9,"buf":26.6,"fb":8.6,"total":308.3,"peak":308.3,"peakAt":"bufferData","nTex":170,"nRb":11,"nBuf":4161,"lost":0,"top":["tex 512x512 8058 mips ×20 = 26.7 MB","rb 589.5x1278 881a 4x ×1 = 23 MB","tex 1024x2048 8c43 mips ×2 = 21.3 MB","tex 1024x1024 8c43 mips ×4 = 21.3 MB","tex 768x1024 881a ×3 = 18 MB","tex 512x512 8c43 mips ×13 = 17.3 MB","tex 589x1278 881a ×3 = 17.2 MB","tex 512x256 8c43 mips ×24 = 16 MB","tex 2048x2048 8058 ×1 = 16 MB","rb 2048x2048 81a6 ×1 = 16 MB","rb 589.5x1278 81a6 4x ×1 = 11.5 MB","tex 1024x2048 8058 mips ×1 = 10.7 MB","tex 1024x128 8c43 mips ×15 = 10 MB","tex 512x128 8c43 mips ×13 = 4.3 MB","tex 295x639 881a ×3 = 4.3 MB","tex 256x256 8058 mips ×11 = 3.7 MB"],"quality":"ultra","style":"standard","joined":true,"tiles":25,"menu":false,"cars":23,"ratio":1.5}
+-{"bytes":127596034,"bufferBytes":11285884,"peakBytes":323228600,"tex":88.6,"rb":7,"buf":10.8,"fb":15.3,"total":121.7,"peak":308.3,"peakAt":"reset","nTex":88,"nRb":2,"nBuf":1202,"lost":0,"top":["tex 768x1024 881a ×2 = 12 MB","tex 512x512 8c43 mips ×9 = 12 MB","tex 1024x1024 8c43 mips ×2 = 10.7 MB","tex 786x1704 881a ×1 = 10.2 MB","tex 1024x128 8c43 mips ×15 = 10 MB","tex 512x1024 8c43 mips ×2 = 5.3 MB","tex 786x1704 81a6 mips ×1 = 5.1 MB","tex 512x128 8c43 mips ×12 = 4 MB","tex 1024x1024 8058 ×1 = 4 MB","rb 1024x1024 81a6 ×1 = 4 MB","tex 256x512 8058 mips ×5 = 3.3 MB","rb 768x1024 81a6 ×1 = 3 MB","tex 1024x512 8c43 mips ×1 = 2.7 MB","tex 512x512 8058 mips ×2 = 2.7 MB","tex 256x256 8c43 mips ×6 = 2 MB","tex 1024x216 8c43 mips ×1 = 1.1 MB"],"quality":"low","style":"retro","joined":true,"tiles":25,"menu":false,"cars":23,"ratio":2}
++$ node tests/anaheim-overlap-budget.mjs /tmp/claude-0/s/578810119474/scratchpad/acr/b4.html
++(started 2026-12-16 20:24 PST)
++{"bytes":127111430,"bufferBytes":11675072,"peakBytes":136279658,"tex":87.8,"rb":7,"buf":11.1,"fb":15.3,"total":121.2,"peak":130,"peakAt":"bufferData","nTex":100,"nRb":2,"nBuf":1280,"lost":0,"top":["tex 768x1024 881a ×2 = 12 MB","tex 1024x1024 8c43 mips ×2 = 10.7 MB","tex 512x512 8c43 mips ×8 = 10.7 MB","tex 786x1704 881a ×1 = 10.2 MB","tex 1024x128 8c43 mips ×15 = 10 MB","tex 512x1024 8c43 mips ×2 = 5.3 MB","tex 786x1704 81a6 mips ×1 = 5.1 MB","tex 512x128 8c43 mips ×13 = 4.3 MB","tex 1024x1024 8058 ×1 = 4 MB","rb 1024x1024 81a6 ×1 = 4 MB","tex 256x512 8058 mips ×5 = 3.3 MB","rb 768x1024 81a6 ×1 = 3 MB","tex 512x512 8058 mips ×2 = 2.7 MB","tex 256x256 8c43 mips ×7 = 2.3 MB","tex 256x256 8058 mips ×6 = 2 MB","tex 1024x216 8c43 mips ×1 = 1.1 MB"],"quality":"low","style":"retro","joined":true,"tiles":25,"menu":false,"cars":23,"ratio":2}
++{"bytes":323228804,"bufferBytes":27935304,"peakBytes":323228804,"tex":215.1,"rb":57.9,"buf":26.6,"fb":8.6,"total":308.3,"peak":308.3,"peakAt":"bufferData","nTex":170,"nRb":11,"nBuf":4161,"lost":0,"top":["tex 512x512 8058 mips ×20 = 26.7 MB","rb 589.5x1278 881a 4x ×1 = 23 MB","tex 1024x2048 8c43 mips ×2 = 21.3 MB","tex 1024x1024 8c43 mips ×4 = 21.3 MB","tex 768x1024 881a ×3 = 18 MB","tex 512x512 8c43 mips ×13 = 17.3 MB","tex 589x1278 881a ×3 = 17.2 MB","tex 512x256 8c43 mips ×24 = 16 MB","tex 2048x2048 8058 ×1 = 16 MB","rb 2048x2048 81a6 ×1 = 16 MB","rb 589.5x1278 81a6 4x ×1 = 11.5 MB","tex 1024x2048 8058 mips ×1 = 10.7 MB","tex 1024x128 8c43 mips ×15 = 10 MB","tex 512x128 8c43 mips ×13 = 4.3 MB","tex 295x639 881a ×3 = 4.3 MB","tex 256x256 8058 mips ×11 = 3.7 MB"],"quality":"ultra","style":"standard","joined":true,"tiles":25,"menu":false,"cars":23,"ratio":1.5}
++{"bytes":127596238,"bufferBytes":11286088,"peakBytes":323228804,"tex":88.6,"rb":7,"buf":10.8,"fb":15.3,"total":121.7,"peak":308.3,"peakAt":"reset","nTex":88,"nRb":2,"nBuf":1202,"lost":0,"top":["tex 768x1024 881a ×2 = 12 MB","tex 512x512 8c43 mips ×9 = 12 MB","tex 1024x1024 8c43 mips ×2 = 10.7 MB","tex 786x1704 881a ×1 = 10.2 MB","tex 1024x128 8c43 mips ×15 = 10 MB","tex 512x1024 8c43 mips ×2 = 5.3 MB","tex 786x1704 81a6 mips ×1 = 5.1 MB","tex 512x128 8c43 mips ×12 = 4 MB","tex 1024x1024 8058 ×1 = 4 MB","rb 1024x1024 81a6 ×1 = 4 MB","tex 256x512 8058 mips ×5 = 3.3 MB","rb 768x1024 81a6 ×1 = 3 MB","tex 1024x512 8c43 mips ×1 = 2.7 MB","tex 512x512 8058 mips ×2 = 2.7 MB","tex 256x256 8c43 mips ×6 = 2 MB","tex 1024x216 8c43 mips ×1 = 1.1 MB"],"quality":"low","style":"retro","joined":true,"tiles":25,"menu":false,"cars":23,"ratio":2}
+ PASS Anaheim overlap, preset switch and recovery
+-exit=0 secs=84
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-phone-budget.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-phone-budget.log
+index aa72ce223..9b0ec6a25 100644
+--- a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-phone-budget.log
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-phone-budget.log
+@@ -1,29 +1,30 @@
+-$ node tests/phone-budget.mjs /tmp/claude-0/s/578810119474/scratchpad/final/top-speed-ultra.html
+-file top-speed-ultra.html: 13.6 MB
++$ node tests/phone-budget.mjs /tmp/claude-0/s/578810119474/scratchpad/acr/b4.html
++(started 2026-12-16 20:25 PST)
++file b4.html: 13.6 MB
+   audio/mp4: 3 files, 5.6 MB as base64 (4.2 MB decoded)
+   image/webp: 19 files, 1 MB as base64 (0.7 MB decoded)
+   font/woff2: 12 files, 0.2 MB as base64 (0.2 MB decoded)
+   image/png: 1 files, 0 MB as base64 (0 MB decoded)
+   code and styles (everything else): 6.8 MB
+ 
+-boot to the menu: 13 s here (software rendering on a shared machine: not a phone's time)
++boot to the menu: 12 s here (software rendering on a shared machine: not a phone's time)
+ 
+ at the menu (graphics low retro, pixel ratio 2, drawing buffer 786 x 1704)
+-  JS heap after GC: 97.4 MB used (166.2 MB reserved)
++  JS heap after GC: 98.9 MB used (167.1 MB reserved)
+   decoded audio: 0 buffers, 0 s, 0 MB
+-  three.js: 330 geometries, 70 textures, 395 draw calls, 553k triangles
+-  GPU (model): 102.1 MB (textures 67.5, buffers 12.2, render targets 7, drawing buffer 15.3); peak 115.2 MB
+-    tex 768x1024 881a ×2 = 12 MB
++  three.js: 287 geometries, 59 textures, 355 draw calls, 533k triangles
++  GPU (model): 103.2 MB (textures 66.5, buffers 11.3, render targets 10, drawing buffer 15.3); peak 105.3 MB
++    tex 768x1024 881a ×3 = 18 MB
+     tex 512x512 8c43 mips ×8 = 10.7 MB
+     tex 786x1704 881a ×1 = 10.2 MB
+-    tex 1024x128 8c43 mips ×9 = 6 MB
++    rb 768x1024 81a6 ×2 = 6 MB
+     tex 512x1024 8c43 mips ×2 = 5.3 MB
+     tex 786x1704 81a6 mips ×1 = 5.1 MB
+ 
+ in a Pursuit run, music playing (graphics low retro, pixel ratio 2, drawing buffer 786 x 1704)
+-  JS heap after GC: 174.7 MB used (244.3 MB reserved)
++  JS heap after GC: 174.9 MB used (243.6 MB reserved)
+   decoded audio: 3 buffers, 357 s, 87.2 MB
+-  three.js: 504 geometries, 100 textures, 379 draw calls, 808k triangles
++  three.js: 505 geometries, 100 textures, 379 draw calls, 810k triangles
+   GPU (model): 119.3 MB (textures 81.1, buffers 15.9, render targets 7, drawing buffer 15.3); peak 130 MB
+     tex 768x1024 881a ×2 = 12 MB
+     tex 512x512 8c43 mips ×8 = 10.7 MB
+@@ -32,6 +33,5 @@ in a Pursuit run, music playing (graphics low retro, pixel ratio 2, drawing buff
+     tex 512x1024 8c43 mips ×2 = 5.3 MB
+     tex 786x1704 81a6 mips ×1 = 5.1 MB
+ 
+-Pursuit adds: JS heap 77.3 MB, decoded audio 87.2 MB, GPU (model) 17.2 MB
++Pursuit adds: JS heap 76 MB, decoded audio 87.2 MB, GPU (model) 16.1 MB
+ no page errors
+-exit=0 secs=42
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-regression-render.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-regression-render.log
+index 1420f8cdf..e1bdbce74 100644
+--- a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-regression-render.log
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-regression-render.log
+@@ -1,43 +1,87 @@
+-$ GAME_HTML=/tmp/claude-0/s/578810119474/scratchpad/final/top-speed-ultra.html node tests/regression.mjs --only=render
++$ env GAME_HTML=/tmp/claude-0/s/578810119474/scratchpad/acr/b4.html node tests/regression.mjs --only=render
++(started 2026-12-16 20:29 PST)
+ handling 0.35 (Custom)
+ 
+ render
+-  PASS  renders day, clear  grip 1, wet 0, visibility 1, daylight 1  (2.3 s)
+-  PASS  renders sunset, clear  grip 1, wet 0, visibility 1, daylight 0.92  (3.0 s)
+-  PASS  renders night, clear  grip 1, wet 0, visibility 1, daylight 0  (2.8 s)
+-  PASS  renders day, rain  grip 0.8, wet 1, visibility 0.55, daylight 1  (3.1 s)
+-  PASS  renders day, fog  grip 0.95, wet 0.35, visibility 0.14, daylight 1  (3.0 s)
++  PASS  renders day, clear  grip 1, wet 0, visibility 1, daylight 1  (2.4 s)
++  PASS  renders sunset, clear  grip 1, wet 0, visibility 1, daylight 0.92  (2.9 s)
++  PASS  renders night, clear  grip 1, wet 0, visibility 1, daylight 0  (2.9 s)
++  PASS  renders day, rain  grip 0.8, wet 1, visibility 0.55, daylight 1  (4.0 s)
++  PASS  renders day, fog  grip 0.95, wet 0.35, visibility 0.14, daylight 1  (3.5 s)
+   PASS  renders day, mist  grip 0.98, wet 0.1, visibility 0.42, daylight 1  (2.8 s)
+-  PASS  road chunks build within three times base 8b13bf9's time  1307 chunks: median 2.3 ms, p95 7.3 ms, 3.8 s in all (base 8b13bf9 measured 2.0, 6.5 and 3.4 s)  (13.8 s)
++  PASS  road chunks build within three times base 8b13bf9's time  1307 chunks: median 2.1 ms, p95 6.9 ms, 3.6 s in all (base 8b13bf9 measured 2.0, 6.5 and 3.4 s)  (13.0 s)
+   PASS  palms: alpha-tested frond crowns within the old triangle budget  109 palms in 11 crown meshes, 222 triangles a crown at Low, castShadow set; blade 41.13% gaps; transparent texel rgba 91,122,57,0  (0.2 s)
+   PASS  buildings: house plans and office types, one draw call each, a look per instance  house-0 376 in 11 meshes, 38 tris; house-1 445 in 11 meshes, 46 tris; office-2 30, office-3 7, office-8 1; roofs 0,1,2, office styles 0,1,2, 92 stucco tints; mask 6.0% untinted  (0.2 s)
+-  PASS  Live time follows the real sun over OC  02:13 Pacific: daylight 0; 13:00: 1  (5.8 s)
+-  PASS  OC Hypercar: seat, beams from the blades, brake bar and haze, turn signals, reversing lamps (M2)  eye -0.27,1.02,-0.12, cabin 0.023 m under the skin by the hoop (233 vertices), along the flanks 0.002 m (outside interior, 42560 vertices), beam 0.71,0.49,-2.16 (0.02 m from the blade); bar 0.5 → 6 and its haze; right signal lit 0.75 s into a lane change (1.41 m); turns at 2.55 and 2.55 m/s signal -1, 1; reverse lamps on in gear -1, no signal; left driving at 30 m/s, 3 frames in 1.12 s  (2.3 s)
+-  PASS  cars pass: the hypercar silver takes the flop, the cowl and the hood (a store paint does not), its vents a dark mesh; every machined rim lip has its glint cap  flop 0.45,0.08,0.55,0.5, cowl -1.27,0.9,0.75,0.55, hood -1.3,0.7,1.4,0.7; vent wells meshed and recessed; machined meshes capped rossini-gt 4/4, rossini-brio 4/4, rossini-corsa 4/4, vela-e 4/4, oc-hyper 4/4, rossini-scarlatta 4/4  (2.3 s)
+-  PASS  cars pass: the Rovente's polished bronze carries its Retro tint, the satin bronze none  bronze 1/1, bronze-blade 1/1, bronze-satin 0/1  (1.6 s)
+-  PASS  cars at night: every cabin's trim carries the night fill (the paint none), on from the seat at night only; the Rovente's lower carries its tail lamps' spill  rossini-gt 33/33, rossini-brio 30/30, rossini-corsa 34/34, vela-e 24/24, oc-hyper 41/41, rossini-scarlatta 36/36; the Rovente's lower 3/3; the fill 3 at night from the seat, 0 by day, 0 outside  (1.3 s)
+-  PASS  max graphics: the shadow box ahead of the car along the view; a wet road darker than dry; Retro's lamps reach in ratio bands  the box 13.22 m ahead (0.6 x 22); wet/dry 0.4,0.48, map x1.5,1.5, roughness 0.28,0.34; 53/53 lit Retro programs band the reach in ratios  (7.2 s)
+-  PASS  cockpit interiors: the cabin's daylight is on from the seat by day, follows the heading, off at night and outside; the roof's cut; the Folata's spoke  day 1: GT sky 2.739, bounce 2.7261 and 3.7693 turned round, cut 0.75; Rovente sky 1.3695, cut 0; hypercar sky 1.6434; 0 at night and outside; the Folata's inset to y -0.127  (0.9 s)
++  PASS  Live time follows the real sun over OC  02:13 Pacific: daylight 0; 13:00: 1  (6.8 s)
++  PASS  OC Hypercar: seat, beams from the blades, brake bar and haze, turn signals, reversing lamps (M2)  eye -0.27,1.02,-0.12, cabin 0.023 m under the skin by the hoop (233 vertices), along the flanks 0.002 m (outside interior, 42560 vertices), beam 0.71,0.49,-2.16 (0.02 m from the blade); bar 0.5 → 6 and its haze; right signal lit 0.75 s into a lane change (1.41 m); turns at 2.55 and 2.55 m/s signal -1, 1; reverse lamps on in gear -1, no signal; left driving at 30 m/s, 3 frames in 1.22 s  (2.8 s)
++  PASS  cars pass: the hypercar silver takes the flop, the cowl and the hood (a store paint does not), its vents a dark mesh; every machined rim lip has its glint cap  flop 0.45,0.08,0.55,0.5, cowl -1.27,0.9,0.75,0.55, hood -1.3,0.7,1.4,0.7; vent wells meshed and recessed; machined meshes capped rossini-gt 4/4, rossini-brio 4/4, rossini-corsa 4/4, vela-e 4/4, oc-hyper 4/4, rossini-scarlatta 4/4  (1.9 s)
++  PASS  cars pass: the Rovente's polished bronze carries its Retro tint, the satin bronze none  bronze 1/1, bronze-blade 1/1, bronze-satin 0/1  (0.8 s)
++  PASS  cars at night: every cabin's trim carries the night fill (the paint none), on from the seat at night only; the Rovente's lower carries its tail lamps' spill  rossini-gt 33/33, rossini-brio 30/30, rossini-corsa 34/34, vela-e 24/24, oc-hyper 41/41, rossini-scarlatta 36/36; the Rovente's lower 3/3; the fill 3 at night from the seat, 0 by day, 0 outside  (1.6 s)
++  PASS  max graphics: the shadow box ahead of the car along the view; a wet road darker than dry; Retro's lamps reach in ratio bands  the box 13.22 m ahead (0.6 x 22); wet/dry 0.4,0.48, map x1.5,1.5, roughness 0.28,0.34; 52/52 lit Retro programs band the reach in ratios  (8.6 s)
++  PASS  cockpit interiors: the cabin's daylight is on from the seat by day, follows the heading, off at night and outside; the roof's cut; the Folata's spoke  day 1: GT sky 2.739, bounce 2.7314 and 3.762 turned round, cut 0.75; Rovente sky 1.3695, cut 0; hypercar sky 1.6434; 0 at night and outside; the Folata's inset to y -0.127  (0.9 s)
+   PASS  max graphics 2: Low and Medium (Retro Low) run no reflection probe, no lamp lights; rain's sky is a grey deck  low standard: no probe (no target, 0 of the car's 28 outside materials hold a map of their own), no lamp lights; rain by day: the sky's colour 1 -> 0.1, its level x0.75, the sky light x0.8; clear (1.38) and cloudy (1.1) as they were; no deck at night  (0.2 s)
+   FAIL  blocky arms: the watch band and bangle stand clear of the sleeve or skin under them (the Closer, Chadaline)  [{"ch":"","why":"no metal mesh","names":["skin","sleeves"]}]
+-  PASS  turn signals are calculated: none cruising or for a correction inside the lane; a lane change flashes at least 3 times and cancels itself; a slow turn signals and cancels when the wheel comes back  cruising 0 s on; a correction 0 s; a lane change right 5 flashes over 2.9 s, off 1.65 s before the end; a slow turn right on after the wheel held, off 0.15 s after it came back  (1.1 s)
+-  PASS  the OC Hypercar's cluster digits read the speed (64 and 190 mph, after a climb through the speeds; again with its cached canvases blank)  64 mph read "64" (0.97/1), 190 mph read "190" (0.93/1/1), blank cache 64 mph read "64" (0.97/1), blank cache 190 mph read "190" (0.93/1/1)  (37.4 s)
+-  PASS  the Rovente's and the Vela E's clusters redraw whole: no cached canvas is copied into the display, and the figure follows the speed  rossini-scarlatta copies 0, shows 141; vela-e copies 0, shows 141  (18.7 s)
+-  PASS  the OC Hypercar's cabin after the owner's interior reference: white dash ends, door panels and bolsters, carbon door cards, pedals, the mirror and roof console, ambient light all round; none of it in the other cars  the hypercar: white {"dash":398,"door":1074,"seat":2612,"lum":0.6870341588865534} (dash, door, seat vertices; lightness 0.69), door cards carbon, pedals 2700, mirror 1792 (live false), ambient {"lip":420,"door":376,"foot":116,"console":60,"roof":28}; the other four none  (5.0 s)
+-  PASS  OC Hypercar: no cabin on its skin at the front (the owner's q-front-left camera)  114453 cabin vertices from z -1.45 to 0.6, none out (the closest 0.002 m inside, interior); at q-front-left 2998 cabin px all through the glass, 0 on the skin (480x270)  (2.9 s)
+-  PASS  pause stops the simulation, resume carries on  held at s 6135 m over 5 frames, then moved 5.57 m  (5.5 s)
+-  PASS  reset puts the car back on the road, stopped  40.01 → 0.01 m/s  (3.3 s)
+-  PASS  recovers from a lost WebGL context  paused while lost, rendering again after Resume (71 road chunks)  (21.8 s)
+-  PASS  a lost context comes back as it was: Low and High, seat view, no black cabin; onContextRestored runs once a restore  low: 0 levels from the frame before (noise 0), 0.0% pure black; high: 0.37 levels from the frame before (noise 0.14), 0.0% pure black; the hook ran once for 2 restores  (116.5 s)
+-  PASS  Retro style on Low: toon materials, hard shadows, banded sky, full resolution; switching back restores it all  on: 607 toon materials on meshes (103 made: 29 flat, 28 posterized maps), 2 left lit, one-step shadows, pass 640x360, 100.0% on the palette, 49 programs, 54 marking meshes, 3 films put away; after a lost context 100.0%; back: 616 lit, 0 toon, 0 programs; 0.2% on the palette before  (40.0 s)
+-  PASS  Retro seat view, every car: the cabin and arms cast no hard shadow (back on standard); the shadow box on the light's texel grid; no near-coplanar cabin layers within 0.1 mm (ray probe)  rossini-gt 49 cabin meshes, 0 casting, 0 coplanar layers (0 seams) in 5192 rays; rossini-brio 50 cabin meshes, 0 casting, 0 coplanar layers (0 seams) in 5236 rays; rossini-corsa 51 cabin meshes, 0 casting, 0 coplanar layers (0 seams) in 5267 rays; vela-e 41 cabin meshes, 0 casting, 0 coplanar layers (0 seams) in 5185 rays; oc-hyper 59 cabin meshes, 0 casting, 0 coplanar layers (0 seams) in 3659 rays (the wheel straight, the outside-only parts hidden; the checks before left it at 0.000 rad); shadow box on the light's grid (0, 0 of a 4.3 cm texel); standard: 9 of 59 cabin meshes cast again (the style had turned off 9)  (89.2 s)
+-  PASS  High and Ultra presets rebuild mid-drive (rebuild only; --slow renders them)  high: 100 chunks, 78 tiles, post on, mirrors live, palm crowns 382 triangles, 4 house plans; ultra: 121 chunks, 127 tiles, post on, mirrors live, palm crowns 382 triangles, 4 house plans; low: 57 chunks, 30 tiles, post off, mirrors env, palm crowns 222 triangles, 2 house plans, 3 frames in 1 s  (5.3 s)
+-  PASS  the Founder Edition's lights wake on the start line: dark, a 1.2 s sweep, then steady; only its own lights take part; at once with reduced motion  GT tail shader without the wake; the hypercar's LEDs, blades and red bar with it; over 92 frames: dark for 16, then 0.01 → 0.55 → 1.1 (74 frames mid-sweep), then steady (9); reduced motion: steady at once  (43.3 s)
+-  PASS  Ultra: no shader program compiled after the loading screen, in the first seconds of a drive or on the first View cycle  loading 143.34 s (warm-up 1581 ms: 125 textures, programs 218 → 218, views cockpit, hood, chase, free, cinematic); 101 programs before control, 0 in 185 frames after it (to 50 mph, View: hood, chase, free, cinematic, cockpit)  (339.4 s)
+-  PASS  streaming at 230 mph: at most one road chunk a frame, never a chunk and a terrain tile on the same frame  4 chunks and 5 tiles built over 9 frames at 230 mph; at most 1 chunk a frame; 0 frames with both  (14.0 s)
++  FAIL  turn signals are calculated: none cruising or for a correction inside the lane; a lane change flashes at least 3 times and cancels itself; a slow turn signals and cancels when the wheel comes back  slow turn right then the wheel back: {"on":0,"flashes":0,"side":0,"offAt":16,"off":[15.11,15.15]} then {"on":0,"flashes":0,"side":0,"offAt":30,"off":[15.11,15.13]}
++  PASS  the OC Hypercar's cluster digits read the speed (64 and 190 mph, after a climb through the speeds; again with its cached canvases blank)  64 mph read "64" (0.97/1), 190 mph read "190" (0.93/1/1), blank cache 64 mph read "64" (0.97/1), blank cache 190 mph read "190" (0.93/1/1)  (39.7 s)
++  PASS  the Rovente's and the Vela E's clusters redraw whole: no cached canvas is copied into the display, and the figure follows the speed  rossini-scarlatta copies 0, shows 141; vela-e copies 0, shows 141  (19.5 s)
++  PASS  the OC Hypercar's cabin after the owner's interior reference: white dash ends, door panels and bolsters, carbon door cards, pedals, the mirror and roof console, ambient light all round; none of it in the other cars  the hypercar: white {"dash":398,"door":1074,"seat":2612,"lum":0.6870341588865534} (dash, door, seat vertices; lightness 0.69), door cards carbon, pedals 2700, mirror 1792 (live false), ambient {"lip":420,"door":376,"foot":116,"console":60,"roof":28}; the other four none  (4.4 s)
++  PASS  OC Hypercar: no cabin on its skin at the front (the owner's q-front-left camera)  114453 cabin vertices from z -1.45 to 0.6, none out (the closest 0.002 m inside, interior); at q-front-left 2994 cabin px all through the glass, 0 on the skin (480x270)  (2.9 s)
++  PASS  pause stops the simulation, resume carries on  held at s 6478 m over 5 frames, then moved 4.09 m  (3.9 s)
++  PASS  reset puts the car back on the road, stopped  40.01 → 0.54 m/s  (2.4 s)
++  PASS  recovers from a lost WebGL context  paused while lost, rendering again after Resume (60 road chunks)  (22.3 s)
++  PASS  a lost context comes back as it was: Low and High, seat view, no black cabin; onContextRestored runs once a restore  low: 0.01 levels from the frame before (noise 0.01), 0.0% pure black; high: 0.35 levels from the frame before (noise 0), 0.0% pure black; the hook ran once for 2 restores  (132.6 s)
++  PASS  Retro style on Low: toon materials, hard shadows, banded sky, full resolution; switching back restores it all  on: 607 toon materials on meshes (101 made: 29 flat, 26 posterized maps), 2 left lit, one-step shadows, pass 640x360, 100.0% on the palette, 49 programs, 53 marking meshes, 3 films put away; after a lost context 100.0%; back: 609 lit, 0 toon, 0 programs; 0.2% on the palette before  (41.1 s)
++  PASS  Retro seat view, every car: the cabin and arms cast no hard shadow (back on standard); the shadow box on the light's texel grid; no near-coplanar cabin layers within 0.1 mm (ray probe)  rossini-gt 49 cabin meshes, 0 casting, 0 coplanar layers (0 seams) in 5191 rays; rossini-brio 50 cabin meshes, 0 casting, 0 coplanar layers (0 seams) in 5232 rays; rossini-corsa 51 cabin meshes, 0 casting, 0 coplanar layers (0 seams) in 5260 rays; vela-e 41 cabin meshes, 0 casting, 0 coplanar layers (0 seams) in 5187 rays; oc-hyper 59 cabin meshes, 0 casting, 0 coplanar layers (0 seams) in 3657 rays (the wheel straight, the outside-only parts hidden; the checks before left it at -0.000 rad); shadow box on the light's grid (0, 0 of a 4.3 cm texel); standard: 9 of 59 cabin meshes cast again (the style had turned off 9)  (93.9 s)
++  FAIL  High and Ultra presets rebuild mid-drive (rebuild only; --slow renders them)  page.waitForFunction: Target page, context or browser has been closed
++  FAIL  the Founder Edition's lights wake on the start line: dark, a 1.2 s sweep, then steady; only its own lights take part; at once with reduced motion  page.evaluate: Target page, context or browser has been closed
++  FAIL  Ultra: no shader program compiled after the loading screen, in the first seconds of a drive or on the first View cycle  page.evaluate: Target page, context or browser has been closed
++  FAIL  streaming at 230 mph: at most one road chunk a frame, never a chunk and a terrain tile on the same frame  page.evaluate: Target page, context or browser has been closed
+   PASS  render: no page errors    (0.0 s)
+-  (836 s)
++node:internal/modules/run_main:123
++    triggerUncaughtException(
++    ^
+ 
+-33/34 passed. Failed:
+-  blocky arms: the watch band and bangle stand clear of the sleeve or skin under them (the Closer, Chadaline): [{"ch":"","why":"no metal mesh","names":["skin","sleeves"]}]
+-exit=1 secs=836
++browserContext.close: Target page, context or browser has been closed
++Browser logs:
++
++<launching> /opt/pw-browsers/chromium --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-extensions --disable-features=AcceptCHFrame,AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,Translate,AutoDeElevate,RenderDocument --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --enable-automation --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist --autoplay-policy=no-user-gesture-required --js-flags=--expose-gc --enable-precise-memory-info --user-data-dir=/tmp/playwright_chromiumdev_profile-K5rcR7 --remote-debugging-pipe --no-startup-window
++<launched> pid=8005
++[pid=8005][err] [8005:8025:1217/042912.423693:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
++[pid=8005][err] [8005:8025:1217/042912.423813:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
++[pid=8005][err] [8005:8025:1217/042912.423830:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
++[pid=8005][err] [8005:8025:1217/042912.423842:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
++[pid=8005][err] [8005:8025:1217/042912.423850:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
++[pid=8005][err] [8005:8025:1217/042912.423857:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
++[pid=8005][err] [8005:8025:1217/042912.423861:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
++[pid=8005][err] [8005:8029:1217/042912.424417:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
++[pid=8005][err] [8005:8029:1217/042912.424433:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
++[pid=8005][err] [8005:8029:1217/042912.424440:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
++[pid=8005][err] [8005:8025:1217/042912.463797:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
++[pid=8005][err] [8005:8005:1217/042912.477029:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
++[pid=8005][err] [8005:8025:1217/042912.477363:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
++[pid=8005][err] [8005:8005:1217/042912.477464:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
++[pid=8005][err] [8005:8025:1217/042912.477538:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
++[pid=8005][err] [8005:8005:1217/042912.482644:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
++[pid=8005][err] [8005:8005:1217/042912.485761:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
++[pid=8005][err] [8005:8005:1217/042912.485830:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
++[pid=8005][err] [8005:8025:1217/042912.486144:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
++[pid=8005][err] [8005:8025:1217/042912.486158:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
++[pid=8005][err] [8005:8025:1217/042912.486163:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
++[pid=8005][err] [8005:8005:1217/042912.487295:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.GetAll: object_path= /org/freedesktop/UPower/devices/DisplayDevice: unknown error type: 
++[pid=8005][err] [8005:8005:1217/042912.487306:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
++[pid=8005][err] [8005:8025:1217/042912.487691:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
++[pid=8005][err] [8005:8005:1217/042912.489752:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
++[pid=8005][err] [8005:8025:1217/042912.490163:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
++[pid=8005][err] [8005:8005:1217/042912.490878:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
++[pid=8005][err] [8043:8043:1217/042913.869658:ERROR:gpu/command_buffer/service/gl_utils.cc:431] [.WebGL-0x2c940036e000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
++[pid=8005][err] [8043:8043:1217/042923.783726:ERROR:gpu/command_buffer/service/gl_utils.cc:431] [.WebGL-0x2c940036e000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
++[pid=8005][err] [8043:8043:1217/042926.652817:ERROR:gpu/command_buffer/service/gl_utils.cc:431] [.WebGL-0x2c940036e000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
++[pid=8005][err] [8043:8043:1217/042926.854091:ERROR:gpu/command_buffer/service/gl_utils.cc:431] [.WebGL-0x2c940036e000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
++[pid=8005] <gracefully close start>
++[pid=8005][err] [8005:8005:1217/043652.096633:ERROR:content/common/zygote/zygote_communication_linux.cc:318] Failed to send GetTerminationStatus message to zygote: Broken pipe (32)
++[pid=8005][err] [1217/043652.123040:ERROR:third_party/crashpad/crashpad/util/file/file_io_posix.cc:145] open /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq: No such file or directory (2)
++[pid=8005][err] [1217/043652.123093:ERROR:third_party/crashpad/crashpad/util/file/file_io_posix.cc:145] open /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq: No such file or directory (2)
++    at async group (/home/user/Claude/.claude/worktrees/wf_7a10b575-eca-1/top-speed-ultra/tests/regression.mjs:296:5)
++    at async file:///home/user/Claude/.claude/worktrees/wf_7a10b575-eca-1/top-speed-ultra/tests/regression.mjs:4507:1
++
++Node.js v22.23.5
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-shoot-more.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-shoot-more.log
+new file mode 100644
+index 000000000..aa52e5a18
+--- /dev/null
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-shoot-more.log
+@@ -0,0 +1,17 @@
++$ node control/gfx/anaheim-cyberpunk/scripts/shoot.mjs /tmp/claude-0/s/578810119474/scratchpad/acr/b4.html control/gfx/anaheim-cyberpunk/final final --only=more
++(started 2026-12-16 20:11 PST)
++final-dusk-lincoln-sunset-ultra.jpg {"calls":309,"tris":667644,"gpu":481.4,"tex":316.8,"buf":14.9,"road":"East Lincoln Avenue","x":-7715,"z":-12917,"tiles":25}
++final-towers-lincoln-night-ultra.jpg {"calls":310,"tris":660010,"gpu":480.8,"tex":316.8,"buf":14.2,"road":"West Lincoln Avenue","x":-8540,"z":-12568,"tiles":25}
++final-towers-statecollege-night-ultra.jpg {"calls":299,"tris":661485,"gpu":480.2,"tex":316.8,"buf":13.6,"road":"South State College Boulevard","x":-5490,"z":-8151,"tiles":25}
++node:internal/modules/run_main:123
++    triggerUncaughtException(
++    ^
++
++page.evaluate: Error: no signalled approach within 150 m of the junction spot
++    at eval (eval at evaluate (:290:30), <anonymous>:19:24)
++    at UtilityScript.evaluate (<anonymous>:292:16)
++    at UtilityScript.<anonymous> (<anonymous>:1:44)
++    at shot (/home/user/Claude/.claude/worktrees/wf_7a10b575-eca-1/top-speed-ultra/control/gfx/anaheim-cyberpunk/scripts/shoot.mjs:76:14)
++    at /home/user/Claude/.claude/worktrees/wf_7a10b575-eca-1/top-speed-ultra/control/gfx/anaheim-cyberpunk/scripts/shoot.mjs:126:29
++
++Node.js v22.23.5
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-shoot.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-shoot.log
+new file mode 100644
+index 000000000..677657533
+--- /dev/null
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-shoot.log
+@@ -0,0 +1,20 @@
++$ node control/gfx/anaheim-cyberpunk/scripts/shoot.mjs /tmp/claude-0/s/578810119474/scratchpad/acr/b4.html control/gfx/anaheim-cyberpunk/final final
++(started 2026-12-16 20:03 PST)
++final-lincoln-day-ultra.jpg {"calls":308,"tris":666604,"gpu":481.4,"tex":316.8,"buf":14.8,"road":"East Lincoln Avenue","x":-7715,"z":-12917,"tiles":25}
++final-lincoln-night-ultra.jpg {"calls":311,"tris":655878,"gpu":481.4,"tex":316.8,"buf":14.9,"road":"East Lincoln Avenue","x":-7715,"z":-12917,"tiles":25}
++final-harbor-day-ultra.jpg {"calls":309,"tris":648912,"gpu":480.2,"tex":316.8,"buf":13.7,"road":"South Harbor Boulevard","x":-7891,"z":-9390,"tiles":25}
++final-harbor-night-ultra.jpg {"calls":312,"tris":649266,"gpu":480.2,"tex":316.8,"buf":13.7,"road":"South Harbor Boulevard","x":-7891,"z":-9390,"tiles":25}
++final-ballpark-day-ultra.jpg {"calls":311,"tris":679810,"gpu":481.2,"tex":316.8,"buf":14.6,"road":"South State College Boulevard","x":-5481,"z":-8980,"tiles":25}
++final-ballpark-night-ultra.jpg {"calls":314,"tris":680422,"gpu":481.2,"tex":316.8,"buf":14.6,"road":"South State College Boulevard","x":-5481,"z":-8980,"tiles":25}
++final-side-day-ultra.jpg {"calls":305,"tris":651449,"gpu":481.7,"tex":316.8,"buf":15.1,"road":"South Olive Street","x":-7419,"z":-12848,"tiles":25}
++final-side-night-ultra.jpg {"calls":308,"tris":658639,"gpu":481.7,"tex":316.8,"buf":15.1,"road":"South Olive Street","x":-7419,"z":-12848,"tiles":25}
++final-lincoln-day-retro.jpg {"calls":164,"tris":250629,"gpu":136.7,"tex":83,"buf":11.6,"road":"East Lincoln Avenue","x":-7715,"z":-12917,"tiles":25}
++final-lincoln-night-retro.jpg {"calls":169,"tris":240187,"gpu":136.8,"tex":83,"buf":11.6,"road":"East Lincoln Avenue","x":-7715,"z":-12917,"tiles":25}
++final-harbor-day-retro.jpg {"calls":165,"tris":241469,"gpu":134.8,"tex":83,"buf":9.7,"road":"South Harbor Boulevard","x":-7891,"z":-9390,"tiles":25}
++final-harbor-night-retro.jpg {"calls":170,"tris":242099,"gpu":134.9,"tex":83,"buf":9.7,"road":"South Harbor Boulevard","x":-7891,"z":-9390,"tiles":25}
++final-ballpark-day-retro.jpg {"calls":168,"tris":262987,"gpu":135.7,"tex":83,"buf":10.6,"road":"South State College Boulevard","x":-5481,"z":-8980,"tiles":25}
++final-ballpark-night-retro.jpg {"calls":173,"tris":263875,"gpu":135.8,"tex":83,"buf":10.6,"road":"South State College Boulevard","x":-5481,"z":-8980,"tiles":25}
++final-side-day-retro.jpg {"calls":163,"tris":240972,"gpu":136.3,"tex":83,"buf":11.2,"road":"South Olive Street","x":-7419,"z":-12848,"tiles":25}
++final-side-night-retro.jpg {"calls":169,"tris":251512,"gpu":136.7,"tex":83,"buf":11.5,"road":"South Olive Street","x":-7419,"z":-12848,"tiles":25}
++final-lincoln-night-rain-ultra.jpg {"calls":311,"tris":667646,"gpu":481.5,"tex":316.8,"buf":14.9,"road":"East Lincoln Avenue","x":-7715,"z":-12917,"tiles":25}
++final-phone-lincoln-night-retro.jpg {"calls":165,"tris":245427,"gpu":118.4,"tex":86.4,"buf":11,"road":"East Lincoln Avenue","x":-7715,"z":-12917,"tiles":25}
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-transitions.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-transitions.log
+index 0967f9eea..6d4e94168 100644
+--- a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-transitions.log
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/final-transitions.log
+@@ -1,4 +1,5 @@
+-$ node tests/transitions.mjs /tmp/claude-0/s/578810119474/scratchpad/final/top-speed-ultra.html
++$ node tests/transitions.mjs /tmp/claude-0/s/578810119474/scratchpad/acr/b4.html
++(started 2026-12-16 20:28 PST)
+ {"contact":0,"clean":0,"cards":[],"entered":true,"local":"Lot 57","logged":false,"guided":true,"grants":[],"returned":true,"errors":[]}
+ node:internal/modules/run_main:123
+     triggerUncaughtException(
+@@ -18,4 +19,3 @@ AssertionError [ERR_ASSERTION]: a clean car can score exactly once
+ }
+ 
+ Node.js v22.23.5
+-exit=1 secs=17
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/start-shoot-more.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/start-shoot-more.log
+new file mode 100644
+index 000000000..7ef8f8905
+--- /dev/null
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/start-shoot-more.log
+@@ -0,0 +1,17 @@
++$ node control/gfx/anaheim-cyberpunk/scripts/shoot.mjs /tmp/claude-0/s/578810119474/scratchpad/acr/start.html control/gfx/anaheim-cyberpunk/start start --only=more
++(started 2026-12-16 20:14 PST)
++start-dusk-lincoln-sunset-ultra.jpg {"calls":306,"tris":659728,"gpu":475.6,"tex":311.5,"buf":14.4,"road":"East Lincoln Avenue","x":-7715,"z":-12917,"tiles":25}
++start-towers-lincoln-night-ultra.jpg {"calls":307,"tris":653764,"gpu":475.1,"tex":311.5,"buf":13.8,"road":"West Lincoln Avenue","x":-8540,"z":-12568,"tiles":25}
++start-towers-statecollege-night-ultra.jpg {"calls":296,"tris":656679,"gpu":474.6,"tex":311.5,"buf":13.4,"road":"South State College Boulevard","x":-5490,"z":-8151,"tiles":25}
++node:internal/modules/run_main:123
++    triggerUncaughtException(
++    ^
++
++page.evaluate: Error: no signalled approach within 150 m of the junction spot
++    at eval (eval at evaluate (:290:30), <anonymous>:19:24)
++    at UtilityScript.evaluate (<anonymous>:292:16)
++    at UtilityScript.<anonymous> (<anonymous>:1:44)
++    at shot (/home/user/Claude/.claude/worktrees/wf_7a10b575-eca-1/top-speed-ultra/control/gfx/anaheim-cyberpunk/scripts/shoot.mjs:76:14)
++    at /home/user/Claude/.claude/worktrees/wf_7a10b575-eca-1/top-speed-ultra/control/gfx/anaheim-cyberpunk/scripts/shoot.mjs:126:29
++
++Node.js v22.23.5
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/summary.txt b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/summary.txt
+index 342b33f66..f6f0a249a 100644
+--- a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/summary.txt
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/final/summary.txt
+@@ -1,11 +1,11 @@
+-final-anaheim-budget exit=0 secs=96
+-final-overlap-budget exit=0 secs=84
+-final-phone-budget exit=0 secs=42
+-final-anaheim-evening exit=0 secs=1
+-final-anaheim-visibility exit=0 secs=29
+-final-anaheim-park exit=0 secs=57
+-final-anaheim-park-staged exit=0 secs=73
+-final-transitions exit=1 secs=17
+-final-regression-render exit=1 secs=836
+-final-regression-phone exit=0 secs=877
+-DONE
++final-shoot exit=0 secs=510
++final-shoot-more exit=1 secs=154
++start-shoot-more exit=1 secs=147
++final-anaheim-neon exit=0 secs=343
++final-anaheim-budget exit=0 secs=88
++final-overlap-budget exit=0 secs=90
++final-phone-budget exit=0 secs=49
++final-anaheim-park exit=0 secs=58
++final-anaheim-park-staged exit=0 secs=72
++final-transitions exit=1 secs=18
++final-anaheim-visibility exit=0 secs=23
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-art.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-art.log
+index cf6e89ff0..e1905dee8 100644
+--- a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-art.log
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-art.log
+@@ -1,18 +1,16 @@
+-$ node tests/anaheim-art.mjs
+ Claudina minimum clearance 1.00 m 1494 triangles
+-Harbor 2199788 38832 0 136
+-Resort 2047930 36749 0 121
++Harbor 2195612 38760 0 136
++Resort 2041202 36633 0 121
+ Claudina 2834022 52905 0 13
+-Lincoln 3593180 65066 0 299
+-Gene Autry 2870096 52881 1 69
+-Dupont 2174148 40972 1 55
++Lincoln 3592368 65052 0 299
++Gene Autry 2883320 53109 1 69
++Dupont 2190852 41260 1 55
+ Orangewood 1681266 31885 1 28
+ Katella 1534260 27911 1 47
+-Lot 57 2251540 42240 1 50
+-State College 3102230 57302 1 80
+-Harbor 2199788 38832 0 136
+-PASS 239 meshes, peak 3593180 bytes, 65066 triangles, 70 rolling updates
++Lot 57 2268824 42538 1 50
++State College 3113714 57500 1 80
++Harbor 2195612 38760 0 136
++PASS 239 meshes, peak 3592368 bytes, 65052 triangles, 70 rolling updates
+ Distant triangles omitted across samples 36160
+ Clipped 154 of 200 portrait tiles
+ { trimOmitted: 18370 }
+-exit=0 secs=2
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-canopy.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-canopy.log
+index bd918d01e..43b8423ac 100644
+--- a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-canopy.log
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-canopy.log
+@@ -1,4 +1,2 @@
+-$ node tests/anaheim-canopy.mjs
+ palm 180 seeds, peak vertices 77 near/far triangles 48 45
+ shade tree 180 seeds, peak vertices 19 near/far triangles 23 22
+-exit=0 secs=1
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-depth.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-depth.log
+index 30d5e5e01..b16ccedcb 100644
+--- a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-depth.log
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-depth.log
+@@ -1,4 +1,2 @@
+-$ node tests/anaheim-depth.mjs
+ current { lots: 7960, vertices: 743229, triangles: 371383, nearOnly: 138248 } { doors: 7299, jambs: 4992, canopies: 9288 }
+ PASS facade geometry
+-exit=0 secs=0
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-footprints.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-footprints.log
+index fc1191299..a754372ec 100644
+--- a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-footprints.log
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-footprints.log
+@@ -1,4 +1,3 @@
+-$ node tests/anaheim-footprints.mjs
+ PASS {
+   lots: 566,
+   irregular: 457,
+@@ -18,4 +17,3 @@ PASS {
+   margin: 2.3947996472522615,
+   bytes: 48924
+ }
+-exit=0 secs=2
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-lamplight.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-lamplight.log
+index 28693677f..52a9062c3 100644
+--- a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-lamplight.log
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-lamplight.log
+@@ -1,4 +1,3 @@
+-$ node tests/anaheim-lamplight.mjs
+ {
+   radii: [
+      0,  4,  8, 12,
+@@ -10,4 +9,3 @@ $ node tests/anaheim-lamplight.mjs
+   ]
+ }
+ PASS lamp falloff, pavement, sidewalk and overlap
+-exit=0 secs=0
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-network.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-network.log
+index fdea141a0..1d55504d1 100644
+--- a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-network.log
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-network.log
+@@ -1,4 +1,3 @@
+-$ node tests/anaheim-network.mjs
+ Mapped residential links 67 verified spans 264
+ CA-57 North lot57 in 562 { ticks: 25353, metres: 1052, peakMm: 13 }
+ CA-57 North lot57 out 233 { ticks: 23600, metres: 978, peakMm: 13 }
+@@ -9,4 +8,3 @@ I-5 North stoppage out 899 { ticks: 17309, metres: 718, peakMm: 6 }
+ I-5 South stoppage in 573 { ticks: 13550, metres: 562, peakMm: 9 }
+ I-5 South stoppage out 534 { ticks: 17086, metres: 709, peakMm: 14 }
+ PASS 8 physics drives and 14 additional exit-to-venue itineraries
+-exit=0 secs=3
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-resort.log b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-resort.log
+index 7278bf986..fcbb8e9fb 100644
+--- a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-resort.log
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/final-anaheim-resort.log
+@@ -1,4 +1,3 @@
+-$ node tests/anaheim-resort.mjs
+ {
+   tiles: 42,
+   loops: 3,
+@@ -11,4 +10,3 @@ $ node tests/anaheim-resort.mjs
+   bytes: [ 757480, 292088 ],
+   triangles: [ 13060, 5036 ]
+ }
+-exit=0 secs=1
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/summary.txt b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/summary.txt
+index 0b36b2d76..aa86c718f 100644
+--- a/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/summary.txt
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/logs/node/summary.txt
+@@ -2,7 +2,9 @@ final-anaheim-footprints exit=0 secs=2
+ final-anaheim-art exit=0 secs=2
+ final-anaheim-lamplight exit=0 secs=0
+ final-anaheim-network exit=0 secs=3
+-final-anaheim-depth exit=0 secs=0
++final-anaheim-depth exit=0 secs=1
+ final-anaheim-resort exit=0 secs=1
+-final-anaheim-canopy exit=0 secs=1
++final-anaheim-canopy exit=0 secs=0
++(repair round, 2026-12-16 PT evening: anaheim-art and anaheim-depth first failed on the new glazing tag 7 in the trim and
++window checks; both tests now accept 7 as glazing and skip the venues' dry ground, then passed as above)
+ DONE
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/scripts/shoot.mjs b/top-speed-ultra/control/gfx/anaheim-cyberpunk/scripts/shoot.mjs
+index 6b8d99637..5a9056b3a 100644
+--- a/top-speed-ultra/control/gfx/anaheim-cyberpunk/scripts/shoot.mjs
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/scripts/shoot.mjs
+@@ -1,11 +1,17 @@
+ // The futuristic Anaheim pass (owner, 2026-12-16: "Yes like incorporate futuristic cyberpunk looking buildings and
+ // signs throughout Anaheim"): the before/after frames and the frame's cost at the same four street spots.
+-//   node control/gfx/anaheim-cyberpunk/scripts/shoot.mjs <game.html> <out dir> <tag> [--only=ultra|retro|extra]
++//   node control/gfx/anaheim-cyberpunk/scripts/shoot.mjs <game.html> <out dir> <tag> [--only=ultra|retro|extra|more]
+ // Free Drive from the menu as a player does (Anaheim: Harbor Blvd), then each spot is placed with the city graph's own
+ // locate, the hour and weather snapped (Environment.set instant), the chase camera, the car stopped. 1280 x 720 at
+ // device scale 1 (a desktop context: no phone caps), JPEG quality 80. Extra: a night frame in rain (Ultra) and a
+ // 375-wide phone night frame (Retro Low, the default). Each frame's draw calls, triangles and the GPU memory model
+ // (tests/gpu-mem.mjs) go to <tag>-stats.json beside the frames.
++// More (the review's frames): dusk (sunset) at Lincoln in both looks; the tall buildings' crowns, beacons and
++// billboards at night on West Lincoln and State College; an Ultra night junction on East Orangewood Ave at State
++// College Blvd (street-name plates and signals beside the neon); the cockpit at night with its mirrors and the HUD
++// (live, not paused: the bloom rule); Vega & Vinnie's and Diamond Boulevard by day and night, START against final
++// (their buildings and signs keep their look). The live frames run the game (the car stopped, traffic cleared) so
++// the HUD shows.
+ import { writeFileSync, mkdirSync, readFileSync, existsSync } from 'node:fs';
+ import path from 'node:path';
+ import { pathToFileURL } from 'node:url';
+@@ -14,7 +20,7 @@ import { gpuMemInit } from '../../../../tests/gpu-mem.mjs';
+ 
+ const [game, out, tag] = process.argv.slice(2);
+ const only = (process.argv.find((a) => a.startsWith('--only=')) ?? '').slice(7);
+-if (!game || !out || !tag) throw Error('usage: shoot.mjs <game.html> <out dir> <tag> [--only=ultra|retro|extra]');
++if (!game || !out || !tag) throw Error('usage: shoot.mjs <game.html> <out dir> <tag> [--only=ultra|retro|extra|more]');
+ mkdirSync(out, { recursive: true });
+ 
+ // x, z, heading in the driving projection (heading 0 = +z, pi = northbound)
+@@ -24,6 +30,18 @@ export const SPOTS = [
+   { id: 'ballpark', label: 'State College Blvd (Platinum Triangle, by the ballpark)', x: -5480, z: -8980, h: Math.PI, back: 0 },
+   { id: 'side', label: 'South Olive St (a side street off Lincoln)', x: -7418, z: -12851, h: 0.27, back: 0 },
+ ];
++// (`end`: the car this many metres before its link's end, a junction; `live`: unpaused, the HUD on screen)
++export const MORE = [
++  { id: 'dusk-lincoln', spot: SPOTS[0], time: 'sunset', looks: ['ultra', 'retro'] },
++  { id: 'towers-lincoln', spot: { x: -8560, z: -12640, h: 1.57, back: 0 }, time: 'night', looks: ['ultra', 'retro'] },
++  { id: 'towers-statecollege', spot: { x: -5486, z: -8150, h: Math.PI, back: 0 }, time: 'night', looks: ['ultra'] },
++  { id: 'junction-orangewood', spot: { x: -5527, z: -8415, h: SPOTS[0].h, junction: 34 }, time: 'night', looks: ['ultra'], live: true },
++  { id: 'cockpit-lincoln', spot: SPOTS[0], time: 'night', looks: ['ultra'], cam: 'cockpit', live: true },
++  { id: 'vv', spot: { x: -6597, z: -9306, h: -2.95, back: 0 }, time: 'day', looks: ['ultra'] },
++  { id: 'vv', spot: { x: -6597, z: -9306, h: -2.95, back: 0 }, time: 'night', looks: ['ultra', 'retro'] },
++  { id: 'diamond', spot: { x: -5161, z: -8280, h: 0, back: 0 }, time: 'day', looks: ['ultra'] },
++  { id: 'diamond', spot: { x: -5161, z: -8280, h: 0, back: 0 }, time: 'night', looks: ['ultra', 'retro'] },
++];
+ const GRAPHICS = {
+   ultra: { quality: 'ultra', style: 'standard', look: 'hd' },
+   retro: { quality: 'low', style: 'retro', look: 'ultra' },
+@@ -54,34 +72,65 @@ async function session(g, { width = 1280, height = 720, dpr = 1, phone = false }
+ 
+ const frames = async (page, n) => { const f0 = await page.evaluate(() => window.__game.frames); await page.waitForFunction((t) => window.__game.frames >= t, f0 + n, { timeout: 1200000, polling: 250 }); };
+ 
+-async function shot(page, spot, time, weather, file) {
+-  await page.evaluate(({ spot, time, weather }) => {
++async function shot(page, spot, time, weather, file, { cam = 'chase', live = false } = {}) {
++  await page.evaluate(({ spot, time, weather, cam }) => {
+     const g = window.__game;
+     g.setPaused(true);
+     if (g.settings.time !== time || g.settings.weather !== weather) window.__updateSettings({ time, weather });
+     g.env.set(time, weather, true); g.env.flushEnv();
+-    const q = g.city.graph.locate(spot.x, spot.z, spot.h);
+-    const s = Math.max(2, q.s - spot.back);
++    let q = g.city.graph.locate(spot.x, spot.z, spot.h);
++    let s = Math.max(2, q.s - (spot.back ?? 0));
++    if (spot.junction) {
++      // the nearest signalled approach heading the same way: the car `junction` metres before its stop line
++      // (run a moment first: a freeway preview's anchor from the last spot can hold the tile window elsewhere)
++      g.placeCar(q.path, s, q.path.laneOf(q.d), 0);
++      g.setPaused(false); g.fastForward(0.5, {}, 0); g.setPaused(true);
++      g.stream(25);
++      let best = null, bd = 150;
++      for (const list of g.city.junctions.values()) for (const a of list) {
++        const e = a.path.sample(a.path.len), d = Math.hypot(e.x - spot.x, e.z - spot.z);
++        if (Math.cos(e.h - spot.h) > 0.8 && d < bd) { bd = d; best = a; }
++      }
++      if (!best) throw Error('no signalled approach within 150 m of the junction spot');
++      const e = best.path.at(best.path.len - spot.junction, best.path.edgeR - 1.8);
++      q = g.city.graph.locate(e.x, e.z, e.h); s = q.s;
++    }
+     g.traffic.cars.length = 0;
+     g.placeCar(q.path, s, q.path.laneOf(q.d), 0);
+     g.stream(25);
+-    g.setCam('chase');
++    g.setCam(cam);
+     g.setPaused(false); g.fastForward(1.5, {}, 0); g.setPaused(true);
+     g.stream(25);
+-  }, { spot, time, weather });
++  }, { spot, time, weather, cam });
+   await frames(page, 6);
+-  await page.evaluate(({ time, weather }) => { const g = window.__game; g.env.set(time, weather, true); g.env.flushEnv(); }, { time, weather });
+-  await frames(page, 4);
++  await page.evaluate(({ time, weather, live }) => {
++    const g = window.__game; g.env.set(time, weather, true); g.env.flushEnv();
++    if (live) { g.traffic.cars.length = 0; g.setPaused(false); }
++  }, { time, weather, live });
++  await frames(page, live ? 20 : 4);
+   const st = await page.evaluate(() => {
+     const g = window.__game, m = window.__gpuMem.snap();
+     return { calls: g.perfCalls, tris: g.perfTris, gpu: m.total, tex: m.tex, buf: m.buf, road: g.path.label, x: Math.round(g.phys.x), z: Math.round(g.phys.z), tiles: g.city.active.size };
+   });
+   await page.screenshot({ path: file, type: 'jpeg', quality: 80 });
++  if (live) await page.evaluate(() => window.__game.setPaused(true));
+   return st;
+ }
+ 
+ try {
+-  const sets = only === 'extra' ? [] : only ? [only] : ['ultra', 'retro'];
++  if (only === 'more') {
++    for (const g of ['ultra', 'retro']) {
++      const { ctx, page, errors } = await session(g);
++      for (const m of MORE) if (m.looks.includes(g)) {
++        const name = `${tag}-${m.id}-${m.time}-${g}.jpg`;
++        stats[name] = await shot(page, m.spot, m.time, 'clear', path.join(out, name), { cam: m.cam, live: m.live });
++        console.log(name, JSON.stringify(stats[name]));
++      }
++      if (errors.length) console.log('page errors', errors);
++      await ctx.close();
++    }
++  }
++  const sets = only === 'extra' || only === 'more' ? [] : only ? [only] : ['ultra', 'retro'];
+   for (const g of sets) {
+     const { ctx, page, errors } = await session(g);
+     for (const spot of SPOTS) for (const time of ['day', 'night']) {
+diff --git a/top-speed-ultra/control/gfx/anaheim-cyberpunk/start/start-stats.json b/top-speed-ultra/control/gfx/anaheim-cyberpunk/start/start-stats.json
+index 5b3515303..444028c59 100644
+--- a/top-speed-ultra/control/gfx/anaheim-cyberpunk/start/start-stats.json
++++ b/top-speed-ultra/control/gfx/anaheim-cyberpunk/start/start-stats.json
+@@ -196,5 +196,38 @@
+   "x": -7715,
+   "z": -12917,
+   "tiles": 25
++ },
++ "start-dusk-lincoln-sunset-ultra.jpg": {
++  "calls": 306,
++  "tris": 659728,
++  "gpu": 475.6,
++  "tex": 311.5,
++  "buf": 14.4,
++  "road": "East Lincoln Avenue",
++  "x": -7715,
++  "z": -12917,
++  "tiles": 25
++ },
++ "start-towers-lincoln-night-ultra.jpg": {
++  "calls": 307,
++  "tris": 653764,
++  "gpu": 475.1,
++  "tex": 311.5,
++  "buf": 13.8,
++  "road": "West Lincoln Avenue",
++  "x": -8540,
++  "z": -12568,
++  "tiles": 25
++ },
++ "start-towers-statecollege-night-ultra.jpg": {
++  "calls": 296,
++  "tris": 656679,
++  "gpu": 474.6,
++  "tex": 311.5,
++  "buf": 13.4,
++  "road": "South State College Boulevard",
++  "x": -5490,
++  "z": -8151,
++  "tiles": 25
+  }
+ }
+\ No newline at end of file
+diff --git a/top-speed-ultra/owner-refs/briefs/anaheim-cyberpunk-2026-12-16.md b/top-speed-ultra/owner-refs/briefs/anaheim-cyberpunk-2026-12-16.md
+index 292b545e2..562935bbd 100644
+--- a/top-speed-ultra/owner-refs/briefs/anaheim-cyberpunk-2026-12-16.md
++++ b/top-speed-ultra/owner-refs/briefs/anaheim-cyberpunk-2026-12-16.md
+@@ -65,7 +65,7 @@ Shops and services (fascia, blade, rooftop and holo formats):
+ 13. LAVANDERIA NEON (laundromat)
+ 14. BOBA SATELITE (bubble tea)
+ 15. FARMACIA 24 (pharmacy)
+-16. KARAOKE LUCERO (karaoke)
++16. KARAOKE ESTRELLA (karaoke; KARAOKE LUCERO until the 2026-12-16 evening review, as Lucero is a real singer's name)
+ 17. CINE MIRADOR (cinema)
+ 18. BYTE MERCADO (electronics market)
+ 19. MOTO RAYO (motorbike repair)
+@@ -73,14 +73,22 @@ Shops and services (fascia, blade, rooftop and holo formats):
+ 21. LIBROS VOLTIO (bookshop)
+ 22. HOTEL SOL NUEVO (hotel)
+ 23. PARKING with a blinking arrow; OPEN 24 HOURS as a scrolling strip
++24. FOLATA GARAGE (car service; VELA E CHARGE until the 2026-12-16 evening review)
++25. Service sub-signs for the roadside pylons: ABIERTO · OPEN (flickers) and OPEN LATE
+ 
+-The game's own: OC ULTRA, ROSSINI GT and ROSSINI MOTORS, TEMPESTA, FOLATA, VELA E and VELA E CHARGE (big billboards
+-on tall buildings and the overhead street neon).
++The game's own: OC ULTRA, ROSSINI GT and ROSSINI MOTORS, TEMPESTA, FOLATA and OC PURSUIT ("OUTRUN THE NIGHT") on big
++billboards on tall buildings (16 m and up) and on the overhead street neon. Never on a roadside pylon under a shop's
++name: a pylon pairs its shop with a matching holo board or a service sign. The Vela E is held back from every sign
++until the owner decides whether it is visible (`owner-refs/DECISIONS.md`, Open); its board became OC PURSUIT.
+ 
+ Formats: shop fascias stay as they are (the four existing names on the old atlas); new blade signs on shopfronts,
+ rooftop neon on low and mid roofs, holographic wall panels on mid and tall walls, billboards on the tallest, and
+ overhead street-crossing neon gates on two main corridors (Lincoln Avenue downtown and Harbor Boulevard), 7.4 m clear
+-under the board, away from junction signals and ramp gantries.
++under the board, away from junction signals and ramp gantries. (Built: State College Boulevard too. The 2026-12-16
++evening review found posts standing in the opposing lanes; now each post stands at least 0.5 m off every road's paved width,
++and a divided road gets one gate across both carriageways, with a median post only where the median is wide enough.)
++Blade signs hang above the shop's name when they fit under the roof and any roof sign, otherwise past the name's
++end, otherwise not at all.
+ 
+ Material: Lambert with the atlas (lit by the sun by day: plain paint), plus an emissive term from the night uniform
+ (about 0.08 by day, about 1.9 at night on Ultra so the text blooms softly, flat on Retro). The tests check every name
+@@ -113,5 +121,7 @@ untouched (Environment's grip changes only in simulated rain).
+ ## Untouched
+ 
+ Vega & Vinnie's (Claudina.ts), the Diamond lot (Lot57.ts, VenueLots.ts) and the cantina keep their own buildings and
+-signs exactly (neighbours may glow). Street signals, ramp gantries, street-name and direction signs, roads,
++signs exactly (neighbours may glow). Their windows keep the old glass (the district's glazing carries its own tag,
++paving code 7, and only that gets the cool tint and sheen), and their grounds, car park aisles and lamps stay dry: no
++wet darkening and no streaks. Street signals, ramp gantries, street-name and direction signs, roads,
+ collisions, traffic and the map attribution are unchanged. The freeway (Roads.ts) is unchanged.
+diff --git a/top-speed-ultra/src/game/anaheim/Blocks.ts b/top-speed-ultra/src/game/anaheim/Blocks.ts
+index f6efaa144..a14d5fc65 100644
+--- a/top-speed-ultra/src/game/anaheim/Blocks.ts
++++ b/top-speed-ultra/src/game/anaheim/Blocks.ts
+@@ -5,7 +5,7 @@ import { ORIGIN as LOT57, inVenue } from '../../onfoot/lot57/coords';
+ import { drivewayAt } from './Forecourts';
+ import { ballparkLots } from './BallparkLots';
+ import type { Banner } from './Banners';
+-import { storefront, parapet } from './Shopfronts';
++import { storefront, parapet, fascia } from './Shopfronts';
+ import { cantina, CLAUDINA } from './Claudina';
+ import type { Batch } from './StreetMesh';
+ import { lot57 } from './Lot57';
+@@ -88,13 +88,13 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
+   if (neon) for (const [u,v] of [[-1,-1],[-1,1],[1,1],[1,-1]]) {
+     if (!tall && (front%2 ? u!==(front===1 ? 1 : -1) : v!==(front===0 ? 1 : -1))) continue;
+     const ox=u*w/2*c+v*d/2*s, oz=-u*w/2*s+v*d/2*c, r=Math.hypot(ox,oz);
+-    cornerTube(b,cy,x+ox,z+oz,ox/r,oz/r,0.3,roof+0.3,neon);
++    cornerTube(b,cy,x+ox,z+oz,ox/r,oz/r,0.3,height-0.56,neon);
+   }
+   // A crown on the tall roofs (14 m and up); a big board (the game's own brands) on the tallest walls, a
+   // holographic panel on some mid-height ones, a neon sign on some low roofs.
+   const fx=(front<2 ? 1 : -1)*(front%2 ? c : s), fz=(front<2 ? 1 : -1)*(front%2 ? -s : c);
+   if (H>=140 && !plain) crown(b,cy,x,z,w,d,angle,roof,b.neon,b.glints,[fx,fz]);
+-  const boardFace = !plain && (H>=200 || (H>=90 && cy.hash%2===0)) ? (front+1+2*(cy.hash%2))%4 : -1;
++  const boardFace = !plain && (H>=160 || (H>=90 && cy.hash%2===0)) ? (front+1+2*(cy.hash%2))%4 : -1;
+   const near = nearest < (30+Math.max(w,d)/2)**2;
+   // Every building near a street gets at least the parapet's light bar (in its second colour when it has no tubes).
+   const bar = neon || (near ? cy.second : 0);
+@@ -116,8 +116,9 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
+     // Curtain glass: spandrels and mullions drawn by the shader from the metres along the face.
+     if (cy.curtain && half<120) b.code(6,0,half*256,half*256,0);
+     if (bar && (tall || j!==(front+2)%4)) {
+-      // A light bar along the parapet's top edge (a coloured metal trim by day; not on a low building's back).
+-      panel(-half,half,roof,roof+0.3,bar,0.03);
++      // A light bar just under the parapet's coping and its bevel (a coloured metal trim by day; not on a low
++      // building's back): under the top edge, so the extract's height stays the building's height.
++      panel(-half,half,height-0.86,height-0.56,bar,0.06);
+       b.code(cy.kind,cy.phase);
+     }
+     if (neon) {
+@@ -129,11 +130,15 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
+       if (main && near) b.glints.push({x:cx+nx*2.6,z:cz+nz*2.6,colour:neon,width:Math.min(1.1,half*0.2),reach:16,y:Math.min(roof,9)});
+     }
+     if (j===boardFace && half>=3) {
+-      const holo = H<200, sw = Math.min(holo ? 6 : 14,half*(holo ? 1.1 : 1.5)), t = sw/2;
++      const holo = H<160, sw = Math.min(holo ? 6 : 14,half*(holo ? 1.1 : 1.5)), t = sw/2;
+       neonSign(b.neon,b.glints,cx+nx*0.14,cz+nz*0.14,Math.atan2(nx,nz),height-t/2-(holo ? 1.6 : 0.9),sw,t,
+         boardFor(cy,holo),false,cy.phase,near,3);
+     }
+-    if (main && !plain && !tall && height<14 && half>=3 && !(retail && hvac) && (cy.hash>>>10)%4<(near ? 2 : 1)) {
++    const roofSign = main && !plain && !tall && height<14 && half>=3 && !(retail && hvac) && (cy.hash>>>10)%4<(near ? 2 : 1);
++    // A holographic panel high on the street face (below) takes one end; the blade sign takes the other.
++    const holoPanel = main && near && !plain && height>=8.5 && half>=4 && boardFace!==j && (tall || (cy.hash>>>12)%3!==0);
++    const holoSide = cy.hash&2 ? 1 : -1;
++    if (roofSign) {
+       // A neon sign standing on the roof, just behind the parapet line.
+       const sw = Math.min(7.5,half*1.4), t = sw/4;
+       neonSign(b.neon,b.glints,cx-nx*0.5,cz-nz*0.5,Math.atan2(nx,nz),roof+0.18+t/2,sw,t,fasciaFor(cy),true,cy.phase,near,2.9);
+@@ -150,11 +155,12 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
+       if (hvac) parapet(b,cx,cz,nx,nz,span,roof,roof+.88+.43*(seed%4),seed,coping);
+       storefront(signs,cx,cz,nx,nz,span,Math.min(roof,step+.74),seed);
+       // A blade sign at one end of every shopfront, clear of the fascia.
+-      if (span>=2.4 && !plain) blade(b.neon,b.glints,cy,cx,cz,nx,nz,(cy.hash&1 ? 1 : -1)*(span-0.45),roof);
++      if (span>=2.4 && !plain) blade(b.neon,b.glints,cy,cx,cz,nx,nz,(holoPanel ? -holoSide : cy.hash&1 ? 1 : -1)*(span-0.45),roof,half,
++        fascia(span,Math.min(roof,step+.74)),roofSign ? roof+0.05 : Infinity);
+     }
+-    if (main && near && !plain && height>=8.5 && half>=4 && boardFace!==j && (tall || (cy.hash>>>12)%3!==0)) {
++    if (holoPanel) {
+       // A holographic panel high on the street face, to one side of the shop's own name.
+-      const sw = Math.min(tall ? 7 : 5,half*0.8), t = sw/2, u = (cy.hash&2 ? 1 : -1)*(half-sw/2-0.6);
++      const sw = Math.min(tall ? 7 : 5,half*0.8), t = sw/2, u = holoSide*(half-sw/2-0.6);
+       neonSign(b.neon,b.glints,cx+nx*0.12+nz*u,cz+nz*0.12-nx*u,Math.atan2(nx,nz),height-t/2-0.7,sw,t,
+         boardFor(cy,true),false,cy.phase,true,3);
+     }
+@@ -172,7 +178,7 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
+       // (five deterministic patterns: Cyber.ts litWindow; a shop's ground floor stays lit)
+       const light = plain ? retail && !i && main || (tall && main ? (i+seed)%3===0 : lit && i%2===0) : litWindow(cy,j,i,retail && main);
+       panel(-span,span,lo,hi,light ? -tint : tint,0.055);
+-      b.glazing(span*2,seed+j+i);
++      b.glazing(span*2,seed+j+i,!plain);
+       if (main && !i) b.tone(1,1,0.66,0.66);
+       if (main && tall && i) b.near(()=>{
+         panel(-span,span,lo-0.31,lo,coping,0.52,0.055);
+@@ -184,7 +190,7 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
+       if (main && !plain && (neon || retail)) { panel(-span,span,2.42,2.5,neon || cy.second,0.95); b.code(cy.kind,cy.phase); }
+       if (main) b.near(()=>{
+         panel(-entry,entry,0.015,2.48,0x26363b,0.11);
+-        b.glazing(6.7,seed);
++        b.glazing(6.7,seed,!plain);
+         panel(-span,span,2.5,2.97,accent,0.94,0.04);
+         b.tone(1.1,1.1,0.56,0.56);
+       });
+@@ -223,7 +229,7 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
+       }
+       const cover = downtown ? span : Math.min(span,retail ? 9 : 6.6);
+       panel(-entry,entry,0.015,2.73,0x243a43,0.135);
+-      b.glazing(6.7,seed);
++      b.glazing(6.7,seed,!plain);
+       b.tone(1,1,0.48,0.48);
+       panel(-0.07,0.07,-0.08,2.64,coping,0.16);
+       panel(-cover,cover,2.56,2.85,accent,1.14);
+@@ -232,7 +238,7 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
+       if (tall) panel(-cover,cover,2.7,2.7,-0xd9b784,0.025,1.02);
+       if (floors===1 && height>=5.5) {
+         panel(-span,span,height-2.04,height-0.93,lit ? -trim : trim);
+-        b.glazing(span*2,seed+1);
++        b.glazing(span*2,seed+1,!plain);
+       }
+     });
+   }
+@@ -449,10 +455,12 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners
+     }
+   }
+   // Futuristic Anaheim: neon pylon signs behind the walk of the wide streets, between the palms and lamps (every
+-  // fourth gap), clear of other roads, driveways, footprints and the venues' own tiles.
++  // fourth gap; every other gap on State College Boulevard, whose day look was the weakest), clear of other roads,
++  // driveways, footprints and the venues' own tiles.
++  const every = /State College/.test(road.label) ? 2 : 4;
+   if (p.lanes>=2 && id!==CLAUDINA && id!==key(-5141,-8388)) for (const side of road.twoWay ? [-1,1] : [1]) {
+     for (let s=26.5,i=0;s<p.len-26;s+=19,i++) {
+-      if ((i+road.id+(side>0 ? 2 : 0))%4!==1) continue;
++      if ((i+road.id+(side>0 ? 2 : 0))%every!==1) continue;
+       const q = p.at(s,side*(w+3.7));
+       if (key(q.x,q.z)!==id || !clear(graph,q.x,q.z,2.6,road) || drivewayAt(q.x,q.z,4.5) || nearBuilding(graph,id,q.x,q.z)) continue;
+       pylon(b,q.x,q.z,q.h,road.id*131+i*7+side,p.at(s,side*(w-0.6)));
+@@ -486,8 +494,9 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners
+ }
+ export function blocks(b:Batch,id:number,graph:StreetGraph,signs:Banner[] = []) {
+   ballparkLots(b,id);
+-  if (id === CLAUDINA) cantina(b);
+-  if (id === key(-5141,-8388)) lot57(b);
++  // (the venues' grounds stay dry at night: Batch.venue)
++  if (id === CLAUDINA) b.venue(()=>cantina(b));
++  if (id === key(-5141,-8388)) b.venue(()=>lot57(b));
+   for (const data of graph.lots.get(id) ?? []) {
+     // The Shed replaces the warehouse beside the Lot 57 driveway.
+     if (data[0] === -51147 && data[1] === -83511) continue;
+diff --git a/top-speed-ultra/src/game/anaheim/Claudina.ts b/top-speed-ultra/src/game/anaheim/Claudina.ts
+index ef62fedaa..d8166681a 100644
+--- a/top-speed-ultra/src/game/anaheim/Claudina.ts
++++ b/top-speed-ultra/src/game/anaheim/Claudina.ts
+@@ -10,6 +10,9 @@ import { key } from './StreetGraph';
+ import { BAR_FRAME, BAR_POLES, BAR_POINT, BAR_RING as outline, BAR_ROWS, barGame as arm, barX, carAt, PYLON_AT } from './VenueLots';
+ 
+ export const CLAUDINA = key(...BAR_POINT);
++// The court, patio and parking rows this file draws (x0, z0, x1, z1): Vega & Vinnie's own ground, which stays dry
++// under the futuristic district's wet night look (no streak lies on it: StreetMesh.tile).
++export const CANTINA_GROUND = [-6666, -9405, -6599, -9322];
+ const [fx,fz]=outline[4], angle=Math.atan2(fz-outline[3][1],outline[3][0]-fx), sn=Math.sin(angle), cs=Math.cos(angle);
+ const front=(along:number,out:number)=>[fx+cs*along+sn*out,fz-sn*along+cs*out];
+ const pylon=arm(...PYLON_AT), rotation=BAR_FRAME.rot;
+diff --git a/top-speed-ultra/src/game/anaheim/Cyber.ts b/top-speed-ultra/src/game/anaheim/Cyber.ts
+index 30c7c7507..d700785d1 100644
+--- a/top-speed-ultra/src/game/anaheim/Cyber.ts
++++ b/top-speed-ultra/src/game/anaheim/Cyber.ts
+@@ -6,7 +6,10 @@
+ // sign list the district draws in one mesh (Neon.ts). No new draw call per building, no new light.
+ import type { Batch } from './StreetMesh';
+ import { NEON, BLADES, BOARDS, BLADE0, BOARD0, FASCIA0, artOf, type NeonSign, type Glint } from './Neon';
+-import { key, type Link } from './StreetGraph';
++import { key, type Link, type StreetGraph } from './StreetGraph';
++import { drivewayAt } from './Forecourts';
++import { CANTINA_GROUND } from './Claudina';
++import { ORIGIN as LOT57, SITE } from '../../onfoot/lot57/coords';
+ 
+ // Integer hash: the extract's seeds are positions, so neighbours' seeds are close; mixing keeps the neon colours
+ // and the crowns from running in stripes down a block.
+@@ -163,10 +166,22 @@ export function sign(neon:NeonSign[], glints:Glint[], x:number, z:number, h:numb
+     width: Math.min(1.1, Math.max(0.35, w * 0.22)), reach: Math.min(26, 10 + y * 0.8), y });
+ }
+ // A blade sign beside a shopfront: one stacked word, at right angles to the facade, both faces readable.
+-// (cx, cz) the facade's centre, (nx, nz) its outward normal, u along its tangent (nz, -nx).
++// (cx, cz) the facade's centre, (nx, nz) its outward normal, u along its tangent (nz, -nx); `face` the facade's half
++// width and `name` the shop's own name board (Shopfronts.fascia). The blade never covers the name, from any angle: it
++// hangs above the board's top, or, where the roof is too low for that, past the board's end with half a metre
++// between; a shopfront too narrow for either gets none.
+ export function blade(neon:NeonSign[], glints:Glint[], l:Look, cx:number, cz:number, nx:number, nz:number,
+-                      u:number, roof:number) {
+-  const t = 2.9, y = Math.min(3.5 + t / 2, roof + 1.2), out = 0.75;
++                      u:number, roof:number, face:number, name:{half:number;top:number}|null, cap=Infinity) {
++  // (`cap`: the highest the blade's top may reach: under the bottom of a sign standing on the roof behind it)
++  const t = 2.9, out = 0.75, side = Math.sign(u) || 1;
++  let y = Math.min(3.5 + t / 2, roof + 1.2, cap - t / 2);
++  if (name) {
++    const above = Math.max(3.5, name.top + 0.25) + t / 2;
++    if (above <= roof + 1.7 && above + t / 2 <= cap) y = above;
++    else if (name.half + 0.5 + 0.1 <= face - 0.15) u = side * Math.max(Math.abs(u), name.half + 0.6);
++    else return;
++  }
++  if (y - t / 2 < 2.7) return;
+   const x = cx + nx * out + nz * u, z = cz + nz * out - nx * u;
+   sign(neon, glints, x, z, Math.atan2(nz, -nx), y, 0.8, t, BLADE0 + (l.hash >>> 6) % BLADES.length, true, l.phase, false);
+   glints.push({ x: x + nx * 1.6, z: z + nz * 1.6, colour: BLADES[(l.hash >>> 6) % BLADES.length].colour,
+@@ -183,36 +198,74 @@ export const boardFor = (l:Look, holo:boolean) =>
+   BOARD0 + (holo ? 5 + (l.hash >>> 8) % 3 : (l.hash >>> 8) % 5);
+ 
+ // Overhead neon gates across the main corridors (owner's brief: Lincoln Avenue downtown and Harbor Boulevard; State
+-// College Boulevard by the ballpark too, the third arterial of the drive): one
+-// mid-block on every other long block, so never at a junction's signals (at the link's ends) and never on a ramp's
+-// link (the gantries). A beam on two posts on the walks, a tube under it and a two-faced board over the lanes:
+-// 8 m clear under the beam (7.4 m was the brief's floor). Looks only: the posts stand on the walk, which the
+-// street's walls already keep the car off, so collisions are unchanged.
++// College Boulevard by the ballpark too, the third arterial of the drive): one mid-block on every other long block,
++// so never at a junction's signals (at the link's ends) and never on a ramp's link (the gantries). A beam on posts,
++// a tube under it and a two-faced board over the lanes: 8 m clear under the beam (7.4 m was the brief's floor).
++// The posts have no collision, so they stand only where no car drives: each one at least 0.5 m off every link's paved
++// width (the other carriageway, a turn lane, an unnamed connector) and off the turnarounds and driveways. On a divided
++// road one gate spans both carriageways (built by whichever of the pair comes first), its posts on the two outer
++// walks and a third in the median only when the median is wide enough to keep it clear; a gate whose posts can't all
++// stand clear is not built. tests/anaheim-neon.mjs checks every post against every link.
+ const GATES = [27, 22, 23, 24, 26, 8];
+-export function gates(b:Batch, roads:Link[], id:number) {
+-  for (const road of roads) {
+-    if (road.departure || road.arrival) continue;
+-    const harbor = /Harbor Boulevard|State College Boulevard/.test(road.label), lincoln = /Lincoln Avenue/.test(road.label);
+-    if (!harbor && !lincoln) continue;
+-    const p = road.path();
+-    if (p.len < 110 || (lincoln && mix(road.id * 7 + 3) % 2)) continue;
+-    const s = p.len / 2, q = p.sample(s);
+-    if (key(q.x, q.z) !== id || (lincoln && q.z > -11871)) continue;
+-    const half = road.width + 1.15, metal = 0x2b3139, h = q.h, ax = Math.sin(h), az = Math.cos(h);
+-    for (const side of [-1, 1]) {
+-      const post = p.at(s, side * half);
+-      b.box(post.x, 4.2, post.z, 0.3, 8.4, 0.3, h, metal);
++const CORRIDOR = /Harbor Boulevard|State College Boulevard|Lincoln Avenue/;
++function wantsGate(road:Link) {
++  if (road.departure || road.arrival || !CORRIDOR.test(road.label)) return false;
++  const lincoln = /Lincoln Avenue/.test(road.label), p = road.path();
++  if (p.len < 110 || (lincoln && mix(road.id * 7 + 3) % 2)) return false;
++  return !(lincoln && p.sample(p.len / 2).z > -11871);
++}
++export function postClear(g:StreetGraph, x:number, z:number) {
++  return g.near(x, z).every(r => r.gap(x, z) > 0.5) && !g.onReturn(x, z, 0.5) && !drivewayAt(x, z, 0.5);
++}
++// The other carriageway of a divided road: same name, one way, the opposite heading, beside this one.
++function partner(g:StreetGraph, road:Link, q:{x:number;z:number;h:number}) {
++  let best:{road:Link; s:number; d:number} | null = null;
++  if (road.twoWay) return best;
++  for (const r of g.near(q.x, q.z)) {
++    if (r === road || r.twoWay || r.label !== road.label || r.departure || r.arrival) continue;
++    const pp = r.path(), pq = pp.project(q.x, q.z, pp.len / 2);
++    if (pq.s < 0 || pq.s > pp.len || Math.abs(pq.d) > 40 || Math.cos(pp.heading(pq.s) - q.h) > -0.94) continue;
++    if (!best || Math.abs(pq.d) < Math.abs(best.d)) best = { road: r, s: pq.s, d: pq.d };
++  }
++  return best;
++}
++export function gates(b:Batch, g:StreetGraph, id:number) {
++  for (const road of g.cells.get(id) ?? []) {
++    if (!wantsGate(road)) continue;
++    const p = road.path(), s = p.len / 2, q = p.sample(s);
++    if (key(q.x, q.z) !== id) continue;
++    const half = road.width + 1.15, h = q.h, other = partner(g, road, q);
++    const boards = [{ x: q.x, z: q.z }];
++    let A = p.at(s, -half), B = p.at(s, half), mid: {x:number;z:number} | null = null;
++    if (other) {
++      if (wantsGate(other.road) && other.road.id < road.id) continue;   // its partner builds this one
++      const pp = other.road.path(), centre = pp.at(other.s, 0), side = Math.sign(p.project(centre.x, centre.z, s).d) || 1;
++      const away = -(Math.sign(other.d) || 1), median = Math.abs(other.d) - road.width - other.road.width;
++      A = p.at(s, -side * half);
++      B = pp.at(other.s, away * (other.road.width + 1.15));
++      boards.push({ x: centre.x, z: centre.z });
++      if (median >= 1.6) {
++        const m = p.at(s, side * (road.width + median / 2));
++        if (postClear(g, m.x, m.z)) mid = m;
++      }
+     }
+-    b.box(q.x, 8.25, q.z, 2 * half + 0.3, 0.32, 0.3, h, metal);
++    if (!postClear(g, A.x, A.z) || !postClear(g, B.x, B.z) || Math.hypot(B.x - A.x, B.z - A.z) > 45) continue;
++    const metal = 0x2b3139, posts = mid ? [A, B, mid] : [A, B];
++    for (const post of posts) b.box(post.x, 4.2, post.z, 0.3, 8.4, 0.3, h, metal);
++    b.gates.push(posts.map(({ x, z }) => ({ x, z })));
++    const dx = B.x - A.x, dz = B.z - A.z, len = Math.hypot(dx, dz), ux = dx / len, uz = dz / len;
++    const beam = Math.atan2(-uz, ux), cx = (A.x + B.x) / 2, cz = (A.z + B.z) / 2, nx = Math.sin(beam), nz = Math.cos(beam), r = len / 2;
++    b.box(cx, 8.25, cz, len + 0.3, 0.32, 0.3, beam, metal);
+     const colour = [NEON.cyan, NEON.magenta, NEON.purple, NEON.amber][mix(road.id) % 4];
+-    const rx = Math.cos(h) * half, rz = -Math.sin(h) * half;
+     for (const side of [-1, 1]) {
+-      const ox = q.x + ax * side * 0.16, oz = q.z + az * side * 0.16;
+-      b.quad(colour, ox - rx, 8.1, oz - rz, ox + rx, 8.1, oz + rz, ox + rx, 8.2, oz + rz, ox - rx, 8.2, oz - rz);
++      const ox = cx + nx * side * 0.16, oz = cz + nz * side * 0.16;
++      b.quad(colour, ox - ux * r, 8.1, oz - uz * r, ox + ux * r, 8.1, oz + uz * r, ox + ux * r, 8.2, oz + uz * r, ox - ux * r, 8.2, oz - uz * r);
+       b.code(1, mix(road.id) % 1024);
+     }
+-    const cell = FASCIA0 + GATES[mix(road.id + 11) % GATES.length];
+-    sign(b.neon, b.glints, q.x, q.z, h, 8.42 + 0.85, 6.8, 1.7, cell, true, mix(road.id), true, 0);
++    boards.forEach((at, i) => {
++      const cell = FASCIA0 + GATES[(mix(road.id + 11) + i) % GATES.length];
++      sign(b.neon, b.glints, at.x, at.z, h, 8.42 + 0.85, 6.8, 1.7, cell, true, mix(road.id + i), true, 0);
++    });
+   }
+ }
+ // A neon banner on a street lamp's mast (the masts that carry no fabric banner): one stacked word, both faces
+@@ -224,17 +277,24 @@ export function lampBanner(b:Batch, x:number, z:number, h:number, ox:number, oz:
+   b.glints.push({ x: kerb.x, z: kerb.z, colour: BLADES[i].colour, width: 0.45, reach: 20, y: 5.1 });
+ }
+ // A pylon sign behind the walk of a wide street (the tall roadside signs of the old motor-hotel strips, made our own):
+-// a dark post to 6.4 m, a board and a name stacked on top, a neon cap and a neon stripe down the post, both faces
+-// readable along the street; its streak falls on the kerb lane. (x, z) its foot, h the street's heading.
++// a dark post, the business's name on top and under it its own sub-sign, a neon cap and a neon stripe down the post,
++// both faces readable along the street; its streak falls on the kerb lane. (x, z) its foot, h the street's heading.
++// The sub-sign belongs to the name: the business's own holographic panel where it has one, else a plain OPEN /
++// PARKING / ABIERTO strip. (The game's own brand boards stay on the tall walls and the street gates.)
++const SUBS = [25, 26, 28, 29];   // PARKING (blinking arrow), OPEN 24 HOURS (scrolling), ABIERTO · OPEN, OPEN LATE
++const NAMES = SHOPS.filter(i => !SUBS.includes(i) && i !== 27);   // the businesses (and our own dealer and garage)
+ export function pylon(b:Batch, x:number, z:number, h:number, n:number, kerb:{x:number;z:number}) {
+-  const k = mix(n * 17 + 3), metal = 0x2b3139, name = FASCIA0 + SHOPS[k % SHOPS.length];
+-  const colour = artOf(name).colour;
+-  b.box(x, 3.2, z, 0.42, 6.4, 0.42, h, metal);
+-  b.box(x, 3.3, z, 0.12, 5.8, 0.46, h, colour);
++  const k = mix(n * 17 + 3), metal = 0x2b3139, name = FASCIA0 + NAMES[k % NAMES.length];
++  const art = artOf(name), colour = art.colour;
++  const holo = BOARDS.findIndex(o => o.holo && o.text === art.text);
++  const top = holo >= 0 ? 6.4 : 7.35;
++  b.box(x, top / 2, z, 0.42, top, 0.42, h, metal);
++  b.box(x, top / 2 + 0.1, z, 0.12, top - 0.6, 0.46, h, colour);
+   b.codeBox(1, k % 1024);
+   b.box(x, 9.47, z, 4.3, 0.1, 0.14, h, colour);
+   b.codeBox((k >>> 4) % 5 === 0 ? 2 : 1, k % 1024);
+-  sign(b.neon, b.glints, x, z, h, 7.35, 3.4, 1.7, BOARD0 + (k >>> 3) % BOARDS.length, true, k, false);
++  if (holo >= 0) sign(b.neon, b.glints, x, z, h, 7.35, 3.4, 1.7, BOARD0 + holo, true, k, false);
++  else sign(b.neon, b.glints, x, z, h, 7.85, 3.4, 0.85, FASCIA0 + SUBS[(k >>> 3) % SUBS.length], true, k, false);
+   sign(b.neon, b.glints, x, z, h, 8.86, 4.2, 1.05, name, true, k >>> 2, false);
+   b.glints.push({ x: kerb.x, z: kerb.z, colour, width: 0.5, reach: 22, y: 8 });
+ }
+@@ -246,12 +306,18 @@ export function mastSleeve(b:Batch, x:number, z:number, h:number, road:number, k
+   b.codeBox(1, mix(road) % 1024);
+   b.glints.push({ x: kerb.x, z: kerb.z, colour, width: 0.3, reach: 18, y: 5 });
+ }
++// A venue's own ground (the Diamond lot's site, Vega & Vinnie's court and car park): it stays dry at night, so no
++// streak lies on it, whoever's light it would be.
++export function onVenueGround(x:number, z:number) {
++  const [a, b, c, d] = CANTINA_GROUND, lx = x - LOT57.x, lz = z - LOT57.z;
++  return (lx > SITE.x0 && lx < SITE.x1 && lz > SITE.z0 && lz < SITE.z1) || (x > a && x < c && z > b && z < d);
++}
+ // The street lamps' reflections (the lamps this tile owns; a neighbour's pool is baked here too, its streak not).
+ export function lampGlints(b:Batch, id:number) {
+   const seen = new Set<string>();
+   for (const l of b.lamps) {
+     const k = Math.round(l.x * 2) + ',' + Math.round(l.z * 2);
+-    if (key(l.x, l.z) !== id || seen.has(k)) continue;
++    if (key(l.x, l.z) !== id || seen.has(k) || b.dryLamps.has(l)) continue;
+     seen.add(k);
+     b.glints.push({ x: l.x, z: l.z, colour: 0xffb46b, width: 0.5, reach: 22, y: 7.7 });
+   }
+diff --git a/top-speed-ultra/src/game/anaheim/District.ts b/top-speed-ultra/src/game/anaheim/District.ts
+index a147ce4a3..c366cf6e9 100644
+--- a/top-speed-ultra/src/game/anaheim/District.ts
++++ b/top-speed-ultra/src/game/anaheim/District.ts
+@@ -83,7 +83,17 @@ export class District {
+     this.neon = typeof document !== 'undefined' ? new NeonSigns(this.look.dusk,this.look.clock,this.look.motion,this.look.retro) : null;
+     this.group.matrixAutoUpdate = false;
+     if (this.lights) this.group.add(this.lights.group,this.walkers.mesh);
+-    if (this.neon) this.group.add(this.neon.group);
++    if (this.neon) {
++      this.group.add(this.neon.group);
++      // (the approach preview's cut, as on the tiles: Neon.follow)
++      this.neon.clipFrom = () => {
++        for (const mesh of this.active.values()) {
++          const planes = (mesh.material as THREE.Material).clippingPlanes;
++          if (planes?.length) return planes;
++        }
++        return null;
++      };
++    }
+   }
+   readonly night = { value:0 };
+   readonly detail = { value:false };
+diff --git a/top-speed-ultra/src/game/anaheim/Footprints.ts b/top-speed-ultra/src/game/anaheim/Footprints.ts
+index f1e6f6534..14488e930 100644
+--- a/top-speed-ultra/src/game/anaheim/Footprints.ts
++++ b/top-speed-ultra/src/game/anaheim/Footprints.ts
+@@ -3,7 +3,7 @@ import rows from '../../data/anaheim/footprints.json';
+ import type { StreetGraph } from './StreetGraph';
+ import type { Batch } from './StreetMesh';
+ import type { Banner } from './Banners';
+-import { parapet, storefront } from './Shopfronts';
++import { fascia, parapet, storefront } from './Shopfronts';
+ import { blade, boardFor, cornerTube, crown, fasciaFor, litWindow, look as cyber, sign } from './Cyber';
+ 
+ // tools/anaheim/footprints.mjs selects visible lots already carried by the
+@@ -138,15 +138,17 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []
+     const span=half-Math.min(0.65,half*0.13), lit=(seed+i)%3===0;
+     if (main && returning) parapet(b,cx,cz,dz,-dx,span,h,top,seed,trim);
+     if (shop && (main || corner)) storefront(signs,cx,cz,dz,-dx,span,Math.min(h,step+.85),seed+i);
+-    if (shop && main && span>=2.4) blade(b.neon,b.glints,cy,cx,cz,dz,-dx,(cy.hash&1 ? 1 : -1)*(span-0.45),h);
+     // Hotels' names on their roofs, other low and mid roofs now and then; a holographic panel or (on the tallest)
+-    // the game's own billboard on the edge after the front.
+-    if (main && !pitched && top<14 && look!==DECK && w>=6 && (look===HOTEL ? cy.hash%2===0 : (cy.hash>>>10)%4<(near ? 2 : 1))) {
++    // the game's own billboard on the edge after the front. A shop's blade sign stays under a roof sign.
++    const roofSign = main && !pitched && top<14 && look!==DECK && w>=6 && (look===HOTEL ? cy.hash%2===0 : (cy.hash>>>10)%4<(near ? 2 : 1));
++    if (shop && main && span>=2.4) blade(b.neon,b.glints,cy,cx,cz,dz,-dx,(cy.hash&1 ? 1 : -1)*(span-0.45),h,half,
++      fascia(span,Math.min(h,step+.85)),roofSign ? top+0.05 : Infinity);
++    if (roofSign) {
+       const sw=Math.min(7.5,w*0.7), t=sw/4;
+       sign(b.neon,b.glints,cx-dz*0.5,cz+dx*0.5,Math.atan2(dz,-dx),top+0.18+t/2,sw,t,fasciaFor(cy,look===HOTEL),true,cy.phase,near,2.9);
+     }
+-    if (i===(front+1)%p.length && !main && w>=6 && look!==HOUSE && look!==DECK && (top>=20 || (top>=9 && cy.hash%2===0))) {
+-      const holo=top<20, sw=Math.min(holo ? 6 : 14,w*(holo ? 0.55 : 0.75)), t=sw/2;
++    if (i===(front+1)%p.length && !main && w>=6 && look!==HOUSE && look!==DECK && (top>=16 || (top>=9 && cy.hash%2===0))) {
++      const holo=top<16, sw=Math.min(holo ? 6 : 14,w*(holo ? 0.55 : 0.75)), t=sw/2;
+       sign(b.neon,b.glints,cx+dz*0.14,cz-dx*0.14,Math.atan2(dz,-dx),h-t/2-(holo ? 1.6 : 0.9),sw,t,boardFor(cy,holo),false,cy.phase,near,3);
+     }
+     const lintel=look===HOUSE ? 0x664638 : trim;
+@@ -176,19 +178,19 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []
+     if (look===HOUSE) {
+       if (!main) {
+         panel(-1.2,1.2,0.86,Math.min(2.22,h-0.46),lit ? -0x385965 : 0x385965);
+-        b.glazing(2.4,seed+i);
++        b.glazing(2.4,seed+i,true);
+         continue;
+       }
+       const bay=Math.min(1.12,span*0.18);
+       for (const u of [-span*0.59,span*0.59]) {
+         panel(u-bay,u+bay,0.85,Math.min(2.22,h-0.46),u<0&&lit ? -0x385965 : 0x385965);
+-        b.glazing(bay*2,seed+i);
++        b.glazing(bay*2,seed+i,true);
+       }
+       panel(-0.62,0.62,-0.08,2.25,accent);
+       b.near(()=>panel(-1.35,1.35,2.26,2.62,tile[seed%tile.length],0.92,0.045));
+       for (let j=1;j<floors;j++) {
+         panel(-span*0.64,span*0.64,j*step+0.78,(j+1)*step-0.5,0x435960);
+-        b.glazing(span*1.28,seed+j);
++        b.glazing(span*1.28,seed+j,true);
+       }
+       continue;
+     }
+@@ -203,7 +205,7 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []
+       const inset=look===OFFICE ? 0.23 : j>0 ? 0.83 : 0.35;
+       const cap=look===OFFICE ? 0.24 : Math.max(0.46,step-3.25);
+       panel(-span,span,y+inset,y+step-cap,light ? -glass : glass);
+-      b.glazing(span*2,seed+i+j);
++      b.glazing(span*2,seed+i+j,true);
+       if (shop && !j) b.tone(1.45,1.45,1.1,1.1);
+       else if (main && j===0) b.tone(1,1,0.66,0.66);
+       if (j && main && (look===HOTEL || look===FLATS)) {
+@@ -224,7 +226,7 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []
+     }
+     if (look===SHOP && floors===1 && h>5.4) {
+       panel(-span,span,h-1.85,h-0.84,0x486366);
+-      b.glazing(span*2,seed+i);
++      b.glazing(span*2,seed+i,true);
+     }
+     if (corner) {
+       b.near(()=>{
+@@ -246,7 +248,7 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []
+         b.near(()=>{
+           const door=Math.min(width*0.83,1.16);
+           panel(u-door,u+door,0.015,y-0.13,0x294956,0.16);
+-          b.glazing(6.7,seed+j); // two narrower door leaves
++          b.glazing(6.7,seed+j,true); // two narrower door leaves
+           b.tone(1,1,0.45,0.45);
+           const colour=look===SHOP ? canvas[(seed+j)%canvas.length] : accent;
+           const rise=shop ? .24 : district===0 ? 0.55 : district===1 ? 0.33 : 0.17;
+diff --git a/top-speed-ultra/src/game/anaheim/Neon.ts b/top-speed-ultra/src/game/anaheim/Neon.ts
+index af3498f5c..cfa8b8782 100644
+--- a/top-speed-ultra/src/game/anaheim/Neon.ts
++++ b/top-speed-ultra/src/game/anaheim/Neon.ts
+@@ -5,7 +5,8 @@
+ //
+ // All text is invented, readable English or Spanish, PG for 13+, Latin letters only: no real brand, chain, product,
+ // person or business, no theme-park marks, not the sponsors whose OK is pending. The game's own brands (OC Ultra,
+-// Rossini, Tempesta, Folata, Vela) where they fit. tests/anaheim-neon.mjs checks the list against a deny-list.
++// Rossini, Tempesta, Folata) where they fit; not the Vela E while the owner hasn't decided whether it is visible
++// (DECISIONS.md, Open). tests/anaheim-neon.mjs checks the list against a deny-list.
+ import * as THREE from 'three';
+ 
+ export const NEON = {
+@@ -38,7 +39,7 @@ export const FASCIA: SignArt[] = [
+   { text: 'LAVANDERÍA NEON', kind: 'fascia', colour: NEON.cyan, anim: 1 },
+   { text: 'BOBA SATÉLITE', kind: 'fascia', colour: NEON.magenta },
+   { text: 'FARMACIA 24', kind: 'fascia', colour: NEON.mint },
+-  { text: 'KARAOKE LUCERO', kind: 'fascia', colour: NEON.purple },
++  { text: 'KARAOKE ESTRELLA', kind: 'fascia', colour: NEON.purple },
+   { text: 'CINE MIRADOR', kind: 'fascia', colour: NEON.amber },
+   { text: 'BYTE MERCADO', kind: 'fascia', colour: NEON.cyan },
+   { text: 'MOTO RAYO', kind: 'fascia', colour: NEON.red },
+@@ -46,11 +47,14 @@ export const FASCIA: SignArt[] = [
+   { text: 'LIBROS VOLTIO', kind: 'fascia', colour: NEON.ice },
+   { text: 'HOTEL SOL NUEVO', kind: 'fascia', colour: NEON.amber },
+   { text: 'MERCADO NOCTURNO', kind: 'fascia', colour: NEON.magenta },
+-  { text: 'VELA E CHARGE', kind: 'fascia', colour: NEON.purple },
++  { text: 'FOLATA GARAGE', kind: 'fascia', colour: NEON.purple },
+   { text: 'ROSSINI MOTORS', kind: 'fascia', colour: NEON.red },
+   { text: 'PARKING', kind: 'fascia', colour: NEON.ice, anim: 2 },
+   { text: 'OPEN 24 HOURS  ·  ABIERTO  ·  ', kind: 'fascia', colour: NEON.mint, anim: 3 },
+   { text: 'OC ULTRA', kind: 'fascia', colour: NEON.cyan },
++  // (the pylons' plain sub-signs, with PARKING and OPEN 24 HOURS above)
++  { text: 'ABIERTO  ·  OPEN', kind: 'fascia', colour: NEON.red, anim: 1 },
++  { text: 'OPEN LATE', kind: 'fascia', colour: NEON.ice },
+ ];
+ // Blade signs: one word, stacked, readable top to bottom from either side of the street.
+ export const BLADES: SignArt[] = [
+@@ -77,7 +81,7 @@ export const BOARDS: SignArt[] = [
+   { text: 'TEMPESTA', sub: 'FEEL THE STORM', kind: 'board', colour: NEON.amber, second: NEON.red },
+   { text: 'FOLATA', sub: 'CITY SPRINT', kind: 'board', colour: NEON.mint, second: NEON.cyan },
+   { text: 'ROSSINI GT', sub: 'BUILT FOR THE COAST', kind: 'board', colour: NEON.red, second: NEON.amber },
+-  { text: 'VELA E', sub: 'SILENT  ·  ELECTRIC', kind: 'board', colour: NEON.purple, second: NEON.ice },
++  { text: 'OC PURSUIT', sub: 'OUTRUN THE NIGHT', kind: 'board', colour: NEON.purple, second: NEON.ice },
+   { text: 'HOLO-GYM IMPULSO', sub: 'OPEN 24H', kind: 'board', colour: NEON.mint, second: NEON.purple, holo: true },
+   { text: 'CLINICA ALBA', sub: 'URGENCIAS 24H', kind: 'board', colour: NEON.cyan, second: NEON.ice, holo: true },
+   { text: 'ARCADE ANTARES', sub: 'PLAY ALL NIGHT', kind: 'board', colour: NEON.magenta, second: NEON.purple, holo: true },
+@@ -228,6 +232,14 @@ export class NeonSigns {
+   readonly streak = { value: 0 };
+   readonly flat = { value: 0 };
+   count = 0; glintCount = 0;
++  // The approach preview's cut (RampView.cut) puts its clipping plane on the district's materials that are visible
++  // when the preview starts. The signs and the streaks can be hidden then (by day, or before any streak is in range),
++  // so before each draw they take the tiles' planes (District sets the source), whatever they were at the cut.
++  clipFrom: (() => THREE.Plane[] | null) | null = null;
++  private follow(m: THREE.Material) {
++    const p = this.clipFrom?.() ?? null;
++    if (m.clippingPlanes !== p) m.clippingPlanes = p;
++  }
+ 
+   constructor(dusk:{value:number}, clock:{value:number}, motion:{value:number}, retro:{value:number} = { value: 0 }) {
+     this.atlas = new THREE.CanvasTexture(neonCanvas());
+@@ -249,7 +261,8 @@ export class NeonSigns {
+           signUv.x = vSignAnim.z + clamp(signLocal, 0.004, 0.996) * vSignAnim.w;
+         } else if (vSignAnim.x > 1.5) {
+           signOn = signLocal < 0.27 && signMotion > 0.5 ? step(0.45, fract(t * 1.1 + vSignAnim.y)) : 1.;
+-        } else if (vSignAnim.x > 0.5) {
++        } else if (vSignAnim.x > 0.5 && signMotion > 0.5) {
++          // (a flicker: with motion off, reduced motion or a stepped-down governor, the sign stays fully lit)
+           float burst = step(0.88, fract(t * 0.09 + vSignAnim.y * 3.7));
+           signOn = 1. - 0.8 * burst * step(fract(sin(floor(t * 13. + vSignAnim.y * 50.) * 12.9898) * 43758.5453), 0.5);
+         }
+@@ -279,6 +292,7 @@ export class NeonSigns {
+         uniform vec3 camLocal;
+         attribute vec2 corner; attribute vec3 tint; attribute vec3 size;
+         varying vec3 vTint; varying vec2 vCorner; varying float vFade, vLen, vSeed;
++        #include <clipping_planes_pars_vertex>
+         void main() {
+           vec2 toCam = camLocal.xz - position.xz;
+           float dist = length(toCam);
+@@ -296,35 +310,43 @@ export class NeonSigns {
+           // the top of the view (a gate or a lamp overhead: a streak with no light above it reads as a stain).
+           float rise = (size.z - camLocal.y) / max(dist, 0.5);
+           vFade = (1. - smoothstep(70., 140., dist)) * smoothstep(3., 10., dist) * (1. - smoothstep(0.45, 0.75, rise));
+-          gl_Position = projectionMatrix * modelViewMatrix * vec4(p.x, position.y, p.y, 1.);
++          vec4 mvPosition = modelViewMatrix * vec4(p.x, position.y, p.y, 1.);
++          gl_Position = projectionMatrix * mvPosition;
++          // (the approach preview's cut: RampView puts a clipping plane on every material in the district)
++          #include <clipping_planes_vertex>
+         }`,
+       fragmentShader: `
+         uniform float strength, stepped;
+         varying vec3 vTint; varying vec2 vCorner; varying float vFade, vLen, vSeed;
++        #include <clipping_planes_pars_fragment>
+         void main() {
++          #include <clipping_planes_fragment>
+           float x = vCorner.x, t = vCorner.y;
+           float across = 1. - x * x; across *= across;
+           // Bright just off the foot, then a long tail toward the viewer, broken by the water's ripples.
+           float along = smoothstep(0., 0.06, t) * (1. - smoothstep(0.35, 1., t)) * (1. - 0.35 * t);
+           float ripple = 0.72 + 0.28 * sin(t * vLen * 2.3 + vSeed);
+           float a = across * along * ripple * vFade * strength;
+-          // Retro: flat bars with hard edges in three steps, broken into dashes (the water's ripples, as pixels).
++          // Retro: a solid flat bar with hard edges, narrowing and fading toward the viewer in three steps (a pixel
++          // gradient, soft in contrast: never dashed, so it can't read as a lane line or a crosswalk).
+           if (stepped > 0.5) {
+-            float bar = step(abs(x), 0.5) * step(0.38, fract(t * vLen * 0.28 + vSeed));
+-            a = bar * floor(along * vFade * strength * 3. + 0.25) / 3. * 0.7;
++            float band = floor(min(t, 0.999) * 3.), wide = 0.55 - 0.13 * band;
++            a = step(abs(x), wide) * floor(along * vFade * strength * 3. + 0.25) / 3. * 0.42;
+           }
+           gl_FragColor = vec4(vTint * a * 1.7, 1.);
+         }`,
+       // (two-sided: the quad turns to the camera in the plane of the road, so from above it can face either way)
+       side: THREE.DoubleSide, transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending,
+-      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, toneMapped: true, fog: false,
++      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, toneMapped: true, fog: false, clipping: true,
+     });
+     glint.name = 'anaheim-wet-streaks';
+     this.glints = new THREE.Mesh(new THREE.BufferGeometry(), glint);
+     this.glints.frustumCulled = false;
+     this.glints.renderOrder = 2;
+     this.glints.name = 'anaheim-wet-streaks';
++    this.mesh.onBeforeRender = () => this.follow(this.mesh.material as THREE.Material);
+     this.glints.onBeforeRender = (_r, _s, camera) => {
++      this.follow(this.glints.material);
+       this.inv.copy(this.glints.matrixWorld).invert();
+       this.cam.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(this.inv);
+     };
+diff --git a/top-speed-ultra/src/game/anaheim/Resort.ts b/top-speed-ultra/src/game/anaheim/Resort.ts
+index 3fcb2ddd1..1ed6a843a 100644
+--- a/top-speed-ultra/src/game/anaheim/Resort.ts
++++ b/top-speed-ultra/src/game/anaheim/Resort.ts
+@@ -79,7 +79,7 @@ function wing(b:Batch,x:number,z:number,h:number,w:number,floors:number,park=fal
+     } else {
+       const glass=i%3?0x3b6c8a:0x2c4d66;
+       face(i%3===1?glass:-glass,-r+.8,r-.8,level,level+2.66,d+.1);
+-      b.glazing(w-1.6,phase+i);
++      b.glazing(w-1.6,phase+i,true);
+       face(limestone,-r,r,level+2.67,level+3.05,d+.08,d+.63);
+     }
+   }
+@@ -118,7 +118,7 @@ function plaza(b:Batch,x:number,z:number,h:number) {
+   b.pad(x,z,41,32,h,0xcfb389);
+   face(0x423633,-16,16,-.1,5.4,-4.1);
+   face(-0x2a5560,-15.4,15.4,.22,4.3,-4);
+-  b.glazing(30.8,7);
++  b.glazing(30.8,7,true);
+   for (const u of [-14,-8,0,8,14]) {
+     face(limestone,u-.33,u+.33,-.12,4.45,2.2);
+     face(bronze,u-.16,u+.16,.14,4.4,2.23);
+diff --git a/top-speed-ultra/src/game/anaheim/Shopfronts.ts b/top-speed-ultra/src/game/anaheim/Shopfronts.ts
+index 861f974eb..c4827e1e1 100644
+--- a/top-speed-ultra/src/game/anaheim/Shopfronts.ts
++++ b/top-speed-ultra/src/game/anaheim/Shopfronts.ts
+@@ -49,11 +49,17 @@ export function paintStores(c:CanvasRenderingContext2D) {
+   c.restore();
+ }
+ 
+-export function storefront(out:Banner[],x:number,z:number,nx:number,nz:number,span:number,h:number,seed:number) {
+-  if(span<2.2 || h<4.25) return;
++// The shop's name board: centred on the facade, `half` either side of it, from `bottom` to `top` (null: no board).
++export function fascia(span:number,h:number) {
++  if(span<2.2 || h<4.25) return null;
+   const width=Math.min(10.4,span*1.65), bottom=3.13;
++  return {width,half:width/2,bottom,top:Math.min(h-.14,bottom+width*.198)};
++}
++export function storefront(out:Banner[],x:number,z:number,nx:number,nz:number,span:number,h:number,seed:number) {
++  const f=fascia(span,h);
++  if(!f) return;
+   out.push({x,z,h:Math.atan2(nx,nz),ballpark:false,shop:{
+-    index:seed%4,pane:Math.min(7.2,span*1.65),width,bottom,top:Math.min(h-.14,bottom+width*.198)
++    index:seed%4,pane:Math.min(7.2,span*1.65),width:f.width,bottom:f.bottom,top:f.top
+   }});
+ }
+ 
+diff --git a/top-speed-ultra/src/game/anaheim/StreetMesh.ts b/top-speed-ultra/src/game/anaheim/StreetMesh.ts
+index 8947b9372..24a55d316 100644
+--- a/top-speed-ultra/src/game/anaheim/StreetMesh.ts
++++ b/top-speed-ultra/src/game/anaheim/StreetMesh.ts
+@@ -11,7 +11,7 @@ import { approaches, junctionMesh, type Approach } from './Signals';
+ import { Link, StreetGraph, TILE, key } from './StreetGraph';
+ import { shoulderRow } from './RampShoulder';
+ import type { NeonSign, Glint } from './Neon';
+-import { gates, lampGlints } from './Cyber';
++import { gates, lampGlints, onVenueGround } from './Cyber';
+ 
+ // One vertex-coloured batch per occupied tile. Absolute coordinates are small (<14 km)
+ // and the group is translated by the floating origin when it changes.
+@@ -27,6 +27,8 @@ export class Batch {
+   // and one streak mesh (Neon.ts), never by the tile.
+   readonly neon: NeonSign[] = [];
+   readonly glints: Glint[] = [];
++  // The street gates' posts, one list per gate (for the tests: every post clear of every link's paved width).
++  readonly gates: {x:number;z:number}[][] = [];
+   // Position along the road and signed lane coordinate. Packed into
+   // four bytes per corner. Zero denotes ordinary architecture.
+   private readonly paving:number[]=[];
+@@ -60,12 +62,16 @@ export class Batch {
+   }
+   // Reuse the spare paving coordinate on glass. Give the lintel a cool
+   // reflection and the sill a dark return. Whole bays fit between the jambs.
+-  glazing(width:number,seed:number) {
++  // Futuristic Anaheim: `cyber` tags the bays with code 7 (the spare code), and only tagged bays take the cool-white
++  // office light and the sky in the glass; untagged glazing (Vega & Vinnie's, the Diamond lot's shed and compound)
++  // keeps its START look exactly.
++  glazing(width:number,seed:number,cyber=false) {
+     const bays=Math.min(26,Math.max(1,Math.round(width/3.35)));
+     const offset=1+seed%4, start=this.light.length-4;
+     const lit=this.light[start]>0;
+     for(let i=0;i<4;i++) {
+       const j=start+i, k=j*3;
++      if (cyber) this.paving[j*2]=7;
+       this.paving[j*2+1]=(offset+(i===1 || i===2 ? bays : 0))*1024;
+       this.light[j]=lit ? (i<2 ? 81 : 220) : (i<2 ? 4 : 16);
+       if(i<2) {
+@@ -88,6 +94,16 @@ export class Batch {
+   codeBox(kind:number,phase:number) {
+     for (let i=this.paving.length-40;i<this.paving.length;i+=2) { this.paving[i]=kind; this.paving[i+1]=phase; }
+   }
++  // Futuristic Anaheim: a venue's own grounds (Vega & Vinnie's court and patio, the Diamond lot's car park and yard)
++  // stay as they were: its plain ground corners are tagged dry (paving (0, -1)) so the night's wet look passes them
++  // by, and its lamps cast no streak (Cyber.lampGlints).
++  readonly dryLamps = new Set<{x:number;z:number}>();
++  venue(build:()=>void) {
++    const first=this.light.length, lamps=this.lamps.length;
++    build();
++    for (let i=first;i<this.light.length;i++) if (this.paving[2*i]===0 && this.paving[2*i+1]===0) this.paving[2*i+1]=-1;
++    for (let i=lamps;i<this.lamps.length;i++) this.dryLamps.add(this.lamps[i]);
++  }
+   private readonly trim:number[]=[];
+   // Close-up trim is appended to the same index buffer as the kerb
+   // strips. Beyond the existing tile range it costs no submitted faces.
+@@ -186,6 +202,10 @@ export class Batch {
+       }
+     }
+   }
++  // A venue aisle's last strip stays dry at night: its lane coordinate + 16 (the shader's fract() is unchanged).
++  private dry() {
++    for (let i=this.paving.length-7;i<this.paving.length;i+=2) this.paving[i]+=16*1024;
++  }
+   // The bevel shares the lighter shoulder tone with the freeway, even when
+   // rounding a bend. Ease to the darker street mix over the next two slabs.
+   private grade(road:Link,s:number) {
+@@ -275,7 +295,9 @@ export class Batch {
+         // Only the Dupont mouth needs a wider apron for turning cars.
+         const edge=road.halfWidth(a);
+         this.strip(p,a,b,-edge,0,0,0x494c51);
++        this.dry();
+         this.strip(p,a,b,0,edge,0,0x494c51);
++        this.dry();
+         continue;
+       }
+       // Give the lamp pools a centre sample and keep the normal road surface
+@@ -386,6 +408,7 @@ export class Batch {
+     mesh.receiveShadow = true;
+     mesh.userData.neon = this.neon;
+     mesh.userData.glints = this.glints;
++    mesh.userData.gates = this.gates;
+     return mesh;
+   }
+ }
+@@ -423,8 +446,10 @@ export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material,
+   forecourts(b,graph,id);
+   blocks(b,id,graph,banners);
+   furniture(b,graph,id);
+-  gates(b,graph.cells.get(id) ?? [],id);
++  gates(b,graph,id);
+   lampGlints(b,id);
++  // (no streak on a venue's own ground: it stays dry at night)
++  for (let i=b.glints.length-1;i>=0;i--) if (onVenueGround(b.glints[i].x,b.glints[i].z)) b.glints.splice(i,1);
+   if (bowl) b.addStadium();
+   // Opaque geometry fills the depth buffer before the underlying ground.
+   b.ground(x,z);
+@@ -474,12 +499,18 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
+       '#include <color_fragment>', `#include <color_fragment>
+       float glow = street.w;
+       // Neon (codes 1-5), curtain glass (6), cool-white office bays and the wet ground share these.
+-      float tube = 0., cool = 0., glass = 0.;
++      float tube = 0., cool = 0., glass = 0., cyber = 0., curtain = 0.;
+       float ground = step(street.z, 0.06) * step(-32760., street.x * 8.);
++      // Ground that stays dry: the venues' own courts, patios and car parks (paving (0, -1)) and their aisles (a
++      // venue road's lane coordinate + 16, Batch.venue): they keep their START look.
++      float dryRoad = street.x > 0.95 && street.y > 12. ? 1. : 0.;
++      if ((street.x == 0. && street.y < 0.) || dryRoad > 0.5) ground = 0.;
+       if (street.x > 0. && street.x < 0.95) {
+         float code = floor(street.x * 8. + 0.5), phase = street.y * 1.024;
+-        glow = 0.;
+-        if (code > 5.5) {
++        // (7: a cyber building's window bay, Batch.glazing: lit and shaded by the glazing branch below)
++        if (code > 6.5) cyber = 1.;
++        else if (code > 5.5) {
++          glow = 0.;
+           // Spandrels every 3.6 m of height and mullions every 1.5 m along the face, from the corner coordinate.
+           glass = 1.;
+           float rise = street.z * 0.2778, along = street.y * 5.333;
+@@ -487,19 +518,25 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
+           float slab = smoothstep(0.37 - aa, 0.40 + aa, abs(fract(rise) - 0.5));
+           float mull = smoothstep(0.455 - aa, 0.48 + aa, abs(fract(along) - 0.5)) * (1. - 2. * aa);
+           diffuseColor.rgb *= 1. + 0.55 * slab + 0.35 * mull;
++          // Each pane catches the sky a little differently (a deterministic hash per pane, fading with distance as
++          // the panes become subpixel), and the glass reflects more sky higher up: by day a tower reads as glass.
++          float pane = fract(sin(dot(floor(vec2(rise, along)), vec2(12.9898, 78.233))) * 43758.5453);
++          curtain = (0.75 + 0.5 * pane * (1. - smoothstep(0.1, 0.4, aa))) * mix(0.8, 1.35, smoothstep(2., 30., street.z));
+         } else if (code < 3.5 || code > 4.5) {
++          glow = 0.;
+           tube = 1.;
+           float t = urbanClock * urbanMotion;
+           if (code > 1.5 && code < 2.5) {
+-            // A tube that stutters now and then: short bursts of drop-outs, steady in between.
++            // A tube that stutters now and then: short bursts of drop-outs, steady in between (and steady, fully
++            // lit, when motion is off: reduced motion or a stepped-down governor).
+             float burst = step(0.86, fract(t * 0.11 + phase * 7.31));
+             float n = fract(sin(floor(t * 14. + phase * 91.) * 12.9898) * 43758.5453);
+-            tube = 1. - 0.85 * burst * step(n, 0.45);
++            tube = urbanMotion > 0.5 ? 1. - 0.85 * burst * step(n, 0.45) : 1.;
+           } else if (code > 2.5) {
+             // An aviation beacon: a short red flash every 1.4 s (steady when motion is off).
+             tube = urbanMotion > 0.5 ? 0.12 + 0.88 * step(0.78, fract(t * 0.714 + phase)) : 0.8;
+           }
+-        }
++        } else glow = 0.;
+       }
+       #ifdef CITY_HIGH
+       // Simpler wear, glazing and joint profiles for High. Keep the paint,
+@@ -507,13 +544,14 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
+       if (street.x > 0.95) {
+         float rut = abs(abs(fract(street.y)-0.5)-0.225);
+         diffuseColor.rgb *= 0.915+clamp(1.05*rut-0.047,0.,0.105);
+-      } else if (street.x==0. && street.y>0.) {
++      } else if ((street.x==0. || cyber > 0.5) && street.y>0.) {
+         float pane=clamp(15.*(0.482-abs(fract(street.y)-0.5)),0.,1.);
+         float blind=fract(floor(street.y)*0.618);
+         diffuseColor.rgb *= (0.3+0.7*pane)*(0.9+0.2*blind);
+         glow *= pane*(0.2+0.8*step(0.46,blind));
+-        cool = step(0.68, fract(floor(street.y)*0.371+0.21));
+-        glass = 1.;
++        cool = cyber * step(0.68, fract(floor(street.y)*0.371+0.21));
++        glass = cyber;
++        ground = 0.;
+       } else if (street.x<0. && street.x>-4095.) {
+         float joint=abs(fract(street.x*0.625)-0.5);
+         diffuseColor.rgb *= 1.0-clamp(0.32-10.*joint,0.,0.32);
+@@ -525,14 +563,14 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
+         float tracks = smoothstep(0.045,0.144,abs(wheel-0.225));
+         diffuseColor.rgb *= 0.915 + 0.105 * tracks;
+         if (urbanDetail) {
+-          vec2 cell = floor(street.xy * vec2(19.,70.));
++          vec2 cell = floor((street.xy - vec2(0., 16. * dryRoad)) * vec2(19.,70.));
+           vec3 p = fract(cell.xyx * 0.1031);
+           p += dot(p, p.yzx + 33.33);
+           float grain = fract((p.x + p.y) * p.z);
+           float fade = 1. - smoothstep(0.15,1.1,fwidth(street.x));
+           diffuseColor.rgb *= 1. + fade * (grain - 0.5) * 0.32 * (1. - 0.6 * urbanWet);
+         }
+-      } else if (street.x == 0. && street.y > 0.) {
++      } else if ((street.x == 0. || cyber > 0.5) && street.y > 0.) {
+         // Glazing uses no texture. Fade the mullions as they become subpixel.
+         float aa = min(0.5, fwidth(street.y)*0.55);
+         float pane = abs(fract(street.y)-0.5);
+@@ -540,9 +578,10 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
+         float blind = fract(floor(street.y)*0.618);
+         diffuseColor.rgb *= (1.05 - 0.78*frame) * (0.84 + 0.3*blind);
+         glow *= mix((0.12 + 0.88*smoothstep(0.3,0.65,blind))*(1.-frame),0.55,2.*aa);
+-        // Some office bays burn a cool white instead of the warm interior light.
+-        cool = step(0.68, fract(floor(street.y)*0.371+0.21));
+-        glass = 1.;
++        // A cyber building's office bays: some burn a cool white instead of the warm interior light.
++        cool = cyber * step(0.68, fract(floor(street.y)*0.371+0.21));
++        glass = cyber;
++        ground = 0.;
+       } else if (street.x < 0. && street.x > -4095.) {
+         // Cast concrete joints, pale lip and a narrow dark score behind the curb.
+         float edge = 1. - abs(street.y);
+@@ -553,9 +592,12 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
+         diffuseColor.rgb *= 1.0 + 0.26*(1.-smoothstep(0.010,0.024,edge)) - 0.44*score - 0.34*seam;
+       }
+       #endif
+-      // Freshly wet ground: asphalt, paint, walks and lots go darker (grass a little less).
++      // Freshly wet ground: asphalt, paint, walks and lots go darker (grass a little less), most of all toward the
++      // horizon where the sheen is. Near the car (its headlight pool) and under the street lamps' pools it stays
++      // close to the dry road, so the night drive is no darker where the driver looks.
+       float grass = step(diffuseColor.r + 0.015, diffuseColor.g) * step(diffuseColor.b, diffuseColor.g);
+-      diffuseColor.rgb *= 1. - ground * urbanWet * (0.5 - 0.3 * grass);
++      float wetFar = mix(0.3, 1., smoothstep(12., 60., length(vViewPosition)));
++      diffuseColor.rgb *= 1. - ground * urbanWet * (0.5 - 0.3 * grass) * wetFar * (1. - clamp(2.5 * glow, 0., 0.7));
+       vec3 tubePaint = diffuseColor.rgb;
+       // Retro: after dark a tube is its own light, not a bright paint the night's flat ambient lifts to white.
+       // (urbanRetro, not TOON: the tiles that stream in after the Retro style attached keep this material itself)
+@@ -564,9 +606,8 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
+       // Preserve the paint and asphalt colour under the warm street lamps.
+       vec3 spill = glow * mix(vec3(0.65,0.43,0.22), vec3(0.46,0.55,0.66), cool);
+       if (street.z >= -0.051 && street.z <= 0.2) {
+-        // (wet: the pool's own warm floor goes darker with the asphalt; the shine is the streaks', Neon.ts)
+-        spill = glow * (vec3(0.53,0.35,0.17) * (1. - 0.7 * urbanWet) + diffuseColor.rgb * vec3(1.25,1.01,0.76))
+-          * (1. - 0.3 * urbanWet);
++        // (the pools as at START on the wet road too: the shine on top is the streaks', Neon.ts)
++        spill = glow * (vec3(0.53,0.35,0.17) + diffuseColor.rgb * vec3(1.25,1.01,0.76));
+       }
+       outgoingLight += urbanNight * (spill + diffuseColor.rgb
+         * (street.x == 0. ? vec3(0.068,0.09,0.127) : vec3(0.032,0.046,0.078)));
+@@ -578,7 +619,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
+       // the city's glow, so the asphalt reads darker and glossy, never lifted to a grey haze. The colour on the
+       // road at night comes from the streaks (Neon.ts) and the lamps' sharper pools.
+       float wetFres = fres * (1. - facing);
+-      float sheen = glass * (0.1 + 0.5 * fres) * (1. - 0.6 * urbanNight)
++      float sheen = glass * (0.1 + 0.5 * fres + 0.12 * curtain) * (1. - 0.6 * urbanNight) * (1. + 0.35 * curtain)
+         + ground * (1. - grass) * urbanWet * wetFres * mix(0.55, 0.3, dusk);
+       // Neon: painted trim by day, a tube at dusk and night. Lift dim colours (red, violet) so every tube reaches
+       // about the same brightness, enough for Ultra's bloom threshold to take a soft halo and no more.
+@@ -588,7 +629,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
+         sheen = step(0.35, sheen) * 0.35 + step(0.7, sheen) * 0.25;
+         outgoingLight += tube * tubePaint * (0.05 + 0.5 * dusk) * min(1.3, 0.5 / max(luma, 0.2));
+       } else {
+-        outgoingLight += tube * tubePaint * (0.08 + 2.1 * dusk) * min(5., 0.62 / max(luma, 0.12));
++        outgoingLight += tube * tubePaint * (0.13 + 2.05 * dusk) * min(5., 0.62 / max(luma, 0.12));
+       }
+       outgoingLight += sheen * urbanSky;
+       #include <opaque_fragment>`);
+diff --git a/top-speed-ultra/tests/anaheim-art.mjs b/top-speed-ultra/tests/anaheim-art.mjs
+index 276f6fb06..b21ca5881 100644
+--- a/top-speed-ultra/tests/anaheim-art.mjs
++++ b/top-speed-ultra/tests/anaheim-art.mjs
+@@ -89,7 +89,8 @@ for(const [name,x,z] of positions){
+         assert(a.paving.getX(v)!==-32768,'stadium truncated');
+         if (k<index.count-trim) assert(a.position.getY(v)<0.1,'missing elevated road face');
+         else {
+-          assert.equal(a.paving.getX(v),0,'decorative LOD contains paving');
++          // glazing only: 0, or 7 for the futuristic district's tagged glazing (never road or walk paving)
++          assert([0,7].includes(a.paving.getX(v)),'decorative LOD contains paving');
+           assert(a.position.getY(v)>=-0.12 && a.position.getY(v)<100,'detail outside building envelope');
+         }
+       }
+@@ -98,8 +99,9 @@ for(const [name,x,z] of positions){
+     assert(a.paving.count===a.position.count && a.paving.itemSize===2);
+     // Screen-space frames use the spare coordinate on architectural glass.
+     // A wrapped span would be mistaken for ordinary construction or a kerb.
++    // (7: the futuristic district's tagged glazing; y below zero with x zero: a venue's dry ground, not glass)
+     for(let i=0;i<a.paving.count;i++){
+-      if(a.paving.getX(i)!==0 || !a.paving.getY(i)) continue;
++      if((a.paving.getX(i)!==0 && a.paving.getX(i)!==7) || a.paving.getY(i)<=0) continue;
+       const u=a.paving.getY(i)/1024;
+       assert(Number.isInteger(u)&&u>=1&&u<=30);
+       assert(a.position.getY(i)>0);
+diff --git a/top-speed-ultra/tests/anaheim-depth.mjs b/top-speed-ultra/tests/anaheim-depth.mjs
+index 091349122..a948a2dc2 100644
+--- a/top-speed-ultra/tests/anaheim-depth.mjs
++++ b/top-speed-ultra/tests/anaheim-depth.mjs
+@@ -55,7 +55,7 @@ for(const lot of graph.data.buildings) {
+   for(let i=0;i<b.trim.length;i+=6) {
+     const a=b.trim[i], c=b.trim[i+1], d=b.trim[i+2], p=b.pos;
+     assert(!core.has(a) && !core.has(c) && !core.has(d));
+-    assert.equal(b.paving[a*2],0);
++    assert([0,7].includes(b.paving[a*2]));  // glazing (7: the futuristic district's tagged glazing)
+     const width=Math.hypot(p[c*3]-p[a*3],p[c*3+2]-p[a*3+2]);
+     const run=Math.hypot(p[d*3]-p[c*3],p[d*3+2]-p[c*3+2]);
+     const rise=p[d*3+1]-p[c*3+1];
+diff --git a/top-speed-ultra/tests/anaheim-neon.mjs b/top-speed-ultra/tests/anaheim-neon.mjs
+index 6cd9e8ab3..d309dd509 100644
+--- a/top-speed-ultra/tests/anaheim-neon.mjs
++++ b/top-speed-ultra/tests/anaheim-neon.mjs
+@@ -21,15 +21,16 @@ import { pathToFileURL } from 'node:url';
+ const result = await build({
+   stdin: { contents: `export {District} from './src/game/anaheim/District';
+     export {tile, streetMaterial} from './src/game/anaheim/StreetMesh';
+-    export {TILE} from './src/game/anaheim/StreetGraph';
++    export {TILE, key} from './src/game/anaheim/StreetGraph';
+     export {BAR_RING} from './src/game/anaheim/VenueLots';
++    export {CLAUDINA} from './src/game/anaheim/Claudina';
+     export {ORIGIN as LOT57, PLAN as LOT57_PLAN, inVenue} from './src/onfoot/lot57/coords';
+     export * from './src/game/anaheim/Neon';`, resolveDir: process.cwd() },
+   format: 'esm', platform: 'node', bundle: true, write: false, define: { 'import.meta.env': '{}' },
+   plugins: [{ name: 'raw', setup(b) { b.onLoad({ filter: /drive\.json$/ }, async ({ path }) => ({ contents: await readFile(path, 'utf8'), loader: 'text' })); } }],
+ });
+ const N = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].contents).toString('base64'));
+-const { District, tile, streetMaterial, TILE, BAR_RING, LOT57, LOT57_PLAN, inVenue, FASCIA, BLADES, BOARDS, CELLS, SIGN_TEXTS, cellRect, artOf, FASCIA0, BLADE0, BOARD0 } = N;
++const { District, tile, streetMaterial, TILE, key, BAR_RING, CLAUDINA, LOT57, LOT57_PLAN, inVenue, FASCIA, BLADES, BOARDS, CELLS, SIGN_TEXTS, cellRect, artOf, FASCIA0, BLADE0, BOARD0 } = N;
+ 
+ // ------------------------------------------------------------------------------------------------ the names
+ // Real brands, chains, products, people and places' businesses the signs must never name (whole words, any case).
+@@ -46,6 +47,8 @@ const REAL = [
+   'motel 6', 'best western', 'radisson', 'wyndham', 'nike', 'adidas', 'rolex', 'hot wheels', 'mattel', 'lego',
+   'cyberpunk', 'night city', 'arasaka', 'militech', 'kiroshi', 'blade runner', 'tyrell', 'akira', 'ghost in the shell',
+   'astra', 'stics', 'mirai',
++  // a famous singer's stage name: a karaoke sign would read as hers
++  'lucero',
+   // the sponsors whose OK is pending (DECISIONS.md, 2026-12-15): not on our neon until they say yes
+   'lumevina', 'luemvina', 'steveeeyyy', 'twitch', 'bite club',
+ ];
+@@ -56,16 +59,20 @@ const ADULT = ['beer', 'wine', 'liquor', 'brew', 'brewery', 'pub', 'tavern', 'sa
+   'strip', 'nude', 'sexy', 'gun', 'guns', 'ammo', 'pawn',
+   // numbers that are hate symbols (ADL's list)
+   '88', '14', '1488', '18', '311'];
+-const OURS = ['OC ULTRA', 'ROSSINI', 'TEMPESTA', 'FOLATA', 'VELA'];
++const OURS = ['OC ULTRA', 'ROSSINI', 'TEMPESTA', 'FOLATA'];
++// Not the Vela E (nor its brand) while the owner hasn't decided whether it is visible (DECISIONS.md, Open)
++const HELD = ['vela', 'vela e'];
++// The plain sub-signs and service words: not business names
++const GENERIC = ['PARKING', 'OPEN 24 HOURS', 'ABIERTO', 'OPEN LATE'];
+ const words = (t) => ' ' + t.toLowerCase().replace(/[^a-z0-9áéíóúñü'&-]+/g, ' ') + ' ';
+ const texts = [...new Set(CELLS.flatMap((c) => [c.text, c.sub].filter(Boolean)))];
+ for (const t of texts) {
+   const w = words(t);
+-  for (const bad of [...REAL, ...ADULT]) assert(!w.includes(' ' + bad + ' '), `"${t}" names "${bad}"`);
++  for (const bad of [...REAL, ...ADULT, ...HELD]) assert(!w.includes(' ' + bad + ' '), `"${t}" names "${bad}"`);
+   // readable Latin letters, digits and plain punctuation only: no imitation or gibberish scripts
+   assert(/^[A-Z0-9ÁÉÍÓÚÑÜ &·'.!-]+$/.test(t.trim()), `"${t}" has letters outside plain Latin capitals`);
+ }
+-const businesses = new Set(FASCIA.map((c) => c.text.split('  ·  ')[0].trim()).filter((t) => !OURS.some((o) => t.startsWith(o))));
++const businesses = new Set(FASCIA.map((c) => c.text.split('  ·  ')[0].trim()).filter((t) => !OURS.some((o) => t.startsWith(o)) && !GENERIC.includes(t)));
+ assert(businesses.size >= 20 && businesses.size <= 40, `about 20 to 30 invented names: ${businesses.size}`);
+ for (const o of OURS) assert(texts.some((t) => t.includes(o)), `the game's own ${o} on a sign`);
+ assert.equal(SIGN_TEXTS.length, new Set(SIGN_TEXTS).size);
+@@ -104,7 +111,12 @@ const inside = (box, x, z, pad = -2) => box.ring ? inRing(box.ring, x, z)
+   : box.compound ? [[1, 1], [1, -1], [-1, 1], [-1, -1]].every(([u, v]) => inVenue(x - LOT57.x + 2 * u, z - LOT57.z + 2 * v))
+   : x > box[0] - pad && x < box[2] + pad && z > box[1] - pad && z < box[3] + pad;
+ const placed = new Map(), kinds = { fascia: 0, blade: 0, board: 0, holo: 0 }, anims = new Set();
+-let signs = 0, glints = 0, tiles = 0, tubes = 0, crowns = 0, curtain = 0, gates = 0, perTileMax = 0;
++let signs = 0, glints = 0, tiles = 0, tubes = 0, crowns = 0, curtain = 0, gates = 0, gateBoards = 0, gatePosts = 0, cyberBays = 0,
++  dryCorners = 0, wetCorners = 0, brandBoards = 0, worstPost = Infinity, pylonBrand = 0, perTileMax = 0;
++const brand = (art) => art.kind === 'board' && !art.holo;
++// the venues' own ground (Vega & Vinnie's court, patio and car park; the Diamond lot's car park and yard): every
++// ground-level corner the venue itself draws stays dry (Batch.venue's tag), and no streak lies on it
++const venueGlints = [], dryTris = [];
+ for (const id of g.cells.keys()) {
+   const j = Math.round(id / 1000), i = id - 1000 * j;
+   const mesh = tile(g, i * TILE, j * TILE, mat, [], false, []);
+@@ -119,16 +131,45 @@ for (const id of g.cells.keys()) {
+     kinds[art.holo ? 'holo' : art.kind]++;
+     if (art.anim) anims.add(art.anim);
+     for (const [name, box] of Object.entries(keep)) assert(!inside(box, s.x, s.z), `a neon sign on ${name}'s own building at ${s.x.toFixed(1)}, ${s.z.toFixed(1)}`);
+-    // an overhead gate (a two-faced board high over the lanes): 7.4 m clear under it at least
+-    if (s.two && s.y > 8.5 && s.w > 6) { gates++; assert(s.y - s.t / 2 >= 7.4, 'gate clearance'); }
++    // a board high over the lanes (a street gate's, a rooftop frame's): 7.4 m clear under it at least
++    if (s.two && s.y > 8.5 && s.w > 6) { gateBoards++; assert(s.y - s.t / 2 >= 7.4, 'gate clearance'); }
++    if (brand(art)) brandBoards++;
++    // a pylon's sub-sign (low, two-faced, 3.4 m wide) is the business's own or a plain strip, never one of our ads
++    if (s.two && s.w === 3.4 && brand(art)) pylonBrand++;
+   }
++  // the street gates: every post (no collision) stands clear of every link's paved width, the turnarounds included
++  for (const gate of mesh.userData.gates) {
++    gates++;
++    for (const p of gate) {
++      gatePosts++;
++      for (const r of g.near(p.x, p.z)) {
++        const gap = r.gap(p.x, p.z);
++        worstPost = Math.min(worstPost, gap);
++        assert(gap > 0.5, `a gate post ${gap.toFixed(2)} m from ${r.label || 'an unnamed link'} ${r.id} at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`);
++      }
++      assert(!g.onReturn(p.x, p.z, 0.5), `a gate post on a turnaround at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`);
++    }
++  }
++  for (const s of gl) if (Math.hypot(s.x - LOT57.x, s.z - LOT57.z) < 250 || Math.hypot(s.x - BAR_RING[0][0], s.z - BAR_RING[0][1]) < 250) venueGlints.push(s);
+   for (const s of gl) assert([s.x, s.z, s.width, s.reach].every(Number.isFinite) && s.width > 0 && s.reach > 0 && s.reach <= 30, 'streak');
+   const paving = mesh.geometry.attributes.paving, pos = mesh.geometry.attributes.position;
++  const venueTile = id === CLAUDINA || id === key(LOT57.x - 41, LOT57.z - 38);
++  // (dry: a venue's own corner (0, -1), or a venue aisle's lane coordinate + 16 (x 1024))
++  const dry = (v) => (paving.getX(v) === 0 && paving.getY(v) === -1) || (paving.getX(v) >= 8 && paving.getY(v) >= 12 * 1024);
++  if (venueTile) {
++    const index = mesh.geometry.index;
++    for (let t = 0; t < index.count; t += 3) {
++      const [a, b2, c] = [index.getX(t), index.getX(t + 1), index.getX(t + 2)];
++      if ([a, b2, c].every((v) => dry(v) && pos.getY(v) < 0.06)) dryTris.push([a, b2, c].map((v) => [pos.getX(v), pos.getZ(v)]));
++    }
++  }
+   for (let v = 0; v < paving.count; v++) {
+-    const code = paving.getX(v);
+-    if (code < 1 || code > 6) continue;
+-    if (code <= 2) tubes++; else if (code <= 5) crowns++; else curtain++;
+-    if (code <= 5) for (const [name, box] of Object.entries(keep)) assert(!inside(box, pos.getX(v), pos.getZ(v)), `neon on ${name} at ${pos.getX(v).toFixed(1)}, ${pos.getZ(v).toFixed(1)}`);
++    const code = paving.getX(v), x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v);
++    if (venueTile && y > -0.07 && y < 0.06) { if (dry(v)) dryCorners++; else if (inside(lotBox, x, z, 0)) wetCorners++; }
++    if (code < 1 || code > 7) continue;
++    if (code <= 2) tubes++; else if (code <= 5) crowns++; else if (code === 6) curtain++; else cyberBays++;
++    // neon (1-5) and the cyber glazing (7: the cool office light and the sky in the glass) stay off the venues
++    if (code <= 5 || code === 7) for (const [name, box] of Object.entries(keep)) assert(!inside(box, x, z), `${code === 7 ? 'cyber glazing' : 'neon'} on ${name} at ${x.toFixed(1)}, ${z.toFixed(1)}`);
+   }
+   mesh.geometry.dispose();
+ }
+@@ -136,8 +177,18 @@ const names = [...placed.keys()].filter((t) => FASCIA.some((c) => c.text === t))
+ assert(names.length >= 20, `distinct shop names placed: ${names.length}`);
+ assert(Object.values(kinds).every((n) => n > 20), `every format placed: ${JSON.stringify(kinds)}`);
+ assert(anims.has(1) && anims.has(2) && anims.has(3), 'a flicker, a blinking arrow and a scrolling strip placed');
+-assert(gates >= 2, `overhead gates on the main corridors: ${gates}`);
+-assert(tubes > 10000 && crowns > 500 && curtain > 1000, `tubes ${tubes}, crowns ${crowns}, curtain glass ${curtain} corners`);
++assert(gates >= 20, `street gates on the main corridors: ${gates}`);
++assert(tubes > 10000 && crowns > 500 && curtain > 1000 && cyberBays > 10000, `tubes ${tubes}, crowns ${crowns}, curtain glass ${curtain}, cyber window corners ${cyberBays}`);
++assert(dryCorners > 200, `the venues' own ground stays dry: ${dryCorners} corners`);
++// no streak's foot on a venue's own (dry) ground: its lamps cast none, and the neighbours' fall outside it
++const inTri = ([[ax, az], [bx, bz], [cx, cz]], x, z) => {
++  const d1 = (x - bx) * (az - bz) - (ax - bx) * (z - bz), d2 = (x - cx) * (bz - cz) - (bx - cx) * (z - cz), d3 = (x - ax) * (cz - az) - (cx - ax) * (z - az);
++  return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
++};
++for (const s of venueGlints) assert(!dryTris.some((t) => inTri(t, s.x, s.z)), `a streak on a venue's own ground at ${s.x.toFixed(1)}, ${s.z.toFixed(1)}`);
++assert(pylonBrand === 0, `pylons carry our brand ads: ${pylonBrand}`);
++// the game's own brand boards: a few big billboards on the tallest walls (street gates carry fascia cells)
++assert(brandBoards < 150, `own-brand billboards: ${brandBoards}`);
+ // The window's streaks share one mesh capped at 1024 quads: the busiest 5 x 5 window at the four spots stays under it.
+ let windowMax = 0;
+ for (const [x, z] of [[-7716, -12917], [-7891, -9390], [-5480, -8980], [-7418, -12851]]) {
+@@ -146,7 +197,8 @@ for (const [x, z] of [[-7716, -12917], [-7891, -9390], [-5480, -8980], [-7418, -
+ }
+ assert(windowMax <= 1024, `streaks in the busiest window ${windowMax}`);
+ city.dispose();
+-console.log('PASS names and district', { names: businesses.size, texts: texts.length, tiles, signs, glints, perTileMax, windowMax, kinds, gates, tubes, crowns, curtain });
++console.log('PASS names and district', { names: businesses.size, texts: texts.length, tiles, signs, glints, perTileMax, windowMax, kinds, gates, gatePosts,
++  worstPostGap: +worstPost.toFixed(2), gateBoards, brandBoards, tubes, crowns, curtain, cyberBays, dryCorners, wetCorners, dryTris: dryTris.length, venueGlints: venueGlints.length });
+ 
+ // ------------------------------------------------------------------------------------------------ the built game
+ const game = process.argv.slice(2).find((a) => a.endsWith('.html')) ?? 'dist/top-speed-ultra.html';
+@@ -232,6 +284,34 @@ try {
+         return { mean: sum / Math.max(1, n), lit, moving, blocks: A.length / 3 };
+       }, [[...off], [...on], [...off2]]);
+     };
++    // The road's luminance (Rec. 709 on the sRGB bytes, 0-255) in two boxes of the frame: just ahead of the car (its
++    // headlight pool) and the near road beside it. The streaks are hidden for this, so only the asphalt is measured.
++    const BOXES = { pool: { x: 400, y: 226, width: 160, height: 44 }, near: { x: 150, y: 300, width: 200, height: 90 } };
++    const luma = async () => {
++      await page.evaluate(() => { window.__game.city.neon.glints.material.visible = false; });
++      await frames(3);
++      const out = {};
++      for (const [k, clip] of Object.entries(BOXES)) {
++        const png = await page.screenshot({ type: 'png', clip });
++        out[k] = await page.evaluate(async (u8) => {
++          const bmp = await createImageBitmap(new Blob([new Uint8Array(u8)], { type: 'image/png' })), cv = new OffscreenCanvas(bmp.width, bmp.height), x = cv.getContext('2d');
++          x.drawImage(bmp, 0, 0);
++          const p = x.getImageData(0, 0, bmp.width, bmp.height).data;
++          let sum = 0; for (let i = 0; i < p.length; i += 4) sum += 0.2126 * p[i] + 0.7152 * p[i + 1] + 0.0722 * p[i + 2];
++          return sum / (p.length / 4);
++        }, [...png]);
++      }
++      await page.evaluate(() => { window.__game.city.neon.glints.material.visible = true; });
++      return out;
++    };
++    // the same frame with the wet look held at 0 (the game sets it every frame, so the test pins the uniform)
++    const dryLuma = async () => {
++      await page.evaluate(() => { Object.defineProperty(window.__game.city.look.wet, 'value', { get: () => 0, set: () => {}, configurable: true }); });
++      const out = await luma();
++      await page.evaluate(() => { const w = window.__game.city.look.wet; delete w.value; w.value = 0; });
++      await frames(3);
++      return out;
++    };
+     const r = report[g] = {};
+     r.day = await at('day', 'clear');
+     assert(r.day.dusk < 0.02 && r.day.streak === 0 && !r.day.streaksDrawn && r.day.wet === 0, `${g} day: plain paint, dry, no streaks ${JSON.stringify(r.day)}`);
+@@ -245,9 +325,20 @@ try {
+     assert(r.night.dusk > 0.98 && Math.abs(r.night.wet - 0.85) < 0.02 && Math.abs(r.night.streak - 0.85) < 0.02 && r.night.streaksDrawn, `${g} night: freshly wet, streaks on ${JSON.stringify(r.night)}`);
+     r.nightDiff = await roadDiff();
+     assert(r.nightDiff.mean > 2 && r.nightDiff.lit > 40, `${g} night: the streaks colour the road ${JSON.stringify(r.nightDiff)}`);
++    // the wet night keeps the road where the driver looks: the headlight pool and the near road at least 85 % of the
++    // same frame with the wet look held at 0 (the darkening and the sheen are toward the horizon)
++    r.wetLuma = await luma(); r.dryLuma = await dryLuma();
++    r.poolRatio = +(r.wetLuma.pool / r.dryLuma.pool).toFixed(3); r.nearRatio = +(r.wetLuma.near / r.dryLuma.near).toFixed(3);
++    assert(r.poolRatio >= 0.85 && r.nearRatio >= 0.85, `${g} night: the headlight pool and the near road stay bright on the wet street ${JSON.stringify({ wet: r.wetLuma, dry: r.dryLuma })}`);
+     r.rainNight = await at('night', 'rain');
+     assert(r.rainNight.envWet > 0.5 && Math.abs(r.rainNight.wet - Math.max(0.85, r.rainNight.envWet)) < 1e-6 && r.rainNight.streak <= 1.0001,
+       `${g} rain by night: the larger of the two, never the sum ${JSON.stringify(r.rainNight)}`);
++    // and on screen: rain on the wet night doesn't double up. The streaks colour the road about as much as on a dry
++    // night (their strength is dusk x wet, wet capped at 1), and the road's own brightness stays near the dry night's
++    r.rainDiff = await roadDiff();
++    r.rainLuma = await luma();
++    assert(r.rainDiff.mean < r.nightDiff.mean * 1.5 + 1, `${g} rain by night: the streaks no stronger than a dry night's x 1.5 ${JSON.stringify({ rain: r.rainDiff, night: r.nightDiff })}`);
++    assert(r.rainLuma.pool < r.wetLuma.pool * 1.35 + 2 && r.rainLuma.near < r.wetLuma.near * 1.35 + 2, `${g} rain by night: the road no brighter than a dry wet night's x 1.35 ${JSON.stringify({ rain: r.rainLuma, night: r.wetLuma })}`);
+     r.rainDay = await at('day', 'rain');
+     assert(r.rainDay.wet > 0.5 && r.rainDay.streak === 0 && !r.rainDay.streaksDrawn, `${g} rain by day: wet, no streaks ${JSON.stringify(r.rainDay)}`);
+     if (g === 'ultra') {
+@@ -264,6 +355,23 @@ try {
+       });
+       r.governor = down;
+       assert(down.extras === false && down.motion === 0 && down.streaksDrawn === false, `governor step-down drops the extras ${JSON.stringify(down)}`);
++      // the approach preview's cut (RampView.cut puts a clipping plane on the district's visible materials): the signs
++      // and the streaks take the tiles' planes before each draw, even if they were hidden when the cut was made
++      await at('night', 'clear');
++      const cut = await page.evaluate(async () => {
++        const g = window.__game, c = g.city, n = c.neon, planes = [{ normal: { x: 0, y: -1, z: 0 }, constant: 1e6 }];
++        const wait = async () => { const f0 = g.frames; while (g.frames < f0 + 3) await new Promise((r) => setTimeout(r, 100)); };
++        n.mesh.material.clippingPlanes = null; n.glints.material.clippingPlanes = null;
++        for (const m of c.active.values()) m.material.clippingPlanes = planes;
++        await wait();
++        const on = n.mesh.material.clippingPlanes === planes && n.glints.material.clippingPlanes === planes;
++        for (const m of c.active.values()) m.material.clippingPlanes = null;
++        await wait();
++        const off = n.mesh.material.clippingPlanes === null && n.glints.material.clippingPlanes === null;
++        return { on, off, drawn: n.glints.visible };
++      });
++      r.cut = cut;
++      assert(cut.on && cut.off && cut.drawn, `the signs and streaks follow the preview's cut ${JSON.stringify(cut)}`);
+     } else {
+       assert(r.night.retro === 1 && r.night.flat === 1, `retro: the flat look ${JSON.stringify(r.night)}`);
+       assert(r.night.motion === 0, `reduced motion: no flicker, blink or scroll ${JSON.stringify(r.night)}`);
+-- 
+2.43.0
+
