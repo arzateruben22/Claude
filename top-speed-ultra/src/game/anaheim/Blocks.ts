@@ -11,6 +11,7 @@ import type { Batch } from './StreetMesh';
 import { lot57 } from './Lot57';
 import { key, Link, StreetGraph } from './StreetGraph';
 import { clamp } from '../util';
+import { kitFace, bladeHousing, roofScaffold } from './KitRules';
 import { blade, boardFor, cornerTube, crown, fasciaFor, lampBanner, litWindow, look, mastSleeve, pylon, totem, sign as neonSign } from './Cyber';
 
 // The extract supplies footprint, orientation and height only. Materials, windows,
@@ -151,6 +152,7 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
       // A neon sign standing on the roof, just behind the parapet line.
       const sw = Math.min(7.5,half*1.4), t = sw/4;
       neonSign(b.neon,b.glints,cx-nx*0.5,cz-nz*0.5,Math.atan2(nx,nz),roof+0.18+t/2,sw,t,fasciaFor(cy),true,cy.phase,near,2.9);
+      if (near) roofScaffold(b,cx-nx*0.5,cz-nz*0.5,nx,nz,roof+0.18,sw,t);
     }
     if (hvac && !retail) b.near(()=>{
       const u=end ? rd : rw;
@@ -160,12 +162,18 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
     const span = half-Math.min(half*0.16,0.92);
     const lit = (seed+j)%4===0;
     const entry = Math.min(2.8,span*0.36);
+    // (neon pass 3) the street kit on this face: frames, a deep door, sills, an awning or canopy, a lightbox, ledges,
+    // a cornice, AC units, pipes, roof plant, roller doors (KitRules.kitFace)
+    const kit = plain ? { awning:false } : kitFace(b,g,{cx,cz,nx,nz,half,span,height,floors,step,main,shop:main && retail && !tall && !wide ? true : main && retail,
+      tall,industrial,flats:tall && !industrial,house:false,near,entry:main && retail ? entry : 0,depth,seed,rim:neon || bar});
     if (main && retail) {
       if (hvac) parapet(b,cx,cz,nx,nz,span,roof,roof+.88+.43*(seed%4),seed,coping);
       storefront(signs,cx,cz,nx,nz,span,Math.min(roof,step+.74),seed);
       // A blade sign at one end of every shopfront, clear of the fascia.
+      const before = b.neon.length;
       if (span>=2.4 && !plain) blade(b.neon,b.glints,cy,cx,cz,nx,nz,(holoPanel ? -holoSide : cy.hash&1 ? 1 : -1)*(span-0.45),roof,half,
         fascia(span,Math.min(roof,step+.74)),roofSign ? roof+0.05 : Infinity);
+      if (b.neon.length>before) bladeHousing(b,g,b.neon[before],nx,nz);
     }
     if (holoPanel) {
       // A holographic panel high on the street face, to one side of the shop's own name.
@@ -200,8 +208,10 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
       if (main) b.near(()=>{
         panel(-entry,entry,0.015,2.48,0x26363b,0.11);
         b.glazing(6.7,seed,!plain);
-        panel(-span,span,2.5,2.97,accent,0.94,0.04);
-        b.tone(1.1,1.1,0.56,0.56);
+        if (!kit.awning) {
+          panel(-span,span,2.5,2.97,accent,0.94,0.04);
+          b.tone(1.1,1.1,0.56,0.56);
+        }
       });
       continue;
     }
@@ -241,9 +251,11 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
       b.glazing(6.7,seed,!plain);
       b.tone(1,1,0.48,0.48);
       panel(-0.07,0.07,-0.08,2.64,coping,0.16);
-      panel(-cover,cover,2.56,2.85,accent,1.14);
-      panel(-cover,cover,2.85,retail ? 3.09 : downtown ? 3.42 : 3.22,downtown || retail ? accent : coping,1.14,0.025);
-      b.tone(1.09,1.09,0.64,0.64);
+      if (!kit.awning) {
+        panel(-cover,cover,2.56,2.85,accent,1.14);
+        panel(-cover,cover,2.85,retail ? 3.09 : downtown ? 3.42 : 3.22,downtown || retail ? accent : coping,1.14,0.025);
+        b.tone(1.09,1.09,0.64,0.64);
+      }
       if (tall) panel(-cover,cover,2.7,2.7,-0xd9b784,0.025,1.02);
       if (floors===1 && height>=5.5) {
         panel(-span,span,height-2.04,height-0.93,lit ? -trim : trim);

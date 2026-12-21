@@ -3237,6 +3237,7 @@ export class Game {
       look.motion.value = REDUCED_MOTION || !extras ? 0 : 1;
       look.extras.value = extras;
       look.retro.value = this.style ? 1 : 0;
+      look.rain.value = smoothstep(0.5, 1, this.env.wet);
       // The glass and the wet ground reflect the sky's horizon colour; after dark, the city's own glow (a deep
       // blue-violet), so the wet streets still shine at a grazing angle under a black sky.
       if (this.scene.fog) look.sky.value.copy(this.scene.fog.color).lerp(CITY_GLOW, 0.75 * dusk);
@@ -3324,6 +3325,8 @@ export class Game {
     const clipped = streets && (this.benchQ ?? this.settings.quality)==='high' && !this.photo ? streets : null;
     const {sky,stars,mountains}=this.env;
     const skyOrder=sky.renderOrder, starOrder=stars.renderOrder, hillOrder=mountains.renderOrder;
+    // Neon pass 3: the street kit's families hold the tiles in this view (District.kitView: only when that set changes)
+    streets?.kitView(this.camera);
     if (clipped) {
       clipped.clipTiles(this.camera);
       // Fill depth with the road and architecture before the full-screen

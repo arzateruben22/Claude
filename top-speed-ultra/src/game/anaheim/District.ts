@@ -15,6 +15,7 @@ import { Mirror, MIRROR_LAYER } from './Mirror';
 import { CityFx } from './CityFx';
 import { Skyline } from './Skyline';
 import { towerSigns, type TowerSet } from './TowerSigns';
+import { Kit, type TileKit } from './Kit';
 
 import exits from '../../data/anaheim/drive-exits.json';
 export const ANAHEIM_EXITS: Record<number, number[]> = exits;
@@ -114,6 +115,45 @@ export class District {
       this.fx.clipFrom = this.skyline.clipFrom; this.fx.mesh.layers.enable(MIRROR_LAYER);
       this.skyline.group.add(this.fx.mesh);
     }
+    // Neon pass 3: the street kit, the people and the parked cars, four instanced families (Kit.ts), preallocated
+    this.kit = typeof document !== 'undefined' ? new Kit({ night:this.night, detail:this.detail, look:this.look }) : null;
+    if (this.kit) { this.group.add(this.kit.group); this.kit.clipFrom = this.neon?.clipFrom ?? null; }
+  }
+  readonly kit: Kit | null;
+  // which tiles' kit is in the families' buffers: the window's centre, the look and the tiles in view
+  private kitKey = '';
+  private kitDirty = true;
+  private readonly kitBox = new THREE.Box3();
+  private readonly kitClip = new THREE.Matrix4();
+  private readonly kitPlanes = new THREE.Frustum();
+  private readonly kitList: [number, TileKit][] = [];
+  /**
+   * Before each frame's render: the tiles in the camera's view (their bounds, as clipTiles), and when that set, the
+   * window or the look changed, Kit.compact copies those tiles' records into the families' buffers. No allocation on a
+   * hop: the list is reused, the buffers are the constructor's.
+   */
+  kitView(camera:THREE.Camera) {
+    const kit = this.kit;
+    if (!kit) return;
+    camera.updateMatrixWorld();
+    this.kitClip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(this.group.matrix);
+    this.kitPlanes.setFromProjectionMatrix(this.kitClip);
+    let sig = (this.detail.value ? 'u' : 'r') + (this.cx + 1000 * this.cz) + ':';
+    this.kitList.length = 0;
+    for (const [id, m] of this.active) {
+      const k = m.userData.kit as TileKit | undefined;
+      if (!k) continue;
+      const boxes = this.limits.get(m.geometry) ?? this.tileBounds(id, m.geometry);
+      let seen = false;
+      for (const box of boxes) if (this.kitPlanes.intersectsBox(this.kitBox.copy(box).expandByScalar(3))) { seen = true; break; }
+      if (!seen) continue;
+      sig += id + ',';
+      this.kitList.push([id, k]);
+    }
+    if (sig === this.kitKey && !this.kitDirty) return;
+    this.kitKey = sig; this.kitDirty = false;
+    const cx = this.cx, cz = this.cz;
+    kit.compact(this.kitList, (id) => { const j = Math.round(id / 1000), i = id - j * 1000; return Math.abs(i - cx) <= 1 && Math.abs(j - cz) <= 1; }, this.detail.value);
   }
   readonly skyline: Skyline | null;
   mirror: Mirror | null = null;
@@ -248,6 +288,7 @@ export class District {
       if(mesh.userData.neon.length) this.signs.set(id,mesh.userData.neon);
       if(mesh.userData.glints.length) this.glints.set(id,mesh.userData.glints);
       this.junctions.set(id,signals);
+      this.kitDirty = true;
       this.range(id,mesh,x,z);
       this.group.add(mesh); this.active.set(id,mesh);
       if (--budget <= 0) break;
@@ -276,6 +317,6 @@ export class District {
     this.group.removeFromParent();
     for (const mesh of this.active.values()) mesh.geometry.dispose();
     this.active.clear(); this.banners.clear(); this.mat.dispose(); this.lights?.dispose(); this.walkers.dispose();
-    this.neon?.dispose(); this.signs.clear(); this.glints.clear(); this.skyline?.dispose(); this.mirror?.dispose(); this.fx?.dispose();
+    this.neon?.dispose(); this.signs.clear(); this.glints.clear(); this.skyline?.dispose(); this.mirror?.dispose(); this.fx?.dispose(); this.kit?.dispose();
   }
 }

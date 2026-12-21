@@ -14,6 +14,8 @@ import { shoulderRow } from './RampShoulder';
 import type { NeonSign, Glint } from './Neon';
 import { spreadNames } from './Neon';
 import { gates, lampGlints, onVenueGround } from './Cyber';
+import { KitBuilder } from './Kit';
+import { streetLife } from './KitRules';
 
 // One vertex-coloured batch per occupied tile. Absolute coordinates are small (<14 km)
 // and the group is translated by the floating origin when it changes.
@@ -31,6 +33,8 @@ export class Batch {
   readonly glints: Glint[] = [];
   // The street gates' posts, one list per gate (for the tests: every post clear of every link's paved width).
   readonly gates: {x:number;z:number}[][] = [];
+  // (neon pass 3) the street kit's, the people's and the parked cars' records (Kit.ts, KitRules.ts)
+  readonly kit = new KitBuilder();
   // Position along the road and signed lane coordinate. Packed into
   // four bytes per corner. Zero denotes ordinary architecture.
   private readonly paving:number[]=[];
@@ -447,6 +451,7 @@ export class Batch {
     mesh.userData.neon = spreadNames(this.neon);
     mesh.userData.glints = this.glints;
     mesh.userData.gates = this.gates;
+    mesh.userData.kit = this.kit.pack();
     return mesh;
   }
 }
@@ -484,6 +489,8 @@ export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, 
   forecourts(b,graph,id);
   blocks(b,id,graph,banners);
   furniture(b,graph,id);
+  // (neon pass 3: after the blocks, so the people take the colour of the signs round them)
+  streetLife(b,graph,id);
   gates(b,graph,id);
   lampGlints(b,id);
   // (no streak on a venue's own ground: it stays dry at night)
@@ -510,11 +517,13 @@ export interface CityLook {
   mirror:{value:THREE.Texture|null}; mirrorM:{value:THREE.Matrix4}; mirrorOn:{value:number};
   // (repair) the player's car in the district's frame (x, z, its heading's unit vector): its tail lamps on the wet road
   car:{value:THREE.Vector4};
+  // (neon pass 3) the simulated rain (0..1): the people's umbrellas and how many are out
+  rain:{value:number};
 }
 export const cityLook = ():CityLook => ({
   wet:{value:0}, clock:{value:0}, motion:{value:1}, extras:{value:true}, sky:{value:new THREE.Color(0x9ab0c8)},
   dusk:{value:0}, retro:{value:0}, cam:{value:new THREE.Vector3()}, haze:{value:new THREE.Color(0x101830)},
-  mirror:{value:null}, mirrorM:{value:new THREE.Matrix4()}, mirrorOn:{value:0}, car:{value:new THREE.Vector4(1e6,1e6,0,1)},
+  mirror:{value:null}, mirrorM:{value:new THREE.Matrix4()}, mirrorOn:{value:0}, car:{value:new THREE.Vector4(1e6,1e6,0,1)}, rain:{value:0},
 });
 export function streetMaterial(night:{value:number},ultra:{value:boolean},look:CityLook=cityLook()) {
   const mat = new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
