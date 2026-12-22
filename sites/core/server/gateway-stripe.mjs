@@ -3,27 +3,53 @@
    Plain fetch and form-encoded bodies, no Stripe library, so the same file runs
    in Node 22 and in Deno. Every name sent or read here was checked against the
    type definitions of Stripe's own library for API version 2026-12-16.endive.
+   In that version the list of allowed payment methods on an intent is called
+   allowed_payment_method_types (payment_method_types was removed as a request
+   parameter in 2026-09-30.endive); on a subscription it is still
+   payment_settings[payment_method_types].
 
-   Three rules hold the money safe:
+     const gateway = makeGateway({ secretKey, publishableKey, webhookSecret });
+
+   Only for tests: apiBase with testMode: true and an sk_test_ key, and fetch,
+   sleep, now, retries, retryDelayMs and timeoutMs. With any other key an address
+   that is not Stripe's own is refused, so a live key can only ever go to Stripe.
+
+   Five rules hold the money safe:
 
    1. Calls that create something (customer, intent, charge, refund,
       subscription) carry an Idempotency-Key made from our own id. Sent twice,
       Stripe answers the second with the first result instead of doing it again.
-   2. Calls that move an existing intent along (capture, cancel, detach) cannot
-      be done twice on Stripe's side. They carry a key that is fresh for each
-      call, so a retry inside the call is still one request to Stripe, and a
-      refusal from earlier can never be replayed once the intent has moved on.
-      When Stripe refuses, the intent is read back: if the work was already
-      done, the call answers as done.
-   3. A failure never looks like success. A declined saved card is a state
-      ("failed"); everything else throws { code: "gateway", status, message }.
-
-   Nothing here logs, and no thrown error carries a key. */
+      Stripe forgets a key after a day at the earliest, so an id must not be
+      charged again days later without a get() first.
+   2. Calls that move an existing thing along (capture, cancel, detach, change)
+      cannot be done twice on Stripe's side. Their key names what they act on
+      and ends in a mark that is fresh for each call, so a retry inside the call
+      is still one request to Stripe, and a refusal from earlier can never be
+      replayed once the intent has moved on. When Stripe refuses, the thing is
+      read back: if the work was already done, the call answers as done.
+   3. A failure never looks like success. A declined card is a state with a
+      reason; everything else throws { code: "gateway", status, message }.
+      A status from 400 to 499 means that nothing was done, except 409 and 429.
+      Those two, 0 (no answer) and 500 up mean that it is not known: ask get().
+   4. Stripe is told only what API.md section 8 lists. The marks a caller may
+      set are an allow-list, so a note or an answer passed by mistake stops here.
+   5. Nothing here logs, and a thrown error never repeats Stripe's own text,
+      which can quote an email or a key. It carries Stripe's error code and
+      request id, which are enough to find the call in the Stripe dashboard. */
 
 const FORM = "application/x-www-form-urlencoded";
 const EVENT_MAX_AGE_SECONDS = 300;
+const STRIPE_ADDRESS = "https://api.stripe.com";
 const PLAN_INTERVALS = ["day", "week", "month", "year"];
 const ID_SHAPE = /^[A-Za-z0-9_]+$/;
+const MARK_NAMES = ["shop_id", "payment_id", "booking_id", "order_id", "purchase_id"];
+const MARK_SHAPE = /^[A-Za-z0-9_-]{1,100}$/;
+// What a state is built from. Asked for on every call that answers with one.
+const PAYMENT_PARTS = ["payment_method", "latest_charge"];
+const SETUP_PARTS = ["payment_method"];
+// Stripe wants a product behind every price. One neutral one serves all plans: the plan's
+// own name is not on the list of what Stripe is told.
+const PLAN_PRODUCT = { id: "core_plan", name: "Membership" };
 
 /* Stripe's PaymentIntent statuses in our words, while the customer is on the page. */
 const ON_THE_PAGE = {
@@ -55,6 +81,18 @@ const SAVING_A_CARD = {
   canceled: "canceled"
 };
 
+/* Stripe's eight subscription statuses in the four words the operations use. */
+const PLAN_STATUS = {
+  incomplete: "incomplete",
+  incomplete_expired: "canceled",
+  trialing: "active",
+  active: "active",
+  past_due: "past_due",
+  unpaid: "past_due",
+  paused: "past_due", // stopped by hand in the Stripe dashboard: not over, and not being paid for
+  canceled: "canceled"
+};
+
 const NEEDS_BANK = { code: "authentication_required", message: "The bank needs the cardholder to approve this payment." };
 const DID_NOT_GO_THROUGH = { code: "payment_failed", message: "The payment did not go through." };
 
@@ -69,6 +107,11 @@ function failure(status, message, detail) {
   err.status = status;
   if (detail) err.detail = detail;
   return err;
+}
+
+/* Stripe's codes, parameter names and request ids are short words. Anything else is left out. */
+function word(value) {
+  return typeof value === "string" && /^[A-Za-z0-9_.[\]-]{1,100}$/.test(value) ? value : null;
 }
 
 /* Refused here, before anything is sent to Stripe. */
@@ -116,18 +159,15 @@ function clip(value, max) {
   return out.length ? out : undefined;
 }
 
-/* Stripe metadata: at most 50 keys, keys up to 40 characters, values up to 500.
-   Ours go in last, so a caller cannot overwrite the marks this file reads back. */
-function metadata(meta, own) {
+/* The marks on what we create, so a payment in the Stripe dashboard can be found in our books.
+   Names and shapes are an allow-list: free text never gets through. */
+function marks(meta, own) {
   const out = {};
-  const names = Object.keys(meta || {}).slice(0, 40);
-  for (const name of names) {
-    const value = meta[name];
-    if (value === undefined || value === null) continue;
-    const key = name.replace(/[^A-Za-z0-9_.-]/g, "_").slice(0, 40);
-    out[key] = (typeof value === "object" ? JSON.stringify(value) : String(value)).slice(0, 500);
+  const given = Object.assign({}, meta, own);
+  for (const name of MARK_NAMES) {
+    if (typeof given[name] === "string" && MARK_SHAPE.test(given[name])) out[name] = given[name];
   }
-  return Object.assign(out, own);
+  return out;
 }
 
 /* ---------- form encoding ---------- */
@@ -162,6 +202,12 @@ function hex(bytes) {
   return out;
 }
 
+/* "live" or "test", from the key itself. */
+function modeOf(key) {
+  const found = /^[a-z]+_(live|test)_/.exec(String(key || ""));
+  return found ? found[1] : null;
+}
+
 /* Fresh for each call. See rule 2 at the top. */
 function callMark() {
   const bytes = new Uint8Array(8);
@@ -180,7 +226,7 @@ function idOf(ref) {
   return ref && typeof ref.id === "string" ? ref.id : null;
 }
 
-function sleep(ms) {
+function pause(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
@@ -210,54 +256,85 @@ function cardOf(method) {
   };
 }
 
-/* Why it failed. Only an attempt that can be retried ("open") or one that is
-   over ("failed") carries a reason. */
+/* Why it failed, in words a customer may read. Stripe writes card errors for customers;
+   its other messages are written for programmers and are not passed on. */
+function reasonOf(error) {
+  if (error.code === NEEDS_BANK.code || error.decline_code === NEEDS_BANK.code) return NEEDS_BANK;
+  const message = error.type === "card_error" && error.message ? error.message : DID_NOT_GO_THROUGH.message;
+  return { code: word(error.code) || DID_NOT_GO_THROUGH.code, message };
+}
+
+/* Only an attempt that can be retried ("open") or one that is over ("failed") carries a reason. */
 function failureOf(status, error, waitingOnBank) {
   if (status !== "open" && status !== "failed") return null;
   if (status === "failed" && waitingOnBank) return NEEDS_BANK;
-  if (error) return { code: error.code || DID_NOT_GO_THROUGH.code, message: error.message || DID_NOT_GO_THROUGH.message };
+  if (error) return reasonOf(error);
   return status === "failed" ? DID_NOT_GO_THROUGH : null;
 }
 
 function unknownStatus(intent) {
   // Better to stop than to guess: a status this file does not know must not settle a payment.
-  return failure(502, "The payment service reported a status this code does not know: " + String(intent && intent.status) + ".");
+  return failure(502, "The payment service reported a status this code does not know: " + (word(intent && intent.status) || "none") + ".");
+}
+
+/* When an authorised hold lapses, in our milliseconds. */
+function lapsesAt(charge) {
+  const kind = charge.payment_method_details && charge.payment_method_details.type;
+  const details = kind ? charge.payment_method_details[kind] : null;
+  return details && details.capture_before ? details.capture_before * 1000 : null;
+}
+
+/* What went back out of the money that was taken. Stripe also calls the letting go of a hold a
+   refund: after a part capture, charge.amount_refunded starts at the part that was never taken.
+   That part is taken off again here, or every fee taken from a hold would look like a refund. */
+function refundedOf(intent, charge) {
+  const taken = intent.amount_received || 0;
+  if (taken === 0) return 0;
+  const refunded = charge.amount_refunded || 0;
+  const letGo = Math.max(0, charge.amount - taken);
+  return Math.min(taken, refunded >= letGo ? refunded - letGo : refunded);
 }
 
 function paymentState(intent) {
-  const marks = intent.metadata || {};
-  const notPresent = marks.core_flow === "saved";
-  const status = (notPresent ? NOT_PRESENT : ON_THE_PAGE)[intent.status];
+  const saved = (intent.metadata || {}).core_flow === "saved";
+  let status = (saved ? NOT_PRESENT : ON_THE_PAGE)[intent.status];
   if (!status) throw unknownStatus(intent);
+  // charge() gives up an intent that stopped to wait for the bank. It failed; nobody canceled it.
+  const givenUp = saved && status === "canceled" && intent.cancellation_reason === "abandoned";
+  if (givenUp) status = "failed";
   const error = intent.last_payment_error || null;
+  const charge = intent.latest_charge && typeof intent.latest_charge === "object" ? intent.latest_charge : null;
   return {
     intentId: intent.id,
-    paymentId: marks.core_id || null,
     status,
     amountCents: intent.amount,
     capturableCents: intent.amount_capturable || 0,
     capturedCents: intent.amount_received || 0,
+    refundedCents: charge ? refundedOf(intent, charge) : 0,
+    captureBefore: charge && status === "authorized" ? lapsesAt(charge) : null,
     // After a failed attempt Stripe clears the method from the intent and keeps it on the error.
     card: cardOf(intent.payment_method || (error && error.payment_method)),
     chargeId: idOf(intent.latest_charge),
-    failure: failureOf(status, error, intent.status === "requires_action")
+    disputed: !!(charge && charge.disputed),
+    failure: failureOf(status, error, givenUp || intent.status === "requires_action")
   };
 }
 
 function setupState(intent) {
-  const marks = intent.metadata || {};
   const status = SAVING_A_CARD[intent.status];
   if (!status) throw unknownStatus(intent);
   const error = intent.last_setup_error || null;
   return {
     intentId: intent.id,
-    paymentId: marks.core_id || null,
     status,
     amountCents: 0,
     capturableCents: 0,
     capturedCents: 0,
+    refundedCents: 0,
+    captureBefore: null,
     card: cardOf(intent.payment_method || (error && error.payment_method)),
     chargeId: null,
+    disputed: false,
     failure: failureOf(status, error, false)
   };
 }
@@ -267,11 +344,28 @@ function stateOf(intent) {
   return intent.object === "setup_intent" ? setupState(intent) : paymentState(intent);
 }
 
-/* The payment intent behind an invoice, from its list of payments. */
+function planStatus(sub) {
+  const status = PLAN_STATUS[sub.status];
+  if (!status) throw unknownStatus(sub);
+  return status;
+}
+
+/* Each item of a subscription has its own period. Ours have one item. */
+function periodEndOf(sub) {
+  const ends = ((sub.items && sub.items.data) || []).map((item) => item.current_period_end || 0);
+  const last = Math.max(0, ...ends);
+  return last ? last * 1000 : null;
+}
+
+function invoiceView(invoice) {
+  const paid = invoice.status === "paid";
+  return { id: invoice.id, paid, amountCents: paid ? invoice.amount_paid : invoice.amount_due, intentId: intentOfPayments(invoice.payments) };
+}
+
+/* The payment intent behind an invoice, from its list of payments: the one that paid it, else the usual one. */
 function intentOfPayments(payments) {
-  const rows = (payments && payments.data) || [];
-  const withIntent = rows.filter((row) => row && row.payment && row.payment.payment_intent);
-  const chosen = withIntent.find((row) => row.is_default) || withIntent[0];
+  const rows = ((payments && payments.data) || []).filter((row) => row && row.payment && row.payment.payment_intent);
+  const chosen = rows.find((row) => row.status === "paid") || rows.find((row) => row.is_default) || rows[0];
   return chosen ? idOf(chosen.payment.payment_intent) : null;
 }
 
@@ -319,39 +413,56 @@ function joinBytes(a, b) {
   return out;
 }
 
+/* A secret that was never set can arrive as nothing, or as the word for nothing. Anyone could sign with that. */
+function isRealSecret(secret) {
+  return typeof secret === "string" && secret.trim().length > 0 && secret !== "undefined" && secret !== "null";
+}
+
 /* ---------- the gateway ---------- */
+
+/* Refuses a set-up that could send a key to the wrong place or show the wrong one to visitors. */
+function checkSetup({ secretKey, publishableKey, base, testMode }) {
+  if (base !== STRIPE_ADDRESS && !(testMode === true && String(secretKey || "").startsWith("sk_test_"))) {
+    throw failure(0, "The payment service address can only be changed in tests, with a test key.");
+  }
+  if (publishableKey && !String(publishableKey).startsWith("pk_")) {
+    throw failure(0, "The key for the page is not a publishable key.");
+  }
+  if (publishableKey && secretKey && modeOf(publishableKey) !== modeOf(secretKey)) {
+    throw failure(0, "The two payment keys do not belong together: one is a test key and the other is not.");
+  }
+}
 
 export function makeGateway(options = {}) {
   const {
     secretKey,
     webhookSecret,
     publishableKey,
-    apiBase = "https://api.stripe.com",
+    apiBase = STRIPE_ADDRESS,
+    testMode = false,
     fetch = globalThis.fetch,
     now = Date.now,
+    sleep = pause,
     apiVersion = "2026-12-16.endive",
-    retries = 2,          // tries after the first, for network failures and answers Stripe says to retry
-    retryDelayMs = 250,
+    retries = 3,          // tries after the first, for dropped connections and answers worth another try
+    retryDelayMs = 250,   // the first pause; each one after it is twice as long
     timeoutMs = 20000
   } = options;
   const base = String(apiBase).replace(/\/+$/, "");
+  checkSetup({ secretKey, publishableKey, base, testMode });
+  let productReady = null;
 
-  /* Stripe's own messages can quote the key that was sent. Nothing leaves this file with a key in it. */
-  function hide(text) {
-    let out = String(text);
-    for (const secret of [secretKey, webhookSecret]) {
-      if (typeof secret === "string" && secret.length) out = out.split(secret).join("[hidden]");
-    }
-    return out.replace(/\b(?:sk|rk|whsec)_[A-Za-z0-9_*]+/g, "[hidden]");
-  }
+  /* ---- requests ---- */
 
-  /* One request. Null means the outcome is unknown: the network failed or the answer never came. */
+  /* One request. Null means the outcome is unknown: the connection dropped, or the answer never came or was cut short. */
   async function attempt(request) {
     try {
-      const init = Object.assign({}, request.init);
-      if (timeoutMs > 0 && typeof AbortSignal !== "undefined" && AbortSignal.timeout) init.signal = AbortSignal.timeout(timeoutMs);
+      // Stripe does not redirect. Following one would carry the key to another address.
+      const init = Object.assign({ redirect: "manual" }, request.init);
+      if (timeoutMs > 0) init.signal = AbortSignal.timeout(timeoutMs);
       const res = await fetch(request.url, init);
       const body = parseJson(await res.text());
+      if (res.ok && (body === null || typeof body !== "object")) return null;
       return { status: res.status, body, shouldRetry: res.headers.get("stripe-should-retry"), requestId: res.headers.get("request-id") };
     } catch (_) {
       return null;
@@ -366,43 +477,40 @@ export function makeGateway(options = {}) {
     return answer.status === 409 || answer.status === 429 || answer.status >= 500;
   }
 
-  /* Sends, retrying a small fixed number of times. Every try carries the same
+  /* Sends, trying again a small fixed number of times. Every try carries the same
      Idempotency-Key, so a request that did reach Stripe is not done twice. */
   async function send(method, path, params, key) {
     if (typeof secretKey !== "string" || secretKey.length === 0) throw failure(0, "The payment service is not connected: no key is set.");
-    const isPost = method === "POST";
+    if (method !== "GET" && !key) throw failure(0, "A write needs a key of its own.");
     const encoded = encodeForm(params);
+    const isPost = method === "POST";
     const headers = { Authorization: "Bearer " + secretKey, "Stripe-Version": apiVersion };
     if (isPost) headers["Content-Type"] = FORM;
-    if (isPost && key) headers["Idempotency-Key"] = key;
+    if (key) headers["Idempotency-Key"] = key;
     const request = {
       url: base + path + (!isPost && encoded ? "?" + encoded : ""),
       init: isPost ? { method, headers, body: encoded } : { method, headers }
     };
-    let answer = null;
-    for (let tries = 0; tries <= retries; tries += 1) {
-      if (tries > 0) await sleep(retryDelayMs * tries);
+    let answer = await attempt(request);
+    for (let again = 0; again < retries && (!answer || worthRetrying(answer)); again += 1) {
+      await sleep(retryDelayMs * 2 ** again);
       answer = await attempt(request);
-      if (answer && !worthRetrying(answer)) break;
     }
     if (!answer) throw failure(0, "The payment service could not be reached.");
     return answer;
   }
 
   function isOk(answer) {
-    return answer.status >= 200 && answer.status < 300 && answer.body !== null && typeof answer.body === "object";
+    return answer.status >= 200 && answer.status < 300;
   }
 
   function problem(answer) {
-    if (answer.status >= 200 && answer.status < 300) return failure(502, "The payment service sent an answer that could not be read.");
     const error = (answer.body && answer.body.error) || {};
-    const message = typeof error.message === "string" && error.message.length ? hide(error.message) : "The payment service answered with status " + answer.status + ".";
-    return failure(answer.status, message, {
-      type: error.type || null,
-      code: error.code || null,
-      param: error.param || null,
-      requestId: answer.requestId || null
-    });
+    const detail = { type: word(error.type), code: word(error.code), param: word(error.param), requestId: word(answer.requestId) };
+    // "This id was used for another request" is a 400 at Stripe. The caller reads a 4xx as "nothing happened",
+    // and here something may have: the first request with this id. So it goes out as a 409, "not known".
+    const status = error.type === "idempotency_error" ? 409 : answer.status;
+    return failure(status, "The payment service refused this: " + (detail.code || detail.type || "status " + answer.status) + ".", detail);
   }
 
   /* Sends and returns Stripe's object, or throws. */
@@ -412,9 +520,18 @@ export function makeGateway(options = {}) {
     return answer.body;
   }
 
-  /* True when Stripe refused the request itself (a 4xx), as opposed to being unreachable or broken. */
+  /* The same, or null when it could not be read. For looking back after a refusal. */
+  async function look(path, params) {
+    try {
+      return await ask("GET", path, params);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /* True when Stripe refused the request itself and did nothing. After a 409, a 429 or a 5xx we do not know. */
   function wasRefused(err) {
-    return !!err && err.code === "gateway" && err.status >= 400 && err.status < 500;
+    return !!err && err.code === "gateway" && err.status >= 400 && err.status < 500 && err.status !== 409 && err.status !== 429;
   }
 
   function intentPath(intentId) {
@@ -424,21 +541,13 @@ export function makeGateway(options = {}) {
     throw failure(404, "There is no payment with that id.");
   }
 
-  function readIntent(intentId) {
-    return ask("GET", intentPath(intentId), { expand: ["payment_method"] });
+  function partsOf(path) {
+    return path.startsWith("/v1/setup_intents/") ? SETUP_PARTS : PAYMENT_PARTS;
   }
 
-  /* After a refusal: read the intent, and answer as done if it already is what the caller wanted. */
-  async function alreadyDone(intentId, isDone, refusal) {
-    if (!wasRefused(refusal)) throw refusal;
-    let intent;
-    try {
-      intent = await readIntent(intentId);
-    } catch (_) {
-      throw refusal;
-    }
-    if (!isDone(intent)) throw refusal;
-    return stateOf(intent);
+  function readIntent(intentId) {
+    const path = intentPath(intentId);
+    return ask("GET", path, { expand: partsOf(path) });
   }
 
   /* ---- customer ---- */
@@ -452,8 +561,7 @@ export function makeGateway(options = {}) {
     const params = {
       name: clip(client.name, 256),
       email: clip(client.email, 512),
-      phone: clip(client.phone, 20),
-      metadata: metadata({ core_client: client.id, core_shop: client.shop_id }, {})
+      metadata: marks({ shop_id: client.shop_id })
     };
     // The details are part of the key. A client who changes their name between two tries
     // gets a second customer at worst, never an error that locks them out for a day.
@@ -464,31 +572,29 @@ export function makeGateway(options = {}) {
 
   /* ---- open: the customer is on the page ---- */
 
+  /* Cards only when the card is kept (a card includes Apple Pay and Google Pay), so nothing is
+     offered that can not be saved or charged later. Otherwise whatever the shop has switched on. */
+  function methodsFor(keepsCard) {
+    return keepsCard ? { allowed_payment_method_types: ["card"] } : { automatic_payment_methods: { enabled: true } };
+  }
+
   async function open({ id, mode, amountCents, currency, customerId, saveCard, description, meta } = {}) {
     needText(id, "The payment id");
-    const common = { description: clip(description, 1000) };
-    let intent;
-    if (mode === "setup") {
-      needText(customerId, "The customer");
-      intent = await ask("POST", "/v1/setup_intents", Object.assign({
-        customer: customerId,
-        usage: "off_session",
-        automatic_payment_methods: { enabled: true }
-      }, common, { metadata: metadata(meta, { core_id: id, core_flow: "setup" }) }), "open:" + id);
-    } else if (mode === "pay" || mode === "hold") {
-      needCents(amountCents, "A payment");
-      if (saveCard) needText(customerId, "The customer");
-      intent = await ask("POST", "/v1/payment_intents", Object.assign({
-        amount: amountCents,
-        currency: currencyCode(currency),
-        customer: customerId || undefined,
-        automatic_payment_methods: { enabled: true },
-        capture_method: mode === "hold" ? "manual" : undefined,
-        setup_future_usage: saveCard ? "off_session" : undefined
-      }, common, { metadata: metadata(meta, { core_id: id, core_flow: mode }) }), "open:" + id);
-    } else {
-      throw refuse("The mode must be pay, hold or setup.");
-    }
+    if (mode !== "pay" && mode !== "hold" && mode !== "setup") throw refuse("The mode must be pay, hold or setup.");
+    const keepsCard = mode !== "pay" || !!saveCard;
+    if (keepsCard) needText(customerId, "The customer");
+    const path = mode === "setup" ? "/v1/setup_intents" : "/v1/payment_intents";
+    const params = mode === "setup" ? { usage: "off_session" } : {
+      amount: needCents(amountCents, "A payment"),
+      currency: currencyCode(currency),
+      capture_method: mode === "hold" ? "manual" : undefined,
+      setup_future_usage: keepsCard ? "off_session" : undefined
+    };
+    const intent = await ask("POST", path, Object.assign(params, methodsFor(keepsCard), {
+      customer: customerId || undefined,
+      description: clip(description, 1000),
+      metadata: marks(meta, { payment_id: id })
+    }), "open:" + id);
     return { intentId: intent.id, clientSecret: intent.client_secret, status: stateOf(intent).status };
   }
 
@@ -517,16 +623,15 @@ export function makeGateway(options = {}) {
     if (error.payment_intent) {
       const state = paymentState(error.payment_intent);
       // The answer is a decline whatever marks the intent carries: this was a saved-card charge.
-      if (state.status === "open" || state.status === "needs_action") {
+      if (state.status !== "failed") {
         state.status = "failed";
-        state.failure = failureOf("failed", error.payment_intent.last_payment_error || error, false);
+        state.failure = reasonOf(error);
       }
       return state;
     }
     return {
-      intentId: null, paymentId: null, status: "failed", amountCents, capturableCents: 0, capturedCents: 0,
-      card: cardOf(error.payment_method), chargeId: error.charge || null,
-      failure: { code: error.code || DID_NOT_GO_THROUGH.code, message: error.message ? hide(error.message) : DID_NOT_GO_THROUGH.message }
+      intentId: null, status: "failed", amountCents, capturableCents: 0, capturedCents: 0, refundedCents: 0, captureBefore: null,
+      card: cardOf(error.payment_method), chargeId: word(error.charge), disputed: false, failure: reasonOf(error)
     };
   }
 
@@ -540,14 +645,14 @@ export function makeGateway(options = {}) {
       currency: currencyCode(currency),
       customer: customerId,
       payment_method: pm,
+      allowed_payment_method_types: ["card"],
       off_session: true,
       confirm: true,
       capture_method: hold ? "manual" : undefined,
-      // A saved card needs no redirect. Without this Stripe asks for a return_url before it will confirm.
-      automatic_payment_methods: { enabled: true, allow_redirects: "never" },
       description: clip(description, 1000),
-      metadata: metadata(meta, { core_id: id, core_flow: "saved" }),
-      expand: ["payment_method"]
+      // core_flow is how a later get() knows nobody was there to try again. See NOT_PRESENT.
+      metadata: Object.assign(marks(meta, { payment_id: id }), { core_flow: "saved" }),
+      expand: PAYMENT_PARTS
     }, "charge:" + id);
     const declined = declinedState(answer, amountCents);
     if (declined) return declined;
@@ -563,38 +668,60 @@ export function makeGateway(options = {}) {
     const path = intentPath(intentId);
     if (path.startsWith("/v1/setup_intents/")) throw refuse("Only a hold can be captured.");
     needCents(amountCents, "A capture");
-    try {
-      // Stripe releases whatever is left of the hold after one capture.
-      const intent = await ask("POST", path + "/capture", { amount_to_capture: amountCents, expand: ["payment_method"] }, "capture:" + intentId + ":" + amountCents + ":" + callMark());
-      return stateOf(intent);
-    } catch (refusal) {
-      // The same capture sent again: the hold was already captured for exactly this amount.
-      return alreadyDone(intentId, (intent) => intent.status === "succeeded" && intent.capture_method === "manual" && intent.amount_received === amountCents, refusal);
-    }
+    const key = "capture:" + intentId + ":" + amountCents + ":" + callMark();
+    // Stripe lets go of whatever is left of the hold after one capture.
+    const answer = await send("POST", path + "/capture", { amount_to_capture: amountCents, expand: PAYMENT_PARTS }, key);
+    if (isOk(answer)) return stateOf(answer.body);
+    const refusal = problem(answer);
+    if (!wasRefused(refusal)) throw refusal;
+    const intent = await look(path, { expand: PAYMENT_PARTS });
+    if (!intent) throw refusal;
+    // The same capture sent again: the hold was already captured for exactly this amount.
+    if (intent.status === "succeeded" && intent.capture_method === "manual" && intent.amount_received === amountCents) return stateOf(intent);
+    // The bank said no to taking the money. That is a result, and never one that looks paid.
+    if (answer.status === 402 && intent.status !== "succeeded") return Object.assign(stateOf(intent), { failure: reasonOf((answer.body && answer.body.error) || {}) });
+    throw refusal;
+  }
+
+  /* The open invoice a payment belongs to, if any. Only the payments of plans have one. */
+  async function invoiceOf(intentId) {
+    const list = await look("/v1/invoice_payments", { payment: { type: "payment_intent", payment_intent: intentId }, status: "open", limit: 1 });
+    const row = list && list.data && list.data[0];
+    return row ? idOf(row.invoice) : null;
+  }
+
+  function voidInvoice(invoiceId) {
+    needPathId(invoiceId, "The invoice id");
+    return ask("POST", "/v1/invoices/" + invoiceId + "/void", {}, "void:" + invoiceId + ":" + callMark());
   }
 
   async function cancel(intentId) {
     const path = intentPath(intentId);
     try {
-      return stateOf(await ask("POST", path + "/cancel", { expand: ["payment_method"] }, "cancel:" + intentId + ":" + callMark()));
+      return stateOf(await ask("POST", path + "/cancel", { expand: partsOf(path) }, "cancel:" + intentId + ":" + callMark()));
     } catch (refusal) {
-      return alreadyDone(intentId, (intent) => intent.status === "canceled", refusal);
+      if (!wasRefused(refusal)) throw refusal;
+      const intent = await look(path, { expand: partsOf(path) });
+      if (!intent) throw refusal;
+      if (intent.status === "canceled") return stateOf(intent);
+      if (intent.object !== "payment_intent" || intent.status === "succeeded") throw refusal;
+      // The payment of a plan can not be canceled directly. Voiding its invoice cancels it.
+      const invoiceId = await invoiceOf(intentId);
+      if (!invoiceId) throw refusal;
+      await voidInvoice(invoiceId);
+      return get(intentId);
     }
   }
 
   /* ---- refund ---- */
 
-  async function refund({ id, intentId, amountCents, reason } = {}) {
+  /* The reason is the owner's free text, so it stays in our own books. (Stripe has a short list
+     of reasons of its own, and one of them, "fraudulent", blocks the card.) */
+  async function refund({ id, intentId, amountCents } = {}) {
     needText(id, "The refund id");
     needPathId(intentId, "The intent id");
     needCents(amountCents, "A refund");
-    // The owner's reason is free text. Stripe's own reason field is a short list, and one
-    // of its values ("fraudulent") blocks the card, so the text goes in metadata instead.
-    const made = await ask("POST", "/v1/refunds", {
-      payment_intent: intentId,
-      amount: amountCents,
-      metadata: metadata({ reason: clip(reason, 500) }, { core_id: id })
-    }, "refund:" + id);
+    const made = await ask("POST", "/v1/refunds", { payment_intent: intentId, amount: amountCents }, "refund:" + id);
     return { refundRef: made.id, status: made.status || "pending" };
   }
 
@@ -608,84 +735,143 @@ export function makeGateway(options = {}) {
     } catch (refusal) {
       if (!wasRefused(refusal)) throw refusal;
       // Sent again: a card that is on no customer is already forgotten.
-      let method;
-      try {
-        method = await ask("GET", path, {});
-      } catch (_) {
-        throw refusal;
-      }
-      if (method.customer) throw refusal;
+      const method = await look(path, {});
+      if (!method || method.customer) throw refusal;
     }
   }
 
   /* ---- plans ---- */
 
-  /* A subscription's price has to belong to a product. One product per plan, under an id
-     made from the plan's, renamed when the plan is. */
-  async function planProduct(plan) {
-    const productId = "core_plan_" + String(plan.id).replace(/[^A-Za-z0-9_-]/g, "_");
-    const name = clip(plan.name, 250) || String(plan.id);
+  async function makePlanProduct() {
     try {
-      await ask("POST", "/v1/products/" + productId, { name }, "product:" + productId + ":" + callMark());
-    } catch (missing) {
-      if (!wasRefused(missing) || missing.status !== 404) throw missing;
-      try {
-        await ask("POST", "/v1/products", { id: productId, name, metadata: { core_plan: String(plan.id) } }, "product:" + productId + ":" + callMark());
-      } catch (exists) {
-        // Two first subscribers at the same moment: the other one made it.
-        if (!wasRefused(exists) || !exists.detail || exists.detail.code !== "resource_already_exists") throw exists;
-      }
+      await ask("POST", "/v1/products", PLAN_PRODUCT, "product:" + PLAN_PRODUCT.id);
+    } catch (exists) {
+      if (!wasRefused(exists) || exists.detail.code !== "resource_already_exists") throw exists;
     }
-    return productId;
+  }
+
+  /* Asked once for each running copy of the server, and again if it did not work. */
+  async function planProduct() {
+    if (!productReady) productReady = makePlanProduct();
+    try {
+      await productReady;
+    } catch (err) {
+      productReady = null;
+      throw err;
+    }
+    return PLAN_PRODUCT.id;
+  }
+
+  function needPlan(plan) {
+    if (!plan || typeof plan !== "object") throw refuse("The plan is missing.");
+    needCents(plan.priceCents, "A plan");
+    if (!PLAN_INTERVALS.includes(plan.interval)) throw refuse("A plan renews by the day, week, month or year.");
+    return plan;
+  }
+
+  function priceOf(plan, currency, product) {
+    return { currency: currencyCode(currency), product, unit_amount: plan.priceCents, recurring: { interval: plan.interval } };
+  }
+
+  function planPath(subscriptionId) {
+    return "/v1/subscriptions/" + needPathId(subscriptionId, "The subscription id");
   }
 
   async function invoiceIntent(invoiceId) {
-    const list = await ask("GET", "/v1/invoice_payments", { invoice: needPathId(invoiceId, "The invoice id"), limit: 10 });
-    return intentOfPayments(list);
+    return intentOfPayments(await ask("GET", "/v1/invoice_payments", { invoice: needPathId(invoiceId, "The invoice id"), limit: 10 }));
   }
 
   async function subscribe({ id, customerId, plan, currency, meta } = {}) {
     needText(id, "The purchase id");
     needText(customerId, "The customer");
-    if (!plan || typeof plan !== "object") throw refuse("The plan is missing.");
-    needText(plan.id, "The plan id");
-    needCents(plan.priceCents, "A plan");
-    if (!PLAN_INTERVALS.includes(plan.interval)) throw refuse("A plan renews by the day, week, month or year.");
-    const product = await planProduct(plan);
+    needPlan(plan);
+    const product = await planProduct();
     const sub = await ask("POST", "/v1/subscriptions", {
       customer: customerId,
-      items: [{ price_data: { currency: currencyCode(currency || plan.currency), product, unit_amount: plan.priceCents, recurring: { interval: plan.interval } } }],
+      items: [{ price_data: priceOf(plan, currency || plan.currency, product) }],
       // The subscription waits, incomplete, for the customer to pay the first invoice on the page.
       payment_behavior: "default_incomplete",
-      // When that payment succeeds its card becomes the one renewals are charged to.
-      payment_settings: { save_default_payment_method: "on_subscription" },
-      metadata: metadata(meta, { core_id: id, core_plan: String(plan.id) }),
+      // Cards only, and when that payment succeeds its card becomes the one renewals are charged to.
+      payment_settings: { payment_method_types: ["card"], save_default_payment_method: "on_subscription" },
+      metadata: marks(meta),
       // An invoice shows neither its payment's secret nor its payments unless asked.
       expand: ["latest_invoice.confirmation_secret", "latest_invoice.payments"]
     }, "subscribe:" + id);
     const invoice = sub.latest_invoice && typeof sub.latest_invoice === "object" ? sub.latest_invoice : null;
     const secret = invoice && invoice.confirmation_secret ? invoice.confirmation_secret.client_secret : null;
     let intentId = invoice ? intentOfPayments(invoice.payments) : null;
-    if (!intentId && invoice && secret) intentId = await invoiceIntent(invoice.id);
-    return { subscriptionId: sub.id, intentId, clientSecret: secret || null, status: sub.status };
+    if (!intentId && secret) intentId = await invoiceIntent(invoice.id);
+    return { subscriptionId: sub.id, intentId, clientSecret: secret || null, status: planStatus(sub) };
   }
 
-  async function unsubscribe(subscriptionId) {
-    const path = "/v1/subscriptions/" + needPathId(subscriptionId, "The subscription id");
+  async function subscription(subscriptionId) {
+    const path = planPath(subscriptionId);
+    const [sub, invoices] = await Promise.all([
+      ask("GET", path, {}),
+      ask("GET", "/v1/invoices", { subscription: subscriptionId, limit: 5, expand: ["data.payments"] })
+    ]);
+    // Stripe keeps a renewal as a draft for about an hour before it asks the card. Until then it is
+    // neither paid nor unpaid, so it is left out: "paid: false" must mean the card did not pay.
+    const settled = invoices.data.filter((invoice) => invoice.status !== "draft");
+    return { status: planStatus(sub), periodEnd: periodEndOf(sub), invoices: settled.map(invoiceView) };
+  }
+
+  async function changeSubscription(subscriptionId, { plan, pm } = {}) {
+    const path = planPath(subscriptionId);
+    if (!plan && !pm) throw refuse("There is nothing to change.");
+    if (plan) needPlan(plan);
+    if (pm) needPathId(pm, "The saved card");
+    const sub = await ask("GET", path, {});
+    const status = planStatus(sub);
+    if (status === "canceled") throw refuse("This plan has ended.");
+    if (status === "incomplete") throw refuse("The first payment of this plan is not made yet.");
+    const params = { default_payment_method: pm || undefined };
+    if (plan) {
+      const item = sub.items.data[0];
+      const renews = item.price.recurring;
+      // Stripe starts a new period and bills the full price at once when the interval changes,
+      // whatever it is told about proration. That is not "from the next bill on", so it stops here.
+      if (renews.interval !== plan.interval || renews.interval_count !== 1) throw refuse("A plan that renews by another interval has to be started as a new plan.");
+      params.items = [{ id: item.id, price_data: priceOf(plan, sub.currency, await planProduct()) }];
+      params.proration_behavior = "none";
+    }
+    const changed = await ask("POST", path, params, "change:" + subscriptionId + ":" + callMark());
+    return { subscriptionId: changed.id, status: planStatus(changed) };
+  }
+
+  /* A plan that was never paid for: call off its first bill as well. Ending the subscription alone
+     leaves the bill open, and the customer may still have the payment step in front of them. */
+  async function callOffFirstBill(sub) {
+    const invoiceId = idOf(sub.latest_invoice);
+    if (!invoiceId) return;
     try {
-      const ended = await ask("DELETE", path);
-      return { subscriptionId: ended.id, status: ended.status };
+      await voidInvoice(invoiceId);
     } catch (refusal) {
       if (!wasRefused(refusal)) throw refusal;
-      // Sent again: a subscription that has ended stays ended.
-      let seen;
-      try {
-        seen = await ask("GET", path, {});
-      } catch (_) {
-        throw refusal;
-      }
-      if (seen.status !== "canceled" && seen.status !== "incomplete_expired") throw refusal;
-      return { subscriptionId: seen.id, status: seen.status };
+      const seen = await ask("GET", "/v1/subscriptions/" + sub.id, {});
+      // Paid while we were ending it. The caller has to look at the payment again, not take the plan away.
+      if (planStatus(seen) === "active") throw refusal;
+    }
+  }
+
+  async function unsubscribe(subscriptionId, { atPeriodEnd } = {}) {
+    const path = planPath(subscriptionId);
+    const sub = await ask("GET", path, {});
+    const status = planStatus(sub);
+    if (status === "canceled") return { subscriptionId: sub.id, status };
+    if (status === "incomplete") await callOffFirstBill(sub);
+    const key = "unsubscribe:" + subscriptionId + ":" + callMark();
+    try {
+      const ended = atPeriodEnd && status !== "incomplete"
+        ? await ask("POST", path, { cancel_at_period_end: true }, key)
+        : await ask("DELETE", path, {}, key);
+      return { subscriptionId: ended.id, status: planStatus(ended) };
+    } catch (refusal) {
+      if (!wasRefused(refusal)) throw refusal;
+      // Ended by someone else in the meantime: a subscription that has ended stays ended.
+      const seen = await look(path, {});
+      if (!seen || planStatus(seen) !== "canceled") throw refusal;
+      return { subscriptionId: seen.id, status: "canceled" };
     }
   }
 
@@ -732,7 +918,7 @@ export function makeGateway(options = {}) {
   async function event(rawBody, signature) {
     const body = bytesOf(rawBody);
     const header = readSignatureHeader(signature);
-    if (typeof webhookSecret !== "string" || webhookSecret.length === 0 || !body || !header) throw badSignature();
+    if (!isRealSecret(webhookSecret) || !body || !header) throw badSignature();
     // Stripe signs the time, a dot, and the body exactly as it was sent.
     const expected = await hmacHex(webhookSecret, joinBytes(encoder.encode(header.t + "."), body));
     let matched = false;
@@ -749,10 +935,10 @@ export function makeGateway(options = {}) {
     return { id: parsed.id, type: parsed.type, intentId: ids.intentId, subscriptionId: ids.subscriptionId };
   }
 
-  /* What the page may know: the publishable key, and nothing else. */
+  /* What the page may know: the publishable key, and whether money is real. */
   function publicFacts() {
-    return { stripeKey: publishableKey };
+    return { stripeKey: publishableKey || null, livemode: modeOf(publishableKey || secretKey) === "live" };
   }
 
-  return { customer, open, get, charge, capture, cancel, refund, forget, subscribe, unsubscribe, event, public: publicFacts };
+  return { customer, open, get, charge, capture, cancel, refund, forget, subscribe, subscription, changeSubscription, unsubscribe, event, public: publicFacts };
 }

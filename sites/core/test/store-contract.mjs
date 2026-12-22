@@ -37,38 +37,66 @@
     4. Defaults. A default applies when the field is missing, undefined or null, on insert and
        on update, so a field with a default is never null. In an update patch, undefined means
        "leave it alone" and null means "clear it".
-    5. Misuse (a table or field that tables.js does not list, an operator that does not exist,
-       undefined as a filter value) rejects with an error that is not one of the operation
-       codes, and writes nothing. It is a bug, so CoreOps.call reports it as "server".
+    5. Misuse rejects with an error that is not one of the operation codes, and writes nothing.
+       It is a bug, so CoreOps.call reports it as "server". Misuse is: a table or field that
+       tables.js does not list; an operator that does not exist; undefined as a filter value; a
+       limit that is not a whole number from 0 up; update, bump or remove on an append-only table;
+       lock() outside a tx; and a value that does not fit its field, on insert, in a patch, in a
+       guard and in a filter:
+         text   a string, with no null byte in it (Postgres can not store one)
+         int    a whole number from -2147483648 to 2147483647
+         bool   true or false
+         time   a whole number of milliseconds, in the years 1 to 9999
+         date   a day that exists, as "YYYY-MM-DD"
+         json   an object or a list, with no null byte in any text inside it
+       null always fits.
     6. find(). No where, or {}, is every row of the shop. null matches null. `ne` also matches
        rows where the field is null. `in: []` matches nothing; null inside `in` matches null.
-       gte, gt, lte and lt never match null. Rows always come back in a fixed order: the order
+       gte, gt, lte and lt never match null, and compared with null they match nothing. Rows always come back in a fixed order: the order
        field (null last, whichever way it points; text in plain code point order, so "B" comes
        before "a"), then created_at, oldest first, then id. limit 0 gives nothing.
-    7. Unique. The clash names the last field of the list: { code: "conflict", field: "pm" } for
+       A json field can only be asked about null (null, or { ne: null }) and can not be ordered by.
+    7. has. The text is anywhere inside the field, whatever the case, accented letters too
+       ("GÜE" finds "Los Güeros"). Every character is itself: %, _ and backslash are not
+       wildcards, and spaces count. A null field never matches. It goes together with other
+       operators and other fields. A search of fewer than 2 characters (its length in JavaScript), a search that is not a
+       string, and has on a field that is not text are misuse.
+    8. Unique. The clash names the last field of the list: { code: "conflict", field: "pm" } for
        cards (client_id, pm). An id already used gives field "id". update() clashes the same way.
-    8. update(). The guard is { field: value | [values] } on any field, and null is a value.
-       A json field is replaced whole, never merged.
-    9. bump(). A null field counts as 0. With no min the result may go below zero.
-   10. tx(). It resolves to what fn returns and rejects with the very thing fn threw. A nested
+    9. update(). The guard is { field: value | [values] } on any field, and null is a value.
+       A json field is replaced whole, never merged, and a guard on one can only be null.
+   10. bump(). A null field counts as 0. With no min the result may go below zero. Spending
+       (balance_cents, uses_left) passes min 0. There is no max: a refund adds to refunded_cents
+       inside a tx, looks at the sum in the row that comes back, and throws when it is more than
+       was captured. So a store never refuses that sum itself.
+   11. Append-only tables (append: true in tables.js) take insert, get and find. update, bump and
+       remove are misuse, whether or not the row is there.
+   12. tx(). It resolves to what fn returns and rejects with the very thing fn threw. A nested
        tx is a savepoint: if it throws and the outer catches, only the inner writes are undone.
        After the store itself throws conflict, slot_taken or sold_out inside a tx, and the
-       caller catches it, the tx goes on working and can commit.
-   11. reserve(). All or nothing. Rows of one call count against each other. `exclusive` is
+       caller catches it, the tx goes on working and can commit. One nested tx at a time.
+   13. lock(). Only inside a tx: outside one it is misuse. The key is a text that is not empty.
+       Taking the same key again in the same tx, or in a tx nested in it, does nothing and never
+       waits. Two txs that take the same key run one after the other, and the second reads what
+       the first one wrote.
+   14. reserve(). All or nothing. Rows of one call count against each other. `exclusive` is
        set by the store: true when capacity is 1. The check is the plain sum from section 7,
        against the new row's capacity. Rows may point at bookings that do not exist: a store
-       does not check references.
-   12. release() never touches a row with no booking_id (a block), whatever it is given.
-   13. takeStock(). Lines for the same item add up. Every short item is listed once, with what
+       does not check references. A row with no resource_id, start_at or end_at, one that does not
+       end after it starts, and units or capacity below 1 are misuse.
+   15. release() never touches a row with no booking_id (a block), whatever it is given.
+   16. takeStock(). Lines for the same item add up. Every short item is listed once, with what
        is left now. qty must be a whole number above zero. Other fields on a line are ignored.
        takeStock and giveStock never change sold_out.
-   14. hit(). A fixed window that starts at the first hit and lasts windowSeconds. A hit at
+   17. hit(). A fixed window that starts at the first hit and lasts windowSeconds. A hit at
        exactly start + windowSeconds starts a new window.
-   15. Two shops may use the same resource id, item id, counter name, limiter key and unique
+   18. Two shops may use the same resource id, item id, counter name, limiter key and unique
        value. Neither sees or blocks the other.
 
-   Not pinned: what remove, release, takeStock and giveStock resolve to; whether the shops
-   table already holds the shop's own row in a fresh store. */
+   Not pinned: what remove, release, lock, takeStock and giveStock resolve to; whether the shops
+   table already holds the shop's own row in a fresh store; what insert() or update() does with a
+   reservation that overlaps another one (Postgres may answer slot_taken, the device may not look).
+   Time is only ever taken with reserve(). */
 
 import { strict as assert } from "node:assert";
 import "../tables.js";
@@ -82,13 +110,13 @@ const MIN = 60 * 1000;
 const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
 
-const METHODS = ["tx", "get", "find", "insert", "update", "bump", "remove", "reserve", "release", "takeStock", "giveStock", "next", "hit"];
+const METHODS = ["tx", "get", "find", "insert", "update", "bump", "remove", "reserve", "release", "takeStock", "giveStock", "next", "lock", "hit"];
 
 /* The codes an operation may answer with (API.md section 9). A misuse of the store is not one of them. */
 const OP_CODES = [
   "bad_request", "not_found", "mixed_lines", "closed", "too_soon", "too_far", "out_of_area", "slot_taken", "sold_out",
-  "min_order", "code_invalid", "gift_invalid", "gift_empty", "payment_failed", "needs_action", "expired", "not_allowed",
-  "sign_in", "rate_limited", "conflict", "not_ready", "server"
+  "min_order", "max_order", "paused", "code_invalid", "gift_invalid", "gift_empty", "no_credit", "payment_failed",
+  "needs_action", "expired", "not_allowed", "sign_in", "rate_limited", "conflict", "not_ready", "server"
 ];
 
 const LETTERS = "abcdefghijklmnopqrstuvwxyz";
@@ -105,11 +133,12 @@ const VC = (n) => id("vc", n);
 const SAMPLE = {
   shops: { config: { name: "Test shop", tz: "America/Los_Angeles" } },
   staff: { email: "owner@example.com", name: "Sam Owner", role: "owner" },
-  clients: { name: "Ana Diaz", email: "Ana@Example.com", email_lc: "ana@example.com", phone: "+1 714 555 0100", phone_digits: "17145550100" },
+  clients: { name: "Ana Diaz", email: "Ana@Example.com", email_lc: "ana@example.com", phone: "+1 714 555 0100", phone_digits: "17145550100", prefs: { "no-scent": true } },
+  vehicles: { client_id: CL(1), year: 2021, make: "Toyota", model: "Tacoma", color: "White", plate: "7ABC123", size: "truck" },
   cards: { client_id: CL(1), pm: "pm_demo_one", brand: "visa", last4: "4242", exp_month: 12, exp_year: 2030 },
   client_notes: { client_id: CL(1), body: "Prefers mornings." },
-  photos: { client_id: CL(1), kind: "before", path: "clients/one.jpg", width: 1280, height: 960 },
-  bookings: { ref: "A1B2", client_id: CL(1), mode: "appointment", start_at: T0 + HOUR, end_at: T0 + 2 * HOUR, resource_id: "r-ana", lines: [{ id: "skin-fade", qty: 1 }] },
+  photos: { client_id: CL(1), kind: "before", path: CL(1) + "/one.jpg", width: 1280, height: 960, to_client: true },
+  bookings: { ref: "A1B2", client_id: CL(1), contact: { name: "Ana Diaz" }, mode: "appointment", start_at: T0 + HOUR, end_at: T0 + 2 * HOUR, resource_id: "r-ana", lines: [{ id: "skin-fade", qty: 1 }] },
   reservations: { resource_id: "r-ana", start_at: T0 + HOUR, end_at: T0 + 2 * HOUR, booking_id: BK(1) },
   orders: { number: 12, day: "2027-01-01", client_id: CL(1), pickup_at: T0 + HOUR, lines: [{ id: "al-pastor", qty: 2 }] },
   purchases: { client_id: CL(1), kind: "gift", detail: { amountCents: 5000 } },
@@ -118,10 +147,11 @@ const SAMPLE = {
   stock: { left: 12 },
   vouchers: { kind: "gift", code_hint: "7K2M", initial_cents: 5000, balance_cents: 5000 },
   voucher_moves: { voucher_id: VC(1), delta_cents: -1500, reason: "Used on an order" },
-  credits: { client_id: CL(1), service_id: "session", delta: 5 },
+  credits: { client_id: CL(1), service_id: "session", delta: 5, reason: "pack" },
   memberships: { client_id: CL(1), plan_id: "monthly", status: "active" },
   code_uses: { code: "FIRST10", client_id: CL(1), email_lc: "ana@example.com" },
-  form_answers: { client_id: CL(1), form_id: "intake", answers: { allergies: "none" } },
+  form_answers: { client_id: CL(1), form_id: "intake", version: 1, answers: { allergies: "none" } },
+  waits: { client_id: CL(1), contact: { name: "Ana Diaz" }, lines: [{ id: "skin-fade", qty: 1 }], day: "2027-01-02", resource_id: "r-ana" },
   messages: { to_email: "ana@example.com", template: "booking_confirmed", data: { ref: "A1B2" } },
   sessions: { kind: "client", subject_id: CL(1), expires_at: T0 + HOUR },
   audit: { staff_id: id("st", 1), action: "refund", target: id("py", 1), detail: { cents: 500 } },
@@ -252,8 +282,10 @@ export default async function storeContract(t, makeStore) {
     for (const table of T.names) {
       const prefix = T.tables[table].prefix;
       if (!prefix) continue;
+      const second = plain(table);
+      if (table === "reservations") second.resource_id = "r-bo"; // not the same chair at the same time
       const one = await store.insert(table, plain(table));
-      const two = await store.insert(table, plain(table));
+      const two = await store.insert(table, second);
       assert.match(one.id, new RegExp("^" + prefix + "_[a-z2-7]{20}$"), table + ": the id made");
       assert.notEqual(one.id, two.id, table + ": two rows, two ids");
       assert.deepEqual(await store.get(table, one.id), one, table + ": read back by the id made");
@@ -449,6 +481,34 @@ export default async function storeContract(t, makeStore) {
     assert.equal((await store.get("client_notes", note.id)).body, text);
   });
 
+  await run("a value that does not fit its field is refused, and nothing is written", async (store) => {
+    const wrong = [
+      ["clients", "name", [5, true, {}, ["Ana"], "Ana\u0000", new Date(T0)]],
+      ["bookings", "party_size", ["2", 1.5, NaN, Infinity, 2147483648, -2147483649, true, {}]],
+      ["bookings", "sample", ["yes", 1, 0, {}]],
+      ["bookings", "start_at", ["2027-01-01T00:00:00Z", new Date(T0), T0 + 0.5, NaN, Infinity, 1e18, true]],
+      ["orders", "day", ["2027-1-1", "2027-02-30", "01/02/2027", "", "today", T0, "2027-01-01T00:00:00Z", "0000-00-00"]],
+      ["bookings", "answers", ["text", 5, true, { plate: "a\u0000b" }, { "a\u0000b": 1 }]]
+    ];
+    for (const [table, field, values] of wrong) {
+      const made = await store.insert(table, { id: sampleId(table) });
+      for (const value of values) {
+        const label = table + "." + field + " = " + (JSON.stringify(value) || String(value));
+        await misuse(() => store.insert(table, { id: sampleId(table, 2), [field]: value }), "insert " + label);
+        assert.equal(await store.get(table, sampleId(table, 2)), null, label + ": no row was written");
+        await misuse(() => store.update(table, made.id, { [field]: value }), "update " + label);
+        await misuse(() => store.find(table, { [field]: value }), "find " + label);
+        await misuse(() => store.find(table, { [field]: { ne: value } }), "find with an operator " + label);
+        await misuse(() => store.find(table, { [field]: { in: [null, value] } }), "find with a list " + label);
+        await misuse(() => store.update(table, made.id, {}, { [field]: [value] }), "a guard " + label);
+      }
+      assert.deepEqual(await store.get(table, made.id), made, table + "." + field + ": the row is as it was");
+      await store.remove(table, made.id);
+    }
+    const edge = await store.insert("bookings", { id: BK(1), party_size: 2147483647, moves: -2147483648, start_at: -1 });
+    assert.deepEqual([edge.party_size, edge.moves, edge.start_at], [2147483647, -2147483648, -1], "the largest and smallest whole numbers, and a time before 1970");
+  });
+
   /* ---------- get ---------- */
 
   await run("get: one row by id, or null", async (store) => {
@@ -528,6 +588,7 @@ export default async function storeContract(t, makeStore) {
     assert.deepEqual(ids(await store.find("bookings", { start_at: { gte: 0 } })), bks(1, 2, 3, 4), "a null time is not after anything");
     assert.deepEqual(ids(await store.find("bookings", { party_size: { gt: 2 } })), bks(2, 4));
     assert.deepEqual(ids(await store.find("bookings", { party_size: { lte: 2 } })), bks(1, 3, 5));
+    for (const op of ["gte", "gt", "lte", "lt"]) assert.deepEqual(await store.find("bookings", { start_at: { [op]: null } }), [], op + " null matches nothing");
     // This is how stale holds are found: a booking with no hold_until is never one of them.
     assert.deepEqual(ids(await store.find("bookings", { status: "pending", hold_until: { lt: T0 + HOUR } })), bks(1));
     assert.deepEqual(ids(await store.find("bookings", { hold_until: { lt: T0 + HOUR } })), bks(1));
@@ -607,6 +668,67 @@ export default async function storeContract(t, makeStore) {
     await misuse(() => store.find("bookings", { status: { in: ["confirmed"], nope: 1 } }), "a made-up operator beside a real one");
     await misuse(() => store.find("bookings", { client_id: undefined }), "undefined as a value");
     await misuse(() => store.find("bookings", { client_id: { in: undefined } }), "undefined as a list");
+    await misuse(() => store.find("bookings", { client_id: { in: "bk" } }), "a list that is not a list");
+    await misuse(() => store.find("bookings", { client_id: { ne: undefined } }), "undefined beside an operator");
+    await misuse(() => store.find("bookings", { client_id: {} }), "an empty operator object");
+    for (const limit of [-1, 1.5, "2", NaN]) await misuse(() => store.find("bookings", {}, { limit }), "limit " + limit);
+  });
+
+  await run("find: a json field can only be asked about null", async (store) => {
+    await store.insert("bookings", { id: BK(1), quote: { ok: true } });
+    await store.insert("bookings", { id: BK(2) });
+    assert.deepEqual(ids(await store.find("bookings", { quote: null })), bks(2));
+    assert.deepEqual(ids(await store.find("bookings", { quote: { ne: null } })), bks(1));
+    await misuse(() => store.find("bookings", { quote: { ok: true } }), "a json value as a filter");
+    await misuse(() => store.find("bookings", { extras: [] }), "a list as a filter");
+    await misuse(() => store.find("bookings", { quote: { ne: { ok: true } } }), "ne on a json value");
+    await misuse(() => store.find("bookings", { quote: { in: [null] } }), "in on a json field");
+    await misuse(() => store.find("bookings", { quote: { gt: 1 } }), "gt on a json field");
+    await misuse(() => store.find("bookings", {}, { order: "quote" }), "order by a json field");
+    await misuse(() => store.update("bookings", BK(1), { note: "x" }, { quote: { ok: true } }), "a guard on a json value");
+    assert.equal((await store.update("bookings", BK(2), { note: "x" }, { quote: null })).note, "x", "a guard on a json field that is null");
+    assert.equal(await store.update("bookings", BK(1), { note: "x" }, { quote: null }), null);
+  });
+
+  await run("find: has looks inside a text field, whatever the case", async (store) => {
+    const names = ["Ana Diaz", "ANABEL Ruiz", "Joana", "Los Güeros", "50% off", "50 off", "snake_case", "snakeXcase", "back\\slash", "it's \"quoted\"", null, ""];
+    for (let i = 0; i < names.length; i++) await store.insert("clients", { id: CL(i), name: names[i], phone_digits: "714555010" + i });
+    const find = async (text, more) => (await store.find("clients", Object.assign({ name: { has: text } }, more))).map((r) => r.name);
+
+    for (const text of ["ana", "ANA", "aNa"]) assert.deepEqual(await find(text), ["Ana Diaz", "ANABEL Ruiz", "Joana"], text);
+    assert.deepEqual(await find("Ana Diaz"), ["Ana Diaz"], "the whole text");
+    assert.deepEqual(await find("a d"), ["Ana Diaz"], "a space is a character like any other");
+    assert.deepEqual(await find("GÜE"), ["Los Güeros"], "accented letters have a case too");
+    assert.deepEqual(await find("gue"), [], "an accented letter is not the plain one");
+    assert.deepEqual(await find("zz"), []);
+
+    // Nothing in the search is a wildcard.
+    assert.deepEqual(await find("0%"), ["50% off"]);
+    assert.deepEqual(await find("%%"), []);
+    assert.deepEqual(await find("e_c"), ["snake_case"]);
+    assert.deepEqual(await find("__"), []);
+    assert.deepEqual(await find("k\\s"), ["back\\slash"]);
+    assert.deepEqual(await find("\\\\"), [], "two backslashes are two backslashes");
+    assert.deepEqual(await find("\\%"), []);
+    assert.deepEqual(await find("t's \"Q"), ["it's \"quoted\""]);
+    assert.deepEqual(await find(".*"), []);
+
+    // Together with other operators and fields, an order and a limit.
+    assert.deepEqual(await find("ana", { phone_digits: { has: "0101" } }), ["ANABEL Ruiz"]);
+    assert.deepEqual((await store.find("clients", { name: { has: "ana", ne: "Joana" } })).map((r) => r.name), ["Ana Diaz", "ANABEL Ruiz"]);
+    assert.deepEqual((await store.find("clients", { name: { has: "ana" } }, { order: "-name", limit: 2 })).map((r) => r.name), ["Joana", "Ana Diaz"]);
+    assert.deepEqual(ids(await store.find("clients", { id: { has: CL(3).slice(-2).toUpperCase() } })), [CL(3)], "id is a text field too");
+  });
+
+  await run("find: has is refused where it makes no sense", async (store) => {
+    await fiveBookings(store);
+    for (const text of ["", "a", "%", " "]) await misuse(() => store.find("bookings", { note: { has: text } }), "a search of " + text.length + " characters");
+    for (const text of [null, undefined, 12, true, ["ana"], {}]) await misuse(() => store.find("bookings", { note: { has: text } }), "has with " + JSON.stringify(text));
+    for (const field of ["party_size", "start_at", "sample", "lines", "created_at"]) {
+      await misuse(() => store.find("bookings", { [field]: { has: "12" } }), "has on " + field);
+    }
+    await misuse(() => store.find("orders", { day: { has: "2027" } }), "has on a date");
+    await misuse(() => store.update("bookings", BK(1), { note: "x" }, { status: { has: "pend" } }), "has in a guard");
   });
 
   /* ---------- update ---------- */
@@ -668,17 +790,17 @@ export default async function storeContract(t, makeStore) {
   });
 
   await run("update: a guard may be on any field, on several, and on null", async (store) => {
-    await store.insert("bookings", { id: BK(1), status: "confirmed", resource_id: "r-a", reminded_at: null });
+    await store.insert("bookings", { id: BK(1), status: "confirmed", resource_id: "r-a", agreed_at: null });
 
     assert.equal(await store.update("bookings", BK(1), { note: "x" }, { status: "confirmed", resource_id: "r-b" }), null, "every guard must hold");
     assert.equal(await store.update("bookings", BK(1), { note: "x" }, { resource_id: ["r-b", "r-c"] }), null);
     assert.equal((await store.get("bookings", BK(1))).note, null);
 
     // "Do it once": the first caller finds the field still empty, the second does not.
-    const first = await store.update("bookings", BK(1), { reminded_at: T0 }, { reminded_at: null });
-    assert.equal(first.reminded_at, T0);
-    assert.equal(await store.update("bookings", BK(1), { reminded_at: T0 + 1 }, { reminded_at: null }), null);
-    assert.equal((await store.get("bookings", BK(1))).reminded_at, T0);
+    const first = await store.update("bookings", BK(1), { agreed_at: T0 }, { agreed_at: null });
+    assert.equal(first.agreed_at, T0);
+    assert.equal(await store.update("bookings", BK(1), { agreed_at: T0 + 1 }, { agreed_at: null }), null);
+    assert.equal((await store.get("bookings", BK(1))).agreed_at, T0);
 
     const both = await store.update("bookings", BK(1), { note: "seen" }, { status: ["confirmed", "arrived"], resource_id: "r-a", sample: false });
     assert.equal(both.note, "seen");
@@ -735,9 +857,9 @@ export default async function storeContract(t, makeStore) {
     assert.equal((await store.get("vouchers", VC(1))).uses_left, null);
     assert.equal((await store.bump("vouchers", VC(1), "uses_left", 2, { min: 0 })).uses_left, 2);
 
-    await store.insert("credits", { id: id("cr", 1), client_id: CL(1), service_id: "session", delta: 1 });
-    assert.equal((await store.bump("credits", id("cr", 1), "delta", -5)).delta, -4);
-    assert.equal((await store.bump("credits", id("cr", 1), "delta", -5, {})).delta, -9);
+    await store.insert("counters", { id: "odd-one", value: 1 });
+    assert.equal((await store.bump("counters", "odd-one", "value", -5)).value, -4);
+    assert.equal((await store.bump("counters", "odd-one", "value", -5, {})).value, -9);
   });
 
   await run("bump: of many sent at once, only as many go through as the balance allows", async (store) => {
@@ -747,6 +869,74 @@ export default async function storeContract(t, makeStore) {
     const done = (await Promise.all(tries)).filter(Boolean);
     assert.equal(done.length, 3, "three times 3000 fits in 10000, a fourth does not");
     assert.equal((await store.get("vouchers", VC(1))).balance_cents, 1000);
+  });
+
+  await run("bump: refunds and captures sent at once are all counted", async (store) => {
+    await store.insert("payments", { id: id("py", 1), amount_cents: 4500 });
+    const tries = [];
+    for (let i = 0; i < 9; i++) {
+      tries.push(store.bump("payments", id("py", 1), "refunded_cents", 500));
+      tries.push(store.bump("payments", id("py", 1), "captured_cents", 100, { min: 0 }));
+    }
+    assert.ok((await Promise.all(tries)).every(Boolean));
+    const pay = await store.get("payments", id("py", 1));
+    assert.equal(pay.refunded_cents, 4500);
+    assert.equal(pay.captured_cents, 900);
+    // A refund that turns out to be refused is taken back the same way.
+    assert.equal((await store.bump("payments", id("py", 1), "refunded_cents", -500, { min: 0 })).refunded_cents, 4000);
+    assert.equal(await store.bump("payments", id("py", 1), "refunded_cents", -4001, { min: 0 }), null);
+  });
+
+  await run("bump: a sum that went too high is seen in the row that comes back, and a throw undoes it", async (store) => {
+    await store.insert("payments", { id: id("py", 1), amount_cents: 2500, captured_cents: 2500 });
+    const tooMuch = new Error("more than was captured");
+    const refund = () => store.tx(async (tx) => {
+      const pay = await tx.bump("payments", id("py", 1), "refunded_cents", 1000);
+      if (pay.refunded_cents > pay.captured_cents) throw tooMuch;
+      await tx.insert("refunds", { payment_id: pay.id, amount_cents: 1000 });
+      return "paid back";
+    }).catch((err) => err);
+    const got = await Promise.all([refund(), refund(), refund(), refund(), refund()]);
+    assert.equal(got.filter((r) => r === "paid back").length, 2);
+    assert.equal(got.filter((r) => r === tooMuch).length, 3, "the caller's own refusal, not an error of the store");
+    assert.equal((await store.get("payments", id("py", 1))).refunded_cents, 2000);
+    assert.equal((await store.find("refunds")).length, 2);
+  });
+
+  await run("bump: only a whole amount, on a whole-number field", async (store) => {
+    const made = await store.insert("vouchers", { id: VC(1), initial_cents: 500, balance_cents: 500, code_hint: "7K2M" });
+    for (const delta of [1.5, "5", null, undefined, NaN, Infinity]) await misuse(() => store.bump("vouchers", VC(1), "balance_cents", delta), "bump by " + delta);
+    for (const min of ["0", 0.5, NaN]) await misuse(() => store.bump("vouchers", VC(1), "balance_cents", 1, { min }), "min " + min);
+    for (const field of ["code_hint", "recipient", "sample", "expires_at", "created_at", "id"]) await misuse(() => store.bump("vouchers", VC(1), field, 1), "bump " + field);
+    assert.deepEqual(await store.get("vouchers", VC(1)), made);
+  });
+
+  /* ---------- append-only tables ---------- */
+
+  await run("append-only tables: rows are added and read, never changed or removed", async (store) => {
+    const appendOnly = T.names.filter((table) => T.tables[table].append);
+    assert.deepEqual(appendOnly.slice().sort(), ["audit", "credits", "events", "voucher_moves"]);
+    for (const table of appendOnly) {
+      const row = await store.insert(table, Object.assign({ id: sampleId(table) }, SAMPLE[table]));
+      const fields = T.tables[table].fields;
+      const text = Object.keys(fields).find((f) => fields[f] === "text");
+      const number = Object.keys(fields).find((f) => fields[f] === "int") || text;
+      const tryAll = async (s, where) => {
+        await misuse(() => s.update(table, row.id, { [text]: "changed" }), table + ": update " + where);
+        await misuse(() => s.update(table, row.id, {}), table + ": an empty update " + where);
+        await misuse(() => s.update(table, "not-there", { [text]: "changed" }), table + ": update of a missing row " + where);
+        await misuse(() => s.bump(table, row.id, number, 1), table + ": bump " + where);
+        await misuse(() => s.remove(table, row.id), table + ": remove " + where);
+        await misuse(() => s.remove(table, "not-there"), table + ": remove of a missing row " + where);
+      };
+      await tryAll(store, "outside a tx");
+      await store.tx(async (tx) => {
+        await tryAll(tx, "inside a tx");
+        await tx.insert("client_notes", { client_id: CL(1), body: table });
+      });
+      assert.deepEqual(await store.find(table), [row], table + ": untouched");
+    }
+    assert.equal((await store.find("client_notes")).length, appendOnly.length, "a refused change does not spoil the tx");
   });
 
   /* ---------- remove ---------- */
@@ -799,16 +989,18 @@ export default async function storeContract(t, makeStore) {
         await store.insert(table, Object.assign({ id: sampleId(table, 12) }, base));
         await store.insert(table, Object.assign({ id: sampleId(table, 13) }, base));
 
+        // The value is per shop.
+        const theirs = await (await other()).insert(table, Object.assign({ id: sampleId(table, 14) }, base, vals("one")));
+        assert.equal(theirs.shop_id, OTHER);
+
+        if (T.tables[table].append) return; // its rows are never changed or removed
+
         // update clashes the same way, and a row never clashes with itself.
         const moved = await throwsCode(() => store.update(table, sampleId(table, 12), vals("one")), "conflict", "update onto a taken value");
         assert.equal(moved.field, last);
         for (const field of list) assert.equal((await store.get(table, sampleId(table, 12)))[field], null, "the refused update changed nothing");
         const kept = await store.update(table, first.id, vals("one"));
         assert.equal(kept[last], first[last], "setting a row's own value again is fine");
-
-        // The value is per shop.
-        const theirs = await (await other()).insert(table, Object.assign({ id: sampleId(table, 14) }, base, vals("one")));
-        assert.equal(theirs.shop_id, OTHER);
 
         // Once the row is gone, the value is free.
         await store.remove(table, first.id);
@@ -964,6 +1156,64 @@ export default async function storeContract(t, makeStore) {
     assert.deepEqual(ids(await store.find("client_notes")), [0, 1, 4, 5, 8, 9].map((n) => id("nt", n)));
   });
 
+  /* ---------- lock ---------- */
+
+  await run("lock: only inside a tx, harmless twice, and a nested tx keeps it", async (store) => {
+    await misuse(() => store.lock("credits:" + CL(1)), "lock outside a tx");
+    const out = await store.tx(async (tx) => {
+      await tx.lock("credits:" + CL(1));
+      await tx.lock("credits:" + CL(1));
+      await tx.lock("pending:ana@example.com");
+      await tx.insert("clients", { id: CL(1), name: "Ana" });
+      await tx.tx(async (tx2) => {
+        await tx2.lock("credits:" + CL(1));
+        await tx2.lock("only:inside");
+        await tx2.insert("clients", { id: CL(2), name: "Bo" });
+      });
+      await tx.lock("only:inside");
+      await thrown(() => tx.tx(async (tx2) => {
+        await tx2.lock("credits:" + CL(1));
+        throw new Error("inner");
+      }));
+      await tx.lock("credits:" + CL(1));
+      return "done";
+    });
+    assert.equal(out, "done");
+    assert.deepEqual(ids(await store.find("clients")), [CL(1), CL(2)]);
+    // The tx is over, so the key is free: this does not wait for ever.
+    await store.tx(async (tx) => { await tx.lock("credits:" + CL(1)); });
+    await thrown(() => store.tx(async (tx) => {
+      await tx.lock("credits:" + CL(1));
+      throw new Error("outer");
+    }));
+    await store.tx(async (tx) => { await tx.lock("credits:" + CL(1)); });
+  });
+
+  await run("lock: a key that is not a text is refused, and the tx goes on", async (store) => {
+    await store.tx(async (tx) => {
+      for (const key of ["", null, undefined, 5, {}]) await misuse(() => tx.lock(key), "lock " + JSON.stringify(key));
+      await tx.insert("clients", { id: CL(1), name: "Ana" });
+    });
+    assert.equal((await store.find("clients")).length, 1);
+  });
+
+  await run("lock: a check that reads several rows holds, however many ask at once", async (store) => {
+    // Five credits, twelve people at once, each wanting two: two go through, and one credit is left.
+    await store.insert("credits", { client_id: CL(1), service_id: "session", delta: 5 });
+    const tries = [];
+    for (let i = 0; i < 12; i++) {
+      tries.push(store.tx(async (tx) => {
+        await tx.lock("credits:" + CL(1));
+        const rows = await tx.find("credits", { client_id: CL(1) });
+        if (rows.reduce((sum, r) => sum + r.delta, 0) < 2) return false;
+        await tx.insert("credits", { client_id: CL(1), service_id: "session", delta: -2, ref: BK(i) });
+        return true;
+      }));
+    }
+    assert.equal((await Promise.all(tries)).filter(Boolean).length, 2);
+    assert.equal((await store.find("credits")).reduce((sum, r) => sum + r.delta, 0), 1);
+  });
+
   /* ---------- reserve and release ---------- */
 
   const R = "r-ana";
@@ -1081,6 +1331,19 @@ export default async function storeContract(t, makeStore) {
       slot(15, 16, { booking_id: BK(5), resource_id: "sauna", capacity: 2 })
     ]);
     await throwsCode(() => store.reserve([slot(15, 16, { booking_id: BK(6), resource_id: "sauna", capacity: 2 })]), "slot_taken");
+  });
+
+  await run("reserve: a row that makes no sense is refused, and nothing is written", async (store) => {
+    const bad = [
+      ["no resource", { resource_id: null }], ["no start", { start_at: null }], ["no end", { end_at: undefined }],
+      ["no length", { end_at: T0 + 10 * HOUR }], ["ends before it starts", { end_at: T0 + 9 * HOUR }],
+      ["no units", { units: 0 }], ["units below zero", { units: -1 }], ["half a unit", { units: 0.5, capacity: 4 }],
+      ["no capacity", { capacity: 0 }], ["an unknown field", { seats: 2 }]
+    ];
+    for (const [label, more] of bad) {
+      await misuse(() => store.reserve([slot(15, 16, { booking_id: BK(2) }), slot(10, 11, more)]), label);
+    }
+    assert.deepEqual(await store.find("reservations"), []);
   });
 
   await run("reserve: of many sent at once for one time, only as many win as there are places", async (store) => {

@@ -27,12 +27,13 @@ sites/core/
   engine.js         CoreEngine      rules: prices, deposits, fees, hours, free times, message texts. Pure.
   ops.js            CoreOps         registry, argument checks, permissions, sessions, tokens, views, messages, audit
   ops-pay.js                        payments, settle, refunds, fees, pay links, the sweep
-  ops-book.js                       bookings, manage links, forms, the waiting list
-  ops-order.js                      orders, stock, the live line, and the staff side of all three
+  ops-book.js                       free times, bookings, manage links, forms, the waiting list
+  ops-order.js                      the catalog a page reads, orders, stock, the live line, and the staff side of all three
   ops-extras.js                     gift cards, packs, plans, prepaid codes, discount codes, and the staff side of them
   ops-account.js                    client sign-in by emailed link, client account
-  ops-staff.js                      staff sign-in; the day, calendar, bookings, checkout, client book, photos
-  ops-owner.js                      catalog, refunds, money, messages, staff list, audit, export, erase
+  ops-clients.js                    the client book: list, detail, vehicles, notes, photos, visit record, gallery, export, erase
+  ops-staff.js                      staff sign-in; the day, calendar, bookings, time off, checkout, the waiting list
+  ops-owner.js                      prices and settings, refunds, money, messages, staff list, audit
   store-local.js    CoreStoreLocal  storage on the device (demo)
   gateway-demo.js   CoreGatewayDemo payment stand-in (demo)
   seed.js           CoreSeed        sample activity for the console in a demo
@@ -322,7 +323,7 @@ The three `policy.sentences` are plain and complete, with the numbers in them. A
 
 - Before `cancelBy`: free. The deposit is refunded in full, a hold is released, a credit goes back, a gift card gets its money back.
 - After `cancelBy`: the late fee applies. It is taken from the deposit first, then from a hold, then charged to the card saved for that booking. Anything left of the deposit is refunded. A credit used is not returned.
-- `cancelBy` never moves later. A booking keeps the `cancelBy` it was made with; a booking moved after its `cancelBy` still owes the late fee if it is then cancelled.
+- Moving: before its `cancelBy`, a booking gets a new one worked out from the new time (the customer could have cancelled free and booked again, so this gives nothing away). Moved by the customer after its `cancelBy`, it keeps the old one, so it still owes the late fee if it is then cancelled. Moved by the shop, it always gets a new one. A hold or a balance that was due before the visit moves with it.
 - One fee per booking, ever. A fee the owner waived or refunded is not charged again.
 - When the shop cancels, everything goes back and there is no fee.
 - No-show: only ever applied by a person pressing the button in the console, which shows the amount first.
@@ -374,7 +375,10 @@ Statuses:
 - voucher: `active`, `used`, `void`, `frozen`. membership: `incomplete`, `active`, `past_due`, `stopping` (ends at `ends_at`), `ended`. wait: `waiting`, `told`, `booked`, `gone`.
 - payment `kind`: `deposit`, `hold`, `card_setup`, `prepay`, `balance`, `fee_late_cancel`, `fee_no_show`, `tip`, `order`, `gift`, `pack`, `plan`, `code`.
 - payment `mode`: `pay` (charge now), `hold` (authorise), `setup` (save a card), `saved` (charge the saved card, customer not present), `cash`, `reader` (taken on the shop's own card reader), `gift`, `credit`.
-- payment `status`: `open` (waiting for the customer), `processing`, `authorized`, `succeeded`, `failed`, `canceled`. Refunds are tracked in `refunded_cents` and `refunds`.
+- payment `status`: `open` (waiting for the customer), `processing`, `authorized`, `succeeded`, `failed`, `canceled`. Refunds are tracked in `refunded_cents` and `refunds`. A refund: `pending`, `succeeded`, `failed`.
+- voucher `kind`: `gift` (an amount), `service` (one service), `code` (prepaid uses of an item or a service), `pass` (a plan's code). A message: `queued`, `sent`, `held`, `failed`, `dropped`.
+- session `kind`: `client`, `staff` (signed in), `sign_in` (an emailed link not used yet), `staff_code` (a 6-digit code not used yet). Holding one of the last two is not being signed in.
+- A voucher's first `voucher_moves` row is its starting value (reason `issued`), and every later change of `balance_cents` or `uses_left` has a row in the same transaction. The balance is always the sum of its moves. `reason` in an append-only table, and `audit.detail`, hold short codes and ids, never a name, an address or free text: those rows can not be blanked when a client is erased.
 
 ### Links and codes
 
@@ -415,6 +419,8 @@ store.lock(key)                                only inside tx: waits until no ot
 store.hit(key, windowSeconds, max) -> boolean  false when over the limit
 ```
 
+**Inside `store.tx(fn)`:** write only through the `tx` you are given, never through the store (on the device it would wait for itself for ever). `fn` may run again after a collision (Postgres, up to 4 times), so it must not call the gateway, send anything, or change a variable outside it that a second run would add to. One nested `tx` at a time. Time is taken with `reserve` only, never by inserting a reservation or switching one back to active.
+
 **Append-only tables** (`append: true` in `tables.js`: `audit`, `voucher_moves`, `credits`, `events`): `update`, `bump` and `remove` are refused as misuse, in both stores.
 
 Postgres adds, as a second line of defence: an exclusion constraint on exclusive active reservations; `check` constraints on money and stock (never below zero); every table in a schema of its own (`core`) that the public API does not serve; row level security on every table with a policy for one role only; and that role, `core_app`, which the functions connect as, can read and write these tables and nothing else: it owns nothing, can not change a table, can not see the auth or storage schemas, and has no `UPDATE` or `DELETE` on the append-only tables. All SQL is in `store-pg.mjs`: values are always bound parameters, and table and field names only ever come from `tables.js`.
@@ -428,7 +434,7 @@ mail.send({ channel: "email" | "sms", to, subject, text }) -> { ok: true } | { o
 
 Photos: JPEG, PNG or WebP by their first bytes, 5 MB at most. The console redraws them through a canvas at 1600 px, which drops the location data phones add; the server refuses a JPEG that still carries it. The path is made by the operation (`<client id>/<photo id>.<ext>`), never by the caller.
 
-`store-local.js`: one JSON document per shop in `localStorage` under `core:<shop id>:v2`, written at the end of each transaction; listens for `storage` events so the site and the console stay in step across tabs. Photos go to IndexedDB (`core-files`). If storage is not available it runs in memory and says so through `core.on("notice")`. A demo's data is made again from the sample when it is more than 24 hours old.
+`store-local.js`: one JSON document per shop in `localStorage` under `core:<shop id>:v2`, written at the end of each transaction; listens for `storage` events so the site and the console stay in step across tabs. Photos go to IndexedDB (`core-files`). If storage is not available it runs in memory and says so through `core.on("notice")`. A demo's data is made again from the sample when it is more than 24 hours old (`store.info().startedAt`). On top of the interface it has `store.onChange(fn)`, `store.info()`, `store.reset()` and `store.close()`.
 
 ## 8. The payment interface
 
@@ -447,10 +453,11 @@ gateway.refund({ id, intentId, amountCents, reason }) -> { refundRef, status }
 gateway.forget(pm)                                     detach a saved card
 gateway.subscribe({ id, customerId, plan, meta }) -> { subscriptionId, intentId, clientSecret, status }
 gateway.subscription(subscriptionId) -> { status, periodEnd, invoices: [{ id, paid, amountCents, intentId }] }     newest first, at most 5
-gateway.changeSubscription(subscriptionId, { plan, pm })      a different plan from the next bill on, or a different card. No proration.
+gateway.changeSubscription(subscriptionId, { plan, pm })      a different plan from the next bill on (same interval only), or a different card. No proration.
+      A new card on a plan that is past due is charged for the unpaid bill at once.
 gateway.unsubscribe(subscriptionId, { atPeriodEnd })
 gateway.event(rawBody, signature) -> { id, type, intentId, subscriptionId } | throws { code: "bad_signature" }
-gateway.public() -> { stripeKey } | { demo: true }
+gateway.public() -> { stripeKey, livemode } | { demo: true }
 
 state = { intentId, status: "open" | "needs_action" | "processing" | "authorized" | "succeeded" | "failed" | "canceled",
           amountCents, capturableCents, capturedCents, refundedCents,
@@ -461,12 +468,15 @@ state = { intentId, status: "open" | "needs_action" | "processing" | "authorized
 
 Stripe mapping (`gateway-stripe.mjs`, plain `fetch`, form-encoded, `Idempotency-Key` on every write):
 
-- `open` pay: PaymentIntent. When `saveCard`: `payment_method_types[]=card` (which includes Apple Pay and Google Pay) and `setup_future_usage=off_session`. When not: `automatic_payment_methods[enabled]=true`. hold: cards only, `capture_method=manual`, `setup_future_usage=off_session`. setup: SetupIntent, cards only, `usage=off_session`.
-- `charge`: PaymentIntent with `customer`, `payment_method`, `payment_method_types[]=card`, `off_session=true`, `confirm=true` (and `capture_method=manual` when `hold`). A card that needs the customer's bank returns `failed` with code `authentication_required`; the operation then makes a pay link.
+- `open` pay: PaymentIntent. When `saveCard`: `allowed_payment_method_types[]=card` (which includes Apple Pay and Google Pay; the older name `payment_method_types` is gone from intents in this version) and `setup_future_usage=off_session`. When not: `automatic_payment_methods[enabled]=true`. hold: cards only, `capture_method=manual`, `setup_future_usage=off_session`. setup: SetupIntent, cards only, `usage=off_session`.
+- `charge`: PaymentIntent with `customer`, `payment_method`, `allowed_payment_method_types[]=card`, `off_session=true`, `confirm=true` (and `capture_method=manual` when `hold`). A card that needs the customer's bank returns `failed` with code `authentication_required`; the operation then makes a pay link.
 - `get` expands the latest charge, so that `refundedCents`, `captureBefore` and `disputed` are Stripe's own.
 - `event`: checks the `Stripe-Signature` header (HMAC-SHA256 of `t.payload`, 5 minute tolerance, constant-time compare).
 - The server never trusts the event body. It takes the id, calls `gateway.get` or `gateway.subscription`, and settles from that.
-- **What Stripe is told:** the amount, the currency, the customer's name and email, `description` = shop name and booking ref, `meta` = `{ shop_id, payment_id, booking_id | order_id | purchase_id }`. Never notes, answers, addresses, service names or staff names.
+- **What Stripe is told:** the amount, the currency, the customer's name and email, `description` = shop name and booking ref, `meta` = `{ shop_id, payment_id, booking_id | order_id | purchase_id }`. Never notes, answers, addresses, service names or staff names. Plans hang on one product called "Membership"; the plan's own name is not sent.
+- **Errors:** `{ code: "gateway", status }`. 400 to 499 means nothing was done, except 409 and 429. Those two, 0 (no answer) and 500 up mean it is not known whether money moved: look with `get` before trying again. Stripe refuses a repeat with the same id and any other difference, wording included, and forgets an id after about a day.
+- `subscription().status` is one of `incomplete`, `active`, `past_due`, `canceled`. A bill Stripe has not asked the card for yet is left out of `invoices`, so `paid: false` always means it did not go through.
+- `capture` that the bank refuses gives the state back with `failure` filled in: the hold still stands.
 
 Demo gateway: intents live in device storage. The page never collects a card. `CoreGatewayDemo.finish(intentId, outcome)` stands in for the customer completing the step, `outcome` = `"ok"` | `"declined"` | `"needs_bank"`. Saved cards are fake rows (`brand: "visa", last4: "4242"`), labelled sample wherever they show.
 
@@ -600,6 +610,29 @@ CoreOps.value.facts(ctx, store, request, client) -> facts     everything `quote`
 CoreOps.value.take(ctx, tx, { quote, request, client, booking_id | order_id | purchase_id })     stops with gift_empty, no_credit or code_invalid
 CoreOps.value.giveBack(ctx, tx, { booking_id | order_id | purchase_id })     returns what take() took. Safe to call twice
 CoreOps.value.freeze(ctx, tx, purchaseId)     after a dispute
+CoreOps.value.spend(ctx, tx, { code, maxCents, booking_id | order_id }) -> { voucher_id, cents }     a gift card used at the counter, up to maxCents
+CoreOps.value.takeBack(ctx, tx, { purchase_id, cents }) -> cents     before a refund of a gift card, pack or prepaid code: takes that value off the
+      voucher or the credits first, and answers how much may go back
+```
+
+`ops-book.js` owns bookings. The public operations and the console's (`ops-staff.js`) are thin wrappers over the same functions, so a booking made at the counter follows the same rules as one made on the site.
+
+```
+CoreOps.book.make(ctx, args, { by: "public" | "client" | "staff", pay: "site" | "none" | "link" | "cash", source, repeatOf }) -> { booking, quote, payment, token }
+CoreOps.book.cancel(ctx, row, { by: "client" | "shop", fee: "policy" | "none", reason }) -> { booking, outcome }
+CoreOps.book.move(ctx, row, slot, { by: "client" | "shop" }) -> { booking }
+CoreOps.book.change(ctx, row, { lines, partySize }) -> { booking, quote }
+CoreOps.book.outcome(ctx, row) -> what cancelling now would mean (engine.cancelOutcome)
+CoreOps.book.slots(ctx, args) -> { date, slots, reason }          the one place that turns arguments into an engine query and a state
+```
+
+`ops-order.js` owns orders, stock and the live line.
+
+```
+CoreOps.order.make(ctx, args, { by: "public" | "client" | "staff", pay: "site" | "none" | "cash" | "reader" | "link" }) -> { order, quote, payment, token }
+CoreOps.order.cancel(ctx, row, { by: "client" | "shop", refund: true | false, reason }) -> { order, refundedCents }
+CoreOps.line.add(ctx, tx, { lane, itemId, label, voucherId, note }) -> entry
+CoreOps.line.place(ctx, liveQueue, voucherId) -> { status, lane, ahead, waitMinutes } | null
 ```
 
 A payment is "good" when: mode `pay` or `saved` reached `succeeded`; mode `hold` reached `authorized`; mode `setup` reached `succeeded`. `settle` is safe to call any number of times, from the page, the webhook and the sweep at once: it updates under `store.update(..., { status: [...] })` guards and runs each hook only when its own update changed the row. It also brings in what happened on Stripe's own site: a refund made in the Stripe dashboard becomes a `refunds` row, and a dispute sets `disputed` and freezes vouchers and credits from that purchase.
@@ -633,12 +666,15 @@ A hook that needs to undo money (the slot was lost while the customer paid) retu
 | `manage.card` | `{ token }` | `{ payment }` a setup step: a different card for this booking. It takes over any fee, hold or balance still to come |
 | `manage.form` | `{ token, formId, answers, signedName }` | `{ forms }` |
 | `wait.join` | `{ lines, date, resourceId, partySize, postal, client: person, idem }` | `{ wait }` tell me if something opens on this day |
+| `wait.get` | `{ token }` | `{ wait: { lines, date, resourceId, partySize, status }, slots }` what they asked for, and the free times on that day now |
 | `wait.leave` | `{ token }` | `{ ok }` |
 | `account.link` | `{ email }` | `{ sent: true }` always, whether or not the email is known. An unknown email gets nothing and makes no row (demo adds `demoLink`) |
 | `account.open` | `{ token }` | `{ session, client }` |
 | `gallery.get` | | `{ photos: [{ url, kind, width, height, caption }] }` shared photos only |
 
 `payment` (the handle a page gets): `{ id, token, mode: "pay" | "hold" | "setup", amountCents, holdCents, summary: [{ label, cents }], sentences, clientSecret /* live */, demo /* true in demo */ }`, or `null` when nothing is needed and the booking is already `confirmed`.
+
+**Bookings and orders made by staff** follow the same rules with these differences. Staff may take any free time inside the resource's hours: no lead time (the slot that has just begun is fine for a walk-in), no `only` window, up to a year ahead, and no limits per contact. `pay: "none"`: confirmed at once; the stored policy is `none`, because the customer agreed to nothing, so no fee can ever be charged for it. `"link"`: confirmed at once and the time is kept; the customer gets a pay link for what is due now, sees the terms there, and paying is agreeing to them. `"cash"` or `"reader"`: what is due now is recorded as paid at the counter.
 
 `agreed: true` means the customer was shown `quote.policy.sentences` and went ahead. It is required when the policy type is not `none`. The booking keeps the sentences and the time (`agreed_at`): that is the shop's evidence in a dispute.
 
@@ -729,7 +765,7 @@ core.pay.unmount()
 core.pay.resume() -> result | null          call once on load: finishes a payment after a bank redirect
 core.pay.link(token) core.pay.linkStart(token, tipCents)
 core.manage.get(token) core.manage.cancel(token) core.manage.move(token, slot) core.manage.card(token) core.manage.form(token, formId, answers, signedName)
-core.wait.join(args) core.wait.leave(token)
+core.wait.join(args) core.wait.get(token) core.wait.leave(token)
 core.account.link(email) core.account.open(token) core.account.me() core.account.save(patch) core.account.out()   core.account.signedIn() -> bool, sync
 core.account.saveVehicle(v) core.account.forgetCard(id) core.account.stopPlan() core.account.changePlan(args) core.account.planCard() core.account.again(id)
 core.gallery()

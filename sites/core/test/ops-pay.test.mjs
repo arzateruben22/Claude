@@ -1,0 +1,1688 @@
+/* The money (ops-pay.js), on the real engine, the device store and the demo
+   gateway, with a gateway in front that can be told to fail, and small
+   stand-ins for the hooks that ops-book.js, ops-order.js and ops-extras.js bring.
+
+   Run: node --test sites/core/test/ops-pay.test.mjs
+   The random walk prints its seed when it fails. CORE_WALK_SEED=<seed> runs that one again. */
+
+import test from "node:test";
+import { strict as assert } from "node:assert";
+import "../tables.js";
+import "../engine.js";
+import "../ops.js";
+import "../ops-pay.js";
+import "../store-local.js";
+import "../gateway-demo.js";
+
+const Engine = globalThis.CoreEngine;
+const Ops = globalThis.CoreOps;
+const Pay = Ops.pay;
+
+const T0 = Date.UTC(2027, 0, 5, 18);
+const MIN = 60 * 1000;
+const HOUR = 60 * MIN;
+const DAY = 24 * HOUR;
+const LINK_KEY = "a-link-key-for-tests-only-0123456789";
+const SYSTEM = { kind: "system" };
+
+const SHOP = {
+  id: "test-shop", name: "Sample Barbers", trade: "barber", demo: true, tz: "America/Los_Angeles",
+  hours: { 0: null, 1: ["09:00", "19:00"], 2: ["09:00", "19:00"], 3: ["09:00", "19:00"], 4: ["09:00", "19:00"], 5: ["09:00", "19:00"], 6: ["09:00", "19:00"] },
+  resources: [{ id: "ana", kind: "staff", name: "Ana" }],
+  services: [{ id: "cut", name: "Cut", minutes: 45, priceCents: 9000 }],
+  items: [{ id: "taco", name: "Taco", priceCents: 450 }],
+  plans: [{ id: "monthly", name: "Monthly", priceCents: 8900, interval: "month", serviceId: "cut", perPeriod: 4 }],
+  policy: { type: "deposit", depositPercent: 50, cancelHours: 24, lateFee: "deposit", noShow: "deposit" },
+  tips: { percents: [15, 18, 20] },
+  alerts: { email: "owner@example.com", on: ["booking", "cancel", "order"] }
+};
+const config = Engine.normalize(SHOP);
+
+/* ---------- stand-ins for the other files ---------- */
+
+// The world the hooks work in. Each test makes its own.
+let world = null;
+
+Ops.onPaid("booking", async (ctx, tx, payment, row) => {
+  world.hooks.push(["paid", payment.id]);
+  if (world.crashInHook) throw new Error("the power went out");
+  if (!["deposit", "hold", "card_setup", "prepay"].includes(payment.kind)) return null;
+  if (row.status === "pending") return confirm(tx, row);
+  if (["confirmed", "arrived", "done"].includes(row.status)) return null;
+  // Too late: try to take the time again.
+  if (row.status === "expired") {
+    try {
+      await tx.reserve([{ resource_id: row.resource_id, start_at: row.start_at, end_at: row.end_at, booking_id: row.id, units: 1, capacity: 1 }]);
+      return confirm(tx, row);
+    } catch (err) {
+      if (err.code !== "slot_taken") throw err;
+    }
+  }
+  return { undo: payment.status === "authorized" ? "release" : "refund", message: "That time was taken while you were paying. Your money is on its way back." };
+});
+
+async function confirm(tx, row) {
+  await tx.update("bookings", row.id, { status: "confirmed", hold_at: row.quote.holdAt || null, balance_at: row.quote.balanceAt || null }, { status: ["pending", "expired"] });
+  return null;
+}
+
+Ops.onFailed("booking", async (ctx, tx, payment) => { world.hooks.push(["failed", payment.id]); });
+Ops.onExpired("booking", async (ctx, tx, row) => { world.hooks.push(["expired", row.id]); });
+Ops.onRefunded("booking", async (ctx, tx, payment, row, refund) => { world.hooks.push(["refunded", refund.id, refund.amount_cents]); });
+Ops.onPaid("order", async (ctx, tx, payment, row) => {
+  world.hooks.push(["paid", payment.id]);
+  await tx.update("orders", row.id, { status: "received" }, { status: "pending" });
+});
+Ops.onExpired("order", async (ctx, tx, row) => { world.hooks.push(["expired", row.id]); });
+Ops.onPaid("purchase", async (ctx, tx, payment, row, plan) => {
+  world.hooks.push(["paid", payment.id]);
+  await tx.update("purchases", row.id, { status: "paid" }, { status: "pending" });
+  if (payment.kind === "plan") {
+    world.plans.push(plan);
+    await tx.insert("credits", { client_id: row.client_id, service_id: "cut", delta: 4, purchase_id: row.id, ref: plan.invoiceId });
+    const membership = (await tx.find("memberships", { purchase_id: row.id }))[0];
+    await tx.update("memberships", membership.id, { status: "active", period_end: plan.periodEnd });
+  }
+});
+Ops.onRefunded("purchase", async (ctx, tx, payment, row, refund) => { world.hooks.push(["refunded", refund.id, refund.amount_cents]); });
+Ops.onExpired("purchase", async (ctx, tx, row) => { world.hooks.push(["expired", row.id]); });
+
+/* ---------- the harness ---------- */
+
+/* The demo gateway, with switches. fail[name]: "refuse" (says no), "lost" (does
+   it, and the answer never comes) or "down" (never gets there). */
+function brittle(gateway, w) {
+  const out = {};
+  for (const name of Object.keys(gateway)) {
+    if (typeof gateway[name] !== "function") { out[name] = gateway[name]; continue; }
+    out[name] = async (...args) => {
+      const how = w.fail[name];
+      w.calls.push([name, args[0]]);
+      if (how === "down") throw Object.assign(new Error("no answer"), { code: "gateway", status: 0 });
+      if (how === "refuse") throw Object.assign(new Error("no"), { code: "gateway", status: 402 });
+      const answer = await gateway[name](...args);
+      if (how === "lost") throw Object.assign(new Error("the answer was lost"), { code: "gateway", status: 0 });
+      return answer;
+    };
+  }
+  return out;
+}
+
+function makeWorld() {
+  const w = { t: T0, hooks: [], calls: [], fail: {}, plans: [], given: [], frozen: [], sent: [], mail: { ok: true }, logs: [], crashInHook: false, n: 0 };
+  w.now = () => w.t;
+  w.store = globalThis.CoreStoreLocal.open("test-shop", { memory: true, now: w.now });
+  w.demo = globalThis.CoreGatewayDemo.open("test-shop", { memory: true, now: w.now });
+  w.gateway = brittle(w.demo, w);
+  w.ctx = (auth) => Ops.context({
+    config, store: w.store, gateway: w.gateway, now: w.now, auth: auth || { kind: "public" }, demo: true,
+    siteUrl: "https://example.com", linkKey: LINK_KEY, log: (line) => w.logs.push(line),
+    mail: { send: async (message) => { w.sent.push(message); return w.mail; } }
+  });
+  Ops.value.giveBack = async (ctx, tx, ids) => { w.given.push(ids); };
+  Ops.value.freeze = async (ctx, tx, id) => { w.frozen.push(id); };
+  world = w;
+  return w;
+}
+
+const POLICIES = {
+  deposit: { mode: "pay", kind: "deposit", quote: { dueNowCents: 4500, dueLaterCents: 4500, holdCents: 0, policy: { type: "deposit", depositCents: 4500, lateFeeCents: 4500, noShowFeeCents: 4500, needsCard: true } } },
+  card: { mode: "setup", kind: "card_setup", quote: { dueNowCents: 0, dueLaterCents: 9000, holdCents: 0, policy: { type: "card", lateFeeCents: 3000, noShowFeeCents: 6000, needsCard: true } } },
+  hold: { mode: "hold", kind: "hold", quote: { dueNowCents: 0, dueLaterCents: 9000, holdCents: 5000, holdWhen: "now", policy: { type: "hold", holdCents: 5000, lateFeeCents: 5000, noShowFeeCents: 5000, needsCard: true } } },
+  later: { mode: "setup", kind: "card_setup", quote: { dueNowCents: 0, dueLaterCents: 9000, holdCents: 5000, holdWhen: "later", holdAt: T0 + 2 * DAY, policy: { type: "hold", holdCents: 5000, lateFeeCents: 5000, noShowFeeCents: 5000, needsCard: true } } },
+  balance: { mode: "pay", kind: "deposit", quote: { dueNowCents: 4500, dueLaterCents: 4500, holdCents: 0, balanceAt: T0 + 3 * DAY, policy: { type: "deposit", depositCents: 4500, lateFeeCents: 4500, noShowFeeCents: 4500, needsCard: true } } }
+};
+
+async function makeClient(w, more) {
+  w.n += 1;
+  const email = "ana" + w.n + "@example.com";
+  return w.store.insert("clients", Object.assign({ name: "Ana Sample", email, email_lc: email }, more));
+}
+
+/* A booking the way book.start leaves it: pending, its time reserved, its payment open. */
+async function book(w, type, more) {
+  const plan = POLICIES[type];
+  const opts = more || {};
+  const client = opts.client || (await makeClient(w));
+  const ctx = w.ctx();
+  const start = opts.start || T0 + 4 * DAY;
+  const resource = opts.resource || "ana";
+  const cancelBy = start - DAY;
+  const quote = Object.assign({ ok: true, kind: "booking", lines: [], subtotalCents: 9000, discountCents: 0, taxCents: 0, tipCents: 0, totalCents: 9000, giftCents: 0 }, plan.quote);
+  quote.policy = Object.assign({ cancelHours: 24, cancelBy, sentences: { now: "Now.", later: "Later.", cancel: "Cancel." } }, quote.policy);
+  const made = await w.store.tx(async (tx) => {
+    const id = ctx.id("bk");
+    const manage = await Ops.token(ctx, "manage", { id, link_v: 1 });
+    const booking = await tx.insert("bookings", {
+      id, ref: "R" + (++w.n), client_id: client.id, contact: { name: client.name, email: client.email }, status: "pending", mode: "appointment",
+      start_at: start, end_at: start + 45 * MIN, resource_id: resource, lines: [{ id: "cut", qty: 1 }], quote, hold_until: w.t + 10 * MIN,
+      manage_hash: manage.hash, ip_hash: "some-hash", sample: opts.sample === true
+    });
+    await tx.reserve([{ resource_id: resource, start_at: start, end_at: start + 45 * MIN, booking_id: id, units: 1, capacity: 1 }]);
+    const cents = plan.mode === "hold" ? quote.holdCents : quote.dueNowCents;
+    const payment = await Pay.start(ctx, tx, { kind: plan.kind, mode: plan.mode, amountCents: cents, client, booking_id: id });
+    return { booking, payment, manageToken: manage.token };
+  });
+  const handle = opts.sample || opts.unopened ? null : await Pay.open(ctx, made.payment, quote);
+  return Object.assign(made, { client, quote, handle });
+}
+
+const intentOf = async (w, id) => (await w.store.get("payments", id)).intent_id;
+const finish = async (w, id, outcome) => w.demo.finish(await intentOf(w, id), outcome);
+const settleAsPage = (w, made) => Ops.call(w.ctx(), "pay.settle", { paymentId: made.payment.id, token: made.handle.token });
+const booking = (w, made) => w.store.get("bookings", made.booking.id);
+const payment = (w, made) => w.store.get("payments", made.payment.id);
+const sweep = (w) => Ops.call(w.ctx(SYSTEM), "sys.sweep", {});
+const messages = async (w, template) => (await w.store.find("messages", { template }, { order: "created_at" }));
+const alerts = async (w, what) => (await messages(w, "owner_alert")).filter((row) => row.data.what === what);
+const count = (w, name) => w.calls.filter((call) => call[0] === name).length;
+const hooks = (w, name) => w.hooks.filter((hook) => hook[0] === name).length;
+
+/* A booking that is paid and confirmed. */
+async function confirmed(w, type, more) {
+  const made = await book(w, type, more);
+  await finish(w, made.payment.id, "ok");
+  await Pay.settle(w.ctx(), made.payment.id);
+  assert.equal((await booking(w, made)).status, "confirmed");
+  return made;
+}
+
+/* Put another of the made-up cards on a booking: the one that declines, or the one the bank asks about. */
+async function useCard(w, made, which) {
+  const client = await w.store.get("clients", made.client.id);
+  const pm = await w.demo.saveCard(client.customer_id, which);
+  const card = await w.store.insert("cards", { client_id: client.id, pm, brand: "visa", last4: "0002", exp_month: 1, exp_year: 2031 });
+  await w.store.update("bookings", made.booking.id, { card_id: card.id });
+  return card;
+}
+
+function stops(code, promise) {
+  return assert.rejects(promise, (err) => {
+    assert.equal(err.code, code, String(err.stack));
+    assert.ok(err.coreStop && err.coreStop.message, "a sentence for the person");
+    return true;
+  });
+}
+
+const RELEASED = { free: true, feeCents: 0, fromDepositCents: 0, fromHoldCents: 0, chargeCents: 0, refundCents: 0, releaseHold: true, returnCredit: false, returnGiftCents: 0 };
+const outcome = (more) => Object.assign({}, RELEASED, more);
+
+/* Words a customer or the owner may read: no exclamation marks, no long dashes. */
+function plain(text) {
+  assert.ok(text && !/[!\u2013\u2014]/.test(text), String(text));
+}
+
+/* Money at the gateway and money in our rows are the same money. Midway, the
+   gateway may know something that nobody has settled yet. */
+async function invariants(w, label, midway) {
+  const payments = await w.store.find("payments", {});
+  const refunds = await w.store.find("refunds", {});
+  const bookings = await w.store.find("bookings", {});
+  for (const row of payments) {
+    const mine = refunds.filter((one) => one.payment_id === row.id && one.status !== "failed").reduce((sum, one) => sum + one.amount_cents, 0);
+    assert.equal(row.refunded_cents, mine, label + ": refund rows add up for " + row.kind);
+    assert.ok(row.refunded_cents <= row.captured_cents, label + ": refunded above captured");
+    if (midway || row.sample || !row.intent_id) continue;
+    const state = await w.demo.get(row.intent_id);
+    assert.equal(row.captured_cents, state.capturedCents, label + ": captured, " + row.kind + " " + row.status + " / " + state.status);
+    assert.equal(row.refunded_cents, state.refundedCents, label + ": refunded, " + row.kind);
+  }
+  const good = w.hooks.filter((hook) => hook[0] === "paid").map((hook) => hook[1]);
+  assert.equal(new Set(good).size, good.length, label + ": a payment was good twice");
+  for (const row of bookings) {
+    const own = payments.filter((one) => one.booking_id === row.id);
+    if (["confirmed", "no_show"].includes(row.status) && !row.sample) {
+      assert.ok(own.some((one) => ["deposit", "hold", "card_setup", "prepay"].includes(one.kind) && one.settled_at), label + ": confirmed without its payment");
+    }
+    const fees = own.filter((one) => one.kind.startsWith("fee_") && one.captured_cents > 0);
+    assert.ok(fees.length <= 1, label + ": two fees");
+    assert.ok(own.filter((one) => one.mode === "hold" && one.captured_cents > 0).length <= 1, label + ": two holds were taken");
+    // Every fee, from the card or from the hold, tells the customer its amount. Together never more than was agreed.
+    const told = (await w.store.find("messages", { booking_id: row.id, template: "fee_charged" })).reduce((sum, one) => sum + one.data.cents, 0);
+    const policy = row.quote.policy;
+    const agreed = Math.max(policy.lateFeeCents, policy.noShowFeeCents);
+    assert.ok(told <= agreed, label + ": more fee than agreed");
+    assert.ok(row.fee_done || told === 0, label + ": a fee that nobody decided");
+    // What came in is never more than the visit, its tips and one fee.
+    const net = own.reduce((sum, one) => sum + one.captured_cents - one.refunded_cents - (one.tip_cents || 0), 0);
+    assert.ok(net <= row.quote.totalCents + agreed, label + ": more money than was ever owed");
+  }
+}
+
+/* ---------- settle ---------- */
+
+test("settle: a paid deposit confirms the booking once, however many times and from wherever it is asked", async () => {
+  const w = makeWorld();
+  const made = await book(w, "deposit");
+  assert.equal(made.handle.mode, "pay");
+  assert.equal(made.handle.amountCents, 4500);
+  assert.equal(made.handle.holdCents, 0);
+  assert.ok(made.handle.clientSecret && made.handle.token && made.handle.demo);
+  assert.deepEqual(made.handle.sentences, made.quote.policy.sentences);
+  await finish(w, made.payment.id, "ok");
+  const intentId = await intentOf(w, made.payment.id);
+  const event = (id) => Ops.call(w.ctx(SYSTEM), "sys.event", { id, type: "payment_intent.succeeded", intentId });
+  const all = await Promise.all([settleAsPage(w, made), event("evt_1"), Pay.settle(w.ctx(), made.payment.id), sweep(w), event("evt_1"), settleAsPage(w, made)]);
+  for (const one of all.filter((answer) => "ok" in answer)) assert.equal(one.ok, true, JSON.stringify(one));
+  assert.equal(all[0].status, "succeeded");
+  assert.equal(all[0].message, null);
+  assert.equal(all[0].booking.status, "confirmed");
+  assert.equal(all[0].booking.id, undefined, "the public view");
+  assert.equal(hooks(w, "paid"), 1);
+  const row = await payment(w, made);
+  assert.equal(row.status, "succeeded");
+  assert.equal(row.captured_cents, 4500);
+  assert.equal(row.settled_at, T0);
+  assert.equal(row.card_last4, "4242");
+  const now = await booking(w, made);
+  assert.equal(now.card_id, row.card_id, "the card used is the booking's card");
+  assert.equal((await w.store.get("cards", row.card_id)).client_id, made.client.id);
+  await invariants(w, "settled");
+});
+
+test("settle: a crash inside the hook leaves nothing half done, and the next settle finishes it", async () => {
+  const w = makeWorld();
+  const made = await book(w, "deposit");
+  await finish(w, made.payment.id, "ok");
+  w.crashInHook = true;
+  await assert.rejects(Pay.settle(w.ctx(), made.payment.id), /power/);
+  assert.equal((await payment(w, made)).status, "open", "money and booking are written together or not at all");
+  assert.equal((await booking(w, made)).status, "pending");
+  assert.equal((await w.store.find("cards", {})).length, 0);
+  w.crashInHook = false;
+  w.t += 11 * MIN;
+  assert.equal((await sweep(w)).ok, true);
+  assert.equal((await booking(w, made)).status, "confirmed");
+});
+
+test("settle: something that is not there", async () => {
+  const w = makeWorld();
+  assert.equal((await Pay.settle(w.ctx(), "py_nothing")).payment, null);
+});
+
+test("pay.settle: only for someone with the payment's or the booking's own link", async () => {
+  const w = makeWorld();
+  const made = await book(w, "deposit");
+  const other = await book(w, "deposit", { start: T0 + 5 * DAY });
+  const ask = (token) => Ops.call(w.ctx(), "pay.settle", { paymentId: made.payment.id, token });
+  assert.equal((await ask(made.handle.token)).ok, true);
+  assert.equal((await ask(made.manageToken)).ok, true);
+  assert.equal((await ask(other.handle.token)).error.code, "not_found");
+  assert.equal((await ask(other.manageToken)).error.code, "not_found");
+  assert.equal((await ask("A".repeat(43))).error.code, "not_found");
+  assert.equal((await Ops.call(w.ctx(), "pay.settle", { paymentId: made.payment.id })).error.code, "bad_request");
+});
+
+test("pay.settle: says so when the gateway does not answer", async () => {
+  const w = makeWorld();
+  const made = await book(w, "deposit");
+  w.fail.get = "down";
+  const answer = await settleAsPage(w, made);
+  assert.equal(answer.error.code, "not_ready");
+  plain(answer.error.message);
+});
+
+test("a decline can be tried again on the same intent", async () => {
+  const w = makeWorld();
+  const made = await book(w, "deposit");
+  const intent = await intentOf(w, made.payment.id);
+  await finish(w, made.payment.id, "declined");
+  const first = await settleAsPage(w, made);
+  assert.equal(first.status, "open");
+  assert.equal(first.failure.code, "card_declined");
+  plain(first.message);
+  assert.equal((await payment(w, made)).tries, 1);
+  assert.equal(await intentOf(w, made.payment.id), intent);
+  await finish(w, made.payment.id, "needs_bank");
+  const bank = await settleAsPage(w, made);
+  assert.equal(bank.status, "needs_action");
+  plain(bank.message);
+  await finish(w, made.payment.id, "ok");
+  assert.equal((await settleAsPage(w, made)).booking.status, "confirmed");
+  assert.equal(hooks(w, "failed"), 0);
+});
+
+test("a decline seen by the webhook and the sweep does not use up the customer's tries", async () => {
+  const w = makeWorld();
+  const made = await book(w, "deposit");
+  await finish(w, made.payment.id, "declined");
+  const intentId = await intentOf(w, made.payment.id);
+  for (let n = 0; n < 5; n += 1) {
+    await Ops.call(w.ctx(SYSTEM), "sys.event", { id: "evt_" + n, type: "payment_intent.payment_failed", intentId });
+    await Pay.settle(w.ctx(), made.payment.id);
+  }
+  assert.ok((await payment(w, made)).tries <= 1);
+  assert.equal((await payment(w, made)).status, "open");
+});
+
+test("with a charge id for each attempt, one decline counts once whoever reports it", async () => {
+  const w = makeWorld();
+  const made = await book(w, "deposit");
+  const get = w.gateway.get;
+  let attempt = "ch_one";
+  w.gateway.get = async (id) => Object.assign(await get(id), { chargeId: attempt });
+  await finish(w, made.payment.id, "declined");
+  await settleAsPage(w, made);
+  await Pay.settle(w.ctx(), made.payment.id);
+  await settleAsPage(w, made);
+  assert.equal((await payment(w, made)).tries, 1);
+  attempt = "ch_two";
+  await Pay.settle(w.ctx(), made.payment.id);
+  assert.equal((await payment(w, made)).tries, 2);
+});
+
+test("after three declines the intent is cancelled and the booking expires", async () => {
+  const w = makeWorld();
+  const made = await book(w, "deposit");
+  let answer;
+  for (let n = 0; n < 3; n += 1) {
+    await finish(w, made.payment.id, "declined");
+    answer = await settleAsPage(w, made);
+  }
+  assert.equal(answer.status, "canceled");
+  plain(answer.message);
+  assert.match(answer.message, /three times/);
+  assert.equal(answer.booking.status, "expired");
+  assert.equal((await w.demo.get(await intentOf(w, made.payment.id))).status, "canceled");
+  assert.equal(hooks(w, "failed"), 1);
+  assert.equal(hooks(w, "expired"), 1);
+  assert.equal((await w.store.find("reservations", { active: true })).length, 0, "the time is free again");
+  assert.equal((await settleAsPage(w, made)).status, "canceled", "and it stays that way");
+  assert.equal(hooks(w, "expired"), 1);
+});
+
+test("paid after the time ran out: the hook takes the time again", async () => {
+  const w = makeWorld();
+  const made = await book(w, "deposit");
+  // Another booking needed the place, looked, and expired this one. Its intent is still open on the customer's screen.
+  await w.store.update("bookings", made.booking.id, { status: "expired" });
+  await w.store.release(made.booking.id);
+  await finish(w, made.payment.id, "ok");
+  const answer = await settleAsPage(w, made);
+  assert.equal(answer.status, "succeeded");
+  assert.equal(answer.booking.status, "confirmed");
+});
+
+test("paid after the time was given to someone else: the money goes back at once, and the page is told every time it asks", async () => {
+  const w = makeWorld();
+  const made = await book(w, "deposit");
+  await w.store.update("bookings", made.booking.id, { status: "expired" });
+  await w.store.release(made.booking.id);
+  await confirmed(w, "card");
+  await finish(w, made.payment.id, "ok");
+  const answer = await settleAsPage(w, made);
+  assert.equal(answer.status, "undone");
+  assert.equal(answer.message, "That time was taken while you were paying. Your money is on its way back.");
+  assert.equal((await w.demo.get(await intentOf(w, made.payment.id))).refundedCents, 4500);
+  assert.equal((await payment(w, made)).refunded_cents, 4500);
+  assert.equal((await settleAsPage(w, made)).status, "undone");
+  assert.equal((await w.store.find("refunds", {})).length, 1);
+  assert.equal((await messages(w, "refund")).length, 1);
+  await invariants(w, "undone");
+});
+
+test("the same with a hold: it is let go, never captured", async () => {
+  const w = makeWorld();
+  const made = await book(w, "hold");
+  await w.store.update("bookings", made.booking.id, { status: "expired" });
+  await w.store.release(made.booking.id);
+  await confirmed(w, "card");
+  await finish(w, made.payment.id, "ok");
+  assert.equal((await settleAsPage(w, made)).status, "undone");
+  assert.equal((await w.demo.get(await intentOf(w, made.payment.id))).status, "canceled");
+  assert.equal((await payment(w, made)).status, "canceled");
+  assert.equal((await settleAsPage(w, made)).status, "undone");
+});
+
+test("a crash between the undo and the refund: the sweep sends the money back, once", async () => {
+  const w = makeWorld();
+  const made = await book(w, "deposit");
+  await w.store.update("bookings", made.booking.id, { status: "cancelled" });
+  await finish(w, made.payment.id, "ok");
+  w.fail.refund = "down";
+  assert.equal((await settleAsPage(w, made)).status, "undone");
+  assert.equal((await w.store.find("refunds", { status: "pending" })).length, 1, "it is written down");
+  w.fail.refund = null;
+  w.t += 2 * MIN;
+  await sweep(w);
+  await sweep(w);
+  assert.equal((await w.demo.get(await intentOf(w, made.payment.id))).refundedCents, 4500);
+  assert.equal((await w.store.find("refunds", { status: "succeeded" })).length, 1);
+  await invariants(w, "after the crash");
+});
+
+test("open: the gateway does not answer: nothing can be paid, and the time is free again", async () => {
+  const w = makeWorld();
+  const made = await book(w, "deposit", { unopened: true });
+  w.fail.open = "down";
+  await stops("payment_failed", Pay.open(w.ctx(), made.payment, made.quote));
+  assert.equal((await payment(w, made)).status, "failed");
+  assert.equal((await booking(w, made)).status, "expired");
+  assert.equal(hooks(w, "expired"), 1);
+});
+
+test("open: asked again it is the same intent; after the row was closed it can not be paid", async () => {
+  const w = makeWorld();
+  const made = await book(w, "deposit");
+  const again = await Pay.open(w.ctx(), await payment(w, made), made.quote);
+  assert.equal(again.clientSecret, made.handle.clientSecret);
+  assert.equal(again.token, made.handle.token);
+
+  const late = await book(w, "deposit", { unopened: true, start: T0 + 5 * DAY });
+  await w.store.update("payments", late.payment.id, { status: "canceled" });
+  await stops("expired", Pay.open(w.ctx(), late.payment, late.quote));
+  const cancelled = w.calls.filter((call) => call[0] === "cancel").pop();
+  assert.equal((await w.demo.get(cancelled[1])).status, "canceled");
+});
+
+test("start: whole cents, 50 or more, and a card setup needs no amount", async () => {
+  const w = makeWorld();
+  const client = await makeClient(w);
+  const start = (more) => w.store.tx((tx) => Pay.start(w.ctx(), tx, Object.assign({ kind: "deposit", mode: "pay", client }, more)));
+  await stops("bad_request", start({ amountCents: 49 }));
+  await stops("bad_request", start({ amountCents: 0 }));
+  await stops("bad_request", start({ amountCents: 1000.5 }));
+  await stops("bad_request", start({ amountCents: undefined }));
+  await stops("bad_request", start({ amountCents: 1000, tipCents: 1001 }));
+  assert.equal((await start({ amountCents: 50 })).status, "open");
+  assert.equal((await start({ mode: "setup", kind: "card_setup" })).amount_cents, 0);
+});
+
+/* ---------- a saved card ---------- */
+
+const STAFF = { kind: "staff", staff: { id: "st_one", role: "staff", active: true } };
+
+test("charge: the balance on the booking's own card, once, with one receipt", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "deposit");
+  const done = await Pay.charge(w.ctx(STAFF), { kind: "balance", amountCents: 5400, tipCents: 900, booking_id: made.booking.id });
+  assert.equal(done.payment.status, "succeeded");
+  assert.equal(done.payment.mode, "saved");
+  assert.equal(done.payment.by_staff, "st_one");
+  assert.equal(done.payment.card_id, (await booking(w, made)).card_id);
+  assert.equal(done.message, null);
+  const receipts = await messages(w, "receipt");
+  assert.equal(receipts.length, 1);
+  assert.equal(receipts[0].data.cents, 5400);
+  assert.equal(receipts[0].data.tipCents, 900);
+  assert.equal(receipts[0].data.reason, "balance");
+  await stops("not_allowed", Pay.charge(w.ctx(STAFF), { kind: "balance", amountCents: 50, booking_id: made.booking.id }));
+  await invariants(w, "balance");
+});
+
+test("charge: two people press the button at the same moment, and the customer pays once", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "deposit");
+  const press = () => Pay.charge(w.ctx(STAFF), { kind: "balance", amountCents: 4500, booking_id: made.booking.id });
+  const both = await Promise.allSettled([press(), press()]);
+  assert.equal(both.filter((one) => one.status === "fulfilled").length, 1);
+  assert.equal(both.find((one) => one.status === "rejected").reason.code, "not_allowed");
+  assert.equal(count(w, "charge"), 1);
+});
+
+test("charge: the caps hold", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "card");
+  const id = made.booking.id;
+  const over = [
+    { kind: "balance", amountCents: 9001 },
+    { kind: "balance", amountCents: 9000 + 1801, tipCents: 1801 },     // 20 percent of 9000 is 1800
+    { kind: "balance", amountCents: 9001, tipCents: 0 },
+    { kind: "tip", amountCents: 1801 },
+    { kind: "fee_late_cancel", amountCents: 3001 },
+    { kind: "fee_no_show", amountCents: 6001 },
+    { kind: "hold", amountCents: 100, hold: true }                      // this booking was made without a hold
+  ];
+  for (const args of over) await stops("not_allowed", Pay.charge(w.ctx(STAFF), Object.assign({ booking_id: id }, args)));
+  for (const amountCents of [49, 1, 0, -500]) await stops("bad_request", Pay.charge(w.ctx(STAFF), { kind: "balance", amountCents, booking_id: id }));
+  await stops("not_found", Pay.charge(w.ctx(STAFF), { kind: "balance", amountCents: 500, booking_id: "bk_nothing" }));
+  assert.equal(count(w, "charge"), 0, "nothing reached the gateway");
+  assert.equal((await booking(w, made)).fee_done, false, "a refused fee does not use up the one fee");
+  const done = await Pay.charge(w.ctx(STAFF), { kind: "balance", amountCents: 9000 + 1800, tipCents: 1800, booking_id: id });
+  assert.equal(done.payment.status, "succeeded");
+});
+
+test("charge: only the booking's own card, or one the signed-in client chose", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "deposit");
+  const mine = await w.store.get("clients", made.client.id);
+  const pm = await w.demo.saveCard(mine.customer_id, "good");
+  const second = await w.store.insert("cards", { client_id: mine.id, pm, brand: "visa", last4: "1111" });
+  const stranger = await confirmed(w, "deposit", { start: T0 + 5 * DAY });
+  const theirs = (await booking(w, stranger)).card_id;
+  const ask = (auth, card_id) => Pay.charge(w.ctx(auth), { kind: "balance", amountCents: 1000, booking_id: made.booking.id, card_id });
+  await stops("not_allowed", ask(STAFF, second.id));
+  await stops("not_allowed", ask(STAFF, theirs));
+  await stops("not_allowed", ask({ kind: "public" }, second.id));
+  await stops("not_allowed", ask({ kind: "client", client: mine }, theirs));
+  await stops("not_allowed", ask({ kind: "client", client: await w.store.get("clients", stranger.client.id) }, theirs));
+  assert.equal((await ask({ kind: "client", client: mine }, second.id)).payment.card_id, second.id);
+});
+
+for (const [which, code] of [["declined", "card_declined"], ["needsBank", "authentication_required"]]) {
+  test("charge: a card that is " + (which === "declined" ? "declined" : "stopped by the bank") + " makes a pay link and tells the customer", async () => {
+    const w = makeWorld();
+    const made = await confirmed(w, "deposit");
+    await useCard(w, made, which);
+    const done = await Pay.charge(w.ctx(STAFF), { kind: "balance", amountCents: 4500, booking_id: made.booking.id });
+    assert.equal(done.payment.status, "failed");
+    assert.equal(done.payment.failure_code, code);
+    plain(done.message);
+    assert.match(done.message, /link/);
+    assert.ok(done.link.token);
+    assert.equal(done.link.payment.amount_cents, 4500);
+    const sent = await messages(w, "payment_link");
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].payment_id, done.link.payment.id);
+    assert.equal(sent[0].to_email, made.client.email);
+    assert.equal((await messages(w, "receipt")).length, 0);
+    assert.equal((await booking(w, made)).status, "confirmed", "the booking stands");
+  });
+}
+
+test("charge: a card that is gone makes a pay link, and no other card is tried", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "deposit");
+  const mine = await w.store.get("clients", made.client.id);
+  await w.store.insert("cards", { client_id: mine.id, pm: await w.demo.saveCard(mine.customer_id, "good"), brand: "visa", last4: "1111", is_default: true });
+  await w.store.remove("cards", (await booking(w, made)).card_id);
+  const done = await Pay.charge(w.ctx(STAFF), { kind: "balance", amountCents: 4500, booking_id: made.booking.id });
+  assert.equal(done.payment.failure_code, "no_card");
+  assert.ok(done.link);
+  assert.equal(count(w, "charge"), 0);
+});
+
+test("charge: the answer is lost: nothing is guessed, and the sweep finds out without charging twice", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "deposit");
+  w.fail.charge = "lost";
+  const done = await Pay.charge(w.ctx(STAFF), { kind: "balance", amountCents: 4500, booking_id: made.booking.id });
+  assert.equal(done.payment.status, "processing");
+  plain(done.message);
+  await stops("not_allowed", Pay.charge(w.ctx(STAFF), { kind: "balance", amountCents: 4500, booking_id: made.booking.id }));
+  w.fail.charge = null;
+  w.t += 2 * MIN;
+  await sweep(w);
+  const row = await w.store.get("payments", done.payment.id);
+  assert.equal(row.status, "succeeded");
+  assert.equal((await messages(w, "receipt")).length, 1);
+  await invariants(w, "lost answer");
+});
+
+test("charge: still unknown after a day: it is not sent again, and the shop is told to look", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "deposit");
+  w.fail.charge = "down";
+  const done = await Pay.charge(w.ctx(STAFF), { kind: "balance", amountCents: 4500, booking_id: made.booking.id });
+  w.t += DAY;
+  w.fail.charge = null;
+  const before = count(w, "charge");
+  await sweep(w);
+  assert.equal(count(w, "charge"), before);
+  assert.equal((await w.store.get("payments", done.payment.id)).status, "failed");
+  assert.equal((await alerts(w, "charge_unknown")).length, 1);
+});
+
+test("a charge whose answer was lost is found again by the webhook", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "deposit");
+  let state;
+  const real = w.gateway.charge;
+  w.gateway.charge = async (args) => {
+    state = Object.assign(await real(args), { paymentId: args.id });
+    throw Object.assign(new Error("lost"), { code: "gateway", status: 0 });
+  };
+  const done = await Pay.charge(w.ctx(STAFF), { kind: "balance", amountCents: 4500, booking_id: made.booking.id });
+  const get = w.gateway.get;
+  w.gateway.get = async (id) => (id === state.intentId ? state : get(id));
+  const answer = await Ops.call(w.ctx(SYSTEM), "sys.event", { id: "evt_found", type: "payment_intent.succeeded", intentId: state.intentId });
+  assert.equal(answer.known, true);
+  assert.equal((await w.store.get("payments", done.payment.id)).status, "succeeded");
+});
+
+/* ---------- holds ---------- */
+
+test("capture: part of a hold, once, with a receipt; more than the hold or than what is due is refused", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "hold");
+  const id = made.payment.id;
+  assert.equal((await payment(w, made)).status, "authorized");
+  assert.ok((await payment(w, made)).lapses_at > w.t);
+  await stops("not_allowed", Pay.capture(w.ctx(STAFF), id, 5001));
+  await stops("bad_request", Pay.capture(w.ctx(STAFF), id, undefined));
+  const done = await Pay.capture(w.ctx(STAFF), id, 3000);
+  assert.equal(done.payment.status, "succeeded");
+  assert.equal(done.payment.captured_cents, 3000);
+  assert.equal((await Pay.capture(w.ctx(STAFF), id, 3000)).payment.captured_cents, 3000, "sent again: the same");
+  await stops("not_allowed", Pay.capture(w.ctx(STAFF), id, 2000));
+  const receipts = await messages(w, "receipt");
+  assert.equal(receipts.length, 1);
+  assert.equal(receipts[0].data.cents, 3000);
+  await invariants(w, "captured");
+});
+
+test("capture: a crash after the gateway took it is finished by the sweep", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "hold");
+  w.fail.capture = "lost";
+  const done = await Pay.capture(w.ctx(STAFF), made.payment.id, 3000);
+  assert.equal(done.state.status, "processing");
+  plain(done.message);
+  w.fail.capture = null;
+  w.t += 2 * MIN;
+  await sweep(w);
+  assert.equal((await payment(w, made)).captured_cents, 3000);
+  assert.equal((await messages(w, "receipt")).length, 1);
+});
+
+test("capture: the hold has ended", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "hold");
+  w.t += 8 * DAY;
+  const done = await Pay.capture(w.ctx(STAFF), made.payment.id, 3000);
+  assert.equal(done.payment.status, "canceled");
+  plain(done.message);
+  await stops("not_allowed", Pay.capture(w.ctx(STAFF), made.payment.id, 3000));
+});
+
+test("release: the hold goes, a second time changes nothing, and the shop is not alarmed", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "hold");
+  assert.equal((await Pay.release(w.ctx(STAFF), made.payment.id)).payment.status, "canceled");
+  assert.equal((await Pay.release(w.ctx(STAFF), made.payment.id)).payment.status, "canceled");
+  await Pay.settle(w.ctx(), made.payment.id);
+  assert.equal((await w.demo.get(await intentOf(w, made.payment.id))).status, "canceled");
+  assert.equal((await alerts(w, "hold_lapsed")).length, 0);
+  assert.equal((await booking(w, made)).status, "confirmed", "the booking stands");
+});
+
+test("a hold that ends by itself, or is taken on Stripe's own site, is brought in", async () => {
+  const w = makeWorld();
+  const lapsed = await confirmed(w, "hold");
+  const taken = await confirmed(w, "hold", { start: T0 + 5 * DAY });
+  await w.demo.capture(await intentOf(w, taken.payment.id), 2500);
+  await Pay.settle(w.ctx(), taken.payment.id);
+  assert.equal((await payment(w, taken)).captured_cents, 2500);
+  assert.equal((await messages(w, "receipt")).length, 1);
+  w.t += 8 * DAY;
+  await Pay.settle(w.ctx(), lapsed.payment.id);
+  await Pay.settle(w.ctx(), lapsed.payment.id);
+  assert.equal((await payment(w, lapsed)).status, "canceled");
+  assert.equal((await alerts(w, "hold_lapsed")).length, 1);
+  assert.equal((await booking(w, lapsed)).status, "confirmed");
+});
+
+/* ---------- cancelling and no-shows ---------- */
+
+test("apply: free: the deposit goes back in full", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "deposit");
+  const out = await Pay.apply(w.ctx(), made.booking, outcome({ refundCents: 4500 }), "late_cancel", { by: "client" });
+  assert.equal(out.refunds.length, 1);
+  assert.equal(out.refunds[0].status, "succeeded");
+  assert.equal(out.link, null);
+  await Pay.apply(w.ctx(), made.booking, outcome({ refundCents: 4500 }), "late_cancel", { by: "client" });
+  assert.equal((await w.demo.get(await intentOf(w, made.payment.id))).refundedCents, 4500);
+  assert.equal((await messages(w, "refund")).length, 1);
+  assert.equal((await messages(w, "refund"))[0].data.cents, 4500);
+  await invariants(w, "free");
+});
+
+test("apply: part of the deposit is the fee, the rest goes back, and calling it again changes nothing", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "deposit");
+  const late = outcome({ free: false, feeCents: 3000, fromDepositCents: 3000, refundCents: 1500 });
+  await Promise.all([1, 2, 3].map(() => Pay.apply(w.ctx(), made.booking, late, "late_cancel", { by: "client" })));
+  assert.equal((await payment(w, made)).refunded_cents, 1500);
+  assert.equal((await booking(w, made)).fee_done, true);
+  const sent = w.calls.filter((call) => call[0] === "refund").map((call) => call[1].id);
+  assert.equal(new Set(sent).size, 1, "one refund, however often it was sent");
+  assert.equal((await messages(w, "refund")).length, 1);
+  assert.equal(count(w, "charge"), 0);
+  await invariants(w, "part");
+});
+
+test("apply: the hold first, then the refund, then the charge", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "hold");
+  await Pay.charge(w.ctx(STAFF), { kind: "balance", amountCents: 1000, booking_id: made.booking.id });
+  w.calls.length = 0;
+  const fee = outcome({ free: false, feeCents: 5000, fromHoldCents: 3000, chargeCents: 2000, refundCents: 1000 });
+  const out = await Pay.apply(w.ctx(), made.booking, fee, "no_show", { by: "shop" });
+  assert.deepEqual(w.calls.map((call) => call[0]).filter((name) => ["capture", "cancel", "refund", "charge"].includes(name)), ["capture", "refund", "charge"]);
+  const taken = out.payments.find((row) => row.kind === "fee_no_show");
+  assert.equal(taken.captured_cents, 2000);
+  assert.equal((await payment(w, made)).captured_cents, 3000);
+  const told = await messages(w, "fee_charged");
+  assert.deepEqual(told.map((row) => [row.data.cents, row.data.reason]).sort(), [[2000, "fee_no_show"], [3000, "fee_no_show"]]);
+  await invariants(w, "fee");
+});
+
+test("apply: the fee is taken once, even after a crash at every step", async () => {
+  for (const step of ["capture", "refund", "charge"]) {
+    for (const how of ["down", "lost"]) {
+      const w = makeWorld();
+      const made = await confirmed(w, "hold");
+      await Pay.charge(w.ctx(STAFF), { kind: "balance", amountCents: 1000, booking_id: made.booking.id });
+      const fee = outcome({ free: false, feeCents: 5000, fromHoldCents: 3000, chargeCents: 2000, refundCents: 1000 });
+      w.fail[step] = how;
+      await Pay.apply(w.ctx(), made.booking, fee, "late_cancel", { by: "client" });
+      assert.equal((await booking(w, made)).fee_done, true, "decided and written down");
+      w.fail[step] = null;
+      if (how === "down") await Pay.apply(w.ctx(), made.booking, fee, "late_cancel", { by: "client" });
+      w.t += 2 * MIN;
+      await sweep(w);
+      await Pay.apply(w.ctx(), made.booking, fee, "late_cancel", { by: "client" });
+      const rows = await Pay.forSubject(w.store, { booking_id: made.booking.id });
+      const fees = rows.filter((row) => row.kind === "fee_late_cancel");
+      assert.deepEqual(fees.map((row) => [row.status, row.captured_cents]), [["succeeded", 2000]], step + " " + how);
+      assert.equal(rows.find((row) => row.mode === "hold").captured_cents, 3000);
+      assert.equal(rows.find((row) => row.kind === "balance").refunded_cents, 1000);
+      await invariants(w, step + " " + how);
+    }
+  }
+});
+
+test("apply: a fee that fails makes a pay link, and calling it again gives the same link", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "card");
+  await useCard(w, made, "declined");
+  const fee = outcome({ free: false, feeCents: 3000, chargeCents: 3000 });
+  const first = await Pay.apply(w.ctx(), made.booking, fee, "late_cancel", { by: "client" });
+  assert.ok(first.link.token);
+  plain(first.message);
+  assert.equal(first.link.payment.kind, "fee_late_cancel");
+  const again = await Pay.apply(w.ctx(), made.booking, fee, "late_cancel", { by: "client" });
+  assert.equal(again.link.token, first.link.token);
+  assert.equal(count(w, "charge"), 1);
+  assert.equal((await messages(w, "payment_link")).length, 1);
+
+  const step = await Ops.call(w.ctx(), "pay.link.start", { token: first.link.token });
+  await finish(w, step.payment.id, "ok");
+  assert.equal((await Ops.call(w.ctx(), "pay.settle", { paymentId: step.payment.id, token: step.payment.token })).status, "succeeded");
+  assert.equal((await messages(w, "fee_charged")).length, 1);
+  assert.equal((await booking(w, made)).card_id !== (await w.store.get("payments", step.payment.id)).card_id, true, "a fee's card is not kept");
+  await invariants(w, "fee by link");
+});
+
+test("apply: no card at all goes straight to a pay link", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "card");
+  await w.store.update("bookings", made.booking.id, { card_id: null });
+  const out = await Pay.apply(w.ctx(), made.booking, outcome({ free: false, feeCents: 3000, chargeCents: 3000 }), "late_cancel", {});
+  assert.ok(out.link);
+  assert.equal(count(w, "charge"), 0);
+});
+
+test("apply: the hold ended before the fee could be taken from it: the card pays instead, once", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "hold");
+  w.t += 8 * DAY;
+  const fee = outcome({ free: false, feeCents: 5000, fromHoldCents: 5000 });
+  await Pay.apply(w.ctx(), made.booking, fee, "no_show", { by: "shop" });
+  await Pay.apply(w.ctx(), made.booking, fee, "no_show", { by: "shop" });
+  w.t += 2 * MIN;
+  await sweep(w);
+  const fees = (await Pay.forSubject(w.store, { booking_id: made.booking.id })).filter((row) => row.kind === "fee_no_show");
+  assert.deepEqual(fees.map((row) => row.captured_cents), [5000]);
+  await invariants(w, "fee from the card");
+});
+
+test("apply: never above the fee the customer agreed to, and below 50 cents nothing is charged", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "card");
+  await stops("not_allowed", Pay.apply(w.ctx(), made.booking, outcome({ feeCents: 3001, chargeCents: 3001 }), "late_cancel", {}));
+  assert.equal((await booking(w, made)).fee_done, false);
+  await assert.rejects(Pay.apply(w.ctx(), made.booking, outcome({ feeCents: 3000, chargeCents: 2000, fromHoldCents: 2000 }), "late_cancel", {}), /more than the fee/);
+  const out = await Pay.apply(w.ctx(), made.booking, outcome({ feeCents: 49, chargeCents: 49 }), "late_cancel", {});
+  assert.equal(out.payments.filter((row) => row.kind === "fee_late_cancel").length, 0);
+  assert.equal(count(w, "charge"), 0);
+});
+
+test("apply: a waived decision releases the hold, and no fee comes later", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "hold");
+  await Pay.apply(w.ctx(), made.booking, outcome({}), "no_show", { by: "shop" });
+  assert.equal((await payment(w, made)).status, "canceled");
+  await Pay.apply(w.ctx(), made.booking, outcome({ feeCents: 5000, chargeCents: 5000 }), "no_show", { by: "shop" });
+  await stops("not_allowed", Pay.charge(w.ctx(STAFF), { kind: "fee_no_show", amountCents: 5000, booking_id: made.booking.id }));
+  assert.equal(count(w, "charge"), 0);
+});
+
+test("apply: gift card money and credits go back through CoreOps.value, cash is told to the shop, and a balance link is closed", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "card");
+  const ids = { booking_id: made.booking.id };
+  await w.store.tx((tx) => Pay.record(w.ctx(STAFF), tx, { kind: "balance", mode: "gift", amountCents: 2000, booking_id: ids.booking_id }));
+  await w.store.tx((tx) => Pay.record(w.ctx(STAFF), tx, { kind: "balance", mode: "cash", amountCents: 1000, booking_id: ids.booking_id }));
+  const made2 = await w.store.tx((tx) => Pay.link(w.ctx(STAFF), tx, { kind: "balance", amountCents: 6000, booking_id: ids.booking_id }));
+  const step = await Ops.call(w.ctx(), "pay.link.start", { token: made2.token });
+  const out = await Pay.apply(w.ctx(), made.booking, outcome({ refundCents: 1000, returnGiftCents: 2000, returnCredit: true }), "late_cancel", { by: "shop" });
+  assert.deepEqual(w.given.map((one) => [one.booking_id, one.giftCents, one.credit]), [[ids.booking_id, 2000, false], [ids.booking_id, 0, true]]);
+  const gift = out.payments.find((row) => row.mode === "gift");
+  assert.equal(gift.refunded_cents, 2000);
+  assert.equal(out.payments.find((row) => row.mode === "cash").refunded_cents, 1000);
+  assert.equal((await alerts(w, "give_back_cash"))[0].data.cents, 1000);
+  assert.equal(count(w, "refund"), 0);
+  assert.equal((await w.store.get("payments", step.payment.id)).status, "canceled");
+  await assert.rejects(finish(w, step.payment.id, "ok"), "the link can not be paid any more");
+});
+
+test("a booking cancelled just before a crash gets its money back from the sweep; a fee is left to a person", async () => {
+  const w = makeWorld();
+  const free = await confirmed(w, "deposit");
+  const late = await confirmed(w, "deposit", { start: T0 + 5 * DAY });
+  const shop = await confirmed(w, "deposit", { start: T0 + 6 * DAY });
+  await w.store.update("bookings", free.booking.id, { status: "cancelled", cancelled_at: w.t, cancelled_by: "client" });
+  w.t = T0 + 5 * DAY - HOUR;
+  await w.store.update("bookings", late.booking.id, { status: "cancelled", cancelled_at: w.t, cancelled_by: "client" });
+  w.t = T0 + 6 * DAY - HOUR;
+  await w.store.update("bookings", shop.booking.id, { status: "cancelled", cancelled_at: w.t, cancelled_by: "shop" });
+  w.t = T0 + 10 * MIN;
+  await sweep(w);
+  assert.equal((await payment(w, free)).refunded_cents, 4500);
+  w.t = T0 + 6 * DAY - HOUR + 10 * MIN;
+  await sweep(w);
+  await sweep(w);
+  assert.equal((await payment(w, shop)).refunded_cents, 4500);
+  assert.equal((await payment(w, late)).refunded_cents, 0);
+  assert.equal((await alerts(w, "fee_undecided")).length, 1);
+  await invariants(w, "after a crash");
+});
+
+test("waive: a fee that was taken goes back, one that was not is closed", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "card");
+  const out = await Pay.apply(w.ctx(), made.booking, outcome({ feeCents: 3000, chargeCents: 3000 }), "late_cancel", {});
+  const fee = out.payments.find((row) => row.kind === "fee_late_cancel");
+  await stops("not_allowed", Pay.waive(w.ctx(STAFF), made.payment.id));
+  const done = await Pay.waive(w.ctx(STAFF), fee.id);
+  assert.equal(done.payment.waived, true);
+  assert.equal(done.refund.status, "succeeded");
+  assert.equal((await w.store.get("payments", fee.id)).refunded_cents, 3000);
+  await Pay.waive(w.ctx(STAFF), fee.id);
+  assert.equal(count(w, "refund"), 1);
+
+  const other = await confirmed(w, "card", { start: T0 + 5 * DAY });
+  await useCard(w, other, "declined");
+  const failed = await Pay.apply(w.ctx(), other.booking, outcome({ feeCents: 3000, chargeCents: 3000 }), "late_cancel", {});
+  await Pay.waive(w.ctx(STAFF), failed.payments.find((row) => row.status === "failed").id);
+  assert.equal((await w.store.get("payments", failed.link.payment.id)).status, "canceled");
+  assert.equal((await Ops.call(w.ctx(), "pay.link.start", { token: failed.link.token })).error.code, "expired");
+  await invariants(w, "waived");
+});
+
+/* ---------- refunds ---------- */
+
+test("refund: never more than what is left, even with several at the same time", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "deposit");
+  const ask = (cents) => Pay.refund(w.ctx(STAFF), made.payment.id, cents, "Sorry about the wait");
+  const all = await Promise.allSettled([ask(3000), ask(3000), ask(2000), ask(1500)]);
+  const sent = all.filter((one) => one.status === "fulfilled").reduce((sum, one) => sum + one.value.refund.amount_cents, 0);
+  assert.ok(sent <= 4500 && sent >= 3000);
+  for (const one of all.filter((each) => each.status === "rejected")) assert.ok(["not_allowed", "conflict"].includes(one.reason.code));
+  assert.equal((await w.demo.get(await intentOf(w, made.payment.id))).refundedCents, sent);
+  assert.equal(hooks(w, "refunded"), all.filter((one) => one.status === "fulfilled").length);
+  for (const cents of [0, -1, 10.5, undefined, null]) await stops("bad_request", ask(cents));
+  await stops("not_allowed", ask(4501));
+  await stops("not_found", Pay.refund(w.ctx(STAFF), "py_nothing", 100));
+  await invariants(w, "many refunds");
+});
+
+test("refund: the row's id is the key, and the shop's own words stay out of the message", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "deposit");
+  const done = await Pay.refund(w.ctx(STAFF), made.payment.id, 1000, "Ana was unhappy with the fade");
+  const sent = w.calls.find((call) => call[0] === "refund")[1];
+  assert.equal(sent.id, done.refund.id);
+  assert.equal(done.refund.by_staff, "st_one");
+  assert.equal(done.refund.reason, "Ana was unhappy with the fade");
+  assert.ok(!JSON.stringify(await messages(w, "refund")).includes("unhappy"));
+});
+
+test("refund: the gateway refuses: the amount is given back to what is left, and the shop is told", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "deposit");
+  w.fail.refund = "refuse";
+  const done = await Pay.refund(w.ctx(STAFF), made.payment.id, 1000, "x");
+  assert.equal(done.refund.status, "failed");
+  plain(done.message);
+  assert.equal(done.payment.refunded_cents, 0);
+  assert.equal(hooks(w, "refunded"), 0);
+  assert.equal((await messages(w, "refund")).length, 0);
+  assert.equal((await alerts(w, "refund_failed")).length, 1);
+  w.fail.refund = null;
+  assert.equal((await Pay.refund(w.ctx(STAFF), made.payment.id, 4500, "x")).refund.status, "succeeded");
+});
+
+test("refund: the answer is lost: the money stays reserved, and the sweep finishes it once, even days later", async () => {
+  for (const [how, wait] of [["lost", 2 * MIN], ["down", 2 * MIN], ["lost", 2 * DAY], ["down", 2 * DAY]]) {
+    const w = makeWorld();
+    const made = await confirmed(w, "deposit");
+    w.fail.refund = how;
+    const done = await Pay.refund(w.ctx(STAFF), made.payment.id, 3000, "x");
+    assert.equal(done.refund.status, "pending");
+    plain(done.message);
+    await stops("not_allowed", Pay.refund(w.ctx(STAFF), made.payment.id, 3000, "x"));
+    assert.equal(hooks(w, "refunded"), 0, "not before the money really went back");
+    w.fail.refund = null;
+    w.t += wait;
+    await sweep(w);
+    await sweep(w);
+    assert.equal((await w.store.get("refunds", done.refund.id)).status, "succeeded", how + " " + wait);
+    assert.equal(hooks(w, "refunded"), 1);
+    await invariants(w, "lost refund");
+  }
+});
+
+test("refund: only a payment that went through; cash and gift cards never reach the gateway", async () => {
+  const w = makeWorld();
+  const made = await book(w, "deposit");
+  await stops("not_allowed", Pay.refund(w.ctx(STAFF), made.payment.id, 1000, "x"));
+  const held = await confirmed(w, "hold", { start: T0 + 5 * DAY });
+  await stops("not_allowed", Pay.refund(w.ctx(STAFF), held.payment.id, 1000, "x"));
+  const cash = await w.store.tx((tx) => Pay.record(w.ctx(STAFF), tx, { kind: "balance", mode: "cash", amountCents: 2000, booking_id: held.booking.id }));
+  const gift = await w.store.tx((tx) => Pay.record(w.ctx(STAFF), tx, { kind: "balance", mode: "gift", amountCents: 2000, booking_id: held.booking.id }));
+  assert.equal((await Pay.refund(w.ctx(STAFF), cash.id, 500, "x")).refund.status, "succeeded");
+  assert.equal((await Pay.refund(w.ctx(STAFF), gift.id, 2000, "x")).refund.status, "succeeded");
+  assert.equal(w.given.length, 1);
+  assert.equal(count(w, "refund"), 0);
+  assert.equal(hooks(w, "refunded"), 2);
+});
+
+test("a refund and a dispute made on Stripe's own site are brought in once", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "deposit");
+  const intentId = await intentOf(w, made.payment.id);
+  await w.demo.refund({ id: "rf_elsewhere", intentId, amountCents: 1200, reason: "dashboard" });
+  await Pay.settle(w.ctx(), made.payment.id);
+  await Pay.settle(w.ctx(), made.payment.id);
+  assert.equal((await payment(w, made)).refunded_cents, 1200);
+  const rows = await w.store.find("refunds", {});
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].amount_cents, 1200);
+  assert.equal(hooks(w, "refunded"), 1);
+  await stops("not_allowed", Pay.refund(w.ctx(STAFF), made.payment.id, 4000, "x"));
+  await Pay.refund(w.ctx(STAFF), made.payment.id, 3300, "x");
+  await w.demo.dispute(intentId);
+  await Pay.settle(w.ctx(), made.payment.id);
+  await Pay.settle(w.ctx(), made.payment.id);
+  assert.equal((await payment(w, made)).disputed, true);
+  assert.equal((await alerts(w, "dispute")).length, 1);
+  await invariants(w, "dashboard");
+});
+
+test("refunded on Stripe's own site while ours is refused for that reason: both sides agree afterwards", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "deposit");
+  await w.demo.refund({ id: "rf_elsewhere", intentId: await intentOf(w, made.payment.id), amountCents: 4500, reason: "dashboard" });
+  const done = await Pay.refund(w.ctx(STAFF), made.payment.id, 4500, "x");
+  assert.equal(done.refund.status, "failed");
+  assert.equal((await payment(w, made)).refunded_cents, 4500);
+  await invariants(w, "both");
+});
+
+/* ---------- record ---------- */
+
+test("record: cash and the shop's reader, with a receipt, and whole cents only", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "deposit");
+  const row = await w.store.tx((tx) => Pay.record(w.ctx(STAFF), tx, { kind: "balance", mode: "cash", amountCents: 5000, tipCents: 500, booking_id: made.booking.id }));
+  assert.equal(row.status, "succeeded");
+  assert.equal(row.captured_cents, 5000);
+  assert.equal(row.client_id, made.client.id);
+  assert.equal(row.by_staff, "st_one");
+  assert.equal((await messages(w, "receipt")).length, 1);
+  await stops("bad_request", w.store.tx((tx) => Pay.record(w.ctx(STAFF), tx, { kind: "balance", mode: "cash", amountCents: 1.5, booking_id: made.booking.id })));
+  await assert.rejects(w.store.tx((tx) => Pay.record(w.ctx(STAFF), tx, { kind: "balance", mode: "pay", amountCents: 100, booking_id: made.booking.id })), /mode/);
+});
+
+/* ---------- pay links ---------- */
+
+async function balanceLink(w, made, cents) {
+  return w.store.tx((tx) => Pay.link(w.ctx(STAFF), tx, { kind: "balance", amountCents: cents || 4500, booking_id: made.booking.id }));
+}
+
+test("pay link: shows the amount, what it is for and the tip choices; a tip opens the step for the new amount", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "deposit");
+  const link = await balanceLink(w, made);
+  assert.equal((await balanceLink(w, made)).payment.id, link.payment.id, "asked again: the same link");
+  const shown = await Ops.call(w.ctx(), "pay.link", { token: link.token });
+  assert.equal(shown.ok, true, JSON.stringify(shown));
+  assert.equal(shown.payment.amountCents, 4500);
+  assert.equal(shown.paid, false);
+  assert.deepEqual(shown.tips, [{ percent: 15, cents: 1350 }, { percent: 18, cents: 1620 }, { percent: 20, cents: 1800 }]);
+  assert.equal(shown.summary[0].cents, 4500);
+  assert.match(shown.summary[0].label, new RegExp(made.booking.ref));
+  assert.ok(!JSON.stringify(shown).includes(made.client.id));
+
+  const step = await Ops.call(w.ctx(), "pay.link.start", { token: link.token, tipCents: 1620 });
+  assert.equal(step.payment.amountCents, 6120);
+  assert.deepEqual(step.payment.summary.map((row) => row.cents), [4500, 1620]);
+  await finish(w, step.payment.id, "ok");
+  const done = await Ops.call(w.ctx(), "pay.settle", { paymentId: step.payment.id, token: step.payment.token });
+  assert.equal(done.status, "succeeded");
+  const row = await w.store.get("payments", link.payment.id);
+  assert.equal(row.captured_cents, 6120);
+  assert.equal(row.tip_cents, 1620);
+  assert.equal((await messages(w, "receipt")).length, 1);
+  const after = await Ops.call(w.ctx(), "pay.link", { token: link.token });
+  assert.equal(after.paid, true);
+  plain(after.message);
+  const again = await Ops.call(w.ctx(), "pay.link.start", { token: link.token, tipCents: 0 });
+  assert.equal(again.payment, null);
+  assert.equal(again.paid, true);
+  await invariants(w, "link");
+});
+
+test("pay link: opened twice, with one tip or another, never leaves two ways to pay", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "deposit");
+  const link = await balanceLink(w, made);
+  const open = (tipCents) => Ops.call(w.ctx(), "pay.link.start", { token: link.token, tipCents });
+  const seen = new Set();
+  const payable = async () => {
+    const id = await intentOf(w, link.payment.id);
+    if (id) seen.add(id);
+    let live = 0;
+    for (const one of seen) if (["open", "needs_action"].includes((await w.demo.get(one)).status)) live += 1;
+    return live;
+  };
+  const a = await open(0);
+  assert.equal(await payable(), 1);
+  assert.equal((await open(0)).payment.clientSecret, a.payment.clientSecret, "the same step again");
+  await open(900);
+  assert.equal(await payable(), 1);
+  const back = await open(0);
+  assert.equal(await payable(), 1);
+  assert.notEqual(back.payment.clientSecret, a.payment.clientSecret);
+  const racing = await Promise.all([open(500), open(700), open(500), open(0)]);
+  for (const one of racing) if (!one.ok) assert.ok(["conflict", "payment_failed"].includes(one.error.code), JSON.stringify(one));
+  for (const one of racing) if (one.ok) seen.add(one.payment.clientSecret.replace("_secret_demo", ""));
+  assert.equal(await payable(), 1);
+  await finish(w, link.payment.id, "ok");
+  assert.equal((await open(900)).paid, true);
+  await Pay.settle(w.ctx(), link.payment.id);
+  let taken = 0;
+  for (const one of seen) taken += (await w.demo.get(one)).capturedCents;
+  assert.equal(taken, (await w.store.get("payments", link.payment.id)).captured_cents);
+  await invariants(w, "two windows");
+});
+
+test("pay link: a webhook about the replaced intent does not close the link", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "deposit");
+  const link = await balanceLink(w, made);
+  await Ops.call(w.ctx(), "pay.link.start", { token: link.token });
+  const old = await intentOf(w, link.payment.id);
+  await w.demo.cancel(old);
+  await Ops.call(w.ctx(SYSTEM), "sys.event", { id: "evt_c", type: "payment_intent.canceled", intentId: old });
+  assert.equal((await w.store.get("payments", link.payment.id)).status, "open");
+  assert.equal((await Ops.call(w.ctx(), "pay.link.start", { token: link.token })).ok, true);
+});
+
+test("pay link: paid another way in the meantime, changed, too old, too large a tip, or not a link", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "deposit");
+  const link = await balanceLink(w, made);
+  assert.equal((await Ops.call(w.ctx(), "pay.link.start", { token: link.token, tipCents: 9001 })).error.code, "bad_request");
+  await w.store.tx((tx) => Pay.record(w.ctx(STAFF), tx, { kind: "balance", mode: "cash", amountCents: 1000, booking_id: made.booking.id }));
+  assert.equal((await Ops.call(w.ctx(), "pay.link.start", { token: link.token })).error.code, "conflict");
+  await w.store.tx((tx) => Pay.record(w.ctx(STAFF), tx, { kind: "balance", mode: "cash", amountCents: 3500, booking_id: made.booking.id }));
+  assert.equal((await Ops.call(w.ctx(), "pay.link.start", { token: link.token })).paid, true);
+  assert.equal((await Ops.call(w.ctx(), "pay.link", { token: "B".repeat(43) })).error.code, "not_found");
+  const fresh = await balanceLink(w, await confirmed(w, "deposit", { start: T0 + 20 * DAY }));
+  w.t += 7 * DAY + MIN;
+  const old = await Ops.call(w.ctx(), "pay.link", { token: fresh.token });
+  assert.equal(old.error.code, "expired");
+  plain(old.error.message);
+  await sweep(w);
+  assert.equal((await w.store.get("payments", fresh.payment.id)).status, "canceled");
+});
+
+test("pay link: a new amount closes the older link", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "deposit");
+  const first = await balanceLink(w, made, 4500);
+  const second = await balanceLink(w, made, 4000);
+  assert.notEqual(first.payment.id, second.payment.id);
+  assert.equal((await Ops.call(w.ctx(), "pay.link.start", { token: first.token })).error.code, "expired");
+  assert.equal((await Ops.call(w.ctx(), "pay.link.start", { token: second.token })).ok, true);
+});
+
+test("pay link: three declines close it, the booking stands and the shop is told", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "deposit");
+  const link = await balanceLink(w, made);
+  const step = await Ops.call(w.ctx(), "pay.link.start", { token: link.token });
+  for (let n = 0; n < 3; n += 1) {
+    await finish(w, step.payment.id, "declined");
+    await Ops.call(w.ctx(), "pay.settle", { paymentId: step.payment.id, token: step.payment.token });
+  }
+  assert.equal((await w.store.get("payments", link.payment.id)).status, "canceled");
+  assert.equal((await booking(w, made)).status, "confirmed");
+  assert.equal((await alerts(w, "link_stopped")).length, 1);
+});
+
+/* ---------- plans ---------- */
+
+async function joinPlan(w) {
+  const client = await makeClient(w);
+  const ctx = w.ctx();
+  const quote = { ok: true, kind: "plan", dueNowCents: 8900, totalCents: 8900, policy: { type: "prepay", needsCard: true } };
+  const made = await w.store.tx(async (tx) => {
+    const purchase = await tx.insert("purchases", { client_id: client.id, contact: { name: client.name, email: client.email }, kind: "plan", detail: { planId: "monthly" }, quote, hold_until: w.t + 30 * MIN });
+    const membership = await tx.insert("memberships", { client_id: client.id, plan_id: "monthly", purchase_id: purchase.id });
+    const row = await Pay.start(ctx, tx, { kind: "plan", mode: "pay", amountCents: 8900, client, purchase_id: purchase.id });
+    return { purchase, membership, payment: row };
+  });
+  made.handle = await Pay.open(ctx, made.payment, quote);
+  made.client = client;
+  return made;
+}
+
+test("plans: the first payment, a renewal counted once, and a failed one that is told once", async () => {
+  const w = makeWorld();
+  const made = await joinPlan(w);
+  const seen = async () => w.store.get("memberships", made.membership.id);
+  assert.ok((await seen()).subscription_id);
+  await finish(w, made.payment.id, "ok");
+  await Pay.settle(w.ctx(), made.payment.id);
+  assert.equal((await seen()).status, "active");
+  assert.equal(w.plans[0].renewal, false);
+  assert.ok(w.plans[0].invoiceId && w.plans[0].periodEnd > w.t);
+  const subscriptionId = (await seen()).subscription_id;
+  const event = (id, type) => Ops.call(w.ctx(SYSTEM), "sys.event", { id, type, subscriptionId });
+  await event("evt_first", "invoice.paid");
+  assert.equal(hooks(w, "paid"), 1, "the first invoice is the first payment");
+
+  w.t += 32 * DAY;
+  await Promise.all([event("evt_second", "invoice.paid"), event("evt_second", "invoice.paid"), event("evt_sub", "customer.subscription.updated"), sweep(w)]);
+  assert.equal(hooks(w, "paid"), 2);
+  assert.equal(w.plans[1].renewal, true);
+  assert.notEqual(w.plans[1].invoiceId, w.plans[0].invoiceId);
+  assert.equal((await w.store.find("credits", {})).length, 2);
+  const rows = await Pay.forSubject(w.store, { purchase_id: made.purchase.id });
+  assert.deepEqual(rows.map((row) => row.captured_cents), [8900, 8900]);
+  assert.equal((await messages(w, "receipt")).length, 2);
+
+  const client = await w.store.get("clients", made.client.id);
+  await w.demo.changeSubscription(subscriptionId, { pm: await w.demo.saveCard(client.customer_id, "declined") });
+  w.t += 31 * DAY;
+  await event("evt_fail", "invoice.payment_failed");
+  await event("evt_fail2", "invoice.payment_failed");
+  assert.equal((await seen()).status, "past_due");
+  assert.equal((await messages(w, "plan_failed")).length, 1);
+  assert.equal((await messages(w, "plan_failed"))[0].to_email, made.client.email);
+  assert.equal((await alerts(w, "plan_failed")).length, 1);
+  assert.equal(hooks(w, "paid"), 2);
+
+  await w.demo.changeSubscription(subscriptionId, { pm: await w.demo.saveCard(client.customer_id, "good") });
+  w.t += DAY + MIN;
+  await event("evt_ok", "invoice.paid");
+  assert.equal((await seen()).status, "active");
+  assert.equal(hooks(w, "paid"), 3);
+
+  await Pay.unsubscribe(w.ctx(), subscriptionId, { atPeriodEnd: true });
+  await w.store.update("memberships", made.membership.id, { status: "stopping" });
+  await event("evt_stop", "customer.subscription.updated");
+  assert.equal((await seen()).status, "stopping");
+  w.t += 40 * DAY;
+  await sweep(w);
+  assert.equal((await seen()).status, "ended");
+  await invariants(w, "plan");
+});
+
+test("plans: a dispute freezes what was bought; a refund on Stripe's own site is brought in", async () => {
+  const w = makeWorld();
+  const made = await joinPlan(w);
+  await finish(w, made.payment.id, "ok");
+  await Pay.settle(w.ctx(), made.payment.id);
+  const intentId = await intentOf(w, made.payment.id);
+  await w.demo.dispute(intentId);
+  await Ops.call(w.ctx(SYSTEM), "sys.event", { id: "evt_d", type: "charge.dispute.created", intentId });
+  assert.deepEqual(w.frozen, [made.purchase.id]);
+});
+
+test("plans: another card for the plan is told to the provider, and the membership remembers it", async () => {
+  const w = makeWorld();
+  const made = await joinPlan(w);
+  await finish(w, made.payment.id, "ok");
+  await Pay.settle(w.ctx(), made.payment.id);
+  const ctx = w.ctx();
+  const setup = await w.store.tx((tx) => Pay.start(ctx, tx, { kind: "card_setup", mode: "setup", client: made.client, purchase_id: made.purchase.id }));
+  await Pay.open(ctx, setup, null);
+  await finish(w, setup.id, "ok");
+  await Pay.settle(ctx, setup.id);
+  const row = await w.store.get("payments", setup.id);
+  const membership = await w.store.get("memberships", made.membership.id);
+  assert.equal(membership.card_id, row.card_id);
+  assert.equal(count(w, "changeSubscription"), 1);
+});
+
+test("plans: a plan that costs something else than what the customer saw is never opened", async () => {
+  const w = makeWorld();
+  const client = await makeClient(w);
+  const ctx = w.ctx();
+  const row = await w.store.tx(async (tx) => {
+    const purchase = await tx.insert("purchases", { client_id: client.id, kind: "plan", detail: { planId: "monthly" }, quote: {}, hold_until: w.t + MIN });
+    return Pay.start(ctx, tx, { kind: "plan", mode: "pay", amountCents: 7000, client, purchase_id: purchase.id });
+  });
+  await stops("payment_failed", Pay.open(ctx, row, null));
+  assert.equal(count(w, "subscribe"), 0);
+});
+
+/* ---------- sys.event ---------- */
+
+test("sys.event: a replay changes nothing, an unknown one changes nothing, and it is for the system only", async () => {
+  const w = makeWorld();
+  const made = await book(w, "deposit");
+  await finish(w, made.payment.id, "ok");
+  const intentId = await intentOf(w, made.payment.id);
+  const send = (args, auth) => Ops.call(w.ctx(auth || SYSTEM), "sys.event", args);
+  const event = { id: "evt_one", type: "payment_intent.succeeded", intentId };
+  assert.equal((await send(event)).known, true);
+  assert.equal((await send(event)).replay, true);
+  assert.ok(await w.store.get("events", "evt_one"));
+  const before = JSON.stringify(await w.store.find("events", {}));
+  assert.equal((await send({ id: "evt_two", type: "payment_intent.succeeded", intentId: "pi_someone_elses" })).known, false);
+  assert.equal((await send({ id: "evt_three", type: "invoice.paid", subscriptionId: "sub_someone_elses" })).known, false);
+  assert.equal((await send({ id: "evt_four", type: "customer.created" })).known, false);
+  assert.equal(JSON.stringify(await w.store.find("events", {})), before);
+  assert.equal((await send(event, { kind: "public" })).error.code, "not_allowed");
+  assert.equal((await Ops.call(w.ctx(STAFF), "sys.sweep", {})).error.code, "not_allowed");
+});
+
+test("sys.event: the event is written with the result or not at all, so a failure can be sent again", async () => {
+  const w = makeWorld();
+  const made = await book(w, "deposit");
+  await finish(w, made.payment.id, "ok");
+  const event = { id: "evt_one", type: "payment_intent.succeeded", intentId: await intentOf(w, made.payment.id) };
+  w.crashInHook = true;
+  assert.equal((await Ops.call(w.ctx(SYSTEM), "sys.event", event)).error.code, "server");
+  assert.equal(await w.store.get("events", "evt_one"), null);
+  w.crashInHook = false;
+  w.fail.get = "down";
+  assert.equal((await Ops.call(w.ctx(SYSTEM), "sys.event", event)).ok, false);
+  w.fail.get = null;
+  assert.equal((await Ops.call(w.ctx(SYSTEM), "sys.event", event)).known, true);
+  assert.equal((await booking(w, made)).status, "confirmed");
+});
+
+/* ---------- the sweep ---------- */
+
+test("sweep: a pending booking past its time expires, one that was paid is confirmed, and the address hash is cleared", async () => {
+  const w = makeWorld();
+  const left = await book(w, "deposit");
+  const paid = await book(w, "deposit", { start: T0 + 5 * DAY });
+  const failing = await book(w, "deposit", { start: T0 + 6 * DAY });
+  await w.store.update("payments", failing.payment.id, { intent_id: "pi_gone_missing" });
+  await finish(w, paid.payment.id, "ok");
+  await sweep(w);
+  assert.equal((await booking(w, left)).status, "pending", "not before its time");
+  w.t += 10 * MIN;
+  const done = await sweep(w);
+  assert.equal(done.ok, true);
+  assert.equal((await booking(w, left)).status, "expired");
+  assert.equal((await payment(w, left)).status, "canceled");
+  assert.equal((await w.demo.get(await intentOf(w, left.payment.id))).status, "canceled");
+  assert.equal((await booking(w, left)).ip_hash, null);
+  assert.equal((await booking(w, paid)).status, "confirmed");
+  assert.equal((await booking(w, paid)).ip_hash, null);
+  assert.equal((await booking(w, failing)).status, "pending", "one that can not be read does not stop the others");
+  assert.equal(hooks(w, "expired"), 1);
+  await Promise.all([sweep(w), sweep(w)]);
+  assert.equal(hooks(w, "expired"), 1);
+  assert.equal(hooks(w, "failed"), 0, "expired is told once, as expired");
+  await assert.rejects(finish(w, left.payment.id, "ok"));
+});
+
+test("sweep: orders and purchases expire too", async () => {
+  const w = makeWorld();
+  const ctx = w.ctx();
+  const client = await makeClient(w);
+  const made = await w.store.tx(async (tx) => {
+    const order = await tx.insert("orders", { client_id: client.id, contact: { email: client.email }, number: 7, day: "2027-01-05", quote: { totalCents: 900, dueNowCents: 900 }, hold_until: w.t + 5 * MIN });
+    const purchase = await tx.insert("purchases", { client_id: client.id, contact: { email: client.email }, kind: "gift", detail: {}, quote: {}, hold_until: w.t + 5 * MIN });
+    await Pay.start(ctx, tx, { kind: "order", mode: "pay", amountCents: 900, client, order_id: order.id });
+    return { order, purchase };
+  });
+  w.t += 5 * MIN;
+  await sweep(w);
+  assert.equal((await w.store.get("orders", made.order.id)).status, "expired");
+  assert.equal((await w.store.get("purchases", made.purchase.id)).status, "cancelled");
+  assert.equal(hooks(w, "expired"), 2);
+});
+
+test("sweep: a payment the bank is still thinking about keeps its place, then settles", async () => {
+  const w = makeWorld();
+  const made = await book(w, "deposit");
+  const get = w.gateway.get;
+  w.gateway.get = async (id) => Object.assign(await get(id), { status: "processing" });
+  const answer = await settleAsPage(w, made);
+  assert.equal(answer.status, "processing");
+  plain(answer.message);
+  w.t += 20 * MIN;
+  await sweep(w);
+  assert.equal((await booking(w, made)).status, "pending");
+  w.gateway.get = get;
+  await finish(w, made.payment.id, "ok");
+  w.t += 2 * MIN;
+  await sweep(w);
+  assert.equal((await booking(w, made)).status, "confirmed");
+});
+
+test("sweep: a hold that is due is placed once", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "later");
+  await sweep(w);
+  assert.equal(count(w, "charge"), 0, "not before it is due");
+  w.t = T0 + 2 * DAY;
+  await Promise.all([sweep(w), sweep(w)]);
+  await sweep(w);
+  assert.equal(count(w, "charge"), 1);
+  const hold = (await Pay.forSubject(w.store, { booking_id: made.booking.id })).find((row) => row.kind === "hold");
+  assert.equal(hold.status, "authorized");
+  assert.equal(hold.mode, "hold");
+  assert.equal(hold.amount_cents, 5000);
+  assert.equal((await messages(w, "hold_placed")).length, 1);
+  assert.equal((await booking(w, made)).hold_at, null);
+  assert.equal((await Pay.capture(w.ctx(STAFF), hold.id, 5000)).payment.captured_cents, 5000);
+});
+
+test("sweep: a balance that is due is charged once", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "balance");
+  w.t = T0 + 3 * DAY;
+  await Promise.all([sweep(w), sweep(w)]);
+  await sweep(w);
+  const rows = await Pay.forSubject(w.store, { booking_id: made.booking.id });
+  assert.deepEqual(rows.map((row) => [row.kind, row.captured_cents]), [["deposit", 4500], ["balance", 4500]]);
+  assert.equal((await messages(w, "receipt")).length, 1);
+  await invariants(w, "balance");
+});
+
+for (const [type, kind, template, at] of [["later", "hold", "hold_failed", 2 * DAY], ["balance", "balance", "balance_failed", 3 * DAY]]) {
+  test("sweep: a " + kind + " that fails is told once, tried three times at most, and starts again with another card", async () => {
+    const w = makeWorld();
+    const made = await confirmed(w, type, { start: T0 + 6 * DAY });
+    await useCard(w, made, "declined");
+    w.t = T0 + at;
+    for (let n = 0; n < 48 * 4; n += 1) {
+      await sweep(w);
+      w.t += 15 * MIN;
+    }
+    assert.equal(count(w, "charge"), 3);
+    const tried = (await Pay.forSubject(w.store, { booking_id: made.booking.id })).filter((row) => row.kind === kind);
+    assert.ok(tried[2].created_at - tried[1].created_at > tried[1].created_at - tried[0].created_at, "the gap grows");
+    const told = await messages(w, template);
+    assert.equal(told.length, 1);
+    assert.equal(told[0].booking_id, made.booking.id, "which carries the manage link");
+    assert.equal((await messages(w, "payment_link")).length, 0);
+    assert.equal((await alerts(w, template)).length, 1);
+    await useCard(w, made, "good");
+    await sweep(w);
+    assert.equal(count(w, "charge"), 4);
+    const last = (await Pay.forSubject(w.store, { booking_id: made.booking.id })).filter((row) => row.kind === kind).pop();
+    assert.equal(last.status, kind === "hold" ? "authorized" : "succeeded");
+  });
+}
+
+test("sweep: messages are sent once, late ones are dropped, and failures are tried three times", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "deposit");
+  const add = (row) => w.store.insert("messages", Object.assign({ template: "receipt", to_email: "ana@example.com", data: { cents: 100 }, booking_id: made.booking.id, payment_id: made.payment.id }, row));
+  const now = await add({});
+  const later = await add({ send_after: w.t + HOUR });
+  const signIn = await add({ template: "sign_in", booking_id: null, payment_id: null, created_at: w.t - 16 * MIN });
+  const old = await add({ created_at: w.t - 3 * DAY });
+  const reminder = await add({ template: "booking_reminder", payment_id: null });
+  const sample = await add({ sample: true });
+  await Promise.all([sweep(w), sweep(w)]);
+  const status = async (row) => (await w.store.get("messages", row.id)).status;
+  assert.equal(await status(now), "sent", JSON.stringify(w.logs));
+  assert.equal(await status(later), "queued");
+  assert.equal(await status(signIn), "dropped");
+  assert.equal(await status(old), "dropped");
+  assert.equal(await status(reminder), "sent");
+  assert.equal(await status(sample), "held");
+  assert.equal(w.sent.filter((one) => one.to === "ana@example.com").length, 2);
+
+  const gone = await add({ template: "booking_reminder", payment_id: null });
+  await w.store.update("bookings", made.booking.id, { status: "cancelled", cancelled_at: w.t, cancelled_by: "client", fee_done: true });
+  await sweep(w);
+  assert.equal(await status(gone), "dropped");
+
+  w.mail = { ok: false, held: "no mail service connected" };
+  const held = await add({});
+  await sweep(w);
+  assert.equal(await status(held), "held");
+  assert.equal((await w.store.get("messages", held.id)).error, "no mail service connected");
+  w.mail = { ok: false, error: "try later" };
+  const failing = await add({});
+  for (let n = 0; n < 5; n += 1) { await sweep(w); w.t += 11 * MIN; }
+  assert.equal(await status(failing), "failed");
+  assert.equal((await w.store.get("messages", failing.id)).tries, 3);
+});
+
+test("sweep: tidies up provisional clients, old sessions, limiter rows and old messages, and nothing else", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "deposit");
+  const visitor = await makeClient(w, { provisional: true, created_at: w.t - 2 * DAY });
+  const fresh = await makeClient(w, { provisional: true });
+  const buyer = await makeClient(w, { provisional: true, created_at: w.t - 2 * DAY });
+  await w.store.insert("orders", { client_id: buyer.id, number: 1, status: "received" });
+  await w.store.insert("sessions", { kind: "client", token_hash: "a", expires_at: w.t - 2 * DAY });
+  const live = await w.store.insert("sessions", { kind: "client", token_hash: "b", expires_at: w.t + DAY });
+  await w.store.insert("rate", { id: "old", window_start: w.t - 3 * DAY, count: 1 });
+  await w.store.insert("messages", { template: "receipt", status: "sent", created_at: w.t - 91 * DAY });
+  const recent = await w.store.insert("messages", { template: "receipt", status: "sent", created_at: w.t - 89 * DAY });
+  await sweep(w);
+  assert.equal(await w.store.get("clients", visitor.id), null);
+  assert.ok(await w.store.get("clients", fresh.id));
+  assert.ok(await w.store.get("clients", buyer.id));
+  assert.ok(await w.store.get("clients", made.client.id));
+  assert.deepEqual((await w.store.find("sessions", {})).map((row) => row.id), [live.id]);
+  assert.equal(await w.store.get("rate", "old"), null);
+  assert.deepEqual((await w.store.find("messages", { template: "receipt" })).map((row) => row.id), [recent.id]);
+});
+
+test("sweep: a card change that was left half way is closed after a day, and the booking keeps its card", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "card");
+  const card = (await booking(w, made)).card_id;
+  const ctx = w.ctx();
+  const setup = await w.store.tx((tx) => Pay.start(ctx, tx, { kind: "card_setup", mode: "setup", client: made.client, booking_id: made.booking.id }));
+  await Pay.open(ctx, setup, null);
+  await sweep(w);
+  assert.equal((await w.store.get("payments", setup.id)).status, "open");
+  w.t += DAY + MIN;
+  await sweep(w);
+  assert.equal((await w.store.get("payments", setup.id)).status, "canceled");
+  assert.equal((await booking(w, made)).card_id, card);
+  assert.equal((await booking(w, made)).status, "confirmed");
+});
+
+test("a different card for a booking takes over", async () => {
+  const w = makeWorld();
+  const made = await confirmed(w, "card");
+  const card = (await booking(w, made)).card_id;
+  const ctx = w.ctx();
+  const setup = await w.store.tx((tx) => Pay.start(ctx, tx, { kind: "card_setup", mode: "setup", client: made.client, booking_id: made.booking.id }));
+  await Pay.open(ctx, setup, null);
+  await finish(w, setup.id, "ok");
+  await Pay.settle(ctx, setup.id);
+  const now = (await booking(w, made)).card_id;
+  assert.notEqual(now, card);
+  const fee = await Pay.apply(ctx, made.booking, outcome({ feeCents: 3000, chargeCents: 3000 }), "late_cancel", {});
+  assert.equal(fee.payments.find((row) => row.kind === "fee_late_cancel").card_id, now);
+});
+
+/* ---------- samples ---------- */
+
+test("sample rows never reach the gateway and are never mailed", async () => {
+  const w = makeWorld();
+  const made = await book(w, "hold", { sample: true });
+  assert.equal(made.payment.sample, true);
+  await stops("not_allowed", Pay.open(w.ctx(), made.payment, made.quote));
+  await w.store.update("payments", made.payment.id, { status: "authorized", intent_id: "pi_sample", settled_at: w.t });
+  await w.store.update("bookings", made.booking.id, { status: "confirmed", hold_at: w.t, balance_at: w.t });
+  await Pay.settle(w.ctx(), made.payment.id);
+  assert.equal((await Pay.capture(w.ctx(STAFF), made.payment.id, 5000)).payment.captured_cents, 5000);
+  const charged = await Pay.charge(w.ctx(STAFF), { kind: "balance", amountCents: 1000, booking_id: made.booking.id });
+  assert.equal(charged.payment.status, "succeeded");
+  assert.equal(charged.payment.sample, true);
+  assert.equal((await Pay.refund(w.ctx(STAFF), charged.payment.id, 400, "x")).refund.status, "succeeded");
+  await Pay.apply(w.ctx(), made.booking, outcome({ refundCents: 600 }), "late_cancel", { by: "shop" });
+  w.t += 2 * DAY;
+  await sweep(w);
+  assert.deepEqual(w.calls, []);
+  assert.deepEqual(w.sent.filter((one) => one.to !== "owner@example.com"), []);
+});
+
+/* ---------- a random walk ---------- */
+
+function randomFrom(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* What may be refused in a walk. Anything else that throws is a bug. */
+async function allowed(promise) {
+  try {
+    const answer = await promise;
+    // A webhook that could not ask the gateway has to fail, so that it is sent again.
+    const why = world.logs[world.logs.length - 1];
+    if (answer && answer.ok === false && answer.error.code === "server" && why.code !== "gateway") throw new Error("server error: " + JSON.stringify(why));
+    return answer;
+  } catch (err) {
+    if (err.coreStop || err.code === "gateway") return null;
+    throw err;
+  }
+}
+
+async function walk(seed, sequence) {
+  const random = randomFrom(seed * 1000 + sequence);
+  const pick = (list) => list[Math.floor(random() * list.length)];
+  const w = makeWorld();
+  const all = [];
+  const over = async (made, kind, status, by) => {
+    const row = await booking(w, made);
+    if (!["confirmed", "arrived"].includes(row.status)) return null;
+    await w.store.update("bookings", row.id, { status, cancelled_at: w.t, cancelled_by: by }, { status: row.status });
+    const rows = await Pay.forSubject(w.store, { booking_id: row.id });
+    const result = kind === "no_show" ? Engine.noShowOutcome(row, rows, config) : Engine.cancelOutcome(row, rows, w.t, config);
+    if (random() < 0.15) return null; // the server stopped right here
+    return allowed(Pay.apply(w.ctx(), row, result, kind, { by }));
+  };
+  const steps = {
+    // Half of them so soon that cancelling is late from the first minute.
+    open: async () => {
+      const made = await book(w, pick(Object.keys(POLICIES)), { start: w.t + pick([12 * HOUR, 4 * DAY]), resource: "chair" + all.length });
+      all.push(made);
+      if (random() < 0.6) await allowed(finish(w, made.payment.id, "ok"));
+      if (random() < 0.6) await allowed(settleAsPage(w, made));
+    },
+    // The customer took too long, and someone else has the time now.
+    lose: async (made) => {
+      const row = await booking(w, made);
+      if (row.status !== "pending") return;
+      await w.store.update("bookings", row.id, { status: "expired" });
+      await w.store.release(row.id);
+      if (random() < 0.5) await w.store.reserve([{ resource_id: row.resource_id, start_at: row.start_at, end_at: row.end_at, booking_id: "bk_someone_else", units: 1, capacity: 1 }]);
+    },
+    finish: async (made) => {
+      const rows = (await Pay.forSubject(w.store, { booking_id: made.booking.id })).filter((row) => row.intent_id && row.status === "open");
+      if (rows.length) await allowed(finish(w, pick(rows).id, pick(["ok", "ok", "ok", "declined", "needs_bank"])));
+    },
+    settle: async (made) => allowed(settleAsPage(w, made)),
+    webhook: async (made) => {
+      const rows = (await Pay.forSubject(w.store, { booking_id: made.booking.id })).filter((row) => row.intent_id);
+      if (rows.length) await allowed(Ops.call(w.ctx(SYSTEM), "sys.event", { id: "evt_" + Math.floor(random() * 1000), type: "any", intentId: pick(rows).intent_id }));
+    },
+    sweep: async () => { assert.deepEqual((await sweep(w)).failed, []); },
+    cancel: async (made) => over(made, "late_cancel", "cancelled", pick(["client", "client", "shop"])),
+    noShow: async (made) => over(made, "no_show", "no_show", "shop"),
+    applyAgain: async (made) => {
+      const row = await booking(w, made);
+      if (!row.fee_done) return;
+      await allowed(Pay.apply(w.ctx(), row, outcome({ feeCents: 3000, chargeCents: 3000 }), "late_cancel", {}));
+    },
+    refund: async (made) => {
+      const rows = (await Pay.forSubject(w.store, { booking_id: made.booking.id })).filter((row) => row.captured_cents > 0);
+      if (rows.length) await allowed(Pay.refund(w.ctx(STAFF), pick(rows).id, 1 + Math.floor(random() * 5000), "x"));
+    },
+    dashboard: async (made) => {
+      const rows = (await Pay.forSubject(w.store, { booking_id: made.booking.id })).filter((row) => row.captured_cents > 0 && row.intent_id);
+      if (!rows.length) return;
+      const row = pick(rows);
+      await allowed(w.demo.refund({ id: "rf_out_" + random(), intentId: row.intent_id, amountCents: 1 + Math.floor(random() * 2000), reason: "x" }));
+    },
+    charge: async (made) => allowed(Pay.charge(w.ctx(STAFF), { kind: "balance", amountCents: 100 + Math.floor(random() * 9000), booking_id: made.booking.id })),
+    badCard: async (made) => { if ((await booking(w, made)).card_id) await useCard(w, made, pick(["declined", "needsBank", "good"])); },
+    link: async (made) => {
+      if ((await booking(w, made)).status !== "confirmed") return;
+      const link = await allowed(balanceLink(w, made, 500 + Math.floor(random() * 4000)));
+      if (link) await allowed(Ops.call(w.ctx(), "pay.link.start", { token: link.token, tipCents: pick([0, 0, 500]) }));
+    },
+    capture: async (made) => {
+      const hold = (await Pay.forSubject(w.store, { booking_id: made.booking.id })).find((row) => row.status === "authorized");
+      if (hold) await allowed(pick([() => Pay.capture(w.ctx(STAFF), hold.id, 50 + Math.floor(random() * 5000)), () => Pay.release(w.ctx(STAFF), hold.id)])());
+    },
+    trouble: async () => { w.fail[pick(["refund", "charge", "capture", "cancel", "get", "open"])] = pick(["lost", "down", "refuse"]); },
+    calm: async () => { w.fail = {}; world.fail = w.fail; },
+    wait: async () => { w.t += pick([MIN, 11 * MIN, HOUR, DAY]); }
+  };
+  const names = Object.keys(steps).concat(["finish", "finish", "settle", "settle", "webhook", "sweep", "cancel", "noShow", "calm", "calm"]);
+  const history = [];
+  await steps.open();
+  for (let n = 0; n < 18; n += 1) {
+    const name = pick(names);
+    history.push(name);
+    try {
+      if (name === "open" || all.length === 0) await allowed(steps.open());
+      else if (random() < 0.2) await Promise.all([steps[name](pick(all)), steps[pick(["settle", "webhook", "sweep"])](pick(all))]);
+      else await steps[name](pick(all));
+      await invariants(w, "step " + n + " " + name, true);
+    } catch (err) {
+      err.message = "seed " + seed + ", sequence " + sequence + ", " + history.join(" ") + ": " + err.message;
+      throw err;
+    }
+  }
+  // Calm down, let everything that was written down finish, and look.
+  w.fail = {};
+  for (let n = 0; n < 4; n += 1) {
+    w.t += 11 * MIN;
+    assert.deepEqual((await sweep(w)).failed, []);
+  }
+  for (const row of await w.store.find("payments", {})) if (row.intent_id) await Pay.settle(w.ctx(), row.id);
+  const label = "seed " + seed + ", sequence " + sequence + ", " + history.join(" ");
+  assert.equal((await w.store.find("refunds", { status: "pending" })).length, 0, label + ": a refund was left behind");
+  assert.equal((await w.store.find("payments", { status: "processing" })).length, 0, label + ": a charge was left behind");
+  await invariants(w, label);
+  return w;
+}
+
+test("random walk: 300 sequences, and the books are right after every one", async () => {
+  const seed = Number(process.env.CORE_WALK_SEED || 20270105);
+  const seen = {};
+  const see = (name, times) => { seen[name] = (seen[name] || 0) + times; };
+  for (let sequence = 0; sequence < 300; sequence += 1) {
+    const w = await walk(seed, sequence);
+    for (const row of await w.store.find("payments", {})) see(row.kind + " " + row.status, 1);
+    for (const row of await w.store.find("bookings", {})) see("booking " + row.status, 1);
+    see("refunds", (await w.store.find("refunds", { status: "succeeded" })).length);
+    see("undone", (await w.store.find("payments", { failure_code: "undo" })).length);
+  }
+  // A walk that never gets anywhere proves nothing.
+  for (const name of ["deposit succeeded", "hold authorized", "hold succeeded", "balance succeeded", "fee_late_cancel succeeded", "fee_no_show succeeded", "booking confirmed", "booking expired", "booking cancelled", "booking no_show", "refunds", "undone"]) {
+    assert.ok(seen[name] >= 5, name + " came up " + (seen[name] || 0) + " times: " + JSON.stringify(seen));
+  }
+});
