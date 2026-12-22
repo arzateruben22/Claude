@@ -9,6 +9,7 @@ On `claude/cops-robbers-2026-12-21`, from `claude/v97-2026-12-22`. Aimed at the 
 - **Bug fixed** (`Game.tagClear`): a wide street's two sides are separate links, and the paint counted the far side as out of sight at 17 m. Neither side could splash across the median. Two streets of the same name are now in reach of each other.
 - **Looks:** in a round at night the cabin's own light is 4 times as strong (`ROUND_FILL`; other drives unchanged). The stash beam on foot is a soft glow.
 - **Tried and dropped:** nearer cash drops (the player wins 42 to 44 %), a Cop with no wait (45 %), a Cop that slows beside you (41 to 48 %).
+- **Passed on the build merged with v97 as of c. 1 PM PT:** units 38/38; `regression.mjs` cops-robbers 17/17 (one new), boot + modes + venues 76/76; `cops-robbers-foot` day, night, sideways, retro; `-stash`, `-touch`, `-loss`, `-spots` seed 1 (28 and 29 of 30; before the merge seeds 1 to 5, 144 and 145 of 150, was 142 and 140); `transitions`; `phone-budget`. `cops-robbers-play` (100 rounds) before the merge: the player wins 56 % and 53 % on two seeds, 13 to 15 events a round.
 - **Not checked:** a real phone, how the sounds are to the ear, or how fun it is to people. Nobody has scored it since the 6/10.
 
 ## Chat boxes in clear glass: the repair after review (6.5/10) · 2026-12-22 11:20 AM PT · `claude/chat-glass-2026-12-21` (local, not pushed, not merged)
