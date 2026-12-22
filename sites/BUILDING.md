@@ -80,6 +80,8 @@ The owner's words: "it should come close to as a fully edited from scratch impre
 
 **One great moment.** Each site has one interaction or drawn surface a visitor would describe to a friend, made with real craft, on the first screen or one thumb-scroll away. It never delays a price or the Book button.
 
+**Not the same bones.** Twenty sites stand next to each other. A name on the left, two links on the right, a headline, a framed row of four cells with one filled, ruled rows with the price on the right and a dark bar pinned to the bottom: that is a template with a new font. Change the bones, not the paint.
+
 **Cut on sight:**
 
 - hero slogans, copy that could sit on another business's page, exclamation marks, long dashes
@@ -90,6 +92,8 @@ The owner's words: "it should come close to as a fully edited from scratch impre
 - a dark page with one neon accent; purple to blue; default gradients; blurry colour clouds
 - icons that decorate; emoji; stock or generated photos passed off as the shop's
 - made-up proof: reviews, ratings, counters, "trusted by", "most popular"
+- empty photo frames, grey boxes, "photo goes here". A photo that is not there is not drawn, and a section that holds only photos, heading included, is not there until one is set in `shop.js`. The list of photos to take lives in the site's README
+- costume: a theme worn like fancy dress (rubber stamps, saloon type, fake torn paper) instead of one real detail used with restraint
 - loading intros; scroll effects that hold the page; a hover state that hides information
 - type pairs every template uses (Inter, Playfair, Poppins, Montserrat, Space Grotesk, Instrument Serif, Cormorant with Jost)
 
@@ -102,6 +106,8 @@ The owner's words: "it should come close to as a fully edited from scratch impre
 - At most three on a site. Each explains something, confirms something, or shows the work.
 - Runs on a mid-range phone: only `transform` and `opacity` for things that move, no scroll listeners that lay the page out again, canvas and WebGL stop when off screen, and there is a still version when WebGL is missing.
 - `prefers-reduced-motion`: the page holds still and every state still reads.
+- `core/kit/move.js` moves a chosen thing from where it was pressed to where it lands (`CoreKit.swap`), and page to page. `core/kit/gl.js` is the one drawing surface for a shader (`CoreKit.gl`). Both hold still by themselves under reduced motion. Use them instead of writing your own.
+- Every step answers at once. The new price, time and button are there on the first frame; the movement is on top of that, 320 ms at most, and nothing waits for the network.
 - A saved 21st.dev prompt may be ported when it passes all four checks in the library (speed, brand, the real thing, phones). Restyle it until it belongs to the site. Say in the site's README which one it was. The library is private: never copy its text or files into this repo.
 
 Budgets, compressed: the site's own scripts 45 KB, its styles 25 KB, fonts 160 KB in at most five files, the first screen's pictures 200 KB.

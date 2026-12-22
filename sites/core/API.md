@@ -42,6 +42,7 @@ sites/core/
   parts.js          CoreParts       headless parts: payment step, manage a booking, client account, order, gift
   qr.js             CoreQR          text to QR code (SVG)
   console/          the owner console: console.js, console.css, fonts. Every site has a small owner.html that loads it.
+  kit/              CoreKit         two optional helpers for a site's look: gl.js (one drawing surface on the graphics chip), move.js (moving from one step to the next)
   example/          a bare site wired to the core, no design. Copy the wiring, not the look.
   test/             node tests, scenarios, browser run, run.sh
   tools/            check-static.mjs, seed-sql.mjs, package.sh
@@ -54,7 +55,7 @@ sites/core/
 
 - A classic script, wrapped: `(function (root) { "use strict"; ... })(typeof globalThis !== "undefined" ? globalThis : this);`
 - Attaches exactly one global (named above), or calls `CoreOps.register(...)`. No `import`, no `export`.
-- Runs unchanged in a browser, in Node 22 and in Deno. So: no `window` or `document` at load time, web-standard APIs only (`fetch`, `crypto.subtle`, `crypto.getRandomValues`, `Intl`, `URL`, `TextEncoder`). `core.js`, `parts.js`, `live.js` and `console/` may use the DOM inside functions.
+- Runs unchanged in a browser, in Node 22 and in Deno. So: no `window` or `document` at load time, web-standard APIs only (`fetch`, `crypto.subtle`, `crypto.getRandomValues`, `Intl`, `URL`, `TextEncoder`). `core.js`, `parts.js`, `live.js`, `console/` and `kit/` may use the DOM inside functions.
 - ES2020. No dependencies. No build step.
 - Node and Deno load them for their side effect: `import "../engine.js"; const E = globalThis.CoreEngine;`
 - **Text goes on a page with `textContent`, `createElement` and `setAttribute` only.** `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write` and `srcdoc` are never given a value that came from a view, the catalog, device storage or the address bar. Links are built only from `https:`, `tel:`, `mailto:`, `sms:` and same-site paths. This holds for the core, the console and every site.
