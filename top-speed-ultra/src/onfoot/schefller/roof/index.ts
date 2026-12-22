@@ -1,8 +1,8 @@
 // The Schefller's rooftop deck (phase 3): one Level for the building (../levels.ts) and everything the page needs with
 // it: the drawing, the water, the big screen's simulated match, the seats and the bar. The page makes it with
-// `makeRoof(...)` and hands `level` to `building.addLevel`, which is what gives the lift its R and the stairs their
-// last flight. Until the Rooftop Key's switch is on (src/ultra/rules.ts ROOFTOP_KEY.on) nobody can come up: `open()`
-// says so. Nothing is built until `prepare()` runs, and `release()` gives all of it back.
+// `makeRoof(...)` and hands it to the building (../index.ts), which gives the lift its R and the stairs their last
+// flight. Whoever has no Rooftop Key (src/ultra/rules.ts ROOFTOP_KEY) stays inside its glass doors: `open()` says why.
+// Nothing is built until `prepare()` runs, and `release()` gives all of it back.
 import * as THREE from 'three';
 import { Batch, Kit, type Emitter } from '../../lot57/geom';
 import type { Mats, Quality } from '../../lot57/mats';
@@ -15,6 +15,7 @@ import { LevelGrid, ROOF_Y, wallSet, type Level } from '../levels';
 import { DECK, floorAt, PALMS, paintRegion, ROOF_BAR, roofColliders, roofSeats, SCREEN, wade } from './plan';
 import { buildRoof } from './build';
 import { slabs } from './stone';
+import { RoofBar, type BarDeps } from './bar';
 import { makeWater, type Water } from './water';
 
 export interface RoofDeps {
@@ -24,7 +25,12 @@ export interface RoofDeps {
   clock: () => { day: number; hour: number };
   /** why a visitor may not come up, or null (roofKey in ./key.ts) */
   key: () => string | null;
+  /** the bar's own (absent in Node: nobody behind it) */
+  bar?: BarDeps;
+  /** link a thing's programs before it is first drawn, so the doors don't open on a held frame */
+  warm?: (o: THREE.Object3D) => void;
 }
+export type Roof = ReturnType<typeof makeRoof>;
 /** the outside's own meshes, which the deck replaces while you are on it: its roof block would stand in the lift's door */
 export const HIDDEN_ON_ROOF = /^(hq-|ultra-)?schefller-/;
 /** the same fictional leagues, week and matches as Vega & Vinnie's screens (its noise seed), whatever its hours */
@@ -35,6 +41,7 @@ export function makeRoof(d: RoofDeps) {
   const seats = roofSeats(), set = wallSet(roofColliders()), grid = new LevelGrid(DECK, (x, z) => ROOF_Y + floorAt(x, z));
   paintRegion((x0, z0, x1, z1, v = 1) => grid.rect(grid.region, x0, z0, x1, z1, v)); grid.computeFree(set);
   let water: Water | null = null, tv: Tv | null = null, screen: Broadcast | null = null, panel: THREE.Mesh | null = null, built: Quality | null = null, job: Iterator<void> | null = null, channel = 0;
+  const bar = d.bar ? new RoofBar(d.bar, group) : null;
   const own: { dispose(): void }[] = [];
 
   function* work(q: Quality): Generator<void> {
@@ -66,11 +73,13 @@ export function makeRoof(d: RoofDeps) {
     screen = new Broadcast(tv, { title: 'The Schefller', line: 'Fictional leagues · simulated matches' }); screen.setQuality(low ? 'low' : 'hd'); yield;
     const b = new Batch(1); b.panel(SCREEN.x, SCREEN.foot + SCREEN.h / 2, SCREEN.z - 0.01, SCREEN.w, SCREEN.h, 0, -1, { u0: 0, v0: 0, u1: 1, v1: 1 });
     panel = b.mesh(new THREE.MeshBasicMaterial({ map: screen.texture, toneMapped: false }), 'roof-screen', { receive: false }); channel = 0;
-    group.add(panel); own.push(panel.geometry, panel.material as THREE.Material);
+    group.add(panel); own.push(panel.geometry, panel.material as THREE.Material); yield;
+    if (bar) { bar.build(); yield; }
+    if (d.warm) for (const o of [...group.children]) { d.warm(o); yield; }
     built = q;
   }
   const drop = () => {
-    group.clear(); for (const o of own) o.dispose(); own.length = 0;
+    bar?.dispose(); group.clear(); for (const o of own) o.dispose(); own.length = 0;
     water?.dispose(); screen?.texture.dispose(); if (screen) screen.canvas.width = screen.canvas.height = 0;
     water = null; screen = null; tv = null; panel = null; built = null; job = null;
   };
@@ -79,14 +88,17 @@ export function makeRoof(d: RoofDeps) {
     id: 'R', name: 'The rooftop', sign: 'R', y: ROOF_Y, bounds: DECK, set, grid,
     camera: { head: Infinity, indoors: false }, crowd: 'far', minimap: null, draw: 'roof',
     open: () => d.key(),
-    enter() { if (!built) for (const it = level.prepare(); it && !it.next().done;); group.visible = true; if (!group.parent) d.scene.add(group); },
-    leave() { group.visible = false; },
+    ready: () => built !== null,
+    enter() { group.visible = built !== null; if (!group.parent) d.scene.add(group); },
+    leave() { group.visible = false; bar?.cancel(); },
     prepare() { const q = d.quality(); if (built === q) return null; if (built) drop(); return (job ??= work(q)); },
     release() { drop(); group.removeFromParent(); },
   };
 
   return {
-    level, group, seats, bar: ROOF_BAR, hides: HIDDEN_ON_ROOF, wade,
+    level, group, seats, bar, counter: ROOF_BAR, hides: HIDDEN_ON_ROOF, wade,
+    /** draw it or not, this frame */
+    show(on: boolean) { on &&= built !== null; group.visible = on; if (on && !group.parent) d.scene.add(group); return on; },
     /** each frame you can see the deck: the light on the water, the waves, the match on the screen */
     update(now: number) {
       if (!group.visible || !water) return;

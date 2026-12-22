@@ -17,7 +17,7 @@ globalThis.HTMLCanvasElement = HTMLCanvasElement;
 globalThis.document = { createElement: () => new HTMLCanvasElement() };
 const entry = `export * as plan from './src/onfoot/schefller/roof/plan'; export { makeRoof, HIDDEN_ON_ROOF } from './src/onfoot/schefller/roof'; export { roofKey } from './src/onfoot/schefller/roof/key';
   export { LIFT, STAIR_A, STAIR_B, ROOF_Y } from './src/onfoot/schefller/levels'; export * as THREE from 'three';`;
-const out = await build({ stdin: { contents: entry, resolveDir: ROOT, loader: 'ts' }, bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'error' });
+const out = await build({ stdin: { contents: entry, resolveDir: ROOT, loader: 'ts' }, bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'error', loader: { '.webp': 'dataurl', '.glb': 'dataurl', '.png': 'dataurl', '.jpg': 'dataurl' }, define: { 'import.meta.env': '{}' } });
 const M = await import('data:text/javascript;base64,' + Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const { plan: P, THREE, ROOF_Y } = M;
 
@@ -80,4 +80,6 @@ for (const [q, calls, tris] of [['low', 26, 60e3], ['hd', 28, 130e3]]) test(`${q
   // and it can be built again
   for (const it = r.level.prepare(); it && !it.next().done;); assert.equal(r.stats().built, q);
 });
-test('the key: nobody comes up while the switch is off', () => { assert.equal(typeof M.roofKey(() => true), 'string'); });
+test('the key: whoever holds it comes up, and anyone else is told what it takes', () => {
+  const asked = []; assert.equal(M.roofKey((id) => { asked.push(id); return true; }), null); assert.deepEqual(asked, ['rooftop_key']); assert.match(M.roofKey(() => false), /Rooftop Key/);
+});

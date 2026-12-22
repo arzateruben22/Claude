@@ -100,17 +100,17 @@ export function* buildRoof(kit: Kit, mats: Mats, stone: Mats['paint'], make: (uv
   lamp(-30, top + 2.6, -114, 7, 14);
 
   // ---- the mural block (stair B's head behind its door) and the lift's head
-  const block = (B: Rect & { top: number }, hex: number, face: 'n' | 's', doors: { x0: number; x1: number }[]) => {
+  const block = (B: Rect & { top: number }, hex: number, face: 'n' | 's', doors: { x0: number; x1: number; top?: number }[]) => {
     const T = B.top, f = face === 'n' ? B.z0 : B.z1, q = (x0: number, x1: number, y0: number, y1: number, h = hex, d = 0) => paint.quadTo([x0, y0, f + d], [x1, y0, f + d], [x1, y1, f + d], [x0, y1, f + d], [0, 0, face === 'n' ? -1 : 1], h);
-    let x = B.x0; for (const d of doors) { q(x, d.x0, 0, T); q(d.x0, d.x1, 2.3, T); x = d.x1; } q(x, B.x1, 0, T);
+    let x = B.x0; for (const d of doors) { q(x, d.x0, 0, T); q(d.x0, d.x1, d.top ?? 2.15, T); x = d.x1; } q(x, B.x1, 0, T);
     const o = face === 'n' ? B.z1 : B.z0;
     paint.quadTo([B.x0, 0, o], [B.x1, 0, o], [B.x1, T, o], [B.x0, T, o], [0, 0, face === 'n' ? 1 : -1], hex);
     for (const [a, s] of [[B.x0, -1], [B.x1, 1]]) paint.quadTo([a, 0, B.z0], [a, 0, B.z1], [a, T, B.z1], [a, T, B.z0], [s, 0, 0], hex);
     paint.quad([B.x0, T, B.z0], [B.x0, T, B.z1], [B.x1, T, B.z1], [B.x1, T, B.z0], hex);
-    for (const d of doors) for (const a of [d.x0, d.x1]) paint.box(a, 1.15, f + (face === 'n' ? -0.03 : 0.03), 0.09, 2.3, 0.09, BLACK);
-    for (const d of doors) paint.box((d.x0 + d.x1) / 2, 2.34, f + (face === 'n' ? -0.03 : 0.03), d.x1 - d.x0 + 0.18, 0.09, 0.09, BLACK);
+    for (const d of doors) for (const a of [d.x0, d.x1]) paint.box(a, (d.top ?? 2.15) / 2, f + (face === 'n' ? -0.03 : 0.03), 0.09, d.top ?? 2.15, 0.09, BLACK);
+    for (const d of doors) paint.box((d.x0 + d.x1) / 2, (d.top ?? 2.15) + 0.045, f + (face === 'n' ? -0.03 : 0.03), d.x1 - d.x0 + 0.18, 0.09, 0.09, BLACK);
   };
-  block(MURAL, WHITE, 's', [DOORS.stairB]); block(CORE, GREY, 'n', [DOORS.lift, DOORS.stairA]);
+  block(MURAL, WHITE, 's', [DOORS.stairB]); block(CORE, GREY, 'n', [{ ...DOORS.lift, top: 2.35 }, DOORS.stairA]);
   mural(paint);
   // black slats on the lift's head, as on the cabana
   const slats = (x0: number, z0: number, x1: number, z1: number, h: number, gap: number, y0 = 0.1) => { const n = Math.round(Math.hypot(x1 - x0, z1 - z0) / gap); for (let i = 0; i <= n; i++) paint.box(x0 + (x1 - x0) * i / n, (h + y0) / 2, z0 + (z1 - z0) * i / n, 0.05, h - y0, 0.05, BLACK); };

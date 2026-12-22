@@ -71,7 +71,7 @@ export const TEMPESTA = { item:'tempesta', car:'rossini-corsa', tier:'epic' as T
 // case item and always buyable directly: 300 gems, 100 Style Credits or `cash` in-game cash. One switch: while `on` is
 // false it is in no case pool and nothing can sell, redeem or show it (nothing is offered before it exists). Turn it on
 // only in the build where the lift reaches the roof. tests/rooftop-key.mjs checks both states.
-export const ROOFTOP_KEY = { item:'rooftop_key', tier:'rare' as Tier, cash:12000, on:false as boolean };
+export const ROOFTOP_KEY = { item:'rooftop_key', tier:'rare' as Tier, cash:12000, on:true as boolean };
 export const FIRST_PACK_PERCENT = 10;
 export const US_ONLY = ['US'];
 export const FUTURE_THEMES = ['Coastal Luxury','After Hours','Midnight Racing',"Billionaire’s Club"];

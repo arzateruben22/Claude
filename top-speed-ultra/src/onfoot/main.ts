@@ -56,6 +56,9 @@ import { rivalCar } from './lot57/tagSpot';
 import { LotFans } from './lot57/fans';
 import { fanClubGate, arcPlaces, FAN } from './engine/fan-club';
 import { openStreet, Schefller, type HouseAct } from './schefller';
+import { makeRoof } from './schefller/roof';
+import { roofKey } from './schefller/roof/key';
+import { ownsUltra } from '../ultra/bridge';
 
 // (P1d: three presets, the owner's: Low the retro look at full resolution, HD the realistic one, Ultra the most;
 // how each frame is drawn is lot57/look.ts)
@@ -648,7 +651,9 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   };
   schefller = new Schefller({
     scene, camera, renderer, player, hud, door: schefllerDoor, refresh: () => refreshDynamic(), meshes: worldMeshes, quality: () => quality, people: () => PRESET[quality].people,
-    reduced: () => reduced, paused: () => hud.paused, volume: () => patioSound.effectsVolume(), hour: () => clock.hour, daylight: () => env.daylight, avatar: () => person, hemi: env.hemi, sun: env.sun, toCar: () => { walkToCar(false); },
+    reduced: () => reduced, paused: () => hud.paused, volume: () => patioSound.effectsVolume(), hour: () => clock.hour, daylight: () => env.daylight, avatar: () => person, hemi: env.hemi, sun: env.sun, toCar: () => { walkToCar(false); }, round: inRound,
+    roof: makeRoof({ scene, mats, quality: () => quality, sun: env.sun, hemi: env.hemi, clock: () => clock, key: () => roofKey(ownsUltra), warm: (o) => schefller?.warm(o),
+      bar: { hud, player, people: () => PRESET[quality].people, make: (id) => items.make(id, 'served'), hold: (id) => doings.hold(id), input: (on) => { input.enabled = on; } } }),
   });
   embed?.onDispose(() => schefller?.dispose());
   const setView = (v?: View) => { if (inRound()) v = 'first'; player.view = v ?? (player.view === 'first' ? 'third' : 'first'); hud.setView(player.view); return player.view; };
@@ -997,7 +1002,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     if (a === 'act') doAction(1); else if (a === 'act2') doAction(2);
     else if (a === 'view') setView();
     else if (a === 'car') walkToCar(false); else if (a === 'carSkip') walkToCar(true);
-    else if (a === 'stand') { if (hud.orderOpen) doings.closeSheet(); else if (doings.joined || doings.pending) doings.leave(); else if (player.seat) player.stand(true); }
+    else if (a === 'stand') { if (hud.orderOpen) hud.onOrderClose(); else if (doings.joined || doings.pending) doings.leave(); else if (player.seat) player.stand(true); }
   };
 
   // ------------------------------------------------------------------------------------------ test hooks

@@ -15,15 +15,18 @@ import { ACCENT, cab, LANDING_WINDOW, liftLeaf, shaft, stairCloser, stairLeaf, s
 import { BENCH, hall, HALL, HALL_RECTS, neighbours, WINDOW } from './floor';
 import { DESK, doorLeaf, frontFrame, lobby, LOBBY, LOBBY_RECTS, LOBBY_SEATS, PANES } from './lobby';
 import { glassMaterial, GLOSS_LAMPS, LEVEL, Room, roomMaterial, shadowMaterial } from './room';
-import { inStair, levelY, LIFT, STAIR_A, STAIR_B, stairIn, STOREYS, type DrawState, type Level, type LevelId, type Stair } from './levels';
+import { inStair, levelY, ROOF_Y, LIFT, STAIR_A, STAIR_B, stairIn, STOREYS, type DrawState, type Level, type LevelId, type Stair } from './levels';
 import { SCHEFLLER } from './plan';
-import { aim, BUDGET, seesEnd, seesFront, seesLanding } from './states';
+import { aim, BUDGET, seesDeck, seesEnd, seesFront, seesLanding } from './states';
+import type { Roof } from './roof';
+import { glassLeaf, LEAF_PANE, stairHead } from './roof/head';
+import { DECK, floorAt as deckFloor, LAMPS, wade } from './roof/plan';
 import { HouseSound } from './sound';
 import { House, inCab } from './walk';
 
 export { openStreet } from './walk';
 export type { Level } from './levels';
-export type HouseAct = 'Up' | 'Down' | 'Sit' | 'Stand' | 'Pet' | 'Talk';
+export type HouseAct = 'Up' | 'Down' | 'Sit' | 'Stand' | 'Pet' | 'Talk' | 'Order' | 'Pick up';
 export interface HouseCtx {
   scene: THREE.Scene; camera: THREE.PerspectiveCamera; renderer: THREE.WebGLRenderer; player: Player; hud: Hud;
   /** the street's front doors (openStreet) and what re-reads the street's walls */
@@ -32,6 +35,10 @@ export interface HouseCtx {
   meshes: readonly THREE.Mesh[];
   quality: () => 'low' | 'hd' | 'ultra'; people: () => 'phone' | 'high'; reduced: () => boolean; paused: () => boolean; volume: () => number; hour: () => number; daylight: () => number;
   avatar: () => Person | null; hemi: THREE.HemisphereLight | null; sun: THREE.DirectionalLight; toCar: () => void;
+  /** the deck (roof/index.ts) */
+  roof: Roof;
+  /** a round of Cops & Robbers is on: the front doors stay shut until it is over (the other driver can't follow you in) */
+  round: () => boolean;
 }
 /** build when you are this near the doors; give it all back beyond the second */
 /** a far car as a body and a cabin, 20 triangles, the size of the one it stands for */
@@ -56,7 +63,7 @@ interface Built {
   lobby: RoomMesh; front: RoomMesh; frontPanes: THREE.Mesh; doors: { leaf: RoomMesh; pane: THREE.Mesh; hand: number }[];
   hall: RoomMesh; stuff: RoomMesh[]; hallPane: THREE.Mesh; cab: RoomMesh; cabLeaves: RoomMesh[]; landLeaves: RoomMesh[]; shaft: RoomMesh;
   stairs: { tall: THREE.BufferGeometry; a: THREE.BufferGeometry; b: THREE.BufferGeometry }; flights: { s: Stair; k: number; mesh: RoomMesh; pane: THREE.Mesh | null; leaf: RoomMesh }[];
-  closeL: RoomMesh; close2: RoomMesh; close5A: RoomMesh; close5B: RoomMesh; shade: THREE.Mesh; cat: Cat; host: Person; spots: [number, number][]; tris: Record<string, number>;
+  heads: { s: Stair; mesh: RoomMesh; leaf: RoomMesh; pane: THREE.Mesh; mat: THREE.ShaderMaterial }[]; closeL: RoomMesh; close2: RoomMesh; shade: THREE.Mesh; cat: Cat; host: Person; spots: [number, number][]; tris: Record<string, number>;
 }
 
 export class Schefller {
@@ -68,19 +75,20 @@ export class Schefller {
   constructor(private c: HouseCtx) {
     this.root.name = 'schefller-inside'; c.scene.add(this.root);
     const h = this.house = new House(c.player);
-    h.onFront = (open) => { if (open) this.sound.start(); this.sound.doors(true); }; h.onLiftDoors = () => { if (h.cur) this.sound.doors(); }; h.onStairDoor = () => this.sound.doors(true); h.lift.onDing = (up) => { if (h.cur) this.sound.ding(up); }; h.onCar = c.toCar;
+    h.onFront = (open) => { if (open) this.sound.start(); this.sound.doors(true); }; h.onLiftDoors = () => { if (h.cur) this.sound.doors(); }; h.onStairDoor = () => this.sound.doors(true); h.lift.onDing = (up) => { if (h.cur) this.sound.ding(up); }; h.onCar = c.toCar; h.onShut = (why) => { this.sound.press(); c.hud.toast(why, 3.5); };
     h.onLevel = (to, from) => this.arrived(to, from);
-    this.panel = this.makePanel(); addEventListener('keydown', this.keys);
+    this.panel = this.makePanel(); addEventListener('keydown', this.keys); this.addLevel(c.roof.level); this.shellMeshes = c.meshes.filter((m) => c.roof.hides.test(m.name));
     this.pave();
   }
   get inside() { return this.house.cur !== null; }
+  private shellMeshes: THREE.Mesh[] = []; private roofWork: Iterator<void> | null = null; private barred = false; private barToast = 0;
   /** (the rooftop) one more storey: see levels.ts */
   addLevel(level: Level) { this.house.addLevel(level); this.fillPanel(); }
 
   // ----------------------------------------------------------------------------------------------- the buttons
   private makePanel() {
     const p = document.createElement('div'); p.id = 'liftPanel'; p.setAttribute('role', 'group'); p.setAttribute('aria-label', 'Lift');
-    const css = document.createElement('style'); css.textContent = '#liftPanel{position:absolute;right:calc(12px + var(--safe-r));bottom:calc(214px + var(--safe-b));display:none;flex-direction:column-reverse;gap:8px;padding:8px;border-radius:34px;background:var(--panel);border:1px solid var(--line)}#liftPanel.on{display:flex}#liftPanel button{width:50px;height:50px;border-radius:50%;border:3px solid var(--c);background:rgba(12,18,22,.86);color:#fff6e2;font:800 22px var(--cond);padding:0;transition:background .15s}#liftPanel button[aria-current=true]{background:var(--c);color:#fff;box-shadow:0 0 0 2px rgba(255,246,226,.85)}#liftPanel button.going{background:#ffe2a8;color:#2a1d10}@media (max-height:520px){#liftPanel{flex-direction:row;right:auto;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--safe-b))}}#hud.typing #liftPanel{display:none}';
+    const css = document.createElement('style'); css.textContent = '#liftPanel{position:absolute;right:calc(12px + var(--safe-r));bottom:calc(214px + var(--safe-b));display:none;flex-direction:column-reverse;gap:8px;padding:8px;border-radius:34px;background:var(--panel);border:1px solid var(--line)}#liftPanel.on{display:flex}#liftPanel button{width:50px;height:50px;border-radius:50%;border:3px solid var(--c);background:rgba(12,18,22,.86);color:#fff6e2;font:800 22px var(--cond);padding:0;transition:background .15s}#liftPanel button[aria-current=true]{background:var(--c);color:#fff;box-shadow:0 0 0 2px rgba(255,246,226,.85)}#liftPanel button.needs-key{border-style:dashed;color:rgba(255,246,226,.62)}#liftPanel button.going{background:#ffe2a8;color:#2a1d10}@media (max-height:520px){#liftPanel{flex-direction:row;right:auto;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--safe-b))}}#hud.typing #liftPanel{display:none}';
     css.textContent += '#hud.in-house #place{display:none}#housePlace{display:none;padding:6px 12px;font-size:13px;font-weight:600;white-space:nowrap;text-align:center}#hud.in-house #housePlace{display:block}#housePlace b{font-family:var(--cond);font-weight:800;letter-spacing:.06em;font-size:15px}#hud.in-house #act2{font-size:14px}';
     p.append(css); const hud = document.getElementById('hud'); hud?.append(p); const own = this.sign = document.createElement('div'); own.id = 'housePlace'; own.className = 'panel'; const name = document.createElement('b'); name.textContent = 'THE SCHEFLLER'; own.append(name, document.createTextNode('')); document.getElementById('place')?.after(own); this.fillPanel(p); return p;
   }
@@ -94,13 +102,14 @@ export class Schefller {
   }
   private pair: [HouseAct | null, HouseAct | null] = [null, null]; private seat: Seat | null = null;
   private catNear() { const b = this.built, s = b?.cat.spot, p = this.c.player; return !!b && !!s && s.level === this.house.id && b.cat.petting <= 0 && Math.hypot(p.x - s.x, p.z - s.z) < 1.45; }
-  private seats(id = this.house.id): Seat[] { return id === 'L' ? LOBBY_SEATS : id === 'street' || id === 'R' ? [] : BENCH; }
+  private seats(id = this.house.id): Seat[] { return id === 'L' ? LOBBY_SEATS : id === 'street' ? [] : id === 'R' ? this.c.roof.seats : BENCH; }
   private taken(s: Seat) { const c = this.built?.cat.spot; return !!c && c.level === this.house.id && Math.hypot(c.x - s.x, c.z - s.z) < 0.5; }
   /** what the two action buttons offer in here; null on the street (the page's own) */
   actions(): [HouseAct | null, HouseAct | null] | null {
     const h = this.house, p = this.c.player, a = this.pair; a[0] = a[1] = null; this.seat = null; if (!h.cur) return null;
     const put = (l: HouseAct) => { if (!a[0]) a[0] = l; else if (!a[1]) a[1] = l; };
-    if (p.seat) { put('Stand'); if (this.catNear()) put('Pet'); return a; }
+    const bar = h.id === 'R' ? this.c.roof.bar?.offer() ?? null : null; if (bar === 'Pick up') put(bar);
+    if (p.seat) { put('Stand'); if (this.catNear()) put('Pet'); if (bar === 'Order' && p.seat.kind === 'stool') put(bar); return a; } if (bar === 'Order') put(bar);
     if (h.inLift) { if (h.lift.mode !== 'moving') { if (h.next(1)) put('Up'); if (h.next(-1)) put('Down'); } return a; }
     if (this.catNear()) put('Pet');
     const st = h.stairHere; if (st) { const [up, dn] = h.flights(st.stair); if (up) put('Up'); if (dn) put('Down'); return a; }
@@ -114,24 +123,27 @@ export class Schefller {
     else if (label === 'Sit') { this.actions(); if (!this.seat) return null; const s = this.seat; p.sit(s, true); if (BENCH.includes(s)) p.look(-1.35, 0.02); }
     else if (label === 'Pet') { b.cat.pet(); if (b.cat.pets % 3 === 1) this.sound.meow(); this.c.hud.caption(CAT_NAME, ['Prrrp.', 'She leans into your hand.', 'Purring, at length.', 'She shows you the other cheek.'][(b.cat.pets - 1) % 4], 2.6); }
     else if (label === 'Talk') this.talk();
+    else if (label === 'Order') { if (!this.c.roof.bar?.start()) return null; }
+    else if (label === 'Pick up') { if (!this.c.roof.bar?.take()) return null; }
     else if (label === 'Up' || label === 'Down') { const d = label === 'Up' ? 1 : -1; if (h.inLift) { const n = h.next(d); if (!n || !this.press(n)) return null; } else if (!h.climb(d)) return null; }
     else return null;
     return label.toLowerCase();
   }
   private talk() {
-    const b = this.built!, hr = this.c.hour(), hello = hr < 5 ? 'Up late, or up early?' : hr < 12 ? 'Good morning.' : hr < 18 ? 'Good afternoon.' : 'Good evening.', s = b.cat.spot;
-    const lines = [`${hello} Welcome to The Schefller. The halls are open, have a wander.`, `Looking for ${CAT_NAME}? She was ${s.where}. She likes the cheek, not the belly.`, 'Red is two, yellow three, blue four, teal five. The lift knows them all; so do the stairs.', 'Every landing on the front stairs has a window. Four at sunset is the one I would pick.', 'The bench at the end of each hall is for sitting. People forget they are allowed to.'];
+    const h = this.house, b = this.built!, hr = this.c.hour(), hello = hr < 5 ? 'Up late, or up early?' : hr < 12 ? 'Good morning.' : hr < 18 ? 'Good afternoon.' : 'Good evening.', s = b.cat.spot;
+    const lines = [`${hello} Welcome to The Schefller. The halls are open, have a wander.`, `Looking for ${CAT_NAME}? She was ${s.where}. She likes the cheek, not the belly.`, 'Red is two, yellow three, blue four, teal five. The lift knows them all; so do the stairs.', 'Every landing on the front stairs has a window. Four at sunset is the one I would pick.', 'The bench at the end of each hall is for sitting. People forget they are allowed to.', h.levels.get('R')?.open() ? 'Over five is the roof: a pool, a bar, the ballpark. That one takes a Rooftop Key.' : 'Your key does the roof. Top button, or keep climbing past five.'];
     const l = lines[this.lineI++ % lines.length], sec = 2.2 + l.length * 0.05; this.c.hud.caption('Odette', l, sec); b.host.say(l, sec); this.sayT = sec;
   }
   /** a tap: what of the building it lands on, if anything nearer than `far`. Returns the walk, or undefined (not ours) */
   tap(ray: THREE.Raycaster, far: number) {
-    const b = this.built, h = this.house, p = this.c.player; if (!b) return undefined;
-    const was = ray.far, hit = ray.intersectObjects([b.lobby, b.hall, b.cab, ...b.stuff, ...b.flights.map((f) => f.mesh)].filter((m) => m.visible), false)[0]; ray.far = was;
+    const b = this.built, h = this.house, p = this.c.player; if (!b || (this.barred && !h.cur)) return undefined;
+    const deck = h.id === 'R' ? this.c.roof.group.children.filter((m) => (m as THREE.Mesh).isMesh && !/glass|plants|leaves|bark|palm/.test(m.name)) : [];
+    const was = ray.far, hit = ray.intersectObjects([b.lobby, b.hall, b.cab, ...b.stuff, ...b.flights.map((f) => f.mesh), ...b.heads.map((f) => f.mesh), ...deck].filter((m) => m.visible), false)[0]; ray.far = was;
     if (!h.cur) { if (!hit || hit.distance > far + 0.5 || hit.point.z > -91.3) return undefined; return h.enterFor(hit.point.x, Math.max(-103, Math.min(-92.4, hit.point.z))); }
     const s = b.cat.spot, v = new THREE.Vector3(s.x, h.cur.y + s.y + 0.18, s.z);
     if (s.level === h.id && ray.ray.distanceToPoint(v) < 0.3 && v.distanceTo(ray.ray.origin) < (hit?.distance ?? 60) + 0.6) { const d = Math.hypot(p.x - s.x, p.z - s.z); if (d < 1.45) { this.act('Pet'); return [[p.x, p.z]] as [number, number][]; } return p.goTo(s.x + ((p.x - s.x) / d) * 0.95, s.z + ((p.z - s.z) / d) * 0.95); }
     if (!hit) { const d = ray.ray.direction; if (d.z > 0.1 && h.id === 'L' && ray.ray.origin.z + d.z * 40 > -91) return p.goTo(-20, -89.2); return null; }
-    const seat = this.seats().find((q) => !this.taken(q) && Math.hypot(hit.point.x - q.x, hit.point.y - h.cur!.y - q.y, hit.point.z - q.z) < 0.55); if (seat) return p.goTo(seat.ax, seat.az, { seat });
+    const seat = this.seats().find((q) => !this.taken(q) && Math.hypot(hit.point.x - q.x, hit.point.y - h.cur!.y - q.y - (h.id === 'R' ? deckFloor(q.ax, q.az) : 0), hit.point.z - q.z) < 0.55); if (seat) return p.goTo(seat.ax, seat.az, { seat });
     const n = hit.face!.normal, back = n.y < 0.6 ? 0.5 : 0; return p.goTo(hit.point.x + n.x * back, hit.point.z + n.z * back);
   }
 
@@ -161,7 +173,8 @@ export class Schefller {
     const [y0, y1] = [levelY('L'), levelY('2')], tall = yield* bake(stairModule(STAIR_A, y1 - y0, true)), a = yield* bake(stairModule(STAIR_A, 3.2, true)), bb = yield* bake(stairModule(STAIR_B, 3.2, false)), leafG = yield* bake(stairLeaf()), flights: Built['flights'] = [];
     const zw = STAIR_A.door + STAIR_A.entry + STAIR_A.run + STAIR_A.half + 1.36, LW = LANDING_WINDOW;
     for (const s of [STAIR_A, STAIR_B]) for (const k of [-1, 0, 1]) flights.push({ s, k, mesh: mesh(s === STAIR_A ? a : bb, '2', `stair-${s.id}`), leaf: mesh(leafG, '2', 'stair-door'), pane: s === STAIR_A ? pane([[STAIR_A.mid - LW.half, 0, zw], [STAIR_A.mid + LW.half, 0, zw], [STAIR_A.mid + LW.half, 1, zw], [STAIR_A.mid - LW.half, 1, zw]], glass, 'landing-glass') : null });
-    const closeL = mesh(yield* bake(stairCloser(STAIR_A, -1, y1 - y0)), 'L', 'closer'), close2 = mesh(yield* bake(stairCloser(STAIR_B, -1, 3.2)), '2', 'closer'), close5A = mesh(yield* bake(stairCloser(STAIR_A, 1, 3.2)), '5', 'closer'), close5B = mesh(yield* bake(stairCloser(STAIR_B, 1, 3.2)), '5', 'closer');
+    const closeL = mesh(yield* bake(stairCloser(STAIR_A, -1, y1 - y0)), 'L', 'closer'), close2 = mesh(yield* bake(stairCloser(STAIR_B, -1, 3.2)), '2', 'closer');
+    const rl2 = yield* bake(glassLeaf()), heads: Built['heads'] = []; for (const s of [STAIR_A, STAIR_B]) { const mat = glassMaterial(); heads.push({ s, mat, mesh: mesh(yield* bake(stairHead(s, s === STAIR_A)), 'R', `head-${s.id}`), leaf: mesh(rl2, 'R', 'roof-leaf'), pane: pane(LEAF_PANE, mat, 'roof-leaf-glass') }); }
     // the hallway and what each storey keeps outside its doors
     const rh = hall(); SPOTS.forEach((s, i) => { if (s.level !== 'L') spots[i] = rh.lightAt([Math.min(s.x, 13.9), s.y + 0.2, s.z], [0, 1, 0]); });
     const stuff: RoomMesh[] = []; for (const n of [2, 3, 4, 5]) stuff.push(mesh(yield* bake(neighbours(n, rh)), String(n) as LevelId, 'neighbours'));
@@ -172,9 +185,20 @@ export class Schefller {
     const host = buildPerson({ ...staffPerson(5151, 4, { kind: 'polo', color: 0x8e1040, accent: 0xf2efe8, trousers: 0x22252a }), quality: this.c.people(), lod: 1 }); host.group.name = 'odette'; host.group.visible = false; host.group.position.set(DESK.x + 0.1, L0, DESK.staffZ); host.play('idle'); group.add(host.group); tris.host = host.stats().tris; yield;
     const under = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), shadowMaterial(), 3); under.name = 'schefller-under'; under.visible = false; under.frustumCulled = false; under.renderOrder = 2; group.add(under);
     const lid = new THREE.BoxGeometry(50, 0.1, 50), shade = new THREE.Mesh(lid, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide })); shade.name = 'schefller-lid'; shade.castShadow = true; shade.visible = false; shade.position.set(-10, 0, -116.2); group.add(shade);
-    this.built = { atlas, glass, frontGlass, under, lobby: lob, front, frontPanes, doors, hall: hl, stuff, hallPane, cab: cb, cabLeaves, landLeaves, shaft: sh, stairs: { tall, a, b: bb }, flights, closeL, close2, close5A, close5B, shade, cat, host, spots, tris };
-    this.moveCat(); this.openShell(true); this.house.ready = true; this.c.door.on = false; this.c.refresh();
+    for (const m of [lob, frontPanes, under, host.group]) { this.warm(m); yield; }
+    this.built = { atlas, glass, frontGlass, under, lobby: lob, front, frontPanes, doors, hall: hl, stuff, hallPane, cab: cb, cabLeaves, landLeaves, shaft: sh, stairs: { tall, a, b: bb }, flights, heads, closeL, close2, shade, cat, host, spots, tris };
+    this.moveCat(); this.openShell(true); this.house.ready = true; this.c.door.on = this.barred; this.c.refresh();
   }
+  /** link a mesh's programs into the kind of target the page draws to, before it is first seen */
+  warm = (o: THREE.Object3D) => { const { renderer: r, scene, camera } = this.c, was = r.getRenderTarget(), px = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }); try { r.setRenderTarget(px); r.compile(o, camera, scene); } finally { r.setRenderTarget(was); px.dispose(); } };
+  /** the deck too, now (the tests, and a preset changed up there) */
+  roofNow() { const w = this.roofWork ?? this.c.roof.level.prepare(); while (w && !w.next().done); this.roofWork = null; }
+  /** the deck is made once you are in the building and may go up, or are near enough to see it through its doors */
+  private deckNext() {
+    const h = this.house, L = this.c.roof.level; if (!this.roofWork) { if (!h.cur || L.ready?.() || !(h.why === null || h.id === '5' || h.id === 'R')) return; this.roofWork = L.prepare(); }
+    const t = performance.now(), slice = h.lift.to === 'R' ? 8 : 4; while (this.roofWork && performance.now() - t < slice) { const a = performance.now(); if (this.roofWork.next().done) this.roofWork = null; const ms = performance.now() - a; if (ms > this.roofLongest) this.roofLongest = ms; } this.roofMs += performance.now() - t;
+  }
+  private roofMs = 0; private roofLongest = 0;
   /** finish the building now, whatever it takes (the tests) */
   buildNow() { if (this.built) return this.buildMs; this.work ??= this.build(); const t = performance.now(); while (!this.work.next().done); this.buildMs += performance.now() - t; this.work = null; return this.buildMs; }
   /** the triangles of the page's shell that lie wholly inside `ours` */
@@ -197,6 +221,12 @@ export class Schefller {
     this.bay = this.find(/schefller-/, (x, y, z) => x > S.stair.x0 - 0.01 && x < S.stair.x1 + 0.01 && z > -92.25 && z < -90.9 && F.some((f) => y > f - 0.31 && y < f + 1.1));
   }
   private openBay(open: boolean) { if (open !== this.bayOpen) { this.bayOpen = open; this.fold(this.bay, open); } }
+  /** from out past the rail you see your own building, but not the roof the deck stands in for */
+  private crownDown: Fold[] | null = null; private crownFlat = false;
+  private crown(flat: boolean) {
+    if (flat === this.crownFlat) return; this.crownFlat = flat;
+    this.crownDown ??= this.find(/schefller-/, (x, y, z) => y > ROOF_Y - 0.02 && x > -56.4 && z > -270.4); this.fold(this.crownDown, flat);
+  }
   /** the paving from the pavement to the doors, in the pavement's own material */
   private pave() {
     const walk = this.c.meshes.find((m) => m.name === 'sidewalks'); if (!walk) return; const src = walk.geometry, g = new THREE.BufferGeometry(), P = [[-24, -87.2], [-16, -87.2], [-16, -91], [-24, -91]];
@@ -204,13 +234,13 @@ export class Schefller {
     g.setIndex([0, 1, 2, 0, 2, 3]); const m = this.path = new THREE.Mesh(g, walk.material); m.name = 'schefller-path'; m.receiveShadow = true; this.root.add(m);
   }
   release() {
-    this.work = null; this.small = null; if (this.lots) for (const l of this.lots) l.box.dispose(); this.lots = null; this.far?.dispose(); if (this.far) this.root.remove(this.far); this.far = null; this.c.sun.shadow.autoUpdate = true; this.shadeAt = null; const b = this.built; if (!b) return; this.built = null; this.house.ready = false; this.house.toStreet(); this.openShell(false); this.c.door.on = true; this.c.refresh();
+    this.work = null; this.small = null; if (this.lots) for (const l of this.lots) l.box.dispose(); this.lots = null; this.far?.dispose(); if (this.far) this.root.remove(this.far); this.far = null; this.c.sun.shadow.autoUpdate = true; this.shadeAt = null; this.roofWork = null; this.c.roof.level.release(); const b = this.built; if (!b) return; this.built = null; this.house.ready = false; this.house.toStreet(); this.openShell(false); this.c.door.on = true; this.c.refresh();
     this.sound.dispose(); for (const g of [b.stairs.tall, b.stairs.a, b.stairs.b]) g.dispose(); b.host.group.traverse((o) => (o as THREE.SkinnedMesh).skeleton?.dispose()); b.host.dispose(); b.cat.dispose(); b.atlas.dispose(); const seen = new Set<unknown>();
     for (const o of [...this.root.children]) { if (o === this.path) continue; this.root.remove(o); o.traverse((k) => { const m = k as THREE.Mesh; if (!m.isMesh) return; for (const d of [m.geometry, ...[m.material].flat()]) if (d && !seen.has(d)) { seen.add(d); d.dispose(); } }); } b.under.dispose();
   }
   /** the preset changed: build it again to suit, at once if it was standing */
-  setQuality() { const b = this.built; if (!b && !this.work) return; const id = this.house.id, p = this.c.player, at = [p.x, p.z]; this.release(); this.buildNow(); if (id !== 'street') this.house.put(id, at[0], at[1]); }
-  dispose() { this.release(); this.path?.geometry.dispose(); removeEventListener('keydown', this.keys); this.panel.remove(); this.sign.remove(); document.getElementById('hud')?.classList.remove('in-house'); this.sound.dispose(); this.c.scene.remove(this.root); }
+  setQuality() { const b = this.built; if (!b && !this.work) return; const id = this.house.id, p = this.c.player, at = [p.x, p.z]; this.release(); this.buildNow(); if (id === '5' || id === 'R') this.roofNow(); if (id !== 'street') this.house.put(id, at[0], at[1]); }
+  dispose() { this.release(); this.c.roof.dispose(); this.path?.geometry.dispose(); removeEventListener('keydown', this.keys); this.panel.remove(); this.sign.remove(); document.getElementById('hud')?.classList.remove('in-house'); this.sound.dispose(); this.c.scene.remove(this.root); }
 
   // ----------------------------------------------------------------------------------------------- living in it
   private lit(i: number): [number, number] { return this.built!.spots[i]; }
@@ -223,22 +253,26 @@ export class Schefller {
     const b = this.built; if (!b) return; if (from === 'street') { this.sound.start(); this.visit++; } if (to === 'street') return;
     // one hallway, stood on this storey: nobody can see it move (you are in the cab with the doors shut, or on a half
     // landing with the stair doors shut)
-    if (to !== 'L') { b.hall.position.y = b.hallPane.position.y = levelY(to); this.dress(b.hall.material, to); }
+    if (to !== 'L' && to !== 'R') { b.hall.position.y = b.hallPane.position.y = levelY(to); this.dress(b.hall.material, to); }
     b.stuff.forEach((m, i) => { m.position.y = levelY(String(i + 2) as LevelId); });
     if (this.visit % 2 === 0 && this.clock > 90 && b.cat.spot.level !== to && b.cat.spot.level !== from) { this.clock = 0; this.moveCat(); }
   }
   /** every fixed step, after yours */
   step(held: boolean) {
-    const h = this.house, p = this.c.player, near = Math.hypot(p.x + 20, p.z + 91); h.step(held);
+    const h = this.house, p = this.c.player, near = Math.hypot(p.x + 20, p.z + 91);
+    const barred = !h.cur && this.c.round(); if (barred !== this.barred) { this.barred = barred; if (this.built) { this.c.door.on = barred; this.c.refresh(); } } h.barred = barred;
+    if (barred && near < 4 && this.barToast <= 0) { this.barToast = 8; this.c.hud.toast('The Schefller is shut until the round is over.', 3); } this.barToast -= 1 / 60;
+    h.step(held); if (h.id === 'R') p.pace = 1 - 0.4 * Math.min(1, wade(p.x, p.z)); else if (this.wet) p.pace = 1; this.wet = h.id === 'R';
     const g = h.guiding; if (g && p.path === g && !this.c.reduced() && p.speed > 0.2) { const d = Math.atan2(p.vx, p.vz) - p.yaw; p.look(Math.max(-2.4, Math.min(2.4, 4 * Math.atan2(Math.sin(d), Math.cos(d)))) / 60, (0.02 - p.pitch) * 0.02); }
-    if (!h.cur && near > GO && (this.built || this.work)) this.release(); else if (!this.built && !this.work && near < COME) this.work = this.build();
+    if (!h.cur && near > GO && (this.built || this.work)) this.release(); else if (!this.built && !this.work && near < COME && !this.never && !barred) this.work = this.build();
   }
+  private wet = false;
   /** once a frame, before the camera is placed */
   frame(dt: number) {
     if (this.work) { const t = performance.now(), slice = 4; do { const a = performance.now(); if (this.work.next().done) { this.work = null; break; } this.longest = Math.max(this.longest, performance.now() - a); } while (performance.now() - t < slice); this.buildMs += performance.now() - t; this.slices++; }
     const b = this.built, h = this.house, p = this.c.player; const on = h.inLift; if (h.cur) { const t = ` · ${(on ? h.levels.get(h.lift.shows) ?? h.cur : h.cur).name}`, k = this.sign.lastChild!; if (k.textContent !== t) k.textContent = t; } this.panel.classList.toggle('on', on && !this.c.paused());
-    if (!b) return; this.clock += dt;
-    if (on) for (const k of this.panel.querySelectorAll('button')) { const id = k.dataset.level; k.setAttribute('aria-current', String(id === h.lift.shows)); k.classList.toggle('going', h.lift.to === id); }
+    if (!b) return; this.clock += dt; if (!this.work) this.deckNext(); if (h.id === 'R') this.c.roof.bar?.update(dt);
+    if (on) for (const k of this.panel.querySelectorAll('button')) { const id = k.dataset.level; k.setAttribute('aria-current', String(id === h.lift.shows)); k.classList.toggle('going', h.lift.to === id); if (id === 'R') { const no = h.why !== null; k.classList.toggle('needs-key', no); k.setAttribute('aria-label', no ? 'The rooftop. Needs the Rooftop Key' : 'The rooftop'); } }
     const still = this.c.reduced(), cs = b.cat.spot, seen = cs.level === h.id;
     if (seen) b.cat.update(dt, p, still);
     if (h.id === 'L' || !h.cur) { b.host.play(this.sayT > 0 ? 'talk' : 'idle'); this.sayT -= dt; const d = Math.hypot(p.x - DESK.x, p.z - DESK.staffZ); if (b.host.group.visible) { b.host.lookAt(d < 7 ? p.eyePos(this.v) : null); b.host.group.rotation.y += ((d < 7 ? Math.max(-0.6, Math.min(0.6, Math.atan2(p.x - DESK.x, p.z - DESK.staffZ))) : 0) - b.host.group.rotation.y) * Math.min(1, dt * 3); b.host.update(dt); } }
@@ -248,44 +282,53 @@ export class Schefller {
   /** the frame's lights for the bodies in here (HD and Ultra's own few): one over you, one at the desk */
   lights(ls: THREE.PointLight[]) {
     const b = this.built, h = this.house; if (!b || !h.cur) return; const p = this.c.player, top = h.cur.y + 2.35;
+    if (this.state === 'roof') { const dark = 1 - this.c.daylight(), near = LAMPS.map(([x, z]) => [Math.hypot(x - p.x, z - p.z), x, z]).sort((a, c) => a[0] - c[0]); ls.forEach((l, i) => { const k = near[i]; l.position.set(k?.[1] ?? 0, ROOF_Y + 3, k?.[2] ?? 0); l.color.setHex(0xffd9a4); l.intensity = k ? 14 * dark * Math.max(0, 1 - k[0] / 16) : 0; }); return; }
     ls.forEach((l, i) => { if (i === 0) { l.position.set(p.x + 0.7, top, p.z + 0.5); l.intensity = 5; } else if (i === 1 && h.id === 'L') { l.position.set(DESK.x, top + 0.6, DESK.z + 0.6); l.intensity = 7; } else { l.intensity = 0; return; } l.color.setHex(0xffe2bd); });
   }
   /** what is drawn from where the camera is; before the draw. `after` puts the street back */
   before() {
-    const b = this.built, h = this.house, cam = this.c.camera, c = cam.position; this.blind = false; if (!b) { this.state = 'street'; return; }
+    const b = this.built, h = this.house, cam = this.c.camera, c = cam.position; this.blind = false; this.hidden.length = 0; if (!b) { this.state = 'street'; return; }
     aim(cam); const id = h.id, n = h.cur, y = n?.y ?? levelY('L'), L = h.lift, deepA = !!n && inStair(STAIR_A, c.x, c.z) && stairIn(STAIR_A, c.z) > 0.1, deepB = !!n && id !== 'L' && inStair(STAIR_B, c.x, c.z) && stairIn(STAIR_B, c.z) > 0.1, incab = !!n && inCab(c.x, c.z, 0.05), moving = L.mode === 'moving';
     const away = Math.hypot(Math.max(-34 - c.x, 0, c.x + 6), c.z + 91), shut = n ? 0 : smooth(FADE[0], FADE[1], away), cabHere = !!n && L.at === id && !moving, opened = cabHere ? L.open : 0;
-    this.state = !n ? 'street' : incab ? 'lift' : deepA || deepB ? 'stairs' : id === 'L' ? 'lobby' : id === 'R' ? 'roof' : 'floor';
+    // the deck: out on it, through the lift's open doors, or up the last flight through a glass door
+    const last = (id === 'R' || (id === '5' && c.y > ROOF_Y - 0.4)) && (deepA || deepB), deck = this.c.roof.show(incab ? id === 'R' && opened > 0 && !moving : last ? seesDeck(c, deepA ? STAIR_A : STAIR_B) : id === 'R'), onR = deck && id === 'R' && !incab && !deepA && !deepB;
+    if (deck) this.c.roof.update(performance.now() / 1000);
+    this.state = !n ? 'street' : deck ? 'roof' : incab ? 'lift' : deepA || deepB ? 'stairs' : id === 'L' ? 'lobby' : id === 'R' ? 'roof' : 'floor';
     // the room you are in, unless a shut door is between you and it
     const room = !!n && (incab ? opened > 0 : deepA ? h.doorA > 0 : deepB ? h.doorB > 0 : true), onL = n ? id === 'L' && room : shut < 1 && c.z > -91, onF = room && id !== 'L' && id !== 'R', u = LEVEL;
     b.lobby.visible = onL; b.front.visible = n ? onL : true; b.frontPanes.visible = b.front.visible; for (const d of b.doors) { d.leaf.visible = d.pane.visible = b.front.visible; const x = LOBBY.door0 / 2 + LOBBY.door1 / 2 + d.hand * smooth(0, 1, h.front) * 1.5, z = -91 - 0.075; d.leaf.position.set(x, levelY('L'), z); d.pane.position.set(x, levelY('L'), z); }
     b.frontGlass.uniforms.uShut.value = shut; b.hall.visible = b.hallPane.visible = onF; b.stuff.forEach((m, i) => { m.visible = onF && id === String(i + 2); });
     // the lift: the cab while its doors are open or you are in it, the landing's leaves on your storey
     b.cab.visible = !!n && (incab || opened > 0); b.shaft.visible = incab && moving; const s = smooth(0, 1, L.open), mx = (LIFT.dx0 + LIFT.dx1) / 2; b.cab.position.y = L.y; this.dress(b.cab.material, L.shows); b.shaft.position.y = 0;
-    b.cabLeaves.forEach((m, i) => { m.visible = b.cab.visible; m.position.set(mx + (i ? 1 : -1) * s * 0.57, L.y, LIFT.z0 + 0.03); }); b.landLeaves.forEach((m, i) => { m.visible = !!n && (onL || onF || (incab && !moving)); m.position.set(mx + (i ? 1 : -1) * smooth(0, 1, opened) * 0.57, y, LIFT.door + 0.07); if (n) this.dress(m.material, id); });
+    b.cabLeaves.forEach((m, i) => { m.visible = b.cab.visible; m.position.set(mx + (i ? 1 : -1) * s * 0.57, L.y, LIFT.z0 + 0.03); }); b.landLeaves.forEach((m, i) => { m.visible = !!n && (onL || onF || onR || (incab && !moving)); m.position.set(mx + (i ? 1 : -1) * smooth(0, 1, opened) * 0.57, y, LIFT.door + 0.07); if (n) this.dress(m.material, id); });
     // the stairs: three storeys of the one you are in or can see into
     const at = STOREYS.indexOf(id); for (const f of b.flights) {
-      const A = f.s === STAIR_A, deep = A ? deepA : deepB, open = A ? h.doorA : h.doorB, k = at + f.k, ok = !!n && k >= 0 && k < 6 && (A || k >= 1), show = ok && (deep || open > 0) && (f.k < 1 || k < 6);
+      const A = f.s === STAIR_A, deep = A ? deepA : deepB, open = A ? h.doorA : h.doorB, k = at + f.k, ok = !!n && k >= 0 && k < 5 && (A || k >= 1), show = ok && (deep || open > 0) && (f.k < 1 || k < 6);
       f.mesh.visible = show; f.leaf.visible = ok && (f.k === 0 ? (A ? onL || onF || deep : (onF && c.z < -100) || deep) : deep); if (f.pane) f.pane.visible = show; if (!ok) continue;
       const fy = levelY(STOREYS[k]); if (A) { const g = k === 0 ? b.stairs.tall : b.stairs.a; if (f.mesh.geometry !== g) f.mesh.geometry = g; } f.mesh.position.y = fy; this.dress(f.mesh.material, STOREYS[k]); if (f.pane) { const up = k === 0 ? levelY('2') - levelY('L') : 3.2; f.pane.position.y = fy + up / 2 + LANDING_WINDOW.sill; f.pane.scale.y = up / 2 + LANDING_WINDOW.over - LANDING_WINDOW.sill; }
       const d = f.k === 0 ? smooth(0, 1, open) * 1.36 : 0; f.leaf.rotation.y = A ? 0 : Math.PI; f.leaf.position.set(f.s.mid + d * f.s.dir, fy, f.s.door); this.dress(f.leaf.material, STOREYS[k]);
     }
-    const roof = h.levels.has('R'), inA = deepA || h.doorA > 0, inB = deepB || h.doorB > 0; for (const [m, on, yy] of [[b.closeL, inA && at <= 1, levelY('L')], [b.close2, inB && at <= 2, levelY('2')], [b.close5A, inA && at >= 4 && !roof, levelY('5')], [b.close5B, inB && at >= 4 && !roof, levelY('5')]] as [RoomMesh, boolean, number][]) { m.visible = !!n && on; m.position.y = yy; }
+    const inA = deepA || h.doorA > 0, inB = deepB || h.doorB > 0; for (const [m, on, yy] of [[b.closeL, inA && at <= 1, levelY('L')], [b.close2, inB && at <= 2, levelY('2')]] as [RoomMesh, boolean, number][]) { m.visible = !!n && on; m.position.y = yy; }
     this.openBay(inA);
+    // the tops of the stairs, over five and on the roof, where you see in through the glass as you come near
+    for (const e of b.heads) { const A = e.s === STAIR_A, deep = A ? deepA : deepB, open = A ? h.doorA : h.doorB, d = Math.hypot(c.x - e.s.mid, c.z - e.s.door), veil = onR ? smooth(3.4, 5, d) : 0, show = !!n && (id === 'R' ? (deep || (onR && veil < 1)) : id === '5' && (deep || open > 0)); e.mesh.visible = show; e.leaf.visible = e.pane.visible = id === 'R' ? deep || onR : show && deep; if (!show && !e.leaf.visible) continue;
+      const x = e.s.mid + (id === 'R' ? smooth(0, 1, open) * 1.36 * e.s.dir : 0); e.mesh.position.y = ROOF_Y; for (const m of [e.leaf, e.pane]) { m.position.set(x, ROOF_Y, e.s.door); m.rotation.y = A ? 0 : Math.PI; } e.mat.uniforms.uShut.value = veil; }
+    // your own building, from its roof: only from out past its rail
+    const over = deck && c.x > DECK.x0 && c.x < DECK.x1 && c.z > DECK.z0 && c.z < DECK.z1; if (deck) { this.crown(!over); if (over) for (const m of this.shellMeshes) if (m.visible) { m.visible = false; this.hidden.push(m); } }
     // which windows are in view, and so whether the street is
-    let out = !n || cam.position.z > -91; if (n && !out) { if (onL && !incab && !deepA) out = seesFront(c, y); if (onF && !incab && !deepA && !deepB) out = out || seesEnd(c, y); if (deepA) { const [up, dn] = h.flights(STAIR_A); out = (up > 0 && seesLanding(c, y + up / 2, y + up)) || (dn > 0 && seesLanding(c, y - dn / 2, y)); } }
+    let out = !n || cam.position.z > -91 || deck; if (n && id !== 'street' && !out) { if (onL && !incab && !deepA) out = seesFront(c, y); if (onF && !incab && !deepA && !deepB) out = out || seesEnd(c, y); if (deepA) { const [up, dn] = h.flights(STAIR_A); out = (up > 0 && seesLanding(c, y + up / 2, y + up)) || (dn > 0 && seesLanding(c, y - dn / 2, y)); } }
     this.blind = !out; const cat = b.cat, person = this.c.avatar(); cat.mesh.visible = cat.spot.level === 'L' ? onL : onF && cat.spot.level === id; b.host.group.visible = onL && (!!n || away < 24);
-    b.shade.visible = !!n && c.z < -91; b.shade.position.y = y + (id === 'L' ? 4.7 : 2.95);
-    { let k = 0; const put = (x: number, yy: number, z: number, w: number, d: number, r = 0) => b.under.setMatrixAt(k++, this.m4.makeRotationY(r).scale(this.v.set(w, 1, d)).setPosition(x, yy + 0.012, z)); if (n && person?.group.visible && this.c.player.view === 'third' && !this.c.player.seat) put(this.c.player.x, this.c.player.y, this.c.player.z, 0.8, 0.7); if (b.host.group.visible) put(DESK.x + 0.1, levelY('L'), DESK.staffZ, 0.9, 0.7); if (cat.mesh.visible) put(cat.mesh.position.x, cat.mesh.position.y - 0.008, cat.mesh.position.z, 0.5, 0.72, cat.spot.turn); b.under.count = k; b.under.visible = k > 0; if (k) b.under.instanceMatrix.needsUpdate = true; }
+    b.shade.visible = !!n && id !== 'R' && c.z < -91; b.shade.position.y = y + (id === 'L' ? 4.7 : 2.95);
+    { let k = 0; const put = (x: number, yy: number, z: number, w: number, d: number, r = 0) => b.under.setMatrixAt(k++, this.m4.makeRotationY(r).scale(this.v.set(w, 1, d)).setPosition(x, yy + 0.012, z)); if (n && person?.group.visible && this.c.player.view === 'third' && !this.c.player.seat && (id !== 'R' || wade(this.c.player.x, this.c.player.z) === 0)) put(this.c.player.x, this.c.player.y, this.c.player.z, 0.8, 0.7); if (b.host.group.visible) put(DESK.x + 0.1, levelY('L'), DESK.staffZ, 0.9, 0.7); if (cat.mesh.visible) put(cat.mesh.position.x, cat.mesh.position.y - 0.008, cat.mesh.position.z, 0.5, 0.72, cat.spot.turn); b.under.count = k; b.under.visible = k > 0; if (k) b.under.instanceMatrix.needsUpdate = true; }
     this.shades();
     // the light: the lamps are always on; the daylight is the hour's; both read the same whatever the page's exposure
     const day = this.c.daylight(); u.uGain.value = 0.98 / this.c.renderer.toneMappingExposure; u.uLamp.value.setRGB(0.98, 0.86, 0.69).multiplyScalar(1 - 0.14 * day); u.uDay.value.setRGB(0.95, 0.98, 1).multiplyScalar(day * 0.9); u.uSky.value.setRGB(0.02 + 0.5 * day, 0.03 + 0.68 * day, 0.06 + 0.86 * day); u.uGloss.value = 1;
-    if (this.c.hemi) { this.hemi = this.c.hemi.intensity; if (n) this.c.hemi.intensity = Math.max(this.hemi, this.c.quality() === 'low' ? (this.blind ? 1.15 : 0.62) : this.blind ? 0.95 : 0.5); }
+    if (this.c.hemi) { this.hemi = this.c.hemi.intensity; if (n && !deck) this.c.hemi.intensity = Math.max(this.hemi, this.c.quality() === 'low' ? (this.blind ? 1.15 : 0.62) : this.blind ? 0.95 : 0.5); }
     // nothing of the street in view: none of it is drawn, sky and shadows included
-    this.hidden.length = 0; if (this.blind) for (const o of this.c.scene.children) if (o.visible && o !== this.root && o !== person?.group && o !== cam && !(o as THREE.Light).isLight && o.name !== 'path-dots') { o.visible = false; this.hidden.push(o); } if (this.path) this.path.visible = !this.blind;
+    if (this.blind) for (const o of this.c.scene.children) if (o.visible && o !== this.root && o !== person?.group && o !== cam && !(o as THREE.Light).isLight && o.name !== 'path-dots') { o.visible = false; this.hidden.push(o); } if (this.path) this.path.visible = !this.blind;
     if (n && !this.blind) this.thin(); else if (this.far) this.far.visible = false;
   }
-  after() { for (const o of this.hidden) o.visible = true; if (this.lots) for (const l of this.lots) l.m.geometry = l.own; this.hidden.length = 0; if (this.built && this.c.hemi) this.c.hemi.intensity = this.hemi; }
+  after() { if (this.crownFlat && this.state !== 'roof') this.crown(false); for (const o of this.hidden) o.visible = true; if (this.lots) for (const l of this.lots) l.m.geometry = l.own; this.hidden.length = 0; if (this.built && this.c.hemi) this.c.hemi.intensity = this.hemi; }
   /** a street seen through a window: your car, over a hundred metres off behind the Shed (some forty pixels of it), is a
    *  small stand-in in its own paint, and from the landings what is a few pixels in the yard is left out. Ultra, and
    *  the roof on High, draw it all. after() puts everything back */
@@ -316,13 +359,16 @@ export class Schefller {
   /** the sun's shadows from indoors: only you and Odette could be in them, so the map is drawn again when you change
    *  storey or walk on a few metres, not every frame. Outside again, it is the page's own */
   private shades() {
-    const s = this.c.sun.shadow, p = this.c.player, at = this.shadeAt; if (!this.house.cur) { if (at) { this.shadeAt = null; s.autoUpdate = true; } return; }
+    const s = this.c.sun.shadow, p = this.c.player, at = this.shadeAt; if (!this.house.cur || this.state === 'roof') { if (at) { this.shadeAt = null; s.autoUpdate = true; } return; }
     s.autoUpdate = false; if (!at || at.y !== this.house.cur.y || Math.hypot(at.x - p.x, at.z - p.z) > 7) { s.needsUpdate = true; this.shadeAt = { x: p.x, z: p.z, y: this.house.cur.y }; }
   }
+  /** (the tests) the same street with the inside never built, to compare */
+  never = false;
   private shadeAt: { x: number; y: number; z: number } | null = null;
   stats() {
-    const b = this.built, h = this.house; return { built: !!b, building: !!this.work, buildMs: Math.round(this.buildMs), slices: this.slices, longest: +this.longest.toFixed(1), id: h.id, state: this.state, blind: this.blind, budget: this.budget(), front: +h.front.toFixed(2), lift: { at: h.lift.at, to: h.lift.to, mode: h.lift.mode, open: +h.lift.open.toFixed(2), y: +h.lift.y.toFixed(3) }, doors: [+h.doorA.toFixed(2), +h.doorB.toFixed(2)], errand: h.errand, cat: b && { ...b.cat.spot, i: b.cat.spotI, pets: b.cat.pets, joy: +b.cat.joy.toFixed(2) }, tris: b?.tris ?? null, sounds: this.sound.played, levels: [...h.levels.keys()] };
+    const b = this.built, h = this.house; return { built: !!b, building: !!this.work, buildMs: Math.round(this.buildMs), slices: this.slices, longest: +this.longest.toFixed(1), id: h.id, state: this.state, blind: this.blind, budget: this.budget(), front: +h.front.toFixed(2), lift: { at: h.lift.at, to: h.lift.to, mode: h.lift.mode, open: +h.lift.open.toFixed(2), y: +h.lift.y.toFixed(3) }, doors: [+h.doorA.toFixed(2), +h.doorB.toFixed(2)], errand: h.errand, cat: b && { ...b.cat.spot, i: b.cat.spotI, pets: b.cat.pets, joy: +b.cat.joy.toFixed(2) }, tris: b?.tris ?? null, sounds: this.sound.played, levels: [...h.levels.keys()], clock: this.clock, why: h.why, locked: h.locked, barred: this.barred, y: +this.c.player.y.toFixed(3), roof: { ...this.c.roof.stats(), drawn: this.c.roof.group.visible, ms: Math.round(this.roofMs), longest: +this.roofLongest.toFixed(1), order: this.c.roof.bar?.order ? { stage: this.c.roof.bar.order.stage, item: this.c.roof.bar.order.item } : null, served: this.c.roof.bar?.served ?? 0 } };
   }
   /** (the tests) put the cat at a spot; stand on a storey */
-  test = { scene: () => this.c.scene, cat: (i: number) => { this.moveCat(i); return SPOTS[i]; }, put: (id: LevelId, x?: number, z?: number) => { this.buildNow(); if (id === 'street') this.house.toStreet(); else this.house.put(id, x, z); return this.stats(); } };
+  test = { bar: () => { const b = this.c.roof.counter; return { x: b.setX - 0.95, z: (b.z0 + b.z1) / 2 }; }, seat: (at: string) => { const q = this.c.roof.seats.find((s) => s.at === at)!; return { x: q.ax, z: q.az }; },
+    never: (on: boolean) => { this.never = on; }, scene: () => this.c.scene, cat: (i: number) => { this.moveCat(i); return SPOTS[i]; }, put: (id: LevelId, x?: number, z?: number) => { this.buildNow(); if (id === 'R' || id === '5') this.roofNow(); if (id === 'street') this.house.toStreet(); else this.house.put(id, x, z); return this.stats(); } };
 }

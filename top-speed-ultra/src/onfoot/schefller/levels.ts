@@ -5,9 +5,9 @@
 // and colliders), so walking in from the pavement, riding the lift and climbing the stairs are all the same act: the
 // player keeps their x and z, and `Player.level()` is handed the next level's grid and walls. Nobody is ever moved.
 //
-// THE ROOFTOP: write one Level with id 'R' (y ROOF_Y) and call `building.addLevel(level)` (schefller/index.ts). That
-// is what gives the lift its R button and opens the last flight of both stairs; until it is called neither exists,
-// so nothing is on offer before it is there. `open()` answers why a visitor may not go up yet (the key), or null.
+// THE ROOFTOP (roof/index.ts) is one Level with id 'R' (y ROOF_Y) handed to `addLevel`: that gives the lift its R and
+// both stairs their last flight. `open()` answers why a visitor may not go out on it yet (the key), or null: without
+// it the lift won't go there, and the stairs end at a glass door that stays shut.
 //
 // No Three.js and no page objects in this file: it runs in Node (tests/schefller.mjs, its `plan` group).
 import { ColliderSet, type Collider } from '../lot57/collide';
@@ -37,12 +37,14 @@ export interface Level {
   /** the walls (what you slide along, what stops the third-person camera) */
   readonly set: ColliderSet;
   /** the walkable cells, their heights and the paths for tap to go */
-  readonly grid: WalkGrid;
+  readonly grid: LevelGrid;
   readonly camera: {
     /** the most the camera may rise above your feet: a ceiling. Infinity under the sky */
     head: number;
     /** indoors you walk or go briskly; outdoors you may jog */
     indoors: boolean;
+    /** the lowest it may go, whatever is under your feet (the water's surface) */
+    low?: number;
   };
   /** the page's simulated crowd from here: as on the street, only what is drawn far off, or not drawn at all */
   readonly crowd: 'full' | 'far' | 'none';
@@ -51,6 +53,8 @@ export interface Level {
   readonly draw: DrawState;
   /** may you go here now? null: yes. Otherwise the plain reason, shown on the lift panel and at the stair door */
   open(): string | null;
+  /** it stands: a lift going there keeps its doors shut until it does (absent: always) */
+  ready?(): boolean;
   /** you have arrived (you already stand on it) or left; `from` and `to` are the neighbours. No fetching, no waiting:
    *  what a level needs is built in slices before its door can open (`prepare`) */
   enter(from: LevelId): void;

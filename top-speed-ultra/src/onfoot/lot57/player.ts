@@ -129,7 +129,7 @@ export class Player {
   get indoors() { return inShed(this.x, this.z); }
   /** (2026-12-22, The Schefller's storeys, schefller/levels.ts) another level's walls and cells under the same feet, or
    *  null: the page's own again. `room`: its ceiling over your feet for the camera, and whether you go briskly at most */
-  room: { head: number; indoors: boolean } | null = null;
+  room: { head: number; indoors: boolean; low?: number } | null = null;
   private street: [ColliderSet, WalkGrid] | null = null;
   level(set: ColliderSet | null, grid: WalkGrid | null, room: Player['room']) {
     this.street ??= [this.set, this.grid];
@@ -371,7 +371,7 @@ export class Player {
     // pull in so it never goes through a wall (a ray against the tall colliders)
     const t = this.set.ray(hx, hz, hx + ox, hz + oz, isTall);
     const len = Math.hypot(ox, oz), keep = t < 1 ? Math.max(0.25, (t * len - 0.25) / len) : 1;
-    const px = hx + ox * keep, py = Math.min(this.room ? this.y + this.room.head - 0.22 : Infinity, Math.max(this.room ? this.y + 0.35 : 0.35, hy + oy * (0.4 + 0.6 * keep))), pz = hz + oz * keep;
+    const px = hx + ox * keep, py = Math.min(this.room ? this.y + this.room.head - 0.22 : Infinity, Math.max(this.room ? Math.max(this.y + 0.35, this.room.low ?? -Infinity) : 0.35, hy + oy * (0.4 + 0.6 * keep))), pz = hz + oz * keep;
     cam.position.set(px, py, pz);
     // look past your driver at the world (they sit a little left of centre and low in the frame)
     cam.lookAt(hx + fx * 4 * cp, hy - 0.35 + sp * 4, hz + fz * 4 * cp);

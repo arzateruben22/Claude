@@ -1,9 +1,15 @@
 // The Schefller, inside (phase 2): the lobby, the lift, two stairs, floors 2 to 5 and the cat.
 //   node tests/schefller.mjs --only=plan            Node only: walks every storey, the baked light, the sizes (seconds)
+//                                                   (and the roof: the lift within 9 s, both stairs, the glass doors with
+//                                                   and without the Rooftop Key, the water, back to the car)
 //   node tests/schefller.mjs --only=rooms           the walking page: every place's budget and what comes back on
 //                                                   leaving [--quality=low|hd|ultra --size=390x844 --clock=Sun:12.5 --shots]
 //   node tests/schefller.mjs --only=walk            the walking page, live: street, lobby, lift to 3, stairs to 4, back
 //                                                   to the car, every browser tick watched [--quality= --size=]
+//   node tests/schefller.mjs --only=deck            the roof's places alone, as `rooms`
+//   node tests/schefller.mjs --only=roof            the walking page, live: with the key street, lobby, lift to the roof,
+//                                                   the pool, a drink at the bar, a seat, the Car button back to the
+//                                                   street; without it the lift says why and the glass door stays shut
 //   node tests/schefller.mjs --only=drive           the same from the driver's seat and back to it (the game's build)
 // ONFOOT_HTML / GAME_HTML name the builds (default dist/onfoot/index.html, dist/top-speed-ultra.html); frames go to
 // SCHEFLLER_OUT (default tests/out/schefller/). The frame rules are tests/anaheim-park.mjs's: no blackout, fade, held
@@ -16,7 +22,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
-const only = arg('only', 'plan,rooms,walk,drive').split(','), quality = arg('quality', 'low'), [W, H] = arg('size', '390x844').split('x').map(Number), [day, hour] = arg('clock', 'Sun:12.5').split(':');
+const only = arg('only', 'plan,rooms,walk,roof,drive').split(','), quality = arg('quality', 'low'), [W, H] = arg('size', '390x844').split('x').map(Number), [day, hour] = arg('clock', 'Sun:12.5').split(':');
 const PAGE = pathToFileURL(path.resolve(process.env.ONFOOT_HTML ?? path.join(ROOT, 'dist/onfoot/index.html'))).href, GAME = pathToFileURL(path.resolve(process.env.GAME_HTML ?? path.join(ROOT, 'dist/top-speed-ultra.html'))).href;
 const OUT = path.resolve(process.env.SCHEFLLER_OUT ?? path.join(ROOT, 'tests/out/schefller')); mkdirSync(OUT, { recursive: true });
 let failed = 0;
@@ -25,17 +31,19 @@ const GX = -5100, GZ = -8350;                                            // the 
 
 // ------------------------------------------------------------------------------------------------------- plan
 if (only.includes('plan')) {
-  const ctx = new Proxy({}, { get: (_t, k) => (k === 'measureText' ? () => ({ width: 10 }) : () => undefined), set: () => true });
-  globalThis.document ??= { createElement: () => ({ width: 1, height: 1, getContext: () => ctx }) };
+  const ctx = new Proxy({}, { get: (_t, k) => (k === 'measureText' ? () => ({ width: 10 }) : k === 'createImageData' || k === 'getImageData' ? (w, h) => ({ data: new Uint8ClampedArray((w || 1) * (h || 1) * 4), width: w, height: h }) : /Gradient|Pattern/.test(String(k)) ? () => ({ addColorStop() {} }) : () => undefined), set: () => true });
+  globalThis.HTMLCanvasElement ??= class { width = 1; height = 1; getContext() { return ctx; } };
+  globalThis.document ??= { createElement: () => new globalThis.HTMLCanvasElement() };
   const entry = `export { House, openStreet } from './src/onfoot/schefller/walk'; export { Player } from './src/onfoot/lot57/player'; export { ColliderSet, poly } from './src/onfoot/lot57/collide';
     export { WalkGrid } from './src/onfoot/lot57/walkgrid'; export { schefllerRing } from './src/onfoot/schefller/plan'; export { hall, neighbours, BENCH, DOORS } from './src/onfoot/schefller/floor';
-    export { lobby, LOBBY_SEATS } from './src/onfoot/schefller/lobby'; export { cab, stairModule } from './src/onfoot/schefller/core'; export * as lv from './src/onfoot/schefller/levels'; export { SPOTS } from './src/onfoot/schefller/cat';`;
-  const b = await build({ stdin: { contents: entry, resolveDir: ROOT, loader: 'ts' }, bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'error', define: { 'import.meta.env': '{}' } });
+    export { lobby, LOBBY_SEATS } from './src/onfoot/schefller/lobby'; export { cab, stairModule } from './src/onfoot/schefller/core'; export * as lv from './src/onfoot/schefller/levels'; export { SPOTS } from './src/onfoot/schefller/cat';
+    export { makeRoof } from './src/onfoot/schefller/roof'; export * as deck from './src/onfoot/schefller/roof/plan'; export { stairHead } from './src/onfoot/schefller/roof/head'; export * as THREE from 'three';`;
+  const b = await build({ stdin: { contents: entry, resolveDir: ROOT, loader: 'ts' }, bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'error', loader: { '.webp': 'dataurl', '.glb': 'dataurl', '.png': 'dataurl', '.jpg': 'dataurl' }, define: { 'import.meta.env': '{}' } });
   const M = await import('data:text/javascript;base64,' + Buffer.from(b.outputFiles[0].contents).toString('base64')), still = { x: 0, y: 0, run: false };
   const street = () => {
     const set = new M.ColliderSet(); set.add(M.poly(M.schefllerRing(), 'building', true)); const grid = new M.WalkGrid(-392, -104, 304, 192); grid.rect(grid.region, -60, -88, 30, -85); grid.rect(grid.raised, -60, -88, 30, -85);
     const door = M.openStreet(set, grid); set.rebuild(); grid.computeFree(set); const p = new M.Player(set, grid, () => false), h = new M.House(p); p.place(-35, -86.5);
-    const s = { p, h, t: 0, dy: 0, log: [], open() { h.ready = true; door.on = false; set.rebuild(); grid.computeFree(set, true); }, step(k = still) { const y = p.y; p.step(k); h.step(Math.hypot(k.x, k.y) > 0.15); s.t += 1 / 60; s.dy = Math.max(s.dy, Math.abs(p.y - y)); }, until(f, max = 60) { const a = s.t; while (!f() && s.t - a < max) s.step(); assert(f(), `still waiting after ${max} s on ${h.id} at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}, ${p.y.toFixed(1)}`); return s.t - a; } };
+    const s = { p, h, bar(on) { h.barred = door.on = on; set.rebuild(); grid.computeFree(set, true); }, t: 0, dy: 0, log: [], open() { h.ready = true; door.on = false; set.rebuild(); grid.computeFree(set, true); }, step(k = still) { const y = p.y; p.step(k); h.step(Math.hypot(k.x, k.y) > 0.15); s.t += 1 / 60; s.dy = Math.max(s.dy, Math.abs(p.y - y)); }, until(f, max = 60) { const a = s.t; while (!f() && s.t - a < max) s.step(); assert(f(), `still waiting after ${max} s on ${h.id} at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}, ${p.y.toFixed(1)}`); return s.t - a; } };
     h.onLevel = (to) => s.log.push(to); return s;
   };
   await check('plan: the front doors stay shut until there is a room behind them', () => { const s = street(); assert.equal(s.p.goTo(-20, -92.6)?.at(-1)?.[1] < -91.5, false); s.open(); assert(s.p.goTo(-20, -92.6)); s.until(() => s.h.id === 'L'); });
@@ -47,6 +55,48 @@ if (only.includes('plan')) {
     return `ride ${ride.toFixed(1)} s, a flight ${climb.toFixed(1)} s, most in one tick ${(s.dy * 100).toFixed(1)} cm, ${s.log.join(' ')}`;
   });
   await check('plan: the top of both stairs is closed until there is a roof, and the lift has no R', () => { const s = street(); s.open(); s.h.put('5', -0.4, -98.9); assert.equal(s.h.climb(1), null); assert.equal(s.h.press('R'), false); assert.equal(s.h.levels.has('R'), false); });
+  // ---- the roof: the real Level, its key a switch in our hand, and nothing drawn
+  const withRoof = (key = true, built = true) => {
+    const s = street(), k = { key, built }, mats = new Proxy({}, { get: (t, n) => (t[n] ??= new M.THREE.MeshStandardMaterial()) });
+    const R = M.makeRoof({ scene: new M.THREE.Scene(), mats, quality: () => 'low', sun: new M.THREE.DirectionalLight(), hemi: null, clock: () => ({ day: 6, hour: 13 }), key: () => (k.key ? null : 'You need the Rooftop Key') });
+    R.level.ready = () => k.built; s.open(); s.h.addLevel(R.level); s.shut = []; s.h.onShut = (w) => s.shut.push(w); return Object.assign(s, { k, R });
+  };
+  const walk = (s, x, z) => { assert(s.p.goTo(x, z), `no way to ${x}, ${z} from ${s.p.x.toFixed(1)}, ${s.p.z.toFixed(1)} on ${s.h.id}`); s.until(() => !s.p.path); assert(Math.hypot(s.p.x - x, s.p.z - z) < 0.6, `stopped at ${s.p.x.toFixed(1)}, ${s.p.z.toFixed(1)} on the way to ${x}, ${z}: ${s.p.lastGaveUp?.by}`); };
+  await check('roof: with the key, lobby to roof by lift within 9 s, out on the deck, never moved, never a jump', () => {
+    const s = withRoof(), { p, h } = s; h.put('L', -4.6, -99.1); s.until(() => h.lift.open === 1); walk(s, -4.6, -96.7); s.dy = 0; assert(h.press('R')); const ride = s.until(() => h.id === 'R' && h.lift.open === 1, 12); assert(ride <= 9, `${ride.toFixed(1)} s`); assert(Math.abs(p.y - 17.6) < 1e-6, `on ${p.y}`);
+    walk(s, -4.6, -101); assert.equal(p.room.head, Infinity); assert(s.dy < 0.075, `a step of ${s.dy.toFixed(3)} m`); assert.equal(p.rescues, 0); return `${ride.toFixed(1)} s from the button to open doors`;
+  });
+  await check('roof: down the pool steps, along the pool, out by the shelf, up to the Overlook: every height where it should be', () => {
+    const s = withRoof(), { p, h } = s; h.put('R', -4.6, -99.1); s.dy = 0; for (const [x, z, y] of [[-21, -115, 0], [-16, -112, -1.2], [-16, -128, -0.25], [-21, -128, 0], [-1.6, -118, -0.9], [-4, -113.5, 0], [-25, -98.2, 0], [-30, -112, 4.8], [-4.6, -99.1, 0]]) { walk(s, x, z); assert(Math.abs(p.y - 17.6 - y) < 0.12, `${x}, ${z}: ${(p.y - 17.6).toFixed(2)}, not ${y}`); }
+    assert(s.dy < 0.075, `a step of ${s.dy.toFixed(3)} m in one tick`); assert.equal(p.rescues, 0); return `most in one tick ${(s.dy * 100).toFixed(1)} cm`;
+  });
+  await check('roof: with the key, up both stairs from five, out through the glass, and down again', () => {
+    const s = withRoof(), { p, h } = s; for (const [x, z, out] of [[-0.4, -98.7, -98], [-2, -132.7, -133.4]]) { h.put('5', x, z); s.dy = 0; assert(h.climb(1)); s.until(() => !p.path); assert.equal(h.id, 'R'); assert(Math.abs(p.y - 17.6) < 0.02 && (p.z - out) * (out === -98 ? -1 : 1) > 0.4, `at ${p.x}, ${p.z}, ${p.y}`); walk(s, -4, -108); walk(s, x, z); assert(h.climb(-1)); s.until(() => !p.path); assert.equal(h.id, '5'); assert(s.dy < 0.075); } assert.equal(p.rescues, 0); assert.deepEqual(s.shut, []);
+  });
+  await check('roof: without the key the lift stays and says why, both stairs end at a shut glass door, and you can always go back', () => {
+    const s = withRoof(false), { p, h } = s; h.put('5', -4.6, -99.1); s.until(() => h.lift.open === 1); walk(s, -4.6, -96.7); assert.equal(h.press('R'), false); assert.equal(h.why, 'You need the Rooftop Key'); assert.equal(h.lift.to, null);
+    for (const [x, z, sign] of [[-0.4, -98.7, 1], [-2, -132.7, -1]]) { h.put('5', x, z); s.shut.length = 0; assert(h.climb(1)); s.until(() => !p.path); assert.equal(h.id, 'R'); assert(h.locked && h.doorA === 0 && h.doorB === 0); assert.equal(s.shut.length, 1, 'it did not say why');
+      const inside = () => (p.z - (sign > 0 ? -98 : -133.4)) * sign; p.yaw = sign > 0 ? Math.PI : 0; for (let i = 0; i < 240; i++) s.step({ x: Math.sin(i / 9) * 0.4, y: 1, run: true }); assert(inside() > 0.3, `through the glass: ${p.x}, ${p.z}`); assert.equal(h.climb(1), null); assert(h.climb(-1)); s.until(() => !p.path); assert.equal(h.id, '5'); }
+    h.put('5', -0.4, -98.7); h.climb(1); s.until(() => !p.path); let car = false; h.onCar = () => { car = true; }; assert(h.toCar()); s.until(() => car, 120); assert.equal(h.id, 'street'); assert.equal(p.rescues, 0);
+  });
+  await check('roof: the key bought at the glass door opens it within two seconds; gone while you are out there, you can still leave', () => {
+    const s = withRoof(false), { p, h } = s; h.put('5', -0.4, -98.7); h.climb(1); s.until(() => !p.path); s.k.key = true; const t = s.until(() => h.doorA === 1, 3); assert(t <= 2); walk(s, -4, -110); s.k.key = false; for (let i = 0; i < 120; i++) s.step(); let car = false; h.onCar = () => { car = true; }; h.toCar(); s.until(() => car, 120); return `${t.toFixed(1)} s`;
+  });
+  await check('roof: a lift that gets there before the deck is built keeps its doors shut until it is', () => { const s = withRoof(true, false), { h, p } = s; h.put('5', -4.6, -96.7); s.p.x = -4.6; h.press('R'); for (let i = 0; i < 60 * 5; i++) s.step(); assert.equal(h.lift.open, 0); assert(Math.abs(p.y - 17.6) < 1e-6 && h.lift.speed === 0); s.k.built = true; s.until(() => h.lift.open === 1, 2); });
+  await check('roof: back to the car by itself from the pool, the Overlook and every kind of seat', () => {
+    const s = withRoof(), { p, h } = s, kinds = new Map(s.R.seats.map((q) => [q.at, q])); let most = 0;
+    for (const at of [[-16, -112], [-30, -115], ...kinds.values()]) { h.lift.at = 'R'; const seat = Array.isArray(at) ? null : at; h.put('R', seat ? seat.ax : at[0], seat ? seat.az : at[1]); if (seat) { p.sit(seat, true); s.step(); } let car = false; h.onCar = () => { car = true; }; assert(h.toCar()); most = Math.max(most, s.until(() => car, 120)); assert.equal(h.id, 'street'); } return `${kinds.size} kinds of seat, ${most.toFixed(0)} s at most to the pavement`;
+  });
+  await check('roof: 4,000 random walks with the key and 2,000 without never leave the floors or get into a wall', () => {
+    let seed = 7; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647, seen = {};
+    for (const [key, n] of [[true, 4000], [false, 2000]]) { const s = withRoof(key), { p, h } = s; h.put(key ? 'R' : '5', -0.4, -98.7);
+      for (let k = 0; k < n; k++) { p.yaw = R() * 6.283; if (R() < 0.05 && h.stairHere) h.climb(R() < 0.5 ? 1 : -1); const st = p.path ? still : { x: 0, y: 1, run: R() < 0.4 }; for (let i = 0; i < (p.path ? 700 : 20 + R() * 50); i++) s.step(st); seen[h.id] = (seen[h.id] ?? 0) + 1; if (h.inLift && R() < 0.6) h.press(['L', '2', '3', '4', '5', 'R'][Math.floor(R() * 6)]);
+        if (h.id !== 'street') { assert(p.clearance(p.x, p.z) > 0.26, `in a wall on ${h.id} at ${p.x}, ${p.z}`); assert(Math.abs(h.floorAt(p.x, p.z) - p.y) < 0.5, `off the floor on ${h.id} at ${p.x}, ${p.z}: ${p.y} not ${h.floorAt(p.x, p.z)}`); } if (!key) assert(h.id !== 'R' || h.stairHere, `out on the roof without a key at ${p.x}, ${p.z}`); if (k % 400 === 399) h.put(['R', '5', 'L'][k % 3 === 0 && !key ? 1 : key ? Math.floor(R() * 2) : 1], -0.4, -98.7); }
+      assert.equal(p.rescues, 0); } return JSON.stringify(seen);
+  });
+  await check('plan: while a round of Cops & Robbers is on the doors stay shut, and open again after it', () => {
+    const s = street(), { p, h } = s; s.open(); s.bar(true); p.place(-20, -88); p.yaw = Math.PI; for (let i = 0; i < 180; i++) s.step({ x: 0, y: 1, run: true }); assert.equal(h.id, 'street'); assert(h.front === 0 && p.z > -91.2, `the doors opened: ${p.z}`); s.bar(false); for (let i = 0; i < 60; i++) s.step(); assert.equal(h.front, 1);
+  });
   await check('plan: from any door of any hallway you can walk to every door, seat and window', () => {
     const s = street(); s.open(); let n = 0; for (const id of ['2', '5']) { s.h.put(id); for (const d of M.DOORS) { const k = d.face === 'n' ? [d.x, d.z - 0.8] : [d.x + (d.face === 'e' ? 0.8 : -0.8), d.z], q = s.h.cur.grid.path(s.p.x, s.p.z, ...k), e = q?.at(-1); assert(e && Math.hypot(e[0] - k[0], e[1] - k[1]) < 0.6, `door ${d.n} on ${id}`); n++; } }
     for (const [id, seats] of [['L', M.LOBBY_SEATS], ['3', M.BENCH]]) { s.h.put(id); for (const q of seats) { const e = s.h.cur.grid.path(s.p.x, s.p.z, q.ax, q.az)?.at(-1); assert(e && Math.hypot(e[0] - q.ax, e[1] - q.az) < 0.5, `seat ${q.id}`); n++; } } return `${n} places`;
@@ -60,12 +110,13 @@ if (only.includes('plan')) {
   });
   await check('plan: back to the car from the fifth floor by itself', () => { const s = street(); s.open(); s.h.put('5', 10, -99); let car = false; s.h.onCar = () => { car = true; }; assert(s.h.toCar()); const t = s.until(() => car, 120); assert.equal(s.h.id, 'street'); return `${t.toFixed(0)} s to the pavement`; });
   await check('plan: the rooms are small, and no corner is black or burnt out', () => {
-    const rooms = { lobby: M.lobby(), hall: M.hall(), stair: M.stairModule(M.lv.STAIR_A, 3.2, true), cab: M.cab() }; for (const n of [2, 3, 4, 5]) rooms['door steps ' + n] = M.neighbours(n, rooms.hall); const out = [], t0 = performance.now();
+    const rooms = { lobby: M.lobby(), hall: M.hall(), stair: M.stairModule(M.lv.STAIR_A, 3.2, true), cab: M.cab(), 'stair head A': M.stairHead(M.lv.STAIR_A, true), 'stair head B': M.stairHead(M.lv.STAIR_B, false) }; for (const n of [2, 3, 4, 5]) rooms['door steps ' + n] = M.neighbours(n, rooms.hall); const out = [], t0 = performance.now();
     for (const [n, r] of Object.entries(rooms)) { const t = r.triangles, it = r.bake(1e9); while (!it.next().done); const g = r.geometry(), a = g.attributes.aLit, e = g.attributes.aCol; let dark = 0, hot = 0; for (let i = 0; i < a.count; i++) { if (e.getW(i) > 0.5) continue; const v = a.getX(i) ** 2 * 3 + a.getY(i) ** 2 * 3; if (v < 0.1) dark++; if (v > 2.99) hot++; } assert(dark / a.count < 0.05 && hot === 0, `${n}: ${dark} dark, ${hot} burnt of ${a.count}`); let bytes = g.index.array.byteLength; for (const v of Object.values(g.attributes)) bytes += v.array.byteLength; assert(t < 7000 && bytes < 700e3, `${n}: ${t} triangles, ${bytes} bytes`); out.push(`${n} ${t}`); g.dispose(); }
     return `${out.join(', ')} triangles, light baked in ${Math.round(performance.now() - t0)} ms`;
   });
 }
 
+if (only.join() === 'plan') { console.log(failed ? `${failed} FAILED` : 'ALL PASS'); process.exit(failed ? 1 : 0); }
 const { venueBrowser } = only.some((g) => g !== 'plan') ? await import('./venue-browser.mjs') : {};
 const benign = /GPU stall due to ReadPixels|CONTEXT_LOST/;
 async function open(url, init = [], mobile = false) {
@@ -76,18 +127,22 @@ async function open(url, init = [], mobile = false) {
 const shot = (page, name) => page.screenshot({ path: path.join(OUT, `${name}-${quality === 'low' ? 'retro' : quality}-${W}x${H}.jpg`), type: 'jpeg', quality: 86 });
 
 // ------------------------------------------------------------------------------------------------------- rooms
-if (only.includes('rooms')) {
+/** your save, with the Rooftop Key in it (or without) */
+const haveKey = (has = true) => { localStorage.setItem('oc.ultra.sandbox.v1', JSON.stringify({ owned: has === false ? [] : ['rooftop_key'], equipped: {} })); };
+if (only.includes('rooms') || only.includes('deck')) {
   // name: storey, x, z, yaw, pitch, view, the cat's spot, 'ride' to be moving
   const VIEWS = {
     door: ['street', -20, -88.6, 180, 2], enter: ['L', -20, -92.6, 180, 0], lounge: ['L', -26.5, -96, -120, -8], east: ['L', -19, -99.3, 95, -4], out: ['L', -14, -101, 0, 2], concierge: ['L', -20, -98.9, 180, -8, 'first', 0], lift: ['L', -4.6, -96.4, 180, 0, 'first', null, 'ride'],
     red: ['2', -4.6, -98.4, 160, 0], yellow: ['3', -2, -101, 180, -2], blue: ['4', -9, -99, -90, -3], teal: ['5', 4, -99, 90, -2, 'first', 12], window: ['5', 13, -99, 75, 0], stairs: ['3', -0.4, -97.2, -20, 8], landing: ['3', -1.6, -93.9, 0, -6], landingL: ['L', -1.6, -93.9, 0, -4], stairB: ['3', -2, -134.2, 190, 6], third: ['3', -8, -99, 80, -6, 'third'], cat: ['3', -5.6, -98.6, 215, -30, 'first', 7],
+  }, DECK = {
+    liftdoor: ['R', -4.6, -96.9, 180, -2], stepout: ['R', -4.6, -99.6, 180, -4], pool: ['R', -24, -108, 170, -10], ballpark: ['R', 3.6, -119, 149, -2], wading: ['R', -16.5, -112, 200, 0], bar: ['R', -4.4, -130, 60, -4], overlook: ['R', -26.5, -100.2, 143, -18], corehead: ['R', -2, -106, 0, 0], stairA: ['R', -0.5, -97.1, 180, -2], headA: ['R', -0.4, -97.3, 0, -8], stairAout: ['R', -0.6, -100.6, 0, -2], stairBout: ['R', -2, -131.2, 180, -2], tops: ['5', -1.6, -94.2, 180, 22], third: ['R', -20, -116, 150, -8, 'third'], thirdpool: ['R', -16.5, -118, 20, -4, 'third'],
   };
-  const { gpuMemInit } = await import('./gpu-mem.mjs'), { browser, page, errors } = await open(`${PAGE}?hint=0&quality=${quality}`, [[gpuMemInit]]);
+  const { gpuMemInit } = await import('./gpu-mem.mjs'), { browser, page, errors } = await open(`${PAGE}?hint=0&quality=${quality}`, [[gpuMemInit], [haveKey]]);
   try {
     await page.waitForFunction(() => window.__onfoot?.ready || window.__onfootError, null, { polling: 300 }); assert.equal(await page.evaluate(() => window.__onfootError ?? null), null);
     await page.evaluate(([d, h]) => { const f = window.__onfoot; f.freeze(true); f.setClock(d, h); }, [day, +hour]);
     const seen = [];
-    for (const [name, v] of Object.entries(VIEWS)) await check(`rooms ${quality} ${W}x${H}: ${name} is inside its budget`, async () => {
+    for (const [name, v] of Object.entries(only.includes('deck') ? DECK : { ...VIEWS, ...DECK })) await check(`rooms ${quality} ${W}x${H}: ${name} is inside its budget`, async () => {
       const r = await page.evaluate(([l, x, z, yaw, pitch, view, cat, pre]) => {
         const f = window.__onfoot, T = f.schefllerTest; if (l === 'street') { T.put('L'); f.go(x - 5100, z - 8350); } else T.put(l, x, z); if (cat != null) T.cat(cat); f.view(view ?? 'first'); f.look(yaw, pitch); f.stepFrames(90, 1 / 30, null, 99);
         if (pre === 'ride') { f.schefllerPress('5'); f.stepFrames(62, 1 / 30, null, 99); } f.look(yaw, pitch); f.stepFrames(1, 1 / 30, null, 99); const d = f.render(); return { ...d, ...f.schefller() };
@@ -101,7 +156,7 @@ if (only.includes('rooms')) {
       // Two visits, so anything kept from each one shows.
       const away = () => page.evaluate(() => { const f = window.__onfoot; f.view('first'); f.go(-5100, -8360); f.look(180, 2); f.stepFrames(14, 1 / 30, null, 99); const s = window.__gpuMem.snap(10), k = f.stats(); return { mb: s.total, of: [s.tex, s.rb, s.buf, s.fb, s.nTex, s.nBuf], geo: k.geometries, tex: k.textures, built: f.schefller().built }; });
       await page.evaluate(() => { const f = window.__onfoot; f.setClock('Sun', 4); f.view('third'); f.stepFrames(4, 1 / 30, null, 99); f.view('first'); for (const [x, z] of [[-5172, -8436], [-5085, -8395], [-5100, -8360]]) { f.go(x, z); for (let a = 0; a < 360; a += 45) { f.look(a, 0); f.stepFrames(3, 1 / 30, null, 99); } } });
-      const look = async () => { for (const v of Object.values(VIEWS)) await page.evaluate(([l, x, z, yaw, pitch, view, cat]) => { const f = window.__onfoot, T = f.schefllerTest; if (l === 'street') { T.put('L'); f.go(x - 5100, z - 8350); } else T.put(l, x, z); if (cat != null) T.cat(cat); f.view(view ?? 'first'); f.look(yaw, pitch); f.stepFrames(6, 1 / 30, null, 99); }, v); return page.evaluate(() => window.__gpuMem.snap().total); };
+      const look = async () => { for (const v of Object.values(only.includes('deck') ? DECK : { ...VIEWS, ...DECK })) await page.evaluate(([l, x, z, yaw, pitch, view, cat]) => { const f = window.__onfoot, T = f.schefllerTest; if (l === 'street') { T.put('L'); f.go(x - 5100, z - 8350); } else T.put(l, x, z); if (cat != null) T.cat(cat); f.view(view ?? 'first'); f.look(yaw, pitch); f.stepFrames(6, 1 / 30, null, 99); }, v); return page.evaluate(() => window.__gpuMem.snap().total); };
       await look(); const before = await away(), most = await look(), after = await away(), again = (await look(), await away()), more = most - before.mb, left = after.mb - before.mb, second = again.mb - after.mb;
       assert.equal(before.built || after.built || again.built, false, 'it stood on after you left'); assert(quality !== 'low' || more <= 12, `${more.toFixed(1)} MB more`);
       for (const k of [left, second]) assert(k < 1.5 + (quality === 'low' ? 0 : 4), `${k.toFixed(1)} MB not given back: ${JSON.stringify([before, after, again])}`);
@@ -152,6 +207,39 @@ if (only.includes('walk')) {
     await page.evaluate(() => { window.__ticks.on = true; }); await check(`walk ${quality}: street, lobby, lift to 3, stairs to 4, back to the street`, () => journey(page, '')); await rules(page, `walk ${quality}`);
     await check(`walk ${quality}: built in small steps while you walked up`, async () => { const s = await page.evaluate(() => window.__onfoot.schefller()); assert(s.slices > 5 && s.longest <= 60, JSON.stringify([s.slices, s.longest])); return `${s.buildMs} ms in ${s.slices} slices, the longest step ${s.longest} ms`; });
     await check(`walk ${quality}: no errors on the page`, () => assert.deepEqual(errors, []));
+  } finally { await browser.close(); }
+}
+/** with the key: up by the lift, out, into the water, a drink, a seat, and home */
+async function roofJourney(page) {
+  const O = (f, a) => page.evaluate(f, a), S = () => O(() => window.__onfoot.schefller()), say = (w) => O((s) => { window.__ticks.where = s; }, w), rest = () => page.waitForFunction(() => !window.__onfoot.pos().moving, null, { timeout: 420000, polling: 100 });
+  const go = async (what, x, z) => { await say(what); assert(await O(([a, b]) => window.__onfoot.tap(a, b), [x + GX, z + GZ]), `no way: ${what}`); await rest(); const p = await O(() => window.__onfoot.pos()); assert(Math.hypot(p.x - GX - x, p.z - GZ - z) < 0.7, `${what}: stopped at ${(p.x - GX).toFixed(1)}, ${(p.z - GZ).toFixed(1)}`); };
+  const press = async (label) => { await page.locator('#act.on, #act2.on').filter({ hasText: new RegExp(`^${label}$`) }).click(); };
+  await go('to the pavement', -20, -86.4); await page.waitForFunction(() => window.__onfoot.schefller().built); await go('in through the doors', -20, -96); await go('to the lift', -4.6, -99.1);
+  await say('the doors open'); await page.waitForFunction(() => window.__onfoot.schefller().lift.open === 1); await go('into the cab', -4.6, -96.7);
+  await say('the ride to the roof'); const t0 = await O(() => window.__onfoot.schefller().clock); assert.equal(await page.locator('#liftPanel button[data-level="R"]').getAttribute('aria-label'), 'The rooftop'); await page.locator('#liftPanel button[data-level="R"]').click();
+  await page.waitForFunction(() => { const s = window.__onfoot.schefller(); return s.id === 'R' && s.lift.open === 1; }, null, { polling: 'raf' }); const ride = (await S()).clock - t0; assert(ride <= 9, `${ride.toFixed(1)} s from the button to open doors`);
+  await go('out on the deck', -4.6, -101); await shot(page, 'roof-1-out'); let s = await S(); assert(s.state === 'roof' && Math.abs(s.y - 17.6) < 0.02, JSON.stringify([s.state, s.y]));
+  await go('into the pool', -16, -112); s = await S(); assert(Math.abs(s.y - 16.4) < 0.1, `in the pool at ${s.y}`); await shot(page, 'roof-2-pool'); await go('along the pool and out by the shelf', -21.2, -128);
+  await say('the bar'); const at = await O(() => window.__onfoot.schefllerTest.bar()); await go('to the bar', at.x, at.z); await press('Order'); assert((await O(() => window.__onfoot.sheet())).open); await shot(page, 'roof-3-sheet'); await page.locator('#menuItems button').first().click();
+  await page.waitForFunction(() => window.__onfoot.schefller().roof.order?.stage === 'ready'); await shot(page, 'roof-4-served'); await press('Pick up'); s = await S(); assert(s.roof.served === 1 && s.roof.order === null); const held = await O(() => window.__onfoot.stats().holding); assert(held, 'nothing in your hand');
+  await say('a seat'); const seat = await O(() => window.__onfoot.schefllerTest.seat('daybeds')); await go('to a daybed', seat.x, seat.z); await press('Sit'); await page.waitForTimeout(1500); await shot(page, 'roof-5-seat'); assert((await O(() => window.__onfoot.actions())).includes('Stand'));
+  await say('back to the car from the roof'); await page.locator('#car').click(); await page.waitForFunction(() => window.__onfoot.schefller().id === 'street', null, { timeout: 420000 }); await page.waitForFunction(() => window.__onfoot.actions().includes('Drive') || (!window.__onfoot.pos().moving && window.__onfoot.schefller().errand === null), null, { timeout: 420000 }); await shot(page, 'roof-6-street');
+  return `${ride.toFixed(1)} s to the roof, holding ${held}; deck built in ${s.roof.ms} ms, longest step ${s.roof.longest} ms`;
+}
+/** without it: from five, the lift says why and stays, the stairs end at a shut glass door, and the Car button still works */
+async function lockedJourney(page) {
+  const O = (f, a) => page.evaluate(f, a), S = () => O(() => window.__onfoot.schefller()), go = async (x, z) => { assert(await O(([a, b]) => window.__onfoot.tap(a, b), [x + GX, z + GZ])); await page.waitForFunction(() => !window.__onfoot.pos().moving, null, { polling: 100 }); };
+  await O(() => { window.__ticks.on = false; localStorage.setItem('oc.ultra.sandbox.v1', JSON.stringify({ owned: [], equipped: {} })); window.__onfoot.schefllerTest.put('5', -4.6, -99.1); }); await page.waitForFunction(() => window.__onfoot.schefller().lift.open === 1); await O(() => { window.__ticks.on = true; window.__ticks.where = 'no key: the lift'; }); await go(-4.6, -96.7);
+  await page.waitForFunction(() => window.__onfoot.schefller().why); assert.match(await page.locator('#liftPanel button[data-level="R"]').getAttribute('aria-label'), /Needs the Rooftop Key/); await page.locator('#liftPanel button[data-level="R"]').click(); await page.waitForTimeout(500); let s = await S(); assert(s.id === '5' && s.lift.mode !== 'moving' && s.lift.to === null, JSON.stringify(s.lift)); assert((await O(() => document.body.innerText)).includes('You need the Rooftop Key')); await shot(page, 'nokey-1-lift');
+  await O(() => { window.__ticks.where = 'no key: the stairs'; }); await go(-0.4, -98.9); await page.locator('#act.on, #act2.on').filter({ hasText: /^Up$/ }).click(); await page.waitForFunction(() => window.__onfoot.schefller().id === 'R' && !window.__onfoot.pos().moving); await page.waitForTimeout(600); s = await S(); assert(s.locked, 'the glass door is open'); await shot(page, 'nokey-2-glass');
+  const z = await O(async () => { const o = window.__onfoot; o.look(180, 0); for (const type of ['keydown']) dispatchEvent(new KeyboardEvent(type, { code: 'KeyW', key: 'w', bubbles: true })); await new Promise((r) => setTimeout(r, 2500)); dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', key: 'w', bubbles: true })); return o.pos().z; }); assert(z - GZ > -98, `through the glass, at ${z - GZ}`);
+  await O(() => { window.__ticks.where = 'no key: back to the car'; }); await page.locator('#car').click(); await page.waitForFunction(() => window.__onfoot.schefller().id === 'street', null, { timeout: 420000 });
+}
+if (only.includes('roof')) {
+  const { browser, page, errors } = await open(`${PAGE}?hint=0&quality=${quality}`, [[watchTicks], [haveKey]]);
+  try {
+    await page.waitForFunction(() => window.__onfoot?.ready || window.__onfootError, null, { polling: 300 }); await page.evaluate(([d, h]) => { window.__onfoot.setClock(d, h); window.__onfoot.go(-5150, -8436); }, [day, +hour]); await page.waitForTimeout(3000);
+    await page.evaluate(() => { window.__ticks.on = true; }); await check(`roof ${quality}: street, lobby, lift to the roof, the pool, a drink, a seat, back to the street`, () => roofJourney(page)); await check(`roof ${quality}: without the key the lift and the glass door stay shut, and you can always leave`, () => lockedJourney(page)); await rules(page, `roof ${quality}`); await check(`roof ${quality}: no errors on the page`, () => assert.deepEqual(errors, []));
   } finally { await browser.close(); }
 }
 if (only.includes('drive')) {
