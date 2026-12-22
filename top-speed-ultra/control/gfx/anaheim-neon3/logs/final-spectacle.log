@@ -1,0 +1,12 @@
+[slot] waited 600s at 09:46:03
+[start] 09:46:03 node tests/anaheim-spectacle.mjs dist/top-speed-ultra.html
+ultra {"chroma":53.2,"luma":53.96,"bright":4.54} {"skyline":true,"fx":true,"fxTris":11489,"mirror":1,"mirrorCalls":6,"mirrorTris":37875,"mirrorSize":[1280,720],"atlas":[2048,2560,1028],"programs":["anaheim-neon-signs","anaheim-wet-streaks","anaheim-towers","anaheim-far-ring","anaheim-city-fx","anaheim-neon-signs"],"calls":367,"tris":887040,"gpu":472.1} moved 3.495185185185185 base 0.29962962962962963 {"median":67,"max":124.5}
+PASS ultra
+reduced motion {"still":0.17962962962962964,"base":0.15962962962962962,"motion":0}
+PASS reduced motion
+retro {"st":{"mirror":0,"target":false,"skyline":true,"fx":true,"atlas":[1024,1280],"calls":178,"tris":287604,"gpu":112.7,"city":1},"pic":{"chroma":36.15,"luma":29.83,"bright":4.15},"stream":{"median":74.8,"max":127.7}}
+PASS retro
+freeway {"city":false,"inAnaheim":false,"glow":0,"grade":0,"bloom":[0.3,0.3,0.45]}
+PASS freeway
+PASS anaheim-spectacle
+[exit 0] 09:55:41

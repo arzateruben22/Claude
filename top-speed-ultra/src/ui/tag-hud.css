@@ -1,0 +1,140 @@
+/* Cops & Robbers: the activity guide's spot (clear of the speed, View, map and
+   street sign at every layout). Gold is the Robber's bag, blue the Cop. */
+.tag-hud {
+  position: absolute; left: calc(var(--sa-l) + 10px); top: calc(var(--sa-t) + 111px);
+  width: min(300px, 100% - var(--sa-l) - var(--sa-r) - 20px);   /* (the drift and bests chips step aside: below) */
+  display: grid; gap: 4px; padding: 6px 8px 7px; border-radius: 10px; pointer-events: none;
+  color: #f6fbff; background: #081321f2; box-shadow: inset 0 0 0 1px #526072, inset 0 3px 0 var(--tag-side);
+  font: 600 12px/1.15 var(--hud-sans); --tag-side: #ffcf4a;
+}
+.tag-hud[data-role="cop"] { --tag-side: #5aa9ff; }
+.app[data-hud="pl"] .tag-line-ws { font-size: 15px; }
+.app[data-hud="desk"] .tag-line-ws { font-size: 19px; }
+.app[data-hud="desk"] .tag-hud { left: 50%; transform: translateX(-50%); top: calc(var(--sa-t) + 54px); width: 300px; }
+.app[data-hud="pl"] .tag-hud {
+  top: calc(var(--sa-t) + 10px); left: calc(var(--sa-l) + 254px);
+  width: clamp(190px, 100% - var(--sa-l) - var(--sa-r) - var(--map) - 390px, 280px);
+}
+@media (max-width: 685px) { .app[data-hud="pl"] .tag-hud { left: calc(var(--sa-l) + 10px); top: calc(var(--sa-t) + 101px); width: 236px; } }
+.app[data-skin="retro"] .tag-hud, .app[data-skin="retro"] .tag-result { border-radius: 4px; background: #171c2c; }
+
+.tag-pill { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.tag-pill b { font: 700 15px/1 var(--f-mono); }
+.tag-you, .tag-rival { display: flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; color: #d7e4f5; font-size: 11px; text-transform: uppercase; }
+.tag-you b, .tag-rival b { color: #fff; }
+.tag-rival { justify-content: flex-end; }
+.tag-pill time { padding: 2px 6px; border-radius: 6px; font: 700 14px/1 var(--f-mono); color: #081321; background: #e9f1fb; }
+.tag-hud[data-last] .tag-pill time { background: #ffb02e; animation: tag-pulse 1s ease-in-out infinite; }
+.tag-bag { flex: none; color: #ffcf4a; }
+
+.tag-row { display: flex; align-items: center; gap: 6px; min-height: 20px; }
+.tag-role, .tag-hot { white-space: nowrap; }
+.tag-role { font: 800 13px/1 var(--hud-sans); letter-spacing: .06em; text-transform: uppercase; color: var(--tag-side); }
+.tag-hot { padding: 2px 5px; border-radius: 4px; font: 700 10.5px/1.1 var(--f-mono); text-transform: uppercase; color: #1a0b00; background: #ff8a3d; }
+.tag-to { margin-left: auto; display: flex; align-items: center; gap: 3px; font: 700 13px/1 var(--f-mono); color: var(--tag-side); white-space: nowrap; }
+.tag-to svg { flex: none; }
+/* where the Cop is, for the Robber: its own blue, filled once it is right on you */
+.tag-to[data-cop] { padding: 2px 5px; border-radius: 5px; color: #8cc4ff; }
+.tag-to[data-cop="near"] { color: #fff; background: #1564d6; }
+/* the Diamond Boulevard stash (step 7): its own line, the bag's gold whatever your side */
+.tag-stash { min-height: 18px; padding-top: 3px; border-top: 1px solid #2a3a52; color: #ffcf4a; font: 700 11px/1.1 var(--f-mono); text-transform: uppercase; }
+.tag-stash .tag-to { color: #ffcf4a; font-size: 12px; }
+.tag-stash b { font: 800 12px/1.1 var(--f-mono); }
+
+/* three splashes on the bag holder: the paint of the side doing the splashing */
+.tag-drops { display: inline-flex; gap: 4px; }
+.tag-drops i { width: 12px; height: 12px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; box-shadow: inset 0 0 0 1.5px #5aa9ff; }
+.tag-drops i[data-on] { background: #5aa9ff; box-shadow: 0 0 7px #5aa9ffcc; animation: tag-drop-in 260ms cubic-bezier(.2, 1.8, .4, 1); }
+@keyframes tag-drop-in { from { transform: scale(2.2); } }
+/* the one line on the windscreen: under the pill, over the sky, one at a time */
+.tag-line-ws { position: absolute; left: 50%; top: calc(100% + 10px); transform: translateX(-50%); margin: 0; padding: 7px 14px 8px; width: max-content; max-width: calc(100vw - 28px); box-sizing: border-box;
+  border-radius: 999px; text-align: center; font: 800 16px/1.15 var(--hud-sans); color: #fff; background: #081321e0; box-shadow: 0 0 0 1.5px var(--tag-side); animation: tag-line-in 220ms ease-out; }
+@keyframes tag-line-in { from { transform: translate(-50%, 8px); } }
+.app[data-hud="pp"] .tag-line-ws { left: calc(50vw - var(--sa-l) - 10px); }
+
+/* SPLASH: the right thumb, 12 px over GAS */
+.tag-splash { position: absolute; right: calc(var(--sa-r) + 15px); bottom: calc(var(--ctl-b) + var(--nh-gas-h, 132px) + 12px); z-index: 4; width: 76px; height: 76px; padding: 0; border: 0; border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+  --p: #2f8dff; --ink: #fff; color: var(--ink); font: 800 12.5px/1 var(--hud-sans); letter-spacing: .03em; text-transform: uppercase;
+  background: radial-gradient(circle at 36% 26%, #ffffff4d, transparent 42%), radial-gradient(circle, var(--p) 0 62%, transparent 63%), conic-gradient(#fff var(--tank), #0b1626 0); box-shadow: 0 0 0 2px #06101dcc, 0 5px 14px #0007; }
+.tag-splash[data-role="cop"] { --p: #1564d6; }
+.tag-splash[data-role="robber"] { --p: #ffb51f; --ink: #241500; }
+.tag-splash svg { display: block; }
+.tag-splash[data-fair] { box-shadow: 0 0 0 3px #fff, 0 0 22px 6px var(--p); animation: tag-ready .7s ease-in-out infinite; }
+.tag-splash[data-empty] svg { opacity: .55; }
+.tag-splash:active { transform: scale(.93); }
+@keyframes tag-ready { 50% { transform: scale(1.05); } }
+
+/* splashed: paint on the outer 18 % of the view for a second, clear of the middle */
+.tag-view { position: absolute; inset: 0; overflow: hidden; pointer-events: none; --p: #2f8dff; animation: tag-view-out 1.05s ease-in forwards; }
+.tag-view[data-by="robber"] { --p: #ffb51f; }
+.tag-view i { position: absolute; width: 22%; aspect-ratio: 1; background: radial-gradient(circle at 38% 32%, #ffffffb0 0 5%, transparent 7%), radial-gradient(circle at 50% 50%, transparent 30%, #0003 72%), var(--p); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 6c7 0 8 14 15 16s16-9 22-4-4 15-2 22 13 8 13 15-13 6-16 13 8 16 2 21-14-5-21-2-5 13-13 13-7-12-14-14-15 8-20 3 5-14 2-21S3 60 3 52s14-6 16-13-9-14-4-20 13 4 20 1S43 6 50 6z'/%3E%3Ccircle cx='92' cy='9' r='5'/%3E%3Ccircle cx='7' cy='88' r='6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 6c7 0 8 14 15 16s16-9 22-4-4 15-2 22 13 8 13 15-13 6-16 13 8 16 2 21-14-5-21-2-5 13-13 13-7-12-14-14-15 8-20 3 5-14 2-21S3 60 3 52s14-6 16-13-9-14-4-20 13 4 20 1S43 6 50 6z'/%3E%3Ccircle cx='92' cy='9' r='5'/%3E%3Ccircle cx='7' cy='88' r='6'/%3E%3C/svg%3E") center / contain no-repeat; max-width: 15vh; }
+.tag-view i:nth-child(-n+3) { left: -5%; } .tag-view i:nth-child(n+4) { right: -5%; }
+.tag-view i:nth-child(1) { top: 26%; } .tag-view i:nth-child(2) { top: 41%; width: 13%; left: 1%; transform: rotate(60deg); } .tag-view i:nth-child(3) { top: 52%; transform: rotate(140deg); }
+.tag-view i:nth-child(4) { top: 22%; transform: rotate(200deg); } .tag-view i:nth-child(5) { top: 36%; width: 12%; right: 2%; } .tag-view i:nth-child(6) { top: 46%; transform: rotate(300deg); }
+@keyframes tag-view-out { 0% { transform: scale(1.12); } 12% { transform: none; } 65% { opacity: 1; } 100% { opacity: 0; transform: translateY(2%); } }
+/* a round has one view, no drift score and no ability: those keys and boxes step aside */
+/* (and the way back to the freeway: it is no part of the round; Park at Diamond Boulevard stays) */
+.app:has(.tag-hud) :is(.street-prompt, .tbtn.view, .hud-road, .hud-drift, .hud-bests, .hud-ability, .hud-thrustbtn) { display: none !important; }
+
+/* (the card is all there is to read while it is up) */
+.app:has(.tag-result) :is(.street-prompt, .hud-road, .hud-drift, .hud-bests) { display: none !important; }
+
+/* The result: the AGAIN and Free Drive buttons are the only things that take touches. */
+.tag-result {
+  position: absolute; top: calc(var(--sa-t) + 105px); left: calc(var(--sa-l) + 10px);
+  width: min(322px, 100% - var(--sa-l) - var(--sa-r) - 20px); padding: 10px; border-radius: 12px; pointer-events: none;
+  color: #f6fbff; background: linear-gradient(116deg, #10263bfa, #060d19f7 75%); box-shadow: inset 0 0 0 1px #526882, 0 6px 16px #02061255;
+  font: 600 13px/1.26 var(--f-ui);
+}
+.tag-result[data-win="yes"] { box-shadow: inset 0 0 0 1px #c9a23a, inset 0 3px 0 #ffcf4a, 0 6px 16px #02061255; }
+.tag-kicker { color: #9be6ff; font: 700 11px/1.2 var(--f-mono); text-transform: uppercase; }
+.tag-result h2 { margin: 4px 0 0; padding: 0; border: 0; font: italic 800 20px/1.15 var(--f-display); text-transform: uppercase; }
+.tag-result h2 b { color: #ffcf4a; }
+.tag-line { margin: 3px 0 0; font-size: 12.5px; color: #dce7fb; }
+.tag-actions { display: grid; grid-template-columns: 1.1fr 1fr; gap: 6px; margin-top: 8px; }
+.tag-actions button {
+  min-height: 44px; cursor: pointer; pointer-events: auto; touch-action: manipulation; border-radius: 8px;
+  color: #eff7ff; background: #1d3049; border: 1px solid #6985a1; font: 700 14px/1.15 var(--f-ui);
+}
+.tag-actions button:first-child { color: #1a1000; background: #ffcf4a; border-color: #ffe08a; text-transform: uppercase; letter-spacing: .06em; }
+.tag-actions small { font: 600 11px/1 var(--f-mono); opacity: .75; }
+.tag-actions button:disabled { opacity: .6; cursor: default; font-size: 12px; }
+.tag-actions button:hover { filter: brightness(1.12); }
+@media (min-width: 690px) {
+  .tag-result { left: calc(50% + (var(--sa-l) - var(--sa-r)) / 2); transform: translateX(-50%); top: calc(var(--sa-t) + 12px); }
+}
+@media (max-height: 500px) { .tag-result { top: calc(var(--sa-t) + 5px); padding: 7px 10px; } .tag-actions { margin-top: 4px; } }
+/* (a round has no drift score: the drift and bests chips step aside on a narrow screen, as for the activity recap) */
+@media (max-width: 689px) { .app:has(.tag-result, .tag-hud) :is(.hud-road, .hud-drift, .hud-bests) { visibility: hidden; } }
+@keyframes tag-pulse { 50% { filter: brightness(1.25); } }
+@media (prefers-reduced-motion: reduce) { .tag-hud[data-last] .tag-pill time, .tag-splash, .tag-splash[data-fair], .tag-line-ws, .tag-drops i[data-on] { animation: none; } .tag-view { display: none; } }
+
+/* the menu's third card: wide under the two slanted ones, the bag's gold when picked */
+.tag-cell { grid-column: 1 / -1; position: relative; border-radius: 10px; color: var(--dim);
+  background: linear-gradient(var(--ms-card, var(--glass)), var(--ms-card, var(--glass))) padding-box, linear-gradient(180deg, var(--ms-edge, var(--line)), rgba(255, 255, 255, 0.04)) border-box;
+  border: 2px solid transparent; transform: skewX(-10deg); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3); }
+.tag-cell .mode { width: 100%; min-height: 64px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 9px 16px; border-radius: 8px; color: inherit; text-align: left; }
+.tag-cell .mode > * { transform: skewX(10deg); }
+.tag-cell .tag-ico { color: #c9a23a; }
+.tag-cell .mode-text { display: grid; gap: 2px; }
+.tag-cell .mode-text i { font: 500 11px/1 var(--f-mono); font-style: normal; color: var(--dim); }
+.tag-cell .mode-text b { font: italic 800 21px/1 var(--ms-type, var(--f-display)); color: #dfe7f2; white-space: nowrap; }
+.tag-cell .mode-text > span { font: 500 12px/1.25 var(--f-ui); color: var(--dim); }
+.tag-cell .tag-sub { font: 600 10.5px/1.2 var(--f-mono); text-transform: uppercase; color: var(--dim); white-space: nowrap; }
+.tag-cell.on { color: #fff; background: linear-gradient(180deg, rgba(255, 207, 74, 0.12), rgba(255, 207, 74, 0) 60%) padding-box, linear-gradient(var(--ms-card-on, var(--glass)), var(--ms-card-on, var(--glass))) padding-box,
+  linear-gradient(90deg, #ffcf4a, #ff8a3d 55%, #5aa9ff) border-box; box-shadow: 0 -6px 20px -8px rgba(255, 207, 74, 0.6), 0 10px 24px rgba(0, 0, 0, 0.3); }
+.tag-cell.on .tag-ico { color: #ffcf4a; }
+.tag-cell.on .mode-text b { color: #fff; }
+.tag-cell.on :is(.mode-text > span, .tag-sub, .mode-text i) { color: #e9eef6; }
+.tag-cell .mode:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
+@media (hover: hover) { .tag-cell:not(.on):hover { color: var(--ink); } }
+@media (max-width: 420px) { .tag-cell .tag-sub { grid-column: 2; } .tag-cell .mode-text b { font-size: 19px; } }
+:root[data-theme="light"] .themed .tag-cell:not(.on) .mode-text b { color: var(--ink); }
+.btn.primary.go.tag { background: linear-gradient(90deg, #ffcf4a, #ff9b3d); color: #1a1000; }
+.pause-tag { width: 100%; margin-top: 8px; color: #1a1000 !important; background: #ffcf4a !important; border-color: #ffe08a !important; }
+
+.tag-cell .mode[aria-busy="true"] { cursor: progress; }
+.tag-wait { display: block; width: 92px; height: 5px; border-radius: 3px; overflow: hidden; background: #ffffff2e; }
+.tag-wait::after { content: ""; display: block; height: 100%; background: linear-gradient(90deg, #ffcf4a, #5aa9ff); transform-origin: left; transform: scaleX(calc(.06 + .94 * var(--k))); transition: transform 200ms linear; }
+.app:has(.tag-cell .mode[aria-busy="true"]) .overlay.menu { pointer-events: none; }

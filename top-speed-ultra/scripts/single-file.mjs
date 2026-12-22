@@ -9,6 +9,7 @@
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadEnv } from 'vite';
+import { fontFaces } from './fonts.mjs';
 
 const dist = new URL('../dist/', import.meta.url).pathname;
 const assets = join(dist, 'assets');
@@ -73,24 +74,14 @@ let chunkKB = 0; for (const c of chunks.values()) chunkKB += c.length / 1024;
 const esc = (code) => code.replace(/<\/script/gi, '<\\/script');
 const safe = esc(js);
 const env = loadEnv('production', new URL('..', import.meta.url).pathname, 'VITE_');
-// Keep the single-file game playable from disk without a connection. Reuse the app's
-// Latin subsets from Fontsource (SIL Open Font License files alongside each family).
+// Keep the single-file game playable from disk without a connection. Reuse the app's Latin subsets from Fontsource (SIL
+// Open Font License files alongside each family), folded in (fonts.mjs).
 const iosApp = String(env.VITE_IOS_APP ?? '').trim() === 'true';
-const FONT_FAMILIES = { 'big-shoulders-display': 'Big Shoulders Display', 'chakra-petch': 'Chakra Petch', 'jetbrains-mono': 'JetBrains Mono', 'saira-semi-condensed': 'Saira Semi Condensed' };
-function appFonts() {
-  const dir = new URL('../ios-app/fonts/', import.meta.url).pathname;
-  const faces = readdirSync(dir).filter((f) => f.endsWith('.woff2')).sort().map((f) => {
-    const m = /^(.+)-latin-(\d+)-normal\.woff2$/.exec(f);
-    if (!m || !FONT_FAMILIES[m[1]]) throw new Error(`single-file: ios-app/fonts/${f} is not a font this script knows`);
-    return `@font-face{font-family:'${FONT_FAMILIES[m[1]]}';font-style:normal;font-display:swap;font-weight:${m[2]};src:url(data:font/woff2;base64,${readFileSync(join(dir, f)).toString('base64')}) format('woff2')}`;
-  });
-  if (faces.length < 12) throw new Error(`single-file: ios-app/fonts has ${faces.length} fonts, not the 12 the game uses`);
-  return faces.join('\n');
-}
+const appFonts = () => fontFaces((_f, path) => `data:font/woff2;base64,${readFileSync(path).toString('base64')}`).join('\n');
 const title = iosApp ? '<title>Top Speed OC: Ultra</title>' : `<title>OC Ultra: Top Speed</title>
 <meta name="description" content="First-person sports-car freeway driving in the browser: a live Southern California freeway at speed.">`;
 const head = `${title}
-<style>${appFonts()}</style>
+<style data-fonts>${appFonts()}</style>
 <style>${css}</style>`;
 const body = (root) => `${root}
 <noscript>${iosApp ? 'Top Speed OC: Ultra' : 'OC Ultra: Top Speed'} is a 3D driving game and needs JavaScript and WebGL.</noscript>

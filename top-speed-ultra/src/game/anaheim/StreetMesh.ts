@@ -6,7 +6,9 @@ import { drivewayAt, forecourts } from './Forecourts';
 import type { Banner } from './Banners';
 import * as THREE from 'three';
 import { CITY_SKYLINE } from './Skyline';
-import { blocks, rampGarden, stadium, streetside } from './Blocks';
+import { blocks, rampGarden, streetside } from './Blocks';
+import { ballpark } from './Ballpark';
+import { bigR } from './RSign';
 import { Path, LANE_W } from '../world/Path';
 import { clamp } from '../util';
 import { approaches, junctionMesh, type Approach } from './Signals';
@@ -17,6 +19,8 @@ import { spreadNames } from './Neon';
 import { gates, lampGlints, onVenueGround } from './Cyber';
 import { DAY_GLSL, DAY_SURFACE } from './DayStreet';
 import { grainTexture } from './Planting';
+import { KitBuilder } from './Kit';
+import { plantTrees, streetLife } from './KitRules';
 
 // One vertex-coloured batch per occupied tile. Absolute coordinates are small (<14 km)
 // and the group is translated by the floating origin when it changes.
@@ -34,6 +38,11 @@ export class Batch {
   readonly glints: Glint[] = [];
   // The street gates' posts, one list per gate (for the tests: every post clear of every link's paved width).
   readonly gates: {x:number;z:number}[][] = [];
+  // (neon pass 3) the street kit's, the people's and the parked cars' records (Kit.ts, KitRules.ts)
+  readonly kit = new KitBuilder();
+  // (neon pass 4) the tile's shade trees: where they stand (Blocks.verge), and their records (KitRules.plantTrees)
+  readonly trees: {x:number;z:number;h:number;n:number}[] = [];
+  planted = new Float32Array(0);
   // Position along the road and signed lane coordinate. Packed into
   // four bytes per corner. Zero denotes ordinary architecture.
   private readonly paving:number[]=[];
@@ -445,8 +454,10 @@ export class Batch {
   }
   addStadium() {
     const start=this.paving.length;
-    stadium(this);
-    for(let i=start;i<this.paving.length;i+=2) this.paving[i]=-32768;
+    // The ballpark and the big R from The Schefller's plan (Ballpark.ts, RSign.ts); Blocks.stadium is retired.
+    ballpark(this); bigR(this);
+    // (the R's neon keeps its code; its spare phase, -1, asks the vertex stage for the stadium's thinner haze)
+    for(let i=start;i<this.paving.length;i+=2) { if (this.paving[i]===1) this.paving[i+1]=-1; else this.paving[i]=-32768; }
   }
   mesh(mat:THREE.Material) {
     // Bake the lamps into the same byte as the lit windows. The night uniform
@@ -500,6 +511,8 @@ export class Batch {
     mesh.userData.glints = this.glints;
     mesh.userData.gates = this.gates;
     mesh.userData.plants = this.plants;
+    mesh.userData.kit = this.kit.pack();
+    mesh.userData.trees = this.planted;
     return mesh;
   }
 }
@@ -538,6 +551,11 @@ export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, 
   blocks(b,id,graph,banners);
   furniture(b,graph,id);
   gates(b,graph,id);
+  // (neon pass 3: after the blocks, so the people take the colour of the signs round them; pass 4: and after every sign
+  // has its last name, or a person or a tree would be lit in the colour of a name that is no longer there)
+  spreadNames(b.neon);
+  streetLife(b,graph,id);
+  b.planted=plantTrees(b,graph,id);
   lampGlints(b,id);
   // (no streak on a venue's own ground: it stays dry at night)
   for (let i=b.glints.length-1;i>=0;i--) if (onVenueGround(b.glints[i].x,b.glints[i].z)) b.glints.splice(i,1);
@@ -565,11 +583,13 @@ export interface CityLook {
   car:{value:THREE.Vector4};
   // (Ultra leap 4) how much of the day's street shows: 1 by day on High and Ultra, gone by dusk, 0 in Retro
   readonly day:{readonly value:number}; sun:{value:THREE.Vector3};
+  // (neon pass 3) the simulated rain (0..1): the people's umbrellas and how many are out
+  rain:{value:number};
 }
 export const cityLook = (film=() => false):CityLook => { const look:CityLook = {
   wet:{value:0}, clock:{value:0}, motion:{value:1}, extras:{value:true}, sky:{value:new THREE.Color(0x9ab0c8)},
   dusk:{value:0}, retro:{value:0}, cam:{value:new THREE.Vector3()}, haze:{value:new THREE.Color(0x101830)},
-  mirror:{value:null}, mirrorM:{value:new THREE.Matrix4()}, mirrorOn:{value:0}, car:{value:new THREE.Vector4(1e6,1e6,0,1)},
+  mirror:{value:null}, mirrorM:{value:new THREE.Matrix4()}, mirrorOn:{value:0}, car:{value:new THREE.Vector4(1e6,1e6,0,1)}, rain:{value:0},
   sun:{value:new THREE.Vector3(0.3,0.8,0.5)},
   day:{ get value() { return film() && look.retro.value < 0.5 ? 1-THREE.MathUtils.smoothstep(look.dusk.value,0.02,0.5) : 0; } },
 }; return look; };
@@ -600,13 +620,14 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
       if (skin == 1. && urbanDay > 0.5) transformed = vec3(0.);`).replace(
       '#include <fog_vertex>', `#include <fog_vertex>
       #ifdef USE_FOG
-        if (paving.x < -32767.0) vFogDepth = length(mvPosition.xyz) * 0.40;
+        if (paving.x < -32767.0 || (paving.x == 1.0 && paving.y < -0.5)) vFogDepth = length(mvPosition.xyz) * 0.40;
       #endif`);
     shader.fragmentShader = `uniform float urbanNight; uniform bool urbanDetail; varying vec4 street; varying vec3 cityPos, cityNor;
       uniform float urbanWet, urbanClock, urbanMotion, urbanDusk, urbanRetro; uniform vec3 urbanSky, urbanCam, urbanHaze; uniform sampler2D urbanMirror; uniform mat4 urbanMirrorM; uniform float urbanMirrorOn; uniform vec4 urbanCar;
       ${CITY_SKYLINE}
       ${DAY_GLSL}
       float cHash(vec2 p) { return fract(sin(dot(p, vec2(41.31, 289.17))) * 43758.5453); }
+      float cNoise(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); return mix(mix(cHash(i), cHash(i + vec2(1., 0.)), f.x), mix(cHash(i + vec2(0., 1.)), cHash(i + vec2(1., 1.)), f.x), f.y); }
       // a line d metres from its centre, w wide, one pixel soft, fading out as it goes subpixel
       float cLine(float d, float w, float aa) { return (1. - smoothstep(w, w + aa, d)) * min(1., 2.5 * w / max(aa, 1e-5) + 0.12); }
       vec3 cAccent(float k) {
@@ -683,12 +704,14 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
         float tracks = smoothstep(0.045,0.144,abs(wheel-0.225));
         diffuseColor.rgb *= 0.915 + 0.105 * tracks;
         if (urbanDetail && urbanDay < 0.999) {
-          vec2 cell = floor((street.xy - vec2(0., 16. * dryRoad)) * vec2(19.,70.));
-          vec3 p = fract(cell.xyx * 0.1031);
-          p += dot(p, p.yzx + 33.33);
-          float grain = fract((p.x + p.y) * p.z);
+          // (pass 3, item 4) filtered aggregate, not a nearest-sampled cell: two octaves of value noise, each faded
+          // as it nears a pixel (fwidth)
+          vec2 gq = (street.xy - vec2(0., 16. * dryRoad)) * vec2(19.,70.);
+          float fw = fwidth(street.x) * 19.;
+          float gA = cNoise(gq), gB = cNoise(gq * 2.7 + 5.3);
+          float grain = 0.5 + (gA - 0.5) * (1. - smoothstep(0.6, 1.8, fw)) * 0.75 + (gB - 0.5) * (1. - smoothstep(0.25, 0.7, fw)) * 0.55;
           float fade = 1. - smoothstep(0.15,1.1,fwidth(street.x));
-          diffuseColor.rgb *= 1. + fade * (grain - 0.5) * 0.32 * (1. - 0.6 * urbanWet);
+          diffuseColor.rgb *= 1. + fade * (grain - 0.5) * 0.36 * (1. - 0.6 * urbanWet);
         }
       } else if ((street.x == 0. || cyber > 0.5) && street.y > 0.) {
         // Glazing uses no texture. Fade the mullions as they become subpixel.
@@ -793,6 +816,15 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
         vec3 accent = cAccent(fract(seed * 7.31));
         float v = cityPos.y;
         if (abs(wn.y) < 0.4) {
+          // (pass 3 review repair, the wall day palette) the cyber skin's silver and obsidian stay the night identity;
+          // by day each building's walls move toward a day partner by its seed: sun-faded stucco, painted brick,
+          // terracotta, sage, ceramic white, kept at the skin's own lightness order (a dark skin a deeper partner)
+          float pk = fract(seed * 13.7);
+          vec3 dayP = pk < 0.24 ? vec3(0.80, 0.70, 0.56) : pk < 0.40 ? vec3(0.60, 0.34, 0.27) : pk < 0.58 ? vec3(0.77, 0.50, 0.36)
+            : pk < 0.76 ? vec3(0.56, 0.63, 0.51) : pk < 0.9 ? vec3(0.87, 0.86, 0.82) : vec3(0.66, 0.68, 0.71);
+          float lum0 = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+          dayP *= clamp(0.62 + 0.9 * lum0, 0.62, 1.12);
+          diffuseColor.rgb = mix(diffuseColor.rgb, dayP, 0.62 * (1. - urbanDusk));
           vec2 tg = normalize(vec2(-wn.z, wn.x));
           float u = dot(cityPos.xz, tg), fu = max(fwidth(u), 1e-4), fv = max(fwidth(v), 1e-4);
           float fade = 1. - smoothstep(0.2, 0.8, max(fu, fv));
@@ -979,16 +1011,24 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
               vec2 rc = wp.xz * 0.9, ri = floor(rc); float rt = fract(urbanClock * (0.9 + 0.8 * rainK) + cHash(ri) * 7.);
               ring = (1. - smoothstep(0., 0.07, abs(length(rc - ri - 0.5) - rt * 0.45))) * (1. - rt) * pud * (1. + rainK);
             }
-            // seven taps up the mirror image (toward the light's foot: along the view), each from the target's
-            // blurred levels, so a far tower is a soft vertical glow and a near sign a long smear
-            float lod = clamp(0.5 + 1.0 * rough, 0.8, 3.0);
-            vec3 acc = vec3(0.); float wsum = 0.;
+            // (pass 3, item 3; review repair) the puddles alone get a crisp tap at the fragment's own place, no finer
+            // than the target's first blurred level and with no per-pixel jitter (a near-mip-0 tap jittered per pixel
+            // was the salt-and-pepper road on the phone). Seven taps (as pass 2) are stretched up the mirror image
+            // (the screen's vertical, the way wet reflections stretch), each a step coarser than the last, and drawn
+            // out further with distance so a far light is a long soft streak, not a bar.
+            float lod = clamp(0.5 + 1.0 * rough, 0.8, 3.0) + 1.;
+            float sharpW = 1.4 * pud;
+            vec3 acc = min(texture2D(urbanMirror, clamp(uv, 0.002, 0.998), max(1., lod - 1.6)).rgb, vec3(1.15)) * sharpW;
+            float wsum = sharpW;
+            float farK = 1. + 0.9 * smoothstep(12., 90., dcam);
             for (int k = 0; k < 7; k++) {
-              float f = (float(k) + ign) / 7.;
-              float off = (f * f * 0.13 - 0.008) * rough;
-              float w = 1. - 0.7 * f;
-              vec2 tuv = uv + vec2((grainN * 0.006 * (0.4 + f) + (ign2 - 0.5) * 0.008 * (0.3 + f)) * rough + ring * 0.01, off + ring * 0.012);
-              acc += min(texture2D(urbanMirror, clamp(tuv, 0.002, 0.998), lod).rgb, vec3(1.15)) * w; wsum += w;
+              // (the per-pixel jitter is a third of a step: enough to hide the steps between the blurred taps, too little
+              // to speckle a high-contrast reflection)
+              float f = (float(k) + 0.5 + 0.35 * (ign - 0.5)) / 7.;
+              float off = (f * f * 0.15 - 0.006) * rough * farK;
+              float w = 1. - 0.65 * f;
+              vec2 tuv = uv + vec2((grainN * 0.006 * (0.4 + f) + (ign2 - 0.5) * 0.003 * (0.3 + f)) * rough + ring * 0.01, off + ring * 0.012);
+              acc += min(texture2D(urbanMirror, clamp(tuv, 0.002, 0.998), lod + f * 0.8).rgb, vec3(1.15)) * w; wsum += w;
             }
             vec3 m = acc / wsum;
             float fr2 = mix(0.22, 1., pow(1. - facing, 1.6));

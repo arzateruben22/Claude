@@ -56,6 +56,41 @@ try {
     // while the WebGL buffer is still valid, on successive real display ticks.
     await g.warmIdle();
     if(g.settings.quality!==quality || g.settings.style!==style)throw Error('Incorrect rendering preset');
+    // Cops & Robbers' Diamond Boulevard stash (step 7, 2026-12-22), here at the bay the direct start parked us beside:
+    // a round as the Robber, Park, Get out, walk to the stash and take it, walk back, Drive on, the round still on; then
+    // left. All inside the drive (the guard counts any loading screen, veil, fade or placement). The step out and back
+    // runs on the game's own frame loop, so the fixture's hold is let go for this case and put back after it, and the
+    // next round's side is put back, so everything below starts as it always has.
+    const stashCase={};
+    {
+      const wasHeld=!g.raf; g.hold(false);
+      const q=g.phys, pose0=[q.x,q.z,q.psi], said=[], toast=g.ev.toast;
+      g.ev.toast=(m,k,pr)=>{said.push(m);return toast(m,k,pr);};
+      for(let i=0;i<60&&q.vx>1;i++)g.fastForward(.05,{brake:1});   // (to a walking pace, as for Park in tests/anaheim-park.mjs)
+      g.input.clear();
+      stashCase.road=g.path.label; stashCase.v=+q.vx.toFixed(2); stashCase.paused=g.paused; stashCase.raf=!!g.raf; stashCase.lot=!!g.localVenue();
+      g.tagFirst=0;
+      stashCase.started=g.startTag();
+      g.tag.bot.hold=1e9;                     // (the Cop held: this case is about the steps, not the chase)
+      stashCase.parked=g.arriveVenue();
+      for(let i=0;i<3;i++)await new Promise(requestAnimationFrame);
+      stashCase.out=await g.getOut();
+      const o=window.__onfoot, r=g.tag?.rules, st=r?.stash, home=o?.pos();
+      if(o&&st){
+        o.tap(st.x,st.z); o.sim(60,true);
+        const cash=r.cash[0]; g.footForward(.05);
+        stashCase.cash=r.cash[0]-cash; stashCase.extra=r.extra;
+        o.tap(home.x,home.z); o.sim(60,true);
+      }
+      stashCase.back=await g.drive();
+      for(let i=0;i<3;i++)await new Promise(requestAnimationFrame);
+      stashCase.live=!!g.tag && !g.tag.result && g.tag.rules.stashTaken;
+      stashCase.jump=Math.hypot(q.x-pose0[0],q.z-pose0[1]);
+      g.endTag(); g.tagFirst=0;
+      g.ev.toast=toast; stashCase.said=said.slice(-4);
+      g.navigateTo('I-5 North');              // (Park cleared the street directions planned above: as they were)
+      if(wasHeld)g.hold(true);
+    }
     const film=document.createElement('canvas'), w=width===375?128:232;
     film.width=w*6; film.height=Math.round(w*innerHeight/innerWidth);
     const ctx=film.getContext('2d',{willReadFrequently:true}), p=g.phys;
@@ -97,10 +132,40 @@ try {
     }finally{g.draw=draw;}
     const travel=Math.hypot(p.x-initial[0],p.z-initial[1]);
     const strip=film.toDataURL('image/jpeg',.8).split(',')[1];
+    // Cops & Robbers in place (2026-12-21): a round started where you are on the street, played to its result, AGAIN, and
+    // left, all inside the drive (the guard above counts any loading screen, veil, fade or placement). Real display ticks
+    // run between the steps so the guard samples them.
+    const ticks=async(n)=>{for(let i=0;i<n;i++)await new Promise(requestAnimationFrame);};
+    const tagCase={};
+    // (here: Diamond Boulevard's Lot 57, part of the arena; the computer's car comes in from the streets)
+    g.navigateTo(null);
+    tagCase.here=g.tagHere;
+    const at=()=>[p.x,p.z], jump=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+    let before=at();
+    tagCase.started=g.startTag();
+    tagCase.startJump=jump(before,at());
+    await ticks(3);
+    g.fastForward(5,{throttle:.4});
+    await ticks(2);
+    tagCase.live=!!g.tag; tagCase.auto=g.autoDrive; tagCase.road=g.path.label;
+    if(g.tag){g.tag.rules.t=89.95; g.fastForward(.2,{brake:1});}
+    tagCase.result=!!g.tagState()?.result;
+    await ticks(2);
+    before=at();
+    tagCase.again=g.tagAgain();
+    tagCase.againJump=jump(before,at());
+    tagCase.role=g.tagState()?.role;
+    await ticks(3);
+    g.fastForward(2,{throttle:.4});
+    before=at();
+    g.endTag();
+    tagCase.exitJump=jump(before,at());
+    tagCase.after=g.tagState()===null && g.mode==='free' && !!g.city;
+    await ticks(3);
     g.leaveCity();
     g.enterPath(g.findMain('I-5 North'), 100, 0);
     g.profile.add = add;
-    return { counts,refused,travel,strip,contact, clean, cards, entered, local, logged, guided, grants, returned: !g.inAnaheim };
+    return { tagCase,stashCase,counts,refused,travel,strip,contact, clean, cards, entered, local, logged, guided, grants, returned: !g.inAnaheim };
   },{width,quality,style});
   const dir=process.env.PARK_OUT || 'tests/out/drive-'+quality+'-'+width;
   mkdirSync(dir,{recursive:true});writeFileSync(dir+'/navigation.jpg',Buffer.from(strip,'base64'));
@@ -117,5 +182,10 @@ try {
   assert.ok(info.guided, 'Go to from a street plans street directions and leaves the car where it is');
   assert.equal(info.logged, false, 'a city street is not a freeway');
   assert.deepEqual(info.grants, [], 'a return from a city is not a freeway interchange');
+  const tc=info.tagCase;
+  assert.ok(tc.here && tc.started && tc.result && tc.again && tc.role==='cop' && tc.after, 'Cops & Robbers in place, to its result, AGAIN and out: '+JSON.stringify(tc));
+  assert.ok(tc.startJump<1 && tc.againJump<1 && tc.exitJump<1, 'no move of the car at the start, AGAIN or the exit: '+JSON.stringify(tc));
+  const sc=info.stashCase;
+  assert.ok(sc.started && sc.parked && sc.out && sc.cash===500 && sc.extra===15 && sc.back && sc.live && sc.jump<.02, 'Cops & Robbers\' stash: park, get out, take it, Drive on, in one drive: '+JSON.stringify(sc));
   console.log('PASS transitions');
 } finally { await close(); }

@@ -2150,6 +2150,22 @@ Cases. By the standing rule every case item but the Tempesta can also be bought 
   quality ASAP ... GET IT DONE!!" Targets in `owner-refs/images/graphics-target-2026-12-22/`, brief `owner-refs/briefs/ultra-leap-2026-12-22.md`,
   own chat and machine, branch `claude/ultra-leap-2026-12-22`.
 
+- **2026-12-22, ~10:01 AM PT: Ultra fix.** Owner: "push the Ultra fix live once it passes".
+
+- **2026-12-22, ~10:25 AM PT: The Schefller outside, seven fixes** sent to ChatGPT by the owner ("Pasted") for PR #63: black road patches in
+  Ultra, the long wing's view, bold sign letters, palm behind the R, tan stadium with windows and its gate arch, deeper red R, sunset light.
+  Check all seven against `owner-refs/images/schefller-target-2026-12-22/` before merging.
+
+- **2026-12-22, ~10:30 AM PT: vertical or sideways.** Owner: "Should we make this game turn horizontal when playing or keep it vertical ?"
+  Suggested and approved ("Yes"): keep both, vertical first. (1) A one-time tip on the first drive, "Turn your phone for a wider view.", shown once
+  and never interrupting; (2) a setting: Auto, Vertical, Sideways; (3) the neon HUD designed properly for sideways: steering under one
+  thumb, gas and brake under the other. Built in the neon HUD chat on `claude/neon-ui-2026-12-22`.
+
+- **2026-12-22, ~10:50 AM PT: Kate approved.** Owner, shown her new look: "Yes" to putting her in v97 with softer brown eyebrows (they were
+  jet black). The block characters' paler arms at the wheel by day: fix for all of them later.
+
+- 2026-12-22 12:22 PM PT: the owner says ChatGPT finished ("ChatGPT said it furnished"): the stadium and R sign with the seven fixes (draft PR #63). To check against the three target pictures and the fix list, then merge.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

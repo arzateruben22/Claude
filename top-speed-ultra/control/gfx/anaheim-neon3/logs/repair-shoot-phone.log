@@ -1,0 +1,29 @@
+[slot] waited 480s at 14:26:32, count 1
+[start] 14:26:32 node control/gfx/anaheim-neon3/scripts/shoot.mjs dist/top-speed-ultra.html control/gfx/anaheim-neon3/final final-phone --set=pass3 --phone=1
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+final-phone-plaza-night-rain-ultra.jpg {"calls":312,"tris":742985,"gpu":285.8,"tex":200.8,"buf":17.8,"road":"South Harbor Boulevard","x":-7910,"z":-9560,"tiles":25,"mirror":1,"mirrorSize":"295x639","mirrorCalls":6,"kit":{"blocks":398,"awnings":23,"crowd":66,"parked":0},"atlas":"1024x1280","dropped":{"signs":0,"pools":0,"streaks":0},"gov":0,"quality":"ultra","style":"standard"} 38s
+final-phone-lincoln-night-ultra.jpg {"calls":319,"tris":773326,"gpu":286.9,"tex":200.8,"buf":18.8,"road":"East Lincoln Avenue","x":-7715,"z":-12917,"tiles":25,"mirror":1,"mirrorSize":"295x639","mirrorCalls":6,"kit":{"blocks":919,"awnings":55,"crowd":66,"parked":0},"atlas":"1024x1280","dropped":{"signs":0,"pools":0,"streaks":0},"gov":0,"quality":"ultra","style":"standard"} 31s
+final-phone-side-night-ultra.jpg {"calls":317,"tris":788523,"gpu":287,"tex":200.8,"buf":19,"road":"South Olive Street","x":-7419,"z":-12848,"tiles":25,"mirror":1,"mirrorSize":"295x639","mirrorCalls":6,"kit":{"blocks":1810,"awnings":92,"crowd":12,"parked":0},"atlas":"1024x1280","dropped":{"signs":0,"pools":0,"streaks":0},"gov":0,"quality":"ultra","style":"standard"} 29s
+final-phone-harbor-cockpit-night-ultra.jpg {"calls":243,"tris":610228,"gpu":285.8,"tex":200.8,"buf":17.8,"road":"South Harbor Boulevard","x":-7891,"z":-9390,"tiles":25,"mirror":1,"mirrorSize":"295x639","mirrorCalls":6,"kit":{"blocks":137,"awnings":4,"crowd":67,"parked":0},"atlas":"1024x1280","dropped":{"signs":0,"pools":0,"streaks":0},"gov":0,"quality":"ultra","style":"standard"} 58s
+final-phone-lincoln-day-ultra.jpg {"calls":310,"tris":735013,"gpu":286.9,"tex":200.8,"buf":18.8,"road":"East Lincoln Avenue","x":-7715,"z":-12917,"tiles":25,"mirror":0,"mirrorSize":"295x639","mirrorCalls":6,"kit":{"blocks":919,"awnings":55,"crowd":66,"parked":0},"atlas":"1024x1280","dropped":{"signs":0,"pools":0,"streaks":0},"gov":0,"quality":"ultra","style":"standard"} 23s
+final-phone-plaza-dusk-ultra.jpg {"calls":310,"tris":725327,"gpu":285.6,"tex":200.8,"buf":17.6,"road":"South Harbor Boulevard","x":-7910,"z":-9560,"tiles":25,"mirror":1,"mirrorSize":"295x639","mirrorCalls":6,"kit":{"blocks":398,"awnings":23,"crowd":66,"parked":0},"atlas":"1024x1280","dropped":{"signs":0,"pools":0,"streaks":0},"gov":0,"quality":"ultra","style":"standard"} 31s
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[console] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+final-phone-plaza-night-rain-retro.jpg {"calls":166,"tris":277411,"gpu":96.9,"tex":60.3,"buf":14.3,"road":"South Harbor Boulevard","x":-7910,"z":-9560,"tiles":25,"mirror":0,"mirrorSize":null,"mirrorCalls":0,"kit":{"blocks":65,"awnings":3,"crowd":26,"parked":0},"atlas":"1024x1280","dropped":{"signs":0,"pools":0,"streaks":0},"gov":0,"quality":"low","style":"retro"} 13s
+final-phone-lincoln-night-retro.jpg {"calls":174,"tris":281312,"gpu":97.1,"tex":60.3,"buf":14.5,"road":"East Lincoln Avenue","x":-7715,"z":-12917,"tiles":25,"mirror":0,"mirrorSize":null,"mirrorCalls":0,"kit":{"blocks":337,"awnings":26,"crowd":28,"parked":0},"atlas":"1024x1280","dropped":{"signs":0,"pools":0,"streaks":0},"gov":0,"quality":"low","style":"retro"} 11s
+final-phone-side-night-retro.jpg {"calls":174,"tris":292297,"gpu":98.2,"tex":60.3,"buf":15.6,"road":"South Olive Street","x":-7419,"z":-12848,"tiles":25,"mirror":0,"mirrorSize":null,"mirrorCalls":0,"kit":{"blocks":953,"awnings":67,"crowd":8,"parked":0},"atlas":"1024x1280","dropped":{"signs":0,"pools":0,"streaks":0},"gov":0,"quality":"low","style":"retro"} 11s
+final-phone-harbor-cockpit-night-retro.jpg {"calls":135,"tris":238938,"gpu":95.7,"tex":60.3,"buf":13.1,"road":"South Harbor Boulevard","x":-7891,"z":-9390,"tiles":25,"mirror":0,"mirrorSize":null,"mirrorCalls":0,"kit":{"blocks":72,"awnings":4,"crowd":27,"parked":0},"atlas":"1024x1280","dropped":{"signs":0,"pools":0,"streaks":0},"gov":0,"quality":"low","style":"retro"} 19s
+final-phone-lincoln-day-retro.jpg {"calls":169,"tris":279686,"gpu":96.8,"tex":60.3,"buf":14.2,"road":"East Lincoln Avenue","x":-7715,"z":-12917,"tiles":25,"mirror":0,"mirrorSize":null,"mirrorCalls":0,"kit":{"blocks":337,"awnings":26,"crowd":28,"parked":0},"atlas":"1024x1280","dropped":{"signs":0,"pools":0,"streaks":0},"gov":0,"quality":"low","style":"retro"} 12s
+final-phone-plaza-dusk-retro.jpg {"calls":162,"tris":277141,"gpu":96.8,"tex":60.3,"buf":14.2,"road":"South Harbor Boulevard","x":-7910,"z":-9560,"tiles":25,"mirror":0,"mirrorSize":null,"mirrorCalls":0,"kit":{"blocks":65,"awnings":3,"crowd":26,"parked":0},"atlas":"1024x1280","dropped":{"signs":0,"pools":0,"streaks":0},"gov":0,"quality":"low","style":"retro"} 9s
+[exit] 0 at 14:35:29

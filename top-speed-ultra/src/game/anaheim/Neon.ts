@@ -253,6 +253,8 @@ export function neonField(hd = NEON_HD.value) {
 // words run along its foot as a ticker. Lit by day too, at about a third: it is a screen, not a tube.
 export interface NeonSign {
   x:number; z:number; y:number; h:number; w:number; t:number; cell:number; two:boolean; phase:number; video?:number;
+  // (neon pass 3) the depth of the modelled housing a two-faced sign stands in: its faces sit on the housing's faces
+  d?:number;
 }
 // A bright source's foot on the road, for its reflection streak: colour, half-width, longest reach and the source's
 // height (m; 6 when not given): a streak fades out when its source has risen above the top of the view.
@@ -571,7 +573,7 @@ export class NeonSigns {
     const face = (s:NeonSign, back:boolean) => {
       if (q >= SIGN_CAP) { this.dropped.signs++; return; }
       const h = back ? s.h + Math.PI : s.h, nx = Math.sin(h), nz = Math.cos(h), rx = nz, rz = -nx;
-      const off = s.two ? 0.06 : 0.02, cx = s.x + nx * off, cz = s.z + nz * off;
+      const off = s.d ? s.d / 2 + 0.012 : s.two ? 0.06 : 0.02, cx = s.x + nx * off, cz = s.z + nz * off;
       const [px, py, pw, ph] = cellRect(s.cell), art = artOf(s.cell);
       const u0 = (px + 1) / ATLAS_W, u1 = (px + pw - 1) / ATLAS_W, v0 = 1 - (py + ph - 1) / ATLAS_H, v1 = 1 - (py + 1) / ATLAS_H;
       const fmt = s.video ? 3 : art.kind === 'board' ? (art.holo ? 2 : 1) : 0;
