@@ -5,6 +5,10 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Anaheim parking handoff · PR #60 · December 21, 2026 · 10:17 PM PT
+
+Retain the common two-frame CabinStep when combining with #58 and #57. The raw gaps failed on SwiftShader even after the callback peak dropped to 191.9 ms. Get a phone trace before calling the transitions smooth.
+
 ## Anaheim exits and phone drives · PR #60 · December 21, 2026 · 8:31 PM PT
 
 Keep the mapped streets open at 234 and 1256 in Free Drive. Compare the isolated staged and immediate Park timings with the shared run before review. Reassess the outer blocks after Neon 3.

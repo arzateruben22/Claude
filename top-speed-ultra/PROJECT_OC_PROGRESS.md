@@ -1,5 +1,18 @@
 # Project OC: progress log
 
+## Anaheim parking handoff · PR #60 · December 21, 2026 · 10:17 PM PT
+
+Both direct-entry and rolling-approach tests passed on the repaired ramps. 35/35 entry poses, 48/48 returns, 816 return frames and 4,092 retained drivers. `anaheim-pursuit` passed both street escapes. `transitions` passed on Retro Low 375 with six counts of 32 live cars. The overlap budget passed at 95.9 MiB initially, 266.1 MiB peak and 102.4 MiB on recovery.
+
+Immediate Get out on three dedicated software-rendering cores initially failed the script gate at 271.7 ms. This branch now includes the same two-frame handoff used by #58 and #57. The outgoing view releases its resources after it draws. The incoming view starts on the next tick. Added the callback-order and release tests. Cabin step and warmup passed **16/16**. TypeScript and build passed at 15,183,701 bytes. The isolated repeat showed no holds, repeated frames, blackouts, covers or fades in 132 frames, with at least 17 traffic cars.
+
+| Immediate Get out, out / back (ms) | Earlier script | New script | Earlier raw gaps | New raw gaps |
+|---|---:|---:|---:|---:|
+| Diamond Boulevard | 230.3 / 244.0 | 162.0 / 39.0 | 5399.8 / 2483.2 | 6299.8 / 2333.2 |
+| Vega & Vinnie’s | 271.7 / 132.3 | 191.9 / 52.7 | 2250.0 / 2216.6 | 4399.8 / 2049.9 |
+
+All four callbacks met 250 ms. The command exited 1 because the raw display gaps still exceeded 250 ms. Both outgoing gaps rose and both return gaps fell. The largest pixel read measured 6189.1 ms. SwiftShader cannot establish actual iPhone frame times.
+
 ## Anaheim exits and phone drives · PR #60 · December 21, 2026 · 8:31 PM PT
 
 The phone approach matrix passed 224/224 at 390 × 844 across all ten streets, day and night, Retro and Ultra, with traffic. Reviewed the frames and published ten matched sheets under `control/gfx/anaheim-grid-2026-12-21/`. The outlying blocks are sparse on La Palma and Ball. The city budget passed at 95.0 MiB initially and 222.7 MiB peak through preset switches and recovery. Both Pursuit escapes passed unranked without abrupt stops.
