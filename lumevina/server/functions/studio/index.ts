@@ -65,6 +65,8 @@
 // POST { action: "order_update", id, status, tracking?, carrier? } → { order, emailed }  her Orders card: ready,
 //                                                    picked_up, packed, ordered, shipped (needs tracking), delivered, cancelled;
 //                                                    the client is emailed at ready, shipped and delivered
+// POST { action: "order_package" | "order_package_fix" | "order_package_undo" | "order_mark" | "order_edit" | "order_back", id, ... }
+//                                                    one order in several packages, and Edit order (../_shared/packages.ts)
 // POST { action: "shipments" } → { shipments }   her Shipping card: to pack, and the last 60 days shipped
 // POST { action: "shipment_set", id, package?, weight_oz? } / { action: "shipment_cost", id, postage_cents, supplies_cents? }
 // POST { action: "shipment_ship", id, tracking, postage_cents?, supplies_cents? } → { shipment, emailed }  the order is
@@ -105,6 +107,7 @@ import { button, esc, infoBox, page, sendEmail } from "../_shared/mail.ts";
 import { EMAIL, norm, unsubscribeUrl } from "../_shared/contacts.ts";
 import { cleanHours, cleanMondays } from "../_shared/hours.ts";
 import { pickupBlock } from "../_shared/pickup.ts";
+import { CARRIERS, cleanTracking, editOrder, fixPackage, keyOf, leftOf, markStep, packagesOf, sendPackage, stepBack, undoPackage } from "../_shared/packages.ts";
 import { WELCOME_CENTS, WELCOME_MIN_CENTS } from "../_shared/points.ts";
 import { PLANS } from "../_shared/membership.ts";
 import { cleanProfile, getProfile, memories, profileText } from "../_shared/profiles.ts";
@@ -602,7 +605,35 @@ Deno.serve(async (req) => {
       const tracking = String(body.tracking ?? "").replace(/\s+/g, "").slice(0, 60);
       const carrier = ["USPS", "UPS", "FedEx", "Other"].includes(body.carrier) ? body.carrier : null;
       if (status === "shipped" && !tracking && !o.tracking) return json({ reason: "tracking" }, 400);
+      // everything that's left, in one go (a Studio page opened before packages); each package on its own is order_package
+      if (o.delivery === "ship" && leftOf(o).length) {
+        const r = status === "shipped" && tracking ? await sendPackage(db, o, null, tracking, carrier)
+          : status === "packed" || status === "ordered" ? await markStep(db, o, null, status) : null;
+        if (r) return r.ok ? json(r) : json(r, 400);
+        if (status === "shipped" || status === "delivered") return json({ reason: "tracking" }, 400);
+      }
       return json(await stepOrder(db, o, status, tracking, carrier));
+    }
+    // ── Edit order, and each package on its own (../_shared/packages.ts, Dec 22 2026) ──
+    case "order_package":                         // { id, lines: ["spa:<id>", "drop:<id>"], tracking, carrier } → { order, part, emailed }
+    case "order_package_fix":                     // { id, p, tracking, carrier, tell? } → { order, emailed }  the wrong number, corrected
+    case "order_package_undo":                    // { id, p } → { order }  marked sent by mistake
+    case "order_mark":                            // { id, lines, step: packed | ordered } → { order }
+    case "order_edit":                            // { id, shelf?: { "<product>": n }, address?, delivery? } → { order, changed, short }
+    case "order_back": {                          // { id } → { order }  one step back, no email
+      const id = String(body.id ?? "");
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ reason: "bad_request" }, 400);
+      const { data: o } = await db.from("orders").select("*").eq("id", id).maybeSingle();
+      if (!o) return json({ reason: "not_found" }, 404);
+      const tracking = cleanTracking(body.tracking), carrier = CARRIERS.includes(body.carrier) ? body.carrier : null;
+      const lines = Array.isArray(body.lines) ? body.lines.map(String) : [];
+      const r = body.action === "order_package" ? await sendPackage(db, o, lines, tracking, carrier)
+        : body.action === "order_package_fix" ? await fixPackage(db, o, String(body.p ?? ""), tracking, carrier, body.tell !== false)
+        : body.action === "order_package_undo" ? await undoPackage(db, o, String(body.p ?? ""))
+        : body.action === "order_mark" ? await markStep(db, o, lines, body.step === "ordered" ? "ordered" : "packed")
+        : body.action === "order_back" ? await stepBack(db, o)
+        : await editOrder(db, o, body);
+      return r.ok ? json(r) : json(r, 400);
     }
     // ── Shipping (dashboard → Shipping, Dec 11 2026): what she packs from her shelf, from the shipments table the paid
     // order fills (_shared/orders.ts). Mark shipped there is the same step as on Online orders: the client's email.
@@ -666,6 +697,11 @@ Deno.serve(async (req) => {
         return json({ shipment: data });
       }
       if (body.action === "shipment_unship") {
+        const pkg = o && packagesOf(o).find((p) => p.items.some((i: any) => i.fulfill === "spa") && p.tracking === (sh.tracking ?? ""));
+        if (pkg) {
+          const r = await undoPackage(db, o, pkg.p);
+          if (r.ok) return json({ shipment: (await db.from("shipments").select("*").eq("id", id).maybeSingle()).data, order: r.order });
+        }
         const { data } = await db.from("shipments").update({ status: "to_ship", shipped_at: null, tracking: null, carrier: null, postage_cents: null, supplies_cents: null }).eq("id", id).select("*").single();
         if (o && (o.fulfill_status === "shipped" || o.fulfill_status === "delivered")) {
           await db.from("orders").update({ fulfill_status: "packed", tracking: null, carrier: null,
@@ -673,15 +709,20 @@ Deno.serve(async (req) => {
         }
         return json({ shipment: data });
       }
-      const tracking = String(body.tracking ?? "").replace(/\s+/g, "").slice(0, 60);
+      const tracking = cleanTracking(body.tracking);
       if (!tracking) return json({ reason: "tracking" }, 400);
       const carrier = /^1Z/i.test(tracking) ? "UPS" : "USPS";
-      const { data } = await db.from("shipments").update({ status: "shipped", shipped_at: new Date().toISOString(), tracking, carrier,
-        postage_cents: cents(body.postage_cents), supplies_cents: cents(body.supplies_cents) }).eq("id", id).select("*").single();
-      // the order moves to Shipped and the client gets the Lumevina email with the tracking (same as Online orders)
-      let emailed = false;
-      if (o && o.fulfill_status !== "shipped" && o.fulfill_status !== "delivered") emailed = (await stepOrder(db, o, "shipped", tracking, carrier)).emailed;
-      else if (o) await db.from("orders").update({ tracking, carrier }).eq("id", o.id);
+      const postage_cents = cents(body.postage_cents), supplies_cents = cents(body.supplies_cents);
+      // this package only: what's on this row leaves her shelf, and the client gets its tracking. Anything the supplier ships is still to come.
+      const ids = (sh.items ?? []).map((i: any) => i.id);
+      const keys = o && sh.status === "to_ship" ? leftOf(o).filter((i) => i.fulfill === "spa" && ids.includes(i.id)).map(keyOf) : [];
+      if (keys.length) {
+        const r = await sendPackage(db, o, keys, tracking, carrier, { row: id, postage_cents, supplies_cents });
+        if (!r.ok) return json(r, 400);
+        return json({ shipment: (await db.from("shipments").select("*").eq("id", id).maybeSingle()).data, emailed: r.emailed, order: r.order });
+      }
+      const { data } = await db.from("shipments").update({ status: "shipped", shipped_at: new Date().toISOString(), tracking, carrier, postage_cents, supplies_cents }).eq("id", id).select("*").single();
+      const emailed = false;
       return json({ shipment: data, emailed });
     }
     // ── Send a form from a client's chart (../_shared/form-requests.ts) ──

@@ -579,6 +579,41 @@
     .or-addr, .or-track, .or-supplier, .or-hist { margin: 0; font-size: 0.8rem; color: var(--ink-60); }
     .or-supplier { color: var(--ink); }
     .or-acts { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+    /* packages and Edit order: big targets, one main button each */
+    .or-packs { display: grid; gap: 0.6rem; }
+    .or-top { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; } .or-top button { min-height: 44px; }
+    .or-packs[hidden], .or-pack [hidden], .or-order .or-edit-open[hidden] { display: none; }
+    .or-order, .or-edit { scroll-margin-top: 5.5rem; } .or-track a { color: var(--ink); }
+    .or-count { margin: 0; font-size: 0.85rem; font-weight: 600; }
+    .or-pack { border: 1px solid var(--edge); border-radius: 14px; padding: 0.8rem 0.85rem; display: grid; gap: 0.6rem; }
+    .or-pack.is-sent { background: rgba(122, 140, 110, 0.1); }
+    .or-pack-h { display: flex; justify-content: space-between; align-items: baseline; gap: 0.6rem; font-size: 0.92rem; }
+    .or-pack-s { font-size: 0.78rem; color: var(--ink-60); text-align: right; }
+    .or-pack .or-acts > button, .or-form .or-acts > button { min-height: 44px; }
+    .or-link { font: inherit; font-size: 0.85rem; color: var(--ink); background: none; border: 0; padding: 0 0.7rem 0 0; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+    .or-told { margin: 0; padding: 0.6rem 0.75rem; border-radius: 10px; background: rgba(122, 140, 110, 0.18); font-size: 0.85rem; }
+    .or-form { display: grid; gap: 0.75rem; min-width: 0; }
+    .or-form [hidden], .or-pack .or-acts[hidden] { display: none; }
+    .or-edit { border-top: 1px solid var(--edge); padding-top: 0.9rem; margin-top: 0.3rem; }
+    .or-edit h4 { margin: 0; font-size: 1.05rem; font-weight: 600; }
+    .or-edit-b { display: grid; gap: 1rem; } .or-edit-s { display: grid; gap: 0.55rem; }
+    .or-edit-t { margin: 0; font-size: 0.88rem; font-weight: 600; }
+    .or-picks { border: 0; margin: 0; padding: 0; display: grid; } .or-picks legend { padding: 0; font-size: 0.8rem; color: var(--ink-60); }
+    .or-pick { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; font-size: 0.9rem; cursor: pointer; }
+    .or-pick input { width: 20px; height: 20px; flex: none; accent-color: var(--ink); margin: 0; }
+    .or-field { display: grid; gap: 0.25rem; font-size: 0.78rem; color: var(--ink-60); min-width: 0; }
+    .or-form .or-field input, .or-form .or-field select, .or-who select { font: inherit; font-size: 16px; width: 100%; min-width: 0; min-height: 44px; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 0.4rem 0.6rem; box-sizing: border-box; }
+    .or-two { display: grid; grid-template-columns: minmax(0, 1fr) 6.5rem; gap: 0.5rem; }
+    .or-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.55rem; }
+    .or-grid .is-name, .or-grid .is-street { grid-column: span 6; } .or-grid .is-apt, .or-grid .is-city { grid-column: span 3; } .or-grid .is-state { grid-column: span 2; } .or-grid .is-zip { grid-column: span 4; }
+    .or-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--edge); border-radius: 12px; padding: 3px; gap: 3px; }
+    .or-seg button { font: inherit; font-size: 0.88rem; min-height: 44px; border: 0; border-radius: 9px; background: none; color: var(--ink); cursor: pointer; }
+    .or-seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg, #fff); }
+    .or-who { display: grid; gap: 0.45rem; padding: 0.6rem 0; border-top: 1px solid var(--edge); }
+    .or-who-n { display: flex; justify-content: space-between; align-items: baseline; gap: 0.6rem; font-size: 0.9rem; } .or-who-n small { color: var(--ink-60); font-size: 0.75rem; text-align: right; }
+    .or-say { margin: 0; font-size: 0.85rem; } .or-say:empty { display: none; }
+    .or-hist summary { cursor: pointer; }
+    @media (min-width: 700px) { .or-who { grid-template-columns: minmax(0, 1fr) 17rem; align-items: center; } .or-who-n { flex-direction: column; gap: 0.1rem; } .or-who-n small { text-align: left; } .or-form { max-width: 40rem; } }
     .or-ship { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
     .or-ship select, .or-ship input { font: inherit; font-size: 0.85rem; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 0.4rem 0.6rem; }
     /* Deposits and Forms (js/studio-services.js) */
@@ -1321,7 +1356,7 @@
         <!-- ── Online orders, by what each needs: pickup, ship from the spa, drop ship (js/studio-orders.js) ── -->
         <div class="card" id="orders-card">
           <h2>Online orders</h2>
-          <p class="sub">Every website order, sorted by what it needs from you: <strong>in-spa pickup</strong>, <strong>ship from the spa</strong> (from your shelf), or <strong>drop ship</strong> (your supplier sends it). Move each one along; the client gets an email when it's ready for pickup, when it ships (with tracking) and when it's delivered.</p>
+          <p class="sub">Every website order, sorted by what it needs from you: <strong>in-spa pickup</strong>, <strong>ship from the spa</strong> (from your shelf), or <strong>drop ship</strong> (your supplier sends it). Each package has its own <strong>Add tracking</strong>, and the client gets an email for each one. <strong>Edit order</strong> changes who ships what, or the address.</p>
           <div class="or-tabs" role="group" aria-label="Show orders"></div>
           <p class="st-status or-msg" role="status"></p>
           <ul class="or-list"></ul>
@@ -1790,7 +1825,7 @@
   <script src="js/studio-plan-prices.js"></script>
   <script src="js/flash.js"></script>
   <script src="js/studio-services.js"></script>
-  <script src="js/studio-orders.js?v=20261218holb"></script>
+  <script src="js/studio-orders.js?v=20261222pkg"></script>
   <script src="js/studio-product-requests.js"></script>
   <script src="js/studio-visits.js"></script>
   <script src="js/studio-analytics.js?v=20261219an"></script>

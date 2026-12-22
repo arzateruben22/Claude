@@ -10,6 +10,7 @@
 // "Check a gift balance" (functions/gift-cards).
 
 // deno-lint-ignore-file no-explicit-any
+import { leftOf, packagesOf, trackingLink } from "./packages.ts";
 import { publicCard } from "./gifts.ts";
 import { money } from "./mail.ts";
 
@@ -76,6 +77,14 @@ export async function lookUpOrder(db: any, signedInEmail: string | null, input: 
     else if (o.fulfill_status === "cancelled") where = "Cancelled by Evelyn; she'll be in touch about the refund.";
     else if (o.fulfill_status === "ready") where = "Ready for pickup at Lumevina Aesthetics Spa.";
     else if (o.fulfill_status === "picked_up") where = "Picked up at the spa.";
+    // several packages, or part of it still to come: each one's own tracking (./packages.ts)
+    else if (o.delivery === "ship" && packagesOf(o).some((p) => p.tracking) && (packagesOf(o).length > 1 || leftOf(o).length)) {
+      const sent = packagesOf(o), left = leftOf(o), say = (l: any[]) => l.map((i) => `${i.qty} × ${i.name}`).join(", ");
+      where = (o.fulfill_status === "delivered" ? "Delivered, " : "") + `${sent.length} package${sent.length > 1 ? "s" : ""} sent: ` +
+        sent.map((p) => `${say(p.items)}${p.carrier && p.carrier !== "Other" ? " by " + p.carrier : ""}, ${day(p.at) ?? "sent"}`).join("; ") + "." +
+        (left.length ? ` Still to come in a separate package, with its own tracking email: ${say(left)}.` : "");
+      sent.forEach((p, n) => { const url = p.tracking ? trackingLink(p.tracking, p.carrier) : ""; if (url) links.push({ label: `Track ${rows.length > 1 ? o.ref + " " : ""}package ${n + 1}`, url }); });
+    }
     else if ((o.fulfill_status === "shipped" || o.fulfill_status === "delivered") && o.tracking) {
       where = `${o.fulfill_status === "delivered" ? "Delivered" : "Shipped"}${o.carrier && o.carrier !== "Other" ? " by " + o.carrier : ""}.`;
       if (o.carrier !== "Other") links.push({ label: rows.length > 1 ? `Track ${o.ref}` : "Track my package", url: trackingUrl(o.tracking, o.carrier) });
@@ -99,10 +108,10 @@ export async function lookUpOrder(db: any, signedInEmail: string | null, input: 
       delivery: o.delivery === "ship" ? "shipping" : o.delivery === "pickup" ? "pickup at a visit" : "nothing to ship",
       total: money(o.total_cents ?? o.subtotal_cents),
       where,
-      tracking: s?.tracking ? "a tracking link is shown under your answer" : null,
+      tracking: s?.tracking || o.tracking ? "a tracking link is shown under your answer" : null,
     };
   });
-  return { found: true, orders, links: links.slice(0, 3) };
+  return { found: true, orders, links: links.slice(0, 6) };
 }
 
 export async function giftBalance(db: any, code: unknown) {
