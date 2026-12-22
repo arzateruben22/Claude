@@ -1,10 +1,12 @@
 # Project OC: progress log
 
-## Arterial review · #60 · December 21, 2026 · 5:22 PM PT
+## Arterial review · #60 · December 21, 2026 · 6:09 PM PT
 
 Retained all 971 original lane counts and removed the median-width inference. Tapered collision and painted edges over 40 m. Rebuilt furniture, aprons, towers and footprints, restored activity coordinates and adjusted traffic when a stationary car obstructs the street. Streamed sign work by tile. Reinstated strict ramp-mouth measurements and fixed route totals. The older browser build failed two venue checks. Each lot now starts with independent populated traffic, and direct exit fixture placement refreshes navigation before checking the UI.
 
 On fb20bbb2, TypeScript and production build passed (15,128,360 bytes). The first CPU sweep passed 32/35. Fixed apron clearance, a stripe crossing and a stale tower bake. The full rerun passed 35/35 including all eight reported failures. All 634 lanes across 270 width changes at 20 m/s stayed below crash strength. Peak wall contact 5.88 m/s, minimum speed 14.14 m/s. The 28 directional drives covered 904/904 links. The estimated 14-exit median CPU setup and first tile update fell from 162.41 to 75.79 ms with canvas drawing mocked. These are software checks.
+
+The first 390 × 844 Free Drive matrix passed 224/224 frames with moving traffic. It covered 56 lane approaches per condition in Retro Low and Ultra by day and night. See control/gfx/anaheim-grid-2026-12-21/. The wider pavement revealed 114 masts inside the new edge. With the masts and their cabinets relocated, all 695 corner checks passed with at least 0.381 m clearance rounded, both with and without ramps. TypeScript passed, production build 15,128,828 bytes. The full CPU suite passed 35/35 again. The original browser regression on the older build passed 93/95. A reverse out of the lot and the exit prompt failed. The repeat uses a fresh traffic seed for each venue, verifies traffic presence, and synchronizes the route after placement. Both existing pacing limits remain, with a further 250 ms tap-handler check.
 
 ## One drive · December 20, 2026 · 10:40 PM PT
 

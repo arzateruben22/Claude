@@ -1,20 +1,26 @@
-# Anaheim street drives · December 21, 2026
+# Anaheim street drives · December 2026
 
-Run `npm run build`, freeze `dist/top-speed-ultra.html` and run `node tests/anaheim-grid-drive.mjs <frozen-file>`. The CPU leg runs the car physics at 120 Hz without traffic to isolate curb contacts. It drove 28 sections in both directions combined, covering 904 of 904 named links. The 2,672,675 ticks cover 241,329 m with overlaps. Minimum speed was 4.8 m/s. All through lanes measure 3.60 m.
+Initial review build `ae20c774`, before the final signal mast clearance adjustment.
 
-The second leg renders the same graph in Free Drive with moderate traffic in headless Chromium on SwiftShader at 390 × 844, Retro. Each link opens the original Q80 JPEG. Counts are through lanes in the camera direction. The map has no surveyed lane or pocket counts. See [the geometry rules](../../../tools/anaheim/README.md).
+The CPU sweep drove 28 sections in both directions combined. It crossed 904 of 904 named links at 120 Hz, with traffic disabled to isolate curb impacts. The car travelled 241,329.3 m including overlaps in 2,672,585 ticks. Minimum speed was 4.8 m/s. A second physics sweep took all 634 lanes across 270 width changes at 20 m/s. No measured impact exceeded 6 m/s. The maximum was 5.88 m/s.
 
-|Street|Facing crossing|Link|Lanes|Cars|Moving in view|
-|---|---|---:|---:|---:|---:|
-|[West La Palma Avenue](la-palma-avenue.jpg)|North Anaheim Boulevard|1369|3|30|1|
-|[West Lincoln Avenue](lincoln-avenue.jpg)|South Western Avenue|1011|3|32|1|
-|[West Ball Road](ball-road.jpg)|South Magnolia Avenue|1062|3|32|2|
-|[East Katella Avenue](katella-avenue.jpg)|Anaheim Way|739|4|32|1|
-|[East Orangewood Avenue](orangewood-avenue.jpg)|South Sprague Lane|966|2|32|3|
-|[South Euclid Street](euclid-street.jpg)|West Katella Avenue|1266|3|32|2|
-|[South Brookhurst Street](brookhurst-street.jpg)|West Ball Road|1219|3|32|2|
-|[South Harbor Boulevard](harbor-boulevard.jpg)|West Manchester Avenue|71|4|32|2|
-|[Anaheim Boulevard](anaheim-boulevard.jpg)|East Cerritos Avenue|711|2|27|2|
-|[South State College Boulevard](state-college-boulevard.jpg)|East Cerritos Avenue|681|3|32|2|
+The renderer checked 56 lane approaches in each of four conditions in Free Drive. Each frame has moving traffic in the windshield. These are short approaches at separate camera positions. The full end-to-end runs are the physics checks above.
 
-The street clip leaves about 397 m of Ball and 275 m of Orangewood unmapped. The test follows mapped cross streets around them. Ball uses 4,804.3 / 4,852.8 m of connectors and Orangewood 3,308.6 / 3,360.2 m. Anaheim Boulevard uses 190.5 / 192.1 m under other names. None of these distances are included as named-street coverage.
+Open a street to compare the same 390 × 844 phone view in daylight on the left and at night on the right. Retro Low is on top and Ultra below. Each street shows lane two. Each row gives the lowest vehicle count and number moving in view across those four frames.
+
+| Street | Direction | Cross street | Link | Lanes in direction | Traffic | Moving in view |
+|---|---|---|---:|---:|---:|---:|
+| [West La Palma Avenue](la-palma-avenue.jpg) | E | North Anaheim Boulevard | 1369 | 3 | 30 | 1 |
+| [West Lincoln Avenue](lincoln-avenue.jpg) | E | South Western Avenue | 1011 | 3 | 32 | 1 |
+| [West Ball Road](ball-road.jpg) | E | South Magnolia Avenue | 1054 | 3 | 32 | 2 |
+| [East Katella Avenue](katella-avenue.jpg) | E | Anaheim Way | 739 | 3 | 32 | 1 |
+| [West Orangewood Avenue](orangewood-avenue.jpg) | E | South Waverly Drive | 1311 | 2 | 30 | 1 |
+| [South Euclid Street](euclid-street.jpg) | N | West Ball Road | 1248 | 3 | 32 | 1 |
+| [North Brookhurst Street](brookhurst-street.jpg) | N | Brookhurst Road | 1137 | 3 | 30 | 1 |
+| [Harbor Boulevard](harbor-boulevard.jpg) | N | West Lincoln Avenue | 315 | 3 | 32 | 1 |
+| [South Anaheim Boulevard](anaheim-boulevard.jpg) | N | West South Street | 379 | 2 | 32 | 2 |
+| [South State College Boulevard](state-college-boulevard.jpg) | N | East Cerritos Avenue | 682 | 3 | 27 | 3 |
+
+The Overture extracts do not provide lane counts. All 971 existing links keep their original counts. New major streets use three lanes each way, 3.6 m each. No fourth lane was inferred. The extracts still leave gaps of about 397 m on Ball and 275 m on Orangewood. The CPU routes use mapped cross streets there. Connector distances do not count toward named coverage.
+
+Run `npm run build`, copy `dist/top-speed-ultra.html` aside, then run `node tests/anaheim-grid-drive.mjs <copy> --matrix --all-lanes` and `npm test -- --only=anaheim-cpu`. Headless Chromium with SwiftShader estimates rendering on a software GPU. Actual phone performance remains unmeasured.
