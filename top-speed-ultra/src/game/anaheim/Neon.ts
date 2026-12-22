@@ -7,6 +7,7 @@
 // person or business, no theme-park marks, not the sponsors whose OK is pending. The game's own brands (OC Ultra,
 // Rossini, Tempesta, Folata) where they fit; not the Vela E while the owner hasn't decided whether it is visible
 // (DECISIONS.md, Open). tests/anaheim-neon.mjs checks the list against a deny-list.
+import { MIRROR_OUT, MIRROR_PARS, mirrorUniforms } from './Mirror';
 import * as THREE from 'three';
 
 export const NEON = {
@@ -339,9 +340,9 @@ export class NeonSigns {
     mat.userData.retroKeepMap = true;     // (Retro keeps this material as it is: its flat look is the shader's own, signRetro)
     mat.onBeforeCompile = shader => {
       shader.uniforms.signDuskK = dusk; shader.uniforms.signClock = clock; shader.uniforms.signMotion = motion;
-      shader.uniforms.signRetro = retro;
+      shader.uniforms.signRetro = retro; mirrorUniforms(shader);
       shader.vertexShader = SIGN_VERT + shader.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n vSignAnim = signAnim; vSignCell = signCell; vSignCol = signCol; vSignCol2 = signCol2;');
-      shader.fragmentShader = SIGN_FRAG + shader.fragmentShader.replace('#include <map_fragment>', `
+      shader.fragmentShader = MIRROR_PARS + SIGN_FRAG + shader.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>' + MIRROR_OUT).replace('#include <map_fragment>', `
         // signAnim: kind (0 steady, 1 flicker, 2 blinking arrow, 3 scroll), phase, format (0 name, 1 board, 2 holo,
         // 3 video wall), the video programme. signCell: the cell's u0, v0, width, height. signCol/2: colours, and the
         // sign's own width and height in metres in their fourth components.
@@ -454,7 +455,7 @@ export class NeonSigns {
         if (signRetro > 0.5) totalEmissiveRadiance += (fmt > 2.5 ? signLight * 0.5 : tubeCol * (fill * signOn + frame * 0.5) * 0.55) * max(signDay, signDuskK);
         else totalEmissiveRadiance += signLight * max(signDay, signDuskK);`);
     };
-    mat.customProgramCacheKey = () => 'anaheim-neon-signs-2';
+    mat.customProgramCacheKey = () => 'anaheim-neon-signs-3';
     this.mesh = new THREE.Mesh(new THREE.BufferGeometry(), mat);
     this.mesh.frustumCulled = false;
     this.mesh.name = 'anaheim-neon-signs';

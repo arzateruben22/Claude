@@ -5,6 +5,7 @@
 // that slide against each other as you drive). All three carry their own height haze instead of the scene fog (which
 // closes at 320 m in the district), are resident from the district's constructor (nothing streams) and take the
 // approach preview's cut like the signs (Neon.follow). Nothing here is a light, a collider or on the ground.
+import { MIRROR_PASS } from './Mirror';
 import * as THREE from 'three';
 import plan from '../../data/anaheim/towers.json';
 
@@ -159,6 +160,7 @@ const TOWER_VERT = /* glsl */ `
     #include <clipping_planes_vertex>
   }`;
 const TOWER_FRAG = /* glsl */ `
+  uniform float urbanMirrorPass;
   uniform vec3 uCam, uHaze, uSun, uSunColor, uZenith;
   uniform vec2 uFog;
   uniform float uDusk, uNight, uClock, uMotion, uRetro, uReach;
@@ -310,7 +312,7 @@ const TOWER_FRAG = /* glsl */ `
     float hz = cityHazeAmount(dist, vLocal.y, uFog, uReach);
     // (repair: by day the haze takes two thirds of what it takes at night: the towers were pale ghosts in a white sky)
     col = mix(col, cityHazeTint(vLocal.xz, uHaze, uDusk * uNight), hz * mix(0.62, 1., uNight));
-    gl_FragColor = vec4(col, 1.);
+    gl_FragColor = vec4(col, urbanMirrorPass > 0.5 ? 1. + clamp(vLocal.y, 0., 200.) : 1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;
@@ -416,7 +418,7 @@ export class Skyline {
     const L = this.look;
     const uniforms = () => ({
       uCam: L.cam, uHaze: L.haze, uSun: L.sun, uSunColor: L.sunColor, uZenith: L.zenith, uFog: L.fog, uDusk: L.dusk,
-      uNight: L.night, uClock: L.clock, uMotion: L.motion, uRetro: L.retro, uReach: L.reach, uFade: L.fade,
+      uNight: L.night, uClock: L.clock, uMotion: L.motion, uRetro: L.retro, uReach: L.reach, uFade: L.fade, urbanMirrorPass: MIRROR_PASS,
     });
     const instanced = (rows:number[][], place:(r:number[]) => number[], size:(r:number[]) => number[], name:string) => {
       const g = new THREE.InstancedBufferGeometry();

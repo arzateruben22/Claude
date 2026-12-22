@@ -3247,7 +3247,7 @@ export class Game {
         // (with the planar mirror on, the streaks are only the long smear under it)
         // (repair: 0.4 to 0.55. The mirror holds the signs, the towers and the sky's light; the street's own lamps,
         // tubes and shop bands are not in it, so their streaks carry them on the road)
-        streets.neon.streak.value = dusk * look.wet.value * (streets.mirror?.on.value ? 0.55 : 1);
+        streets.neon.streak.value = dusk * look.wet.value * (streets.mirror?.on.value ? 0.2 : 1);
         streets.neon.flat.value = look.retro.value;
         streets.neon.allowStreaks = extras;
       }
@@ -3328,7 +3328,7 @@ export class Game {
     const {sky,stars,mountains}=this.env;
     const skyOrder=sky.renderOrder, starOrder=stars.renderOrder, hillOrder=mountains.renderOrder;
     // Neon pass 3: the street kit's families hold the tiles in this view (District.kitView: only when that set changes)
-    streets?.kitView(this.camera);
+    streets?.kitView(this.camera, this.traffic.cars);
     if (clipped) {
       clipped.clipTiles(this.camera);
       // Fill depth with the road and architecture before the full-screen
