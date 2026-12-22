@@ -2082,7 +2082,7 @@ await group('pursuit', async (use) => {
     const r = await game(page, async () => {
       const g = window.__game, P = g.pickups, T = g.traffic, m = g.findMain('I-405 North');
       if (g.over) await g.start('survival', g.settings.start, 'medium');   // (the check before this one may end its run)
-      g.setPaused(true);
+      g.setPaused(true); g.floorRule = false;   // (the minimum speed off, as in the next check: 38 m/s is under it from Heat 3, and the heat may be 5 already)
       g.placeCar(m, m.len * 0.12, 1, 34); g.apLane = 1;
       T.reseed(11); T.fill(g.view()); g.holdItem(null); P.reset(true, 7);
       const used = [];
