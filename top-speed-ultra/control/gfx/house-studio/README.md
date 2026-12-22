@@ -1,5 +1,7 @@
 # Orangewood Studio on South Dupont Drive
 
+Ultra graphics sold separately. Included with the Founder Edition. These are internal test captures.
+
 21 December 2026 PT · Chromium with SwiftShader · 375 × 780 and 1440 × 810 at DPR 1 · JPEG quality 80.
 
 Compare each `before` frame from frozen build `e07d412a` with panel 01 of the corresponding `after` sheet from `f1324094`. The camera looks right from the hood on link 632 northbound. Panels 02–04 show the new garage, the print editor and the Hubcap Clock mounted on the studio wall. Raw captures land in `tests/out/studio-next/`.
