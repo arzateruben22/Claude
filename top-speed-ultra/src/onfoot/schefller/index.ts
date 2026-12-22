@@ -302,7 +302,7 @@ export class Schefller {
       this.far.visible = true; this.far.position.copy(car.position); this.far.rotation.copy(car.rotation); car.visible = false; this.hidden.push(car);
     }
     if (this.state !== 'stairs') return;
-    if (!this.small) { const names = new Set(['bulbs', 'truck-windows', 'venue-kegs', 'venue-stainless', 'shed-floor', 'shed-enamel', 'shed-skylight', 'heater-flames', 'fire-gravel', 'phone-steel', 'when-open-steel', 'truck-tyres', 'truck-rims']); this.small = []; scene.traverse((o) => { if (names.has(o.name)) this.small!.push(o); }); }
+    if (!this.small) { const names = new Set(['bulbs', 'truck-windows', 'venue-kegs', 'venue-stainless', 'shed-floor', 'shed-enamel', 'shed-skylight', 'heater-flames', 'fire-gravel', 'phone-steel', 'when-open-steel', 'truck-tyres', 'truck-rims', 'lot-stains', 'lo-paint', 'venue-labels', 'shed-screen']); this.small = []; scene.traverse((o) => { if (names.has(o.name)) this.small!.push(o); }); }
     for (const o of this.small) if (o.visible) { o.visible = false; this.hidden.push(o); }
     // Low: the parked cars behind the Shed, a hundred and more of them after dark, as a body and a cabin each
     if (q !== 'low') return;
