@@ -10,12 +10,17 @@ import { blocks, rampGarden, streetside } from './Blocks';
 import { ballpark } from './Ballpark';
 import { bigR } from './RSign';
 import { Path, LANE_W } from '../world/Path';
+import { clamp } from '../util';
 import { approaches, junctionMesh, type Approach } from './Signals';
 import { Link, StreetGraph, TILE, key } from './StreetGraph';
 import { shoulderRow } from './RampShoulder';
 import type { NeonSign, Glint } from './Neon';
 import { spreadNames } from './Neon';
 import { gates, lampGlints, onVenueGround } from './Cyber';
+import { DAY_GLSL, DAY_SURFACE } from './DayStreet';
+import { grainTexture } from './Planting';
+import { KitBuilder } from './Kit';
+import { plantTrees, streetLife } from './KitRules';
 
 // One vertex-coloured batch per occupied tile. Absolute coordinates are small (<14 km)
 // and the group is translated by the floating origin when it changes.
@@ -33,9 +38,30 @@ export class Batch {
   readonly glints: Glint[] = [];
   // The street gates' posts, one list per gate (for the tests: every post clear of every link's paved width).
   readonly gates: {x:number;z:number}[][] = [];
+  // (neon pass 3) the street kit's, the people's and the parked cars' records (Kit.ts, KitRules.ts)
+  readonly kit = new KitBuilder();
+  // (neon pass 4) the tile's shade trees: where they stand (Blocks.verge), and their records (KitRules.plantTrees)
+  readonly trees: {x:number;z:number;h:number;n:number}[] = [];
+  planted = new Float32Array(0);
   // Position along the road and signed lane coordinate. Packed into
   // four bytes per corner. Zero denotes ordinary architecture.
   private readonly paving:number[]=[];
+  // Ultra leap 4: what a corner is made of, one byte, read by day on High and Ultra only (DayStreet.ts lists them), and
+  // the tile's plants for the leaf cards (Planting.ts).
+  private readonly skins:number[]=[];
+  skin = 0;
+  private roles:number[]=[];
+  readonly plants:number[]=[];
+  // A building's colours by role: its wall, its stone trim, its awning. Anything else is plain metal.
+  // (each role is 60 past the last; the glazing's are window, -, door, shop window)
+  facade(wall:number,trim:number,awning:number) { this.roles=[wall,trim,awning]; }
+  private skinOf(colour:number) {
+    if (this.skin<16) return this.skin;
+    const k=this.roles.indexOf(colour);
+    return this.skin+60*(k<0 ? 3 : k);
+  }
+  // The last panel is a shop's window (3), a door (2) or a plain window (0).
+  pane(role:number) { if (this.skin>=16) this.skins.fill(this.skin+60*role,this.skins.length-4); }
   private col = new THREE.Color();
   private lastColour = -1;
   // Share corners within a panel. Adjacent panels retain their hard
@@ -57,8 +83,10 @@ export class Batch {
       this.col.setHex(colour);
       this.lastColour=colour;
     }
+    const skin=this.skinOf(colour);
     for (let i=0;i<v.length;i+=3) {
       this.pos.push(v[i],v[i+1],v[i+2]);
+      this.skins.push(skin);
       this.paving.push(0,0);
       this.rgb.push(this.col.r,this.col.g,this.col.b);
       this.light.push(c < 0 ? 255 : 0);
@@ -73,6 +101,7 @@ export class Batch {
     const bays=Math.min(26,Math.max(1,Math.round(width/3.35)));
     const offset=1+seed%4, start=this.light.length-4;
     const lit=this.light[start]>0;
+    this.pane(width===6.7 ? 2 : 0);
     for(let i=0;i<4;i++) {
       const j=start+i, k=j*3;
       if (cyber) this.paving[j*2]=7;
@@ -113,8 +142,10 @@ export class Batch {
   // the light codes have their own x), and the shader draws the facade's detail on them: seams, ledges, conduits,
   // vents, a wash of the building's own light. The venues' buildings are never wrapped, so they keep their walls.
   walls(seed:number,build:()=>void) {
+    this.skin=16+Math.abs(seed)%60; this.roles=[];
     const tag=-2-(Math.abs(seed)%2000), lists=[this.indices,this.trim], from=lists.map(l=>l.length);
     build();
+    this.skin=0;
     // (by triangle: a face with any corner off the ground is the building's, every corner of it takes the tag, so the
     // tag is one value across the face; a flat piece on the ground stays ground)
     const pos=this.pos, pav=this.paving;
@@ -178,7 +209,7 @@ export class Batch {
         +0.15*Math.min(1,Math.max(-1,(a+6880)/900));
       tint.copy(green).lerp(dry,mix);
       this.pos.push(a,-0.1,b);this.rgb.push(tint.r,tint.g,tint.b);
-      this.paving.push(0,0);this.light.push(0);
+      this.paving.push(0,0);this.light.push(0);this.skins.push(0);
       if(row<n&&col<n) {
         const j=first+row*(n+1)+col;
         this.indices.push(j,j+n+1,j+n+2,j,j+n+2,j+1);
@@ -225,7 +256,25 @@ export class Batch {
         this.paving[j]=Math.round((1+(i===0||i===3 ? a : b))*scale);
         this.paving[j+1]=Math.round(1024*(walk ? d/Math.max(Math.abs(l),Math.abs(r)) : (d-p.edgeL)/LANE_W));
       }
+      // (by day: the pavement's half width; the lanes and the margin outside them, in eighths of a metre)
+      const w=Math.max(Math.abs(l),Math.abs(r));
+      this.skins.fill(walk ? Math.min(255,Math.round((w-2.8)*8)) : Math.min(7,p.lanes)*32+clamp(Math.round((w+p.edgeL)*8),0,31),this.skins.length-4);
     }
+  }
+  // (Ultra leap 4) a strip that carries straight on from the last one of its line shares that one's far corners: the
+  // same picture from half the corners, which pays for the day's planting. `last` is the line's far corner, -1 at a break.
+  private run(last:number, p:Path, a:number, b:number, l:number, r:number, y:number, color:number) {
+    if (last<0) { this.strip(p,a,b,l,r,y,color); return this.light.length-3; }
+    const D=p.at(b,l), C=p.at(b,r), walk=y<0, n=this.light.length, w=Math.max(Math.abs(l),Math.abs(r));
+    this.indices.push(last,n,n+1,last,n+1,last+1);
+    this.face(color,[D.x,y,D.z,C.x,y,C.z]);
+    for (let i=0;i<2;i++) {
+      const d=i ? r : l;
+      this.paving[2*(n+i)]=Math.round((1+b)*(walk ? -8 : 8));
+      this.paving[2*(n+i)+1]=Math.round(1024*(walk ? d/w : (d-p.edgeL)/LANE_W));
+      this.skins[n+i]=this.skins[last];
+    }
+    return n;
   }
   // A venue aisle's last strip stays dry at night: its lane coordinate + 16 (the shader's fract() is unchanged).
   private dry() {
@@ -327,6 +376,8 @@ export class Batch {
       // (the road's own grey less the wear its shader takes off the strips, so the patch does not read lighter by day)
       this.quad(0x424549, l.x, -0.004, l.z, r.x, -0.004, r.z, r.x + dx, -0.004, r.z + dz, l.x + dx, -0.004, l.z + dz);
     }
+    const line=[-1,-1,-1,-1];
+    let done=-1;
     for (let a = 0; a < p.len; a += 8) {
       const b = Math.min(p.len,a+8), m = p.sample((a+b)/2);
       if (key(m.x,m.z) !== id) continue;
@@ -344,12 +395,19 @@ export class Batch {
       // continuous at tile boundaries, including the edges of the medians.
       // Separate the blended ramp apron from a cross street by 6 mm.
       const y=join ? 0.006 : 0;
-      this.strip(p,a,b,-w,0,y,0x494c51,join && road);
-      this.strip(p,a,b,0,w,y,0x494c51,join && road);
+      const go = !join && a===done;
+      if (join) {
+        this.strip(p,a,b,-w,0,y,0x494c51,road);
+        this.strip(p,a,b,0,w,y,0x494c51,road);
+      } else {
+        line[0]=this.run(go ? line[0] : -1,p,a,b,-w,0,y,0x494c51);
+        line[1]=this.run(go ? line[1] : -1,p,a,b,0,w,y,0x494c51);
+      }
       // Share the actual road edge at each station. Avoid drawing the
       // concrete joints under every lane, with 6 cm of overlap for curves.
-      this.strip(p,a,b,-w-2.8,-w+0.06,-0.05,0xb6afa1);
-      this.strip(p,a,b,w-0.06,w+2.8,-0.05,0xb6afa1);
+      line[2]=this.run(go ? line[2] : -1,p,a,b,-w-2.8,-w+0.06,-0.05,0xb6afa1);
+      line[3]=this.run(go ? line[3] : -1,p,a,b,w-0.06,w+2.8,-0.05,0xb6afa1);
+      done=b;
       if (b <= start || a >= end) continue;
       const u = Math.max(a,start), v = Math.min(b,end);
       // Append nearby paint and kerb faces last so a shorter draw range
@@ -427,6 +485,7 @@ export class Batch {
     geo.setAttribute('color',new THREE.BufferAttribute(colors,3,true));
     geo.setAttribute('paving',new THREE.Int16BufferAttribute(this.paving,2));
     geo.setAttribute('streetLamp',new THREE.Uint8BufferAttribute(this.light,1,true));
+    geo.setAttribute('skin',new THREE.Uint8BufferAttribute(this.skins,1));
     geo.setIndex(this.indices.concat(this.fine,this.trim));
     geo.userData.trimCount=this.trim.length;
     geo.userData.farCount=this.indices.length;
@@ -451,6 +510,9 @@ export class Batch {
     mesh.userData.neon = spreadNames(this.neon);
     mesh.userData.glints = this.glints;
     mesh.userData.gates = this.gates;
+    mesh.userData.plants = this.plants;
+    mesh.userData.kit = this.kit.pack();
+    mesh.userData.trees = this.planted;
     return mesh;
   }
 }
@@ -489,6 +551,11 @@ export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, 
   blocks(b,id,graph,banners);
   furniture(b,graph,id);
   gates(b,graph,id);
+  // (neon pass 3: after the blocks, so the people take the colour of the signs round them; pass 4: and after every sign
+  // has its last name, or a person or a tree would be lit in the colour of a name that is no longer there)
+  spreadNames(b.neon);
+  streetLife(b,graph,id);
+  b.planted=plantTrees(b,graph,id);
   lampGlints(b,id);
   // (no streak on a venue's own ground: it stays dry at night)
   for (let i=b.glints.length-1;i>=0;i--) if (onVenueGround(b.glints[i].x,b.glints[i].z)) b.glints.splice(i,1);
@@ -514,12 +581,18 @@ export interface CityLook {
   mirror:{value:THREE.Texture|null}; mirrorM:{value:THREE.Matrix4}; mirrorOn:{value:number};
   // (repair) the player's car in the district's frame (x, z, its heading's unit vector): its tail lamps on the wet road
   car:{value:THREE.Vector4};
+  // (Ultra leap 4) how much of the day's street shows: 1 by day on High and Ultra, gone by dusk, 0 in Retro
+  readonly day:{readonly value:number}; sun:{value:THREE.Vector3};
+  // (neon pass 3) the simulated rain (0..1): the people's umbrellas and how many are out
+  rain:{value:number};
 }
-export const cityLook = ():CityLook => ({
+export const cityLook = (film=() => false):CityLook => { const look:CityLook = {
   wet:{value:0}, clock:{value:0}, motion:{value:1}, extras:{value:true}, sky:{value:new THREE.Color(0x9ab0c8)},
   dusk:{value:0}, retro:{value:0}, cam:{value:new THREE.Vector3()}, haze:{value:new THREE.Color(0x101830)},
-  mirror:{value:null}, mirrorM:{value:new THREE.Matrix4()}, mirrorOn:{value:0}, car:{value:new THREE.Vector4(1e6,1e6,0,1)},
-});
+  mirror:{value:null}, mirrorM:{value:new THREE.Matrix4()}, mirrorOn:{value:0}, car:{value:new THREE.Vector4(1e6,1e6,0,1)}, rain:{value:0},
+  sun:{value:new THREE.Vector3(0.3,0.8,0.5)},
+  day:{ get value() { return film() && look.retro.value < 0.5 ? 1-THREE.MathUtils.smoothstep(look.dusk.value,0.02,0.5) : 0; } },
+}; return look; };
 export function streetMaterial(night:{value:number},ultra:{value:boolean},look:CityLook=cityLook()) {
   const mat = new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
   mat.onBeforeCompile = shader => {
@@ -535,12 +608,16 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
     shader.uniforms.urbanCam = look.cam;
     shader.uniforms.urbanHaze = look.haze;
     shader.uniforms.urbanMirror = look.mirror; shader.uniforms.urbanMirrorM = look.mirrorM; shader.uniforms.urbanMirrorOn = look.mirrorOn; shader.uniforms.urbanCar = look.car;
-    shader.vertexShader = 'attribute float streetLamp; attribute vec2 paving; varying vec4 street; varying vec3 cityPos, cityNor; uniform bool urbanExtras;\n' + shader.vertexShader.replace(
+    shader.uniforms.urbanDay = look.day; shader.uniforms.urbanSun = look.sun;
+    shader.uniforms.urbanGrain = { get value() { return look.day.value>0 ? grainTexture() : null; } };
+    shader.vertexShader = 'attribute float skin; varying float citySkin; uniform float urbanDay; attribute float streetLamp; attribute vec2 paving; varying vec4 street; varying vec3 cityPos, cityNor; uniform bool urbanExtras;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>', `#include <begin_vertex>
       // Beacons and crowns (codes 3-5) fold to a point when the extras are off: no fragments, no rebuild.
       if (!urbanExtras && paving.x > 2.5 && paving.x < 5.5) transformed = vec3(0.);
       street = vec4(paving.x * 0.125,paving.y * 0.0009765625,position.y,streetLamp);
-      cityPos = position; cityNor = normal;`).replace(
+      cityPos = position; cityNor = normal; citySkin = skin;
+      // (by day the leaf cards stand in for the old crowns: Planting.ts)
+      if (skin == 1. && urbanDay > 0.5) transformed = vec3(0.);`).replace(
       '#include <fog_vertex>', `#include <fog_vertex>
       #ifdef USE_FOG
         if (paving.x < -32767.0 || (paving.x == 1.0 && paving.y < -0.5)) vFogDepth = length(mvPosition.xyz) * 0.40;
@@ -548,7 +625,9 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
     shader.fragmentShader = `uniform float urbanNight; uniform bool urbanDetail; varying vec4 street; varying vec3 cityPos, cityNor;
       uniform float urbanWet, urbanClock, urbanMotion, urbanDusk, urbanRetro; uniform vec3 urbanSky, urbanCam, urbanHaze; uniform sampler2D urbanMirror; uniform mat4 urbanMirrorM; uniform float urbanMirrorOn; uniform vec4 urbanCar;
       ${CITY_SKYLINE}
+      ${DAY_GLSL}
       float cHash(vec2 p) { return fract(sin(dot(p, vec2(41.31, 289.17))) * 43758.5453); }
+      float cNoise(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); return mix(mix(cHash(i), cHash(i + vec2(1., 0.)), f.x), mix(cHash(i + vec2(0., 1.)), cHash(i + vec2(1., 1.)), f.x), f.y); }
       // a line d metres from its centre, w wide, one pixel soft, fading out as it goes subpixel
       float cLine(float d, float w, float aa) { return (1. - smoothstep(w, w + aa, d)) * min(1., 2.5 * w / max(aa, 1e-5) + 0.12); }
       vec3 cAccent(float k) {
@@ -624,13 +703,15 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
         float wheel = abs(fract(street.y)-0.5);
         float tracks = smoothstep(0.045,0.144,abs(wheel-0.225));
         diffuseColor.rgb *= 0.915 + 0.105 * tracks;
-        if (urbanDetail) {
-          vec2 cell = floor((street.xy - vec2(0., 16. * dryRoad)) * vec2(19.,70.));
-          vec3 p = fract(cell.xyx * 0.1031);
-          p += dot(p, p.yzx + 33.33);
-          float grain = fract((p.x + p.y) * p.z);
+        if (urbanDetail && urbanDay < 0.999) {
+          // (pass 3, item 4) filtered aggregate, not a nearest-sampled cell: two octaves of value noise, each faded
+          // as it nears a pixel (fwidth)
+          vec2 gq = (street.xy - vec2(0., 16. * dryRoad)) * vec2(19.,70.);
+          float fw = fwidth(street.x) * 19.;
+          float gA = cNoise(gq), gB = cNoise(gq * 2.7 + 5.3);
+          float grain = 0.5 + (gA - 0.5) * (1. - smoothstep(0.6, 1.8, fw)) * 0.75 + (gB - 0.5) * (1. - smoothstep(0.25, 0.7, fw)) * 0.55;
           float fade = 1. - smoothstep(0.15,1.1,fwidth(street.x));
-          diffuseColor.rgb *= 1. + fade * (grain - 0.5) * 0.32 * (1. - 0.6 * urbanWet);
+          diffuseColor.rgb *= 1. + fade * (grain - 0.5) * 0.36 * (1. - 0.6 * urbanWet);
         }
       } else if ((street.x == 0. || cyber > 0.5) && street.y > 0.) {
         // Glazing uses no texture. Fade the mullions as they become subpixel.
@@ -646,7 +727,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
         ground = 0.;
         // Neon pass 2, Ultra: a room behind each of the district's own bays within 60 m (interior mapping: the view
         // ray is carried into one box per bay and floor; no march, no texture). About a third are dark.
-        float roomNear = cyber * (urbanDetail ? 1. : 0.) * (1. - urbanRetro) * (1. - smoothstep(55., 95., length(vViewPosition)));
+        float roomNear = cyber * step(urbanDay, 0.999) * (urbanDetail ? 1. : 0.) * (1. - urbanRetro) * (1. - smoothstep(55., 95., length(vViewPosition)));
         if (roomNear > 0.01) {
           vec3 wn = normalize(cityNor);
           vec2 tg = normalize(vec2(-wn.z, wn.x) + vec2(1e-5, 0.));
@@ -729,12 +810,21 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
       // resolution, fading out as it goes subpixel): panel seams, a ledge at each floor with its shadow, conduit runs,
       // vents, fans and stains by panel, rivets; after dark a line of light under some ledges and a wash of the
       // building's own colour up from the street.
-      if (street.x == 0. && street.y < -0.0015) {
+      if (street.x == 0. && street.y < -0.0015 && urbanDay < 0.999) {
         float seed = fract(-street.y * 1024. * 0.61803398);
         vec3 wn = normalize(cityNor);
         vec3 accent = cAccent(fract(seed * 7.31));
         float v = cityPos.y;
         if (abs(wn.y) < 0.4) {
+          // (pass 3 review repair, the wall day palette) the cyber skin's silver and obsidian stay the night identity;
+          // by day each building's walls move toward a day partner by its seed: sun-faded stucco, painted brick,
+          // terracotta, sage, ceramic white, kept at the skin's own lightness order (a dark skin a deeper partner)
+          float pk = fract(seed * 13.7);
+          vec3 dayP = pk < 0.24 ? vec3(0.80, 0.70, 0.56) : pk < 0.40 ? vec3(0.60, 0.34, 0.27) : pk < 0.58 ? vec3(0.77, 0.50, 0.36)
+            : pk < 0.76 ? vec3(0.56, 0.63, 0.51) : pk < 0.9 ? vec3(0.87, 0.86, 0.82) : vec3(0.66, 0.68, 0.71);
+          float lum0 = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+          dayP *= clamp(0.62 + 0.9 * lum0, 0.62, 1.12);
+          diffuseColor.rgb = mix(diffuseColor.rgb, dayP, 0.62 * (1. - urbanDusk));
           vec2 tg = normalize(vec2(-wn.z, wn.x));
           float u = dot(cityPos.xz, tg), fu = max(fwidth(u), 1e-4), fv = max(fwidth(v), 1e-4);
           float fade = 1. - smoothstep(0.2, 0.8, max(fu, fv));
@@ -798,6 +888,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
           diffuseColor.rgb *= 1. - 0.22 * lap * (1. - smoothstep(0.2, 0.8, fr)) + 0.06 * (cHash(floor(rc)) - 0.5);
         }
       }
+      ${DAY_SURFACE}
       // Freshly wet ground: asphalt, paint, walks and lots go darker (grass a little less), most of all toward the
       // horizon where the sheen is. Near the car (its headlight pool) and under the street lamps' pools it stays
       // close to the dry road, so the night drive is no darker where the driver looks.
@@ -829,7 +920,9 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
       vec3 tubePaint = diffuseColor.rgb;
       // Retro: after dark a tube is its own light, not a bright paint the night's flat ambient lifts to white.
       // (urbanRetro, not TOON: the tiles that stream in after the Retro style attached keep this material itself)
-      if (urbanRetro > 0.5) diffuseColor.rgb *= 1. - 0.85 * tube * urbanDusk;`).replace('#include <opaque_fragment>', `
+      if (urbanRetro > 0.5) diffuseColor.rgb *= 1. - 0.85 * tube * urbanDusk;`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      reflectedLight.directDiffuse *= mix(1., citySun, urbanDay); reflectedLight.indirectDiffuse *= mix(1., cityOpen, urbanDay);`)
+      .replace('#include <opaque_fragment>', `
       // Cool skylight separates silhouettes from the unlit stretches.
       // Preserve the paint and asphalt colour under the warm street lamps.
       vec3 spill = glow * mix(vec3(0.65,0.43,0.22), vec3(0.46,0.55,0.66), cool);
@@ -863,7 +956,8 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
       } else {
         outgoingLight += tube * tubePaint * (0.13 + 2.05 * dusk) * min(5., 0.62 / max(luma, 0.12));
       }
-      outgoingLight += sheen * urbanSky;
+      outgoingLight += sheen * urbanSky * (1. - urbanDay * step(16., citySkin) * glass);
+      outgoingLight += dayGlow * urbanDay;
       outgoingLight += wallGlow + roomGlow * (0.10 + 0.85 * urbanNight);
       // Neon pass 2: the trees after dark, lit from below in the street's colours (a patch of trees shares one)
       // (repair: far stronger, on the low planting too, a rim on the faces turned from the eye; Retro takes it flat)
@@ -917,16 +1011,24 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
               vec2 rc = wp.xz * 0.9, ri = floor(rc); float rt = fract(urbanClock * (0.9 + 0.8 * rainK) + cHash(ri) * 7.);
               ring = (1. - smoothstep(0., 0.07, abs(length(rc - ri - 0.5) - rt * 0.45))) * (1. - rt) * pud * (1. + rainK);
             }
-            // seven taps up the mirror image (toward the light's foot: along the view), each from the target's
-            // blurred levels, so a far tower is a soft vertical glow and a near sign a long smear
-            float lod = clamp(0.5 + 1.0 * rough, 0.8, 3.0);
-            vec3 acc = vec3(0.); float wsum = 0.;
+            // (pass 3, item 3; review repair) the puddles alone get a crisp tap at the fragment's own place, no finer
+            // than the target's first blurred level and with no per-pixel jitter (a near-mip-0 tap jittered per pixel
+            // was the salt-and-pepper road on the phone). Seven taps (as pass 2) are stretched up the mirror image
+            // (the screen's vertical, the way wet reflections stretch), each a step coarser than the last, and drawn
+            // out further with distance so a far light is a long soft streak, not a bar.
+            float lod = clamp(0.5 + 1.0 * rough, 0.8, 3.0) + 1.;
+            float sharpW = 1.4 * pud;
+            vec3 acc = min(texture2D(urbanMirror, clamp(uv, 0.002, 0.998), max(1., lod - 1.6)).rgb, vec3(1.15)) * sharpW;
+            float wsum = sharpW;
+            float farK = 1. + 0.9 * smoothstep(12., 90., dcam);
             for (int k = 0; k < 7; k++) {
-              float f = (float(k) + ign) / 7.;
-              float off = (f * f * 0.13 - 0.008) * rough;
-              float w = 1. - 0.7 * f;
-              vec2 tuv = uv + vec2((grainN * 0.006 * (0.4 + f) + (ign2 - 0.5) * 0.008 * (0.3 + f)) * rough + ring * 0.01, off + ring * 0.012);
-              acc += min(texture2D(urbanMirror, clamp(tuv, 0.002, 0.998), lod).rgb, vec3(1.15)) * w; wsum += w;
+              // (the per-pixel jitter is a third of a step: enough to hide the steps between the blurred taps, too little
+              // to speckle a high-contrast reflection)
+              float f = (float(k) + 0.5 + 0.35 * (ign - 0.5)) / 7.;
+              float off = (f * f * 0.15 - 0.006) * rough * farK;
+              float w = 1. - 0.65 * f;
+              vec2 tuv = uv + vec2((grainN * 0.006 * (0.4 + f) + (ign2 - 0.5) * 0.003 * (0.3 + f)) * rough + ring * 0.01, off + ring * 0.012);
+              acc += min(texture2D(urbanMirror, clamp(tuv, 0.002, 0.998), lod + f * 0.8).rgb, vec3(1.15)) * w; wsum += w;
             }
             vec3 m = acc / wsum;
             float fr2 = mix(0.22, 1., pow(1. - facing, 1.6));

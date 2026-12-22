@@ -10,6 +10,7 @@
 // (1: a step a frame; 3: a step every third frame). The sun's shadow map is not redrawn for a face: the main view's
 // is read. Nothing here runs on Retro, Low or Medium (Game.probeEvery).
 import * as THREE from 'three';
+import { packFloats, packed } from '../env/Environment';
 
 export interface ProbeStats {
   on: boolean; size: number; every: number; cycles: number; cycleFrames: number; cycleMs: number;
@@ -99,6 +100,7 @@ export class ReflectionProbe {
 
   private make(r: THREE.WebGLRenderer) {
     this.cube = new THREE.WebGLCubeRenderTarget(this.size, { type: THREE.HalfFloatType, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+    if (packFloats(r)) packed(this.cube.texture);          // (half the memory: Environment.reflectionFilter)
     this.cube.texture.name = 'probe-cube';
     this.rig = new THREE.CubeCamera(PROBE_NEAR, 100, this.cube);
     // (CubeCamera sets its six cameras up on its first update; this is that set-up without the six renders)
@@ -176,8 +178,6 @@ export class ReflectionProbe {
           o.district?.clipTiles(null);
           if (details) scene.remove(details);
           scene.background = bg;
-          for (const h of hidden) h.visible = true;
-          hidden.length = 0;
         }
         calls = info.render.calls; tris = info.render.triangles;
       } else {
@@ -187,6 +187,10 @@ export class ReflectionProbe {
         calls = info.render.calls; tris = info.render.triangles;
       }
     } finally {
+      // (here, not beside the world's draw: a context lost in the sky's draw threw past it and left the car hidden for
+      // the rest of the visit, only its wheels showing; found by tests/ultra-loss.mjs, 2026-12-22)
+      for (const h of this.hidden) h.visible = true;
+      this.hidden.length = 0;
       sm.autoUpdate = smAuto; sm.needsUpdate = smNeeds;
       r.xr.enabled = xr; r.autoClear = prevAuto;
       r.setRenderTarget(prevT, prevFace, prevMip);

@@ -231,6 +231,8 @@ const TOWER_FRAG = /* glsl */ `
     vec3 glass = (tint * 0.5 + mix(skyR, skyR * vec3(0.72, 0.92, 1.25), 0.6) * (0.30 + 0.75 * fres)) * paneTone;
     float glint = pow(max(dot(R, uSun), 0.), 90.) * (0.4 + 2.2 * step(0.8, th2(gi + 3.))) * fine;
     glass += uSunColor * glint * 1.6 * max(uSun.y + 0.08, 0.);
+    // (Ultra leap 4) by day the glass is deeper than its sky, not chalk: gone by dusk, never in Retro
+    if (uRetro < 0.5) glass *= mix(vec3(0.56, 0.54, 0.44) * (1. - 0.4 * fine * smoothstep(0.55, 0.84, gf.y)), vec3(1.), max(uDusk, uNight));
     float ck = th(seed * 9.3);
     vec3 clad = ck < 0.25 ? vec3(0.07, 0.36, 0.40) : ck < 0.5 ? vec3(0.78, 0.36, 0.28) : ck < 0.72 ? vec3(0.86, 0.62, 0.16) : vec3(0.82, 0.83, 0.80);
     clad = mix(vec3(0.30, 0.32, 0.35), clad, 0.35 + 0.65 * step(0.5, th(seed * 1.9)));

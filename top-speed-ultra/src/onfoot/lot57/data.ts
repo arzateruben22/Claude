@@ -5,7 +5,8 @@
 // where the data has none (PROJECT_OC_ON_FOOT.md, "The street world around it"). No names are drawn. The real
 // footprints and lot features inside our site (coords.ts SITE) are dropped and replaced by our own layout.
 import sliceJson from '../../data/anaheim/slice.json';
-import { ORIGIN, SITE, EDGE, DATA_VIEW, PLAN } from './coords';
+import { MAPPED_PARK, PLAZA_PALM } from '../schefller/plan';
+import { ORIGIN, SITE, EDGE, DATA_VIEW, PLAN, ballparkApron } from './coords';
 import { ballparkTower, buildSchefller, claimed } from '../schefller/shell';
 import { Batch, Kit, P2, offsetLine, along, polyLen, pointInPoly, rand } from './geom';
 import { Collider, poly, seg as segC, circ } from './collide';
@@ -210,6 +211,7 @@ export function buildStreets(kit: Kit, mats: Mats): StreetWorld {
     ours?.();
   });
   buildSchefller(kit, mats, colliders);
+  road.cap(ballparkApron(MAPPED_PARK), 0.015, 0xffffff); // below the marked aisles
 
   // ------------------------------------------------------------------ parking areas, land use, fences
   for (const a of S.infra) {
@@ -265,7 +267,9 @@ export function buildStreets(kit: Kit, mats: Mats): StreetWorld {
       if (q.z < -100 || q.z > -45 || inSite(q.x, q.z)) continue;
       // the road side of the sidewalk (its left or right, whichever points at Orangewood's centre)
       const nx = q.dz, nz = -q.dx, side = Math.sign(nz) === Math.sign(toRoad) ? 1 : -1;
-      const lx = q.x + nx * side * 0.75, lz = q.z + nz * side * 0.75;
+      // Keep the view of the plaza open. Move the fittings and the pole collider together along the curb.
+      const shift = south && q.x > 45 && q.x < 50 ? -30 : !south && q.x > 73 && q.x < 79 ? 8 : 0;
+      const lx = q.x + nx * side * 0.75 + shift, lz = q.z + nz * side * 0.75 + shift * q.dz / (q.dx || 1);
       lampPoles.cyl(lx, 0.15, lz, 0.09, 0.14, 8.6, 7, 0x6d7177);
       const ax = lx + nx * side * 2.2, az = lz + nz * side * 2.2;
       lampPoles.tube([lx, 8.6, lz], [ax, 8.9, az], 0.055, 5, 0x6d7177);
@@ -277,13 +281,22 @@ export function buildStreets(kit: Kit, mats: Mats): StreetWorld {
     for (const q of along(sw, 21, 5)) {
       if (q.z < -100 || q.z > -45 || inSite(q.x, q.z) || q.x < EDGE.x0 - 20 || q.x > EDGE.x1 + 20) continue;
       const nx = q.dz, nz = -q.dx, side = Math.sign(nz) === Math.sign(toRoad) ? -1 : 1;   // the property side
-      const px = q.x + nx * side * 3.1, pz = q.z + nz * side * 3.1;
+      // Stagger the palms at the two sign faces, keeping the entry and path gaps below.
+      if (south && q.x > 43 && q.x < 46) {
+        const { x, z, height, spread } = PLAZA_PALM;
+        palms.push({ x, z, h: height });
+        colliders.push(circ(x, z, 0.33 * spread, 'tree', true));
+        continue;
+      }
+      const shift = south ? 0
+        : q.x > 55 && q.x < 61 ? -17.8 : q.x > 76 && q.x < 82 ? 5 : q.x > -30 && q.x < -24 ? -12 : 0;
+      const px = q.x + nx * side * 3.1 + shift, pz = q.z + nz * side * 3.1 + shift * q.dz / (q.dx || 1);
       if (onRoad(px, pz, 1.0) || inBuilding(px, pz)) continue;
       // keep our corner sign clear from the south sidewalk and the crosswalk: no palm within 30 m of it on that side
       if (south && Math.abs(px - PLAN.sign.x) < 30) continue;
       // and the walk from the sidewalk to our front gate: no trunk in the middle of the way in
       if (south && Math.abs(px - (PLAN.frontage.gate[0] + PLAN.frontage.gate[1]) / 2) < 6.5) continue;
-      palms.push({ x: px, z: pz, h: 13 + (Math.abs(Math.sin(px * 12.9898 + pz * 78.233)) * 9) });
+      palms.push({ x: px, z: pz, h: (south ? 12 : 13) + Math.abs(Math.sin(px * 12.9898 + pz * 78.233)) * 4 });
       // the trunk blocks you (0.33 m at its foot, the game's palm)
       colliders.push(circ(px, pz, 0.36, 'tree', true));
     }

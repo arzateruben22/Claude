@@ -3,7 +3,7 @@
 // It counts the faces the plan hands to both scenes against the build plan's shell budget (section 10 of
 // owner-refs/briefs/schefller-interior-rooftop-2026-12-21.md: the shell may add 4k triangles on Low and 25k on HD),
 // and checks the plan's own truths: where the lobby front, the stair bay and the sign box are, that no wall of the
-// shell faces into the building, that the R sign is 30 m tall on two plinths whose colliders are what is drawn, and
+// shell faces into the building, that the R sign is 41 m tall on two plinths whose colliders are what is drawn, and
 // that the ballpark and the sign stand where nothing else is. The draw calls and the whole page's budgets are
 // measured in the browser by tests/onfoot.mjs; the drive's tile bytes by tests/anaheim-budget.mjs.
 import { build } from 'esbuild';
@@ -80,17 +80,36 @@ check('plan: the doors are in the lobby front', S.doors.x0 > S.lobby.x0 && S.doo
 const R = P.R_SIGN, sign = [0, 1, 2].map((l) => run(P.rSign, l));
 {
   const b = box(sign[0].tris);
-  check('R sign: about 30 m to its top, well above the palms', Math.abs(b.y1 - R.height) < 0.6 && b.y0 === 0, `top ${r1(b.y1)} m (the street's palms are 9 to 13 m)`);
+  check('R sign: 41 m to its top, well above the palms', R.height === 41 && Math.abs(b.y1 - R.height) < .01 && b.y0 === 0, `top ${r1(b.y1)} m (the street's palms are 9 to 13 m)`);
   check('R sign: lit by a tube round the letter', sign[0].kinds.neon > 40 && sign[0].kinds.glow > 100, `${sign[0].kinds.neon / 2} tube faces, ${sign[0].kinds.glow / 2} lit letter faces`);
+  // Opposite directed edges must cancel, including where the tapered leg and counter join.
+  const edges = new Map();
+  let deepest = 0;
+  for (const {kind,v} of sign[0].tris) {
+    if (!['glow','wall'].includes(kind) || Math.min(v[1],v[4],v[7]) < R.plinth - .001) continue;
+    const depth = (i) => (v[i]-R.x)*Math.sin(R.bearing*Math.PI/180)-(v[i+2]-R.z)*Math.cos(R.bearing*Math.PI/180);
+    // Only the two horizontal shoe lids extend aft of the foot at the base.
+    // Above the foot, include every triangle of the deeper, raked navy back.
+    if ([0,3,6].some(i => Math.abs(v[i+1]-R.plinth)<.001 && depth(i)<-R.depth/2-.001)) continue;
+    if ([0,3,6].some(i => depth(i) > R.depth/2 + .55)) continue; // separately mounted silver slashes
+    for (const i of [0,3,6]) {
+      deepest = Math.max(deepest, -depth(i));
+      const a = v.slice(i,i+3).join(','), j = (i+3)%9, b = v.slice(j,j+3).join(',');
+      const key = [a,b].sort().join('|'), edge = edges.get(key) ?? {count:0, balance:0};
+      edge.count++; edge.balance += a < b ? 1 : -1; edges.set(key,edge);
+    }
+  }
+  const open = [...edges.values()].filter(e => e.count !== 2 || e.balance);
+  check('R sign: closed enamel and navy return', edges.size === 315 && Math.abs(deepest - 4.3) < .001 && !open.length, `${open.length} open or reversed edges of ${edges.size}`);
   // its two plinths: the colliders cover the steel that is drawn, with a hand's width to spare at most
-  const plinths = P.rSignPlinths(), steel = sign[0].tris.filter((t) => t.kind === 'wall' && Math.max(t.v[1], t.v[4], t.v[7]) <= R.plinth + 0.01);
+  const plinths = P.rSignPlinths(), steel = sign.flatMap(l => l.tris).filter((t) => (t.kind === 'wall' || t.kind === 'wash') && Math.max(t.v[1], t.v[4], t.v[7]) <= R.plinth + 0.01);
   let outside = 0;
   for (const t of steel) for (let i = 0; i < 9; i += 3) {
     const d = Math.min(...plinths.map((p) => { const c = Math.cos(p.rot), s = Math.sin(p.rot), dx = t.v[i] - p.x, dz = t.v[i + 2] - p.z, lx = dx * c - dz * s, lz = dx * s + dz * c; return Math.max(Math.abs(lx) - p.w / 2, Math.abs(lz) - p.d / 2); }));
     if (d > 0.01) outside++;
   }
   check('R sign: two plinths, and the colliders are what is drawn', plinths.length === 2 && steel.length >= 20 && outside === 0, `${steel.length} plinth faces, ${outside} corners outside the colliders`);
-  check('R sign: clear of the building and of the ballpark', !P.onBlock(R.x, R.z) && !P.onBallpark(R.x, R.z) && b.x0 > S.x1 + 50, `at ${R.x}, ${R.z}`);
+  check('R sign: clear of the building and of the ballpark', !P.onBlock(R.x, R.z) && !P.onBallpark(R.x, R.z) && Math.abs(b.x0 - 46.036) < .01 && b.x0 - S.x1 > 32 && sign.flatMap(l => l.tris).every(({v}) => [0,3,6].every(i => !P.onBlock(v[i],v[i+2]) && !P.onBallpark(v[i],v[i+2]))), `at ${R.x}, ${R.z}`);
 }
 
 // ---------------------------------------------------------------------------------------------- the ballpark

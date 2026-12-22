@@ -2000,6 +2000,188 @@ And right after, for her too:
 
 Fuller lips on her face, in every expression.
 
+## 2026-12-21 ~7:45 PM PT: Chad, third take: designer sunglasses, a black and white suit, diamond earrings
+
+After seeing the before and after of his black hair and diamond watch (`control/onfoot/chad-fans-2026-12-21/hair/compare-head.png`,
+`compare-wrist.png`); no objection to the hair or the watch:
+
+> Make the shingles have a thicker sunglass frame and black like on some designer type of sunshades. Also make the suit black and
+> white and have diamond earrings
+
+Read as ("shingles" = sunglasses): (1) his sunglasses get a thick black designer-style frame (our own design, no brand mark) in
+place of the thin gold wire; (2) his suit becomes black and white: a black double-breasted suit, white shirt, white pocket
+square; (3) diamond stud earrings. Everywhere he is drawn (on foot, picker, portrait, his sleeves at the wheel). Built on
+`claude/chad-hair-2026-12-21` before Kate.
+
+## 2026-12-21 ~7:52 PM PT: yes, push the unfinished branches to GitHub as backups
+
+After the machine restart, asked "Want me to push the unfinished branches to GitHub as backups?", the owner answered:
+
+> Yes
+
+(This replaces "As is fine, continue going" of ~5:27 PM PT.) Done at 7:51 PM PT: every in-flight branch is pushed under its own
+name, and each worktree's uncommitted files went to a side branch `claude/backup-wip/<worktree>` (a snapshot commit on top of
+the branch's head). Backups only: nothing is merged by this and no pull request is opened.
+
+## 2026-12-21 ~8:08 PM PT: Fable only for The Schefller's outside, the stadium and the R sign
+
+> Only use fable mode for the outside architect for the Scheffler. That's including both the outside the stadium design and also
+> the Big Sign that's an R.
+
+Every other build, review and repair runs on Opus, The Schefller's inside, roof and key included.
+
+## 2026-12-21 ~8:19 PM PT: Cops and Robbers becomes a first-person splash chase
+
+> Make cops and robbers a pov type of video game pursuit with ultra seamless menu and pov navigation. It's a simple shooter game but
+> the gun isn't actually a gun and keeps this within a non restricted type of game.
+
+Brief: `briefs/cops-robbers-pov-2026-12-21.md`. Decided by the session, the owner can change it: the "gun" is a toy paint launcher
+worn on the hand (working name: the Splasher); three splashes pop the bag loose; first person in the car and on foot; nobody is hurt.
+
+## 2026-12-21 ~8:36 PM PT: Ultra graphics become a paid add-on
+
+> Let's also charge ultra as an add on. Like only for that graphic mode
+
+Brief: `briefs/ultra-graphics-addon-2026-12-21.md`. One purchase, only the Ultra graphics mode; Retro Low and everything else stays
+free. This is the owner's exception to "Everything the game has today stays free". Decided by the session, open to change: $4.99 once
+(a working figure in test mode), a free 3-minute try, not bundled with any car or pack.
+
+## 2026-12-21 ~8:37 PM PT: the Ultra graphics add-on costs $9.99
+
+> 9.99 for the price
+
+Replaces the $4.99 working figure. The Founder Edition question is answered below.
+
+## 2026-12-21 ~8:38 PM PT: the Founder Edition includes Ultra graphics free
+
+> And yes that's that's a free add on
+
+Answers "should the $24.99 Founder Edition come with Ultra included?". Only the Founder Edition; the regular OC Hypercar does not.
+
+## 2026-12-21 ~8:47 PM PT: 333 Founder Editions, not 200
+
+> Well also make it 333 instead of 200
+
+Still $24.99, still never more once they are gone, numbered 1 to 333, Ultra graphics included. Nothing has been sold, so no number
+changes for anyone.
+
+## 2026-12-21 ~9:08 PM PT: get online ready for 100 players at once, grow with demand
+
+> Let's get ready for the plan of 100 players online at once and push into a better plan if the demand calls for it
+
+Brief: `briefs/online-100-2026-12-21.md`. This takes ChatGPT's pull request #62 off hold as the base. Still off by default and not
+deployed: opening the Cloudflare and Supabase accounts, paying, and turning it on are the owner's steps.
+
+## 2026-12-21 ~9:41 PM PT: bug: Ultra glitches, drops to a frozen screen, buttons dead (v96, iPhone)
+
+> When using ultra mode, it seems to be glitchy and it automagically loaded this screen and the buttons won't work either
+
+Screenshot: `bugs/2026-12-21-ultra-freeze/iphone-v96.png` (upright iPhone, Retro picture, I-405 North, 70 mph, 0.00 mi, the camera low
+behind the car and looking at the road). First priority: fixed before v97's features.
+
+## 2026-12-21 ~10:00 PM PT: a story pack for a YouTube video about making the game
+
+The owner sent a prompt asking for `AppStoreGame_StoryPack.zip` (true story, numbers, timeline, old versions, clips, art and sound) for
+another session that edits the video. Built outside the repo, on copies; nothing in the game changes and nothing is published. No
+real name, email, address, keys, bank or tax details.
+
+## 2026-12-21 ~11:32 PM PT: Chad's fourth take, from the owner's picture
+
+> Make Chad resemble this more
+
+Picture: `images/chad-look-2026-12-21/chad-target-head-eight-views.png` (one head from eight sides), sent after seeing the third take.
+What it shows: a sculpted head with a strong square jaw, a real nose, ears and a thick neck; swept, wavy black hair in thick locks with
+one curl on the forehead and a soft skin fade at the sides and back; slim, wide black rectangular sunglasses with a small silver bar on
+each arm; thick, low brows; a small closed smirk; light stubble; square-cut diamond studs; black suit, open white collar.
+It replaces the third take's hair, glasses, face and studs. The suit and the diamond watch stay.
+
+## 2026-12-21 ~11:38 PM PT: Chad stays realistic and stands out from the blocky cast
+
+> Keep him realistic, I want him to stand out
+
+The answer to whether his new head should blend in with the rest of the cast. It should not: match the target picture fully.
+
+## 2026-12-22 ~12:03 AM PT: Luna, the girl version of the realistic Chad; rarity 3 of 4
+
+> That's the girl version and the name will be be Luna and her rarity will be 3/4 in terms of getting
+
+Picture: `images/luna-2026-12-22/luna-target-body-and-shoes.png`. Brief: `briefs/luna-2026-12-22.md`. Rarity 3/4 is Epic, in After Hours
+Cases. By the standing rule every case item but the Tempesta can also be bought directly, so she also has the normal Epic price (675 gems or
+225 Style Credits). Session's choices, changeable: 26 years old, 170 cm.
+
+- **2026-12-22, ~6:35 AM PT: ChatGPT's pull requests are ready to check.** Owner: "ChatGPT also finished". #60 (ten arterial
+  streets), #58 (V&V lot), #57 (Orangewood house) and #62 (online rooms) are checked against
+  `codex-prompts/pr-fixes-2026-12-21.md` and merged in that order if they pass.
+
+- **2026-12-22, ~7:25 AM PT: no "Prototype 01" on the Founder Edition plaque.** Asked whether to take "Prototype 01" off the
+  plaque so the owner's own number (1 to 333) is the only number on it, the owner said: "Yes take off Prototype 01".
+
+- **2026-12-22, ~8:40 AM PT: v99 as soon as possible.** Owner: "Bro we need V99 asap!!!" and, minutes later, "And also the outside design and stadium" (The Schefller's outside, its R sign and the ballpark go first). v99 is Cops and Robbers in first person,
+  The Schefller, the OC Vespera, Luna and the rest of neon Anaheim. Its parts start side by side where they can, get test turns
+  first after the Ultra fix, and go live as each one passes instead of waiting for the whole set.
+
+- **2026-12-22, ~8:45 AM PT: The Schefller, the R sign and the stadium must match the pictures.** Owner, with three pictures
+  (`owner-refs/images/schefller-target-2026-12-22/`: building front, building corner, sign and stadium): "Needs to resemble this as
+  closely possible", and "WE NEED ALL UPDATES ASAP!!" One matching shot per picture decides pass or fail. The first build's R stood
+  about 320 m from the lawn and the stadium was a thin strip, so both are being rebuilt.
+
+- **2026-12-22, ~8:50 AM PT: neon HUD and hotter Pursuit now.** Owner: "NEW NEON HUD AND HOTTER PURSUIT MODE!!" The neon menu system
+  (look B) starts now and covers the driving HUD too; the Pursuit build moves up the test line.
+
+- **2026-12-22, ~8:55 AM PT: order.** Owner: "Prioritize the hotter pursuit and neon hud and menus". They go ahead of The Schefller,
+  Cops and Robbers, Luna and the Vespera in the test line; the Ultra freeze fix stays first.
+
+- **2026-12-22, ~9:00 AM PT: ChatGPT builds the stadium and the R sign.** Owner: "Give me a prompt to have ChatGPT work on the stadium and
+  r-design etc". Prompt: `codex-prompts/stadium-sign-2026-12-22.md`. Our own outside build is stopped so the two don't collide.
+
+- **2026-12-22, ~8:58 AM PT: finish and move to a new chat.** Owner: "Finish whatever tasks so I can transfer this conversation over already
+  too". Nothing new starts in this chat; what is close gets finished; the opening prompt is at the top of `PROJECT_OC_HANDOFF.md`.
+
+- **2026-12-22, ~9:05 AM PT: quicker.** Owner: "We need this done quicker!!" Nine jobs paused so the Ultra fix, v97, hotter Pursuit and the
+  neon HUD and menus get the machine.
+
+- **2026-12-22, ~9:12 AM PT: a second chat.** Owner: "Yes start the second chat now". It takes the nine paused jobs on its own machine.
+
+- **2026-12-22, ~9:38 AM PT: speed it up.** Owner, with a post about 100+ agents rebuilding Manhattan
+  (`owner-refs/images/speed-comparison-2026-12-22/`): "This is ridiculous!!! Speed this project up!!" The neon HUD and menus, hotter Pursuit,
+  and Cops and Robbers each move to a chat with its own machine.
+
+- **2026-12-22, ~9:41 AM PT: graphics leap.** Owner, with a picture of a browser surf game: "Graphics like this are insane too ... get me this
+  quality ASAP ... GET IT DONE!!" Targets in `owner-refs/images/graphics-target-2026-12-22/`, brief `owner-refs/briefs/ultra-leap-2026-12-22.md`,
+  own chat and machine, branch `claude/ultra-leap-2026-12-22`.
+
+- **2026-12-22, ~10:01 AM PT: Ultra fix.** Owner: "push the Ultra fix live once it passes".
+
+- **2026-12-22, ~10:25 AM PT: The Schefller outside, seven fixes** sent to ChatGPT by the owner ("Pasted") for PR #63: black road patches in
+  Ultra, the long wing's view, bold sign letters, palm behind the R, tan stadium with windows and its gate arch, deeper red R, sunset light.
+  Check all seven against `owner-refs/images/schefller-target-2026-12-22/` before merging.
+
+- **2026-12-22, ~10:30 AM PT: vertical or sideways.** Owner: "Should we make this game turn horizontal when playing or keep it vertical ?"
+  Suggested and approved ("Yes"): keep both, vertical first. (1) A one-time tip on the first drive, "Turn your phone for a wider view.", shown once
+  and never interrupting; (2) a setting: Auto, Vertical, Sideways; (3) the neon HUD designed properly for sideways: steering under one
+  thumb, gas and brake under the other. Built in the neon HUD chat on `claude/neon-ui-2026-12-22`.
+
+- **2026-12-22, ~10:50 AM PT: Kate approved.** Owner, shown her new look: "Yes" to putting her in v97 with softer brown eyebrows (they were
+  jet black). The block characters' paler arms at the wheel by day: fix for all of them later.
+
+- 2026-12-22 12:22 PM PT: the owner says ChatGPT finished ("ChatGPT said it furnished"): the stadium and R sign with the seven fixes (draft PR #63). To check against the three target pictures and the fix list, then merge.
+
+- 2026-12-22 1:03 PM PT: shown The Schefller's outside with four weak points (trees over the sign from the car, too dark at night, plain side wall,
+  stadium and R small or hidden from the CA-57) and asked if ChatGPT should do them, the owner said "No you fix them". Brief:
+  `owner-refs/briefs/schefller-from-the-car-2026-12-22.md`, on Fable (the owner's rule for this outside), in its own chat.
+
+- 2026-12-22 1:06 PM PT: the owner: "Also make better clothes and keep making them better depending on rarity". Every outfit remade, with a clear step up in
+  shape, material and life at each rarity (Common, Rare, Epic, Ultra); then new sets, whose designs the owner sees first. Brief:
+  `owner-refs/briefs/better-clothes-2026-12-22.md`; its own chat.
+
+- 2026-12-22 2:24 PM PT: shown four new outfit designs, Orange Grove (Common), Pier Club (Rare), Santa Ana (Epic) and High Tide (Ultra), and asked whether
+  to build them. **No answer yet: nothing is built.** Designs: `control/onfoot/outfit-designs-2026-12-22/` on `claude/v98-2026-12-22`. The six
+  remade sets were shown at 2:16 PM and are in v98 unless the owner objects.
+
+- **2026-12-22, ~2:30 PM PT: Muse is for the women only.** Owner: "Make muse only selectable with girl characters". The Muse fit is offered on Jessica,
+  Kate, Leila and Chadaline (hidden, not in the picker), never on Jordy, Danny, Tyrone or Chad, who wear Classic. A Muse already saved on one of the men becomes Classic; he keeps the
+  outfit. The same rule holds for any new outfit with a Muse fit.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

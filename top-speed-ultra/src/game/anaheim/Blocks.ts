@@ -2,6 +2,7 @@ import { isVenueRoad } from '../venue-names';
 import { resort } from './Resort';
 import { finish, footprint, jambs, walls } from './Footprints';
 import { ORIGIN as LOT57, inVenue } from '../../onfoot/lot57/coords';
+import { onBallpark, PLAZA_PALM } from '../../onfoot/schefller/plan';
 import { drivewayAt } from './Forecourts';
 import { ballparkLots } from './BallparkLots';
 import { schefller } from './Schefller';
@@ -11,7 +12,9 @@ import { cantina, CLAUDINA } from './Claudina';
 import type { Batch } from './StreetMesh';
 import { lot57 } from './Lot57';
 import { key, Link, StreetGraph } from './StreetGraph';
+import { PALM, SHRUB } from './Planting';
 import { clamp } from '../util';
+import { kitFace, bladeHousing, roofScaffold } from './KitRules';
 import { blade, boardFor, cornerTube, crown, fasciaFor, lampBanner, litWindow, look, mastSleeve, pylon, totem, sign as neonSign } from './Cyber';
 
 // The extract supplies footprint, orientation and height only. Materials, windows,
@@ -63,6 +66,7 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
   const paint = plain ? walls[district][seed%6] : cy.curtain || cy.wall, trim = plain ? glass[district][seed%3] : cy.glass[seed%3];
   const coping = plain ? (downtown ? 0xe0c79e : resort ? 0xf4e3c4 : 0xabb4b4) : cy.coping;
   const accent = plain ? (downtown ? (seed%2 ? 0x286261 : 0x904839) : resort ? (seed%2 ? 0x30858b : 0xb66542) : 0x455a6a) : cy.canopy;
+  if (!plain) b.facade(paint,coping,accent); else b.skin=0;
   const industrial = !downtown && !resort && !tall;
   // About two in three get neon edges (fewer among the warehouses); a few of those flicker.
   const neon = cy.tube && (!industrial || cy.hash%2===0) ? cy.tube : 0;
@@ -152,6 +156,7 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
       // A neon sign standing on the roof, just behind the parapet line.
       const sw = Math.min(7.5,half*1.4), t = sw/4;
       neonSign(b.neon,b.glints,cx-nx*0.5,cz-nz*0.5,Math.atan2(nx,nz),roof+0.18+t/2,sw,t,fasciaFor(cy),true,cy.phase,near,2.9);
+      if (near) roofScaffold(b,cx-nx*0.5,cz-nz*0.5,nx,nz,roof+0.18,sw,t);
     }
     if (hvac && !retail) b.near(()=>{
       const u=end ? rd : rw;
@@ -161,12 +166,18 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
     const span = half-Math.min(half*0.16,0.92);
     const lit = (seed+j)%4===0;
     const entry = Math.min(2.8,span*0.36);
+    // (neon pass 3) the street kit on this face: frames, a deep door, sills, an awning or canopy, a lightbox, ledges,
+    // a cornice, AC units, pipes, roof plant, roller doors (KitRules.kitFace)
+    const kit = plain ? { awning:false } : kitFace(b,g,{cx,cz,nx,nz,half,span,height,floors,step,main,shop:main && retail && !tall && !wide ? true : main && retail,
+      tall,industrial,flats:tall && !industrial,house:false,near,entry:main && retail ? entry : 0,depth,seed,rim:neon || bar});
     if (main && retail) {
       if (hvac) parapet(b,cx,cz,nx,nz,span,roof,roof+.88+.43*(seed%4),seed,coping);
       storefront(signs,cx,cz,nx,nz,span,Math.min(roof,step+.74),seed);
       // A blade sign at one end of every shopfront, clear of the fascia.
+      const before = b.neon.length;
       if (span>=2.4 && !plain) blade(b.neon,b.glints,cy,cx,cz,nx,nz,(holoPanel ? -holoSide : cy.hash&1 ? 1 : -1)*(span-0.45),roof,half,
         fascia(span,Math.min(roof,step+.74)),roofSign ? roof+0.05 : Infinity);
+      if (b.neon.length>before) bladeHousing(b,g,b.neon[before],nx,nz);
     }
     if (holoPanel) {
       // A holographic panel high on the street face, to one side of the shop's own name.
@@ -189,6 +200,7 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
       const light = plain ? retail && !i && main || (tall && main ? (i+seed)%3===0 : lit && i%2===0) : litWindow(cy,j,i,retail && main);
       panel(-span,span,lo,hi,light ? -tint : tint,0.055);
       b.glazing(span*2,seed+j+i,!plain);
+      if (retail && main && !i) b.pane(3);
       if (main && !i) b.tone(1,1,0.66,0.66);
       if (main && tall && i) b.near(()=>{
         panel(-span,span,lo-0.31,lo,coping,0.52,0.055);
@@ -201,8 +213,10 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
       if (main) b.near(()=>{
         panel(-entry,entry,0.015,2.48,0x26363b,0.11);
         b.glazing(6.7,seed,!plain);
-        panel(-span,span,2.5,2.97,accent,0.94,0.04);
-        b.tone(1.1,1.1,0.56,0.56);
+        if (!kit.awning) {
+          panel(-span,span,2.5,2.97,accent,0.94,0.04);
+          b.tone(1.1,1.1,0.56,0.56);
+        }
       });
       continue;
     }
@@ -242,9 +256,11 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
       b.glazing(6.7,seed,!plain);
       b.tone(1,1,0.48,0.48);
       panel(-0.07,0.07,-0.08,2.64,coping,0.16);
-      panel(-cover,cover,2.56,2.85,accent,1.14);
-      panel(-cover,cover,2.85,retail ? 3.09 : downtown ? 3.42 : 3.22,downtown || retail ? accent : coping,1.14,0.025);
-      b.tone(1.09,1.09,0.64,0.64);
+      if (!kit.awning) {
+        panel(-cover,cover,2.56,2.85,accent,1.14);
+        panel(-cover,cover,2.85,retail ? 3.09 : downtown ? 3.42 : 3.22,downtown || retail ? accent : coping,1.14,0.025);
+        b.tone(1.09,1.09,0.64,0.64);
+      }
       if (tall) panel(-cover,cover,2.7,2.7,-0xd9b784,0.025,1.02);
       if (floors===1 && height>=5.5) {
         panel(-span,span,height-2.04,height-0.93,lit ? -trim : trim);
@@ -254,7 +270,7 @@ function building(b:Batch,g:StreetGraph,data:number[],signs:Banner[] = []) {
   }
 }
 
-export function palm(b:Batch,x:number,z:number,h:number,seed:number,resort=false) {
+export function palm(b:Batch,x:number,z:number,h:number,seed:number,resort=false,spread=1) {
   // A dark soil inset in a warm stone surround, just above the -5 cm walk.
   // The base flares into the bed. Vary the lean of the narrower shaft.
   const u=Math.cos(seed), v=Math.sin(seed);
@@ -269,48 +285,58 @@ export function palm(b:Batch,x:number,z:number,h:number,seed:number,resort=false
     const a=seed-i*2*Math.PI/3;
     return [px+r*Math.cos(a),y,pz+r*Math.sin(a)];
   });
-  const foot=ring(x,-0.1,z,0.47), waist=ring(x,1.1,z,0.31), crown=ring(cx,h,cz,0.22);
+  // (by day the leaf cards of Planting.ts stand in for a street palm; the giant ones, spread > 1, stay as they are)
+  const card=spread===1;
+  if (card) { b.plants.push(PALM,cx,0,cz,h+0.1,1+((seed*0.618)%1+1)%1); b.skin=2; }
+  const foot=ring(x,-0.1,z,0.47*spread), waist=ring(x,1.1,z,0.31*spread), crown=ring(cx,h,cz,0.22*spread);
   for (let i=0;i<3;i++) {
     const j=(i+1)%3;
     b.quad(0x69503a,...foot[i],...foot[j],...waist[j],...waist[i]);
     b.tone(0.54,0.68,1.16,0.94);
     b.rings(-0.1,1.1);
     if (resort) b.uplight(66,29);
-    b.quad(seed%2 ? 0xa68a6c : 0x95775b,...waist[i],...waist[j],...crown[j],...crown[i]);
+    b.quad(spread>1 ? 0x261c20 : seed%2 ? 0xa68a6c : 0x95775b,...waist[i],...waist[j],...crown[j],...crown[i]);
     b.tone(0.86,1.10,0.76,0.59);
     b.rings(1.1,h);
     if (resort) b.uplight(29,1);
   }
-  // Six broad, arching fans and four upright spears share a hub per tier.
-  // Alternate the depth of the droop and fork the long blades at the bend.
+  if (card) b.skin=1;
+  // (neon pass 3, review repair) Eight drooping fronds and three upright spears share a hub. Each frond is a folded
+  // blade (a raised rib, its two edges hanging) that arches up off the crown, bends at about half its length and
+  // hangs to a narrow tip; alternate fronds hang deeper. The crown spans about 2.5 m, not 3.1, so it no longer hides
+  // the shop fronts behind it.
+  // (four fronds in the tile's batch, the other four in its close-up trim: a far palm costs what pass 2's did)
+  const fronds=(idx:number[]) => {
   const fans=[cx,h,cz], faces:number[]=[], light=[0.42];
-  const spears=[cx,h,cz], tips:number[]=[], sun=[0.38];
-  for (let i=0;i<10;i++) {
-    const a=seed+(i<6 ? i*Math.PI/3 : (i-6)*Math.PI/2+0.45);
+  for (const i of idx) {
+    const a=seed+i*2*Math.PI/8+0.17*Math.sin(3*i+seed);
     const dx=Math.cos(a), dz=Math.sin(a);
-    const at=(r:number,side:number,y:number) => [cx+dx*r-dz*side,h+y,cz+dz*r+dx*side];
-    if (i<6) {
-      const span=3.11+0.13*dz, tip=(i%2 ? -0.62 : -1.41)+0.2*dx;
-      const rise=1.16+0.29*Math.sin(2*a);
-      const k=fans.length/3;
-      fans.push(...at(1.26,0.8,rise-0.25),...at(1.95,-0.88,rise),
-        ...at(2.58,0.54,0.65*rise+0.35*tip),...at(span,-0.22,tip));
-      faces.push(0,k,k+1, k+1,k,k+2, k+1,k+2,k+3);
-      light.push(1.26,0.88,1.18,0.53);
-      if(i%2===0) {
-        fans.push(...at(2.52,1.17,tip+0.33));
-        faces.push(k,k+4,k+2);
-        light.push(0.74);
-      }
-    } else {
-      const k=spears.length/3, rise=1.59+0.22*dx;
-      spears.push(...at(1.14,0.78,rise),...at(1.93+0.25*dz,0,2.24+0.49*dx),
-        ...at(0.98,-0.7,rise-0.32));
-      tips.push(0,k,k+1, 0,k+1,k+2);
-      sun.push(1.22,1.36,0.78);
-    }
+    const at=(r:number,side:number,y:number) => [cx+(dx*r-dz*side)*spread,h+y*spread,cz+(dz*r+dx*side)*spread];
+    const deep=i%2 ? 1 : 0.7, len=2.35+0.25*Math.sin(5*i+seed);
+    const k=fans.length/3;
+    // rib and edges at the bend, then at the hang, then the tip (8 triangles a frond)
+    fans.push(
+      ...at(1.0,0,0.66-0.1*deep), ...at(0.98,0.4,0.40-0.1*deep), ...at(0.98,-0.4,0.40-0.1*deep),
+      ...at(len*0.8,0,-0.15-0.55*deep), ...at(len*0.78,0.3,-0.38-0.55*deep), ...at(len*0.78,-0.3,-0.38-0.55*deep),
+      ...at(len,0.05*dx,-0.95-0.65*deep));
+    faces.push(0,k+1,k, 0,k,k+2,
+      k,k+1,k+4, k,k+4,k+3, k+2,k,k+3, k+2,k+3,k+5,
+      k+3,k+4,k+6, k+5,k+3,k+6);
+    light.push(1.25,0.92,0.92, 1.0,0.68,0.68, 0.55);
   }
   b.patch(0x5a893e,faces,fans,light);
+  };
+  fronds([0,2,4,6]);
+  b.near(()=>fronds([1,3,5,7]));
+  const spears=[cx,h,cz], tips:number[]=[], sun=[0.38];
+  for (let i=0;i<3;i++) {
+    const a=seed+i*2*Math.PI/3+0.5, dx=Math.cos(a), dz=Math.sin(a);
+    const at=(r:number,side:number,y:number) => [cx+(dx*r-dz*side)*spread,h+y*spread,cz+(dz*r+dx*side)*spread];
+    const k=spears.length/3;
+    spears.push(...at(0.55,0.28,1.05),...at(0.95,0,2.0+0.2*dx),...at(0.5,-0.28,0.95));
+    tips.push(0,k,k+1, 0,k+1,k+2);
+    sun.push(1.22,1.36,0.78);
+  }
   b.patch(0x89a947,tips,spears,sun);
   // Dry cut bases under the live fronds are only distinct at street level.
   b.near(()=>{
@@ -321,38 +347,19 @@ export function palm(b:Batch,x:number,z:number,h:number,seed:number,resort=false
     }
     b.patch(0x947047,[0,1,2,0,2,3,0,3,1],skirt,[0.62,1,0.7,1.15]);
   });
+  b.skin=0;
 }
 
-// A flared bole and two offset rings share their corners and normals. The
-// underside is in leaf shade, with the palest new growth above the shoulder.
+// A shade tree: only its place, its trunk's height and its number here (neon pass 4, step 1). KitRules.plantTrees makes
+// the record once the tile's signs are built, and Trees.ts draws it: a trunk that splits, leaves, sky between them.
 export function shadeTree(b:Batch,x:number,z:number,h:number,n:number) {
-  const angle=n*1.52, r=2.67+(n%7)*0.1;
-  const stem:number[]=[];
-  for(let j=0;j<3;j++) {
-    const a=angle+j*2*Math.PI/3, dx=Math.cos(a), dz=Math.sin(a);
-    stem.push(x+dx*0.31,-0.1,z+dz*0.31,x+dx*0.16+0.12,h,z+dz*0.16);
-  }
-  b.patch(0x745a40,[0,1,2,2,1,3,2,3,4,4,3,5,4,5,0,0,5,1],stem,[1,0.5,1,0.5,1,0.5]);
-  // Offset the high point from the trunk and vary the shoulder height.
-  // A broad, uneven skyline stays legible behind the smaller street furniture.
-  const crown=[x,h-1.55,z,x+0.89*Math.cos(angle),h+2.67,z+0.89*Math.sin(angle)];
-  const faces:number[]=[], light=[0.36,1.41];
-  for(let j=0;j<8;j++) {
-    const a=angle+j*Math.PI/4, upper=j%2;
-    const scale=r*((upper ? 0.89 : 1.02)+0.09*Math.sin(3*a));
-    const y=(upper ? 1.48 : -0.64)+0.52*Math.sin(2*a);
-    crown.push(x+Math.cos(a)*scale,h+y,z+Math.sin(a)*scale);
-    light.push((upper ? 1.17 : 0.64)+0.21*Math.cos(3*a));
-  }
-  for(let j=2;j<10;j+=2) {
-    const next=j===8 ? 2 : j+2;
-    faces.push(0,j,next, j,j+1,next, next,j+1,next+1, 1,next+1,j+1);
-  }
-  b.patch(n%3 ? 0x709041 : 0x557f43,faces,crown,light);
-  // The lower spray shares the outline of the outer limbs.
-  const a=angle+Math.PI/4;
-  b.near(()=>b.triangle(0x49653b,...crown.slice(6,9),...crown.slice(12,15),
-    x+r*Math.cos(a),h-1.36,z+r*Math.sin(a)));
+  b.trees.push({x,z,h,n});
+}
+
+// A shrub's seed: whether it flowers (Planting.ts reads fract(7.13 seed)), its colour shared along a bed, its turn.
+function bloomSeed(flower:boolean,n:number) {
+  const pick=flower ? 0.5+0.49*((Math.floor(n/12)*0.618)%1) : 0.4*((n*0.618)%1);
+  return (pick+(n%7))/7.13;
 }
 
 // Low clipped planting and rounded crowns where there is room beyond the sidewalk.
@@ -370,7 +377,14 @@ function verge(b:Batch,graph:StreetGraph,road:Link,id:number,side:number,s:numbe
     length=4;
   }
   b.box(q.x,0.07,q.z,2.2,0.32,length,q.h,0xafa28e);
+  b.skin=4;
   b.box(q.x,0.5,q.z,1.9,0.81,length-0.25,q.h,n%2 ? 0x657244 : 0x495932);
+  b.skin=0;
+  // (by day: two rows of shrubs break the hedge's box, the even beds in flower)
+  for (let i=0,m=Math.floor(length/1.7);i<m;i++) {
+    const u=(i%2 ? 0.5 : -0.5)*(0.8+0.3*Math.sin(i*2.3+n)), v=(i+0.5-m/2)*1.7, sn=Math.sin(q.h), cs=Math.cos(q.h);
+    b.plants.push(SHRUB,q.x+cs*u+sn*v,0.42,q.z-sn*u+cs*v,1.35+0.3*Math.sin(i*1.7+n),bloomSeed(n%2===0,n*3+i));
+  }
   if (n%2===0) return;
   const pt = p.at(s,side*(w+7)), h = 4.2+(n*7%5)*0.6;
   if (graph.plantingEdge && Math.abs(graph.plantingEdge(pt.x,pt.z))<4) return;
@@ -505,21 +519,29 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners
       // two low fans of flax. Stay below the sightline through a median cut.
       const sin=Math.sin(q.h), cos=Math.cos(q.h);
       const at=(u:number,v:number,y=0.185)=>[q.x+cos*u+sin*v,y,q.z-sin*u+cos*v];
+      b.skin=6;
       b.quad(0x687245,...at(-0.8,-3.95),...at(-0.8,3.95),...at(0.8,3.95),...at(0.8,-3.95));
+      b.skin=1;
+      for(let j=0;j<5;j++) { const [px,,pz]=at(0.3*Math.sin(j*2.1+s),-3.1+1.55*j); b.plants.push(SHRUB,px,0.13,pz,0.85+0.25*Math.sin(j*1.3+s),bloomSeed(Math.floor(s/8)%3===0,Math.floor(s/8)*12+j)); }
       for(const offset of [-2,1.8]) for(let j=0;j<4;j++){
         const angle=j*2.4+s, dx=0.66*Math.cos(angle), dz=0.66*Math.sin(angle);
         b.triangle(j%2 ? 0x829540 : 0x405732,...at(-dz*0.45,offset+dx*0.45),
           ...at(dz*0.45,offset-dx*0.45),...at(dx,offset+dz,0.5+0.18*Math.sin(angle+offset)));
       }
+      b.skin=0;
     }
   }
 }
 export function blocks(b:Batch,id:number,graph:StreetGraph,signs:Banner[] = []) {
   ballparkLots(b,id);
+  const px=LOT57.x+PLAZA_PALM.x, pz=LOT57.z+PLAZA_PALM.z;
+  if (id===key(px,pz)) palm(b,px,pz,PLAZA_PALM.height,7,false,PLAZA_PALM.spread);
   // (the venues' grounds stay dry at night: Batch.venue)
   if (id === CLAUDINA) b.venue(()=>cantina(b));
   if (id === key(-5141,-8388)) b.venue(()=>lot57(b));
   for (const data of graph.lots.get(id) ?? []) {
+    // Reserve both the backdrop and the open plaza it moved from, as on foot.
+    if (onBallpark(data[0]/10-LOT57.x,data[1]/10-LOT57.z)) continue;
     // The Shed replaces the warehouse beside the Lot 57 driveway.
     if (data[0] === -51147 && data[1] === -83511) continue;
     // Actual outline of building 61 replaces its coarse bounding box.
@@ -532,73 +554,4 @@ export function blocks(b:Batch,id:number,graph:StreetGraph,signs:Banner[] = []) 
     else b.walls(Math.abs((data[0]*57+data[1]*13)|0),()=>building(b,graph,data,signs));
   }
   resort(b,id,graph);
-}
-
-// Open stadium, 236 × 220 m. Eight light bridges above a folded canopy.
-// Keep every face in the street batch, including the individual light panels.
-export function stadium(b:Batch) {
-  const x = -4866.85, z = -8874.55, eave = [27,23,20,23];
-  const point = (bay:number, r:number, y:number) => {
-    const a = bay*Math.PI/16;
-    return [x+(102+r)*Math.sin(a), y, z+(94+r)*Math.cos(a)];
-  };
-  for (let i=0; i<32; i++) {
-    const band = (colour:number, r:number, y:number, r2:number, y2:number) =>
-      b.quad(colour,...point(i,r,y),...point(i+1,r,y),...point(i+1,r2,y2),...point(i,r2,y2));
-    // Recessed gates under two projecting decks. The inset glass catches
-    // alternate pools of warm light from the concourse after dark.
-    band(0x344452,0,-0.1,0,6);
-    b.quad(i%2 ? -0xab9173 : 0x172934,...point(i+0.21,0.3,0),...point(i+0.79,0.3,0),
-      ...point(i+0.79,0.3,4.2),...point(i+0.21,0.3,4.2));
-    band(0x604f46,0,6,7,7.5);
-    band(0xe4d6bd,7,7.5,7,9.2);
-    band(i%4===2 ? -0x507177 : 0x194257,7,9.2,6,13);
-    band(0x584f4a,6,13,11,14);
-    band(0xbe8961,11,14,11,15.9);
-    // The roof rises and falls from one truss to the next. A shadowed
-    // underside and a bright edge keep the folds readable at road height.
-    const h = eave[i%4], k = eave[(i+1)%4];
-    b.quad(i%2 ? 0x427184 : 0x2c5469,...point(i,11,15.9),...point(i+1,11,15.9),
-      ...point(i+1,9,k-2),...point(i,9,h-2));
-    b.quad(0x403e45,...point(i,9,h-2),...point(i+1,9,k-2),...point(i+1,16,k),...point(i,16,h));
-    b.quad(0xf3e8d2,...point(i,16,h),...point(i+1,16,k),...point(i+1,16,k+1.6),...point(i,16,h+1.6));
-    // Futuristic Anaheim: a neon line under the roof's edge and along the upper deck, cyan and magenta by bay.
-    b.quad(i%2 ? 0x00e5ff : 0xff2bd6,...point(i,16.2,h-0.35),...point(i+1,16.2,k-0.35),...point(i+1,16.2,k),...point(i,16.2,h));
-    b.code(1,i*37);
-    band(i%4<2 ? 0x9a4dff : 0x00e5ff,7.05,7.5,7.05,7.82);
-    b.code(1,i*53);
-    b.quad(i%4<2 ? 0xcad0cf : 0xece1cf,...point(i,16,h+1.6),...point(i+1,16,k+1.6),
-      ...point(i+1,-13,22),...point(i,-13,22));
-    // Inside the open ring the stands step back towards the roof.
-    band(0x4a5a64,-13,22,-7,17);
-    band(0x967056,-7,17,-12,11);
-    band(0x3c5661,-12,11,-16,-0.1);
-    // Paired raking ribs carry the roof above the recessed gates.
-    const side = i%2 ? -1 : 1, foot = i+0.5-0.39*side, cap = i+0.5+0.36*side;
-    const top = h+(k-h)*(cap-i);
-    b.quad(0xe0d6c6,...point(foot-0.08,10,0),...point(foot+0.08,10,0),
-      ...point(cap+0.065,14,top),...point(cap-0.065,14,top));
-    for (const edge of [-1,1]) {
-      const f = foot+edge*0.08, t = cap+edge*0.065;
-      b.quad(0x8f7967,...point(f,5-5*edge,0),...point(t,11.5-2.5*edge,top),
-        ...point(t,11.5+2.5*edge,top),...point(f,5+5*edge,0));
-    }
-    if (i%4) continue;
-    // Each light bridge rests on a split steel frame. Break up the lit
-    // face with unlit rails. No dynamic lighting or extra shadow passes.
-    const a = i*Math.PI/16, u = Math.sin(a), v = Math.cos(a);
-    const panel = (c:number,left:number,right:number,base:number,top:number,shift=0) => {
-      const X=x+108*u, Z=z+100*v;
-      b.quad(c,X+left*v,base,Z-left*u,X+right*v,base,Z-right*u,
-        X+(right+shift)*v,top,Z-(right+shift)*u,X+(left+shift)*v,top,Z-(left+shift)*u);
-    };
-    panel(0x43525b,-6,-4,24,36,3);
-    panel(0x657784,4,6,24,36,-3);
-    panel(0x526370,-4,4,31,32.2);
-    b.box(x+107*u,37.8,z+99*v,19,5.5,1.6,a,0x2c3944);
-    for (let column=0; column<4; column++) for (let row=0; row<2; row++) {
-      const left = -8.7+column*4.55, base = 35.55+row*2.55;
-      panel(-0xf4efde,left,left+3.75,base,base+1.95);
-    }
-  }
 }
