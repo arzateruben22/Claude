@@ -131,9 +131,10 @@ businesses), and about 60 planned original lines in `PROJECT_OC_ON_FOOT.md`.
   rear axle, aero drag and downforce, ABS, a 7-speed dual-clutch with shift logic, a speed-sensitive steering lock,
   arcade-to-sim stability control (`handling` 0..1), reverse by holding the brake at a standstill, `hold` for the
   start line. Fixed 120 Hz. After moving, the car is projected onto its path (s, d, height, grade) and collides with
-  the real barrier segments. Calibrated: the Rossini GT does 0–60 in 3.3 s and 211 mph in the sim.
-- **Cars** (`cars.ts`): four of our own: Rossini GT (1,480 kg, 711 hp), Rossini Brio (1,250 kg, 470 hp), Rossini
-  Corsa (1,410 kg, 819 hp, big downforce), Vela E (2,150 kg, 1,020 hp, 1,400 Nm electric). `applyCar()` writes mass,
+  the real barrier segments. Measured: the Rossini GT does 0–60 in 2.6 s and 255 mph
+  in the sim (3.3 s and 211 mph until 2026-12-21).
+- **Cars** (`cars.ts`): four of our own: Rossini GT (1,480 kg, 1,170 hp), Folata (1,250 kg, 740 hp), Tempesta
+  (1,410 kg, 1,360 hp, big downforce), Vela E (2,150 kg, 1,730 hp, 2,350 Nm electric). `applyCar()` writes mass,
   power, torque, redline, drag, downforce and final drive into the one `SPEC`.
 - **Road following** (`Game.trackPath`): the car scores the paved surfaces under it and switches path; that alone
   takes you onto ramps, through merges and Y junctions, with no scripted hand-offs.
@@ -225,7 +226,7 @@ design carries over. Nothing in TypeScript runs inside Unreal.
 
 | Component | Target in UE5 | Notes |
 | --- | --- | --- |
-| `Physics.ts` (271 lines) | A C++ `UOCVehicleComponent` with its own fixed 120 Hz accumulator, driving the car actor's transform; Chaos is used for queries and the visual suspension only | Porting keeps the verified feel and numbers (3.3 s, 211 mph, no spins at 200 mph). Replacing it with Chaos Vehicles would change the handling and invalidate the calibration; it can be an option later. |
+| `Physics.ts` (271 lines) | A C++ `UOCVehicleComponent` with its own fixed 120 Hz accumulator, driving the car actor's transform; Chaos is used for queries and the visual suspension only | Porting keeps the verified feel and numbers (2.6 s, 255 mph, no spins at 235 mph). Replacing it with Chaos Vehicles would change the handling and invalidate the calibration; it can be an option later. |
 | `Network.ts`, `Path.ts` | A C++ `UOCRoadNetwork` subsystem: the same decode, spline resampling at 2 m, spatial grid, `near`, `surfaces`, `covered`, barrier rule, `hasEndWall`, `route` (Dijkstra) | The barrier rule stays the single source of collision geometry, so the gore noses, merges and Y junctions behave as verified. At import time the walls are computed once for the whole network instead of lazily. |
 | `trackPath`, `enterPath`, `followRoute`, `rejoin` | Methods on the vehicle component and a `UOCNavigator` | Same scoring of surfaces; same prompts. |
 | `Traffic.ts`, `carModels.ts` | A C++ `UOCTrafficSubsystem` with a struct per car and one `UInstancedStaticMeshComponent` per vehicle class (the same instancing idea), seeded RNG, IDM, lane changes, flow into `next`, oriented-box contacts, racers | Mass Entity / MassTraffic (City Sample) is an option for thousands of cars later; not needed for 150–250 cars in view. |

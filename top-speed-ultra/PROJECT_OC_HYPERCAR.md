@@ -334,6 +334,10 @@ Measured by running each car's `CarDef` through the real `CarPhysics.step` at 12
   with sideslip under 0.12 rad and the speed held within 8 %, and the best over a sweep of steering inputs is kept.
   It compares cars; it is not a skidpad certificate.
 
+**Every number in sections 5.1 to 5.3 is the plan's, from before the faster cars of 2026-12-21.** The numbers in the game
+now (Unleashed 3,220 hp, 402 mph; the race tune is the Tempesta's, 1,360 hp, 286 mph) are in `PROJECT_OC_DYNAMICS.md`
+section 12.
+
 | Car | `figures()` card | 0-60 (s) | 0-100 (s) | ¼ mile | Top (mph) | 100-0 (m) | Lat g @25 / 40 / 80 m/s | Sim: 0-60 / 100-0 / lat g @40 / 80 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Rossini GT | 211 mph, 3.3 s, 711 hp | 3.28 | 5.73 | 10.48 s @ 149 | 211 | 87.1 | 1.19 / 1.15 / 0.76 | 4.40 / 96.4 / 1.02 / 1.10 |

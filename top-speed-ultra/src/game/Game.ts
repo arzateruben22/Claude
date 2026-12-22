@@ -18,6 +18,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { addUltraGrade, configureOcclusion } from './render/ultraPost';
 import { VehicleShadows } from './render/vehicleShadows';
+import { SpeedStreaks, STREAK_LAYER } from './render/SpeedStreaks';
 import { ProbeDetails } from './render/probeDetails';
 import { ReflectionProbe } from './render/probe';
 import { Settings, QUALITY, DENSITY, Mode, modeOf, STARTS, CITY_STARTS, TimeOfDay, Weather, loadBest, saveBest, VERSION, loadSettings, DIFFICULTY, FREE_DRIVE_ONLINE, trafficFor, FOV_DEFAULT, assistsFor, migrateSound, SOUND_DEFAULTS } from './settings';
@@ -195,6 +196,13 @@ const SEAT_HFOV_P = 50, SEAT_VMAX_P = 76, SEAT_HORIZON_P = 0.31, DEG = Math.PI /
 // speed, +14), so the fixed +13 (settings.ts FOV_DEFAULT, 2026-11-24) shows more cockpit at a cruise and the same bonnet
 // flat out (the suite's iPhone hood checks are calibrated there)
 const SEAT_FOV_FLAT_OUT = 14;
+// A hard pull in the picture (owner, 2026-12-21: "faster when accelerating"; owner-refs/briefs/speed-2026-12-21.md: "under
+// a hard pull the view widens a little and the seat settles back"). The pull is the car's own acceleration, from
+// PULL_FROM m/s² (nothing) to PULL_FULL (all of it), eased in over about an eighth of a second and out over a third.
+// From the seat it widens the view by up to PULL_FOV degrees but never past the flat-out stop above, so the bonnet is
+// never smaller than it is flat out (the owner's iPhone, 2026-11-16); the hood and chase cameras widen by their own few
+// degrees and the chase camera lets the car go PULL_BACK m ahead. Off with reduced motion, like the shake and the dip.
+const PULL_FROM = 2.5, PULL_FULL = 8, PULL_FOV = 2.5, PULL_FOV_HOOD = 2, PULL_FOV_CHASE = 2.5, PULL_BACK = 0.3;
 // read when it's needed (the Founder Edition's wake-up and reveal), so a change in the system setting is honoured
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -632,6 +640,9 @@ export class Game {
   private chaseFwd = new THREE.Vector3(0, 0, 1);
   private cineT = 0; private cineShot = 0;   // the cinematic camera's clock and its current shot
   private head = new THREE.Vector3();
+  private pullK = 0;                 // a hard pull as the picture shows it, 0..1 (PULL_FROM; updateCamera, speedFeel)
+  private gearWas = 1;               // the gear at the last frame (speedFeel: the thump of the automatic's change)
+  readonly streaks = new SpeedStreaks();   // wind and road streaks at speed (render/SpeedStreaks.ts)
   private shake = 0;
   private shakeTime = 0;
   private renderScale = 1;           // the preset's render scale times the governor's share of it (stats.scale)
@@ -851,6 +862,7 @@ export class Game {
     this.scene.add(this.pickups.group);
     this.jets = new ThrustJets(settings.quality === 'high' || settings.quality === 'ultra' ? 24 : 12);
     this.scene.add(this.jets.mesh);
+    this.scene.add(this.streaks.lines); this.camera.layers.enable(STREAK_LAYER);   // (only this camera draws them)
     this.driving = this.carId;
     this.applyDriver();
     // the earned cars first: syncGarage drops any store-only car (the OC Hypercar) the profile doesn't know it owns, and
@@ -3248,6 +3260,7 @@ export class Game {
     } else this.actions();
     if (!this.paused && this.intro) { this.introStep(dt); this.time += dt; }
     else if (!this.paused && !(IOS_APP ? adHooks.run.hold : false)) {
+      this.input.town = !!this.city;                               // (the pedal's slower travel on Anaheim's streets: input.ts)
       this.input.update(dt, Math.abs(this.phys.vx));
       if (this.attract) this.autopilot(this.input.c);
       else this.takeOver(this.input.steerAsked, this.input.brakeAsked);
@@ -3282,6 +3295,7 @@ export class Game {
     if (eye) this.updateCamera(dt);
     this.traffic.render(alpha, this.intro ? this.intro.t + INTRO.LEAD : this.time, this.car.root.position, this.aoTrafficNear, eye);
     if (!eye) this.updateCamera(dt);
+    this.speedFeel(dt);
     this.ghostRun?.frame(this.phys.s, this.phys.d);
     this.chatFrame?.(dt);              // proximity chat (test): the other players' cars and tags, with this frame's camera
     if (IOS_APP) adHooks.frame?.(dt);  // the app build's billboards and their impression count (src/ads/billboards.ts)
@@ -3865,7 +3879,8 @@ export class Game {
   // Pursuit's clock: the heat, the patrol cars it sends, the Busted rule and the points for staying ahead
   private copTune() {
     const h = this.pur.heat;
-    this.traffic.cop = { close: 10 + 3 * h, top: 62 + 8 * h, ramEvery: Math.max(4, 14 - 2 * h) };
+    // (`top` is 1.22 times what it was until 2026-12-21, as the cars' own: 62 + 8 a heat, 158 to 228 mph, now 192 to 278)
+    this.traffic.cop = { close: 10 + 3 * h, top: 76 + 9.7 * h, ramEvery: Math.max(4, 14 - 2 * h) };
   }
   private get manualPlay() {
     return !this.deviceRun && !this.attract && !this.paused && !this.autoDrive && !this.wrongWay &&
@@ -4176,6 +4191,9 @@ export class Game {
     // Give the middle of the speed range more movement and ease into the
     // existing field-of-view stops at rest and at 90 m/s.
     const speedK = this.attract ? clamp(Math.abs(p.vx) / 90, 0, 1) : smoothstep(0, 90, Math.abs(p.vx));
+    // a hard pull (PULL_FROM): none on the menu, in the intro or with reduced motion
+    const pullT = REDUCED_MOTION || this.attract || this.intro || p.vx < 1 ? 0 : smoothstep(PULL_FROM, PULL_FULL, p.ax);
+    const pull = this.pullK = damp(this.pullK, pullT, pullT > this.pullK ? 8 : 3, dt);
     let fov = 60;
     this.car.root.updateMatrixWorld(true);
     const lookBack = c.lookBack && !this.attract;
@@ -4204,7 +4222,10 @@ export class Game {
       // eyeNudge), so its landscape and desktop seat views also lose the A-pillar band and show the hood.
       // (the hypercar's a few degrees wider: car-shape seatFov)
       const vBase = (portrait ? clamp(2 * Math.atan(Math.tan((SEAT_HFOV_P / 2) * DEG) / this.camera.aspect) / DEG, 62, SEAT_VMAX_P) : 58) + this.car.seatFov[portrait ? 0 : 1];
-      fov = vBase + (view === 'free' ? 8 : 0) + this.settings.fov + speedK * Math.max(0, Math.min(4, SEAT_FOV_FLAT_OUT - this.settings.fov));
+      // (the speed's widening, then the pull's out of what the speed has left of it: flooring it at 60 mph shows the
+      // flat-out width at once, and nothing is ever wider than flat out)
+      const wide = Math.max(0, Math.min(4, SEAT_FOV_FLAT_OUT - this.settings.fov));
+      fov = vBase + (view === 'free' ? 8 : 0) + this.settings.fov + speedK * wide + pull * Math.min(PULL_FOV, (1 - speedK) * wide);
       // the horizon sits 31% of the way down the part of the screen below the top safe area (the notch or Dynamic
       // Island when the page runs edge to edge): with a 59 px inset the HUD comes down 59 px and the windscreen with it.
       // The pitch is aimed with the field of view drawn (the setting and the speed in it), so the horizon stays put
@@ -4217,7 +4238,7 @@ export class Game {
     } else if (view === 'hood') {
       this.car.hood.getWorldPosition(this.wantP); this.car.root.getWorldQuaternion(this.wantQ);
       this.tmpQ.setFromEuler(this.tmpE.set(-0.04 + c.lookPitch, c.lookYaw, 0)); this.wantQ.multiply(this.tmpQ);
-      fov = (portrait ? 92 : 62) + this.settings.fov + speedK * 5;
+      fov = (portrait ? 92 : 62) + this.settings.fov + speedK * 5 + pull * PULL_FOV_HOOD;
     } else if (view === 'cinematic') {
       // the shot's clock; a new shot is a hard cut (no blend), as an edit would be
       this.cineT += dt;
@@ -4245,7 +4266,7 @@ export class Game {
       // back, and a car 40 m ahead in your lane (0.6 s away) showed in a band 40 % thinner over your own roof than at
       // 60 mph, just when it has to be read sooner. 0.7 m higher by 150 mph gives that band back; under 80 mph nothing moves
       const high = smoothstep(36, 67, Math.abs(p.vx)) * 0.7;
-      const back = (portrait ? 8.2 : 6.6) + speedK * 1.4, up = (portrait ? 2.9 : 2.25) - speedK * 0.25 + high;
+      const back = (portrait ? 8.2 : 6.6) + speedK * 1.4 + pull * PULL_BACK, up = (portrait ? 2.9 : 2.25) - speedK * 0.25 + high;
       this.wantP.copy(root).addScaledVector(this.chaseFwd, -back); this.wantP.y = root.y + up;
       this.chasePos.y += (this.wantP.y - this.chasePos.y) * (1 - Math.exp(-dt * 8));
       this.chasePos.x = this.wantP.x; this.chasePos.z = this.wantP.z;
@@ -4254,7 +4275,7 @@ export class Game {
       const m = new THREE.Matrix4().lookAt(this.wantP, look, new THREE.Vector3(0, 1, 0));
       this.wantQ.setFromRotationMatrix(m);
       this.tmpQ.setFromEuler(this.tmpE.set(c.lookPitch * 0.5, c.lookYaw, 0)); this.wantQ.multiply(this.tmpQ);
-      fov = (portrait ? 80 : 60) + this.settings.fov * 0.5 + speedK * 6;
+      fov = (portrait ? 80 : 60) + this.settings.fov * 0.5 + speedK * 6 + pull * PULL_FOV_CHASE;
     }
     if (this.intro) fov = this.introCamera(fov);
     // Seat-relative road vibration so a bend never changes its apparent
@@ -4301,6 +4322,28 @@ export class Game {
     if (Math.abs(this.camera.fov - this.lastKick - fov) > 0.005 || kick !== this.lastKick) { this.camera.fov = lerp(this.camera.fov - this.lastKick, fov, 1 - Math.exp(-dt * 6)) + kick; this.camera.updateProjectionMatrix(); }
     this.lastKick = kick;
     this.camera.near = ((view === 'chase' || view === 'cinematic') && !lookBack) || this.introOutside ? 0.15 : 0.05;
+  }
+
+  // Speed in the picture and the ear, once a frame after the camera (2026-12-21, owner-refs/briefs/speed-2026-12-21.md:
+  // "wind and road streaks build with speed, and a small thump on each shift. Gentle, off or reduced with reduced motion").
+  // The thump: the automatic's own changes on the move (a paddle shift has its own sound, actions()): a soft thud, the
+  // engine's level a quarter down for the moment the drive is cut (AudioEngine.gearThump) and the nose a quarter of a
+  // degree (PlayerCar.nod; not with reduced motion). The streaks: SpeedStreaks, from 90 mph, none with reduced motion.
+  private speedFeel(dt: number) {
+    const p = this.phys, g = p.gear, was = this.gearWas;
+    this.gearWas = g;
+    const live = !this.attract && !this.intro && !this.photo && !this.venueState;
+    // (one gear up or any number down: being put on the road at speed, three gears up at once, is not a change)
+    if ((g === was + 1 || g < was) && g > 0 && was > 0 && p.auto && live && !this.paused && !this.over && p.vx > 4 && !p.airborne) {
+      const k = clamp(Math.abs(p.ax) / PULL_FULL, 0.3, 1) * (g > was ? 1 : 0.6);
+      this.audio.gearThump(k);
+      if (!REDUCED_MOTION) this.car.nod(0.12 * k);
+    }
+    const eye = this.camera.position, fx = Math.sin(p.psi), fz = Math.cos(p.psi), root = this.car.root.position;
+    // (the road's height under the eye: the car's own, less the hop, carried back along the grade to where the eye is)
+    const lead = (root.x - eye.x) * fx + (root.z - eye.z) * fz;
+    this.streaks.update(this.paused ? 0 : dt, eye, root.y - (p.airborne ? p.altitude : 0) - p.slope * lead, p.slope, fx, fz, Math.max(0, p.vx), this.pullK, this.env.daylight,
+      live && !REDUCED_MOTION && !this.crossing?.active);
   }
 
   // the top safe area as a fraction of the stage's height, from the --sa-t the HUD lays itself out by (styles.css; the

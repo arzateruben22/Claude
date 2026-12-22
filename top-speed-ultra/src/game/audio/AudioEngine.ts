@@ -37,6 +37,15 @@ export function engineVoice(s: Pick<AudioState, 'rpm' | 'throttle' | 'limiter'>,
   };
 }
 
+// The wind's level by speed (m/s). To 201 mph (90 m/s) as it always was. From there it used to reach its most (0.605) at
+// 241 mph and stay; the cars of 2026-12-21 run to 240, 286 and 402 mph, so it now climbs the rest of the way to 402
+// (179.7 m/s): the same most as before, and at no speed more than before (owner-refs/briefs/speed-2026-12-21.md: "speed
+// is shown by wind, road and picture"; tests/reverse-sound.mjs holds both)
+export function windLevel(v: number) {
+  const a = clamp(v / 90, 0, 1);
+  return a * a * 0.42 + 0.1848 * clamp((v - 90) / 89.7, 0, 1);
+}
+
 // (owner, 2026-12-07: "make the soundtrack louder and engine noise quieter") the engine's bus sits about 5 dB under
 // what the Engine slider says; the music's own levels went up by about as much (Score.ts, MenuMusic.ts); 0.55 -> 0.46 with
 // the owner's third ask, 2026-12-21
@@ -274,7 +283,7 @@ export class AudioEngine {
     this.roll.gain.setTargetAtTime(clamp(v / 90, 0, 1) * 0.32, t, 0.1);
     this.rollF.frequency.setTargetAtTime(240 + v * 9, t, 0.1);
     this.screech.gain.setTargetAtTime(clamp((s.slip - 0.09) * 4, 0, 1) * clamp(v / 15, 0, 1) * 0.3, t, 0.05);
-    this.wind.gain.setTargetAtTime(Math.pow(clamp(v / 90, 0, 1.2), 2) * 0.42, t, 0.1);
+    this.wind.gain.setTargetAtTime(windLevel(v), t, 0.1);
     this.windF.frequency.setTargetAtTime(300 + v * 14, t, 0.1);
     this.scrapeG.gain.setTargetAtTime(clamp(s.scrape, 0, 1) * 0.55, t, 0.03);
   }
@@ -304,6 +313,17 @@ export class AudioEngine {
     this.eng.gain.cancelScheduledValues(t); this.eng.gain.setValueAtTime(0.12, t);
     this.tone(70, 0.09, 0.25, 'sine', this.engineBus);
     this.pop(0.25);
+  }
+  // the automatic's own change under power (Game.speedFeel, 2026-12-21: "a small thump on each shift"): the engine's level
+  // drops by a quarter for the moment the drive is cut (update() brings it back in a few hundredths) and a soft, low thud
+  // goes with it: a third of a paddle shift's tone (0.08 against 0.25) and none of its crack. On the engine's bus, so the
+  // Engine slider and ENGINE_TRIM hold it too; the engine itself is never raised. `k`: 0..1, how hard the car was pulling
+  gearThump(k: number) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime, g = this.eng.gain;
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value * 0.75, t);
+    this.tone(66, 0.08, 0.08 * k, 'sine', this.engineBus);
+    this.burst(0.05, 'lowpass', 380, 0.03 * k, 0.7, undefined, this.engineBus);
   }
   passBy(rel: number, lateral: number, big: boolean) {
     const level = clamp((Math.abs(rel) / 40) * (3 / Math.max(1.5, lateral)), 0, 1) * 0.5;

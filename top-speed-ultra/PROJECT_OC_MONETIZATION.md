@@ -177,12 +177,16 @@ The game's old rule was "no real money anywhere". The owner decided on 2026-10-1
      | Lateral grip at 25 / 40 / 80 m/s | 1.07 / 1.20 / 0.77 g | 1.25 / 1.21 / 0.79 g |
      | Simulation handling (1.0): 0-60, 100-0, lateral g at 40 / 80 m/s | 4.19 s, 90.8 m, 1.07 / 1.18 g | 4.18 s, 90.6 m, 1.10 / 1.19 g |
 
+     **Since 2026-12-21 (the faster cars):** both paid cars' race tune is the Tempesta's numbers field for field, so the two
+     columns are the same: 1,360 hp, 286 mph, 0-60 in 2.4 s, 60 to 150 mph in 4.0 s, 100-0 in 70 m (Arcade;
+     `PROJECT_OC_DYNAMICS.md` section 12). `tests/dynamics.mjs` fails if either ever beats it anywhere.
+
      Those are the plan's measurements: the tune run through the game's `CarPhysics.step` at 120 Hz, outside the
      game. A physics test checks them in the game at both handling extremes (milestone M3 on the hypercar branch; it
      isn't built yet). If any measurement in the game puts the race tune over the Tempesta, the race tune becomes the
      Tempesta's numbers. Races set rivals against your car's own top speed, so a race in the race tune is the same race
      as in a Tempesta.
-   - **Free Drive's distance earnings are capped at the race tune's top speed** (231 mph), so the paid car doesn't
+   - **Free Drive's distance earnings are capped at the race tune's top speed** (286 mph; 231 before 2026-12-21), so the paid car doesn't
      earn credits or XP faster.
    - Its Free Drive runs and run cards are marked "Unleashed". **Before `available: true`:** the Free Drive board
      must show that mark on every Unleashed run (or keep those runs off the board), and so must the run card. It

@@ -302,7 +302,9 @@ const stabRows = [];
 function stabMatrix(M, hz, store, withChecks) {
   const S = LIB.makeStraight(M.Path, 30), W = LIB.makeArc(M.Path, 600, 1), WR = LIB.makeArc(M.Path, 600, -1);
   const gt = M.CARS[0], unl = LIB.TUNES.unleashed;
-  for (const [car, straights, sweeps] of [[gt, [60, 75, 90], [45, 55]], [unl, [60, 90, 112, 150], [55, 80]]]) {
+  // (2026-12-21: the GT does 255 mph and the Unleashed cars 402, so a lane change and a shove at 235 and at 380 mph too,
+  // the most each holds on the bot's 0.85 pedal)
+  for (const [car, straights, sweeps] of [[gt, [60, 75, 90, 105], [45, 55]], [unl, [60, 90, 112, 150, 170], [55, 80]]]) {
     if (CARS_ARG !== 'all' && !cars.includes(car) && !(car === gt && cars.some((c) => c.id === gt.id))) continue;
     for (const h of [0, 0.15, 0.35, 0.5, 0.9, 1]) {
       for (const v of straights) {
@@ -330,7 +332,7 @@ if (ONLY.includes('stab')) stabMatrix(CUR, HZ, stabRows, true);
 const contactRows = [];
 if (ONLY.includes('contact')) {
   const CLS = { sedan: [4.88, 1.84, 1.44], semi: [6.3, 2.5, 4.1] };
-  for (const cls of ['sedan', 'semi']) for (const U of [60, 120, 150]) {
+  for (const cls of ['sedan', 'semi']) for (const U of [60, 120, 150, 180]) {   // 180 m/s: the Unleashed cars' 402 mph against a stopped car (2026-12-21)
     const row = { cls, U, cells: [] };
     const miss = CLS[cls][1] / 2 + 0.99 + 0.1;                 // just past the boxes' half widths: a miss by geometry (sedan 2.0 m, semi 2.3 m)
     for (const off of [0, 0.5, 1.0, 1.2, 1.6, miss]) {
