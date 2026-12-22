@@ -5,6 +5,54 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Moving to a new chat (2026-12-22)
+
+The owner wants to move this work to a new chat. **Best moment: after v97 is live.** Nothing new starts in the old chat. Paste this as the first message:
+
+```
+Continue Project OC (OC Ultra) in the repo arzateruben22/claude, branch claude/pursuit-one. Read top-speed-ultra/CLAUDE.md, then the top of top-speed-ultra/PROJECT_OC_HANDOFF.md ("Moving to a new chat" and the table under it), the newest entries of owner-refs/DECISIONS.md and PROJECT_OC_PROGRESS.md, and tools/session-kit/README.md. Then finish what is in the table, in this order: anything left of the Ultra freeze fix and v97, the hotter Pursuit, the neon HUD and menus, ChatGPT's stadium and R sign when it says "ready", Cops and Robbers, then the rest. At most three builds at once. Use Opus for everything. Land all work on claude/pursuit-one, update both live links as each piece passes, show me pictures of people, Pursuit and the neon HUD before they go in, and give me every time in Pacific.
+```
+
+Rules the owner gave in the old chat that are not in `CLAUDE.md`:
+
+- Work lands on `claude/pursuit-one` (this replaces `claude/always-on`). Each feature has its own branch, merged there. Never touch `main` or anything outside `top-speed-ultra/`.
+- "push any live updates as they go from chat if they make the game better": update both links when a release passes. Main game: https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV. V&V direct: https://claude.ai/artifact/Q59BNdN3wyUYQiRRjMUrdd. Check the live version before each update.
+- Opus for every agent. Fable was only for The Schefller's outside, stadium and R sign, which ChatGPT now builds.
+- Lumevina never appears in trailers or banners; the other two sponsors stay out until they say yes.
+- Waiting on the owner: "Prototype 01" in the hypercar's garage description; Luna from cases only or also 675 gems (default both); which car stars in After Dark; the music generator's licence; engine volume; a public feedback email.
+- Owed to the owner: App Store text for the three products; pictures of the Ultra sheet; the online setup guide; police radio lines to record; trailers with captions.
+- Merge order: Ultra fix; v97 (neon step 1, Chad, doors, HD menu cars, glass, crowd); then each as it passes, with speed before Pursuit, and Pursuit benched again after. The Founder branches and the Ultra add-on touch the same store and `App.tsx` lines.
+
+## State at 9:00 AM PT, 2026-12-22 (jobs started or missing below)
+
+Order from the owner today: everything as soon as possible; The Schefller's outside, R sign and stadium, the neon HUD and hotter Pursuit first after the Ultra fix.
+
+| Work | Branch | Brief or target | State |
+|---|---|---|---|
+| Ultra freeze fix (v96.1) | `claude/ultra-freeze-2026-12-21` | `owner-refs/bugs/2026-12-21-ultra-freeze/` | In review, then repair and release |
+| Stadium, R sign, outside | `claude/schefller-2026-12-21` | `owner-refs/images/schefller-target-2026-12-22/` | Handed to ChatGPT: `codex-prompts/stadium-sign-2026-12-22.md`, branch `codex/stadium-sign-2026-12-22` |
+| The Schefller inside and roof | `claude/schefller-inside-2026-12-22` | `owner-refs/briefs/schefller-interior-rooftop-2026-12-21.md` | Being built |
+| Neon HUD and menus | `claude/neon-ui-2026-12-22` | `owner-refs/briefs/menu-system-2026-12-21.md` | Being built |
+| Luna | `claude/luna-2026-12-22` | `owner-refs/briefs/luna-2026-12-22.md` | Being built; pictures to the owner before merging |
+| Chad take 4, then Kate | `claude/chad-hair-2026-12-21` | `owner-refs/images/chad-look-2026-12-21/` | Chad in final checks; Kate next |
+| Cops and Robbers, first person | `claude/cops-robbers-2026-12-21` | `owner-refs/briefs/cops-and-robbers-2026-12-21.md` | Built, in tests |
+| Hotter Pursuit; its drops | `claude/pursuit-crazier-2026-12-21`; `claude/pursuit-drops-2026-12-21` | `owner-refs/DECISIONS.md` | In tests |
+| Ultra as an add-on | `claude/ultra-addon-2026-12-21` | `owner-refs/briefs/ultra-graphics-addon-2026-12-21.md` | In tests |
+| Online rooms for 100 (off) | `claude/online-100-2026-12-21` | `owner-refs/DECISIONS.md` | In tests |
+| ChatGPT's streets, parking lot, house | `claude/gpt-prs-2026-12-22` | `codex-prompts/pr-fixes-2026-12-21.md` | Merged together, in review |
+| Founder Edition, 333 | `claude/founder-200-2026-12-21` | `owner-refs/DECISIONS.md` | Repaired; last checks waiting |
+| Car doors | `claude/getout-doors-2026-12-21` | `owner-refs/briefs/` (get out) | v97; last tests |
+| HD menu cars | `claude/menu-cars-hd-2026-12-21` | `owner-refs/briefs/menu-cars-hd-2026-12-21.md` | v97; repaired, last tests |
+| Glass chat boxes | `claude/chat-glass-2026-12-21` | `owner-refs/briefs/chat-glass-2026-12-21.md` | v97; repaired, last tests |
+| The crowd | `claude/people-variety-2026-12-21` | `owner-refs/DECISIONS.md` | v97; six test jobs left |
+| Neon Anaheim pass 4 | `claude/anaheim-neon-pass4-2026-12-22` (the older `claude/anaheim-neon3-2026-12-21` is behind it) | `owner-refs/briefs/anaheim-neon-pass4-2026-12-21.md` | Commit 6afa78076 (people and trees) is ready for v97; wet road built, walls and day left |
+| Pursuit's helicopters, jets, police, sound | `claude/pursuit-show-2026-12-22` | `owner-refs/briefs/pursuit-crazier-2026-12-21.md` | Being built; joins the tuned rules |
+| Faster cars | `claude/speed-2026-12-21` | `owner-refs/DECISIONS.md` | Built; minute and corsa tests left |
+| OC Vespera | `claude/prize-cars-2026-12-21` | `owner-refs/DECISIONS.md` | Built; in tests; merges after doors |
+| Founder flames and emblem | `claude/founder-fire-2026-12-21` | `owner-refs/DECISIONS.md` | In tests; merges with Founder 333, then the Ultra add-on |
+| Trailers T1 to T3 | plans in `control/trailers-2026-12-21/` | same | Film after the merges; say "Ultra graphics sold separately" in T1 and T2 |
+| Story pack for the owner's video | none | none | Delivered |
+
 ## Anaheim trip cleanup and reruns · PR #60 · December 22, 2026 · 1:29 AM PT
 
 Keep the paint listener cleanup and worker callback release on both venue branches. Repeat the staged and immediate display timing checks on the owner's iPhone. They passed callbacks and failed raw display intervals under SwiftShader. Preserve the 397 m Ball Road and 275 m Orangewood mapped gaps and detours until licensed data is available.
