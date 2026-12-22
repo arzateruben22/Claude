@@ -62,8 +62,8 @@ export interface Level {
 }
 
 /**
- * A level's walkable cells with a height of its own per point. The search scratch is shared by every grid
- * (walkgrid.ts), so a level costs its cells only (48 x 48 m: about 0.2 MB).
+ * A level's walkable cells with a height of its own per point. The search scratch is sized to the grid
+ * (walkgrid.ts), so a 48 x 48 m level costs about 0.8 MB, not the street's 20.
  */
 export class LevelGrid extends WalkGrid {
   /** the floor at (x, z): a plain level, or a stair's slope */

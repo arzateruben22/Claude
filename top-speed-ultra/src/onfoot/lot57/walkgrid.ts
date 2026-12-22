@@ -13,8 +13,6 @@ import type { P2 } from './geom';
 
 export const CELL = 0.5;
 export const RADIUS = 0.3;
-/** the A* heap, one for every grid (a search runs start to finish; schefller/levels.ts adds a grid per storey) */
-let HEAP: { heap: Int32Array; hf: Float32Array } | null = null;
 
 export class WalkGrid {
   readonly nx: number; readonly nz: number;
@@ -29,7 +27,8 @@ export class WalkGrid {
     const n = this.nx * this.nz;
     this.region = new Uint8Array(n); this.raised = new Uint8Array(n); this.road = new Uint8Array(n); this.free = new Uint8Array(n);
     this.g = new Float32Array(n); this.from = new Int32Array(n); this.seen = new Uint32Array(n); this.closed = new Uint32Array(n);
-    ({ heap: this.heap, hf: this.hf } = HEAP ??= { heap: new Int32Array(1 << 20), hf: new Float32Array(1 << 20) });
+    const heap = Math.min(1 << 20, n * 8);   // (a cell is pushed at most once per neighbour: a storey's small grid keeps a small heap)
+    this.heap = new Int32Array(heap); this.hf = new Float32Array(heap);
   }
   ix(x: number) { return Math.floor((x - this.x0) / CELL); }
   iz(z: number) { return Math.floor((z - this.z0) / CELL); }
