@@ -406,3 +406,6 @@
 .app[data-skin] .tag-splash { font: 700 12px/1 var(--f-ui); letter-spacing: 0; text-transform: none; }
 .app[data-skin] .tag-result h2 { font: 700 20px/1.15 var(--f-ui); text-transform: none; }
 .app[data-skin] .tag-actions button { font-family: var(--f-ui); letter-spacing: 0; text-transform: none; }
+.app[data-skin] .tag-moment { border-radius: var(--nx-r); font: 700 20px/1.1 var(--f-ui); background: rgba(9, 34, 84, 0.94); box-shadow: inset 0 0 0 1.5px #7ab8ff, 0 0 18px -3px #7ab8ff; }
+.app[data-skin] .tag-moment[data-good] { background: #ffcf4a; box-shadow: 0 0 20px -2px #ffcf4a; }
+.app[data-skin] .tag-moment b { font: 700 20px/1.1 var(--f-ui); }
