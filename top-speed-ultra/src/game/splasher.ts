@@ -32,27 +32,27 @@ function merged(): THREE.BufferGeometry {
     new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz));
   const ball = (w: number, h: number) => new THREE.SphereGeometry(1, w, h);
   // the padding: a fat round mitt, quilted (three soft dark seams across its back), and its thumb
-  add(ball(20, 13), at(0, 0.004, 0.002, 0.081, 0.066, 0.104), CREAM, (_x, y, z) => (y > -0.02 ? 1 - 0.16 * Math.pow(Math.max(0, Math.cos(z * 95)), 12) : 0.9));
+  add(ball(18, 11), at(0, 0.004, 0.002, 0.081, 0.066, 0.104), CREAM, (_x, y, z) => (y > -0.02 ? 1 - 0.16 * Math.pow(Math.max(0, Math.cos(z * 95)), 12) : 0.9));
   add(ball(10, 8), at(-0.076, 0.004, -0.018, 0.034, 0.034, 0.052, 0, 0.42, 0), CREAM2);
   add(ball(8, 6), at(-0.09, 0.004, -0.052, 0.024, 0.026, 0.026), CORAL);
   // four fat finger pads round the front
   for (let i = 0; i < 4; i++) add(ball(8, 6), at(-0.048 + i * 0.032, -0.004, -0.083 - (i === 1 || i === 2 ? 0.011 : 0), 0.0185, 0.032, 0.026), CORAL);
   // the cuff: two squashy rings
-  const ring = (r: number, t: number) => new THREE.TorusGeometry(r, t, 7, 18);
+  const ring = (r: number, t: number, a = 6, b = 14) => new THREE.TorusGeometry(r, t, a, b);
   add(ring(0.057, 0.021), at(0, 0.002, 0.092, 1, 0.94, 0.9), CORAL);
   add(ring(0.052, 0.018), at(0, 0.002, 0.121, 1, 0.94, 0.85), MINT);
   // the globe's seat, and the scoop: an open dish, wider than it is deep, tipped up and away
-  add(ring(0.037, 0.011), at(GLOBE.x, 0.064, GLOBE.z, 1, 1, 0.9, Math.PI / 2), MINT);
+  add(ring(0.037, 0.011, 5, 12), at(GLOBE.x, 0.064, GLOBE.z, 1, 1, 0.9, Math.PI / 2), MINT);
   const dish = at(0, 0.078, -0.106, 1, 1, 1, -0.3);
   const bowl = (r: number, flip: boolean) => {
-    const g = new THREE.SphereGeometry(r, 16, 5, 0, Math.PI * 2, Math.PI * 0.62, Math.PI * 0.38);
+    const g = new THREE.SphereGeometry(r, 14, 4, 0, Math.PI * 2, Math.PI * 0.62, Math.PI * 0.38);
     g.translate(0, r * 0.36, 0); g.scale(1, 0.62, 1);
     g.computeVertexNormals();
     if (flip) { const I = g.index!; for (let i = 0; i < I.count; i += 3) { const t = I.getX(i + 1); I.setX(i + 1, I.getX(i + 2)); I.setX(i + 2, t); } const N = g.attributes.normal; for (let i = 0; i < N.count; i++) N.setXYZ(i, -N.getX(i), -N.getY(i), -N.getZ(i)); }
     return g;
   };
   add(bowl(0.05, false), dish, SUN); add(bowl(0.0485, true), dish, SUN, () => 0.92);
-  const rim = new THREE.TorusGeometry(0.0475, 0.0085, 6, 18); rim.rotateX(Math.PI / 2);
+  const rim = new THREE.TorusGeometry(0.0475, 0.0085, 5, 14); rim.rotateX(Math.PI / 2);
   add(rim, dish, CORAL);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
@@ -90,7 +90,7 @@ export class Splasher {
   private toss = 9; private level = 1; private up = 0;
   readonly tris: number;
   constructor() {
-    const g = merged(), globe = new THREE.SphereGeometry(GLOBE_R, 18, 12);
+    const g = merged(), globe = new THREE.SphereGeometry(GLOBE_R, 16, 10);
     this.mitt = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, envMapIntensity: 0.5, emissive: 0xffffff, emissiveIntensity: 0 });
     // (a little of its own light at night, in its own colours, so the toy reads in a dark cabin)
     this.mitt.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance *= vColor;'); };
