@@ -5780,7 +5780,7 @@ await group('render', async (use) => {
     await game(page, () => { window.__lose = window.__game.renderer.getContext().getExtension('WEBGL_lose_context'); window.__lose.loseContext(); });
     await page.getByText('Graphics reset').waitFor({ timeout: 10000 });
     await game(page, () => window.__lose.restoreContext());
-    await page.waitForFunction(() => !window.__game.renderer.getContext().isContextLost(), null, { timeout: 15000 });
+    await page.waitForFunction(() => !window.__game.renderer.getContext().isContextLost(), null, { timeout: 120000 });   // (the page answers once its scene is drawn again: 28 s seen on a crowded machine; the context's own time is checked in 'recovers from a lost WebGL context')
     await page.getByRole('button', { name: 'Resume' }).first().click();
     await frames(page, 4, 400000);
     await game(page, () => window.__game.setPaused(true));
@@ -6791,7 +6791,7 @@ await group('phone', async (use) => {
       const flashes = (state) => { for (const a of document.getAnimations()) { const e = a.effect?.target; if (!e || !hud.contains(e)) continue; const t = a.effect.getTiming(); if (t.iterations !== Infinity) continue;
         const ms = Number(t.duration) * (/alternate/.test(t.direction) ? 2 : 1); out.quick = Math.min(out.quick ?? 1e9, ms); if (ms < 334) out.fast.push(`${state}: ${a.animationName} ${ms} ms`); } };
       try {
-        for (const mph of [0, 60, 120, 200, 350]) { await feed({ speed: mph, pursuit: null }); const W = 166; out.arc.push({ mph, x: Math.round(new DOMMatrix(getComputedStyle(document.querySelector('.nx-cut')).transform).m41 + W), glow: Number(getComputedStyle(document.querySelector('.nx-glow')).opacity) }); }
+        /* (full at 420 since the faster cars, 402 mph) */ for (const mph of [0, 60, 120, 200, 420]) { await feed({ speed: mph, pursuit: null }); const W = 166; out.arc.push({ mph, x: Math.round(new DOMMatrix(getComputedStyle(document.querySelector('.nx-cut')).transform).m41 + W), glow: Number(getComputedStyle(document.querySelector('.nx-glow')).opacity) }); }
         out.free = app.dataset.heat ?? ''; words('free'); flashes('free');
         for (const heat of [1, 2, 3, 4, 5]) { await feed({ speed: 180, pursuit: pu(heat, { bust: heat === 5 ? 0.4 : 0 }) }); const cs = getComputedStyle(app);
           out.heat.push({ on: app.dataset.heat, edge: Number(cs.getPropertyValue('--ek')), beat: parseFloat(cs.getPropertyValue('--beat')) || 0, pips: document.querySelectorAll('.heat-pips i.on').length, light: cs.getPropertyValue('--e1').trim(), mark: !document.querySelector('.nx-min').hidden }); words(`heat ${heat}`); flashes(`heat ${heat}`); }
