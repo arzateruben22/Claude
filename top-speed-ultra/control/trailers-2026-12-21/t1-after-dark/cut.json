@@ -1,0 +1,77 @@
+{
+ "trailer": "t1-after-dark",
+ "title": "After Dark",
+ "fps": 30, "frames": 900, "seconds": 30.0, "size": [1920, 1080],
+ "how_to_read": "cut is [first, last] frame in the trailer, source [first, last] frame of the capture (capture.mjs writes <out>/<shot>/f0000.jpg on). Every cut is on a 0.5 s mark of the score (15 frames, one beat). No speed changes. cut_after_dark.py follows this file; sound.py makes the sound from audio.",
+ "picture": {
+  "window": [
+   { "cut": [0, 479], "box": [0, 138, 1920, 804], "note": "2.39:1; those shots are captured at 1920x804 and sit between black bars" },
+   { "cut": [540, 551], "box_from": [0, 138, 1920, 804], "box_to": [0, 0, 1920, 1080], "ease": "out", "note": "the bars open like eyelids over 12 frames while the car's lights wake (they started under the black: the blades flash on with the hit)" },
+   { "cut": [552, 899], "box": [0, 0, 1920, 1080] }
+  ],
+  "grade": { "default": "none: the game's own picture", "ad2-eclipse": { "curve": [[0, 0], [64, 40], [128, 102], [205, 200], [255, 255]], "only_if": "the still shows the haunches over 80 of 255. The shot is already framed on the black panel between the lamps; the curve only takes 144 to about 122, so it helps, it does not cure. Off unless --grade=ad2-eclipse is given" } }
+ },
+ "edits": [
+  { "n": 1, "shot": "ad1-rings", "cut": [0, 119], "source": [0, 119], "speed": 1, "in": "none: full picture on frame 0 (it is the poster frame in a feed)", "out": "cut" },
+  { "n": 2, "shot": "ad2-eclipse", "cut": [120, 209], "source": [0, 89], "speed": 1, "in": "cut", "out": "cut" },
+  { "n": 3, "shot": "ad3-dusk", "cut": [210, 299], "source": [0, 89], "speed": 1, "in": "cut", "out": "cut" },
+  { "n": 4, "shot": "ad4-red", "cut": [300, 359], "source": [0, 59], "speed": 1, "in": "cut", "out": "cut" },
+  { "n": 5, "shot": "ad5-arches", "cut": [360, 419], "source": [0, 59], "speed": 1, "in": "cut", "out": "cut" },
+  { "n": 6, "shot": "ad6-rush", "cut": [420, 479], "source": [0, 59], "speed": 1, "in": "cut", "out": "cut to black on the music's stop" },
+  { "n": 0, "shot": "black", "cut": [480, 539], "in": "cut", "out": "cut on the hit", "note": "nothing but rain, one drip, and the narrator's one line with its words on screen" },
+  { "n": 7, "shot": "ad7-eyes", "cut": [540, 614], "source": [0, 74], "speed": 1, "in": "cut on the hit", "out": "cut" },
+  { "n": 8, "shot": "ad8-skyline", "cut": [615, 674], "source": [0, 59], "speed": 1, "in": "cut", "out": "cut" },
+  { "n": 9, "shot": "ad9-door", "cut": [675, 749], "source": [0, 74], "speed": 1, "in": "cut", "out": "cut", "fallback": "ad9b-arrival: the car arrives, seen from outside, no door (--swap=ad9-door:ad9b-arrival; take latch out of the effects and set bar-through-the-wall's opens to 25)" },
+  { "n": 10, "shot": "ad10-sign", "cut": [750, 794], "source": [0, 44], "speed": 1, "in": "cut", "out": "fade", "fade_out": [786, 794] },
+  { "n": 0, "shot": "card", "cut": [795, 899], "in": "the card's own fade up", "out": "fade", "fade_out": [888, 899], "fill": [740, 756, 1180, 868], "source_file": "control/trailer-v60-2026-12-14/oc-ultra-trailer-v60.mp4", "source": [600, 704], "note": "the owner's end card at its own size; his COMING SOON and store lines (the box in fill) are filled in with his background, the new line is captions.json card-line" }
+ ],
+ "audio": {
+  "rate": 48000,
+  "score": { "file": "owner-refs/audio/trailer-2026-12-14/elevenlabs-score-2026-12-14.mp3", "at": 0, "db": 0,
+   "open_lift_db": [[0, 35], [0.6, 35], [2.0, 15], [4.0, 15], [9.0, 0]],
+   "ride_db": [[0, 0], [21.6, 0], [22.05, -5], [24.7, -5], [25.3, -2], [30, -2]], "note": "the lift on the quiet open is the v60 trailer's, which the owner asked for (\"Make the background music louder in the beginning\"); a second copy of the score as in cut_promo.py, but ducked under the voice here. The ride takes the music's tail down 5 dB under one line" },
+  "voice": { "file": "owner-refs/audio/trailer-2026-12-14/elevenlabs-narrator-2026-12-14.mp3", "db": 5,
+   "lines": [
+    { "says": "This... is Orange County.", "from": 3.14, "to": 5.64, "at": 1.62, "db": 1.5, "over": "ad1-rings, 0.45 s after the car has gone by" },
+    { "says": "Every legend... starts somewhere.", "from": 0.02, "to": 2.95, "at": 4.35, "db": 2, "over": "ad2-eclipse, its last word as the city shot opens" },
+    { "says": "Push it too far...", "from": 5.76, "to": 7.15, "at": 16.40, "over": "the black, alone with the rain, half a second after the music stops; the car's eyes opening on the hit are the answer", "tail": { "decay_s": 1.3, "db": -14 } },
+    { "says": "Then park it... and walk right in.", "from": 9.49, "to": 12.37, "at": 22.00, "db": 2, "over": "the end of ad8-skyline and ad9-door; \"and walk right in\" from 23.25, the door going up from 23.50" },
+    { "says": "OC Ultra. Coming soon.", "from": 15.03, "to": 17.70, "at": 25.10, "over": "\"OC Ultra\" on the neon board that says it, \"Coming soon\" (26.70) on the card" }
+   ],
+   "not_used": [ "...and they will come for you. (no police in this film)", "Six cars. One coast. (the count of cars may change)" ] },
+  "effects_note": "All made by sound.py, nothing recorded or downloaded. db is the loudest 50 ms of the sound (RMS, dBFS) before the final loudness step. Hums, engine and impact are tuned to the score, which sits on D (measured: 73.4 Hz strongest, then 110 Hz).",
+  "effects": [
+   { "id": "rain-katella", "synth": "rain", "at": 0.0, "end": 4.0, "db": -31, "in": 0.08, "out": 0.02 },
+   { "id": "hum-katella", "synth": "hum", "at": 0.0, "end": 4.0, "db": -36, "in": 0.3, "out": 0.02 },
+   { "id": "pass-by", "synth": "passby", "at": 0.35, "end": 3.4, "db": -19, "hit": 1.25, "note": "frame 37: the car is level with the lens, 1.95 m to its right" },
+   { "id": "road-73", "synth": "road", "at": 4.0, "end": 7.0, "db": -29, "in": 0.03, "out": 0.02, "note": "dry: the rain stops dead on the cut" },
+   { "id": "evening", "synth": "air", "at": 7.0, "end": 10.0, "db": -38, "in": 0.03, "out": 0.02 },
+   { "id": "neon-on", "synth": "neon", "at": 7.45, "end": 10.0, "db": -26, "ticks": [7.60, 7.78, 7.93, 8.23], "note": "the tubes catch as the neon comes up in the picture (frames 17 to 43 of the shot, 7.57 to 8.43 s)" },
+   { "id": "rain-lincoln", "synth": "rain", "at": 10.0, "end": 16.0, "db": -33, "in": 0.03, "out": 0.02 },
+   { "id": "tyres-lincoln", "synth": "wet", "at": 10.0, "end": 14.0, "db": -27, "wheel_hz": [[0, 7.7], [0.8, 7.7], [2.0, 4.8], [2.01, 7.1], [4.0, 7.3]], "note": "the wheel's own turn: 18 m/s slowing to 11, then 16.5 to 17 m/s, on the car's 0.37 m rear tyre" },
+   { "id": "brake", "synth": "brake", "at": 10.8, "end": 12.0, "db": -21, "note": "frame 24 of the shot: the bar flares" },
+   { "id": "riser", "synth": "riser", "at": 13.5, "end": 16.0, "db": -19, "note": "stops dead with the music" },
+   { "id": "ring-1", "synth": "ring", "at": 14.0, "db": -21 },
+   { "id": "ring-2", "synth": "ring", "at": 14.5, "db": -19 },
+   { "id": "ring-3", "synth": "ring", "at": 15.0, "db": -17 },
+   { "id": "ring-4", "synth": "ring", "at": 15.5, "db": -15 },
+   { "id": "rain-alone", "synth": "rain", "at": 16.0, "end": 18.0, "db": -30, "in": 0.02, "out": 0.01, "note": "the film's quietest two seconds: rain, one drip, the narrator" },
+   { "id": "drip", "synth": "drip", "at": 16.27, "db": -31 },
+   { "id": "impact", "synth": "impact", "at": 18.0, "db": -10, "note": "under the score's own hit" },
+   { "id": "lights", "synth": "lights", "at": 17.50, "end": 20.5, "db": -25, "blades": 18.0, "note": "the current starts under the last half second of black and runs up to the hit, where the blades light; then a low hum. It replaces the inhale" },
+   { "id": "rain-night", "synth": "rain", "at": 18.0, "end": 22.5, "db": -34, "in": 0.6, "out": 0.02 },
+   { "id": "idle", "synth": "engine", "at": 18.5, "end": 20.5, "db": -29, "rpm": [[0, 1100]], "load": [[0, 0.03]], "in": 0.4, "out": 0.02 },
+   { "id": "run", "synth": "engine", "at": 20.5, "end": 22.5, "db": -22, "rpm": [[0, 3300], [2.0, 3300]], "load": [[0, 0.30], [2.0, 0.18]], "level": [[0, 0], [2.0, -5]], "in": 0.02, "out": 0.02, "note": "a steady 30 m/s; the lens falls back, so it eases off" },
+   { "id": "tyres-college", "synth": "wet", "at": 20.5, "end": 22.5, "db": -28, "wheel_hz": [[0, 12.9]] },
+   { "id": "rain-on-the-roof", "synth": "air", "at": 22.5, "end": 24.4, "db": -36, "in": 0.03, "out": 0.9, "note": "inside the car: the rain is only a dull wash until the door opens" },
+   { "id": "rain-let-in", "synth": "rain", "at": 23.5, "end": 28.0, "db": -33, "in": 0.9, "out": 1.6, "note": "the street comes in with the door" },
+   { "id": "bar-through-the-wall", "synth": "bar", "at": 22.5, "end": 25.0, "db": -31, "opens": 23.5, "note": "the bar's beat through its wall, a little clearer once the door is up; made here, on the score's 120 beats a minute and its D" },
+   { "id": "arrive", "synth": "engine", "at": 22.5, "end": 23.6, "db": -29, "rpm": [[0, 1500], [0.85, 950]], "load": [[0, 0.03]], "in": 0.02, "out": 0.22, "note": "the engine stops as the door opens, as it does in the game" },
+   { "id": "latch", "synth": "latch", "at": 23.50, "end": 24.4, "db": -28, "note": "frame 30 of the shot: the game's own latch and gas strut recipe for this car's own door (AudioEngine.latch on the doors branch), 0.9 s up; leave out if the shot has no door" },
+   { "id": "buzz", "synth": "buzz", "at": 25.0, "end": 26.5, "db": -33, "in": 0.03, "out": 0.25 },
+   { "id": "card-low", "synth": "low", "at": 26.5, "db": -22, "note": "one soft low D under the logo" }
+  ],
+  "ducking": { "score_under_voice": { "threshold": 0.02, "ratio": 8, "attack_ms": 25, "release_ms": 350 }, "effects_under_voice": { "threshold": 0.02, "ratio": 4, "attack_ms": 25, "release_ms": 350 }, "note": "deeper than the v60 and promo mixes (0.03, 4), and the lifted copy of the open is ducked too: measured, the narrator was under the music in the speech band without it" },
+  "loudness": { "integrated_lufs": -14, "true_peak_dbtp": -1.5, "how": "one gain for the whole film and a limiter for the hit, not loudnorm's dynamic mode, which would lift the silence" }
+ }
+}
