@@ -486,17 +486,22 @@ async function checkPage(s, rel, opts) {
       const sh = await sheet(p, path.join(out, name + "-nojs"), { max: 8 });
       const dead = await p.evaluate(() => Array.from(document.querySelectorAll("a[href^='#']")).filter((a) => { const id = a.getAttribute("href").slice(1); return id && !document.getElementById(decodeURIComponent(id)); }).map((a) => a.getAttribute("href")).slice(0, 8));
       rep.runs.nojs = { words, sheets: sh.files.map((f) => path.basename(f)), dead };
-      if (words < 60) fail("With JavaScript off the page shows only " + words + " words");
+      // A page behind a private link or a sign-in can not show anything without a script. It has to say so, and how to
+      // reach the shop; the price list belongs to the front page.
+      const behindLink = /\/(account|owner|gift|pass|order)\.html$/i.test("/" + rel);
+      if (words < (behindLink ? 8 : 60)) fail("With JavaScript off the page shows only " + words + " words");
       if (dead.length) fail("With JavaScript off these links go nowhere: " + Array.from(new Set(dead)).join(", "));
       const shopFile = opts.shop || path.join(REPO, rel.replace(/[^/]*\.html$/, ""), "shop.js");
-      if (fs.existsSync(shopFile)) {
+      if (!behindLink && fs.existsSync(shopFile)) {
         const shop = readShop(shopFile);
         if (!shop || shop.error) check("Could not read " + path.relative(REPO, shopFile) + (shop && shop.error ? ": " + shop.error : ""));
         else {
           const low = text.toLowerCase();
           const facts = shopFacts(shop);
           const noName = facts.filter((f) => !low.includes(f.name.toLowerCase().replace(/\s+/g, " ")));
-          const noPrice = facts.filter((f) => f.price && !(text.includes(f.price + " ") || text.includes(f.price + ".00") || text.endsWith(f.price) || new RegExp("\\" + f.price + "(?![\\d.])").test(text)));
+          // "$1,100" and "$1100" are the same price; "Free" stands for $0
+          const plain = text.replace(/(\$\d{1,3}),(\d{3})/g, "$1$2");
+          const noPrice = facts.filter((f) => f.price && !(f.price === "$0" && /\bfree\b/i.test(text)) && !(plain.includes(f.price + " ") || plain.includes(f.price + ".00") || plain.endsWith(f.price) || new RegExp("\\" + f.price + "(?![\\d.])").test(plain)));
           rep.runs.nojs.facts = facts.length;
           if (noName.length) fail("With JavaScript off, " + noName.length + " of " + facts.length + " names from shop.js are missing: " + noName.slice(0, 6).map((f) => f.name).join(", "));
           if (noPrice.length) fail("With JavaScript off, " + noPrice.length + " price(s) from shop.js are missing: " + noPrice.slice(0, 6).map((f) => f.name + " " + f.price).join(", "));

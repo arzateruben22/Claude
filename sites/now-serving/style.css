@@ -31,6 +31,7 @@ table { border-collapse: collapse; width: 100%; }
 th { font-weight: inherit; text-align: left; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .js .nojs, html:not(.js) :is(.state, .sign, #says, #go, #usual) { display: none; }
+.slip.away { display: none; }
 
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 :is(.go, .demo a, .end a):focus-visible { outline-color: var(--white); outline-offset: -5px; }
@@ -103,7 +104,21 @@ th { font-weight: inherit; text-align: left; }
 .tab.small b { font-size: 26px; line-height: 44px; }
 .tab.small.day b { font-size: 20px; }
 .tab.small.three b { font-size: 21px; }
-.tab.paid { background: var(--red); color: var(--white); }
+/* Paid: it is yours. The red comes down from the top edge once, when it lands. */
+.tab.paid { position: relative; overflow: hidden; background: var(--red); color: var(--white); isolation: isolate; }
+.feed .tab.yours { position: absolute; }
+.sign.yours .feed .tab:not(.yours) { display: none; }
+.tab.empty { background: var(--white); color: var(--red); }
+.tab.fill { background: var(--white); animation: ink 160ms linear; }
+.tab.fill::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--red); transform-origin: top; animation: fill 160ms var(--ease); }
+@keyframes fill { from { transform: scaleY(0); } }
+@keyframes ink { from { color: var(--red); } }
+.tab.hold { background: var(--white); color: var(--red); }
+/* Where a number will stand: a line as wide as the number. */
+i.hold { display: inline-block; width: 1.2em; border-bottom: 1.5px solid currentColor; line-height: .9; animation: wait 1.6s ease-in-out infinite alternate; }
+i.hold.long { width: 2.4em; }
+.tab.hold b::after { content: ""; display: block; height: 1.5px; margin: -14px 14px 0; background: var(--ink); animation: wait 1.6s ease-in-out infinite alternate; }
+.tab.hold b { min-height: 60px; padding-top: 46px; }
 
 .says { font-size: 1.625rem; line-height: 1.23; font-weight: 800; letter-spacing: -.012em; margin-top: 12px; text-wrap: pretty; }
 .says.zero { display: grid; grid-template-columns: auto 1fr; gap: 14px; }
@@ -111,11 +126,28 @@ th { font-weight: inherit; text-align: left; }
 .wall .go { margin-top: 12px; }
 .wall .go:has(+ .text[hidden]) { margin-bottom: 12px; }
 .wall.busy .says { min-height: 3.69em; }
+.more { margin-top: 8px; line-height: 1.375; }
 .says a { white-space: nowrap; }
 .nojs p:last-child { margin: 12px 0; }
 .ask { padding-bottom: 14px; }
 .wall .foot { display: none; }
 .foot a { display: inline-flex; min-height: 44px; margin: -11px 0 -10px; align-items: center; }
+
+/* ---------- after paying: the slip under your number ---------- */
+.slip { margin: 14px calc(-1 * var(--side)) -4px; padding: 6px var(--side) 18px; background: var(--white); border-top: var(--line); }
+.slip .acts { border-bottom: var(--line); padding-bottom: 6px; }
+.slip .acts:empty { display: none; }
+.slip .lines, .paying .lines { margin: 0; }
+.slip .lines > li, .paying .lines > li { padding: 10px 0; }
+.slip .note { padding-top: 10px; }
+.demo-note { margin-top: 14px; padding-top: 12px; border-top: var(--line); font-size: .875rem; line-height: 1.4; color: var(--soft); }
+.demo-note p + p { margin-top: 8px; }
+.demo-note a { position: relative; color: var(--ink); font-weight: 600; }
+.demo-note a::after { content: ""; position: absolute; inset: -13px -6px; }
+.ask-box:not(:empty) { padding: 16px 0 10px; border-bottom: var(--line); }
+.ask-box h2, .c-account__panel-title { font-size: 1.1875rem; font-weight: 800; line-height: 1.25; letter-spacing: 0; text-transform: none; outline: none; margin: 0; }
+.ask-box .wrong { font-weight: 600; color: var(--red); }
+.slip .ask-box .go { margin-top: 12px; }
 
 /* A field with its button */
 .with { display: flex; margin-top: 8px; }
@@ -261,6 +293,39 @@ select { appearance: none; padding-right: 40px; background: var(--white) url("da
 .bad::before { content: "0"; color: var(--red); font-size: 30px; font-weight: 900; line-height: 26px; grid-row: 1 / 4; }
 .pay { padding: 12px 0 calc(24px + env(safe-area-inset-bottom)); }
 .pay p { padding-top: 10px; color: var(--soft); }
+.bad .pieces { grid-column: 2; }
+.bad p { outline: none; }
+
+/* ---------- the payment step, and the other pieces the core brings ---------- */
+.paying { margin: 0 var(--side); padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+.paying > .note { padding-top: 12px; }
+.paying .c-pay__title, .c-pay__summary { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+[class^="c-"]:focus:not(:focus-visible) { outline: none; }
+.c-pay__money, .c-purchase__money, .c-paylink__money { margin: 10px 0; font-size: 1.0625rem; font-weight: 500; line-height: 1.41; }
+:is(.c-pay__row, .c-purchase__row, .c-paylink__row) { display: flex; justify-content: space-between; gap: 14px; padding: 3px 0; }
+:is(.c-pay__row, .c-purchase__row, .c-paylink__row) :is(dt, dd) { margin: 0; }
+.c-pay__money .c-pay__row:last-child, .c-paylink__money .c-paylink__row:last-child { font-weight: 800; }
+[class*="__buttons"] { display: flex; flex-wrap: wrap; align-items: center; column-gap: 24px; margin-top: 12px; }
+[class*="__button"]:not([class*="__buttons"]), [class*="__link"]:is(a) { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+[class*="__button--main"][class], [class*="__button--danger"][class] { width: 100%; min-height: 56px; padding: 10px 20px; background: var(--ink); color: var(--white); font-size: 1.1875rem; font-weight: 800; line-height: 1.25; text-decoration: none; }
+:is([class*="__button--main"], [class*="__button--danger"]):active { background: #33383B; }
+:is([class*="__button--main"], [class*="__button--danger"])[aria-disabled="true"] { background: var(--soft); cursor: default; }
+:is([class*="__button--main"], [class*="__button--danger"]):focus-visible { outline-color: var(--white); outline-offset: -5px; }
+[class^="c-"][class*="__error"]:not([hidden]) { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start; margin: 14px 0 4px; padding: 12px 14px; border: var(--line); background: var(--white); font-weight: 600; outline: none; }
+[class^="c-"][class*="__error"]::before { content: "0"; color: var(--red); font-size: 30px; font-weight: 900; line-height: 26px; }
+.c-paystep__box { position: relative; border: var(--line); margin-top: 16px; padding: 10px 14px 12px; }
+.c-paystep__title, .c-paystep__outcomes-title { float: left; width: 100%; font-weight: 800; padding: 0; }
+.order :is(.c-paystep__title, .c-paystep__outcomes-title) { font-size: 1rem; padding: 0 0 4px; }
+.c-paystep__note { clear: both; }
+.c-paystep__outcomes { margin-top: 12px; }
+.c-paystep__outcome { clear: both; }
+.c-paystep__outcome { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.c-paystep__outcome input, .c-paylink__tip input { appearance: none; flex: none; display: grid; place-items: center; width: 22px; height: 22px; margin: 0; border: 2px solid var(--ink); border-radius: 50%; background: var(--white); }
+:is(.c-paystep__outcome, .c-paylink__tip) input:checked::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--ink); }
+.c-note { padding-top: 10px; font-size: .875rem; line-height: 1.4; color: var(--soft); }
+.c-pay__terms { padding-top: 14px; }
+.c-pay__terms p + p { padding-top: 2px; }
+.c-pay__status:not(:empty), .c-pay .c-pay__loading { font-weight: 600; }
 
 /* The tab moves in one piece, and nothing else on the page does. */
 ::view-transition { pointer-events: none; }
@@ -338,7 +403,8 @@ select { appearance: none; padding-right: 40px; background: var(--white) url("da
 @media (min-width: 1000px) {
   /* With an order in it the wall has two parts: the number, and the order under it, which scrolls by itself. */
   .wall.busy { overflow: hidden; }
-  .wall.busy :is(.says, .foot, .ask), .wall.busy > :is(.go, .text) { display: none; }
+  .wall.busy :is(.says, .foot, .ask), .wall.busy > :is(.go, .text:not(#back-to)) { display: none; }
+  .wall > #back-to { margin-top: 6px; }
   .wall.busy #wall-order { flex: 1 1 0; min-height: 0; margin: 18px calc(-1 * var(--side)) 0; background: var(--white); border-top: var(--line); overflow: auto; overscroll-behavior: contain; }
   .wall .order { display: flex; flex-direction: column; min-height: 100%; }
   .wall .order .top { background: var(--white); grid-template-columns: auto 1fr; min-height: 66px; }

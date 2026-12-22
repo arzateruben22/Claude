@@ -95,7 +95,7 @@
     const title = view.kind === "plan" ? "No. " + view.n + " all month" : view.name + (size ? " · " + size.name : "");
     const nodes = [build("h1", { text: title })];
     const sub = [];
-    if (view.kind === "plan" && size) sub.push(size.name + (extra.plate ? ". Plate " + extra.plate : "") + ".");
+    if (view.kind === "plan" && size) sub.push(size.name + (extra.plate ? ", plate " + extra.plate : ""));
     if ((view.extras || []).length) sub.push("With " + C.joined(view.extras) + ".");
     if (sub.length) nodes.push(p(sub.join(" "), "pass__sub"));
 
@@ -235,7 +235,7 @@
         const say = body.querySelector(".pass__say");
         if (say) { say.textContent = "Refunded " + [toCard, toGift].filter(Boolean).join(", and ") + ". This code no longer works."; say.setAttribute("tabindex", "-1"); say.focus(); }
       }),
-      C.button("Keep my code", "link", function () { isAsking = false; box.replaceWith(opener.parentNode === body ? opener : row); opener.focus(); draw(); })
+      C.button("Keep my code", "link", function () { isAsking = false; box.replaceWith(row); opener.focus(); draw(); })
     ]);
     const row = opener.parentNode;
     row.replaceWith(box);
@@ -253,7 +253,7 @@
     if (token) {
       const view = viewOf(answer), before = C.kept.find(token) || {}, today = core.time.today();
       const seen = { view: view, n: view.n || null };
-      if (view.kind === "plan" && view.place && before.usedOn !== today && !(before.view && before.view.place)) seen.usedOn = today;
+      if (view.kind === "plan" && view.place && view.place.status !== "ready") seen.usedOn = today;
       if (view.place && view.place.status === "ready") seen.readyOn = before.view && before.view.place && before.view.place.status === "ready" && before.readyOn ? before.readyOn : today;
       if (view.kind !== "gift") C.kept.save(token, seen);
       now = Object.assign({ to: (answer.purchase.detail || {}).to }, view);
@@ -280,10 +280,12 @@
   }
 
   function start() {
-    token = core.token("g");
-    card = token ? null : core.token("c");
-    // A gift card's code opened after a purchase in the same tab: the newer link counts.
-    now = null; drawn = ""; isShown = false; isAsking = false;
+    // Two kinds of link can be opened one after the other in one tab. The last one counts, also after a reload.
+    const opened = /[#&]([gc])=/.exec(location.hash);
+    if (opened) history.replaceState({ link: opened[1] }, "");
+    const kind = (history.state || {}).link || "g";
+    token = kind === "g" ? core.token("g") : null;
+    card = kind === "c" ? core.token("c") : null;
     if (!token && !card) return nothing("Your code", "Open the link in the email we sent you. Or sign in with your email to see everything you bought.");
     side.hidden = false;
     const saved = token && C.kept.find(token);
@@ -291,11 +293,6 @@
     core.ready().then(ask, ask);
     askAccount();
   }
-
-  const opened = /[#&]([gc])=/.exec(location.hash);
-  if (opened) forgetOther(opened[1]);
-  /* The core keeps the link of this page for a reload. When another kind of link is opened in the same tab, the old one goes. */
-  function forgetOther(mark) { const other = mark === "g" ? "c" : "g"; try { Object.keys(sessionStorage).forEach(function (key) { if (key.includes("token:" + other + ":")) sessionStorage.removeItem(key); }); } catch (error) { /* no storage: nothing was kept */ } }
 
   start();
   window.addEventListener("hashchange", function () { if (/[#&][gc]=/.test(location.hash)) location.reload(); });

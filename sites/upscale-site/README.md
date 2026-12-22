@@ -1,53 +1,30 @@
-# UPSCALE Members Barber Suite: website
+# UPSCALE Members Barber Suite
 
-This is the chosen direction (the "Cut Index") with one addition from the Studio design: a **"Not sure which one?"** picker beside the services list. It is a static site of plain HTML, CSS and JS with no build step. Upload the whole folder to any static host.
+The website of a real one-chair barbershop. The page is a contact sheet of the shop's own cuts: ring one, see what to ask for, what it costs and when it is free. Private: `noindex, nofollow` on every page, `preview: true` in `shop.js`.
 
-**Status: private.** The page carries `noindex, nofollow` and nothing has been published.
+Run it from the repo: serve `sites/` with any static server and open `upscale-site/`. No build step.
 
-## How the page works
-
-1. **Featured cut:** a real photo, what to ask the barber for, and the service(s) to book, each with its price, time and the one sentence that tells them apart.
-2. **Cuts:** a contact sheet of the shop's photos, with tag filters. Tapping one opens it with the same "Ask for this / Book it as" details. The phone's Back button closes it.
-3. **All services:** five plain questions (A haircut, Haircut and beard, Just a cleanup, Early or after hours, A hair unit system). Each shows the closest service next to the look-alike, plus the difference. Below that is the full menu with every price and time.
-4. **Find us:** address, hours, phone and booking.
-
-Every **Book** button opens a sheet that says which service was picked and tells the customer exactly what to tap on the shop's booking page.
-
-## Where to change things
-
-| To change | Edit |
+| File | What it is |
 |---|---|
-| Prices, times, service names, what's included | `shop.js` → `services` (keep each `id` the same) |
-| Address, hours, phone, Instagram, barbers, parking, walk-ins, cancellation | `shop.js` → fields at the top (currently `null`, shown as "Preview" notes) |
-| Booking link | `shop.js` → `booking.url` |
-| Photos and what to ask for | `shop.js` → `photos`. Image files: `photos/<id>-480.jpg` and `photos/<id>-960.jpg` |
-| "What's the difference" sentences | `shop.js` → `SHOP.difference` |
-| The five "Not sure which one?" questions | `app.js` → `CHOICES` |
-| Look and layout | `style.css` |
+| `shop.js` | Every fact. The only place to change a price, a time, a photo or a sentence. Change the same words in `index.html`, then run `node sites/core/tools/check-static.mjs sites/upscale-site` |
+| `index.html`, `app.js` | The page. `app.js` keeps what is open in one object and draws from it |
+| `account.html`, `account.js` | Your cuts: the customer's side, installable |
+| `booking.js` | Choosing a time and leaving a name, on both pages. `Cut.commit` at its end is where a choice becomes a booking |
+| `cut.js` | What both pages share |
+| `ring.js` | The grease pencil. It marks two things only: a photo that is picked and an appointment that is booked |
+| `style.css` | The look |
+| `logo.svg` | The shop's logo as outlines |
 
-## Launch checklist
+**A new photo:** save it as `photos/<id>-480.jpg` and `photos/<id>-960.jpg` (4 to 5, untouched), add it to `photos` in `shop.js` and a frame to `index.html`. Taking one out of `shop.js` takes its frame off the page.
 
-- [ ] Get the full booking URL from the shop (the screenshot only showed `aldomata178113.wlbookin…`), set `booking.url`, and test that a Book button opens it on a phone.
-- [ ] Fill in the address (with a Google Maps link in `address.mapsUrl`), hours and phone.
-- [ ] Add the Instagram handle, so the footer link appears.
-- [ ] Have the shop confirm the hair-unit descriptions, the difference sentences, and which service each photo points to. Only four are confirmed by the shop's own booking page.
-- [ ] Set `preview: false` in `shop.js` once nothing is missing.
-- [ ] Remove the `robots` line in `index.html` **only after the shop approves going public**.
-- [ ] Optional: a daylight photo of the room, a barber portrait, and the front door.
+**Looking at the rare states** (preview only): `?times=full` (a full day), `?times=none` (nothing for two weeks), `?times=error` (times don't load). A closed day: any Sunday under "Another day". Without hours the page has no times and says "Online booking isn't open yet."
 
-## Tested
+**Sample, until the shop confirms it:** hours (Tuesday to Saturday, 9 to 6), one chair, and the terms: card saved under $150, 20% deposit from $150, 24 hours' notice. They live in `sample` in `shop.js` and the page says so beside them.
 
-Tested at 360, 390, 768 and 1440 px wide, and at 200% text size: no sideways scrolling, every photo loads, every tap target is at least 44 px, and no page errors.
+**The shop still has to give:** address, map link, phone, email, hours, terms, parking, walk-ins, Instagram handle, how to book the Sunday and before or after hour cuts the Early Bird text mentions, an email for alerts, its own Stripe account and a mail service. The shop's old booking link is not verified.
 
-Customer tasks on a phone, counted from page load:
+**The barber still has to check:** the eight cut names and "Ask for" sentences; which services each photo points to (High Skin Fade, Low Taper and Burst Fade follow the shop's own tiles; the shop also used the Line Up photo for Early Bird, which the page does not show); the nine sentences that tell services apart; the line about hair units; the short service names; that everyone pictured agreed, and whether anyone is under 18.
 
-| Task | Taps |
-|---|---|
-| Find a price and time | 1 |
-| Compare two look-alike services | 1 |
-| Open a photo, find its service, go back to the same place | 2 |
-| Get from a listing to the booking handoff, then switch service with no stale selection | 2 |
-| "Not sure which one?" answer to the booking handoff | 2 |
-| Find the shop | 1 |
+**Taps, from the first screen of a phone:** price of the first cut 0, any other price 1, a photo and its service 1, a time 2, hours 1.
 
-Fonts are Big Shoulders Display, Familjen Grotesk and Archivo (for the logo), all under the SIL Open Font License. The photos are from the shop's Instagram, used with the owner's OK.
+Fonts: Big Shoulders Display and Familjen Grotesk, SIL Open Font License (`fonts/OFL.txt`). The photo that grows out of its frame and goes back takes its idea from the "Flip gallery" prompt; no code of it is used.

@@ -9,22 +9,35 @@
 <title>Your visits: MD Cleaning Solutions</title>
 <meta name="theme-color" content="#0B0D10">
 <link rel="icon" href="img/icon-192.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="preload" href="fonts/anybody-latin-standard-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/onest-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="account.css">
 <script defer src="shop.js"></script>
 <script defer src="../core/engine.js"></script>
 <script defer src="../core/core.js"></script>
+<script defer src="../core/parts.js"></script>
 <script defer src="account.js"></script>
 </head>
 <body>
-<p class="strip">Preview for MD Cleaning Solutions. Not public yet.</p>
+<p class="strip" data-preview>Preview for MD Cleaning Solutions. Not public yet.</p>
 <header class="top">
   <a class="brand" href="index.html"><img src="img/md-logo-white.png" width="264" height="264" alt=""><span>MD Cleaning Solutions</span></a>
   <a class="btn btn-chrome" href="index.html#prices">Prices</a>
 </header>
 <main class="mine">
-  <h1>Your visits</h1>
+  <p class="mine-say" role="alert" data-say hidden></p>
   <div id="visits"></div>
-  <noscript><p>This page needs JavaScript. You can also call or text <a href="tel:+19169454843">(916) 945-4843</a>.</p></noscript>
+  <noscript><h1>Your visits</h1><p>This page needs JavaScript. You can also call or text <a href="tel:+19169454843">(916) 945-4843</a>.</p></noscript>
 </main>
+<footer class="foot">
+  <img src="img/md-logo-white.png" width="264" height="264" alt="MD Cleaning Solutions" loading="lazy">
+  <div>
+    <p>Mobile car detailing, Los Angeles and Orange County</p>
+    <p class="foot-l"><a data-tel href="tel:+19169454843">Call (916) 945-4843</a> <a data-sms href="sms:+19169454843">Text MD</a></p>
+    <p data-preview>Preview site. Not listed in search. <a class="own" data-demo href="owner.html">Owner</a></p>
+  </div>
+</footer>
 </body>
 </html>

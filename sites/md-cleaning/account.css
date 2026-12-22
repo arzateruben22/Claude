@@ -1,0 +1,146 @@
+/* The customer's own page. style.css gives the grounds, the type and the fields; this dresses the shared parts:
+   one visit, the list of visits, a payment link. The date of the visit is the largest thing on it. */
+.mine{min-height:70vh;padding:2rem var(--side) 4rem}
+.mine h1,.mine h2,.mine h3,.mine h4,.mine p,.mine ul,.mine ol,.mine dl,.mine dd{margin:0;padding:0}
+.mine ul,.mine ol{list-style:none}
+.mine a{font-weight:500}
+.mine :is(h1,h2,h3,h4):focus{outline:0}
+.mine .is-busy{cursor:progress}
+.mine-say{border:1px solid var(--asphalt);padding:.6rem .75rem!important;margin-bottom:1.25rem!important;font-weight:500;max-width:44rem}
+.mine h1{font-size:2.125rem;color:var(--asphalt)}
+
+/* Spoken as it happens, and written where it can be read. */
+[class*="__status"]:empty{display:none}
+[class*="__status"].is-done{border-left:6px solid var(--ice);padding:.35rem 0 .35rem .75rem;margin-bottom:1.1rem;font-weight:500}
+.mine [class*="__error"]{color:var(--brake);font-weight:500;margin-top:.75rem}
+.mine [class$="__loading"]{min-height:14rem;color:var(--on-foam)}
+.c-note{border:1px solid var(--asphalt);padding:.6rem .75rem!important;font-weight:500;line-height:1.35}
+.c-note+.c-note{border-top:0}
+
+.mine [class$="__buttons"]{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
+.mine [class$="__buttons"]:empty{display:none}
+.mine [class*="__button"]:is(button),.mine [class$="__buttons"] a{display:inline-flex;align-items:center;justify-content:center;min-height:3rem;padding:.5rem 1.1rem;border:1px solid var(--asphalt);border-radius:6px;background:none;color:inherit;font-weight:500;line-height:1.2;text-align:center;text-decoration:none;cursor:pointer;touch-action:manipulation}
+.mine [class*="__button"]:is(button):active,.mine [class$="__buttons"] a:active{background:rgba(11,13,16,.12)}
+.mine :is([class*="__button--main"],[class*="__button--danger"]):is(button){background:var(--asphalt);color:var(--foam)}
+.mine :is([class*="__button--main"],[class*="__button--danger"]):is(button):active{background:#2A323A}
+.mine [class*="__button"][aria-expanded="true"]{background:var(--ice)}
+.mine [class*="__button"][aria-disabled="true"]:is(button){background:#5A6670;border-color:#5A6670;color:var(--foam)}
+html:not(.has-lengths) .mine a[download]{display:none}
+@media (hover:hover){
+  .mine [class*="__button"]:is(button):not([aria-disabled]):hover,.mine [class$="__buttons"] a:hover{background:rgba(11,13,16,.07)}
+  .mine :is([class*="__button--main"],[class*="__button--danger"]):is(button):not([aria-disabled]):hover{background:#1D242B}
+}
+
+/* Label and value, as in the request sheet */
+.mine dl{border-top:2px solid var(--asphalt)}
+.mine [class$="__row"]{display:grid;grid-template-columns:minmax(4.5rem,.32fr) minmax(0,1fr);gap:0 .75rem;padding:.55rem 0;border-bottom:1px solid var(--rule)}
+.mine dt{color:var(--on-foam)}
+.mine dd{font-weight:500;overflow-wrap:anywhere}
+.mine :is([class$="__money"],[class$="__summary"]) [class$="__row"]{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 1rem;padding:.6rem 0}
+.mine :is([class$="__money"],[class$="__summary"]) dt{color:inherit}
+.mine :is([class$="__money"],[class$="__summary"]) dd{font:800 1.1875rem/1.3 var(--wide);font-stretch:112%;letter-spacing:-.02em}
+.mine [class$="__terms"]{margin-top:1rem}
+.mine [class$="__terms"] p+p{margin-top:.35rem}
+
+/* One visit */
+.c-manage__title{font:500 1.0625rem/1.4 var(--text)!important;letter-spacing:0!important;color:var(--on-foam)!important}
+.c-manage .c-manage__when{margin-top:.25rem;font:italic 800 clamp(1.75rem,8.4vw,2.125rem)/1.02 var(--wide);font-stretch:112%;letter-spacing:-.012em;text-wrap:balance}
+.c-manage .c-manage__state{margin-top:.9rem}
+.c-manage__lines{margin-top:1rem!important;font:italic 760 1.1875rem/1.2 var(--wide);font-stretch:108%}
+.c-manage__body>dl{margin-top:.75rem}
+.c-manage__body>dl+dl{margin-top:1.75rem}
+.c-manage__actions{margin-top:.5rem}
+.c-manage[data-status=cancelled] .c-manage__when,.c-manage[data-status=expired] .c-manage__when{text-decoration:line-through;text-decoration-thickness:.09em;color:#56626C}
+.mine [class$="__foot"]{margin-top:1.75rem}
+.mine [class$="__foot"]:empty{display:none}
+
+/* What a button opens: the same ice line that a clean car starts from */
+.mine [class$="__panel"]{margin-top:1.25rem;border-top:3px solid var(--asphalt);padding-top:1rem}
+.mine [class$="__panel-title"]{font:italic 800 1.375rem/1.1 var(--wide);font-stretch:112%;letter-spacing:-.01em}
+.mine [class$="__outcome"]{margin-top:.75rem;font-size:1.0625rem}
+
+/* Days and times: the calendar of the request sheet, starting today */
+.c-times{margin-top:.9rem}
+.c-times__days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:solid var(--asphalt);border-width:1px 0 0 1px}
+.c-times__days li{border:solid var(--asphalt);border-width:0 1px 1px 0}
+.c-times__day{position:relative;display:grid;align-content:center;justify-items:center;width:100%;height:3.75rem;padding:0;border:0;border-radius:0;background:none;font-weight:500;font-size:1rem;line-height:1.15;cursor:pointer;touch-action:manipulation}
+.c-times__day-name{font-weight:400;font-size:.8125rem}
+.c-times__day-date{width:min-content;text-align:center;word-spacing:9rem}
+.c-times__day-left{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.c-times__day.is-off{color:#56626C;cursor:default}
+.c-times__day.is-off .c-times__day-date{font-weight:400;text-decoration:line-through;text-decoration-thickness:1px}
+.c-times__day.is-chosen,.c-times__slot.is-chosen{background:var(--asphalt);color:var(--foam)}
+.c-times__day:not(:disabled):active,.c-times__slot:active{background:var(--ice);color:var(--asphalt)}
+.c-times__day:focus-visible{outline-offset:-4px;z-index:1}
+.c-times__day.is-chosen:focus-visible,.c-times__slot.is-chosen:focus-visible{outline-color:var(--ice);outline-offset:-5px}
+.c-times__part-title,.c-times__part-name{font:500 1rem/1.45 var(--text)}
+.c-times__part-title{margin-top:1.1rem!important}
+.c-times__part-name{margin-top:.5rem!important;font-weight:400;color:var(--on-foam)}
+.c-times__slots,.c-wait__slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin-top:.35rem!important}
+.c-times__slot{width:100%;min-height:3rem;padding:.4rem;background:none;border:1px solid var(--asphalt);border-radius:6px;font-weight:500;font-size:1.0625rem;cursor:pointer;touch-action:manipulation}
+@media (hover:hover){.c-times__day:not(:disabled,.is-chosen):hover,.c-times__slot:not(.is-chosen):hover{background:var(--ice)}}
+
+/* Payment, here and in a panel */
+.mine .c-pay{margin-top:1rem}
+.mine .c-pay__title{font:italic 800 1.375rem/1.1 var(--wide);font-stretch:112%}
+.mine h1.c-pay__title{font-size:2.125rem}
+.c-pay__summary{margin-top:.9rem!important}
+.c-pay__step{margin-top:1rem}
+/* In a panel the panel has said what this is. The terms stand above it, and the ones that come with a new card speak of
+   the deposit as if it were charged again. */
+.c-manage__panel :is(.c-pay__title,.c-pay__terms){display:none}
+.c-manage__panel .c-pay__summary{margin-top:0!important}
+
+/* The customer's list */
+.c-account__section{margin-top:2.25rem}
+.c-account__section-title{font:italic 800 1.625rem/1.05 var(--wide);font-stretch:112%;letter-spacing:-.01em;margin-bottom:.75rem!important}
+.c-account__list{border-top:2px solid var(--asphalt)}
+.c-account__item{padding:.9rem 0;border-bottom:1px solid var(--rule)}
+.c-account__item-when{font-weight:500;font-size:1.0625rem}
+:is(.c-account__section--upcoming,.c-account__section--past) .c-account__item-when{font:italic 760 1.1875rem/1.2 var(--wide);font-stretch:104%}
+.c-account__item-note,.c-account__none{color:var(--on-foam)}
+.c-account__item-money{font:800 1.1875rem/1.3 var(--wide);font-stretch:112%;letter-spacing:-.02em}
+.c-account__item .c-account__buttons{margin-top:.6rem}
+:is(.c-account__section--receipts,.c-account__section--cards,.c-account__section--vehicles) .c-account__item{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 1rem}
+:is(.c-account__section--cards,.c-account__section--vehicles) .c-account__item .c-account__buttons{margin:0}
+.c-account__section--receipts .c-account__item-what{flex:1 1 9rem;color:var(--on-foam)}
+.c-account__section--receipts .c-account__item-note{flex:0 0 100%}
+.c-account__item .c-account__panel{flex:0 0 100%}
+.c-account__photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(9rem,1fr));gap:3px;margin-top:.75rem}
+.c-account__photo{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
+.c-account .c-manage__title{display:none}
+.c-account__signin,.c-account__sent,.c-account form{max-width:30rem}
+.c-account__lead,.c-account__demo-link{margin-top:.75rem!important}
+
+/* Questions from the shared parts */
+.c-fields__body{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:1rem .75rem;margin-top:1rem}
+.c-fields__label{display:block;font-weight:500}
+.c-fields__hint{color:var(--on-foam);font-size:.9375rem}
+.c-fields__error{font-size:1rem}
+.c-fields__field:has([type=checkbox]){grid-column:1/-1}
+.c-fields__field:has([type=checkbox]) label{display:flex;align-items:center;gap:.75rem;min-height:2.75rem;cursor:pointer}
+.c-fields [type=checkbox]{flex:none;width:1.5rem;height:1.5rem;margin:0;accent-color:var(--asphalt)}
+.mine select{width:100%;min-height:3rem;margin-top:.3rem;padding:.6rem .75rem;background:#fff;border:1px solid var(--asphalt);border-radius:6px;font:inherit;font-size:1.0625rem}
+
+.c-paylink__money,.c-paylink form{margin-top:1rem!important}
+.c-paylink__state,.c-wait__lines,.c-wait__state{margin-top:.75rem!important}
+
+@media (min-width:1024px){
+  .mine{padding-block:4rem 5.5rem}
+  .mine h1{font-size:2.75rem;line-height:1}
+  /* A heading on the left, what belongs to it on the right: the columns of the front page. */
+  #visits>.c-manage>.c-manage__body{display:grid;grid-template-columns:5fr 7fr;column-gap:1.5rem;grid-auto-rows:min-content}
+  #visits>.c-manage>.c-manage__body>*{grid-column:2}
+  #visits>.c-manage>.c-manage__body>.c-manage__title{grid-area:1/1}
+  #visits>.c-manage>.c-manage__body>.c-manage__when{grid-area:2/1/span 9;font-size:2.75rem;line-height:1;align-self:start}
+  #visits>.c-manage>.c-manage__body>.c-manage__lines{margin-top:0!important}
+  #visits>.c-manage>.c-manage__foot,#visits>.c-manage>.c-manage__status{margin-left:calc(5/12*(100% - 1.5rem) + 1.5rem)}
+  .c-account__section{display:grid;grid-template-columns:5fr 7fr;column-gap:1.5rem;margin-top:3.5rem}
+  .c-account__section>*{grid-column:2}
+  .c-account__section>.c-account__section-title{grid-area:1/1/span 2;font-size:1.75rem}
+  .c-paylink,.c-wait,.c-account>.c-account__foot{max-width:44rem}
+}
+@media (max-width:22rem){
+  .mine [class$="__row"]{grid-template-columns:minmax(0,1fr)}
+  .c-times__slots,.c-wait__slots{grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr))}
+}

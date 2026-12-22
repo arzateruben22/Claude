@@ -59,7 +59,7 @@ window.SHOP = {
 
   visitFields: [{ id: "did", label: "What we did", type: "long", toClient: true }],
   alerts: { email: null, on: ["booking", "cancel"] },
-  console: { accent: "#0B0D10", ink: "#0B0D10", ground: "#EAF6FA", mark: "img/md-logo-white.png" },
+  console: { accent: "#0B0D10", ink: "#0B0D10", ground: "#EAF6FA", mark: "img/icon-192.png" },
   seed: { busy: 0.4 },    // how full the sample days are
   demoPin: "2468",
   live: null,
@@ -72,6 +72,9 @@ window.SHOP = {
     base: { id: "wash", word: "wash" },
     adds: { shampoo: "interior", wax: "exterior" },
     sums: { interior: ["shampoo"], exterior: ["wax"], complete: ["shampoo", "wax"] },
+    // true once the business has said how long each package takes and "minutes" above is right. Only then may a page
+    // offer a calendar entry, because an entry needs an end time.
+    lengths: false,
     // Asked instead of a start time when no hours are known at all.
     windows: ["Morning", "Midday", "Afternoon"]
   }

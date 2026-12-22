@@ -77,7 +77,6 @@ window.LayoverSheets = function (page) {
     return one || null;
   }
   function cardOf() { return (me && (me.cards || []).find(function (one) { return !one.expired; })) || null; }
-  function cardWords(card) { const brand = card.brand || "card"; return brand.charAt(0).toUpperCase() + brand.slice(1) + " ending " + card.last4; }
 
   // ---------------------------------------------------------------- the terms
 
@@ -175,7 +174,7 @@ window.LayoverSheets = function (page) {
       function whichCard() {
         const box = make("fieldset", "cards");
         box.append(make("legend", "vh", "Which card"));
-        [[cardWords(saved), true], ["Another card", false]].forEach(function (one) {
+        [[S.cardWords(saved), true], ["Another card", false]].forEach(function (one) {
           const row = make("label", "tick");
           const input = make("input");
           input.type = "radio";
@@ -502,7 +501,7 @@ window.LayoverSheets = function (page) {
       words.filter(Boolean).forEach(function (one) { body.append(make("p", "", one)); });
       body.append(S.mailLine(mail, href));
       (more || []).forEach(function (one) { body.append(one); });
-      body.append(S.button("button button--main", "Close", close));
+      if (!(more || []).length) body.append(S.button("button button--main", "Close", close));
       place.append(sheet.head(title), body);
     });
     sheet.over();

@@ -83,6 +83,8 @@ function finish(stub, intentId, outcome) {
     if (now === "succeeded" || now === "requires_capture") return stub.find(intentId); // a second tap on the button
     if (now === "requires_action") return stub.confirm(intentId, null, { approve: true });
   }
+  // Paid, or closed: the demo gateway refuses that with this code, so the two rigs do the same.
+  if (now === "succeeded" || now === "requires_capture" || now === "canceled") throw Object.assign(new Error("harness-pg: the customer can not pay an intent that is " + now), { code: "gateway", status: 400 });
   return stub.confirm(intentId, card);
 }
 

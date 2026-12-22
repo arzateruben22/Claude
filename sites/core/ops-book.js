@@ -30,7 +30,8 @@
            by is "shop" when it is left out. A client may only change how many.
      await CoreOps.book.outcome(ctx, row, by)                                    -> engine.cancelOutcome (by "shop": free)
      await CoreOps.book.slots(ctx, { ...request, date, resourceId, each, all, except })     -> { date, slots, reason }
-           except: a booking id, to leave out its own time. For a member of the staff the rules of the counter apply.
+           except: a booking id, to leave out its own time. moving: the same from a page, by the link of the visit (for the
+           desk its id). For a member of the staff the rules of the counter apply.
      await CoreOps.book.forms(ctx, row)                                          -> [{ id, name, done }]
      CoreOps.book.can(ctx, row)                                                  -> { cancel, move, change, card }
      await CoreOps.book.waitSlots(ctx, wait)                                     -> [{ date, start, end, ... }]
@@ -274,12 +275,29 @@
     return out;
   }
 
+  /* The visit that is being moved, whose own time must not stand in its way. The customer shows its link, the desk
+     names it. Everyone else, and anything that can not be moved, gets null and sees what anybody sees. */
+  async function visitMoving(ctx, args) {
+    if (!args.moving) return null;
+    const byDesk = isStaff(ctx) && ctx.auth.staff.role !== "station";
+    let row = byDesk ? await ctx.store.get("bookings", args.moving) : null;
+    try {
+      row = row || (await Ops.byToken(ctx, ctx.store, "manage", args.moving));
+    } catch (err) {
+      if (!err || !err.coreStop) throw err; // the link is over
+    }
+    if (!row || row.status !== "confirmed") return null;
+    const ids = (lines) => unique((lines || []).map((line) => line.id)).sort().join();
+    return ids(row.lines) === ids(args.lines) ? row.id : null;
+  }
+
   /* The one place that turns arguments into a question for the engine. */
   async function slotsFor(ctx, args) {
     const config = isStaff(ctx) ? deskConfig(ctx.config) : args.known ? knownConfig(ctx.config) : ctx.config;
     const request = requestOf(args);
     const need = needOf(config, request);
-    const state = await stateBetween(ctx, ctx.store, need, args.date, args.date, args.except);
+    const except = args.except || (await visitMoving(ctx, args));
+    const state = await stateBetween(ctx, ctx.store, need, args.date, args.date, except);
     const query = Object.assign(request, { date: args.date, resourceId: args.resourceId, each: args.each === true, all: args.all === true });
     const found = Engine.slots(config, query, state, ctx.now());
     if (found.error) stopWith(found.error);
@@ -291,7 +309,7 @@
     const request = requestOf(args);
     const need = needOf(config, request);
     const last = Engine.time.addDays(args.from, args.count - 1);
-    const state = await stateBetween(ctx, ctx.store, need, args.from, last);
+    const state = await stateBetween(ctx, ctx.store, need, args.from, last, await visitMoving(ctx, args));
     const days = Engine.days(config, Object.assign(request, { from: args.from, count: args.count, resourceId: args.resourceId }), state, ctx.now());
     if (!Array.isArray(days)) stopWith(days.error);
     const counted = need.mode === "session" || need.mode === "day";
@@ -320,7 +338,8 @@
     const byStaff = isStaff(ctx);
     const config = byStaff ? deskConfig(ctx.config) : ctx.config;
     const now = ctx.now();
-    const slots = await nextFree(ctx, config, requestOf(args), args.resourceId, { from: now, days: (args.scan || NEXT_DAYS) - 1, count: args.count || NEXT_COUNT, nowMs: now });
+    const look = { from: now, days: (args.scan || NEXT_DAYS) - 1, count: args.count || NEXT_COUNT, nowMs: now, except: await visitMoving(ctx, args) };
+    const slots = await nextFree(ctx, config, requestOf(args), args.resourceId, look);
     return { slots: slots };
   }
 
@@ -1732,6 +1751,9 @@
   /* ---------- the operations ---------- */
 
   const QUERY = { lines: "lines", resourceId: "id?", partySize: "int:1:1000?", postal: "postal?", zone: "id?" };
+  // The link of the visit that is being moved, or for the desk its id. Plain text, because one that does not fit is no
+  // mistake to report: it changes nothing.
+  const FREE = Object.assign({ moving: "text:200?" }, QUERY);
 
   async function quoteGet(ctx, args) {
     const byClient = ctx.auth && ctx.auth.kind === "client" ? ctx.auth.client : null;
@@ -1762,9 +1784,9 @@
   };
 
   Ops.register({
-    "slots.day": { who: "public", limit: "read", args: Object.assign({ date: "date", each: "bool?", all: "bool?" }, QUERY), run: slotsFor },
-    "slots.days": { who: "public", limit: "read", args: Object.assign({ from: "date", count: "int:1:42" }, QUERY), run: daysFor },
-    "slots.next": { who: "public", limit: "read", args: Object.assign({ scan: "int:1:30?", count: "int:1:6?" }, QUERY), run: nextFor },
+    "slots.day": { who: "public", limit: "read", args: Object.assign({ date: "date", each: "bool?", all: "bool?" }, FREE), run: slotsFor },
+    "slots.days": { who: "public", limit: "read", args: Object.assign({ from: "date", count: "int:1:42" }, FREE), run: daysFor },
+    "slots.next": { who: "public", limit: "read", args: Object.assign({ scan: "int:1:30?", count: "int:1:6?" }, FREE), run: nextFor },
     "quote.get": {
       who: "public", limit: "read", run: quoteGet,
       args: {

@@ -17,6 +17,7 @@
 <script defer src="../core/core.js"></script>
 <script defer src="../core/kit/move.js"></script>
 <script defer src="sample.js"></script>
+<script defer src="pieces.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body>
@@ -44,6 +45,7 @@
       <p class="key"><i></i>locker taken</p>
     </div>
 
+    <p class="trouble above" id="above" role="alert" hidden></p>
     <div class="board" id="board">
       <p class="call">Booking online needs JavaScript. Call <a href="tel:+15625550142">(562) 555-0142</a> and we'll book you in. This is a sample weekday.</p>
       <ol class="rows" id="rows">
@@ -184,13 +186,13 @@
         <li>Free to cancel or move until 4 hours before the start. Money goes back to the card, a credit goes back to the pack.</li>
         <li>Booked with less than 4 hours to go, it is free to cancel for 10 minutes.</li>
         <li>After that there is no refund. The places are yours, and you may give them to someone else. A credit is spent. On Monthly, that day's session is used.</li>
-        <li>Move to a session of the same price or lower. For a dearer one, cancel in time and book again.</li>
+        <li>Move to another session of the same price, up to three times. For one with a different price, cancel in time and book again.</li>
         <li>On Monthly your own place is covered, once a day. Everyone else pays the normal price of that session.</li>
         <li>Monthly renews on the same date each month and can be stopped any time. It runs to the end of the month you've paid for.</li>
         <li>Arrive 10 minutes before. Doors close 15 minutes after the start.</li>
       </ul>
     </details>
-    <p class="made-up">This is a demo. The business, prices, hours and address are samples.</p>
+    <p class="made-up">This is a demo. The business, prices, hours and address are samples. <a href="owner.html">Owner</a></p>
   </footer>
   </div>
 </main>
@@ -201,6 +203,8 @@
   <form class="choose" id="choose" novalidate>
     <div class="party">
       <h2 class="panel-title" id="panel-title"></h2>
+      <p class="order" id="order"></p>
+      <div class="asks">
       <p class="quiet" id="quiet" hidden>Quiet session: no talking in the sauna, phones stay in the locker.</p>
       <div class="people">
         <span id="people-label">How many of you?</span>
@@ -213,18 +217,22 @@
       <p class="hint" id="hint" role="status" hidden></p>
       <label class="tick"><input type="checkbox" id="robe"><span id="robe-label">Add a robe, $6 each</span></label>
       <fieldset class="pay-ways" id="pay-ways" hidden><legend class="vh">How to pay</legend></fieldset>
+      </div>
     </div>
     <div class="commit">
+      <div class="pay-step" id="pay-step"></div>
+      <button type="button" class="under" id="pay-back">Go back</button>
+      <div class="asks">
       <div class="fields" id="fields">
         <label class="field"><span>Your name</span><input id="who-name" name="name" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" maxlength="80"></label>
         <p class="wrong" id="name-wrong" role="alert" hidden></p>
         <label class="field"><span>Your email</span><input id="who-email" name="email" type="email" autocomplete="email" inputmode="email" enterkeyhint="done" maxlength="120"></label>
         <p class="wrong" id="email-wrong" role="alert" hidden></p>
+        <label class="tick keep"><input type="checkbox" id="keep"><span>Remember me on this device</span></label>
       </div>
       <p class="wrong" id="wrong" role="alert" hidden></p>
-      <button class="book" id="book" type="submit">Book</button>
-      <div class="pay-step" id="pay-step"></div>
       <p class="terms" id="terms"></p>
+      <button class="book" id="book" type="submit">Book</button>
       <div class="extras" id="extras">
         <button type="button" id="code-open" aria-expanded="false" aria-controls="code-row">Have a code?</button>
         <a href="account.html" id="have-credits">Have credits or a plan? Sign in</a>
@@ -233,8 +241,21 @@
         <label class="field"><span>Code</span><input id="code" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" maxlength="30"></label>
         <p class="hint" id="code-says" role="status" hidden></p>
       </div>
+      </div>
     </div>
   </form>
+  <div class="booked" id="booked" hidden>
+    <div>
+      <h2 class="panel-title" id="booked-title" tabindex="-1">You're in.</h2>
+      <p id="booked-when"></p>
+      <p id="booked-mail"></p>
+    </div>
+    <div>
+      <p class="todo" id="booked-rules">Two house rules to sign before you come in. <a href="account.html">Sign them now</a></p>
+      <ul class="next" id="booked-next"></ul>
+      <p class="preview" id="booked-preview" hidden></p>
+    </div>
+  </div>
   <div class="full" id="full" hidden>
     <p class="full-says" id="full-says"></p>
     <button type="button" class="book" id="full-next"></button>
@@ -246,11 +267,13 @@
       <button class="book" type="submit" id="wait-send">Email me</button>
     </form>
     <p class="hint" id="wait-says" role="status" hidden></p>
+    <p class="hint" id="wait-mail" hidden></p>
   </div>
 </div>
 
 <!-- Opens under the line it belongs to in the prices. -->
 <form class="buy" id="buy" novalidate hidden>
+  <div class="asks">
   <div class="fields">
     <label class="field"><span>Your name</span><input id="buy-name" name="name" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" maxlength="80"></label>
     <p class="wrong" id="buy-name-wrong" role="alert" hidden></p>
@@ -258,9 +281,17 @@
     <p class="wrong" id="buy-email-wrong" role="alert" hidden></p>
   </div>
   <p class="wrong" id="buy-wrong" role="alert" hidden></p>
-  <button class="book" type="submit" id="buy-pay">Pay</button>
-  <div class="pay-step" id="buy-step"></div>
   <p class="terms" id="buy-terms"></p>
+  <button class="book" type="submit" id="buy-pay">Pay</button>
+  </div>
+  <div class="pay-step" id="buy-step"></div>
+  <button type="button" class="under" id="buy-back">Go back</button>
+  <div class="bought" id="bought" hidden>
+    <h4 id="bought-title" tabindex="-1"></h4>
+    <p id="bought-says"></p>
+    <p id="bought-mail"></p>
+    <p class="preview" id="bought-preview" hidden></p>
+  </div>
 </form>
 </body>
 </html>

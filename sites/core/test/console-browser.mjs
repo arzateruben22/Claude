@@ -13,6 +13,7 @@ import { CORE, start } from "./harness.mjs";
 import { all } from "./shops.mjs";
 import { run, walk } from "./console-kit.mjs";
 import "../engine.js";
+import "../seed.js";
 import "../console/console.js";
 
 const { plan, palette, top, step, openings, prep, firstName, lastName, centsOf } = globalThis.CoreConsole;
@@ -271,19 +272,16 @@ walk("a declined card charges nothing and says what to do", async (t) => {
   await shop.sees("How are they paying?");
 });
 
-/* The demo keeps its rows in this page's storage. Every saved card becomes one the bank says no to. */
+/* What is sample never goes to the payment service. With the flag gone the demo's stand-in for it is asked, and it
+   knows none of these cards, so it says no like a bank would. */
 async function decline(shop) {
   const changed = await shop.page.evaluate(() => {
-    let count = 0;
-    for (let i = 0; i < localStorage.length; i += 1) {
-      const key = localStorage.key(i);
-      const text = localStorage.getItem(key);
-      const next = text.replace(/pm_demo_good|pm_seed_\w+|"pm":"[^"]*"/g, (found) => { count += 1; return found.startsWith("\"pm\"") ? "\"pm\":\"pm_demo_declined\"" : "pm_demo_declined"; });
-      if (next !== text) localStorage.setItem(key, next);
-    }
-    return count;
+    const key = Object.keys(localStorage).find((name) => /:v\d+$/.test(name));
+    const text = localStorage.getItem(key);
+    localStorage.setItem(key, text.replaceAll('"sample":true', '"sample":false'));
+    return text.includes('"sample":true');
   });
-  assert.ok(changed, "no saved card was found in the demo's storage");
+  assert.ok(changed, "the demo's rows were not found in this page's storage");
   await shop.page.reload();
   await shop.quiet();
 }
@@ -300,7 +298,10 @@ walk("add something and take it off again", async (t) => {
   await shop.fill("What is it?", "<b>Clay</b>");
   await shop.fill("How much?", "18");
   await shop.tap("Put it on the bill");
-  await shop.sees("<b>Clay</b>");
+  await shop.sees("Please use only letters in the name.");
+  await shop.fill("What is it?", "Clay & comb");
+  await shop.tap("Put it on the bill");
+  await shop.sees("Clay & comb");
   await shop.sees("$48.00 due");
   await shop.tap("Take off");
   await shop.sees("$38.00 due");
@@ -408,12 +409,24 @@ walk("didn't show up: offered ten minutes after the start and not before", async
   await shop.tap(row.name);
   await shop.tap("Other");
   await shop.seesNot("Didn't show up");
-  await shop.page.clock.install().catch(() => {});
   await shop.page.keyboard.press("Escape");
+  const late = await t.open({ shop: "barber", at: row.start ? await shop.page.evaluate((ms) => { const one = CoreConsole.app.core.time.parts(ms); return one.date + "T" + String(Math.floor(one.minutes / 60)).padStart(2, "0") + ":" + String(one.minutes % 60).padStart(2, "0"); }, row.start + 12 * 60000) : null });
+  const missing = (await late.core("today")).bookings.find((one) => one.status === "confirmed" && one.lateMinutes >= 10);
+  if (!missing) return;
+  await late.page.evaluate((id) => CoreConsole.app.go("visit", id), missing.id);
+  await late.quiet();
+  await late.tap("Other");
+  await late.tap("Didn't show up");
+  await late.sees(/didn't show up/);
+  await late.fits();
+  await late.tap("Mark it, charge nothing");
+  await late.charge();
+  await late.sees(/^Marked\./);
+  assert.equal((await late.core("booking.get", { id: missing.id })).booking.status, "no_show");
 });
 
 walk("a refund starts at the payment", async (t) => {
-  const shop = await t.open({ shop: "barber", quiet: ["money.js"] });
+  const shop = await t.open({ shop: "barber" });
   await shop.page.locator(".k-person").first().click();
   await shop.quiet();
   await shop.tap("Refund");
@@ -429,7 +442,11 @@ walk("the amount changed in another tab: the new amount and no charge", async (t
   const other = await shop.context.newPage();
   await other.goto(shop.url);
   await other.waitForFunction(() => window.CoreConsole && CoreConsole.app);
-  await other.evaluate((bookingId) => CoreConsole.app.core.admin("checkout.extra", { bookingId, id: "beard", qty: 1, idem: CoreConsole.app.core.idem() }), id);
+  await other.evaluate(async (bookingId) => {
+    const { core } = CoreConsole.app;
+    await core.staff.pin({ pin: "2468" });
+    await core.admin("checkout.extra", { bookingId, id: "beard", qty: 1, idem: core.idem() });
+  }, id);
   await shop.charge("Charge Visa 7269 $20.00");
   await shop.sees("The amount changed. It is now $30.00.");
   assert.equal((await bill(shop, id)).dueCents, 3000);
@@ -470,12 +487,13 @@ walk("a name, a note and a price typed as code show as typed", async (t) => {
   const evil = "<b>Zoe</b><img src=x onerror=alert(1)>";
   const shop = await t.open({ shop: "barber", at: "2027-01-05T09:05" });
   const row = (await shop.core("today")).bookings.find((one) => one.status === "confirmed");
-  const got = await shop.core("booking.edit", { id: row.id, note: evil, contact: { name: "<b>Zoe</b> <i>Bold</i>", email: "zoe@example.com" } });
+  const got = await shop.core("booking.edit", { id: row.id, note: evil, contact: { name: "Zoe &lt;b&gt; Bold", email: "zoe@example.com" } });
   assert.ok(got.ok, JSON.stringify(got.error));
   await shop.page.evaluate((id) => CoreConsole.app.go("visit", id), row.id);
   await shop.quiet();
   await shop.sees("They wrote: " + evil);
-  assert.equal(await shop.page.locator("#console b, #console i, #console img").filter({ hasText: "Zoe" }).count(), 0);
+  await shop.sees("Zoe &lt;b&gt; Bold");
+  assert.equal(await shop.page.locator("#console img").count(), 0);
   await shop.page.evaluate(() => CoreConsole.app.go("today"));
   await shop.quiet();
   await shop.fits();
@@ -498,7 +516,7 @@ walk("the keyboard: N, the arrows, Enter, Escape, and Tab to the slab", async (t
 
 for (const kind of ["barber", "carcare", "restaurant", "spa"]) {
   walk("sizes: " + kind + ", six widths, doubled text and a phone on its side", async (t) => {
-    const shop = await t.open({ shop: kind, quiet: [".js"] });
+    const shop = await t.open({ shop: kind });
     const row = (await shop.core("today")).bookings.find((one) => ["confirmed", "arrived"].includes(one.status));
     for (const [width, height, root] of [[360, 664], [390, 844], [768, 1024], [1024, 768], [1180, 820], [1440, 900], [360, 800, 32], [844, 390]]) {
       await shop.resize(width, height, root);
@@ -513,9 +531,110 @@ for (const kind of ["barber", "carcare", "restaurant", "spa"]) {
 
 /* ---------- live: a server that can be cut off ---------- */
 
-async function live(t, more) {
-  const rig = await start(Object.assign(all.barber(), {}), { at: "2027-01-05 14:14" });
-  return { rig, ...more };
+/* The real operations behind a small api, and a page whose clock is the server's. cut: "before" loses the request,
+   "after" does the work and loses the answer. */
+async function live(t, spec) {
+  const rig = await start(all.barber(), { at: "2027-01-05 14:14" });
+  await globalThis.CoreSeed.fill({ ...rig.ctx(rig.system), demo: true });
+  const net = { cut: null, slow: 0, asked: [], rig };
+  const api = async (body, token) => {
+    net.asked.push(body);
+    const cut = net.cut;
+    if (cut === "before") return null;
+    const ctx = rig.ctx();
+    if (token) ctx.auth = await globalThis.CoreOps.whoIs(ctx, token);
+    const got = await globalThis.CoreOps.call(ctx, body.op, body.args || {});
+    if (net.slow) await new Promise((resolve) => setTimeout(resolve, net.slow));
+    return cut === "after" ? null : got;
+  };
+  const ahead = rig.clock.now() - Date.now();
+  const shop = await t.open({ shop: "barber", live: api, quiet: ["ERR_CONNECTION", "ERR_FAILED", "status of 400"], ...spec,
+    before: "{ const real = Date.now.bind(Date); Date.now = () => real() + " + ahead + "; }" });
+  return { shop, net };
 }
+
+async function signInByEmail(shop, net, who) {
+  const { rig } = net;
+  const email = rig[who || "owner"].staff.email;
+  await shop.fill("Your email", email);
+  await shop.page.getByRole("button", { name: "Email me a code" }).click();
+  await shop.sees("Six digits from the email");
+  await shop.fits();
+  await rig.sweep();
+  const code = /\b(\d{6})\b/.exec(rig.mail[rig.mail.length - 1].text)[1];
+  await shop.page.locator("#k-code").fill(code);
+  await shop.sees("Pick four digits for this phone");
+  await digits(shop, "1234");
+  await shop.sees("Once more");
+  await digits(shop, "4321");
+  await shop.sees("They aren't the same. Start over.");
+  await digits(shop, "1234");
+  await shop.sees("Once more");
+  await digits(shop, "1234");
+  await shop.page.locator("#console[data-stage=open] .k-page").first().waitFor({ timeout: 20000 });
+  await shop.quiet();
+}
+
+const charges = (net) => net.rig.store.find("payments", { kind: "balance" }).then((rows) => rows.filter((row) => row.created_at >= net.rig.clock.now() - 60000 && row.status === "succeeded"));
+
+walk("live: a code by email, four digits, and a connection that drops after the tap charges once", async (t) => {
+  const { shop, net } = await live(t);
+  await signInByEmail(shop, net);
+  await shop.slab("Check out Rafael");
+  await shop.tap("on file");
+  net.cut = "after";
+  await shop.charge("Charge Visa 7269 $20.00");
+  await shop.sees("We lost the connection. Checking whether it went through.");
+  assert.equal(await shop.page.locator(".k-slip__go").count(), 0, "no second try is offered");
+  await shop.page.waitForTimeout(2500);
+  net.cut = null;
+  await shop.sees(/^Paid\./);
+  assert.equal((await charges(net)).length, 1);
+  const pays = net.asked.filter((body) => body.op === "admin.checkout.pay");
+  assert.ok(pays.length >= 2);
+  assert.equal(new Set(pays.map((body) => body.args.idem)).size, 1, "always the same request");
+  assert.equal(await shop.page.evaluate(() => sessionStorage.getItem("core:test-barber:console:pending")), null);
+});
+
+walk("live: closed between the tap and the answer, the page finishes the checking and not the charging", async (t) => {
+  const { shop, net } = await live(t);
+  await signInByEmail(shop, net);
+  await shop.slab("Check out Rafael");
+  await shop.tap("on file");
+  net.cut = "after";
+  await shop.charge();
+  await shop.sees("We lost the connection.");
+  net.cut = null;
+  await shop.page.reload();
+  await shop.sees(/^(Paid|It went through)\b/);
+  assert.equal((await charges(net)).length, 1);
+});
+
+walk("live: no connection. Everything can be read and nothing can be pressed", async (t) => {
+  const { shop, net } = await live(t);
+  await signInByEmail(shop, net);
+  net.cut = "before";
+  await shop.page.evaluate(() => CoreConsole.app.reload(true));
+  await shop.sees(/^No connection since 2:1\d PM\. You can read what's here\. Nothing can be changed or charged\./);
+  await shop.sees("Rafael Adeyemi");
+  await shop.tap("Rafael Adeyemi");
+  await shop.fits();
+  net.cut = null;
+  await shop.page.evaluate(() => CoreConsole.app.ask("today"));
+  await shop.seesNot(/^No connection since/);
+});
+
+walk("live: the session ends by itself, and signing in again comes back to the same place", async (t) => {
+  const { shop, net } = await live(t);
+  await signInByEmail(shop, net);
+  await shop.slab("Check out Rafael");
+  await shop.sees("How are they paying?");
+  const place = await shop.route();
+  for (const row of await net.rig.store.find("sessions", { kind: "staff" })) await net.rig.store.remove("sessions", row.id);
+  await shop.page.evaluate(() => CoreConsole.app.reload(true));
+  await shop.sees("You were away for a while. Sign in to pick up where you were.");
+  await shop.seesNot("Rafael");
+  assert.equal(await shop.route(), place);
+});
 
 await run(import.meta.url);

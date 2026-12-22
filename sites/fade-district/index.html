@@ -3,158 +3,124 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- Demo / portfolio piece with sample data. Not for search. -->
 <meta name="robots" content="noindex, nofollow">
-<title>Fade District — barbershop (demo)</title>
-<meta name="description" content="Fades, tapers and lineups. A barbershop site demo with sample prices and hours.">
-<meta name="theme-color" content="#0e0f11">
-<link rel="icon" href="img/icon-192.png">
+<title>Low Guard Barbers, Orange, California (demo)</title>
+<meta name="description" content="Prices by clipper guard, hours and booking for a sample two-barber shop. A demo site with made-up facts.">
+<meta name="theme-color" content="#111315">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/icon-180.png">
-<link rel="preload" href="fonts/bricolage-grotesque-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script defer src="shop.js"></script>
+<script defer src="../core/engine.js"></script>
+<script defer src="../core/core.js"></script>
+<script defer src="../core/kit/move.js"></script>
+<script defer src="guard.js"></script>
+<script defer src="app.js"></script>
 </head>
 <body>
 <a class="skip" href="#prices">Skip to prices</a>
-<p class="demo-bar" data-demo-bar>Demo site · sample prices, hours and address</p>
-
 <header class="top">
-  <a class="mark" href="#top" aria-label="Fade District, back to top">
-    <span class="mark-fd" aria-hidden="true">FD</span><span class="mark-t">Fade District</span>
-  </a>
-  <nav aria-label="Sections">
-    <a href="#prices">Prices</a>
-    <a href="#work">Work</a>
-    <a href="#hours">Hours</a>
-    <a href="#find">Find us</a>
-  </nav>
-  <a class="btn btn-go" href="#book" data-book>Book now</a>
+  <p class="demo">Demo site: sample prices and hours</p>
+  <div class="bar">
+    <p class="open-now" data-open></p>
+    <nav aria-label="Main">
+      <a href="#hours">Hours</a>
+      <a href="#find">Find us</a>
+      <a href="account.html">Your visits</a>
+      <a class="book" href="#prices" data-book>Book</a>
+    </nav>
+  </div>
 </header>
 
-<main id="top">
-  <section class="hero" aria-labelledby="hero-h">
-    <h1 id="hero-h" class="hero-h">
-      <span class="fw">Fade</span>
-      <span class="fw">District</span>
-    </h1>
-    <div class="hero-side">
-      <p class="hero-line" data-line>Fades, tapers and lineups. Cut to the guard.</p>
-      <p class="now" data-now role="status"><span class="dot" aria-hidden="true"></span><span data-now-t>Hours below</span></p>
-      <div class="hero-acts">
-        <a class="btn btn-go big" href="#book" data-book>Book now</a>
-        <a class="btn btn-line big" href="#prices">See prices</a>
-      </div>
+<main>
+  <div class="hero">
+    <div class="name" data-name>
+      <h1><span>Low</span> <span>Guard</span> <span class="vh">Barbers</span></h1>
     </div>
-    <ol class="scale" aria-label="Clipper guard scale, from skin to longest">
-      <li><i class="g g0"></i><span>0</span></li>
-      <li><i class="g g1"></i><span>1</span></li>
-      <li><i class="g g2"></i><span>2</span></li>
-      <li><i class="g g3"></i><span>3</span></li>
-      <li><i class="g g4"></i><span>4</span></li>
-    </ol>
-  </section>
+    <p class="lead"><span>Prices by clipper guard.</span> <span>0 is skin, 4 leaves half an inch.</span></p>
+  </div>
 
-  <section class="sec" id="prices" aria-labelledby="prices-h">
-    <header class="sec-head">
-      <p class="eyebrow"><span>01</span> Prices</p>
-      <h2 id="prices-h">Every cut, by the guard.</h2>
-      <p class="sec-sub">The number is where the clipper starts. Prices include a hot towel finish.</p>
-    </header>
-    <ol class="menu" data-menu></ol>
-    <noscript><p class="sec-sub">Prices need JavaScript to show. Call the shop for the list.</p></noscript>
-    <div class="sec-act"><a class="btn btn-go" href="#book" data-book>Book a chair</a></div>
-  </section>
+  <div class="rack" id="prices" data-rack>
+    <section class="band g0" data-guard="0">
+      <h2 class="head"><span class="n">0</span> <span class="leaves">Skin</span></h2>
+      <ul class="rows">
+        <li class="row"><span class="what">Skin fade</span> <span class="mins">45 min</span> <span class="cost">$45</span></li>
+      </ul>
+    </section>
+    <section class="band g1" data-guard="1">
+      <h2 class="head"><span class="n">1</span> <span class="leaves">1/8 inch</span></h2>
+      <ul class="rows">
+        <li class="row"><span class="what">Low, mid or high fade</span> <span class="mins">40 min</span> <span class="cost">$40</span></li>
+        <li class="row"><span class="what">Fade and beard</span> <span class="mins">60 min</span> <span class="cost">$55</span></li>
+      </ul>
+    </section>
+    <section class="band g2" data-guard="2">
+      <h2 class="head"><span class="n">2</span> <span class="leaves">1/4 inch</span></h2>
+      <ul class="rows">
+        <li class="row"><span class="what">Taper</span> <span class="mins">35 min</span> <span class="cost">$38</span></li>
+        <li class="row"><span class="what">Kids cut</span> <span class="mins">30 min</span> <span class="cost">$30</span></li>
+      </ul>
+    </section>
+    <section class="band g3" data-guard="3">
+      <h2 class="head"><span class="n">3</span> <span class="leaves">3/8 inch</span></h2>
+      <ul class="rows">
+        <li class="row"><span class="what">Guard 3 all over</span> <span class="mins">25 min</span> <span class="cost">$28</span></li>
+      </ul>
+    </section>
+    <section class="band g4" data-guard="4">
+      <h2 class="head"><span class="n">4</span> <span class="leaves">1/2 inch</span></h2>
+      <ul class="rows">
+        <li class="row"><span class="what">Scissors on top</span> <span class="mins">45 min</span> <span class="cost">$42</span></li>
+      </ul>
+    </section>
+  </div>
 
-  <section class="sec" id="work" aria-labelledby="work-h">
-    <header class="sec-head">
-      <p class="eyebrow"><span>02</span> Work</p>
-      <h2 id="work-h">Out of the chair.</h2>
-    </header>
-    <ul class="gallery" data-gallery></ul>
-    <noscript><p class="sec-sub">Photos need JavaScript to show.</p></noscript>
-  </section>
+  <div class="after" data-after>
+    <section class="bare" data-guard="none">
+      <h2 class="big">No guard</h2>
+      <div class="body"><ul class="rows">
+        <li class="row"><span class="what">Scissor cut</span> <span class="mins">45 min</span> <span class="cost">$45</span></li>
+        <li class="row"><span class="what">Lineup</span> <span class="mins">15 min</span> <span class="cost">$15</span></li>
+        <li class="row"><span class="what">Beard trim and lineup</span> <span class="mins">20 min</span> <span class="cost">$25</span></li>
+        <li class="row"><span class="what">Hot towel shave</span> <span class="mins">40 min</span> <span class="cost">$40</span></li>
+      </ul></div>
+      <div class="gift" data-gift><p>Gift cards, from $15.</p></div>
+    </section>
 
-  <section class="sec visit" aria-label="Hours and location">
-    <div class="hours" id="hours">
-      <header class="sec-head">
-        <p class="eyebrow"><span>03</span> Hours</p>
-        <h2>Walk in or book.</h2>
-      </header>
-      <table class="hrs">
-        <caption class="vh">Opening hours</caption>
-        <tbody data-hours><tr><th scope="row">Monday</th><td class="closed">Closed</td></tr><tr><th scope="row">Tuesday</th><td>10am – 7pm</td></tr><tr><th scope="row">Wednesday</th><td>10am – 7pm</td></tr><tr><th scope="row">Thursday</th><td>10am – 7pm</td></tr><tr><th scope="row">Friday</th><td>10am – 8pm</td></tr><tr><th scope="row">Saturday</th><td>9am – 5pm</td></tr><tr><th scope="row">Sunday</th><td class="closed">Closed</td></tr></tbody>
-      </table>
+    <div class="shop">
+      <section class="hours" id="hours">
+        <h2 class="big">Hours</h2>
+        <p class="open-now" data-open></p>
+        <table>
+          <caption class="vh">Opening hours</caption>
+          <tbody data-hours>
+            <tr><th scope="row">Tuesday</th><td>10 AM to 7 PM</td></tr>
+            <tr><th scope="row">Wednesday</th><td>10 AM to 7 PM</td></tr>
+            <tr><th scope="row">Thursday</th><td>10 AM to 7 PM</td></tr>
+            <tr><th scope="row">Friday</th><td>10 AM to 8 PM</td></tr>
+            <tr><th scope="row">Saturday</th><td>9 AM to 5 PM</td></tr>
+            <tr><th scope="row">Sunday</th><td>Closed</td></tr>
+            <tr><th scope="row">Monday</th><td>Closed</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="find" id="find">
+        <h2 class="big">Find us</h2>
+        <p>Orange, California (sample shop, no street address)</p>
+        <p>Two spaces behind the shop.</p>
+        <p>(714) 555-0148</p>
+        <p>Theo cuts Wednesday to Saturday. Ray cuts Tuesday to Friday.</p>
+        <noscript><p>Booking on this page needs JavaScript. Without it, call the shop.</p></noscript>
+      </section>
     </div>
-    <div class="find" id="find">
-      <header class="sec-head">
-        <p class="eyebrow"><span>04</span> Find us</p>
-        <h2>On the corner.</h2>
-      </header>
-      <figure class="map">
-        <svg viewBox="0 0 600 420" role="img" aria-labelledby="map-t">
-          <title id="map-t">Map of the blocks around Fade District, with the shop marked on the corner</title>
-          <defs>
-            <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-              <rect width="1.2" height="6" fill="#2b2e33"/>
-            </pattern>
-          </defs>
-          <rect width="600" height="420" fill="#121316"/>
-          <g fill="#17191c" stroke="#24272b">
-            <rect x="20" y="20" width="150" height="110" rx="3"/><rect x="200" y="20" width="170" height="110" rx="3"/>
-            <rect x="400" y="20" width="180" height="110" rx="3"/><rect x="20" y="160" width="150" height="100" rx="3"/>
-            <rect x="200" y="160" width="170" height="100" rx="3"/><rect x="20" y="290" width="150" height="110" rx="3"/>
-            <rect x="200" y="290" width="170" height="110" rx="3"/><rect x="400" y="290" width="180" height="110" rx="3"/>
-          </g>
-          <rect x="400" y="160" width="180" height="100" rx="3" fill="url(#hatch)" stroke="#24272b"/>
-          <g fill="none" stroke="#2f3338" stroke-width="2" stroke-dasharray="10 10">
-            <path d="M0 145H600M0 275H600M185 0V420M385 0V420"/>
-          </g>
-          <g font-family="Geist Mono, monospace" font-size="11" fill="#6f747a" letter-spacing="2">
-            <text x="30" y="141">DISTRICT AVE</text>
-            <text x="30" y="271">2ND ST</text>
-            <text x="191" y="410" transform="rotate(-90 191 410)">MAIN ST</text>
-            <text x="391" y="410" transform="rotate(-90 391 410)">OAK ST</text>
-          </g>
-          <g class="pin" transform="translate(400 160)">
-            <circle r="26" fill="rgba(255,91,46,.18)"/>
-            <circle r="11" fill="#ff5b2e"/>
-            <circle r="4" fill="#0e0f11"/>
-          </g>
-          <text x="420" y="200" font-family="Bricolage Grotesque, sans-serif" font-size="20" font-weight="700" fill="#eceded">Fade District</text>
-          <text x="420" y="222" font-family="Geist Mono, monospace" font-size="11" fill="#9a9ea4" letter-spacing="1.5" data-map-street>1200 DISTRICT AVE</text>
-        </svg>
-        <figcaption class="map-cap">
-          <span class="addr" data-addr>1200 District Ave</span>
-          <span class="map-acts">
-            <a class="btn btn-line" data-maps href="#find" hidden>Open in Maps ↗</a>
-            <a class="btn btn-line" data-call href="#find" hidden>Call</a>
-          </span>
-        </figcaption>
-      </figure>
-    </div>
-  </section>
-
-  <section class="sec last" aria-labelledby="last-h">
-    <h2 id="last-h" class="last-h"><span class="fw sm">Next chair's open.</span></h2>
-    <a class="btn btn-go big" href="#book" data-book>Book now</a>
-  </section>
+  </div>
 </main>
 
 <footer class="foot">
-  <p><span class="mark-fd" aria-hidden="true">FD</span> Fade District</p>
-  <p class="fine" data-demo-foot>A demo site. Prices, hours and address are samples, not a real shop's.</p>
+  <p>Low Guard Barbers is a made-up shop. Its prices, hours, barbers and phone number are samples.</p>
+  <p><a href="account.html">Your visits</a> <a href="owner.html">Owner</a></p>
 </footer>
-
-<dialog class="book-note" aria-labelledby="bn-h">
-  <form method="dialog">
-    <p class="eyebrow">Booking</p>
-    <h2 id="bn-h">This opens the shop's booking page.</h2>
-    <p>On the live site, Book now goes straight to the shop's own booking page on Booksy, Square or Vagaro: pick a barber, a service and a time there.</p>
-    <p class="dim">In this demo no booking link is set yet.</p>
-    <button class="btn btn-go" value="ok">Got it</button>
-  </form>
-</dialog>
-
-<script src="shop.js"></script>
-<script src="app.js"></script>
 </body>
 </html>

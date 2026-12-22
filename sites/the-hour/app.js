@@ -5,13 +5,14 @@
    the name, the price and the clock answer at once, and the openings follow if they are not here yet. An answer that comes
    in is only stored; the page is always drawn from the choice as it is at that moment, so a late one can not show.
 
-   The booking panel ends in startBooking(), at the bottom of this file. */
+   The booking panel has three stages: choosing, paying, booked. `mine` is the chair from the second one on: held for ten
+   minutes, then booked. While there is one, the clock shows it and nothing else. */
 (function () {
   "use strict";
 
-  const core = window.Core.init(window.SHOP);
-  const Kit = window.CoreKit, Dial = window.Dial;
-  const $ = function (id) { return document.getElementById(id); };
+  const Hour = window.Hour, Kit = window.CoreKit, Dial = window.Dial;
+  const { core, $, LONG_DAYS, facial, step, person, fullTime, clockTime, noonOf, dateOf, daysAway, capital, longDate, dayWord, stepWords,
+    make, put, fill, linkButton, wrong, tickBox, fieldError, watchFields, checkForm, showButton } = Hour;
   const LENGTHS = [20, 30, 45, 60];
   const FRESH = 60 * 1000;                              // how long an answer about openings is good for
   const AHEAD = 14;                                     // days to choose from
@@ -31,12 +32,11 @@
   };
   let gone = null;             // a time that was on the clock and is not free any more
   let held = null;             // a finger is on the knob: { free, offset, slot }
+  let mine = null;             // the chair they are paying for or have booked: { slot, line, token, ... }
+  let stage = "choose";        // "choose", "pay" or "done"
 
   /* ---------- the shop ---------- */
 
-  function facial(id) { return core.shop.services.find(function (one) { return one.id === id; }); }
-  function step(id) { return core.shop.steps.find(function (one) { return one.id === id; }); }
-  function person(id) { return core.shop.resources.find(function (one) { return one.id === id; }); }
   function sold() { return core.shop.services.filter(function (one) { return !one.hidden; }); }
   function suggested() { return sold().filter(function (one) { return one.suggest !== false; }); }
 
@@ -139,6 +139,7 @@
   function see(c) {
     const service = facial(c.id);
     const out = { state: "loading", service: service, slot: null, day: null, spare: c.minutes - service.minutes, todayReason: null, missed: false };
+    if (mine) return Object.assign(out, { state: "ready", slot: mine.slot, day: { slots: [mine.slot] } });
     if (held) return Object.assign(out, { state: held.slot ? "ready" : "loading", slot: held.slot, day: held.day });
     const today = core.time.today();
     let day = peek(dayKey(c, c.date || today));
@@ -168,77 +169,7 @@
     });
   }
 
-  /* ---------- words ---------- */
-
-  /* A time and its AM stay on one line. */
-  function fullTime(ms) { return core.time.label(ms, "time").replace(" ", "\u00a0"); }
-  function clockTime(ms) { return core.time.label(ms, "time").replace(/\s?[AP]M$/i, ""); }
-
-  const LONG_DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-
-  function daysAway(ms) {
-    return Math.round((core.time.toMs(core.time.parts(ms).date, 720) - core.time.toMs(core.time.today(), 720)) / 86400000);
-  }
-
-  /* "today", "tomorrow", "Thursday", and with its date once the weekday could mean two days. */
-  function dayWord(ms) {
-    const away = daysAway(ms);
-    return away === 0 ? "today" : away === 1 ? "tomorrow" : away < 7 ? LONG_DAYS[core.time.parts(ms).dow] : core.time.label(ms, "day");
-  }
-
-  function capital(text) { return text.charAt(0).toUpperCase() + text.slice(1); }
   function endOf(view) { return view.slot.start + view.service.minutes * 60000; }
-  function noonOf(date) { return core.time.toMs(date, 720); }
-  function longDate(ms) { const p = core.time.parts(ms); return LONG_DAYS[p.dow] + ", " + core.time.label(ms, "date").replace(/, \d{4}$/, ""); }
-
-  function stepWords(id, service) {
-    const part = service.steps.find(function (one) { return one[0] === id; });
-    return step(id).name + ", " + part[1] + " minutes. " + step(id).line;
-  }
-
-  /* ---------- the page, small helpers ---------- */
-
-  function make(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-  }
-
-  function put(node, text) { if (node.textContent !== text) node.textContent = text; }
-
-  /* A list that changes its words and keeps its elements, so the one that was pressed keeps the focus. */
-  function fill(box, things, build, write) {
-    while (box.children.length > things.length) box.lastElementChild.remove();
-    things.forEach(function (thing, i) {
-      if (!box.children[i]) box.append(build(thing));
-      write(box.children[i], thing, i);
-    });
-  }
-
-  function linkButton(text, press) {
-    const button = make("button", "link", text);
-    button.type = "button";
-    button.addEventListener("click", press);
-    return button;
-  }
-
-  /* The sign for "this can not be used": five minutes, crossed out the way time is on the clock. */
-  function crossedSlice() {
-    const NS = "http://www.w3.org/2000/svg";
-    const svg = document.createElementNS(NS, "svg"), path = document.createElementNS(NS, "path");
-    svg.setAttribute("viewBox", "0 0 24 24");
-    svg.setAttribute("aria-hidden", "true");
-    path.setAttribute("class", "cut");
-    path.setAttribute("d", "M12 22L2 5A20 20 0 0 1 22 5ZM4.4 9L9.6 3.8M7 13.5L15.8 4.6M9.6 17.8L20.6 6.8");
-    svg.append(path);
-    return svg;
-  }
-
-  function wrong(box, text) {
-    box.replaceChildren(crossedSlice(), make("span", "", text));
-    box.hidden = false;
-  }
 
   /* ---------- the clock ---------- */
 
@@ -437,6 +368,8 @@
   /* The one way the choice changes. The page answers now; what it does not know yet it asks for, and then draws again. */
   async function change(next, ms) {
     const before = choice.id;
+    if (mine && stage === "done") { closeBooking(true); history.replaceState(null, ""); }
+    if (mine && stage === "pay") { history.replaceState({ booking: true }, ""); backToChoosing(); }
     Object.assign(choice, next);
     if (choice.id !== before) {
       const offered = facial(choice.id).options || [];
@@ -444,11 +377,11 @@
       choice.step = null;
     }
     gone = null;
-    const mine = turn += 1;
+    const asked = turn += 1;
     let view = render(ms);
     if (view.state === "loading") {
       await fetchFor(Object.assign({}, choice));
-      if (mine !== turn) return;
+      if (asked !== turn) return;
       view = render();
     }
     speak(view);
@@ -542,6 +475,9 @@
   /* ---------- the booking ---------- */
 
   let opener = null, backTo = 0;
+  let paying = null;           // the payment step on the page
+  let attempt = null;          // { idem, print }: the same order sent twice is one booking
+  let freeing = null;          // a chair that is being given back
 
   function openBooking(withDays) {
     if (choice.booking) { choice.when = choice.when || withDays; render(); return; }
@@ -550,36 +486,93 @@
     history.pushState({ booking: true }, "");
     choice.booking = true;
     choice.when = withDays;
-    const from = $("book").hidden ? null : $("book");
-    Kit.swap(function () {
-      $("offer").hidden = true;
-      $("booking").hidden = false;
-      render();
-      const top = $("answer").getBoundingClientRect().top;
-      if (top < 0 || $("booking").getBoundingClientRect().top > window.innerHeight * .45) window.scrollBy({ top: top - 12, behavior: "instant" });
-      $("booking-title").focus({ preventScroll: true });
-    }, from ? [["booking", from, $("booking")]] : []);
+    showPanel($("book").hidden ? null : $("book"));
     askWeeks(Object.assign({}, choice)).then(function () { if (choice.booking) render(); });
   }
 
-  function closeBooking() {
+  const TITLES = { choose: function () { return "Your booking"; }, pay: function () { return core.money(mine.payment.amountCents) + " holds the chair"; } };
+
+  /* The panel, at the stage it is in. It grows out of `from`; `draw` puts the stage on the page and may give it a heading. */
+  function showPanel(from, draw) {
+    return Kit.swap(function () {
+      $("offer").hidden = true;
+      $("booking").hidden = false;
+      ["choose", "pay", "done"].forEach(function (name) { $(name).hidden = name !== stage; });
+      $("booking").classList.toggle("is-done", stage === "done");
+      const title = draw && draw();
+      put($("booking-title"), title || (TITLES[stage] || TITLES.choose)());
+      render();
+      // The first time the panel opens it may stay a little lower: what was pressed is still in view.
+      const top = $("answer").getBoundingClientRect().top, panel = $("booking").getBoundingClientRect().top;
+      if (stage !== "choose") { if (panel < 0 || panel > window.innerHeight * .3) window.scrollBy({ top: panel - 12, behavior: "instant" }); }
+      else if (top < 0 || panel > window.innerHeight * .45) window.scrollBy({ top: top - 12, behavior: "instant" });
+      $("booking-title").focus({ preventScroll: true });
+    }, from ? [["booking", from, $("booking")]] : []);
+  }
+
+  /* `stay`: something else on the page was pressed, so the screen and the keyboard stay where they are. */
+  function closeBooking(stay) {
     if (!choice.booking) return;
+    if (stage === "done") {
+      known.clear();                                    // what was free before is not any more
+      Object.assign(choice, { start: null, date: null, who: null, extras: [], step: null });
+      mine = attempt = null;
+    }
+    if (stage === "pay") giveBack();
+    stage = "choose";
+    keepHere();
     choice.booking = false;
     choice.when = false;
     if (see(choice).state === "full") choice.date = choice.start = null;
     Kit.swap(function () {
       $("booking").hidden = true;
       $("offer").hidden = false;
+      $("wrong").hidden = true;
+      ["pay", "done"].forEach(function (name) { $(name).replaceChildren(); });
       render();
+      if (stay === true) return;
       window.scrollTo({ top: backTo, behavior: "instant" });
       const there = opener && opener.isConnected && opener.offsetParent ? opener : $("book");
       there.focus({ preventScroll: true });
     }, [["booking", $("booking"), $("book")]]);
+    if (!mine && see(choice).state === "loading") change({});
   }
 
-  window.addEventListener("popstate", closeBooking);
-  $("close").addEventListener("click", function () { if (history.state && history.state.booking) history.back(); else closeBooking(); });
+  /* The phone's Back button closes a step at a time, and never the site. A step that was closed in another way is still in
+     the browser's history: it is passed over. */
+  window.addEventListener("popstate", function (event) {
+    if (!event.state || !event.state.booking) return closeBooking();
+    if (stage === "pay" && paying) {
+      if (paying.busy()) return history.pushState({ booking: true, pay: true }, "");
+      return backToChoosing();
+    }
+    if (stage === "done") closeBooking();
+    history.back();
+  });
+
+  $("close").addEventListener("click", function () {
+    if (stage === "choose" && history.state && history.state.booking) return history.back();
+    if (paying && paying.busy()) return;
+    closeBooking();
+    history.replaceState(null, "");
+  });
   $("change").addEventListener("click", function () { choice.when = !choice.when; render(); });
+
+  /* The chair is free again for anyone, this visitor included. The answers about openings are from before it was held, so
+     they are right again too. */
+  function giveBack() {
+    const old = mine;
+    mine = attempt = null;
+    if (paying) { paying.close(); paying = null; }
+    if (old) freeing = core.manage.cancel(old.token).catch(function () {}).then(function () { freeing = null; });
+  }
+
+  function backToChoosing() {
+    giveBack();
+    stage = "choose";
+    keepHere();
+    return showPanel();
+  }
 
   function renderBooking(view) {
     const service = view.service, slot = view.slot;
@@ -605,15 +598,8 @@
       put(label.children[3], core.money(one.priceCents));
     });
 
+    $("later").hidden = !service.againDays;
     renderSum(view);
-  }
-
-  function tickBox(type, name) {
-    const label = make("label", "tick-box"), input = make("input");
-    input.type = type;
-    input.name = name;
-    label.append(input, make("i"), make("span"), make("em"));
-    return label;
   }
 
   function renderDays(shown) {
@@ -641,9 +627,9 @@
   /* The same time of day on the new day if it is free, else the first one after it. */
   async function pickDay(date) {
     const slot = see(choice).slot, minutes = slot ? core.time.parts(slot.start).minutes : null;
-    const mine = turn += 1;
+    const asked = turn += 1;
     await askDay(choice, date);
-    if (mine !== turn) return;
+    if (asked !== turn) return;
     const day = peek(dayKey(choice, date)), wish = minutes === null ? 0 : core.time.toMs(date, minutes);
     const same = day.ok && (day.slots.find(function (one) { return one.start >= wish; }) || day.slots[day.slots.length - 1]);
     change({ date: date, start: same ? same.start : null, when: true });
@@ -721,25 +707,8 @@
     put($("sum-what"), view.service.name + (added.length ? " with " + added.join(" and ") : "") + ", " + day + " at " + fullTime(slot.start)
       + " with " + person(slot.resourceId).name + ". Done at " + fullTime(endOf(view)) + ".");
     put($("sum-money"), core.money(quote.dueNowCents) + " now. " + core.money(quote.dueLaterCents) + " at the chair.");
-    put($("sum-terms"), termsOf(quote, slot));
-    $("sum-zone").hidden = !elsewhere(slot.start);
-  }
-
-  /* The shop's own words for its terms. Every number comes from the quote. */
-  function termsOf(quote, slot) {
-    const terms = quote.policy, kept = core.money(terms.lateFeeCents), hours = terms.cancelHours;
-    const now = core.time.now(), until = slot.start - hours * 3600000;
-    if (until > now) {
-      const day = daysAway(until);
-      return "Free to cancel until " + fullTime(until) + (day ? " " + (dayWord(until) === "tomorrow" ? "tomorrow" : "on " + dayWord(until)) : "") + ". After that the " + kept + " stays with us.";
-    }
-    return "This is less than " + (hours === 2 ? "two" : hours) + " hours away. You can cancel free for " + terms.graceMinutes + " minutes after you book. After that the " + kept + " stays with us.";
-  }
-
-  /* True when this phone keeps another time than the shop at that moment. */
-  function elsewhere(ms) {
-    const here = new Date(ms);
-    return here.getHours() * 60 + here.getMinutes() !== core.time.parts(ms).minutes;
+    put($("sum-terms"), Hour.termsOf(quote, slot.start));
+    $("sum-zone").hidden = !Hour.elsewhere(slot.start);
   }
 
   $("who").addEventListener("change", function (event) { change({ who: event.target.value || null }); });
@@ -750,51 +719,37 @@
 
   /* ---------- the fields ---------- */
 
-  function fieldError(input, text) {
-    const id = input.id + "-wrong";
-    let box = $(id);
-    if (!text) { if (box) box.remove(); input.removeAttribute("aria-invalid"); input.removeAttribute("aria-describedby"); return; }
-    if (!box) { box = make("span", "wrong"); box.id = id; box.setAttribute("role", "alert"); input.after(box); }
-    wrong(box, text);
-    input.setAttribute("aria-invalid", "true");
-    input.setAttribute("aria-describedby", id);
-  }
-
-  function checkField(input) {
-    const text = input.value.trim();
-    let problem = "";
-    if (input.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(text)) problem = "That email looks unfinished.";
-    if (input.name === "name" && !text) problem = "Whose chair is it? A first name is enough.";
-    fieldError(input, problem);
-    return !problem;
-  }
-
-  /* Checked on the way out of a field that has something in it, and all of them at the button. */
-  function watchFields(form) {
-    form.addEventListener("focusout", function (event) { if (event.target.required && event.target.value.trim()) checkField(event.target); });
-    form.addEventListener("input", function (event) { if (event.target.getAttribute("aria-invalid")) checkField(event.target); });
-  }
-
-  function checkForm(form) {
-    const bad = Array.from(form.querySelectorAll("input[required]")).filter(function (one) { return one.form === form && !checkField(one); });
-    if (bad.length) bad[0].focus();
-    return !bad.length;
-  }
-
-  watchFields($("booking"));
-  $("booking").addEventListener("submit", function (event) {
-    if (event.target !== $("booking")) return;          // the waiting list has its own form, and may stand in here
+  watchFields($("choose"));
+  $("choose").addEventListener("submit", function (event) {
+    if (event.target !== $("choose")) return;           // the waiting list has its own form, and may stand in here
     event.preventDefault();
-    if ($("commit").getAttribute("aria-disabled") === "true" || !checkForm($("booking"))) return;
-    const view = see(choice);
-    if (!view.slot) return;
-    startBooking({
-      lines: [{ id: choice.id, options: choice.extras.slice() }],
-      slot: { start: view.slot.start, resourceId: view.slot.resourceId },
-      client: { name: $("you-name").value.trim(), email: $("you-email").value.trim(), phone: $("you-phone").value.trim() || null },
-      note: $("you-note").value.trim() || null
-    });
+    if (!Hour.isBusy($("commit")) && checkForm($("choose"))) startBooking(false);
   });
+
+  /* ---------- someone this phone knows ---------- */
+
+  let me = null;               // signed in: { client, cards, past, ... }
+
+  /* Signed in, the core knows who it is: one line in place of three fields, and a card that is already on file. */
+  function renderKnown() {
+    const client = me && me.client, cards = (me && me.cards) || [];
+    $("known").hidden = !client;
+    if (client) put($("known-words"), "Booking as " + client.name + ", " + client.email + ".");
+    document.querySelectorAll(".is-new").forEach(function (one) { one.hidden = !!client; });
+    $("cards").hidden = !cards.length;
+    fill($("cards-list"), cards.length ? cards.concat(null) : [], function () { return tickBox("radio", "card"); }, function (label, card, i) {
+      const input = label.firstElementChild;
+      input.value = card ? card.id : "";
+      if (!$("cards-list").querySelector("input:checked")) input.checked = i === 0;
+      put(label.children[2], card ? capital(card.brand || "card") + " ending " + card.last4 : "Another card");
+    });
+  }
+
+  $("not-me").addEventListener("click", async function () { await core.account.out(); $("you-name").focus(); });
+
+  function fillFrom(person) {
+    ["name", "email", "phone"].forEach(function (name) { const input = $("you-" + name); input.value = input.value || (person || {})[name] || ""; });
+  }
 
   /* ---------- tell me if it opens up ---------- */
 
@@ -831,6 +786,8 @@
       const done = make("p", "wait-done", "You're on the list. We'll email you if " + word + " opens up.");
       done.tabIndex = -1;
       form.replaceChildren(done);
+      const mail = answer.token && Hour.mailed(core.shop.links.manage + "#w=" + answer.token, "In the real one your place on the list comes by email too.");
+      if (mail) form.append(mail);
       done.focus();
     };
     $("wait-name").focus();
@@ -871,12 +828,13 @@
     $("holidays").hidden = !short.length;
   }
 
-  function monthDay(date) { return core.time.label(noonOf(date), "date").replace(/, \d{4}$/, ""); }
+  function monthDay(date) { return Hour.monthDay(noonOf(date)); }
 
   document.querySelectorAll("[data-book]").forEach(function (button) {
     button.addEventListener("click", function () {
       choice.date = choice.start = choice.who = null;
       choice.extras = [];
+      if (stage === "done") { closeBooking(true); history.replaceState(null, ""); }
       if (choice.booking) { choose(button.dataset.book, false); $("answer").scrollIntoView(); $("booking-title").focus({ preventScroll: true }); return; }
       choose(button.dataset.book, false);
       openBooking(false);
@@ -903,10 +861,12 @@
     const signedIn = core.account.signedIn();
     $("visits").hidden = !signedIn;
     line.hidden = true;
-    if (!signedIn) return;
-    const me = await core.account.me(), last = me.ok && (me.past || [])[0];
-    if (!me.ok) return;
-    if (me.client) { $("you-name").value = $("you-name").value || me.client.name || ""; $("you-email").value = $("you-email").value || me.client.email || ""; }
+    if (!signedIn) { me = null; return renderKnown(); }
+    const answer = await core.account.me();
+    me = answer.ok ? answer : null;
+    renderKnown();
+    if (!me) return;
+    const last = (me.past || []).find(function (one) { return one.status === "done" || one.status === "confirmed"; }) || (me.upcoming || [])[0];
     const again = last ? await core.account.again(last.id) : null;
     if (!again || !again.ok || !again.lines.length || !facial(again.lines[0].id)) return;
     const same = { id: again.lines[0].id, who: again.resourceId || null, date: null, start: null, extras: again.lines[0].options || [], minutes: facial(again.lines[0].id).minutes };
@@ -925,11 +885,11 @@
 
   /* Ask again what is free. If the time on the clock went in the meantime, say so. */
   async function refresh() {
-    if (held) return;
-    const before = see(choice).slot, mine = turn;
+    if (held || mine) return;
+    const before = see(choice).slot, asked = turn;
     known.forEach(function (one) { one.at = 0; });
     await Promise.all([fetchFor(Object.assign({}, choice)), choice.booking ? askWeeks(choice) : null]);
-    if (mine !== turn || held) return;
+    if (asked !== turn || held || mine) return;
     const now = see(choice);
     if (before && now.day && !now.day.slots.some(function (slot) { return slot.start === before.start; })) {
       gone = before.start;
@@ -949,43 +909,157 @@
   window.addEventListener("online", online);
   window.addEventListener("offline", online);
 
-  /* ---------- where the booking is made ---------- */
+  /* ---------- booking it ---------- */
 
-  /* The button that commits. "busy": the ring goes round. "done": it closes. "idle": as it was. */
-  function showCommit(state) {
-    const button = $("commit"), old = button.querySelector(".ring");
-    button.classList.toggle("is-busy", state === "busy");
-    button.classList.toggle("is-done", state === "done");
-    if (state === "idle") { if (old) old.remove(); return render(); }
-    button.setAttribute("aria-disabled", "true");
-    put($("commit-words"), state === "busy" ? "Confirming" : "Booked");
-    put($("commit-now"), "");
-    if (old) return;
-    const NS = "http://www.w3.org/2000/svg", ring = document.createElementNS(NS, "svg");
-    ring.setAttribute("viewBox", "0 0 24 24");
-    ring.setAttribute("class", "ring");
-    ring.setAttribute("aria-hidden", "true");
-    [0, 1].forEach(function () {
-      const circle = document.createElementNS(NS, "circle");
-      ["cx", "cy"].forEach(function (name) { circle.setAttribute(name, 12); });
-      circle.setAttribute("r", 10);
-      circle.setAttribute("pathLength", 100);
-      ring.append(circle);
-    });
-    button.append(ring);
+  function orderNow(slot) {
+    const card = $("cards-list").querySelector("input:checked"), typed = function (name) { return $("you-" + name).value.trim(); };
+    const order = { lines: [{ id: choice.id, options: choice.extras.slice() }], slot: { start: slot.start, resourceId: slot.resourceId }, agreed: true };
+    if (typed("note")) order.note = typed("note");
+    if (me) { if (card && card.value) order.cardId = card.value; return order; }
+    order.client = { name: typed("name"), email: typed("email") };
+    if (typed("phone")) order.client.phone = typed("phone");
+    if ($("you-later").checked) order.marketingOk = true;
+    return order;
   }
 
-  function showBookingError(text) { wrong($("wrong"), text); $("commit").focus(); }
-
-  /* Everything is chosen and checked. `order` is what core.book.start takes, but for `agreed` and `idem`: the terms are on
-     the page above the button. The payment step goes in #pay. */
-  function startBooking(order) {
+  /* Everything is chosen, and the terms stand above the button that was pressed. */
+  async function startBooking(isSecond) {
+    const slot = see(choice).slot, commit = $("commit");
+    if (!slot) return;
+    const order = orderNow(slot), print = JSON.stringify(order);
+    if (!attempt || attempt.print !== print) attempt = { idem: core.idem(), print: print };
     $("wrong").hidden = true;
-    document.dispatchEvent(new CustomEvent("the-hour:book", { detail: order }));
-    showBookingError("Online booking isn't switched on yet. Call " + core.shop.phoneLabel + " and we'll hold the chair.");
+    showButton(commit, "busy", order.cardId ? "Confirming" : "Keeping " + clockTime(slot.start) + " for you");
+    if (freeing) await freeing;
+    const answer = await core.book.start(Object.assign({ idem: attempt.idem }, order)).catch(function () { return { ok: false, error: { code: "server" } }; });
+    // The same press was heard twice with something changed in between. A fresh start settles it, once.
+    if (!answer.ok && answer.error.code === "conflict" && !isSecond) { attempt = null; showButton(commit, "idle"); return startBooking(true); }
+    if (!answer.ok) { showButton(commit, "idle"); render(); return refused(answer.error, slot); }
+    if (!me) core.remember("me", $("you-keep").checked ? order.client : null, { personal: true });
+    mine = { slot: order.slot, line: order.lines[0], token: answer.token, quote: answer.quote, payment: answer.payment, until: core.time.now() + core.shop.booking.holdMinutes * 60000 };
+    if (!answer.payment) { showButton(commit, "done"); await booked(answer); return showButton(commit, "idle"); }
+    showButton(commit, "idle");
+    history.pushState({ booking: true, pay: true }, "");
+    return toPay();
   }
 
-  window.TheHour = { choice: choice, see: function () { return see(choice); }, change: change, refresh: refresh, showCommit: showCommit, showBookingError: showBookingError, closeBooking: closeBooking };
+  function toPay() {
+    stage = "pay";
+    keepHere();
+    return showPanel(null, function () {
+      paying = Hour.pay($("pay"), mine, { done: booked, lost: lost, back: function () { history.back(); } });
+    });
+  }
+
+  /* It is theirs. `answer` holds the booking; a retry that found it done already has no token to give. */
+  async function booked(answer) {
+    const forms = (facial(answer.booking.lines[0].id).forms || []).map(function (id) { return { id: id, done: false }; });
+    const known = forms.length && me && mine.token ? await core.manage.get(mine.token) : null;
+    const made = { booking: answer.booking, token: mine.token, processing: answer.status === "processing", forms: known && known.ok ? known.forms : forms };
+    if (paying) { paying.close(); paying = null; }
+    attempt = null;
+    stage = "done";
+    keepHere();
+    history.replaceState({ booking: true, done: true }, "");
+    return showPanel($("booking"), function () { return Hour.done($("done"), made); });
+  }
+
+  /* The payment can not be finished any more: ten minutes went by, or the card was refused too often. */
+  function lost(error) {
+    const slot = mine.slot;
+    history.replaceState({ booking: true }, "");
+    backToChoosing();
+    return tellGone(slot, error);
+  }
+
+  const GONE = ["slot_taken", "too_soon", "too_far", "closed", "sold_out", "expired"];
+
+  function refused(error, slot) {
+    const box = $("wrong"), field = $("you-" + String(error.field || "").split(".").pop());
+    if (GONE.includes(error.code)) { attempt = null; return tellGone(slot, error); }
+    if (error.code === "bad_request" && field) { fieldError(field, error.message); return field.focus(); }
+    if (error.code === "sign_in") { paintReturning(); wrong(box, "You were signed out because it has been a while. Type your name and email, and press Book it again."); }
+    else if (error.code === "payment_failed" || error.code === "needs_action") {
+      attempt = null;
+      $("cards-list").lastElementChild.firstElementChild.checked = true;
+      wrong(box, (error.code === "needs_action" ? "Your bank wants to hear from you first." : "That card was turned down.") + " No money moved. Press Book it again to pay on the next screen.");
+    } else if (error.code === "server" || !error.message) wrong(box, "We couldn't reach the shop. What you typed is still here. Press Book it again, and it's still one booking.");
+    else wrong(box, error.message, error.code === "rate_limited" ? [Hour.link("tel:" + core.shop.phone, "Call " + core.shop.phoneLabel, "link")] : null);
+    $("commit").focus({ preventScroll: true });
+    box.scrollIntoView({ block: "nearest" });
+  }
+
+  /* The chair they wanted is not theirs. The clock goes to the next opening, and the others stand under the words. */
+  async function tellGone(slot, error) {
+    const time = clockTime(slot.start), ran = error.code === "expired";
+    if (freeing) await freeing;
+    known.forEach(function (one) { one.at = 0; });
+    Object.assign(choice, { start: slot.start, date: dateOf(slot.start) });
+    await fetchFor(Object.assign({}, choice));
+    const next = see(choice).slot, went = ran ? "We had to let " + time + " go." : error.code === "slot_taken" ? time + " just went." : error.message;
+    if (next && next.start === slot.start && next.resourceId === slot.resourceId) {
+      render();
+      wrong($("wrong"), ran ? "The ten minutes ran out, so we let " + time + " go. It's still free: book it again to keep it." : error.message);
+    } else if (next) {
+      Object.assign(choice, { start: next.start });
+      const others = (see(choice).day.slots || []).filter(function (one) { return one.start > next.start; }).filter(function (one, i) { return i % 2 === 1; }).slice(0, 3);
+      wrong($("wrong"), went + (next.start === slot.start ? " " + person(next.resourceId).name + " has the same time." : " The " + (next.start > slot.start ? "next" : "nearest") + " one is " + clockTime(next.start) + "."),
+        others.map(function (one) { return linkButton(clockTime(one.start), function () { $("wrong").hidden = true; pickTime(one.start); }); }));
+      render();
+    } else {
+      Object.assign(choice, { start: null, when: true });
+      render();
+      wrong($("wrong"), went + " That was the last one that day. Pick another day above.");
+    }
+    if (choice.who && next && next.start !== slot.start) put($("who-word"), "");
+    $("commit").focus({ preventScroll: true });
+    $("wrong").scrollIntoView({ block: "nearest" });
+  }
+
+  /* ---------- a reload, and the way back from the bank ---------- */
+
+  const HERE = "the-hour:chair";
+
+  /* For this tab only, and never who it is for: the token, what is to be paid, and which chair. */
+  function keepHere() {
+    try {
+      if (mine && mine.token && stage !== "choose") sessionStorage.setItem(HERE, JSON.stringify(Object.assign({ stage: stage }, mine)));
+      else sessionStorage.removeItem(HERE);
+    } catch (err) { /* a private window may refuse. Then a reload starts over */ }
+  }
+
+  function keptHere() {
+    try { return JSON.parse(sessionStorage.getItem(HERE)); } catch (err) { return null; }
+  }
+
+  /* True when the page went back to a chair that was being paid for, or is booked. */
+  async function takeUp() {
+    const bank = await core.pay.resume(), old = keptHere(), was = history.state;
+    const token = (bank && bank.kept && bank.kept.token) || (old && old.token);
+    if (!bank && !(was && (was.pay || was.done))) return false;
+    const now = token ? await core.manage.get(token) : null;
+    const booking = (bank && bank.booking) || (now && now.ok && now.booking);
+    if (!booking || !["pending", "confirmed"].includes(booking.status) || !facial(booking.lines[0].id)) return false;
+    const line = booking.lines[0], slot = { start: booking.start, resourceId: booking.resourceId };
+    const payment = (bank && bank.payment) || (old && old.payment);
+    Object.assign(choice, { id: line.id, minutes: facial(line.id).minutes, extras: (line.options || []).map(function (one) { return one.id; }), start: slot.start, date: dateOf(slot.start), booking: true });
+    mine = { slot: slot, line: { id: line.id, options: choice.extras.slice() }, token: token, quote: booking.quote, payment: payment, until: old ? old.until : core.time.now() + 60000 };
+    if (booking.status === "confirmed" || (bank && bank.ok)) { await booked({ booking: booking, status: bank ? bank.status : null }); return true; }
+    if (!payment) { mine = null; choice.booking = false; return false; }
+    if (!was || !was.pay) history.pushState({ booking: true, pay: true }, "");
+    await toPay();
+    if (bank && bank.error) { const box = $("pay").querySelector(".wrong"); if (box) wrong(box, bank.error.message); }
+    return true;
+  }
+
+  /* From the page behind the emailed links: the same again, or a time that opened up. */
+  function startAgain() {
+    const again = core.recall("again");
+    if (!again || !again.id || !facial(again.id)) return;
+    core.remember("again", null);
+    change({ id: again.id, minutes: facial(again.id).minutes, extras: again.extras || [], who: again.who && person(again.who) ? again.who : null, start: again.start || null, date: again.start ? dateOf(again.start) : null });
+    openBooking(false);
+  }
 
   /* ---------- start ---------- */
 
@@ -994,14 +1068,22 @@
   paintToday();
   $("offline").hidden = !isOffline();
   render(0);
-  if (history.state && history.state.booking) history.replaceState(null, "");
-  core.ready().then(function () {
+  const remembered = core.recall("me");
+  if (remembered) { fillFrom(remembered); $("you-keep").checked = true; }
+  core.ready().then(async function () {
     paintFacts();
-    change({});
+    const back = await takeUp();
+    if (!back) {
+      stage = "choose";
+      keepHere();
+      if (history.state && history.state.booking) history.replaceState(null, "");
+      change({});
+      startAgain();
+    }
     paintReturning();
     everyMinute();
     if (rehearse === "gone") setTimeout(function () { taken = (see(choice).slot || {}).start; refresh(); }, 2500);
-  });
+  }).catch(function (err) { wrong($("notice"), err.message); });
   core.on("catalog", function () { paintFacts(); render(); });
   core.on("booking", refresh);
   core.on("account", paintReturning);

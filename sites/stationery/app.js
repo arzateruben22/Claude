@@ -70,7 +70,34 @@
     if (box.top < 0 || box.top > root.innerHeight * .5) root.scrollTo(0, box.top + root.scrollY - 8);
   }
 
-  Object.assign(Marchbank, { make: make, field: field, wrong: wrong, goodEmail: goodEmail, dollars: dollars, service: service, room: room,
+  /* The strip over the page, for a sentence that belongs to no field. */
+  function say(text) { $("offline").textContent = text || ""; $("offline").hidden = !text; }
+
+  /* ---------- the steps in the browser's history ----------
+     A step that opens is a place in the history, so the phone's Back button closes it and leaves the page alone.
+     The state holds { pocket, visit } for the open steps and { sent, booked } for what is done, so that coming back from
+     the print page shows the confirmation again. Marchbank.trail.on(fn) hears about every move. */
+  const trail = (function () {
+    const hears = [];
+    let now = Object.assign({}, root.history.state, { pocket: null, visit: null });
+    root.history.replaceState(now, "");
+    root.addEventListener("popstate", function () {
+      // A link to another part of the page is a new place too. The steps that are open stay open.
+      if (!root.history.state) return root.history.replaceState(now, "");
+      now = root.history.state;
+      hears.forEach(function (fn) { fn(now); });
+    });
+    return {
+      get now() { return now; },
+      on: function (fn) { hears.push(fn); },
+      open: function (more) { now = Object.assign({}, now, more); root.history.pushState(now, ""); },
+      set: function (more) { now = Object.assign({}, now, more); root.history.replaceState(now, ""); },
+      /* The page's own way back does what the phone's does. isOpen() says whether the step is still there after it. */
+      back: function (isOpen, close) { root.history.back(); setTimeout(function () { if (isOpen()) close(); }, 250); }
+    };
+  })();
+
+  Object.assign(Marchbank, { say: say, trail: trail, make: make, field: field, wrong: wrong, goodEmail: goodEmail, dollars: dollars, service: service, room: room,
     longDay: longDay, clock: clock, sayError: sayError, bringUp: bringUp });
 
   /* ---------- what is being given ---------- */
@@ -80,7 +107,7 @@
 
   function blank() {
     return { to: "", words: "", from: "", sign: null, cents: amounts[1], own: null /* the text in "Other", when that is open */, serviceId: null,
-      paper: papers[0], how: "now", toEmail: "", day: "", email: "", touched: false };
+      paper: papers[0], how: "now", toEmail: "", day: "", email: (core.recall("me") || {}).email || "", touched: false };
   }
   let gift = blank();
 
@@ -262,8 +289,11 @@
     });
   });
 
-  $("over").addEventListener("click", startOver);
-  function startOver() {
+  $("over").addEventListener("click", function () { startOver(); });
+  /* byBack: the phone's Back button brought them here, so the page does not take the reader anywhere. */
+  function startOver(byBack) {
+    if (step === "pay") core.pay.unmount();
+    if (byBack !== true) trail.set({ pocket: null, sent: null });
     gift = blank();
     core.remember("draft", null);
     closePad();
@@ -273,8 +303,8 @@
     document.querySelector(".write__line").textContent = firstWords[1];
     showStep("write");
     paint();
-    to.focus({ preventScroll: true });
-    bringUp($("write"));
+    if (byBack !== true) to.focus({ preventScroll: true });
+    if (byBack !== true) bringUp($("write"));
   }
 
   /* A treatment in place of an amount, from its row in the price list. */
@@ -344,7 +374,7 @@
 
   /* Moves to a step, keeps the card where it is, and puts the reader at the new heading. */
   function goTo(name, build, quiet) {
-    if (!quiet && name !== "write" && step === "write") root.history.pushState({ pocket: name }, "");
+    if (!quiet && name !== "write") trail.open({ pocket: name });
     return Kit.swap(function () {
       if (build) panel(name).replaceChildren.apply(panel(name), build());
       showStep(name);
@@ -353,13 +383,17 @@
       if (title) { title.focus({ preventScroll: true }); if (title.getBoundingClientRect().top > root.innerHeight * .75 || title.getBoundingClientRect().top < 0) bringUp($("card")); }
     });
   }
-  root.addEventListener("popstate", function () {
-    if (step === "where" || step === "pay") backToCard(true);
+  trail.on(function (now) {
+    if (step === "sent") { if (!now.sent) startOver(true); return; }
+    if (now.sent) return void Marchbank.giving.sent(now.sent.links, now.sent.card, true);
+    if (step === "write" || now.pocket === step || (step === "where" && now.pocket)) return;
+    if (step === "pay") core.pay.unmount();
+    if (now.pocket === "where" || now.pocket === "pay") return void goTo("where", buildWhere, true);
+    toCard();
   });
-  function backToCard(fromHistory) {
-    if (!fromHistory && root.history.state && root.history.state.pocket) return root.history.back();
-    goTo("write", null, true).then(function () { $("next").focus({ preventScroll: true }); });
-  }
+  function toCard() { return goTo("write", null, true).then(function () { $("next").focus({ preventScroll: true }); }); }
+  function backToCard() { trail.back(function () { return step === "where"; }, function () { trail.set({ pocket: null }); toCard(); }); }
+  function backToWhere() { trail.back(function () { return step === "pay"; }, function () { core.pay.unmount(); trail.set({ pocket: "where" }); goTo("where", buildWhere, true); }); }
 
   function cardProblem(input, text) {
     const id = input.id + "-problem";
@@ -426,7 +460,7 @@
     fit();
     return [make("h2", { class: "panel-title", id: "where-title", tabindex: "-1" }, "Where should it go?"), form,
       make("div", { class: "pocket__links" }, make("button", { class: "link", type: "button", onclick: function () { backToCard(); } }, "Back to the card"),
-        make("button", { class: "link", type: "button", onclick: startOver }, "Start over"))];
+        make("button", { class: "link", type: "button", onclick: function () { startOver(); } }, "Start over"))];
   }
 
   /* The gift as core.gift.start() takes it (without the idem key, which belongs to the attempt). */
@@ -452,62 +486,86 @@
     startOver: startOver,
     repaint: paint,
 
-    /* The payment step. -> the element to draw it in. `label` is what the paying button should say. */
+    /* The payment step. -> { el: where to draw it, label: the words for its button, shown: when it is on the page } */
     pay: function () {
       const place = make("div", { id: "pay-place" });
-      const label = "Gift card for " + them() + (gift.serviceId ? ", " + service(gift.serviceId).name : "") ;
-      goTo("pay", function () {
-        return [make("h2", { class: "panel-title", tabindex: "-1" }, "Pay for the card"),
-          make("p", { class: "sum" }, make("span", {}, label), make("b", {}, dollars(worthCents()))),
-          place,
-          make("p", { class: "pocket__note" }, "Gift cards can't be returned once they've been used. Before that, ask us."),
-          make("div", { class: "pocket__links" }, make("button", { class: "link", type: "button", onclick: function () { goTo("where", buildWhere, true); } }, "Go back"))];
+      const label = "Gift card for " + them() + (gift.serviceId ? ", " + service(gift.serviceId).name : "");
+      const shown = new Promise(function (done) {
+        goTo("pay", function () {
+          setTimeout(done);
+          return [make("h2", { class: "panel-title", tabindex: "-1" }, "Pay for the card"),
+            make("p", { class: "sum" }, make("span", {}, label), make("b", {}, dollars(worthCents()))),
+            place, make("div", { class: "pocket__links" }, make("button", { class: "link", type: "button", onclick: backToWhere }, "Go back"))];
+        });
       });
-      return { el: place, label: "Pay " + dollars(worthCents()) };
+      return { el: place, label: "Pay " + dollars(worthCents()), shown: shown };
     },
 
     /* A refusal. "declined" has its own words. Anything else brings its own sentence. */
     failed: function (error) {
+      const field = error && error.field === "to.email" ? $("their-email") : error && error.field === "from.email" ? $("your-email") : null;
+      if (field) { wrong(field, sayError(error)); return field.focus(); }
       const text = error && error.code === "payment_failed"
         ? "Your bank said no, so nothing was charged and nothing was sent. " + theirs() + " card is still here, just as you wrote it." : sayError(error);
       let line = panel(step).querySelector(".problem.is-shown");
       if (!line) {
         line = make("p", { class: "problem is-shown", role: "alert" });
-        const main = panel(step).querySelector(".main, #pay-place");
+        const main = panel(step).querySelector(".main") || $("pay-place");
         if (main) main.before(line); else panel(step).append(line);
       }
       line.textContent = text;
       line.scrollIntoView({ block: "nearest" });
     },
+    clear: function () { document.querySelectorAll("#pocket .problem.is-shown").forEach(function (line) { line.remove(); }); },
+    /* This payment is closed for good. Back to the step before it, where Continue starts a new one. */
+    over: function (error) {
+      const refused = error.code === "payment_failed";
+      trail.set({ pocket: "where" });
+      goTo("where", buildWhere, true).then(function () {
+        Marchbank.giving.failed({ message: (refused ? "Your bank said no too many times, so that payment is closed." : "That took too long, so the payment has closed.") + " Nothing was charged. Press Continue to start it again." });
+      });
+    },
+    /* The card as it was before the bank opened its own page. */
+    restore: function (card) {
+      gift = Object.assign(blank(), card);
+      paint();
+    },
 
-    /* It is paid. links: { see, print } are addresses of this site's own gift.html, when there are any. */
-    sent: function (links) {
-      const done = Object.assign({}, gift), see = (links || {}).see, print = (links || {}).print;
-      const demo = core.mode === "demo", who = done.to.trim();
+    /* It is paid. links.own: the buyer's own page of the card (gift.html). links.waiting: the bank is still busy with it.
+       card: what was given. quiet: it was sent before, and the reader has come back to this page. */
+    sent: function (links, card, quiet) {
+      const to_ = links || {}, done = Object.assign({}, card || gift), who = done.to.trim(), demo = core.mode === "demo", print = done.how === "print";
       const day = done.how === "later" ? longDay(done.day) : "";
-      const title = done.how === "print" ? "Here's your card." : demo ? who + "'s card is ready." : done.how === "later" ? who + "'s card is waiting." : "Sent to " + who + ".";
-      const line = done.how === "print" ? "Print it, fold it twice." : demo ? "No email was sent. This is a demo."
-        : done.how === "later" ? "It goes to " + who + " on " + day + ", at 8 in the morning." : "We emailed it to " + who + ". Your receipt is on its way to you.";
+      const title = to_.waiting ? "Almost there." : print ? "Here's your card." : demo ? who + "'s card is ready." : day ? who + "'s card is waiting." : "Sent to " + who + ".";
+      const line = to_.waiting ? "Your bank is still working on it. We'll email you when it's done, and " + who + "'s card goes out then." : print ? "Print it, fold it twice." : demo ? "No email was sent. This is a demo."
+        : day ? "It goes to " + who + " on " + day + ", at 8 in the morning." : "We emailed it to " + who + ". Your receipt is on its way to you.";
       const place = make("div", { class: "sent__fold", "aria-hidden": "true" });
+      const link = function (href, words, main) { return make("a", { class: main ? "main" : "link", href: href }, words); };
       let fold = null;
       core.remember("draft", null);
-      if (root.history.state && root.history.state.pocket) root.history.replaceState(null, "");
-      return Kit.swap(function () {
+      trail.set({ pocket: null, sent: { links: { own: to_.own || null, waiting: !!to_.waiting }, card: done } });
+      const draw = function () {
+        document.querySelectorAll(".sent__fold").forEach(function (one) { one.remove(); });
         $("write-title").textContent = title;
         document.querySelector(".write__line").textContent = line;
         $("envelope").after(place);
-        fold = Marchbank.fold(place, { paper: done.paper, name: who, message: done.words, from: done.from, sign: done.sign, open: true, fixed: true });
+        fold = Marchbank.fold(place, { paper: done.paper, name: who, message: done.words, from: done.from, sign: done.sign, open: !quiet, fixed: true });
         panel("sent").replaceChildren(
           make("div", { class: "sent__links" },
-            print ? make("a", { class: "main", href: print }, "Print the card") : "",
-            see && done.how !== "print" ? make("a", { class: "link", href: see }, "See what " + who + " would get") : "",
-            make("button", { class: "link", type: "button", onclick: startOver }, "Write another")),
-          make("p", { class: "pocket__note" }, (demo && done.how === "later" ? "On the live site it goes on " + day + ", at 8 in the morning. " : "") + (done.how === "print" ? "" : who + " can't find it? Call us and we'll send it again.")));
+            print && to_.own ? link(to_.own, "Print the card", true) : "",
+            !print && demo && !to_.waiting ? make("a", { class: "link", href: "gift.html#look", onclick: function () { root.sessionStorage.setItem(core.shop.id + ":look", JSON.stringify(Object.assign({}, done, { worth: done.worth || worthOf(done) }))); } }, "See what " + who + " would get") : "",
+            make("button", { class: "link", type: "button", onclick: function () { startOver(); } }, "Write another")),
+          make("p", { class: "pocket__note" }, (demo && day ? "On the live site it goes on " + day + ", at 8 in the morning. " : "") + (print ? "" : who + " can't find it? Call us and we'll send it again.")),
+          !demo || !to_.own ? "" : make("p", { class: "pocket__note" }, "In the real one your receipt comes by email, with a link to your own copy. ", link(to_.own, "Open it here")),
+          demo ? make("p", { class: "pocket__note" }, core.previewLine()) : "");
         showStep("sent");
-        root.scrollTo(0, 0);
-      }).then(function () { $("write-title").focus({ preventScroll: true }); fold.close(); return fold; });
+      };
+      if (quiet) return void draw();
+      return Kit.swap(function () { draw(); root.scrollTo(0, 0); })
+        .then(function () { $("write-title").focus({ preventScroll: true }); fold.close(); return fold; });
     }
   };
+  function worthOf(card) { return card.serviceId && service(card.serviceId) ? service(card.serviceId).name : dollars(card.own ? Math.round(Number(card.own.replace(/[^\d.]/g, "")) * 100) : card.cents); }
 
   /* ---------- facts, from the shop ---------- */
 
@@ -551,13 +609,25 @@
   }
   function hourText(date, minutes) { return clock(core.time.toMs(date, minutes)).replace(":00", ""); }
 
+  /* Somebody who is signed in: the treatment they had last, one tap from the top of the list. */
+  async function paintAgain() {
+    if (!core.account.signedIn()) return;
+    const me = await core.account.me();
+    if (!me.ok) return;
+    Marchbank.me = me.client;
+    const last = me.past.concat(me.upcoming).find(function (visit) { const one = visit.status !== "cancelled" && visit.lines[0] && service(visit.lines[0].id); return one && !one.hidden; });
+    if (!last) return;
+    const one = service(last.lines[0].id), options = (last.lines[0].options || []).map(function (option) { return option.id || option; });
+    $("again").replaceChildren(make("button", { class: "link", type: "button", onclick: function () { Marchbank.visiting.choose(one.id, null, false, { options: options }); } }, "Same again: " + one.name));
+    $("again").hidden = false;
+  }
+
   /* ---------- offline ---------- */
 
   Marchbank.offline = paintOffline;
   function paintOffline(as) {
     const off = as === true || root.navigator.onLine === false;
-    $("offline").hidden = !off;
-    $("offline").textContent = off ? "You're offline. What you've written is safe on this phone. Sending it needs a connection." : "";
+    say(off ? "You're offline. What you've written is safe on this phone. Sending it needs a connection." : "");
   }
   root.addEventListener("offline", paintOffline);
   root.addEventListener("online", paintOffline);
@@ -567,6 +637,8 @@
   takeUpDraft();
   paint();
   paintShop();
+  if (trail.now.sent) Marchbank.giving.sent(trail.now.sent.links, trail.now.sent.card, true);
+  paintAgain();
   paintOffline();
   core.on("catalog", paintShop);
   setInterval(function () { if (!document.hidden) paintHours(); }, 60000);

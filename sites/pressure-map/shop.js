@@ -136,7 +136,8 @@
     address: { line1: "3327 Orrin Street", city: "Culver City", region: "CA", postal: "90232" },
     mapsUrl: "https://www.google.com/maps/search/?api=1&query=3327%20Orrin%20Street%2C%20Culver%20City%2C%20CA%2090232",
     texts: false,
-    links: { manage: "account.html", account: "account.html", pay: "account.html" },
+    // ?visits makes "My visits" an address of its own. Without it, someone who has one booking open could not get there from it.
+    links: { manage: "account.html", account: "account.html?visits", pay: "account.html" },
 
     hours: { 0: WEEKEND, 1: WEEKDAY, 2: WEEKDAY, 3: WEEKDAY, 4: WEEKDAY, 5: WEEKDAY, 6: WEEKEND },
     closed: ["2026-12-25"],

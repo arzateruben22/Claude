@@ -1,43 +1,23 @@
-/* For the demo only. The counter is worth seeing while it is open, and on a bad day.
+/* For the demo only: a bad day at the counter, to look at. The hour is the core's own: ?demoTime=12:04 in the address,
+   ?demoTime=2026-12-22T12:04 for one day, ?demoTime=now to go back. Every page of the demo then tells the same time.
 
-     ?at=12:04               the shop's clock, on its next open day. ?at=2026-12-22T12:04 for one day. ?at=now goes back
      ?show=paused            online orders are paused        ?show=full      every pickup time left today is taken
      ?show=rolls             the rolls are gone             ?show=sold      one sandwich and the cannoli are gone
      ?show=down              the counter does not answer    ?show=quiet     nobody is in the line
      ?show=hundred           the line is past a hundred     ?show=moves     the line moves on every six seconds
 
-   The hour is kept for this tab, so the order and owner pages opened from here tell the same time.
    A shop with demo: false is left alone, and a live site does not load this file. */
 (function () {
   "use strict";
   if (!window.Core || !window.SHOP || !window.SHOP.demo) return;
 
-  const KEY = "now-serving:at", MINUTE = 60000;
-  const asked = new URLSearchParams(location.search);
-  const show = asked.get("show");
+  const MINUTE = 60000;
+  const show = new URLSearchParams(location.search).get("show");
   const init = window.Core.init;
-  let at = asked.get("at");
-  try {
-    if (at === "now") sessionStorage.removeItem(KEY);
-    else if (at) sessionStorage.setItem(KEY, JSON.stringify([at, Date.now()]));
-  } catch (e) { /* no storage: the hour holds for this page only */ }
-
-  /* How far the demo's clock is from the real one. It keeps ticking from where it was set. */
-  function shift(shop) {
-    let since = Date.now();
-    try { const kept = JSON.parse(sessionStorage.getItem(KEY)); if (kept) { at = kept[0]; since = kept[1]; } } catch (e) { /* as above */ }
-    const E = window.CoreEngine, m = /^(?:(\d{4}-\d\d-\d\d)T)?(\d\d):(\d\d)$/.exec(at || "");
-    if (!m) return 0;
-    const config = E.normalize(shop);
-    let day = m[1] || E.time.today(config.tz, since);
-    for (let i = 0; !m[1] && i < 14 && !E.hoursOn(config, day).length; i += 1) day = E.time.addDays(day, 1);
-    return E.time.toMs(day, m[2] * 60 + +m[3], config.tz) - since;
-  }
 
   window.Core.init = function (shop, options) {
-    const by = shift(shop);
-    const core = init(shop, by ? Object.assign({ now: function () { return Date.now() + by; } }, options) : options);
-    window.DEMO = { at: by ? at : null, show: show };
+    const core = options ? init(shop, options) : init(shop);
+    window.DEMO = { isSet: Math.abs(core.time.now() - Date.now()) > MINUTE, show: show };
     return show ? dressed(core) : core;
   };
 

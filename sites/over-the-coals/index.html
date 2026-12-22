@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Pinquito Barbecue Co., Fullerton: barbecue for 20 to 300</title>
+<meta name="description" content="Santa Maria style barbecue for 20 to 300 people. See how much food it is and what it costs, then hold your date. A demo site for a made-up business.">
+<meta name="theme-color" content="#EFA92F">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="preload" href="fonts/dela-gothic-one.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/zilla-slab-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>
+// The controls show only where they can work. If the page's script never arrives, the plain page comes back.
+document.documentElement.classList.add("js");
+addEventListener("load", function () { if (!window.startBooking) document.documentElement.classList.remove("js"); });
+</script>
+<script defer src="shop.js"></script>
+<script defer src="../core/engine.js"></script>
+<script defer src="../core/core.js"></script>
+<script defer src="../core/kit/gl.js"></script>
+<script defer src="../core/kit/move.js"></script>
+<script defer src="pit.js"></script>
+<script defer src="food.js"></script>
+<script defer src="app.js"></script>
+<script defer src="checkout.js"></script>
+</head>
+<body>
+<a class="skip" href="#prices">Skip to all the prices</a>
+
+<main>
+<section class="pit" id="pit" aria-label="How much food, and what it costs">
+<div class="food">
+<p class="demo">Demo site: sample prices, hours and address</p>
+<h1>Pinquito Barbecue Co.</h1>
+<p class="offline" id="offline" role="status" hidden>You're offline. The price is right, but we can't check dates.</p>
+<div class="count" id="count"><span class="number">40</span></div>
+<div class="side">
+<div class="people">
+<p class="word">people</p>
+<button type="button" class="link by-hand" id="type">Type a number</button>
+<p class="limit" id="limit" hidden></p>
+<div class="step"><button type="button" class="square" id="less" aria-label="5 fewer people"><i class="minus"></i></button><button type="button" class="square" id="more" aria-label="5 more people"><i class="plus"></i></button></div>
+</div>
+<ul class="get" id="get">
+<li>18 lb of tri-tip</li>
+<li>40 pieces of chicken</li>
+<li>Beans, salad, garlic bread, salsa</li>
+</ul>
+</div>
+<div class="roasts" id="roasts" aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 100L2 88L6 75L12 61L20 48L30 37L40 30L50 24L60 18L70 13L80 16L88 28L94 46L98 67L100 100Z"/></svg><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 100L2 68L6 46L12 29L20 18L30 15L40 15L50 12L60 15L70 24L80 39L88 55L94 71L98 86L100 100Z"/></svg><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 100L2 74L6 57L12 43L20 32L30 23L40 17L50 17L60 23L70 33L80 46L88 59L94 73L98 86L100 100Z"/></svg><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 100L2 87L6 73L12 58L20 44L30 33L40 26L50 21L60 15L70 12L80 17L88 30L94 48L98 69L100 100Z"/></svg><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 100L2 69L6 48L12 31L20 19L30 14L40 12L50 9L60 10L70 19L80 35L88 52L94 68L98 84L100 100Z"/></svg><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 100L2 69L6 50L12 35L20 25L30 18L40 15L50 19L60 27L70 38L80 50L88 62L94 75L98 88L100 100Z"/></svg><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 100L2 86L6 71L12 55L20 40L30 29L40 23L50 18L60 13L70 11L80 18L88 32L94 49L98 70L100 100Z"/></svg><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 100L2 63L6 38L12 20L20 11L30 11L40 11L50 11L60 15L70 25L80 40L88 56L94 72L98 86L100 100Z"/></svg></div>
+</div>
+<div class="grate"></div>
+<div class="fire">
+<canvas id="coals" aria-hidden="true"></canvas>
+<div class="pay">
+<p class="price" id="price">$960</p>
+<p class="said" id="said"><span>$24 a head, picked up hot in Fullerton</span></p>
+<p class="more" id="how" hidden></p>
+<div class="trouble" id="pit-trouble" role="alert" hidden></div>
+</div>
+<div class="next">
+<a class="button by-hand" id="check" href="#date">Check your date</a>
+<p class="plain-only"><a class="button" href="tel:+17145550127">Call (714) 555-0127 to check a date</a></p>
+<div class="rows">
+<div id="last" hidden></div>
+<div id="nudge" hidden></div>
+<ul id="ways">
+<li><span>We bring it</span> <span>$28 a head</span></li>
+<li><span>We cook there</span> <span>$38 a head</span></li>
+</ul>
+</div>
+<p class="links"><a href="#prices">All the prices</a> <a href="#find">Find us</a></p>
+</div>
+<div class="done" id="done" hidden></div>
+</div>
+<p class="said-aloud" id="aloud" aria-live="polite"></p>
+</section>
+
+<div id="booking" hidden>
+<section class="white" id="date" aria-labelledby="date-title" tabindex="-1">
+<div class="in date">
+<div class="date-left">
+<h2 id="date-title">Pick your date</h2>
+<p class="lede" id="two-jobs"></p>
+<div class="month-head"><h3 id="month-name"></h3><div class="step"><button type="button" class="square small" id="month-back" aria-label="Month before"><i class="back"></i></button><button type="button" class="square small" id="month-on" aria-label="Month after"><i class="on"></i></button></div></div>
+<div class="month" id="month" role="grid" aria-labelledby="month-name"></div>
+<div class="trouble" id="date-trouble" role="alert" hidden></div>
+<div id="wait" hidden></div>
+</div>
+<div class="date-right soon rows" id="soon" hidden>
+<h3 id="soon-title"></h3>
+<ul id="soon-list"></ul>
+</div>
+<div class="date-right" id="times" hidden>
+<h3 id="day-name" tabindex="-1"></h3>
+<p class="lede" id="time-ask"></p>
+<div class="times" id="time-list"></div>
+<a class="button red" id="hold" href="#event" hidden></a>
+</div>
+</div>
+</section>
+
+<div class="white in after" id="after" hidden>
+<section class="extras" id="extras" aria-labelledby="extras-title">
+<h2 id="extras-title">Add to it</h2>
+<ul class="rows" id="extra-list"></ul>
+</section>
+
+<section class="event" id="event" aria-labelledby="event-title" tabindex="-1">
+<h2 id="event-title">Your event</h2>
+<p class="lede" id="event-what"></p>
+<form id="form" novalidate>
+<div class="field"><label for="f-name">Your name</label><input id="f-name" name="name" autocomplete="name" enterkeyhint="next" required></div>
+<div class="field"><label for="f-email">Email</label><input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" enterkeyhint="next" required></div>
+<div class="field"><label for="f-phone">Phone, for the day of</label><input id="f-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" enterkeyhint="next" required></div>
+<fieldset class="where" id="where" hidden>
+<legend>Where is it?</legend>
+<div class="field"><label for="f-line1">Street address</label><input id="f-line1" name="line1" autocomplete="address-line1" enterkeyhint="next"></div>
+<div class="pair">
+<div class="field"><label for="f-city">City</label><input id="f-city" name="city" autocomplete="address-level2" enterkeyhint="next"></div>
+<div class="field"><label for="f-postal">ZIP</label><input id="f-postal" name="postal" autocomplete="postal-code" inputmode="numeric" maxlength="10" enterkeyhint="next"></div>
+</div>
+</fieldset>
+<div class="field short"><label for="f-no-meat" id="no-meat-label">How many don't eat meat?</label><input id="f-no-meat" name="no-meat" inputmode="numeric" maxlength="3" placeholder="0" enterkeyhint="next" aria-describedby="no-meat-more"><p class="more" id="no-meat-more">We grill portobellos and peppers for them, same price, and cook less tri-tip.</p></div>
+<div class="field"><label for="f-note" id="note-label">Anything we should know?</label><textarea id="f-note" name="note" rows="3" maxlength="600"></textarea></div>
+<label class="tick" for="f-keep"><input type="checkbox" id="f-keep"><span>Remember me on this device</span></label>
+</form>
+</section>
+
+<section class="money" id="money" aria-labelledby="money-title">
+<h2 id="money-title" class="small">What you pay</h2>
+<dl class="sums" id="sums"></dl>
+<details class="code" id="code"><summary>Have a code or a gift card?</summary><div class="field"><label for="f-code">Code or gift card number</label><div class="with-button"><input id="f-code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" enterkeyhint="done"><button type="button" class="text-button" id="f-code-use">Use it</button></div></div></details>
+<div class="terms" id="terms"></div>
+<label class="tick" for="f-agree"><input type="checkbox" id="f-agree"><span>I've read the cancellation terms.</span></label>
+<div class="trouble" id="event-trouble" role="alert" hidden></div>
+<button type="submit" form="form" class="button red" id="commit"></button>
+</section>
+</div>
+
+<section class="white" id="pay" aria-labelledby="pay-title" tabindex="-1" hidden>
+<div class="in paying">
+<div>
+<h2 id="pay-title"></h2>
+<p class="lede" id="pay-what"></p>
+<dl class="sums" id="pay-sums"></dl>
+<button type="button" class="link" id="pay-back">Change something</button>
+</div>
+<div id="payment"></div>
+</div>
+</section>
+</div>
+
+<section class="white" id="receipt" aria-labelledby="receipt-title" hidden>
+<div class="in receipt" id="receipt-in"></div>
+</section>
+
+<div class="gold in prices">
+<section id="prices" aria-labelledby="prices-title" tabindex="-1">
+<h2 id="prices-title">All the prices</h2>
+<p class="lede">Tri-tip, chicken, pinquito beans, salad, garlic bread and salsa. About 5 ounces of cooked tri-tip and one piece of chicken each.</p>
+<p class="lede by-hand">Tap a price and the page is set to it.</p>
+<table id="table">
+<caption class="said-aloud">Price of the food by number of people and way of serving, before tax</caption>
+<thead><tr><th scope="col">People</th><th scope="col">Picked up</th><th scope="col">We bring it</th><th scope="col">We cook there</th></tr></thead>
+<tbody>
+<tr class="tier"><th scope="rowgroup">20 to 39</th><td data-way="Picked up">$26 a head</td><td data-way="We bring it">$30 a head</td><td data-way="We cook there">from 40</td></tr>
+<tr><th scope="row">20</th><td data-way="Picked up" data-set="pickup 20">$520</td><td data-way="We bring it" data-set="delivered 20">$600</td><td data-way="We cook there" class="none"></td></tr>
+<tr><th scope="row">25</th><td data-way="Picked up" data-set="pickup 25">$650</td><td data-way="We bring it" data-set="delivered 25">$750</td><td data-way="We cook there" class="none"></td></tr>
+<tr><th scope="row">30</th><td data-way="Picked up" data-set="pickup 30">$780</td><td data-way="We bring it" data-set="delivered 30">$900</td><td data-way="We cook there" class="none"></td></tr>
+<tr><th scope="row">35</th><td data-way="Picked up" data-set="pickup 35">$910</td><td data-way="We bring it" data-set="delivered 35">$1,050</td><td data-way="We cook there" class="none"></td></tr>
+</tbody>
+<tbody>
+<tr class="tier"><th scope="rowgroup">40 to 74</th><td data-way="Picked up">$24 a head</td><td data-way="We bring it">$28 a head</td><td data-way="We cook there">$38 a head</td></tr>
+<tr><th scope="row">40</th><td data-way="Picked up" data-set="pickup 40">$960</td><td data-way="We bring it" data-set="delivered 40">$1,120</td><td data-way="We cook there" data-set="cook-there 40">$1,520</td></tr>
+<tr><th scope="row">50</th><td data-way="Picked up" data-set="pickup 50">$1,200</td><td data-way="We bring it" data-set="delivered 50">$1,400</td><td data-way="We cook there" data-set="cook-there 50">$1,900</td></tr>
+<tr><th scope="row">60</th><td data-way="Picked up" data-set="pickup 60">$1,440</td><td data-way="We bring it" data-set="delivered 60">$1,680</td><td data-way="We cook there" data-set="cook-there 60">$2,280</td></tr>
+<tr><th scope="row">70</th><td data-way="Picked up" data-set="pickup 70">$1,680</td><td data-way="We bring it" data-set="delivered 70">$1,960</td><td data-way="We cook there" data-set="cook-there 70">$2,660</td></tr>
+</tbody>
+<tbody>
+<tr class="tier"><th scope="rowgroup">75 to 149</th><td data-way="Picked up">$22 a head</td><td data-way="We bring it">$26 a head</td><td data-way="We cook there">$36 a head</td></tr>
+<tr><th scope="row">75</th><td data-way="Picked up" data-set="pickup 75">$1,650</td><td data-way="We bring it" data-set="delivered 75">$1,950</td><td data-way="We cook there" data-set="cook-there 75">$2,700</td></tr>
+<tr><th scope="row">100</th><td data-way="Picked up" data-set="pickup 100">$2,200</td><td data-way="We bring it" data-set="delivered 100">$2,600</td><td data-way="We cook there" data-set="cook-there 100">$3,600</td></tr>
+<tr><th scope="row">125</th><td data-way="Picked up" data-set="pickup 125">$2,750</td><td data-way="We bring it" data-set="delivered 125">$3,250</td><td data-way="We cook there" data-set="cook-there 125">$4,500</td></tr>
+</tbody>
+<tbody>
+<tr class="tier"><th scope="rowgroup">150 to 300</th><td data-way="Picked up">$20 a head</td><td data-way="We bring it">$24 a head</td><td data-way="We cook there">$34 a head</td></tr>
+<tr><th scope="row">150</th><td data-way="Picked up" data-set="pickup 150">$3,000</td><td data-way="We bring it" data-set="delivered 150">$3,600</td><td data-way="We cook there" data-set="cook-there 150">$5,100</td></tr>
+<tr><th scope="row">200</th><td data-way="Picked up" data-set="pickup 200">$4,000</td><td data-way="We bring it" data-set="delivered 200">$4,800</td><td data-way="We cook there" data-set="cook-there 200">$6,800</td></tr>
+<tr><th scope="row">250</th><td data-way="Picked up" data-set="pickup 250">$5,000</td><td data-way="We bring it" data-set="delivered 250">$6,000</td><td data-way="We cook there" data-set="cook-there 250">$8,500</td></tr>
+<tr><th scope="row">300</th><td data-way="Picked up" data-set="pickup 300">$6,000</td><td data-way="We bring it" data-set="delivered 300">$7,200</td><td data-way="We cook there" data-set="cook-there 300">$10,200</td></tr>
+</tbody>
+</table>
+<p class="more">Before 7.75% tax. We cook in fives, up to 300 people. More than that, call and we'll plan it.</p>
+</section>
+<div class="beside">
+<section class="add" aria-labelledby="add-title">
+<h3 id="add-title">Add to it</h3>
+<ul class="rows" id="extra-prices">
+<li><h4>Linguiça</h4><p class="cost">$3.50 a head</p><p class="more">Two pieces each</p></li>
+<li><h4>More tri-tip</h4><p class="cost">$4.50 a head</p><p class="more">Another quarter pound each</p></li>
+<li><h4>Macaroni salad</h4><p class="cost">$2 a head</p></li>
+<li><h4>Strawberries and cream</h4><p class="cost">$3.75 a head</p></li>
+<li><h4>Lemonade</h4><p class="cost">$2.25 a head</p><p class="more">In a dispenser, with ice</p></li>
+<li><h4>Plates, forks, napkins</h4><p class="cost">$0.95 a head</p></li>
+</ul>
+</section>
+<section class="job" id="job" aria-labelledby="job-title">
+<h2 id="job-title">How a job goes</h2>
+<ol class="days">
+<li><h3 id="day-1">Today</h3><p>Pay a quarter now and the date is yours.</p></li>
+<li><h3 id="day-2">10 days before</h3><p>Need more or fewer plates? Change the count until then.</p></li>
+<li><h3 id="day-3">A week before</h3><p>The rest goes on the same card. We email you first.</p></li>
+<li><h3 id="day-4">On the day</h3><p>We're ready 20 minutes early.</p></li>
+</ol>
+</section>
+</div>
+</div>
+
+<section class="black" id="cook" aria-labelledby="cook-title">
+<div class="in cook">
+<div>
+<h2 id="cook-title">The pit</h2>
+<p class="lede">We burn red oak down to coals and lay the tri-tip on the grate above them. Turn the wheel and the cables lift the grate, so the meat gets more heat or less without anyone moving the fire.</p>
+<p class="lede">That is how they cook in Santa Maria. Nothing is smoked and nothing is sauced: salt, pepper, garlic, oak.</p>
+</div>
+<svg class="drawing" viewBox="0 0 360 252" role="img" aria-label="A drawing of the pit: a brick box with red oak burning down to coals, a grate of tri-tip above it, and a wheel that lifts the grate on two cables">
+<path class="thin" d="M20 160h22M218 160h22M31 160v12M229 160v12M20 172h22M218 172h22M20 184h22M218 184h22M31 184v12M229 184v12M20 196h22M218 196h22M20 208h22M218 208h22M31 208v12M229 208v12M20 220h220M31 220v12M53 220v12M75 220v12M97 220v12M119 220v12M141 220v12M163 220v12M185 220v12M207 220v12M229 220v12M20 232h220M42 232v12M64 232v12M86 232v12M108 232v12M130 232v12M152 232v12M174 232v12M196 232v12M218 232v12"/>
+<path d="M20 148h22v72h176v-72h22v96H20z"/>
+<path class="thin" d="M4 244h14M242 244h114"/>
+<path class="post" d="M31 148V28M229 148V28M22 28H300"/>
+<path class="post" d="M229 98H290"/>
+<path class="thin" d="M57 132V21a5 5 0 0 1 5-5H285a5 5 0 0 1 5 5V98M203 132V16"/>
+<g class="solid"><circle cx="62" cy="21" r="5"/><circle cx="203" cy="21" r="5"/><circle cx="285" cy="21" r="5"/></g>
+<path class="oak" d="M80.6 196L79.6 201.6L76.2 206.2L71.7 209.9L66 212.1L60.2 210.1L56.1 205.9L52.5 201.6L50.6 196L51.9 190.2L55 185L60.3 182.1L66 182.1L71.6 182.4L77.3 184.7L80.2 190.1Z"/><path class="thin" d="M75.7 196L75 199.7L72.8 202.8L69.8 205.1L66 206.6L62.1 205.3L59.5 202.5L57.1 199.7L55.9 196L56.7 192.1L58.8 188.8L62.2 186.9L66 186.8L69.7 187L73.5 188.5L75.4 192.1ZM70.8 196L70.5 197.9L69.4 199.4L67.9 200.6L66 201.3L64.1 200.7L62.7 199.3L61.5 197.8L60.9 196L61.3 194.1L62.4 192.4L64.1 191.4L66 191.4L67.9 191.5L69.7 192.3L70.7 194.1ZM76.9 185.7L67.5 195L79.6 189.6"/>
+<path class="oak" d="M113.4 197L112 202.8L108.5 207.5L103.4 210L98 211.7L91.8 211.9L87.1 207.9L84.8 202.5L83.4 197L84.3 191.3L87.3 186.3L91.9 182.3L98 181.7L103.3 184.2L108.3 186.7L112.5 191Z"/><path class="thin" d="M108.2 197L107.3 200.8L105 204L101.6 205.6L98 206.7L93.9 206.8L90.8 204.2L89.3 200.6L88.4 197L89 193.3L91 190L94 187.3L98 186.9L101.5 188.5L104.8 190.2L107.6 193ZM103.1 197L102.6 198.9L101.5 200.5L99.8 201.3L98 201.9L96 201.9L94.4 200.6L93.6 198.8L93.2 197L93.5 195.1L94.5 193.5L96 192.1L98 192L99.8 192.8L101.4 193.6L102.8 195ZM87.4 186.4L96.9 195.5L91.2 183.6"/>
+<path class="oak" d="M95.9 170L96.2 175.9L92.8 180.8L87.3 182.9L82 183.9L76.5 183.3L71.7 180.3L68 175.8L66.9 170L69.4 164.8L72.3 160.3L76.2 156.1L82 154.9L87.6 156.5L92.2 159.8L94.8 164.7Z"/><path class="thin" d="M91.2 170L91.4 173.9L89.2 177.2L85.5 178.5L82 179.2L78.4 178.8L75.2 176.8L72.8 173.8L72.1 170L73.7 166.6L75.6 163.6L78.2 160.8L82 160L85.7 161.1L88.8 163.2L90.4 166.5ZM86.6 170L86.7 171.9L85.6 173.6L83.8 174.3L82 174.6L80.2 174.4L78.6 173.4L77.4 171.9L77 170L77.8 168.3L78.8 166.8L80.1 165.4L82 165L83.8 165.6L85.4 166.6L86.2 168.3ZM83.6 155.6L82.5 168.3L88.1 156.8"/>
+<path class="coal" d="M54.3 213L52.4 216.9L46.8 216.9L41.7 215.2L42.6 211.2L46.4 208.1L51.3 210.1ZM64.3 220L57.9 219.8L52.5 217.7L54.2 213.8L59 211L64.2 213.3L67.2 216.5ZM70.3 216.4L65.2 213.4L67.6 208.9L72.8 206L77.6 209.1L80 213.1L76.6 217.4ZM78.1 216.7L81.4 213.1L87.7 211L92.6 213.9L94.7 217.4L90.2 220L83.4 219.4ZM96.6 208.1L102.5 206.1L106.3 209.9L107.6 214.2L103.1 217.8L97.2 215.9L93 212.2ZM117.6 211.2L121.3 214.6L122.1 218.2L116.4 220L110.2 219L106 215.7L110.6 212.5ZM135.5 210.5L135.6 215.6L129.5 219L123.6 215.7L120.1 210.8L125.3 206.8L132.4 205.5ZM148.4 219L142.7 220L137.8 218.4L135.3 214.7L140.3 212.1L146.8 211.6L148.9 215.3ZM155.7 217.9L150.8 213.8L148.6 208.5L154.7 205.3L162 205.2L163.7 210.6L162.5 215.6ZM164.4 217L163 212.3L169.5 210L176.8 210.4L177.7 215.1L175.9 219.3L168.8 220ZM178.4 207.2L185.3 205.1L192.5 206.1L192.7 211.7L190.2 216.4L182.9 217.6L179.2 212.8ZM203 208.9L210.8 210.3L210.3 215L206.9 218.9L198.6 219.4L195.2 215L195.2 210.2Z"/>
+<path class="bar" d="M46 134H214"/>
+<svg x="60" y="107" width="33" height="25" viewBox="0 0 100 100" preserveAspectRatio="none" class="roast"><path d="M0 100L2 88L6 75L12 61L20 48L30 37L40 30L50 24L60 18L70 13L80 16L88 28L94 46L98 67L100 100Z"/></svg>
+<svg x="88" y="107" width="33" height="25" viewBox="0 0 100 100" preserveAspectRatio="none" class="roast"><path d="M0 100L2 68L6 46L12 29L20 18L30 15L40 15L50 12L60 15L70 24L80 39L88 55L94 71L98 86L100 100Z"/></svg>
+<svg x="116" y="107" width="33" height="25" viewBox="0 0 100 100" preserveAspectRatio="none" class="roast"><path d="M0 100L2 74L6 57L12 43L20 32L30 23L40 17L50 17L60 23L70 33L80 46L88 59L94 73L98 86L100 100Z"/></svg>
+<svg x="144" y="107" width="33" height="25" viewBox="0 0 100 100" preserveAspectRatio="none" class="roast"><path d="M0 100L2 87L6 73L12 58L20 44L30 33L40 26L50 21L60 15L70 12L80 17L88 30L94 48L98 69L100 100Z"/></svg>
+<svg x="172" y="107" width="33" height="25" viewBox="0 0 100 100" preserveAspectRatio="none" class="roast"><path d="M0 100L2 69L6 48L12 31L20 19L30 14L40 12L50 9L60 10L70 19L80 35L88 52L94 68L98 84L100 100Z"/></svg>
+<path class="thin" d="M12 134V110M7.5 116L12 109L16.5 116"/>
+<circle class="ground" cx="290" cy="98" r="34"/><circle class="rim" cx="290" cy="98" r="33"/><path class="spoke" d="M290,98L301.6 68.2M290,98L310 123M290,98L258.4 102.9"/><g class="solid"><circle cx="290" cy="98" r="7"/><circle cx="302" cy="67.2" r="7"/></g>
+<path class="lead" d="M130 87V103M150 154V138M153 186L116 193M301 146V134"/>
+<g class="words"><text x="130" y="62" text-anchor="middle">Tri-tip,</text><text x="130" y="79" text-anchor="middle">about 45 minutes</text><text x="150" y="168" text-anchor="middle">The grate</text><text x="157" y="190">Red oak</text><text x="356" y="161" text-anchor="end">The wheel lifts it</text></g>
+</svg>
+</div>
+</section>
+
+<section class="white" id="counter" aria-labelledby="counter-title" tabindex="-1">
+<div class="in counter">
+<div class="menu">
+<h2 id="counter-title">Friday to Sunday at the counter</h2>
+<p class="lede">Order by 5 on Sunday, by 7 on Friday and Saturday. Pick it up hot.</p>
+<p class="now" id="counter-now" hidden></p>
+<ul class="rows" id="items">
+<li data-item="tritip-sandwich"><h3>Tri-tip sandwich</h3><p class="cost">$15.50</p><p class="more">On garlic bread, salsa on the side</p><div class="act"></div></li>
+<li data-item="tritip-plate"><h3>Tri-tip plate</h3><p class="cost">$21</p><p class="more">Beans, salad, garlic bread</p><div class="act"></div></li>
+<li data-item="family-tray"><h3>Tray for six</h3><p class="cost">$96</p><p class="more">3 lb of tri-tip, beans, salad, bread, salsa</p><div class="act"></div></li>
+<li data-item="tritip-lb"><h3>Tri-tip by the pound</h3><p class="cost">$27</p><p class="more">Sliced or whole</p><div class="act"></div></li>
+<li data-item="beans-quart"><h3>Pinquito beans, a quart</h3><p class="cost">$12</p><div class="act"></div></li>
+</ul>
+<p class="plain-only">To order, call <a href="tel:+17145550127">(714) 555-0127</a> or walk up.</p>
+</div>
+<div class="when" id="when">
+<h3>Order between</h3>
+<dl class="hours" id="order-hours">
+<div><dt>Friday</dt><dd>11 AM to 7 PM</dd></div>
+<div><dt>Saturday</dt><dd>11 AM to 7 PM</dd></div>
+<div><dt>Sunday</dt><dd>11 AM to 5 PM</dd></div>
+</dl>
+</div>
+<form class="order" id="order" novalidate hidden aria-labelledby="order-title">
+<h3 id="order-title">Your order</h3>
+<dl class="sums" id="order-sums"></dl>
+<div class="field"><label for="o-time">Pick up</label><select id="o-time"></select></div>
+<div class="field"><label for="o-name">Your name</label><input id="o-name" autocomplete="name" enterkeyhint="next" required></div>
+<div class="field"><label for="o-email">Email</label><input id="o-email" type="email" autocomplete="email" inputmode="email" enterkeyhint="done" required></div>
+<label class="tick" for="o-keep"><input type="checkbox" id="o-keep"><span>Remember me on this device</span></label>
+<details class="code"><summary>Have a gift card?</summary><div class="field"><label for="o-code">Gift card number or code</label><div class="with-button"><input id="o-code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" enterkeyhint="done"><button type="button" class="text-button" id="o-code-use">Use it</button></div></div></details>
+<p class="terms" id="order-terms"></p>
+<div class="trouble" id="order-trouble" role="alert" hidden></div>
+<button type="submit" class="button red" id="order-pay"></button>
+</form>
+<div class="order" id="order-step" tabindex="-1" hidden></div>
+</div>
+</section>
+
+<section class="gold" id="find" aria-labelledby="find-title" tabindex="-1">
+<div class="in find">
+<div>
+<h2 id="find-title">Find us</h2>
+<address>608 E Tanbark Ave<br>Fullerton, CA 92831</address>
+<p class="lede" id="directions">Catering pickups use the red door on the alley side. The counter window faces Tanbark Ave.</p>
+<p class="links"><a href="tel:+17145550127">Call (714) 555-0127</a> <button type="button" class="link by-hand" id="copy-address">Copy the address</button></p>
+</div>
+<div>
+<p class="now" id="open-now" hidden></p>
+<dl class="hours" id="hours">
+<div><dt>Sunday</dt><dd>11 AM to 6 PM</dd></div>
+<div><dt>Monday</dt><dd>Closed</dd></div>
+<div><dt>Tuesday</dt><dd>9 AM to 6:30 PM</dd></div>
+<div><dt>Wednesday</dt><dd>9 AM to 6:30 PM</dd></div>
+<div><dt>Thursday</dt><dd>9 AM to 6:30 PM</dd></div>
+<div><dt>Friday</dt><dd>11 AM to 8 PM</dd></div>
+<div><dt>Saturday</dt><dd>11 AM to 8 PM</dd></div>
+</dl>
+</div>
+</div>
+</section>
+</main>
+
+<footer class="black">
+<div class="in foot">
+<div>
+<p class="foot-name">Pinquito Barbecue Co.</p>
+<p><a href="tel:+17145550127">(714) 555-0127</a><a href="account.html">Find my order</a><a href="gift.html">Gift cards</a><a href="owner.html">Owner</a></p>
+</div>
+<p id="foot-terms">A quarter holds the date. Free to cancel until 10 days before. The balance is charged 7 days before.</p>
+<p>Demo site: sample prices, hours and address. Pinquito Barbecue Co. is made up, and nothing here is booked or charged.</p>
+</div>
+</footer>
+</body>
+</html>

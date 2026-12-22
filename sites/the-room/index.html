@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#6B1D2E">
+<meta name="description" content="Damson, a 38-seat dinner restaurant in Old Towne Orange. See tonight's free tables on the plan and pick yours. Demo site with sample facts.">
+<title>Damson, Orange CA: book a table tonight</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%236B1D2E' d='M0 0h32v32H0z'/%3E%3Crect x='8' y='8' width='16' height='16' rx='3' fill='%23F5EFE4'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/caslon-display.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/caslon-text-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.className = "js";</script>
+<script defer src="shop.js"></script>
+<script defer src="../core/engine.js"></script>
+<script defer src="../core/core.js"></script>
+<script defer src="../core/kit/gl.js"></script>
+<script defer src="../core/kit/move.js"></script>
+<script defer src="room.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<main>
+
+<section class="room" id="room" aria-labelledby="request">
+<div class="stage">
+<div class="ask">
+<p class="demo">Demo site: sample prices, hours and address</p>
+<div class="request">
+<h1 id="request"><span class="line">A table for <span id="party">2</span></span> <span class="line">at Damson,</span> <span class="line"><span id="day">tonight</span>.</span></h1>
+<nav aria-label="On this page"><a href="#menu">Menu</a> <a href="#find">Find us</a></nav>
+</div>
+<p class="offline" id="offline" role="status" hidden>You’re offline. The menu is here, but we can’t check tables until you’re back.</p>
+<p class="answer" id="answer">Dinner from 5 PM, Tuesday to Sunday.</p>
+<div class="choose" id="choose">
+<p class="by-phone">Call <a class="whole" href="tel:+17145550163">(714) 555-0163</a> and we’ll find you a table.</p>
+</div>
+</div>
+
+<div class="panel" id="panel" role="region" aria-label="Your table" hidden>
+<button type="button" class="close" id="close">Close</button>
+<h2 class="panel-title"><span id="panel-table"></span> <span id="panel-when"></span></h2>
+<p id="panel-terms"></p>
+<button type="button" class="hold" id="hold">Hold this table</button>
+</div>
+
+<div class="plan" id="plan">
+<div class="floor">
+<canvas aria-hidden="true"></canvas>
+<svg viewBox="0 -24 360 524" role="img" aria-label="Floor plan. Three tables along the street windows, four on the banquette, three round tables in the middle, a corner booth, and a bar with six stools."><g class="house"><path class="wall" d="M62 8H352V492H8V8H20"/><path class="thin" d="M20 8v42M62 8a42 42 0 0 1 -42 42"/><rect class="glass" x="78" y="4" width="54" height="8" rx="0"/><path class="thin" d="M78 8h54"/><rect class="glass" x="158" y="4" width="54" height="8" rx="0"/><path class="thin" d="M158 8h54"/><rect class="glass" x="238" y="4" width="54" height="8" rx="0"/><path class="thin" d="M238 8h54"/><rect class="bench" x="12" y="120" width="14" height="250" rx="2"/><rect class="bench" x="12" y="398" width="14" height="82" rx="2"/><rect class="bench" x="30" y="466" width="114" height="14" rx="2"/><circle class="stool" cx="274" cy="140" r="13"/><circle class="stool" cx="274" cy="184" r="13"/><circle class="stool" cx="274" cy="228" r="13"/><circle class="stool" cx="274" cy="272" r="13"/><circle class="stool" cx="274" cy="316" r="13"/><circle class="stool" cx="274" cy="360" r="13"/><rect class="bar" x="300" y="118" width="42" height="264" rx="4"/><path class="thin" d="M196 492V404H352"/><text class="label" x="274" y="453" text-anchor="middle">Kitchen</text><text class="label" x="318" y="108" text-anchor="middle">Walk in</text><text class="label" x="24" y="70">Door</text><text class="label" x="180" y="-7" text-anchor="middle">Street</text></g><g class="tables">
+<g class="table" data-id="t1"><rect class="chair" x="67" y="45" width="7" height="20" rx="2"/><rect class="chair" x="136" y="45" width="7" height="20" rx="2"/><rect class="bare" x="78" y="30" width="54" height="50" rx="3"/><text class="label name" x="105" y="60" text-anchor="middle">Table 1</text></g>
+<g class="table" data-id="t2"><rect class="chair" x="147" y="45" width="7" height="20" rx="2"/><rect class="chair" x="216" y="45" width="7" height="20" rx="2"/><rect class="bare" x="158" y="30" width="54" height="50" rx="3"/><text class="label name" x="185" y="60" text-anchor="middle">Table 2</text></g>
+<g class="table" data-id="t3"><rect class="chair" x="227" y="45" width="7" height="20" rx="2"/><rect class="chair" x="296" y="45" width="7" height="20" rx="2"/><rect class="bare" x="238" y="30" width="54" height="50" rx="3"/><text class="label name" x="265" y="60" text-anchor="middle">Table 3</text></g>
+<g class="table" data-id="t4"><rect class="chair" x="88" y="140" width="7" height="20" rx="2"/><rect class="bare" x="30" y="124" width="54" height="52" rx="3"/><text class="label name" x="57" y="155" text-anchor="middle">Table 4</text></g>
+<g class="table" data-id="t5"><rect class="chair" x="88" y="202" width="7" height="20" rx="2"/><rect class="bare" x="30" y="186" width="54" height="52" rx="3"/><text class="label name" x="57" y="217" text-anchor="middle">Table 5</text></g>
+<g class="table" data-id="t6"><rect class="chair" x="88" y="264" width="7" height="20" rx="2"/><rect class="bare" x="30" y="248" width="54" height="52" rx="3"/><text class="label name" x="57" y="279" text-anchor="middle">Table 6</text></g>
+<g class="table" data-id="t7"><rect class="chair" x="88" y="326" width="7" height="20" rx="2"/><rect class="bare" x="30" y="310" width="54" height="52" rx="3"/><text class="label name" x="57" y="341" text-anchor="middle">Table 7</text></g>
+<g class="table" data-id="t8"><rect class="chair" x="126" y="138" width="7" height="20" rx="2"/><rect class="chair" x="195" y="138" width="7" height="20" rx="2"/><rect class="chair" x="154" y="110" width="20" height="7" rx="2"/><rect class="chair" x="154" y="179" width="20" height="7" rx="2"/><rect class="bare" x="137" y="121" width="54" height="54" rx="27"/><text class="label name" x="164" y="153" text-anchor="middle">Table 8</text></g>
+<g class="table" data-id="t9"><rect class="chair" x="126" y="230" width="7" height="20" rx="2"/><rect class="chair" x="195" y="230" width="7" height="20" rx="2"/><rect class="chair" x="154" y="202" width="20" height="7" rx="2"/><rect class="chair" x="154" y="271" width="20" height="7" rx="2"/><rect class="bare" x="137" y="213" width="54" height="54" rx="27"/><text class="label name" x="164" y="245" text-anchor="middle">Table 9</text></g>
+<g class="table" data-id="t10"><rect class="chair" x="126" y="322" width="7" height="20" rx="2"/><rect class="chair" x="195" y="322" width="7" height="20" rx="2"/><rect class="chair" x="154" y="294" width="20" height="7" rx="2"/><rect class="chair" x="154" y="363" width="20" height="7" rx="2"/><rect class="bare" x="137" y="305" width="54" height="54" rx="27"/><text class="label name" x="164" y="337" text-anchor="middle">Table 10</text></g>
+<g class="table" data-id="t11"><rect class="chair" x="60.66666666666666" y="391" width="20" height="7" rx="2"/><rect class="chair" x="95.33333333333333" y="391" width="20" height="7" rx="2"/><rect class="chair" x="144" y="419" width="7" height="20" rx="2"/><rect class="bare" x="36" y="402" width="104" height="54" rx="3"/><text class="label name" x="88" y="434" text-anchor="middle">Table 11</text></g></g></svg>
+</div>
+<p class="why" id="why" role="status" hidden></p>
+</div>
+</div>
+
+<div class="free" id="free" hidden>
+<h2 id="free-title">Free tonight</h2>
+<ul id="free-list"></ul>
+</div>
+<p class="spoken" id="spoken" aria-live="polite"></p>
+</section>
+
+<section class="details" id="details" aria-labelledby="details-title" hidden>
+<div class="recap">
+<h2 id="details-title">Your details</h2>
+<div class="chosen"><span class="chip" id="recap-time"></span><p><span id="recap-table"></span><br><span id="recap-when"></span></p></div>
+<a class="link" href="#room" id="change">Change the table</a>
+</div>
+<form id="form" novalidate>
+<div class="field"><label for="f-name">Name</label><input id="f-name" name="name" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" maxlength="80" required aria-describedby="e-name"><p class="wrong" id="e-name" hidden></p></div>
+<div class="field"><label for="f-email">Email, for the confirmation</label><input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" enterkeyhint="next" maxlength="160" required aria-describedby="e-email"><p class="wrong" id="e-email" hidden></p></div>
+<div class="field"><label for="f-phone">Phone (optional)</label><input id="f-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" enterkeyhint="next" maxlength="40" aria-describedby="e-phone"><p class="wrong" id="e-phone" hidden></p></div>
+<div class="field"><label for="f-note">Birthday, allergy, high chair?</label><textarea id="f-note" name="note" rows="2" maxlength="400"></textarea></div>
+<div class="terms" id="terms"></div>
+<div class="field agree"><label for="f-agree"><input id="f-agree" name="agree" type="checkbox" required aria-describedby="e-agree"><span class="tick" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9"/></svg></span><span>I’ve read the hold terms.</span></label><p class="wrong" id="e-agree" hidden></p></div>
+<div class="problem" id="problem" role="alert" hidden><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M1 3h18v18H1z"/><path d="M25 7h6v10h-6z"/></svg><p id="problem-text"></p></div>
+<button type="submit" class="hold" id="commit">Hold this table with my card</button>
+</form>
+<div id="payment" class="payment" hidden></div>
+</section>
+
+<section class="menu" id="menu" aria-labelledby="menu-title">
+<div class="menu-head">
+<h2 id="menu-title">Tonight’s menu</h2>
+<p data-word="menu">Prices in dollars. We print a new menu most Wednesdays.</p>
+<a class="link back" id="back" href="#room" hidden>Back to the room</a>
+</div>
+<div class="card">
+<section class="course">
+<h3>To start</h3>
+<ul>
+<li data-item="bread-butter"><p class="dish"><span class="dish-name">Seeded bread, cultured butter</span> <span class="price">9</span></p><p class="desc">baked here each afternoon</p></li>
+<li data-item="chicories"><p class="dish"><span class="dish-name">Chicories, anchovy, lemon</span> <span class="price">15</span></p><p class="desc">breadcrumbs, a soft egg</p></li>
+<li data-item="beets-citrus"><p class="dish"><span class="dish-name">Roasted beets and citrus</span> <span class="price">17</span></p><p class="desc">cara cara orange, pistachio, ricotta</p></li>
+<li data-item="halibut-crudo"><p class="dish"><span class="dish-name">Halibut crudo</span> <span class="price">21</span></p><p class="desc">grapefruit, serrano, olive oil</p></li>
+<li data-item="lamb-ribs"><p class="dish"><span class="dish-name">Lamb ribs</span> <span class="price">22</span></p><p class="desc">damson glaze, sesame</p></li>
+</ul>
+</section>
+<section class="course">
+<h3>Mains</h3>
+<ul>
+<li data-item="ricotta-gnudi"><p class="dish"><span class="dish-name">Ricotta gnudi</span> <span class="price">28</span></p><p class="desc">brown butter, squash, sage</p></li>
+<li data-item="roast-chicken"><p class="dish"><span class="dish-name">Half roast chicken</span> <span class="price">34</span></p><p class="desc">bread salad, currants, mustard greens</p></li>
+<li data-item="rockfish"><p class="dish"><span class="dish-name">Rockfish</span> <span class="price">36</span></p><p class="desc">white beans, clams, leeks</p></li>
+<li data-item="pork-chop"><p class="dish"><span class="dish-name">Pork chop</span> <span class="price">38</span></p><p class="desc">braised cabbage, prunes</p></li>
+<li data-item="ribeye-two"><p class="dish"><span class="dish-name">Ribeye for two</span> <span class="price">96</span></p><p class="desc">potatoes, horseradish, watercress</p></li>
+</ul>
+</section>
+<section class="course">
+<h3>Sides</h3>
+<ul>
+<li data-item="greens"><p class="dish"><span class="dish-name">Garlicky greens</span> <span class="price">11</span></p><p class="desc">lemon, chile</p></li>
+<li data-item="potatoes"><p class="dish"><span class="dish-name">Crisp potatoes</span> <span class="price">11</span></p><p class="desc">aioli</p></li>
+</ul>
+</section>
+<section class="course">
+<h3>After</h3>
+<ul>
+<li data-item="damson-tart"><p class="dish"><span class="dish-name">Damson jam tart</span> <span class="price">14</span></p><p class="desc">damsons put up in September</p></li>
+<li data-item="olive-oil-cake"><p class="dish"><span class="dish-name">Olive oil cake</span> <span class="price">13</span></p><p class="desc">tangerine</p></li>
+</ul>
+</section>
+
+</div>
+<div class="menu-foot"><p data-word="corkage">Corkage is $30 a bottle, two at most.</p><p data-word="service">A 20 percent service charge is added for parties of six.</p></div>
+</section>
+
+<section class="how" aria-labelledby="how-title">
+<h2 id="how-title">How the hold works</h2>
+<div class="how-words" id="how">
+<p>We hold $20 a guest on your card when you book. It isn’t a charge.</p>
+<p>Cancel free until 3 hours before. After that, or if nobody comes, we take the $20 a guest.</p>
+<p>When you arrive, we let the hold go.</p>
+</div>
+</section>
+
+<section class="bar" aria-labelledby="bar-title">
+<div class="words"><h2 id="bar-title">The bar</h2>
+<p data-word="bar">Six stools for walk-ins. You can order the whole menu there. Come at 5 or after 9 for the best chance.</p></div>
+<svg class="drawing" viewBox="0 0 742 166" role="img" aria-label="The bar from above: bottles behind, one long counter, six places and six stools."><g class="bottles"><circle cx="24.5" cy="16" r="4.5"/><circle cx="39" cy="17" r="7"/><circle cx="55.5" cy="15" r="4.5"/><circle cx="67" cy="17" r="4"/><circle cx="92" cy="15" r="5"/><circle cx="106" cy="16" r="6"/><circle cx="120.5" cy="15" r="4.5"/><circle cx="133.5" cy="15" r="4.5"/><circle cx="147" cy="16" r="5"/><circle cx="160" cy="16" r="5"/><circle cx="173" cy="16" r="4"/><circle cx="188" cy="16" r="6"/><circle cx="201.5" cy="17" r="4.5"/><circle cx="214" cy="16" r="4"/><circle cx="226" cy="16" r="5"/><circle cx="251.5" cy="17" r="4.5"/><circle cx="267" cy="16" r="6"/><circle cx="283" cy="16" r="5"/><circle cx="296" cy="16" r="5"/><circle cx="308" cy="15" r="4"/><circle cx="324" cy="16" r="7"/><circle cx="353" cy="17" r="6"/><circle cx="367.5" cy="16" r="4.5"/><circle cx="380" cy="16" r="5"/><circle cx="395" cy="16" r="5"/><circle cx="409" cy="16" r="5"/><circle cx="434.5" cy="16" r="4.5"/><circle cx="446" cy="16" r="4"/><circle cx="460" cy="16" r="6"/><circle cx="474" cy="16" r="5"/><circle cx="488" cy="15" r="5"/><circle cx="501" cy="15" r="5"/><circle cx="517" cy="16" r="7"/><circle cx="532" cy="16" r="5"/><circle cx="545.5" cy="17" r="4.5"/><circle cx="573" cy="15" r="7"/><circle cx="590" cy="16" r="6"/><circle cx="606" cy="16" r="5"/><circle cx="620" cy="16" r="5"/><circle cx="635" cy="15" r="6"/><circle cx="649" cy="17" r="4"/><circle cx="661" cy="16" r="5"/><circle cx="676" cy="15" r="6"/><circle cx="691.5" cy="17" r="4.5"/><circle cx="703" cy="15" r="4"/><circle cx="714" cy="16" r="4"/><circle cx="741" cy="16" r="7"/><circle cx="768" cy="17" r="4"/><circle cx="792.5" cy="16" r="4.5"/><circle cx="804" cy="16" r="4"/><circle cx="820" cy="16" r="7"/><circle cx="836.5" cy="16" r="4.5"/><circle cx="851" cy="17" r="5"/><circle cx="863.5" cy="17" r="4.5"/><circle cx="877.5" cy="17" r="4.5"/><circle cx="890" cy="16" r="5"/><circle cx="902" cy="16" r="4"/><circle cx="914.5" cy="16" r="4.5"/><circle cx="927" cy="16" r="5"/><circle cx="940" cy="15" r="5"/><circle cx="955" cy="15" r="6"/><circle cx="982" cy="15" r="5"/><circle cx="997" cy="15" r="5"/><circle cx="1011.5" cy="16" r="4.5"/><circle cx="1025" cy="17" r="5"/><circle cx="1039" cy="16" r="5"/><circle cx="1053" cy="17" r="5"/><circle cx="1067" cy="16" r="4"/><circle cx="1078" cy="17" r="4"/><circle cx="1102.5" cy="16" r="4.5"/><circle cx="1114.5" cy="17" r="4.5"/><circle cx="1140" cy="17" r="5"/><circle cx="1154.5" cy="15" r="4.5"/><circle cx="1166.5" cy="15" r="4.5"/></g><rect class="counter" x="1" y="38" width="1300" height="70" rx="5"/><path class="rail" d="M13 48H1300"/><g class="places"><circle cx="66" cy="86" r="14"/><circle cx="66" cy="86" r="9"/><circle cx="88" cy="68" r="5"/><path d="M45 77v18M86 78v17"/><circle cx="188" cy="86" r="14"/><circle cx="188" cy="86" r="9"/><circle cx="210" cy="68" r="5"/><path d="M167 77v18M208 78v17"/><circle cx="310" cy="86" r="14"/><circle cx="310" cy="86" r="9"/><circle cx="332" cy="68" r="5"/><path d="M289 77v18M330 78v17"/><circle cx="432" cy="86" r="14"/><circle cx="432" cy="86" r="9"/><circle cx="454" cy="68" r="5"/><path d="M411 77v18M452 78v17"/><circle cx="554" cy="86" r="14"/><circle cx="554" cy="86" r="9"/><circle cx="576" cy="68" r="5"/><path d="M533 77v18M574 78v17"/><circle cx="676" cy="86" r="14"/><circle cx="676" cy="86" r="9"/><circle cx="698" cy="68" r="5"/><path d="M655 77v18M696 78v17"/></g><g class="seat"><circle cx="66" cy="140" r="23"/><circle cx="66" cy="140" r="17"/><circle cx="188" cy="140" r="23"/><circle cx="188" cy="140" r="17"/><circle cx="310" cy="140" r="23"/><circle cx="310" cy="140" r="17"/><circle cx="432" cy="140" r="23"/><circle cx="432" cy="140" r="17"/><circle cx="554" cy="140" r="23"/><circle cx="554" cy="140" r="17"/><circle cx="676" cy="140" r="23"/><circle cx="676" cy="140" r="17"/></g></svg>
+</section>
+
+<div class="pair">
+<section aria-labelledby="groups-title">
+<svg class="drawing" viewBox="0 0 572 200" role="img" aria-label="One long table laid for fourteen, seven on each side."><g class="chairs"><rect x="17.7" y="2" width="48" height="16" rx="5"/><rect x="99.1" y="2" width="48" height="16" rx="5"/><rect x="180.6" y="2" width="48" height="16" rx="5"/><rect x="262" y="2" width="48" height="16" rx="5"/><rect x="343.4" y="2" width="48" height="16" rx="5"/><rect x="424.9" y="2" width="48" height="16" rx="5"/><rect x="506.3" y="2" width="48" height="16" rx="5"/><rect x="17.7" y="182" width="48" height="16" rx="5"/><rect x="99.1" y="182" width="48" height="16" rx="5"/><rect x="180.6" y="182" width="48" height="16" rx="5"/><rect x="262" y="182" width="48" height="16" rx="5"/><rect x="343.4" y="182" width="48" height="16" rx="5"/><rect x="424.9" y="182" width="48" height="16" rx="5"/><rect x="506.3" y="182" width="48" height="16" rx="5"/></g><rect class="linen-shape" x="1" y="28" width="570" height="144" rx="4"/><g class="laid"><circle cx="42" cy="58" r="16"/><circle cx="42" cy="58" r="11"/><circle cx="22" cy="80" r="5"/><path d="M64 48v20M20 48v20"/><circle cx="42" cy="142" r="16"/><circle cx="42" cy="142" r="11"/><circle cx="62" cy="120" r="5"/><path d="M20 132v20M64 132v20"/><circle cx="123" cy="58" r="16"/><circle cx="123" cy="58" r="11"/><circle cx="103" cy="80" r="5"/><path d="M145 48v20M101 48v20"/><circle cx="123" cy="142" r="16"/><circle cx="123" cy="142" r="11"/><circle cx="143" cy="120" r="5"/><path d="M101 132v20M145 132v20"/><circle cx="205" cy="58" r="16"/><circle cx="205" cy="58" r="11"/><circle cx="185" cy="80" r="5"/><path d="M227 48v20M183 48v20"/><circle cx="205" cy="142" r="16"/><circle cx="205" cy="142" r="11"/><circle cx="225" cy="120" r="5"/><path d="M183 132v20M227 132v20"/><circle cx="286" cy="58" r="16"/><circle cx="286" cy="58" r="11"/><circle cx="266" cy="80" r="5"/><path d="M308 48v20M264 48v20"/><circle cx="286" cy="142" r="16"/><circle cx="286" cy="142" r="11"/><circle cx="306" cy="120" r="5"/><path d="M264 132v20M308 132v20"/><circle cx="367" cy="58" r="16"/><circle cx="367" cy="58" r="11"/><circle cx="347" cy="80" r="5"/><path d="M389 48v20M345 48v20"/><circle cx="367" cy="142" r="16"/><circle cx="367" cy="142" r="11"/><circle cx="387" cy="120" r="5"/><path d="M345 132v20M389 132v20"/><circle cx="449" cy="58" r="16"/><circle cx="449" cy="58" r="11"/><circle cx="429" cy="80" r="5"/><path d="M471 48v20M427 48v20"/><circle cx="449" cy="142" r="16"/><circle cx="449" cy="142" r="11"/><circle cx="469" cy="120" r="5"/><path d="M427 132v20M471 132v20"/><circle cx="530" cy="58" r="16"/><circle cx="530" cy="58" r="11"/><circle cx="510" cy="80" r="5"/><path d="M552 48v20M508 48v20"/><circle cx="530" cy="142" r="16"/><circle cx="530" cy="142" r="11"/><circle cx="550" cy="120" r="5"/><path d="M508 132v20M552 132v20"/></g></svg>
+<h2 id="groups-title">Groups</h2>
+<p><span data-word="groups">Seven to fourteen people take the back half of the room, Tuesday to Thursday.</span> Call <a class="whole" href="tel:+17145550163">(714) 555-0163</a>.</p>
+</section>
+<section class="gift" id="gift" aria-labelledby="gift-title">
+<div class="gift-card" aria-hidden="true"><svg viewBox="0 0 360 500"><path d="M62 8H352V492H8V8H20"/><rect x="300" y="118" width="42" height="264"/><path d="M196 492V404H352"/><rect x="78" y="30" width="54" height="50"/><rect class="yours" x="158" y="30" width="54" height="50"/><rect x="238" y="30" width="54" height="50"/><rect x="30" y="124" width="54" height="52"/><rect x="30" y="186" width="54" height="52"/><rect x="30" y="248" width="54" height="52"/><rect x="30" y="310" width="54" height="52"/><rect x="137" y="121" width="54" height="54" rx="27"/><rect x="137" y="213" width="54" height="54" rx="27"/><rect x="137" y="305" width="54" height="54" rx="27"/><rect x="36" y="402" width="104" height="54"/></svg><span>Damson</span><span id="gift-face">$150</span></div>
+<h2 id="gift-title">Gift cards</h2>
+<p data-word="gift">Good for dinner, any night. It doesn’t expire.</p>
+<fieldset class="amounts" id="amounts"><legend class="spoken">Amount</legend>
+<label><input type="radio" name="amount" value="7500"><span>$75</span></label>
+<label><input type="radio" name="amount" value="15000" checked><span>$150</span></label>
+<label><input type="radio" name="amount" value="25000"><span>$250</span></label>
+</fieldset>
+<button type="button" class="linen-button" id="buy-gift">Buy a gift card</button>
+</section>
+</div>
+
+<section class="find" id="find" aria-labelledby="find-title">
+<div class="where">
+<h2 id="find-title">Find us</h2>
+<address>241 S Alder Row,<br>Orange, CA 92866</address>
+<p data-word="parking">The lot behind us is free after 5.</p>
+<p class="ways"><a class="link" id="directions" rel="noopener" href="https://www.google.com/maps/dir/?api=1&amp;destination=241%20S%20Alder%20Row%2C%20Orange%2C%20CA%2092866">Get directions</a> <a class="link" href="tel:+17145550163">Call <span class="whole">(714) 555-0163</span></a></p>
+</div>
+<dl class="hours" id="hours">
+<div data-day="2"><dt>Tuesday</dt><dd>5 PM to 10:30 PM</dd></div>
+<div data-day="3"><dt>Wednesday</dt><dd>5 PM to 10:30 PM</dd></div>
+<div data-day="4"><dt>Thursday</dt><dd>5 PM to 10:30 PM</dd></div>
+<div data-day="5"><dt>Friday</dt><dd>5 PM to 11:30 PM</dd></div>
+<div data-day="6"><dt>Saturday</dt><dd>5 PM to 11:30 PM</dd></div>
+<div data-day="0"><dt>Sunday</dt><dd>5 PM to 9:30 PM</dd></div>
+<div data-day="1"><dt>Monday</dt><dd>Closed</dd></div>
+</dl>
+</section>
+
+</main>
+<footer>
+<p class="mark">Damson</p>
+<p>241 S Alder Row, Orange, CA 92866<br><a class="whole" href="tel:+17145550163">(714) 555-0163</a></p>
+<p class="foot-links"><a href="account.html">Find my booking</a> <a href="owner.html">Owner</a></p>
+<p class="foot-demo">Demo site: sample prices, hours and address. Damson is a made-up restaurant.</p>
+</footer>
+</body>
+</html>

@@ -2,203 +2,25 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>UPSCALE — Chair</title>
-<meta name="claude:search" content="PIN-locked dashboard for a solo barber. Shows the day's appointments with done and no-show actions, a two-week schedule, client notes and a due-for-a-cut list, weekly earnings bars, hours and time off, portfolio photo uploads, review approval and price editing. Barber admin panel, booking back office.">
-
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#0e0e0d">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="stylesheet" href="css/styles.css">
-<link rel="stylesheet" href="css/dashboard.css">
+<title>UPSCALE: this page has moved</title>
+<style>
+body { margin: 0; padding: 2rem 1.25rem; background: #f2f1ec; color: #0d0d0e; font: 400 1.25rem/1.4 "Helvetica Neue", Arial, sans-serif; }
+a { display: inline-block; padding: .6rem 0; color: inherit; font-weight: 600; text-underline-offset: .2em; }
+</style>
 </head>
-<body class="dash">
-
-<!-- PIN gate -->
-<section class="gate" data-gate>
-  <form class="gate-box" data-gate-form>
-    <p class="gate-mark" role="img" aria-label="UPSCALE Members Barber Suite"><svg class="logo logo-gate" viewBox="30 196 480 200" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="square"><path d="M74 239 H40 V334 H186"/><path d="M354 334 H500 V241 H462"/></g>
-    <g fill="currentColor" text-anchor="middle" font-family="Archivo, sans-serif">
-      <text x="270" y="290" font-size="128" font-weight="600" style="font-stretch:62%" textLength="368" lengthAdjust="spacingAndGlyphs">UPSCALE</text>
-      <text x="270" y="343" font-size="31" font-weight="700" style="font-stretch:62%" textLength="150" lengthAdjust="spacingAndGlyphs">MEMBERS</text>
-      <text x="270" y="388" font-size="29" font-weight="760" style="font-stretch:125%" textLength="318" lengthAdjust="spacingAndGlyphs">BARBER SUITE</text>
-    </g></svg></p>
-    <p class="mono dim">The chair — barber only</p>
-    <label class="field"><span class="mono">PIN</span><span class="f-in"><input name="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" required></span></label>
-    <button class="btn btn-solid" type="submit">Open</button>
-    <p class="st-err" data-gate-err role="alert"></p>
-    <p class="gate-hint mono dim">First time? The PIN is 2468. Change it in Settings.</p>
-    <a class="link-btn mono" href="index.html">← Back to the site</a>
-  </form>
-</section>
-
-<div class="app" data-app hidden>
-  <nav class="rail" aria-label="Dashboard">
-    <a class="rail-mark" href="index.html" title="View the public site">UPSCALE</a>
-    <div class="rail-tabs" role="tablist">
-      <button role="tab" data-tab="today" aria-selected="true"><span class="mono">01</span>Today</button>
-      <button role="tab" data-tab="week"><span class="mono">02</span>Schedule</button>
-      <button role="tab" data-tab="clients"><span class="mono">03</span>Clients</button>
-      <button role="tab" data-tab="numbers"><span class="mono">04</span>Numbers</button>
-      <button role="tab" data-tab="hours"><span class="mono">05</span>Hours</button>
-      <button role="tab" data-tab="work"><span class="mono">06</span>Work</button>
-      <button role="tab" data-tab="reviews"><span class="mono">07</span>Reviews <b class="badge" data-pending hidden></b></button>
-      <button role="tab" data-tab="settings"><span class="mono">08</span>Settings</button>
-    </div>
-    <button class="link-btn mono rail-lock" type="button" data-lock>Lock</button>
-  </nav>
-
-  <main class="panes">
-    <!-- Today -->
-    <section class="pane" data-pane="today" aria-labelledby="t-h">
-      <header class="pane-head">
-        <p class="mono dim" data-today-date></p>
-        <h1 class="pane-h display" id="t-h">Today</h1>
-      </header>
-      <div class="stats" data-today-stats></div>
-      <div class="split">
-        <div>
-          <h2 class="mono sub-h">Chair</h2>
-          <ol class="tl" data-today-list></ol>
-        </div>
-        <aside>
-          <h2 class="mono sub-h">Up next</h2>
-          <div class="next-card" data-next-card></div>
-          <h2 class="mono sub-h">Waitlist today</h2>
-          <ul class="mini" data-today-wait></ul>
-        </aside>
-      </div>
-    </section>
-
-    <!-- Schedule -->
-    <section class="pane" data-pane="week" aria-labelledby="w-h" hidden>
-      <header class="pane-head pane-head-row">
-        <h1 class="pane-h display" id="w-h">Schedule</h1>
-        <button class="btn btn-solid" type="button" data-add-open>Add a booking</button>
-      </header>
-      <form class="add-form" data-add-form hidden>
-        <h2 class="mono sub-h">Phone or text booking</h2>
-        <div class="grid4">
-          <label class="field"><span class="mono">Name</span><span class="f-in"><input name="name" required></span></label>
-          <label class="field"><span class="mono">Mobile</span><span class="f-in"><input name="phone" inputmode="tel" required></span></label>
-          <label class="field"><span class="mono">Service</span><span class="f-in"><select name="svc" data-add-svc></select></span></label>
-          <label class="field"><span class="mono">Date</span><span class="f-in"><input name="date" type="date" required></span></label>
-          <label class="field"><span class="mono">Time</span><span class="f-in"><select name="time" data-add-time></select></span></label>
-          <label class="field field-wide2"><span class="mono">Notes</span><span class="f-in"><input name="notes"></span></label>
-        </div>
-        <div class="row-acts"><button class="btn btn-solid" type="submit">Save booking</button><button class="btn btn-ghost" type="button" data-add-close>Cancel</button></div>
-        <p class="st-err" data-err="add" role="alert"></p>
-      </form>
-      <div data-week></div>
-    </section>
-
-    <!-- Clients -->
-    <section class="pane" data-pane="clients" aria-labelledby="c-h" hidden>
-      <header class="pane-head pane-head-row">
-        <h1 class="pane-h display" id="c-h">Clients</h1>
-        <div class="seg" role="group" aria-label="Client filter">
-          <button type="button" class="chip is-on" data-cf="all" aria-pressed="true">Everyone</button>
-          <button type="button" class="chip" data-cf="due" aria-pressed="false">Due for a cut</button>
-          <button type="button" class="chip" data-cf="new" aria-pressed="false">New this month</button>
-        </div>
-      </header>
-      <label class="field search"><span class="mono">Search</span><span class="f-in"><input type="search" data-c-search placeholder="Name or number"></span></label>
-      <div class="clients" data-clients></div>
-    </section>
-
-    <!-- Numbers -->
-    <section class="pane" data-pane="numbers" aria-labelledby="n-h" hidden>
-      <header class="pane-head"><h1 class="pane-h display" id="n-h">Numbers</h1></header>
-      <div class="stats" data-num-stats></div>
-      <div class="split">
-        <div><h2 class="mono sub-h">Last 8 weeks, earned</h2><div class="bars" data-num-weeks></div></div>
-        <div><h2 class="mono sub-h">What people book</h2><div class="hbars" data-num-svc></div></div>
-      </div>
-    </section>
-
-    <!-- Hours -->
-    <section class="pane" data-pane="hours" aria-labelledby="h-h" hidden>
-      <header class="pane-head"><h1 class="pane-h display" id="h-h">Hours</h1></header>
-      <div class="split">
-        <form data-hours-form>
-          <h2 class="mono sub-h">Weekly</h2>
-          <div class="hours-ed" data-hours-ed></div>
-          <button class="btn btn-solid" type="submit">Save hours</button>
-        </form>
-        <div>
-          <h2 class="mono sub-h">Time off</h2>
-          <form class="block-form" data-block-form>
-            <label class="field"><span class="mono">Date</span><span class="f-in"><input type="date" name="date" required></span></label>
-            <label class="tick"><input type="checkbox" name="allday" checked><span>All day</span></label>
-            <div class="grid2" data-block-times hidden>
-              <label class="field"><span class="mono">From</span><span class="f-in"><input type="time" name="from" value="12:00" step="900"></span></label>
-              <label class="field"><span class="mono">To</span><span class="f-in"><input type="time" name="to" value="13:00" step="900"></span></label>
-            </div>
-            <label class="field"><span class="mono">Note (only you see it)</span><span class="f-in"><input name="note" placeholder="Dentist, class, vacation…"></span></label>
-            <button class="btn btn-line" type="submit">Block it</button>
-            <p class="st-err" data-err="block" role="alert"></p>
-          </form>
-          <ul class="mini" data-blocks></ul>
-        </div>
-      </div>
-    </section>
-
-    <!-- Work -->
-    <section class="pane" data-pane="work" aria-labelledby="k-h" hidden>
-      <header class="pane-head"><h1 class="pane-h display" id="k-h">Work</h1><p class="dim">Photos you add here go to the top of “What I'm known for” on the site. They're shrunk on this device before saving.</p></header>
-      <form class="up-form" data-up-form>
-        <label class="drop" data-drop><input type="file" accept="image/*" multiple data-up-files><span class="mono">Drop photos or tap to choose</span></label>
-        <div class="grid2">
-          <label class="field"><span class="mono">Style</span><span class="f-in"><select name="style" data-up-style></select></span></label>
-          <label class="field"><span class="mono">Caption</span><span class="f-in"><input name="caption" placeholder="Mid drop fade, #2 on top"></span></label>
-        </div>
-        <p class="st-err" data-err="up" role="alert"></p>
-      </form>
-      <div class="photos" data-photos></div>
-    </section>
-
-    <!-- Reviews -->
-    <section class="pane" data-pane="reviews" aria-labelledby="r-h" hidden>
-      <header class="pane-head"><h1 class="pane-h display" id="r-h">Reviews</h1><p class="dim">Clients can only leave one with a booking code from a finished appointment. Nothing goes on the wall until you approve it.</p></header>
-      <div class="reviews" data-reviews></div>
-    </section>
-
-    <!-- Settings -->
-    <section class="pane" data-pane="settings" aria-labelledby="s-h" hidden>
-      <header class="pane-head"><h1 class="pane-h display" id="s-h">Settings</h1></header>
-      <h2 class="mono sub-h">Price list</h2>
-      <form data-svc-form>
-        <div class="svc-ed" data-svc-ed></div>
-        <div class="row-acts"><button class="btn btn-line" type="button" data-svc-add>Add a service</button><button class="btn btn-solid" type="submit">Save prices</button></div>
-      </form>
-      <h2 class="mono sub-h">Chair rules</h2>
-      <form class="grid4" data-rules-form>
-        <label class="field"><span class="mono">Deposit $</span><span class="f-in"><input type="number" min="0" name="deposit"></span></label>
-        <label class="field"><span class="mono">Move/cancel cutoff (hours)</span><span class="f-in"><input type="number" min="0" name="cancelHours"></span></label>
-        <label class="field"><span class="mono">Free cut every</span><span class="f-in"><input type="number" min="2" name="rewardEvery"></span></label>
-        <label class="field"><span class="mono">Rebook reminder (weeks)</span><span class="f-in"><input type="number" min="1" name="rebookWeeks"></span></label>
-        <label class="field"><span class="mono">Clean-up between clients (min)</span><span class="f-in"><input type="number" min="0" name="buffer"></span></label>
-        <label class="field"><span class="mono">Earliest same-day booking (min ahead)</span><span class="f-in"><input type="number" min="0" name="leadMins"></span></label>
-        <label class="field"><span class="mono">Book how far out (days)</span><span class="f-in"><input type="number" min="1" max="90" name="daysOut"></span></label>
-        <label class="field"><span class="mono">New PIN</span><span class="f-in"><input name="pin" inputmode="numeric" maxlength="8" placeholder="Leave blank to keep"></span></label>
-        <div class="row-acts field-wide4"><button class="btn btn-solid" type="submit">Save rules</button></div>
-      </form>
-      <h2 class="mono sub-h">Data</h2>
-      <div class="row-acts">
-        <button class="btn btn-line" type="button" data-export>Export bookings (CSV)</button>
-        <button class="btn btn-line" type="button" data-clear-sample>Clear sample data</button>
-        <button class="btn btn-line danger" type="button" data-reset>Erase everything</button>
-      </div>
-      <p class="dim small">Everything is stored on this device until the booking backend is connected. Export regularly.</p>
-    </section>
-  </main>
-</div>
-
-<div class="toast" role="status" aria-live="polite"></div>
-<script src="js/store.js" defer></script>
-<script src="js/remote.js" defer></script>
-<script src="js/dashboard.js" defer></script>
+<body>
+<p>This moved to <a href="../upscale-site/account.html">Your cuts</a></p>
+<script>
+/* Take the old app off this phone: what it saved, what it kept for offline use, and its worker. */
+(function () {
+  try {
+    ["basalt.v1", "basalt.me"].forEach(function (key) { localStorage.removeItem(key); });
+    sessionStorage.removeItem("basalt.unlocked");
+  } catch (e) { /* storage is off: nothing was saved */ }
+  if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistration().then(function (old) { if (old) old.update(); }).catch(function () {});
+})();
+</script>
 </body>
 </html>

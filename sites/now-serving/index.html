@@ -17,12 +17,14 @@
 <script defer src="../core/core.js"></script>
 <script defer src="../core/kit/move.js"></script>
 <script defer src="demo.js"></script>
+<script defer src="bits.js"></script>
 <script defer src="line.js"></script>
+<script defer src="ticket.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body>
 <div class="bars">
-<p class="demo"><span>Demo site: sample prices, hours and address. The line and stock counts are simulated.</span> <a id="lunch" href="?at=12:04" hidden>See it at lunchtime</a></p>
+<p class="demo"><span>Demo site: sample prices, hours and address. The line and stock counts are simulated.</span> <a id="lunch" href="?demoTime=12:04" hidden>See it at lunchtime</a></p>
 
 <header class="head">
   <a class="name" href="#top" id="top">Ostuni Bros.</a>
@@ -48,12 +50,14 @@
         <div class="feed">
           <span class="tab next" data-tab="next" aria-hidden="true"><b data-num="after"></b><small data-caption>next<br>number</small></span>
           <button class="tab front" id="take" type="button"><b data-num="next"></b><small data-caption>next<br>number</small></button>
+          <span class="tab yours paid" id="yours" hidden><b></b><small></small></span>
         </div>
         <span class="slot" aria-hidden="true"></span>
       </div>
     </div>
 
     <h1 class="says" id="says">Order for pickup today.</h1>
+    <p class="more" id="more" hidden></p>
     <a class="go" id="go" href="#menu">Order for pickup</a>
     <button class="text" id="usual" type="button" aria-expanded="false" aria-controls="usual-ask">Been in before? Order your usual</button>
     <form class="ask" id="usual-ask" hidden novalidate>
@@ -69,6 +73,8 @@
       <p>Ordering online needs JavaScript. Call and we’ll put you in the line.</p>
     </div>
 
+    <button class="text" id="back-to" type="button" hidden></button>
+    <div class="slip" id="ticket" hidden></div>
     <div id="wall-order"></div>
 
     <div class="foot" id="wall-foot">
@@ -273,6 +279,7 @@
         <p id="promise">You pay now. We start it when your number comes up.</p>
       </div>
     </form>
+    <div class="paying" id="paying" hidden></div>
   </div>
 </div></dialog>
 <p class="sr" id="say" role="status" aria-live="polite"></p>

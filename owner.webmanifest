@@ -1,0 +1,16 @@
+{
+  "name": "Los Güeros, owner",
+  "short_name": "Los Güeros",
+  "description": "Orders, what has run out, prices and money.",
+  "lang": "en",
+  "id": "owner.html",
+  "start_url": "owner.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FBFAEE",
+  "theme_color": "#FBFAEE",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

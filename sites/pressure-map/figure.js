@@ -18,7 +18,7 @@
 
   const WIDTH = 390, HEIGHT = 500;
   const INK = "#1B1D1F", WHITE = "#FBFCFD";
-  const STEP = 3.6;             // from one contour line to the next
+  const STEP = 3.6;             // from one contour line to the next. Drawn small, every other line is left out
   const BOW = 4;                // how round a part looks
 
   // The spring of the lines: there in 260 ms, six percent too far, then still. Letting go is quicker and does not swing.
@@ -61,6 +61,7 @@
 
   root.pressable = function (box, view, marks) {
     const canvas = box.querySelector("canvas");
+    let gap = STEP;
     const pen = canvas.getContext ? canvas.getContext("2d") : null;
     const info = {};
     marks.forEach(function (mark) { info[mark.id] = { push: mark.push, rgb: mark.fill ? numbers(mark.fill) : null, hatch: mark.cross ? 1 : 0 }; });
@@ -152,7 +153,7 @@
       const from = shape.middle - shape.half - 2, to = shape.middle + shape.half + 2;
       const count = Math.ceil((to - from) / 1.6);
       pen.beginPath();
-      for (let base = Math.floor((shape.top - 24) / STEP) * STEP; base < shape.bottom + 2; base += STEP) {
+      for (let base = Math.floor((shape.top - 24) / gap) * gap; base < shape.bottom + 2; base += gap) {
         const under = [];
         for (let i = 0; i <= count; i += 1) {
           const x = from + (to - from) * i / count;
@@ -228,6 +229,7 @@
       const next = width / WIDTH * Math.max(1, Math.min(2, root.devicePixelRatio || 1));
       if (next === scale && !stale) return;
       scale = next;
+      gap = width < WIDTH * 0.6 ? STEP * 2 : STEP;
       stale = false;
       canvas.width = Math.round(WIDTH * scale);
       canvas.height = Math.round(HEIGHT * scale);

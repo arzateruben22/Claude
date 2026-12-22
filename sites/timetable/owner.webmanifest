@@ -1,0 +1,10 @@
+{
+  "name": "Layover Barbers, owner",
+  "short_name": "Layover",
+  "start_url": "owner.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F7FBFF",
+  "theme_color": "#F7FBFF",
+  "icons": [{ "src": "img/mark.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

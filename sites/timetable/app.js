@@ -43,7 +43,13 @@
   function service() { return find("services", choice.serviceId); }
   function crewOf(shop) { return shop.resources.filter(function (one) { return one.kind === "staff"; }); }
   /* The question behind every look at the shop. A visit that is being moved does not stand in its own way. */
-  function asking(more) { return Object.assign({ lines: lines() }, seen.moving ? { moving: seen.moving.token } : {}, more); }
+  async function ask(call, more) {
+    const query = Object.assign({ lines: lines() }, more);
+    if (!seen.moving) return call(query);
+    const answer = await call(Object.assign({ moving: seen.moving.token }, query));
+    // A shop whose server does not know that word yet gives the times around the visit, which are true as well.
+    return !answer.ok && answer.error.code === "bad_request" ? call(query) : answer;
+  }
   function lines(options) { return [{ id: choice.serviceId, qty: 1, options: options || choice.options, variants: {} }]; }
   function colorOf(id) { return person(id).color; }
 
@@ -117,14 +123,14 @@
       choice.slot = null;
       paint();
     }, 160);
-    const answer = await pretend.slots(core.slots(asking({ date: choice.date, each: true })));
+    const answer = await pretend.slots(ask(core.slots, { date: choice.date, each: true }));
     clearTimeout(slow);
     if (mine !== turn) return;
     if (!answer.ok) { settle(null, navigator.onLine ? "broken" : "offline", why); return; }
     const open = answer.slots.filter(isOffered);
     if (open.length) { settle(open, "ready", why); return; }
 
-    const next = await pretend.next(core.next(asking(seen.moving ? { count: 1, scan: 21, resourceId: seen.moving.booking.resourceId } : { count: 1, scan: 21 })));
+    const next = await pretend.next(ask(core.next, seen.moving ? { count: 1, scan: 21, resourceId: seen.moving.booking.resourceId } : { count: 1, scan: 21 }));
     if (mine !== turn) return;
     const found = next.ok && next.slots.length ? next.slots[0] : null;
     // The page opens on a day with something in it. It never shows an empty today first.
@@ -233,7 +239,7 @@
   }
 
   async function pickNext(resourceId, note) {
-    const next = await core.next(asking({ resourceId: resourceId, count: 1, scan: 21 }));
+    const next = await ask(core.next, { resourceId: resourceId, count: 1, scan: 21 });
     if (!next.ok || !next.slots.length) return false;
     await pickSlot(next.slots[0], note);
     return true;
@@ -242,7 +248,7 @@
   /* A slot of any day becomes the choice, with the day around it. */
   async function pickSlot(slot, note) {
     const mine = turn += 1;
-    const answer = await core.slots(asking({ date: slot.date || S.dateOf(slot.start), each: true }));
+    const answer = await ask(core.slots, { date: slot.date || S.dateOf(slot.start), each: true });
     if (mine !== turn || !answer.ok) return;
     Object.assign(choice, { date: slot.date || S.dateOf(slot.start), by: null });
     Object.assign(seen, { state: "ready", slots: answer.slots, note: note || "", next: null, wide: false });

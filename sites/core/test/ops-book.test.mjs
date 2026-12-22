@@ -8,6 +8,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { start } from "./harness.mjs";
+import { start as startPg } from "../server/test/harness-pg.mjs";
 import { barber, carcare, restaurant, spa } from "./shops.mjs";
 
 const HOUR = 60 * 60 * 1000;
@@ -1235,6 +1236,87 @@ test("a hold that would lapse before the new time is let go, and a new one is pl
   await rig.check();
 });
 
+/* ---------- the times a visit can be moved to ---------- */
+
+/* An hour with Ana on Thursday at 10. She is busy from 11:30 on, so the half hour after it is the only thing left
+   of the day, and nobody else can use it. */
+async function tightDay(begin) {
+  const shop = barber();
+  shop.services[0].minutes = 60;
+  shop.resources.length = 1;
+  const rig = await begin(shop);
+  const mine = await booked(rig, cut(rig, { slot: { start: rig.at("2027-01-07 10:00"), resourceId: "ana" } }));
+  await rig.ok("admin.block.add", { resourceId: "ana", start: rig.at("2027-01-07 11:30"), end: rig.at("2027-01-07 19:00") }, rig.staff);
+  return { rig, mine };
+}
+
+for (const [where, begin] of [["on the device", start], ["on Postgres", startPg]]) {
+  test("a full day still lets a visit move by half an hour, for the customer and for the shop, " + where, async () => {
+    const { rig, mine } = await tightDay(begin);
+    const lines = [LINE("cut")];
+    const day = async (more, who) => (await rig.ok("slots.day", Object.assign({ lines, date: "2027-01-07" }, more), who)).slots.map((slot) => slot.start);
+    const times = (...list) => list.map((time) => rig.at("2027-01-07 " + time));
+    assert.deepEqual(await day(), [], "for everybody else the day is full");
+    assert.deepEqual(await day({ moving: mine.token }), times("10:00", "10:15", "10:30"));
+    assert.ok((await day({ moving: mine.row.id }, rig.staff)).includes(rig.at("2027-01-07 10:30")));
+    assert.deepEqual(await day({}, rig.staff), []);
+
+    const days = async (more) => (await rig.ok("slots.days", Object.assign({ lines, from: "2027-01-07", count: 1 }, more))).days[0].open;
+    assert.deepEqual([await days(), await days({ moving: mine.token })], [false, true]);
+    const next = async (more) => (await rig.ok("slots.next", Object.assign({ lines, count: 1 }, more))).slots[0].start;
+    rig.clock.set("2027-01-06 18:30");
+    assert.deepEqual([await next(), await next({ moving: mine.token })], [rig.at("2027-01-08 10:00"), rig.at("2027-01-07 10:00")]);
+
+    rig.clock.set("2027-01-05 09:00");
+    const moved = await rig.ok("manage.move", { token: mine.token, slot: { start: rig.at("2027-01-07 10:30"), resourceId: "ana" } });
+    assert.deepEqual([moved.booking.start, moved.booking.end], times("10:30", "11:30"));
+    const back = await rig.ok("admin.booking.move", { id: mine.row.id, slot: { start: rig.at("2027-01-07 10:05"), resourceId: "ana" } }, rig.staff);
+    assert.equal(back.booking.start, rig.at("2027-01-07 10:05"));
+    assert.equal((await rig.rows("reservations", { booking_id: mine.row.id, active: true })).length, 1);
+    await rig.check();
+  });
+}
+
+test("only a visit's own link, or its number at the desk, leaves its time out", async () => {
+  const { rig, mine } = await tightDay(start);
+  const query = { lines: [LINE("cut")], date: "2027-01-07", all: true };
+  const ask = async (moving, who, more) => rig.ok("slots.day", Object.assign({}, query, { moving }, more), who);
+  const anyone = await ask(undefined);
+  // Friday at 2, somebody else's: their link shows their own time and nothing of this one.
+  const other = await booked(rig, cut(rig, { slot: { start: rig.at("2027-01-08 14:00"), resourceId: "ana" } }));
+  assert.deepEqual(await ask(other.token), anyone);
+  for (const wrong of [mine.row.id, "bk_nobody", "x", mine.token.slice(0, -1) + (mine.token.endsWith("A") ? "B" : "A")]) assert.deepEqual(await ask(wrong), anyone, wrong);
+  const desk = await ask(undefined, rig.staff);
+  for (const wrong of [other.row.id, "bk_nobody"]) assert.deepEqual(await ask(wrong, rig.staff), desk, wrong);
+  const station = await rig.asStaff("station", "Tablet");
+  assert.deepEqual(await ask(mine.row.id, station), await ask(undefined, station), "a tablet on the counter is nobody in particular");
+  // For another service it is not the visit that is being moved.
+  const kid = await rig.ok("slots.day", { lines: [LINE("kids")], date: "2027-01-07" });
+  assert.deepEqual(await rig.ok("slots.day", { lines: [LINE("kids")], date: "2027-01-07", moving: mine.token }), kid);
+  assert.notDeepEqual(await ask(mine.token), anyone);
+
+  await rig.ok("manage.cancel", { token: mine.token });
+  const free = await ask(undefined);
+  // The time goes to someone else. The old link is no way to see it as free.
+  await booked(rig, cut(rig, { slot: { start: rig.at("2027-01-07 10:00"), resourceId: "ana" } }));
+  assert.deepEqual(await ask(mine.token), anyone);
+  assert.deepEqual(await ask(mine.row.id, rig.staff), await ask(undefined, rig.staff));
+  assert.notDeepEqual(free, anyone);
+  rig.clock.set("2027-01-09 14:31"); // the link of the other visit is over by now
+  const later = Object.assign({}, query, { date: "2027-01-12" });
+  assert.deepEqual(await rig.ok("slots.day", Object.assign({ moving: other.token }, later)), await rig.ok("slots.day", later));
+  await rig.check();
+});
+
+test("a place in a session is given back for the one who moves, and only theirs", async () => {
+  const rig = await start(spa());
+  const mine = await booked(rig, sauna(rig, { lines: [LINE("session", { qty: 3 })] }));
+  await booked(rig, sauna(rig, { lines: [LINE("session", { qty: 4 })] }));
+  const left = async (more) => (await rig.ok("slots.day", Object.assign({ lines: [LINE("session", { qty: 3 })], date: "2027-01-08", all: true }, more))).slots[0].left;
+  assert.deepEqual([await left(), await left({ moving: mine.token })], [0, 4]);
+  await rig.check();
+});
+
 test("only a confirmed booking can be moved", async () => {
   const rig = await start(barber());
   const made = await rig.ok("book.start", cut(rig));
@@ -1537,6 +1619,21 @@ test("manage.change: more or fewer of the same, in time, and never below what wa
   const other = await booked(hair, cut(hair));
   await hair.refused("manage.change", { token: other.token, lines: [LINE("cut", { options: ["beard"] })] }, "not_allowed");
   await hair.refused("manage.change", { token: other.token, lines: [LINE("kids")] }, "not_allowed");
+});
+
+test("the shop hears of another number of people only when it wants to hear about bookings", async () => {
+  for (const [on, wanted] of [[["booking", "cancel"], 1], [["cancel"], 0]]) {
+    const shop = spa();
+    shop.alerts.on = on;
+    const rig = await start(shop);
+    const made = await booked(rig, sauna(rig, { lines: [LINE("session", { qty: 2 })] }));
+    await rig.ok("manage.change", { token: made.token, lines: [LINE("session", { qty: 3 })] });
+    await rig.sweep();
+    const told = (await rig.rows("messages", { template: "owner_alert" })).filter((row) => row.data.what === "change");
+    assert.equal(told.length, wanted, on.join());
+    assert.equal(rig.mail.filter((mail) => mail.to === "desk@example.com").length, wanted * 2, "the booking and the change, or nothing");
+    await rig.check();
+  }
 });
 
 /* ---------- the card for a booking ---------- */

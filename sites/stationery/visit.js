@@ -11,7 +11,7 @@
   const Marchbank = root.Marchbank;
   const core = Marchbank.core, make = Marchbank.make, wrong = Marchbank.wrong, dollars = Marchbank.dollars;
   const service = Marchbank.service, room = Marchbank.room, longDay = Marchbank.longDay, clock = Marchbank.clock;
-  const Kit = root.CoreKit;
+  const Kit = root.CoreKit, trail = Marchbank.trail;
   const $ = function (id) { return document.getElementById(id); };
   const AT_ONCE = 14;                     // days on the page at a time
 
@@ -74,36 +74,71 @@
 
   /* ---------- 2. the choice ---------- */
 
-  function blank() { return { serviceId: null, from: null, date: null, slot: null, options: [], gift: held, name: "", email: "", phone: "", note: "", codeOpen: false }; }
-  let visit = blank();
+  function blank() { return { serviceId: null, from: null, date: null, slot: null, options: [], gift: held, name: "", email: "", phone: "", note: "", keep: false }; }
+  /* Who is coming: what was typed before, or who is signed in, or who asked this phone to remember them. */
+  function person() {
+    if (visit && (visit.name || visit.email)) return { name: visit.name, email: visit.email, phone: visit.phone, note: visit.note, keep: visit.keep };
+    const known = Marchbank.me || core.recall("me") || {};
+    return { name: known.name || "", email: known.email || "", phone: known.phone || "", note: visit ? visit.note : "", keep: !!core.recall("me") };
+  }
+  let visit = null;
+  visit = blank();
   let days = null, slots = null, total = null;      // answers for the choice as it is now
   let asked = 0;                                     // goes up with every choice. An older answer is dropped
 
   function lines() { return [{ id: visit.serviceId, options: visit.options.slice() }]; }
   function request() { return Object.assign({ kind: "booking", lines: lines(), slot: visit.slot ? { start: visit.slot.start, resourceId: visit.slot.resourceId } : undefined }, visit.gift ? { giftCode: visit.gift.code } : {}); }
 
-  function choose(id, nameOnRow, keepGift) {
-    const before = visit;
-    visit = Object.assign(blank(), { serviceId: id, from: core.time.today(), name: before.name, email: before.email, phone: before.phone, note: before.note });
+  /* with: { options, date, start } to begin with, from the account or from the waiting list. */
+  function choose(id, nameOnRow, keepGift, with_) {
+    const more = with_ || {}, who = person(), one = service(id);
+    if (paying) closePay();
+    if (trail.now.visit) trail.set({ visit: "choice" }); else trail.open({ visit: "choice", booked: null });
+    visit = Object.assign(blank(), { serviceId: id, from: core.time.today() }, who);
+    visit.options = (more.options || []).filter(function (option) { return one.options.includes(option); });
+    if (more.date && more.date >= visit.from) { visit.date = more.date; while (core.time.addDays(visit.from, AT_ONCE) <= more.date) visit.from = core.time.addDays(visit.from, AT_ONCE); }
     if (!keepGift && held && serviceOf(held) && serviceOf(held).id !== id) visit.gift = null;
     days = slots = total = null;
+    restFor = gone = null;
     askDays();
-    Kit.swap(function () { $("booked").hidden = true; $("visit-sheet").hidden = false; paint(); $("visit").scrollIntoView(); }, nameOnRow ? [["treatment", nameOnRow, function () { return document.querySelector(".visit__chosen b"); }]] : [])
+    if (visit.date) askSlots(more.start);
+    Kit.swap(function () { $("booked").hidden = true; sheet.hidden = false; paint(); $("visit").scrollIntoView(); }, nameOnRow ? [["treatment", nameOnRow, function () { return document.querySelector(".visit__chosen b"); }]] : [])
       .then(function () { $("visit-title").focus({ preventScroll: true }); });
   }
+  /* The treatment is put down again. The name and the note are kept for the next one. */
+  function putDown() {
+    asked += 1;
+    const who = person();
+    visit = Object.assign(blank(), who);
+    restFor = gone = null;
+    paint();
+  }
+
+  /* The phone's Back button: out of the payment step, then out of the treatment. */
+  trail.on(function (now) {
+    if (now.booked && $("booked").hidden) return showBooked(now.booked, true);
+    if (!now.booked && !$("booked").hidden) { $("booked").hidden = true; sheet.hidden = false; return paint(); }
+    if (paying && now.visit !== "pay") closePay();
+    if (visit.serviceId && !now.visit) {
+      const row = document.querySelector("[data-service=" + visit.serviceId + "] [data-do=book]");
+      putDown();
+      if (row) row.focus({ preventScroll: true });
+    }
+  });
 
   async function askDays(jump) {
-    const mine = asked += 1;
-    slots = null;
+    const mine = visit.date ? asked : asked += 1;           // with a day given, its times are asked for at the same moment
+    const wanted = visit;
     const answer = await core.days({ lines: lines(), from: visit.from, count: AT_ONCE });
-    if (mine !== asked) return;
+    if (visit.date ? wanted !== visit : mine !== asked) return;
     days = answer.ok ? { list: answer.days } : { error: answer.error };
     const first = answer.ok && answer.days.find(function (day) { return day.open; });
     if (answer.ok && !visit.date && first) { visit.date = first.date; askSlots(); }
     paint();
     if (jump) focusDay();
   }
-  async function askSlots() {
+  /* start: the time to choose as soon as the answer is there, when it is still free. */
+  async function askSlots(start) {
     const mine = asked += 1;
     slots = null; total = null; visit.slot = null;
     const date = visit.date;
@@ -111,7 +146,10 @@
     if (mine !== asked) return;
     slots = answer.ok ? { list: answer.slots, reason: answer.reason } : { error: answer.error };
     if (answer.ok && !answer.slots.length) slots.next = await nearest(date);
-    if (mine === asked) paint("times");
+    if (mine !== asked) return;
+    paint("times");
+    const same = start && answer.ok && answer.slots.find(function (slot) { return slot.start === start; });
+    if (same) pickTime(same);
   }
   /* The next day with room, and two of its times. */
   async function nearest(date) {
@@ -136,6 +174,7 @@
   const zones = { top: make("div"), days: make("div"), times: make("div"), rest: make("div"), sum: make("div") };
 
   function paint(only) {
+    if (paying) return;                              // nothing moves under somebody who is paying
     const one = service(visit.serviceId);
     if (visit.serviceId && (!one || one.hidden)) visit = blank();
     if (!visit.serviceId) { sheet.className = "visit__sheet needs-js is-list"; return void sheet.replaceChildren.apply(sheet, buildPick()); }
@@ -157,14 +196,15 @@
   }
 
   function buildPick() {
-    return [make("h3", {}, "Pick a treatment"), make("div", { class: "pick" }, core.shop.services.filter(function (one) { return !one.hidden; }).map(function (one) {
+    const again = $("again").hidden ? null : $("again").firstElementChild;
+    return [make("h3", {}, "Pick a treatment"), again ? make("button", { class: "link", type: "button", onclick: function () { again.click(); } }, again.textContent) : "", make("div", { class: "pick" }, core.shop.services.filter(function (one) { return !one.hidden; }).map(function (one) {
       return make("button", { class: "pick__one", type: "button", onclick: function (event) { choose(one.id, event.currentTarget.firstElementChild); } }, make("b", {}, one.name), make("span", {}, dollars(one.priceCents)));
     }))];
   }
 
   function buildTop(one) {
     return [make("div", { class: "visit__chosen" }, make("p", {}, make("b", {}, one.name), make("br"), dollars(one.priceCents) + (one.name.includes(one.minutes + " minutes") ? "" : ", " + one.minutes + " minutes")),
-      make("button", { class: "link", type: "button", "data-key": "change", onclick: function () { asked += 1; visit = Object.assign(blank(), { name: visit.name, email: visit.email, phone: visit.phone, note: visit.note }); paint(); $("visit-title").focus({ preventScroll: true }); Marchbank.bringUp($("visit")); } }, "Change it"))];
+      make("button", { class: "link", type: "button", "data-key": "change", onclick: function () { trail.set({ visit: null }); putDown(); $("visit-title").focus({ preventScroll: true }); Marchbank.bringUp($("visit")); } }, "Change it"))];
   }
 
   function buildDays() {
@@ -200,7 +240,7 @@
     return !!(one || core.shop.hours[new Date(date + "T12:00:00Z").getUTCDay()] || []).length;
   }
   function focusDay() { const day = sheet.querySelector('.day[aria-pressed="true"]') || sheet.querySelector(".day:not(:disabled)"); if (day) day.focus({ preventScroll: true }); }
-  function pickDay(date) { visit.date = date; askSlots(); paint(); }
+  function pickDay(date) { gone = null; visit.date = date; askSlots(); paint(); }
 
   function buildTimes() {
     const head = make("h3", { id: "what-time", class: "visit__block" }, visit.date ? "What time on " + weekday(visit.date) + "?" : "What time?");
@@ -271,19 +311,25 @@
   }
 
   function pickTime(slot) {
-    const first = !visit.slot;
+    const first = !visit.slot || !zones.rest.querySelector(".visit__form");
     visit.slot = slot;
     askTotal();
     paint("slot");
     zones.times.querySelectorAll(".time").forEach(function (node) { node.setAttribute("aria-pressed", String(node.dataset.key === "t" + slot.start)); });
-    if (first) { const next = zones.rest.querySelector(".panel-title"); if (next) { next.focus({ preventScroll: true }); if (next.getBoundingClientRect().top > root.innerHeight * .6) next.scrollIntoView({ block: "center", behavior: Kit.still() ? "auto" : "smooth" }); } }
+    if (first && !quietly) { const next = zones.rest.querySelector(".panel-title"); if (next) { next.focus({ preventScroll: true }); if (next.getBoundingClientRect().top > root.innerHeight * .6) next.scrollIntoView({ block: "center", behavior: Kit.still() ? "auto" : "smooth" }); } }
   }
 
   /* Extras, who is coming, and the sum. Built once per treatment, so that what is typed is never drawn over. */
   let restFor = null;
+  let gone = null;                                   // "Someone just took 2:30 PM", until another time is chosen
   function buildRest(one) {
-    if (!visit.slot) { restFor = null; return zones.rest.replaceChildren(); }
-    if (restFor === visit.serviceId && zones.rest.childElementCount) return;
+    if (!visit.slot) {
+      restFor = null;
+      if (!gone || gone.parentNode !== zones.rest) zones.rest.replaceChildren.apply(zones.rest, gone ? [gone] : []);
+      return;
+    }
+    gone = null;
+    if (restFor === visit.serviceId && zones.rest.querySelector(".visit__form")) return;
     restFor = visit.serviceId;
     const extras = one.options.map(function (id) { return core.shop.options.find(function (option) { return option.id === id; }); }).filter(Boolean);
     const F = Marchbank.field;
@@ -295,11 +341,13 @@
     [["name", name], ["email", email], ["phone", phone], ["note", note]].forEach(function (pair) {
       pair[1].input.addEventListener("input", function () { visit[pair[0]] = pair[1].input.value; wrong(pair[1].input); });
     });
+    const keep = make("label", { class: "tick" }, make("input", { type: "checkbox", checked: visit.keep, onchange: function (event) { visit.keep = event.target.checked; } }), "Remember me on this phone");
     const codeBox = make("div", { hidden: !visit.gift }, code.nodes);
     const haveCode = make("button", { class: "link", type: "button", hidden: !!visit.gift, onclick: function () { haveCode.hidden = true; codeBox.hidden = false; code.input.focus(); } }, "I have a gift card");
     code.input.addEventListener("input", function () { wrong(code.input); });
     code.input.addEventListener("change", async function () {
       const text = code.input.value.trim();
+      if (visit.gift && visit.gift.code === text) return;
       if (!text) { hold(null); paintUse(); askTotal(); return paint("sum"); }
       const answer = await core.gift.check(text);
       if (text !== code.input.value.trim()) return;
@@ -325,7 +373,7 @@
         return make("label", {}, make("input", { type: "checkbox", checked: visit.options.includes(option.id), onchange: function (event) { addOption(option.id, event.target.checked); } }),
           option.name + (option.minutes ? ", " + option.minutes + " minutes more" : ""), make("b", {}, dollars(option.priceCents)));
       }))) : null,
-      make("h3", { class: "visit__block panel-title", tabindex: "-1" }, "Who is coming?"), name.nodes, email.nodes, phone.nodes, note.nodes, make("div", {}, haveCode, codeBox)),
+      make("h3", { class: "visit__block panel-title", tabindex: "-1" }, "Who is coming?"), name.nodes, email.nodes, phone.nodes, keep, note.nodes, make("div", {}, haveCode, codeBox)),
     zones.sum);
     zones.sum.className = "visit__total";
     zones.rest.replaceChildren(form);
@@ -351,6 +399,7 @@
     tight = "";
   }
   let tight = "";
+  let quietly = false;
 
   function buildSum(one) {
     if (!visit.slot) return [];
@@ -365,6 +414,7 @@
     nodes.push(make("p", { class: "visit__money", "aria-live": "polite" }, waiting ? "Looking at your gift card" : byCard && !now && !later ? "The gift card covers all of it. Nothing to pay."
       : byCard ? "The gift card covers " + dollars(byCard) + ". " + (now ? dollars(now) + " now" + (later ? ", " : ".") : "") + (later ? dollars(later) + " at the visit." : "")
         : dollars(now) + " now, " + dollars(later) + " at the visit."));
+    if (paying) return nodes.concat(make("p", { class: "visit__for" }, "For " + visit.name.trim() + ", " + visit.email.trim() + "."));
     nodes.push(make("p", { class: "visit__terms" }, terms(quote)));
     nodes.push(make("button", { class: "main", type: "submit", "data-key": "go", "aria-disabled": waiting ? "true" : null }, now ? "Book, " + dollars(now) + " now" : byCard ? "Book with the gift card" : "Book it"));
     return nodes;
@@ -400,49 +450,141 @@
     /* The day that is chosen, as it looks with nothing left on it. */
     showFull: async function () { asked += 1; const day = visit.date; days.list.find(function (one) { return one.date === day; }).open = false; slots = { list: [], reason: "full", next: await nearest(day) }; paint(); },
 
-    /* The payment step, in place of the button. */
-    pay: function () {
-      const place = make("div", { id: "visit-pay" }), now = total && total.ok ? total.dueNowCents : 0;
-      const button = zones.sum.querySelector(".main");
-      if (button) button.replaceWith(place); else zones.sum.append(place);
-      return { el: place, label: now ? "Pay " + dollars(now) + " and book" : "Book" };
+    /* The payment step. Only the sum and the card are left on the sheet, so nothing can be changed under a payment.
+       about: { cents, minutes }. -> { el, label, terms, shown } */
+    pay: function (about) {
+      const place = make("div", { id: "visit-pay" }), amount = dollars(about.cents), quote = total;
+      const shown = new Promise(function (done) {
+        trail.open({ visit: "pay" });
+        Kit.swap(function () {
+          paying = make("div", { class: "visit__pay" }, make("h3", { class: "panel-title", tabindex: "-1" }, "Pay " + amount + " now"),
+            make("p", {}, "We're keeping " + clock(visit.slot.start) + " for you for " + minutes(about.minutes) + "."), place,
+            make("button", { class: "link", type: "button", onclick: back }, "Go back"));
+          fill("sum", buildSum(service(visit.serviceId)));
+          zones.sum.after(paying);
+          sheet.classList.add("is-paying");
+          setTimeout(done);
+        }).then(function () { if (paying) { paying.firstElementChild.focus({ preventScroll: true }); Marchbank.bringUp($("visit")); } });
+      });
+      function back() { trail.back(function () { return !!paying; }, function () { trail.set({ visit: "choice" }); closePay(); }); }
+      return { el: place, label: "Pay " + amount + " and book", terms: quote && quote.ok ? terms(quote) : "", shown: shown };
     },
+    clear: function () { document.querySelectorAll("#visit-sheet .problem.is-shown").forEach(function (line) { line.remove(); }); },
     failed: function (error, minutesLeft) {
-      const text = error && error.code === "payment_failed" ? "Your bank said no and nothing was charged. We're keeping " + clock(visit.slot.start) + " for you" + (minutesLeft ? " for " + minutesLeft + " more minutes" : "") + "." : Marchbank.sayError(error);
-      let line = zones.sum.querySelector(".problem");
-      if (!line) { line = make("p", { class: "problem", role: "alert" }); (zones.sum.querySelector(".main, #visit-pay") || zones.sum.lastElementChild).before(line); }
+      const field = error && { "client.email": "visit-email", "client.name": "visit-name", "client.phone": "visit-phone", note: "visit-note" }[error.field];
+      if (field && !paying && $(field)) { wrong($(field), Marchbank.sayError(error)); return $(field).focus(); }
+      const text = error && error.code === "payment_failed" ? "Your bank said no and nothing was charged. We're keeping " + clock(visit.slot.start) + " for you" + (minutesLeft ? " for " + minutes(minutesLeft, "more") : "") + "." : Marchbank.sayError(error);
+      const box = paying || zones.sum;
+      let line = box.querySelector(".problem.is-shown");
+      if (!line) { line = make("p", { class: "problem is-shown", role: "alert" }); const main = box.querySelector(".main"); if (main) main.before(line); else box.append(line); }
       line.textContent = text;
       line.scrollIntoView({ block: "nearest" });
     },
-    /* Somebody else was quicker. error.next: the nearest free times. */
-    taken: function (error) {
-      const was = visit.slot, next = ((error && error.next) || []).slice(0, 3);
-      const words = "Someone just took " + clock(was.start) + "." + (next.length ? " The nearest are " + list(next.map(function (slot) { return clock(slot.start); })) + "." : " Pick another time.");
-      const date = visit.date;
-      askSlots(); paint("times");
-      zones.rest.replaceChildren(make("p", { class: "problem visit__block", role: "alert", tabindex: "-1" }, words), make("div", { class: "times__next" }, next.map(function (slot) {
-        return make("button", { class: "link", type: "button", onclick: function () { visit.date = core.time.parts(slot.start).date; restFor = null; if (visit.date !== date) paint(); pickTime(slot); } }, "Take " + clock(slot.start));
+    /* This payment is closed for good. Back to the sheet: the button there starts a new one. */
+    over: function (error) {
+      trail.set({ visit: "choice" });
+      closePay();
+      Marchbank.visiting.failed({ message: (error.code === "payment_failed" ? "Your bank said no too many times, so that payment is closed." : "The ten minutes are over, so we stopped keeping " + clock(visit.slot.start) + ".") + " Nothing was charged. Press the button to start again." });
+    },
+    /* The code did not work after all. The sum goes back to what it is without it. */
+    badCode: function (error) {
+      const input = $("visit-code");
+      hold(null); paintUse(); askTotal(); paint("sum");
+      if (!input) return Marchbank.visiting.failed(error);
+      input.closest("div[hidden]") && (input.closest("div[hidden]").hidden = false);
+      wrong(input, codeWords(error));
+      input.focus();
+    },
+    /* That time can not be had. error.next: the nearest free times. Everything else that was chosen and typed stays. */
+    taken: async function (error) {
+      if (paying) { trail.set({ visit: "choice" }); closePay(); }
+      const was = visit.slot, date = visit.date;
+      let next = (error && error.next) || [];
+      if (!next.length) { const more = await core.next({ lines: lines(), count: 3 }); next = more.ok ? more.slots : []; }
+      next = next.slice(0, 3);
+      const near = function (slot) { const on = core.time.parts(slot.start).date; return clock(slot.start) + (on === date ? "" : " on " + (on > core.time.addDays(core.time.today(), 6) ? longDay(on) : weekday(on))); };
+      const why = !error || error.code === "slot_taken" ? "Someone just took " + clock(was.start) + "." : Marchbank.sayError(error).replace(/ Please pick [^.]*\.$/, "");
+      const words = why + (next.length ? " The nearest are " + list(next.map(near)) + "." : " Pick another time.");
+      askSlots(); askDays(); paint("times");
+      gone = make("div", { class: "visit__gone" }, make("p", { class: "problem visit__block", role: "alert", tabindex: "-1" }, words), make("div", { class: "times__next" }, next.map(function (slot) {
+        return make("button", { class: "link", type: "button", onclick: function () {
+          const on = core.time.parts(slot.start).date;
+          if (on !== visit.date) { visit.date = on; askSlots(slot.start); paint(); } else pickTime(slot);
+        } }, "Take " + near(slot));
       })));
-      zones.rest.firstElementChild.focus({ preventScroll: true });
+      buildRest(service(visit.serviceId));
+      gone.firstElementChild.focus({ preventScroll: true });
       zones.rest.scrollIntoView({ block: "center" });
     },
-    /* links: { calendar, manage } */
+    /* Back from the bank's page, which said no: the same visit, with its time still kept. */
+    restore: async function (kept) {
+      if (!service(kept.serviceId)) return null;
+      visit = Object.assign(blank(), person(), kept);
+      visit.from = core.time.today();
+      while (core.time.addDays(visit.from, AT_ONCE) <= visit.date) visit.from = core.time.addDays(visit.from, AT_ONCE);
+      trail.set({ visit: "choice" });
+      quietly = true;
+      askTotal(); paint(); askDays();
+      const answer = await core.slots({ lines: lines(), date: visit.date });
+      slots = answer.ok ? { list: answer.slots, reason: answer.reason } : { error: answer.error };
+      paint("times");
+      quietly = false;
+      return visit;
+    },
+    /* links: { manage, waiting } */
     booked: function (booking, links) {
-      const one = service(visit.serviceId), slot = visit.slot || { start: booking.startAt }, where = room(booking.resourceId || slot.resourceId);
-      const start = booking.startAt || slot.start, to = links || {};
-      const demo = core.mode === "demo";
-      $("booked").className = "booked";
-      $("booked").dataset.paper = where ? where.id : "leaf";
-      $("booked").replaceChildren(make("div", { class: "booked__label" }, make("h3", { tabindex: "-1" }, "You're booked."),
-        make("p", {}, make("b", {}, one ? one.name : ""), ". " + longDay(core.time.parts(start).date) + " at " + clock(start) + (where ? ", in the " + where.name : "") + "."),
-        make("p", {}, "Come ten minutes early. There's tea."),
-        demo ? make("p", {}, core.previewLine()) : null,
-        make("p", { class: "booked__links" }, to.calendar ? make("a", { class: "link", href: to.calendar, download: "marchbank.ics" }, "Add to calendar") : null,
-          to.manage ? make("a", { class: "link", href: to.manage }, "Move it") : null, to.manage ? make("a", { class: "link", href: to.manage }, "Cancel it") : null, make("a", { class: "link", href: "#find" }, "Directions"))));
-      Kit.swap(function () { sheet.hidden = true; $("booked").hidden = false; }).then(function () { $("booked").querySelector("h3").focus({ preventScroll: true }); Marchbank.bringUp($("visit")); });
+      const one = service(visit.serviceId) || {}, to = links || {}, used = visit.gift;
+      const quote = booking.quote || {}, now = quote.dueNowCents || 0, due = booking.due === undefined ? quote.dueLaterCents : booking.due;
+      const kept = { name: (booking.lines && booking.lines[0] && booking.lines[0].name) || one.name || "", extras: ((booking.lines && booking.lines[0] && booking.lines[0].options) || []).map(function (option) { return option.name; }),
+        room: booking.resourceId, start: booking.start, manage: to.manage || null, waiting: !!to.waiting, email: visit.email.trim(),
+        money: [quote.giftCents ? "The gift card paid " + dollars(quote.giftCents) + "." : "", now ? dollars(now) + " paid." : "", due ? dollars(due) + " at the visit." : ""].filter(Boolean).join(" "),
+        calendar: Object.assign({}, booking, { contact: null }) };
+      if (paying) closePay();
+      trail.set({ visit: null, booked: kept });
+      Kit.swap(function () { showBooked(kept); }).then(function () { $("booked").querySelector("h3").focus({ preventScroll: true }); Marchbank.bringUp($("visit")); });
       visit = blank(); restFor = null;
+      // What is left on the card has changed. The page asks again rather than work it out.
+      if (used) core.gift.check(used.code).then(function (answer) {
+        hold(answer.ok && (answer.service || answer.balanceCents) ? { code: used.code, balanceCents: answer.balanceCents, service: answer.service } : null);
+        $("code").value = "";
+        paintUse();
+      });
     }
   };
+
+  function minutes(count, more) { return count + (more ? " " + more : "") + (count === 1 ? " minute" : " minutes"); }
+
+  let paying = null;                                 // the payment part of the sheet, while it is open
+  function closePay() {
+    core.pay.unmount();
+    paying.remove();
+    paying = null;
+    sheet.classList.remove("is-paying");
+    fill("sum", buildSum(service(visit.serviceId)));
+    const button = zones.sum.querySelector(".main");
+    if (button) button.focus({ preventScroll: true });
+  }
+
+  /* The confirmation, on the wall of the room it is in. Drawn from a plain object, which also waits in the browser's
+     history for somebody who comes back from the page of the visit. */
+  function showBooked(kept, back) {
+    const where = room(kept.room), demo = core.mode === "demo";
+    const link = function (href, words, more) { return href ? make("a", Object.assign({ class: "link", href: href }, more), words) : null; };
+    const file = kept.calendar ? core.ics(kept.calendar) : null;
+    $("booked").className = "booked";
+    $("booked").dataset.paper = where ? where.id : "leaf";
+    $("booked").replaceChildren(make("div", { class: "booked__label" }, make("h3", { tabindex: "-1" }, kept.waiting ? "Almost there." : "You're booked."),
+      make("p", {}, make("b", {}, kept.name), (kept.extras && kept.extras.length ? ", with " + list(kept.extras).toLowerCase() : "") + ". " + longDay(core.time.parts(kept.start).date) + " at " + clock(kept.start) + (where ? ", in the " + where.name : "") + "."),
+      kept.waiting ? make("p", {}, "Your bank is still working on the payment. We'll email you when it's done.") : kept.money ? make("p", {}, kept.money) : null,
+      make("p", {}, "Come ten minutes early. There's tea."),
+      make("p", { class: "booked__links" }, link(file, "Add to calendar", { download: "marchbank.ics" }), link(kept.manage && kept.manage.replace("#", "?do=move#"), "Move it"), link(kept.manage && kept.manage.replace("#", "?do=cancel#"), "Cancel it"),
+        link("#find", "Directions")),
+      demo ? make("p", { class: "booked__demo" }, "In the real one this comes by email, with the link to your visit. ", link(kept.manage, "Open it here")) : kept.email ? make("p", {}, "We've emailed this to " + kept.email + ".") : null,
+      demo ? make("p", { class: "booked__demo" }, core.previewLine()) : null));
+    sheet.hidden = true;
+    $("booked").hidden = false;
+    if (back) paintUse();
+  }
   function list(words) { return words.length < 2 ? words.join("") : words.slice(0, -1).join(", ") + " and " + words[words.length - 1]; }
 
   /* From the page a card opens: index.html#c= and the code. */
@@ -456,7 +598,18 @@
     $("use").scrollIntoView();
   }
 
+  /* "Book again" in the account, or a time from the waiting list: chosen there, and waiting on this device for this page. */
+  function takeUpAgain() {
+    const again = core.recall("again");
+    if (!again) return false;
+    core.remember("again", null);
+    if (!service(again.id) || service(again.id).hidden) return false;
+    choose(again.id, null, false, again);
+    return true;
+  }
+
   paint();
-  takeUpCode();
+  if (trail.now.booked) showBooked(trail.now.booked, true);
+  if (!takeUpAgain()) takeUpCode();
   core.on("catalog", function () { paint(); });
 })(window);

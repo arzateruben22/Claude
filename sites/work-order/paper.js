@@ -199,6 +199,6 @@ window.Paper = function (core) {
     MINUTE: MINUTE, $: $, all: all, make: make, shape: shape, mark: mark, tickBox: tickBox, say: say, button: button, working: working,
     dollars: dollars, exact: exact, long: long, noon: noon, dateOf: dateOf, dayName: dayName, shortDay: shortDay, clock: clock, when: when, promised: promised,
     dates: dates, rowsOf: rowsOf, sumRow: sumRow, carName: carName, stamp: stamp, stampFor: stampFor, previewLine: previewLine,
-    isEmail: isEmail, field: field, wrongField: wrongField, step: step, payWords: payWords, problem: problem
+    isEmail: isEmail, field: field, wrongField: wrongField, step: step, look: look, payWords: payWords, problem: problem
   };
 };

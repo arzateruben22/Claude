@@ -570,9 +570,10 @@ test("valid: whatever shape it has, an answer comes at once", () => {
     [{ a: "json:500" }, { a: new Array(3000).fill("1 ".repeat(300)) }]
   ];
   for (const [spec, value] of cases) {
-    const started = performance.now();
+    const started = process.cpuUsage(); // the work itself, not the wait for a busy machine
     const result = Ops.valid(spec, value);
-    const took = performance.now() - started;
+    const spent = process.cpuUsage(started);
+    const took = (spent.user + spent.system) / 1000;
     assert.equal(result.ok, false);
     assert.ok(took < 600, JSON.stringify(spec) + " took " + Math.round(took) + " ms");
   }
@@ -2043,6 +2044,9 @@ test("say: the owner's alerts: trouble always, everyday news as chosen, nothing 
   assert.equal(await alert("cancel"), null);
   assert.ok(await alert("dispute"));
   assert.ok(await alert("hold_failed"));
+  assert.ok(await alert("change"), "how many are coming goes with bookings");
+  const orders = w.ctx(PUBLIC, { config: Object.assign({}, w.config, { alerts: { email: "owner@example.com", on: ["order"] } }) });
+  assert.equal(await alert("change", orders), null, "a shop that did not ask for bookings is not told");
   const silent = w.ctx(PUBLIC, { config: Object.assign({}, w.config, { alerts: { email: null, on: ["booking"] } }) });
   assert.equal(await alert("dispute", silent), null);
 });
@@ -2094,6 +2098,8 @@ test("compose: the bill explains every step: each discount by its name, the cred
   assert.deepEqual(billOf(await write({ subtotalCents: 0, totalCents: 0, holdCents: 8000, holdWhen: "now" }, [{ kind: "hold", mode: "hold", status: "authorized", amount_cents: 8000 }])), { "Held on your card, not charged": 8000 });
   assert.deepEqual(billOf(await write({ subtotalCents: 4500, totalCents: 4500, dueLaterCents: 4500 }, [], { extras: [{ name: "Beard oil", cents: 1200, qty: 2 }] })),
     { Subtotal: 4500, "Beard oil": 2400, Total: 6900, "Left to pay": 6900 }, "what was added at the counter is on the bill too");
+  assert.deepEqual(billOf(await write({ subtotalCents: 4500, discountCents: 300, discountLabel: "Early bird", taxCents: 300, totalCents: 4500, dueLaterCents: 4500 }, [])),
+    { Subtotal: 4500, "Early bird": -300, Tax: 300, Total: 4500, "Left to pay": 4500 }, "steps that cancel out still start from the subtotal");
 });
 
 test("compose: a reminder says what is true on the day it is sent", async () => {

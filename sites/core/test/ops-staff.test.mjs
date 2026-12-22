@@ -9,6 +9,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { start } from "./harness.mjs";
+import { start as startPg } from "../server/test/harness-pg.mjs";
 import { barber, carcare, restaurant, spa } from "./shops.mjs";
 
 const MINUTE = 60 * 1000;
@@ -407,6 +408,45 @@ test("the waiting list: who, for what, and what is free now; taking someone off"
   assert.deepEqual((await rig.ok("admin.waits", {}, rig.staff)).waits, []);
   assert.equal((await rig.rows("waits"))[0].status, "gone");
   await rig.refused("admin.wait.remove", { id: "wt_nobody" }, "not_found", rig.staff);
+  await rig.check();
+});
+
+test("the waiting list of a day has those who wait over several days as well", async () => {
+  const rig = await start(barber(), { at: "2027-01-05 09:00" });
+  // Ana does the shaves. She is away for two weeks, but for one hour on the 13th.
+  const away = (from, to) => rig.ok("admin.block.add", { resourceId: "ana", start: rig.at(from), end: rig.at(to) }, rig.staff);
+  const first = await away("2027-01-06 00:00", "2027-01-13 12:00");
+  await away("2027-01-13 13:00", "2027-01-21 00:00");
+  const wait = (name, more) => rig.ok("wait.join", Object.assign({ lines: line("shave"), client: { name, email: name.toLowerCase() + "@example.com" }, idem: rig.idem() }, more));
+  await wait("Early", { date: "2027-01-07" });
+  await rig.store.update("reservations", first.block.id, { active: false });
+  await rig.store.reserve([{ resource_id: "ana", start_at: rig.at("2027-01-06 00:00"), end_at: rig.at("2027-01-13 13:00"), units: 1, capacity: 1, kind: "block" }]);
+  await wait("Long", { date: "2027-01-07", until: "2027-01-20" });
+  rig.clock.forward("1m");
+  await wait("Twelfth", { date: "2027-01-12" });
+  const on = async (date) => (await rig.ok("admin.waits", { date }, rig.staff)).waits;
+  const names = async (date) => (await on(date)).map((row) => row.name);
+  assert.deepEqual(await names("2027-01-12"), ["Long", "Twelfth"]);
+  const long = (await on("2027-01-12"))[0];
+  assert.deepEqual([long.date, long.until, long.slots], ["2027-01-07", "2027-01-20", []]);
+  assert.equal((await on("2027-01-12"))[1].until, null);
+  assert.deepEqual([await names("2027-01-06"), await names("2027-01-07"), await names("2027-01-20"), await names("2027-01-21")], [[], ["Early", "Long"], ["Long"], []]);
+  assert.deepEqual((await rig.ok("admin.waits", {}, rig.staff)).waits.map((row) => row.name).sort(), ["Early", "Long", "Twelfth"]);
+
+  // An hour opens on the 13th: it shows on that day, and in the whole list, not on the day before.
+  const block = (await rig.rows("reservations", { kind: "block", active: true })).find((row) => row.start_at === rig.at("2027-01-06 00:00"));
+  await rig.store.update("reservations", block.id, { active: false });
+  await rig.store.reserve([{ resource_id: "ana", start_at: rig.at("2027-01-06 00:00"), end_at: rig.at("2027-01-13 12:00"), units: 1, capacity: 1, kind: "block" }]);
+  const opening = rig.at("2027-01-13 12:00");
+  assert.deepEqual([(await on("2027-01-13"))[0].slots[0].start, (await on("2027-01-12"))[0].slots], [opening, []]);
+  const all = (await rig.ok("admin.waits", {}, rig.staff)).waits.find((row) => row.name === "Long");
+  assert.deepEqual([all.slots[0].start, all.slots.length], [opening, 3]);
+  assert.match(alertsOf(await rig.ok("admin.today", { date: "2027-01-13" }, rig.staff), "wait")[0].text, /^Long is waiting for Hot towel shave\. 12 PM is free\.$/);
+  // Before the sweep has been by, someone whose first day is over is still on the list.
+  rig.clock.set("2027-01-09 12:00");
+  assert.deepEqual((await rig.ok("admin.waits", {}, rig.staff)).waits.map((row) => row.name), ["Long", "Twelfth"]);
+  await rig.sweep();
+  assert.deepEqual(await names("2027-01-13"), ["Long"]);
   await rig.check();
 });
 
@@ -822,6 +862,45 @@ test("repeat: a visit paid with a credit is repeated with credits, and the rest 
   await rig.check();
 });
 
+test("repeat: all of it is paid with credits or it is not made, also when someone else takes the last ones", async () => {
+  const rig = await startPg(spa(), { at: "2027-01-05 09:00" });
+  const Ops = globalThis.CoreOps;
+  for (let round = 0; round < 6; round += 1) {
+    const buyer = rig.someone();
+    await rig.pay((await rig.ok("pack.start", { packId: "five", client: buyer, idem: rig.idem() })).payment);
+    const id = (await rig.asClient(buyer.email)).client.id;
+    const left = async () => (await rig.rows("credits", { client_id: id })).reduce((sum, row) => sum + row.delta, 0);
+    const wants = (qty, day, hour) => ({ lines: line("session", { qty }), slot: { start: rig.at(day + " " + hour) }, clientId: id, useCredit: true, pay: "none", idem: rig.idem() });
+    const hour = ["10:00", "11:30", "18:00"][round % 3];
+    const made = await rig.ok("admin.booking.new", wants(2, round < 3 ? "2027-01-06" : "2027-01-07", hour), rig.staff);
+    assert.equal(await left(), 3);
+    // Three are left. One person repeats the visit for two, the other books two more for the same client.
+    const [again, other] = await Promise.all([
+      rig.ok("admin.booking.repeat", { id: made.booking.id, everyWeeks: 1, count: 1 }, rig.staff),
+      rig.call("admin.booking.new", wants(2, round < 3 ? "2027-01-20" : "2027-01-21", hour), rig.owner)
+    ]);
+    for (const row of await rig.rows("bookings", { client_id: id, source: "repeat" })) {
+      assert.deepEqual([row.quote.creditUsed && row.quote.creditUsed.count, globalThis.CoreEngine.due(row, []).dueCents], [2, 0]);
+    }
+    if (!again.made.length) assert.equal(again.clashes[0].why, "no_credit");
+    assert.ok(again.made.length || other.ok, "one of them got there");
+    assert.ok((await left()) >= 0);
+
+    // The moment that matters: the credits go between the look at them and the booking.
+    const ctx = rig.ctx(rig.staff);
+    const args = Object.assign(wants(2, "2027-02-0" + (round + 1), hour), { pay: undefined, idem: undefined });
+    delete args.pay;
+    const before = (await rig.rows("bookings")).length;
+    const few = await left();
+    if (few < 2) {
+      const err = await Ops.book.make(ctx, args, { by: "staff", pay: "none", credits: 2 }).then(() => null, (thrown) => thrown);
+      assert.equal(err && err.coreStop && err.coreStop.code, "no_credit");
+      assert.deepEqual([(await rig.rows("bookings")).length, await left()], [before, few], "nothing was made and nothing taken");
+    }
+  }
+  await rig.check();
+});
+
 test("repeat: a plan covers its number of visits, one a day", async () => {
   const shop = spa();
   shop.plans[0].perPeriod = 3;
@@ -924,6 +1003,34 @@ test("putting right what was typed: a new email gets the confirmation and the ol
   const link = await rig.ok("admin.booking.send", { id: row.id, what: "pay" }, rig.staff);
   assert.equal(link.cents, 4000);
   await rig.refused("admin.booking.send", { id: row.id, what: "forms" }, "not_allowed", rig.staff);
+  await rig.check();
+});
+
+test("the language of a customer stays when the desk corrects, books or repeats", async () => {
+  const rig = await start(barber(), { at: "2027-01-03 09:00" });
+  const row = (await byDesk(rig, cut(), "2027-01-06 10:00", { client: { name: "Lus Sample", email: "luz@example.com", lang: "es" } })).booking;
+  const lang = async (id) => (await booking(rig, id)).contact.lang;
+  assert.equal(await lang(row.id), "es");
+  await rig.ok("admin.booking.edit", { id: row.id, contact: { name: "Luz Sample", email: "luz@example.com" } }, rig.staff);
+  assert.deepEqual((await booking(rig, row.id)).contact, { name: "Luz Sample", email: "luz@example.com", phone: null, lang: "es" });
+
+  // Repeated, also for someone who left only a name.
+  const again = await rig.ok("admin.booking.repeat", { id: row.id, everyWeeks: 1, count: 1 }, rig.staff);
+  assert.equal(await lang(again.made[0].id), "es");
+  const walkIn = (await byDesk(rig, cut(), "2027-01-06 12:00", { client: { name: "Rosa", lang: "es" } })).booking;
+  assert.equal(await lang((await rig.ok("admin.booking.repeat", { id: walkIn.id, everyWeeks: 1, count: 1 }, rig.staff)).made[0].id), "es");
+
+  // Picked from the client book, or known by their email: the language of their last visit.
+  const picked = (await byDesk(rig, cut(), "2027-01-07 10:00", { client: undefined, clientId: row.clientId })).booking;
+  const known = (await byDesk(rig, cut(), "2027-01-07 11:00", { client: { name: "Luz", email: "luz@example.com" } })).booking;
+  assert.deepEqual([await lang(picked.id), await lang(known.id)], ["es", "es"]);
+  // They say it is English now, and that is what the next one takes.
+  await rig.ok("admin.booking.edit", { id: known.id, contact: { name: "Luz", email: "luz@example.com", lang: "en" } }, rig.staff);
+  assert.equal(await lang(known.id), "en");
+  assert.equal(await lang((await byDesk(rig, cut(), "2027-01-08 11:00", { client: undefined, clientId: row.clientId })).booking.id), "en");
+  const plain = (await byDesk(rig, cut(), "2027-01-08 13:00")).booking;
+  await rig.ok("admin.booking.edit", { id: plain.id, contact: { name: "Nobody Special", phone: "555-010-7777" } }, rig.staff);
+  assert.deepEqual((await booking(rig, plain.id)).contact, { name: "Nobody Special", email: null, phone: "555-010-7777" });
   await rig.check();
 });
 

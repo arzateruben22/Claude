@@ -339,6 +339,6 @@ If the only owner can not sign in any more, do step 4 again. It switches the own
 ## For whoever works on the code
 
 - `API.md` is the contract, `example/` a bare site wired to it.
-- All tests: `bash sites/core/test/run.sh`. The ones for the server need Postgres 16 on `127.0.0.1:54329`.
+- All tests: `node --test sites/core/test/*.test.mjs sites/core/server/test/*.test.mjs`. The ones for the server need `npm ci` in `sites/core/server` first, and Postgres 16 on `127.0.0.1:54329`.
 - `server/test/harness-pg.mjs` runs a scenario on Postgres and a stand-in for Stripe. It is the same rig as `test/harness.mjs`.
 - The functions are three thin files in `server/functions/`. All rules are in `server/http.mjs`.

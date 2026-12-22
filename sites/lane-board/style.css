@@ -253,6 +253,146 @@ html:not(.js) .by-size { display: flex; justify-content: flex-end; align-items: 
 .sheet__end { border-bottom: 0; padding-bottom: 0; }
 .sheet__terms { margin-block: .5rem 1rem; color: var(--soft); }
 .sheet__error { margin-bottom: 1rem; }
+.sheet__note:not(:empty) { margin-bottom: 1rem; font-weight: 700; }
+.buy[aria-disabled="true"] { background: var(--soft); cursor: default; }
+
+/* ---------- the payment step ----------
+   The core draws what stands inside .c-pay. Its preview line goes on top, in a plain bold sentence. */
+
+.sheet__next { padding: 0 1rem calc(1.5rem + env(safe-area-inset-bottom)); }
+.picked { display: flex; align-items: center; gap: .875rem; padding-block: .75rem 1rem; }
+.picked__no { display: grid; place-items: center; flex: none; width: 3.5rem; height: 3.5rem; background: var(--sun); font: 800 3rem/1 var(--text); letter-spacing: -.04em; }
+.picked__what b { display: block; font: 800 1.5rem/1.2 var(--text); letter-spacing: -.02em; }
+.picked__what span { display: block; color: var(--soft); line-height: 1.35; }
+.paying > .sums { border-top: 2px solid var(--navy); }
+.paying > .sums tr:first-child > * { padding-top: .75rem; }
+.preview, .c-note--preview { font: 700 .875rem/1.4 var(--text); }
+
+.c-pay__body, .c-paylink__body { display: flex; flex-direction: column; }
+.c-pay__step, .c-paystep { display: contents; }
+.c-pay .c-note--preview { order: -1; margin-top: 1rem; }
+.c-pay__title { margin-top: 1rem; padding-top: 1rem; border-top: 2px solid var(--navy); font: 800 1.1875rem/1.3 var(--text); letter-spacing: -.01em; }
+.c-pay__title:focus, .c-paylink__title:focus { outline: none; }
+.paying .c-pay__summary, .c-pay__status:empty, .c-pay__error:empty, .c-paylink__status:empty, .c-pay__foot:empty, .c-paylink__foot:empty { display: none; }
+.c-pay__status, .c-paylink__status { font-weight: 700; }
+.c-paystep__box, .c-paystep__outcomes { border: 0; }
+.c-paystep__box > .c-paystep__title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.c-paystep__note { margin-top: .5rem; padding: .875rem .75rem; background: #fff; border-bottom: 2px solid var(--navy); line-height: 1.4; }
+.c-paystep__outcomes { margin-top: 1rem; }
+.c-paystep__outcomes-title { font-weight: 700; }
+.c-paystep__outcome, .c-paylink__tip { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); column-gap: .75rem; align-items: center; min-height: 2.75rem; cursor: pointer; }
+.c-paystep__outcome input, .c-paylink__tip input, .tick--one input { appearance: none; width: 1.5rem; height: 1.5rem; margin: 0; border: 2px solid var(--navy); border-radius: 0; cursor: pointer; }
+.c-paystep__outcome input:checked, .c-paylink__tip input:checked, .tick.tick--one input:checked { background: var(--navy); box-shadow: inset 0 0 0 4px var(--cream); }
+.c-pay__terms { margin-block: 1rem; color: var(--soft); line-height: 1.45; }
+.c-pay__terms p + p, .c-pay__terms li + li { margin-top: .125rem; }
+.c-pay__error, .c-paylink__error { margin-bottom: 1rem; font: 700 1rem/1.35 var(--text); color: var(--bad); }
+.c-pay__button, .c-paylink__button { min-height: 2.75rem; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .2em; }
+.c-pay__button--main, .c-paylink__button--main { display: flex; align-items: center; width: 100%; min-height: 3.5rem; padding: .5rem 1rem; background: var(--navy); color: var(--cream); font: 800 1.125rem/1.2 var(--text); text-decoration: none; font-variant-numeric: tabular-nums; }
+.c-pay__button--main:active, .c-paylink__button--main:active { background: var(--deep); }
+.c-pay__button[aria-disabled="true"] { background: var(--soft); cursor: default; }
+.c-pay__button--quiet[aria-disabled="true"] { background: none; color: var(--soft); }
+
+.c-paylink__title { font: 800 1.75rem/1.1 var(--text); letter-spacing: -.02em; }
+.c-paylink__money, .c-pay__summary { margin-block: 1rem; font-variant-numeric: tabular-nums; }
+.c-paylink__row, .c-pay__row { display: flex; justify-content: space-between; column-gap: 1rem; padding-block: .1875rem; }
+.c-paylink__row dd, .c-pay__row dd { font-weight: 800; }
+.c-paylink__tips legend { font: 800 1.1875rem/1.3 var(--text); }
+.c-paylink__tip-other { width: 100%; max-width: 14rem; min-height: 3rem; margin-block: .25rem 1rem; padding: .5rem .75rem; background: #fff; border: 0; border-bottom: 2px solid var(--navy); }
+
+/* ---------- the inner pages: the sign, smaller ---------- */
+
+.inner { display: flex; flex-direction: column; min-height: 100dvh; }
+.inner main { flex: 1; background: var(--cream); }
+.sign--small { display: grid; grid-template-columns: auto 1fr; column-gap: 1rem; align-items: center; }
+.sign--small .sign__demo { grid-column: 1 / -1; }
+.sign--small .sign__name { grid-column: 1 / -1; font-size: 3.25rem; line-height: 1.1; }
+.sign--small .sign__name a { font-weight: 400; text-decoration: none; }
+.sign--small .sign__links { grid-column: 1 / -1; }
+.inner h1 { margin: 0; font: 800 1.75rem/1.1 var(--text); letter-spacing: -.02em; text-wrap: balance; }
+.inner h1:focus { outline: none; }
+.foot--short { padding-block: 1.25rem calc(1.25rem + env(safe-area-inset-bottom)); font-size: 1rem; }
+.foot--short p + p { margin-top: .25rem; }
+
+/* ---------- the page of a code ---------- */
+
+.pass__side { position: relative; background: var(--pool); overflow: hidden; view-transition-name: glass; }
+.pass__side .glass { height: 17.5rem; }
+.pass__side--money { background: var(--sun); }
+.pass__side--money .glass { display: none; }
+.pass__sum { display: block; padding: 1.25rem var(--pad) 1.5rem; font: 800 clamp(6rem, 34cqi, 9rem)/1 var(--text); letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
+.pass__body { padding: 1rem var(--pad) 2rem; }
+.pass__body .preview, .acct__top .preview { margin-bottom: .75rem; }
+.pass__sub { margin-top: .25rem; color: var(--soft); }
+.pass__say { margin-top: .75rem; font: 800 1.1875rem/1.3 var(--text); letter-spacing: -.01em; }
+.pass__say:focus { outline: none; }
+.pass__line { margin-top: .75rem; font: 600 1.25rem/1.4 var(--text); white-space: pre-line; overflow-wrap: anywhere; }
+.pass__left { margin-top: .75rem; }
+.pass__left b { display: block; font: 800 1.625rem/1.2 var(--text); letter-spacing: -.02em; }
+.pass__off { margin-bottom: .75rem; padding: .625rem .75rem; background: var(--navy); color: var(--cream); font-weight: 700; line-height: 1.35; }
+.pass__more { margin-top: 1rem; padding-top: 1rem; border-top: 2px solid var(--navy); }
+.pass__more p + p { margin-top: .25rem; }
+.pass__do { display: flex; flex-wrap: wrap; column-gap: 1.5rem; margin-top: .5rem; }
+.pass__do a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.pass__body > .buy { margin-top: 1rem; text-decoration: none; }
+.pass__mail { margin-top: 1rem; color: var(--soft); }
+.pass__mail a, .foot--short a, .track a { display: inline-block; padding-block: .625rem; margin-block: -.625rem; }
+.pass--empty .pass__body { padding-block: 2rem 3rem; }
+.pass--empty .pass__body p { margin-top: .625rem; max-width: 36rem; }
+
+.code { margin-top: .75rem; }
+.code__qr { width: 252px; max-width: 100%; margin: -.5rem 0 -.5rem -27px; }
+.code__qr svg { display: block; width: 100%; height: auto; }
+.code__qr rect { fill: var(--cream); }
+.code__qr path { fill: var(--navy); }
+.code__text { font: 800 1.375rem/1.3 var(--text); letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.code__text span { display: inline-block; }
+.code__demo { margin-top: .25rem; font-weight: 700; }
+
+.track { margin-top: .875rem; }
+.track__name { display: inline-block; font: 600 .9375rem/1.75rem var(--text); }
+.track__lane { display: flex; flex-direction: row-reverse; align-items: center; gap: .3125rem; margin-inline: calc(var(--pad) * -1); padding: 1rem var(--pad); background: var(--navy); }
+.track__lane .car { position: static; margin: 0; flex: none; height: 1.375rem; width: auto; }
+.track__say { margin-top: .75rem; font: 700 1.1875rem/1.3 var(--text); }
+.track__say b { display: block; font: 800 1.75rem/1.15 var(--text); letter-spacing: -.02em; }
+
+.ask { margin-top: 1rem; padding-top: 1rem; border-top: 2px solid var(--navy); }
+.ask h2, .ask h3 { margin: 0; font: 800 1.25rem/1.25 var(--text); letter-spacing: -.01em; }
+.ask h2:focus, .ask h3:focus { outline: none; }
+.ask > p { margin-top: .375rem; }
+.ask .buy { margin-top: 1rem; }
+.ask .picks { margin-top: .75rem; }
+.ask .sheet__error { margin-block: .5rem 0; }
+
+/* ---------- the customer's own page ---------- */
+
+.acct__top { padding-block: 1rem 1.75rem; }
+.acct__top > p { max-width: 36rem; }
+.acct__top h1 + p, .acct__top h1 + div { margin-top: .625rem; }
+.acct__top .buy { margin-top: 1rem; max-width: 26rem; text-decoration: none; }
+.acct__form { max-width: 26rem; }
+.acct__said { margin-top: .625rem; font: 800 1.1875rem/1.3 var(--text); }
+.acct__said + p { margin-top: .5rem; }
+.acct__who { overflow-wrap: anywhere; }
+.acct__who .link { min-height: 0; padding-block: .625rem; margin-block: -.625rem; }
+.acct__head { padding-block: 0 .75rem; }
+.rows + .acct__head { padding-top: 1.75rem; border-top: 2px solid var(--navy); }
+.acct__part { padding-block: 1.75rem 2rem; border-top: 2px solid var(--navy); }
+.acct__part h2 { margin-bottom: .75rem; }
+.acct__bad { font-weight: 700; color: var(--bad); }
+.row--mine .row__in { overflow-wrap: anywhere; }
+.row--mine .row__out { font-size: 1rem; }
+button.row__head .row__out { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .2em; }
+[data-wash] button.row__head .row__out, [data-month] button.row__head .row__out { text-decoration: none; }
+.row__text--always { padding-block: 0 1rem; }
+.row__text .ask .buy { margin-top: 1rem; }
+.tick--one { margin-top: 0; }
+.paid { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.paid th, .paid td { padding-block: .625rem; vertical-align: baseline; text-align: left; border-top: 2px solid var(--navy); }
+.paid tr:first-child > * { border-top: 0; padding-top: 0; }
+.paid th b { display: block; font: 800 1.0625rem/1.3 var(--text); }
+.paid small, .acct__cars small { display: block; font: 500 .9375rem/1.35 var(--text); color: var(--soft); }
+.paid td { padding-left: 1rem; text-align: right; font: 800 1.125rem/1.3 var(--text); white-space: nowrap; }
+.acct__cars li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; column-gap: 1rem; min-height: 3rem; font-weight: 700; }
 
 /* ---------- a wider phone, a tablet ---------- */
 
@@ -375,6 +515,45 @@ html:not(.js) .by-size { display: flex; justify-content: flex-end; align-items: 
   .sheet .word span { font-size: 1rem; }
 }
 
+/* ---------- the inner pages on a desk ---------- */
+
+@media (min-width: 62rem) {
+  .sheet__next { padding-inline: 2rem; }
+  .inner .sign--small { display: grid; grid-template-columns: auto 1fr; align-items: baseline; padding-bottom: .75rem; }
+  .sign--small .sign__name { grid-column: 1; font-size: 5rem; line-height: 1.1; }
+  .sign--small .sign__links { grid-column: 2; }
+  .inner h1 { font-size: 2.75rem; line-height: 1.05; letter-spacing: -.03em; }
+  .pass { display: grid; grid-template-columns: calc(var(--pad) + var(--left)) minmax(0, 1fr); }
+  .pass--empty { display: block; }
+  .pass__side { padding-left: var(--pad); }
+  .pass__side .glass { height: 23rem; }
+  .pass__side--money .pass__sum { padding: 2rem 0; font-size: 11rem; }
+  .pass__body { padding: 1.75rem var(--pad) 3rem 3rem; }
+  .pass__say { font-size: 1.5rem; }
+  .pass__do a, .pass__do .link { font-size: 1.125rem; }
+  .pass__body > .buy { max-width: 26rem; }
+  .code__qr { width: 292px; margin-left: -31px; }
+  .track__lane { margin-inline: 0; padding: 1.25rem 1.5rem; }
+  .track__lane .car { height: 2rem; }
+  .ask .buy { max-width: 26rem; }
+
+  .acct__top { padding-block: 1.75rem 2.75rem; }
+  .acct__part { display: grid; grid-template-columns: var(--left) minmax(0, 1fr); column-gap: 2rem; padding-block: 2.5rem; }
+  .rows + .acct__head { padding-top: 2.5rem; }
+  .acct__part h2 { margin: 0; }
+  .row--mine .row__head { grid-template-columns: calc(var(--pad) + 7rem) minmax(0, 1fr) 13rem; }
+  .row__text--always { padding-left: calc(var(--pad) + 7.625rem); }
+  .foot--short { display: block; padding-block: 2rem; }
+}
+
+/* ---------- a gift card on paper ---------- */
+
+@media print {
+  .sign__links, .sign__demo, .foot, .pass__do, .pass__mail { display: none; }
+  .pass { display: block; }
+  .pass__side, .sign, .inner main { background: none; }
+}
+
 /* ---------- text twice as big: one thing under the other ---------- */
 
 @container (max-width: 20rem) {
@@ -396,6 +575,10 @@ html:not(.js) .by-size { display: flex; justify-content: flex-end; align-items: 
   .books__table tbody td::before { content: "No. " attr(data-n) " "; display: block; font-weight: 500; font-size: 1rem; }
   .picks { flex-wrap: wrap; }
   .field__row { flex-wrap: wrap; }
+  .sign--small .sign__name { font-size: 15vw; }
+  .picked { flex-wrap: wrap; }
+  .pass__say, .track__say { font-size: 1.125rem; }
+  .code__text { font-size: 1.125rem; }
   .field__row input { flex-basis: 100%; }
 }
 

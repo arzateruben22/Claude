@@ -1323,7 +1323,7 @@
 
   // The everyday news, and which of the owner's choices in alerts.on it falls under.
   const EVERYDAY = {
-    booking: "booking", move: "booking", wait: "booking", cancel: "cancel", order_cancel: "cancel",
+    booking: "booking", move: "booking", change: "booking", wait: "booking", cancel: "cancel", order_cancel: "cancel",
     order: "order", gift: "order", pack: "order", plan: "order", code: "order"
   };
 
@@ -1589,10 +1589,6 @@
     return rows.booking ? "visit" : rows.order ? "order" : rows.purchase ? "purchase" : null;
   }
 
-  function resourceName(ctx, id) {
-    return nameIn({ config: ctx.config }, "resources", id);
-  }
-
   /* The person somebody comes to see. A van, a bay or a table is the shop's own business, and may still change. */
   function personName(ctx, id) {
     const found = (ctx.config.resources || []).find(function (entry) { return entry.id === id; });
@@ -1754,13 +1750,13 @@
   }
 
   /* The bill as rows to read, each step of it: what is paid in one way or another and what is left add up to the total.
-     What is 0 is left out, and so is a subtotal that is the same as the total. sums: from sumsOf. */
+     What is 0 is left out, and so is a subtotal with nothing between it and the total. sums: from sumsOf. */
   function moneyRows(row, sums) {
     const quote = row.quote;
     if (!quote) return [];
     const extras = (row.extras || []).map(function (extra) { return [extra.name || "Extra", (extra.cents || 0) * (extra.qty || 1)]; });
-    const isPlain = quote.subtotalCents === sums.totalCents;
-    const rows = [["Subtotal", isPlain ? 0 : quote.subtotalCents]].concat(discountRows(quote), [["Tax", quote.taxCents], ["Tip", quote.tipCents]], extras, [
+    const steps = discountRows(quote).concat([["Tax", quote.taxCents], ["Tip", quote.tipCents]], extras).filter(function (one) { return one[1]; });
+    const rows = [["Subtotal", steps.length ? quote.subtotalCents : 0]].concat(steps, [
       ["Total", sums.totalCents], [creditLabel(quote), quote.creditCents], ["From your gift card", sums.giftCents], ["Paid", sums.paidCents],
       ["Held on your card, not charged", sums.heldCents], ["Left to pay", sums.leftCents]
     ]);

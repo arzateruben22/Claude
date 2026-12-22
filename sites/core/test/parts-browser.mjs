@@ -666,9 +666,12 @@ for (const width of WIDTHS) {
     assert.match(await text(visit, ".c-manage"), /Guests\s*3/);
     await tabTo(visit, /^Move$/);
     await visit.keyboard.press("Enter");
-    await visit.locator(".c-times__slot").first().waitFor();
+    await visit.locator('.c-times__day[data-date="2027-01-08"]').waitFor();
     assert.equal(await focused(visit), "Pick a new time");
-    await tabTo(visit, /^7:00 PM$/);
+    await tabTo(visit, /^Friday January 8/);
+    await visit.keyboard.press("Enter");
+    await visit.getByRole("heading", { name: "Friday, January 8" }).waitFor();
+    await tabTo(visit, /^5:30 PM$/);
     await visit.keyboard.press("Enter");
     await visit.getByText(/^Move your booking from/).waitFor();
     assert.match(await focused(visit), /^Move your booking from/);
@@ -1352,6 +1355,18 @@ test("does: account: everything on it", 390, async (tab) => {
     await page.evaluate((more) => { Object.assign(me.plan, { endsAt: null, status: "active", nextPlan: null }, more); return draw("account", mine(), []); }, patch);
     assert.ok((await section("plan").innerText()).includes(wanted), wanted);
   }
+});
+
+test("does: account: someone with two plans says which one", 390, async (tab) => {
+  const page = await stagePage(tab);
+  await page.evaluate(FULL + "me.plans = [me.plan, Object.assign({}, me.plan, { id: 'mb_2', planId: 'blue', name: 'Blue' })]; draw('account', mine(), [])");
+  await press(page, "Stop the plan, Blue");
+  await press(page, "Yes, stop it");
+  await page.getByText("Your plan is stopped.").first().waitFor();
+  await press(page, "Change the plan, Gold");
+  await press(page, /^Change to Blue/);
+  await page.getByText(/^Your plan changes to Blue/).waitFor();
+  assert.deepEqual(await page.evaluate(() => sent), [["stop", { id: "mb_2" }], ["change", { planId: "blue", id: "mb_1" }]]);
 });
 
 act("order: it follows by itself, and does not interrupt", async () => {

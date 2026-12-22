@@ -2,6 +2,7 @@
 
      gift.html#c=CODE     the person it was written for: the envelope, the words, the code, "Book with it"
      gift.html#g=TOKEN    the person who bought it: who it went to and when, or the sheet to print
+     gift.html#look       demo only: the card that was just written, as the person it is for would see it
 
    Both are drawn from plain objects by Marchbank.gift.show(card) and .bought(card), so the look can be seen without a store. */
 (function (root) {
@@ -58,11 +59,12 @@
     const code = card.shown || card.code;
     $("facts").replaceChildren(spoken,
       make("dl", { class: "facts" },
-        make("div", {}, make("dt", {}, "Gift card"), make("dd", {}, thing || core.money(card.balanceCents || 0))),
+        make("div", {}, make("dt", {}, "Gift card"), make("dd", {}, card.worth || thing || core.money(card.balanceCents || 0))),
         code ? make("div", {}, make("dt", {}, "Code"), make("dd", { class: "facts__code" }, code)) : null),
-      gone ? make("p", { class: "gift__gone" }, "This card has been used up." + (from ? " " + from + "'s words are still here." : ""))
+      card.look ? make("p", { class: "gift__say" }, "On the live site " + to + "'s code stands here, with a button to book with it. To try that part, print a card in place of emailing it: then the code is yours.")
+        : gone ? make("p", { class: "gift__gone" }, "This card has been used up." + (from ? " " + from + "'s words are still here." : ""))
         : make("a", { class: "main", href: "index.html#c=" + encodeURIComponent(code) }, "Book with it"),
-      make("div", { class: "gift__links" }, toggle, make("a", { class: "link", href: gone ? "index.html#prices" : "index.html#c=" + encodeURIComponent(code) }, "See the treatments")));
+      make("div", { class: "gift__links" }, toggle, make("a", { class: "link", href: gone || card.look ? "index.html#prices" : "index.html#c=" + encodeURIComponent(code) }, "See the treatments")));
     $("gift").dataset.view = "card";
     return envelope;
   }
@@ -112,7 +114,18 @@
 
   Marchbank.gift = { show: show, bought: bought, lost: lost };
 
+  /* No email is sent in a demo, and the code of a card belongs to the person who gets it: not even its buyer is told.
+     So this shows the card itself, and says in words what would stand under it. */
+  function look() {
+    let card = null;
+    try { card = JSON.parse(root.sessionStorage.getItem(core.shop.id + ":look")); } catch (none) { /* nothing was kept */ }
+    if (core.mode !== "demo" || !card) return false;
+    show({ to: card.to.trim(), from: card.from.trim(), message: card.words, sign: card.sign, design: card.paper, service: card.serviceId || null, balanceCents: 1, worth: card.worth, look: true });
+    return true;
+  }
+
   async function start() {
+    if (root.location.hash === "#look" && look()) return;
     const code = core.token("c"), token = core.token("g");
     if (code) {
       const answer = await core.gift.open(code);

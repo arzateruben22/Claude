@@ -18,6 +18,8 @@
 <script defer src="../core/kit/gl.js"></script>
 <script defer src="../core/kit/move.js"></script>
 <script defer src="dial.js"></script>
+<script defer src="common.js"></script>
+<script defer src="finish.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body>
@@ -74,9 +76,10 @@
 <ul class="fits" id="fits"></ul>
 </div>
 
-<form class="booking" id="booking" novalidate hidden aria-labelledby="booking-title">
+<section class="booking" id="booking" hidden aria-labelledby="booking-title">
 <div class="booking-head"><h2 id="booking-title" tabindex="-1">Your booking</h2> <button type="button" class="link" id="close">Close</button></div>
 
+<form class="stage" id="choose" novalidate>
 <div class="ask-when">
 <h3 id="when-title">When?</h3>
 <p class="when-now"><span id="when-words"></span> <button type="button" class="link" id="change" aria-expanded="false" aria-controls="when">Change</button></p>
@@ -92,10 +95,16 @@
 <fieldset class="extras" id="extras"><legend>While the mask is on. These don't add time.</legend><div id="extras-list"></div></fieldset>
 
 <div class="you" id="you">
-<p class="field"><label for="you-name">Your name</label><input id="you-name" name="name" autocomplete="name" autocapitalize="words" enterkeyhint="next" maxlength="80" required></p>
-<p class="field"><label for="you-email">Your email</label><input id="you-email" name="email" type="email" inputmode="email" autocomplete="email" enterkeyhint="next" maxlength="120" required></p>
-<p class="field"><label for="you-phone">Phone, if we need you on the day</label><input id="you-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="next" maxlength="30"></p>
+<p class="known" id="known" hidden><span id="known-words"></span> <button type="button" class="link" id="not-me">Not you?</button></p>
+<p class="field is-new"><label for="you-name">Your name</label><input id="you-name" name="name" autocomplete="name" autocapitalize="words" enterkeyhint="next" maxlength="80" required></p>
+<p class="field is-new"><label for="you-email">Your email</label><input id="you-email" name="email" type="email" inputmode="email" autocomplete="email" enterkeyhint="next" maxlength="120" required></p>
+<p class="field is-new"><label for="you-phone">Phone, if we need you on the day</label><input id="you-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="next" maxlength="30"></p>
 <p class="field"><label for="you-note">Allergies, or somewhere to be tonight?</label><textarea id="you-note" name="note" rows="2" maxlength="500" enterkeyhint="done"></textarea></p>
+<div class="ticks is-new">
+<label class="tick-box"><input type="checkbox" id="you-keep"><i></i><span>Remember me on this device</span></label>
+<label class="tick-box" id="later"><input type="checkbox" id="you-later"><i></i><span>Email me when the next one is due</span></label>
+</div>
+<fieldset class="cards" id="cards" hidden><legend>Pay with</legend><div class="who-list" id="cards-list"></div></fieldset>
 </div>
 
 <div class="sum" id="sum">
@@ -106,8 +115,10 @@
 </div>
 <p class="wrong" id="wrong" role="alert" hidden></p>
 <button type="submit" class="main" id="commit"><span id="commit-words">Book it</span> <span id="commit-now"></span></button>
-<div class="pay" id="pay" hidden></div>
 </form>
+<div class="stage" id="pay" hidden></div>
+<div class="stage" id="done" hidden></div>
+</section>
 </div>
 </section>
 

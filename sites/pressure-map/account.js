@@ -15,7 +15,7 @@
     account: {
       title: "My visits", title_named: "{name}'s visits",
       signin: "Move or cancel a booking, see your charts and receipts, or book again. There is no password.",
-      send: "Email me a sign-in link", sent: "Check your email. The link works for 15 minutes.",
+      send: "Email me a sign-in link", sent_title: "Check your email", sent: "If {email} has booked here, a link is on its way. It works for 15 minutes.",
       upcoming: "Coming up", past: "Before", change: "Move or cancel", again: "Book this again", cards: "Your cards"
     },
     manage: {
@@ -23,6 +23,8 @@
       cancelled: "Cancelled.", due: "To pay after your session", who: "Therapist"
     },
     paylink: { title: "Pay {shop}", tip: "A tip, if you like" },
+    // Most days without times are the therapist's days off, not the studio's.
+    times: { closed: "Off", off: "Full", reason_closed: "No sessions on {day}. Pick another day." },
     pay: { setup: "Save the card" }
   };
 
@@ -88,7 +90,7 @@
   async function start() {
     const back = await core.pay.resume();        // first: it also puts back which link this was
     core.parts.fromLink(place, Object.assign({
-      level: 1, on: heard, inner: { manage: { text: words.manage }, pay: { text: words.pay } },
+      level: 1, on: heard, inner: { manage: { text: words.manage }, pay: { text: words.pay }, times: { short: true, text: words.times } },
       manage: { text: words.manage },
       paylink: { text: words.paylink },
       account: {

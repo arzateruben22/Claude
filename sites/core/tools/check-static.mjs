@@ -75,7 +75,7 @@ function visibleText(html) {
     .replace(/<!--[\s\S]*?-->/g, " ")
     .replace(/<(script|style|template)\b[\s\S]*?<\/\1>/gi, " ")
     .replace(/<head\b[\s\S]*?<\/head>/i, (h) => { const t = /<title>([\s\S]*?)<\/title>/i.exec(h); return t ? " " + t[1] + " " : " "; });
-  return decode(kept.replace(/<\/?(span|b|strong|em|i|small|sup|sub|a|abbr|time|data)\b[^>]*>/gi, "").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ");
+  return decode(kept.replace(/<\/?(span|b|strong|em|i|small|sup|sub|a|abbr|time|data|wbr)\b[^>]*>/gi, "").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ");
 }
 
 const plain = (s) => String(s).toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, " ").trim();

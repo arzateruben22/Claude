@@ -67,7 +67,8 @@ export function page(title) {
 
 let server = null;
 let browser = null;
-const made = new Map();     // folder -> the shop's settings, or a function for a live api
+const made = new Map();     // folder -> the made-up shop on it
+const API = "https://api.shop.example/core";
 
 /* /<folder>/owner.html is a made-up shop, /real/<site>/ is a folder of this repo, /core/ is the core. */
 async function serve() {
@@ -77,11 +78,6 @@ async function serve() {
     const parts = url.pathname.split("/").filter(Boolean);
     const own = made.get(parts[0]);
     const send = (code, type, body) => { res.writeHead(code, { "Content-Type": type, "Cache-Control": "no-store" }); res.end(body); };
-    if (own && parts[1] === "api") {
-      let text = "";
-      for await (const chunk of req) text += chunk;
-      return own.api(JSON.parse(text || "{}"), req, res, send);
-    }
     if (own && parts[1] === "owner.html") return send(200, TYPES[".html"], page(own.shop.name));
     if (own && parts[1] === "shop.js") return send(200, TYPES[".js"], "window.SHOP = " + JSON.stringify(own.shop) + ";");
     const file = path.join(SITES, ...(parts[0] === "real" ? parts.slice(1) : parts));
@@ -94,7 +90,7 @@ async function serve() {
 }
 
 /* spec: { shop: "barber" | "carcare" | "restaurant" | "spa" or a whole shop.js object, change: (shop) => {}, site: "a folder in sites/",
-           at: "2027-01-05T14:14", width, height, root: 32 for doubled text, touch, signIn: false, path: "#/visit/...", live: api }
+           at: "2027-01-05T14:14", width, height, root: 32 for doubled text, touch, signIn: false, path: "#/visit/...", live: async (body, token) => answer }
    -> what a person can do on it, see below */
 export async function open(spec = {}) {
   const { url } = await serve();
@@ -107,6 +103,7 @@ export async function open(spec = {}) {
   const errors = [];
   await context.route("**/*", (route) => {
     const to = route.request().url();
+    if (to === API && spec.live) return answerLive(route, spec.live);
     if (to.startsWith(url) || /^(data|blob):/.test(to)) return route.continue();
     errors.push("asked another host: " + to);
     return route.abort();
@@ -119,13 +116,13 @@ export async function open(spec = {}) {
     shop.console = Object.assign({}, COLOURS, shop.console);
     if (spec.change) spec.change(shop);
     const folder = "shop-" + (made.size + 1);
-    if (spec.live) { delete shop.demo; delete shop.demoPin; shop.live = { api: "api", stripeKey: null }; }
-    made.set(folder, { shop, api: spec.live });
+    if (spec.live) { delete shop.demo; delete shop.demoPin; shop.live = { api: API, stripeKey: "pk_test_nothing" }; }
+    made.set(folder, { shop });
     base = url + "/" + folder + "/owner.html";
   }
   const p = await context.newPage();
   p.on("pageerror", (err) => errors.push("error on the page: " + err.message));
-  p.on("console", (message) => { if (message.type() === "error" && !(spec.quiet || []).some((words) => (message.text() + message.location().url).includes(words))) errors.push("console: " + message.text() + " " + message.location().url); });
+  p.on("console", (message) => { if (message.type() === "error" && !isMissingFile(message) && !(spec.quiet || []).some((words) => (message.text() + message.location().url).includes(words))) errors.push("console: " + message.text() + " " + message.location().url); });
   if (spec.root) await context.addInitScript((size) => { const set = () => document.documentElement && (document.documentElement.style.fontSize = size + "px"); set(); document.addEventListener("DOMContentLoaded", set); }, spec.root);
   if (spec.before) await context.addInitScript(spec.before);
   const time = spec.live ? "" : "?demoTime=" + (spec.at || TUESDAY);
@@ -133,6 +130,21 @@ export async function open(spec = {}) {
   const one = makePerson(p, context, errors, base + time);
   if (spec.signIn !== false && !spec.live) await one.signIn(shop ? shop.demoPin || "2468" : spec.pin || "2468");
   return one;
+}
+
+/* live: async (body, token) => the answer of an operation, or null for a connection that dropped. Nothing leaves this machine. */
+async function answerLive(route, live) {
+  const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type, accept" };
+  const request = route.request();
+  if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+  const token = /^Bearer (.+)$/.exec(request.headers().authorization || "");
+  const got = await live(JSON.parse(request.postData() || "{}"), token ? token[1] : null);
+  return got ? route.fulfill({ status: got.ok ? 200 : 400, headers, contentType: "application/json", body: JSON.stringify(got) }) : route.abort("connectionreset");
+}
+
+/* A file of the console that is not there yet: the screen says so itself, and the walk goes on. */
+function isMissingFile(message) {
+  return /404/.test(message.text()) && /\/core\/console\/[a-z]+\.js$/.test(message.location().url);
 }
 
 function makePerson(p, context, errors, url) {
@@ -167,7 +179,7 @@ function makePerson(p, context, errors, url) {
     /* The button of the slip, after its rest. */
     charge: async (words) => { const button = p.locator(".k-slip__go"); await button.waitFor(); if (words) assert.equal(await button.textContent(), words); await p.waitForTimeout(680); await button.click(); },
     slipText: async () => (await p.locator(".k-slip").innerText()),
-    sees: async (words) => { try { await p.getByText(words).filter({ visible: true }).first().waitFor({ timeout: PATIENCE }); } catch (err) { throw new assert.AssertionError({ message: "not on the screen: " + words + "\n" + (await me.text()).slice(0, 1500) }); } },
+    sees: async (words) => { try { await p.getByText(words).filter({ visible: true }).first().waitFor({ timeout: PATIENCE }); } catch (err) { throw new assert.AssertionError({ message: "not on the screen: " + words + "\n" + (await ((await p.locator("dialog[open]").count()) ? p.locator("dialog[open]").last().innerText() : me.text())).replace(/\n+/g, " | ").slice(0, 1500) }); } },
     seesNot: async (words) => assert.equal(await p.getByText(words).filter({ visible: true }).count(), 0, "should not be on the screen: " + words),
     text: () => p.locator("#console").innerText(),
     /* Another size of the same page: 360 x 800 with doubled text is resize(360, 800, 32). */

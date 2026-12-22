@@ -3,76 +3,197 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>UPSCALE Members Barber Suite · Cuts &amp; prices</title>
-<meta name="description" content="UPSCALE Members Barber Suite. Haircuts, line ups, early-hour cuts and hair unit systems, with prices and times.">
+<title>Prices at UPSCALE Members Barber Suite</title>
+<meta name="description" content="What a cut costs at UPSCALE Members Barber Suite: ten services with their prices and times. Tap a price to pick a time.">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#f3ede1">
-<link rel="preload" href="../shared/fonts/fraunces-latin-full-normal.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="theme-color" content="#1f3d32">
+<link rel="icon" href="../../upscale-site/icons/icon-192.png" type="image/png">
+<link rel="preload" href="fonts/eczar-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<noscript><style>.row-what { display: block; } .needs-js { display: none; }</style></noscript>
+<script defer src="shop.js"></script>
+<script defer src="skin.js"></script>
+<script defer src="../../core/engine.js"></script>
+<script defer src="../../core/core.js"></script>
+<script defer src="../../core/kit/move.js"></script>
+<script defer src="shared.js"></script>
+<script defer src="card.js"></script>
+<script defer src="app.js"></script>
 </head>
 <body>
-<a class="skip" href="#menu">Skip to prices</a>
+<a class="skip" href="#prices">Skip to prices</a>
 
-<header class="top">
-  <nav class="top-nav" aria-label="Sections">
-    <a href="#menu">Cuts &amp; prices</a>
-    <a href="#work">The work</a>
-    <a href="#visit">Find the shop</a>
+<header class="bar" data-bar>
+  <a class="bar-logo" href="#top"><svg class="logo" viewBox="30 196 480 200" role="img" aria-label="UPSCALE, top of the page"><use href="../../upscale-site/logo.svg#mark"/></svg></a>
+  <nav aria-label="On this page">
+    <a href="#cuts" data-cuts-link>Cuts</a>
+    <a href="#visit" data-visit-name>Hours</a>
+    <a class="wide" href="account.html">Your visits</a>
   </nav>
-  <button class="btn btn-ox top-book" type="button" data-book="">Book</button>
 </header>
+<p class="preview" data-preview>Preview: the descriptions are ours until the barber checks them.<span data-sample-times> Times are samples.</span></p>
 
-<div class="sign">
-  <h1 class="sign-name">
-    <svg class="logo" viewBox="30 196 480 200" role="img" aria-label="UPSCALE Members Barber Suite"><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="square"><path d="M74 239 H40 V334 H186"/><path d="M354 334 H500 V241 H462"/></g><g fill="currentColor" text-anchor="middle" font-family="Logo, sans-serif"><text x="270" y="290" font-size="128" font-weight="600" style="font-stretch:62%" textLength="368" lengthAdjust="spacingAndGlyphs">UPSCALE</text><text x="270" y="343" font-size="31" font-weight="700" style="font-stretch:62%" textLength="150" lengthAdjust="spacingAndGlyphs">MEMBERS</text><text x="270" y="388" font-size="29" font-weight="760" style="font-stretch:125%" textLength="318" lengthAdjust="spacingAndGlyphs">BARBER SUITE</text></g></svg>
-  </h1>
-  <p class="sign-loc" data-location></p>
-</div>
+<main id="top">
+  <h1 class="unseen">UPSCALE Members Barber Suite</h1>
 
-<main>
-  <section class="menu-wrap" id="menu" aria-labelledby="menu-h">
-    <div class="menu">
-      <div class="menu-head">
-        <h2 class="h2" id="menu-h">Cuts &amp; prices</h2>
-        <button class="link" type="button" data-book="">Been here before? Book your usual →</button>
-      </div>
-      <p class="menu-hint">Tap a service to see what's in it.</p>
-      <div data-menu></div>
+  <section class="prices" id="prices" aria-labelledby="prices-h">
+    <div class="prices-top">
+      <h2 id="prices-h">Prices</h2>
+      <p class="hint needs-js" data-hint>Tap one to pick a time.</p>
+      <p class="returning needs-js">Been here before? <button type="button" class="word" data-again>Same as last time</button></p>
+      <noscript><p class="returning">Booking on this page needs JavaScript.</p></noscript>
     </div>
-    <figure class="portrait">
-      <img src="../shared/photos/high-fade-960.jpg" srcset="../shared/photos/high-fade-480.jpg 480w, ../shared/photos/high-fade-960.jpg 960w" sizes="(max-width: 860px) 92vw, 30vw" width="960" height="1200" alt="Client in the chair at UPSCALE with a high skin fade and squared front line, the shop's figurine shelf behind him." fetchpriority="high">
-      <figcaption>From the chair · High Skin Fade</figcaption>
-    </figure>
+    <div class="wall">
+      <div class="group" data-group="Haircuts">
+        <h3>Haircuts</h3>
+        <ul>
+          <li class="row" data-row="haircut">
+            <button type="button" class="row-go">
+              <span class="row-price"><span class="cur">$</span>60</span>
+              <span class="row-text"><span class="row-name">Haircut</span> <span class="row-time">30&nbsp;min</span></span>
+            </button>
+            <p class="row-what">Any haircut of choice. No enhancements.</p>
+          </li>
+          <li class="row" data-row="haircut-beard">
+            <button type="button" class="row-go">
+              <span class="row-price"><span class="cur">$</span>65</span>
+              <span class="row-text"><span class="row-name">Haircut/<wbr>Beard</span> <span class="row-time">30&nbsp;min</span></span>
+            </button>
+            <p class="row-what">Any haircut of choice. Beard line up.</p>
+          </li>
+          <li class="row" data-row="full-service">
+            <button type="button" class="row-go">
+              <span class="row-price"><span class="cur">$</span>80</span>
+              <span class="row-text"><span class="row-name">Haircut Wash/<wbr>Hot Towel Full Service</span> <span class="row-time">1&nbsp;hr</span></span>
+            </button>
+            <p class="row-what">Haircut of choice. Beard line up (if necessary).</p>
+          </li>
+          <li class="row" data-row="scissor">
+            <button type="button" class="row-go">
+              <span class="row-price"><span class="cur">$</span>75</span>
+              <span class="row-text"><span class="row-name">Scissor Haircut w/ Head Wash and Styled</span> <span class="row-time">1&nbsp;hr</span></span>
+            </button>
+            <p class="row-what">Scissor haircut. Complimentary head wash.</p>
+          </li>
+          <li class="row" data-row="kids">
+            <button type="button" class="row-go">
+              <span class="row-price"><span class="cur">$</span>50</span>
+              <span class="row-text"><span class="row-name">Kids/<wbr>Middle/<wbr>Highschool Haircut</span> <span class="row-time">30&nbsp;min</span></span>
+            </button>
+            <p class="row-what">Any haircut of choice.</p>
+          </li>
+        </ul>
+      </div>
+      <div class="group" data-group="Line up">
+        <h3>Line up</h3>
+        <ul>
+          <li class="row" data-row="line-up">
+            <button type="button" class="row-go">
+              <span class="row-price"><span class="cur">$</span>25</span>
+              <span class="row-text"><span class="row-name">Line Up</span> <span class="row-time">20&nbsp;min</span></span>
+            </button>
+            <p class="row-what">Hairline &amp; nape area.</p>
+          </li>
+        </ul>
+      </div>
+      <div class="group" data-group="Early and after hours">
+        <h3>Early and after hours</h3>
+        <ul>
+          <li class="row" data-row="early-bird">
+            <button type="button" class="row-go">
+              <span class="row-price"><span class="cur">$</span>100</span>
+              <span class="row-text"><span class="row-name">Early Bird 6AM Cut (Saturdays Only)</span> <span class="row-time">30&nbsp;min</span></span>
+            </button>
+            <p class="row-what">A haircut at 6 AM on a Saturday.</p>
+          </li>
+        </ul>
+      </div>
+      <div class="group" data-group="Hair unit systems">
+        <h3>Hair unit systems</h3>
+        <p class="group-note">A hair unit is a non-surgical hair system, fitted and blended into your own hair.</p>
+        <ul>
+          <li class="row" data-row="unit-consult">
+            <button type="button" class="row-go">
+              <span class="row-price">Free</span>
+              <span class="row-text"><span class="row-name">Free Hair Unit System Consultation</span> <span class="row-time">20&nbsp;min</span></span>
+            </button>
+          </li>
+          <li class="row" data-row="unit-install">
+            <button type="button" class="row-go">
+              <span class="row-price"><span class="cur">$</span>450</span>
+              <span class="row-text"><span class="row-name">Men's Hair Unit Installation Service</span> <span class="row-time">2&nbsp;hr</span></span>
+            </button>
+          </li>
+          <li class="row" data-row="unit-reapply">
+            <button type="button" class="row-go">
+              <span class="row-price"><span class="cur">$</span>125</span>
+              <span class="row-text"><span class="row-name">Hair Unit Reapplication Service</span> <span class="row-time">1&nbsp;hr 30&nbsp;min</span></span>
+            </button>
+            <p class="row-what">Maintain a fresh, secure, and natural look.</p>
+          </li>
+        </ul>
+      </div>
+    </div>
   </section>
 
-  <section class="work" id="work" aria-labelledby="work-h">
-    <div class="rule-h"><h2 class="h2" id="work-h">The work</h2></div>
-    <p class="work-note" data-barbers></p>
-    <ul class="work-grid" data-work></ul>
+  <section class="cuts" id="cuts" data-cuts aria-labelledby="cuts-h">
+    <h2 id="cuts-h">Cuts</h2>
+    <ul class="cuts-list" data-cuts-list>
+      <li class="cut" data-cut="high-fade">
+        <button type="button" class="cut-go">
+          <img src="../../upscale-site/photos/high-fade-960.jpg" srcset="../../upscale-site/photos/high-fade-480.jpg 480w, ../../upscale-site/photos/high-fade-960.jpg 960w" sizes="(min-width: 48rem) 44vw, 92vw" width="960" height="1200" loading="lazy" decoding="async" alt="Skin fade high on the sides, short textured top, squared front line.">
+          <span class="cut-name">High Skin Fade</span>
+        </button>
+      </li>
+      <li class="cut" data-cut="waves-taper">
+        <button type="button" class="cut-go">
+          <img src="../../upscale-site/photos/waves-taper-960.jpg" srcset="../../upscale-site/photos/waves-taper-480.jpg 480w, ../../upscale-site/photos/waves-taper-960.jpg 960w" sizes="(min-width: 48rem) 22vw, 45vw" width="960" height="1200" loading="lazy" decoding="async" alt="360 waves on top, taper at the temple and nape, sharp front line, full beard lined up.">
+          <span class="cut-name">Waves + Taper</span>
+        </button>
+      </li>
+      <li class="cut" data-cut="taper-lineup">
+        <button type="button" class="cut-go">
+          <img src="../../upscale-site/photos/taper-lineup-960.jpg" srcset="../../upscale-site/photos/taper-lineup-480.jpg 480w, ../../upscale-site/photos/taper-lineup-960.jpg 960w" sizes="(min-width: 48rem) 22vw, 45vw" width="960" height="1200" loading="lazy" decoding="async" alt="Taper at the sideburn and nape, sponge texture on top, crisp line up.">
+          <span class="cut-name">Low Taper</span>
+        </button>
+      </li>
+      <li class="cut" data-cut="mullet-burst">
+        <button type="button" class="cut-go">
+          <img src="../../upscale-site/photos/mullet-burst-960.jpg" srcset="../../upscale-site/photos/mullet-burst-480.jpg 480w, ../../upscale-site/photos/mullet-burst-960.jpg 960w" sizes="(min-width: 48rem) 22vw, 45vw" width="960" height="1200" loading="lazy" decoding="async" alt="Burst fade around the ear, curls left long on top and at the back.">
+          <span class="cut-name">Burst Fade, Length Kept</span>
+        </button>
+      </li>
+      <li class="cut" data-cut="low-taper">
+        <button type="button" class="cut-go">
+          <img src="../../upscale-site/photos/low-taper-960.jpg" srcset="../../upscale-site/photos/low-taper-480.jpg 480w, ../../upscale-site/photos/low-taper-960.jpg 960w" sizes="(min-width: 48rem) 22vw, 45vw" width="960" height="1200" loading="lazy" decoding="async" alt="Soft taper, short even top, beard trimmed close to match.">
+          <span class="cut-name">Taper + Beard</span>
+        </button>
+      </li>
+    </ul>
   </section>
 
   <section class="visit" id="visit" aria-labelledby="visit-h">
-    <div class="rule-h"><h2 class="h2" id="visit-h">Find the shop</h2></div>
-    <dl class="visit-list" data-visit></dl>
+    <h2 id="visit-h" data-visit-name>Hours</h2>
+    <div class="visit-facts" data-visit>
+      <dl class="hours">
+        <div><dt>Tuesday to Saturday</dt><dd>9 AM to 6 PM</dd></div>
+        <div class="is-shut"><dt>Sunday and Monday</dt><dd>Closed</dd></div>
+      </dl>
+      <p class="aside">Sample times until the shop confirms its hours.</p>
+    </div>
   </section>
 </main>
 
-<footer class="card" aria-label="Appointment card">
-  <div class="card-face">
-    <svg class="logo card-logo" viewBox="30 196 480 200" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="square"><path d="M74 239 H40 V334 H186"/><path d="M354 334 H500 V241 H462"/></g><g fill="currentColor" text-anchor="middle" font-family="Logo, sans-serif"><text x="270" y="290" font-size="128" font-weight="600" style="font-stretch:62%" textLength="368" lengthAdjust="spacingAndGlyphs">UPSCALE</text><text x="270" y="343" font-size="31" font-weight="700" style="font-stretch:62%" textLength="150" lengthAdjust="spacingAndGlyphs">MEMBERS</text><text x="270" y="388" font-size="29" font-weight="760" style="font-stretch:125%" textLength="318" lengthAdjust="spacingAndGlyphs">BARBER SUITE</text></g></svg>
-    <p class="card-k">Your next appointment</p>
-    <div class="card-lines" aria-hidden="true"><span>Service</span><span>Day</span><span>Time</span></div>
-    <button class="btn btn-ink" type="button" data-book="">Book it now</button>
-  </div>
-  <p class="card-small">© <span data-year></span> UPSCALE Members Barber Suite</p>
+<footer class="foot">
+  <svg class="logo" viewBox="30 196 480 200" role="img" aria-label="UPSCALE Members Barber Suite"><use href="../../upscale-site/logo.svg#mark"/></svg>
+  <nav aria-label="Pages">
+    <a class="word" href="#prices">Prices</a>
+    <a class="word" href="#visit" data-visit-name>Hours</a>
+    <a class="word" href="account.html">Your visits</a>
+  </nav>
 </footer>
 
-<div class="dock" data-dock>
-  <button class="btn btn-ink dock-btn" type="button" data-book="" data-dock-btn>Book a chair</button>
-</div>
-
-<script src="../shared/shop.js"></script>
-<script src="../shared/book.js"></script>
-<script src="app.js"></script>
+<dialog class="look" aria-labelledby="look-name" data-look></dialog>
+<dialog class="pull" aria-labelledby="card-title" data-pull><div class="card" data-card></div></dialog>
 </body>
 </html>

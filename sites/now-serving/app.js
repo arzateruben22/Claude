@@ -4,12 +4,16 @@
    page from those two and from nothing else, so an answer to an earlier choice has nowhere to stay.
 
      1. small things     2. what we know     3. the wall     4. the board     5. the order     6. choosing
-     7. your usual       8. the page around it               9. where paying begins: startOrder(order) */
+     7. your usual       8. the page around it               9. paying, and what comes after
+
+   ticket.js is the other half: your number, once it is paid. */
 (function () {
   "use strict";
 
   const core = window.Core.init(window.SHOP);
   const Kit = window.CoreKit, Line = window.Line;
+  const { make, put, press, isEmail } = window.Bits;
+  const { DAYS, plain, dollars, clock, dayOf, isToday, minutes: minutesWords } = window.Bits.words(core);
   const $ = function (id) { return document.getElementById(id); };
   const wide = window.matchMedia("(min-width: 1000px)");
 
@@ -22,20 +26,17 @@
     otherCents: 0,
     code: null                // { kind: "gift" | "code", value }
   };
-  const counter = { line: null, stock: {}, sign: null, mine: null, checked: null, trouble: null, isOffline: !navigator.onLine };
+  const counter = { line: null, stock: {}, sign: null, mine: null, checked: null, trouble: null, refused: null, isOffline: !navigator.onLine };
   let editing = null;         // { key, all, piece, more }: the line whose changes are open
   let undo = null;            // the last thing taken off
   let lastKey = 0;
+  let sending = false;        // the order is on its way to the counter
+  let paying = null;          // the payment step, while it is open
+  let front = "ticket";       // on a wide screen the wall has room for one: "ticket" or "order"
+  const ticket = window.Ticket.make(core, $("ticket"), function (isNews) { paint(); if (isNews) say($("says").textContent); });
 
   // ---------------------------------------------------------------- 1. small things
 
-  function make(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-  }
-  function put(node, words) { if (node.textContent !== words) node.textContent = words; }
   function icon(d) {
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"), path = document.createElementNS("http://www.w3.org/2000/svg", "path");
     svg.setAttribute("viewBox", "0 0 18 18");
@@ -46,14 +47,7 @@
   }
   const CHECK = "M2.5 9.5 7 14 15.5 4.5", MINUS = "M2 9h14", PLUS = "M2 9h14M9 2v14";
 
-  const plain = function (cents) { return (cents / 100).toFixed(2); };                      // the board has no dollar signs
-  const dollars = function (cents) { return core.moneyExact(cents); };
   const spoken = function (cents) { return Math.floor(cents / 100) + " dollars" + (cents % 100 ? " " + String(cents % 100).padStart(2, "0") : ""); };
-  const minutesWords = function (m) { return (Math.floor(m / 60) % 12 || 12) + ":" + String(m % 60).padStart(2, "0"); };
-  const clock = function (ms) { return minutesWords(core.time.parts(ms).minutes); };
-  const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-  const dayOf = function (ms) { return DAYS[core.time.parts(ms).dow]; };
-  const isToday = function (ms) { return core.time.parts(ms).date === core.time.today(); };
   const rangesWords = function (ranges) { return ranges.length ? ranges.map(function (r) { return minutesWords(r[0]) + " to " + minutesWords(r[1]); }).join(", ") : "Closed"; };
   const pieces = function () { return choice.lines.reduce(function (n, line) { return n + line.qty; }, 0); };
   const itemOf = function (id) { return core.shop.items.find(function (item) { return item.id === id; }); };
@@ -116,8 +110,10 @@
     counter.trouble = open ? null : all[0].error;
     if (open) { counter.stock = open.stock || {}; counter.line = all[3] && all[3].ok !== false ? all[3] : open.line; }
     counter.sign = read(all[1]);
-    counter.mine = all[2] ? read(all[2]) : counter.sign;
+    // While you pay, the order you pay for already has its place. Asked again, it would stand behind itself.
+    if (!paying) counter.mine = all[2] ? read(all[2]) : counter.sign;
     if (all[4] && all[4].ok) counter.checked = { text: JSON.stringify(ask), quote: all[4] };
+    if (!paying && !sending && counter.mine && counter.mine.mode === "short") takeOff(counter.mine.items);
     settle();
     paint();
   }
@@ -134,7 +130,7 @@
 
   /* A time that is gone is not kept. */
   function settle() {
-    if (choice.pickup === "asap" || !counter.mine || counter.mine.mode === "down") return;
+    if (paying || sending || choice.pickup === "asap" || !counter.mine || counter.mine.mode === "down") return;
     if (counter.mine.slots.some(function (s) { return s.start === choice.pickup; })) return;
     if (counter.mine.mode === "short") return;
     const old = choice.pickup;
@@ -158,40 +154,25 @@
 
   // ---------------------------------------------------------------- 3. the wall
 
+  /* The ticket and the order share the wall on a wide screen. On a phone the order has its own strip and sheet. */
+  const atTicket = function () { return ticket.on && (!wide.matches || !choice.taken || front === "ticket"); };
+
   let heardAt = 0;
   function paintWall() {
-    const sign = counter.sign, line = counter.line || {}, sheet = $("sign"), go = $("go"), open = core.open();
-    if (counter.trouble || (sign && (sign.mode === "down" || sign.mode === "shut"))) return paintDown(sign);
-    if (!sign) return;
-    const day = sign.mode === "ahead" ? sign.at : null;
-    const isOther = day !== null && !isToday(day);
+    const sign = counter.sign, line = counter.line || {}, open = core.open(), isTicket = atTicket();
+    $("wall").classList.toggle("busy", choice.taken && !isTicket);
+    $("wall").classList.toggle("mine", isTicket);
+    $("more").hidden = !isTicket;
+    $("ticket").classList.toggle("away", !isTicket);
+    $("back-to").hidden = !(ticket.on && !isTicket) && !(isTicket && wide.matches && choice.taken);
+    put($("back-to"), isTicket ? "Go back to the order you started" : ticket.number ? "Your number " + ticket.number + " is still in the line" : "Your last order");
+    const isDown = counter.trouble || (sign && (sign.mode === "down" || sign.mode === "shut"));
+    if (isDown && !isTicket) return paintDown(sign);
+    if (!isTicket && !sign) return;
+    const day = sign && sign.mode === "ahead" ? sign.at : null;
+    paintSign(day, line, open, isTicket, !!isDown || (isTicket && !sign && !line.next));
+    if (isTicket) return paintTicket();
     const isClosed = !open.open;
-    const showsClock = isClosed && day !== null;
-    const serving = line.serving || line.next || 1;
-
-    put($("label"), showsClock ? (isToday(day) ? "We open at" : "We open " + dayOf(day)) : line.serving ? "Now serving" : "No line right now");
-    put($("open"), isClosed ? "Closed now" : "Open till " + clock(open.until));
-    $("open").classList.toggle("isopen", !isClosed);
-    const words = showsClock ? clock(openingOn(day)) : String(serving);
-    sheet.classList.remove("wait");
-    sheet.classList.toggle("three", !showsClock && Math.max(serving, line.next || 0) > 99);
-    sheet.classList.toggle("clock", showsClock);
-    sheet.classList.toggle("day", isOther);
-    sheet.classList.toggle("taken", choice.taken);
-    sheet.classList.toggle("long", words.length > 4);
-    sheet.hidden = false;
-    Line.roll($("big"), words);
-    if (Date.now() - heardAt > 60000 || !$("serving").textContent) {
-      put($("serving"), showsClock ? "" : line.serving ? "Now serving number " + serving + "." : "Nobody is in the line.");
-      heardAt = Date.now();
-    }
-
-    const tab = numberFor(day, line.next);
-    nums("next", tab);
-    nums("after", isOther ? tab : String((line.next || 1) + 1));
-    document.querySelectorAll("[data-caption]").forEach(function (n) { n.replaceChildren(isOther ? "order" : "next", make("br"), isOther ? "ahead" : "number"); });
-    $("take").setAttribute("aria-label", isOther ? "Order ahead for " + dayOf(day) : "Take number " + line.next + " and start an order");
-    $("machine").hidden = sign.mode === "paused";
 
     let sentence, button = "Order for pickup", href = "#menu";
     if (sign.mode === "paused") {
@@ -211,9 +192,61 @@
     if (pieces()) { button = "See your order, " + dollars(total().totalCents || 0); href = "#order"; }
     $("says").classList.remove("zero");
     put($("says"), sentence);
-    put(go, button);
-    go.setAttribute("href", href);
-    $("wall").classList.toggle("busy", choice.taken);
+    goes(button, href);
+  }
+  function goes(words, href) { put($("go"), words); $("go").setAttribute("href", href); }
+
+  /* The big number and what hangs beside it. */
+  function paintSign(day, line, open, isTicket, isUnknown) {
+    const sheet = $("sign"), isYours = isTicket && !ticket.isOver, isCalled = isYours && ticket.isReady;
+    const isClosed = !open.open, showsClock = !isCalled && isClosed && day !== null, isOther = day !== null && !isToday(day);
+    const serving = isCalled ? ticket.number : line.serving || (isYours && !ticket.day && ticket.number) || line.next || 1;
+    sheet.hidden = isUnknown;
+    put($("label"), isUnknown ? "" : isCalled ? "Ready now" : showsClock ? (isToday(day) ? "We open at" : "We open " + dayOf(day)) : line.serving ? "Now serving" : "No line right now");
+    put($("open"), isUnknown ? "" : isClosed ? "Closed now" : "Open till " + clock(open.until));
+    $("open").classList.toggle("isopen", !isClosed);
+    if (isUnknown) return;
+    const words = showsClock ? clock(openingOn(day)) : String(serving);
+    sheet.classList.remove("wait");
+    sheet.classList.toggle("three", !showsClock && Math.max(serving, line.next || 0) > 99);
+    sheet.classList.toggle("clock", showsClock);
+    sheet.classList.toggle("day", isOther && !isYours);
+    sheet.classList.toggle("taken", choice.taken);
+    sheet.classList.toggle("long", words.length > 4);
+    sheet.classList.toggle("yours", isYours);
+    Line.roll($("big"), words);
+    if (Date.now() - heardAt > 60000 || !$("serving").textContent) {
+      put($("serving"), showsClock ? "" : line.serving ? "Now serving number " + serving + "." : "Nobody is in the line.");
+      heardAt = Date.now();
+    }
+
+    const mine = $("yours");
+    mine.hidden = !isYours;
+    mine.classList.toggle("hold", ticket.isWaiting);
+    put(mine.firstElementChild, ticket.number ? String(ticket.number) : "");
+    const what = core.mode === "demo" ? "demo" : "your", when = ticket.day ? "for " + dayOf(ticket.day).slice(0, 3) : "number";
+    if (mine.lastElementChild.textContent !== what + when) mine.lastElementChild.replaceChildren(what, make("br"), when);
+
+    const tab = numberFor(day, line.next);
+    nums("next", tab);
+    nums("after", isOther ? tab : String((line.next || 1) + 1));
+    document.querySelectorAll("[data-caption]").forEach(function (n) { n.replaceChildren(isOther ? "order" : "next", make("br"), isOther ? "ahead" : "number"); });
+    $("take").setAttribute("aria-label", isOther ? "Order ahead for " + dayOf(day) : "Take number " + line.next + " and start an order");
+    $("machine").hidden = !isYours && !!counter.sign && counter.sign.mode === "paused";
+  }
+
+  /* After paying: your number, where it stands, and what you can still do about it. */
+  function paintTicket() {
+    const words = ticket.words(), says = $("says"), text = words.says.map(function (w) { return w === null ? "\u2007" : w; }).join("");
+    says.classList.toggle("zero", !!words.isBad);
+    if (says.textContent !== text) {
+      const all = make("span");
+      all.append(...words.says.map(function (w, i) { return w === null ? make("i", i === 1 ? "hold" : "hold long", "\u2007") : w; }));
+      says.replaceChildren(all);
+    }
+    put($("more"), words.more || "");
+    $("usual").hidden = $("usual-ask").hidden = true;
+    if (ticket.isOver) goes("Order for pickup", "#fresh"); else goes("Get directions", ticket.directions());
   }
 
   /* The counter does not answer. The board still reads, and the phone still works. */
@@ -223,6 +256,7 @@
     $("sign").hidden = true;
     const says = $("says"), go = $("go");
     says.classList.add("zero");
+    $("wall").classList.toggle("mine", false);
     if (sign && sign.mode === "shut" && !counter.isOffline) put(says, sign.message);
     else {
       const call = make("a", "", core.shop.phoneLabel), words = make("span");
@@ -234,7 +268,6 @@
     $("usual").hidden = $("usual-ask").hidden = true;
     put(go, "Try again");
     go.setAttribute("href", "#again");
-    $("wall").classList.toggle("busy", choice.taken);
   }
 
   const openingOn = function (ms) {
@@ -461,8 +494,12 @@
 
   function paintOrder() {
     const has = choice.lines.length > 0, quote = total(), mine = counter.mine;
-    $("empty").hidden = has;
-    $("form").hidden = !has;
+    $("empty").hidden = has || !!paying;
+    $("form").hidden = !has || !!paying;
+    $("lines").hidden = $("undo").hidden = !!paying;
+    put($("order-title"), paying ? "Payment" : "Your order");
+    put($("shut"), paying ? "Back" : "Close");
+    put($("empty"), (counter.refused ? counter.refused.words + " " : "Nothing yet. ") + "Tap a price to add " + (counter.refused ? "something else." : "it."));
     paintLines();
     const box = $("undo");
     if (!undo || undo.all) box.replaceChildren();
@@ -480,10 +517,10 @@
 
     const at = readyAt();
     put($("promise"), choice.pickup === "asap" && !isAhead(at) ? "You pay now. We start it when your number comes up." : "You pay now. We make it in time for " + (isAhead(at) ? dayOf(at) + " " : "") + (at ? clock(at) : "your pickup") + ".");
-    const stop = whyNot(mine, quote), go = $("continue");
-    trouble(stop || counter.moved || "");
-    go.setAttribute("aria-disabled", String(!!stop));
-    put(go, quote && quote.ok ? (quote.dueNowCents ? "Continue to payment, " + dollars(quote.dueNowCents) : "Place the order") : "Continue to payment");
+    const stop = whyNot(mine, quote), go = $("continue"), refused = counter.refused;
+    trouble(stop || (refused ? refused.words : counter.moved || ""), refused && !stop ? refused.ways : []);
+    go.setAttribute("aria-disabled", String(!!stop || sending));
+    put(go, sending ? "One moment" : quote && quote.ok ? (quote.dueNowCents ? "Continue to payment, " + dollars(quote.dueNowCents) : "Place the order") : "Continue to payment");
   }
 
   /* Why this order can not go on, in words, or "". */
@@ -496,9 +533,15 @@
     if (quote && !quote.ok) return quote.error.message;
     return "";
   }
-  function trouble(words) {
-    const box = $("bad");
-    if (words !== box.textContent) box.replaceChildren(make("p", "", words));
+  /* What is wrong, above the button, and the way on as buttons: [[words, press], ...] */
+  function trouble(words, ways) {
+    const box = $("bad"), text = words + (ways || []).map(function (w) { return w[0]; }).join();
+    if (box.dataset.of !== text) {
+      box.dataset.of = text;
+      const row = make("div", "pieces");
+      row.append(...(ways || []).map(function (w) { return press(w[0], "", w[1]); }));
+      box.replaceChildren(make("p", "", words), ...(row.children.length ? [row] : []));
+    }
     box.hidden = !words;
   }
 
@@ -547,21 +590,7 @@
     $("other-row").hidden = choice.tip !== "other";
   }
 
-  function paintSums(quote) {
-    if (!quote || !quote.ok) return;
-    const rows = [["Order", quote.subtotalCents]];
-    if (quote.discountCents) rows.push([quote.discountLabel || "Discount", -quote.discountCents]);
-    if (quote.taxCents) rows.push(["Tax on hot food and soda", quote.taxCents]);
-    if (quote.tipCents) rows.push(["Tip", quote.tipCents]);
-    if (rows.length > 1 || quote.giftCents) rows.push(["Total", quote.totalCents, "all"]); else rows[0] = ["Total", quote.totalCents, "all"];
-    if (quote.giftCents) rows.push(["Gift card", -quote.giftCents], ["To pay", quote.dueNowCents, "all"]);
-    $("sums").replaceChildren(...rows.map(function (r) {
-      const tr = make("tr", r[2] || ""), th = make("th", "", r[0]);
-      th.scope = "row";
-      tr.append(th, make("td", "", r[1] < 0 ? "−" + dollars(-r[1]) : dollars(r[1])));
-      return tr;
-    }));
-  }
+  function paintSums(quote) { if (quote && quote.ok) window.Bits.sums(core, $("sums"), quote); }
 
   function paint() {
     paintWall();
@@ -579,7 +608,7 @@
 
   /* After every change: draw at once, then ask the counter about the time. */
   function changed() {
-    counter.moved = null;
+    counter.moved = counter.refused = null;
     keep();
     paint();
     refresh();
@@ -611,6 +640,8 @@
     const item = itemOf(id), line = { key: "", id: id, qty: 1, variants: {}, options: [] };
     if (!item) return;
     if (pick) line.variants[item.variants[0]] = pick;
+    if (paying) stepBack();
+    front = "order";
     if (pieces() >= core.shop.order.maxQty) { say("Online orders stop at " + core.shop.order.maxQty + " things. For more, call the counter."); return; }
     take(function () {
       const same = choice.lines.find(function (l) { return sameThing(l, line); });
@@ -711,35 +742,42 @@
       if (sheet.open) closeOrder();
       home.append(order);
     }
-    $("wall-order").hidden = !choice.taken;
-    $("shut").hidden = wide.matches;
+    $("wall-order").hidden = !choice.taken || atTicket();
+    $("shut").hidden = wide.matches && !paying;
   }
   function openOrder() {
-    if (wide.matches) { $("order").scrollIntoView({ block: "nearest" }); $("name").focus(); return; }
+    if (wide.matches) { front = "order"; paint(); $("order").scrollIntoView({ block: "nearest" }); $("name").focus(); return; }
     if (sheet.open) return;
     sheet.showModal();
     sheet.scrollTop = 0;
     $("shut").focus({ preventScroll: true });
-    history.pushState({ order: true }, "");
+    goDeeper({ order: true });
     refresh();
   }
+  /* One more thing for the Back button to close. The page under it stays where it is, also when Back is pressed. */
+  function goDeeper(state) {
+    history.scrollRestoration = "manual";
+    history.pushState(state, "");
+  }
   function closeOrder() {
-    if (!sheet.open) return;
+    if (paying) return stepBack();
+    if (!sheet.open) return undefined;
     merge();
     editing = null;
     sheet.close();
     paint();
     if (history.state && history.state.order) history.back();
     $("strip").focus({ preventScroll: true });
+    return undefined;
   }
 
   // ---------------------------------------------------------------- the form
 
   function check() {
-    const name = $("name"), email = $("email"), isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(choice.email);
+    const name = $("name"), email = $("email"), isMail = isEmail(choice.email);
     mark(name, choice.name ? "" : "We need a name to put on the bag.");
-    mark(email, isEmail ? "" : choice.email ? "That email is missing something. Look at the part after the @." : "Your number and receipt go to this address.");
-    return !choice.name ? name : !isEmail ? email : null;
+    mark(email, isMail ? "" : choice.email ? "That email is missing something. Look at the part after the @." : "Your number and receipt go to this address.");
+    return !choice.name ? name : !isMail ? email : null;
   }
   function mark(input, words) {
     put($(input.id + "-bad"), words);
@@ -748,6 +786,7 @@
 
   function typed(event) {
     const node = event.target;
+    if (counter.refused && counter.refused.isTyped) { counter.refused = null; paintOrder(); }
     if (["name", "email", "phone"].includes(node.id)) { choice[node.id] = node.value.trim(); if (node.getAttribute("aria-invalid")) mark(node, ""); }
     if (node.id === "other") { choice.otherCents = Math.max(0, Math.round(parseFloat(node.value.replace(",", ".")) * 100) || 0); changed(); }
   }
@@ -791,11 +830,11 @@
     if (wrong) { wrong.focus(); return; }
     core.remember("me", choice.remember ? { name: choice.name, email: choice.email, phone: choice.phone } : null, { personal: true });
     const ask = request(), quote = total();
-    startOrder({
+    sendOrder({
       lines: ask.lines, pickup: choice.pickup === "asap" && counter.mine.mode !== "now" ? counter.mine.at : choice.pickup,
       client: { name: choice.name, email: choice.email, phone: choice.phone || null },
-      tipPercent: ask.tipPercent, tipCents: ask.tipCents, code: ask.code, giftCode: ask.giftCode, expectCents: quote.totalCents
-    });
+      tipPercent: ask.tipPercent, tipCents: ask.tipCents, code: ask.code, giftCode: ask.giftCode
+    }, quote.dueNowCents);
   }
 
   // ---------------------------------------------------------------- 7. your usual
@@ -810,26 +849,38 @@
       if (!box.hidden) $("usual-email").focus();
       return undefined;
     }
-    const day = serviceDay().dow;
-    const good = last.filter(function (l) { const i = itemOf(l.id); return i && !i.hidden && leftOf(i.id) !== 0 && !(i.pool && leftOf(i.id) === 0) && (!i.days || i.days.includes(day)); });
-    if (!good.length) { put($("usual-says"), ""); say("What you had last time is not on today."); return undefined; }
-    take(function () {
-      choice.lines = good.map(function (l) { return { key: newKey(), id: l.id, qty: l.qty || 1, variants: l.variants || {}, options: (l.options || []).filter(optionOf) }; });
-      if (good.length < last.length) counter.moved = null;
-      changed();
-    }).then(function () {
-      openOrder();
-      if (good.length < last.length) trouble("Something you had last time is not on today, so we left it off.");
-    });
+    bringBack(last);
     return undefined;
+  }
+
+  /* An earlier order, as far as it is on today. It opens with the payment one press away. */
+  function bringBack(last, words) {
+    const day = serviceDay().dow;
+    const good = last.filter(function (l) { const i = itemOf(l.id); return i && !i.hidden && i.sell !== false && leftOf(i.id) !== 0 && (!i.days || i.days.includes(day)); });
+    if (!good.length) { put($("usual-says"), "What you had last time is not on today."); $("usual-ask").hidden = false; return; }
+    const left = good.length < last.length ? "Something you had last time is not on today, so we left it off." : words || "";
+    take(function () {
+      front = "order";
+      choice.lines = good.map(function (l) { const own = itemOf(l.id).options || []; return { key: newKey(), id: l.id, qty: l.qty || 1, variants: l.variants || {}, options: (l.options || []).filter(function (o) { return own.includes(o); }) }; });
+      changed();
+      if (left) { counter.refused = { words: left, ways: [], isTyped: true }; paintOrder(); }
+    }).then(openOrder);
   }
   async function askUsual(event) {
     event.preventDefault();
     const field = $("usual-email"), box = $("usual-says");
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(field.value.trim())) { put(box, "That email is missing something. Look at the part after the @."); field.focus(); return; }
+    if (!isEmail(field.value.trim())) { put(box, "That email is missing something. Look at the part after the @."); field.focus(); return; }
     put(box, "One moment");
     const answer = await core.account.link(field.value.trim());
-    put(box, answer.ok ? "If we know that email, a link is on its way to it. Open it on this phone." : answer.error.message);
+    if (answer.ok) core.remember("bring", { at: core.time.now() });       // the account page then goes straight to the last order
+    if (!answer.ok) put(box, answer.error.message);
+    else if (core.mode !== "demo") put(box, "If we know that email, a link is on its way to it. Open it on this phone.");
+    else if (!answer.demoLink) put(box, "Nobody has ordered with that email in this demo yet. Order once, then it works.");
+    else {
+      const here = window.Bits.link(answer.demoLink, "Open it here");
+      box.replaceChildren("In a demo no email is sent. This is the link it would bring. ", here, ".");
+      here.focus();
+    }
   }
 
   // ---------------------------------------------------------------- 8. the page around it
@@ -864,16 +915,23 @@
       const button = event.target.closest("button[data-add]");
       if (button) add(button.dataset.add, button.dataset.choice, button);
     });
+    $("back-to").addEventListener("click", function () {
+      front = atTicket() ? "order" : "ticket";
+      paint();
+      if (front === "ticket") toSays();
+    });
     $("go").addEventListener("click", function (event) {
       const to = $("go").getAttribute("href");
       if (to === "#order") { event.preventDefault(); openOrder(); }
       if (to === "#again") { event.preventDefault(); refresh(); }
       if (to === "#menu") { event.preventDefault(); start(); }
+      if (to === "#fresh") { event.preventDefault(); putAway(); start(); }
     });
     $("strip").addEventListener("click", openOrder);
     $("shut").addEventListener("click", closeOrder);
     sheet.addEventListener("cancel", function (event) { event.preventDefault(); closeOrder(); });
-    window.addEventListener("popstate", closeOrder);
+    window.addEventListener("popstate", popped);
+    window.addEventListener("hashchange", function () { if (/^#o=/.test(location.hash)) openTicket(core.token("order")); });
     $("order").addEventListener("click", edit);
     $("order").addEventListener("change", function (event) { edit(event); picked(event); });
     $("order").addEventListener("input", typed);
@@ -913,43 +971,273 @@
 
   /* What was in the order when the page was closed today is still in it. */
   function restore() {
+    const again = core.recall("again");
     const kept = core.recall("order"), me = core.recall("me");
     if (me) { ["name", "email", "phone"].forEach(function (f) { choice[f] = me[f] || ""; $(f).value = choice[f]; }); choice.remember = $("remember").checked = true; }
+    if (again) { core.remember("again", null); return again.lines; }
     if (!kept || kept.day !== core.time.today()) return;
     choice.lines = kept.lines.filter(function (l) { return itemOf(l.id); }).map(function (l) { return Object.assign({ key: newKey() }, l); });
     choice.pickup = kept.pickup;
     choice.taken = choice.lines.length > 0;
+    return undefined;
   }
 
   function demo() {
     if (!window.DEMO) return;
-    const link = $("lunch"), at = window.DEMO.at;
+    const link = $("lunch"), at = window.DEMO.isSet;
     if (at) {
       put(link, "Back to the real time");
-      link.href = "?at=now";
+      link.href = "?demoTime=now";
       put(link.previousElementSibling, "Demo site: sample prices, hours and address. The line and stock counts are simulated. The clock is set to " + dayOf(core.time.now()) + " " + clock(core.time.now()) + ".");
     }
     link.hidden = !at && !!(counter.sign && counter.sign.mode === "now");
   }
 
   document.documentElement.classList.toggle("large", parseFloat(getComputedStyle(document.documentElement).fontSize) >= 24);
-  restore();
+  const again = restore();
   wire();
   $("sign").classList.add("wait");
   paintHours();
   paintBoard();
   paintMine();
+  const linked = core.token("order");
+  if (linked && linked !== putAwayToken()) openTicket(linked);
+  core.pay.resume().then(afterBank);
   core.ready().then(refresh, function (error) {
     counter.trouble = { code: "server", message: error.message };
     paint();
-  }).then(demo);
+  }).then(function () {
+    demo();
+    if (again && !counter.trouble) bringBack(again);
+  });
 
-  // ---------------------------------------------------------------- 9. where paying begins
+  // ---------------------------------------------------------------- 9. paying, and what comes after
 
-  /* The order is chosen, priced and checked. `order` is what core.order.start() takes, less its idem.
-     Replace what is in here with the payment step. trouble(words) shows a refusal above the button. */
-  function startOrder(order) {
-    trouble("Paying online is not connected yet. Your order is saved on this phone. Call " + core.shop.phoneLabel + " and we’ll put you in the line.");
-    return order;
+  /* One order is one try. The same order sent twice, or sent again after "Back", is still that one, and gets the same
+     payment step. While it waits, the counter keeps its rolls, its gift card and its code. */
+  let tried = null;           // { text, idem, until, was }: the last order that was sent
+  const HELD = ["lines", "pickup", "tip", "otherCents", "code"];
+
+  async function sendOrder(order, shown) {
+    const text = JSON.stringify(order), before = tried && tried.until > core.time.now() && tried.text !== text ? tried : null;
+    if (sending || paying) return;
+    if (!tried || tried.text !== text) tried = { text: text, idem: core.idem(), until: 0, was: snapshot() };
+    sending = true;
+    counter.refused = null;
+    paintOrder();
+    let answer = await core.order.start(Object.assign({ idem: tried.idem }, order));
+    if (!answer.ok && answer.error.code === "expired") {       // it lay there too long. The same order, as a new one
+      tried.idem = core.idem();
+      answer = await core.order.start(Object.assign({ idem: tried.idem }, order));
+    }
+    sending = false;
+    if (!answer.ok) {
+      if (before && !tried.until) return refuseHeld(answer.error, before);
+      return refuse(answer.error);
+    }
+    const saw = { number: counter.line && !isAhead(readyAt()) ? counter.line.next : null, at: readyAt() };
+    if (!tried.until) tried.until = core.time.now() + core.shop.order.holdMinutes * 60000;
+    if (!answer.payment) return paid(answer, answer.token, saw, order.lines);
+    return openPaying(answer, saw, order.lines, shown);
+  }
+  const snapshot = function () { return JSON.stringify(HELD.map(function (name) { return choice[name]; })); };
+
+  /* Every no has a name, and says what to do on the same screen. What was typed stays. */
+  function refuse(error) {
+    const way = { words: error.message, ways: [], isTyped: true };
+    counter.refused = way;
+    if (error.code === "sold_out") {
+      counter.stock = Object.assign({}, counter.stock);
+      if (!takeOff(error.items || [])) way.words += " Take some off to go on.";
+    } else if (["code_invalid", "gift_empty", "gift_invalid"].includes(error.code)) {
+      choice.code = counter.checked = null;
+      $("code-row").hidden = false;
+      $("code-open").hidden = true;
+      put($("code-says"), error.message);
+      way.words = error.message + " We took it off, so the total is without it.";
+    } else if ((error.field || "").endsWith("email") || (error.field || "").endsWith("name") || (error.field || "").endsWith("phone")) {
+      const field = $(error.field.split(".").pop());
+      counter.refused = null;
+      mark(field, error.message);
+      paintOrder();
+      return field.focus();
+    } else if (["slot_taken", "closed", "too_soon", "too_far", "full"].includes(error.code)) {
+      const next = (error.next || error.slots || []).slice(0, 3);
+      way.words = error.code === "slot_taken" ? "That pickup time just filled up. " + (next.length ? "These are still free." : "Pick another one.") : error.message;
+      way.ways = next.map(function (slot) { return [(isToday(slot.start) ? "" : dayOf(slot.start) + " ") + clock(slot.start), function () { choice.pickup = slot.start; changed(); $("continue").focus(); }]; });
+    } else if (error.code === "server") way.words = counter.isOffline || !navigator.onLine
+      ? "You’re offline. Your order is saved on this phone. Ordering needs a connection."
+      : "We can’t reach the counter right now. Your order is saved on this phone. Try again, or call " + core.shop.phoneLabel + ".";
+    else if (error.code === "conflict") way.words = error.message;
+    keep();
+    paint();
+    refresh();
+    $("bad").scrollIntoView({ block: "nearest" });
+    return undefined;
+  }
+
+  /* The payment step you went back from still has a claim on things. Then nobody else took them: you did. */
+  function refuseHeld(error, before) {
+    const isIts = ["sold_out", "code_invalid", "gift_empty", "rate_limited"].includes(error.code);
+    tried = before;
+    if (!isIts) return refuse(error);
+    counter.refused = {
+      words: "The order you went back from is still held for you until " + clock(before.until) + ", with its " + (error.code === "sold_out" ? "food" : "gift card or code") + ". Pay for that one, or wait until then to change it.",
+      ways: [["Go on with that order", function () {
+        JSON.parse(before.was).forEach(function (value, i) { choice[HELD[i]] = value; });
+        changed();
+        $("continue").focus();
+      }]], isTyped: false
+    };
+    paintOrder();
+    $("bad").scrollIntoView({ block: "nearest" });
+    return undefined;
+  }
+
+  /* Things that ran out leave the order, and the page says which. True when something left. */
+  function takeOff(items) {
+    const gone = items.filter(function (i) { return i.left === 0; }).map(function (i) { return i.id; });
+    const off = choice.lines.filter(function (l) { return gone.includes(l.id); });
+    if (!off.length) return false;
+    choice.lines = choice.lines.filter(function (l) { return !gone.includes(l.id); });
+    if (editing && !lineOf(editing.key)) editing = null;
+    undo = null;
+    const names = Array.from(new Set(off.map(function (l) { return itemOf(l.id).name.split(",")[0]; }))), isBread = off.every(function (l) { return itemOf(l.id).pool === "rolls"; });
+    const it = names.length > 1 ? "them" : "it";
+    counter.refused = {
+      words: (isBread ? "The last rolls went while you were ordering." : "Someone got the last " + names.join(" and ") + " while you were ordering.") + " We took " + (isBread ? "the sandwiches" : it) + " off, and you weren’t charged for " + (isBread ? "them" : it) + ".",
+      ways: [], isTyped: false
+    };
+    keep();
+    return true;
+  }
+
+  // ---------------------------------------------------------------- the payment step
+
+  function openPaying(started, saw, lines, shown) {
+    const box = $("paying"), place = make("div"), what = make("ul", "lines");
+    what.append(...started.quote.lines.map(function (l) {
+      const li = make("li"), size = (l.variants[0] || {}).name;
+      li.append(make("p", "what", (l.qty > 1 ? l.qty + " × " : "") + l.name + (size ? ", " + size.toLowerCase() : "")), make("p", "sum", plain(l.totalCents)));
+      if (l.options.length) li.append(make("p", "how", l.options.map(function (o) { return o.name; }).join("; ")));
+      return li;
+    }));
+    const isBread = lines.some(function (l) { return itemOf(l.id).pool === "rolls"; });
+    box.replaceChildren(what, place, make("p", "note", "We hold " + (isBread ? "your rolls" : "your order") + " until " + clock(tried.until) + " while you pay."));
+    // A price may have changed at the counter a second ago. Then the page says so before it asks for money.
+    if (started.quote.dueNowCents !== shown) box.prepend(make("p", "bad", "A price changed while you were ordering. It is " + dollars(started.quote.dueNowCents) + " now, not " + dollars(shown) + "."));
+    box.hidden = false;
+    goDeeper(Object.assign({}, history.state, { paying: true }));
+    const part = core.parts.pay(place, started.payment, Object.assign({
+      what: "order", token: started.token, quote: started.quote, focus: false,
+      text: {
+        subtotal: "Order", tax: "Tax on hot food and soda", gift: "Gift card", pay_order: "Pay {amount}",
+        declined: "Your card said no. We didn’t take any money, and your order is right here.",
+        error_payment_failed: "Your card said no. We didn’t take any money, and your order is right here. Try again, or use another card.",
+        error_expired: "This took longer than we could hold your order. You weren’t charged. Go back and send it again.",
+        restart: "Back to your order"
+      },
+      onRestart: function () { tried = null; stepBack(); },
+      on: function (what) { if (what === "declined") place.querySelector(".c-pay__button--main").scrollIntoView({ block: "nearest" }); }
+    }, window.Bits.pay()));
+    paying = { part: part, token: started.token };
+    const mine = paying;
+    paintOrder();
+    placeOrder();
+    (wide.matches ? $("wall-order") : sheet).scrollTop = 0;
+    $("order-title").tabIndex = -1;
+    $("order-title").focus({ preventScroll: true });
+    part.promise.then(function (result) { if (paying === mine && result && result.ok) paid(result, mine.token, saw, lines); });
+  }
+
+  /* Out of the payment step, back to the order as it was. Nothing was charged. */
+  function stepBack() {
+    if (!paying) return;
+    const part = paying.part;
+    paying = null;
+    part.destroy();
+    $("paying").hidden = true;
+    $("paying").replaceChildren();
+    paint();
+    if (history.state && history.state.paying) history.back();
+    $("continue").focus({ preventScroll: true });
+    $("continue").scrollIntoView({ block: "nearest" });
+  }
+  let isLanding = false;
+  /* The phone's Back button closes one thing at a time: the payment, then the order. */
+  function popped() {
+    const now = history.state || {};
+    if (isLanding) { isLanding = false; history.scrollRestoration = "auto"; window.scrollTo(0, 0); return undefined; }
+    if (paying && !now.paying) return stepBack();
+    if (sheet.open && !now.order) closeOrder();
+    if (!now.order && !now.paying) history.scrollRestoration = "auto";
+    return undefined;
+  }
+
+  /* The number is yours. The tab goes from your order to the wall and fills, and the page follows the line. */
+  function paid(result, token, saw, lines) {
+    const state = history.state || {}, steps = (state.paying ? 1 : 0) + (state.order ? 1 : 0);
+    const from = Array.from(document.querySelectorAll("#order .small")).find(seen), box = $("yours");
+    core.remember("lastOrder", lines);
+    if (paying) paying.part.destroy();
+    paying = tried = null;
+    Object.assign(choice, { lines: [], pickup: "asap", tip: 0, otherCents: 0, code: null, taken: false });
+    counter.refused = counter.moved = counter.checked = undo = editing = null;
+    front = "ticket";
+    ["code", "other"].forEach(function (id) { $(id).value = ""; });
+    put($("code-says"), "");
+    $("code-row").hidden = true;
+    $("code-open").hidden = false;
+    keep();
+    if (steps) { isLanding = true; history.go(-steps); }          // Back must not lead into a payment that is over
+    box.classList.add("empty");
+    Kit.swap(function () {
+      if (sheet.open) sheet.close();
+      $("paying").hidden = true;
+      $("paying").replaceChildren();
+      openTicket(token, { result: result, saw: saw });
+      window.scrollTo(0, 0);
+      $("wall").scrollTop = 0;
+    }, from ? [["tab", from, function () { return box; }]] : []).then(function () {
+      box.classList.remove("empty");
+      box.classList.add("fill");
+      toSays();
+      refresh();
+    });
+  }
+
+  function openTicket(token, more) {
+    if (!token) return;
+    if (!more && token !== ticket.token) front = "ticket";
+    if (more) keepToken(token);
+    if (token !== ticket.token) ticket.open(token, more);
+    paint();
+  }
+  function toSays() {
+    const says = $("says");
+    says.tabIndex = -1;
+    says.focus({ preventScroll: true });
+  }
+  /* The core keeps the token of a link for this tab, so that a reload shows the same order. Paid for here, it is
+     handed over the same way. */
+  function keepToken(token) {
+    try { history.replaceState(history.state, "", location.pathname + location.search + "#o=" + token); core.token("order"); } catch (e) { /* the email has the link too */ }
+  }
+  const AWAY = "now-serving:away";
+  function putAwayToken() { try { return sessionStorage.getItem(AWAY); } catch (e) { return null; } }
+  function putAway() {
+    try { sessionStorage.setItem(AWAY, ticket.token); } catch (e) { /* then a reload shows it once more */ }
+    ticket.close();
+    paint();
+  }
+
+  /* Back from the bank's own page: paid, or as it was. */
+  function afterBank(result) {
+    if (!result) return;
+    const token = (result.kept || {}).token;
+    if (result.ok && token) { paid(result, token, null, (core.recall("order") || {}).lines || []); return; }
+    counter.refused = { words: "Payment wasn’t finished. We didn’t take any money.", ways: [], isTyped: true };
+    paint();
+    if (choice.lines.length) openOrder();
   }
 })();

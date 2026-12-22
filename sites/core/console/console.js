@@ -102,7 +102,8 @@
                   });                                                               // the core's answer, or null: nothing was done
      The slip adds idem and expectCents itself, where the operation has them. expect: another number than cents.
      free: true for one that moves no money.  head, cents, button, rows, sum, args and expect may be functions of `state`;
-     draw: (state, slip, ui) => nodes puts boxes into it, and slip.redraw() draws it again. args may answer null when a box is
+     draw: (state, slip, ui) => nodes puts boxes into it, slip.redraw() draws it again, and slip.update() changes
+     only the amount and the button, for a box somebody is typing in. args may answer null when a box is
      not filled in.  second: { say: "Mark it, charge nothing", slip: async () => ({...}) } is another slip in its place.
      look: async () => true or false, whether it happened, for an operation without idem when the connection is lost.
 
@@ -1253,8 +1254,9 @@
       slab.extra.hidden = !beside.length;
     }
 
-    function openOther(at, spec) {
-      const rows = list(typeof spec.other === "function" ? spec.other() : spec.other).filter(Boolean);
+    async function openOther(at, spec) {
+      const rows = list(typeof spec.other === "function" ? await spec.other() : spec.other).filter(Boolean);
+      if (!rows.length || layers.length || stage !== "open") return null;
       return sheet(at, { head: spec.otherHead || "Other", quiet: !spec.otherHead, rows: rows });
     }
 
@@ -1770,6 +1772,8 @@
       let since = 0;
       let watcher = null;
       let isDone = false;
+      let notice = null;
+      let go_ = null;
 
       const layer = openLayer("k-layer--slip", headId, function () { if (!busy) finish(); });
       const box = el("div.k-slip");
@@ -1792,6 +1796,14 @@
       const slipApi = {
         state: state,
         redraw: function () { if (!busy && !isDone) draw(); },
+        /* Only the amount and the words of the button: for a box in the slip that somebody is typing in. */
+        update: function () {
+          if (busy || isDone) return;
+          const amount = box.querySelector(".k-slip__amount");
+          const cents = value(spec.cents);
+          if (amount && given(cents)) amount.textContent = typeof cents === "number" ? core.moneyExact(cents) : cents;
+          if (go_.textContent !== value(spec.button)) { go_.firstChild.textContent = value(spec.button); rest(); }
+        },
         close: finish,
         /* Another slip in place of this one: no charge instead of a charge. */
         swap: async function (next) {
@@ -1811,15 +1823,13 @@
         return typeof what === "function" ? what(state, slipApi) : what;
       }
 
-      let notice = null;
-      let go_ = null;
-
       function problem(text) {
         notice.textContent = text;
         notice.hidden = !text;
       }
 
       function draw(isNew, note) {
+        const before = go_ ? go_.textContent : null;
         clear(box);
         isDone = false;
         const cents = value(spec.cents);
@@ -1841,7 +1851,7 @@
             spec.second ? el("div.k-slip__second", ui.button({ say: spec.second.say, open: function () { if (!busy) slipApi.swap(spec.second.slip); } })) : null),
           el("div.k-slip__foot", back, go_)
         ]);
-        if (isNew) rest();
+        rest(!isNew && before === label);
         if (isOffline()) drawOffline();
       }
 
@@ -1855,8 +1865,8 @@
       }
 
       /* The time starts when the button can be seen, and starts over when it is a new amount. */
-      function rest() {
-        since = 0;
+      function rest(goesOn) {
+        if (!goesOn) since = 0;
         if (watcher) watcher.disconnect();
         if (typeof root.IntersectionObserver !== "function") { since = Date.now(); return; }
         watcher = new root.IntersectionObserver(function (entries) {
@@ -1981,7 +1991,7 @@
         ask(pending.op, pending.args).then(function (got) { return settle(got, pending); }).then(function () { build = build_; });
         return;
       }
-      draw();
+      draw(true);
       layer.dialog.showModal();
       rest();
       box.querySelector("h2").focus();
@@ -2084,7 +2094,7 @@
           if (button.getAttribute("aria-busy")) return;
           isBusy(button, "Opening");
           const got = await askStaff("pin", { pin: input.value.trim() });
-          if (!got.ok) { failed(["bad_request", "sign_in", "not_allowed", "not_found"].includes(got.error.code) ? "That's not the PIN. It's " + core.shop.demoPin + "." : got.error.message); return; }
+          if (!got.ok) { failed(!["rate_limited", "server"].includes(got.error.code) ? "That's not the PIN. It's " + core.shop.demoPin + "." : got.error.message); return; }
           signedIn();
         } },
         el("div.k-cover__box", el("label", { for: "k-pin" }, "PIN"), input, problem,
@@ -3607,7 +3617,10 @@
       const receipt = ["Receipt", email ? "By email to " + email : "No email, so no receipt goes out."];
       const sum = [["The visit", bill.totalCents], bill.paidCents ? ["Already paid", -bill.paidCents] : null, !isAll ? ["Left for later", -(bill.dueCents - amount)] : null, tipCents ? ["Tip" + (how.by ? "" : ""), tipCents] : null].filter(Boolean);
       const sumOf = function (label) { return sum.length > 1 ? sum.concat([[label, cents]]) : null; };
-      const args = { bookingId: id, method: method, tipCents: tipCents, amountCents: amount };
+      const args = { bookingId: id, method: method, tipCents: tipCents };
+      // Only for a part of the bill. Without it the core takes what is due now, and an amount that changed in another
+      // tab is refused by expectCents. With it the old amount would pass as a part of the new bill.
+      if (!isAll) args.amountCents = amount;
       if (method === "gift") args.code = how.code;
       const base = { op: "checkout.pay", args: args, cents: cents, done: function (answer) { return paidAnswer(at, answer, { who: who, row: row, cents: cents, tipCents: tipCents }); } };
       const kinds = {

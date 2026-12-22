@@ -213,13 +213,22 @@ input::placeholder{color:#5A6670}
   .ask-foot .btn{flex:1 1 100%}
 }
 
-/* The page the emailed links open */
-.mine{max-width:44rem;min-height:80vh;padding:2rem var(--side) 4rem}
-.mine h1{color:var(--asphalt);font-size:2.125rem;margin-bottom:1rem}
-.mine h2{font-size:1.375rem}
-.mine p,.mine form{margin-top:.75rem}
-.mine button{min-height:3rem;margin-top:.75rem;padding:.5rem 1.1rem;background:var(--asphalt);color:var(--foam);border:0;border-radius:6px;font-weight:500;cursor:pointer}
-.mine [class*="c-note"]{border:1px solid var(--asphalt);padding:.6rem .75rem;font-weight:500}
+.send.is-list{flex-direction:column}
+.mailed{border-top:1px solid var(--rule);padding-top:1rem}
+.mailed a{display:inline-block;padding:.65rem 0;margin:-.65rem 0;font-weight:500}
+
+/* The payment step comes from the core with its own markup. Its two notes stand in one box. */
+.c-paystep fieldset{min-width:0}
+.pay+.note{margin-top:-1rem;border-top:0}
+.c-paystep--preview{border:1px solid var(--asphalt);padding:.9rem}
+.c-paystep__title{float:left;width:100%;padding:0;font-weight:500}
+.c-paystep__title+*{clear:both;padding-top:.2rem}
+.c-paystep__note{color:var(--on-foam)}
+.c-paystep .c-note{margin-top:.75rem;border:0;border-top:1px solid var(--rule);padding:.75rem 0 0;font-weight:500;line-height:1.35}
+.c-paystep__outcomes{margin-top:.75rem;border-top:1px solid var(--rule);padding-top:.6rem}
+.c-paystep__outcomes-title{float:left;width:100%;padding:0;font-weight:500}
+.c-paystep__outcome{clear:both;display:flex;align-items:center;gap:.75rem;min-height:2.75rem;cursor:pointer}
+.c-paystep__outcome input{flex:none;width:1.375rem;height:1.375rem;margin:0;accent-color:var(--asphalt)}
 
 ::view-transition{pointer-events:none}
 ::view-transition-group(*){animation-duration:260ms;animation-timing-function:var(--go)}

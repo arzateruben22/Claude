@@ -1,15 +1,25 @@
-# Fade District — one-page barber site (demo)
+# Low Guard Barbers (style: Guard Steel)
 
-Static HTML/CSS/JS with no build step. Everything the shop owns is in `shop.js`.
+A made-up two-barber shop in Orange, California. Every price, hour, name and number is a sample, and every page says so.
+The folder keeps its older name so that links do not break. The shop was renamed because real barbershops already use the first name.
 
-**Demo:** `demo: true` shows the "Demo site" bar and footer line. Prices, hours and the address are **samples**, not a real shop's.
+**Run it:** serve the repo (`npx serve .` or any static server) and open `sites/fade-district/`. No build step.
 
-## To go live
-1. In `shop.js`, set `demo: false` and fill in the real address, `mapsQuery`, `phone`/`phoneLabel` and `instagram`.
-2. Set `bookingUrl` to the shop's Booksy / Square / Vagaro link. Book now then opens it. Until it's set, Book now shows a short demo note.
-3. Replace `services` and `hours` with the owner's real ones (hours are 24h `"HH:MM"`, `null` = closed). Update the no-JS hours rows in `index.html` to match.
-4. Photos: add files to `img/` and give each `gallery` entry a `src` (and `alt`). Portrait works best; the 5th slot is wide.
-5. Update the street names on the map in `index.html` to match the real corner.
-6. Remove `noindex` only once the owner approves going public.
+**The idea:** the page is the guard rack of a clipper. Five bands, 0 to 4, from pale steel to black. The orange comb slides from band to band, and the shop's name is cut again to that guard's length.
 
-Fonts: Bricolage Grotesque, Geist and Geist Mono (OFL), self-hosted in `fonts/`.
+| Change | Where |
+|---|---|
+| Prices, hours, barbers, deposit, codes, gift amounts | `shop.js`, then the same words in `index.html` (`node sites/core/tools/check-static.mjs sites/fade-district` lists what differs) |
+| Colors and type | the top of `style.css` |
+| The hair lettering and the comb | `guard.js` |
+| Choosing, times, forms | `app.js` |
+
+**Photos:** none yet, and nothing stands in for them. To take: one head from the side for each guard, 0 to 4, same chair, same light, same distance, hair filling the frame, 1200 px wide. Put them in `img/` and set `photo: { src, alt }` on a service in `shop.js`. The picture shows inside that open band.
+
+**Taps from the first screen:** a price 0 (the four cuts with no guard are one scroll away on a phone), times 1, the name field 2, hours and address 1.
+
+**Missing until a real shop takes this style:** street address, map link, phone that can be called, review link, photos.
+
+**Effects:** the comb with the name recut under it, and the chosen time growing into the heading. No component library is used.
+
+Font: Bricolage Grotesque (OFL), cut down to Latin, in `fonts/`.

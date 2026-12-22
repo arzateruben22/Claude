@@ -322,13 +322,16 @@ window.LayoverShared = function (core) {
   /* Drawn by the core: a labelled preview here, Stripe's own field on a live site. This gives it the words, and the
      type and colors Stripe needs to know. The promise answers when it is paid, or when it can not be paid any more. */
   function payStep(place, payment, more) {
+    return core.parts.pay(place, payment, Object.assign(payOptions({ level: 3, focus: true }), more, { text: payWords((more || {}).text) }));
+  }
+  function payOptions(more) {
     const ink = "#17202B";
     const font = new URL("fonts/special-gothic.woff2", document.baseURI).href;
-    return core.parts.pay(place, payment, Object.assign({
-      level: 3, focus: true,
+    return Object.assign({
       appearance: { theme: "flat", variables: { colorPrimary: ink, colorText: ink, colorBackground: "#ffffff", colorDanger: ink, borderRadius: "0px", fontFamily: "'Special Gothic', sans-serif", fontSizeBase: "16px" }, rules: { ".Input": { border: "2px solid " + ink }, ".Label": { fontWeight: "700" } } },
-      fonts: [{ family: "Special Gothic", src: "url(" + font + ")", weight: "400 700" }]
-    }, more, { text: payWords((more || {}).text) }));
+      fonts: [{ family: "Special Gothic", src: "url(" + font + ")", weight: "400 700" }],
+      text: payWords()
+    }, more);
   }
   function payWords(own) {
     const out = {
@@ -343,6 +346,7 @@ window.LayoverShared = function (core) {
 
   // ---------------------------------------------------------------- one visit, on its barber's line
 
+  function cardWords(card) { const brand = card.brand || "card"; return brand.charAt(0).toUpperCase() + brand.slice(1) + " ending " + card.last4; }
   function quoteOf(booking) { return booking.quote || {}; }
 
   /* What is left to pay, in one sentence. */
@@ -350,7 +354,7 @@ window.LayoverShared = function (core) {
     const quote = quoteOf(booking);
     const due = typeof booking.due === "number" ? booking.due : quote.dueLaterCents || 0;
     const out = [];
-    if (quote.creditUsed) out.push("Paid with one of your paid cuts.");
+    if (quote.creditUsed) out.push("One of your paid cuts covers it.");
     if (quote.giftCents) out.push(core.money(quote.giftCents) + " comes off your gift card.");
     if (booking.paid) out.push(core.money(booking.paid) + " is paid.");
     if (due > 0) out.push("You pay " + core.money(due) + " at the shop.");
@@ -403,6 +407,6 @@ window.LayoverShared = function (core) {
     dayName: dayName, isToday: isToday, dayWord: dayWord, when: when, does: does, same: same, linesWords: linesWords, makeSheet: makeSheet,
     typed: typed, field: field, wrong: wrong, boxOf: boxOf, check: check, said: said, nameField: nameField, emailField: emailField,
     sendButton: sendButton, keepBox: keepBox, keepMe: keepMe, refuse: refuse, clearRefusal: clearRefusal, working: working, errorWords: errorWords,
-    payStep: payStep, payWords: payWords, payLine: payLine, trip: trip, calendar: calendar, directions: directions, mailLine: mailLine
+    payStep: payStep, payOptions: payOptions, cardWords: cardWords, payLine: payLine, trip: trip, calendar: calendar, directions: directions, mailLine: mailLine
   };
 };

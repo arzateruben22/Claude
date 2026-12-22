@@ -62,9 +62,9 @@
     later: function () { return where("later"); },
     pay: async function () { await where("now"); return Marchbank.startGift(Marchbank.giving.args(), Marchbank.giving.gift); },
     declined: async function () { await index.pay(); setTimeout(function () { Marchbank.giving.failed({ code: "payment_failed" }); }, 700); },
-    sent: async function () { Marchbank.giving.gift.sign = SIGN; await where("now"); Marchbank.giving.sent({ see: "gift.html?show=signed" }); },
-    "sent-later": async function () { await where("later"); Marchbank.giving.sent({ see: "gift.html?show=card" }); },
-    printed: async function () { await where("print"); Marchbank.giving.sent({ print: "gift.html?show=print" }); },
+    sent: async function () { Marchbank.giving.gift.sign = SIGN; await where("now"); Marchbank.giving.sent({ own: "gift.html?show=bought" }); },
+    "sent-later": async function () { await where("later"); Marchbank.giving.sent({ own: "gift.html?show=bought-later" }); },
+    printed: async function () { await where("print"); Marchbank.giving.sent({ own: "gift.html?show=print" }); },
     offline: function () { Marchbank.offline(true); },
     "code-found": function () { Marchbank.visiting.useCode({ code: "K7RM-2QPD-XW4H-9TBC", balanceCents: 15000, service: null }); document.getElementById("use").scrollIntoView(); },
     "code-unknown": function () { Marchbank.visiting.codeProblem({ code: "gift_invalid" }); },
@@ -72,7 +72,7 @@
     "code-tries": function () { Marchbank.visiting.codeProblem({ code: "rate_limited" }); },
     full: async function () { await visit(); Marchbank.visiting.showFull(); },
     taken: async function () { await visit(); const t = document.querySelectorAll(".time"); t[2].click(); await wait(700); const s = Marchbank.visiting.visit.slot; Marchbank.visiting.taken({ code: "slot_taken", next: [{ start: s.start + 2700000, resourceId: s.resourceId }, { start: s.start + 5400000, resourceId: s.resourceId }] }); },
-    booked: async function () { await visit(); document.querySelectorAll(".time")[2].click(); await wait(500); const v = Marchbank.visiting.visit; Marchbank.visiting.booked({ startAt: v.slot.start, resourceId: v.slot.resourceId }, { calendar: "#", manage: "account.html" }); }
+    booked: async function () { await visit(); document.querySelectorAll(".time")[2].click(); await wait(500); const v = Marchbank.visiting.visit; Marchbank.visiting.booked({ start: v.slot.start, end: v.slot.start + 3600000, resourceId: v.slot.resourceId, ref: "SAMPLE", quote: { dueNowCents: 2700, dueLaterCents: 10800 } }, { manage: "account.html#" }); }
   };
 
   const card = { to: "Nana", from: "Priya", message: WORDS, design: "trellis", balanceCents: 15000, service: null, shown: "K7RM-2QPD-XW4H-9TBC" };

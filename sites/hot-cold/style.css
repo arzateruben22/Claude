@@ -193,12 +193,63 @@ button.hit:active { background: color-mix(in srgb, var(--ink) 6%, transparent); 
 .book:active { background: #1d2f39; }
 .book:focus-visible { outline-color: var(--steam); outline-offset: -6px; }
 .book[aria-disabled="true"] { background: var(--steam); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); cursor: default; }
-.terms { padding-top: .625rem; font-size: .9375rem; line-height: 1.3125rem; font-weight: 500; }
+.terms { padding-bottom: .75rem; font-size: .9375rem; line-height: 1.3125rem; font-weight: 500; }
 .extras { display: flex; flex-wrap: wrap; column-gap: 1.25rem; padding-top: .25rem; }
 .extras > *, .under { padding: .75rem 0; font-size: .9375rem; line-height: 1.3125rem; font-weight: 500; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .25em; }
 .code { border-bottom: 1px solid var(--hair); }
 .code .hint { padding-block: .625rem; }
 .pay-step:empty { display: none; }
+
+/* One step at a time in the open session: what is asked, or the payment. What is booked has a panel of its own. */
+.is-paying .asks, .is-done .asks, .is-done .pay-step { display: none; }
+.choose:not(.is-paying) :is(.order, .pay-step, #pay-back), .buy:not(.is-paying) :is(.pay-step, #buy-back) { display: none; }
+.order { padding-bottom: .75rem; font-size: 1rem; line-height: 1.375rem; font-weight: 500; overflow-wrap: anywhere; }
+.keep { border-top: 1px solid var(--hair); }
+
+.c-pay p, .c-pay dl, .c-pay dd, .c-pay fieldset { margin: 0; padding: 0; }
+.c-pay__title { font-weight: 800; font-size: 1.25rem; line-height: 1.5rem; letter-spacing: -.015em; }
+.c-pay__title:focus { outline: none; }
+.c-pay__summary { display: none; }
+.c-pay__kept { padding-top: .25rem; font-size: 1rem; line-height: 1.375rem; font-weight: 500; }
+.c-pay__status:not(:empty) { font-size: 1rem; line-height: 1.375rem; font-weight: 500; }
+.c-pay__status:empty { display: none; }
+.c-pay__step { padding: .75rem 0; }
+.c-paystep__box { border: 0; min-width: 0; }
+.c-paystep--preview .c-paystep__box { padding: .75rem !important; border: 1.5px dashed var(--ink); }
+.c-paystep__title { float: left; width: 100%; padding: 0 0 .125rem; font-weight: 700; font-size: 1rem; line-height: 1.375rem; }
+.c-paystep__note { clear: both; font-size: .9375rem; line-height: 1.3125rem; }
+.c-note, .preview { padding-top: .5rem !important; font-size: .875rem; line-height: 1.25rem; font-weight: 500; }
+.c-paystep__outcomes { border: 0; min-width: 0; padding-top: .625rem !important; }
+.c-paystep__outcomes-title { font-size: .9375rem; line-height: 1.3125rem; font-weight: 700; padding: 0; }
+.c-paystep__outcome { display: flex; align-items: center; gap: .625rem; min-height: 2.75rem; font-size: 1rem; line-height: 1.375rem; font-weight: 500; cursor: pointer; }
+.c-paystep__outcome input { appearance: none; flex: none; width: 1.375rem; height: 1.375rem; border: 1.5px solid var(--ink); border-radius: 50%; display: grid; place-items: center; }
+.c-paystep__outcome input:checked::before { content: ""; width: .75rem; height: .75rem; border-radius: 50%; background: var(--ink); }
+.c-pay__terms p + p { padding-top: .125rem; }
+.c-pay__terms { padding-bottom: .75rem; font-size: .9375rem; line-height: 1.3125rem; font-weight: 500; }
+.c-pay__error { margin: 0 calc(var(--side) * -1) .75rem !important; padding: .5rem var(--side) !important; background: var(--ember); font-weight: 600; font-size: 1.0625rem; line-height: 1.4375rem; --ring: var(--ink); }
+.c-pay__button--main { display: block; width: 100%; min-height: 3.5rem; padding: .75rem 1rem; background: var(--ink); color: var(--steam); font-weight: 700; font-size: 1.125rem; line-height: 1.375rem; text-align: center; }
+.c-pay__button--main:active { background: #1d2f39; }
+.c-pay__button--main:focus-visible { outline-color: var(--steam); outline-offset: -6px; }
+.c-pay__button--main[aria-disabled="true"] { background: var(--steam); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); cursor: default; }
+.c-pay__button--quiet { min-height: 2.75rem; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .25em; }
+.c-problem__next, .c-pay ul { display: flex; flex-wrap: wrap; gap: .5rem; padding: .5rem 0 .75rem; }
+.c-pay li button, .c-problem__button { min-height: 2.75rem; padding: 0 .75rem; border: 1.5px solid var(--ink); font-weight: 700; }
+
+/* Booked. */
+.booked { padding: 1rem var(--side) 1.125rem; }
+.booked .panel-title { font-size: 1.875rem; line-height: 2rem; letter-spacing: -.025em; padding-bottom: .375rem; }
+#booked-title:focus, #bought-title:focus { outline: none; }
+.booked p { padding-bottom: .5rem; }
+.booked #booked-when { font-weight: 500; }
+.booked a { font-weight: 700; }
+.todo a, #booked-mail a, #bought-mail a, .hint a { display: inline-block; padding: .5625rem 0; margin: -.5625rem 0; }
+.next { border-top: 2px solid var(--ink); margin-top: .25rem; }
+.next li { border-bottom: 1px solid var(--hair); }
+.next a { display: block; padding: .6875rem 0; line-height: 1.375rem; font-size: 1rem; }
+.bought h4 { margin: 0; font-weight: 800; font-size: 1.375rem; line-height: 1.5625rem; letter-spacing: -.02em; }
+.bought p { padding-top: .25rem; }
+.bought a { font-weight: 700; }
+.above { border-top: 2px solid var(--ink); }
 
 .full { padding: 1rem var(--side) .5rem; }
 .full-says { padding-bottom: .875rem; font-weight: 600; font-size: 1.0625rem; line-height: 1.5rem; }

@@ -1,1312 +1,1107 @@
-/* Taqueria Los Güeros — interactions & motion
-   All entrance states are set from JS so the page is fully
-   readable with JavaScript disabled. */
+/* Los Güeros. The menu is one table: meats down the side, what they go in across the top, a price in every square.
+   Tapping a price orders one. Its last row adds the order up, and the order itself opens right under it.
 
-/* ── Intro landing: charred-ember curtain ──
-   Plays only on a first open and on refresh; skipped on back/forward
-   so it never feels repetitive. Refresh also returns to the top. */
+   Everything a visitor has chosen is in `state`, and every piece of the page is drawn from it, so nothing of an earlier
+   choice can stay behind. The facts come from shop.js, the rules from the core, the words from words.js.
+
+     1. small helpers    3. the table        5. the order         7. paying, and after
+     2. the order, kept  4. the row below    6. the pickup time   8. the language, and starting
+
+   The payment itself is in paystep.js, and an order that is paid in ticket.js. */
 (function () {
   "use strict";
 
-  var intro = document.getElementById("intro");
-  if (!intro) return;
+  const shown = window.SHOWN || {};
+  const core = window.Core.init(window.SHOP, shown.init);
+  const $ = function (id) { return document.getElementById(id); };
+  const FOOD_COLUMNS = 3;
 
-  var hideIntro = function () {
-    intro.style.display = "none";
-    intro.classList.add("done");
-    document.documentElement.classList.remove("intro-lock");
+  const state = {
+    lang: "en",
+    lines: [],            // { uid, id, qty, options: [ids] }
+    strip: null,          // the item whose row is open under the table
+    editing: null,        // { uid, at: "strip" or "order", one: true when only one of several is changed }
+    note: null,           // one sentence in the last row, until the next tap
+    open: false,          // the order is open under the table
+    step: "form",         // "form", "pay" (the payment is open) or "done" (paid: the number is there)
+    sending: false,       // the order is on its way to the shop
+    paying: null,         // { payment, token, quote, client, at } while the payment is open
+    when: "asap",         // or a time in milliseconds
+    picking: false,       // the table of times is open
+    day: null,            // the day it shows
+    times: null,          // the core's last answer about pickup times, or null while it is being asked
+    tip: null,            // null, { percent } or { cents }
+    ownTip: false,
+    code: null,
+    priced: null,         // the server's total, needed only with a code
+    mine: null,           // { token, number, at }: an order that is paid and not picked up yet
+    out: []               // ids of what has run out
   };
 
-  /* A page restored from the back/forward cache should never show it */
-  window.addEventListener("pageshow", function (e) { if (e.persisted) hideIntro(); });
+  const { make, press, redraw, wrong, low, plainPrice, go: bring } = window.Pieces;
+  const speak = window.Pieces.speaker(core, function () { return state.lang; });
+  const { nameOf, clock, dayOf } = speak;
+  let uid = 0;
+  let say = window.WORDS.en;
+  let squares = new Map();
 
-  var navEntry = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
-  var navType = navEntry ? navEntry.type
-    : (performance.navigation && performance.navigation.type === 1 ? "reload" : "navigate");
-  if (navType !== "navigate" && navType !== "reload") { hideIntro(); return; }
+  /* ---------- 1. small helpers ---------- */
 
-  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-  window.scrollTo(0, 0);
+  const thing = function (id) { return core.shop.index.items[id]; };
+  const canOrder = function () { return core.shop.order !== null; };
+  function spoken(cents) { return say.dollars(Math.floor(cents / 100), cents % 100); }
 
-  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  document.documentElement.classList.add("intro-lock");
+  function insideOf(id, lang) {
+    return ((lang || state.lang) === "es" && core.shop.es.descs[id]) || thing(id).desc;
+  }
 
-  /* Pin the page to the top for the whole intro, so the browser can't
-     restore an old scroll position and cause a snap when the curtain
-     lifts. The listener is removed once the intro finishes. */
-  var pinTop = function () { window.scrollTo(0, 0); };
-  window.addEventListener("scroll", pinTop, { passive: true });
-  window.addEventListener("load", pinTop);
+  function otherLang() { return state.lang === "en" ? "es" : "en"; }
 
-  /* Glowing embers drifting up over the charcoal */
-  var canvas = intro.querySelector(".intro-embers");
-  var ctx = canvas.getContext("2d");
-  var embers = [];
-  var raf = null, running = true;
-  var resize = function () { canvas.width = intro.clientWidth; canvas.height = intro.clientHeight; };
-  resize();
-  window.addEventListener("resize", resize);
-  for (var i = 0; i < 80; i++) {
-    embers.push({
-      x: Math.random(), y: 0.4 + Math.random() * 0.8,
-      r: 0.5 + Math.random() * 1.6,
-      v: 0.0005 + Math.random() * 0.0016,
-      a: 0.2 + Math.random() * 0.6,
-      tw: Math.random() * Math.PI * 2
+  function meatName(meat) { return (state.lang === "es" && meat.es && meat.es.name) || meat.name; }
+
+  function openWords() {
+    if (!core.shop.hours || !Object.values(core.shop.hours).some(function (day) { return day.length; })) return "";
+    const now = core.open();
+    if (now.open) return say.openUntil(clock(now.until));
+    return now.next ? say.closedUntil(speak.whenWords(now.next), canOrder()) : say.closed;
+  }
+
+  /* ---------- 2. the order, kept ---------- */
+
+  function countOf(id) {
+    return state.lines.reduce(function (sum, line) { return line.id === id ? sum + line.qty : sum; }, 0);
+  }
+
+  function forCore() {
+    return state.lines.map(function (line) { return { id: line.id, qty: line.qty, options: line.options.slice() }; });
+  }
+
+  function quote() {
+    if (!state.lines.length) return null;
+    const asked = { kind: "order", lines: forCore() };
+    if (state.tip) Object.assign(asked, state.tip.percent ? { tipPercent: state.tip.percent } : { tipCents: state.tip.cents });
+    if (!state.code) return core.local.quote(asked);
+    if (state.priced && state.priced.key === keyOf(asked)) return state.priced.quote;
+    const local = core.local.quote(Object.assign({ code: state.code }, asked));
+    return local.ok ? local : core.local.quote(asked);
+  }
+
+  function keyOf(asked) { return JSON.stringify([asked, state.code]); }
+
+  /* Changes the order, unless that would make it more than the shop takes at once. */
+  function changeLines(change) {
+    const before = state.lines;
+    state.note = null;
+    state.lines = change(before.map(function (line) { return Object.assign({}, line, { options: line.options.slice() }); }))
+      .filter(function (line) { return line.qty > 0; });
+    const rules = core.shop.order;
+    const pieces = state.lines.reduce(function (sum, line) { return sum + line.qty; }, 0);
+    const cents = state.lines.reduce(function (sum, line) { return sum + line.qty * thing(line.id).priceCents; }, 0);
+    const had = before.reduce(function (sum, line) { return sum + line.qty; }, 0);
+    if (pieces > had && (pieces > rules.maxQty || cents > rules.maxCents)) {
+      state.lines = before;
+      state.note = pieces > rules.maxQty ? say.errors.pieces(rules.maxQty) : say.errors.amount(core.money(rules.maxCents));
+      return false;
+    }
+    if (state.tip && state.tip.cents > cents) { state.tip = null; state.ownTip = false; }   // a tip is never more than the food
+    if (state.step === "pay") leavePayment();                                               // what is being paid for is something else now
+    if (state.editing && !state.lines.some(function (line) { return line.uid === state.editing.uid; })) state.editing = null;
+    if (state.strip && !countOf(state.strip)) state.strip = null;
+    keep();
+    askTimes();
+    askTotal();
+    return true;
+  }
+
+  function sameChoice(a, b) { return a.id === b.id && a.options.slice().sort().join() === b.options.slice().sort().join(); }
+
+  /* Two lines that ended up the same become one. */
+  function joined(lines) {
+    return lines.reduce(function (list, line) {
+      const twin = list.find(function (one) { return sameChoice(one, line); });
+      if (twin) twin.qty += line.qty;
+      else list.push(line);
+      return list;
+    }, []);
+  }
+
+  /* On this phone, for today only. Written a moment later, so that a tap never waits for it. */
+  let keeping = 0;
+
+  function keep() {
+    window.clearTimeout(keeping);
+    keeping = window.setTimeout(keepNow, 250);
+  }
+
+  function keepNow() {
+    window.clearTimeout(keeping);
+    core.remember("draft", { day: core.time.today(), lines: forCore(), when: state.when });
+    keeping = 0;
+  }
+
+  window.addEventListener("pagehide", function () { if (keeping) keepNow(); });
+
+  function kept() {
+    const draft = core.recall("draft");
+    if (!canOrder() || !draft || draft.day !== core.time.today()) return;
+    state.lines = known(draft.lines);
+    if (typeof draft.when === "number" && draft.when > core.time.now()) state.when = draft.when;
+  }
+
+  function known(lines) {
+    return (Array.isArray(lines) ? lines : []).filter(function (line) { return line && thing(line.id) && !thing(line.id).hidden && !state.out.includes(line.id) && line.qty > 0; })
+      .map(function (line) {
+        const allowed = thing(line.id).options || [];
+        return { uid: (uid += 1), id: line.id, qty: line.qty, options: (line.options || []).filter(function (id) { return allowed.includes(id); }) };
+      });
+  }
+
+  function lastOrder() {
+    const last = core.recall("lastOrder");
+    const lines = last && canOrder() ? known(last.lines) : [];
+    return lines.length ? lines : null;
+  }
+
+  /* "3 al pastor, 2 asada, 1 California". A taco is what is meant when nothing else is said. */
+  function shortName(id) {
+    const item = thing(id);
+    if (!item.meat) return item.name === nameOf(id) && / /.test(item.name) ? item.name : low(nameOf(id));
+    const row = core.shop.meats.find(function (meat) { return meat.name === item.meat; }) || { name: item.meat };
+    const meat = row.isName ? meatName(row) : low(meatName(row));
+    const isOnly = core.shop.items.filter(function (one) { return one.meat === item.meat; }).length === 1;
+    if (isOnly || item.group === core.shop.items[0].group) return meat;
+    return state.lang === "es" ? low(item.group) + " " + meat : meat + " " + low(item.group);
+  }
+
+  function inShort(lines, room) {
+    const counts = new Map();
+    lines.forEach(function (line) { counts.set(line.id, (counts.get(line.id) || 0) + line.qty); });
+    const parts = [];
+    let length = 0;
+    let left = 0;
+    counts.forEach(function (count, id) {
+      const words = (count + " " + shortName(id)).replace(/ /g, "\u00a0");
+      if (left || (parts.length && length + words.length > room)) left += count;
+      else { parts.push(words); length += words.length + 2; }
+    });
+    return parts.join(", ") + (left ? " " + say.more(left).replace(/ /g, "\u00a0") : "");
+  }
+
+  /* ---------- 3. the table ---------- */
+
+  const wide = window.matchMedia("(min-width: 62.5em)");
+  const rows = $("rows");
+
+  function columns() {
+    return core.shop.items.reduce(function (list, item) {
+      return item.meat && !item.hidden && !list.includes(item.group) ? list.concat(item.group) : list;
+    }, []);
+  }
+
+  /* The rows and squares, from the shop's list. Drawn again when a price or the menu changes. */
+  function drawTable() {
+    squares = new Map();
+    const groups = columns();
+    const drinks = core.shop.items.filter(function (item) { return !item.meat && !item.hidden; });
+    const lines = core.shop.meats.filter(function (meat) {
+      return core.shop.items.some(function (item) { return item.meat === meat.name && !item.hidden; });
+    }).map(function (meat) {
+      const head = make("th", "", [make("b", "", meatName(meat)), meat.plain ? make("span", "", state.lang === "es" ? meat.es.plain : meat.plain) : null], { role: "rowheader", scope: "row" });
+      return make("tr", "", [head].concat(groups.map(function (group) {
+        const item = core.shop.items.find(function (one) { return one.meat === meat.name && one.group === group && !one.hidden; });
+        return make("td", "", item ? square(item, group) : null, { role: "cell" });
+      })), { role: "row" });
+    });
+    if (drinks.length) {
+      lines.push(make("tr", "drinks", [make("th", "", make("b", "", say.drinks), { role: "rowheader", scope: "row" })].concat(drinks.map(function (item) {
+        return make("td", "", square(item, null), { role: "cell" });
+      })), { role: "row" }));
+    }
+    redraw(rows, lines);
+    paintSquares();
+  }
+
+  /* Two faces, one on top of the other: the plain one, and the red one that spreads from the finger. Both carry the
+     price and the count, so the number is right from the first frame. */
+  function square(item, group) {
+    const faces = ["face", "face on"].map(function (look) {
+      return make("span", look, [
+        group ? make("span", "col", group) : make("span", "nm", nameOf(item.id)),
+        make("b"), make("i"),
+        // The name in the other language keeps its room, so no square changes size when the words do.
+        group ? null : make("span", "nm room", nameOf(item.id, otherLang()))
+      ], { "aria-hidden": "true" });
+    });
+    const node = canOrder() ? press("sq", faces, "sq-" + item.id, function (event) { order(item.id, event); })
+      : make("span", "sq", [make("span", "vh", nameOf(item.id) + ", " + core.moneyExact(item.priceCents)), faces[0]]);
+    squares.set(item.id, { node: node, faces: faces });
+    return node;
+  }
+
+  function paintSquares() {
+    squares.forEach(function (one, id) {
+      const count = countOf(id);
+      const isOut = state.out.includes(id);
+      const price = plainPrice(thing(id).priceCents);
+      one.faces.forEach(function (face) {
+        // On its way back to plain, the red face keeps the last count it had.
+        if (count || !face.classList.contains("on")) face.querySelector("i").textContent = count || "";
+        face.querySelector("b").textContent = isOut ? say.out : price;
+        face.classList.toggle("many", count > 9);
+      });
+      one.node.classList.toggle("has", count > 0);
+      one.node.classList.toggle("is-out", isOut);
+      if (!canOrder()) return;
+      one.node.disabled = isOut;
+      one.node.setAttribute("aria-label", isOut ? say.squareOut(nameOf(id)) : say.square(nameOf(id), spoken(thing(id).priceCents), count));
     });
   }
-  var draw = function () {
-    var w = canvas.width, h = canvas.height;
-    ctx.clearRect(0, 0, w, h);
-    for (var g = 0; g < embers.length; g++) {
-      var e = embers[g];
-      e.y -= e.v; e.tw += 0.05;
-      if (e.y < -0.05) { e.y = 1.05; e.x = Math.random(); }
-      var flick = 0.55 + 0.45 * Math.sin(e.tw);
-      var px = e.x * w, py = e.y * h, rad = e.r * 6;
-      var grd = ctx.createRadialGradient(px, py, 0, px, py, rad);
-      grd.addColorStop(0, "rgba(255,184,96," + (e.a * flick).toFixed(3) + ")");
-      grd.addColorStop(1, "rgba(255,120,40,0)");
-      ctx.fillStyle = grd;
-      ctx.beginPath(); ctx.arc(px, py, rad, 0, Math.PI * 2); ctx.fill();
+
+  /* One tap, one more, the way the shop makes it. */
+  function order(id, event) {
+    const one = squares.get(id);
+    const box = one.node.getBoundingClientRect();
+    const byHand = event.detail > 0;
+    const x = byHand ? event.clientX - box.left : box.width / 2;
+    const y = byHand ? event.clientY - box.top : box.height / 2;
+    one.node.style.setProperty("--x", x + "px");
+    one.node.style.setProperty("--y", y + "px");
+    one.node.style.setProperty("--far", Math.ceil(Math.hypot(Math.max(x, box.width - x), Math.max(y, box.height - y))) + 6 + "px");
+    glide(one.node, function () {
+      const isIn = changeLines(function (lines) {
+        const same = lines.find(function (line) { return line.id === id && !line.options.length; });
+        if (same) same.qty += 1;
+        else lines.push({ uid: (uid += 1), id: id, qty: 1, options: [] });
+        return lines;
+      });
+      if (isIn) {
+        if (state.strip !== id) state.editing = null;
+        state.strip = id;
+      }
+      paint();
+      if (isIn) tell(id);
+    });
+  }
+
+  function tell(id) {
+    const now = quote();
+    $("said").textContent = state.note || say.status(countOf(id), nameOf(id), now && now.ok ? core.moneyExact(now.subtotalCents) : core.moneyExact(0));
+  }
+
+  /* Rows make room by sliding, and what was tapped stays exactly under the finger. */
+  function glide(anchor, change) {
+    const moving = function () { return Array.from(document.querySelectorAll("#rows > tr:not(.strip), tfoot > tr, .order, .below, .end")); };
+    const before = new Map(moving().map(function (node) { return [node, node.getBoundingClientRect().top]; }));
+    const was = anchor ? anchor.getBoundingClientRect().top : 0;
+    const strip = rows.querySelector(".strip");
+    const stripWas = strip && strip.dataset.id;
+    change();
+    if (anchor && anchor.isConnected) {
+      const moved = anchor.getBoundingClientRect().top - was;
+      if (Math.abs(moved) > 0.5) window.scrollBy({ top: moved, behavior: "instant" });
     }
-    if (running) raf = requestAnimationFrame(draw);
-  };
-  if (!reduce) raf = requestAnimationFrame(draw);
+    if (window.CoreKit.still()) return;
+    const timing = { duration: 160, easing: "cubic-bezier(.2,.7,.2,1)" };
+    moving().forEach(function (node) {
+      const from = before.get(node) - node.getBoundingClientRect().top;
+      if (Math.abs(from) > 0.5 && Math.abs(from) < 600) node.animate([{ transform: "translateY(" + from + "px)" }, { transform: "none" }], timing);
+    });
+    const now = rows.querySelector(".strip");
+    if (now && now.dataset.id !== stripWas) now.animate([{ clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0 0)" }], timing);
+  }
 
-  var finish = function () {
-    running = false;
-    if (raf) cancelAnimationFrame(raf);
-    window.removeEventListener("scroll", pinTop);
-    window.removeEventListener("load", pinTop);
-    window.scrollTo(0, 0);
-    intro.style.display = "none";
-    intro.classList.add("done");
-    document.documentElement.classList.remove("intro-lock");
-    window.scrollTo(0, 0);
-  };
-
-  var start = function () {
-    if (reduce || typeof gsap === "undefined") {
-      intro.style.transition = "opacity 500ms ease";
-      setTimeout(function () {
-        intro.style.opacity = "0";
-        setTimeout(finish, 520);
-      }, reduce ? 250 : 1200);
+  /* The open row under the thing that was tapped: how many, what is in it, and "Change". */
+  function paintStrip() {
+    const old = rows.querySelector(".strip");
+    const one = state.strip && squares.get(state.strip);
+    rows.querySelectorAll(".is-joined").forEach(function (cell) { cell.classList.remove("is-joined"); });
+    if (!one) {
+      if (old && old.contains(document.activeElement)) old.previousElementSibling.querySelector("button").focus({ preventScroll: true });
+      if (old) old.remove();
       return;
     }
-    var tl = gsap.timeline();
-    tl.from(".intro-eyebrow", { opacity: 0, y: 12, duration: 0.7, ease: "power2.out" }, 0.2)
-      .from(".intro-word span", { opacity: 0, y: 44, duration: 1.0, stagger: 0.13, ease: "power3.out" }, 0.35)
-      .from(".intro-tag", { opacity: 0, duration: 0.8, ease: "power2.out" }, 0.95)
-      .to(".intro-inner", { opacity: 0, y: -16, duration: 0.55, ease: "power2.in" }, 2.35)
-      .to(intro, { yPercent: -100, duration: 1.0, ease: "power4.inOut", onComplete: finish }, 2.55);
-    var skip = function () { tl.progress(1); };
-    intro.addEventListener("click", skip);
-    window.addEventListener("keydown", function (e) { if (e.key === "Escape") skip(); }, { once: true });
-  };
-
-  if (document.fonts && document.fonts.ready) {
-    Promise.race([document.fonts.ready, new Promise(function (r) { setTimeout(r, 800); })]).then(start);
-  } else {
-    start();
+    const strip = old || make("tr", "strip", make("td", "", null, { role: "cell", colspan: FOOD_COLUMNS + 1 }), { role: "row" });
+    strip.dataset.id = state.strip;
+    const row = one.node.closest("tr");
+    if (row.nextSibling !== strip) row.after(strip);
+    one.node.parentElement.classList.add("is-joined");
+    redraw(strip.firstChild, state.lines.filter(function (line) { return line.id === state.strip; }).map(function (line) { return lineRow(line, "strip"); }),
+      function () { return one.node; });
   }
-})();
 
-(function () {
-  "use strict";
+  /* ---------- a line, the same in the strip and in the order ---------- */
 
-  document.getElementById("year").textContent = new Date().getFullYear();
+  function lineRow(line, at) {
+    const isOrder = at === "order";
+    const name = nameOf(line.id);
+    const key = at + "-" + line.uid;
+    const isEditing = !!state.editing && state.editing.uid === line.uid && state.editing.at === at;
+    const choice = speak.choiceWords(line.id, line.options);
+    const stepper = make("span", "step", [
+      press("minus", make("span", "vh", say.fewer(name)), key + "-less", function () { step(line, -1, at); }),
+      make("output", "", String(line.qty)),
+      press("plus", make("span", "vh", say.another(name)), key + "-more", function () { step(line, 1, at); })
+    ]);
+    const words = isOrder ? [make("span", "what", [make("b", "", name), choice ? make("span", "", choice) : null])] : [
+      choice ? make("span", "choice", choice) : null,
+      // Both languages lie on top of each other, so the row keeps its height when the words change.
+      make("span", "inside", [make("span", "", inside(line, state.lang)), make("span", "room", inside(line, otherLang()), { "aria-hidden": "true" })])
+    ];
+    const change = speak.hasChoices(line.id) ? press("link", isEditing ? say.done : say.change, key + "-change", function () { edit(line, at, isEditing); },
+      { "aria-expanded": String(isEditing), "aria-label": isEditing ? null : say.changeOf(name) }) : null;
+    return make(isOrder ? "li" : "div", "line" + (choice ? "" : " is-plain"), [
+      stepper, ...words, isOrder ? make("b", "cost", plainPrice(line.qty * thing(line.id).priceCents)) : null, change, isEditing ? choices(line, at) : null
+    ]);
+  }
 
-  /* ── Nav ── */
-  var nav = document.querySelector(".nav");
-  var onScroll = function () {
-    nav.classList.toggle("scrolled", window.scrollY > 24);
-  };
-  onScroll();
-  window.addEventListener("scroll", onScroll, { passive: true });
+  /* What is in it, with a line through what is left off. */
+  function inside(line, lang) {
+    const off = line.options.filter(function (id) { return !speak.isSalsa(id); }).map(function (id) { return nameOf(id, lang).split(" ").slice(1).join(" "); });
+    const parts = insideOf(line.id, lang).split(", ");
+    return parts.reduce(function (list, part, at) {
+      const isOff = off.some(function (word) { return part.includes(word); });
+      return list.concat(isOff ? make("s", "", part) : part, at < parts.length - 1 ? ", " : "");
+    }, []).concat(core.shop.preview ? " (" + window.WORDS[lang].sample + ")" : "");
+  }
 
-  /* Brand mark scrolls smoothly back to the top */
-  document.querySelector(".nav-brand").addEventListener("click", function (e) {
-    e.preventDefault();
-    var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
-  });
-
-  var toggle = document.querySelector(".nav-toggle");
-  var mobileMenu = document.getElementById("mobile-menu");
-  var setMenu = function (open) {
-    toggle.setAttribute("aria-expanded", String(open));
-    toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
-    mobileMenu.hidden = !open;
-    document.body.style.overflow = open ? "hidden" : "";
-  };
-  setMenu(false);
-  toggle.addEventListener("click", function () {
-    setMenu(toggle.getAttribute("aria-expanded") !== "true");
-  });
-  mobileMenu.addEventListener("click", function (e) {
-    if (e.target.closest("a")) setMenu(false);
-  });
-  document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && !mobileMenu.hidden) setMenu(false);
-  });
-
-  /* ── Catering form → prefilled email ── */
-  /* ── Catering: tap-to-build taco-bar quote ──
-     For instant, seamless submissions paste a form endpoint below — a
-     free Formspree form (https://formspree.io/f/xxxxxxx) or Web3Forms.
-     Until it's set, the request falls back to opening the email app. */
-  var CATERING_ENDPOINT = ""; /* TODO: e.g. "https://formspree.io/f/xxxxxxx" */
-  var CATERING_EMAIL = "hola@losguerosanaheim.com";
-  var MAX_PROTEINS = 3;
-  var builder = document.querySelector(".cater-builder");
-  if (builder) {
-    var cater = { pkg: null, price: 0, guests: 0, guestLabel: "", proteins: [] };
-    var estVal = builder.querySelector(".cater-est-value");
-    var catStatus = builder.querySelector(".cater-status");
-
-    var renderEstimate = function () {
-      if (cater.pkg && cater.guests) {
-        estVal.innerHTML = "from <strong>$" + (cater.price * cater.guests).toLocaleString() +
-          "</strong> · " + cater.pkg + " for " + cater.guestLabel + " guests";
-      } else {
-        estVal.textContent = "Pick a service & guest count";
-      }
-    };
-
-    /* Single-select groups: packages and guests */
-    builder.querySelectorAll(".pkg").forEach(function (b) {
-      b.addEventListener("click", function () {
-        builder.querySelectorAll(".pkg").forEach(function (x) { x.classList.remove("selected"); });
-        b.classList.add("selected");
-        cater.pkg = b.dataset.pkg;
-        cater.price = Number(b.dataset.price);
-        renderEstimate();
+  function step(line, by, at) {
+    const one = squares.get(line.id);
+    glide(at === "strip" ? one.node : null, function () {
+      changeLines(function (lines) {
+        lines.find(function (other) { return other.uid === line.uid; }).qty += by;
+        return lines;
       });
+      paint();
+      tell(line.id);
     });
-    builder.querySelectorAll("[data-guests]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        builder.querySelectorAll("[data-guests]").forEach(function (x) { x.classList.remove("selected"); });
-        b.classList.add("selected");
-        cater.guests = Number(b.dataset.guests);
-        cater.guestLabel = b.dataset.label;
-        renderEstimate();
-      });
-    });
+  }
 
-    /* Multi-select proteins, capped at MAX_PROTEINS */
-    builder.querySelectorAll("[data-protein]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        var p = b.dataset.protein;
-        var i = cater.proteins.indexOf(p);
-        if (i >= 0) {
-          cater.proteins.splice(i, 1);
-          b.classList.remove("selected");
-        } else if (cater.proteins.length < MAX_PROTEINS) {
-          cater.proteins.push(p);
-          b.classList.add("selected");
-        } else {
-          catStatus.classList.add("error");
-          catStatus.textContent = "Up to " + MAX_PROTEINS + " meats — deselect one to swap.";
-          return;
+  function edit(line, at, isEditing) {
+    glide(at === "strip" ? squares.get(line.id).node : null, function () {
+      state.note = null;
+      state.editing = isEditing ? null : { uid: line.uid, at: at, one: false };
+      if (isEditing) changeLines(joined);
+      paint();
+    });
+  }
+
+  /* Salsa, and what to leave off. With several of one thing, for all of them or for just one. */
+  function choices(line, at) {
+    const item = thing(line.id);
+    const key = at + "-" + line.uid;
+    const isShe = item.group === "Mulita";
+    const scope = line.qty > 1 ? make("div", "scope", [false, true].map(function (one) {
+      return press("way" + (state.editing.one === one ? " is-on" : ""), one ? say.justOne(isShe) : say.allOf(line.qty, isShe), key + "-scope-" + one, function () {
+        state.editing.one = one;
+        paint();
+      }, { "aria-pressed": String(state.editing.one === one) });
+    }), { role: "group", "aria-label": say.whose }) : null;
+    const groups = item.groups.map(function (group) {
+      return make("fieldset", "", [make("legend", "", group.id === "salsa" ? say.salsa : say.leaveOff)].concat(group.options.map(function (id) {
+        const box = make("input", "", null, { type: "checkbox", "data-k": key + "-" + id, change: function () { choose(line, id, at); } });
+        box.checked = line.options.includes(id);
+        return make("label", "tick", [box, make("span", "", nameOf(id))]);
+      })));
+    });
+    return make("div", "choices", [scope].concat(groups, core.shop.preview && at === "strip" ? make("p", "sample", say.previewFull) : null));
+  }
+
+  function choose(line, option, at) {
+    const isOne = state.editing.one && line.qty > 1;
+    glide(at === "strip" ? squares.get(line.id).node : null, function () {
+      changeLines(function (lines) {
+        let own = lines.find(function (other) { return other.uid === line.uid; });
+        if (isOne) {
+          // One of them goes its own way, on a line of its own.
+          own.qty -= 1;
+          own = { uid: (uid += 1), id: own.id, qty: 1, options: own.options.slice() };
+          lines.splice(lines.findIndex(function (other) { return other.uid === line.uid; }) + 1, 0, own);
         }
-        catStatus.classList.remove("error");
-        catStatus.textContent = "";
+        own.options = own.options.includes(option) ? own.options.filter(function (id) { return id !== option; }) : own.options.concat(option);
+        if (isOne) state.editing = { uid: own.uid, at: at, one: false };
+        return lines;
       });
-    });
-
-    builder.querySelector(".cater-submit").addEventListener("click", function () {
-      var name = document.getElementById("cat-name").value.trim();
-      var phone = document.getElementById("cat-phone").value.trim();
-      var date = document.getElementById("cat-date").value;
-      catStatus.classList.remove("error");
-
-      var missing = [];
-      if (!cater.pkg) missing.push("a service");
-      if (!cater.guests) missing.push("guest count");
-      if (!cater.proteins.length) missing.push("at least one meat");
-      if (!name) missing.push("your name");
-      if (!phone) missing.push("a phone number");
-      if (missing.length) {
-        catStatus.classList.add("error");
-        catStatus.textContent = "Just add " + missing.join(", ") + " and we're set.";
-        return;
+      paint();
+      if (isOne) {
+        const box = document.querySelector("[data-k='" + at + "-" + state.editing.uid + "-" + option + "']");
+        if (box) box.focus({ preventScroll: true });
       }
-
-      var subject = "Catering quote — " + cater.pkg + " for " + cater.guestLabel;
-      var estimate = "from $" + (cater.price * cater.guests).toLocaleString();
-      var fields = {
-        _subject: subject,
-        Service: cater.pkg + " ($" + cater.price + "/person)",
-        Guests: cater.guestLabel,
-        Estimate: estimate,
-        Meats: cater.proteins.join(", "),
-        "Event date": date || "flexible / TBD",
-        Name: name,
-        Phone: phone
-      };
-
-      var submitBtn = builder.querySelector(".cater-submit");
-      var firstName = name.split(" ")[0];
-      var done = function () {
-        catStatus.classList.remove("error");
-        catStatus.textContent = "¡Gracias, " + firstName + "! Your request is in — we'll text you a quote within a day.";
-        submitBtn.textContent = "Request sent ✓";
-        submitBtn.disabled = true;
-      };
-
-      /* Seamless direct submission when an endpoint is configured */
-      if (CATERING_ENDPOINT) {
-        submitBtn.disabled = true;
-        var label = submitBtn.innerHTML;
-        submitBtn.textContent = "Sending…";
-        catStatus.classList.remove("error");
-        catStatus.textContent = "";
-        fetch(CATERING_ENDPOINT, {
-          method: "POST",
-          headers: { "Accept": "application/json", "Content-Type": "application/json" },
-          body: JSON.stringify(fields)
-        }).then(function (r) {
-          if (!r.ok) throw new Error("bad response");
-          done();
-        }).catch(function () {
-          submitBtn.disabled = false;
-          submitBtn.innerHTML = label;
-          catStatus.classList.add("error");
-          catStatus.textContent = "Couldn't send just now — tap to try again, or call us and we'll quote you.";
-        });
-        return;
-      }
-
-      /* Fallback: open the email app with the request prefilled */
-      var body = ["CATERING QUOTE REQUEST"].concat(Object.keys(fields)
-        .filter(function (k) { return k !== "_subject"; })
-        .map(function (k) { return k + ": " + fields[k]; })).join("\n");
-      window.location.href = "mailto:" + CATERING_EMAIL +
-        "?subject=" + encodeURIComponent(subject) +
-        "&body=" + encodeURIComponent(body);
-      catStatus.textContent = "Opening your email to send it — or call us and we'll quote you on the spot.";
     });
   }
 
-  /* ── Hero video: pause for reduced motion or data saver ── */
-  var video = document.querySelector(".hero-video");
-  if (video) {
-    var rmQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    var applyMotionPref = function () {
-      if (rmQuery.matches || (navigator.connection && navigator.connection.saveData)) {
-        video.pause();
-      } else {
-        video.play().catch(function () {});
+  /* ---------- 4. the last row ---------- */
+
+  function paintFoot() {
+    const now = quote();
+    const mine = state.lines.length ? null : state.mine;
+    const last = state.lines.length || mine ? null : lastOrder();
+    const sum = $("sum");
+    let words;
+    if (state.note) words = state.note;
+    else if (state.lines.length) words = inShort(state.lines, wide.matches ? 130 : 48);
+    else if (!canOrder()) words = [say.counter, core.shop.cashOnly ? say.cashOnly : ""].join(" ").trim();
+    else if (mine) words = say.mine(mine.number, speak.whenWords(mine.at));
+    else if (last) words = say.lastTime(inShort(last, wide.matches ? 120 : 30));
+    else words = openWords();
+    const more = !canOrder() && !state.note ? openWords() : "";
+    sum.className = state.note ? "wrong" : "";
+    sum.replaceChildren(make("span", "", words), more ? make("span", "more", more) : "");
+
+    let go = null;
+    if (state.lines.length) {
+      go = press("go", [make("span", "", say.order), make("b", "", plainPrice(now.ok ? now.subtotalCents : 0))], "go", function () { openOrder(true); },
+        { "aria-label": say.order + ", " + spoken(now.ok ? now.subtotalCents : 0) });
+    } else if (mine) {
+      go = press("go", make("span", "", say.myOrder), "go", function () { showMine(mine.token, null, true); });
+    } else if (last) {
+      go = press("go", make("span", "", say.sameAgain), "go", function () { again(last); });
+    }
+    redraw($("go-cell"), go);
+    $("go-cell").parentElement.classList.toggle("is-alone", !go);
+  }
+
+  function again(lines) {
+    changeLines(function () { return lines; });
+    paint();
+    openOrder(true);
+  }
+
+  /* ---------- 5. the order ---------- */
+
+  function openOrder(isMoving) {
+    if (state.step === "done") endMine();
+    state.open = true;
+    if (state.step === "form") {
+      state.editing = null;
+      askTimes();
+    }
+    paint();
+    if (!isMoving) return;
+    remember("order");
+    bring($("order"), $("order-title"));
+  }
+
+  function closeOrder() {
+    if (state.step === "done") endMine();
+    state.open = false;
+    state.editing = null;
+    paint();
+  }
+
+  function paintOrder() {
+    const isEmpty = !state.lines.length;
+    const isForm = state.step === "form";
+    $("order").hidden = !state.open;
+    if (!state.open) return;
+    $("bill").hidden = state.step === "done";
+    $("mine").hidden = state.step !== "done";
+    if (state.step === "done") return;
+    $("order-title").textContent = isForm ? say.yourOrder : say.payTitle;
+    $("nothing").hidden = !isEmpty;
+    $("details").hidden = isEmpty || !isForm;
+    $("payment").hidden = isForm;
+    $("add-more").hidden = !isForm;
+    $("totals").hidden = isEmpty;
+    placeTotals();
+    if (!isForm) {
+      $("lines").replaceChildren(...state.paying.quote.lines.map(speak.fixedLine));
+      $("ready").textContent = say.readyFor(speak.whenWords(state.paying.at), state.paying.client.name);
+      return paintTotals();
+    }
+    redraw($("lines"), state.lines.map(function (line) { return lineRow(line, "order"); }), function () { return $("order-title"); });
+    if (isEmpty) return;
+    paintWhen();
+    paintTip();
+    paintTotals();
+  }
+
+  function paintTotals() {
+    const now = state.paying ? state.paying.quote : quote();
+    if (!now || !now.ok && !state.paying) return;
+    $("totals").replaceChildren(...speak.totalRows(now, state.code));
+    $("commit").textContent = state.sending ? say.working : now.dueNowCents ? say.toPayment(core.moneyExact(now.totalCents)) : say.toOrder;
+  }
+
+  function paintTip() {
+    const tips = core.shop.tips;
+    $("tip").hidden = !tips;
+    if (!tips) return;
+    const food = core.local.quote({ kind: "order", lines: forCore() });
+    const isPicked = function (percent) { return !state.ownTip && (percent ? !!state.tip && state.tip.percent === percent : !state.tip); };
+    const ways = [0].concat(tips.percents).map(function (percent) {
+      const inside = percent ? [make("b", "", percent + "%"), make("span", "", food.ok ? plainPrice(Math.round(food.subtotalCents * percent / 100)) : "")] : make("span", "", say.noTip);
+      return press("way" + (isPicked(percent) ? " is-on" : ""), inside, "tip-" + percent, function () { tipOf(percent ? { percent: percent } : null, false); }, { "aria-pressed": String(isPicked(percent)) });
+    });
+    ways.push(press("way" + (state.ownTip ? " is-on" : ""), make("span", "", say.otherTip), "tip-own", function () {
+      tipOf(null, true);
+      $("f-tip").focus();
+    }, { "aria-pressed": String(state.ownTip) }));
+    redraw($("tip-ways"), ways);
+    $("tip-own").hidden = !state.ownTip;
+  }
+
+  function tipOf(tip, isOwn) {
+    state.tip = tip;
+    state.ownTip = isOwn;
+    if (!isOwn) { $("f-tip").value = ""; wrong($("w-tip"), ""); }
+    askTotal();
+    paintOrder();
+  }
+
+  function typedTip() {
+    const text = $("f-tip").value.trim().replace("$", "").replace(",", ".");
+    const cents = /^\d{0,4}(\.\d{0,2})?$/.test(text) && text !== "." ? Math.round(Number(text) * 100) : NaN;
+    const most = core.local.quote({ kind: "order", lines: forCore() }).subtotalCents;
+    const isRight = Number.isInteger(cents) && cents <= most;
+    wrong($("w-tip"), isRight ? "" : say.badTip(core.money(most)));
+    state.tip = isRight && cents ? { cents: cents } : null;
+    askTotal();
+    paintTotals();
+    return isRight;
+  }
+
+  /* With a code, only the server knows the total. Its answer replaces the one worked out here. */
+  async function askTotal() {
+    state.priced = null;
+    if (!state.code || !state.lines.length) return null;
+    const asked = { kind: "order", lines: forCore() };
+    if (state.tip) Object.assign(asked, state.tip.percent ? { tipPercent: state.tip.percent } : { tipCents: state.tip.cents });
+    const key = keyOf(asked);
+    const got = await core.quote(Object.assign({ code: state.code }, asked));
+    const mine = { kind: "order", lines: forCore() };
+    if (state.tip) Object.assign(mine, state.tip.percent ? { tipPercent: state.tip.percent } : { tipCents: state.tip.cents });
+    if (key !== keyOf(mine)) return null;       // the order changed while we asked
+    if (got.ok) state.priced = { key: key, quote: got };
+    else if (got.error.code !== "server") state.code = null;
+    paintOrder();
+    return got;
+  }
+
+  async function useCode() {
+    const typed = $("f-code").value.trim().toUpperCase();
+    wrong($("w-code"), "");
+    if (!typed) return $("f-code").focus();
+    state.code = typed;
+    const got = await askTotal();
+    if (got && !got.ok) wrong($("w-code"), say.errors[got.error.code === "server" ? "server" : "code_invalid"]);
+    paintCode();
+    paintOrder();
+  }
+
+  function paintCode() {
+    $("code-use").textContent = state.code ? say.dropCode : say.useCode;
+    $("f-code").readOnly = !!state.code;
+  }
+
+  /* ---------- 6. the pickup time ---------- */
+
+  let asked = 0;
+
+  async function askTimes() {
+    const mine = (asked += 1);
+    if (!state.open || !state.lines.length) { state.times = null; return; }
+    const wanted = { lines: forCore(), wanted: state.when };
+    const got = await (shown.pickup ? shown.pickup(core, wanted) : core.pickup(wanted));
+    if (mine !== asked || state.step !== "form") return;    // the order changed while we asked
+    if (!got.ok && got.error.code === "sold_out" && got.error.items) return ranOut(got.error.items.map(function (item) { return item.id; }));
+    state.times = got;
+    paintOrder();
+  }
+
+  /* What the last answer means for this order: { pickup, at, slots, words }. pickup is what order.start is given, or null. */
+  function timing() {
+    const got = state.times;
+    if (!got) return { pickup: null, at: null, slots: [], words: "", isAsking: true };
+    if (got.ok && state.when === "asap") return { pickup: "asap", at: got.readyAt, slots: got.slots, words: "" };
+    if (got.ok) return { pickup: state.when, at: got.earliest, slots: got.slots, words: "" };
+    const error = got.error;
+    const slots = error.slots || [];
+    const e = say.errors;
+    if (error.code === "paused") return { pickup: null, at: null, slots: [], words: e.paused(error.until ? clock(error.until) : null) };
+    if (state.when !== "asap") return { pickup: null, at: slots.length ? slots[0].start : null, slots: slots, words: e[error.code] && typeof e[error.code] === "string" ? e[error.code] : error.message || e.server };
+    if (error.code === "closed" || error.code === "slot_taken") {
+      const isOpen = core.open().open;
+      return { pickup: slots.length ? slots[0].start : null, at: slots.length ? slots[0].start : null, isFirst: true, slots: slots,
+        words: error.code === "slot_taken" ? e.full : isOpen ? e.late : openWords() };
+    }
+    return { pickup: null, at: null, slots: slots, words: error.code === "server" ? e.server : error.message };
+  }
+
+  function paintWhen() {
+    const now = timing();
+    const isAsap = state.when === "asap";
+    const today = core.time.today();
+    const soon = press("way" + (isAsap && now.pickup ? " is-on" : ""), [
+      make("b", "", now.isFirst ? say.whenOpen : say.asap),
+      make("span", "", now.isAsking ? say.checking : now.at === null ? "" : now.isFirst ? speak.whenWords(now.at) : say.about(clock(now.at)))
+    ], "when-asap", function () { pickWhen("asap"); }, { "aria-pressed": String(isAsap), disabled: !now.isAsking && now.at === null && state.when === "asap" && !!now.words && state.times.error.code !== "server" });
+    const isSet = state.when !== "asap";
+    const own = press("way" + (isSet && !now.words ? " is-on" : ""), isSet
+      ? [make("b", "", clock(state.when)), make("span", "", dayOf(state.when) === today ? say.today : say.tomorrow)]
+      : [make("b", "", say.pickTime)], "when-own", function () { state.picking = !state.picking; paintWhen(); },
+    { "aria-pressed": String(isSet), "aria-expanded": String(state.picking), "aria-controls": "times", "aria-label": isSet ? say.otherTime + ", " + clock(state.when) : null, disabled: !now.slots.length });
+    redraw($("when-ways"), [soon, own]);
+    $("when-ways").hidden = !now.isAsking && now.pickup === null && !now.slots.length && state.times.error.code !== "server";
+    if ($("when-wrong").textContent !== now.words) wrong($("when-wrong"), now.words);
+    $("when-wrong").classList.toggle("wrong", now.pickup === null);       // closed, but there is a time: that is news, not a fault
+    $("commit").setAttribute("aria-disabled", String(now.pickup === null));
+    paintTimes(now);
+  }
+
+  function pickWhen(when) {
+    state.when = when;
+    state.picking = false;
+    state.times = when === "asap" ? null : state.times;
+    keep();
+    paintOrder();
+    askTimes();
+    const back = document.querySelector("[data-k='" + (when === "asap" ? "when-asap" : "when-own") + "']");
+    if (back) back.focus({ preventScroll: true });
+  }
+
+  /* Another table: hours down the side, minutes across the top. A blank is a time nobody can have. */
+  function paintTimes(now) {
+    const place = $("times");
+    if (!state.picking || !now.slots.length) { place.replaceChildren(); return; }
+    const today = core.time.today();
+    const days = Array.from(new Set(now.slots.map(function (slot) { return slot.date; })));
+    if (!days.includes(state.day)) state.day = state.when !== "asap" && days.includes(dayOf(state.when)) ? dayOf(state.when) : days[0];
+    const each = Math.max(10, core.shop.order.slotMinutes);
+    const minutes = Array.from({ length: Math.ceil(60 / each) }, function (none, i) { return i * each; });
+    const free = new Map();
+    now.slots.filter(function (slot) { return slot.date === state.day; }).forEach(function (slot) {
+      const at = core.time.parts(slot.start);
+      if (at.mm % each) return;
+      if (!free.has(at.hh)) free.set(at.hh, new Map());
+      free.get(at.hh).set(at.mm, slot.start);
+    });
+    const tabs = days.length > 1 || days[0] !== today ? make("div", "days", days.map(function (day) {
+      const isOn = day === state.day;
+      return press("way" + (isOn ? " is-here" : ""), day === today ? say.today : say.tomorrow, "day-" + day, function () { state.day = day; paintWhen(); }, { "aria-pressed": String(isOn) });
+    }), { role: "group", "aria-label": say.when }) : null;
+    const lines = Array.from(free.keys()).sort(function (a, b) { return a - b; }).map(function (hour) {
+      const head = clock(Array.from(free.get(hour).values())[0]).replace(/:\d+/, "");
+      return make("tr", "", [make("th", "", head, { scope: "row" })].concat(minutes.map(function (minute) {
+        const start = free.get(hour).get(minute);
+        return make("td", "", start === undefined ? null : press("way" + (start === state.when ? " is-on" : ""), ":" + String(minute).padStart(2, "0"), "time-" + start,
+          function () { pickWhen(start); }, { "aria-label": clock(start), "aria-pressed": String(start === state.when) }));
+      })));
+    });
+    redraw(place, [tabs, make("table", "clock", make("tbody", "", lines)), make("p", "sample", say.blank)]);
+  }
+
+  /* ---------- 7. paying, and after ---------- */
+
+  /* Each step the visitor opens is a step in the browser's history as well, so the phone's Back button closes it:
+     menu, order, payment. A paid order takes the place of its payment there. */
+  function remember(step, more) {
+    const now = history.state || {};
+    const next = Object.assign({ step: step }, more);
+    if (now.step === step) return history.replaceState(next, "");
+    history.scrollRestoration = "manual";
+    if (now.step === "done" || (now.step === "pay" && step === "done")) history.replaceState(next, "");
+    else history.pushState(next, "");
+  }
+
+  function wentBack() {
+    const step = (history.state || {}).step || null;
+    if (state.step === "pay" && step !== "pay") {
+      leavePayment();
+      paint();
+      if (step) return bring($("order"), $("order-title"));
+    }
+    if (step === "done" && state.step !== "done") return showMine(history.state.token, null, false);
+    if (step === "pay") return history.replaceState({ step: "order" }, "");      // forward again, to a payment that was closed
+    if (state.open && (!step || (state.step === "done" && step === "order"))) {
+      closeOrder();
+      bring($("menu"), null);
+    } else if (step === "order" && !state.open && state.lines.length) openOrder(false);
+  }
+
+  function typed() {
+    const person = { name: $("f-name").value.trim(), email: $("f-email").value.trim(), phone: $("f-phone").value.trim() || null, lang: state.lang };
+    const faults = [
+      ["name", person.name ? "" : say.needName],
+      ["email", !person.email ? say.needEmail : /^\S+@\S+\.\S{2,}$/.test(person.email) ? "" : say.badEmail],
+      ["phone", !person.phone || /^[\d\s()+.-]{7,20}$/.test(person.phone) ? "" : say.badPhone]
+    ];
+    return complain(faults) ? null : person;
+  }
+
+  /* Writes what is wrong under each field and goes to the first one. True when there was something. */
+  function complain(faults) {
+    let first = null;
+    faults.forEach(function (one) {
+      const field = $("f-" + one[0]);
+      wrong($("w-" + one[0]), one[1]);
+      field.setAttribute("aria-invalid", String(!!one[1]));
+      if (one[1] && !first) first = field;
+    });
+    if (first) first.focus();
+    return !!first;
+  }
+
+  function refuse(words) {
+    wrong($("commit-wrong"), words);
+  }
+
+  let attempt = null;      // { key, idem }: the same order sent twice is one order
+
+  async function goOn(event) {
+    event.preventDefault();
+    if (state.sending) return;
+    refuse("");
+    if (!state.lines.length) return;
+    if (!navigator.onLine) return refuse(say.errors.offline);
+    if (state.ownTip && !typedTip()) return $("f-tip").focus();
+    const now = timing();
+    if (now.pickup === null) {
+      refuse(now.words || say.pickFirst);
+      return $("when").scrollIntoView({ block: "center" });
+    }
+    const client = typed();
+    if (!client) return;
+    const seen = quote();
+    const start = Object.assign({ lines: forCore(), pickup: now.pickup, client: client },
+      state.tip ? (state.tip.percent ? { tipPercent: state.tip.percent } : { tipCents: state.tip.cents }) : {}, state.code ? { code: state.code } : {});
+    const key = JSON.stringify(start);
+
+    state.sending = true;
+    $("commit").setAttribute("aria-disabled", "true");
+    paintTotals();
+    let got = await send(start, key);
+    // An earlier try of the same order waited too long to be paid. This one is new.
+    if (!got.ok && got.error.code === "expired") { attempt = null; got = await send(start, key); }
+    state.sending = false;
+    $("commit").setAttribute("aria-disabled", "false");
+    paintTotals();
+    if (JSON.stringify(forCore()) !== JSON.stringify(start.lines)) return;       // changed while it was on its way. Nothing is paid
+    if (!got.ok) return refused(got.error);
+
+    core.remember("me", $("f-remember").checked ? { name: client.name, email: client.email, phone: client.phone } : null, { personal: true });
+    const paying = { payment: got.payment, token: got.token, quote: got.quote, client: client, at: got.order.readyAt || got.order.pickupAt };
+    if (!got.payment) return finished(paying, got);
+    openPayment(paying, got.quote.totalCents === seen.totalCents ? "" : say.newTotal(core.moneyExact(got.quote.totalCents)));
+  }
+
+  function send(start, key) {
+    if (!attempt || attempt.key !== key) attempt = { key: key, idem: core.idem() };
+    return core.order.start(Object.assign({ idem: attempt.idem }, start));
+  }
+
+  /* The shop said no. What was typed stays, and the page goes to the place where it can be put right. */
+  function refused(error) {
+    const e = say.errors;
+    const field = { "client.name": ["name", say.badName], "client.email": ["email", say.badEmail], "client.phone": ["phone", say.badPhone] }[error.field];
+    if (error.code === "sold_out" && error.items) return tookOff(error.items);
+    if (["slot_taken", "too_soon", "too_far", "closed", "paused"].includes(error.code)) {
+      state.times = { ok: false, error: error };
+      state.picking = !!(error.slots && error.slots.length);
+      paintOrder();
+      return $("when").scrollIntoView({ block: "center" });
+    }
+    if (error.code === "code_invalid") {
+      state.code = null;
+      $("code-row").hidden = false;
+      $("code-open").setAttribute("aria-expanded", "true");
+      paintCode();
+      paintOrder();
+      wrong($("w-code"), e.code_invalid);
+      return $("f-code").focus();
+    }
+    if (error.code === "bad_request" && field) return complain([field]);
+    if (error.code === "rate_limited") return refuse(e.often);
+    refuse(navigator.onLine ? e.server : e.offline);
+  }
+
+  /* Some of it ran out between the choosing and the paying. What is left of a thing stays in the order. */
+  function tookOff(items) {
+    const some = items.filter(function (item) { return item.left > 0; });
+    const none = items.filter(function (item) { return !item.left; }).map(function (item) { return item.id; });
+    if (none.length) ranOut(none, true);
+    some.forEach(function (item) {
+      let left = item.left;
+      changeLines(function (lines) {
+        lines.filter(function (line) { return line.id === item.id; }).forEach(function (line) { line.qty = Math.min(line.qty, left); left -= line.qty; });
+        return lines;
+      });
+      paint();
+      refuse(say.errors.fewer(item.left, nameOf(item.id)));
+    });
+  }
+
+  /* ---- the payment ---- */
+
+  let payStep = null;
+
+  function openPayment(paying, words) {
+    state.paying = paying;
+    state.step = "pay";
+    state.open = true;
+    state.picking = false;
+    paint();
+    wrong($("pay-news"), words);
+    remember("pay");
+    bring($("order"), $("order-title"));
+    payStep = window.PayStep(core, $("pay-step"), {
+      payment: paying.payment, lang: function () { return state.lang; }, what: "order", token: paying.token, cents: paying.payment.amountCents, terms: true,
+      back: { words: function () { return say.changeOrder; }, go: function () { history.back(); } },
+      onPaid: function (answer) { finished(paying, answer); },
+      onOver: function (code) {
+        attempt = null;
+        leavePayment();
+        history.back();
+        paint();
+        refuse(say.over[code]);
+        if (code === "undone") takeStock();
+        $("commit-wrong").scrollIntoView({ block: "center" });
       }
+    });
+  }
+
+  function leavePayment() {
+    if (payStep) payStep.end();
+    payStep = null;
+    state.paying = null;
+    state.step = "form";
+    askTimes();
+  }
+
+  /* ---- paid ---- */
+
+  /* The order is with the shop. The table is clear again, and next time the same is one tap away. */
+  function finished(paying, answer) {
+    const order = answer.order;
+    core.remember("lastOrder", { lines: order.lines.map(function (line) { return { id: line.id, qty: line.qty, options: line.options.map(function (one) { return one.id; }) }; }) });
+    window.clearTimeout(keeping);
+    keeping = 0;
+    core.remember("draft", null);
+    attempt = null;
+    if (payStep) payStep.end();
+    payStep = null;
+    Object.assign(state, { lines: [], strip: null, editing: null, note: null, when: "asap", picking: false, times: null, tip: null, ownTip: false, code: null, priced: null, paying: null });
+    ["tip", "code"].forEach(function (name) { $("f-" + name).value = ""; });
+    paintCode();
+    showMine(paying.token, order, true, paying.client ? paying.client.email : null);
+  }
+
+  let ticket = null;
+
+  /* The paid order, in the place of the form. `order`: when it was paid a moment ago. */
+  function showMine(token, order, isMoving, email) {
+    if (ticket) ticket.end();
+    state.step = "done";
+    state.open = true;
+    if (order) keepMine(token, order);
+    paint();
+    if (isMoving) remember("done", { token: token });
+    ticket = window.Ticket(core, $("mine"), {
+      token: token, order: order, isNew: !!order, email: email, lang: function () { return state.lang; },
+      onChange: function (now) { keepMine(token, now); paintFoot(); }
+    });
+    if (isMoving) bring($("order"), $("mine").querySelector("h2"));
+  }
+
+  function endMine() {
+    if (ticket) ticket.end();
+    ticket = null;
+    state.step = "form";
+  }
+
+  /* The number stays on this phone until the food is picked up, so the way back to it is one tap. */
+  function keepMine(token, order) {
+    const isOpen = ["received", "making", "ready"].includes(order.status);
+    state.mine = isOpen ? { token: token, number: order.number, at: order.readyAt || order.pickupAt } : null;
+    core.remember("mine", state.mine, { personal: true });
+  }
+
+  function keptMine() {
+    const mine = core.recall("mine");
+    return mine && mine.number && mine.at > core.time.now() - 2 * 3600000 ? mine : null;
+  }
+
+  /* Back from the bank's own page. */
+  async function afterBank() {
+    const got = await core.pay.resume();
+    if (!got) return;
+    const kept = got.kept || {};
+    if (got.ok && got.order) return finished({ token: kept.token }, got);
+    const now = quote();
+    if (got.payment && now && now.ok) {
+      return openPayment({ payment: got.payment, token: kept.token, quote: now, client: { name: $("f-name").value }, at: timing().at || core.time.now() }, say.pay_.declined);
+    }
+    history.replaceState(state.lines.length ? { step: "order" } : null, "");
+    if (state.lines.length) openOrder(false);
+    refuse(say.over.failed);
+  }
+
+  /* Things that ran out leave the order, and the page says which. */
+  function ranOut(ids, isPaying) {
+    const gone = state.lines.filter(function (line) { return ids.includes(line.id); }).map(function (line) { return nameOf(line.id); });
+    state.out = Array.from(new Set(state.out.concat(ids)));
+    glide(null, function () {
+      if (gone.length) {
+        changeLines(function (lines) { return lines.filter(function (line) { return !ids.includes(line.id); }); });
+        state.note = say.errors[isPaying ? "ranOutPaying" : "ranOut"](low(Array.from(new Set(gone)).join(", ")));
+        $("said").textContent = state.note;
+      }
+      paint();
+    });
+    if (gone.length && state.open) refuse(state.note);
+  }
+
+  /* ---------- 8. the language, and starting ---------- */
+
+  function paint() {
+    paintSquares();
+    paintStrip();
+    paintFoot();
+    paintOrder();
+  }
+
+  function paintWords() {
+    say = window.WORDS[state.lang];
+    window.Pieces.paintWords(state.lang);
+    document.title = say.title;
+    ["name", "email", "phone", "tip", "code"].forEach(function (name) { wrong($("w-" + name), ""); });
+    refuse("");
+    state.note = null;
+    paintHours();
+    drawTable();
+    wrong($("pay-news"), "");
+    paintCode();
+    paint();
+    if (payStep) payStep.words();
+    if (ticket) ticket.words();
+  }
+
+  function paintHours() {
+    const place = $("hours");
+    const week = core.shop.hours;
+    const today = core.time.parts(core.time.now()).dow;
+    const isThere = !!week && Object.values(week).some(function (day) { return day.length; });
+    place.hidden = !isThere;
+    if (!isThere) return;
+    const at = function (minutes) { return clock(core.time.toMs(core.time.today(), minutes)); };
+    $("week").replaceChildren(...[1, 2, 3, 4, 5, 6, 0].map(function (day) {
+      const ranges = (week[day] || []).map(function (range) { return say.to(at(range[0]), at(range[1])); });
+      const name = say.days[day];
+      return make("div", day === today ? "is-today" : "", [
+        make("dt", "", [make("span", "", name.charAt(0).toUpperCase() + name.slice(1)), day === today ? make("span", "now", say.today) : null]),
+        make("dd", "", ranges.length ? ranges.join(", ") : say.shut)
+      ]);
+    }));
+  }
+
+  /* On a desk the total stays in sight next to the form. On a phone it comes right before the button. */
+  function placeTotals() {
+    if (wide.matches || state.step === "pay") $("lines").after($("totals"));
+    else $("total-spot").before($("totals"));
+  }
+
+  function takeStock() {
+    core.catalog().then(function (got) {
+      if (!got.ok) return;
+      const out = Object.keys(got.stock || {}).filter(function (id) { return got.stock[id].soldOut; });
+      const fresh = out.filter(function (id) { return !state.out.includes(id); });
+      state.out = out;
+      if (state.step !== "pay" && fresh.some(countOf)) ranOut(fresh);      // while paying, the last one may be this order's own
+      else paint();
+    });
+  }
+
+  /* The menu is up and can be tapped. What needs the shop's own state, like what has run out, waits for a pause. */
+  function whenQuiet(task) {
+    let timer = 0;
+    const wait = function () {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(function () {
+        window.removeEventListener("pointerdown", wait);
+        task();
+      }, 900);
     };
-    applyMotionPref();
-    if (rmQuery.addEventListener) rmQuery.addEventListener("change", applyMotionPref);
+    window.addEventListener("pointerdown", wait, { passive: true });
+    wait();
   }
 
-  /* ── Motion (GSAP + ScrollTrigger) ── */
-  if (typeof gsap === "undefined") return;
-  gsap.registerPlugin(ScrollTrigger);
-
-  var mm = gsap.matchMedia();
-
-  mm.add("(prefers-reduced-motion: no-preference)", function () {
-    /* Hero entrance */
-    var intro = gsap.timeline({ defaults: { ease: "power3.out" } });
-    intro
-      .from(".hero-media", { opacity: 0, duration: 1.8, ease: "power2.out" }, 0)
-      .from(".hero-glow", { opacity: 0, scale: 0.85, duration: 1.6, ease: "power2.out" }, 0)
-      .from(".hero-eyebrow", { opacity: 0, y: 14, duration: 0.7 }, 0.25)
-      .from(".hero-title .line-inner", { yPercent: 115, duration: 1.0, stagger: 0.14 }, 0.35)
-      .from(".hero-sub", { opacity: 0, y: 18, duration: 0.8 }, 0.85)
-      .from(".hero-actions .btn", { opacity: 0, y: 14, duration: 0.6, stagger: 0.1 }, 1.0)
-      .from(".hero-rating", { opacity: 0, y: 12, duration: 0.6 }, 1.2)
-      .from(".hero-scroll", { opacity: 0, duration: 0.8 }, 1.3)
-      .from(".nav", { opacity: 0, y: -12, duration: 0.7 }, 0.5);
-
-    /* Glow drifts up slightly as you leave the hero */
-    gsap.to(".hero-glow", {
-      yPercent: -14,
-      opacity: 0.5,
-      ease: "none",
-      scrollTrigger: {
-        trigger: ".hero",
-        start: "top top",
-        end: "bottom top",
-        scrub: true
-      }
+  function start() {
+    const me = core.recall("me");
+    const again = core.recall("again");
+    state.lang = window.Pieces.firstLanguage(core);
+    state.mine = canOrder() ? keptMine() : null;
+    kept();
+    if (!core.shop.preview) document.querySelectorAll(".preview, .sample").forEach(function (node) { node.remove(); });
+    $("find-order").hidden = !canOrder();
+    $("find-order").href = window.Pieces.orderPage();
+    $("owner").hidden = !core.shop.preview;
+    $("pickup").hidden = !canOrder();
+    paintWords();
+    window.Turn.button($("lang"), {
+      flip: function () { state.lang = otherLang(); paintWords(); },
+      done: function () { core.remember("lang", state.lang); }
     });
 
-    /* Section reveals */
-    gsap.utils.toArray("[data-reveal]").forEach(function (el) {
-      gsap.from(el, {
-        opacity: 0,
-        y: 28,
-        duration: 0.9,
-        ease: "power2.out",
-        scrollTrigger: { trigger: el, start: "top 82%" }
+    if (me) {
+      ["name", "email", "phone"].forEach(function (name) { $("f-" + name).value = me[name] || ""; });
+      $("f-remember").checked = true;
+    }
+    $("details").addEventListener("submit", goOn);
+    $("f-tip").addEventListener("input", typedTip);
+    $("code-open").addEventListener("click", function () {
+      const isOpen = $("code-row").hidden;
+      $("code-row").hidden = !isOpen;
+      this.setAttribute("aria-expanded", String(isOpen));
+      if (isOpen) $("f-code").focus();
+    });
+    $("code-use").addEventListener("click", function () {
+      if (!state.code) return useCode();
+      state.code = null;
+      state.priced = null;
+      $("f-code").value = "";
+      paintCode();
+      paintOrder();
+    });
+    $("f-code").addEventListener("keydown", function (event) {
+      if (event.key === "Enter") { event.preventDefault(); if (!state.code) useCode(); }
+    });
+
+    placeTotals();
+    wide.addEventListener("change", function () { placeTotals(); paintFoot(); });
+    window.addEventListener("offline", function () { state.note = say.errors.offline; paintFoot(); });
+    window.addEventListener("online", function () { state.note = null; refuse(""); paintFoot(); });
+    window.setInterval(function () { if (!document.hidden && !state.lines.length) paintFoot(); }, 60000);
+
+    // Moving about in the page is not a step to go back from.
+    [["add-more", "menu"], ["address", "find-us"]].forEach(function (pair) {
+      $(pair[0]).addEventListener("click", function (event) {
+        event.preventDefault();
+        bring($(pair[1]), null);
       });
     });
-
-    /* Menu rows drift in with a stagger, group by group */
-    gsap.utils.toArray(".carta-group").forEach(function (group) {
-      gsap.from(group.querySelectorAll(".carta-row"), {
-        opacity: 0,
-        y: 16,
-        duration: 0.55,
-        ease: "power2.out",
-        stagger: 0.06,
-        scrollTrigger: { trigger: group, start: "top 78%" }
-      });
-    });
-
-    return function () {};
-  });
-})();
-
-/* ── Ordering: cart, salsa add-ons, pickup scheduling, delivery gate ──
-   Orders are composed client-side and sent as a prefilled email.
-   TODO before launch: set ORDER_EMAIL to the taqueria's inbox, or wire
-   sendOrder() to a POS/payment provider (Square, Stripe, Toast) for
-   real card payments. Keep OPEN_HOURS in sync with the hours shown
-   in the Visit Us section. */
-
-(function () {
-  "use strict";
-
-  var ORDER_EMAIL = "hola@losguerosanaheim.com";
-  /* TODO: fill in any of these to enable online prepayment — the option
-     appears automatically with the exact order total prefilled.
-     paypalMe: your paypal.me handle, e.g. "losgueros"
-     venmo: your Venmo username, e.g. "losgueros-anaheim"
-     stripe: a Stripe Payment Link URL (customer enters the amount) */
-  var PAYMENT_LINKS = { paypalMe: "", venmo: "", stripe: "" };
-  var DELIVERY_MIN = 50;            /* dollars, delivery unlocks here */
-  var PICKUP_LEAD_MIN = 20;         /* minutes until earliest pickup */
-  var DELIVERY_LEAD_MIN = 45;       /* minutes until earliest delivery */
-  var LAST_ORDER_BEFORE_CLOSE = 30; /* minutes before closing */
-  var MAX_SALSA = 3;                /* salsa cups per menu item */
-  /* Open hours by weekday, 0 = Sunday, in 24h numbers */
-  var OPEN_HOURS = [[9, 20], [9, 21], [9, 21], [9, 21], [9, 21], [9, 22], [9, 22]];
-
-  var panel = document.querySelector(".order-panel");
-  if (!panel) return;
-
-  var overlay = document.querySelector(".order-overlay");
-  var fab = document.querySelector(".order-fab");
-  var toast = document.querySelector(".add-toast");
-  var itemsEl = panel.querySelector(".order-items");
-  var emptyEl = panel.querySelector(".order-empty");
-  var filledEl = panel.querySelector(".order-filled");
-  var subtotalEl = panel.querySelector(".order-subtotal");
-  var countEl = panel.querySelector(".order-count");
-  var gateFill = panel.querySelector(".gate-fill");
-  var gateText = panel.querySelector(".gate-text");
-  var daySel = document.getElementById("order-day");
-  var timeSel = document.getElementById("order-time");
-  var addressField = panel.querySelector(".order-address-field");
-  var statusEl = panel.querySelector(".order-status");
-  var deliveryRadio = panel.querySelector('input[value="delivery"]');
-  var pickupRadio = panel.querySelector('input[value="pickup"]');
-  var addonPop = document.querySelector(".addon-pop");
-  var addonOverlay = document.querySelector(".addon-overlay");
-
-  /* Cart lines are keyed by item + salsa combo, so "Asada taco, 2 roja"
-     and "Asada taco, 3 verde" stay separate lines. */
-  var cart = {};
-  try { cart = JSON.parse(localStorage.getItem("lg-order") || "{}"); } catch (e) { cart = {}; }
-  Object.keys(cart).forEach(function (k) {
-    var it = cart[k] || {};
-    if (typeof it.price !== "number" || typeof it.qty !== "number" || it.qty < 1) {
-      delete cart[k];
-      return;
-    }
-    it.name = it.name || k;
-    it.r = it.r || 0;
-    it.g = it.g || 0;
-    it.removed = Array.isArray(it.removed) ? it.removed : [];
-  });
-
-  var keyOf = function (name, r, g, removed) {
-    var k = name;
-    if (r || g) k += "|" + r + "r" + g + "g";
-    if (removed && removed.length) k += "|no:" + removed.slice().sort().join(",");
-    return k;
-  };
-  var lineNote = function (it) {
-    var parts = [];
-    if (it.r) parts.push(it.r + " roja");
-    if (it.g) parts.push(it.g + " verde");
-    (it.removed || []).forEach(function (x) { parts.push("no " + x); });
-    return parts.join(", ");
-  };
-  var money = function (n) { return "$" + n.toFixed(2); };
-  var subtotal = function () {
-    return Object.keys(cart).reduce(function (sum, k) {
-      return sum + cart[k].price * cart[k].qty;
-    }, 0);
-  };
-  var count = function () {
-    return Object.keys(cart).reduce(function (sum, k) { return sum + cart[k].qty; }, 0);
-  };
-  var mode = function () { return deliveryRadio.checked ? "delivery" : "pickup"; };
-
-  /* ── Payment methods (selection is mandatory before sending) ── */
-
-  var payOptions = panel.querySelector(".pay-options");
-  var selectedPay = null;
-
-  /* Every order is prepaid online; delivery may also pay the driver by
-     card. There is deliberately no pay-at-counter option.
-     The built-in card form runs in TEST MODE (accepts only the 4242
-     test card, transmits nothing) until PAYMENT_LINKS.stripe is set —
-     then it is replaced by the real Stripe checkout option. */
-  var payMethods = function () {
-    var m = [];
-    if (PAYMENT_LINKS.stripe) {
-      m.push({ id: "card-online", label: "Card online", hint: "secure checkout, pay now" });
-    } else {
-      m.push({ id: "card-form", label: "Card", hint: "test mode — no real charge yet" });
-    }
-    if (PAYMENT_LINKS.paypalMe) {
-      m.push({ id: "paypal", label: "PayPal", hint: "pay now, exact total" });
-    }
-    if (PAYMENT_LINKS.venmo) {
-      m.push({ id: "venmo", label: "Venmo", hint: "pay now, exact total" });
-    }
-    if (mode() === "delivery") {
-      m.push({ id: "card-door", label: "Card at the door", hint: "our driver brings a reader" });
-    }
-    return m;
-  };
-
-  var payLink = function (id) {
-    var amt = subtotal().toFixed(2);
-    if (id === "paypal") return "https://paypal.me/" + PAYMENT_LINKS.paypalMe + "/" + amt;
-    if (id === "venmo") return "https://venmo.com/" + PAYMENT_LINKS.venmo + "?txn=pay&amount=" + amt;
-    if (id === "card-online") return PAYMENT_LINKS.stripe;
-    return null;
-  };
-
-  var cardFields = panel.querySelector(".card-fields");
-  var cardNumber = document.getElementById("card-number");
-  var cardExp = document.getElementById("card-exp");
-  var cardCvc = document.getElementById("card-cvc");
-  var TEST_CARD = "4242424242424242";
-
-  /* Format as you type: 4-digit groups, auto slash in expiry */
-  cardNumber.addEventListener("input", function () {
-    var d = cardNumber.value.replace(/\D/g, "").slice(0, 16);
-    cardNumber.value = d.replace(/(\d{4})(?=\d)/g, "$1 ");
-  });
-  cardExp.addEventListener("input", function () {
-    var d = cardExp.value.replace(/\D/g, "").slice(0, 4);
-    cardExp.value = d.length > 2 ? d.slice(0, 2) + "/" + d.slice(2) : d;
-  });
-  cardCvc.addEventListener("input", function () {
-    cardCvc.value = cardCvc.value.replace(/\D/g, "").slice(0, 4);
-  });
-
-  /* Card data is validated locally and never stored or transmitted. */
-  var validateCard = function () {
-    var num = cardNumber.value.replace(/\D/g, "");
-    if (num !== TEST_CARD) {
-      return "Test mode: only test card 4242 4242 4242 4242 works until our card processor is connected.";
-    }
-    var m = cardExp.value.match(/^(\d{2})\/(\d{2})$/);
-    if (!m || Number(m[1]) < 1 || Number(m[1]) > 12) return "Enter the card expiry as MM/YY.";
-    var now = new Date();
-    var expEnd = new Date(2000 + Number(m[2]), Number(m[1]), 1);
-    if (expEnd <= now) return "That card expiry is in the past.";
-    if (!/^\d{3,4}$/.test(cardCvc.value)) return "Enter the 3-digit CVC.";
-    return null;
-  };
-
-  var renderPayment = function () {
-    var methods = payMethods();
-    if (!methods.some(function (m) { return m.id === selectedPay; })) selectedPay = null;
-    cardFields.hidden = selectedPay !== "card-form";
-    payOptions.innerHTML = "";
-    if (!methods.length) {
-      var note = document.createElement("p");
-      note.className = "pay-note";
-      note.textContent = "Online payment is being connected — pickup ordering opens the moment it's live. Call us to order today.";
-      payOptions.appendChild(note);
-      return;
-    }
-    methods.forEach(function (m) {
-      var label = document.createElement("label");
-      label.className = "pay-opt";
-      var input = document.createElement("input");
-      input.type = "radio";
-      input.name = "payment";
-      input.value = m.id;
-      input.checked = m.id === selectedPay;
-      input.addEventListener("change", function () {
-        selectedPay = m.id;
-        payOptions.classList.remove("pay-missing");
-        cardFields.hidden = selectedPay !== "card-form";
-      });
-      var text = document.createElement("span");
-      text.className = "pay-opt-text";
-      var title = document.createElement("strong");
-      title.textContent = m.label;
-      var hint = document.createElement("small");
-      hint.textContent = m.hint;
-      text.appendChild(title);
-      text.appendChild(hint);
-      label.appendChild(input);
-      label.appendChild(text);
-      payOptions.appendChild(label);
-    });
-  };
-
-  /* ── Quick-add menu inside the drawer, built from the page's menu ── */
-
-  var quickGroups = panel.querySelector(".quick-groups");
-  document.querySelectorAll(".carta-group").forEach(function (group, i) {
-    var details = document.createElement("details");
-    if (i === 0) details.open = true;
-    var summary = document.createElement("summary");
-    summary.textContent = group.querySelector(".carta-group-title").childNodes[0].textContent.trim();
-    details.appendChild(summary);
-    group.querySelectorAll(".carta-row").forEach(function (row) {
-      var src = row.querySelector(".add-btn");
-      var div = document.createElement("div");
-      div.className = "quick-row";
-      var name = document.createElement("span");
-      name.className = "quick-name";
-      name.textContent = src.getAttribute("data-name");
-      var price = document.createElement("span");
-      price.className = "quick-price";
-      price.textContent = money(Number(src.getAttribute("data-price")));
-      var btn = src.cloneNode(true);
-      div.appendChild(name);
-      div.appendChild(price);
-      div.appendChild(btn);
-      details.appendChild(div);
-    });
-    quickGroups.appendChild(details);
-  });
-
-  /* ── Time slots ── */
-
-  var fmtTime = function (h, m) {
-    var am = h < 12;
-    var hr = h % 12 === 0 ? 12 : h % 12;
-    return hr + ":" + (m < 10 ? "0" : "") + m + " " + (am ? "am" : "pm");
-  };
-
-  var slotsFor = function (dayOffset) {
-    var now = new Date();
-    var day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOffset);
-    var hours = OPEN_HOURS[day.getDay()];
-    var lead = mode() === "delivery" ? DELIVERY_LEAD_MIN : PICKUP_LEAD_MIN;
-    var startMin = hours[0] * 60;
-    var endMin = hours[1] * 60 - LAST_ORDER_BEFORE_CLOSE;
-    if (dayOffset === 0) {
-      var nowMin = now.getHours() * 60 + now.getMinutes() + lead;
-      startMin = Math.max(startMin, Math.ceil(nowMin / 15) * 15);
-    }
-    var slots = [];
-    for (var m = startMin; m <= endMin; m += 15) {
-      slots.push({ value: dayOffset + ":" + m, label: fmtTime(Math.floor(m / 60), m % 60) });
-    }
-    return slots;
-  };
-
-  var renderSlots = function () {
-    var dayOffset = Number(daySel.value || 0);
-    var todaySlots = slotsFor(0);
-    daySel.innerHTML = "";
-    var dayNames = ["Today", "Tomorrow"];
-    [0, 1, 2].forEach(function (off) {
-      if (off === 0 && !todaySlots.length) return;
-      var d = new Date();
-      d.setDate(d.getDate() + off);
-      var opt = document.createElement("option");
-      opt.value = String(off);
-      opt.textContent = off < 2 ? dayNames[off]
-        : d.toLocaleDateString("en-US", { weekday: "long" });
-      daySel.appendChild(opt);
-    });
-    if (![].slice.call(daySel.options).some(function (o) { return Number(o.value) === dayOffset; })) {
-      dayOffset = Number(daySel.options[0].value);
-    }
-    daySel.value = String(dayOffset);
-
-    timeSel.innerHTML = "";
-    if (dayOffset === 0 && mode() === "pickup" && todaySlots.length) {
-      var asap = document.createElement("option");
-      asap.value = "asap";
-      asap.textContent = "ASAP — about " + PICKUP_LEAD_MIN + " min";
-      timeSel.appendChild(asap);
-    }
-    slotsFor(dayOffset).forEach(function (s) {
-      var opt = document.createElement("option");
-      opt.value = s.value;
-      opt.textContent = s.label;
-      timeSel.appendChild(opt);
-    });
-  };
-
-  /* ── Rendering ── */
-
-  var render = function () {
-    var n = count();
-    var sub = subtotal();
-
-    fab.hidden = n === 0;
-    fab.querySelector(".order-fab-count").textContent = n;
-    emptyEl.hidden = n > 0;
-    filledEl.hidden = n === 0;
-    subtotalEl.textContent = money(sub);
-    countEl.textContent = "· " + n + (n === 1 ? " item" : " items");
-
-    itemsEl.innerHTML = "";
-    Object.keys(cart).forEach(function (k) {
-      var it = cart[k];
-      var li = document.createElement("li");
-      li.className = "order-item";
-
-      var mk = function (delta, label) {
-        var b = document.createElement("button");
-        b.className = "qty-btn";
-        b.type = "button";
-        b.dataset.key = k;
-        b.dataset.delta = String(delta);
-        b.setAttribute("aria-label", label + " " + it.name);
-        b.textContent = delta > 0 ? "+" : "−";
-        return b;
-      };
-      li.appendChild(mk(-1, "Remove one"));
-      var qty = document.createElement("span");
-      qty.className = "order-item-qty";
-      qty.textContent = it.qty;
-      li.appendChild(qty);
-      li.appendChild(mk(1, "Add one"));
-
-      var nameWrap = document.createElement("span");
-      nameWrap.className = "order-item-name";
-      nameWrap.textContent = it.name;
-      var noteText = lineNote(it);
-      if (noteText) {
-        var note = document.createElement("span");
-        note.className = "order-item-salsa";
-        note.textContent = noteText;
-        nameWrap.appendChild(note);
-      }
-      li.appendChild(nameWrap);
-
-      var price = document.createElement("span");
-      price.className = "order-item-price";
-      price.textContent = money(it.price * it.qty);
-      li.appendChild(price);
-
-      itemsEl.appendChild(li);
-    });
-
-    /* Delivery gate */
-    var unlocked = sub >= DELIVERY_MIN;
-    deliveryRadio.disabled = !unlocked;
-    if (!unlocked && deliveryRadio.checked) {
-      pickupRadio.checked = true;
-    }
-    gateFill.style.width = Math.min(100, (sub / DELIVERY_MIN) * 100) + "%";
-    if (unlocked) {
-      gateText.innerHTML = "Delivery unlocked. <strong>Card payment only.</strong>";
-    } else {
-      gateText.innerHTML = "Delivery unlocks at " + money(DELIVERY_MIN) +
-        " — <strong>" + money(DELIVERY_MIN - sub) + " to go.</strong> Card only.";
-    }
-
-    addressField.hidden = mode() !== "delivery";
-
-    /* "This order earns +X puntos" preview */
-    var earnEl = panel.querySelector(".order-earn");
-    if (earnEl) {
-      var willEarn = Math.floor(sub * PUNTOS_PER_DOLLAR * (isTuesday ? TUESDAY_MULTIPLIER : 1));
-      earnEl.hidden = n === 0;
-      earnEl.querySelector(".order-earn-pts").textContent = "+" + willEarn + " puntos";
-      earnEl.querySelector(".order-earn-tues").hidden = !isTuesday;
-    }
-
-    renderSlots();
-    renderPayment();
-    renderRewards();
-    renderMember();
-
-    /* members get their checkout details prefilled */
-    var m = getMember();
-    if (m) {
-      var nameInput = document.getElementById("order-name");
-      var phoneInput = document.getElementById("order-phone");
-      if (nameInput && !nameInput.value) nameInput.value = m.name;
-      if (phoneInput && !phoneInput.value) phoneInput.value = m.phone;
-    }
-    try { localStorage.setItem("lg-order", JSON.stringify(cart)); } catch (e) {}
-  };
-
-  /* ── Toast ── */
-
-  var toastTimer;
-  var showToast = function (msg) {
-    toast.textContent = msg;
-    toast.classList.add("show");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 1800);
-  };
-
-  var addLine = function (name, price, r, g, removed, qty) {
-    removed = removed || [];
-    qty = qty || 1;
-    var k = keyOf(name, r, g, removed);
-    if (!cart[k]) cart[k] = { name: name, price: price, qty: 0, r: r, g: g, removed: removed };
-    cart[k].qty += qty;
-    render();
-    var note = lineNote(cart[k]);
-    showToast("Added " + (qty > 1 ? qty + "× " : "") + name + (note ? " · " + note : ""));
-  };
-
-  /* ── Add-on popover: quantity, salsas, remove-ingredients ── */
-
-  var addonState = { name: "", price: 0, qty: 1, r: 0, g: 0 };
-  var removeList = addonPop.querySelector(".addon-remove-list");
-  var removeDetails = addonPop.querySelector(".addon-remove");
-
-  var renderAddon = function () {
-    var total = addonState.r + addonState.g;
-    addonPop.querySelector('[data-count="qty"]').textContent = addonState.qty;
-    addonPop.querySelector('[data-count="r"]').textContent = addonState.r;
-    addonPop.querySelector('[data-count="g"]').textContent = addonState.g;
-    addonPop.querySelector(".addon-meter").textContent =
-      total === 0 ? "No salsa — that's okay too" : total + " of " + MAX_SALSA + " cups each";
-    addonPop.querySelectorAll(".stepper .qty-btn[data-salsa]").forEach(function (b) {
-      var s = b.dataset.salsa;
-      var step = Number(b.dataset.step);
-      b.disabled = step > 0 ? total >= MAX_SALSA : addonState[s] <= 0;
-    });
-    addonPop.querySelector('[data-qty-step="-1"]').disabled = addonState.qty <= 1;
-    addonPop.querySelector(".addon-add").textContent =
-      "Add" + (addonState.qty > 1 ? " " + addonState.qty : "") +
-      " — " + money(addonState.price * addonState.qty);
-  };
-
-  var openAddon = function (name, price, ingredients) {
-    addonState = { name: name, price: price, qty: 1, r: 0, g: 0 };
-    addonPop.querySelector(".addon-title").textContent = name;
-
-    removeList.innerHTML = "";
-    removeDetails.hidden = !ingredients.length;
-    removeDetails.open = false;
-    ingredients.forEach(function (ing) {
-      var label = document.createElement("label");
-      label.className = "remove-opt";
-      var box = document.createElement("input");
-      box.type = "checkbox";
-      box.value = ing;
-      var text = document.createElement("span");
-      text.textContent = "No " + ing;
-      label.appendChild(box);
-      label.appendChild(text);
-      removeList.appendChild(label);
-    });
-
-    addonPop.hidden = false;
-    addonOverlay.hidden = false;
-    requestAnimationFrame(function () {
-      addonPop.classList.add("open");
-      addonOverlay.classList.add("open");
-    });
-    renderAddon();
-    addonPop.querySelector(".addon-add").focus();
-  };
-
-  var closeAddon = function () {
-    addonPop.classList.remove("open");
-    addonOverlay.classList.remove("open");
-    setTimeout(function () { addonPop.hidden = true; addonOverlay.hidden = true; }, 250);
-  };
-
-  addonPop.addEventListener("click", function (e) {
-    var qtyStep = e.target.closest("[data-qty-step]");
-    if (qtyStep) {
-      addonState.qty = Math.max(1, Math.min(20, addonState.qty + Number(qtyStep.dataset.qtyStep)));
-      renderAddon();
-      return;
-    }
-    var step = e.target.closest(".stepper .qty-btn[data-salsa]");
-    if (step) {
-      var s = step.dataset.salsa;
-      var next = addonState[s] + Number(step.dataset.step);
-      var other = s === "r" ? addonState.g : addonState.r;
-      addonState[s] = Math.max(0, Math.min(MAX_SALSA - other, next));
-      renderAddon();
-      return;
-    }
-    if (e.target.closest(".addon-add")) {
-      var removed = [].map.call(removeList.querySelectorAll("input:checked"), function (b) {
-        return b.value;
-      });
-      addLine(addonState.name, addonState.price, addonState.r, addonState.g, removed, addonState.qty);
-      closeAddon();
-      return;
-    }
-    if (e.target.closest(".addon-close")) closeAddon();
-  });
-  addonOverlay.addEventListener("click", closeAddon);
-
-  /* ── Connect dropdown: close when clicking elsewhere ── */
-
-  document.addEventListener("click", function (e) {
-    document.querySelectorAll(".nav-drop[open]").forEach(function (d) {
-      if (!d.contains(e.target)) d.removeAttribute("open");
-    });
-  });
-
-  /* ── Cart actions (page menu + quick-add rows share .add-btn) ── */
-
-  document.addEventListener("click", function (e) {
-    var add = e.target.closest(".add-btn");
-    if (add) {
-      var name = add.getAttribute("data-name");
-      var price = Number(add.getAttribute("data-price"));
-      if (add.getAttribute("data-addons") === "no") {
-        addLine(name, price, 0, 0, [], 1);
-      } else {
-        var ingredients = (add.getAttribute("data-ingredients") || "")
-          .split(",").map(function (s) { return s.trim(); }).filter(Boolean);
-        openAddon(name, price, ingredients);
-      }
-      return;
-    }
-    var qty = e.target.closest(".order-items .qty-btn");
-    if (qty) {
-      var k = qty.dataset.key;
-      if (cart[k]) {
-        /* reward lines are one per order — they can be removed, not stacked */
-        if (cart[k].rewardCost && Number(qty.dataset.delta) > 0) return;
-        cart[k].qty += Number(qty.dataset.delta);
-        if (cart[k].qty <= 0) delete cart[k];
-        render();
-      }
-    }
-  });
-
-  /* ── Puntos Güeros: points, rewards, installable app ──
-     Points are stored on this device (punch-card style) until a
-     backend/POS integration exists. Earn 1 punto per $1, double on
-     Tuesdays. Rewards drop into the cart as $0 lines and deduct
-     puntos when the order is sent. */
-
-  var PUNTOS_PER_DOLLAR = 1;
-  var TUESDAY_MULTIPLIER = 2;
-  var INSTALL_BONUS = 25;
-  var SIGNUP_BONUS = 50;
-  var REWARDS = [
-    { id: "agua", name: "Agua fresca, on us", cost: 50, item: "Reward: Agua Fresca" },
-    { id: "taco", name: "Free taco — any kind", cost: 100, item: "Reward: Taco" },
-    { id: "mulita", name: "Free mulita", cost: 150, item: "Reward: Mulita" },
-    { id: "burrito", name: "Free burrito", cost: 250, item: "Reward: Burrito" }
-  ];
-
-  var isTuesday = new Date().getDay() === 2;
-  var getPts = function () { return Number(localStorage.getItem("lg-puntos") || 0) || 0; };
-  var setPts = function (n) {
-    try { localStorage.setItem("lg-puntos", String(Math.max(0, Math.round(n)))); } catch (e) {}
-    renderRewards();
-  };
-  var cartRewardCost = function () {
-    return Object.keys(cart).reduce(function (sum, k) {
-      return sum + (cart[k].rewardCost || 0);
-    }, 0);
-  };
-  var hasReward = function () { return cartRewardCost() > 0; };
-
-  /* ── Membership (on-device until a backend exists) ──
-     Sign up = name + phone saved locally with a one-time welcome bonus.
-     Log in = matches the member saved on this device; cross-device
-     accounts require the future backend (Supabase/POS) integration. */
-
-  /* The account stays on the device; logging out only ends the session. */
-  var getAccount = function () {
-    try { return JSON.parse(localStorage.getItem("lg-member") || "null"); } catch (e) { return null; }
-  };
-  var getMember = function () {
-    var a = getAccount();
-    return a && localStorage.getItem("lg-member-in") === "1" ? a : null;
-  };
-  var memberPop = document.querySelector(".member-pop");
-  var memberOverlay = document.querySelector(".member-overlay");
-  var memberTab = "login";
-  var normPhone = function (s) { return (s || "").replace(/\D/g, ""); };
-
-  var renderMember = function () {
-    var m = getMember();
-    var hello = document.querySelector(".member-hello");
-    var cta = document.querySelector(".member-cta");
-    if (hello) {
-      hello.hidden = !m;
-      if (m) hello.querySelector(".member-hello-name").textContent = m.name.split(" ")[0];
-    }
-    if (cta) cta.hidden = !!m;
-    document.querySelectorAll(".order-member-line").forEach(function (el) {
-      el.hidden = !!m;
-    });
-  };
-
-  var setMemberTab = function (tab) {
-    memberTab = tab;
-    memberPop.querySelectorAll(".member-tab").forEach(function (b) {
-      b.classList.toggle("active", b.dataset.tab === tab);
-    });
-    memberPop.querySelector(".member-name-field").hidden = tab !== "signup";
-    memberPop.querySelector(".member-signup-help").hidden = tab !== "signup";
-    memberPop.querySelector(".member-submit").textContent =
-      tab === "signup" ? "Sign up — +" + SIGNUP_BONUS + " puntos" : "Log in";
-    memberPop.querySelector(".member-status").textContent = "";
-  };
-
-  var openMember = function (tab) {
-    setMemberTab(tab);
-    memberPop.hidden = false;
-    memberOverlay.hidden = false;
-    requestAnimationFrame(function () {
-      memberPop.classList.add("open");
-      memberOverlay.classList.add("open");
-    });
-    document.getElementById(tab === "signup" ? "member-name" : "member-phone").focus();
-  };
-
-  var closeMember = function () {
-    memberPop.classList.remove("open");
-    memberOverlay.classList.remove("open");
-    setTimeout(function () { memberPop.hidden = true; memberOverlay.hidden = true; }, 250);
-  };
-
-  document.addEventListener("click", function (e) {
-    if (e.target.closest(".member-open-login")) { openMember("login"); return; }
-    if (e.target.closest(".member-open-signup")) { openMember("signup"); return; }
-    if (e.target.closest(".member-logout")) {
-      try { localStorage.removeItem("lg-member-in"); } catch (err) {}
-      renderMember();
-      showToast("Logged out — your puntos stay safe on this phone");
-    }
-  });
-  memberPop.querySelectorAll(".member-tab").forEach(function (b) {
-    b.addEventListener("click", function () { setMemberTab(b.dataset.tab); });
-  });
-  memberPop.querySelector(".member-close").addEventListener("click", closeMember);
-  memberOverlay.addEventListener("click", closeMember);
-
-  memberPop.querySelector(".member-submit").addEventListener("click", function () {
-    var status = memberPop.querySelector(".member-status");
-    var name = document.getElementById("member-name").value.trim();
-    var phone = normPhone(document.getElementById("member-phone").value);
-    status.classList.remove("error");
-    if (phone.length < 10) {
-      status.classList.add("error");
-      status.textContent = "Enter a 10-digit phone number.";
-      return;
-    }
-    var existing = getAccount();
-    if (memberTab === "signup") {
-      if (!name) {
-        status.classList.add("error");
-        status.textContent = "Add your name so we know who the tacos are for.";
-        return;
-      }
-      if (existing && normPhone(existing.phone) !== phone) {
-        status.classList.add("error");
-        status.textContent = "This phone already has a member (" + existing.name + "). Log out first.";
-        return;
-      }
-      var isNew = !existing;
-      try {
-        localStorage.setItem("lg-member", JSON.stringify({ name: name, phone: phone }));
-        localStorage.setItem("lg-member-in", "1");
-      } catch (e) {}
-      if (isNew && !localStorage.getItem("lg-signup-bonus")) {
-        try { localStorage.setItem("lg-signup-bonus", "1"); } catch (e) {}
-        setPts(getPts() + SIGNUP_BONUS);
-        showToast("+" + SIGNUP_BONUS + " puntos de bienvenida, " + name.split(" ")[0]);
-      } else {
-        showToast("Welcome back, " + name.split(" ")[0]);
-      }
-      renderMember();
-      closeMember();
-    } else {
-      if (existing && normPhone(existing.phone) === phone) {
-        try { localStorage.setItem("lg-member-in", "1"); } catch (e) {}
-        showToast("Welcome back, " + existing.name.split(" ")[0]);
-        renderMember();
-        closeMember();
-      } else {
-        status.classList.add("error");
-        status.textContent = "No membership found on this device. Accounts sync across devices once the app is live — sign up here to start earning on this phone.";
-      }
-    }
-  });
-
-  /* ── Order history (stored on this device) ── */
-
-  var getHistory = function () {
-    try { return JSON.parse(localStorage.getItem("lg-history") || "[]"); } catch (e) { return []; }
-  };
-  var addHistory = function (entry) {
-    var h = getHistory();
-    h.unshift(entry);
-    try { localStorage.setItem("lg-history", JSON.stringify(h.slice(0, 20))); } catch (e) {}
-    renderHistory();
-  };
-  var historyList = document.querySelector(".history-list");
-  var renderHistory = function () {
-    if (!historyList) return;
-    var h = getHistory();
-    document.querySelector(".history-empty").hidden = h.length > 0;
-    historyList.innerHTML = "";
-    h.slice(0, 10).forEach(function (o) {
-      var li = document.createElement("li");
-      li.className = "history-row";
-      var top = document.createElement("span");
-      top.className = "history-top";
-      var dt = new Date(o.d);
-      top.textContent = dt.toLocaleDateString("en-US", { month: "short", day: "numeric" }) +
-        " · " + o.mode + " · " + money(o.total);
-      var pts = document.createElement("span");
-      pts.className = "history-pts";
-      pts.textContent = "+" + o.earned + " pts";
-      var items = document.createElement("span");
-      items.className = "history-items";
-      items.textContent = o.items;
-      li.appendChild(top);
-      li.appendChild(pts);
-      li.appendChild(items);
-      historyList.appendChild(li);
-    });
-  };
-
-  var rewardsRows = document.querySelector(".rewards-rows");
-  var renderRewards = function () {
-    if (!rewardsRows) return;
-    document.querySelectorAll(".puntos-count").forEach(function (el) {
-      el.textContent = getPts();
-    });
-    var tb = document.querySelector(".tuesday-badge");
-    if (tb) tb.hidden = !isTuesday;
-    rewardsRows.innerHTML = "";
-    REWARDS.forEach(function (r) {
-      var li = document.createElement("li");
-      li.className = "rewards-row";
-      var name = document.createElement("span");
-      name.className = "rewards-row-name";
-      name.textContent = r.name;
-      var cost = document.createElement("span");
-      cost.className = "rewards-row-cost";
-      cost.textContent = r.cost + " pts";
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "rewards-claim";
-      btn.textContent = "Claim";
-      btn.disabled = getPts() < r.cost || hasReward();
-      btn.addEventListener("click", function () {
-        if (getPts() < r.cost || hasReward()) return;
-        cart["reward:" + r.id] = {
-          name: r.item, price: 0, qty: 1, r: 0, g: 0, removed: [],
-          rewardCost: r.cost, rewardId: r.id
-        };
-        render();
-        showToast("Reward added to your order");
-        openPanel();
-      });
-      li.appendChild(name);
-      li.appendChild(cost);
-      li.appendChild(btn);
-      rewardsRows.appendChild(li);
-    });
-  };
-
-  /* ── Installable app (PWA) ── */
-
-  if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("sw.js").catch(function () {});
+    window.addEventListener("popstate", wentBack);
+    startAt(again);
+    afterBank();
+
+    core.on("catalog", function () { drawTable(); paintHours(); paint(); });
+    core.on("stock", takeStock);
+    whenQuiet(takeStock);
   }
 
-  /* Home-screen installs still earn the welcome bonus; the App Store
-     listing is announced as coming soon in the rewards section. */
-  var grantInstallBonus = function () {
-    if (localStorage.getItem("lg-install-bonus")) return;
-    try { localStorage.setItem("lg-install-bonus", "1"); } catch (e) {}
-    setPts(getPts() + INSTALL_BONUS);
-    showToast("+" + INSTALL_BONUS + " welcome puntos");
-  };
-  var standalone = window.matchMedia("(display-mode: standalone)").matches ||
-    window.navigator.standalone === true;
-  if (standalone) grantInstallBonus();
-  window.addEventListener("appinstalled", grantInstallBonus);
-
-  /* ── Clear all (two taps: arm, then confirm) ── */
-
-  var clearBtn = panel.querySelector(".order-clear");
-  var clearTimer = null;
-  var resetClear = function () {
-    clearTimeout(clearTimer);
-    clearTimer = null;
-    clearBtn.classList.remove("armed");
-    clearBtn.innerHTML = 'Clear all <span lang="es">· vaciar orden</span>';
-  };
-  clearBtn.addEventListener("click", function () {
-    if (!clearTimer) {
-      clearBtn.classList.add("armed");
-      clearBtn.textContent = "Tap again to clear everything";
-      clearTimer = setTimeout(resetClear, 3500);
-    } else {
-      cart = {};
-      resetClear();
-      render();
-      showToast("Order cleared");
+  /* Where the visitor was: "Same again" from the page with their orders, a reload, or the first time here. */
+  function startAt(again) {
+    const was = history.state || {};
+    if (again) {
+      core.remember("again", null);
+      changeLines(function () { return known(again.lines); });
+      state.note = again.dropped && again.dropped.length ? say.dropped(again.dropped.map(function (one) { return nameOf(one.id, null, one.name); }).join(", ")) : null;
+      if (state.lines.length) return openOrder(true);
     }
-  });
+    if (was.step === "done" && was.token) return showMine(was.token, null, false);
+    if (was.step && !state.lines.length) return history.replaceState(null, "");
+    if (was.step === "pay" && /[?&](payment|setup)_intent=/.test(location.search)) return null;   // afterBank knows more
+    if (was.step) { history.replaceState({ step: "order" }, ""); openOrder(false); }
+    return null;
+  }
 
-  /* ── Panel open/close ── */
-
-  var lastFocus = null;
-  var openPanel = function () {
-    lastFocus = document.activeElement;
-    panel.hidden = false;
-    overlay.hidden = false;
-    requestAnimationFrame(function () {
-      panel.classList.add("open");
-      overlay.classList.add("open");
-    });
-    statusEl.textContent = "";
-    statusEl.classList.remove("error");
-    render();
-    panel.querySelector(".order-close").focus();
-  };
-
-  var closePanel = function () {
-    panel.classList.remove("open");
-    overlay.classList.remove("open");
-    setTimeout(function () { panel.hidden = true; overlay.hidden = true; }, 320);
-    if (lastFocus) lastFocus.focus();
-  };
-
-  fab.addEventListener("click", openPanel);
-  overlay.addEventListener("click", closePanel);
-  panel.querySelector(".order-close").addEventListener("click", closePanel);
-  document.addEventListener("keydown", function (e) {
-    if (e.key !== "Escape") return;
-    if (!memberPop.hidden) { closeMember(); return; }
-    if (!addonPop.hidden) { closeAddon(); return; }
-    if (!panel.hidden) closePanel();
-  });
-  document.querySelectorAll(".js-open-order").forEach(function (el) {
-    el.addEventListener("click", function (e) {
-      e.preventDefault();
-      openPanel();
-    });
-  });
-
-  daySel.addEventListener("change", renderSlots);
-  panel.querySelectorAll('input[name="fulfill"]').forEach(function (r) {
-    r.addEventListener("change", render);
-  });
-
-  /* ── Send order ── */
-
-  panel.querySelector(".order-send").addEventListener("click", function () {
-    var name = document.getElementById("order-name").value.trim();
-    var phone = document.getElementById("order-phone").value.trim();
-    var address = document.getElementById("order-address").value.trim();
-    var isDelivery = mode() === "delivery";
-
-    statusEl.classList.remove("error");
-    if (!name || !phone || (isDelivery && !address)) {
-      statusEl.classList.add("error");
-      statusEl.textContent = isDelivery
-        ? "Add your name, phone, and delivery address first."
-        : "Add your name and phone number first.";
-      return;
-    }
-    if (isDelivery && subtotal() < DELIVERY_MIN) {
-      statusEl.classList.add("error");
-      statusEl.textContent = "Delivery needs a " + money(DELIVERY_MIN) + " minimum — add a bit more.";
-      return;
-    }
-    if (!selectedPay) {
-      payOptions.classList.add("pay-missing");
-      statusEl.classList.add("error");
-      statusEl.textContent = payMethods().length
-        ? "Choose how you're paying before sending your order."
-        : "Online payment isn't connected yet — call us to place your order.";
-      return;
-    }
-
-    var when;
-    if (timeSel.value === "asap") {
-      when = "ASAP (about " + PICKUP_LEAD_MIN + " min)";
-    } else {
-      when = daySel.options[daySel.selectedIndex].textContent + " at " +
-             timeSel.options[timeSel.selectedIndex].textContent;
-    }
-
-    var lines = [(isDelivery ? "DELIVERY" : "PICKUP") + " order — " + name, "When: " + when, ""];
-    Object.keys(cart).forEach(function (k) {
-      var it = cart[k];
-      var note = lineNote(it);
-      lines.push(it.qty + "x " + it.name + (note ? " (" + note + ")" : "") +
-        " — " + money(it.price * it.qty));
-    });
-    if (selectedPay === "card-form") {
-      var cardError = validateCard();
-      if (cardError) {
-        statusEl.classList.add("error");
-        statusEl.textContent = cardError;
-        return;
-      }
-    }
-    if (cartRewardCost() > getPts()) {
-      statusEl.classList.add("error");
-      statusEl.textContent = "Not enough puntos for that reward — remove it or keep earning.";
-      return;
-    }
-
-    var payMethod = payMethods().filter(function (m) { return m.id === selectedPay; })[0];
-    var link = payLink(selectedPay);
-
-    lines.push("", "Total items: " + count(),
-      "Subtotal: " + money(subtotal()) + " (plus tax)", "Phone: " + phone);
-    if (isDelivery) lines.push("Address: " + address);
-    lines.push("Payment: " + payMethod.label.toUpperCase() +
-      (link ? " — customer opened the payment page for " + money(subtotal()) + ", confirm receipt" : "") +
-      (selectedPay === "card-form" ? " — TEST MODE, no charge processed" : ""));
-
-    var redeemed = cartRewardCost();
-    var earned = Math.floor(subtotal() * PUNTOS_PER_DOLLAR * (isTuesday ? TUESDAY_MULTIPLIER : 1));
-    lines.push("Puntos: " + (redeemed ? "-" + redeemed + " redeemed, " : "") +
-      "+" + earned + " earned" + (isTuesday ? " (double Tuesday)" : ""));
-
-    if (link) window.open(link, "_blank", "noopener");
-    window.location.href = "mailto:" + ORDER_EMAIL +
-      "?subject=" + encodeURIComponent((isDelivery ? "Delivery" : "Pickup") + " order — " + name) +
-      "&body=" + encodeURIComponent(lines.join("\n"));
-    setPts(getPts() - redeemed + earned);
-    addHistory({
-      d: Date.now(),
-      mode: isDelivery ? "Delivery" : "Pickup",
-      total: subtotal(),
-      earned: earned,
-      items: Object.keys(cart).map(function (k) {
-        return cart[k].qty + "× " + cart[k].name;
-      }).join(", ")
-    });
-    statusEl.textContent = link
-      ? "Payment page opened in a new tab — finish paying there, and send the order email so we can confirm."
-      : "Opening your email app to send the order — we'll text you to confirm.";
-  });
-
-  render();
-  renderHistory();
+  start();
 })();

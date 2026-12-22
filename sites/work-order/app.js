@@ -670,7 +670,8 @@
         send.removeAttribute("aria-disabled");
         if (!form.isConnected) return;
         if (!answer.ok) { wrongField("w-email", answer.error.message); return; }
-        dayWords("You're on the list for " + dayName(date) + ". We email the first person waiting." + (core.shop.demo ? " This is a demo, so no email goes out." : ""));
+        dayWords("You're on the list for " + dayName(date) + ". We email the first person waiting." + (core.mode === "demo" ? " In the real one your place on the list comes by email." : ""));
+        if (answer.token) $("day-says").append(" ", make("a", core.mode === "demo" ? "Open it here" : "Your place on the list", { className: "link", href: core.shop.links.manage + "#w=" + encodeURIComponent(answer.token) }));
       });
     });
     return form;
@@ -829,6 +830,7 @@
     if (typedIn("phone")) client.phone = typedIn("phone");
     ["make", "model", "color", "plate"].forEach(function (name) { if (typedIn(name)) vehicle[name] = typedIn(name); });
     if (typedIn("year")) vehicle.year = Number(typedIn("year"));
+    if (vehicle.plate) vehicle.plate = vehicle.plate.toUpperCase();
     return { client: client, vehicle: vehicle, note: typedIn("note") || undefined };
   }
 

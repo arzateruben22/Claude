@@ -1,58 +1,58 @@
 /* The session board.
 
    shop.js holds the facts and the core holds the places. Here is what a visitor does with them: pick a day, open a
-   session, say how many, and go to the payment step. All of that lives in one object, `choice`. Everything on the
-   page is drawn from it again after each tap, so nothing of an earlier choice can stay behind.
+   session, say how many, and pay. All of that lives in one object, `choice`. Everything on the page is drawn from it
+   again after each tap, so nothing of an earlier choice can stay behind.
 
-   The booking itself starts in startBooking(order), and a pack or a plan in startPurchase(order). */
+   The open session is at one of three steps, `step`: "choose", "pay" (the places are held and the payment step is open)
+   and, once it is booked, whatever `mine` knows about it. startBooking() goes from the first to the second, booked() to
+   the last. A pack or a plan is bought in startPurchase(). */
 (function () {
   "use strict";
 
   const SHOP = window.SHOP;
-  const MINUTE = 60000, HOUR = 60 * MINUTE, DAY = 1440;
+  const { make, put, show, link, timeInto, wall } = window.Rounds;
+  const { dowOf, long: longDate, short: shortDate, NAMES: DAYS } = window.Rounds.days;
+  const MINUTE = 60000, HOUR = 60 * MINUTE;
   const SHOWN = 7;                 // days on the board
   const FEW = 5;                   // with fewer sessions than this left today, tomorrow follows underneath
-  const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   const ORDER = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth"];
   const COUNT = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
 
-  // A demo can be looked at in every state: ?at=21:30 sets the clock, ?look= sets the board. See README.md.
+  // A demo can be looked at in every state with ?look=. See README.md.
   const asked = new URLSearchParams(SHOP.demo ? location.search : "");
   const look = asked.get("look") || "";
-  const core = Core.init(SHOP, clockFor(asked.get("at")));
+  const core = Core.init(SHOP);
   const Kit = window.CoreKit;
   const byId = (id) => document.getElementById(id);
   const wide = matchMedia("(min-width: 68.75rem)");
 
-  const choice = { day: null, start: null, want: 1, robe: false, code: "", pay: "card" };
+  const choice = { day: null, start: null, want: 1, robe: false, code: "", codeError: null, pay: "card" };
   const board = new Map();         // date -> { state: "asking" | "known" | "failed", left: Map(start -> places) }
-  const wallet = { signedIn: false, credits: 0, plan: false, name: "", email: "", booked: new Map() };
+  const wallet = { signedIn: false, credits: 0, plan: false, name: "", email: "" };
+  const mine = new Map();          // start -> { places, robes, token, booking, byPlan }: what this visitor has booked
   let today = core.time.today();
   let isOnline = navigator.onLine !== false && look !== "offline";
   let justFilled = false;          // the open session lost its last place while it was open
   let sending = false;
-  let done = null;                 // the session that has just been booked here
-
-  function clockFor(hhmm) {
-    const at = /^(\d{1,2}):(\d{2})$/.exec(hhmm || "");
-    if (!at) return undefined;
-    const E = window.CoreEngine;
-    const shift = E.time.toMs(E.time.today(SHOP.tz, Date.now()), at[1] * 60 + Number(at[2]), SHOP.tz) - Date.now();
-    return { now: () => Date.now() + shift };
-  }
+  let step = "choose";             // of the open session: "choose" or "pay"
+  let held = null;                 // { start, places, robes, token, until, order }: kept for this visitor while they pay
+  let attempt = null;              // { key, idem }: pressed twice, or sent again after a lost connection, it is one booking
+  let offered = null;              // the next session with room, as the core named it when it refused this one
 
   function start() {
+    history.replaceState({ depth: 0 }, "");
     choice.day = today;
-    buildWall();
+    wall.build(byId("wall"), session().capacity);
     wire();
+    fillIn(core.recall("me"));
     paintFacts();
     paintPhotos();
     paint();
     document.documentElement.classList.add("on");
-    core.ready().then(() => window.RoundsSample && RoundsSample.fill(core)).catch(() => {}).then(askAll);
+    core.ready().then(() => window.RoundsSample && RoundsSample.fill(core)).catch(() => {}).then(askAll).then(pickUp);
     core.on("catalog", () => { paintFacts(); paint(); });
-    core.on("booking", askAll);
+    core.on("booking", () => { askAll(); lookAfterMine(); });
     core.on("account", readWallet);
     readWallet();
     // The places are asked for again once a minute and when somebody comes back to the page.
@@ -60,11 +60,26 @@
     document.addEventListener("visibilitychange", () => { if (!document.hidden) askAll(); });
   }
 
+  /* What a visitor brings along: a payment that went through the bank's own page, places still held from before a
+     reload, or a session picked on the account page. */
+  async function pickUp() {
+    const back = await core.pay.resume();
+    if (back) return afterBank(back);
+    await letGoOfOld();
+    const again = core.recall("again");
+    if (!again) return;
+    core.forget("again");
+    const wanted = ahead(week()).filter((one) => again.start ? one.start === again.start : one.minute === again.minute && dowOf(one.date) === again.dow);
+    choice.want = again.places || 1;
+    choice.robe = !!again.robe;
+    const one = wanted.find((other) => other.left) || nextWithRoom(0, choice.want);
+    if (one) goTo(one.start);
+  }
+
   /* ---------- what the shop sells and when ---------- */
 
   function session() { return core.shop.services.find((one) => one.id === "session"); }
   function minuteOf(hhmm) { const at = String(hhmm).split(":"); return typeof hhmm === "number" ? hhmm : at[0] * 60 + Number(at[1]); }
-  function dowOf(date) { return new Date(date + "T12:00:00Z").getUTCDay(); }
   function money(cents) { return core.money(cents); }
   function clock(ms) { return core.time.label(ms, "time"); }
   function lower(word) { return word.toLowerCase(); }
@@ -88,7 +103,9 @@
     return startsOn(dowOf(date)).map((one) => {
       const at = core.time.toMs(date, one.minute);
       const left = known && known.left.has(at) ? known.left.get(at) : null;
-      return Object.assign({ date, start: at, left, isOver: at <= core.time.now(), mine: wallet.booked.get(at) || 0 }, one);
+      // Places held for this visitor are still theirs to take, so for them they are not gone.
+      const kept = left !== null && held && held.start === at ? held.places : 0;
+      return Object.assign({ date, start: at, left: left === null ? null : left + kept, isOver: at <= core.time.now(), mine: mine.has(at) ? mine.get(at).places : 0 }, one);
     });
   }
 
@@ -107,8 +124,6 @@
   function dayWord(date) {
     return date === today ? "today" : date === core.time.addDays(today, 1) ? "tomorrow" : DAYS[dowOf(date)];
   }
-  function longDate(date) { const at = date.split("-").map(Number); return MONTHS[at[1] - 1] + " " + at[2]; }
-  function shortDate(date) { const at = date.split("-").map(Number); return DAYS[dowOf(date)].slice(0, 3) + " " + MONTHS[at[1] - 1].slice(0, 3) + " " + at[2]; }
   function whenWords(one) { return one.date === choice.day && !wide.matches ? clock(one.start) : one.date === today ? clock(one.start) + " today" : clock(one.start) + (dayWord(one.date) === "tomorrow" ? " tomorrow" : " on " + DAYS[dowOf(one.date)]); }
 
   /* ---------- the places ---------- */
@@ -119,15 +134,19 @@
     await Promise.all(week().map(ask));
     const one = chosen();
     if (!one && choice.start !== null) choice.start = null;           // it has begun
-    if (one && one.left === 0 && !done) justFilled = true;
+    if (!one && step === "pay") leavePay();
+    if (one && one.left === 0 && !one.mine) justFilled = true;
     paint();
   }
 
+  let turn = 0;                    // goes up when places are taken or let go here: an older answer does not know about it
   async function ask(date) {
     if (!board.has(date)) board.set(date, { state: "asking", left: new Map() });
     if (isShut(date) || look === "loading") return;
+    const asked = turn;
     const answer = look === "error" ? { ok: false } : await core.slots({ lines: [{ id: "session", qty: 1 }], date, all: true });
     const known = board.get(date);
+    if (asked !== turn) return ask(date);
     if (!answer.ok) { if (known.state === "asking") known.state = "failed"; return; }
     known.state = "known";
     known.left = new Map(answer.slots.map((slot) => [slot.start, pretend(date, slot.left)]));
@@ -142,7 +161,10 @@
   /* A signed-in customer: what is left of a pack, the plan, and the sessions they have. */
   async function readWallet() {
     if (look === "credits" || look === "plan") Object.assign(wallet, { signedIn: true, credits: look === "credits" ? 5 : 0, plan: look === "plan", name: "Sample Guest", email: "guest@example.com" });
-    else if (!core.account.signedIn()) Object.assign(wallet, { signedIn: false, credits: 0, plan: false, booked: new Map() });
+    else if (!core.account.signedIn()) {
+      if (wallet.signedIn) mine.clear();                              // somebody else may be next on this device
+      Object.assign(wallet, { signedIn: false, credits: 0, plan: false, name: "", email: "" });
+    }
     else {
       const me = await core.account.me();
       if (!me.ok) return;
@@ -151,7 +173,8 @@
       wallet.email = me.client.email || "";
       wallet.credits = (me.credits || []).filter((one) => one.serviceId === "session").reduce((sum, one) => sum + (one.left || 0), 0);
       wallet.plan = !!me.plan && me.plan.status !== "ended" && me.plan.status !== "past_due";
-      wallet.booked = new Map((me.upcoming || []).filter((one) => one.mode === "session").map((one) => [one.start, one.lines[0].qty]));
+      mine.clear();
+      (me.upcoming || []).filter((one) => one.mode === "session" && one.status !== "pending").forEach((one) => keepMine(one, one.token));
     }
     choice.pay = wallet.plan ? "plan" : wallet.credits ? "credits" : "card";
     paint();
@@ -163,7 +186,29 @@
     if (choice.pay === "plan") return hasPlanOn(one) ? 1 : 0;
     return 0;
   }
-  function hasPlanOn(one) { return wallet.plan && !Array.from(wallet.booked.keys()).some((at) => core.time.parts(at).date === one.date); }
+  function hasPlanOn(one) { return wallet.plan && !Array.from(mine.keys()).some((at) => mine.get(at).byPlan && core.time.parts(at).date === one.date); }
+
+  function keepMine(booking, token) {
+    const lines = booking.lines || [], used = (booking.quote || {}).creditUsed;
+    const places = lines.reduce((sum, line) => sum + (line.qty || 1), 0), old = mine.get(booking.start);
+    mine.set(booking.start, {
+      places: places + (old && old.booking.ref !== booking.ref ? old.places : 0), token, booking,
+      robes: lines.some((line) => (line.options || []).length > 0), byPlan: !!used && used.source === "plan"
+    });
+  }
+
+  /* Moved or cancelled on another page: the board follows. */
+  async function lookAfterMine() {
+    if (wallet.signedIn || sending) return;
+    for (const [at, own] of Array.from(mine)) {
+      const now = await core.manage.get(own.token);
+      if (now.ok && now.booking.status === "confirmed" && now.booking.start === at) continue;
+      if (!now.ok && now.error.code !== "not_found") continue;
+      mine.delete(at);
+      if (now.ok && now.booking.status === "confirmed") keepMine(now.booking, own.token);
+      paint();
+    }
+  }
 
   /* ---------- the total ---------- */
 
@@ -171,29 +216,40 @@
     const line = { id: "session", qty: partyFor(one) };
     if (choice.robe) line.options = ["robe"];
     const request = { kind: "booking", lines: [line], slot: { start: one.start } };
-    if (choice.code) request.code = choice.code;
+    if (choice.code && !choice.codeError) request.code = choice.code;
     if (choice.pay !== "card") request.useCredit = true;
     return request;
   }
 
-  /* What the button says. The core works it out again before anything is charged. */
+  /* What the button says, there at once. What a code or a credit takes off is for the core to say, so then its answer
+     takes the place of this one as soon as it is in. */
+  const prices = new Map();        // a request as text -> the core's answer, or null while it is asked
   function totalFor(one) {
-    const quote = core.local.quote(requestFor(one));
+    const request = requestFor(one), places = partyFor(one), free = covered(one, places);
+    const isPlain = !request.code && !request.useCredit;
+    const known = isPlain ? null : priceOf(request);
+    if (known && !known.ok) { choice.codeError = known.error; return totalFor(one); }   // booked without it, if they go on
+    if (known) return { ok: true, quote: known, free, cents: known.totalCents - known.creditCents - known.giftCents };
+    let quote = core.local.quote(request);
+    if (!quote.ok && request.code) quote = core.local.quote(Object.assign({}, request, { code: undefined }));
     if (!quote.ok) return { ok: false, error: quote.error };
-    const places = partyFor(one), free = covered(one, places);
-    return { ok: true, quote, free, cents: Math.max(0, quote.totalCents - free * one.priceCents) };
+    return { ok: true, quote, free, isWaiting: !isPlain, cents: Math.max(0, quote.totalCents - free * one.priceCents) };
+  }
+
+  function priceOf(request) {
+    if (look) return null;                                             // a state that is only dressed up is not in the store
+    const key = JSON.stringify(request);
+    if (!prices.has(key)) {
+      prices.set(key, null);
+      core.quote(request).then((answer) => {
+        if (answer.ok || answer.error.code === "code_invalid") prices.set(key, answer); else prices.delete(key);
+        if (prices.get(key)) paint();
+      });
+    }
+    return prices.get(key);
   }
 
   /* ---------- drawing ---------- */
-
-  function make(tag, name, text) {
-    const node = document.createElement(tag);
-    if (name) node.className = name;
-    if (text !== undefined) node.textContent = text;
-    return node;
-  }
-  function put(node, text) { if (node.textContent !== text) node.textContent = text; }
-  function show(node, text) { put(node, text || ""); node.hidden = !text; }
 
   /* Puts the children in this order and leaves alone what already stands right, so typing and motion go on. */
   function settle(parent, wanted) {
@@ -201,19 +257,15 @@
     while (parent.children.length > wanted.length) parent.lastElementChild.remove();
   }
 
-  function timeInto(place, ms) {
-    const at = clock(ms).split(" "), parts = at[0].split(":");
-    if (place.dataset.at === String(ms)) return;
-    place.dataset.at = ms;
-    const figures = make("b", "", parts[0]);
-    figures.append(make("i", "", ":"), parts[1]);
-    place.replaceChildren(figures, " ", make("small", "", at[1]));
-  }
-
   function paint() {
     paintHead();
     if (wide.matches) paintWeek(); else paintDay();
     paintPanel();
+    paintBuy();
+    layer("session", choice.start !== null && closeSession);
+    layer("pay", step === "pay" && leavePay);
+    layer("buy", buying && closeBuy);
+    layer("buy-pay", buying && buying.step === "pay" && leaveBuyPay);
   }
 
   function paintHead() {
@@ -311,7 +363,7 @@
     li.dataset.start = hit.dataset.start = one.start;
     li.classList.toggle("is-next", isNext && !isOpen);
     li.classList.toggle("is-open", isOpen);
-    timeInto(when.firstChild, one.start);
+    timeInto(when.firstChild, clock(one.start));
     const word = isNext && !isOpen ? "Book" : one.kind, kind = when.lastChild, says = word + ", " + money(one.priceCents);
     if (kind.textContent !== says) kind.replaceChildren(word + ", ", make("b", "", money(one.priceCents)));
     paintCount(count, one, isOpen);
@@ -322,7 +374,7 @@
     hit.setAttribute("aria-label", spoken(one, isNext));
   }
 
-  function afterYou(one, isOpen) { return one.left === null ? null : isOpen && one.left > 0 && !done ? one.left - partyFor(one) : one.left; }
+  function afterYou(one, isOpen) { return one.left === null ? null : isOpen && one.left > 0 && !one.mine ? one.left - partyFor(one) : one.left; }
 
   function paintCount(count, one, isOpen) {
     const left = afterYou(one, isOpen);
@@ -382,7 +434,7 @@
     place.replaceChildren(heads);
     minutes.forEach((minute, i) => {
       const line = make("div", "line"), row = roleOf(make("div", "hours-row"), "row"), at = roleOf(make("div", "at time"), "rowheader");
-      timeInto(at, core.time.toMs(today, minute));
+      timeInto(at, clock(core.time.toMs(today, minute)));
       row.append(at);
       const cells = dates.map(() => { const cell = roleOf(make("div", "cell"), "gridcell"); cell.style.setProperty("--i", i); row.append(cell); return cell; });
       line.append(row);
@@ -420,37 +472,22 @@
 
   /* ----- the open session ----- */
 
-  function buildWall() {
-    const wall = byId("wall"), NS = "http://www.w3.org/2000/svg";
-    for (let i = 0; i < session().capacity; i += 1) {
-      const door = make("span", "door"), inside = make("span", "inside"), svg = document.createElementNS(NS, "svg");
-      svg.setAttribute("viewBox", "0 0 20 120");
-      svg.setAttribute("preserveAspectRatio", "xMidYMin");
-      const draw = (name, d) => { const path = document.createElementNS(NS, "path"); path.setAttribute("class", name); path.setAttribute("d", d); svg.append(path); };
-      draw("towels", "M3 22.500h13v4.500H3zM4 28h13v4.500H4z");
-      draw("shelf", "M0 33.500h20");
-      draw("robe hook", "M10 33.500v7.500M5 43.500l5-3 5 3");
-      draw("robe", "M7 42.500l3 1.500 3-1.500 3.500 3 1.500 28-3.200.5-.9-14 1.300 45H4.800L6.100 60l-.9 14-3.200-.5 1.500-28z");
-      draw("robe seam", "M7.200 42.500l3.300 22.500 2.300-22.500M12.800 69.500l1 35M6 60l-.9 14M14 60l.9 14");
-      draw("robe belt", "M5.900 65.500h8.300v3.500h-2v10.500h-1.800v-10.500h-.6v8h-1.800v-8H5.800z");
-      inside.append(svg);
-      door.append(inside, make("span", "leaf"));
-      wall.append(door);
-    }
-  }
-
   function paintPanel() {
     const panel = byId("panel"), one = chosen();
     if (!one) { panel.hidden = true; if (panel.parentNode !== document.body) document.body.append(panel); return; }
     const place = wide.matches ? grid.lines.get(one.minute).line : rows.find((row) => row.start === one.start).li;
     if (panel.parentNode !== place) place.append(panel);
     panel.hidden = false;
-    const isFull = one.left === 0 && !one.mine && !done;
-    byId("choose").hidden = isFull;
+    const isFull = one.left === 0 && !one.mine;
+    byId("choose").hidden = isFull || !!one.mine;
     byId("full").hidden = !isFull;
+    byId("booked").hidden = !one.mine;
+    byId("choose").classList.toggle("is-paying", step === "pay");
     paintWall(one);
     put(byId("panel-title"), DAYS[dowOf(one.date)] + " " + clock(one.start) + ", " + lower(one.kind) + " session");
     if (isFull) return paintFull(one);
+    if (one.mine) return paintBooked(one);
+    put(byId("order"), step === "pay" ? orderWords() : "");
 
     byId("quiet").hidden = lower(one.kind) !== "quiet";
     const places = partyFor(one), most = session().qty.max, total = totalFor(one);
@@ -538,27 +575,53 @@
   }
 
   function paintCode(total) {
-    if (!choice.code) return show(byId("code-says"), "");
+    if (!choice.code || (total.isWaiting && !total.quote.discountCents)) return show(byId("code-says"), "");
     if (total.ok && total.quote.discountCents) return show(byId("code-says"), choice.code + " takes " + money(total.quote.discountCents) + " off.");
-    show(byId("code-says"), "That code isn't one of ours.");
+    if (choice.codeError) show(byId("code-says"), codeWords(choice.codeError));
   }
 
   function paintWall(one) {
-    const wall = byId("wall"), all = session().capacity, taken = one.left === null ? 0 : all - one.left;
-    const yours = done ? done.places : one.left > 0 ? partyFor(one) : one.mine;
-    const run = done || one.mine ? taken - yours : taken;             // booked places are part of what is taken
-    wall.classList.toggle("with-robes", choice.robe);
-    Array.from(wall.children).forEach((door, i) => {
-      const fromRight = all - 1 - i;
-      const isMine = fromRight >= run && fromRight < run + yours;
-      door.classList.toggle("is-taken", fromRight < run);
-      door.classList.toggle("is-mine", isMine && !done && !one.mine);
-      door.classList.toggle("is-paid", isMine && !!(done || one.mine));
-    });
+    const all = session().capacity, taken = one.left === null ? 0 : all - one.left;
+    const yours = one.mine || (one.left > 0 ? partyFor(one) : 0);
+    byId("wall").classList.toggle("with-robes", choice.robe);
+    wall.paint(byId("wall"), one.mine ? taken - yours : taken, yours, !!one.mine);   // booked places are part of what is taken
+  }
+
+  /* What stands beside the payment step: nothing here can be changed any more, only gone back from. */
+  function orderWords() {
+    const client = held.order.client || wallet;
+    return many(held.places) + (held.robes ? (held.places === 1 ? " and a robe" : ", a robe each") : "") + ". For " + client.name + ", " + client.email + ".";
+  }
+
+  function paintBooked(one) {
+    const own = mine.get(one.start), by = one.start - core.shop.arriveMinutes * MINUTE, shut = one.start + core.shop.doorsCloseMinutes * MINUTE;
+    const page = core.shop.links.manage + "#m=" + encodeURIComponent(own.token);
+    put(byId("booked-when"), DAYS[dowOf(one.date)] + " " + clock(one.start) + ", " + many(one.mine) + (own.robes ? (one.mine === 1 ? " and a robe" : ", a robe each") : "") + ". Arrive by " + clock(by).split(" ")[0] + ". Doors close at " + clock(shut).split(" ")[0] + ".");
+    if (byId("booked").dataset.ref === own.booking.ref + own.places) return;
+    byId("booked").dataset.ref = own.booking.ref + own.places;
+    fillMail(byId("booked-mail"), "Your booking is in your email, with the link to move or cancel it.", page);
+    byId("booked-rules").lastElementChild.href = page + "&do=rules";
+    byId("booked-rules").hidden = rulesDone(own);
+    const file = link("Add to calendar", core.ics(own.booking)), way = link("Get directions", core.shop.mapsUrl);
+    file.download = "rounds-" + own.booking.ref + ".ics";
+    way.target = "_blank";
+    way.rel = "noopener";
+    byId("booked-next").replaceChildren(...[file, link("Move this booking", page + "&do=move"), link("Cancel this booking", page + "&do=cancel"), way].map((node) => { const item = make("li"); item.append(node); return item; }));
+    show(byId("booked-preview"), PREVIEW);
+  }
+
+  function rulesDone(own) { return Array.isArray(own.booking.forms) && !own.booking.forms.length; }
+
+  /* A demo sends no email, so what would be in it is a link right here. */
+  const PREVIEW = core.mode === "demo" ? "Preview. This is not sent to the shop. Nothing is booked or charged." : "";
+  function fillMail(place, words, href) {
+    place.hidden = false;
+    if (core.mode !== "demo") return put(place, words);
+    place.replaceChildren(...(href ? ["In the real one this comes by email. ", link("Open it here", href), "."] : ["In the real one this comes by email."]));
   }
 
   function paintFull(one) {
-    const next = nextWithRoom(one.start) || nextWithRoom();
+    const next = ahead(week()).find((other) => offered === other.start && other.left !== 0) || nextWithRoom(one.start) || nextWithRoom();
     put(byId("full-says"), (justFilled ? "That session just filled. " : "This one is full. ") + (next ? "The next one with room is " + whenWords(next) + "." : "Nothing else is open this week."));
     const button = byId("full-next");
     button.hidden = !next;
@@ -673,21 +736,27 @@
 
   /* ---------- doing ---------- */
 
-  function openSession(startAt, held) {
-    if (sending) return;
+  function openSession(startAt, row) {
+    if (isBusy()) return;
+    if (step === "pay") leavePay();
     moveBoard(() => {
       const isSame = choice.start === startAt;
       clearTalk();
       choice.start = isSame ? null : startAt;
       focused = startAt;
       paint();
-    }, held);
+    }, row);
+    if (choice.start !== null) core.parts.load();                      // so that the payment step is there when it is needed
   }
+
+  function isBusy() { return sending || !!document.querySelector(".c-pay__button.is-busy"); }
+
+  function hitOf(startAt) { return document.querySelector((wide.matches ? ".slot" : ".hit") + "[data-start='" + startAt + "']"); }
 
   function closeSession() {
     const startAt = choice.start;
-    if (startAt === null || sending) return;
-    const hit = document.querySelector((wide.matches ? ".slot" : ".hit") + "[data-start='" + startAt + "']");
+    if (startAt === null || isBusy()) return;
+    const hit = hitOf(startAt);
     openSession(startAt, hit);
     if (hit) hit.focus({ preventScroll: true });
   }
@@ -695,15 +764,15 @@
   /* What was said about one session does not stay for the next. */
   function clearTalk() {
     justFilled = false;
-    done = null;
-    ["wrong", "name-wrong", "email-wrong", "wait-wrong", "wait-says"].forEach((id) => show(byId(id), ""));
+    offered = null;
+    ["wrong", "name-wrong", "email-wrong", "wait-wrong", "wait-says", "wait-mail"].forEach((id) => show(byId(id), ""));
     byId("wait").hidden = true;
     byId("wait-open").setAttribute("aria-expanded", "false");
-    byId("pay-step").replaceChildren();
   }
 
   function showDay(date) {
-    if (date === choice.day || sending) return;
+    if (date === choice.day || isBusy()) return;
+    if (step === "pay") leavePay();
     const wasOpen = choice.start !== null;
     const change = () => { clearTalk(); choice.day = date; choice.start = null; paint(); };
     if (wasOpen) moveBoard(change); else change();
@@ -715,18 +784,19 @@
   /* From a link or a message to a session on any day. */
   function goTo(startAt) {
     const date = core.time.parts(startAt).date;
+    if (step === "pay") leavePay();
     clearTalk();
     if (!wide.matches) choice.day = date;
     choice.start = startAt;
     focused = startAt;
     moveBoard(paint);
-    const hit = document.querySelector((wide.matches ? ".slot" : ".hit") + "[data-start='" + startAt + "']");
+    const hit = hitOf(startAt);
     if (hit) hit.focus({ preventScroll: true });
   }
 
   function addPeople(step) {
     const one = chosen();
-    if (!one || sending || done) return;
+    if (!one || one.mine || sending || step !== "choose") return;
     const next = partyFor(one) + step;
     if (next < 1 || next > session().qty.max || (one.left !== null && next > one.left)) return;
     choice.want = next;
@@ -734,6 +804,13 @@
   }
 
   /* ---------- the fields ---------- */
+
+  /* Somebody who asked to be remembered on this device does not type it again. */
+  function fillIn(person) {
+    if (!person) return;
+    ["who", "buy", "wait"].forEach((who) => { byId(who + "-name").value = person.name || ""; byId(who + "-email").value = person.email || ""; });
+    byId("keep").checked = true;
+  }
 
   function readPerson(nameId, emailId) {
     const name = byId(nameId).value.trim(), email = byId(emailId).value.trim();
@@ -754,96 +831,344 @@
   function pressBook(event) {
     event.preventDefault();
     const one = chosen();
-    if (!one || byId("book").getAttribute("aria-disabled") === "true") return;
-    let person = { name: wallet.name, email: wallet.email };
+    if (!one || step !== "choose" || byId("book").getAttribute("aria-disabled") === "true") return;
+    let person = null;                                                 // signed in, the core knows who it is
     if (!wallet.signedIn) {
       const read = readPerson("who-name", "who-email");
       sayWrong([["who-name", "name-wrong"], ["who-email", "email-wrong"]], read.wrong);
       if (read.wrong.length) return;
       person = read.person;
+      core.remember("me", byId("keep").checked ? person : null, { personal: true });
     }
     show(byId("wrong"), "");
-    startBooking({ request: requestFor(one), start: one.start, places: partyFor(one), cents: totalFor(one).cents, client: person, step: byId("pay-step"), button: byId("book") });
+    startBooking({ request: requestFor(one), start: one.start, places: partyFor(one), robes: choice.robe, client: person });
   }
 
-  /* ---------- where the booking begins ----------
+  /* ---------- booking ----------
+     order: { request, start, places, robes, client: { name, email } or null when signed in } */
 
-     order: { request, start, places, cents, client: { name, email }, step, button }
-       request   lines, slot, code and useCredit, ready for core.quote and core.book.start
-       step      the empty element under the button, for the payment step
-     Say what went wrong with refuse(error). When it is paid: booked({ places }) closes the doors. */
   async function startBooking(order) {
     if (look === "filled") return refuse({ code: "slot_taken" });
-    if (look === "declined") return refuse({ code: "payment_failed" });
+    const key = JSON.stringify([order.request, order.client]);
+    if (!attempt || attempt.key !== key) attempt = { key, idem: core.idem() };
+    const args = Object.assign({}, order.request, { client: order.client, agreed: true, idem: attempt.idem });
+    delete args.kind;
     setSending(true);
-    const answer = await core.quote(order.request);
+    const answer = await core.book.start(args);
     setSending(false);
-    if (!answer.ok) refuse(answer.error);
+    if (!answer.ok) return refuse(answer.error);
+    takePlaces(order.start, order.places);
+    if (!answer.payment) return booked(answer.booking, answer.token);
+    held = { start: order.start, places: order.places, robes: order.robes, token: answer.token, order, until: core.time.now() + core.shop.booking.holdMinutes * MINUTE };
+    keepHeld(answer.token);
+    step = "pay";
+    paint();
+    payFor(answer);
+  }
+
+  /* The count on the board follows at once. The next answer of the core says the same. */
+  function takePlaces(startAt, places) {
+    const known = board.get(core.time.parts(startAt).date);
+    turn += 1;
+    if (known && known.left.has(startAt)) known.left.set(startAt, Math.max(0, known.left.get(startAt) - places));
+  }
+
+  function payFor(answer) {
+    const now = held, at = core.time.parts(now.start).date;
+    const words = many(now.places) + ", " + (at === today ? "today" : DAYS[dowOf(at)]) + " " + clock(now.start) + ", " + money(answer.payment.amountCents);
+    showPay(byId("pay-step"), answer, "booking", {
+      title: words, onRestart: leavePay, kept: keptWords,
+      onNext: (slot) => goTo(slot.start)
+    }).then((result) => {
+      if (!result || held !== now) return;
+      now.isOver = true;                                               // paid, on its way or lost: there is nothing left to let go of
+      if (result.ok && result.status !== "processing") booked(result.booking || answer.booking, answer.token);
+    });
+    if (byId("panel").getBoundingClientRect().top < 0 || byId("panel").getBoundingClientRect().bottom > innerHeight) byId("panel").scrollIntoView({ block: "nearest" });
+  }
+
+  /* ----- the payment step, for a session, a pack and a plan ----- */
+
+  let payPart = null;
+  let keptLine = () => "";
+  const CARD_LOOK = {
+    theme: "flat",
+    variables: { colorPrimary: "#0F222D", colorBackground: "#F6FBFA", colorText: "#0F222D", colorDanger: "#0F222D", fontFamily: "Epilogue, sans-serif", fontSizeBase: "17px", borderRadius: "0px" },
+    rules: { ".Input": { border: "1.5px solid #0F222D" }, ".Input--invalid": { boxShadow: "none", backgroundColor: "#E65A34" }, ".Label": { fontWeight: "500" } }
+  };
+  const CARD_FONTS = [{ family: "Epilogue", src: "url(" + new URL("fonts/epilogue.woff2", document.baseURI).href + ")", weight: "100 900" }];
+
+  function showPay(place, answer, what, more) {
+    keptLine = more.kept;
+    payPart = core.parts.pay(place, answer.payment, {
+      what, token: answer.token, level: 3, appearance: CARD_LOOK, fonts: CARD_FONTS, onNext: more.onNext, onRestart: more.onRestart,
+      text: {
+        title: more.title, pay_booking: "Pay {amount}", pay_plan: "Pay {amount} a month", kept: more.kept(), restart: "Start again",
+        lost_next: "These still have room:", error_expired: "The time to pay ran out, so the places went back on the board. You haven't been charged."
+      },
+      on: (event) => { if (event === "declined") sayDeclined(); }
+    });
+    return payPart.promise;
+  }
+
+  function endPayPart() {
+    if (payPart) payPart.destroy();
+    payPart = null;
+  }
+
+  function keptMinutes() { return Math.max(0, Math.ceil((held.until - core.time.now()) / MINUTE)); }
+  function keptWords() {
+    if (!held) return "";
+    const left = keptMinutes(), are = held.places === 1 ? "Your place is" : "Your " + held.places + " places are";
+    return left ? are + " held for " + left + (left === 1 ? " more minute." : " more minutes.") : "The time to pay has run out. If there is still room when you pay, you're in.";
+  }
+  function sayKept() {
+    const line = document.querySelector(".c-pay__kept");
+    if (line && keptLine()) put(line, keptLine());
+  }
+  /* The bank's reason stays. What it means for the places is added to it. */
+  function sayDeclined() {
+    const line = document.querySelector(".c-pay__error");
+    if (line && held && keptMinutes()) line.append(" " + keptWords());
+  }
+
+  /* Back to the choice with everything as it was. The places go back on the board for others. */
+  function leavePay() {
+    if (step !== "pay") return;
+    const old = held;
+    step = "choose";
+    held = null;
+    attempt = null;
+    endPayPart();
+    keepHeld(null);
+    if (old && !old.isOver) {
+      takePlaces(old.start, -old.places);
+      core.manage.cancel(old.token);
+    }
+    paint();
+    if (old && choice.start === old.start) byId("book").focus({ preventScroll: true });
+  }
+
+  /* The link of what is being paid for, for this tab only: after a reload the places are let go and not blocked. */
+  function keepHeld(token) {
+    try { if (token) sessionStorage.setItem("rounds:held", token); else sessionStorage.removeItem("rounds:held"); } catch (err) { /* without storage they are let go when the time is up */ }
+  }
+  async function letGoOfOld() {
+    let token = null;
+    try { token = sessionStorage.getItem("rounds:held"); } catch (err) { return; }
+    const came = (performance.getEntriesByType("navigation")[0] || {}).type;
+    if (!token) return;
+    keepHeld(null);
+    if (came !== "reload" && came !== "back_forward") return;          // a copy of the tab: the first one is still paying
+    const old = await core.manage.get(token);
+    if (old.ok && old.booking.status === "pending") await core.manage.cancel(token);
+    else if (old.ok && old.booking.status === "confirmed") { keepMine(old.booking, token); paint(); }
+  }
+
+  /* The customer was on their bank's page. The payment is done, or can be tried again. */
+  async function afterBank(result) {
+    const kept = result.kept || {};
+    keepHeld(null);
+    if (result.ok && result.booking) { booked(result.booking, kept.token); goTo(result.booking.start); byId("booked-title").focus(); return; }
+    if (result.ok && result.purchase) { put(byId("say"), "Paid. Thank you."); return; }
+    const now = kept.what === "booking" && kept.token ? await core.manage.get(kept.token) : null;
+    if (!result.payment || !now || !now.ok || now.booking.status !== "pending") return sayAbove((result.error || {}).message);
+    const line = now.booking.lines[0];
+    choice.want = line.qty || 1;
+    choice.robe = (line.options || []).length > 0;
+    held = {
+      start: now.booking.start, places: choice.want, robes: choice.robe, token: kept.token, until: core.time.now() + 5 * MINUTE,
+      order: { client: { name: now.booking.contact.firstName, email: now.booking.contact.email } }
+    };
+    goTo(held.start);
+    step = "pay";
+    paint();
+    payFor({ payment: result.payment, token: kept.token, booking: now.booking });
+    sayAbove((result.error || {}).message);
   }
 
   function setSending(isSending) { sending = isSending; paint(); }
 
-  function booked(result) { done = { places: result.places }; paint(); }
+  function booked(booking, token) {
+    step = "choose";
+    held = null;
+    attempt = null;
+    offered = null;
+    keepHeld(null);
+    endPayPart();
+    choice.code = byId("code").value = "";
+    choice.codeError = null;
+    prices.clear();
+    keepMine(booking, token);
+    paint();
+    if (wallet.signedIn) readWallet();
+    byId("booked-title").focus({ preventScroll: true });
+    const panel = byId("panel"), over = panel.isConnected ? outOfView() : 0;
+    if (over > 4) window.scrollBy({ top: over, behavior: Kit.still() ? "instant" : "smooth" });
+  }
 
-  /* The core's reasons in this shop's words. */
-  function refuse(error) {
-    const one = chosen(), code = error && error.code;
-    if (one && ["slot_taken", "sold_out"].includes(code)) {
-      const known = board.get(one.date);
-      if (look === "filled") known.left.set(one.start, 0);
+  /* ---------- when it does not work ---------- */
+
+  const WORDS = {
+    offline: "You're offline. Booking needs a connection.",
+    expired: "The places weren't held any more, and nothing was charged. Press the button to try again."
+  };
+  function codeWords(error) {
+    const plain = "That code isn't one of ours.";
+    return !error || !error.message || error.message === "That code is not valid." ? plain : error.message;
+  }
+
+  /* A sentence over the board, for what is not about the open session. */
+  function sayAbove(words) { show(byId("above"), words); }
+
+  function askWhoAgain(place) {
+    Object.assign(wallet, { signedIn: false, credits: 0, plan: false });
+    choice.pay = "card";
+    paint();
+    show(byId(place), "You've been signed out. Sign in again to use your credits or plan, or pay by card here.");
+  }
+
+  /* Every refusal has a name. What was typed stays, and the next step is on the same screen. */
+  async function refuse(error) {
+    const code = (error && error.code) || "server", now = choice.start;
+    if (code !== "server" && code !== "offline") attempt = null;       // those two may have been booked after all
+    if (["slot_taken", "sold_out", "full"].includes(code)) {
+      if (look === "filled") board.get(chosen().date).left.set(now, 0); else await askAll();
+      if (choice.start !== now) return;
+      const one = chosen();
+      if (one && one.left > 0) return show(byId("wrong"), "Somebody was quicker. " + (one.left === 1 ? "There is 1 place" : "There are " + one.left + " places") + " left, and that is what's chosen now.");
+      const next = (error.next || []).find((slot) => slot.start !== now);
+      offered = next ? next.start : null;
       justFilled = true;
       paint();
-      if (look !== "filled") askAll();
       byId("full-next").focus({ preventScroll: true });
-      put(byId("say"), byId("full-says").textContent);
-      return;
+      return put(byId("say"), byId("full-says").textContent);
     }
-    const kept = one ? (partyFor(one) === 1 ? "your place is" : "your " + partyFor(one) + " places are") : "";
-    const words = {
-      payment_failed: "The card didn't go through. You haven't been charged, and " + kept + " held for a few more minutes.",
-      code_invalid: "That code isn't one of ours.",
-      offline: "You're offline. Booking needs a connection."
-    };
-    show(byId("wrong"), words[code] || (error && error.message) || "That didn't work. Try again in a moment.");
+    if (["closed", "too_soon", "too_far", "not_found"].includes(code)) {
+      const next = nextWithRoom(now, choice.want) || nextWithRoom(0, 1);
+      await askAll();
+      if (next) goTo(next.start);
+      return next ? show(byId("wrong"), "That session can't be booked any more. This is the next one with room.") : sayAbove(error.message);
+    }
+    if (code === "code_invalid") {
+      byId("code-row").hidden = false;
+      byId("code-open").setAttribute("aria-expanded", "true");
+      choice.codeError = error;
+      paint();
+      return byId("code").focus();
+    }
+    if (code === "sign_in") return askWhoAgain("wrong");
+    if (code === "bad_request" && /name|email/.test(error.field || "") && !wallet.signedIn) {
+      const isName = /name/.test(error.field);
+      return sayWrong([["who-name", "name-wrong"], ["who-email", "email-wrong"]], [[isName ? "who-name" : "who-email", error.message]]);
+    }
+    show(byId("wrong"), WORDS[code] || (error && error.message) || "That didn't work. Try again in a moment.");
   }
 
   /* ---------- a pack or a plan ---------- */
 
-  let buying = null;               // { button, kind, thing }
+  let buying = null;               // { button, kind, thing, step: "ask" | "pay" | "done", idem, key }
 
   function openBuy(button) {
-    const form = byId("buy"), isSame = buying && buying.button === button;
-    if (buying) buying.button.setAttribute("aria-expanded", "false");
-    ["buy-name-wrong", "buy-email-wrong", "buy-wrong"].forEach((id) => show(byId(id), ""));
-    byId("buy-step").replaceChildren();
-    if (isSame) { buying = null; form.hidden = true; return; }
+    const isSame = buying && buying.button === button;
+    if (isBusy()) return;
+    if (buying) closeBuy();
+    if (isSame) return;
     const five = core.shop.packs.find((one) => one.id === button.dataset.buy), plan = core.shop.plans.find((one) => one.id === button.dataset.buy);
-    const thing = five || plan;
-    buying = { button, thing, kind: five ? "pack" : "plan" };
+    const thing = five || plan, form = byId("buy");
+    buying = { button, thing, kind: five ? "pack" : "plan", step: "ask" };
+    ["buy-name-wrong", "buy-email-wrong", "buy-wrong"].forEach((id) => show(byId(id), ""));
     button.setAttribute("aria-expanded", "true");
     button.closest("li").append(form);
-    form.hidden = false;
     put(byId("buy-pay"), "Pay " + money(thing.priceCents));
-    const until = core.time.addDays(today, five ? five.expiresDays : 0);
-    put(byId("buy-terms"), five ? COUNT[thing.count] + " sessions to use until " + longDate(until) + ", " + until.slice(0, 4) + ". We email you a link that puts them on this phone."
+    put(byId("buy-terms"), five ? COUNT[thing.count] + " sessions to use until " + lastDay(thing) + ". " + (wallet.signedIn ? "They're yours to book with as soon as it's paid." : "We email you a link that puts them on this phone.")
       : money(thing.priceCents) + " today and on the same date each month. Stop whenever you like, and it runs to the end of the month you've paid for.");
     if (wallet.signedIn) { byId("buy-name").value = wallet.name; byId("buy-email").value = wallet.email; }
+    paint();
+    core.parts.load();
     byId("buy-name").focus({ preventScroll: true });
     form.scrollIntoView({ block: "nearest" });
   }
 
-  function pressBuy(event) {
-    event.preventDefault();
-    const read = readPerson("buy-name", "buy-email");
-    sayWrong([["buy-name", "buy-name-wrong"], ["buy-email", "buy-email-wrong"]], read.wrong);
-    if (read.wrong.length || !buying) return;
-    startPurchase({ kind: buying.kind, id: buying.thing.id, cents: buying.thing.priceCents, client: read.person, step: byId("buy-step"), button: byId("buy-pay") });
+  function lastDay(pack) { const date = core.time.addDays(today, pack.expiresDays); return longDate(date) + ", " + date.slice(0, 4); }
+
+  function paintBuy() {
+    const form = byId("buy");
+    form.hidden = !buying;
+    if (!buying) return;
+    form.classList.toggle("is-paying", buying.step === "pay");
+    form.classList.toggle("is-done", buying.step === "done");
+    byId("bought").hidden = buying.step !== "done";
+    const pay = byId("buy-pay");
+    pay.setAttribute("aria-disabled", !isOnline || sending);
+    put(pay, !isOnline ? "Offline." : sending ? "One moment" : "Pay " + money(buying.thing.priceCents));
   }
 
-  /* order: { kind: "pack" | "plan", id, cents, client, step, button }. For core.pack.start and core.plan.start. */
-  async function startPurchase(order) {
-    const answer = await core.quote({ kind: order.kind, lines: [{ id: order.id, qty: 1 }] });
-    if (!answer.ok) show(byId("buy-wrong"), answer.error.message);
+  function closeBuy() {
+    const button = buying.button;
+    if (buying.step === "pay") leaveBuyPay();
+    buying = null;
+    button.setAttribute("aria-expanded", "false");
+    paint();
+    button.focus({ preventScroll: true });
+  }
+
+  function leaveBuyPay() {
+    if (!buying || buying.step !== "pay") return;
+    buying.step = "ask";
+    endPayPart();
+    paint();
+    byId("buy-pay").focus({ preventScroll: true });
+  }
+
+  async function pressBuy(event) {
+    event.preventDefault();
+    if (!buying || buying.step !== "ask" || sending || !isOnline) return;
+    const read = readPerson("buy-name", "buy-email");
+    sayWrong([["buy-name", "buy-name-wrong"], ["buy-email", "buy-email-wrong"]], read.wrong);
+    if (read.wrong.length) return;
+    show(byId("buy-wrong"), "");
+    const now = buying, key = now.thing.id + JSON.stringify(read.person);
+    if (now.key !== key) Object.assign(now, { key, idem: core.idem() });
+    setSending(true);
+    const more = { client: wallet.signedIn ? null : read.person, idem: now.idem };
+    const answer = await (now.kind === "pack" ? core.pack.start(Object.assign({ packId: now.thing.id }, more)) : core.plan.start(Object.assign({ planId: now.thing.id }, more)));
+    setSending(false);
+    if (buying !== now) return;
+    if (!answer.ok) {
+      now.key = null;
+      if (answer.error.code === "sign_in") return askWhoAgain("buy-wrong");
+      return show(byId("buy-wrong"), WORDS[answer.error.code] || answer.error.message);
+    }
+    now.email = read.person.email;
+    if (!answer.payment) return bought(now);
+    now.step = "pay";
+    paint();
+    showPay(byId("buy-step"), answer, now.kind, {
+      title: now.thing.name + ", " + money(now.thing.priceCents) + (now.kind === "plan" ? " a month" : ""), onRestart: leaveBuyPay,
+      kept: () => ""
+    }).then((result) => { if (result && result.ok && result.status !== "processing" && buying === now) bought(now); });
+  }
+
+  /* Paid. The credits or the plan belong to an email, so a phone that is not signed in is told how to get them. */
+  async function bought(now) {
+    now.step = "done";
+    endPayPart();
+    const isPack = now.kind === "pack", box = byId("bought-mail");
+    put(byId("bought-title"), isPack ? COUNT[now.thing.count] + " sessions are yours." : "Monthly has started.");
+    put(byId("bought-says"), isPack ? "Good until " + lastDay(now.thing) + "." : "One session a day, any time. It renews on the same date each month.");
+    show(byId("bought-preview"), PREVIEW);
+    box.hidden = true;
+    paint();
+    byId("bought-title").focus({ preventScroll: true });
+    byId("buy").scrollIntoView({ block: "nearest" });
+    if (wallet.signedIn) { readWallet(); box.replaceChildren(link("Pick a session", "#sessions")); box.hidden = false; return; }
+    const sent = await core.account.link(now.email);
+    if (!sent.ok) { put(box, "To use " + (isPack ? "them" : "it") + ", sign in with your email."); box.hidden = false; return; }
+    const words = "We've emailed you a link. Open it once and this phone can use " + (isPack ? "them." : "your plan.");
+    if (core.mode === "demo" && sent.demoLink) box.replaceChildren("Your credits come with a sign-in link. In the real one it's in your email. ", link("Open it here", sent.demoLink), "."); else put(box, words);
+    if (!isPack && core.mode === "demo") box.firstChild.data = "Your plan comes with a sign-in link. In the real one it's in your email. ";
+    box.hidden = false;
   }
 
   /* ---------- the waiting list of a full day ---------- */
@@ -856,11 +1181,45 @@
     const button = byId("wait-send");
     if (button.getAttribute("aria-disabled") === "true") return;
     button.setAttribute("aria-disabled", "true");
+    core.remember("me", byId("keep").checked ? read.person : core.recall("me"), { personal: true });
     const answer = look === "full" ? { ok: true } : await core.wait.join({ lines: [{ id: "session", qty: Math.max(1, choice.want) }], date: one.date, client: read.person, idem: core.idem() });
     button.removeAttribute("aria-disabled");
     if (!answer.ok) return show(byId("wait-wrong"), answer.error.message);
     byId("wait").hidden = byId("wait-open").hidden = true;
     show(byId("wait-says"), "We'll email you if a place opens " + (one.date === today ? "today." : "on " + DAYS[dowOf(one.date)] + "."));
+    if (core.mode === "demo" && answer.token) fillMail(byId("wait-mail"), "", core.shop.links.manage + "#w=" + encodeURIComponent(answer.token));
+  }
+
+  /* ---------- the Back button ----------
+     Everything that is open is one step of the history, so Back closes it and does not leave the site. */
+
+  const layers = [];               // { name, close }
+  let goingBack = false;
+
+  function depth() { return (history.state && history.state.depth) || 0; }
+
+  function layer(name, close) {
+    const at = layers.findIndex((one) => one.name === name);
+    if (close && at < 0) layers.push({ name, close });
+    if (!close && at >= 0) layers.splice(at, 1);
+    followLayers();
+  }
+
+  function followLayers() {
+    if (goingBack) return;
+    const gap = layers.length - depth();
+    if (gap > 0) history.scrollRestoration = "manual";                 // closing something must not move the page
+    for (let i = 0; i < gap; i += 1) history.pushState({ depth: depth() + 1 }, "");
+    if (gap < 0) { goingBack = true; history.go(gap); }
+  }
+
+  function walkBack() {
+    if (goingBack) { goingBack = false; return followLayers(); }
+    // A link within the page made this step, and what is open stays open.
+    if (!history.state) return history.replaceState({ depth: layers.length }, "");
+    while (layers.length > depth() && !isBusy()) { const top = layers.pop(); top.close(); }
+    followLayers();
+    if (!layers.length) history.scrollRestoration = "auto";
   }
 
   /* ---------- fingers and keys ---------- */
@@ -882,19 +1241,23 @@
     // A free door is one more person, and your own last door is one fewer. The same job as the buttons.
     byId("wall").addEventListener("click", (event) => {
       const door = event.target.closest(".door");
-      if (!door || door.classList.contains("is-taken") || done) return;
+      if (!door || door.classList.contains("is-taken")) return;
       addPeople(door.classList.contains("is-mine") ? -1 : 1);
     });
     byId("robe").addEventListener("change", (event) => { choice.robe = event.target.checked; paint(); });
     byId("pay-ways").addEventListener("change", (event) => { choice.pay = event.target.value; paint(); });
     byId("choose").addEventListener("submit", pressBook);
+    // Through the history, so that the button on the page and the one on the phone do the same.
+    ["pay-back", "buy-back"].forEach((id) => byId(id).addEventListener("click", () => { if (!isBusy()) history.back(); }));
+    window.addEventListener("popstate", walkBack);
+    document.addEventListener("click", (event) => { if (event.target.closest("a[href^='#']")) history.scrollRestoration = "auto"; });
     byId("code-open").addEventListener("click", () => {
       const row = byId("code-row");
       row.hidden = !row.hidden;
       byId("code-open").setAttribute("aria-expanded", !row.hidden);
       if (!row.hidden) byId("code").focus();
     });
-    const takeCode = () => { choice.code = byId("code").value.trim().toUpperCase(); paint(); };
+    const takeCode = () => { const typed = byId("code").value.trim().toUpperCase(); if (typed !== choice.code) Object.assign(choice, { code: typed, codeError: null }); paint(); };
     byId("code").addEventListener("change", takeCode);
     byId("code").addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); takeCode(); } });
     byId("full-next").addEventListener("click", (event) => goTo(Number(event.currentTarget.dataset.start)));
@@ -909,6 +1272,7 @@
     byId("buy").addEventListener("submit", pressBuy);
     document.querySelectorAll(".to-board").forEach((link) => link.addEventListener("click", () => { if (choice.day !== today) showDay(today); }));
     byId("board").addEventListener("keydown", (event) => { if (event.key === "Escape") closeSession(); });
+    setInterval(sayKept, 5000);
     ["who-name", "who-email", "buy-name", "buy-email"].forEach((id) => byId(id).addEventListener("input", () => {
       const says = byId({ "who-name": "name-wrong", "who-email": "email-wrong" }[id] || id + "-wrong");
       if (!says.hidden) { show(says, ""); byId(id).removeAttribute("aria-invalid"); }

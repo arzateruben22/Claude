@@ -354,6 +354,8 @@ The three `policy.sentences` are plain and complete, with the numbers in them. A
 - Moving: before its `cancelBy`, a booking gets a new one worked out from the new time (the customer could have cancelled free and booked again, so this gives nothing away). Moved by the customer after its `cancelBy`, it keeps the old one, so it still owes the late fee if it is then cancelled. Moved by the shop, it always gets a new one. A hold or a balance that was due before the visit moves with it.
 - One fee per booking, ever. A fee the owner waived or refunded is not charged again.
 - When the shop cancels, everything goes back and there is no fee.
+- **Money given back after a visit is over is not owed again.** A refund on a booking or an order that is `done`, `picked_up`, `no_show` or `cancelled` goes into `payments.goodwill_cents` as well as `refunded_cents`, and `due` leaves that part out: no alert, no balance at the checkout, nothing that keeps a client from being erased or from removing a card. What is given back before the visit counts as not paid. `admin.refund { stillOwed: true }` says the opposite for the one case where it is true: they are going to pay another way.
+- A visit paid with a credit, at a shop whose `withCredit` has a fee, needs a card on file whatever the shop's usual policy is: `needsCard` is true and the payment step only saves the card (`setup`). No page and no message says that a fee is charged to a card when there is none.
 - No-show: only ever applied by a person pressing the button in the console, which shows the amount first.
 - Prepaid sessions and tickets: refunded in full before `cancelBy`, not after, unless the owner refunds in the console.
 
@@ -376,7 +378,7 @@ Rows made by `seed.js` carry `sample: true`. The console labels them, and nothin
 | `reservations` | `rs` | what is occupied: a resource, a stretch of time, `units` out of `capacity` |
 | `orders` | `od` | `number` and `day`, status, pickup time, lines, quote, `contact` |
 | `purchases` | `pu` | gift cards, packs, plans and prepaid codes being bought |
-| `payments` | `py` | one row per attempt to take, hold or save a card, and per cash payment |
+| `payments` | `py` | one row per attempt to take, hold or save a card, and per cash payment. `goodwill_cents`: the part of `refunded_cents` that is not owed again. `settled_at`: when the money moved, so for a hold the moment it was taken, not the moment it was placed |
 | `refunds` | `rf` | |
 | `stock` | | `id` = the item or pool id, or `option:<option id>` for a choice that has run out: `left` (null = not counted), `sold_out`, `next_at` |
 | `vouchers` | `vc` | gift cards, service vouchers, prepaid codes and member passes. Only a hash of the code |
@@ -776,7 +778,7 @@ A hook that needs to undo money (the slot was lost while the customer paid) retu
 | `admin.order.number { }` | the next number for someone at the counter who has not ordered online, so that both stand in one line |
 | `admin.stock` `admin.stock.set { id, left, soldOut, nextAt }` | |
 | `admin.queue` `admin.queue.add { lane, itemId, label }` `admin.queue.step { id, status }` `admin.queue.remove { id }` `admin.queue.pause { on, reason, minutes, addMinutes }` | the live line; `pause` also stops online orders. Gift cards, packs and prepaid codes can still be bought. `addMinutes` with `on: false`: open, but every new order takes this much longer (a busy hour) |
-| `admin.waits { date }` `admin.wait.remove { id }` | who is waiting for an opening |
+| `admin.waits { date }` `admin.wait.remove { id }` | who is waiting for an opening on that day, those who wait over several days included |
 | `admin.voucher.look { code }` `admin.voucher.redeem { code or voucherId, uses, amountCents, bookingId, orderId, lane, idem }` | gift cards, passes and prepaid codes at the counter. `voucherId` from the client's page, for someone whose phone is dead |
 | `admin.purchase.new { packId or planId or lines, clientId or client, pay, idem }` | a pack or prepaid codes sold at the counter (`cash`, `reader`), or a link to pay for them. A plan needs a card, so only `link` |
 | `admin.plans { status }` | who has a plan: name, plan, status, next bill, uses left |
@@ -786,7 +788,7 @@ A hook that needs to undo money (the slot was lost while the customer paid) retu
 
 | op | what it does |
 |---|---|
-| `admin.refund { paymentId, amountCents, reason }` | a refund of a gift card, pack or prepaid code first takes the same value off the voucher or the credits; if less is left, less is refunded |
+| `admin.refund { paymentId, amountCents, reason, stillOwed, expectCents, idem }` | without an amount, all that is left. `stillOwed`: section 5. `expectCents`: what the owner was shown as still refundable. A refund of a gift card, pack or prepaid code first takes the same value off the voucher or the credits; if less is left, less is refunded |
 | `admin.fee.waive { paymentId }` | refunds a fee, or marks it so it is never charged |
 | `admin.order.cancel { id, refund }` | |
 | `admin.client.photo.share { id, on, how, caption }` | `how` the client agreed: form, message or spoken. Off removes the public copy at once |
