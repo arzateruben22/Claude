@@ -92,6 +92,13 @@
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-stats b { line-height: 0; }   /* (their words are the pseudo-elements'; an empty 18 px line of their own pushed them 2 px off the first number) */
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-stats b::before { font-weight: 500; }
 
+/* upright with a route: its lines take their room from the number, so the plate still ends above the open view (22 %) */
+.app[data-skin][data-hud="pp"] .hud-plate:has(.hud-nav:not([hidden])) { gap: 2px; }
+.app[data-skin][data-hud="pp"] .hud-plate:has(.hud-nav:not([hidden])) .hud-row { height: 34px; }
+.app[data-skin][data-hud="pp"] .hud-plate:has(.hud-nav:not([hidden])) > .hud-speed { height: 52px; }
+.app[data-skin][data-hud="pp"] .hud-plate:has(.hud-nav:not([hidden])) .hud-mph { font-size: 43px; line-height: 34px; }
+.app[data-skin][data-hud="pp"] .hud-nav { row-gap: 1px; }
+
 /* on its side the top row must end within 26 % of the height: the number a step smaller */
 .app[data-skin][data-hud="pl"] .hud-plate > .hud-speed { height: 55px; }
 .app[data-skin][data-hud="pl"] .hud-row { height: 35px; }
@@ -291,7 +298,7 @@
 .app[data-skin] .hud-nav-dist span, .app[data-skin] .hud-nav-exit i, .app[data-skin] .hud-dest small { font: 500 12px/1.35 var(--hud-sans); letter-spacing: 0; text-transform: none; color: var(--nx-dim); }
 .app[data-skin] .hud-nav-lanes i.on { background: var(--nx-c); box-shadow: none; }
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-nav-sign { font-size: 12px; border-width: 1px; border-radius: 6px; letter-spacing: 0.02em; }
-.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-dest, .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-dest :is(b, em) { font-size: 12px; line-height: 15px; }
+.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-dest, .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-dest :is(b, em) { font-size: 12px; line-height: 14px; }
 .app[data-skin] .hud-dest em { font-family: var(--hud-sans); color: var(--nx-dim); }
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-next { font-size: 12px; border-width: 1px; border-radius: 6px; }
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-fps { font: 500 12px/1.2 var(--f-ui); }
