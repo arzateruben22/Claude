@@ -47,8 +47,8 @@ export function regularCard(has: Has, v: Visit, sku: string): RegularCard {
 }
 
 // ------------------------------------------------------------------------------------------- the cards' words
-/** the line over the Founder Edition's name */
-export const runLine = (c: FounderCard) => (c.state === 'gone' ? `All ${FOUNDER_LIMIT} are taken` : c.state === 'buy' && c.left !== null ? `${c.left} of ${FOUNDER_LIMIT} left` : `${FOUNDER_LIMIT} made, ever`);
+/** the line over the Founder Edition's name: how many were made, or how many are left when a live store has said so */
+export const runLine = (c: FounderCard) => (c.state === 'buy' && c.left !== null ? `${c.left} of ${FOUNDER_LIMIT} left` : `${FOUNDER_LIMIT} made, ever`);
 /** the free way, said on both cards */
 export const FREE_ROUTE = '400 active miles and a 4:00 Heat 5 chase, with no deadline';
 export const founderFree = (has: Has) => (has.earned ? 'You earned the OC Hypercar free by driving. This one drives the same: it adds the number and the look.'

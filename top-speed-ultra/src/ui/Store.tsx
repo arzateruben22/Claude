@@ -179,8 +179,8 @@ function swatchOf(e: Entitlement) {
 }
 // `looks`: what an edition has in the game beyond its grants (catalog.json), a line each, once it is there
 const looksOf = (item: Sku) => (item.looks ?? []).filter((l) => l.in_game).map((l) => l.text);
-function Grants({ item, shows = true }: { item: Sku; shows?: boolean }) {
-  const ents = item.grants.map(entById).filter((e): e is Entitlement => !!e);
+function Grants({ item, shows = true, but }: { item: Sku; shows?: boolean; but?: string }) {
+  const ents = item.grants.filter((g) => g !== but).map(entById).filter((e): e is Entitlement => !!e);
   const shown = ents.filter((e) => inGame(e.id)).length;
   return (
     <>
@@ -228,7 +228,7 @@ function Hypercars({ visit, has: mine, minor, onBuy, onAsk }: { visit: Visit; ha
           <h4 id="store-founder-h">{f.name}</h4>
           <Price item={f} soon={fc.state === 'soon'} />
           <p className="store-car-line">{f.line}</p>
-          <Grants item={f} shows={false} />
+          <Grants item={f} shows={false} but="car-oc-hyper" />
           {fc.state === 'silent'
             ? <div className="store-act store-silent"><p role="status">{founderStop.silent}</p><button className="btn" onClick={onAsk}>Try again</button></div>
             : <p className="store-act">{fc.state === 'yours' ? <em className="store-owned">Owned · {plaqueNumber(serialOf('plaque-founder-edition'))}</em>
@@ -242,7 +242,6 @@ function Hypercars({ visit, has: mine, minor, onBuy, onAsk }: { visit: Visit; ha
             <h4 id="store-regular-h">{r.name}</h4>
             <Price item={r} soon={rc.state === 'soon'} />
             <p className="store-car-line">{r.line}</p>
-            <Grants item={r} shows={false} />
             <p className="store-act">{rc.state === 'bought' ? <em className="store-owned">Owned</em> : rc.state === 'earned' ? <em className="store-owned">Yours, earned</em> : rc.state === 'soon' ? soon : buy(r)}</p>
             <p className="store-car-free">{regularFree(rc)}</p>
           </article>
@@ -616,7 +615,7 @@ function AppBuy({ it, sale, adult, setAdult, err, paying, onPay, onClose }: { it
   return <>
     <label className="store-check"><input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} /><span>{it.min_age === 18 ? 'I\'m 18 or over.' : 'I\'m 18 or over, or a parent or guardian has said yes.'}</span></label>
     <p className="store-licence">You're getting a licence to use these items in OC Ultra, not ownership of them. Apple takes the payment with your Apple ID; we never see your card.</p>
-    <p className="fine">Test mode: In-App Purchase is not connected in this build yet, so nothing can be bought and nothing is charged.</p>
+    <p className="fine">{it.limit && carAccount() !== null ? 'Apple\'s test sandbox: nothing is charged, and a test purchase gets no number. The plaque reads TEST.' : 'Test mode: In-App Purchase is not connected in this build yet, so nothing can be bought and nothing is charged.'}</p>
     {err && <p className="store-err" role="alert">{err}</p>}
     <div className="row">
       <button className="btn primary" id="store-iap-buy" disabled={paying || !sale} onClick={onPay}>{paying ? 'Opening the App Store…' : `Buy · ${iapPrice(it.sku) ?? money(it.price_cents, true)}`}</button>

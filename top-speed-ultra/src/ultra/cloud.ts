@@ -148,7 +148,7 @@ export function selectCloudWallet(active:boolean){
 }
 export async function removeAccount(){
   const deleted=await requestDeletion();
-  if(deleted)activate();
+  if(deleted)leave();
   return deleted;
 }
 function activate(){
@@ -162,7 +162,9 @@ export async function signIn(provider:'apple'|'email',email=''){
   if(done)activate();
   return done;
 }
-export function signOut(){disconnect();activate();}
+// Signed out (or deleted): the account's Founder Edition and its number leave this phone with it.
+function leave(){activate();if(IOS_APP)void syncCars().catch(()=>{ /* read again at the next sign-in */ });}
+export function signOut(){disconnect();leave();}
 export function startCloud(){
   try{restoreOnBoot(localStorage,sessionStorage);}
   catch{cloudProblem='Save restore paused. Check available storage and retry.';}
@@ -180,7 +182,7 @@ export function startCloud(){
     if(!document.hidden){drain();metric('active');}
   });
   void resumeAccount().then(deleted=>{
-    activate();
+    if(deleted)leave();else activate();
     if(deleted){cloudProblem='Account deleted. Your offline progress stays on this device.';notify();}
   }).catch(e=>{activate();cloudProblem=String(e);notify();});
 }

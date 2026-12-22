@@ -103,7 +103,7 @@ export const toldUnnumbered = (id: string) => save(TOLD, [...load<string[]>(TOLD
 /** the ledger: what Apple says this Apple ID owns, with the account's own items over it (they carry the number). With no
  *  answer from our server, the Founder Edition this phone already knew stays as it was */
 async function withAccount(apple: Owned[]): Promise<Owned[]> {
-  if (!cars?.account()) return apple;
+  if (!cars?.account()) { save(UNNUMBERED, []); return apple; }       // (the notes are the account's: read again when it signs in)
   const mine = await cars.items().catch(() => null);
   if (mine) save(UNNUMBERED, mine.unnumbered);
   const account = mine ? mine.owned : list().filter((o) => o.sku === HYPERCAR_SKU);

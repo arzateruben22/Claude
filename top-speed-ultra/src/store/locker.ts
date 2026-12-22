@@ -2,7 +2,8 @@
 // time it is read, so a refund or a sign-out puts the factory paint back. Kept on this device.
 //
 // What the game can show today (inGame): paints, through PlayerCar.setPaint(hex, finish) with the finish numbers
-// from cosmetics.json, and the Founder '26 badge and the Founders frame on the run card (src/ui/runCard.ts). Wheels,
+// from cosmetics.json, the OC Hypercar and its Founder Edition's plaques (src/game/founder.ts), and the Founder '26 badge
+// and the Founders frame on the run card (src/ui/runCard.ts). Wheels,
 // driver styles, liveries, kits, outfits and the club items are data only until their hooks exist in the car and
 // cockpit code; buying them in test mode records them on the account and nothing more.
 import { load, save, emit } from './bus';
@@ -54,5 +55,5 @@ export function equipPaint(car: string, id: string | null): boolean {
 export const ownedPaints = (car: string) => COSMETICS.entitlements.filter((e) => fits(e, car) && has(e.id));
 
 // does this grant show up in the game yet? (a paint whose status is still build does not)
-const SHOWN = new Set(['badge-founder-26', 'frame-founder-runcard']);
+const SHOWN = new Set(['badge-founder-26', 'frame-founder-runcard', 'car-oc-hyper', 'plaque-founder-edition']);
 export const inGame = (id: string) => { const e = entById(id); return (e?.type === 'paint' && e.status !== 'build') || SHOWN.has(id); };

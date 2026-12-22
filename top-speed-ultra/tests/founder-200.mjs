@@ -76,8 +76,8 @@ await check('the cards, for every player and every answer: who may buy which, wh
 });
 await check('"how many are left" shows only from a live store that answered; everywhere else it is "200 made, ever"', () => {
   const line = (w) => H.runLine(H.founderCard(PLAYERS.nothing, VISITS[w], f.sku));
-  assert.equal(line('live, 37 left'), '37 of 200 left'); assert.equal(line('live, 0 left'), 'All 200 are taken'); assert.equal(line('live, told just now'), 'All 200 are taken');
-  for (const w of Object.keys(VISITS)) if (!['live, 37 left', 'live, 0 left', 'live, told just now', 'app, told just now'].includes(w)) assert.equal(line(w), '200 made, ever', w);
+  assert.equal(line('live, 37 left'), '37 of 200 left'); assert.equal(H.founderStop.gone, 'All 200 are taken');
+  for (const w of Object.keys(VISITS)) if (w !== 'live, 37 left') assert.equal(line(w), '200 made, ever', w);
 });
 await check('the free route is on both cards for whoever hasn\'t the car, and what they have is said to whoever has; no hurry in any of it', () => {
   for (const t of [H.founderFree(PLAYERS.nothing), H.regularFree({ state: 'buy' })]) { assert.match(t, /^Free instead: /); assert.match(t, /by driving\. 400 active miles and a 4:00 Heat 5 chase, with no deadline\.$/); }

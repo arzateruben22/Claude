@@ -1673,7 +1673,8 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .store .store-sw.silver { background: var(--st-silver); }
 /* the OC Hypercar, two ways side by side (owner, 2026-12-21), one under the other on a phone. The Founder Edition has its own
    frame in silver and Founder Ice, never the Founder Pack's sunset, so the two founder offers can't be mistaken for each
-   other; the regular car is plain. Each row of one card lines up with the other's (subgrid; without it they just stack) */
+   other; the regular car is plain. Each row of one card lines up with the other's (subgrid; without it they just stack): the
+   founder look has a row of its own that the regular card leaves empty */
 .store { --st-silver: linear-gradient(110deg, #f4f7fa 0%, #bfc4cc 45%, #7d848e 100%); --st-ice: #dff4ff; --st-ice-deep: #3999e2; }
 .store .store-cars { display: grid; gap: 12px; min-width: 0; }
 .store .store-cars h3 { margin: 0; font: 800 34px/0.95 var(--f-display); letter-spacing: 0.03em; text-transform: uppercase; }
@@ -1690,15 +1691,17 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .store .store-car .store-pricebox { justify-items: start; margin: 0; text-align: left; }
 .store .store-car .store-price { font-size: 28px; }
 .store .store-car.founder .store-price { color: var(--st-ice); }
-.store .store-car-line { margin: 0; font-size: 15px; line-height: 1.4; color: var(--ink); }
+.store .store-car-line { margin: 0; font-size: 15px; line-height: 1.4; color: var(--ink); text-wrap: balance; }
 .store .store-car .store-grants { grid-template-columns: minmax(0, 1fr); align-content: start; font-size: 14px; color: var(--dim); }
-.store .store-car .store-act { padding: 0; }
+.store .store-car .store-grants li.got::after { content: none; }
+.store .store-car .store-act { grid-row: 6; padding: 0; }
 .store .store-car .store-act .btn { width: 100%; min-height: 48px; }
-.store .store-car-free { margin: 0; padding-top: 9px; border-top: 1px solid var(--line); font-size: 13.5px; line-height: 1.45; color: var(--dim); }
-.store .store-gone { font: 700 14px/1.3 var(--f-mono); font-style: normal; letter-spacing: 0.04em; color: var(--st-ice); }
+.store .store-car-free { grid-row: 7; margin: 0; padding-top: 9px; border-top: 1px solid var(--line); font-size: 13.5px; line-height: 1.45; color: var(--dim); }
+/* all of the 200 taken: a plate where the Buy button was, words and not a dimmed button */
+.store .store-gone { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 12px; text-align: center; font: 700 15px/1.2 var(--f-ui); font-style: normal; letter-spacing: 0.04em; color: var(--st-ice); background: var(--night); box-shadow: inset 0 0 0 1px var(--st-ice-deep); }
 .store .store-silent { display: grid; gap: 8px; }
 .store .store-silent p { margin: 0; font-size: 14px; line-height: 1.4; color: var(--ink); }
-.store .store-car-more summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--dim); font: 600 13px/1.4 var(--f-ui); }
+.store .store-car-more summary { min-height: 44px; padding: 13px 0; cursor: pointer; color: var(--dim); font: 600 13px/18px var(--f-ui); }
 .store .store-car-more p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.5; color: var(--dim); }
 .store .store-nonumber { display: grid; gap: 10px; }
 .store .store-panel .store-nonumber { padding: 14px 16px; background: var(--cell); box-shadow: inset 0 0 0 1px var(--line-2), inset 3px 0 0 var(--st-ice-deep); }
