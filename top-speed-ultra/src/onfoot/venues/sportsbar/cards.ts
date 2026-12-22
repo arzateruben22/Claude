@@ -71,8 +71,8 @@ function blobTexture() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
-/** one painted unit: whose, in which pose, and the last frame it was drawn */
-interface Unit { who: string; pose: CardPose; used: number }
+/** one painted unit: whose, in which pose, the last frame it was painted or drawn (`used`), drawn and painted, and whether the mipmaps are still without it */
+interface Unit { who: string; pose: CardPose; used: number; drawn: number; born: number; fresh: boolean }
 
 export class Cards {
   readonly group = new THREE.Group();
@@ -155,19 +155,19 @@ export class Cards {
   unitOf(who: string, pose: CardPose) { const u = this.byWho.get(who); return u ? u[pose] : -1; }
   /** everyone in the room now (the crowd keeps it): the units of whoever has gone home are the first to be painted over */
   readonly here = new Set<string>();
-  /** the unit to paint over: someone's who has gone, else a cheer nobody's drawn from now, else the one not drawn for
+  /** the unit to paint over (never one painted this frame): someone's who has gone, else a cheer nobody's drawn from now, else the one not drawn for
    *  longest; never one of somebody here drawn this frame or the last (-1) */
   private stale() {
     let i = -1, best = 3, old = Infinity;
     for (let k = 0; k < this.units.length; k++) {
-      const u = this.units[k], gone = !this.here.has(u.who); if (!gone && u.used >= this.frameN - 1) continue;
+      const u = this.units[k], gone = !this.here.has(u.who); if (u.born === this.frameN || (!gone && u.drawn >= this.frameN - 1)) continue;
       const rank = gone ? 0 : u.pose === CHEERING ? 1 : 2;
       if (rank < best || (rank === best && u.used < old)) { best = rank; old = u.used; i = k; }
     }
     return i;
   }
   /** a place nobody here needs: a free one, or the unit of someone who has gone */
-  get open() { if (this.units.length < this.maxUnits) return true; for (const u of this.units) if (!this.here.has(u.who)) return true; return false; }
+  get open() { if (this.units.length < this.maxUnits) return true; for (const u of this.units) if (u.born !== this.frameN && !this.here.has(u.who)) return true; return false; }
   /** whether a unit could be painted ahead of its need: an open place, a cheer not in use, or one nobody's been drawn from
    *  for a while */
   get room() { if (this.open) return true; for (const u of this.units) if (u.used < this.frameN - (u.pose === CHEERING ? 1 : 900)) return true; return false; }
@@ -181,7 +181,7 @@ export class Cards {
       if (w) { w[u.pose] = -1; if (w[0] < 0 && w[1] < 0 && w[2] < 0) this.byWho.delete(u.who); }
       this.work.evicted++;
     }
-    this.units[i] = { who, pose, used: this.frameN };
+    this.units[i] = { who, pose, used: this.frameN, drawn: -9, born: this.frameN, fresh: true };
     let w = this.byWho.get(who); if (!w) { w = [-1, -1, -1]; this.byWho.set(who, w); }
     this.here.add(who); w[pose] = i; this.work.units = this.units.length;
     return i;
@@ -229,9 +229,12 @@ export class Cards {
     this.work.painted++; this.work.ms += performance.now() - t0;
     return i;
   }
-  /** the mipmaps, once after a frame's painting */
+  private mipsNow = false; private mipsAt = 0;
+  /** the mipmaps: in the frame someone is first drawn from a new painting, else (painted ahead) once for a dozen frames'
+   *  paintings together, so the background work doesn't do the whole atlas again for each */
   private mips() {
-    if (!this.mipsDue || !this.rt) return; this.mipsDue = false;
+    if (!this.mipsDue || !this.rt || (!this.mipsNow && this.frameN < this.mipsAt + 12)) return;
+    this.mipsDue = false; this.mipsNow = false; this.mipsAt = this.frameN; for (const u of this.units) u.fresh = false;
     const r = this.renderer, oldRT = r.getRenderTarget(), oldAuto = r.autoClear; r.autoClear = false;
     this.rt.texture.generateMipmaps = true;
     this.rt.viewport.set(0, 0, 1, 1); this.rt.scissor.set(0, 0, 1, 1); this.rt.scissorTest = true;
@@ -244,7 +247,7 @@ export class Cards {
   /** one card: at (x, y, z) facing yaw, the painted unit, tint (the light on it) */
   put(x: number, y: number, z: number, yaw: number, unit: number, tint: number) {
     if (this.n >= this.max || unit < 0) return false;
-    const o = this.units[unit]; o.used = this.frameN; this.here.add(o.who);
+    const o = this.units[unit]; o.used = o.drawn = this.frameN; this.here.add(o.who); if (o.fresh) this.mipsNow = true;
     const i = this.n++;
     this._m.makeTranslation(x, y, z); this.mesh.setMatrixAt(i, this._m);
     this.iHead.setX(i, yaw); this.iCell.setX(i, unit * DIRS); this.iTint.setXYZ(i, tint, tint * 0.97, tint * 0.92);
