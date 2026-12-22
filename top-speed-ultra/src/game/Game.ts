@@ -4286,8 +4286,10 @@ export class Game {
       const city = local * (1 - smoothstep(0.87, 1, this.env.daylight)) * (streets ? 1 : 0);
       this.env.cityGlow(CITY_HAZE, 0.9 * city);
       // (after those two: either may set the sky's light again, and with it the fog's own distances)
-      fog.near=lerp(fog.near,Math.min(fog.near,115),local);
-      fog.far=lerp(fog.far,Math.min(fog.far,320),local);
+      // (from the weather's own distances, not last frame's: those are only set again when the sky is, so the haze crept
+      // in frame by frame and sprang back at each sky change)
+      fog.near=lerp(this.env.openNear,Math.min(this.env.openNear,115),local);
+      fog.far=lerp(this.env.openFar,Math.min(this.env.openFar,320),local);
       // (repair: + 0.12 was barely visible; the signs and tubes take a real halo in the district's wet air)
       if (this.bloom) { this.bloom.strength = this.bloomBase + 0.17 * city; this.bloom.threshold = lerp(this.preset().grade ? 0.85 : 0.92, 1.35, this.env.film?.k ?? 0); this.bloom.radius = 0.45 + 0.20 * city; }
       if (this.grade) this.grade.cityGrade.value = city;
