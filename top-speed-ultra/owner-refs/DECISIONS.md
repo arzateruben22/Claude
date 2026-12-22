@@ -2046,6 +2046,13 @@ Brief: `briefs/ultra-graphics-addon-2026-12-21.md`. One purchase, only the Ultra
 free. This is the owner's exception to "Everything the game has today stays free". Decided by the session, open to change: $4.99 once
 (a working figure in test mode), a free 3-minute try, not bundled with any car or pack.
 
+## 2026-12-21 ~8:37 PM PT: the Ultra graphics add-on costs $9.99
+
+> 9.99 for the price
+
+Replaces the $4.99 working figure. Still open: whether the $24.99 Founder Edition includes Ultra (asked, not answered; for now it
+does not).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
