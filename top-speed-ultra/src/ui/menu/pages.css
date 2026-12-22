@@ -40,11 +40,8 @@ html .overlay .paint-chip small.pg-lock:not(#_) { color: #b3b6c4; letter-spacing
 html .overlay :is(.fc, .store-fpack):not(#_) { --fc-copper: #8a63ff; }
 html .overlay .fc-card .fc-name:not(#_) { font-style: normal; font-weight: 700; letter-spacing: -0.01em; }
 @media (max-width: 640px) {
-  html .overlay .fc-row:not(#_) { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
-  html .overlay .fc-row > .fc-card:not(#_) { grid-column: span 2; border-radius: 12px; }
-  html .overlay .fc-row > .fc-card:nth-child(n + 4):not(#_) { grid-column: span 3; }
-  html .overlay .fc-row > .fc-card:nth-child(n + 4) .fc-art:not(#_) { aspect-ratio: 120 / 84; object-fit: cover; }
-  html .overlay .fc-card .fc-name:not(#_) { min-height: 32px; padding: 6px 4px; font-size: 13px; line-height: 1.15; overflow-wrap: normal; }
+  html .overlay .fc-row:not(#_) { gap: 5px; }
+  html .overlay .fc-card .fc-name:not(#_) { min-height: 34px; padding: 4px 1px; font-size: 12px; line-height: 1.15; letter-spacing: -0.02em; }
   html .overlay .fc-card .fc-cal:not(#_) { height: 4px; font-size: 0; line-height: 0; overflow: hidden; }
 }
 

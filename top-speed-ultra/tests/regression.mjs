@@ -1395,7 +1395,7 @@ await group('boot', async (use) => {
       Promise.all(el.getAnimations().filter(a => a.animationName === 'mp-who-pop').map(a => a.finished.then(() => true))));
     const r = await game(page, () => { const b = (s) => document.querySelector(s).getBoundingClientRect(), w = b('.mp-who'), c = b('.mp-carline'), f = b('.mp-who-face');
       return { label: document.querySelector('.mp-who').getAttribute('aria-label'), face: [f.width, f.height], apart: w.left >= c.right - 0.5 || w.right <= c.left + 0.5 || w.top >= c.bottom - 0.5 || w.bottom <= c.top + 0.5, inside: w.left >= 0 && w.right <= innerWidth,
-        inBar: !!document.querySelector('.mp-bar .mp-who'), topRight: w.left > innerWidth * 0.6 && w.bottom <= document.querySelector('.mp-bar').getBoundingClientRect().bottom + 0.5,
+        inBar: !!document.querySelector('.mp-bar .mp-who'), topRight: w.right >= b('.mp-bar').right - 40 && w.left > b('.mp-bar').left + b('.mp-bar').width * 0.6 && w.bottom <= document.querySelector('.mp-bar').getBoundingClientRect().bottom + 0.5,
         pop: getComputedStyle(document.querySelector('.mp-who-face')).animationName }; });
     expect(/^Character: .+\. Choose a character$/.test(r.label) && r.face[0] >= 44 && r.face[1] >= 44 && r.apart && r.inside && r.inBar && r.topRight && r.pop === 'mp-who-pop', `the character icon: ${JSON.stringify(r)}`);
     await page.locator('.mp-who').click();
@@ -2829,7 +2829,7 @@ await group('modes', async (use) => {
     expect(back.auto === true, `automatic takes back over after the hold: ${JSON.stringify(back)}`);
     return `automatic at the start; Q/E → manual (gear ${held.gear}); 5 s later automatic again`;
   });
-  await check('Best drift in Free Drive: a drift chain is banked as a personal best when the drive ends (and on Restart), shown on the Free Drive tile and the end card', async () => {
+  await check('Best drift in Free Drive: a drift chain is banked as a personal best when the drive ends (and on Restart), shown on the Best drift card of the Race page and the end card', async () => {
     await page.evaluate(() => localStorage.removeItem('tsu.bests.v2'));
     await drive(page, 'Free Drive');
     await game(page, () => { const g = window.__game; g.setPaused(true); const d = g.bests.drift; d.reset(); for (let t = 0; t < 3; t += 1 / 60) d.step(1 / 60, 20, 60); });   // 20 deg x 60 mph x 3 s = 3600
@@ -2844,7 +2844,7 @@ await group('modes', async (use) => {
     const copied = await game(page, () => window.__copied);
     await page.locator('.result').getByRole('button', { name: 'Main menu', exact: true }).click();
     await page.waitForSelector('.overlay.menu', { timeout: 120000 });
-    const tile = await page.locator('.mode-cell.free .mode-text > span').innerText();
+    const tile = await page.locator('.mp-pb').innerText();   // (2026-12-22: the best is its own card on the Race page; the tile says what the mode is)
     // Restart or leaving also keeps it: a second drive with a bigger chain, left by quitToMenu
     await drive(page, 'Free Drive');
     await game(page, () => { const g = window.__game; g.setPaused(true); const d = g.bests.drift; d.reset(); for (let t = 0; t < 4; t += 1 / 60) d.step(1 / 60, 30, 100); });   // 12000
@@ -2856,7 +2856,7 @@ await group('modes', async (use) => {
     await pauseToMenu(page);
     expect(live.live >= 3590 && live.live <= 3650 && live.kind === 'drift', `live readout: ${JSON.stringify(live)}`);
     expect(card.kind === 'drift' && /Best drift/i.test(card.text) && /3,[67]\d\d/.test(card.text) && /New best/i.test(card.text), `card: ${JSON.stringify(card)}`);
-    expect(kept.best >= 3590 && kept.best <= 3650 && kept.list === 1 && /Best drift 3,[67]\d\d/i.test(tile) && /^OC Ultra: Best drift 3,[67]\d\d · Free Drive/.test(copied), `kept ${JSON.stringify(kept)}, tile "${tile}", copied "${copied}"`);
+    expect(kept.best >= 3590 && kept.best <= 3650 && kept.list === 1 && /Best drift\s+3,[67]\d\d/i.test(tile) && /^OC Ultra: Best drift 3,[67]\d\d · Free Drive/.test(copied), `kept ${JSON.stringify(kept)}, tile "${tile}", copied "${copied}"`);
     expect(second >= 11990 && second <= 12100, `a chain banked by Restart: ${second}`);
     return `a 3 s slide read ${live.live} live, ${kept.best} kept after End drive ("${tile}" on the tile); Restart with a 12,000 chain kept ${second}; Share copied "${copied}"`;
   });
@@ -8065,15 +8065,22 @@ await group('phone', async (use) => {
         let hero = 0;
         const gl = g.renderer.getContext();
         if (!gl.isContextLost()) {
-          g.draw(performance.now(), 0);
+          // (2026-12-22, the neon menu: the live scene stays built but is covered by the page's own picture, so it is uncovered
+          // for this one frame; the picture itself is read just below)
+          const cov = g.isCovered; g.setCovered(false); g.draw(performance.now(), 0); g.setCovered(cov);
           const src = g.renderer.domElement, p = document.createElement('canvas'); p.width = 64; p.height = 64;
           const x = p.getContext('2d'); x.drawImage(src, 0, 0, src.width, src.height * 0.45, 0, 0, 64, 64);
           const d = x.getImageData(0, 0, 64, 64).data; let lit = 0; for (let i = 0; i < d.length; i += 4) if ((d[i] + d[i + 1] + d[i + 2]) / 3 > 30) lit++;
           hero = Math.round((lit / 4096) * 1000) / 1000;
         }
+        // the page's own picture: the street, and the car on it (each an image with something in it)
+        const pic = ['.nx-street .nx-plate', '.nx-street .nx-body img'].map((q) => {
+          const c = document.querySelector(q); if (!c?.complete || !c.naturalWidth) return 0;
+          const t = document.createElement('canvas'); t.width = 64; t.height = 64; const x = t.getContext('2d'); x.drawImage(c, 0, 0, 64, 64);
+          const d = x.getImageData(0, 0, 64, 64).data; let lit = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && (d[i] + d[i + 1] + d[i + 2]) / 3 > 30) lit++; return Math.round((lit / 4096) * 1000) / 1000; });
         // (a card marked ready must show its car: the old build marked a card it drew nothing on)
         const liar = cards.filter((c) => c.ready && (c.lit < 0.06 || c.col < 0.03)).map((c) => c.car);
-        return { cards, hero, liar, lost: gl.isContextLost(), q: g.showroomQueue, ok: cards.length >= 3 && cards.every((c) => c.ready && c.lit > 0.06 && c.col > 0.03) && hero > 0.15 };
+        return { cards, hero, pic, liar, lost: gl.isContextLost(), q: g.showroomQueue, ok: cards.length >= 3 && cards.every((c) => c.ready && c.lit > 0.06 && c.col > 0.03) && hero > 0.15 && pic.every((v) => v > 0.15) };
       } finally { window.__cmFull = was; }
     };
     const carsDrawn = async (pg, what, ms = 240000) => {
@@ -10292,7 +10299,7 @@ await group('economy-garage', async (use) => {
   });
   await check('economy: a venue\'s Regular rung puts its badge on the profile (and the run card\'s data)', async () => {
     await game(page, () => { const pr = window.__game.progress; pr.pass('lot57').rung = 2; pr.pass('lot57').visits = 1; });
-    await page.getByRole('button', { name: 'Profile', exact: true }).click();
+    await openProfile(page);
     await page.waitForSelector('[data-miles-line]');
     const r = await game(page, () => ({ badges: document.querySelector('[data-badges]')?.textContent ?? null, miles: document.querySelector('[data-miles-line]').textContent, list: window.__game.progress.badges() }));
     expect(/Diamond Boulevard Regular/.test(r.badges ?? '') && /active miles/.test(r.miles) && r.list.join() === 'Diamond Boulevard Regular', JSON.stringify(r));
