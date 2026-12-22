@@ -386,7 +386,7 @@
       const words = quote.totalCents ? [quote.policy.sentences.now, quote.policy.sentences.later, quote.policy.sentences.cancel].filter(Boolean) : ["It's free. No card needed."];
       const form = el("form", { class: "fields", novalidate: true },
         p ? el("div", { class: "picked" }, Cut.picture(p, "64px", { alt: "" }),
-          el("p", {}, "You picked " + p.look + ", frame " + Cut.frameNumber(p)),
+          el("p", {}, "You picked " + p.look + ", number " + Cut.frameNumber(p)),
           word("Remove", "remove", function () { page.go({ photo: null }); }, "Remove the photo")) : null,
         client ? el("p", { class: "block-again" }, "Booking as " + client.name + ", " + client.email, word("Not you?", "out", signOut, "Not you? Sign out")) : null,
         client ? null : input("name", "Name", { autocomplete: "name", autocapitalize: "words", enterkeyhint: "next" }),
@@ -402,7 +402,7 @@
       form.addEventListener("submit", function (event) {
         event.preventDefault();
         if (busy || (!client && !checked(form))) return;
-        const cut = p ? "Cut: " + p.look + ", frame " + Cut.frameNumber(p) + "." : "";
+        const cut = p ? "Cut: " + p.look + ", number " + Cut.frameNumber(p) + "." : "";
         send({
           quote: quote,
           lines: lines(), slot: { start: choice.start, resourceId: choice.resourceId },
@@ -549,7 +549,7 @@
             el("span", { class: "unseen" }, ". " + core.time.label(b.start, "full"))),
           on ? Cut.when(b) : el("p", { class: "coming-old" }, Cut.onOneLine(b.start)),
           Cut.facts(b, on ? Cut.owed(b) : ""),
-          p && on ? el("div", { class: "picked" }, Cut.picture(p, "64px", { alt: "" }), el("p", {}, "You picked " + p.look + ", frame " + Cut.frameNumber(p) + ". The barber sees it with your booking.")) : null,
+          p && on ? el("div", { class: "picked" }, Cut.picture(p, "64px", { alt: "" }), el("p", {}, "You picked " + p.look + ", number " + Cut.frameNumber(p) + ". The barber sees it with your booking.")) : null,
           on ? el("p", { class: "words" },
             el("a", { class: "word", href: core.shop.links.manage + "#m=" + choice.token }, "Move or cancel"),
             el("a", { class: "word", href: core.ics(b), download: "upscale-" + b.ref + ".ics" }, "Add to calendar"),

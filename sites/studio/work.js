@@ -41,7 +41,7 @@ window.STUDIO = {
      Pictures: shots/<id>-390.webp, -768, -1024, -1440, -strip and -slice, all taken by tools/shoot.mjs.
      Linen's were made by hand: there is no copy of it here to photograph. */
   styles: [
-    { id: "cut-index", style: "Cut Index", trade: "barbers", client: "UPSCALE Members Barber Suite", short: "UPSCALE", status: "client",
+    { id: "cut-index", style: "Cut Index", trade: "barbers", client: "UPSCALE Members Barber Suite", short: "UPSCALE", status: "client", off: true, // until its new look is in
       note: "Cut Index, made for UPSCALE", asks: "What should I ask for?", at: "11:20",
       leads: "The shop’s own cuts on a contact sheet. Ring one and it says what to ask for.",
       try: "Pick a cut, then See times",
@@ -50,7 +50,7 @@ window.STUDIO = {
       light: "#5F7BFF", ground: "#0D0D0E", strip: 448, mid: 684, slice: 486, band: 145,
       pages: [["site", "work/upscale-site/index.html"], ["client", "work/upscale-site/account.html", "Book first, then find it here"], ["owner", "work/upscale-site/owner.html", "Check in the next one"]] },
 
-    { id: "timetable", style: "Timetable", trade: "barbers", client: "Layover Barbers", short: "Layover", status: "sample",
+    { id: "timetable", style: "Timetable", trade: "barbers", client: "Layover Barbers", short: "Layover", status: "sample", off: true, // until its new look is in
       note: "Timetable, sample shop", asks: "Can I get in today?", at: "11:20",
       leads: "Every open chair for the day, one line for each barber.",
       try: "Take the next open chair",
@@ -59,7 +59,7 @@ window.STUDIO = {
       light: "#8FB8DE", ground: "#8FB8DE", strip: 214, mid: 222, slice: 40, band: 462,
       pages: [["site", "work/timetable/index.html"], ["client", "work/timetable/account.html", "Book first, then find it here"], ["owner", "work/timetable/owner.html", "Check out the one in the chair"]] },
 
-    { id: "house-menu", style: "House Menu", trade: "barbers", client: "UPSCALE Members Barber Suite", short: "UPSCALE", status: "study",
+    { id: "house-menu", style: "House Menu", trade: "barbers", client: "UPSCALE Members Barber Suite", short: "UPSCALE", status: "study", off: true, // not one of the three for its trade
       note: "House Menu, made for UPSCALE", asks: "What does it cost?", at: "11:20",
       leads: "The price wall. Every price and time in view before a single tap.",
       try: "Tap a price, then pick a time",
@@ -69,7 +69,7 @@ window.STUDIO = {
       pages: [["site", "work/upscale-templates/house-menu/index.html"], ["client", "work/upscale-templates/house-menu/account.html", "Book first, then find it here"],
         ["owner", "work/upscale-templates/house-menu/owner.html", "Check in the next one"]] },
 
-    { id: "guard-steel", style: "Guard Steel", trade: "barbers", client: "Low Guard Barbers", short: "Low Guard", status: "sample",
+    { id: "guard-steel", style: "Guard Steel", trade: "barbers", client: "Low Guard Barbers", short: "Low Guard", status: "sample", off: true, // until its new look is in
       note: "Guard Steel, sample shop", asks: "What number should I get?", at: "11:20",
       leads: "Prices sorted by clipper guard, 0 to 4.",
       try: "Slide the comb to your number",
@@ -78,7 +78,7 @@ window.STUDIO = {
       light: "#FF5B2E", ground: "#E3E5E6", strip: 216, mid: 140, slice: 10, band: 115,
       pages: [["site", "work/fade-district/index.html"], ["client", "work/fade-district/account.html", "Book first, then find it here"], ["owner", "work/fade-district/owner.html", "Check out the one in the chair"]] },
 
-    { id: "studio", style: "Studio", trade: "barbers", client: "UPSCALE Members Barber Suite", short: "UPSCALE", status: "study",
+    { id: "studio", style: "Studio", trade: "barbers", client: "UPSCALE Members Barber Suite", short: "UPSCALE", status: "study", off: true, // not one of the three for its trade
       note: "Studio, made for UPSCALE", asks: "Which one do I need?", at: "11:20",
       leads: "One question, one answer, one price.",
       try: "Answer it, then pick a time",
@@ -88,7 +88,7 @@ window.STUDIO = {
       pages: [["site", "work/upscale-templates/studio/index.html"], ["client", "work/upscale-templates/studio/account.html", "Book first, then find it here"],
         ["owner", "work/upscale-templates/studio/owner.html", "Check in the next one"]] },
 
-    { id: "work-order", style: "Work Order", trade: "carcare", client: "Hilltop Detail Shop", short: "Hilltop", status: "sample",
+    { id: "work-order", style: "Work Order", trade: "carcare", client: "Hilltop Detail Shop", short: "Hilltop", status: "sample", off: true, // not one of the three for its trade
       note: "Work Order, sample shop", asks: "How much for my car?", at: "10:10",
       leads: "The shop’s yellow work order. Tick the boxes and it adds itself up.",
       both: "Book a day on the left. It lands on the right",
@@ -98,7 +98,7 @@ window.STUDIO = {
       light: "#F7EA9A", ground: "#F7EA9A", strip: 32, mid: 36, slice: 4, band: 25,
       pages: [["site", "work/work-order/index.html"], ["client", "work/work-order/account.html", "Book first, then find it here"], ["owner", "work/work-order/owner.html", "Check out the first car"]] },
 
-    { id: "route", style: "Route", trade: "carcare", client: "Marea Mobile Detail", short: "Marea", status: "sample",
+    { id: "route", style: "Route", trade: "carcare", client: "Marea Mobile Detail", short: "Marea", status: "sample", off: true, // until its new look is in
       note: "Route, sample shop", asks: "Which day are you near me?", at: "10:10",
       leads: "The coast, and the day the van works each stretch of it.",
       both: "Book a day on the left. It lands on the right",
@@ -118,7 +118,7 @@ window.STUDIO = {
       light: "#E4574E", ground: "#6E0F1A", strip: 96, mid: 126, slice: 450, band: 120,
       pages: [["site", "work/paint-code/index.html"], ["client", "work/paint-code/account.html", "Book first, then find it here"], ["owner", "work/paint-code/owner.html", "Check in the next car"]] },
 
-    { id: "lane-board", style: "Lane Board", trade: "carcare", client: "Skylark Hand Car Wash", short: "Skylark", status: "sample",
+    { id: "lane-board", style: "Lane Board", trade: "carcare", client: "Skylark Hand Car Wash", short: "Skylark", status: "sample", off: true, // until its new look is in
       note: "Lane Board, sample shop", asks: "How long is the line?", at: "11:40",
       leads: "The line right now, and four washes ordered by number.",
       both: "Pay ahead on the left. It lands on the right",
@@ -138,7 +138,7 @@ window.STUDIO = {
       light: "#A8E6FF", ground: "#0B0D10", strip: 262, mid: 330, slice: 48, band: 190,
       pages: [["site", "work/md-cleaning/index.html"], ["client", "work/md-cleaning/account.html", "Ask first, then find it here"], ["owner", "work/md-cleaning/owner.html", "Check out the car you’re at"]] },
 
-    { id: "now-serving", style: "Now Serving", trade: "restaurants", client: "Ostuni Bros. Delicatessen", short: "Ostuni Bros.", status: "sample",
+    { id: "now-serving", style: "Now Serving", trade: "restaurants", client: "Ostuni Bros. Delicatessen", short: "Ostuni Bros.", status: "sample", off: true, // not one of the three for its trade
       note: "Now Serving, sample deli", asks: "When would mine be ready?", at: "11:50",
       leads: "The deli counter’s red number, and your place in the same line.",
       both: "Order on the left. It lands on the right",
@@ -158,7 +158,7 @@ window.STUDIO = {
       light: "#D4AFA9", ground: "#6B1D2E", strip: 44, mid: 34, slice: 668, band: 78,
       pages: [["site", "work/the-room/index.html"], ["client", "work/the-room/account.html", "Book first, then find it here"], ["owner", "work/the-room/owner.html", "Seat the next party"]] },
 
-    { id: "tray-and-tongs", style: "Tray & Tongs", trade: "restaurants", client: "La Vitrina", short: "La Vitrina", status: "sample",
+    { id: "tray-and-tongs", style: "Tray & Tongs", trade: "restaurants", client: "La Vitrina", short: "La Vitrina", status: "sample", off: true, // until its new look is in
       note: "Tray & Tongs, sample bakery", asks: "What is still in the case?", at: "10:40",
       leads: "The bakery case. What you see on the shelf is what is left.",
       both: "Order on the left. It lands on the right",
@@ -188,6 +188,16 @@ window.STUDIO = {
       light: "#C3D640", ground: "#C3D640", strip: 42, mid: 42, slice: 44, band: 45,
       pages: [["site", "work/los-gueros/index.html"], ["client", "work/los-gueros/account.html", "Order first, then watch it here"], ["owner", "work/los-gueros/owner.html", "Start the next order"]] },
 
+    { id: "cat-eye", style: "Cat Eye", trade: "spas", client: "Slow Magnet", short: "Slow Magnet", status: "sample",
+      note: "Cat Eye, sample nail studio", asks: "What does my set cost?", at: "11:20",
+      leads: "Your set on your own skin tone. The price and the time change as you build it.",
+      both: "Book a set on the left. It lands on the right",
+      try: "Move across the nails",
+      built: ["Priced by length, finish and pearls", "Books as long as that set takes, $30 down", "Keeps every set, to book it again"],
+      palette: ["#7B4730", "#FFF1E2", "#1F5F62", "#33170C"], type: ["Chonburi", "Wix Madefor Text"],
+      light: "#6FE3CF", ground: "#7B4730", strip: 250, mid: 300, slice: 125, band: 230,
+      pages: [["site", "work/cat-eye/index.html"], ["client", "work/cat-eye/account.html", "Book first, then find it here"], ["owner", "work/cat-eye/owner.html", "Check in the next set"]] },
+
     { id: "stationery", style: "Stationery", trade: "spas", client: "Marchbank", short: "Marchbank", status: "sample",
       note: "Stationery, sample spa", asks: "Can I send a gift today?", at: "11:20",
       leads: "A gift card you write on, in an envelope lined with the room’s wallpaper.",
@@ -207,7 +217,7 @@ window.STUDIO = {
       light: "#FFAE73", ground: "#FFAE73", strip: 53, mid: 58, slice: 640, band: 85,
       pages: [["site", "work/the-hour/index.html"], ["client", "work/the-hour/account.html", "Book first, then find it here"], ["owner", "work/the-hour/owner.html", "Check out the one in the chair"]] },
 
-    { id: "hot-cold", style: "Hot / Cold", trade: "spas", client: "Rounds Bathhouse", short: "Rounds", status: "sample",
+    { id: "hot-cold", style: "Hot / Cold", trade: "spas", client: "Rounds Bathhouse", short: "Rounds", status: "sample", off: true, // not one of the three for its trade
       note: "Hot / Cold, sample bathhouse", asks: "When can I come in?", at: "14:10",
       leads: "Twelve lockers, so twelve places. The board shows what is left.",
       both: "Take a locker on the left. It lands on the right",
@@ -217,7 +227,7 @@ window.STUDIO = {
       light: "#F0653E", ground: "#DAF0F0", strip: 288, mid: 276, slice: 836, band: 250,
       pages: [["site", "work/hot-cold/index.html"], ["client", "work/hot-cold/account.html", "Book first, then find it here"], ["owner", "work/hot-cold/owner.html", "Finish the first session"]] },
 
-    { id: "pressure-map", style: "Pressure Map", trade: "spas", client: "Rhomboid", short: "Rhomboid", status: "sample",
+    { id: "pressure-map", style: "Pressure Map", trade: "spas", client: "Rhomboid", short: "Rhomboid", status: "sample", off: true, // not one of the three for its trade
       note: "Pressure Map, sample studio", asks: "What do I book for my neck?", at: "11:20",
       leads: "A drawn body. Mark where it hurts and the therapist gets the map.",
       try: "Tap where it hurts",

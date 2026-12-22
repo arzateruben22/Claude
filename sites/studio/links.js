@@ -11,6 +11,7 @@
   "use strict";
   const STUDIO = root.STUDIO;
   const styles = STUDIO.styles.filter((s) => !s.off);
+  const trades = STUDIO.trades.filter((t) => styles.some((s) => s.trade === t.id)); // a trade with nothing to show is not offered
   const find = (id) => styles.find((s) => s.id === id) || null;
   const pageOf = (style, kind) => style.pages.find((p) => p[0] === kind) || null;
   const KINDS = { site: "site", client: "client", owner: "owner", both: "both", app: "app", dashboard: "owner" };
@@ -82,7 +83,7 @@
     "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
 
   root.STUDIO_LINKS = {
-    styles: styles, find: find, pageOf: pageOf, open: open, name: name, read: read, about: about, isAbout: isAbout,
+    styles: styles, trades: trades, find: find, pageOf: pageOf, open: open, name: name, read: read, about: about, isAbout: isAbout,
     of: (trade) => styles.filter((s) => s.trade === trade),
     count: () => WORDS[styles.length] || String(styles.length)
   };

@@ -121,12 +121,12 @@
 
   // ------------------------------------------------------------ not signed in
 
-  /* Four of the shop's cuts, for whoever has nothing booked. A frame opens on the shop's page. */
-  function shopSheet() {
-    return el("ol", { class: "sheet mine-sheet" }, (core.shop.photos || []).slice(0, 4).map(function (p) {
-      return el("li", { class: "frame" }, el("a", { class: "frame-go", href: "index.html#cut-" + p.id }, el("span", { class: "frame-no" }, Cut.frameNumber(p)),
-        el("span", { class: "frame-pic" }, Cut.picture(p, "(min-width: 56rem) 21vw, 40vw", { alt: "" })), el("span", { class: "frame-name" }, p.look)));
-    }));
+  /* The shop's chart, for whoever has nothing booked. Each cut opens on the shop's page. */
+  function shopChart() {
+    return el("nav", { class: "chart mine-chart", "aria-label": "The shop\u2019s cuts" }, el("ol", {}, (core.shop.photos || []).map(function (p) {
+      return el("li", {}, el("a", { class: "chart-go", href: "index.html#cut-" + p.id },
+        el("span", { class: "chart-pic" }, Cut.bust(p, "(min-width: 64rem) 11vw, 6rem", { alt: "" })), el("span", { class: "chart-name" }, el("b", {}, Cut.frameNumber(p)), " ", p.look)));
+    })));
   }
 
   /* message: why they have to sign in. words: what has just been done, when nothing is booked any more. */
@@ -155,13 +155,13 @@
     });
     page.classList.remove("by-link");
     bar.textContent = "Preview: sample visits, sample times and terms.";
-    const pick = function (look) { return el("a", { class: look, href: "index.html#cuts" }, "Pick a cut"); };
+    const pick = function (look) { return el("a", { class: look, href: "index.html" }, "Pick a cut"); };
     put(el("div", { class: "mine-door" }, words ? spoken(words) : null, el("h1", { class: "mine-title", tabindex: -1 }, words ? "Nothing booked" : "Your cuts"),
       words ? pick("solid") : [message ? Cut.problem(message) : null, el("p", { class: "ask" }, "See your next cut, move it, or book the same again.")]),
     el("div", { class: "mine-enter" }, words ? el("h2", {}, "Your earlier cuts") : null, form,
       core.mode === "demo" ? el("p", { class: "aside" }, "To look around: ", word("use a sample client", function () { field.value = "sample.client.4@example.com"; form.requestSubmit(); })) : null,
       words ? null : el("p", { class: "mine-first" }, "First time here? ", pick("word"))),
-    shopSheet());
+    shopChart());
     if (words) toTop();
   }
 
@@ -173,8 +173,8 @@
     if (me && /^sample client/i.test(me.client.name || "")) bar.textContent = "Preview: sample client, sample visits.";
     put(el("div", { class: "mine-next" }, words ? spoken(words) : null, visits.length ? visits.map(function (v, i) { return coming(v, i, !!words); }) : nothing(last)),
       me ? past() : null,
-      me ? foot() : el("div", { class: "words mine-foot" }, link ? el("a", { class: "word", href: "account.html" }, "All your cuts") : word("Sign in to see all your cuts", function () { trail.go({ open: { kind: "sign" } }); }), visits[0].can.cancel ? el("a", { class: "word", href: "index.html#cuts" }, "Shop's cuts") : null),
-      !me && !visits[0].can.cancel ? shopSheet() : null);
+      me ? foot() : el("div", { class: "words mine-foot" }, link ? el("a", { class: "word", href: "account.html" }, "All your cuts") : word("Sign in to see all your cuts", function () { trail.go({ open: { kind: "sign" } }); }), visits[0].can.cancel ? el("a", { class: "word", href: "index.html" }, "Shop's cuts") : null),
+      !me && !visits[0].can.cancel ? shopChart() : null);
     if (view.open) openPanel(view.open);
   }
 
@@ -203,7 +203,7 @@
           core.shop.address && core.shop.mapsUrl ? el("a", { class: "word", href: core.shop.mapsUrl, rel: "noopener" }, "Directions") : null) : null,
         on && !v.can.move ? el("p", { class: "coming-terms" }, !v.can.cancel ? "This can't be changed online any more. Please ask the shop."
           : "It can't be moved online any more." + (b.quote.dueNowCents ? " Please ask the shop." : " Ask the shop, or cancel it and pick a new time.")) : null,
-        on ? null : el("a", { class: "solid", href: "index.html#cuts" }, "Pick a cut")),
+        on ? null : el("a", { class: "solid", href: "index.html" }, "Pick a cut")),
       el("div", { class: "coming-side" },
         el("div", { "data-panel": id }),
         on && sentences.cancel ? el("div", { class: "coming-terms" }, me ? null : el("h2", {}, "If plans change"), el("p", {}, sentences.cancel), Cut.sampleTerms()) : null,
@@ -214,7 +214,7 @@
     const s = last && Cut.service(last.lines[0].id);
     return el("div", { class: "coming" }, el("h1", { class: "mine-title", tabindex: -1 }, "Nothing booked"),
       s ? el("div", {}, el("button", { type: "button", class: "solid", onclick: function (event) { pressed(event, function () { return again(last); }); } }, "Same again: " + (s.short || s.name) + ", " + Cut.price(s)))
-        : el("a", { class: "solid", href: "index.html#cuts" }, "Pick a cut"));
+        : el("a", { class: "solid", href: "index.html" }, "Pick a cut"));
   }
 
   // ------------------------------------------------------------ cancelling, and another card

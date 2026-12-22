@@ -16,7 +16,7 @@
   $$(".scripted").forEach((e) => { e.hidden = false; });
 
   const wall = $(".wall"), form = $("form");
-  let trade = STUDIO.trades[0].id;
+  let trade = links.trades[0].id;
   const openIn = {};                                    // which site was open in each trade
   const list = () => links.of(trade);
   const chosen = () => list()[openIn[trade] || 0] || list()[0];
@@ -153,7 +153,7 @@
 
   /* ---------- what is behind it ---------- */
 
-  const behind = $(".both"), pair = $(".pair"), rows = pair.dataset.rows.split(",").map(Number);
+  const behind = $(".both"), pair = $(".pair"), rows = pair ? pair.dataset.rows.split(",").map(Number) : []; // no such section while the site in it is off
   let phrase = $(".say a[aria-current]");
   function turnTo(a) {
     const style = links.find(a.dataset.id), n = a.dataset.n, isFirst = n === "1";
@@ -200,14 +200,14 @@
     put(first, d);
     if (isNew && !still.matches) $$(".light path", first).forEach((p) => { p.classList.remove("is-drawn"); void p.getBoundingClientRect(); p.classList.add("is-drawn"); });
 
-    const A = box($(".theirs"), behind), B = box($(".yours"), behind);
-    if (wide.matches) {
+    const A = behind && box($(".theirs"), behind), B = behind && box($(".yours"), behind);
+    if (behind && wide.matches) {
       const isFirst = phrase && phrase.dataset.n === "1" && rows[0];
       const y1 = A.top + (isFirst ? rows[0] : 312), y2 = B.top + (isFirst ? rows[1] : 312), m = (A.right + B.left) / 2, turn = Math.min(16, Math.abs(y2 - y1) / 2), way = y2 > y1 ? 1 : -1;
       d = turn < 2 ? "M" + (A.right - 40) + " " + y1 + " H" + (B.left + 30)
         : "M" + (A.right - 40) + " " + y1 + " H" + (m - turn) + " Q" + m + " " + y1 + " " + m + " " + (y1 + way * turn) + " V" + (y2 - way * turn) + " Q" + m + " " + y2 + " " + (m + turn) + " " + y2 + " H" + (B.left + 30);
-    } else d = "M" + W / 2 + " " + (A.bottom - 30) + " V" + (B.top + 30);
-    put(behind, d);
+    } else if (behind) d = "M" + W / 2 + " " + (A.bottom - 30) + " V" + (B.top + 30);
+    if (behind) put(behind, d);
 
     const start = $(".start"), band = box($(".band"), start), field = box(form.elements.shop, start), x = wide.matches ? field.left - 24 : 9;
     y = field.bottom - 1;
@@ -298,7 +298,7 @@
     if (toStart) name = name.slice(6) || old || "";
     const style = links.find(STUDIO.moved[name] || name);
     if (style) { trade = style.trade; openIn[trade] = list().indexOf(style); }
-    else if (STUDIO.trades.some((t) => t.id === name)) trade = name;
+    else if (links.trades.some((t) => t.id === name)) trade = name;
     return toStart;
   }
   const toStart = fromAddress();

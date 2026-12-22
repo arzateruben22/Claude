@@ -545,7 +545,7 @@
   const upper = (text) => text[0].toUpperCase() + text.slice(1);
 
   function everyRow() {
-    return STUDIO.trades.flatMap((trade) => [make("h3", "", upper(trade.word)), ...links.of(trade.id).map((style) => {
+    return links.trades.flatMap((trade) => [make("h3", "", upper(trade.word)), ...links.of(trade.id).map((style) => {
       const a = linkTo("ask-row", style), piece = make("i");
       piece.style.setProperty("--ground", style.ground);
       const picture = make("img");
@@ -564,7 +564,7 @@
     line.textContent = "";
     if (!wide.matches) { put(sheet, ...everyRow()); return; }
     const all = make("div", "all");
-    STUDIO.trades.forEach((trade) => {
+    links.trades.forEach((trade) => {
       const five = make("div", "five");
       links.of(trade.id).forEach((style) => {
         const a = linkTo("slice", style), piece = make("i"), picture = make("img");

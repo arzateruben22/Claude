@@ -39,6 +39,11 @@ for (const file of fs.readdirSync(path.join(out, "shots"))) {
   if (!wanted.has(file) && !/^behind-\d+-(390|834)\.webp$/.test(file)) fs.rmSync(path.join(out, "shots", file));
 }
 
+// A site that is off is not in the folder either. The two studies read their photos from upscale-site.
+const used = new Set(["core", ...links.styles.flatMap((s) => s.pages.map((p) => p[1].split("/")[1]))]);
+if (used.has("upscale-templates")) used.add("upscale-site");
+for (const folder of fs.readdirSync(path.join(out, "work"))) if (!used.has(folder)) fs.rmSync(path.join(out, "work", folder), { recursive: true });
+
 // ---------------------------------------------------------------- the pages, readable without scripts
 
 const both = has("shots/both.json") ? JSON.parse(fs.readFileSync(path.join(out, "shots/both.json"), "utf8")) : { time: "", site: 0, owner: 0, phone: 0 };
@@ -55,20 +60,23 @@ const sentence = STUDIO.behind.map((piece) => {
   return `<a href="${esc(links.open(style, "owner", piece.screen))}" data-n="${n}" data-id="${style.id}" data-screen="${esc(piece.screen)}"${isFirst ? ' aria-current="true"' : ""}>${esc(piece.say)}</a>`;
 }).join("");
 
-const wall = links.of(STUDIO.trades[0].id).map((s, i) => {
+const wall = links.of(links.trades[0].id).map((s, i) => {
   const href = s.pages.length ? links.open(s, "site") : "#start";
   return `<a class="pane${i ? "" : " is-open"}" style="--i:${i};--past:${i ? 1 : 0};--strip:${s.strip};--mid:${s.mid};--slice:${s.slice};--ground:${s.ground}" href="${esc(href)}" aria-label="${esc(s.style + ": " + s.asks)}">` +
     `<span class="shot"><picture><source media="(min-width:64rem)" srcset="shots/${s.id}-1024.webp"><source media="(min-width:37.5rem)" srcset="shots/${s.id}-768.webp">` +
     `<img src="shots/${s.id}-390.webp" width="390" height="844" alt=""></picture></span><span class="foot"><span class="style">${esc(s.style)}</span><span class="open"><span><span class="asks">${esc(s.asks)}</span><span class="note">${esc(s.note)}</span></span></span></span></a>`;
 }).join("\n");
 
-const every = STUDIO.trades.map((t) => `<h3 id="${t.id}">${esc(t.word[0].toUpperCase() + t.word.slice(1))}</h3>\n<ul>\n` + links.of(t.id).map((s) =>
+const every = links.trades.map((t) => `<h3 id="${t.id}">${esc(t.word[0].toUpperCase() + t.word.slice(1))}</h3>\n<ul>\n` + links.of(t.id).map((s) =>
   `<li>${s.pages.length ? `<a href="${esc(links.open(s, "site"))}">${esc(s.asks)}</a>` : esc(s.asks)} <span>${esc(s.note)}</span></li>`).join("\n") + "\n</ul>").join("\n");
 
-const open = links.styles.find((s) => s.pages.length);
+const open = links.of(links.trades[0].id).find((s) => s.pages.length);
+const named = links.trades.map((t) => t.word).join(", ").replace(/, ([^,]+)$/, " and $1");
+const isBoth = !!links.find(STUDIO.behind.find((piece) => piece.id).id);
 const fills = {
   name: esc(STUDIO.name),
   wall, sentence, every,
+  trades: links.trades.map((t, i) => `<span><a href="#${t.id}"${i ? "" : ' aria-current="true"'}>${esc(t.word)}</a>${i < links.trades.length - 1 ? "," : ""}</span>`).join(" "),
   count: links.count(),
   asks: esc(open.asks), note: esc(open.note),
   openit: `<a class="go" href="${esc(links.open(open, "site"))}">Open it</a>`,
@@ -82,6 +90,8 @@ for (const page of ["index.html", "viewer.html"]) {
     if (!(key in fills)) { problems.push(`${page}: nothing to write for [${key}]`); return all; }
     return fills[key];
   });
+  html = html.replace(/(<title>Working websites for )[^<]*/, (all, start) => start + esc(named));
+  if (!isBoth) html = html.replace(/<section class="both"[\s\S]*?<\/section>\s*/, ""); // its first picture is that site's
   html = html.replace(/data-rows="[^"]*"/, `data-rows="${both.site},${both.owner},${both.phone}"`);
   fs.writeFileSync(file, html);
 }

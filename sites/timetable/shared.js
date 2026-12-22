@@ -403,7 +403,7 @@ window.LayoverShared = function (core) {
     const ink = "#17202B";
     const font = new URL("fonts/special-gothic.woff2", document.baseURI).href;
     return Object.assign({
-      appearance: { theme: "flat", variables: { colorPrimary: ink, colorText: ink, colorBackground: "#ffffff", colorDanger: ink, borderRadius: "0px", fontFamily: "'Special Gothic', sans-serif", fontSizeBase: "16px" }, rules: { ".Input": { border: "2px solid " + ink }, ".Label": { fontWeight: "700" } } },
+      appearance: { theme: "flat", variables: { colorPrimary: ink, colorText: ink, colorBackground: "#ffffff", colorDanger: ink, borderRadius: "0px", fontFamily: "'Libre Franklin', sans-serif", fontSizeBase: "16px" }, rules: { ".Input": { border: "2px solid " + ink }, ".Label": { fontWeight: "700" } } },
       fonts: [{ family: "Special Gothic", src: "url(" + font + ")", weight: "400 700" }],
       text: payWords()
     }, more);

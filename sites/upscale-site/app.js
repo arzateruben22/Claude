@@ -1,7 +1,7 @@
 /* The page. What is open right now is one plain object, "view", and everything is drawn from it.
 
      view = { jump: section id | null,                          a link on this page was followed there
-              sheet: { kind: "frame" | "pick", id } | null,     what is open on the contact sheet
+              sheet: { kind: "pick", id } | null,               which of the five answers is open
               look: photo id | null,                            the picture at full size
               book: { at: "feature" | "sheet" | "prices", id, ... } | null }     where a service is being booked. The rest is in booking.js
 
@@ -12,11 +12,13 @@
   const Cut = window.Cut, core = Cut.core, el = Cut.el;
   const $ = function (q, from) { return (from || document).querySelector(q); };
   const $$ = function (q, from) { return Array.from((from || document).querySelectorAll(q)); };
+  let soon = {}, near = false;                  // the next free time of each service, once somebody can see it
   const NOTHING = { jump: null, sheet: null, look: null, book: null };
 
-  const sheet = $("[data-sheet]"), look = $("[data-look]");
-  const photos = core.shop.photos || [], featured = photos[0] || null;
-  let view = NOTHING, filter = "", drawn = {}, blocks = {}, jumper = null;     // jumper: the link that was followed
+  const sheet = $("[data-sheet]"), look = $("[data-look]"), stage = $("[data-stage]"), chart = $("[data-chart]");
+  const photos = core.shop.photos || [];
+  let on = photos[0] || null;                   // the cut that stands on the stage. It is not a step in the history: the chart is always there
+  let view = NOTHING, drawn = {}, blocks = {}, jumper = null;     // jumper: the link that was followed
 
   // ------------------------------------------------------------ moving between views
 
@@ -30,15 +32,9 @@
     leaving: function (now, next) {
       const same = now.book && next.book && now.book.id === next.book.id;
       return same ? Object.assign({}, now, { book: Cut.step(next.book, now.book.step) }) : now;
-    },
-    arrive: function (next, now) {
-      // The picture may have been changed at full size. The ring moves along with it.
-      return now.look && !next.look && next.sheet && next.sheet.kind === "frame" ? Object.assign({}, next, { sheet: onSheet(now.look) }) : next;
     }
   });
   const go = trail.go;
-
-  const onSheet = function (id) { return $(".frame[data-frame='" + id + "']:not([hidden])", sheet) ? { kind: "frame", id: id } : null; };
 
   function show(next, how) {
     const was = view, carry = [];
@@ -51,14 +47,15 @@
     if (carry.length) window.CoreKit.swap(change, carry); else change();
   }
 
-  /* Where a photo sits on the page: its frame, or the top of the page. */
+  /* Where a photo sits on the page: on the stage, or in the chart. */
   function placeOf(id) {
-    return $(".frame[data-frame='" + id + "']:not([hidden]) img", sheet) || (featured && featured.id === id ? $("[data-feature] img") : null);
+    return on && on.id === id ? $(".stage-head img", stage) : $("[data-cut='" + id + "'] img", chart);
   }
 
   /* After a change: the keyboard and the screen go to what is new, and no further than needed. */
   function settle(was, how) {
     const book = view.book;
+    if (how && how.still) return;                 // another cut was picked: the keyboard stays on the chart
     if (how && how.to) return land(how.to);
     if (view.look) { if (!was.look) $(".look-close", look).focus({ preventScroll: true }); return; }
     if (was.look) {
@@ -100,13 +97,16 @@
   // ------------------------------------------------------------ drawing
 
   function draw() {
-    part("feature", $("[data-feature-options]"), featured && options(featured.options), drawFeature);
+    if (on) part("feature", $("[data-feature-options]"), [on.id, options(on.options)], drawFeature);
     drawSheet();
     drawPrices();
     drawLook();
     // From the moment a time is picked, the other service and the word about it are out of the way.
     const deep = view.book && view.book.step !== "when" ? view.book.at : "";
-    $("[data-feature-options]").classList.toggle("is-deep", deep === "feature");
+    if (on) {
+      $("[data-feature-options]").classList.toggle("is-deep", deep === "feature");
+      stage.classList.toggle("is-booking", !!view.book && view.book.at === "feature");
+    }
     sheet.classList.toggle("is-deep", deep === "sheet");
   }
 
@@ -141,12 +141,12 @@
         return li;
       }
       return el("li", { class: "opt" + (i || asks ? "" : " opt--first") },
-        el("p", { class: "opt-name" }, asks && asks[i] ? el("span", { class: "opt-ask" }, asks[i]) : null, Cut.name(s.name), el("small", {}, Cut.long(s.minutes))),
+        el("p", { class: "opt-name" }, asks && asks[i] ? el("span", { class: "opt-ask" }, asks[i]) : null, Cut.name(at === "feature" && s.short || s.name), el("small", {}, Cut.long(s.minutes))),
         el("p", { class: "opt-price" }, Cut.price(s)),
         bookable ? el("button", {
-          type: "button", class: "opt-go", "data-times": s.id, "data-at": at, "aria-label": "See times for " + s.name,
+          type: "button", class: "opt-go", "data-times": s.id, "data-at": at, "aria-label": "See times for " + s.name + (at === "feature" && soon[s.id] ? ", next free " + soon[s.id] : ""),
           onclick: function () { start(at, s.id, photo); }
-        }, "See times") : null);
+        }, at === "feature" ? soonest(s.id) : "See times") : null);
     }));
   }
 
@@ -155,11 +155,7 @@
   function start(at, id, photo, again, section) {
     Cut.settled();
     const next = Object.assign({}, view, { look: null, jump: section || view.jump });
-    if (at === "look") {
-      const place = onSheet(photo);
-      at = place ? "sheet" : "feature";
-      if (place) next.sheet = place;
-    }
+    if (at === "look") { at = "feature"; put(Cut.photo(photo)); }
     const old = view.book && view.book.step !== "done" ? view.book : {};
     next.book = Object.assign(Cut.fresh(id, { photo: photo, was: old.start || old.was || null, again: again || null }), { at: at });
     go(next);
@@ -183,64 +179,99 @@
   const differ = function (list) { const text = list.length > 1 ? Cut.difference(list[0], list[1]) : ""; return text ? el("p", { class: "differ" }, text) : null; };
 
   function drawFeature(host) {
-    const list = options(featured.options);
-    host.replaceChildren(rows(list, "feature", featured.id), ...[differ(list)].filter(Boolean));
+    const list = options(on.options);
+    host.replaceChildren(rows(list, "feature", on.id), ...[differ(list), on.note ? el("p", { class: "differ differ--note" }, on.note) : null].filter(Boolean));
   }
 
-  // ------------------------------------------------------------ the contact sheet
+  // ------------------------------------------------------------ the stage and the chart
 
-  const opener = function (s) { return s.kind === "frame" ? $(".frame[data-frame='" + s.id + "'] button", sheet) : $("[data-pick='" + s.id + "']", sheet); };
-
-  /* One frame of the strip. The page already holds these; a photo that is only in shop.js gets one here. */
-  function frame(p) {
-    return el("li", { class: "frame", "data-frame": p.id },
-      el("button", { type: "button", class: "frame-go", "aria-expanded": "false" },
-        el("span", { class: "frame-no" }, Cut.frameNumber(p)),
-        el("span", { class: "frame-pic" }, Cut.picture(p, "(min-width: 56rem) 21vw, 40vw", { loading: "lazy", decoding: "async", alt: p.finish })),
-        el("span", { class: "frame-name" }, p.look)));
+  /* Another cut on the stage. What is being booked for the last one is put away first, unless the bank is checking a card. */
+  function stand(id) {
+    const p = Cut.photo(id);
+    if (!p || p === on) return;
+    if (view.book && view.book.at === "feature") {
+      if (blocks.feature.stay()) return;
+      Cut.settled();
+      put(p);
+      return go(Object.assign({}, view, { book: null }), { still: true });
+    }
+    put(p);
+    draw();
   }
 
-  /* On a big frame the hand draws a thicker, squarer line, and still stays inside the gap between two frames. */
-  function ringAround(frame, seed) {
-    const wide = frame.offsetWidth, big = Math.min(1, Math.max(0, (wide - 180) / 140)), pad = 13 + 3 * big;
-    window.CutRing.around(frame, { seed: seed, padX: pad, padY: pad, corner: 3.2 + big, width: Math.min(15, Math.max(7, wide / 30)) });
+  /* The name stands on both sides of the head, set as large as its longest word allows. */
+  function put(p) {
+    if (!p || p === on) return;
+    on = p;
+    const sides = p.sides || [p.look, ""], set = Cut.measure(p);
+    const name = $("[data-name]", stage), head = $(".stage-head", stage), old = $("img:not(.was)", head);
+    Object.keys(set).forEach(function (key) { stage.style.setProperty(key, set[key]); });
+    name.replaceChildren(el("span", { class: "side" }, el("span", {}, sides[0])), " ", p.look.includes("+") ? el("span", { class: "unseen" }, "+") : "", " ", el("span", { class: "side side--right" }, el("span", {}, sides[1])));
+    $$("[data-ask]", stage).forEach(function (line) { line.textContent = "Ask for: " + p.finish; });
+    head.setAttribute("aria-label", "See the whole photo: " + p.look);
+    $$("[data-cut]", chart).forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.cut === p.id)); });
+    const mine = $("[data-cut='" + p.id + "']", chart), row = chart.parentNode;
+    if (row.scrollWidth > row.clientWidth) row.scrollTo({ left: mine.offsetLeft - (row.clientWidth - mine.offsetWidth) / 2, behavior: window.CoreKit.still() ? "auto" : "smooth" });
+    // The last head goes down behind the line, and the next one comes up from it as soon as its picture is in.
+    const next = Cut.bust(p, "(min-width: 64rem) 56vw, 90vw", { alt: "" });
+    const swap = function () {
+      if (on !== p) return;
+      $$("img", head).forEach(function (img) { if (img !== old) img.remove(); });
+      stage.classList.remove("is-new");
+      void stage.offsetWidth;
+      stage.classList.add("is-new");
+      old.classList.add("was");
+      old.addEventListener("animationend", function () { old.remove(); }, { once: true });
+      if (window.CoreKit.still()) old.remove();
+      head.append(next);
+    };
+    next.decode().then(swap, swap);
+    near = true;
+    nextTimes();
   }
+
+  function setUpChart() {
+    if (!photos.length) { stage.remove(); return chart.parentNode.remove(); }
+    chart.replaceChildren(...photos.map(function (p) {
+      const mine = $("[data-cut='" + p.id + "']", chart);
+      if (mine) return mine.closest("li");
+      return el("li", {}, el("button", { type: "button", class: "chart-go", "data-cut": p.id, "aria-pressed": "false" },
+        el("span", { class: "chart-pic" }, Cut.bust(p, "(min-width: 64rem) 11vw, 6rem", { alt: "" })), el("span", { class: "chart-name" }, el("b", {}, Cut.frameNumber(p)), " ", p.look)));
+    }));
+    const load = function (event) { const b = event.target.closest("[data-cut]"); if (b) Cut.bust(Cut.photo(b.dataset.cut), "(min-width: 64rem) 56vw, 90vw"); };
+    chart.addEventListener("click", function (event) { const b = event.target.closest("[data-cut]"); if (b) stand(b.dataset.cut); });
+    chart.addEventListener("pointerover", load);
+    chart.addEventListener("focusin", load);
+    // A finger across the head turns to the one beside it.
+    const head = $(".stage-cut", stage), beside = function (by) { stand(photos[(photos.indexOf(on) + by + photos.length) % photos.length].id); };
+    let from = null;
+    head.addEventListener("touchstart", function (event) { from = event.touches.length === 1 ? [event.touches[0].clientX, event.touches[0].clientY] : null; }, { passive: true });
+    head.addEventListener("touchend", function (event) {
+      if (!from) return;
+      const x = event.changedTouches[0].clientX - from[0], y = event.changedTouches[0].clientY - from[1];
+      if (Math.abs(x) > 45 && Math.abs(x) > Math.abs(y) * 1.4) beside(x < 0 ? 1 : -1);
+    }, { passive: true });
+  }
+
+  // ------------------------------------------------------------ not sure which one
+
+  const opener = function (s) { return $("[data-pick='" + s.id + "']", sheet); };
 
   function drawSheet() {
-    const open = view.sheet, old = $(".answer", sheet);
-    const from = open && opener(open);
-    const facts = open && (open.kind === "frame" ? [open, Cut.photo(open.id), options(Cut.photo(open.id).options)] : [open, options(pickOf(open.id).services)]);
-    $$(".frame-go, [data-pick]", sheet).forEach(function (b) { b.setAttribute("aria-expanded", String(b === from)); });
-
-    // Taking an open answer away must not move the frame that was just pressed.
-    const top = from && from.getBoundingClientRect().top;
-    const near = old && from && Math.abs(old.previousElementSibling.getBoundingClientRect().top - from.closest("li").getBoundingClientRect().top) < 2;
-    const changed = part("sheet", sheet, facts, function () {
+    const open = view.sheet, old = $(".answer", sheet), from = open && opener(open);
+    $$("[data-pick]", sheet).forEach(function (b) { b.setAttribute("aria-expanded", String(b === from)); });
+    part("sheet", sheet, open && [open, options(pickOf(open.id).services)], function () {
       if (old) old.remove();
-      const ringed = $(".frame .wax--ring", sheet);
-      if (ringed && !(from && from.contains(ringed))) ringed.remove();
       if (!open) return;
-      if (open.kind === "frame" && !$(".wax--ring", from)) ringAround($(".frame-pic", from), open.id);
-      const answer = open.kind === "frame" ? frameAnswer(Cut.photo(open.id)) : pickAnswer(pickOf(open.id));
-      from.closest("li").after(answer);
-      if (!near && !(view.book && view.book.at === "sheet")) Cut.grow($(".answer-in", answer));
+      const answer = pickAnswer(pickOf(open.id));
+      sheet.append(answer);
+      if (!old && !(view.book && view.book.at === "sheet")) Cut.grow($(".answer-in", answer));
     });
-    if (changed && from) scrollBy({ top: from.getBoundingClientRect().top - top, behavior: "instant" });
   }
 
   const unchecked = function () { return core.shop.preview ? el("p", { class: "aside" }, "Description not checked by the barber yet.") : null; };
   const word = function (text, run) { return el("button", { type: "button", class: "word", onclick: run }, text); };
   const closeSheet = function () { Cut.settled(); go(Object.assign({}, view, { sheet: null, book: view.book && view.book.at === "sheet" ? null : view.book })); };
-
-  function frameAnswer(p) {
-    const list = options(p.options), booking = view.book && view.book.at === "sheet";
-    return el("li", { class: "answer paper" }, el("div", { class: "answer-in" },
-      el("div", { class: "answer-what" },
-        el("h3", { class: "answer-name" }, p.look),
-        el("div", { class: "answer-ask" }, el("p", { class: "ask" }, "Ask for: " + p.finish), unchecked()),
-        el("p", { class: "words" }, word("See it bigger", function () { go(Object.assign({}, view, { look: p.id })); }), booking ? null : word("Close", closeSheet))),
-      el("div", { class: "answer-how" }, rows(list, "sheet", p.id), differ(list), p.note ? el("p", { class: "differ" }, p.note) : null)));
-  }
 
   const pickOf = function (id) { return core.shop.picker.find(function (one) { return one.id === id; }); };
 
@@ -253,42 +284,12 @@
   }
 
   sheet.addEventListener("click", function (event) {
-    const button = event.target.closest(".frame-go, [data-pick]");
+    const button = event.target.closest("[data-pick]");
     if (!button) return;
-    const next = button.dataset.pick ? { kind: "pick", id: button.dataset.pick } : { kind: "frame", id: button.closest(".frame").dataset.frame };
-    const same = view.sheet && view.sheet.id === next.id;
-    if (same && next.kind === "frame") return go(Object.assign({}, view, { look: next.id }));
-    if (same) return closeSheet();
+    if (view.sheet && view.sheet.id === button.dataset.pick) return closeSheet();
     Cut.settled();
-    go(Object.assign({}, view, { sheet: next, book: view.book && view.book.at === "sheet" ? null : view.book }));
+    go(Object.assign({}, view, { sheet: { kind: "pick", id: button.dataset.pick }, book: view.book && view.book.at === "sheet" ? null : view.book }));
   });
-
-  function setUpSheet() {
-    if (!photos.length) return $("[data-cuts]").remove();
-    $$(".frame", sheet).forEach(function (li) { if (!Cut.photo(li.dataset.frame)) li.remove(); });
-    // The first photo opens the page, so it joins the sheet only when a filter asks for it.
-    photos.slice().reverse().forEach(function (p) { if (!$(".frame[data-frame='" + p.id + "']", sheet)) $("[data-picker]", sheet).before(frame(p)); });
-    photos.forEach(function (p) { $("[data-picker]", sheet).before($(".frame[data-frame='" + p.id + "']", sheet)); });
-    const tags = Object.entries(core.shop.tags).map(function (t) { return [t[0], t[1], photos.filter(function (p) { return p.tags.includes(t[0]); }).length]; }).filter(function (t) { return t[2]; });
-    $("[data-filters]").replaceChildren(...[["", "All", 0]].concat(tags).map(function (t) {
-      return el("button", { type: "button", class: "filter", "data-filter": t[0], onclick: function () { setFilter(t[0]); } }, t[1], t[2] ? el("small", {}, " ", t[2]) : null);
-    }));
-    setFilter("");
-  }
-
-  function setFilter(tag) {
-    filter = tag;
-    $$("[data-filter]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.filter === tag)); });
-    $$(".frame", sheet).forEach(function (li) {
-      const p = Cut.photo(li.dataset.frame);
-      li.hidden = tag ? !p.tags.includes(tag) : p === featured;
-    });
-    // The five answers take what the last photos leave of the strip: of two frames on a phone, of four on a wider page.
-    const shown = $$(".frame:not([hidden])", sheet).length;
-    sheet.classList.toggle("is-even", shown % 2 === 0);
-    sheet.dataset.left = 4 - shown % 4;
-    if (view.sheet && view.sheet.kind === "frame" && !onSheet(view.sheet.id)) closeSheet();
-  }
 
   // ------------------------------------------------------------ the picture at full size
 
@@ -297,7 +298,7 @@
     if (drawn.look === key) return;
     drawn.look = key;
     if (!key) { if (look.open) look.close(); return look.replaceChildren(); }
-    const p = Cut.photo(key), list = options(p.options), seen = photos.filter(function (one) { return !filter || one.tags.includes(filter); });
+    const p = Cut.photo(key), list = options(p.options), seen = photos;
     const at = seen.indexOf(p), had = document.activeElement && document.activeElement.dataset.step;
     const step = function (by, text) {
       return el("button", { type: "button", class: "look-step", "data-step": by, onclick: function () { turn(by); } }, text);
@@ -319,7 +320,7 @@
   }
 
   function turn(by) {
-    const seen = photos.filter(function (one) { return !filter || one.tags.includes(filter); });
+    const seen = photos;
     const at = seen.findIndex(function (one) { return one.id === view.look; });
     go(Object.assign({}, view, { look: seen[(at + by + seen.length) % seen.length].id }));
   }
@@ -347,7 +348,13 @@
   }
 
   /* The word in a price row is the next free time of that service, once the list is on the screen. Until then: Times. */
-  let soon = {}, looking = false, near = false;
+  let looking = false;
+  /* On the stage the button says the time itself. */
+  function soonest(id) {
+    const text = soon[id], gap = text ? text.indexOf("\u00a0") : 0;
+    return text ? [el("span", { class: "opt-day" }, text.slice(0, gap)), " ", text.slice(gap + 1)] : ["See times"];
+  }
+
   async function nextTimes() {
     if (looking || !near || !Cut.canBook()) return;
     looking = true;
@@ -360,9 +367,16 @@
       }
       await new Promise(function (done) { setTimeout(done); });
     }
+    const had = JSON.stringify(soon);
     soon = found;
     looking = false;
     drawPrices();
+    if (JSON.stringify(soon) === had) return;
+    $$("[data-at='feature'][data-times]").forEach(function (b) {
+      if (!soon[b.dataset.times]) return;
+      b.replaceChildren(...soonest(b.dataset.times));
+      b.setAttribute("aria-label", "See times for " + Cut.service(b.dataset.times).name + ", next free " + soon[b.dataset.times]);
+    });
   }
 
   /* Beside the list, where there is room: a cut of the shop's that this service makes. A service without a photo has nothing there. */
@@ -378,7 +392,7 @@
     const same = $(".made-go", host);
     if (same && same.dataset.photo === p.id) return $(".made-as", host).replaceChildren("Booked as ", ...Cut.name(s.name));
     host.replaceChildren(el("button", { type: "button", class: "made-go", "data-photo": p.id, "aria-label": "See " + p.look + " bigger", onclick: function () { go(Object.assign({}, view, { look: p.id })); } },
-      el("span", { class: "frame-no" }, Cut.frameNumber(p)), el("span", { class: "frame-pic" }, Cut.picture(p, "316px", { alt: "", loading: "lazy" })), el("span", { class: "frame-name" }, p.look)),
+      el("span", { class: "chart-pic" }, Cut.bust(p, "316px", { alt: "", loading: "lazy" })), el("span", { class: "chart-name" }, p.look)),
       el("p", { class: "made-as" }, "Booked as ", Cut.name(s.name)));
   }
 
@@ -398,8 +412,6 @@
     $("[data-sample-times]").hidden = !core.sample.includes("hours");
     $("[data-no-address]").hidden = !!core.shop.address;
     $("[data-city]").textContent = core.shop.address ? ", " + core.shop.address.city : "";
-    $("[data-more]").textContent = photos.length - 1 + " more cuts";
-    $("[data-more]").hidden = photos.length < 2;
     const first = $("[data-row]");
     if (first) drawMade(first.dataset.row);
     new IntersectionObserver(function (seen) { if (!near && seen[0].isIntersecting) { near = true; core.ready().then(nextTimes); } }, { rootMargin: "200px" }).observe($("#prices"));
@@ -479,7 +491,7 @@
   document.addEventListener("click", function (event) {
     const book = event.target.closest("[data-book]");
     if (book) return bookNow(book);
-    if (event.target.closest("[data-see]")) return go(Object.assign({}, view, { look: featured.id }));
+    if (event.target.closest("[data-see]")) return go(Object.assign({}, view, { look: on.id }));
     const link = event.target.closest("a[href^='#']");
     if (!link) return;
     event.preventDefault();
@@ -489,7 +501,7 @@
   // Pressed before the page could answer: which one it was, before anything is drawn again.
   const asked = window.pressed || null, order = asked ? $$(".opt-go").indexOf(asked) : -1;
 
-  setUpSheet();
+  setUpChart();
   setUpPrices();
   fill();
   drawVisit();
@@ -502,11 +514,11 @@
   $("[data-owner]").hidden = core.mode !== "demo";
 
   drawNext();
-  // From Your cuts: the frame that was picked there is open here.
+  // From Your cuts: the cut that was picked there stands on the stage.
   const cut = /^#cut-([a-z0-9-]+)$/.exec(location.hash);
   if (cut) {
     history.replaceState(history.state, "", location.pathname + location.search);
-    if (!view.sheet && onSheet(cut[1])) requestAnimationFrame(function () { go(Object.assign({}, view, { sheet: onSheet(cut[1]) })); });
+    if (!view.book) stand(cut[1]);
   }
   if (asked) { asked.classList.remove("is-waiting"); (order < 0 ? asked : $$(".opt-go")[order]).click(); }
 
@@ -521,6 +533,6 @@
   core.ready().then(checkNext, function () { /* the page says so where it asks for times */ });
   addEventListener("pageshow", function (event) { if (event.persisted) checkNext(); });
 
-  // Past the first screen the bar gets its full width of ink.
-  if (featured) new IntersectionObserver(function (seen) { document.documentElement.classList.toggle("is-past", !seen[0].isIntersecting); }, { rootMargin: "-80px 0px 0px" }).observe($("[data-feature]"));
+  // The times on the stage are asked for once the page itself has settled.
+  addEventListener("load", function () { near = true; core.ready().then(nextTimes); });
 })();

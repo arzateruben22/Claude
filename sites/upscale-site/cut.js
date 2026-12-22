@@ -53,6 +53,26 @@
     }, more));
   }
 
+  /* The same photo with the room cut away. All of them are 1200 by 1130, one head size, and stand on the bottom edge.
+     A photo that has no such copy (no "cut" in shop.js) stands there as a print. */
+  function bust(p, sizes, more) {
+    if (!p.cut) return picture(p, sizes, Object.assign({ class: "print" }, more));
+    const file = function (w) { return "cut/" + p.id + "-" + w + ".webp"; };
+    return el("img", Object.assign({
+      src: file(720), srcset: [240, 720, 1200].map(function (w) { return file(w) + " " + w + "w"; }).join(", "), sizes: sizes,
+      width: 1200, height: 1130, alt: p.look + ": " + p.finish
+    }, more));
+  }
+
+  /* What the stage needs to know to set the name of a cut: the longest word on each side in letters (W and M are wide
+     ones), and how far the head reaches. */
+  function measure(p) {
+    const sides = p.sides || [p.look, ""], reach = p.cut || [0.36, 0.36, 0.36, 0.36];
+    const letters = function (text) { return text.length + (text.match(/[wm]/gi) || []).length * 0.35; };
+    const words = sides.map(function (side) { return Math.max(...side.split(" ").map(letters), 2); });
+    return { "--long": Math.max(...sides.map(letters)), "--wl": words[0], "--wr": words[1], "--al": reach[0], "--ar": reach[1], "--bl": reach[2], "--br": reach[3] };
+  }
+
   /* Where a stand-in shows, the page says so beside it. */
   const sampleTimes = function (all) {
     const shut = all && core.sample.includes("closed") ? (core.shop.closed || []).filter(function (date) { return date >= core.time.today() && date < core.time.addDays(core.time.today(), 14); }) : [];
@@ -218,7 +238,7 @@
 
   window.Cut = {
     core: core, el: el, service: service, photo: photo, frameNumber: frameNumber, price: price, long: long, name: name,
-    difference: difference, picture: picture, sampleTimes: sampleTimes, sampleTerms: sampleTerms, canBook: canBook, dateText: dateText,
+    difference: difference, picture: picture, bust: bust, measure: measure, sampleTimes: sampleTimes, sampleTerms: sampleTerms, canBook: canBook, dateText: dateText,
     keep: keep, visits: visits, kept: kept, drop: drop, near: near, facts: facts, settledUp: settledUp, settled: settled, at: at, onOneLine: onOneLine, names: names, owed: owed, cardName: cardName, when: when, ringTimes: ringTimes, grow: grow, reveal: reveal, trail: trail, steps: steps, step: step, fresh: fresh
   };
 })();

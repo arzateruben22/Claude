@@ -243,7 +243,7 @@ function measure() {
     const size = parseFloat(cs.fontSize);
     // cut off: partly outside a clipping ancestor, or wider than its own clipped box
     for (const r of t.rects) {
-      let hit = null;
+      let hit = null, rolls = false;               // rolls: it stands in a row that scrolls sideways, so the rest can be reached
       for (let a = t.el; a && a.nodeType === 1 && !hit; a = a.parentElement) {
         const as = getComputedStyle(a);
         const ar = a.getBoundingClientRect();
@@ -252,8 +252,9 @@ function measure() {
         if (clipX && r.left < ar.right - 1 && r.right > ar.right + 1.5) hit = a;
         if (clipX && r.right > ar.left + 1 && r.left < ar.left - 1.5) hit = a;
         if (clipY && r.top < ar.bottom - 1 && r.bottom > ar.bottom + 3) hit = a;
+        if (/auto|scroll/.test(as.overflowX) && a !== document.documentElement && a !== document.body && a.scrollWidth > a.clientWidth + 1) rolls = true;
       }
-      if (!hit && r.right > vw + 1.5 && r.left < vw && out.sideways <= 1) hit = document.documentElement;
+      if (!hit && !rolls && r.right > vw + 1.5 && r.left < vw && out.sideways <= 1) hit = document.documentElement;
       if (hit && !cutSeen.has(t.el)) { cutSeen.add(t.el); if (out.cut.length < 14) out.cut.push({ el: short(t.el), by: short(hit), text: t.text.slice(0, 40), y: Math.round(r.top + window.scrollY) }); }
     }
     if (size < 11.5 && !smallSeen.has(t.el)) { smallSeen.add(t.el); if (out.small.length < 14) out.small.push({ el: short(t.el), px: Math.round(size * 10) / 10, text: t.text.slice(0, 30) }); }

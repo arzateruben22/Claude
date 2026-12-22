@@ -25,7 +25,6 @@
     slots: [],
     next: null,
     note: "",
-    wide: false,
     usual: null,
     held: false,
     still: false,
@@ -36,7 +35,6 @@
   };
   let turn = 0;
   let drawn = "";
-  let asides = [];
 
 
   function service() { return find("services", choice.serviceId); }
@@ -124,7 +122,7 @@
     if (seen.held || seen.still) return;
     if (choice.date < core.time.today()) {
       Object.assign(choice, { date: openDays(1)[0] || core.time.today(), by: null, slot: null, picked: false });
-      Object.assign(seen, { wide: false, next: null });
+      Object.assign(seen, { next: null });
       why = "day";
     }
     const mine = turn += 1;
@@ -168,8 +166,7 @@
       }
       if (choice.by !== null && !seen.slots.some(function (one) { return one.end === choice.by; }) && !seen.note && why === "service" && fits(seen.slots[0])) choice.by = null;
     } else choice.picked = false;
-    openTo(choice.slot);
-    paint(why === "open" && state === "ready" && !showsMine() ? "flood" : undefined);
+    paint();
     if (seen.note || why === "service" || why === "day") say(((seen.note || heading() + ":") + " " + (sentence() || $("who").textContent)).trim());
     if (seen.wants) {
       seen.wants = false;
@@ -198,22 +195,17 @@
   }
 
 
-  /* gentle: moving with the arrow keys. */
+  /* gentle: moving with the arrow keys or along the rail. What it is now is said when the hand rests. */
   let resting = 0;
-  function choose(slot, from, gentle) {
+  function choose(slot, gentle) {
     seen.another = true;
     choice.slot = slot;
     choice.picked = !same(slot, first());
     seen.note = "";
     clearTimeout(resting);
-    if (gentle) {
-      paint("words");
-      resting = setTimeout(function () { pour(from); say(sentence()); }, 500);
-      return;
-    }
-    paint("words");
-    pour(from);
-    say(sentence());
+    paint();
+    if (gentle) resting = setTimeout(function () { say(sentence()); }, 500);
+    else say(sentence());
   }
 
   function setService(id, options) {
@@ -222,7 +214,6 @@
     choice.serviceId = id;
     choice.options = options || [];
     paintAsk();
-    paintHeads();
     look("service");
   }
 
@@ -230,7 +221,7 @@
     if (date === choice.date && seen.state !== "broken") return;
     seen.another = true;
     Object.assign(choice, { date: date, by: null, slot: null, picked: false });
-    Object.assign(seen, { note: "", wide: false, next: null });
+    Object.assign(seen, { note: "", next: null });
     paintDays();
     look("day");
   }
@@ -244,8 +235,7 @@
       choice.picked = false;
       if (!choice.slot) soonest();
     }
-    openTo(choice.slot);
-    paint("flood");
+    paint();
     say(sentence());
   }
 
@@ -271,47 +261,16 @@
     Object.assign(choice, { date: slot.date || S.dateOf(slot.start), by: null });
     const found = answer.slots.find(function (one) { return same(one, slot); });
     if (typeof note === "function") note = note(!!found);
-    Object.assign(seen, { state: "ready", slots: answer.slots, note: note || "", next: null, wide: false });
+    Object.assign(seen, { state: "ready", slots: answer.slots, note: note || "", next: null });
     choice.slot = found || answer.slots[0] || null;
     choice.picked = !same(choice.slot, answer.slots[0]);
-    openTo(choice.slot);
-    paint("flood");
+    paint();
     say(((note || "") + " " + sentence()).trim());
   }
 
 
-  const isAcross = function () { return getComputedStyle($("day")).getPropertyValue("--across").trim() === "1"; };
-
-  /* Which stretch of the day is on the screen, in ms. */
-  function frame() {
-    const shifts = crew().map(function (one) { return shift(one, choice.date); }).filter(Boolean);
-    const starts = shifts.map(function (one) { return one[0]; });
-    const opens = Math.min.apply(null, starts);
-    const end = Math.max.apply(null, shifts.map(function (one) { return one[1]; }));
-    if (!shifts.length) return null;
-    const now = core.time.now();
-    let top = isToday(choice.date) && now > opens - STEP ? Math.min(Math.floor(now / STEP) * STEP, end - STEP) : opens - STEP;
-    if (seen.slots.length) top = Math.max(top, seen.slots[0].start - (isToday(choice.date) ? 4 : 1) * STEP);
-    const hour = 60 * MINUTE;
-    const across = isAcross();
-    let from = top, to = end;
-    if (across) {
-      const room = Math.floor(($("day").clientWidth - 108) / 45) * STEP;
-      if (end - top > room) {
-        const cut = Math.floor((top + room) / hour) * hour;
-        if (seen.wide) from = Math.max(top, end - room); else to = cut;
-      }
-    } else if (end - top > 5 * hour && !seen.wide) to = Math.ceil((top + 4 * hour) / hour) * hour;
-    return { top: top, end: end, from: from, to: to, across: across };
-  }
-
-  /* A chosen time is never behind the button. */
-  function openTo(slot) {
-    const view = slot && frame();
-    if (!view) return;
-    if (!seen.wide && slot.start >= view.to) seen.wide = true;
-    else if (seen.wide && view.across && slot.start <= view.from) seen.wide = false;
-  }
+  /* Is there a day to show: someone is in. */
+  function anyoneIn() { return crew().some(function (one) { return shift(one, choice.date); }); }
 
   function crew() {
     const all = crewOf(core.shop);
@@ -321,17 +280,15 @@
   }
 
 
-  /* how: "words", "flood", or nothing. */
-  function paint(how) {
+  function paint() {
     paintDays();
     paintAsk();
     paintBlock();
-    paintHeads();
     paintDay();
     paintUnder();
-    if (how === "flood") pour(stopOf(choice.slot));
-    else if (how !== "words") tint(blockColor());
+    tint(blockColor());
     keepFirst();
+    document.dispatchEvent(new Event("layover:paint"));
   }
 
   function keepFirst() {
@@ -413,8 +370,7 @@
 
   /* A visit of their own comes before the next open chair. */
   function showsMine() { return !!seen.mine && !seen.another && !seen.moving && !moveToken; }
-  function shownWho() { return showsMine() ? seen.mine.resourceId : choice.slot && seen.state === "ready" && inView(choice.slot) ? choice.slot.resourceId : null; }
-  function inView(slot) { const view = frame(); return !view || !view.across || (slot.start >= view.from && slot.start <= view.to); }
+  function shownWho() { return showsMine() ? seen.mine.resourceId : choice.slot && seen.state === "ready" ? choice.slot.resourceId : null; }
   function blockColor() { return showsMine() ? colorOf(seen.mine.resourceId) : seen.state === "ready" && choice.slot ? colorOf(choice.slot.resourceId) : "var(--ink)"; }
   function holdWords() { return S.holdWords(service(), price(), cost()); }
 
@@ -517,47 +473,18 @@
     button.textContent = "Your usual: " + find("services", usual.serviceId).name.toLowerCase() + " with " + person(usual.resourceId).name + ", " + day + short(usual.start);
   }
 
-  function paintHeads() {
-    const place = $("heads");
-    const people = crew();
-    const day = $("day");
-    place.style.setProperty("--who", people.length);
-    day.style.setProperty("--who", people.length);
-    $("asides").style.setProperty("--who", people.length);
-    $("hero").classList.toggle("is-one", people.length === 1);
-    people.forEach(function (one, i) {
-      let head = place.children[i];
-      if (!head) { head = make("div", "head"); head.append(make("b"), make("span")); place.append(head); }
-      const quote = does(one, service()) ? price(one.id) : null;
-      head.style.setProperty("--c", one.color);
-      head.style.setProperty("--row-n", i + 1);
-      head.children[0].textContent = shortName(one.name);
-      head.children[0].classList.toggle("is-long", one.name.length > 9);
-      head.children[1].textContent = quote ? cost(one.id, true) : "\u00a0";
-      head.children[1].classList.toggle("is-paid", !!quote && cost(one.id, true).charAt(0) === "P");
-      head.classList.toggle("is-on", shownWho() === one.id);
-    });
-    while (place.children.length > people.length) place.lastChild.remove();
-  }
-  function shortName(name) { return name.length > 14 ? name.slice(0, 13) + "." : name; }
-
-  /* The lines of the day. */
+  /* Every chair: who has it, and the times that are open in it. */
   function paintDay() {
     const place = $("day");
-    const view = frame();
-    if (!view) { place.replaceChildren(); $("asides").replaceChildren(); drawn = ""; return; }
-    const steps = (view.to - view.from) / STEP;
-    const key = JSON.stringify([choice.date, choice.serviceId, choice.options, choice.by, seen.state, view, core.shop.phone, cost(), seen.slots.length,
-      seen.slots.map(function (one) { return one.start + one.resourceId; }), choice.by !== null && choice.slot]);
-    paintFold(view);
+    if (!anyoneIn()) { place.replaceChildren(); drawn = ""; return; }
+    const people = crew();
+    const key = JSON.stringify([choice.date, choice.serviceId, choice.options, choice.by, seen.state, people.map(function (one) { return one.id; }), cost(), seen.slots.length,
+      seen.slots.map(function (one) { return one.start + one.resourceId; }), choice.by !== null && choice.slot, minuteOfDay()]);
     if (key !== drawn) {
       const held = document.activeElement && document.activeElement.dataset.at;
       drawn = key;
-      place.style.setProperty("--steps", steps);
-      place.classList.toggle("is-bare", !seen.slots.length && seen.state !== "checking");
-      asides = [];
-      place.replaceChildren.apply(place, hours(view).concat(crew().map(function (one, i) { return line(one, i, view); })));
-      $("asides").replaceChildren.apply($("asides"), asides);
+      place.style.setProperty("--who", people.length);
+      place.replaceChildren.apply(place, people.map(line));
       if (held) { const again = place.querySelector("[data-at='" + held + "']"); if (again) again.focus({ preventScroll: true }); }
     }
     let tabbed = null;
@@ -572,103 +499,41 @@
       stop.tabIndex = on ? 0 : -1;
       if (on) tabbed = stop;
     });
-    if (!tabbed) { const one = place.querySelector(".stop"); if (one) one.tabIndex = 0; }
-    place.querySelectorAll(".seg--lead").forEach(function (lead) { lead.hidden = lead.dataset.who !== shownWho(); });
-    const on = crew().findIndex(function (one) { return one.id === shownWho(); });
-    $("asides").style.setProperty("--on", on);
-    $("asides").style.setProperty("--c", on < 0 ? "transparent" : crew()[on].color);
+    if (!tabbed && stops[0]) stops[0].tabIndex = 0;
+    const who = shownWho();
+    Array.from(place.children).forEach(function (one) { one.classList.toggle("is-on", one.dataset.who === who); });
   }
+  /* "Done today" comes true while the page is open. */
+  function minuteOfDay() { return isToday(choice.date) ? crew().map(function (one) { const mine = shift(one, choice.date); return !!mine && mine[1] <= core.time.now(); }).join() : ""; }
 
-  function placed(node, view, start, end) {
-    node.style.setProperty("--a", (start - view.from) / STEP);
-    if (end !== undefined) node.style.setProperty("--n", (end - start) / STEP);
-    return node;
-  }
-
-  function hours(view) {
-    const hour = 60 * MINUTE;
-    const out = [];
-    for (let at = Math.ceil(view.from / hour) * hour; at <= view.to; at += hour) {
-      if (at === view.from || (view.across && ((at === view.to && view.to < view.end) || (view.from > view.top && at <= view.from + 3 * STEP)))) continue;
-      const mark = placed(make("span", "hour", String(clock(at).hour)), view, at);
-      mark.append(make("span", "hour__half", " " + clock(at).half));
-      mark.setAttribute("aria-hidden", "true");
-      out.push(mark);
-    }
-    return out;
-  }
-
-  function line(one, index, view) {
-    const node = make("div", "line");
+  function line(one) {
     const what = service();
-    const now = core.time.now();
-    const today = isToday(choice.date);
     const mine = shift(one, choice.date);
-    node.style.setProperty("--c", one.color);
-    node.style.setProperty("--row-n", index + 1);
-
-    const who = make("p", "line__who");
     const quote = does(one, what) ? price(one.id) : null;
-    who.append(make("b", "", one.name), quote ? " " + cost(one.id, true) : "");
-    node.append(who);
+    const node = make("div", "line");
+    node.dataset.who = one.id;
+    node.style.setProperty("--c", one.color);
+    node.style.setProperty("--i", crewOf(core.shop).findIndex(function (other) { return other.id === one.id; }));
+    const pic = make("span", "line__pic");
+    pic.setAttribute("aria-hidden", "true");
+    const who = make("p", "line__who");
+    const paid = quote ? cost(one.id, true) : "";
+    who.append(make("b", "", one.name), make("span", paid.charAt(0) === "P" ? "is-paid" : "", paid));
+    const times = make("div", "line__times");
+    node.append(pic, who, times);
+    const words = function (text) { times.append(make("p", "away", text)); return node; };
 
-    /* On a phone a barber's column is too narrow for a sentence. */
-    function words(at, text, beside) {
-      node.append(placed(make("p", "away" + (beside ? " away--" + beside : ""), text), view, at));
-      if (beside !== "shut") return;
-      const aside = make("p", "aside");
-      aside.style.setProperty("--c", one.color);
-      aside.append(make("span", "", one.name + " "), text);
-      asides.push(aside);
-    }
-    function bar(from, to, thin) {
-      const a = Math.max(from, view.from), b = Math.min(to, view.to);
-      if (a < b) node.append(placed(make("span", "seg" + (thin ? " seg--thin" : "")), view, a, b));
-    }
-    if (!mine || (today && mine[1] <= now)) {
-      node.append(placed(make("span", "cap cap--shut"), view, view.from));
-      words(view.from, (mine ? "Done today." : today ? "Off today." : "Off.") + back(one), "shut");
-      return node;
-    }
-    if (seen.moving && does(one, what) && !samePrice(one.id)) {
-      node.append(placed(make("span", "cap cap--shut"), view, view.from));
-      words(view.from, "Another price. That’s a new booking.", "shut");
-      return node;
-    }
-    if (!does(one, what)) {
-      node.append(placed(make("span", "cap cap--shut"), view, view.from));
-      words(view.from, "No " + what.many + (one.note === "Apprentice" ? " yet." : "."), "shut");
-      return node;
-    }
-    const open = seen.slots.filter(function (slot) { return slot.resourceId === one.id; });
-    const from = Math.max(mine[0], view.top);
-    if (from > view.from) {
-      if (from - view.from > 2 * STEP) words(view.from, "In at " + hourName(from).replace(/ .M$/, "") + ".", "in");
-      if (from < view.to) {
-        node.append(placed(make("span", "cap"), view, from));
-        const lead = placed(make("span", "seg seg--thin seg--lead"), view, view.from, from);
-        lead.dataset.who = one.id;
-        lead.hidden = true;
-        node.append(lead);
-      }
-    }
-    bar(from, mine[1], true);
-    let run = null;
-    open.forEach(function (slot) {
-      if (run && slot.start <= run[1]) { run[1] = Math.max(run[1], slot.end); return; }
-      if (run) bar(run[0], run[1]);
-      run = [slot.start, slot.end];
+    if (!mine || (isToday(choice.date) && mine[1] <= core.time.now())) return words((mine ? "Done today." : isToday(choice.date) ? "Off today." : "Off.") + back(one));
+    if (seen.moving && does(one, what) && !samePrice(one.id)) return words("Another price. That’s a new booking.");
+    if (!does(one, what)) return words("No " + what.many + (one.note === "Apprentice" ? " yet." : "."));
+    if (seen.state !== "ready" && seen.state !== "full") return seen.state === "checking" ? node : words("In " + hourName(mine[0]).replace(/ .M$/, "") + " to " + hourName(mine[1]).replace(/ .M$/, "") + ".");
+    const open = seen.slots.filter(function (slot) { return slot.resourceId === one.id && (fits(slot) || same(slot, choice.slot)); });
+    if (!open.length) return words(seen.slots.some(function (slot) { return slot.resourceId === one.id; }) ? "Nothing that early." : "Nothing open.");
+    /* A row starts again after a time that is booked. */
+    open.forEach(function (slot, i) {
+      if (i && slot.start - open[i - 1].start > STEP) times.append(make("span", "line__gap"));
+      times.append(stop(slot, one));
     });
-    if (run) bar(run[0], run[1]);
-    if (mine[1] <= view.to) node.append(placed(make("span", "cap"), view, mine[1]));
-    open.forEach(function (slot) {
-      if (slot.start < view.from || (slot.start === view.from && view.from > view.top) || slot.start > view.to || (slot.start === view.to && view.to < view.end)) return;
-      if (!fits(slot) && !same(slot, choice.slot)) { node.append(placed(make("span", "dot"), view, slot.start)); return; }
-      node.append(stop(slot, one, view));
-    });
-    if (seen.state === "ready" && !open.length && from - view.from <= 2 * STEP) {
-      words(from, "Nothing open.", "by");
-    }
     return node;
   }
 
@@ -681,32 +546,17 @@
     return "";
   }
 
-  function stop(slot, one, view) {
-    const at = clock(slot.start);
-    const node = make("button", "stop");
+  function stop(slot, one) {
+    const node = make("button", "stop", short(slot.start));
     node.type = "button";
     node.dataset.at = slot.start + "/" + slot.resourceId;
     node.setAttribute("role", "radio");
     node.setAttribute("aria-label", full(slot.start) + " with " + one.name + ", out by " + full(slot.end) + ", " + cost(one.id).replace(/\$([\d.]+)/, "$1 dollars"));
-    const words = make("span", "stop__at");
-    words.append(make("span", "stop__more", String(at.hour)), at.minutes, make("span", "stop__more", " " + at.half));
-    node.append(words);
-    return placed(node, view, slot.start);
+    return node;
   }
   function slotOf(node) {
     const key = node.dataset.at;
     return seen.slots.find(function (one) { return one.start + "/" + one.resourceId === key; }) || null;
-  }
-  function stopOf(slot) { return slot ? $("day").querySelector("[data-at='" + slot.start + "/" + slot.resourceId + "']") : null; }
-
-  function paintFold(view) {
-    const fold = $("fold");
-    const part = view.from > view.top || view.to < view.end;
-    fold.hidden = !part;
-    if (!part) return;
-    if (view.across) fold.textContent = seen.wide ? "Earlier, " + hourName(Math.floor((view.top + STEP) / (60 * MINUTE)) * 60 * MINUTE) + " on" : "Later, " + hourName(view.to) + " on";
-    else fold.textContent = "Show " + hourName(view.to) + " to " + hourName(view.end);
-    fold.classList.toggle("is-back", seen.wide);
   }
 
   function watchWords() { return "Watch " + (isToday(choice.date) ? "today" : dayName(choice.date)); }
@@ -734,75 +584,11 @@
     const lacks = learning ? core.shop.services.filter(function (one) { return !one.hidden && !does(learning, one); }).map(function (one) { return one.many; }) : [];
     if (learning) notes.push(learning.name + " is an apprentice. Lower price, " + (lacks.length ? "and no " + S.orList(lacks) + " yet." : "same cuts."));
     $("notes").textContent = notes.join(" ");
-    $("key").textContent = seen.state === "offline" || seen.state === "broken" ? "The lines show who’s in, not what’s open." : "Thick line: open. Thin line: booked, or not enough time.";
+    $("key").textContent = seen.state === "offline" || seen.state === "broken" ? "This shows who’s in, not what’s open." : "";
   }
 
 
-  const surfaces = [$("block"), $("take-row")];
-  const CURVE = "cubic-bezier(.2,.7,.2,1)";
-  let flow = null;
-
-  function tint(color) {
-    if (flow) flow();
-    surfaces.forEach(function (one) { one.style.setProperty("--c", color); });
-  }
-
-  function pour(from) {
-    if (flow) flow();
-    const color = blockColor();
-    const head = document.querySelector(".head.is-on");
-    if (!from || !head || Kit.still() || document.hidden) { tint(color); return; }
-    const across = isAcross();
-    const hero = $("hero").getBoundingClientRect();
-    const foot = surfaces[1].getBoundingClientRect();
-    const ring = from.getBoundingClientRect();
-    const top = head.getBoundingClientRect();
-    const run = make("span", "run");
-    let far, x, y;
-    if (across) {
-      y = top.top + 66;
-      x = foot.right;
-      far = ring.left + ring.width / 2 - 13 - foot.right;
-      Object.assign(run.style, { left: foot.right - hero.left + "px", top: y - hero.top - 7 + "px", width: far + "px", height: "14px" });
-    } else {
-      x = top.left + 10;
-      far = ring.top + ring.height / 2 - 10 - foot.bottom;
-      Object.assign(run.style, { left: x - hero.left - 6 + "px", top: foot.bottom - hero.top + "px", width: "12px", height: Math.max(0, far) + "px" });
-    }
-    if (far <= 0) { tint(color); return; }
-    const going = Math.min(220, Math.max(40, far * .32));
-    const spread = 260;
-    const changes = getComputedStyle(surfaces[0]).backgroundColor !== getComputedStyle(head, "::before").backgroundColor;
-    run.style.setProperty("--c", color);
-    $("hero").append(run);
-    const all = going + (changes ? spread : 120);
-    const empty = across ? ["inset(0 0 0 100%)", "inset(0 100% 0 0)"] : ["inset(100% 0 0 0)", "inset(0 0 100% 0)"];
-    const edge = surfaces.map(function (one) { return one.getBoundingClientRect(); });
-    const above = Math.min(edge[0].top, edge[1].top), below = Math.max(edge[0].bottom, edge[1].bottom);
-    const parts = [run.animate([{ clipPath: empty[0], easing: CURVE }, { clipPath: "inset(0)", offset: going / all, easing: CURVE }, { clipPath: empty[1] }], { duration: all, fill: "both" })];
-    if (changes) {
-      surfaces.forEach(function (one) {
-        const box = one.getBoundingClientRect();
-        const start = across ? [y - 7 - box.top, 0, box.bottom - y - 7, 0] : [0, box.right - x - 6, 0, x - 6 - box.left];
-        one.style.setProperty("--to", color);
-        one.classList.add("is-flooding");
-        const inset = "inset(" + start.map(function (side) { return Math.round(side) + "px"; }).join(" ") + ")";
-        const none = across ? "inset(" + Math.round(y - box.top) + "px 0 " + Math.round(box.bottom - y) + "px 0)" : "inset(0 " + Math.round(box.right - x) + "px 0 " + Math.round(x - box.left) + "px)";
-        parts.push(one.querySelector(".flood").animate([{ clipPath: none }, { clipPath: none, offset: going / all }, { clipPath: inset, offset: going / all, easing: CURVE }, { clipPath: "inset(" + (above - box.top) + "px 0 " + (box.bottom - below) + "px 0)" }], { duration: all, fill: "both" }));
-      });
-      parts.push(head.animate([{ transform: across ? "scaleX(0)" : "scaleY(0)" }, { transform: "none" }], { duration: Math.max(40, going * .3), delay: going * .5, fill: "backwards", easing: "linear", pseudoElement: "::before" }));
-    }
-    const done = function () {
-      if (flow !== done) return;
-      flow = null;
-      clearTimeout(timer);
-      parts.forEach(function (one) { one.cancel(); });
-      run.remove();
-      surfaces.forEach(function (one) { one.classList.remove("is-flooding"); one.style.removeProperty("--to"); one.style.setProperty("--c", color); });
-    };
-    flow = done;
-    const timer = setTimeout(done, all + 20);
-  }
+  function tint(color) { $("block").style.setProperty("--c", color); }
 
   function say(words) { $("live").textContent = words; }
 
@@ -872,7 +658,7 @@
     document.querySelector(".map").style.setProperty("--who", people.length);
     rows[0].replaceChildren.apply(rows[0], [cell("td")].concat(people.map(function (one) {
       const head = cell("th", "columnheader");
-      const link = make("a", one.name.length > 9 ? "is-long" : "", shortName(one.name));
+      const link = make("a", "", one.name);
       head.scope = "col";
       head.style.setProperty("--c", one.color);
       link.href = "#hero";
@@ -919,34 +705,19 @@
     const node = event.target.closest(".stop");
     if (!node || seen.state !== "ready") return;
     const slot = slotOf(node);
-    if (slot) choose(slot, node);
+    if (slot) choose(slot);
   });
 
-  /* The arrows go where they point. */
+  /* The arrows go through every open time, chair by chair. */
   $("day").addEventListener("keydown", function (event) {
     const node = event.target.closest(".stop");
-    const arrows = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
-    if (!node) return;
-    if (event.key === " " || event.key === "Enter") return;
-    if (!arrows[event.key]) return;
+    const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    if (!node || !by) return;
     event.preventDefault();
-    const across = isAcross();
-    const along = arrows[event.key][across ? 0 : 1], over = arrows[event.key][across ? 1 : 0];
-    const slot = slotOf(node);
     const stops = Array.from($("day").querySelectorAll(".stop"));
-    let to = null;
-    if (along) {
-      const mine = stops.filter(function (one) { return slotOf(one).resourceId === slot.resourceId; });
-      to = mine[mine.indexOf(node) + along];
-    } else {
-      const ids = crew().map(function (one) { return one.id; }).filter(function (id) { return stops.some(function (one) { return slotOf(one).resourceId === id; }); });
-      const id = ids[(ids.indexOf(slot.resourceId) + over + ids.length) % ids.length];
-      to = stops.filter(function (one) { return slotOf(one).resourceId === id; })
-        .sort(function (a, b) { return Math.abs(slotOf(a).start - slot.start) - Math.abs(slotOf(b).start - slot.start); })[0];
-    }
-    if (!to) return;
+    const to = stops[(stops.indexOf(node) + by + stops.length) % stops.length];
     const key = to.dataset.at;
-    choose(slotOf(to), to, true);
+    choose(slotOf(to), true);
     const now = $("day").querySelector("[data-at='" + key + "']");
     if (now) now.focus();
   });
@@ -971,7 +742,7 @@
   $("back").addEventListener("click", function () {
     if (showsMine()) {
       seen.another = true;
-      paint(seen.state === "ready" && choice.slot ? "flood" : undefined);
+      paint();
       say(sentence() || $("when").textContent);
       $("take").focus({ preventScroll: true });
       return;
@@ -980,18 +751,9 @@
     choice.slot = first();
     choice.picked = false;
     seen.note = "";
-    openTo(choice.slot);
-    paint("flood");
+    paint();
     say(sentence());
     $("take").focus({ preventScroll: true });
-  });
-  $("fold").addEventListener("click", function () {
-    const old = new Set(Array.from($("day").querySelectorAll(".stop")).map(function (one) { return one.dataset.at; }));
-    seen.wide = !seen.wide;
-    paintHeads();
-    paintDay();
-    const fresh = Array.from($("day").querySelectorAll(".stop")).find(function (one) { return !old.has(one.dataset.at); });
-    if (fresh && $("fold").hidden) fresh.focus({ preventScroll: true });
   });
   $("usual").addEventListener("click", function () {
     if (seen.moving) { backToVisit(""); return; }
@@ -1040,7 +802,6 @@
     choice.picked = false;
     choice.slot = null;
     paintAsk();
-    paintHeads();
     look("day");
   });
 
@@ -1058,17 +819,6 @@
   window.addEventListener("offline", function () { look("clock"); });
   core.on("booking", function () { look("clock"); });
   core.on("catalog", function () { paintLists(); drawn = ""; look("clock"); });
-  let width = 0;
-  new ResizeObserver(function () {
-    const now = $("hero").clientWidth;
-    if (now === width) return;
-    width = now;
-    if (flow) flow();
-    openTo(choice.slot);
-    paintHeads();
-    paintDay();
-  }).observe($("hero"));
-
   /* This device was here before. */
   async function findUsual() {
     const last = core.recall("last");
@@ -1155,13 +905,16 @@
   }
   function paintOpen() { $("open-now").textContent = core.open().label; }
 
+  /* The room at the top (room.js) shows this choice as light, and sets it. */
+  window.Layover = { core: core, shared: S, kit: Kit, choice: choice, seen: seen, choose: choose, pickNext: pickNext, setDay: setDay, shift: shift, crew: function () { return crewOf(core.shop); }, does: function (one) { return does(one, service()); }, shownWho: shownWho, showsMine: showsMine, price: price, color: blockColor };
+
   const opensOn = openDays(1)[0];
   if (opensOn) choice.date = opensOn;
   if (moveToken) document.documentElement.classList.add("is-moving");
   seen.mine = S.mine()[0] || null;
   const early = window.pressed ? window.pressed.id : "";
   window.chairHeard = true;
-  seen.wants = early === "take" && !seen.mine && !moveToken;
+  seen.wants = (early === "take" || early === "desk-take") && !seen.mine && !moveToken;
   $("for").classList.remove("is-wanted");
   paintLists();
   paintOpen();

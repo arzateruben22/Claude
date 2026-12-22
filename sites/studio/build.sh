@@ -54,6 +54,7 @@ the-room          the-room
 tray-and-tongs    tray-and-tongs
 over-the-coals    over-the-coals
 now-serving       now-serving
+cat-eye           cat-eye
 stationery        stationery
 the-hour          the-hour
 hot-cold          hot-cold
