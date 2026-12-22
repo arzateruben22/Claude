@@ -131,7 +131,7 @@ export class Drops {
   frame(cam: THREE.Camera, night: number, show: boolean, still: boolean, s: number, wheel: THREE.Object3D | null) {
     this.group.visible = show;
     const P = this.pilot, on = show && P.on && !!wheel;
-    this.ring.frame(cam, night, show, still);
+    this.ring.frame(cam, night, show && !on, still);      // (from the seat it is behind you by now: never a third draw call)
     this.gems.frame(night, show, s, still);
     if (on && !this.light) this.light = wheelLight(RIM_R - 0.012);
     const L = this.light;

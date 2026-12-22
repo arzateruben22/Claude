@@ -50,7 +50,7 @@ try {
   await shoot('ring-far');
   await page.evaluate(() => { const g = window.__game; (g.paused = false); let k = 0; while (g.drops.ring.s - g.phys.s > 24 && k++ < 600) g.fastForward(1 / 120, {}, 70); (g.paused = true); });
   await shoot('ring-near');
-  await page.evaluate(() => { const g = window.__game; (g.paused = false); let k = 0; while (!g.pilot.on && k++ < 200) g.fastForward(1 / 120, {}, 70); if (!g.pilot.on) g.pilotTake(); (g.paused = true); });
+  await page.evaluate(() => { const g = window.__game; (g.paused = false); let k = 0; while (!g.pilot.on && k++ < 200) g.fastForward(1 / 120, {}, 70); if (!g.pilot.on) g.pilotTake(); g.drops.ring.live = false; (g.paused = true); });
   // on to the moment the next gem of the line is this near (a few tenths past it, never past the ride)
   const near = (m) => page.evaluate((m) => { const g = window.__game; (g.paused = false); let k = 0; const ahead = () => g.drops.gems.list.some((q) => q.gone < 0 && q.s - g.phys.s > m * 0.5 && q.s - g.phys.s < m); while (g.pilot.on && g.pilot.left > 1.6 && !ahead() && k++ < 480) g.fastForward(1 / 120, {}); (g.paused = true); }, m);
   await drive(1.2); await near(34); await shoot('gem-seat');
