@@ -5,6 +5,10 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Doorway light and mobile buffers · #58 · December 21, 2026 · 7:47 PM PT
+
+Compare the 21:00 sheets with the reference in control/gfx/vv-lot-2026-12-21/. The fixed lighting comparison does not cover timing. Repeat memory on the merged Fan Club build and verify parking on the owner's device.
+
 ## Court review · #58 · December 21, 2026 · 6:09 PM PT
 
 Do not carry over the old reduced-resolution memory result. Recheck parking under live traffic on a phone. Verify the door animation and crowd checks with the doors and fan branches when available. The two parking signs use their own renderers.

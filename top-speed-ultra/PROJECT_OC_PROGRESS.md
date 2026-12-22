@@ -1,5 +1,9 @@
 # Project OC: progress log
 
+## Doorway light and mobile buffers · #58 · December 21, 2026 · 7:47 PM PT
+
+Reviewed 16 matched phone and wide views in `control/gfx/vv-lot-2026-12-21/`. The first 375 px Retro comparison measured 0.07620 against 0.08025 at 21:00. Increasing wall fixture radius still failed at 0.07546. The final warm-white spill keeps the original radii, 0.5 pool opacity and 0.55 halos. Pavement luminance increased 13.2% at 375 and 13.8% at 1440 on Low, 18.0% and 19.6% on Ultra. No extra calls for the color change. TypeScript and both builds passed. The game measured 15,115,606 bytes. Focused Node suites passed 39/39. The earlier frozen 393 × 852 DPR 3 venue-phone group passed 3/3 across six Ultra trips. Peaks for day, clear night and rain were 282.0, 284.8, 284.8 MiB at the bar and 285.5, 287.8, 287.8 MiB at the taproom including Drive back. Zero lost contexts. Software estimates only.
+
 ## Court review · #58 · December 21, 2026 · 6:09 PM PT
 
 Restored the doorway pools and original halos. Updated parking signs, trim material changes, the accessible bay shadow, player car lighting and Low repairs. Kept Ultra at the same 2× phone resolution as HD and Low. Saved space with smaller indirect-light targets, a 2048 sun map and screen-space edge smoothing on the high-density bar view. Delayed parked preparation 500 ms while keeping immediate Get out. Natural population is checked separately from forced maximum load.
