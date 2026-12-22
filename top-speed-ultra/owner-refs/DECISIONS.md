@@ -2065,6 +2065,13 @@ Answers "should the $24.99 Founder Edition come with Ultra included?". Only the 
 Still $24.99, still never more once they are gone, numbered 1 to 333, Ultra graphics included. Nothing has been sold, so no number
 changes for anyone.
 
+## 2026-12-21 ~9:08 PM PT: get online ready for 100 players at once, grow with demand
+
+> Let's get ready for the plan of 100 players online at once and push into a better plan if the demand calls for it
+
+Brief: `briefs/online-100-2026-12-21.md`. This takes ChatGPT's pull request #62 off hold as the base. Still off by default and not
+deployed: opening the Cloudflare and Supabase accounts, paying, and turning it on are the owner's steps.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
