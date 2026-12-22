@@ -4020,7 +4020,7 @@ export class Game {
   private chaseEvent(e: ChaseEvent, info: string) {
     const P = this.pur, p = this.phys;
     if (e === 'hit') {
-      P.free = Math.max(P.free, CHASE.spikes.free); P.under = 0;
+      P.free = this.chase.caught ? CHASE.spikes.againFree : Math.max(P.free, CHASE.spikes.free); P.under = 0;
       this.combo = 1; this.comboT = 0; this.streak = 0;
       if (!REDUCED_MOTION) this.shake = Math.max(this.shake, 0.6);
       this.audio.thump(12); this.scrape = 1;

@@ -11,13 +11,14 @@ export class Tyres {
   flat = 0;                   // s left without them
   immune = 0;                 // s left that a strip can't hit the new ones
   hits = 0;
+  cap = 0;                    // m/s: a lower top than the car's share of it, for who keeps hiding (0: none)
   private w = 0;              // the wobble's clock
   private side = 1;
-  reset() { this.flat = this.immune = this.hits = this.w = 0; this.side = 1; }
+  reset() { this.flat = this.immune = this.hits = this.w = this.cap = 0; this.side = 1; }
   /** over a strip: false when nothing happens (already on the rims, or just back) */
-  hit(secs = CHASE.spikes.flat) {
+  hit(secs = CHASE.spikes.flat, cap = 0) {
     if (this.flat > 0 || this.immune > 0) return false;
-    this.flat = secs; this.w = 0; this.hits++; this.side = this.hits % 2 ? 1 : -1;
+    this.flat = secs; this.cap = cap; this.w = 0; this.hits++; this.side = this.hits % 2 ? 1 : -1;
     return true;
   }
   tick(dt: number) {
@@ -27,7 +28,7 @@ export class Tyres {
   /** one step's forces: drags the car down to `top` of its own top speed, wobbles it, takes some grip */
   drive(dt: number, p: CarPhysics, mass: number, topOwn: number, top = CHASE.spikes.top) {
     if (this.flat <= 0) return;
-    const S = CHASE.spikes, cap = topOwn * top;
+    const S = CHASE.spikes, cap = this.cap > 0 ? Math.min(this.cap, topOwn * top) : topOwn * top;
     this.w += dt;
     if (p.vx > cap) p.ext.fx -= mass * Math.min(S.drag + 4, (p.vx - cap) * 1.6 + 3);
     p.grip *= S.grip;
