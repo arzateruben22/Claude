@@ -97,7 +97,7 @@ const openStore = async (page) => {
   await page.waitForSelector('.store-panel');
 };
 const closeStore = async (page) => {
-  await page.locator('.store-panel').getByRole('button', { name: 'Back', exact: true }).click();
+  await page.locator('.store-panel').getByRole('button', { name: /^Back to / }).click();
   await page.waitForSelector('.store-panel', { state: 'detached' });
 };
 // the age question and the age box, then the App Store button; returns the sheet's message

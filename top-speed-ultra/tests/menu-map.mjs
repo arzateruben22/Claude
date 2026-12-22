@@ -82,6 +82,51 @@ try {
     await step('more', () => page.locator('.mp-more [data-row="feedback"] button').click(), '.panel textarea', 'More');
     return `${rows.length} rows in More; ${got.length} pages with a named Back`;
   });
+  // the way back (2026-12-22): Back, Done and Escape each land on the page you came from, and Back's words say which
+  const where = () => page.evaluate(() => { const q = (s) => !!document.querySelector(s); return q('.worldmap') ? 'map' : q('.homes-page') ? 'homes' : q('.ur') ? 'rewards' : q('.store-panel') ? 'store' : document.querySelector('#nx').dataset.panel; });
+  const land = async (want, how) => { await page.waitForTimeout(450); const w = await where(); expect(w === want, `${how}: landed on ${w}, not ${want}`); };
+  const row = (k) => page.locator(`.sheet-body .mp-more [data-row="${k}"] button`).click();
+  const backTo = async (sel, word, want, how) => { const b = page.locator(sel), t = `${(await b.getAttribute('aria-label')) ?? ''} ${(await b.textContent()) ?? ''}`; expect(t.includes(word), `${how}: Back says "${t.trim()}", not ${word}`); await b.click(); await land(want, how); };
+  const row0 = async (t, sel) => { await tab(page, t); await page.locator(sel).first().click(); };
+  const MAPB = '.worldmap .wm-side .btn:text-matches("^Back")';
+  await check('Back, Done and Escape land where you came from: World Map, Homes, Settings, Goals, Profile, Store', async () => {
+    const esc = async (want, how) => { await page.keyboard.press('Escape'); await land(want, how); };
+    await tab(page, 'more'); await row('map'); await land('map', 'More > World Map'); await backTo(MAPB, 'More', 'more', 'More > World Map > Back');
+    await row('map'); await land('map', 'map'); await esc('more', 'More > World Map > Escape');
+    await row('homes'); await land('homes', 'homes'); await page.locator('.homes-page').getByRole('button', { name: 'On the map' }).first().click(); await land('map', 'Homes > On the map');
+    await backTo(MAPB, 'Homes', 'homes', 'Homes > On the map > Back'); await backTo('.homes-page .nx-back', 'More', 'more', 'Homes > Back');
+    await row('homes'); await land('homes', 'homes'); await esc('more', 'Homes > Escape');
+    await row('settings'); await land('settings', 'settings'); await page.locator('.panel.settings .set-foot .done').click(); await land('more', 'More > Settings > Done');
+    await row('settings'); await land('settings', 'settings'); await esc('more', 'More > Settings > Escape');
+    await tab(page, 'race'); await page.locator('.mp-bar').getByRole('button', { name: 'Settings', exact: true }).click(); await land('settings', 'the top bar'); await page.locator('.panel.settings .set-foot .done').click(); await land('home', 'Race > Settings > Done');
+    await row0('driver', '.nx-links [data-row="goals"]'); await land('goals', 'Driver > Goals'); expect(await at(page) === 'driver', `Goals from Driver marks ${await at(page)}`); await backTo('.back', 'Driver', 'cast', 'Driver > Goals > Back');
+    await row0('driver', '.nx-links [data-row="profile"]'); await land('profile', 'Driver > Profile'); await page.locator('.panel [data-goals]').click(); await land('goals', 'Profile > Goals');
+    await backTo('.back', 'Profile', 'profile', 'Profile > Goals > Back'); await backTo('.back', 'Driver', 'cast', 'Driver > Profile > Back');
+    await tab(page, 'more'); for (const k of ['profile', 'feedback', 'goals', 'store']) { await row(k); await land(k, k); await esc('more', `More > ${k} > Escape`); }
+    await row('store'); await land('store', 'store'); await backTo('.store-panel .nx-back', 'More', 'more', 'Store > Back');
+    await tab(page, 'race'); await page.locator('.mp-carline').click(); await land('garage', 'Race > the car'); await backTo('.back', 'Race', 'home', 'Race > Garage > Back');
+    await page.locator('.mp-carline').click(); await land('garage', 'garage'); await tab(page, 'driver'); await tab(page, 'garage'); expect(!(await page.locator('.back').count()), 'a tab tap kept the old way back');
+  });
+  await check('the phone\'s own Back steps the same way, and does nothing of ours once no page is open', async () => {
+    const back = async (want, how) => { await page.evaluate(() => history.back()); await land(want, how); };
+    await tab(page, 'more'); await row('profile'); await land('profile', 'profile'); await page.locator('.panel [data-goals]').click(); await land('goals', 'goals');
+    await back('profile', 'Goals, phone Back'); await back('more', 'Profile, phone Back');
+    const n0 = await page.evaluate(() => history.length);
+    for (let i = 0; i < 4; i++) { await row('homes'); await land('homes', 'homes'); await page.locator('.homes-page .nx-back').click(); await land('more', 'Homes > Back'); }
+    const n1 = await page.evaluate(() => history.length); expect(n1 <= n0 + 1, `the history grew from ${n0} to ${n1}`);
+    await row('store'); await land('store', 'store'); await page.evaluate(() => { location.hash = 'store-terms'; }); await land('store', 'a # link in the Store is not Back');
+    await page.evaluate(() => history.back()); await land('store', 'back off the # link'); await back('more', 'Store, phone Back');
+    return `${n1} entries after nine pages`;
+  });
+  await check('on its side: the Wardrobe opens at its top and its Back can be tapped', async () => {
+    await page.setViewportSize({ width: 844, height: 390 }); await tab(page, 'driver'); await page.locator('#wardrobe-open').click(); await page.waitForTimeout(600);
+    const r = await page.evaluate(() => { const b = document.querySelector('.sheet-body .crumb-back'), q = b.getBoundingClientRect(), e = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return { top: document.querySelector('.sheet-scroll').scrollTop, hit: !!e?.closest('.crumb-back'), box: [q.left, q.top, q.width, q.height].map(Math.round) }; });
+    await page.screenshot({ path: path.join(out, 'wardrobe-844.png') });
+    expect(r.top === 0 && r.hit && r.box[3] >= 43.5, JSON.stringify(r));
+    await page.keyboard.press('Escape'); await page.waitForTimeout(400); expect(!(await page.locator('.sheet-body .crumb-back').count()) && await where() === 'cast', 'Escape in the Wardrobe did not go to the character');
+    await page.setViewportSize({ width: 390, height: 844 }); await tab(page, 'race');
+    return `at ${r.box}`;
+  });
   // (2026-12-22: More drew its rows before App had made them, and the whole menu went black)
   await check('every row in More opens its page, the menu still up behind it, and More opens again', async () => {
     const got = [];
@@ -145,6 +190,15 @@ try {
     await page.waitForTimeout(300);
     const r = await page.evaluate(() => ({ covered: window.__game.isCovered, tabs: document.querySelectorAll('.nx-t').length }));
     expect(!r.covered && r.tabs === 0, JSON.stringify(r));
+  });
+  await check('paused Settings on its side: nothing shows through the foot, and the rows stop above it', async () => {
+    await page.setViewportSize({ width: 844, height: 390 }); await page.evaluate(() => window.__game.setPaused(true)); await page.waitForSelector('.panel.paused');
+    await page.locator('.panel.paused').getByRole('button', { name: 'Settings', exact: true }).click(); await page.waitForSelector('.panel.settings'); await page.waitForTimeout(500);
+    const r = await page.evaluate(() => { const b = (q) => { const x = document.querySelector('.panel.settings ' + q).getBoundingClientRect(); return [x.top, x.bottom].map(Math.round); }; return { foot: b('.set-foot'), card: Math.round(document.querySelector('.panel.settings').getBoundingClientRect().bottom), rail: b('.s-rail'), main: b('.s-main'), ground: getComputedStyle(document.querySelector('.set-foot')).backgroundColor }; });
+    await page.screenshot({ path: path.join(out, 'paused-settings-844.png') });
+    expect(r.rail[1] <= r.foot[0] + 1 && r.main[1] <= r.foot[0] + 1 && r.foot[1] <= r.card + 1 && /^rgb\(/.test(r.ground), JSON.stringify(r));
+    await page.locator('.panel.settings .set-foot .done').click(); await page.waitForSelector('.panel.paused');
+    return JSON.stringify(r);
   });
   await page.context().close();
   const calm = await open({ reducedMotion: 'reduce' });

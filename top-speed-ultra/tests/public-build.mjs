@@ -42,7 +42,7 @@ await check('the store is a "coming soon" preview: no Buy, no card form, no test
       soon: p.querySelectorAll('.store-soon').length, test: /4242|test mode/i.test(t), card: !!document.querySelector('input[autocomplete="cc-number"], input[placeholder*="4242"]') };
   });
   expect(/coming soon/i.test(r.mode) && r.buy === 0 && r.soon > 0 && !r.test && !r.card, JSON.stringify(r));
-  await page.locator('.store-panel').getByRole('button', { name: 'Back', exact: true }).click();
+  await page.locator('.store-panel').getByRole('button', { name: /^Back to / }).click();
   await page.waitForSelector('.store-panel', { state: 'detached' });
   return `${r.soon} items coming soon, 0 Buy buttons`;
 });

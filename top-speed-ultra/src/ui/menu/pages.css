@@ -147,8 +147,8 @@ html .overlay .photo-mode button:is(.shutter, [aria-pressed="true"]):not(#_) { b
   html .overlay.worldmap .wm-side:not(#_) { border-radius: 16px; }
 }
 @media (orientation: landscape) and (max-height: 500px) {
-  html .overlay.menu .set-foot:not(#_) { position: relative; z-index: 2; background: #06070f; }
-  html .overlay.menu .s-rail:not(#_) { min-height: 0; overflow-y: auto; }
+  html .overlay .panel.settings .set-foot:not(#_) { position: relative; z-index: 2; background: #06070f; }
+  html .overlay .panel.settings .s-rail:not(#_) { min-height: 0; overflow-y: auto; }
   html .overlay .panel.garage .car-track > .gcell.car :is(.car-stage, .fe-stage):not(#_) { height: calc(100dvh - 180px); aspect-ratio: auto; }
 }
 
@@ -157,3 +157,16 @@ html .overlay .photo-mode button:is(.shutter, [aria-pressed="true"]):not(#_) { b
   html .overlay .panel.garage .drivers.car-track:not(#_) { width: auto; max-width: none; margin-inline: -20px; padding-inline: 20px; scroll-padding-inline: 20px; gap: 8px; }
   html .overlay .panel.garage .car-rail:not(#_) { overflow: visible; }
 }
+
+/* one short line, the whole text under How it works: the Store's opening and its row in More */
+html .overlay .store-how:not(#_) { min-width: 0; margin: 0; }
+html .overlay .store-how:not(#_) > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; cursor: pointer; list-style: none; color: #6feaff; font: 400 15px/1.3 var(--f-ui); letter-spacing: 0; text-transform: none; }
+html .overlay .store-how:not(#_) > summary::-webkit-details-marker { display: none; }
+html .overlay .store-how:not(#_) > summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: -4px 4px 0 0; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+html .overlay .store-how[open]:not(#_) > summary::after { margin-top: 4px; transform: rotate(-135deg); }
+html .overlay .store-how:not(#_) > summary:focus-visible { outline: 2px solid #2fe6ff; outline-offset: 2px; border-radius: 6px; }
+#nx .mp-more .nx-row > .store-how:not(#_) { padding: 0 16px; }
+#nx .mp-more .nx-row > .store-how:not(#_) > p { margin: 0 0 14px; color: #b3b6c4; font: 400 14px/1.45 var(--f-ui); }
+
+/* the Profile page's Showcase and Goals buttons start on the page's own left edge */
+html .overlay .panel.profile > .row:not(#_) { padding-inline: 0; }

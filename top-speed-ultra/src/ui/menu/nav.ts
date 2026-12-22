@@ -8,7 +8,10 @@ const UNDER: Record<string, MenuTab> = {
 export const tabOf = (panel: string | null): MenuTab => (panel ? UNDER[panel] ?? 'more' : 'race');
 /** the page each tab opens: the panel App.tsx shows (null: the Race page) */
 export const TAB_PANEL: Record<MenuTab, string | null> = { race: null, garage: 'garage', driver: 'cast', rewards: 'store', more: 'more' };
-/** a tab's own page: no Back button there */
-export const isRoot = (panel: string | null) => !panel || panel === TAB_PANEL[tabOf(panel)];
-/** where Back goes from a page: its tab's page */
-export const parentOf = (panel: string | null) => TAB_PANEL[tabOf(panel)];
+/** the tab the bar marks: a tab's own page marks that tab, any other page the tab it was opened from (menu/trail.ts).
+ *  The Store counts as the Rewards tab only when it was opened as that tab. */
+export function tabOnTrail(panel: string | null, trail: (string | null)[], rewards: boolean): MenuTab {
+  const own = (p: string | null) => (p === 'store' ? rewards : !p || p === TAB_PANEL[tabOf(p)]);
+  const root = [...trail, panel].reverse().find(own);
+  return root === undefined ? (panel === 'store' ? 'more' : tabOf(panel)) : tabOf(root);
+}
