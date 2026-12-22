@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CAR_LIMITS } from '../src/net/driveLimits.ts';
-import { account, api, drivers, frame, online } from './room-objects.mjs';
+import { account, api, drivers, frame, online, settle } from './room-objects.mjs';
 
 const everyone={ONLINE_ACCESS:'everyone',DRIVE_OWNER_ACCOUNTS:'',ONLINE_COUNTS_KEY:'a key long enough to be a key'};
 async function crowd(f,n,from=0) {
@@ -131,7 +131,9 @@ test('a room restarts in the middle of a drive: same invite, same labels, remova
   assert.deepEqual(await f.refusal(0),[200,undefined],'a phone that lost the room can also just start another');
   const back=await f.join(1,code);
   assert.deepEqual([back.me.label,back.me.host],['Driver 2',false]);
-  assert.equal((await f.join(2,code)).last('error').reason,'code');
+  assert.deepEqual(await f.refusal(2,code),[403,'code']);
+  // Without the directory's memory of it, the room still knows.
+  assert.deepEqual(f.room(code).live.hub.removed(code),[account(2)]);
   const guest=await f.join(3,code);
   assert.equal(guest.me.label,'Driver 1','the host moved on, so that seat was free');
   const stored=JSON.stringify([...f.room(code).disk]);
@@ -225,6 +227,169 @@ test('an empty room sleeps: no timer, no calls, one stored row, gone after five 
   assert.equal((await f.counts()).seats,0);
   assert.equal(f.directory.live.timer,undefined,'the directory sleeps too');
   assert.deepEqual([...f.directory.disk.keys()].filter(k=>!k.startsWith('day:')),[]);
+});
+test('a driver the host removed never gets a seat there again, so a friend can have it',async t=>{
+  const f=await online(t,{env:everyone}), all=await crowd(f,8), code=all[0].me.code, drive=drivers(all);
+  await all[0].issue({type:'remove',id:all[7].me.id});
+  assert.equal(all[7].closed,'removed');
+  for(let i=0;i<6;i++) {
+    assert.deepEqual(await f.refusal(7,code),[403,'code']);
+    if(i===2) f.env.DIRECTORY.crash('drive-directory-v1');
+    await f.run(31000,drive);
+  }
+  const friend=await f.join(20,code);
+  assert.equal(friend.closed,null);
+  assert.equal((await f.counts()).seats,8);
+  assert.equal((await f.request(7)).status,200,'any other room is open to them');
+});
+test('a ban whose end cannot be read holds; one that is over does not',async t=>{
+  const f=await online(t,{env:everyone});
+  for(const [until,status] of [[null,403],['infinity',403],['12026-01-01T00:00:00+00:00',403],['next tuesday',403],
+    ['2099-01-01T00:00:00+00:00',403],['2020-01-01T00:00:00+00:00',200]]) {
+    f.db.bans=[{user_id:account(3),kind:'ban',until}];
+    assert.equal((await f.request(3)).status,status,String(until));
+    await f.run(16000);
+  }
+});
+test('a ban, a changed age, a lost invitation and a new block reach a drive in progress within three minutes',async t=>{
+  const f=await online(t,{env:{...everyone,ONLINE_ACCESS:'testers'}});
+  for(let i=0;i<8;i++) f.db.testers.add(account(i));
+  const all=await crowd(f,7), drive=drivers(all);
+  await f.run(170000,drive);
+  assert(all.every(s=>s.closed===null));
+  f.db.bans=[{user_id:account(1),kind:'ban',until:'infinity'},{user_id:account(2),kind:'mute',until:null},{user_id:account(0),kind:'ban',until:'2020-01-01T00:00:00+00:00'}];
+  f.db.policy.set(account(3),{age_band:1});
+  f.db.policy.set(account(4),{disabled:['social']});
+  f.db.testers.delete(account(5));
+  f.db.blocks.push({id:'1',blocker:account(6),blocked:account(0),blocked_handle:'x'});
+  await f.run(190000,drive);
+  assert.deepEqual(all.map(s=>s.closed),[null,'banned',null,'policy','policy','policy',null]);
+  assert.equal((await f.counts()).seats,3);
+  assert(all[0].sent.some(m=>m.type==='left'&&m.id===all[6].me.id),'they no longer see each other');
+  assert.deepEqual([all[0],all[6]].map(s=>s.last('peers').peers.length),[1,1]);
+  // A question that comes to about one a minute for a full room, not one per driver.
+  const before=f.db.calls;
+  await f.run(1800000,drive);
+  assert(f.db.calls-before<=44,'asked '+(f.db.calls-before)+' in half an hour');
+});
+test('the account service goes quiet: people keep driving a quarter of an hour, then the room lets them go',async t=>{
+  const f=await online(t,{env:everyone}), all=await crowd(f,2), drive=drivers(all);
+  await f.run(60000,drive);
+  f.db.down=true;
+  await f.run(600000,drive);
+  assert(all.every(s=>s.closed===null));
+  f.db.down=false;
+  await f.run(120000,drive);
+  f.db.down=true;
+  await f.run(700000,drive);                         // the last answer was up to three minutes before it went down
+  assert(all.every(s=>s.closed===null),'an answer in between starts the quarter of an hour again');
+  await f.run(300000,drive);
+  assert.deepEqual(all.map(s=>s.closed),['server','server']);
+  await f.run(1000);
+  assert.equal((await f.counts()).seats,0);
+});
+test('a ticket shown in its last second keeps its seat while the account service thinks: never one over the ceiling, or nine in a room',async t=>{
+  for(const full of [false,true]) {
+    const f=await online0(t,{...everyone,ONLINE_CAP:full?'128':'1'});
+    const all=full?await crowd(f,7):[], drive=drivers(all), code=all[0]?.me.code;
+    const nonce=await f.ticket(20,code);
+    await f.run(59000,drive);
+    let go; const gate=new Promise(r=>go=r);
+    f.db.slow=()=>gate;
+    const a=f.connect(nonce,20);
+    await settle();
+    await f.run(2000,drive);
+    f.db.slow=null;
+    assert.deepEqual(await f.refusal(21,code),full?[403,'full']:[503,'online-full']);
+    go();
+    assert.equal((await a).status,101);
+    await settle();
+    const c=await f.counts();
+    assert.deepEqual([c.players,c.seats],full?[8,8]:[1,1]);
+  }
+});
+test('a second ticket for the same seat works for its whole minute',async t=>{
+  const f=await online(t,{env:everyone}), host=await f.join(0), code=host.me.code, drive=drivers([host]);
+  await f.ticket(1,code);
+  await f.run(55000,drive);
+  const again=await f.ticket(1,code);
+  await f.run(6000,drive);
+  assert.equal((await f.connect(again,1)).status,101);
+});
+test('a sleeping room that stops answering keeps nobody out; if it comes back, it lets go',async t=>{
+  const f=await online(t,{env:everyone}), host=await f.join(0), code=host.me.code;
+  await host.hangUp();
+  await f.run(5000);
+  f.room(code).broken=true;
+  const next=await f.join(0);
+  assert.notEqual(next.me.code,code);
+  assert.equal((await f.counts()).seats,1);
+  f.room(code).broken=false;
+  await f.run(400000,drivers([next]));
+  assert.equal(next.closed,null);
+  assert.equal(f.room(code).disk.size,0);
+  assert.equal((await f.counts()).seats,1);
+  // One that had somebody driving is waited for: under two minutes, its lease.
+  const live=await f.join(1), dead=live.me.code;
+  f.env.DRIVE.crash('room:'+dead); f.room(dead).broken=true;
+  assert.deepEqual(await f.refusal(1),[502,'server']);
+  await f.run(80000,drivers([next]));
+  assert((await f.join(1)).me);
+});
+test('thirty people behind one address all get in, in the same minute',async t=>{
+  const f=await online(t,{env:everyone}), from={'CF-Connecting-IP':'9.9.9.9'};
+  let code;
+  for(let i=0;i<30;i++) {
+    const r=await f.request(i,i%8?{code}:{},from), {ticket}=await r.json();
+    assert.equal(r.status,200,'join '+i);
+    const w=await f.connect(ticket,i,from);
+    assert.equal(w.status,101,'socket '+i);
+    await settle();
+    code=w.webSocket.last('joined').code;
+  }
+  assert.equal((await f.connect('0'.repeat(48),0,from)).status,429,'the thirty-first socket waits');
+});
+test('leaving and coming back is no way to report twice, and one player means one alert mail in six hours',async t=>{
+  const f=await online(t,{env:{...everyone,RESEND_API_KEY:'none',ALERT_EMAIL:'owner@example.invalid'}});
+  const [host,second]=await crowd(f,2), code=host.me.code, drive=drivers([host,second]), said=[];
+  for(let i=0;i<5;i++) {
+    const guest=await f.join(3,code);
+    await guest.issue({type:'report',id:host.me.id,why:'abuse'});
+    said.push(guest.last('error')?.reason);
+    await guest.issue({type:'leave'});
+    await f.run(16000,drive);
+  }
+  assert.deepEqual(said,[undefined,'reported','reported','reported','reported']);
+  assert.equal(f.db.reports.length,1);
+  // The room restarts: it still knows. In another room the database does.
+  await f.run(10000,drive);
+  await second.issue({type:'report',id:host.me.id,why:'cheating'});
+  assert.equal(f.db.reports.length,2);
+  assert.equal(f.db.mails.length,1);
+  f.env.DRIVE.crash('room:'+code);
+  const back=await f.join(0,code), again=await f.join(3,code);
+  await again.issue({type:'report',id:back.me.id,why:'abuse'});
+  assert.equal(again.last('error').reason,'reported');
+  await again.issue({type:'leave'}); await back.issue({type:'leave'});
+  await f.run(60000);
+  const a=await f.join(0), b=await f.join(3,a.me.code);
+  await b.issue({type:'report',id:a.me.id,why:'abuse'});
+  assert.equal(b.last('error').reason,'reported');
+  assert.equal(f.db.reports.length,2);
+  await f.run(6*3600000,drivers([a,b]));
+  const c=await f.join(4,a.me.code);
+  await c.issue({type:'report',id:a.me.id,why:'other'});
+  assert.deepEqual([f.db.reports.length,f.db.mails.length],[3,2]);
+});
+test('a report that could not be written down may be tried again',async t=>{
+  const f=await online(t,{env:everyone}), [a,b]=await crowd(f,2), drive=drivers([a,b]);
+  f.db.down=true;
+  await b.issue({type:'report',id:a.me.id,why:'abuse'});
+  assert.equal(b.last('error').action,'report');
+  f.db.down=false;
+  await f.run(11000,drive);
+  await b.issue({type:'report',id:a.me.id,why:'abuse'});
+  assert.equal(f.db.reports.length,1);
 });
 test('a parked car goes back to solo after five minutes and frees its seat; a driving friend stays',async t=>{
   const f=await online(t,{env:everyone}), [a,b]=await crowd(f,2), drive=drivers([a]);

@@ -8,9 +8,14 @@ import { BEAT_S } from '../../drive/cost';
 import { Roads } from '../../drive/roads';
 import map from '../data/roads.ocmap';
 import { readAtlas } from './atlas';
-import { access, hubOptions, killed } from './access';
+import { access, hubOptions, killed, mayStay } from './access';
 import { ask } from './directory';
-import { roomStore, type Env } from './store';
+import { reportLimit, roomStore, type Env } from './store';
+
+// Everybody driving is asked about again this often: a ban, a changed age or a block made elsewhere reaches a drive in
+// progress. When the account service does not answer, people keep driving and it is asked every minute; after a quarter
+// of an hour without an answer the room lets them go, because nobody can say any more that they may be there.
+const CHECK_MS=180_000, RETRY_MS=60_000, BLIND_MS=900_000;
 
 // Several rooms can share one isolate and its 128 MB. One copy of the road map serves them all.
 let roads:Roads|undefined;
@@ -38,6 +43,8 @@ export class DriveObject {
   private beat=0;
   private reporting=false;
   private again=false;
+  private known=0;                                  // when everybody here was last known to be allowed
+  private ask=0;                                    // when to ask next
 
   constructor(private state:DurableObjectState, private env:Env) {
     this.hub=new DriveHub(atlas(),()=>Date.now(),hubOptions(env));
@@ -97,7 +104,8 @@ export class DriveObject {
   private async settle() {
     const live=this.hub.live, room=this.hub.save(this.code);
     if (live && this.timer===undefined) {
-      this.woke=Date.now();
+      this.woke=this.known=Date.now();
+      this.ask=this.known+CHECK_MS;
       this.timer=setInterval(()=>this.tick(),1000);
     } else if (!live && this.timer!==undefined) {
       clearInterval(this.timer);
@@ -136,7 +144,7 @@ export class DriveObject {
         if (this.timer!==undefined) this.awake();
         const sent={...this.count}, gone=[...this.gone], live=this.hub.live, uids=this.hub.accounts;
         const reply=await ask<{off:boolean;evict:string[]}>(this.env,'report',{
-          code:this.code,owner:this.owner,uids,gone,live,waitMs:live||!uids.length?0:RESERVE_MS,
+          code:this.code,owner:this.owner,uids,gone,removed:this.hub.removed(this.code),live,waitMs:live||!uids.length?0:RESERVE_MS,
           used:{requests:sent.requests,messages:sent.messages,awakeS:sent.awakeS},errors:sent.errors,
         } satisfies Report);
         if (!reply) {
@@ -164,6 +172,30 @@ export class DriveObject {
     this.sweep();
     if (this.hub.accounts.length!==before || this.hub.live!==live) void this.settle();
     else if (Date.now()-this.beat>=BEAT_S*1000) void this.report();
+    if (Date.now()>=this.ask) void this.recheck();
+  }
+  private async recheck() {
+    const now=Date.now(), uids=[...new Set([...this.seats.values()].map(s=>s.uid))];
+    this.ask=now+CHECK_MS;
+    if (!uids.length) return;
+    let out:Map<string,string>;
+    try {
+      const answer=await mayStay(this.env,uids);
+      this.known=now;
+      out=answer.out;
+      this.hub.blocked(this.code,answer.blocks);
+    } catch {
+      this.count.errors++;
+      this.ask=now+RETRY_MS;
+      if (now-this.known<BLIND_MS) return;
+      out=new Map(uids.map(uid=>[uid,'server']));
+    }
+    for (const [id,seat] of [...this.seats]) {
+      const why=out.get(seat.uid);
+      if (why) this.drop(id,why,true);
+    }
+    this.refresh();
+    void this.settle();
   }
   private sweep() {
     this.hub.sweep();
@@ -270,8 +302,11 @@ export class DriveObject {
           void this.settle();
           if (!await store.block(seat.uid,r.accountId,target.label)) { this.count.errors++; return failed('storage'); }
         } else {
+          const {code}=this, limit=await reportLimit(this.env,seat.uid,r.accountId,Date.now()).catch(e=>{ this.hub.unreported(seat.uid,r.accountId,code); throw e; });
+          void this.settle();
+          if (limit) return failed(limit);
           await store.report({reporter:seat.uid,target:r.accountId,targetHandle:target.label,room:'drive:private',
-            why:String(why),lines:[]});
+            why:String(why),lines:[]}).catch(e=>{ this.hub.unreported(seat.uid,r.accountId,code); throw e; });
         }
       } catch { this.count.errors++; return failed('storage'); }
     }

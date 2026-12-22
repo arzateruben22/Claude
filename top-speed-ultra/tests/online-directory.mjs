@@ -9,7 +9,7 @@ const start=Date.UTC(2026,11,21,20);
 function setup(cap) {
   let now=start;
   const dir=new Directory(()=>now,cap), rooms=new Map();
-  const say=(code,uids,more={})=>dir.report({code,owner:uids[0]??'x',uids,gone:[],live:uids.length,waitMs:0,used:{requests:0,messages:0,awakeS:0},errors:0,...more});
+  const say=(code,uids,more={})=>dir.report({code,owner:uids[0]??'x',uids,gone:[],removed:[],live:uids.length,waitMs:0,used:{requests:0,messages:0,awakeS:0},errors:0,...more});
   return {dir,say,pass:ms=>now+=ms,set:ms=>now=ms,
     /** the whole way in: a ticket, its socket, the room's report */
     sit(uid,code) {
@@ -146,6 +146,42 @@ test('a day of random comings, goings and crashes never leaks or doubles a seat'
   d.pass(LEASE_MS+TICKET_MS); d.dir.sweep();
   assert.equal(d.dir.size,0);
   assert.equal(d.dir.counts().players,0);
+});
+test('a ticket asked for again keeps its seat as long as itself, and nobody holds a seat by asking for ever',()=>{
+  const d=setup(128), code=d.sit('host');
+  assert(d.dir.reserve('a',code).ok);
+  d.pass(55_000); d.say(code,['host']);
+  const again=d.dir.reserve('a',code);
+  d.pass(6000);
+  assert.equal(d.dir.claim(again.ticket)?.uid,'a','the second ticket is six seconds old');
+  d.dir.release('a',code);
+  // Asked for every 31 seconds and never used: five, then a wait, then the seat is a friend's.
+  let held=0;
+  for(let i=0;i<19;i++) { d.say(code,['host']); if(d.dir.reserve('b',code).ok) held++; d.pass(31_000); }
+  assert.equal(held,5);
+  assert.equal(d.dir.size,1);
+  // Somebody who does arrive starts from nothing, however often the line drops.
+  for(let i=0;i<12;i++) { assert.equal(d.sit('host',code),code); d.pass(15_000); d.say(code,['host']); }
+});
+test('a removed driver, a claimed ticket and a sleeping room are in what storage holds',()=>{
+  const d=setup(9), code=fill(d,8), all=Array.from({length:8},(_,i)=>'p'+i);
+  d.say(code,all.slice(0,7),{gone:['p7'],removed:['p7']});
+  assert.equal(d.dir.reserve('p7',code).reason,'code');
+  const other=d.sit('q');
+  d.say(other,['q'],{live:0,waitMs:RESERVE_MS});
+  const late=d.dir.reserve('late',code);
+  d.pass(TICKET_MS-1);
+  d.say(code,all.slice(0,7),{removed:['p7']});
+  assert.equal(d.dir.claim(late.ticket).uid,'late');
+  const next=setup(9);
+  next.pass(TICKET_MS-1);
+  next.dir.load(structuredClone([...d.dir.dirty].filter(([,v])=>v!==undefined)));
+  next.pass(20_000);
+  assert.equal(next.dir.reserve('p7',code).reason,'code');
+  assert.equal(next.dir.reserve('friend',code).reason,'online-full','the claimed seat is still held');
+  assert.equal(next.dir.abandon('p0',code),false,'a room that was awake is waited for');
+  assert.equal(next.dir.abandon('q',other),true);
+  assert(next.dir.reserve('q',code).ok===false && next.dir.size===8);
 });
 test('the counts: today, the peak, refusals, errors, and not one account in them',()=>{
   const d=setup(16), code=fill(d,8);

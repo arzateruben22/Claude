@@ -12,6 +12,7 @@ export interface Principal {
 }
 export const SEATS=8;
 const MAX_ROOMS=32, MAX_ACCOUNTS=512;
+const DAY_MS=86_400_000;
 const SILENT_MS=3000, SOLO_MS=10*60_000;
 const SHOVE_MS=5000; // another car can shove this one so often, and no oftener
 const IDLE_M=10; // a car that has not moved this far is parked
@@ -59,7 +60,6 @@ interface Member {
   meter:Meter;
   refusals:number;
   lastReset:number;
-  lastReport:number;
   budget:Budget;
   lastShove:number;
   // The quickest message so far, phone clock to server clock in ms, and the time given for slower ones before it, s.
@@ -75,10 +75,13 @@ interface Room {
   seats:Set<Member>;
   banned:Set<string>;
   blocks:Map<string,Set<string>>;
+  // Who reported whom, and when. It belongs to the room, not the seat: leaving and coming back is no fresh start.
+  reports:Map<string,{at:number;targets:Map<string,number>}>;
 }
 /** a room as its object keeps it through a restart: seats, removals and blocks, never a position or a sign-in */
 export interface SavedRoom {
   code:string; owner:string; banned:string[]; blocks:[string,string[]][]; seats:{accountId:string;label:string}[];
+  reports?:[string,number,[string,number][]][];
   /** when the last driver dropped out; 0 while somebody is driving */
   asleep:number;
 }
@@ -129,12 +132,13 @@ export class DriveHub {
     if (this.enabled && !this.rooms.has(code)) this.rooms.set(code,this.newRoom(owner));
   }
   private newRoom(owner:string):Room {
-    return {owner,seats:new Set(),banned:new Set(),blocks:new Map(),soloSince:this.clock()};
+    return {owner,seats:new Set(),banned:new Set(),blocks:new Map(),reports:new Map(),soloSince:this.clock()};
   }
   save(code:string):SavedRoom|undefined {
     const room=this.rooms.get(code);
     return room && {code,owner:room.owner,banned:[...room.banned],blocks:[...room.blocks].map(([id,set])=>[id,[...set]]),
       seats:[...room.seats].map(({accountId,label})=>({accountId,label})),
+      reports:[...room.reports].map(([id,{at,targets}])=>[id,at,[...targets]]),
       asleep:this.live?0:Math.max(0,...[...room.seats].map(s=>s.active))};
   }
   /** after a restart: every seat waits for its driver, from the moment the room fell asleep, or from now if it was cut
@@ -145,6 +149,7 @@ export class DriveHub {
     if (!room || room.seats.size) return;
     for (const id of saved.banned) room.banned.add(id);
     for (const [id,others] of saved.blocks) room.blocks.set(id,new Set(others));
+    for (const [id,at,targets] of saved.reports??[]) room.reports.set(id,{at,targets:new Map(targets)});
     for (const {accountId,label} of saved.seats) {
       const seat=this.newSeat(accountId,saved.code,label,accountId===room.owner);
       seat.live=false;
@@ -156,7 +161,7 @@ export class DriveHub {
   private newSeat(accountId:string,code:string,label:string,host:boolean):Member {
     const now=this.clock();
     return {accountId,code,id:crypto.randomUUID(),label,host,active:now,parked:{x:NaN,z:NaN,since:now},live:true,
-      meter:new Meter(15,now),refusals:0,lastReset:-Infinity,lastReport:-Infinity,budget:NOTHING,lastShove:-Infinity,quickest:Infinity,given:0};
+      meter:new Meter(15,now),refusals:0,lastReset:-Infinity,budget:NOTHING,lastShove:-Infinity,quickest:Infinity,given:0};
   }
 
   join(principal:Principal, code?:string, blocked:readonly string[]=[]) {
@@ -332,10 +337,23 @@ export class DriveHub {
     const pair=this.pair(accountId,id);
     if (!pair) return fail('peer');
     if (!['abuse','cheating','other'].includes(why)) return fail('reason');
-    const now=this.clock();
-    if (now-pair.actor.lastReport<10_000) return fail('rate');
-    pair.actor.lastReport=now;
-    return {ok:true as const,id,accountId:pair.target.accountId};
+    const now=this.clock(), target=pair.target.accountId, {reports}=pair.room;
+    const mine=reports.get(accountId) ?? {at:-Infinity,targets:new Map<string,number>()};
+    if (now-mine.at<10_000) return fail('rate');
+    if (now-(mine.targets.get(target)??-Infinity)<DAY_MS) return fail('reported');
+    mine.at=now;
+    mine.targets.set(target,now);
+    reports.set(accountId,mine);
+    return {ok:true as const,id,accountId:target};
+  }
+  /** it could not be written down: the same report may be tried again, after the ten seconds */
+  unreported(accountId:string,target:string,code:string) { this.rooms.get(code)?.reports.get(accountId)?.targets.delete(target); }
+  /** the accounts this room's host put out */
+  removed(code:string) { return [...this.rooms.get(code)?.banned??[]]; }
+  /** blocks made elsewhere since these people joined */
+  blocked(code:string,pairs:readonly {blocker:string;blocked:string}[]) {
+    const room=this.rooms.get(code);
+    if (room) for (const p of pairs) this.rememberBlocks(room,p.blocker,[p.blocked]);
   }
   remove(accountId:string,id:string) {
     const pair=this.pair(accountId,id);

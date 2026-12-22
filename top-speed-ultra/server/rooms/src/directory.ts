@@ -40,6 +40,7 @@ export class DirectoryObject {
         case 'reserve': return off ? { ok: false, reason: 'disabled' } : this.dir.reserve(b.uid as string, b.code as string | undefined, b.again === true);
         case 'claim': return (off ? undefined : this.dir.claim(b.ticket as string)) ?? { uid: null };
         case 'release': this.dir.release(b.uid as string, b.code as string); return {};
+        case 'abandon': return { ok: this.dir.abandon(b.uid as string, b.code as string) };
         case 'report': return { off, ...this.dir.report(b as unknown as Report) };
         case 'failed': this.dir.failed(); return {};
         case 'counts': return { step: access(this.env), on: !off, ...this.dir.counts() };

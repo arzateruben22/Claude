@@ -116,7 +116,7 @@ export class DriveAdapter {
         return true;
       case 'error':
         if (m.action==='report') this.ui?.notice(m.reason==='rate'
-          ? 'Please wait before reporting again.' : 'Could not confirm your report. Try again.');
+          ? 'Please wait before reporting again.' : m.reason==='reported' ? 'You already reported this driver.' : 'Could not confirm your report. Try again.');
         if (m.action==='block') this.ui?.notice(m.reason==='storage'
           ? 'Block applies in this room only. Could not save it.' : 'Could not block this driver. Try again.');
         if (m.action==='remove') this.ui?.notice('Could not remove this driver.');

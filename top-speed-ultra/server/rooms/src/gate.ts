@@ -5,14 +5,15 @@
 //   GET  /drive/ws?t=ticket   the socket; policy and standing are read again
 //   GET  /drive/counts        the owner's page (counts-page.ts); /drive/counts.json its numbers, with the key
 import type { Refusal } from '../../drive/directory';
-import { access, admitted, killed } from './access';
+import { access, killed, mayDrive } from './access';
 import { countsPage } from './counts-page';
 import { ask } from './directory';
 import type { Entry } from './drive';
-import { blocksOf, drivePolicy, standing, whoIs, type Env } from './store';
+import { blocksOf, whoIs, type Env } from './store';
 import { cors, json, local, origins, Brake } from './http';
 
-const perAddress=new Brake(30), perAccount=new Brake(10), keyTries=new Brake(10);
+// A join is a request and a socket. Each has its own brake, so thirty people behind one address can all get in.
+const perAddress=new Brake(30), socketsPerAddress=new Brake(30), perAccount=new Brake(10), keyTries=new Brake(10);
 const STATUS:Partial<Record<Refusal|'disabled',number>>={rate:429,busy:503,'online-full':503};
 
 async function inviteBody(req:Request) {
@@ -33,12 +34,6 @@ async function inviteBody(req:Request) {
   return obj as {code?:string};
 }
 
-/** the account may drive online now: its access step, its age and social setting, no ban. A reason when it may not */
-async function mayDrive(env:Env,uid:string) {
-  if (!await admitted(env,uid)) return {reason:'policy'};
-  const [principal,st]=await Promise.all([drivePolicy(env,uid),standing(env,uid,Date.now())]);
-  return !principal ? {reason:'policy'} : st.banned ? {reason:'banned'} : {principal};
-}
 const room=(env:Env,code:string)=>env.DRIVE.get(env.DRIVE.idFromName('room:'+code));
 type Reserved={ok:true;ticket:string}|{ok:false;reason:Refusal|'disabled';code?:string};
 
@@ -71,8 +66,12 @@ export async function drive(req:Request, env:Env, url:URL):Promise<Response> {
       let seat=await ask<Reserved>(env,'reserve',{uid,code});
       if (seat && !seat.ok && seat.reason==='elsewhere' && seat.code) {
         // One seat per account. A seat nobody is driving any more (a closed app) is given up for the new one.
-        const left=await room(env,seat.code).fetch('https://room/give-up',{method:'POST',body:JSON.stringify({uid,code:seat.code})});
-        if (!(await left.json() as {ok:boolean}).ok) return fail('joined',403);
+        const old=JSON.stringify({uid,code:seat.code});
+        const left=await room(env,seat.code).fetch('https://room/give-up',{method:'POST',body:old,signal:AbortSignal.timeout(5000)})
+          .then(r=>r.json() as Promise<{ok:boolean}>).catch(()=>null);
+        if (left && !left.ok) return fail('joined',403);
+        // That room is out. Asleep, nobody was driving in it, and the directory can settle it alone. Otherwise wait for its lease.
+        if (!left && !(await ask<{ok:boolean}>(env,'abandon',{uid,code:seat.code}))?.ok) throw Error('room');
         seat=await ask<Reserved>(env,'reserve',{uid,code,again:true});
       }
       if (!seat) return fail('server',502);
@@ -85,7 +84,7 @@ export async function drive(req:Request, env:Env, url:URL):Promise<Response> {
   const ticket=url.searchParams.get('t') || '';
   if (req.method!=='GET' || req.headers.get('Upgrade')!=='websocket') return fail('upgrade',426);
   if (!/^[0-9a-f]{48}$/.test(ticket)) return fail('ticket',401);
-  if (perAddress.over(req.headers.get('CF-Connecting-IP') ?? '?')) return fail('rate',429);
+  if (socketsPerAddress.over(req.headers.get('CF-Connecting-IP') ?? '?')) return fail('rate',429);
   const seat=await ask<{uid:string|null;code:string;owner:string}>(env,'claim',{ticket});
   if (!seat) return fail('server',502);
   if (!seat.uid) return fail('ticket',401);

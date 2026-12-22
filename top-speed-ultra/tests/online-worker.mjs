@@ -107,8 +107,7 @@ test('Socket reports, removes, blocks both ways, hides accounts, and stops on th
     await host.issue({type:'state',packet:frame(i)});
   }
   assert.equal(host.closed,null);
-  const denied=await f.join(1,a.code);
-  assert.equal(denied.last('error').reason,'code');
+  assert.deepEqual(await f.refusal(1,a.code),[403,'code']);
   f.kill();
   assert.equal((await f.request(0)).status,403);
   // The room asks every ten seconds, as before.

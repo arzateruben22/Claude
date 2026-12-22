@@ -1,6 +1,6 @@
 // Who may drive online, and the rooms' other settings. Every one fails shut: a missing or misspelled value lets nobody
 // in, or keeps the smaller number.
-import { isTester, UUID, type Env } from './store';
+import { drivePolicy, isTester, standing, standings, UUID, type Env } from './store';
 import type { HubOptions } from '../../drive/hub';
 
 export const STEPS = ['off', 'owner', 'testers', 'everyone'] as const;
@@ -23,6 +23,18 @@ export async function admitted(env: Env, uid: string) {
     case 'owner': return owners(env).includes(uid);
     default: return false;
   }
+}
+/** the account may drive online now: its access step, its age and social setting, no ban. A reason when it may not */
+export async function mayDrive(env: Env, uid: string) {
+  if (!await admitted(env, uid)) return { reason: 'policy' };
+  const [principal, st] = await Promise.all([drivePolicy(env, uid), standing(env, uid, Date.now())]);
+  return !principal ? { reason: 'policy' } : st.banned ? { reason: 'banned' } : { principal };
+}
+/** the same questions for everybody already driving in one room */
+export async function mayStay(env: Env, uids: string[]) {
+  const step = access(env), { out, blocks, testers } = await standings(env, uids, Date.now(), step === 'testers');
+  for (const uid of uids) if (step !== 'everyone' && !owners(env).includes(uid) && !testers.has(uid)) out.set(uid, 'policy');
+  return { out, blocks };
 }
 /** the kill switch: any text under 'drive-off'. A store that does not answer counts as pressed */
 export async function killed(env: Env) {

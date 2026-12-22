@@ -24,14 +24,16 @@ export interface Env {
 
 const H = (env: Env, extra: Record<string, string> = {}) => ({ apikey: env.SUPABASE_SERVICE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_KEY}`, 'Content-Type': 'application/json', ...extra });
 const base = (env: Env) => env.SUPABASE_URL.replace(/\/+$/, '');
+const DAY_MS = 86_400_000, REPORTS_A_DAY = 20, ALERT_MS = 6 * 3_600_000;   // one alert mail about one player in six hours
 export const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
 // Only the authoritative account policy can open Free Drive. Unlike the
 // legacy bar's self-declaration, Ultra policy cannot be edited by the player.
+interface Policy { age_band:number; disabled:string[] }
+const open = (p: Policy) => [13,18].includes(p.age_band) && Array.isArray(p.disabled) && !p.disabled.includes('social');
 export async function drivePolicy(env: Env, uid: string) {
-  const [p] = await rows<{age_band:number; disabled:string[]}>(env,
-    'ultra_policy?user_id=eq.' + uid + '&select=age_band,disabled');
-  if (!p || ![13,18].includes(p.age_band) || !Array.isArray(p.disabled) || p.disabled.includes('social')) return null;
+  const [p] = await rows<Policy>(env, 'ultra_policy?user_id=eq.' + uid + '&select=age_band,disabled');
+  if (!p || !open(p)) return null;
   return { accountId:uid, social:true, ageBand:p.age_band === 18 ? '18+' as const : '13-17' as const };
 }
 /** on the owner's list of invited testers (room_testers, added by hand in the dashboard) */
@@ -51,10 +53,34 @@ async function rows<T>(env: Env, path: string): Promise<T[]> {
   return (await r.json()) as T[];
 }
 export async function is13(env: Env, uid: string) { return (await rows<{ is_13_plus: boolean }>(env, `profiles?id=eq.${uid}&select=is_13_plus`))[0]?.is_13_plus === true; }
+// Bans are typed by hand. One is over only when its end can be read and has passed: 'infinity' and a slip of the keyboard hold.
+const holds = (until: string | null, now: number) => !until || !(Date.parse(until) <= now);
 /** the account's standing: banned from rooms, or its text muted */
 export async function standing(env: Env, uid: string, now: number) {
-  const live = (await rows<{ kind: string; until: string | null }>(env, `room_bans?user_id=eq.${uid}&select=kind,until`)).filter((b) => !b.until || Date.parse(b.until) > now);
+  const live = (await rows<{ kind: string; until: string | null }>(env, `room_bans?user_id=eq.${uid}&select=kind,until`)).filter((b) => holds(b.until, now));
   return { banned: live.some((b) => b.kind === 'ban'), muted: live.some((b) => b.kind === 'mute') };
+}
+/** everybody in one room, asked again in three or four questions: why somebody may no longer drive, and today's blocks */
+export async function standings(env: Env, uids: string[], now: number, listed: boolean) {
+  const all = `in.(${uids.join(',')})`;
+  const [policies, bans, blocks, testers] = await Promise.all([
+    rows<Policy & { user_id: string }>(env, `ultra_policy?user_id=${all}&select=user_id,age_band,disabled`),
+    rows<{ user_id: string; until: string | null }>(env, `room_bans?user_id=${all}&kind=eq.ban&select=user_id,until`),
+    rows<DbBlock>(env, `room_blocks?or=(blocker.${all},blocked.${all})&select=id,blocker,blocked,blocked_handle`),
+    listed ? rows<{ user_id: string }>(env, `room_testers?user_id=${all}&select=user_id`) : [],
+  ]);
+  const out = new Map<string, 'policy' | 'banned'>();
+  for (const uid of uids) {
+    const p = policies.find((x) => x.user_id === uid);
+    if (!p || !open(p)) out.set(uid, 'policy');
+    else if (bans.some((b) => b.user_id === uid && holds(b.until, now))) out.set(uid, 'banned');
+  }
+  return { out, blocks, testers: new Set(testers.map((t) => t.user_id)) };
+}
+/** why this report should not be filed: the same two people within a day, or too many from one account */
+export async function reportLimit(env: Env, reporter: string, target: string, now: number): Promise<'reported' | 'rate' | null> {
+  const mine = await rows<{ target: string }>(env, `room_reports?reporter=eq.${reporter}&created_at=gte.${encodeURIComponent(new Date(now - DAY_MS).toISOString())}&select=target&limit=${REPORTS_A_DAY}`);
+  return mine.some((r) => r.target === target) ? 'reported' : mine.length >= REPORTS_A_DAY ? 'rate' : null;
 }
 /** an invite code, used once per account however often they rejoin */
 export async function redeem(env: Env, code: string, uid: string) {
@@ -82,15 +108,16 @@ export function roomStore(env: Env, now: () => number): RoomStore {
       const r = await fetch(`${base(env)}/rest/v1/room_reports`, { method: 'POST', headers: H(env), body: JSON.stringify({ reporter: x.reporter, target: x.target, target_handle: x.targetHandle, room: x.room, reason: x.why, lines: x.lines.map((l) => ({ at: new Date(l.t).toISOString(), text: l.text })) }) });
       if (!r.ok) throw new Error(`report ${r.status}`);
       // three different reporters in a day: the target's text is muted until the owner has looked
-      const since = new Date(now() - 86_400_000).toISOString();
-      const who = new Set((await rows<{ reporter: string }>(env, `room_reports?target=eq.${x.target}&created_at=gte.${encodeURIComponent(since)}&select=reporter`)).map((q) => q.reporter));
+      const since = new Date(now() - DAY_MS).toISOString();
+      const day = await rows<{ reporter: string; created_at: string }>(env, `room_reports?target=eq.${x.target}&created_at=gte.${encodeURIComponent(since)}&select=reporter,created_at`);
+      const who = new Set(day.map((q) => q.reporter)), told = day.filter((q) => Date.parse(q.created_at) > now() - ALERT_MS).length > 1;
       let muted = false;
       if (who.size >= 3) {
         const m = await fetch(`${base(env)}/rest/v1/room_bans`, { method: 'POST', headers: H(env), body: JSON.stringify({ user_id: x.target, kind: 'mute', reason: 'three reports in a day (automatic, until reviewed)', until: new Date(now() + 86_400_000).toISOString() }) });
         muted = m.ok;
       }
       // the owner's alert (decision 7: reviewed within 24 hours). No alert service set: the row is still in the queue
-      if (env.RESEND_API_KEY && env.ALERT_EMAIL) {
+      if (env.RESEND_API_KEY && env.ALERT_EMAIL && !told) {
         await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({ from: env.ALERT_FROM || 'OC Ultra rooms <rooms@resend.dev>', to: [env.ALERT_EMAIL], subject: `Room report: ${x.targetHandle} (${x.why || 'no reason given'})`,
             text: `A player was reported in ${x.room}.\nReason: ${x.why || '(none)'}\nLines kept: ${x.lines.length}\n${muted ? 'Their text is now muted for 24 hours (three reporters).\n' : ''}\nOpen Supabase > Table Editor > room_reports to review.` }) }).catch(() => null);

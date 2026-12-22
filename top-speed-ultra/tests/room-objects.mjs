@@ -53,7 +53,7 @@ export async function online(t,{env:settings={},failWrites=false,code=straight,L
     }
   };
   globalThis.WebSocketPair=class {constructor(){this[0]=this[1]=new Line();}};
-  const db={policy:new Map(),bans:[],blocks:[],reports:[],testers:new Set(),down:false,calls:0};
+  const db={policy:new Map(),bans:[],blocks:[],reports:[],testers:new Set(),mails:[],slow:null,down:false,calls:0};
   let killed=false;
   const env={
     ALLOWED_ORIGINS:origin,ONLINE_ACCESS:'owner',DRIVE_OWNER_ACCOUNTS:account(0)+','+account(1),
@@ -103,8 +103,10 @@ export async function online(t,{env:settings={},failWrites=false,code=straight,L
 
   t.mock.method(globalThis,'fetch',async(input,init={})=>{
     const u=new URL(input), data=init.body?JSON.parse(init.body):null;
+    if(env.RESEND_API_KEY && u.href==='https://api.resend.com/emails') { db.mails.push(data); return Response.json({}); }
     assert.equal(u.origin,env.SUPABASE_URL,'only the account service may be called');
     db.calls++;
+    await db.slow?.();
     if(db.down) return new Response(null,{status:503});
     if(u.pathname==='/auth/v1/user') {
       const i=/^Bearer player-(\d+)$/.exec(init.headers.Authorization)?.[1];
@@ -112,17 +114,21 @@ export async function online(t,{env:settings={},failWrites=false,code=straight,L
     }
     assert.equal(init.headers.Authorization,'Bearer service');
     if(failWrites && data) return new Response(null,{status:503});
-    const one=u.searchParams.get('user_id')?.slice(3);
+    const asked=u.searchParams.get('user_id')?.match(/[0-9a-f-]{36}/g)??[];
     switch(u.pathname) {
-      case '/rest/v1/ultra_policy': return Response.json([{age_band:13,disabled:[],...db.policy.get(one)}]);
-      case '/rest/v1/room_testers': return Response.json(db.testers.has(one)?[{user_id:one}]:[]);
-      case '/rest/v1/room_bans': return Response.json(db.bans.filter(b=>b.user_id===one));
+      case '/rest/v1/ultra_policy': return Response.json(asked.filter(id=>db.policy.get(id)!==null).map(id=>({user_id:id,age_band:13,disabled:[],...db.policy.get(id)})));
+      case '/rest/v1/room_testers': return Response.json(asked.filter(id=>db.testers.has(id)).map(id=>({user_id:id})));
+      case '/rest/v1/room_bans': return Response.json(db.bans.filter(b=>asked.includes(b.user_id)&&(!u.searchParams.has('kind')||b.kind===u.searchParams.get('kind').slice(3))));
       case '/rest/v1/room_blocks': {
         if(data) { const row={id:crypto.randomUUID(),...data}; db.blocks.push(row); return Response.json([row]); }
-        const who=u.searchParams.get('or').match(/[0-9a-f-]{36}/)[0];
-        return Response.json(db.blocks.filter(b=>b.blocker===who||b.blocked===who));
+        const who=u.searchParams.get('or').match(/[0-9a-f-]{36}/g);
+        return Response.json(db.blocks.filter(b=>who.includes(b.blocker)||who.includes(b.blocked)));
       }
-      case '/rest/v1/room_reports': if(data) db.reports.push(data); return Response.json(db.reports);
+      case '/rest/v1/room_reports': {
+        if(data) { db.reports.push({...data,created_at:new Date().toISOString()}); return Response.json([]); }
+        const is=k=>u.searchParams.get(k)?.replace(/^(eq|gte)\./,''), since=Date.parse(is('created_at'));
+        return Response.json(db.reports.filter(r=>(!is('target')||r.target===is('target'))&&(!is('reporter')||r.reporter===is('reporter'))&&Date.parse(r.created_at)>=since));
+      }
       default: throw Error('Unexpected route '+u.pathname);
     }
   });
@@ -148,7 +154,7 @@ export async function online(t,{env:settings={},failWrites=false,code=straight,L
       assert.deepEqual(Object.keys(data).sort(),['ok','ticket','ws']);
       return data.ticket;
     },
-    connect:(nonce,i=0)=>worker.fetch(new Request(api+'/drive/ws?t='+nonce,{headers:{Origin:origin,Upgrade:'websocket','CF-Connecting-IP':'10.1.'+(i>>8)+'.'+(i&255)}}),env),
+    connect:(nonce,i=0,headers={})=>worker.fetch(new Request(api+'/drive/ws?t='+nonce,{headers:{Origin:origin,Upgrade:'websocket','CF-Connecting-IP':'10.1.'+(i>>8)+'.'+(i&255),...headers}}),env),
     async join(i,code){
       const r=await f.connect(await f.ticket(i,code),i);
       assert.equal(r.status,101);

@@ -21,10 +21,15 @@ export const TICKET_MS=60_000;
 export const LEASE_MS=(4*BEAT_S+15)*1000;
 const LEASE_MAX=RESERVE_MS+LEASE_MS;            // a sleeping room, waiting for its drivers to come back
 const TRY_MS=60_000, TRIES=6, BURST_MS=15_000, BURST=5, OPEN_MS=10*60_000, OPENS=4, MAX_TRIERS=20_000;
+/** a claimed ticket's seat waits this long for its room: longer than the account service may take to answer twice (store.ts) */
+export const CLAIM_MS=30_000;
+/** tickets one account may take in ten minutes without ever using one. A seat held for nobody is a friend's seat */
+const UNUSED=5;
 const KEEP_DAYS=35;
 
 interface Seat { code:string; until:number }    // until: when an unused ticket's seat lapses; 0 once the room has the driver
-interface Room { owner:string; seats:Set<string>; lease:number; live:number }
+interface Room { owner:string; seats:Set<string>; lease:number; live:number; removed:Set<string>; asleep:boolean }
+interface Tries { joins:number[]; opens:number[]; unused:number[] }
 interface Ticket { uid:string; code:string; until:number }
 /** one Pacific day. Counts only: nothing here says who */
 export interface Day extends Usage {
@@ -36,6 +41,7 @@ export interface Report {
   code:string; owner:string;
   uids:string[];                                // every seat it holds, driving or waiting
   gone:string[];                                // turned away or left since the last report
+  removed:string[];                             // accounts its host put out: they get no seat here again
   live:number;                                  // driving now
   waitMs:number;                                // more than 0: asleep, and holding its seats this long
   used:Usage; errors:number;
@@ -49,7 +55,7 @@ export class Directory {
   private seats=new Map<string,Seat>();
   private rooms=new Map<string,Room>();
   private tickets=new Map<string,Ticket>();
-  private tries=new Map<string,{joins:number[];opens:number[]}>();
+  private tries=new Map<string,Tries>();
   private days=new Map<string,Day>();
   private live=0;
   private lastSeen=0;
@@ -78,14 +84,16 @@ export class Directory {
     let t=this.tries.get(uid);
     if (!t) {
       if (this.tries.size>=MAX_TRIERS) return no('busy');
-      this.tries.set(uid,t={joins:[],opens:[]});
+      this.tries.set(uid,t={joins:[],opens:[],unused:[]});
     }
     if (!again) {                                // the second half of one tap, after the account's old seat was given up
       t.joins=t.joins.filter(x=>now-x<TRY_MS);
       if (t.joins.length>=TRIES || t.joins.filter(x=>now-x<BURST_MS).length>=BURST) return no('rate');
       t.joins.push(now);
     }
-    if (code!==undefined && (!CODE.test(code) || !this.rooms.has(code))) return no('code');
+    if (code!==undefined && (!CODE.test(code) || !this.rooms.has(code) || this.rooms.get(code)!.removed.has(uid))) return no('code');
+    t.unused=t.unused.filter(x=>now-x<OPEN_MS);
+    if (t.unused.length>=UNUSED) return no('rate');
     const mine=this.seats.get(uid);
     if (mine && mine.code!==code) {
       if (!mine.until) return no('elsewhere',mine.code);
@@ -103,7 +111,8 @@ export class Directory {
         this.addRoom(code,uid);
       }
       this.seat(uid,code,now+TICKET_MS);
-    }
+    } else if (this.seats.get(uid)!.until) this.seat(uid,code!,now+TICKET_MS);   // asked again: the seat lasts as long as the new ticket
+    t.unused.push(now);
     for (const [nonce,old] of this.tickets) if (old.uid===uid) { this.tickets.delete(nonce); break; }
     const ticket=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('');
     this.tickets.set(ticket,{uid,code:code!,until:now+TICKET_MS});
@@ -117,12 +126,25 @@ export class Directory {
     this.sweep();
     const room=t && this.rooms.get(t.code);
     if (!t || t.until<=this.clock() || !room || this.seats.get(t.uid)?.code!==t.code) return;
+    // From here the account service is asked, and the seat must not lapse meanwhile: somebody else would get it, and the
+    // room would then add this one on top.
+    const seat=this.seats.get(t.uid)!, until=this.clock()+CLAIM_MS;
+    if (seat.until && seat.until<until) this.seat(t.uid,t.code,until);
+    room.lease=Math.max(room.lease,until);
     return {uid:t.uid,code:t.code,owner:room.owner};
   }
   /** a claimed ticket that went no further (a ban, a policy change): only an unused seat goes back */
   release(uid:string, code:string) {
     const seat=this.seats.get(uid);
     if (seat?.code===code && seat.until) this.free(uid);
+  }
+
+  /** the account's old room does not answer. If it last said that nobody was driving in it, its seat can go without it;
+   *  should it come back, its next report is told to let go */
+  abandon(uid:string, code:string) {
+    if (this.seats.get(uid)?.code!==code || !this.rooms.get(code)?.asleep) return false;
+    this.free(uid);
+    return true;
   }
 
   /** a room's own list settles what its seats are. Anybody in it who already sits somewhere else has to leave it */
@@ -139,6 +161,14 @@ export class Directory {
       const seat=this.seats.get(uid);
       if (seat && seat.code!==r.code) { evict.push(uid); continue; }
       if (!seat || seat.until) { this.seat(uid,r.code,0); d.joins++; }
+      const t=this.tries.get(uid);
+      if (t) t.unused=[];
+    }
+    // Put out by the host: whatever they were still holding here goes with them.
+    for (const uid of r.removed) if (!room.removed.has(uid)) {
+      room.removed.add(uid);
+      if (this.seats.get(uid)?.code===r.code && !here.has(uid)) this.free(uid);
+      this.keep(r.code);
     }
     for (const uid of [...room.seats]) if (!here.has(uid) && (!this.seats.get(uid)!.until || r.gone.includes(uid))) this.free(uid);
     room=this.rooms.get(r.code);
@@ -146,9 +176,10 @@ export class Directory {
       this.live+=r.live-room.live;
       room.live=r.live;
       const lease=now+Math.min(LEASE_MAX,LEASE_MS+Math.max(0,r.waitMs));
+      const asleep=r.waitMs>0, woke=room.asleep && !asleep;
+      room.lease=lease; room.asleep=asleep;
       // Storage only hears of a lease when it is a sleeping room's: an awake one is due again in seconds.
-      if (r.waitMs>0) this.dirty.set('room:'+r.code,{owner:room.owner,lease});
-      room.lease=lease;
+      if (asleep || woke) this.keep(r.code);
     }
     d.peak=Math.max(d.peak,this.live);
     d.rooms=Math.max(d.rooms,this.awake);
@@ -165,16 +196,22 @@ export class Directory {
     for (const [uid,seat] of this.seats) if (seat.until && seat.until<=now) this.free(uid);
     for (const [code,room] of this.rooms) if (room.lease<=now) this.dropRoom(code);
     for (const [uid,t] of this.tries) {
-      if ((t.joins.at(-1)??0)+TRY_MS<=now && (t.opens.at(-1)??0)+OPEN_MS<=now) this.tries.delete(uid);
+      if ((t.joins.at(-1)??0)+TRY_MS<=now && (t.opens.at(-1)??0)+OPEN_MS<=now &&
+        (t.unused.at(-1)??0)+OPEN_MS<=now) this.tries.delete(uid);
     }
   }
   private get awake() { let n=0; for (const r of this.rooms.values()) if (r.live) n++; return n; }
 
   private addRoom(code:string,owner:string) {
-    const room:Room={owner,seats:new Set(),lease:this.clock()+TICKET_MS+LEASE_MS,live:0};   // its first driver has a minute to arrive
+    const room:Room={owner,seats:new Set(),lease:this.clock()+TICKET_MS+LEASE_MS,live:0,
+      removed:new Set(),asleep:false};              // its first driver has a minute to arrive
     this.rooms.set(code,room);
-    this.dirty.set('room:'+code,{owner,lease:room.lease});
+    this.keep(code);
     return room;
+  }
+  private keep(code:string) {
+    const room=this.rooms.get(code);
+    if (room) this.dirty.set('room:'+code,{owner:room.owner,lease:room.lease,removed:[...room.removed],asleep:room.asleep});
   }
   private seat(uid:string,code:string,until:number) {
     this.seats.set(uid,{code,until});
@@ -224,8 +261,8 @@ export class Directory {
     const now=this.clock(), all=[...rows];
     for (const [key,v] of all) {
       if (key.startsWith('room:')) {
-        const {owner,lease}=v as {owner:string;lease:number};
-        this.rooms.set(key.slice(5),{owner,seats:new Set(),live:0,lease:Math.max(lease,now+LEASE_MS)});
+        const {owner,lease,removed,asleep}=v as {owner:string;lease:number;removed:string[];asleep:boolean};
+        this.rooms.set(key.slice(5),{owner,seats:new Set(),live:0,removed:new Set(removed),asleep,lease:Math.max(lease,now+LEASE_MS)});
       } else if (key.startsWith('day:')) this.days.set(key.slice(4),v as Day);
     }
     for (const [key,v] of all) if (key.startsWith('seat:')) {
