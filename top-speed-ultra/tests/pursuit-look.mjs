@@ -9,7 +9,7 @@
 // strips and wrecks, so for flat, burn and wreck the script makes the hit itself
 import { chromium } from 'playwright';
 import { build } from 'esbuild';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gpuMemInit } from './gpu-mem.mjs';
@@ -19,13 +19,14 @@ const look = opt('look', 'retro'), time = opt('time', 'night'), [w, h] = opt('si
 const shots = opt('shots', '1:chase,2:chase,3:chase,4:chase,5:chase').split(',').map((s) => { const [heat, cam, what = 'units'] = s.split(':'); return { heat: +heat, cam, what }; });
 mkdirSync(out, { recursive: true });
 const empty = Object.fromEntries(['webp', 'png', 'jpg', 'css', 'mp3', 'm4a', 'svg'].map((k) => ['.' + k, 'empty']));
-const lib = await build({ stdin: { resolveDir: root, loader: 'ts', contents: `import { Bot } from './tests/max-heat-bots.mjs'; import * as S from './src/game/pursuit/Strips'; import * as T from './src/game/pursuit/table'; import * as C from './src/game/pursuit/Cans';
-  import { FLOOR_MPH } from './src/game/Game'; (window as any).__bots = { Bot, M: { ...S, ...T, ...C, FLOOR_MPH } };` },
-  bundle: true, format: 'iife', platform: 'browser', write: false, logLevel: 'error', define: { 'import.meta.env': '{}', 'import.meta.url': '"http://x/"', 'process.env.HEAT_FILE': '""' }, loader: empty, external: ['node:*', 'esbuild'],
+const lib = await build({ stdin: { resolveDir: root, loader: 'ts', contents: `import { Bot } from './tests/max-heat-bots.mjs'; import { StreetBot } from './tests/max-heat-street.mjs'; import * as S from './src/game/pursuit/Strips'; import * as T from './src/game/pursuit/table'; import * as C from './src/game/pursuit/Cans';
+  import { FLOOR_MPH } from './src/game/Game'; (window as any).__bots = { Bot, StreetBot, M: { ...S, ...T, ...C, FLOOR_MPH } };` },
+  bundle: true, format: 'iife', platform: 'browser', banner: { js: 'var process={argv:[],env:{},on(){}};' }, write: false, logLevel: 'error', define: { 'import.meta.env': '{}', 'import.meta.url': '"http://x/"', 'process.env.HEAT_FILE': '""' }, loader: empty, external: ['node:*', 'esbuild'],
   plugins: [{ name: 'q', setup(b) {
+    b.onLoad({ filter: /max-heat-street\.mjs$/ }, ({ path: f }) => ({ contents: readFileSync(f, 'utf8').split('\nif (process.argv[1] ===')[0], loader: 'js' }));   // (the driver only, not its command line)
     b.onResolve({ filter: /^(node:.*|esbuild|playwright)$|\?(raw|url|inline)$/ }, (a) => ({ path: a.path, namespace: 'q' }));
     b.onLoad({ filter: /.*/, namespace: 'q' }, () => ({ contents: 'export default ""; export const mkdirSync=0,writeFileSync=0,readFileSync=0,rmSync=0,existsSync=0,readFile=0,dirname=()=>"",join=()=>"",resolve=()=>"",fileURLToPath=()=>"",pathToFileURL=()=>({href:""}),build=0,fork=0,chromium=0;', loader: 'js' }));
-    b.onResolve({ filter: /max-heat-sim\.mjs$/ }, () => ({ path: 'sim', namespace: 'sim' })); b.onLoad({ filter: /.*/, namespace: 'sim' }, () => ({ contents: 'export const DT=1/120,MPH=2.236936;', loader: 'js' }));
+    b.onResolve({ filter: /max-heat-sim\.mjs$/ }, () => ({ path: 'sim', namespace: 'sim' })); b.onLoad({ filter: /.*/, namespace: 'sim' }, () => ({ contents: 'export const DT=1/120,MPH=2.236936,bundle=0,load=0,makeGame=0,startStreet=0,step=0,startRun=0;', loader: 'js' }));
   } }] });
 const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 const browser = await chromium.launch({ args, executablePath: '/opt/pw-browsers/chromium' });
@@ -53,7 +54,7 @@ await page.evaluate(([city, seed]) => {
   window.__one = (real) => { g.draw = real ? draw : () => {}; now += 1000 / 30; g.last = now - 1000 / 30; g.frame(now); };
   window.__begin = (heat, cam) => {
     const X = g.chase; g.setCam(cam); g.camBlend = 1; X.reset({ seed: seed + heat, heat: 1, top: X.top, mass: 1480 }); g.traffic.fill?.(g.view());
-    X.setHeat(heat); g.pur.heat = heat; g.over = false; bot = city ? null : new window.__bots.Bot(window.__bots.M, g, 'strong', seed + heat); if (city) { g.autoDrive = true; g.autoCruise = 15; } else g.phys.vx = Math.max(g.phys.vx, 52);
+    X.setHeat(heat); g.pur.heat = heat; g.over = false; bot = city ? new window.__bots.StreetBot(g, 'average', seed + heat) : new window.__bots.Bot(window.__bots.M, g, 'strong', seed + heat); if (!city) g.phys.vx = Math.max(g.phys.vx, 52);
   };
   const v = g.camera.position.clone();
   // how much there is to see from here
