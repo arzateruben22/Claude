@@ -254,6 +254,9 @@ export class Speech {
       // the tail's tip at the head point: the box 10 px over it
       let y = this.hy[k] - 10 - h;
       y = Math.max(top, Math.min(bot - h, y));
+      // off the face of whoever is talking with you, when they stand behind this one (yours, in third person): up over it
+      const g = this.capSlot, guest = g >= 0 && g !== k && this.seen[g] && this.es[g].dist >= e.dist;
+      if (guest && !(e.sp.kind === 'you' && c.firstPerson()) && this.onFace(g, x, y, w, h)) y = Math.max(top, Math.floor(this.ey[g] - FACE.up * this.pm[g] - h - 2));
       // clear of the bubbles already placed (nearer speakers): up over the one it would cover, else below it
       for (let tries = 0; tries < 4; tries++) {
         let hit = -1;
@@ -270,9 +273,9 @@ export class Speech {
         const f = FACE.side * this.pm[j] + 4, to = this.hx[k] < this.ex[j] ? this.ex[j] - f - w : this.ex[j] + f;
         if (to >= left && to <= right - w && this.hx[k] - to >= BUBBLE_TAIL && this.hx[k] - to <= w - BUBBLE_TAIL) x = to;
       }
-      // the last check: still clear of every placed one, of every nearer speaker's face, and of their own (no room over their head:
+      // the last check: still clear of every placed one, of every nearer speaker's face, your guest's, and their own (no room over their head:
       // it waits; the panel or the caption strip has the line)
-      let clash = this.onFace(k, x, y, w, h);
+      let clash = this.onFace(k, x, y, w, h) || (guest && this.onFace(g, x, y, w, h));
       for (let p = 0; p < q && !clash; p++) { const j = this.ord[p]; clash = this.onFace(j, x, y, w, h) || (!!this.ok[j] && x < this.bx[j] + this.es[j].w && this.bx[j] < x + w && y < this.by[j] + this.es[j].h && this.by[j] < y + h); }
       if (clash) { this.ok[k] = 0; continue; }
       const tail = Math.max(BUBBLE_TAIL, Math.min(w - BUBBLE_TAIL, this.hx[k] - x));
