@@ -8218,28 +8218,30 @@ await group('launch', async (use) => {
   // Lifestyle (homes, in the menu's More since the Midnight Performance menu): bought with earned credits, starts a drive
   // at the nearest real exit, sells for 60 %. (Since the economy, v27, cars open by miles: a home's garage slot gates
   // nothing, so the check no longer asks for one)
-  await check('Lifestyle: a home is bought with credits, sets the start to its exit, and sells back', async () => {
-    const before = await game(page, () => { const p = window.__game.profile.p; const keep = { credits: p.credits, homes: [...p.homes], home: p.home }; p.credits = 10000; p.homes = []; p.home = ''; return keep; });
+  await check('Lifestyle: free Studio, nearest exit and a paid home sold back at 60%', async () => {
+    const before = await game(page, () => { const p = window.__game.profile.p; const keep = { xp: p.xp, credits: p.credits, homes: [...p.homes], home: p.home }; p.xp = 1200; p.credits = 24000; p.homes = ['orangewood']; p.home = 'orangewood'; return keep; });
     await openMore(page); await page.locator('.mp-more').getByRole('button', { name: 'Lifestyle', exact: true }).click();
     const cards = await page.locator('.home-card').count();
     const slots0 = await game(page, () => window.__game.profile.slots);
-    await page.locator('.home-card', { hasText: 'Orangewood Studio' }).getByRole('button', { name: /^Buy/ }).click();
+    const free = page.locator('.home-card', { hasText: 'Orangewood Studio' });
+    expect(/Yours/.test(await free.innerText()) && !await free.getByRole('button',{name:/^(Buy|Sell)/}).count(), 'Studio must be free and permanent');
+    await page.locator('.home-card', {hasText:'Old Towne Craftsman'}).getByRole('button', {name:/^Buy/}).click();
     const a = await game(page, () => { const g = window.__game; return { credits: g.profile.p.credits, homes: g.profile.p.homes, home: g.profile.p.home, slots: g.profile.slots }; });
     const locked = await page.locator('.home-card', { hasText: 'Clifftop House' }).getByRole('button', { name: /^Buy/ }).isDisabled();
     await page.screenshot({ path: path.join(OUT, 'launch-homes.png') });
     expect(cards === 9, `${cards} homes listed`);
-    expect(a.credits === 2000 && a.homes.join() === 'orangewood' && a.home === 'orangewood', `after buying: ${JSON.stringify(a)}`);
-    expect(locked, 'the level-15 home can be bought at level 1');
+    expect(a.credits === 2000 && a.homes.join() === 'orangewood,old-towne' && a.home === 'orangewood', `after buying: ${JSON.stringify(a)}`);
+    expect(locked, 'the level-15 home can be bought at level 3');
     await page.locator('.home-card', { hasText: 'Orangewood Studio' }).getByRole('button', { name: 'Start here' }).click();
     const pick = await startLine(page);
     expect(/Orangewood Avenue/.test(pick), `the Start pick says "${pick}"`);
     await openMore(page); await page.locator('.mp-more').getByRole('button', { name: 'Lifestyle', exact: true }).click();
-    await page.locator('.home-card', { hasText: 'Orangewood Studio' }).getByRole('button', { name: /^Sell/ }).click();
-    const b = await game(page, () => { const p = window.__game.profile.p; return { credits: p.credits, homes: p.homes.length }; });
-    expect(b.credits === 2000 + 4800 && b.homes === 0, `after selling: ${JSON.stringify(b)}`);
+    await page.locator('.home-card', { hasText: 'Old Towne Craftsman' }).getByRole('button', { name: /^Sell/ }).click();
+    const b = await game(page, () => { const p = window.__game.profile.p; return { credits: p.credits, homes: p.homes.join() }; });
+    expect(b.credits === 2000 + 13200 && b.homes === 'orangewood', `after selling: ${JSON.stringify(b)}`);
     await page.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click();
-    await game(page, (k) => { const g = window.__game, p = g.profile.p; p.credits = k.credits; p.homes = k.homes; p.home = k.home; g.profile.save(); }, before);
-    return `9 homes; bought Orangewood for 8,000 (garage slots ${slots0} → ${a.slots}, gating nothing); Start pick "${pick.slice(0, 60)}"; sold for 4,800`;
+    await game(page, (k) => { const g = window.__game, p = g.profile.p; p.xp = k.xp; p.credits = k.credits; p.homes = k.homes; p.home = k.home; g.profile.save(); }, before);
+    return `9 homes; Studio free, bought Craftsman for 22,000 (garage slots ${slots0} → ${a.slots}, gating nothing); Start pick "${pick.slice(0, 60)}"; sold for 13,200`;
   });
   await check('Start panel lists every real exit on a carriageway; picking one starts 450 m before its sign', async () => {
     const exits = await game(page, (l) => window.__game.exitsFor(l), road);
@@ -9371,19 +9373,25 @@ async function venueAudit(page, stop = false) {
 // A start menu landing is allowed only during setup, never between Park and Drive.
 async function atLot(page, id, { tap = false, cash, clearAccess = false } = {}) {
   await game(page, async ({ id, cash, clearAccess }) => {
-    const g = window.__game, db = id === 'lot57';
-    if (!g.inAnaheim) await g.start('free', 'Anaheim: ' + g.venues[db ? 0 : 1], null, {explicitStart:true});
+    const g = window.__game, db = id === 'lot57', studio = id === 'studio';
+    if (!g.inAnaheim) await g.start('free', 'Anaheim: ' + g.venues[db || studio ? 0 : 1], null, {explicitStart:true});
     if (cash !== undefined) g.profile.p.credits = cash;
     if (clearAccess) g.progress.s.access = [];
-    g.placeCar(g.city.graph.links[db ? 880 : 745].path(), db ? 58 : 152, 1, 0);
+    // The Studio is a curb on Dupont, sharing the taproom walk and internal id.
+    const road = g.city.graph.links[studio ? 632 : db ? 880 : 745].path();
+    g.placeCar(road, studio ? road.project(-5031.6, -8358, road.len/2).s : db ? 58 : 152, 1, 0);
     g.stream(300);
-    if (g.localVenue()?.venue.id !== id || g.venue()) throw Error('No local Park for '+id);
+    const local = g.localVenue()?.venue;
+    if (local?.id !== (studio ? 'lot57' : id) || (studio && local.name !== 'Orangewood Studio') || g.venue())
+      throw Error('No local Park for '+id);
   }, { id, cash, clearAccess });
   await frames(page, 2);
   await watchVenue(page);
   const arrival = await game(page, ({ id, tap }) => {
     const g = window.__game;
-    if (g.localVenue()?.venue.id !== id) throw Error('Wrong lot');
+    const local = g.localVenue()?.venue;
+    if (local?.id !== (id === 'studio' ? 'lot57' : id) || (id === 'studio' && local.name !== 'Orangewood Studio'))
+      throw Error('Wrong lot');
     // (2026-12-20) With a tap still to come, take the pose in the tap's own input event, before the game's handler,
     // as tests/anaheim-park.mjs does. The aisle has a slight grade and the car is live and unbraked until Park: it
     // rolls back at about 0.02 m/s2 (9 cm in the 3.4 s between this point and the tap on the suite's software GPU,
@@ -9508,8 +9516,10 @@ await group('venues', async (use) => {
     const map=page.locator('.worldmap');
     try {
       await map.getByRole('button', {name:'Places',exact:true}).click();
-      const places=await game(page,()=>window.__game.venues);
-      expect(places.length===2,places.join());
+      const venues=await game(page,()=>window.__game.venues);
+      expect(venues.length===2,venues.join());
+      const places=[...venues,'Orangewood Studio'];
+      expect(await map.locator('.wm-item.place').filter({hasText:places[2]}).count()===1,'duplicated or missing Studio');
       for (const name of places) {
         await map.locator('.wm-item.place').filter({hasText:name}).click();
         const box=await map.locator('.wm-canvas').boundingBox();
@@ -9616,41 +9626,83 @@ await group('venues', async (use) => {
   }
   writeFileSync(path.join(OUT, 'venues-trips.json'), JSON.stringify(trips, null, 1));
 });
+// Walk through the garage to the upstairs room. Place, remove, then rehang
+// the starter print, checking both saved layout and the loaded wall texture.
+async function decorateStudio(page, i) {
+  const print = 'tyre-shop.hubcap-clock';
+  await game(page, ({ i, print }) => {
+    const o = window.__onfoot, initial = o.house(), rescues = o.stats().rescues;
+    if (window.__game.venue()?.name !== 'Orangewood Studio' || initial.car !== window.__game.driving)
+      throw Error('Not at the Studio with the current car');
+    const prior = i === 1 ? print : undefined;
+    if (initial.placed.studio !== prior || initial.artwork.studio !== prior)
+      throw Error('Studio did not restore the previous wall on trip ' + (i+1));
+    for (const room of ['garage', 'studio']) {
+      const target = initial.targets[room];
+      if (!o.tap(target.x, target.z)) throw Error('No walk to ' + room);
+      const { end } = o.sim(120, true, true);
+      if (end.gaveUp || end.moving || o.house().room !== room || o.stats().rescues !== rescues ||
+          Math.hypot(end.x-target.x, end.z-target.z) >= 1 || (room === 'studio' && end.y < 3.8))
+        throw Error('Did not reach ' + room + ' on foot: ' + JSON.stringify(end));
+    }
+  }, { i, print });
+  await page.locator('#onfoot-host #act.on[aria-label="Decorate"]').click({ timeout: VENUE_MS });
+  const book = page.locator('[data-studio] [role=dialog]');
+  await book.locator('[data-room=studio][aria-selected=true]').waitFor({state:'visible'});
+  await book.locator('[data-card="' + print + '"][data-owned=true]').click();
+  await book.locator(i === 1 ? '[data-remove]' : '[data-place]').click();
+  await book.locator(i === 1 ? '[data-place]' : '[data-remove]').waitFor({state:'visible'});
+  await book.locator('[aria-label="Close decor"]').click();
+  await page.locator('[data-studio]').waitFor({state:'detached'});
+  await page.waitForFunction(({i, print}) => {
+    const h = window.__onfoot.house(), expected = i === 1 ? undefined : print;
+    return h.placed.studio === expected && h.artwork.studio === expected;
+  }, { i, print }, {timeout:VENUE_MS});
+  await frames(page, 2);
+  await page.locator('#onfoot-host #car').press('Enter');
+  await page.waitForFunction(() => window.__onfoot.pos().moving, null, { timeout: VENUE_MS });
+  const back = await game(page, () => window.__onfoot.sim(120, true, true).end);
+  expect(!back.gaveUp && !back.moving, 'Studio walk back failed: ' + JSON.stringify(back));
+}
+
+// Both venues get the same settling window and the same growth limits.
+async function threeVenueTrips(page, studio) {
+  const rows = [], base = await heap(page);
+  for (let i = 0; i < 3; i++) {
+    await atLot(page, studio ? 'studio' : 'lot57');
+    await page.waitForTimeout(1500);
+    const o = await getOut(page);
+    expect(o.ok && o.ready, `trip ${i + 1}: ${JSON.stringify(o)}`);
+    const v = await game(page, () => { const s = window.__onfoot.stats(); return { calls: s.calls, tris: s.triangles, textures: s.textures, geometries: s.geometries }; });
+    if (studio) await decorateStudio(page, i);
+    const d = await driveByButton(page);
+    expect(d.ok && !d.venue && !d.onfoot && d.spot.actions[0] === 'Drive', `trip ${i + 1} back: ${JSON.stringify(d)}`);
+    // the roads, scenery and traffic around the lot stream in over frames, slower the busier the machine: read the
+    // game renderer once its geometry count has held still over two 20-frame stretches (at most 8)
+    let last = -1, still = 0, rd = null;
+    for (let k = 0; k < 8 && still < 2; k++) { await frames(page, 20); rd = await heap(page); still = rd.geometries === last ? still + 1 : 0; last = rd.geometries; }
+    rows.push({ trip: i + 1, venue: v, game: rd });
+  }
+  const h = rows.map((r) => r.game.heapMB), g = rows.map((r) => r.game);
+  // (the heap from trip 1 to trip 3. The game renderer's geometry count is a high-water mark of the scene's
+  // geometries it has drawn: once, on some trip back, it steps up by about 185 (215 -> 405) as the return's first frames
+  // draw scene objects not drawn before (as far as the probes show: the scene graph itself grew by 6), then holds flat over later trips;
+  // which trip it lands on varies with the machine's load (2026-11-09 probes: the 2nd mount in one, never in four
+  // others). So the geometry check is on the game's scene graph (no venue object left in it, nothing growing) and on
+  // the renderer holding nothing the scene doesn't have; textures and programs as counted.)
+  expect(h[2] !== null && h[2] - h[0] < 24, `heap ${base.heapMB} -> ${h.join(' -> ')} MB`);
+  expect(g[2].sceneGeo - g[1].sceneGeo <= 16 && g.every((x) => x.geometries <= x.sceneGeo + 24) && g[2].textures - g[1].textures <= 4 && g[2].programs - g[1].programs <= 2, `game renderer ${JSON.stringify(g)}`);
+  const left = await game(page, () => { let n = 0; window.__game.scene.traverse((o) => { if (/^(lot57|venue|onfoot|sportsbar|your-car|studio-(display|print-|level))/i.test(o.name) || o.userData?.group === 'your-car') n++; }); return n; });
+  expect(left === 0, `${left} venue objects left in the game's scene`);
+  writeFileSync(path.join(OUT, studio ? 'studio-roundtrips.json' : 'venues-roundtrips.json'), JSON.stringify(rows, null, 1));
+  return `heap ${base.heapMB} MB before, then ${h.join(', ')} MB after each trip; game renderer geometries ${g.map((x) => x.geometries).join('/')} (scene graph ${g.map((x) => x.sceneGeo).join('/')}), textures ${g.map((x) => x.textures).join('/')}, programs ${g.map((x) => x.programs).join('/')}; venue renderer at ready ${rows.map((r) => `${r.venue.geometries} geo ${r.venue.textures} tex`).join(', ')}`;
+}
 // three Lot 57 round trips in a page of their own (2026-11-11: inside the venues group they took that run past the
 // suite's 20-minute limit for one run at a load average of about 24): mount, back to the car, the memory read after each
 await group('venues-trips', async (use) => {
   const { page } = await use({ settings: { time: 'sunset' } });
   await drive(page, 'Free Drive');
-  await check('venues: three Diamond Boulevard round trips: no growth in the game renderer or the JS heap, no errors', async () => {
-    const rows = [], base = await heap(page);
-    for (let i = 0; i < 3; i++) {
-      await atLot(page, 'lot57');
-      await page.waitForTimeout(1500);
-      const o = await getOut(page);
-      expect(o.ok && o.ready, `trip ${i + 1}: ${JSON.stringify(o)}`);
-      const v = await game(page, () => { const s = window.__onfoot.stats(); return { calls: s.calls, tris: s.triangles, textures: s.textures, geometries: s.geometries }; });
-      const d = await driveByButton(page);
-      expect(d.ok && !d.venue && !d.onfoot && d.spot.actions[0] === 'Drive', `trip ${i + 1} back: ${JSON.stringify(d)}`);
-      // the roads, scenery and traffic around the lot stream in over frames, slower the busier the machine: read the
-      // game renderer once its geometry count has held still over two 20-frame stretches (at most 8)
-      let last = -1, still = 0, rd = null;
-      for (let k = 0; k < 8 && still < 2; k++) { await frames(page, 20); rd = await heap(page); still = rd.geometries === last ? still + 1 : 0; last = rd.geometries; }
-      rows.push({ trip: i + 1, venue: v, game: rd });
-    }
-    const h = rows.map((r) => r.game.heapMB), g = rows.map((r) => r.game);
-    // (the heap from trip 1 to trip 3. The game renderer's geometry count is a high-water mark of the scene's
-    // geometries it has drawn: once, on some trip back, it steps up by about 185 (215 -> 405) as the return's first frames
-    // draw scene objects not drawn before (as far as the probes show: the scene graph itself grew by 6), then holds flat over later trips;
-    // which trip it lands on varies with the machine's load (2026-11-09 probes: the 2nd mount in one, never in four
-    // others). So the geometry check is on the game's scene graph (no venue object left in it, nothing growing) and on
-    // the renderer holding nothing the scene doesn't have; textures and programs as counted.)
-    expect(h[2] !== null && h[2] - h[0] < 24, `heap ${base.heapMB} -> ${h.join(' -> ')} MB`);
-    expect(g[2].sceneGeo - g[1].sceneGeo <= 16 && g.every((x) => x.geometries <= x.sceneGeo + 24) && g[2].textures - g[1].textures <= 4 && g[2].programs - g[1].programs <= 2, `game renderer ${JSON.stringify(g)}`);
-    const left = await game(page, () => { let n = 0; window.__game.scene.traverse((o) => { if (/^(lot57|venue|onfoot|sportsbar|your-car)/i.test(o.name) || o.userData?.group === 'your-car') n++; }); return n; });
-    expect(left === 0, `${left} venue objects left in the game's scene`);
-    writeFileSync(path.join(OUT, 'venues-roundtrips.json'), JSON.stringify(rows, null, 1));
-    return `heap ${base.heapMB} MB before, then ${h.join(', ')} MB after each trip; game renderer geometries ${g.map((x) => x.geometries).join('/')} (scene graph ${g.map((x) => x.sceneGeo).join('/')}), textures ${g.map((x) => x.textures).join('/')}, programs ${g.map((x) => x.programs).join('/')}; venue renderer at ready ${rows.map((r) => `${r.venue.geometries} geo ${r.venue.textures} tex`).join(', ')}`;
-  });
+  await check('venues: three Diamond Boulevard round trips: no growth in the game renderer or the JS heap, no errors', () => threeVenueTrips(page, false));
   // A street can cross s=0 onto another paved link. Check every physics
   // tick against the same mapped strips and end caps that define its curbs.
   await check('venues: Drive on stays in the bay, reverse stays on pavement and forward drives on', async () => {
@@ -9714,6 +9766,15 @@ await group('venues-trips', async (use) => {
     expect(back.name && /back to the freeway/i.test(en), `entrance prompt "${en}", route "${back.name}"`);
     await game(page, () => window.__game.navigateTo(null));
     return `on ${set.main}: "${ex}"; tap routed to the exit, streets reached in ${city.t} s; then "${en}" routed to ${back.name}`;
+  });
+});
+// Isolate the Studio heap from the other venue and the freeway checks.
+// All three trips run in the same game, including the print book each time.
+await group('venues-trips', async (use) => {
+  await check('venues: three Orangewood Studio round trips with decorating: no growth in the game renderer or the JS heap, no errors', async () => {
+    const { page } = await use({ settings: { time: 'sunset' } });
+    await drive(page, 'Free Drive');
+    return threeVenueTrips(page, true);
   });
 });
 // the phone, in a context of its own once the first has closed (booting a second game beside the first, still drawing,

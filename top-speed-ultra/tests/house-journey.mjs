@@ -147,6 +147,17 @@ async function walk(page,quality,widths) {
     return xyz;
   });
   console.log('Parked',pose);
+  // Leave during a hidden build, then park again before the first builder
+  // could finish. Its canvas must be retired and its callbacks must stop.
+  if (quality==='low') {
+    await page.waitForSelector('#onfoot-host #view',{state:'attached'});
+    await page.evaluate(async()=>{
+      const g=window.__game, old=document.querySelector('#onfoot-host #view');
+      if(window.__onfoot || !old || !await g.drive()) throw Error('Missed staged cancellation');
+      if(old.isConnected || old.width!==1 || old.height!==1) throw Error('Staged walk kept its canvas');
+      if(!g.arriveVenue() || g.venue()?.name!=='Orangewood Studio') throw Error('Re-park failed');
+    });
+  }
   await page.waitForFunction(()=>window.__onfoot || window.__onfootError);
   await click(page,'.venue-park .getout');
   await page.waitForFunction(()=>window.__onfootError || (window.__game.venue()?.phase==='foot' && window.__onfoot?.ready));
@@ -205,6 +216,18 @@ async function walk(page,quality,widths) {
   await capture('garage');
   const studio=await reach('studio',166);
   assert(studio.end.y>3.8,'Stairs did not reach the studio');
+  await page.evaluate(()=>{
+    const o=window.__onfoot, prior=o.clock();
+    const check=()=>{
+      const host=document.querySelector('#onfoot-host');
+      if(host.querySelector('#place b').textContent!=='ORANGEWOOD STUDIO' ||
+         host.querySelector('#hours').textContent!=='Studio' ||
+         !host.querySelector('#crowd').hidden || o.lastCall()) throw Error('Venue hours replaced studio label');
+    };
+    o.setClock('Sat',2); check();
+    o.liveClock(); check();
+    o.setClock(prior.day,prior.hour); check();
+  });
   await click(page,'#onfoot-host #act.on','Decorate');
   await page.locator('[data-studio] [role=dialog]').waitFor({state:'visible'});
   await click(page,'button[data-room=studio]');
@@ -217,6 +240,9 @@ async function walk(page,quality,widths) {
   await page.locator('button[data-remove]').waitFor({state:'visible'});
   await click(page,'button[aria-label="Close decor"]');
   await page.waitForFunction(()=>window.__onfoot.house().artwork.studio==='tyre-shop.hubcap-clock');
+  const hung=await page.evaluate(()=>window.__onfoot.house());
+  assert.equal(hung.level,start.house.level+1,'The first hanging must light a new Studio window');
+  assert(hung.plaqueVersion>start.house.plaqueVersion,'The level label must be repainted');
   await capture('studio');
   await reach('terrace',76);
   const car=page.locator('#onfoot-host #car');

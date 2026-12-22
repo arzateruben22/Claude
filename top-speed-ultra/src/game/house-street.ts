@@ -5,8 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { District } from './anaheim/District';
 import { Batch } from './anaheim/StreetMesh';
 import { key, TILE } from './anaheim/StreetGraph';
-import { ANGLE, DEPTH, HALF_W, HOUSE_BLD, HOUSE_DEF, L, SHOP_SIGN, V, FORECOURT, toGame, DUPONT_X } from '../onfoot/venues/house/def';
-import { LANE_W } from './world/Path';
+import { ANGLE, DEPTH, HALF_W, HOUSE_BLD, HOUSE_DEF, L, SHOP_SIGN, STUDIO_POST, letters, postLetters, V, FORECOURT, toGame, DUPONT_X } from '../onfoot/venues/house/def';
 
 /** the street tile the house is drawn with (StreetMesh's tile key of the footprint's centre) */
 const HOUSE_TILE = key(HOUSE_DEF.anchor[0], HOUSE_DEF.anchor[1]);
@@ -40,32 +39,8 @@ function kit(b: Batch) {
 }
 
 /** the kerb of South Dupont Drive's east leg, as the frame's v at a given u */
-const kerbV = (a: number) => { const kerbX = DUPONT_X + LANE_W + 0.6; const [x0] = toGame(a, 0); return (kerbX - x0) / V[0]; };
-
-// Little enamel signs. Stroke runs are quads in the one street batch,
-// so there is no atlas allocation or texture upload at the doorstep.
-const lettering: Record<string, string> = {
-  O:'75557', C:'74447', T:'72222', Y:'55222', R:'65755',
-  E:'74747', S:'74717', U:'55557', D:'65556', I:'72227', P:'75744',
-};
-function letters(text: string, scale: number, draw: (l:number,r:number,lo:number,hi:number)=>void) {
-  const origin=(text.length*4-1)/2;
-  for (let i=0;i<text.length;i++) {
-    const glyph=lettering[text[i]];
-    if (!glyph) continue;
-    for (let y=0;y<5;y++) {
-      const mask=Number(glyph[y]);
-      for (let j=0;j<3;) {
-        if (!(mask & (4>>j))) { j++; continue; }
-        const left=j++;
-        while (j<3 && (mask & (4>>j))) j++;
-        draw((4*i+left-origin)*scale,(4*i+j-origin)*scale,(1.5-y)*scale,(2.5-y)*scale);
-      }
-    }
-  }
-}
-
-function house(b: Batch) {
+function house(b: Batch, halfWidth: number) {
+  const kerbV = (a: number) => (DUPONT_X + halfWidth - toGame(a, 0)[0]) / V[0];
   const { box, face, flat, tyre } = kit(b);
   const H = L.floorY, front = 5.2, bayTop = L.bay.h;
   // ---------------------------------------------------------------- the forecourt
@@ -90,21 +65,19 @@ function house(b: Batch) {
   box(-HALF_W - 0.05, HALF_W + 0.05, -0.08, 0.05, H + 0.45, H + 0.6, coping);
   box(-15.5, 0.5, -0.1, 0.3, H, front, stucco);
   box(-15.6, 0.6, -0.16, 0.36, front, front + 0.16, coping);
-  // The shop board on its dark green frame.
+  // The board is backlit. Leave its printed ink unlit or the additive
+  // street lamp channel washes out the lettering after sunset.
   box(L.sign.a - L.sign.w / 2 - 0.12, L.sign.a + L.sign.w / 2 + 0.12, -0.2, -0.1, L.sign.y - L.sign.h / 2 - 0.1, L.sign.y + L.sign.h / 2 + 0.1, trim);
   const sign=L.sign;
-  face(sign.a-sign.w/2,sign.a+sign.w/2,-0.22,sign.y-sign.h/2,sign.y+sign.h/2,0xf1e6cc);
+  face(sign.a-sign.w/2,sign.a+sign.w/2,-0.22,sign.y-sign.h/2,sign.y+sign.h/2,-0xf1e6cc);
   letters(SHOP_SIGN,0.18,(l,r,lo,hi)=>face(sign.a-r,sign.a-l,-0.24,sign.y+lo,sign.y+hi,0xa8352a));
   // A two-sided roadside marker faces the two approaches to the crossing.
-  const x=DUPONT_X+7.2,z=FORECOURT.z-4.8;
+  const { x, z } = STUDIO_POST;
   b.box(x,1.38,z,0.12,2.76,0.12,0,steel);
   b.box(x,2.93,z,3.64,0.98,0.12,0,trim);
   b.box(x,3.47,z,3.66,0.08,0.16,0,-0x93e0d5);
-  for (const k of [-1,1]) {
-    const a=z+k*0.08;
-    letters('P STUDIO',0.1,(l,r,lo,hi)=>b.quad(-0xf7ebbc,
-      x+k*l,2.92+lo,a, x+k*r,2.92+lo,a, x+k*r,2.92+hi,a, x+k*l,2.92+hi,a));
-  }
+  postLetters((l,r,lo,hi,v)=>b.quad(-0xf7ebbc,
+    l,lo,v, r,lo,v, r,hi,v, l,hi,v));
   // The walker's crosswalk on Dupont. Keep these bars just above the lane stripes.
   for (let i=-5;i<=5;i++) {
     const cx=DUPONT_X+i, cz=FORECOURT.z;
@@ -225,7 +198,7 @@ export function streamDistrict(city: District, x: number, z: number, budget: num
     const p = old.getAttribute('position'), last = p.count-1;
     if (key(p.getX(last)-TILE/2,p.getZ(last)-TILE/2)!==HOUSE_TILE) continue;
     const b = new Batch();
-    b.venue(()=>{ house(b); openBay(b); });
+    b.venue(()=>{ house(b,city.graph.links[632].width); openBay(b); });
     const studio = b.mesh(child.material).geometry;
     clearCrossing(old);
     const combined = mergeGeometries([studio,old]);

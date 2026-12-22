@@ -3,7 +3,7 @@
 // with `npx vite build --config src/onfoot/vite.config.ts`) in headless Chromium with SwiftShader through the
 // window.__onfoot hooks, and prints PASS or FAIL with the numbers each check saw. Screenshots: tests/out/onfoot/.
 //
-//   node tests/onfoot.mjs                     every group (desktop, landscape, portrait, actions, actions-phone, walks, crowd,
+//   node tests/onfoot.mjs                     every group (desktop, landscape, portrait, house, actions, actions-phone, walks, crowd,
 //                                             crowd-phone, names)
 //   node tests/onfoot.mjs --only=walks,names  some groups
 //   node tests/onfoot.mjs --walks=1000        how many random walks (default 1000)
@@ -355,6 +355,55 @@ for (const [g, size, label] of [['landscape', [844, 390], '844x390'], ['portrait
     });
   }
   await ctx.close().catch(() => {}); await browser?.close().catch(() => {}); browser = null;
+}
+
+// Exercise the same limits at the curb and in all three house rooms. The
+// terrace faces the business park and taproom, not just the blank eastern sky.
+// Keep every original taproom view and test the phone on both tiers as well.
+if (want('house')) {
+  for (const [quality, calls, triangles] of [['low', 150, 250000], ['hd', 350, 700000]]) {
+    const { ctx, page, errors } = await open([390, 844], 'quality=' + quality + '&day=Sat&hour=12&hint=0', true);
+    try {
+      const samples = summary['house-' + quality] = [];
+      for (const hour of [12, 21]) {
+        await page.evaluate(h => { window.__onfoot.view('first'); window.__onfoot.setClock('Sat', h); }, hour);
+        for (const [place, yaw, pitch] of [['curb', 89, 2], ['garage', -77, -5], ['studio', 166, -5], ['terrace', -66, -6]]) {
+          const label = 'house-' + quality + '-' + hour + '-' + place;
+          await check(label + ' 390×844 including shadows', async () => {
+            const placed = await page.evaluate(({place, yaw, pitch}) => {
+              const o = window.__onfoot;
+              // From beside the bench (u=14, v=10.4), the sight line clears
+              // the studio wall and sees the parked lot beyond the railing.
+              const target = place === 'curb' ? { x: -5026, z: -8358 } :
+                place === 'terrace' ? { x: -4973.576, z: -8370.859 } : o.house().targets[place];
+              const p = o.go(target.x, target.z);
+              o.look(yaw, pitch);
+              return p && Math.hypot(p.x - target.x, p.z - target.z) < 0.8;
+            }, {place, yaw, pitch});
+            expect(placed, 'House viewpoint blocked');
+            await frames(page, 3);
+            const s = await page.evaluate(() => {
+              const o = window.__onfoot, {calls, triangles, quality} = o.stats();
+              return { calls, triangles, quality, room: o.house().room, showroom: o.house().showroom,
+                height: o.pos().y, hour: o.clock().hour, view: o.pos().view };
+            });
+            samples.push({place, ...s});
+            await page.screenshot({type: 'jpeg', quality: 80, path: path.join(OUT, label + SUFFIX + '.jpg')});
+            expect(!errors.length, errors.join(' | '));
+            expect(s.quality === quality && s.view === 'first' && s.hour === hour, JSON.stringify(s));
+            expect(s.room === (place === 'curb' ? 'forecourt' : place), JSON.stringify(s));
+            if (place === 'garage') expect(s.showroom, 'Garage has no display car');
+            if (place === 'studio' || place === 'terrace') expect(s.height >= 3.95 && !s.showroom, 'Below the studio floor or garage car still drawn');
+            expect(s.calls > 0 && s.calls <= calls && s.triangles > 0 && s.triangles <= triangles,
+              JSON.stringify({s, limit: {calls, triangles}}));
+            return s.calls + ' calls, ' + s.triangles + ' triangles';
+          });
+        }
+      }
+    } finally {
+      await ctx.close().catch(() => {}); await browser?.close().catch(() => {}); browser = null;
+    }
+  }
 }
 
 // ------------------------------------------------------------------------------------------------ P1b: things to do

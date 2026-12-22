@@ -58,6 +58,13 @@ export class Embed {
   private undo: (() => void)[] = [];
   onDispose(fn: () => void) { this.undo.push(fn); }
 
+  /** A parked build can be cancelled at any yield. Never resume it on a
+   * later visit's canvas or register another animation loop. */
+  async buildFrame() {
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    if (this.dead) throw new Error('disposed while loading');
+  }
+
   /** run f (a constructor that puts listeners on window or document), keeping each listener so dispose takes it off */
   track<T>(f: () => T): T {
     const targets: EventTarget[] = [window, document], undo = this.undo;
@@ -237,6 +244,7 @@ export function mountPage(host: HTMLElement, o: MountOptions, run: (e: Embed) =>
     ready, present,
     retireScene() { e.retireScene(); },
     dispose() {
+      if (e.dead) return;
       try { e.stop(); } finally {
         delete w.__onfoot;
         restore?.(); restore = null;

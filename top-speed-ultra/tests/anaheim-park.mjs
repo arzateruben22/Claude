@@ -308,6 +308,9 @@ async function visit(id, link, s, lane) {
     ctx.fillStyle='#66c0fc';ctx.fillRect(0,rows(out.length)*h,film.width,4);
     function draw(frames,offset) {
       let last=null, repeated=0, held=0, covered=0, min=1e9, travel=0;
+      // Use the actual captured pixels, before JPEG compression. Measure the
+      // road below the horizon after the run, outside the timed callbacks.
+      const colours=[], firstRow=Math.floor(h*.56), count=(h-firstRow)*w;
       for (let i=0;i<frames.length;i++) {
         const f=frames[i], px=f.pixels??last??parked;
         ctx.putImageData(px,(i%cols)*w,offset+Math.floor(i/cols)*h);
@@ -320,8 +323,22 @@ async function visit(id, link, s, lane) {
           if(last)d+=Math.abs(px.data[j]-last.data[j])+Math.abs(px.data[j+1]-last.data[j+1])+Math.abs(px.data[j+2]-last.data[j+2]);
         }
         min=Math.min(min,Math.sqrt(Math.max(0,y2/(w*h)-(y/(w*h))**2)));
+        let r=0,g=0,b=0;
+        for(let j=firstRow*w*4;j<px.data.length;j+=4) {
+          r+=px.data[j]; g+=px.data[j+1]; b+=px.data[j+2];
+        }
+        colours.push([(r-g)/count,(g-b)/count,(r-b)/count]);
         if(last && !d)repeated++;
         travel+=d/(3*w*h);last=px;
+      }
+      // A smooth pan onto a car or across a marking can change colour
+      // rapidly. A flash goes out of the range of BOTH adjacent frames
+      // and back. R-B in the reported brown frame was 86 between 13 and 21.
+      let colourJump=0, colourTick=-1;
+      for (let i=1;i+1<colours.length;i++) for (let c=0;c<3;c++) {
+        const v=colours[i][c], a=colours[i-1][c], b=colours[i+1][c];
+        const jump=Math.max(v-Math.max(a,b),Math.min(a,b)-v);
+        if (jump>colourJump) { colourJump=jump; colourTick=i; }
       }
       const maxGap=frames.reduce((max,f,i)=>i?Math.max(max,f.t-frames[i-1].t):0,0);
       const maxScript=+Math.max(0,...frames.map(f=>f.script??0)).toFixed(1);
@@ -330,7 +347,7 @@ async function visit(id, link, s, lane) {
       // Identify the expensive tick without adding any work to the callback.
       const peak=frames.reduce((a,b)=>!a || b.script>a.script ? b : a,null);
       const peakTick=peak && {index:frames.indexOf(peak),kind:peak.kind,progress:peak.cam};
-      return {maxGap,maxScript,maxRead,peakTick,traffic:Math.min(...frames.map(f=>f.liveTraffic??0)),n:frames.length,drive:frames.filter(f=>f.kind==='drive').length,walk:frames.filter(f=>f.kind==='walk').length,held,repeated,covered,min:+min.toFixed(2),travel:+travel.toFixed(1)};
+      return {maxGap,maxScript,maxRead,peakTick,colourJump,colourTick,traffic:Math.min(...frames.map(f=>f.liveTraffic??0)),n:frames.length,drive:frames.filter(f=>f.kind==='drive').length,walk:frames.filter(f=>f.kind==='walk').length,held,repeated,covered,min:+min.toFixed(2),travel:+travel.toFixed(1)};
     }
     const a=draw(out,0), b=draw(back,rows(out.length)*h+4);
     const jpeg=film.toDataURL('image/jpeg',.8).split(',')[1];
@@ -367,6 +384,7 @@ try {
       assert.equal(side.covered,0,'overlay or loading card');
       assert(side.drive>=3 && side.walk>=3 && side.travel>10,'both cameras must move');
       assert(side.min>8,'low-contrast or blank image');
+      assert(side.colourJump<36,'one-frame ground colour jump of '+side.colourJump.toFixed(1)+' on tick '+side.colourTick);
     }
     assert.equal(r.surfaces, 0, 'parked overlay');
   }

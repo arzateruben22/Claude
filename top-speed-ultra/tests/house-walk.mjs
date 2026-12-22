@@ -8,8 +8,9 @@ const {outputFiles: [js]} = await build({
   define: { 'import.meta.env': '{}' }, loader: {'.webp':'dataurl', '.glb':'dataurl'},
   stdin: { resolveDir: process.cwd(), contents: `
     export { buildHouse, HouseGrid, loc, frame, whereIs } from './src/onfoot/venues/house/build';
-    export { L, HALF_W, DEPTH, DUPONT_X, FORECOURT } from './src/onfoot/venues/house/def';
-    export { ORIGIN } from './src/onfoot/lot57/coords';
+    export { L, HALF_W, DEPTH, DUPONT_X, FORECOURT, SHOP_SIGN, STUDIO_POST, postLetters } from './src/onfoot/venues/house/def';
+    export { ORIGIN, PLAN, offerStudio } from './src/onfoot/lot57/coords';
+    export { Embed } from './src/onfoot/embed';
     export { Kit } from './src/onfoot/lot57/geom';
     export { buildLot } from './src/onfoot/lot57/lot';
     export { buildVenue } from './src/onfoot/lot57/venue';
@@ -21,9 +22,38 @@ const {outputFiles: [js]} = await build({
 });
 const mod = {};
 // Only the sign needs a canvas. Pass a local stand-in to its module; no browser APIs are installed globally.
-const canvas = { getContext: () => ({ fillRect(){}, strokeRect(){}, fillText(){}, scale(){} }) };
-new Function('module', 'document', js.text)(mod, { createElement: () => canvas });
-const { buildHouse, HouseGrid, loc, frame, whereIs, L, HALF_W, DEPTH, DUPONT_X, FORECOURT, ORIGIN,
+let legend;
+const canvas = { getContext: () => ({ fillRect(){}, strokeRect(){}, fillText(name){legend=name;}, scale(){} }) };
+const pending = [];
+new Function('module', 'document', 'requestAnimationFrame', js.text)(mod, { createElement: () => canvas }, cb => pending.push(cb));
+const { Embed, PLAN, offerStudio } = mod.exports;
+// Stop the first staged visit while it is yielding. Only the second visit
+// may advance, and each visit releases its own scene exactly once.
+const first = new Embed(), second = new Embed(), releases = [];
+first.cleanup = () => releases.push('first');
+second.cleanup = () => releases.push('second');
+const cancelled = assert.rejects(first.buildFrame(), /disposed while loading/);
+first.stop();
+const active = second.buildFrame();
+for (const cb of pending.splice(0)) cb();
+await Promise.all([cancelled, active]);
+first.stop();
+assert.deepEqual(releases, ['first']);
+assert.equal(second.dead, false);
+second.retireScene();
+second.stop();
+assert.deepEqual(releases, ['first','second']);
+let probes = 0;
+for (const {x0,x1,z0,z1} of [PLAN.lawn, PLAN.trucks]) {
+  for(let x=x0+.5;x<x1;x++) for(let z=z0+.5;z<z1;z++) {
+    assert.equal(offerStudio(x,z), false, 'Studio offered inside fence at '+[x,z]);
+    probes++;
+  }
+}
+assert.equal(offerStudio(PLAN.eastFence.x + 1,-8), true);
+assert.equal(offerStudio(40,25), true);
+console.log('PASS staged cancellation and re-park,',probes,'lawn and food truck positions');
+const { buildHouse, HouseGrid, loc, frame, whereIs, L, HALF_W, DEPTH, DUPONT_X, FORECOURT, SHOP_SIGN, STUDIO_POST, postLetters, ORIGIN,
   Kit, buildLot, buildVenue, buildStreets, ColliderSet, box, Player, driverDoor, COURT_CARS } = mod.exports;
 const kit = new Kit();
 const streets = buildStreets(kit, {}, (x, z) => {
@@ -33,6 +63,30 @@ const streets = buildStreets(kit, {}, (x, z) => {
 const phases = [];
 const house = await buildHouse(kit, {}, {}, async part => phases.push(part));
 assert.deepEqual(phases, ['garage','forecourt','studio','furniture']);
+assert.equal(legend, 'OC TIRES');
+assert.equal(SHOP_SIGN, legend);
+assert(house.sign.material.emissiveMap && house.sign.material.emissiveMap === house.sign.material.map);
+assert.equal(STUDIO_POST.text, 'P STUDIO');
+const paint = kit.get('house-paint', {}), xPost = DUPONT_X + 7.2 - ORIGIN.x, zPost = FORECOURT.z - 4.8 - ORIGIN.z;
+const facing = new Set();
+let strokes = 0;
+postLetters((l, r, y, hi, z) => {
+  // Locate each glyph's lower left corner in the emissive street-light
+  // channel with the correct outward-facing normal for that approach.
+  const side = Math.sign(z - ORIGIN.z - zPost);
+  let match = false;
+  for (let i = 0; i < paint.pos.length; i += 3) {
+    if (Math.abs(paint.pos[i] - (l - ORIGIN.x)) > .001 || Math.abs(paint.pos[i+1] - y) > .001 ||
+        Math.abs(paint.pos[i+2] - (z - ORIGIN.z)) > .001) continue;
+    if (paint.nor[i+2] === side && paint.self[i+1] > 1) match = true;
+  }
+  assert(match, 'Missing or unlit P STUDIO stroke');
+  strokes++;
+  facing.add(side);
+});
+assert.equal(strokes, 2 * (6 + 5 + 5 + 9 + 8 + 5 + 8)); // P S T U D I O, both ways
+assert.equal(facing.size, 2);
+assert(house.colliders.some(c => c.k === 'circ' && c.tag === 'pole' && Math.hypot(c.ax-xPost,c.az-zPost) < .001));
 const lot = buildLot(kit, {});
 const venue = buildVenue(kit, {fire:{map:{}}});
 const grid = new HouseGrid(-392, -104, 304, 192);

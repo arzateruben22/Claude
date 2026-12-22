@@ -4,7 +4,7 @@ import type { Placement, P2 } from '../../engine/venue-def';
 import type { Emitter } from '../../engine/geom';
 
 export const HOUSE_NAME = 'Orangewood Studio';
-export const SHOP_SIGN = 'OC TYRES';
+export const SHOP_SIGN = 'OC TIRES';
 /** the building in src/data/anaheim/drive.json that the house replaces: x, z (dm), width, depth (dm), height (dm), angle (mrad) */
 export const HOUSE_BLD = [-49686, -83552, 473, 380, 58, 1814] as const;
 
@@ -25,6 +25,38 @@ export const FACE_SHOP = Math.atan2(V[0], V[1]);
 export const FORECOURT = { x: -5026, z: -8358, r: 30 };
 /** South Dupont Drive's east leg (drive.json link 632), which the forecourt opens off */
 export const DUPONT_X = -5031.6;
+
+// Little enamel signs. Stroke runs are quads in the one street batch,
+// so there is no atlas allocation or texture upload at the doorstep.
+const lettering: Record<string, string> = {
+  O:'75557', C:'74447', T:'72222', R:'65755',
+  E:'74747', S:'74717', U:'55557', D:'65556', I:'72227', P:'75744',
+};
+export function letters(text: string, scale: number, draw: (l:number,r:number,lo:number,hi:number)=>void) {
+  const origin=(text.length*4-1)/2;
+  for (let i=0;i<text.length;i++) {
+    const glyph=lettering[text[i]];
+    if (!glyph) continue;
+    for (let y=0;y<5;y++) {
+      const mask=Number(glyph[y]);
+      for (let j=0;j<3;) {
+        if (!(mask & (4>>j))) { j++; continue; }
+        const left=j++;
+        while (j<3 && (mask & (4>>j))) j++;
+        draw((4*i+left-origin)*scale,(4*i+j-origin)*scale,(1.5-y)*scale,(2.5-y)*scale);
+      }
+    }
+  }
+}
+
+// Both approaches use these exact world coordinates. The walking renderer
+// subtracts its local origin when emitting the pole and front/back strokes.
+export const STUDIO_POST = { x: DUPONT_X + 7.2, z: FORECOURT.z - 4.8, text: 'P STUDIO' } as const;
+export function postLetters(emit: (x0: number, x1: number, y0: number, y1: number, z: number) => void) {
+  const { x, z, text } = STUDIO_POST;
+  for (const k of [-1,1]) letters(text, 0.1, (l,r,lo,hi) =>
+    emit(x+k*l, x+k*r, 2.92+lo, 2.92+hi, z+k*0.08));
+}
 
 /** the layout, in frame metres ([u, v]); heights in metres */
 export const L = {

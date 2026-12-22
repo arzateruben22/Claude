@@ -7,7 +7,7 @@ import type { Mats } from '../../lot57/mats';
 import { poly, seg, circ, type Collider } from '../../lot57/collide';
 import { WalkGrid } from '../../lot57/walkgrid';
 import { ORIGIN } from '../../lot57/coords';
-import { HOUSE_DEF, L, U, V, HALF_W, DEPTH, SHOP_SIGN, toGame, toFrame, DUPONT_X } from './def';
+import { HOUSE_DEF, L, U, V, HALF_W, DEPTH, SHOP_SIGN, STUDIO_POST, postLetters, toGame, toFrame, DUPONT_X } from './def';
 
 /** frame (u, v) to the page's local metres */
 export const loc = (a: number, b: number): P2 => { const [x, z] = toGame(a, b); return [x - ORIGIN.x, z - ORIGIN.z]; };
@@ -52,7 +52,7 @@ export interface HouseWorld {
   region: P2[][];
   /** the key on its hook */
   key: THREE.Object3D | null;
-  /** the hand-painted board (its own small texture here; the street atlas carries it on the drive) */
+  /** the hand-painted board (its own small texture here; the drive uses vertex-lit lettering) */
   sign: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>;
 }
 export interface HouseMats { shop: THREE.Material; lit: THREE.Material; glass: THREE.Material }
@@ -119,7 +119,8 @@ export async function buildHouse(kit: Kit, m: Mats, hm: HouseMats,
   for (let i = 0; i < 5; i++) box(paint, L.neon.a0 + 0.25 + i * 0.47, L.neon.a0 + 0.55 + i * 0.47, -0.17, -0.13, L.neon.y - 0.16, L.neon.y + 0.16, 0x5b3030);
   let sign: HouseWorld['sign'];
   {
-    const s = L.sign, mat = new THREE.MeshStandardMaterial({ map: signTexture(), roughness: 0.7 });
+    const s = L.sign, map = signTexture();
+    const mat = new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.08, roughness: 0.7 });
     sign = new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), mat); sign.name = 'house-sign';
     // (the plane faces +z: turned to face out of the shop, -v, its +x runs along -u, left to right as you face it)
     const [x, z] = loc(s.a, -0.215); sign.position.set(x, s.y, z); sign.rotation.y = Math.atan2(-V[0], -V[1]);
@@ -186,6 +187,21 @@ export async function buildHouse(kit: Kit, m: Mats, hm: HouseMats,
   }
   { cylAt(steel, -11, -14, 0, 0.09, 0.07, 6.2, 8, 0x777e80); box(steel, -11.3, -10.7, -14.15, -13.85, 6.1, 6.25, 0x5f6368); const [x, z] = loc(-11, -14); colliders.push(circ(x, z, 0.12, 'pole')); }
 
+  // Seen coming north and south, including while crossing from the yard.
+  // Channel 1 belongs to the street and stays lit outside taproom hours.
+  {
+    const x = STUDIO_POST.x - ORIGIN.x, z = STUDIO_POST.z - ORIGIN.z;
+    steel.box(x, 1.38, z, 0.12, 2.76, 0.12, 0x3b4045);
+    colliders.push(circ(x, z, 0.12, 'pole'));
+    paint.box(x, 2.93, z, 3.64, 0.98, 0.12, trim);
+    paint.emit = [0, 2.2, 0];
+    paint.box(x, 3.47, z, 3.66, 0.08, 0.16, 0x93e0d5);
+    postLetters((x0, x1, y0, y1, worldZ) => {
+      const l=x0-ORIGIN.x, r=x1-ORIGIN.x, v=worldZ-ORIGIN.z;
+      paint.quad([l,y0,v], [r,y0,v], [r,y1,v], [l,y1,v], 0xf7ebbc);
+    });
+    paint.emit = null;
+  }
   // The marked crossing joins both kerbs. Keep it level with the rest of Dupont.
   const bars = kit.get('markings', m.marking, { ao: false });
   for (let i = -5; i <= 5; i++) bars.box(DUPONT_X - ORIGIN.x + i, 0.042, -8, 0.5, 0.01, 3.5, 0xeee9dc);

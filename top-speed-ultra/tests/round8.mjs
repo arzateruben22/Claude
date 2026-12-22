@@ -32,6 +32,7 @@ export async function round8({ root, game, only, group, check }) {
       for (const id of ids) await check(script(id), () => {
         if (!has(script(id))) throw Error('Missing ' + script(id) + ' from ' + name);
         const args = [script(id)];
+        if (id === 'venue-step-memory') args.push('--roundtrip','--matrix');
         if (id === 'wardrobe-wallet') {
           const wallet = resolve(root, process.env.ULTRA_REWARDS_SRC || 'src/ultra');
           if (!existsSync(resolve(wallet,'wallet.ts')))
