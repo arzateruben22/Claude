@@ -16731,3 +16731,21 @@ Branch `claude/founder-fire-2026-12-21` (local, from `claude/pursuit-one`). Brie
 
 Cost: High +1 draw call and +3,906 triangles; Low +1 and +954; script 0.020 ms a frame; under 145 mph +0 and +0. The GPU's
 own time is not measured (software rendering here).
+
+Tests, brought up to date 2026-12-22 ~6:46 AM PT (the last code change is commit c. 9:25 PM PT on 12-21; its build is `dist/`):
+
+- `npx tsc --noEmit -p .`: exit 0. `npm run build`: exit 0. `npm run store:check`: "catalog ok", "Server catalog in sync".
+- `node tests/founder-fire.mjs --high` on the final build: **"all 24 passed"** (full output:
+  `control/gfx/founder-fire-2026-12-21/founder-fire-test.txt`). Its strobing check was made stricter first: 260 mph by night,
+  Retro and standard, were not in it; worst case now 9 % of any third of the view (limit 25 %). Two notes: script time read
+  0.037 ms a frame here, 0.020 on a quieter run; the light's breath is 16 % from brightest to dimmest (8 % each way).
+- `node tests/founder-emblem.mjs`: "all 12 passed" on the build of 7:08 PM PT. The emblem's code has not changed since; not run
+  again on the final build.
+- **Not run on any finished pass:** the regression groups (`boot,render,modes,economy-garage,economy-hyper,store-founders`) and
+  `tests/phone-budget.mjs`. A `boot,modes` run at 7:15 PM PT had 9 passes and then lost its browser when the machine
+  restarted; that is no result either way. Later the queue for a machine slot gave them no turn in over two hours of waiting.
+- **Not as good as it should be:** in Retro (the phone default) at about 155 mph the ribbons' far ends come out as thin straight
+  needles, and some licks have a foot cut off flat. A fix is written but has never been compiled or seen:
+  `control/gfx/founder-fire-2026-12-21/retro-needles-untested.patch` (apply with `git apply` from the repo root, build, look at
+  pictures 22 and 27, run the fire test again).
+- No real phone has run it. The branch has not been merged with later work on `claude/pursuit-one`.
