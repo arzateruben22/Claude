@@ -157,9 +157,24 @@ window.Pieces = (function () {
     other.hidden = false;
   }
 
+  /* What the shop has only once it has confirmed it: a phone to call, and the page about what is kept. */
+  function shopLinks(shop) {
+    const call = document.getElementById("call");
+    const privacy = document.getElementById("privacy");
+    if (call && shop.phone) {
+      call.href = "tel:" + shop.phone.replace(/[^\d+]/g, "");
+      call.textContent = shop.phoneLabel || shop.phone;
+      call.hidden = false;
+    }
+    if (shop.privacyUrl) {
+      privacy.href = shop.privacyUrl;
+      privacy.hidden = false;
+    }
+  }
+
   /* The page behind the emailed links, for this order. A look at another state (states.js) stays in that state. */
   function orderPage(token) { return "account.html" + ((window.SHOWN || {}).query || "") + (token ? "#o=" + token : ""); }
 
   return { make: make, press: press, redraw: redraw, wrong: wrong, low: low, plainPrice: plainPrice, go: go, busy: busy, speaker: speaker,
-    firstLanguage: firstLanguage, paintWords: paintWords, orderPage: orderPage };
+    firstLanguage: firstLanguage, paintWords: paintWords, orderPage: orderPage, shopLinks: shopLinks };
 })();

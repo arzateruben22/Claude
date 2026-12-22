@@ -4,7 +4,7 @@
   const TERMS = { type: "deposit", depositPercent: 25, balanceHours: 168, cancelHours: 240, lateFee: "deposit", noShow: "deposit" };
   const EXTRAS = ["linguica", "extra-tritip", "mac", "strawberries", "lemonade", "plates"];
   const ask = (note) => [
-    { id: "no-meat", label: "How many don't eat meat?", type: "number", required: false },
+    { id: "no-meat", label: "How many don’t eat meat?", type: "number", required: false },
     { id: "note", label: note, type: "long", required: false }
   ];
   // The four price steps for food alone. A way of serving adds the same amount to every step.
@@ -15,7 +15,7 @@
     id, name, said, title, was, desc, group: "Catering", mode: "day", perDay: 2, dayPool: "jobs", leadDays: 12, minutes: 60, times: TIMES,
     priceCents: plus(add, min)[0][1], qty: { min, max: 300, step: 5, label: "people" }, tiers: plus(add, min),
     address, options: EXTRAS, questions: ask(note), policy: TERMS,
-    // What the kitchen gets out for each person: the console adds a day's jobs up from this. The same pounds as perHead below.
+    // What the kitchen gets out for each person: the console adds a day’s jobs up from this. The same pounds as perHead below.
     prep: [{ id: "tri-tip", name: "tri-tip", unit: "lb", each: 0.45, round: 1 }, { id: "chicken", name: "chicken", unit: "pieces", each: 1, round: 1 }]
   });
   window.SHOP = {

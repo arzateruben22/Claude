@@ -21,25 +21,25 @@
   const WORDS = {
     manage: {
       title: "Your visit", title_past: "This visit is behind you.", title_cancelled: "This visit is cancelled.", title_expired: "This visit was not booked.",
-      status_pending: "It isn't paid for yet, so we're only keeping the time for a few minutes.", status_cancelled: "There's nothing more to do.",
-      status_expired: "The payment wasn't finished in time. Nothing was charged.", status_past: "It can't be changed any more. We hope to see you again.",
-      no_link: "The email about your visit has a link that opens it here.", old_link: "This link is too old. Your email address still opens your visits.", wrong_link: "This link doesn't work. Your email address still opens your visits.",
+      status_pending: "It isn’t paid for yet, so we’re only keeping the time for a few minutes.", status_cancelled: "There’s nothing more to do.",
+      status_expired: "The payment wasn’t finished in time. Nothing was charged.", status_past: "It can’t be changed any more. We hope to see you again.",
+      no_link: "The email about your visit has a link that opens it here.", old_link: "This link is too old. Your email address still opens your visits.", wrong_link: "This link doesn’t work. Your email address still opens your visits.",
       to_account: "Use my email address", loading: "Looking up your visit",
       name: "For", ref: "Our number", due: "At the visit", forms: "Before you come", form_open: "Fill in: {name}",
       move: "Move it", move_title: "Move it to when?", move_ask: "Move it from {from} to {to}?", move_yes: "Yes, move it", move_other: "Pick another time", moved: "Moved. See you {when}.",
       cancel: "Cancel it", cancel_title: "Cancel this visit?", cancel_yes: "Yes, cancel it", cancel_no: "Keep it", cancelled: "",
-      card: "Use another card", card_title: "Another card for this visit", card_saved: "We'll use the new card for this visit.",
-      closed_online: "This can't be changed here any more. Call us and we'll see what we can do."
+      card: "Use another card", card_title: "Another card for this visit", card_saved: "We’ll use the new card for this visit.",
+      closed_online: "This can’t be changed here any more. Call us and we’ll see what we can do."
     },
     account: {
       title: "Your visits", title_named: "Hello {name}", loading: "Opening your page",
-      signin: "Type your email address and we'll send you a link. There's no password.", email: "Your email", send: "Send me the link",
+      signin: "Type your email address and we’ll send you a link. There’s no password.", email: "Your email", send: "Send me the link",
       sent_title: "Look in your email", sent: "If {email} is in our book, a link is on its way. It works once, for 15 minutes.", other: "Use another address",
       demo_title: "Your way in", demo_sent: "No email was sent. This is a demo. In the real one this link comes by email.", demo_open: "Open it here",
       demo_none: "No email was sent. This is a demo, and nobody has booked with that address on this device yet. Book a visit or give a card first, then come back with the same address.",
-      old_link: "That link was used already, or it is too old. Ask for a new one.", signed_out: "You're signed out.", ended: "It has been a while, so we signed you out. Ask for a new link.",
+      old_link: "That link was used already, or it is too old. Ask for a new one.", signed_out: "You’re signed out.", ended: "It has been a while, so we signed you out. Ask for a new link.",
       upcoming: "Coming up", none_upcoming: "Nothing is booked.", change: "Move or cancel", past: "Before", again: "Book it again", passes: "Your codes",
-      receipts: "Paid", cards: "Cards we keep for you", details: "About you", signout: "Sign out", saved: "We've written that down."
+      receipts: "Paid", cards: "Cards we keep for you", details: "About you", signout: "Sign out", saved: "We’ve written that down.", news: "Email me reminders and news from Marchbank"
     },
     times: {
       title: "Pick a day and a time", loading: "Looking for free times", found_one: "One time is free on {day}.", found: "", off: "none", full: "full", closed: "closed", free: "",
@@ -47,8 +47,8 @@
     },
     paylink: { title: "Pay Marchbank", go: "Go on with {amount}", tip: "Would you like to leave a tip?", thanks: "Thank you. {amount} is paid.", total: "To pay" },
     wait: {
-      title: "You're on our list", no_link: "The email about it has a link that opens it here.", none: "Nothing on {day} yet. We'll email you when something opens.", none_until: "Nothing from {day} to {until} yet. We'll email you when something opens.",
-      gone: "You're off the list.", booked: "You've booked a time, so you're off the list.", leave: "Take me off the list"
+      title: "You’re on our list", no_link: "The email about it has a link that opens it here.", none: "Nothing on {day} yet. We’ll email you when something opens.", none_until: "Nothing from {day} to {until} yet. We’ll email you when something opens.",
+      gone: "You’re off the list.", booked: "You’ve booked a time, so you’re off the list.", leave: "Take me off the list"
     }
   };
 
@@ -58,7 +58,7 @@
     if (words) el.textContent = words;
     return el;
   }
-  function say(words) { const line = document.getElementById("say"); line.textContent = words; line.hidden = !words; }
+  function say(words) { const line = document.getElementById("say"); line.textContent = (words || "").replace(/(\w)'(\w)/g, "$1\u2019$2"); line.hidden = !words; }
   function roomOf(id) { return (shop.resources || []).find(function (one) { return one.id === id && one.kind === "room"; }); }
 
   /* The front page takes this up as soon as it opens. */
@@ -94,7 +94,7 @@
   function sayGifts(me) {
     const section = place.querySelector(".c-account__section--receipts");
     if (!section || section.querySelector(".mine__gifts") || !/gift/i.test(me.receipts.map(function (one) { return one.what || one.label || JSON.stringify(one); }).join(" "))) return;
-    section.append(make("p", { class: "mine__gifts" }, "To see a card you gave, or print it again, open the link in the email with its receipt. Can't find it? Call us and we'll send it again."));
+    section.append(make("p", { class: "mine__gifts" }, "To see a card you gave, or print it again, open the link in the email with its receipt. Can’t find it? Call us and we’ll send it again."));
   }
 
   /* "Move it" and "Cancel it" on the confirmation open this page with the question already asked. */

@@ -15,6 +15,7 @@ Run it from the repo root with any static server, for example `npx http-server .
 ## States that are hard to reach by hand
 
 Add to the address, in the demo only: `?show=full` (first month full), `?show=error`, `?show=offline`, `?show=closed` (counter), `?show=soldout`, `?show=last` (a returning customer), `?show=plain` (no canvas).
+`?people=75&way=delivered` opens the page on that quote; "Copy this quote" writes such a link.
 `?outcomes` lets you choose what the bank says at the payment. `?demoTime=2027-01-16T13:20` opens the demo on a Saturday at 1:20 PM, with the counter open; `?demoTime=now` goes back.
 
 ## Taps

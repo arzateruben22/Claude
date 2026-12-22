@@ -25,7 +25,7 @@
     const node = document.createElement(tag);
     if (name) node.className = name;
     if (Array.isArray(inside)) node.append.apply(node, inside.filter(Boolean));
-    else if (inside !== undefined && inside !== null) node.textContent = inside;
+    else if (inside !== undefined && inside !== null) node.textContent = String(inside).replace(/(\w)'(\w)/g, "$1\u2019$2");     // the core's sentences carry the straight mark
     return node;
   }
 
@@ -139,14 +139,14 @@
     const hold = core.money(quote.holdCents || 0);
     const type = (quote.policy || {}).type;
     if (["cancelled", "expired", "pending", "no_show"].includes(booking.status)) return { words: "" };
-    if (type === "none") return { words: "Free. There's nothing to pay." };
+    if (type === "none") return { words: "Free. There’s nothing to pay." };
     if (type !== "hold") return { words: booking.status === "done" ? "" : "Card saved. You pay " + core.money(quote.totalCents) + " at the visit." };
     if (booking.paid > 0) return { words: booking.due > 0 ? (booking.paid === quote.holdCents ? "Hold taken at drop-off, first " : "") + core.money(booking.paid) + " paid." : "Paid in full, " + core.money(booking.paid) + "." };
     if (booking.held > 0 || (outcome && (outcome.releaseHold || outcome.fromHoldCents > 0))) return { words: hold + " held. It is not a charge.", isHeld: true };
     if (booking.status !== "confirmed") return { words: "" };
     if (quote.holdAt && quote.holdAt > T.now()) return { words: "Card saved. Hold on " + day(quote.holdAt) + "." };
     if (!outcome && booking.held === undefined) return { words: "" };
-    return { words: "The " + hold + " hold didn't go through. Your days are still yours. Use another card, or call us.", isBad: true };
+    return { words: "The " + hold + " hold didn’t go through. Your days are still yours. Use another card, or call us.", isBad: true };
   }
 
   /* The booking does not carry a late fee that went to a saved card. This page knows it only from the press that
@@ -156,7 +156,13 @@
     const cents = booking.paid > 0 ? booking.paid : known && known.ref === booking.ref ? known.cents : null;
     if (cents > 0) return core.money(cents) + " was charged for canceling late.";
     if (cents === 0 || (booking.quote.policy || {}).type !== "card") return "Nothing was charged.";
-    return "If a late fee applied, its receipt is in your car's record.";
+    return "If a late fee applied, its receipt is in your car’s record.";
+  }
+
+  /* The same for a visit nobody came to: the studio decides on the fee, and the receipt says what it was. */
+  function missedWords(booking) {
+    if (booking.paid > 0) return core.money(booking.paid) + " was charged because the car didn’t come. ";
+    return ((booking.quote || {}).policy || {}).noShowFeeCents > 0 ? "If a no-show fee was charged, its receipt is in your car’s record. " : "";
   }
 
   function cancelWords(booking, outcome) {
@@ -164,7 +170,7 @@
     if (outcome.free && outcome.releaseHold) return "The " + core.money(quote.holdCents) + " hold comes off your card. Canceling costs nothing.";
     if (outcome.free) return quote.holdCents ? "Nothing is held yet. Canceling costs nothing." : "Canceling costs nothing.";
     if (outcome.fromHoldCents > 0) return "The " + core.money(outcome.fromHoldCents) + " hold is on your card. Canceling now means it is charged.";
-    if (outcome.chargeCents > 0) return "It's too late to cancel for free. Canceling now costs " + core.money(outcome.chargeCents) + ", charged to the card you saved.";
+    if (outcome.chargeCents > 0) return "It’s too late to cancel for free. Canceling now costs " + core.money(outcome.chargeCents) + ", charged to the card you saved.";
     return outcome.sentence;
   }
 
@@ -183,13 +189,13 @@
     const state = moneyState(booking, answer.cancelOutcome);
     paintBand((booking.vehicle || {}).color);
 
-    const titles = { cancelled: "Canceled", expired: "This wasn't finished", pending: "This isn't finished yet", no_show: "Missed visit" };
+    const titles = { cancelled: "Canceled", expired: "This wasn’t finished", pending: "This isn’t finished yet", no_show: "Missed visit" };
     const lead = {
       cancelled: cancelledWords(booking),
-      expired: "The card step wasn't finished in time. Nothing was saved or held.",
+      expired: "The card step wasn’t finished in time. Nothing was saved or held.",
       pending: "The card step is still open, so the time is only kept for a few minutes.",
-      no_show: "We had you down for " + day(booking.start) + ". If that's wrong, call us.",
-      arrived: isLong ? "Your car is with us." : "You're checked in."
+      no_show: "We had you down for " + day(booking.start) + ". " + missedWords(booking) + "If that’s wrong, call us.",
+      arrived: isLong ? "Your car is with us." : "You’re checked in."
     }[booking.status];
 
     const panel = make("div", "ask");
@@ -206,13 +212,13 @@
 
     const policy = booking.quote.policy;
     // Once the free time is over, the sentence says what canceling costs from here on.
-    const cancelBy = booking.paid > 0 ? "" : policy.cancelBy && policy.cancelBy <= T.now() && can.cancel ? "Free canceling ended " + day(policy.cancelBy) + ". " + cancelWords(booking, answer.cancelOutcome).replace("It's too late to cancel for free. ", "") : policy.sentences.cancel;
+    const cancelBy = booking.paid > 0 ? "" : policy.cancelBy && policy.cancelBy <= T.now() && can.cancel ? "Free canceling ended " + day(policy.cancelBy) + ". " + cancelWords(booking, answer.cancelOutcome).replace("It’s too late to cancel for free. ", "") : policy.sentences.cancel;
     const dates = make("div", "when-side", [sheet.strip(booking.start, booking.end, isLong), sheet.times(booking.start, booking.end, isLong),
       isComing ? make("p", "", "Door 9, at the back of the lot. Park in front of it.") : null,
       state.words ? make("p", state.isBad ? "trouble" : "stand", state.words) : null,
       isComing && booking.status === "confirmed" && cancelBy ? make("p", "", cancelBy) : null,
-      isStuck ? make("p", "", "This can't be changed online any more. Call us and we'll sort it out.") : null,
-      isComing && booking.status === "confirmed" && can.cancel && !can.move ? make("p", "", "It can't be moved online any more. If the " + (isLong ? "days don't" : "time doesn't") + " work, call us.") : null,
+      isStuck ? make("p", "", "This can’t be changed online any more. Call us and we’ll sort it out.") : null,
+      isComing && booking.status === "confirmed" && can.cancel && !can.move ? make("p", "", "It can’t be moved online any more. If the " + (isLong ? "days don’t" : "time doesn’t") + " work, call us.") : null,
       acts.childElementCount ? acts : null,
       isStuck ? make("p", "acts", [callLink()]) : null,
       panel]);
@@ -241,7 +247,7 @@
     return [["Now", core.money(booking.quote.holdCents) + " is held. It is not a charge."]].concat(marks.slice(-2));
   }
 
-  function toRecord() { return button("See your car's record", function () { go(""); }, "link"); }
+  function toRecord() { return button("See your car’s record", function () { go(""); }, "link"); }
 
   function factList(rows) {
     return make("dl", "facts", rows.filter(function (row) { return row[1]; }).map(function (row) { return make("div", "", [make("dt", "", row[0]), make("dd", "", row[1])]); }));
@@ -319,7 +325,7 @@
   function drawBroken(error) {
     const isLink = ["not_found", "expired", "bad_request"].includes(error.code);
     turn += 1;
-    draw([make("h1", "", isLink ? "That link doesn't open" : "We can't reach the studio"), make("p", "lead", error.message),
+    draw([make("h1", "", isLink ? "That link doesn’t open" : "We can’t reach the studio"), make("p", "lead", error.message),
       make("p", "acts", [isLink ? null : button("Try again", function () { show("h1"); }), callLink()]),
       isLink ? make("p", "onward", [toRecord()]) : null], "h1");
   }
@@ -362,16 +368,16 @@
     form.addEventListener("submit", async function (event) {
       event.preventDefault();
       const typed = email.input.value.trim();
-      email.say(sheet.isEmail(typed) ? "" : typed ? "That email doesn't look right." : "Type the email you booked with.");
+      email.say(sheet.isEmail(typed) ? "" : typed ? "That email doesn’t look right." : "Type the email you booked with.");
       if (!sheet.isEmail(typed)) { email.input.focus(); return; }
       const answer = await press(send, form, function () { return core.account.link(typed); });
       if (answer && answer.ok) drawSent(typed, answer);
     });
     draw([
-      make("h1", "", "Your car's record"),
+      make("h1", "", "Your car’s record"),
       make("p", "lead", "The paint code, every gauge reading, what we did and what we used. Your days and your receipts are here too."),
       more.words ? sheet.trouble(more.words) : null,
-      make("p", "", "Tell us your email and we'll send a link that opens it. There's no password."),
+      make("p", "", "Tell us your email and we’ll send a link that opens it. There’s no password."),
       form,
       core.shop.demo ? make("p", "onward", [button("See a sample record", function () { go("sample"); }, "link")]) : null
     ], more.focus);
@@ -456,7 +462,7 @@
     draw([
       more.isSample ? make("p", "c-note", "Sample record. This car is made up.") : previewLine(),
       more.words ? said(more.words) : null,
-      make("h1", "", cars.length > 1 ? "Your cars' records" : "Your car's record"),
+      make("h1", "", cars.length > 1 ? "Your cars’ records" : "Your car’s record"),
       make("p", "lead", more.isSample ? "This is what a client sees after a correction and a wash." : "Signed in as " + (me.client.name || me.client.email) + "."),
       make("div", "", cars.map(function (car) { return carPart(car, me, more); })),
       visitPart("Other visits", own(me.upcoming), own(me.past), me, more),
@@ -506,9 +512,9 @@
     const swatch = site.colors.find(function (one) { return one.name === car.color; });
     const head = make("h2", "", [swatch ? make("i", "swatch") : null, [car.year, car.make, car.model].filter(Boolean).join(" ")].map(function (one) { return typeof one === "string" ? document.createTextNode(one) : one; }));
     if (swatch) head.querySelector(".swatch").style.setProperty("--chip", swatch.hex);
-    const codeRow = make("dd", "", [code ? make("span", "taped", code) : null, make("span", code ? "" : "low", code ? car.color || "" : "Not read yet. It's on the sticker inside the driver's door, and we read it at drop-off.")]);
+    const codeRow = make("dd", "", [code ? make("span", "taped", code) : null, make("span", code ? "" : "low", code ? car.color || "" : "Not read yet. It’s on the sticker inside the driver’s door, and we read it at drop-off.")]);
     const words = make("div", "car-words", [head,
-      make("dl", "facts", [["Paint code", codeRow], ["Last work", big ? make("dd", "", workWords(big) + ", " + shortDate(big.end)) : null], ["Next", big ? make("dd", isDue ? "" : "low", isDue ? "The annual check. It's been " + Math.round((T.now() - big.end) / (30.4 * DAY)) + " months." : (coated ? "A wash about every two weeks. " : "") + "The annual check around " + monthOf(big.end + 365 * DAY) + ".") : null]]
+      make("dl", "facts", [["Paint code", codeRow], ["Last work", big ? make("dd", "", workWords(big) + ", " + shortDate(big.end)) : null], ["Next", big ? make("dd", isDue ? "" : "low", isDue ? "The annual check. It’s been " + Math.round((T.now() - big.end) / (30.4 * DAY)) + " months." : (coated ? "A wash about every two weeks. " : "") + "The annual check around " + monthOf(big.end + 365 * DAY) + ".") : null]]
         .filter(function (row) { return row[1]; }).map(function (row) { return make("div", "", [make("dt", "", row[0]), row[1]]); })),
       acts,
       measured ? null : make("p", "fine", "No gauge readings yet. They start at your first drop-off or inspection.")
@@ -678,5 +684,5 @@
     }
     show();
   });
-  core.on("account", function () { if (view === "" && !core.account.signedIn() && !$("sign-out").hidden) { $("sign-out").hidden = true; drawSignIn({ words: "You're signed out." }); } });
+  core.on("account", function () { if (view === "" && !core.account.signedIn() && !$("sign-out").hidden) { $("sign-out").hidden = true; drawSignIn({ words: "You’re signed out." }); } });
 })();

@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Slow Magnet, nails in Tustin</title>
+<meta name="description" content="A demo nail studio in Tustin, California. Pick a length, a color and the art, see the price and the time, and book it.">
+<meta name="theme-color" content="#7b4730">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/chonburi.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="img/hand.webp" as="image" type="image/webp" media="(max-width: 59.99em)">
+<link rel="preload" href="img/hand-left.webp" as="image" type="image/webp" media="(min-width: 60em)">
+<link rel="stylesheet" href="style.css">
+<noscript><style>.js { display: none !important; }</style></noscript>
+<script defer src="shop.js"></script>
+<script defer src="../core/engine.js"></script>
+<script defer src="../core/core.js"></script>
+<script defer src="../core/kit/gl.js"></script>
+<script defer src="nail.js"></script>
+<script defer src="set.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<main>
+
+<section class="set" id="set" aria-labelledby="answer">
+  <div class="top">
+    <p class="demo">Demo site: sample prices, hours and address</p>
+    <h1 id="answer"><span class="line"><span id="lead">This set is</span> <span class="nb"><span id="price">$107</span>,</span></span> <span class="line nb"><span id="time">2 hr 5 min</span>.</span></h1>
+    <p class="visually-hidden" id="spoken" aria-live="polite"></p>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas class="shade" id="shade" aria-hidden="true"></canvas>
+    <picture><source media="(min-width: 60em)" srcset="img/hand-left.webp"><img class="hand left" id="hand-left" src="img/hand.webp" width="780" height="960" alt="A set of medium almond nails in Peacock, a dark teal cat eye, with five pearls on the ring finger. Drawn, not a photo."></picture>
+    <picture><source media="(min-width: 60em)" srcset="img/hand-right.webp"><img class="hand right" id="hand-right" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" width="780" height="960" alt=""></picture>
+    <canvas class="nails" id="nails" aria-hidden="true"></canvas>
+
+    <p class="say js" id="say"><span id="say-who">Your finger</span> is <span class="nb">the magnet.</span></p>
+    <p class="say next js" id="say-next">Tap a nail to put art on it. Tap again to take it off.</p>
+    <div class="magnet js" id="magnet" role="slider" tabindex="0" aria-label="Magnet" aria-valuemin="0" aria-valuemax="180" aria-valuenow="45" aria-valuetext="Line leaning right"></div>
+    <div class="fingers js" id="fingers" role="group" aria-label="Art, nail by nail"></div>
+
+    <fieldset class="lengths" id="lengths">
+      <legend class="visually-hidden">Length</legend>
+      <label style="--L: 216"><input class="js" type="radio" name="length" value="long"><b>Long, $92</b> <span>19 mm<i> past your fingertip</i></span></label>
+      <label style="--L: 172"><input class="js" type="radio" name="length" value="medium" checked><b>Medium, $80</b> <span>13 mm<i> past your fingertip</i></span></label>
+      <label style="--L: 128"><input class="js" type="radio" name="length" value="short"><b>Short, $70</b> <span>6 mm<i> past your fingertip</i></span></label>
+      <label style="--L: 84"><input class="js" type="radio" name="length" value="own"><b>My own</b> <span>$48</span></label>
+    </fieldset>
+    <i class="ruler" aria-hidden="true"></i>
+
+    <div class="who">
+      <p class="name">Slow Magnet</p>
+      <nav aria-label="On this site"><a href="#prices">Prices</a> <a href="#find">Tustin, map</a> <a href="account.html">My sets</a></nav>
+    </div>
+  </div>
+
+  <div class="rack">
+    <picture><source media="(min-width: 60em)" srcset="img/rack-wide.webp"><img src="img/rack.webp" id="rack-still" width="780" height="244" alt="Eighty color swatches on a rack, solids first, then cat eye, chrome and sheer."></picture>
+    <canvas class="js" id="rack" role="slider" tabindex="0" aria-label="Color" aria-valuemin="1" aria-valuemax="80" aria-valuenow="41" aria-valuetext="Peacock, cat eye"></canvas>
+  </div>
+
+  <div class="picks" id="picks">
+    <p class="color" id="color">Peacock</p>
+
+    <button class="skin js" id="skin" type="button" aria-expanded="false" aria-controls="tones"><span>Your skin</span> <b>Done</b> <i class="strip" aria-hidden="true"><i style="--c: #efcdb4"></i><i style="--c: #dcab86"></i><i style="--c: #bd8460"></i><i class="on" style="--c: #7b4730"></i><i style="--c: #5a3222"></i><i style="--c: #3c2118"></i></i></button>
+    <div class="tones js" id="tones" hidden>
+      <fieldset id="tone-list"><legend class="visually-hidden">Show the set on your skin tone</legend></fieldset>
+      <button type="button" class="link" id="keep-skin" hidden>Remember on this phone</button>
+    </div>
+
+    <fieldset class="finishes js" id="finishes">
+      <legend class="visually-hidden">Finish</legend>
+      <label><input type="radio" name="finish" value="solid"><span>Solid</span></label>
+      <label><input type="radio" name="finish" value="cat-eye" checked><span>Cat eye $15</span></label>
+      <label><input type="radio" name="finish" value="chrome"><span>Chrome $20</span></label>
+      <label><input type="radio" name="finish" value="sheer"><span>Sheer</span></label>
+    </fieldset>
+
+    <div class="own js" id="own" hidden>
+      <label><input type="checkbox" id="builder"> <span id="own-words">Nails that split? Builder gel under it is $17 more, 15 min more.</span></label>
+    </div>
+
+    <div class="today js" id="today-box">
+      <label class="ask"><span id="today-ask">What’s on your nails today?</span> <span class="answer"><b id="today-word">Nothing</b><select id="today" aria-describedby="today-note"></select></span></label>
+      <p class="note" id="today-note" hidden></p>
+      <fieldset class="either" id="fill-box" hidden>
+        <legend class="visually-hidden">Fill it or start over</legend>
+        <label><input type="radio" name="fill" value="fill"><span>Fill it</span></label>
+        <label><input type="radio" name="fill" value="over"><span>Start over</span></label>
+      </fieldset>
+    </div>
+
+    <label class="shape js"><span class="shape-ask">Shape, no extra</span> <span class="answer"><b id="shape-word">Almond</b><select id="shape"></select></span></label>
+
+    <div class="art js" id="art">
+      <button type="button" class="art-words link" id="art-words" aria-expanded="false" aria-controls="art-panel">Pearls on both ring fingers, $12</button>
+      <div class="art-panel" id="art-panel" hidden>
+        <fieldset class="kinds" id="kinds"><legend>Tap a nail to put it on or take it off.</legend></fieldset>
+        <label class="both"><input type="checkbox" id="both" checked> <span>Same on both hands</span></label>
+        <fieldset class="either side" id="side-box" hidden>
+          <legend class="visually-hidden">Which hand is shown</legend>
+          <label><input type="radio" name="side" value="l" checked><span>Left</span></label>
+          <label><input type="radio" name="side" value="r"><span>Right</span></label>
+        </fieldset>
+        <button type="button" class="link" id="art-off" hidden>Take it all off</button>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="book js" id="book">
+    <p class="trouble" id="trouble" role="status" hidden></p>
+    <button type="button" class="go" id="go"><b id="go-when">Finding a time</b><span id="go-how"><span class="nb">$30 now</span></span></button>
+  </div>
+  <p class="others js" id="others" hidden></p>
+  <p class="picture">Have a picture of what you want? Add up to three right after you book.</p>
+  <noscript><p class="call">Booking online needs JavaScript. Call <a href="tel:+17145550171">(714) 555-0171</a> and we’ll find you a time. A set like this one takes a $30 deposit.</p></noscript>
+</section>
+
+<section class="prices" id="prices" aria-labelledby="h-prices">
+  <h2 id="h-prices">Prices</h2>
+  <div class="scale">
+    <img src="img/lengths.webp" id="lengths-still" width="1560" height="560" loading="lazy" alt="Four nails side by side at one scale: your own, short, medium and long.">
+    <canvas class="js" id="lengths-live" aria-hidden="true"></canvas>
+    <ol id="lengths-list">
+      <li><b>$48</b> <span>My own</span> <small>gel on your own nails, 1 hr</small></li>
+      <li><b>$70</b> <span>Short</span> <small>6 mm past the fingertip, 1 hr 30 min</small></li>
+      <li><b>$80</b> <span>Medium</span> <small>13 mm past the fingertip, 1 hr 45 min</small></li>
+      <li><b>$92</b> <span>Long</span> <small>19 mm past the fingertip, 2 hr</small></li>
+    </ol>
+  </div>
+
+  <div class="lists" id="price-lists">
+    <div>
+      <h3>The set</h3>
+      <ul>
+        <li data-service="soft-gel"><b>$70</b><div><strong>Soft gel extensions</strong><p>Full tips in soft gel, sized to each nail. Short is $70, medium $80, long $92.</p><div class="foot"><small>1 hr 30 min to 2 hr</small></div></div></li>
+        <li data-service="fill"><b>$62</b><div><strong>Fill a set of ours</strong><p>New gel at the base and a new color on all ten. Any length, once a set, up to four weeks old.</p><div class="foot"><small>1 hr 15 min</small></div></div></li>
+        <li data-service="own-gel"><b>$48</b><div><strong>Gel on your own nails</strong><p>Shape, cuticles, two coats and a top coat.</p><div class="foot"><small>1 hr</small></div></div></li>
+        <li data-service="own-builder"><b>$65</b><div><strong>Builder gel on your own nails</strong><p>A harder layer under the color, for nails that split.</p><div class="foot"><small>1 hr 15 min</small></div></div></li>
+      </ul>
+    </div>
+    <div>
+      <h3>On top of it</h3>
+      <ul class="short">
+        <li data-free><b>$0</b><div>Any solid or sheer color, any shape, no extra</div></li>
+        <li data-option="cat-eye"><b>$15</b><div>Cat eye, all ten nails<small>10 min</small></div></li>
+        <li data-option="chrome"><b>$20</b><div>Chrome, all ten nails<small>15 min</small></div></li>
+      </ul>
+      <h4 data-service="art">Art by the nail</h4>
+      <ul class="short">
+        <li data-art="french"><b>$4</b><div>French edge, a nail<small>3 min</small></div></li>
+        <li data-art="line"><b>$5</b><div>Fine line, a nail<small>5 min</small></div></li>
+        <li data-art="pearls"><b>$6</b><div>Pearls, a nail<small>5 min</small></div></li>
+      </ul>
+      <h4>Taking off what’s there, with a new set</h4>
+      <ul class="short">
+        <li data-option="off-gel"><b>$15</b><div>Take off gel polish<small>15 min</small></div></li>
+        <li data-option="off-ext"><b>$25</b><div>Take off extensions or builder gel<small>30 min</small></div></li>
+        <li data-option="off-ours"><b>$0</b><div>Take off ours<small>20 min</small></div></li>
+      </ul>
+    </div>
+    <div>
+      <h3>Without a set</h3>
+      <ul>
+        <li data-service="pedicure"><b>$58</b><div><strong>Gel pedicure</strong><p>Soak, heels, cuticles, gel in any solid color. Old gel on your toes comes off for $10, 10 min.</p><div class="foot"><small>50 min</small></div></div></li>
+        <li data-service="repair"><b>$8</b><div><strong>Fix a broken nail</strong><p>Ours or anyone’s. Any length, matched as closely as we can.</p><div class="foot"><small>10 min a nail</small></div></div></li>
+        <li data-service="first-week"><b>$0</b><div><strong>Fix one that broke in its first week</strong><p>Free, when we did the set in the last seven days.</p><div class="foot"><small>10 min a nail</small></div></div></li>
+        <li data-service="take-off"><b>$20</b><div><strong>Take it off, nothing new</strong><p>Soaked and filed off, then shape, cuticles and oil. Extensions or builder gel are $35.</p><div class="foot"><small>20 to 40 min</small></div></div></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="before" id="before" aria-labelledby="h-before">
+  <h2 id="h-before">Before you come</h2>
+  <dl id="asks">
+    <div><dt>How long does it last?</dt><dd>Two to three weeks on your own nails. Extensions want a fill at three weeks. We fill a set once, up to four weeks old. After that it comes off and you get a new one.</dd></div>
+    <div><dt>What if one breaks?</dt><dd>In the first seven days we fix it free. After that it’s $8 a nail, about ten minutes each. Don’t glue it, it makes the fix longer.</dd></div>
+    <div><dt>Can I bring a picture?</dt><dd>Yes. Match the length and the finish on this page and that’s your price. When you’ve booked, add up to three pictures. Only the studio sees them.</dd></div>
+    <div><dt>Do you take off someone else’s work?</dt><dd>Yes. With a new set, gel polish is $15 and extensions or builder gel are $25. Our own comes off free. We don’t fill sets from another studio.</dd></div>
+    <div><dt>I’m running late.</dt><dd>Come anyway. Up to 15 minutes, nothing changes. After that we leave out the art, take it off the price, and still finish the set. Past 30 minutes we do what still fits, or find you another time and move your $30 there.</dd></div>
+    <div><dt>I need to cancel.</dt><dd>Use the link in your email. Up to 24 hours before, your $30 comes back, or you can move the visit instead. After that we keep it.</dd></div>
+  </dl>
+</section>
+
+<section class="tables" id="tables" aria-labelledby="h-tables">
+  <h2 id="h-tables">Who’s at the tables</h2>
+  <ul id="people">
+    <li data-person="linh"><canvas class="js" aria-hidden="true"></canvas><h3>Linh</h3><p>Cat eye. She mixes two when one isn’t enough.</p><p class="days">Tuesday to Saturday</p></li>
+    <li data-person="an"><canvas class="js" aria-hidden="true"></canvas><h3>An</h3><p>French edges and fine lines.</p><p class="days">Tuesday, Thursday to Saturday</p></li>
+    <li data-person="paz"><canvas class="js" aria-hidden="true"></canvas><h3>Paz</h3><p>Short nails and builder gel.</p><p class="days">Wednesday to Saturday</p></li>
+    <li data-person="colette"><canvas class="js" aria-hidden="true"></canvas><h3>Colette</h3><p>Long sets, and pedicures.</p><p class="days">Tuesday, Wednesday, Friday, Saturday</p></li>
+  </ul>
+</section>
+
+<section class="gift" id="gift" aria-labelledby="h-gift">
+  <h2 id="h-gift">Gift card</h2>
+  <div class="card" id="card"><img src="img/card.webp" id="card-still" width="1200" height="516" loading="lazy" alt=""><canvas class="js" id="card-live" aria-hidden="true"></canvas><p><b id="card-amount">$80</b> <span>Slow Magnet</span></p></div>
+  <div class="gift-picks">
+    <p id="gift-words">$50, $80 or $120, or any amount from $25 to $300. Good for anything on the list, and it doesn’t expire.</p>
+    <form class="js" id="gift-form" novalidate>
+      <fieldset class="either" id="gift-amounts"><legend class="visually-hidden">Amount</legend></fieldset>
+      <fieldset class="either" id="gift-colors"><legend class="visually-hidden">Color of the card</legend></fieldset>
+      <label class="own-amount" id="gift-own" hidden><span>Any amount, $25 to $300</span> <input id="gift-cents" inputmode="numeric" autocomplete="off" enterkeyhint="done" placeholder="$"></label>
+      <p class="trouble" id="gift-trouble" role="alert" hidden></p>
+      <button type="submit" class="go small"><b id="gift-go">Write the card, $80</b></button>
+    </form>
+    <noscript><p>To buy one, call <a href="tel:+17145550171">(714) 555-0171</a>.</p></noscript>
+  </div>
+</section>
+
+<section class="find" id="find" aria-labelledby="h-find">
+  <h2 id="h-find">Find us</h2>
+  <div class="where">
+    <p class="address">210 Sample Street,<br>Tustin, CA 92780</p>
+    <p class="open js" id="open-now" hidden></p>
+    <p class="ways"><a href="https://www.google.com/maps/dir/?api=1&amp;destination=210+Sample+Street+Tustin+CA+92780" target="_blank" rel="noopener">Directions</a> <a href="tel:+17145550171">(714) 555-0171</a></p>
+  </div>
+  <table id="hours">
+    <caption class="visually-hidden">Opening hours</caption>
+    <tr data-dow="0"><th scope="row">Sunday</th><td>Closed</td></tr>
+    <tr data-dow="1"><th scope="row">Monday</th><td>Closed</td></tr>
+    <tr data-dow="2"><th scope="row">Tuesday</th><td>10 AM to 7 PM</td></tr>
+    <tr data-dow="3"><th scope="row">Wednesday</th><td>10 AM to 7 PM</td></tr>
+    <tr data-dow="4"><th scope="row">Thursday</th><td>10 AM to 7 PM</td></tr>
+    <tr data-dow="5"><th scope="row">Friday</th><td>10 AM to 7 PM</td></tr>
+    <tr data-dow="6"><th scope="row">Saturday</th><td>10 AM to 7 PM</td></tr>
+  </table>
+  <p class="closed" id="closed-days">Closed December 25, January 1 and February 6. Open until 3 PM on December 24, until 4 PM on December 31.</p>
+</section>
+</main>
+
+<footer>
+  <p>The nails on this page are drawn, not photographed. A screen can’t show gel exactly. The real swatches are on the table, and you can change your mind there.</p>
+  <nav aria-label="More"><a href="account.html">My sets</a> <a href="account.html">Move or cancel</a> <a href="owner.html">Owner</a></nav>
+  <p>Slow Magnet is a made-up studio. Demo site: sample prices, hours and address.</p>
+</footer>
+
+<dialog class="sheet" id="sheet" aria-labelledby="sheet-title">
+  <div class="sheet-in">
+    <button type="button" class="link close" id="sheet-close">Close</button>
+    <div id="sheet-body"></div>
+  </div>
+</dialog>
+</body>
+</html>

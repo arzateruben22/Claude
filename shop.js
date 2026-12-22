@@ -41,6 +41,7 @@
     phone: null, phoneLabel: null, email: null, texts: false,
     address: { line1: "628 W La Palma Ave", city: "Anaheim", region: "CA", postal: "92801" },
     mapsUrl: "https://maps.google.com/?q=628+W+La+Palma+Ave,+Anaheim,+CA+92801",
+    privacyUrl: null,                                         // the shop's page about what it keeps of a customer. Needed before orders are real
     links: { order: "account.html", account: "account.html", pay: "account.html", manage: "" },   // the page each emailed link opens
     hours: null, order: null, tax: null, tips: null, codes: [], deals: [], services: [],
 

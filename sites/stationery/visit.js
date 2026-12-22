@@ -41,7 +41,7 @@
     $("use-found").querySelector("[tabindex]").focus({ preventScroll: true });
   });
   function codeWords(error) {
-    const known = { gift_invalid: "We don't know that code. It has 16 letters and numbers, and no letter O or number 1.", gift_empty: "This card has been used up.",
+    const known = { gift_invalid: "We don’t know that code. It has 16 letters and numbers, and no letter O or number 1.", gift_empty: "This card has been used up.",
       rate_limited: "Too many tries. Wait ten minutes, or call us and read it out." };
     known.code_invalid = known.not_found = known.invalid = known.gift_invalid;
     return known[error.code] || Marchbank.sayError(error);
@@ -56,7 +56,7 @@
     $("carried").hidden = !held;
     if (!held) return;
     const one = serviceOf(held), gone = held.service && (!one || one.hidden);
-    const words = gone ? "Call us about this one." : one ? "This card is for " + one.name + "." : "There's " + dollars(held.balanceCents) + " on this card. It doesn't expire.";
+    const words = gone ? "Call us about this one." : one ? "This card is for " + one.name + "." : "There’s " + dollars(held.balanceCents) + " on this card. It doesn’t expire.";
     $("use-found").replaceChildren(
       make("p", { class: "use__left", tabindex: "-1" }, words),
       gone ? make("a", { class: "main", href: "tel:" + core.shop.phone }, "Call " + core.shop.phoneLabel)
@@ -153,7 +153,7 @@
     if (mine !== asked) return;
     const same = start && answer.ok && answer.slots.find(function (slot) { return slot.start === start; });
     if (start && answer.ok && answer.slots.length && !same) {
-      gone = make("p", { class: "problem visit__block", role: "status" }, clock(start) + " isn't free for " + (service(visit.serviceId).say || "that") + ". Pick another time.");
+      gone = make("p", { class: "problem visit__block", role: "status" }, clock(start) + " isn’t free for " + (service(visit.serviceId).say || "that") + ". Pick another time.");
     }
     paint("times");
     if (same) pickTime(same);
@@ -279,7 +279,7 @@
   function weekday(date) { return new Intl.DateTimeFormat(core.shop.locale, { weekday: "long", timeZone: "UTC" }).format(new Date(date + "T12:00:00Z")); }
   function fullWords() {
     const next = slots.next;
-    const start = slots.reason === "too_soon" ? "It's too late to book for " + weekday(visit.date) + "." : "Nothing left on " + weekday(visit.date) + ".";
+    const start = slots.reason === "too_soon" ? "It’s too late to book for " + weekday(visit.date) + "." : "Nothing left on " + weekday(visit.date) + ".";
     return start + (next ? " " + (next.date > core.time.addDays(visit.date, 6) ? longDay(next.date) : weekday(next.date)) + " has " + next.slots.map(function (slot) { return clock(slot.start); }).join(" and ") + "." : "");
   }
   function nextButtons(next) {
@@ -308,7 +308,7 @@
         if (!Marchbank.goodEmail(mail.input.value)) { wrong(mail.input, "That email looks unfinished."); return mail.input.focus(); }
         const answer = await core.wait.join({ lines: lines(), date: date, client: { name: who.input.value.trim(), email: mail.input.value.trim() }, idem: idem });
         if (!answer.ok) { wrong(answer.error.field === "client.email" ? mail.input : who.input, Marchbank.sayError(answer.error)); return; }
-        place.replaceChildren.apply(place, [make("p", { class: "visit__say", role: "status" }, "You're on the list for " + longDay(date) + ". If something opens, we'll email you.")].concat(core.mode !== "demo" || !answer.token ? [] : [
+        place.replaceChildren.apply(place, [make("p", { class: "visit__say", role: "status" }, "You’re on the list for " + longDay(date) + ". If something opens, we’ll email you.")].concat(core.mode !== "demo" || !answer.token ? [] : [
           make("p", { class: "visit__say" }, "In the real one the email has a link to your place on the list. ", make("a", { class: "link", href: "account.html#w=" + encodeURIComponent(answer.token) }, "Open it here")),
           make("p", { class: "visit__say" }, core.previewLine())]));
       } }, who.nodes, mail.nodes, make("button", { class: "main", type: "submit" }, "Tell me"));
@@ -351,7 +351,7 @@
     [["name", name], ["email", email], ["phone", phone], ["note", note]].forEach(function (pair) {
       pair[1].input.addEventListener("input", function () { visit[pair[0]] = pair[1].input.value; wrong(pair[1].input); });
     });
-    const keep = make("label", { class: "tick" }, make("input", { type: "checkbox", checked: visit.keep, onchange: function (event) { visit.keep = event.target.checked; } }), "Remember me on this phone");
+    const keep = make("label", { class: "tick" }, make("input", { type: "checkbox", checked: visit.keep, onchange: function (event) { visit.keep = event.target.checked; } }), "Remember me on this device");
     const codeBox = make("div", { hidden: !visit.gift }, code.nodes);
     const haveCode = make("button", { class: "link", type: "button", hidden: !!visit.gift, onclick: function () { haveCode.hidden = true; codeBox.hidden = false; code.input.focus(); } }, "I have a gift card");
     code.input.addEventListener("input", function () { wrong(code.input); });
@@ -468,7 +468,7 @@
         trail.open({ visit: "pay" });
         Kit.swap(function () {
           paying = make("div", { class: "visit__pay" }, make("h3", { class: "panel-title", tabindex: "-1" }, "Pay " + amount + " now"),
-            make("p", {}, "We're keeping " + clock(visit.slot.start) + " for you for " + minutes(about.minutes) + "."), place,
+            make("p", {}, "We’re keeping " + clock(visit.slot.start) + " for you for " + minutes(about.minutes) + "."), place,
             make("button", { class: "link", type: "button", onclick: back }, "Go back"));
           fill("sum", buildSum(service(visit.serviceId)));
           zones.sum.after(paying);
@@ -483,7 +483,7 @@
     failed: function (error, minutesLeft) {
       const field = error && { "client.email": "visit-email", "client.name": "visit-name", "client.phone": "visit-phone", note: "visit-note" }[error.field];
       if (field && !paying && $(field)) { wrong($(field), Marchbank.sayError(error)); return $(field).focus(); }
-      const text = error && error.code === "payment_failed" ? "Your bank said no and nothing was charged. We're keeping " + clock(visit.slot.start) + " for you" + (minutesLeft ? " for " + minutes(minutesLeft, "more") : "") + "." : Marchbank.sayError(error);
+      const text = error && error.code === "payment_failed" ? "Your bank said no and nothing was charged. We’re keeping " + clock(visit.slot.start) + " for you" + (minutesLeft ? " for " + minutes(minutesLeft, "more") : "") + "." : Marchbank.sayError(error);
       const box = paying || zones.sum;
       let line = box.querySelector(".problem.is-shown");
       if (!line) { line = make("p", { class: "problem is-shown", role: "alert" }); const main = box.querySelector(".main"); if (main) main.before(line); else box.append(line); }
@@ -588,13 +588,13 @@
     const file = kept.calendar ? core.ics(kept.calendar) : null;
     $("booked").className = "booked";
     $("booked").dataset.paper = where ? where.id : "leaf";
-    $("booked").replaceChildren(make("div", { class: "booked__label" }, make("h3", { tabindex: "-1" }, kept.waiting ? "Almost there." : "You're booked."),
+    $("booked").replaceChildren(make("div", { class: "booked__label" }, make("h3", { tabindex: "-1" }, kept.waiting ? "Almost there." : "You’re booked."),
       make("p", {}, make("b", {}, kept.name), (kept.extras && kept.extras.length ? ", with " + list(kept.extras).toLowerCase() : "") + ". " + longDay(core.time.parts(kept.start).date) + " at " + clock(kept.start) + (where ? ", in the " + where.name : "") + "."),
-      kept.waiting ? make("p", {}, "Your bank is still working on the payment. We'll email you when it's done.") : kept.money ? make("p", {}, kept.money) : null,
-      make("p", {}, "Come ten minutes early. There's tea."),
+      kept.waiting ? make("p", {}, "Your bank is still working on the payment. We’ll email you when it’s done.") : kept.money ? make("p", {}, kept.money) : null,
+      make("p", {}, "Come ten minutes early. There’s tea."),
       make("p", { class: "booked__links" }, link(file, "Add to calendar", { download: "marchbank.ics" }), link(kept.manage && kept.manage.replace("#", "?do=move#"), "Move it"), link(kept.manage && kept.manage.replace("#", "?do=cancel#"), "Cancel it"),
         link("#find", "Directions")),
-      demo ? make("p", { class: "booked__demo" }, "In the real one this comes by email, with the link to your visit. ", link(kept.manage, "Open it here")) : kept.email ? make("p", {}, "We've emailed this to " + kept.email + ".") : null,
+      demo ? make("p", { class: "booked__demo" }, "In the real one this comes by email, with the link to your visit. ", link(kept.manage, "Open it here")) : kept.email ? make("p", {}, "We’ve emailed this to " + kept.email + ".") : null,
       demo ? make("p", { class: "booked__demo" }, core.previewLine()) : null));
     sheet.hidden = true;
     $("booked").hidden = false;

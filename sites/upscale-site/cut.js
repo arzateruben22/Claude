@@ -4,6 +4,11 @@
 
   const core = window.Core.init(window.SHOP);
 
+  /* Set like print: the names and the shop's own sentences are stored with straight quotes, and read with curved ones. */
+  function curved(kid) {
+    return typeof kid !== "string" ? kid : kid.replace(/(^|[\s(])"/g, "$1\u201c").replace(/"/g, "\u201d").replace(/'/g, "\u2019");
+  }
+
   /* el("p", { class: "note" }, "words", child). Words only ever go on the page as text. */
   function el(tag, set, ...kids) {
     const node = document.createElement(tag);
@@ -12,7 +17,7 @@
       if (name.slice(0, 2) === "on") node.addEventListener(name.slice(2), value);
       else node.setAttribute(name, value === true ? "" : value);
     });
-    node.append(...kids.flat().filter(function (kid) { return kid !== null && kid !== undefined && kid !== false; }));
+    node.append(...kids.flat().filter(function (kid) { return kid !== null && kid !== undefined && kid !== false; }).map(curved));
     return node;
   }
 
@@ -29,7 +34,7 @@
 
   /* "Kids/Middle/Highschool" may break after a slash, and nowhere inside a word. */
   function name(text) {
-    return text.split("/").flatMap(function (part, i, all) { return i < all.length - 1 ? [part + "/", el("wbr")] : [part]; });
+    return curved(text).split("/").flatMap(function (part, i, all) { return i < all.length - 1 ? [part + "/", el("wbr")] : [part]; });
   }
 
   /* The sentence that tells two services apart, unless a price or a time in it is no longer true. */

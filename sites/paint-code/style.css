@@ -55,7 +55,7 @@ table { border-collapse: collapse; }
 .button {
   display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: .5rem 1rem;
   background: var(--ink); color: var(--lamp); font-weight: 600; font-size: 1rem; line-height: 1.2; letter-spacing: -.005em;
-  text-decoration: none; text-align: center; position: relative; border: 1px solid var(--ink);
+  text-decoration: none; text-align: center; position: relative; border: 1px solid var(--ink); user-select: none; -webkit-user-select: none;
 }
 .button.line-only { background: none; color: var(--ink); }
 .button[aria-disabled=true] { opacity: .55; cursor: default; }
@@ -628,7 +628,7 @@ h3 { font-weight: 700; font-size: 1.0625rem; line-height: 1.3; letter-spacing: -
 /* The core's own pieces on this page: a pay link and a place on the waiting list. */
 .part > div { display: grid; justify-items: start; }
 .part p { max-width: 52ch; } .part p + p { margin-top: 8px; }
-.part .c-note { order: -1; justify-self: stretch; max-width: none; margin-bottom: 0; }
+.part .c-note { order: -1; justify-self: stretch; max-width: none; margin-bottom: 0; } .part :has(.c-paystep) ~ [class*="__foot"] .c-note { display: none; }
 .part button, .part [class*="__buttons"] a, .part a[class*="__button"] { display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; padding: .5rem 1.25rem; text-align: left; border: 1px solid var(--ink); background: none; color: var(--ink); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
 .part button[class*="--main"], .part [class*="__slot"] button { background: var(--ink); color: var(--lamp); } .part [aria-disabled="true"] { opacity: .55; cursor: progress; }
 .part [class*="__buttons"] { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; width: 100%; }

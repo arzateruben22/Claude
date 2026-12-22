@@ -5,7 +5,7 @@
      Page.changed()           the page calls it after every change. A payment for something else is put away
      Page.waitFor(date)       a place on the list for a full day
 
-   A payment and a confirmation are steps in the browser's history, so the phone's Back button closes them. The same
+   A payment and a confirmation are steps in the browser’s history, so the phone’s Back button closes them. The same
    request is never sent twice: one key for each different request (attemptFor). */
 (function () {
   "use strict";
@@ -72,7 +72,7 @@
     if (booking.busy) return;
     const what = JSON.stringify(wanted);
     if (booking.started && booking.started.what === what && minutesLeft(booking.started)) return openPay();
-    if (isOffline()) return tell("You're offline, so we can't hold the date. What you typed is still here.", [["Try again", sendAgain]]);
+    if (isOffline()) return tell("You’re offline, so we can’t hold the date. What you typed is still here.", [["Try again", sendAgain]]);
     booking.busy = true;
     Page.keepMe(byId("f-keep").checked, { name: choice.name, email: choice.email, phone: choice.phone, line1: choice.line1, city: choice.city, postal: choice.postal });
     const answer = await working(byId("commit"), async function () {
@@ -109,7 +109,7 @@
     if (at) { Page.wrong(at, error.message); return byId(at).focus(); }
     if (code === "conflict") return tell("Something changed while you were typing. Check the total above and go on.", [["Go on", sendAgain]]);
     if (code === "rate_limited") return tell(error.message, []);
-    tell("We couldn't reach the shop, and nothing was charged. What you typed is still here. Try again, or call " + shop.phoneLabel + ".", [["Try again", sendAgain]]);
+    tell("We couldn’t reach the shop, and nothing was charged. What you typed is still here. Try again, or call " + shop.phoneLabel + ".", [["Try again", sendAgain]]);
   }
 
   /* Someone else took the last job of that day. The open days beside it keep the hour that was picked, where it is free. */
@@ -176,7 +176,7 @@
     Page.goTo("pay");
   }
 
-  /* The bank's own reason comes first where there is one. */
+  /* The bank’s own reason comes first where there is one. */
   function declined(started, day) {
     const line = byId("payment").querySelector(".c-pay__error"), left = minutesLeft(started);
     if (!line || !left || /bank/i.test(line.textContent) && core.mode === "demo") return;
@@ -207,7 +207,7 @@
     }
     if (JSON.stringify(Page.bookingRequest()) !== started.what) return tell("The job changed, so the payment was put away. Nothing was charged.");
     if (!minutesLeft(started)) return tell("The time to pay ran out. Nothing was charged. Go on, and we hold the date again.");
-    tell("The payment wasn't finished. " + Page.monthDay(choice.date) + " is yours for " + minutes(minutesLeft(started)) + ".");
+    tell("The payment wasn’t finished. " + Page.monthDay(choice.date) + " is yours for " + minutes(minutesLeft(started)) + ".");
     byId("event-trouble").scrollIntoView({ block: "center" });
   }
 
@@ -237,7 +237,7 @@
     byId("booking").hidden = byId("pay").hidden = true;
     byId("pit").classList.add("is-done");
     const page = byId("done"), left = make("div"), right = make("div", "next");
-    const head = make("h2", "", waiting ? "Almost there: " + day : "We're cooking for you " + day.replace(" ", "\u00a0") + ".");
+    const head = make("h2", "", waiting ? "Almost there: " + day : "We’re cooking for you " + day.replace(" ", "\u00a0") + ".");
     head.tabIndex = -1;
     left.append(head, make("p", "said", Food.inWords(shop, choice) + (choice.way === "cook-there" ? " for " : " at ") + Page.clock(row.start) + "."));
     if (waiting) left.append(make("p", "more", waiting));
@@ -316,6 +316,7 @@
     byId("date").hidden = false;
     byId("times").hidden = byId("after").hidden = true;
     byId("done").replaceChildren();
+    Page.trouble(byId("date-trouble"), "");
     Page.dateGone();
     Page.paint(true);
     byId("pit").scrollIntoView({ block: "start", behavior: "instant" });
@@ -331,7 +332,7 @@
     if (order.busy) return;
     const what = JSON.stringify(wanted);
     if (order.started && order.started.what === what && minutesLeft(order.started)) return openOrderPay();
-    if (isOffline()) return tellOrder("You're offline, so we can't take the order. It is still here.", [["Try again", sendOrderAgain]]);
+    if (isOffline()) return tellOrder("You’re offline, so we can’t take the order. It is still here.", [["Try again", sendOrderAgain]]);
     order.busy = true;
     Page.keepMe(byId("o-keep").checked, { name: wanted.client.name, email: wanted.client.email });
     const answer = await working(byId("order-pay"), async function () {
@@ -373,7 +374,7 @@
     if (error.field === "client.name") return Page.wrong("o-name", error.message);
     if (code === "conflict") return tellOrder(error.message, [["Go on", sendOrderAgain]]);
     if (["rate_limited", "bad_request", "not_allowed"].includes(code)) return tellOrder(error.message);
-    tellOrder("We couldn't reach the counter, and nothing was charged. Your order is still here. Try again, or call " + shop.phoneLabel + ".", [["Try again", sendOrderAgain]]);
+    tellOrder("We couldn’t reach the counter, and nothing was charged. Your order is still here. Try again, or call " + shop.phoneLabel + ".", [["Try again", sendOrderAgain]]);
   }
 
   function linesOf(place, lines) {
@@ -414,7 +415,7 @@
       const started = order.started;
       if (!started) return tellOrder("That payment is over and nothing was charged. Check the order and start again.");
       if (JSON.stringify(Page.basketRequest()) === started.what && minutesLeft(started)) {
-        tellOrder("The payment wasn't finished. We keep your order for " + minutes(minutesLeft(started)) + ".", [["Go on and pay", openOrderPay]]);
+        tellOrder("The payment wasn’t finished. We keep your order for " + minutes(minutesLeft(started)) + ".", [["Go on and pay", openOrderPay]]);
       }
     });
   }
@@ -478,7 +479,7 @@
       const answer = await working(send, function () { return core.wait.join({ lines: Page.request().lines, date: date, client: { name: name, email: email }, idem: idem }); });
       Page.write(send, "Put me on the list for " + day);
       if (!answer.ok) return Page.trouble(error, answer.error.message);
-      const token = answer.token || (answer.wait || {}).token, done = make("p", "now", "You're on the list. If " + day + " opens, we email you first.");
+      const token = answer.token || (answer.wait || {}).token, done = make("p", "now", "You’re on the list. If " + day + " opens, we email you first.");
       done.tabIndex = -1;
       place.replaceChildren(done, (token && mailLine(linkFor("manage", "w", token))) || "", previewLine());
       done.focus();
@@ -525,7 +526,7 @@
     if (order.step) return closeOrderPay();
   });
 
-  /* Back from the bank's own page, back from the account, or a reload of a confirmation. */
+  /* Back from the bank’s own page, back from the account, or a reload of a confirmation. */
   async function comeBack() {
     const back = await core.pay.resume();
     if (back) return fromBank(back);

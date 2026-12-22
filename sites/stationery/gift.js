@@ -61,8 +61,8 @@
       make("dl", { class: "facts" },
         make("div", {}, make("dt", {}, "Gift card"), make("dd", {}, card.worth || thing || core.money(card.balanceCents || 0))),
         code ? make("div", {}, make("dt", {}, "Code"), make("dd", { class: "facts__code" }, code)) : null),
-      card.look ? make("p", { class: "gift__say" }, "On the live site " + to + "'s code stands here, with a button to book with it. To try that part, print a card in place of emailing it: then the code is yours.")
-        : gone ? make("p", { class: "gift__gone" }, "This card has been used up." + (from ? " " + from + "'s words are still here." : ""))
+      card.look ? make("p", { class: "gift__say" }, "On the live site " + to + "’s code stands here, with a button to book with it. To try that part, print a card in place of emailing it: then the code is yours.")
+        : gone ? make("p", { class: "gift__gone" }, "This card has been used up." + (from ? " " + from + "’s words are still here." : ""))
         : make("a", { class: "main", href: "index.html#c=" + encodeURIComponent(code) }, "Book with it"),
       make("div", { class: "gift__links" }, toggle, make("a", { class: "link", href: gone || card.look ? "index.html#prices" : "index.html#c=" + encodeURIComponent(code) }, "See the treatments")));
     $("gift").dataset.view = "card";
@@ -74,7 +74,7 @@
     const to = nameOf(card.to), from = nameOf(card.from), print = !!card.shown && card.how === "print";
     const worth = serviceName(card.service) || core.money(card.cents || 0);
     document.title = "The card you sent " + to;
-    title(print ? "Here's your card." : card.how === "later" ? to + "'s card is waiting." : "The card you sent " + to + ".");
+    title(print ? "Here’s your card." : card.how === "later" ? to + "’s card is waiting." : "The card you sent " + to + ".");
     const day = card.when ? core.time.label(card.when, "date") : "";
     const place = make("div", {});
     place.id = "fold"; place.className = "gift__envelope";
@@ -88,7 +88,7 @@
         make("div", {}, make("dt", {}, "Gift card for " + to), make("dd", {}, worth)),
         print ? make("div", {}, make("dt", {}, "Code"), make("dd", { class: "facts__code" }, card.shown)) : "",
         print || !day ? "" : make("div", {}, make("dt", {}, card.how === "later" ? "Goes out" : "Went out"), make("dd", {}, day))),
-      print ? make("button", { class: "main", type: "button", onclick: function () { root.print(); } }, "Print the card") : make("p", { class: "gift__say" }, "The code went to " + to + " only. " + to + " can't find it? Call us and we'll send it again."),
+      print ? make("button", { class: "main", type: "button", onclick: function () { root.print(); } }, "Print the card") : make("p", { class: "gift__say" }, card.how === "later" ? "The code goes to " + to + " only. Want something changed before then? Call us." : "The code went to " + to + " only. " + to + " can’t find it? Call us and we’ll send it again."),
       make("div", { class: "gift__links" }, make("a", { class: "link", href: "index.html" }, "Write another")));
     if (print) {
       Marchbank.sheet($("sheet-place"), Object.assign({}, card, { worth: worth, to: to, from: from, core: core }));
@@ -102,7 +102,7 @@
   /* instead: [title, words] for a card that is not to be used, which is not a link that went wrong. */
   function lost(error, instead) {
     const code = error && error.code;
-    title(instead ? instead[0] : code === "server" ? "We could not open it." : code === "rate_limited" ? "Too many tries." : error ? "We don't know that card." : "Open the link in your email.");
+    title(instead ? instead[0] : code === "server" ? "We could not open it." : code === "rate_limited" ? "Too many tries." : error ? "We don’t know that card." : "Open the link in your email.");
     const words = instead ? instead[1] : code === "server" ? "Check your connection and try again." : code === "rate_limited" ? "Wait ten minutes, or call us and read the code out."
       : error ? "The link may have lost its end on the way. Open it from the email again, or type the code from the card." : "It brings your card to this page. Or type the code from the card.";
     $("facts").replaceChildren(make("p", { class: "gift__say" }, words),
@@ -142,9 +142,9 @@
   async function openPurchase(token) {
     const answer = await core.purchase.get(token);
     if (!answer.ok) return lost(answer.error);
-    const off = { pending: ["This card isn't paid for yet.", "If you just paid, your bank may still be working on it. We'll email you when it's done."],
-      cancelled: ["This card was not bought.", "The payment wasn't finished, and nothing was charged."],
-      refunded: ["This card was given back.", "The money went back to your card, and the code doesn't work any more."] }[answer.purchase.status];
+    const off = { pending: ["This card isn’t paid for yet.", "If you just paid, your bank may still be working on it. We’ll email you when it’s done."],
+      cancelled: ["This card was not bought.", "The payment wasn’t finished, and nothing was charged."],
+      refunded: ["This card was given back.", "The money went back to your card, and the code doesn’t work any more."] }[answer.purchase.status];
     if (off) return lost(null, off);
     const detail = answer.purchase.detail || {}, first = (answer.vouchers || [])[0] || {};
     const own = first.code ? await core.gift.open(first.code) : null;          // a card that is printed is the buyer's to read

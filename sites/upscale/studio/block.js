@@ -68,7 +68,8 @@
       run().catch(function () { return { ok: false }; }).then(function (answer) {
         mine.answer = show(answer);
         if (kept[key] !== mine) return;
-        page.again();
+        const now = page.view();
+        if (now && now.step === "when") page.again();        // the days are also looked up ahead, while nothing is waiting for them
         if (!mine.answer.ok) delete kept[key];               // a failure is shown once, and asked again the next time
       });
       return null;
@@ -99,7 +100,7 @@
 
     function facts(view, s) {
       if (view.at === "visit" || view.at === "mine") return more.facts ? more.facts(view) : null;
-      return el("p", { class: "facts", tabindex: -1 }, view.at === "prices" ? [Studio.price(s), ", ", Studio.long(s.minutes)] : Studio.line(s));
+      return el("p", { class: "facts", tabindex: -1 }, view.at === "prices" || view.at === "past" ? [Studio.price(s), ", ", Studio.long(s.minutes)] : Studio.line(s));
     }
 
     // ------------------------------------------------------------ what it is
@@ -153,7 +154,7 @@
             if (row) return page.open({ at: "ask", key: row.id, id: id, step: "what", photo: keepPhoto(view.photo, id) });
             page.go({ id: id, photo: keepPhoto(view.photo, id), day: null, start: null, was: view.start || view.was, taken: null, said: null });
           }
-        }, Studio.short(other) + ", " + Studio.price(other));
+        }, Studio.short(other) + (!other.priceCents && /^free\b/i.test(Studio.short(other)) ? "" : ", " + Studio.price(other)));
       });
     }
 
@@ -278,7 +279,7 @@
       const done = function () {
         return [el("p", { class: "say", role: "status" }, "You're on the list. We'll email you if a time opens " + what + "."),
           core.mode === "demo" ? el("p", { class: "aside" }, "Preview. This is not sent to the shop. In the real one a link to your place on the list comes by email. ",
-            el("a", { href: core.shop.links.manage + "#w=" + onList[key] }, "Open it here"), ".") : ""];
+            el("a", { class: "word", href: core.shop.links.manage + "#w=" + onList[key] }, "Open it here"), ".") : ""];
       };
       if (onList[key]) return el("div", { class: "fields" }, done());
       const said = el("div", { "aria-live": "polite" }), idem = core.idem();

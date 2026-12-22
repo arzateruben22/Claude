@@ -185,14 +185,14 @@
     function refused(error) {
       const lost = ["not_found", "expired", "bad_request", "sign_in"].indexOf(error.code) !== -1;
       host.replaceChildren.apply(host, lost
-        ? [text("This link doesn't work any more. Type your email and we'll send you a new one."), row([button("Get a new link", "ink", toAccount), make("a", "Call " + core.shop.phoneLabel, tel)])]
+        ? [text("This link doesn’t work any more. Type your email and we’ll send you a new one."), row([button("Get a new link", "ink", toAccount), make("a", "Call " + core.shop.phoneLabel, tel)])]
         : notReached(error, function () { host.replaceChildren(); return load(true); }));
     }
 
     function draw(answer) {
       const booking = answer.booking, may = answer.can, open = booking.status === "confirmed" && booking.start > core.time.now();
       const under = make("div", null, { className: "under" }), line = make("p", null, { className: "news", hidden: !news }), acts = row([]);
-      if (news) line.textContent = news;
+      if (news) say(line, news);
       line.setAttribute("role", "status");
       if (may.move) acts.append(opener("Move it", under, function (box, mine) { movePanel(box, mine, booking); }, "Pick a new time"));
       if (may.cancel) acts.append(opener("Cancel it", under, function (box, mine) { cancelPanel(box, mine, booking, answer.cancelOutcome); }, "Cancel No. " + booking.ref + "?"));
@@ -205,13 +205,13 @@
 
     function stateWords(booking, may, open) {
       const call = function (words) { const line = text(words + " "); line.append(make("a", "Call " + core.shop.phoneLabel, tel), "."); return [line]; };
-      if (booking.status === "pending") return [text("The card step isn't finished, so this time is only kept for a few minutes.")];
-      if (booking.status === "expired") return [text("The card step wasn't finished in time. Nothing was booked and nothing was charged.")];
-      if (booking.status === "no_show") return call("This one is marked as missed. If that's wrong, tell us.");
-      if (booking.status === "arrived") return [text("We have the car. We email you when it's done.")];
+      if (booking.status === "pending") return [text("The card step isn’t finished, so this time is only kept for a few minutes.")];
+      if (booking.status === "expired") return [text("The card step wasn’t finished in time. Nothing was booked and nothing was charged.")];
+      if (booking.status === "no_show") return call("This one is marked as missed. If that’s wrong, tell us.");
+      if (booking.status === "arrived") return [text("We have the car. We email you when it’s done.")];
       if (booking.status === "cancelled" || !open) return [];
       if (may.move) return [];
-      return call(booking.start - core.time.now() < 24 * 60 * paper.MINUTE ? "Drop-off is inside 24 hours, so it can't be moved here." : "It can't be moved here again.");
+      return call(booking.start - core.time.now() < 24 * 60 * paper.MINUTE ? "Drop-off is inside 24 hours, so it can’t be moved here." : "It can’t be moved here again.");
     }
 
     function opener(words, under, fill, title) {
@@ -269,12 +269,12 @@
     function outcomeWords(out) {
       if (!out) return "";
       const words = [];
-      if (out.fromDepositCents) words.push("It's inside 24 hours, so the " + dollars(out.fromDepositCents) + " deposit stays with the shop.");
-      if (out.fromGiftCents) words.push("It's inside 24 hours, so " + dollars(out.fromGiftCents) + " of the gift card stays with the shop.");
-      if (out.chargeCents) words.push("It's inside 24 hours, so " + dollars(out.chargeCents) + " is charged to the card on file.");
+      if (out.fromDepositCents) words.push("It’s inside 24 hours, so the " + dollars(out.fromDepositCents) + " deposit stays with the shop.");
+      if (out.fromGiftCents) words.push("It’s inside 24 hours, so " + dollars(out.fromGiftCents) + " of the gift card stays with the shop.");
+      if (out.chargeCents) words.push("It’s inside 24 hours, so " + dollars(out.chargeCents) + " is charged to the card on file.");
       if (out.refundCents) words.push("Your " + dollars(out.refundCents) + " goes back to your card. Banks usually take 5 to 10 days to show it.");
       if (out.returnGiftCents) words.push(dollars(out.returnGiftCents) + " goes back on the gift card.");
-      return words.join(" ") || "It's free to cancel. Nothing is charged.";
+      return words.join(" ") || "It’s free to cancel. Nothing is charged.";
     }
 
     function cancelPanel(box, mine, booking, out) {
@@ -356,7 +356,7 @@
       fields.append(field("email", "Email", { type: "email", autocomplete: "email", inputMode: "email", enterKeyHint: "send" }, "w12"));
       form.append(fields, line, send);
       if (words) complain(line, words);
-      place.replaceChildren(big("Your work orders"), text("Type your email and we'll send you a link to them. There is no password.", "lead"), form, answer);
+      place.replaceChildren(big("Your work orders"), text("Type your email and we’ll send you a link to them. There is no password.", "lead"), form, answer);
       form.addEventListener("input", function () { wrongField("email", ""); });
       form.addEventListener("submit", function (event) {
         event.preventDefault();
@@ -513,7 +513,7 @@
           words: name[0].toUpperCase() + name.slice(1) + " ending in " + card.last4 + (card.expired ? ", run out" : ""),
           remove: function () { return core.account.forgetCard(card.id); }
         };
-      }), "None. A card you use while you're signed in is kept here, and you can take it off again.")];
+      }), "None. A card you use while you’re signed in is kept here, and you can take it off again.")];
     }
 
     function giftCards(me) {
@@ -529,7 +529,7 @@
         return paper.working(go, async function () {
           const answer = await core.gift.check(code);
           out.classList.toggle("is-bad", !answer.ok);
-          say(out, !answer.ok ? (answer.error.code === "gift_invalid" ? "We don't know that code. Check the letters and try again." : paper.problem(answer.error)) : answer.balanceCents ? exact(answer.balanceCents) + " is left on it." : "There's nothing left on it.");
+          say(out, !answer.ok ? (answer.error.code === "gift_invalid" ? "We don’t know that code. Check the letters and try again." : paper.problem(answer.error)) : answer.balanceCents ? exact(answer.balanceCents) + " is left on it." : "There’s nothing left on it.");
         });
       });
       const bought = receiptList(me.receipts.filter(function (one) { return !one.bookingId; }));
@@ -556,17 +556,17 @@
     },
     gift: {
       title: "{from} got you a detail", title_plain: "Your gift card", worth: "{amount} to spend at Hilltop",
-      show: "Type the code in box 5 of the work order. It pays the deposit first, then the rest at pickup. What's left stays on the card."
+      show: "Type the code in box 5 of the work order. It pays the deposit first, then the rest at pickup. What’s left stays on the card."
     },
     paylink: { title: "To pay", thanks: "Thank you. {amount} is paid.", paid: "This is paid. Nothing more is due.", old_link: "This link is closed. Ask us for a new one.", tip: "Add a tip for the crew?", tip_line: "{percent}%, {amount}" },
     wait: {
-      title: "You're on the list", asked: "You asked for {what} on {day}.", none: "Nothing is open on {day} yet. We email you when something is.", free: "Open on {day} right now. Pick one and finish the order:",
-      gone: "You're off the list.", booked: "You've booked a time, so you're off the list."
+      title: "You’re on the list", asked: "You asked for {what} on {day}.", none: "Nothing is open on {day} yet. We email you when something is.", free: "Open on {day} right now. Pick one and finish the order:",
+      gone: "You’re off the list.", booked: "You’ve booked a time, so you’re off the list."
     }
   };
 
   function showPart(name, token) {
-    const host = make("div", null, { className: "kit" }), payText = { title: "Card", title_setup: "Card", declined: "Your bank said no to that card. You haven't been charged. Try it again or use another one." };
+    const host = make("div", null, { className: "kit" }), payText = { title: "Card", title_setup: "Card", declined: "Your bank said no to that card. You haven’t been charged. Try it again or use another one." };
     place.replaceChildren(host);
     const options = Object.assign({ level: 1, text: WORDS[name], inner: { pay: { text: payText, appearance: paper.look().appearance, fonts: paper.look().fonts } } }, name === "wait" ? {
       onPick: function (slot, entry) { toOrder(entry.lines[0], { slot: { start: slot.start, end: slot.end, resourceId: slot.resourceId, label: slot.label || clock(slot.start) } }); }
@@ -596,8 +596,10 @@
     core.on(what, function () { clearTimeout(timer); timer = setTimeout(function () { if (shown) shown.reload(); }, 300); });
   });
 
+  // Asking for an email needs nothing from the shop's book, so it does not wait for it.
+  if (!currentMark() && !core.account.signedIn()) show();
   core.ready().then(function () { return core.pay.resume(); }).then(function (back) {
-    show();
+    if (!shown) show();
     if (back && back.kept && back.kept.what === "card") announce(back.ok ? "Your new card is on this order." : paper.payWords(back.error));
   });
 })();

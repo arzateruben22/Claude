@@ -15,6 +15,7 @@
        was: ms | null,               the time they had picked for another service. It stays if it fits this one too
        said: words | null,           what went wrong a moment ago
        pay: "..." | null,            the token of the booking whose payment step is open
+       who: { name, ... } | null,    what they typed, in this tab only, for the way back from the bank's own page
        booked: booking | null }      the finished booking, with its token. The card shows its back
 
    Wall.choice(id, { ... }) makes one.
@@ -88,14 +89,14 @@
   const clock = function (ms) { return say(ms, "time").replace(/ [AP]M$/, ""); };
 
   Wall.choice = function (id, more) {
-    return Object.assign({ id: id, photo: null, start: null, resourceId: null, days: 0, day: null, taken: null, was: null, said: null, pay: null, booked: null }, more);
+    return Object.assign({ id: id, photo: null, start: null, resourceId: null, days: 0, day: null, taken: null, was: null, said: null, pay: null, who: null, booked: null }, more);
   };
 
   const TIME_GONE = ["closed", "too_soon", "too_far", "full", "sold_out", "not_that_day", "out_of_area"];
 
   Wall.card = function (page) {
     const pull = document.querySelector("[data-pull]"), card = document.querySelector("[data-card]"), bar = document.querySelector("[data-bar]");
-    let choice = null, drawn = {}, down = false, idle = 0, deaf = 0, byHand = false;
+    let choice = null, drawn = {}, down = false, idle = 0, deaf = 0, byHand = false, stood = null;
 
     /* The front of the card. The pieces stay; what is in them is drawn again when it changes. */
     const box = {};
@@ -122,7 +123,7 @@
         label();
       },
       same: function (draft) { return !!choice && !choice.booked && !choice.pay && choice.id === draft.lines[0].id && choice.start === draft.slot.start; },
-      pay: function (token, words) { settled(); page.go({ pay: token, said: words || null, days: 0 }); },
+      pay: function (token, words) { settled(); page.go({ pay: token, said: words || null, days: 0, who: Wall.me() ? null : { name: person.name, email: person.email, phone: person.phone } }); },
       over: function (words) { if (choice && choice.pay) page.go({ pay: null, said: words }); },
       refused: refused,
       booked: function (b, token) {
@@ -134,16 +135,19 @@
           core.remember("me", person.remember ? { name: person.name.trim(), email: person.email.trim(), phone: person.phone.trim() } : null, { personal: true });
         }
         Wall.keepNext(mine, person.remember || core.account.signedIn());
-        if (choice && choice.id === b.lines[0].id) page.go({ booked: mine, pay: null, days: 0, taken: null, said: null });
+        if (choice && choice.id === b.lines[0].id) page.go({ booked: mine, pay: null, who: null, days: 0, taken: null, said: null });
         else page.open(Wall.choice(b.lines[0].id, { booked: mine }));
       }
     });
 
-    /* The second tap of a double tap comes after the card has changed under the finger. It must not press what is there now. */
+    /* The second tap of a double tap comes after the card has changed under the finger. It must not press what is there
+       now, on the card or on the wall behind it. */
     const settled = function () { deaf = performance.now() + 350; };
-    card.addEventListener("click", function (event) {
-      if (event.detail && performance.now() < deaf) { event.preventDefault(); event.stopImmediatePropagation(); }
-    }, true);
+    ["mousedown", "click"].forEach(function (name) {
+      window.addEventListener(name, function (event) {
+        if (event.detail && performance.now() < deaf) { event.preventDefault(); event.stopImmediatePropagation(); }
+      }, true);
+    });
 
     function strip() {
       const logo = document.querySelector("[data-bar] .logo").cloneNode(true);
@@ -188,20 +192,25 @@
       const none = !!found && found.ok && !found.slots.length && !choice.start, paying = !!choice.pay;
       const lost = choice.was && !choice.start && slot && slot.start !== choice.was ? (s.short || s.name) + " can\u2019t start on " + full(choice.was) + ". This is the first time that fits." : "";
 
+      // The first opening can go while they fill in the card. The next one takes its place, and the card says so.
+      if (!stood || stood.id !== s.id || choice.start || choice.taken || choice.was) stood = { id: s.id, start: null, gone: null };
+      if (slot && !choice.start && !choice.taken && slot.start !== stood.start) stood = { id: s.id, start: slot.start, gone: stood.start || null };
+      const lapsed = stood.gone ? full(stood.gone) + " is no longer free. This is the first time now." : "";
+
       part("service", [s.name, s.priceCents, s.minutes], function () {
         return el("h2", { class: "line line--service", id: "card-title", tabindex: -1 }, el("span", { class: "label" }, "Service"), " ",
           el("span", { class: "value" }, el("span", { "data-name": true }, Wall.name(s.name)), " ", el("small", {}, Wall.long(s.minutes))), " ",
           el("span", { class: "sum", "data-price": true }, Wall.price(quote.ok ? quote.totalCents : s.priceCents)));
       });
-      part("when", [slot && slot.start, !!choice.taken, open && !none, slot && isToday(slot.start)], function () {
-        return open && !none ? el("p", { class: "pair" + (choice.taken ? " is-wrong" : ""), "aria-live": "polite" },
+      part("when", [slot && slot.start, !!choice.taken, choice.said, open && !none, slot && isToday(slot.start)], function () {
+        return open && !none ? el("p", { class: "pair" + (choice.taken && !choice.said ? " is-wrong" : ""), "aria-live": "polite" },
           el("span", { class: "line" }, el("span", { class: "label" }, "Day"), " ", el("span", { class: "value" }, slot ? (isToday(slot.start) ? "Today, " + say(slot.start, "day").split(", ")[1] : say(slot.start, "day")) : "")), " ",
           el("span", { class: "line" }, el("span", { class: "label" }, "Time"), " ", el("span", { class: "value", "data-time": true }, slot ? say(slot.start, "time") : ""))) : null;
       });
       const words = choice.days || choice.taken || paying ? "" : Wall.about(s);
       part("about", [words], function () { return words ? el("p", {}, words) : null; });
-      part("times", [choice.days, open, choice.taken, choice.said, lost, paying, slot && slot.start, found && (found.ok ? found.slots : "failed")], function () {
-        return choice.days || paying ? null : [choice.said && !choice.taken ? Wall.problem(choice.said) : null, lost ? el("p", { class: "note", role: "status" }, lost) : null].concat(times(found, slot));
+      part("times", [choice.days, open, choice.taken, choice.said, lost, lapsed, paying, slot && slot.start, found && (found.ok ? found.slots : "failed")], function () {
+        return choice.days || paying ? null : [choice.said && !choice.taken ? Wall.problem(choice.said) : null, lost || lapsed ? el("p", { class: "note", role: "status" }, lost || lapsed) : null].concat(times(found, slot));
       });
       part("photo", [choice.photo, choice.days, paying], function () { return choice.photo && !choice.days && !paying ? cutLine(Wall.photo(choice.photo)) : null; });
       days(s);
@@ -214,7 +223,7 @@
       });
       const pays = quote.ok && (quote.policy.needsCard || quote.dueNowCents > 0);
       whoIs(pays);
-      says = !quote.ok ? "Book it" : quote.dueNowCents ? "Pay " + core.money(quote.dueNowCents) + " and book" : pays && !(Wall.me() && person.card !== "new") ? "Save card and book" : "Book it";
+      says = !quote.ok ? "Book it" : quote.dueNowCents ? "Pay " + core.money(quote.dueNowCents) + " and book" : pays && (!person.card || person.card === "new") ? "Save card and book" : "Book it";
       label();
       // What was said about an earlier choice does not stand under a new one.
       part("result", [choice.id, slot && slot.start], function () { return null; });
@@ -239,7 +248,8 @@
     /* Someone who is signed in has nothing to type. They may pay with a card the shop has already. */
     function whoIs(pays) {
       const me = Wall.me(), cards = me && pays ? me.cards.filter(function (one) { return !one.expired; }) : [];
-      if (!cards.some(function (one) { return one.id === person.card; }) && (person.card !== "new" || !me)) person.card = cards.length ? (cards.find(function (one) { return one.isDefault; }) || cards[0]).id : "new";
+      if (!me) person.card = "";
+      else if (pays && person.card !== "new" && !cards.some(function (one) { return one.id === person.card; })) person.card = cards.length ? (cards.find(function (one) { return one.isDefault; }) || cards[0]).id : "new";
       part("me", [me && [me.client.name, me.client.email], cards.map(function (one) { return one.id; }), person.card], function () {
         if (!me) return null;
         return [el("p", { class: "line" }, el("span", { class: "label" }, "Name"), " ", el("span", { class: "value" }, me.client.name), " ",
@@ -262,7 +272,7 @@
       if (found && !found.ok && !choice.start && !choice.taken) return failed();
       if (choice.taken) {
         const n = choice.taken.length;
-        return [Wall.problem(choice.said || "That time was just taken." + (n ? " Here " + (n === 1 ? "is the next one." : "are the next " + (n === 2 ? "two." : "three.")) : " Pick another one.")),
+        return [choice.said ? el("p", { class: "note", role: "status" }, choice.said) : Wall.problem("That time was just taken." + (n ? " Here " + (n === 1 ? "is the next one." : "are the next " + (n === 2 ? "two." : "three.")) : " Pick another one.")),
           el("div", { class: "three" }, choice.taken.map(function (one, i) { return other(one, "o" + i); })), allTimes({ class: "word" })];
       }
       if (found && found.ok && !found.slots.length && !choice.start) {
@@ -432,9 +442,17 @@
       event.preventDefault();
       if (book.busy()) return;
       if (core.account.signedIn() && !Wall.me()) await Wall.known();
-      const slot = chosen(), me = Wall.me();
+      const me = Wall.me();
       result("");
       if (!me && !checked(form)) return;
+      // Quicker than the shop: the first opening is still on its way.
+      if (!choice.taken && !openings()) {
+        go.textContent = "One moment";
+        await new Promise(function (then) { if (askNext(choice.id, then)) then(); });
+        if (!choice || choice.booked) return;
+        label();
+      }
+      const slot = chosen();
       if (!slot) { const first = box.times.querySelector("button"); result("Pick a time first."); if (first) first.focus(); return; }
       const quote = core.local.quote({ kind: "booking", lines: [{ id: choice.id }], slot: { start: slot.start, resourceId: slot.resourceId } });
       if (!quote.ok) return result(quote.error.message);
@@ -445,7 +463,7 @@
         lines: [{ id: choice.id }], slot: { start: slot.start, resourceId: slot.resourceId || undefined },
         client: me ? undefined : { name: person.name.trim(), email: person.email.trim(), phone: person.phone.trim() || undefined },
         note: p ? "Like the photo: " + p.look + "." : undefined,
-        cardId: me && pays && person.card !== "new" ? person.card : undefined, agreed: true
+        cardId: me && pays && person.card && person.card !== "new" ? person.card : undefined, agreed: true
       };
       if (pretend === "taken") {
         const more = await core.next({ lines: draft.lines, count: 4, scan: 28 });
@@ -518,13 +536,14 @@
       if (down || !choice || !hangs()) return;
       const rest = restHeight(), theirs = byHand;
       byHand = false;
-      // Only a hand puts it away. What is on the card may get shorter or longer by itself.
+      // Only a pull puts it away. A tap is not one, and what is on the card may get shorter or longer by itself.
       if (theirs && pull.scrollTop < rest * 0.62) return page.close();
       if (pull.scrollTop < rest) toRest();
     }
 
     pull.addEventListener("scroll", function () { clearTimeout(idle); idle = setTimeout(settle, 140); }, { passive: true });
-    pull.addEventListener("touchstart", function () { down = byHand = true; }, { passive: true });
+    pull.addEventListener("touchstart", function () { down = true; }, { passive: true });
+    pull.addEventListener("touchmove", function () { byHand = true; }, { passive: true });
     pull.addEventListener("wheel", function () { byHand = true; clearTimeout(idle); idle = setTimeout(settle, 140); }, { passive: true });
     ["touchend", "touchcancel"].forEach(function (name) {
       pull.addEventListener(name, function () { down = false; clearTimeout(idle); idle = setTimeout(settle, 140); }, { passive: true });
@@ -541,6 +560,7 @@
     function draw(next, quiet, lifted) {
       const was = choice;
       choice = next;
+      byHand = false;
       if (was && was.pay && !(next && (next.pay === was.pay || next.booked))) book.leave(was.pay);
       clearTimeout(idle);
       if (!next) {
@@ -553,6 +573,8 @@
         return;
       }
       const fresh = !was || !pull.open;
+      if (fresh) stood = null;
+      if (next && next.who && !person.name) ["name", "email", "phone"].forEach(function (id) { form.elements[id].value = person[id] = next.who[id] || ""; });
       card.getAnimations().forEach(function (a) { a.cancel(); });
       if (next.booked) {
         if (fresh || was.booked !== next.booked) turn(backOf(next.booked), fresh || !!was.booked);

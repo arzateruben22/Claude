@@ -41,32 +41,32 @@
 
   // ---------------------------------------------------------------- what the parts say here
 
-  const LOST = { no_link: "Open the link in your email to see it here.", wrong_link: "This link doesn't work. Use the one in your email, or find your order with your email address." };
+  const LOST = { no_link: "Open the link in your email to see it here.", wrong_link: "This link doesn’t work. Use the one in your email, or find your order with your email address." };
   const WORDS = {
     manage: Object.assign({}, LOST, {
       title: "Your box", title_past: "Your box", title_cancelled: "This box is cancelled", title_expired: "This box was never paid for",
       loading: "Looking for your box", to_account: "Find my order", old_link: "This link is from another day. Find your order with your email address.",
-      status_pending: "It isn't paid yet, so we only set it aside for a few minutes.", status_expired: "Nothing was booked and nothing was charged.",
-      status_past: "This one was picked up, so it can't be changed any more.", status_no_show: "Nobody came for this box. If that's wrong, please call us.",
-      status_cancelled: "There's nothing more to do.", place: "Pick it up at", ref: "Number", what: "In the box", due: "To pay at pickup",
-      move: "Move it", move_title: "Pick another morning", move_ask: "Move it from {from} to {to}? You can move it once.", moved: "It's moved to {when}.",
-      change: "Change how many", cancel: "Cancel it", cancel_title: "Cancel it?", cancel_no: "Keep it", cancelled: "It's cancelled.", directions: "Get directions",
-      closed_online: "This one can't be changed online any more. Call us and we'll see what we can do."
+      status_pending: "It isn’t paid yet, so we only set it aside for a few minutes.", status_expired: "Nothing was booked and nothing was charged.",
+      status_past: "This one was picked up, so it can’t be changed any more.", status_no_show: "Nobody came for this box. If that’s wrong, please call us.",
+      status_cancelled: "There’s nothing more to do.", place: "Pick it up at", ref: "Number", what: "In the box", due: "To pay at pickup",
+      move: "Move it", move_title: "Pick another morning", move_ask: "Move it from {from} to {to}? You can move it once.", moved: "It’s moved to {when}.",
+      change: "Change how many", cancel: "Cancel it", cancel_title: "Cancel it?", cancel_no: "Keep it", cancelled: "It’s cancelled.", directions: "Get directions",
+      closed_online: "This one can’t be changed online any more. Call us and we’ll see what we can do."
     }),
     account: {
       title: "Your orders", title_named: "Hello {name}", loading: "Looking for your orders",
-      signin: "Type the email you ordered with and we'll send you a link. No password.",
+      signin: "Type the email you ordered with and we’ll send you a link. No password.",
       sent: "If {email} has ordered here, a link is on its way. It works once, for 15 minutes.",
       demo_sent: "In the real one this comes by email. Open it here.", demo_none: "Nobody with that email has ordered here yet. Order something first, then come back with the same email.",
       upcoming: "Boxes coming up", none_upcoming: "No box is booked right now.", change: "Move or cancel", past: "Boxes you picked up", again: "Order it again", order_again: "Order it again",
       orders: "Bread from the case", receipts: "Receipts", passes: "Gift cards you bought", color: "Color", plate: "License plate"
     },
     purchase: Object.assign({}, LOST, {
-      hint: "The code ends in {hint}. Only the person it's for gets the whole code.", show: "Show it at the register, or type the code when you order here.",
+      hint: "The code ends in {hint}. Only the person it’s for gets the whole code.", show: "Show it at the register, or type the code when you order here.",
       print: "Print it", cancel_title: "Cancel this gift card?", worth: "{amount} for bread, cakes and coffee"
     }),
     gift: Object.assign({}, LOST, { title: "Bread, from {from}", to: "For {name}", show: "Show it at the register, or type the code when you order here.", print: "Print it" }),
-    paylink: { title: "Pay La Vitrina", paid: "This is paid. There's nothing more to do." }
+    paylink: { title: "Pay La Vitrina", paid: "This is paid. There’s nothing more to do." }
   };
 
   /* What is drawn next to a part, each time the part has something new to say. */
@@ -91,7 +91,7 @@
       if (!cents) return;
       const name = view.querySelector(".c-gift__to");
       drawGift(cents, [name ? name.textContent.replace(/^For /, "") : null, bag.short(cents)]);
-      worth.append(". Today that's " + bag.conchasFor(cents) + " vanilla conchas");
+      worth.append(". Today that’s " + bag.conchasFor(cents) + " vanilla conchas");
     },
     account: function (what, detail) {
       if (what === "signedout") return drawEmpty();
@@ -126,7 +126,7 @@
     step.hidden = true;
     if (card.part) { card.part.destroy(); card.part = null; }
     elsewhere.hidden = false;
-    elsewhere.replaceChildren(wantsGift ? bag.link("Find my order", "account.html#orders") : bag.link("Buy a gift card", "account.html#gift"), bag.link("See what's in the case", "index.html"));
+    elsewhere.replaceChildren(wantsGift ? bag.link("Find my order", "account.html#orders") : bag.link("Buy a gift card", "account.html#gift"), bag.link("See what’s in the case", "index.html"));
     document.title = (wantsGift ? "Gift cards" : "Your orders") + ", La Vitrina";
     if (byId("gift-title")) byId("gift-title").remove();         // one main heading at a time
     if (wantsGift) {
@@ -141,7 +141,7 @@
     if (!shown) {
       drawEmpty();
       shown = core.parts.fromLink(view, {
-        level: 1, account: Object.assign(optionsFor("account"), { onAgain: orderAgain }), manage: optionsFor("manage"),
+        level: 1, account: Object.assign(optionsFor("account"), { onAgain: orderAgain }), manage: Object.assign(optionsFor("manage"), { inner: { times: { short: true } } }),
         purchase: optionsFor("purchase"), gift: optionsFor("gift"), paylink: Object.assign(optionsFor("manage"), { text: WORDS.paylink })
       });
     }
@@ -157,7 +157,7 @@
 
   function conchas(cents) {
     const n = bag.conchasFor(cents);
-    return bag.short(cents) + ", that's " + n + (n === 1 ? " vanilla concha" : " vanilla conchas") + " today.";
+    return bag.short(cents) + ", that’s " + n + (n === 1 ? " vanilla concha" : " vanilla conchas") + " today.";
   }
 
   function paintGift() {
@@ -199,7 +199,7 @@
 
   function problem(words) {
     byId("gift-problem").hidden = !words;
-    byId("gift-problem").textContent = words;
+    byId("gift-problem").textContent = bag.curl(words);
   }
 
   form.addEventListener("submit", async function (event) {
@@ -210,7 +210,7 @@
       ["gift-other", function () { return card.cents > 0; }, "Whole dollars, from $10 to $200."],
       ["to-name", bag.hasName, "We write it on the card. A first name is enough."],
       ["to-email", optional(bag.isEmail), "Check this email, or leave it empty and print the card."],
-      ["from-name", bag.hasName, "So they know who it's from."],
+      ["from-name", bag.hasName, "So they know who it’s from."],
       ["from-email", bag.isEmail, "We need an email for the receipt, like maria@example.com."]
     ])) return;
     const to = { name: byId("to-name").value.trim() };
@@ -257,7 +257,7 @@
     const place = make("div");
     step.replaceChildren(place);
     let isTold = false;
-    core.parts.purchase(place, token, { level: 1, focus: true, text: Object.assign({}, WORDS.purchase, { title_gift: "It's paid. Here's the card" }), on: function (what, detail) {
+    core.parts.purchase(place, token, { level: 1, focus: true, text: Object.assign({}, WORDS.purchase, { title_gift: "It’s paid. Here’s the card" }), on: function (what, detail) {
       DRAW.purchase(what, detail);
       const code = ((detail.purchase || {}).voucher || {}).code || ((place.querySelector(".c-purchase__code") || {}).textContent || "").trim();
       if (isTold || !code || !/^[A-Z2-9-]{16,19}$/.test(code)) return;
@@ -281,6 +281,7 @@
 
   // ---------------------------------------------------------------- the start
 
+  [view, step].forEach(bag.typeset);
   core.ready().then(async function () {
     const known = core.recall("contact");
     if (known) {

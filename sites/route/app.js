@@ -143,9 +143,14 @@
   }
 
   /* The next date with room for the whole job, not only for the shortest one. undefined while it is being asked. */
+  function jobKey() { return ["job", zoneFor(choice.day), JSON.stringify(lines())].join("|"); }
+  function askJob() {
+    const of = lines(), zone = zoneFor(choice.day);
+    return ask(jobKey(), function () { return core.days({ lines: of, zone: zone, from: core.time.today(), count: AHEAD }); });
+  }
   function nextFor(date) {
-    const day = choice.day, zone = zoneFor(day), of = lines(), key = ["job", zone, JSON.stringify(of)].join("|"), answer = have(key);
-    if (!answer) { ask(key, function () { return core.days({ lines: of, zone: zone, from: core.time.today(), count: AHEAD }); }).then(render); return undefined; }
+    const day = choice.day, answer = have(jobKey());
+    if (!answer) { askJob().then(render); return undefined; }
     return answer.ok ? answer.days.find(function (one) { return one.open && one.date !== date && dow(one.date) === day; }) || null : null;
   }
 
@@ -170,7 +175,8 @@
     const out = [];
     const soon = all("soon"), tight = all("tight"), taken = all("taken");
     if (soon.length) out.push("Too soon to book anything before " + clock(soon[soon.length - 1].to) + ".");
-    out.push("After " + clock(last) + " is too late to start " + an(name) + ".");
+    // When the last hours are taken anyway, how late one could start is no use to anyone.
+    if (!taken.length || taken[taken.length - 1].to <= last) out.push("After " + clock(last) + " is too late to start " + an(name) + ".");
     if (tight.length && taken.length) out.push("The rest is taken, or the gap is too short for " + an(name) + ".");
     else if (tight.length) out.push(tight[0].from === from ? "The gaps before " + clock(tight[0].to) + " are too short for " + an(name) + "." : "The gap at " + clock(tight[0].from) + " is too short for " + an(name) + ".");
     else if (taken.length) out.push(capital(words(taken[0])) + " is taken" + (taken.length > 1 ? ", and so is " + taken.slice(1).map(words).join(" and ") : "") + ".");
@@ -916,7 +922,7 @@
       pick.append(make("b", DAYS[dow(date)].slice(0, 3) + " " + short(date)), make("span", arrival(slot)));
       list.append(pick);
     });
-    return [make("h3", "That time just went.", { tabIndex: -1 }), make("p.why", view.taken.length ? "These are the next three. Nothing was charged." : "Nothing was charged. Pick another day and we'll keep the rest filled in."), list,
+    return [make("h3", "That time just went.", { tabIndex: -1 }), make("p.why", view.takenSays ? view.takenSays : view.taken.length ? "These are the next three. Nothing was charged." : "Nothing was charged. Pick another day and we'll keep the rest filled in."), list,
       button("link", "See another day", "taken-day", function () { goTo("day"); })];
   }
 
@@ -1021,9 +1027,11 @@
     const day = last.day || look(choice.zip).day;
     if (!day) { render(); $("zip-top").focus(); return; }                    // nothing says yet where the car is
     openRow(day);
-    await askWeek(zoneFor(day));
-    const open = nextOpen(day);
+    const room = (await Promise.all([askJob(), askWeek(zoneFor(day))]))[0], dates = datesOf(day) || [];
+    const fits = room.ok && dates.findIndex(function (one) { return one.state === "open" && room.days.some(function (each) { return each.open && each.date === one.date; }); });
+    const open = room.ok && fits >= 0 ? dates[fits] : dates.find(function (one) { return one.state === "open"; });
     if (!open) { render(); reveal(day); return; }
+    choice.page = Math.floor(dates.indexOf(open) / 3);
     pickDate(open.date, "open");
     render();
     coast.show(day, "day");
@@ -1048,7 +1056,7 @@
       box.hidden = !one || one.hidden;
       if (box.hidden) return;
       box.querySelector(".name").textContent = one.name;
-      box.querySelector(".desc").textContent = one.desc;
+      box.querySelector(".desc").textContent = Bits.typeset(one.desc);
       box.querySelectorAll("[data-cell]").forEach(function (cell) {
         const quote = price([{ id: one.id, qty: 1, variants: { size: cell.dataset.cell }, options: [] }]);
         if (!quote.ok) return;
@@ -1236,7 +1244,7 @@
     if (error.final || ["expired", "slot_taken", "conflict", "not_found"].includes(error.code)) {
       endStep();
       choice.agreed = false;
-      refuse(error);
+      refuse(result.status === "canceled" ? { code: "expired", message: "That took more than ten minutes, so nothing was charged. Tick the box to start again." } : error);
     } else { view.wrong = { pay: { says: payWords(error) } }; render(); }
   }
 
@@ -1262,7 +1270,7 @@
     const code = error.code, field = String(error.field || "");
     known.clear();
     view.tick = Date.now();
-    if (code === "slot_taken") { view.taken = (error.next || []).slice(0, 3); choice.agreed = false; render(); focusHead(); return; }
+    if (code === "slot_taken") { lostTime(error); return; }
     if (["gift_invalid", "gift_empty", "code_invalid"].includes(code)) { dropGift(error); choice.agreed = false; render(); $("f-gift").focus(); return; }
     const step = /^client/.test(field) || /^vehicle/.test(field) ? "you" : /^address|^postal|parking/.test(field) || code === "out_of_area" ? "where" : null;
     const wrong = { says: payWords(error) };
@@ -1271,6 +1279,20 @@
     if (code === "sign_in") { wrong.says = "Booking with your plan needs the link we email you."; wrong.go = ["Email me a link", function () { location.href = "account.html"; }]; }
     if (code === "no_credit") wrong.says = "This month's wash is used." + (view.me && view.me.plan && view.me.plan.nextBillAt ? " The next one lands on " + short(Bits.dateOf(view.me.plan.nextBillAt)) + "." : "");
     view.wrong = { pay: wrong };
+    render();
+  }
+
+  /* Somebody else has the time. When the money had gone through already, the core says that it is on its way back. */
+  async function lostTime(error) {
+    choice.agreed = false;
+    view.takenSays = error.final ? error.message : null;
+    view.taken = (error.next || []).slice(0, 3);
+    render();
+    focusHead();
+    if (view.taken.length) return;
+    const mine = view.taken, answer = await core.next({ lines: lines(), zone: zoneFor(choice.day), scan: 30, count: 3 });
+    if (view.taken !== mine || !answer.ok || !answer.slots.length) return;
+    view.taken = answer.slots;
     render();
   }
 
@@ -1321,6 +1343,7 @@
       render();
       await openStep(back.payment, kept.token);
     }
+    if (back.error.code === "slot_taken") { refuse(back.error); return true; }
     view.wrong = { pay: { says: back.error.code === "payment_failed" ? "Nothing was charged. Your booking is still filled in." : back.error.message } };
     render();
     return true;

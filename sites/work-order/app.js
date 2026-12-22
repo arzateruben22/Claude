@@ -11,7 +11,7 @@
   const Kit = window.CoreKit;
   const own = window.SHOP.site;
   const paper = window.Paper(core);
-  const { MINUTE, $, all, make, shape, tickBox, say, dollars, exact, long, noon, dayName, clock, promised, sumRow, isEmail, field, wrongField } = paper;
+  const { MINUTE, $, all, make, shape, tickBox, set, say, dollars, exact, long, noon, dayName, clock, promised, sumRow, isEmail, field, wrongField } = paper;
   const ask = { days: core.days, next: core.next, open: core.open };      // looks.js puts others here, to show a full or a closed shop
   const PAGE = 14;                                  // days shown at a time
   const SAVED = "work-order:choice";
@@ -71,7 +71,7 @@
 
   function whyNot(id) {
     if (id === "ceramic-spray" && choice.service === "polish") return "Not needed. Polish & Seal already ends with a six-month sealant.";
-    return WHY[id] ? WHY[id].long : "That one doesn't go with this service.";
+    return WHY[id] ? WHY[id].long : "That one doesn’t go with this service.";
   }
 
   function allowed(id) {
@@ -440,7 +440,7 @@
     all("[data-go]").forEach(function (button) { button.removeAttribute("aria-disabled"); say(button, button.closest("#sheet") && quote ? commitWords(quote) : label); });
   }
 
-  const MISSING = { 1: "Tick your vehicle first.", 2: "Tick a service.", 3: "Tick the box that's closest. We check it with you at drop-off.", 8: "Tick the box to say you've read the terms." };
+  const MISSING = { 1: "Tick your vehicle first.", 2: "Tick a service.", 3: "Tick the box that’s closest. We check it with you at drop-off.", 8: "Tick the box to say you’ve read the terms." };
 
   /* First press: go to the box. Pressed again while looking at it: say what it needs. */
   function go(fromSheet) {
@@ -520,7 +520,7 @@
       if (bad) return diaryFailed(bad.error);
       say($("book-line"), core.shop.demo ? "Sample openings." : "");
       days = answers[0].days.map(function (day, i) {
-        return { date: day.date, open: bays.map(function (bay, b) { return answers[b].days[i].open; }), reason: day.reason };
+        return { date: day.date, open: bays.map(function (bay, b) { return answers[b].days[i].open; }), reason: day.reason, message: day.message };
       });
       days.from = from;
       if (choice.date) {
@@ -548,7 +548,7 @@
     diaryFor = "";
     say($("book-line"), "");
     $("days").replaceChildren();
-    dayWords(navigator.onLine === false ? OFFLINE : (error && error.message) || "We can't reach the book right now.");
+    dayWords(navigator.onLine === false ? OFFLINE : (error && error.message) || "We can’t reach the book right now.");
     const again = make("button", "Try again", { type: "button", className: "link" });
     again.addEventListener("click", function () { dayWords(""); openDiary(true); });
     $("day-says").append(" ", again);
@@ -561,7 +561,7 @@
     ask.next({ lines: have, scan: 30 }).then(function (answer) {
       if (question !== asked || !answer.ok) return;
       const slot = (answer.slots || [])[0];
-      if (!slot) return dayWords("Nothing open in the next four weeks. Tap the day you want most, leave your email, and we'll write if it opens.");
+      if (!slot) return dayWords("Nothing open in the next four weeks. Tap the day you want most, leave your email, and we’ll write if it opens.");
       dayWords("Full these two weeks. Next open: ");
       $("day-says").append(dayLink(core.time.parts(slot.start).date), ".");
     });
@@ -569,7 +569,7 @@
 
   function short(ms) { return clock(ms).replace(/ [AP]M/, ""); }
 
-  function dayWords(text) { $("day-says").replaceChildren(text || ""); }
+  function dayWords(text) { $("day-says").replaceChildren(set(text || "")); }
 
   function dayLink(date) {
     const link = make("button", dayName(date), { type: "button", className: "link" });
@@ -586,7 +586,8 @@
     if (open) return open + (open === 1 ? " bay open" : " bays open");
     if (day.reason === "too_soon") return "Too late today";
     const hours = core.shop.hoursOn[day.date];
-    if (day.reason === "closed") return hours && hours.length ? "Closes " + clock(core.time.toMs(day.date, hours[hours.length - 1][1])).replace(":00", "") : "Closed";
+    if (day.reason === "short_day") return hours && hours.length ? "Closes " + clock(core.time.toMs(day.date, hours[hours.length - 1][1])).replace(":00", "") : "Too short";      // open, but not for as long as this job takes
+    if (day.reason === "closed") return "Closed";
     return "Full";
   }
 
@@ -633,7 +634,7 @@
   function tapDay(day, text) {
     if (isOpen(day)) return pickDay(day.date);
     if (text === "Too late today") return dayWords("We need " + Math.round(core.shop.booking.leadMinutes / 60) + " hours. Call " + core.shop.phoneLabel + " for today.");
-    if (text !== "Full") return dayWords(text === "Closed" ? "We're closed " + dayName(day.date) + "." : "Short day. The job doesn't fit before we close on " + dayName(day.date) + ".");
+    if (text !== "Full") return dayWords(text === "Closed" ? "We’re closed " + dayName(day.date) + "." : day.message || "The job doesn’t fit before we close on " + dayName(day.date) + ".");
     fullDay(day.date);
   }
 
@@ -662,7 +663,7 @@
     send.addEventListener("click", function () {
       const name = $("f-w-name").value.trim(), email = $("f-w-email").value.trim();
       wrongField("w-name", name ? "" : "We need a name.");
-      wrongField("w-email", isEmail(email) ? "" : email ? "That email doesn't look right." : "We need an email to write to.");
+      wrongField("w-email", isEmail(email) ? "" : email ? "That email doesn’t look right." : "We need an email to write to.");
       if (!name || !isEmail(email)) return (name ? $("f-w-email") : $("f-w-name")).focus();
       if (send.getAttribute("aria-disabled") === "true") return;
       send.setAttribute("aria-disabled", "true");
@@ -670,7 +671,7 @@
         send.removeAttribute("aria-disabled");
         if (!form.isConnected) return;
         if (!answer.ok) { wrongField("w-email", answer.error.message); return; }
-        dayWords("You're on the list for " + dayName(date) + ". We email the first person waiting." + (core.mode === "demo" ? " In the real one your place on the list comes by email." : ""));
+        dayWords("You’re on the list for " + dayName(date) + ". We email the first person waiting." + (core.mode === "demo" ? " In the real one your place on the list comes by email." : ""));
         if (answer.token) $("day-says").append(" ", make("a", core.mode === "demo" ? "Open it here" : "Your place on the list", { className: "link", href: core.shop.links.manage + "#w=" + encodeURIComponent(answer.token) }));
       });
     });
@@ -709,7 +710,7 @@
     if (!times) { holder.append(make("span", "Checking the book", { className: "time" })); return; }
     times.forEach(function (slot) {
       const cell = make("button", null, { type: "button", className: "time" });
-      cell.append(tickBox(), clock(slot.start));
+      cell.append(tickBox(), set(clock(slot.start)));
       cell.setAttribute("aria-pressed", String(!!choice.slot && choice.slot.start === slot.start));
       cell.addEventListener("click", function () {
         if (!free()) return;
@@ -745,7 +746,7 @@
       row.classList.toggle("is-one-day", oneDay);
       next.slice(0, 3).forEach(function (slot) {
         const cell = make("button", null, { type: "button", className: "time" });
-        cell.append(tickBox(), (oneDay ? "" : dayName(day(slot)) + ", ") + clock(slot.start));
+        cell.append(tickBox(), (oneDay ? "" : dayName(day(slot)) + ", ") + set(clock(slot.start)));
         cell.addEventListener("click", function () {
           choice.date = day(slot);
           choice.slot = slot;
@@ -787,7 +788,7 @@
       if (!answer.ok && answer.error.code !== "code_invalid") return bad(answer.error.message);
       return core.gift.check(code).then(function (gift) {
         if (question !== codeAsked) return undefined;
-        if (!gift.ok) return bad(gift.error.code === "gift_empty" ? gift.error.message : "We don't know that code.");
+        if (!gift.ok) return bad(gift.error.code === "gift_empty" ? gift.error.message : "We don’t know that code.");
         change({ giftCode: code, giftCents: gift.balanceCents });
         $("f-code").value = "";
         return say(out, "Gift card with " + dollars(gift.balanceCents) + " on it. It pays the deposit first.");
@@ -803,7 +804,7 @@
     const wrong = [];
     if (!typedIn("name")) wrong.push(["name", "We need a name and an email for the order. Your copy goes there."]);
     if (!typedIn("email")) wrong.push(["email", typedIn("name") ? "We need a name and an email for the order. Your copy goes there." : "An email too."]);
-    else if (!isEmail(typedIn("email"))) wrong.push(["email", "That email doesn't look right."]);
+    else if (!isEmail(typedIn("email"))) wrong.push(["email", "That email doesn’t look right."]);
     if (typedIn("year") && !/^(19|20)\d\d$/.test(typedIn("year"))) wrong.push(["year", "Four digits."]);
     if (!typedIn("make")) wrong.push(["make", "Which make?"]);
     if (!typedIn("model")) wrong.push(["model", "Which model?"]);
@@ -845,7 +846,7 @@
     $("order").classList.remove("is-paying");
     say($("ref"), booking.ref);
     const copy = make("div", null, { className: "copy" }), top = make("div", null, { className: "copy__top" });
-    const title = make("h2", order.waiting ? "Almost done." : "You're booked.", { id: "h-8", tabIndex: -1 }), number = make("p", null, { className: "copy__no" });
+    const title = make("h2", order.waiting ? "Almost done." : "You’re booked.", { id: "h-8", tabIndex: -1 }), number = make("p", null, { className: "copy__no" });
     number.append(make("span", "Work order", { className: "lab" }), make("span", "No. " + booking.ref, { className: "no" }));
     top.append(title, number);
     const act = make("p", null, { className: "copy__do" });
@@ -862,7 +863,7 @@
       make("p", "Drop off " + paper.when(booking.start).replace(", ", " at ") + ". Ready by " + clock(promised(booking.end)) + "."),
       make("p", moneyLine(booking)),
       make("p", demo ? "In the real one this comes by email, with a link to your work order. Open it here."
-        : "We email you a copy. We keep notes on the car, so next time you won't fill this in twice."), act);
+        : "We email you a copy. We keep notes on the car, so next time you won’t fill this in twice."), act);
     const white = Array.from(sheet.childNodes).filter(function (node) { return !(node.classList && node.classList.contains("fold")); });
     sheet.style.minHeight = box.height + "px";                  // the same size of paper, so the page under it stays put
     sheet.replaceChildren(copy);
@@ -928,9 +929,9 @@
     const cents = !picked ? 0 : picked.value === "other" ? Math.round(Number(typedIn("g-amount").replace(/[$,\s]/g, "")) * 100) : Number(picked.value);
     if (picked && !(cents >= rule.minCents && cents <= rule.maxCents)) wrong.push(["g-amount", "From " + dollars(rule.minCents) + " to " + dollars(rule.maxCents) + "."]);
     if (!typedIn("g-to")) wrong.push(["g-to", "Who is it for?"]);
-    if (!isEmail(typedIn("g-to-email"))) wrong.push(["g-to-email", typedIn("g-to-email") ? "That email doesn't look right." : "The code goes to this email."]);
+    if (!isEmail(typedIn("g-to-email"))) wrong.push(["g-to-email", typedIn("g-to-email") ? "That email doesn’t look right." : "The code goes to this email."]);
     if (!typedIn("g-from")) wrong.push(["g-from", "So they know who sent it."]);
-    if (!isEmail(typedIn("g-from-email"))) wrong.push(["g-from-email", typedIn("g-from-email") ? "That email doesn't look right." : "Your receipt goes here."]);
+    if (!isEmail(typedIn("g-from-email"))) wrong.push(["g-from-email", typedIn("g-from-email") ? "That email doesn’t look right." : "Your receipt goes here."]);
     if (typedIn("g-day") && typedIn("g-day") < core.time.today()) wrong.push(["g-day", "Pick today or later."]);
     return { picked: !!picked, cents: cents, wrong: wrong };
   }
@@ -1031,7 +1032,7 @@
     core.remember("last", { service: choice.service, size: choice.size, inside: choice.inside, options: choice.options, seats: choice.seats, car: [typedIn("year"), typedIn("model") || typedIn("make")].filter(Boolean).join(" ") });
   }
 
-  const OFFLINE = "You're offline. Your ticks are saved on this phone. Booking needs a connection.";
+  const OFFLINE = "You’re offline. Your ticks are saved on this phone. Booking needs a connection.";
   function paintLine() { say($("bar-say"), navigator.onLine === false ? OFFLINE : ""); }
 
   /* ---------- listening ---------- */
@@ -1059,7 +1060,7 @@
 
   /* A mistake shows when the customer leaves the field, not while they type. */
   $("order").addEventListener("focusout", function (event) {
-    if (event.target.name === "email" && typedIn("email") && !isEmail(typedIn("email"))) wrongField("email", "That email doesn't look right.");
+    if (event.target.name === "email" && typedIn("email") && !isEmail(typedIn("email"))) wrongField("email", "That email doesn’t look right.");
   });
 
   $("order").addEventListener("submit", function (event) { event.preventDefault(); });
@@ -1076,7 +1077,7 @@
       const list = $(button.getAttribute("aria-controls")), open = list.hidden;
       list.hidden = !open;
       button.setAttribute("aria-expanded", String(open));
-      say(button, open ? "Close" : "What's in it");
+      say(button, open ? "Close" : "What’s in it");
     } else if (button.dataset.tick) {
       change({ service: button.dataset.tick });
       setTimeout(function () { const input = document.querySelector("input[name=service]:checked"); if (input) input.focus({ preventScroll: true }); });

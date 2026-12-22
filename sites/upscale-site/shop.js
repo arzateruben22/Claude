@@ -119,6 +119,8 @@ window.SHOP = {
     { id: "next", label: "Next time", type: "long", toClient: true },
     { id: "chair", label: "Private note", type: "long", toClient: false }
   ],
+  // How full the made-up calendar of the preview is. Half full leaves room for the two hours an installation takes.
+  seed: { busy: 0.5 },
   links: { manage: "account.html", account: "account.html", order: "", gift: "", pass: "", pay: "account.html" },
   console: { ground: "#F2F1EC", ink: "#0D0D0E", accent: "#3355FF" }
 };

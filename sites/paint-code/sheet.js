@@ -17,7 +17,7 @@
   const DAY = 864e5;
   const WEEKS = 4;
   const WORDS = ["no", "one", "two", "three", "four", "five", "six"];
-  const OFFLINE = "You're offline. Holding days needs a connection.";
+  const OFFLINE = "You’re offline. Holding days needs a connection.";
   const NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
   root.BookingSheet = function (core, page) {
@@ -67,7 +67,7 @@
 
     async function days(asking) {
       const query = moving ? Object.assign({ moving: moving.token }, asking) : asking;
-      if (preview === "error") return { ok: false, error: { code: "server", message: "The openings didn't load. Check your connection and try again." } };
+      if (preview === "error") return { ok: false, error: { code: "server", message: "The openings didn’t load. Check your connection and try again." } };
       if (preview === "offline" || navigator.onLine === false) return { ok: false, error: { code: "server", message: OFFLINE } };
       const answer = await core.days(query);
       if (!answer.ok || !preview) return answer;
@@ -232,7 +232,7 @@
       if (step === "card" && which !== "card" && !made) attempt.leave();
       step = which;
       asked += 1;
-      parts.title.textContent = which === "when" ? (flow === "days" ? "Which days?" : "What time?") : which === "who" ? "You and the car" : which === "card" ? "Your card" : flow === "days" ? "Your days are held." : "You're booked.";
+      parts.title.textContent = which === "when" ? (flow === "days" ? "Which days?" : "What time?") : which === "who" ? "You and the car" : which === "card" ? "Your card" : flow === "days" ? "Your days are held." : "You’re booked.";
       parts.body.replaceChildren();
       parts.body.classList.remove("is-down");
       parts.foot.replaceChildren();
@@ -386,7 +386,7 @@
       const need = job().quote.days;
       if (day("probe").open) {
         const run = span(date, need).findIndex(function (at) { const one = parts.probe[bay].find(function (two) { return two.date === at; }); return one && !one.open; });
-        paintFoot("This day is free, but " + (run === 1 || run === -1 ? "the next one isn't" : "day " + WORDS[run + 1] + " isn't") + ". This job needs " + WORDS[need] + ".");
+        paintFoot("This day is free, but " + (run === 1 || run === -1 ? "the next one isn’t" : "day " + WORDS[run + 1] + " isn’t") + ". This job needs " + WORDS[need] + ".");
         return;
       }
       let next = null;
@@ -442,7 +442,7 @@
         if (picked.next.length && words === picked.lost) box.append(nextOnes(function (slot) { return "Start " + label(T.parts(slot.start).date); }, function (slot) { take(slot); drawWeeks(picked.from); loadBays(); paintFoot(); }));
         if (wait) box.append(button("Tell me if this opens up", function () { drawWait(box, wait); }, "link"));
       } else if (isSame()) {
-        box.append(make("p", "", [make("span", "", "Now"), make("b", "", "drop off " + label(picked.date))]), make("p", "", "Tap the day you'd rather drop off." + (core.shop.booking.moves === 1 ? " Days can be moved once here." : "")));
+        box.append(make("p", "", [make("span", "", "Now"), make("b", "", "drop off " + label(picked.date))]), make("p", "", "Tap the day you’d rather drop off." + (core.shop.booking.moves === 1 ? " Days can be moved once here." : "")));
       } else if (picked.date) {
         const service = core.shop.index.services[job().lines[0].id];
         const run = span(picked.date, job().quote.days);
@@ -452,7 +452,7 @@
         const shutIn = [];
         let weekend = false;
         for (let at = picked.date; at < last; at = add(at, 1)) { if (isShut(at)) shutIn.push(label(at)); if (dow(at) === 6) weekend = true; }
-        if (shutIn.length) box.append(make("p", "note", "We're closed " + shutIn.join(" and ") + ". Your car stays indoors."));
+        if (shutIn.length) box.append(make("p", "note", "We’re closed " + shutIn.join(" and ") + ". Your car stays indoors."));
         else if (weekend) box.append(make("p", "note", "Indoors over the weekend."));
       } else {
         box.append(make("p", "", "No start day picked yet."));
@@ -499,13 +499,13 @@
         event.preventDefault();
         person.name = name.input.value.trim();
         person.email = email.input.value.trim();
-        email.say(!person.name || !person.email ? "We need a name and an email to write to." : !isEmail(person.email) ? "That email doesn't look right." : "");
+        email.say(!person.name || !person.email ? "We need a name and an email to write to." : !isEmail(person.email) ? "That email doesn’t look right." : "");
         if (!person.name || !isEmail(person.email)) return;
         send.setAttribute("aria-disabled", "true");
         const answer = await core.wait.join({ lines: job().lines, date: wait.date, resourceId: wait.bay, client: { name: person.name, email: person.email }, idem: idem });
         if (!form.isConnected) return;
         if (!answer.ok) { send.removeAttribute("aria-disabled"); email.say(answer.error.message); return; }
-        box.replaceChildren(make("p", "", "You're on the list. We email the first person waiting."));
+        box.replaceChildren(make("p", "", "You’re on the list. We email the first person waiting."));
         if (core.mode === "demo" && answer.token) box.append(make("p", "note", "No email was sent. This is a demo."), mailLink("w", answer.token, "Open the link it would carry"));
       });
       box.replaceChildren(form);
@@ -736,7 +736,7 @@
         make: field({ id: "f-make", label: "Make", value: person.make, wide: false }),
         model: field({ id: "f-model", label: "Model", value: person.model, wide: false }),
         color: field({ id: "f-color", label: "Color", value: person.color, choices: ["Pick one"].concat(colors), wide: false }),
-        paintCode: field({ id: "f-code", label: "Paint code", optional: true, max: 12, value: person.paintCode, hint: "It's on the sticker inside the driver's door. Skip it and we'll read it at drop-off." })
+        paintCode: field({ id: "f-code", label: "Paint code", optional: true, max: 12, value: person.paintCode, hint: "It’s on the sticker inside the driver’s door. Skip it and we’ll read it at drop-off." })
       };
       const form = make("form", "person");
       form.id = "person";
@@ -749,7 +749,7 @@
         if (flow !== "maint-wash") form.append(make("div", "code-field", [fields.paintCode.node, sticker()]));
       }
       const ticks = make("div", "keep");
-      if (flow === "days" || flow === "annual") ticks.append(tickBox("Email me in a year, when it's due a check.", person.yearly, function (on) { person.yearly = on; }).node);
+      if (flow === "days" || flow === "annual") ticks.append(tickBox("Email me in a year, when it’s due a check.", person.yearly, function (on) { person.yearly = on; }).node);
       ticks.append(tickBox("Remember me on this device.", person.remember, function (on) { person.remember = on; }).node);
       form.append(ticks);
       Object.keys(fields).forEach(function (id) {
@@ -785,7 +785,7 @@
       const why = flow === "days" ? "We need a name and an email to hold the days." : "We need a name and an email to book the time.";
       if (!text("name")) bad.name = why;
       if (!text("email")) bad.email = bad.name ? "And an email." : why;
-      else if (!isEmail(text("email"))) bad.email = "That email doesn't look right.";
+      else if (!isEmail(text("email"))) bad.email = "That email doesn’t look right.";
       if (text("phone").replace(/\D/g, "").length < 10) bad.phone = text("phone") ? "That number looks too short." : "Leave a number so we can call you about the car.";
       if (person.vehicleId) return bad;
       if (text("year") && !/^(19|20)\d\d$/.test(text("year"))) bad.year = "Four digits.";
@@ -846,12 +846,12 @@
         parts.body.append(moneyLine([["Today", "Your card is saved. Nothing is charged."], [label(picked.date) + ", " + T.label(picked.slot.start, "time"), "You pay " + total + " at the visit."]]));
         words.append(make("p", "", quote.policy.sentences.cancel));
       }
-      const wrong = make("p", "wrong", "Tick this first, so we know you've read it.");
+      const wrong = make("p", "wrong", "Tick this first, so we know you’ve read it.");
       wrong.hidden = true;
       wrong.setAttribute("role", "alert");
       const place = make("div", "pay-place");
       place.setAttribute("aria-live", "polite");
-      const agree = tickBox("I've read when my card is used and what canceling costs.", false, function (on) {
+      const agree = tickBox("I’ve read when my card is used and what canceling costs.", false, function (on) {
         picked.agreed = on;
         wrong.hidden = true;
         if (on) ready();
@@ -1007,7 +1007,7 @@
         return;
       }
       if (error.code === "payment_failed" && !error.final) {
-        complain(picked.cardId ? "That card didn't go through. Nothing is charged and nothing is held. Pick another card."
+        complain(picked.cardId ? "That card didn’t go through. Nothing is charged and nothing is held. Pick another card."
           : "Your bank turned that card down. Nothing is charged and nothing is held. Use another card to keep " + (flow === "days" ? "these days." : "this time."));
         return;
       }
@@ -1059,6 +1059,8 @@
       const link = make("a", name || "button", "Add to calendar");
       link.href = core.ics(booking);
       link.download = "halide-" + booking.ref + ".ics";
+      // The button that books stood in the same spot: the second half of a double tap is not a wish for a file.
+      link.addEventListener("click", function (event) { if (event.detail > 1) event.preventDefault(); });
       return link;
     }
 
@@ -1078,7 +1080,7 @@
         parts.body.append(make("p", "done-sum", [make("b", "", "Estimate " + total + ". "), quote.holdWhen === "now" ? hold + " held today, not charged." : "Nothing charged today."]),
           moneyLine(moneyMarks(quote, booking.start, booking.end)));
       } else {
-        parts.body.append(make("p", "done-sum", flow === "inspect" ? "Free. There's nothing to pay and nothing to bring but the car." : "You pay " + total + " at the visit. Nothing charged today."));
+        parts.body.append(make("p", "done-sum", flow === "inspect" ? "Free. There’s nothing to pay and nothing to bring but the car." : "You pay " + total + " at the visit. Nothing charged today."));
       }
       parts.body.append(make("p", "", "Door 9, at the back of the lot. " + core.shop.address.line1 + ", " + core.shop.address.line2 + "."));
       const mail = make("div", "mail");

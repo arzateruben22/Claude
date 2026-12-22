@@ -9,7 +9,7 @@
   "use strict";
 
   const core = window.Core.init(window.SHOP), Kit = window.CoreKit, site = window.SHOP.site, Bits = window.Bits(core);
-  const { DAYS, make, button, digits, isEmail, group, dow, short, long, clock, minutesOf, dateOf, span, arrival, bill, input, tick, stop, mailed, working, lineName, carWords, addressWords, phoneWords, payWords } = Bits;
+  const { DAYS, typeset, make, button, digits, isEmail, group, dow, short, long, clock, minutesOf, dateOf, span, arrival, bill, input, tick, stop, mailed, working, lineName, carWords, addressWords, phoneWords, payWords } = Bits;
   const NEXT = "route:next";                       // what the front page should open
   const SIZES = core.shop.variants[0].choices;
   const box = document.getElementById("view"), live = document.getElementById("live");
@@ -58,9 +58,9 @@
     Kit.swap(function () {
       box.dataset.drawn = "1";
       box.replaceChildren.apply(box, [heading, said ? make("p.said", said, { role: "status" }) : null].concat(parts).filter(Boolean));
-      document.title = title + ", Marea Mobile Detail (demo)";
+      document.title = typeset(title) + ", Marea Mobile Detail (demo)";
       if (!first) { window.scrollTo(0, 0); heading.focus({ preventScroll: true }); }
-      live.textContent = first ? "" : title;
+      live.textContent = first ? "" : typeset(title);
     });
   }
   /* The same page again after a mistake: the sentence appears beside the field, and the field takes the focus. */
@@ -80,7 +80,7 @@
     else parts.push(make("p.note", "Your email opens all your bookings."), button("go-on", "Email me a link", "to-link", function () { goPage("home"); }));
     return { title: title, parts: parts.concat(textUs()) };
   }
-  function textUs() { return make("p.note", "Or text ", {}, make("a.in", core.shop.phoneLabel, { href: "sms:" + core.shop.phone }), "."); }
+  function textUs() { return make("p.note", "Or text ", {}, make("a.in", core.shop.phoneLabel.replace(" ", "\u00a0"), { href: "sms:" + core.shop.phone }), "."); }
 
   function field(id, label, props, hint) {
     const node = input(id, label, typed[id], props, wrong[id], hint);
@@ -103,13 +103,13 @@
       const result = await working(go, function () { return core.pay.confirm(); });
       if (!result) return;
       if (result.ok) { core.pay.unmount(); done(result); return; }
-      says.textContent = payWords(result.error);
+      says.textContent = typeset(payWords(result.error));
       if (result.error.final || ["expired", "conflict", "not_found"].includes(result.error.code)) { go.remove(); core.pay.unmount(); says.after(button("plain", "Start again", "restart", draw)); }
     }, { "aria-disabled": "true" });
     const whole = make("div.paying", "", {}, place, says, go);
     whole.begin = async function () {
       const up = await Bits.mount(place, start, keep);
-      if (up.ok) go.removeAttribute("aria-disabled"); else says.textContent = payWords(up.error);
+      if (up.ok) go.removeAttribute("aria-disabled"); else says.textContent = typeset(payWords(up.error));
     };
     return whole;
   }
@@ -120,11 +120,17 @@
     const day = DAYS[dow(dateOf(b.start))];
     return { cancelled: "This visit is canceled", expired: "This booking wasn't finished", no_show: "We missed you", done: "All done", pending: "Not finished yet" }[b.status] || (b.start > core.time.now() ? "We'll see you " + day : "Your visit on " + day);
   }
+  /* What a card of that size buys, from the price list. */
+  function worth() {
+    const two = core.shop.services.slice(0, 2);
+    return core.money(two[0].priceCents) + " is a " + two[0].name + " and " + core.money(two[1].priceCents) + " an " + two[1].name + ", for a car.";
+  }
+  /* b.paid is what the shop still has. The bill shows both ways, so that it adds up. */
   function visitBill(b) {
     const q = b.quote, line = b.lines[0], back = (b.receipts || []).reduce(function (all, one) { return all + (one.refundedCents || 0); }, 0);
     return bill([[[lineName(line)].concat(line.options.map(function (one) { return one.name; })).join(", "), core.money(q.totalCents)],
       q.creditCents ? ["On your plan", "\u2212" + core.money(q.creditCents)] : null, q.giftCents ? ["Gift card", "\u2212" + core.money(q.giftCents)] : null,
-      ["Paid", core.money(b.paid), "is-sum"], back ? ["Refunded", core.money(back)] : null, b.due > 0 && ["confirmed", "arrived", "started", "done"].includes(b.status) ? ["When it's done", core.money(b.due)] : null]);
+      ["Paid", core.money(b.paid + back), "is-sum"], back ? ["Refunded", "\u2212" + core.money(back)] : null, b.due > 0 && ["confirmed", "arrived", "started", "done"].includes(b.status) ? ["When it's done", core.money(b.due)] : null]);
   }
   /* What cancelling does, said before it is done. */
   function cancelWords(o) {
@@ -167,7 +173,7 @@
     const go = button("plain", "Cancel it", "cancel-now", async function () {
       const done = await working(go, function () { return core.manage.cancel(token); });
       if (!done) return;
-      if (!done.ok) { says.textContent = done.error.message; return; }
+      if (!done.ok) { says.textContent = typeset(done.error.message); return; }
       said = "Canceled. " + cancelWords(done.outcome);
       history.replaceState({ page: at().page, step: "", token: at().token }, "");
       draw();
@@ -221,7 +227,7 @@
         const done = await working(go, function () { return core.manage.move(token, { start: slot.start, resourceId: slot.resourceId }); });
         if (!done) return;
         if (!done.ok) {
-          says.textContent = done.error.code === "slot_taken" ? "That time just went. You still have the one you had. Pick another." : done.error.message;
+          says.textContent = typeset(done.error.code === "slot_taken" ? "That time just went. You still have the one you had. Pick another." : done.error.message);
           if (done.error.code === "slot_taken") choose(date);
           return;
         }
@@ -374,7 +380,7 @@
       const done = await working(go, function () { return core.book.start(args); });
       if (!done) return;
       if (!done.ok) {
-        says.textContent = done.error.code === "slot_taken" ? "That time just went. Nothing was booked." : done.error.code === "no_credit" ? "This month's wash is used." + (plan.nextBillAt ? " The next one lands on " + short(dateOf(plan.nextBillAt)) + "." : "") : done.error.message;
+        says.textContent = typeset(done.error.code === "slot_taken" ? "That time just went. Nothing was booked." : done.error.code === "no_credit" ? "This month's wash is used." + (plan.nextBillAt ? " The next one lands on " + short(dateOf(plan.nextBillAt)) + "." : "") : done.error.message);
         if (done.error.code !== "server") typed.idem = null;
         return;
       }
@@ -403,7 +409,7 @@
       const node = button(look, label, "do-" + label, async function () {
         const done = await working(node, task);
         if (!done) return;
-        if (!done.ok) { says.textContent = done.error.message; return; }
+        if (!done.ok) { says.textContent = typeset(done.error.message); return; }
         history.replaceState({ page: "home", step: "" }, "");
         said = done.message || words;
         draw();
@@ -460,7 +466,7 @@
       event.preventDefault();
       const done = await working(go, task);
       if (!done) return;
-      if (!done.ok) { says.textContent = done.error.message; return; }
+      if (!done.ok) { says.textContent = typeset(done.error.message); return; }
       typed = {};
       history.replaceState({ page: "home", step: "" }, "");
       said = words;
@@ -545,7 +551,7 @@
     const w = found.wait, line = w.lines[0], wanted = line.variants || {}, what = core.shop.services.find(function (one) { return one.id === line.id; }), size = SIZES.find(function (one) { return one.id === wanted.size; }), open = ["waiting", "told"].includes(w.status);
     if (!open) return { title: "You're off the list", parts: [make("p.lead", w.status === "booked" ? "You got a time for " + short(w.date) + "." : "We won't write to you about " + short(w.date) + "."), ways(make("a.go-on", "Pick a day", { href: "index.html" }))] };
     const says = make("p.is-wrong", "", { role: "alert" });
-    const leave = button("plain", "Take me off the list", "leave", async function () { const done = await working(leave, function () { return core.wait.leave(token); }); if (!done) return; if (done.ok) draw(); else says.textContent = done.error.message; });
+    const leave = button("plain", "Take me off the list", "leave", async function () { const done = await working(leave, function () { return core.wait.leave(token); }); if (!done) return; if (done.ok) draw(); else says.textContent = typeset(done.error.message); });
     const list = make("ul");
     found.slots.filter(function (one) { return one.left !== 0; }).slice(0, 8).forEach(function (slot) {
       const pick = button("time", "", "slot-" + slot.start, function () {
@@ -583,7 +589,7 @@
       .concat(button("park", "Another amount", "amount-other", async function () { typed.amount = "other"; await draw(); box.querySelector("#other").focus(); }, { "aria-checked": String(custom) }));
     const go = make("button.go-on", "Continue", { type: "submit", "data-key": "gift-next" });
     const form = make("form.fields", "", { noValidate: true },
-      make("div.field", "", {}, make("p.legend", "How much?"), group("div.parks", "Amount", amounts), make("p.hint", "$65 is a Driveway Wash and $145 an Inside & Out, for a car.")),
+      make("div.field", "", {}, make("p.legend", "How much?"), group("div.parks", "Amount", amounts), make("p.hint", worth())),
       custom ? field("other", "Amount in dollars", { inputmode: "decimal" }, "From " + core.money(rules.minCents) + " to " + core.money(rules.maxCents) + ".") : null,
       field("toName", "Who's it for?", { autocomplete: "off" }), field("toEmail", "Their email", { optional: true, type: "email", inputmode: "email", autocomplete: "off" }, "Leave it empty and we send the card to you, to print or pass on."),
       field("message", "A few words", { optional: true, tall: true, maxLength: 300 }), field("day", "Send it on", { optional: true, type: "date", min: today }, "Empty means today."),

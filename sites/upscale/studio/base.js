@@ -4,6 +4,9 @@
 
   const core = window.Core.init(window.SHOP);
 
+  /* The apostrophe people read, wherever a script or shop.js has the one on the keyboard. */
+  const curved = function (text) { return text.replace(/(\w)'(?=\w)/g, "$1\u2019"); };
+
   /* el("p", { class: "note" }, "words", child). Words only ever go on the page as text. */
   function el(tag, set, ...kids) {
     const node = document.createElement(tag);
@@ -13,7 +16,7 @@
       else node.setAttribute(name, value === true ? "" : value);
     });
     node.append(...kids.flat(Infinity).filter(function (kid) { return kid !== null && kid !== undefined && kid !== false; })
-      .map(function (kid) { return typeof kid === "string" ? kid.replace(/(\w)'(?=\w)/g, "$1\u2019") : kid; }));
+      .map(function (kid) { return typeof kid === "string" ? curved(kid) : kid; }));
     return node;
   }
 
@@ -29,7 +32,7 @@
 
   /* "Kids/Middle/Highschool" may break after a slash, and nowhere inside a word. */
   function name(text) {
-    return text.split("/").flatMap(function (part, i, all) { return i < all.length - 1 ? [part + "/", el("wbr")] : [part]; });
+    return curved(text).split("/").flatMap(function (part, i, all) { return i < all.length - 1 ? [part + "/", el("wbr")] : [part]; });
   }
 
   /* "Haircut, $60, 30 min". A name that already says it is free does not say so twice. */
@@ -88,7 +91,7 @@
   /* "Tuesday, December 29", from a date like 2026-12-29. */
   function dayName(date) {
     const ms = core.time.toMs(date, 720);
-    return (date === core.time.today() ? "Today" : core.time.label(ms, "weekday")) + ", " + core.time.label(ms, "date").replace(/, \d{4}$/, "");
+    return (date === core.time.today() ? "Today" : core.time.label(ms, "weekday")) + ", " + core.time.label(ms, "date").replace(/, \d{4}$/, "").replace(/ (\d+)$/, "\u00a0$1");
   }
 
   /* A day and a time the way people say it: "today at 4:30", "Friday at 10:30", "Friday, January 8 at 10:30". */
@@ -98,11 +101,11 @@
       : date > today && date < core.time.addDays(today, 7) ? core.time.label(ms, "weekday") : dayName(date);
     return day + " at\u00a0" + core.time.label(ms, "time").replace(/\s?[AP]M$/i, "");
   }
-  const inFull = function (ms) { return dayName(core.time.parts(ms).date) + " at " + core.time.label(ms, "time").replace(/ /g, "\u00a0"); };
+  const inFull = function (ms) { return dayName(core.time.parts(ms).date) + " at\u00a0" + core.time.label(ms, "time").replace(/ /g, "\u00a0"); };
 
   /* A booking in words: what it is, and the money that is paid or still to come. A card, the way people say it. */
   const names = function (b) { return b.lines.map(function (line, i) { return [i ? ", " : "", name(line.name)]; }); };
-  const owed = function (b) { return [b.paid ? core.moneyExact(b.paid) + " is paid." : "", b.due ? core.moneyExact(b.due) + " is due at the chair." : ""].filter(Boolean).join(" "); };
+  const owed = function (b) { return [b.paid ? core.money(b.paid) + " is paid." : "", b.due ? core.money(b.due) + " is due at the chair." : ""].filter(Boolean).join(" "); };
   const cardName = function (card) { return (card.brand || "card").replace(/^./, function (c) { return c.toUpperCase(); }) + " ending " + card.last4; };
 
   /* The second tap of a double tap lands after the page has changed under the finger. It must not press what is there now. */

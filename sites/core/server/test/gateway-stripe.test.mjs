@@ -9,6 +9,7 @@
 
 import test from "node:test";
 import { strict as assert } from "node:assert";
+import fs from "node:fs";
 import gatewayContract from "../../test/gateway-contract.mjs";
 import { makeGateway } from "../gateway-stripe.mjs";
 import { startStripeStub, signBody, API_VERSION } from "./stripe-stub.mjs";
@@ -771,6 +772,11 @@ test("the words for a refund: only one that failed or was canceled has failed, a
   ]);
   assert.equal(state.refundedCents, 400);
   assert.ok(!("refunds" in (await read(undefined))));
+});
+
+test("the README asks Stripe to tell about refunds the bank sends back", () => {
+  const text = fs.readFileSync(new URL("../../README.md", import.meta.url), "utf8");
+  for (const name of ["refund.updated", "refund.failed"]) assert.ok(text.includes("   - `" + name + "`\n"), name);
 });
 
 withRig("a dispute shows", async (r) => {

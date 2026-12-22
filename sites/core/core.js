@@ -753,9 +753,9 @@
       return textOf(plain);
     }
 
-    function tellRead(detail) {
+    function tellRead(detail, at) {
       isTelling = true;
-      env.events.emit("line_read", Object.assign({}, detail, { at: answer.line.readAt }));
+      env.events.emit("line_read", Object.assign({}, detail, { at: at }));
       isTelling = false;
     }
 
@@ -773,7 +773,7 @@
       if (isNewShop) env.events.emit("catalog", detail);
       if (before && textOf(before.stock) !== textOf(answer.stock)) env.events.emit("stock", detail);
       if (before && lineText(before.line) !== lineText(line)) env.events.emit("line", detail);
-      if (isObject(line)) tellRead(detail);
+      if (isObject(line)) tellRead(detail, readAt);
       return answer;
     }
 
@@ -814,13 +814,12 @@
       isTelling: function () { return isTelling; },
       /* A fresh reading of the line, from the timer or from core.line(). quietly: a handler of "line_read" asked for it. */
       takeLine: function (line, quietly) {
-        if (!answer) return;
         const plain = Object.assign({}, line);
         delete plain.ok;
-        const isNews = lineText(plain) !== lineText(answer.line);
-        answer = freeze(Object.assign({}, answer, { line: plain }));
+        const isNews = !!answer && lineText(plain) !== lineText(answer.line);
+        if (answer) answer = freeze(Object.assign({}, answer, { line: plain })); // else the page only ever asked for the line
         if (isNews) env.events.emit("line", { elsewhere: true });
-        if (!quietly) tellRead({ elsewhere: true });
+        if (!quietly) tellRead({ elsewhere: true }, line.readAt);
       }
     };
   }

@@ -172,7 +172,7 @@
     if (!value || value.error || !value.by[id] || stateOf(id).is === "yours") return tell(id);
     if (choice.table === id) return fromList ? lookUp() : close();
     if (choice.by === "time") {
-      if (value.free[choice.at].includes(id)) return commit(function () { choice.table = id; });
+      if ((value.free[choice.at] || []).includes(id)) return commit(function () { choice.table = id; });
       if (!fromList) return tell(id);
     }
     commit(function () { choice.at = timeAt(value, id); choice.table = id; choice.by = "table"; });
@@ -339,9 +339,12 @@
     document.querySelector(".ask").classList.toggle("picked", !!choice.table);
   }
 
+  /* A table that was just taken has no times of its own any more: the evening's times stand in for them. */
+  function timesFor(value) { return (choice.by === "table" && value.by[choice.table]) || value.starts; }
+
   /* Six at a glance, spread over the evening, and always the one that is chosen. */
   function shown(value) {
-    const all = choice.by === "table" ? value.by[choice.table] : value.starts;
+    const all = timesFor(value);
     if (all.length <= ONE || view.all) return all;
     const round = all.filter(function (at) { return at % 30 === 0; });
     const from = round.length >= ONE - 1 ? round : all, some = [];
@@ -359,7 +362,7 @@
   function drawTimes(value, list, after) {
     const grid = make("div", { className: "times", role: "group" });
     grid.setAttribute("aria-label", "Times");
-    const all = choice.by === "table" ? value.by[choice.table] : value.starts;
+    const all = timesFor(value);
     list.forEach(function (at) {
       const one = key(button(clock(at), function () { pickTime(at); }, { disabled: view.offline }), "at" + at);
       one.dataset.at = at;
@@ -481,7 +484,7 @@
     if (own) return { is: "yours", at: own.at };
     if (!value || value.error || !value.by[id]) return { is: "taken" };
     if (choice.table === id) return { is: "chosen", at: choice.at };
-    if (choice.by === "time") return value.free[choice.at].includes(id) ? { is: "free", at: choice.at } : { is: "taken" };
+    if (choice.by === "time") return (value.free[choice.at] || []).includes(id) ? { is: "free", at: choice.at } : { is: "taken" };
     return { is: "free", at: timeAt(value, id) };
   }
 

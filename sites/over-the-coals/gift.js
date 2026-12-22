@@ -109,7 +109,7 @@
     if (isBusy || !check()) return;
     const wanted = request(), what = JSON.stringify(wanted);
     if (started && started.what === what && started.until > core.time.now()) return openPay();
-    if (navigator.onLine === false) return trouble("You're offline. What you typed is still here.", "Try again", send);
+    if (navigator.onLine === false) return trouble("You’re offline. What you typed is still here.", "Try again", send);
     if (!sent || sent.what !== what) sent = { what: what, idem: core.idem() };
     trouble("");
     isBusy = true;
@@ -130,7 +130,7 @@
     if (at) { wrong(at, error.message); return byId(at).focus(); }
     if (["expired", "conflict"].includes(error.code)) sent = null;
     if (["rate_limited", "bad_request", "not_allowed", "too_far"].includes(error.code)) return trouble(error.message);
-    trouble("We couldn't reach the shop, and nothing was charged. Try again, or call " + shop.phoneLabel + ".", "Try again", send);
+    trouble("We couldn’t reach the shop, and nothing was charged. Try again, or call " + shop.phoneLabel + ".", "Try again", send);
   }
 
   /* ---------- the payment, and what comes after it ---------- */
@@ -215,7 +215,7 @@
     if (isDone) return leaveDone();
     const wasPaying = !!step;
     showForm();
-    if (wasPaying) trouble(started ? "The payment wasn't finished, and nothing was charged. What you typed is still here." : "That payment is over and nothing was charged. You can start again.");
+    if (wasPaying) trouble(started ? "The payment wasn’t finished, and nothing was charged. What you typed is still here." : "That payment is over and nothing was charged. You can start again.");
   });
 
   async function start() {

@@ -236,7 +236,7 @@ h3 { font: italic 400 1.1875rem/1.75rem var(--text); color: var(--wall); }
 .find { padding: 5rem var(--edge) 4rem; }
 address { margin-top: .75rem; font: 400 2.25rem/2.625rem var(--display); }
 .where > p { margin-top: .75rem; }
-.ways { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+.find .ways { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
 .hours { margin-top: 2rem; font: 400 1.0625rem/1.5rem var(--work); font-variant-numeric: lining-nums tabular-nums; }
 .hours div { display: grid; grid-template-columns: 7.5rem 1fr; padding: .3125rem 0; }
 .hours .today dt { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; font-weight: 600; }
@@ -398,7 +398,7 @@ form > [data-only="wait"] + .as:not([hidden]) { margin-top: 0; }
 .way, .line-button { min-height: 3.125rem; padding: .75rem 1.125rem; box-shadow: inset 0 0 0 1px var(--night); color: var(--night); font: 500 1rem/1.5rem var(--work); text-align: left; }
 .way:first-child { background: var(--pistachio); }
 .way:active, .line-button:active { box-shadow: inset 0 0 0 2px var(--night); }
-.ways .link { margin: 0 .5rem; }
+.way + .link { margin-left: .5rem; }
 .hold[aria-disabled="true"], .way[aria-disabled="true"], .line-button[aria-disabled="true"], .is-busy { cursor: progress; opacity: .8; }
 
 .payment, .after { margin-top: 1.5rem; max-width: 35.75rem; }
@@ -413,6 +413,9 @@ form > [data-only="wait"] + .as:not([hidden]) { margin-top: 0; }
 .c-note { margin-top: 1.25rem; font: 400 .9375rem/1.375rem var(--work); }
 .emblem { display: block; height: 11rem; margin-top: 2rem; fill: none; stroke: var(--wall); stroke-width: 3; }
 .emblem .yours { fill: var(--pistachio); stroke: var(--night); stroke-width: 4; }
+.gift-card .emblem { margin: 0; }
+.given.present .gift-card { margin: 0 0 1.75rem; }
+.given .recap:empty { display: none; }
 .short input { max-width: 12rem; }
 .present .gift-card { margin: 1.5rem 0 .75rem; background: var(--wall); color: var(--linen); }
 .present .gift-card svg { stroke: var(--blush); }
@@ -448,7 +451,7 @@ form > [data-only="wait"] + .as:not([hidden]) { margin-top: 0; }
 .c-paystep__outcome input { width: 1.375rem; height: 1.375rem; margin: 0; accent-color: var(--wall); }
 
 .part-page { font: 400 1.0625rem/1.625rem var(--work); }
-.part-page h1 { font-size: 2.5rem; line-height: 2.75rem; margin-bottom: 1.25rem; }
+.part-page h1 { margin-bottom: 1.25rem; font: 400 2.5rem/2.75rem var(--display); text-wrap: balance; }
 .part-page [class$="__worth"] { font: 400 2.25rem/2.5rem var(--display); }
 .part-page [class$="__message"] { margin: 1rem 0; font: italic 400 1.375rem/1.875rem var(--text); white-space: pre-line; }
 .part-page [class$="__code"] { font: 600 1.375rem/2rem var(--work); letter-spacing: .06em; overflow-wrap: anywhere; }
@@ -458,7 +461,14 @@ form > [data-only="wait"] + .as:not([hidden]) { margin-top: 0; }
 .part-page [class$="__balance"] { font-weight: 600; }
 .part-page [class$="__foot"], .part-page [class$="__state"] { margin-top: 1rem; }
 .part-page [class$="__slots"] { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin: 1rem 0; }
-.part-page [class$="__slot"] button { width: 100%; background: var(--pistachio); }
+.part-page [class$="__slot"] button { width: 100%; }
+.part-page [class$="__tips"] { margin: 1.25rem 0 0; }
+.part-page [class$="__tips"] legend { padding: 0; font-weight: 500; }
+.part-page [class*="__tip "], .part-page [class$="__tip"] { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; cursor: pointer; font-variant-numeric: tabular-nums; }
+.part-page [class*="__tip"] input[type="radio"] { flex: none; width: 1.375rem; height: 1.375rem; margin: 0; accent-color: var(--wall); }
+.part-page [class$="__tip-other"] { display: block; width: 9rem; min-height: 3.25rem; margin: .25rem 0 .75rem 2.125rem; padding: .75rem .875rem; border: 1px solid var(--night); border-radius: 0; background: #fffdf8; font: 400 1.0625rem/1.5rem var(--work); }
+/* The payment step inside says this already. */
+.c-paylink:has(.c-pay) > [class$="__foot"] { display: none; }
 
 /* ---- the pages behind our emails, and the owner's */
 
@@ -517,13 +527,15 @@ form > [data-only="wait"] + .as:not([hidden]) { margin-top: 0; }
   .mine { grid-template-columns: var(--first) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 1.75rem 2rem; max-width: 100rem; margin: 0 auto; padding: 1rem 0 4rem; }
   .mine h1 { grid-area: 1 / 1; padding-right: 0; }
   .hold-panel { grid-area: 2 / 1; align-self: start; margin-left: var(--edge); padding: 1.5rem; }
-  .mine-place { grid-area: 1 / 2 / 3 / 3; }
+  .mine-place { grid-area: 1 / 2 / 3 / 3; padding-right: var(--edge); }
   .mine .floor { width: min(100%, 46rem * 360 / 524); margin: 0 auto; }
   .own { margin-top: 1.5rem; min-height: 60vh; align-content: start; }
   .own h1 { font-size: 3.75rem; line-height: 4rem; }
   .own-main { margin-top: .5rem; }
   .part-page { grid-column: 1 / -1; max-width: 40rem; }
   .part-page h1 { font-size: 3.75rem; line-height: 4rem; }
+  .given .part-page { grid-column: 2; }
+  .given.present .gift-card { margin: .5rem 0 0; }
   .present .gift-card { margin: 2rem 0 1rem; }
   .present .gift-card span:first-of-type { max-width: 10rem; }
 }
@@ -531,6 +543,11 @@ form > [data-only="wait"] + .as:not([hidden]) { margin-top: 0; }
 @container (max-width: 15rem) {
   .own-part .stay { flex-wrap: wrap; }
   .chosen { flex-wrap: wrap; }
+}
+
+/* The drawn card shows the name and the amount already. Read aloud and on paper they are words. */
+@media screen {
+  .given:has(.gift-card) :is([class$="__worth"], [class$="__to"]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
 /* A gift card on paper: the card and nothing around it. */

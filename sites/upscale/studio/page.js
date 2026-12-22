@@ -87,8 +87,16 @@
       if (was && !view && more && more.closed) more.closed(was);
     }
 
-    /* Something the block was waiting for is here. */
-    function redraw() { Studio.slide(function () { draw(); hold(); }, { quiet: true }); }
+    /* Something the block was waiting for is here. Not under a finger: the button it is on would be gone before it lifts. */
+    let down = false, due = false;
+    function redraw() {
+      if (down) { due = true; return; }
+      Studio.slide(function () { draw(); hold(); }, { quiet: true });
+    }
+    addEventListener("pointerdown", function () { down = true; }, true);
+    ["pointerup", "pointercancel"].forEach(function (name) {
+      addEventListener(name, function () { down = false; if (due) setTimeout(function () { due = false; if (view && !down) redraw(); }); }, true);
+    });
     function again() { if (view) redraw(); }
 
     // ------------------------------------------------------------ drawing

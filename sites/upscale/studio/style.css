@@ -23,8 +23,8 @@
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 1rem; background: var(--ground); }
 body { margin: 0; position: relative; overflow-x: clip; overflow-anchor: none; color: var(--graphite); font: 400 1.0625rem/1.47 var(--told); -webkit-tap-highlight-color: transparent; }
-h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
-h1, h2, h3 { font: 400 1em/1.2 var(--asked); }
+h1, h2, h3, h4, p, ul, dl, dd { margin: 0; padding: 0; }
+h1, h2, h3, h4 { font: 400 1em/1.2 var(--asked); }
 ul { list-style: none; }
 fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 legend { padding: 0; }
@@ -98,6 +98,9 @@ nav a { display: grid; align-items: center; min-height: 2.75rem; font-weight: 60
 .pair a { display: grid; align-items: center; justify-items: center; text-decoration: none; }
 .block .main:focus-visible { outline: 3px solid var(--graphite); outline-offset: -7px; }
 .word { min-width: 2.75rem; min-height: 2.75rem; font-size: 1.0625rem; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; }
+/* In the middle of a sentence it keeps its size for a finger without pushing the lines apart. */
+:is(.say, .aside, .after p) > .word { margin-block: -.625rem; }
+a.word { display: inline-grid; align-items: center; }
 .word:disabled { opacity: .5; cursor: default; }
 .foot-words { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1.5rem; margin-top: .5rem; margin-bottom: -.5rem; }
 
@@ -131,12 +134,12 @@ nav a { display: grid; align-items: center; min-height: 2.75rem; font-weight: 60
 .time { min-height: 2.75rem; padding: 0 .5rem; font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .time:active, .time[aria-pressed="true"] { background: var(--light); color: var(--graphite); }
 .next { margin-top: .75rem; }
-.next .time { width: 100%; min-height: 3.25rem; border-top: 1px solid var(--rule-light); }
+.next .time { width: calc(100% + 1rem); margin-left: -.5rem; min-height: 3.25rem; border-top: 1px solid var(--rule-light); }
 .wait { min-height: 3.25rem; }
 
 /* who it is for */
 .chosen { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 0 1rem; }
-.chosen .ask { flex: 1 1 12rem; padding-top: .3125rem; }
+.chosen .ask { flex: 1 1 12rem; font-size: 1.4375rem; padding-top: .3125rem; }
 .fields { display: grid; gap: .875rem; max-width: 32rem; margin-top: .75rem; }
 .fields .main { width: 100%; min-height: 3.5rem; font-size: 1.1875rem; }
 .field label { display: block; margin-bottom: .25rem; font-weight: 600; }
@@ -159,7 +162,9 @@ nav a { display: grid; align-items: center; min-height: 2.75rem; font-weight: 60
 .paying { margin-top: .75rem; }
 .c-pay__body, .c-paylink__body { display: grid; gap: .875rem; max-width: 34rem; }
 .c-pay__title, .c-paylink__title { font-size: 1.5625rem; line-height: 1.3; }
-.c-pay :is(p, dl), .c-paylink :is(p, dl) { margin: 0; }
+/* The page has said it already, right above. Still there for a screen reader. */
+:is(.paying--card, .c-paylink) .c-pay__title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.c-paylink:has(.c-pay) > .c-paylink__foot .c-note--preview { display: none; }
 .c-pay__status:empty, .c-paylink__status:empty { display: none; }
 .c-pay__status { font-weight: 600; }
 .c-pay__row, .c-paylink__row, .c-paystep__row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; padding: .5rem 0; border-bottom: 1px solid var(--rule-light); }
@@ -195,6 +200,7 @@ nav a { display: grid; align-items: center; min-height: 2.75rem; font-weight: 60
 .booked + .say { margin-top: .625rem; }
 .booked ~ .aside { margin-top: .75rem; }
 .aside a, .say a { font-weight: 600; }
+.booked ~ .aside > .word { display: grid; width: max-content; margin-block: 0; }
 
 /* ---- every price ---- */
 
@@ -237,7 +243,6 @@ h2 { font-size: 2.0625rem; line-height: 1.12; }
 .lead p + p { margin-top: .25rem; }
 .lead-what { font-size: 1.1875rem; line-height: 1.6rem; font-weight: 700; }
 .lead-words, .foot-links { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
-.lead a, .after a { display: inline-grid; align-items: center; min-height: 2.75rem; }
 .news { margin-bottom: .75rem; padding: .625rem .75rem; background: var(--light); font-weight: 600; line-height: 1.35; }
 .after { max-width: 40rem; padding: .875rem var(--side) 0; }
 .after p + p { margin-top: .375rem; }
@@ -286,7 +291,7 @@ h2 { font-size: 2.0625rem; line-height: 1.12; }
   .answers .row-go { padding-block: .6875rem .8125rem; }
   .answers .row-words, .answers .is-open .row-words { padding: 0; font-size: clamp(1.5rem, 2.9vw, 2.125rem); line-height: 2.6875rem; text-wrap: wrap; }
 
-  .question .rows > li, .price-list > li { display: grid; grid-template-columns: 1fr 1fr; align-items: center; }
+  .answers > li, .price-list > li { display: grid; grid-template-columns: 1fr 1fr; align-items: center; }
   .row-go { width: auto; }
   .row-fact, .row-in { display: block; padding: 0 var(--side); font-size: 1.1875rem; }
   .is-open .row-fact, .is-open .row-in { visibility: hidden; }
@@ -308,6 +313,7 @@ h2 { font-size: 2.0625rem; line-height: 1.12; }
   .visit { padding-top: 6rem; }
   .booked { font-size: clamp(2.5rem, 3.6vw, 3.5rem); line-height: 1.06; margin-top: 2rem; }
   .panel .c-pay__button { min-height: 4rem; font-size: 1.375rem; }
+  [data-page] h1 { font-size: clamp(2.75rem, 4.3vw, 5rem); }
   .question > h2, .lead, .after, .sign-in { width: 50%; max-width: none; }
   .question > h2 { padding: 4rem var(--side) 1rem; }
   .lead { padding-bottom: 2rem; }

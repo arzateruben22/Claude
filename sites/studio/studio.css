@@ -89,7 +89,7 @@ input[aria-invalid]{border-bottom:2px solid var(--text)}
 .what:focus{outline:0}
 .what .word{color:var(--text)}
 pre{margin:1rem 0 1.25rem;padding:0 0 0 1rem;border-left:1px solid var(--edge);font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
-.how{display:grid;gap:1rem;padding:3.5rem var(--side) 0;color:var(--quiet)}
+.how{padding:4.5rem var(--side) 0;font-weight:300;font-size:min(1.375rem,7.6vw);line-height:1.5;letter-spacing:-.015em;text-wrap:pretty}
 .write{padding:1.25rem var(--side) 0}
 .end{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.25rem 2rem;padding:5rem var(--side) calc(2rem + env(safe-area-inset-bottom));color:var(--quiet)}
 .end .word{color:var(--text)}
@@ -123,6 +123,8 @@ h1 a[aria-current]{line-height:5rem}
 .is-open~.pane:not(.is-open):hover .shot{translate:-8px 0}
 .shot{transition:transform .42s var(--ease),translate .18s var(--ease)}
 .cut{top:0;left:calc(var(--slice)/1024*100%);width:calc(120/1024*100%)}
+.pane .shot{height:100%}
+.pane .full,.pane .cut,.pane picture img{min-height:100%;object-fit:cover;object-position:0 0}
 .is-bare .bare{padding:.75rem;writing-mode:vertical-rl}
 .foot{display:block;position:absolute;left:0;bottom:0;width:100%;height:var(--foot)}
 .foot .style{width:var(--shut);padding:.875rem .25rem 0 .75rem;line-height:1.3;color:var(--quiet)}
@@ -148,7 +150,7 @@ form{grid-template-columns:repeat(3,minmax(0,1fr));gap:2.25rem 4rem;align-items:
 label{font-size:1.75rem}
 .from,.send{grid-column:1/-1}
 .message{padding-left:calc(var(--side) + 1.5rem);max-width:48rem}
-.how{grid-template-columns:repeat(4,1fr);gap:3rem;padding:6rem var(--side) 0}
+.how{max-width:62rem;padding-top:7rem;font-size:1.75rem;line-height:1.55}
 .every ul{display:grid;grid-template-columns:repeat(5,1fr)}
 }
 @media(min-width:64rem) and (max-width:79.99rem){.foot .style{padding-left:.5rem;font-size:.875rem}}

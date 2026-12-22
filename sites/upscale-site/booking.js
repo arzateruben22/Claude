@@ -146,7 +146,7 @@
       const before = choice.lastCents && choice.lastCents !== s.priceCents ? " It was " + core.money(choice.lastCents) + " last time." : "";
       return el("div", { class: "block-head" },
         moving ? el("h3", { class: "block-name", tabindex: -1, "data-head": true }, "Pick a new time")
-          : el("h3", { class: "block-name" + (s.name.length > 24 ? " is-long" : ""), tabindex: -1, "data-head": true }, Cut.name(s.name), ", " + Cut.price(s)),
+          : el("h3", { class: "block-name" + (s.name.length > 24 ? " is-long" : ""), tabindex: -1, "data-head": true }, Cut.name(s.name), s.priceCents ? ", " + Cut.price(s) : null),
         el("button", { type: "button", class: "word block-close", "data-key": "close", onclick: page.close }, "Close"),
         moving ? null : el("p", { class: "block-what" }, el("span", { class: "block-long" }, Cut.long(s.minutes) + ". "), s.includes.map(function (one) { return one + ". "; }), before));
     }

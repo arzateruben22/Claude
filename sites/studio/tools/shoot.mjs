@@ -3,7 +3,7 @@
      bash sites/studio/build.sh --no-pictures
      node sites/studio/tools/shoot.mjs                 everything
      node sites/studio/tools/shoot.mjs the-room route  these sites only
-     node sites/studio/tools/shoot.mjs behind both     the pictures of the second section only
+     node sites/studio/tools/shoot.mjs behind both     the pictures of the second section only (behind-5: one of them)
      bash sites/studio/build.sh
 
    It stops with a list when a site throws an error or a picture came out as one flat color. Look at every strip
@@ -29,7 +29,7 @@ const { STUDIO, STUDIO_LINKS: links } = globalThis;
 
 const asked = process.argv.slice(2);
 const everything = asked.length === 0;
-const wantsBehind = everything || asked.includes("behind");
+const wantsBehind = everything || asked.some((word) => /^behind(-\d+)?$/.test(word));
 const wantsBoth = everything || asked.includes("both");
 const sites = links.styles.filter((s) => s.pages.length && (everything || asked.includes(s.id)));
 
@@ -196,6 +196,7 @@ if (wantsBehind) {
     if (typeof piece === "string") continue;
     n += 1;
     if (n === 1) continue; // the visit seen from both sides
+    if (!everything && !asked.includes("behind") && !asked.includes("behind-" + n)) continue;
     const style = links.find(piece.id);
     for (const [width, height] of [[390, 608], [834, 624]]) {
       const name = `behind-${n}-${width}`;
@@ -207,8 +208,17 @@ if (wantsBehind) {
       try {
         await go(page, links.open(style, "owner", piece.screen));
         await signedIn(page);
+        if (links.isAbout(piece.screen)) {
+          const { tables, now } = await page.evaluate(() => {
+            const key = Object.keys(localStorage).find((k) => k.startsWith("core:" + window.SHOP.id + ":v"));
+            return { tables: JSON.parse(localStorage.getItem(key)).tables, now: Core.init(window.SHOP).time.now() };
+          });
+          const id = links.about(piece.screen, tables, now);
+          await page.evaluate((to) => { location.hash = to; }, "#/" + piece.screen + "/" + id);
+          await settle(page);
+        }
         const text = await page.evaluate(() => document.querySelector("#console").innerText);
-        if (/did not load|Not here|There is no/.test(text) || !(await page.evaluate((s) => location.hash.startsWith("#/" + s), piece.screen))) { console.log(`${piece.say}: ${piece.screen} is not in the console yet, stays a word`); await c.close(); break; }
+        if (/did not load|Not here|isn.t here any more|Something went wrong|Nobody has a plan yet/.test(text) || !(await page.evaluate((s) => location.hash.startsWith("#/" + s), piece.screen))) { console.log(`${piece.say}: ${piece.screen} has nothing to show yet, stays a word`); await c.close(); break; }
         const [picture] = await crop(await page.screenshot(), [[0, 0]]);
         save(name, picture);
         console.log(name, piece.say);

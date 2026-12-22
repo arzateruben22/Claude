@@ -96,7 +96,7 @@ window.SHOP = {
     { id: "um-quarter-l", label: "Left rear quarter, µm", type: "number", toClient: true },
     { id: "um-quarter-r", label: "Right rear quarter, µm", type: "number", toClient: true },
     { id: "found", label: "What we found", type: "long", toClient: true },
-    { id: "advice", label: "What we'd do, and the price", type: "long", toClient: true },
+    { id: "advice", label: "What we’d do, and the price", type: "long", toClient: true },
     { id: "used", label: "Pads, polish and coating used", type: "long", toClient: true }
   ],
   alerts: { email: null, on: ["booking", "cancel"] },
@@ -119,10 +119,10 @@ window.SHOP = {
     ],
     lines: [
       { id: "swirls", title: "Fine swirls, like cobwebs", dark: "two-step", light: "one-step", protect: null },
-      { id: "spots", title: "Water spots that won't wash off", dark: "one-step", light: "one-step", protect: null },
+      { id: "spots", title: "Water spots that won’t wash off", dark: "one-step", light: "one-step", protect: null },
       { id: "dull", title: "Dull, no clear reflection", dark: "two-step", light: "two-step", protect: null },
       { id: "scratch", title: "A scratch my fingernail catches", dark: "inspect", light: "inspect", protect: null },
-      { id: "new", title: "It's new, keep it that way", dark: "prep", light: "prep", protect: "coat-3" }
+      { id: "new", title: "It’s new, keep it that way", dark: "prep", light: "prep", protect: "coat-3" }
     ],
     sampleRecord: {
       car: "2020 BMW 330i", color: "Black", paintCode: "475",

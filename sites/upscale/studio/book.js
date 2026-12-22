@@ -126,7 +126,7 @@
     function pay(view) {
       const known = paying && paying.token === view.token, place = el("div", { class: "paying" }, known ? null : wait());
       if (known) queueMicrotask(function () { mount(view, place); }); else recover(view);
-      return [chosen(view), place, el("div", { class: "foot-words" }, Studio.word("Back", "back", function () { page.go({ step: "who" }); }))];
+      return [chosen(view), view.said ? Studio.problem(view.said) : null, place, el("div", { class: "foot-words" }, Studio.word("Back", "back", function () { page.go({ step: "who" }); }))];
     }
 
     function mount(view, place) {
@@ -153,9 +153,7 @@
       if (back && back.payment) {
         attempt = { print: "", idem: core.idem(), token: token, id: view.id, start: view.start };
         paying = { token: token, payment: back.payment };
-        page.redraw();
-        const place = step && step.place;
-        return place && place.before(Studio.problem(REFUSED));
+        return page.go({ said: REFUSED });
       }
       const went = await letGo(token);
       if (gone()) return;
@@ -191,8 +189,8 @@
         el("p", { class: "say" }, Studio.inFull(b.start) + ". ", Studio.owed(b)),
         on ? pair(el("a", { class: "main", href: core.ics(b), download: "upscale-" + b.ref + ".ics" }, "Add to calendar"), el("a", { class: "other", href: mine }, "Move or cancel")) : null,
         on && core.shop.mapsUrl ? el("p", { class: "say" }, el("a", { href: core.shop.mapsUrl, rel: "noopener" }, "Directions")) : null,
-        on || b.status === "pending" ? el("p", { class: "say" }, on ? "We\u2019ll email you the details, with a link to move or cancel." : "We\u2019ll email you as soon as it is booked.") : null,
-        Studio.preview(on ? ["In the real one this comes by email. ", el("a", { href: mine }, "Open it here"), "."] : null),
+        b.status === "pending" ? el("p", { class: "say" }, "We'll email you as soon as it is booked.") : on && core.mode !== "demo" ? el("p", { class: "say" }, "We'll email you the details, with a link to move or cancel.") : null,
+        Studio.preview(on ? ["In the real one these details and the link to move or cancel come by email. ", el("a", { class: "word", href: mine }, "Open it here")] : null),
         el("div", { class: "foot-words" }, Studio.word("Close", "shut", page.close), on ? el("a", { class: "word", href: core.shop.links.account }, "Your visits") : null)
       ];
     }

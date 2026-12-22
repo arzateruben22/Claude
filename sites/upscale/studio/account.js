@@ -37,7 +37,7 @@
       const v = visitOf(view);
       return !v || view.step === "card" || view.step === "cancel" ? null : {
         token: v.token, start: v.b.start, resourceId: v.b.resourceId, lines: v.b.lines.map(function (l) { return { id: l.id, qty: l.qty }; }),
-        moved: function () { leave("Moved. We'll email you the new time."); }
+        moved: function () { leave(core.mode === "demo" ? "Moved, in this preview only. Nothing is sent." : "Moved. We'll email you the new time."); }
       };
     },
     steps: { cancel: cancelling, card: anotherCard, receipts: receipts, cards: cards, details: details },
@@ -163,14 +163,14 @@
   }
 
   function anotherCard(view) {
-    const v = visitOf(view), place = el("div", { class: "paying" }, el("p", { class: "say wait", role: "status" }, "One moment")), mine = card = { ref: view.key, place: place, part: null };
+    const v = visitOf(view), place = el("div", { class: "paying paying--card" }, el("p", { class: "say wait", role: "status" }, "One moment")), mine = card = { ref: view.key, place: place, part: null };
     core.manage.card(v.token).then(function (answer) {
       if (card !== mine) return;
       if (!answer.ok) return place.replaceChildren(problem(answer.error.message));
       mine.part = core.parts.pay(place, answer.payment, { what: "card", focus: false, level: 4, appearance: Studio.cardLook, text: Studio.cardWords });
       mine.part.promise.then(function (result) {
         if (!result || card !== mine) return;
-        if (result.ok) return leave("Your new card is saved for this visit.");
+        if (result.ok) return leave(core.mode === "demo" ? "Done, in this preview only. No card was asked for or saved." : "Your new card is saved for this visit.");
         place.after(problem(result.error.message));
       });
     });
@@ -239,8 +239,11 @@
       if (button.disabled) return;
       if (!/^\S+@\S+\.\S+$/.test(field.value.trim())) return Studio.mark(field, field.value.trim() ? "That email doesn't look complete." : "Please add your email.").focus();
       button.disabled = true;
+      button.textContent = "One moment";
+      said.replaceChildren();
       const answer = await core.account.link(field.value.trim());
       button.disabled = false;
+      button.textContent = "Send me the link";
       if (!answer.ok) return said.replaceChildren(problem(answer.error.message));
       said.replaceChildren(el("p", { class: "say" }, "If that email has booked here, a link is on its way. It works once, for 15 minutes."));
       if (core.mode !== "demo") return;

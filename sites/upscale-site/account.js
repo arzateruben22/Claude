@@ -88,7 +88,7 @@
         go: function (change) { trail.go({ open: Object.assign({}, view.open, { choice: Object.assign({}, view.open.choice, change) }) }); },
         close: shut,
         booked: function (b, itsToken) {
-          if (link) { location.href = "account.html#m=" + itsToken; return; }
+          if (link && link !== "in") { location.href = "account.html#m=" + itsToken; return; }
           leave(core.mode === "demo" ? "Booked, in this preview only. Nothing is sent or charged." : "Booked. We'll email you the details.");
         }
       }, open.kind === "move" ? {
@@ -140,14 +140,15 @@
     put(el("h1", { class: "mine-title" }, "Your cuts"),
       message ? Cut.problem(message) : null,
       el("p", { class: "ask" }, "See your next cut, move it, or book the same again."), form,
-      core.mode === "demo" ? el("p", { class: "aside" }, "To look around: ", word("use a sample client", function () { field.value = "sample.client.3@example.com"; field.focus(); })) : null,
+      core.mode === "demo" ? el("p", { class: "aside" }, "To look around: ", word("use a sample client", function () { field.value = "sample.client.4@example.com"; field.focus(); })) : null,
       el("p", { class: "mine-first" }, "First time here? ", el("a", { class: "word", href: "index.html#cuts" }, "Pick a cut")));
   }
 
   // ------------------------------------------------------------ appointments
 
   function draw(words) {
-    const last = me && me.past.find(function (v) { return v.status === "done" && Cut.service(v.lines[0].id); });
+    // The last one they paid for: nobody wants the free talk again.
+    const last = me && me.past.find(function (v) { const s = v.status === "done" && Cut.service(v.lines[0].id); return s && s.priceCents; });
     if (me && /^sample client/i.test(me.client.name || "")) bar.textContent = "Preview: sample client, sample visits.";
     put(el("div", { class: "mine-next" }, words ? spoken(words) : null, visits.length ? visits.map(coming) : nothing(last)),
       me ? past() : null,
@@ -215,7 +216,7 @@
       if (!answer.ok) return say.replaceChildren(Cut.problem(answer.error.message));
       Cut.keepNext(null);
       Cut.settled();
-      leave([link ? "" : "Cancelled.", (answer.outcome || {}).sentence].filter(Boolean).join(" "));
+      leave([link === "m" ? "" : "Cancelled.", (answer.outcome || {}).sentence].filter(Boolean).join(" "));
     } }, "Cancel it");
     const head = el("p", { class: "ask", tabindex: -1 }, outcome.sentence);
     panel.replaceChildren(el("div", { class: "asked" }, head, Cut.sampleTerms(),

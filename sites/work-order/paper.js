@@ -15,8 +15,14 @@ window.Paper = function (core) {
 
   function make(tag, text, more) {
     const node = Object.assign(document.createElement(tag), more);
-    if (text !== undefined && text !== null && text !== "") node.textContent = text;
+    if (text !== undefined && text !== null && text !== "") node.textContent = set(text);
     return node;
+  }
+
+  /* Words as a printer would set them: a curved apostrophe, and a time that keeps its AM or PM on the same line.
+     The core writes both plainly, because the same sentences go into emails and texts. */
+  function set(words) {
+    return String(words).replace(/(\w)'(\w)/g, "$1\u2019$2").replace(/(\d) ([AP]M)\b/g, "$1\u00a0$2");
   }
 
   function shape(tag, attributes) {
@@ -37,7 +43,10 @@ window.Paper = function (core) {
     return box;
   }
 
-  function say(node, words) { if (node.textContent !== words) node.textContent = words; }
+  function say(node, words) {
+    const text = set(words || "");
+    if (node.textContent !== text) node.textContent = text;
+  }
 
   /* A button that answers one press at a time. While it works it says so, and a second press does nothing. */
   function button(words, className, press) {
@@ -177,26 +186,26 @@ window.Paper = function (core) {
   function step(place, payment, keep) {
     return core.pay.mount(place, payment, Object.assign(look(), {
       summary: false, keep: keep,
-      text: { preview_title: "Card", preview_note: "Nothing to type here. On the live site, Stripe's own card form takes this place." }
+      text: { preview_title: "Card", preview_note: "Nothing to type here. On the live site, Stripe’s own card form takes this place." }
     }));
   }
 
   /* Why a payment did not go through, and what to do. */
   function payWords(error) {
-    if (!error) return "The payment did not go through. You haven't been charged. Try again.";
-    if (error.code === "payment_failed" && !error.final) return "Your bank said no to that card. You haven't been charged. Try it again or use another one.";
+    if (!error) return "The payment did not go through. You haven’t been charged. Try again.";
+    if (error.code === "payment_failed" && !error.final) return "Your bank said no to that card. You haven’t been charged. Try it again or use another one.";
     return problem(error);
   }
 
   /* A refusal of the core in the shop's words, where the shop says it differently. */
   function problem(error) {
-    if (navigator.onLine === false) return "You're offline. Nothing was sent. Try again when you have a connection.";
+    if (navigator.onLine === false) return "You’re offline. Nothing was sent. Try again when you have a connection.";
     if (!error || error.code === "server") return "Something went wrong on our side. Nothing was lost. Try again, or call " + core.shop.phoneLabel + ".";
     return error.message;
   }
 
   return {
-    MINUTE: MINUTE, $: $, all: all, make: make, shape: shape, mark: mark, tickBox: tickBox, say: say, button: button, working: working,
+    MINUTE: MINUTE, $: $, all: all, make: make, shape: shape, mark: mark, tickBox: tickBox, set: set, say: say, button: button, working: working,
     dollars: dollars, exact: exact, long: long, noon: noon, dateOf: dateOf, dayName: dayName, shortDay: shortDay, clock: clock, when: when, promised: promised,
     dates: dates, rowsOf: rowsOf, sumRow: sumRow, carName: carName, stamp: stamp, stampFor: stampFor, previewLine: previewLine,
     isEmail: isEmail, field: field, wrongField: wrongField, step: step, look: look, payWords: payWords, problem: problem

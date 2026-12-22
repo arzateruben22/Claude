@@ -56,7 +56,7 @@
       Hour.showButton(button, "idle");
       if (problem.final || OVER.includes(problem.code)) return on.lost(problem);
       Hour.wrong(error, words(problem));
-      error.scrollIntoView({ block: "nearest" });
+      button.scrollIntoView({ block: "nearest" });        // the words stand right above it
       button.focus({ preventScroll: true });
     }
 

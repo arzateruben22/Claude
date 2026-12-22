@@ -991,7 +991,7 @@
     } else if (error.code === "server" || !error.message) wrong(box, "We couldn't reach the shop. What you typed is still here. Press Book it again, and it's still one booking.");
     else wrong(box, error.message, error.code === "rate_limited" ? [Hour.link("tel:" + core.shop.phone, "Call " + core.shop.phoneLabel, "link")] : null);
     $("commit").focus({ preventScroll: true });
-    box.scrollIntoView({ block: "nearest" });
+    $("commit").scrollIntoView({ block: "nearest" });
   }
 
   /* The chair they wanted is not theirs. The clock goes to the next opening, and the others stand under the words. */
@@ -1019,7 +1019,7 @@
     }
     if (choice.who && next && next.start !== slot.start) put($("who-word"), "");
     $("commit").focus({ preventScroll: true });
-    $("wrong").scrollIntoView({ block: "nearest" });
+    $("commit").scrollIntoView({ block: "nearest" });
   }
 
   /* ---------- a reload, and the way back from the bank ---------- */

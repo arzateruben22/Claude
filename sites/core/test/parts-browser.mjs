@@ -583,6 +583,7 @@ test("path: what the person who got the gift card sees", 390, async (tab) => {
 
 test("path: with the sample activity of a demo", 390, async (tab) => {
   const page = await tab.page("/example/index.html");
+  await page.getByText("Open now.").waitFor(); // the buttons of the example work once the sample activity is made
   await press(page, "Book a haircut");
   await page.locator(".c-times__slot").first().click();
   await typeDetails(page);

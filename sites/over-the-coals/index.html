@@ -13,7 +13,7 @@
 <link rel="preload" href="fonts/zilla-slab-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script>
-// The controls show only where they can work. If the page's script never arrives, the plain page comes back.
+// The controls show only where they can work. If the page’s script never arrives, the plain page comes back.
 document.documentElement.classList.add("js");
 addEventListener("load", function () { if (!window.startBooking) document.documentElement.classList.remove("js"); });
 </script>
@@ -35,7 +35,7 @@ addEventListener("load", function () { if (!window.startBooking) document.docume
 <div class="food">
 <p class="demo">Demo site: sample prices, hours and address</p>
 <h1>Pinquito Barbecue Co.</h1>
-<p class="offline" id="offline" role="status" hidden>You're offline. The price is right, but we can't check dates.</p>
+<p class="offline" id="offline" role="status" hidden>You’re offline. The price is right, but we can’t check dates.</p>
 <div class="count" id="count"><span class="number">40</span></div>
 <div class="side">
 <div class="people">
@@ -72,7 +72,7 @@ addEventListener("load", function () { if (!window.startBooking) document.docume
 <li><span>We cook there</span> <span>$38 a head</span></li>
 </ul>
 </div>
-<p class="links"><a href="#prices">All the prices</a> <a href="#find">Find us</a></p>
+<p class="links"><a href="#prices">All the prices</a> <a href="#find">Find us</a> <button type="button" class="link by-hand" id="copy-quote">Copy this quote</button></p>
 </div>
 <div class="done" id="done" hidden></div>
 </div>
@@ -124,7 +124,7 @@ addEventListener("load", function () { if (!window.startBooking) document.docume
 <div class="field"><label for="f-postal">ZIP</label><input id="f-postal" name="postal" autocomplete="postal-code" inputmode="numeric" maxlength="10" enterkeyhint="next"></div>
 </div>
 </fieldset>
-<div class="field short"><label for="f-no-meat" id="no-meat-label">How many don't eat meat?</label><input id="f-no-meat" name="no-meat" inputmode="numeric" maxlength="3" placeholder="0" enterkeyhint="next" aria-describedby="no-meat-more"><p class="more" id="no-meat-more">We grill portobellos and peppers for them, same price, and cook less tri-tip.</p></div>
+<div class="field short"><label for="f-no-meat" id="no-meat-label">How many don’t eat meat?</label><input id="f-no-meat" name="no-meat" inputmode="numeric" maxlength="3" placeholder="0" enterkeyhint="next" aria-describedby="no-meat-more"><p class="more" id="no-meat-more">We grill portobellos and peppers for them, same price, and cook less tri-tip.</p></div>
 <div class="field"><label for="f-note" id="note-label">Anything we should know?</label><textarea id="f-note" name="note" rows="3" maxlength="600"></textarea></div>
 <label class="tick" for="f-keep"><input type="checkbox" id="f-keep"><span>Remember me on this device</span></label>
 </form>
@@ -135,7 +135,7 @@ addEventListener("load", function () { if (!window.startBooking) document.docume
 <dl class="sums" id="sums"></dl>
 <details class="code" id="code"><summary>Have a code or a gift card?</summary><div class="field"><label for="f-code">Code or gift card number</label><div class="with-button"><input id="f-code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" enterkeyhint="done"><button type="button" class="text-button" id="f-code-use">Use it</button></div></div></details>
 <div class="terms" id="terms"></div>
-<label class="tick" for="f-agree"><input type="checkbox" id="f-agree"><span>I've read the cancellation terms.</span></label>
+<label class="tick" for="f-agree"><input type="checkbox" id="f-agree"><span>I’ve read the cancellation terms.</span></label>
 <div class="trouble" id="event-trouble" role="alert" hidden></div>
 <button type="submit" form="form" class="button red" id="commit"></button>
 </section>
@@ -161,7 +161,7 @@ addEventListener("load", function () { if (!window.startBooking) document.docume
 <div class="gold in prices">
 <section id="prices" aria-labelledby="prices-title" tabindex="-1">
 <h2 id="prices-title">All the prices</h2>
-<p class="lede">Tri-tip, chicken, pinquito beans, salad, garlic bread and salsa. About 5 ounces of cooked tri-tip and one piece of chicken each.</p>
+<p class="lede">Tri-tip, chicken, pinquito beans, salad, garlic bread and salsa. About 5 ounces of cooked <span class="whole">tri-tip</span> and one piece of chicken each.</p>
 <p class="lede by-hand">Tap a price and the page is set to it.</p>
 <table id="table">
 <caption class="said-aloud">Price of the food by number of people and way of serving, before tax</caption>
@@ -194,7 +194,7 @@ addEventListener("load", function () { if (!window.startBooking) document.docume
 <tr><th scope="row">300</th><td data-way="Picked up" data-set="pickup 300">$6,000</td><td data-way="We bring it" data-set="delivered 300">$7,200</td><td data-way="We cook there" data-set="cook-there 300">$10,200</td></tr>
 </tbody>
 </table>
-<p class="more">Before 7.75% tax. We cook in fives, up to 300 people. More than that, call and we'll plan it.</p>
+<p class="more">Before 7.75% tax. We cook in fives, up to 300 people. More than that, call and we’ll plan it.</p>
 </section>
 <div class="beside">
 <section class="add" aria-labelledby="add-title">
@@ -214,7 +214,7 @@ addEventListener("load", function () { if (!window.startBooking) document.docume
 <li><h3 id="day-1">Today</h3><p>Pay a quarter now and the date is yours.</p></li>
 <li><h3 id="day-2">10 days before</h3><p>Need more or fewer plates? Change the count until then.</p></li>
 <li><h3 id="day-3">A week before</h3><p>The rest goes on the same card. We email you first.</p></li>
-<li><h3 id="day-4">On the day</h3><p>We're ready 20 minutes early.</p></li>
+<li><h3 id="day-4">On the day</h3><p>We’re ready 20 minutes early.</p></li>
 </ol>
 </section>
 </div>

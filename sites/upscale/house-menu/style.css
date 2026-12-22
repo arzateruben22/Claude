@@ -122,7 +122,7 @@ button { font: inherit; text-align: inherit; background: none; border: 0; border
 .has-card body { padding-bottom: var(--rest, 0); }
 .has-card { scroll-padding-bottom: calc(var(--rest, 0px) + 1rem); }
 
-[class^="c-"]:empty { display: none; }
+[class^="c-"]:empty:not(input) { display: none; }
 .strip { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; margin: 0 -1rem -.375rem; padding: .25rem 1rem .375rem; background: var(--card); }
 .strip .logo { width: 88px; height: 36px; }
 .line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .5rem; min-height: 2.75rem; padding: .625rem 0 .25rem; border-bottom: 1px solid var(--ink-rule); }
@@ -245,6 +245,7 @@ button { font: inherit; text-align: inherit; background: none; border: 0; border
 .sheet [class$="__part-title"], .sheet [class$="__panel-title"], .sheet .c-pay__title { font: 700 1.3125rem/1.75rem var(--cut); }
 /* Another card takes nothing: the row above says so, and what was charged when booking is not said a second time. */
 .sheet .c-manage__panel .c-pay__terms > :first-child { display: none; }
+.sheet .c-manage__panel .c-pay__title, .sheet .c-paylink .c-pay__title { display: none; }
 .sheet .c-paystep__title { font: 600 1rem/1.4 var(--plain); }
 .sheet [class$="__when"] { padding-top: .625rem; font: 800 1.75rem/2.125rem var(--cut); letter-spacing: -.015em; text-wrap: balance; }
 /* A visit to come reads like the back of the card: when it is, first and largest. */
@@ -277,7 +278,10 @@ button { font: inherit; text-align: inherit; background: none; border: 0; border
 .sheet [class*="__buttons"] [class*="__button--main"] { margin-bottom: .25rem; }
 .sheet .is-busy [aria-disabled="true"] { cursor: default; }
 .sheet .c-note { padding-top: .75rem; }
-.sheet .c-note + .c-note { padding-top: .25rem; }
+/* The marks at the foot of a visit run on as one line of small print. */
+.sheet [class$="__foot"] { padding-top: .75rem; }
+.sheet [class$="__foot"] > .c-note { display: inline; padding: 0; }
+.sheet [class$="__foot"] > .c-note::after { content: " "; }
 
 .sheet label { display: block; }
 .sheet .c-fields__field { padding-top: 1rem; }
@@ -299,6 +303,8 @@ button { font: inherit; text-align: inherit; background: none; border: 0; border
 .c-times__day.is-off { border-color: transparent; color: var(--ink-2); cursor: default; }
 .c-times__day.is-off .c-times__day-date { font-weight: 600; }
 .c-times__day.is-chosen, .c-times__slot.is-chosen { background: var(--ink); color: var(--card); }
+/* What is said aloud is written under the day as well. */
+.c-times:has(.c-times__chosen) > .c-times__status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .c-times__chosen { padding-top: 1rem; }
 .c-times__part-name { padding-top: .75rem; font: 400 1rem/1.5rem var(--plain); color: var(--ink-2); }
 .c-times__slots, .c-wait__slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.4rem, 1fr)); gap: .375rem; padding-top: .375rem; }
@@ -360,7 +366,7 @@ button { font: inherit; text-align: inherit; background: none; border: 0; border
   .row-price { font-size: 3rem; line-height: 2.875rem; }
   .row-name { font-size: 1.5625rem; line-height: 1.75rem; text-wrap: pretty; }
   .pull { padding: 0 2rem; }
-  .sheet { margin: 1.5rem 2rem 0; padding: 2rem 2.5rem 2.5rem; }
+  .sheet { margin: 1.5rem var(--side) 0; padding: 2rem 2.5rem 2.5rem; }
   .c-manage[data-status="confirmed"] .c-manage__when, .c-manage[data-status="arrived"] .c-manage__when { font-size: 3.5rem; line-height: 3.625rem; }
   .mine .foot { padding-top: 3rem; }
   .cuts-list { grid-template-columns: 2fr 1fr 1fr; gap: 1.5rem 1rem; }
@@ -386,6 +392,7 @@ button { font: inherit; text-align: inherit; background: none; border: 0; border
   .prices { padding-top: .75rem; }
   .prices-top { justify-content: flex-start; column-gap: 2.5rem; }
   .prices h2 { font-size: 7rem; line-height: .93; }
+  .has-card .hint { visibility: hidden; }
   .returning { flex-basis: auto; margin: 0; }
   .wall { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 4rem; grid-template-rows: auto auto 1fr; }
   .wall > .group { margin-top: 0; }

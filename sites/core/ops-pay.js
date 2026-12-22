@@ -78,6 +78,8 @@
     overTip: "That tip is above the largest tip choice.",
     wrongCard: "That card can not be used for this booking.",
     holdGone: "The hold on the card has ended, so there is nothing to take. Charge the saved card or send a pay link.",
+    noVisit: "This was cancelled, so there is nothing to pay for. Your money is on its way back.",
+    feeGone: "The shop let this fee go. Your money is on its way back.",
     undone: "That was just taken while you were paying. Your money is on its way back."
   };
 
@@ -131,6 +133,7 @@
 
   /* Statuses after which nothing is waited for any more. */
   const OVER = ["done", "picked_up", "no_show", "cancelled"];
+  const CALLED_OFF = ["cancelled", "no_show"];
 
   /* Money given back after a visit or an order is over is not owed again (goodwill_cents). A fee neither, whenever it
      is let go. What is given back before that counts as not paid. */
@@ -452,6 +455,13 @@
     }
   }
 
+  /* Money that came in for something that was called off in the meantime. */
+  function notWanted(payment, row) {
+    if (payment.kind === "tip" && row.status === "cancelled") return { undo: "refund", message: SAY.noVisit };
+    if (isFee(payment) && payment.waived) return { undo: "refund", message: SAY.feeGone };
+    return null;
+  }
+
   /* The first time a payment is good. Runs the paid hooks in this transaction,
      so the money and the booking are written together or not at all. */
   async function becomeGood(ctx, tx, payment, state, info, out) {
@@ -479,7 +489,7 @@
     out.changed = true;
     out.good = true;
     let undo = null;
-    if (subject && row) undo = await runHooks(ctx, tx, "paid", subject.name, [updated, row, info.plan || null]);
+    if (subject && row) undo = notWanted(updated, row) || (await runHooks(ctx, tx, "paid", subject.name, [updated, row, info.plan || null]));
     if (undo) return planUndo(ctx, tx, updated, undo, out);
     await afterGood(ctx, tx, updated, info);
     return tx.get("payments", updated.id);
@@ -498,10 +508,11 @@
     if (payment.kind === "balance" && payment.booking_id) await tx.update("bookings", payment.booking_id, { balance_at: null });
     await outdateLinks(ctx, tx, payment);
     if (!ownMessage) await receipt(ctx, tx, payment, payment.captured_cents, payment.kind);
-    if (isLink(payment) && !isFee(payment) && payment.kind !== "tip") await noteOverpaid(ctx, tx, payment);
+    // A link can be paid by two people at once, and a charge we had given up on can turn out to have worked.
+    if ((isLink(payment) || payment.off_session) && !isFee(payment) && payment.kind !== "tip") await noteOverpaid(ctx, tx, payment);
   }
 
-  /* The customer paid a link in the same minute the shop took the money another way. A person decides what goes back. */
+  /* The money came in twice: a link paid in the same minute the shop took the money another way, for one. A person decides what goes back. */
   async function noteOverpaid(ctx, tx, payment) {
     const row = await readSubject(tx, payment);
     if (!row || payment.purchase_id) return;
@@ -690,6 +701,9 @@
     out.changed = true;
     out.captured = true;
     await outdateLinks(ctx, tx, updated);
+    // Taken for a visit that was cancelled while the bank was slow to answer. The fee, if there is one, is charged on its own.
+    const row = mark && mark.what === "capture" ? await readSubject(tx, updated) : null;
+    if (row && CALLED_OFF.includes(row.status)) return planUndo(ctx, tx, updated, { message: SAY.noVisit }, out);
     await receipt(ctx, tx, updated, state.capturedCents, mark && mark.what === "capture_fee" ? mark.kind : "hold");
     return updated;
   }
@@ -835,8 +849,10 @@
     return rows.reduce((sum, row) => sum + row.amount_cents, 0);
   }
 
-  /* What may go back without a person asking for exactly that. */
+  /* What may go back without a person asking for exactly that. Nothing of a payment the customer disputed: the
+     bank may give them that money, and then they would have it twice. */
   async function freeToRefund(tx, payment) {
+    if (payment.disputed) return 0;
     return Math.max(0, leftOf(payment) - (await givenByHand(tx, payment)));
   }
 
@@ -920,7 +936,9 @@
       const updated = await tx.update("refunds", refund.id, { status: "failed", refund_ref: ref || null }, { status: "pending", refund_ref: null });
       if (!updated) return tx.get("refunds", refund.id);
       await takeOff(tx, payment, refund);
-      await tellShop(ctx, tx, "refund_failed", payment, refund.id, refund.amount_cents);
+      // Never "give it back another way" while the bank may do the same.
+      const isDisputed = (await tx.get("payments", payment.id)).disputed;
+      await tellShop(ctx, tx, isDisputed ? "refund_disputed" : "refund_failed", payment, refund.id, refund.amount_cents);
       return updated;
     });
     await settle(ctx, payment.id).catch((err) => log(ctx, "undoRefund", err));
@@ -940,6 +958,7 @@
       await lockMoney(tx, seen);
       const payment = await tx.get("payments", paymentId);
       if (payment.status !== "succeeded" || payment.mode === "setup") Ops.stop("not_allowed", "Only a payment that went through can be refunded.");
+      if (payment.disputed) Ops.stop("not_allowed", "The customer asked their bank to take this payment back. The bank decides, so a refund here could pay it twice.");
       const stillOwed = options ? options.stillOwed : undefined;
       const free = typeof stillOwed === "boolean" ? null : await freeToRefund(tx, payment);
       if (free === 0 && leftOf(payment) > 0) Ops.stop("not_allowed", "The bank sent this refund back. The shop gives the money back another way.");
@@ -977,7 +996,8 @@
     if (payment.status === "authorized") {
       state = await moveHold(ctx, payment, mark);
       if (!state) return { payment, state: { status: "processing" }, message: SAY.checking };
-      await applyState(ctx, payment.id, state, {});
+      const out = await applyState(ctx, payment.id, state, {});
+      for (const id of out.refunds) await sendRefund(ctx, id);
       if (state.status === "authorized") await dropMark(ctx, payment);
     }
     const now = await ctx.store.get("payments", paymentId);
@@ -1311,6 +1331,8 @@
     if (!row) return null;
     // Still on the page: the page says it, and offers the payment step instead.
     if (row.status === "pending") return null;
+    // It was for a visit or an order that is off. A fee is still owed.
+    if (!isFee(payment) && CALLED_OFF.includes(row.status)) return null;
     const data = { cents: payment.amount_cents, reason: payment.failure_code };
     const automatic = payment.kind === "hold" ? "hold_failed" : isAutoBalance(ctx, payment, row) ? "balance_failed" : null;
     if (automatic) {
@@ -1586,7 +1608,10 @@
       else if (outcome.releaseHold !== false) await tx.update("payments", hold.id, { failure_code: "release" });
       fromHold -= cents;
     }
-    await planMoneyBack(ctx, tx, payments, outcome.refundCents || 0, reason);
+    // A tip of its own goes back with a cancelled visit and stays otherwise, so its money and the visit's are never mixed.
+    const tips = Math.min(outcome.refundTipCents || 0, outcome.refundCents || 0);
+    await planMoneyBack(ctx, tx, payments.filter((row) => row.kind === "tip"), tips, reason);
+    await planMoneyBack(ctx, tx, payments.filter((row) => row.kind !== "tip"), (outcome.refundCents || 0) - tips, reason);
     if (outcome.returnCredit || outcome.returnGiftCents > 0) await planValueBack(ctx, tx, booking, payments, outcome, reason);
     // What the hold could not cover is owed too. Below 50 cents a card can not be charged, so that is let go.
     const owed = (outcome.chargeCents || 0) + Math.max(0, fromHold);
@@ -1600,6 +1625,12 @@
     const byHand = paid.filter((row) => !GATEWAY_MODES.includes(row.mode)).sort(newest);
     let left = cents;
     for (const row of atGateway.concat(byHand)) {
+      if (row.disputed && left > 0) {
+        const theirs = Math.min(left, leftOf(row));
+        await tellShop(ctx, tx, "refund_disputed", row, row.id, theirs);
+        left -= theirs;
+        continue;
+      }
       const part = Math.min(left, await freeToRefund(tx, row));
       if (part <= 0) continue;
       await planRefund(ctx, tx, row, part, reason);
@@ -1677,11 +1708,12 @@
       if (payment.status === "processing") Ops.stop("conflict", "This fee is being charged right now. Look again in a minute.");
       if (payment.booking_id) await tx.update("bookings", payment.booking_id, { fee_done: true });
       await tx.update("payments", payment.id, { waived: true });
-      const links = await tx.find("payments", { booking_id: payment.booking_id, kind: payment.kind, status: "open" });
+      // One that the bank is still thinking about can not be closed. When it goes through, it goes back (notWanted).
+      const links = await tx.find("payments", { booking_id: payment.booking_id, kind: payment.kind, status: LIVE_NOW });
       const left = payment.status === "succeeded" ? await freeToRefund(tx, payment) : 0;
       const planned = left > 0 ? await planRefund(ctx, tx, await tx.get("payments", payment.id), left, "fee_waived") : null;
       for (const row of links) await tx.update("payments", row.id, { waived: true });
-      return { refundId: planned && planned.id, links };
+      return { refundId: planned && planned.id, links: links.filter((row) => row.status === "open") };
     });
     const refunded = plan.refundId ? await sendRefund(ctx, plan.refundId) : null;
     for (const row of plan.links) await closePayment(ctx, row, { quiet: true });

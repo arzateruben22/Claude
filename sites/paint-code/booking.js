@@ -30,7 +30,7 @@
   };
   const DEMO_WORDS = {
     preview_title: "Your card",
-    preview_note: "This demo saves no card and holds nothing. On the live site, Stripe's own card form appears here."
+    preview_note: "This demo saves no card and holds nothing. On the live site, Stripe’s own card form appears here."
   };
 
   root.BookingAttempt = function (core) {

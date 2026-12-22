@@ -14,7 +14,6 @@ window.Ticket = function (core, place, given) {
   const speak = P.speaker(core, given.lang);
   const say = speak.say;
   const STEPS = ["received", "making", "ready"];
-  const MINUTES = 15;                  // how long the time in the calendar is
 
   let order = given.order || null;
   let ahead = 0;
@@ -169,11 +168,8 @@ window.Ticket = function (core, place, given) {
     if (given.onChange) given.onChange(order);
   }
 
-  /* The core writes calendar files for bookings. An order is a short one, and is called an order. */
+  /* The food is named the way this page names it. */
   function calendar() {
-    const at = order.readyAt || order.pickupAt;
-    const file = core.ics({ ref: order.number + " " + speak.dayOf(at), start: at, end: at + MINUTES * 60000, status: order.status,
-      lines: order.lines.map(function (line) { return { qty: line.qty, name: speak.nameOf(line.id, null, line.name) }; }) });
-    return file.replace("Booking%20" + order.number, encodeURIComponent(say().orderNumber(order.number)));
+    return core.ics(Object.assign({}, order, { lines: order.lines.map(function (line) { return { qty: line.qty, name: speak.nameOf(line.id, null, line.name) }; }) }));
   }
 };

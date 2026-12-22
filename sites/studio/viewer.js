@@ -22,6 +22,9 @@
   const isInside = (() => { try { return window.top !== window; } catch (err) { return true; } })();
   const isHere = location.protocol === "file:" || /^(localhost|127\.|\[::1\])/.test(location.hostname);
 
+  /* The two sides meet in this browser's storage. Without it nothing can arrive, and nothing is promised. */
+  const isShared = (() => { try { const k = "studio-asks"; localStorage.setItem(k, "1"); localStorage.removeItem(k); return true; } catch (err) { return false; } })();
+
   let cur = null;                 // { style, kind, screen }: the page in view
   let way = "phone";              // how a computer shows it. A phone always fills its screen
   let customer = "site";          // the page to come back to from the shop's side
@@ -31,6 +34,8 @@
   const shells = {};              // customer and owner: at most two live pages
   const touchedOnce = new Set();  // the line to try goes at the first touch and stays away
   let toldSignedIn = false;
+  let isTrying = false;           // the card step asks what the bank should say
+  const TRY_CARD = "At payment, pick a declined card";
 
   const has = (style, kind) => !!links.pageOf(style, kind);
   const isPaired = () => wide.matches && roomy.matches && way === "both" && !!cur && has(cur.style, "owner");
@@ -92,7 +97,7 @@
   // ---------------------------------------------------------------- the frames
 
   const sideOf = (kind) => (kind === "owner" ? "owner" : "customer");
-  const lineFor = (style, kind) => (links.pageOf(style, kind) || [])[2] || style.try;
+  const lineFor = (style, kind) => (isTrying && kind !== "owner" ? TRY_CARD : (links.pageOf(style, kind) || [])[2] || style.try);
 
   function drop(side) {
     const shell = shells[side];
@@ -120,7 +125,7 @@
     } else box.append(make("p", "wait", kind === "owner" ? "Opening the shop’s side" : "Opening the client’s page"));
     frame.title = style.client + ", " + (kind === "owner" ? "the shop’s side" : STUDIO.pageWords[kind].toLowerCase());
     frame.addEventListener("load", () => loaded(shell));
-    frame.src = links.open(style, kind, screen);        // set before it is in the page, so it adds no step to Back
+    frame.src = links.open(style, kind, screen, isTrying);        // set before it is in the page, so it adds no step to Back
     box.append(frame);
     row.append(box);
     shell.slow = setTimeout(() => {
@@ -168,12 +173,22 @@
     shell.pin = setTimeout(() => {
       if (shells.owner !== shell) return;
       const place = $("#console", doc), isOpen = place && place.getAttribute("data-stage") === "open", asks = $("#k-pin", doc);
+      if (isOpen && links.isAbout(shell.screen) && !shell.isAt) jump(shell);
       if (cur.kind === "owner" && isOpen && !toldSignedIn) {
         toldSignedIn = true;
         say("This is a demo, so you are already signed in. A real shop signs in with a code by email.", true);
       } else if (cur.kind === "owner" && asks && tries > 8) say("The PIN is on the page", true);
       else if (tries < 40 && !(isOpen && toldSignedIn)) signIn(shell, doc, tries + 1);
     }, 350);
+  }
+
+  /* A screen about one visit, client or payment opens on one that fits. */
+  function jump(shell) {
+    shell.isAt = true;
+    const inside = shell.frame.contentWindow, tables = tablesOf(inside);
+    let id = null;
+    try { id = links.about(shell.screen, tables, inside.Core.init(inside.SHOP).time.now()); } catch (err) { /* the list it began on is fine too */ }
+    if (id) inside.location.hash = "#/" + shell.screen + "/" + id;
   }
 
   /* A site 390 wide on a computer looks like it does in the hand: without a scroll bar taking 15 of them. */
@@ -208,17 +223,21 @@
 
   // ---------------------------------------------------------------- what is booked arrives on the other side
 
-  /* The visits, orders and sales of a demo that really went through, from the storage both pages share. */
-  function been(inside) {
-    const found = new Map();
+  function tablesOf(inside) {
     try {
       const store = inside.localStorage, key = Object.keys(store).find((k) => k.startsWith("core:" + inside.SHOP.id + ":v"));
-      const tables = JSON.parse(store.getItem(key)).tables;
-      const add = (rows, kind, ready) => (rows || []).forEach((r) => { if (ready.includes(r.status) && !r.sample) found.set(r.id, { kind: kind, name: (r.contact && r.contact.name) || "" }); });
-      add(tables.bookings, "booking", ["confirmed"]);
-      add(tables.orders, "order", ["received", "making"]);
-      add(tables.purchases, "sale", ["paid"]);
+      return JSON.parse(store.getItem(key)).tables;
     } catch (err) { return null; }                      // no storage here: each side keeps to itself
+  }
+
+  /* The visits, orders and sales of a demo that really went through, from the storage both pages share. */
+  function been(inside) {
+    const found = new Map(), tables = tablesOf(inside);
+    if (!tables) return null;
+    const add = (rows, kind, ready) => (rows || []).forEach((r) => { if (ready.includes(r.status) && !r.sample) found.set(r.id, { kind: kind, id: r.id, name: (r.contact && r.contact.name) || "" }); });
+    add(tables.bookings, "booking", ["confirmed"]);
+    add(tables.orders, "order", ["received", "making"]);
+    add(tables.purchases, "sale", ["paid"]);
     return found;
   }
 
@@ -246,9 +265,12 @@
     if (!isPaired()) { offer(); return; }
     let tries = 0;
     const seek = () => {
-      const at = shells.owner && !shells.owner.isForeign && news.name ? find(shells.owner, news.name) : null;
+      const owner = shells.owner, at = owner && !owner.isForeign && news.name ? find(owner, news.name) : null;
       if (at) { draw(shell, at); tell(did + ". It is on the right"); return; }
-      if ((tries += 1) < 12) setTimeout(seek, 250); else tell(did + ". It is on the shop’s side");
+      tries += 1;
+      // A visit on another day is not in today's list, and a sale is on no first screen: open it.
+      if (tries === 6 && owner && !owner.isForeign) try { owner.frame.contentWindow.location.hash = "#/" + { booking: "visit/" + news.id, order: "order/" + news.id, sale: "payments" }[news.kind]; } catch (err) { /* then it is found by hand */ }
+      if (tries < 24) setTimeout(seek, 250); else tell(did + ". It is on the shop’s side");
     };
     seek();
   }
@@ -257,8 +279,11 @@
     const doc = shell.frame.contentDocument, walk = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
     while (walk.nextNode()) {
       if (!walk.currentNode.data.includes(name)) continue;
-      const at = walk.currentNode.parentElement.getBoundingClientRect();
-      if (at.height && at.top > 0 && at.bottom < shell.frame.clientHeight) return at.top + at.height / 2;
+      const e = walk.currentNode.parentElement, height = shell.frame.clientHeight;
+      let at = e.getBoundingClientRect();
+      if (!at.height) continue;
+      if (at.top < 0 || at.bottom > height * 0.75) { doc.scrollingElement.scrollTop += at.top - height / 3; at = e.getBoundingClientRect(); }
+      if (at.top > 0 && at.bottom < height) return at.top + at.height / 2;
     }
     return null;
   }
@@ -307,7 +332,7 @@
 
   function show(to) {
     const kind = has(to.style, to.kind) ? to.kind : "site", isOther = !cur || cur.style !== to.style;
-    if (isOther) { drop("customer"); drop("owner"); customer = "site"; }
+    if (isOther) { drop("customer"); drop("owner"); customer = "site"; isTrying = false; }
     if (kind !== "owner") customer = kind;
     cur = { style: to.style, kind: kind, screen: (kind === "owner" && to.screen) || null };
     picked = to.style;
@@ -352,7 +377,7 @@
     const style = cur.style, five = links.of(style.trade).filter((s) => s.pages.length), paired = isPaired();
     document.title = style.style + ", " + STUDIO.pageWords[paired ? "site" : cur.kind].toLowerCase();
     $("b", nameButton).textContent = style.style;
-    line.textContent = !wide.matches ? "Send or switch" : paired ? style.both || "Take a time on the left. It lands on the right" : lineFor(style, cur.kind);
+    line.textContent = !wide.matches ? "Send or switch" : isTrying && paired ? TRY_CARD : paired && isShared ? style.both || "Take a time on the left. It lands on the right" : lineFor(style, cur.kind);
     $(".x", bar).href = "index.html#" + style.id;
     bar.style.setProperty("--at", five.indexOf(style));
     bar.style.setProperty("--n", five.length);
@@ -396,6 +421,17 @@
     place();
     void stage.offsetHeight;
     show({ style: cur.style, kind: "owner" });
+    write(false);
+  }
+
+  /* The website again, from its first screen, with a card step where the bank's answer is picked by hand. */
+  function tryCard() {
+    if (open_) { closeAnd(tryCard); return; }
+    if (cur.kind === "owner" && layers[layers.length - 1] === "turn") { customer = "site"; closeAnd(tryCard, "turn"); return; }
+    isTrying = true;
+    drop("customer");
+    touchedOnce.delete(spoil(cur.style, "site"));
+    show({ style: cur.style, kind: "site" });
     write(false);
   }
 
@@ -451,8 +487,8 @@
   }
   const close = () => leave("sheet", () => { closeSheet(); write(false); });
   /* Closing goes through the history, which answers a moment later. */
-  function closeAnd(fn) {
-    if (layers[layers.length - 1] !== "sheet") { closeSheet(); fn(); return; }
+  function closeAnd(fn, layer) {
+    if (layers[layers.length - 1] !== (layer || "sheet")) { closeSheet(); fn(); return; }
     addEventListener("popstate", () => setTimeout(fn, 0), { once: true });
     history.back();
   }
@@ -480,7 +516,7 @@
     const start = make("a", "go is-second", "Start with it"), own = make("a", "word", "Open it on its own");
     start.href = "index.html#start-" + style.id;
     own.href = links.open(style, cur.kind, cur.screen);
-    put(sheet, built, put(make("div", "acts"), press("go", "Send this one", () => openSheet("send", false)), start), put(make("p", "own"), own),
+    put(sheet, built, put(make("div", "acts"), press("go", "Send this one", () => openSheet("send", false)), start), put(make("p", "own"), own), put(make("p", "own"), press("word", "Try it with a declined card", tryCard)),
       has(style, "owner") ? make("p", "who-for", "The shop’s side opens signed in, because this is a demo. A real shop signs in with a code by email.") : null);
     if (wide.matches) {
       const keys = make("dl", "keys");

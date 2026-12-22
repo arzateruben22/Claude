@@ -147,9 +147,9 @@
   const TEXT = {
     account: {
       title: "Your visits", title_named: "{name}\u2019s visits", signin: "Type the email you booked with. We send a link that opens your page. There is no password.",
-      again: "Same again", past: "Before", details: "You", news: "Email me when it is about time for the next cut"
+      change: "Move or cancel", again: "Same again", past: "Before", details: "You", news: "Email me when it is about time for the next cut"
     },
-    manage: { title: "Your visit", title_past: "You were here", move: "Move it", cancel: "Cancel it", cancel_title: "Cancel this visit?", cancel_yes: "Yes, cancel it", cancel_no: "Keep it", title_cancelled: "Cancelled", title_expired: "Not finished", moved: "Moved to {when}.", cancelled: "Your visit is cancelled." },
+    manage: { title: "Your visit", title_past: "You were here", move: "Move it", cancel: "Cancel it", cancel_title: "Cancel this visit?", cancel_yes: "Yes, cancel it", cancel_no: "Keep it", title_cancelled: "Cancelled", title_expired: "Not finished", card_title: "Use a different card", moved: "Moved to {when}.", cancelled: "Your visit is cancelled." },
     gift: { worth: "{amount} to spend at Low Guard" },
     purchase: { worth: "{amount} to spend at Low Guard" },
     wait: { title: "The waiting list" }
@@ -161,7 +161,7 @@
     own.account.onAgain = function (answer) { if (answer.lines.length) book({ service: answer.lines[0].id, who: answer.resourceId }); };
     own.wait.onPick = function (slot, wait) { book({ service: wait.lines[0].id, slot: { start: slot.start, resourceId: slot.resourceId } }); };
     return core.parts.fromLink(place, Object.assign({
-      level: 1, on: happened, inner: { times: { short: true }, manage: { text: TEXT.manage }, pay: { text: { title_setup: "Another card" } } }
+      level: 1, on: happened, inner: { times: { short: true }, manage: { text: TEXT.manage }, pay: { text: { title_setup: "Nothing is charged now. The new card is kept for this visit." } } }
     }, own));
   }
 
@@ -172,6 +172,7 @@
   // The browser takes a link to the page one is on for a reload, and would open the same visit again.
   document.querySelector(".bar [aria-current]").addEventListener("click", function () { history.replaceState(null, ""); });
 
+  window.Guard.times(main);
   paintOpen();
   window.setInterval(paintOpen, 30000);
   core.pay.resume().then(function (back) {

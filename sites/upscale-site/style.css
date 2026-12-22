@@ -148,7 +148,7 @@ h3 { font: 800 min(2rem, 12vw)/.95 var(--display); text-transform: uppercase; }
 
 .block { padding: 1rem var(--edge) 1.4rem 0; }
 .block-head { display: grid; grid-template-columns: 1fr auto; gap: .2rem 1rem; align-items: start; }
-.block-name { font-size: min(2.75rem, 13vw); line-height: .88; }
+.block-name { font-size: min(2.75rem, 10vw); line-height: .88; }
 .block-name.is-long { font-size: min(2.125rem, 11vw); line-height: .92; }
 .block-close { margin-top: -.35rem; }
 .block-what { grid-column: 1 / -1; color: var(--quiet); }
@@ -217,7 +217,7 @@ h3 { font: 800 min(2rem, 12vw)/.95 var(--display); text-transform: uppercase; }
 .when { position: relative; display: table; margin: 1.6rem 0 1.9rem 1.25rem; padding: 0 .1em; font: 800 min(88px, 24vw)/.86 var(--display); text-transform: uppercase; }
 .when span { display: block; }
 .when span + span { font-size: .864em; white-space: nowrap; }
-.when--long, .booked .when { font-size: min(76px, 19.5vw); }
+.when--long, .booked .when { font-size: min(76px, 18.4vw); }
 .when--long span + span, .booked .when span + span { font-size: 1em; }
 .coming-title { font: 400 1.0625rem/1.4 var(--read); text-transform: none; }
 .coming-what { font-size: 1.0625rem; text-wrap: pretty; }

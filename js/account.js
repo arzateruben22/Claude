@@ -387,6 +387,7 @@
   async function begin() {
     if (!core.shop.preview) document.querySelectorAll(".preview").forEach(function (node) { node.remove(); });
     $("owner").hidden = !core.shop.preview;
+    P.shopLinks(core.shop);
     document.querySelectorAll("#to-menu, .top h1 a").forEach(function (link) { link.href = "index.html" + (shown.query || ""); });
     paintWords();
     window.Turn.button($("lang"), {

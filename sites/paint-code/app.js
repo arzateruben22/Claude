@@ -23,7 +23,7 @@
   /* What each half of the panel shows: marks, haze, gloss, and the kind of problem (0 swirls, 1 spots, 2 dull, 3 scratch). */
   const BEFORE = { swirls: [1, 0.25, 0.7, 0], spots: [1, 0.15, 0.75, 1], dull: [0.4, 0.9, 0.3, 2], scratch: [1, 0.1, 0.8, 3], new: [0.3, 0.05, 0.85, 0] };
   const AFTER = { "one-step": [0.35, 0.05, 0.9, 0], spots: [0.1, 0.05, 0.9, 1], "two-step": [0.05, 0, 1, 0], coated: [0.05, 0, 1.15, 0], scratch: [0.6, 0, 1, 3] };
-  const LEFT_WORDS = { swirls: "with swirl marks", spots: "with water spots", dull: "dull, with no clear reflection", scratch: "with one deep scratch", new: "new, with light marks from the dealer's wash" };
+  const LEFT_WORDS = { swirls: "with swirl marks", spots: "with water spots", dull: "dull, with no clear reflection", scratch: "with one deep scratch", new: "new, with light marks from the dealer’s wash" };
 
   /* The first sentence of a plan, where the color of the car changes the answer. */
   const COLOR_WORDS = {
@@ -40,9 +40,9 @@
     "two-step": "Two passes: a compound takes out the marks, a polish clears the haze the compound leaves.",
     "one-step": "One pass with a finishing polish clears the light marks. Deeper ones soften.",
     spots: "If the spots have etched into the clear coat, it may need a second pass. The test spot tells us.",
-    dull: "Dull paint needs both passes. If the clear coat is peeling or turning white, polishing can't save that panel, and we'll say so before we start.",
-    scratch: "If your fingernail catches, the scratch is through the clear coat. Polish won't remove it. It rounds the edges so it catches less light. Bring it in and we'll look.",
-    new: "New paint usually arrives with light marks from the dealer's wash. A light polish clears them before the coating locks the finish in."
+    dull: "Dull paint needs both passes. If the clear coat is peeling or turning white, polishing can’t save that panel, and we’ll say so before we start.",
+    scratch: "If your fingernail catches, the scratch is through the clear coat. Polish won’t remove it. It rounds the edges so it catches less light. Bring it in and we’ll look.",
+    new: "New paint usually arrives with light marks from the dealer’s wash. A light polish clears them before the coating locks the finish in."
   };
   const EXTRA_WORDS = { wheels: "Wheel faces", glass: "All glass", trim: "Outside plastic trim", inside: "Leather and fabric" };
 
@@ -53,7 +53,7 @@
     const node = document.createElement(tag);
     if (name) node.className = name;
     if (Array.isArray(inside)) node.append.apply(node, inside.filter(Boolean));
-    else if (inside !== undefined && inside !== null) node.textContent = inside;
+    else if (inside !== undefined && inside !== null) node.textContent = String(inside).replace(/(\w)'(\w)/g, "$1\u2019$2");     // the core's sentences carry the straight mark
     return node;
   }
 
@@ -255,7 +255,7 @@
     look.type = "button";
     look.addEventListener("click", function () { sheet.open("inspect", look); });
     const sum = make("div", "plan-sum", [total,
-      make("p", "estimate", "This is an estimate. The firm price comes after we measure your paint at drop-off. If you'd rather not go ahead, we release the hold and you take the car home."),
+      make("p", "estimate", "This is an estimate. The firm price comes after we measure your paint at drop-off. If you’d rather not go ahead, we release the hold and you take the car home."),
       hold, look]);
     node.append(what, groups, also, sum);
     also.classList.add("plan-also");
@@ -381,7 +381,7 @@
 
   function paintOffline() {
     const off = navigator.onLine === false || sheet.preview === "offline";
-    $("offline").textContent = off ? "You're offline. The prices and stages still work. Holding days needs a connection." : "";
+    $("offline").textContent = off ? "You’re offline. The prices and stages still work. Holding days needs a connection." : "";
     $("offline").hidden = !off;
   }
 

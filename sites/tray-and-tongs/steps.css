@@ -4,7 +4,7 @@
 
 .step-place { outline: none; }
 #tray-step { padding-bottom: 28px; }
-.step-lead { font-size: 1.0625rem; line-height: 1.5rem; font-weight: 600; padding: 6px 0 14px; }
+.step-lead { font-size: 1.0625rem; line-height: 1.5rem; font-weight: 600; padding: 6px 0 14px; text-wrap: pretty; }
 .problem .link { display: block; }
 .letter { margin-top: 22px; padding: 12px 14px; background: var(--choc); color: var(--white); line-height: 1.5rem; }
 .letter .link { display: inline-flex; align-items: center; color: inherit; }
@@ -56,8 +56,8 @@
 
 /* ---------- picking another time ---------- */
 
-.c-times__days { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 0; list-style: none; }
-.c-times__days li { flex: 1 0 4.4rem; max-width: 6.5rem; }
+.c-times__days { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.4rem, 1fr)); gap: 4px; padding: 8px 0; list-style: none; }
+.c-times__days li { display: flex; }
 .c-times__day { width: 100%; min-height: 64px; padding: 6px 4px; background: var(--pink); display: flex; flex-direction: column; justify-content: center; text-align: center; line-height: 1.25rem; font-size: .9375rem; }
 .c-times__day-date { font: 800 1.125rem/1.375rem var(--big); }
 .c-times__day.is-off { background: none; color: #7A635A; }
@@ -115,6 +115,7 @@
 
 .c-purchase__code, .c-gift__code { font: 800 1.5rem/2rem var(--big); padding: 10px 0; overflow-wrap: anywhere; }
 .c-purchase__group, .c-gift__group { display: inline-block; }
+[class$="__outcome-box"]:empty { display: none; }
 .c-purchase p, .c-gift p { padding-top: 5px; }
 .c-purchase .c-purchase__worth, .c-gift .c-gift__worth { font: 700 1.25rem/1.625rem var(--big); }
 #tray-code-note { scroll-margin-bottom: 60px; }

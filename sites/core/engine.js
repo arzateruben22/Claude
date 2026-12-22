@@ -3430,6 +3430,11 @@
     return Boolean(booking.quote && booking.quote.creditUsed);
   }
 
+  /* What is left of tips that were paid on their own. */
+  function ownTips(payments) {
+    return sum((payments || []).filter((row) => row.kind === "tip" && isTaken(row)), (row) => Math.max(0, (row.captured_cents || 0) - (row.refunded_cents || 0)));
+  }
+
   /* What happens if this booking is cancelled at nowMs. by "shop": everything goes back, no fee, whenever it is. */
   function cancelOutcome(booking, payments, nowMs, config, by) {
     needNow(nowMs, "cancelOutcome");
@@ -3437,6 +3442,9 @@
     // The moment agreed when booking. Read as it is: nothing here ever moves it later.
     const isFree = by === "shop" || !given(terms.cancelBy) || nowMs <= terms.cancelBy;
     const result = outcomeOf(booking, payments, terms.lateFeeCents || 0, isFree);
+    // A tip is a thank you for a visit. When there is none it goes back, whatever the fee is, and never pays for the fee.
+    const tips = ownTips(payments);
+    result.refund += tips;
     const credit = usedCredit(booking);
     const back = returnWords(result, credit ? isFree : null, config);
     let sentence;
@@ -3445,7 +3453,7 @@
     else sentence = feeSentence("late fee", result, credit ? false : null, config);
     return {
       free: isFree, feeCents: result.taken.fee, fromDepositCents: result.taken.fromDeposit, fromGiftCents: result.taken.fromGift,
-      fromHoldCents: result.taken.fromHold, chargeCents: result.taken.charge, refundCents: result.refund, releaseHold: result.release,
+      fromHoldCents: result.taken.fromHold, chargeCents: result.taken.charge, refundCents: result.refund, refundTipCents: tips, releaseHold: result.release,
       returnCredit: credit && isFree, returnGiftCents: result.returnGift, sentence: sentence
     };
   }
@@ -3968,10 +3976,10 @@
     plan_failed: trouble("A plan payment failed", "The plan could not be charged to the customer's card. They were asked to change the card."),
     charge_failed: trouble("A charge failed", "The customer's saved card could not be charged."),
     dispute: trouble("A customer disputed a payment", "They asked their bank to take it back. Open it in Stripe to see what to send, and by when."),
-    overpaid: trouble("A customer paid twice", "They paid with a link after it was already paid. Please check it and give back what is too much."),
+    overpaid: trouble("A customer paid twice", "A payment came in after it was already paid. Please check it and give back what is too much."),
     refund_failed: trouble("A refund did not go through", "The money did not reach the customer. Please try the refund again, or give it back another way."),
     refund_returned: trouble("A refund did not arrive", "The customer's bank sent it back, so the money is with you again and the customer does not have it. It is not sent again by itself. Please give the amount below back another way, in cash or by hand."),
-    refund_disputed: trouble("A refund was stopped by a dispute", "The customer also asked their bank for this money, so the refund did not arrive. Do not give it back another way: the bank decides now. Open the dispute in Stripe."),
+    refund_disputed: trouble("A refund was stopped by a dispute", "The customer also asked their bank for this money, so the refund below did not go through. Do not give it back another way: the bank decides now. Open the dispute in Stripe."),
     link_stopped: trouble("A pay link was closed after too many declined cards", "Send a new one if they still want to pay."),
     hold_lapsed: trouble("A card hold ran out", "The amount below is not held on the customer's card any more."),
     hold_stuck: trouble("A card hold could not be charged or let go", "Please look at it in Stripe. The amount may still be held on the customer's card."),

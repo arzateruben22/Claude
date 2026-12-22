@@ -10,10 +10,12 @@
     const site = window.SHOP.site;
 
     /* make("p.note", "words", { onclick }, child, child). Words only ever go on the page as text. */
+    /* The words stand in the files, and come from the core, with the typewriter's apostrophe. People read the curved one. */
+    function typeset(text) { return typeof text === "string" ? text.replace(/([A-Za-z0-9])'(?=[A-Za-z\s]|$)/g, "$1\u2019") : text; }
     function make(what, text, props) {
       const bits = what.split("."), node = document.createElement(bits[0]);
       if (bits.length > 1) node.className = bits.slice(1).join(" ");
-      if (text !== null && text !== undefined && text !== "") node.textContent = text;
+      if (text !== null && text !== undefined && text !== "") node.textContent = typeset(text);
       Object.keys(props || {}).forEach(function (key) {
         const value = props[key];
         if (value === null || value === undefined) return;
@@ -21,7 +23,7 @@
         else if (key in node && typeof value !== "string") node[key] = value;
         else node.setAttribute(key, value);
       });
-      for (let i = 3; i < arguments.length; i += 1) if (arguments[i]) node.append(arguments[i]);
+      for (let i = 3; i < arguments.length; i += 1) if (arguments[i]) node.append(typeset(arguments[i]));
       return node;
     }
     function button(look, text, key, act, props) {
@@ -134,7 +136,7 @@
       let answer;
       try { answer = await task(); } catch (error) { answer = { ok: false, error: { code: "server", message: "That didn't get through. Try again, or text us." } }; }
       node.removeAttribute("aria-disabled");
-      node.textContent = words;
+      node.textContent = typeset(words);
       return answer;
     }
 
@@ -156,7 +158,7 @@
     }
     /* A refusal of the payment step in this shop's words. */
     function payWords(error) {
-      if (error.code === "payment_failed") return "That card didn't work, and no money moved. Try it again or use another.";
+      if (error.code === "payment_failed" && !error.final) return "That card didn't work, and no money moved. Try it again or use another.";
       if (error.code === "server" && navigator.onLine === false) return "You're offline, so nothing was sent. Try again when you're back.";
       return error.message;
     }
@@ -174,7 +176,7 @@
 
     return {
       DAYS: DAYS, make: make, button: button, digits: digits, isEmail: isEmail, group: group, dow: dow, short: short, long: long, dateOf: dateOf, clock: clock,
-      minutesOf: minutesOf, span: span, arrival: arrival, doneBy: doneBy, list: list, lineName: lineName, carWords: carWords, addressWords: addressWords, phoneWords: phoneWords,
+      typeset: typeset, minutesOf: minutesOf, span: span, arrival: arrival, doneBy: doneBy, list: list, lineName: lineName, carWords: carWords, addressWords: addressWords, phoneWords: phoneWords,
       bill: bill, stop: stop, input: input, tick: tick, working: working, mount: mount, payWords: payWords, mailed: mailed, preview: preview
     };
   };

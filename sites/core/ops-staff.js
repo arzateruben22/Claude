@@ -426,32 +426,20 @@
   /* expected: what the day's visits and orders come to. taken: money that came in that day, tips and
      refunds shown on their own, whatever visit it was for. A gift card used is not money coming in. */
   async function totalsFor(ctx, range, rows, orders) {
-    const settled = await ctx.store.find("payments", { status: "succeeded", mode: { in: MONEY_MODES }, settled_at: { gte: range.from, lt: range.to } });
-    // The time of a hold is when it was placed, which can be days before it is taken.
-    const holds = await ctx.store.find("payments", { status: "succeeded", mode: "hold", updated_at: { gte: range.from } });
-    const refunds = await ctx.store.find("refunds", { created_at: { gte: range.from }, status: { ne: "failed" } });
-    const refundsOf = groupBy(refunds, "payment_id");
-    const taken = settled.filter((row) => row.mode !== "hold").concat(holds.filter((row) => {
-      const at = takenAt(row, refundsOf.get(row.id) || []);
-      return at >= range.from && at < range.to;
-    }));
+    // A hold settles when it is taken, which can be days after it was placed.
+    const taken = await ctx.store.find("payments", { status: "succeeded", mode: { in: MONEY_MODES }, settled_at: { gte: range.from, lt: range.to } });
+    const refunds = await ctx.store.find("refunds", { created_at: { gte: range.from, lt: range.to }, status: { ne: "failed" } });
     return {
       expectedCents: sum(rows.filter((row) => PAYABLE.includes(row.status)), (row) => row.totalCents) + sum(orders, (order) => order.totalCents),
       takenCents: sum(taken, (row) => row.captured_cents - row.tip_cents),
       tipsCents: sum(taken, (row) => row.tip_cents),
-      refundedCents: sum(refunds.filter((row) => row.created_at < range.to), (row) => row.amount_cents)
+      refundedCents: sum(refunds, (row) => row.amount_cents)
     };
-  }
-
-  /* When the money of a payment came in. A hold is last changed when it is taken, and after that only by a refund. */
-  function takenAt(payment, refunds) {
-    if (payment.mode !== "hold") return payment.settled_at || payment.created_at;
-    return Math.min(payment.updated_at, ...refunds.map((row) => row.created_at));
   }
 
   /* ---------- what needs a look ---------- */
 
-  const ALERT_ORDER = ["charge_failed", "dispute", "hold_lapsing", "balance_due", "form_missing", "wait", "stock_low", "message_failed", "message_held"];
+  const ALERT_ORDER = ["charge_failed", "refund_returned", "dispute", "hold_lapsing", "balance_due", "form_missing", "wait", "stock_low", "message_failed", "message_held"];
 
   function alert(kind, text, ids, at) {
     return { kind, text, bookingId: ids.booking_id || null, orderId: ids.order_id || null, paymentId: ids.payment_id || null, at: at || null };
@@ -489,7 +477,8 @@
     const holds = (await ctx.store.find("payments", { status: "authorized", mode: "hold", lapses_at: { lte: now + DAY } }))
       .filter((row) => !row.failure_code);   // one that is being taken or let go right now carries a mark
     const disputed = await ctx.store.find("payments", { disputed: true, created_at: { gte: now - 120 * DAY } });
-    const subjects = await loadSubjects(ctx, failed.concat(holds, disputed));
+    const returned = await sentBack(ctx, now);
+    const subjects = await loadSubjects(ctx, failed.concat(holds, disputed, returned.map((one) => one.payment)));
     const who = (payment) => {
       const subject = subjects.get(payment.booking_id || payment.order_id);
       return subject ? nameOf(subject.row) : "a customer";
@@ -503,6 +492,10 @@
       seen.add(key);   // the newest try speaks for the ones before it
       out.push(alert("charge_failed", failedText(ctx, payment, who(payment)), idsOf(payment), payment.updated_at));
     }
+    for (const { payment, refund } of returned) {
+      const text = "A refund of " + money(ctx, refund.amount_cents) + " for " + who(payment) + " did not arrive. The customer's bank sent it back, so give it back another way, in cash or by hand.";
+      out.push(alert("refund_returned", text, idsOf(payment), refund.updated_at));
+    }
     for (const payment of holds) {
       const text = "The " + money(ctx, payment.amount_cents) + " hold for " + who(payment) + " ends " + timeText(ctx, payment.lapses_at) + ". Take what is due before then, or let it go.";
       out.push(alert("hold_lapsing", text, idsOf(payment), payment.lapses_at));
@@ -511,6 +504,19 @@
       out.push(alert("dispute", capital(who(payment)) + " disputed a payment of " + money(ctx, payment.captured_cents) + " with their bank. Answer it in your Stripe account.", idsOf(payment), payment.updated_at));
     }
     return out;
+  }
+
+  /* Refunds of the last two weeks that the customer's bank sent back. One that was refunded again since is dealt with,
+     and of a disputed payment the bank decides. */
+  async function sentBack(ctx, now) {
+    const failed = await ctx.store.find("refunds", { status: "failed", refund_ref: { ne: null }, updated_at: { gte: now - 14 * DAY } });
+    if (!failed.length) return [];
+    const ids = unique(failed.map((row) => row.payment_id));
+    const payments = new Map((await findIn(ctx.store, "payments", "id", ids)).map((row) => [row.id, row]));
+    const later = await findIn(ctx.store, "refunds", "payment_id", ids, { status: { ne: "failed" } });
+    const isDone = (refund) => later.some((row) => row.payment_id === refund.payment_id && row.created_at >= refund.updated_at && row.amount_cents >= refund.amount_cents);
+    return failed.filter((row) => !isDone(row)).map((refund) => ({ refund, payment: payments.get(refund.payment_id) }))
+      .filter((one) => one.payment && !one.payment.disputed);
   }
 
   function capital(text) {
@@ -878,9 +884,14 @@
     for (const answer of answers) add(answer.signed_at || answer.created_at, "form", "Filled in " + ((ctx.config.index.forms[answer.form_id] || {}).name || "a form"), customer);
     for (const payment of payments) {
       const own = refunds.filter((refund) => refund.payment_id === payment.id);
-      addPayment(ctx, add, payment, own, staffName(payment.by_staff));
+      addPayment(ctx, add, payment, staffName(payment.by_staff));
       for (const refund of own) {
-        if (refund.status !== "failed") add(refund.created_at, "refunded", "Refunded " + money(ctx, refund.amount_cents) + (refund.status === "pending" ? ", on its way" : ""), staffName(refund.by_staff));
+        const cents = money(ctx, refund.amount_cents);
+        // Without a number from the payment service it was refused at once and never left. With one it did, and came back.
+        const cameBack = refund.status === "failed" && !!refund.refund_ref;
+        if (refund.status === "failed" && !cameBack) continue;
+        add(refund.created_at, "refunded", "Refunded " + cents + (refund.status === "pending" ? ", on its way" : ""), staffName(refund.by_staff));
+        if (cameBack) add(refund.updated_at, "failed", "The " + cents + " refund did not arrive: the customer's bank sent it back");
       }
     }
     if (row.cancelled_at) {
@@ -904,7 +915,7 @@
     }
   }
 
-  function addPayment(ctx, add, payment, refunds, by) {
+  function addPayment(ctx, add, payment, by) {
     const how = howPaid(payment);
     const amount = money(ctx, payment.amount_cents);
     if (payment.mode === "setup") {
@@ -912,12 +923,12 @@
       return;
     }
     if (payment.mode === "hold" && payment.settled_at) {
-      add(payment.settled_at, "held", "Held " + amount + " on " + how, by);
+      add(payment.created_at, "held", "Held " + amount + " on " + how, by);
       if (payment.status === "canceled") add(payment.updated_at, "released", payment.failure_code === "lapsed" ? "The " + amount + " hold ended by itself" : "Let go of the " + amount + " hold");
     }
     if (payment.status === "succeeded") {
       const tip = payment.tip_cents && payment.kind !== "tip" ? ", tip " + money(ctx, payment.tip_cents) : "";
-      add(takenAt(payment, refunds), "paid", "Paid " + money(ctx, payment.captured_cents) + " " + (PAID_FOR[payment.kind] || "") + tip + ", " + how, by);
+      add(payment.settled_at, "paid", "Paid " + money(ctx, payment.captured_cents) + " " + (PAID_FOR[payment.kind] || "") + tip + ", " + how, by);
     }
     if (payment.status === "failed" && payment.off_session) add(payment.updated_at, "failed", "A charge of " + amount + " did not go through", by);
   }

@@ -50,6 +50,7 @@
     paintPhotos();
     paint();
     document.documentElement.classList.add("on");
+    if (core.mode !== "demo") document.querySelector("a[href='owner.html']").remove();     // on a live site the owner keeps the address
     core.ready().then(() => window.RoundsSample && RoundsSample.fill(core)).catch(() => {}).then(askAll).then(pickUp);
     core.on("catalog", () => { paintFacts(); paint(); });
     core.on("booking", () => { askAll(); lookAfterMine(); });
@@ -624,7 +625,7 @@
 
   function paintFull(one) {
     const next = ahead(week()).find((other) => offered === other.start && other.left !== 0) || nextWithRoom(one.start) || nextWithRoom();
-    put(byId("full-says"), (justFilled ? "That session just filled. " : "This one is full. ") + (next ? "The next one with room is " + whenWords(next) + "." : "Nothing else is open this week."));
+    put(byId("full-says"), (justFilled ? "That session just filled. " : "This one is full. ") + (next ? "The next one with room is " + whenWords(next).replace(/ (?=[AP]M)/, "\u00a0") + "." : "Nothing else is open this week."));
     const button = byId("full-next");
     button.hidden = !next;
     if (next) { put(button, "Show " + whenWords(next)); button.dataset.start = next.start; }
@@ -945,6 +946,9 @@
   function sayDeclined() {
     const line = document.querySelector(".c-pay__error");
     if (line && held && keptMinutes()) line.append(" " + keptWords());
+    // The reason and the button to try again with belong on one screen.
+    const again = document.querySelector(".c-pay__button--main");
+    if (again) again.scrollIntoView({ block: "nearest" });
   }
 
   /* Back to the choice with everything as it was. The places go back on the board for others. */

@@ -14,7 +14,7 @@
       title: "Your visit", day_time: "{day} at\u00a0{time}", back: "Close", title_expired: "This booking was not finished", title_cancelled: "This visit is cancelled",
       no_link: "Open the link in your confirmation email to see your visit here.",
       move_title: "Pick a new time", move_ask: "Move your visit from {from} to {to}?", moved: "Moved to {when}.",
-      cancel_title: "Cancel this visit?", cancel_no: "Keep my visit", cancelled: "Your visit is cancelled.",
+      cancel_title: "Cancel this visit?", cancel_no: "Keep my visit", cancelled: "Done.",
       card: "Another card", card_title: "Another card for this visit", card_saved: "Your new card is saved for this visit.",
       closed_online: "This can\u2019t be changed online any more. Please ask the shop."
     },
@@ -72,9 +72,15 @@
 
   // ------------------------------------------------------------ around the sign-in
 
+  // While nobody is named, "The chair" after a service says nothing to a customer.
+  const unnamed = core.sample.includes("resources") && core.shop.resources.length === 1 ? ", " + core.shop.resources[0].name : "";
+
   /* A date and its month, a time and its AM or PM, stay together at the end of a line. */
   function typeset() {
-    page.querySelectorAll("time, .c-manage__outcome, .c-manage__status").forEach(function (node) {
+    if (unnamed) page.querySelectorAll(".c-account__item-what").forEach(function (node) {
+      if (node.textContent.endsWith(unnamed)) node.textContent = node.textContent.slice(0, -unnamed.length);
+    });
+    page.querySelectorAll("time, p").forEach(function (node) {
       if (node.children.length) return;
       const better = node.textContent.replace(/([A-Z][a-z]+) (\d{1,2})(?!:)\b/g, "$1\u00a0$2").replace(/(\d) ([AP]M)/g, "$1\u00a0$2");
       if (better !== node.textContent) node.textContent = better;

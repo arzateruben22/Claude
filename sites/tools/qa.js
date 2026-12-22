@@ -502,9 +502,11 @@ async function checkPage(s, rel, opts) {
         const shop = readShop(shopFile);
         if (!shop || shop.error) check("Could not read " + path.relative(REPO, shopFile) + (shop && shop.error ? ": " + shop.error : ""));
         else {
-          const low = text.toLowerCase();
+          // pages set curved apostrophes, shop.js may keep the shop's own straight ones: the same name either way
+          const same = (t) => t.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, " ");
+          const low = same(text);
           const facts = shopFacts(shop);
-          const noName = facts.filter((f) => !low.includes(f.name.toLowerCase().replace(/\s+/g, " ")));
+          const noName = facts.filter((f) => !low.includes(same(f.name)));
           // "$1,100" and "$1100" are the same price, "Free" stands for $0, and a menu that says "prices in dollars"
           // or a table of prices may leave the sign out
           const plain = text.replace(/(\$\d{1,3}),(\d{3})/g, "$1$2");
@@ -525,7 +527,9 @@ async function checkPage(s, rel, opts) {
       await p.goto(url, { waitUntil: "load", timeout: 45000 });
       await settle(p); await scrollThrough(p);
       await p.waitForTimeout(600);
-      const a = await p.screenshot(); await p.waitForTimeout(900); const b = await p.screenshot();
+      // a drawing that arrives late changes the picture once and then rests; what never rests is the fault
+      let a = await p.screenshot(); await p.waitForTimeout(900); let b = await p.screenshot();
+      for (let i = 0; i < 3 && !a.equals(b); i++) { a = b; await p.waitForTimeout(900 * (i + 1)); b = await p.screenshot(); }
       const moving = await p.evaluate(() => document.getAnimations().filter((x) => x.playState === "running" && x.effect && (x.effect.getComputedTiming().duration > 20)).map((x) => { const t = x.effect.target; return t ? (t.tagName.toLowerCase() + (t.id ? "#" + t.id : "") + (t.className && t.className.baseVal === undefined ? "." + String(t.className).split(" ")[0] : "")) : "?"; }).slice(0, 6));
       const video = await p.evaluate(() => Array.from(document.querySelectorAll("video")).filter((v) => !v.paused).length);
       rep.runs.reduced = { still: a.equals(b), moving, video };

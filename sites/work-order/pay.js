@@ -72,7 +72,7 @@
     const head = make("h3", payment.mode === "setup" ? "Your card, to keep on file" : "Pay " + exact(payment.amountCents), { className: "lab", tabIndex: -1 });
     const away = make("button", "Let it go", { type: "button", className: "link" });
     wrong.setAttribute("role", "alert");
-    if (mine.slot) kept.append(paper.when(mine.slot.start).replace(", ", " at ") + " is kept for you for " + core.shop.booking.holdMinutes + " minutes. ");
+    if (mine.slot) kept.append(paper.set(paper.when(mine.slot.start).replace(", ", " at ") + " is kept for you for " + core.shop.booking.holdMinutes + " minutes. "));
     kept.append(away);
     away.addEventListener("click", function () { if (!mine.busy) history.back(); });
     place.replaceChildren(head, kept, step, wrong);
@@ -113,7 +113,7 @@
     core.pay.confirm().then(function (answer) {
       if (open !== mine) return;
       mine.busy = state.busy = false;
-      if (answer.ok) return finish(answer.booking || mine.booking, mine.token, answer.status === "processing" ? "Your payment is still going through. We'll email you when it's done." : null);
+      if (answer.ok) return finish(answer.booking || mine.booking, mine.token, answer.status === "processing" ? "Your payment is still going through. We’ll email you when it’s done." : null);
       const error = answer.error || {};
       if (!error.final && ["expired", "slot_taken", "not_found", "conflict"].indexOf(error.code) === -1) {
         page.setStep(state);
@@ -191,7 +191,7 @@
     try { sessionStorage.setItem(DONE, token || ""); } catch (error) { /* a private window: the email has the link */ }
     page.showCopy({ booking: booking, manage: manageLink(token), waiting: waiting });
     core.pay.unmount();
-    say($("speak"), "You're booked. Work order number " + booking.ref.split("").join(" ") + ".");
+    say($("speak"), "You’re booked. Work order number " + booking.ref.split("").join(" ") + ".");
   }
 
   /* The page was loaded again after a booking: the order it was for is one tap away. */
@@ -202,7 +202,7 @@
     core.manage.get(token).then(function (answer) {
       if (!answer.ok || answer.booking.status !== "confirmed" || answer.booking.start < core.time.now()) return;
       const strip = make("div", null, { className: "again" }), link = make("a", "Move or cancel", { className: "hollow", href: manageLink(token) });
-      strip.append(make("p", "You're booked: " + paper.when(answer.booking.start) + ", work order No. " + answer.booking.ref + "."), link);
+      strip.append(make("p", "You’re booked: " + paper.when(answer.booking.start) + ", work order No. " + answer.booking.ref + "."), link);
       $("again").before(strip);
     });
   }

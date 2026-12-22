@@ -1,5 +1,5 @@
 /* The page behind every emailed link: a booking, an order, a gift card, a pay link, a place on the waiting list, the
-   sign-in. The core's parts do the work; this file fills the gold top and says things the way the first page says them. */
+   sign-in. The core’s parts do the work; this file fills the gold top and says things the way the first page says them. */
 (function () {
   "use strict";
 
@@ -80,11 +80,20 @@
     place.querySelectorAll("[class$='__line'], [class$='__item-what']").forEach(function (node) {
       if (/\d x /.test(node.textContent)) node.textContent = plain(node.textContent);
     });
+    place.querySelectorAll("[class$='__item-what']").forEach(function (node) {
+      if (!node.childElementCount && / your visit/.test(node.textContent)) node.textContent = node.textContent.replace(" your visit", " your barbecue");
+    });
+    // Another card for a job that has its deposit: nothing is charged now, so the sentence about the deposit does not belong there.
+    place.querySelectorAll(".c-manage__panel .c-pay__terms p").forEach(function (node) { if (/ is charged now\.$/.test(node.textContent)) node.remove(); });
+    // A month never parts from its day at the end of a line.
+    place.querySelectorAll(".c-manage__when time, .c-order__when time, .c-manage__status, .c-manage__outcome-box p").forEach(function (node) {
+      if (!node.childElementCount && /[a-z] \d{1,2}(,| at)/.test(node.textContent)) node.textContent = node.textContent.replace(/([a-z]) (\d{1,2}(?:,| at))/g, "$1\u00a0$2");
+    });
     // A made-up address is nowhere on a map.
     if (shop.demo && !shop.mapsUrl) place.querySelectorAll("a[href*='/maps/']").forEach(function (node) { node.remove(); });
   }
 
-  /* ---------- a question that opened is a step: the phone's Back button closes it ---------- */
+  /* ---------- a question that opened is a step: the phone’s Back button closes it ---------- */
 
   let deep = 0, isLeaving = false;
 
@@ -130,7 +139,7 @@
     what: "Food", change: "Change the count", change_title: "How many people?", change_count: "People, in fives", ref: "Booking number", due_card: "Same card, on {day}",
     cancel: "Cancel the job", cancel_title: "Cancel this job?", cancel_yes: "Yes, cancel it", cancel_no: "Keep it", move: "Move the date", move_title: "Pick a new date",
     move_ask: "Move it from {from} to {to}? The deposit moves with it.", moved: "It is moved to {when}.", changed_total: "The count is changed. The total is now {amount}.",
-    status_past: "This job is done, so it can't be changed."
+    status_past: "This job is done, so it can’t be changed."
   } };
 
   async function start() {

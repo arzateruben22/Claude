@@ -1146,6 +1146,15 @@ test("a handler of line_read that asks for the line does not set itself off", as
   assert.equal(heard, 2);
 });
 
+test("line_read is heard on a page that only ever asked for the line", async () => {
+  const page = openPage(browser(), restaurant(), { at: TUESDAY });
+  const heard = [];
+  page.core.on("line_read", (what) => heard.push(what.at));
+  page.core.on("line", () => heard.push("line"));
+  ok(await page.core.line());
+  assert.deepEqual(heard, [TUESDAY], "read for the first time, so nothing changed");
+});
+
 test("why the line is paused, and until when, reach the page here and in the other tab, and go when it is over", async () => {
   const shared = browser();
   const shop = Object.assign(restaurant(), { hours: { 2: ["08:00", "22:00"] } });
@@ -1633,7 +1642,7 @@ test("a window that may not take a lock opens the demo without one", async () =>
   const other = openPage(browser(), barber(), { at: TUESDAY });
   other.window.navigator = { locks: { request: async (name, fn) => { locked.push(name); return fn(); } } };
   ok(await other.core.ready());
-  assert.deepEqual(locked, ["core:test-barber:open"]);
+  assert.equal(locked[0], "core:test-barber:open"); // the sample rows take one of their own after it
 });
 
 test("live: signing out works without a connection too", async () => {

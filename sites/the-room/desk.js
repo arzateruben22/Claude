@@ -11,7 +11,7 @@
   root.Desk = function (core) {
     // ---- building the page. Text goes in as text.
 
-    function curl(text) { return typeof text === "string" ? text.replace(/(\w)'(?=\w)/g, "$1\u2019") : text; }
+    function curl(text) { return typeof text === "string" ? text.replace(/(\w)'(?=\w)/g, "$1\u2019").replace(/(\d) (?=[AP]M\b)/g, "$1\u00a0") : text; }
     function make(tag, more, inside) {
       const node = document.createElement(tag);
       Object.assign(node, more || {});
@@ -58,7 +58,7 @@
 
     function tables() { return core.shop.resources.filter(function (one) { return one.kind === "table"; }); }
     function tableOf(id) { return tables().find(function (one) { return one.id === id; }) || null; }
-    function guests(n) { return n === 1 ? "one guest" : (WORDS[n] || n) + " guests"; }
+    function guests(n) { return n === 1 ? "one guest" : (WORDS[n] || n) + "\u00a0guests"; }
     function capital(text) { return text.charAt(0).toUpperCase() + text.slice(1); }
 
     // ---- the hold, in words. Every number comes from the quote.
@@ -144,6 +144,13 @@
       return svg;
     }
 
+    /* The gift card itself, as it stands on the page where it is bought. */
+    function giftCard(to, cents) {
+      const node = make("div", { className: "gift-card" }, [emblem("t2"), make("span", {}, to ? "For " + to : "Damson"), make("span", {}, core.money(cents))]);
+      node.setAttribute("aria-hidden", "true");
+      return node;
+    }
+
     function chip(ms) { return make("span", { className: "chip" }, bare(ms)); }
 
     function calendar(booking, words) {
@@ -165,7 +172,7 @@
       WORDS: WORDS, curl: curl, make: make, put: put, button: button, anchor: anchor, lines: lines, aim: aim, working: working,
       dayNumber: dayNumber, ahead: ahead, weekday: weekday, calendarDay: calendarDay, dayWord: dayWord, dayName: dayName, bare: bare, dateOf: dateOf, whenOf: whenOf,
       minutesTo: minutesTo, minuteWords: minuteWords, tables: tables, tableOf: tableOf, guests: guests, capital: capital,
-      untilWords: untilWords, lateWords: lateWords, holdWords: holdWords, pay: pay, roomWith: roomWith, emblem: emblem, chip: chip,
+      untilWords: untilWords, lateWords: lateWords, holdWords: holdWords, pay: pay, roomWith: roomWith, emblem: emblem, giftCard: giftCard, chip: chip,
       calendar: calendar, directions: directions, phone: phone, preview: preview, wouldEmail: wouldEmail
     };
   };

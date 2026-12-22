@@ -10,7 +10,7 @@
 
   const Marchbank = root.Marchbank;
   const core = Marchbank.core, make = Marchbank.make, giving = Marchbank.giving, visiting = Marchbank.visiting;
-  const NO_LINE = { code: "offline", message: "You're offline. What you've written is safe on this phone. Sending it needs a connection." };
+  const NO_LINE = { code: "offline", message: "You’re offline. What you’ve written is safe on this device. Sending it needs a connection." };
 
   function offline() { return root.navigator.onLine === false; }
 
@@ -125,7 +125,7 @@
 
   function payGift(payment, token, card) {
     return payHere(giving.pay(), payment, {
-      note: "Gift cards can't be returned once they've been used. Before that, ask us.",
+      note: "Gift cards can’t be returned once they’ve been used. Before that, ask us.",
       keep: { what: "gift", token: token, card: card },
       clear: giving.clear, failed: giving.failed,
       over: function (error) { cards.over(); giving.over(error); },

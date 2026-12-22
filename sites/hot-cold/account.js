@@ -17,7 +17,8 @@
   let now = null;                  // the booking on the page, as core.manage.get answered
   let me = null;                   // the signed-in client, as core.account.me answered
   let part = null;                 // a piece of core.parts that is on the page
-  let news = "";                   // what has just been done, said at the top once
+  let news = "";                   // what has just been done, said at the top until the next step
+  let isDone = false;              // the step back that follows is ours, and what was done is still to be read
   let turn = 0;                    // of drawing the page: an answer for an earlier one is dropped
 
   /* ---------- small pieces ---------- */
@@ -73,13 +74,14 @@
   }
 
   async function start() {
+    if (!isDemo) document.querySelector("a[href='owner.html']").remove();
     readAddress();
     const back = await core.pay.resume();
     if (back) news = back.ok ? "Paid. Thank you." : (back.error || {}).message || "";
     await core.ready();
     if (window.RoundsSample) await window.RoundsSample.fill(core).catch(() => {});
     draw(true);
-    window.addEventListener("popstate", () => draw(readAddress()));
+    window.addEventListener("popstate", () => { if (!isDone) news = ""; isDone = false; draw(readAddress()); });
     window.addEventListener("hashchange", () => { if (readAddress()) draw(true); });
     // The waiting list place and the pay link look after themselves.
     core.on("booking", () => { if ((!at().mark || at().mark === "m") && !at().open && !part && !place.querySelector("." + SHUT)) draw(); });
@@ -104,7 +106,6 @@
     if (mine !== turn || !drawn) return;
     if (drawn !== true) place.replaceChildren(...drawn);
     if (news) put(byId("say"), news);
-    news = "";
     const opened = place.querySelector(".unfolded");
     if (opened && !isNew) opened.scrollIntoView({ block: "nearest" });
     else if (opened) opened.parentNode.scrollIntoView();
@@ -116,6 +117,7 @@
     if (place.querySelector("." + SHUT)) return;
     const state = at();
     if (state.open === what) return fold();
+    news = "";
     if (state.open) { history.replaceState(Object.assign({}, state, { open: what }), ""); return draw(); }
     history.pushState(Object.assign({}, state, { open: what, isOver: true }), "");
     draw();
@@ -125,6 +127,7 @@
   function done(words) {
     news = words;
     if (!at().isOver) { history.replaceState(Object.assign({}, at(), { open: null }), ""); return draw(true); }
+    isDone = true;
     window.addEventListener("popstate", () => window.scrollTo(0, 0), { once: true });
     history.back();
   }

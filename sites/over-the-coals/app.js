@@ -157,7 +157,7 @@
 
   const pit = window.Pit.make(byId("pit"), byId("coals"), byId("roasts"));
   const number = make("input", "number");
-  let typing = false;                 // the visitor's own digits stay as typed until they are done
+  let typing = false;                 // the visitor’s own digits stay as typed until they are done
   let rounded = 0;                    // the number that was rounded up, to say so once
   let spoken = 0;
 
@@ -219,7 +219,7 @@
     line.replaceChildren();
     if (now === "rounded") line.append("We cook in fives, so " + choice.people + ".");
     if (now === "least") line.append("Fewer than " + limits().min + "? The counter has ", link("trays for six", "#counter"), ".");
-    if (now === "most") line.append("More than " + limits().max + "? ", link("Call", "tel:" + core.shop.phone), " and we'll plan it.");
+    if (now === "most") line.append("More than " + limits().max + "? ", link("Call", "tel:" + core.shop.phone), " and we’ll plan it.");
   }
 
   function link(words, to) {
@@ -300,7 +300,7 @@
     place.hidden = !next || next.subtotalCents >= now.subtotalCents;
     if (place.hidden) return;
     place.replaceChildren(
-      make("p", "", step + " people is " + core.money(next.subtotalCents) + ". That's " + core.money(now.subtotalCents - next.subtotalCents) + " less than " + choice.people + "."),
+      make("p", "", step + " people is " + core.money(next.subtotalCents) + ". That’s " + core.money(now.subtotalCents - next.subtotalCents) + " less than " + choice.people + "."),
       button("link", "Make it " + step, function () { setPeople(step); byId("check").focus({ preventScroll: true }); }));
   }
 
@@ -487,7 +487,7 @@
   function noAnswer(error) {
     const isOffline = show === "offline" || navigator.onLine === false;
     trouble(byId("date-trouble"),
-      isOffline ? "You're offline. The price is right, but we can't check dates." : "We couldn't check the dates just now. " + (error && error.code === "rate_limited" ? "Wait a minute, then try again." : "Try again, or call " + core.shop.phoneLabel + "."),
+      isOffline ? "You’re offline. The price is right, but we can’t check dates." : "We couldn’t check the dates just now. " + (error && error.code === "rate_limited" ? "Wait a minute, then try again." : "Try again, or call " + core.shop.phoneLabel + "."),
       [["Try again", function () { trouble(byId("date-trouble"), ""); turnTo(month); }]]);
   }
 
@@ -505,7 +505,7 @@
     if (Object.values(months[which]).some(function (day) { return day.open; })) return;
     const first = await firstOpen(addMonths(which, 1));
     if (turn !== asked) return;
-    trouble(byId("date-trouble"), "Nothing open in " + inWords(which + "-01", { month: "long" }) + "." + (first ? " " + monthDay(first) + " is the first." : " Call " + core.shop.phoneLabel + " and we'll look with you."),
+    trouble(byId("date-trouble"), "Nothing open in " + inWords(which + "-01", { month: "long" }) + "." + (first ? " " + monthDay(first) + " is the first." : " Call " + core.shop.phoneLabel + " and we’ll look with you."),
       first ? [["Go to " + monthDay(first), function () { turnTo(monthOf(first)).then(function () { dayButton(first).focus(); }); }]] : []);
   }
 
@@ -596,7 +596,7 @@
       const call = "call " + core.shop.phoneLabel + ".";
       if (day.reason === "too_soon") return trouble(place, "We need " + service("pickup").leadDays + " days. For anything sooner, " + call);
       if (day.reason === "full") return dayIsFull(date, fullWords(date));
-      return trouble(place, day.reason === "closed" ? "We're closed on " + longDay(date) + "." : "We can't take " + monthDay(date) + " yet. For that one, " + call);
+      return trouble(place, day.reason === "closed" ? "We’re closed on " + longDay(date) + "." : "We can’t take " + monthDay(date) + " yet. For that one, " + call);
     }
     trouble(place, "");
     if (choice.date !== date) { choice.date = date; choice.start = null; }
@@ -624,6 +624,7 @@
 
   let timesFor = null;                // the way of serving the times on the page are for
   async function askTimes(date) {
+    if (choice.date !== date) return;                          // it filled while the month was being asked again
     const place = byId("times");
     timesFor = wayNow();
     const wasHidden = place.hidden;
@@ -648,7 +649,7 @@
       const lost = clock(choice.start);
       choice.start = null;
       paint(true);
-      trouble(byId("date-trouble"), lost + " on " + monthDay(date) + " doesn't work for this any more. Pick another time.");
+      trouble(byId("date-trouble"), lost + " on " + monthDay(date) + " doesn’t work for this any more. Pick another time.");
       byId("date-trouble").scrollIntoView({ block: "center" });
     }
     paintTimes(answer.slots);
@@ -683,7 +684,10 @@
     const date = choice.date;
     Object.keys(months).forEach(function (which) { delete months[which]; });
     if (!month) return;
-    turnTo(month).then(function () { if (date) askTimes(date); });
+    if (date) return turnTo(month).then(function () { askTimes(date); });
+    // Nothing is picked: the squares are drawn again, and what stands above them ("June 12 just filled") stays.
+    const which = month;
+    askMonth(which).then(function (answer) { if (answer.ok && month === which) paintMonth(); });
   }
 
   // ---------------------------------------------------------------- adding to it, the event, the money
@@ -726,7 +730,7 @@
 
     const amount = food();
     write(byId("no-meat-more"), choice.noMeat
-      ? "Portobellos and peppers for " + choice.noMeat + ", same price. Then it's " + amount.pounds + " lb of tri-tip and " + amount.chicken + " pieces of chicken."
+      ? "Portobellos and peppers for " + choice.noMeat + ", same price. Then it’s " + amount.pounds + "\u00a0lb of tri-\u2060tip and " + amount.chicken + " pieces of chicken."
       : "We grill portobellos and peppers for them, same price, and cook less tri-tip.");
 
     paintMoney(quote);
@@ -756,7 +760,7 @@
 
     const terms = byId("terms"), said = quote.policy.sentences;
     terms.replaceChildren();
-    [said.now, said.later, said.cancel, quote.policy.type === "deposit" ? "We keep it then because we've turned other jobs away." : null]
+    [said.now, said.later, said.cancel, quote.policy.type === "deposit" ? "We keep it then because we’ve turned other jobs away." : null]
       .forEach(function (words) { if (words) terms.append(make("p", "", words)); });
   }
 
@@ -795,7 +799,7 @@
     if (!way.address || zip.length < 5) { wrong("f-postal", ""); return !way.address; }
     if (engine.zoneFor(core.shop, zip)) { wrong("f-postal", ""); return true; }
     const pickup = price({ way: "pickup" });
-    wrong("f-postal", zip + " is past our 15 miles. You can pick it up, or call and we'll see.", ["Pick it up, " + core.money(pickup.subtotalCents), function () {
+    wrong("f-postal", zip + " is past our 15 miles. You can pick it up, or call and we’ll see.", ["Pick it up, " + core.money(pickup.subtotalCents), function () {
       choice.way = "pickup";
       paint();
       byId("f-line1").value = byId("f-city").value = byId("f-postal").value = "";
@@ -811,7 +815,7 @@
     const needs = [
       ["f-name", !choice.name && "We need a name for the order."],
       ["f-email", !EMAIL.test(choice.email) && (choice.email ? "Please check this email address." : "The confirmation goes here.")],
-      ["f-phone", choice.phone.replace(/\D/g, "").length < 7 && "We call this number on the day if we can't find you."],
+      ["f-phone", choice.phone.replace(/\D/g, "").length < 7 && "We call this number on the day if we can’t find you."],
       ["f-line1", way.address && !choice.line1 && "Where should we bring it?"],
       ["f-city", way.address && !choice.city && "Which city?"],
       ["f-postal", way.address && choice.postal.length < 5 && "Five digits, so we can check the distance."]
@@ -933,7 +937,7 @@
       const first = checkEvent();
       if (first) return byId(first).focus();
       if (!byId("f-agree").checked) {
-        trouble(byId("event-trouble"), "Please tick that you've read the cancellation terms.");
+        trouble(byId("event-trouble"), "Please tick that you’ve read the cancellation terms.");
         return byId("f-agree").focus();
       }
       if (eventQuote().waiting) return;
@@ -1009,7 +1013,7 @@
     byId("order-hours").replaceChildren();
     order.forEach(function (day) { sum(byId("order-hours"), day.name, day.text); });
     const jobs = service("pickup").perDay;
-    write(byId("two-jobs"), "We take " + (jobs === 2 ? "two" : jobs) + " jobs a day. A filled square is one that's gone.");
+    write(byId("two-jobs"), "We take " + (jobs === 2 ? "two" : jobs) + " jobs a day. A filled square is one that’s gone.");
   }
 
   function paintOpen() {
@@ -1161,7 +1165,32 @@
     byId("offline").hidden = !isOff;
   }
 
+  function copies(node, text) {
+    const words = node.textContent;
+    node.addEventListener("click", function () {
+      navigator.clipboard.writeText(text()).then(function () {
+        node.textContent = "Copied";
+        setTimeout(function () { node.textContent = words; }, 2000);
+      }, function () {});
+    });
+  }
+
+  /* What goes to the person who pays for the party. The link opens the page with the same number and way. */
+  function quoteText() {
+    const to = new URL(location.pathname, location.href);
+    to.search = "people=" + choice.people + "&way=" + wayNow();
+    return "Barbecue for " + choice.people + " from Pinquito: " + window.Food.lines(core.shop, choice).join(", ").replace(", Beans", ", beans") + ". " +
+      core.money(price().subtotalCents) + " plus tax, " + service(wayNow()).title + ". " + to.href;
+  }
+
+  function fromAddress() {
+    const asked = new URLSearchParams(location.search), people = Math.ceil(Number(asked.get("people")) / 5) * 5;
+    if (people >= limits().min && people <= limits().max) choice.people = people;
+    if (service(asked.get("way"))) { choice.way = asked.get("way"); choice.touchedWay = true; }
+  }
+
   function start() {
+    fromAddress();
     startNumber();
     startEvent();
     startCounter();
@@ -1177,13 +1206,8 @@
     byId("month").addEventListener("keydown", moveInMonth);
     byId("month-back").addEventListener("click", function (event) { if (event.currentTarget.getAttribute("aria-disabled") !== "true") turnTo(addMonths(month, -1)); });
     byId("month-on").addEventListener("click", function (event) { if (event.currentTarget.getAttribute("aria-disabled") !== "true") turnTo(addMonths(month, 1)); });
-    byId("copy-address").addEventListener("click", function (event) {
-      const at = core.shop.address, node = event.currentTarget;
-      navigator.clipboard.writeText(at.line1 + ", " + at.city + ", " + at.region + " " + at.postal).then(function () {
-        node.textContent = "Copied";
-        setTimeout(function () { node.textContent = "Copy the address"; }, 2000);
-      }, function () {});
-    });
+    copies(byId("copy-address"), function () { const at = core.shop.address; return at.line1 + ", " + at.city + ", " + at.region + " " + at.postal; });
+    copies(byId("copy-quote"), quoteText);
     let wide = window.innerWidth;
     window.addEventListener("resize", function () { if (wide !== window.innerWidth) { wide = window.innerWidth; pit.fit(); } });
     window.addEventListener("online", paintOffline);
@@ -1202,7 +1226,7 @@
     core.on("stock", askStock);
     core.on("booking", function (what) { if (what && what.elsewhere) dateGone(); });
     core.ready().then(function () { return Promise.all([askStock(), askCounter()]); }).catch(function () {
-      write(byId("counter-now"), "Ordering isn't answering right now. Call " + core.shop.phoneLabel + ".");
+      write(byId("counter-now"), "Ordering isn’t answering right now. Call " + core.shop.phoneLabel + ".");
       byId("counter-now").hidden = false;
     });
     if (location.hash === "#date") openDate();

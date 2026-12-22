@@ -60,10 +60,12 @@
   }
   /* 2:30 PM */
   function clock(ms) {
-    return new Intl.DateTimeFormat(core.shop.locale, { hour: "numeric", minute: "2-digit", timeZone: core.shop.tz }).format(ms).replace(/\u202f/g, " ");
+    return (new Intl.DateTimeFormat(core.shop.locale, { hour: "numeric", minute: "2-digit", timeZone: core.shop.tz }).format(ms).replace(/\u202f/g, " ")).replace(/ (?=[AP]M\b)/, "\u00a0");
   }
   /* The sentence of an answer that is not one of ours, without the ones that only make sense to a machine. */
-  function sayError(error) { return (error && error.message) || "That did not go through. Try again, or call us at " + core.shop.phoneLabel + "."; }
+  function sayError(error) {
+    return ((error && error.message) || "That did not go through. Try again, or call us at " + core.shop.phoneLabel + ".").replace(/(\w)'(\w)/g, "$1\u2019$2");
+  }
 
   function bringUp(node) {
     const box = node.getBoundingClientRect();
@@ -112,7 +114,7 @@
   let gift = blank();
 
   function them() { return gift.to.trim() || "them"; }
-  function theirs() { return gift.to.trim() ? gift.to.trim() + "'s" : "Their"; }
+  function theirs() { return gift.to.trim() ? gift.to.trim() + "’s" : "Their"; }
   function worthCents() { return gift.serviceId ? service(gift.serviceId).priceCents : ownCents() === null ? gift.cents : ownCents(); }
   function worthWords() { return gift.serviceId ? service(gift.serviceId).name : dollars(worthCents()); }
   function ownCents() {
@@ -424,7 +426,7 @@
     const failed = make("p", { class: "problem", id: "where-problem", role: "alert", hidden: true });
     const theirs_ = make("div", {}, theirEmail.nodes), days = make("div", {}, day.nodes, said);
 
-    const ways = [["now", "Email it to " + them() + " now"], ["later", "Email it on a day I pick"], ["print", "I'll print it and hand it over"]];
+    const ways = [["now", "Email it to " + them() + " now"], ["later", "Email it on a day I pick"], ["print", "I’ll print it and hand it over"]];
     const choices = make("fieldset", { class: "choices", "aria-labelledby": "where-title" }, ways.map(function (way) {
       return make("label", { class: "choices__one" },
         make("input", { type: "radio", name: "how", value: way[0], checked: gift.how === way[0], onchange: function () { gift.how = way[0]; fit(); } }),
@@ -539,8 +541,8 @@
     sent: function (links, card, quiet) {
       const to_ = links || {}, done = Object.assign({}, card || gift), who = done.to.trim(), demo = core.mode === "demo", print = done.how === "print";
       const day = done.how === "later" ? longDay(done.day) : "";
-      const title = to_.waiting ? "Almost there." : print ? "Here's your card." : demo ? who + "'s card is ready." : day ? who + "'s card is waiting." : "Sent to " + who + ".";
-      const line = to_.waiting ? "Your bank is still working on it. We'll email you when it's done, and " + who + "'s card goes out then." : print ? "Print it, fold it twice." : demo ? "No email was sent. This is a demo."
+      const title = to_.waiting ? "Almost there." : print ? "Here’s your card." : demo ? who + "’s card is ready." : day ? who + "’s card is waiting." : "Sent to " + who + ".";
+      const line = to_.waiting ? "Your bank is still working on it. We’ll email you when it’s done, and " + who + "’s card goes out then." : print ? "Print it, fold it twice." : demo ? "No email was sent. This is a demo."
         : day ? "It goes to " + who + " on " + day + ", at 8 in the morning." : "We emailed it to " + who + ". Your receipt is on its way to you.";
       const place = make("div", { class: "sent__fold", "aria-hidden": "true" });
       const link = function (href, words, main) { return make("a", { class: main ? "main" : "link", href: href }, words); };
@@ -558,7 +560,7 @@
             print && to_.own ? link(to_.own, "Print the card", true) : "",
             !print && demo && !to_.waiting ? make("a", { class: "link", href: "gift.html#look", onclick: function () { root.sessionStorage.setItem(core.shop.id + ":look", JSON.stringify(Object.assign({}, done, { worth: done.worth || worthOf(done) }))); } }, "See what " + who + " would get") : "",
             make("button", { class: "link", type: "button", onclick: function () { startOver(); } }, "Write another")),
-          make("p", { class: "pocket__note" }, (demo && day ? "On the live site it goes on " + day + ", at 8 in the morning. " : "") + (print ? "" : who + " can't find it? Call us and we'll send it again.")),
+          make("p", { class: "pocket__note" }, (demo && day ? "On the live site it goes on " + day + ", at 8 in the morning. " : "") + (print ? "" : day || to_.waiting ? "Want something changed before it goes? Call us." : who + " can’t find it? Call us and we’ll send it again.")),
           !demo || !to_.own ? "" : make("p", { class: "pocket__note" }, "In the real one your receipt comes by email, with a link to your own copy. ", link(to_.own, "Open it here")),
           demo ? make("p", { class: "pocket__note" }, core.previewLine()) : "");
         showStep("sent");
@@ -630,7 +632,7 @@
   Marchbank.offline = paintOffline;
   function paintOffline(as) {
     const off = as === true || root.navigator.onLine === false;
-    say(off ? "You're offline. What you've written is safe on this phone. Sending it needs a connection." : "");
+    say(off ? "You’re offline. What you’ve written is safe on this device. Sending it needs a connection." : "");
   }
   root.addEventListener("offline", paintOffline);
   root.addEventListener("online", paintOffline);
@@ -649,6 +651,7 @@
   new ResizeObserver(function () { $("write").style.setProperty("--env-tall", $("envelope").offsetHeight + "px"); }).observe($("envelope"));
   let wide = root.innerWidth;
   root.addEventListener("resize", function () { if (root.innerWidth !== wide) { wide = root.innerWidth; grow(); } });
-  if (/[?&]show=/.test(root.location.search)) root.addEventListener("load", function () { document.head.append(make("script", { src: "states.js" })); });
+  if (core.mode !== "demo") document.querySelector('.foot a[href="owner.html"]').remove();
+  else if (/[?&]show=/.test(root.location.search)) root.addEventListener("load", function () { document.head.append(make("script", { src: "states.js" })); });
   root.addEventListener("pagehide", function () { if (step !== "sent") keep(); });
 })(window);

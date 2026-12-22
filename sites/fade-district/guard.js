@@ -1,8 +1,9 @@
-/* The two drawings of the site, both set by the same number, the guard: 0 is skin, 4 leaves half an inch, and
+/* What both pages of the site share. First the two drawings, both set by the same number, the guard: 0 is skin, 4 leaves half an inch, and
    anything between works while the comb is being dragged.
 
      Guard.comb(g)              the comb as an SVG path, its teeth as long as that guard
      Guard.name(canvas, text)   the shop's name as cut hair -> { cut(g), measure() }
+     Guard.times(node)          keeps every "12:00 PM" and "December 23" inside node on one line, also in what is written there later
 
    The name is drawn solid first. Then tapered gaps are cleared between the strands, as a comb would part them. Each gap
    starts at a point, widens on its way down, and what stands between two gaps is a strand that thins to a tip. A higher
@@ -99,5 +100,27 @@
     return { cut: cut, measure: measure };
   }
 
-  window.Guard = { comb: comb, name: name };
+  /* A time is one word, and so is a date: their two halves never stand on two lines. */
+  const TIME = /(\d(?= [AP]M\b)|\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*(?= \d)) /g;
+
+  function times(root) {
+    const tie = function (node) {
+      const words = node.data.replace(TIME, "$1\u00a0");
+      if (words !== node.data) node.data = words;
+    };
+    const walk = function (node) {
+      if (node.nodeType === Node.TEXT_NODE) return tie(node);
+      const all = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+      while (all.nextNode()) tie(all.currentNode);
+    };
+    walk(root);
+    new MutationObserver(function (changes) {
+      changes.forEach(function (one) {
+        if (one.type === "characterData") tie(one.target);
+        else one.addedNodes.forEach(walk);
+      });
+    }).observe(root, { childList: true, characterData: true, subtree: true });
+  }
+
+  window.Guard = { comb: comb, name: name, times: times };
 })();

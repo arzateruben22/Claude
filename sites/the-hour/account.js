@@ -49,7 +49,9 @@
   }
 
   function on(what, detail) {
-    page.dataset.part = part ? part.name : "";
+    const name = part ? part.name : "";
+    if (page.dataset.part !== name) show(null);                            // another link was opened in the same tab
+    page.dataset.part = name;
     put($("ask"), HEADS[page.dataset.part] || HEADS.account);
     if (what === "slot" && shown) return show(shown, detail.slot.start);
     if (what === "signedout" || what === "nolink") return show(null);
@@ -100,7 +102,7 @@
     account: {
       text: Object.assign({}, TEXT, {
         title: "Sign in", signin: "Type the email you booked with. We send you a link, so there's no password.",
-        change: "Move or cancel", none_upcoming: "Nothing booked right now.",
+        change: "Move or cancel", none_upcoming: "Nothing booked right now.", past: "Past and cancelled",
         demo_title: "Your link", demo_sent: "In the real one this comes by email. Open it here.",
         demo_none: "Nobody with that email has booked in this demo yet. Book a facial first, then sign in with the same email."
       }),

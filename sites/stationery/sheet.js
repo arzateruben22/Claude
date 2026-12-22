@@ -39,7 +39,7 @@
     const back = el("div", "sheet__side sheet__back", el("p", "sheet__name", shop.name),
       el("p", "", shop.address.line1 + ", " + shop.address.city), el("p", "", shop.phoneLabel),
       el("p", "sheet__hours", hours.map(function (one) { return (one.from === one.to ? one.from : one.from + " to " + one.to) + " " + one.text; }).join(", ").replace(/Closed/g, "closed") + "."),
-      shop.demo ? el("p", "sheet__hours", "A demo. This card can't be used.") : null);
+      shop.demo ? el("p", "sheet__hours", "A demo. This card can’t be used.") : null);
 
     const words = el("p", "sheet__words" + (card.message && card.message.length > 170 ? " is-long" : ""), card.message || "");
     const right = el("div", "sheet__side sheet__turned sheet__right", words);
@@ -53,7 +53,7 @@
     const qr = el("div", "sheet__qr");
     try { qr.append(core.qr(link.href)); } catch (none) { qr.remove(); }
     const left = el("div", "sheet__side sheet__turned sheet__left", el("p", "sheet__to-use", "To use this"),
-      el("p", "", "Scan the square, or type the code at Marchbank's page, or call us and read it out."),
+      el("p", "", "Scan the square, or type the code at Marchbank’s page, or call us and read it out."),
       el("p", "sheet__code", card.shown), qr.childNodes.length ? qr : null, el("p", "", "Never expires."));
 
     const sheet = el("div", "sheet", right, left, back, front, el("i", "sheet__mark is-top"), el("i", "sheet__mark is-bottom"), el("i", "sheet__mark is-left"), el("i", "sheet__mark is-right"));

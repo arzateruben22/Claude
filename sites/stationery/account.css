@@ -85,6 +85,8 @@ html.account { background: var(--wisteria); }
    already, and the terms stand above, so neither is shown a second time. */
 .c-manage__panel :is(.c-pay__title, .c-pay__terms) { display: none; }
 .c-paylink .c-pay__title { display: none; }
+/* The box for another amount is there when it is asked for. */
+.c-paylink__tip:not(:has(:checked)) + .c-paylink__tip-other { display: none; }
 .c-manage__panel .c-pay__buttons { margin-top: .75rem; }
 
 /* Days and times stand the way they do on the front page. */
@@ -142,6 +144,7 @@ html.account { background: var(--wisteria); }
   .mine__foot { max-width: 84rem; margin: 0 auto; padding-inline: max(1.875rem, 4.4vw); }
   .mine button[class*="__button--main"], .mine button[class*="__button--danger"] { width: auto; min-width: 16rem; }
   #place[data-view="visit"] { margin-inline: 0; padding: 4rem; }
+  #place[data-view="visit"]:not([data-paper]) { padding-inline: 0; }
   #place[data-view="visit"] > section { max-width: 36rem; padding: 2.25rem 2.5rem 1.5rem; }
   .c-times__day { font-size: 1.0625rem; line-height: 1.5rem; }
   .c-times__day-left { font-size: .9375rem; }

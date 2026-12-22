@@ -7,6 +7,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { start } from "./harness.mjs";
+import { quick } from "./pace.mjs";
 import { barber, carcare, restaurant, spa, all } from "./shops.mjs";
 
 await import("../seed.js");
@@ -74,26 +75,18 @@ test("only a demo is filled, and only an empty one", async () => {
   assert.equal((await Seed().fill(used.ctx(used.system))).filled, false);
 });
 
-test("a full shop is made in under 400 ms", async () => {
+test("a full shop is made in the time of forty yardsticks, about 400 ms", async () => {
   const shops = Object.assign({}, all, { big });
   for (const name of Object.keys(shops)) {
-    const times = [];
-    let rig;
-    for (let i = 0; i < 3 || (i < 8 && Math.min(...times) >= 400); i += 1) {
-      rig = await start(shops[name](), { at: TUESDAY, demo: true });
-      const from = performance.now();
-      const work = process.cpuUsage();
-      await Seed().fill(rig.ctx(rig.system));
-      const used = process.cpuUsage(work);
-      // On a busy machine the clock also counts the others. What this did itself is the smaller of the two.
-      times.push(Math.round(Math.min(performance.now() - from, (used.user + used.system) / 1000)));
-    }
+    // A yardstick is about 10 ms of work (pace.mjs), so that a busy machine does not change the answer.
+    const rig = await quick("seed " + name, 40, async () => {
+      const one = await start(shops[name](), { at: TUESDAY, demo: true });
+      await Seed().fill(one.ctx(one.system));
+      return one;
+    });
     const rows = await Promise.all(Object.keys(globalThis.CoreTables.tables).map((table) => rig.rows(table)));
     // What the store writes on the device: it leaves out what is empty.
     const size = Math.round(JSON.stringify(rows, (key, value) => (value === null || key === "shop_id" ? undefined : value)).length / 1024);
-    console.log("seed " + name + ": " + times.join(", ") + " ms, " + sum(rows, (list) => list.length) + " rows, " + size + " KB");
-    // The best one counts: the first also warms up, and other work on this machine is not the seed's time.
-    assert.ok(Math.min(...times) < 400, name + " took " + Math.min(...times) + " ms");
     // A phone keeps about 5 MB for a site.
     assert.ok(size < 2500, name + " is " + size + " KB");
     await rig.check();
@@ -374,6 +367,60 @@ test("the next two weeks are as full as today: a session by its list, tables by 
     for (const row of later.filter((one) => !one.client_id)) assert.match(row.contact.name, /^\w+ [A-Z]\.$/, "a first name and an initial");
     await rig.check();
   }
+});
+
+test("a van that goes to another part of town every day is out every day, and only where it goes that day", async () => {
+  const shop = carcare();
+  const towns = ["90245", "90254", "90501", "90274", "90731"];
+  shop.zones = towns.map((zip, i) => ({ id: "town-" + i, name: "Town " + i, zips: [zip] }));
+  shop.resources = [{ id: "van-1", kind: "van", name: "The van", zoneDays: { 1: ["town-0"], 2: ["town-1"], 3: ["town-2"], 4: ["town-3"], 5: ["town-4"], 6: towns.map((zip, i) => "town-" + i) } }];
+  shop.services = shop.services.filter((one) => one.resourceKind === "van");
+  shop.seed = { busy: 0.8 };
+  const rig = await seeded(shop);
+  const visits = (await rig.rows("bookings")).filter((row) => row.status !== "cancelled");
+  for (let ahead = -5; ahead < 14; ahead += 1) {
+    const date = Engine().time.addDays("2027-01-05", ahead);
+    if (!Engine().hoursOn(rig.config, date).length) continue;
+    const there = visits.filter((row) => dayOf(rig, row.start_at) === date);
+    assert.ok(there.length >= 1, date + " has " + there.length + " visits");
+    const zones = rig.config.resources[0].zoneDays[new Date(date + "T00:00:00Z").getUTCDay()];
+    for (const row of there) assert.ok(zones.includes(row.zone), date + ": " + row.zone);
+  }
+  await rig.check();
+});
+
+test("a job that takes half a day can still be booked in the next two weeks, however busy the bays are", async () => {
+  const shop = carcare();
+  shop.zones = [];
+  shop.resources = ["bay-1", "bay-2"].map((id) => ({ id, kind: "bay", name: id }));
+  const job = (id, minutes) => ({ id, name: id, minutes, priceCents: minutes * 100, resourceKind: "bay", vehicle: true, buffer: { before: 0, after: 30 } });
+  shop.services = [job("wash", 45), job("inside", 150), job("outside", 120), job("full", 270), job("polish", 330)];
+  shop.seed = { busy: 0.75 };
+  const rig = await seeded(shop);
+  for (const { id } of shop.services) {
+    const { days } = await rig.ok("slots.days", { from: "2027-01-06", count: 13, lines: [{ id, qty: 1 }] });
+    assert.ok(days.filter((day) => day.open).length >= 3, id + " can be booked on " + days.filter((day) => day.open).length + " days");
+  }
+  const rows = await rig.rows("reservations");
+  const taken = sum(Array.from({ length: 13 }, (none, i) => i + 1), (i) => takenOn(rig, rows, Engine().time.addDays("2027-01-05", i)).minutes);
+  assert.ok(taken > 0.4 * 2 * 600 * 10, taken + " minutes: the bays are busy all the same");
+  await rig.check();
+});
+
+test("orders are picked up while the kitchen is open, on a day with other hours too, and the number stays when it has closed", async () => {
+  const shop = restaurant();
+  const daily = [["11:00", "21:00"]];
+  shop.order.hours = { 0: daily, 1: null, 2: daily, 3: daily, 4: daily, 5: daily, 6: daily };
+  shop.hoursOn = { "2027-01-02": ["12:00", "15:00"], "2027-01-06": ["13:00", "16:00"] };
+  shop.seed = { line: { serving: 80, waiting: 4 } };
+  const rig = await seeded(shop, "2027-01-05 21:30");
+  const on = async (date) => (await rig.rows("orders", { day: date })).map((row) => row.pickup_at);
+  for (const [date, from, to] of [["2027-01-02", "12:00", "15:00"], ["2027-01-06", "13:00", "16:00"]]) {
+    const times = await on(date);
+    assert.ok(times.length > 0 && times.every((at) => at >= rig.at(date + " " + from) && at < rig.at(date + " " + to)), date);
+  }
+  assert.equal(Math.max(...(await rig.rows("orders", { day: "2027-01-05" })).map((row) => row.number)), 84, "as many as the board said in the afternoon");
+  await rig.check();
 });
 
 /* ---------- the line moves by itself ---------- */
@@ -736,10 +783,13 @@ test("a restaurant has orders waiting, being made and ready, at any open hour, a
     await rig.check();
   }
   // At night: orders for the next opening, none being cooked for people who are not there.
-  const night = await seeded(restaurant(), "2027-01-05 23:40");
+  const night = await seeded(restaurant(), "2027-01-05 23:40"); // aheadDays is 1
   const open = (await night.rows("orders")).filter((row) => ["received", "making"].includes(row.status));
   assert.ok(open.length > 0 && open.every((row) => row.pickup_at > night.clock.now()));
   await night.check();
+  // On Sunday night the kitchen opens again on Tuesday. Nobody can order that far ahead.
+  const sunday = await seeded(restaurant(), "2027-01-03 22:40");
+  assert.equal((await sunday.rows("orders", { status: "received" })).length, 0);
 });
 
 test("car care has cars and a live line, a spa has its forms, and people wait for an opening", async () => {

@@ -102,7 +102,7 @@ window.SHOP = (function () {
     ],
     preferences: [{ id: "quiet", label: "I'd rather not talk" }, { id: "no-scent", label: "Fragrance-free products" }],
 
-    seed: { busy: 0.45, clients: 45, gifts: 0, waits: 1 },
+    seed: { busy: 0.35, clients: 45, gifts: 0, waits: 1 },
     console: { accent: "#3A1230", ink: "#3A1230", ground: "#FFF4E6", mark: null },
     demoPin: "2468",
     live: null

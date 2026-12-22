@@ -39,6 +39,7 @@
   let me = null;          // someone who is signed in: { client, cards }
   let applied = null;     // { code or giftCode, quote }: a code the shop has said yes to
   let taken = null;       // { message, slots }: why the times below are not the ones that were picked, and the first of them
+  let codeAgain = false;  // a code that was typed for an earlier choice is asked about again, once
   let after = null;       // { at: "pay" or "done", what, box, ... }: the stage after a form
   let guard = 0;          // where the comb hangs
 
@@ -445,6 +446,7 @@
   /* ---------- 6. the visit and its form ---------- */
 
   function pick(slot, from) {
+    codeAgain = !!typed.code;
     step({ slot: { start: slot.start, resourceId: slot.resourceId } }, from);
   }
 
@@ -506,7 +508,7 @@
     }
 
     /* Sixteen characters is a gift card, anything else is a code. -> true when nothing is wrong with it */
-    async function useCode() {
+    async function useCode(quiet) {
       const text = typed.code.replace(/[\s-]/g, "").toUpperCase();
       code.clear();
       if (!text) { applied = null; show(); return true; }
@@ -517,12 +519,13 @@
       if (JSON.stringify(asked.slot) !== JSON.stringify(request().slot) || !choice.slot) return false;
       applied = quote.ok ? { text: text, part: part, quote: quote } : null;
       show();
-      if (!quote.ok) code.refuse(quote.error.message);
+      if (!quote.ok) code.refuse(quote.error.message, quiet === true);
       return quote.ok;
     }
 
     code.input.addEventListener("input", function () { if (applied) { applied = null; show(); } });
-    code.input.addEventListener("change", useCode);
+    // Leaving the field asks about the code by itself. A moment later, so that the button being pressed does not move away.
+    code.input.addEventListener("change", function () { window.setTimeout(function () { if (code.input.isConnected && !sending) useCode(true); }, 300); });
     form.onSend(async function () {
       const before = applied ? applied.text : null;
       if (!(await useCode())) return;
@@ -533,6 +536,8 @@
       return commit("booking", order, form);
     });
     show();
+    if (codeAgain) useCode(true);
+    codeAgain = false;
     return el("div", { class: "full" }, [
       el("p", { class: "chosen", tabindex: -1, key: "step", text: whenWords(choice.slot) }),
       el("div", { class: "words" }, [button("word", "Change the time", "back", function () { history.back(); })]),
@@ -636,12 +641,12 @@
       input.removeAttribute("aria-describedby");
       why.textContent = "";
     }
-    function refuse(words) {
+    function refuse(words, quiet) {
       node.classList.add("bad");
       input.setAttribute("aria-invalid", "true");
       input.setAttribute("aria-describedby", why.id);
       why.textContent = words;
-      input.focus();
+      if (!quiet) input.focus();
     }
     function check() {
       const value = input.value.trim();
@@ -1295,6 +1300,7 @@
 
   /* ---------- 13. start ---------- */
 
+  window.Guard.times(document.querySelector("main"));
   prepareHeads();
   buildComb();
   paint({});

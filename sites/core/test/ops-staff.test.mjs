@@ -1151,6 +1151,13 @@ test("a dinner service: holds taken, let go, and lost with a no-show", async () 
   const part = await pay(rig, small.id, "capture_hold", { tipCents: 500 });
   assert.deepEqual([part.payment.capturedCents, part.payment.tipCents, part.checkout.dueCents, part.checkout.heldCents], [3500, 500, 0, 0]);
 
+  // Held when they booked at noon, paid when it was taken.
+  const story = (await rig.ok("admin.booking.get", { id: small.id }, rig.staff)).timeline;
+  const [held, was] = ["held", "paid"].map((kind) => story.find((event) => event.kind === kind));
+  assert.match(held.text, /^Held \$40 on /);
+  assert.match(was.text, /^Paid \$35 from the hold, tip \$5/);
+  assert.deepEqual([held.at, was.at], [small.created_at, rig.at("2027-01-08 21:00")]);
+
   // Taken: 52 + 80 + 16 + 120 + 30 = 298. Tips: 10 + 5.
   const day = await rig.ok("admin.today", {}, rig.owner);
   assert.deepEqual(day.totals, { expectedCents: 5200 + 9600 + 3000, takenCents: 29800, tipsCents: 1500, refundedCents: 0 });
@@ -1417,6 +1424,67 @@ test("money given back after the visit is not owed again, unless the owner says 
   assert.deepEqual(await owed(), [2000, 2000, ["Pat Sample A still owes $20."]]);
   assert.equal((await pay(rig, row.id, "cash")).status, "paid");
   assert.deepEqual(await owed(), [0, 0, []]);
+  await rig.check();
+});
+
+test("a refund the bank sends back: the desk, the visit, the owner's Money and the customer all say the same", async () => {
+  const rig = await start(barber(), { at: "2027-01-03 09:00" });
+  const row = await online(rig, cut(), "2027-01-05 10:00", { resourceId: "ana" });
+  const deposit = (await rig.rows("payments", { booking_id: row.id, kind: "deposit" }))[0];
+  const range = { from: "2027-01-03", to: "2027-01-31" };
+  const seen = async () => {
+    const [money, list, visit, me] = [
+      await rig.ok("admin.money", range, rig.owner), await rig.ok("admin.payments", range, rig.owner),
+      await rig.ok("admin.booking.get", { id: row.id }, rig.staff), await rig.ok("account.me", {}, await rig.asClient(row.contact.email))
+    ];
+    return {
+      refunds: money.refundsCents, taken: money.takenCents,
+      listed: list.rows.find((one) => one.id === deposit.id).refundedCents,
+      visit: visit.payments.find((one) => one.id === deposit.id).refundedCents,
+      receipts: me.receipts.map((one) => [one.what, one.cents]), timeline: visit.timeline.map((one) => one.text)
+    };
+  };
+  const before = await seen();
+  await rig.ok("admin.booking.cancel", { id: row.id, by: "shop" }, rig.staff);
+  const given = await seen();
+  assert.deepEqual([given.refunds, given.listed, given.visit], [2000, 2000, 2000]);
+  assert.equal(given.receipts.length, before.receipts.length + 1);
+
+  rig.clock.forward("5d");
+  const refund = (await rig.rows("refunds"))[0];
+  await rig.gateway.failRefund(refund.refund_ref);
+  for (const type of ["refund.updated", "refund.failed"]) await rig.call("sys.event", { id: "evt_" + type, type, intentId: deposit.intent_id }, rig.system);
+  const now = await seen();
+  assert.deepEqual([now.refunds, now.taken, now.listed, now.visit, now.receipts], [0, before.taken, 0, 0, before.receipts]);
+  // The story keeps both: it was sent, and it came back.
+  assert.ok(now.timeline.some((text) => text === "Refunded $20"), now.timeline.join(" | "));
+  assert.match(now.timeline[now.timeline.length - 1], /^The \$20 refund did not arrive: the customer's bank sent it back/);
+
+  let day = await rig.ok("admin.today", {}, rig.staff);
+  assert.deepEqual(alertsOf(day, "refund_returned").map((one) => [one.bookingId, one.paymentId]), [[row.id, deposit.id]]);
+  assert.match(alertsOf(day, "refund_returned")[0].text, /^A refund of \$20 for Pat Sample A did not arrive\. .*cash/);
+  // The customer has a new card, and the owner sends it once more.
+  await rig.ok("admin.refund", { paymentId: deposit.id, reason: "New card", idem: rig.idem() }, rig.owner);
+  day = await rig.ok("admin.today", {}, rig.staff);
+  assert.deepEqual(alertsOf(day, "refund_returned"), []);
+  assert.equal((await seen()).refunds, 2000);
+  await rig.check();
+});
+
+test("a tip paid on its own: the sum is shown before the button, and it goes back with the visit's money", async () => {
+  const rig = await start(barber(), { at: "2027-01-03 09:00" });
+  const row = await online(rig, cut(), "2027-01-05 10:00", { resourceId: "ana" });
+  await pay(rig, row.id, "saved_card", {});                                                     // $20 deposit, $20 now
+  assert.equal((await pay(rig, row.id, "cash", { tipCents: 500 })).payment.kind, "tip");
+  rig.clock.set("2027-01-04 12:00");                                                            // late: the fee is $20
+  const asked = { id: row.id, by: "client" };
+  const preview = await rig.ok("admin.booking.cancel", Object.assign({ preview: true }, asked), rig.staff);
+  assert.deepEqual([preview.outcome.feeCents, preview.outcome.refundCents], [2000, 2500]);
+  assert.match(preview.outcome.sentence, /\$25/);
+  const done = await rig.ok("admin.booking.cancel", asked, rig.staff);
+  assert.equal(done.outcome.sentence, preview.outcome.sentence);
+  assert.equal(done.money.refundedCents, 2500);
+  assert.deepEqual(await rig.ok("admin.booking.cancel", asked, rig.staff), done);
   await rig.check();
 });
 

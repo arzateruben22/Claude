@@ -12,6 +12,7 @@
   const box = document.getElementById("account");
   let now = 0;                  // goes up with every page drawn, so an answer that comes late is dropped
   let part = null;
+  let face = null;              // where the gift card is drawn on its own page
   let table = null;             // the page of one table, while it is open
 
   function markIn(hash) { return (/[#&](m|in|p|g|c|w)=/.exec(hash) || [])[1] || null; }
@@ -116,7 +117,7 @@
         onclick: function () { keepAgain(booking); }
       })));
     }
-    inner.push(make("p", { className: "small" }, "Booking " + booking.ref + ", under " + booking.contact.firstName + "."), desk.preview());
+    inner.push(make("p", { className: "small" }, "Booking " + booking.ref + ", under " + booking.contact.firstName + "."), table.step === "card" ? null : desk.preview());
     fill(table.panel, inner);
   }
 
@@ -276,10 +277,11 @@
   function partPage(mark) {
     page();
     const inner = make("div", { className: "part-page" });
-    fill(box, [make("section", { className: "details own" }, inner)]);
+    face = make("div", { className: "recap" });
+    fill(box, [make("section", { className: "details own" + (mark === "g" || mark === "c" ? " present given" : "") }, [mark === "g" || mark === "c" ? face : null, inner])]);
     const parts = core.parts;
-    if (mark === "g") part = parts.purchase(inner, core.token("g"), { level: 1, text: { title_gift: "A gift card", show: "Show this at the host stand.", title_code: "Your code" }, on: function (what) { if (what === "loaded") receiver(inner); } });
-    if (mark === "c") part = parts.gift(inner, { level: 1, text: { title: "Dinner, from {from}", worth: "{amount} at Damson", show: "Show this at the host stand when you ask for the bill." } });
+    if (mark === "g") part = parts.purchase(inner, core.token("g"), { level: 1, text: { title_gift: "A gift card", show: "Show this at the host stand.", title_code: "Your code" }, on: function (what) { if (what === "loaded") showCard("g", inner); } });
+    if (mark === "c") part = parts.gift(inner, { level: 1, text: { title: "Dinner, from {from}", worth: "{amount} at Damson", show: "Show this at the host stand when you ask for the bill." }, on: function (what) { if (what === "loaded") showCard("c", inner); } });
     if (mark === "p") part = parts.paylink(inner, { level: 1 });
     if (mark === "w") part = parts.wait(inner, { level: 1, onPick: function (slot, wait) {
       core.remember("again", { table: slot.resourceId, party: wait.partySize, at: core.time.parts(slot.start).minutes, date: desk.dateOf(slot.start) });
@@ -288,14 +290,18 @@
     document.title = { g: "A gift card", c: "Your gift card", p: "Pay Damson", w: "The waiting list" }[mark] + ", Damson";
   }
 
-  /* A card without an email goes from hand to hand. This is the page to send with it. */
-  async function receiver(inner) {
-    const here = now, answer = await core.purchase.get(core.token("g"));
-    const card = answer.ok && (answer.vouchers || []).find(function (one) { return one.shown || one.code; });
-    if (here !== now || !card || inner.querySelector(".doors")) return;
-    const to = ((answer.purchase.detail || {}).to || {}).name;
+  /* The card itself, beside what it says. One without an email goes from hand to hand: here is the page to send with it. */
+  async function showCard(mark, inner) {
+    const here = now, answer = mark === "g" ? await core.purchase.get(core.token("g")) : await core.gift.open(core.token("c"));
+    if (here !== now || !answer.ok) return;
+    if (mark === "c") return fill(face, [desk.giftCard(nameOf(answer.to), answer.balanceCents)]);
+    const detail = answer.purchase.detail || {}, to = nameOf(detail.to);
+    if (detail.amountCents) fill(face, [desk.giftCard(to, detail.amountCents)]);
+    const card = (answer.vouchers || []).find(function (one) { return one.shown || one.code; });
+    if (!card || inner.querySelector(".doors")) return;
     inner.append(make("p", { className: "doors" }, desk.anchor("See the page for " + (to || "the person who gets it"), "#c=" + (card.shown || card.code))));
   }
+  function nameOf(person) { return typeof person === "string" ? person : person && person.name || ""; }
 
   // ---- which page
 

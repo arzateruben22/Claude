@@ -187,16 +187,16 @@
       if (had) { const back = shelf.querySelector(".back"); if (back) back.focus(); }
     }
     let extras = at("extras");
-    const bag = item.byTheBag && free >= item.byTheBag && !isOffline();
-    if (bag || mine) {
+    const isBagful = item.byTheBag && free >= item.byTheBag && !isOffline();
+    if (isBagful || mine) {
       if (!extras) { extras = make("div", "extras"); shelf.insertBefore(extras, at("steel")); }
-      keep(extras, "six", bag, function () {
+      keep(extras, "six", isBagful, function () {
         return button("link six", "Take " + item.byTheBag, function () { takeFrom(item.id, item.byTheBag); });
       });
       keep(extras, "back", mine > 0, function () { return button("link back", "Put one back", function () { putBack(item.id); }); });
       all("button", extras).forEach(function (one) { one.setAttribute("aria-label", one.textContent + ", " + item.many); });
       const over = bread.children.length % columns();
-      extras.classList.toggle("tuck", !bag && over > 0 && columns() - over > 2);
+      extras.classList.toggle("tuck", !isBagful && over > 0 && columns() - over > 2);
     } else if (extras) extras.remove();
   }
 
@@ -234,48 +234,54 @@
     out.append(row);
     shelf.insertBefore(out, shelf.querySelector(".steel"));
     if (!sellsToday(item)) return;
-    const ask = button("link", "Email me when they're out", function () {
-      const form = make("form"), field = make("p", "field"), label = make("label", "", "Your email"), input = make("input");
-      const problem = make("p", "problem");
+    const offer = button("link", "Email me when they’re out", function () {
+      const form = make("form"), problem = make("p", "problem");
       problem.hidden = true;
       problem.setAttribute("role", "alert");
       form.noValidate = true;
-      input.type = "email";
-      input.id = "tell-" + item.id;
-      input.autocomplete = "email";
-      input.enterKeyHint = "send";
-      label.htmlFor = input.id;
-      field.append(label, input);
+      const ask = function (what, words, type, fill) {
+        const field = make("p", "field"), label = make("label", "", words), input = make("input");
+        Object.assign(input, { type: type, id: "tell-" + what + item.id, autocomplete: fill, enterKeyHint: what ? "next" : "send" });
+        label.htmlFor = input.id;
+        field.append(label, input);
+        form.append(field);
+        return input;
+      };
+      // Who has already told the page a name is only asked for the email.
+      const known = byId("tray-name").value.trim() || byId("box-name").value.trim();
+      const called = known ? null : ask("name-", "First name", "text", "given-name");
+      const input = ask("", "Your email", "email", "email");
+      input.value = byId("tray-email").value.trim() || byId("box-email").value.trim();
       const send = make("button", "link", "Send");
-      form.append(field, send);
+      form.append(send);
       form.addEventListener("submit", async function (event) {
         event.preventDefault();
         problem.hidden = true;
-        input.removeAttribute("aria-invalid");
+        [called, input].filter(Boolean).forEach(function (one) { one.removeAttribute("aria-invalid"); });
+        if (called && !hasName(called.value)) return refuse("We need a first name for the email.", called);
         if (!isEmail(input.value)) return refuse("Check the email address. It needs an @ and a dot.");
-        send.textContent = "One moment";
-        const answer = await core.stockWait(item.id, { email: input.value.trim() });
-        send.textContent = "Send";
-        if (!answer.ok) return refuse(answer.error.message);
-        const done = make("p", "", "We'll email you once, when the " + item.many + " are out.");
+        const answer = await bag.working(send, function () { return core.stockWait(item.id, { name: known || called.value.trim(), email: input.value.trim() }); });
+        if (!answer) return;
+        if (!answer.ok) return refuse(bag.sentence(answer.error));
+        const done = make("p", "", "We’ll email you once, when the " + item.many + " are out.");
         done.tabIndex = -1;
         done.style.padding = "4px 0 6px";
         form.replaceWith(done);
         problem.remove();
         done.focus({ preventScroll: true });
       });
-      function refuse(words) {
+      function refuse(words, where) {
         problem.textContent = words;
         problem.hidden = false;
-        input.setAttribute("aria-invalid", "true");
-        input.focus();
+        (where || input).setAttribute("aria-invalid", "true");
+        (where || input).focus();
       }
-      ask.remove();
+      offer.remove();
       out.append(form, problem);
-      input.focus();
+      (called || input).focus();
     });
-    ask.setAttribute("aria-label", "Email me when the " + item.many + " are out");
-    row.append(ask);
+    offer.setAttribute("aria-label", "Email me when the " + item.many + " are out");
+    row.append(offer);
   }
 
   function paintCase() {
@@ -316,7 +322,7 @@
       title.textContent = "In the case at " + (isTomorrow ? when.replace(/ [AP]M$/, "") + " tomorrow" : at);
       const pick = make("a", "", "Pick a morning");
       pick.href = "#morning";
-      line.append("We're closed until " + (isTomorrow ? when : at) + ". You can order a box for another morning. ", pick);
+      line.append("We’re closed until " + (isTomorrow ? when : at) + ". You can order a box for another morning. ", pick);
       return;
     }
     title.textContent = "In the case right now";
@@ -331,7 +337,7 @@
     const seen = Object.keys(stock).map(function (id) { return stock[id].countedAt; }).filter(Boolean);
     const counted = seen.length ? Math.min.apply(null, seen) : null;
     if (counted && core.time.now() - counted > STALE) {
-      line.textContent = "Last counted at " + clock(counted) + ". Call if you're coming for one thing.";
+      line.textContent = "Last counted at " + clock(counted) + ". Call if you’re coming for one thing.";
       return;
     }
     if (counted) line.append("Counted at " + clock(counted) + ". ");
@@ -352,7 +358,7 @@
     const item = itemOf(id);
     const limit = core.shop.order.maxQty;
     if (tray.pieces.length + howMany > limit) {
-      note("That's more than one bag can hold. For over " + limit + " pieces, order boxes for another morning.", "Pick a morning", function () {
+      note("That’s more than one bag can hold. For over " + limit + " pieces, order boxes for another morning.", "Pick a morning", function () {
         closeTray();
         byId("morning").scrollIntoView();
       });
@@ -505,7 +511,7 @@
     strip.classList.toggle("is-empty", !lying.length);
     words.replaceChildren();
     if (isPlaced) words.append(make("b", "", placed.number ? "Order " + placed.number : "Your order"), placedWords());
-    else if (isOffline()) words.textContent = "You're offline. You can't order yet.";
+    else if (isOffline()) words.textContent = "You’re offline. You can’t order yet.";
     else if (!n) words.textContent = isBare ? "Nothing to take right now." : isOpen() ? "Your tray is empty. Tap a shelf." : "The case opens at " + clock(core.open().next, true) + ".";
     else words.append(make("b", "", money(quote.dueNowCents)), "Pay for " + n);
     strip.setAttribute("aria-label", isPlaced ? words.firstChild.textContent + ". " + placedWords() + ". Open it" : n ? "Your tray: " + pieces(n) + ", " + money(quote.dueNowCents) + ". Open it to pay" : words.textContent);
@@ -518,7 +524,7 @@
     byId("tray").classList.toggle("has-bread", m > 0);
     byId("tray").dataset.mode = mode;
     byId("tray-none").hidden = m > 0 || mode === "order";
-    byId("tray-none").textContent = isBare ? "Nothing to take right now." : isOpen() ? "Your tray is empty. Tap a shelf." : "We're closed. The case opens at " + clock(core.open().next, true) + ".";
+    byId("tray-none").textContent = isBare ? "Nothing to take right now." : isOpen() ? "Your tray is empty. Tap a shelf." : "We’re closed. The case opens at " + clock(core.open().next, true) + ".";
     byId("tray-form").hidden = n === 0 || mode !== "fill";
     byId("tray-step").hidden = mode === "fill";
     byId("tray-title").classList.toggle("unseen", mode === "order");
@@ -600,7 +606,7 @@
     sums.replaceChildren.apply(sums, sumRows("tray", quote, pieces(tray.pieces.length)));
     paintPay();
     const pay = byId("tray-pay");
-    if (!pay.dataset.busy) pay.textContent = isOffline() ? "You can't order while offline" : quote.dueNowCents ? "Continue to payment, " + money(quote.dueNowCents) : "Place the order";
+    if (!pay.dataset.busy) pay.textContent = isOffline() ? "You can’t order while offline" : quote.dueNowCents ? "Continue to payment, " + money(quote.dueNowCents) : "Place the order";
     const deal = quote.discounts.find(function (one) { return one.kind === "deal"; });
     if (coupons.tray.code && deal && !quote.discountCode) byId("tray-code-note").textContent = deal.label + " is the better deal, so we used that.";
   }
@@ -624,7 +630,7 @@
     if (!answer.ok) {
       // Anything else (no answer, or bread that is in this visitor's own unfinished payment) is told when it is sent.
       if (!["closed", "paused", "too_soon", "too_far"].includes(answer.error.code)) return;
-      problem("tray", answer.error.code === "closed" ? "It's too late to order for today. You can still come in until we close, or order a box for another morning." : answer.error.message);
+      problem("tray", answer.error.code === "closed" ? "It’s too late to order for today. You can still come in until we close, or order a box for another morning." : answer.error.message);
       isTooLate = true;
       paintPay();
       return;
@@ -643,7 +649,7 @@
     if (typeof tray.pickup === "number") {
       if (rest.some(function (slot) { return slot.start === tray.pickup; })) later.value = tray.pickup;
       else {
-        note(core.time.label(tray.pickup, "time") + " doesn't work for this tray any more. It's set to as soon as we can.", "OK");
+        note(core.time.label(tray.pickup, "time") + " doesn’t work for this tray any more. It’s set to as soon as we can.", "OK");
         tray.pickup = "asap";
         paintPickup();
       }
@@ -707,7 +713,7 @@
 
   function problem(where, words) {
     const node = byId(where + "-problem");
-    node.textContent = words;
+    node.textContent = bag.curl(words);
     node.hidden = !words;
   }
 
@@ -813,8 +819,7 @@
     const isCake = box.id === "cake-tres-leches";
     const unit = service.qty.label === "cakes" ? "cakes" : "boxes";
     box.qty = Math.max(service.qty.min, Math.min(service.qty.max, box.qty));
-    byId("box-agree").addEventListener("change", function () { problem("box", ""); });
-  all("input[name=box]").forEach(function (one) {
+    all("input[name=box]").forEach(function (one) {
       const its = serviceOf(one.value);
       one.checked = one.value === box.id;
       one.parentNode.querySelector(".price").textContent = money(its.priceCents);
@@ -846,7 +851,7 @@
       const when = core.time.label(box.start, "full");
       terms.append(make("p", "", (box.qty > 1 ? box.qty + " x " : "") + serviceOf(box.id).name + ", " + when + "."));
       [words.now, words.later, words.cancel].filter(Boolean).forEach(function (one) { terms.append(make("p", "", one)); });
-    } else terms.append(make("p", "", words.now + " Pick a morning and we'll show until when you can cancel."));
+    } else terms.append(make("p", "", words.now + " Pick a morning and we’ll show until when you can cancel."));
     byId("box-agree").closest(".tick").hidden = !box.start;
   }
 
@@ -865,8 +870,8 @@
     paintDays(days);
     paintRule(days.find(function (day) { return day.open; }));
     byId("day-note").replaceChildren();
-    if (lost) byId("day-note").append(core.time.label(core.time.toMs(lost, 720), "day") + " doesn't work for this one. Pick another morning.");
-    if (!days.some(function (day) { return day.open; })) byId("day-note").replaceChildren("Every morning is full for the next 30 days. Call ", make("span", "phone", core.shop.phoneLabel), " and we'll see what we can do.");
+    if (lost) byId("day-note").append(core.time.label(core.time.toMs(lost, 720), "day") + " doesn’t work for this one. Pick another morning.");
+    if (!days.some(function (day) { return day.open; })) byId("day-note").replaceChildren("Every morning is full for the next 30 days. Call ", make("span", "phone", core.shop.phoneLabel), " and we’ll see what we can do.");
     if (box.date) refreshHours(); else { byId("times-field").hidden = true; paintBoxSum(); }
   }
 
@@ -918,7 +923,7 @@
     const lost = box.start && !slots.some(function (slot) { return slot.start === box.start; }) ? box.start : null;
     if (lost) {
       box.start = null;
-      if (slots.length) problem("box", clock(lost, true) + " doesn't have room for this. Pick another time.");
+      if (slots.length) problem("box", clock(lost, true) + " doesn’t have room for this. Pick another time.");
     }
     place.replaceChildren.apply(place, slots.map(function (slot) {
       const pick = button("", clock(slot.start), function () {
@@ -1067,7 +1072,7 @@
     if (!answer.ok) return answer;
     if (shown.ok && answer.dueNowCents === shown.dueNowCents) return { ok: true };
     coupons[which].seen = { print: JSON.stringify(request(which)), quote: answer };
-    return { ok: false, error: { code: "conflict", message: "The price changed while you were here. It's " + money(answer.dueNowCents) + " now. Check it and send it again." } };
+    return { ok: false, error: { code: "conflict", message: "The price changed while you were here. It’s " + money(answer.dueNowCents) + " now. Check it and send it again." } };
   }
 
   async function startOrder() {
@@ -1182,7 +1187,7 @@
   }
 
   function placedWords() {
-    return { ready: "It's on the shelf by the door", making: "We're bagging it now", picked_up: "Picked up", cancelled: "Cancelled", expired: "Never paid", pending: "Waiting for the payment" }[placed.status] ||
+    return { ready: "It’s on the shelf by the door", making: "We’re bagging it now", picked_up: "Picked up", cancelled: "Cancelled", expired: "Never paid", pending: "Waiting for the payment" }[placed.status] ||
       (placed.at ? "Ready about " + core.time.label(placed.at, "time") : "One moment");
   }
 
@@ -1197,7 +1202,7 @@
       if (old && hold && hold.until > core.time.now()) {
         problem("tray", "Some of this is still set aside for the payment you started.");
         const back = bag.button("link", "Go back to that payment", function () { problem("tray", ""); reopen(old); });
-        byId("tray-problem").append(" It's free again at " + clock(hold.until + 60000) + ". ", back);
+        byId("tray-problem").append(" It’s free again at " + clock(hold.until + 60000) + ". ", back);
         return;
       }
       return problem("tray", error.message);
@@ -1207,7 +1212,7 @@
       paintPickup();
       timesFor = "";
       await refreshTimes();
-      return problem("tray", "That pickup time is gone. It's set to as soon as we can, or pick another one.");
+      return problem("tray", "That pickup time is gone. It’s set to as soon as we can, or pick another one.");
     }
     if (error.code === "closed" || error.code === "paused") {
       problem("tray", error.message);
@@ -1238,7 +1243,7 @@
     byId(which + "-have").hidden = true;
     byId(which + "-coupon").hidden = false;
     byId(which + "-code-note").textContent = "";
-    problem(which, error.code === "gift_empty" ? "There isn't enough left on that gift card. We took it off, so check the total." : error.message);
+    problem(which, error.code === "gift_empty" ? "There isn’t enough left on that gift card. We took it off, so check the total." : error.message);
     byId(which + "-code").focus();
   }
 
@@ -1284,7 +1289,7 @@
     byId("box-step").replaceChildren(back, make("p", "step-lead", (box.qty > 1 ? box.qty + " x " : "") + serviceOf(box.id).name + ", " + core.time.label(booking.start, "full") + ", for " + byId("box-name").value.trim() + "."), place);
     showBoxForm(false);
     const part = bag.pay(place, "booking", started, {
-      title: "Pay for it now", kept: "It's set aside for you until " + clock(until) + ".", until: until, still: "It's still set aside", stopped: "", back: "Back to the box",
+      title: "Pay for it now", kept: "It’s set aside for you until " + clock(until) + ".", until: until, still: "It’s still set aside", stopped: "", back: "Back to the box",
       onBack: function () { history.back(); },
       onNext: function (slot) { tries.box = {}; history.back(); setBox({ date: core.time.parts(slot.start).date, start: slot.start }); },
       onLost: function () { tries.box = {}; refreshDays(); }
@@ -1308,11 +1313,11 @@
     byId("box-step").replaceChildren(place);
     showBoxForm(false);
     core.parts.done(place, { booking: booking }, { token: token, level: 3, text: {
-      title_booking: booking.lines[0].id === "cake-tres-leches" ? "Your cake is booked" : "It's booked", manage: "Move or cancel it", calendar: "Add to calendar", place: "Pick it up at", ref: "Number", paid: "Paid"
+      title_booking: booking.lines[0].id === "cake-tres-leches" ? "Your cake is booked" : "It’s booked", manage: "Move or cancel it", calendar: "Add to calendar", place: "Pick it up at", ref: "Number", paid: "Paid"
     } });
     whenDrawn(place, ".c-done__links", function () { bag.fixCalendar(place, booking); });
     const letter = token ? bag.letter("Open your booking", "account.html#m=" + encodeURIComponent(token)) : null;
-    byId("box-step").append(make("p", "step-lead", "Come in and say your name. The box is behind the register, paid for."));
+    byId("box-step").append(make("p", "step-lead", "Come in and say your name. It’s behind the register, already paid."));
     if (letter) byId("box-step").append(letter);
     byId("box-step").append(bag.button("link", "Order another box", function () {
       byId("box-agree").checked = false;
@@ -1373,7 +1378,7 @@
     const place = make("div");
     byId(part + "-step").replaceChildren(make("p", "step-lead", result.error.message), place);
     if (part === "box") showBoxForm(false); else { paintTray(); openTray(); }
-    paying = { which: part, part: bag.pay(place, kept.what, started, { title: "Payment wasn't finished", still: "It's still set aside", back: "Back", onBack: function () { leavePayment(); } }) };
+    paying = { which: part, part: bag.pay(place, kept.what, started, { title: "Payment wasn’t finished", still: "It’s still set aside", back: "Back", onBack: function () { leavePayment(); } }) };
     paying.part.promise.then(function (done) {
       if (!done || !done.ok) return;
       if (part === "box") boxIsBooked(done.booking, kept.token); else orderIsIn(done.order, kept.token);
@@ -1494,6 +1499,7 @@
   }
 
   // first, everything shop.js already knows
+  [byId("tray"), byId("morning")].forEach(bag.typeset);
   all(".shelf .left").forEach(function (node) { node.textContent = "counting"; });
   fitText();
   core.shop.items.forEach(paintShelf);
@@ -1524,7 +1530,7 @@
     if (show === "problem") note("Someone took the last two cuernitos while you were choosing. We took them off your tray.");
     bag.light();
   }).catch(function (error) {
-    byId("count").textContent = "We couldn't get today's count. Call " + bag.phone() + " and we'll tell you what's in the case.";
+    byId("count").textContent = "We couldn’t get today’s count. Call " + bag.phone() + " and we’ll tell you what’s in the case.";
     all(".shelf .left").forEach(function (node) { node.textContent = ""; });
     if (window.console) console.error(error);
   });
@@ -1594,5 +1600,6 @@
   byId("more").addEventListener("click", function () { setBox({ qty: box.qty + 1 }); });
   byId("many").addEventListener("change", function () { setBox({ qty: Math.round(Number(byId("many").value)) || 1 }); });
   byId("writing").addEventListener("input", paintCarton);
+  byId("box-agree").addEventListener("change", function () { problem("box", ""); });
   byId("box-form").addEventListener("submit", sendBox);
 })();

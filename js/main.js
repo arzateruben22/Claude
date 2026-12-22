@@ -1000,7 +1000,7 @@
   /* On a desk the total stays in sight next to the form. On a phone it comes right before the button. */
   function placeTotals() {
     if (wide.matches || state.step === "pay") $("lines").after($("totals"));
-    else $("total-spot").before($("totals"));
+    else ($("total-spot") || $("commit-wrong")).before($("totals"));      // the sentence about samples is gone once the shop is public
   }
 
   function takeStock() {
@@ -1038,6 +1038,7 @@
     $("find-order").hidden = !canOrder();
     $("find-order").href = window.Pieces.orderPage();
     $("owner").hidden = !core.shop.preview;
+    window.Pieces.shopLinks(core.shop);
     $("pickup").hidden = !canOrder();
     paintWords();
     window.Turn.button($("lang"), {

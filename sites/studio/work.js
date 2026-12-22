@@ -17,10 +17,10 @@ window.STUDIO = {
      picture, and then its phrase is a plain word. */
   behind: [
     "Every one takes ", { say: "bookings", id: "timetable", screen: "today" }, " or ", { say: "orders", id: "tray-and-tongs", screen: "orders" },
-    ". It can ", { say: "hold a card", id: "the-room", screen: "tables" }, ", ", { say: "take a deposit", id: "guard-steel", screen: "payments" },
-    ", ", { say: "charge", id: "timetable", screen: "payments" }, " or ", { say: "refund", id: "timetable", screen: "refund" },
-    ". It sells ", { say: "gift cards", id: "stationery", screen: "gifts" }, " and ", { say: "monthly plans", id: "lane-board", screen: "members" },
-    " if you do. It ", { say: "remembers every client", id: "timetable", screen: "clients" },
+    ". It can ", { say: "hold a card", id: "the-room", screen: "visit" }, ", ", { say: "take a deposit", id: "guard-steel", screen: "visit" },
+    ", ", { say: "charge", id: "timetable", screen: "checkout" }, " or ", { say: "refund", id: "timetable", screen: "refund" },
+    ". It sells ", { say: "gift cards", id: "stationery", screen: "people-gifts" }, " and ", { say: "monthly plans", id: "route", screen: "people-members" },
+    " if you do. It ", { say: "remembers every client", id: "timetable", screen: "client" },
     ", and you run it from ", { say: "your phone", id: "timetable", screen: "calendar" }, "."
   ],
 

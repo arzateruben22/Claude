@@ -15,6 +15,7 @@ body{margin:0;background:var(--pale);color:var(--black);font:400 1.0625rem/1.4 "
 h1,h2,h3,p,ul,ol,dl,dd,table,fieldset{margin:0;padding:0}
 ul,ol{list-style:none}
 fieldset{border:0;min-width:0}
+p{text-wrap:pretty}
 button,input,textarea{font:inherit;color:inherit}
 button{background:none;border:0;padding:0;border-radius:0;text-align:left;cursor:pointer;touch-action:manipulation}
 a{color:inherit}
@@ -232,8 +233,8 @@ main{container-type:inline-size}
 .c-paystep .c-note{border:0;padding-top:.75rem}
 /* The foot of these pages says it already. */
 .mine .c-pay .c-note--preview{display:none}
-/* Only a card is kept here. The sentences about the deposit are about the day it was booked, and stand higher up. */
-.c-manage .c-pay__terms{display:none}
+/* Only a card is kept here. What the visit costs and its terms stand higher up. */
+.c-manage :is(.c-pay__terms,.c-pay__summary){display:none}
 [class*=__status]:empty,[class$=__foot]:empty{display:none}
 /* Anything that went wrong hangs from a line with one tooth cut into it, like a field that is not right. */
 .alert,[class*=__error].is-error{position:relative;padding-top:1.375rem;font-weight:700;max-width:34rem;background:linear-gradient(var(--ink) 0 0) 0 0/calc(1.5rem + 1px) 2px no-repeat,linear-gradient(var(--ink) 0 0) calc(1.5rem + 15px) 0/100% 2px no-repeat}
@@ -261,6 +262,9 @@ main{container-type:inline-size}
 .mine [class$=__state],.mine [class$=__lead],.mine [class$=__lines],.mine [class$=__outcome],.mine [class$=__none],.mine [class$=__loading]{max-width:34rem;margin-top:.75rem}
 .mine [class*=__panel]:not([class*=title]){margin-top:1rem;padding-top:1rem;border-top:2px solid var(--ink)}
 .mine [class$=__panel-title],.mine [class$=__part-title]{font-size:2.125rem;line-height:1.02;font-weight:700;font-stretch:85%;letter-spacing:-.02em}
+.mine h1+[class*=__error]{margin-top:1rem}
+.c-times__status:not(:empty){margin-top:.375rem}
+.c-pay__title{text-wrap:pretty}
 .mine [class$=__outcome]{font-size:1.25rem;font-weight:700}
 .mine [class$=__buttons]{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem 1.5rem;margin-top:.75rem}
 button[class*=__button]{min-height:3.25rem;padding:.5rem 1.5rem;border:2px solid var(--ink);color:var(--ink);font-weight:700;font-size:1.125rem;line-height:1.15;text-align:center}
@@ -312,6 +316,7 @@ button.c-pay__button.c-pay__button--main:active{background:var(--black);color:va
 .c-times__part-name{font-size:1rem;font-weight:400;margin-top:.75rem}
 .c-times__slots,.c-wait__slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:.375rem;padding-right:2px;max-width:34rem}
 .c-times__slot,.c-wait__slot button{display:flex;justify-content:center;align-items:center;width:calc(100% + 2px);min-height:3.25rem;margin:0 -2px -2px 0;padding:.25rem;border:2px solid var(--ink);background:none;color:inherit;font-weight:700;font-size:1rem;text-align:center}
+.c-wait__slots{grid-template-columns:repeat(3,minmax(0,1fr))}
 .c-times__slot.is-chosen,.c-times__slot:active,.c-wait__slot button:active{background:var(--ink);color:var(--ground)}
 .c-times__slot:focus-visible{position:relative;z-index:1}
 .is-busy>.c-times__body{opacity:.6}
@@ -482,7 +487,8 @@ button.c-pay__button.c-pay__button--main:active{background:var(--black);color:va
   .bare .shut{position:static;margin-left:var(--edge)}
   .gift{padding-left:var(--edge)}
   .mark{position:static;width:auto}.has-mark :is(.c-manage,.c-wait)>[class$=__body]>*{margin-left:0}.last{padding-left:var(--edge)}.last .n{position:static;margin-bottom:.75rem}
-  .c-times__days,.c-times__slots,.c-wait__slots{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .c-times__days{grid-template-columns:repeat(3,minmax(0,1fr))}.c-times__slots,.c-wait__slots{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .c-manage__when{font-size:2rem}
   .mine [class$=__facts] div,.c-account__section--receipts .c-account__item{grid-template-columns:minmax(0,1fr)}.c-account__section--receipts .c-account__item-money{grid-column:1;grid-row:auto}
   .times,.amounts{grid-template-columns:repeat(2,minmax(0,1fr))}
   .clock{grid-template-columns:repeat(2,minmax(0,1fr))}

@@ -48,7 +48,7 @@
     return out;
   }
 
-  /* Null when it is not a catering job, so a page can fall back on the core's own words. */
+  /* Null when it is not a catering job, so a page can fall back on the core’s own words. */
   function jobOf(booking) {
     const line = ((booking || {}).lines || [])[0];
     if (!line) return null;
@@ -77,7 +77,7 @@
     }
   }
 
-  /* The core writes a day's catering as an all-day entry. Someone who has to be at the red door at 12:30 needs the hour. */
+  /* The core writes a day’s catering as an all-day entry. Someone who has to be at the red door at 12:30 needs the hour. */
   function calendar(core, shop, booking) {
     const job = jobOf(booking);
     return core.ics(job ? Object.assign({}, booking, { mode: "slot", lines: [{ qty: 1, name: inWords(shop, job) }].concat(lines(shop, job).map(function (words) { return { qty: 1, name: words }; })) }) : booking);

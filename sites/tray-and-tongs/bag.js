@@ -17,11 +17,30 @@
 
     // ---------------------------------------------------------------- words, money, times
 
+    /* Type set by hand, for words that come from elsewhere: the curved mark, and a time that keeps its AM or PM. */
+    const curl = function (words) {
+      return String(words).replace(/([A-Za-z])'(?=[A-Za-z])/g, "$1\u2019").replace(/(\d) (?=[AP]M\b)/g, "$1\u00a0");
+    };
+
+    /* The same for whatever the shared parts write into a place, now and later. */
+    function typeset(place) {
+      const walk = function (from) {
+        const texts = doc.createTreeWalker(from, 4);          // 4: text only
+        for (let node = from.nodeType === 3 ? from : texts.nextNode(); node; node = texts.nextNode()) {
+          const words = node.nodeValue, better = curl(words);
+          if (better !== words && !/^(TEXTAREA|STYLE|SCRIPT)$/.test(node.parentNode ? node.parentNode.nodeName : "")) node.nodeValue = better;
+        }
+      };
+      new MutationObserver(function (news) {
+        news.forEach(function (one) { if (one.type === "characterData") walk(one.target); else one.addedNodes.forEach(walk); });
+      }).observe(place, { childList: true, characterData: true, subtree: true });
+    }
+
     /* An element with its words. Words only ever go on the page as text. */
     function make(tag, look, words) {
       const node = doc.createElement(tag);
       if (look) node.className = look;
-      if (words !== undefined && words !== null) node.textContent = words;
+      if (words !== undefined && words !== null) node.textContent = curl(words);
       return node;
     }
 
@@ -114,14 +133,14 @@
     /* A refusal that is about no field, in this shop's words. Whatever is not here has a good sentence of its own. */
     function sentence(error) {
       const own = {
-        server: navigator.onLine === false ? "You're offline. Nothing was sent. Try again when you're back online."
-          : "We couldn't reach the shop just now, and nothing was charged. Try again, or call " + phone() + ".",
+        server: navigator.onLine === false ? "You’re offline. Nothing was sent. Try again when you’re back online."
+          : "We couldn’t reach the shop just now, and nothing was charged. Try again, or call " + phone() + ".",
         rate_limited: "That was a lot of tries in a row. Wait a few minutes, or call " + phone() + ".",
-        gift_empty: "There isn't enough left on that gift card any more. Check the total and send it again.",
+        gift_empty: "There isn’t enough left on that gift card any more. Check the total and send it again.",
         expired: "That took longer than we could set it aside. Nothing was charged. Send it again."
       };
       const said = error.code === "rate_limited" && error.message ? error.message : own[error.code];
-      return said || error.message || own.server;
+      return curl(said || error.message || own.server);
     }
 
     // ---------------------------------------------------------------- bread
@@ -258,7 +277,7 @@
       const text = {
         title: more.title, pay_order: "Pay {amount}", kept: more.kept || "", paid: "{amount} is paid.", restart: more.back,
         get error_payment_failed() {
-          return "That card didn't work and you haven't been charged." + (more.until ? " " + more.still + " for " + pieceOfTime(more.until) + "." : "") + " Try it again, or use another card.";
+          return "That card didn’t work and you haven’t been charged." + (more.until ? " " + more.still + " for " + pieceOfTime(more.until) + "." : "") + " Try it again, or use another card.";
         },
         error_server: sentence({ code: "server" })
       };
@@ -287,7 +306,7 @@
     const ORDER_WORDS = {
       loading: "Looking for your order",
       status_received: "We have it. Your bag will be on the shelf by the door, with your name on it.",
-      status_making: "We're bagging it now.",
+      status_making: "We’re bagging it now.",
       status_ready: "Your bag is on the shelf by the door. It has your name on it.",
       status_picked_up: "You have it. Enjoy.",
       status_cancelled: "This order is cancelled. The bread is back in the case.",
@@ -300,7 +319,7 @@
       cancelled: "Cancelled. Your {amount} is on its way back to your card.",
       no_link: "Open the link in your receipt to see your order here.",
       old_link: "This link is from another day. Your receipt is in your email.",
-      wrong_link: "This link doesn't work. Use the one in your receipt, or call us."
+      wrong_link: "This link doesn’t work. Use the one in your receipt, or call us."
     };
 
     /* The order and what happens with it, looked up again by itself. more: { level, focus, onOrder(order) } */
@@ -347,7 +366,7 @@
     }
 
     return {
-      short: short, make: make, button: button, link: link, byId: byId, money: money, itemOf: itemOf, serviceOf: serviceOf, some: some, pieces: pieces, phone: phone,
+      curl: curl, typeset: typeset, short: short, make: make, button: button, link: link, byId: byId, money: money, itemOf: itemOf, serviceOf: serviceOf, some: some, pieces: pieces, phone: phone,
       isEmail: isEmail, hasName: hasName, clock: clock, minutesLeft: minutesLeft, checkFields: checkFields, markField: markField, working: working,
       sentence: sentence, piece: piece, lay: lay, piecesOf: piecesOf, carton: carton, conchasFor: conchasFor, giftBox: giftBox, light: light, pay: pay,
       order: order, letter: letter, fixCalendar: fixCalendar
