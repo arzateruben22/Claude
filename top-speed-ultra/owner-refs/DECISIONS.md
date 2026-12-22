@@ -1923,6 +1923,39 @@ Decided: the Light menu theme goes away; one set of neon colours for every car; 
 then the regular OC Hypercar; the plainer names (Goals, Looks, Homes, My card, The 405 mile); the Store line "No loot boxes
 and no premium currency" is corrected. Open: the feedback address. Until it comes, Share and Copy work as today.
 
+## 2026-12-21 ~5:50 PM PT: Chad's hair: black, better, "Bruce Wayne vibes"
+
+After seeing the first pictures of his new look (sunglasses, double-breasted suit, brown gentleman's cut):
+
+> The hair needs too look better and have black hair - the hair should give Bruce Wayne vibes
+
+Decided: Chad's hair becomes jet black, slicked and side-parted, smooth and well groomed: the classic billionaire look, in
+our own blocky style. The brows and the shadow of his beard go black with it. It is a mood, not a copy: no character's face,
+name or symbol appears anywhere. The rest of the look (sunglasses, suit) stands.
+
+## 2026-12-21 ~5:52 PM PT: Chad wears a diamond watch
+
+> Also make Chad have a diamond watch
+
+Decided: a diamond watch on his left wrist, on foot and on his arms on the steering wheel. Our own design, no maker's look or
+logo. Being built with his hair (`claude/chad-hair-2026-12-21`).
+
+## 2026-12-21 ~6:24 PM PT: faster acceleration and higher top speeds
+
+> I feel like physics need to be faster when accelerating and make a higher speed limit
+
+Decided: every car pulls harder, off the line and above all from 60 mph up, and every car's top speed goes up. The order of
+the cars, the two-tune rule (the paid cars race at or under the Tempesta) and the steering's calm at high speed stay. Brief:
+`owner-refs/briefs/speed-2026-12-21.md`.
+
+## 2026-12-21 ~6:26 PM PT: the acceleration still too loud
+
+> And lower the acceleration volume still
+
+The third time (after the Sunday list and "make the acceleration less loud"). Decided: a real cut, about half as loud at full
+throttle on a phone's speaker (about 10 dB; the last cut was 2.4 dB), about 7 dB off a cruise, so the music and the road sit on
+top. Players can still raise the Engine slider.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
