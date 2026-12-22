@@ -79,9 +79,11 @@ export interface Npc extends ViewNpc {
   sayT: number;
 }
 /** a party of guests: when they're here and how long they stay */
-export interface Party { size: number; state: 'away' | 'in' | 'here' | 'out'; stay: number; from: 'lot' | 'street'; order: number; out: number }
+export interface Party { roster: Npc[]; size: number; state: 'away' | 'in' | 'here' | 'out'; stay: number; from: 'lot' | 'street'; order: number; out: number }
 export interface Group {
   id: number; label: string; cx: number; cz: number; r: number; table: boolean;
+  /** The current conversation. The whole party, including a guest out dancing,
+   *  still shares its arrival, departure, head count and places at the table. */
   members: Npc[];
   /** each member's angle round the centre now (radians, atan2(dx, dz)) and where they stand when you're not there */
   home: number[];
@@ -297,8 +299,8 @@ export class Crowd {
     let seed = 300;
     for (let gi = 0; gi < ROSTER.length; gi++) {
       const d = ROSTER[gi];
-      const party: Party = { size: d.n, state: 'away', stay: 0, from: d.from, order: d.order, out: 0 };
-      const g: Group = { id: gi, label: d.label, cx: d.cx, cz: d.cz, r: d.r, table: d.table, members: [], home: [], speaker: -1, prev: -1, turnT: 0, pauseT: 0.5 + gi, lookAt: 0, lookT: 0, laughT: 20 + gi * 13, you: null, talk: null, active: false, seed: 77 + gi * 31, seated: !!d.sit, ready: false, party, hush: 0 };
+      const party: Party = { roster: [], size: d.n, state: 'away', stay: 0, from: d.from, order: d.order, out: 0 };
+      const g: Group = { id: gi, label: d.label, cx: d.cx, cz: d.cz, r: d.r, table: d.table, members: party.roster, home: [], speaker: -1, prev: -1, turnT: 0, pauseT: 0.5 + gi, lookAt: 0, lookT: 0, laughT: 20 + gi * 13, you: null, talk: null, active: false, seed: 77 + gi * 31, seated: !!d.sit, ready: false, party, hush: 0 };
       const seats = d.sit ? this.pickSeats(ctx.seats, d) : [];
       for (let k = 0; k < d.n; k++) {
         // adults on a night out, dressed for the patio (patioOutfit, above), every one of them one of the six (the cast,
@@ -451,6 +453,7 @@ export class Crowd {
   }
   /** a party in its place now: standing in its circle or sat in its seats */
   private place(g: Group) {
+    g.members = g.party.roster;
     const P = g.party;
     if (P.state !== 'here') P.stay = this.stayS() * (0.2 + 0.8 * this.r());
     P.state = 'here'; g.active = true; g.ready = true; g.hush = 0;
@@ -462,6 +465,7 @@ export class Crowd {
     });
   }
   private away(g: Group) {
+    g.members = g.party.roster;
     g.party.state = 'away'; g.active = false; g.ready = false; g.speaker = -1; g.prev = -1; g.talk = null; g.you = null; g.hush = 0;
     for (const m of g.members) { this.unparty(m); m.shown = false; m.route = null; m.then = null; m.speaking = false; if (m.seat) this.taken.delete(m.seat.id); }
   }
@@ -483,6 +487,7 @@ export class Crowd {
   }
   /** a party arrives: from a car in the lot or along the sidewalk, each member walking to their place */
   arrive1(g: Group) {
+    g.members = g.party.roster;
     const P = g.party, C = this.ctx; if (!C) return;
     P.state = 'in'; g.active = true; g.ready = false; g.speaker = -1;
     const [sx, sz] = this.entry(P.from);
@@ -503,6 +508,7 @@ export class Crowd {
   }
   /** a party leaves: back to the lot or the street, then gone */
   leave1(g: Group) {
+    g.members = g.party.roster;
     const P = g.party; if (!this.ctx) return;
     P.state = 'out'; g.ready = false; g.speaker = -1; P.out = 0;
     this.log.push(`leave ${g.id} to ${P.from}`);
@@ -685,12 +691,12 @@ export class Crowd {
   /** open a gap at angle a: the members re-space evenly round the rest of the circle, keeping their order */
   join(g: Group, a: number) {
     g.you = a;
-    const n = g.members.length, order = g.members.map((m, i) => ({ i, d: ((Math.atan2(m.x - g.cx, m.z - g.cz) - a) % (2 * Math.PI) + 4 * Math.PI) % (2 * Math.PI) })).sort((p, q) => p.d - q.d);
+    const roster = g.party.roster, n = roster.length, order = roster.map((m, i) => ({ i, d: ((Math.atan2(m.x - g.cx, m.z - g.cz) - a) % (2 * Math.PI) + 4 * Math.PI) % (2 * Math.PI) })).sort((p, q) => p.d - q.d);
     // keep their order round the circle, turned so the host (the first of the group: the one built up close on
     // Ultra, who speaks first) ends up across from you
     const h = order.findIndex((o) => o.i === 0), mid = Math.floor(n / 2);
     const turned = order.map((_, k) => order[(k + h - mid + n) % n]);
-    turned.forEach((o, k) => this.slot(g, g.members[o.i], a + ((k + 1) / (n + 1)) * Math.PI * 2));
+    turned.forEach((o, k) => this.slot(g, roster[o.i], a + ((k + 1) / (n + 1)) * Math.PI * 2));
     g.speaker = -1; g.pauseT = 99;
     // (repair, 2026-12-16) the party guest out dancing isn't in your talk till he's back in his place (doings.ts calls
     // him home): his own looks and dance carry on meanwhile
@@ -734,11 +740,11 @@ export class Crowd {
     else this.onCaption(null, '', 0);
     // the circle closes up evenly, keeping their order, with the place you stood between two of them (so nobody
     // walks into the spot in front of you as you step back)
-    const a = g.you ?? 0, n = g.members.length;
-    const order = g.members.map((m, i) => ({ i, d: ((Math.atan2(m.tx - g.cx, m.tz - g.cz) - a) % (2 * Math.PI) + 4 * Math.PI) % (2 * Math.PI) })).sort((p, q) => p.d - q.d);
+    const a = g.you ?? 0, roster = g.party.roster, n = roster.length;
+    const order = roster.map((m, i) => ({ i, d: ((Math.atan2(m.tx - g.cx, m.tz - g.cz) - a) % (2 * Math.PI) + 4 * Math.PI) % (2 * Math.PI) })).sort((p, q) => p.d - q.d);
     order.forEach((o, k) => { const ang = a + ((k + 0.5) / n) * Math.PI * 2; g.home[o.i] = ang; });
     g.talk = null; g.you = null; this.onReplies(null);
-    g.members.forEach((m, i) => { this.slot(g, m, g.home[i]); if (m.away) return; this.lookOff(m); if (!(bye && m === t!.by)) m.p.setExpression('neutral', 1); });
+    roster.forEach((m, i) => { this.slot(g, m, g.home[i]); if (m.away) return; this.lookOff(m); if (!(bye && m === t!.by)) m.p.setExpression('neutral', 1); });
     // their own talk picks up after the goodbye has been said (one speaker at a time)
     g.pauseT = bye ? 2.0 : 1.2; g.speaker = -1;
   }
@@ -791,20 +797,16 @@ export class Crowd {
     if (g.talk && g.talk.stage !== 'done') { this.stepTalk(g, dt); return; }
     const M = g.members, n = M.length;
     if (n < 2) return;
-    // (2026-12-16) the party guest is out dancing (not one of the talk), or the group is greeting you or being crashed:
-    // the turn in progress ends and nobody starts one; the looks below still run (at you, at the party guest)
-    let here = n; for (const m of M) if (m.away) here--;
-    const away = here < n;
-    if ((g.hush || here < 2) && g.speaker >= 0) { const s = M[g.speaker]; s.speaking = false; if (s.anim === 'talk') this.setAnim(s, 'idle'); g.prev = g.speaker; g.speaker = -1; }
-    if (g.hush || here < 2) { g.pauseT = Math.max(g.pauseT, 0.6); if (here < 2 && !g.hush) return; }
-    else if (g.speaker >= 0 && M[g.speaker].away) { M[g.speaker].speaking = false; g.prev = g.speaker; g.speaker = -1; g.pauseT = 0.4; }
-    if (g.hush) { /* paused: no turn */ }
-    else if (g.speaker < 0) {
+    // Pause their conversation during a greeting or a visit from the dancer.
+    if (g.hush) {
+      if (g.speaker >= 0) { const s = M[g.speaker]; s.speaking = false; if (s.anim === 'talk') this.setAnim(s, 'idle'); g.prev = g.speaker; g.speaker = -1; }
+      g.pauseT = Math.max(g.pauseT, 0.6);
+    } else if (g.speaker < 0) {
       g.pauseT -= dt;
       if (g.pauseT <= 0) {
         // the next speaker: usually whoever the last one looked at
         const next = this.r() < 0.75 ? g.lookAt : Math.floor(this.r() * n);
-        g.speaker = away ? this.hereFrom(M, next % n, -1) : next % n;
+        g.speaker = next % n;
         const s = M[g.speaker];
         // whoever spoke last (a goodbye, a line to you) has finished
         for (const m of M) if (m !== s && m.speaking) { m.speaking = false; if (m.anim === 'talk') this.setAnim(m, 'idle'); }
@@ -814,13 +816,12 @@ export class Crowd {
         s.speaking = true; this.setAnim(s, 'talk'); s.p.setExpression('talking', 0.7);
         s.p.say(BABBLE[Math.floor(this.r() * BABBLE.length)], g.turnT);
         g.lookAt = (g.speaker + 1 + Math.floor(this.r() * (n - 1))) % n; g.lookT = 1.5 + this.r() * 1.5;
-        if (away) g.lookAt = this.hereFrom(M, g.lookAt, g.speaker);
         for (const m of M) if (m !== s) { m.p.setExpression(this.r() < 0.5 ? 'listen' : 'smile', 0.5 + this.r() * 0.3); m.glanceT = 2 + this.r() * 4; }
       }
     } else {
       const s = M[g.speaker];
       g.turnT -= dt; g.lookT -= dt;
-      if (g.lookT <= 0) { g.lookAt = (g.speaker + 1 + Math.floor(this.r() * (n - 1))) % n; g.lookT = 1.5 + this.r() * 1.5; if (away) g.lookAt = this.hereFrom(M, g.lookAt, g.speaker); }
+      if (g.lookT <= 0) { g.lookAt = (g.speaker + 1 + Math.floor(this.r() * (n - 1))) % n; g.lookT = 1.5 + this.r() * 1.5; }
       if (g.turnT <= 0) {
         s.speaking = false; this.setAnim(s, 'idle'); s.p.setExpression('smile', 0.4);
         g.prev = g.speaker; g.speaker = -1; g.pauseT = 0.2 + this.r() * 0.6;
@@ -833,22 +834,15 @@ export class Crowd {
     // where everyone looks: the speaker at a listener (or at you), listeners at the speaker, with glances
     for (let i = 0; i < n; i++) {
       const m = M[i];
-      // (2026-12-16) out dancing: the party guest's own looks; a moment's attention: at you or at the party guest
-      if (m.away) continue;
       if (m.att) { if (m.att === 'you' || m.att === 'glance') { if (m.look !== this.you) this.lookYou(m); } else if (m.lookN !== m.att) this.lookTo(m, m.att); continue; }
       if (g.speaker === i) { if (g.you !== null && g.lookT > 2.6) this.lookYou(m); else this.lookTo(m, M[g.lookAt]); continue; }
       m.glanceT -= dt;
       if (g.speaker >= 0) {
         // a glance away (at another member, or at you when you're in the circle) for about 0.7 s, then back
-        if (m.glanceT < 0) { if (m.glanceT < -0.7) m.glanceT = 2 + this.r() * 5; else if (m.glanceT > -dt * 1.5) { if (g.you !== null) this.lookYou(m); else { const o = M[(i + 1 + Math.floor(this.r() * (n - 1))) % n]; this.lookTo(m, o.away ? M[g.speaker] : o); } } }
+        if (m.glanceT < 0) { if (m.glanceT < -0.7) m.glanceT = 2 + this.r() * 5; else if (m.glanceT > -dt * 1.5) { if (g.you !== null) this.lookYou(m); else { const o = M[(i + 1 + Math.floor(this.r() * (n - 1))) % n]; this.lookTo(m, o); } } }
         else this.lookTo(m, M[g.speaker]);
       } else if (g.hush && m.look === this.you) this.lookOff(m);
     }
-  }
-  /** the first member from i on (round the circle) who's here (not out dancing) and isn't `not` */
-  private hereFrom(M: Npc[], i: number, not: number) {
-    for (let k = 0; k < M.length; k++) { const j = (i + k) % M.length; if (!M[j].away && j !== not) return j; }
-    return i;
   }
 
   // ------------------------------------------------------------------------------------------ social (2026-12-16)
@@ -876,6 +870,24 @@ export class Crowd {
   }
   /** the party guest: out of their circle, their drink set down till they're back */
   partyOn(n: Npc) {
+    const g = n.group;
+    if (g) {
+      // Keep the dancer in the party but out of the conversation. Otherwise
+      // speakers keep addressing the empty spot and cue nods and laughs
+      // on a guest dancing across the yard. Preserve the other guests' turn.
+      const speaker = g.members[g.speaker], prev = g.members[g.prev], listener = g.members[g.lookAt];
+      g.members = g.party.roster.filter(m => m !== n);
+      g.speaker = g.members.indexOf(speaker);
+      g.prev = g.members.indexOf(prev);
+      if (g.members.length < 2 && g.speaker >= 0) {
+        speaker.speaking = false;
+        this.setAnim(speaker, 'idle');
+        g.speaker = -1;
+      }
+      if (g.speaker < 0) g.pauseT = 0.4;
+      g.lookAt = listener === n ? (g.speaker + 1) % g.members.length : Math.max(0, g.members.indexOf(listener));
+      for (const m of g.members) if (m.lookN === n) this.lookOff(m);
+    }
     n.away = 'dance'; n.speaking = false; n.att = null; this.stowHeld(n); this.lookOff(n);
     n.x += n.ox; n.z += n.oz; n.ox = 0; n.oz = 0;
     if (n.anim === 'talk' || n.anim === 'laugh') this.setAnim(n, 'idle');
@@ -893,6 +905,9 @@ export class Crowd {
   /** back in their place (the engine walked them there): the circle has them again */
   partyOff(n: Npc) {
     if (!n.away) return;
+    // recruitParty borrows the last member, so returning them keeps the
+    // current speaker and listener indices intact.
+    if (n.group) n.group.members = n.group.party.roster;
     n.away = null; this.clips.stop(n.p); this.setAnim(n, 'idle'); this.settleHeld(n);
     n.x = n.tx; n.z = n.tz; n.heading = n.th; n.ox = 0; n.oz = 0;
     // (repair) back while you're talking with his circle: he looks at you with the rest

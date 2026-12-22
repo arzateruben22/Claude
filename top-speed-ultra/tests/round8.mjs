@@ -11,7 +11,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const suites = {
-  'house': ['house','house-ui','house-walk','house-journey'],
+  'house': ['house','house-ui','house-walk','onfoot-circle','house-journey'],
   'ultra-rewards': ['ultra-ledger','ultra-events','ultra-rarity','ultra-sim','ultra-preview','ultra-finish','ultra-storeflow','ultra-rewards'],
   'venue-phone': ['venue-resolution','venue-step-memory'],
   'ultra-wardrobe': ['wardrobe','wardrobe-menu','wardrobe-wallet','wardrobe-stage'],
