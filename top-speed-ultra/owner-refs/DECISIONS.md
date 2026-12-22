@@ -1956,6 +1956,22 @@ The third time (after the Sunday list and "make the acceleration less loud"). De
 throttle on a phone's speaker (about 10 dB; the last cut was 2.4 dB), about 7 dB off a cruise, so the music and the road sit on
 top. Players can still raise the Engine slider.
 
+## 2026-12-21 ~6:37 PM PT: Pursuit gets crazier: spike traps, nitro, faster heat, helicopter and jets at Heat 5
+
+> Put spike traps whenever ur in the left side too long (the lane with no cars). Also make like a nitro power up when you
+> swing by. Also make the police hear easier to level up if that make sense. Like it should escalate heat levels very quickly
+> so the user can get to level 5 and try to keep it at that pace of being followed. Also with Every heat level, make the police
+> chase get crazier and crazier. Like heat level 5 should have helicopter and fighter jet announcements etc.
+
+("hear" is heat: voice typing.) Decided:
+
+1. **Spike traps** punish sitting in the far left, the lane with no cars.
+2. **Nitro**: a power-up you grab by swinging through it.
+3. **Heat climbs fast** to 5, and the game becomes staying at 5 with everything on you.
+4. **Every heat level is crazier than the last**, up to a helicopter and fighter jets at Heat 5, announced over the radio.
+
+Brief: `owner-refs/briefs/pursuit-crazier-2026-12-21.md`.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
