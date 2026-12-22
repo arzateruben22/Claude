@@ -1882,6 +1882,25 @@ With a picture of the tidied Cases screen in the old look (`images/menus-2026-12
 
 Yes: the tidied layout ships first (v95), and the menu system build puts every menu, this one included, in look B, "Neon".
 
+## 2026-12-21 ~4:47 PM PT: 200 Founder Editions at $24.99, and a regular OC Hypercar at $9.99
+
+Asked "Do you want 200 at $24.99, with the regular $9.99 version next to it?", the owner:
+
+> Yes 200 at that price then!
+
+Decided:
+
+- **OC Hypercar Founder Edition: $24.99, 200 made, ever.** Numbered 1 to 200 by the store's server ("042 / 200"), with the
+  plaque, Glacier Silver and Founder Ice, Founder Fire past 150 mph and the 1-of-1 emblem. No end date: when the 200 are
+  gone, they're gone (replaces $9.99 and "sold until Mar 31, 2027").
+- **OC Hypercar (regular): $9.99, no limit.** The same car and the same speed rules (two tunes), without the number, the
+  founder paint, the flames or the emblem.
+- **Free by driving, always:** 400 active miles and a 4:00 Heat 5 chase unlock the regular OC Hypercar. No deadline.
+- The founder extras in the Founders package (badge, frame, roll) keep their own terms; not part of this decision.
+- Test mode stays until the owner says live, and nothing is offered before the flames and the emblem are in the game.
+
+Brief: `owner-refs/briefs/founder-200-2026-12-21.md`.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
