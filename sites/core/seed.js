@@ -20,10 +20,21 @@
      used: a payment is a row with a card brand and four digits.
    - Names are made up, every email ends in @example.com, phones are 555-01xx.
    - A preview of a real shop (config.preview) gets "Sample client 1" and so on, and
-     no note, message or reason that reads as if the shop had written it.
+     no note, message or reason that reads as if the shop had written it. Nobody in it
+     misses a visit, cancels late or pays a fee.
+   - It is made a few milliseconds at a time, so that the page can draw and answer.
+
+   While the demo is open, a step of the sweep (sample.day) lets the sample cars and
+   orders move on and new ones come, and takes a visitor's own order through the kitchen
+   until somebody signs in at the console. What a person did is never touched.
 
    shop.js may give hints: seed: { busy, clients, gifts, waits, load, line, first }.
-   API.md section 4 says what each of them means. */
+   API.md section 4 says what each of them means. line has two shapes:
+
+     line: { serving: 46, waiting: 5 }     a kitchen: the number being made, how many wait
+     line: { lanes: { paid: 1, a: 4 } }    lanes: the cars in each, 0 to 20, the one being
+                                           washed counted. A lane that is not named gets
+                                           a number of its own */
 (function (root) {
   "use strict";
 
@@ -33,10 +44,13 @@
 
   const DAYS_BACK = 120;           // four months of visits
   const DAYS_AHEAD = 18;
+  const FULL_AHEAD = 14;           // a board of two weeks is as full on its last day as on its first
+  const KNOWN_AHEAD = 3;           // up to here most visits belong to somebody in the book of clients. Later it is mostly a first name
   const FULL_DAYS = 7;             // the last days before today are as busy as today. Before that it was quieter
-  const MOST_PAST = 200;           // visits, so that a demo stays light on a phone
+  const MOST_PAST = 170;           // visits, so that a demo stays light on a phone
+  const MOST_AHEAD = 560;          // the same for the two weeks to come
   const MOST_A_DAY = 22;
-  const MOST_PAST_ORDERS = 170;
+  const MOST_PAST_ORDERS = 150;
   const MOST_TODAY = 70;           // orders made for the hint about the line
   const LINK_DAY = DAY;            // a manage link works until a day after the visit
 
@@ -150,6 +164,31 @@
     };
   }
 
+  /* ---------- a few milliseconds at a time ---------- */
+
+  const SLICE = 6; // ms of work before the page gets its turn
+
+  function clockNow() {
+    return root.performance ? root.performance.now() : Date.now();
+  }
+
+  /* Says when it is the page's turn, and gives it. A message to oneself comes back after the page has had it. A timer
+     would do the same, but in a tab in the background it waits a whole second each time. */
+  function makeTurns() {
+    const channel = typeof root.MessageChannel === "function" ? new root.MessageChannel() : null;
+    let since = clockNow();
+    const pause = () => new Promise((resolve) => {
+      if (!channel) { root.setTimeout(resolve, 0); return; }
+      channel.port1.onmessage = () => resolve();
+      channel.port2.postMessage(null);
+    });
+    return {
+      isDue: () => clockNow() - since >= SLICE,
+      give: async () => { await pause(); since = clockNow(); },
+      end: () => { if (channel) channel.port1.close(); }
+    };
+  }
+
   /* ---------- the workshop: everything is made in memory first, then written in one go ---------- */
 
   function makeWorld(ctx) {
@@ -161,11 +200,12 @@
     const world = {
       ctx, config, Engine, Ops: root.CoreOps, now, today, isPreview,
       start: Engine.time.toMs(today, 0, config.tz),
+      minutes: Engine.time.parts(now, config.tz).minutes,
       dice: makeDice(config.id + "|" + today),
       names: makeDice(config.id + "|ids|" + today),
       words: isPreview ? PLAIN : WORDS[FALLBACK[config.trade] || "barber"],
       hints: config.seed || {},
-      people: [], rows: {}, held: new Map(), reservations: [], hashes: [], owner: null, plainConfig: null, walkIns: 0
+      people: [], rows: {}, held: new Map(), reservations: [], hashes: [], owner: null, plainConfig: null, strangers: 0
     };
     world.id = (prefix) => prefix + "_" + world.names.letters(ID_LETTERS, 20);
     world.ref = () => world.names.letters(REF_LETTERS, 6);
@@ -180,6 +220,22 @@
     world.names = makeDice(world.config.id + "|" + world.today + "|ids|" + key);
     try {
       return work();
+    } finally {
+      Object.assign(world, { dice, names });
+    }
+  }
+
+  /* The same for a part that takes long. It is a generator: at every yield the page may have its turn. */
+  async function apartInTurns(world, key, turns, work) {
+    const steps = apart(world, key, () => {
+      const made = work();
+      return made && typeof made.next === "function" ? { made, dice: world.dice, names: world.names } : null;
+    });
+    if (!steps) return;
+    const { dice, names } = world;
+    Object.assign(world, { dice: steps.dice, names: steps.names });
+    try {
+      while (!steps.made.next().done) if (turns.isDue()) await turns.give();
     } finally {
       Object.assign(world, { dice, names });
     }
@@ -275,14 +331,23 @@
     const count = world.hints.clients === undefined ? 50 : clamp(world.hints.clients, 0, 200);
     for (let i = 0; i < count; i += 1) {
       const share = i / Math.max(1, count);
-      makePerson(world, i, i === 0 ? "missing" : share < 0.45 ? "regular" : share < 0.86 ? "casual" : "new");
+      makePerson(world, i, i === 0 && !world.isPreview ? "missing" : share < 0.45 ? "regular" : share < 0.86 ? "casual" : "new");
     }
   }
 
   /* Someone who walked in or called, and is not in the book of clients. */
   function strangerName(world) {
-    world.walkIns += 1;
-    return world.isPreview ? "Sample client " + (world.people.length + world.walkIns) : world.dice.pick(FIRST) + " " + world.dice.pick(LAST)[0] + ".";
+    world.strangers += 1;
+    return shortName(world, world.dice, world.people.length + world.strangers);
+  }
+
+  function shortName(world, dice, number) {
+    return world.isPreview ? "Sample client " + number : dice.pick(FIRST) + " " + dice.pick(LAST)[0] + ".";
+  }
+
+  /* Somebody who called, with a car or an address and no page in the book of clients. */
+  function makeStranger(world) {
+    return { row: { name: strangerName(world) }, isStranger: true, card: null, vehicle: null, address: null, zone: null, lots: [], choice: {} };
   }
 
   function contactOf(person) {
@@ -320,9 +385,10 @@
     const sizes = world.config.variants.find((variant) => /size|vehicle|car/i.test(variant.id + " " + variant.name));
     const choice = sizes ? sizeOf(sizes.choices, body) || dice.pick(sizes.choices) : null;
     if (sizes && choice) person.choice[sizes.id] = choice.id;
-    const known = { year: Math.max(since || 0, Number(world.today.slice(0, 4)) - dice.whole(1, 12)), make, model, color: dice.pick(COLORS), plate: "SMPL" + String(world.people.indexOf(person) + 1).padStart(3, "0"), size: choice ? choice.id : null };
-    const row = add(world, "vehicles", "vh", Object.assign({ client_id: person.row.id, created_at: at }, known));
-    person.vehicle = { id: row.id, row, facts: Object.keys(known).reduce((out, key) => (given(known[key]) ? Object.assign(out, { [key]: known[key] }) : out), {}) };
+    const number = person.isStranger ? world.people.length + world.strangers : world.people.indexOf(person) + 1;
+    const known = { year: Math.max(since || 0, Number(world.today.slice(0, 4)) - dice.whole(1, 12)), make, model, color: dice.pick(COLORS), plate: "SMPL" + String(number).padStart(3, "0"), size: choice ? choice.id : null };
+    const row = person.isStranger ? null : add(world, "vehicles", "vh", Object.assign({ client_id: person.row.id, created_at: at }, known));
+    person.vehicle = { id: row && row.id, row, facts: Object.keys(known).reduce((out, key) => (given(known[key]) ? Object.assign(out, { [key]: known[key] }) : out), {}) };
     return person.vehicle;
   }
 
@@ -388,7 +454,8 @@
     return line;
   }
 
-  /* most: how many places a session still has for sample people. more: bigger parties, when the day is fuller than the book of clients is long. */
+  /* most: how many places a session still has for sample people. more: bigger parties, when the day is fuller than the
+     book of clients is long, and further ahead, where nobody looks at every name. */
   function quantityFor(world, service, most, more) {
     const range = service.qty;
     if (service.mode === "session") return clamp(world.dice.pick([1, 1, 2, 2, 3]) + (more || 0), 1, Math.max(1, Math.min(service.capacity || 1, most || 10, range && range.max ? range.max : 10)));
@@ -413,7 +480,8 @@
       const choice = dice.pick(field.choices || []);
       return choice && typeof choice === "object" ? choice.id : choice;
     }
-    if (field.type === "check") return dice.chance(0.4);
+    // What has to be ticked is ticked. The rest is mostly about health: nobody in a preview has any of it.
+    if (field.type === "check") return field.required === true || (!world.isPreview && dice.chance(0.15));
     if (field.type === "number") return dice.whole(1, 5);
     if (field.type === "map") return field.parts && field.marks ? { [dice.pick(field.parts).id]: dice.pick(field.marks).id } : undefined;
     if (/allerg/i.test(field.label)) return world.isPreview ? "Sample answer" : dice.pick(["None", "None", "Lavender", "Latex"]);
@@ -542,15 +610,18 @@
     const { config, dice, Engine } = world;
     const seen = options.seen;
     const fate = options.fate || null;
-    const walkIn = options.walkIn && !fate && !service.vehicle && !service.address && !(service.forms || []).length;
+    // Today everybody has filled in the form. For a later day somebody may have called, and does it when they come.
+    const isEarly = date > world.today;
+    const walkIn = options.walkIn && !fate && (isEarly || (!service.vehicle && !service.address && !(service.forms || []).length));
     const person = walkIn ? null : whoComes(world, date, service, seen, fate);
     const isDesk = walkIn || (!fate && dice.chance(0.2));
     if (!person && !walkIn) return null;
     const at = bookedAt(world, date, service);
-    const car = person && service.vehicle ? carOf(world, person, at) : null;
-    const address = person && service.address ? addressOf(world, person) : null;
+    const stranger = walkIn ? makeStranger(world) : null;
+    const car = service.vehicle ? carOf(world, person || stranger, at) : null;
+    const address = service.address ? addressOf(world, person || stranger) : null;
     const qty = quantityFor(world, service, options.most, options.more);
-    const lines = [lineFor(world, service, person, qty)];
+    const lines = [lineFor(world, service, person || stranger, qty)];
     const request = { kind: "booking", lines };
     if (service.mode === "table") request.partySize = partyFor(world, service, options.resource);
     if (address) request.postal = address.postal;
@@ -562,7 +633,7 @@
     // A visit that was taken down at the desk has no terms: the customer agreed to nothing.
     const quote = Engine.quote(isDesk ? withoutTerms(world) : config, request, factsWith(lot, at));
     if (!quote.ok || (fate && fate.kind === "no_show" && fate.needsFee && !quote.policy.noShowFeeCents)) return null;
-    return writeVisit(world, { date, service, person, car, address, request, quote, place, lot, at, isDesk, walkIn, fate });
+    return writeVisit(world, { date, service, person, stranger, car, address, request, quote, place, lot, at, isDesk, walkIn, fate });
   }
 
   const NO_TERMS = { type: "none", lateFee: null, noShow: null, under: null, withCredit: null };
@@ -581,7 +652,7 @@
     const { dice, now, words } = world;
     const { person, quote, place, request, at } = visit;
     const row = add(world, "bookings", "bk", {
-      ref: world.ref(), client_id: person ? person.row.id : null, contact: person ? contactOf(person) : { name: strangerName(world), email: null, phone: null },
+      ref: world.ref(), client_id: person ? person.row.id : null, contact: person ? contactOf(person) : { name: visit.stranger.row.name, email: null, phone: null },
       status: place.end_at <= now ? "done" : place.start_at <= now ? "arrived" : "confirmed", mode: place.mode, start_at: place.start_at, end_at: place.end_at,
       resource_id: place.resource_id, party_size: request.partySize || 1, lines: request.lines, quote, answers: answersTo(world, visit.service.questions || [], 0.5),
       note: !visit.walkIn && dice.chance(0.15) ? dice.pick(words.booking) : null, zone: place.zone || null, address: visit.address, vehicle_id: visit.car ? visit.car.id : null,
@@ -916,7 +987,7 @@
   function makeCodes(world) {
     const { config, dice } = world;
     const sold = config.items.filter((item) => !item.hidden && item.sell !== false && item.priceCents > 0 && !item.days);
-    if (!sellsAhead(config) || !sold.length || !world.people.length) return;
+    if (!sellsCodes(config) || !sold.length || !world.people.length) return;
     for (let i = 0; i < 14; i += 1) {
       const at = somewhen(world, i < 3 ? 1 : 2, i < 3 ? 2 : 45);
       const person = someoneAt(world, at);
@@ -936,8 +1007,13 @@
     }
   }
 
-  function sellsAhead(config) {
-    return !!config.queue || !!(config.passes && (config.passes.selfRefund || config.passes.prefix));
+  /* A queue without lanes is not a live line: that shop has a counter. */
+  function hasLanes(config) {
+    return !!config.queue && config.queue.lanes.length > 0;
+  }
+
+  function sellsCodes(config) {
+    return hasLanes(config) || !!(config.passes && (config.passes.selfRefund || config.passes.prefix));
   }
 
   /* ---------- filling the days ---------- */
@@ -970,9 +1046,10 @@
     return Math.max(20, service.minutes || (table && table[1]) || 60) + ((service.buffer && service.buffer.before + service.buffer.after) || 0);
   }
 
-  /* How busy a day is, against a normal busy day. Four months ago it was quieter; further ahead less is booked so far. */
+  /* How busy a day is, against a normal busy day. Four months ago it was quieter. The next two weeks are as full as
+     today, because a page shows them side by side. After that it thins out. */
   function shareOn(ahead, curve) {
-    if (ahead >= 0) return ahead === 0 ? 1 : Math.max(0.12, 0.92 * Math.pow(0.86, ahead - 1));
+    if (ahead >= 0) return ahead <= FULL_AHEAD ? 1 : Math.pow(0.7, ahead - FULL_AHEAD);
     const back = -ahead;
     return back <= FULL_DAYS ? 1 : 0.06 + 0.94 * Math.exp(-(back - FULL_DAYS) / curve);
   }
@@ -992,7 +1069,7 @@
     return open[Math.min(world.dice.whole(0, open.length - 1), world.dice.whole(0, open.length - 1))];
   }
 
-  function fillDays(world) {
+  function* fillDays(world) {
     const { config } = world;
     const busy = world.hints.busy === undefined ? 0.6 : world.hints.busy;
     const pools = poolsOf(world);
@@ -1011,18 +1088,26 @@
     // back: from how many days ago it may happen. The first visit that fits is the one.
     const fates = [
       { kind: "no_show", back: 34 }, { kind: "cancel", back: 20 }, { kind: "no_show", back: 11, needsFee: true }, { kind: "late_cancel", back: 8 }, { kind: "cancel", back: 4 }, { kind: "late_cancel", back: 3 }
-    ];
+    ].filter((fate) => !world.isPreview || fate.kind === "cancel");
+    // A shop with eight full chairs has more visits in two weeks than a phone should carry. The first days stay as they are.
+    const near = perDay * 0.85 * (KNOWN_AHEAD + 1);
+    const thin = clamp((MOST_AHEAD - near) / Math.max(1, perDay * 0.85 * (FULL_AHEAD - KNOWN_AHEAD)), 0.3, 1);
     const last = Math.min(DAYS_AHEAD, config.booking.horizonDays - 1);
     for (let ahead = -DAYS_BACK; ahead <= last; ahead += 1) {
       const date = addDays(world, world.today, ahead);
-      // Today and tomorrow are what the owner looks at first, so they are never thinned out.
-      const part = (ahead === 0 || ahead === 1 ? 1 : size) * shareOn(ahead, curve);
-      const day = { date, ahead, part, share: busy * part, seen: new Set(), fates: fates.filter((fate) => !fate.done && ahead < 0 && -ahead <= fate.back) };
-      for (const one of curves) fillByClock(world, day, one);
-      for (const pool of pools) if (!curveOf(pool)) fillPool(world, day, pool);
-      for (const service of sessions) fillSessions(world, day, service);
+      const part = (ahead < 0 ? size : ahead > KNOWN_AHEAD ? thin : 1) * shareOn(ahead, curve);
+      const day = { date, ahead, part, share: busy * part, isFar: ahead > KNOWN_AHEAD, seen: new Set(), fates: fates.filter((fate) => !fate.done && ahead < 0 && -ahead <= fate.back) };
+      for (const one of curves) yield* fillByClock(world, day, one);
+      for (const pool of pools) if (!curveOf(pool)) yield* fillPool(world, day, pool);
+      for (const service of sessions) yield* fillSessions(world, day, service);
       for (const service of rare) fillRare(world, day, service);
+      yield;
     }
+  }
+
+  /* Whether the next visit of a day is somebody who is not in the book of clients. usual: how often that is so today. */
+  function isStranger(world, day, usual) {
+    return world.dice.chance(day.isFar ? 0.8 : usual);
   }
 
   /* ---- seed.load: how full the day is, start by start ---- */
@@ -1078,7 +1163,7 @@
   }
 
   /* Walks through the day and seats people until as many chairs or tables are taken as the curve says. */
-  function fillByClock(world, day, curve) {
+  function* fillByClock(world, day, curve) {
     const { config, dice } = world;
     const points = loadOn(world, curve.serviceId, weekdayOf(day.date));
     const ranges = openRanges(world, day.date, null);
@@ -1094,7 +1179,8 @@
         for (const pool of dice.shuffle(curve.pools.filter(isFree))) {
           if (missing <= 0) break;
           const service = weightedService(world, pool.services, day.date);
-          if (service && (tryVisit(world, day, service, { resource: pool.resource, start, walkIn: dice.chance(0.3) }) || tryVisit(world, day, service, { resource: pool.resource, start, walkIn: true }))) missing -= 1;
+          if (service && (tryVisit(world, day, service, { resource: pool.resource, start, walkIn: isStranger(world, day, 0.3) }) || tryVisit(world, day, service, { resource: pool.resource, start, walkIn: true }))) missing -= 1;
+          yield;
         }
       }
     }
@@ -1113,11 +1199,11 @@
     return booking;
   }
 
-  function fillPool(world, day, pool) {
+  function* fillPool(world, day, pool) {
     const { dice, config } = world;
     const target = openMinutes(world, day.date, pool.resource) * day.share;
     if (target <= 0) return;
-    const walkIns = pool.resource.kind === "staff" || pool.resource.kind === "table" ? 0.22 : 0;
+    const walkIns = pool.resource.kind === "staff" || pool.resource.kind === "table" ? 0.22 : day.ahead > 0 ? 0.1 : 0;
     let used = 0;
     let misses = 0;
     // Counted as chances, so that a quiet day has one visit now and then instead of never.
@@ -1126,14 +1212,15 @@
       if (!service) return;
       const length = lengthOf(service);
       if (used + length > target && !dice.chance((target - used) / length)) return;
-      const known = tryVisit(world, day, service, { resource: pool.resource, walkIn: dice.chance(walkIns) }) ||
+      const known = tryVisit(world, day, service, { resource: pool.resource, walkIn: isStranger(world, day, walkIns) }) ||
         (walkIns ? tryVisit(world, day, service, { resource: pool.resource, walkIn: true }) : null);
+      yield;
       if (known) used += (known.row.end_at - known.row.start_at) / MINUTE + config.booking.travelMinutes * (pool.resource.kind === "van" ? 1 : 0);
       else misses += 1;
     }
   }
 
-  function fillSessions(world, day, service) {
+  function* fillSessions(world, day, service) {
     const { dice, config } = world;
     if (!isOffered(service, day.date) || !config.hours) return;
     const at = dayAt(world, day.date, 0) - Math.max(2, Math.ceil(config.booking.leadMinutes / 1440)) * DAY;
@@ -1143,12 +1230,14 @@
     const shareOf = (i) => (Array.isArray(load) ? clamp(Number(load[i]) || 0, 0, 1) * day.part : day.share * (0.4 + dice.whole(0, 100) / 90));
     const starts = found.slots.map((slot, i) => ({ start: slot.start, places: Math.round((service.capacity || 1) * Math.min(1, shareOf(i))) }));
     const each = sum(starts, (one) => one.places) / Math.max(1, whoCould(world, day.date, service, day.seen, false).length);
+    const more = day.isFar ? 1 : clamp(Math.ceil(each - 1.8), 0, 3);
     // The fullest first: if somebody has to be missing, then not at the busy hour.
     for (const one of starts.sort((a, b) => b.places - a.places || a.start - b.start)) {
       let { places } = one;
       for (let tries = 0; places > 0 && tries < 20; tries += 1) {
-        const booking = tryVisit(world, day, service, { start: one.start, most: places, more: clamp(Math.ceil(each - 1.8), 0, 3), walkIn: dice.chance(0.25) || tries > 9 });
+        const booking = tryVisit(world, day, service, { start: one.start, most: places, more, walkIn: isStranger(world, day, 0.25) || tries > 9 });
         if (booking) places -= booking.row.lines[0].qty;
+        yield;
       }
     }
   }
@@ -1177,7 +1266,7 @@
   /* ---------- orders ---------- */
 
   function sellsOrders(config) {
-    return !!config.order && !config.queue && config.items.some((item) => !item.hidden && item.sell !== false && item.priceCents > 0);
+    return !!config.order && !hasLanes(config) && config.items.some((item) => !item.hidden && item.sell !== false && item.priceCents > 0);
   }
 
   /* Pickup times of a day, on the grid the shop uses. */
@@ -1187,13 +1276,13 @@
     const day = weekdayOf(date);
     const ranges = shop.length && config.order.hours ? config.order.hours[day] || [] : shop;
     const out = [];
-    for (const [from, to] of ranges) for (let at = from + config.order.leadMinutes; at < to; at += config.order.slotMinutes) out.push(dayAt(world, date, at));
+    for (const [from, to] of ranges) for (let at = from; at < to; at += config.order.slotMinutes) if (at >= from + config.order.leadMinutes) out.push(dayAt(world, date, at));
     return out;
   }
 
-  function orderLines(world, date) {
+  function orderLines(world, date, isThere) {
     const { config, dice } = world;
-    const open = config.items.filter((item) => isOffered(item, date) && item.priceCents > 0);
+    const open = config.items.filter((item) => isOffered(item, date) && item.priceCents > 0 && (!isThere || isThere(item)));
     if (!open.length) return null;
     const lines = [];
     for (const item of dice.shuffle(open).slice(0, dice.pick([1, 2, 2, 3]))) {
@@ -1240,8 +1329,8 @@
     });
   }
 
-  function makeOrders(world) {
-    const { config, dice, now } = world;
+  function* makeOrders(world) {
+    const { config, dice } = world;
     if (!sellsOrders(config)) return;
     const busy = world.hints.busy === undefined ? 0.6 : world.hints.busy;
     const usual = config.trade === "restaurant" ? Math.round(24 * busy) : Math.round(4 * busy);
@@ -1250,14 +1339,19 @@
       const date = addDays(world, world.today, -back);
       const times = pickupTimes(world, date);
       const wanted = Math.min(left, times.length, back <= 6 ? usual : Math.max(1, Math.round((usual * 0.5) / (1 + back / 12))));
-      const orders = dice.shuffle(times).slice(0, wanted).map((at) => doneOrder(world, date, at)).filter(Boolean);
+      const orders = [];
+      for (const at of dice.shuffle(times).slice(0, wanted)) {
+        const order = doneOrder(world, date, at);
+        if (order) orders.push(order);
+        yield;
+      }
       left -= orders.length;
       numberOrders(world, orders, date);
     }
-    makeToday(world, usual);
+    yield* makeToday(world, usual);
   }
 
-  function makeToday(world, usual) {
+  function* makeToday(world, usual) {
     const { config, dice, now, today } = world;
     const times = pickupTimes(world, today);
     const isOver = (at) => at < now - 20 * MINUTE;
@@ -1275,7 +1369,11 @@
       over = [];
       for (let i = 0; past.length && i < Math.min(MOST_TODAY, before - later.length); i += 1) over.push(past[(i * 7) % past.length] + Math.floor(i / past.length) * MINUTE);
     }
-    const orders = over.map((at, i) => doneOrder(world, today, at, i));
+    const orders = [];
+    for (let i = 0; i < over.length; i += 1) {
+      orders.push(doneOrder(world, today, over[i], i));
+      yield;
+    }
     // Ordered this morning for later today.
     later.forEach((at, i) => orders.push(takeOrder(world, today, at, { status: "received", at: now - (100 + i * 25) * MINUTE, asap: false })));
     numberOrders(world, orders.concat(board).filter(Boolean), today, line ? line.serving + line.waiting : null);
@@ -1297,16 +1395,22 @@
      At night there are orders for the next opening, and one nobody came for. */
   function ordersNow(world, times, line) {
     const { config, dice, now } = world;
-    const slot = config.order.slotMinutes * MINUTE;
     const orders = [];
     if (isKitchenOpen(world, times)) {
-      const next = Math.ceil(now / slot) * slot;
+      const opened = times.filter((at, i) => at <= now + config.order.leadMinutes * MINUTE && (i === 0 || at - times[i - 1] > config.order.slotMinutes * MINUTE)).pop() - config.order.leadMinutes * MINUTE;
+      // Nothing was on the stove before the kitchen opened, and nothing is promised for after it closes.
+      const cooked = (minutes) => Math.max(opened, now - minutes * MINUTE);
+      const coming = times.filter((at) => at >= now);
+      const aSlot = Math.min(2, config.order.perSlot || 1);
+      const pickupOf = (place) => coming[Math.min(coming.length - 1, Math.floor(place / aSlot))];
       const steps = (count) => Array.from({ length: count }, (none, i) => i);
       const ready = line ? Math.min(2, line.serving - (config.order.firstNumber || 1)) : 2;
-      [2, 9].slice(0, ready).forEach((minutes) => orders.push(takeOrder(world, world.today, now - minutes * MINUTE, { status: "ready", at: now - (minutes + dice.whole(16, 24)) * MINUTE, startedAt: now - (minutes + 12) * MINUTE, readyAt: now - minutes * MINUTE })));
-      steps(line ? 1 : 2).forEach((step) => orders.push(takeOrder(world, world.today, next + step * slot, { status: "making", at: now - dice.whole(10, 15) * MINUTE, startedAt: now - (6 - step * 3) * MINUTE })));
+      [2, 9].slice(0, ready).filter((minutes) => now - (minutes + 12) * MINUTE >= opened)
+        .forEach((minutes) => orders.push(takeOrder(world, world.today, now - minutes * MINUTE, { status: "ready", at: now - (minutes + dice.whole(16, 24)) * MINUTE, startedAt: now - (minutes + 12) * MINUTE, readyAt: now - minutes * MINUTE })));
+      const making = line ? 1 : 2;
+      steps(making).forEach((step) => orders.push(takeOrder(world, world.today, pickupOf(step), { status: "making", at: now - dice.whole(10, 15) * MINUTE, startedAt: cooked(6 - step * 3) })));
       const waiting = line ? line.waiting : 3;
-      steps(waiting).forEach((step) => orders.push(takeOrder(world, world.today, next + (1 + Math.floor(step / 2)) * slot, { status: "received", at: now - Math.round((8 * MINUTE * (waiting - step)) / (waiting + 1)) })));
+      steps(waiting).forEach((step) => orders.push(takeOrder(world, world.today, pickupOf(making + step), { status: "received", at: now - Math.round((8 * MINUTE * (waiting - step)) / (waiting + 1)) })));
       return orders.filter(Boolean);
     }
     const last = times.filter((at) => at < now).pop();
@@ -1315,7 +1419,7 @@
       const date = addDays(world, world.today, ahead);
       const coming = pickupTimes(world, date).filter((at) => at > now);
       if (!coming.length) continue;
-      const early = coming.slice(0, 4).map((at, i) => takeOrder(world, date, at, { status: i === 0 ? "making" : "received", at: now - (30 - i * 6) * MINUTE, startedAt: i === 0 ? now - 4 * MINUTE : null, asap: false })).filter(Boolean);
+      const early = coming.slice(0, 4).map((at, i) => takeOrder(world, date, at, { status: "received", at: now - (30 - i * 6) * MINUTE, asap: false })).filter(Boolean);
       if (date === world.today) return orders.concat(early);
       numberOrders(world, early, date);
       break;
@@ -1331,43 +1435,113 @@
     if (date >= world.today && orders.length) (world.rows.counters = world.rows.counters || []).push({ id: "order:" + date, value: from + orders.length - first });
   }
 
-  /* What is left on the shelf: the count in shop.js less what was sold today, and one thing sold out. */
+  /* How far the shop is through its hours: 0 before it opens and on a closed day, 1 once it is closed. */
+  function progressOf(world) {
+    const hours = world.Engine.hoursOn(world.config, world.today);
+    if (!hours.length) return 0;
+    return clamp((world.minutes - hours[0][0]) / (hours[hours.length - 1][1] - hours[0][0]), 0, 1);
+  }
+
+  /* What is left on the shelf: the count in shop.js less what was sold today, and in the course of the day one thing
+     sold out. An item can have its own count and take from a pool as well: then both go down. */
   function makeStock(world) {
-    const { config, dice, now } = world;
-    const counted = config.items.filter((item) => given(item.stock) && !item.pool).concat(config.pools.filter((pool) => given(pool.stock)));
+    const { config, dice } = world;
+    const isSold = (item) => isOffered(item, world.today);
+    const items = config.items.filter((item) => given(item.stock));
+    const pools = config.pools.filter((pool) => given(pool.stock));
+    const counted = items.concat(pools);
     if (!counted.length) return;
     const sold = new Map();
     for (const order of (world.rows.orders || []).filter((row) => row.day === world.today)) {
       for (const line of order.lines) {
         const item = config.items.find((one) => one.id === line.id);
-        const id = item.pool || item.id;
-        sold.set(id, (sold.get(id) || 0) + line.qty);
+        for (const id of [item.id, item.pool].filter(Boolean)) sold.set(id, (sold.get(id) || 0) + line.qty);
       }
     }
-    const share = clamp((now - world.start) / DAY, 0.15, 0.85) * 0.6;
-    counted.forEach((thing, i) => {
+    const progress = progressOf(world);
+    const isUsed = (thing) => (pools.includes(thing) ? config.items.some((item) => item.pool === thing.id && isSold(item)) : isSold(thing));
+    const out = soldOutToday(items, counted, config.items.filter((item) => isSold(item) && item.priceCents > 0), progress);
+    for (const thing of counted) {
+      const share = isUsed(thing) ? progress * 0.6 * (0.6 + dice.whole(0, 40) / 100) : 0;
       // A shop bakes again before the tray is empty, so a fifth is always left.
-      const gone = Math.min(Math.floor(thing.stock * 0.8), Math.max(sold.get(thing.id) || 0, Math.ceil(thing.stock * share * (0.6 + dice.whole(0, 40) / 100))));
-      const isOut = counted.length > 3 && i === counted.length - 1;
-      (world.rows.stock = world.rows.stock || []).push({ id: thing.id, left: isOut ? 0 : thing.stock - gone, sold_out: false });
+      const gone = Math.min(Math.floor(thing.stock * 0.8), Math.max(sold.get(thing.id) || 0, Math.ceil(thing.stock * share)));
+      (world.rows.stock = world.rows.stock || []).push({ id: thing.id, left: thing === out ? 0 : thing.stock - gone, sold_out: false });
+    }
+  }
+
+  /* The one thing that is gone today: the smallest tray. Never a pool, because everything made of it would be gone too,
+     and only where a whole menu is left without it. */
+  function soldOutToday(items, counted, onSale, progress) {
+    if (progress < 0.35 || progress >= 1 || counted.length <= 3 || counted.some((thing) => thing.stock === 0)) return null;
+    const small = items.filter((item) => onSale.includes(item)).sort((x, y) => x.stock - y.stock)[0];
+    return small && onSale.length > 4 ? small : null;
+  }
+
+  /* ---- the live line ---- */
+
+  /* When the shop is open around a moment: { from, to }, or null when it is closed. A shop that names no hours is always open. */
+  function openAround(Engine, config, at) {
+    if (!config.hours && !Object.keys(config.hoursOn || {}).length) return { from: at - DAY, to: at + DAY };
+    const today = Engine.time.today(config.tz, at);
+    for (const date of [today, Engine.time.addDays(today, -1)]) {
+      for (const [from, to] of Engine.hoursOn(config, date)) {
+        const range = { from: Engine.time.toMs(date, from, config.tz), to: Engine.time.toMs(date, to, config.tz) };
+        if (range.from <= at && at < range.to) return range;
+      }
+    }
+    return null;
+  }
+
+  /* How many cars each lane has when nothing special is going on: what seed.line says, or a few. */
+  function carsUsually(config) {
+    const said = (config.seed && config.seed.line && config.seed.line.lanes) || {};
+    const { lanes } = config.queue;
+    const dice = makeDice(config.id + "|lanes");
+    return lanes.map((lane, i) => {
+      const own = lanes.length === 1 ? 4 : i === 0 ? 2 : dice.whole(2, 4);
+      const count = Number.isFinite(said[lane.id]) ? said[lane.id] : own;
+      return { lane, count: clamp(Math.floor(count), 0, 20) };
     });
   }
 
-  /* The live line: cars that wait, one being washed, one that is done. */
+  /* No car is let in that could not be done before the shop closes. */
+  function carsBefore(config, open, at) {
+    return Math.floor((open.to - at) / (config.queue.perItemMinutes * MINUTE));
+  }
+
+  function carItems(config, date) {
+    return config.items.filter((item) => isOffered(item, date) && item.priceCents > 0 && !(item.qty && item.qty.max > 1));
+  }
+
+  function carLabel(config, dice, number) {
+    return config.preview ? "Sample car " + number : dice.pick(COLORS) + " " + dice.pick(CARS)[1];
+  }
+
+  /* The line as it is when the demo opens. The one in front of each lane is being washed, the others came one after the
+     other, and one is done and waits for its driver. At night the lot is empty. */
   function makeQueue(world) {
-    const { config, dice, now } = world;
-    const lanes = config.queue ? config.queue.lanes : [];
-    if (!lanes.length) return;
-    const items = config.items.filter((item) => !item.hidden && item.sell !== false);
-    const entries = ["ready", "working", "in_line", "in_line", "in_line"].map((status, i) => {
-      const lane = lanes[i % lanes.length];
-      const at = now - (26 - i * 5) * MINUTE;
-      const car = world.isPreview ? "Sample car " + (i + 1) : dice.pick(COLORS) + " " + dice.pick(CARS)[1];
-      return {
-        id: world.id("ln"), lane: lane.id, itemId: items.length ? dice.pick(items).id : null, label: car, status, at,
-        startedAt: status === "in_line" ? null : at + 6 * MINUTE, readyAt: status === "ready" ? now - 2 * MINUTE : null, voucherId: null, note: null
-      };
-    });
+    const { config, dice, now, Engine } = world;
+    if (!hasLanes(config)) return;
+    const open = openAround(Engine, config, now);
+    const each = config.queue.perItemMinutes;
+    const items = carItems(config, world.today);
+    const entries = [];
+    const ago = (minutes) => Math.max(open.from, now - minutes * MINUTE);
+    const put = (lane, fields) => {
+      let label = carLabel(config, dice, entries.length + 1);
+      while (!config.preview && entries.some((entry) => entry.label === label)) label = carLabel(config, dice, 0);
+      entries.push(Object.assign({ id: world.id("ln"), lane: lane.id, itemId: items.length ? dice.pick(items).id : null, label, startedAt: null, readyAt: null, voucherId: null, note: null, sample: true }, fields));
+    };
+    const usually = open ? carsUsually(config) : [];
+    const first = usually.find((one) => one.count > 0);
+    if (first && now - (each + 3) * MINUTE >= open.from) put(first.lane, { status: "ready", at: ago(2 * each + 2), startedAt: ago(each + 2), readyAt: ago(2) });
+    for (const { lane, count } of usually) {
+      const cars = Math.min(count, carsBefore(config, open, now));
+      for (let i = 0; i < cars; i += 1) {
+        const came = Math.max(1, Math.round((cars - i) * each * 0.9 - 1));
+        put(lane, i === 0 ? { status: "working", at: ago(came), startedAt: ago(Math.min(came, dice.whole(0, each - 1))) } : { status: "in_line", at: ago(came) });
+      }
+    }
     (world.rows.shops = world.rows.shops || []).push({ id: config.id, live_queue: { paused: false, reason: null, until: null, addMinutes: 0, entries, updatedAt: now } });
   }
 
@@ -1381,8 +1555,8 @@
       if (!given(person.row.created_at)) person.row.created_at = person.kind === "new" ? somewhen(world, 1, 20) : somewhen(world, 20, 110);
       if (dice.chance(0.4)) Object.assign(person.row, { marketing_ok: true, marketing_at: person.row.created_at, marketing_source: "booking" });
       if (missed.has(person.row.id)) {
-        person.row.tags = world.isPreview ? ["sample"] : ["missed a visit"];
-        note(world, person, world.isPreview ? "Sample note. A client who missed a visit." : "Did not show up last time. Ask for a deposit before booking again.", true);
+        person.row.tags = ["missed a visit"];
+        note(world, person, "Did not show up last time. Ask for a deposit before booking again.", true);
       } else if ((person.visits > 1 || person.orders > 0) && dice.chance(0.45)) {
         // Each sentence once: the same words under two people would give the game away.
         const body = sentences.pop();
@@ -1398,13 +1572,14 @@
   }
 
   /* Every visit that asks for a form has its own. One in five of the coming visits still waits for it. */
-  function makeForms(world) {
+  function* makeForms(world) {
     const { config, dice } = world;
     const since = world.start - 60 * DAY; // older ones only make the demo heavier
     for (const booking of (world.rows.bookings || []).filter((row) => row.client_id && row.start_at > since && ["done", "arrived", "confirmed"].includes(row.status))) {
       const ids = new Set();
       for (const line of booking.lines) for (const id of (config.services.find((service) => service.id === line.id) || {}).forms || []) ids.add(id);
       for (const id of ids) {
+        yield;
         const form = config.forms.find((one) => one.id === id);
         if (!form || (booking.status === "confirmed" && dice.chance(0.2))) continue;
         const at = Math.min(booking.created_at + 20 * MINUTE, world.now);
@@ -1413,10 +1588,10 @@
     }
   }
 
-  /* One visit was not good, and the owner gave a part of it back five days later. A month ago, because the
-     console lists a visit of the last 30 days with money given back as one that still owes that much. */
+  /* One visit was not good, and the owner gave a part of it back the day after. It was over by then, so it is not owed
+     again (goodwill_cents). */
   function makeRefund(world) {
-    const day = world.start - 31 * DAY;
+    const day = world.start - 2 * DAY;
     const overAt = new Map();
     for (const row of world.rows.bookings || []) if (row.status === "done") overAt.set(row.id, row.end_at);
     for (const row of world.rows.orders || []) if (row.status === "picked_up") overAt.set(row.id, row.pickup_at);
@@ -1426,8 +1601,9 @@
       .sort((x, y) => whenOver(y) - whenOver(x) || (x.id < y.id ? -1 : 1))[0];
     if (!payment) return;
     const cents = Math.max(100, Math.round((payment.captured_cents - payment.tip_cents) / 400) * 100);
-    const at = whenOver(payment) + 5 * DAY;
+    const at = dayAt(world, addDays(world, dateOf(world, whenOver(payment)), 1), 11 * 60 + world.dice.whole(0, 50));
     giveBack(world, payment, cents, at, world.words.reason);
+    payment.goodwill_cents = cents;
     tell(world, "refund", { payment_id: payment.id, booking_id: payment.booking_id || null, order_id: payment.order_id || null, client_id: payment.client_id }, at, { cents });
   }
 
@@ -1462,11 +1638,12 @@
     }, ids));
   }
 
-  function makeMessages(world) {
+  function* makeMessages(world) {
     const { now } = world;
     const recent = now - 12 * DAY;
     const emails = new Map(world.people.map((person) => [person.row.id, person.row.email]));
     for (const row of (world.rows.bookings || []).filter((one) => one.client_id && (one.created_at > recent || one.start_at > now))) {
+      yield;
       const to = { to_email: emails.get(row.client_id), booking_id: row.id };
       tell(world, "booking_confirmed", Object.assign({ once: "booking_confirmed:" + row.id }, to), row.created_at, {});
       if (row.cancelled_at) tell(world, "booking_cancelled", Object.assign({ once: "booking_cancelled:" + row.id }, to), row.cancelled_at, { by: "client" });
@@ -1495,24 +1672,273 @@
     for (const row of (world.rows.client_notes || []).slice(0, 4)) say("admin.client.note.add", row.client_id, row.created_at, world.owner);
   }
 
+  /* ---------- while the demo is open ---------- */
+
+  const MOVED = "sample:day";      // the counter that says up to which minute the sample day has come
+  const STEP = "sample.day";  // the step of the sweep
+  const MOST_CATCH_UP = 180;       // minutes. A tab that was away for longer goes on from there
+  const DRIVER_COMES = 4;          // minutes a car that is done still stands there
+  const SOON = 45;                 // minutes. An order for later today does not wait in front of the others
+
+  /* Runs in a demo only, inside the sweep that the page does every minute. The day goes on minute by minute from where
+     it was left, and where that is stands in the store. Each minute has its own numbers. So two open tabs move it no
+     faster than one, and a tab that slept catches up. */
+  async function moveDay(ctx) {
+    if (ctx.demo !== true || !root.CoreEngine) return 0;
+    const { config } = ctx;
+    if (!hasLanes(config) && !sellsOrders(config)) return 0;
+    const to = Math.floor(ctx.now() / MINUTE);
+    const mark = await ctx.store.get("counters", MOVED);
+    if (!mark || mark.value === to) return 0; // not filled by this file, or nothing to do yet
+    return ctx.store.tx(async (tx) => {
+      await tx.lock("orders");
+      await tx.lock("line");
+      const from = (await tx.get("counters", MOVED)).value;
+      if (from === to) return 0;
+      const day = await readDay(ctx, tx);
+      for (let minute = Math.max(from, to - MOST_CATCH_UP) + 1; minute <= to; minute += 1) {
+        const at = minute * MINUTE;
+        const open = openAround(root.CoreEngine, config, at);
+        if (isPausedAt(day.queue, at)) continue;
+        if (hasLanes(config)) moveLanes(day, open, at);
+        else if (open) await moveKitchen(day, tx, open, at);
+      }
+      if (day.lineChanged) await tx.update("shops", ctx.shopId, { live_queue: Object.assign({}, day.queue, { updatedAt: ctx.now() }) });
+      // Written when something moved, and else now and then, so that a quiet minute costs the phone nothing.
+      if (day.changes || to < from || to - from > 2 || isPausedAt(day.queue, ctx.now())) await tx.update("counters", MOVED, { value: to });
+      return day.changes;
+    });
+  }
+
+  function isPausedAt(queue, at) {
+    return !!queue && queue.paused === true && (!given(queue.until) || queue.until > at);
+  }
+
+  async function readDay(ctx, tx) {
+    const { config } = ctx;
+    const shop = await tx.get("shops", ctx.shopId);
+    const since = ctx.now() - DAY;
+    // What somebody at the counter has touched is theirs from then on.
+    const theirs = new Set((await tx.find("audit", { actor: "staff", created_at: { gte: since } })).filter((row) => !(row.detail && row.detail.sample)).map((row) => row.target));
+    const day = { ctx, config, Engine: root.CoreEngine, theirs, queue: (shop && shop.live_queue) || null, changes: 0, lineChanged: false };
+    if (hasLanes(config)) return day;
+    day.orders = await tx.find("orders", { status: { in: ["received", "making", "ready", "picked_up"] }, pickup_at: { gte: since } });
+    day.stock = (await tx.find("stock", {})).reduce((out, row) => Object.assign(out, { [row.id]: { left: row.left, sold_out: row.sold_out, next_at: row.next_at } }), {});
+    // Nobody at the counter yet: then the kitchen makes a visitor's order too, so that they see how it goes.
+    day.isAlone = !theirs.size && !(await tx.find("sessions", { kind: "staff" }, { limit: 1 })).length;
+    return day;
+  }
+
+  /* ---- cars ---- */
+
+  function moveLanes(day, open, at) {
+    const { queue, config } = day;
+    if (!queue) return;
+    const isSample = (entry) => entry.sample === true && !day.theirs.has(entry.id);
+    const change = (entry, patch) => {
+      queue.entries = queue.entries.map((one) => (one.id === entry.id ? Object.assign({}, one, patch) : one));
+      noteLine(day);
+    };
+    const leave = (gone) => {
+      const stay = queue.entries.filter((entry) => !(isSample(entry) && gone(entry)));
+      if (stay.length === queue.entries.length) return;
+      queue.entries = stay;
+      noteLine(day);
+    };
+    if (!open) { leave(() => true); return; } // the lot is empty at night
+    leave((entry) => entry.at < open.from || (entry.status === "ready" && at - (entry.readyAt || entry.at) >= DRIVER_COMES * MINUTE));
+    const each = config.queue.perItemMinutes * MINUTE;
+    for (const { lane, count } of carsUsually(config)) {
+      const inLane = (status) => queue.entries.filter((entry) => entry.lane === lane.id && entry.status === status);
+      for (const entry of inLane("working")) if (isSample(entry) && at - (entry.startedAt || entry.at) >= each) change(entry, { status: "ready", readyAt: at });
+      startNext(day, lane, inLane, { at, each, isSample, change });
+      const cars = inLane("working").length + inLane("in_line").length;
+      if (cars < carsBefore(config, open, at)) arrive(day, lane, count, cars, at);
+    }
+  }
+
+  function noteLine(day) {
+    day.lineChanged = true;
+    day.changes += 1;
+  }
+
+  /* The next car of a lane, when its bay is free. A car somebody else put there stays where it is. It keeps the bay for as
+     long as three cars take, and then the sample cars behind it go on, so that the lane does not stand still for good. */
+  function startNext(day, lane, inLane, step) {
+    const { at, each, isSample, change } = step;
+    const fronts = day.queue.fronts || {};
+    const working = inLane("working");
+    const front = working[0] || inLane("in_line")[0];
+    if (!front) return;
+    if (!isSample(front)) {
+      const since = fronts[lane.id] && fronts[lane.id].id === front.id ? fronts[lane.id].at : null;
+      if (since === null) {
+        day.queue.fronts = Object.assign({}, fronts, { [lane.id]: { id: front.id, at } });
+        noteLine(day);
+      }
+      if (since === null || at - since < 3 * each) return;
+    }
+    if (working.some(isSample)) return;
+    const next = inLane("in_line").find(isSample);
+    if (next) change(next, { status: "working", startedAt: at });
+  }
+
+  /* A new car now and then: as many come as are done while a lane has its usual number, more when it has fewer. */
+  function arrive(day, lane, count, cars, at) {
+    const { config, queue } = day;
+    const minute = at / MINUTE;
+    const dice = makeDice(config.id + "|car|" + lane.id + "|" + minute);
+    const each = config.queue.perItemMinutes;
+    // The usual number is one more or one less for a while, so that the board is not the same all day.
+    const wave = makeDice(config.id + "|wave|" + lane.id + "|" + Math.floor(minute / (6 * each))).whole(-1, 1);
+    const wanted = count === 0 ? Math.max(0, wave) : Math.max(1, count + wave);
+    if (cars > wanted || !dice.chance(clamp((wanted - cars + 1) / each, 0, 0.8) * (count === 0 && cars === wanted ? 0 : 1))) return;
+    const items = carItems(config, day.Engine.time.today(config.tz, at));
+    const used = queue.entries.map((entry) => entry.label);
+    let label = carLabel(config, dice, 1);
+    for (let number = 2; used.includes(label); number += 1) label = carLabel(config, dice, number);
+    queue.entries = queue.entries.concat([{
+      id: "ln_" + dice.letters(ID_LETTERS, 20), lane: lane.id, itemId: items.length ? dice.pick(items).id : null, label, status: "in_line", at,
+      startedAt: null, readyAt: null, voucherId: null, note: null, sample: true
+    }]);
+    noteLine(day);
+  }
+
+  /* ---- orders ---- */
+
+  async function moveKitchen(day, tx, open, at) {
+    const may = (order) => (order.sample ? !day.theirs.has(order.id) : day.isAlone && order.source === "site");
+    const change = async (order, patch) => {
+      const next = await tx.update("orders", order.id, patch, { status: order.status });
+      if (!next) return null;
+      day.orders = day.orders.map((one) => (one.id === order.id ? next : one));
+      day.changes += 1;
+      return next;
+    };
+    const having = (status) => day.orders.filter((order) => order.status === status).sort((a, b) => a.pickup_at - b.pickup_at || a.number - b.number);
+    // The number on the board is the highest one that is being made or ready. Whoever has it comes for it when there is a
+    // higher one, or later, so that the board does not go back to a number from this morning.
+    const onBoard = () => Math.max(0, ...having("making").concat(having("ready")).map((order) => order.number));
+    for (const order of having("ready")) {
+      const waits = (makeDice(order.id).whole(1, 7) + (order.number === onBoard() ? 10 : 0)) * MINUTE;
+      if (order.sample && may(order) && at >= Math.max(order.pickup_at, order.ready_at || 0) + waits) await change(order, { status: "picked_up", done_at: at });
+    }
+    for (const order of having("making")) {
+      if (!may(order) || at < order.pickup_at - MINUTE || at - (order.started_at || 0) < 2 * MINUTE) continue;
+      const ready = await change(order, { status: "ready", ready_at: at });
+      if (ready && !order.sample) await tellReady(day.ctx, tx, order);
+    }
+    // One at a time, in the order they are due. One that is due in a moment does not wait for the one before it, and one
+    // that was ordered long ago for now is made next to the others.
+    for (const order of having("received").filter((one) => one.pickup_at - at <= SOON * MINUTE)) {
+      const minutes = (order.pickup_at - at) / MINUTE;
+      const isNext = order.asap === false ? minutes <= 12 : !having("making").some((one) => one.asap !== false);
+      if (may(order) && (isNext || minutes <= 4)) await change(order, { status: "making", started_at: at });
+    }
+    const waiting = having("received").filter((one) => one.asap !== false && one.pickup_at - at <= SOON * MINUTE).length;
+    await orderComes(day, tx, open, waiting, at);
+  }
+
+  /* The visitor who ordered hears it as they would from a real shop. */
+  async function tellReady(ctx, tx, order) {
+    for (const message of await tx.find("messages", { order_id: order.id, template: "order_late", status: "queued", tries: 0 })) await tx.remove("messages", message.id);
+    await root.CoreOps.say(ctx, tx, "order_ready", { order_id: order.id }, { once: "order_ready:" + order.id });
+  }
+
+  function waitingUsually(config) {
+    const line = config.seed && config.seed.line;
+    return line && Number.isFinite(line.waiting) ? clamp(Math.floor(line.waiting), 0, 20) : 3;
+  }
+
+  /* Somebody orders at the counter. Less likely the more wait already, and never so many that a visitor finds no time. */
+  async function orderComes(day, tx, open, waiting, at) {
+    const { ctx, config, Engine } = day;
+    const dice = makeDice(config.id + "|order|" + at / MINUTE);
+    const missing = waitingUsually(config) - waiting;
+    if (missing < -1 || !dice.chance(missing > 1 ? 0.7 : missing === 1 ? 0.5 : missing === 0 ? 0.3 : 0.1)) return;
+    const date = Engine.time.today(config.tz, at);
+    const world = { ctx, config, Engine, now: at, today: date, isPreview: config.preview === true, dice, strangers: 0, people: [] };
+    await fillShelf(day, tx);
+    const lines = orderLines(world, date, (item) => [item.id, item.pool].every((id) => hasPlenty(day, id, 1)));
+    const taken = lines && countedIn(day, lines);
+    if (!lines || !taken.every((one) => hasPlenty(day, one.id, one.qty))) return;
+    const state = { orders: day.orders, stock: day.stock, live_queue: day.queue };
+    const place = Engine.pickup(config, lines, state, at, "asap");
+    if (!place.ok || place.readyAt - at > SOON * MINUTE || place.readyAt >= open.to) return;
+    const quote = Engine.quote(config, { kind: "order", lines }, { nowMs: at });
+    if (!quote.ok) return;
+    if (taken.length) await tx.takeStock(taken);
+    for (const one of taken) day.stock[one.id].left -= one.qty;
+    const number = (config.order.firstNumber || 1) - 1 + (await tx.next("order:" + date));
+    const row = await tx.insert("orders", {
+      id: "od_" + dice.letters(ID_LETTERS, 20), number, day: date, contact: { name: shortName(world, dice, number), email: null, phone: null }, status: "received",
+      pickup_at: place.readyAt, asap: true, lines, quote, source: "counter", sample: true, created_at: at
+    });
+    if (quote.dueNowCents > 0) {
+      await tx.insert("payments", {
+        id: "py_" + dice.letters(ID_LETTERS, 20), order_id: row.id, kind: "order", mode: dice.pick(["cash", "reader"]), status: "succeeded", amount_cents: quote.dueNowCents,
+        tip_cents: 0, captured_cents: quote.dueNowCents, currency: config.currency.toLowerCase(), settled_at: at, sample: true, created_at: at
+      });
+    }
+    day.orders = day.orders.concat([row]);
+    day.changes += 1;
+  }
+
+  /* What these lines take from the shelf: [{ id, qty }], from an item's own count and from its pool. */
+  function countedIn(day, lines) {
+    const out = new Map();
+    for (const line of lines) {
+      const item = day.config.items.find((one) => one.id === line.id);
+      for (const id of [item.id, item.pool].filter((one) => one && day.stock[one] && given(day.stock[one].left))) out.set(id, (out.get(id) || 0) + line.qty);
+    }
+    return Array.from(out, ([id, qty]) => ({ id, qty }));
+  }
+
+  /* Sample people leave a fifth on the shelf, so whoever tries the shop always finds something. */
+  function hasPlenty(day, id, qty) {
+    const row = id && day.stock[id];
+    if (!row) return true;
+    const thing = day.config.items.concat(day.config.pools).find((one) => one.id === id);
+    return !row.sold_out && (!given(row.left) || row.left - qty >= ((thing && thing.stock) || 0) * 0.2);
+  }
+
+  /* More dough is rolled when a pool runs low, unless somebody at the counter keeps the count. */
+  async function fillShelf(day, tx) {
+    for (const pool of day.config.pools) {
+      const row = day.stock[pool.id];
+      if (!row || !given(row.left) || !given(pool.stock) || day.theirs.has(pool.id) || hasPlenty(day, pool.id, Math.ceil((pool.stock || 0) * 0.1))) continue;
+      row.left = Math.round(pool.stock * 0.6);
+      await tx.update("stock", pool.id, { left: row.left });
+    }
+  }
+
+  /* This file may be read before ops.js is, so it is tried again when a demo is filled. */
+  function joinSweep() {
+    const Ops = root.CoreOps;
+    if (Ops && Ops.onSweep && !Ops.sweepSteps().some((step) => step.name === STEP)) Ops.onSweep(STEP, 59, moveDay);
+  }
+
   /* ---------- writing it down ---------- */
 
   // People before what is theirs. The store does not mind, a reader of the list might.
   const ORDER = ["staff", "clients", "vehicles", "cards", "purchases", "vouchers", "voucher_moves", "memberships", "bookings", "credits", "orders", "payments", "refunds", "client_notes",
     "form_answers", "waits", "stock", "counters", "shops", "messages", "audit"];
 
-  async function write(world) {
+  async function write(world, turns) {
     await world.ctx.store.tx(async (tx) => {
       for (const table of ORDER) {
         for (const row of world.rows[table] || []) {
+          if (turns.isDue()) await turns.give();
           if (table === "staff" && (await tx.find("staff", { email: row.email }, { limit: 1 })).length) continue;
           await tx.insert(table, row);
         }
       }
       // Through reserve, not insert: if two of them stood on the same chair, the store would say so here.
-      const byBooking = [];
-      for (const row of world.reservations) byBooking.push(Object.assign({}, row, { id: world.id("rs") }));
-      if (byBooking.length) await tx.reserve(byBooking);
+      for (let i = 0; i < world.reservations.length; i += 10) {
+        await tx.reserve(world.reservations.slice(i, i + 10).map((row) => Object.assign({}, row, { id: world.id("rs") })));
+        if (turns.isDue()) await turns.give();
+      }
+      if (turns.isDue()) await turns.give();
     });
   }
 
@@ -1523,8 +1949,21 @@
 
   async function fill(ctx) {
     if (!ctx || ctx.demo !== true) throw new Error("CoreSeed.fill: sample activity is only for a demo");
+    joinSweep();
     if (await isUsed(ctx.store)) return { filled: false, made: {} };
     const world = makeWorld(ctx);
+    const turns = makeTurns();
+    try {
+      await makeAll(world, turns);
+    } finally {
+      turns.end();
+    }
+    const made = { reservations: world.reservations.length };
+    for (const table of ORDER) if (world.rows[table]) made[table] = world.rows[table].length;
+    return { filled: true, made };
+  }
+
+  async function makeAll(world, turns) {
     makeStaff(world);
     makePeople(world);
     const buyers = world.people.filter((person) => person.kind === "regular").reverse();
@@ -1533,13 +1972,15 @@
       days: () => fillDays(world), orders: () => makeOrders(world), stock: () => makeStock(world), queue: () => makeQueue(world), refund: () => makeRefund(world),
       notes: () => makeNotes(world), forms: () => makeForms(world), waits: () => makeWaits(world), messages: () => makeMessages(world), audit: () => makeAudit(world)
     };
-    for (const name of Object.keys(steps)) apart(world, name, steps[name]);
+    for (const name of Object.keys(steps)) {
+      await apartInTurns(world, name, turns, steps[name]);
+      if (turns.isDue()) await turns.give();
+    }
+    (world.rows.counters = world.rows.counters || []).push({ id: MOVED, value: Math.floor(world.now / MINUTE) });
     await Promise.all(world.hashes);
-    await write(world);
-    const made = { reservations: world.reservations.length };
-    for (const table of ORDER) if (world.rows[table]) made[table] = world.rows[table].length;
-    return { filled: true, made };
+    await write(world, turns);
   }
 
+  joinSweep();
   root.CoreSeed = { fill };
 })(typeof globalThis !== "undefined" ? globalThis : this);

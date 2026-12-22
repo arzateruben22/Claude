@@ -243,9 +243,9 @@ main{container-type:inline-size}
 .plain p{max-width:32rem;margin-top:1rem}
 .mine [class$=__foot]{padding-top:1.5rem;padding-bottom:2.5rem}
 .mine [class*=__status]{font-weight:700}
-.mine>div>div>[class*=__status]:not(:empty){padding:2.25rem var(--edge) 0}
-.mine>div>div>[class*=__status]:not(:empty)+[class$=__body]{padding-top:1rem}
-.mine.has-mark>div>div>[class*=__status]{padding-left:var(--col)}
+.mine>div>section>[class*=__status]:not(:empty){padding:2.25rem var(--edge) 0}
+.mine>div>section>[class*=__status]:not(:empty)+[class$=__body]{padding-top:.75rem}
+.mine.has-mark>div>section>[class*=__status]{padding-left:var(--col)}
 .mine :is(.c-manage,.c-account,.c-purchase,.c-gift,.c-wait,.c-paylink,.c-order)>[class$=__body]{padding-top:2.25rem}
 .mine [class$=__body] [class$=__body],.mine [class$=__body] [class$=__foot]{padding-left:0;padding-right:0}
 .mine [class$=__body] [class$=__foot]{padding:0}
@@ -427,9 +427,12 @@ button.c-pay__button.c-pay__button--main:active{background:var(--black);color:va
   .mark .leaves{margin-top:.75rem;font-size:1.0625rem}
   .plain,.mine :is(.c-manage,.c-wait,.c-purchase,.c-gift,.c-paylink)>*,.regular{padding-left:calc(20% + 1.25rem)}
   .mine :is(.c-manage,.c-wait,.c-purchase,.c-gift,.c-paylink)>[class$=__body]{padding-top:4rem}
+  .mine>div>section>[class*=__status]:not(:empty){padding:4rem 1.25rem 0 calc(20% + 1.25rem)}
+  .mine>div>section>[class*=__status]:not(:empty)+[class$=__body]{padding-top:.75rem}
   .plain{padding-top:4rem}
   .has-mark :is(.c-manage,.c-wait)>[class$=__body]>*{margin-left:0}
-  .mine .c-account__signin{margin-left:calc(20% + .25rem)}
+  .mine .c-account:not(:has(.c-account__section))>*{padding-left:calc(20% + 1.25rem)}
+  .mine .c-account:not(:has(.c-account__section))>.c-account__body{padding-top:4rem}
   .c-account__section{display:grid;grid-template-columns:20% minmax(0,1fr);padding-top:1.25rem}
   .c-account__section>*{grid-column:2;padding-left:.25rem}
   .c-account__section>.c-account__section-title{grid-column:1;grid-row:1/4;padding:0 1rem 0 0}

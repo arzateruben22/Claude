@@ -103,6 +103,6 @@ window.SHOP = {
 
   // The demo only: a made-up regular whose page anyone may open, to see what it looks like after a few visits.
   sampleRegular: "oscar.castillo@example.com",
-  seed: { busy: 0.72, clients: 46, gifts: 6, waits: 2 },
+  seed: { busy: 0.6, clients: 46, gifts: 6, waits: 2 },
   console: { ground: "#F4F4F3", ink: "#16181B", accent: "#FF5B2E" }
 };

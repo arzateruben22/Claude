@@ -549,7 +549,7 @@ div.terms p + p { margin-top: .25rem; }
 .leg.is-done { padding-bottom: .25rem; }
 .leg__sum { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 1rem; }
 .leg__sum p { min-width: 0; overflow-wrap: anywhere; }
-.leg .c-pay__title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.leg .c-pay__title, .is-card .c-pay__title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* ---------- the core's own pieces: the card step, a pay link, a gift card, the list ---------- */
 
@@ -562,7 +562,7 @@ div.terms p + p { margin-top: .25rem; }
 .c-paystep__outcomes { margin: 1rem 0 0; }
 .c-paystep__outcome { display: flex; align-items: center; column-gap: .75rem; min-height: 2.75rem; }
 .c-paystep__outcome input { flex: none; width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--ink); }
-.leg .c-pay__summary { display: none; }   /* the sentences above the button say the same */
+.leg .c-pay__summary, .is-card .c-pay__summary { display: none; }   /* the sentences above the button say the same */
 .c-pay__kept { margin-top: .5rem; font-weight: 700; }
 [class^="c-"][class*="__error"] { position: relative; margin-top: 1rem; padding-left: 1.125rem; font-weight: 700; line-height: 1.35; }
 [class^="c-"][class*="__error"]::before { content: ""; position: absolute; left: 6px; top: 0; bottom: 0; width: 3px; background: currentColor; }
@@ -620,8 +620,8 @@ a.text-button { display: inline-flex; align-items: center; }
 /* ---------- the page behind the links ---------- */
 
 .top__home { font-size: 1.875rem; font-weight: 700; line-height: 1; letter-spacing: -.025em; }
-.top__home a { display: inline-block; text-decoration: none; }
-.page--account .links { margin-left: -.0625rem; }
+.top__home a { display: inline-block; margin: -.5rem 0; padding: .5rem 0; text-decoration: none; }
+.page--account .links { flex-wrap: wrap; }
 .page--account .links a.links__wide { display: flex; }
 .visit .block { padding-top: 1.5rem; padding-bottom: .25rem; }
 .visit h1 { font-size: 1.625rem; font-weight: 700; line-height: 1.1; letter-spacing: -.02em; }

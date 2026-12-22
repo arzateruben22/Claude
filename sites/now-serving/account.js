@@ -17,7 +17,7 @@
     buy: ["A sandwich for somebody else", "The card on this wall is the one they get."],
     purchase: ["Your gift card", "Bought and paid for. The link in your email opens it again."],
     gift: ["Somebody bought you lunch", "Type the code when you order, or show it at the counter."],
-    paylink: ["A payment to the shop", "The amount below is what the counter asked for."],
+    paylink: ["A payment to the shop", "This is what the counter asked for. Nothing else is on this page."],
     wait: ["Your place on the list", ""], manage: ["Your orders and receipts", ""]
   };
   const TEXT = {
@@ -58,7 +58,7 @@
     $("paying").hidden = !isCard || !paying;
     if (drawnFor !== name) $("card").hidden = $("note").hidden = true;
     $("to-orders").hidden = ["account", "gift"].includes(name);
-    $("to-gift").hidden = ["buy", "purchase", "gift"].includes(name) || !sells;
+    $("to-gift").hidden = ["buy", "purchase", "gift", "paylink"].includes(name) || !sells;
     if (isCard) drawCard();
   }
 

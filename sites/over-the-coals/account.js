@@ -20,6 +20,8 @@
     if (!job) return Food.band({});
     const food = Food.amount(shop, job);
     Food.band(["cancelled", "expired"].includes(booking.status) ? {} : { big: job.people, word: "people", lines: Food.lines(shop, job), roasts: food.roasts });
+    const file = place.querySelector("a[download$='.ics']");
+    if (file) file.href = Food.calendar(core, shop, booking);
     if (wantsChange && !isOpened) openChange();
     isOpened = true;
   }
@@ -62,7 +64,7 @@
 
   /* ---------- the core counts "40 x Picked up, Linguica". Here it is barbecue for 40 ---------- */
 
-  const WAYS = new RegExp("(\\d+) x (" + shop.services.map(function (one) { return one.name; }).join("|") + ")(?=,|$)", "g");
+  const WAYS = new RegExp("(\\d+) x (" + shop.services.map(function (one) { return one.name; }).join("|") + ")(?=,| on |$)", "g");
 
   function plain(words) {
     return words.replace(WAYS, function (whole, people, name) {
@@ -71,6 +73,9 @@
   }
 
   function sayPlainly() {
+    place.querySelectorAll(".c-wait p").forEach(function (node) {
+      if (/\d x /.test(node.textContent)) node.textContent = plain(node.textContent).replace("Barbecue", "barbecue").replace(" on ", ", on ");
+    });
     place.querySelectorAll("[class$='__line'], [class$='__item-what']").forEach(function (node) {
       if (/\d x /.test(node.textContent)) node.textContent = plain(node.textContent);
     });
@@ -120,19 +125,21 @@
 
   /* ---------- */
 
+  const manage = { text: {
+    what: "Food", change: "Change the count", change_title: "How many people?", change_count: "People, in fives", ref: "Booking number", due_card: "Same card, on {day}",
+    cancel: "Cancel the job", cancel_title: "Cancel this job?", cancel_yes: "Yes, cancel it", cancel_no: "Keep it", move: "Move the date", move_title: "Pick a new date",
+    move_ask: "Move it from {from} to {to}? The deposit moves with it.", moved: "It is moved to {when}.", changed_total: "The count is changed. The total is now {amount}.",
+    status_past: "This job is done, so it can't be changed."
+  } };
+
   async function start() {
     Food.band({});
     if (history.state && history.state.deep) history.replaceState(Object.assign({}, history.state, { deep: 0 }), "");
     // First, because it also puts back which link this was: a pay link opens as the same pay link.
     const back = await core.pay.resume();
     core.parts.fromLink(place, {
-      on: told, appearance: look.appearance, fonts: look.fonts, inner: { pay: look },
-      manage: { text: {
-        what: "Food", change: "Change the count", change_title: "How many people?", change_count: "People, in fives", ref: "Booking number", due_card: "Same card, on {day}",
-        cancel: "Cancel the job", cancel_title: "Cancel this job?", cancel_yes: "Yes, cancel it", cancel_no: "Keep it", move: "Move the date", move_title: "Pick a new date",
-        move_ask: "Move it from {from} to {to}? The deposit moves with it.", moved: "It is moved to {when}.", changed_total: "The count is changed. The total is now {amount}.",
-        status_past: "This job is done, so it can't be changed."
-      } },
+      on: told, appearance: look.appearance, fonts: look.fonts, inner: { pay: look, manage: manage },
+      manage: manage,
       account: { onAgain: onAgain, text: {
         title: "Find your order", past: "Past jobs", none_upcoming: "Nothing is booked right now.", again: "Order this again", signin: "Type the email you booked with and we send you a link. There is no password."
       } },

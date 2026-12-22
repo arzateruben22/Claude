@@ -164,7 +164,7 @@ button.k-row__hit:active, a.k-row__hit:active { background: var(--press); }
 .k-btn[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--ink); }
 .k-btn--main { background: var(--ink); color: var(--ground); width: 100%; margin-top: 1rem; }
 .k-box + .k-box { margin-top: 1rem; }
-.k-box > label, .k-box > legend, .k-cover__box > label { display: block; font-weight: 700; padding: 0 0 .25rem; }
+.k-box > label, .k-box > legend, .k-cover__box > label:not(.k-tick) { display: block; font-weight: 700; padding: 0 0 .25rem; }
 .k-box__help { font-size: .9375rem; line-height: 1.25rem; color: var(--soft); padding-bottom: .375rem; }
 .k-box__error { color: var(--alert); font-weight: 700; padding-top: .375rem; }
 .k input:not([type=checkbox], [type=radio]), .k textarea { display: block; width: 100%; min-height: 3.5rem; padding: .75rem; background: var(--ground); border: 1.5px solid var(--ink); border-radius: 4px; font-size: max(1.0625rem, 16px); -webkit-appearance: none; appearance: none; }
@@ -251,6 +251,7 @@ button.k-row__hit:active, a.k-row__hit:active { background: var(--press); }
 .k-cover--signin form { flex: 1; }
 .k-cover--signin .k-slab__go { width: 100%; flex: none; }
 .k-cover__box > * + * { margin-top: .25rem; }
+.k-cover__box .k-word + .k-word { margin-left: 1.5rem; }
 .k-cover input.k-digits { min-height: 4.5rem; font-size: 2.125rem; letter-spacing: .25em; font-weight: 700; }
 .k-cover--tip input.k-digits { letter-spacing: 0; }
 .k-pad__boxes { display: flex; gap: .75rem; padding: .25rem 0 .75rem; }

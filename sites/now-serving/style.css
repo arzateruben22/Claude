@@ -270,7 +270,7 @@ button.price:active { background: var(--ink); color: var(--white); }
 .pick .cost { margin-left: auto; font-weight: 700; }
 .undo { font-weight: 500; }
 .undo:not(:empty) { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; column-gap: 14px; min-height: 48px; border-bottom: var(--line); }
-:is(.order, #buy) legend { padding: 18px 0 4px; font-size: 1.1875rem; font-weight: 800; }
+.order legend, #buy legend { padding: 18px 0 4px; font-size: 1.1875rem; font-weight: 800; }
 .when { padding-bottom: 8px; }
 .ahead { color: var(--soft); }
 .field { display: block; padding: 7px 0; }

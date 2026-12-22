@@ -74,6 +74,7 @@
       return line.name + (size ? ", " + size : "");
     }
     function carWords(car) { return car ? [car.year, car.make, car.model].filter(Boolean).join(" ") : ""; }
+    function phoneWords(text) { const d = text.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, ""); return d.length === 10 ? "(" + d.slice(0, 3) + ") " + d.slice(3, 6) + "-" + d.slice(6) : text; }
     function addressWords(a) { return a ? [a.line1, a.line2, a.city, a.postal].filter(Boolean).join(", ") : ""; }
 
     /* ---------- pieces ---------- */
@@ -173,7 +174,7 @@
 
     return {
       DAYS: DAYS, make: make, button: button, digits: digits, isEmail: isEmail, group: group, dow: dow, short: short, long: long, dateOf: dateOf, clock: clock,
-      minutesOf: minutesOf, span: span, arrival: arrival, doneBy: doneBy, list: list, lineName: lineName, carWords: carWords, addressWords: addressWords,
+      minutesOf: minutesOf, span: span, arrival: arrival, doneBy: doneBy, list: list, lineName: lineName, carWords: carWords, addressWords: addressWords, phoneWords: phoneWords,
       bill: bill, stop: stop, input: input, tick: tick, working: working, mount: mount, payWords: payWords, mailed: mailed, preview: preview
     };
   };

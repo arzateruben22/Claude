@@ -154,7 +154,7 @@
       const where = [a.line1, a.city, a.region + " " + a.postal].join(", ");
       return anchor("Get directions", core.shop.mapsUrl || "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(where), { rel: "noopener" });
     }
-    function phone(words) { return anchor((words || "Call ") + core.shop.phoneLabel, "tel:" + core.shop.phone); }
+    function phone(words) { return anchor((words === undefined ? "Call " : words) + core.shop.phoneLabel, "tel:" + core.shop.phone); }
     function preview() { return core.mode === "demo" ? make("p", { className: "c-note" }, core.previewLine()) : null; }
     /* A link the restaurant would have sent. In a demo there is no email, so it is on the page. */
     function wouldEmail(href, words) {

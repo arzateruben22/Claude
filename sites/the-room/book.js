@@ -72,8 +72,8 @@
       if (deep) history.go(-deep);
     });
 
-    function show(section, focus) {
-      section.scrollIntoView({ block: "start", behavior: room.still() ? "auto" : "smooth" });
+    function show(section, focus, soft) {
+      section.scrollIntoView({ block: "start", behavior: soft && !room.still() ? "smooth" : "auto" });
       if (focus) desk.aim(focus);
     }
 
@@ -108,6 +108,7 @@
       $("form").hidden = !isForm;
       $("payment").hidden = step !== "pay";
       $("after").hidden = step !== "done" && step !== "listed";
+      $("where").hidden = step !== "done";
       $("change").hidden = step === "done" || step === "listed" || step === "wait";
       box.classList.toggle("is-over", step === "done" || step === "listed");
       $("form").querySelectorAll("[data-only]").forEach(function (node) { node.hidden = node.dataset.only !== step; });
@@ -131,8 +132,7 @@
       const said = quote.ok ? quote.policy.sentences : {};
       const terms = quote.ok ? [said.now, said.later, desk.lateWords(quote, room.start()) || said.cancel, "Your bank can take a few days to show that it's gone."] : [quote.error.message];
       $("terms").replaceChildren.apply($("terms"), desk.lines(terms));
-      const agreed = terms.join(" ");
-      if (agreedTo && agreedTo !== agreed) { $("f-agree").checked = false; agreedTo = ""; }   // other terms: read them again
+      if (agreedTo && agreedTo !== termsNow()) { $("f-agree").checked = false; agreedTo = ""; }   // other terms: read them again
       paintCards(cards);
       const card = chosenCard();
       put($("commit"), !card ? "Hold " + table.name.toLowerCase() + " with my card"
@@ -161,7 +161,7 @@
       complain("");
       room.paint(); stillYours(); recallMe();
       core.parts.load();                                      // so that the card step opens at once
-      show($("details"), quiet ? null : me ? $("f-note") : $("f-name").value && $("f-email").value ? $("f-note") : $("f-name"));
+      show($("details"), quiet ? null : me ? $("f-note") : $("f-name").value && $("f-email").value ? $("f-note") : $("f-name"), !quiet);
     }
 
     // ---- who they are
@@ -382,8 +382,9 @@
         ])),
         make("p", { className: "doors" }, [desk.calendar(booking), desk.anchor("Move or cancel", link), desk.directions()]),
         make("p", { className: "small" }, "Booking " + booking.ref + ", under " + booking.contact.firstName + "."),
-        desk.wouldEmail(link), desk.preview(), desk.emblem(table.id)
+        desk.wouldEmail(link), desk.preview()
       ].filter(Boolean));
+      $("where").replaceChildren(desk.emblem(table.id));
       room.drop();
       room.reload();
       show($("details"), $("details-title"));

@@ -127,7 +127,22 @@ walk("names, amounts, openings and what to prepare", async () => {
 
 /* ---------- a day at the shop ---------- */
 
-const rafael = async (shop) => (await shop.core("today")).bookings.find((row) => row.name === "Rafael Adeyemi");
+/* The sample day may change, so the walks look for somebody who fits: here, something due, and a card on file. */
+async function ready(shop) {
+  const today = await shop.core("today");
+  const open = today.bookings.filter((row) => ["arrived", "confirmed"].includes(row.status) && row.dueCents > 0).sort((a, b) => a.start - b.start || 0);
+  for (const row of open.sort((a, b) => (b.status === "arrived") - (a.status === "arrived"))) {
+    const found = await bill(shop, row.id);
+    if (!found.card || !found.card.mayCharge) continue;
+    if (row.status === "confirmed") await shop.core("booking.status", { id: row.id, status: "arrived" });
+    await shop.page.evaluate((id) => CoreConsole.app.go("visit", id), row.id);
+    await shop.quiet();
+    const brand = found.card.brand[0].toUpperCase() + found.card.brand.slice(1);
+    return { id: row.id, name: row.name, first: firstName(row.name), staff: row.resourceName, due: found.dueCents, card: brand + " " + found.card.last4, paidBefore: found.paid.length };
+  }
+  throw new Error("nobody in the sample day has a card on file and something due");
+}
+const cash = (cents) => "$" + (cents / 100).toFixed(2);
 const bill = async (shop, id) => shop.core("checkout.get", { bookingId: id });
 
 walk("sign in: the wrong PIN, then the right one", async (t) => {
@@ -137,60 +152,70 @@ walk("sign in: the wrong PIN, then the right one", async (t) => {
   await shop.page.getByRole("button", { name: "Open the console" }).click();
   await shop.sees("That's not the PIN. It's 2468.");
   await shop.signIn("2468");
-  await shop.slabSays("Check out Rafael");
+  const slab = await shop.page.locator(".k-slab__go").innerText();
   assert.equal(await shop.page.title(), "Today, Test Barbers");
   await shop.page.reload();
   await shop.quiet();
-  await shop.slabSays("Check out Rafael");
+  await shop.slabSays(slab);
 });
 
 walk("check someone in, undo it, and the slab rests in between", async (t) => {
   const shop = await t.open({ shop: "spa" });
-  await shop.slabSays("Check in Felix");
+  const today = await shop.core("today");
+  // Whoever is here already is finished, so that the slab is about the next one.
+  for (const row of today.bookings.filter((one) => one.status === "arrived")) await shop.core("booking.status", { id: row.id, status: "done" });
+  await shop.page.evaluate(() => CoreConsole.app.reload(true));
+  const now = await shop.page.evaluate(() => CoreConsole.app.now());
+  const next = today.bookings.filter((one) => one.status === "confirmed" && one.end > now).sort((a, b) => a.start - b.start)[0];
+  const who = firstName(next.name);
+  await shop.slabSays("Check in " + who);
   await shop.page.waitForTimeout(750);
-  // A double tap checks him in and does not check him out.
+  // A double tap checks in and does not check out.
   await shop.page.locator(".k-slab__go").dblclick();
-  await shop.sees("Felix is checked in.");
-  await shop.slabSays("Check out Felix, $120.00");
+  await shop.sees(who + " is checked in.");
+  await shop.slabSays((next.dueCents ? "Check out " : "Finish ") + who);
   assert.match(await shop.route(), /today/);
   await shop.tap("Undo");
-  await shop.slabSays("Check in Felix");
-  assert.equal((await shop.core("today")).bookings.find((row) => row.name === "Felix Adeyemi").status, "confirmed");
-  await shop.slab("Check in Felix");
-  await shop.slabSays("Check out Felix");
+  await shop.slabSays("Check in " + who);
+  assert.equal((await shop.core("today")).bookings.find((row) => row.id === next.id).status, "confirmed");
+  await shop.slab("Check in " + who);
+  await shop.slabSays((next.dueCents ? "Check out " : "Finish ") + who);
   await shop.tap("Other");
   await shop.tap("Undo check-in");
-  await shop.slabSays("Check in Felix");
+  await shop.slabSays("Check in " + who);
 });
 
 walk("check out with the card on file, three taps", async (t) => {
   const shop = await t.open({ shop: "barber" });
-  const { id } = await rafael(shop);
-  await shop.slab("Check out Rafael, $20.00");
+  const who = await ready(shop);
+  const { id, first, due } = who;
+  await shop.slab("Check out " + first + ", " + cash(due));
   await shop.sees("How are they paying?");
   await shop.tap("on file");
-  assert.match(await shop.slipText(), /Charge Rafael Adeyemi[\s\S]*\$20\.00[\s\S]*Demo\. Nothing will be charged\./);
+  const slip = await shop.slipText();
+  for (const words of ["Charge " + who.name, cash(due), "Demo. Nothing will be charged."]) assert.ok(slip.includes(words), slip);
   const place = await shop.page.evaluate(() => { const box = document.querySelector(".k-slip__back").getBoundingClientRect(); return [box.top, box.bottom]; });
   assert.deepEqual(place.map(Math.round), [700, 772], "Go back stands where the slab was");
-  await shop.charge("Charge Visa 7269 $20.00");
+  await shop.charge("Charge " + who.card + " " + cash(due));
   await shop.sees(/^Paid\./);
   await shop.fits();
   const after = await bill(shop, id);
-  assert.deepEqual([after.dueCents, after.paid.length, after.status], [0, 2, "done"]);
+  assert.deepEqual([after.dueCents, after.paid.length, after.status], [0, who.paidBefore + 1, "done"]);
   await shop.tap("Done");
-  await shop.slabSays("Book Rafael again");
+  await shop.slabSays("Book " + first + " again");
 });
 
 walk("a double tap on the way to a charge moves no money", async (t) => {
   const shop = await t.open({ shop: "barber" });
-  const { id } = await rafael(shop);
-  await shop.slab("Check out Rafael");
+  const who = await ready(shop);
+  const { id, first, due } = who;
+  await shop.slab("Check out " + first + ", " + cash(due));
   await shop.quiet();
   const row = shop.page.locator(".k-row__hit", { hasText: "on file" });
   await row.scrollIntoViewIfNeeded();
   const box = await row.boundingBox();
   for (let i = 0; i < 5; i += 1) { await shop.page.mouse.click(box.x + 100, box.y + box.height / 2); await shop.page.waitForTimeout(60); }
-  assert.equal((await bill(shop, id)).dueCents, 2000);
+  assert.equal((await bill(shop, id)).dueCents, due);
   if (await shop.page.locator("dialog[open]").count()) await shop.tap("Go back, charge nothing");
   // And straight on the button that charges, the moment it is there.
   await shop.page.evaluate(() => {
@@ -198,29 +223,31 @@ walk("a double tap on the way to a charge moves no money", async (t) => {
   });
   await row.click();
   await shop.page.waitForTimeout(700);
-  assert.equal((await bill(shop, id)).dueCents, 2000);
+  assert.equal((await bill(shop, id)).dueCents, due);
   await shop.tap("Go back, charge nothing");
-  assert.equal((await bill(shop, id)).paid.length, 1);
+  assert.equal((await bill(shop, id)).paid.length, who.paidBefore);
 });
 
 walk("pressing the charge button twice charges once", async (t) => {
   const shop = await t.open({ shop: "barber" });
-  const { id } = await rafael(shop);
-  await shop.slab("Check out Rafael");
+  const who = await ready(shop);
+  const { id, first, due } = who;
+  await shop.slab("Check out " + first + ", " + cash(due));
   await shop.tap("on file");
   await shop.page.locator(".k-slip__go").waitFor();
   await shop.page.waitForTimeout(700);
   await shop.page.evaluate(() => { const button = document.querySelector(".k-slip__go"); button.click(); button.click(); button.click(); });
   await shop.sees(/^Paid\./);
   const after = await bill(shop, id);
-  assert.equal(after.paid.length, 2);
-  assert.equal(after.paidCents, 4000);
+  assert.equal(after.paid.length, who.paidBefore + 1);
+  assert.equal(after.dueCents, 0);
 });
 
 walk("cash, with a tip typed in and change", async (t) => {
   const shop = await t.open({ shop: "barber" });
-  const { id } = await rafael(shop);
-  await shop.slab("Check out Rafael");
+  const who = await ready(shop);
+  const { id, first, due } = who;
+  await shop.slab("Check out " + first + ", " + cash(due));
   await shop.tap("Type it in");
   await shop.fill("Tip", "abc");
   await shop.tap("Add this tip");
@@ -229,45 +256,50 @@ walk("cash, with a tip typed in and change", async (t) => {
   await shop.tap("Add this tip");
   await shop.sees("$4.50");
   await shop.tap("Cash");
-  await shop.tap("$30");
-  await shop.sees("Give back $5.50");
-  await shop.charge("I have $24.50 in cash");
-  await shop.sees(/^Paid\. \$24\.50/);
+  const all = due + 450;
+  // A twenty more than they need, in whole notes.
+  const given = Math.ceil(all / 2000) * 2000;
+  await shop.tap("$" + given / 100);
+  await shop.sees("Give back " + cash(given - all));
+  await shop.charge("I have " + cash(all) + " in cash");
+  await shop.sees("Paid. " + cash(all));
   const after = await bill(shop, id);
-  assert.deepEqual([after.dueCents, after.paid[1].tipCents, after.paid[1].mode], [0, 450, "cash"]);
+  assert.deepEqual([after.dueCents, after.paid.at(-1).tipCents, after.paid.at(-1).mode], [0, 450, "cash"]);
 });
 
 walk("split: part in cash, the rest on the reader", async (t) => {
   const shop = await t.open({ shop: "barber" });
-  const { id } = await rafael(shop);
-  await shop.slab("Check out Rafael");
+  const who = await ready(shop);
+  const { id, first, due } = who;
+  await shop.slab("Check out " + first + ", " + cash(due));
   await shop.tap("Split it");
-  await shop.fill("How much now?", "50");
+  await shop.fill("How much now?", "900");
   await shop.tap("Pay this part");
-  await shop.sees("That's all of it. $20.00 is due.");
+  await shop.sees("That's all of it. " + cash(due) + " is due.");
   await shop.fill("How much now?", "5");
   await shop.tap("Pay this part");
   await shop.tap("Cash");
   await shop.charge("I have $5.00 in cash");
   await shop.tap("Done");
-  await shop.sees("$15.00 due");
+  await shop.sees(cash(due - 500) + " due");
   await shop.tap("Card reader");
-  await shop.charge("The reader took $15.00");
+  await shop.charge("The reader took " + cash(due - 500));
   await shop.sees(/^Paid\./);
   assert.equal((await bill(shop, id)).dueCents, 0);
 });
 
 walk("a declined card charges nothing and says what to do", async (t) => {
   const shop = await t.open({ shop: "barber" });
-  const { id } = await rafael(shop);
+  const who = await ready(shop);
+  const { id, first, due } = who;
   await decline(shop);
-  await shop.slab("Check out Rafael");
+  await shop.slab("Check out " + first + ", " + cash(due));
   await shop.tap("on file");
   await shop.charge();
   await shop.sees(/Nothing was charged/);
   await shop.fits();
   const after = await bill(shop, id);
-  assert.equal(after.dueCents, 2000);
+  assert.equal(after.dueCents, due);
   await shop.tap("Go back");
   await shop.sees("How are they paying?");
 });
@@ -288,11 +320,14 @@ async function decline(shop) {
 
 walk("add something and take it off again", async (t) => {
   const shop = await t.open({ shop: "barber" });
-  const { id } = await rafael(shop);
-  await shop.slab("Check out Rafael");
+  const who = await ready(shop);
+  const { id, first, due } = who;
+  await shop.slab("Check out " + first + ", " + cash(due));
   await shop.tap("Add something");
   await shop.tap("Beard trim");
-  await shop.sees("$30.00 due");
+  const beard = (await bill(shop, id)).dueCents - due;
+  assert.ok(beard > 0);
+  await shop.sees(cash(due + beard) + " due");
   await shop.tap("Add something");
   await shop.tap("Something else");
   await shop.fill("What is it?", "<b>Clay</b>");
@@ -302,29 +337,31 @@ walk("add something and take it off again", async (t) => {
   await shop.fill("What is it?", "Clay & comb");
   await shop.tap("Put it on the bill");
   await shop.sees("Clay & comb");
-  await shop.sees("$48.00 due");
+  await shop.sees(cash(due + beard + 1800) + " due");
   await shop.tap("Take off");
-  await shop.sees("$38.00 due");
-  assert.equal((await bill(shop, id)).dueCents, 3800);
+  await shop.sees(cash(due + 1800) + " due");
+  assert.equal((await bill(shop, id)).dueCents, due + 1800);
 });
 
 walk("the tip screen: handed over, and no way around it", async (t) => {
   const shop = await t.open({ shop: "barber" });
-  const { id } = await rafael(shop);
-  await shop.slab("Check out Rafael");
-  await shop.tap("Ask Rafael");
-  await shop.sees("Add a tip for Ana?");
+  const who = await ready(shop);
+  const { id, first, due } = who;
+  await shop.slab("Check out " + first + ", " + cash(due));
+  await shop.tap("Ask " + first);
+  await shop.sees("Add a tip for " + who.staff + "?");
   await shop.fits();
-  const nothing = async () => { const text = await shop.text(); for (const word of ["Amara", "Sofia", "Clients", "Money", "Today"]) assert.ok(!text.includes(word), "the customer can read " + word); };
+  const others = (await shop.core("today")).bookings.map((row) => row.name).filter((name) => name && name !== who.name);
+  const nothing = async () => { const text = await shop.text(); for (const word of others.concat("Clients", "Money", "Today")) assert.ok(!text.includes(word), "the customer can read " + word); };
   await nothing();
   await shop.page.goBack();
   await shop.page.waitForTimeout(200);
-  await shop.sees("Add a tip for Ana?");
+  await shop.sees("Add a tip for " + who.staff + "?");
   await nothing();
   await shop.tap("18%");
-  await shop.sees("Thanks. Hand the phone back to Ana.");
+  await shop.sees("Thanks. Hand the phone back to " + who.staff + ".");
   await shop.page.reload();
-  await shop.sees("Rafael left an 18% tip. Nothing is charged yet.");
+  await shop.sees(first + " left an 18% tip. Nothing is charged yet.");
   await nothing();
   await shop.page.evaluate(() => { location.hash = "#/clients"; });
   await shop.page.waitForTimeout(200);
@@ -332,19 +369,20 @@ walk("the tip screen: handed over, and no way around it", async (t) => {
   await shop.page.goBack();
   await shop.page.waitForTimeout(200);
   await nothing();
+  const tip = (await bill(shop, id)).tips.find((one) => one.percent === 18).cents;
   await digits(shop, "1111");
   await shop.sees("Not those. 4 tries left.");
   await digits(shop, "2468");
-  await shop.sees("Check out Rafael");
-  await shop.sees("$7.20, 18%");
-  assert.equal((await bill(shop, id)).dueCents, 2000, "nothing was charged");
+  await shop.sees("Check out " + first);
+  await shop.sees(cash(tip) + ", 18%");
+  assert.equal((await bill(shop, id)).dueCents, due, "nothing was charged");
   await shop.page.reload();
   await shop.quiet();
-  await shop.sees("$7.20, 18%");
+  await shop.sees(cash(tip) + ", 18%");
   await shop.tap("on file");
-  await shop.charge("Charge Visa 7269 $27.20");
-  await shop.sees(/^Paid\. \$27\.20/);
-  assert.equal((await bill(shop, id)).paid[1].tipCents, 720);
+  await shop.charge("Charge " + who.card + " " + cash(due + tip));
+  await shop.sees("Paid. " + cash(due + tip));
+  assert.equal((await bill(shop, id)).paid.at(-1).tipCents, tip);
 });
 
 async function digits(shop, text) {
@@ -396,21 +434,30 @@ walk("a stop: Directions under the address, Other beside the slab", async (t) =>
 
 walk("cancel late: the fee, and the way without one", async (t) => {
   const shop = await t.open({ shop: "barber" });
-  const row = (await shop.core("today")).bookings.find((one) => one.name === "Amara Whitfield");
-  await shop.tap("Amara Whitfield");
+  // Somebody whose deposit the shop keeps, all of it.
+  let row = null;
+  let fee = 0;
+  for (const one of (await shop.core("today")).bookings.filter((each) => each.status === "confirmed")) {
+    const outcome = (await shop.core("booking.get", { id: one.id })).outcomes.cancelByClient;
+    if (outcome.feeCents > 0 && outcome.fromDepositCents === outcome.feeCents && !outcome.refundCents) { row = one; fee = outcome.feeCents; break; }
+  }
+  assert.ok(row, "nobody in the sample day has a deposit to lose");
+  const first = firstName(row.name);
+  await shop.page.evaluate((id) => CoreConsole.app.go("visit", id), row.id);
+  await shop.quiet();
   await shop.sees("The bill");
   await shop.tap("Other");
-  await shop.sees("The shop keeps $20.00.");
-  await shop.tap("Amara cancels");
-  await shop.sees("Cancel Amara's visit. The shop keeps");
+  await shop.sees("The shop keeps " + cash(fee) + ".");
+  await shop.tap(first + " cancels");
+  await shop.sees("Cancel " + first + (first.endsWith("s") ? "'" : "'s") + " visit. The shop keeps");
   await shop.fits();
   await shop.tap("Let the fee go");
   await shop.sees("You're letting the fee go this time.");
-  await shop.charge("Cancel and return $20.00");
+  await shop.charge("Cancel and return " + cash(fee));
   await shop.sees(/^Cancelled\./);
   const after = await shop.core("booking.get", { id: row.id });
   assert.equal(after.booking.status, "cancelled");
-  assert.equal(after.payments.find((one) => one.kind === "deposit").refundedCents, 2000);
+  assert.equal(after.payments.find((one) => one.kind === "deposit").refundedCents, fee);
 });
 
 walk("didn't show up: offered ten minutes after the start and not before", async (t) => {
@@ -445,8 +492,9 @@ walk("a refund starts at the payment", async (t) => {
 
 walk("the amount changed in another tab: the new amount and no charge", async (t) => {
   const shop = await t.open({ shop: "barber" });
-  const { id } = await rafael(shop);
-  await shop.slab("Check out Rafael");
+  const who = await ready(shop);
+  const { id, first, due } = who;
+  await shop.slab("Check out " + first + ", " + cash(due));
   await shop.tap("on file");
   await shop.page.locator(".k-slip__go").waitFor();
   const other = await shop.context.newPage();
@@ -457,16 +505,18 @@ walk("the amount changed in another tab: the new amount and no charge", async (t
     await core.staff.pin({ pin: "2468" });
     await core.admin("checkout.extra", { bookingId, id: "beard", qty: 1, idem: core.idem() });
   }, id);
-  await shop.charge("Charge Visa 7269 $20.00");
-  await shop.sees("The amount changed. It is now $30.00.");
-  assert.equal((await bill(shop, id)).dueCents, 3000);
-  await shop.charge("Charge Visa 7269 $30.00");
-  await shop.sees(/^Paid\. \$30\.00/);
+  const now = (await bill(shop, id)).dueCents;
+  assert.ok(now > due);
+  await shop.charge("Charge " + who.card + " " + cash(due));
+  await shop.sees("The amount changed. It is now " + cash(now) + ".");
+  assert.equal((await bill(shop, id)).dueCents, now);
+  await shop.charge("Charge " + who.card + " " + cash(now));
+  await shop.sees("Paid. " + cash(now));
 });
 
 walk("Back closes a slip, then a list, then goes to the day", async (t) => {
   const shop = await t.open({ shop: "barber" });
-  await shop.slab("Check out Rafael");
+  await shop.slab("Check out " + first + ", " + cash(due));
   await shop.tap("Cash");
   await shop.page.goBack();
   await shop.page.waitForTimeout(150);
@@ -486,7 +536,10 @@ walk("the day has not moved when a visit is closed again", async (t) => {
   const shop = await t.open({ shop: "barber", height: 560 });
   await shop.page.evaluate(() => scrollTo(0, 180));
   await shop.page.waitForTimeout(100);
-  await shop.page.locator(".k-row__hit", { hasText: "Vera Osei" }).click();
+  await shop.page.evaluate(() => {
+    const seen = Array.from(document.querySelectorAll(".k-page--today .k-row__hit")).filter((node) => { const box = node.getBoundingClientRect(); return box.top > 60 && box.bottom < innerHeight - 180; });
+    seen[0].click();
+  });
   await shop.quiet();
   await shop.page.goBack();
   await shop.quiet();
@@ -506,6 +559,29 @@ walk("a name, a note and a price typed as code show as typed", async (t) => {
   assert.equal(await shop.page.locator("#console img").count(), 0);
   await shop.page.evaluate(() => CoreConsole.app.go("today"));
   await shop.quiet();
+  await shop.fits();
+});
+
+walk("a counter screen: two words, no names of the day, no money, and it survives a reload", async (t) => {
+  const shop = await t.open({ shop: "restaurant", width: 1024, height: 768 });
+  await shop.page.evaluate(() => CoreConsole.app.go("phone"));
+  await shop.quiet();
+  await shop.tap("Make this a counter or kitchen screen");
+  await shop.fill("What do we call it?", "Kitchen");
+  await shop.tap("Open it for 16 hours");
+  const closed = async () => {
+    await shop.page.waitForFunction(() => CoreConsole.app.me && CoreConsole.app.me.role === "station");
+    await shop.quiet();
+    const text = await shop.text();
+    assert.ok(text.includes("Orders") && text.includes("Sold out"), text);
+    for (const word of ["Clients", "Money", "Today", "Pham"]) assert.ok(!text.includes(word), "the counter can read " + word);
+  };
+  await closed();
+  await shop.page.evaluate(() => { location.hash = "#/money"; });
+  await shop.page.waitForTimeout(200);
+  await closed();
+  await shop.page.reload();
+  await closed();
   await shop.fits();
 });
 
@@ -590,10 +666,10 @@ const charges = (net) => net.rig.store.find("payments", { kind: "balance" }).the
 walk("live: a code by email, four digits, and a connection that drops after the tap charges once", async (t) => {
   const { shop, net } = await live(t);
   await signInByEmail(shop, net);
-  await shop.slab("Check out Rafael");
+  await shop.slab("Check out " + first + ", " + cash(due));
   await shop.tap("on file");
   net.cut = "after";
-  await shop.charge("Charge Visa 7269 $20.00");
+  await shop.charge("Charge " + who.card + " " + cash(due));
   await shop.sees("We lost the connection. Checking whether it went through.");
   assert.equal(await shop.page.locator(".k-slip__go").count(), 0, "no second try is offered");
   await shop.page.waitForTimeout(2500);
@@ -609,7 +685,7 @@ walk("live: a code by email, four digits, and a connection that drops after the 
 walk("live: closed between the tap and the answer, the page finishes the checking and not the charging", async (t) => {
   const { shop, net } = await live(t);
   await signInByEmail(shop, net);
-  await shop.slab("Check out Rafael");
+  await shop.slab("Check out " + first + ", " + cash(due));
   await shop.tap("on file");
   net.cut = "after";
   await shop.charge();
@@ -626,8 +702,8 @@ walk("live: no connection. Everything can be read and nothing can be pressed", a
   net.cut = "before";
   await shop.page.evaluate(() => CoreConsole.app.reload(true));
   await shop.sees(/^No connection since 2:1\d PM\. You can read what's here\. Nothing can be changed or charged\./);
-  await shop.sees("Rafael Adeyemi");
-  await shop.tap("Rafael Adeyemi");
+  const name = await shop.page.locator(".k-name").first().innerText();
+  await shop.tap(name);
   await shop.fits();
   net.cut = null;
   await shop.page.evaluate(() => CoreConsole.app.ask("today"));
@@ -637,13 +713,13 @@ walk("live: no connection. Everything can be read and nothing can be pressed", a
 walk("live: the session ends by itself, and signing in again comes back to the same place", async (t) => {
   const { shop, net } = await live(t);
   await signInByEmail(shop, net);
-  await shop.slab("Check out Rafael");
+  await shop.slab("Check out " + first + ", " + cash(due));
   await shop.sees("How are they paying?");
   const place = await shop.route();
   for (const row of await net.rig.store.find("sessions", { kind: "staff" })) await net.rig.store.remove("sessions", row.id);
   await shop.page.evaluate(() => CoreConsole.app.reload(true));
   await shop.sees("You were away for a while. Sign in to pick up where you were.");
-  await shop.seesNot("Rafael");
+  await shop.seesNot(who.name);
   assert.equal(await shop.route(), place);
 });
 

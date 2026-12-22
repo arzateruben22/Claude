@@ -51,7 +51,10 @@
     }
     // The view counts from now, even when the browser draws it one frame later.
     view = next;
-    const change = function () { draw(); settle(was); };
+    // The card rises inside the same movement as the price that lands on it. A browser that can't do that lifts it by itself.
+    const lifted = moves.length > 0 && !!next.card && !was.card && typeof document.startViewTransition === "function";
+    if (lifted) moves.push(["card", null, function () { return $("[data-card]"); }]);
+    const change = function () { draw(false, lifted); settle(was); };
     if (moves.length) Kit.swap(change, moves); else change();
   }
 
@@ -87,7 +90,7 @@
     if (by) (view.look ? look : window).scrollBy({ top: by, behavior: Kit.still() ? "auto" : "smooth" });
   }
 
-  function draw(quiet) {
+  function draw(quiet, lifted) {
     drawLook();
     if (view.card && !Wall.service(view.card.id)) view = Object.assign({}, view, { card: null });
     $$("[data-row]").forEach(function (row) {
@@ -95,7 +98,7 @@
       row.classList.toggle("is-picked", on);
       $("button", row).setAttribute("aria-expanded", String(on));
     });
-    card.draw(view.card, quiet);
+    card.draw(view.card, quiet, lifted);
   }
 
   // ------------------------------------------------------------ prices

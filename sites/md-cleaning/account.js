@@ -65,6 +65,8 @@
         },
         onAgain: function (answer) { if (answer.lines.length) goBook(answer.lines[0].id); else tell("That package is not offered any more."); }
       },
+      // In the preview no sentence on its own may say that money moved.
+      paylink: { text: isDemo ? { thanks: "On the live site {amount} is paid now." } : {} },
       wait: { onPick: function (slot, wait) { goBook(wait.lines[0].id, slot.start); } }
     });
     if (back) tell(back.ok ? back.message || "Your bank approved it." : back.error.message);

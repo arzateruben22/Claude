@@ -111,5 +111,8 @@
     place.before(line);
   }
 
+  // Another emailed link opened in this same tab changes only what follows the "#".
+  window.addEventListener("hashchange", function () { if (/^#[a-z]=/.test(location.hash)) location.reload(); });
+
   start();
 })();

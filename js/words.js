@@ -118,7 +118,7 @@ window.WORDS = (function () {
     readyAbout: function (when) { return "Ready " + about(when) + "."; },
     making: "We're making it.",
     steps: { received: "We have it", making: "Making it", ready: "Ready" },
-    status: {
+    state: {
       pending: "This order isn't paid yet.",
       ready: "It's ready. Give your name at the counter.",
       picked_up: "Picked up. Thanks for coming by.",
@@ -222,7 +222,7 @@ window.WORDS = (function () {
       amount: function (money) { return money + " is the most in one order."; },
       ranOut: function (names) { return "We just ran out of " + names + ". We took it off."; },
       ranOutPaying: function (names) { return "We just ran out of " + names + ". We took it off and didn't charge you for it. Check the new total."; },
-      fewer: function (n, name) { return "Only " + n + " left of " + name + ". We changed it. Check the new total."; },
+      fewer: function (n, name) { return "We only have " + n + " more of: " + name + ". We changed it. Check the new total."; },
       too_soon: "That's too soon for this order now. Pick a later time.",
       slot_taken: "That time just filled up. Pick another one.",
       full: "Every pickup time left today is full.",
@@ -347,7 +347,7 @@ window.WORDS = (function () {
     readyAbout: function (when) { return "Lista " + como(when) + "."; },
     making: "La estamos preparando.",
     steps: { received: "La tenemos", making: "En la cocina", ready: "Lista" },
-    status: {
+    state: {
       pending: "Esta orden todavía no está pagada.",
       ready: "Ya está. Da tu nombre en el mostrador.",
       picked_up: "Ya la recogiste. Gracias por venir.",
@@ -451,7 +451,7 @@ window.WORDS = (function () {
       amount: function (money) { return "Lo más que cabe en una orden son " + money + "."; },
       ranOut: function (names) { return "Se nos acabó: " + names + ". Lo quitamos."; },
       ranOutPaying: function (names) { return "Se nos acabó: " + names + ". Lo quitamos y no te lo cobramos. Revisa el total nuevo."; },
-      fewer: function (n, name) { return "Solo quedan " + n + " de " + name + ". Lo cambiamos. Revisa el total nuevo."; },
+      fewer: function (n, name) { return "De " + name.charAt(0).toLowerCase() + name.slice(1) + " solo hay " + n + ". Lo cambiamos. Revisa el total nuevo."; },
       too_soon: "Esa hora ya es muy pronto para esta orden. Elige una más tarde.",
       slot_taken: "Esa hora se acaba de llenar. Elige otra.",
       full: "Ya no hay horas libres hoy.",

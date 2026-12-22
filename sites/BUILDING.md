@@ -97,6 +97,8 @@ The owner's words: "it should come close to as a fully edited from scratch impre
 - loading intros; scroll effects that hold the page; a hover state that hides information
 - type pairs every template uses (Inter, Playfair, Poppins, Montserrat, Space Grotesk, Instrument Serif, Cormorant with Jost)
 
+**Type set by hand:** apostrophes and quotes are the curved ones in everything people read (’ “ ”), feet and inches excepted; no single short word left alone on a headline's last line; a price, a time and its AM or PM never break apart. Text messages keep the straight ones: one curved mark halves what fits in a message and doubles its price.
+
 **Craft that shows:** figures that line up; prices set with as much care as the name; optical sizes and tight tracking on big type, looser on small; a grid that means something; one easing curve and two or three durations for the whole site; what opens grows from what was pressed; a chosen thing keeps its look everywhere it appears (list, summary, confirmation, receipt).
 
 **Small states, all designed:** selected, pressed, keyboard focus, loading, empty, error, sold out, fully booked, long names, missing photo, back from payment, offline, reduced motion.

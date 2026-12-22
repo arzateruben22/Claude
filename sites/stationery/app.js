@@ -525,7 +525,7 @@
       const refused = error.code === "payment_failed";
       trail.set({ pocket: "where" });
       goTo("where", buildWhere, true).then(function () {
-        Marchbank.giving.failed({ message: (refused ? "Your bank said no too many times, so that payment is closed." : "That took too long, so the payment has closed.") + " Nothing was charged. Press Continue to start it again." });
+        Marchbank.giving.failed({ message: (refused ? "Your bank said no, and that payment is closed now." : "That took too long, so the payment has closed.") + " Nothing was charged. Press Continue to start it again." });
       });
     },
     /* The card as it was before the bank opened its own page. */

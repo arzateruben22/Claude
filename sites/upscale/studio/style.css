@@ -32,6 +32,7 @@ button { margin: 0; padding: 0; border: 0; background: none; text-align: left; c
 a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .22em; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 3px solid var(--graphite); outline-offset: -3px; }
+[tabindex="-1"]:focus-visible { outline-offset: 5px; }
 :focus:not(:focus-visible) { outline: 0; }
 .skip { position: absolute; left: -999px; z-index: 9; padding: .75rem 1rem; background: var(--graphite); color: var(--light); }
 .skip:focus { left: 0; top: 0; }
@@ -163,6 +164,8 @@ h2 { font-size: 2.0625rem; line-height: 1.12; }
 .price-list .is-open .facts { display: none; }
 .price-list .is-open .row-in { display: none; }
 
+.prices noscript .aside { padding: 0 var(--side) .75rem; }
+
 /* ---- cuts ---- */
 
 .cuts > h2 { padding: 3.5rem var(--side) .875rem; }
@@ -176,6 +179,7 @@ h2 { font-size: 2.0625rem; line-height: 1.12; }
 .cut-open { position: relative; grid-column: 1 / -1; padding-top: 1rem; }
 .cut-open .block-top { display: flex; }
 .block-title { font-size: 2.0625rem; line-height: 2.25rem; text-wrap: balance; }
+.block-title.is-name { font-family: var(--told); font-weight: 700; }
 
 /* ---- hours, foot ---- */
 
@@ -183,7 +187,7 @@ h2 { font-size: 2.0625rem; line-height: 1.12; }
 .visit > h2 { padding-bottom: .875rem; }
 .hours { display: grid; gap: .375rem; font-size: 1.1875rem; }
 .hours div { display: flex; flex-wrap: wrap; gap: 0 1rem; }
-.hours dt { flex: 0 0 11.5rem; font-weight: 600; }
+.hours dt { flex: 0 1 11.5rem; font-weight: 600; }
 .visit p { max-width: 34rem; margin-top: .625rem; }
 .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1.5rem; padding: 3rem var(--side) calc(1.25rem + env(safe-area-inset-bottom)); }
 .foot a { display: grid; align-items: center; min-height: 2.75rem; font-weight: 600; }
@@ -202,7 +206,7 @@ h2 { font-size: 2.0625rem; line-height: 1.12; }
   .question h1 { width: 50%; padding: 2.25rem var(--side) 2rem; font-size: clamp(3rem, 5.25vw, 6.25rem); line-height: 1.02; }
   .row-go { width: 50%; }
   .answers .row-go { padding-block: .6875rem .8125rem; }
-  .answers .row-words, .answers .is-open .row-words { padding: 0; font-size: 2.125rem; line-height: 2.6875rem; }
+  .answers .row-words, .answers .is-open .row-words { padding: 0; font-size: clamp(1.5rem, 2.9vw, 2.125rem); line-height: 2.6875rem; text-wrap: wrap; }
 
   .question .rows > li, .price-list > li { display: grid; grid-template-columns: 1fr 1fr; align-items: center; }
   .row-go { width: auto; }

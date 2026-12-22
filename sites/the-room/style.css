@@ -376,9 +376,162 @@ footer a { display: inline-block; line-height: 2.75rem; text-underline-offset: 5
   html { scroll-behavior: auto; }
 }
 
-/* ---- the other pages: my booking, and the owner's */
+/* ---- from the form to a held table */
 
-.page { min-height: 70vh; padding: .75rem var(--edge) 4rem; }
-.page h1 { margin: 2rem 0 1rem; }
-.page .home { font: italic 400 1.125rem/2.75rem var(--text); }
-.page > div { max-width: 40rem; }
+.chosen p { text-wrap: balance; }
+.lead { font: 400 1.0625rem/1.625rem var(--work); }
+form > .lead { margin-bottom: 1.25rem; }
+form > [data-only="wait"] + .as:not([hidden]) { margin-top: 0; }
+.as { margin-bottom: 1.25rem; font: 400 1rem/1.5rem var(--work); }
+.cards { margin: 1.5rem 0 .5rem; font: 400 1rem/1.5rem var(--work); }
+.cards legend { padding: 0; font-weight: 500; }
+.pick { position: relative; display: flex; align-items: center; gap: .875rem; min-height: 3rem; cursor: pointer; }
+.pick input { position: absolute; width: 1.75rem; height: 1.75rem; margin: 0; opacity: 0; cursor: pointer; }
+.dot { flex: none; width: 1.75rem; height: 1.75rem; border-radius: 50%; border: 1px solid var(--night); background: #fffdf8; }
+.pick input:checked + .dot { background: radial-gradient(var(--night) 0 5px, var(--pistachio) 6px); }
+.pick input:focus-visible + .dot { outline: 3px solid var(--wall); outline-offset: 2px; }
+#keep { margin: -.375rem 0 0; }
+.kept:empty { display: none; }
+.kept { margin: 0 0 1rem; font: 500 1rem/1.5rem var(--work); }
+.ways { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .75rem; }
+.ways:empty { display: none; }
+.way, .line-button { min-height: 3.125rem; padding: .75rem 1.125rem; box-shadow: inset 0 0 0 1px var(--night); color: var(--night); font: 500 1rem/1.5rem var(--work); text-align: left; }
+.way:first-child { background: var(--pistachio); }
+.way:active, .line-button:active { box-shadow: inset 0 0 0 2px var(--night); }
+.ways .link { margin: 0 .5rem; }
+.hold[aria-disabled="true"], .way[aria-disabled="true"], .line-button[aria-disabled="true"], .is-busy { cursor: progress; opacity: .8; }
+
+.payment, .after { margin-top: 1.5rem; max-width: 35.75rem; }
+.word { margin: 0 0 1.25rem; padding: .875rem 1rem; background: var(--pistachio); color: var(--night); font: 500 1rem/1.5rem var(--work); }
+.next-words { font: 400 1.0625rem/1.625rem var(--work); }
+.next-words p + p { margin-top: .625rem; }
+.doors { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin-top: 1rem; }
+.small { margin-top: 1rem; font: 400 .9375rem/1.5rem var(--work); }
+.small a, .letter a { font: inherit; font-weight: 500; }
+.small .link, .letter .link { display: inline-block; padding: .625rem 0; }
+.letter { margin-top: 1rem; padding: .625rem 0 .625rem 1rem; border-left: 4px solid var(--pistachio); font: 400 1rem/1.5rem var(--work); }
+.c-note { margin-top: 1.25rem; font: 400 .9375rem/1.375rem var(--work); }
+.emblem { display: block; height: 11rem; margin-top: 2rem; fill: none; stroke: var(--wall); stroke-width: 3; }
+.emblem .yours { fill: var(--pistachio); stroke: var(--night); stroke-width: 4; }
+.short input { max-width: 12rem; }
+.present .gift-card { margin: 1.5rem 0 .75rem; background: var(--wall); color: var(--linen); }
+.present .gift-card svg { stroke: var(--blush); }
+.present .gift-card .yours { fill: var(--pistachio); stroke: var(--pistachio); }
+.present .gift-card span:first-of-type { max-width: 7.5rem; overflow-wrap: anywhere; }
+
+/* ---- the payment step, and the other parts of the core */
+
+[class^="c-"] { font-family: var(--work); }
+.c-pay { font: 400 1rem/1.5rem var(--work); }
+:is(.c-pay, .c-purchase, .c-gift, .c-paylink, .c-wait) > :is(h1, h2, h3), .c-pay__title { margin: 0 0 1rem; color: inherit; }
+.c-pay__title { font: 400 1.75rem/2rem var(--display); }
+[class*="__summary"], [class$="__money"] { margin: 0 0 1rem; }
+[class*="__row"] { display: flex; justify-content: space-between; gap: 1.5rem; padding: .625rem 0; border-top: 1px solid var(--blush); }
+[class*="__summary"] > :last-child, [class$="__money"] > :last-child { border-bottom: 1px solid var(--blush); }
+[class*="__row"] dd { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.c-pay__terms { margin: 1rem 0; }
+.c-pay__terms p + p { margin-top: .5rem; }
+.c-pay__kept { margin: 1rem 0; padding: .625rem 1rem; background: var(--pistachio); font-weight: 500; }
+.c-pay__step { margin: 1rem 0; }
+[class*="__error"] { margin: 1rem 0; padding-left: 1rem; border-left: 4px solid var(--night); font-weight: 500; }
+[class*="__error"]:empty, [class*="__status"]:empty { display: none; }
+[class*="__status"] { margin: 1rem 0; font-weight: 500; }
+[class$="__buttons"] { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+[class*="__button "], [class$="__button"] { min-height: 3.375rem; padding: .75rem 1.125rem; box-shadow: inset 0 0 0 1px var(--night); font: 500 1rem/1.5rem var(--work); text-align: left; }
+[class*="__button--main"] { width: 100%; background: var(--wall); color: var(--linen); box-shadow: none; font-weight: 600; font-size: 1.0625rem; }
+.c-paystep__box { padding: 1rem 1.125rem; border: 1px solid var(--night); background: #fffdf8; }
+.c-paystep__title { font-weight: 600; }
+.c-paystep__note { margin-top: .25rem; }
+.c-paystep__outcomes { margin-top: 1rem; }
+.c-paystep__outcomes legend { padding: 0; font-weight: 500; }
+.c-paystep__outcome { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; }
+.c-paystep__outcome input { width: 1.375rem; height: 1.375rem; margin: 0; accent-color: var(--wall); }
+
+.part-page { font: 400 1.0625rem/1.625rem var(--work); }
+.part-page h1 { font-size: 2.5rem; line-height: 2.75rem; margin-bottom: 1.25rem; }
+.part-page [class$="__worth"] { font: 400 2.25rem/2.5rem var(--display); }
+.part-page [class$="__message"] { margin: 1rem 0; font: italic 400 1.375rem/1.875rem var(--text); white-space: pre-line; }
+.part-page [class$="__code"] { font: 600 1.375rem/2rem var(--work); letter-spacing: .06em; overflow-wrap: anywhere; }
+.part-page [class$="__qr"] { width: 11rem; max-width: 100%; margin: 1rem 0; padding: .625rem; background: #fff; }
+.part-page [class$="__qr"] svg { display: block; width: 100%; height: auto; }
+.part-page [class$="__voucher"], .part-page [class$="__group"] { margin: 1.25rem 0; }
+.part-page [class$="__balance"] { font-weight: 600; }
+.part-page [class$="__foot"], .part-page [class$="__state"] { margin-top: 1rem; }
+.part-page [class$="__slots"] { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin: 1rem 0; }
+.part-page [class$="__slot"] button { width: 100%; background: var(--pistachio); }
+
+/* ---- the pages behind our emails, and the owner's */
+
+.top { padding: .75rem var(--edge) 0; }
+.home { display: inline-block; font: 400 1.75rem/2.75rem var(--display); text-decoration: none; }
+.mine { display: grid; gap: 1.5rem; padding: .5rem 0 2rem; }
+.mine h1 { padding: 0 var(--edge); }
+.mine .plan { margin-bottom: 0; }
+.mine .table { cursor: default; }
+.mine .table:not(.is-chosen) { opacity: .75; }
+.mine .is-chosen .name { display: none; }
+.hold-panel .c-pay__title { display: none; }
+.mine-place.is-off .is-chosen .cloth { fill: var(--blush); }
+.mine:has(.is-off) .chip { background: var(--blush); }
+.hold-panel { background: var(--linen); color: var(--night); padding: 1.25rem var(--edge) 1.5rem; --ring: var(--wall); }
+.hold-panel :focus-visible, .present :focus-visible { outline-color: var(--wall); }
+.hold-panel h2 { margin: 1.25rem 0 .5rem; font-size: 1.75rem; line-height: 2rem; }
+.hold-panel .chosen { margin: 0 0 1rem; }
+.hold-panel .word { margin: 0 0 1rem; }
+.hold-panel .hold { margin: 0; }
+.two { display: grid; gap: .5rem; margin-top: 1.25rem; }
+.two .line-button { min-height: 3.375rem; font-weight: 600; font-size: 1.0625rem; }
+.hold-panel .sizes { margin-top: 1rem; }
+.hold-panel .sizes button { box-shadow: inset 0 0 0 1px var(--night); }
+.hold-panel .sizes button[aria-pressed="true"] { box-shadow: inset 0 -4px 0 var(--night); }
+.own { border: 0; }
+.own h1 { font-size: 2.5rem; line-height: 2.75rem; overflow-wrap: anywhere; }
+.own .recap .lead { margin-top: .75rem; overflow-wrap: anywhere; }
+.own-main { margin-top: 1.5rem; max-width: 40rem; }
+.own-main form { margin-top: 1.25rem; }
+.own-part { margin-top: 2.5rem; font: 400 1rem/1.5rem var(--work); }
+.own-part:first-child { margin-top: 0; }
+.own-part h2 { margin-bottom: .75rem; font-size: 1.75rem; line-height: 2rem; }
+.own-part li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 1.5rem; padding: .75rem 0; border-top: 1px solid var(--blush); }
+.own-part li dl { flex: 1; }
+.own-part b { font-weight: 600; }
+.own-part .row { display: flex; justify-content: space-between; gap: 1.5rem; }
+.own-part .row dd { font-weight: 600; }
+.own-part .stay { flex-wrap: nowrap; justify-content: flex-start; align-items: flex-start; gap: 1.25rem; }
+.stay .emblem { flex: none; height: 7rem; margin: .25rem 0 0; stroke-width: 5; }
+.stay-when { font: 400 1.5rem/1.75rem var(--display); }
+.stay .doors { margin-top: .25rem; }
+
+@media (min-width: 62.5rem) {
+  .payment, .after { margin-top: 0; }
+  .is-over .after { grid-area: 1 / 2 / 3 / 3; }
+  .where { grid-area: 2 / 1; }
+  .where .emblem { height: 16rem; }
+  .way:hover, .line-button:hover { box-shadow: inset 0 0 0 2px var(--night); }
+  .two { grid-template-columns: 1fr 1fr; }
+  .top { padding: 1.75rem var(--edge) 0; max-width: 100rem; margin: 0 auto; }
+  .home { font-size: 2.25rem; margin-top: .5rem; }
+  .mine { grid-template-columns: var(--first) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 1.75rem 2rem; max-width: 100rem; margin: 0 auto; padding: 1rem 0 4rem; }
+  .mine h1 { grid-area: 1 / 1; padding-right: 0; }
+  .hold-panel { grid-area: 2 / 1; align-self: start; margin-left: var(--edge); padding: 1.5rem; }
+  .mine-place { grid-area: 1 / 2 / 3 / 3; }
+  .mine .floor { width: min(100%, 46rem * 360 / 524); margin: 0 auto; }
+  .own { margin-top: 1.5rem; min-height: 60vh; align-content: start; }
+  .own h1 { font-size: 3.75rem; line-height: 4rem; }
+  .own-main { margin-top: .5rem; }
+  .part-page { grid-column: 1 / -1; max-width: 40rem; }
+  .part-page h1 { font-size: 3.75rem; line-height: 4rem; }
+  .present .gift-card { margin: 2rem 0 1rem; }
+  .present .gift-card span:first-of-type { max-width: 10rem; }
+}
+
+@container (max-width: 15rem) {
+  .own-part .stay { flex-wrap: wrap; }
+  .chosen { flex-wrap: wrap; }
+}
+
+/* A gift card on paper: the card and nothing around it. */
+@media print {
+  .c-printing body > *:not(main), .c-printing main > *:not(#account), .c-printing .is-printing :is([class$="__buttons"], [class$="__foot"]) { display: none !important; }
+  .c-printing body, .c-printing .details { background: #fff; color: #000; }
+}

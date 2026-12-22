@@ -1,214 +1,679 @@
-/* Live viewer: every openable page from work.js, one at a time, in a
-   phone or desktop frame. The address keeps the place: viewer.html#style/page */
+/* The live viewer. It opens every page of every site in a frame, at the hour of that shop's day, and steps
+   through them with buttons, a swipe on the bar, or keys. The sites are our own files, so the viewer can listen
+   inside a frame. Where the browser forbids that (a preview that runs inside another page), the buttons still do
+   everything. */
 (function () {
-  var S = window.STUDIO, stops = S.stops;
-  var $ = function (s, r) { return (r || document).querySelector(s); };
-  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  "use strict";
+  const STUDIO = window.STUDIO, links = window.STUDIO_LINKS;
+  const $ = (what, from) => (from || document).querySelector(what);
+  const $$ = (what, from) => Array.from((from || document).querySelectorAll(what));
+  const make = (tag, kind, text) => { const e = document.createElement(tag); if (kind) e.className = kind; if (text != null) e.textContent = text; return e; };
+  const put = (box, ...kids) => { box.append(...kids.filter(Boolean)); return box; };
+  const press = (kind, text, fn) => { const b = make("button", kind, text); b.type = "button"; b.addEventListener("click", fn); return b; };
 
-  document.title = "Live viewer — " + S.name;
-  var area = $("[data-area]"), frame = $("[data-frame]"), vp = $("[data-vp]"), iframe = $("[data-iframe]");
-  var crumb = $("[data-crumb]"), pickT = $("[data-pick-t]"), open = $("[data-open]"), url = $("[data-url]");
-  var notes = $("[data-notes]"), sheet = $("[data-sheet]"), sheetNotes = $("[data-sheet-notes]");
-  var where = $("[data-where]"), prevL = $("[data-prev]"), nextL = $("[data-next]");
-  var small = matchMedia("(max-width: 719px)");
-  var cur = -1;
-  var dev = "phone";
-  try { if (localStorage.getItem("studio.dev") === "desk") dev = "desk"; } catch (e) {}
+  const wide = matchMedia("(min-width:64rem)"), roomy = matchMedia("(min-width:77.5rem)"), still = matchMedia("(prefers-reduced-motion: reduce)");
+  const bar = $(".bar"), stage = $(".stage"), row = $(".row"), sheet = $(".sheet"), strip = $(".try"), aloud = $(".aloud");
+  const nameButton = $(".name", bar), line = $(".line", bar), turnButton = $(".turn", bar), sendButton = $(".send", bar);
+  $$(".plain").forEach((e) => e.remove());
+  $$(".scripted").forEach((e) => { e.hidden = false; });
 
-  // ---------- The list (rail on wide screens, sheet on small ones) ----------
-  function rail() {
-    var wrap = el("div", "r");
-    S.industries.forEach(function (ind) {
-      var styles = S.visible.filter(function (s) { return s.industry === ind.id; });
-      if (!styles.length) return;
-      var sec = el("section", "r-ind");
-      var h = el("h2", "r-k", ind.label + " ");
-      h.appendChild(el("span", null, String(styles.length)));
-      sec.appendChild(h);
-      var ul = el("ul", "r-list");
-      styles.forEach(function (s) {
-        var li = el("li", "r-style");
-        var main = s.pages[0];
-        var m = main.href ? el("a", "r-main") : el("div", "r-main r-off");
-        if (main.href) { m.href = "#" + s.id + "/" + main.id; m.dataset.key = s.id + "/" + main.id; }
-        m.appendChild(el("span", "r-name", s.style));
-        m.appendChild(el("span", "r-client", s.short + (main.href ? "" : " · " + main.note)));
-        li.appendChild(m);
-        if (s.pages.length > 1) {
-          var sub = el("ul", "r-pages");
-          s.pages.slice(1).forEach(function (p) {
-            var pli = el("li");
-            var a = el("a", null, p.label);
-            a.href = "#" + s.id + "/" + p.id; a.dataset.key = s.id + "/" + p.id;
-            if (p.note) a.appendChild(el("span", null, p.note));
-            pli.appendChild(a); sub.appendChild(pli);
-          });
-          li.appendChild(sub);
-        }
-        ul.appendChild(li);
-      });
-      sec.appendChild(ul);
-      wrap.appendChild(sec);
-    });
-    return wrap;
+  const order = links.styles.filter((s) => s.pages.length);
+  const WAYS = [["phone", "Phone"], ["computer", "Computer"], ["both", "Both sides"]];
+  const isInside = (() => { try { return window.top !== window; } catch (err) { return true; } })();
+  const isHere = location.protocol === "file:" || /^(localhost|127\.|\[::1\])/.test(location.hostname);
+
+  let cur = null;                 // { style, kind, screen }: the page in view
+  let way = "phone";              // how a computer shows it. A phone always fills its screen
+  let customer = "site";          // the page to come back to from the shop's side
+  let open_ = null;               // the sheet: null, "about", "send" or "all"
+  let isUnknown = false;
+  let opener = null;
+  const shells = {};              // customer and owner: at most two live pages
+  const touchedOnce = new Set();  // the line to try goes at the first touch and stays away
+  let toldSignedIn = false;
+
+  const has = (style, kind) => !!links.pageOf(style, kind);
+  const isPaired = () => wide.matches && roomy.matches && way === "both" && !!cur && has(cur.style, "owner");
+  const mode = () => (!wide.matches ? "fill" : isPaired() ? "both" : way === "computer" ? "computer" : "phone");
+
+  // ---------------------------------------------------------------- the address and the Back button
+
+  /* Each step into something Back should undo is one entry: the shop's side on a phone, and a sheet. */
+  const layers = [];
+  const address = () => {
+    if (open_ === "all") return "all";
+    if (!cur) return "";
+    return links.name(cur.style.id, isPaired() ? "both" : cur.kind, cur.screen);
+  };
+  function write(isNew) {
+    if (!cur && open_ !== "all") return false;
+    try {
+      history[isNew ? "pushState" : "replaceState"]({ depth: layers.length }, "", "#" + address());
+      return true;
+    } catch (err) { return false; }
   }
-  $("[data-rail]").appendChild(rail());
-  $("[data-sheet-rail]").appendChild(rail());
-
-  // ---------- Notes about the current style ----------
-  function notesFor(st, compact) {
-    var s = st.style, p = st.page, f = document.createDocumentFragment();
-    var n = S.visible.indexOf(s) + 1;
-    f.appendChild(el("p", "label n-k", S.industry[s.industry].label + " · " + String(n).padStart(2, "0") + " of " + String(S.visible.length).padStart(2, "0")));
-    f.appendChild(el("h2", "n-style", s.style));
-    f.appendChild(el("p", "n-client", s.client + " · " + s.place));
-    var parts = s.status.text.split(" · ");
-    var stt = el("p", "n-status k-" + s.status.kind);
-    stt.appendChild(el("i", null)); stt.appendChild(document.createTextNode(parts[0]));
-    f.appendChild(stt);
-    if (parts[1]) f.appendChild(el("p", "n-status-t", parts[1].charAt(0).toUpperCase() + parts[1].slice(1) + "."));
-    if (p.note) {
-      var pn = el("p", "n-page");
-      pn.appendChild(el("b", null, p.label)); pn.appendChild(document.createTextNode(" · " + p.note));
-      f.appendChild(pn);
+  function enter(layer) {
+    layers.push(layer);
+    if (!write(true)) layers.pop();
+  }
+  /* Closes the top layer through the history when it is there, so that Back does not have to do it again. */
+  function leave(layer, close) {
+    if (layers[layers.length - 1] === layer) history.back(); else close();
+  }
+  addEventListener("popstate", (e) => {
+    const depth = e.state && Number.isInteger(e.state.depth) ? e.state.depth : -1;
+    if (depth >= 0 && depth < layers.length) {
+      while (layers.length > depth) {
+        const layer = layers.pop();
+        if (layer === "sheet") closeSheet(); else if (layer === "turn" && cur) show({ style: cur.style, kind: customer });
+      }
+      write(false);
+      return;
     }
-    var lw = el("p", "n-leads");
-    lw.appendChild(el("span", "label", "Leads with"));
-    lw.appendChild(el("span", null, s.leads));
-    f.appendChild(lw);
-    if (compact) return f;
-    f.appendChild(el("p", "n-line", s.line));
-    var ul = el("ul", "n-built"); ul.setAttribute("aria-label", "What's built");
-    s.built.forEach(function (b) { ul.appendChild(el("li", null, b)); });
-    f.appendChild(ul);
-    var dl = el("dl", "n-meta");
-    var d1 = el("div"); d1.appendChild(el("dt", "label", "Palette"));
-    var dd = el("dd", "sw");
-    s.palette.forEach(function (c) { var i = el("i"); i.style.background = c; i.title = c; dd.appendChild(i); });
-    dd.appendChild(el("span", "vh", s.palette.join(", ")));
-    d1.appendChild(dd); dl.appendChild(d1);
-    var d2 = el("div"); d2.appendChild(el("dt", "label", "Type")); d2.appendChild(el("dd", null, s.type.join(" · ")));
-    dl.appendChild(d2); f.appendChild(dl);
-    var ask = el("a", "ask-link", "Start a site like this →");
-    ask.href = "index.html?like=" + encodeURIComponent(s.id) + "#start";
-    f.appendChild(ask);
-    return f;
-  }
-
-  // ---------- Fit the frame to the space ----------
-  var PW = 390, PH = 844, BEZ = 10, BAR = 34, DW = 1440;
-  function fit() {
-    var r = area.getBoundingClientRect();
-    frame.style.cssText = ""; iframe.style.cssText = ""; vp.style.cssText = "";
-    if (small.matches) return; // the phone in hand is the frame
-    var pad = 24, W = Math.max(200, r.width - pad * 2), H = Math.max(200, r.height - pad * 2);
-    if (dev === "phone") {
-      var fw = PW + BEZ * 2, fh = PH + BEZ * 2;
-      var s = Math.min(1, W / fw, H / fh);
-      frame.style.width = fw + "px"; frame.style.height = fh + "px";
-      frame.style.transform = "translate(-50%, -50%) scale(" + s + ")";
-      vp.style.width = PW + "px"; vp.style.height = PH + "px";
-      iframe.style.width = PW + "px"; iframe.style.height = PH + "px";
-    } else {
-      var w = W - 2, iw = Math.max(DW, w), k = Math.min(1, w / DW), vh = H - 2 - BAR; // 2 = the frame's border
-      frame.style.width = W + "px"; frame.style.height = H + "px";
-      frame.style.transform = "translate(-50%, -50%)";
-      vp.style.width = w + "px"; vp.style.height = vh + "px";
-      iframe.style.width = iw + "px"; iframe.style.height = (vh / k) + "px";
-      iframe.style.transform = "scale(" + k + ")";
-    }
-  }
-  if (window.ResizeObserver) new ResizeObserver(fit).observe(area); else window.addEventListener("resize", fit);
-  small.addEventListener ? small.addEventListener("change", fit) : small.addListener(fit);
-
-  function setDev(d, save) {
-    dev = d;
-    document.body.dataset.dev = d;
-    $$("[data-dev]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.dev === d)); });
-    if (save) { try { localStorage.setItem("studio.dev", d); } catch (e) {} }
-    fit();
-  }
-
-  // ---------- Show a page ----------
-  function label(st) { return st.style.style + (st.page.id === st.style.pages[0].id ? "" : " · " + st.page.label); }
-  function find(key) {
-    if (!key) return 0;
-    for (var i = 0; i < stops.length; i++) if (stops[i].key === key) return i;
-    // a style on its own (old links: styles.html#house-menu) opens its first page
-    for (var j = 0; j < stops.length; j++) if (stops[j].style.id === key.split("/")[0]) return j;
-    return 0;
-  }
-  function show(i, opts) {
-    opts = opts || {};
-    i = (i + stops.length) % stops.length;
-    var st = stops[i];
-    if (i !== cur || opts.force) {
-      vp.classList.remove("ready");
-      iframe.src = st.page.href;
-    }
-    cur = i;
-    iframe.title = st.style.style + " (" + st.style.client + "): " + st.page.label;
-    open.href = st.page.href;
-    open.setAttribute("aria-label", "Open " + st.style.style + " " + st.page.label.toLowerCase() + " on its own, in a new tab");
-    url.textContent = st.style.client + (st.page.id === st.style.pages[0].id ? "" : " · " + st.page.label);
-    crumb.textContent = "";
-    crumb.appendChild(el("span", "c-k", S.industry[st.style.industry].label));
-    crumb.appendChild(el("b", null, st.style.style));
-    crumb.appendChild(el("span", null, st.style.client + (st.page.id === st.style.pages[0].id ? "" : " · " + st.page.label)));
-    pickT.textContent = label(st);
-    notes.textContent = ""; notes.appendChild(notesFor(st));
-    sheetNotes.textContent = ""; sheetNotes.appendChild(notesFor(st, true));
-    where.textContent = (i + 1) + " / " + stops.length;
-    where.setAttribute("aria-label", "Page " + (i + 1) + " of " + stops.length);
-    prevL.textContent = label(stops[(i - 1 + stops.length) % stops.length]);
-    nextL.textContent = label(stops[(i + 1) % stops.length]);
-    $$("[data-key]").forEach(function (a) {
-      if (a.dataset.key === st.key) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
-    });
-    var on = $(".vw-rail [aria-current]");
-    if (on && on.scrollIntoView && opts.scroll !== false) on.scrollIntoView({ block: "nearest" });
-    document.title = st.style.style + " · " + st.page.label + " — Live viewer";
-    if (location.hash.slice(1) !== st.key) history.replaceState(null, "", "#" + st.key);
-  }
-  iframe.addEventListener("load", function () {
-    vp.classList.add("ready");
-    try { // same-origin demos only; a field or control inside the site keeps its own keys
-      iframe.contentDocument.addEventListener("keydown", function (e) {
-        var t = e.target, d = iframe.contentDocument;
-        if (t !== d.body && t !== d.documentElement) return;
-        keys(e);
-      });
-    } catch (err) {}
+    if (depth > layers.length) { write(false); return; } // Forward, to a sheet that was closed
+    layers.length = 0;
+    fromAddress();
   });
 
-  // ---------- Controls ----------
-  document.addEventListener("click", function (e) {
-    var a = e.target.closest && e.target.closest("a[data-key]");
-    if (!a) return;
+  function fromAddress() {
+    const to = links.read(location.hash);
+    isUnknown = !!to.missing;
+    if (to.all || to.missing || !to.style.pages.length) {
+      if (to.style) picked = to.style;
+      openSheet("all", false);
+      return;
+    }
+    if (open_) closeSheet();
+    if (to.kind === "both") { way = "both"; to.kind = "site"; }
+    show(to);
+    write(false);
+  }
+
+  // ---------------------------------------------------------------- the frames
+
+  const sideOf = (kind) => (kind === "owner" ? "owner" : "customer");
+  const lineFor = (style, kind) => (links.pageOf(style, kind) || [])[2] || style.try;
+
+  function drop(side) {
+    const shell = shells[side];
+    if (!shell) return;
+    clearTimeout(shell.slow);
+    clearTimeout(shell.pin);
+    shell.box.remove();
+    delete shells[side];
+  }
+
+  function load(style, kind, screen) {
+    const side = sideOf(kind), old = shells[side];
+    if (old && old.style === style && old.kind === kind && !old.isAway && (!screen || old.screen === screen)) return old;
+    drop(side);
+    const box = make("div", "shell"), frame = make("iframe");
+    const shell = shells[side] = { style: style, kind: kind, screen: screen || null, box: box, frame: frame, isPressed: false, isForeign: true };
+    box.dataset.side = side;
+    box.style.setProperty("--ground", style.ground);
+    if (kind === "site") {
+      const picture = make("img", "still");
+      picture.alt = "";
+      picture.onerror = () => picture.remove();
+      picture.src = "shots/" + style.id + "-" + (mode() === "computer" ? "1440" : innerWidth >= 600 && !wide.matches ? "768" : "390") + ".webp";
+      box.append(picture);
+    } else box.append(make("p", "wait", kind === "owner" ? "Opening the shop’s side" : "Opening the client’s page"));
+    frame.title = style.client + ", " + (kind === "owner" ? "the shop’s side" : STUDIO.pageWords[kind].toLowerCase());
+    frame.addEventListener("load", () => loaded(shell));
+    frame.src = links.open(style, kind, screen);        // set before it is in the page, so it adds no step to Back
+    box.append(frame);
+    row.append(box);
+    shell.slow = setTimeout(() => {
+      const own = make("a", "word", "Still loading. Open it on its own");
+      own.href = links.open(style, kind, screen);
+      box.append(put(make("p", "slow"), own));
+    }, 8000);
+    return shell;
+  }
+
+  /* A frame is ours to listen to when it is on the same origin. Everything here is a help on top of the buttons. */
+  function loaded(shell) {
+    clearTimeout(shell.slow);
+    shell.box.classList.add("is-in");
+    const slow = $(".slow", shell.box);
+    if (slow) slow.remove();
+    let inside, doc;
+    try {
+      inside = shell.frame.contentWindow;
+      doc = inside.document;
+      shell.path = inside.location.pathname;
+      shell.isForeign = false;
+    } catch (err) { shell.isForeign = true; return; }
+    slim(shell);
+    inside.addEventListener("keydown", (e) => { touched(shell); keyInside(e, shell, doc); });
+    ["pointerdown", "touchstart", "wheel"].forEach((name) => doc.addEventListener(name, (e) => {
+      if (name === "pointerdown") { shell.isPressed = true; shell.y = e.clientY; }
+      touched(shell);
+    }, { capture: true, passive: true }));
+    doc.addEventListener("click", (e) => linkInside(e, shell), true);
+    follow(shell);
+    if (shell.kind === "owner") shell.pin = setTimeout(() => {
+      if ($("#k-pin", doc) && shells.owner === shell) say("The PIN is on the page", true);
+    }, 3500);
+    listen(shell, inside);
+  }
+
+  /* A site 390 wide on a computer looks like it does in the hand: without a scroll bar taking 15 of them. */
+  function slim(shell) {
+    if (shell.isForeign) return;
+    try { shell.frame.contentDocument.documentElement.style.scrollbarWidth = ["phone", "both"].includes(mode()) && !(shell.kind === "owner" && mode() === "both") ? "none" : ""; } catch (err) { /* gone */ }
+  }
+
+  /* The site moved on by itself, for example from the website to the client's page. */
+  function follow(shell) {
+    const page = shell.style.pages.find((p) => new URL(p[1], location.href).pathname === shell.path);
+    shell.isAway = !page || page[0] !== shell.kind;
+    if (page && page[0] !== shell.kind && page[0] !== "owner" && cur && cur.kind === shell.kind) {
+      shell.kind = customer = page[0];
+      shell.isAway = false;
+      cur = { style: cur.style, kind: page[0], screen: null };
+      words();
+      write(false);
+    }
+  }
+
+  function linkInside(e, shell) {
+    const a = e.target.closest && e.target.closest("a[href]");
+    if (!a || e.defaultPrevented) return;
+    const to = new URL(a.href, shell.frame.contentWindow.location.href);
+    const owner = links.pageOf(shell.style, "owner");
+    if (owner && shell.kind !== "owner" && to.pathname === new URL(owner[1], location.href).pathname) {
+      e.preventDefault();                               // the way to the shop's side is the turn, not a second copy
+      if (!isPaired()) turn();
+    } else if (/^https?:$/.test(to.protocol) && to.origin !== location.origin) { a.target = "_blank"; a.rel = "noopener noreferrer"; } // a map has no place in a frame
+  }
+
+  // ---------------------------------------------------------------- what is booked arrives on the other side
+
+  /* The visits, orders and sales of a demo that really went through, from the storage both pages share. */
+  function been(inside) {
+    const found = new Map();
+    try {
+      const store = inside.localStorage, key = Object.keys(store).find((k) => k.startsWith("core:" + inside.SHOP.id + ":v"));
+      const tables = JSON.parse(store.getItem(key)).tables;
+      const add = (rows, kind, ready) => (rows || []).forEach((r) => { if (ready.includes(r.status) && !r.sample) found.set(r.id, { kind: kind, name: (r.contact && r.contact.name) || "" }); });
+      add(tables.bookings, "booking", ["confirmed"]);
+      add(tables.orders, "order", ["received", "making"]);
+      add(tables.purchases, "sale", ["paid"]);
+    } catch (err) { return null; }                      // no storage here: each side keeps to itself
+    return found;
+  }
+
+  function listen(shell, inside) {
+    if (shell.kind === "owner") return;
+    let core;
+    try { core = inside.Core && inside.SHOP && inside.Core.init(inside.SHOP); } catch (err) { return; }
+    if (!core) return;
+    let before = null;
+    core.ready().then(() => { before = been(inside); }, () => {});
+    const look = (what) => {
+      if (what.elsewhere || !before) return;
+      const now = been(inside);
+      if (!now) return;
+      const fresh = Array.from(now.keys()).filter((id) => !before.has(id));
+      before = now;
+      if (fresh.length) landed(shell, now.get(fresh[fresh.length - 1]));
+    };
+    ["booking", "order", "account"].forEach((name) => core.on(name, look));
+  }
+
+  function landed(shell, news) {
+    if (shells.customer !== shell || !has(shell.style, "owner")) return;
+    const did = { booking: "Booked", order: "Ordered", sale: "Sold" }[news.kind];
+    if (!isPaired()) { offer(); return; }
+    let tries = 0;
+    const seek = () => {
+      const at = shells.owner && !shells.owner.isForeign && news.name ? find(shells.owner, news.name) : null;
+      if (at) { draw(shell, at); tell(did + ". It is on the right"); return; }
+      if ((tries += 1) < 12) setTimeout(seek, 250); else tell(did + ". It is on the shop’s side");
+    };
+    seek();
+  }
+
+  function find(shell, name) {
+    const doc = shell.frame.contentDocument, walk = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) {
+      if (!walk.currentNode.data.includes(name)) continue;
+      const at = walk.currentNode.parentElement.getBoundingClientRect();
+      if (at.height && at.top > 0 && at.bottom < shell.frame.clientHeight) return at.top + at.height / 2;
+    }
+    return null;
+  }
+
+  function draw(shell, y2) {
+    const from = shell.box.getBoundingClientRect(), to = shells.owner.box.getBoundingClientRect(), top = stage.getBoundingClientRect().top;
+    const y1 = Math.max(24, Math.min(shell.y || from.height / 2, from.height - 24)) + from.top - top, m = (from.right + to.left) / 2, r = Math.min(16, Math.abs(y2 - y1) / 2), d = y2 > y1 ? 1 : -1;
+    const path = "M" + from.right + " " + y1 + " H" + (m - r) + " Q" + m + " " + y1 + " " + m + " " + (y1 + d * r) + " V" + (y2 - d * r) + " Q" + m + " " + y2 + " " + (m + r) + " " + y2 + " H" + to.left;
+    $$(".light path", stage).forEach((p) => { p.setAttribute("d", path); p.classList.remove("is-drawn"); void p.getBoundingClientRect(); if (!still.matches) p.classList.add("is-drawn"); });
+  }
+  const undraw = () => $$(".light path", stage).forEach((p) => p.removeAttribute("d"));
+
+  // ---------------------------------------------------------------- the line to try
+
+  const spoil = (style, kind) => style.id + " " + kind;
+  function say(text, isNote) {
+    strip.textContent = text;
+    strip.className = "try" + (isNote ? " is-note" : "");
+    strip.hidden = !text;
+  }
+  function offer() {
+    strip.textContent = "";
+    strip.className = "try is-offer";
+    strip.append(press("word", "See it on your side", () => { say(""); turn(); }));
+    strip.hidden = false;
+    aloud.textContent = "It arrived on your side.";
+  }
+  function touched(shell) {
+    if (!cur || !shell.style) return;
+    touchedOnce.add(spoil(shell.style, shell.kind));
+    if (!strip.classList.contains("is-offer")) say("");
+    // They are staying: have the other side ready for the turn.
+    if (!shells.owner && has(cur.style, "owner") && !shell.waits) shell.waits = setTimeout(() => { if (cur && cur.style === shell.style && !shells.owner) { load(cur.style, "owner"); place(); } }, 1200);
+  }
+  function tell(text) {
+    line.textContent = text;
+    aloud.textContent = text;
+  }
+
+  function paintTry() {
+    const style = cur.style, kind = cur.kind;
+    if (kind === "owner" && !toldSignedIn && !isPaired()) {
+      toldSignedIn = true;
+      say("This is a demo, so you are already signed in. A real shop signs in with a code by email.", true);
+      return;
+    }
+    say(!wide.matches && !touchedOnce.has(spoil(style, kind)) ? lineFor(style, kind) : "");
+  }
+
+  // ---------------------------------------------------------------- showing a page
+
+  function show(to) {
+    const kind = has(to.style, to.kind) ? to.kind : "site", isOther = !cur || cur.style !== to.style;
+    if (isOther) { drop("customer"); drop("owner"); customer = "site"; }
+    if (kind !== "owner") customer = kind;
+    cur = { style: to.style, kind: kind, screen: (kind === "owner" && to.screen) || null };
+    picked = to.style;
+    document.documentElement.style.setProperty("--light", to.style.light);
+    undraw();
+    if (kind !== "owner" || isPaired()) load(cur.style, customer);
+    if (kind === "owner" || isPaired()) load(cur.style, "owner", cur.screen);
+    place();
+    words();
+    paintTry();
+    aloud.textContent = to.style.style + ", " + STUDIO.pageWords[kind].toLowerCase();
+    const next = new Image();
+    next.src = "shots/" + neighbor(1).id + (wide.matches ? "-390" : innerWidth >= 600 ? "-768" : "-390") + ".webp";
+  }
+
+  /* Who stands where. The frames are only moved and never loaded again for it. */
+  function place() {
+    const now = mode();
+    stage.dataset.mode = now;
+    stage.classList.toggle("is-turned", cur.kind === "owner");
+    Object.keys(shells).forEach((side) => {
+      const isFront = now === "both" || side === sideOf(cur.kind);
+      shells[side].box.classList.toggle("is-front", isFront);
+      shells[side].box.inert = !isFront;
+      slim(shells[side]);
+    });
+    $$(".beside", row).forEach((e) => e.remove());
+    if (now === "phone") [-2, -1, 1, 2].forEach((k) => {
+      const style = neighbor(k), side = press("beside", null, () => step(k)), picture = make("img");
+      side.style.setProperty("--k", k);
+      side.style.setProperty("--ground", style.ground);
+      side.setAttribute("aria-label", style.style + ": " + style.asks);
+      side.tabIndex = -1;                               // the arrows of the bar do the same
+      picture.alt = "";
+      picture.src = "shots/" + style.id + "-390.webp";
+      side.append(picture);
+      row.append(side);
+    });
+  }
+
+  function words() {
+    const style = cur.style, five = links.of(style.trade).filter((s) => s.pages.length), paired = isPaired();
+    document.title = style.style + ", " + STUDIO.pageWords[paired ? "site" : cur.kind].toLowerCase();
+    $("b", nameButton).textContent = style.style;
+    line.textContent = !wide.matches ? "Send or switch" : paired ? style.both || "Take a time on the left. It lands on the right" : lineFor(style, cur.kind);
+    $(".x", bar).href = "index.html#" + style.id;
+    bar.style.setProperty("--at", five.indexOf(style));
+    bar.style.setProperty("--n", five.length);
+    turnButton.hidden = !has(style, "owner");
+    turnButton.textContent = cur.kind === "owner" ? "Their side" : "Your side";
+    const pages = $(".pages", bar), ways = $(".frames", bar);
+    const keep = document.activeElement && bar.contains(document.activeElement) ? document.activeElement.textContent : "";
+    pages.textContent = ways.textContent = "";
+    pages.hidden = paired;
+    put(pages, ...pageWords());
+    WAYS.forEach(([id, text]) => {
+      if (id === "both" && (!roomy.matches || !has(style, "owner"))) return;
+      const b = press("word", text, () => setWay(id));
+      if (id === (paired ? "both" : way === "both" ? "phone" : way)) b.setAttribute("aria-pressed", "true"); else b.setAttribute("aria-pressed", "false");
+      ways.append(b);
+    });
+    const again = keep && $$("button", bar).find((b) => b.textContent === keep && b.isConnected);
+    if (again && document.activeElement === document.body) again.focus();
+  }
+
+  const pageWords = () => cur.style.pages.map(([kind]) => {
+    const b = press("word", STUDIO.pageWords[kind], () => { if (kind === "owner") { if (cur.kind !== "owner") turn(); else if (open_) leave("sheet", closeSheet); } else toPage(kind); });
+    b.setAttribute("aria-pressed", String(cur.kind === kind));
+    return b;
+  });
+
+  function toPage(kind) {
+    if (open_) closeAnd(() => toPage(kind));
+    else if (cur.kind === "owner" && layers[layers.length - 1] === "turn") { customer = kind; history.back(); }
+    else { show({ style: cur.style, kind: kind }); write(false); }
+  }
+
+  /* From the customer's page to the shop's, and back. */
+  function turn() {
+    if (open_) { closeAnd(turn); return; }
+    if (cur.kind === "owner") { leave("turn", () => { show({ style: cur.style, kind: customer }); write(false); }); return; }
+    if (!has(cur.style, "owner")) return;
+    cur = { style: cur.style, kind: "owner", screen: null };
+    enter("turn");
+    load(cur.style, "owner");
+    place();
+    void stage.offsetHeight;
+    show({ style: cur.style, kind: "owner" });
+    write(false);
+  }
+
+  function setWay(id) {
+    if (!wide.matches || (id === "both" && (!roomy.matches || !has(cur.style, "owner")))) return;
+    if (open_) { closeAnd(() => setWay(id)); return; }
+    way = id;
+    if (id === "both" && cur.kind === "owner") cur.kind = customer;
+    show({ style: cur.style, kind: cur.kind, screen: cur.screen });
+    write(false);
+  }
+
+  function neighbor(k) { return order[(order.indexOf(cur ? cur.style : order[0]) + k + order.length * 2) % order.length]; }
+
+  function step(k) {
+    if (open_ === "all") { pickIn(k); return; }
+    if (!cur) return;
+    const style = neighbor(k);
+    show({ style: style, kind: cur.kind });
+    write(false);
+    if (open_) drawSheet();
+    if (mode() === "phone" && !still.matches && row.animate) row.animate([{ transform: "translateX(" + k * 390 + "px)" }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(.2,.75,.2,1)" });
+  }
+
+  // ---------------------------------------------------------------- sheets
+
+  let picked = order[0];
+  function openSheet(kind, isLayer) {
+    if (!open_) opener = document.activeElement && bar.contains(document.activeElement) ? document.activeElement : nameButton;
+    const wasOpen = !!open_;
+    open_ = kind;
+    document.body.dataset.sheet = kind;
+    if (isLayer !== false && !wasOpen) enter("sheet"); else write(false);
+    drawSheet();
+    if (!sheet.open) sheet.show();
+    stage.inert = true;
+    nameButton.setAttribute("aria-expanded", "true");
+    sheet.scrollTop = 0;
+    const head = $("#sheet-title", sheet);
+    if (head) head.focus({ preventScroll: true });
+  }
+  function closeSheet() {
+    if (!open_) return;
+    open_ = null;
+    delete document.body.dataset.sheet;
+    sheet.close();
+    sheet.textContent = "";
+    stage.inert = false;
+    nameButton.setAttribute("aria-expanded", "false");
+    if (!cur) { location.href = "index.html"; return; }
+    words();
+    (opener && opener.isConnected ? opener : nameButton).focus({ preventScroll: true });
+  }
+  const close = () => leave("sheet", () => { closeSheet(); write(false); });
+  /* Closing goes through the history, which answers a moment later. */
+  function closeAnd(fn) {
+    if (layers[layers.length - 1] !== "sheet") { closeSheet(); fn(); return; }
+    addEventListener("popstate", () => setTimeout(fn, 0), { once: true });
+    history.back();
+  }
+
+  function heading(text) {
+    const h = make("h1", "big", text);
+    h.id = "sheet-title";
+    h.tabIndex = -1;
+    return put(make("div", "head"), h, cur ? press("word", "Close", close) : null);
+  }
+
+  const WHO = {
+    client: (s) => s.client + ", shown with the owner’s OK", study: (s) => s.client + ", a second look at the same shop",
+    sample: (s) => s.client + ", a made-up shop", preview: (s) => s.client + ", a preview the shop hasn’t approved yet", request: (s) => s.client + ", shown on request"
+  };
+
+  function drawSheet() {
+    sheet.textContent = "";
+    if (open_ === "all") return drawAll();
+    const style = cur.style;
+    if (open_ === "send") return drawSend(style);
+    put(sheet, heading(style.style), make("p", "who-for", WHO[style.status](style)), put(make("div", "words"), ...pageWords()));
+    const built = make("ul", "built");
+    style.built.forEach((text) => built.append(make("li", "", text)));
+    const start = make("a", "go is-second", "Start with it"), own = make("a", "word", "Open it on its own");
+    start.href = "index.html#start-" + style.id;
+    own.href = links.open(style, cur.kind, cur.screen);
+    put(sheet, built, put(make("div", "acts"), press("go", "Send this one", () => openSheet("send", false)), start), put(make("p", "own"), own));
+    if (wide.matches) {
+      const keys = make("dl", "keys");
+      [["Left, Right", "previous, next site"], ["P, C, B", "phone, computer, both sides"], ["S, L", "send, copy the link"], ["A", "every site"], ["Escape", "from the site back to the bar"]]
+        .forEach(([key, does]) => put(keys, make("dt", "", key), make("dd", "", does)));
+      put(sheet, put(make("p", "own"), press("word", "See all " + links.count(), () => openSheet("all", false))), keys);
+    } else put(sheet, make("h2", "ask", "What do people ask you all day?"), ...everyRow());
+    return null;
+  }
+
+  function choose(style) {
+    if (!style.pages.length) { location.href = "index.html#start-" + style.id; return; }
+    const kind = cur ? cur.kind : "site", go = () => { show({ style: style, kind: kind }); write(false); };
+    isUnknown = false;
+    if (layers[layers.length - 1] === "sheet") closeAnd(go);
+    else { if (!cur) cur = { style: style, kind: "site", screen: null }; closeSheet(); go(); }
+  }
+  const linkTo = (kind, style) => {
+    const a = make("a", kind);
+    a.href = style.pages.length ? "#" + style.id : "index.html#start-" + style.id;
+    a.dataset.id = style.id;
+    a.addEventListener("click", (e) => { e.preventDefault(); choose(style); });
+    if (cur && cur.style === style) a.setAttribute("aria-current", "true");
+    return a;
+  };
+  const upper = (text) => text[0].toUpperCase() + text.slice(1);
+
+  function everyRow() {
+    return STUDIO.trades.flatMap((trade) => [make("h3", "", upper(trade.word)), ...links.of(trade.id).map((style) => {
+      const a = linkTo("ask-row", style), piece = make("i");
+      piece.style.setProperty("--ground", style.ground);
+      const picture = make("img");
+      picture.alt = ""; picture.loading = "lazy"; picture.width = 390; picture.height = 96;
+      picture.onerror = () => picture.remove();
+      picture.src = "shots/" + style.id + "-strip.webp";
+      piece.append(picture);
+      return put(a, put(make("span"), make("b", "", style.asks), make("span", "note", style.style)), piece);
+    })]);
+  }
+
+  function drawAll() {
+    const ask = "What do people ask you all day?";
+    put(sheet, heading(isUnknown ? "That site isn’t here." : ask), isUnknown ? make("p", "who-for", ask) : null);
+    if (!cur) { $("b", nameButton).textContent = STUDIO.name; line.textContent = ""; }
+    if (!wide.matches) { put(sheet, ...everyRow()); return; }
+    const all = make("div", "all");
+    STUDIO.trades.forEach((trade) => {
+      const five = make("div", "five");
+      links.of(trade.id).forEach((style) => {
+        const a = linkTo("slice", style), piece = make("i"), picture = make("img");
+        a.setAttribute("aria-label", style.style + ": " + style.asks);
+        piece.style.setProperty("--ground", style.ground);
+        picture.alt = "";
+        picture.onerror = () => picture.remove();
+        picture.src = "shots/" + style.id + "-slice.webp";
+        piece.append(picture);
+        put(a, piece, make("span", "", style.style));
+        ["pointerenter", "focus"].forEach((name) => a.addEventListener(name, () => paintPicked(style)));
+        five.append(a);
+      });
+      all.append(put(make("div"), make("h2", "", upper(trade.word)), five));
+    });
+    const go = press("go", "", () => choose(picked));
+    put(sheet, all, put(make("div", "picked"), put(make("div"), make("p", "asks"), make("p", "note")), go));
+    paintPicked(picked);
+  }
+  function paintPicked(style) {
+    picked = style;
+    const box = $(".picked", sheet);
+    if (!box) return;
+    $(".asks", box).textContent = style.asks;
+    $(".note", box).textContent = style.note;
+    $(".go", box).textContent = style.pages.length ? "Open it" : "Ask to see it";
+    $$(".slice", sheet).forEach((a) => a.classList.toggle("is-picked", a.dataset.id === style.id));
+    document.documentElement.style.setProperty("--light", style.light);
+  }
+  function pickIn(k) {
+    const all = links.styles, to = all[(all.indexOf(picked) + k + all.length) % all.length];
+    const a = $('[data-id="' + to.id + '"]', sheet);
+    if (wide.matches) paintPicked(to); else picked = to;
+    if (a) a.focus();
+  }
+
+  // ---------------------------------------------------------------- sending
+
+  const linkNow = () => location.href.split(/[?#]/)[0] + "#" + links.name(cur.style.id, isPaired() ? "both" : cur.kind, cur.screen);
+
+  function copyLink(done, refused) {
+    const text = linkNow();
+    try { navigator.clipboard.writeText(text).then(done, () => refused(text)); } catch (err) { refused(text); }
+  }
+
+  function drawSend(style) {
+    const cut = put(make("div", "cut-of"), Object.assign(make("img"), { alt: "", src: "shots/" + style.id + "-strip.webp" }));
+    cut.style.setProperty("--ground", style.ground);
+    const start = make("a", "word", "Start my shop with this one");
+    start.href = "index.html#start-" + style.id;
+    put(sheet, cut, heading("Send " + style.style));
+    if (isInside || isHere) {
+      put(sheet, make("p", "who-for", isInside ? "This is a private preview. The code and the link work once the page has its own address." : "This copy only opens on this device."), put(make("p", "own"), start));
+      return;
+    }
+    const code = make("div", "code"), point = make("p", "who-for", "Point the other phone’s camera here."), acts = make("div", "stack"), text = linkNow();
+    put(sheet, point, code);
+    const paint = () => { try { code.append(window.CoreQR.svg(text, { title: "Code for " + style.style })); } catch (err) { code.remove(); point.remove(); } };
+    if (window.CoreQR) paint();
+    else {
+      const script = make("script");
+      script.src = "qr.js";
+      script.onload = paint;
+      script.onerror = () => { code.remove(); point.remove(); };
+      document.head.append(script);
+    }
+    const sms = make("a", "go", "Text it");
+    sms.href = "sms:?&body=" + encodeURIComponent("Have a look at this one: " + text);
+    const copy = press("go is-second", "Copy the link", () => copyLink(() => { copy.textContent = aloud.textContent = "Copied"; setTimeout(() => { copy.textContent = "Copy the link"; }, 3000); }, () => byHand(text)));
+    put(acts, sms, copy);
+    if (navigator.share) acts.append(press("go is-second", "Share", () => { navigator.share({ title: style.style, url: text }).catch(() => {}); }));
+    put(sheet, acts, put(make("p", "own"), start));
+  }
+  /* The browser refused to copy: the link as text, marked and ready. */
+  function byHand(text) {
+    let line_ = $(".link", sheet);
+    if (!line_) { line_ = make("p", "link"); $(".stack", sheet).after(line_); }
+    line_.textContent = text;
+    const range = document.createRange();
+    range.selectNodeContents(line_);
+    getSelection().removeAllRanges();
+    getSelection().addRange(range);
+    aloud.textContent = "Copy the marked link.";
+  }
+
+  // ---------------------------------------------------------------- keys and focus
+
+  const MINE = "input,textarea,select,[contenteditable],[role=slider],[role=radio],[role=radiogroup],[role=listbox],[role=option],[role=combobox],[role=tab],[role=menu],[role=menuitem],[role=grid],[role=spinbutton],[role=dialog],[role=application],dialog,video,audio";
+
+  function key(e) {
+    if (e.ctrlKey || e.altKey || e.metaKey || e.defaultPrevented || e.isComposing) return false;
+    const does = {
+      arrowleft: () => step(-1), arrowright: () => step(1), p: () => setWay("phone"), c: () => setWay("computer"), d: () => setWay("computer"), b: () => setWay("both"),
+      s: () => { if (cur) openSheet("send", open_ ? false : undefined); }, l: () => { if (cur) copyAnywhere(); }, a: () => { if (open_ !== "all") openSheet("all", open_ ? false : undefined); }
+    }[String(e.key).toLowerCase()];
+    if (!does || (!wide.matches && /^[pcdb]$/i.test(e.key))) return false;
     e.preventDefault();
-    show(find(a.dataset.key));
-    if (sheet.open) sheet.close();
-  });
-  $$("[data-step]").forEach(function (b) { b.addEventListener("click", function () { show(cur + +b.dataset.step); }); });
-  $$("[data-dev]").forEach(function (b) { b.addEventListener("click", function () { setDev(b.dataset.dev, true); }); });
-  $("[data-pick]").addEventListener("click", function () {
-    if (sheet.showModal) sheet.showModal();
-    var on = $(".vw-sheet [aria-current]");
-    if (on) on.scrollIntoView({ block: "nearest" });
-  });
-  $("[data-close]").addEventListener("click", function () { sheet.close(); });
-  sheet.addEventListener("click", function (e) { if (e.target === sheet) sheet.close(); });
-  function keys(e) {
-    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || sheet.open || /input|textarea|select/i.test(e.target.tagName)) return;
-    if (e.key === "ArrowRight") { show(cur + 1); e.preventDefault(); }
-    else if (e.key === "ArrowLeft") { show(cur - 1); e.preventDefault(); }
-    else if (e.key === "p" || e.key === "P") setDev("phone", true);
-    else if (e.key === "d" || e.key === "D") setDev("desk", true);
+    does();
+    return true;
   }
-  document.addEventListener("keydown", keys);
-  window.addEventListener("hashchange", function () { var i = find(location.hash.slice(1)); if (i !== cur) show(i); });
+  function copyAnywhere() {
+    if (isInside || isHere) { openSheet("send", open_ ? false : undefined); return; }
+    copyLink(() => { tell("Link copied"); setTimeout(() => { if (cur && line.textContent === "Link copied") words(); }, 2500); }, (text) => { openSheet("send", open_ ? false : undefined); byHand(text); });
+  }
 
-  setDev(dev);
-  show(find(decodeURIComponent(location.hash.slice(1))), { force: true });
+  /* While something in the site needs the keys, all but Escape are the site's. */
+  function keyInside(e, shell, doc) {
+    const at = doc.activeElement;
+    if (e.key === "Escape") {
+      if (e.defaultPrevented || $("dialog[open],[role=dialog]:not([hidden])", doc)) return;
+      bar.focus();
+      shell.isPressed = false;
+      nameButton.focus();
+      return;
+    }
+    if (at && at.closest && at.closest(MINE)) return;
+    if (key(e)) { shell.isPressed = false; if (!open_) nameButton.focus({ preventScroll: true }); }
+  }
+
+  document.addEventListener("keydown", (e) => {
+    lastTab = e.key === "Tab" ? Date.now() : 0;
+    if (e.key === "Escape") {
+      if (open_ && cur) { e.preventDefault(); close(); } else if (cur || !open_) location.href = $(".x", bar).href; else location.href = "index.html";
+      return;
+    }
+    key(e);
+  });
+
+  /* A page that takes the focus while it loads, without anybody having pressed in it, gives it back. */
+  let lastTab = 0, isOver = false;
+  row.addEventListener("pointerover", (e) => { isOver = e.target.tagName === "IFRAME"; });
+  row.addEventListener("pointerout", () => { isOver = false; });
+  addEventListener("blur", () => setTimeout(() => {
+    const shell = Object.values(shells).find((s) => s.frame === document.activeElement);
+    if (!shell) return;
+    if (shell.isPressed || Date.now() - lastTab < 400 || (shell.isForeign && (isOver || !wide.matches))) { shell.isPressed = true; if (shell.isForeign) touched(shell); return; }
+    shell.frame.blur();
+    bar.focus({ preventScroll: true });
+  }, 0));
+
+  // ---------------------------------------------------------------- the bar
+
+  nameButton.addEventListener("click", () => { if (open_ === "about") close(); else if (cur) openSheet("about", open_ ? false : undefined); });
+  sendButton.addEventListener("click", () => { if (open_ === "send") close(); else openSheet("send", open_ ? false : undefined); });
+  turnButton.addEventListener("click", turn);
+  $(".back", bar).addEventListener("click", () => step(-1));
+  $(".next", bar).addEventListener("click", () => step(1));
+
+  let from = null;
+  bar.addEventListener("pointerdown", (e) => { from = e.pointerType === "mouse" ? null : { x: e.clientX, y: e.clientY }; });
+  bar.addEventListener("pointerup", (e) => {
+    if (!from) return;
+    const dx = e.clientX - from.x, dy = e.clientY - from.y;
+    from = null;
+    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 2) return;
+    bar.addEventListener("click", (c) => { c.stopPropagation(); c.preventDefault(); }, { capture: true, once: true });
+    setTimeout(() => step(dx < 0 ? 1 : -1), 0);
+  });
+
+  [wide, roomy].forEach((q) => q.addEventListener("change", () => { if (cur) show({ style: cur.style, kind: cur.kind, screen: cur.screen }); if (open_) drawSheet(); }));
+
+  fromAddress();
 })();

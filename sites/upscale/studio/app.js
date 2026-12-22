@@ -109,7 +109,7 @@
     }
     const root = wide.matches ? panel : $(".is-open"), day = $(".day.is-on", root);
     if (same && was.step === view.step) {
-      if (!hold()) focusOn($("[data-title]", root));
+      if (!hold()) focusOn($(".facts", root));
       if (was.day !== view.day && day) reveal(day);
       return;
     }

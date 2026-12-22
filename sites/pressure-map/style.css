@@ -478,6 +478,7 @@ main h2:not(.session h2, .mine h2)::after { content: ""; flex: 1; min-width: 1re
 .mine main { width: 100%; }
 .mine .foot { margin-top: auto; }
 .mine h1 { padding-top: 1rem; }
+.mine h1 + p { margin-top: 0.75rem; }
 .mine h1:focus { outline: none; }
 .mine [class*="__status"]:not(:empty), .said { margin-top: 1rem; font: 500 1.25rem/1.4 var(--serif); }
 .mine [class*="__body"] > * + *, .mine form > * + * { margin-top: 1rem; }

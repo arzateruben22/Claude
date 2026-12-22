@@ -71,7 +71,7 @@
   function within(was, from, spoke) {
     const block = open(), there = block && box(block), rows = [];
     if (!block && !was.olive) return null;
-    const first = !was.olive || was.olive.top > innerHeight || was.olive.top + was.olive.height < 0;
+    const first = !was.olive || !!block && (was.olive.top > innerHeight || was.olive.top + was.olive.height < 0);
     let start = first ? null : was.olive, end = there, grown = 0;
     if (block && first) {
       // It is born tall enough to show the name, the price and the time.

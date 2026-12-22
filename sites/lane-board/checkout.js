@@ -8,7 +8,7 @@
 (function () {
   "use strict";
 
-  const S = window.Skylark, core = S.core, choice = S.choice, byId = S.byId, build = S.build;
+  const S = window.Skylark, C = window.Common, core = S.core, choice = S.choice, byId = S.byId, build = S.build;
   const site = window.SHOP.site;
   const sheet = byId("sheet"), form = byId("sheet-form");
   const TITLES = { wash: "Your wash", month: "Wash all month", book: "Wash book", gift: "Gift a wash" };
@@ -16,7 +16,9 @@
 
   let mode = "wash";
   let opener = null;
-  let idem = null, bought = "";                // one key per attempt. A new one when what is being bought changes
+  const HELD_FOR = 30 * 60000;
+  const attempts = new Map();                  // what is being bought: the key it is sent with. The same thing twice goes on with the same payment
+  let held = null;                             // the code or gift card on a payment that was left open: the core keeps it there for a while
   let code = "", gift = null;                  // a discount code that works, or a gift card: { code, balanceCents }
   let asked = 0;                               // counts the codes sent off, so a late answer is dropped
   let otherTip = false;
@@ -286,6 +288,7 @@
   /* node: the drawn step. end: stops what runs in it. numeral: the chosen number as the step shows it. */
   function showPay(node, numeral, end) {
     const picked = mode === "gift" ? null : pickedNumeral();
+    if (code || gift) held = { typed: code || gift.code, gift: gift, what: "No. " + S.number(washOf()), until: core.time.now() + HELD_FOR };
     if (step() !== "pay") history.pushState({ sheet: "pay" }, "");
     CoreKit.swap(function () {
       form.hidden = true;
@@ -351,6 +354,7 @@
         if (mine !== asked) return;
         byId("pay-apply").textContent = "Apply";
         if (card.ok && card.balanceCents > 0) gift = { code: typed, balanceCents: card.balanceCents };
+        else if (held && held.typed === typed && held.until > core.time.now()) { gift = held.gift; if (!gift) code = typed; }
         else if (card.ok) setError(field, "That gift card is used up.");
         else if (quote.partial) code = typed;
         else if (card.error.code === "server") setError(field, card.error.message);
@@ -419,8 +423,8 @@
     if (kind === "code" && value("who-plate")) args.vehicle = { plate: value("who-plate").toUpperCase(), size: choice.size };
     if (gift && (kind === "code" || kind === "pack")) args.giftCode = gift.code;
     const buying = JSON.stringify([kind, args]);
-    if (!idem || buying !== bought) { idem = core.idem(); bought = buying; }
-    args.idem = idem;
+    if (!attempts.has(buying)) attempts.set(buying, core.idem());
+    args.idem = attempts.get(buying);
     return { kind: kind, args: args, dueCents: total().dueCents, keep: byId("who-keep").checked, mode: mode, number: mode === "gift" ? null : S.number(washOf()),
       name: mode === "gift" ? "Gift card" : S.item(washOf()).name, size: mode === "gift" ? null : choice.size, last: kind === "code" ? { wash: choice.wash, size: choice.size, extras: choice.extras.slice() } : null };
   }
@@ -428,6 +432,12 @@
   form.addEventListener("submit", async function (event) {
     event.preventDefault();
     if (busy || isGone || !check()) return;
+    // A code that was typed and not applied yet. The total changes with it, so it is shown before anyone pays.
+    const typed = byId("pay-code").closest("[hidden]") ? "" : byId("pay-code").value.trim().toUpperCase();
+    if (typed !== (code || (gift ? gift.code : ""))) {
+      await applyCode();
+      if (typed) return byId("pay-code-error").textContent ? byId("pay-code").focus() : undefined;
+    }
     busy = true;
     fail("");
     paint();
@@ -436,16 +446,17 @@
   });
 
   /* What was sent is over, one way or the other: the next press is a new attempt. */
-  function fresh() { idem = null; bought = ""; }
+  function fresh() { attempts.clear(); held = null; }
 
   /* The core says no to something in the form. True when a field could carry the sentence. */
   function refuse(error) {
     const fields = { code: "pay-code", giftCode: "pay-code", "client.name": "who-name", "client.email": "who-email", "from.name": "who-name", "from.email": "who-email", "to.name": "to-name", "to.email": "to-email", message: "to-message", "vehicle.plate": mode === "month" ? "car-plate" : "who-plate", "vehicle.model": "car-make", amountCents: "amount-other", deliverAt: "to-day" };
     const codes = ["code_invalid", "gift_invalid", "gift_empty"];
     const field = byId(codes.includes(error.code) ? "pay-code" : fields[error.field] || "");
-    if (codes.includes(error.code)) { code = ""; gift = null; }
+    const isHeld = codes.includes(error.code) && held && held.typed === (code || gift.code) && held.until > core.time.now();
+    if (codes.includes(error.code) && !isHeld) { code = ""; gift = null; }
     if (!field || !byId(field.id + "-error") || field.closest("[hidden]")) return false;
-    setError(field, error.code === "gift_empty" ? "Nothing is left on that gift card." : error.message);
+    setError(field, isHeld ? "That code is still on the payment you left open for " + held.what + ". Go back to " + held.what + " to use it, or wait until " + C.clockText(held.until) + "." : error.code === "gift_empty" ? "Nothing is left on that gift card." : error.message);
     paint();
     field.focus();
     return true;

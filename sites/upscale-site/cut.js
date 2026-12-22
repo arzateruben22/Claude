@@ -75,6 +75,13 @@
   const owed = function (b) { return [b.paid ? core.money(b.paid) + " paid." : "", b.due ? core.money(b.due) + " at the chair." : ""].filter(Boolean).join(" "); };
   const cardName = function (card) { return (card.brand || "card").replace(/^./, function (c) { return c.toUpperCase(); }) + " ending " + card.last4; };
 
+  /* The second tap of a double tap comes after the page has changed under the finger. It must not press what is there now. */
+  let still = 0;
+  addEventListener("click", function (event) {
+    if (event.detail && performance.now() < still) { event.preventDefault(); event.stopImmediatePropagation(); }
+  }, true);
+  const settled = function () { still = performance.now() + 350; };
+
   /* The next visit, kept on this phone so that Your cuts opens on it at once and without a signal: when, what and how
      long. mark is only the end of the link's token, to know it again. */
   function keepNext(b, token) {
@@ -155,6 +162,6 @@
   window.Cut = {
     core: core, el: el, service: service, photo: photo, frameNumber: frameNumber, price: price, long: long, name: name,
     difference: difference, picture: picture, sampleTimes: sampleTimes, sampleTerms: sampleTerms, canBook: canBook, dateText: dateText,
-    keepNext: keepNext, at: at, names: names, owed: owed, cardName: cardName, when: when, ringTimes: ringTimes, grow: grow, reveal: reveal, trail: trail, steps: steps, step: step, fresh: fresh
+    keepNext: keepNext, settled: settled, at: at, names: names, owed: owed, cardName: cardName, when: when, ringTimes: ringTimes, grow: grow, reveal: reveal, trail: trail, steps: steps, step: step, fresh: fresh
   };
 })();

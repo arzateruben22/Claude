@@ -227,7 +227,7 @@ function whereFrom(stack) {
     .filter(Boolean).slice(0, 6).map((found) => found[1] + ":" + found[2]).join(" < ");
 }
 
-const shortWord = (value) => (/^[A-Za-z0-9_. ()-]{1,60}$/.test(String(value)) ? String(value) : null);
+const shortWord = (value) => (value !== null && value !== undefined && /^[A-Za-z0-9_. ()-]{1,60}$/.test(String(value)) ? String(value) : null);
 
 /* An operation logs { level, op, code, message, stack }. Only these fields are taken over. */
 function cleanEntry(entry, requestId) {
@@ -546,6 +546,61 @@ async function webhook(request, env, deps, job) {
   if (result.known && deps.later) deps.later(sendNow(ctx, job));
   return answer(200, { ok: true });
 }
+
+/* ---------- a new CORE_LINK_KEY ---------- */
+
+/* Links and codes follow from CORE_LINK_KEY, and the rows keep their hashes. With a new key, because
+   the old one leaked, none of them fits any more, not even the link in tomorrow's reminder. So the
+   first cron with another key than last time writes the hashes anew. What was sent before stays dead.
+   With the old key back, everything fits again. Signed-in people stay signed in: their sessions are
+   random and have nothing to do with this key. */
+const KEY_MARK = "link-key";
+const DAY = 24 * 60 * 60 * 1000;
+const WITH_LINK = [ // as long as each kind of link can still be opened (API.md section 6)
+  { table: "bookings", kind: "manage", field: "manage_hash", where: (now) => ({ end_at: { gte: now - DAY } }) },
+  { table: "orders", kind: "order", field: "token_hash", where: (now) => ({ created_at: { gte: now - 31 * DAY } }) },
+  { table: "purchases", kind: "purchase", field: "token_hash", where: (now) => ({ created_at: { gte: now - 365 * DAY } }) },
+  { table: "payments", kind: "pay", field: "token_hash", where: (now) => ({ created_at: { gte: now - 7 * DAY } }) },
+  { table: "waits", kind: "wait", field: "token_hash", where: () => ({ status: { in: ["waiting", "told"] } }) },
+  { table: "vouchers", kind: null, field: "code_hash", where: () => ({ status: { in: ["active", "frozen"] } }) }
+];
+
+/* A number that belongs to this key and says nothing about it. It fits an integer column. */
+async function markOf(ctx) {
+  return parseInt((await ctx.hash(await ctx.hmac("which key is this"))).slice(0, 7), 16);
+}
+
+async function freshHash(ctx, one, row) {
+  if (one.kind) return { [one.field]: (await Ops.token(ctx, one.kind, row)).hash };
+  const code = await Ops.voucherCode(ctx, row);
+  return { code_hash: code.hash, code_hint: code.hint };
+}
+
+async function linksForNewKey(ctx) {
+  const mark = await markOf(ctx);
+  const seen = await ctx.store.get("counters", KEY_MARK);
+  if (seen && seen.value === mark) return 0;
+  let count = 0;
+  for (const one of WITH_LINK) {
+    for (let after = ""; after !== null;) {
+      const rows = await ctx.store.find(one.table, Object.assign({ id: { gt: after } }, one.where(ctx.now())), { order: "id", limit: 200 });
+      for (const row of rows) {
+        const patch = row[one.field] ? await freshHash(ctx, one, row) : null; // some payments never had a link
+        if (!patch || patch[one.field] === row[one.field]) continue;
+        await ctx.store.update(one.table, row.id, patch);
+        count += 1;
+      }
+      after = rows.length === 200 ? rows[199].id : null;
+    }
+  }
+  // Last, so that a run that was cut off starts again with the next minute.
+  if (seen) await ctx.store.update("counters", KEY_MARK, { value: mark });
+  else await ctx.store.insert("counters", { id: KEY_MARK, value: mark });
+  return count;
+}
+
+// Before the messages of the same sweep go out: their links have to fit.
+Ops.onSweep("links.new_key", 5, linksForNewKey);
 
 /* ---------- POST /cron ---------- */
 

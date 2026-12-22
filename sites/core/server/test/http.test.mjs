@@ -583,6 +583,55 @@ test("the cron: with its secret it sweeps and says how much, without it there is
   await rig.check();
 });
 
+test("a new link key after a leak: the old links and codes are dead at once, and the next cron gives everybody one that works", async () => {
+  const shop = await live(barber());
+  const { rig } = shop;
+  const made = await book(shop);
+  await rig.play(made.payment);
+  await shop.ok("pay.settle", { paymentId: made.payment.id, token: made.payment.token });
+  const owner = await shop.session("staff", rig.owner.staff.id);
+  await shop.ok("admin.voucher.issue", { amountCents: 5000, to: { name: "Ro", email: "ro@example.com" }, pay: "none", idem: rig.idem() }, { token: owner });
+  assert.equal((await shop.cron()).status, 200);
+  const codeInMail = () => /[A-Z2-9]{4}(?:-[A-Z2-9]{4}){3}/.exec(shop.sent.find((mail) => mail.to[0] === "ro@example.com").text)[0];
+  const card = { shown: codeInMail() };
+
+  const keyOf = (key) => {
+    const env = envOf(settings(barber(), { STRIPE_API_BASE: rig.stub.url, CORE_LINK_KEY: key }));
+    const send = async (path, body, headers) => {
+      const answer = await handle(new Request("https://api.example" + path, { method: "POST", headers: Object.assign({ "content-type": "application/json", "cf-connecting-ip": "198.51.100.7" }, headers), body }), env, shop.deps);
+      return answer.json();
+    };
+    return {
+      call: (op, args, token) => send("/api", JSON.stringify({ op, args, shop: "test-barber" }), token ? { authorization: "Bearer " + token } : {}),
+      cron: () => send("/cron", "{}", { "x-cron-secret": CRON_SECRET })
+    };
+  };
+  const stamps = async () => JSON.stringify([await rig.rows("bookings"), await rig.rows("vouchers")].flat().map((row) => [row.id, row.updated_at]));
+  const quiet = await stamps();
+  rig.clock.forward("1m");
+  assert.equal((await shop.cron()).body.counts["links.new_key"], 0);
+  assert.equal(await stamps(), quiet, "with the same key nothing is touched");
+
+  const next = keyOf("another-link-key-9876543210-9876543210");
+  const works = async (on, token, code) => [(await on.call("manage.get", { token })).ok, (await on.call("gift.check", { code })).ok];
+  assert.deepEqual(await works(keyOf(LINK_KEY), made.token, card.shown), [true, true]);
+  assert.deepEqual(await works(next, made.token, card.shown), [false, false]);
+  assert.ok((await next.cron()).counts["links.new_key"] >= 2);
+  assert.deepEqual(await works(next, made.token, card.shown), [false, false], "what leaked stays dead");
+  // Nobody is signed out, and the console has the new code and the new link to send.
+  const sent = await next.call("admin.booking.send", { id: (await rig.rows("bookings"))[0].id, what: "confirmation" }, owner);
+  const link = /#m=([\w-]{43})/.exec(JSON.stringify(sent))[1];
+  assert.notEqual(link, made.token);
+  await next.call("admin.voucher.resend", { id: (await rig.rows("vouchers"))[0].id }, owner);
+  shop.sent.length = 0;
+  await next.cron();
+  const code = codeInMail();
+  assert.deepEqual(await works(next, link, code), [true, true]);
+  // Put in by mistake: with the old key back, the old ones work again.
+  await shop.cron();
+  assert.deepEqual(await works(keyOf(LINK_KEY), made.token, card.shown), [true, true]);
+});
+
 /* ---------- the environment ---------- */
 
 test("the environment: every name is checked, and a wrong one closes everything", async () => {
@@ -788,6 +837,7 @@ test("something breaks inside: the caller gets a number to mention and nothing e
   assert.equal(line.id, id);
   assert.equal(JSON.stringify(shop.log).includes("ann@example.com"), false);
   assert.match(line.at, /store-pg\.mjs:\d+/);
+  assert.equal(line.code, null, "nothing is nothing, not the word undefined");
 });
 
 /* ---------- limits and the address ---------- */

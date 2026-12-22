@@ -99,13 +99,14 @@
   }
 
   /* Nothing to show, and what to do about it. */
-  function lost(error) {
+  /* instead: [title, words] for a card that is not to be used, which is not a link that went wrong. */
+  function lost(error, instead) {
     const code = error && error.code;
-    title(code === "server" ? "We could not open it." : code === "rate_limited" ? "Too many tries." : error ? "We don't know that card." : "Open the link in your email.");
-    const words = code === "server" ? "Check your connection and try again." : code === "rate_limited" ? "Wait ten minutes, or call us and read the code out."
+    title(instead ? instead[0] : code === "server" ? "We could not open it." : code === "rate_limited" ? "Too many tries." : error ? "We don't know that card." : "Open the link in your email.");
+    const words = instead ? instead[1] : code === "server" ? "Check your connection and try again." : code === "rate_limited" ? "Wait ten minutes, or call us and read the code out."
       : error ? "The link may have lost its end on the way. Open it from the email again, or type the code from the card." : "It brings your card to this page. Or type the code from the card.";
     $("facts").replaceChildren(make("p", { class: "gift__say" }, words),
-      code === "server" ? make("button", { class: "main", type: "button", onclick: function () { root.location.reload(); } }, "Try again") : make("a", { class: "main", href: "index.html#use" }, "Type the code"),
+      code === "server" ? make("button", { class: "main", type: "button", onclick: function () { root.location.reload(); } }, "Try again") : make("a", { class: "main", href: instead ? "index.html" : "index.html#use" }, instead ? "Write a card" : "Type the code"),
       make("div", { class: "gift__links" }, make("a", { class: "link", href: "tel:" + core.shop.phone }, "Call " + core.shop.phoneLabel)));
     $("fold").replaceChildren();
     $("fold").hidden = true;
@@ -124,6 +125,9 @@
     return true;
   }
 
+  // Another card's link, opened while this one is still on the screen.
+  root.addEventListener("hashchange", function () { if (/^#(c|g)=/.test(root.location.hash)) root.location.reload(); });
+
   async function start() {
     if (root.location.hash === "#look" && look()) return;
     const code = core.token("c"), token = core.token("g");
@@ -138,6 +142,10 @@
   async function openPurchase(token) {
     const answer = await core.purchase.get(token);
     if (!answer.ok) return lost(answer.error);
+    const off = { pending: ["This card isn't paid for yet.", "If you just paid, your bank may still be working on it. We'll email you when it's done."],
+      cancelled: ["This card was not bought.", "The payment wasn't finished, and nothing was charged."],
+      refunded: ["This card was given back.", "The money went back to your card, and the code doesn't work any more."] }[answer.purchase.status];
+    if (off) return lost(null, off);
     const detail = answer.purchase.detail || {}, first = (answer.vouchers || [])[0] || {};
     const own = first.code ? await core.gift.open(first.code) : null;          // a card that is printed is the buyer's to read
     const later = detail.deliverAt && detail.deliverAt > core.time.now();

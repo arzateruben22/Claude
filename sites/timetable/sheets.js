@@ -67,6 +67,8 @@ window.LayoverSheets = function (page) {
     if (!core.account.signedIn()) { me = null; return null; }
     const answer = await core.account.me();
     me = answer.ok ? answer : null;
+    // For the forms that ask even someone who is signed in: who a gift card is from.
+    if (me) ["name", "email"].forEach(function (one) { if (!typed[one]) typed[one] = me.client[one] || ""; });
     return me;
   }
   core.ready().then(whoIsIt, function () {});

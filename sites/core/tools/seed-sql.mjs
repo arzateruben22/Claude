@@ -15,7 +15,8 @@
    changed at the counter is never set back. Only the owner is switched on again, which is
    also the way back in when the last owner was switched off by mistake.
 
-   A demo is refused: it runs on the device and has no database. No key, password or token
+   A demo is refused: it runs on the device and has no database. So is a preview, with a
+   sentence that says what the shop still has to confirm. No key, password or token
    is asked for, and none is written. */
 
 import fs from "node:fs";
@@ -44,6 +45,23 @@ export function readShop(place) {
   return JSON.parse(JSON.stringify(box.SHOP));
 }
 
+export const whatIsEmpty = (shop) => ["hours", "phone", "email", "address", "policy", "privacyUrl"].filter((name) => shop[name] === null || shop[name] === undefined);
+
+/* What a real shop still has to say yes to before it can go live, as a sentence, or null when that is
+   all done. package.sh asks this too. */
+export function whatIsOpen(shop) {
+  const refused = Object.keys(shop.confirm || {}).filter((name) => shop.confirm[name] !== true);
+  if (shop.preview !== true && !refused.length) return null;
+  const standIns = Object.keys(shop.sample || {});
+  const empty = whatIsEmpty(shop).filter((name) => !standIns.includes(name));
+  return [
+    "This shop is still a preview" + (refused.length ? ". It still has to confirm: " + refused.join(", ") + "." : "."),
+    standIns.length ? "There is only a stand-in for: " + standIns.join(", ") + "." : "",
+    empty.length ? "Still empty: " + empty.join(", ") + "." : "",
+    "When the shop has said yes to all of it, change it in shop.js and set preview to false."
+  ].filter(Boolean).join(" ");
+}
+
 /* A text in SQL. Only the quote is special there: standard_conforming_strings is on in every Postgres since 9.1,
    and the file switches it on itself to be sure. */
 export function sqlText(value) {
@@ -64,6 +82,8 @@ function countedIn(shop) {
 
 export function seedSql(shop, owner) {
   if (shop.demo === true) throw new Refused("This is a demo. A demo runs on the device and has no database.");
+  const open = whatIsOpen(shop);
+  if (open) throw new Refused(open);
   globalThis.CoreEngine.normalize(shop); // throws a sentence that names the line when shop.js is wrong
   const email = String(owner.email || "").trim();
   const name = String(owner.name || "").trim();

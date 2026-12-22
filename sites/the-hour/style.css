@@ -376,6 +376,7 @@ footer :focus-visible { outline-color: var(--cream); }
 [class*="__when"] { font: 700 1.25rem/1.75rem var(--display); letter-spacing: -.01em; }
 .mine [class*="__status"]:not(:empty) { margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: var(--rule); font-weight: 700; }
 .mine [class$="__error"]:not(:empty) { margin-top: .75rem; padding-left: .875rem; border-left: 8px solid var(--plum); font-weight: 700; }
+.mine .c-pay .c-note--preview { display: none; }                      /* the same line stands at the foot of the page's part */
 .mine [class$="__foot"]:not(:empty) { margin-top: 1rem; }
 [class*="__state"], [class*="__outcome"] { font-weight: 700; }
 .mine time { white-space: normal; }

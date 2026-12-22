@@ -158,7 +158,7 @@
     function statusWords(order) {
       if (order.status === "received") return speak.say().readyAbout(speak.whenWords(order.readyAt || order.pickupAt));
       if (order.status === "making") return say().making;
-      return say().status[order.status];
+      return say().state[order.status];
     }
 
     function entry(order) {

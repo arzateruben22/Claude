@@ -20,6 +20,14 @@
 #     The server: a supabase/ folder with the three functions, the core and this shop's
 #     shop.js, ready for "npx supabase functions deploy". There are no keys in it.
 #
+#   bash sites/core/tools/package.sh --check <site folder>
+#
+#     Only looks, and makes nothing: is this shop ready to go live? If not, it says what is
+#     missing.
+#
+# The site at the top of this repository is "." as the site folder. It shares that folder with
+# other things, so only its pages go along, and what they ask for.
+# A demo or a preview can be made into a website for showing. It can not go live.
 # The out folder must be new or empty. Nothing in the repository is changed.
 set -euo pipefail
 
@@ -27,12 +35,13 @@ tools="$(cd "$(dirname "$0")" && pwd)"
 core="$(cd "$tools/.." && pwd)"
 
 stop() { echo "package.sh: $*" >&2; exit 1; }
-usage() { sed -n '4,21p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+usage() { sed -n '4,27p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 
 mode="site"; site=""; out=""; public="no"; live=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --server) mode="server" ;;
+    --check) mode="check" ;;
     --public) public="yes" ;;
     --live) shift; [ $# -gt 0 ] || usage; live="$1" ;;
     --*) usage ;;
@@ -40,7 +49,8 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
-[ -n "$site" ] && [ -n "$out" ] || usage
+[ -n "$site" ] || usage
+if [ "$mode" = "check" ]; then [ -z "$out" ] || usage; else [ -n "$out" ] || usage; fi
 [ -d "$site" ] || stop "there is no folder $site"
 site="$(cd "$site" && pwd)"
 [ -f "$site/shop.js" ] || stop "there is no shop.js in $site"
@@ -49,17 +59,22 @@ if [ -n "$live" ]; then
   [ -f "$live" ] || stop "there is no file $live"
   live="$(cd "$(dirname "$live")" && pwd)/$(basename "$live")"
 fi
-if [ "$mode" = "server" ] && [ "$public" = "yes" ]; then stop "--public is for the website"; fi
+if [ "$mode" != "site" ] && [ "$public" = "yes" ]; then stop "--public is for the website"; fi
 
-if [ -e "$out" ]; then
-  [ -d "$out" ] || stop "$out is not a folder"
-  [ -z "$(ls -A "$out")" ] || stop "$out is not empty. Give a new folder, so that nothing old goes online with it."
+if [ -n "$out" ]; then
+  if [ -e "$out" ]; then
+    [ -d "$out" ] || stop "$out is not a folder"
+    [ -z "$(ls -A "$out")" ] || stop "$out is not empty. Give a new folder, so that nothing old goes online with it."
+  fi
+  case "$(realpath -m "$out")/" in "$site"/*|"$core"/*) stop "the out folder can not be inside the site or the core. Give one outside this project." ;; esac
 fi
-case "$(realpath -m "$out")/" in "$site"/*|"$core"/*) stop "the out folder can not be inside the site or the core" ;; esac
 
 # Half a folder must never be put online: what was made is taken away again when something is wrong.
-made="no"
-clean() { if [ "$made" != "yes" ] && [ -d "$out" ]; then rm -rf "$out"; fi; }
+made="no"; own=""
+clean() {
+  if [ -n "$own" ] && [ "$own" != "$site" ]; then rm -rf "$own"; fi
+  if [ "$made" != "yes" ] && [ -n "$out" ] && [ -d "$out" ]; then rm -rf "$out"; fi
+}
 trap clean EXIT
 
 # copy <from> <to> [more tar options]: the files a visitor or a server needs, and no notes, tests, pictures of tests or hidden files.
@@ -70,17 +85,43 @@ copy() {
      --exclude='screenshots' --exclude='shots' --exclude='dist' --exclude='./server' --exclude='./test' --exclude='./tools' "$@" .) | (cd "$to" && tar xf -)
 }
 
+# The folder with the site and nothing else in it. For most sites that is the site folder.
+findOwn() {
+  case "$core/" in
+    "$site"/*)
+      own="$(mktemp -d)"
+      node "$tools/package.mjs" own "$site" > "$own.names"
+      (cd "$site" && tar cf - --exclude='.[!./]*' --exclude='*.md' -T "$own.names") | (cd "$own" && tar xf -)
+      rm -f "$own.names" ;;
+    *) own="$site" ;;
+  esac
+}
+
+# The site as it is in the repository: section 3 of API.md, checked by the tool every site is checked with.
+checkStatic() {
+  local report
+  report="$(node "$tools/check-static.mjs" "$own")" || { echo "$report" | grep -v '^  CHECK' >&2; return 1; }
+}
+
 if [ "$mode" = "server" ]; then
   mkdir -p "$out/supabase/functions/_shared/core/server"
   out="$(cd "$out" && pwd)"
   node "$tools/package.mjs" server "$site" "$out"
+elif [ "$mode" = "check" ]; then
+  findOwn
+  ready="yes"
+  checkStatic || ready="no"
+  node "$tools/package.mjs" ready "$site" || ready="no"
+  [ "$ready" = "yes" ] || stop "this shop can not go live yet. What is marked FAIL has to be done first."
+  echo "Ready to go live: $site"
+  exit 0
 else
-  # The site as it is in the repository: section 3 of API.md, checked by the tool every site is checked with.
-  report="$(node "$tools/check-static.mjs" "$site")" || { echo "$report" >&2; stop "this site is not ready. Fix what is marked FAIL and try again."; }
+  findOwn
+  checkStatic || stop "this site is not ready. Fix what is marked FAIL and try again."
   # A link would point at a file on this computer, or put one online that nobody looked at.
-  links="$(find "$site" -type l)"
+  links="$(find "$own" -type l)"
   [ -z "$links" ] || stop "this is a link to another file. Put the file itself there: $links"
-  copy "$site" "$out"
+  copy "$own" "$out"
   copy "$core" "$out/core" --exclude='./example'
   out="$(cd "$out" && pwd)"
   node "$tools/package.mjs" site "$site" "$out" "$public" "$live"

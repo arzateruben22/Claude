@@ -71,26 +71,37 @@
     function draw(view) {
       const s = Studio.service(view.id);
       const parts = view.step === "who" ? who(view, s) : view.step === "when" ? when(view, s) : what(view, s);
-      return [title(view, s), facts(view, s)].concat(parts).filter(Boolean);
+      return [title(view, s), facts(view, s)].concat(parts.flat()).filter(Boolean);
     }
 
     /* The row that was pressed is the title on a phone, so this one is only seen where the block stands apart from it. */
     function title(view, s) {
       const p = view.at === "cuts" && Studio.photo(view.key), a = view.at === "ask" && Studio.answers().find(function (one) { return one.id === view.key; });
       return el("div", { class: "block-top" },
-        el("h2", { class: "block-title" + (p || a ? "" : " is-name") + (!p && !a && s.name.length > 24 ? " is-long" : ""), tabindex: -1, "data-title": true }, p ? p.look : a ? a.label : Studio.name(s.name)),
+        el("h2", { class: "block-title" + (p || a ? "" : " is-name"), tabindex: -1, "data-title": true, "data-key": "title" }, p ? p.look : a ? a.label : Studio.name(s.name)),
         el("button", { type: "button", class: "word", "data-key": "close", onclick: page.close }, "Close"));
     }
 
     function facts(view, s) {
-      return el("p", { class: "facts" }, Studio.line(s));
+      return el("p", { class: "facts", tabindex: -1 }, view.at === "prices" ? [Studio.price(s), ", ", Studio.long(s.minutes)] : Studio.line(s));
     }
 
     // ------------------------------------------------------------ what it is
 
+    /* Looks up the days once the block has come to rest, so that the next press has them already. */
+    let later = 0;
+    function soon(id) {
+      clearTimeout(later);
+      if (!Studio.canBook()) return;
+      const look = function () {
+        const list = daysFor(id), first = list && list.ok && list.days.find(function (d) { return d.open; });
+        if (first) timesFor(id, first.date);
+      };
+      later = setTimeout(function () { look(); later = setTimeout(look, 300); }, 450);
+    }
+
     function what(view, s) {
-      const list = Studio.canBook() && daysFor(s.id), first = list && list.ok && list.days.find(function (d) { return d.open; });
-      if (first) timesFor(s.id, first.date);                  // so that the next press has its times already
+      soon(s.id);
       const p = view.at === "cuts" && Studio.photo(view.key);
       return [
         p ? el("p", { class: "say" }, "Ask for: " + p.finish.charAt(0).toLowerCase() + p.finish.slice(1)) : say(view, s),
@@ -107,7 +118,9 @@
       const a = view.at === "ask" && Studio.answers().find(function (one) { return one.id === view.key; });
       if (a) return el("p", { class: "say" }, Studio.say(a));
       const near = Studio.alike(s), own = s.includes.length ? s.includes.join(". ") + "." : core.shop.groupNotes[s.group] || "";
-      return el("p", { class: "say" }, [own, near ? near.text : ""].filter(Boolean).join(" "));
+      // A sentence that opens with this service's own name already says what is in it.
+      const whole = near && near.text.replace(/^A /, "").startsWith(Studio.short(s) + " ");
+      return el("p", { class: "say" }, [whole ? "" : own, near ? near.text : ""].filter(Boolean).join(" "));
     }
 
     /* The ones it is mixed up with. An answer that has its own row is gone to; anything else changes in place. */
@@ -172,10 +185,10 @@
     // ------------------------------------------------------------ when
 
     function when(view, s) {
-      const head = function (text) { return el("h3", { class: "ask", tabindex: -1, "data-head": true }, text); };
-      const foot = function (more) { return el("div", { class: "foot-words" }, more, word(view.at === "prices" ? "Close" : "Back", "back", view.at === "prices" ? page.close : function () { page.go({ step: "what" }); })); };
-      const intro = view.at === "prices" ? [say(view, s), pair(others(view, s))] : [];
-      if (!Studio.canBook()) return intro.concat([el("p", { class: "say", "data-head": true, tabindex: -1 }, "Online booking isn't open yet."), foot()]);
+      const head = function (text) { return el("h3", { class: "ask", tabindex: -1, "data-head": true, "data-key": "head" }, text); };
+      const foot = function (more) { return [view.at === "prices" ? pair(others(view, s)) : null, el("div", { class: "foot-words" }, more, word(view.at === "prices" ? "Close" : "Back", "back", view.at === "prices" ? page.close : function () { page.go({ step: "what" }); }))]; };
+      const intro = view.at === "prices" ? [say(view, s)] : [];
+      if (!Studio.canBook()) return intro.concat([el("p", { class: "say", "data-head": true, "data-key": "head", tabindex: -1 }, "Online booking isn't open yet."), foot()]);
       if (view.taken) return [
         head("Which time?"), problem("That time was just taken. " + (view.taken.length > 1 ? "These are the next ones." : view.taken.length ? "This is the next one." : "")),
         el("ul", { class: "next" }, view.taken.map(function (slot) { return el("li", {}, time(view, slot, Studio.dayName(core.time.parts(slot.start).date) + " at " + core.time.label(slot.start, "time"))); })),
@@ -258,7 +271,7 @@
     function who(view, s) {
       const quote = core.local.quote({ kind: "booking", lines: lines(s.id), slot: { start: view.start, resourceId: view.resourceId } });
       const chosen = el("div", { class: "chosen" },
-        el("h3", { class: "ask", tabindex: -1, "data-head": true }, Studio.dayName(core.time.parts(view.start).date) + " at " + core.time.label(view.start, "time")),
+        el("h3", { class: "ask", tabindex: -1, "data-head": true, "data-key": "head" }, Studio.dayName(core.time.parts(view.start).date) + " at " + core.time.label(view.start, "time")),
         word("Change", "change", function () { page.go({ step: "when" }); }));
       if (!quote.ok) return [chosen, problem(quote.error.message)];
 

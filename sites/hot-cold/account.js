@@ -415,7 +415,7 @@
     if (me.past.length) {
       const past = make("ul", "visits past");
       me.past.forEach((one) => past.append(visit(one, false)));
-      left.append(make("h2", "", "Past"), past);
+      left.append(make("h2", "", me.past.some((one) => one.status === "cancelled") ? "Past and canceled" : "Past"), past);
     }
     const credits = me.credits.filter((one) => one.left > 0);
     if (credits.length) right.append(make("h2", "", "Five sessions"), ...credits.map(creditStrip));

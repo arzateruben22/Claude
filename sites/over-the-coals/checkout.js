@@ -243,7 +243,7 @@
     if (waiting) left.append(make("p", "more", waiting));
     if (later) left.append(make("p", "more", "The other " + core.moneyExact(later) + " goes on the same card" + (quote.balanceAt ? " on " + Page.monthDay(Page.dateOf(quote.balanceAt)) : "") + "." +
       (core.mode === "live" ? " We email you the details now, and again before that." : "")));
-    const calendar = anchor("button", "Add to calendar", core.ics(row));
+    const calendar = anchor("button", "Add to calendar", Food.calendar(core, shop, row));
     calendar.download = "pinquito-" + row.ref + ".ics";
     const rows = make("ul", "rows");
     [["Change the count", linkFor("manage", "m", token, "?do=change")], ["Move or cancel", linkFor("manage", "m", token)]].forEach(function (one) {

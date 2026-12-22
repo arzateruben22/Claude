@@ -1,73 +1,44 @@
-<!DOCTYPE html>
-<html lang="en" class="vw-html">
+<!doctype html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- Private preview. Remove this line only when the studio approves going public. -->
+<title>Try a working website</title>
 <meta name="robots" content="noindex, nofollow">
-<title>Live viewer — Storefront Studio</title>
+<meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#000000">
-<link rel="preload" href="fonts/inter-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preload" href="fonts/mona-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="studio.css">
 <link rel="stylesheet" href="viewer.css">
 </head>
-<body class="vw">
-<h1 class="vh">Live viewer: every site the studio has built</h1>
-
-<header class="vw-bar">
-  <a class="vw-back" href="index.html#work"><span aria-hidden="true">←</span><span class="vw-back-t">Studio</span></a>
-  <p class="vw-crumb" data-crumb aria-live="polite"></p>
-  <button class="vw-pick" type="button" data-pick aria-haspopup="dialog">
-    <span class="vw-pick-t" data-pick-t>All work</span>
-    <span class="vw-pick-i" aria-hidden="true">▾</span>
-  </button>
-  <div class="vw-tools">
-    <div class="seg dev" role="group" aria-label="Screen size">
-      <button type="button" data-dev="phone" aria-pressed="true">Phone</button>
-      <button type="button" data-dev="desk" aria-pressed="false">Desktop</button>
-    </div>
-    <a class="vw-open" data-open href="#" target="_blank" rel="noopener"><span class="vw-open-t">Open on its own</span> <span aria-hidden="true">↗</span></a>
-  </div>
-</header>
-
-<div class="vw-body">
-  <nav class="vw-rail" aria-label="All work">
-    <div data-rail></div>
-    <p class="vw-keys label">← → next · P phone · D desktop</p>
-  </nav>
-
-  <main class="vw-stage" data-stage>
-    <div class="vw-area" data-area>
-      <div class="frame" data-frame>
-        <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span data-url></span></div>
-        <div class="frame-vp" data-vp>
-          <p class="frame-wait label" aria-hidden="true">Loading</p>
-          <iframe data-iframe title="Site preview"></iframe>
-        </div>
-      </div>
-    </div>
-    <aside class="vw-notes" data-notes aria-label="About this site"></aside>
-  </main>
+<body class="viewer">
+<div class="bar scripted" tabindex="-1" hidden>
+  <a class="mark x" href="index.html" aria-label="Back to the wall"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></a>
+  <button class="name" type="button" aria-haspopup="dialog" aria-expanded="false"><b></b><span class="line"></span></button>
+  <div class="set pages" role="group" aria-label="Its pages"></div>
+  <div class="set frames" role="group" aria-label="How to show it"></div>
+  <button class="turn" type="button"></button>
+  <button class="go send" type="button">Send</button>
+  <button class="mark back" type="button" aria-label="Previous site"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 3.5L6 10l6.5 6.5"/></svg></button>
+  <button class="mark next" type="button" aria-label="Next site"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 3.5L14 10l-6.5 6.5"/></svg></button>
 </div>
-
-<footer class="vw-foot">
-  <button class="vw-step" type="button" data-step="-1"><span aria-hidden="true">←</span><span class="vw-step-t" data-prev></span></button>
-  <p class="vw-where" data-where></p>
-  <button class="vw-step nx" type="button" data-step="1"><span class="vw-step-t" data-next></span><span aria-hidden="true">→</span></button>
-</footer>
-
-<dialog class="vw-sheet" data-sheet aria-labelledby="sheet-h">
-  <div class="sheet-head">
-    <h2 id="sheet-h" class="label">All work</h2>
-    <button class="sheet-x" type="button" data-close aria-label="Close">×</button>
-  </div>
-  <div class="sheet-notes" data-sheet-notes></div>
-  <div data-sheet-rail></div>
-</dialog>
-
-<noscript><p class="vw-nojs">The viewer needs JavaScript. Every site is also in the <code>work/</code> folder.</p></noscript>
-
+<main class="stage scripted" hidden>
+  <div class="row"></div>
+  <i class="edge" aria-hidden="true"></i>
+  <svg class="light" aria-hidden="true"><path class="glow" pathLength="1"/><path pathLength="1"/></svg>
+  <p class="try" hidden></p>
+</main>
+<dialog class="sheet" aria-labelledby="sheet-title"></dialog>
+<p class="aloud" aria-live="polite"></p>
+<div class="plain every">
+  <h1>This page needs JavaScript. Here are the <!--[count]--><!--[/count]--> sites.</h1>
+<!--[every]--><!--[/every]-->
+  <p class="home-word"><a class="word" href="index.html">Back to <!--[name]--><!--[/name]--></a></p>
+</div>
 <script src="work.js"></script>
+<script src="links.js"></script>
 <script src="viewer.js"></script>
 </body>
 </html>

@@ -169,6 +169,9 @@
     document.querySelector("[data-open]").textContent = core.open().label;
   }
 
+  // The browser takes a link to the page one is on for a reload, and would open the same visit again.
+  document.querySelector(".bar [aria-current]").addEventListener("click", function () { history.replaceState(null, ""); });
+
   paintOpen();
   window.setInterval(paintOpen, 30000);
   core.pay.resume().then(function (back) {

@@ -2,10 +2,10 @@
 
 Version 2. Every site in `sites/` uses this one core for bookings, orders, payments and the client book.
 This file is the contract between a site and the core, and between the parts of the core.
-Building a page? Read section 3, then section 10. The rest is for looking things up.
+Building a page? Read sections 3 and 10. The rest is to look things up.
 If the code and this file disagree, fix one of them in the same change.
 
-A plain-words overview and the go-live steps are in `README.md`.
+The go-live steps are in `README.md`.
 
 ## 1. The idea
 
@@ -119,7 +119,7 @@ Rules for sites:
 - Ask for the ZIP before selling a pack or a plan for a service done at the customer's address, and send it as `postal`.
 - What a page hides, it hides with the `hidden` attribute, and its CSS has `[hidden] { display: none !important; }`: a `display` of your own beats the attribute.
 - Never draw a card form. The payment step is `core.pay.mount(...)` or `core.parts.pay(...)`.
-- A demo site (`SHOP.demo === true`) shows its demo bar on every screen where sample facts are visible.
+- A demo site (`demo: true`) shows its demo bar on every screen with sample facts.
 - `Core.init` throws if `live` is null and both `demo` and `preview` are false.
 - Pages that read a link token (after the `#`) carry `<meta name="referrer" content="no-referrer">`.
 - `owner.html` in the site folder loads `shop.js`, the core and `../core/console/console.js`. Nothing on the public pages links to it except a small "Owner" link in a demo.
@@ -343,7 +343,7 @@ quote = {
   dueNowCents,    // charged at the payment step
   holdCents, holdWhen: "now" | "later" | null, holdAt,    // held on the card, not charged
   dueLaterCents, balanceAt,    // due at the visit, or charged to the saved card at balanceAt (ms) when the policy says so
-  policy: { type, depositCents, holdCents, cancelHours, cancelBy /* ms or null */, lateFeeCents, noShowFeeCents, needsCard,
+  policy: { type, depositCents, holdCents, releaseOn, cancelHours, cancelBy /* ms or null */, lateFeeCents, noShowFeeCents, needsCard,
             sentences: { now, later, cancel } }
 } | { ok: false, error: { code, message, field } }
 ```
@@ -772,7 +772,7 @@ An answer's `ok` is left out below, and so is the money in views (section "Views
 
 `payment` (the handle a page gets): `{ id, token, mode: "pay" | "hold" | "setup", amountCents, holdCents, summary: [{ label, cents }], sentences, clientSecret /* live */, demo /* true in demo */ }`, or `null` when nothing is needed and the booking is already `confirmed`.
 
-**Bookings and orders made by staff** follow the same rules with these differences. Staff may take any free time inside the resource's hours: no lead time (a slot that has just begun is fine), no `only` window, any five minutes instead of the shop's grid, up to a year ahead, and no limits per contact. A first name is enough. `pay: "none"`: confirmed at once; the customer agreed to nothing, so the stored policy is `none` and no fee can ever be charged. `"link"`: confirmed at once and the time is kept; the customer gets a pay link for what is due now, sees the terms there, and paying is agreeing to them; until then no fee applies. `"cash"` or `"reader"`: what is due now is recorded as paid at the counter; there is no card, so a fee can not be more than what was paid.
+**Bookings and orders made by staff** follow the same rules with these differences. Staff may take any free time inside the resource's hours: no lead time (a slot that has just begun is fine), no `only` window, any five minutes instead of the shop's grid, up to a year ahead, no limits per contact. A first name is enough. `pay: "none"`: confirmed at once; the customer agreed to nothing, so the stored policy is `none` and no fee can ever be charged. `"link"`: confirmed at once and the time is kept; the customer gets a pay link for what is due now, sees the terms there, and paying is agreeing to them; until then no fee applies. `"cash"` or `"reader"`: what is due now is recorded as paid at the counter; there is no card, so a fee can not be more than what was paid.
 
 `agreed: true` means the customer was shown `quote.policy.sentences` and went ahead. It is required when the policy type is not `none`. The booking keeps the sentences and the time (`agreed_at`): that is the shop's evidence in a dispute.
 
@@ -986,20 +986,20 @@ Class hooks are `c-<part>` and `c-<part>__<element>`; they, the text keys and wh
 
 Rules: a request whose `Origin` is present and not in `CORE_ALLOWED_ORIGINS` gets 403; the content type must be `application/json`; the one matching origin is echoed with `Vary: Origin`, never `*`. CORS is not an access control: every rule in section 9 holds without it. `ctx.ip` is the address the hosting platform reports (`CORE_IP_HEADER`, default `cf-connecting-ip`), never a value the caller can choose; IPv6 is cut to /64; limiter keys hold a hash, not the address. One log line per request, never with arguments, tokens, emails or message text.
 
-Environment names (values are never in the repo, never in chat):
+Environment names (their values never go in the repo or a chat):
 
 | name | what |
 |---|---|
 | `CORE_SHOP_ID` `CORE_SITE_URL` `CORE_ALLOWED_ORIGINS` | which shop, its address, who may call |
-| `CORE_DB_URL` | the database, as the role `core_app` |
-| `CORE_LINK_KEY` `CORE_CRON_SECRET` | random, 32 characters or more |
+| `CORE_DB_URL` `CORE_DB_CA` | the database, as the role `core_app`; optional: the certificate it has to show |
+| `CORE_LINK_KEY` `CORE_CRON_SECRET` | random, 32 characters or more, and not the same |
 | `STRIPE_SECRET_KEY` `STRIPE_PUBLISHABLE_KEY` `STRIPE_WEBHOOK_SECRET` | the shop's own Stripe account |
-| `RESEND_API_KEY` `MAIL_FROM` | optional: without them messages stay `held` and the console says "not sent: no mail service connected" |
+| `RESEND_API_KEY` `MAIL_FROM` | optional: without them messages stay `held`, and the console says so |
 | `TWILIO_ACCOUNT_SID` `TWILIO_AUTH_TOKEN` `TWILIO_FROM` | optional: text messages. Without them a text goes by email when there is an address, else it stays `held` |
-| `SUPABASE_URL` `SUPABASE_SERVICE_ROLE_KEY` | photo storage only, used by `files.mjs` and never put in `ctx` |
+| `SUPABASE_URL` `SUPABASE_SERVICE_ROLE_KEY` or `SUPABASE_SECRET_KEYS` | photo storage only, used by `files.mjs` and never put in `ctx` |
 | `CORE_ENV` `STRIPE_API_BASE` | tests only. An address for Stripe is used only when `CORE_ENV` is `test` and the key starts with `sk_test_` |
 
-It fails closed: with a required value missing or too short, every request gets 500 and one fixed line.
+It fails closed: with a value missing or wrong, every request gets 500 and one fixed line.
 
 ## 12. Keeping and deleting
 
@@ -1021,5 +1021,5 @@ Everything a customer or the owner reads is plain: short sentences, the number i
 
 ## 16. Still to do
 
-- Whoever connects the first shop, in Stripe's test mode, because the stand-in had to guess: hold $50 and take $20, and read `amount_refunded`; have the bank refuse a charge of a saved card, and see whether a failed charge is left; pay a bill that is paid already. `gateway-stripe.mjs` handles both answers for each.
-- The studio's owner decides: staff may cancel with `by: "shop"`, which is free for the customer after the deadline too. It is in the audit log.
+- Whoever connects the first shop, in Stripe's test mode, where the stand-in had to guess: hold $50 and take $20, and read `amount_refunded`; have the bank refuse a charge of a saved card, and see whether a failed charge is left; pay a bill that is paid already. Both answers are handled.
+- The studio's owner decides: staff may cancel with `by: "shop"`, which is free for the customer after the deadline too. The audit log has it.

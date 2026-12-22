@@ -622,6 +622,8 @@
     timesFor = answer.ok ? timesFor : "";
     const words = byId("asap-words");
     if (!answer.ok) {
+      // Anything else (no answer, or bread that is in this visitor's own unfinished payment) is told when it is sent.
+      if (!["closed", "paused", "too_soon", "too_far"].includes(answer.error.code)) return;
       problem("tray", answer.error.code === "closed" ? "It's too late to order for today. You can still come in until we close, or order a box for another morning." : answer.error.message);
       isTooLate = true;
       paintPay();
@@ -677,9 +679,10 @@
     } else if (!answer.balanceCents) words.textContent = "That gift card has nothing left on it.";
     else {
       Object.assign(coupons[which], { giftCode: typed, balance: answer.balanceCents });
-      words.textContent = money(answer.balanceCents) + " on this gift card.";
+      words.textContent = bag.short(answer.balanceCents) + " on this gift card.";
     }
     repaint(which);
+    words.scrollIntoView({ block: "nearest" });
   }
 
   function clearCoupon(which) {
@@ -810,7 +813,8 @@
     const isCake = box.id === "cake-tres-leches";
     const unit = service.qty.label === "cakes" ? "cakes" : "boxes";
     box.qty = Math.max(service.qty.min, Math.min(service.qty.max, box.qty));
-    all("input[name=box]").forEach(function (one) {
+    byId("box-agree").addEventListener("change", function () { problem("box", ""); });
+  all("input[name=box]").forEach(function (one) {
       const its = serviceOf(one.value);
       one.checked = one.value === box.id;
       one.parentNode.querySelector(".price").textContent = money(its.priceCents);
@@ -1286,7 +1290,7 @@
       onLost: function () { tries.box = {}; refreshDays(); }
     });
     paying = { which: "box", part: part };
-    byId("box-step").scrollIntoView();
+    byId("box-step").scrollIntoView({ behavior: "instant" });
     part.promise.then(function (result) {
       if (result && result.ok) boxIsBooked(result.booking || booking, started.token);
     });
@@ -1319,7 +1323,7 @@
       byId("morning").scrollIntoView();
       byId("box-form").querySelector("input").focus({ preventScroll: true });
     }));
-    byId("morning").scrollIntoView();
+    byId("morning").scrollIntoView({ behavior: "instant" });
   }
 
   /* The core draws a part a moment later when its file is still on the way. */

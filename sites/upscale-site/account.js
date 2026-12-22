@@ -214,6 +214,7 @@
       yes.disabled = false;
       if (!answer.ok) return say.replaceChildren(Cut.problem(answer.error.message));
       Cut.keepNext(null);
+      Cut.settled();
       leave([link ? "" : "Cancelled.", (answer.outcome || {}).sentence].filter(Boolean).join(" "));
     } }, "Cancel it");
     const head = el("p", { class: "ask", tabindex: -1 }, outcome.sentence);

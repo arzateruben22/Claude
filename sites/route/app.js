@@ -1363,7 +1363,7 @@
       asking4me = null;
       if (!answer.ok) return;
       view.me = answer;
-      const c = answer.client, a = c.address || {}, last = answer.upcoming.concat(answer.past)[0] || {}, car = (answer.vehicles || [])[0];
+      const c = answer.client, last = answer.upcoming.concat(answer.past)[0] || {}, a = c.address || last.address || {}, car = (answer.vehicles || [])[0];
       fill({ name: c.name, email: c.email, phone: c.phone, line1: a.line1, line2: a.line2, note: a.note, parking: (last.answers || {}).parking });
       if (a.postal && !choice.zip) setZip(a.postal);
       if (car && !choice.car) Object.assign(choice, { car: carWords(car), color: car.color || "", carId: car.id });

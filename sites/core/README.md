@@ -26,7 +26,7 @@ A site with `demo: true` in its `shop.js` is a demo. Everything works, and nothi
 - The sample people are made up, and every screen says it is a demo.
 - The console opens with the demo code in `shop.js`.
 
-A demo needs no accounts and costs nothing. A site with `preview: true` is a real business that has not confirmed all its facts yet. It works the same way.
+A demo needs no accounts and costs nothing. A site with `preview: true` is a real business that has not confirmed all its facts yet. It works the same way. Neither can go live by accident: the tools below refuse a demo, and for a preview they say what the shop still has to confirm.
 
 ## Before you go live
 
@@ -43,25 +43,39 @@ You also need the site's own address (a domain), a place that hosts plain web pa
 
 **About keys.** A key is like the key to the shop. Copy it from the page where it is made straight into the page where it belongs, and nowhere else. Never put one in a chat, an email, a note, or a file of this project. Nobody who helps you needs to see one, Claude included. The only one that may be seen is Stripe's publishable key, which starts with `pk_`.
 
-Where a step says **run**, someone with this repository and Node 22 types the line in a terminal. All other steps are clicks on a web page. Menus on those pages get renamed now and then, so look for the nearest name.
+**Who does what.** Where a step says **run**, a line is typed into a terminal: a window where a computer takes typed commands. If you have never used one, leave those lines to whoever built your site, and do the rest yourself. All other steps are clicks on a web page.
 
-Do the steps in order. After each one there is a check. If the check fails, stop there.
+For the person at the terminal:
+
+- You need this repository, Node 22 and `bash`. A Mac and Linux have `bash`. On Windows use Git Bash or WSL. Start in the top folder of the repository.
+- Put your own words in place of everything between `<` and `>`, the two signs included. `sites/<site>` is the folder of the site, like `sites/md-cleaning`. For the site at the top of the repository write a single dot instead: `.`
+- "A new folder" is one outside the repository that does not exist yet, like `~/shop-website-1`. Keep the old ones: they are your way back.
+- `PROJECT` is the row of 20 letters in the address of your Supabase dashboard. It is not a secret.
+
+**What was tried, and what was not.** The commands of this project and every piece of SQL here are run by its own tests, against stand-ins. The pages of Stripe, Supabase and Resend and the `supabase` command could not be tried where this was written. Their menus also get renamed now and then, so look for the nearest name. That is why every step ends with a check that would show a mistake.
+
+Do the steps in order. If a check fails, stop there.
 
 ## Going live
 
 ### 1. Finish shop.js
 
-Take out `demo: true` and `preview: true`, and fill in everything that is still `null` and shows on the site: hours, phone, address, prices, the cancellation rule. Under `confirm`, change each `false` to `true` once the shop has said yes to it. The site does not start while one of them is still `false`. `privacyUrl` has to be the address of the shop's privacy page. Take discount codes out of the file, because anyone can read it. You add them in the console later.
+1. Go through the site with the shop and get a yes to the prices, the hours, what a customer agrees to, and the way cards are used. In `shop.js`, `confirm` lists what is open. Each one becomes `true` when the shop has said yes, and not before.
+2. Fill in what is still `null` and shows on the site: hours, phone, address, the cancellation rule. Take `sample` out: it only held stand-ins.
+3. Set `demo` and `preview` to `false`. From here on the site is not a demo and not a preview any more.
+4. `privacyUrl` has to be the https address of the shop's privacy page.
+5. Take discount codes out of the file, because anyone can read it. You add them in the console later.
+6. Take the lines that say demo or preview out of the pages.
 
-**Check.** Run `node sites/core/tools/check-static.mjs sites/<site>`. It ends with `PASS`.
+**Check.** Run `bash sites/core/tools/package.sh --check sites/<site>`. It ends with "Ready to go live". If not, it lists what is missing, one line for each. A `NOTE` names a page that still says demo or preview somewhere: look at it. The command changes nothing.
 
 ### 2. The payment account
 
 1. At stripe.com, open an account in the shop's name. Fill in the business details and the bank account. Under Settings, Public details, choose the name customers see on their card statement.
 2. Switch to the test side (Stripe calls it test mode or a sandbox). Stay there until step 12.
-3. Under Settings, Payment method domains, add the site's address. Apple Pay and Google Pay only show up on addresses that are in this list.
+3. Under Settings, Payment method domains, add the site's address, and the one with `www.` too if the site opens at both. Apple Pay and Google Pay only show up on addresses that are in this list.
 
-**Check.** Under Developers, API keys there are two keys. On the test side they start with `pk_test_` and `sk_test_`. Leave the page open. You need it in step 6.
+**Check.** The domains page says the address is enabled, for Apple Pay too. If it asks for a file on your site first, do step 10 and come back. Under Developers, API keys there are two keys. On the test side they start with `pk_test_` and `sk_test_`. Leave the page open. You need it in step 6.
 
 ### 3. The database
 
@@ -82,9 +96,13 @@ end
 $$;
 ```
 
-**Check.** Both runs end with "Success". Under Integrations, Vault there are two secrets, `core_app password` and `core cron secret`.
+   The first of them is the password of `core_app`. That is the only user the shop's server signs in to the database as, and it can reach the shop's own tables and nothing else. Until this has run, `core_app` has no password and nobody can sign in with it.
 
-**Never do this:** under Settings, API there is a list called "Exposed schemas". Do not add `core` to it. That list decides what anybody on the internet can ask for.
+4. Under Database, Settings, SSL Configuration, press "Download certificate" and keep the file for step 6. Switch on "Enforce SSL on incoming connections" there.
+
+**Check.** Both runs end with "Success". Under Integrations, Vault there are two secrets, `core_app password` and `core cron secret`. Whether the password works shows in step 7.
+
+**Never do this:** under Settings, API (or Data API) there is a list called "Exposed schemas". **Do not add `core` to it, not now and not later, whoever asks.** That list decides what anybody on the internet can ask the database for. Look now: `core` is not on it. Step 9 has a second check.
 
 ### 4. The shop and its owner
 
@@ -92,7 +110,7 @@ $$;
 
    `node sites/core/tools/seed-sql.mjs sites/<site> --email <owner's email> --name "<owner's name>"`
 
-2. It says where it wrote a file. Open that file, copy all of it into the SQL Editor and press Run. Then delete the file. It has your email address in it, and git is told to ignore it.
+2. It says where it wrote a file. (If it says that the shop is still a preview, go back to step 1.) Open that file, copy all of it into the SQL Editor and press Run. Then delete the file. It has your email address in it, and git is told to ignore it.
 
 **Check.** The result shows one line with the shop's id, `1` under `owners`, and how many things are counted. Under Storage there are two buckets, `core-private` and `core-public`. Only the second one is marked public.
 
@@ -116,6 +134,7 @@ In the Supabase project open Edge Functions, Secrets, and add these one by one. 
 | `CORE_SITE_URL` | the site's address, like `https://shop.com` |
 | `CORE_ALLOWED_ORIGINS` | every address the site opens at, with a comma between them and nothing after the name: `https://shop.com,https://www.shop.com` |
 | `CORE_DB_URL` | see below |
+| `CORE_DB_CA` | see below. The shop also works without it, but then the server does not check that it is talking to your database |
 | `CORE_LINK_KEY` | 40 random letters and digits, made by your password manager |
 | `CORE_CRON_SECRET` | the secret `core cron secret` from Integrations, Vault |
 | `STRIPE_PUBLISHABLE_KEY` | the `pk_test_` key |
@@ -127,9 +146,11 @@ In the Supabase project open Edge Functions, Secrets, and add these one by one. 
 
 **The database address.** Press Connect at the top of the project and choose "Transaction pooler". Copy the address. It has port `6543`. Change two things in it: the name `postgres.` in front of the project's letters becomes `core_app.`, and in place of the password goes the secret `core_app password` from Integrations, Vault. It then looks like `postgresql://core_app.PROJECT:PASSWORD@...:6543/postgres`.
 
-`SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are there by themselves. They are only used for photos.
+**The database's certificate.** Open the file from step 3 with a plain text editor (Notepad, or TextEdit), copy all of it, the lines with `BEGIN CERTIFICATE` and `END CERTIFICATE` too, and paste it as `CORE_DB_CA`. It is not a secret. With it the server makes sure that it talks to your database and to nobody in between. Without it the line is still encrypted, but somebody who sits in between could read everything, and the log says once that it is missing.
 
-**Check.** Read down the list once more and compare every name. A name with a typo counts as missing.
+**What is there by itself.** `SUPABASE_URL` and a key for the photos: `SUPABASE_SECRET_KEYS` (or `SUPABASE_SECRET_KEY`) in newer projects, `SUPABASE_SERVICE_ROLE_KEY` in older ones. Any of them will do. You can not add or change names that start with `SUPABASE_`, and you do not have to.
+
+**Check.** Read down the list once more and compare every name. A name with a typo counts as missing. The real check comes with the next step.
 
 ### 7. The server
 
@@ -143,7 +164,25 @@ npx supabase functions deploy --use-api --workdir <the new folder> --project-ref
 
 Do this again whenever `shop.js` changes.
 
-**Check.** Under Edge Functions there are three: `api`, `stripe-webhook` and `cron`. For each one the setting "Verify JWT" is off. It has to be: customers and Stripe have no Supabase account, and the core checks everybody itself.
+**Check, on the page.** Under Edge Functions there are three: `api`, `stripe-webhook` and `cron`. For each one the setting "Verify JWT" is off. It has to be: customers and Stripe have no Supabase account, and the core checks everybody itself.
+
+**Check, by asking it.** Run this, with the project's letters and the `id` from `shop.js`:
+
+```
+curl -s https://PROJECT.supabase.co/functions/v1/api -H 'content-type: application/json' -d '{"op":"queue.get","shop":"<id>"}'
+```
+
+The answer starts with `{"ok":true`. Then the settings are complete, and `core_app` got into the database with its password. Anything else says what is wrong:
+
+| answer | what it means |
+|---|---|
+| `This server is not set up.` | A secret from step 6 is missing or wrong. Under Edge Functions, `api`, Logs a line names which one. It never shows a value |
+| `Something went wrong on our side` | Look in the same log. `28P01`: the password in `CORE_DB_URL` is not the one in the vault. A word about a `certificate`: `CORE_DB_CA` is not this project's file, so download it again. `this shop file is ...`: step 1 or `CORE_SHOP_ID` |
+| `That shop is not here.` | The `id` in the line is not `CORE_SHOP_ID` |
+| something about a missing authorization header or JWT | "Verify JWT" is on. Switch it off for all three |
+| `Function not found` | The letters are wrong, or the third line did not finish |
+
+In that log there is no line that says `CORE_DB_CA is not set`. If there is one, go back to step 6.
 
 ### 8. What Stripe reports back
 
@@ -152,7 +191,7 @@ This is how a payment is counted even when the customer's phone dies right after
 1. On the test side of Stripe open Developers, Webhooks, and add an endpoint (a "destination").
 2. The address is `https://PROJECT.supabase.co/functions/v1/stripe-webhook`, with the project's letters in place of `PROJECT`.
 3. The API version has to be `2026-12-16.endive`.
-4. Choose exactly these events:
+4. Choose exactly these events. They are the ones the server reads. Any other is answered and does nothing.
 
    - `payment_intent.succeeded`
    - `payment_intent.payment_failed`
@@ -161,14 +200,17 @@ This is how a payment is counted even when the customer's phone dies right after
    - `setup_intent.succeeded`
    - `charge.refunded`
    - `charge.dispute.created`
+   - `refund.updated`
+   - `refund.failed`
    - `customer.subscription.updated`
    - `customer.subscription.deleted`
    - `invoice.paid`
    - `invoice.payment_failed`
+   - `invoice_payment.paid`
 
 5. Copy the signing secret (it starts with `whsec_`) into `STRIPE_WEBHOOK_SECRET` in Supabase.
 
-**Check.** After the first test payment in step 11, this page in Stripe shows the deliveries, and each one says `200`.
+**Check.** The page of the endpoint shows the version `2026-12-16.endive` and 14 events. If it shows another version, make the endpoint again: the version can not be changed later. After the first test payment in step 11 the same page shows the deliveries, and each one says `200`. A `400` means that the signing secret in Supabase is not this endpoint's.
 
 ### 9. The clock
 
@@ -200,11 +242,12 @@ select status_code, content, created from net._http_response order by id desc li
 - `500` and "This server is not set up": a secret is missing or wrong. Under Edge Functions, `cron`, Logs there is a line that names which one. It never shows a value.
 - `404`: the letters of the project are wrong, or step 7 is not done.
 
-Then run this once. It asks whether the shop's own database user can reach anything it should not. All four answers have to be `false`. If one is not, send the result to whoever looks after the code before you go on.
+Then run this once. The first four ask whether the shop's own database user can reach anything it should not. The last two ask whether a visitor could get at the shop's tables through Supabase's own door. All six answers have to be `false`. If one is not, send the result to whoever looks after the code before you go on.
 
 ```sql
 select has_schema_privilege('core_app', 'vault', 'usage') as vault, has_schema_privilege('core_app', 'net', 'usage') as net,
-  has_schema_privilege('core_app', 'cron', 'usage') as cron, has_schema_privilege('core_app', 'public', 'usage') as public;
+  has_schema_privilege('core_app', 'cron', 'usage') as cron, has_schema_privilege('core_app', 'public', 'usage') as public,
+  has_schema_privilege('anon', 'core', 'usage') as visitor, has_schema_privilege('authenticated', 'core', 'usage') as signed_in;
 ```
 
 ### 10. The site
@@ -221,20 +264,23 @@ select has_schema_privilege('core_app', 'vault', 'usage') as vault, has_schema_p
 
 Search engines are still told to stay away. That stays so until step 12.
 
-**Check.** Open the site. The demo line is gone, and free times show up. Open `/owner.html`, sign in with the owner's email, and type the code that arrives. If no code comes, look at Resend under Logs.
+**Check.** Open the site. No page says demo or preview any more, and free times show up. Open `/owner.html`, sign in with the owner's email, and type the code that arrives. If no code comes, look at Resend under Logs. If the site says that it could not reach the shop, its address is not in `CORE_ALLOWED_ORIGINS` exactly as the browser shows it.
 
 ### 11. Try everything with test cards
 
-Stripe's test cards work on the test side only. The date is any month in the future, and the code any three digits.
+Stripe's test cards work on the test side only. The date is any month in the future, and the code any three digits. **The numbers below are the ones we know. Stripe keeps the list at docs.stripe.com/testing: compare them there before you start.**
 
 | card | what happens |
 |---|---|
 | `4242 4242 4242 4242` | pays, now and later |
 | `4000 0000 0000 0002` | is declined. The page says so and lets you try another card |
-| `4000 0000 0000 0341` | is accepted now and declined later: for a balance, a no-show fee or the next month of a plan |
+| `4000 0000 0000 9995` | is declined: not enough money on it |
+| `4000 0000 0000 0341` | can be saved, and is declined later: for a balance, a no-show fee or the next bill of a plan |
+| `4000 0025 0000 3155` | asks for the bank's approval once, and pays later without asking |
 | `4000 0027 6000 3184` | asks for the bank's approval, every time |
+| `4000 0000 0000 0259` | pays, and the customer disputes it right after |
 
-Go through this list with the console open next to it:
+**The everyday things.** Go through this list with the console open next to it:
 
 1. Book with the first card. The booking shows up in the console, and the confirmation arrives.
 2. Book again, pay, and close the page before it says it is done. Within a minute the booking is confirmed anyway.
@@ -244,13 +290,30 @@ Go through this list with the console open next to it:
 6. Give a refund in the console, and look at it in Stripe.
 7. If you sell them: buy a gift card and spend part of it. Buy a pack. Start a plan.
 8. Order something for pickup, if you take orders.
-9. Look at the console's page about what is connected. Payments, email and the clock say they work.
+9. Put a photo in the client book and open it again. If the console says that there is no place for photos, neither of the keys at the end of step 6 is there.
+10. Look at the console's page about what is connected. Payments, email and the clock say they work.
+11. Open the payment step on an iPhone, in Safari, with a card in its Wallet. The Apple Pay button is there. If not, look at step 2, point 3. On the test side the card is not charged.
 
-**Check.** Every payment in Stripe is in the console with the same amount, and the other way round.
+**What only Stripe itself can prove.** This project was tested against a stand-in for Stripe. These cases depend on how Stripe behaves, so each one has to be seen once. Skip what the shop does not sell or use.
+
+| do this | and see this |
+|---|---|
+| **A part of a held amount.** Book with a hold, then charge a fee that is smaller than the hold | In Stripe the payment shows the fee as captured, and the rest as released |
+| **Refunds of that part.** Refund half of the fee in the console, and the other half on Stripe's own page | A minute later the console shows both. Together they are the fee, not the hold. A third refund is refused |
+| **A plan that is not paid the first time.** Start a plan with the card that ends in 3184, and refuse at the bank's page. Close the site and wait half an hour | In Stripe the subscription has ended and nothing was paid. The console shows no plan |
+| **A renewal.** Add a plan that is billed every week in the console, and buy it with 4242. Look again after a week. Start this one first | There is a second bill, paid. The visits of the plan are full again, once, not twice |
+| **A renewal that fails.** On the customer's account page, change that plan's card to the one that ends in 0341, and wait for the next bill | The customer gets an email with a link, and the console lists the plan as past due. With a good card it is paid at once |
+| **The bank's approval.** Pay a deposit with 3184. Approve once, refuse once | Approved: booked. Refused: not booked, and the page offers another try |
+| **The bank's approval with nobody there.** Charge a no-show fee to a booking made with 3184 | The console says that it did not go through, and the customer gets a link to pay |
+| **A card that is refused later.** The same with a booking made with 0341 | The same |
+| **A dispute.** Buy a gift card with the card that ends in 0259 | A minute later the console shows a dispute, and the gift card can not be spent |
+| **An event that comes twice.** On the webhook's page in Stripe, send an old event again | `200`, and nothing in the console changes |
+
+**Check.** Every payment in Stripe is in the console with the same amount, and the other way round. Write down what you saw for each line of the second table. If one of them behaves in another way, do not go on to real money: send that line to whoever looks after the code.
 
 ### 12. Real money
 
-1. Remove the test bookings. Their cards and customers do not exist on the real side. This empties everything except the shop's settings, its staff and its stock list. **It can not be undone. Only do this before the first real customer.**
+1. Take the photos you added for the test out of the client book. Then remove the test bookings. Their cards and customers do not exist on the real side. This empties everything except the shop's settings, its staff and its stock list. **It can not be undone. Only do this before the first real customer.**
 
 ```sql
 do $$
@@ -267,14 +330,32 @@ end
 $$;
 ```
 
-2. In Stripe, switch to the real side. Do step 8 once more there: the real side has its own webhook and its own signing secret. Look at Payment method domains there too.
+2. In Stripe, switch to the real side. Do step 8 once more there: the real side has its own webhook and its own signing secret, with the same version and the same events. Look at Payment method domains there too: the address has to be on the real side's list as well.
 3. In Supabase, replace the three `STRIPE_` secrets with the real ones. The keys start with `pk_live_` and `sk_live_`.
 4. In `live.json`, put the `pk_live_` key. Make the folder again as in step 10 and put it online.
-5. Set the real stock numbers in the console, and add your discount codes.
+   On the test side of Stripe, stop the test plans and switch the test endpoint off. The server does not know its secret any more, and Stripe would write to you about it.
+5. Set the real stock numbers in the console, and add your discount codes. Take the weekly test plan out.
 6. **One real dollar.** In the console, add something called "Test" for $1 that is paid when booking or ordering. Buy it on the site with your own card. See it in the console and in Stripe, with `200` at the webhook. Refund it in the console. Then take "Test" out again. Stripe may keep its fee for the payment.
 7. When you are happy and want to be found, make the folder once more with `--public` at the end of the line, and put it online. Search engines may then list the public pages. The owner's page and the pages behind emailed links stay hidden.
 
-**Check.** The console says payments are live. The dollar is back, or on its way back, on your statement.
+**Check.** The console says payments are live, and has nothing left under what the shop still has to confirm. No page says demo, preview or test. The dollar is back, or on its way back, on your statement.
+
+## The list, once more
+
+Before the first real customer, somebody other than the person who did it goes down this list.
+
+| what | how to see that it is right | step |
+|---|---|---|
+| The demo and the preview are off | `package.sh --check` ends with "Ready to go live" | 1 |
+| `core_app` has its own password | the answer in step 7 starts with `{"ok":true` | 3, 7 |
+| `core` is not in the exposed schemas | it is not on the list under Settings, API, and the six answers in step 9 are `false` | 3, 9 |
+| The database shows its certificate | no log says `CORE_DB_CA is not set` | 6, 7 |
+| The webhook has the right version and the 14 events, on both sides of Stripe | the endpoint's page, and `200` for every delivery | 8, 12 |
+| The clock runs | the newest lines in step 9 say `200` | 9 |
+| The site's address is registered for Apple Pay, on both sides of Stripe | the button shows on an iPhone | 2, 11, 12 |
+| Every case in both lists of step 11 was seen once | your notes say so | 11 |
+| Test bookings are gone, and one real dollar went there and back | the console and your statement | 12 |
+| Somebody knows what to do when a key leaks, and how to go back | they read the two parts below | |
 
 ## What costs money
 
@@ -286,15 +367,25 @@ Check the current price on each of these pages before you decide. They change.
 - **Twilio**, for the number every month, and for each text.
 - **The domain**, every year, and the web hosting.
 
-## Going back to demo mode
+## Going back
 
-For a site that has had no real customers: put `demo: true` back in `shop.js`, make the folder again without `--live`, and put it online. Then stop the clock:
+**The website, to how it was before.** Put the folder from last time online again. That is why you keep them. Check: open the site, and book something with the page's own first free time, up to the payment step.
+
+**The server, to how it was before.** Take the repository as it was at that time, and do step 7 again with it. The settings, the bookings and the money stay as they are. Check: ask it as in step 7. If `schema.sql` changed in between, ask whoever looks after the code first: the database does not go back with it.
+
+**Stop taking bookings now, whatever the reason.** In the console, close the days and pause the orders. If the console is the trouble, take the website offline where it is hosted. Leave the server and the clock running, so that nobody who has booked is forgotten.
+
+**The database.** See Backups below.
+
+**Back to a demo.** Only for a site that has had no real customers: put `demo: true` back in `shop.js`, make the folder again without `--live`, and put it online. Then stop the clock:
 
 ```sql
 select cron.unschedule('core-every-minute');
 ```
 
-For a shop with real bookings, do not do this. Customers have links, gift cards and plans that have to keep working. To take a break, close the days in the console. To stop for good, first stop every plan, settle every open booking, tell the people with gift cards, and download the lists from the console. Let the clock run until all of that is done.
+Check: the site says that it is a demo, and in step 9 no new lines come in.
+
+For a shop with real bookings, do not do this. Customers have links, gift cards and plans that have to keep working. To stop for good, first stop every plan, settle every open booking, tell the people with gift cards, and download the lists from the console. Let the clock run until all of that is done.
 
 ## If a key leaks
 
@@ -304,11 +395,11 @@ A key leaked when anyone who should not have it could have seen it: a chat, an e
 |---|---|
 | `STRIPE_SECRET_KEY` | In Stripe, Developers, API keys: roll the key and let the old one end now. Put the new one in Supabase. Look through the latest payments and refunds |
 | `STRIPE_WEBHOOK_SECRET` | In Stripe, open the webhook and roll its secret. Put the new one in Supabase |
-| `CORE_DB_URL` | Run the lines below, then put the new password into `CORE_DB_URL`. Somebody may have read the client book: ask a lawyer whether customers have to be told |
+| `CORE_DB_URL` | Run the lines below, then put the new password into `CORE_DB_URL`. Then restart the project (Settings, General), which also throws out whoever is still connected with the old one. Somebody may have read the client book: ask a lawyer whether customers have to be told |
 | `CORE_CRON_SECRET` | In Vault, edit `core cron secret`: 40 new letters and digits. Put the same ones in `CORE_CRON_SECRET` |
-| `CORE_LINK_KEY` | Put in a new one. Links in emails that were already sent stop working, and people have to ask for a new one |
+| `CORE_LINK_KEY` | Put in a new one, and do the third line of step 7 again. Every link in an email and every code of a gift card, a prepaid wash or a pass stops working at once, printed ones too. With its next round the clock gives each of them a new one: in step 9 the newest answers show a number above 0 behind `links.new_key`, one time. Nothing is sent by itself. In the console, send every gift card and code again, and the confirmation to everyone with a coming visit. No money and no booking is lost, and nobody is signed out |
 | `RESEND_API_KEY`, `TWILIO_AUTH_TOKEN` | Delete the key on that page, make a new one, put it in Supabase |
-| `SUPABASE_SERVICE_ROLE_KEY`, or the database password | In Supabase, Settings: replace the API keys and reset the database password. These open everything, so treat it like `CORE_DB_URL` |
+| one of Supabase's own keys (`sb_secret_...`, `SUPABASE_SERVICE_ROLE_KEY`), or the project's database password | In Supabase, Settings: make a new secret key and delete the old one, or replace the older keys all together, and reset the database password. Do the third line of step 7 again. These open everything, so treat it like `CORE_DB_URL` |
 | the owner's email account | Change its password first. Then, as another owner, switch that person off in the console. That signs them out everywhere |
 
 New password for the shop's database user:
@@ -326,6 +417,10 @@ $$;
 
 If the old secret still seems to be in use after a few minutes, run the third line of step 7 again. Until `CORE_DB_URL` has the new password too, the site can not book anything, so do both in one go.
 
+**Check, every time.** Ask the server as in step 7, and look at the clock as in step 9: `{"ok":true` and `200`. For a Stripe key, make one payment and see `200` at the webhook. Then make sure that the old key is dead: it is gone from the page where it was made, or marked as expired there. A key that was only replaced here and not ended there still opens the door.
+
+`CORE_DB_CA` and the key that starts with `pk_` are not secrets. Nothing has to be done when somebody sees them.
+
 ## Backups
 
 - **The database** is copied by Supabase, on the paid plans once a day. Under Database, Backups you see the copies and can go back to one. Check that page now and then: the newest copy should be from today or yesterday.
@@ -340,5 +435,6 @@ If the only owner can not sign in any more, do step 4 again. It switches the own
 
 - `API.md` is the contract, `example/` a bare site wired to it.
 - All tests: `node --test sites/core/test/*.test.mjs sites/core/server/test/*.test.mjs`. The ones for the server need `npm ci` in `sites/core/server` first, and Postgres 16 on `127.0.0.1:54329`.
+- Before you put a new version of the server online, run `server/test/deno.test.mjs` with a deno program on the path or in `CORE_DENO`: it packs the three functions and starts them the way Supabase does. Without deno it says that it was skipped.
 - `server/test/harness-pg.mjs` runs a scenario on Postgres and a stand-in for Stripe. It is the same rig as `test/harness.mjs`.
 - The functions are three thin files in `server/functions/`. All rules are in `server/http.mjs`.

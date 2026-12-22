@@ -303,7 +303,7 @@ test("package.sh: a live site gets its two public settings, and the repository n
   }
   fs.writeFileSync(live, JSON.stringify(settings));
   assert.match(pack(makeSite({ codes: [{ code: "SPRING", percent: 10 }], demo: false, privacyUrl: LIVE.privacyUrl }), newOut(), "--live", live).err, /discount codes/);
-  assert.match(pack(makeSite(null), newOut(), "--live", live).err, /demo can not be live/);
+  assert.match(pack(makeSite(null), newOut(), "--live", live).err, /this is a demo\. .*can not be live/);
 });
 
 test("package.sh: refuses a site that is not ready or that asks for something outside its folder", () => {
@@ -337,6 +337,95 @@ test("package.sh: refuses a site that is not ready or that asks for something ou
   assert.match(pack(noOwner, newOut()).err, /owner\.html/);
   assert.equal(pack(path.join(HOME, "nothing"), newOut()).code, 1);
   assert.equal(pack().code, 2);
+});
+
+/* A real shop that has not said yes to everything yet: some facts empty, some with a stand-in. */
+const PREVIEW = {
+  demo: false, preview: true, codes: [], phone: null, email: null, policy: null, sample: { policy: { type: "none" } },
+  confirm: { prices: false, hours: true, cards: false }
+};
+
+test("a preview does not go live, by any door, and the sentence says what the shop still has to confirm", () => {
+  const quiet = (html) => html.replace(/<p class="demo">.*<\/p>/, "").replace(/demo/gi, "site");
+  const site = makeSite(PREVIEW, { "index.html": quiet, "owner.html": quiet });
+  const live = path.join(HOME, "preview.json");
+  fs.writeFileSync(live, JSON.stringify({ api: "https://functions.example/functions/v1/api", stripeKey: "pk_test_stub" }));
+  const file = path.join(HOME, "preview.sql");
+  const doors = {
+    "--live": pack(site, newOut(), "--live", live), "--server": pack("--server", site, newOut()), "--public": pack(site, newOut(), "--public"),
+    "--check": pack("--check", site), "seed-sql": seedTool(site, "--email", OWNER.email, "--name", "Pat", "--out", file)
+  };
+  for (const [door, done] of Object.entries(doors)) {
+    assert.equal(done.code, 1, door + done.out);
+    assert.match(done.err, /still has to confirm: prices, cards\./, door);
+    assert.match(done.err, /stand-in for: policy\./, door);
+    assert.match(done.err, /Still empty: phone, email, privacyUrl\./, door);
+  }
+  assert.equal(fs.existsSync(file), false);
+  // To show it to the shop it may be put together, with the same sentence as a note.
+  const shown = pack(site, newOut());
+  assert.equal(shown.code, 0, shown.err);
+  assert.match(shown.err, /NOTE .*still has to confirm: prices, cards\./);
+  // Taking preview out does not make a no into a yes, and all of them are named, not only the first.
+  assert.match(pack("--server", makeSite(Object.assign({}, PREVIEW, { preview: false, sample: null })), newOut()).err, /still has to confirm: prices, cards\./);
+  assert.match(pack("--server", makeSite(Object.assign({}, PREVIEW, { confirm: {}, sample: null, phone: "+15550100100" })), newOut()).err, /still a preview.*Still empty/);
+});
+
+test("package.sh: a real shop without --live would show an error to everybody, so that is said here", () => {
+  assert.match(pack(makeSite(LIVE), newOut()).err, /--live/);
+});
+
+test("package.sh --check: says what is missing and makes nothing", () => {
+  const quiet = (html) => html.replace(/<p class="demo">.*<\/p>/, "").replace(/demo/gi, "site");
+  const ready = pack("--check", makeSite(LIVE, { "index.html": quiet, "owner.html": quiet }));
+  assert.equal(ready.code, 0, ready.err);
+  assert.match(ready.out, /ready to go live/i);
+  assert.match(ready.err, /NOTE {2}account\.html still says ".*demo/i, "a word that was forgotten is pointed out");
+  assert.equal(/index\.html/.test(ready.err), false);
+  assert.match(pack("--check", makeSite(Object.assign({}, LIVE, { hours: null, policy: null }))).err, /NOTE {2}Still empty in shop\.js: hours, .*policy.*nobody can pick a time/, "an answer that was forgotten is pointed out too");
+  const not = pack("--check", makeSite({ demo: false, codes: [{ code: "SPRING", percent: 10 }] }));
+  assert.equal(not.code, 1);
+  assert.match(not.err, /privacyUrl/);
+  assert.match(not.err, /discount codes/);
+  assert.match(pack("--check", makeSite(null)).err, /demo/);
+  assert.equal(pack("--check").code, 2);
+});
+
+test("package.sh: a site at the top of a folder full of other things takes only what is its own", () => {
+  const top = path.join(HOME, "top");
+  fs.cpSync(makeSite(null), top, { recursive: true });
+  for (const name of fs.readdirSync(top)) {
+    const file = path.join(top, name);
+    if (/\.(html|js)$/.test(name)) fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/(["'])\.\.\/core\//g, "$1sites/core/"));
+  }
+  fs.mkdirSync(path.join(top, "sites/other"), { recursive: true });
+  for (const name of ["server", "tools", "console", "kit"]) fs.cpSync(path.join(CORE, name), path.join(top, "sites/core", name), { recursive: true, filter: (from) => !from.includes("node_modules") && !from.endsWith("/test") });
+  for (const name of fs.readdirSync(CORE)) if (name.endsWith(".js")) fs.copyFileSync(path.join(CORE, name), path.join(top, "sites/core", name));
+  const extra = {
+    "sites/other/index.html": "<html>", "private/plan.txt": "not for anyone", "everything.zip": "x", "notes.txt": "x", "sw.js": "/* clears an old worker */",
+    "img/a.png": "x", "img/b.png": "x", "fonts/c.woff2": "x", "app.js": fs.readFileSync(path.join(top, "app.js"), "utf8") + "\nconst pictures = [\"img/\" + 1];\n",
+    "style.css": fs.readFileSync(path.join(top, "style.css"), "utf8") + "\n@font-face { font-family: X; src: url(fonts/c.woff2); }\n"
+  };
+  for (const [name, text] of Object.entries(extra)) {
+    fs.mkdirSync(path.dirname(path.join(top, name)), { recursive: true });
+    fs.writeFileSync(path.join(top, name), text);
+  }
+  const own = (...args) => run("bash", path.join(top, "sites/core/tools/package.sh"), ...args);
+  const out = newOut();
+  const done = own(top, out);
+  assert.equal(done.code, 0, done.err);
+  const files = everything(out);
+  assert.deepEqual(files.filter((name) => !name.startsWith("core/")).sort(),
+    ["account.html", "app.js", "fonts/c.woff2", "gift.html", "img/a.png", "img/b.png", "index.html", "order.html", "owner.html", "shop.js", "style.css", "sw.js"]);
+  assert.ok(files.includes("core/core.js"));
+  assert.match(fs.readFileSync(path.join(out, "index.html"), "utf8"), /"core\/core\.js"/);
+  assert.equal(files.some((name) => /\.(html|js)$/.test(name) && !name.startsWith("core/") && fs.readFileSync(path.join(out, name), "utf8").match(/["'(]sites\/core/)), false);
+  // The same checks as for any other site.
+  fs.writeFileSync(path.join(top, "gift.html"), fs.readFileSync(path.join(top, "gift.html"), "utf8").replace(/<meta name="robots"[^>]*>/, ""));
+  const refused = newOut();
+  assert.match(own(top, refused).err, /robots/);
+  assert.equal(fs.existsSync(refused), false);
+  assert.match(own(top, path.join(top, "new")).err, /inside the site/);
 });
 
 test("package.sh --server: the functions with this shop's facts, and nothing that is not needed", async () => {
@@ -411,7 +500,7 @@ test("README: every piece of SQL in it runs, in the order it is in, and does wha
     const [asked] = await sql`select * from net.asked`;
     assert.deepEqual([asked.url, asked.headers["x-cron-secret"], asked.headers["Content-Type"]], ["https://PROJECT.supabase.co/functions/v1/cron", secret, "application/json"]);
     await sql.unsafe(answers);
-    assert.deepEqual({ ...(await sql.unsafe(reach))[0] }, { vault: false, net: false, cron: false, public: false });
+    assert.deepEqual({ ...(await sql.unsafe(reach))[0] }, { vault: false, net: false, cron: false, public: false, visitor: false, signed_in: false });
     await sql.unsafe(stop);
     assert.equal((await sql`select * from cron.job`).length, 0);
 
@@ -436,5 +525,29 @@ test("README: it names every setting, and the events are the ones the adapter kn
   for (const name of names) if (!["CORE_IP_HEADER", "CORE_ENV", "STRIPE_API_BASE"].includes(name)) assert.ok(text.includes("`" + name + "`"), name);
   assert.ok(text.includes("`" + API_VERSION + "`"));
   const events = Array.from(text.matchAll(/^ {3}- `([a-z_.]+)`$/gm), (found) => found[1]);
-  assert.equal(events.length, 11);
+  assert.equal(new Set(events).size, events.length);
+  assert.ok(text.includes(" " + events.length + " events"), "the check says how many");
+  // The object that an event carries is what the adapter reads. Every kind it reads has an event, and no event is of another kind.
+  const gateway = fs.readFileSync(path.join(CORE, "server/gateway-stripe.mjs"), "utf8");
+  const reads = gateway.slice(gateway.indexOf("async function idsIn("), gateway.indexOf("async function event("));
+  const kinds = Array.from(reads.matchAll(/case "([a-z_]+)":/g), (found) => found[1]).sort();
+  assert.ok(kinds.length >= 8);
+  const kindOf = (event) => (event.startsWith("charge.dispute.") ? "dispute" : event.startsWith("customer.subscription.") ? "subscription" : event.split(".")[0]);
+  assert.deepEqual([...new Set(events.map(kindOf))].sort(), kinds);
+});
+
+test("README: the commands in it are ones the tools know, and the promises of its checks hold", async () => {
+  const text = fs.readFileSync(path.join(CORE, "README.md"), "utf8");
+  for (const [, tool] of text.matchAll(/sites\/core\/(tools\/[\w-]+\.\w+)/g)) assert.ok(fs.existsSync(path.join(CORE, tool)), tool);
+  const known = pack().err + fs.readFileSync(path.join(CORE, "tools/seed-sql.mjs"), "utf8");
+  for (const line of text.matchAll(/(?:package\.sh|seed-sql\.mjs)[^`\n]*/g)) for (const [option] of line[0].matchAll(/--[a-z]+/g)) assert.ok(known.includes(option), option);
+  // What it says the server answers is what the server answers.
+  const says = fs.readFileSync(path.join(CORE, "server/http.mjs"), "utf8");
+  for (const words of ["This server is not set up.", "Something went wrong on our side", "That shop is not here.", "CORE_DB_CA is not set"]) assert.ok(text.includes(words) && says.includes(words), words);
+  // Every step has its check, and nothing in here is a key.
+  const steps = text.slice(text.indexOf("## Going live"), text.indexOf("## The list, once more")).split(/^### /m).slice(1);
+  assert.equal(steps.length, 12);
+  for (const step of steps) assert.match(step, /\*\*Check/, step.split("\n")[0]);
+  assert.equal(/[sr]k_(live|test)_[A-Za-z0-9]|whsec_[A-Za-z0-9]|sb_secret_[A-Za-z0-9]/.test(text), false);
+  assert.equal(text.includes("\u2014"), false);
 });

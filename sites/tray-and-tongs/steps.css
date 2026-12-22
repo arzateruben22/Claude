@@ -12,9 +12,9 @@
 [class$="__title"]:focus-visible { outline: none; }
 [class$="__section-title"], [class$="__part-title"], [class$="__panel-title"] { font: 700 1.25rem/1.5rem var(--big); padding: 6px 0; outline: none; }
 [class$="__status"], [class$="__lead"], [class$="__state"] { font-size: 1.0625rem; line-height: 1.5rem; padding-top: 6px; }
-[class$="__status"]:empty, [class$="__error"]:empty { display: none; }
+[class$="__status"]:empty, [class*="__error"]:empty { display: none; }
 [class$="__state"], .c-order__status { font-weight: 600; }
-[class$="__error"] { background: var(--white); color: var(--cereza); font-weight: 600; padding: 10px 14px; margin: 10px 0; }
+[class*="__error"] { background: var(--white); color: var(--cereza); font-weight: 600; padding: 10px 14px; margin: 10px 0; }
 [class$="__loading"] { padding: 18px 0; font-weight: 600; }
 [class$="__kept"], [class$="__terms"], [class$="__mail"], [class$="__foot"] { padding-top: 8px; line-height: 1.5rem; }
 
@@ -33,7 +33,7 @@
 [class$="__when"] { font: 700 1.375rem/1.75rem var(--big); padding-top: 8px; }
 [class$="__lines"] { padding-top: 10px; }
 .c-order__lines { font: 700 1.125rem/1.625rem var(--big); }
-[class$="__panel"], .c-manage__outcome-box { background: var(--panel, var(--white)); padding: 14px 16px 18px; margin-top: 14px; }
+[class$="__panel"], .c-manage__outcome-box { background: var(--panel, var(--white)); padding: 14px 16px 18px; margin-top: 14px; width: 100%; }
 [class*="__field"] > label, [class$="__label"] { display: block; font-weight: 600; padding: 10px 0 5px; }
 [class*="c-"] input:not([type=checkbox]):not([type=radio]), [class*="c-"] select { display: block; width: 100%; height: 48px; padding: 0 12px; border: 0; border-bottom: 2px solid var(--choc); background: var(--field, var(--white)); font-size: 1.0625rem; }
 [class*="c-"] input[type=checkbox], [class*="c-"] input[type=radio] { flex: none; width: 22px; height: 22px; margin: 0 12px 0 0; accent-color: var(--choc); }
@@ -42,13 +42,16 @@
 /* ---------- the card step ---------- */
 
 .c-pay { padding-top: 2px; }
-.c-pay__title { font-size: 1.5rem; line-height: 1.75rem; }
+.c-pay__title { font-size: 1.5rem; line-height: 1.75rem; padding-bottom: 8px; }
+.c-pay__button { scroll-margin-bottom: 24px; }
 .c-pay__summary .c-pay__row:last-child dd, .c-pay__money .c-pay__row:last-child dd { font: 800 1.75rem/2rem var(--big); }
 .c-pay__step { margin-top: 14px; }
 .c-paystep__box { background: var(--panel, var(--white)); padding: 14px 16px; }
-.c-paystep__title, .c-paystep__outcomes-title { font-weight: 700; padding-bottom: 4px; }
-.c-paystep__outcomes { display: flex; flex-direction: column; padding-top: 10px; }
-.c-paystep__outcome { display: flex; align-items: center; min-height: 48px; width: 100%; text-align: left; cursor: pointer; }
+.c-paystep .c-paystep__title, .c-paystep .c-paystep__outcomes-title { font: 700 1.0625rem/1.5rem var(--text); padding: 0; float: left; width: 100%; }
+.c-paystep legend + * { clear: both; }
+.c-paystep .c-paystep__outcomes-title { padding-top: 12px; }
+.c-paystep__outcomes { display: flex; flex-direction: column; }
+.c-paystep__outcome { display: flex; align-items: center; min-height: 44px; width: 100%; text-align: left; cursor: pointer; }
 
 /* ---------- picking another time ---------- */
 
@@ -60,6 +63,7 @@
 .c-times__day.is-chosen, .c-times__slot.is-chosen { background: var(--choc); color: var(--white); }
 .c-times__slots { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 0 10px; }
 .c-times__slot { min-height: 52px; padding: 4px 16px; background: var(--pink); display: inline-flex; align-items: center; gap: 10px; }
+.c-times__slot-left, .c-times__day:not(.is-off) .c-times__day-left { display: none; }
 .c-times__slot-time { font: 800 1.25rem/1 var(--big); }
 .c-times__earlier, .c-times__later { min-height: 44px; font-weight: 700; text-decoration: underline; text-underline-offset: 5px; margin-right: 20px; }
 .c-times__earlier[disabled], .c-times__later[disabled] { color: #7A635A; text-decoration: none; }
@@ -68,9 +72,10 @@
 /* ---------- a name on a box ---------- */
 
 .carton { position: relative; }
-.name-tag { position: absolute; left: 50%; bottom: 13%; transform: translateX(-50%) rotate(-2.5deg); width: max-content; max-width: 78%; background: var(--white); padding: 12px 20px 11px; text-align: center; box-shadow: 0 2px 0 rgb(55 25 15 / .28); }
+.name-tag { position: absolute; left: 50%; bottom: -30px; transform: translateX(-50%) rotate(-2.5deg); width: max-content; max-width: 78%; background: var(--white); padding: 12px 20px 11px; text-align: center; box-shadow: 0 2px 0 rgb(55 25 15 / .28); }
 .name-tag b { display: block; font: 800 1.75rem/2rem var(--big); overflow-wrap: anywhere; }
 .name-tag span { display: block; line-height: 1.375rem; }
+.carton:has(.name-tag) { margin-bottom: 58px; }
 .gift-base { grid-template-columns: repeat(var(--across, 4), 1fr); min-height: 220px; align-content: start; }
 
 /* ---------- the account page ---------- */
@@ -78,20 +83,23 @@
 .desk { background: var(--white); padding: 28px var(--in) 60px; min-height: 70vh; --rule: var(--steel); --panel: var(--steel); --field: var(--white); }
 .desk .c-pay, .desk .c-fields, .desk .c-account__signin { --field: #FBE3E4; }
 .desk .field input, .desk .field select { background-color: #FBE3E4; }
-.desk [class$="__panel"] { --panel: var(--white); }
-.desk [class$="__error"] { padding: 0; }
+.desk [class$="__panel"] > * { --panel: var(--white); --rule: var(--white); }
+.desk [class$="__panel"] [class*="__error"] { padding: 10px 14px; }
+.morning { --rule: #FBE3E4; --panel: #FBE3E4; }
+.desk [class*="__error"] { padding: 0; }
 .desk h1 { font: 800 1.875rem/2rem var(--big); }
 .desk .step-place, .desk .panel { max-width: 34rem; }
 .view { max-width: 34rem; }
 .view h1 { outline: none; }
 .picture { margin: 0 auto 26px; max-width: 420px; }
-.picture .carton { margin: 0; }
+.picture .carton { margin-top: 0; margin-inline: 0; }
 .picture .plate { position: relative; background: var(--steel); border-top: 3px solid var(--white); box-shadow: inset 0 -11px 0 -2px var(--shade), 0 0 0 2px var(--shade); padding: 14px 24px 26px 14px; display: flex; flex-wrap: wrap; }
 .plate .pc { width: 72px; margin: 0 -12px -10px 0; rotate: var(--lie, 0deg); --r: 1; }
 .c-account__section { padding-top: 30px; }
 .c-account__item { padding: 12px 0; border-top: 2px solid var(--steel); }
 .c-account__item-when { font: 700 1.125rem/1.5rem var(--big); }
 .c-account__list { padding: 0; }
+.js .desk ~ .foot { padding-bottom: 28px; }
 .elsewhere { margin-top: 40px; padding-top: 14px; border-top: 2px solid var(--steel); }
 .elsewhere .link { display: flex; align-items: center; }
 
@@ -105,7 +113,9 @@
 .desk form .problem { padding: 0; margin: 12px 0 0; }
 
 .c-purchase__code, .c-gift__code { font: 800 1.5rem/2rem var(--big); padding: 10px 0; overflow-wrap: anywhere; }
-.c-purchase__group, .c-gift__group { display: inline-block; margin-right: .5em; }
+.c-purchase__group, .c-gift__group { display: inline-block; }
+.c-purchase__body > p, .c-gift__body > p { padding-top: 6px; }
+#tray-code-note { scroll-margin-bottom: 60px; }
 .c-purchase__qr, .c-gift__qr { width: 168px; padding: 10px 0; }
 .c-purchase__qr svg, .c-gift__qr svg { display: block; width: 100%; height: auto; }
 .c-gift__message { font: 700 1.375rem/1.75rem var(--big); padding: 10px 0; }

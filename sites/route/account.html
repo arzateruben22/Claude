@@ -10,14 +10,30 @@
 <link rel="icon" type="image/svg+xml" href="img/icon.svg">
 <link rel="preload" as="font" type="font/woff2" href="fonts/barlow-latin-700-normal.woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script>document.documentElement.className = "js";</script>
+<script defer src="shop.js"></script>
+<script defer src="../core/engine.js"></script>
+<script defer src="../core/core.js"></script>
+<script defer src="../core/kit/move.js"></script>
+<script defer src="shared.js"></script>
+<script defer src="account.js"></script>
 </head>
 <body class="alone">
-<main class="alone__in">
+<div class="alone__in">
+<header class="alone__top">
 <p class="demo">Demo site: sample prices, hours and address</p>
-<h1>Your bookings</h1>
 <p class="who"><b>Marea Mobile Detail.</b> <a href="index.html">Back to the week</a></p>
-<p>This is where a visit is moved or canceled, a plan is changed and a gift card is bought. It isn't connected yet.</p>
-<p>Until then, text <a class="in" href="sms:+13105550164">(310) 555-0164</a>.</p>
+</header>
+<main id="view">
+<h1>Your bookings</h1>
+<div class="nojs">
+<p class="lead">To move or cancel a visit, text <a href="sms:+13105550164">(310) 555-0164</a> or write to <a href="mailto:marea@example.com">marea@example.com</a>.</p>
+<p>Moving is free until 24 hours before. Cancel by then and the $40 deposit goes back to your card. Inside 24 hours it stays with us. If it rains, we move you free.</p>
+<p>A visit starts at $65 for a Driveway Wash and $145 for Inside &amp; Out. <a class="in" href="index.html#prices">All prices</a></p>
+</div>
 </main>
+<p class="vh" id="live" aria-live="polite"></p>
+<footer class="alone__foot"><p><a href="index.html#prices">Prices</a> <a href="#gift">Gift cards</a> <a href="tel:+13105550164">(310) 555-0164</a> <a href="owner.html">Owner</a></p><p>Marea Mobile Detail is a sample business made for this demo.</p></footer>
+</div>
 </body>
 </html>

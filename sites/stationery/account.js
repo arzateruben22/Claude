@@ -82,11 +82,19 @@
   function dressAccount(me) {
     place.dataset.view = "account";
     delete place.dataset.paper;
-    const visits = place.querySelectorAll(".c-account__section--upcoming .c-account__item, [data-section=upcoming] .c-account__item");
+    sayGifts(me);
+    const visits = place.querySelectorAll(".c-account__section--upcoming .c-account__item");
     me.upcoming.forEach(function (visit, at) {
       const room = roomOf(visit.resourceId), row = visits[at];
       if (room && row && !row.querySelector(".mine__paper")) row.prepend(make("span", { class: "paper mine__paper", "data-paper": room.id, "aria-hidden": "true" }));
     });
+  }
+
+  /* The core lists what was paid for a gift card, but has no way back to the card itself from here. The email does. */
+  function sayGifts(me) {
+    const section = place.querySelector(".c-account__section--receipts");
+    if (!section || section.querySelector(".mine__gifts") || !/gift/i.test(me.receipts.map(function (one) { return one.what || one.label || JSON.stringify(one); }).join(" "))) return;
+    section.append(make("p", { class: "mine__gifts" }, "To see a card you gave, or print it again, open the link in the email with its receipt. Can't find it? Call us and we'll send it again."));
   }
 
   /* "Move it" and "Cancel it" on the confirmation open this page with the question already asked. */
@@ -99,6 +107,11 @@
     const button = Array.from(place.querySelectorAll("button")).find(function (one) { return one.textContent === words; });
     if (button) button.click();
   }
+
+  /* A visit, a place on the list and a bill stand on a card. The way in is an envelope. */
+  let shown = null;
+  function dressDoor() { place.dataset.view = shown.name === "account" ? "door" : "visit"; delete place.dataset.paper; }
+  root.addEventListener("hashchange", function () { if (shown && /^#(m|w|p|in)=/.test(root.location.hash)) setTimeout(dressDoor); });
 
   function hear(what, detail) {
     if (what === "loaded" && detail.booking) { dressVisit(detail.booking); openWanted(); }
@@ -115,14 +128,14 @@
   async function begin() {
     const back = await core.pay.resume();       // from the bank's own page
     if (back) say(back.ok ? (back.message || "Thank you. That went through.") : back.error.message);
-    place.dataset.view = /^#(m|w|p)=/.test(root.location.hash) ? "visit" : "door";
-    core.parts.fromLink(place, {
+    shown = core.parts.fromLink(place, {
       level: 1, on: hear,
       manage: inner("manage"),
       paylink: Object.assign(inner("paylink"), {}),
       wait: Object.assign(inner("wait"), { onPick: function (slot, wait) { carry(wait.lines[0], { date: core.time.parts(slot.start).date, start: slot.start }); } }),
       account: Object.assign(inner("account"), { onAgain: function (answer) { if (answer.lines.length) carry(answer.lines[0]); else say(answer.message); } })
     });
+    dressDoor();
   }
   begin();
 })(window);

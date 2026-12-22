@@ -587,6 +587,9 @@
     $("when").hidden = !open;
     if (open) { renderDays(shownDate); renderTimes(view, shownDate); }
 
+    // A time that went, or that the facial they changed to does not fit: said here, next to the one in its place.
+    put($("when-said"), slot && gone ? clockTime(gone) + " just went. This is the next opening." : slot && view.missed && !choice.who ? missedWords(view) : "");
+    $("when-said").hidden = !$("when-said").textContent;
     renderPeople(view, shownDate);
 
     const extras = (service.options || []).map(function (id) { return core.shop.options.find(function (one) { return one.id === id; }); }).filter(Boolean);
@@ -688,7 +691,7 @@
       input.disabled = off && !input.checked;
       put(label.children[2], one ? one.name + (off ? ", off " + (daysAway(noonOf(date)) ? LONG_DAYS[dow] + "s" : "today") : "") : "Whoever's free");
     });
-    put($("who-word"), view.missed ? missedWords(view)
+    put($("who-word"), view.missed && choice.who ? missedWords(view)
       : !choice.who && view.slot && person(view.slot.resourceId) ? "At " + clockTime(view.slot.start) + " that's " + person(view.slot.resourceId).name + "." : "");
   }
 
@@ -994,6 +997,7 @@
   /* The chair they wanted is not theirs. The clock goes to the next opening, and the others stand under the words. */
   async function tellGone(slot, error) {
     const time = clockTime(slot.start), ran = error.code === "expired";
+    gone = null;
     if (freeing) await freeing;
     known.forEach(function (one) { one.at = 0; });
     Object.assign(choice, { start: slot.start, date: dateOf(slot.start) });

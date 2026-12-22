@@ -14,7 +14,9 @@
   const way = (id, name, said, title, was, desc, add, min, address, note) => ({
     id, name, said, title, was, desc, group: "Catering", mode: "day", perDay: 2, dayPool: "jobs", leadDays: 12, minutes: 60, times: TIMES,
     priceCents: plus(add, min)[0][1], qty: { min, max: 300, step: 5, label: "people" }, tiers: plus(add, min),
-    address, options: EXTRAS, questions: ask(note), policy: TERMS
+    address, options: EXTRAS, questions: ask(note), policy: TERMS,
+    // What the kitchen gets out for each person: the console adds a day's jobs up from this. The same pounds as perHead below.
+    prep: [{ id: "tri-tip", name: "tri-tip", unit: "lb", each: 0.45, round: 1 }, { id: "chicken", name: "chicken", unit: "pieces", each: 1, round: 1 }]
   });
   window.SHOP = {
     id: "over-the-coals", name: "Pinquito Barbecue Co.", trade: "restaurant", demo: true, tz: "America/Los_Angeles", currency: "USD", locale: "en-US",
@@ -53,7 +55,7 @@
     tax: { percent: 7.75, on: ["items", "services"] }, tips: { percents: [] },
     gift: { amountsCents: [5000, 10000, 20000], minCents: 2500, maxCents: 50000, designs: [{ id: "coals", name: "Coals" }], expiresDays: null },
     codes: [{ code: "SCHOOL5", percent: 5, on: "booking", minCents: 100000, until: null, once: false }],
-    visitFields: [{ id: "leftover", label: "How much was left over?", type: "text", toClient: true }],
+    visitFields: [{ id: "leftover", label: "What was left over", type: "choice", choices: ["Nothing", "One pan", "Two pans"], toClient: true }],
     alerts: { email: null, on: ["booking", "cancel", "order"] },
     console: { accent: "#A3160F", ink: "#17120D", ground: "#FFF6E0", mark: null }, demoPin: "2468", live: null,
     // How to find the place, in words: one line for catering, one for the counter.

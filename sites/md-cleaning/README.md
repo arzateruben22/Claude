@@ -1,32 +1,33 @@
 # MD Cleaning Solutions (Curbside)
 
 A real mobile detailer in Los Angeles and Orange County. **Preview: the business has not approved it.** Every page is
-`noindex`, nothing is sent, booked or charged, and the prewritten text message is the only route that reaches them today.
+`noindex`. Nothing is sent, booked or charged: a request stays on the visitor's own device, and the prewritten text message is
+the only route that reaches the business today.
 
-Run it: serve the repo from any web server and open `sites/md-cleaning/`. No build step.
+Run it: serve the repo from any web server and open `sites/md-cleaning/`. No build step. The owner's side is `owner.html`
+(linked in the footer while it is a preview, PIN 2468). Add `?outcomes` to try a declined card and a bank that asks.
 
-| File | What it holds |
-|---|---|
-| `shop.js` | Every fact: phone, Instagram, packages and prices (from the business's flyer), area ZIPs, sample hours and deposit |
-| `index.html` | The whole page as plain HTML, readable with JavaScript off, and the empty request sheet |
-| `style.css` | Asphalt above, washed below, one ice line between them |
-| `grime.js` | The dirt drawn over the photo and the squeegee: by hand, by keyboard, by the first scroll |
-| `app.js` | Prices from the shared core, the ZIP check, the request sheet. Ends in `commit(choice)` |
-| `account.html`, `account.js` | The page the emailed links open |
+**The money path.** Package, day and time, where the car is, name and number, deposit, done. `app.js` starts the booking with
+`core.book.start` and takes the payment with `core.pay`; it works the same live, once `live` is filled in in `shop.js`
+(`sites/core/README.md`). `account.html` opens every emailed link: move, cancel, another card, a pay link, the customer's visits.
 
-**Where to change things.** Prices, names, phone, hours, deposit: `shop.js`, and the same prices in `index.html`
-(`node sites/core/tools/check-static.mjs sites/md-cleaning` compares the two). Colors: the top of `style.css`. Photo:
-`img/mclaren-960.webp` and `img/mclaren-1600.webp`. Before and after: the section appears by itself when a before and an
-after photo are shared from the owner's page with the same caption.
+**Where to change things.** Prices, names, phone, hours, deposit, ZIPs: `shop.js`, and the same prices in `index.html`
+(`node sites/core/tools/check-static.mjs sites/md-cleaning` compares the two). The look: the top of `style.css`; the customer's
+page: `account.css`; the dirt and the squeegee: `grime.js`.
 
 **What is sample.** Hours (Monday to Saturday, 9 to 5), the $25 deposit and its terms, how full the days are, and `minutes`,
-which only keeps times from overlapping. All of it is marked where it shows, or never shown. Delete the `sample` block and it is gone.
+which only keeps times from overlapping. All of it is marked where it shows, or never shown. When the business confirms, put the
+real ones in `shop.js` and delete the `sample` block. Set `lengths: true` once `minutes` is right: calendar entries appear then.
 
-**Taps.** A price: 0. What is in a package: 0 to 1. From a package to its times: 2. To the button that commits: 5 plus typing.
-Call or text: 1. Change the package in the sheet: 1.
+**Taps.** A price: 0. What is in a package: 0 to 1. From a package to its times: 2. To the payment: 6 plus typing, and one more
+to finish. Someone remembered on this phone: the same 6 with nothing to type. Change the package: 1. Call or text: 1.
 
-**Effects.** The wash, and the price that moves from the board into the sheet. The wash takes one idea from a saved 21st.dev
-prompt, `morph-gallery`: one drawing surface, two pictures, one number between them.
+**Photos to take** (landscape, 1600 px or wider, no filter, plates out of sight)
+- The first screen: one clean car, whole side, daylight, the van behind it if possible. Replaces `img/mclaren-960.webp` and
+  `img/mclaren-1600.webp`, whose use is still to be confirmed (question 11).
+- Three before and after pairs, same spot and same light: seats, carpet, paint. Add them on the owner's page as before and after
+  with the same caption and share them; the section then appears on the first page by itself.
+- The logo as a file with a clear background, to replace `img/md-logo-white.png`.
 
 **To ask the business**
 1. What should the $50 package be called? The flyer says "Top tier". The preview calls it `Wash, wheels, vacuum`, which is what is in it.

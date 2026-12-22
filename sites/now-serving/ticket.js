@@ -171,6 +171,7 @@
     function tooLate(words) {
       const wrong = make("p", "wrong", words);
       wrong.setAttribute("role", "alert");
+      box.querySelector('[data-at="cancel"]').hidden = true;
       box.querySelector(".ask-box").replaceChildren(wrong, press("Close", "text", shut));
     }
     function shut() {

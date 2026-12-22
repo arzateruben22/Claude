@@ -128,7 +128,7 @@ export async function open(spec = {}) {
   const time = spec.live ? "" : "?demoTime=" + (spec.at || TUESDAY);
   await p.goto(base + time + (spec.path || ""));
   const one = makePerson(p, context, errors, base + time);
-  if (spec.signIn !== false && !spec.live) await one.signIn(shop ? shop.demoPin || "2468" : spec.pin || "2468");
+  if (spec.signIn !== false && !spec.live) await one.signIn(shop ? shop.demoPin || "2468" : spec.pin || (/PIN is (\d+)/.exec(await one.text()) || [])[1] || "2468");
   return one;
 }
 

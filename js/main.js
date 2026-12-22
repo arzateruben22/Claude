@@ -618,13 +618,13 @@
     const slots = error.slots || [];
     const e = say.errors;
     if (error.code === "paused") return { pickup: null, at: null, slots: [], words: e.paused(error.until ? clock(error.until) : null) };
-    if (state.when !== "asap") return { pickup: null, at: slots.length ? slots[0].start : null, slots: slots, words: e[error.code] && typeof e[error.code] === "string" ? e[error.code] : error.message || e.server };
+    if (state.when !== "asap") return { pickup: null, at: slots.length ? slots[0].start : null, slots: slots, words: typeof e[error.code] === "string" ? e[error.code] : e.server };
     if (error.code === "closed" || error.code === "slot_taken") {
       const isOpen = core.open().open;
       return { pickup: slots.length ? slots[0].start : null, at: slots.length ? slots[0].start : null, isFirst: true, slots: slots,
         words: error.code === "slot_taken" ? e.full : isOpen ? e.late : openWords() };
     }
-    return { pickup: null, at: null, slots: slots, words: error.code === "server" ? e.server : error.message };
+    return { pickup: null, at: null, slots: slots, words: typeof e[error.code] === "string" ? e[error.code] : e.server };
   }
 
   function paintWhen() {
@@ -751,6 +751,7 @@
     event.preventDefault();
     if (state.sending) return;
     refuse("");
+    wrong($("w-code"), "");
     if (!state.lines.length) return;
     if (!navigator.onLine) return refuse(say.errors.offline);
     if (state.ownTip && !typedTip()) return $("f-tip").focus();
@@ -1073,7 +1074,12 @@
     wide.addEventListener("change", function () { placeTotals(); paintFoot(); });
     window.addEventListener("offline", function () { state.note = say.errors.offline; paintFoot(); });
     window.addEventListener("online", function () { state.note = null; refuse(""); paintFoot(); });
-    window.setInterval(function () { if (!document.hidden && !state.lines.length) paintFoot(); }, 60000);
+    // "About 12:25 PM" moves on while someone is choosing, and a pause in the kitchen ends.
+    window.setInterval(function () {
+      if (document.hidden) return;
+      if (!state.lines.length) paintFoot();
+      else if (state.open && state.step === "form" && !state.sending) askTimes();
+    }, 60000);
 
     // Moving about in the page is not a step to go back from.
     [["add-more", "menu"], ["address", "find-us"]].forEach(function (pair) {

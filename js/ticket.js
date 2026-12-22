@@ -72,7 +72,7 @@ window.Ticket = function (core, place, given) {
     if (order.status === "making") return say().making + " " + say().readyAbout(speak.whenWords(at));
     if (order.status === "cancelled" && refunded) return say().cancelledBack(core.moneyExact(refunded));
     if (order.status === "pending" && given.isNew) return say().processing;
-    return say().status[order.status];
+    return say().state[order.status];
   }
 
   function paint() {

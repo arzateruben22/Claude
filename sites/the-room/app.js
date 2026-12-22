@@ -733,6 +733,7 @@
     core.remember("again", null);
     if (!tableOf(last.table)) return;
     choice.party = last.party;
+    if (last.date && ahead(last.date) >= 0) choice.date = last.date;
     view.again = last;
   }
 

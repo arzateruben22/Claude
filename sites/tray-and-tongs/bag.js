@@ -40,6 +40,7 @@
 
     const byId = function (id) { return doc.getElementById(id); };
     const money = function (cents) { return core.moneyExact(cents); };
+    const short = function (cents) { return money(cents).replace(".00", ""); };      // where it is said, not added up
     const itemOf = function (id) { return core.shop.items.find(function (item) { return item.id === id; }); };
     const serviceOf = function (id) { return core.shop.services.find(function (service) { return service.id === id; }); };
     const some = function (n, item) { return n + " " + (n === 1 ? item.one : item.many); };
@@ -87,6 +88,7 @@
       input.setAttribute("aria-invalid", "true");
       input.setAttribute("aria-describedby", line.id);
       input.after(line);
+      input.addEventListener("input", function () { markField(input, ""); }, { once: true });
     }
 
     /* One press, one call. It keeps the focus, says that it is working, and does nothing when pressed again. */
@@ -261,10 +263,12 @@
         error_server: sentence({ code: "server" })
       };
       return core.parts.pay(place, started.payment, {
-        what: what, token: started.token, quote: started.quote, text: text, level: more.level || 3, focus: true,
+        what: what, token: started.token, text: text, level: more.level || 3, focus: true,
         appearance: { theme: "flat", variables: { colorPrimary: "#37190F", colorText: "#37190F", colorDanger: "#8E1230", colorBackground: "#FFFBF4", borderRadius: "0px", fontFamily: "Arial, sans-serif", fontSizeBase: "17px" } },
         onNext: more.onNext, onRestart: more.onBack,
         on: function (event, detail) {
+          const press = place.querySelector(".c-pay__button");
+          if (event === "declined" && press) setTimeout(function () { press.scrollIntoView({ block: "nearest" }); }, 0);
           if (event !== "lost") return;
           const line = place.querySelector(".c-pay__error");
           if (line && detail.error.code === "payment_failed") line.textContent = "We stopped after a few tries, and nothing was charged. " + (more.stopped || "") + " You can start again with another card, or call " + phone() + ".";
@@ -290,6 +294,8 @@
       status_expired: "This one was never paid, so we put the bread back. Nothing was charged.",
       pickup: "Ready about {time}", pickup_day: "Ready on {day}, about {time}",
       cancel_ask: "We put the bread back in the case and your {amount} goes back to your card.",
+      cancel_ask_free: "We put the bread back in the case. What came off your gift card goes back on it.",
+      cancelled_free: "Cancelled. Your gift card has its money back.",
       cancel_no: "Keep it",
       cancelled: "Cancelled. Your {amount} is on its way back to your card.",
       no_link: "Open the link in your receipt to see your order here.",
@@ -338,7 +344,7 @@
     }
 
     return {
-      make: make, button: button, link: link, byId: byId, money: money, itemOf: itemOf, serviceOf: serviceOf, some: some, pieces: pieces, phone: phone,
+      short: short, make: make, button: button, link: link, byId: byId, money: money, itemOf: itemOf, serviceOf: serviceOf, some: some, pieces: pieces, phone: phone,
       isEmail: isEmail, hasName: hasName, clock: clock, minutesLeft: minutesLeft, checkFields: checkFields, markField: markField, working: working,
       sentence: sentence, piece: piece, lay: lay, piecesOf: piecesOf, carton: carton, conchasFor: conchasFor, giftBox: giftBox, light: light, pay: pay,
       order: order, letter: letter, fixCalendar: fixCalendar

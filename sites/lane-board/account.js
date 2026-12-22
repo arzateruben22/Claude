@@ -121,6 +121,8 @@
     const set = function (isOpen, still) {
       li.classList.toggle("is-open", isOpen);
       head.setAttribute("aria-expanded", String(isOpen));
+      const shower = li.querySelector(".shower");
+      if (shower) shower.textContent = isOpen ? "Hide my code" : "Show my code";
       if (!isOpen) return;
       if (!glass) glass = window.SkylarkGlass(host);
       glass.write(good.n, { now: still });
@@ -169,7 +171,7 @@
       button("Change card", "link", function (el) { changeCard(box, el, plan); }),
       button("Stop my plan", "link", function (el) { ask(box, el, stopPlan(plan, good, day)); })
     ];
-    if (pass && pass.shown) acts.unshift(button("Show my code", "link", function (el) { el.closest(".row").querySelector(".row__head").click(); }));
+    if (pass && pass.shown) acts.unshift(button("Show my code", "link shower", function (el) { el.closest(".row").querySelector(".row__head").click(); }));
     const extra = build("div", { class: "row__text row__text--always" }, [build("div", { class: "acct__facts" }, lines), acts.length ? build("p", { class: "pass__do" }, acts) : null, box]);
     return row(good, "No. " + good.n + " all month", [C.sizeOf(good.size).name, carWords(car)].filter(Boolean).join(". "), isStopped ? "Ends" : C.dollars(plan.nextBillCents || plan.priceCents), isStopped ? day : "on " + day, pass, extra, plan.left.today === 0 ? "done" : "yes");
   }
@@ -358,7 +360,7 @@
   function payLink(token) {
     const place = build("div", { class: "acct__form" });
     show([band("acct__top", [place])]);
-    core.parts.paylink(place, { token: token, level: 1, text: { title: "Pay Skylark" }, inner: { pay: { appearance: C.cardLook.appearance, fonts: C.cardLook.fonts, text: { title: "Card" } } } });
+    core.parts.paylink(place, { token: token, level: 1, text: { title: "Pay Skylark" }, inner: { pay: { appearance: C.cardLook.appearance, fonts: C.cardLook.fonts, text: { title: "Card", pay: core.mode === "demo" ? "Pay {amount} (preview, no charge)" : "Pay {amount}" } } } });
   }
 
   async function start() {

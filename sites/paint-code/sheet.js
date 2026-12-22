@@ -57,7 +57,7 @@
       if (flow === "days") return page.plan();
       const sized = visit().variants.length > 0;
       const lines = [{ id: flow, qty: 1, variants: sized ? { size: picked.size } : {}, options: [] }];
-      return { lines: lines, quote: core.local.quote({ kind: "booking", lines: lines }), words: visit().name, color: page.plan().color };
+      return { lines: lines, quote: core.local.quote({ kind: "booking", lines: lines }), words: visit().name };
     }
     /* The inspection is free and asks for no card. */
     function bare() { const quote = job().quote; return quote.ok && quote.policy.type === "none"; }
@@ -175,7 +175,7 @@
       attempt.leave();
       dialog.close();
       document.documentElement.classList.remove("has-sheet");
-      const back = opener && opener.isConnected ? (opener.matches("button") ? opener : opener.closest(".plan") && opener.closest(".plan").querySelector(".button")) : null;
+      const back = opener && opener.isConnected ? (opener.matches("button") ? opener : opener.closest(".plan, #bar") && opener.closest(".plan, #bar").querySelector(".button")) : null;
       if (back) back.focus({ preventScroll: true });
       if (made || moving) picked.key = "";
       const next = after;
@@ -369,7 +369,7 @@
           const cell = parts.cells[bay.id + day.date];
           if (!cell) return;
           const fits = parts.fits[bay.id][i];
-          const kind = isShut(day.date) ? "shut" : day.open ? (fits.open ? "start" : "short") : day.reason === "full" ? "taken" : "past";
+          const kind = isShut(day.date) ? "shut" : fits.open ? "start" : day.open ? "short" : day.reason === "full" ? "taken" : "past";
           cell.className = "cell is-" + kind;
           cell.disabled = kind === "shut" || kind === "past";
           cell.textContent = kind === "start" ? String(Number(day.date.slice(8))) : kind === "shut" ? "Closed" : "";
@@ -442,7 +442,7 @@
         if (picked.next.length && words === picked.lost) box.append(nextOnes(function (slot) { return "Start " + label(T.parts(slot.start).date); }, function (slot) { take(slot); drawWeeks(picked.from); loadBays(); paintFoot(); }));
         if (wait) box.append(button("Tell me if this opens up", function () { drawWait(box, wait); }, "link"));
       } else if (isSame()) {
-        box.append(make("p", "", [make("span", "", "Now"), make("b", "", "drop off " + label(picked.date))]), make("p", "", "Tap the day you'd rather drop off."));
+        box.append(make("p", "", [make("span", "", "Now"), make("b", "", "drop off " + label(picked.date))]), make("p", "", "Tap the day you'd rather drop off." + (core.shop.booking.moves === 1 ? " Days can be moved once here." : "")));
       } else if (picked.date) {
         const service = core.shop.index.services[job().lines[0].id];
         const run = span(picked.date, job().quote.days);

@@ -1382,6 +1382,17 @@ test("nothing can be paid on a booking that is over", async () => {
 
 /* ---------- the words, and the record of who did what ---------- */
 
+test("two people correct different answers of one booking at once: both count", async () => {
+  const shop = spa();
+  shop.services.find((one) => one.id === "massage").questions.push({ id: "oil", label: "Which oil?", type: "choice", choices: ["Plain", "Lavender"], required: false });
+  const rig = await start(shop, { at: "2027-01-04 09:00" });
+  const row = await online(rig, line("massage", { variants: { length: "60" } }), "2027-01-04 12:00", { resourceId: "mia", args: { answers: { pressure: "Firm", oil: "Plain" } } });
+  const edit = (answers, who, ctx) => rig.call("admin.booking.edit", { id: row.id, answers }, who, ctx);
+  const other = () => edit({ oil: "Lavender" }, rig.owner);
+  assert.equal((await edit({ pressure: "Light" }, rig.staff, meanwhile(rig, other))).ok, true);
+  assert.deepEqual((await booking(rig, row.id)).answers, { pressure: "Light", oil: "Lavender" });
+});
+
 test("money given back after the visit is not owed again, unless the owner says so", async () => {
   const rig = await start(barber(), { at: "2027-01-05 09:00" });
   const row = await online(rig, cut(), "2027-01-06 10:00", { resourceId: "ana" });
@@ -1402,7 +1413,7 @@ test("money given back after the visit is not owed again, unless the owner says 
   await rig.refused("admin.booking.send", { id: row.id, what: "pay" }, "not_allowed", rig.staff);
   // The other $20 went to the wrong card. They pay it again in cash.
   const deposit = (await rig.rows("payments", { booking_id: row.id, kind: "deposit" }))[0];
-  await globalThis.CoreOps.pay.refund(rig.ctx(rig.owner), deposit.id, 2000, "Wrong card", { stillOwed: true });
+  await rig.ok("admin.refund", { paymentId: deposit.id, amountCents: 2000, reason: "Wrong card", stillOwed: true, idem: rig.idem() }, rig.owner);
   assert.deepEqual(await owed(), [2000, 2000, ["Pat Sample A still owes $20."]]);
   assert.equal((await pay(rig, row.id, "cash")).status, "paid");
   assert.deepEqual(await owed(), [0, 0, []]);
@@ -1523,11 +1534,13 @@ test("a Saturday with 40 visits and two people pressing buttons on the same ones
   rig.clock.set("2027-01-09 12:05");
   const refused = [];
   for (let round = 0; round < 3; round += 1) {
-    for (const id of ids) {
+    const both = async (id) => {
       const names = [roll.of(Object.keys(buttons)), roll.of(Object.keys(buttons))];
       const answers = await Promise.all(names.map((name, i) => buttons[name](id, i ? rig.owner : rig.staff)));
       answers.forEach((answer, i) => { if (!answer.ok) refused.push([names.join(" and ") + ", " + names[i], answer.error]); });
-    }
+    };
+    // Four visits next to each other at a time, so the chairs are fought over as well.
+    for (let n = 0; n < ids.length; n += 4) await Promise.all(ids.slice(n, n + 4).map(both));
     rig.clock.forward("70m");
   }
   for (const [what, error] of refused) assert.ok(PLAIN.some((words) => words.test(error.message)), what + ": " + error.code + " " + error.message);

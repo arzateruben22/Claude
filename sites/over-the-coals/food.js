@@ -7,6 +7,7 @@
      Food.inWords(shop, job)                         "Barbecue for 40, picked up"
      Food.roasts(place, count)                       plain black roasts on the bar, as many as asked
      Food.list(words)                                "a, b and c"
+     Food.calendar(core, shop, booking)              the calendar file, with the hour the food is ready
      Food.band({ big, word, lines, roasts })         the gold top of the account and gift card pages
      Food.card()                                     the look of the card field, for the payment step */
 (function () {
@@ -76,6 +77,12 @@
     }
   }
 
+  /* The core writes a day's catering as an all-day entry. Someone who has to be at the red door at 12:30 needs the hour. */
+  function calendar(core, shop, booking) {
+    const job = jobOf(booking);
+    return core.ics(job ? Object.assign({}, booking, { mode: "slot", lines: [{ qty: 1, name: inWords(shop, job) }].concat(lines(shop, job).map(function (words) { return { qty: 1, name: words }; })) }) : booking);
+  }
+
   function band(what) {
     const at = function (id) { return document.getElementById(id); }, big = String(what.big || "");
     at("number").textContent = big;
@@ -106,5 +113,5 @@
     };
   }
 
-  window.Food = { band: band, card: card, amount: amount, lines: lines, jobOf: jobOf, inWords: inWords, roasts: roasts, list: list };
+  window.Food = { calendar: calendar, band: band, card: card, amount: amount, lines: lines, jobOf: jobOf, inWords: inWords, roasts: roasts, list: list };
 })();

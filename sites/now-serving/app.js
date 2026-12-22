@@ -30,6 +30,7 @@
   let editing = null;         // { key, all, piece, more }: the line whose changes are open
   let undo = null;            // the last thing taken off
   let lastKey = 0;
+  const AWAY = "now-serving:away";      // a ticket that is over and was put away: a reload leaves it there
   let sending = false;        // the order is on its way to the counter
   let paying = null;          // the payment step, while it is open
   let front = "ticket";       // on a wide screen the wall has room for one: "ticket" or "order"
@@ -1231,7 +1232,6 @@
   function keepToken(token) {
     try { history.replaceState(history.state, "", location.pathname + location.search + "#o=" + token); core.token("order"); } catch (e) { /* the email has the link too */ }
   }
-  const AWAY = "now-serving:away";
   function putAwayToken() { try { return sessionStorage.getItem(AWAY); } catch (e) { return null; } }
   function putAway() {
     try { sessionStorage.setItem(AWAY, ticket.token); } catch (e) { /* then a reload shows it once more */ }

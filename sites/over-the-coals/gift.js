@@ -215,7 +215,7 @@
     if (isDone) return leaveDone();
     const wasPaying = !!step;
     showForm();
-    if (wasPaying) trouble(started ? "The payment wasn't finished, and nothing was charged. The card is as you left it." : "That payment is over and nothing was charged. You can start again.");
+    if (wasPaying) trouble(started ? "The payment wasn't finished, and nothing was charged. What you typed is still here." : "That payment is over and nothing was charged. You can start again.");
   });
 
   async function start() {

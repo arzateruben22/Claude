@@ -1,7 +1,8 @@
 /* The appointment card. It comes up over the wall already filled in, and it is how a visit is booked.
 
      const card = Wall.card({ go, close })
-     card.draw(choice)     draws the whole card from the choice, and from nothing else. null puts it away
+     card.draw(choice, quiet, lifted)     draws the whole card from the choice, and from nothing else. null puts it away.
+                                          quiet: it is just there. lifted: the page brings it up
 
    choice, one plain object:
      { id: "haircut",                the service
@@ -45,24 +46,26 @@
     return answer;
   }
 
-  /* Free times, kept for a minute so that going back and forth is instant. */
+  /* Free times, kept for a minute so that going back and forth is instant. Older ones, or ones that something may
+     have changed, still show until the new ones are here. */
   let kept = {};
-  core.on("booking", function () { kept = {}; });
-  core.on("catalog", function () { kept = {}; });
+  const doubt = function () { Object.values(kept).forEach(function (one) { one.at = 0; }); };
+  core.on("booking", doubt);
+  core.on("catalog", doubt);
 
   function ask(key, run, whenKnown) {
-    const have = kept[key];
-    if (have && have.answer && core.time.now() - have.at < FRESH) return have.answer;
-    if (!have || have.answer) {
-      const mine = kept[key] = { at: core.time.now(), answer: null, tell: [] };
-      run().catch(function () { return { ok: false }; }).then(function (answer) {
-        mine.answer = staged(answer);
-        mine.tell.forEach(function (fn) { fn(); });
-        if (!mine.answer.ok && kept[key] === mine) delete kept[key];        // shown once, and asked again the next time
-      });
-    }
-    if (whenKnown) kept[key].tell.push(whenKnown);
-    return null;
+    const have = kept[key] = kept[key] || { at: 0, answer: null, busy: false, tell: [] };
+    if (have.answer && core.time.now() - have.at < FRESH) return have.answer;
+    if (whenKnown) have.tell.push(whenKnown);
+    if (have.busy) return have.answer;
+    have.busy = true;
+    run().catch(function () { return { ok: false }; }).then(function (answer) {
+      const tell = have.tell.splice(0);
+      Object.assign(have, { at: core.time.now(), answer: staged(answer), busy: false });
+      tell.forEach(function (fn) { fn(); });
+      if (!have.answer.ok && kept[key] === have) delete kept[key];        // shown once, and asked again the next time
+    });
+    return have.answer;
   }
 
   const askNext = function (id, then) { return ask("next " + id, function () { return core.next({ lines: [{ id: id }], count: 6, scan: 28 }); }, then); };
@@ -90,7 +93,7 @@
       field("name", "Name", { autocomplete: "name", autocapitalize: "words", enterkeyhint: "next" }),
       field("email", "Email", { type: "email", autocomplete: "email", inputmode: "email", enterkeyhint: "done" }),
       field("phone", "Phone", { type: "tel", autocomplete: "tel", inputmode: "tel", placeholder: "optional", "aria-label": "Phone, optional" }),
-      el("label", { class: "tick" }, el("input", { type: "checkbox", name: "remember", checked: person.remember, onchange: function (e) { person.remember = e.target.checked; } }), "Remember me on this phone"),
+      el("label", { class: "tick" }, el("input", { type: "checkbox", name: "remember", checked: person.remember, onchange: function (e) { person.remember = e.target.checked; } }), "Remember me on this device"),
       box.terms, go, box.result);
     box.result.setAttribute("aria-live", "assertive");
     const front = el("div", { class: "face front" },
@@ -214,17 +217,17 @@
       const got = day && day.open ? askDay(s.id, day.date, again) : null;
       part("days", [choice.days, found && (found.ok ? list : "failed"), day && day.date, got && (got.ok ? got.slots : "failed"), choice.start], function () {
         if (!choice.days) return null;
-        if (found && !found.ok) return failed();
-        if (!found) return el("p", { class: "note", role: "status" }, "Finding free times");
+        const top = el("div", { class: "days-top" }, el("h3", { tabindex: -1, "data-key": "title", "data-days": true }, "All times"),
+          el("button", { type: "button", class: "word", "data-key": "back", onclick: function () { page.go({ days: 0, day: null }); } }, "Back"));
+        if (found && !found.ok) return [top].concat(failed());
+        if (!found) return [top, el("p", { class: "note", role: "status" }, "Finding free times")];
         const shown = list.slice(0, choice.days), rows = [];
         shown.forEach(function (d, i) {
           const shut = i && !s.only ? found.days.filter(function (x) { return x.date > shown[i - 1].date && x.date < d.date; }) : [];
           if (shut.length) rows.push(el("li", { class: "shut" }, "Closed " + shut.map(function (x) { return say(noon(x.date), "weekday"); }).join(" and ")));
           rows.push(dayRow(s, d, d === day, got));
         });
-        return [el("div", { class: "days-top" }, el("h3", { tabindex: -1, "data-days": true }, "All times"),
-          el("button", { type: "button", class: "word", "data-key": "back", onclick: function () { page.go({ days: 0, day: null }); } }, "Back")),
-          Wall.sampleTimes(), el("ol", { class: "days" }, rows),
+        return [top, Wall.sampleTimes(), el("ol", { class: "days" }, rows),
           list.length > choice.days ? el("button", { type: "button", class: "word", "data-key": "more", onclick: function () { page.go({ days: choice.days + STEP, day: day && day.date }); } }, "Another day") : null];
       });
     }
@@ -369,7 +372,7 @@
       pull.addEventListener(name, function () { down = false; clearTimeout(idle); idle = setTimeout(settle, 140); }, { passive: true });
     });
 
-    function draw(next, quiet) {
+    function draw(next, quiet, lifted) {
       const was = choice;
       choice = next;
       clearTimeout(idle);
@@ -401,7 +404,9 @@
       document.documentElement.style.setProperty("--rest", rest + "px");
       if (fresh) {
         pull.scrollTop = rest;
-        if (!quiet && !Kit.still()) card.animate([{ transform: "translateY(" + (hangs() ? rest : pull.clientHeight + 60) + "px)" }, { transform: "none" }], { duration: 300, easing: CURVE });
+        const rise = (hangs() ? rest : pull.clientHeight + 60) + "px";
+        document.documentElement.style.setProperty("--rise", rise);
+        if (!quiet && !lifted && !Kit.still()) card.animate([{ transform: "translateY(" + rise + ")" }, { transform: "none" }], { duration: 300, easing: CURVE });
       } else if (next.days && !was.days) pull.scrollTo({ top: hangs() ? pull.clientHeight : 0, behavior: Kit.still() ? "auto" : "smooth" });
       else if (!next.days && (was.days || was.id !== next.id || next.booked)) hangs() ? toRest(Kit.still() ? "auto" : "smooth") : pull.scrollTo({ top: 0 });
     }

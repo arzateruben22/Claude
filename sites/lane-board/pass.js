@@ -245,9 +245,12 @@
   // ---------------------------------------------------------------- asking the core
 
   async function ask() {
+    if (!isAsking) await askNow();
     clearTimeout(timer);
-    timer = setTimeout(function () { if (document.hidden) return; ask(); }, now && now.place ? LOOK_SOON : LOOK_AGAIN);
-    if (isAsking) return;
+    timer = setTimeout(function () { if (!document.hidden) ask(); }, now && now.place ? LOOK_SOON : LOOK_AGAIN);
+  }
+
+  async function askNow() {
     const asked = token || card;
     const answer = token ? await core.purchase.get(token) : await core.gift.open(card);
     if (asked !== (token || card)) return;

@@ -893,7 +893,6 @@
       now.isOver = true;                                               // paid, on its way or lost: there is nothing left to let go of
       if (result.ok && result.status !== "processing") booked(result.booking || answer.booking, answer.token);
     });
-    bringIntoView();
   }
 
   /* ----- the payment step, for a session, a pack and a plan ----- */
@@ -917,6 +916,13 @@
       },
       on: (event) => { if (event === "declined") sayDeclined(); }
     });
+    // The card field takes a moment to come, and the step is only then as tall as it stays.
+    const grown = new MutationObserver(() => {
+      if (!place.querySelector(".c-pay__button--main:not([aria-disabled])")) return;
+      grown.disconnect();
+      if (what === "booking") bringIntoView(); else byId("buy").scrollIntoView({ block: "nearest" });
+    });
+    grown.observe(place, { subtree: true, attributes: true, childList: true });
     return payPart.promise;
   }
 
@@ -929,7 +935,7 @@
   function keptWords() {
     if (!held) return "";
     const left = keptMinutes(), are = held.places === 1 ? "Your place is" : "Your " + held.places + " places are";
-    return left ? are + " held for " + left + (left === 1 ? " more minute." : " more minutes.") : "The time to pay has run out. If there is still room when you pay, you're in.";
+    return left ? are + " held for " + left + (left === 1 ? " more minute." : " more minutes.") : "The time to pay has run out. Go back and book again, if there's still room.";
   }
   function sayKept() {
     const line = document.querySelector(".c-pay__kept");
@@ -1023,7 +1029,7 @@
   };
   function codeWords(error) {
     const plain = "That code isn't one of ours.";
-    return !error || !error.message || error.message === "That code is not valid." ? plain : error.message;
+    return !error || !error.message || /does not work/.test(error.message) ? plain : error.message;
   }
 
   /* A sentence over the board, for what is not about the open session. */
@@ -1172,7 +1178,7 @@
     byId("buy").scrollIntoView({ block: "nearest" });
     if (wallet.signedIn) { readWallet(); box.replaceChildren(link("Pick a session", "#sessions")); box.hidden = false; return; }
     const sent = await core.account.link(now.email);
-    if (!sent.ok) { put(box, "To use " + (isPack ? "them" : "it") + ", sign in with your email."); box.hidden = false; return; }
+    if (!sent.ok) { box.replaceChildren("To use " + (isPack ? "them" : "it") + ", ", link("sign in with your email", "account.html"), "."); box.hidden = false; return; }
     const words = "We've emailed you a link. Open it once and this phone can use " + (isPack ? "them." : "your plan.");
     if (core.mode === "demo" && sent.demoLink) box.replaceChildren("Your credits come with a sign-in link. In the real one it's in your email. ", link("Open it here", sent.demoLink), "."); else put(box, words);
     if (!isPack && core.mode === "demo") box.firstChild.data = "Your plan comes with a sign-in link. In the real one it's in your email. ";

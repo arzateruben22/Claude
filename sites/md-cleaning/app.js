@@ -770,9 +770,9 @@
   }
 
   /* Opens the sheet somewhere else than at its first step: back from the bank, or from the customer's own page. */
-  function openAt(n) {
-    history.replaceState(null, "");
-    history.pushState({ sheet: n, deep: 1 }, "");
+  function openAt(n, depth) {
+    if (!depth) history.replaceState(null, "");
+    history.pushState({ sheet: n, deep: depth || 1 }, "");
     show(n);
     sheet.showModal();
     title.focus();
@@ -785,14 +785,17 @@
       Object.assign(choice, { service: kept.service || packages()[0].id, start: kept.start || null });
       if (result.ok) { finished = { booking: result.booking, token: kept.token, waiting: result.status === "processing" }; return openAt(END); }
       if (result.payment) { deal = { started: { payment: result.payment, token: kept.token } }; openAt(PAY); return refuse(result.error.message); }
-      finished = { booking: null, words: result.error.message };
+      finished = { booking: null, words: result.error.message, again: !!result.error.final };
       return openAt(END);
     }
     const again = core.recall("again");
     core.remember("again", null);
     if (!again || !service(again.service)) return;
     if (again.start) { choice.start = again.start; choice.date = core.time.parts(again.start).date; }
-    open(again.service);
+    choice.service = again.service;
+    // The package is known, so it opens at the days. Back still leads to the packages.
+    history.pushState({ sheet: 0, deep: 1 }, "");
+    openAt(1, 2);
   }
 
   function messageOf(one) {
@@ -813,21 +816,30 @@
   // ---- the end
 
   function endTitle() {
+    if (finished.again) return "The payment did not go through.";
     if (finished.words || finished.waiting) return "Almost there.";
-    return core.mode === "demo" || !finished.booking ? "Your request is ready." : "You're booked.";
+    return core.mode === "demo" ? "Your request is ready." : "You're booked.";
   }
 
   function drawEnd() {
-    if (finished.words) return [h("div", { class: "stack" }, h("p", null, finished.words), h("div", { class: "send" }, h("a", { class: "btn btn-line", href: tel }, "Call " + core.shop.phoneLabel)))];
-    const isLive = core.mode === "live" && finished.booking;
+    if (finished.words) return [h("div", { class: "stack" }, h("p", null, finished.words), h("div", { class: "send is-list" },
+      finished.again && h("button", { type: "button", class: "btn btn-ink", onclick: timesAgain }, "Pick a time again"), h("a", { class: "btn btn-line", href: tel }, "Call " + core.shop.phoneLabel)))];
+    const isLive = core.mode === "live";
     return [h("div", { class: "stack" }, factsOf(), isLive ? drawBooked() : drawPreview(), !isLive && startOver())];
+  }
+
+  function timesAgain() {
+    finished = null;
+    choice.start = null;
+    history.replaceState({ sheet: 1, deep: deep() }, "");
+    goTo(1);
   }
 
   /* From the booking the core made, so that the page says what was really kept. Without one, from the form. */
   function factsOf() {
     const made = finished.booking || {}, quote = made.quote || quoteOf(choice), a = made.address || choice.address, line = (made.lines || [])[0] || service(choice.service);
     return pairs("told", [["Package", line.name + ", " + core.money(quote.totalCents)], ["When", made.start ? core.time.label(made.start, "full") : whenOf(choice)],
-      ["Where", [a.line1, [a.city, a.postal].filter(Boolean).join(" ")].filter(Boolean).join(", ")], ["Car", carOf(made.vehicle || choice.vehicle)]]);
+      ["Where", [a.line1, [a.city, a.postal].filter(Boolean).join(" ")].filter(Boolean).join(", ")], ["Car", carOf(made.vehicle || choice.vehicle)]].filter(function (pair) { return pair[1]; }));
   }
 
   const linkOf = function (words, look) {
@@ -837,11 +849,11 @@
   function drawBooked() {
     const made = finished.booking, mail = choice.client.email;
     return [
-      made.quote.dueNowCents > 0 && !finished.waiting && pairs("money", [["Paid now", core.money(made.paid)], ["When it's done", core.money(made.due)]]),
+      made && made.quote.dueNowCents > 0 && !finished.waiting && pairs("money", [["Paid now", core.money(made.paid)], ["When it's done", core.money(made.due)]]),
       h("p", null, finished.waiting ? "Your payment is still going through. We will email you when it is done."
         : "The confirmation is on its way" + (mail ? " to " + mail : "") + ". The link in it moves or cancels the visit."),
       h("div", { class: "send" }, linkOf("Move or cancel", "btn btn-ink"),
-        site.lengths && !finished.waiting && h("a", { class: "btn btn-line", href: core.ics(made), download: "md-" + made.ref + ".ics" }, "Add to calendar"),
+        site.lengths && made && !finished.waiting && h("a", { class: "btn btn-line", href: core.ics(made), download: "md-" + made.ref + ".ics" }, "Add to calendar"),
         h("a", { class: "btn btn-line", href: "sms:" + core.shop.phone }, "Text MD a question"))
     ];
   }

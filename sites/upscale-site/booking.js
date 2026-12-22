@@ -363,6 +363,7 @@
       if (!answer.ok) return refused(answer.error, form, say);
       if (!answer.payment) return finish(answer.booking, attempt.token);
       paying = { token: attempt.token, payment: answer.payment };
+      Cut.settled();
       page.go({ step: "pay", token: attempt.token, said: null });
     }
 
@@ -430,6 +431,7 @@
     // ------------------------------------------------------------ booked
 
     function finish(booking, token) {
+      Cut.settled();
       attempt = null;
       paying = null;
       kept = {};
@@ -495,6 +497,7 @@
         if (gone) return;
         if (!answer.ok) return refused(answer.error, null, say);
         kept = {};
+        Cut.settled();
         moving.done(answer.booking);
       } }, "Move it");
       return [chosenTime(true), el("div", { class: "fields" },

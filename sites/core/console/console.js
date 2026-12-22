@@ -1627,7 +1627,11 @@
       if (!left.at || !current || current.name !== left.at.name) return;
       const wanted = left.def.beside && left.data && left.data.ok !== false ? left.def.beside(left.at, left.data) : null;
       const key = wanted ? wanted.name + "/" + (wanted.id || "") : "none";
-      if (panes.main.beside === key && panes.main.at) return;
+      if (panes.main.beside === key && panes.main.at) {
+        // The list may have loaded, or have other words for an empty day, since this column was drawn.
+        if (!wanted) panes.main.draw();
+        return;
+      }
       panes.main.beside = key;
       if (!wanted) { panes.main.show({ name: "nothing", id: null }, nothing, true); return; }
       screenOf(wanted.name).then(function (def) { if (panes.main.beside === key && def) { panes.main.show({ name: wanted.name, id: wanted.id, hand: wanted.hand }, def, true); left.draw(); } });
@@ -2656,7 +2660,8 @@
     if (kind === "session") return first + ". " + plural(placesOf(row), "place");
     if (kind === "day") return first + (list(row.lines)[0] && row.lines[0].qty > 1 ? ", " + row.lines[0].qty : "");
     if (kind === "days") return first + (isShort ? "" : ". Until " + at.label(row.end, "day"));
-    return first + ". " + longWords(minutesOf(row));
+    // "Massage, 60 minutes" has said it already.
+    return /\d+ ?(min|hour|hr)/i.test(first) ? first : first + ". " + longWords(minutesOf(row));
   }
 
   function isVehicleJob(row) {
@@ -2861,8 +2866,8 @@
     else body.push(up.ids.length ? el_("h1.k-hide", { tabindex: "-1" }, "Today") : null);
 
     if (!wide) {
-      body.push(el_("div", { "data-block": true, class: "k-now" + (up.ids.length > 1 ? " is-two" : "") }, up.ids.map(function (id) { return nextBlock(at, find(id), id === chosen, up.ids.length > 1, many); })));
-      if (!up.ids.length) body.push(nobody(at, data, mine));
+      if (up.ids.length) body.push(el_("div", { "data-block": true, class: "k-now" + (up.ids.length > 1 ? " is-two" : "") }, up.ids.map(function (id) { return nextBlock(at, find(id), id === chosen, up.ids.length > 1, many); })));
+      else body.push(nobody(at, data, mine));
       body.push(ui.slabSpot());
     }
 
@@ -2871,7 +2876,7 @@
 
     const items = listed.map(function (row) { return { at: row.start, row: row }; }).concat(gaps.map(function (gap) { return { at: gap.start, gap: gap }; }));
     if (wide) over.forEach(function (row) { items.push({ at: row.start, row: row }); });
-    items.sort(function (a, b) { return a.at - b.at || (a.gap ? 1 : -1); });
+    items.sort(function (a, b) { return a.at - b.at || (a.gap ? 1 : 0) - (b.gap ? 1 : 0); });
     const short = !!items.length && isAfternoon(at, items.map(function (one) { return one.at; }));
     const lines = [];
     let isMarked = !wide;
@@ -2900,7 +2905,7 @@
       next: up.chosen ? function () { at.keep.chosen = null; at.go("visit", up.chosen); } : null,
       none: el_("div", nobody(at, data, mine)),
       slab: first ? Object.assign(visitSlab(at, first, data.told[first.id]), { other: function () { return openVisitOther(at, first.id); }, otherHead: null }, besideOf(at, first))
-        : { say: "Add a booking", go: ["book"] }
+        : servicesOf(at.shop).length ? { say: "Add a booking", go: ["book"] } : null
     };
   }
 
@@ -2938,7 +2943,8 @@
     const days = list(ahead && ahead.resources).reduce(function (all, one) { return all.concat(one.days); }, []);
     const isShut = data.calendar && !data.calendar.resources.some(function (one) { return one.days.some(function (day) { return list(day.open).length; }); });
     const said = [];
-    if (mine.length) said.push("That's everyone for today.");
+    if (!servicesOf(at.shop).length) said.push("This shop takes no bookings.");
+    else if (mine.length) said.push("That's everyone for today.");
     else if (isShut) {
       const opens = days.filter(function (day) { return list(day.open).length; }).map(function (day) { return day.open[0].start; }).sort(function (a, b) { return a - b; })[0];
       said.push("Closed today." + (opens ? " Next open " + at.label(opens, "day") + ", " + at.label(opens, "time") + "." : ""));
@@ -3107,7 +3113,7 @@
           answersOf(at, b),
           ui.head("The bill"),
           visitBill(at, got, row),
-          b.quote && b.quote.policy && b.quote.policy.sentences && isOpen ? ui.soft(sourceWords(at, b) + " What they agreed to: \"" + b.quote.policy.sentences.cancel + "\"") : ui.soft(sourceWords(at, b)),
+          b.quote && b.quote.policy && b.quote.policy.sentences && b.quote.policy.sentences.cancel && isOpen ? ui.soft(sourceWords(at, b) + " What they agreed to: \"" + b.quote.policy.sentences.cancel + "\"") : ui.soft(sourceWords(at, b)),
           formsOf(at, got, who),
           fields,
           isOpen ? sendAgain(at, got, who) : null,
@@ -3265,10 +3271,10 @@
       body: [
         ui.el("h2.k-day", possessive(who) + " book"),
         ui.p(counts.visits ? plural(counts.visits, "visit") + (counts.noShows > 1 ? ". Missed " + counts.noShows + "." : ".") : "First visit."),
-        client.summary ? ui.p(client.summary) : null,
+        client.summary && !notes.some(function (note) { return note.text === client.summary; }) ? ui.p(client.summary) : null,
         notes.length ? [ui.head("Notes"), ui.el("ul.k-story", notes.map(function (note) { return ui.el("li", note.text); }))] : null,
         list(client.lastVisits).length ? [ui.head("Visits"), ui.rows(client.lastVisits.slice(0, 3).map(function (visit) {
-          return { key: "last-" + visit.id, name: at.label(visit.start, "day") + ". " + visit.services.join(", "), note: [visit.resourceName ? "With " + visit.resourceName : null, visit.visitNotes].filter(Boolean), go: ["visit", visit.id] };
+          return { key: "last-" + visit.id, name: at.label(visit.start, "day") + ". " + visit.services.join(", "), note: [visit.resourceName && !visit.services.includes(visit.resourceName) ? "With " + visit.resourceName : null, visit.visitNotes].filter(Boolean), go: ["visit", visit.id] };
         }))] : null,
         ui.buttons([{ say: "Open the whole book", go: ["client", client.id] }])
       ]
@@ -3304,7 +3310,7 @@
   function agreedWords(at, got) {
     const booking = got.booking;
     const policy = booking.quote && booking.quote.policy;
-    if (!policy || !policy.sentences) return null;
+    if (!policy || !policy.sentences || !policy.sentences.cancel) return null;
     return ["Agreed", [policy.sentences.cancel, booking.agreedAt ? "Agreed " + at.label(booking.agreedAt, "day") + ", " + at.label(booking.agreedAt, "time") + "." : "Nobody agreed to this on the site."]];
   }
 

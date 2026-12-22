@@ -3,13 +3,14 @@
 # every site under dist/work/, with the shared backend's browser files beside
 # them, so every link works from one folder.
 # Run from anywhere:  bash sites/studio/build.sh
+#   --no-pictures     leaves the pictures unchecked, so that tools/shoot.mjs has something to photograph
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(cd "$here/../.." && pwd)"
 sites="$repo/sites"
-out="$here/dist"
+out="${STUDIO_OUT:-$here/dist}"
 
-rm -rf "$out"
+rm -rf "${out:?}"
 mkdir -p "$out/work"
 
 copy() { # copy <from> <to>, leaving out notes, tests, screenshots, tools and server code
@@ -26,13 +27,10 @@ for study in house-menu studio; do
   cmp -s "$sites/upscale-site/shop.js" "$sites/upscale/$study/shop.js" || cp "$sites/upscale-site/shop.js" "$sites/upscale/$study/shop.js"
 done
 
-# The showcase itself
-cp "$here"/*.{html,css,js} "$out/"
+# The showcase itself, and the one file of the backend it needs: the code a phone's camera reads.
+cp "$here"/*.{html,css,js,svg,png} "$out/"
 cp -R "$here/fonts" "$here/shots" "$out/"
-# Ship only the pictures the pages use (the rest stay in shots/ for later).
-for f in "$out"/shots/*; do
-  grep -qF "shots/$(basename "$f")" "$out"/*.{html,js,css} || rm -f "$f"
-done
+cp "$sites/core/qr.js" "$out/qr.js"
 
 # The shared backend. Sites load it from ../core/, so it sits beside them.
 copy "$sites/core" "$out/work/core"
@@ -44,7 +42,8 @@ while read -r from to; do
 done <<'LIST'
 timetable         timetable
 upscale-site      upscale-site
-upscale           upscale-templates
+upscale/house-menu upscale-templates/house-menu
+upscale/studio     upscale-templates/studio
 fade-district     fade-district
 md-cleaning       md-cleaning
 work-order        work-order
@@ -68,27 +67,24 @@ mkdir -p "$g"
 for f in index.html account.html owner.html shop.js sw.js manifest.webmanifest owner.webmanifest css js fonts media icons img; do
   [ -e "$repo/$f" ] && cp -R "$repo/$f" "$g/"
 done
-sed -i.bak 's#"sites/core/#"../core/#g' "$g"/*.html && rm -f "$g"/*.bak
+sed -i.bak 's#"sites/core/#"../core/#g' "$g"/*.html && rm -f "${g:?}"/*.bak
 
-# Not here: Lumevina (a live client site on another branch) and Shawarma Queen (off in work.js).
+# Not here: Lumevina (a live client site on another branch) and Shawarma Queen.
 
 fail=""
+# Writes the studio's name, the links and the counts into the two pages, so that both read without
+# scripts, and says when work.js offers a page or implies a picture that is not there.
+checks="$(node "$here/tools/fill.mjs" "$out" "$@")" || { rm -rf "${out:?}"; exit 1; }
+[ -z "$checks" ] || fail="$checks"$'\n'
 # Nothing is listed in search yet. Every page must carry the full line itself,
 # so a copy put online by hand is safe too.
 while IFS= read -r -d '' f; do
   grep -qiE '<meta[^>]*name="robots"[^>]*content="noindex, *nofollow"' "$f" ||
     fail="$fail  no robots line: ${f#"$out"/}"$'\n'
 done < <(find "$out" -name '*.html' -print0)
-# Every page the showcase offers is really there. (Styles with off: true are not offered.)
-if command -v node >/dev/null; then
-  while IFS= read -r href; do
-    [ -f "$out/$href" ] || fail="$fail  linked in work.js, not there: $href"$'\n'
-  done < <(cd "$out" && node -e 'global.window = {}; require("./work.js");
-    window.STUDIO.styles.filter((s) => !s.off).forEach((s) => s.pages.forEach((p) => p.href && console.log(p.href.split(/[?#]/)[0])))')
-fi
 # Nothing that looks like a secret key leaves this folder.
 if grep -rlE '(sk|rk)_(live|test)_[A-Za-z0-9]{16,}|whsec_[A-Za-z0-9]{16,}|sb_secret_[A-Za-z0-9]{8,}|-----BEGIN [A-Z ]*PRIVATE KEY' "$out" >/dev/null 2>&1; then
   fail="$fail  a file looks like it holds a secret key"$'\n'
 fi
-[ -z "$fail" ] || { printf 'Not built. Fix these first:\n%s' "$fail" >&2; rm -rf "$out"; exit 1; }
+[ -z "$fail" ] || { printf 'Not built. Fix these first:\n%s' "$fail" >&2; rm -rf "${out:?}"; exit 1; }
 echo "Built $(find "$out" -type f | wc -l) files, $(du -sh "$out" | cut -f1) in $out"

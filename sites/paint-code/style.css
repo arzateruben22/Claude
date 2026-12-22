@@ -578,17 +578,17 @@ h3 { font-weight: 700; font-size: 1.0625rem; line-height: 1.3; letter-spacing: -
 .account .name { min-height: 60px; } .account .halide { text-decoration: none; padding: 12px 4px; margin: -12px -4px; }
 .account main { padding: 0 var(--gut); min-height: 60vh; } .account main:focus { outline: 0; box-shadow: none; }
 .account h1 { margin: 22px 0 6px; } .account h1:focus, .account h2:focus { outline: 0; box-shadow: none; }
-.account .c-note { margin-top: 16px; }
+.account main .c-note { margin-top: 16px; }
 .lead { max-width: 52ch; margin-bottom: 16px; } .busy { padding: 32px 0; font-weight: 600; }
 .said { margin-top: 16px; background: var(--tape); padding: 8px 12px; font-weight: 600; }
 .stand { font-weight: 600; font-size: 1.1875rem; line-height: 1.35; margin-bottom: 14px; }
-.account .cell { background: none; } .account .in-run { background: var(--tape); }
+.account main .cell { background: none; } .account main .in-run { background: var(--tape); }
 .account .money li::before { background: var(--booth); } .account .money li.in::before, .account .money li.out::before { background: var(--tape); }
 .facts { border-bottom: 1px solid var(--rule); margin: 0 0 18px; }
 .facts > div { display: flex; flex-wrap: wrap; column-gap: 12px; padding: 8px 0; border-top: 1px solid var(--rule); }
 .facts dt { color: var(--soft); flex: 0 0 6.5rem; } .facts dd { font-weight: 600; flex: 1 1 11rem; min-width: 0; } .facts .low { font-weight: 400; }
 .low { color: var(--soft); }
-.terms-line { max-width: 60ch; margin-top: 8px; }
+.when-side > p { max-width: 52ch; margin-bottom: 8px; } .when-side .stand { margin: 14px 0 6px; } .money-side { margin-top: 28px; }
 .acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; } .acts .button { flex: 1 0 auto; min-height: 3rem; }
 .onward { margin: 20px 0 0; }
 .ask { background: var(--lamp); border-top: 6px solid var(--tape); margin: 0 calc(var(--gut) * -1); padding: 16px var(--gut) 20px; }
@@ -603,6 +603,7 @@ h3 { font-weight: 700; font-size: 1.0625rem; line-height: 1.3; letter-spacing: -
 .car-map .gauge { margin-top: 0; } .car-map .fine { margin: 14px auto 0; max-width: 460px; } .car-map .sticker { max-width: 300px; margin: 0 auto; }
 .gauge [hidden] { display: none; }
 .gauge .hatched { stroke: none; }
+.car-map .over { paint-order: stroke; stroke: var(--lamp); stroke-width: 7px; stroke-linejoin: round; }
 .visits-part { margin-top: 28px; } .visits-part h3 { margin-bottom: 8px; }
 .visits-list { border-bottom: 1px solid var(--rule); }
 .visits-list li { border-top: 1px solid var(--rule); padding: 14px 0 16px; } .visits-list li:focus { outline: 0; box-shadow: none; }
@@ -635,13 +636,13 @@ h3 { font-weight: 700; font-size: 1.0625rem; line-height: 1.3; letter-spacing: -
   .account .money li::after { left: 9px; top: 12px; bottom: -8px; right: auto; border: 0; border-left: 2px solid var(--ink); }
   .account .money li.in::after { left: 0; width: 20px; height: auto; right: auto; border: solid var(--ink); border-width: 0 2px; }
   .acts .button { flex: 0 0 auto; padding: 0 1.5rem; }
-  .ask { margin: 0; padding: 24px 32px 28px; max-width: 720px; } .ask .foot-go .button { flex: 0 0 auto; padding: 0 1.5rem; }
+  .money-side { margin-top: 0; } .ask { margin: 0; padding: 24px 28px 28px; } .ask .foot-go .button { flex: 0 0 auto; padding: 0 1.5rem; }
   .sheet .money { display: block; } .sheet .money li { padding: 0 0 22px 32px; }
   .sheet .money li::before { width: 16px; height: 16px; top: 4px; }
   .sheet .money li::after { left: 7px; top: 12px; bottom: -8px; right: auto; border: 0; border-left: 2px solid var(--ink); }
   .sheet .money li.in::after { left: 0; width: 16px; height: auto; right: auto; border: solid var(--ink); border-width: 0 2px; }
   .car { display: grid; grid-template-columns: 1fr 1fr; column-gap: calc(2 * var(--col)); align-items: start; margin-top: 32px; }
-  .car-words { padding-right: 64px; } .car-map { margin: 0; padding: 32px; } .car .visits-part { margin-top: 40px; }
+  .car.no-map .visits-part { margin-top: 0; } .car-words { padding-right: 64px; } .car-map { margin: 0; padding: 32px; } .car .visits-part { margin-top: 40px; }
   .car { grid-template-rows: auto 1fr; } .car-map { grid-row: 1 / 3; grid-column: 2; position: sticky; top: 24px; }
   .visits-list li { padding: 18px 0 22px; }
   .visits-list .is-coming { margin: 0; padding: 18px 24px 24px; } .account .visits-part { max-width: calc(50% - var(--col) - 32px); } .car .visits-part { max-width: none; margin-right: 64px; }

@@ -72,6 +72,8 @@ html.account { background: var(--wisteria); }
 .c-manage__terms { margin-top: .75rem; }
 .c-manage__state { margin-top: .625rem; }
 .c-manage__forms { margin-top: 1rem; }
+.c-wait__body > p, .c-paylink__body > :not(h1, h2) { margin-top: .625rem; }
+.c-paylink .c-paylink__body legend { margin-bottom: .25rem; font-weight: 600; }
 
 /* The question that opens under the visit. */
 .mine [class$="__panel"] { margin-top: 1rem; padding-top: 1.25rem; border-top: 1.5px solid var(--ink); }
@@ -81,6 +83,7 @@ html.account { background: var(--wisteria); }
 /* The part for a new card repeats the visit's own terms, and says that the deposit is charged now. It has been paid
    already, and the terms stand above, so neither is shown a second time. */
 .c-manage__panel :is(.c-pay__title, .c-pay__terms) { display: none; }
+.c-paylink .c-pay__title { display: none; }
 .c-manage__panel .c-pay__buttons { margin-top: .75rem; }
 
 /* Days and times stand the way they do on the front page. */
@@ -121,6 +124,7 @@ html.account { background: var(--wisteria); }
 .c-account__item .c-account__buttons { margin-top: 0; }
 .c-account__item:has(.mine__paper) { padding-left: 4rem; }
 .mine__paper { position: absolute; left: 0; top: .75rem; bottom: .75rem; width: 3rem; --paper-scale: .5; }
+.mine__gifts { margin-top: .625rem; }
 .mine [class$="__photos"] { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: .5rem; }
 .mine img { max-width: 100%; height: auto; display: block; }
 

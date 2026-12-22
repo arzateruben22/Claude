@@ -216,7 +216,7 @@
     if (!answer.ok) { say(S.errorWords(answer.error)); node.after(problemLine(S.errorWords(answer.error))); return; }
     const barber = person(booking.resourceId);
     sheet.open("booking", function (place) {
-      const body = make("div", "plain paying");
+      const body = make("div", "plain paying is-card");
       const spot = make("div");
       place.style.setProperty("--c", barber.color);
       body.append(make("p", "", "The new card holds the chair from now on. Nothing is charged today."), spot);
@@ -269,9 +269,12 @@
     if (pending && pending.open && pending.slot) rest.unshift(make("p", "visit__line", "Sign in, and you go on with " + S.when(pending.slot.start) + " with " + person(pending.slot.resourceId).name + "."));
     if (core.mode === "demo") {
       const sample = S.button("text-button", "Look around as a sample client", async function (node) {
-        const answer = await S.working(node, function () { return core.account.link("dev.tanaka@example.com"); });
-        if (answer && answer.ok && answer.demoLink) location.href = answer.demoLink;
-        else node.remove();
+        // The sample clients are made up anew when the core changes, so one of these is there.
+        for (const email of ["dev.tanaka@example.com", "emilio.solis@example.com", "sofia.mercer@example.com"]) {
+          const answer = await S.working(node, function () { return core.account.link(email); });
+          if (answer && answer.ok && answer.demoLink) { location.href = answer.demoLink; return; }
+        }
+        node.remove();
       });
       rest.push(sample);
     }
@@ -470,6 +473,7 @@
   });
   window.addEventListener("online", function () { if (view.querySelector("h1") && /offline/.test(view.querySelector("h1").textContent)) show(); });
 
+  waiting("One moment");
   // Someone may be back from their bank's own page: a card for this visit, or the money for a pay link.
   core.pay.resume().catch(function () { return null; }).then(function (back) {
     return core.ready().then(function () {

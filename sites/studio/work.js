@@ -1,225 +1,221 @@
-/* ============================================================
-   Everything the studio says about itself and the work.
-   Edit here only: the home page (app.js) and the live viewer
-   (viewer.js) both read this file.
-   ============================================================ */
+/* Everything the studio says about itself and about each site. Both pages read this file. */
 window.STUDIO = {
-  // Working name until the real one is chosen. Change it here only.
-  name: "Storefront Studio",
-  // Where inquiries go. Empty = the form shows the message to copy
-  // instead of opening an email app (labelled as a preview).
-  email: "",
+  name: "Storefront Studio",   // a placeholder until the real name is chosen
+  email: "",                   // empty: the form gives the message to copy instead of opening a mail app
 
-  // Order here = order on the page and in the viewer.
-  // word: finishes the hero line "Sites that take the ___"
-  // lead: the style whose phone the hero shows for this industry
-  industries: [
-    { id: "barbers",     label: "Barbers",     word: "booking.", cap: "booking",            lead: "cut-index" },
-    { id: "carcare",     label: "Car care",    word: "request.", cap: "requests by text",   lead: "studio-bay" },
-    { id: "restaurants", label: "Restaurants", word: "order.",   cap: "ordering",           lead: "candlelit" },
-    { id: "spas",        label: "Spas",        word: "deposit.", cap: "booking + deposit",  lead: "linen" }
+  trades: [
+    { id: "barbers", word: "barbers" },
+    { id: "carcare", word: "car care" },
+    { id: "restaurants", word: "restaurants" },
+    { id: "spas", word: "spas" }
   ],
 
-  // Status kinds: client (a real business, not live yet), study (an
-  // alternative direction for a real client), concept (made-up shop),
-  // request (no live link here). The text says the specifics.
-  //
-  // Each entry is one style: a design direction with the site it was
-  // built for. pages[0] is the main site; the rest open in the viewer
-  // under it. A page without href is listed but can't be opened.
-  // off: true keeps an entry here but off the page and out of the viewer.
+  pageWords: { site: "Website", client: "Client’s page", owner: "Your side", app: "Booking app" },
+
+  /* The sentence in the second section. Words in order; an entry with an id is a link to that screen of that
+     site's owner page, and its picture is shots/behind-<n>-390.webp and -834.webp. A screen that is not in the console yet has no
+     picture, and then its phrase is a plain word. */
+  behind: [
+    "Every one takes ", { say: "bookings", id: "timetable", screen: "today" }, " or ", { say: "orders", id: "tray-and-tongs", screen: "orders" },
+    ". It can ", { say: "hold a card", id: "the-room", screen: "tables" }, ", ", { say: "take a deposit", id: "guard-steel", screen: "today" },
+    ", ", { say: "charge", id: "timetable", screen: "payments" }, " or ", { say: "refund", id: "timetable", screen: "refund" },
+    ". It sells ", { say: "gift cards", id: "stationery", screen: "gifts" }, " and ", { say: "monthly plans", id: "lane-board", screen: "members" },
+    " if you do. It ", { say: "remembers every client", id: "timetable", screen: "clients" },
+    ", and you run it from ", { say: "your phone", id: "timetable", screen: "calendar" }, "."
+  ],
+
+  /* Addresses that were handed out before. */
+  moved: { "studio-bay": "curbside", "candlelit": "con-todo" },
+
+  /* status: client   a real shop, shown with its owner's OK
+             study    a second style on that shop's prices
+             sample   a made-up shop
+             preview  a real shop that has not approved it yet
+             request  nothing to open here
+     off: true takes a site off both pages and out of the count.
+     at: the hour of the shop's day its demo opens at (?demoTime). Pick one when the shop is open and half full.
+     Order here is the order on the wall.
+     strip, mid, slice, band: where the 390, 768, 1024 and 1024 wide pictures are cut, in pixels from the top, top, left and top.
+     Pictures: shots/<id>-390.webp, -768, -1024, -1440, -strip and -slice, all taken by tools/shoot.mjs.
+     Linen's were made by hand: there is no copy of it here to photograph. */
   styles: [
-    {
-      id: "cut-index",
-      style: "Cut Index",
-      industry: "barbers",
-      client: "UPSCALE Members Barber Suite",
-      short: "UPSCALE",
-      place: "Solo barber",
-      status: { kind: "client", text: "Client demo · shown with the owner's OK" },
-      leads: "The work: a contact sheet of real cuts, each one saying what to ask for.",
-      line: "A price list you can read in one look, a picker for people who aren't sure, and a chair the barber runs from their phone.",
-      built: [
-        "Services with add-ons like hot towel and beard lineup",
-        "“Not sure which one?” picker that lands on the right cut",
-        "Photo portfolio with a window reveal",
-        "Booking app with rewards, installable",
-        "Barber dashboard: today's chair, clients, hours, prices, CSV export"
-      ],
-      palette: ["#0d0d0e", "#f2f1ec", "#a3a29c", "#3355ff"],
-      type: ["Big Shoulders", "Familjen Grotesk", "Archivo"],
-      phone: "shots/upscale-site-phone.jpg",
-      pages: [
-        { id: "site",      label: "Website",          href: "work/upscale-site/index.html" },
-        { id: "app",       label: "Booking app",      href: "work/upscale-app/index.html",     note: "book, rewards, installable" },
-        { id: "dashboard", label: "Barber dashboard", href: "work/upscale-app/dashboard.html", note: "demo PIN 2468" }
-      ]
-    },
-    {
-      id: "house-menu",
-      style: "House Menu",
-      industry: "barbers",
-      client: "UPSCALE Members Barber Suite",
-      short: "UPSCALE",
-      place: "Solo barber",
-      status: { kind: "study", text: "Style study · UPSCALE's services" },
-      leads: "The price list: a green sign board over a printed menu card.",
-      line: "For the regular who knows what they want: every price and time in view with no taps, and a “Book your usual” link.",
-      built: [
-        "Menu card with prices on dotted leaders",
-        "Look-alike services explained in the row",
-        "Photo viewer that keeps your place",
-        "Same services, add-ons and booking sheet as Cut Index"
-      ],
-      palette: ["#1f3d32", "#f3ede1", "#7a2430", "#2a1d16"],
-      type: ["Fraunces", "Instrument Sans"],
-      phone: "shots/style-house-menu-phone.jpg",
-      pages: [{ id: "site", label: "Website", href: "work/upscale-templates/house-menu/index.html" }]
-    },
-    {
-      id: "studio",
-      style: "Studio",
-      industry: "barbers",
-      client: "UPSCALE Members Barber Suite",
-      short: "UPSCALE",
-      place: "Solo barber",
-      status: { kind: "study", text: "Style study · UPSCALE's services" },
-      leads: "A question: “What are you coming in for?”",
-      line: "For first-timers: one tap shows the closest service, its look-alike, and one sentence on the difference.",
-      built: [
-        "Numbered answer rows that land on a service",
-        "Look-alike service and the difference, side by side",
-        "Hair-unit services explained before booking",
-        "Same services, add-ons and booking sheet as Cut Index"
-      ],
-      palette: ["#f3f2ee", "#e3e1da", "#4c5233", "#26282a"],
-      type: ["Source Sans 3", "Newsreader"],
-      phone: "shots/style-studio-phone.jpg",
-      pages: [{ id: "site", label: "Website", href: "work/upscale-templates/studio/index.html" }]
-    },
-    {
-      id: "guard-steel",
-      style: "Guard Steel",
-      industry: "barbers",
-      client: "Fade District",
-      short: "Fade District",
-      place: "Sample shop",
-      status: { kind: "concept", text: "Concept · sample shop and prices" },
-      leads: "The prices, sorted by clipper guard, under a headline that fades out.",
-      line: "One page: prices by guard, hours that say if the shop is open right now, a map, and one Book now that goes to the shop's own booking page.",
-      built: [
-        "Price list sorted by clipper guard, with time per cut",
-        "Open-now status worked out from the hours",
-        "Hours table with today marked",
-        "Drawn street map with the address",
-        "Book now opens the shop's Booksy, Square or Vagaro page",
-        "Gallery frames ready for the shop's photos"
-      ],
-      palette: ["#0e0f11", "#16181b", "#eceded", "#9a9ea4", "#ff5b2e"],
-      type: ["Bricolage Grotesque", "Geist", "Geist Mono"],
-      phone: "shots/fade-district-phone.jpg",
-      pages: [{ id: "site", label: "Website", href: "work/fade-district/index.html" }]
-    },
-    {
-      id: "studio-bay",
-      style: "Studio Bay",
-      industry: "carcare",
-      client: "MD Cleaning Solutions",
-      short: "MD Cleaning",
-      place: "Mobile · LA & Orange County",
-      status: { kind: "client", text: "Client preview · waiting on the owner's details" },
-      leads: "The wash: the car comes clean as you scroll.",
-      line: "Mobile detailing that comes to you: four packages from the price flyer, a before and after, and a request that arrives as a text.",
-      built: [
-        "Scroll-driven wash: the grime wipes off as you scroll",
-        "Four packages from the price flyer, with add-ons to price",
-        "Before and after slider",
-        "ZIP check for the LA and Orange County service area",
-        "Request a time: the details arrive as a text message",
-        "Instagram link and one-tap call"
-      ],
-      palette: ["#07080a", "#13161a", "#eef1f4", "#9aa3ad", "#a8e6ff"],
-      type: ["Anybody", "Onest", "Martian Mono"],
-      phone: "shots/md-cleaning-phone.jpg",
-      pages: [{ id: "site", label: "Website", href: "work/md-cleaning/index.html" }]
-    },
-    {
-      id: "candlelit",
-      style: "Candlelit",
-      industry: "restaurants",
-      client: "Taqueria Los Güeros",
-      short: "Los Güeros",
-      place: "Anaheim, CA",
-      status: { kind: "client", text: "Client demo · not live yet" },
-      leads: "The food, with the order button one tap away.",
-      line: "Tacos, burritos and mulitas, ordered from the phone in a few taps.",
-      built: [
-        "Order drawer with salsa cups and ingredients to leave off",
-        "Pickup now or at a set time, inside opening hours",
-        "Delivery with a $50 order minimum",
-        "Card checkout, staged in test mode",
-        "Puntos Güeros rewards and a catering quote builder",
-        "Installs to the home screen"
-      ],
-      palette: ["#100c09", "#f3e9d7", "#e8a356", "#b3402f"],
-      type: ["Cormorant Garamond", "Jost"],
-      phone: "shots/los-gueros-phone.jpg",
-      pages: [{ id: "site", label: "Website", href: "work/los-gueros/index.html" }]
-    },
-    {
-      id: "linen",
-      style: "Linen",
-      industry: "spas",
-      client: "Lumevina",
-      short: "Lumevina",
-      place: "Woodland Hills, CA",
-      status: { kind: "request", text: "On request · the live demo is shown in a walkthrough" },
-      leads: "The appointment, held with a deposit.",
-      line: "Appointments that hold with a deposit, and a shop that ships.",
-      built: [
-        "Tuesday–Saturday booking with a 50% deposit",
-        "Shop cart with shipping and gift certificates",
-        "Client dashboard and invoices",
-        "“Ask Lumevina” chat"
-      ],
-      palette: ["#F6F4EF", "#D8D4CD", "#9A8E82", "#403D39"],
-      type: ["Cormorant Garamond", "Jost"],
-      phone: "shots/lumevina-phone.jpg",
-      pages: [{ id: "site", label: "Website", href: null, note: "shown on request" }]
-    },
-    {
-      id: "shawarma-queen",
-      off: true, // taken off for now; set to false (and copy it in build.sh) to show it again
-      style: "Grill Sign",
-      industry: "restaurants",
-      client: "Shawarma Queen",
-      short: "Shawarma Queen",
-      place: "Anaheim, CA",
-      status: { kind: "client", text: "Client demo · not live yet" },
-      leads: "The late-night grill menu and a sauce picker.",
-      line: "A late-night grill menu with a sauce picker and a rewards card that scans.",
-      built: ["Sauce picker on every plate", "Crown Rewards with a scannable card", "Catering request form"],
-      palette: ["#130b08", "#f5e9d8", "#f0ae3a", "#d5421f", "#8fae5d"],
-      type: ["Oswald", "Hanken Grotesk"],
-      phone: "shots/shawarma-queen-phone.jpg",
-      pages: [{ id: "site", label: "Website", href: "work/shawarma-queen/index.html" }]
-    }
+    { id: "cut-index", style: "Cut Index", trade: "barbers", client: "UPSCALE Members Barber Suite", short: "UPSCALE", status: "client",
+      note: "Cut Index, made for UPSCALE", asks: "What should I ask for?", at: "11:20",
+      leads: "The shop’s own cuts on a contact sheet. Ring one and it says what to ask for.",
+      try: "Pick a cut, then See times",
+      built: ["Books on the page and keeps a card", "Every cut says what to ask for", "Move or cancel from the emailed link", "Past cuts, and the same again"],
+      palette: ["#0D0D0E", "#F2F1EC", "#3355FF"], type: ["Big Shoulders", "Familjen Grotesk"],
+      light: "#5F7BFF", ground: "#0D0D0E", strip: 448, mid: 448, slice: 486, band: 145,
+      pages: [["site", "work/upscale-site/index.html"], ["client", "work/upscale-site/account.html", "Book first, then find it here"], ["owner", "work/upscale-site/owner.html", "Check in the next one"]] },
+
+    { id: "timetable", style: "Timetable", trade: "barbers", client: "Layover Barbers", short: "Layover", status: "sample",
+      note: "Timetable, sample shop", asks: "Can I get in today?", at: "11:20",
+      leads: "Every open chair for the day, one line for each barber.",
+      try: "Take the next open chair",
+      built: ["Books the next open chair", "Keeps a card. Nothing is charged until the visit", "$20 if they don’t come", "Five haircuts paid ahead", "Gift cards"],
+      palette: ["#8FB8DE", "#17202B", "#F7FBFF", "#09583F", "#1F3F94", "#7A2A6B", "#96260F"], type: ["Special Gothic"],
+      light: "#8FB8DE", ground: "#8FB8DE", strip: 214, mid: 214, slice: 40, band: 462,
+      pages: [["site", "work/timetable/index.html"], ["client", "work/timetable/account.html", "Book first, then find it here"], ["owner", "work/timetable/owner.html", "Check in the next one"]] },
+
+    { id: "house-menu", style: "House Menu", trade: "barbers", client: "UPSCALE Members Barber Suite", short: "UPSCALE", status: "study",
+      note: "House Menu, made for UPSCALE", asks: "What does it cost?", at: "11:20",
+      leads: "The price wall. Every price and time in view before a single tap.",
+      try: "Tap a price, then pick a time",
+      built: ["All ten prices with nothing to open", "Books on the page", "Same as last time, in two taps"],
+      palette: ["#1F3D32", "#F3EDE1", "#7A2430", "#FBF9F4"], type: ["Eczar", "Instrument Sans"],
+      light: "#F3EDE1", ground: "#1F3D32", strip: 134, mid: 134, slice: 34, band: 100,
+      pages: [["site", "work/upscale-templates/house-menu/index.html"], ["client", "work/upscale-templates/house-menu/account.html", "Book first, then find it here"]] },
+
+    { id: "guard-steel", style: "Guard Steel", trade: "barbers", client: "Low Guard Barbers", short: "Low Guard", status: "sample",
+      note: "Guard Steel, sample shop", asks: "What number should I get?", at: "11:20",
+      leads: "Prices sorted by clipper guard, 0 to 4.",
+      try: "Slide the comb to your number",
+      built: ["Books with a $10 deposit", "Remembers the guard they had last time", "Gift cards and a first-visit code"],
+      palette: ["#E3E5E6", "#B9BDC0", "#8C9195", "#4A4E52", "#111315", "#FF5B2E"], type: ["Bricolage Grotesque"],
+      light: "#FF5B2E", ground: "#E3E5E6", strip: 216, mid: 216, slice: 10, band: 115,
+      pages: [["site", "work/fade-district/index.html"], ["client", "work/fade-district/account.html", "Book first, then find it here"], ["owner", "work/fade-district/owner.html", "Check in the next one"]] },
+
+    { id: "studio", style: "Studio", trade: "barbers", client: "UPSCALE Members Barber Suite", short: "UPSCALE", status: "study",
+      note: "Studio, made for UPSCALE", asks: "Which one do I need?", at: "11:20",
+      leads: "One question, one answer, one price.",
+      try: "Answer it, then pick a time",
+      built: ["One answer lands on one service", "Shows the service it is easily confused with", "Books on the page"],
+      palette: ["#CDC9AE", "#4C5233", "#26282A", "#F3F2EE"], type: ["Young Serif", "Source Sans 3"],
+      light: "#CDC9AE", ground: "#CDC9AE", strip: 116, mid: 116, slice: 10, band: 70,
+      pages: [["site", "work/upscale-templates/studio/index.html"], ["client", "work/upscale-templates/studio/account.html", "Book first, then find it here"]] },
+
+    { id: "work-order", style: "Work Order", trade: "carcare", client: "Hilltop Detail Shop", short: "Hilltop", status: "sample",
+      note: "Work Order, sample shop", asks: "How much for my car?", at: "10:10",
+      leads: "The shop’s yellow work order. Tick the boxes and it adds itself up.",
+      try: "Tick what you drive",
+      built: ["One tick changes every price", "Books a day with a $50 deposit", "Small jobs keep a card instead", "Gift cards"],
+      palette: ["#F7EA9A", "#18233D", "#FFFDF2", "#2E2A6B", "#B3261E"], type: ["Sofia Sans Extra Condensed", "Sofia Sans", "Courier Prime"],
+      light: "#F7EA9A", ground: "#F7EA9A", strip: 32, mid: 32, slice: 4, band: 25,
+      pages: [["site", "work/work-order/index.html"], ["client", "work/work-order/account.html", "Book first, then find it here"], ["owner", "work/work-order/owner.html", "Check in the next car"]] },
+
+    { id: "route", style: "Route", trade: "carcare", client: "Marea Mobile Detail", short: "Marea", status: "sample",
+      note: "Route, sample shop", asks: "Which day are you near me?", at: "10:10",
+      leads: "The coast, and the day the van works each stretch of it.",
+      try: "Type 90254 and press Check",
+      built: ["A ZIP gives the day the van is near", "Books with a $40 deposit", "Monthly plans by size of car", "Gift cards"],
+      palette: ["#E1EBD3", "#1D64A8", "#0C5A3C", "#1C1D1A", "#FBFDF8"], type: ["Barlow"],
+      light: "#5FA0DA", ground: "#E1EBD3", strip: 36, mid: 36, slice: 216, band: 90,
+      pages: [["site", "work/route/index.html"], ["client", "work/route/account.html", "Book first, then find it here"], ["owner", "work/route/owner.html", "Tell the next stop you’re coming"]] },
+
+    { id: "paint-code", style: "Paint Code", trade: "carcare", client: "Halide Paint Studio", short: "Halide", status: "sample",
+      note: "Paint Code, sample shop", asks: "What does my paint need?", at: "10:10",
+      leads: "A panel under a lamp, half corrected. The light shows the difference.",
+      try: "Move the lamp across the tape",
+      built: ["What you see in the sun picks the service", "Books the bay for days at a time", "Holds $300 on a card, charges nothing yet"],
+      palette: ["#C9CAC6", "#141516", "#8E1220", "#D9C48F"], type: ["Schibsted Grotesk"],
+      light: "#E4574E", ground: "#6E0F1A", strip: 96, mid: 96, slice: 450, band: 120,
+      pages: [["site", "work/paint-code/index.html"], ["client", "work/paint-code/account.html", "Book first, then find it here"], ["owner", "work/paint-code/owner.html", "Check in the next car"]] },
+
+    { id: "lane-board", style: "Lane Board", trade: "carcare", client: "Skylark Hand Car Wash", short: "Skylark", status: "sample",
+      note: "Lane Board, sample shop", asks: "How long is the line?", at: "11:40",
+      leads: "The line right now, and four washes ordered by number.",
+      try: "Tap a number and pay ahead",
+      built: ["The line, live, from the owner’s side", "Pay ahead and skip the pay lane", "All month plans", "Books of five and gift cards"],
+      palette: ["#3FC9C0", "#14254F", "#FFF6E0", "#FFD23F"], type: ["Shrikhand", "Figtree"],
+      light: "#3FC9C0", ground: "#3FC9C0", strip: 42, mid: 42, slice: 14, band: 28,
+      pages: [["site", "work/lane-board/index.html"], ["client", "work/lane-board/account.html", "See a plan and its code"], ["owner", "work/lane-board/owner.html", "Scan a code"]] },
+
+    { id: "curbside", style: "Curbside", trade: "carcare", client: "MD Cleaning Solutions", short: "MD Cleaning", status: "preview",
+      note: "Curbside, MD Cleaning preview", asks: "How much if you come to me?", at: "10:10",
+      leads: "His own photo of a McLaren, half washed. Drag to finish it.",
+      try: "Drag across the photo to wash it",
+      built: ["Four packages at his flyer’s prices", "A ZIP check for LA and Orange County", "Ask for a time without leaving the page"],
+      palette: ["#0B0D10", "#EAF6FA", "#A8E6FF", "#EEF1F4"], type: ["Anybody", "Onest"],
+      light: "#A8E6FF", ground: "#0B0D10", strip: 262, mid: 262, slice: 48, band: 190,
+      pages: [["site", "work/md-cleaning/index.html"], ["client", "work/md-cleaning/account.html", "Ask first, then find it here"], ["owner", "work/md-cleaning/owner.html", "Tell the next stop you’re coming"]] },
+
+    { id: "now-serving", style: "Now Serving", trade: "restaurants", client: "Ostuni Bros. Delicatessen", short: "Ostuni Bros.", status: "sample",
+      note: "Now Serving, sample deli", asks: "When would mine be ready?", at: "11:50",
+      leads: "The deli counter’s red number, and your place in the same line.",
+      try: "Tap a price and take a number",
+      built: ["Order ahead, pay, and get a number", "Rolls counted down as they sell", "Gift cards"],
+      palette: ["#F6F7F4", "#15181A", "#C8241B", "#0B6B3A"], type: ["Libre Franklin"],
+      light: "#EE4B41", ground: "#F6F7F4", strip: 190, mid: 190, slice: 24, band: 145,
+      pages: [["site", "work/now-serving/index.html"], ["client", "work/now-serving/account.html", "Order first, then watch it here"], ["owner", "work/now-serving/owner.html", "Start the next number"]] },
+
+    { id: "the-room", style: "The Room", trade: "restaurants", client: "Damson", short: "Damson", status: "sample",
+      note: "The Room, sample restaurant", asks: "Can I get a table tonight?", at: "16:30",
+      leads: "The floor plan. You book the table you want, not only the time.",
+      try: "Tap a table with a time on it",
+      built: ["Pick the table on the plan", "Holds $20 a person, charged only if they don’t come", "Gift cards"],
+      palette: ["#6B1D2E", "#F5EFE4", "#D4AFA9", "#C9D6A3"], type: ["Libre Caslon Display", "Libre Caslon Text", "Work Sans"],
+      light: "#D4AFA9", ground: "#6B1D2E", strip: 44, mid: 44, slice: 668, band: 78,
+      pages: [["site", "work/the-room/index.html"], ["client", "work/the-room/account.html", "Book first, then find it here"], ["owner", "work/the-room/owner.html", "Seat the next party"]] },
+
+    { id: "tray-and-tongs", style: "Tray & Tongs", trade: "restaurants", client: "La Vitrina", short: "La Vitrina", status: "sample",
+      note: "Tray & Tongs, sample bakery", asks: "What is still in the case?", at: "10:40",
+      leads: "The bakery case. What you see on the shelf is what is left.",
+      try: "Tap a concha onto your tray",
+      built: ["Counts the bread down as it sells", "Pays for a tray before pickup", "Cakes booked for a day", "Gift cards"],
+      palette: ["#F2A9B8", "#37190F", "#FFFBF4", "#DDE3E4", "#8E1230"], type: ["Sansita", "Asap"],
+      light: "#F2A9B8", ground: "#F2A9B8", strip: 206, mid: 206, slice: 36, band: 300,
+      pages: [["site", "work/tray-and-tongs/index.html"], ["client", "work/tray-and-tongs/account.html", "Order first, then watch it here"], ["owner", "work/tray-and-tongs/owner.html", "Start the next order"]] },
+
+    { id: "over-the-coals", style: "Over the Coals", trade: "restaurants", client: "Pinquito Barbecue Co.", short: "Pinquito", status: "sample",
+      note: "Over the Coals, sample caterer", asks: "How much food for 40 people?", at: "11:30",
+      leads: "Say how many people. The pit fills and the price changes with it.",
+      try: "Change how many people",
+      built: ["Pounds, sides and price for any crowd", "Checks the date before anyone calls", "Pickup, brought to you, or cooked there", "Gift cards"],
+      palette: ["#EFA92F", "#A3160F", "#17120D", "#FFF6E0"], type: ["Dela Gothic One", "Zilla Slab"],
+      light: "#EFA92F", ground: "#EFA92F", strip: 136, mid: 136, slice: 46, band: 230,
+      pages: [["site", "work/over-the-coals/index.html"], ["client", "work/over-the-coals/account.html", "Ask first, then find it here"], ["owner", "work/over-the-coals/owner.html", "Open the next party"]] },
+
+    { id: "con-todo", style: "Con Todo", trade: "restaurants", client: "Taqueria Los Güeros", short: "Los Güeros", status: "preview",
+      note: "Con Todo, Los Güeros preview", asks: "What do you have?", at: "12:10",
+      leads: "The whole menu on one screen. Pick the meat, then what it goes in.",
+      try: "Tap a price to order it",
+      built: ["One table of prices is the menu and the order", "In English and Spanish", "Pickup now or at a set time"],
+      palette: ["#C3D640", "#14301F", "#FBFAEE", "#B8321B"], type: ["Truculenta", "Chivo"],
+      light: "#C3D640", ground: "#C3D640", strip: 42, mid: 42, slice: 44, band: 45,
+      pages: [["site", "work/los-gueros/index.html"], ["client", "work/los-gueros/account.html", "Order first, then watch it here"], ["owner", "work/los-gueros/owner.html", "Start the next order"]] },
+
+    { id: "stationery", style: "Stationery", trade: "spas", client: "Marchbank", short: "Marchbank", status: "sample",
+      note: "Stationery, sample spa", asks: "Can I send a gift today?", at: "11:20",
+      leads: "A gift card you write on, in an envelope lined with the room’s wallpaper.",
+      try: "Write a name on the card",
+      built: ["Write it, sign it, send it or print it", "What is left on a card, counted down", "Books a visit with a 20% deposit"],
+      palette: ["#CBBFE8", "#15392C", "#FFFDF6", "#C93A1E"], type: ["Rosarivo", "Ysabeau Office"],
+      light: "#CBBFE8", ground: "#CBBFE8", strip: 198, mid: 198, slice: 276, band: 230,
+      pages: [["site", "work/stationery/index.html"], ["client", "work/stationery/account.html", "See what is left on a card"], ["owner", "work/stationery/owner.html", "Check in the next one"]] },
+
+    { id: "the-hour", style: "The Hour", trade: "spas", client: "Back by One", short: "Back by One", status: "sample",
+      note: "The Hour, sample spa", asks: "What fits in 30 minutes?", at: "11:20",
+      leads: "A clock. Say how long you have and it fills with what fits.",
+      try: "Tap 45 and watch the clock",
+      built: ["Every minute of a facial, drawn", "Says when they are done, not only when they start", "Books with $15 down"],
+      palette: ["#FFAE73", "#3A1230", "#FFF4E6", "#EE7C92"], type: ["Parkinsans", "Reddit Sans"],
+      light: "#FFAE73", ground: "#FFAE73", strip: 60, mid: 60, slice: 640, band: 85,
+      pages: [["site", "work/the-hour/index.html"], ["client", "work/the-hour/account.html", "Book first, then find it here"], ["owner", "work/the-hour/owner.html", "Check in the next one"]] },
+
+    { id: "hot-cold", style: "Hot / Cold", trade: "spas", client: "Rounds Bathhouse", short: "Rounds", status: "sample",
+      note: "Hot / Cold, sample bathhouse", asks: "When can I come in?", at: "14:10",
+      leads: "Twelve lockers, so twelve places. The board shows what is left.",
+      try: "Open a session and take a locker",
+      built: ["Places left in every session", "Paid when they book", "Five sessions, or by the month"],
+      palette: ["#DAF0F0", "#E65A34", "#0F222D", "#175467"], type: ["Epilogue", "Azeret Mono"],
+      light: "#F0653E", ground: "#DAF0F0", strip: 288, mid: 288, slice: 660, band: 250,
+      pages: [["site", "work/hot-cold/index.html"], ["client", "work/hot-cold/account.html", "Book first, then find it here"], ["owner", "work/hot-cold/owner.html", "Check in the next guest"]] },
+
+    { id: "pressure-map", style: "Pressure Map", trade: "spas", client: "Rhomboid", short: "Rhomboid", status: "sample",
+      note: "Pressure Map, sample studio", asks: "What do I book for my neck?", at: "11:20",
+      leads: "A drawn body. Mark where it hurts and the therapist gets the map.",
+      try: "Tap where it hurts",
+      built: ["Marks go to the therapist with the booking", "Works out how long it takes", "Keeps a card. Nothing is charged until the visit"],
+      palette: ["#A7CDBD", "#1B1D1F", "#FBFCFD", "#33403A"], type: ["Spectral", "Albert Sans"],
+      light: "#A7CDBD", ground: "#A7CDBD", strip: 318, mid: 318, slice: 172, band: 270,
+      pages: [["site", "work/pressure-map/index.html"], ["client", "work/pressure-map/account.html", "Book first, then find it here"], ["owner", "work/pressure-map/owner.html", "Check in the next one"]] },
+
+    { id: "linen", style: "Linen", trade: "spas", client: "Lumevina", short: "Lumevina", status: "request",
+      note: "Linen, shown on request", asks: "What is right for my skin?", at: "",
+      leads: "Made for Lumevina. There is no copy here to open.",
+      try: "",
+      built: [], palette: ["#F6F4EF", "#D8D4CD", "#9A8E82", "#403D39"], type: ["Cormorant Garamond", "Jost"],
+      light: "#D8D4CD", ground: "#D8D4CD", strip: 544, mid: 322, slice: 560, band: 302,
+      pages: [] }
   ]
 };
-
-// Shared helpers for both pages: the visible styles, in page order,
-// and every page that can be opened, in viewer order.
-(function (S) {
-  var order = S.industries.map(function (i) { return i.id; });
-  S.visible = S.styles
-    .filter(function (s) { return !s.off; })
-    .sort(function (a, b) { return order.indexOf(a.industry) - order.indexOf(b.industry); });
-  S.industry = {};
-  S.industries.forEach(function (i) { S.industry[i.id] = i; });
-  S.byId = {};
-  S.visible.forEach(function (s) { S.byId[s.id] = s; });
-  S.stops = [];
-  S.visible.forEach(function (s) {
-    s.pages.forEach(function (p) { if (p.href) S.stops.push({ key: s.id + "/" + p.id, style: s, page: p }); });
-  });
-})(window.STUDIO);

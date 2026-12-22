@@ -48,7 +48,10 @@ h4, h5 { margin: 0; }
 .slip__car, .slip__note { padding: .5rem 0 .4375rem; display: flex; flex-wrap: wrap; gap: 0 .75rem; align-items: baseline; }
 .slip__note { border-bottom: 1px solid var(--ink); display: grid; }
 .slip__car .typed { overflow-wrap: anywhere; }
-.slip .tally { background: none; }
+.slip .tally, .slip .tally tbody { display: block; }
+.slip .tally tr { display: flex; flex-wrap: wrap; justify-content: flex-end; border-bottom: 1px solid var(--ink); }
+.slip .tally th { flex: 1 1 7rem; height: auto; border: 0; }
+.slip .tally td { flex: 0 0 6.75rem; height: auto; border-bottom: 0; }
 .slip .tally tbody:first-of-type th { font-family: var(--type); }
 .slip__money { padding-top: .625rem; font-size: .9375rem; }
 .slip__money li { padding: .125rem 0; }
@@ -76,7 +79,7 @@ h4, h5 { margin: 0; }
 .past { max-width: 38rem; border-bottom: 1px solid var(--ink); }
 .past > li { border-top: 1px solid var(--ink); }
 .past__row { display: grid; grid-template-columns: 1fr auto; gap: 0 .75rem; width: 100%; text-align: left; padding: .625rem 0 .5rem; min-height: 3.5rem; align-items: baseline; }
-.past__row .no { font-size: 1.0625rem; }
+.past__row .no { font-size: min(1.0625rem, 5vw); }
 .past__what { line-height: 1.3; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
 .past__sum { justify-self: end; }
 .past__row[aria-expanded="true"] .no { visibility: hidden; }
@@ -176,3 +179,6 @@ h4, h5 { margin: 0; }
   .c-printing .file { border: 0; }
   [class$="__buttons"] { display: none; }
 }
+
+/* With large type on a small phone the amount drops under its words, so its rule goes. */
+@media (max-width: 20em) { .slip .tally td { border-left: 0; } }

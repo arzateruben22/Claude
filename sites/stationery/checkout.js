@@ -194,7 +194,7 @@
       over: function (error) {
         visits.over();
         if (error.code === "slot_taken") return visiting.taken(error);
-        visiting.over(error);
+        visiting.over(left() ? error : { code: "expired" });
       },
       done: function (answer) { visitDone(token, visit, answer); }
     });

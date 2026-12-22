@@ -136,7 +136,7 @@
     if (["cancelled", "expired", "pending", "no_show"].includes(booking.status)) return { words: "" };
     if (type === "none") return { words: "Free. There's nothing to pay." };
     if (type !== "hold") return { words: booking.status === "done" ? "" : "Card saved. You pay " + core.money(quote.totalCents) + " at the visit." };
-    if (booking.paid > 0) return { words: booking.due > 0 ? "Hold taken at drop-off, first " + core.money(booking.paid) + " paid." : "Paid in full, " + core.money(booking.paid) + "." };
+    if (booking.paid > 0) return { words: booking.due > 0 ? (booking.paid === quote.holdCents ? "Hold taken at drop-off, first " : "") + core.money(booking.paid) + " paid." : "Paid in full, " + core.money(booking.paid) + "." };
     if (booking.held > 0 || (outcome && (outcome.releaseHold || outcome.fromHoldCents > 0))) return { words: hold + " held. It is not a charge.", isHeld: true };
     if (booking.status !== "confirmed") return { words: "" };
     if (quote.holdAt && quote.holdAt > T.now()) return { words: "Card saved. Hold on " + day(quote.holdAt) + "." };
@@ -189,14 +189,22 @@
     if (isComing) acts.append(sheet.calendarLink(booking, "button line-only"));
     const isStuck = isComing && booking.status === "confirmed" && !can.move && !can.cancel;
 
+    const policy = booking.quote.policy;
+    // Once the free time is over, the sentence says what canceling costs from here on.
+    const cancelBy = booking.paid > 0 ? "" : policy.cancelBy && policy.cancelBy <= T.now() && can.cancel ? "Free canceling ended " + day(policy.cancelBy) + ". " + cancelWords(booking, answer.cancelOutcome).replace("It's too late to cancel for free. ", "") : policy.sentences.cancel;
     const dates = make("div", "when-side", [sheet.strip(booking.start, booking.end, isLong), sheet.times(booking.start, booking.end, isLong),
-      isComing ? make("p", "", "Door 9, at the back of the lot. Park in front of it.") : null]);
+      isComing ? make("p", "", "Door 9, at the back of the lot. Park in front of it.") : null,
+      state.words ? make("p", state.isBad ? "trouble" : "stand", state.words) : null,
+      isComing && booking.status === "confirmed" && cancelBy ? make("p", "", cancelBy) : null,
+      isStuck ? make("p", "", "This can't be changed online any more. Call us and we'll sort it out.") : null,
+      isComing && booking.status === "confirmed" && can.cancel && !can.move ? make("p", "", "It can't be moved online any more. If the " + (isLong ? "days don't" : "time doesn't") + " work, call us.") : null,
+      acts.childElementCount ? acts : null,
+      isStuck ? make("p", "acts", [callLink()]) : null,
+      panel]);
     const facts = [["Car", booking.vehicle ? sheet.carWords(booking.vehicle) : ""], ["Also", alsoWords(booking)],
       [isOver ? "Price" : "Estimate", booking.quote.totalCents ? core.money(booking.quote.totalCents) : ""], ["Name", (booking.contact || {}).name || (booking.contact || {}).firstName], ["Number", booking.ref]];
-    const cancelBy = booking.quote.policy.sentences.cancel;
     const isEarly = isLong && isComing && booking.status === "confirmed" && !(booking.paid > 0) && !state.isBad;
     const moneySide = make("div", "money-side", [
-      state.words ? make("p", state.isBad ? "trouble" : "stand", state.words) : null,
       isEarly ? sheet.moneyLine(marksOf(booking, state.isHeld)) : null,
       factList(facts)
     ]);
@@ -206,12 +214,6 @@
       make("h1", "", titles[booking.status] || workWords(booking)),
       make("p", "lead", titles[booking.status] ? workWords(booking) + ". " + lead : lead || (isOver ? "This visit is over." : (booking.vehicle ? "For your " + [booking.vehicle.make, booking.vehicle.model].filter(Boolean).join(" ") + "." : ""))),
       make("div", "two", [dates, moneySide]),
-      isComing && booking.status === "confirmed" && cancelBy ? make("p", "terms-line", cancelBy) : null,
-      isStuck ? make("p", "", "This can't be changed online any more. Call us and we'll sort it out.") : null,
-      isComing && booking.status === "confirmed" && can.cancel && !can.move ? make("p", "terms-line", "It can't be moved online any more. If the days don't work, call us.") : null,
-      acts.childElementCount ? acts : null,
-      isStuck ? make("p", "acts", [callLink()]) : null,
-      panel,
       ["cancelled", "expired"].includes(booking.status) ? make("p", "acts", [anchor("button", isLong ? "Pick new days" : "Pick a new time", "index.html#see")]) : null,
       make("p", "onward", [toRecord()])
     ], focus);
@@ -539,7 +541,7 @@
       items[LIMIT].focus({ preventScroll: true });
       node.remove();
     }, "link") : null;
-    return make("div", "visits-part", [title ? make("h2", "", title) : make("h3", "", "Every visit"), list, rest]);
+    return make("div", "visits-part", [title ? make("h2", "", title) : make("h3", "", past.length ? "Every visit" : "Coming up"), list, rest]);
   }
 
   function visitItem(one, isComing, me) {
@@ -570,7 +572,7 @@
   function receiptPart(me) {
     if (!me.receipts.length) return null;
     return make("section", "receipts", [make("h2", "", "Receipts"), make("ul", "rows", me.receipts.map(function (one) {
-      return make("li", "", [make("span", "", [make("b", "", one.what), make("small", "", [shortDate(one.at), one.how].filter(Boolean).join(". "))]), make("em", "", (one.type === "refund" ? "back " : "") + core.moneyExact(one.cents))]);
+      return make("li", "", [make("span", "", [make("b", "", one.what), make("small", "", [shortDate(one.at), one.how].filter(Boolean).join(". "))]), make("em", "", core.moneyExact(one.cents))]);
     }))]);
   }
 
