@@ -67,6 +67,14 @@ export const GUARANTEE = { epic:8, ultra:24, boostAfter:12 };
 // one case item never sold directly (no gems, no Style Credits, no money, no cash): the owner's stated exception.
 // `car` is its id in src/game/cars.ts. Why 4: PROJECT_OC_MONETIZATION.md "The Tempesta from cases".
 export const TEMPESTA = { item:'tempesta', car:'rossini-corsa', tier:'epic' as Tier, by:4 };
+// Luna (owner, 2026-12-22, "her rarity will be 3/4"): the first character in the cases, at Epic (tier 3 of 4). Looks only:
+// every character drives the same. An ordinary Epic in every rule: the same odds table and guarantees, the same direct
+// price (675 gems or 225 Style Credits), no counter of her own. Four Epic items share the tier's 9% instead of three.
+// THE SWITCH: `on` stays false until her model is in the game (CLAUDE.md: nothing is offered before it exists). Off, she is
+// in no pool, draw, price or menu. A ledger that already names her still loads: her id stays known, and a case whose
+// snapshot holds her simply cannot draw her. After changing it run `npm run store:sync`; ship game and server together,
+// so the odds shown before a purchase are the odds of the case the server issues.
+export const LUNA = { item:'luna', character:'luna' as const, tier:'epic' as Tier, on:false };
 export const FIRST_PACK_PERCENT = 10;
 export const US_ONLY = ['US'];
 export const FUTURE_THEMES = ['Coastal Luxury','After Hours','Midnight Racing',"Billionaire’s Club"];
@@ -83,7 +91,7 @@ export const BUNDLES = [
 ];
 export const POOL:Pool = {
   common:['coastal_plate_frame','coastline_tee'], rare:['pacific_tide_underglow','nightwave_bomber'],
-  epic:['prism_garage_lighting','prism_street_set',TEMPESTA.item], ultra:['aurora_wrap','aurora_shift_set'],
+  epic:['prism_garage_lighting','prism_street_set',TEMPESTA.item,...(LUNA.on?[LUNA.item]:[])], ultra:['aurora_wrap','aurora_shift_set'],
 };
 export const BONUSES:Record<Tier,number> = {common:10,rare:25,epic:75,ultra:250};
 const exact:Record<Tier,number> = {common:50,rare:100,epic:225,ultra:500};
@@ -151,7 +159,8 @@ export const PASS = nightDesigns.map(([f,fh,p,ph],i)=>{
   return {level:i+1,free:make(false,f,fh),premium:make(true,p,ph),gems:(i+1)%6===0?100:0};
 });
 const clubDesigns = ['#8da9de','#b52a60','#537571','#dd9fcc','#468db1','#fc9b4a','#de493b','#f4b641','#c4613f','#4c4690','#6b3c5e','#96c9cf'];
-export const ITEMS:Item[] = [
+// Every id a ledger may name. ITEMS is what the game offers today (Luna only while her switch is on).
+const CATALOG:Item[] = [
   cosmetic('coastal_plate_frame','Coastal plate frame','plate','#90d8ef','case','common'),
   cosmetic('coastline_tee','Coastline','outfit','#f7ebd8','case','common'),
   cosmetic('pacific_tide_underglow','Pacific Tide','light','#2dd3ea','case','rare'),
@@ -159,6 +168,7 @@ export const ITEMS:Item[] = [
   cosmetic('prism_garage_lighting','Prism lighting','garage','#ae6eff','case','epic'),
   cosmetic('prism_street_set','Prism Street','outfit','#7040ac','case','epic'),
   {id:TEMPESTA.item,name:'Tempesta',slot:'car',hex:'#f5c518',kind:'case',tier:'epic',gems:0,credits:0,caseOnly:true},
+  cosmetic(LUNA.item,'Luna','character','#efe3d2','case',LUNA.tier),
   cosmetic('aurora_wrap','Aurora','paint','#9edee2','case','ultra'),
   cosmetic('aurora_shift_set','Black Crown','outfit','#ccb086','case','ultra'),
   // Archive v1 consists entirely of usable, redemption-only variants.
@@ -172,7 +182,9 @@ export const ITEMS:Item[] = [
   ...clubDesigns.map((hex,i)=>cosmetic('club_'+String(i+1).padStart(2,'0'),'Club '+(i+1)+' wrap','paint',hex,'wrap')),
   ...PASS.flatMap(p=>[p.free,p.premium]),
 ];
-const byId=new Map(ITEMS.map(i=>[i.id,i]));
+const offered=(id:string)=>LUNA.on||id!==LUNA.item;
+export const ITEMS:Item[] = CATALOG.filter(i=>offered(i.id));
+const byId=new Map(CATALOG.map(i=>[i.id,i]));
 function check(value:unknown,msg:string):asserts value {
   if(!value)throw new Error(msg);
 }
@@ -183,7 +195,7 @@ export function item(id:string):Item {
 }
 export function available(id:string,ctx:Context):boolean {
   const def=byId.get(id);
-  if(!def)return false;
+  if(!def||!offered(id))return false;
   if(def.kind==='project'){
     if(id==='nightfall_tailoring'||id==='silverline_racing')return ctx.wardrobe;
     if(id==='crew_arrival')return !!ctx.crew && !ctx.off?.includes('social');
@@ -303,7 +315,7 @@ function copyPool(pool:Pool):Pool {
   for(const tier of TIERS){
     const ids=pool[tier];
     check(Array.isArray(ids) && ids.length>0 && new Set(ids).size===ids.length &&
-      ids.every(id=>ITEMS.some(i=>i.kind==='case' && i.id===id && i.tier===tier)),'Invalid case pool');
+      ids.every(id=>byId.get(id)?.kind==='case' && byId.get(id)?.tier===tier),'Invalid case pool');
     snapshot[tier]=[...ids];
   }
   return snapshot;
@@ -318,13 +330,26 @@ export function quote(s:Ledger,_ctx?:Context):Quote {
   const owned=s.owned.includes(TEMPESTA.item), forced=tempestaDue(s), misses=s.tempestaMisses??0;
   const odds=forced?[0,0,10000,0]:weights(s.epicMisses,s.ultraMisses);
   const rows=TIERS.map((tier,i)=>{
-    const items=forced?(tier===TEMPESTA.tier?[TEMPESTA.item]:[]):pool[tier].filter(id=>!s.owned.includes(id));
+    const items=forced?(tier===TEMPESTA.tier?[TEMPESTA.item]:[]):pool[tier].filter(id=>offered(id)&&!s.owned.includes(id));
     return {tier,bp:odds[i],items,bonus:items.length||forced?0:BONUSES[tier]};
   });
   const epic=rows[TIERS.indexOf(TEMPESTA.tier)];
   const bp=epic.items.includes(TEMPESTA.item)?epic.bp/epic.items.length:0;
   return {revision:s.revision,rows,epicIn:GUARANTEE.epic-s.epicMisses,ultraIn:GUARANTEE.ultra-s.ultraMisses,
     tempesta:{bp,misses:owned?0:misses,in:owned?0:forced?1:TEMPESTA.by-misses,owned,forced}};
+}
+// One item's exact chance on the next case, in basis points, from the same table the draw uses. 0: owned, not in that
+// case's pool, or the next case is the Tempesta's guarantee. chanceNew: the same on a case issued now, at today's counters
+// (a waiting case keeps the pool it was issued with, so the two differ while an older case is next).
+export function chance(s:Ledger,id:string):number {
+  const row=quote(s).rows.find(r=>r.items.includes(id));
+  return row?row.bp/row.items.length:0;
+}
+export function chanceNew(s:Ledger,id:string):number {return chance({...s,cases:[]},id);}
+// The items a case issued now can hold that the next case in line cannot.
+export function newerItems(s:Ledger):string[] {
+  const next=s.cases[0];
+  return next?TIERS.flatMap(t=>POOL[t].filter(id=>!next.pool[t].includes(id)&&!s.owned.includes(id))):[];
 }
 function random(max:number,ctx:Context){
   if(ctx.random && ctx.sandbox && !ctx.verified){
@@ -622,6 +647,7 @@ export function transact(current:Ledger,a:Action,ctx:Context):Ledger {
       }else{
         const def=item(a.item);
         check(!def.caseOnly,'Choose cars in the Garage');
+        check(def.slot!=='character','Choose characters in the Character menu');
         check(available(a.item,ctx) && s.owned.includes(a.item),'Equip owned items only');
         check(!a.slot || a.slot===def.slot,'Incompatible slot');
         s.equipped[def.slot]=a.item;

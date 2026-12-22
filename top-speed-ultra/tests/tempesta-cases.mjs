@@ -9,7 +9,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  TEMPESTA, GUARANTEE, POOL, TIERS, PRODUCTS, BUNDLES, ITEMS, CASE_PRICES, SEASON_START, GOALS,
+  LUNA, TEMPESTA, GUARANTEE, POOL, TIERS, PRODUCTS, BUNDLES, ITEMS, CASE_PRICES, SEASON_START, GOALS,
   fresh, item, quote, transact, reconcile, tempestaDue, available, featured, topUp,
 } from '../src/ultra/rules.ts';
 import * as P from '../src/game/progress.ts';
@@ -51,9 +51,10 @@ test('the odds table sums to exactly 100% in every collection and counter state,
   }
   // the published table: nothing owned, no guarantee due
   const q = quote(fresh(US.now));
-  assert.deepEqual(q.rows.map((r) => [r.tier, r.bp, r.items.length]), [['common', 6000, 2], ['rare', 3000, 2], ['epic', 900, 3], ['ultra', 100, 2]]);
-  assert.deepEqual([q.tempesta.bp, q.tempesta.misses, q.tempesta.in], [300, 0, TEMPESTA.by]);
-  assert.equal(quote(start({ epicMisses: 7, ultraMisses: 7 })).tempesta.bp, 3300, 'on the Epic guarantee the Tempesta is 33%');
+  assert.deepEqual(q.rows.map((r) => [r.tier, r.bp, r.items.length]), [['common', 6000, 2], ['rare', 3000, 2], ['epic', 900, LUNA.on ? 4 : 3], ['ultra', 100, 2]]);
+  // (2026-12-22) three Epic items: 3% each; with Luna in the pool (rules.ts LUNA.on) four: 2.25% each
+  assert.deepEqual([q.tempesta.bp, q.tempesta.misses, q.tempesta.in], [LUNA.on ? 225 : 300, 0, TEMPESTA.by]);
+  assert.equal(quote(start({ epicMisses: 7, ultraMisses: 7 })).tempesta.bp, LUNA.on ? 2475 : 3300, 'on the Epic guarantee the Tempesta is 33% (24.75% with Luna)');
   assert.ok(states > 100000, `${states} states`);
 });
 
@@ -87,7 +88,8 @@ test(`the guarantee fires by case ${TEMPESTA.by} for 10,000 simulated players on
   }
   const early = hist[1] + hist[2] + hist[3];
   // 1 - 0.97^3 = 8.73% before the guarantee (3% a case: 9% Epic over three Epic items); the rest exactly on case 4
-  assert.ok(early > 700 && early < 1050, `natural drops before the guarantee: ${early} of 10,000`);
+  // (with Luna: 1 - 0.9775^3 = 6.60%; the bounds move with it, the same width either side)
+  assert.ok(LUNA.on ? early > 487 && early < 837 : early > 700 && early < 1050, `natural drops before the guarantee: ${early} of 10,000`);
   assert.equal(hist.reduce((a, b) => a + b, 0), 10000);
   console.log(`# Tempesta reached at case 1/2/3/4: ${hist.slice(1).join(' / ')} of 10,000 (all by case ${TEMPESTA.by})`);
 });
@@ -209,7 +211,7 @@ test('duplicates: an owned Tempesta converts like any owned item and can never r
   const s = start({ owned: [TEMPESTA.item], cases: queued(1) });
   for (let t = 0; t < 30; t++) assert.equal(tempestaDue({ owned: [TEMPESTA.item], ultraMisses: 0, tempestaMisses: t }), false);
   const q = quote(s);
-  assert.deepEqual(q.rows[2].items, ['prism_garage_lighting', 'prism_street_set'], 'its Epic share goes to the Epic items you do not own');
+  assert.deepEqual(q.rows[2].items, ['prism_garage_lighting', 'prism_street_set', ...(LUNA.on ? [LUNA.item] : [])], 'its Epic share goes to the Epic items you do not own');
   assert.equal(q.tempesta.bp, 0);
   // every Epic owned: the Epic tier pays its Style Credits, as for any completed tier
   const all = start({ owned: [...POOL.epic], cases: queued(1) });
@@ -217,7 +219,7 @@ test('duplicates: an owned Tempesta converts like any owned item and can never r
   assert.deepEqual([won.reveal.tier, won.reveal.item, won.reveal.bonus, won.styleCredits], ['epic', '', 75, 75]);
   assert.equal(won.owned.filter((id) => id === TEMPESTA.item).length, 1);
   // a natural drop ends the counter
-  const drop = act(start({ cases: queued(1), tempestaMisses: 1 }), { type: 'open' }, { ...US, random: (max) => (max === 10000 ? 9000 : max - 1) });
+  const drop = act(start({ cases: queued(1), tempestaMisses: 1 }), { type: 'open' }, { ...US, random: (max) => (max === 10000 ? 9000 : POOL.epic.indexOf(TEMPESTA.item)) });
   assert.deepEqual([drop.reveal.item, drop.tempestaMisses], [TEMPESTA.item, 0]);
 });
 

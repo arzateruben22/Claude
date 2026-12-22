@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ITEMS, PRODUCTS, PASS, CASE_PRICES, POOL, TIERS, GOALS, SEASON, SEASON_START, SEASON_END,
+  ITEMS, LUNA, PRODUCTS, PASS, CASE_PRICES, POOL, TIERS, GOALS, SEASON, SEASON_START, SEASON_END,
   fresh, item, calendar, featured, quote, price, topUp, bundlePrice, available, transact,
   allowedCases, reconcile, reconcileRefund, clubActive, clubWrap,
 } from '../src/ultra/rules.ts';
@@ -433,7 +433,7 @@ test('Club requires a signed-in user, daily claim resets Pacific, no ad benefit 
 
 test('catalog stays disjoint, working cosmetics only, both Ultras direct unlock exactly one Vespera',()=>{
   assert.equal(ITEMS.filter(x=>x.kind==='project').length,15);
-  assert.equal(ITEMS.filter(x=>x.kind==='case').length,9);
+  assert.equal(ITEMS.filter(x=>x.kind==='case').length,LUNA.on?10:9);   // (Luna, 2026-12-22, while her switch is on)
   assert.equal(new Set(ITEMS.map(x=>x.id)).size,ITEMS.length);
   assert.notDeepEqual(featured(context.now),featured(context.now+7*day));
   for(const def of ITEMS){
