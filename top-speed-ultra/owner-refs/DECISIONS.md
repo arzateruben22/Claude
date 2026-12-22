@@ -2058,6 +2058,13 @@ Replaces the $4.99 working figure. The Founder Edition question is answered belo
 
 Answers "should the $24.99 Founder Edition come with Ultra included?". Only the Founder Edition; the regular OC Hypercar does not.
 
+## 2026-12-21 ~8:47 PM PT: 333 Founder Editions, not 200
+
+> Well also make it 333 instead of 200
+
+Still $24.99, still never more once they are gone, numbered 1 to 333, Ultra graphics included. Nothing has been sold, so no number
+changes for anyone.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
