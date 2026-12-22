@@ -13,8 +13,8 @@ import { paintAtlas } from './atlas';
 import { Cat, CAT_NAME, SPOTS } from './cat';
 import { ACCENT, cab, LANDING_WINDOW, liftLeaf, shaft, stairCloser, stairLeaf, stairModule } from './core';
 import { BENCH, hall, HALL, HALL_RECTS, neighbours, WINDOW } from './floor';
-import { DESK, doorLeaf, frontFrame, lobby, LOBBY, LOBBY_RECTS, LOBBY_SEATS, PANES } from './lobby';
-import { glassMaterial, GLOSS_LAMPS, LEVEL, Room, roomMaterial, shadowMaterial } from './room';
+import { DESK, doorLeaf, frontFrame, lobbyRooms, LOBBY, LOBBY_RECTS, LOBBY_SEATS, LOBBY_SHADES, PANES } from './lobby';
+import { footShade, glassMaterial, GLOSS_LAMPS, LEVEL, Room, roomMaterial, shadowMaterial } from './room';
 import { inStair, levelY, ROOF_Y, LIFT, STAIR_A, STAIR_B, stairIn, STOREYS, type DrawState, type Level, type LevelId, type Stair } from './levels';
 import { SCHEFLLER } from './plan';
 import { aim, BUDGET, seesDeck, seesEnd, seesFront, seesLanding } from './states';
@@ -138,7 +138,7 @@ export class Schefller {
   tap(ray: THREE.Raycaster, far: number) {
     const b = this.built, h = this.house, p = this.c.player; if (!b || (this.barred && !h.cur)) return undefined;
     const deck = h.id === 'R' ? this.c.roof.group.children.filter((m) => (m as THREE.Mesh).isMesh && !/glass|plants|leaves|bark|palm/.test(m.name)) : [];
-    const was = ray.far, hit = ray.intersectObjects([b.lobby, b.hall, b.cab, ...b.stuff, ...b.flights.map((f) => f.mesh), ...b.heads.map((f) => f.mesh), ...deck].filter((m) => m.visible), false)[0]; ray.far = was;
+    const was = ray.far, hit = ray.intersectObjects([b.lobby, ...b.lobby.children.filter((m) => b.lobby.visible && m.name === 'schefller-lobby-things'), b.hall, b.cab, ...b.stuff, ...b.flights.map((f) => f.mesh), ...b.heads.map((f) => f.mesh), ...deck].filter((m) => m.visible), false)[0]; ray.far = was;
     if (!h.cur) { if (!hit || hit.distance > far + 0.5 || hit.point.z > -91.3) return undefined; return h.enterFor(hit.point.x, Math.max(-103, Math.min(-92.4, hit.point.z))); }
     const s = b.cat.spot, v = new THREE.Vector3(s.x, h.cur.y + s.y + 0.18, s.z);
     if (s.level === h.id && ray.ray.distanceToPoint(v) < 0.3 && v.distanceTo(ray.ray.origin) < (hit?.distance ?? 60) + 0.6) { const d = Math.hypot(p.x - s.x, p.z - s.z); if (d < 1.45) { this.act('Pet'); return [[p.x, p.z]] as [number, number][]; } return p.goTo(s.x + ((p.x - s.x) / d) * 0.95, s.z + ((p.z - s.z) / d) * 0.95); }
@@ -161,8 +161,10 @@ export class Schefller {
     const pane = (P: number[][], mat: THREE.Material, name: string) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P.flat(), 3)); g.setIndex(P.flatMap((_, i) => (i % 4 ? [] : [i, i + 1, i + 2, i, i + 2, i + 3]))); g.computeVertexNormals(); g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.name = 'schefller-' + name; m.visible = false; m.renderOrder = 3; group.add(m); return m; };
     const L0 = levelY('L');
     // the lobby and its front
-    const rl = lobby(), spots: [number, number][] = SPOTS.map(() => [1, 0.3]); SPOTS.forEach((s, i) => { if (s.level === 'L') spots[i] = rl.lightAt([s.x, s.y + 0.2, s.z], [0, 1, 0]); });
+    const [rl, rt] = lobbyRooms(), spots: [number, number][] = SPOTS.map(() => [1, 0.3]); SPOTS.forEach((s, i) => { if (s.level === 'L') spots[i] = rl.lightAt([s.x, s.y + 0.2, s.z], [0, 1, 0]); });
     const lob = mesh(yield* bake(rl), 'L', 'lobby', { rects: LOBBY_RECTS, ceil: LOBBY.ceiling }); lob.position.y = L0;
+    // (what stands in it is a second mesh, and the soft dark at its foot a third: they come and go with the room)
+    const lobThings = mesh(yield* bake(rt), 'L', 'lobby-things'); lobThings.visible = true; lob.add(lobThings); lob.add(footShade(LOBBY_SHADES)); yield;
     const front = mesh(yield* bake(frontFrame()), 'L', 'front'); front.position.y = L0;
     const frontPanes = pane(PANES.flatMap(([a, b, y0, y1]) => [[a, L0 + y0, -91], [b, L0 + y0, -91], [b, L0 + y1, -91], [a, L0 + y1, -91]]), frontGlass, 'front-glass');
     const doors: Built['doors'] = []; for (const hand of [-1, 1] as const) { const leaf = mesh(yield* bake(doorLeaf(hand)), 'L', 'door'); const a = hand > 0 ? 0.06 : -1.54, b = hand > 0 ? 1.54 : -0.06; doors.push({ hand, leaf, pane: pane([[a, 0.12, 0], [b, 0.12, 0], [b, LOBBY.doorTop - 0.08, 0], [a, LOBBY.doorTop - 0.08, 0]], frontGlass, 'door-glass') }); }
