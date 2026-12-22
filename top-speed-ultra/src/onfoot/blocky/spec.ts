@@ -56,7 +56,8 @@ export interface Look {
      *  eyesOn), a thin frame, a bridge, arms back to the ears, a light streak across each lens; at the far level one
      *  dark bar. Our own plain shape: no maker's outline, no mark */
     sunglasses?: { lens: number; frame: number; glint: number };
-    watch?: { band: number; face: number; side: 'L' | 'R' };
+    /** `diamonds` (Chad from 2026-12-21, only his): the dress watch set with stones (watch.ts) instead of a band and a face */
+    watch?: { band: number; face: number; side: 'L' | 'R'; diamonds?: boolean };
     bangle?: { color: number; side: 'L' | 'R' };
     cap?: { crown: number; brim: number; mark: number };
   };
@@ -157,7 +158,8 @@ export const LOOKS: Record<FaceId, Look> = {
   // two columns of three, flap pockets, the pocket square kept. His hair black and slicked back from a side part (the owner,
   // the same evening: "The hair needs too look better and have black hair"; the brief's "Hair, second take"): jet black
   // #0D0E12, a cool light on the raised strands, the decal's brows black and its beard a five o'clock shadow
-  // (tools/chad-decal.py). (Before: the sheet's full swept-back wavy hair in #6B4A34, style 'chad', and a single-breasted
+  // (tools/chad-decal.py). On his left wrist a diamond watch (the owner: "Also make Chad have a diamond watch"; watch.ts), the
+  // cuff ridden up off it. (Before: the sheet's full swept-back wavy hair in #6B4A34, style 'chad', and a single-breasted
   // suit of one #2E3339 button, notched lapels.)
   chad: {
     id: 'chad', skin: 0xf3d7c1,
@@ -167,7 +169,7 @@ export const LOOKS: Record<FaceId, Look> = {
     outer: { kind: 'suit', color: 0x1e2a49, sleeve: 'long', pockets: 'hips', buttons: 0xc9a45c, cuff: 0xffffff, double: true },
     bottom: { kind: 'trousers', color: 0x1e2a49 },
     shoes: { kind: 'oxfords', color: 0x191a1d, sole: 0x191a1d },
-    acc: { studs: 0xc0c3c9, pocketSquare: 0xf4f4f4, sunglasses: { lens: 0x15171c, frame: 0xc9a45c, glint: 0x9aa6b8 } },
+    acc: { studs: 0xc0c3c9, watch: { band: 0xccd4de, face: 0xd6ecff, side: 'L', diamonds: true }, pocketSquare: 0xf4f4f4, sunglasses: { lens: 0x15171c, frame: 0xc9a45c, glint: 0x9aa6b8 } },
   },
   // Chadaline ("Chadaline" sheet): Skin #D9A97C · Hair #2A201C · Dress #A72A2A · Fur #F5EEE1 · Gold #D4AF37 · Shoes
   // #191A1D. Long, voluminous dark wavy hair to mid-back, wider than her head; gold hoops; a fitted red dress with a

@@ -21,7 +21,9 @@ import { reach } from '../../preview/hands-sdf';
 import { EYE, GRIP, WHEEL_AT, WHEEL_TILT, RIM_R, rimAt, rimA, rimB } from '../../preview/spec';
 import { RIM as SCAR_RIM, GRIP_U as SCAR_GRIP_U } from '../../preview/scarlatta-wheel';
 import { sunUniform, armRotUniform, worldUniform, withSunShade, SUN_PTS } from '../../preview/hands-sun';
+import { patch } from '../../preview/car-kit';
 import { MeshBuild, V3 } from './geo';
+import { diamondWatch, DRIVE } from './watch';
 import { fitted } from '../../ultra/wardrobe/fit';
 import type { Selection } from '../../ultra/wardrobe/outfits';
 import { LOOKS } from './spec';
@@ -32,7 +34,7 @@ export interface ArmLook {
   skin: number;
   /** a long sleeve to the wrist; a short one or a rolled one on the upper arm; none; the fur shrug over the upper arm */
   sleeve: { kind: 'long' | 'short' | 'rolled' | 'none' | 'fur'; color: number; cuff?: number; rib?: number };
-  watch?: { band: number; face: number; side: 'L' | 'R' };
+  watch?: { band: number; face: number; side: 'L' | 'R'; diamonds?: boolean };
   bangle?: { color: number; side: 'L' | 'R' };
   rings?: number;
   gloves?: number | null;
@@ -304,20 +306,24 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   const cuffW = sleeveW * (taper?.[1] ?? 1), cuffD = sleeveD * (taper?.[1] ?? 1);
   // Leave the shirt inside the sleeve and the bomber ribbing proud of the taper.
   const inset = taper ? 0.002 : 0.006, ribInset = taper ? -0.002 : 0.004;
+  // (the diamond watch's own vertices in the sleeves' mesh: Chad's arms stay two draw calls)
+  const set: [number, number][] = [];
   for (const s of sides) {
     const sideL = s.side === 1, fb = s.side * 3 + 1, ub = s.side * 3;
     const fd = s.W0.clone().sub(s.E0).normalize(), ud = s.E0.clone().sub(s.S0).normalize(), lenF = s.W0.distanceTo(s.E0);
     const at = (t: number) => s.E0.clone().addScaledVector(fd, t);          // along the forearm from the elbow (m)
     const W1 = at(lenF + 0.014 * k), E1 = at(-0.03 * k);                       // (the forearm runs into the back of the hand)
     const armSkin = 0xffffff;                    // (white: the skin mesh's material carries the tone, or the gloves')
+    // (a diamond watch on this wrist: the sleeve and its cuff ride up the arm off it, as they do on a reach for the wheel)
+    const gems = look.watch?.diamonds && (look.watch.side === 'L') === sideL ? look.watch : null, up = gems && sl.kind === 'long' ? 0.052 * k : 0;
     // the forearm: the sleeve to the wrist, or skin
     if (sl.kind === 'long') {
       const v0 = clothM.verts;
-      limb(clothM, fb, E1, at(lenF - 0.006 * k), sleeveW, sleeveD, s.up, sl.color, 0.011 * k, 0.72, foreCut, taper);
+      limb(clothM, fb, E1, at(lenF - 0.006 * k - up), sleeveW, sleeveD, s.up, sl.color, 0.011 * k, 0.72, foreCut, taper);
       foldShade(clothM, v0, E1, fd, lenF, s.up);
-      if (sl.cuff != null) limb(clothM, fb, at(lenF - 0.03 * k), at(lenF + 0.006 * k), cuffW - inset, cuffD - inset, s.up, sl.cuff, 0.008 * k);
-      if (sl.rib != null) limb(clothM, fb, at(lenF - 0.034 * k), at(lenF - 0.004 * k), cuffW - ribInset, cuffD - ribInset, s.up, sl.rib, 0.009 * k, 0.9);
-      limb(skinM, fb, at(lenF - 0.03 * k), W1, foreW - 0.006, foreD - 0.006, s.up, armSkin, 0.009 * k);
+      if (sl.cuff != null) limb(clothM, fb, at(lenF - 0.03 * k - up), at(lenF + 0.006 * k - up), cuffW - inset, cuffD - inset, s.up, sl.cuff, 0.008 * k);
+      if (sl.rib != null) limb(clothM, fb, at(lenF - 0.034 * k - up), at(lenF - 0.004 * k - up), cuffW - ribInset, cuffD - ribInset, s.up, sl.rib, 0.009 * k, 0.9);
+      limb(skinM, fb, at(lenF - 0.03 * k - up), W1, foreW - 0.006, foreD - 0.006, s.up, armSkin, 0.009 * k);
     } else limb(skinM, fb, E1, W1, foreW, foreD, s.up, armSkin, 0.01 * k, 0.72, foreCut);
     // the upper arm: the sleeve's length on it (the shoulder end is out of view from the seat)
     const S1 = s.S0.clone().addScaledVector(ud, -0.03), E2 = s.E0.clone().addScaledVector(ud, 0.035 * k), lenU = S1.distanceTo(E2);
@@ -342,7 +348,12 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     // the two fought in the depth buffer (owner, 2026-12-06, a gold watch on a white sleeve: "fix the flicker")
     const wristW = sl.kind === 'long' ? cuffW : foreW, wristD = sl.kind === 'long' ? cuffD : foreD;
     const mine = (x?: { side: 'L' | 'R' }) => !!x && (x.side === 'L') === sideL;
-    if (mine(look.watch)) {
+    if (gems) {
+      // the dial on the back of the wrist, toward the driver's eyes, close behind the hand
+      const n = s.up.clone().sub(fd.clone().multiplyScalar(s.up.dot(fd))).normalize(), t = new THREE.Vector3().crossVectors(fd, n), o = at(lenF - 0.0225 * k), v = (p: THREE.Vector3): V3 => [p.x, p.y, p.z], v0 = clothM.verts, thin = up ? 0.003 : 0;
+      diamondWatch(clothM, fb, { o: v(o), a: v(fd), n: v(n), t: v(t) }, { hn: foreD / 2 - thin + 0.0006, ht: foreW / 2 - thin + 0.0006, r: 0.0205 * k, band: 0.0205 * k, thick: 0.0034 * k }, DRIVE, gems.band, gems.face);
+      set.push([v0, clothM.verts]);
+    } else if (mine(look.watch)) {
       const w = look.watch!;
       limb(metalM, fb, at(lenF - 0.034 * k), at(lenF - 0.014 * k), wristW + 0.008, wristD + 0.008, s.up, w.band, 0.005, 0.3);
       const c = at(lenF - 0.024 * k).addScaledVector(s.up.clone().sub(fd.clone().multiplyScalar(s.up.dot(fd))).normalize(), wristD / 2 + 0.006);
@@ -361,6 +372,23 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   const metalMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.3, metalness: 0.85 });
   // (a near-black sleeve keeps the dark cloth's fill: hands-sun.ts paleOf reads the material's albedo)
   if (sl.kind !== 'none') clothMat.userData.albedo = new THREE.Color(sl.color);
+  const glint = { value: 0 }, still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (set.length) {
+    // the watch is in the sleeves' mesh: how rough and how metal each part is comes from its vertices (`aLod`: the cloth's own
+    // 0.82 and 0; polished metal; 2 and over a cut stone, the fraction the facet's own phase), and as the wheel turns a
+    // glint runs over the stones, a few facets at a time, still when it is still (and always, with reduced motion). In the
+    // Low look the toon shader has no roughness or metal of its own: there the facets' tones and the glint are the sparkle
+    for (let v = 0; v < clothM.verts; v++) if (!set.some(([a, b]) => v >= a && v < b)) { clothM.lod[v * 2] = clothMat.roughness; clothM.lod[v * 2 + 1] = 0; }
+    patch(clothMat, 'gems', (sh) => {
+      sh.uniforms.uGlint = glint;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aLod;\nvarying vec2 vLod;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLod = aLod;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec2 vLod;\nuniform float uGlint;')
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = vLod.x;')
+        .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = vLod.y > 1.5 ? 0.3 : vLod.y;')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif ( vLod.y > 1.5 ) totalEmissiveRadiance += diffuseColor.rgb * diffuseColor.rgb * 0.035 + vec3( 1.3, 1.45, 1.7 ) * pow( max( 0.0, cos( 6.28318 * ( vLod.y + uGlint ) ) ), 90.0 );');
+    });
+  }
   const meshes: THREE.SkinnedMesh[] = [];
   for (const [M, mat, name] of [[skinM, skinMat, 'skin'], [clothM, clothMat, 'sleeves'], [metalM, metalMat, 'metal']] as [MeshBuild, THREE.MeshStandardMaterial, string][]) {
     if (!M.verts) continue;
@@ -381,7 +409,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   const buildMs = performance.now() - t0;
   return {
     group,
-    setWheelAngle(rad: number, dt?: number) { pose(rad, false, dt); },
+    setWheelAngle(rad: number, dt?: number) { pose(rad, false, dt); if (!still) glint.value = rad * 0.9; },
     setPose(p: HandPose, immediate = false) {
       for (const of of off) of.goal = 0;
       if (p !== 'wheel') { const P = POSES[p], of = off[P.side]; of.pos.copy(P.pos); of.quat.copy(P.quat); of.wave = P.wave; of.axis.copy(P.axis); of.goal = 1; }

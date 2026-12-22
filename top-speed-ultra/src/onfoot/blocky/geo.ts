@@ -34,8 +34,8 @@ export interface BoxOpts {
 }
 
 /** a point of a sheet (MeshBuild.sheet): where it is (rest frame), its colour, its roughness; `n`: the way out there (a
- *  wall's normal) */
-export interface SheetPoint { p: V3; c: THREE.Color; rough: number; n?: V3 }
+ *  wall's normal); `m`: the second number of the `aLod` attribute (0 on the figures; the driving arms' watch: how metal) */
+export interface SheetPoint { p: V3; c: THREE.Color; rough: number; n?: V3; m?: number }
 
 const _m = new THREE.Matrix4(), _n = new THREE.Matrix3(), _v = new THREE.Vector3(), _w = new THREE.Vector3();
 
@@ -202,7 +202,7 @@ export class MeshBuild {
         const v = P[a + Math.floor(k / nr)][k % nr], c = wall ? wall.c : v.c;
         if (wall && v.n) _v.set(v.n[0], v.n[1], v.n[2]); else _v.set(N[k * 3], N[k * 3 + 1], N[k * 3 + 2]).normalize();
         this.pos.push(v.p[0], v.p[1], v.p[2]); this.nrm.push(_v.x, _v.y, _v.z); this.col.push(c.r, c.g, c.b);
-        this.uv.push(this.white[0], this.white[1]); this.lod.push(wall ? wall.rough : v.rough, 0); this.bone.push(bone);
+        this.uv.push(this.white[0], this.white[1]); this.lod.push(wall ? wall.rough : v.rough, v.m ?? 0); this.bone.push(bone);
         return (at[k] = this.verts - 1);
       };
       for (let k = 0; k < quads.length; k += 4) {
@@ -211,6 +211,16 @@ export class MeshBuild {
       }
       a = b;
     }
+  }
+
+  /** a flat facet: a convex polygon with its own corners, facing away from `inside` (cut stones, polished links) */
+  facet(bone: number, pts: V3[], inside: V3, c: THREE.Color, rough: number, m = 0) {
+    const [p0, p1] = pts, p2 = pts[pts.length - 1];
+    _v.set(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]).cross(_w.set(p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2])).normalize();
+    const turned = _v.x * (p0[0] - inside[0]) + _v.y * (p0[1] - inside[1]) + _v.z * (p0[2] - inside[2]) < 0; if (turned) _v.negate();
+    const base = this.verts;
+    for (const p of pts) { this.pos.push(p[0], p[1], p[2]); this.nrm.push(_v.x, _v.y, _v.z); this.col.push(c.r, c.g, c.b); this.uv.push(this.white[0], this.white[1]); this.lod.push(rough, m); this.bone.push(bone); }
+    for (let k = 1; k < pts.length - 1; k++) if (turned) this.idx.push(base, base + k + 1, base + k); else this.idx.push(base, base + k, base + k + 1);
   }
 
   /** the mesh's geometry: skinned rigidly (one bone a vertex) */

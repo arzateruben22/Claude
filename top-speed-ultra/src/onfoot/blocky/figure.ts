@@ -11,6 +11,7 @@ import { MeshBuild, BoxOpts, V3 } from './geo';
 import type { Look } from './spec';
 import { faceRect, WHITE_UV, eyesOn } from './faces';
 import { slickHair } from './hair';
+import { diamondWatch, NEAR, ROOM } from './watch';
 
 const DEG = Math.PI / 180;
 /** worn sunglasses' arms: their thickness (m); they lie on the head's sides, nothing of them more than 8 mm outside it */
@@ -149,7 +150,7 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
   const bottom = staff ? { kind: 'trousers' as const, color: uni!.trousers, turnUp: false } : L.bottom;
   const shoes = staff ? { kind: 'sneakers' as const, color: uni!.shoes, sole: uni!.sole, laces: undefined } : L.shoes;
   const skirt = staff ? undefined : L.skirt;
-  const acc = staff ? { ...L.acc, chain: undefined, sunglassesUp: undefined, pocketSquare: undefined } : L.acc;
+  const acc = staff ? { ...L.acc, chain: undefined, sunglassesUp: undefined, pocketSquare: undefined, watch: L.acc.watch?.diamonds ? undefined : L.acc.watch } : L.acc;
   const body = outer && outer.kind !== 'shrug' ? outer.color : top.color;
   const tw = y.tw, td = y.td, uTop = y.shoulderTop, uBot = y.waistY - 0.01;
   // (the front's details sit in front of a bust, if there is one)
@@ -296,6 +297,8 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
   const puffy = outer?.kind === 'bomber' ? 0.012 * H : 0;
   side2((sd) => {
     const arm = sd === 1 ? B.armL : B.armR, fore = sd === 1 ? B.foreL : B.foreR, hand = sd === 1 ? B.handL : B.handR, fing = sd === 1 ? B.fingL : B.fingR, thumb = sd === 1 ? B.thumbL : B.thumbR;
+    // (a diamond watch on this wrist: a long sleeve and its cuff ride up off it, as they do; the bare wrist shows under it)
+    const gems = acc.watch?.diamonds && (acc.watch.side === 'L') === (sd === 1) ? acc.watch : null, up = gems && lod < 2 && sleeve === 'long' ? 0.036 * H : 0;
     if (shrug) {
       // the fur: a big soft puff over the shoulder and the upper arm
       const q = qz(sd * a), mid = (y.upper * 0.82 - 0.045 * H) / 2, off = new THREE.Vector3(0.008 * sd, -mid, 0).applyQuaternion(q);
@@ -306,7 +309,7 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
       armBox(sd, arm, -0.035 * H, 0.04 * H, armW + 0.012 + puffy, armD + 0.012 + puffy, sleeveC, 'major');
       if (sleeve === 'long') {
         armBox(sd, arm, 0.02 * H, y.upper + 0.004, armW + puffy, armD + puffy, sleeveC, 'major');
-        armBox(sd, fore, y.upper - 0.004, wrist, armW * 0.95 + puffy, armD * 0.95 + puffy, sleeveC, 'major');
+        armBox(sd, fore, y.upper - 0.004, wrist - up, armW * 0.95 + puffy, armD * 0.95 + puffy, sleeveC, 'major');
       } else {
         const cut = y.upper * (sleeve === 'shortRolled' ? 0.66 : sleeve === 'short' ? 0.55 : 0);
         if (cut > 0) armBox(sd, arm, 0.02 * H, cut, armW + 0.004, armD + 0.004, sleeveC, 'major');
@@ -317,14 +320,23 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
       }
     }
     // the cuffs: a shirt's under a suit's sleeve, a bomber's ribbing
-    if (outer?.cuff != null) armBox(sd, fore, wrist - 0.006 * H, wrist + 0.01 * H, armW * 0.88, armD * 0.88, outer.cuff, 'minor', { r: 0.005 });
-    if (outer?.kind === 'bomber') armBox(sd, fore, wrist - 0.024 * H, wrist, armW * 0.95 + puffy - 0.002, armD * 0.95 + puffy - 0.002, outer.rib ?? outer.color, 'minor', { r: 0.008 });
+    if (outer?.cuff != null) armBox(sd, fore, wrist - 0.006 * H - up, wrist + 0.01 * H - up, armW * 0.88, armD * 0.88, outer.cuff, 'minor', { r: 0.005 });
+    if (outer?.kind === 'bomber') armBox(sd, fore, wrist - 0.024 * H - up, wrist - up, armW * 0.95 + puffy - 0.002, armD * 0.95 + puffy - 0.002, outer.rib ?? outer.color, 'minor', { r: 0.008 });
     // the hand: a block palm, the fingers curled forward as a block below it, a thumb block at the front
     const glove = L.gloves ?? skin;
     armBox(sd, hand, wrist - 0.004, wrist + y.hand * 0.56, armW * 0.84, armD * 0.95, glove, 'major', { r: armW * 0.18 });
     armBox(sd, fing, wrist + y.hand * 0.5, wrist + y.hand, armW * 0.8, armD * 0.8, glove, 'minor', { r: armW * 0.2, dz: armD * 0.08 });
     armBox(sd, thumb, wrist + y.hand * 0.06, wrist + y.hand * 0.5, armW * 0.38, 0.03 * s, glove, 'minor', { dz: armD * 0.47 + 0.013 * s, dx: -armW * 0.12, r: 0.009 });
-    if (acc.watch && (acc.watch.side === 'L') === (sd === 1)) {
+    if (gems) {
+      const hw = (sleeve === 'long' ? 0.42 : 0.468) * armW + 0.002, hd = 0.476 * armD + 0.002, q = qz(sd * a), t0 = wrist - 0.004 * H;
+      if (up) armBox(sd, fore, wrist - up + 0.002 * H, wrist + 0.004, armW * 0.83, armD * 0.85, glove, 'tiny', { r: armW * 0.1 });
+      // (far away: one icy band, just under the white cuff)
+      if (lod === 2) armBox(sd, fore, wrist + 0.005 * H, wrist + 0.026 * H, armW * 0.88 + 0.02, armD * 0.95 + 0.02, 0xb4cbe6, 'minor', { rough: 0.15 });
+      else {
+        const o = new THREE.Vector3(0, -t0, 0).applyQuaternion(q), n = new THREE.Vector3(sd, 0, 0).applyQuaternion(q), v = (p: THREE.Vector3): V3 => [p.x, p.y, p.z];
+        diamondWatch(M, fore, { o: [sd * y.armX + o.x, y.pivY + o.y, 0], a: v(new THREE.Vector3(0, -1, 0).applyQuaternion(q)), n: v(n), t: [0, 0, 1] }, { hn: hw, ht: hd, r: 0.0255 * H, band: 0.024 * H, thick: 0.005 * H }, lod === 0 ? NEAR : ROOM, gems.band, gems.face);
+      }
+    } else if (acc.watch && (acc.watch.side === 'L') === (sd === 1)) {
       armBox(sd, fore, wrist - 0.026 * H, wrist - 0.008 * H, armW * 0.93 + 0.012, armD * 0.93 + 0.012, acc.watch.band, 'tiny', { r: 0.005, rough: 0.35 });
       armBox(sd, fore, wrist - 0.028 * H, wrist - 0.006 * H, 0.01, 0.02 * H, acc.watch.face, 'tiny', { dx: armW * 0.47 + 0.008, r: 0.003, rough: 0.3 });
     }
