@@ -16808,28 +16808,32 @@ How it works now (three small parts the menu rebuild can reuse):
   phone that failed it keeps the simpler model and the sharp pictures.
 - The OC Vespera, when fitted, shows on the home card, the garage card, the live car and the car behind the menu.
 
-Before (v93's code) and after, 393 x 852 at 3 pixels a point, Retro Low, headless Chromium:
+Before (v93's code) and after, 393 x 852 at 3 pixels a point, Retro Low, headless Chromium. Corrected in the repair below: both
+builds' sharpness is now a share of the SAME live full model (the first report held "before" against that build's own simpler model):
 
 | | before | after |
 |---|---|---|
-| garage swipe, 145 frames, 184 cards: edge energy against the live full model at real pixels | mean 0.53, least 0.46 | mean 1.02, least 0.95 |
-| the same, finest detail | mean 0.14, least 0.10 | mean 1.06, least 0.91 |
-| settled card, edge energy | 0.49 to 0.55 (OC Hypercar 0.80) | 1.00 |
-| home strip swipe, 37 frames, 119 cards: edge / finest detail, least | 0.64 / 0.25 | 1.00 / 0.99 |
+| garage swipe, 145 frames, 184 cards: edge energy against the live full model at real pixels | mean 0.47, least 0.38 | mean 1.01, least 0.95 |
+| the same, finest detail | mean 0.12, least 0.09 | mean 1.06, least 0.91 |
+| settled card, edge energy | 0.42 to 0.51 (OC Hypercar 0.72) | 1.00 |
+| home strip swipe, 37 frames, 119 cards: edge / finest detail, least | 0.51 / 0.19 | 1.00 / 0.99 |
 | cards with their car's image as the garage opens | 0 of 6 | 6 of 6 |
 | own pictures ready as the menu comes up | 3 of 6, the rest 39.3 s later here | 6 of 6 |
-| canvas memory, swipe / at rest | 56.49 / 59.64 MB | 34.67 / 41.57 MB |
-| of it the cars' | 8.29 / 10.06 MB | 0 / 1.99 MB |
+| canvas memory, a swipe before the new build has built any car (not like for like) | 56.49 MB | 34.67 MB (42.59 in one run, a live car up as it began) |
+| canvas memory, like for like: after resting on all six cars, first paints or all repainted | 59.64 MB | 51.57 MB |
+| of it the cars', swipe / after the look round | 8.29 / 10.06 MB | 0 / 1.99 MB (3.98 in the one run) |
+| decoded pictures after the look round, first paints / all repainted (not canvas memory) | not counted (its stills are canvases) | 18.54 / 36.43 MB |
+| GPU (model), garage at rest on one car / peak of the look round (`phone-budget` never opens the garage) | 115.7 / 130.9 MB | 123.4 / 133.0 MB |
 | hand-over to the live car | a still stayed up, no fade | size 0.0 %, colour at most 2.3 %, 11 frames |
-| menu, `phone-budget`: GPU (model) / its peak | 106.6 / 121.8 MB | 93.4 / 93.4 MB |
-| menu, `phone-budget`: JS heap | 103.9 MB | 101.3 MB |
-| Pursuit, `phone-budget`: GPU / peak / heap | 95.5 / 129.8 / 177.5 MB | 95.5 / 104.5 / 173.1 MB |
+| menu, `phone-budget`: GPU (model) / its peak | 106.6 / 121.8 MB | 93.5 / 93.5 MB |
+| menu, `phone-budget`: JS heap | 103.9 MB | 101.7 MB |
+| Pursuit, `phone-budget`: GPU / peak / heap | 95.5 / 129.8 / 177.5 MB | 95.5 / 104.5 / 172.7 MB |
 
 The "before" `0 of 6` counts images, and that build used canvases, so it does not mean its cards were empty; blank cards
-in the swipe were 0 in both. The single file grew from 15,042,534 to 15,568,665 bytes (+526 KB): the 8 pictures are
+in the swipe were 0 in both. The single file grew from 15,042,534 to 15,570,781 bytes (+528 KB): the 8 pictures are
 380 KB, 506 KB once encoded in the page.
 
-Checks:
+Checks of the first build (the repaired build's are in the repair below):
 - `npx tsc --noEmit -p .`: exit 0. `npm run build`: ok.
 - `node tests/menu-cars-hd.mjs` (new): 7 of 7 passed.
 - `tests/regression.mjs --only=phone --check=...` (cars, cards, carousel, safe areas, the v92 "menu cars" checks): 14/14.
@@ -16856,3 +16860,39 @@ Not done, or not as the brief says:
 
 Pictures: `control/ui/menu-cars-hd-2026-12-21/`. Look first at `compare-moving-vs-settled-zoom.png`,
 `compare-home-strip.png` and `compare-garage-mid-swipe.png`.
+
+### Repair after the review · 2026-12-22 ~11:05 AM PT
+
+What was wrong, and what it does now:
+- **Factory paint flashed on Paint & Wheels** (a repainted car whose picture stood in, another paint or rim tapped).
+  `CarPicture` keeps the look it had until the new one's picture is there, and the new live car fades in over it. Check
+  `repaint` films it: 0 frames nearer the factory paint. The build as reviewed fails it (1 and 2 frames, the factory picture itself).
+- **Paints tapped past queued a car build each.** A card withdraws its request when it goes or its look changes
+  (`Game.wantPicture`); what is not a card (the Store) keeps its own. Check `taps`, six taps 100 ms apart: 1 waiting, 0 cars
+  built. As reviewed: 5 waiting, 4 built.
+- **A failed encode could build cars in a drive.** `stillRun`: an encode that fails after a start is dropped. Unit check in
+  `ultra-garage.mjs`.
+- **Decoded pictures were held.** A car's own picture is kept encoded (about 0.1 MB); at most 3 are held decoded, for
+  canvases, plus the shipped ones the menu asked for. A drive starts with none held; back on the menu every card has its
+  car from the first frame (checked).
+- **A lost graphics context was forgotten by the next visit.** It is saved like a page that died: the simpler model for 14
+  days. Checked: context lost just after a build, page loaded again.
+- **Test readings.** `cardShows` says whether a live car or a picture is up. The carousel check waits for the live car, built
+  and on a canvas with a width; the other waits take either.
+- Seen while looking: on the phone's 2:1 paint stage the 16:9 picture ended in a hard edge across the lit floor. Its sides fade now.
+
+Checks:
+- `npm run build` ok (its type check included), twice; `npx tsc --noEmit -p .` exit 0 on the code before the last two small edits.
+- `node tests/menu-cars-hd.mjs`, final build: "10 of 10 passed" (new: `repaint`, `taps`, `visit`; `memory` does more).
+- `node --test tests/ultra-garage.mjs`: pass 8, fail 0.
+- On the build before the last change (that change is the CSS fade alone): regression phone group "14/14 passed"; garage,
+  store and economy checks by name "19/20 passed"; store-founders and economy-phone whole "12/12 passed"; `phone-budget.mjs`
+  exit 0, no page errors. The one failure was a wait on the old `shown` count that this repair had missed in the suite;
+  fixed, and the scarlatta group run whole on the final build: "14/14 passed".
+
+Left:
+- The garage costs a phone more than before in graphics memory (+8 MB at rest on one car, +2 MB at the peak) and in decoded
+  pictures. The canvas saving like for like is 8 MB, not 22. What a real iPhone holds is not measured.
+- With every car repainted, the 6 shipped pictures stay held decoded beside the 6 on the cards (about 18 MB of the 36):
+  they could be let go once a car's own picture is up.
+- Look at `repaint-film.png` for the repaint.
