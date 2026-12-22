@@ -20,6 +20,37 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## The OC Vespera to paid-car standard (prize cars, build 1) · 2026-12-22 · `claude/prize-cars-2026-12-21` (local, not pushed)
+
+Owner: the cars won from cases "fully rendered for maximum graphics as well too". Brief:
+`owner-refs/briefs/prize-cars-2026-12-21.md`, build 1, items 1 to 4 and 6 (item 5, the pictures and the case reveal, is not in this job).
+
+- **Body** (`src/ultra/vespera*.ts`, `surf.ts`): one continuous skin cut for real openings: door leaves, lamps, grilles, side
+  tunnels, louvred deck, flying buttresses, body-colour screen pillars. Lamps have depth (tubes, projectors, mesh behind),
+  with brake, turn signals and reverse. Turbine wheels with discs and calipers behind them, carbon splitter, sills and
+  diffuser, OC plate, exhausts, door mirrors, ivory seats, oxblood dash, walnut wheel, dials. Clearcoat paint throughout.
+- **Doors**: the butterfly doors are the body's own leaves on its own hinge, and report their own clearance.
+- **From the seat**: not a cockpit of its own. The seat's eye (1.16 m) stands at the Vespera's roof glass, so the Tempesta's
+  cockpit stays, retrimmed to match the cabin seen from outside (ivory, oxblood, walnut, champagne). The brief's second option.
+- **Parked lamps** are dark for all six cars and the Vespera on the walking pages (`lampsOff`, `lot57/lot.ts`).
+- **The Tempesta** has light strips (splitter, two sill lines, diffuser) and front turn signals.
+- **Shared files, thin hooks:** `car-kit.ts` (two Kit methods), `car-doors.ts` (a body may bring its own leaf and clearance),
+  `car-wheel.ts` (turbine style, plain option), `car-body.ts` and `car-shape.ts` (Tempesta strips), `PlayerCar.ts` (door, wheels,
+  plate, trim), `finish.ts`, `atelier.ts`, `lot57/lot.ts`.
+- **Truths changed in tests:** `ultra-garage.mjs`'s stand-in car gains the `planDoor` the doors branch added. `getout-doors.mjs`
+  gains a limit: the eye at most 35 degrees down during Get out and Drive on. No limit was loosened.
+
+- **Checked:** `tests/vespera.mjs` 6 of 6 (on `b0f4df6fc`, before the last doors merge): high 149,607 triangles and 17 draws,
+  phone 44,528 (parked 10 draws; the test holds 18 at most), leaf clearance 0 points inside. `tests/ultra-garage.mjs` 8 of 8
+  on `7c4bd87d4`, before both doors merges; it holds the 12-second drive traced with and without the body, equal. Main build
+  passed on `b0f4df6fc`. After the last merge only the type check and the mesh numbers were run.
+- **Not run, so not claimed:** `tests/getout-doors.mjs --vespera` (item 6 in the running game), `tests/transitions.mjs`, any look
+  inside the game (seat view, night, the walking lot), a build after the last merge. The machine's queue waits longer
+  (about 2.8 hours) than one background job may live (2 hours): every try was ended before it started.
+- **Pictures** `control/gfx/prize-cars-2026-12-21/build1/`: rendered before the last touches (black demister shelf with
+  champagne slats under the screen, redder brake light, slightly fewer tyre segments), which only a CPU preview has shown.
+- **Next:** build, run the two tests above, reshoot the sheets (`src/preview/test-vespera.ts`), judge the retrimmed seat view.
+
 ## Playable at max heat: high-speed physics · 2026-12-20 ~6:55 PM PT · `claude/max-heat-physics-2026-12-20` (local, not pushed)
 
 Owner (2026-12-17): "make sure we have better driving physics at high speeds so when ur max heat, the game is still

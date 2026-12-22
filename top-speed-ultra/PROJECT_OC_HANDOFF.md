@@ -39,7 +39,8 @@ the 200 Founder Editions are being merged (same lines of `App.tsx`).
 the Liquid Glass G1 chat boxes (`control/ui/chat-glass-2026-12-21/`, `g1.css` is what the game lifts, after Fan Club merges);
 three trailers (`control/trailers-2026-12-21/`; captures after the merges, Pursuit shots first).
 
-**Next in line:** look B menu build (whole game); the OC Vespera to paid-car standard with its old-school cockpit, then the
+**Next in line:** look B menu build (whole game); the OC Vespera to paid-car standard (built on
+`claude/prize-cars-2026-12-21`, not merged; get-out and transition runs, a look in the game and item 5's pictures are left), then the
 OC Halo (ultra simple) and OC Monarch (ambient light) as floating cars (`prize-cars-2026-12-21.md`, after the doors merge);
 the Cops and Robbers fun pass; The Schefller outside, then inside, roof and Rooftop Key; the Vega & Vinnie's walking
 leftovers (guests snap about 1 m when they sit; six of 17 checks).
