@@ -44,9 +44,11 @@ export function ringMesh(): RingMesh {
         // light round the hoop, and the column
         float d = abs(r - 1.45), halo = exp(-d * d * 3.4) * .62 + exp(-d * 1.9) * .22;
         float up = max(0., p.y - 1.2), col = exp(-p.x * p.x * 2.3) * exp(-up * .2) * step(1.2, p.y) * .34;
-        float glow = (halo * pulse + col) * mix(.62, 1., uNight);
+        // (by day the glass is darker and the light keeps to the outside of the hoop: a pale ring on a pale sky would be lost)
+        float day = 1. - uNight, side = 1. - smoothstep(1.9, 2.55, abs(vP.x)), foot = smoothstep(-2.4, -1.9, vP.y);
+        float glow = (halo * pulse + col) * mix(.62, 1., uNight) * (1. - inside * .85 * day) * side * foot;
         vec3 ice = vec3(.80, .92, 1.);
-        float glass = inside * .5 * (1. - lit);
+        float glass = max(inside * mix(.5, .82, day), exp(-max(0., r - 1.45) * 5.) * .55 * day) * (1. - lit);
         float edge = 1. - smoothstep(12., 13., vP.y), k = smoothstep(0., .25, uGrow);
         gl_FragColor = vec4((ice * glow * (1. - glass) + vec3(1.) * lit * 1.25 + vec3(.012, .02, .035) * glass) * edge, max(lit, glass) * edge) * k;
         #include <colorspace_fragment>
