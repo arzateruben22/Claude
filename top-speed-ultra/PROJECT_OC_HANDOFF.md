@@ -23,6 +23,12 @@ timing checks fail. If the machine restarts again: the workflow scripts are in
 `/root/.claude/projects/-home-user-Claude/<session>/workflows/scripts/`, already carrying the "continue from the worktree" note;
 relaunch each with its `scriptPath`.
 
+**Backups on GitHub (owner, "Yes", 7:51 PM PT):** every in-flight branch below is pushed under its own name, and each
+worktree's uncommitted files are pushed as a snapshot commit to `claude/backup-wip/<worktree>` (`claude/backup-wip/main` holds the
+main checkout's untracked trailer plans). One pass is `bash scratchpad/bin/backup.sh`; run it again at milestones (it is not on
+a timer). To restore a worktree's unsaved files on a new machine: check out its branch, then
+`git fetch origin claude/backup-wip/<worktree> && git checkout FETCH_HEAD -- top-speed-ultra`.
+
 **Also running since the restart:** the doors' final polish (workflow `doors-polish`, worktree `doors`: dark frames mid-step,
 the brightness step at the swap, margins, the variants never run; the branch already has the main line merged, b7f209344, and
 the OC Hypercar's butterfly doors); v96's checks (the release worktree, built 7:41 PM PT from 19136d8ad: Chad's suit and
