@@ -1940,6 +1940,14 @@ name or symbol appears anywhere. The rest of the look (sunglasses, suit) stands.
 Decided: a diamond watch on his left wrist, on foot and on his arms on the steering wheel. Our own design, no maker's look or
 logo. Being built with his hair (`claude/chad-hair-2026-12-21`).
 
+## 2026-12-21 ~6:24 PM PT: faster acceleration and higher top speeds
+
+> I feel like physics need to be faster when accelerating and make a higher speed limit
+
+Decided: every car pulls harder, off the line and above all from 60 mph up, and every car's top speed goes up. The order of
+the cars, the two-tune rule (the paid cars race at or under the Tempesta) and the steering's calm at high speed stay. Brief:
+`owner-refs/briefs/speed-2026-12-21.md`.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
