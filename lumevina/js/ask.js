@@ -863,7 +863,7 @@
     '<button type="submit" class="ask-send" aria-label="Send">' +
     '<svg class="ask-send-go" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>' +
     '<svg class="ask-send-stop" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" fill="currentColor"/></svg></button></form>' +
-    '<p class="ask-fine">Not medical advice. In an emergency, call 911.</p>';
+    '<p class="ask-fine" style="color:var(--ink-60,#6B625A)">AI assistant. What you type is processed by our AI provider. <a href="' + (/\/products\//.test(location.pathname) ? "/" : "") + 'privacy.html" style="color:inherit;text-decoration:underline">Privacy</a><br>Not medical advice. In an emergency, call 911.</p>';
 
   document.body.appendChild(fab);
   document.body.appendChild(panel);

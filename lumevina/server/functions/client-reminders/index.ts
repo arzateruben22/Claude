@@ -34,9 +34,9 @@ import { cronGate } from "../_shared/studio.ts";
 import { pushAll } from "../_shared/notify.ts";
 import { esc, page, sendEmail } from "../_shared/mail.ts";
 import { sendSMS } from "../_shared/sms.ts";
-import { norm, unsubscribeUrl } from "../_shared/contacts.ts";
+import { norm, marketingFooter } from "../_shared/contacts.ts";
 import { fmtWhen, hoursUntil, manageUrl, names, sendBookingMessage, site } from "../_shared/bookings.ts";
-import { memberFor } from "../_shared/membership.ts";
+import { emailTerms, memberFor } from "../_shared/membership.ts";
 import { formNudge, waitingForms } from "../_shared/form-reminders.ts";
 
 const REBOOK_DAYS = 28;
@@ -59,8 +59,7 @@ Deno.serve(async (req) => {
     const { data } = await db.from("contacts").select("email_ok").eq("email", norm(email)).maybeSingle();
     return data?.email_ok !== false;
   };
-  const footer = async (email: string) =>
-    `<p style="font-size:12px;color:#6B625A;margin-top:24px"><a href="${esc(await unsubscribeUrl(email))}" style="color:#6B625A">Stop these emails</a></p>`;
+  const footer = marketingFooter;   // address and unsubscribe (_shared/contacts.ts)
 
   // ── appointment reminders ──
   const { data: soon } = await db.from("bookings").select("*").eq("status", "held").gte("date", day(-1)).lte("date", day(4));
@@ -124,6 +123,14 @@ Deno.serve(async (req) => {
     if (await sendEmail(c.email, "Time for your next facial?", page(`Hi${first ? " " + esc(first) : ""},`,
       `<p style="font-size:15px;line-height:1.55">It's been about four weeks since your last visit, which is when skin starts asking for the next one.</p>` +
       btn(`${site()}/#book`, "See open times") + `<p style="font-size:15px">— Evelyn</p>` + await footer(c.email)), Deno.env.get("OWNER_EMAIL") ?? undefined)) sent.rebook++;
+  }
+
+  // ── members: once a year, what they pay and how to cancel (California asks for it) ──
+  const { data: members } = await db.from("memberships").select("*").eq("status", "active").lte("started_at", new Date(Date.now() - 365 * 864e5).toISOString());
+  for (const m of members ?? []) {
+    const years = Math.floor((Date.now() - Date.parse(m.started_at)) / (365.25 * 864e5));
+    if (years < 1 || !(await claim("membership_year", `${m.id}:${years}`, m.email))) continue;
+    if (await emailTerms(m, true)) sent.membership_year = (sent.membership_year ?? 0) + 1;
   }
 
   // ── running low? ──

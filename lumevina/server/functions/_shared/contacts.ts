@@ -2,6 +2,7 @@
 // or buys, and everyone she imports from GlossGenius. Keyed by email.
 
 // deno-lint-ignore-file no-explicit-any
+import { esc } from "./mail.ts";
 export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const norm = (e: unknown) => String(e ?? "").trim().toLowerCase();
 
@@ -42,6 +43,13 @@ export async function refCodeFor(db: any, email: string) {
   }
   return "";
 }
+
+/** The mailing address at the bottom of marketing emails (required on them; receipts and appointment emails don't need it).
+ *  To change it without a deploy: the secret MAIL_ADDRESS. */
+export const mailAddress = () => (Deno.env.get("MAIL_ADDRESS") ?? "").trim() || "21515 Vanowen St, Canoga Park, CA 91303";
+/** The end of every marketing email: who it's from, where they are, and one tap to stop. */
+export const marketingFooter = async (email: string) =>
+  `<p style="font-size:12px;line-height:1.6;color:#6B625A;margin-top:24px">Lumevina Aesthetics Spa, ${esc(mailAddress())}<br><a href="${esc(await unsubscribeUrl(email))}" style="color:#6B625A">Stop these emails</a></p>`;
 
 /** A short, unguessable token for one email (unsubscribe links). */
 export async function emailToken(email: string) {

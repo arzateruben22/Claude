@@ -3,6 +3,7 @@
 
 // deno-lint-ignore-file no-explicit-any
 import { norm, upsertContact } from "./contacts.ts";
+import { button, esc, money, page, sendEmail } from "./mail.ts";
 import { cardLabel, stripe as stripeApi } from "./stripe.ts";
 
 // Nov 30 2026: Glow ($175, a $200 facial) and Glow Premium (the 90-minute Glow Premium Facial, $310; $240 then, $260 from Dec 1),
@@ -59,6 +60,24 @@ export async function foundingLeft(db: any) {
 const iso = (unix: number | null | undefined) => (unix ? new Date(unix * 1000).toISOString() : null);
 const addMonths = (d: Date, n: number) => { const x = new Date(d); x.setUTCMonth(x.getUTCMonth() + n); return x.toISOString(); };
 
+/** What they agreed to and how to cancel, by email to keep: when they join, and once a year after (client-reminders). */
+export async function emailTerms(m: any, yearly = false) {
+  const site = (Deno.env.get("SITE_URL") ?? "").replace(/\/$/, ""), first = String(m.name ?? "").split(" ")[0], plan = PLANS[m.plan]?.name ?? "Glow";
+  const date = (v: string) => new Date(v).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/Los_Angeles" });
+  const past = Date.parse(m.min_ends_at) <= Date.now();
+  const rows = [
+    ["Price", `${money(m.price_cents)} a month, plus any tax, charged automatically to your card on file`],
+    ["Next billing date", date(m.next_bill_at)],
+    ["Minimum", past ? "Done. You're month to month now." : `${MIN_MONTHS} months, through ${date(m.min_ends_at)}, then month to month`],
+    ["It renews", "Every month until you cancel"],
+    ["To cancel", "Sign in on the website, open My Profile, and tap Cancel membership. You can do it any time; it ends after your minimum or the month you've paid for, whichever is later. You can also reply to this email."],
+  ];
+  return await sendEmail(m.email, yearly ? "Your yearly membership reminder" : "Welcome to your Lumevina membership", page(yearly ? "Your membership, once a year" : `Welcome${first ? ", " + first : ""}`,
+    `<p style="font-size:15px;line-height:1.55">${yearly ? `A quick reminder of your ${esc(plan)} membership. There's nothing you need to do.` : `Your ${esc(plan)} membership is active. Here are your terms to keep.`}</p>` +
+    `<table role="presentation" style="width:100%;border-collapse:collapse;font-size:15px;line-height:1.5">${rows.map(([a, b]) => `<tr><td style="padding:10px 12px 10px 0;border-bottom:1px solid #E7E4DE;vertical-align:top;color:#6B625A;width:34%">${esc(a)}</td><td style="padding:10px 0;border-bottom:1px solid #E7E4DE;vertical-align:top">${esc(b)}</td></tr>`).join("")}</table>` +
+    (site ? button(`${site}/`, "Open Lumevina") : "") + `<p style="font-size:15px">— Evelyn</p>`), Deno.env.get("OWNER_EMAIL") ?? undefined).catch(() => false);
+}
+
 /**
  * The membership row for a Stripe subscription, made the first time either
  * Stripe event about it arrives (checkout finished, or the first invoice
@@ -93,6 +112,7 @@ export async function ensureMembership(db: any, subscriptionId: string) {
     return again ?? null;
   }
   await db.from("membership_ledger").insert({ membership_id: data.id, kind: "joined", amount_cents: row.price_cents });
+  await emailTerms(data);   // a row is only made once, so this goes out once
   // their card holds their bookings too
   await upsertContact(db, { email, name: row.name ?? undefined });
   if (pm) await db.from("contacts").update({ stripe_customer: row.stripe_customer_id, payment_method: pm, card_label: row.card_label }).eq("email", email);

@@ -104,7 +104,7 @@ import { ownerMode, studioGate } from "../_shared/studio.ts";
 import { recordSale } from "../_shared/sales.ts";
 import { BUCKET } from "../_shared/photos.ts";
 import { button, esc, infoBox, page, sendEmail } from "../_shared/mail.ts";
-import { EMAIL, norm, unsubscribeUrl } from "../_shared/contacts.ts";
+import { EMAIL, marketingFooter, norm } from "../_shared/contacts.ts";
 import { cleanHours, cleanMondays } from "../_shared/hours.ts";
 import { pickupBlock } from "../_shared/pickup.ts";
 import { CARRIERS, cleanTracking, editOrder, fixPackage, keyOf, leftOf, markStep, packagesOf, sendPackage, stepBack, undoPackage } from "../_shared/packages.ts";
@@ -473,7 +473,7 @@ Deno.serve(async (req) => {
           `<p style="margin:22px 0 8px"><a href="${esc(site())}/#book" style="background:#171717;color:#F6F4EF;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:600;display:inline-block">Book my next visit</a></p>` +
           `<p style="font-size:14px;line-height:1.5">Already booked on GlossGenius? That appointment stands, nothing to do.</p>` +
           `<p style="font-size:15px">— Evelyn</p>` +
-          `<p style="font-size:12px;color:#6B625A;margin-top:24px"><a href="${esc(await unsubscribeUrl(c.email))}" style="color:#6B625A">Stop these emails</a></p>`),
+          await marketingFooter(c.email)),
           Deno.env.get("OWNER_EMAIL") ?? undefined);
         if (ok) { sent++; await db.from("contacts").update({ invited_at: new Date().toISOString() }).eq("email", c.email); }
       }
