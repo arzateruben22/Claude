@@ -60,6 +60,7 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
     const mat = lodMaterial();
     mat.map = faceAtlas(atlasSpecs());
     mat.name = 'blocky';
+    if (L.fill) mat.emissive.setHex(L.fill);
     mats.push(mat);
     const m = new THREE.SkinnedMesh(g, mat);
     m.name = 'lod' + n;

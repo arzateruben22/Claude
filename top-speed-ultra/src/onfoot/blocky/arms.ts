@@ -33,7 +33,7 @@ import type { FaceId } from './faces';
 export interface ArmLook {
   skin: number;
   /** a long sleeve to the wrist; a short one or a rolled one on the upper arm; none; the fur shrug over the upper arm */
-  sleeve: { kind: 'long' | 'short' | 'rolled' | 'none' | 'fur'; color: number; cuff?: number; rib?: number };
+  sleeve: { kind: 'long' | 'short' | 'rolled' | 'none' | 'fur'; color: number; cuff?: number; rib?: number; edge?: number; rough?: number };
   watch?: { band: number; face: number; side: 'L' | 'R'; diamonds?: boolean };
   bangle?: { color: number; side: 'L' | 'R' };
   rings?: number;
@@ -49,7 +49,7 @@ export function armLookOf(character: string | null | undefined, d: DriverLook, o
   if (L) {
     const o = L.outer, t = L.top;
     const sleeve: ArmLook['sleeve'] = o?.kind === 'shrug' ? { kind: 'fur', color: o.color }
-      : o ? { kind: o.sleeve === 'long' ? 'long' : o.sleeve === 'shortRolled' ? 'rolled' : 'short', color: o.color, cuff: o.cuff, rib: o.kind === 'bomber' ? o.rib ?? o.color : undefined }
+      : o ? { kind: o.sleeve === 'long' ? 'long' : o.sleeve === 'shortRolled' ? 'rolled' : 'short', color: o.color, cuff: o.cuff, rib: o.kind === 'bomber' ? o.rib ?? o.color : undefined, edge: o.edge, rough: o.rough }
       : { kind: t.sleeve === 'long' ? 'long' : t.sleeve === 'short' ? 'short' : 'none', color: t.color };
     return { skin: L.skin, sleeve, watch: L.acc.watch, bangle: L.acc.bangle, rings: L.acc.rings, gloves: L.gloves ?? null, scale: d.scale };
   }
@@ -274,12 +274,12 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   // ---- the arms in the bind pose: blocks along the upper arm and the forearm, their backs to the hand's back
   /** a block from a to b (car frame, bind), w across, d front to back, its back (+z) toward `up`; `cut` (m): its sides
    *  cut across at about that spacing along its length */
-  const limb = (M: MeshBuild, bone: number, a: THREE.Vector3, b: THREE.Vector3, w: number, d: number, up: THREE.Vector3, color: number, r: number, rough = 0.72, cut = 0, taper?: [number, number]) => {
+  const limb = (M: MeshBuild, bone: number, a: THREE.Vector3, b: THREE.Vector3, w: number, d: number, up: THREE.Vector3, color: number, r: number, rough = 0.72, cut = 0, taper?: [number, number], edge?: number) => {
     const dir = b.clone().sub(a), len = dir.length(); dir.divideScalar(len);
     const z = up.clone().sub(dir.clone().multiplyScalar(up.dot(dir))).normalize(), x = new THREE.Vector3().crossVectors(dir, z);
     const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, dir, z));
     const c = a.clone().add(b).multiplyScalar(0.5);
-    M.box(bone, [c.x, c.y, c.z], [w, len, d], color, { r, seg, q, rough, taperX: taper, taperZ: taper, div: cut > 0 ? [0, cut, 0] : undefined });
+    M.box(bone, [c.x, c.y, c.z], [w, len, d], color, { r, seg, q, rough, taperX: taper, taperZ: taper, div: cut > 0 ? [0, cut, 0] : undefined, edge });
   };
   // (the forearm about 16 % slimmer than step 4's 0.064 x 0.06, the upper arm 8 %: the owner's go-ahead, 2026-12-06, on
   // "the forearms read as long pale planks and cover more of the GT's dials")
@@ -319,7 +319,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     // the forearm: the sleeve to the wrist, or skin
     if (sl.kind === 'long') {
       const v0 = clothM.verts;
-      limb(clothM, fb, E1, at(lenF - 0.006 * k - up), sleeveW, sleeveD, s.up, sl.color, 0.011 * k, 0.72, foreCut, taper);
+      limb(clothM, fb, E1, at(lenF - 0.006 * k - up), sleeveW, sleeveD, s.up, sl.color, 0.011 * k, 0.72, foreCut, taper, sl.edge);
       foldShade(clothM, v0, E1, fd, lenF, s.up);
       if (sl.cuff != null) limb(clothM, fb, at(lenF - 0.03 * k - up), at(lenF + 0.006 * k - up), cuffW - inset, cuffD - inset, s.up, sl.cuff, 0.008 * k);
       if (sl.rib != null) limb(clothM, fb, at(lenF - 0.034 * k - up), at(lenF - 0.004 * k - up), cuffW - ribInset, cuffD - ribInset, s.up, sl.rib, 0.009 * k, 0.9);
@@ -330,7 +330,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     const atU = (t: number) => S1.clone().addScaledVector(ud, t);
     if (sl.kind === 'long') {
       const u0 = clothM.verts;
-      limb(clothM, ub, S1, E2, upW + 0.008, upD + 0.008, s.up, sl.color, 0.012 * k);
+      limb(clothM, ub, S1, E2, upW + 0.008, upD + 0.008, s.up, sl.color, 0.012 * k, 0.72, 0, undefined, sl.edge);
       foldShade(clothM, u0, E2, ud.clone().negate(), lenU, s.up);              // (the elbow's fold, from the other side)
     }
     else if (sl.kind === 'fur') {
@@ -368,7 +368,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   const bindIdentity = new THREE.Matrix4();
   const sunU = sunUniform(), rotU = armRotUniform(), worldU = worldUniform();
   const skinMat = new THREE.MeshStandardMaterial({ color: look.gloves ?? look.skin, vertexColors: true, roughness: look.gloves != null ? 0.55 : 0.66, envMapIntensity: 0.6 });
-  const clothMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.82, envMapIntensity: 0.5 });
+  const clothMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: sl.rough ?? 0.82, envMapIntensity: 0.5 });
   const metalMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.3, metalness: 0.85 });
   // (a near-black sleeve keeps the dark cloth's fill: hands-sun.ts paleOf reads the material's albedo)
   if (sl.kind !== 'none') clothMat.userData.albedo = new THREE.Color(sl.color);

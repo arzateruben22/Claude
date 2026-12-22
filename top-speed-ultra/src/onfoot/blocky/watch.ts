@@ -41,6 +41,27 @@ const rgb = (r: number, g: number, b: number) => new THREE.Color().setRGB(r, g, 
 const FIRE = [rgb(2.6, 2.75, 3), rgb(0.5, 0.62, 0.85), rgb(1.7, 1.85, 2.1), rgb(0.16, 0.22, 0.36), rgb(2.2, 2.3, 2.5), rgb(0.85, 1, 1.3), rgb(1.5, 1.32, 1.02), rgb(0.26, 0.34, 0.52)];
 const TABLE = [rgb(1.5, 1.62, 1.85), rgb(2.4, 2.5, 2.7), rgb(0.95, 1.08, 1.32)];
 
+/**
+ * a round cut stone on a surface: its middle, the surface's way out and one way along it, its radius; `s` picks its turn and
+ * its facets' tones, `metal` is the driving arm's (watch cut), `tiers` 2 a second row of facets up to a smaller table
+ */
+export function cutStone(M: MeshBuild, bone: number, c: V3, up: V3, along: V3, r: number, sides: number, s: number, metal = false, tiers: 1 | 2 = 1) {
+  const side: V3 = [up[1] * along[2] - up[2] * along[1], up[2] * along[0] - up[0] * along[2], up[0] * along[1] - up[1] * along[0]], k0 = metal ? 1.5 : 1;
+  const ring = (k: number, h: number, turn: number) => Array.from({ length: sides }, (_, i) => { const q = ((i + turn) / sides) * Math.PI * 2, x = Math.cos(q) * k * r, y = Math.sin(q) * k * r; return c.map((v, j) => v + along[j] * x + side[j] * y + up[j] * h * r) as V3; });
+  const deep = c.map((v, j) => v - up[j] * r * 3) as V3, fire = (i: number) => FIRE[i % FIRE.length].clone().multiplyScalar(k0);
+  // (each facet's phase: arms.ts reads it for the glint that runs over the stones as the wheel turns)
+  const phase = (i: number) => (metal ? 2 + (((s * 7 + i) * 0.61803) % 1) * 0.98 : 0);
+  const rows = tiers === 2 ? [ring(1, 0, s * 0.37), ring(0.8, 0.36, s * 0.37 + 0.5), ring(0.5, 0.58, s * 0.37)] : [ring(1, 0, s * 0.37), ring(0.56, 0.55, s * 0.37)];
+  if (tiers === 1) for (let i = 0; i < sides; i++) { const j = (i + 1) % sides; M.facet(bone, [rows[0][i], rows[0][j], rows[1][j], rows[1][i]], deep, fire(i * 3 + s * 5), 0.09, phase(i)); }
+  else for (let t = 0; t < 2; t++) for (let i = 0; i < sides; i++) {
+    // (two rows of triangles, each half a facet round from the last: a brilliant's kites)
+    const a = rows[t], b = rows[t + 1], j = (i + 1) % sides, o = t === 0 ? 0 : 1, m = (i + o) % sides, n = (j + o) % sides;
+    M.facet(bone, t === 0 ? [a[i], a[j], b[i]] : [a[i], a[j], b[n]], deep, fire(i * 3 + s * 5 + t * 2), 0.08, phase(i + t * 16));
+    M.facet(bone, t === 0 ? [a[j], b[j], b[i]] : [a[i], b[n], b[m]], deep, fire(i * 5 + s * 3 + 1 + t * 3), 0.08, phase(i + t * 16 + 8));
+  }
+  M.facet(bone, rows[rows.length - 1], deep, TABLE[s % TABLE.length].clone().multiplyScalar(k0), 0.06, phase(sides));
+}
+
 export function diamondWatch(M: MeshBuild, bone: number, w: Wrist, z: WatchSize, cut: WatchCut, band: number, face: number) {
   const at = (a: number, t: number, n: number): V3 => [0, 1, 2].map((k) => w.o[k] + w.a[k] * a + w.t[k] * t + w.n[k] * n) as V3;
   // (the sleeves' material takes half the sky's reflection, for cloth: the polished parts and the stones make it up)
@@ -48,15 +69,7 @@ export function diamondWatch(M: MeshBuild, bone: number, w: Wrist, z: WatchSize,
   let seed = 0;
   const fire = (i: number) => FIRE[i % FIRE.length].clone().multiplyScalar(cut.metal ? 1.5 : 1);
   /** a cut stone on a surface: its middle, the surface's way out and one way along it, its radius */
-  const stone = (c: V3, up: V3, along: V3, r: number, sides: number) => {
-    const side: V3 = [up[1] * along[2] - up[2] * along[1], up[2] * along[0] - up[0] * along[2], up[0] * along[1] - up[1] * along[0]], s = seed++;
-    const ring = (k: number, h: number, turn: number) => Array.from({ length: sides }, (_, i) => { const q = ((i + turn) / sides) * Math.PI * 2, x = Math.cos(q) * k * r, y = Math.sin(q) * k * r; return c.map((v, j) => v + along[j] * x + side[j] * y + up[j] * h * r) as V3; });
-    const girdle = ring(1, 0, s * 0.37), table = ring(0.56, 0.55, s * 0.37), deep = c.map((v, j) => v - up[j] * r * 3) as V3;
-    // (each facet's phase: arms.ts reads it for the glint that runs over the stones as the wheel turns)
-    const phase = (i: number) => (cut.metal ? 2 + (((s * 7 + i) * 0.61803) % 1) * 0.98 : 0);
-    for (let i = 0; i < sides; i++) { const j = (i + 1) % sides; M.facet(bone, [girdle[i], girdle[j], table[j], table[i]], deep, fire(i * 3 + s * 5), 0.09, phase(i)); }
-    M.facet(bone, table, deep, TABLE[s % TABLE.length].clone().multiplyScalar(cut.metal ? 1.5 : 1), 0.06, phase(sides));
-  };
+  const stone = (c: V3, up: V3, along: V3, r: number, sides: number) => cutStone(M, bone, c, up, along, r, sides, seed++, cut.metal);
 
   /** paving: a bar's top (its four corners in turn, the first side along the band) covered edge to edge with four-sided stones */
   const pave = (q: V3[], up: V3, [nu, nv]: [number, number]) => {

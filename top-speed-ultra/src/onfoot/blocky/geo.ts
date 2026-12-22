@@ -31,6 +31,9 @@ export interface BoxOpts {
   /** the flat faces cut at about this spacing (m), for a block bent afterwards (or per axis x, y, z; 0 uncut); unset:
    *  one span between the bevels */
   div?: number | V3;
+  /** the colour the bevels run to at their middle: a soft line of light along every edge, so black cloth keeps its form in
+   *  the dark (Chad's black suit); unset: the box's own colour all over */
+  edge?: number;
 }
 
 /** a point of a sheet (MeshBuild.sheet): where it is (rest frame), its colour, its roughness; `n`: the way out there (a
@@ -100,7 +103,7 @@ export class MeshBuild {
       _m.setPosition(_v.x + pv[0], _v.y + pv[1], _v.z + pv[2]);
     } else _m.setPosition(c[0], c[1], c[2]);
     _n.getNormalMatrix(_m);
-    const cl = lin(color), white = lin(0xffffff);
+    const cl = lin(color), white = lin(0xffffff), ed = o.edge !== undefined && n > 0 ? lin(o.edge) : null;
     const rough = o.rough ?? 0.68;
     const faces: [number, number, number, number][] = [[0, 1, 1, 2], [0, -1, 2, 1], [1, 1, 2, 0], [1, -1, 0, 2], [2, 1, 0, 1], [2, -1, 1, 0]];
     for (const [a, s, b, cc] of faces) {
@@ -125,7 +128,11 @@ export class MeshBuild {
           const v = decal.rect[1] + ((p[1] - decal.y[0]) / (decal.y[1] - decal.y[0])) * (decal.rect[3] - decal.rect[1]);
           this.faceVerts.push(this.verts); this.faceUV.push(u, v);
           this.uv.push(u, v); this.col.push(white.r, white.g, white.b);
-        } else { this.uv.push(this.white[0], this.white[1]); this.col.push(cl.r, cl.g, cl.b); }
+        } else {
+          this.uv.push(this.white[0], this.white[1]);
+          const e = ed ? Math.min(1, Math.max(Math.abs(Lb[i].t), Math.abs(Lc[j].t))) ** 2 : 0;
+          if (ed && e > 0) this.col.push(cl.r + (ed.r - cl.r) * e, cl.g + (ed.g - cl.g) * e, cl.b + (ed.b - cl.b) * e); else this.col.push(cl.r, cl.g, cl.b);
+        }
         _v.set(p[0], p[1], p[2]).applyMatrix4(_m);
         _w.set(nn[0], nn[1], nn[2]).applyMatrix3(_n).normalize();
         this.pos.push(_v.x, _v.y, _v.z); this.nrm.push(_w.x, _w.y, _w.z);
@@ -207,7 +214,10 @@ export class MeshBuild {
       };
       for (let k = 0; k < quads.length; k += 4) {
         const [q0, q1, q2, q3] = [put(quads[k]), put(quads[k + 1]), put(quads[k + 2]), put(quads[k + 3])];
-        if (o.flip) this.idx.push(q0, q2, q1, q0, q3, q2); else this.idx.push(q0, q1, q2, q0, q2, q3);
+        // (where two corners meet, a fan's middle, the quad is one triangle)
+        const same = (u: number, v: number) => this.pos[u * 3] === this.pos[v * 3] && this.pos[u * 3 + 1] === this.pos[v * 3 + 1] && this.pos[u * 3 + 2] === this.pos[v * 3 + 2];
+        const t1 = !same(q0, q1) && !same(q1, q2), t2 = !same(q2, q3) && !same(q0, q3);
+        if (o.flip) { if (t1) this.idx.push(q0, q2, q1); if (t2) this.idx.push(q0, q3, q2); } else { if (t1) this.idx.push(q0, q1, q2); if (t2) this.idx.push(q0, q2, q3); }
       }
       a = b;
     }
@@ -221,6 +231,55 @@ export class MeshBuild {
     const base = this.verts;
     for (const p of pts) { this.pos.push(p[0], p[1], p[2]); this.nrm.push(_v.x, _v.y, _v.z); this.col.push(c.r, c.g, c.b); this.uv.push(this.white[0], this.white[1]); this.lod.push(rough, m); this.bone.push(bone); }
     for (let k = 1; k < pts.length - 1; k++) if (turned) this.idx.push(base, base + k + 1, base + k); else this.idx.push(base, base + k, base + k + 1);
+  }
+
+  /**
+   * a flat panel laid on a figure's front (or back: `back`): a polygon (x, y; anticlockwise as you face it) standing `t` off
+   * the plane z0, its rim cut back by `r` all round. `tone` colours the face by place, `edge` the cut rim: a lapel, a pocket
+   * flap, a collar's point in a few flat facets, each with an edge that takes the light
+   */
+  plate(bone: number, pts: [number, number][], z0: number, t: number, r: number, tone: (x: number, y: number) => THREE.Color, edge: THREE.Color, rough: number, back = false) {
+    const n = pts.length, sg = back ? -1 : 1, P = (p: [number, number], z: number): V3 => [p[0], p[1], z0 + sg * z];
+    // (the rim cut back: each corner moved in along both its sides by r)
+    const inner = pts.map((p, i): [number, number] => {
+      const a = pts[(i + n - 1) % n], b = pts[(i + 1) % n], u = [p[0] - a[0], p[1] - a[1]], v = [b[0] - p[0], b[1] - p[1]], lu = Math.hypot(u[0], u[1]), lv = Math.hypot(v[0], v[1]);
+      const nu = [-u[1] / lu, u[0] / lu], nv = [-v[1] / lv, v[0] / lv], k = r / Math.max(0.35, 1 + nu[0] * nv[0] + nu[1] * nv[1]);
+      return [p[0] + (nu[0] + nv[0]) * k, p[1] + (nu[1] + nv[1]) * k];
+    });
+    const dim = edge.clone().multiplyScalar(0.35);
+    const quad = (q: V3[], nx: number, ny: number, nz: number, c: THREE.Color[]) => {
+      const l = Math.hypot(nx, ny, nz), b = this.verts;
+      q.forEach((v, i) => { this.pos.push(v[0], v[1], v[2]); this.nrm.push(nx / l, ny / l, (sg * nz) / l); this.col.push(c[i].r, c[i].g, c[i].b); this.uv.push(this.white[0], this.white[1]); this.lod.push(rough, 0); this.bone.push(bone); });
+      for (let k = 1; k < q.length - 1; k++) if (back) this.idx.push(b, b + k + 1, b + k); else this.idx.push(b, b + k, b + k + 1);
+    };
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n, a = pts[i], b = pts[j], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / l, ny = -(b[0] - a[0]) / l;
+      // (the cut rim: lighter where it looks up, as polished cloth or card under a lamp)
+      const up = edge.clone().multiplyScalar(0.45 + 0.55 * Math.max(0, Math.min(1, 0.5 + ny * 0.5)));
+      quad([P(a, 0), P(b, 0), P(b, t - r), P(a, t - r)], nx, ny, 0, [dim, dim, up, up]);
+      if (r > 0) quad([P(a, t - r), P(b, t - r), P(inner[j], t), P(inner[i], t)], nx, ny, 1, [up, up, up, up]);
+    }
+    const f = r > 0 ? inner : pts, tri = THREE.ShapeUtils.triangulateShape(f.map((p) => new THREE.Vector2(p[0], p[1])), []), b = this.verts;
+    for (const p of f) { const c = tone(p[0], p[1]); this.pos.push(p[0], p[1], z0 + sg * t); this.nrm.push(0, 0, sg); this.col.push(c.r, c.g, c.b); this.uv.push(this.white[0], this.white[1]); this.lod.push(rough, 0); this.bone.push(bone); }
+    for (const [i, j, k] of tri) {
+      const ccw = (f[j][0] - f[i][0]) * (f[k][1] - f[i][1]) - (f[j][1] - f[i][1]) * (f[k][0] - f[i][0]) > 0;
+      if (ccw === back) this.idx.push(b + i, b + k, b + j); else this.idx.push(b + i, b + j, b + k);
+    }
+  }
+
+  /** a round button on the front (its middle on the surface): `n` sides, a bright cut rim round a slightly sunk face */
+  button(bone: number, c: V3, r: number, h: number, n: number, color: number, rough = 0.22) {
+    const at = (k: number, z: number, i: number): V3 => { const q = ((i + 0.5) / n) * Math.PI * 2; return [c[0] + Math.cos(q) * r * k, c[1] + Math.sin(q) * r * k, c[2] + z]; };
+    const cl = lin(color), inside: V3 = [c[0], c[1], c[2] - r * 4];
+    for (let i = 0; i < n; i++) {
+      const q = ((i + 1) / n) * Math.PI * 2, up = 0.5 + 0.5 * Math.sin(q);
+      this.facet(bone, [at(1, 0, i), at(1, 0, i + 1), at(1, h * 0.6, i + 1), at(1, h * 0.6, i)], [c[0], c[1], c[2]], cl.clone().multiplyScalar(0.3 + 0.4 * up), rough);
+      this.facet(bone, [at(1, h * 0.6, i), at(1, h * 0.6, i + 1), at(0.74, h, i + 1), at(0.74, h, i)], inside, cl.clone().multiplyScalar(0.6 + 0.75 * up), rough);
+    }
+    // (close up its middle is dished, light at the bottom where the rim is light at the top: turned metal, not a white dot)
+    const dish = n >= 10;
+    if (dish) for (let i = 0; i < n; i++) this.facet(bone, [at(0.74, h, i), at(0.74, h, i + 1), at(0.5, h * 0.66, i + 1), at(0.5, h * 0.66, i)], inside, cl.clone().multiplyScalar(0.28 + 0.5 * (0.5 - 0.5 * Math.sin(((i + 1) / n) * Math.PI * 2))), rough);
+    this.facet(bone, Array.from({ length: n }, (_, i) => at(dish ? 0.5 : 0.74, dish ? h * 0.66 : h, i)), inside, cl.clone().multiplyScalar(dish ? 0.55 : 0.82), rough);
   }
 
   /** the mesh's geometry: skinned rigidly (one bone a vertex) */

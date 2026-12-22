@@ -1,9 +1,10 @@
-// Chad's look (owner-refs/briefs/chad-fans-2026-12-21.md, Part 1): sunglasses worn over the eyes, the suit
-// double-breasted and buttoned, a gentleman's cut. Checks:
+// Chad's look (owner-refs/briefs/chad-fans-2026-12-21.md, Part 1 and its "Third take"): thick black sunglasses worn over the
+// eyes, a black double-breasted suit with a white shirt, a gentleman's cut, diamond studs and a diamond watch. Checks:
 //   1. the sunglasses' lenses cover both of the decal's eyes (faces.ts DECALS.chad, read from the source, not from
 //      figure.ts) at every level of detail, in the figure's own frame; and on screen, in a phone's third-person view at
 //      1 m and at 4 m, both eyes' areas are the lens's dark
-//   2. the suit: six buttons in two columns of three, below a short V (the front closed); peak lapels
+//   2. the suit: six silver buttons in two columns of three, below a short V (the front closed); satin peak lapels; black and
+//      white, no gold anywhere on him, its bevels lighter than its cloth at every level; one diamond stud in each ear
 //   3. the hair (second take, the same evening: "The hair needs too look better and have black hair"; blocky/hair.ts): style
 //      'gent' in jet black #0D0E12, nothing of it brown at any level; parted on his left; tight at the ears, thinner toward
 //      the neck; at most 4,000 / 700 / 60 triangles more on the head than the brown cut of that afternoon at LOD 0 / 1 / 2;
@@ -15,7 +16,7 @@
 //   4. the figure's boxes, blobs and triangles before (today's look, rebuilt from the same code) and after, at each level
 //      of detail, each piece's share, and the cast's phone budget (tests/regression.mjs CAST_BUDGET) at LOD 0, 1, 2
 //   5. the portrait file changed (320 x 400) and the game's menu and picker load it (dist/top-speed-ultra.html at 390 x
-//      844); frames of both in control/onfoot/chad-fans-2026-12-21/hair/
+//      844); frames of both in control/onfoot/chad-fans-2026-12-21/take3/
 //   node tests/chad-look.mjs            (after npm run build; GAME_HTML=<file> to test another build)
 import { chromium } from 'playwright';
 import { spawn, execFileSync } from 'node:child_process';
@@ -26,12 +27,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const GAME = process.env.GAME_HTML ? path.resolve(process.env.GAME_HTML) : path.join(ROOT, 'dist', 'top-speed-ultra.html');
-const PICS = path.join(ROOT, 'control', 'onfoot', 'chad-fans-2026-12-21', 'hair');
+const PICS = path.join(ROOT, 'control', 'onfoot', 'chad-fans-2026-12-21', 'take3');
 const OUT = path.join(ROOT, 'tests', 'out', 'chad-look');
 mkdirSync(PICS, { recursive: true }); mkdirSync(OUT, { recursive: true });
 const CAST_BUDGET = { 0: { tris: 90000, calls: 24 }, 1: { tris: 14000, calls: 2 }, 2: { tris: 2500, calls: 1 } };
-// the portraits before: the swept-back brown hair (git 94d461f12), the brown gentleman's cut (git 1a8bcdb7e)
-const OLD_PORTRAIT_MD5 = ['3646d647e5c26212a0c8aa2d44b94cba', 'f78bf01aa765f46e053b6358da22ce2f'];
+// the portraits before: the swept-back brown hair (git 94d461f12), the brown gentleman's cut (git 1a8bcdb7e), the black hair with
+// the gold frames and the navy suit (git 879930855)
+const OLD_PORTRAIT_MD5 = ['3646d647e5c26212a0c8aa2d44b94cba', 'f78bf01aa765f46e053b6358da22ce2f', '113aa3d2cf3fe3e1a0aaf7c72973b8a5'];
 // the head's triangles (the head bone: hair, face, glasses, ears) with that brown cut (git 6de3af40d), and what may be added
 const HEAD_BEFORE = [5088, 1744, 240], HEAD_MORE = [4000, 700, 60];
 // his left forearm's before the watch, and what the watch may add there; and on the driving arm
@@ -76,96 +78,20 @@ try {
     let rec = null;
     const wrap = (k) => { const f = MeshBuild.prototype[k]; MeshBuild.prototype[k] = function (bone, c, size, color, o) { const i0 = this.idx.length; const r = f.apply(this, arguments); if (rec && k !== 'geo') rec.push({ k, bone, c: [...c], size: size.length ? [...size] : null, color, taperX: o?.taperX ?? null, q: !!o?.q, tris: (this.idx.length - i0) / 3 }); return r; }; };
     wrap('box'); wrap('blob');
+    const btn = MeshBuild.prototype.button; MeshBuild.prototype.button = function (bone, c, r, h, n, color) { btn.apply(this, arguments); if (rec) rec.push({ k: 'button', bone, c: [...c], r, color }); };
     const run = (L) => [0, 1, 2].map((lod) => { rec = []; const y = layout(L); const mb = buildFigure(L, y, lod, null); const out = { lod, parts: rec, tris: mb.idx.length / 3, y: { W: y.W, Hh: y.Hh, D: y.D, headBase: y.headBase, shoulderTop: y.shoulderTop, waistY: y.waistY, tw: y.tw, H: y.H } }; rec = null; return out; });
     const now = LOOKS.chad;
     const clone = (o) => JSON.parse(JSON.stringify(o));
-    const old = clone(now); old.hair.style = 'chad'; delete old.outer.double; old.outer.buttons = 0x2e3339; delete old.acc.sunglasses;
+    const old = clone(now); old.hair.style = 'chad'; delete old.outer.double; old.outer.buttons = 0x2e3339; delete old.acc.sunglasses; delete old.acc.diamondStuds;
     const noGlasses = clone(now); delete noGlasses.acc.sunglasses;
     const single = clone(now); delete single.outer.double; single.outer.buttons = 0x2e3339;
     const oldHair = clone(now); oldHair.hair.style = 'chad';
     // the cast's own builder at each level (what the venues, the picker and the crowd draw)
     const { buildPerson } = await import('/people/index.ts');
     const { castPerson } = await import('/cast.ts');
-    const budget = [0, 1, 2].map((lod) => { const p = buildPerson({ ...castPerson('chad'), quality: 'phone', lod }); const s = p.stats(); p.dispose(); return { lod, tris: s.tris, calls: s.calls }; });
+    const budget = [0, 1, 2].map((lod) => { const p = buildPerson({ ...castPerson('chad'), quality: 'phone', lod }); const s = p.stats(); let fill = 0; p.group.traverse((o) => { if (o.isMesh && o.material.name === 'blocky') fill = o.material.emissive.getHex(); }); p.dispose(); return { lod, tris: s.tris, calls: s.calls, fill }; });
     return { look: clone(now), after: run(now), before: run(old), noGlasses: run(noGlasses), single: run(single), oldHair: run(oldHair), head: B.head, chest: B.chest, budget };
   }, DECAL);
-
-  // the decal's eye rectangles in the figure's rest frame (faces.ts placed(): the decal its own shape on the head's
-  // front, `w` of the head's width, its middle `cy` of the head's height up; x is the figure's left, the image's left
-  // edge on the figure's right)
-  const eyeRects = (y) => {
-    const w = DECAL.w * y.W, h = w * DECAL.aspect, top = y.headBase + DECAL.cy * y.Hh + h / 2;
-    return DECAL.eyes.map(([x0, y0, x1, y1]) => ({ x0: (x0 - 0.5) * w, x1: (x1 - 0.5) * w, y0: top - y1 * h, y1: top - y0 * h }));
-  };
-  const L = M.look, lens = L.acc.sunglasses?.lens;
-
-  await check('chad look: the sunglasses cover both of the decal\'s eyes at LOD 0, 1 and 2, in front of the face (figure frame)', async () => {
-    expect(L.acc.sunglasses && L.acc.sunglassesUp == null, JSON.stringify(L.acc));
-    const rows = [];
-    for (const lv of M.after) {
-      const y = lv.y, eyes = eyeRects(y);
-      const ls = lv.parts.filter((p) => p.k === 'box' && p.bone === M.head && p.color === lens && !p.q);
-      expect(ls.length === (lv.lod === 2 ? 1 : 2), `LOD ${lv.lod}: ${ls.length} lens boxes`);
-      for (const [i, e] of eyes.entries()) {
-        const hit = ls.find((b) => b.c[0] - b.size[0] / 2 <= e.x0 && b.c[0] + b.size[0] / 2 >= e.x1 && b.c[1] - b.size[1] / 2 <= e.y0 && b.c[1] + b.size[1] / 2 >= e.y1 && b.c[2] - b.size[2] / 2 >= y.D / 2 - 1e-6);
-        expect(hit, `LOD ${lv.lod}: eye ${i} ${JSON.stringify(e)} not under a lens ${JSON.stringify(ls.map((b) => [b.c, b.size]))}`);
-        const m = Math.min(e.x0 - (hit.c[0] - hit.size[0] / 2), hit.c[0] + hit.size[0] / 2 - e.x1, e.y0 - (hit.c[1] - hit.size[1] / 2), hit.c[1] + hit.size[1] / 2 - e.y1);
-        rows.push(`LOD ${lv.lod} eye ${i} margin ${(m * 1000).toFixed(1)} mm`);
-      }
-    }
-    return rows.join('; ');
-  });
-
-  await check('chad look: on screen at 1 m and 4 m (390 x 844, front), both decal eyes are under the dark lens', async () => {
-    const lv = M.after[0], eyes = eyeRects(lv.y), out = [];
-    for (const d of [1, 4]) {
-      await page.evaluate((a) => window.__cast.shot(a), `at${d}y0`);
-      const file = path.join(OUT, `eyes-${d}m.png`);
-      await page.screenshot({ path: file });
-      for (const [i, e] of eyes.entries()) {
-        // the rectangle's inner 70% (its edges sit near the frame), as pixels
-        const ix = (e.x1 - e.x0) * 0.15, iy = (e.y1 - e.y0) * 0.15, z = lv.y.D / 2;
-        const pts = await page.evaluate((p) => window.__cast.project(p), [[e.x0 + ix, e.y0 + iy, z], [e.x1 - ix, e.y1 - iy, z]]);
-        const box = [Math.min(pts[0][0], pts[1][0]), Math.min(pts[0][1], pts[1][1]), Math.max(pts[0][0], pts[1][0]), Math.max(pts[0][1], pts[1][1])].map(Math.round);
-        const dark = Number(execFileSync('python3', ['-c', 'import sys\nfrom PIL import Image\nim=Image.open(sys.argv[1]).convert("L")\nx0,y0,x1,y1=map(int,sys.argv[2:6])\npx=[im.getpixel((x,y)) for x in range(x0,x1+1) for y in range(y0,y1+1)]\nprint(sum(p<70 for p in px)/len(px))', file, ...box.map(String)]).toString());
-        expect(box[2] - box[0] >= 3 && dark >= 0.7, `${d} m eye ${i}: box ${box}, dark share ${dark.toFixed(2)} (want 0.7+)`);
-        out.push(`${d} m eye ${i}: ${box[2] - box[0]}x${box[3] - box[1]} px, ${(dark * 100).toFixed(0)}% dark`);
-      }
-    }
-    return out.join('; ');
-  });
-
-  await check('chad look: the suit is double-breasted and buttoned: six buttons in two columns of three below a short V', async () => {
-    expect(L.outer.kind === 'suit' && L.outer.double === true && L.outer.color === 0x1e2a49 && L.outer.buttons === 0xc9a45c && L.acc.pocketSquare != null, JSON.stringify(L.outer));
-    const out = [];
-    for (const lv of M.after) {
-      const y = lv.y, bt = lv.parts.filter((p) => p.k === 'box' && p.bone === M.chest && p.color === L.outer.buttons);
-      expect(bt.length === 6, `LOD ${lv.lod}: ${bt.length} buttons`);
-      // (the columns: the buttons' x to 0.1 mm; mirror images of each other, three in each)
-      const cols = [...new Set(bt.map((b) => b.c[0].toFixed(4)))].map(Number).sort((a, b) => a - b);
-      expect(cols.length === 2 && Math.abs(cols[0] + cols[1]) < 1e-4 && cols.every((x) => bt.filter((b) => Math.abs(b.c[0] - x) < 1e-4).length === 3), `columns ${cols}`);
-      const rowsY = [...new Set(bt.map((b) => b.c[1].toFixed(4)))];
-      expect(rowsY.length === 3, `rows ${rowsY}`);
-      // the V: the shirt panel tapered to its point (vFront); a short V, closed below it, every button below its point
-      const v = lv.parts.find((p) => p.k === 'box' && p.bone === M.chest && p.color === L.top.color && p.taperX);
-      const vBot = v.c[1] - v.size[1] / 2, chestH = y.shoulderTop - y.waistY;
-      expect(v.size[1] <= 0.45 * chestH && bt.every((b) => b.c[1] + b.size[1] / 2 < vBot), `V ${v.size[1].toFixed(3)} m of a ${chestH.toFixed(3)} m chest; buttons ${bt.map((b) => b.c[1].toFixed(3))} under ${vBot.toFixed(3)}`);
-      out.push(`LOD ${lv.lod}: 6 buttons at x ${cols.map((x) => x.toFixed(3)).join('/')} m in rows ${rowsY.join('/')}; V ${(v.size[1] / chestH * 100).toFixed(0)}% of the chest`);
-    }
-    // single-breasted (still in the code): one button, the V to the waist
-    const s0 = M.single[0], sb = s0.parts.filter((p) => p.k === 'box' && p.bone === M.chest && p.color === 0x2e3339);
-    expect(sb.length === 1, `single-breasted: ${sb.length} buttons`);
-    return out.join('; ') + `; the single-breasted suit still builds with ${sb.length} button`;
-  });
-
-  await check('chad look: the hair is style "gent" in jet black; the old "chad" style still builds and is worn by nobody', async () => {
-    expect(L.hair.style === 'gent' && L.hair.color === 0x0d0e12 && L.hair.sheen !== undefined, JSON.stringify(L.hair));
-    const spec = readFileSync(path.join(ROOT, 'src/onfoot/blocky/spec.ts'), 'utf8'), fig = readFileSync(path.join(ROOT, 'src/onfoot/blocky/figure.ts'), 'utf8');
-    expect(/case 'chad':/.test(fig) && /case 'gent':/.test(fig) && !/style: 'chad'/.test(spec), 'the styles in figure.ts / the looks in spec.ts');
-    const g = M.after[0].tris, c = M.oldHair[0].tris;
-    expect(g !== c, `the two styles build the same (${g})`);
-    return `gent and chad styles both build (LOD 0 figure ${g} / ${c} tris); no look in spec.ts wears 'chad'`;
-  });
 
   // the second take, measured on the mesh itself: every vertex's place, colour and bone, at each level
   const H = await page.evaluate(async (root) => {
@@ -192,30 +118,127 @@ try {
       }
       // the part: the scalp's colour on the finished head (figure.ts: the skin at 0.54), on his left (+x)
       const dim = (k) => Math.round(((L.skin >> k) & 255) * 0.54) << k, scalp = lin(dim(16) | dim(8) | dim(0)), px = [];
-      const g = L.acc.sunglasses, gc = [g.frame, g.lens, g.glint].map(lin); let reach = -1, inner = 1;
+      // the glasses and the earrings: every vertex the figure loses without them (figure.ts adds each in one run)
+      const run = (k) => { const l2 = structuredClone(L); delete l2.acc[k]; const m2 = buildFigure(l2, y, lod, null); let a = 0; while (a < m2.verts && [0, 1, 2].every((i) => m2.pos[a * 3 + i] === mb.pos[a * 3 + i] && m2.col[a * 3 + i] === mb.col[a * 3 + i])) a++; return [a, a + mb.verts - m2.verts]; };
+      const G = run('sunglasses'), E = run('diamondStuds'), inG = (v) => v >= G[0] && v < G[1], inE = (v) => v >= E[0] && v < E[1], R = (v) => mb.lod[v * 2]; let reach = -1, inner = 1;
+      const P3 = (v) => [mb.pos[v * 3], mb.pos[v * 3 + 1], mb.pos[v * 3 + 2]], lum = (v) => 0.2126 * mb.col[v * 3] + 0.7152 * mb.col[v * 3 + 1] + 0.0722 * mb.col[v * 3 + 2], isLens = (v) => inG(v) && Math.abs(R(v) - (lod === 2 ? 0.14 : 0.09)) < 1e-6, lens = [];
+      for (let i = 0; i < mb.idx.length; i += 3) { const t = [mb.idx[i], mb.idx[i + 1], mb.idx[i + 2]]; if (t.every(isLens)) lens.push(t.map(P3)); }
+      // the frame on his left: how far it goes past the lens at the brow, the bottom, the outside; its flat front's tone
+      const bb = (f) => { const b = [9, -9, 9, -9]; for (let v = G[0]; v < G[1]; v++) if (f(v)) { const [x, yy] = P3(v); b[0] = Math.min(b[0], x); b[1] = Math.max(b[1], x); b[2] = Math.min(b[2], yy); b[3] = Math.max(b[3], yy); } return b; };
+      const lb = bb((v) => isLens(v) && P3(v)[0] > 0), fb = bb((v) => Math.abs(R(v) - 0.16) < 1e-6 && P3(v)[0] > 0.01 && P3(v)[2] > y.D / 2 + 0.004), frame = lod === 2 ? null : { brow: fb[3] - lb[3], bottom: lb[2] - fb[2], outside: fb[1] - lb[1] };
+      let frameTone = 9, bright = 0; for (let v = G[0]; v < G[1]; v++) { if (!isLens(v)) frameTone = Math.min(frameTone, lum(v)); if (Math.abs(R(v) - 0.16) < 1e-6) bright = Math.max(bright, lum(v)); }
+      // the earrings, by side
+      const ears = [1, -1].map((sd) => { const b = [9, -9, 9, -9, 9, -9]; let n = 0, hi = 0; const bn = new Set(); for (let v = E[0]; v < E[1]; v++) { const p = P3(v); if (p[0] * sd < 0) continue; n++; bn.add(mb.bone[v]); hi = Math.max(hi, mb.col[v * 3 + 1]); p.forEach((q, k) => { b[k * 2] = Math.min(b[k * 2], q); b[k * 2 + 1] = Math.max(b[k * 2 + 1], q); }); } return { n, hi, bones: [...bn], out: (sd > 0 ? b[1] : -b[0]) - y.W / 2, tall: b[3] - b[2], up: ((b[2] + b[3]) / 2 - y.headBase) / y.Hh, z: (b[4] + b[5]) / 2 / y.D }; });
+      // the suit: the V's point, the cloth, its lightest bevel, its satin; the warmest thing on him that isn't his face
+      let vBot = 9, satin = 0, satinTone = 0, edge = 0, clothN = 0, gold = 0; const cl = lin(L.outer.color), clothTone = 0.2126 * cl[0] + 0.7152 * cl[1] + 0.0722 * cl[2];
+      for (let v = 0; v < mb.verts; v++) {
+        const c = mb.bone[v] === B.chest, t = lum(v);
+        if (c && isC(mb, v, [1, 1, 1]) && Math.abs(mb.pos[v * 3]) < 0.055 * y.H) vBot = Math.min(vBot, mb.pos[v * 3 + 1]);
+        if (c && Math.abs(R(v) - 0.34) < 1e-6) { satin++; satinTone = Math.max(satinTone, t); }
+        if (Math.abs(R(v) - L.outer.rough) < 1e-6) { clothN++; edge = Math.max(edge, t); }
+        if (t > 0.04) gold = Math.max(gold, mb.col[v * 3] / Math.max(1e-4, mb.col[v * 3 + 2]));
+      }
       for (let v = 0; v < mb.verts; v++) {
         if (mb.bone[v] !== B.head) continue;
         const x = mb.pos[v * 3];
         if (isC(mb, v, scalp)) px.push(x / (y.W / 2));
-        if (gc.some((c) => isC(mb, v, c, 1e-6))) {                                                       // (to the last digit: the hair passes close to the lens's black)
+        if (inG(v)) {
           reach = Math.max(reach, Math.abs(x) - y.W / 2); if (Math.abs(mb.pos[v * 3 + 2]) < y.D / 2 - S.r) inner = Math.min(inner, Math.abs(x) - y.W / 2); }
       }
       // the watch: its stones (tones brighter than white) by bone; along the arm from the shoulder's pivot, and out from its middle
       const A = [Math.sin(ARM_ANGLE), -Math.cos(ARM_ANGLE)], N = [Math.cos(ARM_ANGLE), Math.sin(ARM_ANGLE)], at = (v) => { const dx = mb.pos[v * 3] - y.armX, dy = mb.pos[v * 3 + 1] - y.pivY; return [dx * A[0] + dy * A[1], dx * N[0] + dy * N[1]]; };
       const stones = [], bones = new Set(); let cuffEnd = -1, cuffOut = 0;
       for (let v = 0; v < mb.verts; v++) {
-        if (Math.max(mb.col[v * 3], mb.col[v * 3 + 1], mb.col[v * 3 + 2]) > 1.05) { stones.push(at(v)); bones.add(mb.bone[v]); }
+        if (Math.max(mb.col[v * 3], mb.col[v * 3 + 1], mb.col[v * 3 + 2]) > 1.05 && !inE(v)) { stones.push(at(v)); bones.add(mb.bone[v]); }
         if (mb.bone[v] === B.foreL && isC(mb, v, [1, 1, 1])) { const [t, n] = at(v); cuffEnd = Math.max(cuffEnd, t); cuffOut = Math.max(cuffOut, n); }
       }
       const over = stones.filter(([t, n]) => t < cuffEnd && n < cuffOut).length;
       let box = null;
       if (lod === 2) { const c = lin(0xb4cbe6), b = new Set(); let t0 = 9, t1 = -9; for (let v = 0; v < mb.verts; v++) if (isC(mb, v, c)) { const [t] = at(v); t0 = Math.min(t0, t); t1 = Math.max(t1, t); b.add(mb.bone[v]); } box = { t0, t1, bones: [...b] }; }
-      out.push({ lod, head: on(B.head), foreL: on(B.foreL), foreR: on(B.foreR), hair: h.tris, warm, light, low, back, part: px, reach, inner, stones: stones.length, bones: [...bones], over, tMin: Math.min(...stones.map((p) => p[0])), cuffEnd, wrist: y.upper + y.fore, box });
+      out.push({ lod, head: on(B.head), foreL: on(B.foreL), foreR: on(B.foreR), hair: h.tris, warm, light, low, back, part: px, reach, inner, stones: stones.length, bones: [...bones], over, tMin: Math.min(...stones.map((p) => p[0])), cuffEnd, wrist: y.upper + y.fore, box, lens, frame, frameTone, bright, glassTris: G[1] - G[0], ears, vBot, satin, satinTone, edge, clothN, clothTone, gold });
     }
-    const others = Object.values(LOOKS).filter((l) => l.id !== 'chad').map((l) => { const m = buildFigure(l, layout(l), 0, null); let n = 0; for (const v of m.col) if (v > 1.05) n++; return { id: l.id, diamonds: !!l.acc.watch?.diamonds, bright: n }; });
+    const others = Object.values(LOOKS).filter((l) => l.id !== 'chad').map((l) => { const m = buildFigure(l, layout(l), 0, null); let n = 0; for (const v of m.col) if (v > 1.05) n++; return { id: l.id, diamonds: !!l.acc.watch?.diamonds || !!l.acc.diamondStuds, bright: n }; });
     const crown = fitted(L, { slots: { top: 'aurora_shift_set' }, fits: { top: 'classic' } });
     return { out, others, foreL: B.foreL, watch: L.acc.watch, crown: { top: crown.pieces?.top, watch: crown.acc.watch } };
   }, ROOT);
+
+  // the decal's eye rectangles in the figure's rest frame (faces.ts placed(): the decal its own shape on the head's
+  // front, `w` of the head's width, its middle `cy` of the head's height up; x is the figure's left, the image's left
+  // edge on the figure's right)
+  const eyeRects = (y) => {
+    const w = DECAL.w * y.W, h = w * DECAL.aspect, top = y.headBase + DECAL.cy * y.Hh + h / 2;
+    return DECAL.eyes.map(([x0, y0, x1, y1]) => ({ x0: (x0 - 0.5) * w, x1: (x1 - 0.5) * w, y0: top - y1 * h, y1: top - y0 * h }));
+  };
+  const L = M.look;
+
+  await check('chad look: the sunglasses cover both of the decal\'s eyes at LOD 0, 1 and 2, in front of the face (figure frame)', async () => {
+    expect(L.acc.sunglasses && L.acc.sunglassesUp == null, JSON.stringify(L.acc));
+    const rows = [];
+    for (const lv of M.after) {
+      const y = lv.y, eyes = eyeRects(y);
+      const ls = H.out[lv.lod].lens;                                          // (the lenses' own triangles, front view)
+      expect(ls.length > 0 && ls.every((t) => t.every((p) => p[2] >= y.D / 2 - 1e-6)), `LOD ${lv.lod}: ${ls.length} lens triangles, all in front of the face`);
+      const under = (px, py) => ls.some(([a, b, c]) => { const s = (p, q) => (q[0] - p[0]) * (py - p[1]) - (q[1] - p[1]) * (px - p[0]), u = s(a, b), v = s(b, c), w = s(c, a); return (u >= -1e-9 && v >= -1e-9 && w >= -1e-9) || (u <= 1e-9 && v <= 1e-9 && w <= 1e-9); });
+      for (const [i, e] of eyes.entries()) {
+        // (every point of a 9 x 9 grid over the eye, its corners too, has a lens in front of it; then how far the grid can grow)
+        const miss = (m) => { let n = 0; for (let a = 0; a < 9; a++) for (let b = 0; b < 9; b++) if (!under(e.x0 - m + ((e.x1 - e.x0 + 2 * m) * a) / 8, e.y0 - m + ((e.y1 - e.y0 + 2 * m) * b) / 8)) n++; return n; };
+        expect(miss(0) === 0, `LOD ${lv.lod}: eye ${i} ${JSON.stringify(e)}: ${miss(0)} of 81 points not under a lens`);
+        let m = 0; while (m < 0.03 && miss(m + 0.0005) === 0) m += 0.0005;
+        rows.push(`LOD ${lv.lod} eye ${i} margin ${(m * 1000).toFixed(1)} mm`);
+      }
+    }
+    return rows.join('; ');
+  });
+
+  await check('chad look: on screen at 1 m and 4 m (390 x 844, front), both decal eyes are under the dark lens', async () => {
+    const lv = M.after[0], eyes = eyeRects(lv.y), out = [];
+    for (const d of [1, 4]) {
+      await page.evaluate((a) => window.__cast.shot(a), `at${d}y0`);
+      const file = path.join(OUT, `eyes-${d}m.png`);
+      await page.screenshot({ path: file });
+      for (const [i, e] of eyes.entries()) {
+        // the rectangle's inner 70% (its edges sit near the frame), as pixels
+        const ix = (e.x1 - e.x0) * 0.15, iy = (e.y1 - e.y0) * 0.15, z = lv.y.D / 2;
+        const pts = await page.evaluate((p) => window.__cast.project(p), [[e.x0 + ix, e.y0 + iy, z], [e.x1 - ix, e.y1 - iy, z]]);
+        const box = [Math.min(pts[0][0], pts[1][0]), Math.min(pts[0][1], pts[1][1]), Math.max(pts[0][0], pts[1][0]), Math.max(pts[0][1], pts[1][1])].map(Math.round);
+        const dark = Number(execFileSync('python3', ['-c', 'import sys\nfrom PIL import Image\nim=Image.open(sys.argv[1]).convert("L")\nx0,y0,x1,y1=map(int,sys.argv[2:6])\npx=[im.getpixel((x,y)) for x in range(x0,x1+1) for y in range(y0,y1+1)]\nprint(sum(p<70 for p in px)/len(px))', file, ...box.map(String)]).toString());
+        expect(box[2] - box[0] >= 3 && dark >= 0.7, `${d} m eye ${i}: box ${box}, dark share ${dark.toFixed(2)} (want 0.7+)`);
+        out.push(`${d} m eye ${i}: ${box[2] - box[0]}x${box[3] - box[1]} px, ${(dark * 100).toFixed(0)}% dark`);
+      }
+    }
+    return out.join('; ');
+  });
+
+  await check('chad look: the suit is double-breasted and buttoned: six buttons in two columns of three below a short V', async () => {
+    expect(L.outer.kind === 'suit' && L.outer.double === true && L.outer.color === 0x17171a && L.outer.buttons === 0xc3c9d2 && L.acc.pocketSquare != null, JSON.stringify(L.outer));
+    const out = [];
+    for (const lv of M.after) {
+      const y = lv.y, bt = lv.parts.filter((p) => p.k === 'button' && p.bone === M.chest && p.color === L.outer.buttons);
+      expect(bt.length === 6, `LOD ${lv.lod}: ${bt.length} buttons`);
+      // (the columns: the buttons' x to 0.1 mm; mirror images of each other, three in each)
+      const cols = [...new Set(bt.map((b) => b.c[0].toFixed(4)))].map(Number).sort((a, b) => a - b);
+      expect(cols.length === 2 && Math.abs(cols[0] + cols[1]) < 1e-4 && cols.every((x) => bt.filter((b) => Math.abs(b.c[0] - x) < 1e-4).length === 3), `columns ${cols}`);
+      const rowsY = [...new Set(bt.map((b) => b.c[1].toFixed(4)))];
+      expect(rowsY.length === 3, `rows ${rowsY}`);
+      // the V: the shirt's white down to its point; a short V, closed below it, every button below its point
+      const vBot = H.out[lv.lod].vBot, chestH = y.shoulderTop - y.waistY, vH = y.shoulderTop - vBot;
+      expect(vH > 0.2 * chestH && vH <= 0.45 * chestH && bt.every((b) => b.c[1] + b.r < vBot), `V ${vH.toFixed(3)} m of a ${chestH.toFixed(3)} m chest; buttons ${bt.map((b) => b.c[1].toFixed(3))} under ${vBot.toFixed(3)}`);
+      out.push(`LOD ${lv.lod}: 6 buttons at x ${cols.map((x) => x.toFixed(3)).join('/')} m in rows ${rowsY.join('/')}; V ${(vH / chestH * 100).toFixed(0)}% of the chest`);
+    }
+    // single-breasted (still in the code): one button, the V to the waist
+    const s0 = M.single[0], sb = s0.parts.filter((p) => p.k === 'box' && p.bone === M.chest && p.color === 0x2e3339);
+    expect(sb.length === 1, `single-breasted: ${sb.length} buttons`);
+    return out.join('; ') + `; the single-breasted suit still builds with ${sb.length} button`;
+  });
+
+  await check('chad look: the hair is style "gent" in jet black; the old "chad" style still builds and is worn by nobody', async () => {
+    expect(L.hair.style === 'gent' && L.hair.color === 0x0d0e12 && L.hair.sheen !== undefined, JSON.stringify(L.hair));
+    const spec = readFileSync(path.join(ROOT, 'src/onfoot/blocky/spec.ts'), 'utf8'), fig = readFileSync(path.join(ROOT, 'src/onfoot/blocky/figure.ts'), 'utf8');
+    expect(/case 'chad':/.test(fig) && /case 'gent':/.test(fig) && !/style: 'chad'/.test(spec), 'the styles in figure.ts / the looks in spec.ts');
+    const g = M.after[0].tris, c = M.oldHair[0].tris;
+    expect(g !== c, `the two styles build the same (${g})`);
+    return `gent and chad styles both build (LOD 0 figure ${g} / ${c} tris); no look in spec.ts wears 'chad'`;
+  });
 
   await check('chad look: black hair at every level, parted on his left, tight at the ears and thinner toward the neck', async () => {
     const rows = [];
@@ -239,6 +262,28 @@ try {
   await check('chad look: the sunglasses lie on the head: nothing of them more than 8 mm outside its sides', async () => {
     for (const h of H.out) expect(h.reach <= 0.008 && (h.lod === 2 || (h.inner >= 0.0005 && h.inner <= 0.003)), `LOD ${h.lod}: ${(h.reach * 1000).toFixed(1)} mm outside the head's sides, the arms ${(h.inner * 1000).toFixed(1)} mm off the skin`);
     return H.out.map((h) => `LOD ${h.lod}: ${h.reach < 0 ? 'inside the head\'s sides' : (h.reach * 1000).toFixed(1) + ' mm out, the arms ' + (h.inner * 1000).toFixed(1) + ' mm off the skin'}`).join('; ');
+  });
+  await check('chad look: the sunglasses\' frame is thick and black, its bevels lit', async () => {
+    for (const h of H.out) {
+      expect(h.frameTone < 0.004 && (h.lod === 2 || (h.bright > 0.02 && Math.min(h.frame.brow, h.frame.bottom, h.frame.outside) >= 0.012 && h.frame.brow > h.frame.bottom)), `LOD ${h.lod}: tone ${h.frameTone}, the bevels' ${h.bright}, ${JSON.stringify(h.frame)}`);
+    }
+    return H.out.slice(0, 2).map((h) => `LOD ${h.lod}: ${(h.frame.brow * 1000).toFixed(0)} mm at the brow, ${(h.frame.bottom * 1000).toFixed(0)} at the bottom, ${(h.frame.outside * 1000).toFixed(0)} outside (the gold wire was under 5)`).join('; ');
+  });
+  await check('chad look: black and white: black cloth with lighter bevels, glossier satin lapels, white shirt, cuffs and square, no gold', async () => {
+    const dark = (c) => [16, 8, 0].every((k) => ((c >> k) & 255) <= 0x20) && Math.abs(((c >> 16) & 255) - (c & 255)) <= 4;
+    expect(dark(L.outer.color) && dark(L.bottom.color) && dark(L.shoes.color) && L.top.color === 0xffffff && L.outer.cuff === 0xffffff && L.acc.pocketSquare === 0xffffff && L.acc.studs === undefined, JSON.stringify([L.outer, L.bottom, L.shoes, L.top, L.acc]));
+    // (never a black blob where no lamp reaches: a faint light of his own on the figure's material, every level, too weak to grey him)
+    expect(M.budget.every((r) => r.fill === L.fill && Math.max((r.fill >> 16) & 255, r.fill & 255) >= 0x12 && Math.max((r.fill >> 16) & 255, r.fill & 255) <= 0x20), `the fill light ${JSON.stringify(M.budget)}`);
+    for (const h of H.out) {
+      expect(h.satin > 0 && h.satinTone > 1.5 * h.clothTone && h.clothN > 0, `LOD ${h.lod}: ${h.satin} satin vertices, tone ${h.satinTone} over the cloth's ${h.clothTone}`);
+      expect(h.lod === 2 || h.edge > 5 * h.clothTone, `LOD ${h.lod}: the bevels' tone ${h.edge} over the cloth's ${h.clothTone}`);
+      expect(h.gold < 3, `LOD ${h.lod}: something on him is ${h.gold.toFixed(1)} times as red as blue (the old buttons' gold: 5.4; his skin 1.7)`);
+    }
+    return H.out.map((h) => `LOD ${h.lod}: satin ${(h.satinTone / h.clothTone).toFixed(1)}x the cloth's tone, bevels ${(h.edge / h.clothTone).toFixed(1)}x, the warmest tone on him ${h.gold.toFixed(1)}`).join('; ');
+  });
+  await check('chad look: a diamond stud in each ear, small, bright, at every level', async () => {
+    for (const h of H.out) for (const e of h.ears) expect(e.n > 0 && e.hi > 1.05 && e.bones.length === 1 && e.bones[0] === M.head && e.out > 0.01 && e.out < 0.035 && e.tall > 0.012 && e.tall < 0.03 && e.up > 0.3 && e.up < 0.45 && Math.abs(e.z) < 0.1, `LOD ${h.lod}: ${JSON.stringify(h.ears)}`);
+    return H.out.map((h) => `LOD ${h.lod}: ${(h.ears[0].tall * 1000).toFixed(0)} mm, ${h.ears[0].n} vertices an ear`).join('; ');
   });
   await check('chad look: the decal\'s brows are black, the beard\'s dots finer and fainter, its transparency as it was', async () => {
     const r = JSON.parse(execFileSync('python3', ['-c', `
@@ -282,7 +327,8 @@ print(json.dumps(dict(size=[a.shape[1], a.shape[0]], alpha=hashlib.md5(al.astype
       if (g) {
         const P = g.attributes.position, K = g.attributes.aLod, C = g.attributes.color, N = g.attributes.normal, bone = g.attributes.skinIndex, p = EYE.clone(), wrist = A.sunPoints[4], dir = wrist.clone().sub(A.sunPoints[5]).normalize();
         const bones = new Set(), dial = EYE.clone().set(0, 0, 0), nrm = dial.clone(); let t0 = 9, t1 = -9, cuff = -9, tris = 0, nd = 0;
-        const mine = (i) => id === 'chad' && Math.abs(K.getX(i) - 0.82) > 1e-4;
+        const cloth = LOOKS.chad.outer.rough, isCloth = (i) => Math.abs(K.getX(i) - cloth) < 1e-4, mine = (i) => id === 'chad' && !isCloth(i) && Math.abs(K.getX(i) - 0.82) > 1e-4;
+        if (id === 'chad') { let dark = 0, white = 0, other = 0; for (let i = 0; i < P.count; i++) if (bone.getX(i) === 4 && isCloth(i)) { if (Math.max(C.getX(i), C.getY(i), C.getZ(i)) < 0.12) dark++; else if (Math.min(C.getX(i), C.getY(i), C.getZ(i)) > 0.5) white++; else other++; } r.sleeve = [dark, white, other]; }
         for (let i = 0; i < P.count; i++) {
           p.fromBufferAttribute(P, i); const t = p.clone().sub(wrist).dot(dir);
           if (K.getY(i) > 1.5) { r.stones++; bones.add(bone.getX(i)); t0 = Math.min(t0, t); t1 = Math.max(t1, t); }
@@ -307,7 +353,8 @@ print(json.dumps(dict(size=[a.shape[1], a.shape[0]], alpha=hashlib.md5(al.astype
       expect(r.meshes.join() === 'skin,sleeves' && r.calls === 2, `${r.quality}: ${r.meshes} (${r.calls} calls)`);
       expect(r.stones > 500 && r.bones.join() === '4' && r.t0 > r.cuff - 0.004 && r.t1 < 0.006, `${r.quality}: ${r.stones} stone vertices on bones ${r.bones}; along the forearm ${(r.t0 * 1000).toFixed(0)} to ${(r.t1 * 1000).toFixed(0)} mm of the wrist, the cuff ends at ${(r.cuff * 1000).toFixed(0)}`);
       expect(r.tris <= WATCH_DRIVE && r.faces > 0.6, `${r.quality}: ${r.tris} triangles (${WATCH_DRIVE} at most); the dial faces his eye by ${r.faces}`);
-      out.push(`${r.quality}: ${r.tris} tris, ${(r.t0 * 1000).toFixed(0)} to ${(r.t1 * 1000).toFixed(0)} mm of the wrist (the cuff ends at ${(r.cuff * 1000).toFixed(0)}), the dial to the eye ${r.faces}, ${r.calls} calls`);
+      expect(r.sleeve[0] > 100 && r.sleeve[1] > 20 && r.sleeve[2] === 0 && r.cuff > -0.2, `${r.quality}: the sleeve and cuff ${r.sleeve} (vertices: black, white, any other), a white cuff to ${r.cuff}`);
+      out.push(`${r.quality}: black sleeve, white cuff; ${r.tris} tris, ${(r.t0 * 1000).toFixed(0)} to ${(r.t1 * 1000).toFixed(0)} mm of the wrist (the cuff ends at ${(r.cuff * 1000).toFixed(0)}), the dial to the eye ${r.faces}, ${r.calls} calls`);
     }
     const rest = arms.filter((x) => x.id !== 'chad');
     expect(rest.length === 14 && rest.every((x) => x.stones === 0 && !x.glint), JSON.stringify(rest.filter((x) => x.stones || x.glint)));
@@ -344,7 +391,7 @@ print(json.dumps(dict(size=[a.shape[1], a.shape[0]], alpha=hashlib.md5(al.astype
     const sizes = execFileSync('python3', ['-c', 'import sys,glob\nfrom PIL import Image\nfor f in sorted(glob.glob(sys.argv[1]+"/*.webp")):\n  im=Image.open(f); print(f.split("/")[-1], im.format, im.size[0], im.size[1])', path.dirname(file)]).toString().trim().split('\n');
     expect(!OLD_PORTRAIT_MD5.includes(md5), `chad.webp is an old one (${md5})`);
     // (black hair in it: of the rows above his brows, how much is the old hair's browns: 29% and 20% in the two before; the
-    // gold frames below them have browns of their own)
+    // skin below them is warm too)
     const brown = Number(execFileSync('python3', ['-c', 'import sys\nimport numpy as np\nfrom PIL import Image\na=np.asarray(Image.open(sys.argv[1]).convert("RGB")).astype(int)[:105]\nr,g,b=a[...,0],a[...,1],a[...,2]\nprint(((r-b>24)&(r<150)&(r>50)&(g<r-8)).mean())', file]).toString());
     expect(brown < 0.005, `${(brown * 100).toFixed(1)}% of the portrait above the brows is brown`);
     expect(sizes.length === 8 && sizes.every((l) => / WEBP 320 400$/.test(l)), sizes.join('; '));
