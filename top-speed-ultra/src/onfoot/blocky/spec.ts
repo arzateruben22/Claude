@@ -152,21 +152,20 @@ export const LOOKS: Record<FaceId, Look> = {
     shoes: { kind: 'chunky', color: 0xffffff, sole: 0xf0f0f0 },
     acc: {},
   },
-  // Kate (owner, 2026-12-21: "Change the blonde [character] to have straight blond hair and wearing a gym set", "Bigger lips
-  // too"). Skin and freckles as the sheet's (#C58A5F, the decal). Long straight blonde hair from a centre part, darker at the
-  // roots (long-hair.ts); a matching gym set in plum: a longline sports top with wide straps, high-waist full-length leggings
-  // with a slim pale side stripe; white trainers with a plum sole; a thin fitness band on her left wrist. Fuller rose lips
-  // (faces.ts, `full`). (Before: the sheet's low ponytail in #E6D3AB, style 'kate', a light-blue overshirt, a white tee,
-  // olive cargo trousers and navy sneakers.)
+  // Kate ("Kate boat captain turnaround sheet"): Skin #C58A5F · Hair #E6D3AB · Tie #1F3554 · Overshirt #8FB4D9 · Tee
+  // #FFFFFF · Trousers #6F7C57 · Shoes #243657 · Sole #E7E4DA · Button #E5E5E5 · Freckles #8B5A3C (decal). Full
+  // sun-bleached blonde hair swept across the forehead to one side, a low ponytail with a navy tie; a light-blue
+  // overshirt, sleeves rolled above the elbow, two chest pockets with flaps and buttons, buttons down one front, open over
+  // a white tee; olive cargo trousers with a side pocket on each leg; navy sneakers with white soles and laces.
   'kate-morgan': {
     id: 'kate-morgan', skin: 0xc58a5f,
     build: { H: 1.75, head: [0.2, 0.21, 0.195], torso: { w: 0.275, waist: 0.27, hip: 0.27, d: 0.16, bust: 0.004 }, arm: 0.105 },
-    hair: { color: 0xd8a650, root: 0x946730, tip: 0xe7bf74, sheen: 0xf2d592, style: 'long' },
-    top: { kind: 'sport', color: 0x64245a, sleeve: 'none' },
-    outer: null,
-    bottom: { kind: 'leggings', color: 0x64245a, stripe: 0xf2dcec },
-    shoes: { kind: 'sneakers', color: 0xf6f6f4, sole: 0x64245a, laces: 0xd9dee8 },
-    acc: { fitBand: { band: 0x23262e, face: 0x9fd0ff, side: 'L' } },
+    hair: { color: 0xe6d3ab, style: 'kate', tie: 0x1f3554 },
+    top: { kind: 'tee', color: 0xffffff, sleeve: 'short' },
+    outer: { kind: 'overshirt', color: 0x8fb4d9, sleeve: 'shortRolled', pockets: 'chest2', buttons: 0xe5e5e5 },
+    bottom: { kind: 'cargo', color: 0x6f7c57 },
+    shoes: { kind: 'sneakers', color: 0x243657, sole: 0xe7e4da, laces: 0xffffff },
+    acc: {},
   },
   // Chad ("Chad four-view character sheet"): Skin #F3D7C1 · Hair #6B4A34 · Suit #1E2A49 · Shirt #FFFFFF · Pocket square
   // #F4F4F4 · Shoes #191A1D · Earrings #C0C3C9 · Shirt button #D9D9D9. Light stubble (decal); silver studs; a white
