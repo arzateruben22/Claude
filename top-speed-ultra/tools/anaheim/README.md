@@ -492,6 +492,10 @@ carriageway once. Figures for a divided road include both sides of its median.
   Crossings in projection alone do not create a junction. A 59 m Euclid
   span without an explicit direction runs south between two southbound
   links. Northbound traffic uses the separate mapped carriageway.
+* A change of width closes in over 40 m. Where a divided street starts with
+  a piece shorter than that, the rest of the taper carries on into the next
+  link. `StreetGraph` works this out; re-run `furniture.mjs` after changing
+  it, because masts, stops and cabinets follow the edge.
 * The city boundary cuts through Ball around West Anaheim and Orangewood
   west of Harbor. The checked-in data leaves gaps of about 397 m and
   275 m respectively. Ball can be traversed via Magnolia, Lincoln and

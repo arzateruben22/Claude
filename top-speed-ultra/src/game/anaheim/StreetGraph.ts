@@ -17,6 +17,8 @@ interface Data {
 // Anaheim surface streets use 3.6 m lanes. Freeway approaches keep the network’s 12 ft.
 export const STREET_LANE = 3.6;
 export const TILE = 160;
+const TAPER = 40; // metres over which a street's edge closes in
+
 export const key = (x: number, z: number) => Math.floor(x / TILE) + 1000 * Math.floor(z / TILE);
 export const junction = (x: number, z: number) => Math.round(x * 10) + 1000000 * Math.round(z * 10);
 
@@ -80,8 +82,16 @@ export class Link {
   private startFlare = 0;
   private endFlare = 0;
   widen(node:number, extra:number) {
-    if (node === this.from) this.startFlare=Math.max(this.startFlare,extra);
-    else this.endFlare=Math.max(this.endFlare,extra);
+    const start=node===this.from, had=start ? this.startFlare : this.endFlare;
+    if (extra<=had) return false;
+    if (start) this.startFlare=extra; else this.endFlare=extra;
+    return true;
+  }
+  /** along the mapped centreline, without building its Path */
+  get length() {
+    let len=0;
+    for (let i=4,d=this.data;i<d.length;i+=2) len+=Math.hypot(d[i]-d[i-2],d[i+1]-d[i-1])/10;
+    return len;
   }
   // Room for a left or right turn through the flared driveway at Dupont.
   // Outside the first 15 metres keep to the two marked lanes.
@@ -95,7 +105,7 @@ export class Link {
     if (this.label===BAR_ROAD) return this.width+2*clamp((7-s)/3,0,1);
     if (this.label===LOT57_ROAD) return this.width+2.4*clamp((15-s)/7,0,1);
     if (!this.startFlare && !this.endFlare) return this.width;
-    return this.width+Math.max(this.startFlare*clamp(1-s/40,0,1),this.endFlare*clamp(1-(this.path().len-s)/40,0,1));
+    return this.width+Math.max(this.startFlare*clamp(1-s/TAPER,0,1),this.endFlare*clamp(1-(this.path().len-s)/TAPER,0,1));
   }
   // Signed distance to the same strip and round end caps used by wallsNear.
   gap(x:number,z:number,apron=false) {
@@ -258,17 +268,26 @@ export class StreetGraph {
     // Street width changes are through movements. The driveway and ramp
     // aprons have their own profiles. Do not widen a side street to match
     // a perpendicular boulevard or construct Paths for the whole city.
-    for (const [node,arms] of this.nodes) {
-      const bearing=(road:Link) => {
-        const d=road.data, i=node===road.from ? 2 : d.length-2, j=i===2 ? 4 : i-2;
-        return Math.atan2(d[j]-d[i],d[j+1]-d[i+1]);
-      };
-      for (const a of arms) for (const b of arms) {
-        if (a.width<=b.width || a===this.entry || b===this.entry ||
+    const bearing=(road:Link,node:number) => {
+      const d=road.data, i=node===road.from ? 2 : d.length-2, j=i===2 ? 4 : i-2;
+      return Math.atan2(d[j]-d[i],d[j+1]-d[i+1]);
+    };
+    const open: [Link,number,number][]=[];
+    const taper=(a:Link,node:number,width:number) => {
+      const from=bearing(a,node);
+      for (const b of this.nodes.get(node)!) {
+        if (b===a || width<=b.width+.01 || a===this.entry || b===this.entry ||
             isVenueRoad(a.label) || isVenueRoad(b.label)) continue;
         if (!a.twoWay && !b.twoWay && (a.from===node)===(b.from===node)) continue;
-        if (Math.cos(bearing(a)-bearing(b)) < -0.55) b.widen(node,a.width-b.width);
+        if (Math.cos(from-bearing(b,node)) < -0.55 && b.widen(node,width-b.width)) open.push([b,node,width-b.width]);
       }
+    };
+    for (const [node,arms] of this.nodes) for (const a of arms) taper(a,node,a.width);
+    // A street that divides can have a piece only 12 to 21 m long. What is left
+    // of its taper goes on into the next one, or the kerb steps in at the join.
+    while (open.length) {
+      const [b,node,extra]=open.pop()!, left=extra*(1-b.length/TAPER);
+      if (left>.01) taper(b,node===b.from ? b.to : b.from,b.width+left);
     }
     // A ramp can cross another carriageway before it separates. Keep the
     // gantry support off both roads. The board and its lettering must follow

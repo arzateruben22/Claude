@@ -19,22 +19,49 @@ const graph = new StreetGraph(), traffic = new LocalTraffic(graph);
 const failures = [];
 let changes=0, lanes=0, impacts=0, peakWall=0, peakYaw=0, minSpeed=20, fullLength=0;
 
-function drive(a,b,lane,target,name) {
+// The roads straight on from the end of a path, the same street first.
+function onward(path,edge,reverse) {
+  const out=[];
+  for (const street of graph.nodes.get(reverse?edge.from:edge.to)??[]) {
+    const back=street.from!==(reverse?edge.from:edge.to);
+    if (street===edge || (back&&!street.twoWay)) continue;
+    const next=street.path(back), turn=Math.cos(path.heading(path.len)-next.heading(0));
+    if (turn>.55 && Math.cos(path.heading(Math.max(0,path.len-15))-next.heading(Math.min(15,next.len)))>.7)
+      out.push({street,back,path:next,turn});
+  }
+  return out.sort((a,b)=>(b.street.label===edge.label)-(a.street.label===edge.label) || b.turn-a.turn);
+}
+
+// A divided street can start with a piece only 12 to 21 m long. Stopping on it
+// misses an edge that jumps in at its far end, so keep going 60 m past the join.
+const AHEAD=60;
+function drive(a,b,other,reverse,lane,target,name) {
   // Start in the exact lane centre, holding 20 m/s. No path snapping,
   // braking, or planning a change 45 m early to avoid the old end wall.
-  const car=new CarPhysics(), finish=Math.min(b.len*.9,30);
+  const chain=[{street:other,back:reverse,path:b,from:0,lane:target}];
+  for (let end=b.len; end<AHEAD+16;) {
+    const last=chain.at(-1), next=onward(last.path,last.street,last.back)[0];
+    if (!next || chain.some(c=>c.street===next.street)) break;
+    const index=last.lane-(last.street.twoWay?last.path.lanes/2:0);
+    chain.push({...next,from:end,lane:Math.min(next.path.lanes-1,index+(next.street.twoWay?next.path.lanes/2:0))});
+    end+=next.path.len;
+  }
+  const total=chain.at(-1).from+chain.at(-1).path.len, finish=Math.min(total*.9,total-4,AHEAD);
+  const car=new CarPhysics();
   car.placeAt(a,Math.max(0,a.len-35),a.laneCenter(lane),20);
-  let path=a, peak=0, tick=0;
-  for (;tick<550;tick++) {
-    const next=b.project(car.x,car.z,0);
-    if (next.s>=finish) break;
+  let path=a, peak=0, tick=0, at=0;
+  for (;tick<900;tick++) {
+    let next=chain[at].path.project(car.x,car.z,0);
+    while (at<chain.length-1 && next.s>=chain[at].path.len-.01) next=chain[++at].path.project(car.x,car.z,0);
+    if (chain[at].from+next.s>=finish) break;
     const here=a.project(car.x,car.z,a.len);
     // Pure pursuit. Look a little closer in a tight single-lane bend and
     // follow its centre through the fork before moving to the new lane.
     const look=a.lanes===1?8:16, after=here.s-a.len+look;
-    const offset=b.laneCenter(target)*(a.lanes===1?Math.max(0,Math.min(1,after/25)):1);
-    const goal=after<0 ? a.at(a.len+after,a.laneCenter(lane))
-      : b.at(Math.min(b.len,Math.max(after,next.s+look)),offset);
+    const aim=Math.min(total,Math.max(after,chain[at].from+next.s+look));
+    const road=chain.findLast(c=>c.from<=aim) ?? chain[0];
+    const offset=road.path.laneCenter(road.lane)*(a.lanes===1?Math.max(0,Math.min(1,after/25)):1);
+    const goal=after<0 ? a.at(a.len+after,a.laneCenter(lane)) : road.path.at(aim-road.from,offset);
     const dx=goal.x-car.x,dz=goal.z-car.z;
     const k=2*(dx*Math.cos(car.psi)-dz*Math.sin(car.psi))/Math.max(1,dx*dx+dz*dz);
     const steer=Math.max(-1,Math.min(1,-Math.atan(2.7*k)/car.maxDelta()));
@@ -42,13 +69,31 @@ function drive(a,b,lane,target,name) {
     car.step(1/120,{steer,throttle,brake:0,handbrake:false},path,graph);
     const q=graph.locate(car.x,car.z,car.psi,path);
     path=q.path; car.s=q.s; car.d=q.d;
-    for (const hit of car.impacts) if (hit.kind==='wall') peak=Math.max(peak,hit.speed);
+    for (const hit of car.impacts) if (hit.kind==='wall' && hit.speed>peak) {
+      peak=hit.speed;
+      name=name.replace(/ at .*/,'')+` at ${car.x.toFixed(0)},${car.z.toFixed(0)}, ${(chain[at].from+next.s).toFixed(0)} m on`;
+    }
     minSpeed=Math.min(minSpeed,car.vx);
   }
   lanes++;
   peakWall=Math.max(peakWall,peak);
   if (peak>6) impacts++;
-  if (tick===550 || peak>6) failures.push(`${name} lane ${lane}, wall ${peak.toFixed(2)} m/s, ticks ${tick}`);
+  if (tick===900 || peak>6) failures.push(`${name} lane ${lane}, wall ${peak.toFixed(2)} m/s, ticks ${tick}`);
+}
+
+// The paved edge itself, at every join and whatever the marked widths: where
+// just two roads meet, the second may not start narrower than the first ends.
+// At a junction the extra room can belong to another arm.
+let joins=0, junctionSteps=0;
+for (const edge of graph.links) for (const rev of edge.twoWay?[false,true]:[false]) {
+  const a=edge.path(rev), node=rev?edge.from:edge.to, ends=edge.halfWidth(rev?0:a.len);
+  for (const next of onward(a,edge,rev)) {
+    joins++;
+    const step=ends-next.street.halfWidth(next.back?next.path.len:0);
+    if (step<.35) continue;
+    if (new Set(graph.nodes.get(node)).size>2) junctionSteps++;
+    else failures.push(`${edge.label} ${edge.id} → ${next.street.label} ${next.street.id} edge steps in ${step.toFixed(2)} m`);
+  }
 }
 
 const degrees = angle => Math.acos(Math.cos(angle))*180/Math.PI;
@@ -70,7 +115,7 @@ for (const edge of graph.links) for (const rev of edge.twoWay?[false,true]:[fals
     // Both directions for undivided roads. Lane indices are ordered from
     // the opposing lanes to the kerb. A dropped lane joins the outer lane.
     const start=edge.twoWay?a.lanes/2:0, end=other.twoWay?b.lanes/2:0;
-    for(let i=start;i<a.lanes;i++) drive(a,b,i,Math.min(b.lanes-1,end+i-start),name);
+    for(let i=start;i<a.lanes;i++) drive(a,b,other,reverse,i,Math.min(b.lanes-1,end+i-start),name);
 
     const turn=traffic.turnsFrom(a,edge).find(t=>t.street===other);
     assert(turn?.merge,name+' missing traffic merge');
@@ -87,6 +132,7 @@ for (const edge of graph.links) for (const rev of edge.twoWay?[false,true]:[fals
     if (step>15) failures.push(name+' traffic yaw step '+step.toFixed(2)+'°');
   }
 }
-console.log(`${changes} directed width changes, ${lanes} lanes at 20 m/s, ${impacts} wall hits over 6 m/s, peak ${peakWall.toFixed(2)} m/s, minimum speed ${minSpeed.toFixed(2)} m/s. Traffic: ${fullLength} merges ≥28 m, peak yaw step ${peakYaw.toFixed(2)}°.`);
+console.log(`${joins} joins, ${junctionSteps} steps at junctions. ${changes} directed width changes, ${lanes} lanes at 20 m/s, ${impacts} wall hits over 6 m/s, peak ${peakWall.toFixed(2)} m/s, minimum speed ${minSpeed.toFixed(2)} m/s. Traffic: ${fullLength} merges ≥28 m, peak yaw step ${peakYaw.toFixed(2)}°.`);
 assert.deepEqual(failures,[]);
 assert(minSpeed>10 && changes>0 && lanes>changes && fullLength>0,'stopped or missing runs');
+assert(joins>900 && junctionSteps<=4,`${joins} joins, ${junctionSteps} edges stepping in at junctions`);
