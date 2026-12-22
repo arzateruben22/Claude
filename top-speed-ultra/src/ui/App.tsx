@@ -878,7 +878,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         {tagPick && <div className="mp-brief mode-line" id="tag-line">Anaheim's Platinum Triangle. The Robber banks cash while moving; three splashes of paint pop the bag loose, and whoever grabs it runs. Most cash at 0:00 wins.</div>}
       </section>
       <div className="mp-go">
-        <button type="button" disabled={tagWait} className={'btn primary go' + (pursuitOn ? ' pursuit' : tagPick ? ' tag' : '')} onClick={() => drive(undefined, undefined, undefined, tagPick)}><span>{pursuitOn ? 'Start pursuit' : tagPick ? 'Start round' : 'Start run'}</span></button>
+        <button type="button" disabled={tagWait} className={'btn primary go' + (pursuitOn ? ' pursuit' : tagPick ? ' tag' : '')} onClick={() => drive(undefined, undefined, undefined, tagPick)}><span>{pursuitOn ? 'Start pursuit' : tagPick ? 'Play' : 'Start run'}</span></button>
         <div className="mp-side">
           <button type="button" className="mp-pb" onClick={openBoard} aria-label={`${tile === 'free' ? 'Best drift' : 'Personal best'} ${pb > 0 ? fmtScore(pbKind, pb) : 'none yet'}. Open Bests`}>
             <small>{tile === 'free' ? 'Best drift' : 'Personal best'}</small><b>{pb > 0 ? fmtScore(pbKind, pb) : '—'}</b>

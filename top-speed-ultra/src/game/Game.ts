@@ -596,6 +596,8 @@ export class Game {
   /** start a round where you are (the activities panel's "Cops & Robbers here", AGAIN); false where it cannot */
   startTag() {
     if (!this.tagHere || !this.city) return false;
+    const own = this.tag?.cam ?? this.cam;   // (AGAIN stays in the seat; the view given back in the end is still the player's)
+    if (this.tag) this.tag.cam = 'cockpit';
     this.endTag();
     this.exitActivity();
     this.errand = null; this.pendingErrand = null;
@@ -615,7 +617,7 @@ export class Game {
     const lot = this.city.graph.links.find((l) => l.label === LOT57_ROAD)?.path();
     const paint = new Splash(rules, random);
     paint.scatter[1] = bot.tune.scatter;
-    this.tag = { rules, bot, ring, first, paint, lesson, line: '', lineT: 0, step: 0, onMe: 0, onIt: 0, cap: 0, cam: this.cam, manual: 0, auto: false, notices: 0, outSaid: false, paid: 0, random, result: null,
+    this.tag = { rules, bot, ring, first, paint, lesson, line: '', lineT: 0, step: 0, onMe: 0, onIt: 0, cap: 0, cam: own, manual: 0, auto: false, notices: 0, outSaid: false, paid: 0, random, result: null,
       stashY: lot ? lot.at(lot.len / 2, 0).y : 45, bonus: 0, visit: null };
     this.tagNotices = [];
     this.tagTune(true);
