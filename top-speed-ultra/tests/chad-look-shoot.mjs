@@ -53,7 +53,7 @@ try {
       await page.close();
     }
   } else {
-    const page = await open(`who=${who}&lod=${arg('lod', '0')}&quality=high&lit=view`, 390, 844);
+    const page = await open(`who=${who}&lod=${arg('lod', '0')}&quality=high&lit=view${process.argv.includes('--staff') ? '&staff=1' : ''}`, 390, 844);
     // (--poses: standing, seated and holding a phone, two angles each, first)
     if (process.argv.includes('--poses')) for (const v of ['stand0', 'stand180', 'sit35', 'sit90', 'hold35', 'hold-60']) { await page.evaluate((a) => window.__cast.shot(a), v); await page.screenshot({ path: path.join(OUT, `${who}-${v}-${tag}.png`) }); console.log(v); }
     // (--walk: a stride, two moments of it, from the side, behind and three-quarters behind, and nothing else)
