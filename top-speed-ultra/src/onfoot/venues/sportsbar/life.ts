@@ -251,6 +251,7 @@ export class BarLife {
       camera: ctx.camera, canvas: ctx.canvas,
       firstPerson: () => ctx.avatarDrawn() === 0 && ctx.view() !== 'overhead',
       npcHead: (id, out) => !!this.crowd && this.crowd.social.headPoint(id, out),
+      npcYaw: (id) => this.crowd?.social.facing(id) ?? null,
       youHead: (out) => { const p = ctx.person(); if (p && ctx.avatarDrawn() > 0) p.eyes(out); else out.set(ctx.player.x, ctx.player.y + 1.55, ctx.player.z); },
       walled: (x, z) => ctx.view() !== 'overhead' && !!this.crowd && this.crowd.indoorXZ(x, z) !== this.crowd.indoorXZ(ctx.player.x, ctx.player.z),
       topBottom: (x) => ctx.barHud.topAt(x), footTop: () => (this.chat?.open ? Math.min(ctx.barHud.footTop || innerHeight, this.chat.top) : ctx.barHud.footTop),
@@ -1935,6 +1936,8 @@ export class BarLife {
       /** (owner, 2026-12-08) the speech bubbles over heads now: name, text and box ({name, text, x, y, w, h}), the live
        *  region's text, whether the caption strip stepped aside */
       speech() { return self.speech.report(); },
+      /** (the checks) a guest's eyes on the screen and the pixels a metre is there, their bubble up or not; null when not in view */
+      headAt(id: number) { return self.speech.faceOf(`n${id}`); },
       /** (the checks) hold the bubbles' clocks while a slow browser reads them (false lets them run on) */
       speechHold(on: boolean) { return self.speech.hold(on); },
       /** (the checks) a guest says this line now: near you, as the talk around you (their bubble only), or to you */

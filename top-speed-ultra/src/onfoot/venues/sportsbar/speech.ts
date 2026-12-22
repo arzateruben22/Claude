@@ -14,7 +14,8 @@
 //   - Kept between the top row and the pills at the foot (clamped), inside a notched phone's sides, and never on each other:
 //     the nearer speaker keeps their place, a farther one moves up (or, with no room up, below) the one it would cover, 14 px
 //     apart so the tail between them hangs free. (2026-12-22) A farther one never lies on a nearer speaker's face: it slides
-//     aside as far as its tail still reaches its own speaker, or waits off.
+//     aside as far as its tail still reaches its own speaker, or waits off. With no room over its own speaker's head it waits too:
+//     never on their face.
 //   - A speaker off the screen, behind the camera or on the other side of the walls has no bubble: the caption strip
 //     shows the line instead. A line whose bubble is up hides the caption strip (the caption still carries it for the
 //     hooks), so nothing is shown twice; the caption comes back if the speaker goes off screen.
@@ -35,6 +36,9 @@ export const SPEECH_MAX = 3;
 const FAR = 5;
 /** a face, metres from the eyes: this far up, down and to each side */
 const FACE = { up: 0.17, down: 0.2, side: 0.19 };
+/** the top of a drawn head from its eyes, metres: up to the hair, and back from the face to the head's middle (seen from the side
+ *  at arm's length, a tail over the eyes hangs in front of the head) */
+const CROWN = { up: 0.28, back: 0.13 };
 /** who's speaking: you, a guest (their id) or a staff body */
 export type Speaker = { kind: 'you' } | { kind: 'npc'; id: number } | { kind: 'staff'; body: { x: number; y: number; z: number; p?: { eyes(out?: THREE.Vector3): THREE.Vector3; group: THREE.Object3D } } };
 export interface SpeechCtx {
@@ -43,6 +47,8 @@ export interface SpeechCtx {
   firstPerson: () => boolean;
   /** a guest's head point (written into `out`), or false when they aren't drawn or here */
   npcHead: (id: number, out: THREE.Vector3) => boolean;
+  /** which way a guest drawn in full faces (their body's turn), or null for a flat card */
+  npcYaw: (id: number) => number | null;
   /** your head point (the avatar's eyes, or your standing height) */
   youHead: (out: THREE.Vector3) => void;
   /** the walls stand between (x, z) and you (not in the overhead view) */
@@ -67,7 +73,9 @@ export class Speech {
   /** this frame's layout: slot order (nearest first), each one's head point on screen, the eyes' height there and the pixels a
    *  metre is (0: no face to keep clear, as yours) */
   private ord = new Int32Array(POOL); private hx = new Float32Array(POOL); private hy = new Float32Array(POOL); private ok = new Uint8Array(POOL);
-  private ey = new Float32Array(POOL); private pm = new Float32Array(POOL);
+  private ex = new Float32Array(POOL); private ey = new Float32Array(POOL); private pm = new Float32Array(POOL);
+  /** their head is on the screen this frame, their bubble up or not (the chat icons keep off these faces) */
+  private seen = new Uint8Array(POOL);
   private _v = new THREE.Vector3();
   private live: HTMLElement; private cap: HTMLElement;
   /** the caption's line: the slot of the last line said (its bubble up hides the caption strip) */
@@ -144,27 +152,35 @@ export class Speech {
       this.hx[k] = W / 2; this.hy[k] = Math.min(foot, low > 0 ? low : foot) - 6; this.pm[k] = 0; e.dist = 0;
       return true;
     }
+    let yaw: number | null = null;
     if (e.sp.kind === 'you') c.youHead(v);
-    else if (e.sp.kind === 'npc') { if (!c.npcHead(e.sp.id, v)) return false; }
-    else { const b = e.sp.body; if (b.p && b.p.group.visible) b.p.eyes(v); else v.set(b.x, b.y + 1.6, b.z); }
+    else if (e.sp.kind === 'npc') { if (!c.npcHead(e.sp.id, v)) return false; yaw = c.npcYaw(e.sp.id); }
+    else { const b = e.sp.body; if (b.p && b.p.group.visible) { b.p.eyes(v); yaw = b.p.group.rotation.y; } else v.set(b.x, b.y + 1.6, b.z); }
     if (e.sp.kind !== 'you' && c.walled(v.x, v.z)) return false;
     const cp = (c.camera as THREE.PerspectiveCamera).position;
     e.dist = Math.hypot(v.x - cp.x, v.z - cp.z);
     if (e.dist > 22) return false;
     const ex = v.x, ey = v.y, ez = v.z;
-    v.y += 0.32; v.project(c.camera);
+    if (yaw !== null) { v.x -= Math.sin(yaw) * CROWN.back; v.z -= Math.cos(yaw) * CROWN.back; v.y += CROWN.up; } else v.y += 0.32;
+    v.project(c.camera);
     if (v.z > 1 || v.z < -1) return false;
     const sx = (v.x * 0.5 + 0.5) * W, sy = (-v.y * 0.5 + 0.5) * H;
     if (sx < 0 || sx > W || sy < 0 || sy > H) return false;
     this.hx[k] = sx; this.hy[k] = sy;
     // (their face, for the farther bubbles to keep off; yours is turned away in third person)
-    this.ey[k] = (-v.set(ex, ey, ez).project(c.camera).y * 0.5 + 0.5) * H; this.pm[k] = e.sp.kind === 'you' ? 0 : (this.ey[k] - sy) / 0.32;
+    v.set(ex, ey, ez).project(c.camera); this.ex[k] = (v.x * 0.5 + 0.5) * W; this.ey[k] = (-v.y * 0.5 + 0.5) * H;
+    this.pm[k] = e.sp.kind === 'you' ? 0 : (this.ey[k] - (-v.set(ex, ey + 0.32, ez).project(c.camera).y * 0.5 + 0.5) * H) / 0.32;
     return true;
   }
   /** does a box lie on the face of slot j's speaker? */
   private onFace(j: number, x: number, y: number, w: number, h: number) {
-    const m = this.pm[j], fx = this.hx[j], fy = this.ey[j];
+    const m = this.pm[j], fx = this.ex[j], fy = this.ey[j];
     return m > 0 && x < fx + FACE.side * m && fx - FACE.side * m < x + w && y < fy + FACE.down * m && fy - FACE.up * m < y + h;
+  }
+  /** does a chat icon with its tip at (x, y) lie on the face of someone speaking, nearer than `d` metres? (social.ts leaves it out) */
+  onSpeaker(x: number, y: number, d: number) {
+    for (let i = 0; i < POOL; i++) if (this.seen[i] && this.es[i].on && this.es[i].dist < d && this.onFace(i, x - 16, y - 31, 32, 31)) return true;
+    return false;
   }
   /** of the first n slots in `ord` that still show, the one to give way: the guests' own chatter before a line said to you or
    *  by you, then the oldest */
@@ -199,11 +215,11 @@ export class Speech {
     for (let i = 0; i < POOL; i++) {
       const e = this.es[i];
       if (e.on && t - e.t0 > e.dur) { e.on = false; if (this.capSlot === i) this.capSlot = -1; }
-      this.ok[i] = 0;
+      this.ok[i] = 0; this.seen[i] = 0;
       if (!e.on || !show) continue;
       if (this.only === 'talk' ? i !== this.capSlot && !(e.sp.kind === 'you' && !c.firstPerson()) : this.only === 'yours' && !yours(e)) continue;
       if (!this.head(e, i)) continue;
-      this.ok[i] = 1; this.ord[n++] = i;
+      this.ok[i] = this.seen[i] = 1; this.ord[n++] = i;
     }
     // the caption strip shows while its line has no bubble up (its speaker is off the screen, behind you or behind a wall): it
     // is a slab of glass itself then, so the bubbles keep to one fewer, in this same frame
@@ -237,11 +253,12 @@ export class Speech {
       // off a nearer speaker's face: aside, the shorter way, as far as the tail still reaches this one's head
       for (let p = 0; p < q; p++) {
         const j = this.ord[p]; if (!this.onFace(j, x, y, w, h)) continue;
-        const f = FACE.side * this.pm[j] + 4, to = this.hx[k] < this.hx[j] ? this.hx[j] - f - w : this.hx[j] + f;
+        const f = FACE.side * this.pm[j] + 4, to = this.hx[k] < this.ex[j] ? this.ex[j] - f - w : this.ex[j] + f;
         if (to >= left && to <= right - w && this.hx[k] - to >= BUBBLE_TAIL && this.hx[k] - to <= w - BUBBLE_TAIL) x = to;
       }
-      // the last check: still clear of every placed one, and of every nearer speaker's face
-      let clash = false;
+      // the last check: still clear of every placed one, of every nearer speaker's face, and of their own (no room over their head:
+      // it waits; the panel or the caption strip has the line)
+      let clash = this.onFace(k, x, y, w, h);
       for (let p = 0; p < q && !clash; p++) { const j = this.ord[p]; clash = this.onFace(j, x, y, w, h) || (!!this.ok[j] && x < this.bx[j] + this.es[j].w && this.bx[j] < x + w && y < this.by[j] + this.es[j].h && this.by[j] < y + h); }
       if (clash) { this.ok[k] = 0; continue; }
       const tail = Math.max(BUBBLE_TAIL, Math.min(w - BUBBLE_TAIL, this.hx[k] - x));
@@ -265,6 +282,8 @@ export class Speech {
     if (hide !== this.capHidden) { this.capHidden = hide; this.cap.classList.toggle('bubbled', hide); }
     return placed;
   }
+  /** (the hooks) a speaker's face as this frame's layout has it, their bubble up or not */
+  faceOf(key: string) { for (let i = 0; i < POOL; i++) if (this.es[i].on && this.es[i].key === key && this.seen[i]) return { x: Math.round(this.ex[i]), y: Math.round(this.ey[i]), m: +this.pm[i].toFixed(1) }; return null; }
   /** what shows now (the hooks): name, text and the box of each; how far its speaker is, where its tail hangs (px from the box's
    *  left), and the speaker's face as the layout has it (the eyes' screen point and the pixels a metre is there; null for yours) */
   report() {
@@ -274,7 +293,7 @@ export class Speech {
       if (!this.shown[i]) continue;
       const e = this.es[i], el = this.els[i], r = el.getBoundingClientRect();
       out.push({ name: e.name, text: e.text, who: e.key, x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), below: el.classList.contains('below'), age: +(t - e.t0).toFixed(2),
-        far: el.classList.contains('far'), dist: +e.dist.toFixed(2), tail: Math.round(this.cx[i]), face: this.pm[i] > 0 ? { x: Math.round(this.hx[i]), y: Math.round(this.ey[i]), m: +this.pm[i].toFixed(1) } : null });
+        far: el.classList.contains('far'), dist: +e.dist.toFixed(2), tail: Math.round(this.cx[i]), face: this.pm[i] > 0 ? { x: Math.round(this.ex[i]), y: Math.round(this.ey[i]), m: +this.pm[i].toFixed(1) } : null });
     }
     // (2026-12-08, free text) every line up now, laid out or not, with when it was said (performance.now() ms): a slow
     // test browser's frame can take longer than a reply's delay, so a check reads the line's own time here

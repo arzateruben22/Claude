@@ -137,6 +137,7 @@ export class FanBubbles {
       if (!this.ok[i] || k >= room) { if (this.on[i]) { this.on[i] = 0; el.classList.remove('on'); } continue; }
       const w = el.offsetWidth || 160, h = el.offsetHeight || 34, side = sideInsets(), left = 8 + side.l;
       let x = Math.max(left, Math.min(W - w - 8 - side.r, this.sx[i] - w / 2)), y = this.sy[i] - h;
+      let clear = false;
       for (let pass = 0; pass < 4; pass++) {
         let moved = false;
         for (const j of placed) {
@@ -147,9 +148,10 @@ export class FanBubbles {
         if (over >= 0) { y = over - h - BUBBLE_GAP; moved = true; }
         if (cap && x < cap.right + 4 && x + w + 4 > cap.left && y < cap.bottom + BUBBLE_GAP - 2 && y + h + BUBBLE_GAP - 2 > cap.top) { y = cap.top - h - BUBBLE_GAP; moved = true; }
         if (btn && x < btn.right + 6 && x + w > btn.left - 6 && y < btn.bottom + 6 && y + h > btn.top - 30) { x = Math.max(left, btn.left - w - 10); moved = true; }
-        if (!moved) break;
+        if (!moved) { clear = true; break; }
       }
-      if (y < this.topBottom(x) + 6) { if (this.on[i]) { this.on[i] = 0; el.classList.remove('on'); } continue; }
+      // no clear place found, or none under the top row: it waits
+      if (!clear || y < this.topBottom(x) + 6) { if (this.on[i]) { this.on[i] = 0; el.classList.remove('on'); } continue; }
       if (Math.abs(x - this.last[i * 2]) > 0.5 || Math.abs(y - this.last[i * 2 + 1]) > 0.5) { el.style.transform = `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px)`; }
       this.last[i * 2] = x; this.last[i * 2 + 1] = y;
       const cx = Math.max(BUBBLE_TAIL, Math.min(w - BUBBLE_TAIL, this.sx[i] - x));

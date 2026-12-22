@@ -4,8 +4,8 @@
 //   lot / vv: the talk panel, the typing box over a keyboard, the caption, day and night: every target 44 px or larger, no word
 //           under 12 px, every spoken line 15 px or larger, all inside the safe areas; words 4.5:1 or better against the frame
 //           behind them (icons 3:1), glass and solid; the glass's own numbers by day and dim; the two typefaces really loaded; at
-//           most three blurs. At Vega & Vinnie's also the bubbles: a full room talking puts up at most three, none on another
-//           or on a nearer speaker's face, tails on the straight edge; the switch on the pause sheet, kept after a reload
+//           most three blurs. At Vega & Vinnie's also the bubbles: a full room talking puts up at most three, none on another,
+//           on a nearer speaker's face or on their own (in third person with the talk panel up too), no chat icon on a speaker's face, tails on the straight edge; the switch on the pause sheet, kept after a reload
 //   solid:  no blur and a solid tint with the switch off, with "Increase Contrast", with "Reduce Transparency"; no motion with
 //           "Reduce Motion"
 //   fans:   Chad's button, ring, photo chip and the fans' bubbles: sizes, contrast, at most three blurs with everything up
@@ -101,9 +101,27 @@ async function talk(v, s) {
       }
       if (v === 'vv' && hour === 21 && s === 'p') await theSwitch(page);
       await page.close();
+      if (v === 'vv') await behind(ph, hour, s, safe);
     }
     check(`${v} ${s}: no page errors`, !ph.errors.length, ph.errors.slice(0, 3).join(' | '));
   } finally { await ph.close(); }
+}
+
+/** third person, the talk panel up: the bubbles over you and your guest */
+async function behind(ph, hour, s, safe) {
+  const at = `vv ${hour === 12 ? 'noon' : 'night'} ${s === 'p' ? 'upright' : 'sideways'}, third person`;
+  const page = await openVenue(ph, dist, 'vv', { hour, insets: safe }), r = await promptBar(page, { view: 'third', outdoor: hour === 12 });
+  check(`${at}: someone waits on your answer`, r.up, r.who); if (!r.up) { await page.close(); return; }
+  await settle(page);
+  const x = await page.evaluate((id) => {
+    const o = window.__onfoot, f = document.getElementById('talkPanel').getBoundingClientRect(), e = o.headAt(id), S = o.speech().shown, bad = [];
+    const on = (b, m) => b.x < m.x + 0.19 * m.m && m.x - 0.19 * m.m < b.x + b.w && b.y < m.y + 0.2 * m.m && m.y - 0.17 * m.m < b.y + b.h;
+    for (const b of S) { if (e && on(b, e)) bad.push(`${b.name}'s bubble on the guest's face`); if (b.y + b.h > f.top && b.x < f.right && f.left < b.x + b.w) bad.push(`${b.name}'s bubble on the panel`); }
+    return { bad, face: e, up: S.map((b) => `${b.name} ${b.x},${b.y} ${b.w} x ${b.h}`), panel: Math.round(f.top) };
+  }, r.id);
+  check(`${at}: the panel up, no bubble on the guest's face or on the panel`, !x.bad.length && !!x.face, x.bad.length ? x.bad.join('; ') + ' ' + j(x) : j(x));
+  await threeBlurs(at, page);
+  await page.close();
 }
 
 /** everyone in view says something, over and over, near and far: what the layout lets show */
@@ -125,6 +143,7 @@ async function room(at, page, r, safe, dim) {
       if (S.length > 3) bad.push(`${S.length} up`);
       for (const b of S) {
         if (b.tail < 34 || b.tail > b.w - 34) bad.push(`${b.name}'s tail at ${b.tail} of ${b.w}`);
+        const own = b.face; if (own && b.x < own.x + 0.19 * own.m && own.x - 0.19 * own.m < b.x + b.w && b.y < own.y + 0.2 * own.m && own.y - 0.17 * own.m < b.y + b.h) bad.push(`${b.name} on their own face`);
         for (const c of S) if (b !== c) {
           if (b.x < c.x + c.w && c.x < b.x + b.w && b.y < c.y + c.h && c.y < b.y + b.h) bad.push(`${b.name} lies on ${c.name}`);
           const f = c.face; if (f && c.dist < b.dist && b.x < f.x + 0.19 * f.m && f.x - 0.19 * f.m < b.x + b.w && b.y < f.y + 0.2 * f.m && f.y - 0.17 * f.m < b.y + b.h) bad.push(`${b.name} (${b.dist} m) on ${c.name}'s face (${c.dist} m)`);
@@ -133,7 +152,7 @@ async function room(at, page, r, safe, dim) {
     }
     return { bad, most, n, seen, people: near.length };
   }, { id: r.id, line: r.line });
-  check(`${at}: a talking room: at most three bubbles, none on another or on a nearer face, tails on the straight edge`, !x.bad.length && x.most >= 1, x.bad.length ? x.bad.slice(0, 5).join('; ') : `most ${x.most} at once (${x.seen}), ${x.n} frames, ${x.people} people`);
+  check(`${at}: a talking room: at most three bubbles, none on another, on a nearer face or on their own, tails on the straight edge`, !x.bad.length && x.most >= 1, x.bad.length ? x.bad.slice(0, 5).join('; ') : `most ${x.most} at once (${x.seen}), ${x.n} frames, ${x.people} people`);
   await settle(page);
   await sized(`${at}: bubbles`, page, '#speech .say.on', safe);
   const b = await threeBlurs(`${at}: bubbles`, page);
