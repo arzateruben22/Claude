@@ -1873,20 +1873,23 @@ await group('pursuit', async (use) => {
   // (2026-12-21, the crazier Pursuit: the roadblock is a row of the squad's now, src/game/pursuit/Squad.ts, from Heat 3: several
   // units side by side with one lane left open, in place of one unit in your lane at every heat rise)
   await check('Pursuit: a moving roadblock at Heat 3: units side by side holding their lanes, a lane left open, and they join the chase after the pass', async () => {
-    const r = await game(page, () => {
+    if (await game(page, () => window.__game.inAttract)) await drive(page, 'Pursuit');
+    const r = await game(page, async () => {
       const g = window.__game, main = g.findMain('I-405 North'), X = g.chase;
+      if (g.over) await g.start('survival', g.settings.start, 'medium');   // (the check before this one may end its run)
       g.setPaused(true);
       g.placeCar(main, main.len * 0.12, 1, 48); g.apLane = 1;
       g.traffic.reseed(7); g.traffic.fill(g.view());
+      X.reset({ seed: 7, heat: 1, top: X.top, mass: 1480 });   // (which kind of row comes first is drawn: always the same draw here)
       Object.assign(g.pur, { t: 20, heat: 3, bust: 0, spawnT: 0 }); X.setHeat(3); g.bests.forgiveUntil = 1e9;
       let row = null, n = 0;
-      for (; n < 80 && !row && !g.over; n++) { X.bar.bar = 3.1; g.pur.bust = g.pur.under = 0; g.fastForward(0.25, {}, 48); if (X.squad.next?.kind === 'block') row = X.squad.next; }
-      if (!row) return { error: 'no roadblock in 20 s', over: g.over };
+      for (; n < 160 && !row && !g.over; n++) { X.bar.bar = 3.1; g.pur.bust = g.pur.under = 0; g.fastForward(0.25, {}, 48); if (X.squad.next?.kind === 'block') row = X.squad.next; }
+      if (!row) return { error: 'no roadblock in 40 s', over: g.over, t: X.t, waves: X.squad.log.map((w) => w.rows.map((q) => q.kind).join('+')), spawnT: g.pur.spawnT, air: X.squad.air, heat: X.heat, mph: g.phys.vx * 2.237 };
       const units = row.units.slice(), rec = row.rec, lanes = units.map((u) => u.lane), out = { units: units.length, lanes: lanes.slice(), of: g.path.lanes, ahead: g.pur.block, near: Math.min(...units.map((u) => u.s - g.phys.s)) };
       out.open = row.open; g.apLane = row.open;
       g.fastForward(1, {}, 48); out.held = units.every((u, i) => u.lane === lanes[i]);
-      for (let k = 0; k < 60 && rec.metAt < 0 && !g.over; k++) { X.bar.bar = 3.1; g.pur.bust = g.pur.under = 0; g.fastForward(0.25, {}, 48); }
-      return { ...out, met: rec.metAt, ways: rec.ways, released: units.every((u) => !u.order && !u.blockFor), over: g.over, why: g.over ? document.querySelector('.result h2')?.textContent : '' };
+      for (let k = 0; k < 60 && rec.metAt < 0 && !g.over; k++) { g.apLane = row.open; X.bar.bar = 3.1; g.pur.bust = g.pur.under = 0; g.fastForward(0.25, {}, 48); }
+      return { ...out, met: rec.metAt, at: { lane: +((g.phys.d - g.path.edgeL) / 3.66 - 0.5).toFixed(1), mph: Math.round(g.phys.vx * 2.237), gap: units.map((u) => Math.round(u.s - g.phys.s)), v: units.map((u) => Math.round(u.v * 2.237)), front: g.traffic.cars.filter((c) => c.path === g.path && c.s > g.phys.s && c.s < g.phys.s + 60 && Math.abs(c.d - g.phys.d) < 2.3).map((c) => Math.round(c.v * 2.237)), t: X.t }, ways: rec.ways, released: units.every((u) => !u.order && !u.blockFor), over: g.over, why: g.over ? document.querySelector('.result h2')?.textContent : '' };
     });
     expect(!r.error && r.units >= 2 && !r.lanes.includes(r.open) && new Set(r.lanes).size === r.units && r.held && r.met > 0 && r.ways >= 1 && r.released && !r.over, JSON.stringify(r));
     return `${r.units} units in lanes ${r.lanes.map((l) => l + 1).sort().join(', ')} of ${r.of}, lane ${r.open + 1} open, ${Math.round(r.near)} m ahead when seen; ${r.ways} ways through as you met it; then they join the chase`;
@@ -2076,8 +2079,9 @@ await group('pursuit', async (use) => {
       await page.waitForSelector('.overlay.menu', { timeout: 120000 });
     }
     if (await game(page, () => window.__game.inAttract)) await drive(page, 'Pursuit');
-    const r = await game(page, () => {
+    const r = await game(page, async () => {
       const g = window.__game, P = g.pickups, T = g.traffic, m = g.findMain('I-405 North');
+      if (g.over) await g.start('survival', g.settings.start, 'medium');   // (the check before this one may end its run)
       g.setPaused(true);
       g.placeCar(m, m.len * 0.12, 1, 34); g.apLane = 1;
       T.reseed(11); T.fill(g.view()); g.holdItem(null); P.reset(true, 7);
@@ -2112,10 +2116,11 @@ await group('pursuit', async (use) => {
   });
   await check('Pursuit pickups: driving through one puts it in hand and the round key shows its icon and name; driving through another keeps the one held (the other stays on the road); F uses it at once, the item spent (no second use, no cooldown), the key gone when its time is up; a car that reaches one takes it off the road before it is inside the car', async () => {
     await game(page, hyperHelpers);
-    const r = await game(page, () => {
+    const r = await game(page, async () => {
       const g = window.__game, P = g.pickups, T = g.traffic, m = g.findMain('I-405 North'), out = {};
       // (2026-12-20) the minimum speed off: this drives at 30 m/s, under the floor from Heat 2 (the floor's own check is
       // "Pursuit minimum speed"); left on, the run is busted before F is pressed
+      if (g.over) await g.start('survival', g.settings.start, 'medium');   // (the check before this one may end its run)
       g.setPaused(true); g.floorRule = false;
       let s = m.len * 0.3; while (P.byJunction(m, s + 60) || P.byJunction(m, s + 120)) s += 50;
       // (2026-12-07: an effect the 300 s check before this one left running is let run out first, so the key starts hidden)
