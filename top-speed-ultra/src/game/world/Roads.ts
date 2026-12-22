@@ -11,6 +11,7 @@ import { Path, STEP, LANE_W, ORIGIN } from './Path';
 import { Network, Overpass, Sign, Hit, DIR_WORD, ROUTE_LABEL, GANTRY_AHEAD, GANTRY_MIN_S, rank, onTop, GIVE_WAY, LEVEL, CLEAR, CLEAR_TOP, DECK_MIN, SIDE_CLEAR } from './Network';
 import * as P from '../road/props';
 import * as T from '../textures';
+import { surface } from '../road/surfaces';
 import { fbm2, rng, clamp, smoothstep } from '../util';
 import type { QualityPreset } from '../settings';
 
@@ -56,7 +57,9 @@ export class Roads {
   private lampAt = { x: 1e9, z: 1e9, chunks: -1, near: 1 };
 
   constructor(private net: Network, private q: QualityPreset) {
-    const a = T.asphalt(), sh = T.shoulder(), c = T.concrete(), pc = T.pcc(), bw = T.blockWall(), jz = T.jersey();
+    // (the Ultra leap: High and Ultra work their surfaces out in the shader, road/surfaces.ts, and never paint these maps)
+    const rich = q.post, none = { map: null, normalMap: null, roughnessMap: null }, painted = (f: () => T.PBR) => (rich ? none : f());
+    const a = painted(T.asphalt), sh = painted(T.shoulder), c = T.concrete(), pc = painted(T.pcc), bw = painted(T.blockWall), jz = painted(T.jersey);
     const off = (m: THREE.MeshStandardMaterial, f: number) => { m.polygonOffset = true; m.polygonOffsetFactor = f; m.polygonOffsetUnits = f; return m; };
     this.m = {
       asphalt: off(new THREE.MeshStandardMaterial({ map: a.map, normalMap: a.normalMap, roughnessMap: a.roughnessMap, normalScale: new THREE.Vector2(0.6, 0.6), color: 0xb9b7b2 }), -1),
@@ -94,7 +97,8 @@ export class Roads {
     this.glow.count = 0; this.glow.frustumCulled = false; this.glow.visible = false; this.glow.name = 'lamp-glow'; this.glow.renderOrder = 2;
     this.group.add(this.glow);
     // (2026-12-08, Next work 6: the pavement's repeat) every slab, or every patch of asphalt, its own tone, in the shader
-    pavementVariation(this.m.pcc, 'slab', q.ao); pavementVariation(this.m.asphalt, 'patch', q.ao);
+    if (rich) for (const k of ['asphalt', 'pcc', 'shoulder', 'wall', 'jersey'] as const) surface(this.m[k] as THREE.MeshStandardMaterial, k);
+    else { pavementVariation(this.m.pcc, 'slab', q.ao); pavementVariation(this.m.asphalt, 'patch', q.ao); }
     // (the Retro style: the travel lanes in two flat tones, the worn wheel paths a shade under the slab: render/style.ts)
     this.m.pcc.userData.retroRoad = true; this.m.asphalt.userData.retroRoad = true;
     // (freeway pass 3: at night the Retro style keeps this share of its near light on the lanes, the shoulders and the
