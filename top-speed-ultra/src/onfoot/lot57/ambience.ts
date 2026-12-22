@@ -53,6 +53,8 @@ export class PatioSound {
     document.addEventListener('visibilitychange', this.visibility);
   }
 
+  /** (2026-12-21, Chad's "Fan Club") the level for a sound effect: the game's master sound slider (0 when muted) */
+  effectsVolume() { return this.muted ? 0 : this.volume; }
   guestVolume() { return !this.muted && this.ctx?.state === 'running' ? this.ambient * this.volume : 0; }
 
   private start = () => {
