@@ -9,7 +9,7 @@ model: routine work to `opus`, hard reasoning to `fable`.
 
 Branch `claude/better-clothes-2026-12-22`, from v97. Brief `owner-refs/briefs/better-clothes-2026-12-22.md` on `claude/pursuit-one`; pictures and checks in
 `control/onfoot/better-clothes-2026-12-22/` and the PROGRESS entry of the same time. Done: the six sets, the wheel, the Wardrobe, the case reveal, one review, one repair.
-Left: merge and release (the joining chat); new sets, one per rarity, only after the owner says yes to their design pictures.
+Left: merge and release (the joining chat); new sets, one per rarity, only after the owner says yes to `new-outfit-ideas.png` (Orange Grove, Pier Club, Santa Ana, High Tide; sent 2026-12-22, no answer yet).
 
 ## Stadium and exterior review · December 22, 2026 · 12:19 PT
 
