@@ -5,6 +5,24 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Moving to a new chat (2026-12-22)
+
+The owner wants to move this work to a new chat. **Best moment: after v97 is live.** Nothing new starts in the old chat. Paste this as the first message:
+
+```
+Continue Project OC (OC Ultra) in the repo arzateruben22/claude, branch claude/pursuit-one. Read top-speed-ultra/CLAUDE.md, then the top of top-speed-ultra/PROJECT_OC_HANDOFF.md ("Moving to a new chat" and the table under it), the newest entries of owner-refs/DECISIONS.md and PROJECT_OC_PROGRESS.md, and tools/session-kit/README.md. Then finish what is in the table, in this order: anything left of the Ultra freeze fix and v97, the hotter Pursuit, the neon HUD and menus, ChatGPT's stadium and R sign when it says "ready", Cops and Robbers, then the rest. At most three builds at once. Use Opus for everything. Land all work on claude/pursuit-one, update both live links as each piece passes, show me pictures of people, Pursuit and the neon HUD before they go in, and give me every time in Pacific.
+```
+
+Rules the owner gave in the old chat that are not in `CLAUDE.md`:
+
+- Work lands on `claude/pursuit-one` (this replaces `claude/always-on`). Each feature has its own branch, merged there. Never touch `main` or anything outside `top-speed-ultra/`.
+- "push any live updates as they go from chat if they make the game better": update both links when a release passes. Main game: https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV. V&V direct: https://claude.ai/artifact/Q59BNdN3wyUYQiRRjMUrdd. Check the live version before each update.
+- Opus for every agent. Fable was only for The Schefller's outside, stadium and R sign, which ChatGPT now builds.
+- Lumevina never appears in trailers or banners; the other two sponsors stay out until they say yes.
+- Waiting on the owner: "Prototype 01" in the hypercar's garage description; Luna from cases only or also 675 gems (default both); which car stars in After Dark; the music generator's licence; engine volume; a public feedback email.
+- Owed to the owner: App Store text for the three products; pictures of the Ultra sheet; the online setup guide; police radio lines to record; trailers with captions.
+- Merge order: Ultra fix; v97 (neon step 1, Chad, doors, HD menu cars, glass, crowd); then each as it passes, with speed before Pursuit, and Pursuit benched again after. The Founder branches and the Ultra add-on touch the same store and `App.tsx` lines.
+
 ## State at 9:00 AM PT, 2026-12-22 (jobs started or missing below)
 
 Order from the owner today: everything as soon as possible; The Schefller's outside, R sign and stadium, the neon HUD and hotter Pursuit first after the Ultra fix.
@@ -23,6 +41,16 @@ Order from the owner today: everything as soon as possible; The Schefller's outs
 | Online rooms for 100 (off) | `claude/online-100-2026-12-21` | `owner-refs/DECISIONS.md` | In tests |
 | ChatGPT's streets, parking lot, house | `claude/gpt-prs-2026-12-22` | `codex-prompts/pr-fixes-2026-12-21.md` | Merged together, in review |
 | Founder Edition, 333 | `claude/founder-200-2026-12-21` | `owner-refs/DECISIONS.md` | Repaired; last checks waiting |
+| Car doors | `claude/getout-doors-2026-12-21` | `owner-refs/briefs/` (get out) | v97; last tests |
+| HD menu cars | `claude/menu-cars-hd-2026-12-21` | `owner-refs/briefs/menu-cars-hd-2026-12-21.md` | v97; repaired, last tests |
+| Glass chat boxes | `claude/chat-glass-2026-12-21` | `owner-refs/briefs/chat-glass-2026-12-21.md` | v97; repaired, last tests |
+| The crowd | `claude/people-variety-2026-12-21` | `owner-refs/DECISIONS.md` | v97; six test jobs left |
+| Neon Anaheim pass 4 | `claude/anaheim-neon-pass4-2026-12-22` (the older `claude/anaheim-neon3-2026-12-21` is behind it) | `owner-refs/briefs/anaheim-neon-pass4-2026-12-21.md` | Commit 6afa78076 (people and trees) is ready for v97; wet road built, walls and day left |
+| Pursuit's helicopters, jets, police, sound | `claude/pursuit-show-2026-12-22` | `owner-refs/briefs/pursuit-crazier-2026-12-21.md` | Being built; joins the tuned rules |
+| Faster cars | `claude/speed-2026-12-21` | `owner-refs/DECISIONS.md` | Built; minute and corsa tests left |
+| OC Vespera | `claude/prize-cars-2026-12-21` | `owner-refs/DECISIONS.md` | Built; in tests; merges after doors |
+| Founder flames and emblem | `claude/founder-fire-2026-12-21` | `owner-refs/DECISIONS.md` | In tests; merges with Founder 333, then the Ultra add-on |
+| Trailers T1 to T3 | plans in `control/trailers-2026-12-21/` | same | Film after the merges; say "Ultra graphics sold separately" in T1 and T2 |
 | Story pack for the owner's video | none | none | Delivered |
 
 ## State at 2026-12-21 ~5:26 PM PT (read this first)

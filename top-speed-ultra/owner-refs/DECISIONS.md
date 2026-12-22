@@ -2134,6 +2134,9 @@ Cases. By the standing rule every case item but the Tempesta can also be bought 
 - **2026-12-22, ~9:00 AM PT: ChatGPT builds the stadium and the R sign.** Owner: "Give me a prompt to have ChatGPT work on the stadium and
   r-design etc". Prompt: `codex-prompts/stadium-sign-2026-12-22.md`. Our own outside build is stopped so the two don't collide.
 
+- **2026-12-22, ~8:58 AM PT: finish and move to a new chat.** Owner: "Finish whatever tasks so I can transfer this conversation over already
+  too". Nothing new starts in this chat; what is close gets finished; the opening prompt is at the top of `PROJECT_OC_HANDOFF.md`.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
