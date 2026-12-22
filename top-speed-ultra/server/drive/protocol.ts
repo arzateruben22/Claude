@@ -59,7 +59,10 @@ export function motion(previous:Relay|undefined, p:Snapshot, now:number, balance
   if (after-before>35*dt+.5) return 'speed';
   const dx=p.x-a.x, dz=p.z-a.z, distance=Math.hypot(dx,dz);
   const next=Math.max(-speed*BANK_SECONDS,balance+distance-speed*elapsed);
-  if (next>.5+speed*JITTER_SECONDS || distance>.5+speed*dt ||
+  // Messages held up together arrive with no time between them. A pose the phone skipped inside such a bunch is a longer
+  // step, paid from the time already banked. The total above is unchanged, and so is the longest step.
+  const step=Math.min(elapsed+JITTER_SECONDS+Math.max(0,-balance)/Math.max(speed,1),STEP_SECONDS);
+  if (next>.5+speed*JITTER_SECONDS || distance>.5+speed*step ||
       Math.abs(p.y-a.y)>.5+25*dt || Math.abs(p.lift-a.lift)>.5+20*dt) return 'teleport';
   // Compare against the velocity vector, not the direction of the bonnet.
   const side=dx*Math.cos(a.travel)-dz*Math.sin(a.travel);
