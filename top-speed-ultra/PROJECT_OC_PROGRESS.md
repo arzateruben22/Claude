@@ -1,5 +1,77 @@
 # Project OC: progress log
 
+## The Schefller, phase 1 (outside): shell, R sign version 2, ballpark · December 22, 2026 · 4:40 AM PT
+
+Branch `claude/schefller-2026-12-21` (local, not pushed; from `claude/pursuit-one`). Plan section 12 phase 1 of
+`owner-refs/briefs/schefller-interior-rooftop-2026-12-21.md`; brief `owner-refs/briefs/schefller-exterior-2026-12-21.md`.
+Pictures and how each was made: [control/onfoot/schefller-2026-12-21/README.md](control/onfoot/schefller-2026-12-21/README.md).
+
+**Read first: the drive scene has no screenshot yet.** The machine ran fifteen jobs on four cores with three browser
+slots. Most of this job's browser runs waited two hours and were stopped without a slot. The walking page was looked at
+in the game's renderer; the drive was checked by its tile geometry (a Node test and drawings of the real triangles),
+not in a browser. The tests below that need a browser ran on the build of commit `31f2b91ab`; two later commits
+changed one colour constant (the sign box's letters) and added the roof parapet's inner faces.
+
+**Built**
+
+- **One shared plan** (`src/onfoot/schefller/plan.ts`): the building's shell, the R sign and the ballpark as plain
+  faces, used by both scenes. Walking adapter `src/onfoot/schefller/shell.ts`; drive adapters
+  `src/game/anaheim/Schefller.ts`, `RSign.ts`, `Ballpark.ts`.
+- **The building** on its block north of Orangewood (local x -56..14, z -270..-91, top 20.4 m): white render, colour
+  balcony stacks, the magenta sign box with THE SCHEFLLER in white tubes, orange piers, the lobby's glass front with
+  shut doors, the grey stair bay at x -6..2 on the south facade. One collider ring round the building.
+- **The R sign, version 2**: 30 m tall (top 30.3 m), at local (200, -250), red-white tube round the letter, three
+  silver slashes, two steel plinths. Colliders at the plinths on foot. Lit at night in both scenes.
+- **The ballpark**: cream two-tier arcade with green steel, lattice arch over the gate, pennants, banners, four light
+  towers (52.5 m), two red caps with our R. Outside only. The walking page draws 23 of its 32 bays (the side you can see).
+- **Shared files touched, thin hooks only:** `src/onfoot/lot57/data.ts` (the old generated buildings on the block and
+  the old light towers step aside; one call builds ours), `src/game/anaheim/Blocks.ts` (one row hands the block to
+  ours), `src/game/anaheim/StreetMesh.ts` (`addStadium()` calls ours). The old `stadium()` body in `Blocks.ts` is left
+  in place, unused; the neon job's cyan and magenta roof line on the old box is gone with it.
+
+**Checks, with exact results**
+
+| Check | Ran on | Result |
+|---|---|---|
+| `npx tsc --noEmit` | `31f2b91ab` | exit 0 |
+| `npm run build` | `31f2b91ab` | exit 0 |
+| `npx vite build --config src/onfoot/vite.config.ts` | `31f2b91ab`, then `b090e2d16` | exit 0 both |
+| `node tests/schefller-budget.mjs` (new, no browser) | HEAD | 20 of 20. Shell 1,840 triangles on Low (allowance 4,000), 6,992 on HD (25,000). Sign 438. Ballpark on foot 1,078 Low, 2,140 HD |
+| `node tests/schefller-drive.mjs` (new, no browser) | HEAD | 8 of 8. Building 1,944 triangles always and 5,048 close-up trim, 396 KiB. R 438 triangles. Ballpark 1,641 triangles, 96 KiB. 25 tiles round Orangewood 2,122,162 bytes |
+| `node tests/anaheim-budget.mjs` | build of `31f2b91ab` | PASS, exit 0. Heaviest 25-tile window 5,052,294 bytes (limit 12 MiB). GPU model Low 95.7 MB, peak 129.8; Ultra 222.7 MB (limit 350) |
+| `node tests/transitions.mjs` | build of `31f2b91ab` | PASS, exit 0 (Low, Retro, 375 wide: veils 0, loading 0, 97 frames) |
+| `npm test -- --only=boot,venues` | build of `31f2b91ab` | 48 of 48, exit 0 |
+| `node tests/phone-budget.mjs` (measures only) | build of `31f2b91ab` | exit 0. File 14.4 MB. Menu: heap 103.3 MB, 400 draw calls, 549k triangles. Pursuit: GPU model 95.5 MB, peak 129.8 MB. No page errors |
+| `node tests/anaheim-art.mjs` (no GPU) | HEAD source | PASS, 239 meshes, peak 3,651,296 bytes |
+| `node tests/anaheim-footprints.mjs` | HEAD source | exit 0 |
+| `node tests/anaheim-park.mjs` | build of `31f2b91ab` | **exit 1.** Both venues passed park, walk and drive on with 0 blackouts, 0 fades, 0 veils, 0 loading screens. The last line failed: "Each tick's frame callbacks must take <= 250 ms" measured 716.4, 205.7, 547.9 and 333.6 ms at machine load about 10. The untouched Stoppage venue is over the limit too, and the December 20 entry below records this timing check failing before this work. Not re-run on the unchanged page (no slot), so this job cannot say how much of it is the machine |
+| `node tests/onfoot.mjs --only=desktop` | | **Not run** (no slot) |
+| `npx vite build --config src/onfoot/vite.sportsbar.config.ts` | | **Not run** (no slot) |
+| `tests/anaheim-neon.mjs`, `tests/anaheim-neon2.mjs` | | **Not run to the end** (neon2 printed "PASS towers" before it was cut). No neon tower stands on the block, by the sign or at the ballpark |
+
+Walking page, first frames (quick bundle of `31f2b91ab`, 36 frames, 0 page errors). Low at 1280x720: lawn 96 draw
+calls and 123,007 triangles; car park 126 and 183,432 (limits 150 and 250,000). Ultra car park 488 calls and
+1,578,957 triangles; no figure from before this work to compare with.
+
+**What the pictures show**
+
+- Walking page, day and night, 390x844 and 1280x720, Retro and Ultra, from the lawn, the corner, the car park and the
+  door: the building reads as the one in the owner's images; the R stands above the palms beside the ballpark and is
+  lit at night.
+- Drive, geometry drawings only: the building stands on Orangewood's north side with the sign box facing the street;
+  the R and the ballpark show from Orangewood and from the freeway's height.
+
+**Left**
+
+- Screenshots of the drive scene (Orangewood both ways, toward the sign, the freeway), day and night, both sizes,
+  Retro and Ultra: `control/onfoot/schefller-2026-12-21/scripts/shots-drive.mjs` is written and has never run to the end.
+  Until someone looks, the sign box's colour, the glazing and the night light in the drive are unverified.
+- Before and after frames from the same camera spots in the built pages.
+- `tests/onfoot.mjs`, the sportsbar build, a main build of HEAD, the park test on the unchanged page.
+- No collider at the plinths for the car in the drive (the sign stands on the ballpark's car park, off the streets).
+- Layer 2 of the plan (Ultra-only detail) is empty. The old `stadium()` in `Blocks.ts` can be deleted when the neon
+  job's branch lands.
+
 ## One drive · December 20, 2026 · 10:40 PM PT
 
 * #54 limits Park to walking speed, records the pose at the tap, stages shader and shadow setup, protects driving materials and defers readback during the camera move. #50 selects the correct watch wearer in the fixture and restores the original selection. Focused watch render went from 1/2 to 2/2 with 3.8 mm clearance on all four sides. Warm-up tests went from 7/7 to 10/10. The venue exit, sky and Anaheim coast scripts passed 3/3.
