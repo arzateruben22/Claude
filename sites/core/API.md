@@ -104,6 +104,7 @@ window.SHOP = {
   demo: true,                      // a made-up business. Sample facts. The site says so.
   preview: false,                  // a real business that is not public yet: missing facts show as preview notes.
   sample: null,                    // only with preview: true. Stand-ins for facts the shop has not given yet: { hours: {...}, policy: {...} }
+  confirm: {},                     // what the shop still has to say yes to: { prices: false, hours: false, cards: false }. normalize refuses preview: false while one of them is false; admin.status lists them
   tz: "America/Los_Angeles",       // required
   currency: "USD", locale: "en-US",
   phone: null, phoneLabel: null, email: null,          // null hides the matching UI. Never fill a null with a guess.
@@ -211,7 +212,9 @@ window.SHOP = {
   preferences: [ { id: "no-scent", label: "No air freshener" } ],                              // yes or no choices a client keeps in their account. Staff see them at check-in
   alerts: { email: null, on: ["booking", "cancel", "order"] },                                 // who at the shop is told. Never public
   seed: { busy: 0.65, clients: 50, gifts: 12, waits: 2 },                                      // hints for the sample activity of a demo: share of the day that is booked, and how many of each
-                                   // load: { <session id>: { weekday: [0.1, 0.35, ...], weekend: [...] } }: how full each start of the day is, in the order of the schedule
+                                   // load: how full the day is, start by start. A session: { <service id>: { weekday: [0.1, 0.35, ...], weekend: [...] } }, in the order of the schedule.
+                                   //   Tables, chairs: { <service id>: { weekday: { "17:30": 0.2, "19:00": 0.95, "21:00": 0.3 }, weekend: {...} } }, the times in between are worked out
+                                   // line: { serving: 46, waiting: 5 }: the order being made when the demo opens and how many are behind it (today, while the shop is open)
   console: { accent: "#3355ff", ink: "#111111", ground: "#ffffff", mark: null /* same-site image path */ },   // the owner console borrows these
   // Read by the console when they are there. normalize keeps them as they are, and none of them reaches a visitor but `figure`.
   //   tips.goesTo                 a sentence, only if the shop says it is true
@@ -697,7 +700,7 @@ A hook that needs to undo money (the slot was lost while the customer paid) retu
 | `gift.start` | `{ amountCents or serviceId, to: { name, email? }, from: { name, email }, message, sign, deliverAt, design, idem }` | `{ purchase, quote, payment, token }`. Without `to.email` the buyer gets the code and prints it. `sign`: a signature as strokes, `[[[x, y], ...], ...]`, whole numbers 0 to 1000, at most 40 strokes and 800 points |
 | `gift.open` | `{ code }` | `{ from, to, message, sign, design, service, balanceCents, expiresAt, shown }` what the person who got it sees |
 | `gift.check` | `{ code }` | `{ balanceCents, service, expiresAt }` |
-| `pack.start` `plan.start` `code.start` | `{ packId or planId or lines, client: person, vehicle, tipCents, code, giftCode, idem }` | `{ purchase, quote, payment, token }` |
+| `pack.start` `plan.start` `code.start` | `{ packId or planId or lines, client: person, vehicle, tipCents, code, giftCode, postal, idem }` | `{ purchase, quote, payment, token }`. When the service it is for is done at the customer's address (its resources have zones), `postal` is required and an address outside the area is refused with `out_of_area`, before any money |
 | `purchase.get` | `{ token }` | `{ purchase, vouchers: [{ code, shown, usesLeft, item, status, place }] }`. `place`: its spot in the live line, `{ status, lane, ahead, waitMinutes }`, or null. For a gift sent to someone else: the hint, never the code or the balance |
 | `purchase.cancel` | `{ token }` | a full refund of an unused prepaid code, when `passes.selfRefund` |
 | `pay.settle` | `{ paymentId, token }` | `{ status, booking or order or purchase, message }` asks the gateway and applies the result |
@@ -709,7 +712,7 @@ A hook that needs to undo money (the slot was lost while the customer paid) retu
 | `manage.change` | `{ token, lines, partySize }` | `{ booking, quote }` the same services in another quantity or for another party size, before `cancelBy`. Priced again; what was paid stays paid |
 | `manage.card` | `{ token }` | `{ payment }` a setup step: a different card for this booking. It takes over any fee, hold or balance still to come |
 | `manage.form` | `{ token, formId, answers, signedName }` | `{ forms }` |
-| `wait.join` | `{ lines, date, resourceId, partySize, postal, client: person, idem }` | `{ wait }` tell me if something opens on this day |
+| `wait.join` | `{ lines, date, until, resourceId, partySize, postal, client: person, idem }` | `{ wait }` tell me if something opens on this day, or, with `until`, on any day from `date` to `until` (60 days at most). They are told once, about the first opening that fits |
 | `wait.get` | `{ token }` | `{ wait: { lines, date, resourceId, partySize, status }, slots }` what they asked for, and the free times on that day now |
 | `wait.leave` | `{ token }` | `{ ok }` |
 | `account.link` | `{ email }` | `{ sent: true }` always, whether or not the email is known. An unknown email gets nothing and makes no row (demo adds `demoLink`) |
@@ -789,6 +792,7 @@ A hook that needs to undo money (the slot was lost while the customer paid) retu
 | `admin.client.photo.share { id, on, how, caption }` | `how` the client agreed: form, message or spoken. Off removes the public copy at once |
 | `admin.catalog.get` `admin.catalog.save { set, add, remove }` | `set: { "services.skin-fade.priceCents": 4800, "hours.2": ["10:00","19:00"] }`, `add: { services: [...] }`, `remove: { services: ["id"] }`. Checked by `engine.normalize`. Refuses `id`, `demo`, `preview`, `demoPin`, `live`, `tz`, `currency`. The old values go in the audit row |
 | `admin.vouchers { q, kind }` `admin.voucher.issue` `admin.voucher.adjust` `admin.voucher.void` `admin.voucher.resend` | resend goes only to the first recipient |
+| `admin.voucher.raincheck { code or voucherId, reason: "rain" or "again", idem }` | staff, and stations. One more of the same wash or visit, on the same code, for someone whose last one went wrong: only for a use taken in the last 48 hours, once per use, and written in the audit. `{ voucher, left }` |
 | `admin.money { from, to }` | `{ salesCents, refundsCents, tipsCents, taxCents, netCents, depositsHeldCents, giftOwedCents, creditsOwed, byDay, byHour, byMethod, byLine, byResource /* with tips */ }` |
 | `admin.payments { from, to, status }` | rows |
 | `admin.messages` | template, masked recipient, status and time, and the text as it would read with links hidden |
@@ -798,7 +802,7 @@ A hook that needs to undo money (the slot was lost while the customer paid) retu
 | `admin.station.open { name }` | makes this device a station: `{ session }` for 16 hours |
 | `admin.clients.import { rows }` | up to 200 people from the old booking system: name, email, phone, note, tags, lastVisit. Joined by email or phone, never marked as agreeing to reminders. `{ added, updated, skipped: [{ row, why }] }` |
 | `admin.export { what, from, to }` | `bookings`, `orders`, `payments` or `clients` as CSV text |
-| `admin.status` | what is connected and when it last worked: payments (test or live), email, texts, the last event from Stripe, the last sweep |
+| `admin.status` | what is connected and when it last worked: payments (test or live), email, texts, the last event from Stripe, the last sweep; and `confirm`, what the shop still has to say yes to before it opens |
 | `admin.audit { from, to, staffId, action }` | |
 | `admin.client.export { id }` `admin.client.erase { id }` | everything held on a client; and removing it, keeping amounts and dates for the books |
 | `admin.demo.reset` | demo only |
@@ -953,5 +957,9 @@ Questions the first builders raised, settled. The rules are in the sections abov
 - `ops-book.js`: a plan's `perDay` holds when a visit is moved.
 - `ops-order.js`: staff may sell an item with `sell: false`; stations may work the orders, the stock and the line.
 - `ops-staff.js`: `expectCents` on `admin.day.close`.
-- `seed.js`: `seed.load` for timed sessions. In a preview of a real shop: past visits at today's prices, sample people by number, notes that begin with "Sample note", and never one of the shop's photos on a sample person.
+- `engine.js`, `ops-owner.js`: `confirm`.
+- `ops-extras.js`: `postal` on `pack.start` and `plan.start`, `admin.voucher.raincheck`.
+- `ops-book.js`, `tables.js`, `schema.sql`: `until` on `wait.join` (`waits.until_day`).
+- `ops-staff.js`: `admin.booking.repeat` books with the plan or pack credit when the first visit did, and lists what has no credit left as `no_credit`.
+- `seed.js`: `seed.load` for timed sessions and for tables by the clock, `seed.line`. In a preview of a real shop: past visits at today's prices, sample people by number, notes that begin with "Sample note", and never one of the shop's photos on a sample person.
 - `http.mjs`: a photo's body may be 7 MB (5 MB as it was, a third more as text). Messages that are due are sent right after a sign-in link or a staff code is asked for.

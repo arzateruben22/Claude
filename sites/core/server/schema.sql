@@ -410,6 +410,7 @@ alter table core.waits
   add column if not exists contact     jsonb,
   add column if not exists lines       jsonb,
   add column if not exists day         date,
+  add column if not exists until_day   date,
   add column if not exists resource_id text,
   add column if not exists party_size  integer default 1,
   add column if not exists zone        text,

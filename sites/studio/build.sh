@@ -47,7 +47,7 @@ paint-code        paint-code
 lane-board        lane-board
 the-room          the-room
 tray-and-tongs    tray-and-tongs
-show-print        show-print
+over-the-coals    over-the-coals
 now-serving       now-serving
 stationery        stationery
 the-hour          the-hour
