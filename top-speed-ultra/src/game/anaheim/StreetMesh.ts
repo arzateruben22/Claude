@@ -280,15 +280,20 @@ export class Batch {
       const q=other.path(), margin=other.width+8;
       const mid=p.at((a+b)/2,offset((a+b)/2));
       if (mid.x<q.minX-margin || mid.x>q.maxX+margin || mid.z<q.minZ-margin || mid.z>q.maxZ+margin) continue;
-      const gap=(s:number)=>{
-        const pt=p.at(s,offset(s));
+      // At a shallow merge (Chapman to CA-22 West) keep the whole taper
+      // clear of the ramp, including the line of travel at either end.
+      const clearance=(s:number,d:number)=>{
+        const pt=p.at(s,d);
         return other.gap(pt.x,pt.z,true)-half;
       };
+      const gap=(s:number)=>slope
+        ? Math.min(clearance(s,offset(s)),clearance(s,line),clearance(s,tail))
+        : clearance(s,line);
       const first=gap(a), last=gap(b);
       if (first<=0 && last<=0) return;
       if (first<0) a+=(b-a)*first/(first-last);
       else if (last<0) b-=(b-a)*last/(last-first);
-      else if (other.gap(mid.x,mid.z,true)<half) return;
+      else if (slope ? gap((a+b)/2)<0 : other.gap(mid.x,mid.z,true)<half) return;
       // The linear estimate is conservative on a straight, less so at
       // a rounded cap or a bend. Stop short if it still falls on pavement.
       if (b-a<=0.05 || (first<0 && gap(a)<-0.12) || (last<0 && gap(b)<-0.12)) return;

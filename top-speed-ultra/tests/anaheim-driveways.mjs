@@ -6,13 +6,15 @@ import {build} from 'esbuild';
 const result=await build({
   stdin:{resolveDir:process.cwd(),contents:`
     export {StreetGraph} from './src/game/anaheim/StreetGraph';
+    export {SPEC} from './src/game/vehicle/Physics';
+    export {sweptContact} from './src/game/traffic/contact';
     export {LocalTraffic} from './src/game/anaheim/LocalTraffic';`},
   define:{'import.meta.env':'{}'},platform:'node',format:'esm',bundle:true,write:false,
   plugins:[{name:'raw',setup(b) {
     b.onLoad({filter:/drive\.json$/},async({path})=>({contents:await readFile(path,'utf8'),loader:'text'}));
   }}]
 });
-const {StreetGraph,LocalTraffic}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].contents).toString('base64'));
+const {StreetGraph,LocalTraffic,SPEC,sweptContact}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].contents).toString('base64'));
 const graph=new StreetGraph(), dt=1/120;
 const records=Object.values(JSON.parse(await readFile('src/data/anaheim/forecourts.json'))).flat();
 const lots=records.filter(p=>p[0]===0), mouths=records.filter(p=>p[0]===3);
@@ -96,3 +98,31 @@ assert(lotEntries && lotExits,'expected both directions through a mapped parking
 for(const obstacle of ['player','car']) run(-7869,-8692,obstacle);
 assert(maxStep<0.06 && maxYaw<0.03,'discontinuous turn');
 console.log({entries,exits,lotEntries,lotExits,maxStep,maxYaw},'yielded to player and car, resumed, density off');
+
+// An angled car waiting at a driveway can put a corner into the lane even
+// when its centre is more than 2 m away. Keep the same traffic path for a
+// parallel car with enough room to pass, then rotate that car into the lane.
+function waitAtDriveway(angle) {
+  const traffic=new LocalTraffic(graph), cars=[];
+  traffic.step(dt,0,cars,-5104,-8321,5);
+  const c=cars.find(c=>traffic.drivers.has(c) && c.cls<=2 && c.path.len-c.s>90 &&
+    Math.abs(c.path.heading(c.s+40)-c.h)<0.005);
+  assert(c,'expected a through driver on a straight street');
+  const s=c.s+40, p=c.path.at(s,c.d-2.6), psi=p.h+angle;
+  const player={...p,px:p.x,pz:p.z,psi,ppsi:psi,wx:0,wz:0,altitude:0,len:2*SPEC.halfL,wid:2*SPEC.halfW};
+  const lane=[c];
+  for(let tick=1;tick<=8*120;tick++) {
+    traffic.step(dt,tick*dt,lane,p.x,p.z,5,false,undefined,undefined,psi);
+    // Conservative envelope across the sedan, SUV and coupe classes.
+    assert(!sweptContact(player,c,4.88,1.9,1.68,dt,{}),'traffic hit the waiting car');
+  }
+  if(angle===0) assert(c.s>s+10,'parallel car with clear lane stopped traffic');
+  else {
+    assert(c.s<s-4 && c.v<0.1,'failed to stop short of an angled waiting car');
+    for(let tick=8*120+1;tick<=13*120;tick++) traffic.step(dt,tick*dt,lane,p.x,p.z+100,5,false);
+    assert(c.s>s+10 && c.v>1,'failed to resume after driveway cleared');
+  }
+}
+waitAtDriveway(0);
+waitAtDriveway(Math.PI/4);
+console.log('passed clear parallel car, stopped short of angled car, resumed');

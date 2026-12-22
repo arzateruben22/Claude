@@ -2,6 +2,7 @@ import { travelLane as inLane, type Turnaround } from './Turnaround';
 import { isVenueRoad } from '../venue-names';
 import * as THREE from 'three';
 import { Path, STEP, type RoadPoint } from '../world/Path';
+import { SPEC } from '../vehicle/Physics';
 import type { TrafficCar } from '../traffic/Traffic';
 import { rng, clamp } from '../util';
 import { StreetGraph, Link, key } from './StreetGraph';
@@ -232,7 +233,7 @@ export class LocalTraffic {
   }
 
   step(dt:number,time:number,cars:TrafficCar[],x:number,z:number,density:number,allowSeed=true,
-       entering?:{psi:number;vx:number},outing?:ActivityRoute) {
+       entering?:{psi:number;vx:number},outing?:ActivityRoute,playerHeading?:number) {
     // A light can change while a queue is still moving through the box.
     // Project actual travel (including a slide), independently of nose yaw.
     // Ignore stationary observers and discontinuous changes of the origin.
@@ -248,6 +249,9 @@ export class LocalTraffic {
       const speed=Math.hypot(dx,dz)/dt;
       if (speed>1 && speed<160) entering={psi:Math.atan2(dx,dz),vx:speed};
     }
+    // A stopped car or one creeping out of a driveway can be broadside to
+    // our lane. Use body yaw here: its direction of travel can be reversed.
+    const waiting=decide && playerHeading!==undefined && dx*dx+dz*dz<=9*dt*dt;
     if (decide) this.nextDecision = time + 0.1;
     if (decide && outing && outing.kind!=='sprint') this.activityTurns(cars,outing);
     for (let i=cars.length-1;i>=0;i--) {
@@ -298,7 +302,16 @@ export class LocalTraffic {
           if (o === c) continue;
           const dx = (o ? o.x : x)-c.x, dz = (o ? o.z : z)-c.z;
           const gap = sn*dx + cs*dz - (bus || o?.cls===SHUTTLE ? 7.5 : 6);
-          if (gap < -4 || gap > (c.cop ? 65 : 27) || Math.abs(cs*dx-sn*dz)>2) continue;
+          if (gap < -4 || gap > (c.cop ? 65 : 27)) continue;
+          const lateral=Math.abs(cs*dx-sn*dz);
+          if (!o && waiting && !c.cop) {
+            // Project the player's corners onto the lane normal. A parallel
+            // car in the next lane still leaves room for us to pass.
+            const yaw=playerHeading-c.h;
+            const reach=SPEC.halfL*Math.abs(Math.sin(yaw))+SPEC.halfW*Math.abs(Math.cos(yaw));
+            if (lateral>reach+(bus ? 1.35 : 1.05)) continue;
+            target=Math.min(target,Math.sqrt(8*Math.max(0,gap)));
+          } else if (lateral>2) continue;
           // Leave enough room to brake behind a stopped driver even at the
           // patrol's higher cruise speed. Follow the same signals as local cars.
           if (c.cop) target = Math.min(target,Math.sqrt(9*Math.max(0,gap)));

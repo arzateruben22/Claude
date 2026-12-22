@@ -4,10 +4,22 @@
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {ShapeUtils,Vector2} from 'three';
+import {build} from 'esbuild';
 
 const file=name=>new URL('../../src/data/anaheim/'+name+'.json',import.meta.url);
 const read=name=>JSON.parse(readFileSync(file(name)));
 const city=read('drive');
+// The map chords are adequate for ranking sites, but a curb on a split can
+// be metres farther out. Use the same curved, tapered edge as the car.
+const bundle=await build({
+  stdin:{resolveDir:process.cwd(),contents:`export {StreetGraph} from './src/game/anaheim/StreetGraph';`},
+  format:'esm',platform:'node',bundle:true,write:false,define:{'import.meta.env':'{}'},
+  plugins:[{name:'raw',setup(b) {
+    b.onLoad({filter:/drive\.json$/},({path})=>({contents:readFileSync(path,'utf8'),loader:'text'}));
+  }}],
+});
+const {StreetGraph}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
+const graph=new StreetGraph();
 function points(p,delta=true) {
   const out=[];
   for(let i=0,x=0,z=0;i<p.length;i+=2) out.push(delta ? [x+=p[i],z+=p[i+1]] : [p[i],p[i+1]]);
@@ -86,6 +98,21 @@ function simplify(ring) {
   }
   return p;
 }
+// Keep the surveyed endpoint. Move only the 8.2 m flared mouth along
+// its own service way, sampling both corners and the whole front edge.
+function mouth(start,end) {
+  const len=dist(start,end);
+  for(let step=0;step<=len-88;step++) {
+    const a=along(start,end,step/len).map(Math.round);
+    const u=(end[1]-a[1])/dist(a,end), v=(a[0]-end[0])/dist(a,end);
+    let clear=true;
+    for(let i=-5;i<=5;i++) {
+      const x=(a[0]+8.2*i*u)/10, z=(a[1]+8.2*i*v)/10;
+      if(graph.near(x,z).some(r=>r.gap(x,z,true)<0.7)) { clear=false; break; }
+    }
+    if(clear) return a;
+  }
+}
 const sites=[],drives=[],aisles=[],seen=new Set();
 for(const source of ['resort-slice','downtown-slice','sportsbar-slice','slice']) {
   const data=read(source);
@@ -122,7 +149,8 @@ for(const source of ['resort-slice','downtown-slice','sportsbar-slice','slice'])
           if(road(mid).distance<52 || reserved(mid)) break;
           const u=41*(end[1]-start[1])/dist(start,end), v=41*(start[0]-end[0])/dist(start,end);
           if([-1,1].some(k=>road([start[0]+k*u,start[1]+k*v]).distance<7)) break;
-          drives.push({start,score:road(start).score,row:[3,...start,...end]});
+          const apron=mouth(start,end);
+          if(apron) drives.push({start:apron,score:road(start).score,row:[3,...apron,...end]});
           break;
         }
       }

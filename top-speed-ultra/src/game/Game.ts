@@ -3642,7 +3642,7 @@ export class Game {
       // Include the tick on which trackPath handed off the approach.
       this.city.time += dt*this.worldScale;
       this.city.traffic.step(dt*this.worldScale,this.city.time,this.traffic.cars,p.x,p.z,this.traffic.level.perKmLane,
-        true,this.departure ? p : undefined,this.outing?.route);
+        true,this.departure ? p : undefined,this.outing?.route,p.psi);
     }
   }
 
