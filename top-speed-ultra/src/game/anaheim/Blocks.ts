@@ -358,7 +358,8 @@ export function shadeTree(b:Batch,x:number,z:number,h:number,n:number) {
 // Low clipped planting and rounded crowns where there is room beyond the sidewalk.
 // The verge retreats from junctions and from the second half of a divided road.
 function verge(b:Batch,graph:StreetGraph,road:Link,id:number,side:number,s:number,n:number) {
-  const p = road.path(), w = road.width;
+  // Keep a straight 16 m planter outside the widest part of the taper.
+  const p = road.path(), w = Math.max(road.halfWidth(s-8),road.halfWidth(s+8));
   const q = p.at(s,side*(w+4.6));
   if (key(q.x,q.z) !== id || !clear(graph,q.x,q.z,8.7,road)) return;
   let length = n%3 ? 16 : 12;
@@ -456,6 +457,7 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners
   outerFrontage(b,road,id,graph,banners);
   for (const side of road.twoWay ? [-1,1] : [1]) {
     for (let s=17,i=0;s<p.len-19;s+=19,i++) {
+      const w=road.halfWidth(s);
       const pt = p.at(s,side*(w+1.8));
       if (!clear(graph,pt.x,pt.z,1.6,road) || drivewayAt(pt.x,pt.z,1.8)) continue;
       if (i%3 === 1) b.lamps.push(p.at(s,side*(w-0.87)));

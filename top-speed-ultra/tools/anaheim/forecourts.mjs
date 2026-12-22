@@ -53,7 +53,7 @@ const reserved=([x,z])=>
 // Harbor, Claudina, downtown and the resort's two main approach roads.
 const streets=new Map();
 for(const [name,lanes,...flat] of city.roads) {
-  const p=points(flat,false), width=18.3*(lanes<0 ? -2*lanes : lanes)+6;
+  const p=points(flat,false), width=18*(lanes<0 ? -2*lanes : lanes)+6;
   const label=city.names[name];
   const priority=/Harbor|Claudina/.test(label) ? 0 : /Clementine|Anaheim Boulevard|Katella/.test(label) ? 125 : 360;
   for(let i=1;i<p.length;i++) {

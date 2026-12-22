@@ -36,7 +36,7 @@ export class Path {
 
   constructor(readonly id: number, readonly kind: 'm' | 'l', readonly lanes: number, ctrl: Float64Array,
     readonly route: string | null = null, readonly dir: string | null = null, readonly name: string | null = null, readonly conn = false,
-    readonly laneWidth = LANE_W) {
+    readonly laneWidth = LANE_W, pin?: { x: number; z: number; s: number }) {
     const half = lanes * laneWidth / 2;
     this.edgeL = -half; this.edgeR = half;
     const shL = kind === 'm' ? (lanes >= 4 ? 2.4 : 1.5) : 1.2, shR = kind === 'm' ? 3.0 : 2.4;
@@ -91,6 +91,20 @@ export class Path {
       this.xs[i] = dense[j * 3] + (dense[j * 3 + 3] - dense[j * 3]) * f;
       this.zs[i] = dense[j * 3 + 1] + (dense[j * 3 + 4] - dense[j * 3 + 1]) * f;
       this.ys[i] = dense[j * 3 + 2] + (dense[j * 3 + 5] - dense[j * 3 + 2]) * f;
+    }
+    // A simplified spline can miss an interior street connector by half a
+    // metre. Translate both samples spanning the cut equally, then ease back
+    // to the original line within 16 m. Preserve all stations and elevations.
+    if (pin) {
+      const { x, z } = this.sample(pin.s), dx = pin.x - x, dz = pin.z - z;
+      const start = Math.ceil((pin.s - 16) / STEP), end = Math.floor((pin.s + 16) / STEP);
+      if (start <= 0 || end >= n - 1 || Math.hypot(dx, dz) > 0.53) throw Error('Invalid street connector on ramp ' + id);
+      for (let i = start; i <= end; i++) {
+        const t = clamp((Math.abs(i * STEP - pin.s) - 4) / 12, 0, 1);
+        const weight = 1 - t * t * (3 - 2 * t);
+        this.xs[i] += weight * dx;
+        this.zs[i] += weight * dz;
+      }
     }
     // heading (unwrapped so it interpolates), curvature and grade
     let prevH = 0;

@@ -23,7 +23,7 @@ for(const road of graph.links) {
   const p=road.path();
   for(const side of road.twoWay ? [-1,1] : [1]) {
     for(let s=17,i=0;s<p.len-19;s+=19,i++) {
-      (i%3===1 ? lamps : trees).push(p.at(s,side*(road.width+1.8)));
+      (i%3===1 ? lamps : trees).push(p.at(s,side*(road.halfWidth(s)+1.8)));
     }
   }
   for(const {path} of approaches(graph,road)) signals.push(path.at(path.len-11,path.edgeR+1.25));

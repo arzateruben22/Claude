@@ -1,4 +1,6 @@
 // Full game required for the ten rendered views. Run npm run build, then node tests/anaheim-grid-drive.mjs [game.html].
+// --matrix captures the same roads in Retro Low and Ultra by day and night in one browser.
+// --all-lanes adds one approach per through lane in each direction for each named street.
 // --cpu runs only the directed graph and 120 Hz physics checks. The separate camera captures use real Free Drive traffic.
 import { build } from 'esbuild';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -8,6 +10,8 @@ import assert from 'node:assert/strict';
 import { venueBrowser } from './venue-browser.mjs';
 
 const cpu = process.argv.includes('--cpu');
+const matrix = process.argv.includes('--matrix'), allLanes = process.argv.includes('--all-lanes');
+assert(!cpu || !matrix,'Use --cpu alone or run the rendered views.');
 const game = resolve(process.argv.slice(2).find(a=>!a.startsWith('--')) ?? process.env.GAME_HTML ?? 'dist/top-speed-ultra.html');
 if (!cpu) assert.ok(existsSync(game),'Full game required. Run npm run build first.');
 const result = await build({
@@ -180,19 +184,32 @@ for (const [i,name] of names.entries()) {
   try { extents(name,axis,links); }
   catch (e) { failures.push(name+': '+e.message); continue; }
   mappedLinks+=links.length;
-  // Show the widened one-way carriageways themselves, not a pair of
-  // opposing two-lane directions on one centreline.
-  const four=name==='Harbor Boulevard' || name==='Katella Avenue';
-  const spots=links.filter(e=>e.path().len>115 && (!four || (e.lanes===4 && !e.twoWay))).map(e=>{
-    const path=e.path(),lane=Math.floor(path.lanes/2);
+  // The ten arterials have fixed through counts, independent of the
+  // carriageway separation. Short one-lane connectors are not through lanes.
+  const count=name==='Orangewood Avenue' || name==='Anaheim Boulevard' ? 2 : 3;
+  const approaches=links.filter(e=>e.path().len>115 && Math.abs(e.data[1])===count);
+  const divided=name==='Harbor Boulevard' || name==='Katella Avenue';
+  const spots=approaches.flatMap(e=>(allLanes && e.twoWay ? [false,true] : [false]).map(reverse=>{
+    const path=e.path(reverse),lane=Math.floor(path.lanes/2);
     const s=path.len-87, pose=path.at(s,path.laneCenter(lane));
-    const junction=graph.nodes.get(e.to)??[];
+    const end=reverse?e.from:e.to;
+    const junction=graph.nodes.get(end)??[];
     const crossing=junction.find(o=>o.label && street(o.label)!==name)?.label;
-    const through=junction.some(o=>o!==e && street(o.label)===name && o.path().len>100 && (o.from===e.to||o.twoWay));
-    return {id:e.id,label:e.label,s,lane,pose,crossing,through,lanes:e.lanes,twoWay:e.twoWay};
-  });
+    const through=junction.some(o=>o!==e && street(o.label)===name && o.path().len>100 && (o.from===end||o.twoWay));
+    const direction=axis===0?(Math.sin(pose.h)>0?'E':'W'):(Math.cos(pose.h)>0?'S':'N');
+    return {id:e.id,label:e.label,s,lane,pose,crossing,through,lanes:e.lanes,twoWay:e.twoWay,reverse,direction};
+  })).filter(o=>!divided || !o.twoWay);
   spots.sort((a,b)=>Number(!!b.crossing)-Number(!!a.crossing) || Number(b.through)-Number(a.through) || b.id-a.id);
-  shots.push({name,spots});
+  if (!allLanes) shots.push({name,spots});
+  else for (const direction of axis===0?['E','W']:['N','S']) {
+    for (let i=0;i<count;i++) {
+      const laneViews=spots.filter(o=>o.direction===direction).map(o=>{
+        const path=graph.links[o.id].path(o.reverse), lane=(o.twoWay?count:0)+i;
+        return {...o,lane,pose:path.at(o.s,path.laneCenter(lane))};
+      });
+      shots.push({name:name+' '+direction+' '+(i+1),spots:laneViews});
+    }
+  }
   const covered=new Set();
   for (const direction of [1,-1]) {
     const heading=axis===0?(direction===1?'E':'W'):(direction===1?'S':'N');
@@ -223,6 +240,9 @@ console.log(coveredLinks,'of',mappedLinks,'named links covered at 3.60 m lane wi
 console.log(completed.length, 'completed runs,', completed.reduce((n,r)=>n+r.ticks,0), 'ticks,',
   m(completed.reduce((n,r)=>n+r.driven,0)), 'm travelled,', m(Math.min(...completed.map(r=>r.minSpeed))), 'm/s minimum');
 
+assert.equal(shots.length,allLanes?56:10);
+for (const shot of shots) assert(shot.spots.length,'No candidate approach on '+shot.name);
+console.log(shots.length,'camera approaches verified');
 if (!cpu) await capture();
 for(const failure of failures) console.error('FAIL',failure);
 assert(!failures.length,failures.length+' incomplete grid checks');
@@ -232,10 +252,10 @@ assert.equal(completed.length,28,'Missing grid routes');
 // Use normal city traffic. Pick an approach with a moving vehicle in the lens,
 // without planting, moving or editing vehicles to make the frame.
 async function capture() {
-  console.log('Capturing 390×844 Free Drive views on Retro');
+  const cases=matrix ? [['low','day'],['low','night'],['ultra','day'],['ultra','night']] : [['low','day']];
+  console.log('Capturing',shots.length*cases.length,'390×844 Free Drive views');
   const browser=await venueBrowser(), errors=[];
-  const dir=resolve('tests/out/grid-drive');
-  mkdirSync(dir,{recursive:true});
+  const root=resolve(process.env.GRID_OUT || 'tests/out/grid-drive');
   try {
     const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
     page.setDefaultTimeout(900000);
@@ -259,57 +279,78 @@ async function capture() {
       g.hold(true); g.setCam('cockpit'); g.camBlend=1;
     });
     console.log('Free Drive ready');
-    let saved=0;
-    for (const {name,spots} of shots) {
-      console.log('Looking for traffic on',name);
-      const view=await page.evaluate(spots=>{
-        const g=window.__game,p=g.phys, eye=g.camera;
-        for (const spot of spots) {
-          const {id,label,s,lane,pose}=spot;
-          g.leaveCity(); g.enterCity(pose);
-          const link=g.city.graph.links[id], path=link?.path();
-          if (path?.label!==label || Math.abs(path.len-87-s)>.01 || path.lanes!==spot.lanes ||
-              link.twoWay!==spot.twoWay || Math.abs(path.edgeR-path.edgeL-3.6*path.lanes)>1e-6)
-            throw Error('Wrong build at '+label);
-          g.traffic.reseed(7);
-          g.placeCar(path,s,lane,7);
-          g.input.clear(); g.input.takeActions();
-          g.time=0; g.steps=0; g.acc=0; g.camBlend=1;
-          Object.assign(g.input.c,{steer:0,throttle:.15,brake:0,handbrake:false,lookBack:false,lookYaw:0,lookPitch:0});
-          g.stream(300);
-          for(let i=0;i<144;i++) { g.simulate(1/120); g.time+=1/120; }
-          g.stream(300); g.car.update(0,1,p,false,g.time,g.path); g.updateCamera(5); eye.updateProjectionMatrix();
-          const t=performance.now();
-          g.last=g.lastDrawn=t-100;
-          const x=p.x,z=p.z;
-          g.frame(t);cancelAnimationFrame(g.raf);g.raf=0;
-          const gl=g.renderer.getContext(), order=g.traffic.renderOrder;
-          if (gl.isContextLost() || g.cam!=='cockpit' || g.mode!=='free' || !g.inAnaheim || g.isPaused || g.isCovered ||
-              g.warming || g.attract || g.settings.quality!=='low' || g.settings.style!=='retro') throw Error('Inactive or wrong view');
-          if (p.grinding || g.path!==path || p.vx<=1 || Math.hypot(x-p.x,z-p.z)<.1) continue;
-          const visible=order.filter(c=>{
-            const d=Math.hypot(c.x-p.x,c.z-p.z);
-            if (c.v<1 || d<4 || d>95) return false;
-            const pos=g.car.root.position.clone();
-            pos.x+=c.x-p.x;pos.z+=c.z-p.z;pos.y+=c.y-p.y+1;pos.project(eye);
-            return Math.abs(pos.x)<.93 && Math.abs(pos.y)<.85 && Math.abs(pos.z)<1;
-          });
-          if (!visible.length) continue;
-          const canvas=gl.canvas;
-          if (canvas.width!==390 || canvas.height!==844) throw Error('Unexpected render size '+canvas.width+'×'+canvas.height);
-          return {label,id,crossing:spot.crossing,travelLanes:link.twoWay?path.lanes/2:path.lanes,
-            s:p.s,speed:p.vx,traffic:g.traffic.cars.length,movingInView:visible.length,photo:canvas.toDataURL('image/jpeg',.8)};
-        }
-      },spots);
-      if (!view) { failures.push(name+' has no unobstructed traffic view'); continue; }
-      const {photo,...details}=view, bytes=Buffer.from(photo.split(',')[1],'base64');
-      assert(bytes.length>1000 && bytes.length<400000,'Unexpected JPEG size at '+name);
-      const file=name.toLowerCase().replaceAll(' ','-')+'.jpg';
-      writeFileSync(resolve(dir,file),bytes);
-      console.log('390×844',file,details);
-      saved++;
+    // Keep the two most expensive operations (launch and switching presets)
+    // outside the per-street loop. Change the sky once per time of day.
+    const first=new Map();
+    for (const [quality,time] of cases) {
+      const style=quality==='low'?'retro':'standard';
+      const dir=matrix?resolve(root,quality+'-'+time):root;
+      mkdirSync(dir,{recursive:true});
+      await page.evaluate(async ({quality,time,style})=>{
+        const g=window.__game;
+        g.updateSettings({...g.settings,quality,style,time,weather:'clear',adaptive:false,qualityChosen:true,density:'moderate'});
+        await g.warmIdle();
+        g.env.set(time,'clear',true); g.weatherTick(0); g.env.flushEnv();
+        g.setCam('cockpit'); g.camBlend=1;
+      },{quality,time,style});
+      let saved=0;
+      for (const {name,spots} of shots) {
+        console.log('Looking for traffic on',name,quality,time);
+        // Once we have a live car in view, return to that same approach.
+        const candidates=first.has(name)?[first.get(name)]:spots;
+        const view=await page.evaluate(({spots,quality,time,style})=>{
+          const g=window.__game,p=g.phys, eye=g.camera;
+          for (const spot of spots) {
+            const {id,label,s,lane,pose}=spot;
+            g.leaveCity(); g.enterCity(pose);
+            const link=g.city.graph.links[id], path=link?.path(spot.reverse);
+            if (path?.label!==label || Math.abs(path.len-87-s)>.01 || path.lanes!==spot.lanes ||
+                link.twoWay!==spot.twoWay || Math.abs(path.edgeR-path.edgeL-3.6*path.lanes)>1e-6)
+              throw Error('Wrong build at '+label);
+            g.traffic.reseed(7);
+            g.placeCar(path,s,lane,7);
+            g.input.clear(); g.input.takeActions();
+            g.time=0; g.steps=0; g.acc=0; g.camBlend=1;
+            Object.assign(g.input.c,{steer:0,throttle:.15,brake:0,handbrake:false,lookBack:false,lookYaw:0,lookPitch:0});
+            g.stream(300);
+            for(let i=0;i<144;i++) { g.simulate(1/120); g.time+=1/120; }
+            g.stream(300); g.car.update(0,1,p,false,g.time,g.path); g.updateCamera(5); eye.updateProjectionMatrix();
+            const t=performance.now();
+            g.last=g.lastDrawn=t-100;
+            const x=p.x,z=p.z;
+            g.frame(t);cancelAnimationFrame(g.raf);g.raf=0;
+            const gl=g.renderer.getContext(), order=g.traffic.renderOrder;
+            if (gl.isContextLost() || g.cam!=='cockpit' || g.mode!=='free' || !g.inAnaheim || g.isPaused || g.isCovered ||
+                g.warming || g.attract || g.settings.quality!==quality || g.settings.style!==style ||
+                g.settings.time!==time || (time==='day'?g.env.daylight<.9:g.env.daylight>.1) ||
+                g.density!=='moderate' || !g.dev.phone || g.settings.adaptive) throw Error('Inactive or wrong view');
+            if (p.grinding || g.path!==path || path.laneOf(p.d)!==lane || p.vx<=1 || Math.hypot(x-p.x,z-p.z)<.1) continue;
+            const visible=order.filter(c=>{
+              const d=Math.hypot(c.x-p.x,c.z-p.z);
+              if (c.v<1 || d<4 || d>95) return false;
+              const pos=g.car.root.position.clone();
+              pos.x+=c.x-p.x;pos.z+=c.z-p.z;pos.y+=c.y-p.y+1;pos.project(eye);
+              return Math.abs(pos.x)<.93 && Math.abs(pos.y)<.85 && Math.abs(pos.z)<1;
+            });
+            if (!visible.length) continue;
+            const canvas=gl.canvas;
+            if (canvas.width!==390 || canvas.height!==844) throw Error('Unexpected render size '+canvas.width+'×'+canvas.height);
+            return {label,id,lane,reverse:spot.reverse,quality,style,time,light:g.env.daylight,crossing:spot.crossing,travelLanes:link.twoWay?path.lanes/2:path.lanes,
+              s:p.s,speed:p.vx,traffic:g.traffic.cars.length,movingInView:visible.length,photo:canvas.toDataURL('image/jpeg',.8)};
+          }
+        },{spots:candidates,quality,time,style});
+        if (!view) { failures.push(quality+' '+time+' '+name+' has no unobstructed traffic view'); continue; }
+        if (!first.has(name)) first.set(name,spots.find(o=>o.id===view.id && o.reverse===view.reverse));
+        assert(view.traffic>0 && view.movingInView>0);
+        const {photo,...details}=view, bytes=Buffer.from(photo.split(',')[1],'base64');
+        assert(bytes.length>1000 && bytes.length<400000,'Unexpected JPEG size at '+name);
+        const file=name.toLowerCase().replaceAll(' ','-')+'.jpg';
+        writeFileSync(resolve(dir,file),bytes);
+        console.log('390×844',file,details);
+        saved++;
+      }
+      assert.deepEqual(errors,[]);
+      assert.equal(saved,shots.length,quality+' '+time+' missing views: '+failures.join(', '));
     }
-    assert.deepEqual(errors,[]);
-    assert.equal(saved,names.length,'Expected ten street views');
   } finally { await browser.close(); }
 }

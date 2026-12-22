@@ -73,8 +73,12 @@ for(const target of [...net.mains,...VENUES]) {
   }
 }
 assert.equal(starts.length,7);
-assert.equal(routes,starts.length*(net.mains.length+VENUES.length-gaps.size));
-assert.equal(unreachable,starts.length*gaps.size);
+// Seven starts, 20 directed mainlines (two disconnected) and two venues.
+// Guard the inventory independently of the data the planner iterates.
+assert.equal(net.mains.length,20);
+assert.deepEqual(VENUES.map(v=>v.id),['lot57','stoppage']);
+assert.equal(routes,140);
+assert.equal(unreachable,14);
 
 // Both directions must take the direct exit, including I-5 South's second ramp.
 const freeway=[];

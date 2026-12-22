@@ -520,34 +520,28 @@ median can increase separation even where the lane count stays the same,
 so all lane counts below are estimates. A follow-up survey needs actual
 lane or width tags from an approved Overture release.
 
-`inferGridLanes` in `arterials.mjs` samples each divided link at seven
-positions along the mapped centreline. At least five must project onto
-an opposite carriageway of the same street, to the left and within 20°
-of the opposite heading. A median spacing of 13.2 m supports three
-through lanes. The only four-lane sections are on Katella from West Street
-toward State College and on Harbor between Ball and Orangewood. Those
-need 16.8 m median spacing and at least 15.6 m on all but one matched
-sample. Closely paired carriageways with sustained spacing below 10.8 m
-use two. Uncertain cases and two-way centrelines keep the road-class
-estimate. Single-lane connectors retain their original width.
+The first 971 links retain the pre-grid lane counts and directions. The
+extension keeps one count along each street. Use three through lanes on
+La Palma, including where the road class changes. Anaheim and Orangewood
+retain two, with eight short single-lane connectors on Anaheim. Opposing
+carriageway separation alone does not justify a fourth lane.
 
 The table counts links by through lanes **per direction**. Distinct
-one-way carriageways count separately. A painted turn pocket is additional.
-Run `node tests/anaheim-grid-lanes.mjs` to verify all ten rows, the
-opposing geometry supporting each four-lane link and the absence of
-authoritative lane or width tags in this release.
+one-way carriageways count separately. Turn guides can share the inner lane.
+Run `node tests/anaheim-grid-lanes.mjs` to check all ten streets, legacy
+links and the absence of lane or width tags in this release.
 
 | Street | 1 lane | 2 lanes | 3 lanes | 4 lanes |
 | --- | ---: | ---: | ---: | ---: |
-| La Palma Avenue | 0 | 30 | 150 | 0 |
+| La Palma Avenue | 0 | 0 | 180 | 0 |
 | Lincoln Avenue | 0 | 0 | 147 | 0 |
-| Ball Road | 0 | 2 | 91 | 0 |
-| Katella Avenue | 0 | 0 | 60 | 37 |
-| Orangewood Avenue | 0 | 40 | 10 | 0 |
+| Ball Road | 0 | 0 | 93 | 0 |
+| Katella Avenue | 0 | 0 | 97 | 0 |
+| Orangewood Avenue | 0 | 50 | 0 | 0 |
 | Euclid Street | 0 | 0 | 55 | 0 |
 | Brookhurst Street | 0 | 0 | 54 | 0 |
-| Harbor Boulevard | 0 | 0 | 48 | 25 |
-| Anaheim Boulevard | 8 | 41 | 25 | 0 |
+| Harbor Boulevard | 0 | 0 | 73 | 0 |
+| Anaheim Boulevard | 8 | 66 | 0 | 0 |
 | State College Boulevard | 0 | 0 | 81 | 0 |
 
 ### Freeway crossings in the city grid

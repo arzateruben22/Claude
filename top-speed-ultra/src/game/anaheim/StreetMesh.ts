@@ -222,7 +222,8 @@ export class Batch {
       for(let i=0;i<4;i++) {
         const j=this.paving.length-8+i*2, d=i===0 ? l0 : i===3 ? r0 : i===1 ? l : r;
         this.paving[j]=Math.round((1+(i===0||i===3 ? a : b))*scale);
-        this.paving[j+1]=Math.round(1024*(walk ? d/Math.max(Math.abs(l),Math.abs(r)) : (d-p.edgeL)/p.laneWidth));
+        const outer=i===0 || i===3 ? Math.max(Math.abs(l0),Math.abs(r0)) : Math.max(Math.abs(l),Math.abs(r));
+        this.paving[j+1]=Math.round(1024*(walk ? d/outer : (d-p.edgeL)/p.laneWidth));
       }
     }
   }
@@ -272,13 +273,15 @@ export class Batch {
   }
   // End the stripes where two road surfaces overlap. Check the midpoint
   // too: an entire narrow ramp can be inside one 8 m street segment.
-  private paint(p:Path,a:number,b:number,line:number,half:number,color:number,others:Link[]) {
+  private paint(p:Path,a:number,b:number,line:number,half:number,color:number,others:Link[],tail=line) {
+    const firstStation=a, slope=tail===line ? 0 : (tail-line)/(b-a);
+    const offset=(s:number)=>line+(s-firstStation)*slope;
     for (const other of others) {
       const q=other.path(), margin=other.width+8;
-      const mid=p.at((a+b)/2,line);
+      const mid=p.at((a+b)/2,offset((a+b)/2));
       if (mid.x<q.minX-margin || mid.x>q.maxX+margin || mid.z<q.minZ-margin || mid.z>q.maxZ+margin) continue;
       const gap=(s:number)=>{
-        const pt=p.at(s,line);
+        const pt=p.at(s,offset(s));
         return other.gap(pt.x,pt.z,true)-half;
       };
       const first=gap(a), last=gap(b);
@@ -290,7 +293,8 @@ export class Batch {
       // a rounded cap or a bend. Stop short if it still falls on pavement.
       if (b-a<=0.05 || (first<0 && gap(a)<-0.12) || (last<0 && gap(b)<-0.12)) return;
     }
-    this.strip(p,a,b,line-half,line+half,0.014,color);
+    const lo=offset(a), hi=offset(b);
+    this.strip(p,a,b,hi-half,hi+half,0.014,color,undefined,lo-half,lo+half);
   }
   road(road:Link, id:number, graph:StreetGraph, arms=approaches(graph,road)) {
     const pockets=laneGuides(this,graph,road,id,arms), centre=medianLine(road);
@@ -326,7 +330,7 @@ export class Batch {
       const e = p.sample(s0), i = p.sample(s1);
       if (key(e.x, e.z) !== id) continue;
       const dl = Math.hypot(e.x - i.x, e.z - i.z) || 1, dx = (e.x - i.x) / dl * 0.9, dz = (e.z - i.z) / dl * 0.9;
-      const l = p.at(s0, -w), r = p.at(s0, w);
+      const edge=road.halfWidth(s0), l = p.at(s0, -edge), r = p.at(s0, edge);
       // (the road's own grey less the wear its shader takes off the strips, so the patch does not read lighter by day)
       this.quad(0x424549, l.x, -0.004, l.z, r.x, -0.004, r.z, r.x + dx, -0.004, r.z + dz, l.x + dx, -0.004, l.z + dz);
     }
@@ -352,8 +356,9 @@ export class Batch {
       this.strip(p,a,b,0,tail,y,0x494c51,join && road,0,lip);
       // Share the actual road edge at each station. Avoid drawing the
       // concrete joints under every lane, with 6 cm of overlap for curves.
-      this.strip(p,a,b,-w-2.8,-w+0.06,-0.05,0xb6afa1);
-      this.strip(p,a,b,w-0.06,w+2.8,-0.05,0xb6afa1);
+      const left=join ? w : lip, right=join ? w : tail;
+      this.strip(p,a,b,-right-2.8,-right+0.06,-0.05,0xb6afa1,undefined,-left-2.8,-left+0.06);
+      this.strip(p,a,b,right-0.06,right+2.8,-0.05,0xb6afa1,undefined,left-0.06,left+2.8);
       if (b <= start || a >= end) continue;
       const u = Math.max(a,start), v = Math.min(b,end);
       // Append nearby paint and kerb faces last so a shorter draw range
@@ -363,17 +368,19 @@ export class Batch {
       // The raised lip stops before each apron. Keep it off the ramp,
       // intersection pavement and median, including on divided streets.
       if (!join && u>=10 && v<=p.len-10) for (const side of road.twoWay ? [-1,1] : [1]) {
-        const d=side*(w+0.06), mid=p.at((u+v)/2,d);
+        const d=side*(road.halfWidth(u)+0.06), e=side*(road.halfWidth(v)+0.06);
+        const mid=p.at((u+v)/2,(d+e)/2);
         if(drivewayAt(mid.x,mid.z,(v-u)/2+2.8)) continue;
         if(graph.near(mid.x,mid.z).some(other=>other!==road && other.gap(mid.x,mid.z,true)<(v-u)/2+0.4)) continue;
-        const l=p.at(u,d),r=p.at(v,d),e=d+side*0.2;
+        const l=p.at(u,d),r=p.at(v,e);
         this.quad(0x837d74,l.x,-0.05,l.z,r.x,-0.05,r.z,r.x,0.052,r.z,l.x,0.052,l.z);
-        this.strip(p,u,v,Math.min(d,e),Math.max(d,e),0.052,0xcec9b9);
+        this.strip(p,u,v,Math.min(e,e+side*.2),Math.max(e,e+side*.2),0.052,0xcec9b9,
+          undefined,Math.min(d,d+side*.2),Math.max(d,d+side*.2));
       }
       for (const side of [-1,1]) {
         // Match Roads.markings at the seam. In particular, the wider
         // white stripe must not move sideways under a crossing car.
-        const line = join ? side<0 ? join.ramp.edgeL-0.14 : join.ramp.edgeR+0.13 : side*(w-0.38);
+        const line = join ? side<0 ? join.ramp.edgeL-0.14 : join.ramp.edgeR+0.13 : side*(road.halfWidth(u)-0.38);
         const half = join ? side<0 ? 0.09 : 0.10 : 0.065;
         const paint = join ? side<0 ? 0xffdd68 : 0xfffdf4 : side<0 && !road.twoWay ? 0xe2b041 : 0xe8e5d9;
         // An overlapping street can run behind a closed concrete side
@@ -387,7 +394,7 @@ export class Batch {
           const mid=(u+v)/2;
           this.paint(p,u,mid,line,half,paint,crossing);
           this.paint(p,mid,v,line,half,paint,crossing);
-        } else this.paint(p,u,v,line,half,paint,crossing);
+        } else this.paint(p,u,v,line,half,paint,crossing,join ? line : side*(road.halfWidth(v)-0.38));
       }
       for (let lane=1;lane<p.lanes;lane++) {
         const offset = p.edgeL + lane * p.laneWidth;

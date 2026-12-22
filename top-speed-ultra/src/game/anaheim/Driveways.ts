@@ -3,9 +3,29 @@ import type { TrafficCar } from '../traffic/Traffic';
 import { Path } from '../world/Path';
 import { SHUTTLE } from './Shuttles';
 import { clamp } from '../util';
-import { EAST, SOUTH, STREET_LANE, key, type Link, type StreetGraph } from './StreetGraph';
+import { EAST, SOUTH, STREET_LANE, TILE, key, type Link, type StreetGraph } from './StreetGraph';
 
 const tiles:Record<number,number[][]> = aprons;
+// Use the rendered triangles (including cutouts), not a lot's bounding box.
+// A driveway's endpoint is fixed by the offline geometry.
+const parking=Object.values(tiles).flat().filter(p=>p[0]===0);
+const inParking=new WeakMap<number[],boolean>();
+function servesParking(mouth:number[],x:number,z:number) {
+  const known=inParking.get(mouth);
+  if(known!==undefined) return known;
+  const inside=parking.some(p=>{
+    const side=(a:number,b:number)=>(p[b]-p[a])*(10*z-p[a+1])-(p[b+1]-p[a+1])*(10*x-p[a]);
+    for(let i=2+2*p[1];i<p.length;i+=3) {
+      const a=2+p[i]*2,b=2+p[i+1]*2,c=2+p[i+2]*2;
+      const u=side(a,b),v=side(b,c),w=side(c,a);
+      if((u>=0 && v>=0 && w>=0) || (u<=0 && v<=0 && w<=0)) return true;
+    }
+    return false;
+  });
+  inParking.set(mouth,inside);
+  return inside;
+}
+
 interface Trip {
   road:Link; lane:Path; join:number; finish:number; leaving:boolean;
   mouth:number[]; merge:{x:number; z:number; h:number}; check:number;
@@ -19,24 +39,40 @@ export class Driveways {
   constructor(private graph:StreetGraph, private rejoin:(car:TrafficCar,road:Link)=>void) {}
 
   plan(c:TrafficCar,road:Link,cars:TrafficCar[],x:number,z:number,first:boolean) {
-    const lane=c.path, tile=key(c.x,c.z), side=this.leaving ? 1 : -1;
-    const offset=lane.laneCenter(lane.lanes-1);
+    // At initial placement, prefer a marked lot on this street, even if
+    // its driveway belongs to the other carriageway of a divided road.
+    // Later arrivals stay on the selected approach outside the camera.
+    return (first && this.place(c,road,cars,x,z,first,true)) || this.place(c,road,cars,x,z,first,false);
+  }
+
+  private place(c:TrafficCar,source:Link,cars:TrafficCar[],x:number,z:number,first:boolean,lot:boolean) {
+    const tile=key(c.x,c.z), side=this.leaving ? 1 : -1;
     for(let i=-1;i<=1;i++) for(let j=-1;j<=1;j++) {
       for(const mouth of tiles[tile+i+j*1000] ?? []) {
         if(mouth[0]!==3) break; // same mapped service ways as Forecourts
         const a=mouth[1]/10,b=mouth[2]/10;
-        if(Math.hypot(a-c.x,b-c.z)>110) continue;
-        const {s,d}=lane.project(a,b,c.s);
-        // Leave both junctions, their stop lines and the pedestrian phases
-        // entirely to LocalTraffic. Never turn across the opposite direction.
-        if(s<40 || s>lane.len-40 || Math.abs(d-road.width-2.1)>0.7) continue;
+        if(Math.hypot(a-c.x,b-c.z)>(lot ? TILE : 110)) continue;
         const dx=mouth[3]/10-a,dz=mouth[4]/10-b,length=Math.hypot(dx,dz);
-        const u=dx/length,v=dz/length,h=lane.heading(s);
-        if(-u*Math.cos(h)+v*Math.sin(h)<0.92) continue;
+        const u=dx/length,v=dz/length;
         const depth=Math.min(length-3,14), tx=a+u*depth,tz=b+v*depth;
+        let road=source, lane=c.path;
+        if(lot) {
+          if(!source.label || !servesParking(mouth,tx,tz)) continue;
+          const curb=this.graph.near(a,b).find(r=>r.label===source.label && !r.departure &&
+            r!==this.graph.entry && (r.twoWay ? r.lanes/2 : r.lanes)>=2 && Math.abs(r.gap(a,b)-2.1)<=0.7);
+          if(!curb) continue;
+          road=curb;
+          lane=road.path(road.twoWay && road.path().project(a,b,road.path().len/2).d<0);
+        }
+        const {s,d}=lane.project(a,b,lane===c.path ? c.s : lane.len/2);
+        // Keep the entire turn, including the ten metres on the lane,
+        // outside both junctions. Never turn across opposing traffic.
+        const join=s+side*10, h=lane.heading(s);
+        if(Math.min(s,join)<30 || Math.max(s,join)>lane.len-30 || Math.abs(d-road.width-2.1)>0.7) continue;
+        if(-u*Math.cos(h)+v*Math.sin(h)<0.92) continue;
         if(this.graph.near(a,b).some(r=>r!==road && r.gap(a,b,true)<10)) continue;
         if(this.graph.near(tx,tz).some(r=>r!==road && r.gap(tx,tz,true)<5) || !this.clearLot(a,b,tx,tz)) continue;
-        const join=s+side*10, station=lane.at(join,offset);
+        const offset=lane.laneCenter(lane.lanes-1), station=lane.at(join,offset);
         const px=this.leaving ? tx : station.x, pz=this.leaving ? tz : station.z;
         const dist=Math.hypot(px-x,pz-z);
         if(dist<(first ? 22 : 150) || dist>290) continue;
@@ -56,6 +92,7 @@ export class Driveways {
         if(this.leaving) points.reverse();
         const path=new Path(lane.id,'m',1,new Float64Array(points.flat()),null,null,null,false,STREET_LANE);
         const finish=this.leaving ? path.ctrlS[5] : path.len;
+        c.lane=c.from=c.to=lane.lanes-1;
         c.path=path; c.s=c.ps=this.leaving ? 0 : path.ctrlS[1]; c.d=c.pd=0;
         c.v0=3.6; c.v=this.leaving ? 0 : c.v0; c.sig=1;
         path.at(c.s,0,c);

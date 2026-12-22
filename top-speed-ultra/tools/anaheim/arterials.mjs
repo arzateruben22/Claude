@@ -112,7 +112,11 @@ export function extendGrid(city,resort,roads,names,unpack) {
       }
     }
     if (!names.includes(e.name)) names.push(e.name);
-    roads.push([names.indexOf(e.name),e.lanes,...pts.flat()]);
+    // Keep source-class segment boundaries (and stable IDs), but use one
+    // through count for La Palma even where its OSM road class changes.
+    // A gap between opposing lines tells us nothing about lane count.
+    const lanes=/^(?:(?:East|West) )?La Palma Avenue$/.test(e.name) ? 3*Math.sign(e.lanes) : e.lanes;
+    roads.push([names.indexOf(e.name),lanes,...pts.flat()]);
   }
   // A formerly through street may have a newly drivable crossing. Split only
   // at shared source points and leave the original ID on its first piece.
@@ -127,66 +131,4 @@ export function extendGrid(city,resort,roads,names,unpack) {
     }
   }
   assert(roads.length>original && !kept.size);
-}
-
-// This Overture release carries no lane counts. Estimate capacity from
-// opposing carriageways where they exist. A single two-way line gives no
-// median measurement, so keep the class fallback there. These are through
-// lanes, separate from the short approach pockets painted by StreetMesh.
-export function inferGridLanes(roads,names) {
-  const groups=new Map(), width=3.6;
-  for(const road of roads) {
-    const name=names[road[0]].replace(/^(North|South|East|West) /,'');
-    if(!grid.test(name) || road[1]<=0) continue;
-    if(!groups.has(name)) groups.set(name,[]);
-    const spans=[];
-    let length=0;
-    for(let i=4;i<road.length;i+=2) {
-      const x=road[i-2]/10,z=road[i-1]/10,u=road[i]/10-x,v=road[i+1]/10-z;
-      const m=Math.hypot(u,v);
-      if(m) spans.push({x,z,dx:u/m,dz:v/m,m});
-      length+=m;
-    }
-    groups.get(name).push({road,spans,length});
-  }
-  for(const [name,links] of groups) {
-    const candidates=links.flatMap(e=>e.spans);
-    for(const {road,spans,length} of links) {
-      if(road[1]===1) continue; // keep short single-lane connectors
-      const offsets=[];
-      for(let i=0;i<7;i++) {
-        let s=length*(i+.5)/7;
-        for(const p of spans) {
-          if(s>p.m) {s-=p.m; continue;}
-          const x=p.x+s*p.dx,z=p.z+s*p.dz;
-          let nearest=30;
-          for(const q of candidates) {
-            // Opposite heading within 20 degrees, left of this line and
-            // projected onto the opposing span, never an adjacent crosswalk.
-            if(p.dx*q.dx+p.dz*q.dz>-.94) continue;
-            const a=x-q.x,b=z-q.z,t=a*q.dx+b*q.dz;
-            if(t<-.5 || t>q.m+.5) continue;
-            const gap=b*p.dx-a*p.dz;
-            if(gap>2 && gap<nearest) nearest=gap;
-          }
-          if(nearest<30) offsets.push(nearest);
-          break;
-        }
-      }
-      if(offsets.length<5) continue;
-      offsets.sort((a,b)=>a-b);
-      const median=offsets[Math.floor(offsets.length/2)];
-      const x=(road[2]+road.at(-2))/20, z=(road[3]+road.at(-1))/20;
-      // West Street to State College, and Ball to Orangewood. Keep room
-      // beyond four 3.6 m lanes for a median and edge paint. Exclude short
-      // forks where a wide local separation only reflects diverging roads.
-      const broad=(name==='Katella Avenue' && x>=-8710 && x<=-5470) ||
-        (name==='Harbor Boulevard' && z>=-10856 && z<=-8414);
-      if(broad && median>=4*width+2.4 && offsets[1]>=4*width+1.2) road[1]=4;
-      else if(median>=3*width+2.4 && offsets[1]>=3*width+1.2) road[1]=3;
-      // At a merge the median tapers to zero. Do not collapse a through
-      // lane on that basis, or for a very short intersection connector.
-      else if(length>=45 && median<3*width && offsets.at(-1)<3*width+1.2) road[1]=2;
-    }
-  }
 }

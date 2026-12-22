@@ -51,7 +51,8 @@ for (const {x,z,h,label} of CITY_STARTS) {
 // exit must be directly selectable from the correct carriageway before
 // the seam, with no detour onto another freeway.
 const exits = await read('drive-exits');
-const source=gridExits(await read('streets-city'),(await read('drive')).roads,await read('../oc-network'));
+const city=await read('streets-city'), freeway=await read('../oc-network');
+const source=gridExits(city,(await read('drive')).roads,freeway);
 const mainlines={
   'I-5 North':[67,120,234,580], 'I-5 South':[328,393,1256],
   'CA-91 East':[296,330,732,792], 'CA-91 West':[258,554],
@@ -68,28 +69,71 @@ console.log('13 city-grid exits matched to Overture and their directed mainlines
 const through = [120,258,296,328,330,554,580,732,792];
 assert.deepEqual(Object.keys(entrances).map(Number).filter(id=>entrances[id][2]>0),through);
 const playable = new StreetGraph(undefined,undefined,net);
-let gap = 0, rise = 0, yaw = 0, joins = 0, crossYaw = 0;
-for (const {path,chain,road,reverse,destination} of evidence) {
+// Classify turns by the shared Overture connector, the incoming and
+// outgoing source vectors and the continuation of the cross street.
+// A bend in the generated spline must never reclassify a merge.
+const sources = new Map([['streets-city',city]]);
+function sourceArm(segment, node, direction) {
+  const i = segment.k?.findIndex((id,j)=>j%2 && id===node);
+  if (i==null || i<0 || (segment.ow && segment.ow!==direction)) return;
+  const offset=segment.k[i-1]*2+(direction>0 ? 2 : 0);
+  if (offset<2 || offset>=segment.p.length) return;
+  return Math.atan2(direction*segment.p[offset],direction*segment.p[offset+1]);
+}
+function crossing(data,connector,street,link,approach) {
+  const incoming=data.seg[street], ramp=data.seg[link];
+  const classes=data.dict.cls??data.dict.seg;
+  assert.equal(classes[ramp.c],'motorway');
+  if (classes[incoming.c]==='motorway') return false;
+  const heading=sourceArm(ramp,connector,ramp.ow);
+  assert(Number.isFinite(heading));
+  const degrees=h=>Math.acos(Math.cos(h-approach))*180/Math.PI;
+  if (Math.abs(degrees(heading)-90)>=10) return false;
+  assert(data.seg.some(seg=>seg.c===incoming.c && !seg.uc &&
+    [1,-1].some(dir=>degrees(sourceArm(seg,connector,dir))<35)),
+    'no continuing surface street at connector '+connector);
+  return true;
+}
+let gap = 0, rise = 0, yaw = 0, joins = 0, crossYaw = 0, crossings = 0, mouthGap=0;
+for (const {path,chain,road,reverse,destination,source,connector,street:segment,link} of evidence) {
   const [x,z,s] = entrances[path], ramp = net.paths[path], a = ramp.at(s,0);
   const local = playable.ramps.find(link=>link.departure.ramp.id===path), mouth=local.path().at(0,0);
   assert.equal(local.departure.start,s);
   assert(Math.hypot(mouth.x-x/10,mouth.z-z/10)<0.002 && ramp.end-s>=55 && ramp.lanes===1);
+  // At an ordinary on-ramp the mapped mouth is s=0. A through ramp
+  // already exists on the freeway side of the intersection, so its local
+  // s=0 must match the same Overture point at an interior freeway station.
+  assert(Math.hypot(a.x-x/10,a.z-z/10)<0.002,'mapped mouth '+path);
+  mouthGap=Math.max(mouthGap,Math.hypot(a.x-mouth.x,a.z-mouth.z));
   if (through.includes(path)) {
     const [, , end] = exits[path];
-    assert(end<=s+.1 && Math.hypot(a.x-mouth.x,a.z-mouth.z)<.53,'bad through station '+path);
-  } else {
-    assert.equal(s,0);
-    assert(Math.hypot(a.x-x/10,a.z-z/10)<0.002);
-  }
+    assert(end<=s+.1 && s>0,'bad through station '+path);
+    // Reproject onto the original unpinned freeway, independently of the
+    // local cut table used at runtime. The adjustment is local to the mouth.
+    const raw=freeway.paths[path], sums=[0,0,0];
+    const controls=Float64Array.from(raw.p,(v,i)=>(sums[i%3]+=v)/10);
+    const unpinned=new ramp.constructor(path,raw.k,raw.lanes,controls);
+    assert.equal(Math.round(100*unpinned.project(x/10,z/10,s).s)/100,s);
+    assert.equal(unpinned.len,ramp.len);
+    for (let i=0;i<ramp.n;i++) {
+      const offset=Math.hypot(ramp.xs[i]-unpinned.xs[i],ramp.zs[i]-unpinned.zs[i]);
+      if (Math.abs(i*2-s)>=16) assert.equal(offset,0);
+      else assert(offset<.53);
+    }
+  } else assert.equal(s,0);
   assert(!reverse || graph.links[road].twoWay, 'illegal direction at '+path);
-  const at=through.includes(path) ? mouth : a;
-  const street = graph.links[road].path(reverse), q = street.project(at.x,at.z,street.len/2);
+  const street = graph.links[road].path(reverse), q = street.project(a.x,a.z,street.len/2);
   const b = street.at(Math.min(street.len,Math.max(0,q.s)),0);
-  gap = Math.max(gap,Math.hypot(at.x-b.x,at.z-b.z));
+  gap = Math.max(gap,Math.hypot(a.x-b.x,a.z-b.z));
   rise = Math.max(rise,Math.abs(a.y-b.y));
   const turn=Math.acos(Math.cos(a.h-b.h))*180/Math.PI;
-  // These Overture crossroads are right-angle turns, not merges.
-  if ([120,296,328,330,554,580,732,792,817,1092].includes(path)) {
+  if (!sources.has(source)) sources.set(source,await read(source));
+  const line=graph.links[road].data, step=reverse?-2:2;
+  const i=line.findIndex((v,i)=>i>=2 && !(i%2) && v===x && line[i+1]===z && i-step>=2 && i-step<line.length);
+  assert(i>=2,'no approach to connector '+connector);
+  const approach=Math.atan2(x-line[i-step],z-line[i-step+1]);
+  if (crossing(sources.get(source),connector,segment,link,approach)) {
+    crossings++;
     assert(Math.abs(turn-90)<10,path+' crossing angle '+turn);
     crossYaw=Math.max(crossYaw,turn);
   } else yaw = Math.max(yaw,turn);
@@ -103,7 +147,10 @@ for (const {path,chain,road,reverse,destination} of evidence) {
     joins++;
   }
 }
+assert(mouthGap<0.002,'freeway to local mouth '+mouthGap);
+assert.equal(crossings,10);
 assert(gap<0.51 && yaw<80 && rise<8);
+console.log('Maximum mouth difference', (mouthGap*1000).toFixed(3),'mm,',crossings,'mapped crossroads');
 console.log(evidence.length,'entrances,',joins,'ramp hops,',new Set(evidence.map(e=>e.destination)).size,'directed destinations');
 console.log('Maximum approach differences',gap.toFixed(4),'m horizontal,',rise.toFixed(4),'m before height correction,',yaw.toFixed(1),'degree merge,',crossYaw.toFixed(1),'degree junction turn');
 

@@ -120,9 +120,9 @@ function signalFace(c:CanvasRenderingContext2D) {
   c.restore();
 }
 
-// Pack only actual junctions and ramp destinations. Use the final rows
-// for short captions, keeping long labels at full width and leaving the
-// venue artwork at y >= 880 untouched. No added texture or draw call.
+// Reserve full-width slots for the main streets, including each direction.
+// Pack the remaining captions longest first, using the densest rows last.
+// Limits and venue artwork keep their space below these 20 rows.
 export function streetSlots(graph:StreetGraph) {
   const names=new Set(graph.ramps.map(r=>r.label+'  ↑'));
   const [local,end]=graph.data.residential;
@@ -130,15 +130,16 @@ export function streetSlots(graph:StreetGraph) {
     if (joins.length<3 || (!graph.observedSignals.has(node) && joins.every(r=>r.id>=local && r.id<end))) continue;
     for (const road of joins) if (road.label && !isVenueRoad(road.label)) names.add(road.label);
   }
-  for (const road of graph.links) if (onGrid(road.label)) names.add(road.label);
-  const sorted=[...names].sort((a,b)=>b.length-a.length);
-  const columns=Math.max(6,Math.ceil(sorted.length/20));
-  const fullRows=Math.min(20,Math.floor((20*columns-sorted.length)/(columns-4)));
+  const main=graph.data.names.filter(onGrid);
+  for (const name of main) names.delete(name);
+  const labels=main.concat([...names].sort((a,b)=>b.length-a.length));
   const slots=new Map<string,{u:number;v:number;width:number}>();
-  for (const [i,name] of sorted.entries()) {
-    const small=i>=fullRows*4, col=small ? columns : 4, j=small ? i-fullRows*4 : i;
-    const width=Math.floor(1024/col)/1024;
-    slots.set(name,{u:j%col*width,v:1-((small ? fullRows : 0)+Math.floor(j/col))*40/1024,width});
+  for (let row=0, i=0; i<labels.length; row++) {
+    const columns=i<main.length ? 4 : Math.max(4,Math.floor((labels.length-i)/(20-row)));
+    const width=Math.floor(1024/columns)/1024;
+    for (let j=0; j<columns && i<labels.length; j++) {
+      slots.set(labels[i++],{u:j*width,v:1-row*40/1024,width});
+    }
   }
   return slots;
 }
@@ -151,7 +152,7 @@ export class StreetLights {
   private readonly bulbs:THREE.InstancedMesh<THREE.PlaneGeometry,THREE.MeshBasicMaterial>;
   private readonly signs: ReturnType<typeof streetSlots>;
   private readonly ramps:Link[];
-  private readonly grid:ReturnType<typeof gridPanels>;
+  private readonly grid=new Map<number,ReturnType<typeof gridPanels>>();
   private readonly limits:ReturnType<typeof paintLimits>;
   private readonly atlas: THREE.CanvasTexture;
   private readonly matrix = new THREE.Matrix4();
@@ -159,7 +160,7 @@ export class StreetLights {
   private readonly active:number[] = [];
   private lastPhase = -1;
 
-  constructor(graph:StreetGraph,night={value:0}) {
+  constructor(private readonly graph:StreetGraph,night={value:0}) {
     this.ramps=graph.ramps;
     this.signs=streetSlots(graph);
     // A single instanced face for the active lens and its soft night fringe.
@@ -190,8 +191,7 @@ export class StreetLights {
       label(c,shownRoad(name),0,0);
       c.restore();
     }
-    this.grid=gridPanels(graph);
-    this.limits=paintLimits(c,this.grid);
+    this.limits=paintLimits(c,graph.data.speedLimits);
     signalFace(c);
     paintCantina(c);
     paintTaproom(c);
@@ -246,9 +246,13 @@ export class StreetLights {
         uv.push(u+(right ? width-0.001 : 0.001),v-(bottom ? 39 : 1)/1024);
       }
     }
-    for(const id of apps.keys()){
-      const row=this.grid.get(id);
-      if(row) gridPanelMesh(row,this.signs,this.limits,pos,uv);
+    // Do no roadside placement on the freeway. Share already placed panels
+    // across overlapping windows and release them with the outgoing tile.
+    for (const id of this.grid.keys()) if (!apps.has(id)) this.grid.delete(id);
+    for (const id of apps.keys()) {
+      let row=this.grid.get(id);
+      if (!row) this.grid.set(id,row=gridPanels(this.graph,id));
+      gridPanelMesh(row,this.signs,this.limits,pos,uv);
     }
     for(const row of banners.values()) bannerPanels(row,pos,uv);
     courtGuideNames(apps,pos,uv);

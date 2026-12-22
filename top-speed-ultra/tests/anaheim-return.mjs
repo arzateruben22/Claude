@@ -27,7 +27,7 @@ try {
     for(const id of Object.keys(entrances).map(Number)) {
       const r=g.net.paths[id], start=entrances[id][2], s=Math.min(r.end-8,start+70);
       g.leaveCity();g.traffic.reseed(7);g.enterCity(r.at(start,0));
-      const city=g.city, local=city.graph.ramps.find(link=>link.departure.ramp===r).path();
+      const city=g.city;
       function place(t) {
         const a=r.at(t,0), q=city.graph.locate(a.x,a.z,a.h);
         g.placeCar(q.path,q.s,0,12);
@@ -36,9 +36,9 @@ try {
       }
       let worst=0;
       for(let t=start;t<s;t+=1) {
-        // The first four metres join the exact mapped junction to the
-        // smoothed spline. Use the actual drivable centreline there.
-        const a=start && t<start+4 ? local.at(t-start,0) : r.at(t,0);
+        // Include the first four metres of every through ramp. Always use
+        // the freeway line as an independent probe of the city's seam.
+        const a=r.at(t,0);
         const q=city.graph.locate(a.x,a.z,a.h), walls=[];
         if(city.graph.links[(-q.path.id-1)>>1].departure?.ramp!==r) throw Error('Missing centreline '+id+' @ '+t);
         city.graph.wallsNear(a.x,a.z,a.y,2,walls);

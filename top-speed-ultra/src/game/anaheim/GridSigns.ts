@@ -5,10 +5,14 @@ import type { Path } from '../world/Path';
 
 const arterial = /^(?:(?:East|West|North|South) )?(?:(?:La Palma|Lincoln|Katella|Orangewood) Avenue|Ball Road|(?:Euclid|Brookhurst) Street|(?:Harbor|Anaheim|State College) Boulevard)$/;
 export const onGrid = (name:string) => arterial.test(name);
-export type GridPanel = { path:Path; s:number; label:string; mph?:number };
-export function gridPanels(graph:StreetGraph) {
-  const panels = new Map<number,GridPanel[]>();
-  for (const road of graph.links) {
+export type GridPanel = { path:Path; s:number; offset:number; label:string; mph?:number };
+// The graph already indexes every link into the tiles within 24 m of its
+// centre line. Find candidates there, then give the actual post to one tile.
+export function gridPanels(graph:StreetGraph, id:number) {
+  const panels:GridPanel[] = [];
+  const roads=graph.cells.get(id);
+  if (!roads) return panels;
+  for (const road of roads) {
     if (road.arrival || road.departure || !onGrid(road.label)) continue;
     const length = road.path().len;
     if (length < 94) continue;
@@ -16,12 +20,11 @@ export function gridPanels(graph:StreetGraph) {
       const path=road.path(back);
       // Leave room for the stop line and the approach to the next intersection.
       for (let s=38; s<length-48; s+=350) {
-        const pos=path.at(s,path.edgeR+1.52);
-        if (graph.near(pos.x,pos.z).some(r=>r!==road && r.gap(pos.x,pos.z,true)<1.45)) continue;
-        const id=key(pos.x,pos.z);
-        let row=panels.get(id);
-        if (!row) panels.set(id,row=[]);
-        row.push({path,s,label:road.label,mph:road.speedLimit});
+        // Measure the setback from the paved edge, including a lane taper.
+        const offset=road.halfWidth(back ? length-s : s)+.92;
+        const pos=path.at(s,offset);
+        if (key(pos.x,pos.z)!==id || roads.some(r=>r!==road && r.gap(pos.x,pos.z,true)<1.45)) continue;
+        panels.push({path,s,offset,label:road.label,mph:road.speedLimit});
       }
     }
   }
@@ -31,11 +34,11 @@ export function gridPanels(graph:StreetGraph) {
 // Reserve the pair of rows immediately above the venue art for the posted
 // limits. No separate material, font, texture allocation or shader variant.
 const y=800, w=56, h=76;
-export function paintLimits(c:CanvasRenderingContext2D,panels:ReturnType<typeof gridPanels>) {
+export function paintLimits(c:CanvasRenderingContext2D,speeds:StreetGraph['data']['speedLimits']) {
   const slots = new Map<number,number>();
   c.save();
   c.fillStyle='#808783'; c.fillRect(1000,y,24,h);
-  for(const row of panels.values()) for(const {mph} of row) {
+  for(const mph of Object.values(speeds)) {
     if(!mph || slots.has(mph)) continue;
     const x=slots.size*w;
     if (x+w>1000) throw Error('Speed plates exceed the shared street sheet');
@@ -55,10 +58,10 @@ export function paintLimits(c:CanvasRenderingContext2D,panels:ReturnType<typeof 
 type Slot = {u:number;v:number;width:number};
 const front=[0,2,1,0,3,2], back=[0,1,2,0,2,3];
 export function gridPanelMesh(row:GridPanel[],names:Map<string,Slot>,limits:Map<number,number>,pos:number[],uv:number[]) {
-  for(const {path,s,label,mph} of row) {
+  for(const {path,s,offset,label,mph} of row) {
     const name=names.get(label);
     if (!name) continue;
-    const p=path.at(s,path.edgeR+1.52), sn=Math.sin(p.h), cs=Math.cos(p.h);
+    const p=path.at(s,offset), sn=Math.sin(p.h), cs=Math.cos(p.h);
     function panel(half:number,low:number,high:number,u:number,v:number,du:number,dv:number) {
       // The reverse is unlettered galvanised sheet. Keep the support visible
       // from either direction and behind the face, including at night.

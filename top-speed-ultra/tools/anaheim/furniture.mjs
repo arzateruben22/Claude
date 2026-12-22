@@ -39,9 +39,10 @@ const signals=Array.from(points[4].values());
 function nearBed(point) {
   for(const road of graph.near(point.x,point.z)) {
     const p=road.path(), q=p.project(point.x,point.z,p.len/2);
-    if(Math.abs(Math.abs(q.d)-road.width-4.6)>1.6) continue;
     const s=17+19*Math.round((q.s-17)/19);
-    if(s>=17 && s<p.len-19 && distance(point,p.at(s,Math.sign(q.d)*(road.width+4.6)))<8.5) return true;
+    if(s<17 || s>=p.len-19) continue;
+    const bed=Math.max(road.halfWidth(s-8),road.halfWidth(s+8))+4.6;
+    if(Math.abs(Math.abs(q.d)-bed)<=1.6 && distance(point,p.at(s,Math.sign(q.d)*bed))<8.5) return true;
   }
   return false;
 }
@@ -51,7 +52,7 @@ for(const road of graph.links) {
   // one that a ramp or a joining road will actually suppress at run time.
   for(const side of road.twoWay ? [-1,1] : [1]) {
     for(let s=17,i=0;s<p.len-19;s+=19,i++)
-      occupied.push({...p.at(s,side*(road.width+1.8)),type:i%3===1 ? 2 : -1});
+      occupied.push({...p.at(s,side*(road.halfWidth(s)+1.8)),type:i%3===1 ? 2 : -1});
   }
   // Survey signals are often in mid-lane. Match them to actual junction
   // masts for the pedestrian cabinet and button, never a second signal.
@@ -70,10 +71,13 @@ for(let type=0;type<4;type++) for(const pt of points[type].values()) {
     if(s<19 || s>p.len-19 || (!road.twoWay && d<0)) continue;
     const side=d<0 ? -1 : 1;
     const offset=[1.85,1.05,1.9,2.2][type];
-    const pos=p.at(s,side*(road.width+offset)), delta=distance(pos,pt);
+    const pos=p.at(s,side*(road.halfWidth(s)+offset)), delta=distance(pos,pt);
     if(delta>=error || delta>6.5) continue;
     error=delta;
-    best={x:pos.x,z:pos.z,h:pos.h+(side<0 ? Math.PI : 0)};
+    // Follow the curb instead of swinging a shelter roof out over the
+    // hedge on the narrow end of a taper. The shuttle follows the lane.
+    const slope=type===0 ? side*(road.halfWidth(s+1.8)-road.halfWidth(s-1.8))/3.6 : 0;
+    best={x:pos.x,z:pos.z,h:pos.h-Math.atan(slope)+(side<0 ? Math.PI : 0)};
   }
   if(!best || graph.near(best.x,best.z).some(r=>r.gap(best.x,best.z)<(type===1 ? 0.9 : 1.65))) continue;
   if(drivewayAt(best.x,best.z,type===0 ? 2.35 : 0.65)) continue;

@@ -2,7 +2,7 @@
 // Decimetres throughout, including the keys used to join the slices. No network requests.
 import { readFileSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { extendGrid, inferGridLanes } from './arterials.mjs';
+import { extendGrid } from './arterials.mjs';
 import { speedLimit, observedSignals } from './speed-limits.mjs';
 import { appendRampCrossings, gridExits } from './grid-ramps.mjs';
 const file = name => new URL('../../src/data/anaheim/' + name + '.json', import.meta.url);
@@ -137,7 +137,7 @@ for (const road of ['Harbor','Anaheim Blvd','Lincoln','Katella','Orangewood','St
   assert(roads.some(e => names[e[0]].replace('Boulevard','Blvd').includes(road)), 'Disconnected ' + road);
 }
 extendGrid(city,resort,roads,names,unpack);
-inferGridLanes(roads,names);
+
 const freeway = JSON.parse(readFileSync(new URL('../../src/data/oc-network.json', import.meta.url)));
 const exits = {};
 // A signed ramp can continue back onto a freeway after crossing an arterial. Find the

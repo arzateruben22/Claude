@@ -75,6 +75,14 @@ export class Link {
     this.openLeft=occupied(ramp.wallL);
     this.openRight=occupied(ramp.wallR);
   }
+  // Taper the narrow end of an ordinary street into a wider continuation.
+  // Distances use the original map direction, also when driven in reverse.
+  private startFlare = 0;
+  private endFlare = 0;
+  widen(node:number, extra:number) {
+    if (node === this.from) this.startFlare=Math.max(this.startFlare,extra);
+    else this.endFlare=Math.max(this.endFlare,extra);
+  }
   // Room for a left or right turn through the flared driveway at Dupont.
   // Outside the first 15 metres keep to the two marked lanes.
   halfWidth(s:number) {
@@ -85,7 +93,9 @@ export class Link {
       if (apron && s<apron) return this.width+STREET_LANE*clamp(1-s/apron,0,1);
     }
     if (this.label===BAR_ROAD) return this.width+2*clamp((7-s)/3,0,1);
-    return this.label===LOT57_ROAD ? this.width+2.4*clamp((15-s)/7,0,1) : this.width;
+    if (this.label===LOT57_ROAD) return this.width+2.4*clamp((15-s)/7,0,1);
+    if (!this.startFlare && !this.endFlare) return this.width;
+    return this.width+Math.max(this.startFlare*clamp(1-s/40,0,1),this.endFlare*clamp(1-(this.path().len-s)/40,0,1));
   }
   // Signed distance to the same strip and round end caps used by wallsNear.
   gap(x:number,z:number,apron=false) {
@@ -243,6 +253,21 @@ export class StreetGraph {
       for (const id of cells) {
         if (!this.cells.has(id)) this.cells.set(id, []);
         this.cells.get(id)!.push(link);
+      }
+    }
+    // Street width changes are through movements. The driveway and ramp
+    // aprons have their own profiles. Do not widen a side street to match
+    // a perpendicular boulevard or construct Paths for the whole city.
+    for (const [node,arms] of this.nodes) {
+      const bearing=(road:Link) => {
+        const d=road.data, i=node===road.from ? 2 : d.length-2, j=i===2 ? 4 : i-2;
+        return Math.atan2(d[j]-d[i],d[j+1]-d[i+1]);
+      };
+      for (const a of arms) for (const b of arms) {
+        if (a.width<=b.width || a===this.entry || b===this.entry ||
+            isVenueRoad(a.label) || isVenueRoad(b.label)) continue;
+        if (!a.twoWay && !b.twoWay && (a.from===node)===(b.from===node)) continue;
+        if (Math.cos(bearing(a)-bearing(b)) < -0.55) b.widen(node,a.width-b.width);
       }
     }
     // A ramp can cross another carriageway before it separates. Keep the
