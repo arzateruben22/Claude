@@ -313,11 +313,12 @@ try {
   // tenth or more in relative luminance (WCAG 2.3.1); a general flash needs a quarter of a tenth of the view's area doing it more
   // than three times in a second. The car stands still, so all that changes is the fire
   await fresh();
-  await check('no strobing: from behind and from the seat, lighting up and burning at 155, 200 and 260 mph, by night and by day', async () => {
+  await check('no strobing: from behind and from the seat, lighting up and burning at 155 to 260 mph, by night and by day, Retro and standard', async () => {
     await page.setViewportSize({ width: 320, height: 568 }); await page.waitForTimeout(300); const out = []; let bad = 0;
-    for (const [cam, mph, time] of [['chase', 155, 'night'], ['chase', 200, 'night'], ['cockpit', 220, 'night'], ['chase', 260, 'day']]) {
-      const r = await game(({ cam, mph, time }) => {
+    for (const [cam, mph, time, style] of [['chase', 155, 'night', 'retro'], ['chase', 200, 'night', 'retro'], ['cockpit', 220, 'night', 'retro'], ['chase', 260, 'day', 'retro'], ['chase', 260, 'night', 'retro'], ['chase', 260, 'night', 'standard']]) {
+      const r = await game(({ cam, mph, time, style }) => {
         const g = window.__game, cv = document.createElement('canvas'), GW = 16, GH = 28; cv.width = GW; cv.height = GH; const c2 = cv.getContext('2d', { willReadFrequently: true });
+        if (g.settings.style !== style) g.updateSettings({ ...g.settings, style });
         if (g.settings.time !== time) { g.updateSettings({ ...g.settings, time }); g.env.set(time, 'clear', true); }
         g.setPaused(false); window.__put(9000, mph); window.__hold(0.4, mph); g.setPaused(true); window.__look(cam);
         // (back to the moment it lights, the car already where it is)
@@ -332,11 +333,12 @@ try {
         for (let y = 0; y + 9 <= GH; y++) for (let x = 0; x + 5 <= GW; x++) { let n = 0; for (let j = 0; j < 9; j++) for (let i = 0; i < 5; i++) if (cells[(y + j) * GW + x + i] > 3) n++; area = Math.max(area, n / 45); }
         let step = 0; for (let i = 1; i < N; i++) step = Math.max(step, Math.abs(mean[i] - mean[i - 1]));
         return { flashes: worst(mean), swing: Math.max(...mean) - Math.min(...mean), step, area, hot: cells.filter((n) => n > 3).length / cells.length };
-      }, { cam, mph, time });
-      out.push(`${cam === 'chase' ? 'behind' : 'seat'} ${mph} ${time}: the whole view moves ${(r.swing * 100).toFixed(1)} % in all, ${(r.step * 100).toFixed(1)} % a twentieth, parts flashing over 3 a second ${(r.hot * 100).toFixed(1)} % of it`);
+      }, { cam, mph, time, style });
+      out.push(`${cam === 'chase' ? 'behind' : 'seat'} ${mph} ${time}${style === 'retro' ? '' : ' ' + style}: the whole view moves ${(r.swing * 100).toFixed(1)} % in all, ${(r.step * 100).toFixed(1)} % a twentieth, parts flashing over 3 a second ${(r.hot * 100).toFixed(1)} % of it`);
       out[out.length - 1] += `, at most ${(r.area * 100).toFixed(0)} % of any third of the view`;
       if (r.flashes > 0 || r.swing >= 0.1 || r.area > 0.25) bad++;
     }
+    await game(() => { const g = window.__game; g.updateSettings({ ...g.settings, style: 'retro' }); });
     expect(bad === 0, out.join('; ')); return out.join('; ');
   });
   await fresh();

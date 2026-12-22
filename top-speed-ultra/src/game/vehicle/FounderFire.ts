@@ -131,7 +131,7 @@ void main() {
   float u = position.x, v = position.y, kind = position.z;
   float side = aA.x, seed = aA.z, size = aA.w;
   vec3 up = vec3(0.0, 1.0, 0.0), back, right, p;
-  float live = 1.0, strength = 1.0, heat = 0.0, pull = 0.0;
+  float live = 1.0, strength = 1.0, fade = 1.0, heat = 0.0, pull = 0.0;
   // inSeat: the driver's own view, looking ahead (the middle of it kept clear); near: the driver's own view, any look but
   // back; mir: a mirror's camera while the driver is in the seat (the fire fills the glass: taller there, and a little out)
   float eye = distance(cameraPosition, uEye) < 0.02 ? 1.0 : 0.0, inSeat = uSeat * eye, near = uInside * eye, mir = uInside * (1.0 - eye), high = uHigh * (1.0 + 0.55 * mir);
@@ -152,6 +152,9 @@ void main() {
     float off = size * (0.02 + u * h * 0.42) + sway * u * smoothstep(0.3, 3.0, s);
     p = trail(s, side * (uTrack + 0.16 * mir) + off, back, right, live) + up * (0.01 + u * h) + back * (u * u * h * uLean * mix(1.25, 0.6, f));
     vP = vec4(s, u, seed, f); heat = f;
+    // (a sheet seen along its own plane closes up into a bright straight wire down the ribbon: it thins out there)
+    vec3 nrm = normalize(cross(back, up + right * (size * 0.42)));
+    fade = 0.12 + 0.88 * smoothstep(0.02, 0.20, abs(dot(nrm, normalize(cameraPosition - p))));
   } else if (kind < 3.5) {                                           // the licks that ride back along the ribbon
     float ph = aA.y + uPhase, c = floor(ph), f = ph - c, sd = h1(seed + c * 0.37), se = h1(seed * 1.9 + c * 0.61);
     float s = 0.15 + uLen * f * (0.3 + 0.7 * f);
@@ -212,14 +215,16 @@ void main() {
     strength = step(0.5, near) * (kind < 8.5 ? 1.0 : side < 0.0 ? uGlass.x : uGlass.y); pull = kind < 8.5 ? 0.03 : 0.006;
     vP = vec4(u, v, seed, aB.w);
   }
-  float on = strength * live * uLevel;
+  float whole = strength * uLevel, on = whole * live * fade;
   vec4 mv = viewMatrix * vec4(p, 1.0);
   // (no fire in the lens: what comes within 2 m of a camera thins out, gone at 0.7 m; the driver's own tongues and light are nearer than that)
   if (kind > 0.5 && kind < 7.5 && near < 0.5) on *= smoothstep(0.7, 2.1, -mv.z);
   vQ = vec4(kind, heat, on, inSeat);
   vec4 q = projectionMatrix * vec4(mv.xyz * (1.0 - pull), 1.0);
   vClip = vec3(q.x, near, q.w);
-  gl_Position = on > 0.001 ? q : vec4(2.0, 2.0, 2.0, 1.0);          // (nothing to draw: off the screen, no pixels)
+  // (a flame that is out goes off the screen, no pixels. Only a whole one: a corner sent away on its own, for being too near
+  // the lens say, dragged the rest of its flame across the view as a hard-edged patch)
+  gl_Position = whole > 0.001 ? q : vec4(2.0, 2.0, 2.0, 1.0);
 }`;
 const FRAG = /* glsl */`
 uniform sampler2D uNoise;
