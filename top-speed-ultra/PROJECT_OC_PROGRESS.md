@@ -51,7 +51,7 @@ answer".
   tsc, `npm run build` and both walking-page builds: exit 0. `tests/transitions.mjs`: pass on Retro and on Ultra at 375
   and 1440 wide. `tests/phone-budget.mjs`: no page errors on Retro and Ultra (its `--graphics=ultra` had been
   measuring Retro: the seed now says the player chose it). Regression boot, modes and phone: 103/105 first; both failures were
-  fixtures that set `paused` by hand to hold the world, which now shows the pause screen; they say so with `Game.still` (the
+  fixtures that set `paused` by hand to hold the world, which now shows the pause screen; they say so with `Game.still` (now `testHold`) (the
   checks are unchanged); the whole phone group then passed
   50/50 on the final build, and boot and modes had no failure (run before that last edit, which touches no drawing).
 - **Not proved.** Software rendering: the order of events is proved, not an iPhone's memory limit, speed or heat, and the

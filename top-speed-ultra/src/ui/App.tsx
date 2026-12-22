@@ -70,7 +70,7 @@ import {ProfileMedal} from '../ultra/Rewards';
 import {returnToRewards as returnAfterPreview, forgetReward} from '../ultra/returnRoute';
 import { Ico } from './Icons';
 import { Homes } from './Homes';
-import { takeGpuRisk } from '../game/render/budget';
+import { takeGpuRisk, leaveGpuRisk, leanUltra } from '../game/render/budget';
 import type { Job } from '../game/story';
 import { WorldMap } from './WorldMap';
 import { RadioCard } from './RadioCard';
@@ -196,6 +196,8 @@ const HINT_RADIAL = 'tsu.hint.radial';   // the one-time "Hold Pause for the qui
 const HINT_RETRO_TBAR = 'tsu.hint.retrotbar';
 const RETRO_HINT_MS = 4000;
 
+// (outside the component: React may run a first render twice, and only the first finds the breaker's mark)
+const bootNote = { current: '' };
 export function App({ slots }: { slots?: AppSlots } = {}) {
   const host = useRef<HTMLDivElement>(null);
   const game = useRef<Game | null>(null);
@@ -232,16 +234,21 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const [loadProgress, setLoadProgress] = useState<number | null>(null);
   // the crash-loop breaker (render/budget.ts): a phone whose last page died on High or Ultra (no event; the viewer
   // reloaded it) starts on Retro Low, saved, and is told why once the menu is up
-  const bootNote = useRef('');
   const [bootShown, setBootShown] = useState('');
   const [settings, setSettings] = useState<Settings>(() => {
     const s = loadSettings(), risk = takeGpuRisk();
     if (!risk || !(s.quality === 'high' || s.quality === 'ultra')) return s;
     const next = { ...s, ...graphicsPatch('retro') };
     saveSettings(next);
-    bootNote.current = `The game closed on ${risk.quality === 'ultra' ? 'Ultra' : 'High'} last time (this phone ran short of graphics memory), so it started on Retro Low. You can pick Ultra again in Settings.`;
+    bootNote.current = `The game closed on ${risk.quality === 'ultra' ? 'Ultra' : 'High'} last time (this phone ran short of graphics memory), so it started on Retro Low. You can pick Ultra again in Settings${leanUltra() ? '; it will run a lighter version' : ''}.`;
     return next;
   });
+  // (a page put away by the player is not a page that ran out: the breaker's mark says which)
+  useEffect(() => {
+    const go = () => leaveGpuRisk(true), back = () => leaveGpuRisk(false), seen = () => leaveGpuRisk(document.hidden);
+    addEventListener('pagehide', go); addEventListener('pageshow', back); document.addEventListener('visibilitychange', seen);
+    return () => { removeEventListener('pagehide', go); removeEventListener('pageshow', back); document.removeEventListener('visibilitychange', seen); };
+  }, []);
   // the menu's tile: Free Drive, or Easy / Medium / Extreme (timed runs, Speed Survival's rules); saved with the settings
   const tile: Tile = settings.tile;
   // Pursuit's starting heat the last time it was picked (the Pursuit tile goes back to it)
@@ -256,7 +263,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const [hudOn, setHudOn] = useState(true);
   // Pursuit's intro (game/pursuitIntro.ts): which part is up; the HUD and the controls wait under it
   const [introUi, setIntroUi] = useState<'full' | 'still' | 'flash' | 'hud' | 'off'>('off');
-  const [gfx, setGfx] = useState<Graphics3D>('ok');                   // the 3D context (Game.graphics): the "Graphics reset" card
+  const [gfx, setGfx] = useState<Graphics3D>('ok');                   // the 3D context (Game.context3D): the "Graphics reset" card
   const [gfxNote, setGfxNote] = useState('');                         // what the game did about a loss (a step down)
   const [error, setError] = useState('');
   const [boardMode, setBoardMode] = useState<Mode>('survival');
