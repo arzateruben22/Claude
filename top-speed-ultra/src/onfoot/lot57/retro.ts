@@ -15,7 +15,7 @@
 //              across any plane, so walls and paving stay clean), the sky in flat luminance bands, and the palette
 //              (16-bit colour, 5-6-5) with a 4x4 Bayer dither.
 import * as THREE from 'three';
-import { STEP_LIFT, STEP_LIFT_GLSL } from '../../game/CabinStep';
+import { STEP_GLARE, STEP_LIFT, STEP_LIFT_GLSL } from '../../game/CabinStep';
 import { RetroSkyOver, type RetroWorld } from '../../game/render/style';
 
 const PBR_ONLY = /\b(roughnessFactor|metalnessFactor|specularIntensityFactor|specularColorFactor|sheenSpecular\w*|clearcoatSpecular\w*|iridescence\w*|computeSpecularOcclusion)\b|\bmaterial\.(?!diffuseColor\b)[A-Za-z_]+/;
@@ -31,7 +31,7 @@ const U = {
 };
 /** the step out of the car and back in (2026-12-22): how much of the drive's light and sky the page wears this frame
  *  (CabinStep.sky; the pages set it), 0 on foot */
-export const STEP_LOOK = { k: 0, world: null as RetroWorld | null };
+export const STEP_LOOK = { k: 0, glare: 0, world: null as RetroWorld | null };
 // the toon light: the gradient's steps for the sun, and the skylight lifted (a toon material has no environment map,
 // which on HD lights a shaded wall to about half its sunlit side)
 const LIGHTS_PARS = /* glsl */ `
@@ -284,7 +284,7 @@ export class RetroPass {
         uRes: { value: new THREE.Vector2(size.x, size.y) }, uNear: { value: 0.05 }, uFar: { value: 2600 },
         uExposure: { value: 1 }, uSat: { value: this.options.saturation }, uInk: { value: this.options.ink }, uInkFar: { value: this.options.inkFar },
         uInkColor: { value: new THREE.Color(0x1d1612) }, uLevels: { value: new THREE.Vector3(...this.options.levels) }, uBands: { value: this.options.skyBands },
-        uStep: { value: 1 }, uDither: { value: this.options.dither }, uGold: { value: 0 }, uLift: { value: 0 },
+        uStep: { value: 1 }, uDither: { value: this.options.dither }, uGold: { value: 0 }, uLift: { value: new THREE.Vector2() },
       },
       depthTest: false, depthWrite: false, toneMapped: false,
       vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
@@ -292,7 +292,8 @@ export class RetroPass {
 uniform sampler2D tColor;
 uniform sampler2D tDepth;
 uniform vec2 uRes;
-uniform float uNear, uFar, uExposure, uSat, uInk, uInkFar, uBands, uStep, uDither, uGold, uLift;
+uniform float uNear, uFar, uExposure, uSat, uInk, uInkFar, uBands, uStep, uDither, uGold;
+uniform vec2 uLift;
 uniform vec3 uInkColor, uLevels;
 varying vec2 vUv;
 // three's ACES fit (as the renderer's own tone map on HD and Ultra)
@@ -328,7 +329,7 @@ void main() {
     float lq = ( floor( l * uBands ) + 0.5 ) / uBands;
     c = clamp( c * ( lq / max( l, 1e-3 ) ), 0.0, 1.0 );
   } else {
-    if ( uLift > 0.0 ) c = stepLift( c, vec2( uLift, 0.0 ) );   // (the step out of the car: game/CabinStep.ts)
+    if ( uLift.x + uLift.y > 0.0 ) c = stepLift( c, uLift );   // (the step out of the car: game/CabinStep.ts)
     // ink: the depth's second difference (relative), across and down, a pixel or two out; fades with distance
     vec2 px = uStep / uRes;
     float z0 = invZ( vUv );
@@ -363,7 +364,7 @@ void main() {
   }
   render(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
     const r = this.renderer, u = this.mat.uniforms;
-    u.uNear.value = camera.near; u.uFar.value = camera.far; u.uExposure.value = r.toneMappingExposure; u.uGold.value = this.gold; u.uLift.value = STEP_LIFT * STEP_LOOK.k;
+    u.uNear.value = camera.near; u.uFar.value = camera.far; u.uExposure.value = r.toneMappingExposure; u.uGold.value = this.gold; u.uLift.value.set( STEP_LIFT * STEP_LOOK.k, STEP_GLARE * STEP_LOOK.glare );
     const prev = r.getRenderTarget();
     r.setRenderTarget(this.rt);
     r.render(scene, camera);
@@ -375,5 +376,5 @@ void main() {
    *  parked): it linked inside the first walking frame on Low, a 55 ms wait there at Vega & Vinnie's on the suite's
    *  software GPU (tests/_park-trace.mjs --quality=low --style=retro). Nothing is drawn. */
   warm() { const r = this.renderer, prev = r.getRenderTarget(); try { r.setRenderTarget(null); r.compile(this.quad as unknown as THREE.Object3D, this.cam); (this.over ??= new RetroSkyOver()).warm(r, this.cam as unknown as THREE.PerspectiveCamera); } finally { r.setRenderTarget(prev); } }
-  dispose() { this.rt.depthTexture?.dispose(); this.rt.dispose(); this.mat.dispose(); this.quad.geometry.dispose(); this.over?.dispose(); this.over = null; STEP_LOOK.k = 0; STEP_LOOK.world = null; }
+  dispose() { this.rt.depthTexture?.dispose(); this.rt.dispose(); this.mat.dispose(); this.quad.geometry.dispose(); this.over?.dispose(); this.over = null; STEP_LOOK.k = STEP_LOOK.glare = 0; STEP_LOOK.world = null; }
 }

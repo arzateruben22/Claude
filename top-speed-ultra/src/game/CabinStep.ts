@@ -172,7 +172,8 @@ export class CabinStep {
   }
   /** how far the eye has adapted from the cabin toward the lot's light: 0 in the seat, 1 at the swap (the drive side) */
   adapt = 0;
-  /** the daylight in your face half way through the doorway, 0 at the seat and at the swap (STEP_GLARE; the drive side) */
+  /** the daylight in your face half way through the doorway, 0 at the seat and at the swap (STEP_GLARE), and
+   *  again beside the car on the walking side */
   glare = 0;
   /** how much of the drive's own light and sky the walking page wears: 1 at the swap, eased away over SKY_SECONDS (past
    *  the step's end), and back to 1 by the swap on Drive on */
@@ -281,6 +282,9 @@ export class CabinStep {
     const x = clamp01((this.progress - THRESHOLD) / (1 - THRESHOLD));
     // step -> the walking eye (the page's rig, placed just before this call): leaves the step with the drive side's
     // velocity and settles into the rig
+    // (and beside the car: its flank, the open cabin and, in third person, your own back fill the view for a moment, a
+    // black shape without it. As through the doorway, nothing at either end)
+    this.glare = (this.returning ? 1 : 0.5) * Math.sin(x * Math.PI) ** 2;
     if (this.returning) this.sky = Math.max(this.skyFrom, curve(clamp01((1 - x) / 0.6)));
     this.tmp.copy(eye.position);
     const c = Math.cos(this.carYaw), sn = Math.sin(this.carYaw), dx = SWAP_AT.x - DOOR_AT.x, dz = SWAP_AT.z - DOOR_AT.z;

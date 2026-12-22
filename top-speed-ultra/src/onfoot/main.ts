@@ -871,7 +871,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     else { const c = player.camera(camera); hideAvatar = c.hide; if (player.view === 'third' && !c.hide) overRoof(camera, mine.collider); }
     embed?.crossing?.walk(camera, lot.door, dt);
     if (embed?.crossing?.active && insideBody(camera, player.x, player.z)) hideAvatar = true;
-    if (embed?.crossing) { STEP_LOOK.k = embed.crossing.sky; STEP_LOOK.world = env; }
+    if (embed?.crossing) { STEP_LOOK.k = embed.crossing.sky; STEP_LOOK.glare = embed.crossing.active ? embed.crossing.glare : 0; STEP_LOOK.world = env; }
     carDoor.update(dt, player.x, player.z, lot.door.x, lot.door.z);
     person?.signature?.(!hideAvatar && player.view === 'third');
     if (person) person.group.visible = true;
