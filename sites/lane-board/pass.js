@@ -8,13 +8,13 @@
   "use strict";
 
   const C = window.Common, core = C.core, build = C.build, byId = C.byId;
-  const LOOK_AGAIN = 20000;
+  const LOOK_AGAIN = 20000, LOOK_SOON = 8000;  // soon: while the car is in the lane
   const side = byId("side"), body = byId("body");
   const glass = window.SkylarkGlass(byId("glass"));
   const address = core.shop.address.line1.replace("Boulevard", "Blvd");
 
   let token = null, card = null;
-  let now = null, me = null, drawn = "";
+  let now = null, me = null, drawn = "", timer = 0;
   let isAsking = false, isShown = false;       // isAsking: the refund question is open. isShown: the code was asked for while in line
 
   // ---------------------------------------------------------------- what the page says, worked out before anything is drawn
@@ -103,7 +103,7 @@
 
     const place = view.place && !(view.place.status === "ready" && saved.readyOn && saved.readyOn !== core.time.today()) ? view.place : null;
     const washedToday = view.kind === "plan" && (extra.isDone || saved.usedOn === core.time.today());
-    const isLast = view.kind === "code" || (view.kind === "pack" && view.left === 0);
+    const isLast = view.kind !== "plan" && !view.works;
     if (place) nodes.push(tracker(view, place, isLast));
     if (view.kind === "pack") nodes.push(build("p", { class: "pass__left" }, [build("b", { text: view.left + " of " + view.of + " left" }), view.left ? " Anyone with this code can use what's left." : ""]));
 
@@ -245,6 +245,8 @@
   // ---------------------------------------------------------------- asking the core
 
   async function ask() {
+    clearTimeout(timer);
+    timer = setTimeout(function () { if (document.hidden) return; ask(); }, now && now.place ? LOOK_SOON : LOOK_AGAIN);
     if (isAsking) return;
     const asked = token || card;
     const answer = token ? await core.purchase.get(token) : await core.gift.open(card);
@@ -281,12 +283,14 @@
 
   function start() {
     // Two kinds of link can be opened one after the other in one tab. The last one counts, also after a reload.
-    const opened = /[#&]([gc])=/.exec(location.hash);
+    const opened = /[#&]([gc])=([^&]*)/.exec(location.hash), raw = opened ? decodeURIComponent(opened[2]) : "";
     if (opened) history.replaceState({ link: opened[1] }, "");
     const kind = (history.state || {}).link || "g";
     token = kind === "g" ? core.token("g") : null;
     card = kind === "c" ? core.token("c") : null;
-    if (!token && !card) return nothing("Your code", "Open the link in the email we sent you. Or sign in with your email to see everything you bought.");
+    if (!opened && !token && !card) return nothing("Your code", "Open the link in the email we sent you. Or sign in with your email to see everything you bought.");
+    // A link that was cut off when it was copied. The core does not read it, and the one before it is not what was asked for.
+    if (opened && raw !== (token || card)) return nothing("This link doesn't work", "A part of it may be missing. Open it again from the email we sent you, or sign in to see everything you bought.");
     side.hidden = false;
     const saved = token && C.kept.find(token);
     if (saved && saved.n) showSide(saved.n);
@@ -296,8 +300,7 @@
 
   start();
   window.addEventListener("hashchange", function () { if (/[#&][gc]=/.test(location.hash)) location.reload(); });
-  setInterval(function () { if (!document.hidden && now) ask(); }, LOOK_AGAIN);
-  document.addEventListener("visibilitychange", function () { if (!document.hidden && now) ask(); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && (token || card)) ask(); });
   if (core.mode === "demo") core.on("line", ask);
   window.addEventListener("online", ask);
   window.addEventListener("offline", draw);

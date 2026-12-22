@@ -3,9 +3,19 @@
 window.Hour = (function () {
   "use strict";
 
+  // Read before the core takes the token out of the address: what a "Move it" or "Cancel it" link came for.
+  const wants = (/[#&]do=(move|cancel)\b/.exec(location.hash) || [])[1] || null;
   const core = window.Core.init(window.SHOP);
   const LONG_DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const $ = function (id) { return document.getElementById(id); };
+
+  // Between two pages the browser may give up on the cross-fade. The page is there either way.
+  ["pageswap", "pagereveal"].forEach(function (name) {
+    window.addEventListener(name, function (event) {
+      const fade = event.viewTransition;
+      if (fade) [fade.ready, fade.finished].forEach(function (one) { if (one) one.catch(function () {}); });
+    });
+  });
 
   /* ---------- the shop ---------- */
 
@@ -276,7 +286,7 @@ window.Hour = (function () {
   };
 
   return {
-    core: core, $: $, LONG_DAYS: LONG_DAYS, NO_PEEL: NO_PEEL, ANSWERED: ANSWERED, LOOKS: LOOKS,
+    core: core, wants: wants, $: $, LONG_DAYS: LONG_DAYS, NO_PEEL: NO_PEEL, ANSWERED: ANSWERED, LOOKS: LOOKS,
     facial: facial, step: step, person: person,
     fullTime: fullTime, clockTime: clockTime, noonOf: noonOf, dateOf: dateOf, daysAway: daysAway, capital: capital, monthDay: monthDay,
     longDate: longDate, dayWord: dayWord, fullWhen: fullWhen, shortWhen: shortWhen, lineWords: lineWords, count: count,

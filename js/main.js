@@ -104,7 +104,7 @@
       return false;
     }
     if (state.tip && state.tip.cents > cents) { state.tip = null; state.ownTip = false; }   // a tip is never more than the food
-    if (state.step === "pay") leavePayment();                                               // what is being paid for is something else now
+    if (state.step === "pay") { leavePayment(); history.back(); }                           // what is being paid for is something else now
     if (state.editing && !state.lines.some(function (line) { return line.uid === state.editing.uid; })) state.editing = null;
     if (state.strip && !countOf(state.strip)) state.strip = null;
     keep();
@@ -1044,6 +1044,10 @@
     if (me) {
       ["name", "email", "phone"].forEach(function (name) { $("f-" + name).value = me[name] || ""; });
       $("f-remember").checked = true;
+    } else if (core.account.signedIn()) {
+      core.account.me().then(function (got) {
+        if (got.ok) ["name", "email", "phone"].forEach(function (name) { if (!$("f-" + name).value) $("f-" + name).value = got.client[name] || ""; });
+      });
     }
     $("details").addEventListener("submit", goOn);
     $("f-tip").addEventListener("input", typedTip);

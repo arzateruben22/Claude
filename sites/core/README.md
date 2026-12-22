@@ -51,7 +51,7 @@ Do the steps in order. After each one there is a check. If the check fails, stop
 
 ### 1. Finish shop.js
 
-Take out `demo: true` and `preview: true`, and fill in everything that is still `null` and shows on the site: hours, phone, address, prices, the cancellation rule. `privacyUrl` has to be the address of the shop's privacy page. Take discount codes out of the file, because anyone can read it. You add them in the console later.
+Take out `demo: true` and `preview: true`, and fill in everything that is still `null` and shows on the site: hours, phone, address, prices, the cancellation rule. Under `confirm`, change each `false` to `true` once the shop has said yes to it. The site does not start while one of them is still `false`. `privacyUrl` has to be the address of the shop's privacy page. Take discount codes out of the file, because anyone can read it. You add them in the console later.
 
 **Check.** Run `node sites/core/tools/check-static.mjs sites/<site>`. It ends with `PASS`.
 

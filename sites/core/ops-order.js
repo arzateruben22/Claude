@@ -30,7 +30,14 @@
    5. Cancelling moves the order in one transaction and sends the money back after
       it. If something stops in between, the sweep finishes it.
 
-   What an order counts as "today": the day it is picked up, in the shop's zone. */
+   What an order counts as "today": the day it is picked up, in the shop's zone.
+
+   What "ahead" counts, in the line a page reads and on an order's own page (countAhead): the paid orders that are
+   made before this one, so those that are due earlier, and those due at the same time with a lower number. The one in
+   the cook's hands is not finished, so it counts. One that is ready does not, and neither does one that is not paid.
+   Example, three orders to a pickup time: number 41 is being made and 42 waits, both for 12:50, and 43 is for 7 PM.
+   Someone who orders now reads "2 ahead of you, ready about 12:50" and gets number 44. On the kitchen screen 41 and 42
+   stand above it. */
 (function (root) {
   "use strict";
 
@@ -46,6 +53,7 @@
   const LINE = "line";                                            // the lock around shops.live_queue
   const STEPS = ["received", "making", "ready", "picked_up"];     // the way of an order, one step at a time
   const ACTIVE = ["received", "making", "ready"];
+  const REASON_LONG = 140;                                        // why the shop paused, as everyone may read it
   const PUBLIC_LEFT = 5;                                          // a count is shown when it is this low, or when the shop says so
   const MAX_PENDING = 2;                                          // unpaid orders at one time, for one customer
   const MAX_PENDING_IP = 5;                                       // and for one address: customers share the shop's Wi-Fi
@@ -273,6 +281,18 @@
     return queue && isOverdue(queue, now) ? Object.assign({}, queue, CALM) : queue;
   }
 
+  /* Text on one line and not too long. Letters are never cut in two. */
+  function oneLine(text, most) {
+    const letters = Array.from(String(text || "").replace(/\s+/g, " ").trim());
+    return (letters.length > most ? letters.slice(0, most - 1).join("").trim() + "\u2026" : letters.join("")) || null;
+  }
+
+  /* What everyone may know about a pause: why, in the words that were typed for it, and until when. */
+  function pauseTold(queue) {
+    const isPaused = !!queue && queue.paused === true;
+    return { reason: isPaused ? oneLine(queue.reason, REASON_LONG) : null, until: isPaused && given(queue.until) ? queue.until : null };
+  }
+
   /* The busy hour without the pause. The counter goes on during a pause, but the kitchen is as busy for everyone. */
   function onlyBusy(state) {
     return state.live_queue ? { addMinutes: state.live_queue.addMinutes || 0 } : null;
@@ -286,7 +306,7 @@
 
   function refusePickup(plan) {
     const more = {};
-    for (const name of ["slots", "items", "days", "dates", "opensAt", "until"]) if (plan[name] !== undefined) more[name] = plan[name];
+    for (const name of ["slots", "items", "days", "dates", "opensAt", "until", "reason"]) if (plan[name] !== undefined) more[name] = plan[name];
     Ops.stop(plan.code, plan.message, plan.field, more);
   }
 
@@ -298,6 +318,7 @@
     if (plan.ok) return plan;
     // plan.days: it is not sold out but not sold on that weekday. The engine's sentence says so.
     if (plan.code === "sold_out" && !plan.days) refuseShort(ctx, findShort(ctx, lines, state.stock), false);
+    if (plan.code === "paused") Object.assign(plan, pauseTold(state.live_queue));
     return refusePickup(plan);
   }
 
@@ -798,8 +819,14 @@
 
   /* ---------- the customer's operations ---------- */
 
+  /* The line as everyone may see it. A shop can have both: lanes for who stands there, numbers for what was ordered. */
   function lineNow(ctx, state) {
-    return Engine.line(ctx.config, state, ctx.now());
+    const lanes = lanesOf(ctx).length ? Engine.line(ctx.config, state, ctx.now()) : null;
+    const numbers = !lanes || ctx.config.order ? Engine.line(Object.assign({}, ctx.config, { queue: null }), state, ctx.now()) : null;
+    // The engine counts up to the time the kitchen could have it. When that pickup time is full, the promise is a later
+    // one, and the orders in between are made first as well.
+    if (numbers && given(numbers.readyAt)) numbers.ahead = countAhead(ctx, state.orders, numbers.readyAt, null);
+    return Object.assign({}, numbers, lanes, pauseTold(state.live_queue));
   }
 
   /* The engine counts the next number from the orders it sees. The counter knows it better: cancelled orders had one too. */
@@ -842,14 +869,21 @@
     return Math.min(dayStart(ctx, date), evening ? evening.start : Infinity);
   }
 
+  /* How many are made before an order that is due at this moment: see the top of this file. own: the order itself, or
+     null for one that would be placed now and get the highest number. */
+  function countAhead(ctx, orders, at, own) {
+    const since = countsFrom(ctx, at);
+    const isBefore = (row) => row.pickup_at < at || (row.pickup_at === at && (!own || (row.day === own.day && row.number < own.number)));
+    return orders.filter((row) => ["received", "making"].includes(row.status) && row.pickup_at >= since && isBefore(row)).length;
+  }
+
   /* Where this order stands: how many are made before it, and when it is ready. */
   async function placeOf(ctx, order) {
     if (!ACTIVE.includes(order.status)) return null;
     const readyAt = order.ready_at || order.pickup_at;
     if (order.status === "ready") return { ahead: 0, readyAt };
     const others = await ctx.store.find("orders", { status: { in: ["received", "making"] }, pickup_at: { gte: countsFrom(ctx, order.pickup_at), lte: order.pickup_at } });
-    const isBefore = (row) => row.pickup_at < order.pickup_at || (row.day === order.day && row.number < order.number);
-    return { ahead: others.filter((row) => row.id !== order.id && isBefore(row)).length, readyAt };
+    return { ahead: countAhead(ctx, others, order.pickup_at, order), readyAt };
   }
 
   async function orderByToken(ctx, token) {
@@ -1327,7 +1361,7 @@
     const now = inForce(queue, ctx.now());
     const line = Engine.line(ctx.config, { live_queue: now }, ctx.now());
     return {
-      lanes: line.lanes || [], paused: now.paused, reason: now.reason, until: now.until, addMinutes: now.addMinutes, updatedAt: queue.updatedAt || null,
+      lanes: line.lanes || [], paused: now.paused, reason: pauseTold(now).reason, until: now.until, addMinutes: now.addMinutes, updatedAt: queue.updatedAt || null,
       entries: queue.entries.map((entry) => {
         const thing = soldThing(ctx, entry.itemId);
         const lane = lanesOf(ctx).find((one) => one.id === entry.lane);
@@ -1382,11 +1416,12 @@
   }
 
   /* Stops online orders too: engine.pickup reads the same fields. on: false with addMinutes is a busy hour: open, but
-     every new order takes that much longer. minutes says how long either lasts. */
+     every new order takes that much longer. minutes says how long either lasts. reason is for everyone to read ("The oven
+     is down"), so the console shows it back the way it will be read. */
   async function pauseOp(ctx, args) {
     const addMinutes = args.on ? 0 : args.addMinutes || 0;
     const until = (args.on || addMinutes) && args.minutes ? ctx.now() + args.minutes * MINUTE : null;
-    const next = { paused: args.on, reason: (args.on && args.reason) || null, until, addMinutes };
+    const next = { paused: args.on, reason: args.on ? oneLine(args.reason, REASON_LONG) : null, until, addMinutes };
     const queue = await ctx.store.tx((tx) => changeQueue(ctx, tx, (now) => Object.assign({}, now, next)));
     return queueView(ctx, queue);
   }

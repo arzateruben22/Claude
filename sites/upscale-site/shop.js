@@ -18,6 +18,7 @@ window.SHOP = {
   demo: false,
   preview: true,
   live: null,
+  demoPin: "2468",        // opens the owner's side while live is null
   texts: false,
 
   // Not given yet.

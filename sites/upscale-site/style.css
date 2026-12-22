@@ -162,7 +162,7 @@ h3 { font: 800 min(2rem, 12vw)/.95 var(--display); text-transform: uppercase; }
 .times { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.4rem, 1fr)); gap: 1px; overflow: hidden; }
 .time { position: relative; min-height: 3rem; padding: 0 .2rem; text-align: center; font-weight: 600; white-space: nowrap; }
 .time::after { content: ""; position: absolute; inset: -1px auto -1px -1px; width: 1px; background: var(--rule); box-shadow: 0 0 0 0; }
-.time::before { content: ""; position: absolute; inset: -1px -1px auto -1px; height: 1px; background: var(--rule); }
+.time::before { content: ""; position: absolute; inset: -1px -100vw auto -1px; height: 1px; background: var(--rule); }
 .time[aria-pressed="true"] { background: var(--cobalt); color: #fff; }
 @media (hover: hover) { .time:not([aria-pressed="true"]):hover { background: var(--text); color: var(--ground); } }
 .time:focus-visible, .date:focus-visible { outline-offset: -4px; }
@@ -198,6 +198,28 @@ h3 { font: 800 min(2rem, 12vw)/.95 var(--display); text-transform: uppercase; }
 .solid { min-height: 3.5rem; padding: .5rem 1.25rem; background: var(--cobalt); color: #fff; text-align: center; font-weight: 600; font-size: 1.0625rem; }
 .solid--big { min-height: 4rem; font: 800 1.75rem/1 var(--display); text-transform: uppercase; }
 .solid:disabled { opacity: .6; cursor: default; }
+
+.block-again { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .9rem; padding-top: .5rem; font-size: 1.0625rem; }
+.cards { margin: 0; padding: 0; border: 0; }
+.cards legend { padding: 0; }
+.cards input:checked { box-shadow: inset 0 0 0 5px var(--ground); }
+.paying { padding-top: 1.1rem; }
+
+/* ---------------------------------------------------------------- booked */
+
+.booked { padding-top: .3rem; }
+.booked .words { padding-top: .35rem; }
+.booked-mail { padding-top: .7rem; font-size: 1.0625rem; }
+.booked .aside { padding-top: .2rem; max-width: 34rem; }
+.is-booked { padding-bottom: 1rem; }
+/* Set in px and vw: at a doubled text size the day and its ring still fit on the phone. */
+.when { position: relative; display: table; margin: 1.6rem 0 1.9rem 1.25rem; padding: 0 .1em; font: 800 min(88px, 24vw)/.86 var(--display); text-transform: uppercase; }
+.when span { display: block; }
+.when span + span { font-size: .864em; white-space: nowrap; }
+.when--long, .booked .when { font-size: min(76px, 19.5vw); }
+.when--long span + span, .booked .when span + span { font-size: 1em; }
+.coming-title { font: 400 1.0625rem/1.4 var(--read); text-transform: none; }
+.coming-what { font-size: 1.0625rem; text-wrap: pretty; }
 
 /* ---------------------------------------------------------------- prices */
 
@@ -364,17 +386,11 @@ h3 { font: 800 min(2rem, 12vw)/.95 var(--display); text-transform: uppercase; }
 .mine-ask { max-width: 32rem; padding-bottom: 1rem; }
 .mine-ask .field, .mine-ask .solid { grid-column: 1 / -1; }
 .mine-first { padding-top: .6rem; }
-.coming-title { font: 400 1.0625rem/1.4 var(--read); text-transform: none; }
-/* Set in px and vw: at a doubled text size the day and its ring still fit on the phone. */
-.when { position: relative; display: table; margin: 1.6rem 0 1.9rem 1.25rem; padding: 0 .1em; font: 800 min(88px, 24vw)/.86 var(--display); text-transform: uppercase; }
-.when span { display: block; }
-.when span + span { font-size: .864em; white-space: nowrap; }
-.when--long { font-size: min(76px, 19.5vw); }
-.when--long span + span { font-size: 1em; }
-.coming-what { font-size: 1.0625rem; text-wrap: pretty; }
 .coming + .coming { margin-top: 1.6rem; padding-top: 1.1rem; border-top: 1px solid var(--ink); }
 .pair { display: flex; padding-top: 1rem; }
-.outlined { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 3.5rem; border: 2px solid var(--ink); font-weight: 600; text-decoration: none; }
+.pair .outlined + .outlined { margin-left: -2px; }
+.outlined.is-main { background: var(--ink); color: var(--chalk); }
+.outlined { flex: 1; text-align: center; display: flex; align-items: center; justify-content: center; min-height: 3.5rem; border: 2px solid var(--ink); font-weight: 600; text-decoration: none; }
 @media (hover: hover) { .outlined:hover { background: var(--ink); color: var(--chalk); } }
 .coming a.solid { display: flex; align-items: center; justify-content: center; text-decoration: none; }
 .coming .solid { width: 100%; margin-top: 1.2rem; }
@@ -386,23 +402,64 @@ h3 { font: 800 min(2rem, 12vw)/.95 var(--display); text-transform: uppercase; }
 .visit-date small, .visit-name small { display: block; font: 400 .875rem/1.4 var(--read); text-transform: none; color: var(--quiet); }
 .visit-what { flex: 1 1 9rem; }
 .visit-name { font-weight: 600; }
-.visit-row > .word { margin-top: -.6rem; }
-.visit-row .block { flex: 1 0 100%; padding-right: 0; }
-.mine-foot { padding-top: 1rem; }
+.visit-again { margin-top: -.6rem; }
+.visit-block { flex: 1 0 100%; }
+.mine .block { padding-right: 0; }
+.visit-block .block { padding-top: 1.4rem; }
+.mine-say { padding: .1rem 0 1rem; font-weight: 600; font-size: 1.0625rem; }
+.coming-old { padding: .4rem 0 .5rem; font: 800 min(2.75rem, 13vw)/.92 var(--display); text-transform: uppercase; }
+.coming-terms { padding-top: .8rem; }
+/* While something is open under an appointment it says its own terms. */
+[data-panel]:not(:empty) + .coming-terms { display: none; }
+.coming-side > .aside { padding-top: .8rem; }
+.coming-side h2 { padding: 1rem 0 .2rem; font-size: 2rem; }
+.asked { padding: 1.2rem 0 .6rem; }
+.sheet--mine { margin: 0 calc(var(--edge) * -1) 1.4rem; }
+.mine-foot { padding-top: 1.75rem; }
+.mine-foot > .words { padding-top: .6rem; }
 
-/* What the core draws: the payment step and an appointment opened from its link. */
-[class^="c-"] { max-width: 37.5rem; }
-[class$="__title"] { padding-bottom: .7rem; }
-[class$="__when"] { font-weight: 600; font-size: 1.125rem; }
-[class$="__facts"], [class$="__money"] { margin-top: .9rem; border-top: 1px solid var(--text); }
-[class$="__row"] { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-bottom: 1px solid var(--rule); }
+/* Receipts, cards and details open in place. */
+.more { border-top: 1px solid var(--ink); }
+.more + .words { border-top: 1px solid var(--ink); }
+.more summary { display: flex; align-items: center; justify-content: space-between; min-height: 3.5rem; font: 700 1.5rem/1 var(--display); text-transform: uppercase; cursor: pointer; list-style: none; }
+.more summary::-webkit-details-marker { display: none; }
+.more summary::after { content: "Open"; font: 600 1rem/1.4 var(--read); text-transform: none; text-decoration: underline; text-underline-offset: .25em; text-decoration-thickness: 1px; }
+.more[open] summary::after { content: "Close"; }
+.more-in { padding-bottom: 1.4rem; }
+.line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; padding: .5rem 0; border-top: 1px solid #c9c8c2; }
+.line > p:first-child { flex: 1 1 11rem; }
+.line small { display: block; font-size: .875rem; color: var(--quiet); }
+.line-sum { font-weight: 600; }
+.line .problem { flex: 1 0 100%; }
+
+/* What the core draws: the payment step, a pay link and a place on the waiting list. */
+[class$="__title"], [class$="__panel-title"] { padding-bottom: .5rem; font: 800 1.75rem/1 var(--display); text-transform: uppercase; }
+.mine-part [class$="__title"] { font-size: min(3.5rem, 15vw); line-height: .9; }
+[class$="__money"], [class$="__summary"], [class$="__facts"] { border-top: 1px solid var(--rule); }
+[class$="__money"] + [class$="__summary"] { border-top: 0; }
+[class$="__row"] { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-bottom: 1px solid var(--rule); font-size: 1.0625rem; }
 [class$="__row"] dd { font-weight: 600; text-align: right; }
-[class$="__terms"] { padding: .9rem 0; }
-[class$="__buttons"] { display: flex; flex-wrap: wrap; gap: .6rem 1rem; padding-bottom: 1rem; }
+[class$="__kept"], [class$="__terms"], [class$="__state"], [class$="__lines"] { padding-top: .8rem; font-size: 1.0625rem; text-wrap: pretty; }
+[class$="__terms"] { display: grid; gap: .35rem; }
+[class$="__status"]:not(:empty) { padding-top: .6rem; }
+[class*="__error"]:not([hidden]) { display: flex; align-items: center; gap: .55rem; padding-top: .9rem; font-weight: 600; font-size: 1.0625rem; }
+[class$="__buttons"] { display: flex; flex-wrap: wrap; gap: .6rem 1rem; padding-top: 1rem; }
 button[class*="__button"] { flex: 1 1 9rem; min-height: 3.5rem; padding: .4rem 1.25rem; border: 2px solid var(--text); font-weight: 600; text-align: center; }
-button[class*="__button--main"] { border-color: var(--cobalt); background: var(--cobalt); color: #fff; }
-[class$="__link"] { flex: 1 0 100%; font-weight: 600; padding: .6rem 0; }
-.c-note { font-size: .875rem; color: var(--quiet); }
+button[class*="__button--main"] { min-height: 4rem; border: 0; background: var(--cobalt); color: #fff; font: 800 1.75rem/1 var(--display); text-transform: uppercase; }
+button[class*="__button"][aria-disabled="true"] { opacity: .6; cursor: default; }
+[class$="__foot"] { padding-top: .8rem; }
+.c-note { font-size: .875rem; line-height: 1.4; color: var(--quiet); }
+.c-paystep fieldset { min-width: 0; margin: 1rem 0 0; padding: .7rem .9rem .9rem; border: 1px solid var(--rule); }
+.c-paystep legend { padding: 0 .4rem; margin-left: -.4rem; font: 600 1.0625rem/1.4 var(--read); text-transform: none; }
+.c-paystep .c-note { padding-top: .6rem; }
+.c-paystep__outcome, .c-paylink__tip { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; cursor: pointer; }
+.c-paystep__outcome input, .c-paylink__tip input { flex: none; width: 1.5rem; height: 1.5rem; margin: 0; appearance: none; border: 2px solid var(--text); cursor: pointer; }
+.c-paystep__outcome input:checked, .c-paylink__tip input:checked { background: var(--text); box-shadow: inset 0 0 0 5px var(--ground); }
+.c-paylink__tips { margin: 0; padding: 1rem 0 0; border: 0; }
+.c-paylink__tips legend { font-weight: 600; font-size: 1.0625rem; }
+.c-paylink__tip-other { width: 100%; height: 3rem; padding: 0; border: 0; border-bottom: 2px solid var(--text); background: none; font-size: 1.1875rem; }
+.c-wait__slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); gap: 1px; margin-top: 1rem; }
+.mine-part, .paying { max-width: 45rem; }
 
 @media (min-width: 56rem) {
   .bar--paper { grid-template-columns: auto 1fr auto; margin-bottom: 0; padding-left: var(--edge); background: var(--chalk); }
@@ -413,11 +470,21 @@ button[class*="__button--main"] { border-color: var(--cobalt); background: var(-
   .mine-title { font-size: 7.5rem; }
   .mine main > :not(.mine-next, .mine-past) { grid-column: 1 / -1; }
   .mine-next { padding-right: 4rem; }
-  .when { margin: 3rem 0 3.4rem 2rem; font-size: min(152px, 10.5vw); }
-  .when--long { font-size: min(132px, 9.2vw); }
+  /* Opened from its link an appointment has the page to itself, and what is opened stands beside it. */
+  .by-link .mine-next { grid-column: 1 / -1; padding-right: 0; }
+  .by-link .coming { display: grid; grid-template-columns: calc(var(--side) - var(--edge)) minmax(0, 1fr); }
+  .by-link .coming-main { padding-right: 4rem; }
+  .by-link .coming-side { padding-left: var(--edge); }
+  .by-link .coming-side h2 { padding: .6rem 0 .9rem; font-size: 3.5rem; }
+  .by-link .coming-side .coming-terms > p:not(.aside) { max-width: 34rem; font-size: 1.3125rem; line-height: 1.35; }
+  .by-link .asked, .by-link .block { padding-top: .6rem; }
+  .booked .when { margin: 2.6rem 0 3rem 2rem; font-size: 120px; }
+  .mine .when { margin: 3rem 0 3.4rem 2rem; font-size: min(152px, 10.5vw); }
+  .mine .when--long { font-size: min(132px, 9.2vw); }
   .coming-what { font-size: 1.1875rem; }
   .outlined { min-height: 4rem; }
   .mine-past { padding: 1.1rem 0 0 var(--edge); }
+  .mine main > section.mine-foot { grid-column: 2; padding-left: var(--edge); }
   .mine-past h2 { font-size: 6rem; padding-bottom: 1.4rem; }
   .visit-row { padding: 1.1rem 0; }
   .visit-date { flex-basis: 7rem; font-size: 1.75rem; }
@@ -430,6 +497,8 @@ button[class*="__button--main"] { border-color: var(--cobalt); background: var(-
 ::view-transition-group(*) { animation-duration: 260ms; animation-timing-function: var(--turn); }
 ::view-transition-group(cut) { animation-duration: 360ms; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 140ms; }
+/* The booked day and time go along to Your cuts. */
+.booked .when, .mine-next .coming:first-of-type .when { view-transition-name: when; }
 ::view-transition-old(cut) { display: none; }
 ::view-transition-new(cut) { animation: none; width: 100%; height: 100%; object-fit: cover; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

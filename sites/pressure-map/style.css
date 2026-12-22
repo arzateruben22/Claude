@@ -291,7 +291,7 @@ main h2:not(.session h2, .mine h2)::after { content: ""; flex: 1; min-width: 1re
 
 .done > .btn { margin-top: 1rem; }
 .done > p:not(.summary):not(.summary-marks) { margin-top: 0.75rem; }
-.done-links { display: flex; flex-wrap: wrap; column-gap: 1.25rem; margin-top: 0.5rem; }
+.done-links { display: flex; flex-wrap: wrap; column-gap: 0.875rem; margin-top: 0.5rem; }
 .by-mail { margin-top: 1rem !important; padding-top: 0.75rem; border-top: 1px solid var(--ink); color: var(--moss); font-size: 0.9375rem; line-height: 1.45; }
 .by-mail a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--ink); font-weight: 600; }
 
@@ -473,9 +473,10 @@ main h2:not(.session h2, .mine h2)::after { content: ""; flex: 1; min-width: 1re
 /* ---------- the page behind the emailed links ----------
    One column on a phone. Wider, a booking has its chart at the left and what can be done with it at the right. */
 
-.mine main { padding: 0 var(--side) 1rem; }
-.mine.mine { padding-bottom: 0; }
-.mine .foot { margin-top: 3rem; }
+.mine main { padding: 0 var(--side) 3rem; }
+.mine.mine { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; padding-bottom: 0; }
+.mine main { width: 100%; }
+.mine .foot { margin-top: auto; }
 .mine h1 { padding-top: 1rem; }
 .mine h1:focus { outline: none; }
 .mine [class*="__status"]:not(:empty), .said { margin-top: 1rem; font: 500 1.25rem/1.4 var(--serif); }
@@ -543,7 +544,8 @@ main h2:not(.session h2, .mine h2)::after { content: ""; flex: 1; min-width: 1re
 .c-account__item-when { font: 500 1.25rem/1.3 var(--serif); }
 .c-account__item-note { color: var(--moss); font-size: 0.9375rem; }
 .c-account__section .map { max-width: 15rem; }
-.c-account .c-manage__title, .c-manage .c-pay__title { display: none; }
+/* Said once on a page is enough: a part inside another repeats its title and the preview note. */
+.c-account .c-manage__title, .c-manage .c-pay__title, .c-paylink .c-pay__title, :is(.c-manage, .c-paylink, .c-account) :is(.c-pay, .c-manage) .c-note--preview { display: none; }
 .c-account__section--receipts .c-account__item { display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; padding: 0.625rem 0; }
 .c-account__section--receipts .c-account__item > * { margin: 0; }
 .c-account__section--receipts .c-account__item-when { font: 400 1rem/1.4 var(--sans); color: var(--moss); grid-area: 1 / 1; }

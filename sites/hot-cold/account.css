@@ -1,0 +1,115 @@
+/* The page behind the links in the emails. The colors, the type, the lockers and the buttons come from style.css. */
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: 1.5rem; padding: .125rem var(--side) .5rem; }
+.top .name { font-weight: 800; font-size: 1.5rem; line-height: 1.875rem; letter-spacing: -.02em; }
+.top .name a { text-decoration: none; display: inline-block; padding: .4375rem 0; }
+.top nav { font-weight: 500; font-size: 1rem; }
+.top nav a { display: inline-block; padding: .625rem 0; margin-left: 1rem; }
+.account main { min-height: 26rem; }
+.account noscript { display: block; padding: 0 var(--side); }
+.account h1 { margin: 0 0 .375rem; font-size: 2.125rem; line-height: 2.25rem; }
+.account h1:focus { outline: none; }
+.account h2 { margin: 0; padding-top: 2rem; font-weight: 800; font-size: 1.375rem; line-height: 1.5625rem; letter-spacing: -.02em; }
+
+.sheet { background: var(--steam); border-block: 2px solid var(--ink); }
+.about { padding: 1rem var(--side) 1.25rem; }
+.about > p { padding-bottom: .375rem; }
+.news { margin: .25rem 0 .625rem; padding: .625rem 0 !important; border-block: 2px solid var(--ink); font-weight: 700; }
+.paid, .free { font-weight: 500; }
+.about > .next, .about > h2 + .next { margin-top: .75rem; }
+.as-link { display: block; margin-top: .875rem; padding: 1.125rem 1rem; text-decoration: none; line-height: 1.25rem; }
+.next li > button { display: block; width: 100%; padding: .6875rem 0; font-weight: 700; font-size: 1rem; line-height: 1.375rem; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .25em; }
+.next li > a { font-weight: 700; }
+.unfolded { padding: .25rem 0 1rem; }
+.unfolded .terms { padding-block: .25rem .75rem; }
+.unfolded .under { margin-top: .25rem; }
+.outcome { padding-bottom: .75rem; font-weight: 700; font-size: 1.1875rem; line-height: 1.5625rem; letter-spacing: -.01em; }
+.book.is-busy { background: var(--steam); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); cursor: default; }
+.account .preview { padding-top: .75rem; }
+
+.account .move .tabs { display: grid; position: static; padding: 0; background: none; }
+.move .tab[aria-pressed="true"] { background: var(--ink); color: var(--steam); }
+.js .account .move .rows { display: block; min-height: 8rem; visibility: visible; margin: 0 calc(var(--side) * -1); }
+.move .rows .terms { padding: 1rem var(--side); }
+.move .row { background: none; }
+.move .row:first-child { border-top: 0; }
+.move .is-picked { box-shadow: inset 0 0 0 3px var(--ink); }
+.move > .terms { padding-top: .75rem; }
+
+.about .field { border-bottom: 1px solid var(--ink); margin-bottom: .75rem; }
+.about form { padding-top: .25rem; }
+.about form + .terms { padding-top: .875rem; }
+
+.visits:empty { display: none; }
+.account h2 + p { padding-top: .375rem; }
+.about p a { display: inline-block; padding: .5625rem 0; margin: -.5625rem 0; }
+.visits { border-top: 2px solid var(--ink); margin-top: .625rem; }
+.visits li { border-bottom: 1px solid var(--hair); }
+.visit-line { display: grid; grid-template-columns: 8rem minmax(0, 1fr); align-items: baseline; padding: .75rem 0; text-decoration: none; }
+.when-day { grid-column: 1 / -1; font-weight: 700; }
+.what { font-size: 1rem; line-height: 1.375rem; }
+.go { display: block; font-weight: 700; }
+a .go { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .25em; }
+.past .visit-line { padding-bottom: 0; }
+.past li { padding-bottom: .25rem; }
+
+.blocks { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; height: 2.75rem; margin: .75rem 0 .5rem; }
+.blocks i { background: var(--ink); }
+.blocks .is-used { background: none; box-shadow: inset 0 0 0 1.5px var(--ink); }
+.receipts li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1rem; padding: .625rem 0; font-size: 1rem; line-height: 1.375rem; }
+.receipts li + li { border-top: 1px solid var(--hair); }
+.next .receipts li { border-bottom: 0; }
+.receipts li > small { grid-column: 1 / -1; font-size: .9375rem; }
+.receipts .under { width: auto; margin: -.625rem 0; }
+
+/* The fields of the house rules, the waiting list and the pay link, drawn by the core. */
+.account [class^="c-"] { margin: 0; }
+.account [class$="__title"]:not(h3) { font-weight: 800; font-size: 2.125rem; line-height: 2.25rem; letter-spacing: -.03em; padding-bottom: .375rem; }
+.account [class$="__title"]:focus { outline: none; }
+.account .c-pay .c-pay__title { font-size: 1.25rem; line-height: 1.5rem; letter-spacing: -.015em; }
+.account .c-paystep__title { font-size: 1rem !important; line-height: 1.375rem !important; font-weight: 700 !important; letter-spacing: 0 !important; }
+.c-fields__choice { display: grid; grid-template-columns: 1.375rem minmax(0, 1fr); gap: 0 .625rem; align-items: start; padding: .6875rem 0; line-height: 1.375rem; font-size: 1rem; font-weight: 500; cursor: pointer; }
+.c-fields__choice input { appearance: none; width: 1.375rem; height: 1.375rem; border: 1.5px solid var(--ink); display: grid; place-items: center; }
+.c-fields__choice input:checked { background: var(--ink); }
+.c-fields__choice input:checked::before { content: ""; width: .75rem; height: .4375rem; border: solid var(--steam); border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg); }
+.c-fields__field { border-bottom: 1px solid var(--hair); }
+.c-fields__label { display: block; padding-top: .75rem; font-weight: 500; font-size: 1rem; line-height: 1.375rem; }
+.c-fields__label + .c-fields__input { display: block; width: 100%; min-height: 2.75rem; border: 0; border-bottom: 1px solid var(--ink); background: none; padding: 0; }
+.c-fields__field:last-child { border: 0; }
+.c-fields__error { background: var(--ember); font-weight: 600; font-size: 1rem; line-height: 1.375rem; padding: .375rem .625rem; margin-bottom: .5rem !important; }
+.rules + .terms { padding-top: .75rem; }
+
+:is(.c-wait, .c-paylink) p { padding-bottom: .375rem; }
+:is(.c-wait, .c-paylink) button:not([class*="--main"]):not(.c-pay__button) { min-height: 2.75rem; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .25em; }
+.c-wait__slots { padding: .25rem 0 .75rem; }
+.c-wait__slot { border-bottom: 1px solid var(--hair); }
+.c-wait__slot button { width: 100%; }
+.c-paylink dl { border-top: 2px solid var(--ink); margin: .75rem 0 !important; }
+.c-paylink__row { display: flex; justify-content: space-between; gap: 1rem; padding: .5625rem 0; border-bottom: 1px solid var(--hair); font-weight: 500; }
+.c-paylink dd { margin: 0; font-weight: 700; text-align: right; }
+[class$="__foot"] { padding-top: .75rem; font-size: .9375rem; line-height: 1.375rem; }
+[class$="__foot"] a { display: inline-block; padding: .625rem .75rem .625rem 0; }
+
+@media (min-width: 48rem) {
+  .account h1 { font-size: 3rem; line-height: 3.125rem; padding-bottom: .25rem; }
+  .account main { max-width: 60rem; }
+  .sheet { border-inline: 0; }
+  .slim .about { max-width: 38rem; }
+  .js .account .move .rows { margin: 0; }
+  .move .when { padding-left: .5rem; }
+  .account .c-pay__body { display: block; }
+}
+@media (min-width: 60rem) {
+  .account main { max-width: none; padding: 0 var(--side); }
+  .sheet:not(.slim) { display: grid; grid-template-columns: minmax(18rem, 30vw) minmax(0, 1fr); }
+  .sheet .wall { height: auto; min-height: 26rem; }
+  .sheet .wall .inside, .sheet .wall .leaf { max-height: none; }
+  .about { padding: 1.5rem 2rem 1.75rem; max-width: 44rem; }
+  .sheet.mine-page { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  .mine-page .about { max-width: none; }
+  .mine-page .more { border-left: 2px solid var(--ink); }
+  .more > h2:first-child { padding-top: .75rem; }
+  .as-link { max-width: 24rem; text-align: center; }
+  .top { padding-block: .5rem 1rem; }
+  .top .name { font-size: 1.875rem; line-height: 2.25rem; }
+  .account footer { margin-top: 4rem; }
+}

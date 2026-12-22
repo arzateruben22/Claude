@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#15181A">
+<title>Your orders, receipts and gift cards. Ostuni Bros. Delicatessen</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/libre-franklin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.className = "js";</script>
+<script defer src="shop.js"></script>
+<script defer src="../core/engine.js"></script>
+<script defer src="../core/core.js"></script>
+<script defer src="../core/parts.js"></script>
+<script defer src="bits.js"></script>
+<script defer src="account.js"></script>
+</head>
+<body class="yours-page">
+<div class="bars">
+<p class="demo">Demo site: sample prices, hours and address. The line and stock counts are simulated.</p>
+<header class="head">
+  <a class="name" href="index.html">Ostuni Bros.</a>
+  <nav aria-label="Page"><a href="index.html#menu">Menu</a> <a href="index.html#find">Find us</a></nav>
+</header>
+</div>
+
+<main class="shop">
+  <div class="wall">
+    <div class="card" id="card" hidden>
+      <p class="name">Ostuni Bros.</p>
+      <p class="worth" id="card-worth"></p>
+      <p class="for"><span>Gift card</span> <span id="card-for"></span></p>
+    </div>
+    <h1 class="says" id="says">Your orders and receipts</h1>
+    <p class="more" id="more">Every link in our emails opens here.</p>
+    <p class="acts"><a href="index.html#menu">Order for pickup</a> <a href="#orders" id="to-orders">Past orders</a> <a href="#gift" id="to-gift">Buy a gift card</a></p>
+    <address class="foot"><span>218 Palmetto Row<br>Orange, CA 92866</span><span><a href="tel:+17145550146">(714) 555-0146</a></span></address>
+  </div>
+  <div class="desk" id="desk">
+    <noscript><p>This page needs JavaScript. For anything about an order, a receipt or a gift card, call the counter: <a href="tel:+17145550146">(714) 555-0146</a>.</p></noscript>
+    <div id="part"></div>
+    <form id="buy" novalidate hidden>
+      <h2 id="buy-title" tabindex="-1">Buy a gift card</h2>
+      <fieldset>
+        <legend>How much</legend>
+        <div class="tips" id="worth"></div>
+        <label class="field" id="other-row" hidden><span>Amount in dollars</span><input id="other" inputmode="decimal" maxlength="7" autocomplete="off" aria-describedby="other-bad"><em id="other-bad"></em></label>
+      </fieldset>
+      <fieldset>
+        <legend>Who gets it</legend>
+        <label class="field"><span>Their name</span><input id="to-name" maxlength="60" autocomplete="off" enterkeyhint="next" aria-describedby="to-name-bad"><em id="to-name-bad"></em></label>
+        <label class="field"><span>Their email (optional)</span><input id="to-email" type="email" inputmode="email" maxlength="120" autocomplete="off" enterkeyhint="next" aria-describedby="to-email-bad to-note"><em id="to-email-bad"></em></label>
+        <p class="note" id="to-note">Leave it empty and you get the code yourself, to print or hand over.</p>
+        <label class="field" id="day-row" hidden><span>Email it on</span><input id="day" type="date" aria-describedby="day-bad"><em id="day-bad"></em></label>
+        <label class="field"><span>A few words (optional)</span><textarea id="message" rows="3" maxlength="300" aria-describedby="message-bad"></textarea><em id="message-bad"></em></label>
+      </fieldset>
+      <fieldset>
+        <legend>From you</legend>
+        <label class="field"><span>Your name</span><input id="name" maxlength="60" autocomplete="name" enterkeyhint="next" aria-describedby="name-bad"><em id="name-bad"></em></label>
+        <label class="field"><span>Your email, for the receipt</span><input id="email" type="email" inputmode="email" maxlength="120" autocomplete="email" enterkeyhint="done" aria-describedby="email-bad"><em id="email-bad"></em></label>
+        <label class="tick"><input type="checkbox" id="remember"><span>Remember me on this device</span></label>
+      </fieldset>
+      <div class="bad" id="bad" role="alert" hidden></div>
+      <div class="pay">
+        <p>It works at the counter and online, and it doesn’t run out by date.</p>
+        <button class="go" id="buy-go" type="submit">Continue to payment</button>
+      </div>
+    </form>
+    <div class="paying" id="paying" hidden></div>
+    <div class="demo-note" id="note" hidden></div>
+  </div>
+</main>
+
+<footer class="end">
+  <div>
+    <p class="name">Ostuni Bros.</p>
+    <p>Closed Monday. Tuesday to Friday 9:30 to 6:00, Saturday 9:00 to 5:00, Sunday 10:00 to 3:00.</p>
+    <p class="acts"><a href="tel:+17145550146">(714) 555-0146</a> <a href="index.html">Today’s board</a> <a href="owner.html">Owner</a></p>
+  </div>
+</footer>
+</body>
+</html>

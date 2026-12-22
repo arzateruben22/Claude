@@ -797,7 +797,7 @@
   async function claimRefund(ctx, args) {
     if (!args.idem) return null;
     const id = "idem:refund:" + (await ctx.hash(args.idem));
-    const mark = parseInt((await ctx.hash([args.paymentId, args.amountCents || "all"].join("|"))).slice(0, 7), 16) + 1;
+    const mark = parseInt((await ctx.hash([args.paymentId, args.amountCents || "all"].concat(args.stillOwed ? "owed" : []).join("|"))).slice(0, 7), 16) + 1;
     return ctx.store.tx(async (tx) => {
       await tx.lock(id);
       const row = await tx.get("rate", id);
@@ -884,7 +884,7 @@
     const value = await takeValueBack(ctx, payment, asked);
     let done;
     try {
-      done = await Ops.pay.refund(ctx, payment.id, value.cents, args.reason || null);
+      done = await Ops.pay.refund(ctx, payment.id, value.cents, args.reason || null, { stillOwed: args.stillOwed === true });
     } catch (err) {
       // Refused before a refund was written down, for example because someone else refunded it in between.
       if (value.taken && err && err.coreStop) await putValueBack(ctx, payment, value.cents);
@@ -1073,18 +1073,6 @@
     return minus(upTo(before + cents), upTo(before));
   }
 
-  /* When a payment was taken. For most that is when it settled. A hold settles when it is placed and is taken
-     later, and no field says when: the receipt of that moment does, else the last change before any refund. */
-  function takenAt(payment, subject, receipts, refunds) {
-    if (payment.mode !== "hold") return payment.settled_at;
-    if (receipts.has(payment.id)) return receipts.get(payment.id);
-    if (payment.sample) return payment.settled_at; // seed.js writes the day it was taken
-    const first = refunds.length ? Math.min(...refunds.map((row) => row.created_at)) : Infinity;
-    const over = subject && (subject.cancelled_at || subject.end_at);
-    if (!refunds.length) return payment.updated_at;
-    return Math.min(first, over || first);
-  }
-
   function groupBy(rows, key) {
     const out = new Map();
     for (const row of rows) {
@@ -1169,17 +1157,17 @@
   async function ledger(ctx, start, end) {
     const store = ctx.store;
     const within = { gte: start, lt: end };
-    const [settled, holds, refunds, moves] = await Promise.all([
-      store.find("payments", { status: "succeeded", settled_at: within, mode: { in: ["pay", "saved", "cash", "reader"] } }),
-      store.find("payments", { status: "succeeded", mode: "hold", captured_cents: { gt: 0 }, updated_at: { gte: start } }),
+    const [settled, refunds, moves] = await Promise.all([
+      // A hold that was taken settled at that moment, so it is found by the same day as the rest.
+      store.find("payments", { status: "succeeded", settled_at: within, mode: { in: ["pay", "saved", "hold", "cash", "reader"] } }),
       store.find("refunds", { status: { ne: "failed" }, created_at: within }),
       store.find("voucher_moves", { created_at: within })
     ]);
-    const known = new Map(settled.concat(holds).map((row) => [row.id, row]));
+    const known = new Map(settled.map((row) => [row.id, row]));
     const others = await findIn(store, "payments", "id", refunds.map((row) => row.payment_id).filter((id) => !known.has(id)));
     // Value that goes back on a gift card has a move of its own, and is counted there.
     const refunded = others.filter((row) => !["gift", "credit"].includes(row.mode));
-    const taken = settled.concat(holds, refunded);
+    const taken = settled.concat(refunded);
 
     const credits = await store.find("credits");
     const inRange = (row) => row.created_at >= start && row.created_at < end;
@@ -1191,21 +1179,17 @@
     ]);
     const subjectOf = (row) => bookings.get(row.booking_id) || orders.get(row.order_id) || purchases.get(row.purchase_id) || null;
 
-    // Earlier refunds of the same payment, and for holds the receipt, are only read for the rows that need them.
+    // Earlier refunds of the same payment are only read for the rows that need them.
     const partly = taken.filter((row) => row.refunded_cents > 0).map((row) => row.id);
     const allRefunds = groupBy(await findIn(store, "refunds", "payment_id", partly, { status: { ne: "failed" } }), (row) => row.payment_id);
-    const receipts = new Map((await findIn(store, "messages", "payment_id", holds.map((row) => row.id), { template: { in: ["receipt", "fee_charged"] } }))
-      .map((row) => [row.payment_id, row.created_at]));
-    const at = (payment) => takenAt(payment, subjectOf(payment), receipts, allRefunds.get(payment.id) || []);
 
-    const splits = await splitPayments(ctx, taken, moves, subjectOf, at);
+    const splits = await splitPayments(ctx, taken, moves, subjectOf);
     const out = [];
     const add = (row, more) => out.push(Object.assign({ booking: bookings.get(row.booking_id) || null, order: orders.get(row.order_id) || null, purchase: purchases.get(row.purchase_id) || null }, more));
     const methodOf = (payment) => (CARD_MODES.includes(payment.mode) ? "card" : payment.mode);
 
-    for (const payment of settled.concat(holds)) {
-      const when = at(payment);
-      if (payment.captured_cents > 0 && when >= start && when < end) add(payment, { at: when, back: false, method: methodOf(payment), parts: splits.get(payment.id), sample: payment.sample });
+    for (const payment of settled) {
+      if (payment.captured_cents > 0) add(payment, { at: payment.settled_at, back: false, method: methodOf(payment), parts: splits.get(payment.id), sample: payment.sample });
     }
     const byId = new Map(taken.map((row) => [row.id, row]));
     for (const refund of refunds) {
@@ -1220,7 +1204,7 @@
 
   /* How much of each payment is tax. When a bill is paid in one go that is plain. When it was paid in parts,
      the parts before it matter, so they are read as well. */
-  async function splitPayments(ctx, payments, moves, subjectOf, at) {
+  async function splitPayments(ctx, payments, moves, subjectOf) {
     const store = ctx.store;
     const out = new Map();
     const partial = new Map();
@@ -1246,7 +1230,7 @@
     const uses = [];
     for (const key of ["booking_id", "order_id"]) for (const row of await findIn(store, "voucher_moves", key, ids, { reason: { in: USED } })) uses.push(row);
     const steps = siblings.filter((row) => !["gift", "credit", "setup"].includes(row.mode) && row.captured_cents > 0)
-      .map((row) => ({ id: row.id, key: subjectKey(row), when: row.mode === "hold" ? at(row) : row.settled_at, cents: row.captured_cents, tip: row.tip_cents, kind: isFeePayment(row, partial.get(subjectKey(row))) ? "fee" : row.kind }))
+      .map((row) => ({ id: row.id, key: subjectKey(row), when: row.settled_at, cents: row.captured_cents, tip: row.tip_cents, kind: isFeePayment(row, partial.get(subjectKey(row))) ? "fee" : row.kind }))
       .concat(uses.map((row) => ({ id: row.id, key: subjectKey(row), when: row.created_at, cents: -row.delta_cents, tip: null, kind: "gift use" })));
     for (const [id, group] of groupBy(steps, (step) => step.key)) {
       const subject = partial.get(id);
@@ -1939,7 +1923,7 @@
   const RANGE = { from: "date?", to: "date?" };
 
   Ops.register({
-    "admin.refund": { who: "owner", writes: true, args: { paymentId: "id", amountCents: "cents:1:5000000?", reason: "text:200?", expectCents: "cents:0:5000000?", idem: "uuid?" }, run: refundOp },
+    "admin.refund": { who: "owner", writes: true, args: { paymentId: "id", amountCents: "cents:1:5000000?", reason: "text:200?", stillOwed: "bool?", expectCents: "cents:0:5000000?", idem: "uuid?" }, run: refundOp },
     "admin.fee.waive": { who: "owner", writes: true, args: { paymentId: "id?", bookingId: "id?" }, run: waiveOp },
     "admin.catalog.get": { who: "owner", args: {}, run: catalogGet },
     "admin.catalog.save": { who: "owner", writes: true, args: { set: "json:50000?", add: "json:50000?", remove: "json:10000?" }, run: catalogSave },

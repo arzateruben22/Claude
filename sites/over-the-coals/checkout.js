@@ -14,6 +14,7 @@
   const core = Page.core, shop = core.shop, choice = Page.choice, byId = Page.byId, make = Page.make, button = Page.button;
   const Food = window.Food;
   const MINUTE = 60 * 1000;
+  const look = Food.card();
   const PREVIEW = "Preview. This is not sent to the shop. Nothing is booked or charged.";
 
   const booking = { busy: false, sent: null, started: null, step: null, isDone: false, job: "" };
@@ -60,12 +61,6 @@
   }
 
   function previewLine() { return core.mode === "demo" ? make("p", "c-note", PREVIEW) : ""; }
-
-  function appearance() {
-    return { theme: "flat", variables: { colorPrimary: "#A3160F", colorBackground: "#FFF6E0", colorText: "#17120D", colorDanger: "#A3160F", fontFamily: "Zilla Slab, Georgia, serif", fontSizeBase: "17px", borderRadius: "0px" },
-      rules: { ".Input": { border: "2px solid #17120D" }, ".Tab": { border: "2px solid #17120D" }, ".Label": { fontWeight: "700" } } };
-  }
-  function fonts() { return [{ family: "Zilla Slab", src: "url(" + new URL("fonts/zilla-slab-500.woff2", document.baseURI).href + ")", weight: "500" }]; }
 
   /* ---------- a catering job ---------- */
 
@@ -157,17 +152,17 @@
     tell("");
     byId("date").hidden = byId("after").hidden = true;
     byId("pay").hidden = false;
-    Page.write(byId("pay-title"), started.payment.mode === "setup" ? "Save a card for " + day : "Pay " + core.money(quote.dueNowCents) + " to hold " + day);
+    Page.write(byId("pay-title"), started.payment.mode === "setup" ? "Save a card for " + day : "Pay " + core.money(quote.dueNowCents) + " to hold " + day.replace(" ", "\u00a0"));
     Page.write(byId("pay-what"), byId("event-what").textContent);
     const place = byId("pay-sums");
     place.replaceChildren();
     Page.sum(place, "Total with tax", core.moneyExact(quote.totalCents), "strong");
-    if (quote.giftCents) Page.sum(place, "From the gift card", "\u2212" + core.moneyExact(quote.giftCents));
+    if (quote.giftCents) Page.sum(place, "From the gift card", "-" + core.moneyExact(quote.giftCents));
     Page.sum(place, "Today", core.moneyExact(quote.dueNowCents), "now");
     if (quote.dueLaterCents) Page.sum(place, quote.balanceAt ? Page.monthDay(Page.dateOf(quote.balanceAt)) + ", same card" : "On the day", core.moneyExact(quote.dueLaterCents));
     if (booking.step) booking.step.destroy();
     booking.step = core.parts.pay(byId("payment"), started.payment, {
-      what: "booking", token: started.token, focus: false, level: 3, appearance: appearance(), fonts: fonts(),
+      what: "booking", token: started.token, focus: false, level: 3, appearance: look.appearance, fonts: look.fonts,
       text: {
         title: "Your card", title_setup: "Your card", kept: day + " is yours until " + Page.clock(started.until) + ".",
         pay_booking: "Pay {amount} and hold " + day, setup_booking: "Save the card and hold " + day,
@@ -212,7 +207,7 @@
     }
     if (JSON.stringify(Page.bookingRequest()) !== started.what) return tell("The job changed, so the payment was put away. Nothing was charged.");
     if (!minutesLeft(started)) return tell("The time to pay ran out. Nothing was charged. Go on, and we hold the date again.");
-    tell("The payment wasn't finished. " + Page.monthDay(choice.date) + " is yours for " + minutes(minutesLeft(started)) + ".", [["Go on and pay", openPay]]);
+    tell("The payment wasn't finished. " + Page.monthDay(choice.date) + " is yours for " + minutes(minutesLeft(started)) + ".");
     byId("event-trouble").scrollIntoView({ block: "center" });
   }
 
@@ -242,7 +237,7 @@
     byId("booking").hidden = byId("pay").hidden = true;
     byId("pit").classList.add("is-done");
     const page = byId("done"), left = make("div"), right = make("div", "next");
-    const head = make("h2", "", waiting ? "Almost there: " + day : "We're cooking for you " + day + ".");
+    const head = make("h2", "", waiting ? "Almost there: " + day : "We're cooking for you " + day.replace(" ", "\u00a0") + ".");
     head.tabIndex = -1;
     left.append(head, make("p", "said", Food.inWords(shop, choice) + (choice.way === "cook-there" ? " for " : " at ") + Page.clock(row.start) + "."));
     if (waiting) left.append(make("p", "more", waiting));
@@ -269,7 +264,7 @@
     if (mail) right.append(mail);
     page.replaceChildren(left, right, previewLine());
     page.hidden = false;
-    receipt(row, quote);
+    receipt(row, Object.assign({}, quote, { lines: row.lines }));
     byId("pit").scrollIntoView({ block: "start", behavior: "instant" });
     head.focus({ preventScroll: true });
   }
@@ -279,6 +274,11 @@
       Food.lines(shop, choice).join(", ") + ". Total " + core.moneyExact(row.quote.totalCents) + ", booking " + row.ref + ". " + shop.phoneLabel;
   }
 
+  function codeOf(quote) {
+    const code = (quote.discounts || []).find(function (one) { return one.kind === "code"; });
+    return code ? "Code " + code.label : quote.discountLabel || "Discount";
+  }
+
   function receipt(row, quote) {
     const left = make("div"), right = make("div"), sums = make("dl", "sums"), facts = make("dl", "sums"), line = quote.lines[0];
     const head = make("h2", "small", "What it costs");
@@ -286,10 +286,10 @@
     const each = Page.perHead(quote), exact = core.moneyExact;
     Page.sum(sums, "Food, " + line.qty + " at " + core.money(each.food), exact(each.food * line.qty));
     line.options.forEach(function (one) { Page.sum(sums, one.name + ", " + line.qty + " at " + core.money(one.cents), exact(one.cents * line.qty)); });
-    if (quote.discountCents) Page.sum(sums, quote.discountLabel || "Discount", "\u2212" + exact(quote.discountCents));
+    if (quote.discountCents) Page.sum(sums, codeOf(quote), "-" + exact(quote.discountCents));
     if (quote.taxCents) Page.sum(sums, "Tax", exact(quote.taxCents));
     Page.sum(sums, "Total", exact(quote.totalCents), "strong");
-    if (quote.giftCents) Page.sum(sums, "From the gift card", "\u2212" + exact(quote.giftCents));
+    if (quote.giftCents) Page.sum(sums, "From the gift card", "-" + exact(quote.giftCents));
     if (row.paid) Page.sum(sums, "Paid today", exact(row.paid), "strong");
     if (quote.dueLaterCents) Page.sum(sums, quote.balanceAt ? Page.monthDay(Page.dateOf(quote.balanceAt)) + ", same card" : "On the day", exact(quote.dueLaterCents));
     left.append(head, sums);
@@ -387,12 +387,12 @@
     const sums = make("dl", "sums"), box = make("div");
     linesOf(sums, quote.lines);
     Page.sum(sums, "Total with tax", core.moneyExact(quote.totalCents), "strong");
-    if (quote.giftCents) Page.sum(sums, "From the gift card", "\u2212" + core.moneyExact(quote.giftCents));
+    if (quote.giftCents) Page.sum(sums, "From the gift card", "-" + core.moneyExact(quote.giftCents));
     place.replaceChildren(make("h3", "", "Pay for your order"), sums, button("link", "Change something", function () { history.back(); }), box);
     place.hidden = false;
     endStep(order);
     order.step = core.parts.pay(box, started.payment, {
-      what: "order", token: started.token, focus: false, level: 4, appearance: appearance(), fonts: fonts(),
+      what: "order", token: started.token, focus: false, level: 4, appearance: look.appearance, fonts: look.fonts,
       text: { title: "Your card", pay_order: "Pay {amount}", restart: "Start again" },
       on: function (what) {
         if (what === "declined" && core.mode === "demo") {
@@ -434,8 +434,8 @@
     const place = byId("order-step"), sums = make("dl", "sums"), at = row.readyAt || row.pickupAt;
     const head = make("h3", "", row.number ? "Order " + row.number + " is in." : "Your order is in.");
     head.tabIndex = -1;
-    linesOf(sums, row.quote.lines);
-    if (row.quote.giftCents) Page.sum(sums, "From the gift card", "\u2212" + core.moneyExact(row.quote.giftCents));
+    linesOf(sums, row.lines);
+    if (row.quote.giftCents) Page.sum(sums, "From the gift card", "-" + core.moneyExact(row.quote.giftCents));
     Page.sum(sums, row.paid ? "Paid, with tax" : "Total with tax", core.moneyExact(row.paid || row.quote.totalCents), "strong");
     place.replaceChildren(head, make("p", "lede", "Ready " + Page.dayAt(at) + ", at the window on Tanbark Ave. Give the name " + ((row.contact || {}).name || (row.contact || {}).firstName || "on the order") + "."),
       sums, anchor("button red", "Follow your order", linkFor("order", "o", token)), mailLine(linkFor("order", "o", token)) || "", previewLine(),
@@ -547,10 +547,13 @@
       Page.askCounter();
       return Page.goTo("counter");
     }
-    if (!Page.service(again.job.way)) return;
+    if (!again.job || !Page.service(again.job.way)) return;
     Object.assign(choice, again.job, { touchedWay: true });
     if (choice.noMeat) byId("f-no-meat").value = choice.noMeat;
     Page.paint(true);
+    if (!again.start) return;                                   // from here on: a day that opened for someone on the list
+    await Page.openDate();
+    takeDay(Page.dateOf(again.start), Page.clock(again.start));
   }
 
   async function fromBank(back) {

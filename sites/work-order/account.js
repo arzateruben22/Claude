@@ -286,7 +286,10 @@
         mine.busy = false;
         if (!answer.ok) return complain(line, paper.problem(answer.error));
         const real = answer.outcome || out;
-        if (real && real.refundCents) stamp = paper.stamp("Refunded", exact(real.refundCents) + ", " + shortDay(core.time.now()));
+        const kept = real ? (real.fromDepositCents || 0) + (real.fromGiftCents || 0) : 0;
+        if (kept) stamp = paper.stamp("Canceled", exact(kept) + " kept");
+        else if (real && real.chargeCents) stamp = paper.stamp("Canceled", exact(real.chargeCents) + " fee");
+        else if (real && real.refundCents) stamp = paper.stamp("Refunded", exact(real.refundCents) + ", " + shortDay(core.time.now()));
         return finish("No. " + booking.ref + " is canceled. " + outcomeWords(real));
       });
       box.append(text(outcomeWords(out)), line, row([yes, button("Keep it", "hollow", mine.close)]));

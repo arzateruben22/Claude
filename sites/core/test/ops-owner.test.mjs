@@ -202,6 +202,63 @@ test("a refund the payment service refuses puts the value back on the gift card"
   assert.equal(answer.ok, !failed);
 });
 
+/* A cut that is paid and done: $20 when booking, the rest in cash. */
+async function doneVisit(rig) {
+  const one = await deposit(rig, "2027-01-05 11:00");
+  const id = one.payment.booking_id;
+  rig.clock.set("2027-01-05 12:00");
+  await rig.ok("admin.checkout.pay", { bookingId: id, method: "cash", idem: rig.idem() }, rig.staff);
+  await rig.ok("admin.booking.status", { id, status: "done" }, rig.staff);
+  const cash = (await rig.rows("payments", { booking_id: id, mode: "cash" }))[0];
+  return { id, card: one.payment.id, cash: cash.id, client: one.payment.client_id };
+}
+
+/* What the shop is told about it: the balance at the checkout, and whether today says that something is owed. */
+async function stillOwed(rig, id) {
+  const bill = await rig.ok("admin.checkout.get", { bookingId: id }, rig.staff);
+  const day = await rig.ok("admin.today", {}, rig.owner);
+  return [bill.dueCents, day.alerts.filter((one) => one.kind === "balance_due").length];
+}
+
+test("money given back after the visit: nobody owes it again, and the client can be erased", async () => {
+  const rig = await start(barber());
+  const visitDone = await doneVisit(rig);
+  assert.deepEqual(await stillOwed(rig, visitDone.id), [0, 0]);
+  await rig.ok("admin.refund", { paymentId: visitDone.card, amountCents: 500, reason: "The fade was uneven", idem: rig.idem() }, rig.owner);
+  assert.deepEqual(await stillOwed(rig, visitDone.id), [0, 0], "in part");
+  await rig.ok("admin.refund", { paymentId: visitDone.card, idem: rig.idem() }, rig.owner);
+  await rig.ok("admin.refund", { paymentId: visitDone.cash, idem: rig.idem() }, rig.owner);
+  assert.deepEqual(await stillOwed(rig, visitDone.id), [0, 0], "in full, and the cash too");
+  const row = await rig.store.get("payments", visitDone.card);
+  assert.deepEqual([row.refunded_cents, row.goodwill_cents], [2000, 2000]);
+  await rig.ok("admin.client.erase", { id: visitDone.client }, rig.owner);
+  await rig.check();
+});
+
+test("money given back after the visit that is still owed: only when the owner says so", async () => {
+  const rig = await start(barber());
+  const visitDone = await doneVisit(rig);
+  const args = { paymentId: visitDone.card, stillOwed: true, idem: rig.idem() };
+  await rig.ok("admin.refund", args, rig.owner);
+  assert.deepEqual(await stillOwed(rig, visitDone.id), [2000, 1]);
+  assert.equal((await rig.store.get("payments", visitDone.card)).goodwill_cents, 0);
+  await rig.ok("admin.refund", args, rig.owner);                                                              // pressed twice
+  await rig.refused("admin.refund", Object.assign({}, args, { stillOwed: false }), "conflict", rig.owner);    // not the same request
+  assert.match((await rig.refused("admin.client.erase", { id: visitDone.client }, "conflict", rig.owner)).message, /\$20/);
+  await rig.ok("admin.checkout.pay", { bookingId: visitDone.id, method: "cash", idem: rig.idem() }, rig.staff);
+  assert.deepEqual(await stillOwed(rig, visitDone.id), [0, 0]);
+  await rig.check();
+});
+
+test("money given back before the visit is still to pay on the day", async () => {
+  const rig = await start(barber());
+  const one = await deposit(rig, "2027-01-05 11:00");
+  await rig.ok("admin.refund", { paymentId: one.payment.id, amountCents: 1500, idem: rig.idem() }, rig.owner);
+  rig.clock.set("2027-01-05 12:00");
+  assert.deepEqual((await rig.ok("admin.checkout.get", { bookingId: one.payment.booking_id }, rig.staff)).dueCents, 3500);
+  await rig.check();
+});
+
 /* ====================================================================
    Fees
    ==================================================================== */
@@ -237,8 +294,54 @@ test("a deposit that was kept as the fee goes back when the owner lets the fee g
   assert.equal((await rig.store.get("payments", one.payment.id)).refunded_cents, 0);
   const done = await rig.ok("admin.fee.waive", { bookingId: one.payment.booking_id }, rig.owner);
   assert.equal(done.refundedCents, 2000);
+  assert.equal((await rig.store.get("payments", one.payment.id)).goodwill_cents, 2000);
   assert.equal((await rig.ok("admin.fee.waive", { bookingId: one.payment.booking_id }, rig.owner)).refundedCents, 0);
   await rig.check();
+});
+
+/* A visit paid with one of five prepaid cuts, booked by a client who is signed in. */
+async function onCredit(shop, step) {
+  const rig = await start(shop);
+  const pack = await rig.ok("pack.start", { packId: "five-cuts", client: rig.someone({ email: "pat@example.com" }), idem: rig.idem() });
+  assert.equal((await rig.pay(pack.payment)).ok, true);
+  const auth = await rig.asClient("pat@example.com");
+  const made = await rig.ok("book.start", { lines: [{ id: "cut" }], slot: { start: rig.at("2027-01-08 10:00"), resourceId: "ana" }, useCredit: true, agreed: true, idem: rig.idem() }, auth);
+  assert.equal(made.payment ? made.payment.mode : null, step);
+  if (made.payment) assert.equal((await rig.pay(made.payment)).ok, true);
+  const booking = (await rig.rows("bookings"))[0];
+  assert.equal(booking.status, "confirmed");
+  return { rig, booking, quote: booking.quote, token: made.token };
+}
+
+const FEES = { lateFee: { cents: 1200 }, noShow: { cents: 1300 } };
+
+test("a visit on credit with a fee: the step saves a card, and a no-show is charged to that card", async () => {
+  for (const usual of [{ type: "deposit", depositPercent: 50, cancelHours: 24 }, { type: "prepay", cancelHours: 24 }, { type: "none" }]) {
+    const { rig, booking, quote } = await onCredit(Object.assign(barber(), { policy: { ...usual, withCredit: FEES } }), "setup");
+    assert.deepEqual([quote.creditCents, quote.dueNowCents, quote.policy.needsCard], [4000, 0, true], usual.type);
+    assert.match(quote.policy.sentences.now, /Your card is kept on file/);
+    rig.clock.set("2027-01-08 10:20");
+    await rig.ok("admin.booking.noShow", { id: booking.id, fee: "policy" }, rig.owner);
+    const fees = await rig.rows("payments", { booking_id: booking.id, kind: "fee_no_show" });
+    assert.deepEqual(fees.map((row) => [row.mode, row.status, row.captured_cents]), [["saved", "succeeded", 1300]], usual.type);
+    assert.equal((await rig.rows("messages", { template: "fee_charged" })).length, 1);
+    await rig.check();
+  }
+});
+
+test("a visit on credit with a fee: cancelled late, the late fee is charged to the card", async () => {
+  const { rig, booking, token } = await onCredit(Object.assign(barber(), { policy: { type: "deposit", depositPercent: 50, cancelHours: 24, withCredit: FEES } }), "setup");
+  rig.clock.set("2027-01-08 08:00");
+  const gone = await rig.ok("manage.cancel", { token });
+  assert.match(gone.outcome.sentence, /\$12/);
+  assert.deepEqual((await rig.rows("payments", { booking_id: booking.id, kind: "fee_late_cancel" })).map((row) => [row.mode, row.captured_cents]), [["saved", 1200]]);
+  await rig.check();
+});
+
+test("a visit on credit without a fee: no step, no card, and no word about one", async () => {
+  const { quote } = await onCredit(Object.assign(barber(), { policy: { type: "deposit", depositPercent: 50, cancelHours: 24 } }), null);
+  assert.equal(quote.policy.needsCard, false);
+  assert.ok(!/card/.test(Object.values(quote.policy.sentences).join(" ")), JSON.stringify(quote.policy.sentences));
 });
 
 test("there is no fee to let go on a visit that is still coming, or on a payment that is not one", async () => {
@@ -672,13 +775,23 @@ test("deposits for visits still to come are held, and stop being held when the v
   assert.equal((await money(rig, "2027-01-05", "2027-01-05")).depositsHeldCents, 0);
 });
 
-test("a hold that was taken as the fee counts on the day it was taken", async () => {
-  const rig = await start(restaurant(), { at: "2027-01-10 09:00" });
-  const booking = await visit(rig, "2027-01-07 19:00", { status: "no_show", service: "dinner", resource: "t1", cents: 0 });
-  const hold = await rig.store.insert("payments", { kind: "hold", mode: "hold", status: "succeeded", amount_cents: 4000, captured_cents: 4000, settled_at: rig.at("2027-01-04 19:00"), booking_id: booking.id });
-  await rig.store.insert("messages", { template: "fee_charged", payment_id: hold.id, booking_id: booking.id, status: "sent", created_at: rig.at("2027-01-07 21:00") });
-  assert.equal((await money(rig, "2027-01-04", "2027-01-04")).feesCents, 0);
-  assert.equal((await money(rig, "2027-01-07", "2027-01-07")).feesCents, 4000);
+test("a hold that was taken as the fee counts on the day it was taken, not on the day it was placed", async () => {
+  const rig = await start(restaurant(), { at: "2027-01-10 12:00" });
+  const made = await rig.ok("book.start", { lines: [{ id: "dinner" }], partySize: 2, slot: { start: rig.at("2027-01-12 19:00") }, client: rig.someone(), agreed: true, idem: rig.idem() });
+  assert.equal(made.payment.mode, "hold");
+  assert.equal((await rig.pay(made.payment)).ok, true);
+  const booking = (await rig.rows("bookings"))[0];
+  assert.equal((await rig.store.get("payments", made.payment.id)).settled_at, rig.at("2027-01-10 12:00"));
+  rig.clock.set("2027-01-12 19:40");
+  await rig.ok("admin.booking.noShow", { id: booking.id, fee: "policy" }, rig.owner);
+  const hold = await rig.store.get("payments", made.payment.id);
+  assert.deepEqual([hold.status, hold.captured_cents, hold.settled_at], ["succeeded", 4000, rig.at("2027-01-12 19:40")]);
+  // A refund of a part of it, days later, does not move it.
+  rig.clock.set("2027-01-14 10:00");
+  await rig.ok("admin.refund", { paymentId: hold.id, amountCents: 1000, idem: rig.idem() }, rig.owner);
+  const fees = async (day) => { const report = await money(rig, day, day); return [report.feesCents, report.refundsCents]; };
+  assert.deepEqual([await fees("2027-01-10"), await fees("2027-01-12"), await fees("2027-01-14")], [[0, 0], [4000, 0], [0, 1000]]);
+  await rig.check();
 });
 
 /* A small generator, so that a failing month can be made again. */

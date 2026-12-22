@@ -69,7 +69,7 @@
       const root = blocks[book.at].root, start = root.closest("[data-row]") || root;
       const target = $("[data-booked]", root) || $("[data-chosen]", root) || $("[data-head]", root);
       if (book.at !== "prices" || book.step !== "when") focusOn(target);
-      return Cut.reveal(start);
+      return Cut.reveal(start, book.step === "done");
     }
     if (!book && was.book) {
       const back = $("[data-times='" + was.book.id + "'][data-at='" + was.book.at + "']");

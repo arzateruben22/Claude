@@ -1,0 +1,146 @@
+/* The page of a visit and the client's own page. The shared parts draw plain pieces named c-<part>__<piece>;
+   this sheet gives them the clothes of the front page. Colors, type and the four papers come from style.css. */
+
+html.account { background: var(--wisteria); }
+.mine__head { text-align: center; padding: .125rem 1rem 0; }
+.mine__head .head__name { display: inline-flex; align-items: center; font-size: 1.625rem; line-height: 2rem; margin: 0; }
+.mine__foot { padding: 0 var(--side) 2rem; font-size: .9375rem; line-height: 1.375rem; }
+.mine__foot p:first-child { display: flex; flex-wrap: wrap; column-gap: 1.375rem; }
+.mine { padding: .75rem .75rem 2.5rem; }
+.mine > .no-js, .mine__say { padding-inline: calc(var(--side) - .75rem); margin-bottom: .75rem; }
+.mine__say { font-weight: 600; }
+
+/* ---------- every part ---------- */
+
+.mine ol { list-style: none; margin: 0; padding: 0; }
+.mine [class$="__title"]:not(.c-paystep__title) { font: 400 min(1.875rem, 13vw)/1.13 var(--hand); letter-spacing: -.01em; outline: 0; }
+.mine [class*="__status"]:not(:empty) { margin-bottom: .75rem; font-weight: 600; }
+.mine [class$="__error"], .mine [role="alert"] { margin-top: .625rem; font-size: 1rem; line-height: 1.375rem; font-weight: 600; }
+.mine p { text-wrap: pretty; }
+.mine [class*="__buttons"] { display: flex; flex-wrap: wrap; column-gap: 1.375rem; margin-top: .75rem; }
+.mine [class*="__foot"] { margin-top: 1rem; }
+.mine [class*="__foot"]:empty { margin: 0; }
+.mine [class*="__foot"] .c-note + .c-note { margin-top: .25rem; }
+
+/* Words that do something, and the one thing that is done on this screen. */
+.mine :is([class*="__button"], [class$="__link"]):is(button, a) {
+  display: inline-flex; align-items: center; min-height: 2.75rem; min-width: 2.75rem; text-align: left;
+  font-weight: 600; font-size: 1rem; line-height: 1.25rem; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .25rem;
+}
+.mine :is([class*="__button"], [class$="__link"]):is(button, a):active { text-decoration-thickness: 3px; }
+.mine button[class*="__button--main"], .mine button[class*="__button--danger"] {
+  justify-content: center; width: 100%; min-height: 3.5rem; padding: .5rem 1rem; background: var(--vermilion); color: #fff;
+  font: 700 1.25rem/1.5rem var(--desk); text-align: center; text-decoration: none;
+}
+.mine button[class*="__button--main"]:active, .mine button[class*="__button--main"][aria-disabled="true"], .mine button[class*="__button--danger"]:active { background: var(--vermilion-pressed); }
+
+/* Fields. */
+.c-fields__field { margin-top: .875rem; }
+.c-fields__label { display: block; font-weight: 600; font-size: 1rem; line-height: 1.375rem; margin-bottom: .25rem; }
+.c-fields__hint { font-size: 1rem; line-height: 1.375rem; }
+.mine :is(input:not([type="radio"], [type="checkbox"]), textarea, select) {
+  display: block; width: 100%; min-height: 3rem; padding: .5rem .75rem; appearance: none; background-color: var(--card); border: 1.5px solid var(--ink); font-size: 1.125rem; line-height: 1.5rem;
+}
+.mine textarea { min-height: 5.5rem; resize: vertical; }
+.mine [aria-invalid="true"] {
+  background-image: linear-gradient(var(--vermilion), var(--vermilion)), linear-gradient(var(--vermilion), var(--vermilion));
+  background-repeat: no-repeat; background-size: 100% 2px, 100% 2px; background-position: 0 100%, 0 calc(100% - 5px);
+}
+.c-fields__choice, .c-paylink__tip { position: relative; display: flex; align-items: center; gap: .75rem; min-height: 3rem; cursor: pointer; }
+.c-fields__field:has(.c-fields__choice) { margin-top: 0; }
+.c-fields__field:not(:has(.c-fields__choice)) + .c-fields__field:has(.c-fields__choice) { margin-top: .75rem; }
+.mine :is(.c-fields__choice, .c-paylink__tip) input:is([type="radio"], [type="checkbox"]) { flex: none; appearance: none; width: 1.375rem; height: 1.375rem; margin: 0; background: var(--card); border: 1.5px solid var(--ink); }
+.mine :is(.c-fields__choice, .c-paylink__tip) input[type="radio"] { border-radius: 50%; }
+.mine :is(.c-fields__choice, .c-paylink__tip) input:checked { background: var(--card) linear-gradient(var(--ink), var(--ink)) center / .75rem .75rem no-repeat; }
+
+/* What it costs, and the like: a thing and its number on one line. */
+.mine [class$="__row"] { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 1rem; padding: .375rem 0; border-top: 1px solid var(--hair); font-size: 1rem; line-height: 1.375rem; }
+.mine [class$="__row"] dd { font-weight: 600; margin-left: auto; text-align: right; overflow-wrap: anywhere; }
+
+/* ---------- a visit, on the wall of its room ---------- */
+
+#place[data-view="visit"] { margin-inline: -.75rem; padding: 2.5rem .75rem; }
+#place[data-view="visit"]:not([data-paper]) { padding-block: 0; }
+#place[data-view="visit"] > section { background: var(--card); padding: 1.5rem 1.125rem 1.25rem; }
+.c-manage__when { margin-top: .625rem; font-weight: 700; font-size: 1.1875rem; line-height: 1.625rem; }
+.c-manage__lines { margin-top: .5rem; }
+.c-manage__facts { margin-top: 1rem; }
+.mine .c-manage__facts .c-manage__row { display: grid; grid-template-columns: 6.5rem 1fr; }
+.mine .c-manage__facts dd { margin-left: 0; text-align: left; }
+.c-manage__money { margin-top: 0; }
+.c-manage__money .c-manage__row:last-child { border-bottom: 1px solid var(--hair); }
+.c-manage__terms { margin-top: .75rem; }
+.c-manage__state { margin-top: .625rem; }
+.c-manage__forms { margin-top: 1rem; }
+
+/* The question that opens under the visit. */
+.mine [class$="__panel"] { margin-top: 1rem; padding-top: 1.25rem; border-top: 1.5px solid var(--ink); }
+.mine [class$="__panel-title"] { font: 400 1.5rem/1.75rem var(--hand); outline: 0; }
+.mine [class$="__outcome"] { margin-top: .625rem; outline: 0; font-weight: 600; }
+
+/* The part for a new card repeats the visit's own terms, and says that the deposit is charged now. It has been paid
+   already, and the terms stand above, so neither is shown a second time. */
+.c-manage__panel :is(.c-pay__title, .c-pay__terms) { display: none; }
+.c-manage__panel .c-pay__buttons { margin-top: .75rem; }
+
+/* Days and times stand the way they do on the front page. */
+.c-times__days { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: .25rem; margin-top: .5rem; }
+.c-times__day { display: flex; flex-direction: column; align-items: center; width: 100%; min-width: 0; min-height: 4.25rem; padding-top: .25rem; font-size: .875rem; line-height: 1.25rem; }
+.c-times__day-date { white-space: nowrap; font-weight: 700; padding-bottom: 2px; border-bottom: 3px solid transparent; }
+.c-times__day-left { font-size: .8125rem; line-height: 1rem; color: var(--quiet); }
+.c-times__day.is-off { color: var(--quiet); }
+.c-times__day.is-off .c-times__day-date { font-weight: 500; }
+.c-times__day.is-chosen .c-times__day-date { border-color: var(--ink); }
+.mine .c-times [class*="__status"]:not(:empty) { margin: .5rem 0 0; font-weight: 500; }
+.c-times h3, .c-times h4 { margin-top: .75rem; font: 600 1rem/1.375rem var(--desk); color: var(--quiet); }
+.c-times__slots, .c-wait__slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr)); }
+.c-times__slot { min-height: 2.75rem; width: 100%; text-align: left; font-size: 1.0625rem; white-space: nowrap; }
+.c-times__slot time { border-bottom: 3px solid transparent; padding-bottom: 1px; }
+.c-times__slot.is-chosen time { border-color: var(--ink); font-weight: 700; }
+.c-times__wait { margin-top: .75rem; }
+
+/* ---------- the way in: an envelope to write one's own address on ---------- */
+
+#place[data-view="door"] .c-account__title, #place[data-view="door"] .c-account__lead, #place[data-view="door"] .c-account__status, #place[data-view="door"] .c-account__foot, .c-account__demo-link > p { padding-inline: calc(var(--side) - .75rem); }
+.c-account__lead { margin-top: .5rem; }
+#place[data-view="door"] .c-account__sent { padding-bottom: 1rem; }
+#place[data-view="door"] .c-account__sent > .c-account__buttons { padding-inline: calc(var(--side) - .75rem); }
+.c-account__demo-link { margin-top: .5rem; }
+.c-account__signin > div:not([class]) { margin-top: 1rem; min-height: 12.5rem; padding: 4.75rem 1.125rem 1.5rem 24%; background: var(--envelope); }
+.c-account__signin .c-fields__field { margin-top: 0; }
+.mine .c-account__signin input { min-height: 2.75rem; padding: 0 0 .125rem; background-color: transparent; border: 0; border-bottom: 1.5px solid var(--ink); font: italic 400 1.25rem/1.75rem var(--hand); }
+
+/* ---------- the client's own page ---------- */
+
+#place[data-view="account"] { background: var(--envelope); padding: 1.5rem 1.125rem 1.25rem; }
+.c-account__section { padding-top: 1.25rem; }
+.c-account__details form, .c-account__section form > .c-account__item-note { margin-top: .5rem; }
+.mine .c-account__section-title { padding-bottom: .5rem; border-bottom: 1px solid var(--hair); font: 400 1.5rem/1.75rem var(--hand); outline: 0; }
+.c-account__item { position: relative; padding: .75rem 0 .5rem; border-bottom: 1px solid var(--hair); }
+.c-account__item-when { font-weight: 700; }
+.c-account__item .c-account__buttons { margin-top: 0; }
+.c-account__item:has(.mine__paper) { padding-left: 4rem; }
+.mine__paper { position: absolute; left: 0; top: .75rem; bottom: .75rem; width: 3rem; --paper-scale: .5; }
+.mine [class$="__photos"] { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: .5rem; }
+.mine img { max-width: 100%; height: auto; display: block; }
+
+/* ---------- wide screens ---------- */
+
+@media (min-width: 48em) {
+  .mine { max-width: 84rem; margin: 0 auto; padding: 1.5rem max(1.875rem, 4.4vw) 4rem; }
+  .mine > .no-js, .mine__say { padding-inline: 0; }
+  .mine__head { padding-top: .5rem; }
+  .mine__head .head__name { position: static; transform: none; font-size: 2.25rem; line-height: 2.75rem; }
+  .mine__foot { max-width: 84rem; margin: 0 auto; padding-inline: max(1.875rem, 4.4vw); }
+  .mine button[class*="__button--main"], .mine button[class*="__button--danger"] { width: auto; min-width: 16rem; }
+  #place[data-view="visit"] { margin-inline: 0; padding: 4rem; }
+  #place[data-view="visit"] > section { max-width: 36rem; padding: 2.25rem 2.5rem 1.5rem; }
+  .c-times__day { font-size: 1.0625rem; line-height: 1.5rem; }
+  .c-times__day-left { font-size: .9375rem; }
+  #place[data-view="door"] :is(.c-account__title, .c-account__lead, .c-account__status, .c-account__foot, .c-account__sent > .c-account__buttons), .c-account__demo-link > p { padding-inline: 0 !important; }
+  .c-account__signin > div:not([class]) { max-width: 36rem; min-height: 18rem; padding: 7rem 2.5rem 2rem 12rem; }
+  #place[data-view="account"] { padding: 2.5rem 3rem 2rem; }
+  #place[data-view="account"] .c-account__body { columns: 2; column-gap: 4rem; }
+  #place[data-view="account"] .c-account__body > .c-account__title { column-span: all; }
+  .c-account__section { break-inside: avoid; }
+}

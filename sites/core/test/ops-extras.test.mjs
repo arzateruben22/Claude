@@ -170,6 +170,50 @@ test("no email for the other person: the buyer gets the code and prints it", asy
   await books(rig);
 });
 
+test("the language someone buys in stays with the purchase, and the messages about it carry it", async () => {
+  // What the words are written from, for every message about a purchase.
+  const said = async (rig, purchase) => {
+    const out = {};
+    const real = globalThis.CoreEngine.message;
+    try {
+      for (const row of await rig.rows("messages", { purchase_id: purchase.id })) {
+        if (row.template === "owner_alert") continue;
+        globalThis.CoreEngine.message = (name, data, config) => { out[name] = data.lang; return real(name, data, config); };
+        await Ops.compose(rig.ctx(), row);
+      }
+    } finally {
+      globalThis.CoreEngine.message = real;
+    }
+    return out;
+  };
+  const sauna = await shopOf(spa);
+  const es = (more) => Object.assign(sauna.someone(more), { lang: "es" });
+  for (const [name, args, count] of [["gift.start", { amountCents: 5000, from: es() }], ["pack.start", { packId: "five", client: es() }], ["pack.start", { packId: "book", client: es() }], ["plan.start", { planId: "monthly", client: es() }]]) {
+    const made = await pays(sauna, name, args);
+    const purchase = await purchaseOf(sauna, made.token);
+    assert.equal(purchase.contact.lang, "es", name);
+    const langs = await said(sauna, purchase);
+    assert.ok(Object.keys(langs).length > 0, name + " sends something");
+    assert.deepEqual([...new Set(Object.values(langs))], ["es"], name + " " + JSON.stringify(langs));
+  }
+  const counter = async (more) => {
+    const sale = await sauna.ok("admin.purchase.new", Object.assign({ packId: "five", pay: "cash", client: es(), idem: sauna.idem() }, more), sauna.staff);
+    return (await sauna.rows("purchases", { id: sale.purchase.id }))[0];
+  };
+  assert.equal((await counter()).contact.lang, "es");
+  const linked = await counter({ pay: "link" });
+  assert.deepEqual(await said(sauna, linked), { payment_link: "es" });
+  await sauna.ok("admin.voucher.issue", { amountCents: 2000, to: { name: "Ro", email: "ro@example.com", lang: "es" }, pay: "none", idem: sauna.idem() }, sauna.owner);
+  assert.deepEqual((await sauna.rows("purchases", { kind: "gift" })).map((row) => row.contact.lang), ["es", "es"]);
+  // A gift for someone else, who reads another language than the buyer.
+  await sauna.ok("admin.voucher.issue", { amountCents: 2000, client: es(), to: { name: "Lee", email: "lee@example.com", lang: "fr" }, pay: "none", idem: sauna.idem() }, sauna.owner);
+  const both = (await sauna.rows("purchases", { kind: "gift" })).find((row) => row.detail.to && row.detail.to.name === "Lee");
+  assert.deepEqual([both.contact.lang, (await said(sauna, both)).gift_delivery], ["es", "fr"]);
+  // Nothing is made up when nothing was said.
+  const plain = await pays(sauna, "gift.start", { amountCents: 2500, from: sauna.someone() });
+  assert.ok(!("lang" in (await purchaseOf(sauna, plain.token)).contact));
+});
+
 test("what gift.start refuses", async () => {
   const rig = await shopOf(barber);
   let tries = 0;

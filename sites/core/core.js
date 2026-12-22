@@ -19,6 +19,11 @@
    - core.shop is the shop as it is now. After an owner changes a price it is a new object, and "catalog" fires.
    - Events: core.on(name, fn). fn gets { name, elsewhere } (elsewhere: another tab did it), for "notice" { name, message }.
      A listener for "notice" that comes late still hears the notice that stands.
+     "line" fires when the live line changed. "line_read" { name, at } fires on every good answer about it, so that
+     a page can say "as of 2:41 PM". The same moment is readAt on what core.line() answers and on catalog().line.
+     While somebody listens to either of the two and the page is visible, the line is asked for by itself.
+     In a handler the line itself is in core.catalog(). There is no need to ask for it again.
+   - A time goes back the way it came: a slot of core.slots() or core.next(), or a time of core.pickup(), as it is.
    - A handler may read anything. What a read stores by itself (limits, a session's last use) never fires an event.
 
    Order of this file
@@ -42,7 +47,7 @@
   const READ_AGAIN_AFTER = 400;       // live: the pause before the one second try of a read
   const SETTLE_AGAIN_AFTER = 1500;
 
-  const EVENTS = ["catalog", "stock", "line", "booking", "order", "account", "notice"];
+  const EVENTS = ["catalog", "stock", "line", "line_read", "booking", "order", "account", "notice"];
   const PREVIEW_LINE = "Preview. This is not sent to the shop. Nothing is booked or charged.";
 
   const SAY = {
@@ -155,6 +160,23 @@
     hex[16] = "89ab"[parseInt(hex[16], 16) % 4];
     const text = hex.join("");
     return [text.slice(0, 8), text.slice(8, 12), text.slice(12, 16), text.slice(16, 20), text.slice(20)].join("-");
+  }
+
+  /* A page hands back the time it was given. What it was given says more than an operation takes: when it ends, how many
+     are left, what it is called. Only what says which time it is goes on. The rest is known where the answer comes
+     from, and an argument nobody expects is refused there. */
+  function withPlainTimes(args) {
+    if (!isObject(args)) return args;
+    const out = Object.assign({}, args);
+    if (isObject(out.slot)) {
+      const slot = out.slot;
+      out.slot = {};
+      ["start", "resourceId"].forEach(function (name) { if (given(slot[name])) out.slot[name] = slot[name]; });
+    }
+    ["pickup", "wanted"].forEach(function (name) {
+      if (isObject(out[name]) && given(out[name].start)) out[name] = out[name].start;
+    });
+    return out;
   }
 
   function el(name, className, text) {
@@ -719,6 +741,21 @@
     let readAt = 0;
     let running = null;
     let again = null;           // a change that came in while the catalog was being read
+    let isTelling = false;      // the listeners of "line_read" are hearing about it now
+
+    /* The line without the moment it was read, to see whether it changed. */
+    function lineText(line) {
+      if (!isObject(line)) return textOf(line);
+      const plain = Object.assign({}, line);
+      delete plain.readAt;
+      return textOf(plain);
+    }
+
+    function tellRead(detail) {
+      isTelling = true;
+      env.events.emit("line_read", Object.assign({}, detail, { at: answer.line.readAt }));
+      isTelling = false;
+    }
 
     function take(result, detail) {
       const before = answer;
@@ -728,11 +765,13 @@
       const isNewShop = shopText !== shownText;
       if (isNewShop) current = shop;
       shownText = shopText;
-      answer = freeze(Object.assign({}, result, { shop: current }));
       readAt = env.now();
+      const line = isObject(result.line) ? Object.assign({}, result.line, { readAt: readAt }) : result.line;
+      answer = freeze(Object.assign({}, result, { shop: current, line: line }));
       if (isNewShop) env.events.emit("catalog", detail);
       if (before && textOf(before.stock) !== textOf(answer.stock)) env.events.emit("stock", detail);
-      if (before && textOf(before.line) !== textOf(answer.line)) env.events.emit("line", detail);
+      if (before && lineText(before.line) !== lineText(line)) env.events.emit("line", detail);
+      if (isObject(line)) tellRead(detail);
       return answer;
     }
 
@@ -770,14 +809,16 @@
       get: function () { return running || (answer ? Promise.resolve(answer) : refresh()); },
       refresh: refresh,
       isOld: function () { return env.now() - readAt > CATALOG_LIFE; },
-      /* A fresh reading of the line, from the timer or from core.line(). */
-      takeLine: function (line) {
+      isTelling: function () { return isTelling; },
+      /* A fresh reading of the line, from the timer or from core.line(). quietly: a handler of "line_read" asked for it. */
+      takeLine: function (line, quietly) {
         if (!answer) return;
         const plain = Object.assign({}, line);
         delete plain.ok;
-        if (textOf(plain) === textOf(answer.line)) return;
+        const isNews = lineText(plain) !== lineText(answer.line);
         answer = freeze(Object.assign({}, answer, { line: plain }));
-        env.events.emit("line", { elsewhere: true });
+        if (isNews) env.events.emit("line", { elsewhere: true });
+        if (!quietly) tellRead({ elsewhere: true });
       }
     };
   }
@@ -869,7 +910,7 @@
       return isObject(saved) ? saved : {};
     }
 
-    return {
+    const keep = {
       /* true when it was kept. Contact details are refused unless the customer ticked "remember me". */
       remember: function (name, value, options) {
         const all = readAll();
@@ -890,8 +931,13 @@
         const all = readAll();
         return Object.prototype.hasOwnProperty.call(all, String(name)) ? all[String(name)] : null;
       },
-      forget: function () { env.local.remove(key); }
+      /* forget("lastOrder") drops that one, forget() everything. A name that turns out to be missing drops nothing. */
+      forget: function (name) {
+        if (arguments.length === 0) env.local.remove(key);
+        else if (given(name)) keep.remember(name, null);
+      }
     };
+    return keep;
   }
 
   // ---------------------------------------------------------------------
@@ -1286,13 +1332,25 @@
     return ["DTSTART:" + icsTime(booking.start), "DTEND:" + icsTime(booking.end || booking.start + HOUR)];
   }
 
-  function calendarFile(booking, shop, nowMs) {
-    if (!isObject(booking) || !booking.ref || !given(booking.start)) throw new Error("core.ics: needs a booking");
+  const PICKUP_LONG = 15 * MINUTE;
+
+  /* An order has a number instead of a reference, and one moment instead of a start and an end. Numbers begin again
+     every day, so the day is part of what the entry is known by. */
+  function orderEntry(order, shop) {
+    const at = order.readyAt || order.pickupAt;
+    return { ref: "order-" + order.number + "-" + root.CoreEngine.time.parts(at, shop.tz).date, title: "Order " + order.number,
+      start: at, end: at + PICKUP_LONG, lines: order.lines, status: order.status };
+  }
+
+  function calendarFile(row, shop, nowMs) {
+    const isOrder = isObject(row) && !row.ref && given(row.number) && given(row.readyAt || row.pickupAt);
+    const booking = isOrder ? orderEntry(row, shop) : row;
+    if (!isObject(booking) || !booking.ref || !given(booking.start)) throw new Error("core.ics: needs a booking or an order");
     const lines = (booking.lines || []).map(function (line) { return (line.qty > 1 ? line.qty + " x " : "") + line.name; });
     const about = [
       lines.join(", "),
       booking.resourceName ? "With: " + booking.resourceName : "",
-      "Booking " + booking.ref,
+      booking.title || "Booking " + booking.ref,
       shop.phoneLabel || shop.phone || ""
     ].filter(Boolean).join("\n");
     const where = addressText(booking.address) || addressText(shop.address);
@@ -1378,7 +1436,11 @@
 
     function startWatching() {
       if (root.document && root.document.addEventListener) {
-        root.document.addEventListener("visibilitychange", function () { if (isVisible()) backend.shown(); });
+        root.document.addEventListener("visibilitychange", function () {
+          if (!isVisible()) return;
+          backend.shown();
+          lookAtLine(); // what is on the page is as old as the page was away
+        });
       }
       if (root.addEventListener) {
         // Signed in or out in another tab.
@@ -1386,8 +1448,13 @@
           if (event.key === people.client.key || event.key === people.staff.key) events.emit("account", { elsewhere: true });
           if (clock && event.key === clock.key) clock.read();
         });
+        root.addEventListener("online", lookAtLine);
       }
-      every(POLL_EVERY, function () { if (events.count("line") > 0 && isVisible()) readLine(); });
+      every(POLL_EVERY, lookAtLine);
+    }
+
+    function lookAtLine() {
+      if (events.count("line") + events.count("line_read") > 0 && isVisible()) readLine();
     }
 
     function sentenceOf(err) {
@@ -1409,7 +1476,8 @@
     /* ---------- calling ---------- */
 
     /* who: "client" (the default) or "staff": whose session goes along. */
-    async function run(op, args, who) {
+    async function run(op, asked, who) {
+      const args = withPlainTimes(asked);
       const person = people[who || "client"];
       try {
         await open();
@@ -1449,8 +1517,11 @@
     }
 
     async function readLine() {
+      const quietly = env.catalog.isTelling(); // a handler of "line_read" that asks again must not set itself off
       const line = await run("queue.get", {});
-      if (line.ok) env.catalog.takeLine(line);
+      if (!line.ok) return line;
+      line.readAt = now();
+      env.catalog.takeLine(line, quietly);
       return line;
     }
 

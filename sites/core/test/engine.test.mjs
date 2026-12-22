@@ -167,6 +167,28 @@ describe("time", () => {
     assert.equal(E.time.addDays("2027-03-01", -1), "2027-02-28");
     assert.equal(E.time.addDays("2027-03-13", 2), "2027-03-15");
   });
+  test("every day from 1990 to 2100 is counted as the calendar of the machine counts it", () => {
+    const text = (ms) => new Date(ms).toISOString().slice(0, 10);
+    let count = 0;
+    for (let ms = Date.UTC(1990, 0, 1); ms <= Date.UTC(2100, 11, 31); ms += 24 * HOUR) {
+      const date = text(ms);
+      assert.equal(E.time.toMs(date, 0, "UTC"), ms, date);
+      count += 1;
+    }
+    assert.equal(count, 40542);
+  });
+  test("a day that does not exist is not a date, in any month of those years", () => {
+    const isDay = (date) => { try { E.time.toMs(date, 0, "UTC"); return true; } catch (err) { return false; } };
+    for (let y = 1990; y <= 2100; y += 1) {
+      for (let m = 1; m <= 12; m += 1) {
+        const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+        const month = y + "-" + String(m).padStart(2, "0") + "-";
+        assert.deepEqual([0, 28, 29, 30, 31, 32].map((d) => isDay(month + String(d).padStart(2, "0"))), [0, 28, 29, 30, 31, 32].map((d) => d > 0 && d <= last), month);
+      }
+    }
+    for (const bad of ["2027-00-10", "2027-13-10", "2027-1-10", "2027-01-1", "2027/01/10", "2027-01-10 ", " 2027-01-10", "2027-01-10\n", "2027-0a-10", "\u0662027-01-10", "", "0050-01-01", null, undefined, 20270110, ["2027-01-10"]]) assert.equal(isDay(bad), false, String(bad));
+    assert.deepEqual([isDay("0100-02-28"), isDay("1900-02-29"), isDay("2000-02-29"), isDay("9999-12-31")], [true, false, true, true]);
+  });
   test("today is the shop's day", () => {
     assert.equal(E.time.today(LA, Date.UTC(2027, 0, 1, 7, 59)), "2026-12-31");
     assert.equal(E.time.today(LA, Date.UTC(2027, 0, 1, 8, 0)), "2027-01-01");
@@ -1079,14 +1101,43 @@ describe("quote: credits from packs and plans", () => {
   test("a covered line costs nothing", () => {
     const q = good(c, request(1), credits(3));
     assert.deepEqual(q.creditUsed, { serviceId: "cut", count: 1, source: "credits" });
-    assert.deepEqual([q.totalCents, q.creditCents, q.dueNowCents, q.dueLaterCents, q.policy.needsCard], [4500, 4500, 0, 0, false]);
+    assert.deepEqual([q.totalCents, q.creditCents, q.dueNowCents, q.dueLaterCents, q.policy.needsCard], [4500, 4500, 0, 0, true]);
     addsUp(q);
   });
   test("paid with credit: the policy's withCredit fees", () => {
     const q = good(c, request(1), credits(3));
     assert.deepEqual([q.policy.lateFeeCents, q.policy.noShowFeeCents], [1200, 1300]);
-    assert.equal(q.policy.sentences.now, "This visit is paid with your credit. No charge now.");
+    assert.equal(q.policy.sentences.now, "This visit is paid with your credit. No charge now. Your card is kept on file.");
     assert.match(q.policy.sentences.cancel, /After that a \$12 late fee is charged to your card and the credit is not returned\. If you do not come, a \$13 no-show fee/);
+  });
+  test("a fee for a visit on credit needs a card, whatever the usual policy", () => {
+    const fees = { lateFee: { cents: 1200 }, noShow: { cents: 1300 } };
+    for (const usual of [DEPOSIT, { type: "deposit", depositCents: 2000 }, CARD, HOLD, PREPAY, { type: "none" }, { ...DEPOSIT, under: { cents: 15000, type: "none" } }]) {
+      const q = good(shop({ policy: { ...usual, withCredit: fees } }), request(1), credits(3));
+      const label = JSON.stringify(usual);
+      assert.deepEqual([q.dueNowCents, q.dueLaterCents, q.policy.needsCard, q.policy.lateFeeCents, q.policy.noShowFeeCents], [0, 0, true, 1200, 1300], label);
+      assert.notEqual(q.policy.type, "none", label); // there are terms, so the customer is asked to agree to them
+      assert.match(q.policy.sentences.now, usual.type === "hold" ? /held on/ : /No charge now\. Your card is kept on file\.$/, label);
+      assert.match(q.policy.sentences.cancel, /a \$12 late fee is charged to your card and the credit is not returned\. If you do not come, a \$13 no-show fee is charged to your card/, label);
+      // One of the two is enough.
+      assert.equal(good(shop({ policy: { ...usual, withCredit: { noShow: { cents: 1300 } } } }), request(1), credits(3)).policy.needsCard, true, label);
+    }
+    // Not for someone who pays with money at a shop that takes no card.
+    const plain = good(shop({ policy: { type: "none", withCredit: fees } }), request(1, { useCredit: false }));
+    assert.deepEqual([plain.policy.type, plain.policy.needsCard, plain.policy.noShowFeeCents, plain.policy.sentences.cancel], ["none", false, 0, ""]);
+  });
+  test("no fee for a visit on credit: nothing is asked for, and no card is talked about", () => {
+    for (const withCredit of [undefined, null, { lateFee: null, noShow: null }, { lateFee: { cents: 0 } }]) {
+      for (const usual of [DEPOSIT, PREPAY, { type: "none" }]) {
+        const q = good(shop({ policy: { ...usual, withCredit } }), request(1), credits(3));
+        assert.deepEqual([q.policy.type, q.policy.needsCard], [usual.type, false]);
+        assert.ok(!/your card/.test(Object.values(q.policy.sentences).join(" ")), JSON.stringify(q.policy.sentences));
+      }
+    }
+    // A fee of the shop's usual terms, and no card to take it from: it is still said, without the card.
+    const q = good(shop({ policy: { ...DEPOSIT, lateFee: { cents: 2000 }, noShow: null } }), request(1), credits(3));
+    assert.equal(q.policy.needsCard, false);
+    assert.match(q.policy.sentences.cancel, /After that a \$20 late fee applies and the credit is not returned\.$/);
   });
   test("covers part of a line, the rest at the normal price", () => {
     // 3 places at 4500 = 13500, 2 covered, 4500 to pay: 2250 now and 2250 later, normal fees.
@@ -2167,6 +2218,40 @@ describe("due", () => {
     assert.equal(E.due(b, [paid("deposit", 2250, { status: "processing" })]).dueCents, 4500);
     assert.equal(E.due({}, undefined).dueCents, 0);
   });
+  test("money given back after the visit is not owed again; what went back before it still is", () => {
+    const after = (cents, more) => paid("balance", 4500, { refunded_cents: cents, goodwill_cents: cents, ...more });
+    assert.deepEqual([E.due(b, [after(4500)]).dueCents, E.due(b, [after(1000)]).dueCents], [0, 0]); // in full, in part
+    assert.deepEqual([E.due(b, [after(1000)]).paidCents, E.due(b, [after(1000)]).refundedCents], [3500, 1000]); // what the shop has is still what it has
+    // 1000 back before the visit, then 500 after it: the first is owed, the second is not.
+    assert.equal(E.due(b, [paid("balance", 4500, { refunded_cents: 1500, goodwill_cents: 500 })]).dueCents, 1000);
+    // Half was paid, and that half goes back afterwards: the other half was never paid.
+    assert.equal(E.due(b, [paid("deposit", 2250, { refunded_cents: 2250, goodwill_cents: 2250 })]).dueCents, 2250);
+    assert.equal(E.due(b, [paid("deposit", 2250), paid("balance", 2250, { mode: "cash", refunded_cents: 700, goodwill_cents: 700 })]).dueCents, 0);
+    // Something was added after that: only that is to pay.
+    assert.equal(E.due({ ...b, extras: [{ id: "x", name: "Wax", cents: 600, qty: 1 }] }, [after(4500)]).dueCents, 600);
+  });
+  test("the same with a tip, a hold and a gift card", () => {
+    const tipped = (refunded, goodwill) => E.due(b, [paid("balance", 5000, { tip_cents: 500, refunded_cents: refunded, goodwill_cents: goodwill })]).dueCents;
+    assert.deepEqual([tipped(5000, 5000), tipped(5000, 0), tipped(5000, 4600)], [0, 4500, 400]);
+    const captured = (goodwill) => E.due(b, [{ ...held(5000), status: "succeeded", captured_cents: 4500, refunded_cents: 4500, goodwill_cents: goodwill }]).dueCents;
+    assert.deepEqual([captured(4500), captured(0)], [0, 4500]);
+    const order = { quote: good(shop(), { kind: "order", lines: [{ id: "taco", qty: 2 }], tipCents: 200 }) };
+    const whole = (goodwill) => E.due(order, [paid("order", 1100, { tip_cents: 200, refunded_cents: 1100, goodwill_cents: goodwill })]).dueCents;
+    assert.deepEqual([whole(1100), whole(0)], [0, 1100]);
+    // 3000 from the gift card when booking, the last 1500 with another card at the counter, given back afterwards.
+    const gifted = booked(c, book({ slot: { start: THU }, giftCode: "G" }), { gift: { balanceCents: 3000 } });
+    const second = (goodwill) => E.due(gifted, [paid("balance", 1500, { mode: "gift", refunded_cents: 1500, goodwill_cents: goodwill })]).dueCents;
+    assert.deepEqual([second(1500), second(0)], [0, 1500]);
+    const first = (goodwill) => E.due(gifted, [paid("deposit", 2250, { mode: "gift", refunded_cents: 2250, goodwill_cents: goodwill }), paid("balance", 1500)]).dueCents;
+    assert.deepEqual([first(2250), first(0)], [0, 2250]);
+  });
+  test("goodwill is not money that can go back a second time", () => {
+    const back = [paid("balance", 4500, { refunded_cents: 4500, goodwill_cents: 4500 })];
+    assert.equal(E.cancelOutcome(b, back, THU - 48 * HOUR, c).refundCents, 0);
+    assert.deepEqual([E.noShowOutcome(b, back, c).fromDepositCents, E.noShowOutcome(b, back, c).refundCents], [0, 0]);
+    // A row can not say that more was a gift than went back.
+    assert.equal(E.due(b, [paid("balance", 4000, { refunded_cents: 100, goodwill_cents: 900 })]).dueCents, 500);
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -2889,6 +2974,29 @@ test("eighty, eleven and eighteen dollars take an", () => {
     const q = good(c, book());
     assert.ok(q.policy.sentences.cancel.includes("After that " + text + " late fee"), q.policy.sentences.cancel);
   }
+});
+
+test("the article follows the number wherever an amount is named", () => {
+  const wrong = /\ba \$(8|1[18](?![\d]))|\ban \$(?!8|1[18](?!\d))/i;
+  assert.ok(wrong.test("A $85 late fee") && wrong.test("a $11,000 hold") && wrong.test("an $180 fee") && !wrong.test("An $8,000 fee") && !wrong.test("a $118 fee"));
+  const amounts = [800, 899, 1000, 1100, 1150, 1700, 1800, 1900, 7900, 8000, 8900, 9000, 10800, 11000, 18000, 79900, 80000, 89900, 90000, 180000, 800000, 1100000, 1800000, 8000000];
+  const said = [];
+  for (const cents of amounts) {
+    const many = { services: [{ id: "cut", name: "Cut", minutes: 45, priceCents: cents * 2 }] };
+    const fees = { lateFee: { cents }, noShow: { cents } };
+    for (const policy of [DEPOSIT, { ...CARD, ...fees }, { ...PREPAY, ...fees }, { ...HOLD, holdCents: cents }, { ...DEPOSIT, lateFee: { cents: cents * 2 }, noShow: { cents: cents * 2 } }]) {
+      const c = shop({ ...many, policy });
+      const b = booked(c, book({ slot: { start: THU } }));
+      const rows = policy.type === "deposit" ? [paid("deposit", cents)] : policy.type === "prepay" ? [paid("prepay", cents * 2)] : policy.type === "hold" ? [held(cents)] : [];
+      said.push(...Object.values(b.quote.policy.sentences), E.cancelOutcome(b, rows, THU, c).sentence, E.noShowOutcome(b, rows, c).sentence);
+      for (const name of E.templates) {
+        const m = E.message(name, { cents, when: THU, reason: "fee_no_show", about: "visit", outcome: E.cancelOutcome(b, rows, THU, c).sentence, policy: b.quote.policy, money: [{ label: "Paid", cents }], from: "Sam", to: "Rosa", what: "cancel" }, c);
+        said.push(m.subject, m.text, m.sms);
+      }
+    }
+  }
+  assert.ok(said.some((text) => /\bAn \$85?/.test(text)) && said.some((text) => /\bA \$10 /.test(text)));
+  for (const text of said) assert.ok(!wrong.test(text), text);
 });
 
 test("minutes read as hours and days when there are many", () => {

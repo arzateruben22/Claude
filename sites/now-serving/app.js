@@ -974,7 +974,7 @@
     const again = core.recall("again");
     const kept = core.recall("order"), me = core.recall("me");
     if (me) { ["name", "email", "phone"].forEach(function (f) { choice[f] = me[f] || ""; $(f).value = choice[f]; }); choice.remember = $("remember").checked = true; }
-    if (again) { core.remember("again", null); return again.lines; }
+    if (again) { core.remember("again", null); return again; }
     if (!kept || kept.day !== core.time.today()) return;
     choice.lines = kept.lines.filter(function (l) { return itemOf(l.id); }).map(function (l) { return Object.assign({ key: newKey() }, l); });
     choice.pickup = kept.pickup;
@@ -1008,7 +1008,13 @@
     paint();
   }).then(function () {
     demo();
-    if (again && !counter.trouble) bringBack(again);
+    if (again && !counter.trouble) bringBack(again.lines || [], again.message);
+  });
+  /* Someone who is signed in does not type their own name again. */
+  if (core.account.signedIn() && !choice.email) core.account.me().then(function (me) {
+    if (!me.ok || choice.name || choice.email) return;
+    ["name", "email", "phone"].forEach(function (f) { choice[f] = me.client[f] || ""; $(f).value = choice[f]; });
+    paint();
   });
 
   // ---------------------------------------------------------------- 9. paying, and what comes after
@@ -1023,6 +1029,7 @@
     if (sending || paying) return;
     if (!tried || tried.text !== text) tried = { text: text, idem: core.idem(), until: 0, was: snapshot() };
     sending = true;
+    const told = counter.refused && counter.refused.isNews ? counter.refused.words : "";     // it may have come up under the press
     counter.refused = null;
     paintOrder();
     let answer = await core.order.start(Object.assign({ idem: tried.idem }, order));
@@ -1038,7 +1045,7 @@
     const saw = { number: counter.line && !isAhead(readyAt()) ? counter.line.next : null, at: readyAt() };
     if (!tried.until) tried.until = core.time.now() + core.shop.order.holdMinutes * 60000;
     if (!answer.payment) return paid(answer, answer.token, saw, order.lines);
-    return openPaying(answer, saw, order.lines, shown);
+    return openPaying(answer, saw, order.lines, shown, told);
   }
   const snapshot = function () { return JSON.stringify(HELD.map(function (name) { return choice[name]; })); };
 
@@ -1106,7 +1113,7 @@
     const it = names.length > 1 ? "them" : "it";
     counter.refused = {
       words: (isBread ? "The last rolls went while you were ordering." : "Someone got the last " + names.join(" and ") + " while you were ordering.") + " We took " + (isBread ? "the sandwiches" : it) + " off, and you weren’t charged for " + (isBread ? "them" : it) + ".",
-      ways: [], isTyped: false
+      ways: [], isTyped: false, isNews: true
     };
     keep();
     return true;
@@ -1114,7 +1121,7 @@
 
   // ---------------------------------------------------------------- the payment step
 
-  function openPaying(started, saw, lines, shown) {
+  function openPaying(started, saw, lines, shown, told) {
     const box = $("paying"), place = make("div"), what = make("ul", "lines");
     what.append(...started.quote.lines.map(function (l) {
       const li = make("li"), size = (l.variants[0] || {}).name;
@@ -1126,6 +1133,7 @@
     box.replaceChildren(what, place, make("p", "note", "We hold " + (isBread ? "your rolls" : "your order") + " until " + clock(tried.until) + " while you pay."));
     // A price may have changed at the counter a second ago. Then the page says so before it asks for money.
     if (started.quote.dueNowCents !== shown) box.prepend(make("p", "bad", "A price changed while you were ordering. It is " + dollars(started.quote.dueNowCents) + " now, not " + dollars(shown) + "."));
+    if (told) box.prepend(make("p", "bad", told));
     box.hidden = false;
     goDeeper(Object.assign({}, history.state, { paying: true }));
     const part = core.parts.pay(place, started.payment, Object.assign({

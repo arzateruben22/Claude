@@ -25,6 +25,7 @@ button, input, select { font: inherit; color: inherit; border-radius: 0; }
 button { background: none; border: 0; padding: 0; text-align: left; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 a { color: inherit; }
 ul, ol { padding: 0; list-style: none; }
+address { font-style: normal; }
 fieldset { border: 0; padding: 0; min-width: 0; }
 legend { padding: 0; }
 table { border-collapse: collapse; width: 100%; }
@@ -153,7 +154,8 @@ i.hold.long { width: 2.4em; }
 .with { display: flex; margin-top: 8px; }
 .with input { flex: 1; min-width: 0; }
 .with button { flex: none; min-height: 48px; padding: 0 18px; background: var(--ink); color: var(--white); font-weight: 800; border: var(--line); }
-input:not([type="radio"], [type="checkbox"]), select { width: 100%; min-height: 48px; padding: 0 12px; background: var(--white); border: var(--line); font-size: 1.0625rem; font-weight: 500; }
+textarea { font: inherit; color: inherit; border-radius: 0; display: block; padding: 10px 12px !important; resize: vertical; }
+input:not([type="radio"], [type="checkbox"]), select, textarea { width: 100%; min-height: 48px; padding: 0 12px; background: var(--white); border: var(--line); font-size: 1.0625rem; font-weight: 500; }
 .line:not(:empty) { margin-top: 8px; font-weight: 600; }
 
 /* ---------- the strip ---------- */
@@ -268,7 +270,7 @@ button.price:active { background: var(--ink); color: var(--white); }
 .pick .cost { margin-left: auto; font-weight: 700; }
 .undo { font-weight: 500; }
 .undo:not(:empty) { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; column-gap: 14px; min-height: 48px; border-bottom: var(--line); }
-.order legend { padding: 18px 0 4px; font-size: 1.1875rem; font-weight: 800; }
+:is(.order, #buy) legend { padding: 18px 0 4px; font-size: 1.1875rem; font-weight: 800; }
 .when { padding-bottom: 8px; }
 .ahead { color: var(--soft); }
 .field { display: block; padding: 7px 0; }
@@ -327,6 +329,62 @@ select { appearance: none; padding-right: 40px; background: var(--white) url("da
 .c-pay__terms p + p { padding-top: 2px; }
 .c-pay__status:not(:empty), .c-pay .c-pay__loading { font-weight: 600; }
 
+/* ---------- the page behind the links: a wall, and a desk beside it ---------- */
+.yours-page .wall { padding-bottom: 10px; }
+.yours-page .says { margin-top: 6px; }
+.desk { background: var(--white); padding: 18px var(--side) 36px; }
+.desk h2 { outline: none; }
+.desk .paying { margin: 0; }
+.desk .paying .text { margin-top: 6px; }
+.desk .more, [class*="__lead"], [class*="__none"] { line-height: 1.375; }
+#buy .note { padding-bottom: 6px; }
+/* What they get. It hangs on the tile from the same black bar as the numbers. */
+.card { display: flex; flex-direction: column; justify-content: space-between; max-width: 342px; aspect-ratio: 1.6; margin: 4px 0 16px; padding: 14px 18px; background: var(--white); border: var(--line); border-top-width: 12px; }
+.card .name { font-size: 1.125rem; }
+.card .worth { font-size: min(4.75rem, 20vw); font-weight: 900; line-height: 1; letter-spacing: -.045em; }
+.card .for { display: flex; justify-content: space-between; gap: 14px; font-weight: 700; line-height: 1.25; }
+.card .for span + span { text-align: right; overflow-wrap: anywhere; }
+
+[class$="__title"]:is(h2) { outline: none; }
+[class*="__lead"], [class*="__state"], [class*="__worth"], [class*="__to"], [class*="__from"], [class*="__message"], [class*="__deliver"] { padding-top: 8px; }
+[class*="__worth"] { font-size: 1.1875rem; font-weight: 800; }
+[class*="__message"] { font-size: 1.1875rem; font-weight: 600; line-height: 1.35; white-space: pre-line; overflow-wrap: anywhere; }
+[class*="__status"]:not(:empty) { padding-top: 10px; font-weight: 600; }
+.c-fields__field { padding: 7px 0; }
+.c-fields__label { display: block; font-weight: 600; padding-bottom: 5px; }
+.c-fields__field label:has([type="checkbox"]), .c-fields__choice { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 0; line-height: 1.375; cursor: pointer; }
+.c-fields__field [type="checkbox"] { appearance: none; flex: none; display: grid; place-items: center; width: 22px; height: 22px; margin: 0; border: 2px solid var(--ink); background: var(--white); }
+.c-fields__field [type="checkbox"]:checked { background: var(--ink); }
+.c-fields__field [type="checkbox"]:checked::before { content: ""; width: 12px; height: 6px; margin-top: -4px; border: solid var(--white); border-width: 0 0 2.5px 2.5px; transform: rotate(-45deg); }
+.c-fields__field .c-fields__error:not([hidden]):not(:empty) { display: block; margin: 0; padding: 5px 0 0; border: 0; color: var(--red); }
+.c-fields__field .c-fields__error::before { content: none; }
+.c-fields__field [aria-invalid="true"] { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--red); }
+
+/* This shop takes no bookings, so "coming up" would always say there are none. */
+.c-account__section--upcoming { display: none; }
+.c-account__section { padding-top: 26px; }
+.c-account__section-title { font-size: 1.1875rem; font-weight: 800; line-height: 1.25; padding-bottom: 10px; outline: none; }
+.c-account__item { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 14px; padding: 12px 0; border-top: var(--line); }
+.c-account__item > * { flex: 1 0 100%; }
+.c-account__item-when { font-weight: 700; font-size: 1.0625rem; }
+.c-account__item:has(> .c-account__item-money) > .c-account__item-when { flex: 1 1 60%; }
+.c-account__item > .c-account__item-money { flex: none; order: 0; font-weight: 700; font-size: 1.0625rem; }
+.c-account__item > .c-account__item-when + .c-account__item-what { order: 1; }
+.c-account__item > :is(.c-account__item-note, .c-account__buttons, div) { order: 2; }
+.c-account__item-note { color: var(--soft); line-height: 1.375; }
+.c-account__item .c-account__buttons { margin-top: 2px; }
+.c-account__item > :is(.c-account__buttons, div:not([class])) { flex: 0 0 auto; margin-right: 10px; }
+[class*="__panel"]:not([class*="__panel-"]) { flex-basis: 100%; padding: 16px 0 10px; border-bottom: var(--line); }
+[class*="__voucher"] { margin-top: 16px; padding: 16px 0 6px; border-top: var(--line); border-bottom: var(--line); }
+[class*="__balance"] { font-size: 1.1875rem; font-weight: 800; }
+[class*="__code"]:is(p) { padding-top: 10px; font-size: 1.5rem; font-weight: 800; line-height: 1.25; letter-spacing: .02em; overflow-wrap: anywhere; }
+[class*="__group"] { white-space: nowrap; }
+[class*="__qr"] svg { display: block; width: 188px; height: 188px; margin: -6px 0 -8px -20px; }
+[class*="__hint"], [class*="__until"] { padding-top: 6px; color: var(--soft); }
+.c-paylink__tips { border: 0; padding: 0; }
+.c-paylink__tip { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.c-printing .c-foot, .c-printing [class*="__foot"] { display: none; }
+
 /* The tab moves in one piece, and nothing else on the page does. */
 ::view-transition { pointer-events: none; }
 ::view-transition-group(*) { animation-duration: 260ms; animation-timing-function: var(--ease); }
@@ -351,6 +409,11 @@ select { appearance: none; padding-right: 40px; background: var(--white) url("da
 }
 @media (min-width: 700px) {
   .jump { justify-content: flex-start; column-gap: 28px; }
+  .js .yours-page .wall { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto 1fr; }
+  .yours-page .wall > * { grid-column: 2; }
+  .yours-page .card { grid-column: 1; grid-row: 1 / 4; width: 342px; margin: 4px 0 6px; }
+  .desk { padding: 26px var(--side) 48px; }
+  .desk > * { max-width: 560px; }
   .item:not(.n1) { display: grid; grid-template-columns: 1fr 336px; column-gap: 24px; align-items: center; min-height: 80px; padding: 14px 0; }
   .item h3 { font-size: 1.25rem; line-height: 1.3; }
   .item > h3 { align-self: end; }
@@ -398,6 +461,13 @@ select { appearance: none; padding-right: 40px; background: var(--white) url("da
   .pickup, .find { padding: 40px 48px; }
   .last > section { padding: 40px 32px 40px 48px; }
   .last h2 { font-size: 1.875rem; }
+  .js .yours-page .wall { display: flex; }
+  .yours-page .wall { height: auto; min-height: calc(100vh - var(--bars)); }
+  .yours-page .card { width: 100%; max-width: 400px; margin: 4px 0 8px; }
+  .yours-page .says { margin-top: 12px; }
+  .desk { padding: 40px 48px 64px; }
+  .desk h2 { margin-bottom: 6px; }
+  .yours-page .end { display: block; }
   .end { padding: 40px 48px; }
 }
 @media (min-width: 1000px) {
@@ -446,6 +516,13 @@ select { appearance: none; padding-right: 40px; background: var(--white) url("da
   .sign.clock .big { font-size: 158px; }
   .sign.clock.long .big { font-size: 134px; }
   .lists, .today, .pickup, .find, .last > section { padding-inline: 72px; }
+}
+
+/* On paper: the card and its code, and nothing else. */
+@media print {
+  .c-printing :is(.bars, .end, .says, .more, .acts, .foot, .demo-note, [class*="__buttons"], [class*="__foot"], [class*="__money"]) { display: none !important; }
+  .c-printing .wall { position: static; background: none; border: 0; min-height: 0; }
+  .c-printing .shop { display: block; }
 }
 
 @media (prefers-reduced-motion: reduce) {

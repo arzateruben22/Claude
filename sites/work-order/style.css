@@ -215,8 +215,8 @@ label > input[type="radio"], label > input[type="checkbox"] { position: absolute
 .key .bay + .bay, .key .bay--full { margin-left: .75rem; }
 .day-says { font-weight: 600; }
 .day-says .link { margin-block: -.6875rem; }
-.times--next { grid-template-columns: 1fr; font-weight: 400; margin-bottom: .25rem; }
-.times--next.is-one-day { grid-template-columns: repeat(3, 1fr); }
+.times.times--next { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr)); font-weight: 400; margin-bottom: .25rem; }
+.times.times--next.is-one-day { grid-template-columns: repeat(3, 1fr); }
 .day-says:not(:empty) { padding: .25rem 0 .75rem; }
 .waiting { display: grid; gap: .75rem; font-weight: 400; margin-top: .5rem; }
 .times { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(6.25rem, 33.33%), 1fr)); border: solid var(--ink); border-width: 1.5px 0 0 1.5px; margin: .375rem 0 1rem; }

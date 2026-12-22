@@ -55,7 +55,8 @@
         can = answer.can || {};
         error = null;
         if (order.status !== "pending") isWaiting = false;
-        if (was && was !== order.status) isAsking = false;
+        // The kitchen began while the question stood open. It is answered in place, not swept away.
+        if (isAsking && was !== order.status && !can.cancel) tooLate("We have started on it, so it can’t be cancelled here any more. If something is wrong, call the counter.");
       }
       draw();
       changed();
@@ -158,17 +159,19 @@
           changed(true);
           return;
         }
-        // The kitchen may have started a moment ago. Then the page is brought up to date, and the reason stays on it.
-        put(wrong, answer.error.message);
-        wrong.setAttribute("role", "alert");
-        yes.remove();
-        put(no, "Close");
+        isAsking = true;
+        tooLate(answer.error.message);
       });
       const no = press("Keep my order", "text", shut);
       place_.replaceChildren(head, make("p", "", (card && gift ? card + ", and " + gift : card || gift || "Nothing was charged") + "."), wrong, yes, no);
       place_.onkeydown = function (event) { if (event.key === "Escape") { event.stopPropagation(); shut(); } };
       head.focus({ preventScroll: true });
       place_.scrollIntoView({ block: "nearest" });
+    }
+    function tooLate(words) {
+      const wrong = make("p", "wrong", words);
+      wrong.setAttribute("role", "alert");
+      box.querySelector(".ask-box").replaceChildren(wrong, press("Close", "text", shut));
     }
     function shut() {
       isAsking = false;

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Gift cards, Pinquito Barbecue Co.</title>
+<meta name="theme-color" content="#EFA92F">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="preload" href="fonts/dela-gothic-one.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/zilla-slab-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add("js");</script>
+<script defer src="shop.js"></script>
+<script defer src="../core/engine.js"></script>
+<script defer src="../core/core.js"></script>
+<script defer src="food.js"></script>
+<script defer src="gift.js"></script>
+</head>
+<body>
+<main>
+<section class="pit band" id="band" aria-label="What the card is worth">
+<div class="food">
+<p class="demo">Demo site: sample prices, hours and address</p>
+<p class="name"><a href="index.html">Pinquito Barbecue Co.</a></p>
+<div class="count" id="count"><span class="number" id="number">$50</span></div>
+<div class="side"><div class="people"><p class="word" id="word">to spend here</p></div><ul class="get" id="get"><li>Two tri-tip plates at the counter</li></ul></div>
+<div class="roasts" id="roasts" aria-hidden="true"></div>
+</div>
+<div class="grate"></div>
+</section>
+<section class="white">
+<div class="in giving">
+<div id="ask">
+<h1 class="big-title">Give a gift card</h1>
+<p class="lede">It pays for catering or for food at the counter, and it doesn't run out by a date. We email it, or you print it.</p>
+<p class="plain-only">To buy one, call <a href="tel:+17145550127">(714) 555-0127</a>. We have them for $50, $100 and $200.</p>
+<form id="form" class="by-hand" novalidate>
+<fieldset class="amounts"><legend>How much?</legend><div class="times" id="amounts"></div></fieldset>
+<div class="field short" id="other-field" hidden><label for="g-other">Dollars, 25 to 500</label><input id="g-other" inputmode="numeric" maxlength="3" autocomplete="off"></div>
+<div class="field"><label for="g-to">Who is it for?</label><input id="g-to" autocomplete="off" enterkeyhint="next" required></div>
+<div class="field"><label for="g-to-email">Their email</label><input id="g-to-email" type="email" inputmode="email" autocomplete="off" enterkeyhint="next" aria-describedby="g-to-more"><p class="more" id="g-to-more">Leave it empty and you get the card to print.</p></div>
+<div class="field" id="when-field" hidden><label for="g-day">Send it on</label><input id="g-day" type="date"></div>
+<div class="field"><label for="g-message">A few words with it</label><textarea id="g-message" rows="3" maxlength="300"></textarea></div>
+<div class="field"><label for="g-from">Your name</label><input id="g-from" autocomplete="name" enterkeyhint="next" required></div>
+<div class="field"><label for="g-email">Your email</label><input id="g-email" type="email" inputmode="email" autocomplete="email" enterkeyhint="done" required></div>
+<p class="terms" id="g-terms"></p>
+<div class="trouble" id="g-trouble" role="alert" hidden></div>
+<button type="submit" class="button red" id="g-go"></button>
+</form>
+</div>
+<div id="step" tabindex="-1" hidden></div>
+</div>
+</section>
+</main>
+
+<footer class="black">
+<div class="in foot">
+<div>
+<p class="foot-name">Pinquito Barbecue Co.</p>
+<p><a href="tel:+17145550127">(714) 555-0127</a><a href="index.html">Prices and dates</a><a href="account.html">Find my order</a></p>
+</div>
+<address class="foot-at">608 E Tanbark Ave<br>Fullerton, CA 92831</address>
+<p>Demo site: sample prices, hours and address. Pinquito Barbecue Co. is made up, and nothing here is booked or charged.</p>
+</div>
+</footer>
+</body>
+</html>

@@ -1,114 +1,243 @@
-/* Site 03 · The Studio Consultation. Reads ../shared/shop.js. */
+/* The page. What is open right now is one plain object, "view" (block.js says what is in it), or null. Everything is drawn
+   from it. Each step is one entry in the browser's history, so Back takes one step back. */
 (function () {
   "use strict";
-  var S = window.SHOP, esc = S.esc;
-  var $ = function (q, r) { return (r || document).querySelector(q); };
-  var $$ = function (q, r) { return [].slice.call((r || document).querySelectorAll(q)); };
-  var preview = function (t) { return S.preview ? '<span class="pv">Preview · ' + esc(t) + "</span>" : ""; };
-  var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  $("[data-year]").textContent = new Date().getFullYear();
 
-  /* The choices, in a barber's words. Each one points at real services:
-     main = the closest fit, alt = the one people mix it up with,
-     more = other honest options, said once. */
-  var CHOICES = [
-    { id: "cut", label: "A haircut", main: "haircut", alt: "full-service",
-      say: "Any haircut of choice, no enhancements: that's the Haircut.",
-      more: [["kids", "Booking for a kid or student?"], ["scissor", "Want it cut with scissors only?"]] },
-    { id: "cutbeard", label: "Haircut and beard", main: "haircut-beard", alt: "full-service",
-      say: "Any haircut of choice with the beard lined up: that's Haircut/Beard." },
-    { id: "cleanup", label: "Just a cleanup", main: "line-up", alt: "haircut",
-      say: "Keeping the length? A Line Up tidies the hairline and the nape." },
-    { id: "units", label: "A hair unit system", main: "unit-consult",
-      say: "New to hair units? Start with the free 20-minute consultation.",
-      more: [["unit-install", "Ready for the install?"], ["unit-reapply", "Already wearing one?"]] },
-    { id: "early", label: "Early Bird", hidden: true, main: "early-bird", alt: "haircut",
-      say: "The Early Bird is a 6 AM Saturday cut, or a before/after-hours or Sunday appointment." }
-  ];
-  var choice = function (id) { return CHOICES.filter(function (c) { return c.id === id; })[0]; };
+  const Studio = window.Studio, core = Studio.core, el = Studio.el;
+  const $ = function (q, from) { return (from || document).querySelector(q); };
+  const $$ = function (q, from) { return Array.from((from || document).querySelectorAll(q)); };
+  const wide = Studio.wide, panel = $("[data-panel]");
+  const FRESH = { photo: null, day: null, days: 0, start: null, resourceId: null, taken: null };
 
-  var box = $("[data-choices]");
-  box.innerHTML = CHOICES.filter(function (c) { return !c.hidden; }).map(function (c, i) {
-    var m = S.service(c.main);
-    return '<button type="button" class="choice" aria-pressed="false" data-pick="' + c.id + '">' +
-      '<span class="ch-no" aria-hidden="true">' + ("0" + (i + 1)) + "</span>" +
-      '<span class="ch-l">' + esc(c.label) + '<span class="ch-s">' + esc(S.label(m)) + " · " + S.price(m) + " · " + S.time(m) + "</span></span>" +
-      '<span class="ch-r" aria-hidden="true"></span></button>';
-  }).join("");
+  let view = null, pressed = null;
+  const block = Studio.block({ go: go, open: open, close: close, again: function () { if (view && view.step === "when") redraw(); } });
 
-  var card = function (s, main) {
-    return '<article class="svc-card' + (main ? " is-main" : "") + '">' +
-      '<p class="sc-k">' + (main ? "Closest fit" : "Or") + "</p>" +
-      '<h3 class="sc-name">' + esc(s.name) + "</h3>" +
-      '<p class="sc-meta"><span>' + S.price(s) + "</span><span>" + S.time(s) + "</span></p>" +
-      '<ul class="sc-inc">' + s.includes.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" +
-      '<button type="button" class="btn ' + (main ? "btn-dark" : "btn-line") + '" data-book="' + s.id + '">Book ' + esc(S.label(s)) + "</button></article>";
-  };
+  // ------------------------------------------------------------ moving between views
 
-  var dockBtn = $("[data-dock-btn]");
-  var pick = function (id, scroll) {
-    var c = choice(id); if (!c) return;
-    $$(".choice", box).forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.pick === id)); });
-    var main = S.service(c.main), alt = c.alt ? S.service(c.alt) : null;
-    var html = '<p class="say">' + esc(c.say) + "</p>" +
-      '<div class="cards' + (alt ? " two" : "") + '">' + card(main, true) + (alt ? card(alt, false) : "") + "</div>";
-    if (alt) html += '<p class="diff"><span class="diff-k">The difference:</span> ' + esc(S.difference(main.id, alt.id)) + "</p>";
-    if (c.more) html += '<ul class="more">' + c.more.map(function (m) {
-      var s = S.service(m[0]);
-      return "<li>" + esc(m[1]) + ' <button type="button" class="txt" data-book="' + s.id + '">' + esc(s.name) + " · " + S.price(s) + " · " + S.time(s) + "</button></li>";
-    }).join("") + "</ul>";
-    var a = $("[data-answer]"); a.innerHTML = html; a.classList.remove("is-new"); void a.offsetWidth; a.classList.add("is-new");
-    dockBtn.setAttribute("data-book", main.id);
-    dockBtn.textContent = "Book " + S.label(main) + " · " + S.price(main);
-    try { sessionStorage.setItem("st.pick", id); } catch (e) { /* */ }
-    if (scroll && innerWidth < 900) {
-      var r = a.getBoundingClientRect();
-      if (r.top > innerHeight * .55) scrollBy({ top: r.top - 120, behavior: reduce ? "auto" : "smooth" });
+  /* The steps that lead to a view, first to last. A service from the price list starts at its times. */
+  function steps(v) {
+    if (!v) return [];
+    const all = v.at === "prices" ? ["when", "who"] : ["what", "when", "who"];
+    return all.slice(0, all.indexOf(v.step) + 1).map(function (step) { return Object.assign({}, v, { step: step }); });
+  }
+
+  /* The page changes at once. The browser's history follows, one trip at a time. */
+  let depth = (history.state && history.state.depth) || 0, trip = false;
+  function follow() {
+    if (trip) return;
+    const list = steps(view);
+    if (list.length < depth) { trip = true; return history.go(list.length - depth); }
+    history.replaceState({ view: list[depth - 1] || null, depth: depth }, "");
+    list.slice(depth).forEach(function (one) { depth += 1; history.pushState({ view: one, depth: depth }, ""); });
+  }
+
+  addEventListener("popstate", function (event) {
+    if (!event.state) return;
+    depth = event.state.depth;
+    if (trip) { trip = false; return follow(); }
+    show(event.state.view);
+  });
+
+  function open(next, from) { pressed = from || null; show(Object.assign({}, FRESH, next)); follow(); }
+  function close() { show(null); follow(); }
+
+  function go(change, how) {
+    const next = Object.assign({}, view, change);
+    if (how && how.still) { view = next; return follow(); }
+    show(next);
+    follow();
+  }
+
+  function show(next) {
+    const was = view, held = document.activeElement;
+    // A service that has been taken off the list since has nothing to show.
+    view = next && Studio.service(next.id) && rowOf(next) ? next : null;
+    const same = was && view && was.at === view.at && was.key === view.key;
+    const from = !was && view ? view.at === "cuts" ? $(".cut-go", rowOf(view)) : rowOf(view) : null;
+    Studio.slide(draw, { from: from, keep: function () { settle(was, same, held); } });
+  }
+
+  /* Something the block was waiting for is here. */
+  function redraw() { Studio.slide(function () { draw(); hold(); }, { quiet: true }); }
+
+  // ------------------------------------------------------------ drawing
+
+  const rowOf = function (v) { return $("[data-row='" + v.at + " " + v.key + "']"); };
+  let held = "";
+
+  function draw() {
+    const row = view && rowOf(view), inside = document.activeElement && document.activeElement.closest("[data-body], [data-panel]");
+    held = inside ? document.activeElement.dataset.key || "" : "";
+    const last = $(".is-open");
+    if (last) $$("[data-was-open]").forEach(function (one) { one.removeAttribute("data-was-open"); });
+    if (last && !view) (last.closest("[data-row]") || rowOf({ at: "cuts", key: last.dataset.cut })).setAttribute("data-was-open", "");
+
+    $$("[data-row]").forEach(function (one) {
+      const on = one === row;
+      one.classList.toggle("is-open", on && !(view.at === "cuts"));
+      one.classList.toggle("is-like", on && view.at === "cuts");
+      $("button", one).setAttribute("aria-expanded", String(on));
+    });
+    const parts = view ? block.draw(view) : [];
+    $$("[data-body]").forEach(function (one) { one.remove(); });
+    panel.hidden = !(view && wide.matches);
+    const later = !!view && view.step !== "what";
+    panel.classList.toggle("is-later", later);
+    $$(".answers > li").forEach(function (one) { one.classList.toggle("is-later", one === row && later); });
+    if (!view) return panel.replaceChildren();
+    if (wide.matches) return panel.replaceChildren(el("div", { class: "block" }, parts));
+    panel.replaceChildren();
+    const body = el("div", { class: "block", "data-body": true }, parts);
+    if (view.at !== "cuts") return row.append(body);
+    row.after(el("li", { class: "cut-open is-open", "data-body": true, "data-cut": view.key }, el("div", { class: "block" }, parts)));
+  }
+
+  function hold() {
+    const node = held && $$("[data-body] [data-key], [data-panel] [data-key]").find(function (one) { return one.dataset.key === held; });
+    if (node) node.focus({ preventScroll: true });
+    return !!node;
+  }
+
+  const focusOn = function (node) { if (node) { if (!node.matches("a, button, input")) node.tabIndex = -1; node.focus({ preventScroll: true }); } };
+
+  /* After a change: the keyboard goes to what is new, and the page no further than it takes to see it. */
+  function settle(was, same, held) {
+    if (!view) {
+      const back = was && rowOf(was);
+      if (back) { focusOn($("button", back)); reveal(back); }
+      return;
     }
-  };
-  document.addEventListener("click", function (e) { var b = e.target.closest("[data-pick]"); if (b) pick(b.dataset.pick, true); });
-  try { var keep = sessionStorage.getItem("st.pick"); if (keep && choice(keep)) pick(keep, false); } catch (e) { /* */ }
+    const root = wide.matches ? panel : $(".is-open"), day = $(".day.is-on", root);
+    if (same && was.step === view.step) {
+      if (!hold()) focusOn($("[data-title]", root));
+      if (was.day !== view.day && day) reveal(day);
+      return;
+    }
+    const time = same && was.step === "who" && $(".time[aria-pressed=true]", root);
+    if (time) focusOn(time);
+    else if (view.step !== "what") focusOn($("[data-head]", root));
+    else if (wide.matches || view.at === "cuts") focusOn($("[data-title]", root));
+    else focusOn($("button", rowOf(view)));
+    if (wide.matches) panel.scrollTop = 0; else reveal(root);
+  }
 
-  /* ── All services: one table, every price visible ── */
-  $("[data-services]").innerHTML = S.categories.map(function (c) {
-    var rows = S.inCat(c.id); if (!rows.length) return "";
-    return '<div class="grp"><h3 class="grp-h">' + esc(c.label) + "</h3>" + (c.plain ? '<p class="grp-plain">' + esc(c.plain) + "</p>" : "") +
-      '<table class="tbl"><colgroup><col class="c-name"><col class="c-inc"><col class="c-time"><col class="c-price"><col class="c-book"></colgroup><thead><tr><th scope="col">Service</th><th scope="col">What\'s in it</th><th scope="col" class="num">Time</th><th scope="col" class="num">Price</th><th scope="col"><span class="sr">Book</span></th></tr></thead><tbody>' +
-      rows.map(function (s) {
-        return '<tr><th scope="row">' + esc(s.name) + "</th><td>" + esc(s.includes.join(" · ")) + '</td><td class="num">' + S.time(s) + '</td><td class="num">' + S.price(s) + '</td><td><button type="button" class="btn btn-line btn-s" data-book="' + s.id + '" aria-label="Book ' + esc(s.name) + '">Book</button></td></tr>';
-      }).join("") + "</tbody></table></div>";
-  }).join("");
+  /* Scrolls so that a thing is in view, with the row before it still showing. */
+  function reveal(node) {
+    const pane = panel.contains(node) ? panel : null, r = node.getBoundingClientRect(), room = pane ? 0 : 58;
+    let by = 0;
+    if (r.bottom > innerHeight - room) by = Math.min(r.bottom - innerHeight + room, r.top - room);
+    else if (r.top < room) by = r.top - room;
+    if (by < 0 && r.top >= room) by = 0;
+    if (by) (pane || window).scrollBy({ top: by, behavior: "instant" });
+  }
 
-  /* ── Finishes: real cuts, in colour ── */
-  $("[data-finishes]").innerHTML = ["mullet-burst", "low-taper", "waves-taper", "drop-fade"].map(function (id) {
-    var p = S.photo(id), s = S.service(p.options[0]);
-    return '<li class="fin"><figure><img src="' + S.img(id, 480) + '" srcset="' + S.srcset(id) + '" sizes="(max-width: 900px) 46vw, 23vw" width="480" height="600" loading="lazy" decoding="async" alt="' + esc(p.finish) + '" style="object-position:' + p.focus + '">' +
-      "<figcaption><b>" + esc(p.look) + "</b>" + esc(p.finish) + (function (s) { return s ? '<button type="button" class="txt fin-ask" data-book="' + s.id + '">Closest service: ' + esc(S.label(s)) + " · " + S.price(s) + "</button>" : ""; })(S.service(p.options[0])) + "</figcaption></figure></li>";
-  }).join("");
-  $$("img").forEach(function (im) { im.addEventListener("error", function () { im.closest("figure") && im.closest("figure").classList.add("no-img"); }); });
+  // ------------------------------------------------------------ the page itself, from shop.js
 
-  /* ── First visit: only what the menu tells us ── */
-  var cut = S.service("haircut"), full = S.service("full-service"), cons = S.service("unit-consult");
-  $("[data-steps]").innerHTML = [
-    ["Pick the closest service.", "If you're between two, choose the shorter one and say so when you sit down. Most haircuts are booked for " + S.time(cut) + "; " + full.name + " is booked for " + S.time(full) + "."],
-    ["Bring a photo if you have a look in mind.", "Showing the barber a picture is the quickest way to agree on length, fade height and the line up."],
-    ["Hair units start with a conversation.", "The " + cons.name.replace(/^Free /, "") + " is free and takes " + S.time(cons) + "."],
-    ["Know how you'll pay and when to arrive.", S.cancellation ? esc(S.cancellation) : preview("arrival time, payment and cancellation terms not supplied"), true]
-  ].map(function (s) { return "<li><h3>" + esc(s[0]) + "</h3><p>" + (s[2] ? s[1] : esc(s[1])) + "</p></li>"; }).join("");
+  /* The question's answers are links to the price list until this script runs. */
+  function setUpAnswers() {
+    $("[data-answers]").replaceChildren(...Studio.answers().map(function (a) {
+      return el("li", { "data-row": "ask " + a.id, "data-moves": "ask " + a.id },
+        el("button", { type: "button", class: "row-go", "aria-expanded": "false", onclick: function (event) { toggle(event, { at: "ask", key: a.id, id: a.services[0], step: "what" }); } },
+          el("span", { class: "row-words", "data-words": true }, a.label)),
+        el("p", { class: "row-fact", "data-fact": a.services[0] }));
+    }));
+  }
 
-  /* ── Getting here ── */
-  var rows = [];
-  var add = function (k, v) { rows.push("<div><dt>" + k + "</dt><dd>" + v + "</dd></div>"); };
-  add("Address", S.address ? esc(S.address.street) + "<br>" + esc(S.address.city) + (S.address.mapsUrl ? '<br><a href="' + esc(S.address.mapsUrl) + '" target="_blank" rel="noopener">Get directions</a>' : "") : preview("address not supplied"));
-  add("Hours", S.hours ? S.hours.map(function (h) { return esc(h[0]) + ": " + esc(h[1]); }).join("<br>") : preview("hours not supplied"));
-  add("Parking", S.parking ? esc(S.parking) : preview("parking not supplied"));
-  add("Walk-ins", S.walkIns ? esc(S.walkIns) : preview("walk-in policy not supplied"));
-  add("Questions", S.phone ? '<a href="tel:' + esc(S.phone.replace(/\D/g, "")) + '">Call ' + esc(S.phone) + "</a>" : preview("phone not supplied"));
-  if (S.instagram) add("Instagram", '<a href="https://instagram.com/' + esc(S.instagram) + '" rel="noopener">@' + esc(S.instagram) + "</a>");
-  $("[data-arrive]").innerHTML = rows.join("");
+  function toggle(event, next) {
+    if (view && view.at === next.at && view.key === next.key) return close();
+    open(next, event.currentTarget);
+  }
 
-  /* ── Dock: appears once the header's Book button is out of view ── */
-  var dock = $("[data-dock]");
-  if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { dock.classList.toggle("is-on", !es[0].isIntersecting); }).observe($(".bar-book"));
-  else dock.classList.add("is-on");
+  function setUpPrices() {
+    $$("[data-price]").forEach(function (li) {
+      const id = li.dataset.price;
+      if (!Studio.service(id)) return li.remove();
+      li.dataset.row = "prices " + id;
+      li.dataset.moves = "prices " + id;
+      const old = $(".row-go", li), button = el("button", { type: "button", class: "row-go", "aria-expanded": "false", onclick: function (event) { toggle(event, { at: "prices", key: id, id: id, step: "when" }); } });
+      button.append(...old.childNodes);
+      $(".row-words", button).dataset.words = "";
+      old.replaceWith(button);
+    });
+    fill();
+  }
+
+  /* A price, a time or a name changed in the shop's console shows here at once. */
+  function fill() {
+    $$("[data-price]").forEach(function (li) {
+      const s = Studio.service(li.dataset.price);
+      if (!s) return li.remove();
+      $(".row-words", li).replaceChildren(...Studio.name(s.name));
+      $(".row-price", li).textContent = Studio.price(s);
+      $(".row-time", li).textContent = Studio.long(s.minutes);
+    });
+    $$("[data-fact]").forEach(function (fact) {
+      const s = Studio.service(fact.dataset.fact);
+      fact.replaceChildren(...(s ? Studio.line(s).flat() : []));
+    });
+  }
+
+  function setUpCuts() {
+    const photos = core.shop.photos || [];
+    if (!photos.length) return $("[data-cuts]").remove();
+    $("[data-cuts-list]").replaceChildren(...photos.map(function (p) {
+      return el("li", { class: "cut", "data-row": "cuts " + p.id, "data-moves": "cuts " + p.id },
+        el("button", { type: "button", class: "cut-go", "aria-expanded": "false", onclick: function (event) {
+          const id = p.options.find(Studio.service);
+          if (id) toggle(event, { at: "cuts", key: p.id, id: id, step: "what", photo: p.id });
+        } }, Studio.picture(p, "(min-width: 56.25em) 25vw, 50vw", { alt: "" }), el("span", { class: "cut-name" }, p.look)));
+    }));
+  }
+
+  /* The service booked last on this phone, straight to its times. Otherwise the page that signs them in. */
+  function setUpAgain() {
+    $("[data-again]").addEventListener("click", function (event) {
+      const last = Studio.service(core.recall("last"));
+      if (!last || !Studio.canBook()) return;
+      event.preventDefault();
+      const a = Studio.answers().find(function (one) { return one.services[0] === last.id; });
+      open(a ? { at: "ask", key: a.id, id: last.id, step: "when" } : { at: "prices", key: last.id, id: last.id, step: "when" });
+    });
+  }
+
+  function drawVisit() {
+    const s = core.shop, facts = [], groups = [];
+    window.CoreEngine.week(s).forEach(function (day) {
+      const same = groups.find(function (g) { return g.text === day.text; });
+      if (same) same.days.push(day); else groups.push({ text: day.text, days: [day], open: day.ranges.length > 0 });
+    });
+    const where = s.address && [s.address.line1, s.address.line2, s.address.city, [s.address.region, s.address.postal].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+    if (where) facts.push(el("p", { class: "where" }, where));
+    if (Studio.canBook() && groups.some(function (g) { return g.open; })) {
+      facts.push(el("dl", { class: "hours" }, groups.sort(function (a, b) { return b.open - a.open; }).map(function (g) {
+        const run = g.days.length > 2 && g.days.every(function (d, i) { return !i || d.dow === g.days[i - 1].dow + 1; }), names = g.days.map(function (d) { return d.name; });
+        return el("div", {}, el("dt", {}, run ? names[0] + " to " + names[names.length - 1] : names.join(" and ")), el("dd", {}, g.text));
+      })), Studio.sampleTimes());
+    }
+    const links = [s.mapsUrl && ["Directions", s.mapsUrl], s.phone && ["Call " + (s.phoneLabel || s.phone), "tel:" + s.phone], s.email && [s.email, "mailto:" + s.email],
+      s.instagram && ["Instagram", "https://instagram.com/" + s.instagram]].filter(Boolean);
+    if (links.length) facts.push(el("p", { class: "foot-words" }, links.map(function (l) { return el("a", { class: "word", href: l[1], rel: "noopener" }, l[0]); })));
+    [s.parking, s.walkIns].filter(Boolean).forEach(function (text) { facts.push(el("p", {}, text)); });
+    $("[data-visit]").replaceChildren(...facts.filter(Boolean));
+    $("#visit").hidden = !facts.length;
+    $$("[data-visit-name]").forEach(function (node) { node.textContent = where ? "Find us" : "Hours"; if (node.tagName === "A") node.hidden = !facts.length; });
+  }
+
+  // ------------------------------------------------------------ start
+
+  setUpAnswers();
+  setUpPrices();
+  setUpCuts();
+  setUpAgain();
+  drawVisit();
+
+  // Back from another page, or after a reload: what was open is open again.
+  if (history.state && history.state.view) { view = history.state.view; draw(); }
+  else history.replaceState({ view: null, depth: 0 }, "");
+  if (!view) depth = 0;
+
+  wide.addEventListener("change", draw);
+  document.addEventListener("keydown", function (event) { if (event.key === "Escape" && view) history.back(); });
+  core.on("catalog", function () { fill(); drawVisit(); if (view) redraw(); });
+  core.ready();
 })();

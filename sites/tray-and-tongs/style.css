@@ -385,8 +385,8 @@ html:not(.js) .pick input { display: none; }
   .side .has-bread .disc { transform: translate(-148px, calc(var(--deep, 220px) - 732px)); }
   .side .none { position: absolute; left: 0; right: 0; top: 386px; padding: 0 0 0 64px; max-width: calc(64px + 9.8em); font: 700 1.5rem/1.75rem var(--big); text-wrap: wrap; }
   .side .on-tray { position: relative; padding: 14px 0 52px 4px; }
-  .side #tray-close { display: none; }
-  .side #have-code { align-self: start; }
+  .side [data-mode=fill] #tray-close { display: none; }
+  .side #tray-have, .side #tray-last { align-self: start; }
   .side form { display: flex; flex-direction: column; flex: 1; }
   .side .commit { margin-top: auto; }
   .side .pay { font-size: 1.1875rem; }

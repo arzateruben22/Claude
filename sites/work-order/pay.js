@@ -67,6 +67,7 @@
 
   /* The card, in box 8 under the terms. */
   function askForCard(mine, payment) {
+    mine.since = core.time.now();
     const place = $("pay"), kept = make("p", null, { className: "pay__kept" }), step = make("div"), wrong = make("p", null, { className: "miss", hidden: true });
     const head = make("h3", payment.mode === "setup" ? "Your card, to keep on file" : "Pay " + exact(payment.amountCents), { className: "lab", tabIndex: -1 });
     const away = make("button", "Let it go", { type: "button", className: "link" });
@@ -105,7 +106,7 @@
   function complain(node, words) { node.hidden = false; say(node, ""); say(node, words); }
 
   function finishPaying(mine, state) {
-    if (navigator.onLine === false) return complain(mine.wrong, paper.payWords());
+    if (navigator.onLine === false) return complain(mine.wrong, paper.problem());
     mine.wrong.hidden = true;
     mine.busy = state.busy = true;
     page.setStep(state);
@@ -124,7 +125,7 @@
       closeStep();
       forgetIdem();
       if (error.code === "slot_taken") return page.slotTaken(error.next);
-      page.miss(8, error.code === "expired" ? "The time we kept for you ran out. Nothing was charged. Your order is still filled in, so press the button again." : paper.payWords(error));
+      page.miss(8, error.code === "expired" || core.time.now() - mine.since >= core.shop.booking.holdMinutes * paper.MINUTE ? "The time we kept for you ran out. Nothing was charged. Your order is still filled in, so press the button again." : paper.payWords(error));
       page.openDiary(true, true);
     });
   }
@@ -272,12 +273,11 @@
     const wanted = mine.wanted, copy = make("div", null, { className: "copy copy--gift", tabIndex: -1 }), demo = core.mode === "demo";
     const later = wanted.deliverAt && wanted.deliverAt > core.time.now();
     const act = make("p", null, { className: "copy__do" });
-    act.append(make("a", wanted.to.email ? "See your receipt" : "See the card and print it", { className: "hollow", href: core.shop.links.gift + "#g=" + encodeURIComponent(mine.token) }));
+    act.append(make("a", "See your receipt", { className: "hollow", href: core.shop.links.gift + "#g=" + encodeURIComponent(mine.token) }));
     copy.append(make("h3", dollars(wanted.amountCents) + " for " + wanted.to.name + "."),
       paper.stamp(demo ? "Preview" : "Paid in full", demo ? "Not charged" : exact(wanted.amountCents) + ", " + shortDay(core.time.now())));
     if (paper.previewLine()) copy.append(paper.previewLine());
-    copy.append(make("p", !wanted.to.email ? "The code is on the card. Print it, or write it down for them."
-      : (later ? "We email the code to " + wanted.to.email + " on " + shortDay(wanted.deliverAt) + "." : "The code goes to " + wanted.to.email + " now.") + (demo ? " This is a demo, so no email goes out." : "")), act);
+    copy.append(make("p", (later ? "We email the code to " + wanted.to.email + " on " + shortDay(wanted.deliverAt) + "." : "The code goes to " + wanted.to.email + " now.") + (demo ? " This is a demo, so no email goes out." : "")), act);
     gift = null;
     $("gift-form").replaceWith(copy);
     copy.focus({ preventScroll: true });

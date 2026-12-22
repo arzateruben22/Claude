@@ -115,7 +115,8 @@
 
   /* New facts for what is on the page. A form that is being sent and everything after it stay as they are. */
   function refresh(about) {
-    if (!sending && !after) paint(Object.assign({ calm: true }, about));
+    // A form that has just said what is wrong keeps saying it.
+    if (!sending && !after && !document.querySelector(".form .alert:not([hidden])")) paint(Object.assign({ calm: true }, about));
   }
 
   /* The last answer shows at once, and a fresh one takes its place when it differs. */
@@ -338,7 +339,7 @@
   function nextTimes() {
     const box = el("div", { "aria-live": "polite" });
     const answer = nextAnswer();
-    if (taken) box.append(el("p", { class: "said", text: taken.message }));
+    if (taken) box.append(el("p", { class: "said alert", role: "alert", text: taken.message }));
     if (!answer) {
       box.setAttribute("aria-busy", "true");
       box.append(el("p", { class: "when", text: "Next times" }), el("div", { class: "times" }, [0, 1, 2].map(function () { return el("div", { class: "t wait" }); })));
@@ -1117,7 +1118,15 @@
     if (!started.ok) {
       // These end the attempt: the next press is a new one.
       if (["expired", "conflict", "payment_failed", "needs_action"].includes(started.error.code)) attempt = null;
-      if (started.error.code === "sign_in") me = null;
+      if (started.error.code === "sign_in") {
+        // Signed out meanwhile: the form asks for the name and the email again.
+        me = null;
+        paint({});
+        const line = document.querySelector(".form > .alert");
+        line.textContent = started.error.message;
+        line.hidden = false;
+        return focusOn("step");
+      }
       return form.refuse(started.error);
     }
     const about = { what: what, order: order, token: started.token, result: started, email: me ? me.client.email : (order.client || order.from).email };
@@ -1129,7 +1138,7 @@
   /* What was ticked, and nothing else, stays on this device. */
   function keepPerson() {
     if (me) return;
-    if (typed.keep) core.remember("person", { name: typed.name.trim(), email: typed.email.trim(), phone: typed.phone.trim() });
+    if (typed.keep) core.remember("person", { name: typed.name.trim(), email: typed.email.trim(), phone: typed.phone.trim() }, { personal: true });
     else core.forget("person");
   }
 
@@ -1211,7 +1220,7 @@
         about.token ? word("Move or cancel", core.shop.links.manage + "#m=" + about.token) : null
       ]),
       el("p", { text: core.shop.parking + " Running late? Call " + core.shop.phoneLabel + ". Booking " + booking.ref + "." })
-    ].concat(mailLines("In the real one, the link to move or cancel comes by email to " + about.email + ". Open it here.")));
+    ].concat(mailLines("In the real one, this link comes by email to " + about.email + ". Here, Move or cancel opens it.")));
   }
 
   function giftedPart(about) {
@@ -1220,7 +1229,7 @@
     const box = doneBox(core.money(order.amountCents) + " for " + to.name, about.result.status === "processing" ? "Your payment is still going through. We will email you when it is done."
       : to.email ? "Paid. The card goes to " + to.email + "." : "Paid. The card is ready to print or to send on.", [
       words, el("p", { text: "It is spent by typing its code when booking, or by showing it in the shop." })
-    ].concat(mailLines("In the real one, this comes by email to " + about.email + ". Open it here.")));
+    ].concat(mailLines("In the real one, this comes by email to " + about.email + ". Here, the link above opens it.")));
     // In the demo the other person's page can be looked at too. The shop only tells the code to a buyer who has to pass it on.
     if (core.mode === "demo" && !to.email) core.purchase.get(about.token).then(function (answer) {
       const card = answer.ok && answer.vouchers[0];
@@ -1233,7 +1242,7 @@
     const service = find(about.order.lines[0].id);
     return doneBox("On the list for " + longDay(about.order.date), "We email you once, when a " + service.name.toLowerCase() + " opens that day.", [
       el("div", { class: "words" }, [about.token ? word("See or leave the list", core.shop.links.manage + "#w=" + about.token) : null])
-    ].concat(mailLines("In the real one, this link comes by email to " + about.email + ". Open it here.")));
+    ].concat(mailLines("In the real one, this link comes by email to " + about.email + ". Here it opens from this page.")));
   }
 
   /* Some banks open a page of their own and send the customer back here. */
@@ -1277,7 +1286,9 @@
   async function knowMe() {
     if (!core.account.signedIn()) { me = null; return; }
     const answer = await core.account.me();
-    me = answer.ok ? { client: answer.client, cards: answer.cards } : null;
+    // The made-up regular of the demo has a made-up card. It is on the page of visits, and nothing can be paid with it.
+    const isSample = core.mode === "demo" && answer.ok && answer.client.email === core.shop.sampleRegular;
+    me = answer.ok ? { client: answer.client, cards: isSample ? [] : answer.cards } : null;
     if (me) Object.assign(typed, { name: me.client.name || "", email: me.client.email || "" });
     refresh();
   }

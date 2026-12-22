@@ -424,7 +424,7 @@ html:not(.js) .top { padding-bottom: .5rem; }
   .page--account .top__row { justify-content: flex-end; }
   .page--account main { border-bottom: 2px solid var(--ink); }
   .page--account .foot { margin-top: 0; }
-  .visit { display: grid; grid-template-columns: var(--block) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); min-height: 36rem; }
+  .visit { display: grid; grid-template-columns: var(--block) minmax(0, 1fr); grid-template-rows: auto 1fr; min-height: 36rem; }
   .visit .block { grid-row: 1; padding: 2.5rem 2rem 0 var(--side); display: block; }
   .visit .take { grid-row: 2; display: block; padding: 1.5rem 2rem 2.25rem var(--side); }
   .visit .block:has(+ .visit__rest) { grid-row: 1 / 3; }
@@ -554,7 +554,7 @@ div.terms p + p { margin-top: .25rem; }
 /* ---------- the core's own pieces: the card step, a pay link, a gift card, the list ---------- */
 
 [class^="c-"] h1, [class^="c-"] h2 { font-size: 2.125rem; }
-[class^="c-"] h3, [class^="c-"] h4, .c-paystep__title { font-size: 1.1875rem; font-weight: 700; line-height: 1.3; }
+[class^="c-"] h3, [class^="c-"] h4, [class^="c-"] .c-pay__title, .c-paystep__title { font-size: 1.1875rem; font-weight: 700; line-height: 1.3; }
 [class^="c-"][class*="__terms"] { margin: 1.25rem 0 0; }
 [class^="c-"][class*="__terms"] > * + * { margin-top: .25rem; }
 .sheet .c-paystep__box, .c-paystep__box { min-width: 0; margin: .75rem 0 0; padding: 1rem; border: 2px solid var(--ink); background: #fff; }
@@ -635,7 +635,7 @@ a.text-button { display: inline-flex; align-items: center; }
 .visit .take a.button { display: flex; align-items: center; justify-content: center; text-decoration: none; }
 .visit__rest { padding: 1.5rem var(--side) 0; }
 .visit__rest > .trip { margin-top: -1rem; }
-.visit__card { margin-top: 1rem; }
+.visit__card, .visit__rest > .trip + p { margin-top: 1rem; }
 .visit__rest > h2 { font-size: 1.625rem; }
 .visit__rest > h2 + p { max-width: 32em; margin-top: .5rem; }
 .sign { color: var(--white); padding-bottom: 1.25rem; }

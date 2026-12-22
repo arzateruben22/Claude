@@ -138,10 +138,11 @@
       rest.push(S.trip(booking));
       if (!can.move && !started) rest.push(make("p", "", "It can't be moved here any more. Call us and we'll sort it out."));
       if (started) rest.push(make("p", "", "It has started, so it can't be changed here."));
-      const row = make("p", "visit__links");
-      row.append(S.calendar(booking, "text-button"), S.directions("text-button"), callLine());
-      rest.push(row);
-      rest.push(cardLine(token, booking, can.card));
+      else {
+        const row = make("p", "visit__links");
+        row.append(S.calendar(booking, "text-button"), S.directions("text-button"), callLine());
+        rest.push(row, cardLine(token, booking, can.card));
+      }
     }
     if (core.previewLine()) rest.push(make("p", "c-note c-note--preview", core.previewLine()));
     document.title = (pending ? "Not booked yet" : short(booking.start) + " with " + barber.name) + ", " + core.shop.name;
@@ -442,7 +443,7 @@
       purchase: { text: { title_pack: "Your paid cuts", status_cancelled: "This was canceled.", cancelled: "Canceled. Your money is on its way back to your card.", pack: "{count} haircuts are on your count. Sign in with your email when you book, and they are used first.", to_account: "Your visits", show: "Show this at the shop, or type the code when you book.", worth: "{amount}" } },
       gift: { text: { show: "Show this at the shop, or type the code when you book.", worth: "{amount} to spend", title: "From {from}" } },
       wait: {
-        text: { title: "You're on the list", none: "Nothing is open yet. If a chair opens we email you. First one to take it gets it.", free: "Open right now. First one to take it gets it.", leave: "Take me off the list", gone: "You're off the list." },
+        text: { title: "You're on the list", asked: "{what}, {day}.", asked_until: "{what}, any day from {day} to {until}.", none: "Nothing is open yet. If a chair opens we email you. First one to take it gets it.", free: "Open right now. First one to take it gets it.", leave: "Take me off the list", gone: "You're off the list." },
         onPick: function (slot, entry) {
           const line = (entry.lines || [])[0] || {};
           core.remember("again", { serviceId: line.id, options: (line.options || []).map(function (one) { return one.id || one; }), slot: { start: slot.start, resourceId: slot.resourceId || entry.resourceId }, open: true });

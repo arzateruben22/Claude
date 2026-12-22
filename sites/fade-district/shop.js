@@ -23,7 +23,7 @@ window.SHOP = {
   phone: null,                       // null: the number below is shown as words and can not be called
   phoneLabel: "(714) 555-0148",
   email: null,
-  address: { city: "Orange", region: "CA" },
+  address: null,                     // nowhere to send anyone: with an address the links to a map show by themselves
   addressNote: "Orange, California (sample shop, no street address)",
   parking: "Two spaces behind the shop.",
   mapsUrl: null,
@@ -97,7 +97,7 @@ window.SHOP = {
     { id: "guard", label: "Guard on the sides", type: "choice", toClient: true,
       choices: [{ id: "skin", name: "Skin" }, { id: "1", name: "1" }, { id: "2", name: "2" }, { id: "3", name: "3" }, { id: "4", name: "4" }, { id: "scissors", name: "Scissors" }] },
     { id: "top", label: "On top", type: "choice", toClient: true,
-      choices: [{ id: "scissors", name: "Scissors" }, { id: "clippers", name: "Clippers" }, { id: "untouched", name: "Untouched" }] },
+      choices: [{ id: "scissors", name: "Scissors" }, { id: "clippers", name: "Clippers" }] },
     { id: "note", label: "Private note", type: "long", toClient: false }
   ],
 

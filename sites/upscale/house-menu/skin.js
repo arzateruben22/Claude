@@ -7,9 +7,11 @@ Object.assign(window.SHOP, {
   wall: {
     // The service each one is most often mixed up with. The card prints the sentence from "differences" in shop.js.
     beside: {
-      "haircut": "haircut-beard", "haircut-beard": "haircut", "full-service": "scissor", "scissor": "full-service",
+      "haircut": "haircut-beard", "haircut-beard": "haircut", "full-service": "haircut", "scissor": "haircut",
       "kids": "haircut", "line-up": "haircut"
     },
+    // How much of what is included the card says before that sentence. The rest is in the sentence already.
+    before: { "haircut": 2, "haircut-beard": 1, "full-service": 1 },
     // Said on the card instead of that sentence and of what is included. How to book the Sunday and after hours
     // visits is not known yet, so this one says only what its name says.
     says: { "early-bird": "A haircut at 6 AM on a Saturday." },

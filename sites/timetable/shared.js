@@ -372,6 +372,7 @@ window.LayoverShared = function (core) {
       ["trip__out", full(booking.end), "Out. " + payLine(booking)]
     ];
     list.style.setProperty("--n", Math.max(1, Math.round((booking.end - booking.start) / (20 * MINUTE))));
+    if (booking.start <= core.time.now()) steps.shift();
     steps.forEach(function (step) {
       const item = make("li", step[0]);
       item.append(make("b", "", step[1]), make("p", "", step[2]));

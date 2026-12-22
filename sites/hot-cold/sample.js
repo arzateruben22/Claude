@@ -1,10 +1,10 @@
 /* Only for the demo: makes the sample week as full as shop.js says (seed.load).
 
-     await RoundsSample.fill(core)      once core.ready() has answered
+     await RoundsSample.fill(core)      once core.ready() has answered. The owner's page does it by itself
 
    The core's own sample visits fill part of it. The rest are reservations without a name, written into the same
    storage on this device, so the board, the count and "that session is full" all come from one place. A day is
-   filled once: a place that comes free by a cancelled booking stays free. */
+   filled once: a place that comes free by a canceled booking stays free. */
 (function (root) {
   "use strict";
 
@@ -45,4 +45,10 @@
   }
 
   root.RoundsSample = { fill };
+
+  // Opened first, the owner's day has to be as full as the public board.
+  if (root.document && document.getElementById("console") && root.Core) {
+    const core = root.Core.init(root.SHOP);
+    core.ready().then(() => fill(core)).catch(() => {});
+  }
 })(window);

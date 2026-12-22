@@ -12,7 +12,7 @@
       if (name.slice(0, 2) === "on") node.addEventListener(name.slice(2), value);
       else node.setAttribute(name, value === true ? "" : value);
     });
-    node.append(...kids.flat().filter(function (kid) { return kid !== null && kid !== undefined && kid !== false; }));
+    node.append(...kids.flat(Infinity).filter(function (kid) { return kid !== null && kid !== undefined && kid !== false; }));
     return node;
   }
 
@@ -29,6 +29,11 @@
   /* "Kids/Middle/Highschool" may break after a slash, and nowhere inside a word. */
   function name(text) {
     return text.split("/").flatMap(function (part, i, all) { return i < all.length - 1 ? [part + "/", el("wbr")] : [part]; });
+  }
+
+  /* "Haircut, $60, 30 min". A name that already says it is free does not say so twice. */
+  function line(s) {
+    return [name(s.name), !s.priceCents && /^free\b/i.test(s.name) ? "" : ", " + price(s), ", " + long(s.minutes)];
   }
 
   /* The answers whose service the shop still has. */
@@ -86,7 +91,7 @@
   }
 
   window.Studio = {
-    core: core, el: el, service: service, photo: photo, price: price, short: short, long: long, name: name, answers: answers, say: say,
+    core: core, el: el, service: service, photo: photo, price: price, short: short, long: long, name: name, line: line, answers: answers, say: say,
     alike: alike, picture: picture, pretend: pretend, canBook: canBook, sampleTimes: sampleTimes, sampleTerms: sampleTerms, dayName: dayName
   };
 })();

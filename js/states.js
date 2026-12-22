@@ -1,16 +1,16 @@
 /* Preview only: shows the page as it looks on another day, without waiting for one. Nothing here runs once the shop
    is public, and the file can then be deleted.
 
-     index.html?show=cash       the shop takes no cards: a menu to read, and no online orders
-     index.html?show=open       five past twelve, open
-     index.html?show=closed     seven in the morning, before opening
-     index.html?show=late       two minutes before closing, too late for today
-     index.html?show=out        lengua and horchata have run out
-     index.html?show=full       every pickup time left today is taken
-     index.html?show=paused     the shop has stopped online orders for a while
-     index.html?show=error      the time can not be checked
+     ?show=cash       the shop takes no cards: a menu to read, and no online orders
+     ?show=out        lengua and horchata have run out
+     ?show=full       every pickup time left today is taken
+     ?show=paused     the shop has stopped online orders for a while
+     ?show=error      the time can not be checked
 
-   Two at once: ?show=open,out. Each has its own storage on the device, so a real test order is never mixed in. */
+   Two at once: ?show=out,full. Each has its own storage on the device, so a real test order is never mixed in.
+   The time of day belongs to the core, and every page and the owner's page then agree on it:
+     ?demoTime=12:05  open      ?demoTime=07:00  before opening      ?demoTime=20:58  too late for today
+     ?demoTime=now    back to the real time                          ?outcomes  choose what the bank says to a card */
 window.SHOWN = (function () {
   "use strict";
 
@@ -20,16 +20,9 @@ window.SHOWN = (function () {
 
   const E = window.CoreEngine;
   const has = function (name) { return names.includes(name); };
-  const shown = { init: {} };
+  const shown = { query: "?show=" + names.join(",") };
   shop.id = shop.id + "-" + names.join("-");
 
-  const clock = has("closed") ? 7 * 60 : has("late") ? null : has("open") || has("full") || has("paused") ? 12 * 60 + 5 : undefined;
-  if (clock !== undefined) {
-    const today = E.time.today(shop.tz, Date.now());
-    const until = shop.sample.hours[E.time.parts(Date.now(), shop.tz).dow][1].split(":");
-    const shift = E.time.toMs(today, clock === null ? until[0] * 60 - 2 : clock, shop.tz) - Date.now();
-    shown.init.now = function () { return Date.now() + shift; };
-  }
   if (has("cash")) {
     shop.cashOnly = true;
     shop.sample.order = null;

@@ -33,6 +33,7 @@
     wide: false,       // the part of the day behind the button is open
     usual: null,
     held: false,       // the chosen time is being booked right now: it is not free any more, and it is this visitor's
+    still: false,      // the booking sheet is open: the time in it does not change by itself
     moving: null       // { token, booking } when the page was opened to move a visit
   };
   let turn = 0;        // which question to the shop is the latest. Answers to older ones are dropped
@@ -112,7 +113,7 @@
 
   /* why: "service", "day", "clock" or "taken": what made us ask, so that the block can say what happened. */
   async function look(why) {
-    if (seen.held) return;
+    if (seen.held || seen.still) return;
     const mine = turn += 1;
     const quiet = why === "clock" || why === "taken";
     if (!navigator.onLine || pretend.show === "offline") { settle(null, "offline", why); return; }

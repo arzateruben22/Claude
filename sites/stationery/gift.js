@@ -143,7 +143,7 @@
     const later = detail.deliverAt && detail.deliverAt > core.time.now();
     bought({ to: detail.to, from: detail.from, message: detail.message, sign: own && own.ok ? own.sign : null, design: detail.design, service: detail.serviceId || first.serviceId || null,
       cents: answer.purchase.totalCents || (answer.purchase.quote && answer.purchase.quote.totalCents), how: detail.to && detail.to.email ? (later ? "later" : "sent") : "print",
-      when: detail.deliverAt || answer.purchase.createdAt || null, shown: first.shown || null });
+      when: first.deliveredAt || first.deliverAt || detail.deliverAt || null, shown: first.shown || null });
   }
 
   if (/[?&]show=/.test(root.location.search)) {

@@ -90,6 +90,8 @@ html:not(.has-lengths) .mine a[download]{display:none}
    the deposit as if it were charged again. */
 .c-manage__panel :is(.c-pay__title,.c-pay__terms){display:none}
 .c-manage__panel .c-pay__summary{margin-top:0!important}
+.c-manage__panel>:is(.c-times,.c-pay,.c-manage__outcome-box)>.c-note,.c-manage__panel .c-times .c-note--sample,.c-manage__panel .c-pay>.c-note--sample{display:none}
+.mine .c-paystep .c-note{padding:.75rem 0 0!important}
 
 /* The customer's list */
 .c-account__section{margin-top:2.25rem}
@@ -101,10 +103,12 @@ html:not(.has-lengths) .mine a[download]{display:none}
 .c-account__item-note,.c-account__none{color:var(--on-foam)}
 .c-account__item-money{font:800 1.1875rem/1.3 var(--wide);font-stretch:112%;letter-spacing:-.02em}
 .c-account__item .c-account__buttons{margin-top:.6rem}
-:is(.c-account__section--receipts,.c-account__section--cards,.c-account__section--vehicles) .c-account__item{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 1rem}
+:is(.c-account__section--receipts,.c-account__section--cards,.c-account__section--vehicles) .c-account__item{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.4rem 1rem}
 :is(.c-account__section--cards,.c-account__section--vehicles) .c-account__item .c-account__buttons{margin:0}
-.c-account__section--receipts .c-account__item-what{flex:1 1 9rem;color:var(--on-foam)}
-.c-account__section--receipts .c-account__item-note{flex:0 0 100%}
+.c-account__section--receipts .c-account__item{display:grid;grid-template-columns:minmax(0,1fr) auto}
+.c-account__section--receipts .c-account__item>*{grid-column:1/-1}
+.c-account__section--receipts .c-account__item-when{grid-area:1/1}
+.c-account__section--receipts .c-account__item-money{grid-area:1/2}
 .c-account__item .c-account__panel{flex:0 0 100%}
 .c-account__photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(9rem,1fr));gap:3px;margin-top:.75rem}
 .c-account__photo{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
@@ -138,6 +142,7 @@ html:not(.has-lengths) .mine a[download]{display:none}
   .c-account__section{display:grid;grid-template-columns:5fr 7fr;column-gap:1.5rem;margin-top:3.5rem}
   .c-account__section>*{grid-column:2}
   .c-account__section>.c-account__section-title{grid-area:1/1/span 2;font-size:1.75rem}
+  .c-account__section~.c-account__buttons,.c-account__section~.c-account__foot,.c-account:has(>*>.c-account__section)>.c-account__foot{margin-left:calc(5/12*(100% - 1.5rem) + 1.5rem);max-width:none!important}
   .c-paylink,.c-wait,.c-account>.c-account__foot{max-width:44rem}
 }
 @media (max-width:22rem){

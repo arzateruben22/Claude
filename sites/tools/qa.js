@@ -402,6 +402,12 @@ function readShop(file) {
   } catch (e) { return { error: String(e.message || e) }; }
   return null;
 }
+/* "$12", "$12.00", or the bare number standing on its own: "12", "12.00", "3.25". */
+function hasPrice(text, price) {
+  const number = price.slice(1).replace(".", "\\.");
+  return new RegExp("(^|[^\\d.,])\\$?" + number + "(\\.00)?(?![\\d]|[.,]\\d)").test(text);
+}
+
 function shopFacts(shop) {
   const facts = [];
   const money = (c) => { const d = c / 100; return "$" + (Number.isInteger(d) ? String(d) : d.toFixed(2)); };
@@ -499,9 +505,10 @@ async function checkPage(s, rel, opts) {
           const low = text.toLowerCase();
           const facts = shopFacts(shop);
           const noName = facts.filter((f) => !low.includes(f.name.toLowerCase().replace(/\s+/g, " ")));
-          // "$1,100" and "$1100" are the same price; "Free" stands for $0
+          // "$1,100" and "$1100" are the same price, "Free" stands for $0, and a menu that says "prices in dollars"
+          // or a table of prices may leave the sign out
           const plain = text.replace(/(\$\d{1,3}),(\d{3})/g, "$1$2");
-          const noPrice = facts.filter((f) => f.price && !(f.price === "$0" && /\bfree\b/i.test(text)) && !(plain.includes(f.price + " ") || plain.includes(f.price + ".00") || plain.endsWith(f.price) || new RegExp("\\" + f.price + "(?![\\d.])").test(plain)));
+          const noPrice = facts.filter((f) => f.price && !(f.price === "$0" && /\bfree\b/i.test(text)) && !hasPrice(plain, f.price));
           rep.runs.nojs.facts = facts.length;
           if (noName.length) fail("With JavaScript off, " + noName.length + " of " + facts.length + " names from shop.js are missing: " + noName.slice(0, 6).map((f) => f.name).join(", "));
           if (noPrice.length) fail("With JavaScript off, " + noPrice.length + " price(s) from shop.js are missing: " + noPrice.slice(0, 6).map((f) => f.name + " " + f.price).join(", "));

@@ -30,7 +30,7 @@
 
   /* "January 1" and "10:00 AM" stay together, however large they are set. */
   function holdTogether() {
-    each(".c-manage__when time", function (one) {
+    each(".c-manage__when time, .c-account__item-when", function (one) {
       one.textContent = one.textContent.replace(/([a-z]) (\d{1,2})(?=,| at)/, "$1\u00a0$2").replace(/ at (\S+) /, " at\u00a0$1\u00a0");
     });
   }

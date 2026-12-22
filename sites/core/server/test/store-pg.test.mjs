@@ -581,7 +581,11 @@ fresh("money and stock can not go below zero, and no more is captured than was a
   const refuse = (promise, label) => assert.rejects(promise, (err) => err.pg === "23514", label);
   const s = store();
   await s.insert("payments", { id: "py_1", amount_cents: 1000, tip_cents: 200, captured_cents: 1200 });
-  for (const field of ["amount_cents", "tip_cents", "captured_cents", "refunded_cents"]) await refuse(s.update("payments", "py_1", { [field]: -1 }), field);
+  for (const field of ["amount_cents", "tip_cents", "captured_cents", "refunded_cents", "goodwill_cents"]) await refuse(s.update("payments", "py_1", { [field]: -1 }), field);
+  await refuse(s.update("payments", "py_1", { goodwill_cents: 1 }), "more goodwill than was refunded");
+  await s.update("payments", "py_1", { refunded_cents: 500, goodwill_cents: 500 });
+  await refuse(s.bump("payments", "py_1", "refunded_cents", -1), "a refund taken back without its goodwill");
+  await s.update("payments", "py_1", { refunded_cents: 0, goodwill_cents: 0 });
   await refuse(s.bump("payments", "py_1", "captured_cents", 1), "more captured than asked for");
   await s.insert("vouchers", { id: "vc_1", balance_cents: 100, uses_left: 1 });
   await refuse(s.bump("vouchers", "vc_1", "balance_cents", -101), "balance");
@@ -817,6 +821,22 @@ test("schema.sql brings an older database up to date and keeps its rows", async 
     assert.deepEqual([pay.amount_cents, pay.status, pay.refunded_cents, pay.link_v], [1200, "open", 0, 1]);
     assert.equal((await s.get("cards", "cd_1")).is_default, true, "a value that was there stays");
     assert.equal((await s.insert("payments", { kind: "tip", mode: "reader" })).kind, "tip", "the longer lists are in force");
+  } finally {
+    await old.drop();
+  }
+});
+
+test("schema.sql adds goodwill_cents to a payments table that is in use, at zero, and the rows stay as they were", async () => {
+  const old = await freshDatabase("goodwill");
+  try {
+    await store(old.app).insert("payments", { id: "py_1", kind: "balance", mode: "pay", status: "succeeded", amount_cents: 4500, captured_cents: 4500, refunded_cents: 1000 });
+    await runSql(old.admin, "alter table core.payments drop constraint payments_goodwill_check, drop column goodwill_cents;");
+    await runSql(old.admin, await schemaSql());
+    const s = store(old.app);
+    const row = await s.get("payments", "py_1");
+    assert.deepEqual([row.refunded_cents, row.goodwill_cents, row.captured_cents], [1000, 0, 4500]);
+    assert.equal((await s.bump("payments", "py_1", "goodwill_cents", 1000)).goodwill_cents, 1000);
+    await assert.rejects(s.bump("payments", "py_1", "goodwill_cents", 1), (err) => err.pg === "23514");
   } finally {
     await old.drop();
   }

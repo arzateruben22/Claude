@@ -43,6 +43,37 @@ test("no storage without its two settings", () => {
   assert.equal(makeFiles({ SUPABASE_SERVICE_ROLE_KEY: "service_stub" }), null);
 });
 
+/* The older key is a signed token, the newer one is not: storage reads the first from Authorization,
+   and would refuse the second there. */
+test("both kinds of key, under the name each one comes with, and each sent the way it wants", async () => {
+  const older = "eyJhbGciOi.eyJyb2xlIjoi.c2lnbmVk";
+  const newer = "sb_secret_stub";
+  const url = { SUPABASE_URL: ENV.SUPABASE_URL };
+  const cases = [
+    [{ SUPABASE_SERVICE_ROLE_KEY: older }, older],
+    [{ SUPABASE_SERVICE_ROLE_KEY: newer }, newer], // somebody put the new one where the old one was
+    [{ SUPABASE_SECRET_KEY: newer }, newer],
+    [{ SUPABASE_SECRET_KEYS: JSON.stringify({ default: newer, other: "sb_secret_other" }) }, newer],
+    [{ SUPABASE_SECRET_KEYS: JSON.stringify({ photos: newer }) }, newer], // a project may give it another name
+    [{ SUPABASE_SECRET_KEYS: newer }, newer],
+    [{ SUPABASE_SECRET_KEYS: JSON.stringify({ default: newer }), SUPABASE_SERVICE_ROLE_KEY: older }, newer], // the older one may be switched off already
+    [{ SUPABASE_SECRET_KEYS: "{}", SUPABASE_SERVICE_ROLE_KEY: older }, older],
+    [{ SUPABASE_SECRET_KEYS: "not json {", SUPABASE_SERVICE_ROLE_KEY: older }, older]
+  ];
+  for (const [settings, key] of cases) {
+    let headers = null;
+    const files = makeFiles(Object.assign({}, settings, url), { fetch: async (address, request) => {
+      headers = new Headers(request.headers);
+      return Response.json({ Id: "1" });
+    } });
+    await files.put(PHOTO, new Uint8Array([1]), "image/jpeg");
+    assert.deepEqual([headers.get("apikey"), headers.get("authorization")], [key, key === older ? "Bearer " + older : null], JSON.stringify(settings));
+    await files.copy(PHOTO, SHOWN);
+    assert.deepEqual([headers.get("apikey"), headers.has("authorization"), headers.get("content-type")], [key, key === older, "application/json"]);
+  }
+  for (const nothing of ["{}", "[]", "null", "{\"default\":5}", "not json"]) assert.equal(makeFiles(Object.assign({ SUPABASE_SECRET_KEYS: nothing }, url)), null, nothing);
+});
+
 test("a photo is put in the closed bucket, one that is shown in the open one", async () => {
   const { calls, files } = standIn(Response.json({ Id: "1" }));
   const bytes = new Uint8Array([0xff, 0xd8, 0xff]);

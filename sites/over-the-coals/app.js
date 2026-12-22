@@ -743,10 +743,10 @@
     place.replaceChildren();
     sum(place, "Food, " + choice.people + " at " + core.money(perHead(quote).food), exact(perHead(quote).food * choice.people));
     line.options.forEach(function (one) { sum(place, one.name + ", " + choice.people + " at " + core.money(one.cents), exact(one.cents * choice.people)); });
-    if (quote.discountCents) sum(place, quote.discountCode ? "Code " + quote.discountCode : quote.discountLabel || "Discount", "\u2212" + exact(quote.discountCents));
+    if (quote.discountCents) sum(place, quote.discountCode ? "Code " + quote.discountCode : quote.discountLabel || "Discount", "-" + exact(quote.discountCents));
     if (quote.taxCents) sum(place, "Tax", exact(quote.taxCents));
     sum(place, "Total", exact(quote.totalCents), "strong");
-    if (quote.giftCents) sum(place, "From the gift card", "\u2212" + exact(quote.giftCents));
+    if (quote.giftCents) sum(place, "From the gift card", "-" + exact(quote.giftCents));
     sum(place, quote.dueLaterCents ? "Today, to hold the date" : "Today", exact(quote.dueNowCents), "now");
     if (quote.dueLaterCents) sum(place, quote.balanceAt ? monthDay(dateOf(quote.balanceAt)) + ", same card" : "On the day", exact(quote.dueLaterCents));
 
@@ -847,7 +847,7 @@
       if (!(kind === "gift" ? answer.giftCents : answer.discountCents)) return write(said, "That takes nothing off this order.");
       holder[kind] = typed;
       input.value = "";
-      write(said, kind === "gift" ? core.moneyExact(answer.giftCents) + " comes off the gift card." : typed + " takes off " + core.moneyExact(answer.discountCents) + ".");
+      write(said, kind === "gift" ? "That gift card works. It is in the sums above." : "That code works. It is in the sums above.");
       repaint();
     }
 
@@ -1094,11 +1094,11 @@
     trouble(byId("order-trouble"), "");
     place.replaceChildren();
     quote.lines.forEach(function (line) { sum(place, line.qty + " " + line.name, core.moneyExact(line.totalCents)); });
-    if (quote.discountCents) sum(place, quote.discountLabel || "Discount", "\u2212" + core.moneyExact(quote.discountCents));
+    if (quote.discountCents) sum(place, quote.discountLabel || "Discount", "-" + core.moneyExact(quote.discountCents));
     sum(place, "Tax", core.moneyExact(quote.taxCents));
     sum(place, "Total", core.moneyExact(quote.totalCents), "strong");
     if (quote.giftCents) {
-      sum(place, "From the gift card", "\u2212" + core.moneyExact(quote.giftCents));
+      sum(place, "From the gift card", "-" + core.moneyExact(quote.giftCents));
       sum(place, "Today", core.moneyExact(quote.dueNowCents), "strong");
     }
     write(byId("order-pay"), quote.waiting ? "One moment" : quote.dueNowCents ? "Go on to pay " + core.moneyExact(quote.dueNowCents) : "Place the order");

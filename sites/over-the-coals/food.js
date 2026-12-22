@@ -6,7 +6,9 @@
      Food.jobOf(booking)                             a booking from the core, as { people, way, extras, noMeat }
      Food.inWords(shop, job)                         "Barbecue for 40, picked up"
      Food.roasts(place, count)                       plain black roasts on the bar, as many as asked
-     Food.list(words)                                "a, b and c" */
+     Food.list(words)                                "a, b and c"
+     Food.band({ big, word, lines, roasts })         the gold top of the account and gift card pages
+     Food.card()                                     the look of the card field, for the payment step */
 (function () {
   "use strict";
 
@@ -74,5 +76,35 @@
     }
   }
 
-  window.Food = { amount: amount, lines: lines, jobOf: jobOf, inWords: inWords, roasts: roasts, list: list };
+  function band(what) {
+    const at = function (id) { return document.getElementById(id); }, big = String(what.big || "");
+    at("number").textContent = big;
+    at("count").className = "count" + (big.length > 4 ? " is-money" : big.length > 2 ? " is-three" : "");
+    at("count").hidden = !big;
+    at("band").classList.toggle("is-quiet", !big);
+    at("word").textContent = what.word || "";
+    at("get").replaceChildren.apply(at("get"), (what.lines || []).map(function (words) {
+      const line = document.createElement("li");
+      line.textContent = words;
+      return line;
+    }));
+    at("roasts").hidden = !what.roasts;
+    roasts(at("roasts"), what.roasts || 0);
+    const row = at("roasts"), most = Math.max(1, (what.roasts || 0) - 1);
+    row.style.setProperty("--lap", "min(var(--gap), calc((100% - " + (most + 1) + " * var(--roast)) / " + most + "))");
+  }
+
+  function card() {
+    const font = "url(" + new URL("fonts/zilla-slab-500.woff2", document.baseURI).href + ")";
+    return {
+      appearance: {
+        theme: "flat",
+        variables: { colorPrimary: "#A3160F", colorBackground: "#FFF6E0", colorText: "#17120D", colorDanger: "#A3160F", fontFamily: "Zilla Slab, Georgia, serif", fontSizeBase: "17px", borderRadius: "0px" },
+        rules: { ".Input": { border: "2px solid #17120D" }, ".Tab": { border: "2px solid #17120D" }, ".Label": { fontWeight: "700" } }
+      },
+      fonts: [{ family: "Zilla Slab", src: font, weight: "500" }]
+    };
+  }
+
+  window.Food = { band: band, card: card, amount: amount, lines: lines, jobOf: jobOf, inWords: inWords, roasts: roasts, list: list };
 })();

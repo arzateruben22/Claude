@@ -67,10 +67,19 @@
       el("span", {}, day), el("span", {}, core.time.label(b.start, "time")));
   }
 
+  /* "Tue, Jan 5 at 2:30 PM". The time stays in one piece at the end of a line. */
+  const at = function (ms) { return core.time.label(ms, "full").replace(/ (\S+)$/, "\u00a0$1"); };
+
   /* The services of a booking, by name. What is still to pay, in one sentence. A card, the way people say it. */
   const names = function (b) { return b.lines.flatMap(function (line, i) { return (i ? [", "] : []).concat(name(line.name)); }); };
   const owed = function (b) { return [b.paid ? core.money(b.paid) + " paid." : "", b.due ? core.money(b.due) + " at the chair." : ""].filter(Boolean).join(" "); };
   const cardName = function (card) { return (card.brand || "card").replace(/^./, function (c) { return c.toUpperCase(); }) + " ending " + card.last4; };
+
+  /* The next visit, kept on this phone so that Your cuts opens on it at once and without a signal: when, what and how
+     long. mark is only the end of the link's token, to know it again. */
+  function keepNext(b, token) {
+    core.remember("next", b ? { start: b.start, what: b.lines.map(function (l) { return l.name; }).join(", "), minutes: b.quote.minutes, at: core.time.now(), mark: token ? token.slice(-6) : "" } : null);
+  }
 
   function ringTimes(root) {
     root.querySelectorAll("[data-when]").forEach(function (node) {
@@ -87,8 +96,12 @@
     node.animate([{ height: 0, overflow: "clip" }, { height: height + "px", overflow: "clip" }], { duration: 240, easing: "cubic-bezier(.2, .7, .2, 1)" });
   }
 
+  /* On the way back in the history the browser puts the page where it was, just after us. Wait for that. */
+  let arriving = false;
+
   /* Scrolls only as far as it takes to see the node, and never pushes its top under the bar. */
   function reveal(node, always) {
+    if (arriving) return setTimeout(function () { if (node.isConnected) reveal(node, always); }, 80);
     const bar = document.querySelector(".bar").offsetHeight, box = node.getBoundingClientRect();
     const over = always ? box.top - bar - 8 : Math.min(box.bottom - window.innerHeight + 16, box.top - bar - 8);
     if (over > 0 || always || box.top < bar) window.scrollBy({ top: always || over > 0 ? over : box.top - bar - 8, behavior: window.CoreKit.still() ? "auto" : "smooth" });
@@ -110,6 +123,8 @@
       else if (page.arrive) next = page.arrive(next, now);
       history.replaceState(hold(next), "");
       now = next;
+      arriving = true;
+      setTimeout(function () { arriving = false; }, 60);
       page.show(next, how);
     });
 
@@ -140,6 +155,6 @@
   window.Cut = {
     core: core, el: el, service: service, photo: photo, frameNumber: frameNumber, price: price, long: long, name: name,
     difference: difference, picture: picture, sampleTimes: sampleTimes, sampleTerms: sampleTerms, canBook: canBook, dateText: dateText,
-    names: names, owed: owed, cardName: cardName, when: when, ringTimes: ringTimes, grow: grow, reveal: reveal, trail: trail, steps: steps, step: step, fresh: fresh
+    keepNext: keepNext, at: at, names: names, owed: owed, cardName: cardName, when: when, ringTimes: ringTimes, grow: grow, reveal: reveal, trail: trail, steps: steps, step: step, fresh: fresh
   };
 })();

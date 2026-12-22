@@ -7,10 +7,15 @@
 
 import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import http from "node:http";
+import os from "node:os";
+import path from "node:path";
+import postgres from "postgres";
 import { start, STUB_KEYS } from "./harness-pg.mjs";
+import { makePapers, openDoor } from "./tls.mjs";
 import { all as shops, barber } from "../../test/shops.mjs";
-import { handle, readEnv, safeWords } from "../http.mjs";
+import { driverFor, handle, readEnv, safeWords } from "../http.mjs";
 
 const Ops = globalThis.CoreOps;
 const LINK_KEY = "test-link-key-0123456789-0123456789"; // the one the rig uses
@@ -28,6 +33,9 @@ function settings(shop, more) {
     CORE_ENV: "test", STRIPE_API_BASE: "http://127.0.0.1:1"
   }, more);
 }
+
+/* The shape of a certificate, with nothing in it. */
+const PEM = "-----BEGIN CERTIFICATE-----\n" + "MIIB" + "A".repeat(60) + "\n" + "B".repeat(20) + "\n-----END CERTIFICATE-----\n";
 
 const envOf = (values) => readEnv((name) => values[name]);
 
@@ -489,6 +497,67 @@ test("a photo goes through storage, and its address comes back", async () => {
   assert.equal(added.photo.url, "http://127.0.0.1:9/storage/v1/object/sign/core-private/" + row.path + "?token=t");
 });
 
+test("a list of 200 clients from the old system may be larger, for a signed-in owner and nobody else", async () => {
+  const shop = await live(barber());
+  const start = "{\"op\":\"admin.clients.import\",\"shop\":\"test-barber\",\"args\":{\"rows\":[";
+  const long = "Likes the window seat. ".repeat(20);
+  const rows = Array.from({ length: 200 }, (_, i) => JSON.stringify({ name: "Sample Person " + i, email: "person" + i + "@example.com", note: long }));
+  const body = start + rows.join(",") + "]}}";
+  assert.ok(body.length > 100 * KB, "larger than anything else may be: " + body.length);
+  const send = async (pieces, token) => sendInPieces(shop, pieces, token ? { authorization: "Bearer " + token } : {});
+  const half = [body.slice(0, 70 * KB), body.slice(70 * KB)];
+  const owner = await shop.session("staff", shop.rig.owner.staff.id);
+  for (const token of [null, "A".repeat(43), await shop.session("staff", shop.rig.staff.staff.id)]) assert.equal((await send(half, token)).status, 413);
+  assert.equal((await shop.rig.rows("clients")).length, 0);
+
+  const taken = await send(half, owner);
+  assert.deepEqual([taken.status, taken.body.ok, taken.body.added, taken.body.skipped], [200, true, 200, []]);
+  // It ends somewhere for the owner too, and the name at the start is the one that counts.
+  const piece = "x".repeat(16 * KB);
+  assert.equal((await send([start].concat(Array.from({ length: 200 }, () => piece)), owner)).status, 413);
+  assert.equal((await send([start, ...Array.from({ length: 6 }, () => piece), "]},\"op\":\"admin.client.photo.add\"}"], owner)).status, 400, "broken JSON");
+  const swapped = [start + "\"" + piece.repeat(6), "\"]},\"op\":\"admin.client.photo.add\"}"];
+  assert.equal((await send(swapped, owner)).status, 413);
+});
+
+/* ---------- what a refusal gives away ---------- */
+
+test("a session that is over, switched off or made up gets the very same answer as none at all", async () => {
+  const shop = await live(barber());
+  const { rig } = shop;
+  const client = await rig.store.insert("clients", { name: "Cleo Sample", email: "cleo@example.com", email_lc: "cleo@example.com" });
+  const gone = await rig.asStaff("owner", "Gone");
+  const tokens = { over: await shop.session("staff", rig.staff.staff.id), "a client's, over": await shop.session("client", client.id) };
+  rig.clock.forward("31d");
+  tokens["switched off"] = await shop.session("staff", gone.staff.id);
+  await rig.store.update("staff", gone.staff.id, { active: false });
+  tokens["an emailed link that is not used yet"] = "B".repeat(43);
+  await rig.store.insert("sessions", { kind: "sign_in", subject_id: client.id, token_hash: await rig.ctx().hash("B".repeat(43)), expires_at: rig.clock.now() + 60000 });
+  Object.assign(tokens, { "made up": "A".repeat(43), "half a token": "short" });
+
+  const shown = (answer) => JSON.stringify([answer.status, answer.text, [...answer.headers].filter(([name]) => !["x-request-id", "date"].includes(name))]);
+  for (const op of ["staff.me", "admin.today", "admin.refund", "account.me", "catalog.get"]) {
+    const nobody = shown(await shop.api(op, {}));
+    for (const [name, token] of Object.entries(tokens)) assert.equal(shown(await shop.api(op, {}, { token })), nobody, op + " with a session that is " + name);
+  }
+});
+
+test("a wrong shop, an unknown operation and a body that is not one are answered without asking the database", async () => {
+  const shop = barber();
+  const noDatabase = Object.assign(() => assert.fail("the database is asked"), { begin: () => assert.fail("the database is asked") });
+  const ask = async (body, headers) => {
+    const request = new Request("https://api.example/api", { method: "POST", headers: Object.assign({ "content-type": "application/json", authorization: "Bearer " + "A".repeat(43) }, headers), body });
+    const answer = await handle(request, envOf(settings(shop)), { sql: noDatabase, config: shop, log: () => {} });
+    return [answer.status, (await answer.json()).error.code];
+  };
+  const call = (op, id) => JSON.stringify({ op, args: {}, shop: id });
+  assert.deepEqual(await ask(call("queue.get", "test-spa")), [404, "not_found"]);
+  assert.deepEqual(await ask(call("nothing.here", "test-spa")), [404, "not_found"], "for a wrong shop it does not matter what is asked");
+  assert.deepEqual(await ask(call("nothing.here", shop.id)), [200, "not_found"]);
+  assert.deepEqual(await ask("{"), [400, "bad_request"]);
+  assert.deepEqual(await ask(call("queue.get", shop.id), { "content-type": "text/plain" }), [415, "bad_request"]);
+});
+
 /* ---------- the cron ---------- */
 
 test("the cron: with its secret it sweeps and says how much, without it there is one answer", async () => {
@@ -527,7 +596,8 @@ test("the environment: every name is checked, and a wrong one closes everything"
     CORE_LINK_KEY: ["short", "a".repeat(64), LINK_KEY.slice(0, 31), undefined], CORE_CRON_SECRET: ["short", LINK_KEY, undefined],
     STRIPE_SECRET_KEY: ["pk_test_stub", "sk_live_stub", "stub", undefined], STRIPE_PUBLISHABLE_KEY: ["sk_test_stub", "pk_live_stub", undefined],
     STRIPE_WEBHOOK_SECRET: ["secret", undefined], MAIL_FROM: ["Test Shop", "a@b.example\r\nBcc: c@d.example"], TWILIO_FROM: ["Shop"], TWILIO_ACCOUNT_SID: ["1234"],
-    SUPABASE_URL: ["http://project.example"], CORE_IP_HEADER: ["x forwarded"], CORE_ENV: ["production"], STRIPE_API_BASE: ["https://user:pw@stripe.example", "nowhere"]
+    SUPABASE_URL: ["http://project.example"], SUPABASE_SECRET_KEY: ["sb_secret_a b"],
+    CORE_DB_CA: ["the certificate", "-----BEGIN CERTIFICATE-----", PEM + PEM.replace(/CERTIFICATE/g, "PRIVATE KEY")], CORE_IP_HEADER: ["x forwarded"], CORE_ENV: ["production"], STRIPE_API_BASE: ["https://user:pw@stripe.example", "nowhere"]
   };
   for (const [name, values] of Object.entries(wrongOnes)) {
     for (const value of values) {
@@ -541,6 +611,8 @@ test("the environment: every name is checked, and a wrong one closes everything"
       if (value && value.length > 6) assert.equal(thrown.message.includes(value), false, "the value is not repeated");
     }
   }
+  // What Supabase itself writes may have a shape we do not know yet. That costs the photos, never the bookings.
+  for (const value of ["{}", "not json", "{\"default\":\"sb_secret_stub\"}"]) assert.ok(envOf(Object.assign({}, good, { SUPABASE_SECRET_KEYS: value })));
   // Outside a test there is no other address for Stripe, and keys have their real length.
   const real = Object.assign({}, good, { CORE_ENV: undefined });
   assert.throws(() => envOf(real), (err) => ["STRIPE_API_BASE", "STRIPE_SECRET_KEY"].every((name) => err.names.includes(name)));
@@ -559,7 +631,7 @@ test("the environment: every name is checked, and a wrong one closes everything"
   assert.equal(log.every((line) => line.code === "not set up"), true);
 });
 
-test("the shop file must be this shop's, and a demo never gets a real database", async () => {
+test("the shop file must be this shop's, and a demo or a preview never gets a real database", async () => {
   const ask = async (values, config) => {
     const log = [];
     const sql = Object.assign(() => assert.fail("the database is not asked"), { begin: () => assert.fail("the database is not asked") });
@@ -574,6 +646,82 @@ test("the shop file must be this shop's, and a demo never gets a real database",
   const demo = await ask(settings(barber(), real), barber());
   assert.equal(demo.answer.status, 500);
   assert.match(demo.log[0].message, /demo/);
+  const preview = await ask(settings(barber(), real), Object.assign(barber(), { demo: false, preview: true }));
+  assert.equal(preview.answer.status, 500);
+  assert.match(preview.log[0].message, /preview/);
+});
+
+/* ---------- the line to the database ---------- */
+
+test("the certificate of the database: taken in however it was pasted", () => {
+  const good = settings(barber());
+  const file = PEM + "\r\n" + PEM;
+  for (const pasted of [file, file.replace(/\r?\n/g, " "), file.replace(/\r?\n/g, "\\n"), "subject=Some Root\n" + file]) {
+    const env = envOf(Object.assign({}, good, { CORE_DB_CA: pasted }));
+    assert.equal(env.CORE_DB_CA, PEM + PEM);
+    assert.deepEqual(driverFor(env).ssl, { ca: PEM + PEM, rejectUnauthorized: true });
+  }
+  assert.equal(driverFor(envOf(good)).ssl, false, "on this computer there is nobody in between");
+  const away = Object.assign({}, good, { CORE_DB_URL: "postgres://core_app.abc:pw@db.example:6543/postgres?sslmode=disable" });
+  assert.equal(driverFor(envOf(away)).ssl, "require");
+  // The address can not switch it off.
+  const sql = postgres(away.CORE_DB_URL, driverFor(envOf(Object.assign(away, { CORE_DB_CA: PEM }))));
+  assert.equal(sql.options.ssl.rejectUnauthorized, true);
+});
+
+test("the database shows its certificate: the right one is let in, any other one is not", async (t) => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "core-tls-"));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  const papers = makePapers(folder);
+  if (!papers) return t.skip("there is no openssl on this computer");
+  const shop = await live(barber());
+  const [here, elsewhere] = [await openDoor(papers.here), await openDoor(papers.elsewhere)];
+  t.after(() => Promise.all([here.close(), elsewhere.close()]));
+
+  /* One request through the door, with everything a real one has. */
+  const ask = async (door, host, ca) => {
+    const env = envOf(settings(barber(), { CORE_DB_URL: "postgres://core_app@" + host + ":" + door.port + "/" + shop.rig.db.name, CORE_DB_CA: ca }));
+    const sql = postgres(env.CORE_DB_URL, Object.assign(driverFor(env), ca ? {} : { ssl: "require" }));
+    const log = [];
+    try {
+      const request = new Request("https://api.example/api", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ op: "catalog.get", shop: "test-barber" }) });
+      const answer = await handle(request, env, { sql, config: barber(), now: shop.rig.clock.now, log: (entry) => log.push(entry) });
+      return { status: answer.status, text: await answer.text(), error: log.find((line) => line.level === "error") };
+    } finally {
+      await sql.end({ timeout: 1 });
+    }
+  };
+  assert.equal((await ask(here, "localhost", papers.ca)).status, 200);
+  assert.equal((await ask(here, "127.0.0.1", papers.ca)).status, 200);
+  assert.equal((await ask(here, "localhost", papers.otherCa + papers.ca)).status, 200, "a file with two in it");
+  // Somebody in between has a certificate too, only not one signed by this authority, or not for this name.
+  for (const [door, ca] of [[here, papers.otherCa], [elsewhere, papers.ca], [elsewhere, papers.otherCa]]) {
+    const refused = await ask(door, "localhost", ca);
+    assert.deepEqual([refused.status, JSON.parse(refused.text).error.code], [500, "server"]);
+    assert.match(refused.error.message, /certificate|altnames/i, "the log says what it is about");
+  }
+  // This is what is missed without it: encrypted, and nobody is asked who they are.
+  assert.equal((await ask(elsewhere, "localhost", undefined)).status, 200);
+});
+
+test("without the certificate the first call says so in the log, once", async () => {
+  const shop = await live(barber());
+  const lines = async (more) => {
+    const env = envOf(settings(barber(), more));
+    const log = [];
+    for (let i = 0; i < 3; i += 1) {
+      const request = new Request("https://api.example/api", { method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": "198.51.100.7" }, body: JSON.stringify({ op: "queue.get", shop: "test-barber" }) });
+      assert.equal((await handle(request, env, Object.assign({}, shop.deps, { log: (entry) => log.push(entry) }))).status, 200);
+    }
+    return log.filter((line) => line.op === "database");
+  };
+  const away = { CORE_DB_URL: "postgres://core_app.abcdefgh:pass-word@db.example:6543/postgres" };
+  const said = await lines(away);
+  assert.equal(said.length, 1);
+  assert.match(said[0].message, /CORE_DB_CA/);
+  assert.equal(/abcdefgh|pass-word|db\.example/.test(JSON.stringify(said)), false, "and nothing about the database");
+  assert.equal((await lines(Object.assign({ CORE_DB_CA: PEM }, away))).length, 0);
+  assert.equal((await lines({})).length, 0, "nothing to say about this computer");
 });
 
 /* ---------- the log ---------- */

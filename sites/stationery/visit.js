@@ -563,6 +563,7 @@
     fill("sum", buildSum(service(visit.serviceId)));
     const button = zones.sum.querySelector(".main");
     if (button) button.focus({ preventScroll: true });
+    if (Marchbank.letGo) Marchbank.letGo();
   }
 
   /* The confirmation, on the wall of the room it is in. Drawn from a plain object, which also waits in the browser's

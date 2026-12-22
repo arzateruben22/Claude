@@ -32,13 +32,20 @@
   const known = core.recall("me") || {};
   const person = { name: known.name || "", email: known.email || "", phone: known.phone || "", note: "", remember: !!known.name, card: "" };
 
+  /* The payment step: how the card field looks, what a refusal says, and the pencil mark in front of it. */
+  const DECLINED = "Your bank turned that card down. Nothing was charged. Try another one.";
+  Cut.cardWords = { error_payment_failed: DECLINED, declined: DECLINED };
+  Cut.cardLook = { theme: "flat", variables: { colorPrimary: "#3355ff", colorText: "#0d0d0e", colorBackground: "#ffffff", borderRadius: "0px", fontSizeBase: "17px" } };
+  Cut.markLine = function (place) { const line = place.querySelector("[class*='__error']:not([hidden])"); if (line) line.prepend(window.CutRing.mark("declined")); };
+
   /* The booking on its way. print: what was sent, so that the same thing sent twice is one booking.
      token: the shop keeps the time from here on, until it is paid, given back or ten minutes have passed. */
   let attempt = null, paying = null;
   const booked = {};       // what was booked on this page, by token
+  const given = {};        // tokens of times that were given back
 
   /* Some banks open a page of their own and send the customer back here. Asked first, before anything is drawn. */
-  const fromBank = core.pay.resume();
+  const fromBank = Cut.fromBank = core.pay.resume();
 
   // ------------------------------------------------------------ the client, when signed in
 
@@ -92,6 +99,8 @@
   async function letGo(token) {
     attempt = null;
     paying = null;
+    if (given[token]) return null;
+    given[token] = true;
     const seen = await core.manage.get(token);
     kept = {};
     if (!seen.ok) return null;
@@ -166,7 +175,7 @@
     function stillFits(s) {
       const date = core.time.parts(choice.was).date, got = ask(key("day") + " " + date, function () { return core.slots(query({ date: date })); }, again);
       if (!got || !got.ok) return null;
-      const slot = got.slots.find(function (one) { return one.start === choice.was; }), name = core.time.label(choice.was, "full");
+      const slot = got.slots.find(function (one) { return one.start === choice.was; }), name = Cut.at(choice.was);
       return slot ? el("p", { class: "block-again" }, name + " works for this one too.", word("Keep it", "keep", function (event) { pick(slot, event.currentTarget); }, "Keep " + name))
         : problem(name + " doesn't fit " + (s.short || s.name) + ". Pick another time.");
     }
@@ -378,15 +387,12 @@
       return [chosenTime(false), el("div", { class: "paying" }, paying && paying.token === choice.token ? null : wait("One moment"))];
     }
 
-    const DECLINED = "Your bank turned that card down. Nothing was charged. Try another one.";
-
     function mount() {
       const place = root.querySelector(".paying"), token = choice.token;
       const part = core.parts.pay(place, paying.payment, {
         what: "booking", token: token, focus: false, level: 4,
-        appearance: { theme: "flat", variables: { colorPrimary: "#3355ff", colorText: "#0d0d0e", colorBackground: "#ffffff", borderRadius: "0px", fontSizeBase: "17px" } },
-        text: { error_payment_failed: DECLINED, declined: DECLINED },
-        on: function (what) { if (what === "declined") { const line = place.querySelector(".c-pay__error"); if (line) line.prepend(window.CutRing.mark("declined")); } }
+        appearance: Cut.cardLook, text: Cut.cardWords,
+        on: function (what) { if (what === "declined") Cut.markLine(place); }
       });
       step = { token: token, part: part };
       part.promise.then(function (result) {
@@ -429,6 +435,7 @@
       kept = {};
       person.note = "";
       booked[token] = booking;
+      Cut.keepNext(booking, token);
       core.remember("last", choice.id);
       if (!core.account.signedIn()) core.remember("me", person.remember ? { name: person.name.trim(), email: person.email.trim(), phone: person.phone.trim() } : null, { personal: true });
       asking = null;                              // the next look at the client's page has this visit in it
@@ -444,7 +451,7 @@
         el("div", { class: "booked", "data-booked": true, tabindex: -1 },
           el("h3", { class: "coming-title" }, on ? "You're booked" : b.status === "pending" ? "Your payment is still going through" : "This one is cancelled",
             el("span", { class: "unseen" }, ". " + core.time.label(b.start, "full"))),
-          mark && on ? Cut.when(b) : el("p", { class: "coming-what" }, core.time.label(b.start, "full")),
+          mark && on ? Cut.when(b) : el("p", { class: "coming-old" }, Cut.at(b.start)),
           el("p", { class: "coming-what" }, core.time.label(b.start, "date") + ". ", Cut.names(b), ", " + Cut.long(b.quote.minutes) + ". ", Cut.owed(b)),
           on ? el("p", { class: "words" },
             el("a", { class: "word", href: core.ics(b), download: "upscale-" + b.ref + ".ics" }, "Add to calendar"),
@@ -491,7 +498,7 @@
         moving.done(answer.booking);
       } }, "Move it");
       return [chosenTime(true), el("div", { class: "fields" },
-        el("p", { class: "ask" }, "This moves your cut from " + core.time.label(moving.start, "full") + " to " + core.time.label(choice.start, "full") + "."), button, say)];
+        el("p", { class: "ask" }, "This moves your cut from " + Cut.at(moving.start) + " to " + Cut.at(choice.start) + "."), button, say)];
     }
 
     return {

@@ -755,7 +755,9 @@
       const got = await core.next({ lines: linesOf(choice), zone: zone, count: 3 });
       slots = got.ok ? got.slots : [];
     }
-    stuck(head, slots.length ? "These are the next open times. What you typed stays." : "Pick another day. What you typed stays.", slots.map(function (slot) {
+    // Taken while the customer was paying: what happens to the money comes first.
+    const money = error.final ? error.message + " " : "";
+    stuck(head, money + (slots.length ? "These are the next open times. What you typed stays." : "Pick another day. What you typed stays."), slots.map(function (slot) {
       return [core.time.label(slot.start, "full"), function () {
         choice.start = slot.start;
         choice.date = core.time.parts(slot.start).date;

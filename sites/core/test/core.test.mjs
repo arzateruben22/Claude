@@ -330,6 +330,19 @@ test("remember and recall keep small things, and contact details only when the c
   assert.deepEqual(Array.from(shared.local.keys()), []);
 });
 
+test("forget drops the value it is given, and everything only when it is asked without a name", () => {
+  const { core } = openPage(browser(), barber());
+  for (const name of ["again", "lastOrder", "size"]) core.remember(name, name + " kept");
+  core.forget("again");
+  assert.deepEqual([core.recall("again"), core.recall("lastOrder"), core.recall("size")], [null, "lastOrder kept", "size kept"]);
+  core.forget("never kept");
+  core.forget(undefined); // a name that turned out to be missing is not "everything"
+  core.forget(null);
+  assert.equal(core.recall("lastOrder"), "lastOrder kept");
+  core.forget();
+  assert.deepEqual([core.recall("lastOrder"), core.recall("size")], [null, null]);
+});
+
 test("in a window where storage throws, everything still works until the page is closed", () => {
   const { core } = openPage(browser(), barber(), { noStorage: true });
   assert.equal(core.remember("size", "suv"), true);
@@ -430,6 +443,22 @@ test("the calendar file is in UTC, escaped, folded, and has the same UID after a
   assert.ok(sequence(moved) > sequence(lines) && sequence(moved) < 2 ** 31, "a calendar takes the later one");
   assert.ok(unfold(core.ics(Object.assign({}, booking, { status: "cancelled" }))).includes("STATUS:CANCELLED"));
   assert.throws(() => core.ics(null), /needs a booking/);
+});
+
+test("an order in the calendar: its number, a quarter of an hour, and its own entry each day", () => {
+  const { core } = openPage(browser(), restaurant(), { at: TUESDAY });
+  const at = when("2027-01-05 12:50", "America/Los_Angeles");
+  const order = { number: 41, status: "received", pickupAt: at, readyAt: null, lines: [{ qty: 2, name: "Taco" }, { qty: 1, name: "Concha" }] };
+  const lines = unfold(core.ics(order));
+  assert.ok(lines.includes("DTSTART:20270105T205000Z"));
+  assert.ok(lines.includes("DTEND:20270105T210500Z"));
+  const about = lines.find((line) => line.startsWith("DESCRIPTION:"));
+  assert.ok(about.includes("2 x Taco\\, Concha") && about.includes("Order 41") && !about.includes("Booking"), about);
+  const uid = (one) => unfold(core.ics(one)).find((line) => line.startsWith("UID:"));
+  assert.equal(uid(Object.assign({}, order, { readyAt: at + 5 * MINUTE })), uid(order), "the same order a little later is the same entry");
+  assert.notEqual(uid(Object.assign({}, order, { pickupAt: at + 24 * HOUR })), uid(order), "numbers start again every day");
+  assert.ok(unfold(core.ics(Object.assign({}, order, { status: "cancelled" }))).includes("STATUS:CANCELLED"));
+  assert.throws(() => core.ics(Object.assign({}, order, { number: null })), /needs a booking or an order/);
 });
 
 test("a whole day of catering is a date, and the customer's own address wins", () => {
@@ -1040,6 +1069,179 @@ test("the live line is asked for every 20 seconds, only while someone listens an
   const catalog = ok(await page.core.catalog());
   assert.ok(!JSON.stringify(catalog.line).includes("Blue wagon"), "labels are not public");
   off();
+});
+
+/* The line as the page knows it after every good answer. */
+test("line_read says when the line was last answered, and line only when it changed", async () => {
+  let cars = 1, away = false;
+  const page = openLive((op) => {
+    if (away) return "offline";
+    const line = { lanes: [{ id: "paid", cars }], paused: false, reason: null, until: null };
+    if (op === "queue.get") return Object.assign({ ok: true }, line);
+    return op === "catalog.get" ? { ok: true, shop: plain(page.publicShop), stock: {}, line, pay: {} } : undefined;
+  });
+  const core = page.core, heard = [];
+  const off = core.on("line_read", (what) => heard.push(["line_read", what.at]));
+  const offLine = core.on("line", (what) => heard.push([what.name]));
+  ok(await core.ready());
+  assert.deepEqual(heard, [["line_read", TUESDAY]], "the catalog brings the line with it");
+  assert.equal(ok(await core.catalog()).line.readAt, TUESDAY);
+
+  offLine();
+  page.clock.now += 20 * 1000;
+  page.tick(20 * 1000);
+  await until(() => heard.length > 1);
+  assert.deepEqual(heard[1], ["line_read", TUESDAY + 20 * 1000], "asked for one who only listens to line_read, and the same line is an answer too");
+  assert.equal(ok(await core.catalog()).line.readAt, TUESDAY + 20 * 1000);
+  assert.deepEqual(Object.keys(plain(ok(await core.catalog()).line)).sort(), ["lanes", "paused", "readAt", "reason", "until"]);
+
+  const again = core.on("line", (what) => heard.push([what.name]));
+  page.clock.now += 1000;
+  cars = 2;
+  const line = ok(await core.line());
+  assert.equal(line.readAt, TUESDAY + 21 * 1000);
+  assert.deepEqual(heard.slice(2), [["line"], ["line_read", TUESDAY + 21 * 1000]]);
+
+  away = true;
+  page.clock.now += 20 * 1000;
+  const failed = await core.line();
+  assert.deepEqual([failed.ok, failed.readAt], [false, undefined]);
+  assert.equal(heard.length, 4, "no answer is not an answer");
+  assert.equal(ok(await core.catalog()).line.readAt, TUESDAY + 21 * 1000, "the page can still say how old it is");
+  away = false;
+
+  // A page that was away, or offline, does not wait for the next turn of the timer.
+  page.show("hidden");
+  const before = page.ops().length;
+  page.tick(20 * 1000);
+  await settle();
+  assert.equal(page.ops().length, before, "nobody looks");
+  page.show("visible");
+  await until(() => heard.length > 4);
+  assert.equal(heard.length, 5);
+  page.listeners.online.forEach((fn) => fn({ type: "online" }));
+  await until(() => heard.length > 5);
+  assert.equal(heard.length, 6);
+
+  off();
+  again();
+  const quietly = page.ops().length;
+  page.tick(20 * 1000);
+  page.show("visible");
+  page.listeners.online.forEach((fn) => fn({ type: "online" }));
+  await settle();
+  assert.equal(page.ops().length, quietly, "nobody listens any more");
+});
+
+test("a handler of line_read that asks for the line does not set itself off", async () => {
+  const page = openPage(browser(), restaurant(), { at: TUESDAY });
+  ok(await page.core.ready());
+  let heard = 0;
+  page.core.on("line_read", async () => { heard += 1; ok(await page.core.line()); });
+  ok(await page.core.line());
+  await settle();
+  assert.equal(heard, 1);
+  ok(await page.core.line());
+  await settle();
+  assert.equal(heard, 2);
+});
+
+test("why the line is paused, and until when, reach the page here and in the other tab, and go when it is over", async () => {
+  const shared = browser();
+  const shop = Object.assign(restaurant(), { hours: { 2: ["08:00", "22:00"] } });
+  const page = openPage(shared, shop, { at: TUESDAY }), core = page.core;
+  ok(await core.ready());
+  const other = openPage(shared, shop, { at: TUESDAY });
+  ok(await other.core.ready());
+  const heard = [];
+  other.core.on("line", () => heard.push(1));
+  ok(await core.staff.pin({ pin: "2468" }));
+  ok(await core.admin.queue.pause({ on: true, reason: "The oven is down", minutes: 30 }));
+  const until_ = TUESDAY + 30 * MINUTE;
+  await until(() => heard.length);
+  for (const line of [ok(await core.line()), ok(await other.core.catalog()).line]) assert.deepEqual([line.paused, line.reason, line.until], [true, "The oven is down", until_]);
+  const refused = await core.pickup({ lines: [{ id: "concha", qty: 1 }] });
+  assert.deepEqual([refused.error.code, refused.error.reason, refused.error.until], ["paused", "The oven is down", until_]);
+  page.clock.now = until_;
+  const line = ok(await core.line());
+  assert.deepEqual([line.paused, line.reason, line.until], [false, null, null]);
+});
+
+/* ---------- a time handed back ---------- */
+
+test("a slot goes back exactly as it was given: for a cut, a session, a table, days, catering, and by staff", async () => {
+  const later = (days) => when("2027-01-05 00:00", "America/Los_Angeles") + days * 24 * HOUR;
+  const dateOf = (core, days) => core.time.parts(later(days) + 12 * HOUR).date;
+  const cases = [
+    [barber, { lines: [{ id: "cut" }] }, 1, {}],
+    [quiet(shops.spa), { lines: [{ id: "session" }] }, 1, {}],
+    [restaurant, { lines: [{ id: "dinner" }], partySize: 2 }, 1, {}],
+    [restaurant, { lines: [{ id: "catering", qty: 20 }] }, 7, { address: { line1: "1 Side Road", city: "Anaheim", postal: "92805" } }],
+    [quiet(shops.carcare), { lines: [{ id: "paint" }] }, 6, { vehicle: { make: "Kia" } }]
+  ];
+  const pages = new Map();
+  for (const [make, what, days, more] of cases) {
+    if (!pages.has(make)) pages.set(make, openPage(browser(), make(), { at: TUESDAY }));
+    const page = pages.get(make), core = page.core, name = what.lines[0].id;
+    const day = ok(await core.slots(Object.assign({ date: dateOf(core, days) }, what)));
+    const [one, two] = [day.slots[0], day.slots[day.slots.length - 1]];
+    assert.ok(one && Object.keys(one).length > 2, name + " has slots, with more in them than an operation takes");
+    const before = JSON.stringify(one);
+    assert.equal(ok(await core.quote(Object.assign({ kind: "booking", slot: one }, what))).totalCents, core.local.quote(Object.assign({ kind: "booking", slot: one }, what)).totalCents, name);
+    const made = ok(await core.book.start(Object.assign({ slot: one, client: person(), agreed: true, idem: core.idem() }, more, what)));
+    assert.equal(JSON.stringify(one), before, "what the page holds is not touched");
+    assert.equal(made.booking.start, one.start);
+    if (made.payment) {
+      ok(await core.pay.mount(page.put(), made.payment));
+      ok(await core.pay.confirm());
+    }
+    const next = ok(await core.next(Object.assign({ count: 2, scan: 30 }, what))).slots;
+    ok(await core.quote(Object.assign({ kind: "booking", slot: next[0] }, what)));
+    if (two.start !== one.start && name !== "catering") {
+      const moved = ok(await core.manage.move(made.token, two));
+      assert.equal(moved.booking.start, two.start, name);
+    }
+    ok(await core.staff.pin({ pin: "2468" }));
+    const open = ok(await core.admin.next(Object.assign({ count: 6, scan: 30 }, what))).slots;
+    const typed = ok(await core.admin.booking.new(Object.assign({ slot: open[open.length - 2], client: { name: "Robin" }, pay: "none", idem: core.idem() }, more, what)));
+    ok(await core.admin("booking.move", { id: typed.booking.id, slot: open[open.length - 1] }));
+  }
+});
+
+test("a pickup time goes back as it was given, or as a number, and staff do the same", async () => {
+  const shop = Object.assign(restaurant(), { hours: { 2: ["08:00", "22:00"] } });
+  const { core } = openPage(browser(), shop, { at: TUESDAY });
+  const lines = [{ id: "concha", qty: 1 }];
+  const slots = ok(await core.pickup({ lines })).slots;
+  const at = slots[4];
+  assert.ok(Object.keys(at).length > 1);
+  assert.equal(ok(await core.pickup({ lines, wanted: at })).readyAt, at.start);
+  assert.equal(ok(await core.pickup({ lines, wanted: at.start })).readyAt, at.start);
+  assert.equal(ok(await core.order.start({ lines, pickup: at, client: person(), idem: core.idem() })).order.pickupAt, at.start);
+  ok(await core.staff.pin({ pin: "2468" }));
+  assert.equal(ok(await core.admin.order.new({ lines, pickup: at, client: { name: "Robin" }, pay: "cash", idem: core.idem() })).order.pickupAt, at.start);
+});
+
+test("live: only what the operation takes is sent, and what is not a slot goes as it is", async () => {
+  const page = openLive(), core = page.core;
+  const slot = { date: "2027-01-06", start: 5, end: 6, resourceId: "ana", left: 1, label: "2:30 PM", kind: null, priceCents: 4000 };
+  const last = () => page.sent[page.sent.length - 1].args;
+  for (const ask of [() => core.quote({ slot }), () => core.book.start({ slot }), () => core.admin.booking.new({ slot })]) {
+    await ask();
+    assert.deepEqual(last(), { slot: { start: 5, resourceId: "ana" } });
+  }
+  await core.manage.move("t", slot);
+  assert.deepEqual(last(), { token: "t", slot: { start: 5, resourceId: "ana" } });
+  await core.book.start({ slot: { start: 5, end: 6 } });
+  assert.deepEqual(last(), { slot: { start: 5 } }, "nothing is made up");
+  await core.book.start({ slot: null });
+  assert.deepEqual(last(), { slot: null });
+  await core.order.start({ pickup: { start: 5, date: "2027-01-06", left: 3, label: "x" } });
+  assert.deepEqual(last(), { pickup: 5 });
+  await core.order.start({ pickup: "asap" });
+  assert.deepEqual(last(), { pickup: "asap" });
+  await core.order.start({ pickup: { date: "2027-01-06" } });
+  assert.deepEqual(last(), { pickup: { date: "2027-01-06" } }, "a day is no time: the server says so");
 });
 
 /* ---------- parts and QR ---------- */

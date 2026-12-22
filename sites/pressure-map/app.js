@@ -1086,7 +1086,7 @@
       const found = await core.next({ lines: plan().lines, resourceId: choice.who || undefined, scan: 14, count: 3 });
       next = (found.ok && found.slots) || [];
     }
-    next = next.slice(0, 3);
+    next = next.filter(function (one) { return !slot || one.start !== slot.start || one.resourceId !== slot.resourceId; }).slice(0, 3);
     const inShort = function (one) { return slot && dateOf(one.start) === slot.date ? clock(one.start) : shortWhen(one.start); };
     const near = next.length ? " The nearest " + (next.length > 1 ? "are " : "is ") + listed(next.map(inShort)) + "." : " Pick a new time.";
     put(wrong, !slot ? error.message : code === "slot_taken" || code === "sold_out" ? clock(slot.start) + " just went." + near : GONE.includes(code) ? error.message + near : inOurWords(error));

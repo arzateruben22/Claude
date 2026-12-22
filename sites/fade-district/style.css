@@ -108,7 +108,8 @@ main{container-type:inline-size}
 .times{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:.75rem;padding-right:2px}
 .t{display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:3.25rem;margin:0 -2px -2px 0;padding:.25rem;border:2px solid var(--ink);font-weight:700;font-size:1.125rem;line-height:1.15;text-align:center}
 .t small{display:block;font-weight:400;font-size:.875rem}
-.t:hover,.t:active,.t[aria-pressed=true]{background:var(--ink);color:var(--ground)}
+.t:active,.t[aria-pressed=true]{background:var(--ink);color:var(--ground)}
+@media (hover:hover){.t:hover{background:var(--ink);color:var(--ground)}}
 .t:focus-visible{position:relative;z-index:1}
 .t.wait{border-color:currentColor;opacity:.35}
 .when{margin-top:.75rem;font-weight:700}
@@ -131,7 +132,7 @@ main{container-type:inline-size}
 .clock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:.5rem;padding-right:2px}
 
 /* ---------- the visit that is being booked ---------- */
-.chosen{font-size:2.5rem;line-height:1;font-weight:800;font-stretch:75%;letter-spacing:-.03em;padding-top:.5rem;max-width:16ch}
+.chosen{text-wrap:balance;font-size:2.5rem;line-height:1;font-weight:800;font-stretch:75%;letter-spacing:-.03em;padding-top:.5rem;max-width:16ch}
 .sum{display:flex;flex-wrap:wrap;gap:.25rem 2rem;margin:.75rem 0 .25rem}
 .sum div{display:flex;flex-direction:column-reverse}
 .sum dd{font-size:2.125rem;line-height:1;font-weight:800;font-stretch:75%;letter-spacing:-.02em}
@@ -156,21 +157,20 @@ main{container-type:inline-size}
 .known{display:flex;flex-wrap:wrap;gap:0 .75rem}
 .known b{font-size:1.25rem}
 /* A tick is a square like every other box here. */
-.tick,.c-fields__field--check{display:flex;align-items:center;gap:.75rem;min-height:2.75rem}
-.tick input,.c-fields__field input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:1.75rem;height:1.75rem;margin:0;border:2px solid var(--ink);background:none;cursor:pointer}
+.tick{display:flex;align-items:center;gap:.75rem;min-height:2.75rem}
+.tick input,.c-fields__field input[type=checkbox]{display:block;min-height:0;padding:0;appearance:none;-webkit-appearance:none;flex:none;width:1.75rem;height:1.75rem;margin:0;border:2px solid var(--ink);background:none;cursor:pointer}
 .tick input:checked,.c-fields__field input[type=checkbox]:checked{background:linear-gradient(var(--ink) 0 0) 50%/1rem 1rem no-repeat}
 .tick label{flex:1;padding:.625rem 0;cursor:pointer}
 .go{display:block;width:100%;max-width:34rem;min-height:3.5rem;margin:.25rem 0 .5rem;padding:.75rem 1rem;background:var(--orange);color:var(--black);border:2px solid var(--black);font-size:1.25rem;font-weight:700;line-height:1.15;text-align:center}
 .g3 .go,.g4 .go{border-color:var(--light)}
-.go:hover,.go:active{background:var(--black);color:var(--light)}
-.g4 .go:hover,.g4 .go:active{background:var(--light);color:var(--black)}
+.go:active{background:var(--black);color:var(--light)}
+@media (hover:hover){.go:hover{background:var(--black);color:var(--light)}}
+.g4 .go:active{background:var(--light);color:var(--black)}
+@media (hover:hover){.g4 .go:hover{background:var(--light);color:var(--black)}}
 .go.plain{background:var(--ink);color:var(--ground);border-color:var(--ink)}
-.go.plain:hover,.go.plain:active{background:var(--ground);color:var(--ink)}
+.go.plain:active{background:var(--ground);color:var(--ink)}
+@media (hover:hover){.go.plain:hover{background:var(--ground);color:var(--ink)}}
 .go[aria-disabled=true]{cursor:default}
-.c-pay__button--main{display:block;width:100%;min-height:3.5rem;padding:.75rem 1rem;background:var(--orange);color:var(--black);border:2px solid var(--black);font-size:1.25rem;font-weight:700;line-height:1.15;text-align:center}
-.g3 .c-pay__button--main,.g4 .c-pay__button--main{border-color:var(--light)}
-.c-pay__button--main:hover,.c-pay__button--main:active{background:var(--black);color:var(--light)}
-.g4 .c-pay__button--main:hover,.g4 .c-pay__button--main:active{background:var(--light);color:var(--black)}
 .amounts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:.5rem;padding-right:2px}
 .amounts .t{position:relative;display:flex;cursor:pointer}
 .amounts input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
@@ -205,7 +205,8 @@ main{container-type:inline-size}
 .done>p+p,.done>.words+p{margin-top:.75rem}
 .done .sum{margin:1rem 0}
 .c-note{font-size:.9375rem;border-top:2px solid var(--ink);padding-top:.625rem;max-width:34rem}
-.c-pay{margin-top:1rem;max-width:34rem}
+.c-pay{margin-top:.75rem;max-width:34rem}
+.c-pay__error{margin-top:1.25rem}
 .c-pay__title{font-size:1.25rem;line-height:1.2}
 .c-pay__title:focus-visible{outline-offset:4px}
 .c-pay__summary{display:flex;flex-wrap:wrap;gap:.25rem 2rem;margin:.75rem 0 1rem}
@@ -225,16 +226,137 @@ main{container-type:inline-size}
 .c-paystep input[type=radio],.c-paylink input[type=radio],.c-fields input[type=radio]{appearance:none;-webkit-appearance:none;flex:none;width:1.5rem;height:1.5rem;margin:0;border:2px solid var(--ink);border-radius:50%}
 .c-paystep input[type=radio]:checked,.c-paylink input[type=radio]:checked,.c-fields input[type=radio]:checked{border-width:.5rem}
 .c-paystep .c-note{border:0;padding-top:.75rem}
-[class$=__status]:empty,[class$=__foot]:empty{display:none}
+[class*=__status]:empty,[class$=__foot]:empty{display:none}
 /* Anything that went wrong hangs from a line with one tooth cut into it, like a field that is not right. */
 .alert,[class*=__error].is-error{position:relative;padding-top:1.375rem;font-weight:700;max-width:34rem;background:linear-gradient(var(--ink) 0 0) 0 0/calc(1.5rem + 1px) 2px no-repeat,linear-gradient(var(--ink) 0 0) calc(1.5rem + 15px) 0/100% 2px no-repeat}
 .alert::before,[class*=__error].is-error::before{content:"";position:absolute;left:1.5rem;top:0;width:16px;height:13px;background:var(--ink);-webkit-mask:var(--tooth) 0 0/100% 100% no-repeat;mask:var(--tooth) 0 0/100% 100% no-repeat}
 .amounts.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 
-/* ---------- the two pages beside this one ---------- */
-.visits{min-height:60vh;padding:2.75rem var(--edge) 3rem}
-.visits p{max-width:32rem;margin-top:1rem;font-size:1.25rem}
+.gift .full{padding-left:0;padding-right:0;margin-top:.5rem}
+
+/* ---------- your visits: the page behind every emailed link ---------- */
 .bar [aria-current]{text-decoration-thickness:4px}
+.mine{--ground:var(--pale);--ink:var(--black);position:relative;min-height:calc(100vh - 14rem);background:var(--ground);color:var(--ink);border-top:2px solid var(--black)}
+.mine.g1{--ground:#b9bdc0}.mine.g2{--ground:#8c9195}.mine.g3{--ground:#4a4e52;--ink:var(--light)}.mine.g4{--ground:var(--black);--ink:var(--light)}
+.plain,.mine [class$=__body],.mine [class$=__foot]{padding-left:var(--edge);padding-right:var(--edge)}
+.plain{padding-top:2.25rem;padding-bottom:3rem}
+.plain p{max-width:32rem;margin-top:1rem}
+.mine [class$=__foot]{padding-top:1.5rem;padding-bottom:2.5rem}
+.mine [class*=__status]{font-weight:700}
+.mine>div>div>[class*=__status]:not(:empty){padding:2.25rem var(--edge) 0}
+.mine>div>div>[class*=__status]:not(:empty)+[class$=__body]{padding-top:1rem}
+.mine.has-mark>div>div>[class*=__status]{padding-left:var(--col)}
+.mine :is(.c-manage,.c-account,.c-purchase,.c-gift,.c-wait,.c-paylink,.c-order)>[class$=__body]{padding-top:2.25rem}
+.mine [class$=__body] [class$=__body],.mine [class$=__body] [class$=__foot]{padding-left:0;padding-right:0}
+.mine [class$=__body] [class$=__foot]{padding:0}
+.mine h1{font-size:4rem;line-height:.9;font-weight:800;font-stretch:75%;letter-spacing:-.015em;text-wrap:balance}
+.mine [class$=__state],.mine [class$=__lead],.mine [class$=__lines],.mine [class$=__outcome],.mine [class$=__none],.mine [class$=__loading]{max-width:34rem;margin-top:.75rem}
+.mine [class*=__panel]:not([class*=title]){margin-top:1rem;padding-top:1rem;border-top:2px solid var(--ink)}
+.mine [class$=__panel-title],.mine [class$=__part-title]{font-size:2.125rem;line-height:1.02;font-weight:700;font-stretch:85%;letter-spacing:-.02em}
+.mine [class$=__outcome]{font-size:1.25rem;font-weight:700}
+.mine [class$=__buttons]{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem 1.5rem;margin-top:.75rem}
+button[class*=__button]{min-height:3.25rem;padding:.5rem 1.5rem;border:2px solid var(--ink);color:var(--ink);font-weight:700;font-size:1.125rem;line-height:1.15;text-align:center}
+button:is([class*="__button--main"],[class*="__button--danger"]),button[class*=__button]:active{background:var(--ink);color:var(--ground)}
+button:is([class*="__button--main"],[class*="__button--danger"]):active{background:var(--ground);color:var(--ink)}
+button[class*=__button]:is(.is-busy,[aria-disabled=true]){background:var(--ground);color:var(--ink);cursor:default}
+@media (hover:hover){button[class*=__button]:hover{background:var(--ink);color:var(--ground)}button:is([class*="__button--main"],[class*="__button--danger"]):hover{background:var(--ground);color:var(--ink)}}
+:is(button[class*="__button--quiet"],a[class*=__link]){display:inline-flex;align-items:center;min-height:2.75rem;padding:0;border:0;background:none;color:inherit;font-size:1rem;font-weight:700;text-align:left;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.28em}
+:is(button[class*="__button--quiet"],a[class*=__link]):is(:hover,:active,[aria-expanded]){text-decoration-thickness:4px;background:none;color:inherit}
+.mine :is([class$=__facts],[class$=__money]){margin-top:1rem;max-width:26rem}
+.mine :is([class$=__facts],[class$=__money]) div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 1rem;align-items:baseline;padding:.1875rem 0}
+.mine [class$=__facts] div{grid-template-columns:9.5rem minmax(0,1fr)}
+.mine :is([class$=__facts],[class$=__money]) dd{font-weight:700;overflow-wrap:anywhere}
+
+button.c-pay__button.c-pay__button--main{display:block;width:100%;min-height:3.5rem;padding:.75rem 1rem;background:var(--orange);color:var(--black);border:2px solid var(--black);font-size:1.25rem;font-weight:700;line-height:1.15;text-align:center}
+.g3 button.c-pay__button.c-pay__button--main,.g4 button.c-pay__button.c-pay__button--main{border-color:var(--light)}
+button.c-pay__button.c-pay__button--main:active{background:var(--black);color:var(--light)}
+@media (hover:hover){button.c-pay__button.c-pay__button--main:hover{background:var(--black);color:var(--light)}}
+.g4 button.c-pay__button.c-pay__button--main:active{background:var(--light);color:var(--black)}
+@media (hover:hover){.g4 button.c-pay__button.c-pay__button--main:hover{background:var(--light);color:var(--black)}}
+
+/* One visit stands in the grey of its guard, with the guard above it. */
+.mark{position:absolute;z-index:1;left:0;top:0;width:var(--col);padding:2.25rem 0 0 var(--edge)}
+.mark .n{display:block}
+.mark .leaves{display:block;margin-top:.5rem;font-size:1rem;line-height:1.2}
+.mark .comb,.last .comb{width:100%}
+.mark .comb::before,.last .comb::before{display:none}
+.has-mark .c-manage__title,.has-mark .c-wait__title{font-size:1.0625rem;line-height:1.4;font-weight:700;font-stretch:100%;letter-spacing:0}
+.has-mark :is(.c-manage,.c-wait)>[class$=__body]>*{margin-left:calc(var(--col) - var(--edge))}
+.has-mark .c-manage>.c-manage__body>.c-manage__when~*:not(.c-manage__lines,.c-manage__state){margin-left:0}
+.c-manage__when{font-size:2.5rem;line-height:1;font-weight:800;font-stretch:75%;letter-spacing:-.03em;margin-top:.25rem;text-wrap:balance}
+.c-manage__terms{margin-top:1rem;max-width:34rem}
+.c-manage__actions{margin-top:.5rem}
+.c-manage .c-manage .c-manage__when,.c-account .c-manage__when{font-size:2.125rem}
+.c-account .c-manage__title{display:none}
+
+/* The days and times to move to. */
+.c-times__days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin-top:.75rem;text-align:center}
+.c-times__day{width:100%;min-height:4rem;padding:.25rem 0;text-align:center;font-weight:700;line-height:1.15}
+.c-times__day span{display:block}
+.c-times__day-name,.c-times__day-left{font-size:.8125rem;font-weight:400}
+.c-times__day-date{font-size:1rem;font-stretch:80%;white-space:nowrap}
+.c-times__day.is-chosen{background:var(--ink);color:var(--ground)}
+.c-times__day[disabled]{font-weight:400;cursor:default}
+.c-times__day[disabled] .c-times__day-date{text-decoration:line-through}
+.c-times__chosen{margin-top:.75rem}
+.c-times .c-times__part-title{font-size:1.0625rem;font-stretch:100%;letter-spacing:0;line-height:1.4}
+.c-times__part-name{font-size:1rem;font-weight:400;margin-top:.75rem}
+.c-times__slots,.c-wait__slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:.375rem;padding-right:2px;max-width:34rem}
+.c-times__slot,.c-wait__slot button{display:flex;justify-content:center;align-items:center;width:calc(100% + 2px);min-height:3.25rem;margin:0 -2px -2px 0;padding:.25rem;border:2px solid var(--ink);background:none;color:inherit;font-weight:700;font-size:1rem;text-align:center}
+.c-times__slot.is-chosen,.c-times__slot:active,.c-wait__slot button:active{background:var(--ink);color:var(--ground)}
+.c-times__slot:focus-visible{position:relative;z-index:1}
+.is-busy>.c-times__body{opacity:.6}
+
+/* Fields drawn by the shared parts, in the shape of the fields of this site. */
+.c-fields__field{margin-top:1rem;max-width:34rem}
+.c-fields__choice{display:flex;align-items:center;gap:.75rem;min-height:2.75rem;cursor:pointer}
+.c-fields__label{display:block;font-weight:700}
+.c-fields__input{display:block;width:100%;min-height:3.25rem;padding:.75rem 0 .5rem;background:none;border:0;border-bottom:2px solid var(--ink);border-radius:0;font-size:1.25rem;line-height:1.4}
+.c-fields__input:focus{outline:none;border-bottom-width:4px;padding-bottom:calc(.5rem - 2px)}
+.c-fields__hint{margin-top:.375rem}
+.c-fields__error.is-error{margin-top:-2px}
+.c-fields__error.is-error~*{border:0}
+
+/* What it was last time: the one line a regular comes for. */
+.last{--ground:var(--pale);--ink:var(--black);position:relative;margin:1.5rem calc(var(--edge)*-1) 0;padding:2.25rem var(--edge) 1.75rem var(--col);background:var(--ground);color:var(--ink);min-height:11rem}
+.last.g0{border-top:2px solid var(--black)}.last.g1{--ground:#b9bdc0}.last.g2{--ground:#8c9195}.last.g3{--ground:#4a4e52;--ink:var(--light)}.last.g4{--ground:var(--black);--ink:var(--light)}
+.last .n{position:absolute;left:var(--edge);top:2.25rem}
+.last h2{font-size:1.0625rem;line-height:1.4}
+.last .chosen{padding-top:.25rem}
+.last p+p{margin-top:.75rem}
+.last .go{width:auto;min-height:3.25rem;margin:1rem 0 0;padding:.5rem 1.5rem;font-size:1.125rem}
+.regular{padding:0 var(--edge) 3rem;margin-top:-1rem}
+.regular p{max-width:34rem}
+
+/* The rest of the page of someone who is signed in. */
+.c-account__section{margin-top:2rem;padding-top:1rem;border-top:2px solid var(--ink)}
+.c-account__section-title{font-size:2.125rem;line-height:1.02;font-weight:800;font-stretch:75%;letter-spacing:-.02em}
+.c-account__item{margin-top:1.25rem}
+.c-account__item-when{font-size:1.25rem;font-weight:700}
+.c-account__item-money{font-weight:700}
+.c-account__item-note{font-size:.9375rem}
+.c-account__section--receipts .c-account__item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 1rem;max-width:34rem}
+.c-account__section--receipts .c-account__item>*{grid-column:1}
+.c-account__section--receipts .c-account__item-money{grid-column:2;grid-row:1/3;font-size:1.25rem}
+.c-account__section--receipts .c-account__item-when{font-size:1.0625rem}
+.c-account__signin{max-width:34rem}
+.c-account__demo-link{margin-top:.75rem;max-width:34rem}
+
+/* A gift card. What it is worth is cut like the name over the door. */
+.worth{position:relative;--size:min(44vw,15rem);height:calc(var(--size)*.76);font-size:var(--size);line-height:calc(var(--size)*.783);margin:1.25rem 0 .5rem}
+.worth canvas{position:absolute;inset:0;width:100%;height:100%}
+.mine :is([class$=__worth],[class$=__to],[class$=__balance],[class$=__from],[class$=__deliver]){font-size:1.25rem;font-weight:700}
+.mine [class$=__to]{margin-top:.5rem}
+.mine [class$=__message]{margin:1rem 0;max-width:30rem;font-size:1.25rem}
+.mine [class$=__code]{margin-top:1.5rem;font-size:clamp(1.75rem,8.6vw,3rem);line-height:1;font-weight:800;font-stretch:75%;letter-spacing:-.01em;white-space:nowrap}
+.mine [class$=__qr]{margin-top:1rem;width:11rem;padding:.75rem;background:#fff;color:#000}
+.mine [class$=__qr] svg{display:block;width:100%;height:auto}
+.mine [class$=__hint],.mine [class$=__until]{margin-top:.75rem;max-width:34rem}
+
+@media print{
+  .c-printing :is(.top,.foot,[class*=__buttons],.c-note){display:none}
+  .c-printing .mine{background:none;border:0}
+}
 
 ::view-transition{pointer-events:none}
 ::view-transition-group(*){animation-duration:260ms;animation-timing-function:cubic-bezier(.2,.7,.2,1)}
@@ -299,6 +421,24 @@ main{container-type:inline-size}
   .hours .big{padding:0 1.25rem}
   .hours table{grid-column:2/4;justify-self:start;margin:-.375rem 1.25rem 0;font-size:1.5rem}
   .hours th{width:11rem}
+
+  .mark{width:20%;padding-top:4.25rem}
+  .mark .comb,.last .comb{width:117px}
+  .mark .leaves{margin-top:.75rem;font-size:1.0625rem}
+  .plain,.mine :is(.c-manage,.c-wait,.c-purchase,.c-gift,.c-paylink)>*,.regular{padding-left:calc(20% + 1.25rem)}
+  .mine :is(.c-manage,.c-wait,.c-purchase,.c-gift,.c-paylink)>[class$=__body]{padding-top:4rem}
+  .plain{padding-top:4rem}
+  .has-mark :is(.c-manage,.c-wait)>[class$=__body]>*{margin-left:0}
+  .mine .c-account__signin{margin-left:calc(20% + .25rem)}
+  .c-account__section{display:grid;grid-template-columns:20% minmax(0,1fr);padding-top:1.25rem}
+  .c-account__section>*{grid-column:2;padding-left:.25rem}
+  .c-account__section>.c-account__section-title{grid-column:1;grid-row:1/4;padding:0 1rem 0 0}
+  .c-account__item:first-child{margin-top:0}
+  .c-account__section--past .c-account__list,.c-account__section--cards .c-account__list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2rem 1.5rem}
+  .c-account__section--past .c-account__item{margin:0}
+  .last{padding:3.25rem 1.25rem 2.25rem calc(20% + 1.25rem);min-height:15rem}
+  .last .n{top:4.25rem}
+  .last .chosen{font-size:3.5rem}
 }
 
 @media (min-width:64rem) and (max-width:79.99rem){
@@ -329,6 +469,8 @@ main{container-type:inline-size}
   .bare .rows{margin:0 var(--edge)}.bare .panel{margin:0}
   .bare .shut{position:static;margin-left:var(--edge)}
   .gift{padding-left:var(--edge)}
+  .mark{position:static;width:auto}.has-mark :is(.c-manage,.c-wait)>[class$=__body]>*{margin-left:0}.last{padding-left:var(--edge)}.last .n{position:static;margin-bottom:.75rem}
+  .c-times__days,.c-times__slots,.c-wait__slots{grid-template-columns:repeat(3,minmax(0,1fr))}
   .times,.amounts{grid-template-columns:repeat(2,minmax(0,1fr))}
   .clock{grid-template-columns:repeat(2,minmax(0,1fr))}
   .days{font-size:.75em}.days .day{font-size:.875rem;letter-spacing:-.03em}.days th,.days small{font-size:.5625rem!important}

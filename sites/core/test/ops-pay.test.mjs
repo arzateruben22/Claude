@@ -287,6 +287,7 @@ async function invariants(w, label, midway) {
     const mine = refunds.filter((one) => one.payment_id === row.id && one.status !== "failed").reduce((sum, one) => sum + one.amount_cents, 0);
     assert.equal(row.refunded_cents, mine, label + ": refund rows add up for " + row.kind);
     assert.ok(row.refunded_cents <= row.captured_cents, label + ": refunded above captured");
+    assert.ok(row.goodwill_cents >= 0 && row.goodwill_cents <= row.refunded_cents, label + ": more goodwill than was refunded");
     if (midway || row.sample || !row.intent_id) continue;
     const state = await w.demo.get(row.intent_id);
     assert.equal(row.captured_cents, state.capturedCents, label + ": captured, " + row.kind + " " + row.status + " / " + state.status);
@@ -1339,6 +1340,130 @@ test("refunded on Stripe's own site while ours is refused for that reason: both 
   assert.equal(done.refund.status, "failed");
   assert.equal((await payment(w, made)).refunded_cents, 4500);
   await invariants(w, "both");
+});
+
+/* ---------- given back after it was over: not owed again ---------- */
+
+const back = async (w, id) => { const row = await w.store.get("payments", id); return [row.refunded_cents, row.goodwill_cents]; };
+const owed = async (w, made) => globalThis.CoreEngine.due(await booking(w, made), await Pay.forSubject(w.store, { booking_id: made.booking.id })).dueCents;
+
+/* A visit of $90 that is paid: half when booking, half in cash on the day. */
+async function paidVisit(w, status) {
+  const made = await confirmed(w, "deposit", { start: T0 + 4 * DAY + w.n * 60 * MIN });
+  const cash = await w.store.tx((tx) => Pay.record(w.ctx(STAFF), tx, { kind: "balance", mode: "cash", amountCents: 4500, booking_id: made.booking.id }));
+  if (status) await w.store.update("bookings", made.booking.id, { status });
+  assert.equal(await owed(w, made), 0);
+  return Object.assign(made, { cash });
+}
+
+test("goodwill: a refund counts as not paid until the visit is over, and not from then on", async () => {
+  const w = await makeWorld();
+  for (const status of [null, "arrived", "done", "no_show", "cancelled"]) {
+    const over = status !== null && status !== "arrived";
+    const made = await paidVisit(w, status);
+    await Pay.refund(w.ctx(STAFF), made.payment.id, 1000, "x");
+    await Pay.refund(w.ctx(STAFF), made.payment.id, 500, "x");
+    await Pay.refund(w.ctx(STAFF), made.cash.id, 4500, "x");
+    assert.deepEqual([await back(w, made.payment.id), await back(w, made.cash.id)], over ? [[1500, 1500], [4500, 4500]] : [[1500, 0], [4500, 0]], String(status));
+    assert.equal(await owed(w, made), over ? 0 : 6000, String(status));
+  }
+  // Some before the visit, some after it: only the first part is owed.
+  const made = await paidVisit(w);
+  await Pay.refund(w.ctx(STAFF), made.payment.id, 1000, "x");
+  await w.store.update("bookings", made.booking.id, { status: "done" });
+  await Pay.refund(w.ctx(STAFF), made.payment.id, 3500, "x");
+  assert.deepEqual([await back(w, made.payment.id), await owed(w, made)], [[4500, 3500], 1000]);
+  await invariants(w, "goodwill");
+});
+
+test("goodwill: the owner may say that it is still owed", async () => {
+  const w = await makeWorld();
+  const made = await paidVisit(w, "done");
+  await Pay.refund(w.ctx(STAFF), made.payment.id, 1000, "x", { stillOwed: true });
+  await Pay.refund(w.ctx(STAFF), made.payment.id, 700, "x");
+  assert.deepEqual([await back(w, made.payment.id), await owed(w, made)], [[1700, 700], 1000]);
+});
+
+test("goodwill: a refund that fails takes back its own part and no other", async () => {
+  const w = await makeWorld();
+  const made = await paidVisit(w);
+  await Pay.refund(w.ctx(STAFF), made.payment.id, 300, "x");
+  // Asked for before the visit, refused after it.
+  w.fail.refund = "down";
+  const early = await Pay.refund(w.ctx(STAFF), made.payment.id, 1000, "x");
+  assert.equal(early.refund.status, "pending");
+  await w.store.update("bookings", made.booking.id, { status: "done" });
+  const late = await Pay.refund(w.ctx(STAFF), made.payment.id, 2000, "x");
+  assert.equal(late.refund.status, "pending");
+  assert.deepEqual(await back(w, made.payment.id), [3300, 2000]);
+  w.fail.refund = "refuse";
+  w.t += 2 * MIN;
+  await sweep(w);
+  await sweep(w);
+  assert.deepEqual([await back(w, made.payment.id), await owed(w, made)], [[300, 0], 300]);
+  assert.equal((await Pay.refund(w.ctx(STAFF), made.payment.id, 1000, "x")).refund.status, "failed");
+  assert.deepEqual(await back(w, made.payment.id), [300, 0]);
+  w.fail.refund = null;
+  await Pay.refund(w.ctx(STAFF), made.payment.id, 1000, "x");
+  assert.deepEqual(await back(w, made.payment.id), [1300, 1000]);
+  await invariants(w, "failed goodwill");
+});
+
+test("goodwill: a refund made on Stripe's own site counts the same way, before and after", async () => {
+  const w = await makeWorld();
+  const made = await paidVisit(w);
+  const intentId = await intentOf(w, made.payment.id);
+  const event = (id) => Ops.call(w.ctx(SYSTEM), "sys.event", { id, type: "charge.refunded", intentId });
+  await w.demo.refund({ id: "rf_early", intentId, amountCents: 1200, reason: "dashboard" });
+  await event("evt_1");
+  assert.deepEqual(await back(w, made.payment.id), [1200, 0]);
+  await w.store.update("bookings", made.booking.id, { status: "done" });
+  await w.demo.refund({ id: "rf_late", intentId, amountCents: 800, reason: "dashboard" });
+  await event("evt_2");
+  await event("evt_2");
+  assert.deepEqual([await back(w, made.payment.id), await owed(w, made)], [[2000, 800], 1200]);
+  await invariants(w, "goodwill on the dashboard");
+});
+
+test("goodwill: a fee that is let go", async () => {
+  const w = await makeWorld();
+  const made = await confirmed(w, "card");
+  await w.store.update("bookings", made.booking.id, { status: "no_show" });
+  await Pay.apply(w.ctx(STAFF), await booking(w, made), outcome({ free: false, feeCents: 6000, chargeCents: 6000 }), "no_show", {});
+  const fee = (await w.store.find("payments", { kind: "fee_no_show" }))[0];
+  assert.equal(fee.status, "succeeded");
+  await Pay.waive(w.ctx(STAFF), fee.id);
+  assert.deepEqual(await back(w, fee.id), [6000, 6000]);
+  await invariants(w, "a fee let go");
+});
+
+test("goodwill: an order that was picked up, with a gift card in it", async () => {
+  const w = await makeWorld();
+  for (const status of ["ready", "picked_up"]) {
+    const quote = { ok: true, kind: "order", lines: [], totalCents: 3000, giftCents: 1000, tipCents: 0, policy: { type: "prepay" } };
+    const order = await w.store.insert("orders", { number: 1, day: "2027-01-05", contact: { name: "Ana" }, status, quote, token_hash: "h" + status });
+    const row = (mode, cents) => w.store.tx((tx) => Pay.record(w.ctx(STAFF), tx, { kind: "order", mode, amountCents: cents, order_id: order.id }));
+    const [cash, gift] = [await row("cash", 2000), await row("gift", 1000)];
+    const left = async () => globalThis.CoreEngine.due(order, await Pay.forSubject(w.store, { order_id: order.id })).dueCents;
+    await Pay.refund(w.ctx(STAFF), cash.id, 500, "x");
+    assert.equal(await left(), status === "ready" ? 500 : 0);
+    await Pay.refund(w.ctx(STAFF), cash.id, 1500, "x");
+    await Pay.refund(w.ctx(STAFF), gift.id, 1000, "x");
+    assert.equal(await left(), status === "ready" ? 3000 : 0);
+    assert.deepEqual(await back(w, gift.id), status === "ready" ? [1000, 0] : [1000, 1000]);
+  }
+});
+
+test("a hold that is taken settles at the moment the money moves", async () => {
+  const w = await makeWorld();
+  const made = await confirmed(w, "hold");
+  assert.equal((await payment(w, made)).settled_at, T0);
+  w.t = T0 + 4 * DAY;
+  const done = await Pay.capture(w.ctx(STAFF), made.payment.id, 3000);
+  assert.deepEqual([done.payment.settled_at, done.payment.created_at], [T0 + 4 * DAY, T0]);
+  w.t += DAY;
+  await Pay.settle(w.ctx(), made.payment.id);
+  assert.equal((await payment(w, made)).settled_at, T0 + 4 * DAY);
 });
 
 /* ---------- record ---------- */

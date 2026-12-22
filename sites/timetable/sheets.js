@@ -104,7 +104,10 @@ window.LayoverSheets = function (page) {
   async function letGo() {
     const old = attempt;
     attempt = null;
-    if (old && old.token) await core.manage.cancel(old.token);
+    if (old && old.token) {
+      const answer = await core.manage.cancel(old.token);
+      if (!answer.ok) await core.manage.cancel(old.token);   // once more. After that the hold runs out by itself
+    }
     seen.held = false;
   }
 
@@ -116,10 +119,11 @@ window.LayoverSheets = function (page) {
     let asked = 0;
     sheet.open("booking", draw, {
       carry: sheet.isOpen() ? null : document.querySelector("#time .time__signs"),
-      closed: function () { letGo().then(function () { page.look("clock"); }); }
+      closed: function () { seen.still = false; letGo().then(function () { page.look("clock"); }); }
     });
 
     function draw(place) {
+      seen.still = true;
       const slot = choice.slot;
       const barber = person(slot.resourceId);
       const below = make("p", "sheet__sum");
@@ -255,8 +259,8 @@ window.LayoverSheets = function (page) {
           seen.held = true;
           return core.book.start(Object.assign({ agreed: true, idem: attempt.idem }, wanted));
         });
-        if (!answer || !attempt) return;
-        if (!form.isConnected) { if (answer.ok && answer.token) { attempt.token = answer.token; letGo(); } return; }   // closed in the meantime
+        if (!answer) return;
+        if (!form.isConnected || (answer.ok && !attempt)) { if (answer.ok && answer.token) core.manage.cancel(answer.token); return; }   // closed in the meantime
         if (!answer.ok) { refused(answer.error); return; }
         if (answer.booking.status === "expired") { refused({ code: "expired" }); return; }
         if (!answer.payment) { finish(answer.booking, answer.token); return; }
@@ -331,11 +335,11 @@ window.LayoverSheets = function (page) {
           if (result.ok) { finish(result.booking || now.booking, now.token, result.status === "processing"); return; }
           attempt = null;
           seen.held = false;
-          lost(place, result.error, now.booking);
+          lost(place, result.error, now.booking, now.until);
         });
       }
 
-      function lost(place, error, was) {
+      function lost(place, error, was, until) {
         const holder = make("div");
         const marker = make("button", "button button--main", "Pick a time again");
         marker.type = "button";
@@ -343,7 +347,8 @@ window.LayoverSheets = function (page) {
         holder.append(marker);
         place.replaceChildren(holder);
         if (error.code === "slot_taken") { taken(holder, error); return; }
-        S.refuse(holder, error.code === "expired" ? "We held " + short(was.start) + " for " + core.shop.booking.holdMinutes + " minutes and let it go. Pick a time again."
+        const isOver = error.code === "expired" || core.time.now() >= until;
+        S.refuse(holder, isOver ? "We held " + short(was.start) + " for " + core.shop.booking.holdMinutes + " minutes and let it go. Pick a time again."
           : (error.message || "The card didn't go through.") + " Nothing was charged. " + short(was.start) + " is open again. Start over, or call " + core.shop.phoneLabel + ".");
       }
     }

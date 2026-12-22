@@ -68,7 +68,7 @@
     await letGoOfOld();
     const again = core.recall("again");
     if (!again) return;
-    core.forget("again");
+    core.remember("again", null);
     const wanted = ahead(week()).filter((one) => again.start ? one.start === again.start : one.minute === again.minute && dowOf(one.date) === again.dow);
     choice.want = again.places || 1;
     choice.robe = !!again.robe;
@@ -197,7 +197,7 @@
     });
   }
 
-  /* Moved or cancelled on another page: the board follows. */
+  /* Moved or canceled on another page: the board follows. */
   async function lookAfterMine() {
     if (wallet.signedIn || sending) return;
     for (const [at, own] of Array.from(mine)) {
@@ -590,13 +590,15 @@
   /* What stands beside the payment step: nothing here can be changed any more, only gone back from. */
   function orderWords() {
     const client = held.order.client || wallet;
-    return many(held.places) + (held.robes ? (held.places === 1 ? " and a robe" : ", a robe each") : "") + ". For " + client.name + ", " + client.email + ".";
+    return withRobes(held.places, held.robes) + ". For " + client.name + ", " + client.email + ".";
   }
+
+  function withRobes(places, robes) { return many(places) + (!robes ? "" : places === 1 ? " and a robe" : " with robes"); }
 
   function paintBooked(one) {
     const own = mine.get(one.start), by = one.start - core.shop.arriveMinutes * MINUTE, shut = one.start + core.shop.doorsCloseMinutes * MINUTE;
     const page = core.shop.links.manage + "#m=" + encodeURIComponent(own.token);
-    put(byId("booked-when"), DAYS[dowOf(one.date)] + " " + clock(one.start) + ", " + many(one.mine) + (own.robes ? (one.mine === 1 ? " and a robe" : ", a robe each") : "") + ". Arrive by " + clock(by).split(" ")[0] + ". Doors close at " + clock(shut).split(" ")[0] + ".");
+    put(byId("booked-when"), DAYS[dowOf(one.date)] + " " + clock(one.start) + ", " + withRobes(one.mine, own.robes) + ". Arrive by " + clock(by).split(" ")[0] + ". Doors close at " + clock(shut).split(" ")[0] + ".");
     if (byId("booked").dataset.ref === own.booking.ref + own.places) return;
     byId("booked").dataset.ref = own.booking.ref + own.places;
     fillMail(byId("booked-mail"), "Your booking is in your email, with the link to move or cancel it.", page);
@@ -730,8 +732,15 @@
   /* An open session that runs off the bottom of the screen comes into view, but never pushes its own row out at the top. */
   function outOfView() {
     const panel = byId("panel").getBoundingClientRect(), row = byId("panel").parentNode.getBoundingClientRect();
-    const head = wide.matches ? 12 : byId("tabs").offsetHeight + 8;
-    return Math.min(panel.bottom + 12 - innerHeight, row.top - head);
+    return Math.min(panel.bottom + 12 - innerHeight, row.top - headHeight());
+  }
+  function headHeight() { return wide.matches ? 12 : byId("tabs").offsetHeight + 8; }
+
+  /* After a step the open session is as tall as it needs to be now: its row to the top, or its end into view. */
+  function bringIntoView() {
+    if (byId("panel").hidden) return;
+    const by = outOfView();
+    if (Math.abs(by) > 4 && (by > 0 || byId("panel").parentNode.getBoundingClientRect().top < headHeight())) window.scrollBy({ top: by, behavior: Kit.still() ? "instant" : "smooth" });
   }
 
   /* ---------- doing ---------- */
@@ -794,10 +803,10 @@
     if (hit) hit.focus({ preventScroll: true });
   }
 
-  function addPeople(step) {
+  function addPeople(more) {
     const one = chosen();
     if (!one || one.mine || sending || step !== "choose") return;
-    const next = partyFor(one) + step;
+    const next = partyFor(one) + more;
     if (next < 1 || next > session().qty.max || (one.left !== null && next > one.left)) return;
     choice.want = next;
     paint();
@@ -884,7 +893,7 @@
       now.isOver = true;                                               // paid, on its way or lost: there is nothing left to let go of
       if (result.ok && result.status !== "processing") booked(result.booking || answer.booking, answer.token);
     });
-    if (byId("panel").getBoundingClientRect().top < 0 || byId("panel").getBoundingClientRect().bottom > innerHeight) byId("panel").scrollIntoView({ block: "nearest" });
+    bringIntoView();
   }
 
   /* ----- the payment step, for a session, a pack and a plan ----- */
@@ -1003,8 +1012,7 @@
     paint();
     if (wallet.signedIn) readWallet();
     byId("booked-title").focus({ preventScroll: true });
-    const panel = byId("panel"), over = panel.isConnected ? outOfView() : 0;
-    if (over > 4) window.scrollBy({ top: over, behavior: Kit.still() ? "instant" : "smooth" });
+    bringIntoView();
   }
 
   /* ---------- when it does not work ---------- */

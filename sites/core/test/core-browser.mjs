@@ -55,8 +55,8 @@ const APP = `
 window.core = Core.init(window.SHOP);
 window.firstPaint = core.money(core.shop.services[0].priceCents);
 window.heard = [];
-["catalog", "stock", "line", "booking", "order", "account", "notice"].forEach(function (name) {
-  core.on(name, function (what) { heard.push({ name: name, elsewhere: what.elsewhere, message: what.message }); });
+["catalog", "stock", "line", "line_read", "booking", "order", "account", "notice"].forEach(function (name) {
+  core.on(name, function (what) { heard.push({ name: name, elsewhere: what.elsewhere, message: what.message, at: what.at }); });
 });
 document.getElementById("go").addEventListener("click", async function () {
   const result = await core.pay.confirm();
@@ -66,7 +66,7 @@ document.getElementById("go").addEventListener("click", async function () {
 window.freeTime = async function () {
   const day = await core.slots({ lines: [{ id: "cut" }], date: "2027-01-06" });
   if (!day.ok) throw new Error(day.error.message);
-  return { start: day.slots[0].start, resourceId: day.slots[0].resourceId };
+  return day.slots[0]; // handed back as it is, the way a page does it
 };
 window.start = async function (idem, slot) {
   const made = await core.book.start({ lines: [{ id: "cut" }], slot: slot || await freeTime(), client: { name: "Pat Sample", email: "pat@example.com" }, agreed: true, idem: idem || core.idem() });
@@ -250,6 +250,24 @@ const checks = {
     assert.equal(opened.ok, true, JSON.stringify(opened));
     await site.waitForFunction(() => heard.some((what) => what.name === "account" && what.elsewhere));
     assert.equal(await site.evaluate(() => core.account.signedIn()), true);
+  },
+
+  async "the line: when it was last read, asked again when the page comes back, and why it is paused"(me) {
+    const page = await me.open("index.html");
+    const first = await page.evaluate(async () => { await core.ready(); return { catalog: (await core.catalog()).line.readAt, now: core.time.now(), heard: heard.filter((what) => what.name === "line_read") }; });
+    assert.equal(first.catalog, first.now);
+    assert.equal(first.heard[0].at, first.now);
+    await me.context.clock.setFixedTime(new Date(NOW.getTime() + 61000));
+    const count = await page.evaluate(() => heard.filter((what) => what.name === "line_read").length);
+    await page.evaluate(() => { document.dispatchEvent(new Event("visibilitychange")); });
+    await page.waitForFunction((before) => heard.filter((what) => what.name === "line_read").length > before, count);
+    assert.equal(await page.evaluate(async () => (await core.catalog()).line.readAt), first.now + 61000);
+    const line = await page.evaluate(async () => {
+      await core.staff.pin({ pin: "2468" });
+      await core.admin.queue.pause({ on: true, reason: "The power is out", minutes: 30 });
+      return core.line();
+    });
+    assert.deepEqual([line.paused, line.reason, line.until], [true, "The power is out", first.now + 61000 + 30 * 60000]);
   },
 
   async "a link: the address bar and the history are clean once it is read, and a reload still works"(me) {

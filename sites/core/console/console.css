@@ -173,6 +173,7 @@ button.k-row__hit:active, a.k-row__hit:active { background: var(--press); }
 .k [aria-invalid="true"]:not(fieldset) { border-color: var(--alert); box-shadow: inset 0 0 0 .5px var(--alert); }
 .k-box--big input { font-size: 1.5rem; }
 .k input[type=checkbox], .k input[type=radio] { width: 1.5rem; height: 1.5rem; margin: 0; flex: none; }
+.k-box--check > .k-box__help { margin-top: -.875rem; padding-left: 2.25rem; }
 .k-box--check > label, .k-tick, .k-pick { display: flex; align-items: center; gap: .75rem; min-height: 3.5rem; font-weight: 600; cursor: pointer; }
 .k-pick { border-top: 1px solid var(--hair); }
 

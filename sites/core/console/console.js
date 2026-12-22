@@ -2769,7 +2769,7 @@
       } } : null,
       open && row.status === "confirmed" ? { say: "Move", go: ["move", row.id] } : null,
       open ? { say: "Change what they're having", go: ["change", row.id] } : null,
-      open ? { say: "Fix a detail", note: "Address, vehicle, note, email", go: ["fix", row.id] } : null,
+      open ? { say: "Fix a detail", note: [row.address ? "Address" : null, row.vehicle ? "Vehicle" : null, "Name", "phone", "email", "note"].filter(Boolean).map(lowerLater).join(", "), go: ["fix", row.id] } : null,
       { say: "Book the same time again", go: ["repeat", row.id] },
       row.heldCents > 0 ? { say: "Let go of the hold", note: at.exact(row.heldCents) + " on the card. Nothing is charged.", open: function () { releaseSlip(at, row); } } : null,
       row.phone ? { say: "Call", note: row.phone, href: "tel:" + String(row.phone).replace(/[^\d+]/g, "") } : null,
@@ -2904,7 +2904,9 @@
     };
   }
 
-  /* A stop has Directions beside the slab. */
+  function lowerLater(word, i) { return i ? word.toLowerCase() : word; }
+
+  /* On the day a stop has Directions beside the slab. Its own page has them under the address, and Other here. */
   function besideOf(at, row) {
     if (visitKind(at.shop, row) !== "van" || row.status !== "confirmed" || !row.address) return {};
     return { beside: { say: "Directions", href: "https://maps.google.com/?q=" + encodeURIComponent([row.address.line1, row.address.city, row.address.region, row.address.postal].filter(Boolean).join(", ")) } };
@@ -3086,7 +3088,7 @@
       const spec = Object.assign(slab_, {
         other: function () { return visitOther(at, got); },
         also: row.status === "confirmed" ? [{ say: "Move", go: ["move", row.id] }] : []
-      }, at.wide ? {} : besideOf(at, row));
+      });
       const fields = isOpen || row.status === "done" ? visitFields(at, b) : null;
       return {
         title: isCar ? carWords(row.vehicle, true) : row.name || "Walk-in",
@@ -3311,16 +3313,18 @@
     return with_ ? upper(with_.card.brand || "Card") + " " + with_.card.last4 : "the card";
   }
 
+  /* Ends in what moves now: what goes back or what the card is charged, and "Goes back $0.00" when it is neither. */
   function outcomeSum(outcome) {
-    return [
+    const lines = [
       outcome.feeCents ? ["The fee", outcome.feeCents] : null,
       outcome.fromDepositCents ? ["From what they paid", -outcome.fromDepositCents] : null,
       outcome.fromGiftCents ? ["From the gift card", -outcome.fromGiftCents] : null,
       outcome.fromHoldCents ? ["From the hold", -outcome.fromHoldCents] : null,
       outcome.returnGiftCents ? ["Goes back to the gift card", outcome.returnGiftCents] : null,
-      outcome.refundCents ? ["Goes back", outcome.refundCents] : null,
+      outcome.refundCents || !outcome.chargeCents ? ["Goes back", outcome.refundCents] : null,
       outcome.chargeCents ? ["Charged to the card now", outcome.chargeCents] : null
     ].filter(Boolean);
+    return lines.length > 1 ? lines : null;
   }
 
   function toldRow(got) {
@@ -3354,10 +3358,10 @@
         doing: "Cancelling", back: "Go back, change nothing", button: button, free: !keeps && !back,
         rows: [
           ["When", at.label(row.start, "day") + ", " + at.label(row.start, "time") + (policy && policy.cancelBy && by === "client" ? ". Free cancelling " + (policy.cancelBy < at.now() ? "ended " : "until ") + at.label(policy.cancelBy, "day") + ", " + at.label(policy.cancelBy, "time") : "")],
-          letGo ? "You're letting the fee go this time." : by === "shop" ? "Everything goes back when the shop cancels. No fee." : outcomeWords(at, outcome),
+          letGo ? "You're letting the fee go this time." : by === "shop" ? "Everything goes back when the shop cancels. No fee." : keeps ? null : outcomeWords(at, outcome),
           keeps ? agreedWords(at, now) : null, outcome.releaseHold ? "The hold on the card is let go." : null, outcome.returnCredit ? "The visit they had goes back to them." : null, toldRow(now)
         ],
-        sum: outcomeSum(outcome).length > 1 ? outcomeSum(outcome) : null,
+        sum: outcomeSum(outcome),
         draw: by === "shop" ? function (state, slip_, ui) { return ui.box({ name: "cancel-reason", label: "Why? They read this.", type: "text", max: 200, on: function (value) { state.reason = value.trim(); } }); } : null,
         second: keeps && at.me.can.waiveFee ? { say: "Let the fee go", slip: function () { return cancelBuild(at, got, "client", "none"); } } : null,
         look: function () { return wasCancelled(at, id, "cancelled"); },
@@ -3391,7 +3395,7 @@
           op: "booking.noShow", args: { id: id, fee: fee }, doing: isPaid ? "Charging" : "Marking it", back: isPaid ? "Go back, charge nothing" : "Go back, change nothing", free: !isPaid,
           button: outcome.chargeCents ? "Charge the no-show, " + at.exact(outcome.chargeCents) : isPaid ? "Mark it and keep " + at.exact(outcome.feeCents) : back ? "Mark it and return " + at.exact(back) : "Mark it, charge nothing",
           rows: [outcome.chargeCents ? ["Card", cardOf(now)] : null, ["When", "Booked for " + at.label(row.start, "time") + ". It is " + at.label(at.now(), "time") + " now"], isPaid ? agreedWords(at, now) : null, isPaid ? toldRow(now) : null],
-          sum: outcomeSum(outcome).length > 1 ? outcomeSum(outcome) : null,
+          sum: outcomeSum(outcome),
           second: isPaid ? { say: "Mark it, charge nothing", slip: build("none") } : null,
           look: function () { return wasCancelled(at, id, "no_show"); },
           done: function (answer) { return { say: "Marked." + (answer.money && answer.money.text ? " " + answer.money.text : ""), more: answer.link ? "The card said no, so " + who + " got a link to pay." : null }; }

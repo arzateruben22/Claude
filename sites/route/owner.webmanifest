@@ -1,0 +1,14 @@
+{
+  "name": "Marea Mobile Detail, owner",
+  "short_name": "Marea",
+  "id": "owner.html",
+  "start_url": "owner.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FBFDF8",
+  "theme_color": "#FBFDF8",
+  "icons": [
+    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

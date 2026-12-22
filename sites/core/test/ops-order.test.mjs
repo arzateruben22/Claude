@@ -103,7 +103,7 @@ test("from the menu to pickup: number, times, messages, and every step", async (
   const catalog = await rig.ok("catalog.get", {});
   assert.equal(catalog.shop.name, "Test Kitchen");
   assert.deepEqual(catalog.pay, rig.gateway.public());
-  assert.deepEqual(catalog.line, { serving: null, next: 41, ahead: 0, readyAt: rig.at("2027-01-05 12:50"), paused: false });
+  assert.deepEqual(catalog.line, { serving: null, next: 41, ahead: 0, readyAt: rig.at("2027-01-05 12:50"), paused: false, reason: null, until: null });
 
   const person = rig.someone();
   const made = await begin(rig, { lines: [taco(2, { options: ["green", "cheese"], note: "extra lime" }), concha()], client: person, note: "I park in front" });
@@ -322,7 +322,6 @@ test("paused: online orders stop, the counter goes on, and it ends by itself", a
   const refused = await rig.refused("order.start", want(rig), "paused");
   assert.equal(refused.until, rig.clock.now() + 30 * MINUTE);
   assert.equal((await rig.ok("queue.get", {})).paused, true);
-  assert.ok(!JSON.stringify(await rig.ok("catalog.get", {})).includes("Fryer"), "the reason is for the shop");
   await rig.ok("admin.order.new", want(rig, { pay: "cash" }), rig.staff);
   rig.clock.forward("31m");
   await begin(rig);
@@ -335,6 +334,50 @@ test("paused: online orders stop, the counter goes on, and it ends by itself", a
   await rig.ok("admin.queue.pause", { on: false }, rig.staff);
   await begin(rig);
   await rig.check();
+});
+
+test("a pause says why and until when: on the page, in the line, and in the refusal", async () => {
+  for (const rig of [await kitchen(), await startRig(Object.assign(carcare(), { order: null }), { at: NOON })]) {
+    const until = rig.clock.now() + 2 * 60 * MINUTE;
+    const told = async () => {
+      const line = await rig.ok("queue.get", {}), catalog = await rig.ok("catalog.get", {});
+      assert.deepEqual([catalog.line.paused, catalog.line.reason, catalog.line.until], [line.paused, line.reason, line.until], "both say the same");
+      return [line.paused, line.reason, line.until];
+    };
+    assert.deepEqual(await told(), [false, null, null]);
+    await rig.ok("admin.queue.pause", { on: true, reason: "The oven is down.\nWe are  on it", minutes: 120 }, rig.staff);
+    assert.deepEqual(await told(), [true, "The oven is down. We are on it", until], "one line, whatever was typed");
+    if (rig.config.order) {
+      for (const [op, args] of [["order.start", want(rig)], ["order.times", { lines: [taco()] }]]) {
+        const refused = await rig.refused(op, args, "paused");
+        assert.deepEqual([refused.reason, refused.until], ["The oven is down. We are on it", until], op);
+      }
+    }
+    rig.clock.forward("2h");
+    assert.deepEqual(await told(), [false, null, null], "over, also before the sweep");
+
+    await rig.ok("admin.queue.pause", { on: true }, rig.staff);
+    assert.deepEqual(await told(), [true, null, null], "nothing was said, so nothing is made up");
+    if (rig.config.order) {
+      const refused = await rig.refused("order.times", { lines: [taco()] }, "paused");
+      assert.deepEqual([refused.reason, refused.until], [null, null]);
+    }
+    // The person who types it sees what everyone sees: cut to 140, and no letter in two.
+    const long = await rig.ok("admin.queue.pause", { on: true, reason: "\u{1F525}".repeat(70) + "x".repeat(60) }, rig.staff);
+    assert.equal(long.reason, "\u{1F525}".repeat(70) + "x".repeat(60), "200 as they are counted on the way in, 130 to a reader");
+    const longer = await rig.ok("admin.queue.pause", { on: true, reason: "The grill is cold. " + "a".repeat(180) }, rig.staff);
+    assert.equal(longer.reason.length, 140);
+    assert.ok(longer.reason.endsWith("a\u2026"));
+    assert.equal((await told())[1], longer.reason);
+    // A row from before this rule is cut when it is read.
+    const row = await lineRow(rig);
+    await rig.store.update("shops", rig.ctx().shopId, { live_queue: Object.assign({}, row, { reason: "b".repeat(200) }) });
+    assert.equal((await told())[1].length, 140);
+    // A busy hour is not a pause: its end is the shop's own business.
+    await rig.ok("admin.queue.pause", { on: false, addMinutes: 20, minutes: 60 }, rig.staff);
+    assert.deepEqual(await told(), [false, null, null]);
+    await rig.check();
+  }
 });
 
 /* ---------- paying ---------- */
@@ -1233,6 +1276,55 @@ test("orders before this one: the page before, the order after and the pickup ti
     assert.deepEqual([line.ahead, line.readyAt, told.readyAt], [ahead, rig.at("2027-01-05 " + at), rig.at("2027-01-05 " + at)]);
     assert.deepEqual(seen, { ahead, readyAt: rig.at("2027-01-05 " + at) }, "number " + ahead);
   }
+  await rig.check();
+});
+
+/* The number of orders before a new one, asked in the three places that say it: the line before the order, the order's
+   own page after it, and the kitchen screen, where it is the orders above this one that are not ready yet. */
+test("ahead: the one in the cook's hands counts, a ready one does not, and a full pickup time moves number and promise together", async () => {
+  const rig = await kitchen();
+  const order = async () => { rig.ip = "203.0.113." + ((await rig.rows("orders")).length + 20); return paid(rig); };
+  const onScreen = async (id) => {
+    const day = await board(rig), open = day.later.concat(day.received, day.making).sort((a, b) => a.pickupAt - b.pickupAt || a.number - b.number);
+    return open.findIndex((one) => one.id === id);
+  };
+  const same = async (ahead, at) => {
+    const line = await rig.ok("queue.get", {});
+    assert.deepEqual([line.ahead, line.readyAt], [ahead, rig.at("2027-01-05 " + at)], "before ordering");
+    const made = await order();
+    assert.deepEqual((await rig.ok("order.get", { token: made.token })).line, { ahead, readyAt: rig.at("2027-01-05 " + at) }, "after ordering");
+    assert.equal(await onScreen(made.id), ahead, "on the kitchen screen");
+    return made;
+  };
+  const one = await same(0, "12:50");
+  await move(rig, one.id, "making");
+  await same(1, "12:50"); // the one being made is before a new one
+  const far = await paid(rig, { pickup: rig.at("2027-01-05 13:00") });
+  await same(2, "12:50"); // the one for 13:00 is made after it
+  // Three orders a pickup time: 12:50 is full, so a new one is promised for 13:00. The order that already stands
+  // there is made first, and counts.
+  const last = await same(4, "13:00");
+  await move(rig, one.id, "ready");
+  assert.equal((await rig.ok("order.get", { token: last.token })).line.ahead, 3, "a ready one is waited for by nobody");
+  assert.equal((await rig.ok("queue.get", {})).ahead, 4, "numbers 42 to 45: the pickup time of the ready one stays taken, so a new one is still promised for 13:00");
+  assert.equal(await onScreen(far.id), 2);
+  await rig.check();
+});
+
+test("a counter with an order line and lanes gives both answers", async () => {
+  const rig = await kitchen({ shop: (shop) => { shop.queue = { lanes: [{ id: "walk", name: "Walk in" }], perItemMinutes: 4 }; } });
+  const first = await paid(rig);
+  await move(rig, first.id, "making");
+  await rig.ok("admin.queue.add", { lane: "walk", itemId: "concha", label: "Red hat" }, rig.staff);
+  const line = await rig.ok("queue.get", {});
+  assert.deepEqual([line.serving, line.next, line.ahead, line.readyAt], [41, 42, 1, rig.at("2027-01-05 12:50")]);
+  assert.deepEqual(line.lanes, [{ id: "walk", name: "Walk in", cars: 1, waitMinutes: 4 }]);
+  assert.deepEqual((await rig.ok("catalog.get", {})).line.lanes, line.lanes);
+  await rig.ok("admin.queue.pause", { on: true, reason: "Back soon" }, rig.staff);
+  const paused = await rig.ok("queue.get", {});
+  assert.deepEqual([paused.paused, paused.reason, paused.readyAt, paused.lanes.length], [true, "Back soon", null, 1]);
+  const only = await startRig(Object.assign(carcare(), { order: null }), { at: NOON });
+  assert.deepEqual(Object.keys(await only.ok("queue.get", {})).sort(), ["lanes", "ok", "paused", "reason", "until"], "a wash without online orders has no numbers to give");
   await rig.check();
 });
 

@@ -5,62 +5,46 @@
      box    a box or a cake for another morning
    Nothing else remembers a choice, so changing one can not leave a piece of the old one behind.
 
-   The last two functions, startOrder and startBooking, get the finished choice. The payment step begins there.
-
    Order of this file
-     1. small things     3. the case              5. the tray     7. today's bakes, hours
-     2. bread            4. taking a piece        6. a box        8. what the page follows   9. the payment step */
+     1. small things     4. taking a piece     7. today's bakes, all the bread, hours
+     3. the case         5. the tray           8. paying, for the tray and for the box
+                         6. a box              9. what the page follows
+
+   What the account page needs too is in bag.js. */
 (function () {
   "use strict";
 
   const core = window.Core.init(window.SHOP);
+  const bag = window.Bag(core);
   const MOST_DRAWN = 16;             // more than this is said in words
   const MOST_GAPS = 6;               // on a shelf with more than is drawn, this many places can stand empty
   const STALE = 2 * 60 * 60000;      // a count older than this is not called a count any more
-  const TURN = [-4, 5, 11, -7, 3, -10, 8, -2];     // how the pieces lie on the tray, in degrees
   // For showing the rare days: ?show=empty, full, counting, offline, again, problem. In a demo only.
   const show = core.shop.demo ? new URLSearchParams(location.search).get("show") : null;
 
-  const tray = { pieces: [], pickup: "asap", code: "", giftCode: "" };          // pieces: ids, in the order they were taken
-  const box = { id: "box-dozen", qty: 1, out: [], date: null, start: null };
+  const tray = { pieces: [], pickup: "asap" };       // pieces: ids, in the order they were taken
+  const box = { id: "box-dozen", qty: 1, out: [], date: null, start: null, label: null };      // label: whose it is, once it is booked
+  // The code or gift card on each of the two, and what the shop said it comes to: { print, quote }.
+  const coupons = { tray: { code: "", giftCode: "", balance: 0, seen: null }, box: { code: "", giftCode: "", balance: 0, seen: null } };
   let stock = null;                  // { id: { left, soldOut, nextAt, countedAt } } once it was counted
   let isBare = false;                // every shelf is empty
   let fresh = "";                    // the bake that has just landed
 
+  let mode = "fill";                 // what the tray shows: "fill" the choice, "pay" its payment, "order" what was paid
+  let paying = null;                 // the payment step that is open: { which: "tray" | "box", part, ... }
+  let isSending = false;             // the order is on its way to the shop, so the tray holds still
+  let hold = null;                   // { lines, until }: set aside for a payment that is not finished
+  let placed = null;                 // the last order: { token, number, pieces, status, at }
+
   // ---------------------------------------------------------------- 1. small things
 
-  const byId = function (id) { return document.getElementById(id); };
+  const make = bag.make, button = bag.button, byId = bag.byId, money = bag.money, clock = bag.clock, piece = bag.piece, lay = bag.lay;
+  const itemOf = bag.itemOf, serviceOf = bag.serviceOf, some = bag.some, pieces = bag.pieces, isEmail = bag.isEmail, hasName = bag.hasName;
   const all = function (query, from) { return Array.from((from || document).querySelectorAll(query)); };
   const quiet = window.matchMedia("(prefers-reduced-motion: reduce)");
   const wide = window.matchMedia("(min-width: 1200px)");
-
-  /* An element with its words. Words only ever go on the page as text. */
-  function make(tag, look, words) {
-    const node = document.createElement(tag);
-    if (look) node.className = look;
-    if (words !== undefined && words !== null) node.textContent = words;
-    return node;
-  }
-
-  function button(look, words, press) {
-    const node = make("button", look, words);
-    node.type = "button";
-    node.addEventListener("click", press);
-    return node;
-  }
-
-  const money = function (cents) { return core.moneyExact(cents); };
-  const itemOf = function (id) { return core.shop.items.find(function (item) { return item.id === id; }); };
-  const serviceOf = function (id) { return core.shop.services.find(function (service) { return service.id === id; }); };
-  const some = function (n, item) { return n + " " + (n === 1 ? item.one : item.many); };
   const lower = function (words) { return words.charAt(0).toLowerCase() + words.slice(1); };
   const listed = function (names) { return names.length < 2 ? names.join("") : names.slice(0, -1).join(", ") + " and " + names[names.length - 1]; };
-
-  /* "3:00", the way a time is said at the counter. The morning says AM only where it could be mistaken. */
-  function clock(ms, full) {
-    const words = core.time.label(ms, "time");
-    return full ? words.replace(":00", "") : words.replace(/ [AP]M$/, "");
-  }
 
   function minutesOf(time) {
     const parts = time.split(":").map(Number);
@@ -71,26 +55,6 @@
   function say(words) {              // one sentence for a screen reader, the last one when several come at once
     clearTimeout(saying);
     saying = setTimeout(function () { byId("say").textContent = words; }, 250);
-  }
-
-  // ---------------------------------------------------------------- 2. bread
-
-  const FACES = [0, 3, 1, 4, 2, 5];  // the order of the six drawings of a kind, so that no two neighbours match
-  const SVG = "http://www.w3.org/2000/svg";
-
-  function face(n) { return FACES[(n + Math.floor(n / 6) * 2) % 6]; }
-
-  function piece(item, n) {
-    const node = make("i", "pc");
-    node.style.setProperty("--k", item.drawing);
-    node.style.setProperty("--v", face(n));
-    const flat = document.createElementNS(SVG, "svg");
-    const use = document.createElementNS(SVG, "use");
-    use.setAttribute("href", "#b" + item.drawing);
-    flat.setAttribute("viewBox", "0 0 100 100");
-    flat.append(use);
-    node.append(flat);
-    return node;
   }
 
   // ---------------------------------------------------------------- 3. the case
@@ -383,6 +347,8 @@
 
   /* The choice changes at once. The flight is only on top of it, and can be cut short at any moment. */
   function takeFrom(id, howMany) {
+    if (isSending) return;
+    toTheTray();
     const item = itemOf(id);
     const limit = core.shop.order.maxQty;
     if (tray.pieces.length + howMany > limit) {
@@ -407,6 +373,8 @@
   }
 
   function putBack(id) {
+    if (isSending) return;
+    toTheTray();
     const at = tray.pieces.lastIndexOf(id);
     if (at < 0) return;
     const item = itemOf(id);
@@ -466,45 +434,62 @@
 
   // ---------------------------------------------------------------- 5. the tray
 
-  function pieces(n) { return n + (n === 1 ? " piece" : " pieces"); }
-
-  function request() {
-    const asked = { kind: "order", lines: lines() };
-    if (tray.code) asked.code = tray.code;
-    if (tray.giftCode) asked.giftCode = tray.giftCode;
+  /* What is asked for: "tray" or "box". */
+  function request(which) {
+    const mine = coupons[which];
+    const asked = which === "tray" ? { kind: "order", lines: lines() } : { kind: "booking", lines: boxLines() };
+    if (which === "box" && box.start) asked.slot = { start: box.start };
+    if (mine.code) asked.code = mine.code;
+    if (mine.giftCode) asked.giftCode = mine.giftCode;
     return asked;
   }
 
-  function quoteNow() {
-    if (!tray.pieces.length) return null;
-    const asked = request();
+  /* The total in the same frame. With a code or a gift card the shop has the last word: its answer is used as soon as it
+     is there, and until then the page does the sum itself. */
+  function quoteFor(which) {
+    const asked = request(which);
+    const mine = coupons[which];
+    const print = JSON.stringify(asked);
+    if (mine.seen && mine.seen.print === print) return mine.seen.quote;
+    if (mine.code || mine.giftCode) askShop(which, asked, print);
     delete asked.giftCode;
-    const quote = core.local.quote(asked);
-    if (quote.ok) return quote;
-    delete asked.code;                          // a code that no longer fits must not take the total away
-    return core.local.quote(asked);
+    let quote = core.local.quote(asked);
+    if (!quote.ok) { delete asked.code; quote = core.local.quote(asked); }       // a code that no longer fits must not take the total away
+    if (!quote.ok || !mine.giftCode) return quote;
+    const gift = Math.min(mine.balance, quote.dueNowCents);
+    return Object.assign({}, quote, { giftCents: gift, dueNowCents: quote.dueNowCents - gift });
   }
+
+  let asking = "";
+  async function askShop(which, asked, print) {
+    if (asking === print) return;
+    asking = print;
+    const answer = await core.quote(JSON.parse(print));
+    if (asking === print) asking = "";
+    if (JSON.stringify(request(which)) !== print) return;
+    if (answer.ok) coupons[which].seen = { print: print, quote: answer };
+    else if (/^(code|gift)_/.test(answer.error.code)) {      // it was good a moment ago, for more bread
+      dropCoupon(which);
+      byId(which + "-code-note").textContent = answer.error.message;
+    } else return;
+    repaint(which);
+  }
+
+  function repaint(which) { if (which === "tray") paintTray(); else paintBoxSum(); }
+
+  function dropCoupon(which) { coupons[which] = { code: "", giftCode: "", balance: 0, seen: null }; }
+
+  function quoteNow() { return tray.pieces.length ? quoteFor("tray") : null; }
 
   function total() {
     const quote = quoteNow();
     return quote && quote.ok ? quote.dueNowCents : 0;
   }
 
-  function lay(place, ids) {
-    const have = all(".pc", place);
-    const same = have.length <= ids.length && have.every(function (node, i) { return node.dataset.id === ids[i]; });
-    if (!same) place.replaceChildren();
-    ids.slice(same ? have.length : 0).forEach(function (id, i) {
-      const n = (same ? have.length : 0) + i;
-      const node = piece(itemOf(id), n);
-      node.dataset.id = id;
-      node.style.setProperty("--lie", TURN[n % TURN.length] + "deg");
-      place.append(node);
-    });
-  }
-
   function paintTray() {
     landAll();
+    const isPlaced = mode === "order" && !tray.pieces.length;
+    const lying = isPlaced ? placed.pieces : tray.pieces;
     const n = tray.pieces.length;
     const quote = quoteNow();
     const strip = byId("strip");
@@ -514,27 +499,35 @@
     // closed: the strip along the bottom of a phone
     const more = strip.querySelector(".rest");
     if (more) more.remove();
-    lay(byId("strip-pieces"), tray.pieces.slice(0, 5));
-    byId("strip-pieces").classList.toggle("crowd", n > 5);
-    if (n > 5) byId("strip-pieces").append(make("span", "rest", "+" + (n - 5)));
-    strip.classList.toggle("is-empty", !n);
+    lay(byId("strip-pieces"), lying.slice(0, 5));
+    byId("strip-pieces").classList.toggle("crowd", lying.length > 5);
+    if (lying.length > 5) byId("strip-pieces").append(make("span", "rest", "+" + (lying.length - 5)));
+    strip.classList.toggle("is-empty", !lying.length);
     words.replaceChildren();
-    if (isOffline()) words.textContent = "You're offline. You can't order yet.";
+    if (isPlaced) words.append(make("b", "", placed.number ? "Order " + placed.number : "Your order"), placedWords());
+    else if (isOffline()) words.textContent = "You're offline. You can't order yet.";
     else if (!n) words.textContent = isBare ? "Nothing to take right now." : isOpen() ? "Your tray is empty. Tap a shelf." : "The case opens at " + clock(core.open().next, true) + ".";
     else words.append(make("b", "", money(quote.dueNowCents)), "Pay for " + n);
-    strip.setAttribute("aria-label", n ? "Your tray: " + pieces(n) + ", " + money(quote.dueNowCents) + ". Open it to pay" : words.textContent);
+    strip.setAttribute("aria-label", isPlaced ? words.firstChild.textContent + ". " + placedWords() + ". Open it" : n ? "Your tray: " + pieces(n) + ", " + money(quote.dueNowCents) + ". Open it to pay" : words.textContent);
 
     // open: the sheet, or the side of a wide page
     const big = byId("on-tray");
-    big.style.setProperty("--size", wide.matches ? (n <= 9 ? "88px" : n <= 16 ? "72px" : "56px") : n <= 12 ? "72px" : "56px");
-    lay(big, tray.pieces);
-    byId("tray").classList.toggle("has-bread", n > 0);
-    byId("tray-none").hidden = n > 0;
+    const m = lying.length;
+    big.style.setProperty("--size", wide.matches ? (m <= 9 ? "88px" : m <= 16 ? "72px" : "56px") : m <= 12 ? "72px" : "56px");
+    lay(big, lying);
+    byId("tray").classList.toggle("has-bread", m > 0);
+    byId("tray").dataset.mode = mode;
+    byId("tray-none").hidden = m > 0 || mode === "order";
     byId("tray-none").textContent = isBare ? "Nothing to take right now." : isOpen() ? "Your tray is empty. Tap a shelf." : "We're closed. The case opens at " + clock(core.open().next, true) + ".";
-    byId("tray-form").hidden = n === 0;
-    if (n) { paintLines(quote); paintSums(quote); }
-    if (wide.matches || byId("sheet").open) refreshTimes();
-    if (wide.matches && n) byId("tray").style.setProperty("--deep", big.offsetTop + big.offsetHeight + "px");
+    byId("tray-form").hidden = n === 0 || mode !== "fill";
+    byId("tray-step").hidden = mode === "fill";
+    byId("tray-title").classList.toggle("unseen", mode === "order");
+    byId("tray-close").textContent = mode === "pay" ? "Back to your tray" : mode === "order" && wide.matches ? "Start another tray" : "Back to the case";
+    byId("tray-last").hidden = !placed || mode !== "fill";
+    if (placed) byId("tray-last").textContent = "See order " + (placed.number || "") + " again";
+    if (n && mode === "fill") { paintLines(quote); paintSums(quote); }
+    if (mode === "fill" && (wide.matches || byId("sheet").open)) refreshTimes();
+    if (wide.matches && m) byId("tray").style.setProperty("--deep", big.offsetTop + big.offsetHeight + "px");
   }
 
   function paintLines(quote) {
@@ -577,6 +570,7 @@
   }
 
   function setTaken(id, wanted) {
+    if (isSending) return paintLines(quoteNow());
     const have = taken(id);
     const goal = Number.isFinite(wanted) ? Math.max(0, Math.min(Math.round(wanted), have + room(id))) : have;
     if (goal < wanted) say("There are no more than " + goal + ".");
@@ -589,28 +583,33 @@
     if (goal === 0) (next && next.isConnected ? next.querySelector("input") : byId("tray")).focus({ preventScroll: true });
   }
 
-  function paintSums(quote) {
-    const sums = byId("tray-sums");
+  /* The rows of a sum. The one with the total is big. */
+  function sumRows(which, quote, first) {
     const rows = [];
     const row = function (name, cents, look) { rows.push(make("dt", look, name), make("dd", look, cents < 0 ? "\u2212" + money(-cents) : money(cents))); };
-    if (quote.discountCents || quote.taxCents || tray.giftCode) row(pieces(tray.pieces.length), quote.subtotalCents);
-    quote.discounts.forEach(function (one) { row(one.kind === "code" ? tray.code.toUpperCase() : one.label, -one.cents); });
+    if (quote.discountCents || quote.taxCents || quote.giftCents) row(first, quote.subtotalCents);
+    quote.discounts.forEach(function (one) { row(one.kind === "code" ? coupons[which].code.toUpperCase() : one.label, -one.cents); });
     if (quote.taxCents) row("Tax", quote.taxCents);
-    if (tray.gift) row("Gift card", -Math.min(tray.gift, quote.totalCents));
-    const due = Math.max(0, quote.dueNowCents - (tray.gift || 0));
-    row("Total", due, "whole");
-    sums.replaceChildren.apply(sums, rows);
+    if (quote.giftCents) row("Gift card", -quote.giftCents);
+    row("Total", quote.dueNowCents, "whole");
+    return rows;
+  }
+
+  function paintSums(quote) {
+    const sums = byId("tray-sums");
+    sums.replaceChildren.apply(sums, sumRows("tray", quote, pieces(tray.pieces.length)));
     paintPay();
-    byId("tray-pay").textContent = isOffline() ? "You can't order while offline" : due ? "Continue to payment, " + money(due) : "Place the order";
+    const pay = byId("tray-pay");
+    if (!pay.dataset.busy) pay.textContent = isOffline() ? "You can't order while offline" : quote.dueNowCents ? "Continue to payment, " + money(quote.dueNowCents) : "Place the order";
     const deal = quote.discounts.find(function (one) { return one.kind === "deal"; });
-    if (tray.code && deal && !quote.discountCode) byId("code-note").textContent = deal.label + " is the better deal, so we used that.";
+    if (coupons.tray.code && deal && !quote.discountCode) byId("tray-code-note").textContent = deal.label + " is the better deal, so we used that.";
   }
 
   /* When it can be picked up. The answer is only used when the tray is still the same. */
   let timesFor = "";
   let isTooLate = false;
 
-  function paintPay() { rest(byId("tray-pay"), isTooLate || isOffline()); }
+  function paintPay() { if (!isSending) rest(byId("tray-pay"), isTooLate || isOffline()); }
 
   async function refreshTimes() {
     if (!tray.pieces.length || !stock) return;
@@ -641,7 +640,11 @@
     byId("later-row").hidden = !rest.length;
     if (typeof tray.pickup === "number") {
       if (rest.some(function (slot) { return slot.start === tray.pickup; })) later.value = tray.pickup;
-      else { tray.pickup = "asap"; paintPickup(); }
+      else {
+        note(core.time.label(tray.pickup, "time") + " doesn't work for this tray any more. It's set to as soon as we can.", "OK");
+        tray.pickup = "asap";
+        paintPickup();
+      }
     }
   }
 
@@ -651,27 +654,39 @@
     byId("later-field").hidden = !isLater;
   }
 
-  /* A code or a gift card in one field. The shop knows which it is. */
-  async function applyCode() {
-    const typed = byId("tray-code").value.trim();
-    const words = byId("code-note");
-    tray.code = tray.giftCode = "";
-    tray.gift = 0;
+  const GIFT_CODE = /^([A-Z2-9]{4}[- ]?){3}[A-Z2-9]{4}$/i;
+
+  /* A code or a gift card in one field. A gift card is known by its sixteen characters. */
+  async function applyCoupon(which) {
+    const input = byId(which + "-code");
+    const words = byId(which + "-code-note");
+    const typed = input.value.trim();
+    dropCoupon(which);
     words.textContent = "";
-    paintTray();
+    repaint(which);
     if (!typed) return;
-    const press = byId("use-code");
-    press.textContent = "One moment";
-    const asked = Object.assign(request(), { code: typed });
-    const answer = await core.quote(asked);
-    let gift = null;
-    if (!answer.ok && answer.error.code === "code_invalid") gift = await core.gift.check(typed);
-    press.textContent = "Use it";
-    if (byId("tray-code").value.trim() !== typed) return;
-    if (answer.ok) { tray.code = typed; words.textContent = answer.discountCode ? "Your code is used." : ""; }
-    else if (gift && gift.ok) { tray.giftCode = typed; tray.gift = gift.balanceCents || 0; words.textContent = money(tray.gift) + " on this gift card."; }
-    else words.textContent = answer.error.code === "code_invalid" ? "We don't know that code. Check the letters, or leave it out." : answer.error.message;
-    paintTray();
+    const isGift = GIFT_CODE.test(typed);
+    const answer = await bag.working(byId(which + "-use"), function () {
+      return isGift ? core.gift.check(typed) : core.quote(Object.assign(request(which), { code: typed }));
+    });
+    if (!answer || input.value.trim() !== typed) return;
+    if (!answer.ok) words.textContent = answer.error.code === "server" ? bag.sentence(answer.error) : answer.error.message;
+    else if (!isGift) {
+      coupons[which].code = typed;
+      if (answer.discountCode) words.textContent = "Your code is used.";
+    } else if (!answer.balanceCents) words.textContent = "That gift card has nothing left on it.";
+    else {
+      Object.assign(coupons[which], { giftCode: typed, balance: answer.balanceCents });
+      words.textContent = money(answer.balanceCents) + " on this gift card.";
+    }
+    repaint(which);
+  }
+
+  function clearCoupon(which) {
+    dropCoupon(which);
+    byId(which + "-code").value = byId(which + "-code-note").textContent = "";
+    byId(which + "-coupon").hidden = true;
+    byId(which + "-have").hidden = false;
   }
 
   /* A message on the tray: the empty place, what happened, and one thing to do about it. */
@@ -687,8 +702,6 @@
     node.append(make("p", "", words), button("link", action || "Close", function () { note(""); if (press) press(); }));
   }
 
-  const phone = function () { return core.shop.phoneLabel.replace(" ", "\u00a0"); };
-
   function problem(where, words) {
     const node = byId(where + "-problem");
     node.textContent = words;
@@ -700,7 +713,7 @@
   function placeTray() {
     const isWide = wide.matches;
     const sheet = byId("sheet");
-    if (isWide && sheet.open) closeTray();
+    if (isWide && sheet.open) sheet.close();
     byId("side").hidden = !isWide;
     byId("strip").hidden = isWide;
     (isWide ? byId("side") : sheet).append(byId("tray"));
@@ -716,6 +729,7 @@
     sheet.showModal();
     paintTray();
     history.pushState({ tray: true }, "");
+    sheet.scrollTop = 0;
     byId("tray").focus({ preventScroll: true });
     if (!quiet.matches) sheet.animate([{ transform: "translateY(60%)" }, { transform: "none" }], { duration: 260, easing: "cubic-bezier(.2, .7, .2, 1)" });
     refreshTimes();
@@ -725,51 +739,32 @@
     if (byId("sheet").open) history.back();      // the same way out as the phone's own Back button
   }
 
-  window.addEventListener("popstate", function () {
+  /* The way back closes one thing at a time: a payment first, then the tray. */
+  window.addEventListener("popstate", function (event) {
+    const state = event.state || {};
     const sheet = byId("sheet");
-    if (!sheet.open) return;
+    if (paying && state.step !== paying.which) return leavePayment();
+    if (!sheet.open || (state.tray && mode !== "order")) return;
     sheet.close();
     note("");
+    if (mode === "order" && state.tray) history.back();        // past the tray that was paid
     byId("strip").focus({ preventScroll: true });
   });
 
-  const isEmail = function (text) { return /^\S+@\S+\.\S{2,}$/.test(text.trim()); };
-
-  /* Marks the first empty or wrong field, says why under it, and puts the keyboard there. */
-  function checkFields(fields) {
-    let first = null;
-    fields.forEach(function (one) {
-      const input = byId(one[0]);
-      const old = input.parentNode.querySelector(".wrong");
-      if (old) old.remove();
-      input.removeAttribute("aria-invalid");
-      if (one[1](input.value)) return;
-      const words = make("span", "wrong", one[2]);
-      words.id = one[0] + "-wrong";
-      input.setAttribute("aria-invalid", "true");
-      input.setAttribute("aria-describedby", words.id);
-      input.after(words);
-      first = first || input;
-    });
-    if (first) first.focus();
-    return !first;
+  /* An order or a payment is in the place of the tray, and the visitor is taking bread again. */
+  function toTheTray() {
+    if (paying && paying.which === "tray") { history.replaceState(null, ""); leavePayment(); }
+    mode = "fill";
   }
-
-  const hasName = function (text) { return text.trim().length > 0; };
 
   function sendTray(event) {
     event.preventDefault();
     if (byId("tray-pay").getAttribute("aria-disabled") === "true" || isOffline()) return;
-    if (!checkFields([
+    if (!bag.checkFields([
       ["tray-name", hasName, "We write it on the bag. A first name is enough."],
       ["tray-email", isEmail, "We need an email for the receipt, like maria@example.com."]
     ])) return;
-    const quote = quoteNow();
-    startOrder({
-      lines: lines(), pickup: tray.pickup, code: tray.code || null, giftCode: tray.giftCode || null,
-      client: { name: byId("tray-name").value.trim(), email: byId("tray-email").value.trim() },
-      remember: byId("tray-remember").checked, expectCents: Math.max(0, quote.dueNowCents - (tray.gift || 0))
-    });
+    startOrder();
   }
 
   /* "Last time: 6 conchas, 4 bolillos." Fills the tray with what is still there. */
@@ -787,19 +782,18 @@
         for (let i = 0; i < n; i += 1) tray.pieces.push(line.id);
       });
       place.hidden = true;
+      toTheTray();
       paintCase();
       paintTray();
       openTray();
       if (gone.length) note(gone.join(" "));
     });
+    if (isBare) again.hidden = true;
     place.replaceChildren(make("p", "", "Last time: " + words.join(", ") + "."), again);
     place.hidden = false;
   }
 
   // ---------------------------------------------------------------- 6. a box for another morning
-
-  const PLACES = [0, 5, 6, 3, 9, 1, 4, 10, 2, 11, 0, 6];        // the picture of a dozen, by drawing
-  const WITHOUT = { "no-lard": [5, 10], "no-chocolate": [1, 10], "no-nuts": [] };
 
   function boxLines() {
     const line = { id: box.id, qty: box.qty };
@@ -808,59 +802,7 @@
   }
 
   function paintCarton() {
-    const place = byId("carton");
-    const base = make("div", "base");
-    const drawn = function (k, i) { return piece({ drawing: k }, i + (i > 5 ? 1 : 0)); };
-    if (box.id === "box-dozen") {
-      const no = box.out.reduce(function (every, id) { return every.concat(WITHOUT[id] || []); }, []);
-      const yes = PLACES.filter(function (k) { return !no.includes(k); });
-      PLACES.forEach(function (k, i) { base.append(drawn(no.includes(k) ? yes[(i * 2 + 1) % yes.length] : k, i)); });
-    } else if (box.id === "box-bolillos") {
-      base.classList.add("dense");
-      for (let i = 0; i < 24; i += 1) base.append(drawn(7, i));
-    } else {
-      base.classList.add("cake");
-      base.append(cake(byId("writing").value.trim()));
-    }
-    place.replaceChildren(make("div", "lid"), base);
-  }
-
-  /* The quarter sheet: cream, a piped edge, cinnamon, and the words as they are typed. */
-  function cake(words) {
-    const draw = function (tag, more) {
-      const node = document.createElementNS(SVG, tag);
-      Object.keys(more).forEach(function (name) { node.setAttribute(name, more[name]); });
-      return node;
-    };
-    const svg = draw("svg", { viewBox: "0 0 360 250" });
-    svg.append(draw("rect", { x: 4, y: 12, width: 352, height: 236, fill: "#D9A95E" }), draw("rect", { x: 4, y: 4, width: 352, height: 232, fill: "#FCF3E5" }));
-    for (let i = 0; i < 70; i += 1) {                    // cinnamon, thicker toward the middle
-      const a = i * 2.4, r = Math.sqrt(i / 70) * 98;
-      svg.append(draw("circle", { cx: 180 + Math.cos(a) * r * 1.35, cy: 120 + Math.sin(a) * r * .8, r: 1 + (i * 7 % 5) * .32, fill: "#C99A72", opacity: words ? .35 : .8 }));
-    }
-    const dot = function (x, y) {
-      svg.append(draw("circle", { cx: x + 1, cy: y + 3, r: 9, fill: "#D8C0A4" }), draw("circle", { cx: x, cy: y, r: 9, fill: "#FFFEFB" }),
-        draw("path", { d: "M" + (x - 5) + " " + (y + 1) + "a5 5 0 0 0 10-1a3.4 3.4 0 0 0-6.6-.6", fill: "none", stroke: "#DCC8B0", "stroke-width": 1.5 }));
-    };
-    for (let i = 0; i <= 22; i += 1) { dot(15 + i * 15, 16); }
-    for (let i = 1; i <= 13; i += 1) { dot(15, 16 + i * 14.9); dot(345, 16 + i * 14.9); }
-    for (let i = 0; i <= 22; i += 1) { dot(15 + i * 15, 224); }
-    if (words) {
-      const rows = [];
-      words.split(/\s+/).forEach(function (word) {
-        const at = rows.length - 1;
-        if (at >= 0 && (rows[at] + " " + word).length <= 15) rows[at] += " " + word; else rows.push(word);
-      });
-      const most = Math.max.apply(null, rows.map(function (row) { return row.length; }));
-      const size = Math.min(44, 520 / most, 150 / rows.length);
-      rows.forEach(function (row, i) {
-        const text = draw("text", { x: 180, y: 120 + size * .34 + (i - (rows.length - 1) / 2) * size * 1.05, "text-anchor": "middle" });
-        text.style.fontSize = size + "px";
-        text.textContent = row;
-        svg.append(text);
-      });
-    }
-    return svg;
+    bag.carton(byId("carton"), box.id, { out: box.out, writing: byId("writing").value.trim(), label: box.label });
   }
 
   function paintBox() {
@@ -887,12 +829,15 @@
   }
 
   function paintBoxSum() {
-    const quote = core.local.quote({ kind: "booking", lines: boxLines(), slot: box.start ? { start: box.start } : undefined });
-    const pay = byId("box-pay"), terms = byId("box-terms");
+    const quote = quoteFor("box");
+    const pay = byId("box-pay"), terms = byId("box-terms"), sums = byId("box-sums");
+    if (pay.dataset.busy) return;
     terms.replaceChildren();
+    sums.replaceChildren();
     if (!quote.ok) { pay.textContent = "Continue to payment"; return; }
     const words = quote.policy.sentences;
-    pay.textContent = "Continue to payment, " + core.money(quote.dueNowCents);
+    pay.textContent = quote.dueNowCents ? "Continue to payment, " + core.money(quote.dueNowCents) : "Book it";
+    if (quote.discountCents || quote.giftCents) sums.append.apply(sums, sumRows("box", quote, box.qty > 1 ? box.qty + " boxes" : serviceOf(box.id).name));
     if (box.start) {
       const when = core.time.label(box.start, "full");
       terms.append(make("p", "", (box.qty > 1 ? box.qty + " x " : "") + serviceOf(box.id).name + ", " + when + "."));
@@ -911,11 +856,13 @@
     if (!answer.ok) { place.replaceChildren(make("p", "problem", answer.error.message)); return; }
     const days = answer.days.map(function (day) { return show === "full" ? Object.assign({}, day, { open: false, left: 0, reason: day.reason || "full" }) : day; });
     const chosen = days.find(function (day) { return day.date === box.date; });
-    if (box.date && !(chosen && chosen.open)) { box.date = box.start = null; }
+    const lost = box.date && !(chosen && chosen.open) ? box.date : null;
+    if (lost) box.date = box.start = null;
     paintDays(days);
     paintRule(days.find(function (day) { return day.open; }));
     byId("day-note").replaceChildren();
-    if (!days.some(function (day) { return day.open; })) byId("day-note").append("Every morning is full for the next 30 days. Call ", make("span", "phone", core.shop.phoneLabel), " and we'll see what we can do.");
+    if (lost) byId("day-note").append(core.time.label(core.time.toMs(lost, 720), "day") + " doesn't work for this one. Pick another morning.");
+    if (!days.some(function (day) { return day.open; })) byId("day-note").replaceChildren("Every morning is full for the next 30 days. Call ", make("span", "phone", core.shop.phoneLabel), " and we'll see what we can do.");
     if (box.date) refreshHours(); else { byId("times-field").hidden = true; paintBoxSum(); }
   }
 
@@ -941,6 +888,7 @@
       const pick = button("", null, function () {
         box.date = day.date;
         box.start = null;
+        byId("day-note").replaceChildren();
         all("button", cal).forEach(function (one) { one.setAttribute("aria-pressed", String(one === pick)); });
         refreshHours(true);
       });
@@ -963,7 +911,11 @@
     const place = byId("times");
     const slots = answer.ok ? answer.slots : [];
     byId("times-field").hidden = false;
-    if (!slots.some(function (slot) { return slot.start === box.start; })) box.start = null;
+    const lost = box.start && !slots.some(function (slot) { return slot.start === box.start; }) ? box.start : null;
+    if (lost) {
+      box.start = null;
+      if (slots.length) problem("box", clock(lost, true) + " doesn't have room for this. Pick another time.");
+    }
     place.replaceChildren.apply(place, slots.map(function (slot) {
       const pick = button("", clock(slot.start), function () {
         box.start = slot.start;
@@ -999,7 +951,7 @@
   }
 
   function setBox(change) {
-    Object.assign(box, change);
+    Object.assign(box, change, { label: null });
     const limit = serviceOf(box.id).qty;
     box.qty = Math.max(limit.min, Math.min(limit.max, box.qty));
     problem("box", "");
@@ -1016,18 +968,12 @@
       if (next) next.focus();
       return;
     }
-    if (!checkFields([
+    if (!bag.checkFields([
       ["box-name", hasName, "We need a name for the order."],
       ["box-email", isEmail, "We need an email for the receipt, like maria@example.com."]
     ])) return;
     if (!byId("box-agree").checked) { problem("box", "Read when you can cancel, and tick the box."); byId("box-agree").focus(); return; }
-    const answers = { "name-on-box": byId("box-name").value.trim() };
-    if (box.id === "cake-tres-leches" && byId("writing").value.trim()) answers.writing = byId("writing").value.trim();
-    const quote = core.local.quote({ kind: "booking", lines: boxLines(), slot: { start: box.start } });
-    startBooking({
-      lines: boxLines(), slot: { start: box.start }, answers: answers, agreed: true, expectCents: quote.dueNowCents,
-      client: { name: byId("box-name").value.trim(), email: byId("box-email").value.trim() }
-    });
+    startBooking();
   }
 
   // ---------------------------------------------------------------- 7. today's bakes, all the bread, hours
@@ -1097,7 +1043,360 @@
     byId("demo-open").hidden = state.open || !core.shop.demo;
   }
 
-  // ---------------------------------------------------------------- 8. what the page follows
+  // ---------------------------------------------------------------- 8. paying, for the tray and for the box
+
+  const PAID = ["received", "making", "ready", "picked_up"];
+  const tries = { tray: {}, box: {} };       // the last request of each: { print, idem, started, until }
+
+  /* The same request keeps its number, so a second press or a way back never makes a second order. */
+  function tryFor(which, print) {
+    if (tries[which].print !== print) tries[which] = { print: print, idem: core.idem(), before: tries[which].started };
+    return tries[which];
+  }
+
+  function clientOf(which) { return { name: byId(which + "-name").value.trim(), email: byId(which + "-email").value.trim() }; }
+
+  /* The price once more, from the shop. If it is not the one on the button, nothing is sent and the page says so. */
+  async function priceHolds(which) {
+    const shown = quoteFor(which);
+    const answer = await core.quote(request(which));
+    if (!answer.ok) return answer;
+    if (shown.ok && answer.dueNowCents === shown.dueNowCents) return { ok: true };
+    coupons[which].seen = { print: JSON.stringify(request(which)), quote: answer };
+    return { ok: false, error: { code: "conflict", message: "The price changed while you were here. It's " + money(answer.dueNowCents) + " now. Check it and send it again." } };
+  }
+
+  async function startOrder() {
+    const asked = request("tray");
+    delete asked.kind;
+    Object.assign(asked, { pickup: tray.pickup, client: clientOf("tray") });
+    const print = JSON.stringify(asked);
+    problem("tray", "");
+    isSending = true;
+    let mine = tryFor("tray", print);
+    const answer = await bag.working(byId("tray-pay"), async function () {
+      const done = await paidAnyway(mine.started);
+      if (done) return done;
+      const price = mine.started ? { ok: true } : await priceHolds("tray");
+      if (!price.ok) return price;
+      const first = await core.order.start(Object.assign({ idem: mine.idem }, asked));
+      if (first.ok || first.error.code !== "expired") return first;
+      tries.tray = {};                                     // the first try ran out: the same thing, once more
+      mine = tryFor("tray", print);
+      return core.order.start(Object.assign({ idem: mine.idem }, asked));
+    });
+    isSending = false;
+    if (!answer) return;
+    if (!answer.ok) return refuseOrder(answer.error);
+    keepContact(asked.client, byId("tray-remember").checked);
+    mine.started = answer;
+    if (!answer.payment) return orderIsIn(answer.order, answer.token);
+    mine.until = answer.order.holdUntil || core.time.now() + core.shop.order.holdMinutes * 60000;
+    hold = { lines: asked.lines, until: mine.until };
+    openOrderPayment(mine);
+  }
+
+  /* Left while the bank was still busy, and it went through after all. */
+  async function paidAnyway(started) {
+    if (!started || !started.token) return null;
+    const now = await core.order.get(started.token);
+    return now.ok && PAID.includes(now.order.status) ? { ok: true, order: now.order, payment: null, token: started.token } : null;
+  }
+
+  function openOrderPayment(mine) {
+    const order = mine.started.order;
+    const n = tray.pieces.length;
+    mode = "pay";
+    history.pushState({ tray: byId("sheet").open, step: "tray" }, "");
+    const lead = byId("tray-name").value.trim().split(" ")[0];
+    const place = make("div");
+    byId("tray-step").replaceChildren(make("p", "step-lead", "For " + lead + ", about " + core.time.label(order.readyAt || order.pickupAt, "time") + ". Your bread is set aside until " + clock(mine.until) + "."), place);
+    paintTray();
+    const part = bag.pay(place, "order", mine.started, {
+      title: "Pay for " + pieces(n), until: mine.until, still: "Your tray is still here", stopped: "Your tray is still here.", back: "Back to your tray",
+      onBack: function () { history.back(); },
+      onLost: function () { hold = null; tries.tray = {}; follow(); }
+    });
+    paying = { which: "tray", part: part };
+    byId("sheet").scrollTop = byId("side").scrollTop = 0;
+    part.promise.then(function (result) {
+      if (result && result.ok) orderIsIn(result.order || order, mine.started.token);
+    });
+  }
+
+  /* The way back out of a payment. What was chosen and typed is all still there. */
+  function leavePayment() {
+    const was = paying;
+    paying = null;
+    was.part.destroy();
+    byId(was.which + "-step").replaceChildren();
+    if (was.which === "tray") {
+      mode = "fill";
+      paintTray();
+      if (wide.matches || byId("sheet").open) byId("tray-pay").focus({ preventScroll: true });
+      return paidAnyway(tries.tray.started).then(function (done) { if (done && mode === "fill") orderIsIn(done.order, done.token); });
+    }
+    showBoxForm(true);
+    byId("box-pay").focus({ preventScroll: true });
+    byId("box-pay").scrollIntoView({ block: "center" });
+  }
+
+  /* It is paid: the tray shows the order, and the page is ready for the next one. */
+  function orderIsIn(order, token) {
+    paying = null;
+    hold = null;
+    tries.tray = {};
+    core.remember("lastOrder", { lines: order.lines.map(function (line) { return { id: line.id, qty: line.qty }; }) });
+    tray.pieces = [];
+    tray.pickup = "asap";
+    paintPickup();
+    clearCoupon("tray");
+    byId("again").hidden = true;
+    history.replaceState({ tray: byId("sheet").open, step: "order", order: token }, "");
+    showOrder(token, false, order);
+    follow();
+  }
+
+  /* An order in the place of the tray, from its link or right after paying. */
+  function showOrder(token, isLinked, order) {
+    const place = make("div");
+    mode = "order";
+    placed = { token: token, number: null, pieces: [], status: "", at: null };
+    if (order) learn(order);
+    byId("tray-step").replaceChildren(place);
+    const letter = bag.letter("Open your order", "#o=" + encodeURIComponent(token));
+    if (letter && !isLinked) byId("tray-step").append(letter);
+    history.replaceState(Object.assign({}, history.state, { order: token }), "");
+    bag.order(place, token, { level: 2, focus: !!order, onOrder: function (row) { learn(row); paintTray(); } });
+    paintTray();
+    if (isLinked) openTray();
+    byId("sheet").scrollTop = byId("side").scrollTop = 0;
+  }
+
+  function learn(order) {
+    Object.assign(placed, { number: order.number, pieces: bag.piecesOf(order.lines), status: order.status, at: order.readyAt || order.pickupAt });
+  }
+
+  function placedWords() {
+    return { ready: "It's on the shelf by the door", making: "We're bagging it now", picked_up: "Picked up", cancelled: "Cancelled", expired: "Never paid", pending: "Waiting for the payment" }[placed.status] ||
+      (placed.at ? "Ready about " + core.time.label(placed.at, "time") : "One moment");
+  }
+
+  /* Every refusal says what happened and what to do, next to the button. What was typed stays. */
+  async function refuseOrder(error) {
+    const before = tray.pieces.length;
+    tries.tray = Object.assign({}, tries.tray, { print: "" });
+    if (error.code === "sold_out") {
+      await follow();
+      if (tray.pieces.length < before) { byId("tray-note").scrollIntoView({ block: "nearest" }); return; }      // the note says what is gone
+      const old = tries.tray.before;
+      if (old && hold && hold.until > core.time.now()) {
+        problem("tray", "Some of this is still set aside for the payment you started.");
+        const back = bag.button("link", "Go back to that payment", function () { problem("tray", ""); reopen(old); });
+        byId("tray-problem").append(" It's free again at " + clock(hold.until + 60000) + ". ", back);
+        return;
+      }
+      return problem("tray", error.message);
+    }
+    if (["too_soon", "slot_taken", "too_far"].includes(error.code)) {
+      tray.pickup = "asap";
+      paintPickup();
+      timesFor = "";
+      await refreshTimes();
+      return problem("tray", "That pickup time is gone. It's set to as soon as we can, or pick another one.");
+    }
+    if (error.code === "closed" || error.code === "paused") {
+      problem("tray", error.message);
+      isTooLate = true;
+      return paintPay();
+    }
+    if (/^(code|gift)_/.test(error.code)) return refuseCoupon("tray", error);
+    if (error.field === "client.email" || error.field === "client.name") {
+      const input = byId(error.field === "client.email" ? "tray-email" : "tray-name");
+      bag.markField(input, error.message);
+      return input.focus();
+    }
+    if (error.code === "conflict") paintTray();
+    problem("tray", bag.sentence(error));
+  }
+
+  /* Back to a payment that was left, with the bread it was for. */
+  function reopen(started) {
+    tray.pieces = bag.piecesOf(started.order.lines);
+    tries.tray = { print: "", started: started, until: hold.until };
+    paintCase();
+    openOrderPayment(tries.tray);
+  }
+
+  function refuseCoupon(which, error) {
+    dropCoupon(which);
+    repaint(which);
+    byId(which + "-have").hidden = true;
+    byId(which + "-coupon").hidden = false;
+    byId(which + "-code-note").textContent = "";
+    problem(which, error.code === "gift_empty" ? "There isn't enough left on that gift card. We took it off, so check the total." : error.message);
+    byId(which + "-code").focus();
+  }
+
+  // ---- the box
+
+  async function startBooking() {
+    const name = byId("box-name").value.trim();
+    const asked = request("box");
+    delete asked.kind;
+    asked.client = clientOf("box");
+    asked.answers = { "name-on-box": name };
+    if (box.id === "cake-tres-leches" && byId("writing").value.trim()) asked.answers.writing = byId("writing").value.trim();
+    asked.agreed = true;
+    const mine = tryFor("box", JSON.stringify(asked));
+    isSending = true;
+    const answer = await bag.working(byId("box-pay"), async function () {
+      if (mine.before) await core.manage.cancel(mine.before.token);      // the one that was not paid for makes room for this one
+      mine.before = null;
+      const price = mine.started ? { ok: true } : await priceHolds("box");
+      if (!price.ok) return price;
+      return core.book.start(Object.assign({ idem: mine.idem }, asked));
+    });
+    isSending = false;
+    if (!answer) return;
+    if (!answer.ok) return refuseBooking(answer.error);
+    keepContact(asked.client, byId("box-remember").checked);
+    if (!answer.payment) return boxIsBooked(answer.booking, answer.token || (mine.started || {}).token);
+    mine.started = answer;
+    openBoxPayment(answer);
+  }
+
+  function showBoxForm(isShown) {
+    byId("box-form").hidden = !isShown;
+    byId("box-step").hidden = isShown;
+  }
+
+  function openBoxPayment(started) {
+    const booking = started.booking;
+    const until = core.time.now() + core.shop.booking.holdMinutes * 60000;
+    history.pushState({ step: "box" }, "");
+    const place = make("div");
+    const back = bag.button("link", "Back to the box", function () { history.back(); });
+    byId("box-step").replaceChildren(back, make("p", "step-lead", (box.qty > 1 ? box.qty + " x " : "") + serviceOf(box.id).name + ", " + core.time.label(booking.start, "full") + ", for " + byId("box-name").value.trim() + "."), place);
+    showBoxForm(false);
+    const part = bag.pay(place, "booking", started, {
+      title: "Pay for it now", kept: "It's set aside for you until " + clock(until) + ".", until: until, still: "It's still set aside", stopped: "", back: "Back to the box",
+      onBack: function () { history.back(); },
+      onNext: function (slot) { tries.box = {}; history.back(); setBox({ date: core.time.parts(slot.start).date, start: slot.start }); },
+      onLost: function () { tries.box = {}; refreshDays(); }
+    });
+    paying = { which: "box", part: part };
+    byId("box-step").scrollIntoView();
+    part.promise.then(function (result) {
+      if (result && result.ok) boxIsBooked(result.booking || booking, started.token);
+    });
+  }
+
+  function boxIsBooked(booking, token) {
+    const name = byId("box-name").value.trim() || (booking.contact || {}).firstName || "";
+    paying = null;
+    tries.box = {};
+    history.replaceState(null, "");
+    box.label = [name, core.time.label(booking.start, "full")];
+    paintCarton();
+    clearCoupon("box");
+    const place = make("div");
+    byId("box-step").replaceChildren(place);
+    showBoxForm(false);
+    core.parts.done(place, { booking: booking }, { token: token, level: 3, text: {
+      title_booking: booking.lines[0].id === "cake-tres-leches" ? "Your cake is booked" : "It's booked", manage: "Move or cancel it", calendar: "Add to calendar", place: "Pick it up at", ref: "Number", paid: "Paid"
+    } });
+    whenDrawn(place, ".c-done__links", function () { bag.fixCalendar(place, booking); });
+    const letter = token ? bag.letter("Open your booking", "account.html#m=" + encodeURIComponent(token)) : null;
+    byId("box-step").append(make("p", "step-lead", "Come in and say your name. The box is behind the register, paid for."));
+    if (letter) byId("box-step").append(letter);
+    byId("box-step").append(bag.button("link", "Order another box", function () {
+      byId("box-agree").checked = false;
+      byId("writing").value = "";
+      showBoxForm(true);
+      byId("box-step").replaceChildren();
+      setBox({ id: "box-dozen", qty: 1, out: [], date: null, start: null });
+      byId("morning").scrollIntoView();
+      byId("box-form").querySelector("input").focus({ preventScroll: true });
+    }));
+    byId("morning").scrollIntoView();
+  }
+
+  /* The core draws a part a moment later when its file is still on the way. */
+  function whenDrawn(place, look, then) {
+    if (place.querySelector(look)) return then();
+    const watch = new MutationObserver(function () {
+      if (!place.querySelector(look)) return;
+      watch.disconnect();
+      then();
+    });
+    watch.observe(place, { childList: true, subtree: true });
+  }
+
+  async function refuseBooking(error) {
+    tries.box = {};
+    if (["slot_taken", "closed", "too_soon", "too_far", "sold_out"].includes(error.code)) {
+      const lost = box.start;
+      box.start = null;
+      await refreshDays();
+      problem("box", error.code === "slot_taken" ? core.time.label(lost, "full") + " was just taken." + ((error.next || []).length ? " These still have room:" : " Pick another time.") : error.message);
+      (error.next || []).slice(0, 3).forEach(function (slot) {
+        byId("box-problem").append(bag.button("link", core.time.label(slot.start, "full"), function () { setBox({ date: core.time.parts(slot.start).date, start: slot.start }); byId("box-pay").focus(); }));
+      });
+      return;
+    }
+    if (/^(code|gift)_/.test(error.code)) return refuseCoupon("box", error);
+    if (error.field === "client.email" || error.field === "client.name" || error.field === "answers.writing") {
+      const input = byId({ "client.email": "box-email", "client.name": "box-name" }[error.field] || "writing");
+      bag.markField(input, error.message);
+      return input.focus();
+    }
+    if (error.code === "conflict") paintBoxSum();
+    problem("box", bag.sentence(error));
+  }
+
+  // ---- from elsewhere
+
+  /* Home from the bank's own page. `kept` is what the payment step was told before the visitor left. */
+  function afterBank(result) {
+    const kept = result.kept || {};
+    if (result.ok && result.order) return orderIsIn(result.order, kept.token), openTray();
+    if (result.ok && result.booking) return boxIsBooked(result.booking, kept.token);
+    if (!result.payment) return note(bag.sentence(result.error || {}));
+    const started = { payment: result.payment, token: kept.token, quote: null };
+    const part = kept.what === "booking" ? "box" : "tray";
+    if (part === "tray") mode = "pay";
+    const place = make("div");
+    byId(part + "-step").replaceChildren(make("p", "step-lead", result.error.message), place);
+    if (part === "box") showBoxForm(false); else { paintTray(); openTray(); }
+    paying = { which: part, part: bag.pay(place, kept.what, started, { title: "Payment wasn't finished", still: "It's still set aside", back: "Back", onBack: function () { leavePayment(); } }) };
+    paying.part.promise.then(function (done) {
+      if (!done || !done.ok) return;
+      if (part === "box") boxIsBooked(done.booking, kept.token); else orderIsIn(done.order, kept.token);
+    });
+  }
+
+  /* "Order again" on the account page: the choice waits on this device for this page. */
+  function startAgain() {
+    const again = core.recall("again");
+    if (!again) return;
+    core.remember("again", null);
+    const line = (again.lines || [])[0] || {};
+    if (again.kind === "order") {
+      again.lines.forEach(function (one) { for (let i = 0; i < one.qty && room(one.id) > 0 && tray.pieces.length < core.shop.order.maxQty; i += 1) tray.pieces.push(one.id); });
+      byId("again").hidden = true;
+      paintCase();
+      paintTray();
+      if (tray.pieces.length) openTray();
+      const wanted = again.lines.reduce(function (sum, one) { return sum + one.qty; }, 0);
+      if (tray.pieces.length < wanted) note(tray.pieces.length ? "Not everything from last time is in the case right now. This is what there is." : "Nothing from last time is in the case right now.");
+    } else if (serviceOf(line.id)) {
+      setBox({ id: line.id, qty: line.qty || 1, out: line.options || [], date: null, start: null });
+      byId("morning").scrollIntoView();
+    }
+  }
+
+  // ---------------------------------------------------------------- 9. what the page follows
 
   function readStock(answer) {
     const next = {};
@@ -1107,7 +1406,19 @@
       next[item.id] = { left: isCounted ? row.left || 0 : null, soldOut: row.soldOut === true, nextAt: row.nextAt || null, countedAt: row.countedAt || null };
       if (show === "empty" && isCounted) Object.assign(next[item.id], { left: 0, soldOut: true });
     });
+    // What this visitor is paying for right now is out of the count, and still on this visitor's tray.
+    if (hold && hold.until > core.time.now()) hold.lines.forEach(function (line) {
+      const row = next[line.id];
+      if (row && row.left !== null) Object.assign(row, { left: row.left + line.qty, soldOut: false });
+    });
     return next;
+  }
+
+  /* Four or more at once, around the time it is baked. Bread that comes back from a cancelled order is not news. */
+  function isBake(item, before) {
+    if ((stock[item.id].left || 0) < (before[item.id].left || 0) + 4) return false;
+    const now = core.time.now();
+    return (item.bakes || []).some(function (time) { return Math.abs(core.time.toMs(core.time.today(), minutesOf(time)) - now) < 60 * 60000; });
   }
 
   async function follow() {
@@ -1119,7 +1430,7 @@
     core.shop.items.forEach(function (item) {
       const over = taken(item.id) - (stock[item.id].left === null ? Infinity : stock[item.id].left);
       if (over > 0) dropFrom(item, over);
-      if (before && (stock[item.id].left || 0) >= (before[item.id].left || 0) + 4) landed.push(item);
+      if (before && isBake(item, before)) landed.push(item);
     });
     if (landed.length) fresh = landed[0].bakeName || landed[0].name;
     paintCase();
@@ -1156,16 +1467,20 @@
     if (isRoomy) byId("case").after(byId("strip")); else byId("sheet").before(byId("strip"));
   }
 
-  /* Name and email, only for someone who asked to be remembered. Once it is paid, the payment step keeps them:
-     core.remember("contact", { name, email }, { personal: true }), and the order as "lastOrder" { lines }. */
+  /* Name and email, only for someone who asked to be remembered. */
   function restoreContact() {
     const known = core.recall("contact");
     if (!known) return;
-    ["tray", "box"].forEach(function (form) {
-      byId(form + "-name").value = known.name || "";
-      byId(form + "-email").value = known.email || "";
+    ["tray", "box"].forEach(function (which) {
+      byId(which + "-name").value = known.name || "";
+      byId(which + "-email").value = known.email || "";
+      byId(which + "-remember").checked = true;
     });
-    byId("tray-remember").checked = true;
+  }
+
+  function keepContact(client, isWanted) {
+    if (isWanted) core.remember("contact", client, { personal: true });
+    else core.remember("contact", null);
   }
 
   function restore() {
@@ -1188,21 +1503,24 @@
 
   // then, what is in the case
   core.ready().then(async function () {
+    const back = await core.pay.resume();                  // home from the bank's own page
     const answer = await core.catalog();
     if (answer.ok && show !== "counting") stock = readStock(answer);
     if (stock) restore();
     paintCase();
     paintTray();
+    const linked = /[#&]o=/.test(location.hash) ? core.token("o") : null;
+    const known = linked || (history.state || {}).order;
+    if (back) afterBank(back);
+    else if (known) showOrder(known, !!linked);
     paintAgain();
+    startAgain();
     refreshDays();
     refreshTimes();
     if (show === "problem") note("Someone took the last two cuernitos while you were choosing. We took them off your tray.");
-    window.Pan.light(function (address) {
-      document.documentElement.style.setProperty("--bread", "url(" + address + ")");
-      document.documentElement.classList.add("lit");
-    });
+    bag.light();
   }).catch(function (error) {
-    byId("count").textContent = "We couldn't get today's count. Call " + phone() + " and we'll tell you what's in the case.";
+    byId("count").textContent = "We couldn't get today's count. Call " + bag.phone() + " and we'll tell you what's in the case.";
     all(".shelf .left").forEach(function (node) { node.textContent = ""; });
     if (window.console) console.error(error);
   });
@@ -1218,7 +1536,7 @@
     if (wide.matches || byId("sheet").open) refreshTimes();
     if (wasOpen === isOpen()) return;
     wasOpen = isOpen();
-    if (!wasOpen) tray.pieces = [];
+    if (!wasOpen && !paying) tray.pieces = [];
     paintCase();
     paintTray();
     paintHours();
@@ -1231,10 +1549,15 @@
   window.addEventListener("resize", fitText);
   wide.addEventListener("change", placeTray);
   byId("strip").addEventListener("click", function () {
-    if (tray.pieces.length && !isOffline()) openTray();
+    if (mode === "order" || (tray.pieces.length && !isOffline())) openTray();
     else byId("case").scrollIntoView();
   });
-  byId("tray-close").addEventListener("click", closeTray);
+  byId("tray-close").addEventListener("click", function () {
+    if (mode === "pay") history.back();
+    else if (wide.matches) { toTheTray(); paintTray(); byId("tray").focus({ preventScroll: true }); }
+    else closeTray();
+  });
+  byId("tray-last").addEventListener("click", function () { mode = "order"; paintTray(); byId("tray").focus({ preventScroll: true }); });
   byId("sheet").addEventListener("cancel", function (event) { event.preventDefault(); closeTray(); });
   byId("sheet").addEventListener("click", function (event) { if (event.target === byId("sheet")) closeTray(); });
   document.querySelector(".skip").addEventListener("click", function (event) {
@@ -1249,13 +1572,15 @@
     });
   });
   byId("later").addEventListener("change", function () { tray.pickup = Number(byId("later").value); });
-  byId("use-code").addEventListener("click", applyCode);
-  byId("have-code").addEventListener("click", function () {
-    byId("have-code").hidden = true;
-    byId("code").hidden = false;
-    byId("tray-code").focus();
+  ["tray", "box"].forEach(function (which) {
+    byId(which + "-use").addEventListener("click", function () { applyCoupon(which); });
+    byId(which + "-have").addEventListener("click", function () {
+      byId(which + "-have").hidden = true;
+      byId(which + "-coupon").hidden = false;
+      byId(which + "-code").focus();
+    });
+    byId(which + "-code").addEventListener("keydown", function (event) { if (event.key === "Enter") { event.preventDefault(); applyCoupon(which); } });
   });
-  byId("tray-code").addEventListener("keydown", function (event) { if (event.key === "Enter") { event.preventDefault(); applyCode(); } });
 
   all("input[name=box]").forEach(function (one) { one.addEventListener("change", function () { setBox({ id: one.value, out: [], qty: 1 }); }); });
   all("input[name=out]").forEach(function (one) {
@@ -1266,20 +1591,4 @@
   byId("many").addEventListener("change", function () { setBox({ qty: Math.round(Number(byId("many").value)) || 1 }); });
   byId("writing").addEventListener("input", paintCarton);
   byId("box-form").addEventListener("submit", sendBox);
-
-  // ---------------------------------------------------------------- 9. the payment step
-
-  /* choice: { lines, pickup: "asap" or ms, code, giftCode, client: { name, email }, remember, expectCents } */
-  async function startOrder(choice) {
-    problem("tray", notYet());
-    return choice;
-  }
-
-  /* choice: { lines, slot: { start }, answers, agreed, client: { name, email }, expectCents } */
-  async function startBooking(choice) {
-    problem("box", notYet());
-    return choice;
-  }
-
-  function notYet() { return "Paying online isn't switched on yet. Call " + phone() + " and we'll set it aside."; }
 })();

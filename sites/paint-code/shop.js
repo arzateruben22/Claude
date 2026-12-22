@@ -127,7 +127,15 @@ window.SHOP = {
     sampleRecord: {
       car: "2020 BMW 330i", color: "Black", paintCode: "475",
       readings: { hood: 118, roof: 121, trunk: 115, "fender-l": 112, "fender-r": 117, "door-fl": 109, "door-fr": 114, "door-rl": 111, "door-rr": 116, "quarter-l": 124, "quarter-r": 238 },
-      work: "Two-step correction and a coating rated 3 years"
-    }
+      work: "Two-step correction and a coating rated 3 years",
+      // For the sample on the account page. Newest first; the first one with readings fills the map.
+      visits: [
+        { daysAgo: 41, service: "maint-wash", options: [], used: "Coating-safe soap, eight clean mitts." },
+        { daysAgo: 320, service: "two-step", options: ["coat-3"], readings: true,
+          found: "Wash marks on every panel, heaviest on the hood. The right rear quarter was repainted at some point, so we polished it gently.",
+          used: "Wool pad and compound, foam pad and finishing polish, two coats of the 3-year coating." }
+      ]
+    },
+    thickOver: 180          // a reading above this, in micrometers, is marked on the map: more paint than a factory puts on
   }
 };

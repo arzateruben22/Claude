@@ -178,7 +178,6 @@
   // 2. Time
   // ---------------------------------------------------------------------
 
-  const DATE_SHAPE = /^(\d{4})-(\d{2})-(\d{2})$/;
   const QUARTER = 15 * MINUTE; // clocks only ever change on a quarter hour
   const OFFSETS_KEPT = 20000;
   const offsets = new Map(); // time zone -> Map(quarter hour -> offset in ms)
@@ -231,10 +230,33 @@
 
   /* The date at midnight UTC, only ever used to count days. NaN for a day that does not exist. */
   function dayNumber(date) {
-    const found = typeof date === "string" ? DATE_SHAPE.exec(date) : null;
-    if (!found) return NaN;
-    const ms = Date.UTC(Number(found[1]), Number(found[2]) - 1, Number(found[3]));
-    return new Date(ms).toISOString().slice(0, 10) === date ? ms : NaN;
+    // Asked for every possible start of every day, so it is counted here and no Date is made.
+    if (typeof date !== "string" || date.length !== 10 || date[4] !== "-" || date[7] !== "-") return NaN;
+    const y = digitsAt(date, 0, 4);
+    const m = digitsAt(date, 5, 7);
+    const d = digitsAt(date, 8, 10);
+    if (!(y >= 100 && m >= 1 && m <= 12 && d >= 1 && d <= daysInMonth(y, m))) return NaN;
+    // The year is counted from March, so that a leap day is its last day. 719468 days go from there to 1970.
+    const year = m > 2 ? y : y - 1;
+    const months = m > 2 ? m - 3 : m + 9;
+    const days = 365 * year + Math.floor(year / 4) - Math.floor(year / 100) + Math.floor(year / 400) + Math.floor((153 * months + 2) / 5) + d - 1;
+    return (days - 719468) * DAY;
+  }
+
+  /* The number written from one place in a text to another, or NaN when anything else than a digit is there. */
+  function digitsAt(text, from, to) {
+    let number = 0;
+    for (let i = from; i < to; i += 1) {
+      const digit = text.charCodeAt(i) - 48;
+      if (digit < 0 || digit > 9) return NaN;
+      number = number * 10 + digit;
+    }
+    return number;
+  }
+
+  function daysInMonth(y, m) {
+    if (m === 2) return y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0) ? 29 : 28;
+    return m === 4 || m === 6 || m === 9 || m === 11 ? 30 : 31;
   }
 
   function isDate(value) {
@@ -2081,6 +2103,20 @@
     return fee.perGuestCents * sums.guests;
   }
 
+  /* The fees of policy.withCredit, for a visit that is paid with a pack or a plan. */
+  function creditFeesOf(policy, sums) {
+    const over = sums.withCredit && policy.withCredit ? policy.withCredit : {};
+    return [over.lateFee, over.noShow].filter(given);
+  }
+
+  /* A shop that asks nothing of the others may still have a fee for a visit on credit. Then there are terms, and a
+     card for the fee: the same as type "card". */
+  function termsOnCredit(policy, sums) {
+    if (policy.type !== "none") return policy;
+    const asCard = Object.assign({}, POLICY_DEFAULTS, policy, { type: "card" });
+    return creditFeesOf(policy, sums).some((fee) => feeOf(fee, asCard, sums) > 0) ? asCard : policy;
+  }
+
   /* What a policy comes to for these lines. The fees are worked out now and kept with
      the booking, so a later change of prices or terms never reaches back. */
   function policyInCents(policy, sums) {
@@ -2089,7 +2125,9 @@
     const noShow = has(over, "noShow") ? over.noShow : policy.noShow;
     return {
       policy: policy, type: policy.type, depositCents: depositOf(policy, sums), holdCents: holdOf(policy, sums),
-      lateFeeCents: feeOf(lateFee, policy, sums), noShowFeeCents: feeOf(noShow, policy, sums)
+      lateFeeCents: feeOf(lateFee, policy, sums), noShowFeeCents: feeOf(noShow, policy, sums),
+      // Nothing may be due on such a visit, so a fee for it has only the card to come from.
+      creditNeedsCard: creditFeesOf(policy, sums).some((fee) => feeOf(fee, policy, sums) > 0)
     };
   }
 
@@ -2108,7 +2146,7 @@
     for (const line of lines) {
       let policy = policyOf(config, line.thing);
       if (policy.under && total < policy.under.cents) policy = underPolicy(policy);
-      const terms = policyInCents(policy, sums);
+      const terms = policyInCents(termsOnCredit(policy, sums), sums);
       if (!strictest || isStricter(terms, strictest)) strictest = terms;
     }
     return strictest;
@@ -2224,7 +2262,7 @@
     const hold = holdPlan(terms, slot.start, nowMs);
     const balanceAt = dueLaterCents > 0 ? split.balanceAt : null;
     const worstFee = Math.max(terms.lateFeeCents, terms.noShowFeeCents);
-    const needsCard = kind === "plan" || terms.type === "card" || terms.type === "hold" ||
+    const needsCard = kind === "plan" || terms.type === "card" || terms.type === "hold" || terms.creditNeedsCard === true ||
       (terms.type === "deposit" && sums.payable > 0 && (dueNowCents > 0 || balanceAt !== null || worstFee > giftCents));
 
     const quoteOut = {
@@ -2335,8 +2373,7 @@
         : amount + " is held on your card, not charged.";
       return join([credit, gift, held, q.policy.releaseOn === "arrived" ? "It is let go when you arrive." : ""]);
     }
-    if (type === "card") return join([credit, gift, "No charge now. Your card is kept on file."]);
-    return join([credit, gift, "No charge now."]);
+    return join([credit, gift, "No charge now.", q.policy.needsCard ? "Your card is kept on file." : ""]);
   }
 
   function laterSentence(config, q, more) {
@@ -2357,11 +2394,12 @@
     const paid = q.totalCents - q.creditCents;
     if (type === "deposit" && cents === q.policy.depositCents) return "the deposit is kept";
     if (type === "prepay" && cents === paid) return "what you paid is not refunded";
-    if (type === "prepay" && cents > paid) return article(cents, config) + money(cents, config) + " " + name + " applies"; // more than was paid: the number has to be said
+    if (type === "prepay" && paid && cents > paid) return article(cents, config) + money(cents, config) + " " + name + " applies"; // more than was paid: the number has to be said
     if (type === "hold" && cents === q.policy.holdCents) return "the " + money(cents, config) + " is charged";
     if (type === "deposit" && cents < q.policy.depositCents) return money(cents, config) + " of the deposit is kept";
-    if (type === "prepay") return money(cents, config) + " of what you paid is kept";
-    return article(cents, config) + money(cents, config) + " " + name + " is charged to your card";
+    if (type === "prepay" && cents < paid) return money(cents, config) + " of what you paid is kept";
+    // Never a word about a card that nobody was asked for.
+    return article(cents, config) + money(cents, config) + " " + name + (q.policy.needsCard ? " is charged to your card" : " applies");
   }
 
   /* "a $20", "an $85": a number that is said with eight, eleven or eighteen in front. */
@@ -3208,9 +3246,14 @@
   const FEE_KINDS = ["fee_late_cancel", "fee_no_show"];
   const MONEY_MODES = ["pay", "saved", "hold", "cash", "reader"];
 
-  /* What a payment row brought in toward the visit itself: tips aside, refunds taken off.
-     The tip may be counted inside amount_cents or on top of it; captured_cents tells which. */
-  function towardVisit(row) {
+  /* The part of a refund that is owed again. What went back after the visit was over is not (goodwill_cents). */
+  function owedAgain(row) {
+    return Math.max(0, (row.refunded_cents || 0) - (row.goodwill_cents || 0));
+  }
+
+  /* What a payment row brought in toward the visit itself: tips aside, `back` taken off (what was refunded, or the
+     part of it that counts). The tip may be counted inside amount_cents or on top of it; captured_cents tells which. */
+  function towardVisit(row, back) {
     const tip = row.tip_cents || 0;
     const amount = row.amount_cents || 0;
     const moved = row.captured_cents || 0;
@@ -3218,7 +3261,7 @@
     if (row.mode === "hold") cents = moved ? moved - tip : 0;
     else if (moved && tip && moved === amount) cents = amount - tip;
     else if (moved && !tip) cents = moved;
-    return Math.max(0, cents - (row.refunded_cents || 0));
+    return Math.max(0, cents - back);
   }
 
   function isTaken(row) {
@@ -3226,24 +3269,26 @@
   }
 
   /* The tip on a row that is still with the shop: a refund comes off the visit first, then off the tip. */
-  function tipKept(row) {
+  function tipKept(row, back) {
     const all = row.captured_cents || row.amount_cents || 0;
-    return Math.max(0, Math.min(row.tip_cents || 0, all - (row.refunded_cents || 0)));
+    return Math.max(0, Math.min(row.tip_cents || 0, all - back));
   }
 
-  /* Adds up a booking's or an order's payment rows. */
-  function sumPayments(payments) {
+  /* Adds up a booking's or an order's payment rows. toOwe: for what is still to pay, where money that was given
+     back after the visit counts as paid. Without it these are the sums the shop really has. */
+  function sumPayments(payments, toOwe) {
     const rows = payments || [];
+    const back = (row) => (toOwe ? owedAgain(row) : row.refunded_cents || 0);
     const visit = rows.filter((row) => !FEE_KINDS.includes(row.kind) && row.kind !== "tip" && row.kind !== "card_setup");
     const giftRows = visit.filter((row) => row.mode === "gift" && row.status === "succeeded");
     return {
-      paid: sum(visit.filter(isTaken), towardVisit),
-      tips: sum(visit.filter(isTaken), tipKept),
+      paid: sum(visit.filter(isTaken), (row) => towardVisit(row, back(row))),
+      tips: sum(visit.filter(isTaken), (row) => tipKept(row, back(row))),
       held: sum(rows.filter((row) => row.mode === "hold" && row.status === "authorized"), (row) => row.amount_cents || 0),
       refunded: sum(rows, (row) => row.refunded_cents || 0),
       // A gift card used at the counter is a row of its own. One used when booking is already in the quote.
-      giftAdded: sum(giftRows.filter((row) => row.kind === "balance"), (row) => (row.amount_cents || 0) - (row.refunded_cents || 0)),
-      giftReturned: sum(giftRows.filter((row) => row.kind !== "balance"), (row) => row.refunded_cents || 0),
+      giftAdded: sum(giftRows.filter((row) => row.kind === "balance"), (row) => (row.amount_cents || 0) - back(row)),
+      giftReturned: sum(giftRows.filter((row) => row.kind !== "balance"), back),
       waived: rows.some((row) => row.waived === true)
     };
   }
@@ -3261,11 +3306,12 @@
     const gift = giftIn(subject, paid);
     const credit = q.creditCents || 0;
     // A tip agreed in the quote is part of the total, so what came in for it counts. A tip added at the counter is not.
-    const tipPaid = Math.min(q.tipCents || 0, paid.tips);
-    const came = paid.paid + tipPaid;
+    const cameIn = (sums) => sums.paid + Math.min(q.tipCents || 0, sums.tips);
+    const came = cameIn(paid);
+    const settled = sumPayments(payments, true);
     return {
       totalCents: total, extrasCents: extras, paidCents: came, heldCents: paid.held, refundedCents: paid.refunded,
-      giftCents: gift, creditCents: credit, dueCents: Math.max(0, total - came - gift - credit)
+      giftCents: gift, creditCents: credit, dueCents: Math.max(0, total - cameIn(settled) - giftIn(subject, settled) - credit)
     };
   }
 

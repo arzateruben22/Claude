@@ -102,19 +102,19 @@
   }
 
   /* The same row as on the board. Pressing it opens the windshield with the number, and the code under it. */
-  function row(good, name, what, right, small, pass, extra) {
+  function row(good, name, what, right, small, pass, extra, isPlan) {
     const key = pass ? pass.id : null, id = "open-" + (key || Math.random().toString(36).slice(2));
     const cells = [
       build("span", { class: "row__no", text: good ? String(good.n) : "" }),
       build("span", { class: "row__what" }, [build("b", { class: "row__name", text: name }), build("span", { class: "row__in", text: what })]),
       build("span", { class: "row__now" }, [build("b", { class: "row__price", text: right }), build("span", { class: "row__out", text: small })])
     ];
-    const li = build("li", { class: "row row--mine" });
+    const li = build("li", { class: "row row--mine" + (isPlan ? " row--plan" : "") });
     if (!pass || !pass.shown) { li.append(build("div", { class: "row__head" }, cells)); if (extra) li.append(extra); return li; }
     const head = build("button", { type: "button", class: "row__head", "aria-expanded": "false", "aria-controls": id }, cells);
     const host = build("div", { class: "glass" });
     const more = build("div", { class: "row__more", id: id }, [build("div", { class: "paintwork" }, [host]), build("div", { class: "row__text" }, [
-      p("Show this at the Paid ahead lane.", "row__over"), C.codeBox(pass.code, pass.shown),
+      p(isPlan === "done" ? "Good again tomorrow, at the Paid ahead lane." : "Show this at the Paid ahead lane.", "row__over"), C.codeBox(pass.code, pass.shown),
       pass.kind === "code" ? build("p", { class: "pass__do" }, [button("Share the code", "link", function (el) { C.share(el, "Good for a No. " + good.n + " at Skylark, " + core.shop.address.line1.replace("Boulevard", "Blvd") + ". Show it in the Paid ahead lane. " + pass.shown); })]) : null
     ])]);
     let glass = null;
@@ -137,7 +137,7 @@
     const size = good && good.size ? C.sizeOf(good.size).name : pack ? pack : "";
     const isBook = pass.initialUses > 1 || pass.usesLeft > 1 || !good || !good.size;
     if (pass.status === "frozen") return row(good, pass.item.name, "On hold. Call us and we'll look at it.", "", "", null);
-    return row(good, good ? good.name : pass.item.name, [size, good && good.extras.length ? "with " + C.joined(good.extras) : ""].filter(Boolean).join(", "), isBook ? pass.usesLeft + " left" : "1 wash", "Show my code", pass);
+    return row(good, good ? good.name : pass.item.name, [size, good && good.extras.length ? "with " + C.joined(good.extras) : "", isBook ? "book of five" : ""].filter(Boolean).join(", "), isBook ? pass.usesLeft + " left" : "1 wash", "Show code", pass);
   }
 
   /* A book's code does not say which size it is for. The receipt of the same moment does. */
@@ -169,8 +169,9 @@
       button("Change card", "link", function (el) { changeCard(box, el, plan); }),
       button("Stop my plan", "link", function (el) { ask(box, el, stopPlan(plan, good, day)); })
     ];
+    if (pass && pass.shown) acts.unshift(button("Show my code", "link", function (el) { el.closest(".row").querySelector(".row__head").click(); }));
     const extra = build("div", { class: "row__text row__text--always" }, [build("div", { class: "acct__facts" }, lines), acts.length ? build("p", { class: "pass__do" }, acts) : null, box]);
-    return row(good, "No. " + good.n + " all month", [C.sizeOf(good.size).name, carWords(car)].filter(Boolean).join(". "), C.dollars(plan.nextBillCents || plan.priceCents), isStopped ? "until " + day : "on " + day, pass, extra);
+    return row(good, "No. " + good.n + " all month", [C.sizeOf(good.size).name, carWords(car)].filter(Boolean).join(". "), isStopped ? "Ends" : C.dollars(plan.nextBillCents || plan.priceCents), isStopped ? day : "on " + day, pass, extra, plan.left.today === 0 ? "done" : "yes");
   }
 
   /* One question at a time, under the links. The first thing in it gets the keyboard. */
@@ -215,6 +216,7 @@
   }
 
   function changeCar(plan, good, day) {
+    const later = plan.nextPlan ? C.goodFor({ id: plan.nextPlan.planId }, null) : good;     // a number change that is already on its way stays
     const error = errorLine(), others = me.vehicles.filter(function (one) { return one.id !== plan.vehicleId && one.plate; });
     let picked = others.length ? others[0].id : "new";
     const field = function (id, label, attributes) { return build("p", { class: "field field--short" }, [build("label", { for: id, text: label }), build("input", Object.assign({ id: id, autocomplete: "off", maxlength: "40" }, attributes))]); };
@@ -238,8 +240,8 @@
     };
     function paint() {
       fields.hidden = picked !== "new";
-      const next = planFor(good.n, sizeNow());
-      words.textContent = "The pass moves to this car today." + (next.id === plan.planId ? "" : " From " + day + " it's the " + C.sizeWord(sizeNow()) + " price, " + C.dollars(next.priceCents) + " a month.");
+      const next = planFor(later.n, sizeNow());
+      words.textContent = "The pass moves to this car today." + (sizeNow() === later.size ? "" : " From " + day + " it's the " + C.sizeWord(sizeNow()) + " price, " + C.dollars(next.priceCents) + " a month.");
     }
     const go = button("Use this car", "buy", async function (el) {
       const plate = fields.querySelector("#new-plate"), model = fields.querySelector("#new-model"), size = sizeNow();
@@ -254,11 +256,11 @@
           if (!saved.ok) return saved;
           id = saved.vehicle.id;
         }
-        const change = { id: plan.id, vehicleId: id }, next = planFor(plan.nextPlan ? C.goodFor({ id: plan.nextPlan.planId }, null).n : good.n, size);
+        const change = { id: plan.id, vehicleId: id }, next = planFor(later.n, size);
         if (next.id !== (plan.nextPlan ? plan.nextPlan.planId : plan.planId)) change.planId = next.id;
         return core.account.changePlan(change);
       });
-      await after(answer, error, "The pass is for that car now." + (planFor(good.n, size).id === plan.planId ? "" : " From " + day + " it's " + C.dollars(planFor(good.n, size).priceCents) + " a month."));
+      await after(answer, error, "The pass is for that car now." + (size === later.size ? "" : " From " + day + " it's " + C.dollars(planFor(later.n, size).priceCents) + " a month."));
     });
     fields.addEventListener("input", function () { error.textContent = ""; });
     paint();
@@ -279,7 +281,7 @@
     const answer = await C.working(opener, function () { return core.account.planCard({ id: plan.id }); });
     if (!answer) return;
     const place = build("div", {}), error = errorLine();
-    ask(box, opener, [question("A new card for the plan"), error, place, shut(function () { return place; }, "Keep the card I have")]);
+    ask(box, opener, [question("A new card for the plan"), p(plan.status === "past_due" ? "The open bill of " + C.dollars(plan.priceCents) + " goes to this card." : "Nothing is charged now. The next bill, " + C.dollars(plan.nextBillCents || plan.priceCents) + " on " + C.dayText(plan.nextBillAt) + ", goes to this card."), error, place, shut(function () { return place; }, "Keep the card I have")]);
     if (!answer.ok) { error.textContent = answer.error.message; return; }
     step = core.parts.pay(place, answer.payment, { what: "setup", focus: false, level: 4, appearance: C.cardLook.appearance, fonts: C.cardLook.fonts,
       text: { title_setup: "Card", setup: core.mode === "demo" ? "Save this card (preview)" : "Save this card", error_payment_failed: "That card was turned down. The one you had is still in use. Try another one." }, onRestart: function () { load(true); } });
@@ -321,7 +323,7 @@
         state.textContent = "Saving";
         const answer = await core.account.save({ prefs: { [one.id]: input.checked } });
         if (!answer.ok) input.checked = !input.checked;
-        state.textContent = answer.ok ? "Saved. The greeter sees it at the next scan." : answer.error.message;
+        state.textContent = answer.ok ? "Saved." : answer.error.message;
       });
       return build("label", { class: "tick" }, [input, build("span", { text: one.label })]);
     });
@@ -364,6 +366,8 @@
     if (opened) history.replaceState({ link: opened[1] }, "");
     const pay = (history.state || {}).link === "p" ? core.token("p") : null;
     const signIn = opened && opened[1] === "in" ? core.token("in") : null;
+    const isBad = opened && !pay && !signIn;                              // the link was cut off when it was copied
+    if (isBad && !core.account.signedIn()) return drawSignIn(opened[1] === "p" ? "That payment link doesn't work. A part of it may be missing. Call us on " + core.shop.phoneLabel + "." : "That link doesn't work. A part of it may be missing. Ask for a new one.");
     if (!pay && !signIn && !core.account.signedIn()) drawSignIn();
     await core.ready();
     const back = await core.pay.resume();                                  // from the bank's own page, with a new card

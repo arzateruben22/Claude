@@ -550,7 +550,9 @@ create index if not exists purchases_ip_idx
    refunded_cents has no upper limit here on purpose: a refund adds its amount
    first, looks at the sum, and undoes its transaction when that is too much
    (ops-pay.js). A limit here would answer the loser of two refunds at once
-   with "something went wrong" instead of "this was just refunded". */
+   with "something went wrong" instead of "this was just refunded".
+   goodwill_cents is the part of refunded_cents that is not owed again, so it
+   is never above it. */
 create table if not exists core.payments (
   id text not null,
   shop_id text not null,
@@ -572,6 +574,7 @@ alter table core.payments
   add column if not exists tip_cents       integer default 0,
   add column if not exists captured_cents  integer default 0,
   add column if not exists refunded_cents  integer default 0,
+  add column if not exists goodwill_cents  integer default 0,
   add column if not exists currency        text default 'usd',
   add column if not exists intent_id       text,
   add column if not exists charge_id       text,
@@ -597,13 +600,15 @@ alter table core.payments
   drop constraint if exists payments_tip_check,
   drop constraint if exists payments_captured_check,
   drop constraint if exists payments_refunded_check,
+  drop constraint if exists payments_goodwill_check,
   add constraint payments_kind_check check (kind in ('deposit', 'hold', 'card_setup', 'prepay', 'balance', 'fee_late_cancel', 'fee_no_show', 'tip', 'order', 'gift', 'pack', 'plan', 'code')),
   add constraint payments_mode_check check (mode in ('pay', 'hold', 'setup', 'saved', 'cash', 'reader', 'gift', 'credit')),
   add constraint payments_status_check check (status in ('open', 'processing', 'authorized', 'succeeded', 'failed', 'canceled')),
   add constraint payments_amount_check check (amount_cents >= 0),
   add constraint payments_tip_check check (tip_cents >= 0),
   add constraint payments_captured_check check (captured_cents >= 0 and captured_cents <= amount_cents + tip_cents),
-  add constraint payments_refunded_check check (refunded_cents >= 0);
+  add constraint payments_refunded_check check (refunded_cents >= 0),
+  add constraint payments_goodwill_check check (goodwill_cents >= 0 and goodwill_cents <= refunded_cents);
 create unique index if not exists payments_intent_id_key
   on core.payments (shop_id, intent_id) where intent_id is not null;
 create unique index if not exists payments_token_hash_key

@@ -233,7 +233,6 @@ input::placeholder{color:#5A6670}
 ::view-transition{pointer-events:none}
 ::view-transition-group(*){animation-duration:260ms;animation-timing-function:var(--go)}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:140ms}
-@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
 
 @media (max-width:374px){.btn-chrome{padding-inline:.8rem}}
 @media (min-width:768px){

@@ -421,6 +421,7 @@ test("the waiting list of a day has those who wait over several days as well", a
   await wait("Early", { date: "2027-01-07" });
   await rig.store.update("reservations", first.block.id, { active: false });
   await rig.store.reserve([{ resource_id: "ana", start_at: rig.at("2027-01-06 00:00"), end_at: rig.at("2027-01-13 13:00"), units: 1, capacity: 1, kind: "block" }]);
+  rig.clock.forward("1m");
   await wait("Long", { date: "2027-01-07", until: "2027-01-20" });
   rig.clock.forward("1m");
   await wait("Twelfth", { date: "2027-01-12" });
@@ -431,7 +432,7 @@ test("the waiting list of a day has those who wait over several days as well", a
   assert.deepEqual([long.date, long.until, long.slots], ["2027-01-07", "2027-01-20", []]);
   assert.equal((await on("2027-01-12"))[1].until, null);
   assert.deepEqual([await names("2027-01-06"), await names("2027-01-07"), await names("2027-01-20"), await names("2027-01-21")], [[], ["Early", "Long"], ["Long"], []]);
-  assert.deepEqual((await rig.ok("admin.waits", {}, rig.staff)).waits.map((row) => row.name).sort(), ["Early", "Long", "Twelfth"]);
+  assert.deepEqual((await rig.ok("admin.waits", {}, rig.staff)).waits.map((row) => row.name), ["Early", "Long", "Twelfth"]);
 
   // An hour opens on the 13th: it shows on that day, and in the whole list, not on the day before.
   const block = (await rig.rows("reservations", { kind: "block", active: true })).find((row) => row.start_at === rig.at("2027-01-06 00:00"));
@@ -441,7 +442,7 @@ test("the waiting list of a day has those who wait over several days as well", a
   assert.deepEqual([(await on("2027-01-13"))[0].slots[0].start, (await on("2027-01-12"))[0].slots], [opening, []]);
   const all = (await rig.ok("admin.waits", {}, rig.staff)).waits.find((row) => row.name === "Long");
   assert.deepEqual([all.slots[0].start, all.slots.length], [opening, 3]);
-  assert.match(alertsOf(await rig.ok("admin.today", { date: "2027-01-13" }, rig.staff), "wait")[0].text, /^Long is waiting for Hot towel shave\. 12 PM is free\.$/);
+  assert.match(alertsOf(await rig.ok("admin.today", { date: "2027-01-13" }, rig.staff), "wait")[0].text, /^Long is waiting for Hot towel shave\. 12:00 PM is free\.$/);
   // Before the sweep has been by, someone whose first day is over is still on the list.
   rig.clock.set("2027-01-09 12:00");
   assert.deepEqual((await rig.ok("admin.waits", {}, rig.staff)).waits.map((row) => row.name), ["Long", "Twelfth"]);
@@ -862,43 +863,63 @@ test("repeat: a visit paid with a credit is repeated with credits, and the rest 
   await rig.check();
 });
 
-test("repeat: all of it is paid with credits or it is not made, also when someone else takes the last ones", async () => {
-  const rig = await startPg(spa(), { at: "2027-01-05 09:00" });
-  const Ops = globalThis.CoreOps;
-  for (let round = 0; round < 6; round += 1) {
-    const buyer = rig.someone();
-    await rig.pay((await rig.ok("pack.start", { packId: "five", client: buyer, idem: rig.idem() })).payment);
-    const id = (await rig.asClient(buyer.email)).client.id;
-    const left = async () => (await rig.rows("credits", { client_id: id })).reduce((sum, row) => sum + row.delta, 0);
-    const wants = (qty, day, hour) => ({ lines: line("session", { qty }), slot: { start: rig.at(day + " " + hour) }, clientId: id, useCredit: true, pay: "none", idem: rig.idem() });
-    const hour = ["10:00", "11:30", "18:00"][round % 3];
-    const made = await rig.ok("admin.booking.new", wants(2, round < 3 ? "2027-01-06" : "2027-01-07", hour), rig.staff);
-    assert.equal(await left(), 3);
-    // Three are left. One person repeats the visit for two, the other books two more for the same client.
-    const [again, other] = await Promise.all([
-      rig.ok("admin.booking.repeat", { id: made.booking.id, everyWeeks: 1, count: 1 }, rig.staff),
-      rig.call("admin.booking.new", wants(2, round < 3 ? "2027-01-20" : "2027-01-21", hour), rig.owner)
-    ]);
-    for (const row of await rig.rows("bookings", { client_id: id, source: "repeat" })) {
-      assert.deepEqual([row.quote.creditUsed && row.quote.creditUsed.count, globalThis.CoreEngine.due(row, []).dueCents], [2, 0]);
-    }
-    if (!again.made.length) assert.equal(again.clashes[0].why, "no_credit");
-    assert.ok(again.made.length || other.ok, "one of them got there");
-    assert.ok((await left()) >= 0);
+/* A client with five sauna visits who used two of them on `day`. */
+async function withTwoUsed(rig, start) {
+  const buyer = rig.someone();
+  await rig.pay((await rig.ok("pack.start", { packId: "five", client: buyer, idem: rig.idem() })).payment);
+  const id = (await rig.asClient(buyer.email)).client.id;
+  const args = (at) => ({ lines: line("session", { qty: 2 }), slot: { start: rig.at(at) }, clientId: id, useCredit: true, pay: "none", idem: rig.idem() });
+  const first = (await rig.ok("admin.booking.new", args(start), rig.staff)).booking;
+  return {
+    id, first, args, left: async () => (await rig.rows("credits", { client_id: id })).reduce((sum, row) => sum + row.delta, 0),
+    repeat: () => rig.ok("admin.booking.repeat", { id: first.id, everyWeeks: 1, count: 1 }, rig.staff),
+    repeats: () => rig.rows("bookings", { client_id: id, source: "repeat" })
+  };
+}
 
-    // The moment that matters: the credits go between the look at them and the booking.
-    const ctx = rig.ctx(rig.staff);
-    const args = Object.assign(wants(2, "2027-02-0" + (round + 1), hour), { pay: undefined, idem: undefined });
-    delete args.pay;
-    const before = (await rig.rows("bookings")).length;
-    const few = await left();
-    if (few < 2) {
-      const err = await Ops.book.make(ctx, args, { by: "staff", pay: "none", credits: 2 }).then(() => null, (thrown) => thrown);
-      assert.equal(err && err.coreStop && err.coreStop.code, "no_credit");
-      assert.deepEqual([(await rig.rows("bookings")).length, await left()], [before, few], "nothing was made and nothing taken");
-    }
+const paidByCredit = (row) => [row.quote.creditUsed ? row.quote.creditUsed.count : 0, globalThis.CoreEngine.due(row, []).dueCents];
+
+test("repeat: two at the same moment, and a visit is paid with credits as a whole or it is not made, on Postgres", async () => {
+  const rig = await startPg(spa(), { at: "2027-01-05 09:00" });
+  // Three visits are left each time. One person repeats a visit for two, the other books two more places.
+  for (const start of ["2027-01-06 10:00", "2027-01-06 18:00", "2027-01-07 10:00", "2027-01-07 18:00"]) {
+    const one = await withTwoUsed(rig, start);
+    const [again, other] = await Promise.all([one.repeat(), rig.call("admin.booking.new", one.args(start.replace("-01-0", "-01-2")), rig.owner)]);
+    assert.deepEqual((await one.repeats()).map(paidByCredit), again.made.map(() => [2, 0]));
+    assert.equal(again.made.length + again.clashes.length, 1);
+    if (again.clashes.length) assert.equal(again.clashes[0].why, "no_credit");
+    assert.ok(again.made.length || other.ok, "one of them got there");
+    assert.ok((await one.left()) >= 0);
   }
   await rig.check();
+});
+
+test("repeat: the credits go while the repeat is being worked out, wherever that is", async () => {
+  const value = globalThis.CoreOps.value;
+  for (const begin of [start, startPg]) {
+    for (const moment of [1, 2, "after"]) {
+      const rig = await begin(spa(), { at: "2027-01-05 09:00" });
+      const one = await withTwoUsed(rig, "2027-01-06 10:00");
+      const facts = value.facts;
+      let calls = 0;
+      // Someone else spends two of the three that are left, right before or right after the repeat looks at them.
+      const spend = async () => {
+        value.facts = facts;
+        await rig.ok("admin.booking.new", one.args("2027-01-20 10:00"), rig.owner);
+      };
+      value.facts = async function () {
+        calls += 1;
+        if (calls === moment) await spend();
+        const out = await facts.apply(value, arguments);
+        if (moment === "after") await spend();
+        return out;
+      };
+      const again = await one.repeat().finally(() => { value.facts = facts; });
+      assert.deepEqual((await one.repeats()).map(paidByCredit), again.made.map(() => [2, 0]), String(moment));
+      if (!again.made.length) assert.deepEqual([again.clashes.map((row) => row.why), await one.left()], [["no_credit"], 1]);
+      await rig.check();
+    }
+  }
 });
 
 test("repeat: a plan covers its number of visits, one a day", async () => {
@@ -1025,8 +1046,11 @@ test("the language of a customer stays when the desk corrects, books or repeats"
   const known = (await byDesk(rig, cut(), "2027-01-07 11:00", { client: { name: "Luz", email: "luz@example.com" } })).booking;
   assert.deepEqual([await lang(picked.id), await lang(known.id)], ["es", "es"]);
   // They say it is English now, and that is what the next one takes.
+  rig.clock.forward("1m");
+  await byDesk(rig, cut(), "2027-01-07 12:00", { client: { name: "Luz", email: "luz@example.com", lang: "en" } });
   await rig.ok("admin.booking.edit", { id: known.id, contact: { name: "Luz", email: "luz@example.com", lang: "en" } }, rig.staff);
   assert.equal(await lang(known.id), "en");
+  rig.clock.forward("1m");
   assert.equal(await lang((await byDesk(rig, cut(), "2027-01-08 11:00", { client: undefined, clientId: row.clientId })).booking.id), "en");
   const plain = (await byDesk(rig, cut(), "2027-01-08 13:00")).booking;
   await rig.ok("admin.booking.edit", { id: plain.id, contact: { name: "Nobody Special", phone: "555-010-7777" } }, rig.staff);
@@ -1357,6 +1381,187 @@ test("nothing can be paid on a booking that is over", async () => {
 });
 
 /* ---------- the words, and the record of who did what ---------- */
+
+test("money given back after the visit is not owed again, unless the owner says so", async () => {
+  const rig = await start(barber(), { at: "2027-01-05 09:00" });
+  const row = await online(rig, cut(), "2027-01-06 10:00", { resourceId: "ana" });
+  rig.clock.set("2027-01-06 10:40");
+  // $40: the $20 deposit, and $20 with a $4 tip on the card at the chair.
+  const paid = await pay(rig, row.id, "saved_card", { tipCents: 400 });
+  await status(rig, row.id, "done");
+  const owed = async () => {
+    const day = await rig.ok("admin.today", {}, rig.staff);
+    const texts = alertsOf(day, "balance_due").map((entry) => entry.text);
+    return [(await checkout(rig, row.id)).dueCents, day.bookings.find((one) => one.id === row.id).dueCents, texts];
+  };
+  assert.deepEqual(await owed(), [0, 0, []]);
+  await rig.ok("admin.refund", { paymentId: paid.payment.id, amountCents: 1000, reason: "One side was uneven", idem: rig.idem() }, rig.owner);
+  assert.deepEqual(await owed(), [0, 0, []]);
+  assert.equal((await checkout(rig, row.id)).paid.find((one) => one.paymentId === paid.payment.id).refundedCents, 1000);
+  await payRefused(rig, row.id, "cash", {}, "not_allowed");
+  await rig.refused("admin.booking.send", { id: row.id, what: "pay" }, "not_allowed", rig.staff);
+  // The other $20 went to the wrong card. They pay it again in cash.
+  const deposit = (await rig.rows("payments", { booking_id: row.id, kind: "deposit" }))[0];
+  await globalThis.CoreOps.pay.refund(rig.ctx(rig.owner), deposit.id, 2000, "Wrong card", { stillOwed: true });
+  assert.deepEqual(await owed(), [2000, 2000, ["Pat Sample A still owes $20."]]);
+  assert.equal((await pay(rig, row.id, "cash")).status, "paid");
+  assert.deepEqual(await owed(), [0, 0, []]);
+  await rig.check();
+});
+
+/* ---------- two people behind one counter ---------- */
+
+/* What a press sees when somebody else does something at the worst moment: after it has looked, before it writes. */
+function meanwhile(rig, other) {
+  let done = false;
+  const tx = async (fn) => {
+    if (!done) { done = true; await other(); }
+    return rig.store.tx(fn);
+  };
+  return { store: Object.assign({}, rig.store, { tx }) };
+}
+
+test("two people press at once: the second one's press is checked against what the first one did", async () => {
+  const rig = await start(barber(), { at: "2027-01-05 09:00" });
+  const other = await rig.asStaff("staff", "Tess");
+  const at = (time, more) => online(rig, cut(), "2027-01-07 " + time, Object.assign({ resourceId: "ana" }, more));
+  const press = (name, args, auth, first) => rig.call(name, args, auth, meanwhile(rig, first));
+  const [both, undone, missed, near, free] = [await at("10:00"), await at("10:30"), await at("11:00"), await at("15:00"), await at("15:30")];
+  rig.clock.set("2027-01-07 11:20");
+
+  // The same button twice is no mistake.
+  const arrive = { id: both.id, status: "arrived" };
+  assert.equal((await press("admin.booking.status", arrive, rig.staff, () => status(rig, both.id, "arrived", other))).ok, true);
+  assert.equal((await rig.rows("audit", { target: both.id, action: "booking.status" })).length, 1);
+  // Set back by one, finished by the other: finishing works from either.
+  await status(rig, undone.id, "arrived");
+  assert.equal((await press("admin.booking.status", { id: undone.id, status: "done" }, rig.staff, () => status(rig, undone.id, "confirmed", other))).ok, true);
+  // $20 deposit. $20 in cash comes in while someone marks them as not here: only the $20 fee stays.
+  const gone = await press("admin.booking.noShow", { id: missed.id }, rig.staff, () => pay(rig, missed.id, "cash", {}, other));
+  assert.deepEqual([gone.ok, gone.outcome.feeCents, gone.outcome.refundCents, gone.money.refundedCents, gone.money.chargedCents], [true, 2000, 2000, 2000, 0]);
+
+  // Moved to another day by one while the other cancels for the customer and saw a $20 fee.
+  const args = (row, more) => Object.assign({ id: row.id, by: "client" }, more);
+  assert.equal((await rig.ok("admin.booking.cancel", args(near, { preview: true }), rig.staff)).outcome.feeCents, 2000);
+  const away = (row, to) => () => rig.ok("admin.booking.move", { id: row.id, slot: { start: rig.at(to), resourceId: "ana" } }, other);
+  const changed = await press("admin.booking.cancel", args(near, { expectCents: 2000 }), rig.staff, away(near, "2027-01-12 15:00"));
+  assert.deepEqual([changed.error.code, changed.error.cents, (await booking(rig, near.id)).status], ["conflict", 0, "confirmed"]);
+  // And closer: letting the fee go is the owner's, also when there was none a second ago.
+  await away(free, "2027-01-12 15:30")();
+  rig.clock.forward("1m");
+  const row = await booking(rig, free.id);
+  const late = await press("admin.booking.cancel", args(free, { fee: "none" }), rig.staff, async () => {
+    rig.clock.set("2027-01-12 10:00");
+    assert.equal((await booking(rig, row.id)).status, "confirmed");
+  });
+  assert.equal(late.error.code, "not_allowed");
+  assert.match(late.error.message, /^Only the owner can let the \$20 late fee go\.$/);
+  // Cancelled by one, moved by the other: a sentence that says what happened.
+  rig.clock.set("2027-01-12 10:01");
+  const no = await press("admin.booking.move", { id: free.id, slot: { start: rig.at("2027-01-14 10:00"), resourceId: "ana" } }, rig.staff, () => rig.ok("admin.booking.cancel", { id: free.id, by: "shop" }, other));
+  assert.match(no.error.message, /cancelled/);
+  await rig.check();
+});
+
+/* A row of numbers that looks random and is the same every time. */
+function dice(seed) {
+  let state = seed;
+  const below = (n) => {
+    state = (state * 1103515245 + 12345) % 2147483648;
+    return Math.floor((state / 2147483648) * n);
+  };
+  return { below, of: (list) => list[below(list.length)] };
+}
+
+/* Forty visits in four chairs on one Saturday, one every 45 minutes: booked on the site with a deposit or a card,
+   or by the desk without payment, with cash or with a pay link. */
+async function fullSaturday() {
+  const shop = barber();
+  for (const name of ["Cam", "Dee"]) shop.resources.push({ id: name.toLowerCase(), kind: "staff", name, services: ["cut", "kids"] });
+  const rig = await startPg(shop, { at: "2027-01-06 09:00" });
+  const chairs = shop.resources.map((chair) => chair.id);
+  const ids = [];
+  for (let n = 0; n < 40; n += 1) {
+    const start = rig.at("2027-01-09 08:00") + Math.floor(n / 4) * 45 * MINUTE;
+    const lines = n % 8 === 0 ? line("shave") : n % 5 === 3 ? line("kids") : cut();
+    const args = { lines, slot: { start, resourceId: chairs[n % 4] }, client: rig.someone(), idem: rig.idem() };
+    rig.ip = "203.0.113." + (n + 1);
+    if (n % 3 === 2) {
+      ids.push((await rig.ok("admin.booking.new", Object.assign(args, { pay: ["none", "cash", "link"][((n - 2) / 3) % 3] }), rig.staff)).booking.id);
+      continue;
+    }
+    const made = await rig.ok("book.start", Object.assign(args, { agreed: true }));
+    if (made.payment) await rig.pay(made.payment);
+    ids.push((await rig.rows("bookings", { ref: made.booking.ref }))[0].id);
+  }
+  return { rig, ids, chairs };
+}
+
+test("a Saturday with 40 visits and two people pressing buttons on the same ones at once, on Postgres", async () => {
+  const { rig, ids, chairs } = await fullSaturday();
+  const roll = dice(20270109);
+  const press = (name, args, who) => rig.call(name, args, who);
+  const taking = (method) => (id, who) => press("admin.checkout.pay", { bookingId: id, method, tipCents: method === "link" ? 0 : roll.of([0, 400]), idem: rig.idem() }, who);
+  const to = (value) => (id, who) => press("admin.booking.status", { id, status: value }, who);
+  const cancel = (by) => (id, who) => press("admin.booking.cancel", { id, by }, who);
+  const buttons = {
+    arrived: to("arrived"), done: to("done"), undo: to("confirmed"), cash: taking("cash"), card: taking("saved_card"), link: taking("link"),
+    shop: cancel("shop"), client: cancel("client"), noShow: (id, who) => press("admin.booking.noShow", { id }, who),
+    move: (id, who) => press("admin.booking.move", { id, slot: { start: rig.at("2027-01-09 14:00") + roll.below(24) * 5 * MINUTE, resourceId: roll.of(chairs) } }, who),
+    later: (id, who) => press("admin.booking.move", { id, slot: { start: rig.at("2027-01-13 13:00") + roll.below(16) * 15 * MINUTE } }, who),
+    beard: (id, who) => press("admin.checkout.extra", { bookingId: id, id: "beard" }, who)
+  };
+  // What a person reads when it does not go through. Anything else is a sentence nobody has looked at.
+  const PLAIN = [
+    /^This (?:booking is cancelled|booking is marked as a no-show|customer has arrived|customer has not arrived yet|visit is finished)\.$/,
+    /^Nothing is due any more\.$/, /^This visit is over, so it can not be cancelled\.$/, /^We are closed then\. Pick another time\.$/,
+    /^That visit has not started yet\. It is at (?:Sat, Jan 9|Wed, Jan 13) at /, /^That visit is on Wed, Jan 13\. Move it first if they are here now\.$/,
+    /^That time was just taken\. Here (?:are the next (?:two|three)|is the next one)\.$/,
+    /^There is no card on file for this booking\. Send a pay link instead\.$/, /^The most that can be added as a tip on this card is \$/, /^No more tip can be added on this card\./,
+    /^That is more than what is still due/
+  ];
+  rig.clock.set("2027-01-09 12:05");
+  const refused = [];
+  for (let round = 0; round < 3; round += 1) {
+    for (const id of ids) {
+      const names = [roll.of(Object.keys(buttons)), roll.of(Object.keys(buttons))];
+      const answers = await Promise.all(names.map((name, i) => buttons[name](id, i ? rig.owner : rig.staff)));
+      answers.forEach((answer, i) => { if (!answer.ok) refused.push([names.join(" and ") + ", " + names[i], answer.error]); });
+    }
+    rig.clock.forward("70m");
+  }
+  for (const [what, error] of refused) assert.ok(PLAIN.some((words) => words.test(error.message)), what + ": " + error.code + " " + error.message);
+  assert.ok(refused.length > 30, "people did get in each other's way");
+  rig.clock.forward("11m");
+  await rig.sweep();
+
+  // The books. A visit that is on was not paid twice, one that is off left the shop its fee and nothing more.
+  const seen = new Set();
+  for (const id of ids) {
+    const row = await booking(rig, id);
+    const payments = await rig.rows("payments", { booking_id: id });
+    const sums = globalThis.CoreEngine.due(row, payments);
+    const taken = payments.filter((one) => one.status === "succeeded");
+    const kept = taken.reduce((total, one) => total + one.captured_cents - one.refunded_cents, 0);
+    const tips = taken.reduce((total, one) => total + one.tip_cents, 0);
+    const name = row.ref + " " + row.status + " " + JSON.stringify(taken.map((one) => [one.kind, one.mode, one.captured_cents, one.refunded_cents]));
+    seen.add(row.status);
+    if (["cancelled", "no_show"].includes(row.status)) {
+      const ownTips = taken.filter((one) => one.kind === "tip").reduce((total, one) => total + one.captured_cents, 0);
+      assert.ok(kept <= row.quote.outcome.feeCents + ownTips, name + " for a fee of " + row.quote.outcome.feeCents);
+      assert.ok(taken.filter((one) => one.kind.startsWith("fee_")).length <= 1, name);
+      assert.ok(!payments.some((one) => ["processing", "authorized"].includes(one.status)), name);
+    } else assert.equal(kept - tips + sums.dueCents, sums.totalCents, name);
+    assert.ok((await rig.rows("audit", { target: id, action: "admin.booking.cancel" })).length || row.status !== "cancelled", name);
+  }
+  assert.ok(seen.size >= 4, "every kind of end was there: " + [...seen]);
+  const { totals } = await rig.ok("admin.today", { date: "2027-01-09" }, rig.owner);
+  const today = (await rig.rows("payments", { status: "succeeded" })).filter((one) => one.settled_at >= rig.at("2027-01-09 00:00"));
+  assert.deepEqual([totals.takenCents, totals.tipsCents], [
+    today.reduce((total, one) => total + one.captured_cents - one.tip_cents, 0), today.reduce((total, one) => total + one.tip_cents, 0)
+  ]);
+  await rig.check();
+});
 
 test("everything that changes something is written down, and the words are plain", async () => {
   const rig = await start(barber(), { at: "2027-01-05 09:00" });

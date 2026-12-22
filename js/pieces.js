@@ -39,7 +39,8 @@ window.Pieces = (function () {
     place.textContent = words || "";
   }
 
-  function low(text) { return text.charAt(0).toLowerCase() + text.slice(1); }
+  /* A name in the middle of a sentence. California keeps its capital there. */
+  function low(text) { return /^California/.test(text) ? text : text.charAt(0).toLowerCase() + text.slice(1); }
 
   function plainPrice(cents) { return (cents / 100).toFixed(2); }
 

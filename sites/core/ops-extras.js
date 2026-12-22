@@ -897,13 +897,20 @@
     return !!(to && to.email && !isEmailOf(purchase.contact, to.email));
   }
 
+  /* A person as a purchase keeps them. lang only when it was given: it is the language of the messages to them. */
+  function personOf(person) {
+    const kept = { name: person.name, email: person.email || null, phone: person.phone || null };
+    if (person.lang) kept.lang = person.lang;
+    return kept;
+  }
+
   /* The person who buys: as typed, or the one who is signed in. */
   function buyerOf(ctx, person, field) {
     const self = signedIn(ctx);
     const typed = person || (self ? { name: self.name, email: self.email, phone: self.phone } : null);
     if (!typed || !typed.name) Ops.stop("bad_request", "Please give a name.", field + ".name");
     if (!typed.email && !typed.phone) Ops.stop("bad_request", "Please give an email address or a phone number.", field + ".email");
-    return { name: typed.name, email: typed.email || null, phone: typed.phone || null };
+    return personOf(typed);
   }
 
   async function carOf(ctx, vehicle) {
@@ -1724,7 +1731,7 @@
   /* Someone from the client book, or a new person as typed. */
   async function counterBuyer(ctx, args) {
     if (!args.clientId === !args.client) Ops.stop("bad_request", "Please say who it is for.", "client");
-    if (!args.clientId) return { name: args.client.name, email: args.client.email || null, phone: args.client.phone || null };
+    if (!args.clientId) return personOf(args.client);
     const row = await pickedClient(ctx.store, args.clientId);
     return { name: row.name, email: row.email, phone: row.phone };
   }
@@ -1973,14 +1980,14 @@
     const purchase = await ctx.store.tx(async (tx) => {
       const buyer = args.client || args.to;
       const client = buyer.email || buyer.phone ? await Ops.client(ctx, tx, buyer, {}) : null;
-      const contact = { name: buyer.name, email: buyer.email || null, phone: buyer.phone || null };
+      const contact = personOf(buyer);
       const id = ctx.id("pu");
       const token = await Ops.token(ctx, "purchase", { id, link_v: 1 });
       const row = await tx.insert("purchases", {
         id, kind: "gift", client_id: client ? client.id : null, contact, quote, link_v: 1, token_hash: token.hash, idem: before.hash, idem_args: before.argsHash,
         detail: {
           amountCents: args.serviceId ? null : args.amountCents, serviceId: args.serviceId || null, message: args.message || null, design: null, deliverAt: null,
-          to: { name: args.to.name, email: args.to.email || null }, from: args.client ? { name: args.client.name, email: args.client.email || null } : { name: ctx.config.name, email: null },
+          to: Object.assign({ name: args.to.name, email: args.to.email || null }, args.to.lang ? { lang: args.to.lang } : {}), from: args.client ? { name: args.client.name, email: args.client.email || null } : { name: ctx.config.name, email: null },
           expiresAt: args.expiresAt || null, byShop: true
         }
       });

@@ -1121,7 +1121,7 @@
   paintLine();
   core.ready().then(function () { paintShop(); openDiary(); });
   core.on("catalog", function () { paintPrices(true); paintShop(); paintRule(); tidy(); paint(); openDiary(true); });
-  core.on("booking", function () { openDiary(true, true); });          // another tab, or the shop's own page
+  core.on("booking", function (news) { if (news && news.elsewhere) openDiary(true, true); });          // another tab, or the shop's own page
   setInterval(paintShop, 60000);
 
   // The states that are hard to meet by chance, to look at them: ?look=full and so on. A demo only.

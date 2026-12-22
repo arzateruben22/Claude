@@ -118,14 +118,16 @@
       fields: {
         client_id: "text", booking_id: "text", order_id: "text", purchase_id: "text", card_id: "text", voucher_id: "text",
         kind: "text", mode: "text", status: "text",
-        amount_cents: "int", tip_cents: "int", captured_cents: "int", refunded_cents: "int", currency: "text",
+        amount_cents: "int", tip_cents: "int", captured_cents: "int", refunded_cents: "int", goodwill_cents: "int", currency: "text",
         intent_id: "text", charge_id: "text", card_brand: "text", card_last4: "text", lapses_at: "time",
         failure_code: "text", failure_message: "text", tries: "int", disputed: "bool", waived: "bool",
         token_hash: "text", link_v: "int", off_session: "bool",
         by_staff: "text", due_at: "time", settled_at: "time", sample: "bool"
       },
+      // goodwill_cents: the part of refunded_cents that went back after the visit or the order was over. It is not owed again.
+      // settled_at: when the card was saved, the hold placed or the money taken. For a hold that is taken: that moment.
       defaults: {
-        status: "open", amount_cents: 0, tip_cents: 0, captured_cents: 0, refunded_cents: 0, currency: "usd",
+        status: "open", amount_cents: 0, tip_cents: 0, captured_cents: 0, refunded_cents: 0, goodwill_cents: 0, currency: "usd",
         tries: 0, disputed: false, waived: false, link_v: 1, off_session: false, sample: false
       },
       unique: [["intent_id"], ["token_hash"]]

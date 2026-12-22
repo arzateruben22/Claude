@@ -384,6 +384,16 @@ walk("a hold: take part of it, or let it go", async (t) => {
   assert.equal((await bill(shop, next.id)).dueCents, Math.max(0, due - next.heldCents));
 });
 
+walk("a stop: Directions under the address, Other beside the slab", async (t) => {
+  const shop = await t.open({ shop: "carcare" });
+  const row = (await shop.core("today")).bookings.find((one) => one.status === "confirmed" && one.address);
+  await shop.page.evaluate((id) => CoreConsole.app.go("visit", id), row.id);
+  await shop.quiet();
+  await shop.sees("Directions");
+  await shop.tap("Other");
+  await shop.sees("Running late");
+});
+
 walk("cancel late: the fee, and the way without one", async (t) => {
   const shop = await t.open({ shop: "barber" });
   const row = (await shop.core("today")).bookings.find((one) => one.name === "Amara Whitfield");
@@ -534,7 +544,7 @@ for (const kind of ["barber", "carcare", "restaurant", "spa"]) {
 /* The real operations behind a small api, and a page whose clock is the server's. cut: "before" loses the request,
    "after" does the work and loses the answer. */
 async function live(t, spec) {
-  const rig = await start(all.barber(), { at: "2027-01-05 14:14" });
+  const rig = await start({ ...all.barber(), privacyUrl: "https://shop.example/privacy" }, { at: "2027-01-05 14:14" });
   await globalThis.CoreSeed.fill({ ...rig.ctx(rig.system), demo: true });
   const net = { cut: null, slow: 0, asked: [], rig };
   const api = async (body, token) => {

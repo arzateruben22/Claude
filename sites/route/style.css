@@ -525,3 +525,29 @@ body.is-held { overflow: hidden; }
 .gift input { width: 100%; text-transform: uppercase; }
 .gift p { grid-column: 1 / -1; }
 @container sheet (max-width: 17rem) { .zip.gift { grid-template-columns: 1fr; justify-items: start; } }
+
+/* ---------- paying, and what was booked ---------- */
+
+.c-note { background: var(--land); padding: 10px 14px; font-weight: 600; font-size: .9375rem; line-height: 1.35; color: var(--ink); }
+.sheet__body > .c-note { margin-bottom: 18px; }
+.c-paystep__box { margin: 14px 0 0; padding: 0; border: 0; min-width: 0; }
+.c-paystep__title { padding: 0; margin-bottom: 6px; font-weight: 600; line-height: 1.25; }
+.c-paystep__outcomes-title { font-weight: 600; margin-top: 14px; }
+.c-paystep__note { font-size: .9375rem; line-height: 1.4; color: var(--quiet); }
+.c-paystep__outcome { display: grid; grid-template-columns: 24px 1fr; gap: 12px; align-items: center; min-height: 48px; padding: 6px 0; border-top: 1.5px solid var(--rule); line-height: 1.3; cursor: pointer; }
+.c-paystep__outcome:first-of-type { border-top: 0; }
+.c-paystep__outcome input { appearance: none; width: 22px; height: 22px; margin: 0; border: 2px solid var(--ink); border-radius: 50%; background: #fff; }
+.c-paystep__outcome input:checked { background: var(--ink); box-shadow: inset 0 0 0 4px #fff; }
+.sheet__bar .bar-terms { flex: 1 0 100%; font-size: .9375rem; line-height: 1.35; }
+.sheet__bar .bar-wrong { flex: 1 0 100%; line-height: 1.35; }
+.sheet__bar:empty { display: none; }
+.sheet .lead { margin-top: 8px; }
+.saved { margin-top: 18px; }
+.sheet .times:has(.is-kept), .alone .times:has(.is-kept) { position: relative; padding-left: 38px; }
+.alone .times:has(.is-kept)::before { content: ""; position: absolute; left: 6px; top: -6px; bottom: -6px; width: 11px; background: var(--paper); border: solid var(--ink); border-width: 0 1.5px; }
+.alone .times li::before { left: -21px; top: calc(50% - 6px); width: 12px; height: 12px; }
+.time.is-kept { background-color: var(--green); border-color: var(--green); color: #fff; }
+.time.is-kept:hover { background-color: var(--green); box-shadow: none; }
+.ways { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.mailed { margin-top: 20px; padding-top: 12px; border-top: 1.5px solid var(--rule); line-height: 1.4; }
+.mailed .in { display: inline-block; }

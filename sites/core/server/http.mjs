@@ -2,6 +2,7 @@
 
      import { handle, readEnv } from "./http.mjs";
      const env = readEnv((name) => Deno.env.get(name));       // once, when the function starts. Throws when something is missing
+     const sql = postgres(env.CORE_DB_URL, driverFor(env));   // how store-pg.mjs wants to be connected, and encrypted
      const answer = await handle(request, env, { sql, config: SHOP });
 
    deps: { sql, config, fetch, now, log, route, later }
@@ -32,6 +33,13 @@
    CORS only tells a browser which pages may read an answer. Anyone can send a request
    without a browser, so nothing here leans on it: who may do what is decided in ops.js.
 
+   WHAT A REFUSAL GIVES AWAY
+
+   What the shop's own files say to every visitor anyway: the shop's id and the names of the
+   operations. A session that is over, was signed out, was switched off or never was one gets
+   the same answer as no session at all, so nobody learns that a token used to be good. A
+   wrong shop or an unknown operation is answered before the database is asked.
+
    WHAT IS LOGGED
 
    One line per request: the operation (only a name we know), what kind of caller, the
@@ -59,9 +67,13 @@ const Ops = globalThis.CoreOps;
 
 const KB = 1024;
 const BODY_MAX = 64 * KB;
-const PHOTO_BODY_MAX = 7 * KB * KB; // 5 MB as it was, a third more as text
 const EVENT_MAX = 256 * KB;
-const PHOTO_OP = "admin.client.photo.add";
+/* What may be larger, how much, and for whom. */
+const LARGER = {
+  "admin.client.photo.add": { max: 7 * KB * KB, roles: ["owner", "staff"] }, // 5 MB as it was, a third more as text
+  "admin.clients.import": { max: 1.5 * KB * KB, roles: ["owner"] } // 200 people, 6000 characters each
+};
+const LARGEST = Math.max(...Object.values(LARGER).map((one) => one.max));
 const ROUTES = ["api", "stripe-webhook", "cron"];
 
 /* The one line for a server that is not set up. The names that are wrong go to the log only. */
@@ -103,6 +115,17 @@ function isAppDatabase(text) {
   return Boolean(url) && /^postgres(ql)?:$/.test(url.protocol) && /^core_app(\.[a-z0-9]+)?$/.test(decodeURIComponent(url.username)) && Boolean(url.hostname);
 }
 
+/* The certificates in what somebody pasted, each as it stands in its file, or null. A field on a
+   web page may have made one line of them, with spaces or with "\n" written out. */
+function certificatesIn(text) {
+  const shape = /-----BEGIN CERTIFICATE-----([\sA-Za-z0-9+/=]+)-----END CERTIFICATE-----/g;
+  const plain = text.replace(/\\r|\\n/g, "\n");
+  const found = Array.from(plain.matchAll(shape), (one) => one[1].replace(/\s/g, ""));
+  // Notes between them are fine. A key is not: it does not belong here.
+  if (!found.length || found.some((one) => !one.startsWith("MI")) || plain.replace(shape, "").includes("-----BEGIN")) return null;
+  return found.map((one) => "-----BEGIN CERTIFICATE-----\n" + one.match(/.{1,64}/g).join("\n") + "\n-----END CERTIFICATE-----\n").join("");
+}
+
 /* Long, and not one key on the keyboard held down. */
 const isSecret = (text) => text.length >= 32 && new Set(text).size >= 8;
 
@@ -124,6 +147,7 @@ const REQUIRED = {
 
 /* These may be left out. When one is there it has to make sense. */
 const OPTIONAL = {
+  CORE_DB_CA: (text) => Boolean(certificatesIn(text)),
   RESEND_API_KEY: (text) => !/\s/.test(text),
   MAIL_FROM: (text) => /^[^\r\n]*[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+>?$/.test(text),
   TWILIO_ACCOUNT_SID: (text) => /^AC[A-Za-z0-9]+$/.test(text),
@@ -131,6 +155,9 @@ const OPTIONAL = {
   TWILIO_FROM: (text) => /^(\+\d{7,15}|MG[A-Za-z0-9]+)$/.test(text),
   SUPABASE_URL: (text, all) => isSafeAddress(parseUrl(text), all),
   SUPABASE_SERVICE_ROLE_KEY: (text) => !/\s/.test(text),
+  SUPABASE_SECRET_KEY: (text) => !/\s/.test(text),
+  // Written by the platform and not by a person. files.mjs makes of it what it can; a surprise in it must not close the shop.
+  SUPABASE_SECRET_KEYS: (text) => text.length > 0,
   CORE_IP_HEADER: (text) => /^[a-z0-9-]{1,60}$/i.test(text),
   CORE_ENV: (text) => ["test", "live"].includes(text),
   // An address of our own for Stripe would send the shop's key there. In a test only.
@@ -156,9 +183,27 @@ export function readEnv(get) {
   const env = Object.freeze(Object.assign(all, {
     CORE_ALLOWED_ORIGINS: Object.freeze(origins(all.CORE_ALLOWED_ORIGINS)),
     CORE_IP_HEADER: (all.CORE_IP_HEADER || "cf-connecting-ip").toLowerCase()
-  }));
+  }, all.CORE_DB_CA ? { CORE_DB_CA: certificatesIn(all.CORE_DB_CA) } : null));
   ready.add(env);
   return env;
+}
+
+/* ---------- the line to the database ---------- */
+
+const isDatabaseHere = (env) => isLocal(parseUrl(env.CORE_DB_URL));
+
+/* Behind Supabase's pooler in transaction mode: no named statements, no question about types, and
+   only a few connections, because many copies of a function may run at once (store-pg.mjs says why).
+
+   With CORE_DB_CA the database has to show a certificate signed by it, made out to the name in the
+   address. Without it the line is encrypted and nobody is asked who they are: somebody in between
+   could read along. What is set here wins over anything written behind the address ("?sslmode="). */
+export function driverFor(env) {
+  const checked = env.CORE_DB_CA ? { ca: env.CORE_DB_CA, rejectUnauthorized: true } : null;
+  return {
+    prepare: false, fetch_types: false, max: 3, idle_timeout: 20, connect_timeout: 10, onnotice: () => {},
+    ssl: checked || (isDatabaseHere(env) ? false : "require")
+  };
 }
 
 /* ---------- the log ---------- */
@@ -240,7 +285,7 @@ function isJson(request) {
    once, at the first limit: it gives the new limit, or the same one to stop. Null means too large. */
 async function readBody(request, limit, more) {
   const claimed = Number(request.headers.get("content-length") || 0);
-  if (claimed > (more ? PHOTO_BODY_MAX : limit)) return null;
+  if (claimed > (more ? LARGEST : limit)) return null;
   if (!request.body) return new Uint8Array(0);
   const reader = request.body.getReader();
   const parts = [];
@@ -310,8 +355,10 @@ function workshop(env, deps) {
   if (known && known.shop === deps.config && known.fetch === deps.fetch && known.now === deps.now) return known;
   const shop = deps.config;
   if (!shop || shop.id !== env.CORE_SHOP_ID) throw new Error("the shop file is not the one of CORE_SHOP_ID");
-  // A demo's codes, PIN and sample people are for everyone to see. It never gets a real database.
+  // A demo's codes, PIN and sample people are for everyone to see. It never gets a real database. And
+  // a preview has hours or terms the shop has not said yes to: nobody may book by them for real.
   if (shop.demo === true && env.CORE_ENV !== "test") throw new Error("this shop file is a demo");
+  if (shop.preview === true && env.CORE_ENV !== "test") throw new Error("this shop file is still a preview");
   const send = deps.fetch || ((url, request) => globalThis.fetch(url, request));
   const made = {
     shop, fetch: deps.fetch, now: deps.now, send, laid: null, config: null,
@@ -352,12 +399,14 @@ async function contextFor(env, deps, job) {
 
 const SYSTEM = { kind: "system", client: null, staff: null, session: null };
 
-/* Without an address every visitor counts as the same one, and a busy evening looks like an attack. */
-function tellOnce(env, job) {
-  const made = kept.get(env);
-  if (made.toldAddress) return;
-  made.toldAddress = true;
-  job.warn({ level: "warn", op: "address", message: "no address in the header " + env.CORE_IP_HEADER + ": all visitors share one limit" });
+/* Something about the settings that whoever runs the shop should know. Said with the first call, not with every one. */
+const told = new WeakMap();
+
+function tellOnce(env, job, about, message) {
+  const before = told.get(env) || new Set();
+  if (before.has(about)) return;
+  told.set(env, before.add(about));
+  job.warn({ level: "warn", op: about, message });
 }
 
 /* ---------- POST /api ---------- */
@@ -411,27 +460,37 @@ async function api(request, env, deps, job) {
     return ctx;
   };
 
-  // Only a photo may be larger, and only from somebody who is signed in to the console: checked
-  // when the first 64 KB are there, before the rest is taken in.
+  // Only what LARGER lists may be larger, and only from somebody who is signed in to the console:
+  // checked when the first 64 KB are there, before the rest is taken in.
+  let letIn = null;
   const mayBeLarger = async (sofar) => {
     const start = new TextDecoder().decode(sofar.subarray(0, 200));
-    const isPhoto = /^\s*\{\s*"op"\s*:\s*"admin\.client\.photo\.add"\s*,/.test(start);
-    if (!isPhoto) return BODY_MAX;
+    const found = /^\s*\{\s*"op"\s*:\s*"([A-Za-z.]{1,60})"\s*,/.exec(start);
+    const rule = found && Object.hasOwn(LARGER, found[1]) ? LARGER[found[1]] : null;
+    if (!rule) return BODY_MAX;
     const { auth } = await enter();
-    return auth.kind === "staff" && auth.staff.role !== "station" ? PHOTO_BODY_MAX : BODY_MAX;
+    if (auth.kind !== "staff" || !rule.roles.includes(auth.staff.role)) return BODY_MAX;
+    letIn = found[1];
+    return rule.max;
   };
   const bytes = await readBody(request, BODY_MAX, mayBeLarger);
   if (!bytes) return no(413, "bad_request", "That is too much at once.");
   const body = parseJson(bytes);
   if (!body || typeof body.op !== "string") return no(400, "bad_request", "That could not be read.");
   // The name was read from the first bytes. A second "op" further on does not change what it was let in for.
-  if (bytes.byteLength > BODY_MAX && body.op !== PHOTO_OP) return no(413, "bad_request", "That is too much at once.");
+  if (bytes.byteLength > BODY_MAX && body.op !== letIn) return no(413, "bad_request", "That is too much at once.");
   if (body.shop !== env.CORE_SHOP_ID) return no(404, "not_found", "That shop is not here.");
 
   const op = Ops.list().find((one) => one.name === body.op) || null;
   job.op = op ? op.name : "unknown";
+  if (!op) {
+    const nothing = await Ops.call({}, body.op, {}); // its own words for it, and no database
+    job.code = nothing.error.code;
+    return answer(statusOf(nothing), nothing, cors);
+  }
   await enter();
-  if (!ctx.ip) tellOnce(env, job);
+  // Without an address every visitor counts as the same one, and a busy evening looks like an attack.
+  if (!ctx.ip) tellOnce(env, job, "address", "no address in the header " + env.CORE_IP_HEADER + ": all visitors share one limit");
   job.caller = ctx.auth.kind === "staff" ? ctx.auth.staff.role : ctx.auth.kind;
   const result = await Ops.call(ctx, body.op, body.args);
   job.code = result.ok ? "ok" : result.error.code;
@@ -535,6 +594,7 @@ export async function handle(request, env, deps = {}) {
       job.code = "no such address";
       response = answer(404, refusal("not_found", "There is nothing here."));
     } else {
+      if (!env.CORE_DB_CA && !isDatabaseHere(env)) tellOnce(env, job, "database", "CORE_DB_CA is not set: the line to the database is encrypted, but the database is not asked who it is");
       response = await HANDLERS[route](request, env, deps, job);
     }
   } catch (err) {

@@ -125,7 +125,7 @@ window.Paper = function (core) {
     const quote = booking.quote || {}, day = paidAt ? ", " + shortDay(paidAt) : "";
     if (booking.status === "cancelled") return stamp("Canceled", booking.paid ? exact(booking.paid) + " kept" : "Nothing owed");
     if (booking.status === "no_show") return stamp("Missed", booking.paid ? exact(booking.paid) + " kept" : dayName(dateOf(booking.start)));
-    if (core.mode === "demo") return stamp("Preview", "Not charged");
+    if (core.mode === "demo" && booking.status !== "done") return stamp("Preview", "Not charged");
     if (!booking.due) return stamp("Paid in full", exact(booking.paid || quote.giftCents || quote.totalCents) + day);
     if (booking.paid) return stamp("Deposit paid", exact(booking.paid) + day);
     if (quote.giftCents) return stamp("Deposit paid", "Gift card");

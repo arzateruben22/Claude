@@ -370,6 +370,9 @@
     $("write").dataset.step = name;
     // Past the first step the card is only looked at, except that a typing mistake can still be put right.
     $("paper-tap").hidden = name !== "write";
+    // While it is being paid for, the card is what is being paid for.
+    [to, words, from].forEach(function (input) { input.readOnly = name === "pay"; });
+    $("sign").disabled = name === "pay";
   }
 
   /* Moves to a step, keeps the card where it is, and puts the reader at the new heading. */

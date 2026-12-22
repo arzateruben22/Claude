@@ -591,12 +591,14 @@
 
   /* ---------- the waiting list ---------- */
 
-  /* The free times that would suit someone who is waiting, as ops-book.js sees them now. */
-  async function slotsForWait(ctx, wait) {
+  /* The free times that would suit someone who is waiting, as ops-book.js sees them now: on one day, or without a date
+     on every day they wait for. */
+  async function slotsForWait(ctx, wait, date) {
     let answer;
     try {
-      answer = await Ops.book.slots(ctx, {
-        lines: requestLines(wait.lines), date: wait.day, resourceId: wait.resource_id || undefined,
+      if (!date && wait.until_day) answer = { slots: await Ops.book.waitSlots(ctx, wait) };
+      else answer = await Ops.book.slots(ctx, {
+        lines: requestLines(wait.lines), date: date || wait.day, resourceId: wait.resource_id || undefined,
         partySize: wait.party_size || undefined, zone: wait.zone || undefined
       });
     } catch (err) {
@@ -607,16 +609,19 @@
       .map((slot) => ({ start: slot.start, end: slot.end, resourceId: slot.resourceId, label: slot.label }));
   }
 
-  function waitsOn(ctx, date) {
-    const day = date || { gte: shopDate(ctx.config, ctx.now()) };
-    return ctx.store.find("waits", { kind: "visit", status: { in: WAITING }, day }, { order: "created_at", limit: 200 });
+  /* Who waits for a day, those who wait over several days included. Without a date: everyone whose last day is to come. */
+  async function waitsOn(ctx, date) {
+    const from = date || shopDate(ctx.config, ctx.now());
+    const find = (where) => ctx.store.find("waits", Object.assign({ kind: "visit", status: { in: WAITING } }, where), { order: "created_at", limit: 200 });
+    const rows = (await find({ day: date || { gte: from } })).concat(await find({ day: { lt: from }, until_day: { gte: from } }));
+    return rows.sort((a, b) => a.created_at - b.created_at).slice(0, 200);
   }
 
   async function waitAlerts(ctx, date) {
     if (date < shopDate(ctx.config, ctx.now())) return [];
     const out = [];
     for (const wait of (await waitsOn(ctx, date)).slice(0, 10)) {
-      const slots = await slotsForWait(ctx, wait);
+      const slots = await slotsForWait(ctx, wait, date);
       if (!slots.length) continue;
       out.push(alert("wait", nameOf(wait) + " is waiting for " + waitNames(ctx, wait) + ". " + timeText(ctx, slots[0].start, "time") + " is free.", {}, slots[0].start));
     }
@@ -631,10 +636,17 @@
   async function waitsOp(ctx, args) {
     const today = shopDate(ctx.config, ctx.now());
     const waits = [];
+    const asked = new Map();   // many people wait for the same thing: it is looked up once
+    const freeFor = (row) => {
+      const key = JSON.stringify([requestLines(row.lines), row.resource_id, row.party_size, row.zone, args.date ? null : [row.day, row.until_day]]);
+      if (!asked.has(key)) asked.set(key, slotsForWait(ctx, row, args.date));
+      return asked.get(key);
+    };
     for (const row of await waitsOn(ctx, args.date)) {
       const view = Ops.view.wait(row, "staff", { config: ctx.config });
-      const slots = row.day >= today ? await slotsForWait(ctx, row) : [];
-      waits.push(Object.assign(view, { name: nameOf(row), services: waitNames(ctx, row), slots }));
+      const isOver = (args.date || row.until_day || row.day) < today;
+      const slots = isOver ? [] : await freeFor(row);
+      waits.push(Object.assign(view, { until: row.until_day || null, name: nameOf(row), services: waitNames(ctx, row), slots }));
     }
     return Ops.ok({ waits });
   }
@@ -961,11 +973,15 @@
     if (args.status === "confirmed") await checkSameDay(ctx, row);
     else if (row.start_at >= dayRange(ctx.config, shopDate(ctx.config, ctx.now())).to) Ops.stop("not_allowed", "That visit is on " + timeText(ctx, row.start_at, "day") + ". Move it first if they are here now.");
     await ctx.store.tx(async (tx) => {
-      const updated = await tx.update("bookings", row.id, { status: args.status }, { status: row.status });
+      // The lock that cancelling, moving and paying take: whoever comes second sees what the first one did.
+      await lockMoney(tx, row.id);
+      const was = (await tx.get("bookings", row.id)).status;
+      if (was === args.status) return;   // pressed by both of them
+      const updated = FROM[args.status].includes(was) ? await tx.update("bookings", row.id, { status: args.status }, { status: was }) : null;
       if (!updated) notNow(await tx.get("bookings", row.id));
-      await Ops.audit(ctx, tx, "booking.status", row.id, { from: row.status, to: args.status });
+      await Ops.audit(ctx, tx, "booking.status", row.id, { from: was, to: args.status });
       if (args.status === "done") await afterVisit(ctx, tx, updated);
-      if (args.status === "confirmed" && row.status === "done") await undoVisit(ctx, tx, updated);
+      if (args.status === "confirmed" && was === "done") await undoVisit(ctx, tx, updated);
       if (args.status === "confirmed") await dropSaid(ctx, tx, row.id, "it was undone");
     });
     if (args.status !== "confirmed" && letsGoEarly(row)) await letGoOnArrival(ctx, row.id);
@@ -1120,16 +1136,21 @@
     const again = row.status === "cancelled" && args.preview !== true && !!(row.quote && row.quote.outcome);
     if (!CANCELLABLE.includes(row.status) && !again) notNow(row);
     const fee = args.fee || "policy";
-    const payments = again ? await paymentsAt(ctx, row.id, row.cancelled_at, row.quote.outcome) : await Ops.pay.forSubject(ctx.store, { booking_id: row.id });
-    if (!again) {
-      const byPolicy = outcomeFor(ctx, row, payments, "cancel", args.by, "policy");
-      const outcome = outcomeFor(ctx, row, payments, "cancel", args.by, fee);
+    let payments = again ? await paymentsAt(ctx, row.id, row.cancelled_at, row.quote.outcome) : await Ops.pay.forSubject(ctx.store, { booking_id: row.id });
+    const checked = (now, paid, outcome) => {
+      const byPolicy = outcomeFor(ctx, now, paid, "cancel", args.by, "policy");
       if (fee === "none" && byPolicy.feeCents > 0) needOwner(ctx, "Only the owner can let the " + money(ctx, byPolicy.feeCents) + " late fee go.");
-      if (args.preview === true) return Ops.ok({ preview: true, booking: bookingView(ctx, row, payments), outcome, money: null, link: null });
-      checkSeen(ctx, args.expectCents, outcome.feeCents);
+      if (args.preview !== true) checkSeen(ctx, args.expectCents, outcome.feeCents);
+      payments = paid;   // what is told afterwards about the money starts from here
+    };
+    if (args.preview === true) {
+      const outcome = outcomeFor(ctx, row, payments, "cancel", args.by, fee);
+      checked(row, payments, outcome);
+      return Ops.ok({ preview: true, booking: bookingView(ctx, row, payments), outcome, money: null, link: null });
     }
+    // Looked at with the booking as it is at that moment: someone may have moved it closer since this screen was opened.
     // Asked again, ops-book.js gives the first outcome and only finishes what a crash left undone.
-    const done = await Ops.book.cancel(ctx, row, { by: args.by, fee, reason: args.reason || null });
+    const done = await Ops.book.cancel(ctx, row, { by: args.by, fee, reason: args.reason || null, check: checked });
     await ctx.store.tx((tx) => dropSaid(ctx, tx, row.id, "the visit was cancelled"));
     return settledAnswer(ctx, row.id, payments, done.outcome, done.link);
   }
@@ -1147,31 +1168,39 @@
      with the status, so that a crash before the money moved can be finished by pressing again or by the sweep. */
   async function noShowOp(ctx, args) {
     const row = await findBooking(ctx.store, args.id);
-    const fee = args.fee || "policy";
     if (row.status === "no_show" && args.preview !== true) return noShowAgain(ctx, row);
-    if (row.status !== "confirmed") notNow(row);
-    if (row.start_at > ctx.now()) Ops.stop("not_allowed", "That visit has not started yet. It is at " + timeText(ctx, row.start_at) + ".");
-    const payments = await Ops.pay.forSubject(ctx.store, { booking_id: row.id });
-    const byPolicy = outcomeFor(ctx, row, payments, "noShow", "client", "policy");
-    if (fee === "none" && byPolicy.feeCents > 0) needOwner(ctx, "Only the owner can let the " + money(ctx, byPolicy.feeCents) + " no-show fee go.");
-    const outcome = fee === "none" ? outcomeFor(ctx, row, payments, "noShow", "shop", "none") : byPolicy;
-    if (args.preview === true) return Ops.ok({ preview: true, booking: bookingView(ctx, row, payments), outcome, money: null, link: null });
-    checkSeen(ctx, args.expectCents, outcome.feeCents);
+    if (args.preview === true) {
+      const payments = await Ops.pay.forSubject(ctx.store, { booking_id: row.id });
+      return Ops.ok({ preview: true, booking: bookingView(ctx, row, payments), outcome: noShowOutcome(ctx, row, payments, args), money: null, link: null });
+    }
     const marked = await ctx.store.tx(async (tx) => {
-      const updated = await tx.update("bookings", row.id, { status: "no_show", quote: Object.assign({}, row.quote, { outcome }) }, { status: "confirmed", updated_at: row.updated_at });
-      if (!updated) return false;   // someone else changed it since we looked, so the outcome may be another one now
+      // Worked out under the lock: someone may be taking money for this visit, or cancelling it, at this moment.
+      await lockMoney(tx, row.id);
+      const now = await tx.get("bookings", row.id);
+      if (now.status === "no_show") return { again: now };
+      const payments = await tx.find("payments", { booking_id: row.id }, { order: "created_at" });
+      const outcome = noShowOutcome(ctx, now, payments, args);
+      checkSeen(ctx, args.expectCents, outcome.feeCents);
+      const updated = await tx.update("bookings", row.id, { status: "no_show", quote: Object.assign({}, now.quote, { outcome }) }, { status: "confirmed" });
+      if (!updated) Ops.stop("conflict");
       await tx.release(row.id);
       await dropSaid(ctx, tx, row.id, "they did not show up");
-      await Ops.audit(ctx, tx, "booking.status", row.id, { from: "confirmed", to: "no_show", fee });
-      return true;
+      await Ops.audit(ctx, tx, "booking.status", row.id, { from: "confirmed", to: "no_show", fee: args.fee || "policy" });
+      return { row: updated, payments, outcome };
     });
-    if (!marked) {
-      const now = await ctx.store.get("bookings", row.id);
-      if (now.status === "no_show") return noShowAgain(ctx, now);
-      return now.status === "confirmed" ? Ops.stop("conflict") : notNow(now);
-    }
-    const done = await Ops.pay.apply(ctx, row, outcome, "fee_no_show", { by: fee === "none" ? "shop" : "client" });
-    return settledAnswer(ctx, row.id, payments, outcome, done.link);
+    if (marked.again) return noShowAgain(ctx, marked.again);
+    const done = await Ops.pay.apply(ctx, marked.row, marked.outcome, "fee_no_show", { by: args.fee === "none" ? "shop" : "client" });
+    return settledAnswer(ctx, row.id, marked.payments, marked.outcome, done.link);
+  }
+
+  /* What a no-show means for this visit now, or a refusal when it can not be one. */
+  function noShowOutcome(ctx, row, payments, args) {
+    if (row.status !== "confirmed") notNow(row);
+    if (row.start_at > ctx.now()) Ops.stop("not_allowed", "That visit has not started yet. It is at " + timeText(ctx, row.start_at) + ".");
+    const byPolicy = outcomeFor(ctx, row, payments, "noShow", "client", "policy");
+    if (args.fee !== "none") return byPolicy;
+    if (byPolicy.feeCents > 0) needOwner(ctx, "Only the owner can let the " + money(ctx, byPolicy.feeCents) + " no-show fee go.");
+    return outcomeFor(ctx, row, payments, "noShow", "shop", "none");
   }
 
   /* Pressed twice: the first answer, and whatever was not finished then is finished now. */
@@ -1206,10 +1235,21 @@
 
   /* ---------- moving, changing, repeating, telling ---------- */
 
+  /* Refused because someone else was a moment faster: say what they did, not only that it can not be done. */
+  async function orWhatHappened(ctx, id, statuses, task) {
+    try {
+      return await task();
+    } catch (err) {
+      const row = err && err.coreStop && err.coreStop.code === "not_allowed" ? await ctx.store.get("bookings", id) : null;
+      if (row && !statuses.includes(row.status)) notNow(row);
+      throw err;
+    }
+  }
+
   async function moveOp(ctx, args) {
     const row = await findBooking(ctx.store, args.id);
     if (row.status !== "confirmed") notNow(row);
-    const now = (await Ops.book.move(ctx, row, args.slot, { by: "shop" })).booking;
+    const now = (await orWhatHappened(ctx, row.id, ["confirmed"], () => Ops.book.move(ctx, row, args.slot, { by: "shop" }))).booking;
     if (now.start_at !== row.start_at || now.resource_id !== row.resource_id) await Ops.audit(ctx, ctx.store, "booking.moved", row.id, { from: row.start_at, to: now.start_at });
     return Ops.ok({ booking: await freshBooking(ctx, row.id) });
   }
@@ -1218,7 +1258,7 @@
     const row = await findBooking(ctx.store, args.id);
     if (!OPEN_VISIT.includes(row.status)) notNow(row);
     if (!args.lines && !args.partySize) Ops.stop("bad_request", "Say what should change.", "lines");
-    const changed = await Ops.book.change(ctx, row, { lines: args.lines || requestLines(row.lines), partySize: args.partySize || row.party_size });
+    const changed = await orWhatHappened(ctx, row.id, OPEN_VISIT, () => Ops.book.change(ctx, row, { lines: args.lines || requestLines(row.lines), partySize: args.partySize || row.party_size }));
     await Ops.audit(ctx, ctx.store, "booking.changed", row.id, { services: changed.booking.lines.map((line) => line.id) });
     return Ops.ok({ booking: await freshBooking(ctx, row.id), quote: Ops.book.quoteView(changed.quote), overpaidCents: changed.overpaidCents });
   }
@@ -1265,14 +1305,15 @@
     const contact = row.contact || {};
     const args = {
       lines: requestLines(row.lines), slot: { start, resourceId: row.resource_id }, partySize: row.party_size || undefined,
-      clientId: row.client_id || undefined, client: { name: contact.name || "Walk-in", email: contact.email || undefined, phone: contact.phone || undefined },
+      clientId: row.client_id || undefined, client: { name: contact.name || "Walk-in", email: contact.email || undefined, phone: contact.phone || undefined, lang: contact.lang || undefined },
       zone: row.zone || undefined, useCredit: row.quote.creditUsed ? true : undefined,
       postal: (row.address && row.address.postal) || undefined, address: row.address || undefined, vehicle: vehicleArgs(row), answers: row.answers || undefined,
       idem: await repeatIdem(ctx, row, start, known.length)
     };
     try {
-      if (args.useCredit) await checkCredits(ctx, row, args);
-      const made = await Ops.book.make(ctx, args, { by: "staff", pay: "none", source: "repeat", repeatOf: row.id });
+      // As many credits as the first visit took, or no visit: nobody is asked to pay for one their plan covers.
+      const credits = args.useCredit ? row.quote.creditUsed.count : 0;
+      const made = await Ops.book.make(ctx, args, { by: "staff", pay: "none", source: "repeat", repeatOf: row.id, credits });
       const fresh = await ctx.store.get("bookings", made.booking.id);
       await Ops.audit(ctx, ctx.store, "booking.made", fresh.id, { source: "repeat", pay: "none" });
       return Ops.ok({ booking: smallRow(ctx, fresh) });
@@ -1280,15 +1321,6 @@
       if (err && err.coreStop) return { ok: false, error: err.coreStop };
       throw err;
     }
-  }
-
-  /* As many credits as the first visit took, or no visit: nobody is asked to pay for one their plan covers. */
-  async function checkCredits(ctx, row, args) {
-    const used = row.quote.creditUsed;
-    const facts = await Ops.value.facts(ctx, ctx.store, { lines: args.lines, slot: args.slot, useCredit: true }, { id: row.client_id });
-    const inPacks = sum(facts.credits.filter((lot) => lot.serviceId === used.serviceId), (lot) => lot.left);
-    const onPlan = facts.plan && facts.plan.serviceId === used.serviceId ? facts.plan.left : 0;
-    if (Math.max(inPacks, onPlan) < used.count) Ops.stop("no_credit", "There are not enough prepaid visits left for this one.");
   }
 
   function vehicleArgs(row) {
@@ -1327,12 +1359,18 @@
     if (args.note !== undefined) change.note = args.note || null;
     if (args.answers) change.answers = checkedAnswers(ctx, row, args.answers);
     if (args.contact) change.contact = { name: args.contact.name || nameOf(row), email: args.contact.email || null, phone: args.contact.phone || null };
+    // The form at the desk does not ask for the language, so leaving it out does not take it away.
+    const lang = args.contact && (args.contact.lang || (row.contact || {}).lang);
+    if (lang) change.contact.lang = lang;
     const what = Object.keys(change);
     if (!what.length) Ops.stop("bad_request", "Say what should change.");
     if (args.vehicle) change.vehicle_id = args.vehicle.id || null;
     await ctx.store.tx(async (tx) => {
+      await lockMoney(tx, row.id);
       const now = await tx.get("bookings", row.id);
       if (!OPEN_VISIT.includes(now.status)) notNow(now);
+      // Two people may each put another answer right: both count.
+      if (args.answers) change.answers = checkedAnswers(ctx, now, args.answers);
       if (change.contact) Object.assign(change, await newContact(ctx, tx, now, change.contact));
       if (!(await tx.update("bookings", row.id, change, { status: now.status }))) Ops.stop("conflict");
       if (change.link_v) await sayConfirmed(ctx, tx, now, now.id + ":v" + change.link_v);

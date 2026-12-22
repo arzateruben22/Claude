@@ -158,7 +158,7 @@ button.hit:active { background: color-mix(in srgb, var(--ink) 6%, transparent); 
 
 .choose { padding: .75rem var(--side) 1.125rem; }
 .panel-title { font-weight: 800; font-size: 1.25rem; line-height: 1.5rem; letter-spacing: -.015em; }
-.party .panel-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.choose:not(.is-paying) .party .panel-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .quiet { padding-bottom: .75rem; font-size: 1rem; line-height: 1.375rem; }
 .people { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1rem; }
 .step { display: grid; grid-template-columns: 3rem 2.875rem 3rem; align-items: center; height: 3rem; border: 1.5px solid var(--ink); }
@@ -207,10 +207,12 @@ button.hit:active { background: color-mix(in srgb, var(--ink) 6%, transparent); 
 .keep { border-top: 1px solid var(--hair); }
 
 .c-pay p, .c-pay dl, .c-pay dd, .c-pay fieldset { margin: 0; padding: 0; }
+/* Said and focused, but the open session has these words on it already. */
+.choose .c-pay__title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .c-pay__title { font-weight: 800; font-size: 1.25rem; line-height: 1.5rem; letter-spacing: -.015em; }
 .c-pay__title:focus { outline: none; }
 .c-pay__summary { display: none; }
-.c-pay__kept { padding-top: .25rem; font-size: 1rem; line-height: 1.375rem; font-weight: 500; }
+.c-pay__kept { font-size: 1rem; line-height: 1.375rem; font-weight: 500; }
 .c-pay__status:not(:empty) { font-size: 1rem; line-height: 1.375rem; font-weight: 500; }
 .c-pay__status:empty { display: none; }
 .c-pay__step { padding: .75rem 0; }
@@ -370,11 +372,27 @@ footer li { border-top: 1px solid rgb(246 251 250 / 25%); padding: .625rem 0; fo
   .ways .buy { grid-column: 1 / -1; margin-inline: 0; padding-inline: 1rem; }
   .leaf::before { height: 21px; inset: 16px 8px auto 7px; }
   .leaf::after { height: 14px; right: 4px; top: 46%; }
-  .party .panel-title { position: static; width: auto; height: auto; overflow: visible; clip-path: none; padding-bottom: .5rem; }
+  .choose:not(.is-paying) .party .panel-title { position: static; width: auto; height: auto; overflow: visible; clip-path: none; padding-bottom: .5rem; }
   .wrong { margin-inline: 0; padding-inline: .75rem; }
   .choose .wrong { margin-inline: -.75rem; }
   .prices h2, .visit h2 { max-width: none; }
   .hours .is-today th { box-shadow: -.75rem 0 var(--ink); } .hours .is-today td:last-child { box-shadow: .75rem 0 var(--ink); }
+}
+
+@media (min-width: 48rem) {
+  /* While paying: the card on the left, the terms and the button on the right. */
+  .choose.is-paying { display: block; }
+  .is-paying .party { padding-bottom: 0; }
+  .choose.is-paying .panel-title { padding-bottom: .25rem; }
+  .c-pay__body { display: grid; grid-template-columns: 1fr 1fr; column-gap: 2.5rem; align-items: start; grid-template-rows: repeat(4, auto) 1fr; }
+  .c-pay__body > * { grid-column: 2; }
+  .c-pay__body > .c-pay__step { grid-column: 1; grid-row: 1 / -1; padding: 0; }
+  .c-pay__body > .c-pay__title { grid-column: 1 / -1; }
+  .c-pay__kept { padding-bottom: .5rem; }
+  .c-pay__error { margin-inline: -.75rem !important; padding-inline: .75rem !important; }
+  .booked { display: grid; grid-template-columns: 1fr 1fr; column-gap: 2.5rem; }
+  .booked .next { margin-top: 0; }
+  .fields .keep { grid-column: 1 / -1; }
 }
 
 @media (min-width: 60rem) {
@@ -450,6 +468,9 @@ footer li { border-top: 1px solid rgb(246 251 250 / 25%); padding: .625rem 0; fo
   .fields .field input { display: block; width: 100%; height: 2.25rem; }
   .fields { margin-bottom: .75rem; border: 0; }
   .fields .field { border-bottom: 1px solid var(--ink); }
+  .fields .keep { border: 0; min-height: 2.75rem; }
+  .fields { margin-bottom: .125rem; }
+  .booked { padding: 1.25rem 1.5rem 1rem 2rem; }
   .book { font-size: 1.1875rem; }
 
   .rest > section { padding: 5rem var(--side) 0; }

@@ -6,9 +6,15 @@
      await files.copy(from, to) -> { path }
      await files.remove(path)                       a file that is not there is fine
 
-   env needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY. That key opens the whole
-   project, so it stays inside this function: it is never on ctx, in an address, in
-   an error or in a log.
+   env needs SUPABASE_URL and one of the keys below. Such a key opens the whole project,
+   so it stays inside this function: it is never on ctx, in an address, in an error or
+   in a log. Supabase gives the functions what the project has, under these names:
+     SUPABASE_SECRET_KEYS        the newer kind: JSON with a name for each, "default" first
+     SUPABASE_SECRET_KEY         the same, a single one
+     SUPABASE_SERVICE_ROLE_KEY   the older kind, a signed token
+   The newer kind is taken when there is one, because a project may have switched the older
+   one off. The older one goes in Authorization and apikey; the newer one is not a signed
+   token and goes in apikey only.
 
    Two buckets, made in the go-live steps (README.md):
      core-private   photos in the client book. An address works for five minutes.
@@ -31,6 +37,19 @@ const TIMEOUT_MS = 20 * 1000;
 const PATH_SHAPE = /^[A-Za-z0-9_-]{1,80}\/[A-Za-z0-9_-]{1,80}\.(jpg|png|webp)$/;
 const TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
+const isNewer = (text) => /^sb_secret_\S+$/.test(text);
+
+/* What the platform wrote in SUPABASE_SECRET_KEYS, or null when there is no key in it that we know. */
+function keyFromList(text) {
+  if (!text || isNewer(text)) return text || null;
+  try {
+    const list = JSON.parse(text) || {};
+    return [list.default].concat(Object.values(list)).find((one) => typeof one === "string" && isNewer(one)) || null;
+  } catch (err) {
+    return null;
+  }
+}
+
 function failure(message, status) {
   const err = new Error("files: " + message);
   err.code = "files";
@@ -52,9 +71,10 @@ function isMissing(answer) {
 
 export function makeFiles(env, options = {}) {
   const settings = env || {};
-  const key = settings.SUPABASE_SERVICE_ROLE_KEY;
+  const key = keyFromList(settings.SUPABASE_SECRET_KEYS) || settings.SUPABASE_SECRET_KEY || settings.SUPABASE_SERVICE_ROLE_KEY;
   if (!settings.SUPABASE_URL || !key) return null;
   const send = options.fetch || ((url, request) => globalThis.fetch(url, request));
+  const pass = isNewer(key) ? { "apikey": key } : { "Authorization": "Bearer " + key, "apikey": key };
   const base = String(settings.SUPABASE_URL).replace(/\/+$/, "") + "/storage/v1";
 
   async function ask(method, place, body, headers) {
@@ -63,7 +83,7 @@ export function makeFiles(env, options = {}) {
       response = await send(base + place, {
         // Following a redirect would carry the key to another address.
         method, redirect: "manual", signal: AbortSignal.timeout(TIMEOUT_MS), body,
-        headers: Object.assign({ "Authorization": "Bearer " + key, "apikey": key }, headers)
+        headers: Object.assign({}, pass, headers)
       });
     } catch (err) {
       throw failure("the storage did not answer");

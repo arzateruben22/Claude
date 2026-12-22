@@ -12,12 +12,14 @@
 <link rel="preload" href="fonts/sansita-800.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/asap.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="steps.css">
 <script>document.documentElement.className = "js";</script>
 <script defer src="shop.js"></script>
 <script defer src="../core/engine.js"></script>
 <script defer src="../core/core.js"></script>
 <script defer src="../core/kit/gl.js"></script>
 <script defer src="pan.js"></script>
+<script defer src="bag.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body>
@@ -211,12 +213,18 @@
 <p class="field"><label for="box-name">Name on the box</label><input id="box-name" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next"></p>
 <p class="field"><label for="box-email">Email, for your receipt</label><input id="box-email" type="email" inputmode="email" autocomplete="email" enterkeyhint="done"></p>
 </div>
+<label class="tick"><input type="checkbox" id="box-remember"> Remember me on this device</label>
+<button type="button" class="link" id="box-have" aria-expanded="false">Discount or gift card</button>
+<div class="code" id="box-coupon" hidden><p class="field"><label for="box-code">Discount or gift card</label><input id="box-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"></p><button type="button" class="link" id="box-use">Use it</button></div>
+<p class="fine" id="box-code-note" role="status"></p>
+<dl class="sums" id="box-sums"></dl>
 <div class="terms" id="box-terms"></div>
 <label class="tick"><input type="checkbox" id="box-agree"> I've read when I can cancel.</label>
 <div class="problem" id="box-problem" role="alert" hidden></div>
 <button class="pay" type="submit" id="box-pay">Continue to payment</button>
 </div>
 </form>
+<div class="order-box step-place" id="box-step" tabindex="-1" hidden></div>
 </section>
 
 <section class="all" id="all" aria-labelledby="all-title">
@@ -310,6 +318,7 @@
 <div class="tray-head"><h2 id="tray-title">Your tray</h2><button type="button" class="link" id="tray-close">Back to the case</button></div>
 <div class="note" id="tray-note" role="alert" hidden></div>
 <div class="round"><span class="disc" aria-hidden="true"></span><div class="on-tray" id="on-tray" aria-hidden="true"></div><p class="none" id="tray-none">Your tray is empty. Tap a shelf.</p></div>
+<button type="button" class="link" id="tray-last" hidden></button>
 <form id="tray-form" novalidate hidden>
 <ul class="lines" id="tray-lines"></ul>
 <fieldset class="pickup"><legend>Pick it up</legend>
@@ -320,11 +329,12 @@
 <p class="field"><label for="tray-name">Name for the bag</label><input id="tray-name" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next"></p>
 <p class="field"><label for="tray-email">Email, for your receipt</label><input id="tray-email" type="email" inputmode="email" autocomplete="email" enterkeyhint="done"></p>
 <label class="tick"><input type="checkbox" id="tray-remember"> Remember me on this device</label>
-<button type="button" class="link" id="have-code" aria-expanded="false">Discount or gift card</button>
-<div class="code" id="code" hidden><p class="field"><label for="tray-code">Discount or gift card</label><input id="tray-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"></p><button type="button" class="link" id="use-code">Use it</button></div>
-<p class="fine" id="code-note" role="status"></p>
+<button type="button" class="link" id="tray-have" aria-expanded="false">Discount or gift card</button>
+<div class="code" id="tray-coupon" hidden><p class="field"><label for="tray-code">Discount or gift card</label><input id="tray-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"></p><button type="button" class="link" id="tray-use">Use it</button></div>
+<p class="fine" id="tray-code-note" role="status"></p>
 <div class="commit"><dl class="sums" id="tray-sums"></dl><div class="problem" id="tray-problem" role="alert" hidden></div><button class="pay" type="submit" id="tray-pay">Continue to payment</button></div>
 </form>
+<div class="step-place" id="tray-step" hidden></div>
 </div>
 <p class="unseen" id="say" role="status" aria-live="polite"></p>
 </body>

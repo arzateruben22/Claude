@@ -79,7 +79,7 @@
     ],
     tips: { percents: [15, 18, 20] },
 
-    booking: { slotMinutes: 15, leadMinutes: 120, horizonDays: 60, holdMinutes: 10, moveHours: 24, moves: 2, contact: "email" },
+    booking: { slotMinutes: 15, leadMinutes: 120, horizonDays: 60, holdMinutes: 10, moves: 2, contact: "email" },
     policy: { type: "deposit", depositPercent: 20, cancelHours: 24, graceMinutes: 15, lateFee: "deposit", noShow: "deposit" },
 
     gift: {

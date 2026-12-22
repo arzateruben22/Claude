@@ -82,13 +82,15 @@
       button.setAttribute("aria-disabled", "true");
       button.textContent = "One moment";
       if (!ready) { busy = false; return mount(); }
+      if (way.busy) way.busy(true);
       const answer = await ask(function () { return core.pay.confirm(); });
       busy = false;
+      if (way.busy) way.busy(false);
       button.removeAttribute("aria-disabled");
       button.textContent = step.label;
       // Paid is paid, also when the step was closed in the meantime.
       if (answer.ok) return way.done(answer);
-      if (!button.isConnected) return;
+      if (!button.isConnected) return way.left && way.left();
       const code = answer.error.code;
       if (answer.error.final || ["expired", "slot_taken", "not_found", "conflict"].includes(code)) { core.pay.unmount(); return way.over(answer.error); }
       way.failed(answer.error);
@@ -144,9 +146,7 @@
 
   Marchbank.startBooking = async function (args, visit) {
     if (offline()) return visiting.failed(NO_LINE);
-    // Changed after the payment step was open: the time kept for the first version is let go, so that it is not in the way.
-    const before = visits.last;
-    if (before && before.token && before.key !== JSON.stringify(args)) await ask(function () { return core.manage.cancel(before.token); });
+    await going;
     const mine = visits.of(args);
     let answer = await ask(function () { return core.book.start(Object.assign({}, args, { idem: mine.idem })); });
     if (answer.ok && !answer.payment && ["expired", "cancelled"].includes((answer.booking || {}).status)) {
@@ -163,6 +163,17 @@
     payVisit(answer.payment, answer.token, visit, last.at);
   };
 
+  /* The payment step was closed without paying. The time that was kept for it is let go at once, so that it is not in
+     the way of the same person choosing again. visit.js calls this whenever that step closes. */
+  let going = null, inBank = false;
+  Marchbank.letGo = function () {
+    const last = visits.last;
+    if (!last || !last.token || inBank) return Promise.resolve();
+    visits.over();
+    going = ask(function () { return core.manage.cancel(last.token); });
+    return going;
+  };
+
   function refused(error) {
     if (NOT_THEN.includes(error.code)) return visiting.taken(error);
     if (["code_invalid", "gift_invalid", "gift_empty"].includes(error.code) || error.field === "giftCode") return visiting.badCode(error);
@@ -176,6 +187,8 @@
     return payHere(step, payment, {
       note: step.terms,
       keep: { what: "visit", token: token, visit: { serviceId: visit.serviceId, date: visit.date, slot: visit.slot, options: visit.options, name: visit.name }, at: startedAt },
+      busy: function (yes) { inBank = yes; },          // a time that is being paid for is never let go
+      left: Marchbank.letGo,
       clear: visiting.clear,
       failed: function (error) { visiting.failed(error, left()); },
       over: function (error) {

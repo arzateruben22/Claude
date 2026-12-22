@@ -5,6 +5,7 @@
 (function () {
   "use strict";
 
+  const toMove = /[#&]m=/.test(location.hash) || !!(history.state && history.state.moving);
   const core = window.Core.init(window.SHOP);
   const Kit = window.CoreKit || {};
   const $ = function (id) { return document.getElementById(id); };
@@ -12,45 +13,24 @@
   const FRESH = 60000;           // how long an answer about free tables is believed
   const PAUSE = 250;             // between two questions, while someone is still changing their mind
   const ONE = 6;                 // times on the first look
-  const WORDS = ["none", "one", "two", "three", "four", "five", "six"];
-  const WEEK = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const desk = window.Desk(core);
+  const { WORDS, curl, make, put, button, dayNumber, ahead, weekday, calendarDay, dayWord, dayName, tables, tableOf, capital } = desk;
 
   /* at: minutes after midnight, so it means the same on another day. by: what the guest picked first, "time" or "table". */
   const choice = { party: 2, date: core.time.today(), table: null, at: null, by: null };
-  const view = { open: null, page: 0, all: false, said: "", welcome: null, details: false, offline: navigator.onLine === false };
+  const view = { open: null, page: 0, all: false, said: "", welcome: null, offline: navigator.onLine === false };
+  let moving = null;             // { token, booking }: a table that is held already, looking for another place
   const answers = new Map();
   const weeks = new Map();
   let lamp = null, timer = 0, askedAt = 0, room = null;
 
   // ---- words
 
-  function curl(text) { return typeof text === "string" ? text.replace(/(\w)'(?=\w)/g, "$1\u2019") : text; }
-  function make(tag, more, inside) {
-    const node = document.createElement(tag);
-    Object.assign(node, more || {});
-    if (inside !== undefined) node.append.apply(node, [].concat(inside).map(curl));
-    return node;
-  }
-  function put(node, text) { if (node && node.textContent !== curl(text)) node.textContent = curl(text); }
   function service() { return core.shop.services.find(function (one) { return one.id === LINES[0].id; }); }
-  function tables() { return core.shop.resources.filter(function (one) { return one.kind === "table"; }); }
-  function tableOf(id) { return tables().find(function (one) { return one.id === id; }) || null; }
   function msOf(at, date) { return core.time.toMs(date || choice.date, at); }
   function clock(at) { return core.time.label(msOf(at), "time").replace(/\s?[AP]M$/i, ""); }
-  function capital(text) { return text.charAt(0).toUpperCase() + text.slice(1); }
-  function dayNumber(date) { return Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8)) / 86400000; }
-  function ahead(date) { return dayNumber(date) - dayNumber(core.time.today()); }
-  function weekday(date) { return WEEK[new Date(dayNumber(date) * 86400000).getUTCDay()]; }
-  function calendarDay(date) { return core.time.label(core.time.toMs(date, 720), "date").replace(/, \d{4}$/, ""); }
   function openOn(date) { return window.CoreEngine.hoursOn(core.shop, date).length > 0; }
 
-  /* "tonight" "tomorrow" "Saturday" "January 9" */
-  function dayWord(date) {
-    const n = ahead(date);
-    return n === 0 ? "tonight" : n === 1 ? "tomorrow" : n < 7 ? weekday(date) : calendarDay(date);
-  }
-  /* the day by its name in a sentence: "Thursday", "January 9" */
-  function dayName(date) { return ahead(date) < 7 ? weekday(date) : calendarDay(date); }
   function forDay(date) {
     const n = ahead(date);
     return n < 2 ? dayWord(date) + ", " + weekday(date) : "on " + (n < 7 ? weekday(date) : weekday(date) + ", " + calendarDay(date));
@@ -76,7 +56,16 @@
 
   function known(party, date) {
     const kept = answers.get(keyOf(party || choice.party, date || choice.date));
-    return kept && kept.value ? kept.value : null;
+    return kept && kept.value ? withHeld(kept.value, book.overlay(party || choice.party, date || choice.date)) : null;
+  }
+
+  /* The table that is kept for them while they pay is taken for everyone else, and free for them. */
+  function withHeld(value, held) {
+    if (!held || value.error || (value.free[held.at] || []).includes(held.table)) return value;
+    const free = Object.assign({}, value.free, { [held.at]: (value.free[held.at] || []).concat(held.table) }), by = Object.assign({}, value.by);
+    const up = function (a, b) { return a - b; };
+    by[held.table] = (by[held.table] || []).concat(held.at).sort(up);
+    return { reason: null, free: free, by: by, starts: value.starts.filter(function (at) { return at !== held.at; }).concat(held.at).sort(up), taken: value.taken.filter(function (at) { return at !== held.at; }) };
   }
 
   function sort(result) {
@@ -101,7 +90,7 @@
     const key = keyOf(party, date), kept = answers.get(key);
     if (kept && Date.now() - kept.when < FRESH) return kept.value || kept.wait;
     const entry = { when: Date.now(), value: null, wait: null };
-    entry.wait = core.slots({ lines: LINES, date: date, partySize: party, each: true, all: true }).then(function (result) {
+    entry.wait = core.slots(Object.assign({ lines: LINES, date: date, partySize: party, each: true, all: true }, moving ? { moving: moving.token } : null)).then(function (result) {
       entry.value = pretend(sort(result), date);
       if (entry.value.error) entry.when = 0;                             // a failure is not kept
       return entry.value;
@@ -162,6 +151,7 @@
     if (!value || value.error || choice.at === null) return;
     const free = value.free[choice.at] || [];
     if (free.includes(choice.table)) return;
+    if (book.covers()) { if (book.step() === "details") book.taken(); return; }      // what they typed stays
     const time = clock(choice.at), table = tableOf(choice.table);
     if (choice.by === "time" && free.length) { choice.table = bestAt(value, choice.at); return; }
     drop(choice.by === "table" && free.length ? table.name + " is taken at " + time + ". These are free:" : time + " is taken. Open for " + WORDS[choice.party] + ":");
@@ -179,7 +169,7 @@
 
   function pickTable(id, fromList) {
     const value = known();
-    if (!value || value.error || !value.by[id]) return tell(id);
+    if (!value || value.error || !value.by[id] || stateOf(id).is === "yours") return tell(id);
     if (choice.table === id) return fromList ? lookUp() : close();
     if (choice.by === "time") {
       if (value.free[choice.at].includes(id)) return commit(function () { choice.table = id; });
@@ -196,9 +186,9 @@
 
   /* Why a dark table can't be had. */
   function tell(id) {
-    const table = tableOf(id), value = known(), seats = table.seats;
+    const table = tableOf(id), value = known(), seats = table.seats, own = book.mine(choice.date).find(function (one) { return one.table === id; });
     if (!value || value.error) return;
-    const text = choice.party > seats.max ? table.name + " seats " + WORDS[seats.max] + "."
+    const text = own ? "That's yours, at " + clock(own.at) + "." : choice.party > seats.max ? table.name + " seats " + WORDS[seats.max] + "."
       : choice.party < seats.min ? "We keep " + table.name.toLowerCase() + " for " + WORDS[seats.min] + " or more."
       : value.by[id] ? table.name + " is taken at " + clock(choice.at) + ". It's free at " + runs(value.by[id]).map(spoken).join(", ") + "."
       : table.name + " is taken " + (ahead(choice.date) === 0 ? "tonight" : "that night") + ".";
@@ -216,7 +206,7 @@
   function setParty(party) {
     const table = tableOf(choice.table);
     choice.party = party;
-    view.open = null; view.said = ""; view.all = false; view.welcome = null; view.details = false;
+    view.open = null; view.said = ""; view.all = false; view.welcome = null; book.leave();
     if (table && (party > table.seats.max || party < table.seats.min)) {
       if (choice.by === "time") choice.table = null;                     // the time stands, settle() finds a table that fits
       else drop(table.name + (party > table.seats.max ? " seats " + WORDS[table.seats.max] + "." : " is kept for " + WORDS[table.seats.min] + ".") + " These seat " + WORDS[party] + ":");
@@ -226,7 +216,7 @@
 
   function setDate(date) {
     choice.date = date;
-    view.open = null; view.said = ""; view.all = false; view.welcome = null; view.details = false;
+    view.open = null; view.said = ""; view.all = false; view.welcome = null; book.leave();
     load(); paint(); $("day").querySelector("button").focus({ preventScroll: true });
   }
 
@@ -242,7 +232,7 @@
   function commit(change) {
     const was = $("panel").hidden ? null : choice.table;
     const before = choice.table;
-    view.details = false;                       // what was typed stays in the form; the panel leads back to it
+    book.leave();                               // what was typed stays in the form; the panel leads back to it
     change();
     view.said = ""; $("why").hidden = true;
     const is = choice.table;
@@ -288,7 +278,7 @@
   // ---- painting
 
   function paint() {
-    paintRequest(); paintAnswer(); paintChoose(); paintPlan(); paintLight(); paintList(); paintPanel(); paintDetails();
+    paintRequest(); paintAnswer(); paintChoose(); paintPlan(); paintLight(); paintList(); paintPanel(); paintBack(); book.paint();
   }
 
   function paintRequest() {
@@ -303,13 +293,17 @@
   }
 
   function paintAnswer() {
-    const value = known(), line = $("answer"), many = WORDS[choice.party], when = forDay(choice.date);
+    const value = known(), line = $("answer"), many = WORDS[choice.party], when = forDay(choice.date), mine = book.mine(choice.date);
     let text = "", more = null;
     if (view.open === "party") text = "How many of you?";
     else if (view.open === "days") text = "Which evening?";
     else if (!value) text = "Checking " + when.replace(/^on /, "") + ":";
     else if (value.error) text = "We couldn't check the tables.";
     else if (view.said) text = view.said;
+    else if (moving) {
+      text = "Moving " + tableOf(moving.booking.resourceId).name.toLowerCase() + ", " + desk.whenOf(moving.booking.start) + ".";
+      more = make("button", { type: "button", textContent: "Keep it there", onclick: function () { location.href = "account.html#m=" + moving.token; } });
+    }
     else if (choice.by === "table") {
       text = tableOf(choice.table).name + ", " + dayWord(choice.date) + ":";
       more = make("button", { type: "button", textContent: "Any table", onclick: close });
@@ -317,7 +311,8 @@
       const back = view.welcome;
       more = make("button", { type: "button", className: "welcome", onclick: function () { take(back.date, back.at, back.party, back.table); } },
         "Welcome back. " + tableOf(back.table).name + " again, at " + clock(back.at) + "?");
-    } else if (value.starts.length) text = "Open for " + many + " " + when + ":";
+    } else if (mine.length && !choice.table) text = "You have " + tableOf(mine[0].table).name.toLowerCase() + " " + forDay(choice.date).replace(/, .*/, "") + " at " + clock(mine[0].at) + ".";
+    else if (value.starts.length) text = "Open for " + many + " " + when + ":";
     else text = capital(dayWord(choice.date)) + ", " + (ahead(choice.date) < 2 ? weekday(choice.date) + ", " : "") + "for " + many + ":";
     const mark = text + (more ? "|" + more.textContent : "");
     if (line.dataset.mark === mark) return;
@@ -359,7 +354,6 @@
     return some;
   }
 
-  function button(words, act, more) { return make("button", Object.assign({ type: "button", onclick: act }, more), words); }
   function key(node, name) { node.dataset.key = name; return node; }
 
   function drawTimes(value, list, after) {
@@ -406,7 +400,7 @@
     const second = after ? " " + dayName(after.date) + " at " + clockOn(after) + " is the next one." : "";
     const acts = [];
     if (after) acts.push(key(button("Take " + dayName(after.date) + " at " + clockOn(after), function () { take(after.date, after.at); }, { className: "linen-button" }), "take"));
-    if (value.reason === "full") acts.push(key(button("Email me if " + day + " opens up", function () { startWait(Object.assign({}, choice)); }, { className: "link" }), "wait"));
+    if (value.reason === "full") acts.push(key(button("Email me if " + day + " opens up", function () { book.wait(choice); }, { className: "link" }), "wait"));
     return [make("div", { className: "none" }, [make("p", {}, first + second), make("div", {}, acts)])];
   }
   function clockOn(slot) { return core.time.label(msOf(slot.at, slot.date), "time").replace(/\s?[AP]M$/i, ""); }
@@ -483,6 +477,8 @@
   /* What each table is at this moment: free, chosen or taken, and the time written on it. */
   function stateOf(id) {
     const value = known();
+    const own = choice.table ? null : book.mine(choice.date).find(function (one) { return one.table === id; });
+    if (own) return { is: "yours", at: own.at };
     if (!value || value.error || !value.by[id]) return { is: "taken" };
     if (choice.table === id) return { is: "chosen", at: choice.at };
     if (choice.by === "time") return value.free[choice.at].includes(id) ? { is: "free", at: choice.at } : { is: "taken" };
@@ -494,10 +490,10 @@
     let stop = null;
     room.querySelectorAll(".table").forEach(function (node) {
       const table = tableOf(node.dataset.id), state = stateOf(table.id), seats = table.seats;
-      node.setAttribute("class", "table" + (state.is === "chosen" ? " is-free is-chosen" : state.is === "free" ? " is-free" : ""));
+      node.setAttribute("class", "table" + (state.is === "chosen" || state.is === "yours" ? " is-free is-chosen" : state.is === "free" ? " is-free" : ""));
       node.querySelector(".time").textContent = state.is === "taken" ? "" : clock(state.at);
       const times = value && value.by && value.by[table.id];
-      node.setAttribute("aria-label", table.name + ", " + table.where + ", seats " + seats.max + ", " + (times ? "free at " + runs(times).map(spoken).join(" and ") + " PM" : "taken"));
+      node.setAttribute("aria-label", table.name + ", " + table.where + ", seats " + seats.max + ", " + (state.is === "yours" ? "yours at " + clock(state.at) + " PM" : times ? "free at " + runs(times).map(spoken).join(" and ") + " PM" : "taken"));
       node.setAttribute("aria-checked", String(state.is === "chosen"));
       node.setAttribute("aria-disabled", String(state.is === "taken"));
       node.setAttribute("tabindex", "-1");
@@ -511,7 +507,7 @@
     const value = known(), level = {};
     tables().forEach(function (table) {
       const is = stateOf(table.id).is;
-      level[table.id] = is === "chosen" ? 1.45 : is === "free" ? (choice.table ? 0.8 : 1) : 0;
+      level[table.id] = is === "chosen" || is === "yours" ? 1.45 : is === "free" ? (choice.table ? 0.8 : 1) : 0;
     });
     const at = choice.at !== null ? choice.at : value && value.starts && value.starts.length ? value.starts[0] : null;
     const sunny = lamp.show({ level: level, at: at === null ? null : sunTime(at) }, 400);
@@ -548,62 +544,36 @@
   function quoteNow() {
     return core.local.quote({ kind: "booking", lines: LINES, partySize: choice.party, slot: { start: msOf(choice.at), resourceId: choice.table } });
   }
-  function untilWords(ms) {
-    const start = core.time.parts(msOf(choice.at)), by = core.time.parts(ms), time = core.time.label(ms, "time");
-    if (by.date === core.time.today()) return time;
-    return by.date === start.date ? time + " that day" : core.time.label(ms, "full");
-  }
   function whereWords() { const table = tableOf(choice.table); return table.name + ", " + table.where + ","; }
   function whenWords() { return dayName(choice.date) + " at " + clock(choice.at); }
 
-  function lateWords(quote) {
-    const hours = quote.policy.cancelHours;
-    if (!quote.policy.cancelBy || msOf(choice.at) - core.time.now() > hours * 3600000) return "";
-    return "This is inside " + hours + " hours. You can still cancel free until " + core.time.label(quote.policy.cancelBy, "time").replace(/\s?[AP]M$/i, "") +
-      ". After that the " + core.money(quote.policy.lateFeeCents) + " is charged.";
-  }
-  function holdWords(quote) {
-    const cents = core.money(quote.holdCents);
-    return quote.holdWhen === "later"
-      ? "Your card is saved now. On " + core.time.label(quote.holdAt, "day") + ", " + cents + " is held on it, not charged."
-      : cents + " is held on your card, not charged.";
-  }
-
   function paintPanel() {
-    const panel = $("panel"), value = known(), has = !!choice.table && choice.at !== null && !view.details;
+    const panel = $("panel"), value = known(), has = !!choice.table && choice.at !== null && !book.covers();
     panel.hidden = !has;
     if (!has) { if (askedAt && value && !view.open) put($("spoken"), $("answer").textContent); return; }
     const quote = quoteNow(), table = tableOf(choice.table);
     const parts = [choice.party === 1 ? "One guest." : capital(WORDS[choice.party]) + " guests."];
-    if (quote.ok) {
-      parts.push(holdWords(quote), lateWords(quote) || (quote.policy.cancelBy ? "Cancel free until " + untilWords(quote.policy.cancelBy) + "." : ""));
+    if (moving && quote.ok) {
+      const by = msOf(choice.at) - quote.policy.cancelHours * 3600000;
+      parts.push("Your hold moves with you.", by > core.time.now() ? "Cancel free until " + desk.untilWords(by, msOf(choice.at)) + "."
+        : "That is inside " + quote.policy.cancelHours + " hours, so cancelling it would take the " + core.money(quote.policy.lateFeeCents) + ".");
+    } else if (quote.ok) {
+      parts.push(desk.holdWords(quote), desk.lateWords(quote, msOf(choice.at)) || (quote.policy.cancelBy ? "Cancel free until " + desk.untilWords(quote.policy.cancelBy, msOf(choice.at)) + "." : ""));
     } else parts.push(quote.error.message);
     const sun = window.Room.sunUntil(core.shop, table, sunTime(choice.at));
     if (sun) parts.push("Sun on this table until about " + core.time.label(sun, "time").replace(/\s?[AP]M$/i, "") + ".");
     put($("panel-table"), whereWords()); put($("panel-when"), whenWords());
     put($("panel-terms"), parts.filter(Boolean).join(" "));
-    put($("hold"), "Hold " + table.name.toLowerCase());
+    put($("hold"), moving ? "Move to " + table.name.toLowerCase() : "Hold " + table.name.toLowerCase());
     $("hold").setAttribute("aria-disabled", String(!value || !quote.ok || view.offline));
     const said = core.time.label(msOf(choice.at), "time") + ", " + table.name.toLowerCase() + ", " + table.where + ".";
     put($("spoken"), said);
   }
 
-  function paintDetails() {
-    const box = $("details"), back = $("back");
+  function paintBack() {
     const has = !!choice.table && choice.at !== null;
-    back.hidden = !has;
-    if (has) put(back, "Back to " + tableOf(choice.table).name.toLowerCase());
-    if (view.details && !has) view.details = false;
-    box.hidden = !view.details;
-    if (!view.details) { if (has) $("panel").hidden = false; return; }
-    const quote = quoteNow(), table = tableOf(choice.table);
-    put($("recap-time"), clock(choice.at));
-    put($("recap-table"), table.name + ", " + table.where);
-    put($("recap-when"), whenWords() + ", " + (choice.party === 1 ? "one guest" : WORDS[choice.party] + " guests"));
-    const said = quote.ok ? quote.policy.sentences : {};
-    const lines = quote.ok ? [said.now, said.later, lateWords(quote) || said.cancel, "Your bank can take a few days to show that it's gone."] : [quote.error.message];
-    $("terms").replaceChildren.apply($("terms"), lines.filter(Boolean).map(function (text) { return make("p", {}, text); }));
-    put($("commit"), "Hold " + table.name.toLowerCase() + " with my card");
+    $("back").hidden = !has;
+    if (has) put($("back"), "Back to " + tableOf(choice.table).name.toLowerCase());
   }
 
   /* Prices, names, sold out dishes and sentences, from the shop as it is now. */
@@ -633,68 +603,43 @@
     });
   }
 
-  // ---- the details, up to the button that commits
+  // ---- from here on it is the desk's work (book.js). What it may ask of the room:
 
-  function openDetails() {
+  const book = window.Book(core, desk, {
+    choice: choice, LINES: LINES, still: still, clock: clock, forDay: forDay, whenWords: whenWords, bestAt: bestAt, paint: paint, reload: load,
+    quote: quoteNow,
+    start: function () { return msOf(choice.at); },
+    minutes: function (ms) { return core.time.parts(ms).minutes; },
+    offline: function () { return view.offline || navigator.onLine === false; },
+    drop: function () { drop(); },
+    say: function (text) { view.said = text; paint(); },
+    /* The free tables of this evening, asked again. */
+    fresh: async function () {
+      answers.delete(keyOf(choice.party, choice.date));
+      await ask(choice.party, choice.date);
+      return known() || {};
+    },
+    set: async function (date, at, table, party) {
+      Object.assign(choice, { date: date, at: at, table: table, by: "time", party: party || choice.party });
+      view.open = null; view.said = ""; view.welcome = null;
+      await ask(choice.party, choice.date);
+      paint();
+    },
+    /* The room again, with what is chosen in view. */
+    back: function () {
+      $("room").scrollIntoView({ block: "start" });
+      if (choice.table) { reveal(); $("hold").focus({ preventScroll: true }); } else $("day").querySelector("button").focus({ preventScroll: true });
+    },
+    truth: function () { view.pretend = false; answers.clear(); }
+  });
+
+  async function hold() {
     if ($("hold").getAttribute("aria-disabled") === "true") return;
-    view.details = true;
-    paint();
-    $("details").scrollIntoView({ block: "start", behavior: still() ? "auto" : "smooth" });
-    $("f-name").focus({ preventScroll: true });
-  }
-  function closeDetails() {
-    view.details = false;
-    paint();
-    $("room").scrollIntoView({ block: "start" });
-    reveal();
-    $("hold").focus({ preventScroll: true });
-  }
-
-  function wrong(name, text) {
-    const field = $("f-" + name), line = $("e-" + name);
-    line.hidden = !text; put(line, text || "");
-    if (text) field.setAttribute("aria-invalid", "true"); else field.removeAttribute("aria-invalid");
-    return !!text;
-  }
-  function check() {
-    const email = $("f-email").value.trim(), phone = $("f-phone").value.trim();
-    const bad = [
-      wrong("name", $("f-name").value.trim() ? "" : "Please give a name for the table.") && "name",
-      wrong("email", /^\S+@\S+\.\S{2,}$/.test(email) ? "" : email ? "That email looks incomplete." : "We need an email for the confirmation.") && "email",
-      wrong("phone", !phone || phone.replace(/\D/g, "").length >= 10 ? "" : "That number looks too short. You can leave it empty.") && "phone",
-      wrong("agree", $("f-agree").checked ? "" : "Please read the hold terms and tick the box.") && "agree"
-    ].filter(Boolean);
-    if (bad.length) $("f-" + bad[0]).focus();
-    return !bad.length;
-  }
-  function problem(text) { $("problem").hidden = !text; put($("problem-text"), text || ""); }
-
-  function send(event) {
-    event.preventDefault();
-    problem("");
-    if (!check()) return;
-    startBooking({ lines: LINES, partySize: choice.party, slot: { start: msOf(choice.at), resourceId: choice.table } }, {
-      client: { name: $("f-name").value.trim(), email: $("f-email").value.trim(), phone: $("f-phone").value.trim() || null },
-      answers: { note: $("f-note").value.trim() }, agreed: true, expectCents: quoteNow().holdCents
-    });
-  }
-
-  // ---- where booking, waiting and gift cards begin
-
-  /* request: { lines, partySize, slot: { start, resourceId } }, person: { client, answers, agreed, expectCents }.
-     The form is checked and the terms were on the page. The payment step goes in #payment, a refusal in problem(). */
-  function startBooking(request, person) {
-    problem("Booking on this page isn't connected yet. Call " + core.shop.phoneLabel + " and we'll hold " + tableOf(request.slot.resourceId).name.toLowerCase() + ".");
-    return { request: request, person: person };
-  }
-  /* wanted: a copy of `choice`, for an evening that is full. */
-  function startWait(wanted) {
-    view.said = "Call " + core.shop.phoneLabel + " and we'll add you to the list for " + dayWord(wanted.date) + ".";
-    paint();
-  }
-  function startGift(cents) {
-    put($("spoken"), "Gift card, " + core.money(cents));
-    location.href = "account.html#gift=" + cents;
+    if (!moving) return book.details();
+    const answer = await book.move(moving.token);
+    if (!answer || answer.ok) return;
+    drop(answer.error.code === "slot_taken" ? "Someone just took that one. These are free:" : answer.error.message);
+    answers.clear(); load(); paint();
   }
 
   // ---- the page itself
@@ -762,35 +707,56 @@
 
   /* ?look=full, error or offline shows a demo in that state, so each can be seen without waiting for it. */
   function pretend(value, date) {
-    const look = core.shop.demo && (/[?&]look=(\w+)/.exec(location.search) || [])[1];
+    const look = view.pretend !== false && core.shop.demo && (/[?&]look=(\w+)/.exec(location.search) || [])[1];
     if (look === "error") return { error: { code: "server", message: "Something went wrong on our side. Please try again." } };
     if (look === "full" && date === core.time.today()) return { reason: "full", starts: [], taken: [], free: {}, by: {} };
     if (look === "offline") view.offline = true;
     return value;
   }
 
+  /* Opened from "Move it": the same plan, with the table they have as the place to start from. */
+  async function startMoving() {
+    const token = core.token("m"), answer = token ? await core.manage.get(token) : null;
+    if (!answer || !answer.ok || !answer.can.move) { if (token) location.replace("account.html#m=" + token); return; }
+    history.replaceState({ moving: true }, "");
+    moving = { token: token, booking: answer.booking };
+    choice.party = moving.booking.partySize; choice.date = desk.dateOf(moving.booking.start);
+    view.said = "";
+    $("party").querySelector("button").disabled = true;
+    answers.clear();
+  }
+
+  /* "Book this table again", from their own page. */
+  function takeAgain() {
+    const last = core.recall("again");
+    if (!last) return;
+    core.remember("again", null);
+    if (!tableOf(last.table)) return;
+    choice.party = last.party;
+    view.again = last;
+  }
+
   async function begin() {
     upgrade();
     lamp = window.Room.light($("plan").querySelector("canvas"), core.shop);
+    if (core.mode === "live") document.querySelector('.foot-links a[href="owner.html"]').remove();
     // A Monday visitor is shown Tuesday, and told why.
     if (!openOn(choice.date)) {
       const why = whyClosed(choice.date);
       do choice.date = core.time.addDays(choice.date, 1); while (!openOn(choice.date) && ahead(choice.date) < 14);
       view.said = why + " " + (ahead(choice.date) < 7 ? weekday(choice.date) : calendarDay(choice.date)) + ":";
     }
+    if (toMove) await startMoving(); else takeAgain();
     paintFacts();
     paint();
     $("close").addEventListener("click", close);
-    $("hold").addEventListener("click", openDetails);
-    $("change").addEventListener("click", function (event) { event.preventDefault(); closeDetails(); });
-    $("form").addEventListener("submit", send);
-    $("form").addEventListener("input", function (event) { const name = event.target.name; if (name && $("e-" + name)) wrong(name, ""); });
+    $("hold").addEventListener("click", hold);
     $("amounts").addEventListener("change", function (event) { put($("gift-face"), core.money(+event.target.value)); });
-    $("buy-gift").addEventListener("click", function () { startGift(+$("amounts").querySelector(":checked").value); });
+    $("buy-gift").addEventListener("click", function () { book.gift(+$("amounts").querySelector(":checked").value); });
     document.addEventListener("keydown", function (event) {
       if (event.key !== "Escape") return;
       if (view.open) { const back = view.open === "days" ? "day" : "party"; view.open = null; paint(); $(back).querySelector("button").focus(); }
-      else if (choice.table && !view.details) close();
+      else if (choice.table && !book.covers()) close();
     });
     window.addEventListener("offline", function () { view.offline = true; paint(); });
     window.addEventListener("online", function () { view.offline = false; answers.clear(); load(); paint(); });
@@ -807,7 +773,21 @@
     }
     settle();
     paint();
-    welcome();
+    if (moving) return;
+    if (await book.start()) return;
+    if (view.again) again(view.again); else welcome();
+  }
+
+  /* The same table at the same time, on the first evening that has it. */
+  async function again(last) {
+    for (let n = 0; n < 14; n += 1) {
+      const date = core.time.addDays(choice.date, n);
+      if (!openOn(date)) continue;
+      const value = await ask(last.party, date), list = value.by && value.by[last.table];
+      if (!list) continue;
+      const at = list.reduce(function (a, b) { return Math.abs(b - last.at) < Math.abs(a - last.at) ? b : a; });
+      return take(date, at, last.party, last.table);
+    }
   }
 
   begin();

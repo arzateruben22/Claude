@@ -841,6 +841,20 @@ test("erase: refused with the reason while anything is open", async () => {
   await rig.check();
 });
 
+test("erase: money given back after the visit is not in the way, money that is still owed is", async () => {
+  const rig = await open(barber());
+  const visit = await cut(rig, "2027-01-05 11:00");
+  const id = visit.client_id;
+  await finish(rig, visit);
+  const paid = async (kind) => (await rig.rows("payments", { booking_id: visit.id, kind }))[0].id;
+  await rig.ok("admin.refund", { paymentId: await paid("balance"), amountCents: 700, stillOwed: true, idem: rig.idem() }, rig.owner);
+  await rig.ok("admin.refund", { paymentId: await paid("deposit"), idem: rig.idem() }, rig.owner);
+  assert.match((await rig.refused("admin.client.erase", { id }, "conflict", rig.owner)).message, /still has \$7 to pay/);
+  await rig.ok("admin.checkout.pay", { bookingId: visit.id, method: "cash", idem: rig.idem() }, rig.staff);
+  await rig.ok("admin.client.erase", { id }, rig.owner);
+  await rig.check();
+});
+
 test("erase: a running plan, a gift that is still to be sent, and an order on the counter are in the way", async () => {
   const rig = await open(spa());
   await buy(rig, "plan.start", { planId: "monthly" });

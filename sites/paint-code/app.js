@@ -393,7 +393,13 @@
     choice: choice,
     plan: function () { return { lines: bookingLines(), quote: quoteNow(), words: planWords(), color: colorNow().name }; },
     colors: site.colors.map(function (one) { return one.name; }),
-    priceOf: priceOf
+    /* Back from the bank's own page: the plan that was open, with everything that was picked in it. */
+    restore: function (was) {
+      if (was.line && choice.line !== was.line) openLine(was.line);
+      change(was.colorPicked ? { color: was.color } : {});
+      change({ step: was.step, size: was.size, protect: was.protect, extras: was.extras });
+      if (plan) { plan.node.remove(); plan = buildPlan(); document.querySelector(".line.is-open").append(plan.node); paintPlan(); watchHold(); }
+    }
   });
 
   document.querySelectorAll(".prices td[data-price]").forEach(function (cell) {
@@ -429,5 +435,7 @@
   window.addEventListener("online", paintOffline);
   window.addEventListener("offline", paintOffline);
   core.on("catalog", function () { paintPrices(); paintPlan(); });
+  $("bar-hold").addEventListener("click", function () { sheet.open("days", $("bar-price")); });
   core.ready().then(function () { paintPrices(); paintToday(); return paintMoney(); }).catch(function () { /* the page stands without it */ });
+  core.pay.resume().then(function (result) { if (result) sheet.back(result); });
 })();

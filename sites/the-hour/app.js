@@ -504,7 +504,8 @@
       render();
       // The first time the panel opens it may stay a little lower: what was pressed is still in view.
       const top = $("answer").getBoundingClientRect().top, panel = $("booking").getBoundingClientRect().top;
-      if (stage !== "choose") { if (panel < 0 || panel > window.innerHeight * .3) window.scrollBy({ top: panel - 12, behavior: "instant" }); }
+      if (stage === "done" && getComputedStyle($("clock")).position === "sticky") window.scrollTo({ top: 0, behavior: "instant" });
+      else if (stage !== "choose") { if (panel < 0 || panel > window.innerHeight * .3) window.scrollBy({ top: panel - 12, behavior: "instant" }); }
       else if (top < 0 || panel > window.innerHeight * .45) window.scrollBy({ top: top - 12, behavior: "instant" });
       $("booking-title").focus({ preventScroll: true });
     }, from ? [["booking", from, $("booking")]] : []);
@@ -958,6 +959,7 @@
     const made = { booking: answer.booking, token: mine.token, processing: answer.status === "processing", forms: known && known.ok ? known.forms : forms };
     if (paying) { paying.close(); paying = null; }
     attempt = null;
+    if (me) paintReturning();                           // their card is on file from now on
     stage = "done";
     keepHere();
     history.replaceState({ booking: true, done: true }, "");

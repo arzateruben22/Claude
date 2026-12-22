@@ -1,0 +1,13 @@
+{
+  "name": "Rounds Bathhouse, owner",
+  "short_name": "Rounds",
+  "start_url": "owner.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F6FBFA",
+  "theme_color": "#F6FBFA",
+  "icons": [
+    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

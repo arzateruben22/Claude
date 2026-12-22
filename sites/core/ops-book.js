@@ -14,7 +14,7 @@
 
    What the other files call. "row" is a bookings row, never a view.
 
-     await CoreOps.book.make(ctx, args, { by, pay, source, repeatOf, quiet })
+     await CoreOps.book.make(ctx, args, { by, pay, source, repeatOf, quiet, credits })
            -> { booking: row, quote, payment: handle or null, token, link, message }
            args: as book.start. For staff also zone, and clientId in place of client.
            by: "public" | "client" | "staff". pay: "site" | "none" | "link" | "cash" | "reader".
@@ -22,9 +22,13 @@
            client_id is null.
            link: { token, url, paymentId, amountCents } for pay "link" when something is due now, otherwise null.
            quiet: true sends no confirmation and no note to the shop (a row of repeats). Reminders are still queued.
+           credits: 2 with useCredit: two visits paid with credits, or no booking at all (no_credit), also when
+           somebody else takes the last ones at the same moment.
            idem may be left out at this level.
-     await CoreOps.book.cancel(ctx, row, { by: "client" | "shop", fee: "policy" | "none", reason })
+     await CoreOps.book.cancel(ctx, row, { by: "client" | "shop", fee: "policy" | "none", reason, check })
            -> { booking: row, outcome, link: { payment, token } or null, message }
+           check(row, payments, outcome) is called right before anything changes, with everything as it is then. It may
+           stop. Not called for a visit that is cancelled already.
      await CoreOps.book.move(ctx, row, slot, { by: "client" | "shop" })          -> { booking: row }
      await CoreOps.book.change(ctx, row, { lines, partySize }, { by: "client" | "shop" })   -> { booking: row, quote, overpaidCents }
            by is "shop" when it is left out. A client may only change how many.
@@ -81,6 +85,7 @@
     link: "This link does not work. Please open it again from the message we sent.",
     agree: "Please read the terms and agree to them before you book.",
     signInCredit: "Please sign in to use your visits.",
+    fewCredits: "There are not enough prepaid visits left for this one.",
     signInCard: "Please sign in to use a saved card.",
     notHeld: "That time is not being kept any more. Nothing was charged. Please pick a time again.",
     pending: "You already have two bookings waiting to be finished. Finish one of them, or wait ten minutes.",
@@ -389,11 +394,18 @@
       email: typed.email || from.email || null,
       phone: typed.phone || from.phone || null
     };
-    const lang = typed.lang || from.lang;
+    const lang = typed.lang || (by === "staff" && client ? await lastLanguage(ctx, client.id) : null);
     if (lang) contact.lang = lang; // the language of the messages to them
     if (by !== "staff") checkContact(ctx, contact);
     else if (!contact.name) Ops.stop("bad_request", "Please give a name.", "client.name");
     return { client: client, contact: contact };
+  }
+
+  /* The client book holds no language. It is on what they booked: the newest one that says it. */
+  async function lastLanguage(ctx, clientId) {
+    const rows = await ctx.store.find("bookings", { client_id: clientId }, { order: "-created_at", limit: 20 });
+    const said = rows.find((row) => row.contact && row.contact.lang);
+    return said ? said.contact.lang : null;
   }
 
   /* The client the desk picked, or the one with this email or phone. Read only: a new one is made in the transaction. */
@@ -597,7 +609,7 @@
   /* ---------- making a booking ---------- */
 
   function readHow(ctx, options) {
-    const how = Object.assign({ by: "public", pay: "site", source: null, repeatOf: null, quiet: false }, options);
+    const how = Object.assign({ by: "public", pay: "site", source: null, repeatOf: null, quiet: false, credits: 0 }, options);
     if (!["public", "client", "staff"].includes(how.by)) throw new Error("book.make: by must be public, client or staff");
     if (!["site", "none", "link", "cash", "reader"].includes(how.pay)) throw new Error("book.make: pay must be site, none, link, cash or reader");
     if (how.by !== "staff" && how.pay !== "site") throw new Error("book.make: only staff choose how it is paid");
@@ -643,6 +655,8 @@
     const facts = await factsFor(ctx, request, person.client, person.contact);
     let quote = quoteFrom(config, request, facts, how.pay);
     if (!byStaff && quote.policy.type !== "none" && args.agreed !== true) Ops.stop("bad_request", SAY.agree, "agreed");
+    // From here on the number stands: value.take() takes all of it in the transaction, or stops.
+    if ((quote.creditUsed ? quote.creditUsed.count : 0) < how.credits) Ops.stop("no_credit", SAY.fewCredits);
     const step = stepOf(quote);
     const card = args.cardId && step ? await chosenCard(ctx, args.cardId) : null;
     if (how.pay === "link") quote = asOffer(ctx, quote);
@@ -1067,7 +1081,7 @@
       if (!now) Ops.stop("not_found", "There is no booking with that number.");
       if (now.status === "cancelled") return { row: now, outcome: now.quote.outcome, toApply: now.quote.toApply };
       checkMayCancel(ctx, now, by);
-      return cancelIn(ctx, tx, now, { by: by, waived: waived, reason: (options && options.reason) || null });
+      return cancelIn(ctx, tx, now, { by: by, waived: waived, reason: (options && options.reason) || null, check: options && options.check });
     });
     let paid = { link: null, message: null };
     // Decided and carried out before: whatever a crash left open is finished by the sweep.
@@ -1079,6 +1093,7 @@
     const wasPending = row.status === "pending";
     const payments = await Ops.pay.forSubject(tx, { booking_id: row.id });
     const result = outcomeFor(ctx, row, payments, wasPending || how.waived || how.by === "shop");
+    if (how.check) how.check(row, payments, result);
     // Credits and gift money go back here, with the booking. The rest is for ops-pay.js, which must not do it again.
     const gift = giftWithoutRow(payments, result.returnGiftCents);
     const toApply = Object.assign({}, result, { returnCredit: false, returnGiftCents: result.returnGiftCents - gift });

@@ -71,6 +71,7 @@ window.Ticket = function (core, place, given) {
     if (order.status === "received") return say().readyAbout(speak.whenWords(at));
     if (order.status === "making") return say().making + " " + say().readyAbout(speak.whenWords(at));
     if (order.status === "cancelled" && refunded) return say().cancelledBack(core.moneyExact(refunded));
+    if (order.status === "pending" && given.isNew) return say().processing;
     return say().status[order.status];
   }
 
@@ -86,7 +87,7 @@ window.Ticket = function (core, place, given) {
         make("p", "big", sentence(), { role: "status" }),
         order.status === "received" && ahead ? make("p", "ahead", w.ahead(ahead)) : null,
         isLive ? stand(isFresh) : null,
-        given.isNew ? mail() : null,
+        given.isNew && (isLive || order.status === "pending") ? mail() : null,
         make("p", "note", note, { role: "status", hidden: !note }),
         isLive ? where() : null
       ]),

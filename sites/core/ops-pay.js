@@ -128,6 +128,18 @@
     return tx.lock("money:" + (subject ? ids[subject.key] : ids.id));
   }
 
+  /* Statuses after which nothing is waited for any more. */
+  const OVER = ["done", "picked_up", "no_show", "cancelled"];
+
+  /* Money given back after a visit or an order is over is not owed again (goodwill_cents). A fee neither, whenever it
+     is let go. What is given back before that counts as not paid. */
+  async function isGoodwill(tx, payment) {
+    if (isFee(payment)) return true;
+    if (!payment.booking_id && !payment.order_id) return false;
+    const row = await readSubject(tx, payment);
+    return !!row && OVER.includes(row.status);
+  }
+
   /* What the customer paid and has not had back. */
   function leftOf(payment) {
     return Math.max(0, payment.captured_cents - payment.refunded_cents);
@@ -583,7 +595,8 @@
   async function bringInRefunds(ctx, tx, payment, state) {
     const more = Math.min(state.refundedCents || 0, payment.captured_cents) - payment.refunded_cents;
     if (more <= 0) return payment;
-    const bumped = await tx.bump("payments", payment.id, "refunded_cents", more);
+    let bumped = await tx.bump("payments", payment.id, "refunded_cents", more);
+    if (await isGoodwill(tx, payment)) bumped = await tx.bump("payments", payment.id, "goodwill_cents", more);
     const refund = await tx.insert("refunds", {
       payment_id: payment.id, amount_cents: more, reason: "made_at_provider", status: "succeeded",
       refund_ref: "provider:" + payment.id + ":" + bumped.refunded_cents
@@ -600,12 +613,12 @@
     return updated;
   }
 
-  /* A hold that was captured, here or on the gateway's own site. */
+  /* A hold that was captured, here or on the gateway's own site. The money moves now, so this is when it settles. */
   async function becomeCaptured(ctx, tx, payment, state, out) {
     const mark = readMark(payment);
     const updated = await tx.update("payments", payment.id, {
       status: "succeeded", captured_cents: state.capturedCents, charge_id: state.chargeId || payment.charge_id,
-      lapses_at: null, failure_code: null, failure_message: null
+      settled_at: ctx.now(), lapses_at: null, failure_code: null, failure_message: null
     }, { status: "authorized" });
     if (!updated) return payment;
     out.changed = true;
@@ -746,17 +759,24 @@
 
   /* ---------- refunds ---------- */
 
+  const goodwillOf = (refundId) => "goodwill:" + refundId;
+
   /* Write the refund down and take the amount off what is left, in one step.
-     Two refunds at once can not both have the last of it. */
-  async function planRefund(ctx, tx, payment, cents, reason) {
+     Two refunds at once can not both have the last of it. stillOwed: the
+     owner says that the customer is going to pay this another way. */
+  async function planRefund(ctx, tx, payment, cents, reason, stillOwed) {
     if (cents > leftOf(payment)) Ops.stop("not_allowed", "Only " + show(ctx, leftOf(payment)) + " of this payment is left to refund.", "amountCents");
-    const bumped = await tx.bump("payments", payment.id, "refunded_cents", cents);
+    let bumped = await tx.bump("payments", payment.id, "refunded_cents", cents);
     if (!bumped || bumped.refunded_cents > bumped.captured_cents) Ops.stop("conflict", "This payment was refunded a moment ago. Look again before refunding more.");
+    const goodwill = !stillOwed && (await isGoodwill(tx, payment));
+    if (goodwill) bumped = await tx.bump("payments", payment.id, "goodwill_cents", cents);
     const atGateway = GATEWAY_MODES.includes(payment.mode) && !payment.sample;
     const refund = await tx.insert("refunds", {
       payment_id: payment.id, amount_cents: cents, reason: reason || null, status: atGateway ? "pending" : "succeeded", by_staff: byStaff(ctx)
     });
     if (!atGateway) await finishOwnRefund(ctx, tx, bumped, refund);
+    // The gateway may still say no, and by then the visit may be over, or the owner may have said that it is owed.
+    else if (goodwill) await note(tx, goodwillOf(refund.id), "goodwill");
     return refund;
   }
 
@@ -818,6 +838,7 @@
       await lockMoney(tx, payment);
       const updated = await tx.update("refunds", refund.id, { status: "failed" }, { status: "pending", refund_ref: null });
       if (!updated) return tx.get("refunds", refund.id);
+      if (await tx.get("events", goodwillOf(refund.id))) await tx.bump("payments", payment.id, "goodwill_cents", -refund.amount_cents, { min: 0 });
       await tx.bump("payments", payment.id, "refunded_cents", -refund.amount_cents, { min: 0 });
       await tellShop(ctx, tx, "refund_failed", payment, refund.id, refund.amount_cents);
       return updated;
@@ -827,8 +848,9 @@
   }
 
   /* Give money back. Returns { refund, payment, message }. refund.status is
-     "succeeded", "pending" (on its way) or "failed" (the gateway said no). */
-  async function refund(ctx, paymentId, amountCents, reason) {
+     "succeeded", "pending" (on its way) or "failed" (the gateway said no).
+     options.stillOwed: it is owed again, though the visit is over. */
+  async function refund(ctx, paymentId, amountCents, reason, options) {
     if (!isWhole(amountCents) || amountCents <= 0) Ops.stop("bad_request", "Say how much to refund, in whole cents.", "amountCents");
     const planned = await ctx.store.tx(async (tx) => {
       const seen = await tx.get("payments", paymentId);
@@ -836,7 +858,7 @@
       await lockMoney(tx, seen);
       const payment = await tx.get("payments", paymentId);
       if (payment.status !== "succeeded" || payment.mode === "setup") Ops.stop("not_allowed", "Only a payment that went through can be refunded.");
-      return planRefund(ctx, tx, payment, amountCents, reason);
+      return planRefund(ctx, tx, payment, amountCents, reason, !!options && options.stillOwed === true);
     });
     const done = await sendRefund(ctx, planned.id);
     const message = done.status === "failed" ? "The payment service did not accept this refund. Nothing was sent back."

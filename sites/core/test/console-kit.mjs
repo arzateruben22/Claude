@@ -116,7 +116,7 @@ export async function open(spec = {}) {
     shop.console = Object.assign({}, COLOURS, shop.console);
     if (spec.change) spec.change(shop);
     const folder = "shop-" + (made.size + 1);
-    if (spec.live) { delete shop.demo; delete shop.demoPin; shop.live = { api: API, stripeKey: "pk_test_nothing" }; }
+    if (spec.live) { delete shop.demo; delete shop.demoPin; shop.live = { api: API, stripeKey: "pk_test_nothing" }; shop.privacyUrl = "https://shop.example/privacy"; }
     made.set(folder, { shop });
     base = url + "/" + folder + "/owner.html";
   }
@@ -175,7 +175,13 @@ function makePerson(p, context, errors, url) {
       await found.first().click(options);
       await me.quiet();
     },
-    fill: async (label, text) => { const box = (await p.locator("dialog[open]").count()) ? p.locator("dialog[open]").last() : p.locator("#console"); await box.getByLabel(label, { exact: false }).first().fill(text); },
+    fill: async (label, text) => {
+      const layer = p.locator("dialog[open]").last();
+      const inside = (from) => from.getByLabel(label, { exact: false }).and(p.locator("input, textarea")).first();
+      // On a desktop the list beside it may have a box of nearly the same name.
+      for (const from of [layer, p.locator(".k-col--main .k-page"), p.locator(".k-page, .k-cover:not([hidden])")]) if (await inside(from).count()) return inside(from).fill(text);
+      throw new Error("there is no box called " + label);
+    },
     /* The button of the slip, after its rest. */
     charge: async (words) => { const button = p.locator(".k-slip__go"); await button.waitFor(); if (words) assert.equal(await button.textContent(), words); await p.waitForTimeout(680); await button.click(); },
     slipText: async () => (await p.locator(".k-slip").innerText()),

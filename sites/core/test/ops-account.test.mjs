@@ -483,6 +483,23 @@ test("card.forget: refused while a visit needs it, with the day of the visit; go
   await rig.check();
 });
 
+test("card.forget: money given back after the visit does not keep the card, money that is still owed does", async () => {
+  for (const stillOwed of [false, true]) {
+    const rig = await startRig(barber());
+    const rosa = await known(rig, ROSA);
+    const visit = await cut(rig, "2027-01-05 11:00", {}, rosa);
+    rig.clock.set("2027-01-05 13:00");
+    await rig.ok("admin.checkout.pay", { bookingId: visit.id, method: "cash", idem: rig.idem() }, rig.staff);
+    await rig.ok("admin.booking.status", { id: visit.id, status: "done" }, rig.staff);
+    const paid = (await rig.rows("payments", { booking_id: visit.id, kind: "deposit" }))[0];
+    await rig.ok("admin.refund", { paymentId: paid.id, reason: "Sorry about the wait", stillOwed, idem: rig.idem() }, rig.owner);
+    const id = (await me(rig, rosa)).cards[0].id;
+    if (stillOwed) assert.match((await rig.refused("account.card.forget", { id }, "conflict", rosa)).message, /\$20/);
+    else await rig.ok("account.card.forget", { id }, rosa);
+    await rig.check();
+  }
+});
+
 test("card.forget: a provider that does not answer leaves the card in the list", async () => {
   const rig = await startRig(barber());
   const rosa = await known(rig, ROSA);

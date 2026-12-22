@@ -18,6 +18,8 @@
 <script defer src="../core/kit/gl.js"></script>
 <script defer src="../core/kit/move.js"></script>
 <script defer src="room.js"></script>
+<script defer src="desk.js"></script>
+<script defer src="book.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body>
@@ -75,20 +77,28 @@
 <section class="details" id="details" aria-labelledby="details-title" hidden>
 <div class="recap">
 <h2 id="details-title">Your details</h2>
-<div class="chosen"><span class="chip" id="recap-time"></span><p><span id="recap-table"></span><br><span id="recap-when"></span></p></div>
+<div class="chosen" id="chosen"><span class="chip" id="recap-time"></span><p><span id="recap-table"></span><br><span id="recap-when"></span></p></div>
 <a class="link" href="#room" id="change">Change the table</a>
 </div>
 <form id="form" novalidate>
-<div class="field"><label for="f-name">Name</label><input id="f-name" name="name" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" maxlength="80" required aria-describedby="e-name"><p class="wrong" id="e-name" hidden></p></div>
-<div class="field"><label for="f-email">Email, for the confirmation</label><input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" enterkeyhint="next" maxlength="160" required aria-describedby="e-email"><p class="wrong" id="e-email" hidden></p></div>
-<div class="field"><label for="f-phone">Phone (optional)</label><input id="f-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" enterkeyhint="next" maxlength="40" aria-describedby="e-phone"><p class="wrong" id="e-phone" hidden></p></div>
-<div class="field"><label for="f-note">Birthday, allergy, high chair?</label><textarea id="f-note" name="note" rows="2" maxlength="400"></textarea></div>
-<div class="terms" id="terms"></div>
-<div class="field agree"><label for="f-agree"><input id="f-agree" name="agree" type="checkbox" required aria-describedby="e-agree"><span class="tick" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9"/></svg></span><span>I’ve read the hold terms.</span></label><p class="wrong" id="e-agree" hidden></p></div>
-<div class="problem" id="problem" role="alert" hidden><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M1 3h18v18H1z"/><path d="M25 7h6v10h-6z"/></svg><p id="problem-text"></p></div>
+<p class="lead" id="wait-what" data-only="wait"></p>
+<div class="as" id="as" hidden><p id="as-who"></p><button type="button" class="link" id="out">Not you? Sign out</button></div>
+<div id="known">
+<div class="field"><label for="f-name">Name</label><input id="f-name" name="name" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" maxlength="80" required aria-describedby="f-e-name"><p class="wrong" id="f-e-name" hidden></p></div>
+<div class="field"><label for="f-email">Email, for the confirmation</label><input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" enterkeyhint="next" maxlength="160" required aria-describedby="f-e-email"><p class="wrong" id="f-e-email" hidden></p></div>
+<div class="field" data-only="details"><label for="f-phone">Phone (optional)</label><input id="f-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" enterkeyhint="next" maxlength="40" aria-describedby="f-e-phone"><p class="wrong" id="f-e-phone" hidden></p></div>
+</div>
+<div class="field" data-only="details"><label for="f-note">Birthday, allergy, high chair?</label><textarea id="f-note" name="note" rows="2" maxlength="400"></textarea></div>
+<fieldset class="cards" id="cards" data-only="details" hidden><legend>Hold it with</legend><div id="card-list"></div></fieldset>
+<div class="field agree" id="keep"><label for="f-keep"><input id="f-keep" type="checkbox"><span class="tick" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9"/></svg></span><span>Remember me on this device</span></label></div>
+<div class="terms" id="terms" data-only="details"></div>
+<div class="field agree" data-only="details"><label for="f-agree"><input id="f-agree" name="agree" type="checkbox" required aria-describedby="f-e-agree"><span class="tick" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9"/></svg></span><span>I’ve read the hold terms.</span></label><p class="wrong" id="f-e-agree" hidden></p></div>
+<div class="problem" id="problem" role="alert" hidden><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M1 3h18v18H1z"/><path d="M25 7h6v10h-6z"/></svg><div><p id="problem-text"></p><div class="ways" id="problem-ways"></div></div></div>
+<p class="kept" id="kept" role="status"></p>
 <button type="submit" class="hold" id="commit">Hold this table with my card</button>
 </form>
 <div id="payment" class="payment" hidden></div>
+<div id="after" class="after" hidden></div>
 </section>
 
 <section class="menu" id="menu" aria-labelledby="menu-title">
@@ -170,6 +180,28 @@
 <button type="button" class="linen-button" id="buy-gift">Buy a gift card</button>
 </section>
 </div>
+<section class="details present" id="present" aria-labelledby="present-title" hidden>
+<div class="recap">
+<h2 id="present-title">A gift card</h2>
+<div class="gift-card" aria-hidden="true"><svg viewBox="0 0 360 500"><path d="M62 8H352V492H8V8H20"/><rect x="300" y="118" width="42" height="264"/><path d="M196 492V404H352"/><rect x="78" y="30" width="54" height="50"/><rect class="yours" x="158" y="30" width="54" height="50"/><rect x="238" y="30" width="54" height="50"/><rect x="30" y="124" width="54" height="52"/><rect x="30" y="186" width="54" height="52"/><rect x="30" y="248" width="54" height="52"/><rect x="30" y="310" width="54" height="52"/><rect x="137" y="121" width="54" height="54" rx="27"/><rect x="137" y="213" width="54" height="54" rx="27"/><rect x="137" y="305" width="54" height="54" rx="27"/><rect x="36" y="402" width="104" height="54"/></svg><span id="g-face-to">Dinner for someone</span><span id="g-face">$150</span></div>
+<button type="button" class="link" id="g-close">Back to the page</button>
+</div>
+<form id="g-form" novalidate>
+<div class="field short"><label for="g-amount">Amount, $50 to $500</label><input id="g-amount" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" maxlength="8" required aria-describedby="g-e-amount"><p class="wrong" id="g-e-amount" hidden></p></div>
+<div class="field"><label for="g-to">Who is it for?</label><input id="g-to" type="text" autocomplete="off" autocapitalize="words" enterkeyhint="next" maxlength="80" required aria-describedby="g-e-to"><p class="wrong" id="g-e-to" hidden></p></div>
+<div class="field"><label for="g-to-email">Their email, if we should send it (optional)</label><input id="g-to-email" type="email" autocomplete="off" inputmode="email" enterkeyhint="next" maxlength="160" aria-describedby="g-e-to-email"><p class="wrong" id="g-e-to-email" hidden></p></div>
+<div class="field"><label for="g-message">A few words from you (optional)</label><textarea id="g-message" rows="2" maxlength="400" aria-describedby="g-e-message"></textarea><p class="wrong" id="g-e-message" hidden></p></div>
+<div class="field short"><label for="g-day">Send it on (optional)</label><input id="g-day" type="date" aria-describedby="g-e-day"><p class="wrong" id="g-e-day" hidden></p></div>
+<div class="field"><label for="g-name">Your name</label><input id="g-name" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" maxlength="80" required aria-describedby="g-e-name"><p class="wrong" id="g-e-name" hidden></p></div>
+<div class="field"><label for="g-email">Your email, for the receipt</label><input id="g-email" type="email" autocomplete="email" inputmode="email" enterkeyhint="done" maxlength="160" required aria-describedby="g-e-email"><p class="wrong" id="g-e-email" hidden></p></div>
+<div class="terms"><p>You pay the amount now. The card is good for dinner, any night, and doesn’t expire.</p></div>
+<div class="problem" id="g-problem" role="alert" hidden><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M1 3h18v18H1z"/><path d="M25 7h6v10h-6z"/></svg><div><p id="g-problem-text"></p><div class="ways" id="g-problem-ways"></div></div></div>
+<button type="submit" class="hold" id="g-commit">Go on to pay</button>
+</form>
+<div id="g-payment" class="payment" hidden></div>
+<div id="g-after" class="after" hidden></div>
+</section>
+
 
 <section class="find" id="find" aria-labelledby="find-title">
 <div class="where">

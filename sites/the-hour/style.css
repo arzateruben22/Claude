@@ -212,6 +212,7 @@ h1 { margin-top: .125rem; font: 600 2.1875rem/2.3125rem var(--display); letter-s
 .c-paystep__outcomes-title { padding: 0; font-weight: 700; }
 .c-paystep__outcome { display: flex; align-items: center; gap: .625rem; min-height: 2.75rem; cursor: pointer; }
 .c-paystep input[type="radio"], .mine input[type="radio"], .mine input[type="checkbox"] { appearance: none; flex: none; width: 1.375rem; height: 1.375rem; margin: 0; border: var(--rule); border-radius: 50%; background: none; cursor: pointer; }
+.mine input[type="checkbox"] { border-radius: 0 !important; }
 .c-paystep input:checked, .mine input[type="radio"]:checked, .mine input[type="checkbox"]:checked { background: var(--plum); box-shadow: inset 0 0 0 3px var(--cream); }
 .c-note { margin-top: .75rem; color: var(--plum-soft); font-size: .9375rem; line-height: 1.25rem; }
 
@@ -357,6 +358,84 @@ footer :focus-visible { outline-color: var(--cream); }
   .inside li { display: block; }
 }
 
+/* ---------- the page behind the emailed links ----------
+   The core brings the markup, with a class for every piece (c-<part>__<name>). The clock is a small one on a phone, and
+   only there when there is a visit to show. */
+
+.mine .clock { --r: 5.75rem; height: 13.75rem; margin-top: .5rem; }
+.mine .dial { top: 6.75rem; }
+.mine .word, .mine .number { display: none; }                          /* too small to write on. The panel says what it is */
+.mine .name a:first-child { font: inherit; letter-spacing: inherit; text-decoration: none; }
+.mine:not(.has-visit) .clock { display: none; }
+.mine h1 { margin-bottom: .75rem; }
+.mine .booking { margin-top: 0; }
+[class^="c-"][data-status] h3, .mine h3, .mine h4 { font: 600 1.25rem/1.625rem var(--display); letter-spacing: -.01em; }
+.mine h2 { margin-bottom: .25rem; }
+.mine h2 + p, .mine h3 + p { margin-top: .375rem; }
+.mine [class$="__body"] > * + * { margin-top: 1rem; }
+[class*="__when"] { font: 700 1.25rem/1.75rem var(--display); letter-spacing: -.01em; }
+.mine [class*="__status"]:not(:empty) { margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: var(--rule); font-weight: 700; }
+.mine [class$="__error"]:not(:empty) { margin-top: .75rem; padding-left: .875rem; border-left: 8px solid var(--plum); font-weight: 700; }
+.mine [class$="__foot"]:not(:empty) { margin-top: 1rem; }
+[class*="__state"], [class*="__outcome"] { font-weight: 700; }
+.mine time { white-space: normal; }
+
+/* Labels and values, money at the right edge. */
+.mine dl { margin: 0; }
+.mine dl > div, [class*="__row"] { display: flex; justify-content: space-between; gap: 1rem; padding: .4375rem 0; }
+.mine dl > div + div, [class*="__row"] + [class*="__row"] { border-top: 1px solid var(--plum); }
+.mine dt { flex: none; max-width: 60%; }
+.mine dd { margin: 0; text-align: right; font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+
+/* Buttons: one that is filled, the rest with an outline. */
+[class$="__buttons"] { display: flex; flex-wrap: wrap; gap: .625rem; margin-top: 1rem; }
+.mine [class*="__button"]:not([class$="__buttons"]), .mine a[class*="__link"] { display: inline-flex; align-items: center; min-height: 2.75rem; padding: .375rem .9375rem; border: var(--rule); font-weight: 700; line-height: 1.375rem; text-decoration: none; }
+.mine [class*="__button--main"], .mine .c-paylink__button--main { flex: 1 0 100%; min-height: 3.5rem !important; padding-inline: 1.125rem !important; background: var(--plum); color: var(--cream); font-size: 1.1875rem; }
+.mine [class*="__button"]:active { background: var(--plum); color: var(--cream); }
+.mine [class*="__button--main"]:active { background: var(--plum-pressed); }
+.mine .is-busy { opacity: 1; cursor: default; }
+.mine .is-busy::after { content: ""; flex: none; width: 1.25rem; height: 1.25rem; margin-left: .75rem; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: ring 1.1s linear infinite; }
+@keyframes ring { to { transform: rotate(1turn); } }
+
+/* What a button opened. */
+.mine [class$="__panel"] { margin-top: 1.25rem; padding-top: 1.125rem; border-top: var(--rule); }
+.mine [class$="__panel"] .c-manage__panel { margin-top: 1rem; }
+[class$="__outcome-box"]:not(:empty) { margin-top: 1.125rem; padding-top: 1rem; border-top: var(--rule); }
+
+/* The days and the times, as they stand in the booking. */
+.c-times__days { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.75rem, 1fr)); gap: .5rem; }
+.mine button.c-times__day { display: grid; width: 100%; justify-items: center; align-content: center; min-height: 4rem; padding: .375rem .125rem; border: var(--rule); font-size: .875rem; line-height: 1.125rem; text-align: center; }
+.c-times__day-name { font-size: 1rem; font-weight: 700; }
+.mine button.c-times__day.is-off { border-color: transparent; color: var(--plum-soft); }
+.mine .c-times__day.is-chosen, .mine .c-times__slot .is-chosen, .mine button.is-chosen { background: var(--plum); color: var(--cream); }
+.c-times__slots, .c-wait__slots, .c-problem__next { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.75rem, 1fr)); gap: .5rem; margin-top: .5rem; }
+.mine .c-times button.c-times__slot, .mine .c-wait__slots button { justify-content: center; width: 100%; padding-inline: .25rem; border: var(--rule); min-height: 2.75rem; font-weight: 700; text-align: center; }
+.mine .c-times__part { margin-top: .875rem; }
+.mine .c-times__part-name, .mine .c-times__part-title { font: 600 1rem/1.5rem var(--text); letter-spacing: 0; }
+.mine .c-times__chosen { margin-top: 1.25rem; }
+.mine .c-times__status.c-times__status { margin: 0; padding: 0; border: 0; }
+.mine h5, .mine h6 { margin: 0; font: 600 1rem/1.5rem var(--text); }
+
+/* Fields. */
+.c-fields__field { display: block; margin-top: .875rem; }
+.c-fields__label { display: block; font-weight: 600; }
+.mine input:not([type="checkbox"]):not([type="radio"]), .mine textarea, .mine select { display: block; width: 100%; min-height: 2.875rem; margin-top: .25rem; padding: .5rem .75rem; border: var(--rule); border-radius: 0; background: none; color: inherit; font: inherit; }
+.mine [aria-invalid="true"] { outline: 2px solid var(--plum); }
+.c-fields__choice, .c-paylink__tip { display: flex; align-items: center; gap: .625rem; min-height: 2.75rem; cursor: pointer; }
+.c-paylink__tips legend { padding: 0; font: 600 1.25rem/1.75rem var(--display); }
+
+/* The client's own page. */
+.c-account__section { margin-top: 1.75rem !important; padding-top: 1.125rem; border-top: var(--rule); }
+.c-account__item { position: relative; padding: .875rem 0; }
+.c-account__item + .c-account__item { border-top: 1px solid var(--plum); }
+.c-account__item:has(> .small) { padding-left: 4.25rem; }
+.c-account__item > .small { position: absolute; left: 0; top: 1rem; width: 3.25rem; height: 3.25rem; }
+.c-account__item > .small path { fill: var(--apricot); }
+.c-account__item-when { font-weight: 700; }
+.c-account__section--receipts .c-account__item-when { padding-right: 6rem; }
+.c-account__item-money { position: absolute; right: 0; top: .875rem; font-weight: 700; }
+.c-account__item [class$="__buttons"] { margin-top: .625rem; }
+
 /* ---------- a tablet ---------- */
 
 @container (min-width: 48rem) {
@@ -392,6 +471,10 @@ footer :focus-visible { outline-color: var(--cream); }
   .hour-answer { padding-top: 1.5rem; }
   .pick { font-size: 1.75rem; line-height: 2.25rem; }
   .main { min-height: 3.75rem; }
+  .mine .word { display: block; }
+  .mine .clock, .mine:not(.has-visit) .clock { display: block; }
+  .mine .clock { --r: min(19.875rem, (100cqw - 2 * var(--side) - var(--left) - var(--gap)) * .4225); height: calc(2 * var(--r) + 7.75rem); margin-top: .25rem; }
+  .mine .dial { top: calc(var(--r) + 3.875rem); }
 }
 
 @container (min-width: 88rem) {

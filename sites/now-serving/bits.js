@@ -49,7 +49,8 @@
     if (quote.taxCents) rows.push(["Tax on hot food and soda", quote.taxCents]);
     if (quote.tipCents) rows.push(["Tip", quote.tipCents]);
     if (rows.length > 1 || quote.giftCents) rows.push(["Total", quote.totalCents, "all"]); else rows[0] = ["Total", quote.totalCents, "all"];
-    if (quote.giftCents) rows.push(["Gift card", -quote.giftCents], [last || "To pay", quote.dueNowCents, "all"]);
+    if (quote.giftCents) rows.push(["Gift card", -quote.giftCents]);
+    if (quote.giftCents && (quote.dueNowCents || !last)) rows.push([last || "To pay", quote.dueNowCents, "all"]);
     body.replaceChildren(...rows.map(function (r) {
       const tr = make("tr", r[2] || ""), th = make("th", "", r[0]);
       th.scope = "row";

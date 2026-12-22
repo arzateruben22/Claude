@@ -4,21 +4,26 @@
    Answers about openings are kept by the question that was asked, so a late answer to an old question never shows.
 
    The day block (dates, size, service, arrivals) is drawn in two places: under an open weekday, and in the booking sheet.
-   The booking ends in startBooking(choice) and startPlan(choice), at the bottom of this file. */
+   Paying: ticking the box on the last step asks the core for the booking (beginPay), which keeps the arrival for ten
+   minutes and gives the payment step. The green button confirms it (confirmPay), and finish() draws what was booked.
+   Leaving the step before that gives the arrival back (letPayGo). */
 (function () {
   "use strict";
 
   const core = window.Core.init(window.SHOP);
   const Engine = window.CoreEngine, Kit = window.CoreKit;
-  const site = window.SHOP.site;
+  const site = window.SHOP.site, Bits = window.Bits(core);
   const $ = function (id) { return document.getElementById(id); };
 
-  const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const { DAYS, make, button, digits, isEmail, group, dow, short, long, clock, minutesOf, span, arrival, doneBy, bill, input, tick, stop, mailed } = Bits;
+  const { lineName, carWords, addressWords, payWords } = Bits;
+
   const AHEAD = 42;                       // days asked for at once
   const KEEP = 10 * 60 * 1000;            // how long a half-made booking is kept
   const FRESH = 60 * 1000;                // how long an answer about openings is good for
   const SAVED = "route:choice";
+  const HELD = "route:held";              // the link to a booking whose payment is not finished, in this tab only
+  const NEXT = "route:next";              // what the bookings page asked this one to open
   const NEAR = "near";
 
   const choice = {
@@ -27,7 +32,9 @@
     slot: null,                                                 // { start, end, resourceId }
     line1: "", line2: "", city: "", note: "", parking: "",      // where the car is
     name: "", email: "", phone: "", car: "", color: "",         // who, and which car
-    giftCode: "", agreed: false, plan: null
+    giftCode: "", agreed: false, plan: null,
+    credit: false,                                              // a wash the monthly plan pays for
+    carId: null, cardId: null, remember: false                  // a saved car, a saved card, and "remember me on this phone"
   };
   /* What is open on the page. Nothing in here is part of the booking. */
   const view = {
@@ -36,7 +43,11 @@
     full: null,                  // a full date that was tapped
     wait: null,                  // { date, name, email, error, state }
     lost: null,                  // why the chosen arrival was let go
-    step: null, mode: "visit", began: null, wrong: {}, giftSays: null, taken: null
+    step: null, mode: "visit", wrong: {}, giftSays: null, taken: null,
+    asked: null,                 // { key, quote }: the core's own total, when a gift card or a plan pays a part
+    paying: null,                // the payment step that is open: { state: "starting", "ready" or "confirming", started }
+    done: null,                  // what was just booked or bought
+    me: null                     // the signed-in customer
   };
   let opener = null, coast = null;
 
@@ -45,60 +56,6 @@
 
   /* ---------- small helpers ---------- */
 
-  /* make("p.note", "words", { onclick }, child, child). Words only ever go on the page as text. */
-  function make(what, text, props) {
-    const bits = what.split("."), node = document.createElement(bits[0]);
-    if (bits.length > 1) node.className = bits.slice(1).join(" ");
-    if (text !== null && text !== undefined && text !== "") node.textContent = text;
-    Object.keys(props || {}).forEach(function (key) {
-      const value = props[key];
-      if (value === null || value === undefined) return;
-      if (key.indexOf("on") === 0) node.addEventListener(key.slice(2), value);
-      else if (key in node && typeof value !== "string") node[key] = value;
-      else node.setAttribute(key, value);
-    });
-    for (let i = 3; i < arguments.length; i += 1) if (arguments[i]) node.append(arguments[i]);
-    return node;
-  }
-  function button(look, text, key, act, props) {
-    return make("button." + look, text, Object.assign({ type: "button", "data-key": key, onclick: act }, props));
-  }
-  function digits(text) { return String(text).replace(/\D/g, "").slice(0, 5); }
-
-  /* One choice out of a few: arrow keys move along it, one stop in the tab order. */
-  function group(tag, label, picks) {
-    const box = make(tag, "", { role: "radiogroup", "aria-label": label });
-    const chosen = picks.find(function (one) { return one.getAttribute("aria-checked") === "true"; }) || picks[0];
-    picks.forEach(function (one) { one.setAttribute("role", "radio"); one.tabIndex = one === chosen ? 0 : -1; box.append(one); });
-    box.addEventListener("keydown", function (event) {
-      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
-      const at = picks.indexOf(document.activeElement);
-      if (!step || at < 0) return;
-      event.preventDefault();
-      const next = picks[(at + step + picks.length) % picks.length];
-      picks.forEach(function (one) { one.tabIndex = one === next ? 0 : -1; });
-      next.focus();
-      if (!next.classList.contains("time") && !next.classList.contains("date")) next.click();     // a time and a date wait for Enter
-    });
-    return box;
-  }
-
-  /* ---------- dates, times, words ---------- */
-
-  function dow(date) { return new Date(date + "T12:00:00Z").getUTCDay(); }
-  function short(date) { return MONTHS[Number(date.slice(5, 7)) - 1] + " " + Number(date.slice(8, 10)); }
-  function long(date) { return new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(date + "T12:00:00Z")); }
-  function clock(minutes) {
-    const h = Math.floor(minutes / 60) % 24, m = minutes % 60;
-    return (h % 12 || 12) + ":" + String(m).padStart(2, "0");
-  }
-  function minutesOf(ms) { return core.time.parts(ms).minutes; }
-  function span(minutes) {
-    const h = Math.floor(minutes / 60), m = minutes % 60;
-    return !h ? m + " min" : h + " h" + (m ? " " + String(m).padStart(2, "0") : "");
-  }
-  function arrival(slot) { const from = minutesOf(slot.start); return clock(from) + " to " + clock(from + site.windowMinutes); }
-  function doneBy(slot, minutes) { return clock(minutesOf(slot.start) + site.windowMinutes + minutes); }
   function an(name) { return (/^[AEIOU]/i.test(name) ? "an " : "a ") + name; }
   function hoursOn(date) { return Engine.hoursOn(core.shop, date); }
 
@@ -117,7 +74,11 @@
     const mine = zoneOf(choice.zip);
     return day === 6 ? mine || site.week[0].zone : weekday(day) ? weekday(day).zone : mine;
   }
-  function lines(id, options) { return [{ id: id || choice.service, qty: 1, variants: { size: choice.size }, options: (options || choice.options).slice() }]; }
+  /* The wash of a plan has its size in its name, so it takes neither a size nor add-ons. */
+  function lines(id, options) {
+    const what = id || choice.service;
+    return choice.credit ? [{ id: what, qty: 1 }] : [{ id: what, qty: 1, variants: { size: choice.size }, options: (options || choice.options).slice() }];
+  }
   function price(of) { return core.local.quote({ kind: "booking", lines: of, zone: site.week[0].zone }); }
   function allowed(id) { return choice.options.filter(function (one) { return (service(id).options || []).includes(one); }); }
   function theDay(day) { return day === 6 ? "Saturday" : DAYS[day]; }
@@ -234,6 +195,7 @@
     choice.date = date;
   }
   function pickJob(change) {
+    if (change.service) choice.credit = false;
     Object.assign(choice, change);
     choice.options = allowed();
     view.taken = view.giftSays = null;
@@ -242,6 +204,8 @@
   /* After a change of size, service or date: is the arrival that was picked still there? */
   function checkSlot() {
     if (!choice.slot || !choice.date) return;
+    // Past the arrivals the sheet keeps what was picked: from there on it is the core that says whether it is still free.
+    if ($("sheet").open && view.step !== "day") return;
     const mine = have(dayKey(choice.date, lines()));
     if (!mine || !mine.ok) return;
     const still = mine.slots.find(function (one) { return one.start === choice.slot.start && one.left !== 0; });
@@ -427,7 +391,10 @@
       const first = document.querySelector("[data-key=\"" + where + "-wait-name\"]");
       if (first) first.focus();
     }));
-    else if (wait.state === "done") box.append(make("p.note", "You're on the list for " + short(wait.date) + ". We email the first person waiting."));
+    else if (wait.state === "done") {
+      box.append(make("p.note", "You're on the list for " + short(wait.date) + ". We email the first person waiting."));
+      if (wait.token) box.append(mailed("In the real one this comes by email.", [["Open it here", "account.html#w=" + wait.token]]) || "");
+    }
     else box.append(waitForm(wait, where));
     return box;
   }
@@ -453,7 +420,9 @@
           lines: lines(), date: wait.date, postal: choice.zip && zoneOf(choice.zip) === zone.id ? choice.zip : zone.zips[0],
           client: { name: wait.name.trim(), email: wait.email.trim() }, idem: wait.idem
         });
+        if (view.wait !== wait) return;
         wait.state = answer.ok ? "done" : "asking";
+        wait.token = answer.token;
         wait.error = answer.ok ? "" : answer.error.message;
       }
       render();
@@ -480,6 +449,7 @@
     const quote = price(lines()), changing = view.changing === where;
     const redo = function (change) { return function () { pickJob(change); render(); }; };
     const setup = make("div.setup");
+    if (choice.credit) return [planSetup(setup, quote)].concat(arrivals(mine, shortest, where, quote));
     const size = group("div.sizes", "Your car", sizes().map(function (one) {
       return button("size", one.name, where + "-size-" + one.id, redo({ size: one.id }), { "aria-checked": String(one.id === choice.size), "aria-label": one.name + ": " + one.desc });
     }));
@@ -487,7 +457,15 @@
     const job = button("job", "", where + "-job", function () { view.changing = changing ? null : where; render(); }, { "aria-expanded": String(changing) });
     job.append(make("span", "", {}, make("b", jobName()), " " + core.money(quote.totalCents) + ", " + span(quote.minutes)), make("span.change", changing ? "Done" : "Change"));
     setup.append(make("div", "", {}, size, make("p.size-desc", sentence(sizeNow.desc))), make("div", "", {}, job, changing ? jobList(where, redo) : null));
+    return [setup].concat(arrivals(mine, shortest, where, quote));
+  }
+  function planSetup(box, quote) {
+    box.append(make("p.job", "", {}, make("span", "", {}, make("b", service().name + ","), " " + span(quote.minutes) + ". Your plan pays for it.")),
+      button("link", "Book something else", "plan-off", function () { pickJob({ service: site.probe.id }); render(); }));
+    return box;
+  }
 
+  function arrivals(mine, shortest, where, quote) {
     const times = make("div.times"), why = make("div.reasons", "", { "aria-live": "polite" });
     const bare = function (words) { times.classList.add("is-bare"); times.append(words); };
     if (!online) bare(make("p.why", "You're offline. The route and the prices still work. Booking needs a connection."));
@@ -521,7 +499,7 @@
         if (choice.day !== 6) times.append(make("br"), saturdays(where));
       }
     }
-    return [setup, times, why];
+    return [times, why];
   }
   function dayLength(date) { const h = hoursOn(date); return h.length ? h[h.length - 1][1] - h[0][0] : 0; }
   function sentence(text) { return text.charAt(0).toUpperCase() + text.slice(1) + "."; }
@@ -592,25 +570,33 @@
     else if (need > 0) window.scrollBy({ top: need, behavior: Kit.still() ? "instant" : "smooth" });
   }
 
-  /* ---------- the booking sheet ---------- */
+  /* ---------- the booking sheet ----------
+     Every step is an entry in the browser's history, { sheet: how deep, step }, so the phone's Back button goes back one step. */
 
   const STEPS = { visit: ["where", "you", "pay"], plan: ["you", "pay"] };
   const HEADS = { day: "Which day?", where: "Where's the car?", you: "You and the car", pay: "Deposit" };
+
+  function depth() { return (history.state && history.state.sheet) || 0; }
+  function note(step, instead) {
+    const at = { sheet: instead ? depth() || 1 : depth() + 1, step: step };
+    if (instead) history.replaceState(at, ""); else history.pushState(at, "");
+  }
 
   function pickTime(slot, from, where) {
     from.classList.add("is-pressed");
     choice.slot = { start: slot.start, end: slot.end, resourceId: slot.resourceId };
     view.lost = view.taken = null;
     const move = [["job", from, function () { return document.querySelector(".sheet__bar .sum"); }]];
-    if (where === "page") { view.mode = "visit"; view.began = "where"; opener = from.dataset.key; openSheet("where", move); }
+    if (where === "page") { view.mode = "visit"; opener = from.dataset.key; openSheet("where", move); }
     else goTo("where", move);
   }
 
-  function openSheet(step, carry) {
+  function openSheet(step, carry, already) {
     const sheet = $("sheet");
     view.step = step;
     view.wrong = {};
-    view.changing = null;
+    view.changing = view.done = null;
+    if (!already) note(step);
     Kit.swap(function () {
       if (sheet.open) return;
       sheet.showModal();
@@ -618,23 +604,37 @@
       render();
       focusHead();
     }, carry);
-    if (!(history.state && history.state.sheet)) history.pushState({ sheet: true }, "");
+    tellWho();
   }
-  function goTo(step, carry) {
+  function goTo(step, carry, already) {
+    if (view.step === "pay" && step !== "pay" && step !== "done") letPayGo();
+    if (!already) note(step);
     view.step = step;
     view.wrong = {};
-    Kit.swap(function () { render(); $("sheet").scrollTop = document.querySelector(".sheet__body").scrollTop = 0; focusHead(); },
-      carry || [["job", document.querySelector(".sheet__bar .sum"), function () { return document.querySelector(".sheet__bar .sum"); }]]);
+    view.taken = null;
+    const sum = function () { return document.querySelector(".sheet__bar .sum"); };
+    Kit.swap(function () { render(); $("sheet").scrollTop = document.querySelector(".sheet__body").scrollTop = 0; focusHead(); }, carry || [["job", sum(), sum]]);
   }
   function focusHead() { const h = document.querySelector(".sheet__body h3"); if (h) h.focus({ preventScroll: true }); }
 
+  /* The browser went back or forward. */
+  function travelled(state) {
+    const at = state && state.sheet ? state : null;
+    if (!$("sheet").open) return;
+    if (view.paying && view.paying.state === "confirming") { note("pay"); return; }       // the money is on its way: stay for the answer
+    if (!at) { shutSheet(true); return; }
+    if (view.step === "done") { shutSheet(true); history.go(-at.sheet); return; }            // what is booked is not booked again
+    goTo(at.step, null, true);
+  }
+
   function shutSheet(fromHistory) {
     const sheet = $("sheet");
-    if (!sheet.open) return;
+    if (!sheet.open || (view.paying && view.paying.state === "confirming")) return;
+    letPayGo();
     sheet.close();
     document.body.classList.remove("is-held");
-    if (!fromHistory && history.state && history.state.sheet) history.back();
-    view.changing = view.taken = null;
+    if (!fromHistory && depth()) history.go(-depth());
+    view.changing = view.taken = view.done = view.step = null;
     if (view.row && view.row !== choice.day) view.row = choice.day;      // another day was picked in the sheet
     render();
     coast.show(view.row, choice.date ? "day" : "near");
@@ -644,6 +644,7 @@
 
   function jobLine() {
     if (view.mode === "plan") { const p = plan(); return p.name + ", " + core.money(p.priceCents); }
+    if (choice.credit) return service().name + ", on your plan";
     return service().name + ", " + sizeName() + ", " + core.money(price(lines()).totalCents);
   }
   function whenLine() {
@@ -659,34 +660,40 @@
   function drawSheet() {
     const sheet = $("sheet");
     if (!sheet.firstChild) sheet.append(make("div.sheet__top"), make("div.sheet__body"), make("div.sheet__bar"));
-    const top = sheet.children[0], body = sheet.children[1], bar = sheet.children[2];
-    const steps = STEPS[view.mode], at = steps.indexOf(view.step), step = view.step;
-    const back = at > 0 || (at === 0 && view.began === "day");
-    put(top, [dayTitle(), back, core.shop.demo], function () {
+    const top = sheet.children[0], body = sheet.children[1], bar = sheet.children[2], step = view.step, isPay = step === "pay" && !view.taken;
+    const back = depth() > 1 && step !== "done", title = step === "done" ? view.done.title : dayTitle();
+    put(top, [title, back, core.shop.demo], function () {
       const out = make("div.sheet__go");
-      if (back) out.append(button("link", "Back", "back", function () { const now = steps.indexOf(view.step); goTo(now > 0 ? steps[now - 1] : "day"); }));
+      if (back) out.append(button("link", "Back", "back", function () { history.back(); }));
       out.append(button("link", "Close", "close", function () { shutSheet(); }));
-      return [make("h2", dayTitle(), { id: "sheet-title" }), out, core.shop.demo ? make("p.demo", "Demo site: sample prices, hours and address") : null];
+      return [make("h2", title, { id: "sheet-title" }), out, core.shop.demo ? make("p.demo", "Demo site: sample prices, hours and address") : null];
     });
-    if (step === "day") {
-      if (drawn.get(body) !== "day") {
-        drawn.set(body, "day");
-        body.replaceChildren(make("h3", HEADS.day, { tabIndex: -1 }), make("div"), make("div.open"));
+    if (step === "day" || isPay) {
+      if (drawn.get(body) !== step) {
+        drawn.set(body, step);
+        body.replaceChildren.apply(body, step === "day" ? [make("h3", HEADS.day, { tabIndex: -1 }), make("div"), make("div.open")] : [make("div"), make("div.pay-here", "", { id: "pay-here" }), make("div")]);
       }
+    }
+    if (step === "day") {
       put(body.children[1], [choice.zip, choice.day, view.sheetZipWrong], whichDay);
       const block = body.children[2];
       if (choice.day) { if (block.dataset.empty) { block.replaceChildren(); delete block.dataset.empty; } drawOpen(block, "sheet"); }
       else if (!block.dataset.empty) { block.dataset.empty = "1"; block.replaceChildren(make("p.note", "Type your ZIP or tap your day and the times show up here.")); }
+    } else if (isPay) {
+      // The payment step in the middle belongs to the core and is never drawn over.
+      put(body.children[0], [view.mode, lines(), choice.slot, choice.agreed, choice.cardId, view.giftSays, view.wrong.agreed, choice.plan, totals(), !!view.me], payParts);
+      put(body.children[2], [view.paying && view.paying.state], payFoot);
     } else {
-      put(body, [step, view.mode, view.wrong, step === "pay" ? [lines(), choice.slot, choice.agreed, view.giftSays, view.taken, choice.plan] : choice.parking, view.tick], function () {
-        return (step === "where" ? whereParts : step === "you" ? youParts : payParts)();
+      put(body, [step, view.mode, view.wrong, choice.slot, choice.parking, view.taken, view.done, view.tick], function () {
+        return (view.taken ? takenParts : step === "where" ? whereParts : step === "you" ? youParts : doneParts)();
       });
     }
-    put(bar, [jobLine(), whenLine(), step, view.mode, !!choice.slot, due(), view.busy, !!view.taken], function () {
+    const busy = !!view.paying && view.paying.state !== "ready";
+    put(bar, step === "done" ? "done" : [jobLine(), whenLine(), step, view.mode, !!choice.slot, totals(), busy, !!view.taken, view.wrong.pay && view.wrong.pay.says], function () {
+      if (step === "done") return [];
       const sum = make("p.sum", "", {}, make("b", jobLine()), make("span", whenLine()));
-      const words = step === "pay" ? (view.mode === "plan" ? "Join, " + core.money(plan().priceCents) + " today" : "Pay " + core.money(due()) + " deposit") : "Continue";
-      const on = (step !== "day" || choice.slot) && !(step === "pay" && view.taken) ? button("go-on", words, "on", next, { "aria-disabled": view.busy ? "true" : null }) : null;
-      return [sum, on];
+      const on = (step !== "day" || choice.slot) && !view.taken ? button("go-on", busy ? "One moment" : isPay ? payLabel() : "Continue", "on", next, { "aria-disabled": busy ? "true" : null }) : null;
+      return [isPay ? payWrong() : null, isPay ? make("p.bar-terms", cancelTerms()) : null, sum, on];
     });
   }
 
@@ -721,27 +728,16 @@
     return make("div.head", "", {}, make("h3", words, { tabIndex: -1 }), make("p", (steps.indexOf(view.step) + 1) + " of " + steps.length));
   }
 
-  /* One labelled field, tied to one part of the choice. The sentence about a mistake stands above it, where a thumb does not cover it. */
+  /* A field tied to one part of the choice. */
   function field(key, label, props, hint) {
-    const id = "f-" + key, wrong = view.wrong[key], box = make("div.field");
-    const name = make("label", label, { for: id });
-    if (props && props.optional) name.append(make("i", " (optional)"));
-    const input = make(props && props.tall ? "textarea" : "input", "", Object.assign({ id: id, "data-key": id, type: props && props.tall ? null : "text" }, props, { optional: null, tall: null }));
-    if (props && props.tall) input.rows = 2;
-    input.value = choice[key];
-    input.addEventListener("input", function (event) { if (key === "zip") return; choice[key] = event.target.value; save(); });
-    const about = [];
-    box.append(name);
-    if (wrong) {
-      const says = make("div.is-wrong", wrong.says, { id: id + "-wrong", role: "alert" });
-      if (wrong.day) says.append(make("br"), button("link", "See " + theDay(wrong.day) + "s", "see-day", function () { pickDay(wrong.day); view.began = "day"; goTo("day"); askAhead(); }));
-      box.append(says);
-      input.setAttribute("aria-invalid", "true");
-      about.push(id + "-wrong");
-    }
-    box.append(input);
-    if (hint) { box.append(make("p.hint", hint, { id: id + "-hint" })); about.push(id + "-hint"); }
-    if (about.length) input.setAttribute("aria-describedby", about.join(" "));
+    const wrong = view.wrong[key], box = input("f-" + key, label, choice[key], props, wrong && wrong.says, hint);
+    box.querySelector("input, textarea").addEventListener("input", function (event) {
+      if (key === "zip") return;
+      choice[key] = event.target.value;
+      if (key === "car") choice.carId = null;
+      save();
+    });
+    if (wrong && wrong.day) box.querySelector(".is-wrong").append(make("br"), button("link", "See " + theDay(wrong.day) + "s", "see-day", function () { pickDay(wrong.day); goTo("day"); askAhead(); }));
     return box;
   }
 
@@ -752,6 +748,7 @@
     if (choice.day === 6 || found.day === choice.day) return null;
     return { says: found.says, day: found.day };
   }
+  function parkingAsked() { return (service().questions || []).find(function (one) { return one.id === "parking"; }); }
 
   function whereParts() {
     const zip = field("zip", "ZIP", { inputmode: "numeric", autocomplete: "postal-code", maxLength: 5 });
@@ -768,104 +765,143 @@
       render();
     });
     const hints = { "On the street": "Fine, if it's legal to park there for three hours and it isn't a red curb.", "Apartment or work lot": "Check that washing a car on site is allowed. Some buildings say no." };
-    const ask = (service().questions || []).find(function (one) { return one.id === "parking"; });
-    const parks = make("div.field");
-    parks.append(make("p", ask.label, { id: "park-label" }));
-    parks.firstChild.className = "legend";
-    if (view.wrong.parking) parks.append(make("p.is-wrong", view.wrong.parking.says, { role: "alert" }));
-    const picks = ask.choices.map(function (one) {
-      return button("park", one, "park-" + one, function () { choice.parking = one; delete view.wrong.parking; render(); }, { "aria-checked": String(choice.parking === one) });
-    });
-    const box = group("div.parks", ask.label, picks);
-    parks.append(box);
-    if (hints[choice.parking]) parks.append(make("p.hint", hints[choice.parking], { role: "status" }));
+    const ask = parkingAsked(), parks = ask ? make("div.field") : null;
+    if (ask) {
+      parks.append(make("p.legend", ask.label));
+      if (view.wrong.parking) parks.append(make("p.is-wrong", view.wrong.parking.says, { role: "alert" }));
+      parks.append(group("div.parks", ask.label, ask.choices.map(function (one) {
+        return button("park", one, "park-" + one, function () { choice.parking = one; delete view.wrong.parking; render(); }, { "aria-checked": String(choice.parking === one) });
+      })));
+      if (hints[choice.parking]) parks.append(make("p.hint", hints[choice.parking], { role: "status" }));
+    }
     return [heading(HEADS.where), make("div.fields", "", {},
-      field("line1", "Street address", { autocomplete: "address-line1" }),
-      field("line2", "Unit", { optional: true, autocomplete: "address-line2" }),
-      make("div.pair" + (view.wrong.zip || view.wrong.city ? ".is-apart" : ""), "", {}, field("city", "City", { autocomplete: "address-level2" }), zip),
+      field("line1", "Street address", { autocomplete: "address-line1", enterkeyhint: "next" }),
+      field("line2", "Unit", { optional: true, autocomplete: "address-line2", enterkeyhint: "next" }),
+      make("div.pair" + (view.wrong.zip || view.wrong.city ? ".is-apart" : ""), "", {}, field("city", "City", { autocomplete: "address-level2", enterkeyhint: "next" }), zip),
       parks,
       field("note", "Gate code, or anything we should know", { optional: true, tall: true, maxLength: 300 }))];
   }
 
   function youParts() {
     return [heading(HEADS.you), make("div.fields", "", {},
-      field("name", "Name", { autocomplete: "name" }),
-      field("email", "Email", { type: "email", inputmode: "email", autocomplete: "email" }, "We write when we're 20 minutes out, and your receipt goes here."),
-      field("phone", "Phone", { type: "tel", autocomplete: "tel" }, "So we can reach you at the curb."),
-      make("div.pair", "", {}, field("car", "Year, make and model", { autocomplete: "off" }), field("color", "Color", { autocomplete: "off" })))];
+      field("name", "Name", { autocomplete: "name", enterkeyhint: "next" }),
+      field("email", "Email", { type: "email", inputmode: "email", autocomplete: "email", enterkeyhint: "next" }, "We write when we're 20 minutes out, and your receipt goes here."),
+      field("phone", "Phone", { type: "tel", autocomplete: "tel", enterkeyhint: "next" }, "So we can reach you at the curb."),
+      make("div.pair", "", {}, field("car", "Year, make and model", { autocomplete: "off", enterkeyhint: "next" }), field("color", "Color", { autocomplete: "off", enterkeyhint: "done" }))),
+    tick("f-remember", "Remember me on this device, so next time takes one tap.", choice.remember, function (on) { choice.remember = on; if (!on) core.remember("me", null); save(); })];
   }
 
-  function bill(rows) {
-    const table = make("table.bill"), body = make("tbody");
-    rows.filter(Boolean).forEach(function (one) {
-      const row = make("tr" + (one[2] ? "." + one[2] : ""));
-      row.append(make("th", one[0], { scope: "row" }), make("td", one[1]));
-      body.append(row);
-    });
-    table.append(body);
-    return table;
+  /* ---------- the last step: what it costs, the terms, the payment ---------- */
+
+  /* What the customer agrees to, in numbers: { ok, total, gift, now, later, needsCard, waiting }. */
+  function totals() {
+    if (view.mode === "plan") { const p = plan(); return { ok: true, total: p.priceCents, now: p.priceCents, later: 0, needsCard: true }; }
+    const quote = quoteNow();
+    if (!quote.ok) return { ok: false, says: quote.error.message };
+    return { ok: true, total: quote.totalCents, gift: quote.giftCents, credit: quote.creditCents, now: quote.dueNowCents, later: quote.dueLaterCents, needsCard: quote.policy.needsCard, waiting: !!quote.partial, cancel: quote.policy.sentences.cancel };
+  }
+  /* Is there a payment step at all? A plan's wash and a visit a gift card pays in full have none. */
+  function needsStep() { const t = totals(); return t.ok && !t.waiting && (t.now > 0 || t.needsCard) && !choice.cardId; }
+
+  function payLabel() {
+    const t = totals();
+    if (view.mode === "plan") return "Join, " + core.money(t.now) + " today";
+    if (t.now > 0) return "Pay " + core.money(t.now) + (t.now === t.total ? "" : " deposit");
+    return t.needsCard ? "Save card and book" : choice.credit ? "Book the wash" : "Book it, $0 now";
+  }
+  function cancelTerms() {
+    if (view.mode === "plan") return "Charged every month until you stop. Stop any time before your next bill.";
+    return totals().cancel || "";
   }
 
   function payParts() {
-    if (view.taken) return takenParts();
-    const isPlan = view.mode === "plan", p = isPlan ? plan() : null, q = isPlan ? null : quoteNow();
-    if (!isPlan && !q.ok) return [heading(HEADS.pay), make("p.why.is-wrong", q.error.message)];
-    const out = [heading(isPlan ? "First month" : HEADS.pay)];
+    const isPlan = view.mode === "plan", t = totals(), out = [heading(isPlan ? "First month" : choice.credit ? "Check it" : HEADS.pay)];
     if (isPlan) {
-      out.push(bill([[p.name, core.money(p.priceCents)], ["Now", core.money(p.priceCents), "is-now is-sum"]]));
-      out.push(make("div.terms", "", {}, make("p", "The same amount is charged to this card every month until you stop the plan. Stop any time before your next bill."), make("p", "Each month's washes are booked in that month. Unused washes don't carry over.")));
+      out.push(bill([[plan().name, core.money(t.now)], ["Now", core.money(t.now), "is-now is-sum"]]));
+      out.push(make("div.terms", "", {}, make("p", "The same amount goes on this card every month until you stop the plan."), make("p", "Each month's washes are booked in that month. Unused washes don't carry over.")));
+    } else if (!t.ok) {
+      out.push(make("p.why.is-wrong", t.says));
+      return out;
     } else {
-      const line = q.lines[0];
-      const extra = line.options.map(function (one) { return [one.name, core.money(one.cents)]; });
-      const base = q.subtotalCents - line.options.reduce(function (all, one) { return all + one.cents; }, 0);
-      out.push(bill([[line.name + ", " + sizeName() + ", " + span(q.minutes), core.money(base)]].concat(extra, [
-        ["Total", core.money(q.totalCents), "is-sum"],
-        q.giftCents ? ["Gift card", core.money(q.giftCents)] : null,
-        ["Deposit, now", core.money(q.dueNowCents), "is-now"],
-        ["When the car is done", core.money(q.dueLaterCents)]])));
-      out.push(make("div.terms", "", {},
-        make("p", core.money(q.policy.depositCents) + " now holds your time and comes off the total. The rest is charged to the same card when the car is done. You pick the tip then."),
-        make("p", q.policy.sentences.cancel), make("p", "If it rains, we move you free.")));
-      out.push(giftField());
+      const quote = quoteNow(), line = quote.lines[0], extra = line.options.map(function (one) { return [one.name, core.money(one.cents)]; });
+      const base = quote.subtotalCents - line.options.reduce(function (all, one) { return all + one.cents; }, 0);
+      out.push(bill([[line.name + (choice.credit ? "" : ", " + sizeName()) + ", " + span(quote.minutes), core.money(base)]].concat(extra, choice.credit ? [
+        ["On your plan", t.waiting ? "" : "\u2212" + core.money(t.credit)], ["Now", core.money(t.now), "is-now is-sum"]] : [
+        ["Total", core.money(t.total), "is-sum"],
+        t.gift ? ["Gift card", "\u2212" + core.money(t.gift)] : null,
+        [t.gift && !t.now ? "Now" : "Deposit, now", core.money(t.now), "is-now"],
+        ["When the car is done", core.money(t.later)]])));
+      if (choice.credit) out.push(make("div.terms", "", {}, make("p", "This uses one wash of the month you've paid for."), make("p", "If it rains, we move you free.")));
+      else {
+        out.push(make("div.terms", "", {}, make("p", t.now ? core.money(t.now) + " now holds your time and comes off the total." + (t.later ? " The rest is charged to the same card when the car is done. You pick the tip then." : "")
+          : t.later ? "Your gift card pays the deposit. The rest is charged to your card when the car is done." : "Your gift card pays for all of it. Nothing is due when the car is done."), make("p", "If it rains, we move you free.")));
+        out.push(giftField());
+        if (t.now || t.needsCard) out.push(savedCards());
+      }
     }
-    const agree = make("label.agree"), tick = make("input", "", { type: "checkbox", id: "f-agreed", "data-key": "f-agreed" });
-    tick.checked = choice.agreed;
-    tick.addEventListener("change", function () { choice.agreed = tick.checked; delete view.wrong.agreed; });
-    agree.append(tick, make("span", isPlan ? "Charge this card every month until I stop." : "I agree to the deposit and to the rest being charged to this card."));
-    if (view.wrong.agreed) out.push(make("p.is-wrong", view.wrong.agreed.says, { role: "alert", id: "agree-wrong" }));
-    out.push(agree);
-    out.push(make("div.pay-here", "", { id: "pay-here" }));
-    if (view.wrong.pay) out.push(make("p.why.is-wrong", view.wrong.pay.says, { role: "alert" }));
-    if (core.mode === "demo") out.push(make("p.why", "Preview only. This demo charges nothing and asks for no card. On the live site, Stripe's own card form appears here."));
+    if (isPlan || t.now > 0 || t.needsCard) {
+      if (view.wrong.agreed) out.push(make("p.is-wrong", view.wrong.agreed.says, { role: "alert", id: "agree-wrong" }));
+      out.push(tick("f-agreed", isPlan ? "Charge this card every month until I stop." : t.later ? "I agree to the deposit and to the rest being charged to this card." : "I agree to the terms below.", choice.agreed, function (on) {
+        choice.agreed = on;
+        delete view.wrong.agreed;
+        if (on && needsStep()) beginPay(); else render();
+      }));
+    }
     return out;
+  }
+
+  /* Under the payment step. */
+  function payFoot() {
+    const held = view.paying && view.paying.state === "ready" && view.mode === "visit";
+    return held ? [make("p.why", arrival(choice.slot) + " is held for you for " + core.shop.booking.holdMinutes + " minutes.")] : [];
+  }
+  /* What went wrong stands beside the green button, where it is seen whatever the page is scrolled to. */
+  function payWrong() {
+    const wrong = view.wrong.pay;
+    return wrong ? make("div.bar-wrong", "", {}, make("p.is-wrong", wrong.says, { role: "alert" }), wrong.go ? button("link", wrong.go[0], "wrong-go", wrong.go[1]) : null) : null;
+  }
+
+  /* Someone who is signed in may use a card they saved before. */
+  function savedCards() {
+    const cards = view.me ? (view.me.cards || []).filter(function (one) { return !one.expired; }) : [];
+    if (!cards.length) return null;
+    const pick = function (id, words) {
+      return button("park", words, "card-" + id, function () {
+        if (choice.cardId === id) return;
+        letPayGo();
+        choice.cardId = id;
+        if (choice.agreed && needsStep()) beginPay(); else render();
+      }, { "aria-checked": String(choice.cardId === id) });
+    };
+    return make("div.field.saved", "", {}, make("p.legend", "Card"), group("div.parks", "Card", cards.slice(0, 3).map(function (one) {
+      return pick(one.id, one.brand.charAt(0).toUpperCase() + one.brand.slice(1) + " ending " + one.last4);
+    }).concat(pick(null, "Another card"))));
   }
 
   function giftField() {
     const box = make("form.zip.gift", "", { noValidate: true }), id = "f-gift";
     const input = make("input", "", { id: id, "data-key": id, type: "text", autocomplete: "off", autocapitalize: "characters", spellcheck: "false" });
-    input.value = view.giftTyped || choice.giftCode;
+    input.value = view.giftTyped === undefined ? choice.giftCode : view.giftTyped;
     input.addEventListener("input", function () { view.giftTyped = input.value; });
     box.append(make("label", "Gift card", { for: id }), input, make("button", "Apply", { type: "submit", "data-key": "gift-go" }));
     if (view.giftSays) box.append(make("p" + (choice.giftCode ? "" : ".is-wrong"), view.giftSays, { role: "status" }));
-    box.addEventListener("submit", async function (event) {
-      event.preventDefault();
-      const code = input.value.trim();
-      if (!code) { choice.giftCode = ""; view.gift = view.giftSays = null; render(); return; }
-      const answer = await core.quote(Object.assign(request(), { giftCode: code }));
-      view.gift = answer.ok ? answer : null;
-      choice.giftCode = answer.ok ? code : "";
-      view.giftSays = answer.ok ? core.money(answer.giftCents) + " of this visit comes off the card." : answer.error.message;
-      view.tick = Date.now();
-      render();
-    });
+    box.addEventListener("submit", function (event) { event.preventDefault(); useGift(input.value.trim()); });
     return box;
+  }
+  async function useGift(code) {
+    letPayGo();
+    choice.giftCode = code;
+    choice.agreed = false;
+    view.giftSays = null;
+    if (code) await askTotal();
+    render();
   }
 
   /* The time went to someone else while this booking was being filled in. */
   function takenParts() {
     const list = make("div.three");
     view.taken.forEach(function (slot) {
-      const date = slot.date || core.time.parts(slot.start).date;
+      const date = slot.date || Bits.dateOf(slot.start);
       const pick = button("", "", "taken-" + slot.start, function () {
         choice.date = date;
         choice.day = dow(date);
@@ -877,12 +913,34 @@
       pick.append(make("b", DAYS[dow(date)].slice(0, 3) + " " + short(date)), make("span", arrival(slot)));
       list.append(pick);
     });
-    return [make("h3", "That time just went.", { tabIndex: -1 }), make("p.why", view.taken.length ? "These are the next three. Nothing was charged." : "Nothing was charged. Pick another day and we'll keep the rest filled in."), list];
+    return [make("h3", "That time just went.", { tabIndex: -1 }), make("p.why", view.taken.length ? "These are the next three. Nothing was charged." : "Nothing was charged. Pick another day and we'll keep the rest filled in."), list,
+      button("link", "See another day", "taken-day", function () { goTo("day"); })];
+  }
+
+  /* ---------- what was booked, or bought ---------- */
+
+  function doneParts() {
+    const done = view.done, b = done.booking, note = Bits.preview();
+    const waiting = done.waiting ? make("p.why", "Your payment is still going through. We email you as soon as it's done.") : null;
+    if (!b) {
+      const link = done.link;
+      return [note, make("h3", "Your plan has started.", { tabIndex: -1 }), waiting, make("p.lead", "Now pick your first wash."),
+        link === undefined ? make("p.why", "One moment") : view.me ? make("a.go-on", "Pick a day", { href: "account.html" }) : make("p.why", "We emailed you a link so we know it's you."),
+        link ? mailed("In the real one this comes by email.", [["Open it here", link]]) : null];
+    }
+    const line = b.lines[0], later = b.due;
+    return [note, make("h3", "We'll see you " + DAYS[dow(done.date)] + ".", { tabIndex: -1 }), waiting,
+      make("p.lead", short(done.date) + ". We arrive between " + arrival(b).replace(" to ", " and ") + "."),
+      stop(b, b.quote.minutes),
+      bill([[[lineName(line)].concat(line.options.map(function (one) { return one.name; })).join(", "), core.money(b.quote.totalCents)],
+        b.quote.giftCents ? ["Gift card", "\u2212" + core.money(b.quote.giftCents)] : null, b.quote.creditCents ? ["On your plan", "\u2212" + core.money(b.quote.creditCents)] : null,
+        ["Paid", core.money(b.paid), "is-sum"], later ? ["When it's done", core.money(later)] : null]),
+      make("div.terms", "", {}, make("p", [addressWords(b.address), carWords(b.vehicle)].filter(Boolean).join(". ") + "."), make("p", "We email you when we're 20 minutes out.")),
+      make("div.ways", "", {}, make("a.plain", "Add to calendar", { href: core.ics(b), download: "marea.ics" }), done.link && core.mode !== "demo" ? make("a.plain", "Move or cancel", { href: done.link }) : null),
+      done.link ? mailed("In the real one your confirmation comes by email, with a link to move or cancel.", [["Open it here", done.link]]) : null];
   }
 
   /* ---------- checking a step, and going on ---------- */
-
-  function isEmail(text) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(text.trim()); }
 
   const checks = {
     where: function () {
@@ -891,7 +949,7 @@
       if (!choice.city.trim()) wrong.city = { says: "Which city?" };
       const typed = $("f-zip") ? digits($("f-zip").value) : choice.zip, zip = zipFits(typed);
       if (zip) wrong.zip = zip;
-      if (!choice.parking) wrong.parking = { says: "Pick the closest one, so we know what to bring." };
+      if (parkingAsked() && !choice.parking) wrong.parking = { says: "Pick the closest one, so we know what to bring." };
       return wrong;
     },
     you: function () {
@@ -902,13 +960,16 @@
       if (!choice.car.trim()) wrong.car = { says: "Which car are we looking for?" };
       return wrong;
     },
-    pay: function () { return choice.agreed ? {} : { agreed: { says: "Tick this first, so we know you've read it." } }; }
+    pay: function () {
+      const t = totals();
+      return choice.agreed || !(t.now > 0 || t.needsCard) ? {} : { agreed: { says: "Tick this first, so we know you've read it." } };
+    }
   };
 
   function next() {
-    if (view.busy) return;
+    if (view.paying && view.paying.state !== "ready") return;
     if (view.step === "day") { if (choice.slot) goTo("where"); return; }
-    if (view.step === "pay" && view.taken) return;
+    if (view.taken) return;
     view.wrong = checks[view.step]();
     const first = Object.keys(view.wrong)[0];
     if (first) {
@@ -917,8 +978,14 @@
       if (spot) { spot.focus({ preventScroll: true }); spot.closest(".field, .agree").scrollIntoView({ block: "center" }); }
       return;
     }
-    if (view.step !== "pay") { const steps = STEPS[view.mode]; goTo(steps[steps.indexOf(view.step) + 1]); return; }
-    if (view.mode === "plan") startPlan(choice); else startBooking(choice);
+    if (view.step !== "pay") {
+      const steps = STEPS[view.mode];
+      goTo(steps[steps.indexOf(view.step) + 1]);
+      if (view.step === "pay" && (choice.giftCode || choice.credit)) askTotal().then(render);
+      return;
+    }
+    if (!online) { view.wrong = { pay: { says: "You're offline, so nothing was sent. Your booking is still filled in." } }; render(); return; }
+    if (view.paying) confirmPay(); else beginPay();
   }
 
   /* ---------- the usual ---------- */
@@ -931,17 +998,20 @@
   }
   function drawUsual() {
     const last = usual(), box = $("usual");
-    box.hidden = !last;
-    if (!last) return;
-    box.replaceChildren(button("go-on", "Book your usual", "usual", bookUsual),
+    box.hidden = !last && !choice.giftCode;
+    box.replaceChildren();
+    if (choice.giftCode) box.append(make("p", "Your gift card is with this visit. Pick a day, and it pays the deposit first.", { role: "status" }));
+    if (last) box.append(button("go-on", "Book your usual", "usual", function () { bookUsual(last); }),
       make("p", service(last.service).name + ", " + (last.car ? "the " + last.car : sizeName(last.size)) + ", " + theDay(last.day) + "s around " + clock(last.minutes) + "."));
   }
-  async function bookUsual() {
-    const last = usual();
+  /* The same job on their next open day, at the time they had. With `credit` the plan pays, and there may be no time yet. */
+  async function bookUsual(last) {
+    await tellWho();
     if (last.zip) setZip(last.zip);
     openRow(0);
     choice.day = 0;
-    pickJob({ service: last.service, size: last.size, options: last.options || [] });
+    pickJob({ service: last.service, size: last.size || choice.size, options: last.options || [] });
+    choice.credit = !!last.credit;
     if (last.car && !choice.car) choice.car = last.car;
     openRow(last.day);
     await askWeek(zoneFor(last.day));
@@ -951,12 +1021,12 @@
     render();
     coast.show(last.day, "day");
     const mine = (await askDay(open.date))[0];
+    if (last.minutes === undefined) { reveal(last.day); return; }
     const slot = mine.ok && mine.slots.find(function (one) { return one.left !== 0 && minutesOf(one.start) === last.minutes; });
     if (!slot) { view.lost = clock(last.minutes) + " is taken on " + short(open.date) + ". Pick another arrival or a later date."; render(); reveal(last.day); return; }
     choice.slot = { start: slot.start, end: slot.end, resourceId: slot.resourceId };
     render();
     view.mode = "visit";
-    view.began = "where";
     opener = "usual";
     openSheet("where");
   }
@@ -982,7 +1052,6 @@
       if (!go.firstChild) go.append(button("book", "Book this", "book-" + one.id, function () {
         pickJob({ service: one.id });
         view.mode = "visit";
-        view.began = "day";
         opener = "book-" + one.id;
         openSheet("day");
       }, { "aria-label": "Book this: " + one.name }));
@@ -1035,7 +1104,6 @@
         list.append(make("li", "", {}, make("span", name), make("b", core.money(one.priceCents)), button("go-on", "Join", "join-" + one.id, function () {
           choice.plan = one.id;
           view.mode = "plan";
-          view.began = "you";
           opener = "join-" + one.id;
           openSheet("you");
         }, { "aria-label": "Join: " + one.name })));
@@ -1048,78 +1116,270 @@
   /* ---------- keeping a half-made booking ---------- */
 
   function save() {
-    try { sessionStorage.setItem(SAVED, JSON.stringify({ at: Date.now(), choice: choice })); } catch (error) { /* private windows may refuse. The page works without it. */ }
+    try { sessionStorage.setItem(SAVED, JSON.stringify({ at: Date.now(), mode: view.mode, choice: choice })); } catch (error) { /* private windows may refuse. The page works without it. */ }
   }
   function restore() {
     try {
       const kept = JSON.parse(sessionStorage.getItem(SAVED) || "null");
       if (!kept || Date.now() - kept.at > KEEP) return false;
       Object.keys(choice).forEach(function (key) { if (key in kept.choice) choice[key] = kept.choice[key]; });
-      if (!service() || service().hidden) choice.service = site.probe.id;
+      if (!service() || (service().hidden && !choice.credit)) { choice.service = site.probe.id; choice.credit = false; }
+      view.mode = kept.mode === "plan" && plan() ? "plan" : "visit";
       choice.agreed = false;
       return true;
     } catch (error) { return false; }
   }
 
-  /* ---------- what the core is asked, and where the booking is made ---------- */
+  /* ---------- what the core is asked ---------- */
 
   function request() { return { kind: "booking", lines: lines(), zone: zoneFor(choice.day), slot: choice.slot ? { start: choice.slot.start, resourceId: choice.slot.resourceId } : undefined }; }
-  function quoteNow() { return choice.giftCode && view.gift ? view.gift : core.local.quote(request()); }
-  function due() {
-    if (view.mode === "plan") return plan() ? plan().priceCents : 0;
-    const quote = quoteNow();
-    return quote.ok ? quote.dueNowCents : 0;
+  function asked() { return Object.assign(request(), choice.credit ? { useCredit: true } : {}, choice.giftCode ? { giftCode: choice.giftCode } : {}); }
+
+  /* The total on the page. A gift card and a plan's wash are only known to the core, so until it answers the page says less. */
+  function quoteNow() {
+    const key = JSON.stringify(asked());
+    return view.asked && view.asked.key === key ? view.asked.quote : core.local.quote(asked());
+  }
+  async function askTotal() {
+    const question = asked(), key = JSON.stringify(question), answer = await core.quote(question);
+    if (key !== JSON.stringify(asked())) return;
+    if (choice.giftCode && !answer.ok) { dropGift(answer.error); return; }
+    if (choice.credit && !answer.ok) { view.wrong = { pay: { says: answer.error.message } }; return; }
+    view.asked = { key: key, quote: answer };
+    if (choice.giftCode) view.giftSays = core.money(answer.giftCents) + " of this visit comes off the card.";
+  }
+  function dropGift(error) {
+    choice.giftCode = "";
+    view.giftSays = error.message;
   }
 
   /* "2021 Toyota RAV4" as the core wants it. */
   function vehicle() {
     const year = (/\b(19|20)\d\d\b/.exec(choice.car) || [""])[0], words = choice.car.replace(year, "").trim().split(/\s+/);
     const out = { size: choice.size };
+    if (choice.carId) out.id = choice.carId;
     if (year) out.year = Number(year);
     if (words.length > 1) { out.make = words[0].slice(0, 40); out.model = words.slice(1).join(" ").slice(0, 60); } else if (words[0]) out.model = words[0].slice(0, 60);
     if (choice.color.trim()) out.color = choice.color.trim().slice(0, 40);
     return out;
   }
+  function person() { return { name: choice.name.trim(), email: choice.email.trim(), phone: choice.phone.trim() }; }
   /* The arguments of core.book.start, without idem: one key belongs to one try. */
   function bookingArgs() {
     return {
       lines: lines(), slot: { start: choice.slot.start, resourceId: choice.slot.resourceId }, postal: choice.zip,
       address: { line1: choice.line1.trim(), line2: choice.line2.trim() || undefined, city: choice.city.trim(), region: "CA", postal: choice.zip, note: choice.note.trim() || undefined },
-      client: { name: choice.name.trim(), email: choice.email.trim(), phone: choice.phone.trim() },
-      vehicle: vehicle(), answers: { parking: choice.parking }, giftCode: choice.giftCode || undefined, agreed: true
+      client: person(), vehicle: vehicle(), answers: parkingAsked() ? { parking: choice.parking } : undefined,
+      giftCode: choice.giftCode || undefined, useCredit: choice.credit || undefined, cardId: choice.cardId || undefined, agreed: true
     };
   }
 
-  /* A refusal of the core, on the page. A taken time offers the next three; anything else stands above the button. */
-  function refuse(error) {
-    view.busy = false;
-    known.clear();
-    if (error.code === "slot_taken") view.taken = (error.next || []).slice(0, 3);
-    else view.wrong = { pay: { says: error.message } };
-    view.tick = Date.now();
+  /* ---------- paying ---------- */
+
+  /* Sent again after no answer, the same booking keeps its key, so it is never made twice. */
+  let lastTry = { key: "", idem: "" };
+  function keyFor(args) {
+    const key = JSON.stringify(args);
+    if (lastTry.key !== key) lastTry = { key: key, idem: core.idem() };
+    return lastTry.idem;
+  }
+
+  /* Asks for the booking or the plan. The arrival is ours for ten minutes from here on. */
+  async function beginPay() {
+    if (view.paying) return;
+    const isPlan = view.mode === "plan", args = isPlan ? { planId: choice.plan, client: person(), vehicle: vehicle(), postal: choice.zip || undefined } : bookingArgs();
+    const mine = view.paying = { state: "starting", started: null };
+    view.wrong = {};
     render();
-    focusHead();
-  }
-
-  /* The step after the last press. Everything that is needed is in `choice` and checked; #pay-here is empty and waits for
-     the payment step. */
-  function startBooking() {
-    if (rehearse === "taken") {
-      core.next({ lines: lines(), zone: zoneFor(choice.day), scan: 30, count: 3 }).then(function (answer) { refuse({ code: "slot_taken", next: answer.ok ? answer.slots : [] }); });
-      return;
+    let answer;
+    if (rehearse === "taken") answer = { ok: false, error: { code: "slot_taken", next: (await core.next({ lines: lines(), zone: zoneFor(choice.day), scan: 30, count: 3 })).slots } };
+    else {
+      args.idem = keyFor(args);
+      answer = await (isPlan ? core.plan : core.book).start(args);
     }
-    refuse({ code: "not_ready", message: "Online payment isn't connected on this page yet. Text " + core.shop.phoneLabel + " and we'll book you by hand." });
-  }
-  function startPlan() {
-    refuse({ code: "not_ready", message: "Online payment isn't connected on this page yet. Text " + core.shop.phoneLabel + " and we'll start your plan by hand." });
+    if (answer.ok || !["server", "rate_limited"].includes(answer.error.code)) lastTry = { key: "", idem: "" };
+    if (view.paying !== mine) { if (answer.ok && !isPlan && answer.payment) core.manage.cancel(answer.token); return; }      // the customer left meanwhile
+    if (!answer.ok) { view.paying = null; refuse(answer.error); return; }
+    mine.started = answer;
+    if (!answer.payment) { finish(answer); return; }
+    if (!isPlan) hold(answer.token);
+    openStep(answer.payment, answer.token);
   }
 
-  window.Route = { core: core, choice: choice, view: view, render: render, bookingArgs: bookingArgs, vehicle: vehicle, refuse: refuse, openSheet: openSheet, shutSheet: shutSheet, restore: restore };
+  async function openStep(payment, token) {
+    const mine = view.paying, up = await Bits.mount($("pay-here"), payment, { what: view.mode, token: token });
+    if (view.paying !== mine) return;
+    if (!up.ok) { letPayGo(); refuse(up.error); return; }
+    mine.state = "ready";
+    render();
+    $("pay-here").scrollIntoView({ block: "nearest", behavior: Kit.still() ? "instant" : "smooth" });
+  }
+
+  async function confirmPay() {
+    const mine = view.paying;
+    if (mine.state !== "ready") return;
+    mine.state = "confirming";
+    view.wrong = {};
+    render();
+    const result = await core.pay.confirm();
+    if (view.paying !== mine) return;
+    if (result.ok) { finish(Object.assign({}, mine.started, result)); return; }
+    mine.state = "ready";
+    const error = result.error;
+    if (error.final || ["expired", "slot_taken", "conflict", "not_found"].includes(error.code)) {
+      endStep();
+      choice.agreed = false;
+      refuse(error);
+    } else { view.wrong = { pay: { says: payWords(error) } }; render(); }
+  }
+
+  function endStep() {
+    core.pay.unmount();
+    view.paying = null;
+    hold(null);
+    const place = $("pay-here");
+    if (place) place.replaceChildren();
+  }
+  /* Leaving the last step without paying gives the arrival back at once. */
+  function letPayGo() {
+    const mine = view.paying;
+    if (!mine) return;
+    endStep();
+    choice.agreed = false;
+    if (mine.started && mine.started.payment && view.mode === "visit") core.manage.cancel(mine.started.token);
+  }
+  function hold(token) { try { if (token) sessionStorage.setItem(HELD, token); else sessionStorage.removeItem(HELD); } catch (error) { /* see save() */ } }
+
+  /* A refusal of the core, with the next step beside it. What was typed stays. */
+  function refuse(error) {
+    const code = error.code, field = String(error.field || "");
+    known.clear();
+    view.tick = Date.now();
+    if (code === "slot_taken") { view.taken = (error.next || []).slice(0, 3); choice.agreed = false; render(); focusHead(); return; }
+    if (["gift_invalid", "gift_empty", "code_invalid"].includes(code)) { dropGift(error); choice.agreed = false; render(); $("f-gift").focus(); return; }
+    const step = /^client/.test(field) || /^vehicle/.test(field) ? "you" : /^address|^postal|parking/.test(field) || code === "out_of_area" ? "where" : null;
+    const wrong = { says: payWords(error) };
+    if (step && STEPS[view.mode].includes(step)) wrong.go = [step === "you" ? "Change your details" : "Change the address", function () { goTo(step); }];
+    if (["closed", "too_soon", "too_far"].includes(code)) wrong.go = ["Pick another day", function () { choice.slot = null; goTo("day"); }];
+    if (code === "sign_in") { wrong.says = "Booking with your plan needs the link we email you."; wrong.go = ["Email me a link", function () { location.href = "account.html"; }]; }
+    if (code === "no_credit") wrong.says = "This month's wash is used." + (view.me && view.me.plan && view.me.plan.nextBillAt ? " The next one lands on " + short(Bits.dateOf(view.me.plan.nextBillAt)) + "." : "");
+    view.wrong = { pay: wrong };
+    render();
+  }
+
+  /* Booked. The page keeps the job for next time, and who and where only if they asked it to. */
+  function finish(result) {
+    const booking = result.booking || null, was = view.paying;
+    if (was) endStep();
+    lastTry = { key: "", idem: "" };
+    const token = result.token || (was && was.started && was.started.token);
+    view.done = { booking: booking, waiting: result.status === "processing", title: booking ? "Booked" : "You're a regular", link: booking && token ? "account.html#m=" + token : booking ? null : undefined, date: booking && Bits.dateOf(booking.start) };
+    if (choice.remember) core.remember("me", { name: choice.name, email: choice.email, phone: choice.phone, line1: choice.line1, line2: choice.line2, city: choice.city, zip: choice.zip, parking: choice.parking, car: choice.car, color: choice.color }, { personal: true });
+    if (booking && !choice.credit) core.remember("usual", { service: choice.service, size: choice.size, options: choice.options, day: choice.day, minutes: minutesOf(choice.slot.start), zip: choice.remember ? choice.zip : "", car: choice.remember ? choice.car : "" }, { personal: choice.remember });
+    if (!booking) signInAfterPlan(view.done);
+    note("done", true);
+    goTo("done", [["job", document.querySelector(".sheet__bar .sum"), function () { return document.querySelector(".sheet .is-kept"); }]], true);
+    // Nothing of this booking is left for the next one.
+    if (choice.credit) { choice.credit = false; choice.service = site.probe.id; }
+    Object.assign(choice, { slot: null, options: [], giftCode: "", agreed: false, cardId: null, plan: null });
+    view.asked = view.giftSays = null;
+    view.giftTyped = undefined;
+    known.clear();
+    save();
+    drawUsual();
+  }
+  async function signInAfterPlan(done) {
+    const answer = view.me ? { ok: true } : await core.account.link(choice.email.trim());
+    done.link = answer.ok && answer.demoLink ? "account.html" + answer.demoLink.slice(answer.demoLink.indexOf("#")) : null;
+    if (view.done === done) { view.tick = Date.now(); render(); }
+  }
+
+  /* ---------- coming back: from the bank, from the bookings page, from a reload ---------- */
+
+  /* Some banks open a page of their own. Afterwards the sheet stands where it stood. */
+  async function afterBank() {
+    const back = await core.pay.resume();
+    if (!back) return false;
+    const kept = back.kept || {};
+    view.mode = kept.what === "plan" ? "plan" : "visit";
+    if (back.ok) {
+      openSheet("pay", null, depth() > 0);
+      finish(Object.assign({ token: kept.token }, back));
+      return true;
+    }
+    if (view.mode === "visit" && !choice.slot) return false;
+    openSheet("pay", null, depth() > 0);
+    if (back.payment) {
+      choice.agreed = true;
+      view.paying = { state: "starting", started: { payment: back.payment, token: kept.token } };
+      render();
+      await openStep(back.payment, kept.token);
+    }
+    view.wrong = { pay: { says: back.error.code === "payment_failed" ? "Nothing was charged. Your booking is still filled in." : back.error.message } };
+    render();
+    return true;
+  }
+
+  /* A reload in the middle of paying: the arrival is still held for the page that is gone. Give it back, unless it was paid. */
+  async function settleHeld() {
+    let token = null;
+    try { token = sessionStorage.getItem(HELD); } catch (error) { return; }
+    if (!token) return;
+    const answer = await core.manage.get(token);
+    if (answer.ok && answer.booking.status === "pending") await core.manage.cancel(token);
+    else if (answer.ok && answer.booking.status === "confirmed" && $("sheet").open) finish({ booking: answer.booking, token: token });
+    hold(null);
+  }
+
+  /* What the bookings page handed over: { job } to book again, { slot, job } from the waiting list, { gift } to spend. */
+  function takeOver() {
+    let next = null;
+    try { next = JSON.parse(sessionStorage.getItem(NEXT) || "null"); sessionStorage.removeItem(NEXT); } catch (error) { return false; }
+    if (!next) return false;
+    if (next.gift) { choice.giftCode = next.gift; view.giftTyped = undefined; drawUsual(); return true; }
+    if (next.slot) {
+      const date = Bits.dateOf(next.slot.start);
+      openRow(dow(date));
+      pickJob(next.job);
+      choice.credit = !!next.job.credit;
+      Object.assign(choice, { date: date, slot: next.slot });
+      if (next.zip) setZip(next.zip);
+      view.mode = "visit";
+      openSheet("where");
+      return true;
+    }
+    bookUsual(next.job);
+    return true;
+  }
+
+  /* What is known about the visitor goes into empty fields only. */
+  function fill(from) {
+    Object.keys(from).forEach(function (key) { if (from[key] && !choice[key]) choice[key] = from[key]; });
+  }
+  let asking4me = null;
+  function tellWho() {
+    if (!core.account.signedIn() || view.me) return Promise.resolve();
+    asking4me = asking4me || core.account.me().then(function (answer) {
+      asking4me = null;
+      if (!answer.ok) return;
+      view.me = answer;
+      const c = answer.client, a = c.address || {}, last = answer.upcoming.concat(answer.past)[0] || {}, car = (answer.vehicles || [])[0];
+      fill({ name: c.name, email: c.email, phone: c.phone, line1: a.line1, line2: a.line2, note: a.note, parking: (last.answers || {}).parking });
+      if (a.postal && !choice.zip) setZip(a.postal);
+      if (car && !choice.car) Object.assign(choice, { car: carWords(car), color: car.color || "", carId: car.id });
+      view.tick = Date.now();
+      render();
+    });
+    return asking4me;
+  }
+
+  window.Route = { core: core, choice: choice, view: view, render: render, openSheet: openSheet, shutSheet: shutSheet };
 
   /* ---------- starting ---------- */
 
   function start() {
-    restore();
+    const kept = restore(), me = core.recall("me");
+    if (me) { fill(me); choice.remember = true; }
     document.querySelectorAll(".row").forEach(function (row) {
       row.disabled = false;
       row.addEventListener("click", function () {
@@ -1134,7 +1394,7 @@
     $("zip-top").addEventListener("input", function (event) { view.zipWrong = false; typeZip(event, checkTop); });
     $("sheet").addEventListener("cancel", function (event) { event.preventDefault(); shutSheet(); });
     $("sheet").addEventListener("click", function (event) { if (event.target === event.currentTarget) shutSheet(); });
-    window.addEventListener("popstate", function (event) { if (!(event.state && event.state.sheet)) shutSheet(true); });
+    window.addEventListener("popstate", function (event) { travelled(event.state); });
     window.addEventListener("online", function () { online = rehearse !== "offline"; $("offline").hidden = online; known.clear(); begin(); });
     window.addEventListener("offline", function () { online = false; $("offline").hidden = false; render(); });
     $("offline").hidden = online;
@@ -1146,7 +1406,15 @@
     drawUsual();
     core.on("catalog", function () { known.clear(); paint(); render(); begin(); });
     core.on("booking", function () { known.clear(); begin(); });
-    core.ready().then(begin);
+    core.on("account", function () { if (!core.account.signedIn()) view.me = null; });
+    core.ready().then(async function () {
+      begin();
+      if (await afterBank() || takeOver()) return;
+      const was = history.state && history.state.sheet ? history.state : null;
+      if (was && kept && was.step !== "done" && (was.step === "day" || view.mode === "plan" || choice.slot)) openSheet(was.step, null, true);
+      else if (was) history.go(-was.sheet);
+      settleHeld();
+    });
   }
 
   function begin() {
