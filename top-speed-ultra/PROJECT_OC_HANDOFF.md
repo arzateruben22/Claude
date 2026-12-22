@@ -5,14 +5,14 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
-## State at 8:55 AM PT, 2026-12-22 (jobs started or missing below)
+## State at 9:00 AM PT, 2026-12-22 (jobs started or missing below)
 
 Order from the owner today: everything as soon as possible; The Schefller's outside, R sign and stadium, the neon HUD and hotter Pursuit first after the Ultra fix.
 
 | Work | Branch | Brief or target | State |
 |---|---|---|---|
 | Ultra freeze fix (v96.1) | `claude/ultra-freeze-2026-12-21` | `owner-refs/bugs/2026-12-21-ultra-freeze/` | In review, then repair and release |
-| Stadium, R sign, outside | `claude/schefller-2026-12-21` | `owner-refs/images/schefller-target-2026-12-22/` | Being rebuilt to the three target pictures |
+| Stadium, R sign, outside | `claude/schefller-2026-12-21` | `owner-refs/images/schefller-target-2026-12-22/` | Handed to ChatGPT: `codex-prompts/stadium-sign-2026-12-22.md`, branch `codex/stadium-sign-2026-12-22` |
 | The Schefller inside and roof | `claude/schefller-inside-2026-12-22` | `owner-refs/briefs/schefller-interior-rooftop-2026-12-21.md` | Being built |
 | Neon HUD and menus | `claude/neon-ui-2026-12-22` | `owner-refs/briefs/menu-system-2026-12-21.md` | Being built |
 | Luna | `claude/luna-2026-12-22` | `owner-refs/briefs/luna-2026-12-22.md` | Being built; pictures to the owner before merging |

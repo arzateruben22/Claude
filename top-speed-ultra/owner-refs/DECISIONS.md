@@ -2131,6 +2131,9 @@ Cases. By the standing rule every case item but the Tempesta can also be bought 
 - **2026-12-22, ~8:55 AM PT: order.** Owner: "Prioritize the hotter pursuit and neon hud and menus". They go ahead of The Schefller,
   Cops and Robbers, Luna and the Vespera in the test line; the Ultra freeze fix stays first.
 
+- **2026-12-22, ~9:00 AM PT: ChatGPT builds the stadium and the R sign.** Owner: "Give me a prompt to have ChatGPT work on the stadium and
+  r-design etc". Prompt: `codex-prompts/stadium-sign-2026-12-22.md`. Our own outside build is stopped so the two don't collide.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
