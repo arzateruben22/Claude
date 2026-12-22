@@ -67,6 +67,36 @@ Also found:
 6. **Drive on:** the door closes, the lights come up, it lifts over about 1.2 s.
 7. On the walking pages the parked version is built without building the donor first.
 
+## Each new car's own cockpit (owner, 2026-12-21 ~4:35 PM PT)
+
+> And give you the new cars a unique cockpit as well too - whether ultra super simplistic, or one has ambient lighting,
+> one looks old school with widgets and buttons, etc.
+
+The game is played from the driver's seat, so this is what a player of these cars looks at most. Three cars, the three
+styles the owner named, nothing shared between them that a player would notice:
+
+| | OC Halo: ultra simple | OC Monarch: ambient light | OC Vespera: old school |
+|---|---|---|---|
+| In one line | A quiet white room with one line of light | A lounge that glows at night | A gentleman's racer from another age |
+| Wheel | A slim open yoke, two thumb rests, no buttons | A two-spoke wheel in quilted leather, a gold ring in the hub | A thin wood rim, three drilled metal spokes, a horn button |
+| What tells the speed | One pane of clear glass over the dash: big thin digits, nothing else until it matters | A wide curved screen with a soft glow behind it: speed in the middle, music and map at the sides | Round dials with real moving needles: speed and revs big, fuel, oil and heat small |
+| Things to look at | A single light line from door to door that is the only instrument: it fills with speed and turns red when the police close in | Light lines in the doors, dash and floor that change with the hour, the music's beat and the heat level; a ceiling of small stars | Toggle switches in a row, turned metal knobs, a radio with a tuning needle that moves with the station, a gated shifter, a clock |
+| Materials | Matte white and pale grey, one strip of bare metal | Midnight leather, brushed gold, smoked glass | Walnut, oxblood leather, cream dials, chrome |
+| By night | Nearly dark, the line and the digits | The star of the show | Warm bulbs behind the dials |
+| It answers you | The line dips when you brake and sweeps when you signal | The light breathes when you stop, runs forward when you launch | Needles swing at start-up, switches click over for lights and wipers |
+
+- Each lives in its own file beside `src/preview/cockpit.ts`, reached through one table of body and cockpit, so the
+  three can be built and checked one at a time and never disturb the six cars' own cockpits.
+- What works today works in each: the mirrors, the warnings, the arms on the wheel at the right grip points, the sun
+  shade, the Retro look, reduced motion, left and right turns, upright and sideways on a phone.
+- Anything that reads out speed, station, time or heat shows the game's real value. Nothing is a painted-on fake.
+- Same phone cost as the cockpit it replaces, or less; say the numbers.
+- The outside matches the inside: what you see through the glass from the chase camera is this cockpit in its low version.
+- Our own designs: no car maker's dash, gauge face, start button or badge.
+
+**Order:** the OC Vespera's first (the car exists and can be driven today), with build 1; the OC Halo's and the OC
+Monarch's with build 2.
+
 ## Rules that bind this work
 
 - **Never power.** A body's top speed, acceleration, grip and collision box equal its donor's exactly; a check runs the

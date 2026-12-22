@@ -52,6 +52,18 @@ results.
 The menu system's judge step did not run; its audit and two proposals are in `control/ui/menu-audit-2026-12-21/`, and the
 spec in look B is being written (draft, two checks, final) to become `owner-refs/briefs/menu-system-2026-12-21.md`.
 
+**The owner's answers, ~4:25 PM PT (DECISIONS): "Yes to all"**: The Schefller as its own building across Orangewood;
+the Rooftop Key (Rare case item, 12,000 cash, 100 Style Credits, 300 gems, or with the apartment); wade now, swim later;
+the building's cat first; Cops and Robbers' six named drivers. And **"Yes remove the closing date"**: Founders' Road never
+closes (done in 646b72f04; the paid Founder Edition's own sale window, Mar 31, 2027, is unchanged).
+
+**Three trailers** (owner, ~4:26 PM PT): T1 "After Dark", T2 "Heat 5", T3 "Friday Night in OC". Brief
+`owner-refs/briefs/trailers-three-styles-2026-12-21.md`; plans are being written into `control/trailers-2026-12-21/`;
+captures wait for tonight's merges (T2's Pursuit shots go first).
+
+**ChatGPT's pull requests in review (read-only, one reviewer each):** #60 (ten Anaheim arterials, 64 to 151 km drivable),
+#57 (Orangewood house), #58 (V&V lot), #59 and #61 (online groundwork, test mode). To integrate on a local branch after.
+
 **The chat boxes: the owner picked G1, "Clear"** (~4:08 PM PT, from the description). The study below draws G1 only.
 
 **Started ~3:58 PM PT, a picture study (no game code): the chat boxes in Liquid Glass** (owner: "Make the chat boxes

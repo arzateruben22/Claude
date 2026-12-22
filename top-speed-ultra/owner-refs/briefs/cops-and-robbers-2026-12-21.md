@@ -141,6 +141,9 @@ The owner's words: "Go with ur suggestion of all 3 and make it where you have to
 
 ## The fun pass (2026-12-21)
 
+*The owner's answer (~4:21 PM PT): "Yes to all": named computer drivers, ranks and the daily job as written; Cops and
+Robbers is not one of the weekly goals.*
+
 Checked against `src/` and the first build's worktree. No win rate is measured yet: driver numbers are starting values, and section 9's bands decide.
 
 ### 1. The loops

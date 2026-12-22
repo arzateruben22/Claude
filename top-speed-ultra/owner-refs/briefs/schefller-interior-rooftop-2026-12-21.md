@@ -72,6 +72,10 @@ All three are stylised, bright and clean, with our own content only.
 
 ---
 
+**The owner's answer (2026-12-21 ~4:21 PM PT): "Yes to all."** The recommended answers to the three open questions stand
+(a separate building across Orangewood; wade and sit now, swim later; the building's cat now, your own pet later), and
+so do the Rooftop Key, its odds and its prices, including 300 gems for it. The plan can be built as written.
+
 *The plan below is the design run's judged result (three proposals: the building, the rooftop, the reason to come back;
 finished 2026-12-21 ~4:05 PM PT). It is a plan: nothing in it is built, and the decisions under "Open questions" and
 "Owner approves" are the owner's.*

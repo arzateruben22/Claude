@@ -1714,6 +1714,8 @@ export class Game {
       hold:null,calls:0,tris:0,frames:0,buildMs:stage.buildMs,compiled:false,blank:0};
     this.compileStage(stage);
   }
+  /** read-only: an Ultra collection camera move is playing right now (the studio shows "Skip animation" only then) */
+  get studyPlaying(): boolean { return !!this.rv && this.studyDuration !== undefined && this.rv.playing; }
   skipStudy() {
     if(this.rv && this.studyDuration!==undefined){
       this.rv.t=this.studyDuration||WAKE_ONLY_SECONDS;
@@ -1915,6 +1917,15 @@ export class Game {
   /** the car's last good still as an image address (or null), for a card whose canvas can't be drawn on */
   showroomStillUrl(car: string, hex: number, look: StageLook | null = null, rim?: WheelStyle, own = false) {
     return this.stillUrls.get(this.showKey(this.stageShow(car, hex, look, rim, undefined, own))) ?? null;
+  }
+  /** (menus pass, 2026-12-21) the OC Hypercar's showroom still as an image address for the Founders' Road card: the same
+   *  still the garage and the home car strip keep (asked for once, never ahead of the cards); null until it is kept. An
+   *  <img>, never a canvas of its own (iOS's canvas memory: the menu car pictures fix). */
+  founderStillUrl(): string | null {
+    const c = carById(FOUNDER_CAR), paint = paintForEdition(c, this.settings.paints, this.hypercarEdition), look = equippedPaint(FOUNDER_CAR);
+    const url = this.showroomStillUrl(FOUNDER_CAR, paint, look);
+    if (!url) this.showroomStill(FOUNDER_CAR, paint, false, look);
+    return url;
   }
   private stillFailed(show: StageShow, cv: HTMLCanvasElement | null) {
     if (cv) { cv.width = 0; cv.height = 0; }

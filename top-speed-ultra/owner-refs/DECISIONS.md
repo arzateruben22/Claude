@@ -1772,6 +1772,141 @@ see-through glass closest to Apple's own look, a white rim, a bright white capsu
 glass") is dropped before it was drawn. The menus stay look B, "Neon". Brief: `owner-refs/briefs/chat-glass-2026-12-21.md`.
 The owner has not seen G1 as pictures: they get the pictures before or with the update that carries it.
 
+## 2026-12-21 ~4:21 PM PT: "Yes to all" (The Schefller, the Rooftop Key, the pool, the cat, the named drivers)
+
+I put five numbered choices to the owner at 4:17 PM PT, each with a recommendation. The owner:
+
+> Yes to all
+
+Decided:
+
+1. **The Schefller is its own building across Orangewood from Diamond Boulevard**; you walk over, no loading screen.
+   Diamond Boulevard's own building stays as it is.
+2. **The rooftop opens with a Rooftop Key.** Lobby, lift, stairs and hallways are free for everyone. The key is a Rare
+   case item (10% a case), or 12,000 in-game cash, or 100 Style Credits, or it comes with buying the apartment there
+   (28,000 cash). **300 gems also buy it** (I asked that as part of number 2; "yes to all" is read as yes). That is
+   the first thing gems buy that is not a cosmetic, a project, a theme or a case: it opens a place, never power.
+   The key enters the case pool only when the roof exists in the game, with the odds and the most it can take shown.
+3. **Pool and jacuzzi: wade in and sit now; real swimming later.**
+4. **Pets: the building's own cat first**, in a new spot each visit; a pet of your own that follows you comes later.
+5. **Cops and Robbers: six named computer drivers**, each tougher than the last (Dale, Rosa, Tank, Nico, Vee,
+   Midnight), with ranks and a daily job. Every card still says "vs the computer". It is not one of the weekly goals.
+
+The plans are in `owner-refs/briefs/schefller-interior-rooftop-2026-12-21.md` ("Build plan") and
+`owner-refs/briefs/cops-and-robbers-2026-12-21.md` ("The fun pass").
+
+Still open: whether the free route to the OC Hypercar closes on Mar 31, 2027 or never closes. I had put it as
+"stop on Mar 31, or never close?", which "yes" does not answer, so the date stands until the owner says.
+
+## 2026-12-21 ~4:25 PM PT: Founders' Road never closes
+
+Asked "should I remove the Mar 31, 2027 closing date, so players can always earn the OC Hypercar for free by
+driving?", the owner:
+
+> Yes remove the closing date
+
+Decided: the free route to the OC Hypercar (400 active miles and a 4:00 Heat 5 chase in one Pursuit run) has no end
+date. The date goes from the rules, the card's words, the store's words and the tests. The goals themselves, the price
+($9.99) and the two-tune rule are unchanged. This closes the question left open in the entry above.
+
+## 2026-12-21 ~4:26 PM PT: three trailers in three different styles
+
+> Also generate 3 different style trailers for this game too
+
+Decided: three trailers, each in its own style, made from the real game. Standing rules for them: Lumevina never
+appears; original music only; our own brands; nothing shown that the game doesn't have, no claim of multiplayer.
+Brief: `owner-refs/briefs/trailers-three-styles-2026-12-21.md`.
+
+## 2026-12-21 ~4:33 PM PT: the Founder Edition: flames past 150 mph and a 1-of-1 emblem on the steering wheel
+
+> Also for Sounders editions, make their be hit flames that follow the car when you go past 150mph and a 1-of-1 custom
+> logo emblem in the center of the steering wheel - make it chromatic or have like an aura mist etc. just something hella
+> crazy
+
+Read as (voice typing): for the **Founder Edition** OC Hypercar, there are **hot flames** that follow the car once it
+goes past 150 mph, and a **1-of-1 logo emblem** in the centre of the steering wheel, chromatic, with an aura of mist:
+"something hella crazy". Looks only, like everything else the Founder Edition adds: no speed, grip or score. "1-of-1"
+means no two founders have the same one, so it is drawn from the founder's own number. Brief:
+`owner-refs/briefs/founder-flames-emblem-2026-12-21.md`.
+
+## 2026-12-21 ~4:35 PM PT: every new car gets its own cockpit
+
+> And give you the new cars a unique cockpit as well too - whether ultra super simplistic, or one has ambient lighting,
+> one looks old school with widgets and buttons, etc.
+
+Read as: "give all the new cars a unique cockpit". The new cars are the prize bodies (the OC Vespera, and the floating
+OC Halo and OC Monarch), which today borrow another car's cockpit or have none. The owner named three styles and there
+are three cars, so each gets one:
+
+- **OC Halo: ultra simple.** Almost nothing: a slim yoke, one line of light, one pane of glass.
+- **OC Monarch: ambient lighting.** A lounge that glows: light lines through the doors and dash that follow the hour and
+  the music, a ceiling of small stars, quilted leather, gold trim.
+- **OC Vespera: old school.** Round dials with real needles, toggle switches, knobs, a wood-rimmed wheel, a radio with a
+  tuning needle.
+
+Looks only: same speed, grip and score as the car underneath. Added to `owner-refs/briefs/prize-cars-2026-12-21.md`.
+
+## 2026-12-21 ~4:38 PM PT: the cars look HD on the main menu when moving between them
+
+> And make sure they look HD on the main menu as well too when navigating between cars
+
+Decided: every car (the new ones and the rest) is sharp and fully detailed on the main menu while the player moves
+from car to car: no soft stand-in picture, no low-detail model, no blank tile, no pop from soft to sharp. It goes into
+the menu system build (look B) and the prize cars build.
+
+## 2026-12-21 ~4:45 PM PT: only 200 Founder Editions?
+
+The owner, quoting my description of the 1-of-1 emblem:
+
+> I like this idea, what if we only have 200 instead ? And make it more limited edition like that ?
+
+Read as: the Founder Edition becomes a run of 200, numbered 1 to 200, and never more. My answer the same minute:
+yes, with three things that go with it, waiting for the owner's word:
+
+1. **Price.** At $9.99, all 200 bring in $1,998 before Apple's cut (about $1,700 after 15%). Recommended: $24.99 for the
+   numbered 200 (about $5,000 before the cut).
+2. **A regular OC Hypercar stays on sale at $9.99**, unlimited: the same car without the number, the flames or the
+   emblem, for players who don't want to earn it by driving or miss the 200. Free by driving stays free, no deadline.
+3. **The Mar 31, 2027 date goes** from the Founder Edition: 200 made, and when they're gone, they're gone.
+
+How it must work, whatever the price: the store's server counts, never the device; a number is held for the buyer for a
+few minutes before Apple's payment sheet opens, so nobody can pay for a 201st; the "how many are left" line shows only
+the server's real count and only once live; a refunded number is retired, never resold (as migration 0002 already
+does); test purchases take no number. The plaque and the emblem read "042 / 200".
+
+## 2026-12-21 ~4:45 PM PT: the Cases screen gets the Neon look too
+
+With a picture of the tidied Cases screen in the old look (`images/menus-2026-12-21/owner-sent-cases-screen-neon-question.png`):
+
+> Also this will have the new neon design correct ? That you showed in comparison with the glass style ?
+
+Yes: the tidied layout ships first (v95), and the menu system build puts every menu, this one included, in look B, "Neon".
+
+## 2026-12-21 ~4:47 PM PT: 200 Founder Editions at $24.99, and a regular OC Hypercar at $9.99
+
+Asked "Do you want 200 at $24.99, with the regular $9.99 version next to it?", the owner:
+
+> Yes 200 at that price then!
+
+Decided:
+
+- **OC Hypercar Founder Edition: $24.99, 200 made, ever.** Numbered 1 to 200 by the store's server ("042 / 200"), with the
+  plaque, Glacier Silver and Founder Ice, Founder Fire past 150 mph and the 1-of-1 emblem. No end date: when the 200 are
+  gone, they're gone (replaces $9.99 and "sold until Mar 31, 2027").
+- **OC Hypercar (regular): $9.99, no limit.** The same car and the same speed rules (two tunes), without the number, the
+  founder paint, the flames or the emblem.
+- **Free by driving, always:** 400 active miles and a 4:00 Heat 5 chase unlock the regular OC Hypercar. No deadline.
+- The founder extras in the Founders package (badge, frame, roll) keep their own terms; not part of this decision.
+- Test mode stays until the owner says live, and nothing is offered before the flames and the emblem are in the game.
+
+Brief: `owner-refs/briefs/founder-200-2026-12-21.md`.
+
+## 2026-12-21 ~4:52 PM PT: v95 goes live when it passes
+
+> push v95 live once it passes
+
+Decided: both private links are updated with v95 as soon as its checks pass, without asking again.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
