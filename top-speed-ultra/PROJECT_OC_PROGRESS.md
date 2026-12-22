@@ -1,10 +1,12 @@
 # Project OC: progress log
 
-## Court review · #58 · December 21, 2026 · 5:22 PM PT
+## Court review · #58 · December 21, 2026 · 6:09 PM PT
 
 Restored the doorway pools and original halos. Updated parking signs, trim material changes, the accessible bay shadow, player car lighting and Low repairs. Kept Ultra at the same 2× phone resolution as HD and Low. Saved space with smaller indirect-light targets, a 2048 sun map and screen-space edge smoothing on the high-density bar view. Delayed parked preparation 500 ms while keeping immediate Get out. Natural population is checked separately from forced maximum load.
 
 TypeScript passed, game build 15,060,737 bytes and standalone bar build passed. Cabin-step, warmup, resolution, batches, court geometry and Anaheim world passed 37/37. Previous concurrent software run on the older code failed the staged script limit at 906.0/221.7 ms for the taproom and 497.3/486.2 ms at the bar. The new trip test covers day, night and wet night and the Drive return.
+
+The 393 × 852 DPR 3 night capture at the bar used 786 × 1704 on both presets and 18 parked cars. HD measured 175 calls, 465,865 triangles and 236 MiB peak. Ultra measured 316 calls, 934,161 triangles and 285.2 MiB peak. The first two daytime round trips peaked at 282.0 MiB at the bar and 285.5 MiB at the taproom, each with no lost context. SwiftShader estimates. Larger mobile buffers above 1.4 million pixels now use FXAA, and the bar's largest mobile views use a 1536 sun map. TypeScript and the revised game (15,061,591 bytes) and bar builds passed. The same six suites with tablet coverage passed 39/39.
 
 ## One drive · December 20, 2026 · 10:40 PM PT
 
