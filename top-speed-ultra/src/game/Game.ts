@@ -77,13 +77,15 @@ import { driverWardrobe } from '../ultra/wardrobe/outfits';
 import { BLOCKY_HANDS } from '../onfoot/blocky/arms';
 import { Effects, ABILITIES, AbilityId, DRIVERS, characterLook } from './drivers';
 import { Pickups } from './pickups';
+import { Chase, type ChaseEvent, type Hazard } from './pursuit/Chase';
+import { CHASE } from './pursuit/table';
 import { Score } from './audio/Score';
 import { MenuMusic } from './audio/MenuMusic';
 import { INTRO, copGap, introCam, type IntroCam, type IntroKind, type IntroPhase } from './pursuitIntro';
 const STILL_AT = 0.95;                // reduced motion's still: shot 1 as it is at this moment
 const UP = new THREE.Vector3(0, 1, 0);
 import { playableCharacter, packCarUnlocked, PACK_CAR } from './castPack';
-import { CARS, PAINTS, WHEELS, figures, carById, applyCar, paintFor, paintForEdition, wheelFor, earnCapFor, tuneFor, hasRaceTune } from './cars';
+import { CARS, PAINTS, WHEELS, figures, carById, applyCar, paintFor, paintForEdition, wheelFor, earnCapFor, tuneFor, hasRaceTune, topSpeed } from './cars';
 import { settle, settleErrand, characterById, jobText, type RunFacts, type Job } from './story';
 type ErrandJob = Extract<Job, { kind: 'errand' }>;
 import type { TrafficCar } from './traffic/Traffic';
@@ -141,7 +143,7 @@ const HEAT_START: Record<Difficulty, number> = { easy: 1, medium: 1, extreme: 3 
 // the heat's pace fills the Busted meter, twice as fast at a crawl, and BUST_S of it ends the run; it drains when you
 // are back over the pace or clear of the unit. Before, it took being under 30 mph with a unit within 15 m, which
 // hardly ever happened. The first BUST_GRACE seconds of a run are free: the run starts from a standstill.)
-const HEAT_STEP = 30, BUST_M = 25, BUST_S = 3, BUST_GRACE = 8;
+const BUST_M = 25, BUST_S = 3, BUST_GRACE = 8;
 export const PACE_MPH = [0, 60, 60, 70, 80, 90];   // the speed to hold with a unit on you at each heat (index: the heat)
 // The minimum speed (owner's Sunday list, 2026-12-17: "with every heat level, you have to keep a minimum speed limit and
 // it gets higher with every heat level"; the numbers are the owner's, ~6:36 PM PT, not to be changed without him): the
@@ -169,11 +171,9 @@ export const FLOOR_UNDER_DECAY = 2;
 // and after are in PROJECT_OC_PROGRESS.md (Sunday list, minimum speed). Thinning out of sight (0.35 to 0.5 kept) was
 // tried first and did not help: the traffic near you, where the boxes happen, stays as it was for the first 20-30 s.
 export const HEAT5_TRAFFIC = 1.6;
-const HEAT5_LEAD_S = 15;
 // (review and repair, 2026-12-21) Heat 4's traffic: 1.3x (about 85 mph for a 65 mph car) from HEAT5_LEAD_S before Heat 4,
 // for the same reason as Heat 5's: the 125 mph floor through 65 mph traffic was the new wall
 export const HEAT4_TRAFFIC = 1.3;
-const HEAT_LINE = ['', 'one unit on you', 'a second unit', 'three units, quicker to ram', 'four units, closing fast', 'every unit in the county'];
 const MANUAL_HOLD_S = 4;            // a Q/E or paddle shift holds the gear this long before automatic takes back over
 export const TUNNEL_FROM = 150 / MPH;   // Ultra Realism's tunnel vision begins here (m/s)
 export const CORNER_PX = [112, 150, 196];
@@ -222,7 +222,10 @@ export interface Hud {
   view: CamMode | 'back'; liveCluster: boolean;
   // Pursuit (the scored run since 2026-11-29): the heat (1..5), the patrol cars on you, the nearest one's distance (m;
   // -1 with none), how close you are to being busted (0..1) and the time you've stayed ahead (s); null in Free Drive
-  pursuit: { heat: number; cops: number; near: number; bust: number; left: number; escapeLeft: number; escapeProgress: number; block: number; lane: number; tail: number; street?: boolean; goal: string; time: number; pace: number; floor: number; floorOff: boolean; floorUnder: boolean; floorGrace: number } | null;   // (pace: the speed to hold, mph; floor: the heat's minimum speed, mph, 0 none; floorOff: no floor for now; floorGrace: s of grace left while under it, -1 not under)
+  pursuit: { heat: number; cops: number; near: number; bust: number; left: number; escapeLeft: number; escapeProgress: number; block: number; lane: number; tail: number; street?: boolean; goal: string; time: number; pace: number; floor: number; floorOff: boolean; floorUnder: boolean; floorGrace: number;
+    // (crazier, 2026-12-21) bar: 0..1 of the way to the next heat; held: s at Heat 5 this run; worth: what a second there is worth (x1 to x5); losing: s until it cools (-1: not losing
+    // them); radio: the police radio's one line ('' none); haz: the next danger's lanes; flat: s left without tyres; nitro: s left of the burn, link: its place in a chain; lit: the searchlight has you; jets: s to the pass once called (-1)
+    bar: number; held: number; worth: number; losing: number; radio: string; haz: Hazard | null; flat: number; nitro: number; link: number; lit: boolean; jets: number } | null;   // (pace: the speed to hold, mph; floor: the heat's minimum speed, mph, 0 none; floorOff: no floor for now; floorGrace: s of grace left while under it, -1 not under)
   // the condensed HUD: the brake pedal (0..1; a hard stop wakes the tucked map), the time the sky shows ('12:30 PM') and
   // where the temperature comes from ('simulated'), for the pause screen, the phone and the desktop map caption
   brake: number; clock: string; tempNote: string;
@@ -751,6 +754,14 @@ export class Game {
   // (the floor: `under` the seconds under it so far, `free` the seconds left with no floor after a crash or a heat rise;
   // `cause` what filled the meter last: 'unit' (a unit on you, under its pace), 'floor', or 'both')
   private pur = { on: false, heat: 1, t: 0, bust: 0, spawnT: 0, near: -1, tail: -1, warnT: 0, left: 0, block: 0, lane: 0, blockHeat: 0, under: 0, free: 0, cause: '' };
+  // Pursuit, crazier with every heat (owner, 2026-12-21; src/game/pursuit/): the heat bar, the waves, spikes, nitro, the
+  // searchlight and the jets. Its rules are its own; Game runs it (pursuitTick) and makes its noise (chaseEvent)
+  readonly chase = new Chase();
+  private beginChase() {
+    const car = tuneFor(carById(this.driving), 'survival');
+    this.chase.on = (e, info) => this.chaseEvent(e, info);
+    this.chase.reset({ seed: 1 + Math.floor(Math.random() * 1e6), heat: this.pur.heat, top: topSpeed(car), mass: car.mass });
+  }
   private rearCam = new THREE.PerspectiveCamera(30, 2.4, 0.3, 900);
   rearDraws = 0;                                       // frames the rear view was drawn (the suite reads it)
   deviceRun?: import('./DriveSoak').DriveSoak;
@@ -1280,6 +1291,7 @@ export class Game {
     this.traffic.heatPace = 1;
     if (IOS_APP) adRunReset(adHooks.run);
     this.copTune();
+    this.beginChase();
     this.streetChase?.patrol(this.traffic, this.view(), this.pur.heat, true);
     this.progress.runStart(); this.rewardsDrive.start();
     this.distance = 0; this.score = 0; this.combo = 1; this.comboT = 0; this.overtakes = 0; this.top = 0; this.pace = 0;
@@ -3658,6 +3670,7 @@ export class Game {
     const c = this.input.c;
     p.grip = this.env.grip * this.gripBoost * this.carGrip;
     this.hyper.step(dt, p, c, !this.attract && !this.over);       // writes p.ext (thrust, fan suction); zero for every other car
+    if (this.pur.on && !this.attract && !this.over) this.chase.drive(dt, p);   // the nitro's push, the lost tyres (src/game/pursuit/drive.ts)
     // Finer pedal travel around town. Full gas still reaches the car's own tune.
     const controls = this.city && c.throttle > 0 && c.throttle < 1 ? { ...c, throttle:c.throttle**1.45 } : c;
     const stopAssist = this.streetChase?.brake(this.path, p.s, p.vx, dt) ?? 0;
@@ -3775,7 +3788,7 @@ export class Game {
       // (a patrol car's bumper tap is the chase, not your crash: only a real hit, over 7 m/s, counts against you)
       if (contact.speed > 2 && playing && (!contact.car.cop || contact.speed > 7)) { this.collisions++; this.crashed(); this.profile.add({ collision: 1 }); }
       if (contact.speed > 3) this.audio.crash(contact.speed); else this.audio.thump(contact.speed * 3);
-      if (this.mode === 'survival' && playing && contact.speed > 7) this.crashEnd(`Crashed into ${contact.car.cop ? 'a patrol car' : cl.id === 'suv' ? 'an SUV' : cl.id === 'semi' ? 'a big rig' : 'a ' + (cl.id === 'truck' ? 'box truck' : cl.id === 'sports' ? 'sports car' : cl.id)}`);
+      if (this.mode === 'survival' && playing && contact.speed > 7) this.crashEnd(`Crashed into ${contact.car.cop ? cl.id === 'suv' ? 'a patrol SUV' : cl.id === 'truck' ? 'an armored truck' : 'a patrol car' : cl.id === 'suv' ? 'an SUV' : cl.id === 'semi' ? 'a big rig' : 'a ' + (cl.id === 'truck' ? 'box truck' : cl.id === 'sports' ? 'sports car' : cl.id)}`);
     }
     // wrong way?
     let rel = p.psi - this.path.heading(clamp(p.s, 0, this.path.len)); rel = Math.atan2(Math.sin(rel), Math.cos(rel));
@@ -3796,6 +3809,7 @@ export class Game {
       this.score += pts;
       this.ev.toast(ps.close ? `Near miss +${pts}` : `Clean pass +${pts}`, 'good');
       this.combo = Math.min(8, this.combo + (ps.close ? 1 : 0.5));
+      if (this.pur.on) this.chase.passed(ps, view);
     }
     if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) this.combo = 1; }
     if (playing && this.pur.on && !this.over) this.pursuitTick(dt, view);
@@ -3888,6 +3902,10 @@ export class Game {
   heat4Traffic = HEAT4_TRAFFIC;
   // (tests) the grace per heat: FLOOR_GRACE_S; tests/max-heat.mjs --grace5= measures another Heat 5 grace with it
   floorGrace = FLOOR_GRACE_S.slice();
+  private hudChase() {
+    const X = this.chase, b = X.bar, l = X.radio.line;
+    return { bar: b.frac, held: b.held, worth: b.worth, losing: b.losing, radio: l ? `${l.from}: ${l.text}` : '', haz: X.hazard(this.view()), flat: X.tyres.flat, nitro: X.burn.left, link: X.burn.link, lit: X.light.state === 'locked', jets: X.jets.called ? Math.max(0, X.jets.in(X.t)) : -1 };
+  }
   private hudFloor() { const f = this.floorState; return { floor: f.floor, floorOff: f.off, floorUnder: f.under, floorGrace: f.grace }; }
   // near a road's end, on a return loop or off the freeway (FLOOR_END_M): the game slows the car there, so no floor
   private get floorRoadEnd() {
@@ -3899,27 +3917,28 @@ export class Game {
     return !this.floorRule || P.t < (IOS_APP ? Math.max(FLOOR_START_S, adHooks.run.graceUntil) : FLOOR_START_S) || P.free > 0 || this.fx.on();
   }
   private pursuitTick(dt: number, view: PlayerView) {
-    const P = this.pur, p = this.phys, street = this.streetChase;
+    const P = this.pur, p = this.phys, street = this.streetChase, X = this.chase;
     P.t += dt;
-    const h = Math.min(5, HEAT_START[this.runDiff ?? 'medium'] + Math.floor(P.t / HEAT_STEP));
-    // Founders' Road's chase (progress.ts): your own driving only, never Auto-drive or a run an ad continued
-    if (!this.autoDrive && !this.attract && !(IOS_APP ? adHooks.run.continued : false)) this.progress.chase(P.t, Math.max(P.heat, h));
-    if (h > P.heat) {
-      if (this.manualPlay && view.v > 0) played('heat');
-      P.heat = h; P.free = Math.max(P.free, FLOOR_HEAT_UP_S); P.under = 0; this.copTune(); this.ev.toast(street ? `Heat ${h} · Keep moving above ${this.pursuitPace} mph` : `Heat ${h}: ${HEAT_LINE[h]}`, 'bad'); this.audio.thump(4); }
-    const cops = this.traffic.cops;
+    // the heat (src/game/pursuit/): its bar fills with time, faster for driving like you mean it; the police, the spikes, the
+    // nitro and what is overhead go with it. (A check that sets the heat moves the bar; one that holds the patrol off,
+    // spawnT far out, holds all of it off.)
     P.spawnT -= dt;
-    // From the second wave, one new unit can form a rolling roadblock. If the stretch isn't suitable, send
-    // the usual tail instead. Never increase the unit count or defer a wave waiting for a roadblock.
+    const held = P.spawnT > 20;
+    if (P.heat !== X.heat) X.setHeat(P.heat);
+    const went = X.tick(dt, view, this.traffic, this.net, this.pickups, FLOOR_MPH[P.heat] / MPH, held || !!street, this.floorRoadEnd);
+    // Founders' Road's chase (progress.ts): your own driving only, never Auto-drive or a run an ad continued. The heat it
+    // reached counts, not the one it cooled to since
+    if (!this.autoDrive && !this.attract && !(IOS_APP ? adHooks.run.continued : false)) this.progress.chase(P.t, X.bar.peak);
+    if (went) {
+      if (went > 0 && this.manualPlay && view.v > 0) played('heat');
+      P.heat = X.heat; P.under = 0; this.copTune();
+      if (went > 0) { P.free = Math.max(P.free, FLOOR_HEAT_UP_S); this.audio.thump(4); }
+    }
+    const cops = this.traffic.cops;
     if (street) {
       const spawn = P.spawnT <= 0 && !this.input.c.lookBack && this.cam !== 'free' && this.cam !== 'cinematic' && this.camBlend >= 1;
       street.patrol(this.traffic, view, P.heat, spawn);
       if (spawn) P.spawnT = 2;
-    } else if (cops.length < P.heat && P.spawnT <= 0) {
-      if (P.t >= HEAT_STEP && P.blockHeat < P.heat && cops.length && !P.bust && this.traffic.spawnBlock(view, this.pickups.list)) {
-        P.blockHeat = P.heat; P.spawnT = 5;
-        this.ev.toast('Rolling roadblock in your lane', 'bad');
-      } else P.spawnT = this.traffic.spawnCop(view) ? 5 : 1;
     }
     P.block = 0;
     for (const c of cops) if (c.blockFor && c.path === view.path && c.s > view.s) {
@@ -3931,7 +3950,7 @@ export class Game {
     P.near = near < 1e8 ? near : -1;
     if (this.highlights.evade(dt, P.near, !this.wrongWay && view.v > 10)) {
       // A short breather before reinforcements. Existing units still drive normally.
-      P.spawnT = Math.max(P.spawnT, 6);
+      X.squad.spawnT = Math.max(X.squad.spawnT, 4);
       if (this.manualPlay) played('escape');
       this.ev.toast('Lost the tail', 'good');
     }
@@ -3942,15 +3961,15 @@ export class Game {
     // the pace: under it with a unit on you, the Busted meter fills (from just under the pace in BUST_S, at a standstill
     // in half that); over it, or clear of the unit, it drains
     // (with the floor, 2026-12-20: the unit's pace is never over the floor, so over the floor shown, nothing fills it)
-    const pace = (street ? this.pursuitPace : Math.min(PACE_MPH[P.heat], FLOOR_MPH[P.heat])) / MPH, v = Math.abs(p.vx);
+    // (crazier, 2026-12-21: the heat climbs every ten seconds now; for the free seconds after it rises the unit's pace is still the last heat's)
+    const ph = P.heat > 1 && !X.bar.cooled && X.bar.since < FLOOR_HEAT_UP_S ? P.heat - 1 : P.heat;
+    const pace = (street ? this.pursuitPace : Math.min(PACE_MPH[ph], FLOOR_MPH[ph])) / MPH, v = Math.abs(p.vx);
     const copSlow = !street?.waiting && near < (street ? 16 : BUST_M) && v < pace && P.t > (IOS_APP ? Math.max(BUST_GRACE, adHooks.run.graceUntil) : BUST_GRACE);
     // the floor (FLOOR_MPH): time under it counts while it applies; past the heat's grace, the meter fills
     P.free = Math.max(0, P.free - dt);
-    // Heat 5's traffic (HEAT5_TRAFFIC): faster, from HEAT5_LEAD_S before Heat 5 (the time it comes: HEAT_START, HEAT_STEP)
-    // (and Heat 4's, HEAT4_TRAFFIC, the same way before Heat 4)
-    const heatAt = (k: number) => (k - HEAT_START[this.runDiff ?? 'medium']) * HEAT_STEP;
-    this.traffic.heatPace = street ? 1 : P.heat >= 5 || P.t >= heatAt(5) - HEAT5_LEAD_S ? this.heat5Traffic
-      : P.heat >= 4 || P.t >= heatAt(4) - HEAT5_LEAD_S ? this.heat4Traffic : 1;
+    // Heat 5's traffic (HEAT5_TRAFFIC), and Heat 4's (HEAT4_TRAFFIC): faster, easing in over the bar's last stretch before
+    // the heat (CHASE.paceIn), so the road is already moving when the new floor comes
+    this.traffic.heatPace = street ? 1 : X.pace(this.heat4Traffic, this.heat5Traffic);
     // a road's end (FLOOR_END_M): free while there and FLOOR_ROAD_END_S after
     if (!street && this.floorRoadEnd) P.free = Math.max(P.free, FLOOR_ROAD_END_S);
     const floor = street ? 0 : FLOOR_MPH[P.heat] / MPH, off = this.floorOff, under = floor > 0 && v < floor && !off;
@@ -3966,6 +3985,9 @@ export class Game {
       const ref = floorSlow ? floor : pace, rate = 1 + Math.max(0, ref - v) / ref;
       P.bust += dt * rate;
       P.left = Math.max(0, (BUST_S - P.bust) / rate);    // time to a bust if you hold this speed
+    } else if (X.tyres.flat > 0 && near < BUST_M) {
+      // on the rims with a unit on you: the meter creeps up, never past its share (spikes alone never end a run)
+      P.left = 0; P.cause = 'unit'; P.bust = X.meter(dt, P.bust, near, BUST_S, BUST_M);
     } else {
       P.left = 0;
       P.bust = Math.max(0, P.bust - dt * 1.5);
@@ -3980,10 +4002,29 @@ export class Game {
     this.scoreHot = P.bust > 0 || (this.scoreHot ? near < 110 : near < 60);
     this.soundtrack.setIntensity(this.scoreHot ? 1 : 0);
     if (street) return;
-    this.score += dt * 8 * P.heat;
+    this.score += dt * X.rate;                                   // (8 a second for each heat; at Heat 5 worth more while a unit is close behind)
     // the pickups on the road ahead (pickups.ts): one driven through goes in hand, unless one is held already
     const took = this.pickups.tick(dt, view, this.traffic, this.net, this.held !== null);
     if (took) { this.held = took; this.audio.pickup(); this.ev.toast(`${ABILITIES[took].name}: tap the round key or F to use it`, 'good'); }
+  }
+
+  // what the chase just did (src/game/pursuit/Chase.ts): its noise, its shake, and what it costs you
+  private chaseEvent(e: ChaseEvent, info: string) {
+    const P = this.pur, p = this.phys;
+    if (e === 'hit') {
+      P.free = Math.max(P.free, CHASE.spikes.free); P.under = 0;
+      this.combo = 1; this.comboT = 0; this.streak = 0;
+      if (!REDUCED_MOTION) this.shake = Math.max(this.shake, 0.6);
+      this.audio.thump(12); this.scrape = 1;
+    } else if (e === 'nitro' || e === 'chain') {
+      if (!REDUCED_MOTION) this.fovKickT = 0;
+      this.audio.pickup();
+    } else if (e === 'boom') {
+      if (!REDUCED_MOTION) this.shake = Math.max(this.shake, CHASE.jets.shake);
+      p.r += (this.chase.jets.passes % 2 ? 1 : -1) * CHASE.jets.kick;
+      this.audio.thump(16);
+    }
+    void info;
   }
 
   // the phone's "Set it up" on an errand: the next Free Drive on its freeway carries it
@@ -4085,7 +4126,7 @@ export class Game {
   // race tune included, is on the open board
   private boardNow(): Board { return hasRaceTune(this.driving) && this.mode === 'free' ? 'unleashed' : 'open'; }
   // test hooks (the suite checks the scoring rules, the traffic rule and the settings migration on synthetic runs)
-  get api() { return { MinuteMeter, DriftTracker, recordBest, recordDrift, bestsFor, bestOf, driftBest, driftBests, migrateBests, shareLine, loadSettings, DIFFICULTY, FREE_DRIVE_ONLINE, trafficFor, FOV_DEFAULT, scarlattaRimDepth, migrateSound, SOUND_DEFAULTS, MUSIC_BUS, FLOOR_MPH, FLOOR_GRACE_S, FLOOR_START_S, FLOOR_CRASH_S, FLOOR_HEAT_UP_S, HEAT5_TRAFFIC, HEAT5_LEAD_S, PACE_MPH, HEAT4_TRAFFIC, FLOOR_END_M, FLOOR_ROAD_END_S, FLOOR_UNDER_DECAY }; }
+  get api() { return { MinuteMeter, DriftTracker, recordBest, recordDrift, bestsFor, bestOf, driftBest, driftBests, migrateBests, shareLine, loadSettings, DIFFICULTY, FREE_DRIVE_ONLINE, trafficFor, FOV_DEFAULT, scarlattaRimDepth, migrateSound, SOUND_DEFAULTS, MUSIC_BUS, FLOOR_MPH, FLOOR_GRACE_S, FLOOR_START_S, FLOOR_CRASH_S, FLOOR_HEAT_UP_S, HEAT5_TRAFFIC, PACE_MPH, CHASE, HEAT4_TRAFFIC, FLOOR_END_M, FLOOR_ROAD_END_S, FLOOR_UNDER_DECAY }; }
   // a Free Drive run's drift and a difficulty's Fastest Minute start from nothing
   private beginScores() {
     const b = this.bests;
@@ -4765,7 +4806,7 @@ export class Game {
       bests: this.hudBests(),
       pursuit: this.pur.on && !this.attract ? { heat: this.pur.heat, cops: this.traffic.cops.length, near: this.pur.near, bust: this.pur.bust / BUST_S, left: this.pur.left, block: this.pur.block, lane: this.pur.lane, tail: this.pur.tail, street: !!this.streetChase,
         escapeLeft: this.highlights.escapeLeft, escapeProgress: this.highlights.escapeProgress,
-        goal: this.streetChase ? this.streetChase.goal(this.distance, p.s) : this.highlights.goal(this.overtakes, this.streak), time: this.pur.t, pace: this.pursuitPace, ...this.hudFloor() } : null,
+        goal: this.streetChase ? this.streetChase.goal(this.distance, p.s) : this.highlights.goal(this.overtakes, this.streak), time: this.pur.t, pace: this.pursuitPace, ...this.hudFloor(), ...this.hudChase() } : null,
     };
     this.ev.hud(h);
     // the car's own cluster shows the same facts (cockpit.ts / car-dash.ts): one object, filled in place

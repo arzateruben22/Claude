@@ -262,7 +262,7 @@ export class Pickups {
   }
   // on, or within PICKUP.clear m of, another road's pavement at about this height (a gore, a ramp alongside, a road
   // crossing it)
-  private onOtherRoad(p: Path, at: { x: number; y: number; z: number }, net: Network) {
+  onOtherRoad(p: Path, at: { x: number; y: number; z: number }, net: Network) {
     const m = PICKUP.clear;
     for (const h of net.near(at.x, at.z, m, this.hits)) {
       const q = h.path;
