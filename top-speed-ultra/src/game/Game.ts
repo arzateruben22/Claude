@@ -454,7 +454,7 @@ export class Game {
   // ------------------------------------------------------------------------------------------ Cops & Robbers
   // (owner, 2026-12-21: "make the 3rd game - cops and robbers and make it super easy and fast paced and fun to play";
   // owner-refs/briefs/cops-and-robbers-2026-12-21.md.) Tag with cars on Anaheim's streets, in Free Drive: whoever holds
-  // the cash bag banks cash every second, the other driver steals it by touching that car. 90 s against one computer
+  // the cash bag banks cash every second, the other driver splashes it loose and grabs it. 90 s against one computer
   // driver (TagBot.ts), the rules in copsRobbers.ts. It starts in place (no loading, no fade) from the activities panel
   // when you are on a street, or from the menu's third card, which lands on the Platinum Triangle's streets. The result
   // card shows over the live drive; AGAIN starts the next round where you are; ignored for 8 s it leaves you in Free
