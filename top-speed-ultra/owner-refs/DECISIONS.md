@@ -2152,6 +2152,10 @@ Cases. By the standing rule every case item but the Tempesta can also be bought 
 
 - **2026-12-22, ~10:01 AM PT: Ultra fix.** Owner: "push the Ultra fix live once it passes".
 
+- **2026-12-22, ~10:25 AM PT: The Schefller outside, seven fixes** sent to ChatGPT by the owner ("Pasted") for PR #63: black road patches in
+  Ultra, the long wing's view, bold sign letters, palm behind the R, tan stadium with windows and its gate arch, deeper red R, sunset light.
+  Check all seven against `owner-refs/images/schefller-target-2026-12-22/` before merging.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
