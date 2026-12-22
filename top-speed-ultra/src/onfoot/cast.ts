@@ -332,7 +332,10 @@ export const CROWD_CAST: CastEntry[] = [...CAST, ...PACK_IDENTITIES];
  */
 export function crowdPerson(seed: number, slot: number): PersonOptions {
   const n = CROWD_CAST.length;
-  return castPerson(CROWD_CAST[((slot % n) + n) % n].id, seed);
+  const o = castPerson(CROWD_CAST[((slot % n) + n) % n].id, seed);
+  // (Chad's sculpted head is his alone: a crowd member drawn from him says so in the name and is built with the lighter block
+  // head, blocky/person.ts)
+  return o.name === 'cast:chad' ? { ...o, name: 'cast:chad:crowd' } : o;
 }
 /** (until 2026-12-01 the crowd member) one of the six with its clothes' tints varied; the canonical outfit about one time
  *  in four */

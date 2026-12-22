@@ -10,6 +10,8 @@ import { B, BONES, Rig } from '../people/body';
 import { MeshBuild, BoxOpts, V3 } from './geo';
 import type { Look } from './spec';
 import { faceRect, WHITE_UV, eyesOn } from './faces';
+import { shapedBody } from './shape';
+import { sculptedHead, HEAD_PX, HEAD_SHARE } from './sculpt';
 import { slickHair } from './hair';
 import { cutStone, diamondWatch, NEAR, ROOM } from './watch';
 import { longHair } from './long-hair';
@@ -157,9 +159,20 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
   const cloth: BoxOpts = outer?.edge !== undefined ? { edge: outer.edge, rough: outer.rough } : {}, slacks: BoxOpts = bottom?.edge !== undefined ? { edge: bottom.edge, rough: bottom.rough } : {}, polish: BoxOpts = shoes.edge !== undefined ? { edge: shoes.edge, rough: shoes.rough } : {};
 
   // ---------------------------------------------------------------- the head, with its face decal; ears
+  if (L.sculpt) sculptedHead(M, { head: B.head, neck: B.neck, base: y.headBase, u: (HEAD_SHARE * H) / HEAD_PX }, lod, { skin, hair: L.hair.color, sheen: L.hair.sheen ?? L.hair.color, frame: acc.sunglasses?.frame ?? 0x0b0b0c, lens: acc.sunglasses?.lens ?? 0x0f1115, pin: acc.sunglasses?.pin ?? 0xccd4de, metal: acc.diamondStuds ?? 0xccd4de });
+  else {
   head([0, Hh / 2, 0], [W, Hh, D], skin, 'head', { r: headR, decal: { rect: faceRect(L.id), x: [-W / 2, W / 2], y: [-Hh / 2, Hh / 2] } });
   side2((sd) => head([sd * (W / 2 + 0.006 * s), Hh * 0.45, -D * 0.04], [0.018 * s, 0.066 * s, 0.046 * s], skin, 'minor', { r: 0.006 * s }));
   box(B.neck, [0, y.shoulderTop + 0.012 * s, -0.01], [W * 0.42, 0.05 * s, D * 0.42], skin, 'minor');
+  }
+
+  if (L.sculpt && outer?.kind === 'suit' && outer.double && bottom?.kind === 'trousers' && shoes.kind === 'oxfords' && !L.gloves) {
+    // (Chad in his own suit: a shaped body under the sculpted head, on the same skeleton; shape.ts)
+    shapedBody(M, { H, a, armX: y.armX, pivY: y.pivY, upper: y.upper, fore: y.fore, hand: y.hand, legX: y.legX, hipY: y.hipY, kneeY: y.kneeY, ankleY: y.ankleY, headBase: y.headBase, footLen: y.footLen }, lod,
+      { cloth: outer.color, satin: outer.satin ?? outer.color, edge: outer.edge ?? outer.color, shirt: top.color, skin, buttons: outer.buttons ?? 0xc3c9d2, shoe: shoes.color, square: acc.pocketSquare, cuff: outer.cuff ?? top.color, rough: outer.rough ?? 0.6, watch: acc.watch?.diamonds ? acc.watch : undefined });
+    details(M,L,y,lod,fz,a,bag);
+    return M;
+  }
 
   // ---------------------------------------------------------------- the torso: the chest to the waist, the hips below
   // (every top hangs to the crotch line on the sheets, so the hips' block wears the top too; a dress its skirt)
@@ -430,7 +443,7 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
     clump([0, Hh * 0.55, -D / 2 - t * 0.35], [W + 1.6 * t, Hh * 0.95, t * 2.2]);
     side2((sd) => clump([sd * (W / 2 + t * 0.45), Hh * (1 - sideDown / 2), -D / 2 + (D * sideDepth) / 2 - 0.01], [t * 1.9, Hh * sideDown, D * sideDepth]));
   };
-  switch (L.hair.style) {
+  if (!L.sculpt) switch (L.hair.style) {
     case 'long': {
       longHair(M, { head: B.head, chest: B.chest }, { W, Hh, D, r: headR, base: y.headBase, s, H, front: fz + (outer ? 0.012 : 0), back: td / 2 + (outer ? 0.012 : 0), top: uTop }, lod, { color: hc, root: L.hair.root ?? shade(hc, 0.72), tip: L.hair.tip ?? hl, sheen: L.hair.sheen ?? hl, scalp: shade(skin, 0.72) });
       break;
@@ -562,7 +575,7 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
     head([0, Hh + 0.018, D / 2 - 0.02 * s], [0.06 * s, 0.014, 0.014], c, 'tiny', { r: 0.004 });
     side2((sd) => head([sd * W * 0.4, Hh + 0.006, -0.02], [0.012, 0.012, D * 0.68], c, 'tiny', { r: 0.004 }));
   }
-  if (acc.sunglasses) {
+  if (acc.sunglasses && !L.sculpt) {
     // (Chad from 2026-12-21) worn sunglasses, placed on the decal's own eyes (faces.ts eyesOn: the eye's middle across
     // and up the head's front; the other eye mirrors it) and sized to the head, so they cover both eyes at every size
     // (shades.ts: a thick black frame from that evening; at the far level two dark lenses, a bridge and the temples)
@@ -575,7 +588,7 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
     const e = eyesOn(L.id, Hh / W), ey = e.y * Hh + 0.02 * s;
     side2((sd) => head([sd * (W / 2 + 0.004), ey, D / 2 - D * 0.3], [0.008, 0.008, D * 0.6], acc.glassesArms!, 'tiny', { r: 0.002, rough: 0.3 }));
   }
-  if (acc.diamondStuds) side2((sd) => {
+  if (acc.diamondStuds && !L.sculpt) side2((sd) => {
     // (Chad from 2026-12-21) a cut stone in each ear, the watch's own cut (watch.ts), on the lobe and turned a little to the
     // front, so that both show from ahead as well as from the side
     const n = 0.6, up: V3 = [sd * Math.cos(n), 0, Math.sin(n)], along: V3 = [-sd * Math.sin(n), 0, Math.cos(n)], r = 0.0106 * s, c: V3 = [sd * (W / 2 + 0.0156 * s), y.headBase + Hh * 0.45 - 0.018 * s, -D * 0.04 + 0.0125 * s];

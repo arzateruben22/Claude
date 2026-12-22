@@ -86,6 +86,8 @@ export class MeshBuild {
   /** the vertices that follow two bones (long hair, from the head to the body): vertex, second bone, its share */
   mix: [number, number, number][] = [];
   constructor(private white: [number, number]) {}
+  /** where a vertex with no paint of its own samples the atlas */
+  get whiteUV() { return this.white; }
 
   get verts() { return this.pos.length / 3; }
   get tris() { return this.idx.length / 3; }

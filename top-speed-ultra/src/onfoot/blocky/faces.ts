@@ -11,6 +11,7 @@
 // device pixels tall on a phone in third person and in the picker, so the texels match the closest view and the mipmaps
 // carry the farther ones.
 import * as THREE from 'three';
+import { skinPaint, SKIN_CELL } from './sculpt-skin';
 import chadUrl from './decals/chad.webp';
 import chadalineUrl from './decals/chadaline.webp';
 import dannyUrl from './decals/danny-tran.webp';
@@ -227,13 +228,23 @@ let atlas: THREE.CanvasTexture | null = null, ready: Promise<void> = Promise.res
 /** the decals drawn into the atlas (they load asynchronously; the cells are bare skin until then) */
 export const facesReady = () => ready;
 /** the shared atlas (made once, on first use); null where there is no canvas (a build worker: geometry only) */
-export function faceAtlas(specs: Record<FaceId, { skin: number; aspect: number }>): THREE.CanvasTexture | null {
+export function faceAtlas(specs: Record<FaceId, { skin: number; aspect: number }>, hair = 0x101013): THREE.CanvasTexture | null {
   if (atlas) return atlas;
   if (typeof document === 'undefined') return null;
   const c = document.createElement('canvas'); c.width = AW; c.height = AH;
   const g = c.getContext('2d'); if (!g) return null;
   g.fillStyle = '#ffffff'; g.fillRect(0, 0, AW, AH);
   for (const [col, id] of FACE_IDS.entries()) for (let row = 0; row < EXPRESSIONS; row++) { g.fillStyle = hex(specs[id].skin); g.fillRect(col * CELL, row * CELL, CELL, CELL); }
+  // (Chad's sculpted head's paint, in the white row beside the point the bodies sample: sculpt-skin.ts. Plain skin at once, the
+  // paint a slice at a time between frames, so that meeting the first person on foot never holds a frame)
+  g.fillStyle = hex(specs.chad.skin); for (const k of ['mouth', 'open', 'front', 'side'] as const) { const q = SKIN_CELL[k]; g.fillRect(q.x, q.y, q.w, q.h); }
+  const painted = (async () => {
+    let t0 = performance.now();
+    for (const p of skinPaint(specs.chad.skin, hair)) {
+      if (p) { const d = g.createImageData(p.w, p.h); d.data.set(p.rgb); g.putImageData(d, p.x, p.y); }
+      if (performance.now() - t0 > 5) { await new Promise((go) => setTimeout(go)); t0 = performance.now(); }
+    }
+  })();
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true;
@@ -258,7 +269,7 @@ export function faceAtlas(specs: Record<FaceId, { skin: number; aspect: number }
       t.needsUpdate = true;
     }, () => { /* a decal that fails to load leaves its cells bare skin */ });
   });
-  ready = Promise.all(jobs).then(() => { t.needsUpdate = true; });
+  ready = Promise.all([painted, ...jobs]).then(() => { t.needsUpdate = true; });
   atlas = t;
   return t;
 }

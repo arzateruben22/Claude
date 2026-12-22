@@ -120,6 +120,18 @@ function shot(a: string) {
     for (let i = 0; i < 3; i++) { for (const pp of people) pp.update(0); draw(); }
     return { tris: renderer.info.render.triangles, calls: renderer.info.render.calls };
   }
+  // (Chad's fourth take, 2026-12-21) target<0-7>: the owner's picture's eight views of a head, each 443 pixels square with the
+  // head 355 of them tall, his figure at rest: front, three-quarters, his left, his right, the back, back three-quarter, from above
+  const tm = /^target([0-7])$/.exec(a);
+  if (tm) {
+    const [deg, up, cx] = [[0, 0, 208], [35, 0, 197], [-35, 0, 229], [-90, 0, 252], [90, 0, 194], [180, 0, 228], [145, 0, 219], [0, 42, 223]][Number(tm[1])], u = (0.4 / 1.88) * h / 355, base = h - 0.21 * h, y = base + 158.5 * u;
+    p.update(0); for (const n of ['hips', 'spine', 'chest', 'neck', 'head']) p.group.getObjectByName(n)?.quaternion.identity();
+    const r = -deg * Math.PI / 180, e = up * Math.PI / 180, fov = 10, D = (443 * u) / 2 / Math.tan((fov / 2) * Math.PI / 180), dx = (221.5 - cx) * u, x = dx * Math.cos(r), z = -dx * Math.sin(r);
+    camera.fov = fov; camera.position.set(x + Math.sin(r) * D * Math.cos(e), y + D * Math.sin(e), z + Math.cos(r) * D * Math.cos(e)); camera.lookAt(x, y, z);
+    const c = Math.cos(r), s = Math.sin(r); key.position.set(2 * c + 5 * s, 4, -2 * s + 5 * c); fill.position.set(-4 * c - 3 * s, 2, 4 * s - 3 * c); floor.visible = false;
+    renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); draw();
+    return { tris: renderer.info.render.triangles, calls: renderer.info.render.calls };
+  }
   const pm2 = /^phone(\d+(?:\.\d+)?)$/.exec(a);
   if (pm2) {
     // (pass 2) a phone held upright in the bar: 78 degrees, the eye 1.6 m up, that many metres in front

@@ -39,6 +39,8 @@ export interface ArmLook {
   bangle?: { color: number; side: 'L' | 'R' };
   rings?: number;
   gloves?: number | null;
+  /** (Chad from his fourth take) hands with fingers and round sleeves, to go with his sculpted head (sculpt.ts, shape.ts) */
+  shaped?: boolean;
   /** 0.9: the female presentation's smaller hands */
   scale: number;
 }
@@ -52,7 +54,7 @@ export function armLookOf(character: string | null | undefined, d: DriverLook, o
     const sleeve: ArmLook['sleeve'] = o?.kind === 'shrug' ? { kind: 'fur', color: o.color }
       : o ? { kind: o.sleeve === 'long' ? 'long' : o.sleeve === 'shortRolled' ? 'rolled' : 'short', color: o.color, cuff: o.cuff, rib: o.kind === 'bomber' ? o.rib ?? o.color : undefined, edge: o.edge, rough: o.rough }
       : { kind: t.sleeve === 'long' ? 'long' : t.sleeve === 'short' ? 'short' : 'none', color: t.color };
-    return { skin: L.skin, sleeve, watch: L.acc.watch, fitBand: L.acc.fitBand, bangle: L.acc.bangle, rings: L.acc.rings, gloves: L.gloves ?? null, scale: d.scale };
+    return { skin: L.skin, sleeve, watch: L.acc.watch, fitBand: L.acc.fitBand, bangle: L.acc.bangle, rings: L.acc.rings, gloves: L.gloves ?? null, shaped: L.sculpt, scale: d.scale };
   }
   const watch = d.watch === 'gold' ? { band: 0xd4af37, face: 0xf3ead2, side: 'L' as const } : d.watch === 'steel' ? { band: 0xb0b5bb, face: 0xf7f7f7, side: 'L' as const } : d.watch === 'smart' ? { band: 0x15171a, face: 0x1d3a2a, side: 'L' as const } : undefined;
   return {
@@ -156,9 +158,9 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   const HF = [handFrame(0), handFrame(1)];
 
   /** a block of the fist: S, X, Z ranges in the block frame; added to M on the hand's bone, bent and (left) mirrored */
-  const fistBlock = (M: MeshBuild, bone: number, side: number, s: [number, number], x: [number, number], z: [number, number], color: number, r: number, rough = 0.68) => {
+  const fistBlock = (M: MeshBuild, bone: number, side: number, s: [number, number], x: [number, number], z: [number, number], color: number, r: number, rough = 0.68, sg = seg, dv = div) => {
     const v0 = M.verts, i0 = M.idx.length;
-    M.box(bone, [(s[0] + s[1]) / 2, (x[0] + x[1]) / 2, (z[0] + z[1]) / 2], [s[1] - s[0], x[1] - x[0], z[1] - z[0]], color, { r, seg, div, rough });
+    M.box(bone, [(s[0] + s[1]) / 2, (x[0] + x[1]) / 2, (z[0] + z[1]) / 2], [s[1] - s[0], x[1] - x[0], z[1] - z[0]], color, { r, seg: sg, div: dv, rough });
     for (let v = v0; v < M.verts; v++) {
       const b = bend(M.pos[v * 3], M.pos[v * 3 + 1], M.pos[v * 3 + 2], [M.nrm[v * 3], M.nrm[v * 3 + 1], M.nrm[v * 3 + 2]]);
       const p = b.p, n = b.n!;
@@ -177,6 +179,21 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   const scar = o.rim === 'scarlatta', palmZ0 = scar ? 0.003 : -zi - tF + 0.002, tipX0 = scar ? -xi : -xi - tP * 0.4;
   for (const side of [0, 1]) {
     const bone = side * 3 + 2;
+    if (look.shaped && !scarRim) {
+      // (Chad's hands, from his fourth take: the same grip, the same reach, with the back of the hand rounded and four fingers
+      // side by side round the rim, a knuckle's rise on each)
+      fistBlock(skinM, bone, side, [-HW, HW], [-xi - tP, xi + tO * 0.45], [zi, zi + tB], handC, 0.013 * k);
+      fistBlock(skinM, bone, side, [-HW + 0.002, HW - 0.002], [-xi - tP, -xi], [palmZ0, zi + tB - 0.002], handC, 0.008 * k);
+      const fw = (2 * HW) / 4, FD: V3 = [0.007, 0.03, 0.03];   // (cut along the rim only: each finger is short)
+      for (let q = 0; q < 4; q++) {
+        // (the little finger, at the end away from the thumb, thinner and shorter)
+        const s0 = -HW + q * fw + 0.0004, s1 = s0 + fw - 0.0008, sm = [0.0028, 0.0008, 0, 0.001][q] * k;
+        fistBlock(skinM, bone, side, [s0, s1], [xi - 0.002, xi + tO - sm], [-zi - tF + 0.001 + sm, zi + tB - 0.001 - sm * 0.5], handC, 0.0098 * k, 0.68, seg, FD);
+        fistBlock(skinM, bone, side, [s0 + 0.0006, s1 - 0.0006], [tipX0 + sm * 2, xi + tO - 0.003 - sm], [-zi - tF, -zi], handC, 0.0074 * k, 0.68, seg - 1, FD);
+      }
+      fistBlock(skinM, bone, side, [HW - 0.02 * k, HW + 0.027 * k], [-xi - 0.0215 * k, -xi], [-0.003, zi + 0.0155 * k], handC, 0.0084 * k);
+      continue;
+    }
     // the back of the hand over the driver's side of the rim
     fistBlock(skinM, bone, side, [-HW, HW], [-xi - tP, xi + tO - 0.001], [zi, zi + tB], handC, 0.008 * k);
     // the fingers over the outer edge and round behind it (their tips' block a little narrower)
@@ -280,7 +297,18 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     const z = up.clone().sub(dir.clone().multiplyScalar(up.dot(dir))).normalize(), x = new THREE.Vector3().crossVectors(dir, z);
     const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, dir, z));
     const c = a.clone().add(b).multiplyScalar(0.5);
-    M.box(bone, [c.x, c.y, c.z], [w, len, d], color, { r, seg, q, rough, taperX: taper, taperZ: taper, div: cut > 0 ? [0, cut, 0] : undefined, edge });
+    const v0 = M.verts, soft = !!look.shaped;
+    M.box(bone, [c.x, c.y, c.z], [w, len, d], color, { r, seg: soft ? 2 : seg, q, rough, taperX: taper, taperZ: taper, div: soft ? [0.011, cut > 0 ? cut : len, 0.011] : cut > 0 ? [0, cut, 0] : undefined, edge: soft ? undefined : edge });
+    // (a round sleeve and wrist: the block's square section drawn in to an oval, never wider than the block was)
+    if (soft) for (let v = v0; v < M.verts; v++) {
+      const P3 = new THREE.Vector3(M.pos[v * 3] - c.x, M.pos[v * 3 + 1] - c.y, M.pos[v * 3 + 2] - c.z), y0 = P3.dot(dir), f = taper ? taper[0] + (taper[1] - taper[0]) * (y0 / len + 0.5) : 1, a = (w / 2) * f, b = (d / 2) * f, u = P3.dot(x) / a, vv = P3.dot(z) / b;
+      const m = Math.max(Math.abs(u), Math.abs(vv)), pn = Math.pow(Math.abs(u) ** 2.5 + Math.abs(vv) ** 2.5, 1 / 2.5); if (m < 1e-4) continue;
+      const g = m / pn, p = c.clone().addScaledVector(dir, y0).addScaledVector(x, u * g * a).addScaledVector(z, vv * g * b);
+      M.pos[v * 3] = p.x; M.pos[v * 3 + 1] = p.y; M.pos[v * 3 + 2] = p.z;
+      const e = Math.abs(M.nrm[v * 3] * dir.x + M.nrm[v * 3 + 1] * dir.y + M.nrm[v * 3 + 2] * dir.z); if (e > 0.9) continue;
+      const nn = x.clone().multiplyScalar((Math.sign(u) * Math.abs(u) ** 1.5) / a).addScaledVector(z, (Math.sign(vv) * Math.abs(vv) ** 1.5) / b).normalize();
+      M.nrm[v * 3] = nn.x; M.nrm[v * 3 + 1] = nn.y; M.nrm[v * 3 + 2] = nn.z;
+    }
   };
   // (the forearm about 16 % slimmer than step 4's 0.064 x 0.06, the upper arm 8 %: the owner's go-ahead, 2026-12-06, on
   // "the forearms read as long pale planks and cover more of the GT's dials")
@@ -423,7 +451,8 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       if (p !== 'wheel') { const P = POSES[p], of = off[P.side]; of.pos.copy(P.pos); of.quat.copy(P.quat); of.wave = P.wave; of.axis.copy(P.axis); of.goal = 1; }
       if (immediate) for (const of of off) of.t = of.goal;
     },
-    setTone(hex: number) { if (look.gloves == null) skinMat.color.setHex(hex); },
+    // (Chad's hands with fingers keep his own skin, the tone of his face on foot, not the cast table's darker one)
+    setTone(hex: number) { if (look.gloves == null && !look.shaped) skinMat.color.setHex(hex); },
     dispose() {
       for (const m of meshes) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); }
       skeleton.dispose();

@@ -16,7 +16,9 @@
 //   4. the figure's boxes, blobs and triangles before (today's look, rebuilt from the same code) and after, at each level
 //      of detail, each piece's share, and the cast's phone budget (tests/regression.mjs CAST_BUDGET) at LOD 0, 1, 2
 //   5. the portrait file changed (320 x 400) and the game's menu and picker load it (dist/top-speed-ultra.html at 390 x
-//      844); frames of both in control/onfoot/chad-fans-2026-12-21/take3/
+//      844); frames of both in control/onfoot/chad-fans-2026-12-21/take4/
+//   6. (his fourth take) his own sculpted head and shaped body (blocky/sculpt.ts, sculpt-skin.ts, shape.ts): checks 1 to 4 run
+//      on the block head and body, which the crowd's Chad and a staff uniform still have; the "take 4" checks on his own
 //   node tests/chad-look.mjs            (after npm run build; GAME_HTML=<file> to test another build)
 import { chromium } from 'playwright';
 import { spawn, execFileSync } from 'node:child_process';
@@ -27,13 +29,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const GAME = process.env.GAME_HTML ? path.resolve(process.env.GAME_HTML) : path.join(ROOT, 'dist', 'top-speed-ultra.html');
-const PICS = path.join(ROOT, 'control', 'onfoot', 'chad-fans-2026-12-21', 'take3');
+const PICS = path.join(ROOT, 'control', 'onfoot', 'chad-fans-2026-12-21', 'take4');
 const OUT = path.join(ROOT, 'tests', 'out', 'chad-look');
 mkdirSync(PICS, { recursive: true }); mkdirSync(OUT, { recursive: true });
 const CAST_BUDGET = { 0: { tris: 90000, calls: 24 }, 1: { tris: 14000, calls: 2 }, 2: { tris: 2500, calls: 1 } };
 // the portraits before: the swept-back brown hair (git 94d461f12), the brown gentleman's cut (git 1a8bcdb7e), the black hair with
-// the gold frames and the navy suit (git 879930855)
-const OLD_PORTRAIT_MD5 = ['3646d647e5c26212a0c8aa2d44b94cba', 'f78bf01aa765f46e053b6358da22ce2f', '113aa3d2cf3fe3e1a0aaf7c72973b8a5'];
+// the gold frames and the navy suit (git 879930855), the third take's side-parted hair
+const OLD_PORTRAIT_MD5 = ['3646d647e5c26212a0c8aa2d44b94cba', 'f78bf01aa765f46e053b6358da22ce2f', '113aa3d2cf3fe3e1a0aaf7c72973b8a5', '2898ddc61acff419690d8f1b4a1b4c17'];
 // the head's triangles (the head bone: hair, face, glasses, ears) with that brown cut (git 6de3af40d), and what may be added
 const HEAD_BEFORE = [5088, 1744, 240], HEAD_MORE = [4000, 700, 60];
 // his left forearm's before the watch, and what the watch may add there; and on the driving arm
@@ -80,7 +82,7 @@ try {
     wrap('box'); wrap('blob');
     const btn = MeshBuild.prototype.button; MeshBuild.prototype.button = function (bone, c, r, h, n, color) { btn.apply(this, arguments); if (rec) rec.push({ k: 'button', bone, c: [...c], r, color }); };
     const run = (L) => [0, 1, 2].map((lod) => { rec = []; const y = layout(L); const mb = buildFigure(L, y, lod, null); const out = { lod, parts: rec, tris: mb.idx.length / 3, y: { W: y.W, Hh: y.Hh, D: y.D, headBase: y.headBase, shoulderTop: y.shoulderTop, waistY: y.waistY, tw: y.tw, H: y.H } }; rec = null; return out; });
-    const now = LOOKS.chad;
+    const now = { ...LOOKS.chad, sculpt: false };                 // (the block head and body: the crowd's Chad)
     const clone = (o) => JSON.parse(JSON.stringify(o));
     const old = clone(now); old.hair.style = 'chad'; delete old.outer.double; old.outer.buttons = 0x2e3339; delete old.acc.sunglasses; delete old.acc.diamondStuds;
     const noGlasses = clone(now); delete noGlasses.acc.sunglasses;
@@ -102,7 +104,7 @@ try {
     const { B } = await import('/people/body.ts');
     const { fitted } = await import(`/@fs${root}/src/ultra/wardrobe/fit.ts`);
     const lin = (h) => [16, 8, 0].map((k) => { const v = ((h >> k) & 255) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
-    const L = LOOKS.chad, y = layout(L), S = { W: y.W, Hh: y.Hh, D: y.D, r: Math.min(y.W, y.Hh, y.D) * 0.16, base: y.headBase, s: y.s }, out = [];
+    const L = { ...LOOKS.chad, sculpt: false }, y = layout(L), S = { W: y.W, Hh: y.Hh, D: y.D, r: Math.min(y.W, y.Hh, y.D) * 0.16, base: y.headBase, s: y.s }, out = [];
     const isC = (mb, v, c, e = 2e-3) => [0, 1, 2].every((k) => Math.abs(mb.col[v * 3 + k] - c[k]) < e);
     for (const lod of [0, 1, 2]) {
       const mb = buildFigure(L, y, lod, null), on = (b) => { let n = 0; for (let i = 0; i < mb.idx.length; i += 3) if (mb.bone[mb.idx[i]] === b) n++; return n; };
@@ -190,20 +192,84 @@ try {
     return rows.join('; ');
   });
 
-  await check('chad look: on screen at 1 m and 4 m (390 x 844, front), both decal eyes are under the dark lens', async () => {
-    const lv = M.after[0], eyes = eyeRects(lv.y), out = [];
+  // ------------------------------------------------------------------ his fourth take: the sculpted head and the shaped body
+  const T = await page.evaluate(async () => {
+    const { buildFigure, layout, ARM_ANGLE } = await import('/blocky/figure.ts');
+    const { LOOKS } = await import('/blocky/spec.ts');
+    const { B } = await import('/people/body.ts');
+    const { SCULPT_LENS, SCULPT_FRAME, SCULPT_LENS_ROUGH, HEAD_PX, HEAD_SHARE } = await import('/blocky/sculpt.ts');
+    const { faceAtlas } = await import('/blocky/faces.ts');
+    const { buildPerson } = await import('/people/index.ts');
+    const { castPerson, crowdPerson, CROWD_CAST } = await import('/cast.ts');
+    const L = LOOKS.chad, y = layout(L), u = (HEAD_SHARE * y.H) / HEAD_PX, lods = [];
+    const near = (a, b) => Math.abs(a - b) < 1e-6;
+    for (const lod of [0, 1, 2]) {
+      const mb = buildFigure(L, y, lod, null), P = (v) => [mb.pos[v * 3], mb.pos[v * 3 + 1], mb.pos[v * 3 + 2]], R = (v) => mb.lod[v * 2], lum = (v) => 0.2126 * mb.col[v * 3] + 0.7152 * mb.col[v * 3 + 1] + 0.0722 * mb.col[v * 3 + 2];
+      const bb = (f) => { const b = { n: 0, x0: 9, x1: -9, y0: 9, y1: -9, z0: 9, z1: -9, lo: 9, hi: 0, bones: new Set() }; for (let v = 0; v < mb.verts; v++) if (f(v)) { const [x, yy, z] = P(v); b.n++; b.x0 = Math.min(b.x0, x); b.x1 = Math.max(b.x1, x); b.y0 = Math.min(b.y0, yy); b.y1 = Math.max(b.y1, yy); b.z0 = Math.min(b.z0, z); b.z1 = Math.max(b.z1, z); b.lo = Math.min(b.lo, lum(v)); b.hi = Math.max(b.hi, lum(v)); b.bones.add(mb.bone[v]); } b.bones = [...b.bones]; return b; };
+      const lens = bb((v) => near(R(v), SCULPT_LENS_ROUGH) && P(v)[0] > 0 && mb.bone[v] === B.head), frame = bb((v) => near(R(v), SCULPT_FRAME) && P(v)[0] > 0.012 && P(v)[2] > 0.1);
+      const bright = (v) => Math.max(mb.col[v * 3], mb.col[v * 3 + 1], mb.col[v * 3 + 2]) > 1.05;
+      const studs = [1, -1].map((sd) => bb((v) => bright(v) && mb.bone[v] === B.head && P(v)[0] * sd > 0 && P(v)[2] < 60 * u)), watch = bb((v) => bright(v) && mb.bone[v] !== B.head);
+      let bad = 0; for (let v = 0; v < mb.verts * 3; v++) if (!Number.isFinite(mb.pos[v]) || !Number.isFinite(mb.nrm[v])) bad++;
+      const head = bb((v) => mb.bone[v] === B.head);
+      lods.push({ lod, tris: mb.idx.length / 3, lens, frame, studs, watch, head, bad, u, base: y.headBase, wrist: y.upper + y.fore, armX: y.armX, pivY: y.pivY, ang: ARM_ANGLE });
+    }
+    const atlas = faceAtlas(null).image;
+    // his mouth: closed at rest, moving as he talks (the face's texture coordinates, at each level)
+    const talk = [0, 1, 2].map((lod) => {
+      const p = buildPerson({ ...castPerson('chad'), quality: 'phone', lod }), uv = []; let m = null; p.group.traverse((o) => { if (o.isMesh && o.material.name === 'blocky') m = o; });
+      const sum = () => { let t = 0; const a = m.geometry.attributes.uv; for (let i = 0; i < a.count; i++) t += a.getY(i); return +t.toFixed(3); };
+      p.update(0.016); uv.push(sum()); p.say('', 2); for (let i = 0; i < 60; i++) { p.update(0.033); uv.push(sum()); } for (let i = 0; i < 60; i++) p.update(0.05); uv.push(sum());
+      const st = p.stats(); p.dispose(); return { lod, states: new Set(uv).size, closed: uv[0] === uv[uv.length - 1], tris: st.tris, calls: st.calls };
+    });
+    const slot = CROWD_CAST.findIndex((c) => c.id === 'chad'), tr = (o) => { const p = buildPerson({ ...o, quality: 'phone', lod: 1 }), n = p.stats().tris; p.dispose(); return n; };
+    return { lods, foreL: B.foreL, handL: B.handL, headBone: B.head, sculpt: L.sculpt, others: Object.values(LOOKS).filter((l) => l.sculpt).map((l) => l.id), lensShape: SCULPT_LENS, atlas: [atlas.width, atlas.height], talk, crowd: slot < 0 ? null : { crowd: tr(crowdPerson(5, slot)), own: tr(castPerson('chad', 5)) } };
+  });
+  writeFileSync(path.join(OUT, 'take4.json'), JSON.stringify(T, null, 1));
+  await check('chad look, take 4: one draw call, inside the phone budget at each level, no bigger face texture, no broken point', async () => {
+    expect(T.sculpt === true && T.others.join() === 'chad', `sculpted: ${T.others}`);
+    for (const r of T.talk) expect(r.calls === 1 && r.tris <= CAST_BUDGET[r.lod].tris, JSON.stringify(r));
+    expect(T.atlas.join() === '2048,1536' && T.lods.every((l) => l.bad === 0), `atlas ${T.atlas}, broken ${T.lods.map((l) => l.bad)}`);
+    return T.talk.map((r) => `LOD ${r.lod} ${r.tris} tris, ${r.calls} call`).join('; ') + `; atlas ${T.atlas.join(' x ')} as before`;
+  });
+  await check('chad look, take 4: slim, wide, black sunglasses in thick frames, on the sculpted face, at every level', async () => {
+    for (const l of T.lods) {
+      const w = l.lens.x1 - l.lens.x0, h = l.lens.y1 - l.lens.y0, thick = Math.min(l.frame.y1 - l.lens.y1, l.lens.y0 - l.frame.y0), head = l.head.x1 - l.head.x0;
+      expect(l.lens.n > 0 && l.frame.n > 0 && w > 1.6 * h && h < 0.06 && w > 0.08, `LOD ${l.lod}: a lens ${w.toFixed(3)} x ${h.toFixed(3)} m`);
+      expect(l.lens.hi < 0.1 && l.frame.lo < 0.01 && thick > 0.004 && l.lens.bones.join() === String(T.headBone), `LOD ${l.lod}: lens tone ${l.lens.hi}, frame ${l.frame.lo}, ${(thick * 1000).toFixed(1)} mm thick`);
+      expect(2 * l.frame.x1 > 0.6 * head && 2 * l.frame.x1 < head, `LOD ${l.lod}: the glasses ${(2 * l.frame.x1).toFixed(3)} m wide on a ${head.toFixed(3)} m head`);
+    }
+    const l = T.lods[0]; return `a lens ${((l.lens.x1 - l.lens.x0) * 1000).toFixed(0)} x ${((l.lens.y1 - l.lens.y0) * 1000).toFixed(0)} mm, the frame ${((l.frame.y1 - l.lens.y1) * 1000).toFixed(0)} mm above it and ${((l.lens.y0 - l.frame.y0) * 1000).toFixed(0)} below`;
+  });
+  await check('chad look, take 4: a square-cut diamond in each lobe, bigger than the third take\'s, the watch on his left wrist', async () => {
+    for (const l of T.lods) {
+      for (const e of l.studs) expect(e.n > 0 && e.hi > 1.05 && e.y1 - e.y0 > 0.015 && e.y1 - e.y0 < 0.03 && e.y0 > l.base + 90 * l.u && e.y1 < l.base + 130 * l.u, `LOD ${l.lod}: ${JSON.stringify(e)}`);
+      expect(Math.abs(l.studs[0].x1 + l.studs[1].x0) < 1e-4, `LOD ${l.lod}: the two are not a pair`);
+      if (l.lod < 2) expect(l.watch.n > 100 && l.watch.x0 > 0 && l.watch.bones.every((b) => b === T.foreL || b === T.handL), `LOD ${l.lod}: the watch ${JSON.stringify(l.watch)}`);
+    }
+    return T.lods.map((l) => `LOD ${l.lod}: ${((l.studs[0].y1 - l.studs[0].y0) * 1000).toFixed(0)} mm studs, ${l.watch.n} points of stone on the wrist`).join('; ');
+  });
+  await check('chad look, take 4: his mouth opens and closes as he talks and ends closed, at every level', async () => {
+    for (const r of T.talk) expect(r.states === 2 && r.closed, JSON.stringify(r));
+    return T.talk.map((r) => `LOD ${r.lod}: ${r.states} mouths, closed at the end`).join('; ');
+  });
+  await check('chad look, take 4: a crowd member drawn from him has the lighter block head, not a copy of his', async () => {
+    expect(T.crowd && T.crowd.crowd < 0.7 * T.crowd.own, JSON.stringify(T.crowd));
+    return `at the phone's level ${T.crowd.crowd} triangles against his own ${T.crowd.own}`;
+  });
+  await check('chad look: on screen at 1 m and 4 m (390 x 844, front), both lenses are dark over his eyes', async () => {
+    const out = [], u = T.lods[0].u, base = T.lods[0].base, xs = T.lensShape.map((p) => p[0]), ys = T.lensShape.map((p) => p[1]), z = T.lods[0].lens.z1;
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)].map((v) => v * u);
     for (const d of [1, 4]) {
       await page.evaluate((a) => window.__cast.shot(a), `at${d}y0`);
       const file = path.join(OUT, `eyes-${d}m.png`);
       await page.screenshot({ path: file });
-      for (const [i, e] of eyes.entries()) {
-        // the rectangle's inner 70% (its edges sit near the frame), as pixels
-        const ix = (e.x1 - e.x0) * 0.15, iy = (e.y1 - e.y0) * 0.15, z = lv.y.D / 2;
-        const pts = await page.evaluate((p) => window.__cast.project(p), [[e.x0 + ix, e.y0 + iy, z], [e.x1 - ix, e.y1 - iy, z]]);
+      for (const sd of [1, -1]) {
+        const ix = (x1 - x0) * 0.15, iy = (y1 - y0) * 0.15;
+        const pts = await page.evaluate((p) => window.__cast.project(p), [[sd * (x0 + ix), base + y0 + iy, z], [sd * (x1 - ix), base + y1 - iy, z]]);
         const box = [Math.min(pts[0][0], pts[1][0]), Math.min(pts[0][1], pts[1][1]), Math.max(pts[0][0], pts[1][0]), Math.max(pts[0][1], pts[1][1])].map(Math.round);
         const dark = Number(execFileSync('python3', ['-c', 'import sys\nfrom PIL import Image\nim=Image.open(sys.argv[1]).convert("L")\nx0,y0,x1,y1=map(int,sys.argv[2:6])\npx=[im.getpixel((x,y)) for x in range(x0,x1+1) for y in range(y0,y1+1)]\nprint(sum(p<70 for p in px)/len(px))', file, ...box.map(String)]).toString());
-        expect(box[2] - box[0] >= 3 && dark >= 0.7, `${d} m eye ${i}: box ${box}, dark share ${dark.toFixed(2)} (want 0.7+)`);
-        out.push(`${d} m eye ${i}: ${box[2] - box[0]}x${box[3] - box[1]} px, ${(dark * 100).toFixed(0)}% dark`);
+        expect(box[2] - box[0] >= 3 && dark >= 0.7, `${d} m side ${sd}: box ${box}, dark share ${dark.toFixed(2)} (want 0.7+)`);
+        out.push(`${d} m: ${box[2] - box[0]}x${box[3] - box[1]} px, ${(dark * 100).toFixed(0)}% dark`);
       }
     }
     return out.join('; ');
@@ -232,7 +298,7 @@ try {
   });
 
   await check('chad look: the hair is style "gent" in jet black; the old "chad" style still builds and is worn by nobody', async () => {
-    expect(L.hair.style === 'gent' && L.hair.color === 0x0d0e12 && L.hair.sheen !== undefined, JSON.stringify(L.hair));
+    expect(L.hair.style === 'gent' && L.hair.color === 0x111013 && L.hair.sheen !== undefined, JSON.stringify(L.hair));
     const spec = readFileSync(path.join(ROOT, 'src/onfoot/blocky/spec.ts'), 'utf8'), fig = readFileSync(path.join(ROOT, 'src/onfoot/blocky/figure.ts'), 'utf8');
     expect(/case 'chad':/.test(fig) && /case 'gent':/.test(fig) && !/style: 'chad'/.test(spec), 'the styles in figure.ts / the looks in spec.ts');
     const g = M.after[0].tris, c = M.oldHair[0].tris;
