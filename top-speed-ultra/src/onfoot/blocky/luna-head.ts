@@ -188,7 +188,7 @@ function hair(M: MeshBuild, f: Frame, lod: Lod, b: HairBones, t: HairTones) {
         // a band of light round the crown and one on every wave; dark between two locks and at the parting
         const crown = G(h - 0.42, 0.16) * (j < headRows.length ? 1 : 0), crest = clamp(0.5 + 0.62 * c.crest) ** 2 * smooth(80, 40, c.y), gap = smooth(0, 0.16, Math.min(c.q, 1 - c.q));
         const k = (0.22 * crown + 0.42 * crest) * lerp(0.35, 1, gap);
-        tangents.push([M.verts, strand(i, j), (j < headRows.length ? smooth(0.04, 0.3, h) * smooth(1, 0.62, h) : clamp(0.42 + 0.62 * c.crest) ** 1.3 * smooth(62, 34, c.y)) * lerp(0.4, 1, gap)]); const deep = lerp(1, lerp(0.3, 1, gap), smooth(74, 20, c.y)) * lerp(0.55, 1, smooth(0, 0.07, h)), q = mulc(mixc(dark, sheen, k), deep); return [q[0], q[1] * lerp(0.84, 1, deep), q[2] * lerp(0.74, 1, deep)];
+        tangents.push([M.verts, strand(i, j), (j < headRows.length ? smooth(0.04, 0.3, h) * smooth(1, 0.62, h) : clamp(0.42 + 0.62 * c.crest) ** 1.3 * smooth(62, 34, c.y)) * lerp(0.4, 1, gap) * (front && j >= headRows.length ? lerp(1, 0.5, smooth(-20, -50, c.y)) : 1)]); const deep = lerp(1, lerp(0.3, 1, gap), smooth(74, 20, c.y)) * lerp(0.55, 1, smooth(0, 0.07, h)), q = mulc(mixc(dark, sheen, k), deep); return [q[0], q[1] * lerp(0.84, 1, deep), q[2] * lerp(0.74, 1, deep)];
       } });
   };
   for (const sd of [1, -1]) { part(sd, 'front', false); part(sd, 'back', false); if (lod < 2) { part(sd, 'front', true); part(sd, 'back', true); } }

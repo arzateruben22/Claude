@@ -124,7 +124,7 @@ function painter(skinHex: number) {
     }
     if (st === 'heart') {
       const hx = Math.abs(x - 25.6) / 10.4, hy = (y - 66.6) / 9.6, h = Math.hypot(hx, hy - 0.72 * Math.sqrt(hx + 0.02) + 0.06) - 0.92, k = smooth(0.02, -0.04, h);
-      ink(wing() * 0.9); damp(0.9, k);
+      ink(wing() * smooth(33, 38, x)); damp(0.9, k);
       c = mix(c, [120, 12, 36], smooth(0.13, 0.07, h)); c = mix(c, mix([214, 26, 66], [255, 92, 122], smooth(-0.6, 0.8, hy)), k);
       c = mix(c, [255, 255, 255], 0.92 * smooth(1.2, 0.8, Math.hypot((x - 21) / 1.9, (y - 72.4) / 1.2)));
       return brow(x, y, c);
@@ -171,7 +171,7 @@ function painter(skinHex: number) {
     // satin: fine creases that run over the lips, a soft light along the bow and a fuller one on the lower lip
     const fine = noise(x * 1.7 + 0.06 * x * (y - m), y * 0.13 + 9) * 0.6 + noise(x * 3.6 + 40, y * 0.2 + 5) * 0.4, lm = (l0 + bot) / 2;
     c = mix(c, mix(mix(up, deep, 0.62 * smooth(u0 + 2.8, u0, y) + 0.3 * smooth(14, 22, x) + 0.16 * (fine - 0.4)), [222, 104, 92], 0.34 * G(y - top + 1.3, 0.9) * G(x - 6, 6)), inUp);
-    let lc = mix(low, deep, 0.5 * smooth(l0 - 1.8, l0, y) + 0.34 * smooth(bot + 2.4, bot, y) + 0.32 * smooth(12, 22, x) + 0.2 * (fine - 0.35));
+    let lc = mix(low, deep, 0.5 * smooth(l0 - 1.8, l0, y) + (talk ? 0.12 : 0.34) * smooth(bot + 2.4, bot, y) + 0.32 * smooth(12, 22, x) + 0.2 * (fine - 0.35));
     lc = mix(lc, [226, 108, 98], 0.36 * G(y - lm - 0.8, 2) * G(x, 11)); lc = mix(lc, [255, 226, 218], 0.8 * G(y - lm - 1.9, 0.75) * G(x - 4.6, 2.5) * (0.55 + 0.6 * fine)); c = mix(c, lc, inLow);
     damp(0.72, Math.max(inUp, inLow));
     if (talk) {
