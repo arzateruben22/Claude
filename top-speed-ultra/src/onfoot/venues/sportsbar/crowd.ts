@@ -937,7 +937,7 @@ export class Crowd {
       n.riseT = 0;
       if (seen) {
         // they turn to the way they're going, set off, round the corners (engine/stride.ts)
-        const x = n.x, z = n.z, there = strideStep(n, n.path, speed, dS);
+        const x = n.x, z = n.z, there = strideStep(n, n.path, speed, dS, this.openLine);
         n.walkedM += Math.hypot(n.x - x, n.z - z);
         if (there) { n.path = null; n.pace = 0; this.arrived(n); }
       }

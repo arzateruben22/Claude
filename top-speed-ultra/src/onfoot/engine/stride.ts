@@ -9,7 +9,8 @@
 // Pure (no three.js, nothing allocated a step): the bar's crowd steps every walking guest with it once a frame
 // (venues/sportsbar/crowd.ts). A fast-forward step (a sim second at once, nobody watching) doesn't use it.
 // Measured on the block rigs over about 580 random walks of 1 to 2.7 m, from standing and off every kind of seat: the
-// old step's worst foot slide 0.45 (16 over 0.3), this one's 0.28 (none), its 99th percentile 0.23.
+// old step's worst foot slide 0.45 (16 over 0.3). With the far look and the gentler turn (the guests' own bodies, 1 to 3
+// bends of up to 70 degrees): 0.28 at worst over 2,957 walks, none over 0.3.
 
 export interface Walker {
   x: number; z: number; heading: number;
@@ -24,26 +25,38 @@ export const STRIDE = {
   /** the point they head for is this far ahead along the path (m); a waypoint is passed within `near` of it (more than
    *  half of `look`, so a hairpin's point ahead never falls on where they stand) */
   look: 0.45, near: 0.24,
+  /** the same where the floor straight to that point is clear (the caller's `open`): two or three bends in a row the same
+   *  way became a turn tight enough to drag the planted foot round with the hip (foot slide to 0.4); from further off
+   *  they're one wide curve */
+  farLook: 0.8, farNear: 0.41,
   /** the turn: at most this fast (rad/s), eased over `tau` (s) */
-  turn: 5.5, tau: 0.08,
+  turn: 4, tau: 0.08,
   /** full pace facing within a0 of the way, standing still turned a1 or more off it (radians) */
   a0: (20 * Math.PI) / 180, a1: (70 * Math.PI) / 180,
   /** speeding up and slowing down (m/s2) */
-  up: 2.2, down: 6,
+  up: 1.8, down: 6,
 };
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
-/** one step of dt seconds along `path` at `speed`; true when they've reached its end (and stand on it exactly) */
-export function strideStep(n: Walker, path: readonly P2[], speed: number, dt: number): boolean {
-  const S = STRIDE, last = path.length - 1;
-  // the point ahead: `look` metres along what's left of the path (its end when there's less)
-  let left = S.look, px = n.x, pz = n.z, ax = n.x, az = n.z;
-  for (let i = n.pi; i <= last; i++) {
+const aim = { x: 0, z: 0 };
+/** the point `look` metres along what's left of the path (its end when there's less) */
+function ahead(n: Walker, path: readonly P2[], look: number) {
+  let left = look, px = n.x, pz = n.z; aim.x = px; aim.z = pz;
+  for (let i = n.pi; i < path.length; i++) {
     const dx = path[i][0] - px, dz = path[i][1] - pz, d = Math.hypot(dx, dz);
-    if (d >= left) { ax = px + (dx / d) * left; az = pz + (dz / d) * left; break; }
-    left -= d; px = ax = path[i][0]; pz = az = path[i][1];
+    if (d >= left) { aim.x = px + (dx / d) * left; aim.z = pz + (dz / d) * left; return; }
+    left -= d; px = aim.x = path[i][0]; pz = aim.z = path[i][1];
   }
+}
+
+/** one step of dt seconds along `path` at `speed`; true when they've reached its end (and stand on it exactly). `open`
+ *  says whether the floor is clear along a line: with it they cut a bend from further off */
+export function strideStep(n: Walker, path: readonly P2[], speed: number, dt: number, open?: (ax: number, az: number, bx: number, bz: number) => boolean): boolean {
+  const S = STRIDE, last = path.length - 1;
+  let near = S.near; ahead(n, path, open ? S.farLook : S.look);
+  if (open) { if (open(n.x, n.z, aim.x, aim.z)) near = S.farNear; else ahead(n, path, S.look); }
+  const ax = aim.x, az = aim.z;
   const dx = ax - n.x, dz = az - n.z, D = Math.hypot(dx, dz);
   if (D > 1e-4) {
     const way = Math.atan2(dx, dz), most = S.turn * dt;
@@ -58,7 +71,7 @@ export function strideStep(n: Walker, path: readonly P2[], speed: number, dt: nu
     const go = Math.min(D, n.pace * dt);
     n.x += (dx / D) * go; n.z += (dz / D) * go;
   }
-  while (n.pi < last && Math.hypot(path[n.pi][0] - n.x, path[n.pi][1] - n.z) < S.near) n.pi++;
+  while (n.pi < last && Math.hypot(path[n.pi][0] - n.x, path[n.pi][1] - n.z) < near) n.pi++;
   if (n.pi >= last) {
     const e = path[last];
     if (Math.hypot(e[0] - n.x, e[1] - n.z) < 0.004 + 0.5 * n.pace * dt) { n.x = e[0]; n.z = e[1]; return true; }
