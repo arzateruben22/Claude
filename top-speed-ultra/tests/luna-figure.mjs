@@ -33,6 +33,8 @@ for (const lod of [0, 1, 2]) {
 }
 { const m = meshOf(luna(0)), t = m.material.map; check('textures: her face and one small lace tile, both computed', t.image.width === 1024 && t.image.height === 512 && TILE === 256 && PAGE.w * PAGE.h === 1024 * 512, `${t.image.width} x ${t.image.height} and ${TILE} x ${TILE}: ${f((PAGE.w * PAGE.h + TILE * TILE) * 4 * 4 / 3 / 1048576, 2)} MB with their smaller copies`); }
 
+// (the game and the venues wrap a material's shader name, more than once: 2026-12-22 hers called itself without end, and the game drew nothing)
+{ const say2 = []; for (const [n, m] of [['her', meshOf(luna(0)).material], ['her lace arms', buildBlockyArms({ look: armLookOf('luna', { scale: 0.9 }), quality: 'high', rim: 'shared' }).group.children.find((c) => c.name === 'sleeves').material]]) { let k = ''; try { for (let i = 0; i < 4; i++) { const was = m.customProgramCacheKey; m.customProgramCacheKey = () => was.call(m) + '|wrap' + i; } k = m.customProgramCacheKey(); } catch (e) { k = String(e); } say2.push([n, /luna/.test(k) && /wrap3/.test(k) && k.length < 200]); } check('materials: wrapped four times by the game, each still gives its shader a name', say2.every((x) => x[1]), say2.map((x) => x.join(' ')).join(', ')); }
 // ---- the skirt. Its outer cloth and hem: lace over the lining, or the border below the belt
 const LEG = [[0.12, 0.03], [0.2, 0.03], [0.34, 0.046], [0.46, 0.043], [0.5, 0.045], [0.6, 0.054], [0.72, 0.066], [0.872, 0.074]];
 const rad = (y) => { let i = 0; while (i < LEG.length - 2 && y > LEG[i + 1][0]) i++; const k = Math.min(1, Math.max(0, (y - LEG[i][0]) / (LEG[i + 1][0] - LEG[i][0]))); return LEG[i][1] + (LEG[i + 1][1] - LEG[i][1]) * k; };

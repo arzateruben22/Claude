@@ -52,7 +52,7 @@ export function laced<M extends THREE.MeshStandardMaterial>(m: M): M {
   m.onBeforeCompile = (sh, r) => {
     own.call(m, sh, r); sh.uniforms.tLuna = tile; sh.uniforms.uThread = thread;
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform sampler2D tLuna; uniform vec3 uThread; float lunaH = 0.0, lunaR = 1.0;\nconst float LUNA_SKIN = ${lin(TONES.skin).r.toFixed(4)}, LUNA_LINING = ${lin(TONES.lining).r.toFixed(4)};`)
+      .replace('#include <common>', `#include <common>\nuniform sampler2D tLuna; uniform vec3 uThread; float lunaH = 0.0, lunaR = 1.0, lunaC = 0.0;\nconst float LUNA_SKIN = ${lin(TONES.skin).r.toFixed(4)}, LUNA_LINING = ${lin(TONES.lining).r.toFixed(4)};`)
       .replace('#include <map_fragment>', /* glsl */ `
 #ifdef USE_MAP
 {
@@ -63,13 +63,15 @@ export function laced<M extends THREE.MeshStandardMaterial>(m: M): M {
     // lace: the thread stands on what is under it, and shades it a little at its edge
     float bord = step( 2.5, lk ) * step( lk, 3.5 ), lm = mix( lt.r, smoothstep( 0.02, 0.4, lt.a ), bord ), lh = mix( lt.g, max( 0.0, lt.a * 1.6 - 0.6 ), bord );
     float ls = min( 1.1, vColor.r / ( lk < 1.5 ? LUNA_SKIN : LUNA_LINING ) );
-    diffuseColor.rgb = mix( diffuseColor.rgb * ( 1.0 - 0.2 * smoothstep( 0.0, 0.5, lm ) ), uThread * ls * ( 0.74 + 0.3 * lh ) * ( 1.0 - 0.1 * bord ), smoothstep( 0.3, 0.75, lm ) );
-    lunaH = lm * ( 0.0004 + 0.0009 * lh );
-  } else if ( lk < 2.5 ) { diffuseColor.rgb *= 0.6 + 0.8 * lt.b; lunaH = 0.0005 * lt.b; lunaR = 1.18 - 0.36 * lt.b; }
+    // (three multiplies all of this by the point's own colour next, which the thread covers: divided out of it here)
+    diffuseColor.rgb = mix( diffuseColor.rgb * ( 1.0 - 0.2 * smoothstep( 0.0, 0.5, lm ) ), uThread * ls * ( 0.74 + 0.3 * lh ) * ( 1.0 - 0.1 * bord ) / max( vColor.rgb, vec3( 0.004 ) ), smoothstep( 0.3, 0.75, lm ) );
+    // (thread is cloth: no light comes through it as through skin. Its height goes as a pixel grows to a thread's width, or every pixel would face its own way)
+    vec2 fw = fwidth( vMapUv ); lunaC = smoothstep( 0.3, 0.75, lm ); lunaH = lm * ( 0.0004 + 0.0009 * lh ) * ( 1.0 - smoothstep( 0.012, 0.035, max( fw.x, fw.y ) ) );
+  } else if ( lk < 2.5 ) { diffuseColor.rgb *= 0.6 + 0.8 * lt.b; vec2 fw = fwidth( vMapUv ); lunaH = 0.0005 * lt.b * ( 1.0 - smoothstep( 0.012, 0.035, max( fw.x, fw.y ) ) ); lunaR = 1.18 - 0.36 * lt.b; }
 }
 #endif`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n#define LUNA_ROUGH')
-      .replace('gSss = vec3(1.0, 0.4, 0.28);', 'gSss = vec3(1.0, 0.4, 0.28); roughnessFactor = clamp( roughnessFactor * lunaR, 0.05, 1.0 );')
+      .replace('gSss = vec3(1.0, 0.4, 0.28);', 'gSss = mix( vec3( 1.0, 0.4, 0.28 ), vec3( 1.0, 0.86, 0.74 ), lunaC ); gWrap *= 1.0 - 0.6 * lunaC; roughnessFactor = clamp( roughnessFactor * lunaR, 0.05, 1.0 );')
       .replace('#include <normal_fragment_maps>', /* glsl */ `#include <normal_fragment_maps>
 {
   // the threads and the strands stand up from the cloth and the hair: their height, lit (fades where a thread is under a pixel)
@@ -80,7 +82,7 @@ export function laced<M extends THREE.MeshStandardMaterial>(m: M): M {
 }`);
   };
   // (the crowd's views and the Low look give a wrapped material one shared name for its shader: hers stays her own)
-  Object.defineProperty(m, 'customProgramCacheKey', { configurable: true, enumerable: true, get: () => () => key.call(m) + '|luna', set: (f: () => string) => { key = f; } });
+  Object.defineProperty(m, 'customProgramCacheKey', { configurable: true, enumerable: true, get: () => { const k = key; return () => k.call(m) + '|luna'; }, set: (f: () => string) => { key = f; } });
   return m;
 }
 
