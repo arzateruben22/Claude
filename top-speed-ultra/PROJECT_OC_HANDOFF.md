@@ -5,6 +5,11 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+
+## In flight: The Schefller, stadium and R from the car (2026-12-22)
+Owner: "No you fix them". Four fixes in `owner-refs/briefs/schefller-from-the-car-2026-12-22.md`; branch `claude/schefller-car-view-2026-12-22` from
+`claude/v97-2026-12-22`; its own chat, "OC Ultra: Schefller from the car", on Fable. Left: everything (just started).
+
 ## Moving to a new chat (2026-12-22)
 
 The owner wants to move this work to a new chat. **Best moment: after v97 is live.** Nothing new starts in the old chat. Paste this as the first message:
