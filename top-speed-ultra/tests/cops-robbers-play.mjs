@@ -1,16 +1,19 @@
-// node tests/cops-robbers-play.mjs [--seed=N] [--rounds=N]
+// node tests/cops-robbers-play.mjs [--seed=N] [--rounds=N] [--log]
 // The fun check for Cops & Robbers (owner-refs/briefs/cops-and-robbers-2026-12-21.md): whole 90 s rounds, headless,
 // on the real Anaheim street graph with its signals and light local traffic, the real TagRules and the real TagBot.
 // The player's seat is taken by a scripted stand-in that drives the same lanes through LocalTraffic (it is not the
-// physics car): "runner" drives away as Robber (mostly toward the cash drop the HUD points at, else at random) and chases as Cop; "chaser" is the same script starting as
-// Cop; "idle" never moves. Prints each round's final cash, swaps and the longest stretch with nothing happening (no
-// tag, handover or drop), and fails (exit 1) if a round where both sides try has under 2 swaps or a quiet stretch over
-// 20 s, or the idle player does not lose.
+// physics car). Since 2026-12-22 the bag moves by paint (the real Splash, src/game/splash.ts), not by touch, and the
+// stand-in lobs as well. Scripts: "first" is the very first round (you open as Cop against the easier FIRST_TUNE driver),
+// "runner" opens as Robber, "chaser" as Cop, both against the ordinary driver; "slow" is a slower player in the first
+// round (a ball every 1.6 s, wider scatter, 4 m/s slower); "idle" never moves.
+// Passes when: the player wins 50 to 70 % of runner + chaser; the first splash in "first" comes within 10 s in 9 of 10
+// rounds; swaps are 3 to 6 in the middle case; 9 of 10 rounds have two or more; the slow player wins 40 % or more of its
+// first rounds; an idle player always loses. (Win bands need --rounds=50 or so; fewer prints them without judging.)
 import { build } from 'esbuild';
 import { readFile } from 'node:fs/promises';
 
 const { outputFiles } = await build({
-  stdin: { contents: "export * from './src/game/copsRobbers'; export { StreetGraph } from './src/game/anaheim/StreetGraph'; export { LocalTraffic } from './src/game/anaheim/LocalTraffic'; export { TagBot, BOT } from './src/game/anaheim/TagBot'; export { CITY_STARTS } from './src/game/settings'; export { LOT_START } from './src/onfoot/lot57/coords'; export { travelLane } from './src/game/anaheim/Turnaround'", loader: 'ts', resolveDir: process.cwd() },
+  stdin: { contents: "export * from './src/game/copsRobbers'; export { Splash } from './src/game/splash'; export { StreetGraph } from './src/game/anaheim/StreetGraph'; export { LocalTraffic } from './src/game/anaheim/LocalTraffic'; export { TagBot, BOT, TUNE, FIRST_TUNE } from './src/game/anaheim/TagBot'; export { CITY_STARTS } from './src/game/settings'; export { LOT_START } from './src/onfoot/lot57/coords'; export { travelLane } from './src/game/anaheim/Turnaround'", loader: 'ts', resolveDir: process.cwd() },
   define: { 'import.meta.env': '{}' }, format: 'esm', platform: 'node', bundle: true, write: false,
   plugins: [{ name: 'raw', setup(b) { b.onLoad({ filter: /drive\.json$/ }, async ({ path }) => ({ contents: await readFile(path, 'utf8'), loader: 'text' })); } }],
 });
@@ -43,9 +46,14 @@ function playRound(script, seed) {
   const q = graph.locate(ARENA_START.x, ARENA_START.z, ARENA_START.h), link = graph.links[Math.floor((-q.path.id - 1) / 2)];
   const player = car(q.path, Math.min(q.s + 40 * rand(), q.path.len - 20), travelLane(link), 0, false);
   me.uTurns = true; me.passer = player; me.runReds = true;
-  const first = script === 'chaser' ? 1 : 0;
-  const rules = new TagRules(first, ring);
-  const bot = new TagBot({ graph, traffic: local }, fleet, first === 0 ? 'cop' : 'robber', ring);
+  const opening = script === 'first' || script === 'slow', slow = script === 'slow';
+  const first = opening || script === 'chaser' ? 1 : 0;
+  const rules = new TagRules(first, ring); rules.mode = 'splash';
+  const bot = new TagBot({ graph, traffic: local }, fleet, first === 0 ? 'cop' : 'robber', ring, opening ? M.FIRST_TUNE : M.TUNE);
+  const paint = new M.Splash(rules, rand);
+  paint.scatter[1] = bot.tune.scatter; if (slow) paint.scatter[0] = 1;
+  let firstSplash = 99, tapAt = 0.6, quietAt = 0, quiet = 0;
+  const hits = [0, 0], no = [false, false];
   const view = () => ({ path: player.path, s: player.s, d: player.d, v: player.v, x: player.x, z: player.z, y: player.y, psi: player.h, rel: 0 });
   // the stand-in's junctions: runner away at random, chaser toward the bot two links on
   const chase = (choices) => {
@@ -109,11 +117,13 @@ function playRound(script, seed) {
   };
   setMine();
   let time = 0, spawned = false; let flipAt = 0;
+  const pace = () => (mine === 'idle' ? 0 : (mine === 'cop' ? 23 : 21) - (slow ? 4 : 0)) * (paint.slow[0] > 0 ? 0.8 : 1);
   const log = [], samples = [];
   while (!rules.done) {
     time += DT;
     if (!spawned) spawned = bot.enter(view(), true);
-    else bot.step(DT, view(), rules.cash[0] - rules.cash[1], rules.drop, rules.noBag > TAG.MERCY_S);
+    else bot.step(DT, view(), rules.cash[0] - rules.cash[1], rules.drop, rules.noBag > TAG.MERCY_S, paint.slow[1] > 0);
+    player.v0 = pace();
     if (bot.unit) { prey.x = bot.unit.x; prey.z = bot.unit.z; if (prey.path !== bot.unit.path && mine === 'cop') { prey.path = bot.unit.path; me.steerBy(player, huntBot); } }
     local.step(DT, time, cars, player.x, player.z, 2.2, true);
     // (a player whose rival is well behind them turns round on the spot, as anyone would with the HUD's arrow pointing
@@ -150,23 +160,56 @@ function playRound(script, seed) {
     if (process.env.WHO && Math.round(time * 60) % 60 === 0) samples.push(`${Math.round(rules.t)}:${rules.holder ? 'B' : 'P'}${u ? Math.round(Math.hypot(u.x - player.x, u.z - player.z)) : '-'}`);
     const actors = [{ x: player.x, z: player.z, y: player.y, v: player.v, venue: false },
       u ? { x: u.x, z: u.z, y: u.y, v: u.v, venue: false } : { x: 1e6, z: 1e6, y: 0, v: 0, venue: false }];
-    for (const e of rules.step(DT, actors)) {
+    const bodies = [{ x: player.x, z: player.z, y: player.y, v: player.v, h: player.h }, u ? { x: u.x, z: u.z, y: u.y, v: u.v, h: u.h } : null];
+    tapAt -= DT;
+    if (script !== 'idle' && paint.fair[0] && tapAt <= 0) { paint.tap(0); tapAt = (slow ? 1.6 : 0.8) * (0.7 + 0.6 * rand()); }
+    if (bot.splash(DT, paint.fair[1])) paint.tap(1);
+    const happened = [];
+    for (const e of paint.step(DT, bodies, no)) {
+      if (e.kind === 'splash') { hits[e.by]++; if (e.by === 0) { bot.splashed = true; firstSplash = Math.min(firstSplash, rules.t); } }
+      if (e.kind === 'tag') happened.push(e);
+      if (e.kind !== 'launch' && e.kind !== 'land') { quiet = Math.max(quiet, rules.t - quietAt); quietAt = rules.t; }
+      if (e.kind === 'pop') log.push(rules.t.toFixed(1) + ' pop by ' + e.by);
+    }
+    for (const e of [...happened, ...rules.step(DT, actors)]) {
+      if (e.kind === 'drop' || e.kind === 'handover' || e.kind === 'end') { quiet = Math.max(quiet, rules.t - quietAt); quietAt = rules.t; }
+      if (e.kind === 'handover') paint.clear();
       const ru = rules.holder === 0 ? bot.unit : player;   // (the side that just lost the bag, for a handover)
       if (process.env.TRACE && e.kind === 'handover' && ru) console.log('   handover from', Math.round(Math.hypot(ru.x - ring.x, ru.z - ring.z)), ru.path.label, ru === player ? 'player' : 'bot');
       log.push(`${rules.t.toFixed(1)} ${e.kind}${'by' in e ? ' by ' + e.by : ''}${'to' in e ? ' to ' + e.to : ''}${'why' in e ? ' ' + e.why : ''}`);
       if (e.kind === 'tag' || e.kind === 'handover') { bot.setRole(rules.holder === 1 ? 'robber' : 'cop'); setMine(); rules.drop = null; }   // (a new drop for the new Robber, as Game)
     }
   }
-  return { script, cash: rules.cash.map(Math.round), swaps: rules.swaps, quiet: +rules.longestQuiet.toFixed(1), winner: rules.winner === 0 ? 'player' : 'bot', reentries: bot.reentries, why: bot.why, log, samples };
+  return { script, cash: rules.cash.map(Math.round), swaps: rules.swaps, quiet: +quiet.toFixed(1), firstSplash, hits, pops: paint.pops, winner: rules.winner === 0 ? 'player' : 'bot', reentries: bot.reentries, why: bot.why, log, samples };
 }
 
 let bad = 0;
-for (let k = 0; k < ROUNDS; k++) for (const script of ['runner', 'chaser', 'idle']) {
-  const o = playRound(script, SEED * 7919 + k * 104729 + script.length);
-  const lively = script === 'idle' ? o.winner === 'bot' : o.swaps >= 2 && o.quiet <= QUIET;
-  if (!lively) bad++;
-  console.log(`${lively ? 'OK  ' : 'BAD '} ${script.padEnd(6)} player ${money(o.cash[0])} bot ${money(o.cash[1])}  ${o.winner} wins  swaps ${o.swaps}  longest quiet ${o.quiet} s  re-entries ${o.reentries} ${JSON.stringify(o.why)}`);
-  if (process.argv.includes('--log')) console.log('      ' + o.log.join(' | '));
-  if (process.env.WHO) console.log('      ' + o.samples.join(' '));
+const med = (v) => [...v].sort((a, b) => a - b)[v.length >> 1], p90 = (v) => [...v].sort((a, b) => a - b)[Math.floor(v.length * 0.9)];
+const check = (ok, text) => { if (!ok) bad++; console.log(`${ok ? 'OK  ' : 'BAD '} ${text}`); };
+const all = {};
+const scripts = (process.argv.find((a) => a.startsWith('--scripts='))?.slice(10) ?? 'first,runner,chaser,slow,idle').split(',');
+for (const script of scripts) {
+  const R = all[script] = [];
+  for (let k = 0; k < (script === 'idle' ? Math.min(ROUNDS, 10) : ROUNDS); k++) {
+    const o = playRound(script, SEED * 7919 + k * 104729 + script.length);
+    R.push(o);
+    if (process.argv.includes('--log')) console.log(`${script} player ${money(o.cash[0])} bot ${money(o.cash[1])} ${o.winner} swaps ${o.swaps} quiet ${o.quiet}\n      ` + o.log.join(' | '));
+    if (process.env.WHO) console.log('      ' + o.samples.join(' '));
+  }
+  const mean = (g) => R.reduce((a, r) => a + g(r), 0) / R.length;
+  console.log(`     ${script.padEnd(6)} ${R.length} rounds: player wins ${Math.round(100 * mean((r) => r.winner === 'player'))} %, cash ${Math.round(mean((r) => r.cash[0]))} to ${Math.round(mean((r) => r.cash[1]))}, swaps ${med(R.map((r) => r.swaps))} (min ${Math.min(...R.map((r) => r.swaps))}), first splash ${med(R.map((r) => r.firstSplash)).toFixed(1)} s, 9 in 10 by ${p90(R.map((r) => r.firstSplash)).toFixed(1)} s, longest quiet ${med(R.map((r) => r.quiet))} s, splashes ${mean((r) => r.hits[0]).toFixed(1)} to ${mean((r) => r.hits[1]).toFixed(1)}, re-entries ${mean((r) => r.reentries).toFixed(1)}`);
+}
+const both = [...(all.runner ?? []), ...(all.chaser ?? [])], tried = [...both, ...(all.first ?? [])];
+const share = (R, f) => R.filter(f).length / R.length;
+if (tried.length) {
+  check(share(tried, (r) => r.swaps >= 2) >= 0.9, `two or more swaps in ${Math.round(100 * share(tried, (r) => r.swaps >= 2))} % of rounds (90 or more)`);
+  check(med(tried.map((r) => r.quiet)) <= QUIET, `longest quiet stretch, middle case: ${med(tried.map((r) => r.quiet))} s (${QUIET} or less)`);
+}
+if (all.idle) check(all.idle.every((r) => r.winner === 'bot'), 'an idle player always loses');
+if (ROUNDS >= 50) {
+  if (both.length) { const w = share(both, (r) => r.winner === 'player'), m = med(both.map((r) => r.swaps));
+    check(w >= 0.5 && w <= 0.7, `the player wins ${Math.round(100 * w)} % (50 to 70)`); check(m >= 3 && m <= 6, `swaps in the middle case: ${m} (3 to 6)`); }
+  if (all.first) check(share(all.first, (r) => r.firstSplash <= 10) >= 0.9, `the first round's first splash within 10 s in ${Math.round(100 * share(all.first, (r) => r.firstSplash <= 10))} % (90 or more)`);
+  if (all.slow) check(share(all.slow, (r) => r.winner === 'player') >= 0.4, `a slower player wins ${Math.round(100 * share(all.slow, (r) => r.winner === 'player'))} % of first rounds (40 or more)`);
 }
 process.exit(bad ? 1 : 0);

@@ -1,6 +1,8 @@
 // Cops & Robbers (owner, 2026-12-21: "make the 3rd game - cops and robbers and make it super easy and fast paced and
 // fun to play"; owner-refs/briefs/cops-and-robbers-2026-12-21.md). Tag with cars: whoever holds the cash bag is the
 // Robber and banks cash every second; the other driver is the Cop and steals the bag by touching the Robber's car.
+// (2026-12-22: in the game the bag moves by paint, not by touch: `mode` 'splash', src/game/splash.ts. 'touch' is the first
+// build's rule, kept for its unit tests.)
 // One set of rules for both drivers (two Actors), so the player and the computer car are judged the same way, and a
 // person could later take the computer's seat. Pure: no three.js, no DOM, no clock of its own (Game steps it).
 
@@ -102,6 +104,10 @@ export class TagRules {
   door = 0;
   /** seconds the Robber's car has been in Diamond Boulevard's lot on this stay (TAG.LOT_S hands the bag over) */
   camp = 0;
+  /** 'touch': a touch moves the bag (the first build). 'splash': only paint does (splash.ts), so contact is just contact */
+  mode: 'touch' | 'splash' = 'touch';
+  /** the bag is on the road, popped loose: nothing is banked, nothing hands it over and nobody gets the end bonus */
+  loose = false;
   private lastSaid = false;
   /** when anything last happened (a tag, a handover, a drop), for the fun check */
   quietSince = 0; longestQuiet = 0;
@@ -131,20 +137,20 @@ export class TagRules {
     const r = actors[this.holder], c = actors[this.cop];
     this.hot = Math.hypot(r.x - c.x, r.z - c.z) < TAG.HOT_M;
     // (nothing is banked in Diamond Boulevard's lot: the computer's car cannot follow you in)
-    if (Math.abs(r.v) > TAG.MOVING && !r.lot) this.cash[this.holder] += this.rate(this.hot, this.last) * dt;
+    if (Math.abs(r.v) > TAG.MOVING && !r.lot && !this.loose) this.cash[this.holder] += this.rate(this.hot, this.last) * dt;
     this.noBag = this.holder === 0 ? 0 : this.noBag + dt;
     if (!this.lastSaid && this.last && this.left > 0) { this.lastSaid = true; ev.push({ kind: 'last' }); }
     // the cash drop: the Robber drives through it
-    if (this.drop && Math.hypot(r.x - this.drop.x, r.z - this.drop.z) < TAG.DROP_M) {
+    if (this.drop && !this.loose && Math.hypot(r.x - this.drop.x, r.z - this.drop.z) < TAG.DROP_M) {
       this.cash[this.holder] += TAG.DROP; this.drop = null;
       this.event(ev, { kind: 'drop', by: this.holder });
     }
     // a touch moves the bag (not during the grace after the last move)
-    if (this.grace <= 0 && TagRules.touching(r, c)) {
+    if (this.mode === 'touch' && this.grace <= 0 && TagRules.touching(r, c)) {
       const by = this.cop;
       this.cash[by] += TAG.TAG_BONUS; this.swap(by);
       this.event(ev, { kind: 'tag', by });
-    } else {
+    } else if (!this.loose) {
       // out of bounds: 3 s outside the ring or on a venue road that hands over moves the bag without the bonus
       this.out = this.inRing(r.x, r.z) ? 0 : this.out + dt;
       this.lot = r.venue ? this.lot + dt : 0;
@@ -160,7 +166,7 @@ export class TagRules {
       }
     }
     if (this.left <= 1e-9) {
-      this.cash[this.holder] += TAG.END_BONUS;
+      if (!this.loose) this.cash[this.holder] += TAG.END_BONUS;
       this.done = true;
       this.mark();
       // a tie goes to the bag holder
@@ -170,8 +176,16 @@ export class TagRules {
     return ev;
   }
 
+  /** `side` picked up the loose bag (splash.ts): +$100 and the roles flip, as a touch did */
+  grab(side: Side): TagEvent[] {
+    if (this.done || side === this.holder) return [];
+    this.cash[side] += TAG.TAG_BONUS; this.loose = false; this.swap(side);
+    const ev: TagEvent[] = [];
+    this.event(ev, { kind: 'tag', by: side });
+    return ev;
+  }
   /** can `side` take the stash now? Only the bag holder, once a round, while the round is on */
-  canStash(side: Side) { return !!this.stash && !this.stashTaken && !this.done && this.holder === side; }
+  canStash(side: Side) { return !!this.stash && !this.stashTaken && !this.done && !this.loose && this.holder === side; }
   /** `side` touched the stash: +$500 and +15 s on the clock, once a round; nothing for the Cop. The lot's clock starts
    *  over, so there is time to drive out with it */
   takeStash(side: Side): TagEvent[] {
@@ -192,7 +206,7 @@ export class TagRules {
   footStep(dt: number, actors: readonly [Actor, Actor], foot: Side, copAtDoor: boolean): TagEvent[] {
     const ev = this.step(dt, actors);
     if (this.done || dt <= 0) return ev;
-    this.door = copAtDoor && this.holder === foot ? this.door + dt : 0;
+    this.door = copAtDoor && !this.loose && this.holder === foot ? this.door + dt : 0;
     if (this.door >= TAG.DOOR_S) {
       const by = this.cop;
       this.cash[by] += TAG.TAG_BONUS; this.swap(by); this.door = 0;

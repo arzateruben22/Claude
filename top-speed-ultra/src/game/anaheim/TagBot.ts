@@ -23,18 +23,24 @@ export const BOT = {
   START_HOLD: 1.5,     // s the Cop waits at the start of a round (tuning: the brief's 3 s left a 30 s chase before anything)
   SWAP_HOLD: 1.5,      // s a new Cop waits after a swap
   APART_M: 120, APART_S: 4,   // (tuning: the brief's 150 m / 6 s left the Cop 25 s with nothing to chase)
-  COP_APART_M: 70, COP_APART_S: 2,   // (tuning: the Cop re-enters sooner than the brief's 150 m / 6 s)
+  COP_APART_M: 100, COP_APART_S: 4,   // (paint, 2026-12-22: it reaches 40 m, so the Cop need not re-enter as soon as for a touch)
   STUCK_S: 4,
-  COP_BASE: 26, COP_CAP: 34,   // (tuning: the fun check's chases; see PROJECT_OC_PROGRESS.md 2026-12-21)
+  COP_BASE: 28, COP_CAP: 34,   // (tuning: the fun check's chases; see PROJECT_OC_PROGRESS.md 2026-12-21)
   CLOSE_FROM: 25, CLOSE_K: 0.15, CLOSE_MAX: 7,   // the catch-up: +0.15 m/s a metre past 25 m behind, at most +7
   LUNGE_M: 60, LUNGE_V: 10,   // the last 60 m: your speed + 10 m/s
   ROBBER_MIN: 11, ROBBER_MAX: 19, ROBBER_WAIT: 6, RUN_RED_M: 20,
   MERCY_V: 11,         // m/s at most under mercy (tuning: the brief's mercy was the straight way only)
-  BEHIND: [55, 70, 90, 120] as readonly number[],
+  BEHIND: [50, 60, 70, 90] as readonly number[],
   LOST_S: 3,           // s the Cop has been driving away from you (a missed turn: no U-turns on the street graph)
   AHEAD: [60, 80, 100] as readonly number[],   // (tuning: the brief's 120-180 m restarted the chase too far off)
   START_AHEAD: [45, 60, 75] as readonly number[],
 };
+
+/** how one computer driver plays: its scatter (m), seconds between balls in each role, its pace as Cop, and (the very
+ *  first round) how it holds back until you have splashed it once */
+export interface Tune { scatter: number; copEvery: number; robberEvery: number; base: number; ease: number; open: number; openS: number }
+export const TUNE: Tune = { scatter: 0.9, copEvery: 0.8, robberEvery: 3, base: BOT.COP_BASE, ease: 1, open: 0, openS: 0 };
+export const FIRST_TUNE: Tune = { scatter: 1.4, copEvery: 1.4, robberEvery: 4, base: 26, ease: 0.85, open: 8, openS: 12 };
 
 const linkOf = (g: StreetGraph, p: Path): Link | undefined => g.links[Math.floor((-p.id - 1) / 2)];
 const startNode = (l: Link, p: Path) => (p.id % 2 === 0 ? l.to : l.from);
@@ -116,11 +122,22 @@ export class TagBot {
   /** what the Cop hunts: the player's road and position (mutated each tick) */
   readonly to: { x: number; z: number; path?: Path } = { x: 0, z: 0 };
   private mercyUsed = false;
+  private next = 1.5; private age = 0;
+  /** you have splashed it at least once this round (the first round's hold ends) */
+  splashed = false;
   private lastX = 0; private lastZ = 0;
-  constructor(readonly city: Streets, readonly fleet: Fleet, role: Role, ring: { x: number; z: number; r: number }) {
+  constructor(readonly city: Streets, readonly fleet: Fleet, role: Role, ring: { x: number; z: number; r: number }, readonly tune: Tune = TUNE) {
     this.role = role;
     this.hold = role === 'cop' ? BOT.START_HOLD : 0;
     this.from = { x: 0, z: 0, ring, drop: null, straight: 0 };
+  }
+
+  /** its button this step: about one ball every `copEvery` or `robberEvery` seconds (30 % either way) while you are in reach */
+  splash(dt: number, fair: boolean) {
+    this.next -= dt;
+    if (!fair || this.next > 0 || this.hold > 0) return false;
+    this.next = (this.role === 'cop' ? this.tune.copEvery : this.tune.robberEvery) * (0.7 + 0.6 * this.random());
+    return true;
   }
 
   /** the bag moved: the bot's new role (a new Cop waits 1.5 s) */
@@ -222,7 +239,8 @@ export class TagBot {
 
   /** one tick: `lead` is the player's cash minus the bot's; `drop` the cash drop; `mercy` the player has gone 25 s
    * without the bag */
-  step(dt: number, view: PlayerView, lead: number, drop: { x: number; z: number } | null, mercy: boolean) {
+  step(dt: number, view: PlayerView, lead: number, drop: { x: number; z: number } | null, mercy: boolean, slow = false) {
+    this.age += dt;
     // the street traffic culls every car beyond 330 m, the patrol included
     if (this.unit && !this.fleet.cars.includes(this.unit)) { this.unit = undefined; this.why.culled++; }
     if (!this.unit) { this.enter(view); return; }
@@ -253,7 +271,7 @@ export class TagBot {
       // a new road for the player: plan the next junction again (LocalTraffic.pursue's rule: not inside the last 8 m)
       if (t.path !== view.path) { t.path = view.path; this.city.traffic.steerBy(c, null); this.city.traffic.hunt(c, t); }
       const behind = -ahead;
-      const pace = BOT.COP_BASE + clamp((behind - BOT.CLOSE_FROM) * BOT.CLOSE_K, 0, BOT.CLOSE_MAX) + clamp(lead / 100, -2, 3);
+      const pace = this.tune.base + clamp((behind - BOT.CLOSE_FROM) * BOT.CLOSE_K, 0, BOT.CLOSE_MAX) + clamp(lead / 100, -2, 3);
       // the last 40 m: a lunge, a few m/s over your own speed, so a close chase ends in a touch rather than a tail
       const lunge = dist < BOT.LUNGE_M ? Math.max(0, view.v) + BOT.LUNGE_V : 0;
       c.v0 = this.hold > 0 ? 0 : Math.min(BOT.COP_CAP, Math.max(pace, lunge));
@@ -272,6 +290,9 @@ export class TagBot {
       if (mercy) c.v0 = Math.min(c.v0, BOT.MERCY_V);
       // a getaway: with the Cop right on it, it goes through a red (not under mercy)
       this.city.traffic.runReds = dist < BOT.RUN_RED_M && !mercy;
+      c.v0 *= this.tune.ease;
+      if (!this.splashed && this.age < this.tune.openS) c.v0 = Math.min(c.v0, this.tune.open);
     }
+    if (slow) c.v0 *= 0.8;   // (SPLASH.SLOW: it was splashed as the Cop)
   }
 }

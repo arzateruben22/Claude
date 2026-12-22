@@ -62,6 +62,9 @@ export function armLookOf(character: string | null | undefined, d: DriverLook, o
 /** the driving view's arms are the blocky ones (false: the realistic arms, src/preview/hands.ts, which stay in the code) */
 export const BLOCKY_HANDS = true;
 
+/** the 'splash' pose (car frame): the wrist, which way the fingers point and which way the back of the hand faces */
+const SPLASH_WRIST = new THREE.Vector3(-0.17, 0.93, -0.36), SPLASH_LEN = new THREE.Vector3(-0.1, 0.16, -1).normalize(), SPLASH_BACK = new THREE.Vector3(-0.12, 1, 0.16).normalize();
+
 export interface BlockyArmsOptions {
   look: ArmLook;
   quality?: 'phone' | 'high';
@@ -216,7 +219,19 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     knee: poseFor(0, new THREE.Vector3(-0.12, 0.9, -0.42), V(0.1, -0.5, -0.86), V(0.05, 0.86, -0.5), false),
     watch: poseFor(1, new THREE.Vector3(-0.49, 1.0, -0.33), V(0.8, 0.35, -0.49), V(0.25, 0.34, 0.9), false),
     wave: poseFor(1, new THREE.Vector3(-0.58, 1.02, -0.4), V(-0.1, 0.95, -0.3), V(0.85, 0.2, 0.5), true),
+    // Cops & Robbers' paint mitt: the hand up beside the rim, over the dash and under the windscreen's lower edge, its
+    // back up and its fingers ahead
+    splash: poseFor(0, SPLASH_WRIST, SPLASH_LEN, SPLASH_BACK, false),
   };
+  // what the right hand wears, square to the hand in that pose: its -z along the fingers, its +y out of the back
+  const worn = new THREE.Group();
+  {
+    const P = POSES.splash, z = SPLASH_LEN.clone().negate(), y = SPLASH_BACK.clone().addScaledVector(z, -SPLASH_BACK.dot(z)).normalize(), x = new THREE.Vector3().crossVectors(y, z);
+    const inv = P.quat.clone().invert(), grip = HF[0].grip.clone().sub(WHEEL_AT).applyQuaternion(qTiltInv);
+    worn.position.copy(grip);
+    worn.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)).premultiply(inv);
+    sides[0].hand.add(worn);
+  }
   const off = sides.map(() => ({ t: 0, goal: 0, pos: new THREE.Vector3(), quat: new THREE.Quaternion(), wave: false, axis: new THREE.Vector3(0, 1, 0) }));
   let lastT = performance.now(), wavePhase = 0;
   const Z = new THREE.Vector3(0, 0, 1), dq = new THREE.Quaternion(), twistQ = new THREE.Quaternion(), wq = new THREE.Quaternion(), tmpQ = new THREE.Quaternion(), waveQ = new THREE.Quaternion();
@@ -387,6 +402,8 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       if (p !== 'wheel') { const P = POSES[p], of = off[P.side]; of.pos.copy(P.pos); of.quat.copy(P.quat); of.wave = P.wave; of.axis.copy(P.axis); of.goal = 1; }
       if (immediate) for (const of of off) of.t = of.goal;
     },
+    wear(o: THREE.Object3D | null) { worn.clear(); if (o) worn.add(o); },
+    worn() { return off[0].pos.equals(POSES.splash.pos) ? off[0].t : 0; },
     setTone(hex: number) { if (look.gloves == null) skinMat.color.setHex(hex); },
     dispose() {
       for (const m of meshes) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); }
