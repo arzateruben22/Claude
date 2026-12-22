@@ -52,7 +52,7 @@ export interface TrafficLevel { perKmLane: number; bold: number; speed?: number 
 // units' own top speed (m/s; 0: none, they always have the pace to close), which only Heat 5 sets: faster and they lose you
 // `tapFrom`: a bumper tap starts from this far back at least (m; 0: from beside you too);
 // `mul`: how much of `close` they use now (the searchlight's doing: quicker inside it, slower while it is lost)
-export interface CopTuning { close: number; top: number; ramEvery: number; hang?: number; cap?: number; mul?: number; tapFrom?: number }
+export interface CopTuning { close: number; top: number; ramEvery: number; hang?: number; cap?: number; mul?: number; tapFrom?: number; see?: number; look?: number }
 const WAIT_M = 36;                   // m: how far back a unit waits for its turn beside you
 const BAR_Z = -0.1;                  // the light bar's place along the patrol car
 const COP_PAINT = 0x14171c;          // black (the light bar reads against it)
@@ -93,6 +93,8 @@ export class Traffic {
   cop: CopTuning = { close: 8, top: 70, ramEvery: 12 };
   // (Pursuit, crazier) the lane kept clear for you past a roadblock: on `keep.path` nobody else moves into `keep.lane`
   // between keep.a and keep.b, and those in it hurry on (path null: none)
+  still = 0;                                           // (Pursuit, crazier) nobody starts to move over in front of you when you are this close (s) to them; 0 off
+  private frozen(c: TrafficCar, player: PlayerView) { const ds = c.s - player.s; return ds > 0 && ds < 10 + this.still * Math.max(0, player.v - c.v); }
   readonly keep: { path: Path | null; lane: number; a: number; b: number } = { path: null, lane: 0, a: 0, b: 0 };
   // the jets' low pass: the traffic on your road keeps to its shoulders for this long (s), at `partSlow` of its speed
   private partT = 0; private partPath: Path | null = null; private partSlow = 1; private partTo = 0;
@@ -244,7 +246,7 @@ export class Traffic {
   reseed(seed: number) { this.r = rng(seed); this.nextId = 1; this.cars = []; this.copList.length = 0; this.win = null; this.settle(); }
   clear() { this.cars = []; this.copList.length = 0; this.settle(); }
   /** nothing kept clear, nobody on the shoulders */
-  settle() { this.keep.path = null; this.partT = 0; this.partPath = null; this.cop.hang = 0; this.cop.cap = 0; this.cop.mul = 1; }
+  settle() { this.keep.path = null; this.still = 0; this.partT = 0; this.partPath = null; this.cop.hang = 0; this.cop.cap = 0; this.cop.mul = 1; }
 
   // (Pursuit, crazier) the jets' low pass: everyone on this road, from just behind you to `reach` m ahead, makes for the
   // shoulders for `secs`: the outer lanes onto the shoulders, the lanes inside them one lane outward, so the middle of
@@ -432,7 +434,7 @@ export class Traffic {
           gap = o.s - c.s - (this.classes[o.cls].len + cl.len) / 2; vl = o.v; lead = o; break;
         }
         // lights and siren: the car ahead of a patrol car pulls over to the next lane where the gap allows
-        if (c.cop && !c.blockFor && lead && !lead.cop && gap < 170 && lead.t < 0 && lead.stopT <= 0) {
+        if (c.cop && !c.blockFor && lead && !lead.cop && gap < (this.cop.see ?? 170) && lead.t < 0 && lead.stopT <= 0 && !(this.still && playerHere && this.frozen(lead, player))) {
           const lc = this.classes[lead.cls];
           for (let k = 1; k >= -1; k -= 2) {
             const to = lead.lane + k;
@@ -509,7 +511,7 @@ export class Traffic {
             c.decide = 0.5;
             let want = c.lane, flank: number | undefined;
             if (playerHere && !(this.cop.hang ?? 0) && !c.wait) {
-              const back = player.s - c.s, blocked = gap < 90 && vl < v0 - 3;
+              const back = player.s - c.s, blocked = gap < Math.max(90, (c.v - vl) * (this.cop.look ?? 0)) && vl < v0 - 3;   // (at speed it looks further ahead for a way round)
               const tap = back > (this.cop.tapFrom ?? 0) && back <= 32 && (c.ramT ?? 1) <= 0;
               flank = tap ? undefined : this.flankLane(c, list, player, pLane, back);
               if (flank !== undefined) want = flank;
@@ -535,7 +537,7 @@ export class Traffic {
             c.decide = (c.bold ? 1.5 : 3) + this.r() * (c.bold ? 3 : 6);
             const slow = gap < 70 && vl < c.v0 - 2;
             const options = this.options; options.length = 0;
-            if (c.fast && !slow) stay = true;
+            if ((c.fast && !slow) || (this.still && playerHere && this.frozen(c, player))) stay = true;
             if (behind && !c.bold && this.r() < 0.7) options.push(c.lane + 1);
             if (slow) options.push(c.lane - 1, c.lane + 1);
             else if (this.r() < (c.bold ? 0.35 : 0.12)) options.push(c.lane + (this.r() < 0.5 ? -1 : 1));

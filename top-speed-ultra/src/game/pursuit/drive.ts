@@ -60,10 +60,11 @@ export class Burn {
   most(topOwn: number, mph = CHASE.nitro.mph) { return topOwn + (mph + CHASE.nitro.moreMph * Math.max(0, this.link - 1)) / MPH; }
   /** one step's push: brutal, and gone by the top it allows */
   drive(p: CarPhysics, mass: number, topOwn: number, push = CHASE.nitro.push, mph = CHASE.nitro.mph, brake = 0) {
+    // (planted while it burns and just after, so the lane change that comes with it is still yours)
+    if (this.left > 0 || this.cold < CHASE.nitro.glow) p.grip *= CHASE.nitro.grip;
     if (this.left <= 0) return;
     const a = push + CHASE.nitro.more * (this.link - 1);
     if (brake > 0.3) return;                                      // (your foot on the brake holds it back: it burns on, but does not push)
-    p.grip *= CHASE.nitro.grip;                                   // (planted, so the lane change after it is still yours)
     p.ext.fx += mass * a * clamp((this.most(topOwn, mph) - p.vx) / 6, 0, 1);
   }
 }

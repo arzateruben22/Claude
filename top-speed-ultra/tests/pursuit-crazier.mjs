@@ -372,7 +372,7 @@ await check('nitro: two in a row chain and burn hotter (a third hotter still); a
   let vmax = 0; run(7, () => (X.burn.taken === 1 ? laneD(2) + 2.2 : laneD(2)), 999, () => { vmax = Math.max(vmax, g.phys.vx); });
   expect(ev.map((e) => e.e).join().includes('nitro,chain') && X.burn.chains === 1, `events ${ev.map((e) => e.e)}; at ${X.t.toFixed(1)} s, d ${g.phys.d.toFixed(1)}; ${JSON.stringify(X.cans.stats)}`);
   expect(vmax > X.top + 45 / MPH, `the chain took it to ${f1(vmax * MPH)} mph`);
-  { const F = new M.Burn(), q = { vx: 80, ext: { fx: 0 }, grip: 1 }; F.reset(); F.fire(); F.drive(q, 1000, top, undefined, undefined, 1); expect(q.ext.fx === 0, 'it pushes against the brake'); F.drive(q, 1000, top); expect(q.ext.fx > 0 && q.grip === N.grip, 'it pushes when the brake is off, planted'); }
+  { const F = new M.Burn(), q = { vx: 80, ext: { fx: 0 }, grip: 1 }; F.reset(); F.fire(); F.drive(q, 1000, top, undefined, undefined, 1); expect(q.ext.fx === 0, 'it pushes against the brake'); q.grip = 1; F.drive(q, 1000, top); expect(q.ext.fx > 0 && q.grip === N.grip, 'it pushes when the brake is off, planted'); }
   return `link 2: ${N.push + N.more} m/s2 to +${N.mph + N.moreMph} mph; in the game a pair took the car to ${f1(vmax * MPH)} mph (top ${f1(X.top * MPH)})`;
 });
 await check('nitro feeds the heat bar; with the tyres gone it does not fire; the three items you hold are untouched', () => {

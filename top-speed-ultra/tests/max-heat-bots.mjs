@@ -7,11 +7,12 @@
 import { DT, MPH } from './max-heat-sim.mjs';
 
 export const SKILL = {
+  //          slack: s of doubt about when its own move gets it where (no cutting in with nothing to spare)
   //          react: s from seeing to doing · think: s between looks · look: s of road read ahead · judge: error of a closing speed · lat: m/s across the road
   //          wander: m off the line · over: mph over the floor · lapse: [s between, s long] of not looking · nitro: goes for a can · spikes: sees a strip in time · margin: s of room wanted to take a lane
-  weak:    { react: 0.42, think: 0.34, look: 3.4, judge: 0.26, lat: 3.7, wander: 0.42, over: 7,  lapse: [11, 0.95], nitro: 0.35, spikes: 0.72, margin: 0.75, dare: 0, ease: 0.4, left: 0.0 },
-  average: { react: 0.28, think: 0.22, look: 4.6, judge: 0.15, lat: 4.6, wander: 0.27, over: 17, lapse: [19, 0.65], nitro: 0.7,  spikes: 0.92, margin: 0.55, dare: 0.5, ease: 0.8, left: 0.5 },
-  strong:  { react: 0.17, think: 0.12, look: 6.4, judge: 0.07, lat: 5.6, wander: 0.14, over: 32, lapse: [50, 0.4],  nitro: 0.92, spikes: 0.99, margin: 0.42, dare: 1, ease: 1, left: 1 },
+  weak:    { slack: 0.05, react: 0.42, think: 0.34, look: 3.4, judge: 0.26, lat: 3.7, wander: 0.42, over: 7,  lapse: [11, 0.95], nitro: 0.35, spikes: 0.72, margin: 0.75, dare: 0, ease: 0.4, left: 0.0 },
+  average: { slack: 0.16, react: 0.28, think: 0.22, look: 4.6, judge: 0.15, lat: 4.6, wander: 0.27, over: 17, lapse: [19, 0.65], nitro: 0.7,  spikes: 0.92, margin: 0.55, dare: 0.5, ease: 0.8, left: 0.5 },
+  strong:  { slack: 0.22, react: 0.17, think: 0.12, look: 6.4, judge: 0.07, lat: 5.6, wander: 0.14, over: 32, lapse: [50, 0.4],  nitro: 0.92, spikes: 0.99, margin: 0.42, dare: 1, ease: 1, left: 1 },
 };
 const rng = (seed) => { let s = seed | 0; return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
@@ -60,13 +61,21 @@ export class Bot {
     const g = this.g, p = g.phys, k = this.k, path = g.path, n = path.lanes, v = Math.max(8, p.vx), X = g.chase, T = g.traffic, O = this.obs; let m = 0;
     const far = v * k.look + 40, ws = g.worldScale, H = k.look;
     for (const t of T.cars) {
-      if (t.path !== path) continue;
-      const cl = T.classes[t.cls], ds = t.s - p.s; if (ds < -70 || ds > far) continue;
+      let ts = t.s, td = t.d;
+      if (t.path !== path) {
+        // a car on a ramp beside this road, about to be on it: where it is across this one
+        const dx = t.x - p.x, dz = t.z - p.z, sn = Math.sin(p.psi), cs = Math.cos(p.psi), fwd = dx * sn + dz * cs; if (fwd < -30 || fwd > 260 || Math.abs(dx * cs - dz * sn) > 40 || Math.abs((t.y ?? p.y) - p.y) > 4) continue;
+        const q = path.project(t.x, t.z, clamp(p.s + fwd, 0, path.len), this.pr ??= {}); if (!q || q.d < path.paveL - 1 || q.d > path.paveR + 3.7 || Math.abs(q.s - p.s - fwd) > 30) continue;
+        const w = path.at(q.s, q.d, this.pw ??= {}); if (Math.hypot(w.x - t.x, w.z - t.z) > 3) continue;
+        ts = q.s; td = q.d;
+      }
+      const cl = T.classes[t.cls], ds = ts - p.s; if (ds < -70 || ds > far) continue;
       const o = O[m] ?? (O[m] = {}); m++;
       o.ds = ds; o.v = v + (t.v * ws - v) * (1 + k.judge * this.gauss() * 0.7);
       // where it may be across the road: one that signals or moves over has both lanes at first and leaves its own as it goes
       // (a person sees it move; the less sure the driver, the longer it is given), a unit cutting in is seen moving
-      if (t.t >= 0) { o.d0 = t.d; o.aim = path.laneCenter(t.to) + (t.off ?? 0); o.rem = ((1 - t.t) * (t.cop ? 1.1 : t.bold ? 2 : 3) + Math.max(0, t.sigT)) * (1.6 - 0.6 * k.dare) + 0.2; }
+      if (t.path !== path) { o.d0 = td; o.aim = Math.min(td, path.laneCenter(n - 1)); o.rem = 3; }
+      else if (t.t >= 0) { o.d0 = t.d; o.aim = path.laneCenter(t.to) + (t.off ?? 0); o.rem = ((1 - t.t) * (t.cop ? 1.1 : t.bold ? 2 : 3) + Math.max(0, t.sigT)) * (1.6 - 0.6 * k.dare) + 0.2; }
       else { o.d0 = t.d; o.aim = t.order ? t.d + clamp(t.order.d - t.d, -1, 1) * 1.8 : t.d; o.rem = 1e9; }
       o.hl = (cl.len + 4.6) / 2 + 0.6 + (ds > 0 ? 0 : 1.5); o.hw = (cl.wid + 1.98) / 2 + 0.28 + (k.dare < 0.3 ? 0.12 : 0);
     }
@@ -79,12 +88,12 @@ export class Bot {
       const late = this.seen.get(q.id), secs = (q.s - p.s) / v;
       if (secs > 0 && (!late || secs < late)) S.push(q);
     }
-    const can = this.want(path, v), Y = this.Y, STEP = 0.1, N = Math.min(80, Math.ceil(H / STEP));
+    const can = this.want(path, v), Y = this.Y, W = (this.W ??= new Float64Array(this.Y.length)), slack = k.slack, STEP = 0.1, N = Math.min(80, Math.ceil(H / STEP));
     const mid = (L) => (L < 0 ? (path.edgeL + path.paveL) / 2 + 0.04 : L >= n ? (path.edgeR + path.paveR) / 2 : path.laneCenter(L));
     // the way across to `to`, as this driver would drive it from here: first what the hands are still doing, then the move,
     // from the sideways speed the car has now
     const vd0 = -(p.vx * Math.sin(p.psi - p.roadH) + p.vy * Math.cos(p.psi - p.roadH)), now = mid(clamp(this.lane, -1, n)), al = 7.5 * STEP;
-    const way = (to) => { let y = p.d, w = vd0; for (let i = 0; i <= N; i++) { Y[i] = y; const aim = i * STEP < k.react ? now : to; w += clamp(clamp(1.35 * (aim - y), -k.lat, k.lat) - w, -al, al); y += w * STEP; } };
+    const way = (to) => { let y = p.d, w = vd0; for (let i = 0; i <= N; i++) { Y[i] = y; W[i] = Math.abs(w) * slack; const aim = i * STEP < k.react ? now : to; w += clamp(clamp(1.35 * (aim - y), -k.lat, k.lat) - w, -al, al); y += w * STEP; } };
     // the first moment something is hit on that way (99: nothing in sight), braking at `b` m/s2; and what the way crosses
     this.cost = 0;
     const clear = (to, b) => {
@@ -99,7 +108,7 @@ export class Bot {
           if (x > o.hl) { if (b === 0) { if (o.v >= v) break; const jump = Math.floor((x - o.hl) / (v - o.v) / STEP) - 1; if (jump > 0) j += jump; } continue; }
           if (x < -o.hl) { if (v >= o.v && b === 0) break; continue; }
           const dn = o.d0 + (o.aim - o.d0) * Math.min(1, t / o.rem);
-          if (Y[j] > Math.min(dn, o.aim) - o.hw && Y[j] < Math.max(dn, o.aim) + o.hw) { t1 = t; this.rear = behind; break; }
+          if (Y[j] > Math.min(dn, o.aim) - o.hw - W[j] && Y[j] < Math.max(dn, o.aim) + o.hw + W[j]) { t1 = t; this.rear = behind; break; }
         }
       }
       for (const q of S) { const ts = (q.s - p.s) / v; if (ts < t1 && this.M.Strips.over(q, path, y(ts), 1.98) > 0.25) this.cost += 4.2; }
@@ -128,6 +137,8 @@ export class Bot {
     let cruise = Math.min(X.top * 0.985, floor + k.over / MPH), brake = 0;
     if (X.bar.losing >= 0 && this.r() < k.ease) cruise = Math.min(cruise, X.top * 0.84);
     if (X.tyres.flat > 0) cruise = X.top;
+    // a bend: no faster than it can be held in its lane, seen `look` ahead (at most 3 s), the better the driver the better judged
+    { let km = 0; for (let s2 = 0; s2 < v * Math.min(3, k.look); s2 += 12) km = Math.max(km, Math.abs(path.sample(clamp(p.s + s2, 0, path.len)).k)); if (km > 2e-4) cruise = Math.min(cruise, Math.max(floor * 1.02, Math.sqrt((4.6 + 0.8 * k.ease) / km))); }
     // nothing clear for long enough at this speed: the same ways out with the brakes on
     const tight = 1.15 + k.react + k.margin; this.pinch = bestT < tight + 0.5;
     // (what is about to hit is coming from behind, a unit on the bumper: nobody brakes for that; foot down, or a lane over)
@@ -136,7 +147,7 @@ export class Bot {
       let bs = -1e9, bl = best, bt = 0;
       for (const L of lanes) { const t = clear(mid(L), 9.5), sc = Math.min(t, 4) - this.cost * 0.5 - 0.25 * Math.abs(mid(L) - p.d) / 3.66 + (L === plan ? 0.5 : 0); if (sc > bs) { bs = sc; bl = L; bt = t; } }
       if (bt > bestT + 0.2 || bestT < 0.8) { best = bl; brake = 1; }
-    } else if (v > cruise + 10 && X.burn.left <= 0) brake = 0.2;
+    } else if (v > cruise + 10 && X.burn.left <= 0) brake = 0.15 + 0.4 * k.ease;   // (after a nitro: down from it again, the better the driver the sooner)
     // (coming up on someone in the lane it stays in: lift early)
     const lift = !brake && !bestRear && best === cur && bestT < 2.6 && v > floor + 2;
     if (brake) this.stats.brakes++;

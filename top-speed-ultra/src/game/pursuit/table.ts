@@ -28,34 +28,37 @@ export const CHASE = {
     lose: 150,                       // m: nobody within this behind you (or beside you) and they are losing you ...
     cool: 12, warn: 4,               // ... for this long it cools to Heat 4; the warning shows after `warn` s
     points: 8,                       // points a second for each heat (as before)
+    see: 260, look: 3.2,             // m: the cars ahead of a siren pull over from this far; s: how far ahead a unit looks for a way round them
     outrun: 1,                    // at Heat 5 a unit's own top speed, as a share of your car's: faster than that and they fall back
   },
+  still: [0, 0, 0, 1.5, 2.2, 3],     // s: how close (at the speed you close on them) nobody moves over in front of you any more: fast, but fair
   // ---- 2. the police, by heat
   units: [0, 1, 3, 5, 6, 8],         // the most units out at once, front and back
   tail: [0, 1, 3, 2, 2, 3],          // of them, how many stay on your tail
   level: [0, 1, 1, 1, 2, 2],         // of the tail, how many come right up to you at once: to your bumper, or beside you to box you in
   turn: [0, 0, 7, 7, 8, 8], rest: [0, 0, 5, 4, 3, 2.5],   // s a unit has its turn; s nobody does after it
   suv: [0, 0, 0, 0.5, 0.7, 0.8],     // how many of the tail are the heavy SUVs that nudge
-  every: [0, 5, 4, 4, 3.5, 3],       // s between reinforcements on your tail
+  every: [0, 5, 4, 4, 2.5, 2],       // s between reinforcements on your tail
   behind: [55, 95] as [number, number],   // m behind: where reinforcements join (the first of a heat: 40 to 55)
   first: [40, 55] as [number, number],
-  bust: [0, 1, 1, 1, 1.25, 1.5],     // how fast the Busted meter fills: at Heat 5 a second's hesitation with a unit on you costs more
-  bustM: [0, 25, 25, 25, 28, 32],    // m: a unit this close is on you
-  drop: 260,                         // m: a unit this far behind gives up
+  bust: [0, 1, 1, 1, 1.5, 2.2],     // how fast the Busted meter fills: at Heat 5 a second's hesitation with a unit on you costs more
+  bustM: [0, 25, 25, 25, 30, 42],    // m: a unit this close is on you
+  drop: 170,                         // m: a unit this far behind gives up
   hang: 48,                          // m: how far back the tail hangs in a breath
   // the traffic's speed at each heat (Heat 4 and 5 as before, x1.3 and x1.6); it eases in over the last `paceIn` of a heat's bar
   paceIn: 0.7,
-  thin: [0, 1, 1, 1, 0.85, 0.7],          // the traffic left on the road, as a share of the run's own: people get out of the way
+  thin: [0, 1, 1, 1, 1, 0.9],             // the traffic left on the road, as a share of the run's own: people get out of the way
   waves: {
     breath: [4, 6] as [number, number],   // s of air after a hard moment
-    eta: [0, 0, 0, 9, 8.4, 7.8],         // s from a formation showing up ahead to meeting it
+    eta: [0, 0, 0, 9, 8.6, 8.4],         // s from a formation showing up ahead to meeting it
     etaHard: 1.2,                    // ... less this much once Heat 5 has been held for `hardAt` s
     hardAt: 150,
-    lane: [0, 0, 0, 2.4, 2.2, 2.1],  // s a driver is given for each lane to the way through
+    lane: [0, 0, 0, 2.4, 2.4, 2.4],  // s a driver is given for each lane to the way through
     read: 2.4,                       // s from the end of the air to the next hard moment, at least: time to read it
     ahead: 360, slowest: 18,         // m: where a formation shows up (its lights come on); m/s: the slowest it drives in front of you
     close: [16, 58] as [number, number],  // m/s: how fast you may close on it
     clear: 170,                      // m before it: its open lane is kept clear of traffic this far back
+    gapTwo: 0.4,                     // how often a roadblock leaves two lanes open instead of one
     lock: 3.5,                       // s before: the open lane no longer changes
     stripGap: 2.6,                   // s from one row to a spike strip after it, at least
     // the armoured truck keeps to your lane (at truckTrack m/s) until truckSet s out, then stays in the one it is in and
@@ -89,12 +92,13 @@ export const CHASE = {
     take: 1.85,                      // m either side of its middle: swing through it
     burn: 3,                         // s
     push: 9.5, more: 2.2,            // m/s2 of push; each link of a chain adds
+    glow: 2.5,                       // s after it that the grip stays
     grip: 1.3,                       // the tyres' grip while it burns: at that speed the wheel still answers
     mph: 60, moreMph: 25,            // mph over the car's own top speed; each link of a chain adds
     chain: 2.5, links: 3,            // s after a burn that the next still chains; the most links
     pair: 0.3, pairS: 2.1,           // how often two come in a row, and s between them
-    fast: 16,                        // m/s: how much faster you are taken to be after one, when the road behind it is judged
-    clear: 2.4,                      // s of open road (or an open lane beside it) after taking one
+    fast: 22,                        // m/s: how much faster you are taken to be after one, when the road behind it is judged
+    clear: 3.2,                      // s of open road (or an open lane beside it) after taking one
   },
   // ---- the searchlight and the jets (their rules; the pictures come later)
   light: {

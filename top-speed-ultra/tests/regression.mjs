@@ -1880,12 +1880,12 @@ await group('pursuit', async (use) => {
       g.traffic.reseed(7); g.traffic.fill(g.view());
       Object.assign(g.pur, { t: 20, heat: 3, bust: 0, spawnT: 0 }); X.setHeat(3); g.bests.forgiveUntil = 1e9;
       let row = null, n = 0;
-      for (; n < 80 && !row && !g.over; n++) { X.bar.bar = 3.1; g.fastForward(0.25, {}, 48); if (X.squad.next?.kind === 'block') row = X.squad.next; }
+      for (; n < 80 && !row && !g.over; n++) { X.bar.bar = 3.1; g.pur.bust = g.pur.under = 0; g.fastForward(0.25, {}, 48); if (X.squad.next?.kind === 'block') row = X.squad.next; }
       if (!row) return { error: 'no roadblock in 20 s', over: g.over };
       const units = row.units.slice(), rec = row.rec, lanes = units.map((u) => u.lane), out = { units: units.length, lanes: lanes.slice(), of: g.path.lanes, ahead: g.pur.block, near: Math.min(...units.map((u) => u.s - g.phys.s)) };
       out.open = row.open; g.apLane = row.open;
       g.fastForward(1, {}, 48); out.held = units.every((u, i) => u.lane === lanes[i]);
-      for (let k = 0; k < 60 && rec.metAt < 0 && !g.over; k++) { X.bar.bar = 3.1; g.fastForward(0.25, {}, 48); }
+      for (let k = 0; k < 60 && rec.metAt < 0 && !g.over; k++) { X.bar.bar = 3.1; g.pur.bust = g.pur.under = 0; g.fastForward(0.25, {}, 48); }
       return { ...out, met: rec.metAt, ways: rec.ways, released: units.every((u) => !u.order && !u.blockFor), over: g.over, why: g.over ? document.querySelector('.result h2')?.textContent : '' };
     });
     expect(!r.error && r.units >= 2 && !r.lanes.includes(r.open) && new Set(r.lanes).size === r.units && r.held && r.met > 0 && r.ways >= 1 && r.released && !r.over, JSON.stringify(r));

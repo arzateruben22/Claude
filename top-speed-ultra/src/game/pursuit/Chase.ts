@@ -136,9 +136,10 @@ export class Chase {
     // the searchlight, and what it does to the units
     if (R.light) this.light.tick(dt, held ? 0 : bar.heat, v, T, net);
     this.lit(t);
+    T.still = CHASE.still[bar.heat];
     T.cop.hang = this.squad.air > 0 && bar.heat >= 2 ? CHASE.hang : 0;
     T.cop.cap = bar.heat >= 5 ? this.topOwn * CHASE.hold.outrun : 0;
-    T.cop.mul = this.light.close; T.cop.tapFrom = 6.5;
+    T.cop.mul = this.light.close; T.cop.tapFrom = 6.5; T.cop.see = CHASE.hold.see; T.cop.look = CHASE.hold.look;
 
     // the police
     const waves = this.squad.waves, hard = bar.heat >= 5 ? clamp(bar.held / CHASE.waves.hardAt, 0, 1) : 0;

@@ -114,7 +114,7 @@ export class Squad {
     // whose turn it is beside you: the nearest `level` of them, for `turn` s, then a rest; the others wait behind
     this.turnT -= dt;
     if (this.turnT <= 0) { this.on = !this.on || !CHASE.rest[h]; this.turnT = this.on ? CHASE.turn[h] || 1e9 : CHASE.rest[h]; }
-    let left = this.on ? CHASE.level[h] : 0;
+    let left = this.on || !CHASE.rest[h] ? CHASE.level[h] : 0;
     for (const c of cops) if (!c.order) c.wait = true;
     for (; left > 0; left--) {
       let n: TrafficCar | null = null, d = 1e9;
@@ -226,7 +226,7 @@ export class Squad {
     if (g < 0) return -1;
     this.pick = g;
     // the lanes nearest you first, never the open one
-    let m = 0, left = Math.min(n - 1, free);
+    let m = 0, left = Math.min(n - 1 - (this.r() < CHASE.waves.gapTwo ? 1 : 0), free);
     for (let d = 0; d < n && left > 0; d++) for (const i of d ? [mine - d, mine + d] : [mine]) if (i >= 0 && i < n && i !== g && left > 0) { m |= 1 << i; left--; }
     return count(m) >= 2 ? m : -1;
   }
