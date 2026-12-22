@@ -327,7 +327,7 @@ Money rules, in order: line totals (`(unit price by tier + variants + options) x
 
 `links` is `{ manage, account, order, gift, pass, pay, site }`, only the ones that exist. `sms` is the same message in one or two short sentences with one link.
 
-The three `policy.sentences` are plain and complete, with the numbers in them. A site may write its own wording from the numbers; it must not leave any number out.
+The three `policy.sentences` are plain and complete, with the numbers in them. A site may write its own wording from the numbers; it must not leave any number out. A length of time reads in hours up to 47 and in days from 48 on: "less than 14 days away", never "336 hours".
 
 ### Cancelling and no-shows
 
@@ -727,7 +727,7 @@ A hook that needs to undo money (the slot was lost while the customer paid) retu
 | `admin.booking.noShow { id, fee: "policy" or "none" }` | marks no-show, applies the fee shown |
 | `admin.booking.move { id, slot }` | free for the customer, whenever |
 | `admin.booking.change { id, lines, partySize }` | other services, size or party. Priced again under the same policy; what was paid stays paid; the new length must fit |
-| `admin.booking.repeat { id, everyWeeks, count }` | up to 12 more at the same time with the same person. `{ made, clashes }` |
+| `admin.booking.repeat { id, everyWeeks, count }` | up to 12 more at the same time with the same person. `{ made, clashes: [{ start, why }] }`. A visit that was booked with a credit is repeated with credits, soonest first. When they run out, the rest is not made and comes back in `clashes` with `why: "no_credit"`: nobody is asked to pay for a visit their plan covers |
 | `admin.booking.say { id, what, minutes }` | `on_the_way`, `late` or `ready` to the customer |
 | `admin.block.add { resourceId, start, end, note }` `admin.block.remove { id }` | time off. Over bookings it answers `conflict` with `error.bookings` |
 | `admin.day.close { date, resourceId, then, reason, preview, idem }` | owner. No new bookings that day, for everyone or one person. `then`: `keep` the visits that are booked, or `cancel` them and give everything back. `preview: true` only lists them: `{ bookings: [{ id, start, client, returnsCents }], returnsCents }`. The console moves visits one by one with `admin.booking.move` |
@@ -747,7 +747,7 @@ A hook that needs to undo money (the slot was lost while the customer paid) retu
 | `admin.order.time { id, minutes }` | later than promised: the new time, and an email to the customer |
 | `admin.order.number { }` | the next number for someone at the counter who has not ordered online, so that both stand in one line |
 | `admin.stock` `admin.stock.set { id, left, soldOut, nextAt }` | |
-| `admin.queue` `admin.queue.add { lane, itemId, label }` `admin.queue.step { id, status }` `admin.queue.remove { id }` `admin.queue.pause { on, reason, minutes, addMinutes }` | the live line; `pause` also stops online orders. `addMinutes` with `on: false`: open, but every new order takes this much longer (a busy hour) |
+| `admin.queue` `admin.queue.add { lane, itemId, label }` `admin.queue.step { id, status }` `admin.queue.remove { id }` `admin.queue.pause { on, reason, minutes, addMinutes }` | the live line; `pause` also stops online orders. Gift cards, packs and prepaid codes can still be bought. `addMinutes` with `on: false`: open, but every new order takes this much longer (a busy hour) |
 | `admin.waits { date }` `admin.wait.remove { id }` | who is waiting for an opening |
 | `admin.voucher.look { code }` `admin.voucher.redeem { code or voucherId, uses, amountCents, bookingId, orderId, lane, idem }` | gift cards, passes and prepaid codes at the counter. `voucherId` from the client's page, for someone whose phone is dead |
 | `admin.purchase.new { packId or planId or lines, clientId or client, pay, idem }` | a pack or prepaid codes sold at the counter (`cash`, `reader`), or a link to pay for them. A plan needs a card, so only `link` |
