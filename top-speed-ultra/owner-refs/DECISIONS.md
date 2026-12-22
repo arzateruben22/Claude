@@ -1854,6 +1854,26 @@ Decided: every car (the new ones and the rest) is sharp and fully detailed on th
 from car to car: no soft stand-in picture, no low-detail model, no blank tile, no pop from soft to sharp. It goes into
 the menu system build (look B) and the prize cars build.
 
+## 2026-12-21 ~4:45 PM PT: only 200 Founder Editions?
+
+The owner, quoting my description of the 1-of-1 emblem:
+
+> I like this idea, what if we only have 200 instead ? And make it more limited edition like that ?
+
+Read as: the Founder Edition becomes a run of 200, numbered 1 to 200, and never more. My answer the same minute:
+yes, with three things that go with it, waiting for the owner's word:
+
+1. **Price.** At $9.99, all 200 bring in $1,998 before Apple's cut (about $1,700 after 15%). Recommended: $24.99 for the
+   numbered 200 (about $5,000 before the cut).
+2. **A regular OC Hypercar stays on sale at $9.99**, unlimited: the same car without the number, the flames or the
+   emblem, for players who don't want to earn it by driving or miss the 200. Free by driving stays free, no deadline.
+3. **The Mar 31, 2027 date goes** from the Founder Edition: 200 made, and when they're gone, they're gone.
+
+How it must work, whatever the price: the store's server counts, never the device; a number is held for the buyer for a
+few minutes before Apple's payment sheet opens, so nobody can pay for a 201st; the "how many are left" line shows only
+the server's real count and only once live; a refunded number is retired, never resold (as migration 0002 already
+does); test purchases take no number. The plaque and the emblem read "042 / 200".
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
