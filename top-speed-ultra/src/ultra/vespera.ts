@@ -4,6 +4,7 @@
 import * as T from 'three';
 import { Kit, curve, mat } from '../preview/car-kit';
 import { shapeFor } from '../preview/car-shape';
+import { butterflyPose } from './door-pose';
 import { box, cabin, enamel, led, line, point, range, skin, solid } from './coachGeometry';
 
 export const DONOR = 'rossini-corsa';
@@ -179,7 +180,7 @@ export function buildVespera(high:boolean, drive=false, parked=false){
   if(!parked)tail.vertexColors=true;
   return {group,
     doors(up:number) {
-      hinges.forEach((h,i)=>{h.rotation.set(-up*1.165,(i===0?-1:1)*up*.324,(i===0?1:-1)*up*.211);});
+      hinges.forEach((h,i)=>butterflyPose(h,up,i===0));
     },
     lamps(brake:boolean,blink:number,rev:boolean,elapsed=Infinity){
       if(parked)return;

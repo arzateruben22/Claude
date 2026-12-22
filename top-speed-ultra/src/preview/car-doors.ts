@@ -1,0 +1,473 @@
+// The driver's door that opens (owner, 2026-12-21: "make sure the animations when getting out the car and parking is
+// super smooth and butterfly doors work accordingly"; owner-refs/DECISIONS.md).
+//
+// The bodies are built in one piece with painted shut lines (car-body.ts), so the door is a separate leaf laid over the
+// driver's (left, -x) door from the car's own numbers (car-shape.ts: the door's shut line `door`, the side glass `SG`,
+// the plan width `WP`, the roof `RH`): its outer skin in the paint the mirrors wear (no shut lines, swapped with the
+// paint by PlayerCar.setPaint), a door card inside, the frameless glass above, and a dark opening on the body that the
+// leaf uncovers. Leaf and opening are hidden while the door is shut (no draw calls, nothing to upload twice), so every
+// car looks exactly as before until a door moves.
+//
+// Two kinds (carDoorKind in src/ultra/atelier.ts decides which car has which):
+//   - 'swing': an ordinary front-hinged door, about 60 degrees round a vertical hinge at its front edge;
+//   - 'butterfly': up and forward round a hinge at the A-pillar, the same motion as the showroom study's
+//     (vespera.ts butterflyPose: 1.165 rad up, 0.324 out, 0.211 tilt).
+// The driver's door mirror is mounted on the door (its stalk roots in the door's shoulder), so it rides on the leaf
+// (repair round, 2026-12-21: left on the body, the raised butterfly cut through its housing the whole time it was open,
+// and a swing door left it hanging in the doorway): buildCar({ doorMirror: true }) builds it apart and the door carries
+// it. `limit` (0..1 of the full opening) keeps the leaf out of a neighbour that parks close (the walking pages measure
+// the bay). The door card and the opening are a lit leather tone, not black (the repair round: from the step the
+// open leaf's inner face and the opening filled the top of the view in near-black).
+import * as THREE from 'three';
+import { Kit, curve, v3, clamp, lerp, type V3, gridGeo } from './car-kit';
+import { shapeFor, type CarId } from './car-shape';
+import { butterflyPose } from '../ultra/door-pose';
+import { bodyFor } from './car-body';
+import { STEP_PATCH } from '../game/CabinStep';
+
+export type DoorKind = 'swing' | 'butterfly';
+export const SWING_OPEN = (60 * Math.PI) / 180;
+const CARD = 0.065;            // the door's thickness, skin to card
+
+export interface CarDoor {
+  readonly kind: DoorKind;
+  readonly group: THREE.Group;           // under the car's group: the opening and the hinge
+  readonly hinge: THREE.Group;
+  /** 0 shut .. 1 open (times limit); already eased by the caller's timeline */
+  set(amount: number): void;
+  readonly amount: number;
+  /** the largest opening this bay allows, 0..1 (a neighbour close on the driver's side) */
+  limit: number;
+  /** what the tests read: the opening, the hinge's angle, how far the leaf's rear corner rose and stands out */
+  state(): { kind: DoorKind; amount: number; limit: number; degrees: number; rise: number; out: number; shown: boolean; mirror: boolean };
+  /** the leaf's outline points in the car's frame at an opening (for the bay and clipping checks) */
+  pointsAt(amount: number): THREE.Vector3[];
+  /** the leaf's surface samples (skin, card and glass, every grid point) in the car's frame at an opening */
+  surfaceAt(amount: number): THREE.Vector3[];
+  /** the leaf's surface subdivided to about 1.5 cm (the clipping test's samples) */
+  denseAt(amount: number): THREE.Vector3[];
+  /** the carried mirror's samples (housing, glass and stalk vertices) in the car's frame at an opening; [] without one */
+  mirrorAt(amount: number): THREE.Vector3[];
+  /** whether the driver's mirror rides on the leaf */
+  readonly mirror: boolean;
+  /** another object (the cockpit's own door card and side glass) posed with the leaf about the same hinge; its
+   *  geometry in the car's frame, placed under `parent` (which shares the car's frame) */
+  follow(obj: THREE.Object3D, parent: THREE.Object3D): void;
+  /** the soft patch under the car eased by k (0 as built .. 1 the step's, CabinStep STEP_PATCH) */
+  lighten(k: number): void;
+  /** hand the carried mirror back to the body and release the door's own geometry and materials */
+  dispose(): void;
+  readonly pivot: THREE.Vector3;
+}
+// the door card's leather and the opening behind the leaf (the cabin's side seen from outside): lit, warm tones, so the
+// step never looks into a black slab (sRGB: a cognac-grey card, a darker cabin shade)
+export const CARD_TONE = 0x7a6450, HOLE_TONE = 0x4e4238;
+const toned = (base: THREE.Material | undefined, hex: number) => {
+  if (!base) return undefined;
+  const m = base.clone() as THREE.MeshStandardMaterial;
+  if (m.color) m.color.setHex(hex);
+  if ('map' in m) m.map = null;
+  m.name = 'door-' + hex.toString(16);
+  return m;
+};
+
+function oriented(g: THREE.BufferGeometry, want: THREE.Vector3) {
+  const n = g.getAttribute('normal'); let s = 0;
+  for (let i = 0; i < n.count; i++) s += n.getX(i) * want.x + n.getY(i) * want.y + n.getZ(i) * want.z;
+  if (s < 0) {
+    const ix = g.index!; for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i + 1); ix.setX(i + 1, ix.getX(i + 2)); ix.setX(i + 2, a); }
+    g.computeVertexNormals();
+  }
+  return g;
+}
+const both = (g: THREE.BufferGeometry) => {
+  // a sheet seen from both sides (the glass) without a double-sided material (a second shader program)
+  const b = g.clone(), ix = b.index!; for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i + 1); ix.setX(i + 1, ix.getX(i + 2)); ix.setX(i + 2, a); }
+  const n = b.getAttribute('normal'); for (let i = 0; i < n.count; i++) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i));
+  return [g, b];
+};
+
+/** the driver's door's outline on the side, in (z, y) and the plan width at a z: shared by the leaf and the opening */
+export function doorOutline(car: CarId) {
+  const P = shapeFor(car), W = curve(P.WP), RH = curve(P.RH);
+  const [fb, rb, rt, ft] = P.door;
+  // the window: from the belt (the door's top edge) up to the side glass's top line; it starts 0.12 m behind the door
+  // mirror's stalk (the mirror stays on the body) and ends at the door's rear edge
+  const mz = P.mirrorAt[2] + 0.12, zw0 = Math.max(ft[0] + 0.04, mz), zw1 = rt[0] - 0.03;
+  const topLine = (z: number) => {
+    const t = clamp((z - P.SG.ftZ) / (P.SG.rt[0] - P.SG.ftZ), 0, 1);
+    return Math.min(RH(z) - 0.05, lerp(RH(P.SG.ftZ) - 0.04, P.SG.rt[1], t));
+  };
+  const beltAt = (z: number) => lerp(ft[1], rt[1], clamp((z - ft[0]) / (rt[0] - ft[0]), 0, 1));
+  // the window's front edge leans back with the A-pillar: from the belt at zw0 up to the top line further back
+  const zTopFront = Math.max(zw0, Math.min(zw1 - 0.2, P.SG.ftZ));
+  return { P, W, RH, fb, rb, rt, ft, zw0, zw1, topLine, beltAt, zTopFront };
+}
+
+/** how far in from the skin the opening reaches: the plan half width at the side glass's foot, where the cabin begins */
+function doorDepth(car: CarId) {
+  const { P, fb, rb, rt, ft } = doorOutline(car), GB = curve(P.GB), z0 = Math.min(fb[0], ft[0]), z1 = Math.max(rb[0], rt[0]);
+  let m = Infinity;
+  for (let i = 0; i <= 8; i++) m = Math.min(m, GB(lerp(z0, z1, i / 8)));
+  return Math.max(0.4, Math.min(m, P.cabinW) - 0.04);
+}
+
+/**
+ * The body's own door skin, taken out while the leaf is open (2026-12-22: the body is one piece with a painted shut line,
+ * so with the door raised its red skin and shoulder still stood across the doorway, and the eye stepped out through it).
+ * Each body mesh gets a second index, its triangles clipped along the door's outline (the driver's side only), and
+ * open(true) swaps the two: no new draw call, material or program, and shut it draws exactly as before. The clipped
+ * edges' vertices are added once, when the car is built.
+ */
+function doorway(body: THREE.Object3D, car: CarId) {
+  const { fb, rb, rt, ft, beltAt } = doorOutline(car);
+  // the outline in (z, y), wound so that inside is left of every edge; its top a little over the belt, where the
+  // shoulder rolls into the glass
+  const Q = [[fb[0], fb[1]], [rb[0], rb[1]], [rt[0], beltAt(rt[0]) + 0.03], [ft[0], beltAt(ft[0]) + 0.03]] as [number, number][];
+  const area = Q.reduce((s, a, i) => { const b = Q[(i + 1) % 4]; return s + a[0] * b[1] - b[0] * a[1]; }, 0);
+  if (area < 0) Q.reverse();
+  const z0 = Math.min(...Q.map((q) => q[0])), z1 = Math.max(...Q.map((q) => q[0])), y0 = Math.min(...Q.map((q) => q[1])), y1 = Math.max(...Q.map((q) => q[1]));
+  // and only out from the glass's foot: a plane down the car (clean where the shoulder rolls in, not a triangle's edge)
+  const lim = doorDepth(car);
+  const cuts: { mesh: THREE.Mesh; shut: THREE.BufferAttribute; open: THREE.BufferAttribute }[] = [];
+  for (const o of body.children) {
+    const mesh = o as THREE.Mesh, g = mesh.geometry as THREE.BufferGeometry | undefined;
+    if (!mesh.isMesh || !g?.index || !['paint', 'dark', 'trim', 'carbon', 'gloss'].includes(mesh.name)) continue;
+    const had = g.userData.doorway as { shut: THREE.BufferAttribute; open: THREE.BufferAttribute } | undefined;
+    if (had) { cuts.push({ mesh, ...had }); continue; }
+    const names = Object.keys(g.attributes), at = names.map((n) => g.attributes[n] as THREE.BufferAttribute), pos = g.attributes.position as THREE.BufferAttribute;
+    if (at.some((a) => !(a.array instanceof Float32Array) || (a as unknown as { isInterleavedBufferAttribute?: boolean }).isInterleavedBufferAttribute)) continue;
+    const sizes = at.map((a) => a.itemSize), zi = names.indexOf('position'), extra: number[][] = names.map(() => []);
+    let added = 0;
+    type Vert = number[][];                                         // one vertex: each attribute's numbers
+    const read = (i: number): Vert => at.map((a, k) => Array.from({ length: sizes[k] }, (_, c) => a.array[i * sizes[k] + c] as number));
+    const mix = (a: Vert, b: Vert, t: number): Vert => a.map((v, k) => v.map((x, c) => x + (b[k][c] - x) * t));
+    const put = (v: Vert) => { v.forEach((x, k) => extra[k].push(...x)); return pos.count + added++; };
+    const ix = g.index, src = ix.array, PA = pos.array, keep = new Uint32Array(ix.count), more: number[] = [];
+    let kept = 0, hit = false;
+    for (let i = 0; i < ix.count; i += 3) {
+      const a = src[i], b = src[i + 1], c = src[i + 2], p = a * 3, q = b * 3, r = c * 3;
+      // most triangles are nowhere near the door: out on plain numbers, no arrays made
+      if ((PA[p] >= -lim && PA[q] >= -lim && PA[r] >= -lim)
+        || (PA[p + 2] >= z1 && PA[q + 2] >= z1 && PA[r + 2] >= z1) || (PA[p + 2] <= z0 && PA[q + 2] <= z0 && PA[r + 2] <= z0)
+        || (PA[p + 1] >= y1 && PA[q + 1] >= y1 && PA[r + 1] >= y1) || (PA[p + 1] <= y0 && PA[q + 1] <= y0 && PA[r + 1] <= y0)) {
+        keep[kept++] = a; keep[kept++] = b; keep[kept++] = c; continue;
+      }
+      // the triangle less the (convex) outline: what each edge leaves outside, then on with what is inside
+      let inside: Vert[] = [read(a), read(b), read(c)];
+      const out: Vert[][] = [];
+      for (let e = 0; e < 5 && inside.length > 2; e++) {
+        const m = Q[e % 4], n = Q[(e + 1) % 4], d = (v: Vert) => e === 4 ? -v[zi][0] - lim : (n[0] - m[0]) * (v[zi][1] - m[1]) - (n[1] - m[1]) * (v[zi][2] - m[0]);
+        const inn: Vert[] = [], off: Vert[] = [];
+        inside.forEach((v, n) => {
+          const w = inside[(n + 1) % inside.length], dv = d(v), dw = d(w);
+          (dv >= 0 ? inn : off).push(v);
+          if (dv >= 0 !== dw >= 0) { const m = mix(v, w, dv / (dv - dw)); inn.push(m); off.push(m); }
+        });
+        if (off.length > 2) out.push(off);
+        inside = inn;
+      }
+      if (inside.length < 3) { keep[kept++] = a; keep[kept++] = b; keep[kept++] = c; continue; }          // it only came near the outline
+      hit = true;
+      for (const poly of out) { const n = poly.map(put); for (let k = 2; k < n.length; k++) more.push(n[0], n[k - 1], n[k]); }
+    }
+    if (!hit) continue;
+    names.forEach((n, k) => {
+      const a = at[k], big = new Float32Array(a.array.length + extra[k].length);
+      big.set(a.array as Float32Array); big.set(extra[k], a.array.length);
+      g.setAttribute(n, new THREE.BufferAttribute(big, sizes[k], a.normalized));
+    });
+    const list = pos.count + added > 65535 ? new Uint32Array(kept + more.length) : new Uint16Array(kept + more.length);
+    list.set(keep.subarray(0, kept)); list.set(more, kept);
+    const open = new THREE.BufferAttribute(list, 1);
+    g.userData.doorway = { shut: ix, open };
+    cuts.push({ mesh, shut: ix, open });
+  }
+  return (on: boolean) => { for (const c of cuts) c.mesh.geometry.setIndex(on ? c.open : c.shut); };
+}
+
+export function buildCarDoor(car: CarId, kind: DoorKind, mats: Record<string, THREE.Material | undefined>, quality: 'phone' | 'high' = 'phone', mirror: THREE.Object3D | null = null, body: THREE.Object3D | null = null, under: THREE.Object3D | null = body): CarDoor {
+  const O = doorOutline(car), { W, fb, rb, rt, ft, zw0, zw1, topLine, beltAt, zTopFront } = O;
+  const nu = quality === 'high' ? 14 : 9, nv = quality === 'high' ? 6 : 4;
+  const sx = (z: number, k = 1) => -(W(z) * k + 0.006);            // just outside the skin, driver's side (-x)
+  const skin = new Kit(), open = new Kit();
+  // the panel: rows along z (front to rear), each from the sill line up to the belt
+  const panel = (inset: number, k: number) => {
+    const rows: V3[][] = [];
+    for (let i = 0; i <= nu; i++) {
+      const u = i / nu, zb = lerp(fb[0], rb[0], u), yb = lerp(fb[1], rb[1], u), zt = lerp(ft[0], rt[0], u), yt = lerp(ft[1], rt[1], u);
+      const col: V3[] = [];
+      for (let j = 0; j <= nv; j++) {
+        const v = j / nv, z = lerp(zb, zt, v), y = lerp(yb, yt, v);
+        // the side's own curve: a little fuller at the shoulder, tucked at the sill
+        const bulge = 0.985 + 0.02 * Math.sin(Math.PI * v) - 0.012 * (1 - v) ** 3;
+        col.push(v3(sx(z, bulge * k) + inset, y, z));
+      }
+      rows.push(col);
+    }
+    return rows;
+  };
+  const outer = panel(0, 1), inner = panel(CARD, 1);
+  skin.add('paint', oriented(gridGeo(outer), v3(-1, 0, 0)));
+  skin.add('card', oriented(gridGeo(inner), v3(1, 0, 0)));
+  // the door's edges (front, rear, sill, belt): skin to card, in paint
+  const edge = (a: V3[], b: V3[], out: V3) => skin.add('paint', oriented(gridGeo([a, b]), out));
+  edge(outer[0], inner[0], v3(0, 0, -1)); edge(outer[nu], inner[nu], v3(0, 0, 1));
+  edge(outer.map((c) => c[0]), inner.map((c) => c[0]), v3(0, -1, 0)); edge(outer.map((c) => c[nv]), inner.map((c) => c[nv]), v3(0, 1, 0));
+  // the glass: from the belt (zw0..zw1) to the top line, its front edge leaning back with the pillar
+  const glassRows: V3[][] = [];
+  for (let i = 0; i <= 6; i++) {
+    const u = i / 6, zb = lerp(zw0, zw1, u), zt = lerp(zTopFront, zw1, u);
+    const col: V3[] = [];
+    for (let j = 0; j <= 2; j++) {
+      const v = j / 2, z = lerp(zb, zt, v), y0 = beltAt(zb) + 0.004, y1 = topLine(zt);
+      // the glass leans in toward the roof (the canopy's tumblehome)
+      col.push(v3(sx(z, lerp(0.975, 0.86, v)) + 0.012 + CARD * 0.4, lerp(y0, y1, v), z));
+    }
+    glassRows.push(col);
+  }
+  for (const g of both(oriented(gridGeo(glassRows), v3(-1, 0, 0)))) skin.add('glass', g);
+  // the opening the leaf uncovers: the door's outline and the window's, just outside the skin, dark (the cabin behind)
+  open.add('hole', oriented(gridGeo(panel(-0.002, 1)), v3(-1, 0, 0)));
+  open.add('hole', oriented(gridGeo(glassRows.map((c) => c.map((p) => v3(p.x - 0.014 - CARD * 0.4, p.y, p.z)))), v3(-1, 0, 0)));
+
+  // the opening's own sides, skin to cabin (2026-12-22, with the skin taken out: without them the front wheel showed
+  // through the doorway from the seat): the post ahead of the door, the one behind it, and the sill between
+  const lim = doorDepth(car);
+  const side = (b: [number, number], t: [number, number], n: V3) => {
+    const rows = [0, 0.5, 1].map((u) => { const z = lerp(b[0], t[0], u), y = lerp(b[1], t[1] + 0.03, u), w = Math.max(lim + 0.02, W(z) - 0.012); return [v3(-w, y, z), v3(-(w + lim) / 2, y, z), v3(-lim + 0.02, y, z)]; });
+    open.add('hole', oriented(gridGeo(rows), n));
+  };
+  side([fb[0], fb[1]], [ft[0], ft[1]], v3(0, 0, 1)); side([rb[0], rb[1]], [rt[0], rt[1]], v3(0, 0, -1));
+  open.add('card', oriented(gridGeo([0, 0.25, 0.5, 0.75, 1].map((u) => { const z = lerp(fb[0], rb[0], u), y = lerp(fb[1], rb[1], u) + 0.002; return [v3(-(W(z) - 0.012), y, z), v3(-lim + 0.02, y, z)]; })), v3(0, 1, 0)));
+
+  const group = new THREE.Group(); group.name = 'driver-door';
+  const hinge = new THREE.Group(); hinge.name = kind === 'butterfly' ? 'left-butterfly' : 'left-door';
+  const leaf = new THREE.Group(); leaf.name = 'door-leaf';
+  const zF = Math.min(fb[0], ft[0]);
+  // swing: a vertical hinge on the door's front edge at the skin. Butterfly: on the front edge at the skin, low (just
+  // over the sill) so the leaf's foot swings out of the sill as it rises; on a raked (dihedral) front edge, at the edge's
+  // top by the A-pillar, where the top corner would otherwise swing down into the fender. Both checked clear of the
+  // body, the mirror and the roof through the whole travel by doorClearance (tests/getout-doors.mjs).
+  const raked = fb[0] - ft[0] > 0.2;
+  const pivot = kind === 'butterfly' ? (raked ? v3(-W(zF), ft[1] - 0.02, zF + 0.02) : v3(-W(zF) - 0.03, fb[1] + 0.05, zF - 0.08)) : v3(sx(zF), (fb[1] + ft[1]) / 2, zF + 0.02);
+  hinge.position.copy(pivot); leaf.position.copy(pivot).negate();
+  hinge.add(leaf); group.add(hinge);
+  const own = [toned(mats.interior ?? mats.dark, CARD_TONE), toned(mats.interior ?? mats.dark, HOLE_TONE)];
+  const m: Record<string, THREE.Material | undefined> = {
+    paint: mats.mirrorPaint ?? mats.paint, card: own[0], glass: mats.glass, hole: own[1],
+  };
+  // the leaf's skin in its own group (hidden while shut: no draw calls); the carried mirror beside it, always drawn,
+  // as it was on the body
+  const skinG = new THREE.Group(); skinG.name = 'door-skin'; leaf.add(skinG);
+  skin.build(m, skinG, { shadow: (k) => k === 'paint' });
+  const holeG = new THREE.Group(); holeG.name = 'door-opening'; group.add(holeG);
+  const holes = open.build(m, holeG);
+  for (const h of Object.values(holes)) { const mm = h; mm.renderOrder = 0; }
+  // polygon offset on the opening would need its own material (a new program); 6 mm outside the skin holds instead
+  skinG.visible = holeG.visible = false;
+  const home = mirror?.parent ?? null;
+  if (mirror) leaf.add(mirror);
+  const mirrorPts: THREE.Vector3[] = [];
+  if (mirror) {
+    mirror.updateMatrix();
+    mirror.traverse((o) => {
+      const g = (o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined; if (!g) return;
+      const pos = g.getAttribute('position'), step = Math.max(1, Math.floor(pos.count / 160));
+      for (let i = 0; i < pos.count; i += step) mirrorPts.push(new THREE.Vector3().fromBufferAttribute(pos, i));
+    });
+  }
+  const followers: THREE.Object3D[] = [];
+
+  // the rear-bottom corner (the rise) and the outline points (the clipping and bay checks)
+  const corner = v3(sx(rb[0]), rb[1], rb[0]);
+  const outline = [...outer.flatMap((c) => [c[0], c[nv]]), ...glassRows.flatMap((c) => [c[0], c[2]]), ...inner.flatMap((c) => [c[0], c[nv]])];
+  const surface = [...outer.flat(), ...inner.flat(), ...glassRows.flat()];
+  // (the tests' dense samples: each grid quad subdivided to about 1.5 cm; built on first use)
+  let denseRest: THREE.Vector3[] | null = null;
+  const denseOf = () => denseRest ??= [outer, inner, glassRows].flatMap((G) => {
+    const out: THREE.Vector3[] = [];
+    for (let i = 0; i + 1 < G.length; i++) for (let j = 0; j + 1 < G[i].length; j++) {
+      const a = G[i][j], b = G[i + 1][j], c = G[i][j + 1], d = G[i + 1][j + 1];
+      const nu = Math.max(1, Math.ceil(a.distanceTo(b) / 0.015)), nv = Math.max(1, Math.ceil(a.distanceTo(c) / 0.015));
+      for (let u = 0; u <= nu; u++) for (let v = 0; v <= nv; v++) {
+        const p = new THREE.Vector3().copy(a).lerp(b, u / nu), q = new THREE.Vector3().copy(c).lerp(d, u / nu);
+        out.push(p.lerp(q, v / nv));
+      }
+    }
+    return out;
+  });
+  const pose = new THREE.Object3D(), tmp = new THREE.Vector3();
+  const apply = (o: THREE.Object3D, a: number) => {
+    if (kind === 'butterfly') butterflyPose(o, a, true);
+    else o.rotation.set(0, -SWING_OPEN * a, 0);
+  };
+  const at = (p: THREE.Vector3, a: number, out = new THREE.Vector3()) => {
+    pose.position.copy(pivot); apply(pose, a); pose.updateMatrix();
+    return out.copy(p).sub(pivot).applyMatrix4(pose.matrix);
+  };
+  let amount = 0;
+  const way = body ? doorway(body, car) : null;
+  const patch = (under?.getObjectByName('contact-shadow') as THREE.Mesh | undefined)?.material as THREE.MeshBasicMaterial | undefined, patch0 = patch?.opacity ?? 0;
+  const door: CarDoor = {
+    kind, group, hinge, pivot, limit: 1,
+    get amount() { return amount; },
+    set(a: number) {
+      a = clamp(a, 0, 1) * door.limit;
+      if (a === amount) return;
+      amount = a;
+      apply(hinge, a);
+      for (const f of followers) apply(f, a);
+      const on = a > 1e-4;
+      if (on !== skinG.visible) way?.(on);
+      skinG.visible = holeG.visible = on;
+    },
+    lighten(k: number) { if (patch) patch.opacity = patch0 * (1 - (1 - STEP_PATCH) * k); },
+    state() {
+      const p = at(corner, amount, tmp);
+      return { kind, amount: +(amount / (door.limit || 1)).toFixed(4), limit: +door.limit.toFixed(3), degrees: +((kind === 'butterfly' ? 1.165 : SWING_OPEN) * amount * 180 / Math.PI).toFixed(2), rise: +(p.y - corner.y).toFixed(3), out: +(-p.x - W(p.z)).toFixed(3), shown: skinG.visible, mirror: !!mirror };
+    },
+    pointsAt(a: number) { return outline.map((p) => at(p, a)); },
+    surfaceAt(a: number) { return surface.map((p) => at(p, a)); },
+    denseAt(a: number) { return denseOf().map((p) => at(p, a)); },
+    mirrorAt(a: number) { return mirrorPts.map((p) => at(p, a)); },
+    mirror: !!mirror,
+    follow(obj, parent) {
+      const f = new THREE.Group(); f.name = 'door-follow'; f.position.copy(pivot); obj.position.copy(pivot).negate();
+      f.add(obj); parent.add(f); followers.push(f); apply(f, amount);
+    },
+    dispose() {
+      way?.(false); door.lighten(0);
+      if (mirror) { if (home) home.add(mirror); else mirror.removeFromParent(); }
+      for (const f of followers) { const o = f.children[0]; if (o) { o.position.set(0, 0, 0); f.parent?.add(o); } f.removeFromParent(); }
+      group.removeFromParent();
+      group.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
+      for (const x of own) x?.dispose();
+    },
+  };
+  return door;
+}
+
+/** add the driver's door to a car built by buildCar (its group's userData.materials), or null without them */
+export function addCarDoor(g: THREE.Group, car: CarId, kind: DoorKind, quality: 'phone' | 'high' = 'phone') {
+  const mats = g.userData.materials as Record<string, THREE.Material> | undefined;
+  if (!mats) return null;
+  const d = buildCarDoor(car, kind, mats, quality, (g.userData.doorMirror as THREE.Object3D | undefined) ?? null, g);
+  g.add(d.group);
+  return d;
+}
+
+/**
+ * How far the door may open in a bay: the largest share of the full opening (in 0.05 steps, at least 0.35) whose leaf
+ * stays `gap` clear of every obstacle that `blocked(x, z)` (in the car's frame, metres, ground plan) reports. The
+ * walking pages pass their colliders (another parked car, a post); the drive scene takes the same number from the page.
+ */
+export function bayLimit(door: CarDoor, blocked: (x: number, z: number) => boolean) {
+  for (let f = 1; f >= 0.35; f -= 0.05) {
+    const pts = [...door.pointsAt(f), ...door.mirrorAt(f)];
+    if (!pts.some((p) => blocked(p.x, p.z))) return +f.toFixed(2);
+  }
+  return 0.35;
+}
+
+/**
+ * Clipping report for the tests (repair round, 2026-12-21: the first version tested only the leaf's outline points
+ * against the mirror's centre point, and passed while the raised butterfly cut through the housing). Over the opening
+ * (10 steps):
+ *   - inside: leaf samples (every grid point of the skin, the card and the glass) and the carried mirror's samples
+ *     (housing, glass and stalk) inside the body (under the canopy's roof, or under the skin below the belt), away
+ *     from the hinge;
+ *   - mirrorHits: dense leaf samples (about every 1.5 cm) inside the driver's mirror housing (its superellipse pod as
+ *     an ellipsoid 10% oversize, in the mirror's own aim) or within 1.5 cm of its stalk's centre line, in the mirror's
+ *     real mount: riding on the leaf when the door carries it, on the body when it doesn't; the hits the shut door
+ *     already has (the stalk's root in the door's shoulder) are not counted;
+ *   - fixedMirrorHits: the same against a mirror left on the body (what the door would cut without carrying it).
+ */
+export function doorClearance(car: CarId, door: CarDoor) {
+  const O = doorOutline(car), P = O.P, GB = curve(P.GB);
+  const zF = Math.min(O.fb[0], O.ft[0]) - 0.03, zR = Math.max(O.rb[0], O.rt[0]) + 0.03, card = P.cabinW - 0.06;
+  const B = bodyFor(car), MS = P.mirrorScale ?? 1, L = P.mirrorStalk ?? 1, A = B.MIRROR.at;
+  const mq = B.mirrorGlassPlacement(-1).q, inv = mq.clone().invert();
+  const c0 = new THREE.Vector3(-A.x, A.y, A.z);
+  const stalk: THREE.Vector3[] = [];
+  for (let k = 0; k <= 16; k++) {
+    const t = k / 16, e = t * t * (3 - 2 * t);
+    stalk.push(new THREE.Vector3(-(A.x - 0.143 * L + 0.118 * t * (L > 1 ? 1 + (L - 1) * 0.8 : 1)), A.y - 0.147 * L + 0.132 * e * (L > 1 ? 1 + (L - 1) * 0.9 : 1), A.z + 0.032 - 0.022 * t));
+  }
+  const ax = (0.205 * MS / 2) * 1.1, ay = (0.094 * MS / 2) * 1.1, az = (0.12 * MS / 2) * 1.1, tmp = new THREE.Vector3();
+  // the mirror's volume posed as the leaf is at `a` (carried) or at rest (on the body)
+  const pose = new THREE.Object3D(), undo = new Map<number, THREE.Matrix4>();
+  const inMirror = (p: THREE.Vector3, a: number) => {
+    // bring the sample into the mirror's rest frame: undo the leaf's pose for a carried mirror
+    tmp.copy(p);
+    if (a > 0) {
+      let m = undo.get(a);
+      if (!m) { pose.position.set(0, 0, 0); if (door.kind === 'butterfly') butterflyPose(pose, a, true); else pose.rotation.set(0, -SWING_OPEN * a, 0); pose.updateMatrix(); m = pose.matrix.clone().invert(); undo.set(a, m); }
+      tmp.sub(door.pivot).applyMatrix4(m).add(door.pivot);
+    }
+    const l = tmp.clone().sub(c0).applyQuaternion(inv);
+    if ((l.x / ax) ** 2 + (l.y / ay) ** 2 + (l.z / az) ** 2 <= 1) return true;
+    for (const q of stalk) if (q.distanceTo(tmp) < 0.015) return true;
+    return false;
+  };
+  const dense = (a: number) => door.denseAt(a);
+  const restHits = () => dense(0).filter((p) => inMirror(p, 0)).length;
+  const base = restHits();
+  let inside = 0, roofMin = Infinity, mirrorHits = 0, fixedMirrorHits = 0, mirrorInside = 0;
+  const where: string[] = [];
+  const rest = [...door.surfaceAt(0), ...door.mirrorAt(0)];
+  for (let i = 1; i <= 10; i++) {
+    const a = i / 10;
+    const pts = [...door.surfaceAt(a), ...door.mirrorAt(a)], nLeaf = door.surfaceAt(a).length;
+    for (const [n, p] of pts.entries()) {
+      // a point that has not left its shut place (on the hinge line) cuts nothing the shut door doesn't
+      if (p.distanceTo(rest[n]) < 0.03) continue;
+      const x = -p.x;
+      // the door's own opening (its outline from the sill to the window's top, out from the door card) is the leaf's
+      // to move through; anywhere else inside the body is a clip: the fender ahead, the body behind, the cabin past
+      // the door card, the roof over the window
+      const own = p.z > zF && p.z < zR && p.y > P.YSILL - 0.02 && p.y < O.topLine(p.z) + 0.03 && x > card;
+      if (own || p.z <= P.ZF || p.z >= P.ZR) continue;
+      const belt = O.beltAt(p.z);
+      const underRoof = p.y > belt && p.z > P.ZC0 && p.z < P.ZC1 && x < GB(p.z) - 0.02 && p.y < O.RH(p.z) - 0.02;
+      const underSkin = p.y <= belt && p.y > P.YSILL + 0.02 && x < O.W(p.z) - 0.03;
+      if (underRoof || underSkin) { inside++; if (n >= nLeaf) mirrorInside++; if (where.length < 3) where.push(`${a} ${n >= nLeaf ? 'mirror ' : ''}${underRoof ? 'roof' : 'skin'} ${p.x.toFixed(2)},${p.y.toFixed(2)},${p.z.toFixed(2)} ${(1000 * ((underRoof ? GB(p.z) : O.W(p.z)) - x)).toFixed(0)} mm in`); }
+      if (p.z > P.ZC0 && p.z < P.ZC1 && x < GB(p.z) - 0.02) roofMin = Math.min(roofMin, p.y - O.RH(p.z));
+    }
+    const d = dense(a);
+    const carried = d.filter((p) => inMirror(p, door.mirror ? a : 0)).length;
+    mirrorHits += Math.max(0, carried - base);
+    fixedMirrorHits += Math.max(0, d.filter((p) => inMirror(p, 0)).length - base);
+  }
+  return { inside, mirrorInside, where, roofClear: roofMin === Infinity ? null : +roofMin.toFixed(3), mirrorCarried: door.mirror, mirrorHits, fixedMirrorHits, samples: door.denseAt(0).length };
+}
+
+/**
+ * The leaf's least horizontal distance to a standing person (a vertical line at x, z in the car's frame, from the
+ * ground to head height), over its whole travel: the walking pages' spawn must be clear of a closing door.
+ */
+export function leafDistance(door: CarDoor, x: number, z: number) {
+  let min = Infinity;
+  for (let i = 0; i <= 20; i++) for (const p of door.surfaceAt(i / 20)) if (p.y > 0.05 && p.y < 1.9) min = Math.min(min, Math.hypot(p.x - x, p.z - z));
+  return +min.toFixed(3);
+}
+
+/**
+ * The tests' clipping report for every body and both kinds (a door built from plain stand-in materials, with the
+ * driver's mirror carried as the game and the walking pages build it), and each leaf's least distance to a person
+ * standing at the walking pages' spawn point (car frame, `spawn`).
+ */
+export function clearanceAll(cars: readonly CarId[], spawn: { x: number; z: number }) {
+  const stand = new THREE.MeshBasicMaterial();
+  const mats: Record<string, THREE.Material> = new Proxy({}, { get: () => stand });
+  const out: Record<string, unknown>[] = [];
+  for (const car of cars) for (const kind of ['swing', 'butterfly'] as DoorKind[]) {
+    const mk = new Kit(); bodyFor(car).mirrorParts(mk, -1, true);
+    const mg = new THREE.Group(); mk.build(mats, mg);
+    const d = buildCarDoor(car, kind, mats, 'phone', mg);
+    out.push({ car, kind, ...doorClearance(car, d), spawnClear: leafDistance(d, spawn.x, spawn.z) });
+    d.dispose(); mg.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
+  }
+  stand.dispose();
+  return out;
+}

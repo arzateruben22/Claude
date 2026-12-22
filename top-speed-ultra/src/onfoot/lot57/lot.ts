@@ -9,14 +9,15 @@ import { type Batch, type P2, Kit, rand } from './geom';
 import { ORIGIN, PARKING, PLAN } from './coords';
 import { Collider, box, circ, boxMM } from './collide';
 import { trafficParts, trafficMaterials, TrafficKind } from '../../preview/traffic';
-import { buildCar, restyleCar, CarId } from '../../preview/car';
+import { buildCar, carPaint, restyleCar, CarId } from '../../preview/car';
 import { carFinish, parkedTrim } from '../../ultra/finish';
 import { shapeFor, CAR_IDS } from '../../preview/car-shape';
 import { truckWheel } from './wheels';
 import type { Mats } from './mats';
 import type { Tree } from './venue';
 import { dressLot } from './dress';
-import { parkedBody } from '../../ultra/atelier';
+import { carDoorKind, parkedBody } from '../../ultra/atelier';
+import { addCarDoor, type DoorKind } from '../../preview/car-doors';
 
 /** low: only a sedan or a coupe parks here, never a taller car (something behind the stall has to stay in view) */
 export interface Stall { x: number; z: number; face: number; row: number; mine: boolean; ada: boolean; low?: boolean }
@@ -384,13 +385,13 @@ function proxyGeometry(S: { len: number; wid: number; belt: number; roof: number
 export const yourCarId = (id: string): CarId => ((CAR_IDS as string[]).includes(id) ? id as CarId : 'rossini-gt');
 
 /** your own car in your stall, with its paint (the game's car builder) */
-export function yourCar(stall: Stall, car: CarId, paint: number | undefined, quality: 'phone' | 'high') {
+export function yourCar(stall: Stall, car: CarId, paint: number | undefined, quality: 'phone' | 'high', doors?: DoorKind) {
   // (P1d repair: on Low, the phone, a cheaper car: its body as before but four plain wheels, the food trucks' Low
   // tyre and rim scaled to the car's, in place of the garage wheels' turned tyres, machined faces, calipers and
   // discs: about 28k of the car's 62k triangles, and the lot's views were within 1% of the phone's budget)
   const low = quality === 'phone';
   const trim = carFinish();
-  const g = buildCar({ car, paint: trim.paint?.hex ?? paint, quality, cabin: 'full', wheels: !low });
+  const g = buildCar({ car, paint: trim.paint?.hex ?? paint, quality, cabin: 'full', wheels: !low, doorMirror: true });
   if (trim.paint) restyleCar(g, quality, car, { paint: trim.paint.hex, finish: trim.paint.finish });
   if (low) {
     const A = shapeFor(car).axle, mats = g.userData.materials as Record<string, THREE.Material>, w = truckWheel(0), s = A.r / 0.41;
@@ -418,7 +419,21 @@ export function yourCar(stall: Stall, car: CarId, paint: number | undefined, qua
     m.material = c;
   });
   parkedTrim(g, car, trim);
+  // (repair round, 2026-12-21) the Rovente's factory paint (candy, flop and the two-tone masks, lit by the drive's own
+  // Retro style) drew as a black silhouette on both walking pages, its raised butterfly door a black wedge: here the
+  // car wears its colour in the plain paint the other cars use (no shut lines: the mirror-paint path)
+  if (car === 'rossini-scarlatta') {
+    const mats = g.userData.materials as Record<string, THREE.Material>, hex = trim.paint?.hex ?? paint ?? shapeFor(car).paint;
+    const plain = carPaint(hex, quality, 'rossini-gt', trim.paint?.finish ?? null, true), swap = new Map<THREE.Material, THREE.Material>();
+    for (const k of ['paint', 'mirrorPaint']) if (mats[k] && mats[k] !== plain) swap.set(mats[k], plain);
+    g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && !Array.isArray(m.material)) { const n = swap.get(m.material); if (n) m.material = n; } });
+    g.userData.materials = { ...mats, paint: plain, mirrorPaint: plain };
+  }
+  // the driver's door that opens at Get out and Drive on (2026-12-21; preview/car-doors.ts, engine/car-door-walk.ts)
+  const door = addCarDoor(g, car, doors ?? carDoorKind(car), quality);
   g.name = 'your-car';
-  const collider = box(stall.x, stall.z - 0.15, 2.05, 4.7, stall.face, 'car', true, false);
-  return { group: g, collider };
+  // (not `tall`: these are low cars, and the third-person camera looks over the roof. Blocked by it, the camera had
+  // nowhere to be when you got out in third person: it sat at your head and your character was not drawn, 2026-12-22)
+  const collider = box(stall.x, stall.z - 0.15, 2.05, 4.7, stall.face, 'car', false, false);
+  return { group: g, collider, door };
 }

@@ -40,6 +40,18 @@ export function wearBody(stage:Pick<RevealStage,'car'|'dispose'>,_body:Body,q:Qu
   replaceExterior(stage.car,body.group);
   stage.dispose=()=>{body.dispose();dispose();};
 }
+/**
+ * Which driver's door a car has (owner, 2026-12-21: "butterfly doors work accordingly"; preview/car-doors.ts):
+ * butterfly on the two paid cars, the Rovente (the owner's ask for the Chad Pack car, 2026-11-16, brief-scarlatta.md)
+ * and the OC Hypercar (2026-12-21: the flagship; its document gave it no opening doors, and getting out needs one), on
+ * the OC Vespera body (its brief, OC_Ultra_Master/CLAUDE_MASTER_PROMPT.md) and on any car while the Ultra "Butterfly
+ * doors" kit is equipped (rules.ts butterfly_doors, slot 'doors'); every other car an ordinary front-hinged door.
+ */
+export function carDoorKind(car:string,earned=true):'swing'|'butterfly'{
+  if(car==='rossini-scarlatta'||car==='oc-hyper')return 'butterfly';
+  if(fitted(car,earned)===VESPERA)return 'butterfly';
+  return ultraSlot('doors')==='butterfly_doors'?'butterfly':'swing';
+}
 export function watchBodywork(fn:()=>void){
   const key=()=>[fitted(DONOR),fitted('rossini-gt')].join('/');
   let k=key();

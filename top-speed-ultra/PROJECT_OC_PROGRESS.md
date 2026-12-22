@@ -17119,6 +17119,154 @@ Was 18+ (2026-12-16). Now 13+, with the parent-or-guardian yes under 18; US only
 - A first attempt as a build-and-review workflow made no change: its agents declined because they could not see the owner's message themselves. The session made the change directly. No separate adversarial review was run on it.
 - Not done: legal review before live (still owed); a real iPhone.
 
+## 2026-12-21 ~3:00 PM PT · Park, Get out and Drive on: one eased step, opening doors, butterfly doors (local branch `claude/getout-doors-2026-12-21`, not pushed)
+
+Owner: "make sure the animations when getting out the car and parking is super smooth and butterfly doors work accordingly".
+
+- **Butterfly doors** (`atelier.carDoorKind`): the Rovente (`rossini-scarlatta`; the owner's 2026-11-16 ask, `owner-refs/briefs/brief-scarlatta.md`), the OC Vespera body fitted on the Tempesta (the master prompt's "Vespera with ... butterfly doors"), and any car with the Ultra `butterfly_doors` item equipped. Every other car (the OC Hypercar included: its spec has no opening doors) gets a conventional 60° swing door.
+- **The door** (`src/preview/car-doors.ts`, new): an overlay leaf cut from the car's own door outline (paint panel, interior card, glass) plus a dark opening, hidden and drawing nothing while shut. Built in the drive scene (`PlayerCar.fitDoor`) and in both walking pages (`lot.yourCar`). The butterfly motion is `src/ultra/door-pose.ts`, shared with the showroom study (`vespera.ts`); the swing-out and tilt now lead the rise (cubic ease-out), so the foot clears the sill. Its hinge is on the front edge at the skin, low; on a raked (dihedral) front edge (the Rovente/Hypercar body), at the edge's top. In a tight bay the opening is limited (`bayLimit`, from the page's colliders).
+- **Clipping** (`doorClearance`, 10 openings per door, every leaf point): all six bodies × both kinds have 0 points inside the skin or the roof, and the mirror is at least 0.034 m clear (Rovente butterfly 0.044 m). **Corrected 2026-12-22 (review):** that mirror figure was a centre-point check and was wrong: the Rovente's butterfly leaf passed through the door mirror's housing. Fixed in the repair round below (the mirror now rides on the leaf; a volume check). Before the pivot/lead change, the butterfly had 13 to 21 points under the skin.
+- **One timeline** (`CabinStep`): the door opens over the first 20% (before the head moves), stays open through the swap and shuts over the last 20%. The eye follows a Hermite path that arrives at the swap with the walking side's own velocity, and the field of view eases from the seat to the walking value. The cockpit is hidden once the eye passes the door card, and the outside view is drawn once the eye leaves the skin (before, this switched at p 0.47). Duration 1.42 s each way (reduced motion 0.6 s, was 0.25, with the door cue kept). On Drive on, a wide turn back to the car is taken more slowly (at most ~95° in the usual time).
+- **Butterfly hold**: in the walking page the butterfly stays open while you are within 2.4 m and closes as you walk off (`engine/car-door-walk.ts`).
+- **Park**: the body dips on its springs (`PlayerCar.settle`).
+- **Sound**: a synthesized latch on open and shut, with a hiss for the butterfly (`AudioEngine.latch`). The engine fades out at Get out and back in on Drive on (`engineFade`, replacing the old thump).
+- **Measured** (`tests/getout-doors.mjs`, new; 390×844, Retro Low, swiftshader). Camera numbers are per frame, normalised to 60 fps. Script = the largest main-thread script time per tick. Gap = the raw display gap (software renderer).
+
+  | car, venue, step | before: swap jump | before: max turn | before: fov/frame | before: script / gap | after: swap jump | after: max turn | after: fov/frame | after: script / gap |
+  |---|---|---|---|---|---|---|---|---|
+  | GT lot57 Get out | 0.036 m 0.15° fov 0.43 | 3.15° | 0.87 | 278 / 3267 ms | 0.010 m 0.06° fov 0.13 | 3.15° | 0.19 | 216 / 3567 ms |
+  | GT lot57 Drive on | 0.058 m 1.13° fov 0.45 | 6.21° | 0.87 | 127 / 733 ms | 0.020 m 0.08° fov 0.29 | 3.95° | 0.19 | 166 / 750 ms |
+  | GT stoppage Get out | 0.038 m 0.15° fov 0.43 | 5.21° | 0.87 | 275 / 3633 ms | 0.007 m 0.06° fov 0.13 | 5.21° | 0.19 | 139 / 2483 ms |
+  | GT stoppage Drive on | 0.056 m 1.56° fov 0.45 | 5.29° | 0.87 | 185 / 650 ms | 0.037 m 1.54° fov 0.61 | 3.95° | 0.19 | 88 / 483 ms |
+  | Rovente lot57 Get out | 0.042 m 0.15° fov 0.47 | 3.14° | 0.87 | 307 / 4366 ms | 0.011 m 0.06° fov 0.16 | 3.14° | 0.24 | 161 / 3483 ms |
+  | Rovente lot57 Drive on | 0.067 m 1.14° fov 0.51 | 6.21° | 0.87 | 209 / 967 ms | 0.021 m 0.08° fov 0.36 | 3.95° | 0.24 | 193 / 800 ms |
+  | Rovente stoppage Get out | 0.044 m 0.15° fov 0.47 | 5.17° | 0.87 | 273 / 3133 ms | 0.007 m 0.06° fov 0.16 | 5.16° | 0.24 | 194 / 3167 ms |
+  | Rovente stoppage Drive on | 0.066 m 1.57° fov 0.51 | 5.31° | 0.87 | 211 / 733 ms | 0.039 m 1.74° fov 0.80 | 3.95° | 0.24 | 108 / 550 ms |
+
+  - Park: the car moves 0 m in both builds. Body pitch peak 0.0001–0.0002 before, 0.0024–0.0029 after (the settle).
+  - No loading, veil or fade frames in any step, before or after. **Corrected 2026-12-22 (review):** this build did not remove the near-black frames: Get out and Drive on still dipped near-black mid-step (the leaf's inner face and the opening drew black, and a 65° look-down at the car's shadow). See the repair round below.
+  - The door: GT swing 0→1→0 on Get out and again on Drive on. Rovente butterfly 0→1 on Get out, held while beside the car, 0 once walked away (4.4 m at lot57, 3.75 m at stoppage), 1→0 on Drive on. The leaf's rear corner rises 1.32 m for the butterfly and stays flat for the swing.
+  - `Game.parkGpu` takes 6–24 ms. The worst script tick is still the first walking draw at the swap (p 0.58). It is now under 250 ms everywhere (was 273–307 ms at Get out).
+- **Checks**
+  - `getout-doors` PASS for the GT (lot57 and stoppage) and PASS for the Rovente (lot57 and stoppage).
+  - `npx tsc --noEmit -p .` clean.
+  - `npm run build` OK.
+  - Both onfoot vite builds OK.
+  - Regression `--only=boot,venues,venues-trips`: "52/52 passed", then the runner's final "65/65 passed" (its run also took in modes and cops-robbers), EXIT 0.
+  - `transitions` PASS.
+  - `anaheim-park`: both venues PASS, and script per tick 188.2, 128, 214.4, 79.9 ms (all ≤ 250). It exits 1 on the known raw display-gap check on this software renderer (1816.7, 383.3, 1716.7, 350 ms).
+  - `phone-budget` exit 0, no page errors. On foot: GPU (model) 102.1 MB, peak 115.2 MB. Pursuit: 95.5 MB, peak 130 MB.
+- **Sheets**: `control/anim/getout-2026-12-21/before-*.jpg` and `after-*.jpg` (12 frames per step), plus close views `after-*-walk-door-open.jpg` and `after-*-drive-chase-door.jpg`, and the JSON logs. The before stoppage log is `before-<car>-stoppage-log.json`. The stoppage half of `before-<car>-log.json` came from an earlier run of the test with a camera-offset bug: ignore it.
+- **Not done**
+  - The cockpit's own door card does not move (the cabin is hidden once the eye is past it).
+  - The walk is first person by default, so the character is seen beside the door only in third person. The walking close view frames the door, not the character.
+  - The Rovente's walking-page body renders near-black at Lot 57 (the same in the before sheets: an existing look, not from this change).
+  - The software renderer's raw display gaps at the swap (2.5–3.6 s) are unchanged; they are renderer-bound.
+  - No real iPhone check.
+
+## 2026-12-22 ~3:00 AM PT · Park, Get out and Drive on: repair round after review (local branch `claude/getout-doors-2026-12-21`, not pushed)
+
+One reviewer (smoothness 5/10, doors 4/10) and this one repair round, on top of 2669d548d. Two claims in the 2026-12-21 ~3:00 PM
+entry were wrong and are corrected there: the near-black frames were not removed, and the mirror clearance was a centre-point
+check (the Rovente's butterfly leaf passed through its door mirror).
+
+- **Brightness (MUST 1).** The door card and the opening now draw a lit tone (`CARD_TONE`, `HOLE_TONE` in
+  `src/preview/car-doors.ts`) instead of black. The step looks 17° down (`STEP_PITCH`, was 65°), and getting back in it
+  looks 8.5° down and forward along the car (`aimBack`). The new test checks brightness against the step's own two ends
+  (the seat view and the walking view; a black cabin is already 28–36% near-black in its own seat view). The old fixed
+  floor (50 mean, 25% near-black) failed the seat view itself.
+- **Door seen from the seat (MUST 2).** The cockpit has its own door group (`Cockpit.door`: card, side glass, live mirror)
+  that follows the leaf's hinge (`door.follow`). The eye stays in the seat until the door is half open (`EYE_WAITS`), and
+  the head glances toward the door meanwhile (`GLANCE`, rate-limited). The cabin is hidden only at step 2 (the eye
+  outside the skin), not at step 1. The sheets have a seat row for both cars at p ≤ 0.3, on Get out and on Drive on.
+- **Mirror (MUST 3).** The driver's door mirror is now built as its own group on the car (`doorMirror`), carried on the
+  leaf, and returned home on dispose. `doorClearance` is now a volume check: dense leaf samples (about 1.5 cm apart) are
+  tested against the mirror housing (an ellipsoid 10% oversize) and its stalk (1.5 cm round a 17-point path). Skin, card,
+  glass and mirror points are also tested inside the body. `clearanceAll` runs every body × both kinds. The non-raked
+  butterfly hinge moved 8 cm forward and 3 cm out (`zF - 0.08`). Before this, the kit butterfly's front-bottom corner was
+  44–49 mm inside the front fender on the GT, Brio, Corsa and Vela E.
+  - Result: all six bodies × both kinds have 0 samples inside the body and 0 in the carried mirror. With the mirror left
+    fixed on the body, the leaf would pass through it (223–1061 samples), which is why it is carried.
+- **Rovente on foot (SHOULD).** The walking page now gives the Rovente its colour in the plain paint (`lot.ts yourCar`).
+  It is red in `after-rossini-scarlatta-*-walk-door-open.jpg`; before, it was black.
+- **Turn on the way out (SHOULD).** Both halves of the step are paced by the angle they turn (`TURN_MAX` 200°/s). Get out
+  is capped so the whole step stays within 1.8 s.
+- **Door clock (SHOULD).** The door has its own clock (`DOOR_TIMES`): butterfly 0.9 s up and 0.7 s down, swing 0.5 s and
+  0.45 s. It ticks once a frame in whichever scene draws. Measured: butterfly open 0.813 s and close 0.688 s; swing 0.5 s
+  and 0.438 s. Door at the eye's first move: 0.72 (Get out).
+- **Park (SHOULD), with one disagreement.** The reviewer asked for the car to ease to rest over 0.3–0.5 s. I kept
+  Park-in-place, because `tests/anaheim-park.mjs` asserts the car stays exactly at the tap pose (speed 0) and that test may
+  not be loosened. Instead, the nose dips on the springs, scaled to the speed (`settle`: 0.94° from 1.9 m/s), with an
+  eased envelope. The test parks from a roll (tapped at 1.90–1.93 m/s) and asserts the dip (peak 0.0163–0.0164 rad) and
+  the pitch rate (peak 0.116 rad/s, limit 0.2).
+- **Spawn and character (SHOULD).** The walking spawn moved back to 0.95 m (`SPAWN_BACK`). The closing leaf is
+  0.44–0.80 m clear of the spawn point on every body and kind (`spawnClear`, limit 0.35). The avatar hook now reports
+  what is drawn (`avatarShown`).
+- **Sound (SHOULD).** The latch plays on its own small AudioContext while the game's context is held. The game context
+  stays suspended (`audioState`: game "suspended", latch "suspended" after its 2 s idle).
+- **Test limits (SHOULD).** `tests/getout-doors.mjs` now asserts:
+  - the swap: < 0.05 m, < 2°, < 1° of field of view, and a brightness step ≤ 15;
+  - game-time speeds: 3.5 m/s and 240°/s;
+  - step length ≤ 1.8 s each way;
+  - the door's open and close times (±0.15 s), and that the door is at least half open before the eye leaves;
+  - Park dip and pitch rate;
+  - spawn clearance.
+  New flags (`--third`, `--chase`, `--reduced`, `--kit`, `--vespera`, `--neighbour`) cover the reviewer's missing runs.
+- **Bug found and fixed in this round.** A misplaced `if` in `CabinStep.drive` made the cold-mount creep catch Drive on,
+  which held it at progress 0.29 forever. It was found by the new Drive-on dump in the test and fixed before the runs
+  below.
+
+**Machine load.** Other sessions were running browser suites on this 4-core box (load average 16–23 throughout). Script
+times below are inflated by that and are not comparable with the 2026-12-21 numbers (those were measured at a quieter
+time).
+
+| run | result | failing checks (exact text) |
+|---|---|---|
+| `getout-doors --car=rossini-scarlatta --closeups` (lot57 + stoppage) | FAIL | lot57 getout: a tick's frame callbacks took 547.1 ms (limit 250) · lot57 back: … 269.7 ms (limit 250) · lot57 getout: the camera moved 3.57 m/s in game time (limit 3.5) · lot57 getout: a frame went dark: mean 64.2 (floor 91: ends 106, 122), near-black share 0.257 (limit 0.17: ends 0.05, 0.03) · lot57 back: the camera moved 3.58 m/s (limit 3.5) · lot57 back: the picture's brightness stepped 24.9 at the swap (limit 15) · lot57 back: a frame went dark: mean 57.6 (floor 88: ends 109, 103), near-black share 0.385 (limit 0.24: ends 0.12, 0.05) · stoppage getout: … 353.2 ms (limit 250) · stoppage back: … 284.4 ms (limit 250) · stoppage getout: the camera moved 3.57 m/s (limit 3.5) · stoppage getout: a frame went dark: mean 71.1 (floor 81: ends 96, 112), near-black share 0.211 (limit 0.33) · stoppage getout: the step took 1.813 game seconds (limit 1.8) · stoppage back: the camera moved 3.58 m/s (limit 3.5) · stoppage back: a frame went dark: mean 78.3 (floor 84: ends 116, 99), near-black share 0.179 (limit 0.26) |
+| `getout-doors --car=rossini-gt --closeups` (lot57 + stoppage) | FAIL | lot57 getout: a tick's frame callbacks took 421.3 ms (limit 250) · lot57 back: a frame went dark: mean 59.1 (floor 49: ends 95, 64), near-black share 0.435 (limit 0.40: ends 0.19, 0.28) |
+
+- **Passed in both runs:**
+  - Swap: Rovente 0.006–0.041 m, 0.02–1.62°, fov 0.14–0.83; GT 0.006–0.035 m, 0.02–1.1°, fov 0.11–0.57.
+  - Turn peaks: Rovente 199–228°/s; GT 198–230°/s (limit 240; the first build was 313–373).
+  - Door times and order.
+  - Every Park check.
+  - Clearance: 0 inside and 0 mirror hits on every body.
+  - Butterfly hold, then shut once walked away (4.39 m and 3.75 m).
+  - No loading, veil or fade frame.
+- **What the dark frames are.** The frames still flagged are at p 0.15–0.30, while the eye passes the door's inner side
+  and the sill. They are much brighter than the first build's (Rovente mean 57–78, was 31). Their near-black share
+  (0.18–0.44) comes from the car's own black ground shadow and the cabin's black trim at close range. They are not a
+  fade.
+- **Sheets.** `control/anim/getout-2026-12-21/after-rossini-gt-*.jpg` and `after-rossini-scarlatta-*.jpg` were reshot
+  (12 frames a step, plus seat rows) with their logs and `repair-*-out.log`. They were looked at: the door is seen rising
+  or swinging from the seat, the ground is lit, the Rovente is red on foot, and the mirror rides on the leaf.
+- **Checks (this round, exact):**
+  - `npx tsc --noEmit -p .`: clean (exit 0).
+  - `npm run build`: exit 0.
+  - Both walking-page builds (`vite.config.ts`, `vite.sportsbar.config.ts`): exit 0.
+  - Regression `--only=boot,venues,venues-trips`: "52/52 passed", EXIT 0. It took 54 min 48 s under the load.
+  - `transitions`: PASS, EXIT 0.
+  - `anaheim-park`: **FAIL**. Both venues PASS on behaviour ("lot57 park in place, walk and Drive", "stoppage park in
+    place, walk and Drive"), no veils or loading. The script-time check failed: "Each tick's frame callbacks must take
+    <= 250 ms. Taproom and bar, out/back: 662.5, 257.8, 405.3, 139.4". The raw display gaps (7116, 1517, 4233, 717 ms)
+    are the known software-renderer failure.
+    - Control: the first build (2669d548d), rebuilt and run back to back on the same loaded machine, also failed:
+      250.6, 235.8, 587.4, 392.1 ms at load 13.6. This build then gave 675.9, 406.8, 853.7, 536.6 ms at load 23.0.
+    - Not settled: on this machine tonight I cannot tell how much of the rise is load and how much is this round (the
+      cockpit door group, the carried mirror and the door's programs). Re-run on a quiet machine before merging.
+  - `phone-budget`: exit 0, no page errors. On foot: 417 draw calls, GPU (model) 107.3 MB, peak 113.6 MB (was 102.1
+    and 115.2). Pursuit: 95.5 MB, peak 130 MB (unchanged).
+- **Not done:**
+  - The variant runs were not run in this round: they are built into the test, but each run takes about 20 minutes on
+    this loaded machine. These are `--third`, `--neighbour` (tight bay), `--chase`, `--reduced`, `--kit` and `--vespera`.
+    The kit and Vespera clearance is covered without a browser by `clearanceAll` (every body × both kinds, 0 hits).
+  - The failing checks above: the brightness at p 0.15–0.30 (the car's black shadow and trim), the Rovente's
+    brightness step of 24.9 at the Drive-on swap at Lot 57, 3.57 m/s against 3.5, the stoppage Get out at 1.813 s
+    against 1.8, and the script times.
+  - Owner questions are in DECISIONS.md (Open): the kit giving butterfly doors to any car, the OC Hypercar's swing door,
+    and the step length.
+  - No real iPhone check.
+
 ## v91 (2026-12-21 ~1:45 PM PT): paid cases 13+
 
 Both links updated: main `1797889514-d62c` (seq 90), V&V direct `1797889517-df72` (seq 41). Merged `claude/cases-13-2026-12-21`. Final build: tsc clean, store:check in sync, regression `boot,store` 46/46, transitions PASS, vv-title all passed. The branch's own results are in the entry above. Not run on the final build: economy, phone, venues groups; the full suite; a real iPhone.
