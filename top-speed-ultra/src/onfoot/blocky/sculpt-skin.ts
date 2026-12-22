@@ -54,8 +54,8 @@ const px = (v: number) => clamp(Math.round(v), 0, 255);
 /** a face colour with its stubble: a faint grey cast and fine dots, `k` texels to a picture pixel */
 function stubbled(c: C, th: number, y: number, X: number, Y: number): C {
   const b = beard(th, y); if (b <= 0) return c;
-  let o = mix(c, [c[0] * 0.8, c[1] * 0.79, c[2] * 0.79], b * 0.4);
-  const h = hash(X, Y * 7 + 3); if (h < 0.06 * b) o = mix(o, [96, 74, 62], 0.16 + 0.24 * hash(X + 9, Y));
+  let o = mix(c, [c[0] * 0.8, c[1] * 0.79, c[2] * 0.79], b * 0.62);
+  const h = hash(X, Y * 7 + 3); if (h < 0.1 * b) o = mix(o, [96, 74, 62], 0.1 + 0.2 * hash(X + 9, Y));
   return o;
 }
 const hexC = (h: number): C => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
@@ -75,7 +75,7 @@ export function* skinPaint(skinHex: number, hairHex: number): Generator<Patch | 
     const th = (Math.atan2(Math.abs(x), 160) * 180) / Math.PI ; let c = skin;
     // a little warmth on the cheeks and the nose's tip; shade under the nose, beside it, and under the lower lip
     c = warm(c, 0.4 * Math.exp(-(((Math.abs(x) - 62) / 26) ** 2) - ((y - 104) / 20) ** 2) + 0.3 * Math.exp(-((x / 20) ** 2) - ((y - 101) / 9) ** 2));
-    const dk = 0.16 * Math.exp(-((x / 26) ** 2) - ((y - 89) / 4) ** 2) + 0.16 * Math.exp(-(((Math.abs(x) - 30) / 6) ** 2) - ((y - 103) / 9) ** 2) + 0.16 * Math.exp(-((x / 26) ** 2) - ((y - 54) / 5) ** 2)
+    const dk = 0.07 * Math.exp(-((x / 26) ** 2) - ((y - 89) / 4) ** 2) + 0.16 * Math.exp(-(((Math.abs(x) - 30) / 6) ** 2) - ((y - 103) / 9) ** 2) + 0.16 * Math.exp(-((x / 26) ** 2) - ((y - 54) / 5) ** 2)
       + 0.14 * Math.exp(-(((Math.abs(x) - 13) / 5) ** 2) - ((y - 93) / 2.4) ** 2);
     // the two lines between the brows; the crease under the glasses; the cleft
     const fr = 0.3 * Math.exp(-(((Math.abs(x) - 11.5) / 2.2) ** 2)) * smooth(174, 180, y) * (1 - smooth(186, 197, y)), gl = 0.2 * Math.exp(-(((y - 117) / 7) ** 2)) * smooth(16, 26, Math.abs(x)) * (1 - smooth(96, 112, Math.abs(x)));
@@ -86,7 +86,7 @@ export function* skinPaint(skinHex: number, hairHex: number): Generator<Patch | 
     const line = 241.5 + 5 * Math.exp(-(((Math.abs(x - 8) - 60) / 26) ** 2)) - 7 * Math.exp(-(((x - 8) / 26) ** 2));
     return mix(stubbled(c, th, y, X, Y), [hair[0] * 0.6, hair[1] * 0.6, hair[2] * 0.6], smooth(line - 0.8, line + 0.8, y));
   };
-  const lipLine = (x: number) => 70.6 + 0.03 * x + 4.6 * smooth(6, 54, x) + 1.2 * smooth(-22, -50, x);
+  const lipLine = (x: number) => 69.4 + 0.012 * x + 4 * smooth(32, 54, x) + 0.9 * smooth(-36, -50, x);
   const mouth = (open: boolean) => (a: number, b: number, X: number, Y: number): C => {
     const x = -MX + a * 2 * MX, y = MY[0] + b * (MY[1] - MY[0]); let c = face(x, y, X, Y);
     const w = 47, e = clamp(1 - (Math.abs(x - 1) / w) ** 2.4), m = lipLine(x), ends = smooth(w + 3, w - 5, Math.abs(x - 1));
@@ -102,7 +102,7 @@ export function* skinPaint(skinHex: number, hairHex: number): Generator<Patch | 
       c = mix(c, mix(mix([44, 18, 18], [150, 74, 70], tongue * 0.8), [240, 236, 228], teeth), ins);
       c = mix(c, [70, 34, 28], 0.8 * ends * Math.exp(-(((y - top) / 0.9) ** 2)));
     } else {
-      const lw = lerp(0.55, 1.15, Math.sqrt(e)); c = mix(c, [58, 28, 24], 0.94 * ends * Math.exp(-(((y - m) / lw) ** 4)));
+      const lw = lerp(0.8, 1.55, Math.sqrt(e)); c = mix(c, [26, 15, 14], 0.97 * ends * Math.exp(-(((y - m) / lw) ** 4)));
       // the smirk's crease at his left corner, a small shade at the other
       c = mix(c, [120, 72, 56], 0.3 * Math.exp(-(((x - 51.5 - (y - 78) * 0.12) / 1.8) ** 2) - ((y - 78) / 6) ** 2) + 0.35 * Math.exp(-(((x + 47) / 2) ** 2) - ((y - 71) / 3) ** 2));
     }
@@ -118,10 +118,12 @@ export function* skinPaint(skinHex: number, hairHex: number): Generator<Patch | 
     const st = 0.8 + 0.5 * noise((X + Y * 0.55) * 0.8 + 40, (Y - X * 0.18) * 0.1);
     // (the corner of the forehead: the hairline comes down to the temple in a round)
     const cor = 1 - clamp((th - 33) / 14), corner = smooth(-0.9, 0.9, y - (209 + 32 * Math.sqrt(Math.max(0, 1 - (1 - cor) ** 2)))) * (1 - front);
-    return mix(c, [hair[0] * st, hair[1] * st, hair[2] * st], Math.max(k * 0.985, corner));
+    // (short dark hairs over skin read grey, not brown)
+    const gr = (c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15) * 0.97, g1: C = mix(c, [gr * 1.03, gr, gr * 0.97], 0.75 * smooth(0.05, 0.5, k));
+    return mix(g1, [hair[0] * st, hair[1] * st, hair[2] * st], Math.max(k * 0.985, corner));
   };
   const strand = (_a: number, _b: number, X: number, Y: number): C => {
-    const w = X + 2.2 * Math.sin(Y / 41) + 1.1 * Math.sin(Y / 17 + 2), n = 0.5 * noise(w * 0.62, Y * 0.012) + 0.32 * noise(w * 0.24 + 70, Y * 0.01) + 0.18 * noise(w * 1.1 + 20, Y * 0.02), v = 255 * clamp(0.36 + 0.92 * smooth(0.2, 0.8, n), 0.3, 1);
+    const w = X + 2.2 * Math.sin(Y / 41) + 1.1 * Math.sin(Y / 17 + 2), n = 0.5 * noise(w * 0.62, Y * 0.012) + 0.32 * noise(w * 0.24 + 70, Y * 0.01) + 0.18 * noise(w * 1.1 + 20, Y * 0.02), v = 255 * clamp(0.6 + 0.5 * smooth(0.2, 0.8, n), 0.3, 1);
     return [v, v, v];
   };
   yield* paint(SKIN_CELL.mouth, mouth(false)); yield* paint(SKIN_CELL.open, mouth(true)); yield* paint(SKIN_CELL.front, (a, b, X, Y) => face(-FX + a * 2 * FX, FY[0] + b * (FY[1] - FY[0]), X, Y)); yield* paint(SKIN_CELL.side, side); yield* paint(SKIN_CELL.strand, strand);

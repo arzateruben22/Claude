@@ -182,9 +182,9 @@ export const LOOKS: Record<FaceId, Look> = {
   // o'clock shadow (tools/chad-decal.py). (Before: the sheet's wavy hair in #6B4A34, style 'chad', silver studs and a
   // single-breasted navy suit of one button, notched lapels.)
   chad: {
-    id: 'chad', skin: 0xefc9ae, fill: 0x14161b, sculpt: true,
+    id: 'chad', skin: 0xefad8e, fill: 0x14161b, sculpt: true,
     build: { H: 1.88, head: [0.2, 0.21, 0.2], torso: { w: 0.3, waist: 0.285, hip: 0.275, d: 0.17 }, arm: 0.11 },
-    hair: { color: 0x111013, sheen: 0x4a474e, style: 'gent' },
+    hair: { color: 0x111013, sheen: 0x302e34, style: 'gent' },
     top: { kind: 'shirt', color: 0xffffff, buttons: 0x30333b, sleeve: 'long' },
     outer: { kind: 'suit', color: 0x17171a, satin: 0x2c2d32, edge: 0x565860, rough: 0.58, sleeve: 'long', pockets: 'hips', buttons: 0xc3c9d2, cuff: 0xffffff, double: true },
     bottom: { kind: 'trousers', color: 0x17171a, stripe: 0x2c2d32, edge: 0x565860, rough: 0.58 },

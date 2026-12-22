@@ -92,8 +92,8 @@ export function surf(M: MeshBuild, f: { base: number; u: number }, P: V3[][], o:
 /** the mask's rings: y; half its width; how far forward its front is */
 const MASK = [[0, 74, 160], [5, 88, 166], [14, 100, 169.5], [28, 108, 170], [42, 111.5, 167.5], [58, 113.5, 167], [72, 114.5, 167], [92, 115, 163], [120, 115, 160], [145, 113.5, 158.5], [170, 110, 158.5], [190, 107, 157.5], [207, 105, 153.5], [224, 104, 148.5], [242, 102, 142], [260, 92, 128]];
 /** the nose: y; how far it stands out; half its width */
-const NOSE = [[90, 0, 30], [95, 17, 30.5], [99, 24, 29.5], [106, 22.5, 26.5], [120, 18, 21], [135, 13.5, 16.5], [152, 9.5, 13.5], [168, 5.5, 12.5], [184, 1.5, 12], [200, 0, 12]];
-const P_FACE = 3.3;
+const NOSE = [[90, 0, 25], [95, 16, 26], [99, 24, 26], [106, 22.5, 24.5], [120, 18, 21], [135, 13.5, 16.5], [152, 9.5, 13.5], [168, 5.5, 12.5], [184, 1.5, 12], [200, 0, 12]];
+const P_FACE = 3.9;
 /** the mask's surface straight ahead at (x, y) */
 function faceZ(x: number, y: number): number {
   const a = at(S.mask, y, 1), zf = at(S.mask, y, 2), k = Math.min(0.999, Math.abs(x) / a);
@@ -230,10 +230,10 @@ const LOCKS: Lock[] = [
   { w: 12, off: 10, tip: 0.04, p: [['l', 1440, 128], ['l', 1456, 103], ['l', 1492, 94], ['l', 1532, 103], ['l', 1566, 122], ['l', 1602, 136], ['l', 1640, 134], ['l', 1668, 120, 7]] },
   { w: 9.5, off: 7, p: [['l', 1446, 132], ['l', 1474, 116], ['l', 1512, 122], ['l', 1550, 136], ['l', 1600, 148], ['l', 1644, 144]] },
   { w: 9.5, off: 5, p: [['l', 1470, 136], ['l', 1502, 134], ['l', 1542, 145], ['l', 1584, 152], ['l', 1628, 150], ['l', 1672, 172], ['l', 1700, 210]] },
-  { w: 8.5, off: 4, p: [['l', 1486, 147], ['l', 1524, 155], ['l', 1572, 160], ['l', 1616, 155], ['l', 1654, 170], ['l', 1684, 206], ['l', 1694, 246]] },
+  { w: 8.5, off: 4, tip: 0.05, p: [['l', 1486, 147], ['l', 1524, 155], ['l', 1572, 160], ['l', 1616, 155], ['l', 1654, 170], ['l', 1684, 206, -3], ['l', 1694, 240, -9]] },
   { w: 14, off: 6, p: [['l', 1504, 58], ['l', 1552, 43], ['l', 1602, 44], ['l', 1652, 64], ['l', 1696, 98], ['l', 1722, 144], ['l', 1726, 190]] },
   { w: 11, off: 3, p: [['l', 1546, 78], ['l', 1592, 102], ['l', 1640, 120], ['l', 1688, 152], ['l', 1710, 204]] },
-  { w: 9, off: 4, p: [['l', 1642, 152], ['l', 1680, 184], ['l', 1692, 232], ['l', 1684, 268]] },
+  { w: 9, off: 2, tip: 0.04, p: [['l', 1642, 152], ['l', 1680, 184], ['l', 1692, 226, -4], ['l', 1690, 254, -9]] },
   // his right side
   { w: 13, off: 6, p: [['r', 346, 520], ['r', 300, 500], ['r', 256, 486], ['r', 210, 474], ['r', 166, 481], ['r', 130, 506], ['r', 98, 534]] },
   { w: 13, off: 8, p: [['r', 356, 532], ['r', 322, 531], ['r', 282, 526], ['r', 240, 508], ['r', 196, 493], ['r', 150, 501], ['r', 110, 526], ['r', 76, 562], ['r', 54, 604]] },
@@ -241,7 +241,7 @@ const LOCKS: Lock[] = [
   { w: 9, off: 7, p: [['r', 344, 566], ['r', 306, 569], ['r', 268, 570], ['r', 236, 562], ['r', 204, 545]] },
   { w: 12, off: 7, p: [['r', 226, 552], ['r', 176, 548], ['r', 130, 560], ['r', 92, 588], ['r', 68, 632], ['r', 66, 672]] },
   { w: 10.5, off: 8, p: [['r', 300, 581], ['r', 240, 575], ['r', 184, 577], ['r', 138, 593], ['r', 106, 622], ['r', 94, 662]] },
-  { w: 8.5, off: 4, p: [['r', 288, 591], ['r', 240, 591], ['r', 192, 597], ['r', 150, 612], ['r', 118, 640]] },
+  { w: 9, off: 2, tip: 0.04, p: [['r', 288, 591], ['r', 240, 591], ['r', 192, 597], ['r', 150, 612, -4], ['r', 122, 634, -9]] },
   // the back, down from both sides to a V
   { w: 13, off: 8, p: [['b', 618, 502], ['b', 650, 488], ['b', 692, 492], ['b', 714, 518], ['b', 716, 560], ['b', 706, 610], ['b', 700, 656]] },
   { w: 14, off: 7, p: [['b', 598, 484], ['b', 606, 514], ['b', 632, 548], ['b', 664, 576], ['b', 688, 610], ['b', 696, 656], ['b', 690, 694]] },
@@ -249,15 +249,15 @@ const LOCKS: Lock[] = [
   { w: 11, off: 9, tip: 0.05, p: [['b', 548, 520], ['b', 558, 556], ['b', 592, 579], ['b', 636, 580, 4]] },
   { w: 10, off: 8, tip: 0.05, p: [['b', 524, 548], ['b', 520, 580], ['b', 542, 592], ['b', 574, 584, 4]] },
   { w: 11.5, off: 5, p: [['b', 556, 592], ['b', 608, 600], ['b', 642, 626], ['b', 664, 662], ['b', 672, 694]] },
-  { w: 11, off: 4, p: [['b', 514, 600], ['b', 560, 612], ['b', 598, 638], ['b', 624, 676]] },
-  { w: 9, off: 3, p: [['b', 520, 624], ['b', 556, 640], ['b', 586, 668]] },
+  { w: 11, off: 4, p: [['b', 514, 600, -13], ['b', 560, 612, -2], ['b', 598, 638], ['b', 624, 676]] },
+  { w: 9, off: 3, p: [['b', 520, 624, -14], ['b', 556, 640, -4], ['b', 586, 668]] },
   { w: 12, off: 4, p: [['b', 622, 522], ['b', 652, 534], ['b', 680, 566], ['b', 695, 612]] },
   { w: 12.5, off: 9, tip: 0.06, p: [['b', 690, 482], ['b', 734, 490], ['b', 762, 518], ['b', 764, 542], ['b', 750, 555, 4]] },
   { w: 12, off: 5, p: [['b', 750, 510], ['b', 742, 548], ['b', 724, 586], ['b', 710, 626], ['b', 702, 668]] },
   { w: 12.5, off: 8, p: [['b', 790, 540], ['b', 764, 570], ['b', 730, 598], ['b', 710, 636], ['b', 700, 684]] },
   { w: 12, off: 7, p: [['b', 818, 572], ['b', 784, 592], ['b', 748, 614], ['b', 726, 648], ['b', 712, 690]] },
-  { w: 11, off: 5, p: [['b', 828, 608], ['b', 792, 626], ['b', 758, 652], ['b', 736, 690]] },
-  { w: 9, off: 3, p: [['b', 826, 634], ['b', 796, 656], ['b', 768, 686]] },
+  { w: 11, off: 5, p: [['b', 828, 608, -13], ['b', 792, 626, -2], ['b', 758, 652], ['b', 736, 690]] },
+  { w: 9, off: 3, p: [['b', 826, 634, -14], ['b', 796, 656, -4], ['b', 768, 686]] },
 ];
 /** the curl that falls on the forehead, its depth given: (x, y, z) */
 const CURL: V3[] = [[18, 256, 166], [8, 276, 177], [-16, 284, 181], [-39, 272, 178], [-49, 249, 171], [-46, 227, 163], [-34, 212, 159], [-18, 205, 158]];
@@ -274,7 +274,7 @@ function locks(M: MeshBuild, f: SculptFit, lod: Lod, t: SculptTones) {
     for (let i = 0; i <= n; i++) {
       const s = i / n, a = St[Math.max(0, i - 1)].p, b = St[Math.min(n, i + 1)].p, N = St[i].n, T: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(...T) || 1;
       let B: V3 = [T[1] * N[2] - T[2] * N[1], T[2] * N[0] - T[0] * N[2], T[0] * N[1] - T[1] * N[0]]; const l = Math.hypot(...B) || 1; B = [B[0] / l, B[1] / l, B[2] / l]; void L;
-      const w = w0 * lerp(root, 1, smooth(0, 0.28, s)) * lerp(tip, 1, Math.pow(1 - smooth(0.5, 1, s), 0.8)), h = Math.min(w, w0) * 0.6;
+      const w = w0 * lerp(root, 1, smooth(0, 0.28, s)) * lerp(tip, 1, Math.pow(1 - smooth(0.5, 1, s), 0.8)), h = Math.min(w, w0) * 0.54;
       grid.push(arcs.map((v) => { const c = Math.pow(Math.max(0, 1 - v * v), 0.62), o = h * c * (1 + 0.16 * v) - h * 0.42; return [St[i].p[0] + B[0] * w * v + N[0] * o, St[i].p[1] + B[1] * w * v + N[1] * o, St[i].p[2] + B[2] * w * v + N[2] * o]; }));
       ks.push(arcs.map(() => s));
     }
@@ -283,7 +283,7 @@ function locks(M: MeshBuild, f: SculptFit, lod: Lod, t: SculptTones) {
       bone: f.head, flip: true, rough: 0.4,
       color: (i, j) => {
         const v = arcs[j], s = ks[i][0], crest = Math.pow(clamp(1 - Math.abs(v - 0.12) / 0.95), 0.9), sheen = 0.28 + 0.72 * Math.exp(-(((s - 0.42 - 0.18 * (shift - 0.5)) / 0.26) ** 2));
-        return mul(mix(dark, lit, crest * sheen * glow), 0.42 + 0.58 * Math.min(1, crest * 2.4));
+        return mul(mix(dark, lit, crest * sheen * glow), 0.5 + 0.5 * Math.min(1, crest * 2.4));
       },
       uv: () => cellUV.lock(grid, ks, shift),
     });
@@ -293,7 +293,7 @@ function locks(M: MeshBuild, f: SculptFit, lod: Lod, t: SculptTones) {
     const pts = k.p.map(traced), P = pts.map((p) => p.p), O = pts.map((p): V3 => [p.off, 0, 0]);
     let len = 0; for (let i = 1; i < P.length; i++) len += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1], P[i][2] - P[i - 1][2]);
     const n = lod === 0 ? clamp(Math.round(len / 11), 8, 26) : lod === 1 ? clamp(Math.round(len / 24), 5, 12) : 4, off = (k.off ?? 4) * 1.15 - 5.5;
-    lock(n, (s) => onHull(crv(P, s), off + crv(O, s)[0] - 9 * (1 - smooth(0, 0.14, s)) - (k.tip === undefined ? 7 * smooth(0.8, 1, s) : 0)), k.w * (lod === 2 ? 1.7 : 1.36), k.tip ?? 0.3, 0.55, q + 1, k.lit ?? 1);
+    lock(n, (s) => onHull(crv(P, s), off + crv(O, s)[0] - 9 * (1 - smooth(0, 0.14, s)) - (k.tip === undefined ? 10 * smooth(0.68, 1, s) : 0)), k.w * (lod === 2 ? 1.7 : 1.58), k.tip ?? 0.16, 0.55, q + 1, k.lit ?? 1);
   });
   if (S.curl) lock([22, 11, 5][lod], (s) => { const p = crv(S.curl!, s), n: V3 = [-0.25 * (1 - s), 0.12, 0.96]; return { p, n }; }, 12.5, 0.06, 0.6, 5, 0.6);
 }
@@ -304,7 +304,7 @@ function brows(M: MeshBuild, f: SculptFit, lod: Lod, t: SculptTones) {
   // (each station from the nose out: x, its bottom, its top)
   const B = S.brows, st = lod === 0 ? B : lod === 1 ? [B[0], B[1], B[3], B[4], B[6], B[7]] : [B[0], B[3], B[5], B[7]];
   const sec = lod === 0 ? [[0, -3], [0.02, 3.5], [0.16, 6.6], [0.5, 7.6], [0.84, 6.2], [0.98, 3], [1, -3]] : lod === 1 ? [[0, -3], [0.1, 6], [0.9, 6], [1, -3]] : [[0, 0], [0.5, 7], [1, 0]];
-  const dark = rgb(t.hair), lit = mix(dark, rgb(t.sheen), 0.55);
+  const dark = rgb(t.hair), lit = mix(dark, rgb(t.sheen), 0.2);
   sides((sd) => surf(M, f, st.map(([x, y0, y1], i) => sec.map(([v, h]): V3 => { const y = lerp(y0, y1, v), e = i === 0 || i === st.length - 1 ? 0.35 : 1; return [sd * x, y, faceZ(x, y) + h * e + (x > 88 ? 1.5 : 0)]; })), { bone: f.head, flip: sd === 1 ? false : true, rough: 0.55, color: (_i, j) => mix(dark, lit, sec[j][0] > 0.4 ? 0.8 : 0.1) }));
 }
 
@@ -321,12 +321,12 @@ function outline(c: [number, number, number][], n: number): [number, number][] {
 /** the glasses' front plane: bowed back to the sides, leaning in at the bottom */
 const glassZ = (x: number, y: number) => 176 - 9 * (x / 118) ** 2 - (170 - y) * 0.17;
 const BROWS = [[8, 173, 176], [10.5, 170.5, 180], [30, 172, 183], [55, 174.5, 187], [78, 177, 190.5], [89, 178, 190], [97, 178, 184.5], [103, 177.5, 178.5]];
-export const SCULPT_LENS: [number, number, number][] = [[12, 165.5, 4], [21.5, 127, 7], [95, 126, 9], [107, 166, 4]];
-const RIM: [number, number, number][] = [[5, 169.5, 1], [15, 119.5, 12], [101, 118.5, 14], [119.5, 173, 3.5]];
+export const SCULPT_LENS: [number, number, number][] = [[11, 165.8, 4], [19, 128.5, 7], [94, 128, 9], [102.5, 151, 5], [105.5, 166, 4]];
+const RIM: [number, number, number][] = [[4, 170.5, 1], [13, 121.5, 11], [100, 121, 13], [118, 147, 8], [120, 171.5, 3]];
 /** the frame's and the lens's roughness (tests/chad-look.mjs tells the parts apart by them) */
 export const SCULPT_FRAME = 0.24, SCULPT_LENS_ROUGH = 0.1;
 function glasses(M: MeshBuild, f: SculptFit, lod: Lod, t: SculptTones) {
-  const n = [5, 3, 1][lod], frame = rgb(t.frame), edge = rgb(0x5a5c62), lens = rgb(t.lens), bone = f.head;
+  const n = [5, 3, 1][lod], frame = rgb(t.frame), edge = rgb(0x303136), lens = rgb(t.lens), bone = f.head;
   const hole = outline(SCULPT_LENS, n), rim = outline(RIM, n), N = hole.length, inn = (k: number) => rim.map((p, i): [number, number] => [lerp(p[0], hole[i][0], k), lerp(p[1], hole[i][1], k)]);
   const tone = (up: number, k: number) => mix(frame, edge, clamp(0.12 + 0.5 * up) * k);
   sides((sd) => {
@@ -337,10 +337,10 @@ function glasses(M: MeshBuild, f: SculptFit, lod: Lod, t: SculptTones) {
     surf(M, f, R.map(([l, z]) => Array.from({ length: N + 1 }, (_, i) => at3(l[i % N], z * (z < -20 ? 0.45 + 0.55 * smooth(10, 90, l[i % N][0]) : 1)))), { bone, flip: sd === 1, rough: SCULPT_FRAME, color: (i, j) => tone(up(j), R[i][2]) });
     // the lens: near black, graded lighter to its foot
     const cx = 59, cy = 147, dz = lod === 2 ? -1 : -5;
-    surf(M, f, [1, 0].map((k) => Array.from({ length: N + 1 }, (_, i): V3 => at3([lerp(cx, hole[i % N][0], k), lerp(cy, hole[i % N][1], k)], dz + 1.5 * (1 - k)))), { bone, flip: sd === 1, rough: SCULPT_LENS_ROUGH, color: (_i, _j, p) => mul(lens, lerp(3.2, 0.8, clamp((p[1] - 126) / 40))) });
+    surf(M, f, [1, 0].map((k) => Array.from({ length: N + 1 }, (_, i): V3 => at3([lerp(cx, hole[i % N][0], k * 1.03), lerp(cy, hole[i % N][1], k * 1.03)], dz - 0.4 * k + 1.5 * (1 - k)))), { bone, flip: sd === 1, rough: SCULPT_LENS_ROUGH, color: (_i, _j, p) => mul(lens, lerp(2.4, 0.8, clamp((p[1] - 126) / 40))) });
     if (lod < 2) for (const [x0, y0, x1, y1, w] of [[36, 136, 76, 158.5, 1.5], [41, 134.5, 70, 151, 0.7]].slice(0, lod === 0 ? 2 : 1)) {
       // (the light across both lenses the same way, up to his left)
-      const m = sd === 1 ? [x0, x1] : [118 - x0, 118 - x1], q = (x: number, y: number): V3 => at3([x, y], -3), c = new THREE.Color(0x4d4e53);
+      const m = sd === 1 ? [x0, x1] : [118 - x0, 118 - x1], q = (x: number, y: number): V3 => at3([x, y], -3), c = new THREE.Color(0x303135);
       const a = q(m[0], y0 - w), b = q(m[1], y1 - w), d = q(m[1], y1 + w), e = q(m[0], y0 + w), S = (p: V3): V3 => [p[0] * f.u, f.base + p[1] * f.u, p[2] * f.u];
       M.facet(bone, [S(a), S(b), S(d), S(e)], [0, f.base + 140 * f.u, 0], c, 0.2);
     }
