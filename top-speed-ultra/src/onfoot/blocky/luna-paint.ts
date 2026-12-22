@@ -38,10 +38,10 @@ export const EX = [10.9, 40] as const;
 export const linerTop = (x: number) => at(EYE, Math.max(EX[0], Math.min(EX[1], x)), 2) + lerp(0.7, 3.7, smooth(11, 24, x)) + 1.4 * smooth(26, 40, x);
 export const WING = (x: number) => 73.6 + (x - 40) * 0.36 + 0.014 * (x - 40) ** 2;
 /** the brow: x; its bottom; its top */
-const BROW = [[9.6, 81, 86.6], [11, 80.2, 88], [15, 81.5, 89.6], [20, 83.6, 91.2], [25, 85.8, 93], [30, 88, 94.7], [34, 89.8, 95.7], [38, 90.7, 95.6], [42, 90.3, 93.8], [45, 89, 91.2], [47.4, 87.6, 88.3]];
+const BROW = [[9.6, 81.6, 86], [11, 80.6, 87.8], [15, 81.5, 89.6], [20, 83.6, 91.2], [25, 85.8, 93], [30, 88, 94.7], [34, 89.8, 95.7], [38, 90.7, 95.6], [42, 90.3, 93.8], [45, 89, 91.2], [47.4, 87.6, 88.3]];
 /** the lips: x; the upper lip's top; the line they meet on; the lower lip's bottom */
 export const LIPS = [[0, 33.8, 28.4, 17.2], [2.4, 34.6, 28.3, 17.2], [5.2, 36, 28.4, 17.5], [8.5, 35.4, 28.7, 18.2], [12, 33.7, 29, 19.7], [15.5, 32.5, 29.5, 22.4], [18.6, 32, 30.4, 26], [20.8, 32.2, 31.4, 29.2], [22.6, 33.1, 32.9, 32.4]];
-const IRIS = { x: 24.6, y: 68.4, r: 7.1 };
+const IRIS = { x: 24.6, y: 68.4, r: 6.9 };
 
 type C = [number, number, number];
 const mix = (a: C, b: C, f: number): C => { const t = Math.max(0, Math.min(1, f)); return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; };
@@ -56,16 +56,18 @@ const band = (d: number, w: number, s = 0.35) => smooth(w + s, w - s, Math.abs(d
 
 type State = 'open' | 'shut' | 'heart' | 'talk';
 function painter(skinHex: number) {
-  const skin = hexC(skinHex), INK: C = [17, 12, 13], brown: C = [118, 64, 42];
+  const skin = hexC(skinHex), INK: C = [17, 12, 13];
   const base = (x: number, y: number): C => {
     // (even skin: the light does the modelling. A little blush on the cheeks, warmth at the nose and the chin, no contour)
     let c = skin; const X = Math.abs(x);
-    c = mix(c, [226, 118, 88], 0.42 * G(X - 41, 11) * G(y - 47 - (X - 41) * 0.3, 10));
+    c = mix(c, [226, 118, 88], 0.36 * G(X - 41, 11) * G(y - 47 - (X - 41) * 0.3, 10));
     c = mix(c, [228, 132, 98], 0.12 * G(x, 9) * G(y - 41, 4) + 0.1 * smooth(110, 126, y));
-    c = mix(c, [255, 206, 168], 0.3 * G(x, 5) * G(y - 49.5, 4.5) + 0.16 * G(x, 5) * G(y - 62, 9) + 0.12 * G(x, 17) * G(y - 106, 13));
+    c = mix(c, [255, 188, 146], 0.2 * G(x, 6) * G(y - 48, 5)); c = mix(c, [228, 136, 92], 0.42 * G(x, 5) * G(y - 63, 11));
+    // (what faces down gets light back from below, as in the picture: her jaw and the nose's underside are never brown)
+    c = mix(c, [255, 196, 155], 0.9 * smooth(42, 10, y) * smooth(4, 26, X + y) + 0.85 * G(x, 9) * G(y - 41, 2.6));
     // the nostrils, the wings' soft crease, the shade under the lower lip
     c = mix(c, [134, 66, 44], 0.75 * smooth(1.1, 0.45, Math.hypot((X - 5.4 - (y - 41.6) * 0.5) / 2.5, (y - 41.7 - (X - 5.4) * 0.12) / 1.25)));
-    c = mix(c, [186, 108, 76], 0.3 * G(Math.hypot(X - 6.6, (y - 44) * 0.95) - 3.9, 0.9) * smooth(7, 9.6, X) * smooth(40, 42, y) + 0.22 * G(X - 4, 5) * G(y - 39.2, 1.1));
+    c = mix(c, [196, 112, 78], 0.3 * G(Math.hypot(X - 6.6, (y - 44) * 0.95) - 3.9, 0.9) * smooth(7, 9.6, X) * smooth(40, 42, y) + 0.22 * G(X - 4, 5) * G(y - 39.2, 1.1));
     c = mix(c, [196, 112, 80], 0.26 * G(x, 10) * G(y - 14.6, 1.9));
     return c;
   };
@@ -74,9 +76,9 @@ function painter(skinHex: number) {
     if (x < 8.6 || x > 48.4) return c;
     const k = Math.max(9.6, Math.min(47.4, x)), b = at(BROW, k, 1), t = at(BROW, k, 2), u = (y - b) / Math.max(0.2, t - b);
     // single hairs: they lie out along it, up at its start, down at its tail
-    const lean = lerp(1.6, -0.5, smooth(12, 42, x)), hair = noise((x * lerp(0.9, 0.25, smooth(11, 20, x)) + 50) * 2.4 - (y - b) * lean * 0.5, (y - b) * 2.1 - x * 0.45), edge = 0.07;
-    const inside = smooth(-edge, edge, u + (hair - 0.5) * 0.07) * smooth(1 + edge, 1 - edge, u + (hair - 0.5) * 0.07) * smooth(9, 10.2, x + 1.6 * Math.max(0, Math.abs(u - 0.5) - 0.28)) * smooth(47.6, 45.6, x);
-    return mix(c, mix(mix([48, 31, 28], [36, 24, 23], hair), [74, 48, 40], 0.35 * G(u - 0.35, 0.3) * smooth(20, 11, x)), inside * 0.98);
+    const lean = lerp(1.6, -0.5, smooth(12, 42, x)), hair = noise((x * 0.25 + 50) * 2.4 - (y - b) * lean * 0.5, (y - b) * 2.1 - x * 0.45), edge = 0.07;
+    const inside = smooth(-edge, edge, u + (hair - 0.5) * 0.07) * smooth(1 + edge, 1 - edge, u + (hair - 0.5) * 0.07) * smooth(9.8, 10.8, x - 2.4 * Math.max(0, Math.abs(u - 0.5) - 0.28)) * smooth(47.6, 45.6, x);
+    return mix(c, mix(mix([60, 43, 39], [46, 33, 31], hair), [74, 48, 40], 0.35 * G(u - 0.35, 0.3) * smooth(20, 11, x)), inside * 0.98);
   };
   const eye = (x: number, y: number, st: State): C => {
     let c = base(x, y); const [lo, up] = lids(x), out = smooth(12, 41, x);
@@ -115,7 +117,7 @@ function painter(skinHex: number) {
           const ray = noise(an * 7 + 40, r * 2.2) * 0.6 + noise(an * 17 + 90, r * 3) * 0.4;
           let i: C = mix([52, 25, 11], [104, 54, 22], smooth(0.3, 0.75, r) * (0.65 + 0.5 * ray) * (1 - 0.7 * smooth(-0.1, 0.9, dy / IRIS.r)));
           i = mix(i, [138, 78, 34], 0.5 * smooth(0.25, -0.8, dy / IRIS.r) * smooth(0.45, 0.7, r) * smooth(1, 0.8, r) * (0.5 + 0.6 * ray));
-          i = mix(i, [18, 9, 7], smooth(0.8, 0.95, r)); i = mix(i, [4, 3, 3], smooth(0.56, 0.48, r));
+          i = mix(i, [18, 9, 7], smooth(0.8, 0.95, r)); i = mix(i, [4, 3, 3], smooth(0.52, 0.45, r));
           e = mix(e, i, smooth(1.05, 0.96, r));
         }
         // the lid's shadow over the eye; the wet light in it
@@ -138,11 +140,11 @@ function painter(skinHex: number) {
     const gap = talk ? 6.2 * Math.sqrt(e) : 0, u0 = m + gap * 0.12, l0 = m - gap; if (talk) { top += 0.5 * e; bot -= 2.6 * e; }
     // the corner's shade and the smile's line past it
     c = mix(c, [158, 78, 54], 0.4 * G(x - 23.2, 1) * G(y - 33.5 - (x - 22.6) * 0.8, 0.9));
-    const deep: C = [104, 22, 22], up: C = [150, 45, 41], low: C = [164, 42, 41], wide = smooth(22.9, 22.1, x);
+    const deep: C = [104, 22, 22], up: C = [134, 38, 34], low: C = [196, 72, 65], wide = smooth(22.9, 22.1, x);
     const inUp = smooth(top + 0.3, top - 0.35, y) * smooth(u0 - 0.2, u0 + 0.2, y) * wide, inLow = smooth(bot - 0.35, bot + 0.3, y) * smooth(l0 + 0.2, l0 - 0.2, y) * wide;
     const fine = 0.5 + 0.5 * noise(x * 1.5, y * 0.16 + 9);
     c = mix(c, mix(mix(up, deep, 0.8 * smooth(u0 + 2.6, u0, y) + 0.25 * smooth(15, 21, x)), [206, 92, 82], 0.3 * G(y - top + 1.1, 0.8) * G(x - 5, 5)), inUp);
-    const lm = (l0 + bot) / 2; let lc = mix(mix(low, [194, 64, 60], 0.65 * G(y - lm - 0.5, 3) * G(x, 12)), deep, 0.35 * smooth(l0 - 1.4, l0, y) + 0.2 * smooth(bot + 2, bot, y) + 0.2 * smooth(14, 21, x) + 0.08 * fine);
+    const lm = (l0 + bot) / 2; let lc = mix(mix(low, [206, 74, 68], 0.65 * G(y - lm - 0.5, 3) * G(x, 12)), deep, 0.35 * smooth(l0 - 1.4, l0, y) + 0.2 * smooth(bot + 2, bot, y) + 0.2 * smooth(14, 21, x) + 0.08 * fine);
     lc = mix(lc, [255, 214, 206], 0.75 * G(y - lm - 1.7, 1) * G(x - 5, 2.6) + 0.14 * G(y - lm - 0.8, 1.8) * G(x, 9)); c = mix(c, lc, inLow);
     if (talk) {
       const ins = smooth(l0 - 0.1, l0 + 0.4, y) * smooth(u0 + 0.1, u0 - 0.4, y) * smooth(21.4, 19.5, x);

@@ -20,6 +20,17 @@ Newest first. Every claim names how it was checked. "Verified" means it was run 
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
 
+## Luna: the likeness pass, measured on the owner's picture · 2026-12-22 ~12:45 PM PT · `claude/luna-2026-12-22` (local, not pushed)
+
+- **Built.** A round-cheeked heart face with a short nose, large lifted eyes, liner and lashes, red lips and even skin; fuller hair in
+  S-waves with rounded ends; shaped legs; her hand flat on her waist; larger lace flowers over a warmer lining; pearl shoes with a lower strap
+  and a small round-cornered buckle. Menu portrait redrawn.
+- **Measured** in headless Chromium against `owner-refs/images/luna-2026-12-22/luna-target-body-and-shoes.png`: cheek 233,174,130 (picture
+  247,181,141), lower lip 162,33,34 (169,47,42), upper lip 194,68,64 (183,71,60). Still off: the jaw is about 25 levels darker (190,130,91
+  against 220,155,114) and the skirt's back darker (204,182,161 against 237,213,192).
+- **Checked.** `node tests/luna-figure.mjs` 22/22 (its leg table raised to the new, thicker legs); type check clean. Triangles 65,369 / 13,817 /
+  2,086, one draw call each. Regression groups not run. No phone test.
+
 ## Chad's fourth take: a sculpted head after the owner's picture · 2026-12-22 ~7:35 AM PT · `claude/chad-hair-2026-12-21` (local, not pushed)
 
 Owner (2026-12-21): "Make Chad resemble this more" (`owner-refs/images/chad-look-2026-12-21/chad-target-head-eight-views.png`),

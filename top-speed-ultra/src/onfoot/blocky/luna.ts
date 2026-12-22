@@ -52,14 +52,14 @@ export function laced<M extends THREE.MeshStandardMaterial>(m: M): M {
   m.onBeforeCompile = (sh, r) => {
     own.call(m, sh, r); sh.uniforms.tLuna = tile; sh.uniforms.uThread = thread;
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform sampler2D tLuna; uniform vec3 uThread; float lunaH = 0.0, lunaR = 1.0, lunaC = 0.0, lunaS = 0.6, lunaP = 0.0;\nconst float LUNA_SKIN = ${lin(TONES.skin).r.toFixed(4)}, LUNA_LINING = ${lin(TONES.lining).r.toFixed(4)};`)
+      .replace('#include <common>', `#include <common>\nuniform sampler2D tLuna; uniform vec3 uThread; float lunaH = 0.0, lunaR = 1.0, lunaC = 0.0, lunaS = 0.6, lunaP = 0.0, lunaL = 0.0;\nconst float LUNA_SKIN = ${lin(TONES.skin).r.toFixed(4)}, LUNA_LINING = ${lin(TONES.lining).r.toFixed(4)};`)
       .replace('#include <map_fragment>', /* glsl */ `
 #ifdef USE_MAP
 {
   float lk = floor( vMapUv.x / 64.0 + 0.5 );
   vec4 lt = texture2D( tLuna, vMapUv ), lp = texture2D( map, vMapUv );
-  if ( lk < 0.5 ) { diffuseColor *= lp; lunaS = 0.05 + 0.6 * smoothstep( 0.03, 0.3, lp.r ); }
-  else if ( lk > 3.5 && lk < 4.5 ) if ( vMapUv.y > 1.5 ) { lunaS = 1.5; lunaP = 1.0; } else lunaS = 0.05 + 0.95 * smoothstep( 0.01, 0.1, vColor.r );
+  if ( lk < 0.5 ) { diffuseColor *= lp; lunaS = 0.05 + 0.4 * smoothstep( 0.03, 0.3, lp.r ); lunaL = 0.6; }
+  else if ( lk > 3.5 && lk < 4.5 ) if ( vMapUv.y > 1.5 ) { lunaS = 1.5; lunaP = 1.0; } else { if ( vLod.y > 0.9 ) lunaL = 0.6; lunaS = 0.05 + ( vLod.y > 0.9 ? 0.4 : 0.95 ) * smoothstep( 0.01, 0.1, vColor.r ); }
   else if ( lk < 1.5 || lk > 4.5 || ( lk > 2.5 && lk < 3.5 ) ) {
     // lace: the thread stands on what is under it, and shades it a little at its edge
     float bord = step( 2.5, lk ) * step( lk, 3.5 ), lm = mix( lt.r, smoothstep( 0.02, 0.4, lt.a ), bord ), lh = mix( lt.g, max( 0.0, lt.a * 1.6 - 0.6 ), bord );
@@ -67,12 +67,14 @@ export function laced<M extends THREE.MeshStandardMaterial>(m: M): M {
     // (three multiplies all of this by the point's own colour next, which the thread covers: divided out of it here)
     diffuseColor.rgb = mix( diffuseColor.rgb * ( 1.0 - 0.2 * smoothstep( 0.0, 0.5, lm ) ), uThread * ls * ( 0.74 + 0.3 * lh ) * ( 1.0 - 0.1 * bord ) / max( vColor.rgb, vec3( 0.004 ) ), smoothstep( 0.3, 0.75, lm ) );
     // (thread is cloth: no light comes through it as through skin. Its height goes as a pixel grows to a thread's width, or every pixel would face its own way)
-    vec2 fw = fwidth( vMapUv ); lunaC = smoothstep( 0.3, 0.75, lm ); lunaH = lm * ( 0.0004 + 0.0009 * lh ) * ( 1.0 - smoothstep( 0.012, 0.035, max( fw.x, fw.y ) ) );
-  } else if ( lk < 2.5 ) { diffuseColor.rgb *= 0.66 + 0.68 * lt.b; lunaS = 0.32; vec2 fw = fwidth( vMapUv ); lunaH = 0.0005 * lt.b * ( 1.0 - smoothstep( 0.012, 0.035, max( fw.x, fw.y ) ) ); lunaR = 1.18 - 0.36 * lt.b; }
+    vec2 fw = fwidth( vMapUv ); lunaC = smoothstep( 0.3, 0.75, lm ); lunaH = lm * ( 0.0004 + 0.0009 * lh ) * ( 1.0 - smoothstep( 0.005, 0.017, max( fw.x, fw.y ) ) );
+  } else if ( lk < 2.5 ) { diffuseColor.rgb *= 0.66 + 0.68 * lt.b; lunaS = 0.32; vec2 fw = fwidth( vMapUv ); lunaH = 0.0005 * lt.b * ( 1.0 - smoothstep( 0.005, 0.017, max( fw.x, fw.y ) ) ); lunaR = 1.18 - 0.36 * lt.b; }
 }
 #endif`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n#define LUNA_ROUGH')
-      .replace('gSss = vec3(1.0, 0.4, 0.28);', 'gSss = mix( vec3( 1.0, 0.66, 0.5 ), vec3( 1.0, 0.86, 0.74 ), lunaC ); gWrap *= 1.0 - 0.6 * lunaC; roughnessFactor = clamp( roughnessFactor * lunaR, 0.05, 1.0 );')
+      .replace('gSss = vec3(1.0, 0.4, 0.28);', 'gSss = mix( vec3( 1.0, 0.72, 0.56 ), vec3( 1.0, 0.86, 0.74 ), lunaC ); gWrap *= ( 1.0 - 0.6 * lunaC ) * ( 1.0 + 1.1 * lunaL ); roughnessFactor = clamp( roughnessFactor * lunaR, 0.05, 1.0 );')
+      // (a shadow on her skin is a soft one: the hem's on her legs, a lock's on her face)
+      .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace(/\? (getShadow\([^;]*\)) : 1\.0;/g, '? mix( $1, 1.0, lunaL ) : 1.0;'))
       // (ink, pupils and hair stay dark: less of the sky's light lies on them; her skin has a soft light, not a shine)
       .replace('#include <lights_physical_fragment>', 'if ( lunaP > 0.5 ) { float lf = 1.0 - abs( dot( normal, normalize( vViewPosition ) ) ); diffuseColor.rgb *= mix( vec3( 1.06, 1.03, 1.01 ), vec3( 0.98, 0.86, 0.84 ), smoothstep( 0.15, 0.95, lf ) ); }\n#include <lights_physical_fragment>\nmaterial.specularColor *= lunaS; material.specularF90 *= lunaS;')
       .replace('#include <normal_fragment_maps>', /* glsl */ `#include <normal_fragment_maps>
