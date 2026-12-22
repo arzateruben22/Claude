@@ -5,6 +5,10 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Vega & Vinnie’s parked cars and crowd · PR #58 · December 21, 2026 · 8:31 PM PT
+
+Recheck the parking callbacks separately from other rendering workloads. Keep the 250 ms script and display limits.
+
 ## Doorway light and mobile buffers · #58 · December 21, 2026 · 7:47 PM PT
 
 Compare the 21:00 sheets with the reference in control/gfx/vv-lot-2026-12-21/. The fixed lighting comparison does not cover timing. Repeat memory on the merged Fan Club build and verify parking on the owner's device.
