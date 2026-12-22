@@ -11,6 +11,15 @@ model: routine work to `opus`, hard reasoning to `fable`.
 
 For device verification, check shadow coverage along the lawn on a dense phone and measure the full drive-to-walk crossing at both venues. Ultra on foot peaked at 337.3 MiB on the software model. The 296 MiB step target remains unverified. The 48 boot and venue checks passed. Both parking runs passed the script limit but failed the 250 ms display gap including pixel reads. Keep both assertions. The isolated baseline failed on a missing traffic sample. This PR leaves the parking sequence, interiors and other teams' UI work alone.
 
+
+## In flight: better clothes by rarity (2026-12-22)
+Owner: "Also make better clothes and keep making them better depending on rarity". Brief `owner-refs/briefs/better-clothes-2026-12-22.md`; branch
+`claude/better-clothes-2026-12-22` from `claude/v97-2026-12-22`; its own chat, "OC Ultra: better clothes". Left: everything (just started).
+
+## In flight: The Schefller, stadium and R from the car (2026-12-22)
+Owner: "No you fix them". Four fixes in `owner-refs/briefs/schefller-from-the-car-2026-12-22.md`; branch `claude/schefller-car-view-2026-12-22` from
+`claude/v97-2026-12-22`; its own chat, "OC Ultra: Schefller from the car", on Fable. Left: everything (just started).
+
 ## Moving to a new chat (2026-12-22)
 
 ## State at 2026-12-22 ~2:50 AM PT (read this first)
