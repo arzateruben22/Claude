@@ -5,6 +5,26 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## State at 8:55 AM PT, 2026-12-22 (jobs started or missing below)
+
+Order from the owner today: everything as soon as possible; The Schefller's outside, R sign and stadium, the neon HUD and hotter Pursuit first after the Ultra fix.
+
+| Work | Branch | Brief or target | State |
+|---|---|---|---|
+| Ultra freeze fix (v96.1) | `claude/ultra-freeze-2026-12-21` | `owner-refs/bugs/2026-12-21-ultra-freeze/` | In review, then repair and release |
+| Stadium, R sign, outside | `claude/schefller-2026-12-21` | `owner-refs/images/schefller-target-2026-12-22/` | Being rebuilt to the three target pictures |
+| The Schefller inside and roof | `claude/schefller-inside-2026-12-22` | `owner-refs/briefs/schefller-interior-rooftop-2026-12-21.md` | Being built |
+| Neon HUD and menus | `claude/neon-ui-2026-12-22` | `owner-refs/briefs/menu-system-2026-12-21.md` | Being built |
+| Luna | `claude/luna-2026-12-22` | `owner-refs/briefs/luna-2026-12-22.md` | Being built; pictures to the owner before merging |
+| Chad take 4, then Kate | `claude/chad-hair-2026-12-21` | `owner-refs/images/chad-look-2026-12-21/` | Chad in final checks; Kate next |
+| Cops and Robbers, first person | `claude/cops-robbers-2026-12-21` | `owner-refs/briefs/cops-and-robbers-2026-12-21.md` | Built, in tests |
+| Hotter Pursuit; its drops | `claude/pursuit-crazier-2026-12-21`; `claude/pursuit-drops-2026-12-21` | `owner-refs/DECISIONS.md` | In tests |
+| Ultra as an add-on | `claude/ultra-addon-2026-12-21` | `owner-refs/briefs/ultra-graphics-addon-2026-12-21.md` | In tests |
+| Online rooms for 100 (off) | `claude/online-100-2026-12-21` | `owner-refs/DECISIONS.md` | In tests |
+| ChatGPT's streets, parking lot, house | `claude/gpt-prs-2026-12-22` | `codex-prompts/pr-fixes-2026-12-21.md` | Merged together, in review |
+| Founder Edition, 333 | `claude/founder-200-2026-12-21` | `owner-refs/DECISIONS.md` | Repaired; last checks waiting |
+| Story pack for the owner's video | none | none | Delivered |
+
 ## State at 2026-12-21 ~5:26 PM PT (read this first)
 
 **The owner wants to move to a new conversation as soon as it is safe** ("Lmk when to transfer into a different
