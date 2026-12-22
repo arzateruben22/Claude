@@ -1,5 +1,20 @@
 # Project OC: progress log
 
+## Studio on foot and parking · PR #57 · December 21, 2026 · 10:45 PM PT
+
+The standalone `node tests/onfoot.mjs` rerun passed **99/99**, up from 98/99. No skipped checks. In 660 samples across 11 groups, zero groups had two speakers at once and listeners faced the speaker in 863 of 896 samples (96%). Every group cleared the original 70% minimum. Checked all 16 views under `tests/out/onfoot/house-*.jpg` at 390 × 844, Low and HD at noon and 21:00. `transitions.mjs` passed on Retro Low at 375 with 32 cars on each sample, zero contacts or loading cards.
+
+On `f1324094`, both 375 px staged runs passed the tap and script limits. Each command exited 1 because the raw display gaps exceeded 250 ms. All 294 handoff frames kept at least 31 traffic cars, with no holds, repeats, covers, blackouts or fades. Maximum tap 1.5 ms. The Studio return color jumps were 2.30 on Retro and 5.05 on Ultra against a limit of 36, down from the archived failures at 65.2 and 66.8. No brown flash in the [six strips](https://github.com/arzateruben22/Claude/tree/codex/orangewood/top-speed-ultra/control/gfx/house-studio/staged). Largest pixel read 12,156.1 ms on SwiftShader.
+
+| Venue · preset | Callbacks out / back (ms) | Raw gaps out / back (ms) |
+|---|---:|---:|
+| Diamond Boulevard · Retro | 69.7 / 40.5 | 2283.3 / 3483.2 |
+| Vega & Vinnie’s · Retro | 64.0 / 44.4 | 1966.6 / 1749.9 |
+| Studio · Retro | 34.0 / 149.2 | 1649.9 / 1816.6 |
+| Diamond Boulevard · Ultra | 94.3 / 74.5 | 9482.9 / 10183.0 |
+| Vega & Vinnie’s · Ultra | 155.9 / 119.4 | 7916.2 / 4199.8 |
+| Studio · Ultra | 175.1 / 49.1 | 12349.5 / 5033.1 |
+
 ## Orangewood Studio round trips · PR #57 · December 21, 2026 · 8:31 PM PT
 
 On `f1324094` the final Studio journey passed in 27 min 19 s on SwiftShader. Reviewed the four pairs in `control/gfx/house-studio/` at 375 and 1440. A cancelled Retro build followed by a second Park reached the car stage at 22 parked frames (121 s here), down from 81 (292 s). The 1440 Ultra run that previously hit the 900 s setup limit completed. Retro day at 375 recorded 189 ticks, 27 out and 30 back. Ultra night at 1440 recorded 125 ticks, 27 out and 26 back. Both returned to their parked pose with zero pauses, loading covers, veils, relocations, restarts or stray taproom stamps. The early curb stills had no traffic yet. Walking garage samples at 375/1440 were 62/71 calls, 80,410/97,130 triangles on Retro and 209/231 calls, 637,815/689,449 triangles on Ultra. These measurements do not establish phone frame pacing.

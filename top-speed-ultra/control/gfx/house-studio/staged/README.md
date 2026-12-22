@@ -1,15 +1,18 @@
-# Get out and Drive
+# Get out and Drive at 375 px
 
-On the frozen 79665608 rebase, the 375 px Retro Low staged check passed the 250 ms script limit in all six directions. The command still exited 1 on raw display gaps. All three trips restored the parked pose. Across 985 observed ticks the 147 handoff frames had 31–32 live vehicles and zero held, repeated or covered frames.
+Ultra graphics sold separately. Included with the Founder Edition. Internal test captures from frozen build f1324094. The two runs used isolated Chromium on three CPU cores with SwiftShader. Each strip follows the crossing out and the return below the blue line. Unused cells on a short row are navy.
 
-|Site|Earlier callback peak, out / back (ms)|Rebased peak, out / back (ms)|Raw gap, out / back (ms)|
-|---|---:|---:|---:|
-|Taproom|325.7 / 677.4|63.1 / 46.4|2,816.6 / 9,549.6|
-|Vega & Vinnie’s|695 / 364.1|82.5 / 70.2|2,099.9 / 4,616.4|
-|Orangewood Studio|184.6 / 368.8|51.9 / 37.1|2,166.6 / 5,033.1|
+Over 294 frames the two runs had no held or repeated frames, covers, blackouts or fades. Both commands exited 1. Every callback and tap passed the 250 ms limit. Raw display gaps exceeded it. The synchronous pixel read waits for the software renderer and remains included in the raw gap. These numbers cannot establish iPhone performance.
 
-The largest synchronous pixel read took 9,537 ms. The final capture used three CPU cores. Earlier shared runs include a 753.3 ms callback peak on an intermediate build. These timings cannot establish a controlled speedup or device pacing.
+Peak times in milliseconds, out / back. Each column reports its own maximum.
 
-Read each row left to right, top to bottom. Above the cyan rule the player gets out. Below it they return to the car. Navy cells pad the last row in each direction. No samples are omitted. The pavement texture changes at the scene boundary. The JPEGs show sequence only, so use the raw gap numbers to assess timing.
+| Preset and site | Tap | Frames | Callbacks | Display gap | Pixel read | Minimum traffic |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Retro Low · [Diamond Boulevard](lot57-strip.jpg) | 1.1 | 25 / 24 | 69.7 / 40.5 | 2283.3 / 3483.2 | 2206.7 / 3473.3 | 31 |
+| Retro Low · [Vega & Vinnie’s](stoppage-strip.jpg) | 1.4 | 25 / 24 | 64.0 / 44.4 | 1966.6 / 1749.9 | 1898.5 / 1715.5 | 32 |
+| Retro Low · [Orangewood Studio](studio-strip.jpg) | 1.1 | 25 / 24 | 34.0 / 149.2 | 1649.9 / 1816.6 | 1615.7 / 1809.7 | 32 |
+| Ultra · [Diamond Boulevard](lot57-ultra-strip.jpg) | 1.1 | 25 / 24 | 94.3 / 74.5 | 9482.9 / 10183.0 | 9373.9 / 10167.1 | 31 |
+| Ultra · [Vega & Vinnie’s](stoppage-ultra-strip.jpg) | 1.5 | 25 / 24 | 155.9 / 119.4 | 7916.2 / 4199.8 | 7752.7 / 4162.3 | 32 |
+| Ultra · [Orangewood Studio](studio-ultra-strip.jpg) | 1.3 | 25 / 24 | 175.1 / 49.1 | 12349.5 / 5033.1 | 12156.1 / 5013.8 | 32 |
 
-Reproduce after `npm run build` with `node tests/anaheim-park.mjs --staged --quality=low --style=retro`. Each click happens outside the animation callback batch. The script readout covers all frame callbacks in a tick. Display time includes the test's synchronous canvas readback on SwiftShader. Neither check has a timing exemption. No iPhone measurement.
+Run `node tests/anaheim-park.mjs <frozen-game> --staged --quality=low --style=retro` and `node tests/anaheim-park.mjs <frozen-game> --staged --quality=ultra` with distinct `PARK_OUT` paths.
