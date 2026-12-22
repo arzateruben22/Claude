@@ -889,6 +889,7 @@ export class Game {
     this.ev.loading(true, 'Loading Orange County');
     try { await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))]); } catch { /* fonts are optional */ }
     this.net = await Network.load();
+    this.net.streetExitOpen = ramp => this.venueAllowed && !!ANAHEIM_EXITS[ramp.id];
     this.buildWorld();
     this.applyQuality();
     this.onResize();

@@ -70,6 +70,9 @@ const END_CLEAR = 0.5;
 const cellKey = (cx: number, cz: number) => (cx + 4096) * 8192 + (cz + 4096);
 
 export class Network {
+  // A terminal ramp can have both a mapped street and a fallback loop.
+  // Query the current run so a cached road chunk survives mode changes.
+  streetExitOpen?: (ramp: Path) => boolean;
   readonly paths: Path[] = [];
   readonly mains: Path[] = [];
   readonly signs: Sign[] = [];
