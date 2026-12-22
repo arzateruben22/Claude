@@ -6,6 +6,6 @@ import { rSign } from '../../onfoot/schefller/plan';
 import { planSink } from './Schefller';
 
 export function bigR(b: Batch) {
-  const s = planSink(b, true);
+  const s = planSink(b);   // neon codes, which Batch.addStadium keeps: the letter is red after dark, not floodlit peach
   rSign(s, 0); rSign(s, 1);
 }

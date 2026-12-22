@@ -39,8 +39,10 @@ check('drive: its shell is in every preset\'s tile and the fine joinery is close
 check('drive: THE SCHEFLLER in neon tubes, glass that takes the sky', () => { assert(S.tubes >= 52 && S.glass > 100, `${S.tubes} tube faces, ${S.glass} panes`); return `${S.tubes} tube faces, ${S.glass} glazed panes`; });
 check('drive: the big R stands about 30 m, at its place', () => {
   assert(Math.abs(R.y1 - (R_SIGN.height + 0.3)) < 0.6 && R.x0 > ORIGIN.x + R_SIGN.x - 20 && R.x1 < ORIGIN.x + R_SIGN.x + 20, `top ${R.y1}, x ${R.x0}..${R.x1}`);
-  assert(R.lit > 30, 'no lit faces');
-  return `top ${r(R.y1)} m, ${R.tris} triangles, ${R.lit} lit faces`;
+  // (was: lit faces. A lit face takes the street's warm light and the red letter turned peach after dark; the
+  // letter and its tube are neon faces now, their own colour)
+  assert(R.tubes > 100, `${R.tubes} neon faces`);
+  return `top ${r(R.y1)} m, ${R.tris} triangles, ${R.tubes} neon faces`;
 });
 check('drive: the ballpark, all thirty-two bays', () => {
   assert(Math.abs((P.x0 + P.x1) / 2 - (ORIGIN.x + BALLPARK.x)) < 12 && P.x1 - P.x0 > 2 * BALLPARK.rx && P.y1 > BALLPARK.towers - 1, `x ${P.x0}..${P.x1}`);
@@ -62,7 +64,7 @@ check('drive: one stadium batch, and it carries the ballpark and the R', () => {
   return `${bowl.tris} triangles, ${Math.round(bowl.bytes / 1024)} KiB`;
 });
 // (a mapped lot's faces live in the tile of the lot's own anchor: the block spans four tiles and is one tile's mesh)
-const holds = [...city.active.values()].map(stat).filter((t) => t.tubes >= 104 && t.y1 >= SCHEFLLER.tops.core - 0.2 && !Number.isNaN(t.x0));
+const holds = [...city.active.values()].map(stat).filter((t) => t.tubes >= 104 && t.glass > 100 && t.y1 >= SCHEFLLER.tops.core - 0.2 && !Number.isNaN(t.x0));   // (glass: the stadium's batch carries the R's neon and no glazing)
 check('drive: one tile by Orangewood holds the building, whole', () => {
   assert.equal(holds.length, 1, holds.length + ' tiles');
   const s = holds[0]; assert(s.x0 <= ORIGIN.x + SCHEFLLER.x0 && s.x1 >= ORIGIN.x + SCHEFLLER.x1);

@@ -10,8 +10,9 @@ const tone = (hex: number, k: number) => (Math.round(((hex >> 16) & 255) * k) <<
 /**
  * The plan's faces into a street batch: local metres become game metres, and each kind takes the batch's own
  * light. Glass takes the district's glazing (the sky by day, some offices lit after dark); a lit pane is a lit
- * face (a negative palette colour); a tube is a neon tube (light code 1); sign faces and floodlit stone carry a
- * share of light (Batch.uplight). `far` is for the stadium's batch, whose corners carry no light codes
+ * face (a negative palette colour); a tube and a sign's own face are neon (light code 1: their own colour after
+ * dark; a lit face or a floodlit one takes the street's warm light and a red or magenta sign turned peach, seen
+ * in the first night frames); floodlit stone carries a share of light (Batch.uplight). `far` is for the stadium's batch, whose corners carry no light codes
  * (Batch.addStadium): there a tube is a plain lit face. `only` keeps some kinds and drops the rest.
  */
 export function planSink(b: Batch, far = false, only?: (kind: Kind) => boolean): Sink {
@@ -25,7 +26,7 @@ export function planSink(b: Batch, far = false, only?: (kind: Kind) => boolean):
     if (v.length === 9 && (kind === 'wall' || kind === 'trim' || kind === 'glass')) { b.triangle(c, ...q.slice(0, 9)); return; }
     b.quad(kind === 'lit' || (kind === 'neon' && far) ? -c : c, ...q);
     if (kind === 'glass' && !far) b.glazing(Math.hypot(q[3] - q[0], q[5] - q[2]), seed++, true);
-    else if (kind === 'neon' && !far) b.code(1, (seed++ * 37) % 1024);
+    else if ((kind === 'neon' || kind === 'glow') && !far) b.code(1, (seed++ * 37) % 1024);   // its own light, in its own colour
     else if (kind === 'glow') b.uplight(190, 190);
     else if (kind === 'wash') b.uplight(96, 70);
   };

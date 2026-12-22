@@ -398,7 +398,7 @@ export class Batch {
     const start=this.paving.length;
     // The ballpark and the big R from The Schefller's plan (Ballpark.ts, RSign.ts); Blocks.stadium is retired.
     ballpark(this); bigR(this);
-    for(let i=start;i<this.paving.length;i+=2) this.paving[i]=-32768;
+    for(let i=start;i<this.paving.length;i+=2) if (this.paving[i]!==1) this.paving[i]=-32768;   // (the R's neon keeps its code)
   }
   mesh(mat:THREE.Material) {
     // Bake the lamps into the same byte as the lit windows. The night uniform

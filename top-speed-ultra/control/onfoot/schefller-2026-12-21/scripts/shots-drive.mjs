@@ -86,7 +86,7 @@ for (const c of combos) {
         return { link: l.id, label: l.label, dd: Math.round(best.dd), fwd, s: Math.round(s), len: Math.round(len), x: Math.round(g.phys.x), z: Math.round(g.phys.z), twoWay: l.twoWay };
       }, { o: V[v], time });
       await frames(6);
-      await page.waitForFunction(() => { const g = window.__game, p = g.phys; return !g.roads?.pending || g.roads.pending(p.x, p.z) === 0; }, null, { timeout: 600000, polling: 500 }).catch(() => {});
+      await page.waitForFunction(() => { const g = window.__game, p = g.phys; return !g.roads?.pending || g.roads.pending(p.x, p.z) === 0; }, null, { timeout: 25000, polling: 500 }).catch(() => {});
       await frames(4);
       const name = `${tag}-${v}-${time}-${c.w}x${c.h}-${c.q === 'low' ? 'retro' : c.q}.png`;
       await page.screenshot({ path: path.join(out, name), timeout: 900000 });
