@@ -25,6 +25,9 @@ and `anaheim-neon4` now checks that); the garage unit test stopped `start`, whic
   `claude/traffic-deadlock-2026-12-22`.
 **Not run:** the full suite in one go, a real iPhone.
 
+**Live 2:35 PM PT**, both links: main version `1797978912-dad2`, Vega & Vinnie's direct `1797978915-c627` (merge 770cf47ef). Both pages opened once
+from the finished files first: no page errors; `vv-title` passes; phone-budget passes on normal and Ultra; artifact 16,070,658 bytes.
+
 ## Chat boxes in clear glass: the repair after review (6.5/10) · 2026-12-22 11:20 AM PT · `claude/chat-glass-2026-12-21` (local, not pushed, not merged)
 
 The entry under this one is the build itself; its "Not proven" list is answered here. All three pages were rebuilt with every fix before these runs. Last code line changed: the fade rule (`sportsbar.html`); the V&V and drive pictures, `drive` and regression `phone` ran just before it, all else after it.
