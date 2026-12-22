@@ -31,7 +31,11 @@ export class Mirror {
   private fit(r:THREE.WebGLRenderer, phone = false) {
     r.getDrawingBufferSize(this.size);
     // (repair: a phone's 1179-wide buffer gets a 512-wide mirror, not 590: it is read blurred)
-    const k = Math.min(0.5, (phone ? 512 : 1024) / Math.max(this.size.x, 1));
+    // (pass 3, item 3) sharper: desktop the full buffer up to 1920 wide, the phone 0.75 of its buffer (442x958 at
+    // 393x852 x3, whose buffer is 590x1278), read with taps stretched along the screen's vertical (StreetMesh)
+    // (review repair) the phone back to 0.5 of its buffer (295x639): 0.75 bought no visible detail through the
+    // stretched taps, cost 3.3 MB on the binding phone case and its finer levels read as speckle
+    const k = Math.min(phone ? 0.5 : 1, (phone ? 960 : 1920) / Math.max(this.size.x, 1));
     const w = Math.max(64, Math.round(this.size.x * k)), h = Math.max(64, Math.round(this.size.y * k));
     if (this.target && this.target.width === w && this.target.height === h) return;
     this.target?.dispose();

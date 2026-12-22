@@ -353,6 +353,8 @@ export class Social {
     const n = this.npc(id); if (!n || n.draw === 'off' || n.mode !== 'live' || n.hiddenUntil > this.T) return false;
     out.copy(this.headOf(id)); return true;
   }
+  /** (2026-12-22) a guest's body while it's drawn in full, for the top of their head (null: a flat card) */
+  bodyOf(id: number) { const n = this.npc(id); return n?.p && (n.draw === 'lod1' || n.draw === 'lod2') ? n.p : null; }
   /** (2026-12-08) the head of the guest you're talking with, for the third-person camera's conversation framing: your
    *  exchange's guest, else the guest of your last interaction for 5 s after it; false when nobody, or they're out of
    *  sight or more than 3.5 m away (walked off to a game, say) */
@@ -1082,6 +1084,8 @@ export class Social {
       // someone close enough that the point over their head is above the top row (or off the screen): the bubble sits
       // just under the row, over them, while their face (0.1 m under the head point) is still below it
       if (sy < y0) { const f = this._v.set(hd.x, hd.y - 0.1, hd.z).project(cam); if ((-f.y * 0.5 + 0.5) * H < y0 + 24) continue; sy = y0; }
+      // (2026-12-22) never on the face of someone nearer who is speaking
+      if (this.life.speech?.onSpeaker(sx, sy, Math.hypot(hd.x - cam.position.x, hd.z - cam.position.z))) continue;
       // insert, nearest first
       let i = k < max ? k++ : k - 1;
       while (i > 0 && this.thD[i - 1] > d) { this.thId[i] = this.thId[i - 1]; this.thD[i] = this.thD[i - 1]; this.thX[i] = this.thX[i - 1]; this.thY[i] = this.thY[i - 1]; i--; }

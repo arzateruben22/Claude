@@ -7,6 +7,39 @@ model: routine work to `opus`, hard reasoning to `fable`.
 
 ## Moving to a new chat (2026-12-22)
 
+## State at 2026-12-22 ~2:50 AM PT (read this first)
+
+- **Anaheim neon pass 4, step 1 (people and shade trees): built** on local branch `claude/anaheim-neon3-2026-12-21`, one
+  commit. Brief `owner-refs/briefs/anaheim-neon-pass4-2026-12-21.md`; README `control/gfx/anaheim-neon4/README.md`;
+  PROGRESS 2026-12-22 ~2:50 AM PT. Left: steps 2 (wet road), 3 (wall to wall), 4 (day and sunset). Open: the passport-pill
+  check at Vega & Vinnie's is intermittent on this build and pass 3's; `anaheim-canopy` fails on pass 3's palms; tile
+  build 1.346x pass 2 (limit 1.25); `anaheim-park` to re-run quiet before merge.
+
+## State at 2026-12-21 ~5:45 PM PT
+
+- **Anaheim neon pass 3: review and repair done** on local branch `claude/anaheim-neon3-2026-12-21` (worktree
+  `.claude/worktrees/neon3`, not pushed). README `control/gfx/anaheim-neon3/README.md` "Review and repair"; PROGRESS
+  2026-12-21 ~5:30 PM PT. Fixed: phone Ultra road speckle (back to pass 2's look), trees (clusters, drooping palms,
+  smaller), day wall palette and big-box walls, bigger awnings/lightboxes/stacks, lit people with contact shadows,
+  people 1.5 m off the kerb and clear of palms, lettered lightboxes, awning stripe aliasing. Left: mirror
+  contact-hardening and tiles in the mirror (Fable-class), glass by day, sunset, moving light, Retro's mirror columns.
+  Open failures: `anaheim-street` Sobel x1.6 (0.96 to 1.16); `anaheim-park` script time (485 to 641 ms at load ~21;
+  re-run quiet before merge); `stream()` 67 ms vs 54 not re-measured. Budgets, transitions, regression boot,venues,
+  anaheim-neon, neon2, neon3 pass.
+
+## State at 2026-12-21 ~11:50 AM PT
+
+- **Anaheim neon pass 3: built in part** on local branch `claude/anaheim-neon3-2026-12-21` (worktree
+  `.claude/worktrees/neon3`, not pushed). Brief `owner-refs/briefs/anaheim-neon-pass3-2026-12-21.md`; README
+  `control/gfx/anaheim-neon3/README.md`; PROGRESS 2026-12-21 ~11:50 AM PT. Done: street kit, people, parked cars, lot
+  frontage, a sharper mirror with the kit's light, filtered road grain. Left: item 2 extras, the rest of the mirror
+  (contact blur, tiles, governor rung, Retro columns), day/sunset palette, trees. Open failures: `anaheim-street`'s
+  wall-band Sobel x1.6 proof (measured 1.01 to 1.11: the kit is too subtle at chase distance); `anaheim-park`
+  script-time limit (237 to 313 ms on a loaded machine, not the kit's draw per a probe; re-run quiet); `stream()`
+  median 67 ms against the brief's 54 (no same-machine START). Next: review, then a repair round on visibility.
+
+## State at 2026-12-21 ~7:35 AM PT (read this first)
+
 The owner wants to move this work to a new chat. **Best moment: after v97 is live.** Nothing new starts in the old chat. Paste this as the first message:
 
 ```
@@ -65,7 +98,7 @@ Order from the owner today: everything as soon as possible; The Schefller's outs
 | Neon HUD and menus | `claude/neon-ui-2026-12-22` | `owner-refs/briefs/menu-system-2026-12-21.md` | Being built |
 | Luna | `claude/luna-2026-12-22` | `owner-refs/briefs/luna-2026-12-22.md` | Being built; pictures to the owner before merging |
 | Chad take 4, then Kate | `claude/chad-hair-2026-12-21` | `owner-refs/images/chad-look-2026-12-21/` | Chad in final checks; Kate next |
-| Cops and Robbers, first person | `claude/cops-robbers-2026-12-21` | `owner-refs/briefs/cops-and-robbers-2026-12-21.md` | Built, in tests |
+| Cops and Robbers, first person | `claude/cops-robbers-2026-12-21` | `owner-refs/briefs/cops-robbers-pov-2026-12-21.md` | Finished, reviewed, repaired (2026-12-22 ~12 PM PT): ready to merge. Results in PROGRESS; `anaheim-park` timing and two `ultra-loss` cases fail without it too |
 | Hotter Pursuit; its drops | `claude/pursuit-crazier-2026-12-21`; `claude/pursuit-drops-2026-12-21` | `owner-refs/DECISIONS.md` | In tests |
 | Ultra as an add-on | `claude/ultra-addon-2026-12-21` | `owner-refs/briefs/ultra-graphics-addon-2026-12-21.md` | In tests |
 | Online rooms for 100 (off) | `claude/online-100-2026-12-21` | `owner-refs/DECISIONS.md` | In tests |
@@ -101,6 +134,12 @@ timing checks fail. If the machine restarts again: the workflow scripts are in
 `/root/.claude/projects/-home-user-Claude/<session>/workflows/scripts/`, already carrying the "continue from the worktree" note;
 relaunch each with its `scriptPath`.
 
+**Ready to merge for v97 (2026-12-22): the frozen Ultra iPhone** (`claude/ultra-freeze-2026-12-21`, local, not pushed): the first entry with
+that name in the progress log. Merge first; `App.tsx` no longer sets its own screen, so any branch calling `setScreen` or `ev.pause` must
+change the game's state instead. Then the owner tries Ultra in Anaheim on his phone.
+With `claude/ultra-addon-2026-12-21` it conflicts in Game.ts, App.tsx, render/budget.ts and the progress log: run
+`tools/merges/ultra-freeze-with-ultra-addon.py` after git stops (it keeps both sides), then `node tests/ultra-loss.mjs`.
+
 **Live since 9:17 PM PT: v96** (built from `19136d8ad`). Main version `1797916661-7e03` (seq 94), V&V `1797916665-1582` (seq 45); both
 private. Any "v95" named as live below is out of date.
 
@@ -126,7 +165,7 @@ sunglasses, the quieter engine, the Fan Club emote; log `scratchpad/qc96/log.txt
 |---|---|---|---|
 | Get out, park, butterfly doors | `claude/getout-doors-2026-12-21` (`doors`) | DECISIONS 2026-12-21 | review done (5/10 smooth, 4/10 doors), repair running |
 | Neon pass 3 and 4 | `claude/anaheim-neon3-2026-12-21` (`neon3`) | `anaheim-neon-pass3-2026-12-21.md` (on the branch), `anaheim-neon-pass4-2026-12-21.md` | pass 3 repaired (head a35f880de; budgets, transitions, boot and venues pass; `anaheim-street` x1.6 and `anaheim-park` script time open). Not merged: people glow like cyan ghosts and shade trees look like balloons. Pass 4 fixes those two first (one commit, then merge), then the wet road, wall-to-wall streets, day |
-| Cops and Robbers | `claude/cops-robbers-2026-12-21` (`tag`) | `cops-and-robbers-2026-12-21.md` | driving round built; on-foot stash running; then a review and a repair. Gate before merge: race tune in a round (`applyCar(car, 'tag')`, `setHyper(false)`), held notices |
+| Cops and Robbers | `claude/cops-robbers-2026-12-21` (`tag`) | `cops-and-robbers-2026-12-21.md` | done, see the table above. The race tune in a round and the held notices are in and tested |
 | Chad's black hair and diamond watch (done; the owner saw them), then his third take (thick black designer sunglasses, black and white suit, diamond earrings), then Kate (straight blonde hair, gym set, fuller lips) | `claude/chad-hair-2026-12-21` (`chadhair`) | `chad-fans-2026-12-21.md`; DECISIONS 2026-12-21 ~7:00 and ~7:55 PM PT | the character agent is on the third take; each part its own commit |
 | Faster cars | `claude/speed-2026-12-21` (`speed`) | `speed-2026-12-21.md` | reviewed and repaired; ready to go in |
 | Pursuit, crazier (fast heat, spikes, nitro, helicopter, jets, radio) | `claude/pursuit-crazier-2026-12-21` (`heat`) | `pursuit-crazier-2026-12-21.md` | rules being built; bench again after Faster cars merges |

@@ -24,6 +24,8 @@ export interface TrafficCar {
   // agency. A cop follows you onto any road you take, closes from behind, boxes you in from the next lane and now and
   // then noses into your bumper (ram: seconds of it left; ramT: seconds to the next try)
   cop?: boolean; ram?: number; ramT?: number; blockFor?: number;   // rolling roadblock, seconds left
+  // Cops & Robbers: the patrol car while it holds the bag (it is the Robber): its light bar dark
+  lightsOff?: boolean;
   x: number; z: number; y: number; h: number;          // world pose, refreshed every step
 }
 export interface PlayerView {
@@ -205,6 +207,9 @@ export class Traffic {
     return false;
   }
 
+  /** one patrol car on `p` at `s` in `lane` (Cops & Robbers' re-entry, anywhere on the street graph); false where the
+   * spot is taken */
+  addPatrol(p: Path, s: number, lane: number, v: number) { return this.addUnit(p, s, lane, v, 0); }
   private addUnit(p: Path, s: number, lane: number, v: number, blockFor: number) {
     const c = this.classes[0];
     for (const o of this.cars) if (o.path === p && (o.lane === lane || o.to === lane) && Math.abs(o.s - s) < (c.len + this.classes[o.cls].len) / 2 + 12) return false;
@@ -669,7 +674,7 @@ export class Traffic {
         this.w4.compose(V.set(hub[0], hub[1], hub[2]), this.wq, S);
         m.wheels.setMatrixAt(i * cl.wheels.length + w, this.w4.premultiply(this.m4));
       }
-      if (c.cop && nb < 12) {
+      if (c.cop && !c.lightsOff && nb < 12) {
         // the light bar on the roof: red on the left, blue on the right, in turn
         const y = this.barY;
         this.w4.compose(V.set(-0.36, y, BAR_Z), IDQ, flash || this.barsSteady ? ONE : ZERO); this.bars.red.setMatrixAt(nb, this.w4.premultiply(this.m4));

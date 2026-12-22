@@ -1,0 +1,20 @@
+== node tests/anaheim-budget.mjs (queued 08:20:16)
+== started 08:20:20, load 8.29
+Tile windows 687 {
+  x: -6766.3568189308835,
+  z: -8844.462973167421,
+  i: -43,
+  j: -56,
+  id: 755,
+  label: 'East Gene Autry Way',
+  margin: 44.462973167421296,
+  s: 412,
+  bytes: 5197514
+}
+{"bytes":101395492,"bufferBytes":14582158,"peakBytes":136279658,"tex":60.5,"rb":7,"buf":13.9,"fb":15.3,"total":96.7,"peak":130,"peakAt":"bufferData","nTex":43,"nRb":2,"nBuf":1008,"lost":0,"quality":"low","style":"retro","i":-43,"j":-56,"tiles":25,"menu":false,"cars":14,"ratio":2}
+{"bytes":234718978,"bufferBytes":20914210,"peakBytes":234718978,"tex":137.4,"rb":57.9,"buf":19.9,"fb":8.6,"total":223.8,"peak":223.8,"peakAt":"bufferData","nTex":94,"nRb":11,"nBuf":1122,"lost":0,"quality":"ultra","style":"standard","i":-43,"j":-56,"tiles":25,"menu":false,"cars":14,"ratio":1.5}
+{"bytes":107979992,"bufferBytes":16972354,"peakBytes":234729138,"tex":64.5,"rb":7,"buf":16.2,"fb":15.3,"total":103,"peak":223.9,"peakAt":"reset","nTex":45,"nRb":2,"nBuf":979,"lost":0,"quality":"low","style":"retro","i":-43,"j":-56,"tiles":25,"menu":false,"cars":14,"ratio":2}
+{"bytes":234729418,"bufferBytes":20924650,"peakBytes":234729418,"tex":137.4,"rb":57.9,"buf":20,"fb":8.6,"total":223.9,"peak":223.9,"peakAt":"bufferData","nTex":94,"nRb":11,"nBuf":1135,"lost":0,"quality":"ultra","style":"standard","i":-43,"j":-56,"tiles":25,"menu":false,"cars":14,"ratio":1.5}
+{"bytes":107980272,"bufferBytes":16972634,"peakBytes":234729418,"tex":64.5,"rb":7,"buf":16.2,"fb":15.3,"total":103,"peak":223.9,"peakAt":"reset","nTex":45,"nRb":2,"nBuf":987,"lost":0,"quality":"low","style":"retro","i":-43,"j":-56,"tiles":25,"menu":false,"cars":14,"ratio":2}
+PASS Anaheim preset switch and recovery
+== exit 0, ended 08:24:42

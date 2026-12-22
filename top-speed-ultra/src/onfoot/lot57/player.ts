@@ -56,6 +56,10 @@ export class Player {
   reducedMotion = false;
   /** the faster pace (Shift, the stick at its edge) works indoors too, at BRISK (Lot 57: off, a walk inside) */
   briskInside = false;
+  /** the pace of a tap-to-go walk outdoors: a walk, or JOG for Cops & Robbers' stash, where the round's clock runs */
+  tapPace = WALK;
+  /** your pace, 1 but for a second after a splash in Cops & Robbers (splash.ts SLOW) */
+  pace = 1;
   /** the last thing that held you, for the toasts: 'edge' (the end of the hangout area), 'kerb', or a collider tag */
   lastBlock = '';
   rescues = 0;
@@ -166,7 +170,8 @@ export class Player {
       }
       if (last && d < 0.12) { this.arrive(); return; }
       tx = dx / d; tz = dz / d;
-      want = Math.min(WALK, last ? Math.max(0.5, d * 2.2) : WALK);
+      const pace = this.indoors ? WALK : this.tapPace;
+      want = Math.min(pace, last ? Math.max(0.5, d * 2.2) : pace);
       // stuck on something that moved since the path was planned (a parked car, a gate): give up after 2.5 s with no
       // progress, and say what was in the way
       if (d < this.lastProgress - 0.05) { this.lastProgress = d; this.stuckT = 0; this.pathBlock = ''; } else this.stuckT += dt;
@@ -188,6 +193,7 @@ export class Player {
       }
     }
     // accelerate toward the wanted velocity (reach it in about 0.25 s, stop in 0.15 s)
+    want *= this.pace;
     const wx = tx * want, wz = tz * want;
     let ex = wx - this.vx, ez = wz - this.vz;
     const el = Math.hypot(ex, ez), lim = (want > this.speed ? ACCEL : DECEL) * dt;

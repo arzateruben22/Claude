@@ -12,7 +12,20 @@ const result=await build({
 });
 const {Batch,palm,shadeTree}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].contents).toString('base64'));
 const x=-7891,z=-9390;
-for (const [plant,vertices,tris] of [[palm,108,54],[shadeTree,70,30]]) {
+// (neon pass 4, step 1) A shade tree is a record now, drawn by two instanced meshes of its own (Trees.ts): it must put
+// nothing at all in the tile's batch, near or far, and keep its place, height and number for KitRules.plantTrees. Its
+// foliage height, its reach over the verge, its crown and its shade are held to this file's own limits in
+// tests/anaheim-neon4.mjs ("PASS shape"), and the list of places to the one this file's trees were drawn at.
+for(let seed=0;seed<180;seed++) {
+  const h=4.2+(seed%5)*0.6, b=new Batch();
+  shadeTree(b,x,z,h,seed);
+  const {index,attributes:a}=b.mesh().geometry;
+  assert.equal(a.position.count,0,'a shade tree in the tile batch');
+  assert.equal(index.count,0);
+  assert.deepEqual(b.trees,[{x,z,h,n:seed}]);
+}
+console.log('shade tree 180 seeds, nothing in the tile batch');
+for (const [plant,vertices,tris] of [[palm,108,54]]) {
   let peak=0,near=0,far=0;
   for(let seed=0;seed<180;seed++) {
     const fan=plant===palm, resort=seed%2===0;

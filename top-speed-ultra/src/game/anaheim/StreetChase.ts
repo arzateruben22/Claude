@@ -9,6 +9,25 @@ export const STREET_CHASES = [
   { label:'Anaheim: Harbor Blvd', name:'Harbor Blvd', metres:1600 },
 ];
 
+// One patrol car `back` metres behind you on your own road (the first of `backs` that works): out of sight (50 m behind
+// the view plane), 22 m clear of other cars, never on a venue road, in the street's travel lane. Shared by the street
+// chase and Cops & Robbers (TagBot.ts).
+export function spawnBehind(district:District, traffic:Traffic, view:PlayerView, backs:readonly number[] = [60,85,110]) {
+  const path = view.path;
+  const road = district.graph.links[Math.floor((-path.id-1)/2)];
+  if (!road) return false;
+  const lane = road.twoWay ? road.lanes/2 : Math.floor((road.lanes-1)/2);
+  for (const back of backs) {
+    const s = view.s - back;
+    if (s < 30 || path.len-s < 35 || isVenueRoad(road.label)) continue;
+    const pt = path.at(s,path.laneCenter(lane));
+    if ((pt.x-view.x)*Math.sin(view.psi)+(pt.z-view.z)*Math.cos(view.psi) > -50) continue;
+    if (traffic.cars.some(c=>Math.hypot(pt.x-c.x,pt.z-c.z)<22)) continue;
+    if (traffic.spawnCop(view,back,lane)) return true;
+  }
+  return false;
+}
+
 // Only an explicit challenge owns one of these. The freeway pursuer, pickups,
 // roadblocks and score tables have no role on the surface streets.
 export class StreetChase {
@@ -105,24 +124,11 @@ export class StreetChase {
   patrol(traffic:Traffic, view:PlayerView, heat:number, allowSpawn:boolean) {
     const local = this.district.traffic;
     if (traffic.cops.length && !traffic.cars.includes(traffic.cops[0])) traffic.cops.length = 0;
-    if (!traffic.cops.length && allowSpawn && Math.abs(view.rel) < 0.4) {
-      const path = view.path;
-      const road = this.district.graph.links[Math.floor((-path.id-1)/2)];
-      const lane = road.twoWay ? road.lanes/2 : Math.floor((road.lanes-1)/2);
-      for (const back of [60,85,110]) {
-        const s = view.s - back;
-        if (s < 30 || path.len-s < 35 || isVenueRoad(road.label)) continue;
-        const pt = path.at(s,path.laneCenter(lane));
-        if ((pt.x-view.x)*Math.sin(view.psi)+(pt.z-view.z)*Math.cos(view.psi) > -50) continue;
-        if (traffic.cars.some(c=>Math.hypot(pt.x-c.x,pt.z-c.z)<22)) continue;
-        if (traffic.spawnCop(view,back,lane)) {
-          const c = traffic.cops[0];
-          // The initial tail is already driving down the street. Later
-          // arrivals still enter at the player's pace, capped at 14 m/s.
-          c.v = this.district.time === 0 ? 10 : Math.min(c.v,14);
-          break;
-        }
-      }
+    if (!traffic.cops.length && allowSpawn && Math.abs(view.rel) < 0.4 && spawnBehind(this.district,traffic,view)) {
+      const c = traffic.cops[0];
+      // The initial tail is already driving down the street. Later
+      // arrivals still enter at the player's pace, capped at 14 m/s.
+      c.v = this.district.time === 0 ? 10 : Math.min(c.v,14);
     }
     const unit = traffic.cops[0];
     if (unit) {
