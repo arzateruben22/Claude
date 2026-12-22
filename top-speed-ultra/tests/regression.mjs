@@ -11568,7 +11568,20 @@ await group('chat', async () => {
     page.on('pageerror', (e) => errors.push(String(e)));
     page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
     await firstGoto(page, pathToFileURL(GAME).href);
-    await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu'), null, { timeout: BOOT_MS });
+    // The menu mounts behind Loading while the car stills are being rendered.
+    // Wait for the actual race sheet on each tab before starting drive()'s clicks.
+    await page.waitForFunction(() => window.__game?.net &&
+      document.querySelector('.overlay.menu[data-panel="home"] .mode-cell.free [role="radio"]') &&
+      !document.querySelector('.overlay.loading-screen'), null, { timeout: BOOT_MS, polling: 200 })
+      .catch(async error => {
+        const state = await page.evaluate(() => ({
+          panel: document.querySelector('.overlay.menu')?.dataset.panel,
+          loading: !!document.querySelector('.overlay.loading-screen'),
+          modes: document.querySelectorAll('.mode-cell [role="radio"]').length,
+          graphicsLost: window.__game?.renderer?.getContext().isContextLost(),
+        })).catch(() => null);
+        throw new Error(`Chat menu not ready: ${JSON.stringify(state)}. ${error.message}`);
+      });
     return page;
   }
   const S = (page) => game(page, () => window.__tsuChat?.state() ?? null);
@@ -11609,7 +11622,16 @@ await group('chat', async () => {
     });
     // B: a second page of the same build in the same browser (its own tab)
     const B = await boot(ctx);
-    await drive(B, 'Free Drive');
+    // Activate the second tab with the keyboard. On a shared software GPU
+    // Playwright can wait indefinitely for a second stable pointer target.
+    // Keep the native button handlers and verify the selected mode and run.
+    await B.bringToFront();
+    const free = B.getByRole('radio', { name: /Free Drive/ });
+    await free.press('Space');
+    expect(await free.getAttribute('aria-checked') === 'true', 'Second tab did not select Free Drive');
+    await B.getByRole('button', { name: /^Start run$/ }).press('Enter');
+    await B.waitForFunction(() => !window.__game.inAttract && window.__game.mode === 'free' &&
+      !document.querySelector('.loadbar'), null, { timeout: 900000, polling: 500 });
     await game(A, () => { if (document.querySelector('.panel.paused')) window.__game.setPaused(false); });
     await startChat(A); await startChat(B);
     const idA = (await S(A)).id, idB = (await S(B)).id;
