@@ -12,6 +12,7 @@ import { Crosswalks } from './Crosswalks';
 import { tile, streetMaterial, cityLook } from './StreetMesh';
 import { NeonSigns, type NeonSign, type Glint } from './Neon';
 import { Mirror, MIRROR_LAYER } from './Mirror';
+import { BOWL } from './TowerPlan';
 import { CityFx } from './CityFx';
 import { Skyline } from './Skyline';
 import { towerSigns, type TowerSet } from './TowerSigns';
@@ -300,7 +301,7 @@ export class District {
       const j = Math.round(id/1000), i = id - j*1000;
       const signals:Approach[] = [], banners:Banner[] = [];
       if (this.bowlTile===undefined &&
-          Math.hypot(x+4866.85,z+8874.55)<1120) this.bowlTile=id;
+          Math.hypot(x-BOWL.x,z-BOWL.z)<1120) this.bowlTile=id;
       const mesh = tile(this.graph,i*TILE,j*TILE,this.mat,signals,this.bowlTile===id,banners);
       if(banners.length) this.banners.set(id,banners);
       if(mesh.userData.neon.length) this.signs.set(id,mesh.userData.neon);

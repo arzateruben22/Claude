@@ -5,6 +5,12 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Stadium and exterior review · December 22, 2026 · 12:19 PT
+
+[PR #63](https://github.com/arzateruben22/Claude/pull/63) is on `codex/stadium-sign-2026-12-22`. [Proof, memory, results and camera commands](control/onfoot/schefller-2026-12-21/22-checks.md). The R, cap gate, palm, exterior and warmer December sunset are shared by the relevant scenes. The corner at the eastern end of the planter shows three piers. The extra view across Dupont shows more of the long wing, with the crosswalk in front. The freeway barrier obscures the stadium base.
+
+For device verification, check shadow coverage along the lawn on a dense phone and measure the full drive-to-walk crossing at both venues. Ultra on foot peaked at 337.3 MiB on the software model. The 296 MiB step target remains unverified. The 48 boot and venue checks passed. Both parking runs passed the script limit but failed the 250 ms display gap including pixel reads. Keep both assertions. The isolated baseline failed on a missing traffic sample. This PR leaves the parking sequence, interiors and other teams' UI work alone.
+
 ## Moving to a new chat (2026-12-22)
 
 ## State at 2026-12-22 ~2:50 AM PT (read this first)
@@ -227,6 +233,18 @@ The session judges the pictures; one repair round. When Cops and Robbers merges,
 **Since ~4:05 PM PT the session runs on Opus 5.6** (the owner switched it): the Fable usage limit is reached and resets
 Sun Dec 27, 2 PM PT. Fable-class steps (design judging, adversarial review) run on Opus until then; say so in their
 results.
+
+**The Schefller, phase 1 (outside), December 22 ~8:45 AM PT:** built and committed on the local branch
+`claude/schefller-2026-12-21` (worktree `.claude/worktrees/schefller`, not pushed, no pull request). Owner's request:
+`owner-refs/briefs/schefller-exterior-2026-12-21.md`; plan: section 12 of
+`owner-refs/briefs/schefller-interior-rooftop-2026-12-21.md`; images: `owner-refs/images/schefller-2026-12-21/`.
+Done: the shell, the R sign version 2 (30 m, local (200, -250)) and the ballpark backdrop from one shared plan
+(`src/onfoot/schefller/plan.ts`) in both scenes; doors shut; the grey stair bay at x -6..2. Checked: see the
+December 22 entry in `PROJECT_OC_PROGRESS.md`. **Left before phase 2:** drive screenshots on Ultra, at 1280x720 and from the freeway (only 390x844 Retro was
+seen; one Ultra attempt ended with the page closed), `tests/onfoot.mjs`, the sportsbar build, before and after frames from the built
+pages, and `tests/anaheim-park.mjs` on the unchanged page (its 250 ms timing line failed here, as it did on December 20).
+Scripts and pictures: `control/onfoot/schefller-2026-12-21/`. Shared files with hooks: `src/onfoot/lot57/data.ts`,
+`src/game/anaheim/Blocks.ts`, `src/game/anaheim/StreetMesh.ts` (expect small merge conflicts with the neon city job).
 
 **The design run is finished:** The Schefller's build plan is in `owner-refs/briefs/schefller-interior-rooftop-2026-12-21.md`
 ("Build plan"; its open questions and the unlock need the owner's yes) and the Cops and Robbers fun pass is in that brief.
