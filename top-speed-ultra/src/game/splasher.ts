@@ -99,7 +99,7 @@ export class Splasher {
     this.mitt = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, envMapIntensity: 0.5, emissive: 0xffffff, emissiveIntensity: 0 });
     // (a little of its own light at night, in its own colours, so the toy reads in a dark cabin)
     this.mitt.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance *= vColor;'); };
-    this.glass = new THREE.ShaderMaterial({ uniforms: { paint: { value: new THREE.Color(PAINT.cop) }, level: { value: 1 }, r: { value: GLOBE_R }, time: { value: 0 } }, vertexShader: GLOBE_VS, fragmentShader: GLOBE_FS, transparent: true, depthWrite: false });
+    this.glass = new THREE.ShaderMaterial({ uniforms: { paint: { value: new THREE.Color(PAINT.cop) }, level: { value: 1 }, r: { value: GLOBE_R }, time: { value: 0 } }, vertexShader: GLOBE_VS, fragmentShader: GLOBE_FS, transparent: true, depthWrite: sleeve !== undefined });   // (on foot it hides the lines the page's outline draws round what is behind it)
     const a = new THREE.Mesh(g, this.mitt), b = new THREE.Mesh(globe, this.glass);
     a.name = 'splasher'; b.name = 'splasher-globe'; b.position.copy(GLOBE);
     b.userData.retroSkip = true; b.userData.noAO = true; b.renderOrder = 4;

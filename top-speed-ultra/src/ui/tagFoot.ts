@@ -32,9 +32,9 @@ const font = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const mono = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 const BLUE = '#5aa9ff', GOLD = '#ffcf4a';
 // what the venue's own controls do in a round: the act key (Drive) moves 12 px over SPLASH, or left of it on its side;
-// the view switch, the second key and the first-visit hint step aside. Off again with the round.
+// the view switch, the place plate, the second key and the first-visit hint step aside; the strip sits between Car and pause. Off again with the round.
 const CSS = `
-.tag-foot-live #viewBtn, .tag-foot-live #act2, .tag-foot-live #hint, .tag-foot-live #segView { display: none !important; }
+.tag-foot-live #viewBtn, .tag-foot-live #act2, .tag-foot-live #hint, .tag-foot-live #segView, .tag-foot-live #tc { display: none !important; }
 .tag-foot-live #act { right: calc(22px + env(safe-area-inset-right)) !important; bottom: calc(140px + env(safe-area-inset-bottom)) !important; }
 [data-tag-splash] { position: fixed; right: calc(18px + env(safe-area-inset-right)); bottom: calc(44px + env(safe-area-inset-bottom)); width: 84px; height: 84px; padding: 0; border: 0; border-radius: 50%; z-index: 2147483000;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
@@ -56,7 +56,7 @@ export function mountTagFoot(host: HTMLElement, press: (down: boolean) => void =
   root.dataset.tagFoot = '';
   root.setAttribute('role', 'group'); root.setAttribute('aria-label', 'Cops & Robbers');
   Object.assign(root.style, {
-    position: 'fixed', top: 'calc(10px + env(safe-area-inset-top))', right: 'max(10px, env(safe-area-inset-right))', zIndex: '2147483000',
+    position: 'fixed', top: 'calc(10px + env(safe-area-inset-top))', right: 'calc(64px + env(safe-area-inset-right))', zIndex: '2147483000',
     width: '184px', padding: '6px 8px 7px', borderRadius: '10px', pointerEvents: 'none', color: '#f6fbff', background: 'rgba(8,19,33,.94)',
     boxShadow: 'inset 0 0 0 1px #526072, inset 0 3px 0 #ffcf4a', font: `600 12px/1.2 ${font}`, display: 'grid', gap: '4px', boxSizing: 'border-box',
   } as Partial<CSSStyleDeclaration>);

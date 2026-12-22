@@ -44,7 +44,9 @@ for (const size of flag('size', '390x844,844x390').split(',')) for (const time o
   const want = (name) => !only.length || only.includes(name);
   const save = async (name) => { const b = await page.evaluate(boxes); console.log(`${tag} ${name}: ${b.clipped.length ? 'CLIPPED ' + b.clipped.join(', ') + ' ' : ''}${b.hits.length ? 'overlaps ' + b.hits.join(', ') : 'clear'}`); await page.screenshot({ path: path.join(OUT, `${name}-${tag}.png`), timeout: 900000 }); };
   // one drawn frame of the game's own loop at a time, with its clock held between them: the picture is the moment staged
-  const show = async (name, frames = 3, ms = 1) => { if (!want(name)) return; await page.evaluate(async ([n, ms]) => { const g = window.__game; for (let i = 0; i < n; i++) { const t = performance.now(); g.last = t - ms; g.frame(t); cancelAnimationFrame(g.raf); g.raf = 0; await new Promise(requestAnimationFrame); } g.sendHud?.(); await new Promise(requestAnimationFrame); }, [frames, ms]); await page.waitForTimeout(400); await save(name); };
+  const show = async (name, frames = 3, ms = 1) => { if (!want(name)) return; await page.evaluate(async ([n, ms]) => { const g = window.__game; for (let i = 0; i < n; i++) { const t = performance.now(); g.last = t - ms; g.frame(t); cancelAnimationFrame(g.raf); g.raf = 0; await new Promise(requestAnimationFrame); } g.sendHud?.(); await new Promise(requestAnimationFrame); }, [frames, ms]); await page.waitForTimeout(name === 'splashed' ? 30 : 400);
+    if (name === 'splashed') console.log(`${tag} paint on the view: ${await page.evaluate(() => { const v = document.querySelector('.tag-view'); for (const a of document.getAnimations()) if (v?.contains(a.effect?.target)) { a.pause(); a.currentTime = 200; } return !!v; })}`);
+    await save(name); };
   if (time === 'day' && want('menu')) { await page.locator('.tag-cell').scrollIntoViewIfNeeded(); await page.waitForTimeout(1500); await save('menu'); }
   await page.locator('.tag-cell > [role="radio"]').tap();
   await page.waitForFunction(() => !window.__game.inAttract && window.__game.tagState() && document.querySelector('.tag-hud'), null, { timeout: 900000, polling: 250 });
@@ -58,13 +60,13 @@ for (const size of flag('size', '390x844,844x390').split(',')) for (const time o
   await show('ball', 3);
   await page.evaluate(() => { const g = window.__game; for (let i = 0; i < 40 && !g.tag.paint.landed[0]; i++) g.fastForward(1 / 60, { throttle: 0, brake: 0 }); });
   await show('splash', 3, 30);
-  await page.evaluate(() => { const g = window.__game; for (let k = 0; k < 6 && !g.tag.paint.bag.on; k++) { g.splashTap(); for (let i = 0; i < 90 && !g.tag.paint.bag.on; i++) g.fastForward(1 / 60, { throttle: 0, brake: 0 }); } g.fastForward(0.7, { throttle: 0, brake: 0 }); });
+  await page.evaluate(() => { const g = window.__game; const q = g.tag.bot.unit; for (let k = 0; k < 9 && !g.tag.paint.bag.on; k++) { if (k) g.placeCar(q.path, q.s - 15, q.path.laneOf(q.d), q.v); g.tag.rules.grace = 0; g.splashTap(); for (let i = 0; i < 90 && !g.tag.paint.bag.on; i++) g.fastForward(1 / 60, { throttle: 0, brake: 0 }); } g.fastForward(0.7, { throttle: 0, brake: 0 }); });
   await show('loose', 4, 20);
   await page.evaluate(() => { const g = window.__game; for (let i = 0; i < 60 && g.tag.paint.bag.on; i++) g.fastForward(0.1, { throttle: 0.4 }); g.fastForward(0.3, { throttle: 0.6 }); });
   await show('swap', 6, 33);
   await page.evaluate(() => { const g = window.__game; g.tag.bot.hold = 0; for (let i = 0; i < 400 && !g.tag.onMe; i++) g.fastForward(0.1, { throttle: 0, brake: 0 }); });
   await show('splashed', 2, 10);
-  await page.evaluate(() => { const g = window.__game; g.tag.manual = 61; g.tag.rules.t = 89.95; g.fastForward(0.3, { brake: 1 }); });
+  await page.evaluate(() => { const g = window.__game; g.tag.manual = 61; g.tag.rules.t = 89.95; g.fastForward(0.3, { brake: 1 }); g.sendHud(); });   // (the drive is held here, so its HUD tick is asked for)
   await page.waitForSelector('.tag-result', { timeout: 900000 });
   await show('result', 20, 33);
   console.log(`${tag} page errors: ${errors.length ? errors.slice(0, 3).join(' | ') : 'none'}`);

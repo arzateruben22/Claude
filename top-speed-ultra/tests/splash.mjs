@@ -208,3 +208,16 @@ test('getting out and in keeps the splash count and the tanks; only the paint le
   s.fresh();
   assert.equal(s.count, 2); assert.equal(s.tank[0], 1.5); assert.ok(s.balls.every((b) => !b.on)); assert.ok(s.marks.every((m) => m.life <= 0));
 });
+
+test('on foot: someone jogging up to you stops short, so the lead does not fall short of them', () => {
+  const s = make(0, 0.5); s.scatter[0] = 0; s.rules.grace = 0; s.tap(0);
+  const me = body(0, 0, 0, 0, { foot: true }), it = body(0, 5.4, 2.7, Math.PI, { foot: true });
+  let hit = 0;
+  for (let t = 0; t < 1.2; t += DT) { if (it.z > 5) it.z -= 2.7 * DT; else it.v = 0; for (const e of s.step(DT, [me, it], [false, false])) if (e.kind === 'splash') hit++; }
+  assert.equal(hit, 1);
+  // and it still leads someone crossing in front of you
+  const o = make(0, 0.5); o.scatter[0] = 0; o.rules.grace = 0; o.tap(0);
+  const x = body(-1, 8, 2.7, Math.PI / 2, { foot: true }); hit = 0;
+  for (let t = 0; t < 1.2; t += DT) { x.x += 2.7 * DT; for (const e of o.step(DT, [me, x], [false, false])) if (e.kind === 'splash') hit++; }
+  assert.equal(hit, 1);
+});

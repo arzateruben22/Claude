@@ -175,7 +175,7 @@ export function mountPage(host: HTMLElement, o: MountOptions, run: (e: Embed) =>
   if (o.html) {
     const doc = new DOMParser().parseFromString(o.html, 'text/html');
     const off: (HTMLStyleElement | HTMLLinkElement)[] = [];
-    for (const s of Array.from(document.querySelectorAll<HTMLStyleElement | HTMLLinkElement>('style, link[rel="stylesheet"]'))) if (!s.disabled) off.push(s);
+    for (const s of Array.from(document.querySelectorAll<HTMLStyleElement | HTMLLinkElement>('style, link[rel="stylesheet"]'))) if (!s.disabled && !host.contains(s)) off.push(s);   // (what the game put in the host itself, as a round's strip and SPLASH button, stays on)
     const style = document.createElement('style'); style.dataset.onfoot = '';
     style.textContent = Array.from(doc.querySelectorAll('style')).map((s) => s.textContent ?? '').join('\n');
     document.head.appendChild(style);

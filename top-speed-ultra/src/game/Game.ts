@@ -5400,7 +5400,8 @@ export class Game {
       case 'allthree': dailyComplete(); this.say(`All three goals done · +${e.cash} cash`); break;
       case 'weekly': this.say(`Weekly challenge done: ${e.text} · +${e.weekly.cash} cash`); break;
       case 'streak': this.say(`${e.count}-day streak${e.saver ? " (this week's free saver used)" : ''}${e.cash ? ` · +${e.cash} cash` : ''}`); break;
-      case 'stamp': this.footMsg?.(`Passport stamp: ${e.label}`); break;
+      case 'stamp': if (this.tag && !this.tag.result) break;   // (saved all the same; a round shows nothing but the round)
+        this.footMsg?.(`Passport stamp: ${e.label}`); break;
       case 'ladder': this.say(e.label); break;
       case 'member': this.say(`Welcome to ${MEMBERSHIPS[e.venue]?.name ?? 'the venue'}`); break;
       case 'break': this.say(GOAL_COPY.breakNote, 'info'); break;

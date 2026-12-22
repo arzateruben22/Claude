@@ -16,6 +16,7 @@ import { travelLane } from './Turnaround';
 
 export type Role = 'cop' | 'robber';
 /** what the bot needs from Traffic (a plain fake in the node tests) */
+const ROBBER_PAINT = 0xe89a00, COP_PAINT = 0x14171c;   // (COP_PAINT: Traffic.ts's own)
 export interface Fleet { cars: TrafficCar[]; readonly cops: TrafficCar[]; addPatrol(p: Path, s: number, lane: number, v: number): boolean }
 export interface Streets { graph: StreetGraph; traffic: LocalTraffic }
 
@@ -151,6 +152,7 @@ export class TagBot {
   private apply(c: TrafficCar) {
     const local = this.city.traffic;
     c.lightsOff = this.role === 'robber';
+    c.color?.setHex(this.role === 'robber' ? ROBBER_PAINT : COP_PAINT);   // ("the gold car" the first line speaks of; the Cop's is the patrol black)
     local.passer = c;
     if (this.role === 'robber') { if (local.chaser === c) local.chaser = undefined; local.flee(c, this.from); }
     else { local.chaser = c; local.hunt(c, this.to); }

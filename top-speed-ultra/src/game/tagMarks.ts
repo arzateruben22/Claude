@@ -70,7 +70,7 @@ export class TagMarks {
     this.beacon.visible = !!rival;
     if (rival) {
       this.beaconMat.color.set(robber ? TAG_GOLD : TAG_BLUE);
-      this.beaconMat.opacity = near ? 1 : lift * (0.72 + 0.13 * Math.sin(this.t * 6));
+      this.beaconMat.opacity = near ? 0.6 + 0.4 * clamp(night, 0, 1) : lift * (0.72 + 0.13 * Math.sin(this.t * 6));
       this.beacon.position.set(rival.x - ORIGIN.x, rival.y + 1.9, rival.z - ORIGIN.z);
       this.beacon.quaternion.copy(this.face);
       this.beacon.scale.set(near ? 3.6 : 2.6, near ? 14.4 : 10.4, 1);   // (in reach: the roof light swells)

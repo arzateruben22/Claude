@@ -70,7 +70,11 @@
 .tag-view i:nth-child(4) { top: 22%; transform: rotate(200deg); } .tag-view i:nth-child(5) { top: 36%; width: 12%; right: 2%; } .tag-view i:nth-child(6) { top: 46%; transform: rotate(300deg); }
 @keyframes tag-view-out { 0% { transform: scale(1.12); } 12% { transform: none; } 65% { opacity: 1; } 100% { opacity: 0; transform: translateY(2%); } }
 /* a round has one view, no drift score and no ability: those keys and boxes step aside */
-.app:has(.tag-hud) :is(.tbtn.view, .hud-road, .hud-drift, .hud-bests, .hud-ability, .hud-thrustbtn) { display: none !important; }
+/* (and the way back to the freeway: it is no part of the round; Park at Diamond Boulevard stays) */
+.app:has(.tag-hud) :is(.street-prompt, .tbtn.view, .hud-road, .hud-drift, .hud-bests, .hud-ability, .hud-thrustbtn) { display: none !important; }
+
+/* (the card is all there is to read while it is up) */
+.app:has(.tag-result) :is(.street-prompt, .hud-road, .hud-drift, .hud-bests) { display: none !important; }
 
 /* The result: the AGAIN and Free Drive buttons are the only things that take touches. */
 .tag-result {

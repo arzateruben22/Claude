@@ -12,6 +12,7 @@ import { TAG, type Side, type TagEvent, type TagRules } from './copsRobbers';
 export const SPLASH = {
   REACH: 40, CONE: 40 * Math.PI / 180, T0: 0.25, TV: 50, SCATTER: 0.6,              // in the car
   FOOT_REACH: 12, FOOT_CONE: 60 * Math.PI / 180, FOOT_T0: 0.3, FOOT_TV: 20, FOOT_SCATTER: 0.45, FOOT_R: 0.55,
+  FOOT_NEAR: 4.9,              // m: someone walking up to you stops short of you, so the lead never brings a ball nearer than this
   GRAVITY: 12,                 // m/s^2: the arc (1.7 m high at full reach)
   HALF_L: 2.3, HALF_W: 0.95, GROW: 0.5,   // the car's box and how much bigger it is for paint
   TANK: 4, GAP: 0.5, REFILL: 0.9,
@@ -101,7 +102,15 @@ export class Splash {
     if (b && !foot && (b.x - a.x) * fx + (b.z - a.z) * fz < 0) { ball.x0 = a.x - fx * 0.8; ball.y0 = a.y + 1.6; ball.z0 = a.z - fz * 0.8; }
     if (b) {
       const T = Splash.flight(Math.hypot(b.x - a.x, b.z - a.z), foot);
-      ball.T = T; ball.x1 = b.x + (b.vx ?? Math.sin(b.h) * b.v) * T + this.gauss() * s; ball.z1 = b.z + (b.vz ?? Math.cos(b.h) * b.v) * T + this.gauss() * s;
+      let lx = b.x + (b.vx ?? Math.sin(b.h) * b.v) * T, lz = b.z + (b.vz ?? Math.cos(b.h) * b.v) * T;
+      if (foot) {
+        const d0 = Math.min(SPLASH.FOOT_NEAR, Math.hypot(b.x - a.x, b.z - a.z)), d1 = Math.hypot(lx - a.x, lz - a.z), ux = b.x - lx, uz = b.z - lz, L = Math.hypot(ux, uz);
+        if (d1 < d0 && L > 1e-3) {   // back along its way to where it is `d0` from you
+          const px = lx - a.x, pz = lz - a.z, B = (px * ux + pz * uz) / L, q = Math.min(L, -B + Math.sqrt(Math.max(0, B * B + d0 * d0 - d1 * d1)));
+          lx += ux / L * q; lz += uz / L * q;
+        }
+      }
+      ball.T = T; ball.x1 = lx + this.gauss() * s; ball.z1 = lz + this.gauss() * s;
       ball.y1 = b.y + (b.foot ? 1.1 : 0.85);
     } else {
       const d = foot ? SPLASH.FOOT_LOB : SPLASH.LOB, T = Splash.flight(d, foot);
