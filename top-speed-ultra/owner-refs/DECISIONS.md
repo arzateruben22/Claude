@@ -2109,6 +2109,10 @@ Picture: `images/luna-2026-12-22/luna-target-body-and-shoes.png`. Brief: `briefs
 Cases. By the standing rule every case item but the Tempesta can also be bought directly, so she also has the normal Epic price (675 gems or
 225 Style Credits). Session's choices, changeable: 26 years old, 170 cm.
 
+- **2026-12-22, ~6:35 AM PT: ChatGPT's pull requests are ready to check.** Owner: "ChatGPT also finished". #60 (ten arterial
+  streets), #58 (V&V lot), #57 (Orangewood house) and #62 (online rooms) are checked against
+  `codex-prompts/pr-fixes-2026-12-21.md` and merged in that order if they pass.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
