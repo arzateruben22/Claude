@@ -37,7 +37,7 @@ export const DAY_GLSL = /* glsl */ `
       float h = dHash(floor(b));
       c *= 1. + near * (0.75 * (h - 0.5) - 0.35 * step(0.93, h));
       // (the lit top edge of each course, the dark under it)
-      c *= 1. + near * 0.22 * (smoothstep(0.6, 0.95, g.y) - smoothstep(0.35, 0.05, g.y));
+      c *= 1. + near * 0.22 * (smoothstep(0.6, 0.95, g.y) - (1. - smoothstep(0.05, 0.35, g.y)));
       return mix(c, vec3(0.36, 0.32, 0.27) * (pick < 0.62 ? 0.8 : 1.), joint * near * 0.75) * tone * (0.86 + 0.28 * t1.r);
     }
     if (sd < 0.80) {

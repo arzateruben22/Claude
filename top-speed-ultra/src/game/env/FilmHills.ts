@@ -108,7 +108,7 @@ const FRAG = /* glsl */`
     vec3 N = vec3(-r.y * n.x - r.x * n.z, n.y, r.x * n.x - r.y * n.z);
     // brush, dry grass, and rock where it is too steep for either
     vec3 al = mix(vec3(0.034, 0.044, 0.021), vec3(0.23, 0.165, 0.078), t.a);
-    al = mix(al, vec3(0.17, 0.14, 0.11) * (0.6 + 0.6 * t.a), smoothstep(0.62, 0.42, n.y) * 0.7);
+    al = mix(al, vec3(0.17, 0.14, 0.11) * (0.6 + 0.6 * t.a), (1.0 - smoothstep(0.42, 0.62, n.y)) * 0.7);
     float nl = max(dot(N, uSun), 0.0);
     vec3 col = al * (uSunL * nl * smoothstep(0.25, 0.7, t.b) + mix(uGroundL, uSkyL, 0.5 + 0.5 * n.y) * t.b);
     // the air between, the sky's own (FilmSky): its haze at the foot, bluer up the slope away from the sun, bright near it
@@ -116,7 +116,7 @@ const FRAG = /* glsl */`
     vec3 haze = uHaze * mix(vec3(1.0), uSunTint, uTintK * c4);
     vec3 air = mix(mix(uZenith, uMid, exp(-y * 4.2)), haze, exp(-y * uHaze0));
     air = mix(air, uMid, 0.5 * vHaze.z * (1.0 - c4) * (1.0 - uDull));
-    air = mix(air, uGlow * 0.72 + haze * 0.2, (mix(0.70 * c4 * sqrt(cp), 0.42 * c8 * cp, smoothstep(0.10, 0.42, uSun.y)) + 0.30 * c16 * c8) * mix(0.75, 0.42, vHaze.z));
+    air = mix(air, uGlow * 0.72 + haze * 0.2, (mix(0.70 * c4 * cp * cp * cp * sqrt(cp), 0.42 * c8 * cp, smoothstep(0.10, 0.42, uSun.y)) + 0.30 * c16 * c8) * mix(0.75, 0.42, vHaze.z));
     air += uCity * (1.0 - smoothstep(0.0, 0.4, y));
     float hz = 1.0 - (1.0 - vHaze.x) * (1.0 - 0.45 * uDull) * (1.0 - 0.15 * c4);
     col = mix(col, air, hz);
@@ -191,10 +191,11 @@ export class FilmHills {
   }
 
   // the hillsides, once: a range's strip at a time
+  private mat: THREE.ShaderMaterial | null = null;        // (kept, so making them again after a walk compiles nothing)
   private bake() {
     const r = this.renderer, t = this.target = new THREE.WebGLRenderTarget(MAP.w, MAP.h, { format: THREE.RGBAFormat, type: THREE.UnsignedByteType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.ClampToEdgeWrapping, depthBuffer: false, generateMipmaps: false });
     t.texture.name = 'hill-relief'; this.mesh.material.uniforms.uRelief.value = t.texture;
-    const mat = new THREE.ShaderMaterial({ name: 'hill-bake', vertexShader: BAKE_VERT, fragmentShader: BAKE_FRAG, depthTest: false, depthWrite: false, toneMapped: false,
+    const mat = this.mat ??= new THREE.ShaderMaterial({ name: 'hill-bake', vertexShader: BAKE_VERT, fragmentShader: BAKE_FRAG, depthTest: false, depthWrite: false, toneMapped: false,
       uniforms: { uCrest: { value: null }, uFoot: { value: 0 }, uDeep: { value: 0 }, uSpurs: { value: 0 }, uCut: { value: 0 }, uGrass: { value: 0 }, uSeed: { value: 0 } } });
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat), cam = new THREE.Camera(); quad.frustumCulled = false;
     const prev = r.getRenderTarget(), auto = r.autoClear, sm = r.shadowMap.autoUpdate, tm = r.toneMapping;
@@ -210,11 +211,14 @@ export class FilmHills {
       tex.dispose();
     });
     r.setRenderTarget(prev); r.autoClear = auto; r.shadowMap.autoUpdate = sm; r.toneMapping = tm;
-    mat.dispose(); quad.geometry.dispose();
+    quad.geometry.dispose();
   }
 
   get memory() { return MAP.w * MAP.h * 4; }
   /** after a lost context: the map lived on the GPU alone. The old one is dropped, not disposed */
-  restore() { this.target = null; this.bake(); }
-  dispose() { this.target?.dispose(); this.target = null; this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.mesh.removeFromParent(); }
+  restore() { this.target = null; this.mat = null; this.bake(); }
+  /** the walk has the GPU: the map goes, and is made again (one small draw a range) before the drive is next seen */
+  park() { this.target?.dispose(); this.target = null; this.mesh.material.uniforms.uRelief.value = null; }
+  unpark() { if (!this.target) this.bake(); }
+  dispose() { this.target?.dispose(); this.target = null; this.mat?.dispose(); this.mat = null; this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.mesh.removeFromParent(); }
 }

@@ -253,8 +253,8 @@ export class Planting {
           #endif`);
       s.fragmentShader = `uniform sampler2D uLeaf; uniform float uDay; uniform vec3 uSunW; varying vec4 vCard; varying vec2 vPlant;\n` + s.fragmentShader
         .replace('#include <color_fragment>', `
+          float leafA = 1.;
           float dith = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-          if (dith >= uDay * 2.) discard;
           float bark = step(3.5, vCard.w) * step(vCard.w, 4.5), dry = step(4.5, vCard.w), bloom = step(2.5, vCard.w) * step(vCard.w, 3.5);
           vec2 cellAt = dry > 0.5 || (vCard.w > 0.5 && vCard.w < 1.5) ? vec2(0.5, 0.) : bloom > 0.5 ? vec2(0.5) : vec2(0.);
           vec2 lt = vec2(1., 0.8);
@@ -264,10 +264,11 @@ export class Planting {
             // (the mips thin a leaf out: lift the coverage as the card shrinks, so a far crown stays full)
             float tex = max(length(dFdx(uvL)), length(dFdy(uvL))) * 256.;
             float cover = lt.r * (1. + (PLANT == 1 ? 0.16 : 0.35) * max(0., log2(max(tex, 1.))));
-            if (cover < 0.3) discard;
-            // (the multisampled target takes the leaf's edge as coverage: no stair steps)
-            diffuseColor.a = clamp((cover - 0.42) / max(fwidth(cover), 0.02) + 0.5, 0., 1.);
+            // (the multisampled target takes the leaf's edge as coverage: no stair steps. The derivative before any discard)
+            leafA = clamp((cover - 0.42) / max(fwidth(cover), 0.02) + 0.5, 0., 1.);
+            if (cover < 0.36) discard;
           }
+          if (dith >= uDay * 2.) discard;
           #if PLANT == 1
             vec3 lo = vec3(0.035, 0.085, 0.022), hi = vec3(0.20, 0.30, 0.075);
           #elif PLANT == 2
@@ -289,7 +290,8 @@ export class Planting {
             float through = max(dot(-normalize(vViewPosition), sunV), 0.) * 0.55 + 0.35 * max(-dot(normal, sunV), 0.) + 0.10;
             outgoingLight += (1. - bark) * diffuseColor.rgb * vec3(1.15, 1.2, 0.45) * directionalLights[0].color * RECIPROCAL_PI * through * vCard.z;
           #endif
-          #include <opaque_fragment>`);
+          #include <opaque_fragment>
+          gl_FragColor.a = leafA;    // (that chunk makes an opaque material's alpha 1)`);
     };
     return m;
   }

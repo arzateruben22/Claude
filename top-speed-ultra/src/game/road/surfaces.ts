@@ -66,7 +66,7 @@ const PCC = `${START}${lane(4.57)}
 		vec4 a = texture2D( map, sP * vec2( 1.0, 0.42 ) / 0.95 );
 		float y = vMapUv.y + 0.06 * sU, v = fract( y ), jd = min( v, 1.0 - v ) * 4.57, ld = min( sU, 1.0 - sU ) * 3.66;
 		vec2 slab = mod( vec2( sL, floor( y ) ), 251.0 ); float A = sH( slab ), B = sH( slab + 17.0 ), C = sH( slab + 5.0 );
-		float t = 0.335 * ( 0.8 + 0.4 * a.r ) * ( 1.0 - 0.3 * smoothstep( 0.2, 0.05, a.r ) ) * ( 1.0 + ( sB.g - 0.5 ) * 0.36 + ( sC.g - 0.5 ) * 0.4 + ( sD.g - 0.5 ) * 0.3 );
+		float t = 0.335 * ( 0.8 + 0.4 * a.r ) * ( 1.0 - 0.3 * ( 1.0 - smoothstep( 0.05, 0.2, a.r ) ) ) * ( 1.0 + ( sB.g - 0.5 ) * 0.36 + ( sC.g - 0.5 ) * 0.4 + ( sD.g - 0.5 ) * 0.3 );
 		t *= 1.0 + ( A - 0.5 ) * 0.27 + ( B > 0.92 ? 0.2 : B < 0.06 ? -0.2 : 0.0 );
 		float rough = 0.88 - 0.2 * sPath - 0.05 * a.r;
 		// rubber down the wheel paths, broken up, and the drip line
@@ -100,12 +100,15 @@ const SHOULDER = `${START}
 		sN = ( a.ba - 0.5 ) * 1.6 + ( b.ba - 0.5 ) * 0.4; sRough = mix( 0.95, 0.55, tar );
 	}`;
 
+// Along a wall the maps' periods all divide WALL_WRAP, so its v can run on from chunk to chunk and start again there unseen.
+export const WALL_WRAP = 1656;
+const every = (n: number) => (WALL_WRAP / n).toFixed(7);
 // A wall's face: h up it in metres, s along it. The back and the cap keep the top's u, so there h is from the
 // chunk's own height (sPos, the vertex position) and the courses still run level.
 const face = (tall: number, tile: number) => `${START}
 	float sTop = step( 0.984, vMapUv.x ), sh_ = ( vMapUv.x - 0.01 ) / 0.98 * ${tall.toFixed(2)}, sS = vMapUv.y * ${tile.toFixed(2)};
 	vec2 sP = vec2( mix( sh_, sPos.y, sTop ), sS ), sF = max( fwidth( sP ), vec2( 1e-4 ) );
-	vec4 sB = texture2D( map, sP.yx / vec2( 3.7, 2.9 ) ), sC = texture2D( map, vec2( sS / 83.0, 0.37 + sP.x / 60.0 ) );
+	vec4 sB = texture2D( map, sP.yx / vec2( ${every(448)}, 2.9 ) ), sC = texture2D( map, vec2( sS / ${every(20)}, 0.37 + sP.x / 60.0 ) );
 	float sStreak = texture2D( map, vec2( sS / 2.3, sP.x / 21.0 ) ).g;`;
 
 const WALL = `${face(4.6, T.WALL_TILE)}
@@ -120,12 +123,12 @@ const WALL = `${face(4.6, T.WALL_TILE)}
 		float t = mix( 0.36 * ( 0.78 + 0.44 * id ) * ( 0.62 + 0.76 * a.r ), 0.45 * ( 0.9 + 0.2 * a.r ), pil );
 		t = mix( t, 0.2, mortar * 0.8 );
 		float near_ = clamp( 0.05 / max( sF.x, sF.y ), 0.0, 1.0 );
-		vec2 bev = vec2( smoothstep( 0.03, 0.0, e.x ) * sign( cx - 0.5 ), smoothstep( 0.03, 0.0, e.y ) * sign( bx - 0.5 ) ) * near_ * ( 1.0 - pil );
+		vec2 bev = vec2( ( 1.0 - smoothstep( 0.0, 0.03, e.x ) ) * sign( cx - 0.5 ), ( 1.0 - smoothstep( 0.0, 0.03, e.y ) ) * sign( bx - 0.5 ) ) * near_ * ( 1.0 - pil );
 		sN = ( a.ab - 0.5 ) * mix( 2.4, 0.5, pil ) + bev * 0.75 + ( sB.ab - 0.5 ) * 0.5;
 		t *= 1.0 - 0.6 * sLine( pe, 0.03, sF.y );
 		// weather: rain streaks from the cap, dust and splash at the foot, a slow drift of tone along the road
 		float hh = mix( sh_, 3.0, sTop );
-		t *= 1.0 - 0.3 * smoothstep( 0.52, 0.8, sStreak ) * smoothstep( 0.4, 4.3, hh ) + 0.25 * smoothstep( 0.58, 0.8, 1.0 - sStreak ) * smoothstep( 3.2, 1.0, hh );
+		t *= 1.0 - 0.3 * smoothstep( 0.52, 0.8, sStreak ) * smoothstep( 0.4, 4.3, hh ) + 0.25 * smoothstep( 0.58, 0.8, 1.0 - sStreak ) * ( 1.0 - smoothstep( 1.0, 3.2, hh ) );
 		t *= 1.0 + ( sB.g - 0.5 ) * 0.28 + ( sC.g - 0.5 ) * 0.5;
 		// the cast cap and the shadow it throws on the course under it
 		float cap = smoothstep( 4.37 - sF.x, 4.37 + sF.x, sh_ );
@@ -138,7 +141,7 @@ const WALL = `${face(4.6, T.WALL_TILE)}
 		float shade = smoothstep( -0.35, 0.1, grow ) * ( 1.0 - sTop );
 		sCol *= 1.0 - 0.45 * shade;
 		if ( shade > 0.0 ) {
-			vec4 l = texture2D( roughnessMap, sP.yx / 1.35 );
+			vec4 l = texture2D( roughnessMap, sP.yx / ${every(1227)} );
 			float leaf = smoothstep( 0.0, 0.25, grow - 0.7 * ( 1.0 - l.a ) );
 			float turn = l.b * 39.0;
 			vec3 g = mix( vec3( 0.024, 0.055, 0.014 ), vec3( 0.12, 0.2, 0.035 ), l.b * l.b ) * ( 0.25 + 1.1 * l.a ) * ( 0.75 + 0.5 * sB.g );
@@ -151,14 +154,14 @@ const WALL = `${face(4.6, T.WALL_TILE)}
 const JERSEY = `${face(0.82, T.JERSEY_TILE)}
 	{
 		vec4 a = texture2D( map, sP.yx / 0.9 );
-		float scuff = texture2D( map, vec2( sS / 13.0, sP.x / 0.9 + 0.2 ) ).g;
+		float scuff = texture2D( map, vec2( sS / ${every(128)}, sP.x / 0.9 + 0.2 ) ).g;
 		float t = 0.5 * ( 0.84 + 0.32 * a.r ) * ( 1.0 + ( sB.g - 0.5 ) * 0.42 + ( sC.g - 0.5 ) * 0.4 );
 		sN = ( a.ab - 0.5 ) * 0.7 + ( sB.ab - 0.5 ) * 0.4;
 		float js = fract( vMapUv.y ) * 4.0, jd = min( js, 4.0 - js );
 		t *= 1.0 - 0.26 * smoothstep( 0.52, 0.8, sStreak ) * smoothstep( 0.1, 0.7, sh_ );
 		// tyres have rubbed it dark along the slope; the foot is dirty, the top edge worn pale and chipped
 		float face_ = 1.0 - sTop;
-		t *= 1.0 - 0.34 * smoothstep( 0.58, 0.76, scuff ) * smoothstep( 0.03, 0.12, sh_ ) * smoothstep( 0.62, 0.4, sh_ ) * face_;
+		t *= 1.0 - 0.34 * smoothstep( 0.58, 0.76, scuff ) * smoothstep( 0.03, 0.12, sh_ ) * ( 1.0 - smoothstep( 0.4, 0.62, sh_ ) ) * face_;
 		t *= 1.0 + 0.16 * smoothstep( 0.74, 0.8, sh_ );
 		t *= 1.0 - 0.7 * sLine( jd, 0.012, sF.y ) - 0.12 * exp( - jd * 9.0 );
 		sCol = t * mix( vec3( 1.03, 0.98, 0.88 ), vec3( 0.99, 1.0, 0.98 ), sB.g );

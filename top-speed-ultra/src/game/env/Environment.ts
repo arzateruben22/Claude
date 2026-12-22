@@ -549,7 +549,14 @@ export class Environment {
   private pmKeep: THREE.MeshBasicMaterial | null = null;
   // the environment map now if the sky has moved since it was made (the warm-up: behind the loading screen, not on
   // the run's first seconds)
-  flushEnv() { if (this.film?.tick(0, true)) this.envDirty = true; if (this.envDirty || !this.envTex) { this.envDirty = false; this.envT = 4; this.rebuildEnv(); } }
+  // `quick` (back from a walk): clouds already drawn for a sun a little lower do, and the drive's own frames bring them up to it
+  flushEnv(quick = false) {
+    this.hills?.unpark();
+    if (!(quick && this.film?.drawn) && this.film?.tick(0, Infinity)) this.envDirty = true;
+    if (this.envDirty || !this.envTex) { this.envDirty = false; this.envT = 4; this.rebuildEnv(); }
+  }
+  /** the film sky's share of the loading screen, a little between breaths (the rest of flushEnv is then short) */
+  async warmSky(breathe: () => Promise<void>, stop: () => boolean) { if (await this.film?.warm(breathe, stop)) this.envDirty = true; }
   private rebuildEnv() {
     const r = this.renderer;
     if (!this.pmKeep) {
@@ -579,7 +586,7 @@ export class Environment {
     const from = this.envTex;
     this.envDirty = false; this.envT = 4;
     this.envRT = null; this.envTex = null;
-    this.film?.release(true); this.film?.tick(0, true); this.hills?.restore();
+    this.film?.release(true); this.hills?.restore();      // (the clouds come back a slice a frame and fade in: all at once is a stall on a phone that has just run short)
     this.pm = null; this.pmKeep = null;    // (their GPU side went with the old context: made again on the new one)
     this.rebuildEnv();
     return { from, to: this.envTex! };
@@ -588,6 +595,7 @@ export class Environment {
   // The walking page has its own sky. Keep the CPU scene and rebuild the
   // driving sky map once, before the next visible drive frame.
   parkSky() {
+    this.film?.park(); this.hills?.park();
     this.scene.environment = null;
     this.envRT?.dispose(); this.envRT = null; this.envTex = null;
     // Free the filter's 6 MiB scratch target but keep the generator itself.

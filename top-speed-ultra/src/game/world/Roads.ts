@@ -11,7 +11,7 @@ import { Path, STEP, LANE_W, ORIGIN } from './Path';
 import { Network, Overpass, Sign, Hit, DIR_WORD, ROUTE_LABEL, GANTRY_AHEAD, GANTRY_MIN_S, rank, onTop, GIVE_WAY, LEVEL, CLEAR, CLEAR_TOP, DECK_MIN, SIDE_CLEAR } from './Network';
 import * as P from '../road/props';
 import * as T from '../textures';
-import { surface } from '../road/surfaces';
+import { surface, WALL_WRAP } from '../road/surfaces';
 import { fbm2, rng, clamp, smoothstep } from '../util';
 import type { QualityPreset } from '../settings';
 
@@ -968,7 +968,7 @@ export class Roads {
             }
           }
           // (the textures run up the face by its height: the wall's whole 4.6 m, the barrier's 0.82 m; the back takes the top's)
-          const tile = tall ? T.WALL_TILE : T.JERSEY_TILE, hTop = tall ? 4.6 : 0.82, vOff = (s0 / tile) % 1;
+          const tile = tall ? T.WALL_TILE : T.JERSEY_TILE, hTop = tall ? 4.6 : 0.82, vOff = (s0 / tile) % (WALL_WRAP / tile);
           let g = this.strip(stripRows, pr, (row, j) => [clamp(pr[j][1] / hTop, 0, 1) * 0.98 + 0.01, vOff + (row.s - s0) / tile], undefined, (i, dy) => (dy === back ? -bd[i] : dy));
           // (freeway pass 4) a sound wall's ends closed: the strip was open there, and where a wall gave way to a Jersey
           // (under a road) or its run ended, its end stood as a hollow shell, the face and the back 0.6 m apart down to
