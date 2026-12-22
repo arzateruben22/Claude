@@ -1983,6 +1983,17 @@ down a line of gems. (2) **The loop track** (our own "Loop Lab", designed earlie
 drop that sends you, with no loading screen, onto a crazy looping track at huge speed to collect gems, then back into the chase.
 Brief: `owner-refs/briefs/pursuit-drops-2026-12-21.md`.
 
+## 2026-12-21 ~6:59 PM PT: Kate gets straight blonde hair and a gym set
+
+After the Fan Club pictures, where the blonde guests wear Kate's look:
+
+> Change the blonde charga her to have straight blond hair and wearing a gym set
+
+Read as: "change the blonde character to have straight blonde hair, wearing a gym set": Kate (`kate-morgan`). Decided: long, straight,
+smooth blonde hair with a centre part, and a matching gym set (fitted sports top, high-waist leggings, trainers), tasteful and PG,
+everywhere she is drawn, her arms at the wheel included. Same face, freckles and build. Built with Chad's hair
+(`claude/chad-hair-2026-12-21`), committed on its own.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
