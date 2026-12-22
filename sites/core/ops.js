@@ -1454,6 +1454,9 @@
     if (data.shown) data.shown = HIDDEN;
   }
 
+  // About one payment. Any other message keeps the whole bill, also when it was queued with a payment's id.
+  const MONEY_TEMPLATES = ["receipt", "refund", "fee_charged", "payment_link", "hold_placed", "hold_failed", "balance_failed", "plan_failed"];
+
   /* What each template needs (the table in API.md section 5). Notes, answers and the visit record are never in here. */
   async function dataFor(ctx, message, rows, facts) {
     const template = message.template;
@@ -1469,7 +1472,7 @@
 
     if (booking) Object.assign(out, await bookingFacts(ctx, template, booking, facts));
     if (order && !booking) Object.assign(out, orderFacts(ctx, template, order, facts));
-    if (rows.payment || rows.refund) Object.assign(out, await moneyFacts(ctx, template, rows, facts));
+    if (MONEY_TEMPLATES.includes(template)) Object.assign(out, await moneyFacts(ctx, template, rows, facts));
     if (rows.membership && facts.when === undefined) out.when = rows.membership.period_end;
     return out;
   }

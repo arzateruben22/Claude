@@ -113,6 +113,13 @@
     return quoteOf(row).policy || {};
   }
 
+  /* A booking the shop made with a pay link: its terms are an offer until the
+     link is paid (ops-book.js, quote.offer). On that link they count already. */
+  function quoteOnLink(row) {
+    const quote = quoteOf(row);
+    return quote.offer ? Object.assign({}, quote, quote.offer) : quote;
+  }
+
   /* One lock for everything that touches the money of one booking, order or purchase. */
   function lockMoney(tx, ids) {
     const subject = subjectOf(ids);
@@ -129,7 +136,9 @@
   }
 
   function log(ctx, where, err) {
-    if (typeof ctx.log === "function") ctx.log({ where: "ops-pay." + where, code: (err && err.code) || null, message: String((err && err.message) || err) });
+    // A gateway that says no, or a person who may not do something, is not a fault of ours.
+    const expected = err && (err.code === "gateway" || err.coreStop);
+    if (typeof ctx.log === "function") ctx.log({ level: expected ? "warn" : "error", op: "pay." + where, code: (err && err.code) || null, message: String((err && err.message) || err) });
   }
 
   /* The gateway said no: it did nothing and never will for this call. Anything
@@ -293,7 +302,7 @@
     if (payment.kind === "plan" && payment.purchase_id) return openPlan(ctx, payment, subjectRow, customerId);
     return ctx.gateway.open({
       id: gatewayId, mode: payment.mode, amountCents: payment.amount_cents, currency: payment.currency, customerId,
-      saveCard: keepsCard(payment, quoteOf(subjectRow)),
+      saveCard: keepsCard(payment, quoteOnLink(subjectRow)),
       description: describe(ctx, payment, subjectRow), meta: metaOf(ctx, payment)
     });
   }
@@ -391,7 +400,7 @@
     };
     if (state.intentId) patch.intent_id = state.intentId;
     if (state.card) Object.assign(patch, { card_brand: state.card.brand, card_last4: state.card.last4 });
-    if (!payment.card_id && keepsCard(payment, quoteOf(row))) {
+    if (!payment.card_id && keepsCard(payment, quoteOnLink(row))) {
       const card = await saveCard(tx, payment, state.card);
       if (card) patch.card_id = card.id;
       if (card && payment.purchase_id) {
@@ -423,7 +432,18 @@
       return;
     }
     if (payment.kind === "balance" && payment.booking_id) await tx.update("bookings", payment.booking_id, { balance_at: null });
+    await outdateLinks(ctx, tx, payment);
     if (!ownMessage) await receipt(ctx, tx, payment, payment.captured_cents, payment.kind);
+    if (isLink(payment) && !isFee(payment) && payment.kind !== "tip") await noteOverpaid(ctx, tx, payment);
+  }
+
+  /* The customer paid a link in the same minute the shop took the money another way. A person decides what goes back. */
+  async function noteOverpaid(ctx, tx, payment) {
+    const row = await readSubject(tx, payment);
+    if (!row || payment.purchase_id) return;
+    const others = (await forSubject(tx, payment)).filter((one) => one.id !== payment.id);
+    const over = payment.captured_cents - payment.tip_cents - Math.max(0, dueCents(row, others) - onTheirWay(others));
+    if (over > 0) await tellShop(ctx, tx, "overpaid", payment, payment.id, over);
   }
 
   /* A hook could not keep the booking. The refund is written down here, in the
@@ -503,7 +523,8 @@
   }
 
   /* Money that moved on the gateway's own site: part or all of a payment
-     refunded there. Refunds of ours that are not sent yet are counted in
+     refunded there. The reason tells the refunded hooks so: they take back what
+     the money bought, which the console does before it asks for a refund. Refunds of ours that are not sent yet are counted in
      refunded_cents already, so what is above that is not ours. */
   async function bringInRefunds(ctx, tx, payment, state) {
     const more = Math.min(state.refundedCents || 0, payment.captured_cents) - payment.refunded_cents;
@@ -535,6 +556,7 @@
     if (!updated) return payment;
     out.changed = true;
     out.captured = true;
+    await outdateLinks(ctx, tx, updated);
     await receipt(ctx, tx, updated, state.capturedCents, mark && mark.what === "capture_fee" ? mark.kind : "hold");
     return updated;
   }
@@ -581,16 +603,17 @@
   /* One transaction: lock, read again, apply. info.also runs in the same
      transaction (the webhook writes its event id there). */
   async function applyState(ctx, paymentId, state, info) {
-    const out = { payment: null, changed: false, undone: null, refunds: [], holds: [], link: null };
-    await ctx.store.tx(async (tx) => {
+    return ctx.store.tx(async (tx) => {
+      // Made in here, because the store may run this again after a collision.
+      const out = { payment: null, changed: false, undone: null, refunds: [], holds: [], link: null };
       const seen = await tx.get("payments", paymentId);
-      if (!seen) return;
+      if (!seen) return out;
       await lockMoney(tx, seen);
       const payment = await tx.get("payments", paymentId);
       out.payment = await bringIn(ctx, tx, payment, state, info || {}, out);
       if (info && info.also) await info.also(tx);
+      return out;
     });
-    return out;
   }
 
   /* What a hook asked to undo, done now. If this fails the sweep does it. */
@@ -613,16 +636,20 @@
   /* A new card for a running plan. The provider is told first: if we stop
      here, the next settle tells it again, which changes nothing. */
   async function movePlanToCard(ctx, payment, state) {
-    if (payment.kind !== "card_setup" || !payment.purchase_id || payment.settled_at || state.status !== "succeeded" || !state.card) return;
+    if (payment.kind !== "card_setup" || !payment.purchase_id || payment.settled_at || state.status !== "succeeded" || !state.card) return null;
     const membership = (await ctx.store.find("memberships", { purchase_id: payment.purchase_id }))[0];
-    if (membership && membership.subscription_id) await ctx.gateway.changeSubscription(membership.subscription_id, { pm: state.card.pm });
+    if (!membership || !membership.subscription_id || membership.status === "ended") return null;
+    await ctx.gateway.changeSubscription(membership.subscription_id, { pm: state.card.pm });
+    return membership.subscription_id;
   }
 
   async function settleWith(ctx, payment, state, info) {
-    await movePlanToCard(ctx, payment, state);
+    const moved = await movePlanToCard(ctx, payment, state);
     const plan = await planInfo(ctx, payment, state);
     const out = await applyState(ctx, payment.id, state, Object.assign({ plan }, info));
     await carryOut(ctx, out);
+    // A plan that was past due is charged for the open bill as soon as it has a new card. Bring that in now.
+    if (moved) await syncPlan(ctx, moved).catch((err) => log(ctx, "movePlanToCard", err));
     if (out.declined && out.payment.status === "open" && out.payment.tries >= MAX_DECLINES) {
       const ended = await cancelIntent(ctx, payment.intent_id);
       if (ended) Object.assign(out, await applyState(ctx, payment.id, ended, {}), { declined: true });
@@ -633,7 +660,8 @@
 
   /* Ask the gateway and apply the answer. Safe any number of times, from the
      page, the webhook and the sweep at once.
-     Returns { payment, subject, message, undone, changed }. */
+     Returns { payment, subject, message, undone, needsAction, changed }. message is
+     a sentence for the customer when something is not as they hoped, or null. */
   async function settle(ctx, paymentId, info) {
     const payment = await ctx.store.get("payments", paymentId);
     if (!payment) return { payment: null, subject: null, message: null, undone: null, changed: false };
@@ -857,6 +885,11 @@
     const tipCents = (extra && extra.tipCents) || 0;
     checkAmounts(amountCents, tipCents);
     if (amountCents < MIN_CHARGE) Ops.stop("bad_request", SAY.under, "amountCents");
+    const seen = await ctx.store.get("payments", paymentId);
+    if (seen && seen.status === "authorized" && !seen.failure_code && amountCents <= seen.amount_cents) {
+      const row = await readSubject(ctx.store, seen);
+      await closeOpenLinks(ctx, row, seen, () => checkCap(ctx, ctx.store, row, seen, { kind: "balance", amountCents, tipCents }));
+    }
     const planned = await ctx.store.tx(async (tx) => {
       const payment = await holdToMove(ctx, tx, paymentId);
       if (payment.status === "succeeded" && payment.captured_cents === amountCents && payment.mode === "hold") return payment;
@@ -864,7 +897,7 @@
       const code = "capture:" + amountCents;
       if (payment.failure_code && payment.failure_code !== code) Ops.stop("conflict", "This hold is already being used. Look again in a minute.");
       if (amountCents > payment.amount_cents) Ops.stop("not_allowed", SAY.overHold, "amountCents");
-      await checkCap(ctx, tx, await readSubject(tx, payment), payment, { kind: "balance", amountCents, tipCents });
+      stopIfLinkOpen(await checkCap(ctx, tx, await readSubject(tx, payment), payment, { kind: "balance", amountCents, tipCents }));
       return tx.update("payments", payment.id, { failure_code: code, tip_cents: tipCents }, { status: "authorized" });
     });
     const done = planned.status === "succeeded" ? { payment: planned, state: null } : await finishHold(ctx, paymentId);
@@ -908,6 +941,16 @@
     return Math.round((base * Math.max(...percents)) / 100);
   }
 
+  /* Tips the shop put on the card itself. Ten small ones are as much as one large one. */
+  function tipsWithoutThem(payments) {
+    return payments.filter((row) => (row.off_session || row.mode === "hold") && ["succeeded", "processing"].includes(row.status)).reduce((sum, row) => sum + row.tip_cents, 0);
+  }
+
+  function idsFor(row) {
+    const subject = SUBJECTS.find((one) => row.id.startsWith(root.CoreTables.tables[one.table].prefix + "_"));
+    return { [subject.key]: row.id };
+  }
+
   /* The caps of API.md section 9, "What staff may charge". `self` is a payment
      to leave out of the sums (a hold that is being captured). */
   async function checkCap(ctx, tx, row, self, want) {
@@ -923,15 +966,18 @@
       if (want.amountCents > (fee || 0)) Ops.stop("not_allowed", SAY.overFee, "amountCents");
       return;
     }
-    if (want.tipCents > tipCap(ctx, row)) Ops.stop("not_allowed", SAY.overTip, "tipCents");
+    if (want.tipCents > 0) {
+      const before = (await forSubject(tx, idsFor(row))).filter((one) => !self || one.id !== self.id);
+      if (want.tipCents > tipCap(ctx, row) - tipsWithoutThem(before)) Ops.stop("not_allowed", SAY.overTip, "tipCents");
+    }
     if (["deposit", "prepay"].includes(want.kind) && row.status === "pending") {
       if (want.amountCents > (quote.dueNowCents || 0)) Ops.stop("not_allowed", SAY.overDue, "amountCents");
       return;
     }
-    const subject = SUBJECTS.find((one) => row.id.startsWith(root.CoreTables.tables[one.table].prefix + "_"));
-    const payments = await tx.find("payments", { [subject.key]: row.id });
+    const payments = await forSubject(tx, idsFor(row));
     const free = dueCents(row, payments) - onTheirWay(payments.filter((payment) => !self || payment.id !== self.id));
     if (want.amountCents - want.tipCents > Math.max(0, free)) Ops.stop("not_allowed", SAY.overDue, "amountCents");
+    return payments;
   }
 
   /* ---------- a saved card, the customer not present ---------- */
@@ -948,6 +994,25 @@
     const usedHere = card && args.order_id && (await tx.find("payments", { order_id: args.order_id, card_id: card.id }, { limit: 1 })).length > 0;
     if (!chosen && !usedHere) Ops.stop("not_allowed", SAY.wrongCard, "cardId");
     return card.id;
+  }
+
+  /* A link the customer has open right now is a second way to pay the same
+     bill. It is closed before the shop takes the money itself, once we know
+     that the shop may. If it was paid a moment ago, that is found here too. */
+  async function closeOpenLinks(ctx, row, ids, mayGoAhead) {
+    const links = openLinks(await forSubject(ctx.store, ids));
+    if (!links.length) return;
+    await mayGoAhead();
+    for (const payment of links) await closePayment(ctx, payment, { quiet: true });
+  }
+
+  /* Links for the bill itself with a payment step that someone may have on the screen. A fee is a bill of its own. */
+  function openLinks(payments) {
+    return payments.filter((row) => row.status === "open" && isLink(row) && !isFee(row) && row.kind !== "tip" && row.intent_id);
+  }
+
+  function stopIfLinkOpen(payments) {
+    if (openLinks(payments).length) Ops.stop("conflict", "The customer has the pay link open right now. Try again in a minute.");
   }
 
   /* The row of a charge that is about to be sent. No intent yet: the sweep
@@ -973,7 +1038,7 @@
     if (want.kind === "tip" && !want.tipCents) want.tipCents = want.amountCents;
     checkAmounts(want.amountCents, want.tipCents);
     if (want.amountCents < MIN_CHARGE) Ops.stop("bad_request", SAY.under, "amountCents");
-    await checkCap(ctx, tx, row, null, want);
+    stopIfLinkOpen((await checkCap(ctx, tx, row, null, want)) || []);
     if (FEE_KINDS.includes(want.kind)) {
       const first = await tx.update("bookings", row.id, { fee_done: true }, { fee_done: false });
       if (!first) Ops.stop("not_allowed", "The fee for this booking was already settled.");
@@ -994,6 +1059,11 @@
      stops with not_allowed and nothing is sent. A card that fails is an answer,
      not an error: { payment, state, link, message } with payment.status "failed". */
   async function charge(ctx, args) {
+    if (!FEE_KINDS.includes(args.kind) && args.kind !== "hold") {
+      const row = await readSubject(ctx.store, args);
+      const want = { kind: args.kind, amountCents: args.amountCents, tipCents: args.tipCents || 0 };
+      await closeOpenLinks(ctx, row, args, () => checkCap(ctx, ctx.store, row, null, want));
+    }
     const planned = await ctx.store.tx((tx) => planCharge(ctx, tx, args));
     return finishCharge(ctx, planned.id);
   }
@@ -1083,9 +1153,24 @@
       client_id: args.client ? args.client.id : null, voucher_id: args.voucher_id || null, settled_at: ctx.now(),
       booking_id: args.booking_id || null, order_id: args.order_id || null, purchase_id: args.purchase_id || null
     }, row);
+    if (row) await outdateLinks(ctx, tx, payment);
     const paidByHand = args.mode === "cash" || args.mode === "reader";
     if (paidByHand && subject && subject.name === "booking" && !CARD_KINDS.includes(args.kind)) await receipt(ctx, tx, payment, payment.captured_cents, payment.kind);
     return payment;
+  }
+
+  /* Money came in another way, so a link for more than what is left asks too
+     much. It ends now: pay.link.start refuses it, and the sweep closes its
+     payment step. This runs in a transaction, where the gateway is not called. */
+  async function outdateLinks(ctx, tx, paid) {
+    const row = await readSubject(tx, paid);
+    if (!row || isFee(paid) || paid.mode === "setup") return;
+    const payments = await forSubject(tx, paid);
+    const free = paid.purchase_id ? 0 : dueCents(row, payments);
+    for (const one of payments) {
+      if (one.status !== "open" || !isLink(one) || isFee(one) || one.kind === "tip" || one.due_at <= ctx.now()) continue;
+      if (one.amount_cents - one.tip_cents > free) await tx.update("payments", one.id, { due_at: ctx.now() });
+    }
   }
 
   function forSubject(store, ids) {
@@ -1098,7 +1183,7 @@
 
   function linkSubject(args) {
     const subject = subjectOf(args);
-    if (!subject || subject.name === "purchase") throw new Error("pay.link: needs booking_id or order_id");
+    if (!subject) throw new Error("pay.link: needs booking_id, order_id or purchase_id");
     return subject;
   }
 
@@ -1121,13 +1206,14 @@
     if (old) return { payment: old, token: (await Ops.token(ctx, "pay", old)).token };
     const payment = await start(ctx, tx, {
       kind: args.kind, mode: "pay", amountCents: args.amountCents, tipCents, client: args.client || null,
-      booking_id: args.booking_id || null, order_id: args.order_id || null, dueAt: ctx.now() + LINK_LIFE
+      booking_id: args.booking_id || null, order_id: args.order_id || null, purchase_id: args.purchase_id || null, dueAt: ctx.now() + LINK_LIFE
     });
     return { payment, token: (await Ops.token(ctx, "pay", payment)).token };
   }
 
   const LINK_LABELS = {
     balance: "What is left to pay", deposit: "Deposit", prepay: "Your visit", order: "Your order", tip: "Tip",
+    pack: "Your pack", plan: "Your plan, first payment", code: "Prepaid codes", gift: "Gift card",
     fee_late_cancel: "Late cancellation fee", fee_no_show: "Missed visit fee"
   };
 
@@ -1155,6 +1241,12 @@
     return rows;
   }
 
+  /* The terms, when paying this link is agreeing to them. */
+  function linkSentences(payment, row) {
+    const offer = quoteOf(row).offer;
+    return offer && CARD_KINDS.includes(payment.kind) ? (offer.policy || {}).sentences || null : null;
+  }
+
   async function paymentByToken(ctx, token) {
     const payment = await Ops.byToken(ctx, ctx.store, "pay", token, { paid: true });
     if (!payment) Ops.stop("not_found", "This link does not work. Ask the shop for a new one.");
@@ -1168,7 +1260,8 @@
     const paid = isGood(payment);
     return Ops.ok({
       payment: Ops.view.payment(payment, "public", { config: ctx.config }),
-      paid, tips: paid ? [] : tipChoices(ctx, row, payment), summary: linkSummary(payment, row), message: paid ? SAY.paid : null
+      paid, tips: paid ? [] : tipChoices(ctx, row, payment), summary: linkSummary(payment, row),
+      sentences: paid ? null : linkSentences(payment, row), message: paid ? SAY.paid : null
     });
   }
 
@@ -1179,6 +1272,7 @@
 
   /* The amount on a link was right when it was made. Look again before taking it. */
   async function linkStillOwed(ctx, payment, row) {
+    if (payment.purchase_id && row && row.status !== "pending") return row.status === "paid" ? "paid" : "closed";
     if (!row || !["balance", "prepay", "order"].includes(payment.kind)) return "yes";
     const payments = (await forSubject(ctx.store, payment)).filter((one) => one.id !== payment.id);
     const free = dueCents(row, payments) - onTheirWay(payments);
@@ -1194,7 +1288,8 @@
     const tipCents = args.tipCents || 0;
     if (payment.intent_id && LIVE.includes(payment.status)) payment = (await settle(ctx, payment.id)).payment;
     if (isGood(payment) || payment.status === "processing") return alreadyPaid(payment);
-    if (payment.status !== "open" || (isLink(payment) && payment.due_at <= ctx.now())) Ops.stop("expired", "This link is closed. Ask the shop for a new one.");
+    const closed = () => Ops.stop("expired", "This link is closed. Ask the shop for a new one.");
+    if (payment.status !== "open") closed();
     const row = await readSubject(ctx.store, payment);
     const wantsTip = tipCents !== payment.tip_cents && mayTip(payment);
     if (tipCents > 0 && !mayTip(payment) && payment.kind !== "tip") Ops.stop("not_allowed", "A tip can not be added here.", "tipCents");
@@ -1202,6 +1297,7 @@
     const owed = await linkStillOwed(ctx, payment, row);
     if (owed === "paid") return alreadyPaid(payment);
     if (owed === "changed") Ops.stop("conflict", "The amount has changed since this link was sent. Ask the shop for a new one.");
+    if (owed === "closed" || (isLink(payment) && payment.due_at <= ctx.now())) closed();
     if (wantsTip) payment = await changeTip(ctx, payment, tipCents);
     if (!payment) return alreadyPaid(await ctx.store.get("payments", (await paymentByToken(ctx, args.token)).id));
     return Ops.ok({ payment: await openLink(ctx, payment, row), paid: false });
@@ -1256,6 +1352,7 @@
     }
     const handle = await handleOf(ctx, saved, null, opened.clientSecret);
     handle.summary = linkSummary(saved, row);
+    handle.sentences = linkSentences(saved, row);
     return handle;
   }
 
@@ -1521,7 +1618,7 @@
       done = await settle(ctx, payment.id, { fromPage: true });
     } catch (err) {
       if (!err || err.code !== "gateway") throw err;
-      log(ctx, "pay.settle", err);
+      log(ctx, "settle", err);
       Ops.stop("not_ready", "We could not check this payment just now. If you paid, it is safe. Look again in a minute.");
     }
     const out = {
@@ -1727,16 +1824,18 @@
   }
 
   /* A booking that was cancelled, and then the page or the server stopped before
-     apply() was called. What is owed back goes back. A fee is not taken here,
-     because we can not know what the person who cancelled had chosen. */
+     apply() was called. What was decided is kept with the booking
+     (quote.toApply, ops-book.js). Without it, what is owed back goes back, and
+     a fee is left to a person: we can not know what they had chosen. */
   async function sweepCancelled(ctx) {
     const rows = await ctx.store.find("bookings", { status: "cancelled", fee_done: false, cancelled_at: { gte: ctx.now() - 2 * DAY, lte: ctx.now() - 5 * MINUTE } }, BATCH);
     return each(ctx, "cancelled", rows.filter((row) => !row.sample), async (booking) => {
       const payments = await forSubject(ctx.store, { booking_id: booking.id });
+      const decided = quoteOf(booking).toApply || null;
       const money = payments.some((row) => row.status === "authorized" || (row.status === "succeeded" && leftOf(row) > 0));
-      if (!money) return false;
-      const outcome = root.CoreEngine.cancelOutcome(booking, payments, booking.cancelled_at, ctx.config, booking.cancelled_by);
-      if (!outcome.feeCents) {
+      if (!money && !(decided && decided.feeCents)) return false;
+      const outcome = decided || root.CoreEngine.cancelOutcome(booking, payments, booking.cancelled_at, ctx.config, booking.cancelled_by);
+      if (decided || !outcome.feeCents) {
         await apply(ctx, booking, outcome, "late_cancel", { by: booking.cancelled_by });
         return true;
       }
@@ -1745,27 +1844,31 @@
     });
   }
 
-  /* Payment steps nobody came back to: a card change that was left half way, a link past its week. */
+  /* Payment steps nobody came back to: a card change that was left half way, a link past its time. */
   async function sweepAbandoned(ctx) {
-    const rows = await ctx.store.find("payments", { status: "open", created_at: { lte: ctx.now() - HOUR } }, { order: "created_at", limit: 500 });
-    return each(ctx, "abandoned", rows, async (payment) => {
-      const subject = subjectOf(payment);
-      const row = await readSubject(ctx.store, payment);
-      if (row && row.status === "pending") return false;   // sweepPending has these
-      const over = isLink(payment) ? payment.due_at <= ctx.now() : payment.created_at <= ctx.now() - DAY || !row || row.status === (subject && subject.over);
-      if (!over) return false;
+    const links = await ctx.store.find("payments", { status: "open", mode: "pay", due_at: { lte: ctx.now() } }, BATCH);
+    const steps = await ctx.store.find("payments", { status: "open", due_at: null, created_at: { lte: ctx.now() - HOUR } }, { order: "created_at", limit: 500 });
+    const close = async (payment) => {
       const seen = (await settle(ctx, payment.id)).payment;
       if (seen.status === "open") await closePayment(ctx, seen, { quiet: true });
       return true;
-    });
+    };
+    const count = await each(ctx, "abandoned", links, close);
+    return count + (await each(ctx, "abandoned", steps, async (payment) => {
+      const subject = subjectOf(payment);
+      const row = await readSubject(ctx.store, payment);
+      if (row && row.status === "pending") return false;   // sweepPending has these
+      return !row || row.status === subject.over || payment.created_at <= ctx.now() - DAY ? close(payment) : false;
+    }));
   }
 
   /* Plans whose period has ended. The webhook normally got there first. Looked at once an hour. */
   async function sweepPlans(ctx) {
-    const rows = await ctx.store.find("memberships", {
-      status: { in: ["active", "past_due", "stopping"] }, sample: false, subscription_id: { ne: null }, period_end: { lte: ctx.now() }, updated_at: { lte: ctx.now() - HOUR }
-    }, BATCH);
-    return each(ctx, "plans", rows, async (row) => !!(await syncPlan(ctx, row.subscription_id)));
+    const running = { sample: false, subscription_id: { ne: null }, updated_at: { lte: ctx.now() - HOUR } };
+    const ended = await ctx.store.find("memberships", Object.assign({ status: { in: ["active", "stopping"] }, period_end: { lte: ctx.now() } }, running), BATCH);
+    // Past due: the period may have moved on without the money. The provider tries the card again on its own days.
+    const unpaid = await ctx.store.find("memberships", Object.assign({ status: "past_due" }, running), BATCH);
+    return each(ctx, "plans", ended.concat(unpaid), async (row) => !!(await syncPlan(ctx, row.subscription_id)));
   }
 
   /* ---- messages ---- */

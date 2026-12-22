@@ -1757,6 +1757,9 @@ test("compose: a confirmation with its link derived again", async () => {
   for (const part of ["Hi Ana,", "A1B2", "With: Ana", "12 Main St", "Skin fade", "Total: $45", "Paid: $20", "Left to pay: $25", "Health form", "Thu, Jan 7"]) assert.ok(words.text.includes(part), part + " in " + words.text);
   for (const secret of ["private customer", "nuts", "visit note", "worn", "typed line note", "Client Book"]) assert.ok(!words.text.includes(secret), secret);
   assert.ok(!words.subject.includes("Skin fade"));
+  const payment = await w.store.insert("payments", { booking_id: w.booking.id, kind: "deposit", amount_cents: 2000 });
+  const both = await Ops.say(ctx, w.store, "booking_confirmed", { booking_id: w.booking.id, payment_id: payment.id });
+  assert.ok((await Ops.compose(ctx, both)).text.includes("Total: $45"), "the whole bill, also when it came with a payment");
   plainWords(words.text + words.subject);
   await w.store.insert("form_answers", { booking_id: w.booking.id, form_id: "intake" });
   assert.ok(!(await Ops.compose(ctx, row)).text.includes("Health form"), "a form that is filled in is not asked for again");

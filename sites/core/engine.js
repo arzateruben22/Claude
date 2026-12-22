@@ -34,6 +34,8 @@
   const HOLD_NOW_MS = 5 * DAY; // a visit this close gets its hold at the payment step
   const HOLD_LEAD_MAX_HOURS = 96; // a bank may drop a hold after 5 days, so never earlier than this
   const LOOK_AHEAD_DAYS = 14; // how far open() looks for the next opening
+  const COUNTER_STEP = 5; // staff may book any five minutes
+  const COUNTER_DAYS = 366;
   const LATEST_MINUTE = 48 * 60; // hours may run past midnight, never past the next day
 
   const KINDS = ["booking", "order", "gift", "pack", "plan", "code"];
@@ -527,6 +529,8 @@
       if (given(policy[key])) check.whole(path + "." + key, policy[key], key === "balanceHours" ? 1 : 0);
     }
     if (given(policy.holdLeadHours)) check.whole(path + ".holdLeadHours", policy.holdLeadHours, 1);
+    if (given(policy.graceMinutes)) check.whole(path + ".graceMinutes", policy.graceMinutes, 0);
+    if (given(policy.releaseOn)) check.oneOf(path + ".releaseOn", policy.releaseOn, ["checkout", "arrived"]);
     for (const key of ["lateFee", "noShow"]) {
       if (has(policy, key)) policy[key] = checkFee(path + "." + key, policy[key]);
     }
@@ -555,7 +559,7 @@
   }
 
   const POLICY_DEFAULTS = {
-    depositPercent: null, depositCents: null, holdCents: null, holdPerGuestCents: null, holdLeadHours: 72, cancelHours: 24,
+    depositPercent: null, depositCents: null, holdCents: null, holdPerGuestCents: null, holdLeadHours: 72, cancelHours: 24, graceMinutes: 0, releaseOn: "checkout",
     lateFee: null, noShow: null, balanceHours: null, under: null, withCredit: null
   };
 
@@ -708,6 +712,18 @@
       thing.variantAdds[id] = add;
     }
     thing.tiers = checkTiers(path + ".tiers", thing.tiers);
+    thing.dates = checkDates(path + ".dates", thing.dates);
+  }
+
+  /* Sold only between two days, both included. One of the two may be left out. */
+  function checkDates(path, value) {
+    if (!given(value)) return null;
+    check.object(path, value);
+    const dates = Object.assign({}, value);
+    for (const key of ["from", "until"]) dates[key] = given(dates[key]) ? check.date(path + "." + key, dates[key]) : null;
+    if (!dates.from && !dates.until) wrong(path, "must have from, until or both");
+    if (dates.from && dates.until && dates.until < dates.from) wrong(path + ".until", "must not be before " + path + ".from", dates.until);
+    return dates;
   }
 
   /* The price. A business that is still being set up may leave one out: the page shows a note
@@ -726,6 +742,14 @@
       field.type = check.oneOf(at + ".type", field.type, QUESTION_TYPES, "text");
       field.required = check.bool(at + ".required", field.required, false);
       if (given(field.choices)) check.list(at + ".choices", field.choices);
+      if (field.type !== "map") return;
+      for (const [key, what] of [["parts", "the places on the picture"], ["marks", "what can be marked there"]]) {
+        // With neither, the site draws the picture and knows its own places.
+        if (!given(field.parts) && !given(field.marks)) continue;
+        if (!Array.isArray(field[key]) || !field[key].length) wrong(at + "." + key, "must list " + what + ", like { id: \"neck\", name: \"Neck\" }", field[key]);
+        checkIds(at + "." + key, field[key]);
+        field[key].forEach((entry, j) => check.needText(at + "." + key + "[" + j + "].name", entry.name));
+      }
     });
     return list;
   }
@@ -740,7 +764,20 @@
     if (only.from !== null && only.to !== null && clockMinutes(only.to) <= clockMinutes(only.from)) {
       wrong(path + ".to", "must be after " + path + ".from", only.to);
     }
+    only.outside = check.bool(path + ".outside", only.outside, false);
+    if (only.outside && (only.from === null || only.to === null)) wrong(path, "needs from and to when outside is true");
     return only;
+  }
+
+  /* One time for every day, or a time by weekday. A weekday left out has no last start of its own. */
+  function checkLastStart(path, value) {
+    if (!isObject(value)) return check.clock(path, value, null);
+    const times = {};
+    for (const dow of Object.keys(value)) {
+      if (!/^[0-6]$/.test(dow)) wrong(path + "." + dow, "is not a weekday, 0 (Sunday) to 6");
+      times[dow] = check.clock(path + "[" + dow + "]", value[dow], null);
+    }
+    return times;
   }
 
   function checkTableService(at, service, config) {
@@ -757,7 +794,7 @@
     service.partyMax = check.whole(at + ".partyMax", service.partyMax, 1, rows[rows.length - 1][0]);
     if (service.partyMax < service.partyMin) wrong(at + ".partyMax", "must be at least partyMin", service.partyMax);
     if (rows[rows.length - 1][0] < service.partyMax) wrong(at + ".minutesByParty", "must go up to partyMax, " + service.partyMax);
-    service.lastStart = check.clock(at + ".lastStart", service.lastStart, null);
+    service.lastStart = checkLastStart(at + ".lastStart", service.lastStart);
     config.resources.forEach((resource, i) => {
       if (resource.kind === service.resourceKind && !resource.seats) wrong("resources[" + i + "].seats", "must say how many it seats, like { min: 2, max: 4 }", resource.seats);
     });
@@ -787,6 +824,10 @@
     if (service.mode === "day") {
       check.whole(at + ".perDay", service.perDay, 1);
       service.leadDays = check.whole(at + ".leadDays", service.leadDays, 0, 1);
+      service.dayPool = given(service.dayPool) ? check.id(at + ".dayPool", service.dayPool) : null;
+      service.times = check.list(at + ".times", service.times, null);
+      if (service.times && !service.times.length) service.times = null;
+      (service.times || []).forEach((time, i) => check.clock(at + ".times[" + i + "]", time));
     }
     if (service.mode === "days") {
       check.whole(at + ".days", service.days, 1);
@@ -796,6 +837,21 @@
         wrong(at + ".pickUp", "must be after dropOff for a one-day job", service.pickUp);
       }
     }
+  }
+
+  /* Services that share the places of a day have to agree on how many there are, and the pool's
+     name must not be the name of a service with places of its own. */
+  function checkDayPools(config) {
+    const first = new Map();
+    config.services.forEach((service, i) => {
+      if (service.mode !== "day" || !service.dayPool) return;
+      const at = "services[" + i + "]";
+      const known = first.get(service.dayPool);
+      if (known && known.perDay !== service.perDay) wrong(at + ".perDay", "must be " + known.perDay + ", like the other services in the pool " + service.dayPool, service.perDay);
+      if (!known) first.set(service.dayPool, service);
+      const named = config.services.find((other) => other.id === service.dayPool);
+      if (named && named.mode === "day" && named.dayPool !== service.dayPool) wrong(at + ".dayPool", "is the id of a service outside the pool. Give the pool another name", service.dayPool);
+    });
   }
 
   function defaultQty(service) {
@@ -831,6 +887,7 @@
       else if (isObject(service.policy) && given(service.policy.type)) service.policy = wholePolicy(at + ".policy", service.policy);
       else checkPolicyFields(at + ".policy", service.policy);
     });
+    checkDayPools(config);
   }
 
   function checkItems(config, sets) {
@@ -849,6 +906,7 @@
       item.qty = checkQty(at + ".qty", item.qty, null);
       item.days = check.days(at + ".days", item.days);
       item.tags = check.list(at + ".tags", item.tags);
+      item.sell = check.bool(at + ".sell", item.sell, true);
     });
   }
 
@@ -896,13 +954,16 @@
     });
   }
 
+  /* null, written out, means the shop takes no online orders. Left out means the usual settings. */
   function checkOrder(value) {
+    if (value === null) return null;
     const order = Object.assign({}, check.object("order", value, {}));
     order.leadMinutes = check.whole("order.leadMinutes", order.leadMinutes, 0, 15);
     order.slotMinutes = check.whole("order.slotMinutes", order.slotMinutes, 1, 10);
     order.perSlot = check.whole("order.perSlot", order.perSlot, 1, 6);
     order.baseMinutes = check.whole("order.baseMinutes", order.baseMinutes, 0, 10);
     order.perItemMinutes = check.whole("order.perItemMinutes", order.perItemMinutes, 0, 1);
+    order.perAheadMinutes = check.whole("order.perAheadMinutes", order.perAheadMinutes, 0, 0);
     order.minCents = check.cents("order.minCents", order.minCents, 0);
     order.maxCents = check.cents("order.maxCents", order.maxCents, 50000);
     if (order.maxCents < order.minCents) wrong("order.maxCents", "must be at least order.minCents", order.maxCents);
@@ -991,6 +1052,22 @@
     else check.cents(at + ".cents", thing.cents);
   }
 
+  /* "Any 12 of these for $27." */
+  function checkBundle(at, value, config) {
+    const bundle = Object.assign({}, check.object(at, value));
+    if (given(bundle.group) === given(bundle.items)) wrong(at, "must have group or items, one of the two");
+    if (given(bundle.group)) {
+      check.needText(at + ".group", bundle.group);
+      if (!config.items.some((item) => item.group === bundle.group)) wrong(at + ".group", "names a group that none of the items has", bundle.group);
+    } else {
+      check.refs(at + ".items", bundle.items, new Set(config.items.map((item) => item.id)), "an item");
+      if (!bundle.items.length) wrong(at + ".items", "must have at least one item");
+    }
+    check.whole(at + ".count", bundle.count, 2);
+    check.cents(at + ".cents", bundle.cents);
+    return bundle;
+  }
+
   function checkCodesAndDeals(config) {
     const seen = new Set();
     config.codes.forEach((code, i) => {
@@ -1011,8 +1088,10 @@
     config.deals.forEach((deal, i) => {
       const at = "deals[" + i + "]";
       check.needText(at + ".name", deal.name);
-      checkPercentOrCents(at, deal);
-      deal.on = check.oneOf(at + ".on", deal.on, ["any", "items", "services"], "any");
+      deal.bundle = given(deal.bundle) ? checkBundle(at + ".bundle", deal.bundle, config) : null;
+      if (!deal.bundle) checkPercentOrCents(at, deal);
+      else if (given(deal.percent) || given(deal.cents)) wrong(at, "must have percent, cents or bundle, only one of them");
+      deal.on = check.oneOf(at + ".on", deal.on, ["any", "items", "services"], deal.bundle ? "items" : "any");
       const only = checkOnly(at, { days: deal.days, from: deal.from, to: deal.to });
       deal.days = only.days;
       deal.from = only.from;
@@ -1072,6 +1151,14 @@
     alerts.email = check.text("alerts.email", alerts.email, null);
     alerts.on = check.list("alerts.on", alerts.on, ["booking", "cancel", "order"]);
     config.alerts = alerts;
+
+    // Hints for the sample activity. What is not given stays out: seed.js knows what suits each trade.
+    const seed = Object.assign({}, check.object("seed", config.seed, {}));
+    if (given(seed.busy) && (typeof seed.busy !== "number" || !(seed.busy >= 0 && seed.busy <= 1))) wrong("seed.busy", "must be a share from 0 to 1", seed.busy);
+    for (const key of ["clients", "gifts", "waits"]) {
+      if (given(seed[key])) check.whole("seed." + key, seed[key], 0);
+    }
+    config.seed = seed;
 
     const look = Object.assign({}, check.object("console", config.console, {}));
     const colours = { accent: "#3355ff", ink: "#111111", ground: "#ffffff" };
@@ -1134,6 +1221,7 @@
   function normalize(shop) {
     if (!isObject(shop)) throw new Error("shop.js: window.SHOP must be a group of fields in { }");
     const config = copy(shop, true);
+    delete config.counter; // set by the console's operations for one call (see scanDay), never by a shop file
     checkBasics(config);
 
     // Ids first, so that everything after can point at anything.
@@ -1150,6 +1238,8 @@
     checkOptions(config);
     checkZones(config);
     config.pools.forEach((pool, i) => {
+      // Both are counted in the stock table under their own id.
+      if (sets.items.has(pool.id)) wrong("pools[" + i + "].id", "is also the id of an item. Give one of them another id", pool.id);
       pool.name = check.text("pools[" + i + "].name", pool.name, pool.id);
       pool.stock = check.whole("pools[" + i + "].stock", pool.stock, 0, null);
       pool.showLeft = check.bool("pools[" + i + "].showLeft", pool.showLeft, false);
@@ -1202,7 +1292,7 @@
 
   function publicPolicy(policy) {
     if (!policy) return null;
-    const out = pick(policy, ["type", "depositPercent", "depositCents", "holdCents", "holdPerGuestCents", "holdLeadHours", "cancelHours", "balanceHours"]);
+    const out = pick(policy, ["type", "depositPercent", "depositCents", "holdCents", "holdPerGuestCents", "holdLeadHours", "cancelHours", "graceMinutes", "releaseOn", "balanceHours"]);
     for (const key of ["lateFee", "noShow"]) {
       if (policy[key] !== undefined) out[key] = publicFee(policy[key]);
     }
@@ -1220,6 +1310,16 @@
 
   const PUBLIC_FIELD = ["id", "label", "type", "required", "choices"];
 
+  function publicFields(list) {
+    const out = pickAll(list, PUBLIC_FIELD);
+    out.forEach((field, i) => {
+      if (field.type !== "map") return;
+      if (list[i].parts) field.parts = pickAll(list[i].parts, ["id", "name"]);
+      if (list[i].marks) field.marks = pickAll(list[i].marks, ["id", "name"]);
+    });
+    return out;
+  }
+
   /* The part of the shop a visitor may see. An allow-list on purpose: a field added to shop.js
      tomorrow stays private until somebody writes its name here. There is no index in it (it would
      double what is sent); normalize() makes one, and the engine works without it too. */
@@ -1228,7 +1328,7 @@
       "mapsUrl", "privacyUrl", "reviewUrl", "texts", "hours", "closed", "hoursOn"]);
     out.address = pick(config.address, ["line1", "line2", "city", "region", "postal"]);
     out.links = pick(config.links, ["manage", "account", "order", "gift", "pass", "pay"]);
-    out.resources = pickAll(config.resources, ["id", "kind", "name", "services", "hours", "priceCents", "color"]);
+    out.resources = pickAll(config.resources, ["id", "kind", "name", "services", "hours", "off", "priceCents", "color"]);
     out.resources.forEach((resource, i) => {
       resource.seats = pick(config.resources[i].seats, ["min", "max"]);
       resource.zoneDays = copy(config.resources[i].zoneDays);
@@ -1241,14 +1341,14 @@
     out.options = pickAll(config.options, ["id", "name", "priceCents", "minutes", "addDays", "desc", "flat", "hidden"]);
     out.services = config.services.map(publicService);
     out.items = pickAll(config.items, ["id", "name", "group", "desc", "priceCents", "options", "variants", "taxable", "prepMinutes",
-      "pool", "showLeft", "bakes", "tiers", "days", "tags", "hidden"]);
+      "pool", "showLeft", "bakes", "tiers", "days", "tags", "hidden", "sell"]);
     out.items.forEach((item, i) => publicChoices(item, config.items[i]));
     out.pools = pickAll(config.pools, ["id", "name", "showLeft"]);
     out.forms = pickAll(config.forms, ["id", "name", "version", "sign"]);
     out.forms.forEach((form, i) => {
-      form.fields = pickAll(config.forms[i].fields, PUBLIC_FIELD);
+      form.fields = publicFields(config.forms[i].fields);
     });
-    out.order = pick(config.order, ["leadMinutes", "slotMinutes", "perSlot", "baseMinutes", "perItemMinutes", "minCents", "maxCents", "maxQty",
+    out.order = pick(config.order, ["leadMinutes", "slotMinutes", "perSlot", "baseMinutes", "perItemMinutes", "perAheadMinutes", "minCents", "maxCents", "maxQty",
       "holdMinutes", "aheadDays", "firstNumber", "hours"]);
     out.tax = pick(config.tax, ["percent", "on"]);
     out.tips = pick(config.tips, ["percents"]);
@@ -1259,6 +1359,9 @@
     out.packs = pickAll(config.packs, ["id", "name", "priceCents", "serviceId", "count", "expiresDays", "asCode"]);
     out.plans = pickAll(config.plans, ["id", "name", "priceCents", "interval", "serviceId", "perPeriod", "perDay", "asCode", "includes"]);
     out.deals = pickAll(config.deals, ["id", "name", "percent", "cents", "on", "days", "from", "to"]);
+    out.deals.forEach((deal, i) => {
+      deal.bundle = pick(config.deals[i].bundle, ["group", "items", "count", "cents"]);
+    });
     out.passes = pick(config.passes, ["selfRefund", "prefix"]);
     out.queue = pick(config.queue, ["perItemMinutes", "sample"]);
     if (out.queue) out.queue.lanes = pickAll(config.queue.lanes, ["id", "name"]);
@@ -1269,6 +1372,7 @@
   function publicChoices(out, thing) {
     out.groups = pickAll(thing.groups, ["id", "name", "min", "max", "options"]);
     out.qty = pick(thing.qty, ["min", "max", "step", "label"]);
+    out.dates = pick(thing.dates, ["from", "until"]);
     out.variantAdds = {};
     for (const id of Object.keys(thing.variantAdds)) out.variantAdds[id] = pick(thing.variantAdds[id], ["addCents", "addMinutes", "addDays"]);
   }
@@ -1276,11 +1380,11 @@
   function publicService(service) {
     const out = pick(service, ["id", "name", "group", "desc", "includes", "minutes", "priceCents", "from", "mode", "resourceKind", "resources",
       "options", "variants", "tiers", "vehicle", "address", "forms", "hidden", "minutesByParty", "partyMin", "partyMax", "lastStart",
-      "capacity", "perDay", "leadDays", "days", "dropOff", "pickUp"]);
+      "capacity", "perDay", "leadDays", "dayPool", "times", "days", "dropOff", "pickUp"]);
     publicChoices(out, service);
     out.buffer = pick(service.buffer, ["before", "after"]);
-    out.only = pick(service.only, ["days", "from", "to"]);
-    out.questions = pickAll(service.questions, PUBLIC_FIELD);
+    out.only = pick(service.only, ["days", "from", "to", "outside"]);
+    out.questions = publicFields(service.questions);
     out.policy = publicPolicy(service.policy);
     if (service.schedule) out.schedule = pickAll(service.schedule, ["days", "starts", "label", "priceCents"]);
     return out;
@@ -1414,7 +1518,11 @@
 
   function qtyRule(config, thing, isItem) {
     if (thing.qty) return thing.qty;
-    return isItem ? { min: 1, max: config.order.maxQty, step: 1, label: "" } : defaultQty(thing);
+    return isItem ? { min: 1, max: config.order ? config.order.maxQty : 20, step: 1, label: "" } : defaultQty(thing);
+  }
+
+  function stopTooMany(most, field) {
+    stop("max_order", "The most for one online order is " + plural(most, "piece") + ". Please call us for more.", field);
   }
 
   function readQty(config, thing, isItem, value, field) {
@@ -1423,6 +1531,7 @@
     if (!isWhole(qty) || qty < 1) stop("bad_request", "Choose how many, as a whole number.", field);
     const unit = rule.label ? " " + rule.label : "";
     if (qty < rule.min) stop("bad_request", thing.name + " starts at " + rule.min + unit + ".", field);
+    if (qty > rule.max && isItem && !thing.qty) stopTooMany(rule.max, field); // the limit is the order's, not the item's
     if (qty > rule.max) stop("bad_request", "The most for " + thing.name + " is " + rule.max + unit + ".", field);
     if ((qty - rule.min) % rule.step !== 0) stop("bad_request", thing.name + " goes up in steps of " + rule.step + ".", field);
     return qty;
@@ -1494,6 +1603,7 @@
         isItem = list === "items";
       }
       if (!thing || thing.hidden) stop("bad_request", "One of the things you chose is not available any more.", at + ".id");
+      if (thing.sell === false && !config.counter) stop("bad_request", thing.name + " is not sold online. Please ask the shop.", at + ".id");
       return {
         thing: thing,
         isItem: isItem,
@@ -1608,10 +1718,34 @@
     return [simpleLine(thing.id, thing.name, needPrice(thing, thing.priceCents, field))];
   }
 
+  function onSaleOn(thing, date) {
+    const dates = thing.dates;
+    return !dates || ((!dates.from || date >= dates.from) && (!dates.until || date <= dates.until));
+  }
+
+  function datesWords(config, dates) {
+    const day = (date) => label(toMs(date, 0, config.tz), config.tz, config.locale, "day");
+    if (dates.from && dates.until) return dates.from === dates.until ? "only on " + day(dates.from) : "only from " + day(dates.from) + " to " + day(dates.until);
+    return dates.from ? "only from " + day(dates.from) : "only until " + day(dates.until);
+  }
+
+  /* Things sold for a few days only. A booking is checked against the day of the visit when the time is
+     picked. An order may be for a day ahead, so only what can not be had on any of those days is refused here. */
+  function checkOnSale(config, kind, lines, nowMs) {
+    const now = today(config.tz, nowMs);
+    const ahead = kind === "order" ? config.order.aheadDays : 0;
+    lines.forEach((line, i) => {
+      for (let away = 0; away <= ahead; away += 1) {
+        if (onSaleOn(line.thing, addDays(now, away))) return;
+      }
+      stop("sold_out", line.thing.name + ": " + datesWords(config, line.thing.dates) + ".", "lines[" + i + "].id");
+    });
+  }
+
   function checkOrderSize(config, lines, subtotal) {
     const order = config.order;
     const pieces = sum(lines, (line) => line.qty);
-    if (pieces > order.maxQty) stop("max_order", "The most for one online order is " + plural(order.maxQty, "piece") + ". Please call us for more.", "lines");
+    if (pieces > order.maxQty) stopTooMany(order.maxQty, "lines");
     if (subtotal > order.maxCents) stop("max_order", "The most for one online order is " + money(order.maxCents, config) + ". Please call us for more.", "lines");
     if (subtotal < order.minCents) stop("min_order", "Online orders start at " + money(order.minCents, config) + ". You are at " + money(subtotal, config) + ".", "lines");
   }
@@ -1635,14 +1769,44 @@
     return given(rule.percent) ? percentOf(eligible, rule.percent) : Math.min(rule.cents, eligible);
   }
 
+  /* What a bundle takes off: the dearest pieces are put together first, as often as a full one fits.
+     The price of the bundle is for the things themselves. Extras and sizes are still paid on top. */
+  function bundleOff(bundle, lines) {
+    const dearest = lines.slice().sort((a, b) => b.baseCents - a.baseCents);
+    let cents = 0;
+    let missing = bundle.count;
+    let worth = 0;
+    for (const line of dearest) {
+      let left = line.qty;
+      while (left > 0) {
+        const take = Math.min(left, missing);
+        worth += take * line.baseCents;
+        missing -= take;
+        left -= take;
+        if (missing > 0) continue;
+        if (worth <= bundle.cents) return cents; // cheaper one by one, and the rest is cheaper still
+        cents += worth - bundle.cents;
+        missing = bundle.count;
+        worth = 0;
+      }
+    }
+    return cents;
+  }
+
+  function dealCovers(deal) {
+    if (deal.bundle) return (line) => line.isItem && (deal.bundle.items ? deal.bundle.items.includes(line.thing.id) : line.thing.group === deal.bundle.group);
+    return (line) => deal.on === "any" || (deal.on === "items") === line.isItem;
+  }
+
   function bestDeal(config, kind, lines, momentMs) {
     if (momentMs === null || !["booking", "order", "code"].includes(kind)) return null;
     const at = parts(momentMs, config.tz);
     let best = null;
     for (const deal of config.deals) {
       if (!insideWindow(deal, at)) continue;
-      const covers = (line) => deal.on === "any" || (deal.on === "items") === line.isItem;
-      const cents = takeOff(deal, sum(lines.filter(covers), (line) => line.totalCents));
+      const covers = dealCovers(deal);
+      const covered = lines.filter(covers);
+      const cents = deal.bundle ? bundleOff(deal.bundle, covered) : takeOff(deal, sum(covered, (line) => line.totalCents));
       if (cents > 0 && (!best || cents > best.cents)) best = { cents: cents, label: deal.name, covers: covers, code: null };
     }
     return best;
@@ -1682,7 +1846,7 @@
   /* The lines as sums the rest of the arithmetic needs.
      off:       what the discount takes
      base:      the lines the discount is on
-     taxOn(…):  tax on some taxable lines after their exact share of the discount, rounded once */
+     taxOn(...): tax on some taxable lines after their exact share of the discount, rounded once */
   function makeSums(config, lines, discount) {
     const subtotal = sum(lines, (line) => line.totalCents);
     const off = discount ? discount.cents : 0;
@@ -1887,6 +2051,7 @@
     if (!KINDS.includes(kind)) stop("bad_request", "Choose something first.", "kind");
     const nowMs = facts.nowMs;
     const isBooking = kind === "booking";
+    if (kind === "order" && !config.order) stop("not_ready", "Online orders are not taken here.", "kind");
     const slot = isBooking ? readSlot(config, request) : { start: null, resource: null };
 
     const lines = linesFor(config, request, kind, slot.resource, slot.start);
@@ -1895,6 +2060,7 @@
 
     const subtotal = sum(lines, (line) => line.totalCents);
     if (subtotal > MAX_TOTAL_CENTS) stop("bad_request", "That is more than can be paid at once here.", "lines");
+    if (kind === "order" || kind === "code") checkOnSale(config, kind, lines, nowMs);
     if (kind === "order") checkOrderSize(config, lines, subtotal);
 
     const code = codeDiscount(config, kind, lines, request, facts, subtotal);
@@ -1929,7 +2095,9 @@
     if (dueNowCents > 0 && dueNowCents < CARD_MIN_CENTS) stop("min_order", "A card payment starts at " + money(CARD_MIN_CENTS, config) + ". Please add something.", "lines");
 
     const cancelHours = given(terms.policy.cancelHours) ? terms.policy.cancelHours : null;
-    const cancelBy = slot.start !== null && cancelHours !== null ? slot.start - cancelHours * HOUR : null;
+    const graceMinutes = terms.policy.graceMinutes || 0;
+    const cancelBy = slot.start !== null && cancelHours !== null
+      ? freeUntil(slot.start, cancelHours, graceMinutes, isWhole(facts.bookedAt) ? facts.bookedAt : nowMs) : null;
     const hold = holdPlan(terms, slot.start, nowMs);
     const balanceAt = dueLaterCents > 0 ? split.balanceAt : null;
     const worstFee = Math.max(terms.lateFeeCents, terms.noShowFeeCents);
@@ -1950,6 +2118,7 @@
       dueLaterCents: dueLaterCents, balanceAt: balanceAt,
       policy: {
         type: terms.type, depositCents: terms.depositCents, holdCents: terms.holdCents, cancelHours: cancelHours, cancelBy: cancelBy,
+        graceMinutes: graceMinutes, releaseOn: terms.type === "hold" ? terms.policy.releaseOn || "checkout" : null,
         lateFeeCents: terms.lateFeeCents, noShowFeeCents: terms.noShowFeeCents, needsCard: needsCard, sentences: null
       }
     };
@@ -1959,6 +2128,14 @@
       isFull: split.isFull
     });
     return quoteOut;
+  }
+
+  /* The last moment to cancel free: the shop's hours before the visit or, when that is later, a little
+     while after booking. Never after the visit starts. */
+  function freeUntil(startMs, cancelHours, graceMinutes, bookedAt) {
+    const before = startMs - cancelHours * HOUR;
+    if (!graceMinutes) return before;
+    return Math.min(startMs, Math.max(before, bookedAt + graceMinutes * MINUTE));
   }
 
   /* What is due at the payment step and what is due after it, before any gift card. */
@@ -2022,7 +2199,7 @@
       const held = q.holdWhen === "later"
         ? "Your card is saved now. On " + dayLabel(config, q.holdAt) + ", " + amount + " is held on it, not charged."
         : amount + " is held on your card, not charged.";
-      return join([credit, gift, held]);
+      return join([credit, gift, held, q.policy.releaseOn === "arrived" ? "It is let go when you arrive." : ""]);
     }
     if (type === "card") return join([credit, gift, "No charge now. Your card is kept on file."]);
     return join([credit, gift, "No charge now."]);
@@ -2055,6 +2232,13 @@
     return text.charAt(0).toUpperCase() + text.slice(1);
   }
 
+  /* Nobody counts to 336 hours. From two days on a length of time reads in days, and keeps any hours over. */
+  function hoursWords(hours) {
+    if (hours < 48) return plural(hours, "hour");
+    const rest = hours % 24;
+    return plural(Math.floor(hours / 24), "day") + (rest ? " and " + plural(rest, "hour") : "");
+  }
+
   function cancelSentence(config, q, more) {
     const terms = q.policy;
     if (terms.type === "none") return "";
@@ -2065,13 +2249,14 @@
     const out = [];
     if (!lost) out.push("Free to cancel until the visit starts.");
     else if (terms.cancelBy !== null && terms.cancelBy < more.nowMs) {
-      out.push("Your visit is less than " + plural(terms.cancelHours, "hour") + " away, so it is too late to cancel for free. If you cancel, " + lost + ".");
+      out.push("Your visit is less than " + hoursWords(terms.cancelHours) + " away, so it is too late to cancel for free. If you cancel, " + lost + ".");
     } else {
       let until = "Free to cancel until the visit starts.";
       if (terms.cancelHours > 0) {
         until = terms.cancelBy !== null
           ? "Free to cancel until " + label(terms.cancelBy, config.tz, config.locale, "full") + "."
-          : "Free to cancel up to " + plural(terms.cancelHours, "hour") + " before your visit.";
+          : "Free to cancel up to " + hoursWords(terms.cancelHours) + " before your visit" +
+            (terms.graceMinutes ? ", and always for " + plural(terms.graceMinutes, "minute") + " after booking" : "") + ".";
       }
       out.push(until + " After that " + lost + ".");
     }
@@ -2143,7 +2328,7 @@
   function placesOf(lines, mode) {
     const taken = new Map();
     for (const line of lines) {
-      const id = mode + ":" + line.thing.id;
+      const id = mode + ":" + ((mode === "day" && line.thing.dayPool) || line.thing.id);
       const entry = taken.get(id) || { resourceId: id, service: line.thing, units: 0, capacity: mode === "session" ? line.thing.capacity : line.thing.perDay };
       entry.units = mode === "session" ? entry.units + line.qty : 1; // catering takes one place of the day, however many guests
       taken.set(id, entry);
@@ -2187,7 +2372,8 @@
       work.resources = work.resources.map((table, i) => ({ table: table, i: i }))
         .sort((a, b) => a.table.seats.max - b.table.seats.max || a.i - b.i).map((entry) => entry.table);
     }
-    if (first.resourceKind === "van") addTravel(config, request, work);
+    // A price can be asked for before the address is known. Free times can not.
+    if (first.resourceKind === "van" && !readAlready) addTravel(config, request, work);
     return work;
   }
 
@@ -2251,7 +2437,29 @@
     return hoursWithin(config, resource.hours, date);
   }
 
-  /* Cuts opening ranges down to a service's "only" window. null when the weekday is not one of its days. */
+  /* When on a date the services can be done: the part of the day their "only" windows leave, or null when
+     it is not one of their days. outside: a window that is open even though the shop is not. It opens days that
+     are closed every week. A day somebody closed or gave other hours by hand stays as they set it. */
+  function visitWindow(config, services, date) {
+    if (!services.every((service) => onSaleOn(service, date))) return null;
+    const only = onlyWindow(services, dowOf(date));
+    const mayOpen = only && services.every((service) => service.only && service.only.outside) && !config.closed.includes(date) && !has(config.hoursOn, date);
+    const outside = mayOpen && only.from < only.to ? [only.from, only.to] : null;
+    if (config.counter) return { from: 0, to: LATEST_MINUTE, outside: outside };
+    return only && { from: only.from, to: only.to, outside: outside };
+  }
+
+  /* The hours a person, table or van can be booked in on a date, with a window outside opening hours when there
+     is one. Someone with a week of their own who has that weekday off stays off. */
+  function workingRanges(config, resource, date, window) {
+    const usual = resourceRanges(config, resource, date);
+    if (!window.outside || (resource.off && resource.off.includes(date))) return usual;
+    if (resource.hours && !resource.hours[dowOf(date)].length) return usual;
+    if (!config.counter) return [window.outside];
+    return usual.concat([window.outside]).sort((a, b) => a[0] - b[0]);
+  }
+
+  /* Cuts the day down to the "only" windows of all services. null when the weekday is not one of their days. */
   function onlyWindow(services, dow) {
     let from = 0;
     let to = LATEST_MINUTE;
@@ -2264,18 +2472,28 @@
     return { from: from, to: to };
   }
 
-  /* Start times on the grid for one person, table or van. The grid counts from opening;
-     the work has to be done by closing. */
+  /* The last start on a weekday in minutes, or null when the service has none that day. */
+  function lastStartOn(service, dow) {
+    const last = isObject(service.lastStart) ? service.lastStart[dow] : service.lastStart;
+    return given(last) ? clockMinutes(last) : null;
+  }
+
+  /* Start times on the grid for one person, table or van. The grid counts from opening; the work has to be
+     done by closing. Only a table with a last start may be kept longer, and only in the opening hours
+     that last start belongs to: "last seating 20:30" says nothing about how lunch ends. */
   function gridStarts(config, work, ranges, date, window) {
     const starts = [];
-    const lastStart = Math.min(...work.services.map((service) => (service.lastStart ? clockMinutes(service.lastStart) : LATEST_MINUTE)));
+    const lasts = work.services.map((service) => lastStartOn(service, dowOf(date)));
+    const lastStart = Math.min(...lasts.map((last) => (last === null ? LATEST_MINUTE : last)));
+    const step = config.counter ? COUNTER_STEP : config.booking.slotMinutes;
     for (const range of ranges) {
       const closing = toMs(date, Math.min(range[1], window.to), config.tz);
-      for (let minute = range[0]; minute < range[1]; minute += config.booking.slotMinutes) {
+      const mayStay = work.mode === "table" && lasts.every((last) => last !== null && range[0] <= last && last <= range[1]);
+      for (let minute = range[0]; minute < range[1]; minute += step) {
         if (minute < window.from || minute > lastStart) continue;
         const start = toMs(date, minute, config.tz);
         const end = start + work.minutes * MINUTE;
-        if (end > closing) continue;
+        if (start >= closing || (end > closing && !mayStay)) continue;
         // On the night the clocks go forward two local times are the same moment.
         if (!starts.length || starts[starts.length - 1].start < start) starts.push({ start: start, end: end });
       }
@@ -2285,8 +2503,8 @@
 
   /* The drop-off and pick-up of a job over several open days. Days the shop or the bay is closed are
      skipped when counting, but the car stays where it is, so the whole stretch is taken. */
-  function daysStretch(config, work, resource, date) {
-    if (!resourceRanges(config, resource, date).length) return null;
+  function daysStretch(config, work, resource, date, window) {
+    if (!workingRanges(config, resource, date, window).length) return null;
     let day = date;
     let counted = 1;
     for (let looked = 0; counted < work.days; looked += 1) {
@@ -2319,15 +2537,28 @@
     return out.sort((a, b) => a.start - b.start);
   }
 
+  /* A date for catering: one start for the whole day, or the hours to choose from. Whatever the hour, it takes
+     one of the day's places, so every start carries the whole day (from, to) it counts against. */
+  function dayStarts(config, work, date) {
+    const from = toMs(date, 0, config.tz);
+    const to = toMs(date, DAY_MINUTES, config.tz);
+    const lists = work.services.filter((service) => service.times).map((service) => service.times.map(clockMinutes));
+    if (!lists.length) return [{ start: from, end: to, from: from, to: to, name: "", takers: [] }];
+    return unique(lists[0]).filter((minute) => lists.every((list) => list.includes(minute))).sort((a, b) => a - b).map((minute) => {
+      const start = toMs(date, minute, config.tz);
+      return { start: start, end: work.minutes ? start + work.minutes * MINUTE : Math.max(to, start + HOUR), from: from, to: to, name: "", takers: [] };
+    });
+  }
+
   /* Every start a date could offer, each with who or what could take it:
      { start, end, name, takers: [{ resource, order }] }  or, for sessions and days, no takers. */
   function candidatesOn(config, work, date, resources) {
-    const window = onlyWindow(work.services, dowOf(date));
+    const window = visitWindow(config, work.services, date);
     if (!window) return [];
     if (work.mode === "day") {
       const known = config.hours || has(config.hoursOn, date); // catering does not need opening hours to be on file
-      if (config.closed.includes(date) || (known && !hoursOn(config, date).length)) return [];
-      return [{ start: toMs(date, 0, config.tz), end: toMs(date, DAY_MINUTES, config.tz), name: "", takers: [] }];
+      if (config.closed.includes(date) || (known && !hoursOn(config, date).length && !window.outside)) return [];
+      return dayStarts(config, work, date);
     }
     if (work.mode === "session") {
       const lists = work.services.map((service) => sessionStarts(config, service, date));
@@ -2338,12 +2569,13 @@
     const byStart = new Map();
     for (const resource of resources) {
       const starts = work.mode === "days"
-        ? [daysStretch(config, work, resource, date)].filter(Boolean)
-        : gridStarts(config, work, resourceRanges(config, resource, date), date, window);
+        ? [daysStretch(config, work, resource, date, window)].filter(Boolean)
+        : gridStarts(config, work, workingRanges(config, resource, date, window), date, window);
       for (const entry of starts) {
         const key = entry.start + "|" + entry.end;
         if (!byStart.has(key)) byStart.set(key, { start: entry.start, end: entry.end, name: "", takers: [] });
-        byStart.get(key).takers.push(resource);
+        const takers = byStart.get(key).takers;
+        if (!takers.includes(resource)) takers.push(resource);
       }
     }
     return Array.from(byStart.values()).sort((a, b) => a.start - b.start || a.end - b.end);
@@ -2363,21 +2595,24 @@
     return found;
   }
 
-  /* All starts on a date and which of them are free. reason is set when the whole day is out. */
+  /* All starts on a date and which of them are free. reason is set when the whole day is out.
+     config.counter is set by the console's operations for one call: at the counter there is no lead time (a start
+     that has just begun is fine), no "only" window, any five minutes, up to a year ahead. Free is still free. */
   function scanDay(config, work, date, taken, nowMs, resources, named) {
     const none = (reason) => ({ reason: reason, starts: [] });
     if (work.outOfArea) return none("out_of_area");
+    if (work.mode === "table" && !resources.length) return none("full"); // no table here seats this many
     const now = today(config.tz, nowMs);
     const away = daysBetween(now, date);
-    if (away > config.booking.horizonDays) return none("too_far");
+    if (away > (config.counter ? COUNTER_DAYS : config.booking.horizonDays)) return none("too_far");
     if (away < -1) return none("too_soon");
     const there = resources.filter((resource) => vanServes(config, resource, work.zone, dowOf(date)));
     if (resources.length && !there.length) return none("not_that_day");
     const starts = candidatesOn(config, work, date, there);
     if (!starts.length) return none(away < 0 ? "too_soon" : "closed");
 
-    const leadDays = work.mode === "day" ? Math.max(...work.services.map((service) => service.leadDays)) : 0;
-    const earliest = nowMs + config.booking.leadMinutes * MINUTE;
+    const leadDays = work.mode === "day" && !config.counter ? Math.max(...work.services.map((service) => service.leadDays)) : 0;
+    const earliest = config.counter ? nowMs - COUNTER_STEP * MINUTE + 1 : nowMs + config.booking.leadMinutes * MINUTE;
     const dayStart = toMs(date, 0, config.tz);
     const dayEnd = toMs(date, DAY_MINUTES, config.tz);
     const load = new Map(); // minutes booked that day, counted once per resource and only when needed
@@ -2386,9 +2621,14 @@
       return load.get(resource.id);
     };
     for (const entry of starts) {
-      entry.early = work.mode === "day" ? away < leadDays : entry.start < earliest;
+      // Today is a day, not a moment: without an hour to choose from it is not too soon at noon.
+      const isWholeDay = work.mode === "day" && entry.start === entry.from;
+      entry.early = (work.mode === "day" && away < leadDays) || (!isWholeDay && entry.start < earliest);
       if (work.places.length) {
-        const spare = work.places.map((place) => place.capacity - unitsIn(taken, place.resourceId, entry.start, placeEnd(work, place, entry)));
+        const spare = work.places.map((place) => {
+          const span = placeSpan(work, place, entry);
+          return place.capacity - unitsIn(taken, place.resourceId, span.from, span.to);
+        });
         entry.isFree = work.places.every((place, i) => spare[i] >= place.units);
         entry.left = Math.max(0, Math.min(...spare));
         entry.resourceId = work.places[0].resourceId;
@@ -2414,28 +2654,41 @@
     return best;
   }
 
-  /* A session ends with its own length. A day is the whole day. */
-  function placeEnd(work, place, entry) {
-    return work.mode === "session" ? entry.start + place.service.minutes * MINUTE : entry.end;
+  /* The time a place is counted in: a session for its own length, catering for the whole day. */
+  function placeSpan(work, place, entry) {
+    if (work.mode === "session") return { from: entry.start, to: entry.start + place.service.minutes * MINUTE };
+    return { from: entry.from, to: entry.to };
   }
 
   function slotLabel(config, work, entry) {
     const words = (ms, style) => label(ms, config.tz, config.locale, style);
-    if (work.mode === "day") return words(entry.start, "day");
+    if (work.mode === "day" && entry.start === entry.from) return words(entry.start, "day");
     if (work.mode === "days") return "Drop off " + words(entry.start, "full") + ", pick up " + words(entry.end, "full");
     return words(entry.start, "time");
   }
 
-  function slotsOn(config, work, date, taken, nowMs, resources, named) {
+  /* wants.each: one slot for every person or table at a start. wants.all: also what is taken or full, with left 0.
+     Starts too close to now are never listed: nobody can have them, so they are neither. */
+  function slotsOn(config, work, date, taken, nowMs, resources, named, wants) {
     const day = scanDay(config, work, date, taken, nowMs, resources, named);
     if (day.reason) return { date: date, slots: [], reason: day.reason };
     const inTime = day.starts.filter((entry) => !entry.early);
     const free = inTime.filter((entry) => entry.isFree);
-    const slotList = free.map((entry) => {
-      const slot = { start: entry.start, end: entry.end, resourceId: entry.resourceId, left: entry.left, label: slotLabel(config, work, entry) };
-      if (entry.name) slot.name = entry.name;
-      return slot;
-    });
+    const slotList = [];
+    for (const entry of wants && wants.all ? inTime : free) {
+      const add = (resourceId, left) => {
+        const slot = { start: entry.start, end: entry.end, resourceId: resourceId, left: left, label: slotLabel(config, work, entry) };
+        if (entry.name) slot.name = entry.name;
+        slotList.push(slot);
+      };
+      if (!wants || !wants.each || work.places.length) add(entry.resourceId, entry.isFree ? entry.left : 0);
+      else {
+        for (const resource of entry.takers) {
+          const isFree = entry.free.includes(resource);
+          if (isFree || wants.all) add(resource.id, isFree ? 1 : 0);
+        }
+      }
+    }
     return { date: date, slots: slotList, reason: free.length ? null : inTime.length ? "full" : "too_soon" };
   }
 
@@ -2449,7 +2702,8 @@
     return answer(() => {
       if (!isDate(date)) stop("bad_request", "Pick a day.", "date");
       const work = workOf(config, query);
-      return slotsOn(config, work, date, takenBy(state), nowMs, chosenResources(work, query.resourceId), isNamed(query.resourceId));
+      return slotsOn(config, work, date, takenBy(state), nowMs, chosenResources(work, query.resourceId), isNamed(query.resourceId),
+        { each: query.each === true, all: query.all === true });
     }, (refusal) => ({ date: date, slots: [], reason: refusal.code, error: quoteError(refusal).error }));
   }
 
@@ -2471,7 +2725,9 @@
       const rows = [];
       for (let i = 0; i < count; i += 1) {
         const day = slotsOn(config, work, addDays(from, i), taken, nowMs, resources, isNamed(query.resourceId));
-        const left = work.places.length ? sum(day.slots, (slot) => slot.left) : day.slots.length;
+        let left = day.slots.length;
+        if (work.mode === "session") left = sum(day.slots, (slot) => slot.left);
+        if (work.mode === "day") left = Math.max(0, ...day.slots.map((slot) => slot.left)); // the hours share the day's places
         rows.push({ date: day.date, open: day.slots.length > 0, left: left, reason: day.reason });
       }
       return rows;
@@ -2531,9 +2787,10 @@
 
   function rowsFor(work, entry) {
     if (work.places.length) {
-      return work.places.map((place) => ({
-        resource_id: place.resourceId, start_at: entry.start, end_at: placeEnd(work, place, entry), units: place.units, capacity: place.capacity, kind: "booking"
-      }));
+      return work.places.map((place) => {
+        const span = placeSpan(work, place, entry);
+        return { resource_id: place.resourceId, start_at: span.from, end_at: span.to, units: place.units, capacity: place.capacity, kind: "booking" };
+      });
     }
     return [{
       resource_id: entry.resourceId, start_at: entry.start - work.before * MINUTE, end_at: entry.end + work.after * MINUTE, units: 1, capacity: 1, kind: "booking"
@@ -2552,7 +2809,8 @@
     return !given(queue.until) || queue.until > nowMs; // no end given: paused until somebody turns it back on
   }
 
-  /* How many are asked for, by item and by shared pool. */
+  /* How many are asked for, by item, by shared pool and by choice. A choice that has run out is kept in the
+     stock table as "option:<id>". */
   function countStock(lines) {
     const wanted = new Map();
     const add = (id, name, qty) => {
@@ -2563,6 +2821,7 @@
     for (const line of lines) {
       add(line.thing.id, line.thing.name, line.qty);
       if (line.thing.pool) add(line.thing.pool, line.thing.name, line.qty);
+      for (const option of line.options) add("option:" + option.id, option.name, option.flat ? 1 : line.qty);
     }
     return Array.from(wanted.values());
   }
@@ -2589,13 +2848,19 @@
     return joinWords(dows.map((dow) => format(sunday + dow * DAY, "UTC", config.locale, "weekday")));
   }
 
-  function itemsNotOn(lines, dow) {
-    return lines.map((line) => line.thing).filter((item) => item.days && !item.days.includes(dow));
+  function itemsNotOn(lines, date) {
+    const dow = dowOf(date);
+    return lines.map((line) => line.thing).filter((item) => (item.days && !item.days.includes(dow)) || !onSaleOn(item, date));
   }
 
-  function refuseWeekday(config, items) {
-    stop("sold_out", joinWords(unique(items.map((item) => item.name))) + ": only on " + weekdayWords(config, items[0].days) + ".", "lines",
-      { items: items.map((item) => ({ id: item.id, name: item.name, left: 0 })), days: items[0].days });
+  /* Not sold out, but not sold that day. days is always there, so that nobody takes it for an empty shelf. */
+  function refuseDay(config, items, date, more) {
+    const first = items[0];
+    const isWeekday = onSaleOn(first, date);
+    const same = items.filter((item) => onSaleOn(item, date) === isWeekday && (isWeekday ? String(item.days) === String(first.days) : JSON.stringify(item.dates) === JSON.stringify(first.dates)));
+    const words = isWeekday ? "only on " + weekdayWords(config, first.days) : datesWords(config, first.dates);
+    stop("sold_out", joinWords(unique(same.map((item) => item.name))) + ": " + words + ".", "lines",
+      Object.assign({ items: items.map((item) => ({ id: item.id, name: item.name, left: 0 })), days: first.days || [], dates: first.dates || null }, more));
   }
 
   /* Pickup times on a date: on the grid from opening, up to but not at closing time. */
@@ -2627,19 +2892,37 @@
     return Math.max(config.order.baseMinutes + config.order.perItemMinutes * pieces, longest);
   }
 
+  function ordersToday(config, state, nowMs) {
+    const now = today(config.tz, nowMs);
+    const isToday = (row) => (row.day ? row.day === now : !given(row.pickup_at) || parts(row.pickup_at, config.tz).date === now);
+    return ((state && state.orders) || []).filter((row) => isToday(row) && !ORDER_GONE.includes(row.status));
+  }
+
+  /* Today's orders that are still to be made. One nobody has paid for yet is not. */
+  function ordersAhead(config, state, nowMs) {
+    return ordersToday(config, state, nowMs).filter((row) => row.status === "received" || row.status === "making").length;
+  }
+
+  /* A busy hour: the shop is open, but every new order takes this much longer. */
+  function addedMinutes(state) {
+    const minutes = state && state.live_queue ? state.live_queue.addMinutes : 0;
+    return isWhole(minutes) && minutes > 0 ? minutes : 0;
+  }
+
   /* Every free pickup time from the earliest one on, today and as many days ahead as the shop allows. */
   function pickupTimes(config, lines, state, nowMs) {
     const order = config.order;
     const pieces = sum(lines, (line) => line.qty);
     const longest = Math.max(0, ...lines.map((line) => line.thing.prepMinutes || 0));
-    const soonest = nowMs + Math.max(order.leadMinutes, prepMinutes(config, pieces, longest)) * MINUTE;
+    const queued = ordersAhead(config, state, nowMs) * order.perAheadMinutes + addedMinutes(state);
+    const soonest = nowMs + (Math.max(order.leadMinutes, prepMinutes(config, pieces, longest)) + queued) * MINUTE;
     const size = order.slotMinutes * MINUTE;
     const busy = ((state && state.orders) || []).filter((row) => given(row.pickup_at) && !ORDER_GONE.includes(row.status));
     const now = today(config.tz, nowMs);
     const all = [];
     for (let i = -1; i <= order.aheadDays; i += 1) {
       const date = addDays(now, i);
-      const isSold = itemsNotOn(lines, dowOf(date)).length === 0;
+      const isSold = itemsNotOn(lines, date).length === 0;
       for (const at of pickupGrid(config, date)) {
         const used = busy.filter((row) => row.pickup_at >= at && row.pickup_at < at + size).length;
         all.push({ start: at, date: date, left: Math.max(0, order.perSlot - used), isSold: isSold, isEarly: at < soonest });
@@ -2651,6 +2934,7 @@
   function pickup(config, lines, state, nowMs, wanted) {
     needNow(nowMs, "pickup");
     return answer(() => {
+      if (!config.order) stop("not_ready", "Online orders are not taken here.", "pickup");
       const read = readLines(config, { lines: lines }, ["items"]);
       const asap = !given(wanted) || wanted === "asap";
       if (!asap && !isWhole(wanted)) stop("bad_request", "Pick a pickup time.", "pickup");
@@ -2676,7 +2960,7 @@
 
       const hit = all.find((entry) => entry.start === wanted);
       if (!hit) refusePickup(config, all, wanted, now);
-      if (!hit.isSold) refuseWeekday(config, itemsNotOn(read, dowOf(hit.date)));
+      if (!hit.isSold) refuseDay(config, itemsNotOn(read, hit.date), hit.date, later);
       if (hit.isEarly) stop("too_soon", "That is too soon for this order. Pick a later time.", "pickup", later);
       if (hit.left === 0) stop("slot_taken", "That pickup time is full. Pick another one.", "pickup", later);
       return { ok: true, readyAt: hit.start, earliest: ready[0].start, slots: free };
@@ -2690,7 +2974,7 @@
     if (next) return { ok: true, readyAt: next.start, earliest: all.find((entry) => !entry.isEarly).start, slots: free };
     const inTime = all.filter((entry) => during(entry) && !entry.isEarly);
     if (!inTime.length) closedNow(config, windows, nowMs, Object.assign({ message: "It is too late to order for today." }, later));
-    if (inTime.every((entry) => !entry.isSold)) refuseWeekday(config, itemsNotOn(lines, dowOf(inTime[0].date)));
+    if (inTime.every((entry) => !entry.isSold)) refuseDay(config, itemsNotOn(lines, inTime[0].date), inTime[0].date, later);
     stop("slot_taken", "Every pickup time left today is full.", "pickup", later);
   }
 
@@ -2716,18 +3000,17 @@
       });
       return { lanes: lanes, paused: paused };
     }
+    if (!config.order) return { serving: null, next: null, ahead: 0, readyAt: null, paused: paused };
     return kitchenLine(config, state, nowMs, paused);
   }
 
   function kitchenLine(config, state, nowMs, paused) {
-    const now = today(config.tz, nowMs);
-    const isToday = (row) => (row.day ? row.day === now : !given(row.pickup_at) || parts(row.pickup_at, config.tz).date === now);
-    const orders = ((state && state.orders) || []).filter((row) => isToday(row) && !ORDER_GONE.includes(row.status));
+    const orders = ordersToday(config, state, nowMs);
     const highest = (rows) => rows.reduce((top, row) => (isWhole(row.number) && row.number > top ? row.number : top), 0);
     const serving = highest(orders.filter((row) => row.status === "making" || row.status === "ready"));
     const first = config.order.firstNumber || 1;
     const next = state && isWhole(state.next_number) ? state.next_number : Math.max(first, highest(orders) + 1);
-    const ahead = orders.filter((row) => row.status === "received" || row.status === "making").length;
+    const ahead = ordersAhead(config, state, nowMs);
     const soonest = paused ? { ok: false } : answer(() => {
       const one = [{ qty: 1, thing: { prepMinutes: 0, days: null } }];
       const all = pickupTimes(config, one, state, nowMs);
@@ -3141,6 +3424,16 @@
       body: ["Your order" + (d.number ? " " + d.number : "") + " is cancelled.", d.reason, block("Money:", d.money), linkLine("Your order", data, "order")],
       sms: ["Your order" + (d.number ? " " + d.number : "") + " is cancelled.", d.reason], act: "Your order", link: "order"
     }),
+    order_late: (d, data) => ({
+      subject: "Your order " + (d.number ? d.number + " " : "") + "at " + d.shop + " needs a little longer",
+      body: ["Your order" + (d.number ? " " + d.number : "") + " needs a little longer. Sorry for the wait.", d.readyAt && "Ready: " + d.readyAt, d.where && "Pick up at: " + d.where, linkLine("Your order", data, "order")],
+      sms: ["Your order" + (d.number ? " " + d.number : "") + " needs a little longer." + (d.readyAt ? " Ready " + d.readyAt + "." : "")], act: "Your order", link: "order"
+    }),
+    stock_back: (d, data) => ({
+      subject: "Back today at " + d.shop,
+      body: [(d.service || "What you asked about") + " is back today.", "It may sell out again.", linkLine("Order", data, linkOf(data, "order") ? "order" : "site")],
+      sms: [(d.service || "What you asked about") + " is back today."], act: "Order", link: linkOf(data, "order") ? "order" : "site"
+    }),
     gift_delivery: (d, data) => ({
       subject: (d.from ? d.from + " sent you a gift" : "A gift for you") + " from " + d.shop,
       body: [(d.from ? d.from + " sent you" : "You have") + " a gift card for " + d.shop + (giftWorth(d) ? ": " + giftWorth(d) : "") + ".", d.note && "\"" + d.note + "\"",
@@ -3189,7 +3482,8 @@
       sms: ["Thank you for coming in."], act: config.reviewUrl ? "Leave a review" : "Book again", link: config.reviewUrl ? "" : "site", url: config.reviewUrl || ""
     }),
     owner_alert: (d, data) => {
-      const what = ALERTS[d.what] || d.what.replace(/\.$/, "") || "Something needs a look";
+      // A code without words here must not reach the owner as a code.
+      const what = (has(ALERTS, d.what) ? ALERTS[d.what] : /^[a-z0-9_]*$/.test(d.what) ? "" : d.what.replace(/\.$/, "")) || "Something needs a look";
       return {
         subject: d.shop + ": " + what + (d.when ? ", " + d.when : ""),
         body: [what + ".", [d.who && "Who: " + d.who, d.when && "When: " + d.when, d.cents && "Amount: " + d.cents, d.number && "Order: " + d.number, d.ref && "Reference: " + d.ref].filter(Boolean).join("\n"), d.reason, linkLine("Open the console", data, "site")],
@@ -3201,7 +3495,10 @@
   const ALERTS = {
     booking: "New booking", cancel: "Booking cancelled", move: "Booking moved", order: "New order", order_cancel: "Order cancelled", gift: "Gift card sold", pack: "Pack sold", plan: "New plan",
     code: "Prepaid code sold", no_show: "No-show", hold_failed: "A card hold failed", balance_failed: "A payment failed", plan_failed: "A plan payment failed",
-    charge_failed: "A charge failed", dispute: "A customer disputed a payment", low_stock: "Low stock", wait: "Someone joined the waiting list"
+    charge_failed: "A charge failed", dispute: "A customer disputed a payment", overpaid: "A customer paid twice", refund_failed: "A refund did not go through",
+    link_stopped: "A pay link was closed after too many declined cards", hold_lapsed: "A card hold ran out", hold_stuck: "A card hold could not be charged or let go",
+    charge_unknown: "A charge may or may not have gone through", fee_undecided: "A late fee is waiting for you to decide",
+    give_back_cash: "Money to give back by hand", low_stock: "Low stock", wait: "Someone joined the waiting list"
   };
 
   function giftWorth(d) {
