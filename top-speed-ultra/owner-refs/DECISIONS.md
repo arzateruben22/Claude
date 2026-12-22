@@ -2095,6 +2095,12 @@ one curl on the forehead and a soft skin fade at the sides and back; slim, wide 
 each arm; thick, low brows; a small closed smirk; light stubble; square-cut diamond studs; black suit, open white collar.
 It replaces the third take's hair, glasses, face and studs. The suit and the diamond watch stay.
 
+## 2026-12-21 ~11:38 PM PT: Chad stays realistic and stands out from the blocky cast
+
+> Keep him realistic, I want him to stand out
+
+The answer to whether his new head should blend in with the rest of the cast. It should not: match the target picture fully.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
