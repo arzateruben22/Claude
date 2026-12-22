@@ -9,6 +9,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import * as T from '../textures';
 import { fbm2, clamp, lerp, smoothstep } from '../util';
 import { FilmFog, FilmSky } from './FilmSky';
+import { FilmHills } from './FilmHills';
 
 export type TimeOfDay = 'live' | 'sunrise' | 'day' | 'sunset' | 'night';
 export type Weather = 'clear' | 'cloudy' | 'rain' | 'fog' | 'mist' | 'changing';
@@ -102,6 +103,8 @@ export class Environment {
   private envSkies = new THREE.Group();
   /** (the Ultra leap, 2026-12-22) High's and Ultra's own sky, light and haze (FilmSky): null on every other look */
   film: FilmSky | null = null;
+  /** and their own far ranges (FilmHills), a child of `mountains`, drawn over it by day in its place */
+  hills: FilmHills | null = null;
   // (freeway pass 4) the environment map's ground, and its street lamps at night (apply(), when nightLights is on)
   private envGround = new THREE.MeshBasicMaterial({ color: ENV_GROUND });
   private envLampMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
@@ -282,10 +285,12 @@ export class Environment {
     if (on) {
       const s = this.film = new FilmSky(this.renderer);
       this.scene.add(s.mesh); this.envSkies.add(s.map); s.map.scale.setScalar(150);
+      this.hills = new FilmHills(this.renderer, this.ridge, (s.mesh.material as THREE.ShaderMaterial).uniforms); this.mountains.add(this.hills.mesh);
       this.scene.fog = new FilmFog(f.color.clone(), f.near, f.far);
     } else {
       const s = this.film!; s.release(); s.mesh.removeFromParent(); s.map.removeFromParent();
       (s.mesh.material as THREE.Material).dispose(); (s.map.material as THREE.Material).dispose(); s.mesh.geometry.dispose();
+      this.hills!.dispose(); this.hills = null; (this.mountains.material as THREE.Material).visible = (this.mountains.material as THREE.Material).depthWrite = true;
       this.film = null;
       this.scene.fog = new THREE.Fog(f.color.clone(), f.near, f.far);
     }
@@ -507,6 +512,9 @@ export class Environment {
     const c = this.cur, fog = this.scene.fog as THREE.Fog, haze = this.filmHaze.copy(c.haze);
     f.set(c, this.sunDir, haze, this.cityColour, this.cityAmount, this.townK);
     const k = f.k, L = f.light;
+    // the film's ranges over the old ring; once they are whole it is not drawn (a mesh with a hidden material still draws its children)
+    this.hills!.set(k, L, smoothstep(1, 0.4, c.fogFar)); this.hills!.mesh.renderOrder = this.townK > 0 || this.cityAmount > 0 ? -1 : 50;
+    const old = this.mountains.material as THREE.Material; old.visible = !f.whole; old.depthWrite = k <= 0.002;     // (while both are drawn the old one is a backdrop: its nearer line must not cut the new ranges)
     if (k <= 0.002) { this.sky.visible = this.envSky.visible = this.clouds.visible = true; return; }
     fog.color.lerp(haze, k); (this.scene.background as THREE.Color).copy(fog.color);
     if (this.daylight > 0.5) {
@@ -571,7 +579,7 @@ export class Environment {
     const from = this.envTex;
     this.envDirty = false; this.envT = 4;
     this.envRT = null; this.envTex = null;
-    this.film?.release(true); this.film?.tick(0, true);
+    this.film?.release(true); this.film?.tick(0, true); this.hills?.restore();
     this.pm = null; this.pmKeep = null;    // (their GPU side went with the old context: made again on the new one)
     this.rebuildEnv();
     return { from, to: this.envTex! };
@@ -686,7 +694,8 @@ export class Environment {
     if (n < 1) return -1;
     let a = Math.atan2(-Math.cos(az), Math.sin(az)); if (a < 0) a += Math.PI * 2;      // the ring's own parameter
     const f = (a / (Math.PI * 2)) * n, i = Math.min(n - 1, Math.floor(f)), t = f - i;
-    const h = this.ridge[i] * (1 - t) + this.ridge[i + 1] * t;
+    let h = this.ridge[i] * (1 - t) + this.ridge[i + 1] * t;
+    if (this.hills?.mesh.visible) h = this.hills.crest(f / n, h);
     // the ring is scaled by far * 0.8 / 4200 and sits far * 0.01 below the camera
     return Math.atan2(h - 0.01 * 4200 / 0.8, 4200);
   }
