@@ -10,6 +10,8 @@ import { Network } from './Network';
 import { STEP, ORIGIN, Path } from './Path';
 import * as P from '../road/props';
 import * as T from '../textures';
+import { surface } from '../road/surfaces';
+import * as Plants from '../road/plants';
 import { fbm2, rng, smoothstep, clamp, lerp } from '../util';
 import type { QualityPreset } from '../settings';
 
@@ -32,8 +34,9 @@ export class Terrain {
   private sea: THREE.Mesh;
 
   constructor(private net: Network, private q: QualityPreset) {
-    const g = T.ground();
+    const rich = q.post, g = rich ? { map: null, normalMap: null } : T.ground();
     this.mat = new THREE.MeshStandardMaterial({ map: g.map, normalMap: g.normalMap, normalScale: new THREE.Vector2(0.8, 0.8), vertexColors: true, roughness: 1 });
+    if (rich) surface(this.mat, 'ground');   // (the Ultra leap: road/surfaces.ts)
     this.group.name = 'terrain';
     // (the Ultra leap, step 5) real water where there is post; drawn last of the ground, and only near the coast: it lay
     // under the whole county, shaded and then painted over
@@ -189,7 +192,7 @@ export class Terrain {
       const sx = i > 0 && i < n - 1 ? (H[v + 1] - H[v - 1]) / (2 * sp) : 0, sz = j > 0 && j < n - 1 ? (H[v + n] - H[v - n]) / (2 * sp) : 0;
       const slope = Math.hypot(sx, sz);
       const chap = smoothstep(0.12, 0.35, slope) * (1 - u) + smoothstep(0.5, 0.75, nn) * 0.4;
-      const lawn = u * smoothstep(0.42, 0.62, nn) * (best[v] > 6 ? 1 : 0);
+      const lawn = u * smoothstep(0.42, 0.62, nn) * (this.q.post ? smoothstep(12, 40, best[v]) : best[v] > 6 ? 1 : 0);   // (High and Ultra: the verges stay dry)
       let r = 0.93, g = 0.85, b = 0.64;                                       // dry grass
       r = lerp(r, 0.55, chap); g = lerp(g, 0.6, chap); b = lerp(b, 0.4, chap); // chaparral
       r = lerp(r, 0.5, lawn); g = lerp(g, 0.72, lawn); b = lerp(b, 0.38, lawn); // irrigated
@@ -341,9 +344,43 @@ export class Terrain {
     const detail = this.q.props >= 1, types = P.buildings();
     houses.forEach((ms, v) => inst(house(v, detail), P.buildingMat('house', detail), ms, true, houseCol[v]));
     offices.forEach((ms, t) => inst(types[t], P.buildingMat('office', detail), ms, true, officeCol[t]));
+    if (this.q.post) { this.leafy(group, inst, palmT, palmC, trees, shrubs, this.verge(x0, z0, r3, clear, mat)); return; }
     inst(P.palmTrunk(), P.mats.bark(), palmT); inst(P.palmCrown(this.q.props < 1 ? 0 : 1), P.mats.frond(), palmC);
     inst(P.treeCanopy(this.q.props < 1 ? 1 : 3), P.mats.foliage(), trees); inst(P.treeTrunk(), P.mats.trunk(), trees);
     inst(P.shrub(), P.mats.shrub(), shrubs, false);
+  }
+  // clumps of dry grass along the verges, 1.5 to 8 m past the pavement's edge: about 170 a tile, spread over its roads
+  private verge(x0: number, z0: number, r: () => number, clear: (x: number, z: number, m: number) => boolean, mat: (x: number, z: number, yaw: number, s: number, sy?: number) => THREE.Matrix4) {
+    const out: THREE.Matrix4[] = [], spots: [Path, number][] = [], seen = new Set<Path>();
+    for (const { path: p } of this.net.near(x0 + TILE / 2, z0 + TILE / 2, TILE * 0.72)) {
+      if (seen.has(p)) continue; seen.add(p);
+      for (let k = 0; k < p.n; k += 2) if (p.xs[k] > x0 && p.xs[k] < x0 + TILE && p.zs[k] > z0 && p.zs[k] < z0 + TILE && p.ys[k] - this.net.ground(p.xs[k], p.zs[k]) < 3) spots.push([p, k]);
+    }
+    for (let i = 0; spots.length && i < 230 && out.length < 170; i++) {
+      const [p, k] = spots[Math.floor(r() * spots.length)], side = r() < 0.5 ? -1 : 1, d = (side < 0 ? p.paveL : p.paveR) + side * (1.6 + r() * r() * 6.5), a = p.at(k * STEP, d);
+      if (a.x < x0 || a.x > x0 + TILE || a.z < z0 || a.z > z0 + TILE || !clear(a.x, a.z, 1.4)) continue;
+      const s = 0.6 + r() * 0.75; out.push(mat(a.x, a.z, r() * 6.28, s, s * (0.7 + r() * 0.6)));
+    }
+    return out;
+  }
+  // (the Ultra leap) High's and Ultra's planting, on the same spots: leaf-card trees of two kinds (the old crown and
+  // trunk were two draws; these are one each), oleanders, palms with the sun in their fronds
+  private leafy(group: THREE.Group, inst: (g: THREE.BufferGeometry, m: THREE.Material, ms: THREE.Matrix4[], cast?: boolean, c?: THREE.Color[]) => void,
+    palmT: THREE.Matrix4[], palmC: THREE.Matrix4[], trees: THREE.Matrix4[], shrubs: THREE.Matrix4[], tufts: THREE.Matrix4[]) {
+    const leaf = Plants.plantMats.leaf(), r = rng(Math.round(group.position.x + ORIGIN.x) * 13 + Math.round(group.position.z + ORIGIN.z) * 7 + 3), f = footprint(), from = group.children.length;
+    // each plant its own green: some yellower and dry, some deep
+    const tint = (lo: number, hi: number) => { const k = lo + r() * (hi - lo), w = r(); return new THREE.Color(k * (0.86 + 0.34 * w), k * (0.98 + 0.06 * w), k * (0.98 - 0.22 * w)); };
+    const kinds: THREE.Matrix4[][] = [[], []]; for (const m of trees) kinds[r() < 0.62 ? 0 : 1].push(m);
+    inst(P.palmTrunk(), P.mats.bark(), palmT); inst(P.palmCrown(1), Plants.plantMats.frond(), palmC);
+    kinds.forEach((ms, k) => inst(Plants.tree(k as 0 | 1, f.canopy), leaf, ms, true, ms.map(() => tint(0.8, 1.2))));
+    inst(Plants.bush(f.shrub), leaf, shrubs, false, shrubs.map(() => tint(0.75, 1.15)));
+    inst(Plants.tuft(), leaf, tufts, false, tufts.map(() => tint(0.7, 1.1)));
+    // (the occlusion's normal pass knows no alpha test: it drew the cards as solid squares; `crown` is for the probe)
+    for (const o of group.children.slice(from) as THREE.Mesh[]) {
+      if (o.material === leaf) o.userData.noAO = true;
+      if (o.material === Plants.plantMats.frond()) o.userData.crown = 'palm';
+      else if (o.geometry === Plants.tree(0, f.canopy) || o.geometry === Plants.tree(1, f.canopy)) o.userData.crown = 'oak';
+    }
   }
 }
 
