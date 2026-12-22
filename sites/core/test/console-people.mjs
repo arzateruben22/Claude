@@ -134,7 +134,7 @@ walk("add somebody, meet a taken email, and join two records", async (t) => {
   assert.equal(await shop.page.getByLabel("Name").inputValue(), "Zed Quill");
   await shop.fill("Name", "");
   await shop.slab("Add them");
-  await shop.sees("Somebody's name goes here.");
+  await shop.sees("Somebody’s name goes here.");
   await shop.fill("Name", "Zed Quill");
   await shop.fill("Phone", old.client.phone);
   await shop.fill("Email", old.client.email);
@@ -231,7 +231,7 @@ walk("photos: a pair, who sees it, and no site without a yes", async (t) => {
   const visit = file.visits[0];
   await to(shop, "#/photo/" + visit.id);       // nothing handed over: as after a reload
   await shop.page.locator("#k-photo-file").setInputFiles({ name: "x.jpg", mimeType: "image/jpeg", buffer: Buffer.from("no photo") });
-  await shop.sees("That file isn't a photo we can use. Take it as a normal photo.");
+  await shop.sees("That file isn’t a photo we can use. Take it as a normal photo.");
   await addPhoto(shop, "#7a5533", "Before");
   await addPhoto(shop, "#336699", null);       // after a before comes the after, by itself
   await shop.page.locator(".k-photopair.is-two").waitFor();
@@ -287,7 +287,7 @@ walk("every visit opens to its lines, notes and money", async (t) => {
       if (!(await row.locator(".k-fold").count())) await row.locator("button").first().click();
       await row.locator(".k-fold").waitFor();
       if (visit.visitNotes) assert.ok((await row.innerText()).includes(visit.visitNotes));
-      if (visit.status === "no_show") assert.match(await row.innerText(), /Didn't show up/);
+      if (visit.status === "no_show") assert.match(await row.innerText(), /Didn’t show up/);
     }
     if (file.forms.length) assert.ok(await shop.page.locator("[data-row^='form-'] .k-fold").count());
     await shop.fits();
@@ -308,7 +308,7 @@ walk("two missed visits are said at the top, one is not", async (t) => {
 walk("the marks of a client are drawn on the shop's own figure", async (t) => {
   const shop = await t.open({ site: "pressure-map" });
   const now = await shop.page.evaluate(() => CoreConsole.app.now());
-  const visit = (await shop.core("today")).bookings.find((one) => ["confirmed", "arrived"].includes(one.status) && one.start < now + 6 * 3600000);
+  const visit = (await shop.core("today")).bookings.find((one) => one.clientId && ["confirmed", "arrived"].includes(one.status) && one.start < now + 6 * 3600000);
   const saved = await shop.core("booking.edit", { id: visit.id, answers: Object.assign({}, visit.answers, { map: { "front-neck": "firm", feet: "avoid", jaw: "deep" } }) });
   assert.ok(saved.ok, JSON.stringify(saved));
   for (const status of ["arrived", "done"]) await shop.core("booking.status", { id: visit.id, status });
@@ -442,7 +442,7 @@ walk("a gift card: look it up, correct it, send it again, stop it", async (t) =>
   await shop.sees("The new code went to");
   await done(shop);
   await shop.tap("Stop this card");
-  assert.match(await shop.slipText(), /Stopping it doesn't refund anyone\./);
+  assert.match(await shop.slipText(), /Stopping it doesn’t refund anyone\./);
   await shop.fits();
   await shop.charge("Stop this card");
   await done(shop);
@@ -475,7 +475,7 @@ walk("sell a gift card: for money, as a present, with a mistake in it", async (t
   await shop.fill("Who is it for", "June");
   await shop.fill("Their email", "june@example.com");
   await shop.slab("Go on to the money");
-  await shop.tap("Nothing, it's a present");
+  await shop.tap("Nothing, it’s a present");
   await shop.sees("$0.00");
   await shop.charge("Give June the card");
   await shop.sees("The card is on its way to June.");

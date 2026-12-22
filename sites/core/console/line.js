@@ -298,7 +298,7 @@
         draw: function (state, slip, ui) {
           state.how = state.how || "reader";
           return [ui.el("div.k-btns.k-ways", { role: "group", "aria-label": "How are they paying?" }, [["reader", "Card reader"], ["cash", "Cash"]].map(function (way) { return ui.button({ say: way[1], on: state.how === way[0], key: "way-" + way[0], open: function () { state.how = way[0]; again(slip, "way-" + way[0]); } }); })),
-            state.how === "cash" ? cashPart(at, cents, state, slip, ui) : ui.p("Take " + at.exact(cents) + " on your reader first. This screen can't see the reader, so only tap when it says approved.")];
+            state.how === "cash" ? cashPart(at, cents, state, slip, ui) : ui.p("Take " + at.exact(cents) + " on your reader first. This screen can’t see the reader, so only tap when it says approved.")];
         },
         rows: [["For", wash ? [wash.name, wash.text || list(wash.variants).concat(list(wash.options)).map(function (one) { return one.name; }).join(", ")].filter(Boolean).join(", ") : values.wash], ["Then", "It goes into " + laneName(at, values.lane || paidLane(at)) + "."]],
         sum: quote.taxCents || quote.discountCents ? [["The wash", quote.subtotalCents], quote.discountCents ? [quote.discountLabel || "Discount", -quote.discountCents] : null, quote.taxCents ? ["Tax", quote.taxCents] : null, ["Total", cents]].filter(Boolean) : null,
@@ -309,7 +309,7 @@
           isIn = entry.ok;
           for (const status of ["making", "ready", "picked_up"]) { const moved = await at.ask("order.status", { id: got.order.id, status: status }); if (!moved.ok) break; }
           return isIn ? { say: "Paid. " + at.exact(cents) + " " + how + ".", more: values.label + " is in " + laneName(at, values.lane || paidLane(at)) + "." }
-            : { say: "Paid, but the car isn't in the line.", more: [entry.error.message, "Add it once more with Nothing to pay."], alert: true };
+            : { say: "Paid, but the car isn’t in the line.", more: [entry.error.message, "Add it once more with Nothing to pay."], alert: true };
         }
       };
     });

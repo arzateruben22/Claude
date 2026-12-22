@@ -197,7 +197,7 @@
       row("discounts", "Discount codes", codes ? codes + " on" : "None"),
       bookable ? row("photos", "Photos on the site", photos ? String(photos) : "None") : null,
       row("messages", "Messages", held ? held + " not sent" : null, { alert: held > 0 }),
-      row("connected", "What's connected", bad, { alert: !!bad }),
+      row("connected", "What’s connected", bad, { alert: !!bad }),
       row("audit", "Who did what"), row("phone", "This phone"),
       bookable ? row("close-day", "Close the shop for a day") : null,
       row("people-import", "Bring in a client list"),
@@ -366,9 +366,9 @@
       const ui = at.ui;
       const config = data.config;
       const person = at.id ? list(config.resources).find(function (one) { return one.id === at.id; }) : null;
-      if (at.id && !person) return { title: "Hours", body: [ui.el("h1", { tabindex: "-1" }, "Hours"), ui.p("There is nobody by that name here."), ui.buttons([{ say: "The shop's hours", go: ["hours"] }])] };
+      if (at.id && !person) return { title: "Hours", body: [ui.el("h1", { tabindex: "-1" }, "Hours"), ui.p("There is nobody by that name here."), ui.buttons([{ say: "The shop’s hours", go: ["hours"] }])] };
       const week = person ? person.hours || config.hours : config.hours;
-      const title = person ? person.name + "'s hours" : "Hours";
+      const title = person ? person.name + "’s hours" : "Hours";
       // What is being changed lives here until it is saved, so that a new answer from the core does not wipe it.
       const draft = at.keep.week = at.keep.week || {};
       const before = function (dow) { return week ? list(week[dow]) : []; };
@@ -416,7 +416,7 @@
         const found = changes();
         const names = Object.keys(found);
         if (!names.length) return null;
-        return { say: names.length === 1 ? "Put " + DAYS[names[0]] + "'s hours on the site" : "Put these hours on the site", doing: "Looking who is booked", do: function () { return save(changes()); } };
+        return { say: names.length === 1 ? "Put " + DAYS[names[0]] + "’s hours on the site" : "Put these hours on the site", doing: "Looking who is booked", do: function () { return save(changes()); } };
       }
 
       async function save(found) {
@@ -438,7 +438,7 @@
         const after = copy(config);
         if (person) after.resources.find(function (one) { return one.id === person.id; }).hours = whole; else after.hours = whole;
         return saveHours(at, { config: config, after: after, word: "Put these hours on the site", save: async function () {
-          const got = await saveSet(at, config, set, person ? person.name + "'s hours are saved." : "The new hours are on the site.");
+          const got = await saveSet(at, config, set, person ? person.name + "’s hours are saved." : "The new hours are on the site.");
           if (got.ok) { at.keep.week = {}; Object.keys(at.keep.typed || {}).forEach(function (name) { if (/^d\d-/.test(name)) delete at.keep.typed[name]; }); }
           return got;
         } });
@@ -448,12 +448,12 @@
         title: title,
         body: [
           ui.el("h1", { tabindex: "-1" }, title), at.core.sample.includes("hours") ? ui.p("Preview: sample times until the shop confirms its hours.") : null,
-          person ? ui.p(person.hours ? "These are " + person.name + "'s own hours." : person.name + " works the shop's hours. Change a day here and the whole week becomes " + person.name + "'s own.") : null, ui.slabSpot(),
+          person ? ui.p(person.hours ? "These are " + person.name + "’s own hours." : person.name + " works the shop’s hours. Change a day here and the whole week becomes " + person.name + "’s own.") : null, ui.slabSpot(),
           ui.rows(rows),
-          person && person.hours ? ui.buttons([{ say: "Use the shop's hours again", doing: "Looking who is booked", do: function () {
+          person && person.hours ? ui.buttons([{ say: "Use the shop’s hours again", doing: "Looking who is booked", do: function () {
             const after = copy(config);
             after.resources.find(function (one) { return one.id === person.id; }).hours = null;
-            return saveHours(at, { config: config, after: after, word: "Use the shop's hours", save: async function () { const got = await saveSet(at, config, { ["resources." + person.id + ".hours"]: null }, person.name + " works the shop's hours now."); if (got.ok) at.keep.week = {}; return got; } });
+            return saveHours(at, { config: config, after: after, word: "Use the shop’s hours", save: async function () { const got = await saveSet(at, config, { ["resources." + person.id + ".hours"]: null }, person.name + " works the shop’s hours now."); if (got.ok) at.keep.week = {}; return got; } });
           } }]) : null,
           person ? null : [oneDates(at, config), ownWeeks(at, config, list(config.resources).every(function (one) { return (one.kind || "staff") === "staff"; }) ? "Person by person" : null)]
         ],
@@ -467,7 +467,7 @@
     const ui = at.ui;
     const all = list(config.resources).filter(function (one) { return one.kind !== "table"; });
     return all.length ? [ui.head(title || "One by one"), ui.rows(all.map(function (one) {
-      return { key: "own-" + one.id, name: one.name, right: one.hours ? "Own hours" : "The shop's hours", go: ["hours", one.id] };
+      return { key: "own-" + one.id, name: one.name, right: one.hours ? "Own hours" : "The shop’s hours", go: ["hours", one.id] };
     }))] : null;
   }
 
@@ -662,7 +662,7 @@
     const linked = data.resources.length > 0;
     const boxes = [
       ui.box({ name: "name", label: "Name", value: one.name, need: "Type a name.", max: 80, on: live }),
-      ui.box({ name: "email", label: "Email", type: "email", value: one.email || "", need: "Type an email. It's how they sign in.", help: one.id ? null : "They sign in with a code we send here. Nobody has a password.", on: live }),
+      ui.box({ name: "email", label: "Email", type: "email", value: one.email || "", need: "Type an email. It’s how they sign in.", help: one.id ? null : "They sign in with a code we send here. Nobody has a password.", on: live }),
       ui.box({ name: "role", label: "What can they do?", type: "choice", value: one.role, choices: [{ id: "owner", name: "Owner", note: "Everything, with the money, the prices and the people" }, { id: "staff", name: "Works here", note: "Their own day, clients and checkout. No Money, no refunds, no prices" }], on: live }),
       linked ? ui.box({ name: "resourceId", label: "Whose calendar is theirs?", type: "choice", value: one.resourceId || "", choices: [{ id: "", name: "None" }].concat(data.resources.map(function (spot) { return { id: spot.id, name: spot.name }; })), on: live }) : null
     ].filter(Boolean);
@@ -700,7 +700,7 @@
       const got = await at.ask("staff.save", { id: one.id, active: on });
       if (!got.ok) return got;
       at.keep.open = null;
-      at.said(at.first(one.name) + (on ? " can sign in again." : " is signed out and can't sign in."));
+      at.said(at.first(one.name) + (on ? " can sign in again." : " is signed out and can’t sign in."));
       return got;
     }
 
@@ -794,7 +794,7 @@
       if (type === "hold") body.push(perGuest ? line("When they book,", cents("holdPerGuestCents", policy.holdPerGuestCents || 2000, "Held for each guest"), "for each guest is held on the card.") : line("When they book,", cents("holdCents", policy.holdCents || 5000, "Held on the card"), "is held on the card."));
       if (type !== "none") {
         body.push(line("They can cancel free until", number("cancelHours", policy.cancelHours, "Hours before the visit"), "hours before, and always for the first", number("graceMinutes", policy.graceMinutes, "Minutes after booking"), "minutes after booking."),
-          feeBoxes("late", "After that we keep", policy.lateFee), feeBoxes("missed", "If they don't come we keep", policy.noShow));
+          feeBoxes("late", "After that we keep", policy.lateFee), feeBoxes("missed", "If they don’t come we keep", policy.noShow));
       }
 
       function feeBoxes(name, label, fee) {
@@ -1053,7 +1053,7 @@
       at.keep.open = null;
       const back = copy(one);
       Object.keys(back).forEach(function (name) { if (!given(back[name])) delete back[name]; });
-      at.said((isCode ? id + " doesn't work anymore." : one.name + " is off."), { word: "Undo", ms: UNDO, do: function () { return at.ask("catalog.save", { add: { [found.kind]: [back] } }); } });
+      at.said((isCode ? id + " doesn’t work anymore." : one.name + " is off."), { word: "Undo", ms: UNDO, do: function () { return at.ask("catalog.save", { add: { [found.kind]: [back] } }); } });
       return got;
     }
 
@@ -1090,7 +1090,7 @@
             const figure = ui.el("figure", ui.el("img", { alt: words, loading: "lazy", src: one.url, onerror: function (event) { event.target.remove(); } }), ui.el("figcaption", words));
             return ui.el("li", figure);
           })) : ui.p("No client photos on the site yet."),
-          ui.p("A photo goes on the site from the client's own page, and comes off there too. The client has to say yes first."), ui.buttons([{ say: "Find a client", go: ["clients"] }])
+          ui.p("A photo goes on the site from the client’s own page, and comes off there too. The client has to say yes first."), ui.buttons([{ say: "Find a client", go: ["clients"] }])
         ]
       };
     }
@@ -1169,13 +1169,13 @@
   const CONFIRM = { prices: "the prices", hours: "the hours", policy: "the rules", people: "the people", photos: "the photos", address: "the address", terms: "the rules" };
 
   const connected = {
-    place: "main", under: "shop", title: "What's connected", getting: "what is connected", who: "owner", load: function (at) { return at.ask("status", {}); },
+    place: "main", under: "shop", title: "What’s connected", getting: "what is connected", who: "owner", load: function (at) { return at.ask("status", {}); },
     draw: function (at, data) {
       const ui = at.ui;
       return {
-        title: "What's connected",
+        title: "What’s connected",
         body: [
-          ui.el("h1", { tabindex: "-1" }, "What's connected"), ui.el("ul.k-rows.k-plain", channelWords(at, data).map(function (one) { return ui.el("li.k-row", ui.p(one.text, one.bad ? "is-alert" : null)); })),
+          ui.el("h1", { tabindex: "-1" }, "What’s connected"), ui.el("ul.k-rows.k-plain", channelWords(at, data).map(function (one) { return ui.el("li.k-row", ui.p(one.text, one.bad ? "is-alert" : null)); })),
           data.confirm.length ? [ui.head("To confirm before the site opens"), ui.p(upper(data.confirm.map(function (name) { return CONFIRM[name] || name; }).join(", ")) + ".")] : null,
           at.shop.live ? ui.buttons([{ say: "Open Stripe", href: "https://dashboard.stripe.com/" }]) : null
         ]

@@ -49,7 +49,7 @@
   const KNOWN_AHEAD = 3;           // up to here most visits belong to somebody in the book of clients. Later it is mostly a first name
   const FULL_DAYS = 7;             // the last days before today are as busy as today. Before that it was quieter
   const MOST_PAST = 170;           // visits, so that a demo stays light on a phone
-  const MOST_AHEAD = 440;          // the same for the two weeks to come
+  const MOST_AHEAD = 560;          // the same for the two weeks to come
   const MOST_A_DAY = 22;
   const MOST_PAST_ORDERS = 150;
   const MOST_TODAY = 70;           // orders made for the hint about the line
@@ -75,7 +75,7 @@
      Nothing here is a real person. */
   const WORDS = {
     barber: {
-      visit: ["Same as last time.", "Happy with it. Nothing to change.", "Asked for the same chair again.", [/fade|taper/, "Took the fade up half an inch from last time."], [/cut|scissor/, "Left the length at the crown, it stands up when short."],
+      visit: ["Same as last time.", "Happy with it. Nothing to change.", "Asked for the same chair again.", [/fade|taper/, "Took the fade up half an inch from last time."], [/^(?!.*(buzz|guard)).*(cut|scissor)/, "Left the length at the crown, it stands up when short."],
         [/beard/, "Kept the corners of the beard, only shorter."], [/shave/, "Two hot towels, the skin is dry in winter."], [/line/, "Growing it out. Only cleaned up the edges."]],
       client: ["Always runs ten minutes late, so do not book tight after this one.", "Prefers no small talk before nine.", "Cowlick on the left side. Cut that part dry.", "Comes with a child every other visit.",
         "Sensitive skin. No alcohol after the shave.", "Likes the chair by the window.", "Tips at the chair, in cash.", "Wears a hat to work. Keep the top flat.", "Two crowns at the back.",
@@ -236,7 +236,7 @@
       dice: makeDice(config.id + "|" + today),
       names: makeDice(config.id + "|ids|" + today),
       hints: config.seed || {},
-      people: [], rows: {}, held: new Map(), reservations: [], hashes: [], owner: null, plainConfig: null, strangers: 0, towns: null, full: [], keeps: [], isPast: false, sent: {}
+      people: [], rows: {}, held: new Map(), reservations: [], hashes: [], owner: null, plainConfig: null, strangers: 0, towns: null, near: new Map(), full: [], keeps: [], isPast: false, sent: {}
     };
     // skip: what nobody books alone, like art on one nail.
     world.bookable = config.services.filter((service) => !service.hidden && !(world.hints.skip || []).includes(service.id));
@@ -314,8 +314,13 @@
     return world.Engine.time.toMs(date, minutes, world.config.tz);
   }
 
-  function addDays(world, date, count) {
-    return world.Engine.time.addDays(date, count);
+  /* Asked for the same few days many thousand times, so each is worked out once. */
+  function addDays(world, date, days) {
+    let near = world.near.get(date);
+    if (!near) world.near.set(date, near = new Map());
+    let found = near.get(days);
+    if (!found) near.set(days, found = world.Engine.time.addDays(date, days));
+    return found;
   }
 
   function dateOf(world, ms) {
@@ -635,9 +640,9 @@
   }
 
   /* Who is asked and about what. Short answers stay the same for a person, like how the sides are cut. Long ones change
-     from visit to visit, but on a form everybody says the same every time. */
-  function aboutVisit(world, service, person, isForm) {
-    const visits = person && !isForm ? person.visits : 0;
+     from visit to visit: number says which one it is. On a form everybody says the same every time. */
+  function aboutVisit(world, service, person, number) {
+    const visits = person ? number : 0;
     return {
       service, person, place: person && !person.isStranger ? person.turn : world.dice.whole(0, 1000),
       turn: (field) => (field.type === "long" || field.type === "map" ? visits : 0)
@@ -675,11 +680,13 @@
   }
 
   /* The person who is due for a visit: the longest waiting first, never twice on one day. */
-  function whoComes(world, date, service, seen, fate, zones) {
+  function whoComes(world, date, service, seen, fate, zones, closer) {
     // It is always the same one who does not show up.
     if (fate && fate.kind === "no_show") return world.people.find((person) => person.kind === "missing" && !seen.has(person)) || null;
     const due = whoCould(world, date, service, seen, true, zones);
-    const free = due.length ? due : whoCould(world, date, service, seen, false, zones);
+    let free = due.length ? due : whoCould(world, date, service, seen, false, zones);
+    // The coming days are made first, so just before today nearly everybody has a visit close by. Then somebody comes twice in a week.
+    if (!free.length && closer) free = world.people.filter((person) => person.visits > 0 && person.kind !== "missing" && !seen.has(person) && (!zones || !person.zone || zones.includes(person.zone)) && canCome(world, person, service) && isRested(world, person, date, 5));
     return free.length ? free[world.dice.whole(0, Math.min(2, free.length - 1))] : null;
   }
 
@@ -754,8 +761,10 @@
     if (options.resource && options.resource.kind !== "van" && ["appointment", "table"].includes(service.mode)) {
       const gaps = gapsOn(world, date, options.resource, service, state);
       if (!gaps.length) return null;
-      const place = ask(startIn(world, gaps, state, options.resource, lengthOf(service)), options.resource.id);
-      if (place) return place;
+      for (let tries = 0; tries < 3; tries += 1) {
+        const place = ask(startIn(world, gaps, state, options.resource, lengthOf(service)), options.resource.id);
+        if (place) return place;
+      }
     }
     const found = Engine.slots(config, Object.assign({ date }, request, { slot: undefined }, options.resource ? { resourceId: options.resource.id } : {}), state, at);
     if (!found.slots.length) return null;
@@ -763,12 +772,12 @@
     return ask(slot.start, slot.resourceId);
   }
 
-  /* Mostly right after or right before another visit, as a desk gives them out. Spread evenly they would leave holes that
-     are only good for the shortest things. */
+  /* The first visit of somebody's day is at any hour. The next ones are mostly right after or right before another, as a
+     desk gives them out: spread evenly they would leave holes that are only good for the shortest things. */
   function startIn(world, gaps, state, resource, length) {
     const near = world.config.booking.slotMinutes * MINUTE;
     const rows = state.reservations.filter((row) => row.resource_id === resource.id);
-    const beside = gaps.filter((start, i) => i === 0 || rows.some((row) => (start >= row.end_at && start < row.end_at + near) || (row.start_at >= start + length * MINUTE && row.start_at < start + length * MINUTE + near)));
+    const beside = gaps.filter((start) => rows.some((row) => (start >= row.end_at && start < row.end_at + near) || (row.start_at >= start + length * MINUTE && row.start_at < start + length * MINUTE + near)));
     return world.dice.pick(beside.length && world.dice.chance(0.7) ? beside : gaps);
   }
 
@@ -798,7 +807,7 @@
     const walkIn = options.walkIn && !fate && (isEarly || (!service.vehicle && !service.address && !(service.forms || []).length));
     const zones = service.address ? zonesOn(world, date, options.resource) : null;
     if (zones && !zones.length) return null;
-    const person = walkIn ? null : whoComes(world, date, service, seen, fate, zones);
+    const person = walkIn ? null : whoComes(world, date, service, seen, fate, zones, options.closer);
     const isDesk = walkIn || (!fate && dice.chance(0.2));
     if (!person && !walkIn) return null;
     const at = bookedAt(world, date, service);
@@ -820,13 +829,21 @@
     if (lot) request.useCredit = true;
     // A visit that was taken down at the desk has no terms: the customer agreed to nothing. Where everything is paid when
     // booking it is paid at the desk.
-    let quote = Engine.quote(config, request, factsWith(lot, at));
-    if (quote.ok && isDesk && quote.policy.type !== "prepay") quote = Engine.quote(withoutTerms(world), request, factsWith(lot, at));
+    const asksAll = !isDesk || takesAll(config, service);
+    let quote = Engine.quote(asksAll ? config : withoutTerms(world), request, factsWith(lot, at));
+    if (quote.ok && isDesk && asksAll && quote.policy.type !== "prepay") quote = Engine.quote(withoutTerms(world), request, factsWith(lot, at));
     if (!quote.ok || (fate && fate.kind === "no_show" && fate.needsFee && !quote.policy.noShowFeeCents)) return null;
     return writeVisit(world, { date, service, person, stranger, car, address, request, quote, place, lot, at, isDesk, walkIn, fate });
   }
 
   const NO_TERMS = { type: "none", lateFee: null, noShow: null, under: null, withCredit: null };
+
+  /* Whether a visit of this kind can be one that is paid in full when booking. */
+  function takesAll(config, service) {
+    const own = service.policy || {};
+    const shops = config.policy || {};
+    return [own, own.under, shops, shops.under].some((policy) => policy && policy.type === "prepay");
+  }
 
   function withoutTerms(world) {
     if (!world.plainConfig) {
@@ -845,7 +862,7 @@
     const row = add(world, "bookings", "bk", {
       ref: world.ref(), client_id: person ? person.row.id : null, contact: person ? contactOf(person) : { name: visit.stranger.row.name, email: null, phone: null },
       status: place.end_at <= now ? "done" : place.start_at <= now ? "arrived" : "confirmed", mode: place.mode, start_at: place.start_at, end_at: place.end_at,
-      resource_id: place.resource_id, party_size: request.partySize || 1, lines: request.lines, quote, answers: answersTo(world, visit.service.questions || [], 0.5, aboutVisit(world, visit.service, person)),
+      resource_id: place.resource_id, party_size: request.partySize || 1, lines: request.lines, quote, answers: answersTo(world, visit.service.questions || [], 0.5, aboutVisit(world, visit.service, person, person ? person.visits : 0)),
       note: !visit.walkIn && lines.length && dice.chance(0.15) ? dice.pick(lines) : null, zone: place.zone || null, address: visit.address, vehicle_id: visit.car ? visit.car.id : null,
       vehicle: visit.car ? visit.car.facts : null, source: visit.isDesk ? "staff" : "site", agreed_at: quote.policy.type !== "none" ? at : null, card_id: null,
       extras: [], visit_notes: null, visit_data: null, fee_done: false, hold_at: null, balance_at: null, moves: 0, sample: true, created_at: at
@@ -947,7 +964,7 @@
     const { service } = booking.visit;
     const lines = words.visit(service);
     if (lines.length && dice.chance(0.35)) row.visit_notes = dice.pick(lines);
-    if (dice.chance(!world.isPreview && world.hints.answers ? 0.85 : 0.6)) row.visit_data = answersTo(world, config.visitFields, 0.7, aboutVisit(world, service, person));
+    if (dice.chance(!world.isPreview && world.hints.answers ? 0.85 : 0.6)) row.visit_data = answersTo(world, config.visitFields, 0.7, aboutVisit(world, service, person, person.visits - 1)); // counted already
   }
 
   /* What does not go to plan: a late cancellation, one in good time, a visit nobody came to, a refund.
@@ -1305,7 +1322,7 @@
     const size = perDay > most ? most / perDay : 1;
     // A shop with eight full chairs has more visits in two weeks than a phone should carry. The first days stay as they are.
     const near = perDay * 0.85 * (KNOWN_AHEAD + 1);
-    const thin = clamp((MOST_AHEAD - near) / Math.max(1, perDay * 0.85 * (FULL_AHEAD - KNOWN_AHEAD)), 0.3, 1);
+    const thin = clamp((MOST_AHEAD - near) / Math.max(1, perDay * 0.85 * (FULL_AHEAD - KNOWN_AHEAD)), 0.2, 1);
     return {
       busy, pools, sessions, rare, curves, curveOf, size, thin, curve: curveFor(perDay * size), last: Math.min(DAYS_AHEAD, config.booking.horizonDays - 1),
       main: world.bookable[0] || null,
@@ -1322,7 +1339,7 @@
   function dayOf(world, plan, ahead) {
     const part = (ahead < 0 ? plan.size : ahead > KNOWN_AHEAD ? plan.thin : 1) * shareOn(ahead, plan.curve);
     return {
-      date: addDays(world, world.today, ahead), ahead, part, share: plan.busy * part, isFar: ahead > KNOWN_AHEAD, seen: new Set(),
+      date: addDays(world, world.today, ahead), ahead, part, share: plan.busy * part, isFar: ahead > KNOWN_AHEAD, seen: new Set(), tries: 0,
       fates: world.isPast ? plan.fates.filter((fate) => !fate.done && -ahead <= fate.back) : []
     };
   }
@@ -1334,7 +1351,27 @@
     for (const [number, pool] of plan.pools.entries()) if (!plan.curveOf(pool)) yield* fillPool(world, day, pool, number);
     for (const service of plan.sessions) yield* fillSessions(world, day, service);
     for (const service of plan.rare) if (service.mode !== "days" || ahead >= 0 || ahead < -plan.longest) fillRare(world, day, service);
+    if (ahead === 0 && isOneVan(world, plan)) nextStop(world, day, plan.pools[0]);
     yield;
+  }
+
+  /* One van does a few stops a day, so there is no room today for a stop ahead and for whoever tries the demo. Today is
+     for the stops then, and tomorrow has the free stretch, if the van goes out tomorrow. */
+  function isOneVan(world, plan) {
+    if (!plan.busy || plan.pools.length !== 1 || plan.pools[0].resource.kind !== "van") return false;
+    const tomorrow = addDays(world, world.today, 1);
+    return openMinutes(world, tomorrow, plan.pools[0].resource) > 0 && !!plan.main && isOffered(plan.main, tomorrow);
+  }
+
+  /* Whoever opens the console sees who is next. */
+  function nextStop(world, day, { resource, services }) {
+    const isAhead = (row) => row.status === "confirmed" && row.start_at > world.now && dateOf(world, row.start_at) === day.date;
+    if ((world.rows.bookings || []).some(isAhead)) return;
+    const service = shortestOf(services, day.date);
+    if (!service) return;
+    const soon = world.now + Math.max(30, world.config.booking.travelMinutes) * MINUTE;
+    const starts = gapsOn(world, day.date, resource, service, stateOn(world, day.date, 1)).filter((start) => start >= soon);
+    for (const start of starts) if (bookVisit(world, day.date, service, { seen: day.seen, resource, start, isPlain: true })) return;
   }
 
   /* Today and the next three days, and what began before today and goes on. This is all a visitor sees at first. */
@@ -1368,21 +1405,26 @@
   /* ---- room for whoever tries the demo, and days without any ---- */
 
   /* On each of the first days one stretch stays free for every kind of work, long enough for the longest one done there.
-     Today it is the end of the day, so that it is still there in the afternoon. */
+     Today it is the end of the day, so that it is still there in the afternoon. Work that takes a third of a day or more
+     gets its stretch on one of these days only: a van that keeps five hours free every day has no stops to show. */
   function keepRoom(world, plan) {
     const { config, dice } = world;
-    for (let ahead = 0; ahead <= Math.min(KNOWN_AHEAD, plan.last); ahead += 1) {
+    const evening = Math.max(world.now, dayAt(world, world.today, 18 * 60)); // whoever looks again then still has the time the shop asks for before a visit
+    for (let ahead = isOneVan(world, plan) ? 1 : 0; ahead <= Math.min(KNOWN_AHEAD, plan.last); ahead += 1) {
       const date = addDays(world, world.today, ahead);
       const kept = new Map(); // the pools with a stretch on this day, and how long it is
       const services = Array.from(new Set([].concat(...plan.pools.map((pool) => pool.services)))).filter((service) => isOffered(service, date)).sort((a, b) => roomOf(world, b) - roomOf(world, a));
       services.forEach((service, i) => {
         const length = roomOf(world, service);
         const able = plan.pools.filter((pool) => pool.services.includes(service));
+        if (service !== plan.main && ahead !== 2 && able.every((pool) => length > openMinutes(world, date, pool.resource) / 3)) return;
         if (able.some((pool) => kept.get(pool) >= length)) return;
         for (let turn = 0; turn < able.length; turn += 1) {
           const pool = able[(ahead + i + turn) % able.length];
-          const starts = kept.has(pool) ? [] : startsFor(world, date, pool.resource, service, length);
-          if (!starts.length) continue;
+          const free = kept.has(pool) ? [] : startsFor(world, date, pool.resource, service, length);
+          if (!free.length) continue;
+          const inTime = free.filter((time) => time >= evening + config.booking.leadMinutes * MINUTE);
+          const starts = inTime.length ? inTime : free;
           const start = ahead === 0 ? starts[starts.length - 1] : dice.pick(dice.chance(0.5) ? starts.slice(0, 1) : starts);
           keep(world, pool.resource, start, start + length * MINUTE);
           kept.set(pool, length);
@@ -1446,7 +1488,7 @@
   function chooseFull(world, plan) {
     const { config, dice } = world;
     const { main } = plan;
-    if (!main || !plan.busy) return;
+    if (!main || plan.busy < 0.2) return; // a shop that says it is quiet has no full day
     const isRare = plan.rare.includes(main);
     const from = isRare ? Math.max(KNOWN_AHEAD + 4, Math.ceil(config.booking.leadMinutes / 1440) + (main.leadDays || 0) + 4) : KNOWN_AHEAD + 2;
     const open = [];
@@ -1560,8 +1602,10 @@
   }
 
   function tryVisit(world, day, service, options) {
-    const fate = day.fates.find((one) => !one.done) || null;
-    const booking = bookVisit(world, day.date, service, Object.assign({ seen: day.seen, fate }, options));
+    // What is still to go wrong takes turns. Where it does not fit, the visit goes well: a shop that takes no fee must not stay empty.
+    const open = day.fates.filter((one) => !one.done);
+    const fate = open.length ? open[day.tries++ % open.length] : null;
+    const booking = (fate && bookVisit(world, day.date, service, Object.assign({ seen: day.seen, fate, closer: true }, options))) || bookVisit(world, day.date, service, Object.assign({ seen: day.seen }, options));
     if (booking && booking.person) day.seen.add(booking.person);
     return booking;
   }
@@ -1628,7 +1672,8 @@
       const length = lengthOf(service);
       if (used + length > target && !dice.chance((target - used) / length)) return;
       const known = tryVisit(world, day, service, { resource: pool.resource, walkIn: isStranger(world, day, walkIns) }) ||
-        (walkIns ? tryVisit(world, day, service, { resource: pool.resource, walkIn: true }) : null);
+        (walkIns ? tryVisit(world, day, service, { resource: pool.resource, walkIn: true }) : null) ||
+        (world.isPast ? tryVisit(world, day, service, { resource: pool.resource, closer: true }) : null);
       yield;
       if (known && known.row.status === "cancelled") continue; // its place is free again
       isTight = !known && !isTight;
@@ -2032,7 +2077,7 @@
         const form = config.forms.find((one) => one.id === id);
         if (!form || (booking.status === "confirmed" && dice.chance(0.2))) continue;
         const at = Math.min(booking.created_at + 20 * MINUTE, world.now);
-        add(world, "form_answers", "fa", { client_id: booking.client_id, booking_id: booking.id, form_id: id, version: form.version, answers: answersTo(world, form.fields, 0.6, aboutVisit(world, serviceIn(config, booking), people.get(booking.client_id), true)) || {}, signed_name: form.sign ? booking.contact.name : null, signed_at: form.sign ? at : null, created_at: at });
+        add(world, "form_answers", "fa", { client_id: booking.client_id, booking_id: booking.id, form_id: id, version: form.version, answers: answersTo(world, form.fields, 0.6, aboutVisit(world, serviceIn(config, booking), people.get(booking.client_id), 0)) || {}, signed_name: form.sign ? booking.contact.name : null, signed_at: form.sign ? at : null, created_at: at });
       }
     }
   }
@@ -2525,7 +2570,7 @@
         await apartInTurns(world, name, turns, () => steps[name](world));
         if (turns.isDue()) await turns.give();
       }
-      if (part === PART_WHOLE) (world.rows.counters = world.rows.counters || []).push({ id: MOVED, value: Math.floor(world.now / MINUTE) });
+      if (part === PART_WHOLE) (world.rows.counters = world.rows.counters || []).push({ id: MOVED, value: Math.floor(world.now / MINUTE) }, { id: "sweeps", value: 1 }); // the regular check, which goes on from here
       const rows = rowsOf(world, tables);
       if (part > written) {
         await makeHashes(world, turns, links);

@@ -24,7 +24,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const CORE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-// In the order core.js loads them.
+// Every file of the operations. core.js loads them in two parts (API.md section 10); a test has all of them at once.
 export const FILES = [
   "tables.js", "engine.js", "ops.js", "ops-pay.js", "ops-extras.js", "ops-book.js", "ops-order.js",
   "ops-account.js", "ops-clients.js", "ops-staff.js", "ops-owner.js", "store-local.js", "gateway-demo.js"

@@ -16,7 +16,7 @@
   const WIDE = 640;
   const HAND_FAST = 300;          // a hand scanner types its 16 characters faster than this. Nobody else does
   const ALPHABET = /^[A-HJ-NP-Z2-9]{16}$/;
-  const NOT_OURS = "That isn't one of our codes.";
+  const NOT_OURS = "That isn’t one of our codes.";
   const here = root.document.currentScript ? root.document.currentScript.src : new URL("../core/console/scan.js", root.document.baseURI).href;
   const state = { blocked: false, why: null };
 
@@ -143,7 +143,7 @@
     try {
       stream = await root.navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 } } });
     } catch (err) {
-      fail(err && err.name === "NotFoundError" ? "There is no camera here. Type the code instead." : "The camera is blocked. Turn it on in your phone's settings, or type the code.");
+      fail(err && err.name === "NotFoundError" ? "There is no camera here. Type the code instead." : "The camera is blocked. Turn it on in your phone’s settings, or type the code.");
       return;
     }
     if (isOver()) { stream.getTracks().forEach(function (track) { track.stop(); }); return; }
@@ -191,7 +191,7 @@
     if (!at.keep.isOpen && !(root.navigator.mediaDevices && root.navigator.mediaDevices.getUserMedia)) { state.blocked = true; state.why = "This browser has no camera for us. Type the code instead."; }
     if (state.blocked && at.keep.isOpen !== false) {
       return {
-        title: "Scan a code", body: [el("h1", { tabindex: "-1" }, "Scan a code"), el("p.k-what", { role: "alert" }, state.why || "The camera is blocked. Turn it on in your phone's settings, or type the code."), ui.slabSpot(),
+        title: "Scan a code", body: [el("h1", { tabindex: "-1" }, "Scan a code"), el("p.k-what", { role: "alert" }, state.why || "The camera is blocked. Turn it on in your phone’s settings, or type the code."), ui.slabSpot(),
           root.navigator.mediaDevices ? ui.buttons([{ say: "Try the camera again", open: function () { state.blocked = false; at.keep.isOpen = null; at.redraw(); } }]) : null],
         slab: type
       };
@@ -226,7 +226,7 @@
     keep.which = at.id ? { voucherId: at.id } : { code: code };
     const look = await at.ask("voucher.look", keep.which);
     if (!look.ok) {
-      if (["gift_invalid", "not_found"].includes(look.error.code)) return { ok: true, bad: "We don't know that code. Check the letters." };
+      if (["gift_invalid", "not_found"].includes(look.error.code)) return { ok: true, bad: "We don’t know that code. Check the letters." };
       return look;
     }
     const isMoney = look.voucher.balanceCents > 0;
@@ -355,7 +355,7 @@
       const number = numberOf(at, used.itemId);
       return {
         title: "Code used", class: "k-page--code",
-        body: [number && hasLine ? el("p.k-huge", number) : null, el("h1.k-code__what", { tabindex: "-1" }, used.lane ? "It's in " + laneName(at, used.lane) : "Used"), el("p.k-what", [used.what, used.who].filter(Boolean).join(", ")), el("p.k-code__left", used.left), ui.slabSpot()],
+        body: [number && hasLine ? el("p.k-huge", number) : null, el("h1.k-code__what", { tabindex: "-1" }, used.lane ? "It’s in " + laneName(at, used.lane) : "Used"), el("p.k-what", [used.what, used.who].filter(Boolean).join(", ")), el("p.k-code__left", used.left), ui.slabSpot()],
         slab: Object.assign({}, rescan(at), { other: hasLine ? [{ key: "line", say: "Go to the line", go: ["line"] }] : [] })
       };
     }

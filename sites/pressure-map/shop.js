@@ -185,13 +185,13 @@
       { id: "did", label: "What I did", type: "long", toClient: false },
       { id: "next", label: "Next time", type: "long", toClient: false }
     ],
-    // The sample clients: what they type (words), what they mark and what the therapist wrote. The four lists of a session read across. Only the demo reads it.
+    // The sample clients: what they type (words), what they mark and what the therapist wrote. All the lists for a massage read across: the first of each is one visit. Only the demo reads it.
     seed: { busy: 0.45, clients: 40, gifts: 0, waits: 1,
       words: ["I sit at a desk all day.", "Training for a half marathon, so mostly legs.", "Please keep the talking short.", "I’m ticklish on the feet.", "I may be five minutes late, parking.", "Back from a long flight.", "Same as last time, that helped."],
       answers: {
-        map: [{ shoulders: "firm", neck: "firm" }, { "low-back": "deep", hips: "firm" }, { calves: "firm", hamstrings: "firm", feet: "light" }, { "upper-back": "deep", neck: "light" }, { shoulders: "deep", stomach: "avoid" }],
+        map: [{ shoulders: "firm", neck: "firm" }, { "low-back": "deep", hips: "firm", stomach: "avoid" }, { calves: "firm", hamstrings: "firm", feet: "light" }, { head: "light", neck: "light", shoulders: "firm" }],
         note: { "prenatal-60": ["Twenty-two weeks. Left hip hurts at night."], "stretch-30": ["Tight hamstrings, nothing injured."],
-          "*": ["Mostly the right side.", "Left shoulder, I slept on it.", "Knee surgery two years ago, all healed.", "No injuries."] },
+          "*": ["Mostly the right side.", "More on the left. No injury.", "Knee surgery two years ago, all healed.", "No injuries, only headaches."] },
         said: { "prenatal-60": ["Hips ache by the evening. Sleeps on the left."], "stretch-30": ["Stiff after sitting. No pain."],
           "*": ["Stiff neck since Monday, worse on the right.", "Low back aches after driving.", "Calves cramp after long runs.", "Headaches in the afternoon, two this week."] },
         found: { "prenatal-60": ["Left hip tighter than the right."], "stretch-30": ["Hamstrings short on both sides."],

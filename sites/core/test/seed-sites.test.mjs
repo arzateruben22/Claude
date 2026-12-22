@@ -57,6 +57,27 @@ function lookAt(shop, date) {
 const sum = (list, pick) => list.reduce((total, one) => total + pick(one), 0);
 const group = (rows, key) => rows.reduce((out, row) => (row[key] ? out.set(row[key], (out.get(row[key]) || []).concat(row)) : out), new Map());
 
+/* ---------- the days just past ---------- */
+
+for (const shop of shops) {
+  test(shop.id + ": the last ten days were worked", async () => {
+    for (const date of DATES) {
+      const rig = await lookAt(shop, date);
+      const { tz } = rig.config;
+      const chairs = rig.config.resources.filter((one) => ["staff", "room", "table"].includes(one.kind));
+      const main = rig.config.services.find((one) => !one.hidden);
+      if (!main || !chairs.length || !["appointment", "table"].includes(main.mode)) continue; // a van has a day off now and then
+      const visits = await rig.rows("bookings");
+      const count = (day) => visits.filter((row) => Engine.time.parts(row.start_at, tz).date === day).length;
+      for (let back = 1; back <= 10; back += 1) {
+        const day = Engine.time.addDays(date, -back);
+        if (!Engine.hoursOn(rig.config, day).length || !chairs.some((one) => !one.hours || (one.hours[new Date(day + "T12:00:00Z").getUTCDay()] || []).length)) continue;
+        assert.ok(count(day) > 0, shop.id + " " + date + ": nobody came on " + day);
+      }
+    }
+  });
+}
+
 /* ---------- a time for whoever tries it ---------- */
 
 /* A request for the first service on the list, as a visitor would make it who changes nothing. */

@@ -231,10 +231,12 @@ window.SHOP = (function () {
 
     // The sample clients: what they type (words) and what the studio wrote after a visit (answers, by field and service). Only the demo reads it.
     seed: { busy: 0.36, clients: 60, gifts: 6, waits: 1, skip: ["art"],
-      words: ["I’ll bring a photo of the color.", "The same shape as last time, please.", "Shorter than last time, I started climbing.", "It’s for a wedding on Saturday.", "My left thumb is a bit sore, I hit it with a drawer.",
-        "First time with extensions.", "I type all day, so not too long.", "I may be five minutes late, I come by bus."],
+      words: {
+        repair: ["Right index, a car door.", "It broke at the corner, I still have the tip.", "The left thumb. I play guitar tonight."], "first-week": ["The ring finger popped off in the shower.", "It’s only the tip of one."],
+        pedicure: ["I’ll wear sandals.", "I’ll bring a photo of the color.", "No scrub on the left heel, please."], "take-off": ["I need a break for a month.", "Please go easy, they’re thin."],
+        "*": ["I’ll bring a photo of the color.", "The same shape as last time, please.", "Shorter than last time, I started climbing.", "It’s for a wedding on Saturday.", "First time here. A friend sent me.", "I type all day, so not too long.", "I may be five minutes late, I come by bus."]
+      },
       answers: {
-        color: { "soft-gel": [null, null, "Oxblood", null, "Fig", null], fill: [null, "Tea", null], "own-gel": [null, null, "Rosewater", null], "own-builder": [null, null, "Oat"], pedicure: [null, null, null, "Cherry"] },
         sizes: { "soft-gel": ["1, 5, 4, 6, 9", "2, 6, 5, 7, 9", "0, 4, 3, 5, 8", "3, 6, 5, 7, 9", "1, 4, 4, 5, 8"] },
         nails: [],
         next: {
@@ -243,7 +245,7 @@ window.SHOP = (function () {
           "own-gel": ["Nails are thin at the tips. Offer builder gel.", "Dry cuticles. The oil went home with the client.", "Same shape again."],
           "own-builder": ["Growing out nicely. No splits this time.", "Thinner layer on the little fingers."],
           pedicure: ["Heels need ten minutes more.", "Same color again."],
-          repair: ["Look at the index finger, it broke twice in the same place."], "first-week": ["Broke at the free edge. File that one shorter."],
+          repair: ["Look at the index finger, it broke twice in the same place.", "File the corners rounder.", "The whole set is due in a week."], "first-week": ["Broke at the free edge. File that one shorter."],
           "take-off": ["Wants two weeks bare, then a new set."]
         }
       } },

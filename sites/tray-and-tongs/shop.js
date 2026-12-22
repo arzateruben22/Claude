@@ -138,7 +138,13 @@
     alerts: { email: null, on: ["booking", "cancel", "order"] },
     // The sample customers: what they type with an order or a box, and what goes on the cake. Only the demo reads it.
     seed: {
-      words: ["It’s for the office, eleven of us.", "A separate bag for the empanadas, please.", "My daughter picks up.", "Please tie the box, we have a long drive.", "Nothing with coconut.", "If the conchas are gone, take any others.", "Bolillos on the crusty side."],
+      words: {
+        orders: ["It’s for the office, eleven of us.", "A separate bag for the empanadas, please.", "My daughter picks up.", "If the conchas are gone, take any others.", "Bolillos on the crusty side.", "No bag needed."],
+        "box-dozen": ["Nothing with coconut, please.", "It’s for the office, so something for everybody.", "Please tie the box, we have a long drive.", "Extra conchas, if you can."],
+        "box-bolillos": ["On the crusty side, please.", "It’s for tortas, so not too small.", "My daughter picks up."],
+        "*": ["My daughter picks up.", "Please tie the box, we have a long drive.", "It’s a surprise, so please call me and not the house."]
+      },
+      notes: { client: ["Orders for the office on Fridays.", "Asks for a receipt with the company name.", "Calls ahead when they are late.", "Buys for the whole team on paydays.", "Nothing with nuts, for the youngest.", "Comes early, before the conchas go."] },
       answers: { writing: ["Feliz cumpleaños, Abuela", "Happy birthday, Mateo", "Felicidades, Daniela", null, "Gracias, Maestra Ruiz", "Happy 50th, Rosa"] }
     },
     console: { accent: "#37190F", ink: "#37190F", ground: "#FFFBF4", mark: null },

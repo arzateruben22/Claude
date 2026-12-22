@@ -146,7 +146,7 @@
       const isLate = row.status === "confirmed" && row.start < at.now() - 5 * MINUTE;
       const spec = {
         key: "party-" + row.id, left: isHere ? sitting(at, row) : at.label(row.start, "time"), name: partyWords(at, row),
-        note: [row.resourceName + (isHere ? ". Since " + at.label(row.arrivedAt || row.start, "time") : "") + (isLate ? ". Not here yet" : ""), row.status === "no_show" ? "Didn't show up" : row.status === "pending" ? "Booking right now" : row.note || null].filter(Boolean),
+        note: [row.resourceName + (isHere ? ". Since " + at.label(row.arrivedAt || row.start, "time") : "") + (isLate ? ". Not here yet" : ""), row.status === "no_show" ? "Didn’t show up" : row.status === "pending" ? "Booking right now" : row.note || null].filter(Boolean),
         right: row.dueCents ? at.money(row.dueCents) : null, soft: ["done", "no_show"].includes(row.status), chosen: chosen ? chosen.id === row.id : at.wide && at.openId === row.id
       };
       if (picks && ["confirmed", "arrived"].includes(row.status)) {
@@ -303,7 +303,7 @@
   function slabOf(at, day) {
     const other = [
       { say: "Someone walked in", open: function () { const service = list(at.shop.services).find(function (one) { return one.mode === "table" && !one.hidden; }); at.go("book", null, { hand: { walkIn: true, start: floor5(at.now()), lines: service ? [{ id: service.id, qty: 1 }] : [] } }); } },
-      { say: "Add a booking", go: ["book"] }, { say: "Another day", go: ["calendar"] }, { say: "Who's waiting", go: ["waits"] }, { say: "Block a table", go: ["block", null, { hand: { date: at.today() } }] }
+      { say: "Add a booking", go: ["book"] }, { say: "Another day", go: ["calendar"] }, { say: "Who’s waiting", go: ["waits"] }, { say: "Block a table", go: ["block", null, { hand: { date: at.today() } }] }
     ];
     const table = chosenTable(at);
     if (table) return { say: "Walk-in, " + (at.keep.count || 2), doing: "Seating", do: function () { return walkIn(at, table, at.keep.count || 2); }, other: other };

@@ -100,8 +100,8 @@
     if (now.step === "way") {
       spec.open = function () { return onMyWay(at, row); };
       // Without an email or a number there is nobody to tell, so the next thing is being there.
-      if (!row.canTell) { spec.say = "I'm here"; spec.open = null; spec.doing = "Checking in"; spec.do = status(at, row, "arrived", "You are at " + who + "'s.", "confirmed"); }
-    } else if (now.step === "arrive") spec.do = status(at, row, "arrived", "You are at " + who + "'s.", "confirmed");
+      if (!row.canTell) { spec.say = "I’m here"; spec.open = null; spec.doing = "Checking in"; spec.do = status(at, row, "arrived", "You are at " + who + "’s.", "confirmed"); }
+    } else if (now.step === "arrive") spec.do = status(at, row, "arrived", "You are at " + who + "’s.", "confirmed");
     else if (now.step === "pay") spec.go = ["checkout", row.id];
     else if (now.step === "finish") spec.do = status(at, row, "done", who + " is finished.", "confirmed");
     else spec.go = ["visit", row.id];
@@ -174,7 +174,7 @@
       })));
     }
     const slab = next ? slabOf(at, Object.assign({ canTell: !!(next.phone || next.email || next.clientId) }, next), data.told) : null;
-    return { title: "Stops", body: body, slab: slab || { say: "Add a booking", go: ["book"], other: [{ say: "Calendar", go: ["calendar"] }, { say: "Who's waiting", go: ["waits"] }] } };
+    return { title: "Stops", body: body, slab: slab || { say: "Add a booking", go: ["book"], other: [{ say: "Calendar", go: ["calendar"] }, { say: "Who’s waiting", go: ["waits"] }] } };
   }
 
   Console.add({ screens: {

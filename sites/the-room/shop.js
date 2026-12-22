@@ -122,7 +122,7 @@
       // What sample guests type, and what staff keep after a visit. Most people have no allergy.
       words: ["We have theater tickets for 8.", "One of us walks with a cane, please no high table.", "First time here.", "We may be ten minutes late, sitter.", "Could we sit where it’s quiet?", "Two of us don’t drink."],
       answers: {
-        note: ["It’s my mother’s 70th. She doesn’t know.", "One high chair, please.", "I can’t have shellfish.", "Ten years married today.", "One of us is allergic to walnuts.", "A birthday, but please don’t sing."],
+        note: ["It’s my mother’s 70th. She doesn’t know.", "One high chair, please.", "One of us can’t have sesame.", "Ten years married today.", "One of us is allergic to walnuts.", "A birthday, but please don’t sing."],
         likes: ["The corner table", "Sits at the window if there is one", "Red, nothing sweet", "Eats early, out by eight", "Still water, no ice", "Shares everything, wants extra plates"],
         allergy: [null, null, "Shellfish", null, "Walnuts", null]
       },

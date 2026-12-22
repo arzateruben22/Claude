@@ -106,7 +106,7 @@
     ],
 
     // The sample guests: what they type (words) and what we wrote after a visit (answers, by field and service). Only the demo reads it.
-    seed: { busy: 0.55, clients: 40, gifts: 14, waits: 2,
+    seed: { busy: 0.55, clients: 80, gifts: 14, waits: 2,
       words: ["It’s a birthday present from my sister.", "Please, no lavender oil.", "Lighter on the legs than last time.", "I’d like to be quiet during the hour.", "First massage in years.", "My shoulders are the problem, the rest is fine.", "We’re celebrating ten years.", "I’ll come ten minutes early for the tea."],
       answers: {
         found: { "facial-30": ["Dry around the nose."], "facial-60": ["Dry on the cheeks, clear forehead.", "Some redness after the steam, gone by the end."], "scrub-45": ["Skin on the shins is very dry."], "wrap-75": ["Likes the wrap warm, not hot."],

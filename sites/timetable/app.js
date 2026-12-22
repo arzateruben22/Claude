@@ -1,8 +1,4 @@
-/* The page: the days, the block, the diagram, and the lists under them.
-
-   Everything the visitor has chosen is in one object, `choice`. What the shop answered for it is in `seen`.
-   paint() draws the first screen from those two and from nothing else, so nothing of an earlier choice can stay behind.
-   A stop is only ever drawn from an opening the core returned. sheets.js has what opens over the page. */
+/* The first screen: the days, the block, the diagram, the lists. Why it is the way it is: NOTES.md. */
 (function () {
   "use strict";
 
@@ -10,7 +6,6 @@
   const Kit = window.CoreKit;
   const MINUTE = 60000;
   const $ = function (id) { return document.getElementById(id); };
-  const pretend = previewSwitch();
   const core = window.Core.init(window.SHOP);
   const S = window.LayoverShared(core);
   const make = S.make, find = S.find, person = S.person, clock = S.clock, short = S.short, full = S.full, lasts = S.lasts;
@@ -21,34 +16,36 @@
     serviceId: core.shop.services[0].id,
     options: [],
     date: core.time.today(),
-    by: null,          // out by this moment, or null for any time
-    slot: null,        // { start, end, resourceId }, one of seen.slots
+    by: null,
+    slot: null,
     picked: false      // true: the visitor chose this time. false: it is the first one open
   };
   const seen = {
-    state: "checking", // checking | ready | full | offline | broken
+    state: "checking",
     slots: [],
-    next: null,        // the first chair on another day, when this one is full
-    note: "",          // one sentence in the place of "Next open chair", when something changed by itself
-    wide: false,       // the part of the day behind the button is open
+    next: null,
+    note: "",
+    wide: false,
     usual: null,
-    held: false,       // the chosen time is being booked right now: it is not free any more, and it is this visitor's
-    still: false,      // the booking sheet is open: the time in it does not change by itself
-    moving: null       // { token, booking } when the page was opened to move a visit
+    held: false,
+    still: false,
+    moving: null,
+    mine: null,
+    another: false,
+    wants: false       // "Take the next open chair" was pressed before the shop answered
   };
-  let turn = 0;        // which question to the shop is the latest. Answers to older ones are dropped
-  let drawn = "";      // what the lines show now, to leave them alone when nothing changed
+  let turn = 0;
+  let drawn = "";
+  let asides = [];
 
-  // ---------------------------------------------------------------- small things
 
   function service() { return find("services", choice.serviceId); }
   function crewOf(shop) { return shop.resources.filter(function (one) { return one.kind === "staff"; }); }
-  /* The question behind every look at the shop. A visit that is being moved does not stand in its own way. */
+  /* The question behind every look at the shop. */
   async function ask(call, more) {
     const query = Object.assign({ lines: lines() }, more);
     if (!seen.moving) return call(query);
     const answer = await call(Object.assign({ moving: seen.moving.token }, query));
-    // A shop whose server does not know that word yet gives the times around the visit, which are true as well.
     return !answer.ok && answer.error.code === "bad_request" ? call(query) : answer;
   }
   function lines(options) { return [{ id: choice.serviceId, qty: 1, options: options || choice.options, variants: {} }]; }
@@ -61,7 +58,6 @@
     return (hour % 12 || 12) + (minutes % 60 ? ":" + String(minutes % 60).padStart(2, "0") : "") + (hour < 12 ? " AM" : " PM");
   }
 
-  /* What the choice costs with this person, by the shop's own rules. Null when they do not do it. */
   function price(resourceId, serviceId, options) {
     const id = serviceId || choice.serviceId;
     const quote = core.local.quote({
@@ -72,7 +68,17 @@
     return quote.ok ? quote : null;
   }
 
-  /* The hours someone is in on a date: [from, to] in ms, or null. The shop's own hours that day cut them short. */
+  /* The same in words. */
+  function cost(resourceId, brief) {
+    const now = price(resourceId);
+    const paid = seen.moving ? (seen.moving.booking.quote || {}).creditUsed && (!resourceId || samePrice(resourceId)) : sheets.paidCut(choice.serviceId);
+    if (!now || !paid) return core.money(now ? now.totalCents : service().priceCents);
+    const extra = now.totalCents - price(resourceId, choice.serviceId).totalCents;
+    if (brief) return extra > 0 ? "Paid + " + core.money(extra) : "Paid cut";
+    return "a paid cut" + (extra > 0 ? " and " + core.money(extra) : "");
+  }
+
+  /* The hours someone is in on a date. */
   function shift(one, date) {
     if ((one.off || []).includes(date)) return null;
     const open = E.hoursOn(core.shop, date);
@@ -96,7 +102,6 @@
     return out;
   }
 
-  // ---------------------------------------------------------------- asking the shop
 
   function fits(slot) { return choice.by === null || slot.end <= choice.by; }
   function first() {
@@ -104,51 +109,57 @@
     return own || seen.slots.find(fits) || null;
   }
 
-  /* Moving keeps the price that was agreed, so a chair with another price is a new booking, and not offered. */
   function isOffered(slot) { return !seen.moving || (samePrice(slot.resourceId) && !same(slot, seen.moving.booking)); }
   function samePrice(id) {
-    const now = price(id), was = price(seen.moving.booking.resourceId);
-    return !!now && !!was && now.totalCents === was.totalCents;
+    const was = seen.moving.booking;
+    const left = function (who) {
+      const now = price(who);
+      return now && now.totalCents - ((was.quote || {}).creditUsed ? price(who, choice.serviceId).totalCents : 0);
+    };
+    return left(id) !== null && left(id) === left(was.resourceId);
   }
 
-  /* why: "service", "day", "clock" or "taken": what made us ask, so that the block can say what happened. */
+  /* why: "service", "day", "clock" or "taken". */
   async function look(why) {
     if (seen.held || seen.still) return;
+    if (choice.date < core.time.today()) {
+      Object.assign(choice, { date: openDays(1)[0] || core.time.today(), by: null, slot: null, picked: false });
+      Object.assign(seen, { wide: false, next: null });
+      why = "day";
+    }
     const mine = turn += 1;
     const quiet = why === "clock" || why === "taken";
-    if (!navigator.onLine || pretend.show === "offline") { settle(null, "offline", why); return; }
-    // An answer usually comes within a frame or two. Only when it does not, the page says that it is checking.
+    if (!navigator.onLine) { settle(null, "offline", why); return; }
     const slow = quiet ? 0 : setTimeout(function () {
       if (mine !== turn) return;
       Object.assign(seen, { state: "checking", slots: [], note: "" });
       choice.slot = null;
       paint();
     }, 160);
-    const answer = await pretend.slots(ask(core.slots, { date: choice.date, each: true }));
+    const answer = await ask(core.slots, { date: choice.date, each: true });
     clearTimeout(slow);
     if (mine !== turn) return;
     if (!answer.ok) { settle(null, navigator.onLine ? "broken" : "offline", why); return; }
     const open = answer.slots.filter(isOffered);
     if (open.length) { settle(open, "ready", why); return; }
 
-    const next = await pretend.next(ask(core.next, seen.moving ? { count: 1, scan: 21, resourceId: seen.moving.booking.resourceId } : { count: 1, scan: 21 }));
+    const next = await ask(core.next, seen.moving ? { count: 1, scan: 21, resourceId: seen.moving.booking.resourceId } : { count: 1, scan: 21 });
     if (mine !== turn) return;
     const found = next.ok && next.slots.length ? next.slots[0] : null;
-    // The page opens on a day with something in it. It never shows an empty today first.
-    if (why === "open" && found && !pretend.show) { choice.date = found.date; look("open"); return; }
+    if (why === "open" && found) { choice.date = found.date; look("open"); return; }
     seen.next = found;
     settle([], "full", why);
   }
 
   function settle(slots, state, why) {
-    const had = choice.slot;
+    const had = choice.slot, said = seen.note;
     seen.state = state;
     seen.slots = slots || [];
     seen.note = "";
     choice.slot = null;
     if (state === "ready") {
       const still = had && seen.slots.find(function (one) { return same(one, had) && fits(one); });
-      if (still && (choice.picked || why === "clock")) choice.slot = still;
+      if (still && (choice.picked || why === "clock")) { choice.slot = still; if (why === "clock") seen.note = said; }
       else {
         choice.slot = first();
         if (!choice.slot) soonest();
@@ -158,15 +169,19 @@
       if (choice.by !== null && !seen.slots.some(function (one) { return one.end === choice.by; }) && !seen.note && why === "service" && fits(seen.slots[0])) choice.by = null;
     } else choice.picked = false;
     openTo(choice.slot);
-    paint();
+    paint(why === "open" && state === "ready" && !showsMine() ? "flood" : undefined);
     if (seen.note || why === "service" || why === "day") say(((seen.note || heading() + ":") + " " + (sentence() || $("who").textContent)).trim());
+    if (seen.wants) {
+      seen.wants = false;
+      if (state === "ready" && choice.slot && !seen.moving) sheets.booking();
+    }
   }
 
   function reason(had, why) {
     const at = short(had.start);
     if (why === "service") {
       const who = person(had.resourceId);
-      if (!does(who, service())) return who.name + " doesn't do " + service().many + ". First that fits:";
+      if (!does(who, service())) return who.name + " doesn’t do " + service().many + ". First that fits:";
       return choice.picked || seen.slots[0].start !== had.start ? at + " is too short for " + service().said + ". First that fits:" : "";
     }
     if (!choice.picked) return "";
@@ -175,18 +190,18 @@
     return "";
   }
 
-  /* Nobody finishes in time: the soonest finish of the day, and a sentence that says so. */
+  /* Nobody finishes in time. */
   function soonest() {
     const best = seen.slots.slice().sort(function (a, b) { return a.end - b.end; })[0];
     choice.slot = best;
     seen.note = "Nobody can have you out by " + short(choice.by) + ". The soonest finish is " + short(best.end) + " with " + person(best.resourceId).name + ".";
   }
 
-  // ---------------------------------------------------------------- choosing
 
-  /* gentle: moving with the arrow keys. The words change at once, the color and the voice wait until the hand rests. */
+  /* gentle: moving with the arrow keys. */
   let resting = 0;
   function choose(slot, from, gentle) {
+    seen.another = true;
     choice.slot = slot;
     choice.picked = !same(slot, first());
     seen.note = "";
@@ -202,7 +217,8 @@
   }
 
   function setService(id, options) {
-    if (id === choice.serviceId && !options) return;
+    if (id === choice.serviceId && !options && !choice.options.length) return;
+    seen.another = true;
     choice.serviceId = id;
     choice.options = options || [];
     paintAsk();
@@ -212,6 +228,7 @@
 
   function setDay(date) {
     if (date === choice.date && seen.state !== "broken") return;
+    seen.another = true;
     Object.assign(choice, { date: date, by: null, slot: null, picked: false });
     Object.assign(seen, { note: "", wide: false, next: null });
     paintDays();
@@ -232,7 +249,7 @@
     say(sentence());
   }
 
-  /* From a price, a name or "Your usual": sets the block and goes to it. Back returns to where the visitor was. */
+  /* From a price, a name or "Your usual". */
   function goToBlock() {
     if (window.scrollY > 4) history.pushState(null, "", "#hero");
     window.scrollTo(0, 0);
@@ -246,25 +263,26 @@
     return true;
   }
 
-  /* A slot of any day becomes the choice, with the day around it. */
   async function pickSlot(slot, note) {
     const mine = turn += 1;
+    seen.another = true;
     const answer = await ask(core.slots, { date: slot.date || S.dateOf(slot.start), each: true });
     if (mine !== turn || !answer.ok) return;
     Object.assign(choice, { date: slot.date || S.dateOf(slot.start), by: null });
+    const found = answer.slots.find(function (one) { return same(one, slot); });
+    if (typeof note === "function") note = note(!!found);
     Object.assign(seen, { state: "ready", slots: answer.slots, note: note || "", next: null, wide: false });
-    choice.slot = answer.slots.find(function (one) { return same(one, slot); }) || answer.slots[0] || null;
+    choice.slot = found || answer.slots[0] || null;
     choice.picked = !same(choice.slot, answer.slots[0]);
     openTo(choice.slot);
     paint("flood");
     say(((note || "") + " " + sentence()).trim());
   }
 
-  // ---------------------------------------------------------------- the frame of the day
 
   const isAcross = function () { return getComputedStyle($("day")).getPropertyValue("--across").trim() === "1"; };
 
-  /* Which stretch of the day is on the screen, in ms. All of it when it fits. */
+  /* Which stretch of the day is on the screen, in ms. */
   function frame() {
     const shifts = crew().map(function (one) { return shift(one, choice.date); }).filter(Boolean);
     const starts = shifts.map(function (one) { return one[0]; });
@@ -273,7 +291,6 @@
     if (!shifts.length) return null;
     const now = core.time.now();
     let top = isToday(choice.date) && now > opens - STEP ? Math.min(Math.floor(now / STEP) * STEP, end - STEP) : opens - STEP;
-    // A morning with nothing open in it is not drawn: the day starts just before its first chair.
     if (seen.slots.length) top = Math.max(top, seen.slots[0].start - (isToday(choice.date) ? 4 : 1) * STEP);
     const hour = 60 * MINUTE;
     const across = isAcross();
@@ -299,13 +316,12 @@
   function crew() {
     const all = crewOf(core.shop);
     const working = all.filter(function (one) { return shift(one, choice.date); });
-    if (seen.moving) all.sort(function (a, b) { return (b.id === seen.moving.booking.resourceId) - (a.id === seen.moving.booking.resourceId); });   // theirs first
+    if (seen.moving) all.sort(function (a, b) { return (b.id === seen.moving.booking.resourceId) - (a.id === seen.moving.booking.resourceId); });
     return working.length === 1 ? working : all;
   }
 
-  // ---------------------------------------------------------------- drawing
 
-  /* how: "words" leaves the color to the caller, "flood" lets it run in, anything else sets it at once. */
+  /* how: "words", "flood", or nothing. */
   function paint(how) {
     paintDays();
     paintAsk();
@@ -315,6 +331,11 @@
     paintUnder();
     if (how === "flood") pour(stopOf(choice.slot));
     else if (how !== "words") tint(blockColor());
+    keepFirst();
+  }
+
+  function keepFirst() {
+    if (!seen.moving && choice.serviceId === core.shop.services[0].id && !choice.options.length && crew().length === crewOf(core.shop).length) S.keepFirst();
   }
 
   function paintDays() {
@@ -343,7 +364,6 @@
       }));
       if (hadFocus) { const on = tabs.querySelector("[tabindex='0']"); if (on) on.focus(); }
     }
-    // The day may be one that has no tab of its own. Then it is written where "More" stands.
     const more = $("more");
     const last = days.indexOf(choice.date);
     const far = last < 0;
@@ -388,82 +408,91 @@
 
   function sentence() {
     if (!choice.slot) return "";
-    const quote = price(choice.slot.resourceId);
-    return full(choice.slot.start) + " with " + person(choice.slot.resourceId).name + ", " + core.money(quote.totalCents) + ". Out by " + full(choice.slot.end) + ".";
+    return full(choice.slot.start) + " with " + person(choice.slot.resourceId).name + ", " + cost(choice.slot.resourceId) + ". Out by " + full(choice.slot.end) + ".";
   }
 
-  function blockColor() { return seen.state === "ready" && choice.slot ? colorOf(choice.slot.resourceId) : "var(--ink)"; }
+  /* A visit of their own comes before the next open chair. */
+  function showsMine() { return !!seen.mine && !seen.another && !seen.moving && !moveToken; }
+  function shownWho() { return showsMine() ? seen.mine.resourceId : choice.slot && seen.state === "ready" && inView(choice.slot) ? choice.slot.resourceId : null; }
+  function inView(slot) { const view = frame(); return !view || !view.across || (slot.start >= view.from && slot.start <= view.to); }
+  function blockColor() { return showsMine() ? colorOf(seen.mine.resourceId) : seen.state === "ready" && choice.slot ? colorOf(choice.slot.resourceId) : "var(--ink)"; }
+  function holdWords() { return S.holdWords(service(), price(), cost()); }
 
   function paintBlock() {
     const slot = choice.slot;
     const take = $("take");
     const back = $("back");
     const phone = core.shop.phoneLabel;
-    take.setAttribute("aria-disabled", "false");
+    take.classList.toggle("is-wanted", seen.wants && seen.state === "checking");
     back.hidden = true;
-    if (seen.state === "ready" && slot) {
+    if (showsMine()) {
+      const mine = seen.mine, date = S.dateOf(mine.start);
+      $("when").textContent = person(mine.resourceId).name + " has you, " + (isToday(date) ? "today" : dayName(date));
+      setTime(mine.start);
+      $("who").textContent = mine.what + ". Out by " + short(mine.end) + ".";
+      take.textContent = "See your booking";
+      back.hidden = false;
+      back.textContent = "Book another time";
+    } else if (seen.state === "ready" && slot) {
       const name = person(slot.resourceId).name;
       $("when").textContent = heading();
       setTime(slot.start);
-      $("who").textContent = "with " + name + ", " + core.money(price(slot.resourceId).totalCents) + ". Out by " + short(slot.end) + ".";
+      $("who").textContent = "with " + name + ", " + cost(slot.resourceId) + ". Out by " + short(slot.end) + ".";
       take.textContent = (seen.moving ? "Move to " : "Take ") + short(slot.start) + " with " + name;
       back.hidden = same(slot, first()) || !first();
       back.textContent = "Back to the first chair";
     } else if (seen.state === "full") {
       const day = isToday(choice.date) ? "Today" : dayName(choice.date);
       const next = seen.next;
-      $("when").textContent = day + " is full.";
+      $("when").textContent = day + " is full." + (next ? " Next chair, " + dayWord(next.date) + ":" : "");
       if (next) {
         const name = person(next.resourceId).name;
         setTime(next.start);
-        $("who").textContent = "First chair is " + dayWord(next.date) + " with " + name + ".";
+        $("who").textContent = "with " + name + ", " + cost(next.resourceId) + ". Out by " + short(next.end) + ".";
         take.textContent = (seen.moving ? "Look at " : "Take ") + short(next.start) + " " + dayWord(next.date) + " with " + name;
       } else {
         setTime(null, "Nothing open yet");
-        $("who").textContent = "We'll email you if something opens.";
+        $("who").textContent = "We’ll email you if something opens.";
         take.textContent = watchWords();
       }
       back.hidden = !next || !!seen.moving;
       back.textContent = watchWords();
     } else if (seen.state === "checking") {
       $("when").textContent = heading();
-      setTime(null, "Checking who's free");
-      $("who").textContent = "\u00a0";
-      take.textContent = "One moment";
-      take.setAttribute("aria-disabled", "true");
+      setTime(null, "");
+      $("who").textContent = holdWords();
+      take.textContent = isToday(choice.date) ? "Take the next open chair" : "Take the first chair";
     } else {
       const off = seen.state === "offline";
-      $("when").textContent = off ? "You're offline. Prices and hours still work." : "The times didn't load.";
-      setTime(null, off ? "Times need a connection" : "Call and we'll tell you who's free");
+      $("when").textContent = off ? "You’re offline. Prices and hours still work." : "The times didn’t load.";
+      setTime(null, off ? "Times need a connection" : "Call and we’ll tell you who’s free");
       $("who").textContent = core.open().label + ".";
       take.textContent = phone ? "Call " + phone : "Try again";
     }
     paintUsual();
   }
 
-  /* The time, digit by digit. One that changed opens from narrow to full width in its own box; the rest stay still. */
+  /* The time, digit by digit. */
   function setTime(ms, words) {
     const place = $("time");
     if (ms === null) {
-      if (place.dataset.shown !== words) place.replaceChildren(make("span", "time__words", words));
+      if (place.dataset.shown !== words) {
+        const node = make("span", words ? "time__words" : "time__hold", words);
+        if (!words) node.setAttribute("aria-hidden", "true");
+        place.replaceChildren(node);
+      }
       place.dataset.shown = words;
       return;
     }
     const at = clock(ms);
     if (place.dataset.shown === at.short + at.half) return;
-    const old = Array.from(place.querySelectorAll(".time__digit")).map(function (one) { return one.textContent; }).reverse();
+    const digits = function () { return Array.from(place.querySelectorAll(".time__digit")).reverse(); };
+    const old = digits().map(function (one) { return one.textContent; });
     place.dataset.shown = at.short + at.half;
     $("block").classList.toggle("is-five", at.short.length > 4);
-    const digits = [];
-    const signs = make("span", "time__signs");
-    at.short.split("").forEach(function (sign) {
-      const one = make("span", sign === ":" ? "time__colon" : "time__digit", sign);
-      if (sign !== ":") digits.unshift(one);
-      signs.append(one);
-    });
-    place.replaceChildren(signs, make("span", "time__half", at.half));
+    place.replaceChildren.apply(place, S.bigTime(ms));
     if (!old.length || Kit.still()) return;
-    digits.forEach(function (one, i) {
+    digits().forEach(function (one, i) {
       if (old[i] !== one.textContent) one.animate([{ fontStretch: "75%" }, { fontStretch: "100%" }], { duration: 160, easing: "cubic-bezier(.2,.7,.2,1)" });
     });
   }
@@ -477,7 +506,12 @@
       button.textContent = "Keep " + S.when(now.start) + " with " + person(now.resourceId).name;
       return;
     }
-    button.hidden = !usual || seen.state !== "ready" || (same(usual, choice.slot) && usual.serviceId === choice.serviceId);
+    if (seen.mine && seen.another) {
+      button.hidden = false;
+      button.textContent = "You’re booked: " + S.when(seen.mine.start) + " with " + person(seen.mine.resourceId).name;
+      return;
+    }
+    button.hidden = !usual || showsMine() || seen.state !== "ready" || (same(usual, choice.slot) && usual.serviceId === choice.serviceId);
     if (button.hidden) return;
     const day = isToday(usual.date) ? "" : dayName(usual.date) + ", ";
     button.textContent = "Your usual: " + find("services", usual.serviceId).name.toLowerCase() + " with " + person(usual.resourceId).name + ", " + day + short(usual.start);
@@ -489,6 +523,7 @@
     const day = $("day");
     place.style.setProperty("--who", people.length);
     day.style.setProperty("--who", people.length);
+    $("asides").style.setProperty("--who", people.length);
     $("hero").classList.toggle("is-one", people.length === 1);
     people.forEach(function (one, i) {
       let head = place.children[i];
@@ -498,20 +533,21 @@
       head.style.setProperty("--row-n", i + 1);
       head.children[0].textContent = shortName(one.name);
       head.children[0].classList.toggle("is-long", one.name.length > 9);
-      head.children[1].textContent = quote ? core.money(quote.totalCents) : "\u00a0";
-      head.classList.toggle("is-on", !!choice.slot && choice.slot.resourceId === one.id);
+      head.children[1].textContent = quote ? cost(one.id, true) : "\u00a0";
+      head.children[1].classList.toggle("is-paid", !!quote && cost(one.id, true).charAt(0) === "P");
+      head.classList.toggle("is-on", shownWho() === one.id);
     });
     while (place.children.length > people.length) place.lastChild.remove();
   }
   function shortName(name) { return name.length > 14 ? name.slice(0, 13) + "." : name; }
 
-  /* The lines. Thick is the union of the openings, so the page never needs to know who else is booked. */
+  /* The lines of the day. */
   function paintDay() {
     const place = $("day");
     const view = frame();
-    if (!view) { place.replaceChildren(); drawn = ""; return; }
+    if (!view) { place.replaceChildren(); $("asides").replaceChildren(); drawn = ""; return; }
     const steps = (view.to - view.from) / STEP;
-    const key = JSON.stringify([choice.date, choice.serviceId, choice.options, choice.by, seen.state, view, core.shop.phone, seen.slots.length,
+    const key = JSON.stringify([choice.date, choice.serviceId, choice.options, choice.by, seen.state, view, core.shop.phone, cost(), seen.slots.length,
       seen.slots.map(function (one) { return one.start + one.resourceId; }), choice.by !== null && choice.slot]);
     paintFold(view);
     if (key !== drawn) {
@@ -519,18 +555,28 @@
       drawn = key;
       place.style.setProperty("--steps", steps);
       place.classList.toggle("is-bare", !seen.slots.length && seen.state !== "checking");
+      asides = [];
       place.replaceChildren.apply(place, hours(view).concat(crew().map(function (one, i) { return line(one, i, view); })));
+      $("asides").replaceChildren.apply($("asides"), asides);
       if (held) { const again = place.querySelector("[data-at='" + held + "']"); if (again) again.focus({ preventScroll: true }); }
     }
     let tabbed = null;
-    place.querySelectorAll(".stop").forEach(function (stop) {
-      const on = same(slotOf(stop), choice.slot);
+    const stops = place.querySelectorAll(".stop");
+    if (stops.length) {
+      place.setAttribute("role", "radiogroup");
+      place.setAttribute("aria-label", "Open times, " + (isToday(choice.date) ? "today" : dayName(choice.date)));
+    } else { place.removeAttribute("role"); place.removeAttribute("aria-label"); }
+    stops.forEach(function (stop) {
+      const on = !showsMine() && same(slotOf(stop), choice.slot);
       stop.setAttribute("aria-checked", String(on));
       stop.tabIndex = on ? 0 : -1;
       if (on) tabbed = stop;
     });
     if (!tabbed) { const one = place.querySelector(".stop"); if (one) one.tabIndex = 0; }
-    place.querySelectorAll(".seg--lead").forEach(function (lead) { lead.hidden = !choice.slot || lead.dataset.who !== choice.slot.resourceId; });
+    place.querySelectorAll(".seg--lead").forEach(function (lead) { lead.hidden = lead.dataset.who !== shownWho(); });
+    const on = crew().findIndex(function (one) { return one.id === shownWho(); });
+    $("asides").style.setProperty("--on", on);
+    $("asides").style.setProperty("--c", on < 0 ? "transparent" : crew()[on].color);
   }
 
   function placed(node, view, start, end) {
@@ -543,7 +589,6 @@
     const hour = 60 * MINUTE;
     const out = [];
     for (let at = Math.ceil(view.from / hour) * hour; at <= view.to; at += hour) {
-      // Where the button to the rest of the day stands, it says the hour itself.
       if (at === view.from || (view.across && ((at === view.to && view.to < view.end) || (view.from > view.top && at <= view.from + 3 * STEP)))) continue;
       const mark = placed(make("span", "hour", String(clock(at).hour)), view, at);
       mark.append(make("span", "hour__half", " " + clock(at).half));
@@ -564,10 +609,18 @@
 
     const who = make("p", "line__who");
     const quote = does(one, what) ? price(one.id) : null;
-    who.append(make("b", "", one.name), quote ? " " + core.money(quote.totalCents) : "");
+    who.append(make("b", "", one.name), quote ? " " + cost(one.id, true) : "");
     node.append(who);
 
-    function words(at, text, beside) { node.append(placed(make("p", "away" + (beside ? " away--" + beside : ""), text), view, at)); }
+    /* On a phone a barber's column is too narrow for a sentence. */
+    function words(at, text, beside) {
+      node.append(placed(make("p", "away" + (beside ? " away--" + beside : ""), text), view, at));
+      if (beside !== "shut") return;
+      const aside = make("p", "aside");
+      aside.style.setProperty("--c", one.color);
+      aside.append(make("span", "", one.name + " "), text);
+      asides.push(aside);
+    }
     function bar(from, to, thin) {
       const a = Math.max(from, view.from), b = Math.min(to, view.to);
       if (a < b) node.append(placed(make("span", "seg" + (thin ? " seg--thin" : "")), view, a, b));
@@ -579,7 +632,7 @@
     }
     if (seen.moving && does(one, what) && !samePrice(one.id)) {
       node.append(placed(make("span", "cap cap--shut"), view, view.from));
-      words(view.from, "Another price. That's a new booking.", "shut");
+      words(view.from, "Another price. That’s a new booking.", "shut");
       return node;
     }
     if (!does(one, what)) {
@@ -631,11 +684,10 @@
   function stop(slot, one, view) {
     const at = clock(slot.start);
     const node = make("button", "stop");
-    const quote = price(one.id);
     node.type = "button";
     node.dataset.at = slot.start + "/" + slot.resourceId;
     node.setAttribute("role", "radio");
-    node.setAttribute("aria-label", full(slot.start) + " with " + one.name + ", out by " + full(slot.end) + ", " + core.money(quote.totalCents).replace("$", "") + " dollars");
+    node.setAttribute("aria-label", full(slot.start) + " with " + one.name + ", out by " + full(slot.end) + ", " + cost(one.id).replace(/\$([\d.]+)/, "$1 dollars"));
     const words = make("span", "stop__at");
     words.append(make("span", "stop__more", String(at.hour)), at.minutes, make("span", "stop__more", " " + at.half));
     node.append(words);
@@ -659,8 +711,6 @@
 
   function watchWords() { return "Watch " + (isToday(choice.date) ? "today" : dayName(choice.date)); }
 
-  /* The list takes someone for a day with nothing left, or for a person with nothing left on it. With openings all
-     over the day there is nothing to wait for. */
   function watchable() {
     if (seen.state === "full") return [];
     if (seen.state !== "ready" || seen.moving) return null;
@@ -675,19 +725,18 @@
     const waits = watchable();
     $("watch").textContent = watchWords();
     $("watch").parentNode.hidden = !waits;
-    $("watch-words").textContent = waits && waits.length ? "Want " + waits.map(function (one) { return one.name; }).join(" or ") + "? We'll email you if a chair opens." : "Nothing that works? We'll email you if something opens.";
+    $("watch-words").textContent = waits && waits.length ? "Want " + waits.map(function (one) { return one.name; }).join(" or ") + "? We’ll email you if a chair opens." : "Nothing that works? We’ll email you if something opens.";
     $("sample").hidden = core.mode !== "demo" || !seen.slots.length;
     const people = crew();
     const learning = people.find(function (one) { return one.note === "Apprentice"; });
     const notes = [];
     if (people.length === 1) notes.push("Only " + people[0].name + " " + (isToday(choice.date) ? "today." : "that day."));
-    if (learning) notes.push(learning.name + " is an apprentice. Same cuts, lower price, no skin fades yet.");
+    const lacks = learning ? core.shop.services.filter(function (one) { return !one.hidden && !does(learning, one); }).map(function (one) { return one.many; }) : [];
+    if (learning) notes.push(learning.name + " is an apprentice. Lower price, " + (lacks.length ? "and no " + S.orList(lacks) + " yet." : "same cuts."));
     $("notes").textContent = notes.join(" ");
-    // Without the times, a thin line only means that someone is in.
-    $("key").textContent = seen.state === "offline" || seen.state === "broken" ? "The lines show who's in, not what's open." : "Thick line: open. Thin line: booked, or not enough time.";
+    $("key").textContent = seen.state === "offline" || seen.state === "broken" ? "The lines show who’s in, not what’s open." : "Thick line: open. Thin line: booked, or not enough time.";
   }
 
-  // ---------------------------------------------------------------- the color runs into the block
 
   const surfaces = [$("block"), $("take-row")];
   const CURVE = "cubic-bezier(.2,.7,.2,1)";
@@ -698,8 +747,6 @@
     surfaces.forEach(function (one) { one.style.setProperty("--c", color); });
   }
 
-  /* From the stop up its own line, then over the block from the point where the line meets it. The words are already
-     new when this starts. A second tap in the middle puts the first one in its end state and starts from there. */
   function pour(from) {
     if (flow) flow();
     const color = blockColor();
@@ -740,7 +787,6 @@
         one.style.setProperty("--to", color);
         one.classList.add("is-flooding");
         const inset = "inset(" + start.map(function (side) { return Math.round(side) + "px"; }).join(" ") + ")";
-        // Before the line arrives nothing shows, not even the first strip of it.
         const none = across ? "inset(" + Math.round(y - box.top) + "px 0 " + Math.round(box.bottom - y) + "px 0)" : "inset(0 " + Math.round(box.right - x) + "px 0 " + Math.round(x - box.left) + "px)";
         parts.push(one.querySelector(".flood").animate([{ clipPath: none }, { clipPath: none, offset: going / all }, { clipPath: inset, offset: going / all, easing: CURVE }, { clipPath: "inset(" + (above - box.top) + "px 0 " + (box.bottom - below) + "px 0)" }], { duration: all, fill: "both" }));
       });
@@ -760,9 +806,6 @@
 
   function say(words) { $("live").textContent = words; }
 
-  // ---------------------------------------------------------------- the lists under the diagram, from the catalog
-
-  const COUNT = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
 
   function paintLists() {
     core.shop.services.forEach(function (what) {
@@ -784,20 +827,14 @@
     $("extras").textContent = extras.length ? "Add to a cut: " + extras.join(" ") : "";
     const pack = core.shop.packs[0];
     $("ahead").hidden = !pack && !core.shop.gift;
-    if (pack) {
-      const each = find("services", pack.serviceId);
-      $("pack-words").textContent = COUNT[pack.count] + " " + each.many + " for " + core.money(pack.priceCents) + " instead of " + core.money(each.priceCents * pack.count) +
-        ". Any barber, " + (pack.expiresDays ? "good for " + pack.expiresDays + " days" : "no expiry") + ". Sign in when you book and each cut comes off your count.";
-    }
+    if (pack) $("pack-words").textContent = S.packWords(pack) + " Sign in when you book and each cut comes off your count.";
     if (core.shop.gift) $("gift-words").textContent = "Gift cards from " + core.money(core.shop.gift.minCents) + ", by email.";
     const fee = price() && price().policy.noShowFeeCents;
-    if (fee) $("terms").textContent = "Cancel or move any time before your start, free. If you don't show, we charge " + core.money(fee) + " to the card you saved.";
+    if (fee) $("terms").textContent = "Cancel or move any time before your start, free. If you don’t show, we charge " + core.money(fee) + " to the card you saved.";
     paintHours();
     paintWeek();
-    paintPhotos();
   }
 
-  /* Days with the same hours stand together, and the next three weeks' odd days are named with their date. */
   function paintHours() {
     const week = E.week(core.shop);
     const order = weekOrder().map(function (dow) { return week.find(function (one) { return one.dow === dow; }); });
@@ -820,107 +857,63 @@
     }));
   }
 
-  /* The week begins after the day the shop is closed, so that the lines run through. */
   function weekOrder() {
     const shut = [0, 1, 2, 3, 4, 5, 6].filter(function (dow) { return !(core.shop.hours[dow] || []).length; });
     const start = shut.length ? (shut[shut.length - 1] + 1) % 7 : 1;
     return [0, 1, 2, 3, 4, 5, 6].map(function (i) { return (start + i) % 7; });
   }
 
+  /* The next seven days as they will be. */
   function paintWeek() {
     const people = crewOf(core.shop);
-    const order = weekOrder();
-    const names = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-    const today = core.time.parts(core.time.now()).dow;
     const rows = document.querySelectorAll(".map tr");
-    const bare = function (minutes) { return hourAt(minutes).replace(/ .M$/, ""); };
-    const own = function (one, dow) { return dow === undefined || !(core.shop.hours[dow] || []).length ? [] : (one.hours ? one.hours[dow] || [] : core.shop.hours[dow]); };
+    const bare = function (ms) { return hourName(ms).replace(/ .M$/, ""); };
+    const today = core.time.today();
     document.querySelector(".map").style.setProperty("--who", people.length);
     rows[0].replaceChildren.apply(rows[0], [cell("td")].concat(people.map(function (one) {
       const head = cell("th", "columnheader");
       const link = make("a", one.name.length > 9 ? "is-long" : "", shortName(one.name));
       head.scope = "col";
+      head.style.setProperty("--c", one.color);
       link.href = "#hero";
       link.dataset.next = one.id;
-      link.setAttribute("aria-label", "See " + one.name + "'s next openings");
+      link.setAttribute("aria-label", "See " + one.name + "’s next openings");
       head.append(link);
       return head;
     })));
-    order.forEach(function (dow, i) {
+    for (let i = 0; i < 7; i += 1) {
+      const date = E.time.addDays(today, i);
       const row = rows[i + 1];
       const head = cell("th", "rowheader");
-      const name = make("abbr", "", names[dow].slice(0, 3));
-      name.title = names[dow];
+      const name = make("abbr", "", i ? dayName(date).slice(0, 3) : "Today");
+      name.title = dayName(date);
       head.scope = "row";
       head.append(name);
-      row.classList.toggle("is-today", dow === today);
-      if (!(core.shop.hours[dow] || []).length) {
+      if (i) head.append(make("span", "map__date", String(core.time.parts(core.time.toMs(date, 720)).d)));
+      row.classList.toggle("is-today", !i);
+      if (!E.hoursOn(core.shop, date).length) {
         const shut = cell("td", "cell", "Closed");
         shut.className = "shut";
         shut.colSpan = people.length;
         row.replaceChildren(head, shut);
-        return;
+        continue;
       }
       row.replaceChildren.apply(row, [head].concat(people.map(function (one) {
-        const hours = own(one, dow);
-        const td = cell("td", "cell", hours.length ? bare(hours[0][0]) + " to " + bare(hours[hours.length - 1][1]) : "Off");
+        const hours = shift(one, date);
+        const td = cell("td", "cell", hours ? bare(hours[0]) + " to " + bare(hours[1]) : "Off");
         td.dataset.who = one.name;
-        if (!hours.length) return td;
-        td.className = "on" + (own(one, order[i - 1]).length ? "" : " first") + (own(one, order[i + 1]).length ? "" : " last");
+        if (!hours) return td;
+        td.className = "on" + (i && shift(one, E.time.addDays(date, -1)) ? "" : " first") + (i < 6 && shift(one, E.time.addDays(date, 1)) ? "" : " last");
         td.style.setProperty("--c", one.color);
         return td;
       })));
-    });
+    }
     function cell(tag, role, text) {
       const node = make(tag, "", text);
       node.setAttribute("role", role || "cell");
       return node;
     }
   }
-
-  /* Photos of a real shop. Nothing is drawn for one that is missing or does not load. */
-  function paintPhotos() {
-    const photos = core.shop.photos || {};
-    if (document.querySelector(".photo")) return;
-    const cuts = (photos.cuts || []).filter(function (one) { return find("services", one.service) && person(one.who); });
-    const people = crewOf(core.shop).filter(function (one) { return photos.people && photos.people[one.id]; });
-    if (cuts.length) {
-      const place = make("section", "cuts");
-      place.id = "cuts";
-      place.append(make("h2", "", "Cuts"), gallery(cuts.map(function (one) {
-        const link = make("a", "cut__go", find("services", one.service).name + " with " + person(one.who).name);
-        link.href = "#hero";
-        link.dataset.see = one.service;
-        link.dataset.next = one.who;
-        return cut(one, person(one.who).color, link);
-      })));
-      $("ahead").before(place);
-    }
-    if (people.length) {
-      document.querySelector(".map").after(gallery(people.map(function (one) { return cut(photos.people[one.id], one.color, make("p", "cut__go", one.name)); })));
-    }
-    if (photos.front) $("find").querySelector(".find__where").append(photo(photos.front));
-  }
-  function gallery(items) {
-    const list = make("ul", "cuts__list");
-    list.append.apply(list, items);
-    return list;
-  }
-  function cut(one, color, words) {
-    const item = make("li", "cut");
-    item.style.setProperty("--c", color);
-    item.append(photo(one), words);
-    return item;
-  }
-  function photo(one) {
-    const img = make("img", "photo");
-    Object.assign(img, { alt: one.alt || "", width: one.w, height: one.h, loading: "lazy", decoding: "async" });
-    img.addEventListener("error", function () { img.remove(); });
-    img.src = one.src;
-    return img;
-  }
-
-  // ---------------------------------------------------------------- hands and keys
 
   $("day").addEventListener("click", function (event) {
     const node = event.target.closest(".stop");
@@ -929,7 +922,7 @@
     if (slot) choose(slot, node);
   });
 
-  /* The arrows go where they point: along a line, or to the nearest time on the next one. */
+  /* The arrows go where they point. */
   $("day").addEventListener("keydown", function (event) {
     const node = event.target.closest(".stop");
     const arrows = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
@@ -976,6 +969,13 @@
 
   $("by").addEventListener("change", function () { setBy($("by").value); });
   $("back").addEventListener("click", function () {
+    if (showsMine()) {
+      seen.another = true;
+      paint(seen.state === "ready" && choice.slot ? "flood" : undefined);
+      say(sentence() || $("when").textContent);
+      $("take").focus({ preventScroll: true });
+      return;
+    }
     if (seen.state === "full") { sheets.watch(); return; }
     choice.slot = first();
     choice.picked = false;
@@ -988,12 +988,14 @@
   $("fold").addEventListener("click", function () {
     const old = new Set(Array.from($("day").querySelectorAll(".stop")).map(function (one) { return one.dataset.at; }));
     seen.wide = !seen.wide;
+    paintHeads();
     paintDay();
     const fresh = Array.from($("day").querySelectorAll(".stop")).find(function (one) { return !old.has(one.dataset.at); });
     if (fresh && $("fold").hidden) fresh.focus({ preventScroll: true });
   });
   $("usual").addEventListener("click", function () {
     if (seen.moving) { backToVisit(""); return; }
+    if (seen.mine && seen.another) { location.href = visitLink(); return; }
     const usual = seen.usual;
     choice.serviceId = usual.serviceId;
     choice.options = [];
@@ -1002,7 +1004,9 @@
   });
   $("take").addEventListener("click", function () {
     if ($("take").getAttribute("aria-disabled") === "true") return;
-    if (seen.moving && seen.state === "ready" && choice.slot) moveIt();
+    if (showsMine()) location.href = visitLink();
+    else if (seen.state === "checking") { seen.wants = true; paintBlock(); say("Taking the next open chair."); }
+    else if (seen.moving && seen.state === "ready" && choice.slot) moveIt();
     else if (seen.moving && seen.state === "full" && seen.next) pickSlot(seen.next);
     else if (seen.moving && seen.state === "full") backToVisit("");
     else if (seen.state === "ready" && choice.slot) sheets.booking();
@@ -1021,16 +1025,16 @@
     const link = event.target.closest("[data-see], [data-next]");
     if (!link) return;
     event.preventDefault();
+    seen.another = true;
     if (link.dataset.see) { choice.serviceId = link.dataset.see; choice.options = []; choice.by = null; }
     goToBlock();
     if (link.dataset.next) {
-      // Someone who does not do the chosen service: their first one takes its place, and the block says so.
       const who = person(link.dataset.next), was = service();
       if (!does(who, was)) {
         choice.serviceId = core.shop.services.find(function (one) { return does(who, one); }).id;
         choice.options = [];
       }
-      await pickNext(who.id, service() === was ? "" : who.name + " doesn't do " + was.many + ". For " + service().said + ":");
+      await pickNext(who.id, service() === was ? "" : who.name + " doesn’t do " + was.many + ". For " + service().said + ":");
       return;
     }
     choice.picked = false;
@@ -1040,10 +1044,11 @@
     look("day");
   });
 
-  // ---------------------------------------------------------------- the day moves on
 
   function onTheMinute() {
     setTimeout(function () {
+      paintOpen();
+      if (seen.mine && seen.mine.end <= core.time.now()) { seen.mine = S.mine()[0] || null; paint(); }
       if (!document.hidden && seen.state !== "checking") look("clock");
       onTheMinute();
     }, MINUTE - core.time.now() % MINUTE + 50);
@@ -1060,10 +1065,11 @@
     width = now;
     if (flow) flow();
     openTo(choice.slot);
+    paintHeads();
     paintDay();
   }).observe($("hero"));
 
-  /* This device was here before: the same service with the same person, one tap away. */
+  /* This device was here before. */
   async function findUsual() {
     const last = core.recall("last");
     const one = last && person(last.resourceId), what = last && find("services", last.serviceId);
@@ -1074,38 +1080,6 @@
     paintUsual();
   }
 
-  /* Only in the demo, to look at states that depend on luck. The hour is the core's own: ?demoTime=16:24
-       ?show=full, checking, offline, broken      what the block and the lines say then
-       ?show=gone               the chosen time is taken by someone else after four seconds */
-  function previewSwitch() {
-    const out = { show: window.SHOP.demo ? new URLSearchParams(location.search).get("show") : null, slots: function (answer) { return answer; }, next: function (answer) { return answer; } };
-    if (out.show === "checking") out.slots = function () { return new Promise(function () {}); };
-    if (out.show === "broken") out.slots = function () { return Promise.resolve({ ok: false, error: { code: "server" } }); };
-    if (out.show === "full") {
-      out.slots = function (answer) { return choice.date === openDays(1)[0] ? Promise.resolve({ ok: true, slots: [] }) : answer; };
-      out.next = async function () {
-        for (const date of openDays(9).slice(1)) {
-          const day = await core.slots({ lines: lines(), date: date, each: true });
-          if (day.ok && day.slots.length) return { ok: true, slots: [Object.assign({ date: date }, day.slots[0])] };
-        }
-        return { ok: true, slots: [] };
-      };
-    }
-    if (out.show === "gone") {
-      let gone = null;
-      out.slots = async function (answer) {
-        const real = await answer;
-        return gone && real.ok ? Object.assign({}, real, { slots: real.slots.filter(function (one) { return !same(one, gone); }) }) : real;
-      };
-      setTimeout(function () { gone = choice.slot; choice.picked = true; look("taken"); }, 4000);
-    }
-    return out;
-  }
-
-  // ---------------------------------------------------------------- moving a visit
-
-  /* account.html sends someone here with their visit, because this is where the times are: the same lines, theirs
-     first, and only the button does something else. The link's token stays in this tab. */
   const MOVE = core.shop.id + ":moving";
 
   function kept(value) {
@@ -1118,7 +1092,7 @@
     const token = seen.moving.token;
     kept(null);
     try { if (how) sessionStorage.setItem(core.shop.id + ":moved", how); } catch (err) { /* then the page only shows the new time */ }
-    location.replace("account.html#m=" + encodeURIComponent(token));
+    location.replace(S.visitHref(token));
   }
 
   async function beginMoving(token) {
@@ -1127,7 +1101,7 @@
     const booking = answer.booking, line = booking.lines[0];
     seen.moving = { token: token, booking: booking };
     choice.serviceId = line.id;
-    choice.options = (line.options || []).map(function (one) { return one.id || one; });
+    choice.options = S.optionIds(line);
     choice.date = S.dateOf(booking.start);
     $("for").disabled = true;
     document.title = "Move your time, " + core.shop.name;
@@ -1147,11 +1121,11 @@
     say(seen.note);
   }
 
-  /* "Same again" from the account, or a time from the waiting list: the choice waits on this device for this page. */
   function pickUp() {
     const again = core.recall("again");
     core.remember("again", null);
     if (!again || !find("services", again.serviceId)) return false;
+    seen.another = true;
     const who = again.resourceId && person(again.resourceId);
     choice.serviceId = again.serviceId;
     choice.options = (again.options || []).filter(function (id) { return find("options", id); });
@@ -1161,26 +1135,49 @@
     return true;
   }
 
-  // ---------------------------------------------------------------- begin
 
+  const moveToken = location.hash === "#move" ? kept() : null;
   const sheets = window.LayoverSheets({
     core: core, shared: S, choice: choice, seen: seen, service: service, price: price, lines: lines, rangeText: rangeText, openDays: openDays,
     setService: setService, setDay: setDay, pickSlot: pickSlot, look: look, paint: paint, watchWords: watchWords, watchable: watchable,
     serviceWords: serviceWords, findUsual: findUsual
   });
 
+  function visitLink() { return S.visitHref(seen.mine.token); }
+  async function checkMine() {
+    const had = seen.mine;
+    if (!had) return;
+    const answer = await core.manage.get(had.token);
+    if (!answer.ok && !["not_found", "expired", "bad_request"].includes(answer.error.code)) return;
+    if (answer.ok) S.keepMine(answer.booking, had.token); else S.dropMine(had.token);
+    seen.mine = S.mine()[0] || null;
+    if (JSON.stringify(seen.mine) !== JSON.stringify(had)) paint();
+  }
+  function paintOpen() { $("open-now").textContent = ". " + core.open().label; }
+
   const opensOn = openDays(1)[0];
-  const moveToken = location.hash === "#move" ? kept() : null;
   if (opensOn) choice.date = opensOn;
   if (moveToken) document.documentElement.classList.add("is-moving");
+  seen.mine = S.mine()[0] || null;
+  const early = window.pressed ? window.pressed.id : "";
+  window.chairHeard = true;
+  seen.wants = early === "take" && !seen.mine && !moveToken;
+  $("for").classList.remove("is-wanted");
   paintLists();
+  paintOpen();
   paint();
-  // First, because someone may be back from their bank's own page with a booking half done.
+  if (early === "for" && !moveToken) sheets.services();
   core.pay.resume().then(function (back) {
     return core.ready().then(function () {
       if (moveToken) { beginMoving(moveToken); return; }
-      if (!pickUp()) look("open");
+      (back ? Promise.resolve(false) : sheets.reopen()).then(function (again) {
+        if (!again && !pickUp()) { look("open"); return; }
+        /* An early press on the button is not kept for later. */
+        if (again && seen.wants && seen.state === "ready" && choice.slot) sheets.booking();
+        seen.wants = false;
+      });
       findUsual();
+      checkMine();
       if (back) sheets.afterBank(back);
     });
   }).catch(function () { settle(null, navigator.onLine ? "broken" : "offline", "open"); });

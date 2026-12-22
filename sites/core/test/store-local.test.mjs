@@ -88,6 +88,17 @@ test("everything survives closing the page and opening it again", async () => {
   assert.equal(await again.next("ref"), 2);
 });
 
+test("letters of every alphabet come back as they were, and the document is made of plain ones", async () => {
+  const storage = makeStorage();
+  const store = openOn(storage);
+  const name = "Zoë \u2019\u201c\u4e2d\ud83d\ude42 \\u2019 \"quoted\" \u2028";
+  const row = await store.insert("clients", { name, tags: [name], address: { ["street \u2019"]: name } });
+  await store.update("clients", row.id, { summary: name });
+  assert.ok(![...storage.map.get(KEY)].some((letter) => letter.codePointAt(0) > 255), "one byte a letter in the browser's storage");
+  assert.deepEqual(await openOn(storage).find("clients"), await store.find("clients"));
+  assert.equal((await openOn(storage).get("clients", row.id)).summary, name);
+});
+
 test("a transaction is written once, when it commits; reads and refused work write nothing", async () => {
   const storage = makeStorage();
   const store = openOn(storage);

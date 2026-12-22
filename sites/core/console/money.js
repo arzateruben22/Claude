@@ -185,7 +185,7 @@
       holds.count ? ["Holds on cards", holds.cents, { note: at.plural(holds.count, "card") + ". Nothing is taken yet." }] : null,
       data.giftOwedCents ? ["Unspent gift cards", data.giftOwedCents] : null
     ].concat(data.creditsOwed.byService.map(function (row) { return ["Paid and not used: " + row.name, row.cents, { note: at.plural(row.count, usesOf(at, row), usesOf(at, row) === "wash" ? "washes" : undefined) }]; })).filter(Boolean);
-    return [ui.head("Money you're holding"), rows.length ? [ui.bill(rows, { total: false }), ui.soft("You still owe these visits, or a refund.")] : ui.p("Nothing. Nobody has paid ahead.")];
+    return [ui.head("Money you’re holding"), rows.length ? [ui.bill(rows, { total: false }), ui.soft("You still owe these visits, or a refund.")] : ui.p("Nothing. Nobody has paid ahead.")];
   }
 
   /* What is owed, by its own word: a haircut is a visit, a wash is a wash, a token is one. */
@@ -249,8 +249,8 @@
 
   /* ---------- every payment ---------- */
 
-  const FILTERS = [["", "All"], ["refunded", "Refunded"], ["authorized", "Held"], ["failed", "Didn't go through"], ["disputed", "At the bank"]];
-  const NO_ROWS = { "": "No payments on these days.", refunded: "Nothing was refunded.", authorized: "Nothing is held on a card.", failed: "Every payment went through.", disputed: "The bank isn't asking about any payment." };
+  const FILTERS = [["", "All"], ["refunded", "Refunded"], ["authorized", "Held"], ["failed", "Didn’t go through"], ["disputed", "At the bank"]];
+  const NO_ROWS = { "": "No payments on these days.", refunded: "Nothing was refunded.", authorized: "Nothing is held on a card.", failed: "Every payment went through.", disputed: "The bank isn’t asking about any payment." };
 
   // Where a payment was last seen, so that it is found again without looking through the whole year.
   const seenOn = new Map();
@@ -402,7 +402,7 @@
         body: [
           ui.soft(at.label(row.settledAt || row.createdAt, "day") + ", " + at.label(row.settledAt || row.createdAt, "time") + (row.ref ? ". " + (row.orderId ? "Order " : "Booking ") + row.ref.replace("#", "") : "")),
           ui.el("h1.k-name", { tabindex: "-1" }, who), ui.p([row.what, row.about].filter(Boolean).join(", "), "k-what"), ui.slabSpot(),
-          row.disputed ? ui.p("The bank is asking about this payment. The bank decides, so it can't be refunded here.", "is-alert is-strong") : null,
+          row.disputed ? ui.p("The bank is asking about this payment. The bank decides, so it can’t be refunded here.", "is-alert is-strong") : null,
           row.status === "failed" ? ui.p(row.waived ? "This fee was let go." : row.failureMessage || "It did not go through. Nothing was charged.", "is-alert") : null,
           ui.bill(bill), ui.p(refundWords(at, row) || ""),
           row.mode === "hold" && row.status === "authorized" && row.lapsesAt ? ui.p("The hold runs out " + at.label(row.lapsesAt, "day") + ", " + at.label(row.lapsesAt, "time") + ".") : null,
@@ -435,8 +435,8 @@
       const cents = paid ? now.leftCents : now.amountCents;
       if (now.waived) return { ok: false, error: { code: "conflict", message: "This fee was let go already.", field: null } };
       return {
-        head: (paid ? "Give back " + (now.who ? at.first(now.who) + "'s " : "the ") : "Let go of " + (now.who ? at.first(now.who) + "'s " : "the ")) + feeName(now), cents: cents, op: "fee.waive", args: { paymentId: now.id }, free: !paid,
-        rows: [paid ? ["To", goesTo(now)] : "Nothing was paid yet. A link to pay it stops working.", "It won't be charged again."],
+        head: (paid ? "Give back " + (now.who ? at.first(now.who) + "’s " : "the ") : "Let go of " + (now.who ? at.first(now.who) + "’s " : "the ")) + feeName(now), cents: cents, op: "fee.waive", args: { paymentId: now.id }, free: !paid,
+        rows: [paid ? ["To", goesTo(now)] : "Nothing was paid yet. A link to pay it stops working.", "It won’t be charged again."],
         button: paid ? "Give back " + at.exact(cents) : "Let " + at.exact(cents) + " go", doing: paid ? "Giving it back" : "Letting it go", back: "Go back, change nothing",
         look: async function () { const after = await findPayment(at, now.id); return after.ok ? after.row.waived || after.row.leftCents === 0 : null; },
         done: function (answer) { return answer.message; }
@@ -467,7 +467,7 @@
           slab: { say: "Open the payment", go: ["payment", row.id, { replace: true }] } };
       }
       const amount = ui.box({ name: "amount", label: "How much goes back", type: "money", value: row.leftCents, big: true, need: "Type how much goes back.", help: "Up to " + at.exact(row.leftCents) + " is left on this payment.",
-        check: function (cents) { return cents <= 0 ? "Type how much goes back." : cents > row.leftCents ? "That's more than is left. " + at.exact(row.leftCents) + " is the most." : null; },
+        check: function (cents) { return cents <= 0 ? "Type how much goes back." : cents > row.leftCents ? "That’s more than is left. " + at.exact(row.leftCents) + " is the most." : null; },
         on: function () { at.setSlab(at, slab()); } });
       const why = ui.box({ name: "why", label: "Why?", need: "Write one line, for your own books.", max: 200, help: "It stays in your books. " + upper(who) + " gets the amount and not this line." });
       const again = row.bookingId || row.orderId ? ui.box({ name: "owed", label: "They still owe it and will pay another way", type: "check", help: "Leave it off to simply give the money back." }) : null;
@@ -629,7 +629,7 @@
       list(config.resources).forEach(function (person) {
         const cents = person.priceCents && person.priceCents[one.thing.id];
         if (!given(cents)) return;
-        out.push({ box: ui.box({ name: "person-" + person.id, label: person.name + "'s own price", type: "money", value: cents, need: "Type a price." }), was: cents,
+        out.push({ box: ui.box({ name: "person-" + person.id, label: person.name + "’s own price", type: "money", value: cents, need: "Type a price." }), was: cents,
           put: function (set, value) { set["resources." + person.id + ".priceCents." + one.thing.id] = value; } });
       });
     }
@@ -697,7 +697,7 @@
     const fields = [];
     const add = function (field, box, was) { boxes.push(watch(box)); fields.push({ field: field, name: box.boxName, was: was }); };
     if (!tiers) add(one.price, ui.box({ name: "price", label: one.adds ? "Adds to the price" : "Price", type: "money", value: given(now) ? now : "", big: true, help: given(now) ? "On the site now: " + at.money(now) + "." : "No price yet. The site says so until there is one.",
-      need: given(now) ? "Type a price. Zero is free." : false, check: function (cents) { return cents < 0 ? "A price can't be below zero." : null; } }), given(now) ? now : "");
+      need: given(now) ? "Type a price. Zero is free." : false, check: function (cents) { return cents < 0 ? "A price can’t be below zero." : null; } }), given(now) ? now : "");
     const more = moreBoxes(at, one, data.config);
     more.forEach(function (extra) { boxes.push(watch(extra.box)); });
     if (one.minutes) add(one.minutes, ui.box({ name: "minutes", label: one.adds ? "Adds minutes" : "Minutes", type: "number", value: thing[one.minutes] || 0, need: "Type the minutes.", check: function (count) { return !Number.isInteger(count) || count < (one.adds ? 0 : 5) || count > 1440 ? "Type whole minutes" + (one.adds ? "." : ", 5 or more.") : null; } }), thing[one.minutes] || 0);
@@ -767,7 +767,7 @@
     if (!got.ok) { form.fail(got.error); return null; }
     at.keep.typed = at.keep.look ? { look: at.keep.look } : {};
     const price = set[one.path + "." + one.price];
-    const say = typeof price === "number" ? "On the site now: " + at.money(price) + "." : set[one.path + ".hidden"] === true ? one.name + " is off the site." : "It's on the site now.";
+    const say = typeof price === "number" ? "On the site now: " + at.money(price) + "." : set[one.path + ".hidden"] === true ? one.name + " is off the site." : "It’s on the site now.";
     at.said(say, { word: "Undo", ms: 10000, do: function () { return at.ask("catalog.save", { set: before }); } });
     return got;
   }

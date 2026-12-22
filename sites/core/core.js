@@ -481,22 +481,29 @@
   }
 
   /* What a demo needs, in this order, and how to see that each one is there. A file the page
-     already loaded by itself is not loaded a second time. */
-  const DEMO_FILES = [
+     already loaded by itself is not loaded a second time.
+     It comes in two parts. FIRST_FILES is everything a first screen reads from (FIRST_OPS: the catalog,
+     free times, the line), so a page shows its real times after less than half of the demo has arrived.
+     REST_FILES (paying, value, accounts, the desk) follows as soon as the page has answered, and every
+     other operation waits for it. */
+  const FIRST_FILES = [
     ["tables.js", function () { return !!root.CoreTables; }],
     ["ops.js", function () { return !!root.CoreOps; }],
-    ["ops-pay.js", function () { return hasOp("pay.settle"); }],
-    ["ops-extras.js", function () { return hasOp("gift.start"); }],
     ["ops-book.js", function () { return hasOp("book.start"); }],
     ["ops-order.js", function () { return hasOp("catalog.get"); }],
-    ["ops-account.js", function () { return hasOp("account.me"); }],
-    ["ops-clients.js", function () { return hasOp("admin.clients"); }],
-    ["ops-staff.js", function () { return hasOp("admin.today"); }],
-    ["ops-owner.js", function () { return hasOp("admin.money"); }],
     ["store-local.js", function () { return !!root.CoreStoreLocal; }],
     ["gateway-demo.js", function () { return !!root.CoreGatewayDemo; }],
     ["seed.js", function () { return !!root.CoreSeed; }]
   ];
+  const REST_FILES = [
+    ["ops-pay.js", function () { return hasOp("pay.settle"); }],
+    ["ops-extras.js", function () { return hasOp("gift.start"); }],
+    ["ops-account.js", function () { return hasOp("account.me"); }],
+    ["ops-clients.js", function () { return hasOp("admin.clients"); }],
+    ["ops-staff.js", function () { return hasOp("admin.today"); }],
+    ["ops-owner.js", function () { return hasOp("admin.money"); }]
+  ];
+  const FIRST_OPS = ["catalog.get", "slots.day", "slots.days", "slots.next", "queue.get", "order.times"];
   const LIVE_FILES = [["live.js", function () { return !!root.CoreLive; }]];
   const PARTS_FILES = [["parts.js", function () { return !!root.CoreParts; }]];
   const QR_FILES = [["qr.js", function () { return !!root.CoreQR; }]];
@@ -584,6 +591,16 @@
     let waitingElsewhere = true;
     let telling = false;
     let filling = null;         // while this page fills the demo: ends when all of it is there
+    let rest = null;            // REST_FILES: a promise while they come and once they are there
+    let isWhole = false;        // all of the demo's code is in the page
+
+    function loadRest() {
+      if (!rest) {
+        rest = loadScripts(REST_FILES, env.base).then(function () { isWhole = true; });
+        rest.catch(function () { rest = null; }); // the next call tries again
+      }
+      return rest;
+    }
 
     /* shop.js with what the owner changed in the console laid over it. The row is read on every call,
        because another tab may have changed it. */
@@ -591,6 +608,7 @@
       const row = await store.get("shops", base.id);
       const text = row && row.config ? JSON.stringify(row.config) : null;
       if (text === configText) return config;
+      if (text) await loadRest(); // what the owner changed is laid over shop.js by ops-owner.js
       configText = text;
       try {
         config = text ? freeze(root.CoreOps.configFrom(env.raw, row)) : base;
@@ -621,7 +639,7 @@
     async function open() {
       if (!root.crypto || !root.crypto.subtle) throw plainError(SAY.insecure);
       let isNew = false;
-      await loadScripts(DEMO_FILES, env.base);
+      await loadScripts(FIRST_FILES, env.base);
       await oneTabAtATime(env.prefix + "open", async function () {
         linkKey = env.local.get(keys.link) || randomText(32);
         env.local.set(keys.link, linkKey);
@@ -642,6 +660,7 @@
         root.setTimeout(sweep, 0);
       }
       every(SWEEP_EVERY, function () { if (isVisible()) sweep(); });
+      loadRest().catch(function () {}); // not waited for: the first screen has what it reads. A call that needs it says so
     }
 
     async function wipe() {
@@ -682,21 +701,34 @@
     async function call(op, args, session, auth) {
       busy += 1;
       try {
-        const ctx = await context(auth);
-        if (!auth) {
-          ctx.auth = await root.CoreOps.whoIs(ctx, session ? session.token() : null);
-          if (session && session.token() && ctx.auth.kind === "public") env.ended(session, session.token());
+        /* A first screen's reads answer from FIRST_FILES. Should one of them ever reach into a file that is not
+           there yet, it is asked again with all of them, and nobody hears of the first try. */
+        if (!isWhole && !auth && FIRST_OPS.includes(op)) {
+          const early = await answer(op, args, session, auth, true);
+          if (early.ok || early.error.code !== "server") return early;
         }
-        const sent = overTheWire(args);
-        await untilFilled(ctx, op, sent);
-        return overTheWire(await root.CoreOps.call(ctx, op, sent));
+        await loadRest();
+        return await answer(op, args, session, auth, false);
       } catch (err) {
+        if (err && err.plain) return failure("server", err.message); // a file did not load: the sentence says so
         report(err);
         return failure("server", SAY.server);
       } finally {
         busy -= 1;
         tellSoon();
       }
+    }
+
+    async function answer(op, args, session, auth, isEarly) {
+      const ctx = await context(auth);
+      if (isEarly) ctx.log = function () {};
+      if (!auth) {
+        ctx.auth = await root.CoreOps.whoIs(ctx, session ? session.token() : null);
+        if (session && session.token() && ctx.auth.kind === "public") env.ended(session, session.token());
+      }
+      const sent = overTheWire(args);
+      await untilFilled(ctx, op, sent);
+      return overTheWire(await root.CoreOps.call(ctx, op, sent));
     }
 
     /* ---------- telling the page ---------- */

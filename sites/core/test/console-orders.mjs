@@ -372,11 +372,11 @@ walk("type a code, put it in the line, and try it again", async (t) => {
   await shop.tap("Codes");
   await shop.fill("Type a code", "hello");
   await shop.tap("Look it up");
-  await shop.sees("That isn't one of our codes.");
+  await shop.sees("That isn’t one of our codes.");
   await open(shop, "#/codes");
   await shop.fill("Type a code", "ABCDEFGHJKLMNPQR");
   await shop.tap("Look it up");
-  await shop.sees("We don't know that code. Check the letters.");
+  await shop.sees("We don’t know that code. Check the letters.");
   await shop.slabSays("Add a car");
   await open(shop, "#/codes");
   await shop.fill("Type a code", code.shown.toLowerCase());
@@ -387,7 +387,7 @@ walk("type a code, put it in the line, and try it again", async (t) => {
   await shop.slabSays("Put it in Paid ahead");
   await shop.page.waitForTimeout(740);
   await shop.page.locator(".k-slab__go").dblclick();
-  await shop.sees("It's in Paid ahead");
+  await shop.sees("It’s in Paid ahead");
   assert.equal((await shop.core("queue")).entries.filter((one) => one.label === "Araceli").length, 1);
   await shop.page.evaluate((text) => CoreConsole.app.go("code", null, { hand: { code: text } }), code.shown);
   await shop.sees(/^Used today at /);
@@ -400,7 +400,7 @@ walk("it rained on a wash that was paid with a code", async (t) => {
   const usesOf = async () => (await shop.core("voucher.look", { code: code.shown })).voucher.usesLeft;
   await shop.page.evaluate((text) => CoreConsole.app.go("code", null, { hand: { code: text } }), code.shown);
   await shop.slab("Put it in Paid ahead");
-  await shop.sees("It's in Paid ahead");
+  await shop.sees("It’s in Paid ahead");
   assert.equal(await usesOf(), 0);
   await open(shop, "#/line");
   await shop.page.locator(".k-car", { hasText: "Araceli" }).click();
@@ -540,7 +540,7 @@ walk("the camera reads a real picture of a code, and stops", async (t) => {
       const tap = async (words) => { await page.waitForFunction((text) => document.querySelector(".k-slab__say:last-child").textContent === text, words); await page.waitForTimeout(740); await page.locator(".k-slab__go").click(); };
       // Somebody holds up a menu first.
       await tap("Scan a code");
-      await page.getByText("That isn't one of our codes.").waitFor();
+      await page.getByText("That isn’t one of our codes.").waitFor();
       assert.equal(new URL(page.url()).hash, "#/scan", "a link that is not ours is not followed");
       if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, "scan-390.png") });
       await page.locator(".k-back").click();
@@ -552,7 +552,7 @@ walk("the camera reads a real picture of a code, and stops", async (t) => {
       assert.equal(await page.evaluate(() => typeof BarcodeDetector === "undefined" ? "ours" : "the browser's"), wantsReader() ? "ours" : "the browser's");
       assert.equal(await page.locator("video").count(), 0);
       await tap("Put it in Paid ahead");
-      await page.getByText("It's in Paid ahead").waitFor();
+      await page.getByText("It’s in Paid ahead").waitFor();
       if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, "scanned-390.png") });
     });
   } finally {
@@ -563,7 +563,7 @@ walk("the camera reads a real picture of a code, and stops", async (t) => {
 walk("a camera that is refused, and a reader that does not load", async (t) => {
   const refused = await t.open({ site: "lane-board", before: () => { navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("no", "NotAllowedError")); } });
   await refused.slab("Scan a code");
-  await refused.sees("The camera is blocked. Turn it on in your phone's settings, or type the code.");
+  await refused.sees("The camera is blocked. Turn it on in your phone’s settings, or type the code.");
   await refused.slabSays("Type a code");
   await refused.fits();
   await refused.page.locator(".k-back").click();

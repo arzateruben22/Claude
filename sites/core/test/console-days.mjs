@@ -77,7 +77,7 @@ walk("calendar: a day as a list on the phone", async (t) => {
   assert.equal(await shop.page.locator('[data-row^="visit-"]').count(), rows.filter((row) => row.resourceId === "ben").length);
   await shop.tap("Everyone");
   await shop.tap("Other");
-  for (const words of ["Who's waiting", "Block time", "Close this day", "Pick a date"]) await shop.sees(words);
+  for (const words of ["Who’s waiting", "Block time", "Close this day", "Pick a date"]) await shop.sees(words);
   await shop.tap("Pick a date");
   await shop.fill("Which day?", "2027-02-02");
   await shop.tap("Show it");
@@ -172,7 +172,8 @@ walk("sessions: the starts, who is on them, and Check in", async (t) => {
   let made;
   for (let i = 0; i < 7 && !made; i += 1) {
     const got = await shop.core("slots", { lines: [{ id: service, qty: 2 }], date: addDays(TODAY, i) });
-    if (got.ok && got.slots.length) made = await shop.core("booking.new", { lines: [{ id: service, qty: 2 }], slot: { start: got.slots[0].start }, client: { name: "Omar Reyes" }, pay: "none", source: "phone", idem: crypto.randomUUID() });
+    const roomy = got.ok && got.slots.find((one) => one.left > 2); // one more place is sold below
+    if (roomy) made = await shop.core("booking.new", { lines: [{ id: service, qty: 2 }], slot: { start: roomy.start }, client: { name: "Omar Reyes" }, pay: "none", source: "phone", idem: crypto.randomUUID() });
   }
   assert.equal(made && made.ok, true, JSON.stringify(made));
   const b = made.booking;
@@ -345,7 +346,7 @@ walk("book: a longer service lets go of a time that is too short", async (t) => 
   await press(shop, "day-" + date);
   await pressRow(shop, "gap-" + gap.resourceId + "-" + gap.start);
   await shop.tap("Skin fade");
-  await shop.sees(/doesn't fit any more\. Pick another time\./);
+  await shop.sees(/doesn’t fit any more\. Pick another time\./);
   await keep(shop, "book-dropped");
 });
 
@@ -622,6 +623,12 @@ async function busyDay(shop, who) {
   throw new Error("no busy day in the sample");
 }
 
+/* Ana is off. The same day with Ben is another time too. */
+async function isElsewhere(shop, row, date) {
+  const { booking } = await shop.core("booking.get", { id: row.id });
+  assert.ok(dateOf(booking.start) !== date || booking.resourceId !== "ana", row.name + " is still with Ana on " + date);
+}
+
 walk("close: keep them, and the calendar says who still comes", async (t) => {
   const shop = await t.open({ shop: "barber" });
   const { date, rows } = await busyDay(shop);
@@ -657,7 +664,7 @@ walk("close: move everybody, each with another time", async (t) => {
   await shop.slab("Move all " + rows.length);
   await shop.sees("Everyone has another time, and an email that says so.");
   await keep(shop, "close-moved");
-  for (const row of rows) assert.notEqual(dateOf((await shop.core("booking.get", { id: row.id })).booking.start), date);
+  for (const row of rows) await isElsewhere(shop, row, date);
   await shop.slab("Done");
 });
 
@@ -671,7 +678,7 @@ walk("close: leaving the screen does not stop the moving", async (t) => {
   await shop.slab("Move all " + rows.length);
   await shop.page.evaluate(() => { location.hash = "#/clients"; });
   await shop.page.waitForTimeout(2500);
-  for (const row of rows) assert.notEqual(dateOf((await shop.core("booking.get", { id: row.id })).booking.start), date);
+  for (const row of rows) await isElsewhere(shop, row, date);
 });
 
 walk("close: cancel everybody and give everything back, through a slip with every name", async (t) => {
@@ -747,8 +754,8 @@ walk("stops: on my way, here, the bill", async (t) => {
   await shop.page.waitForTimeout(450);
   await shop.page.locator("dialog[open] button").filter({ hasText: /^20/ }).first().click();
   await shop.sees(/in 20 seconds: about 20 minutes\./);
-  await shop.slab("I'm here");
-  await shop.sees("You are at " + first(next.name) + "'s.");
+  await shop.slab("I’m here");
+  await shop.sees("You are at " + first(next.name) + "’s.");
   await shop.slabSays("Check out " + first(next.name));
   await keep(shop, "stops-here");
   await shop.fits();
@@ -797,6 +804,7 @@ const inFeet = (one) => {
     ...table, id: "t" + (i + 1), name: "Table " + (i + 1), seats: { min: 1, max: 4 }, plan: { x: 3 + (i % 4) * 4.6, y: 5 + Math.floor(i / 4) * 9, w: 3, h: 3, round: i % 2 === 1 }
   })));
   one.services.filter((r) => r.mode === "table").forEach((r) => { delete r.resources; r.partyMax = 4; });
+  one.seed = { ...one.seed, busy: 0.4 }; // some tables have to be free to move to
   one.room = { w: 30, h: 22, door: { x: 12, y: 0, side: "top" }, marks: [{ x: 22, y: 2, w: 6, h: 16, name: "Kitchen" }] };
 };
 

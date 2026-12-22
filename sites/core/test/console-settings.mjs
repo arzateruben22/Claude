@@ -224,13 +224,13 @@ walk("payments: the words over the list, and a payment by its own link", async (
   const gone = (await s.core("payments", { status: "refunded", from: "2027-01-01", to: "2027-01-05" })).total;
   if (!gone) await s.sees("Nothing was refunded.");
   await s.tap("At the bank");
-  await s.sees("The bank isn't asking about any payment.");
+  await s.sees("The bank isn’t asking about any payment.");
   await s.tap("All");
   // From further back than a month, with nothing handed over.
   const old = (await s.core("payments", { from: "2026-10-01", to: "2026-11-15" })).rows[0];
   if (old) { await go(s, "payment/" + old.id); await s.sees(old.what); }
   await go(s, "payment/py_nothing");
-  await s.sees("It isn't here any more.");
+  await s.sees("It isn’t here any more.");
   await s.close();
 });
 
@@ -302,16 +302,16 @@ walk("hours: a split day, who is outside of it, and the week of one person", asy
   await set("0-1", "12:00");
   await set("1-0", "11:00");
   await set("1-1", "19:00");
-  await s.slab("Put Friday's hours on the site");
+  await s.slab("Put Friday’s hours on the site");
   await s.sees("This starts before the first stretch is over.");
   await set("1-0", "14:00");
-  await s.slab("Put Friday's hours on the site");
+  await s.slab("Put Friday’s hours on the site");
   await s.sees("outside these hours");
   await s.sees(/stays? booked unless you move/);
   await s.fits();
   await s.tap("Go back, change nothing");
   assert.deepEqual((await s.core("catalog.get")).config.hours[5], [[600, 1140]]);
-  await s.slab("Put Friday's hours on the site");
+  await s.slab("Put Friday’s hours on the site");
   await s.tap("Put these hours on the site");
   await s.sees("The new hours are on the site.");
   assert.deepEqual((await s.core("catalog.get")).config.hours[5], [[600, 720], [840, 1140]]);
@@ -324,8 +324,8 @@ walk("hours: a split day, who is outside of it, and the week of one person", asy
   await go(s, "hours/ana");
   await s.tap("Sunday");
   await s.tap("Open on Sundays");
-  await s.slab("Put Sunday's hours on the site");
-  await s.sees("Ana's hours are saved.");
+  await s.slab("Put Sunday’s hours on the site");
+  await s.sees("Ana’s hours are saved.");
   const own = (await s.core("catalog.get")).config.resources.find((one) => one.id === "ana").hours;
   assert.equal(Object.keys(own).length, 7);
   assert.deepEqual(own[2], [[600, 1140]]);
@@ -484,7 +484,7 @@ walk("discount codes: a new one, a wrong one, one taken away and put back, and a
   const before = await codes();
   await s.tap("FIRST10");
   await s.tap("Take this code away");
-  await s.sees("doesn't work anymore");
+  await s.sees("doesn’t work anymore");
   await s.tap("Undo");
   await s.quiet();
   assert.equal((await codes()).length, before.length);
@@ -515,7 +515,7 @@ walk("messages, what is connected, who did what, photos: each says how it is", a
     await s.sees("Reminders and holds were last checked");
     await s.fits();
     await go(s, "photos");
-    await s.sees("A photo goes on the site from the client's own page");
+    await s.sees("A photo goes on the site from the client’s own page");
     await s.core("catalog.save", { set: { closed: ["2027-02-01"] } });
     await go(s, "audit");
     await s.sees("Mon, Feb 1: closed");

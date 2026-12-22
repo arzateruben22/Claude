@@ -24,8 +24,10 @@ const quiet = (make) => () => Object.assign(make(), { seed: { busy: 0.05, client
 const [barber, restaurant] = [shops.barber, shops.restaurant].map(quiet);
 
 const SITE = "https://shop.example/site/";
-const DEMO_FILES = ["tables.js", "ops.js", "ops-pay.js", "ops-extras.js", "ops-book.js", "ops-order.js", "ops-account.js", "ops-clients.js",
-  "ops-staff.js", "ops-owner.js", "store-local.js", "gateway-demo.js", "seed.js"];
+// What a first screen reads from, and what follows when the page has answered.
+const FIRST_FILES = ["tables.js", "ops.js", "ops-book.js", "ops-order.js", "store-local.js", "gateway-demo.js", "seed.js"];
+const REST_FILES = ["ops-pay.js", "ops-extras.js", "ops-account.js", "ops-clients.js", "ops-staff.js", "ops-owner.js"];
+const DEMO_FILES = FIRST_FILES.concat(REST_FILES);
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 
@@ -559,6 +561,70 @@ test("ready() loads the demo in order, once, however often it is asked", async (
   assert.deepEqual(page.logged, []);
 });
 
+/* What a first screen asks, of every kind of shop. With the rest of the demo held back for good, each of these
+   has to answer from FIRST_FILES alone. */
+async function firstReads(page, shop) {
+  const core = page.core;
+  const asked = [core.catalog(), core.line()];
+  const service = (shop.services || [])[0];
+  if (service) {
+    const lines = [{ id: service.id }];
+    asked.push(core.slots({ lines, date: "2027-01-06" }), core.days({ lines, count: 14 }), core.next({ lines, count: 3 }));
+  }
+  const item = (shop.items || [])[0];
+  if (item) asked.push(core.pickup({ lines: [{ id: item.id, qty: 1 }] }));
+  return Promise.all(asked);
+}
+
+test("the first screen answers from the first files, before paying, accounts and the desk have come", async () => {
+  for (const make of [barber, shops.carcare, restaurant, shops.spa]) {
+    const shop = make();
+    const page = openPage(browser(), shop, { at: TUESDAY, fail: REST_FILES });
+    ok(await page.core.ready());
+    (await firstReads(page, shop)).forEach((answer) => assert.notEqual(answer.ok === false && answer.error.code, "server", shop.id + ": " + JSON.stringify(answer.error)));
+    assert.deepEqual(page.names().slice(0, FIRST_FILES.length), FIRST_FILES, "nothing else was fetched before them");
+    assert.deepEqual(page.logged.map(String), [], shop.id);
+  }
+});
+
+test("everything but the first screen's reads waits for the rest, and says so when it does not come", async () => {
+  const page = openPage(browser(), barber(), { at: TUESDAY, fail: REST_FILES });
+  ok(await page.core.ready());
+  const slot = await freeTime(page.core);
+  const refused = await book(page.core, { slot });
+  assert.equal(refused.ok, false);
+  assert.equal(refused.error.code, "server");
+  assert.match(refused.error.message, /did not load/);
+  assert.deepEqual(page.logged.map(String), [], "a file that did not come is no fault of the code");
+  await settle();
+  page.fail.clear();
+  const before = page.asked.length;
+  const made = ok(await book(page.core, { slot }));
+  assert.ok(made.payment, "the same press works once the file is there");
+  assert.ok(page.names().slice(before).includes("ops-pay.js"));
+  assert.ok(!page.names().slice(before).includes("ops-book.js"), "what is there already is not loaded again");
+});
+
+test("a first read that reaches into the rest is asked again with all of it, and nobody hears of the first try", async () => {
+  const early = fs.readFileSync(path.join(CORE, "ops-book.js"), "utf8").replace("async function slotsFor(ctx, args) {", "async function slotsFor(ctx, args) {\n    await Ops.pay.forSubject(ctx.store, { booking_id: \"none\" });");
+  assert.ok(early.includes("Ops.pay.forSubject(ctx.store, { booking_id: \"none\" })"), "the stand-in is in place");
+  const page = openPage(browser(), barber(), { at: TUESDAY, files: { "ops-book.js": early } });
+  const day = ok(await page.core.slots({ lines: [{ id: "cut" }], date: "2027-01-06" }));
+  assert.ok(day.slots.length);
+  assert.deepEqual(page.logged.map(String), []);
+});
+
+test("prices the owner changed are laid over shop.js before the first screen's reads answer", async () => {
+  const shared = browser();
+  const desk = openPage(shared, barber(), { at: TUESDAY });
+  ok(await desk.core.staff.pin({ pin: "2468" }));
+  ok(await desk.core.admin.catalog.save({ set: { "services.cut.priceCents": 5100 } }));
+  const page = openPage(shared, barber(), { at: TUESDAY + MINUTE });
+  const catalog = ok(await page.core.catalog());
+  assert.equal(catalog.shop.services.find((one) => one.id === "cut").priceCents, 5100);
+  assert.equal(page.core.shop.services.find((one) => one.id === "cut").priceCents, 5100);
+});
+
 test("data-core says where the core is when it does not lie next to core.js", async () => {
   const page = openPage(browser(), barber(), { at: TUESDAY, coreAttribute: "../elsewhere" });
   ok(await page.core.ready());
@@ -632,6 +698,19 @@ test("the sample activity is made once, kept over a reload, and made again after
 /* ---------- the clock of a demo ---------- */
 
 const hourOf = (core) => { const at = core.time.parts(core.time.now()); return at.date + " " + String(at.hh).padStart(2, "0") + ":" + String(at.mm).padStart(2, "0"); };
+
+test("a demo without its sample activity still answers: when making it fails, and with a seed.js that only fills", async () => {
+  const broken = "globalThis.CoreSeed = { fill: async function () { throw new Error('no sample activity'); } };";
+  const plain = "globalThis.CoreSeed = { fill: async function () { return { filled: false, made: {} }; } };";
+  for (const text of [broken, plain]) {
+    const shared = browser();
+    const page = openPage(shared, barber(), { at: TUESDAY, files: { "seed.js": text } });
+    ok(await page.core.ready());
+    ok(await book(page.core));
+    assert.equal(page.logged.length, text === broken ? 1 : 0);
+    assert.equal((await rowsOf(shared, barber())).bookings.length, 1);
+  }
+});
 
 test("demoTime opens a demo at that hour, every page agrees, and the clock goes on from there", async () => {
   const shared = browser();
@@ -1508,6 +1587,7 @@ test("live: a read is tried twice, a write once, and offline is an answer", asyn
 test("core.js knows which operations only read: a new one that is not named is never sent twice, but it is found here", async () => {
   const page = openPage(browser(), barber(), { at: TUESDAY });
   ok(await page.core.ready());
+  ok(await page.core.gallery()); // an operation of the rest: by then every file is there
   const source = fs.readFileSync(path.join(CORE, "core.js"), "utf8");
   const begins = source.indexOf("const READS = [");
   const reads = [...source.slice(begins, source.indexOf("];", begins)).matchAll(/"([^"]+)"/g)].map((found) => found[1]);
@@ -1634,6 +1714,7 @@ test("every method sends the operation and the arguments section 9 names", async
   // What the operations themselves take, so that a name that only this test knows is found.
   const demo = openPage(browser(), barber(), { at: TUESDAY });
   ok(await demo.core.ready());
+  ok(await demo.core.gallery()); // an operation of the rest: by then every file is there
   const ops = new Map(plain(demo.window.CoreOps.list()).map((one) => [one.name, one]));
   for (const [ask, op, args] of cases) {
     ok(await ask());

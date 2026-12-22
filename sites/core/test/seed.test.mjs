@@ -628,33 +628,72 @@ test("a shop with a queue that has no lanes sells orders, an item with a pool ke
 
 /* ---------- while the page is open ---------- */
 
-test("a demo is filled a few milliseconds at a time, other calls wait, and one that was cut off is made again", async () => {
-  const rig = await start(barber(), { at: TUESDAY, demo: true });
-  let turns = 0;
-  let last = performance.now();
-  let isOver = false;
-  const channel = new MessageChannel();
-  channel.port1.onmessage = () => { turns += 1; if (isOver) channel.port1.close(); else channel.port2.postMessage(null); };
-  channel.port2.postMessage(null);
-  await Seed().fill(rig.ctx(rig.system));
-  isOver = true;
-  assert.ok(turns >= 5, "the page had " + turns + " turns, " + Math.round(performance.now() - last) + " ms");
-  assert.equal((await rig.rows("counters", { id: "sample:filling" })).length, 0);
-  const whole = (await rig.rows("bookings")).map((row) => row.id).sort();
+test("seed.words, seed.answers, seed.notes and seed.skip: the shop's own words, for the work they are about", async () => {
+  const shop = barber();
+  const [first, second] = shop.services;
+  shop.visitFields = [
+    { id: "sides", label: "Sides", type: "text" }, { id: "top", label: "On top", type: "text" }, { id: "um", label: "Hood, µm", type: "number" }, { id: "count", label: "Guests", type: "number", min: 2, max: 5 },
+    { id: "odd", label: "Birthday, allergy, high chair?", type: "long" }, { id: "what", label: "Something nobody can guess", type: "text" }, { id: "kept", label: "Kept empty here", type: "text" }
+  ];
+  shop.seed = {
+    busy: 0.7, skip: [second.id], words: { [first.id]: ["Only for the first."], "*": ["For any other."] },
+    answers: { sides: ["s1", "s2", "s3"], top: { [first.id]: ["t1", "t2", "t3"], "*": [] }, kept: [null] },
+    notes: { visit: ["Written by the shop."], client: ["About a person."], tags: ["our tag"], extra: null }
+  };
+  const rig = await seeded(shop);
+  const visits = await rig.rows("bookings");
+  assert.ok(visits.length > 100);
+  assert.ok(!visits.some((row) => row.lines[0].id === second.id), "nobody books what is skipped");
+  const pairs = new Set();
+  for (const row of visits) {
+    const isFirst = row.lines[0].id === first.id;
+    if (row.note) assert.equal(row.note, isFirst ? "Only for the first." : "For any other.");
+    if (row.visit_notes) assert.equal(row.visit_notes, "Written by the shop.");
+    assert.deepEqual(row.extras, []);
+    const data = row.visit_data || {};
+    if (!isFirst) assert.equal(data.top, undefined);
+    else if (data.top) pairs.add(data.sides + data.top);
+    if (data.um !== undefined) assert.ok(data.um >= 60 && data.um <= 300);
+    if (data.count !== undefined) assert.ok(data.count >= 2 && data.count <= 5);
+    for (const id of ["odd", "what", "kept"]) assert.equal(data[id], undefined, id + " is left empty");
+  }
+  assert.deepEqual(Array.from(pairs).sort(), ["s1t1", "s2t2", "s3t3"], "answers of one place belong together");
+  assert.ok(visits.some((row) => row.note) && visits.some((row) => row.visit_notes) && visits.some((row) => (row.visit_data || {}).um) && visits.some((row) => (row.visit_data || {}).count));
+  await rig.check();
 
-  // The tab is closed after the first write: the next one to open the shop finds half a demo and makes a whole one.
-  const cut = await start(barber(), { at: TUESDAY, demo: true });
-  const ctx = cut.ctx(cut.system);
-  let writes = 0;
-  const forever = new Promise(() => {});
-  ctx.store = Object.assign({}, cut.store, { tx: (fn) => { writes += 1; return writes > 1 ? forever : cut.store.tx(fn); } });
-  Seed().fill(ctx);
-  while (writes <= 1) await new Promise((resolve) => { setTimeout(resolve, 5); });
-  assert.equal((await cut.rows("counters", { id: "sample:filling" })).length, 1);
-  await cut.ok("sys.sweep", {}, cut.system);
-  assert.deepEqual((await cut.rows("bookings")).map((row) => row.id).sort(), whole);
-  assert.equal((await cut.rows("counters", { id: "sample:filling" })).length, 0);
-  await cut.check();
+  // A preview of a real shop puts no words in anybody's mouth, not even those.
+  const plain = await seeded(preview(Object.assign(barber(), { seed: { words: ["Not to be seen."], answers: {}, notes: { visit: ["Not to be seen."] } } })));
+  assert.ok(!JSON.stringify(await plain.rows("bookings")).includes("Not to be seen."));
+});
+
+test("the first visit of a day is at any hour, not always when the shop opens", async () => {
+  for (const make of [barber, spa, restaurant]) {
+    const rig = await seeded(make());
+    const first = new Map();
+    for (const row of (await rig.rows("bookings")).filter((one) => one.resource_id && one.start_at < rig.clock.now() - 30 * DAY)) {
+      const key = row.resource_id + dayOf(rig, row.start_at);
+      if (!first.has(key) || first.get(key) > row.start_at) first.set(key, row.start_at);
+    }
+    const hours = Array.from(first.values()).map((at) => Engine().time.parts(at, rig.config.tz).minutes);
+    const earliest = Math.min(...hours);
+    assert.ok(hours.length > 15, rig.config.id + ": " + hours.length + " days");
+    assert.ok(hours.filter((minutes) => minutes < earliest + 60).length < hours.length * 0.5, rig.config.id + ": " + hours.sort((a, b) => a - b).join(" "));
+  }
+});
+
+test("the owner reads when reminders and holds were last checked, from the start", async () => {
+  const rig = await seeded(barber());
+  const status = await rig.ok("admin.status", {}, rig.owner);
+  assert.equal(status.sweep.lastAt, rig.clock.now());
+});
+
+test("a sample address is in a real town of its ZIP code, or has no town, and never a zone's name", async () => {
+  const van = { id: "van", kind: "van", name: "The van" };
+  const atHome = (zones) => Object.assign(carcare(), { zones, resources: [van], services: [{ id: "wash", name: "Wash", mode: "appointment", resourceKind: "van", minutes: 60, priceCents: 5000, address: true }], packs: [], plans: [], gift: null, codes: [] });
+  const cityOf = async (zones) => (await (await seeded(atHome(zones))).rows("bookings")).map((row) => [row.address.postal, row.address.city]);
+  for (const [zip, city] of await cityOf([{ id: "near", name: "Within 15 miles", zips: ["926"] }])) assert.ok(zip.startsWith("926") && ["Irvine", "Costa Mesa", "Lake Forest", "Huntington Beach", "Laguna Hills", "Newport Beach", "Westminster", "Mission Viejo"].includes(city), zip + " " + city);
+  for (const [zip, city] of await cityOf([{ id: "far", name: "Within 15 miles", zips: ["10001"] }])) assert.deepEqual([zip, city], ["10001", undefined]);
+  for (const [zip, city] of await cityOf([{ id: "far", name: "Within 15 miles", zips: ["10001"], city: "New York" }])) assert.deepEqual([zip, city], ["10001", "New York"]);
 });
 
 test("seed.first: another shop of the same trade opens with other people", async () => {

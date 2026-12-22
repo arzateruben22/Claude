@@ -75,7 +75,7 @@ sites/core/
 const core = Core.init(window.SHOP);  // sync. Throws a readable Error if shop.js is wrong.
 core.mode                       // "demo" | "live"
 core.shop                       // the normalized shop (section 4), read-only. Paint the page from it at once.
-await core.ready();             // live: catalog fetched. demo: device storage loaded, sample activity seeded.
+await core.ready();             // live: catalog fetched. demo: device storage loaded, sample activity of today and the next days there (the rest follows by itself).
 ```
 
 `core.js` loads everything else itself. A page that shows a part (section 10) the moment it opens may load `../core/parts.js` with a tag of its own, before `app.js`.
@@ -247,9 +247,20 @@ window.SHOP = {
   words: { visit: "visit" },   // another word for a visit, in small letters ("drop-off" at a car shop). The terms, the pages and the messages use it: "The rest is due at your drop-off."
   alerts: { email: null, on: ["booking", "cancel", "order"] },   // who at the shop is told. "booking": also moved, changed and waiting. "cancel": orders too. "order": also gifts, packs, plans and codes. Trouble with money or stock is always told. Never public
   seed: { busy: 0.65, clients: 50, gifts: 12, waits: 2 },   // hints for the sample activity of a demo: share of the day that is booked, and how many of each
+                                   //   The first service on the list keeps a time today or tomorrow and, where the day has room, on each of the next three days (one van alone: from tomorrow on, today is for its stops),
+                                   //   and has a full day or two further on, unless busy is under 0.2
                                    // load: how full the day is, start by start. A session: { <service id>: { weekday: [0.1, 0.35, ...], weekend: [...] } }, in the order of the schedule.
                                    //   Tables, chairs: { <service id>: { weekday: { "17:30": 0.2, "19:00": 0.95, "21:00": 0.3 }, weekend: {...} } }, the times in between are worked out
-                                   // line: { serving: 46, waiting: 5 }: the order being made when the demo opens and how many are behind it (today, while the shop is open)
+                                   // line: { serving: 46, waiting: 5 }: the order being made when the demo opens and how many are behind it (today, while the shop is open). With lanes and no
+                                   //   line, one car stands in the first lane and three or four in each of the others
+                                   // words: ["Same as last time."]: six to ten lines as this shop's customers type them with a booking or an order. Or by service, with "*" for the
+                                   //   rest: { <service id>: [...], orders: [...], "*": [...] }. Without them only lines that suit any shop are used
+                                   // answers: { <field id>: ["Skin up to 1.5", ...] }: what stands in a visit field, a question or a form field. Or by service: { <field id>: { <service id>: [...], "*": [...] } },
+                                   //   and [] or a missing "*" leaves it empty for that work, as null in a list does for one visit. Lists are read at the same place for one person, so the third
+                                   //   "sides" goes with the third "top". A field without its own answers gets one only where its label, choices, min or max say what fits, else it stays empty
+                                   // notes: { visit: [...] (or by service), client: [...], tags: [...], extra: ["Styling clay", 1800] or null, reason: "..." }: what the staff writes, instead of the lines of the trade
+                                   // skip: ["art"]: services nobody books by themselves
+                                   // zones[].city: the town of a zone, for a shop outside Los Angeles and Orange County. Without it a sample address there has no town
   console: { accent: "#3355ff", ink: "#111111", ground: "#ffffff", mark: null /* same-site image path */ },   // the owner console borrows these
   // Read by the console when they are there. normalize keeps them as they are, and none of them reaches a visitor but `figure`.
   //   tips.goesTo                 a sentence, only if the shop says it is true
@@ -1012,9 +1023,9 @@ The next press sends the new quote, with the same `idem`.
 
 `core.shop` is the site's own `shop.js`, normalized, with the values from the catalog laid over it, thing by thing by id. A price changed in the console shows, and fields a site added for itself are still there.
 
-**The clock of a demo.** `?demoTime=11:20` in the address of any page opens the demo at 11:20 of the shop's day: today, or the next day on which the shop is open then (`?demoTime=2027-01-05T11:20` names the day). The clock goes on from there and is kept with the demo's data, so every page of the site and the console agree. A different time starts the demo again; `?demoTime=now` goes back to the real time. Live mode ignores it.
+**The clock of a demo.** `?demoTime=11:20` in the address of any page opens the demo at 11:20 of the shop's day: today, or the next day on which the shop is open then (`?demoTime=2027-01-05T11:20` names the day). The clock goes on from there and is kept with the demo's data, so every page of the site and the console agree. A different time starts the demo again, and what was booked in it is gone with it: the sample day is made for one moment (who is in the chair, what is paid, which visits are over), and at another hour it would show finished visits ahead or missed ones behind. So one walk through the site and the console uses one `?demoTime`, or names it on the first page only: a page opened without it keeps the clock, and so do the site's own links. `?demoTime=now` goes back to the real time. Live mode ignores it. `sites/tools/qa.js --at 11:20` takes its pictures at that hour.
 
-Demo: `core.js` loads the operations, the device's storage, the payment stand-in and `seed.js`, and runs in the page. The data is made again after 24 hours, and when `shop.js` has changed. Live: it loads `live.js`, which posts `{ op, args, shop }` to `SHOP.live.api` with the session token if there is one. The client session is kept in `localStorage` under `core:<shop id>:session`, the staff session in `sessionStorage` (in `localStorage` for a station and for `keep: true`).
+Demo: `core.js` loads the operations, the device's storage, the payment stand-in and `seed.js`, and runs in the page. They come in two parts, so that a first screen shows its real times after less than half of them: first `tables.js`, `ops.js`, `ops-book.js`, `ops-order.js`, `store-local.js`, `gateway-demo.js` and `seed.js`, which is all that `catalog.get`, `slots.day`, `slots.days`, `slots.next`, `queue.get` and `order.times` read from; then, as soon as the demo is open and without anybody waiting for it, `ops-pay.js`, `ops-extras.js`, `ops-account.js`, `ops-clients.js`, `ops-staff.js` and `ops-owner.js`. Every other operation waits for the second part by itself, and so do those six when the owner has changed the shop in the console, so a page never has to know which part it is in. Only code that reaches past `core` into `CoreOps` must not count on the second part right after `ready()`. The data is made again after 24 hours, and when `shop.js` has changed. It is made in the order a visitor needs it: today and the next three days with the orders, the shelf and the line, then `ready()` answers; then the days to come; then four months of past while the page is idle. An operation that reads what is not there yet waits for it, so nothing ever answers from half a shop: a signed-in caller, a link and everything that writes wait for all of it. A page that is closed in the middle leaves a mark, and the next one makes the same shop whole. Live: it loads `live.js`, which posts `{ op, args, shop }` to `SHOP.live.api` with the session token if there is one. The client session is kept in `localStorage` under `core:<shop id>:session`, the staff session in `sessionStorage` (in `localStorage` for a station and for `keep: true`).
 
 ### The payment step
 
@@ -1124,7 +1135,9 @@ It fails closed: with a value missing or wrong, every request gets 500 and one f
 - `test/store-contract.mjs`, `test/gateway-contract.mjs`: one suite each, run against both implementations.
 - `server/test/*.test.mjs`: Postgres (20 customers booking one slot at once, closed tables), the Stripe adapter against `stripe-stub.mjs`, signatures and replays, `http.mjs`, mail and files. They need Postgres 16 (`server/test/pg.mjs`).
 - A test of speed uses `quick(name, most, work)` from `test/pace.mjs`, which allows for a busy machine. `CORE_TEST_PACE=1` prints the numbers; set `most` from those.
-- `test/core-browser.mjs`, `parts-browser.mjs`, `console-browser.mjs`, `kit-browser.mjs`: in Chromium, run with `node`.
+- `test/seed.test.mjs`: the rules of the sample activity, on the four test shops. `seed-parts.test.mjs`: a page closed halfway, two at once, questions asked early. `seed-sites.test.mjs`: the `shop.js` of every site next to `core/`: a time for the first service today or tomorrow and three soon, a full day further on, every payment against the shop's own terms, and answers that fit their fields (`CORE_TEST_SHOP=<shop id>` for one). Run it after a change to a site's `shop.js`.
+- `test/core-browser.mjs`, `seed-browser.mjs`, `parts-browser.mjs`, `console-browser.mjs`, `kit-browser.mjs`: in Chromium, run with `node`.
+- `test/console-words.test.mjs`: the words of `console/*.js` and `parts.js` as text. No straight apostrophe in what a person reads, and a card keeps its name after a payment.
 
 ## 14. Words
 

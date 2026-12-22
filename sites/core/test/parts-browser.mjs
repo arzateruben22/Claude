@@ -1078,7 +1078,7 @@ const STATES = [
   ["manage: a haircut is one haircut", () => draw("manage", fake({ manage: { get: () => ({ ok: true, booking: booking(), can: { change: true, move: true }, forms: [] }) } }), [], { token: "x" }), ["Move"], ["Change how many"]],
   ["manage: not paid yet", () => draw("manage", fake({ manage: { get: () => ({ ok: true, booking: booking({ status: "pending", paid: 0 }), can: { cancel: true }, forms: [] }) } }), [], { token: "x" }), ["The payment step is not finished yet", "Cancel"], ["Add to calendar"]],
   ["manage: held for later", () => draw("manage", fake({ manage: { get: () => ({ ok: true, booking: booking({ paid: 0, due: 0, quote: { totalCents: 0, holdCents: 5000, holdWhen: "later", holdAt: soon - HOUR } }), can: { cancel: true, move: true, card: true }, forms: [] }) } }), [], { token: "x" }), ["Held on your card from Wednesday, January 6", "Move", "Use a different card"]],
-  ["manage: closed for changes", () => draw("manage", fake({ manage: { get: () => ({ ok: true, booking: booking({ status: "arrived" }), can: { cancel: false, move: false, card: false }, forms: [] }) } }), [], { token: "x" }), ["You're checked in.", "Due at the visit"], ["Move", "Please ask the shop."]],
+  ["manage: closed for changes", () => draw("manage", fake({ manage: { get: () => ({ ok: true, booking: booking({ status: "arrived" }), can: { cancel: false, move: false, card: false }, forms: [] }) } }), [], { token: "x" }), ["You’re checked in.", "Due at the visit"], ["Move", "Please ask the shop."]],
   ["manage: too late for changes", () => draw("manage", fake({ manage: { get: () => ({ ok: true, booking: booking(), can: {}, forms: [] }) } }), [], { token: "x" }), ["Please ask the shop.", "Add to calendar"], ["Move"]],
   ["manage: a shop that has not said how long a visit takes", () => draw("manage", fake({ manage: { get: () => ({ ok: true, booking: booking(), can: { move: true }, forms: [] }) } }), [], { token: "x", calendar: false }), ["Directions"], ["Add to calendar"]],
   ["done: without the calendar", () => draw("done", real, [{ booking: booking() }], { calendar: false }), ["Directions"], ["Add to calendar"]],
@@ -1561,9 +1561,9 @@ act("account: checked in, called off, and a shop without services", async () => 
   out.some = heads();
   return out;
 }, (out) => {
-  assert.match(out.arrived[0], /You're checked in\.\s*\$22\.50 is left to pay\./);
+  assert.match(out.arrived[0], /You’re checked in\.\s*\$22\.50 is left to pay\./);
   assert.equal(out.arrived[1], 0, "nothing to move or cancel any more");
-  assert.match(out.paid, /You're checked in\.\s*Nothing is left to pay\./);
+  assert.match(out.paid, /You’re checked in\.\s*Nothing is left to pay\./);
   assert.deepEqual(out.past, ["Coming up", "Past visits", "Your details"]);
   assert.deepEqual(out.cancelled[0], ["Coming up", "Past and canceled", "Your details"]);
   assert.match(out.cancelled[1], /Canceled on Monday, January 4\./);

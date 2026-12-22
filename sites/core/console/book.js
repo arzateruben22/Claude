@@ -583,7 +583,7 @@
     state.slot = null;
     state.walkIn = false;
     state.pick = { date: dateOf(at, slot.start), from: dateOf(at, slot.start), person: null };
-    state.dropped = whenWords(at, slot.start) + " doesn't fit any more. Pick another time.";
+    state.dropped = whenWords(at, slot.start) + " doesn’t fit any more. Pick another time.";
     at.redraw();
   }
 
@@ -708,7 +708,7 @@
     const now = quote.dueNowCents;
     const isAll = policy.type === "prepay" || (now && now >= quote.totalCents);
     const what = isAll ? "it all" : "the deposit";
-    const choices = [{ id: "none", name: "Nothing today", note: policy.type && policy.type !== "none" ? "No fee can be charged if they don't come. They agreed to nothing." : null }];
+    const choices = [{ id: "none", name: "Nothing today", note: policy.type && policy.type !== "none" ? "No fee can be charged if they don’t come. They agreed to nothing." : null }];
     if (policy.type === "hold") choices.push({ id: "link", name: "Send a link to hold " + at.exact(quote.holdCents), note: "Held on their card, not charged." });
     else if (policy.type === "card") choices.push({ id: "link", name: "Send a link to put a card on file", note: "Nothing is charged for that." });
     else if (now) choices.push({ id: "link", name: "Send a link for " + what + ", " + at.exact(now) });
@@ -1036,7 +1036,7 @@
     const first = at.core.time.addDays(dateOf(at, row.start), 7 * state.weeks);
     const last = at.core.time.addDays(dateOf(at, row.start), 7 * state.weeks * state.count);
     body.push(ui.p(state.count === 1 ? "That is " + dayWords(at, first) + ", " + time + "." : "That is from " + dayWords(at, first) + " to " + dayWords(at, last) + ", always at " + time + "."),
-      ui.soft(used ? "This visit was paid from a pack or a plan. As many are booked as " + who + " has visits left, and the rest are listed here." : "Nothing is taken for them now, so no fee can be charged if they don't come. " + toldWords(at, row)));
+      ui.soft(used ? "This visit was paid from a pack or a plan. As many are booked as " + who + " has visits left, and the rest are listed here." : "Nothing is taken for them now, so no fee can be charged if they don’t come. " + toldWords(at, row)));
     return {
       title: "The same again", body: body,
       slab: { say: "Book " + (state.count === 1 ? "1 more" : state.count + " more") + " for " + who, doing: "Booking", do: async function () {
@@ -1123,7 +1123,7 @@
       : row.mode === "session" ? list(row.services).join(", ") + ". " + at.plural(placesOf(row), "place")
         : row.mode === "day" ? list(row.lines).map(function (line) { return (line.qty > 1 ? line.qty + " " : "") + line.name; }).join(", ")
           : row.mode === "days" ? list(row.services).join(", ") : list(row.services).join(", ") + ". " + longWords(at, Math.round((row.end - row.start) / MINUTE));
-    const state = row.status === "arrived" ? "Here now" : row.status === "done" ? "Done" : row.status === "no_show" ? "Didn't show up" : row.status === "pending" ? "Booking right now" : null;
+    const state = row.status === "arrived" ? "Here now" : row.status === "done" ? "Done" : row.status === "no_show" ? "Didn’t show up" : row.status === "pending" ? "Booking right now" : null;
     const ends = { drop: "Drops off", pick: "Picks up", stay: "In the shop" }[kind] || null;
     const isCar = row.mode === "days" && hasCar(row);
     const time = kind === "pick" ? row.end : row.start;
@@ -1151,7 +1151,7 @@
       };
       return {
         key: "roster-" + row.id, name: who, note: [at.plural(placesOf(row), "place"), row.dueCents ? at.exact(row.dueCents) + " due" : null, list(row.missingForms).length ? "A form is not filled in yet" : null].filter(Boolean).join(". "), go: ["visit", row.id], soft: ["done", "no_show"].includes(row.status),
-        right: row.status === "arrived" ? "Here" : row.status === "done" ? "Done" : row.status === "no_show" ? "Didn't come" : null,
+        right: row.status === "arrived" ? "Here" : row.status === "done" ? "Done" : row.status === "no_show" ? "Didn’t come" : null,
         word: row.status === "confirmed" && isToday ? { say: "Check in", key: "here-" + row.id, label: "Check in " + who, doing: "Checking in", do: change("arrived", " is checked in.", "confirmed") } : null
       };
     }));
@@ -1242,7 +1242,7 @@
   /* What Other offers on the list and on the grid. */
   function calendarOther(at, date, person) {
     return [
-      { say: "Who's waiting", go: ["waits"] },
+      { say: "Who’s waiting", go: ["waits"] },
       { say: "Block time", note: "Lunch, a day off, a bay that is broken.", go: ["block", null, { hand: { date: date, resourceId: person } }] },
       at.isOwner && date >= at.today() ? { say: "Close this day", note: longDay(date) + ". Move or cancel who is booked.", go: ["close-day", date] } : null,
       { say: "Pick a date", open: function () { pickDate(at, date); } }
@@ -1420,6 +1420,13 @@
     return out;
   }
 
+  /* The minutes a shop keeps free around a visit. A time right after somebody else's is not free when their work needs a pause. */
+  function pauseOf(at, row) {
+    const pauses = list(row.lines).map(function (line) { return (findIn(at.shop.services, line.id) || {}).buffer || {}; });
+    const most = function (side) { return Math.max.apply(null, [0].concat(pauses.map(function (one) { return one[side] || 0; }))) * 60000; };
+    return { before: most("before"), after: most("after") };
+  }
+
   /* The best other time for a visit: the first day that has one, as close as it gets to the hour they had, and
      nothing that was just offered to somebody else on this list. */
   async function findOther(at, row, items, after) {
@@ -1427,6 +1434,7 @@
     const clock = at.core.time.parts(row.start).minutes;
     const home = findIn(at.shop.resources, row.resourceId);
     const own = home && ["staff", "van"].includes(home.kind) ? { resourceId: row.resourceId } : {};
+    const pause = pauseOf(at, row);
     for (const who of Object.keys(own).length ? [own, {}] : [{}]) {
       const days = await at.ask("days", Object.assign({ from: after, count: 28 }, request, who));
       if (!days.ok) return { slot: null, why: days.error.message };
@@ -1436,7 +1444,7 @@
         const length = row.end - row.start;
         const free = got.slots.filter(function (slot) {
           if (given(slot.left) && slot.left > 1) return true;
-          return !items.some(function (one) { return one.slot && one.slot.resourceId === slot.resourceId && one.slot.start < slot.start + length && one.slot.start + one.length > slot.start; });
+          return !items.some(function (one) { return one.slot && one.slot.resourceId === slot.resourceId && one.slot.start - one.pause.before < slot.start + length + pause.after && one.slot.start + one.length + one.pause.after > slot.start - pause.before; });
         }).sort(function (a, b) { return Math.abs(at.core.time.parts(a.start).minutes - clock) - Math.abs(at.core.time.parts(b.start).minutes - clock) || a.start - b.start; });
         if (free.length) return { slot: free[0], why: null };
       }
@@ -1454,7 +1462,7 @@
       if (!got.ok) { job.items.push({ id: one.id, name: one.client, start: one.start, length: 0, slot: null, why: got.error.message }); continue; }
       const row = visitRow(at, got);
       const found = await findOther(at, row, job.items, at.core.time.addDays(state.date, 1));
-      job.items.push({ id: row.id, name: row.name, start: row.start, length: row.end - row.start, mode: row.mode, slot: found.slot, why: found.why, moved: false });
+      job.items.push({ id: row.id, name: row.name, start: row.start, length: row.end - row.start, pause: pauseOf(at, row), mode: row.mode, slot: found.slot, why: found.why, moved: false });
       at.redraw();
     }
     job.planning = false;
@@ -1607,8 +1615,8 @@
     change: { place: "main", under: "any", title: "Change", getting: "the visit", load: getVisit, draw: drawChange },
     repeat: { place: "main", under: "any", title: "The same again", getting: "the visit", load: getVisit, draw: drawRepeat },
     waits: {
-      place: "main", under: "any", title: "Who's waiting", getting: "the waiting list", load: function (at) { return at.ask("waits", {}); },
-      draw: function (at, data) { return { title: "Who's waiting", body: [at.ui.el("h1", { tabindex: "-1" }, "Who's waiting"), at.ui.slabSpot(), data.waits.length ? waitRows(at, data.waits, true) : at.ui.p("Nobody is waiting for an opening.")], slab: { say: "Add a booking", go: ["book"] } }; }
+      place: "main", under: "any", title: "Who’s waiting", getting: "the waiting list", load: function (at) { return at.ask("waits", {}); },
+      draw: function (at, data) { return { title: "Who’s waiting", body: [at.ui.el("h1", { tabindex: "-1" }, "Who’s waiting"), at.ui.slabSpot(), data.waits.length ? waitRows(at, data.waits, true) : at.ui.p("Nobody is waiting for an opening.")], slab: { say: "Add a booking", go: ["book"] } }; }
     },
     block: {
       place: "main", under: "any", title: "Block time", getting: "the people", draw: drawBlock,

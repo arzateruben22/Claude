@@ -1,8 +1,4 @@
-/* The page behind every link the shop emails, and the client's own page.
-
-   A visit, the sign-in and the client's page are drawn here. A pay link, a gift card, what was bought and a place on
-   the waiting list are the core's own parts, with this page's words. The link's key is taken out of the address by the
-   core; the history entry remembers which kind of link it was, so a reload shows the same thing again. */
+/* The page behind every emailed link, and the client’s own page. */
 (function () {
   "use strict";
 
@@ -10,15 +6,14 @@
   const S = window.LayoverShared(core);
   const make = S.make, person = S.person, short = S.short;
   const MINUTE = 60000;
-  const SHOWN = 4;                 // past visits before the button for the rest
+  const SHOWN = 4;
   const view = document.getElementById("view");
   const live = document.getElementById("live");
   const sheet = S.makeSheet(document.getElementById("sheet"), function () { return view.querySelector("h1"); });
-  let turn = 0;                    // the latest thing asked for. Answers to older ones are dropped
+  let turn = 0;
   let part = null;
-  let shown = null;                // the kind of link on the page now
+  let shown = null;
 
-  // ---------------------------------------------------------------- which link
 
   function markIn(hash) {
     const found = /^#(?:.*&)?(p|m|w|g|c|in)=/.exec(hash || "");
@@ -51,7 +46,7 @@
   }
   function say(words) { live.textContent = ""; setTimeout(function () { live.textContent = words; }, 60); }
 
-  /* The shape every screen of this page has: the block with the answer, the buttons in it, and the rest beside it. */
+  /* The shape every screen of this page has. */
   function screen(color, block, buttons, rest) {
     const section = make("section", "visit");
     const top = make("div", "block");
@@ -68,44 +63,46 @@
     return section;
   }
   function bigTime(ms) {
-    const at = S.clock(ms);
-    const node = make("p", "time"), signs = make("span", "time__signs");
-    at.short.split("").forEach(function (sign) { signs.append(make("span", sign === ":" ? "time__colon" : "time__digit", sign)); });
-    node.append(signs, make("span", "time__half", at.half));
+    const node = make("p", "time");
+    node.append.apply(node, S.bigTime(ms));
     return node;
   }
-  function callLine() {
-    const node = S.link("text-button", "Call " + core.shop.phoneLabel, "tel:" + core.shop.phone);
-    return node;
+  function callLine(className) { return S.link(className || "text-button", "Call " + core.shop.phoneLabel, "tel:" + core.shop.phone); }
+  /* Until the shop has answered. */
+  function waiting(words) {
+    const hold = make("p", "time"), line = make("span", "time__hold");
+    line.setAttribute("aria-hidden", "true");
+    hold.append(line);
+    draw([screen(null, [make("h1", "", words), hold], [])]);
   }
-  function waiting(words) { draw([screen(null, [make("h1", "", words)], [])]); }
+  function fromMemory(one) {
+    const barber = person(one.resourceId);
+    draw([screen(barber.color, [make("h1", "", barber.name + " has you at"), bigTime(one.start), make("p", "who", dateLine(one))], [])]);
+  }
 
   /* A link that is too old, or not one of ours. */
   function noLink(error, focus) {
     const isOffline = error.code === "offline" || !navigator.onLine;
     const isLink = ["expired", "not_found", "bad_request"].includes(error.code);
-    const words = isOffline ? "You're offline. Your time is still yours." : isLink ? "This link doesn't work any more." : "We can't reach the shop right now.";
+    const words = isOffline ? "You’re offline. Your time is still yours." : isLink ? "This link has run out." : "We can’t reach the shop right now.";
     draw([screen(null, [make("h1", "", words), make("p", "", isLink ? "Sign in with your email to see your visits, or call us." : "Try again in a moment, or call us.")],
       [isLink ? S.button("button", "Sign in", function () { forgetMark(); show(true); }) : S.button("button", "Try again", function () { show(true); }), callLine()])], focus);
   }
 
-  // ---------------------------------------------------------------- one visit
 
-  function dateLine(booking) {
-    const date = S.dateOf(booking.start);
-    return (S.isToday(date) ? "Today, " : "") + S.dayName(date) + ". Out by " + short(booking.end) + ".";
-  }
+  const dateLine = S.dateLine;
 
-  /* The time is what someone opens this link for, so it is the biggest thing on the page. */
   async function showVisit(focus, note) {
     const mine = turn;
     const token = core.token("m");
-    if (!token) { forgetMark(); return showAccount(focus); }
-    if (!view.querySelector(".visit")) waiting("Looking up your time");
+    if (!token) { forgetMark(); return core.account.signedIn() ? showAccount(focus) : showSignIn("That link isn’t complete. Open it from the email again, or sign in with your email.", focus); }
+    const known = S.mine().find(function (one) { return one.token === token; });
+    if (!view.querySelector(".visit .time__digit")) { if (known) fromMemory(known); else waiting("Your time"); }
     const answer = await core.manage.get(token);
     if (mine !== turn) return;
-    if (!answer.ok) { noLink(answer.error, focus); return; }
+    if (!answer.ok) { if (["not_found", "expired", "bad_request"].includes(answer.error.code)) S.dropMine(token); noLink(answer.error, focus); return; }
     const booking = answer.booking, can = answer.can || {};
+    S.keepMine(booking, token);
     const barber = person(booking.resourceId) || { name: booking.resourceName, color: "" };
     const started = booking.start <= core.time.now();
     const isOver = booking.status === "done" || (started && booking.end <= core.time.now());
@@ -115,8 +112,8 @@
     if (["cancelled", "expired", "no_show"].includes(booking.status)) {
       const lines = {
         cancelled: ["Canceled", S.when(booking.start) + " with " + barber.name + " is open for someone else.", note || "Nothing more is needed from you."],
-        expired: ["This wasn't booked", "The card step wasn't finished in time, so we let " + S.when(booking.start) + " with " + barber.name + " go.", "Nothing was charged."],
-        no_show: ["You weren't here", S.when(booking.start) + " with " + barber.name + ".", "If that's wrong, call us."]
+        expired: ["This wasn’t booked", "The card step wasn’t finished in time, so we let " + S.when(booking.start) + " with " + barber.name + " go.", "Nothing was charged."],
+        no_show: ["You weren’t here", S.when(booking.start) + " with " + barber.name + ".", feeWords(booking) + " If that’s wrong, call us."]
       }[booking.status];
       draw([screen(null, [make("h1", "", lines[0]), make("p", "visit__line", lines[1]), make("p", "", lines[2])],
         [S.button("button", "Pick a new time", function () { again(booking, true); }), callLine()])], focus);
@@ -124,7 +121,7 @@
     }
 
     const pending = booking.status === "pending";
-    const title = pending ? "Not booked yet" : isOver ? barber.name + " had you at" : started ? "You're with " + barber.name + " since" : barber.name + " has you at";
+    const title = pending ? "Not booked yet" : isOver ? barber.name + " had you at" : started ? "You’re with " + barber.name + " since" : barber.name + " has you at";
     const buttons = [];
     if (!pending && can.move) buttons.push(S.button("button", "Move it", function () { move(token); }));
     if (can.cancel) buttons.push(S.button("text-button", "Cancel it", function () { askCancel(token, booking, answer.cancelOutcome); }));
@@ -132,12 +129,12 @@
     if (!buttons.length) buttons.push(callLine());
 
     const rest = [];
-    if (pending) rest.push(make("p", "", "The card step isn't finished. We hold this time a few minutes for you, and then let it go. Nothing was charged."));
+    if (pending) rest.push(make("p", "", "The card step isn’t finished. We hold this time a few minutes for you, and then let it go. Nothing was charged."));
     else if (isOver) rest.push.apply(rest, record(booking));
     else {
-      rest.push(S.trip(booking));
-      if (!can.move && !started) rest.push(make("p", "", "It can't be moved here any more. Call us and we'll sort it out."));
-      if (started) rest.push(make("p", "", "It has started, so it can't be changed here."));
+      rest.push(S.trip(booking, can));
+      if (!can.move && !started) rest.push(make("p", "", (booking.moves >= core.shop.booking.moves ? "You’ve moved it " + (["", "once", "twice", "three times"][booking.moves] || booking.moves + " times") + ". To move it again, call us." : "It can’t be moved here now. Call us and we’ll sort it out.")));
+      if (started) rest.push(make("p", "", "It has started, so it can’t be changed here."));
       else {
         const row = make("p", "visit__links");
         row.append(S.calendar(booking, "text-button"), S.directions("text-button"), callLine());
@@ -148,6 +145,13 @@
     document.title = (pending ? "Not booked yet" : short(booking.start) + " with " + barber.name) + ", " + core.shop.name;
     draw([screen(barber.color, [status, make("h1", "", title), bigTime(booking.start), make("p", "who", dateLine(booking))], buttons, rest)], focus || !!words);
     if (words) say(words);
+  }
+
+  /* What a missed visit cost, from its receipts. */
+  function feeWords(booking) {
+    const fee = (booking.receipts || []).find(function (one) { return one.kind === "fee_no_show" && ["succeeded", "done"].includes(one.status); });
+    if (!fee) return "Nothing was charged.";
+    return core.money(fee.amountCents) + " was charged to your card" + (fee.card ? ", " + S.cardWords(fee.card) : "") + ".";
   }
 
   function justMoved() {
@@ -162,21 +166,20 @@
   function cardLine(token, booking, canCard) {
     const policy = (booking.quote || {}).policy || {};
     const box = make("div", "visit__card");
-    if (policy.noShowFeeCents) box.append(make("p", "", "Your card holds the chair. If you don't show, it is charged " + core.money(policy.noShowFeeCents) + "."));
+    if (policy.noShowFeeCents) box.append(make("p", "", "Your card holds the chair. If you don’t show, it is charged " + core.money(policy.noShowFeeCents) + "."));
     if (canCard) box.append(S.button("text-button", "Use another card", function (node) { otherCard(token, booking, node); }));
     return box;
   }
 
-  /* The times are on the first screen, so that is where a visit is moved: the same lines, theirs first. */
   function move(token) {
     try { sessionStorage.setItem(core.shop.id + ":moving", token); } catch (err) { return askCall(); }
     location.href = "index.html#move";
   }
-  function askCall() { say("This browser can't keep your visit while you pick. Call " + core.shop.phoneLabel + "."); }
+  function askCall() { say("This browser can’t keep your visit while you pick. Call " + core.shop.phoneLabel + "."); }
 
   function again(booking, isNew) {
     const line = (booking.lines || [])[0] || {};
-    core.remember("again", { serviceId: line.id, options: (line.options || []).map(function (one) { return one.id || one; }), resourceId: isNew ? null : booking.resourceId });
+    core.remember("again", { serviceId: line.id, options: S.optionIds(line), resourceId: isNew ? null : booking.resourceId });
     location.href = "index.html";
   }
 
@@ -191,23 +194,42 @@
         S.clearRefusal(body);
         const answer = await S.working(yes, function () { return core.manage.cancel(token); });
         if (!answer) return;
-        if (!answer.ok) { S.refuse(body, S.errorWords(answer.error)); return; }
+        if (!answer.ok) {
+          if (["not_allowed", "too_late", "conflict"].includes(answer.error.code)) {
+            body.replaceChildren(make("p", "", "It has started, so it can’t be canceled here. Call us and we’ll sort it out."), callLine("button button--main"), S.button("text-button", "Close", sheet.close));
+            turn += 1;
+            showVisit(false);
+            return;
+          }
+          S.refuse(body, S.errorWords(answer.error));
+          return;
+        }
         sheet.close();
         turn += 1;
-        await showVisit(true, doneWords(answer.outcome || outcome));
+        await showVisit(true, doneWords(answer, booking, outcome));
       });
       body.append(yes, S.button("text-button", "Keep it", sheet.close));
       place.append(sheet.head(["Cancel ", make("span", "sheet__time", S.when(booking.start)), " with " + barber.name + "?"]), body);
     });
   }
+  /* Before: what goes back, and where to. */
   function outcomeWords(booking, outcome) {
     if (!outcome.free) return outcome.sentence;
-    return "It's free. " + (booking.paid ? core.money(outcome.refundCents || booking.paid) + " goes back to your card. " : "Nothing is charged. ")
+    const back = outcome.refundCents || 0;
+    return "It’s free. " + (back ? core.money(back) + " goes back to your card. " : booking.paid ? "" : "Nothing is charged. ")
+      + (outcome.returnGiftCents ? core.money(outcome.returnGiftCents) + " goes back on your gift card. " : "")
       + (outcome.returnCredit ? "Your paid cut goes back on your count. " : "") + "The time opens up for someone else at once.";
   }
-  function doneWords(outcome) {
-    if (outcome.chargeCents) return core.money(outcome.chargeCents) + " was charged to your card.";
-    return "Nothing was charged." + (outcome.returnCredit ? " Your paid cut is back on your count." : "") + (outcome.returnGiftCents ? " " + core.money(outcome.returnGiftCents) + " is back on your gift card." : "");
+  /* After: what was charged, and what went back. */
+  function doneWords(answer, booking, before) {
+    const outcome = answer.outcome || before || {};
+    const back = typeof answer.refundedCents === "number" ? answer.refundedCents : outcome.refundCents || 0;
+    const out = [];
+    if (outcome.chargeCents) out.push(core.money(outcome.chargeCents) + " was charged to your card.");
+    if (back) out.push(core.money(back) + " is on its way back to your card. Banks take a few days.");
+    if (outcome.returnGiftCents) out.push(core.money(outcome.returnGiftCents) + " is back on your gift card.");
+    if (outcome.returnCredit) out.push("Your paid cut is back on your count.");
+    return out.length ? out.join(" ") : "Nothing was charged.";
   }
 
   async function otherCard(token, booking, node) {
@@ -229,25 +251,19 @@
       });
     });
   }
-  function problemLine(words) {
-    const line = make("p", "notice", words);
-    line.setAttribute("role", "alert");
-    return line;
-  }
+  const problemLine = S.alertLine;
 
-  // ---------------------------------------------------------------- signing in
 
   async function openAccount() {
     const mine = turn;
     const token = core.token("in");
     if (core.account.signedIn() && !markIn(location.hash) && !token) { forgetMark(); return showAccount(); }
-    waiting("Signing you in");
+    waiting("Your visits");
     const answer = token ? await core.account.open(token) : { ok: false, error: { code: "expired" } };
     if (mine !== turn) return;
     forgetMark();
-    // A link works once. Opened again on the same phone, the page is simply still signed in.
     if (answer.ok || core.account.signedIn()) return showAccount(true);
-    showSignIn(["server", "offline"].includes(answer.error.code) ? S.errorWords(answer.error) : "That link was used already, or it's older than 15 minutes. Ask for a new one.", true);
+    showSignIn(["server", "offline"].includes(answer.error.code) ? S.errorWords(answer.error) : "That link was used already, or it’s older than 15 minutes. Ask for a new one.", true);
   }
 
   function showSignIn(note, focus) {
@@ -265,11 +281,21 @@
       if (!answer.ok) { S.refuse(form, S.errorWords(answer.error)); return; }
       sent(email, answer.demoLink);
     });
-    const rest = [make("h2", "", "What's in here"), make("p", "", "The time you have coming up, what your barber wrote down about the last cut, your receipts, saved cards and paid cuts.")];
+    const rest = [make("h2", "", "Once you’re in"), make("p", "", "The time you have coming up, what your barber wrote down about the last cut, your receipts, saved cards and paid cuts.")];
     if (pending && pending.open && pending.slot) rest.unshift(make("p", "visit__line", "Sign in, and you go on with " + S.when(pending.slot.start) + " with " + person(pending.slot.resourceId).name + "."));
+    const here = S.mine();
+    if (here.length) {
+      const list = make("ul", "rows rows--here");
+      here.forEach(function (one) {
+        const item = make("li");
+        item.style.setProperty("--c", person(one.resourceId).color);
+        item.append(S.link("text-button", (S.isToday(S.dateOf(one.start)) ? "Today, " : "") + S.when(one.start) + " with " + person(one.resourceId).name, visitLink(one)));
+        list.append(item);
+      });
+      rest.unshift(make("h2", "", "Booked on this device"), list);
+    }
     if (core.mode === "demo") {
       const sample = S.button("text-button", "Look around as a sample client", async function (node) {
-        // The sample clients are made up anew when the core changes, so one of these is there.
         for (const email of ["dev.tanaka@example.com", "emilio.solis@example.com", "sofia.mercer@example.com"]) {
           const answer = await S.working(node, function () { return core.account.link(email); });
           if (answer && answer.ok && answer.demoLink) { location.href = answer.demoLink; return; }
@@ -279,7 +305,7 @@
       rest.push(sample);
     }
     document.title = "Your visits, " + core.shop.name;
-    draw([screen(null, [note ? make("p", "visit__note", note) : null, make("h1", "", "Your visits"), make("p", "", "Type your email and we send you a link. There's no password."), form], [], rest)], focus);
+    draw([screen(null, [note ? make("p", "visit__note", note) : null, make("h1", "", "Your visits"), make("p", "", "Type your email and we send you a link. There’s no password."), form], [], rest)], focus);
     if (note) say(note);
   }
 
@@ -296,12 +322,11 @@
     draw([screen(null, block, buttons)], true);
   }
 
-  // ---------------------------------------------------------------- the client's page
 
   async function showAccount(focus) {
     const mine = turn;
     if (!core.account.signedIn()) { showSignIn("", focus); return; }
-    if (!view.querySelector(".mine")) waiting("Getting your visits");
+    if (!view.querySelector(".mine")) waiting("Your visits");
     const me = await core.account.me();
     if (mine !== turn) return;
     if (!me.ok) { if (me.error.code === "sign_in") showSignIn("You were signed out because it has been a while.", focus); else noLink(me.error, focus); return; }
@@ -309,6 +334,7 @@
     const next = me.upcoming[0];
     const pending = core.recall("again");
     const block = [make("h1", "", "Your visits"), make("p", "visit__line", me.client.name)];
+    me.upcoming.slice(0, 2).forEach(function (one) { S.keepMine(one, one.token, true); });
     const buttons = [];
     let color = null;
     if (pending && pending.open && pending.slot && pending.slot.start > core.time.now()) {
@@ -332,9 +358,9 @@
     const past = me.past.length ? log(me.past, function (one) { return record(one).concat(one.status === "done" ? [S.button("text-button", "Same again", function () { again(one); })] : []); }, SHOWN) : null;
     if (past) rest.push(group("Past visits", past));
     const others = (me.receipts || []).filter(function (one) { return !one.bookingId; });
-    if (others.length) rest.push(group("Other receipts", plainList(others.map(function (one) { return [one.what + ", " + core.moneyExact(one.cents), S.dayName(S.dateOf(one.at)) + ". " + one.how + "."]; }))));
+    if (others.length) rest.push(group("Receipts", plainList(others.map(function (one) { return [one.what + ", " + core.moneyExact(one.cents), S.dayName(S.dateOf(one.at)) + ". " + one.how.replace(" ending in ", " ending ") + "."]; }))));
     if ((me.cards || []).length) rest.push(group("Saved cards", cards(me.cards)));
-    rest.push(S.button("text-button", "Sign out", async function (node) { await S.working(node, core.account.out); turn += 1; showSignIn("You're signed out.", true); }));
+    rest.push(S.button("text-button", "Sign out", async function (node) { await S.working(node, S.signOut); turn += 1; showSignIn("You’re signed out.", true); }));
     if (core.previewLine()) rest.push(make("p", "c-note c-note--preview", core.previewLine()));
     document.title = "Your visits, " + core.shop.name;
     const node = screen(color, block, buttons, rest);
@@ -342,7 +368,7 @@
     draw([node], focus);
   }
 
-  function visitLink(booking) { return "account.html#m=" + encodeURIComponent(booking.token); }
+  function visitLink(booking) { return S.visitHref(booking.token); }
   function group(words, body) {
     const section = make("section", "mine__part");
     section.append(make("h2", "", words), body);
@@ -381,11 +407,12 @@
     const out = [];
     const notes = (booking.visit || []).map(function (one) { return one.label + ": " + one.value; });
     if (notes.length) out.push(make("p", "log__notes", notes.join(". ") + "."));
-    if ((booking.quote || {}).creditUsed) out.push(make("p", "", "One of your paid cuts covered it."));
+    if ((booking.quote || {}).creditUsed && !["cancelled", "no_show"].includes(booking.status)) out.push(make("p", "", "A paid cut covered the " + (((booking.lines || [])[0] || {}).name || "cut").toLowerCase() + "."));
     (booking.receipts || []).filter(function (one) { return one.status === "succeeded" || one.status === "done"; }).forEach(function (one) {
       const card = one.card ? S.cardWords(one.card) : one.mode === "cash" ? "cash" : "";
       const kind = one.kind === "tip" ? "Tip " : one.kind === "fee_no_show" ? "Missed visit fee " : "Paid ";
-      out.push(make("p", "", kind + core.moneyExact(one.amountCents) + (one.tipCents && one.kind !== "tip" ? " with the tip" : "") + (card ? ", " + card : "") + "."
+      const tip = one.kind !== "tip" && one.tipCents ? one.tipCents : 0;
+      out.push(make("p", "", kind + core.moneyExact(one.amountCents - tip) + (tip ? " and a tip of " + core.moneyExact(tip) : "") + (card ? ", " + card : "") + "."
         + (one.refundedCents ? " " + core.moneyExact(one.refundedCents) + " went back to you." : "")));
     });
     return out;
@@ -397,7 +424,7 @@
     row.setAttribute("aria-hidden", "true");
     for (let i = 0; i < Math.min(one.left, 10); i += 1) row.append(make("i"));
     const section = group(one.left + " paid " + (one.left === 1 ? what.name.toLowerCase() : what.many) + " left", row);
-    section.append(make("p", "", (one.expiresAt ? "Good until " + S.dayName(S.dateOf(one.expiresAt)) + ". " : "") + "Book while you're signed in, and one comes off."));
+    section.append(make("p", "", (one.expiresAt ? "Good until " + S.dayName(S.dateOf(one.expiresAt)) + ". " : "") + "Book while you’re signed in, and one comes off."));
     return section;
   }
 
@@ -429,37 +456,39 @@
         await showAccount(true);
         say("The card is removed.");
       });
-      body.append(make("p", "", "We don't keep it any longer. You can save one again when you book."), yes, S.button("text-button", "Keep it", sheet.close));
+      body.append(make("p", "", "We don’t keep it any longer. You can save one again when you book."), yes, S.button("text-button", "Keep it", sheet.close));
       place.append(sheet.head("Remove " + S.cardWords(card) + "?"), body);
     });
   }
 
-  // ---------------------------------------------------------------- pay links, gift cards, the waiting list
 
   function showPart() {
     const place = make("div", "part");
     draw([place]);
     part = core.parts.fromLink(place, {
       level: 1,
+      on: function (what, detail) {
+        const kind = (detail.purchase || {}).kind, left = place.querySelector(".c-purchase__balance");
+        if (what !== "loaded") return;
+        place.classList.toggle("gift", kind === "gift" || !!place.querySelector(".c-gift"));
+        if (left) left.style.setProperty("--left", Math.min(1, left.textContent.replace(/[^\d.]/g, "") * 100 / detail.purchase.detail.amountCents));
+      },
       inner: { pay: S.payOptions({ level: 2 }) },
-      paylink: { text: { title: "Your bill", tip: "Add a tip?", tip_other: "Another amount", go: "Continue to pay {amount}", thanks: "Thank you. {amount} is paid.", paid: "This is paid. Nothing more is due.", old_link: "This link is closed. Ask the shop for a new one.", wrong_link: "This link doesn't work. Ask the shop for a new one." } },
-      purchase: { text: { title_pack: "Your paid cuts", status_cancelled: "This was canceled.", cancelled: "Canceled. Your money is on its way back to your card.", pack: "{count} haircuts are on your count. Sign in with your email when you book, and they are used first.", to_account: "Your visits", show: "Show this at the shop, or type the code when you book.", worth: "{amount}" } },
+      paylink: { text: { title: "Your bill", tip: "Add a tip?", go: "Continue to pay {amount}", old_link: "This link is closed. Ask the shop for a new one.", wrong_link: "This link doesn’t work. Ask the shop for a new one." } },
+      purchase: { text: { title_pack: "Your paid cuts", cancelled: "Canceled. Your money is on its way back to your card.", pack: "{count} haircuts are on your count. Sign in with your email when you book, and they are used first.", to_account: "Your visits", show: "Show this at the shop, or type the code when you book.", worth: "{amount}" } },
       gift: { text: { show: "Show this at the shop, or type the code when you book.", worth: "{amount} to spend", title: "From {from}" } },
       wait: {
-        text: { title: "You're on the list", asked: "{what}, {day}.", asked_until: "{what}, any day from {day} to {until}.", none: "Nothing is open yet. If a chair opens we email you. First one to take it gets it.", free: "Open right now. First one to take it gets it.", leave: "Take me off the list", gone: "You're off the list." },
+        text: { title: "You’re on the list", asked: "{what}, {day}.", asked_until: "{what}, any day from {day} to {until}.", none: "Nothing is open yet. If a chair opens we email you. First one to take it gets it.", free: "Open right now. First one to take it gets it.", leave: "Take me off the list", gone: "You’re off the list." },
         onPick: function (slot, entry) {
           const line = (entry.lines || [])[0] || {};
-          core.remember("again", { serviceId: line.id, options: (line.options || []).map(function (one) { return one.id || one; }), slot: { start: slot.start, resourceId: slot.resourceId || entry.resourceId }, open: true });
+          core.remember("again", { serviceId: line.id, options: S.optionIds(line), slot: { start: slot.start, resourceId: slot.resourceId || entry.resourceId }, open: true });
           location.href = "index.html";
         }
       }
     });
   }
 
-  // ---------------------------------------------------------------- begin
 
-  /* Another link to this same page only changes the part after the #. The core's parts follow that by themselves, but
-     only from one of theirs to another. */
   window.addEventListener("hashchange", function () { if (markIn(location.hash)) show(true); });
   document.getElementById("mine").addEventListener("click", function (event) {
     event.preventDefault();
@@ -473,11 +502,13 @@
   });
   window.addEventListener("online", function () { if (view.querySelector("h1") && /offline/.test(view.querySelector("h1").textContent)) show(); });
 
-  waiting("One moment");
-  // Someone may be back from their bank's own page: a card for this visit, or the money for a pay link.
+  const early = markIn(location.hash) || (history.state || {}).corePart || null;
+  if (!early && !core.account.signedIn()) showSignIn("");
+  else waiting(early === "m" ? "Your time" : early ? core.shop.name : "Your visits");
   core.pay.resume().catch(function () { return null; }).then(function (back) {
     return core.ready().then(function () {
-      const result = show();
+      const typing = view.querySelector(".sign") && !currentMark() && !core.account.signedIn();
+      const result = typing ? null : show();
       if (back && !back.ok && back.error) Promise.resolve(result).then(function () { const title = view.querySelector("h1"); if (title) title.after(problemLine(back.error.message)); });
     });
   }).catch(function () { noLink({ code: "server" }); });

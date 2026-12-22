@@ -105,6 +105,7 @@ window.SHOP = {
      The readings are six cars, one in each column, so a car reads the same every time. The fourth has a hood that was painted again,
      the sixth a rear quarter. Nothing is measured on a maintenance wash. Only the demo reads this. */
   seed: {
+    notes: { extra: null },
     words: ["Black car, please don’t judge the swirls.", "It’s two weeks old. I want to keep it that way.", "There’s a scratch on the left door I’d like you to look at.", "Been through the tunnel wash too often.",
       "It was wrapped until last month.", "Can I drop it off the evening before?", "It sleeps outside, under a tree.", "The hood was painted again in 2023."],
     answers: {

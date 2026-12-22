@@ -39,7 +39,7 @@
   function called(at, order) {
     if (given(order.number)) return String(order.number);
     const name = firstOf(at, order);
-    return upper(name) + (/s$/i.test(name) ? "'" : "'s") + " order";
+    return upper(name) + (/s$/i.test(name) ? "’" : "’s") + " order";
   }
 
   function titled(at, order) { return (given(order.number) ? "Order " : "") + called(at, order); }
@@ -162,7 +162,7 @@
           return ui.button({ say: way[1], on: state.how === way[0], key: "way-" + way[0], open: function () { state.how = way[0]; again(slip, "way-" + way[0]); } });
         })),
         state.how === "cash" ? cashPart(at, cents, state, slip, ui) : null,
-        state.how === "reader" ? ui.p("Take " + at.exact(cents) + " on your reader first. This screen can't see the reader, so only tap when it says approved.") : null
+        state.how === "reader" ? ui.p("Take " + at.exact(cents) + " on your reader first. This screen can’t see the reader, so only tap when it says approved.") : null
       ];
     };
   }
@@ -487,7 +487,7 @@
         el("p.k-what.is-strong", { class: due[1] ? "is-alert" : null }, due[0]),
         unpaid(at, order), noteOf(at, order), ui.slabSpot(), linesOf(at, order),
         ui.buttons([order.contact && order.contact.phone ? { say: "Call " + firstOf(at, order), href: "tel:" + String(order.contact.phone).replace(/[^\d+]/g, "") } : null, { say: "Print the ticket", open: function () { at.print(ticketPaper(at, order)); } },
-          data.client ? { say: "Open " + firstOf(at, order) + "'s book", go: ["client", data.client.id] } : null]),
+          data.client ? { say: "Open " + firstOf(at, order) + "’s book", go: ["client", data.client.id] } : null]),
         ui.head("The bill"),
         ui.bill([["The order", quote.subtotalCents], quote.discountCents ? [quote.discountLabel || "Discount", -quote.discountCents] : null, quote.taxCents ? ["Tax", quote.taxCents] : null, quote.tipCents ? ["Tip", quote.tipCents] : null, ["Total", quote.totalCents]].filter(Boolean)),
         ui.head("Payments"),
@@ -673,7 +673,7 @@
     };
     const form = ui.form([
       ui.box({ name: "name", label: "Name for the order", need: "Type a name to call out.", max: 80, attrs: { autocapitalize: "words" } }), ui.box({ name: "phone", label: "Phone", type: "tel", max: 30 }),
-      ui.box({ name: "email", label: "Email", type: "email", help: "For the receipt, and to say it's ready.", max: 120 }), ui.box({ name: "note", label: "Anything the kitchen should know?", type: "long", rows: 2, max: 300 })
+      ui.box({ name: "email", label: "Email", type: "email", help: "For the receipt, and to say it’s ready.", max: 120 }), ui.box({ name: "note", label: "Anything the kitchen should know?", type: "long", rows: 2, max: 300 })
     ]);
     const holder = el("div.k-take", form);
     holder.form_ = form;

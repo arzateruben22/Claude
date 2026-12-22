@@ -20,7 +20,7 @@
            title: data.client.name,
            body: [at.ui.el("h1", data.client.name), ...],          // nodes, texts and lists of them. null is left out
            slab: { say: "Book Danny", go: ["book", null, { hand: { clientId: at.id } }] },   // null or nothing: no slab
-           side: { title: "Danny's book", body: [...] }            // the third column of a wide desktop. Optional
+           side: { title: "Danny’s book", body: [...] }            // the third column of a wide desktop. Optional
          })
        }
      } });
@@ -219,9 +219,9 @@
   const STEPS = {
     visit: { arrive: "Check in {who}", pay: "Check out {who}, {due}", finish: "Finish {who}", again: "Book {who} again" },
     table: { arrive: "Seat {party}, {count}", pay: "Check out {party}, {due}", finish: "{table} is clear", again: "Book {party} again" },
-    van: { way: "On my way to {who}", arrive: "I'm here", pay: "Check out {who}, {due}", finish: "Finish {who}", again: "Book {who} again" },
+    van: { way: "On my way to {who}", arrive: "I’m here", pay: "Check out {who}, {due}", finish: "Finish {who}", again: "Book {who} again" },
     session: { arrive: "Check in {who}, {places}", pay: "Check out {who}, {due}", finish: "Finish {who}", again: "Book {who} again" },
-    days: { arrive: "Check in {car}", ready: "Tell {who} it's ready", pay: "Check out {who}, {due}", finish: "Finish {who}", again: "Book {who} again" },
+    days: { arrive: "Check in {car}", ready: "Tell {who} it’s ready", pay: "Check out {who}, {due}", finish: "Finish {who}", again: "Book {who} again" },
     day: { pay: "Check out {who}, {due}", finish: "Finish {who}", again: "Book {who} again" }
   };
   const BUSY = { arrive: "Checking in", way: "Telling them", ready: "Telling them", finish: "Finishing" };
@@ -1093,7 +1093,7 @@
     function drawOffline() {
       const off = isOffline();
       frame.offline.hidden = !off || stage !== "open";
-      frame.offline.textContent = off ? "No connection since " + core.time.label(offlineSince, "time") + ". You can read what's here. Nothing can be changed or charged." : "";
+      frame.offline.textContent = off ? "No connection since " + core.time.label(offlineSince, "time") + ". You can read what’s here. Nothing can be changed or charged." : "";
       place.toggleAttribute("data-offline", off);
       place.querySelectorAll("[data-does]").forEach(function (node) {
         if (off) node.setAttribute("aria-disabled", "true"); else node.removeAttribute("aria-disabled");
@@ -1464,7 +1464,7 @@
       const ui = at.ui;
       return {
         title: "Not now",
-        body: [ui.el("h1", { tabindex: "-1" }, error.code === "not_found" ? "It isn't here any more." : "Not now"), ui.p(error.code === "not_found" ? "Somebody may have removed it. Go back and look again." : error.message),
+        body: [ui.el("h1", { tabindex: "-1" }, error.code === "not_found" ? "It isn’t here any more." : "Not now"), ui.p(error.code === "not_found" ? "Somebody may have removed it. Go back and look again." : error.message),
           error.code === "not_allowed" ? null : ui.buttons([{ say: "Try again", open: function () { at.again(true); } }])]
       };
     }
@@ -1942,7 +1942,7 @@
           }
           result = now || result;
         }
-        if (what.isLate) { busy = false; showWords([what.isMoney ? "It didn't go through. Nothing was charged." : "It didn't go through. Nothing was changed.", result.error.message], true); return; }
+        if (what.isLate) { busy = false; showWords([what.isMoney ? "It didn’t go through. Nothing was charged." : "It didn’t go through. Nothing was changed.", result.error.message], true); return; }
         setFree();
         // Another try of the same slip is the same request, unless the core has said no to it for good.
         if (!["server", "rate_limited"].includes(result.error.code)) idem = core.idem();
@@ -2097,8 +2097,8 @@
       const problem = el("p.k-box__error", { role: "alert", id: "k-sign-error", hidden: !signin.error }, signin.error || "");
       const isBusy = function (button, text) { button.setAttribute("aria-busy", "true"); button.querySelector(".k-slab__say").textContent = text; };
       const failed = function (text) { signin.error = text; drawSignIn(); const input = cover.querySelector("input"); if (input) { input.focus(); if (input.select) input.select(); } };
-      const top_ = [el("p.k-cover__shop", markOf(), el("span", core.shop.name)), el("h1", { tabindex: "-1" }, "Who's working?")];
-      if (away) top_.push(el("p", away === "station" ? "This screen's day is over. The owner can open it again." : "You were away for a while. Sign in to pick up where you were."));
+      const top_ = [el("p.k-cover__shop", markOf(), el("span", core.shop.name)), el("h1", { tabindex: "-1" }, "Who’s working?")];
+      if (away) top_.push(el("p", away === "station" ? "This screen’s day is over. The owner can open it again." : "You were away for a while. Sign in to pick up where you were."));
       let form;
       if (kinds === "pin") {
         const input = el("input.k-digits", { id: "k-pin", type: "text", inputmode: "numeric", autocomplete: "off", maxlength: 8, "data-first": true, "aria-describedby": "k-pin-help k-sign-error", "aria-invalid": signin.error ? "true" : null });
@@ -2108,7 +2108,7 @@
           if (button.getAttribute("aria-busy")) return;
           isBusy(button, "Opening");
           const got = await askStaff("pin", { pin: input.value.trim() });
-          if (!got.ok) { failed(!["rate_limited", "server"].includes(got.error.code) ? "That's not the PIN. It's " + core.shop.demoPin + "." : got.error.message); return; }
+          if (!got.ok) { failed(!["rate_limited", "server"].includes(got.error.code) ? "That’s not the PIN. It’s " + core.shop.demoPin + "." : got.error.message); return; }
           signedIn();
         } },
         el("div.k-cover__box", el("label", { for: "k-pin" }, "PIN"), input, problem,
@@ -2279,7 +2279,7 @@
     function drawPick(note, first) {
       padNow = pad(4, null, async function (digits) {
         if (!first) { drawPick(null, digits); return; }
-        if (digits !== first) { drawPick("They aren't the same. Start over."); return; }
+        if (digits !== first) { drawPick("They aren’t the same. Start over."); return; }
         await setDigits(digits);
         openConsole();
       });
@@ -2367,7 +2367,7 @@
       if (hand.step === "thanks") {
         coverPage("tip", [el("h1", { tabindex: "-1" }, "Thanks. Hand the phone back" + (staff ? " to " + staff : "") + "."),
           el("p", hand.tipCents ? core.moneyExact(hand.tipCents) + " tip. Nothing is charged yet." : "No tip. Nothing is charged yet."),
-          el("div.k-tips", el("button.k-tip.k-tip--short", { type: "button", onclick: function () { setStage("lock"); } }, staff ? "I'm " + staff : "I work here"),
+          el("div.k-tips", el("button.k-tip.k-tip--short", { type: "button", onclick: function () { setStage("lock"); } }, staff ? "I’m " + staff : "I work here"),
             el("button.k-tip.k-tip--short", { type: "button", onclick: function () { session.set(HAND, Object.assign({}, hand, { step: "ask" })); drawHand(); } }, "Change the tip"))]);
         return;
       }
@@ -2697,7 +2697,7 @@
     const minutes = Math.round((row.start - now) / MINUTE);
     if (row.status === "arrived") return row.arrivedAt ? "Here since " + at.label(row.arrivedAt, "time") : "Here now";
     if (row.status === "done") return "Finished";
-    if (row.status === "no_show") return "Didn't show up";
+    if (row.status === "no_show") return "Didn’t show up";
     if (row.status === "cancelled") return "Cancelled";
     if (at.core.time.today() !== at.core.time.parts(row.start).date) return at.label(row.start, "day") + ", " + at.label(row.start, "time");
     if (minutes < 0) return firstName(row.name) + " was due " + (minutes > -60 ? plural(-minutes, "minute") + " ago" : "at " + at.label(row.start, "time"));
@@ -2769,7 +2769,7 @@
     const out = got.outcomes || {};
     const paidSince = list(got.payments).some(function (payment) { return payment.status === "succeeded" && payment.kind !== "deposit" && payment.kind !== "card_setup" && row.arrivedAt && payment.settledAt >= row.arrivedAt; });
     const noShow = out.noShow && row.status === "confirmed" && now >= row.start + SOON
-      ? { say: "Didn't show up", note: out.noShow.feeCents ? "The fee is " + at.exact(out.noShow.feeCents) + ". You can also charge nothing." : "No fee.", open: function () { noShowSlip(at, got); } } : null;
+      ? { say: "Didn’t show up", note: out.noShow.feeCents ? "The fee is " + at.exact(out.noShow.feeCents) + ". You can also charge nothing." : "No fee.", open: function () { noShowSlip(at, got); } } : null;
     const place = row.address ? "https://maps.google.com/?q=" + encodeURIComponent([row.address.line1, row.address.city, row.address.region, row.address.postal].filter(Boolean).join(", ")) : null;
     return [
       row.status === "arrived" && !paidSince ? { say: "Undo check-in", do: function () { return doStatus(at, row.id, "confirmed"); }, key: "undo" } : null,
@@ -2783,7 +2783,7 @@
         at.said(got_.ok ? who + " gets a message: " + minutes + " minutes late." : got_.error.message, { alert: !got_.ok });
       } } : null,
       open && row.status === "confirmed" ? { say: "Move", go: ["move", row.id] } : null,
-      open ? { say: "Change what they're having", go: ["change", row.id] } : null,
+      open ? { say: "Change what they’re having", go: ["change", row.id] } : null,
       open ? { say: "Fix a detail", note: [row.address ? "Address" : null, row.vehicle ? "Vehicle" : null, "Name", "phone", "email", "note"].filter(Boolean).map(lowerLater).join(", "), go: ["fix", row.id] } : null,
       { say: "Book the same time again", go: ["repeat", row.id] },
       row.heldCents > 0 ? { say: "Let go of the hold", note: at.exact(row.heldCents) + " on the card. Nothing is charged.", open: function () { releaseSlip(at, row); } } : null,
@@ -2954,7 +2954,7 @@
     const isShut = data.calendar && !data.calendar.resources.some(function (one) { return one.days.some(function (day) { return list(day.open).length; }); });
     const said = [];
     if (!servicesOf(at.shop).length) said.push("This shop takes no bookings.");
-    else if (mine.length) said.push("That's everyone for today.");
+    else if (mine.length) said.push("That’s everyone for today.");
     else if (isShut) {
       const opens = days.filter(function (day) { return list(day.open).length; }).map(function (day) { return day.open[0].start; }).sort(function (a, b) { return a - b; })[0];
       said.push("Closed today." + (opens ? " Next open " + at.label(opens, "day") + ", " + at.label(opens, "time") + "." : ""));
@@ -2993,7 +2993,7 @@
     const now = at.now();
     const isCar = isVehicleJob(row) && kind !== "van" && at.wide === false && row.status === "arrived";
     const isPast = row.status === "confirmed" && row.start < now;
-    const state = row.status === "arrived" ? "Here now" : row.status === "no_show" ? "Didn't show up" : row.status === "done" ? "Done" : isPast ? "Was due at " + at.label(row.start, "time") : null;
+    const state = row.status === "arrived" ? "Here now" : row.status === "no_show" ? "Didn’t show up" : row.status === "done" ? "Done" : isPast ? "Was due at " + at.label(row.start, "time") : null;
     const where = many && row.resourceName && !["table", "session", "day"].includes(kind) ? row.resourceName : null;
     const amount = row.status === "done" ? row.totalCents : row.dueCents;
     return {
@@ -3135,7 +3135,7 @@
   };
 
   function possessive(name) {
-    return name + (/s$/i.test(name) ? "'" : "'s");
+    return name + (/s$/i.test(name) ? "’" : "’s");
   }
 
   /* What must be read before anybody is touched. It stands here and in the form, and never in a list or on Today:
@@ -3374,7 +3374,7 @@
         doing: "Cancelling", back: "Go back, change nothing", button: button, free: !keeps && !back,
         rows: [
           ["When", at.label(row.start, "day") + ", " + at.label(row.start, "time") + (policy && policy.cancelBy && by === "client" ? ". Free cancelling " + (policy.cancelBy < at.now() ? "ended " : "until ") + at.label(policy.cancelBy, "day") + ", " + at.label(policy.cancelBy, "time") : "")],
-          letGo ? "You're letting the fee go this time." : by === "shop" ? "Everything goes back when the shop cancels. No fee." : keeps ? null : outcomeWords(at, outcome),
+          letGo ? "You’re letting the fee go this time." : by === "shop" ? "Everything goes back when the shop cancels. No fee." : keeps ? null : outcomeWords(at, outcome),
           keeps ? agreedWords(at, now) : null, outcome.releaseHold ? "The hold on the card is let go." : null, outcome.returnCredit ? "The visit they had goes back to them." : null, toldRow(now)
         ],
         sum: outcomeSum(outcome),
@@ -3407,7 +3407,7 @@
         const isPaid = outcome.feeCents > 0;
         const back = outcome.refundCents;
         return {
-          head: who + " didn't show up." + (isPaid ? outcome.chargeCents ? " Charge" : " The shop keeps" : ""), cents: isPaid ? outcome.chargeCents || outcome.feeCents : null, expect: outcome.feeCents,
+          head: who + " didn’t show up." + (isPaid ? outcome.chargeCents ? " Charge" : " The shop keeps" : ""), cents: isPaid ? outcome.chargeCents || outcome.feeCents : null, expect: outcome.feeCents,
           op: "booking.noShow", args: { id: id, fee: fee }, doing: isPaid ? "Charging" : "Marking it", back: isPaid ? "Go back, charge nothing" : "Go back, change nothing", free: !isPaid,
           button: outcome.chargeCents ? "Charge the no-show, " + at.exact(outcome.chargeCents) : isPaid ? "Mark it and keep " + at.exact(outcome.feeCents) : back ? "Mark it and return " + at.exact(back) : "Mark it, charge nothing",
           rows: [outcome.chargeCents ? ["Card", cardOf(now)] : null, ["When", "Booked for " + at.label(row.start, "time") + ". It is " + at.label(at.now(), "time") + " now"], isPaid ? agreedWords(at, now) : null, isPaid ? toldRow(now) : null],
@@ -3428,7 +3428,7 @@
       const held = bill.held[0];
       return {
         head: "Let go of " + possessive(firstName(row.name)) + " hold", cents: bill.heldCents, op: "checkout.release", args: { bookingId: row.id }, doing: "Letting go", back: "Go back, change nothing", button: "Let go of " + at.exact(bill.heldCents),
-        rows: [held && held.card ? ["Card", upper(held.card.brand) + " ending " + held.card.last4] : null, "Nothing is charged. The hold leaves the statement in a few days. You can't get it back."],
+        rows: [held && held.card ? ["Card", upper(held.card.brand) + " ending " + held.card.last4] : null, "Nothing is charged. The hold leaves the statement in a few days. You can’t get it back."],
         look: async function () { const now = await at.ask("checkout.get", { bookingId: row.id }); return now.ok && now.heldCents === 0; },
         done: function () { return "The " + at.exact(bill.heldCents) + " hold was let go."; }
       };
@@ -3567,7 +3567,7 @@
     if (bill.heldCents > 0) rows.push({ key: "hold", name: "From the " + at.exact(bill.heldCents) + " hold", note: "Once. The rest goes back to " + who + ".", open: pay("capture_hold") });
     rows.push({ key: "reader", name: "Card reader", note: "Take it on your reader, then tell us here.", open: pay("reader") });
     rows.push({ key: "cash", name: "Cash", open: pay("cash") });
-    rows.push({ key: "gift", name: "Gift card", note: tipCents ? "A gift card can't pay the tip." : null, open: function () { giftSheet(at, tipCents, part); } });
+    rows.push({ key: "gift", name: "Gift card", note: tipCents ? "A gift card can’t pay the tip." : null, open: function () { giftSheet(at, tipCents, part); } });
     rows.push({ key: "link", name: "Send a pay link", note: tipCents ? who + " can add the tip there." : null, open: pay("link") });
     rows.push(part ? { key: "split", name: "Paying " + at.exact(part) + " now", note: "The tip goes with the last part.", right: "All of it", open: function () { at.keep.part = null; at.redraw(); } }
       : { key: "split", name: "Split it", note: "Part one way, the rest another.", open: function () { splitSheet(at, bill); } });
@@ -3579,7 +3579,7 @@
   }
 
   function splitSheet(at, bill) {
-    const box = at.ui.box({ name: "part", label: "How much now?", type: "money", big: true, need: "Type an amount, or go back.", check: function (cents) { return cents <= 0 ? "Type an amount, like 20.00." : cents >= bill.dueCents ? "That's all of it. " + at.exact(bill.dueCents) + " is due." : null; } });
+    const box = at.ui.box({ name: "part", label: "How much now?", type: "money", big: true, need: "Type an amount, or go back.", check: function (cents) { return cents <= 0 ? "Type an amount, like 20.00." : cents >= bill.dueCents ? "That’s all of it. " + at.exact(bill.dueCents) + " is due." : null; } });
     const layer = at.sheet({ head: "Split it", say: at.exact(bill.dueCents) + " is due.", close: "Go back", body: at.ui.el("form", { novalidate: true, onsubmit: function (event) {
       event.preventDefault();
       const cents = box.read();
@@ -3646,7 +3646,7 @@
       const kinds = {
         saved_card: { head: "Charge " + row.name, rows: [["Card", card.replace(" ", " ending ") + sample + ", saved for this visit"], forWhat, receipt], sum: sumOf("Charge now"), button: "Charge " + card + " " + exact },
         capture_hold: { head: "Take from the hold on " + possessive(row.name) + " card", rows: [["Hold", at.exact(bill.heldCents) + (hold && hold.card ? " on " + upper(hold.card.brand) + " " + hold.card.last4 : "") + (hold && hold.lapsesAt ? ". It runs out " + at.label(hold.lapsesAt, "day") + ", " + at.label(hold.lapsesAt, "time") : "")], forWhat, "You can take from a hold once. If you take less, the rest goes back to " + who + ".", receipt], doing: "Taking it", button: "Take " + exact + " from the hold" },
-        reader: { head: "Card reader", rows: ["Take " + exact + " on your reader first. This screen can't see the reader, so only tap when it says approved.", forWhat, receipt], sum: sumOf("On the reader"), doing: "Writing it down", button: "The reader took " + exact },
+        reader: { head: "Card reader", rows: ["Take " + exact + " on your reader first. This screen can’t see the reader, so only tap when it says approved.", forWhat, receipt], sum: sumOf("On the reader"), doing: "Writing it down", button: "The reader took " + exact },
         cash: { head: "Cash from " + who, draw: cashPart(at, cents), rows: [forWhat, receipt], sum: sumOf("In cash"), doing: "Writing it down", button: "I have " + exact + " in cash" },
         link: { head: "Send " + who + " a link to pay", rows: [["To", email || row.phone || "Nobody. You can show the link here."], "It works for 7 days. " + who + (bill.tips.length ? " can add a tip there." : " pays on their own phone."), "Nothing is paid until " + who + " pays it."], doing: "Sending", button: "Send the " + exact + " link" },
         gift: method !== "gift" ? null : { head: "Use a gift card", rows: [["Card", "ending " + how.voucher.hint + ", " + at.exact(how.voucher.balanceCents) + " on it"], how.voucher.balanceCents > amount ? at.exact(how.voucher.balanceCents - amount) + " stays on the card." : null, amount < bill.dueCents ? exact + " from the card. " + at.exact(bill.dueCents - amount) + " still to pay." : null, forWhat], doing: "Using it", button: "Use " + exact + " of the gift card" }
@@ -3667,6 +3667,12 @@
     };
   }
 
+  /* How it was paid, in the middle of a sentence: "cash", "card reader". A card keeps its name, "Visa ending 4242",
+     as on the button that charged it. */
+  function paidHow(say) {
+    return /^\S+ ending \d/.test(say) ? say : lower(say);
+  }
+
   async function paidAnswer(at, answer, what) {
     const time = at.label(at.now(), "time");
     const bill = answer.checkout || { dueCents: 1 };
@@ -3679,12 +3685,12 @@
       at.keep.part = null;
       const say = String(answer.message || "").replace(/^Paid [^,]+, /, "");
       at.keep.paid = "Paid " + at.exact(what.cents) + ", " + time + ".";
-      return { say: "Paid. " + at.exact(what.cents) + (say ? ", " + lower(say).replace(/\.$/, "").replace(/\. (.*)$/, ", " + time + ". $1.") : ""), more: say.includes(". ") ? null : time + "." };
+      return { say: "Paid. " + at.exact(what.cents) + (say ? ", " + paidHow(say).replace(/\.$/, "").replace(/\. (.*)$/, ", " + time + ". $1.") : ""), more: say.includes(". ") ? null : time + "." };
     }
     if (answer.status === "processing") return { say: answer.message, close: "Go back" };
     const link = bill.link;
     if (answer.payment && answer.payment.status === "open") return { say: answer.message || "The link is on its way to " + what.who + ".", body: link ? await linkCode(at, link.url, what.who) : null };
-    return { say: answer.message || "It didn't go through. Nothing was charged.", alert: true, more: "Try the reader or cash" + (link ? ", or wait for the link." : ", or send a pay link.") };
+    return { say: answer.message || "It didn’t go through. Nothing was charged.", alert: true, more: "Try the reader or cash" + (link ? ", or wait for the link." : ", or send a pay link.") };
   }
 
   async function linkCode(at, url, who) {
@@ -3709,7 +3715,7 @@
       const address = b.address;
       const car = b.vehicle;
       const boxes = [
-        ui.box({ name: "name", label: "Name", value: contact.name, need: "Somebody's name goes here.", max: 80 }), ui.box({ name: "phone", label: "Phone", type: "tel", value: contact.phone }),
+        ui.box({ name: "name", label: "Name", value: contact.name, need: "Somebody’s name goes here.", max: 80 }), ui.box({ name: "phone", label: "Phone", type: "tel", value: contact.phone }),
         ui.box({ name: "email", label: "Email", type: "email", value: contact.email, help: "Another email gets the confirmation." }),
         address ? [ui.box({ name: "line1", label: "Street", value: address.line1, need: true }), ui.box({ name: "line2", label: "Unit or gate", value: address.line2 }), ui.box({ name: "city", label: "City", value: address.city }), ui.box({ name: "postal", label: "ZIP", type: "number", value: address.postal, need: true }), ui.box({ name: "place", label: "Parking and how to get in", value: address.note })] : null,
         car ? [ui.box({ name: "year", label: "Year", type: "number", value: car.year }), ui.box({ name: "make", label: "Make", value: car.make }), ui.box({ name: "model", label: "Model", value: car.model }), ui.box({ name: "color", label: "Color", value: car.color }), ui.box({ name: "plate", label: "Plate", type: "code", value: car.plate })] : null,

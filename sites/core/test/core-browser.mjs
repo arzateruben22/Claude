@@ -165,17 +165,25 @@ async function visitor(chromium, address, options) {
 
 /* ---------- the checks ---------- */
 
-const ORDER = ["tables.js", "ops.js", "ops-pay.js", "ops-extras.js", "ops-book.js", "ops-order.js", "ops-account.js", "ops-clients.js", "ops-staff.js",
-  "ops-owner.js", "store-local.js", "gateway-demo.js", "seed.js"];
+// What the first screen reads from, then the rest (API.md section 10).
+const FIRST = ["tables.js", "ops.js", "ops-book.js", "ops-order.js", "store-local.js", "gateway-demo.js", "seed.js"];
+const ORDER = FIRST.concat(["ops-pay.js", "ops-extras.js", "ops-account.js", "ops-clients.js", "ops-staff.js", "ops-owner.js"]);
 
 const checks = {
   async "the first paint needs three scripts, ready() brings the rest once and in order"(me) {
     const page = await me.open("index.html");
     assert.equal(await page.evaluate(() => window.firstPaint), "$40");
     assert.deepEqual(me.files(), ["index.html", "shop.js", "engine.js", "core.js", "app.js"]);
+    // The second part is held back at the door: the free days must not wait for it.
+    let letIn = null;
+    const held = new Promise((resolve) => { letIn = resolve; });
+    await me.context.route(/\/core\/ops-(pay|extras|account|clients|staff|owner)\.js$/, async (route) => { await held; await route.continue(); });
     const answers = await page.evaluate(async () => Promise.all([core.ready(), core.ready(), core.days({ lines: [{ id: "cut" }], count: 7 }), core.ready()]));
     answers.forEach((answer) => assert.equal(answer.ok, true, JSON.stringify(answer)));
     assert.equal(answers[2].days.length, 7);
+    assert.equal(await page.evaluate(() => CoreOps.list().some((op) => op.name === "pay.settle")), false, "paying is not in the page yet");
+    letIn();
+    assert.equal((await page.evaluate(() => core.gallery())).ok, true, "an operation of the second part waits for it");
     assert.deepEqual(me.files().slice(5), ORDER);
     assert.deepEqual(await page.evaluate(() => Array.from(document.head.querySelectorAll("script")).slice(4).map((tag) => tag.src.split("/").pop())), ORDER);
     assert.ok(await page.evaluate(() => Array.from(document.head.querySelectorAll("script")).every((tag) => tag.src.startsWith(location.origin))));

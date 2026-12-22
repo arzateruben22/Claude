@@ -1,9 +1,7 @@
-/* Every fact of the shop, once: names, prices, minutes, hours, people, terms. The page, the booking and the owner's
-   console all read from here. Prices are whole cents. Ids stay the same for good, even when a name changes.
-   Layover Barbers is made up, and so is everything below. The page says so on every screen. */
+/* Every fact of the shop, once. Ids stay the same for good. Layover Barbers is made up, and so is everything below. */
 window.SHOP = {
   id: "timetable", name: "Layover Barbers", trade: "barber",
-  demo: true, preview: false, live: null, demoPin: "4040",
+  demo: true, preview: false, live: null, demoPin: "2468",
   tz: "America/Los_Angeles",
   phone: "+17145550142", phoneLabel: "(714) 555-0142", email: "hello@layoverbarbers.example",
   address: { line1: "118 Sample Street", city: "Fullerton", region: "CA", postal: "92832" },
@@ -30,7 +28,7 @@ window.SHOP = {
     { id: "haircut", name: "Haircut", said: "a haircut", many: "haircuts", group: "Cuts", minutes: 40, priceCents: 3800, desc: "Clippers or scissors, neck shaved, styled.", options: ["wash","design","towel"] },
     { id: "skin-fade", name: "Skin fade", said: "a skin fade", many: "skin fades", group: "Cuts", minutes: 60, priceCents: 4800, desc: "Down to skin at the sides, blended up.", options: ["wash","design","towel"] },
     { id: "long-cut", name: "Long cut", said: "a long cut", many: "long cuts", group: "Cuts", minutes: 60, priceCents: 5200, desc: "Scissors only, washed first." },
-    { id: "haircut-beard", name: "Haircut and beard", said: "a haircut and beard", many: "haircut and beards", group: "Cuts", minutes: 60, priceCents: 5500, desc: "The haircut, plus the beard shaped and lined.", options: ["wash"] },
+    { id: "haircut-beard", name: "Haircut and beard", said: "a haircut and beard", many: "haircuts with a beard", group: "Cuts", minutes: 60, priceCents: 5500, desc: "The haircut, plus the beard shaped and lined.", options: ["wash"] },
     { id: "buzz", name: "Buzz cut", said: "a buzz cut", many: "buzz cuts", group: "Cuts", minutes: 20, priceCents: 2400, desc: "One guard all over, edges cleaned.", options: ["towel"] },
     { id: "kids", name: "Kids, 12 and under", said: "a kids cut", many: "kids cuts", group: "Cuts", minutes: 40, priceCents: 2800, desc: "Haircut for kids, clippers or scissors." },
     { id: "beard", name: "Beard trim", said: "a beard trim", many: "beard trims", group: "Beard and edges", minutes: 20, priceCents: 2200, desc: "Shaped, lined, hot towel." },
@@ -55,7 +53,11 @@ window.SHOP = {
   links: { manage: "account.html", account: "account.html", gift: "account.html", pay: "account.html" },
   // The sample clients: what they type (words) and what the barber wrote after a visit (answers, by field and cut). Only the demo reads it.
   seed: { busy: 0.45, clients: 40, gifts: 6, waits: 2,
-    words: ["Same as last time.", "I have a train at ten past, so I can’t run over.", "Keep the length on top.", "My son is with me, he can wait.", "Job interview tomorrow.", "Bringing a photo.", "Not so short at the back this time."],
+    words: {
+      buzz: ["Same as last time.", "I have a train at ten past, so I can’t run over.", "Half an inch longer than last time.", "My son is with me, he can wait."],
+      kids: ["He doesn’t like the clippers near his ears.", "Same as last time.", "Short enough for swimming."],
+      "*": ["Same as last time.", "I have a train at ten past, so I can’t run over.", "Keep the length on top.", "My son is with me, he can wait.", "Job interview tomorrow.", "Bringing a photo.", "Not so short at the back this time."]
+    },
     answers: {
       sides: { haircut: ["2 up to 4", "3 up to scissors", "Scissors over comb"], "skin-fade": ["Skin up to 1.5", "Skin up to 2", "Skin up to 1"], "long-cut": ["Scissors, tucks behind the ear"], "haircut-beard": ["2 up to 4", "Scissors over comb", "1.5 up to 3"],
         buzz: ["2 all over", "3 all over"], kids: ["3 up to 4", "Scissors over comb"] },
@@ -72,14 +74,5 @@ window.SHOP = {
     where: "Across from the station, two minutes on foot.",
     parking: "Street parking is free for two hours. The station structure is across the road.",
     walkIn: "Walking in? Whoever has the next open time can take you."
-  },
-
-  /* Photos. Nothing is drawn for one that is missing, and the Cuts section is not on the page until it has a photo.
-     Taken with a phone in window light, no filters:
-       people  each barber at their own chair, waist up, looking at the camera, the same distance and height for all
-               of them. 3:4, for example  dre: { src: "img/dre.jpg", w: 900, h: 1200 }
-       cuts    six finished cuts, one from the side and one from behind at the neckline for each barber. 4:5, for example
-               { src: "img/fade-side.jpg", w: 1200, h: 1500, alt: "Skin fade from the side", service: "skin-fade", who: "dre" }
-       front   the shop from across the street. 16:9, for example  { src: "img/front.jpg", w: 1600, h: 900, alt: "..." } */
-  photos: { people: {}, cuts: [], front: null }
+  }
 };

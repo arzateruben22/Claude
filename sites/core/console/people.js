@@ -36,7 +36,7 @@
   function has(object, key) { return Object.prototype.hasOwnProperty.call(object || {}, key); }
   function upper(text) { return String(text || "").charAt(0).toUpperCase() + String(text || "").slice(1); }
   function lower(text) { return String(text || "").charAt(0).toLowerCase() + String(text || "").slice(1); }
-  function possessive(name) { return name + (/s$/i.test(name) ? "'" : "'s"); }
+  function possessive(name) { return name + (/s$/i.test(name) ? "’" : "’s"); }
   function and(names) { return names.length < 2 ? names.join("") : names.slice(0, -1).join(", ") + " and " + names[names.length - 1]; }
   function stop(text) { return /[.?]$/.test(text) ? text : text + "."; }
 
@@ -456,7 +456,7 @@
   }
 
   function visitRow(at, visit, who, isOpen) {
-    const off = visit.status === "cancelled" ? "Cancelled" : visit.status === "no_show" ? "Didn't show up" : null;
+    const off = visit.status === "cancelled" ? "Cancelled" : visit.status === "no_show" ? "Didn’t show up" : null;
     const line = visit.visitNotes || list(visit.visit).filter(function (one) { return typeof one.value === "string" && one.value; }).map(function (one) { return one.value; })[0] || null;
     const state = at.keep.folds || {};
     const open = given(state["visit-" + visit.id]) ? state["visit-" + visit.id] : isOpen;
@@ -723,7 +723,7 @@
       totals.spentCents ? ui.p(at.exact(totals.spentCents) + " spent here" + (totals.averageCents && totals.visits + totals.orders > 1 ? ", about " + at.money(Math.round(totals.averageCents / 100) * 100) + " each time." : ".")) : null,
       ui.rows(rows.slice(0, most).map(function (one) {
         const visit = visits.get(one.bookingId);
-        const state = { failed: "It didn't go through", open: "Not paid yet", processing: "On its way", authorized: "Held, not taken" }[one.status];
+        const state = { failed: "It didn’t go through", open: "Not paid yet", processing: "On its way", authorized: "Held, not taken" }[one.status];
         return {
           key: one.id, left: shortDay(at, one.settledAt || one.createdAt), name: KINDS[one.kind] || "Payment",
           note: [(visit ? servicesOf(visit) + ". " : "") + howWords(one), state, one.refundedCents ? at.exact(one.refundedCents) + " went back" : null, one.disputed ? "The bank is asking about it" : null],
@@ -767,7 +767,7 @@
     const answer = await at.slip(function () {
       return {
         head: "Erase " + name + "?", free: true, op: "client.erase", args: { id: at.id },
-        rows: ["Notes, photos, vehicles, forms and saved cards go for good.", "Amounts and dates stay for your books.", data.credits.length ? "Visits they paid for and did not use are given up." : null, "This can't be undone. Not by us either."],
+        rows: ["Notes, photos, vehicles, forms and saved cards go for good.", "Amounts and dates stay for your books.", data.credits.length ? "Visits they paid for and did not use are given up." : null, "This can’t be undone. Not by us either."],
         button: "Erase " + name, doing: "Erasing", back: "Keep " + who, look: async function () { const now = await at.ask("client.get", { id: at.id }); return !now.ok && now.error.code === "not_found"; },
         done: function (got) { return { say: name + " is erased.", more: got.message }; }
       };
@@ -948,7 +948,7 @@
       if (!file) return;
       label.firstChild.textContent = "Getting it ready";
       const small = await at.core.photo(file);
-      keep.fileError = small.ok === false ? "That file isn't a photo we can use. Take it as a normal photo." : null;
+      keep.fileError = small.ok === false ? "That file isn’t a photo we can use. Take it as a normal photo." : null;
       keep.file = small.ok === false ? null : small;
       keep.photoIdem = null;
       at.redraw();
@@ -1023,7 +1023,7 @@
     const keep = at.keep;
     const taken = ui.el("div.k-taken", takenPart(at, keep.failed, null));
     const form = pageForm(at, [
-      ui.box({ name: "name", label: "Name", value: hand.name, need: "Somebody's name goes here.", max: 80 }),
+      ui.box({ name: "name", label: "Name", value: hand.name, need: "Somebody’s name goes here.", max: 80 }),
       ui.box({ name: "phone", label: "Phone", type: "tel", value: hand.phone }),
       ui.box({ name: "email", label: "Email", type: "email", value: hand.email, help: "For the confirmation, and so they can sign in." }), taken,
       ui.box({ name: "marketingOk", label: "They want reminders", help: "Only when they told you so.", type: "check" })
@@ -1054,7 +1054,7 @@
     const taken = ui.el("div.k-taken", takenPart(at, at.keep.failed, client.id));
     const prefs = list(at.shop.preferences);
     const boxes = [
-      ui.box({ name: "name", label: "Name", value: client.name, need: "Somebody's name goes here.", max: 80 }),
+      ui.box({ name: "name", label: "Name", value: client.name, need: "Somebody’s name goes here.", max: 80 }),
       ui.box({ name: "phone", label: "Phone", type: "tel", value: client.phone }),
       ui.box({ name: "email", label: "Email", type: "email", value: client.email }), taken,
       ui.box({ name: "summary", label: "One line about them", help: "It stands before every visit. They never see it.", type: "long", rows: 2, value: client.summary, max: 2000 })
@@ -1185,13 +1185,13 @@
         ui.el("h1", { tabindex: "-1" }, "Make them one client"),
         ui.el("div.k-joins", recordCard(at, keepOne, "Stays"), recordCard(at, goneOne, "Goes into it")),
         ui.p("Visits, notes, photos, vehicles, cards and payments all move to the one that stays."),
-        ui.p(mail ? nameOf(keepOne.client) + " keeps " + keepOne.client.email + ". " + goneOne.client.email + " is dropped, and can't sign in any more." : "What is empty on the one that stays is filled in from the other."),
+        ui.p(mail ? nameOf(keepOne.client) + " keeps " + keepOne.client.email + ". " + goneOne.client.email + " is dropped, and can’t sign in any more." : "What is empty on the one that stays is filled in from the other."),
         ui.buttons([{ key: "swap", say: "Keep the other one instead", open: function () { keep.isSwapped = !swapped; at.redraw(); } }, { key: "another", say: "Pick somebody else", open: function () { keep.goneId = null; keep.isSwapped = null; return at.again(true); } }])
       ],
       slab: { say: "Make them one client", open: async function () {
         const got = await at.slip({
           head: "Make them one client?", free: true, op: "client.save", args: { id: keepOne.client.id, mergeId: goneOne.client.id },
-          rows: [["Stays", [nameOf(keepOne.client), keepOne.client.phone || keepOne.client.email].filter(Boolean)], ["Goes", [nameOf(goneOne.client), goneOne.client.phone || goneOne.client.email].filter(Boolean)], "This can't be undone."],
+          rows: [["Stays", [nameOf(keepOne.client), keepOne.client.phone || keepOne.client.email].filter(Boolean)], ["Goes", [nameOf(goneOne.client), goneOne.client.phone || goneOne.client.email].filter(Boolean)], "This can’t be undone."],
           button: "Make them one", doing: "Joining", back: "Leave them as they are", done: function (answer) { return { say: nameOf(answer.client) + " is one client now." }; }
         });
         if (!got) return;
@@ -1250,7 +1250,7 @@
       ui.el(got > cents ? "p.k-change" : "p.k-soft", { role: "status" }, got > cents ? "Give back " + at.exact(got - cents) : "No change to give back."));
   }
 
-  const PAY_WAYS = { cash: "Cash", reader: "Card reader", link: "Send a link", none: "Nothing, it's a present" };
+  const PAY_WAYS = { cash: "Cash", reader: "Card reader", link: "Send a link", none: "Nothing, it’s a present" };
 
   function payPart(at, slip_, ui, cents, ways) {
     const state = slip_.state;
@@ -1258,7 +1258,7 @@
     return [
       ways.length > 1 ? pick(ui, slip_, "pay", "How do they pay?", ways.map(function (id) { return { id: id, name: PAY_WAYS[id] }; })) : null,
       state.pay === "cash" ? cashPart(at, slip_, ui, cents) : null,
-      state.pay === "reader" ? ui.p("Take " + at.exact(cents) + " on your reader first. This screen can't see the reader, so only tap when it says approved.") : null
+      state.pay === "reader" ? ui.p("Take " + at.exact(cents) + " on your reader first. This screen can’t see the reader, so only tap when it says approved.") : null
     ];
   }
 
@@ -1510,7 +1510,7 @@
       title: "Members",
       body: [ui.el("h1", { tabindex: "-1" }, "Members"),
         rows.length ? [ui.el("p", words), ui.rows(rows.map(function (one) { return planFold(at, one, one.clientName ? at.first(one.clientName) : "this client", false); })), data.more ? ui.soft("Only the newest are here.") : null]
-          : ui.p("Nobody has a plan yet. Sell one from a client's page, or wait for the first one from the site.")]
+          : ui.p("Nobody has a plan yet. Sell one from a client’s page, or wait for the first one from the site.")]
     };
   }
 
@@ -1683,7 +1683,7 @@
       return {
         head: "Stop " + lower(voucherName(at, one)), cents: isMoney ? one.balanceCents : undefined, free: true, op: "voucher.void",
         args: function (state) { return { id: one.id, reason: state.reason || "correction" }; },
-        rows: [(isMoney ? at.exact(one.balanceCents) + " is still on it. " : one.usesLeft ? at.plural(one.usesLeft, "use") + (one.usesLeft === 1 ? " is" : " are") + " still on it. " : "") + "Stopping it doesn't refund anyone.", "It can't be started again."],
+        rows: [(isMoney ? at.exact(one.balanceCents) + " is still on it. " : one.usesLeft ? at.plural(one.usesLeft, "use") + (one.usesLeft === 1 ? " is" : " are") + " still on it. " : "") + "Stopping it doesn’t refund anyone.", "It can’t be started again."],
         draw: function (state, slip_, ui) { if (!state.reason) state.reason = "correction"; return pick(ui, slip_, "reason", "Why?", GIFT_REASONS); },
         button: "Stop this " + word, doing: "Stopping", back: "Keep it",
         look: async function () { const after = await at.ask("voucher.look", { voucherId: one.id }); return after.ok && after.voucher.status === "void"; },
@@ -1953,7 +1953,7 @@
     if (kind === "name") return plainName(cell);
     if (kind !== "lastVisit" || !cell) return cell;
     const date = readDate(cell, isDayFirst);
-    return date ? MONTHS[Number(date.slice(5, 7)) - 1].slice(0, 3) + " " + Number(date.slice(8)) + ", " + date.slice(0, 4) : "Can't read " + cell;
+    return date ? MONTHS[Number(date.slice(5, 7)) - 1].slice(0, 3) + " " + Number(date.slice(8)) + ", " + date.slice(0, 4) : "Can’t read " + cell;
   }
 
   function bodyOf(found) { return found.isHead ? found.rows.slice(1) : found.rows; }
@@ -1989,7 +1989,7 @@
         })),
         ui.box({ name: "isHead", label: "The first line has the names of the columns", type: "check", value: found.isHead, on: function (value) { found.isHead = value; at.redraw(); } }),
         canGo ? null : ui.el("p.is-alert", "Pick the column with the name, the email or the phone."),
-        badDates ? ui.el("p.is-alert", "We can't read those dates, so the last visit is left out.") : null,
+        badDates ? ui.el("p.is-alert", "We can’t read those dates, so the last visit is left out.") : null,
         ui.p("Nobody is signed up for reminders by this. They have to say yes themselves."),
         ui.buttons([{ key: "other-list", say: "Take another list", open: function () { keep.list = null; keep.typed = {}; at.redraw(); } }])
       ],

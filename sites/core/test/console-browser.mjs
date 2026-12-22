@@ -103,10 +103,10 @@ walk("step: what the slab says next", async () => {
   assert.equal(says({ status: "confirmed", mode: "table", name: "Ana Rivera", partySize: 4 }), "Seat Rivera, 4");
   assert.equal(says({ status: "arrived", mode: "table", resourceName: "Table 6" }), "Table 6 is clear");
   assert.equal(says({ status: "confirmed", resourceId: "van", name: "Kim Lee" }), "On my way to Kim");
-  assert.equal(says({ status: "confirmed", resourceId: "van" }, ["on_the_way"]), "I'm here");
+  assert.equal(says({ status: "confirmed", resourceId: "van" }, ["on_the_way"]), "I’m here");
   assert.equal(says({ status: "confirmed", mode: "session", name: "Araceli", lines: [{ qty: 2 }] }), "Check in Araceli, 2 places");
   assert.equal(says({ status: "confirmed", mode: "days", vehicle: { model: "Tacoma" } }), "Check in the Tacoma");
-  assert.equal(says({ status: "arrived", mode: "days", name: "Victor D", dueCents: 75000 }), "Tell Victor it's ready");
+  assert.equal(says({ status: "arrived", mode: "days", name: "Victor D", dueCents: 75000 }), "Tell Victor it’s ready");
   assert.equal(says({ status: "arrived", mode: "days", name: "Victor D", dueCents: 75000 }, ["ready"]), "Check out Victor, $750.00");
   assert.equal(says({ status: "confirmed", name: "Sample client 1" }), "Check in client 1");
   assert.equal(says({ status: "confirmed", name: "" }), "Check in the walk-in");
@@ -150,7 +150,7 @@ walk("sign in: the wrong PIN, then the right one", async (t) => {
   await shop.fits();
   await shop.page.locator("#k-pin").fill("1111");
   await shop.page.getByRole("button", { name: "Open the console" }).click();
-  await shop.sees("That's not the PIN. It's 2468.");
+  await shop.sees("That’s not the PIN. It’s 2468.");
   await shop.signIn("2468");
   const slab = await shop.page.locator(".k-slab__go").innerText();
   assert.equal(await shop.page.title(), "Today, Test Barbers");
@@ -275,7 +275,7 @@ walk("split: part in cash, the rest on the reader", async (t) => {
   await shop.tap("Split it");
   await shop.fill("How much now?", "900");
   await shop.tap("Pay this part");
-  await shop.sees("That's all of it. " + cash(due) + " is due.");
+  await shop.sees("That’s all of it. " + cash(due) + " is due.");
   await shop.fill("How much now?", "5");
   await shop.tap("Pay this part");
   await shop.tap("Cash");
@@ -393,7 +393,7 @@ walk("five wrong tries sign the person out", async (t) => {
   const shop = await t.open({ shop: "barber" });
   await shop.page.evaluate(() => CoreConsole.app.lock());
   for (let i = 0; i < 5; i += 1) { await digits(shop, "9999"); await shop.page.waitForTimeout(80); }
-  await shop.sees("Who's working?");
+  await shop.sees("Who’s working?");
   assert.equal(await shop.page.evaluate(() => CoreConsole.app.core.staff.signedIn()), false);
 });
 
@@ -423,7 +423,7 @@ walk("a hold: take part of it, or let it go", async (t) => {
 });
 
 walk("a stop: Directions under the address, Other beside the slab", async (t) => {
-  const shop = await t.open({ shop: "carcare" });
+  const shop = await t.open({ shop: "carcare", change: (one) => { one.seed = { ...one.seed, busy: 0.9, skip: ["full"] }; } }); // short jobs, so that somebody is still to come today
   const row = (await shop.core("today")).bookings.find((one) => one.status === "confirmed" && one.address);
   await shop.page.evaluate((id) => CoreConsole.app.go("visit", id), row.id);
   await shop.quiet();
@@ -449,10 +449,10 @@ walk("cancel late: the fee, and the way without one", async (t) => {
   await shop.tap("Other");
   await shop.sees("The shop keeps " + cash(fee) + ".");
   await shop.tap(first + " cancels");
-  await shop.sees("Cancel " + first + (first.endsWith("s") ? "'" : "'s") + " visit. The shop keeps");
+  await shop.sees("Cancel " + first + (first.endsWith("s") ? "’" : "’s") + " visit. The shop keeps");
   await shop.fits();
   await shop.tap("Let the fee go");
-  await shop.sees("You're letting the fee go this time.");
+  await shop.sees("You’re letting the fee go this time.");
   await shop.charge("Cancel and return " + cash(fee));
   await shop.sees(/^Cancelled\./);
   const after = await shop.core("booking.get", { id: row.id });
@@ -465,7 +465,7 @@ walk("didn't show up: offered ten minutes after the start and not before", async
   const row = (await shop.core("today")).bookings.find((one) => one.status === "confirmed");
   await shop.tap(row.name);
   await shop.tap("Other");
-  await shop.seesNot("Didn't show up");
+  await shop.seesNot("Didn’t show up");
   await shop.page.keyboard.press("Escape");
   const late = await t.open({ shop: "barber", at: row.start ? await shop.page.evaluate((ms) => { const one = CoreConsole.app.core.time.parts(ms); return one.date + "T" + String(Math.floor(one.minutes / 60)).padStart(2, "0") + ":" + String(one.minutes % 60).padStart(2, "0"); }, row.start + 12 * 60000) : null });
   const missing = (await late.core("today")).bookings.find((one) => one.status === "confirmed" && one.lateMinutes >= 10);
@@ -473,8 +473,8 @@ walk("didn't show up: offered ten minutes after the start and not before", async
   await late.page.evaluate((id) => CoreConsole.app.go("visit", id), missing.id);
   await late.quiet();
   await late.tap("Other");
-  await late.tap("Didn't show up");
-  await late.sees(/didn't show up/);
+  await late.tap("Didn’t show up");
+  await late.sees(/didn’t show up/);
   await late.fits();
   await late.tap("Mark it, charge nothing");
   await late.charge();
@@ -662,7 +662,7 @@ async function signInByEmail(shop, net, who) {
   await digits(shop, "1234");
   await shop.sees("Once more");
   await digits(shop, "4321");
-  await shop.sees("They aren't the same. Start over.");
+  await shop.sees("They aren’t the same. Start over.");
   await digits(shop, "1234");
   await shop.sees("Once more");
   await digits(shop, "1234");
@@ -740,7 +740,7 @@ walk("live: no connection. Everything can be read and nothing can be charged", a
   const who = await ready(shop);
   net.cut = "before";
   await shop.page.evaluate(() => CoreConsole.app.reload(true));
-  await shop.sees(/^No connection since 2:1\d PM\. You can read what's here\. Nothing can be changed or charged\./);
+  await shop.sees(/^No connection since 2:1\d\sPM\. You can read what’s here\. Nothing can be changed or charged\./);
   await shop.page.evaluate(() => CoreConsole.app.go("today"));
   await shop.quiet();
   await shop.sees(who.first);
