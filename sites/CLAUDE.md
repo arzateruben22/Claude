@@ -2,7 +2,7 @@
 
 This covers everything in `sites/` and the Taqueria Los Güeros site at the repo root. The `CLAUDE.md` at the repo root is for a different project (the Project OC game) and doesn't apply to website work.
 
-Read `README.md` here next (the twenty styles, what each folder is), then `BUILDING.md` (how a site is put together, the design standard, the checks), `core/README.md` (the shared booking and payment backend, and how a shop goes live) and `studio/README.md` (the showcase).
+Start with `HANDOFF.md` for where things stand today. Read `README.md` here next (the twenty styles, what each folder is), then `BUILDING.md` (how a site is put together, the design standard, the checks), `core/README.md` (the shared booking and payment backend, and how a shop goes live) and `studio/README.md` (the showcase).
 
 ## The owner's standing rules
 
