@@ -872,7 +872,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           {/* the third mode (2026-12-21): Cops & Robbers, a 90 s round of tag for a bag of cash against the computer in
               Anaheim. A tap plays it at once (the arrow keys only select it, Enter plays). Its own wide card under the two (a .tag-cell, so the two modes' cards keep their own rules) */}
           <div className={'tag-cell' + (tagPick ? ' on' : '')} data-tile="tag">
-            <span className="tag-pic" aria-hidden="true"><img src={splashPic} alt="" width={500} height={244} decoding="async" /></span>
+            <span className="tag-pic" aria-hidden="true"><img src={splashPic} alt="" width={600} height={255} decoding="async" /></span>
             <button type="button" className="mode" role="radio" aria-checked={tagPick} tabIndex={tagPick ? 0 : -1} aria-describedby="tag-line"
               aria-busy={tagWait}
               onClick={() => { setTagPick(true); if (tile !== 'free') update({ tile: 'free' }); drive('free', undefined, undefined, true); }}>

@@ -391,3 +391,18 @@
   /* the siren stays lit on both sides, softer; the warning's white edge stays on */
   .app[data-skin] .hud-siren[data-on]::before, .app[data-skin] .hud-siren[data-on]::after { opacity: 0.6; }
   .app[data-skin] .hud-floor[data-under]::after { opacity: 0.9; } }
+
+/* ---------------------------------------------------------------- Cops & Robbers (tag-hud.css) on the same glass: the Robber's gold or the Cop's blue is its edge light */
+.app[data-skin][data-hud] :is(.tag-hud, .tag-result) { border-radius: var(--nx-r); background: rgba(7, 9, 18, 0.86); box-shadow: inset 0 0 0 1.5px var(--tag-side, var(--nx-c)), 0 0 16px -4px var(--tag-side, var(--nx-c)); }
+.app[data-skin][data-hud] .tag-result { background: rgba(7, 9, 18, 0.95); }
+.app[data-skin][data-hud] .tag-result[data-win="yes"] { --tag-side: #ffcf4a; }
+.app[data-skin] .tag-hud { padding: 8px 12px 9px; }
+.app[data-skin] :is(.tag-you, .tag-rival, .tag-kicker, .tag-hot, .tag-stash, .tag-stash b, .tag-stash .tag-to, .tag-actions small) { font-family: var(--f-ui); font-size: 12px; letter-spacing: 0; text-transform: none; }
+.app[data-skin] .tag-pill b { font: 700 17px/1 var(--f-ui); }
+.app[data-skin] .tag-pill time { font: 700 15px/1 var(--f-ui); }
+.app[data-skin] .tag-role { font: 700 13px/1 var(--f-ui); letter-spacing: 0.02em; text-transform: none; }
+.app[data-skin] .tag-to { font: 700 13px/1 var(--f-ui); }
+.app[data-skin] .tag-line-ws { font: 600 16px/1.15 var(--f-ui); background: rgba(7, 9, 18, 0.9); }
+.app[data-skin] .tag-splash { font: 700 12px/1 var(--f-ui); letter-spacing: 0; text-transform: none; }
+.app[data-skin] .tag-result h2 { font: 700 20px/1.15 var(--f-ui); text-transform: none; }
+.app[data-skin] .tag-actions button { font-family: var(--f-ui); letter-spacing: 0; text-transform: none; }
