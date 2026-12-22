@@ -1817,6 +1817,18 @@ Decided: three trailers, each in its own style, made from the real game. Standin
 appears; original music only; our own brands; nothing shown that the game doesn't have, no claim of multiplayer.
 Brief: `owner-refs/briefs/trailers-three-styles-2026-12-21.md`.
 
+## 2026-12-21 ~4:33 PM PT: the Founder Edition: flames past 150 mph and a 1-of-1 emblem on the steering wheel
+
+> Also for Sounders editions, make their be hit flames that follow the car when you go past 150mph and a 1-of-1 custom
+> logo emblem in the center of the steering wheel - make it chromatic or have like an aura mist etc. just something hella
+> crazy
+
+Read as (voice typing): for the **Founder Edition** OC Hypercar, there are **hot flames** that follow the car once it
+goes past 150 mph, and a **1-of-1 logo emblem** in the centre of the steering wheel, chromatic, with an aura of mist:
+"something hella crazy". Looks only, like everything else the Founder Edition adds: no speed, grip or score. "1-of-1"
+means no two founders have the same one, so it is drawn from the founder's own number. Brief:
+`owner-refs/briefs/founder-flames-emblem-2026-12-21.md`.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
