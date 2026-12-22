@@ -166,7 +166,7 @@ The arterial-streets work (pull request #60) gives Katella and Harbor four lanes
 
 ## Whose car this is: one question for the owner
 
-> The trailer's car is the Founder Edition, which only 200 people can ever own. Keep it as the halo car, or film the OC Hypercar anyone can earn?
+> The trailer's car is the Founder Edition, which only 333 people can ever own. Keep it as the halo car, or film the OC Hypercar anyone can earn?
 
 As planned it stays, and the posts say "Car shown: OC Hypercar Founder Edition." Its light-up is that edition's own, and shot 7 is built on it.
 
@@ -190,7 +190,7 @@ Real frames looked at: `control/gfx/max-graphics-2026-12-07/pair-2-shadows-u-73-
 | Shot 5: the Lincoln arches | Done. Katella still has four shots (1, 3, 6, 7): it is where the rings are |
 | Shot 2: start the lens at 0.75 m | **Done differently.** Drawn from 0.75 m, the wing covers the sun on frame 0: there is no sunset left. From 1.22 m the black panel is in the picture from the start and the sun still goes down behind the car |
 | Place lines at 72 px | Done |
-| Founder Edition, 200 ever | The question is above; the posts carry the line |
+| Founder Edition, 333 ever | The question is above; the posts carry the line |
 | Nobody has listened | Still true. `after-dark-mix.m4a` is here to be played |
 
 ## Files here
