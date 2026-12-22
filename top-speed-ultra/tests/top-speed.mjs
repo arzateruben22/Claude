@@ -8,8 +8,12 @@
 // 0.9 km, and the longest stretch the stick can hold at 400 is 7 km, 39 s, on the CA-91. So:
 //   rails (the default)  the car is kept on its lane's centre line, its speed its own (its engine, gears and drag, the pedal
 //                        flat): what the world does at top speed for a minute. It says nothing about steering.
-//   stick                the driver below steers, and lifts and brakes for the bends: what a minute flat out really is. "It held
-//                        top speed" fails there, and should: it is the same check
+//   stick                the driver below steers, and lifts and brakes for the bends: what a minute flat out really is. It can't
+//                        hold top speed there, so "it held top speed" is asked on the rails only, and the stick's minute
+//                        is asked what a driver would be: past 330 mph where the road allows, in its lane through
+//                        every bend, and never slowed below what the sharpest bend needs (2026-12-22; until then the
+//                        car was also set down at 394 mph in a 1 km bend, ran 11 m wide into the barrier before the
+//                        minute began, and its 102 mph was the start of the count)
 // The clock is the test's: the game's requestAnimationFrame is held and frame() is called with the time of the next frame, so a slow
 // machine loses nothing. In the minute one frame in six is drawn (every one is simulated and streamed) and contacts with the
 // traffic are off (a hit at 400 mph would end the minute; what is measured is when each car is first there).
@@ -75,7 +79,7 @@ if (ONLY.includes('minute')) for (const fps of FPS) {
     for (const q of g.net.paths) { if (!q.main || q.len < 12300) continue;
       for (let a = 100; a + 12000 < q.len; a += 400) { let k = 0; for (let x = a; x < a + 12000 && k < kBest; x += 20) k = Math.max(k, Math.abs(q.sample(x).k)); if (k < kBest) { kBest = k; m = q; s0 = a; } } }
     window.__bend = () => { const v = p.vx; let q = g.path, lift = false; for (let d = 0; d < 700; d += 20) { let x = p.s + d; if (x > q.len) break; if (v * v > 12 / Math.max(1e-6, Math.abs(q.sample(x).k)) + 2 * 9 * d) lift = true; } return lift; };
-    g.placeCar(m, s0, 1, 176); g.apLane = 1; g.traffic.fill(g.view()); window.__pedal = 1; g.traffic.collide = () => 0;
+    g.placeCar(m, s0, 1, rails ? 176 : 80); g.apLane = 1; g.traffic.fill(g.view()); window.__pedal = 1; g.traffic.collide = () => 0;
     const R = (window.__m = { n: 0, vs: 0, vmin: 1e9, vmax: 0, road: [], ground: [], groundHere: 0, roadHere: 0, stream: [], cars: new Map(), first: [], lane: [], geo0: g.renderer.info.memory.geometries, tex0: g.renderer.info.memory.textures, heap0: performance.memory?.usedJSHeapSize ?? 0, gpu0: window.__gpuMem.snap(), geo: 0, off: 0, dist: 0, s: [], label: new Set() });
     const st = g.stream.bind(g); g.stream = (b) => { const t = performance.now(); st(b); R.stream.push(performance.now() - t); };
     const rn = g.renderer.render.bind(g.renderer); window.__draw = true; g.renderer.render = (a, b) => { if (window.__draw) rn(a, b); };
@@ -94,7 +98,7 @@ if (ONLY.includes('minute')) for (const fps of FPS) {
       // the traffic: how far off each car on this road was the first time it was there, ahead of you
       for (const c of g.traffic.cars) if (!R.cars.has(c.id)) { R.cars.set(c.id, 1); if (R.n > 1 && c.path === path && c.s > p.s) { R.first.push(c.s - p.s); if (c.lane === path.laneOf(p.d)) R.lane.push(c.s - p.s); } }
       R.geo = Math.max(R.geo, g.renderer.info.memory.geometries);
-      const e = Math.abs(p.d - path.laneCenter(path.laneOf(p.d))); if (e > 1.85) R.off++;
+      const e = Math.abs(p.d - path.laneCenter(path.laneOf(p.d))); if (e > 1.85) R.off++; R.wide = Math.max(R.wide ?? 0, Math.abs(p.d - path.laneCenter(Math.min(1, path.lanes - 1))));
     };
   }, DRIVE === 'rails');
   await page.evaluate((fps) => { window.__fps = fps; for (let i = 0; i < fps * 6; i++) { window.__draw = i % 6 === 0; window.tick(fps); } window.__m.stream.length = 0; window.__m.gpu0 = window.__gpuMem.snap(); window.__m.heap0 = performance.memory?.usedJSHeapSize ?? 0; }, fps);
@@ -104,12 +108,13 @@ if (ONLY.includes('minute')) for (const fps of FPS) {
     const R = window.__m, g = window.__game, q = (a, f) => { const b = [...a].sort((x, y) => x - y); return b.length ? +b[Math.min(b.length - 1, Math.floor(b.length * f))].toFixed(1) : null; };
     return { frames: R.n, km: +(R.dist / 1000).toFixed(1), mph: +(R.vs / R.n).toFixed(0), vmin: +R.vmin.toFixed(0), vmax: +R.vmax.toFixed(0), roads: [...R.label], roadMissing: R.roadHere, roadAheadMin: q(R.road, 0), roadAheadMedian: q(R.road, 0.5), groundMissing: R.groundHere, groundMin: q(R.ground, 0), groundMedian: q(R.ground, 0.5),
       streamMs: { median: q(R.stream, 0.5), p95: q(R.stream, 0.95), p99: q(R.stream, 0.99), max: q(R.stream, 1) }, carsSeen: R.first.length, carFirstMin: q(R.first, 0), carFirstMedian: q(R.first, 0.5), laneFirstMin: q(R.lane, 0), geometries: [R.geo0, R.geo, g.renderer.info.memory.geometries], textures: [R.tex0, g.renderer.info.memory.textures],
-      heapMB: [R.heap0, performance.memory?.usedJSHeapSize ?? 0].map((x) => +(x / 1e6).toFixed(0)), gpu0: R.gpu0, gpu1: window.__gpuMem.snap(), offLane: R.off, slow: R.slow ?? null, trace: R.trace, lifts: R.lifts ?? 0, sharpest: +(1 / R.kmax).toFixed(0), streaks: g.streaks.shown, viewAhead: g.traffic.viewAhead, draw: g.roads.q.drawDistance };
+      heapMB: [R.heap0, performance.memory?.usedJSHeapSize ?? 0].map((x) => +(x / 1e6).toFixed(0)), gpu0: R.gpu0, gpu1: window.__gpuMem.snap(), offLane: R.off, wide: +(R.wide ?? 0).toFixed(1), slow: R.slow ?? null, trace: R.trace, lifts: R.lifts ?? 0, sharpest: +(1 / R.kmax).toFixed(0), streaks: g.streaks.shown, viewAhead: g.traffic.viewAhead, draw: g.roads.q.drawDistance };
   });
   console.log(`minute ${fps} fps ${Q} ${DRIVE}: ` + JSON.stringify(r));
   writeFileSync(`${OUT}/minute-${Q}-${fps}-${DRIVE}.json`, JSON.stringify(r, null, 1));
   await page.screenshot({ path: `${OUT}/minute-end-${fps}-${DRIVE}.png` });
-  check(`${fps} fps: it held top speed`, r.mph > 385 && r.vmin > 330, `mean ${r.mph}, least ${r.vmin}, most ${r.vmax} mph over ${r.km} km`);
+  if (DRIVE === 'stick') check(`${fps} fps: on the stick it stays in its lane, past 330 mph where the road allows and never under 220`, r.wide <= 2.6 && r.vmax > 330 && r.vmin > 220, `most ${r.wide} m from the lane's centre, mean ${r.mph}, least ${r.vmin}, most ${r.vmax} mph over ${r.km} km, sharpest bend ${r.sharpest} m`);
+  else check(`${fps} fps: it held top speed`, r.mph > 385 && r.vmin > 330, `mean ${r.mph}, least ${r.vmin}, most ${r.vmax} mph over ${r.km} km`);
   check(`${fps} fps: the road was always there`, r.roadMissing === 0 && r.roadAheadMin >= r.draw * 0.6, `nearest missing piece ahead ${r.roadAheadMin} m at worst (drawn to ${r.draw} m), ${r.roadMissing} frames without the piece under the car`);
   check(`${fps} fps: the ground was always there`, r.groundMissing === 0 && r.groundMin >= r.draw * 0.6, `nearest missing tile ${r.groundMin} m at worst`);
   check(`${fps} fps: no car appeared close ahead`, r.carFirstMin === null || r.carFirstMin >= r.viewAhead * 0.7, `${r.carsSeen} cars, the nearest first there at ${r.carFirstMin} m (in your lane ${r.laneFirstMin} m)`);

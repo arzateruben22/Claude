@@ -334,7 +334,8 @@ Measured by running each car's `CarDef` through the real `CarPhysics.step` at 12
   with sideslip under 0.12 rad and the speed held within 8 %, and the best over a sweep of steering inputs is kept.
   It compares cars; it is not a skidpad certificate.
 
-**Every number in sections 5.1 to 5.3 is the plan's, from before the faster cars of 2026-12-21.** The numbers in the game
+**Every number in this document is from before the faster cars of 2026-12-21: sections 5.1 to 5.5 are the plan's, section 6 on
+were measured on the car as first built. They are kept as history.** The numbers in the game
 now (Unleashed 3,220 hp, 402 mph; the race tune is the Tempesta's, 1,360 hp, 286 mph) are in `PROJECT_OC_DYNAMICS.md`
 section 12.
 
@@ -454,7 +455,7 @@ Notes on the race tune:
 - **What the player sees.**
   - The HUD gets a `tune` field and shows an **"Unleashed"** chip in Free Drive.
   - The garage card shows both rows: "Free Drive · Unleashed: 339 mph · 1.5 s" and "Races, Time Trial, Survival ·
-    Race tune: 231 mph · 3.1 s".
+    Race tune: 231 mph · 3.1 s". (Since 2026-12-21 the card says what the physics does: 402 mph · 1.6 s, and 286 mph · 2.4 s.)
   - Run cards and the local board say which tune ran.
 
 ### 5.5 What breaks at the Unleashed speed, and how M3 tests each
@@ -538,7 +539,8 @@ at 30 fps.
      settle.
 10. **Earnings.** Free Drive pays XP and credits by distance (`profile.add`: 1 XP per 100 m, 1 credit per 200 m).
     Flat out, Unleashed would earn 47 % faster than the best earnable car (2,718 against 1,854 credits an hour).
-    - **Fix (M3):** while Unleashed, the distance that earns is capped at the race tune's top speed (103 m/s × dt).
+    - **Fix (M3):** while Unleashed, the distance that earns is capped at the race tune's top speed (103 m/s × dt; about
+      128 m/s since 2026-12-21, when that top speed became 286 mph).
     - **Test:** an hour of fast-forwarded Free Drive at 150 m/s earns the same as at 103 m/s.
 
 ## 6. The ability: Cold Thrust, Ground Lock, Thrust Hop
@@ -585,7 +587,7 @@ code, the UI, commits or player-facing text.
   (0-60 in 0.97 s). At 2.6 g the car nets about 2 g extra at launch (headless, Arcade: 1.86 g from 5 to 10 m/s, 1.55 g from 10 to
   15, 1.3 g by 20 m/s).
   Measured in the built game (Arcade): 0-60 in **0.79 s** with THRUST and Ground Lock (1.34 s fans only, 2.26 s
-  tyres only), 0-100 in 1.47 s, peak 4.53 g; one tank from flat out lifts 335 → 341 mph (the tank lasts 6 s, so the
+  tyres only; since 2026-12-21 1.08 s with the fans and 1.67 s on its tyres), 0-100 in 1.47 s, peak 4.53 g; one tank from flat out lifts 335 → 341 mph (the tank lasts 6 s, so the
   asymptotic 350 is not reached).
 - **The body and camera.** The head and pitch offsets in `updateCamera` and `PlayerCar` are already clamped, so a
   4 g launch doesn't throw the view.

@@ -1363,7 +1363,7 @@ finished in October 2026: their method and design still hold, their figures are 
 - Top gear eases its torque off over the last 80 rpm instead of cutting it, so a car geared to its top speed sits there.
 - The traction control: from 56 to 85 mph the Sport and Simulation flare closes to nearly the peak; as the rear works
   sideways its slip target comes down, to a third by a third of the grip; each axle of an all-wheel-drive car has its own
-  share. With it off (Simulation) the wheelspin off the line has eased to a catchable spin by 65 mph.
+  share. With it off (Simulation) see the repair below.
 - Two bounds in `wheelStep` keep a hard launch the same at 120 and 240 Hz.
 - `figures()` (the garage card) is no longer a formula: 0-60 is the physics' own standing start in Arcade.
 
@@ -1375,6 +1375,48 @@ press at 200 mph leaves 1.59 m/s of sideways drift (1.15 before): Sport's line a
 Files: `control/dynamics-2026-12-21/` (before and after). The harness is `node tests/dynamics.mjs`
 (`--was=046d49f9e` is the before column). For Pursuit,
 the "before" column is that commit's own source on the same bench.
+
+### The repair of 2026-12-22: nothing steers by itself with the gas down
+
+The review found two faults the old cars did not have, both with the gas down and nobody steering, both outside what the lane
+tests drove (they hold their speed): in Simulation a floored start with 5 % of stick left every rear-drive car sideways at
+16 mph for as long as the gas was down, and near 100 mph a touch grew to 26 m of drift in 4 s (Custom handling from about
+0.7 too, and the wet in Sport).
+
+**Why.** A tyre held at the slip where it pulls hardest keeps two fifths of its sideways stiffness. The new engines can hold
+the rear there at any speed under 130 mph, so the tail was softer than the nose, and a car like that turns itself round.
+
+**What changed** (`Physics.ts`, by the traction control; nothing in Arcade, nothing on the all-wheel-drive cars):
+
+- **The wheel near straight:** the rear gets less than its peak slip. The tyre's curve is flat there, so in Sport three
+  quarters of it (from 50 to 67 mph up) costs 0.00 to 0.02 s from 60 to 150 mph; in Simulation 0.45 of it costs about a
+  sixth of the pull while the tyres are the limit. Custom handling goes smoothly from one to the other.
+- **The wheel turned past a third to a half of its lock:** all the slip there was before, so a power slide is still there
+  for a driver who asks for one. The rule that lifts the traction control in a slide asks for the same in Simulation.
+- **Off the line in Simulation** the tyres still light up, gone by 20 mph (it was 65).
+
+| Simulation, dry | Before 2026-12-21 | Before the repair | Now |
+| --- | --- | --- | --- |
+| Floored from rest, 5 % of stick for 1 s: worst slip, mph after 8 s (Rossini GT / Tempesta) | 1°, 75 / 1°, 79 | 73°, 16 / 74°, 16 | 1°, 121 / 1°, 130 |
+| The same with 30 % of stick (Vela E) | 5°, 65 | 64°, 16 | 5°, 127 |
+| A two-frame touch at 100 mph, sideways after 6 s (Folata / GT / Vela E / Tempesta) | 1.7 / 4.6 / 7.0 / 11.8 m | 4.8 / 73 / 72 / 80 m | 3.1 / 4.1 / 5.6 / 4.0 m |
+| The same at 130 mph | 1.0 / 1.5 / 1.6 / 2.0 m | 1.7 / 11 / 10 / 51 m | 1.7 / 4.9 / 5.3 / 5.1 m |
+| 0-60 (GT / Tempesta) | 6.57 / 6.30 s | 4.03 / 3.72 s | 3.76 / 3.50 s |
+| 60 to 150 mph (Tempesta) | 7.90 s | 4.98 s | 5.83 s (-26 %, was -37 %) |
+
+**What it costs, plainly:** Simulation's pull from 60 to 150 mph is 26 to 34 % quicker than the cars of 2026-12-20, not the
+brief's 35 to 40. Arcade (the default) and Sport keep theirs: Arcade is the same to the hundredth, the Tempesta in Sport 4.35 s
+(4.33 before). At 130 mph a touch in Simulation still wanders up to 4 m further in 6 s than in the old cars.
+
+**The checks** (`node tests/dynamics.mjs --only=hands`, part of the full run): every car, both tunes, six handling values, dry and
+wet, gas down for good: a start with 5 and 30 % of stick, a two-frame touch, a nudge, and a driver who brings the car back to its
+lane. On the physics before the repair 372 of them fail; now none. The held-slide rule has two parts since the engines can spin a
+wheel past 2.1 times the road's speed: up to there the traction control never cuts in a held slide (the old rule), above it it
+may only hold the wheels where the lifted target ends (1.2 to 1.6), never pull them out of the slide.
+
+**Limits that moved with the cars, on purpose** (the cars are meant to be faster; none makes a check easier for the same car): the
+race tune's top under 300 mph (was 240), the same in Pursuit, its grip 1.06 (was 1.04), the Free Drive earnings cap 125 to 131 m/s
+(was 100 to 106), and the top speed's lower bound less the last 95 rpm that top gear now eases over (about 1 %).
 
 ### Pursuit: how long a run lasts, before and after
 
@@ -1401,23 +1443,23 @@ Was = commit 046d49f9e, its own cars on its own physics; now = this tree. Same m
 | Car | h | 0-60 s | 0-100 s | 60-150 s | 100-200 s | ¼ mile | Top mph | 100-0 m | 200-0 m (best) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Rossini GT | 0.15 | 3.25 → **2.57** | 5.88 → **4.31** | 7.93 → **4.70** (-41 %) | 15.87 → **7.88** (-50 %) | 10.59@146 → **9.17@173** | 209 → **255** | 74.8 → **74.2** | 268 → **264** (249) |
-| Rossini GT | 0.5 | 3.97 → **3.10** | 6.73 → **5.08** | 8.06 → **4.95** (-39 %) | 15.87 → **7.91** (-50 %) | 11.21@144 → **9.74@170** | 209 → **255** | 80.5 → **79.9** | 288 → **283** (269) |
-| Rossini GT | 0.9 | 6.57 → **3.99** | 10.10 → **6.42** | 8.80 → **5.54** (-37 %) | 15.84 → **8.06** (-49 %) | 13.61@137 → **10.77@165** | 209 → **255** | 88.8 → **88.1** | 316 → **311** (295) |
+| Rossini GT | 0.5 | 3.97 → **3.07** | 6.73 → **5.05** | 8.06 → **4.98** (-38 %) | 15.87 → **7.92** (-50 %) | 11.21@144 → **9.73@170** | 209 → **255** | 80.5 → **79.9** | 288 → **283** (269) |
+| Rossini GT | 0.9 | 6.57 → **3.76** | 10.10 → **6.49** | 8.80 → **6.34** (-28 %) | 15.84 → **8.55** (-46 %) | 13.61@137 → **10.86@160** | 209 → **255** | 88.8 → **88.1** | 316 → **311** (295) |
 | Folata | 0.15 | 3.19 → **2.59** | 6.53 → **4.63** | 10.56 → **6.21** (-41 %) | - → **12.21** | 10.95@134 → **9.62@157** | 200 → **240** | 70.2 → **70.2** | 249 → **248** (231) |
-| Folata | 0.5 | 3.69 → **3.11** | 7.03 → **5.26** | 10.57 → **6.32** (-40 %) | - → **12.22** | 11.36@134 → **10.09@156** | 200 → **240** | 75.6 → **75.4** | 267 → **264** (249) |
-| Folata | 0.9 | 5.31 → **4.02** | 8.75 → **6.48** | 10.67 → **6.65** (-38 %) | - → **12.22** | 12.72@131 → **10.99@153** | 200 → **240** | 83.1 → **82.9** | 292 → **289** (273) |
+| Folata | 0.5 | 3.69 → **3.09** | 7.03 → **5.23** | 10.57 → **6.31** (-40 %) | - → **12.21** | 11.36@134 → **10.08@156** | 200 → **240** | 75.6 → **75.4** | 267 → **264** (249) |
+| Folata | 0.9 | 5.31 → **3.77** | 8.75 → **6.57** | 10.67 → **7.03** (-34 %) | - → **12.28** | 12.72@131 → **10.98@152** | 200 → **240** | 83.1 → **82.9** | 292 → **289** (273) |
 | Tempesta | 0.15 | 3.09 → **2.38** | 5.45 → **3.98** | 6.90 → **4.03** (-42 %) | 13.18 → **6.33** (-52 %) | 10.23@152 → **8.76@183** | 229 → **286** | 71.1 → **70.2** | 247 → **248** (229) |
-| Tempesta | 0.5 | 3.71 → **2.88** | 6.33 → **4.71** | 7.18 → **4.33** (-40 %) | 13.20 → **6.39** (-52 %) | 10.87@150 → **9.33@180** | 229 → **286** | 76.3 → **75.5** | 263 → **264** (247) |
-| Tempesta | 0.9 | 6.30 → **3.72** | 9.59 → **5.97** | 7.90 → **4.98** (-37 %) | 13.27 → **6.63** (-50 %) | 13.25@142 → **10.34@175** | 229 → **285** | 84.0 → **83.0** | 287 → **289** (271) |
+| Tempesta | 0.5 | 3.71 → **2.87** | 6.33 → **4.68** | 7.18 → **4.35** (-39 %) | 13.20 → **6.42** (-51 %) | 10.87@150 → **9.32@180** | 229 → **286** | 76.3 → **75.5** | 263 → **264** (247) |
+| Tempesta | 0.9 | 6.30 → **3.50** | 9.59 → **6.03** | 7.90 → **5.83** (-26 %) | 13.27 → **7.25** (-45 %) | 13.25@142 → **10.47@167** | 229 → **285** | 84.0 → **83.0** | 287 → **289** (271) |
 | Vela E | 0.15 | 3.32 → **2.42** | 5.78 → **4.09** | 7.42 → **4.39** (-41 %) | 13.36 → **6.98** (-48 %) | 10.53@148 → **8.93@178** | 223 → **271** | 75.4 → **75.2** | 280 → **278** (265) |
-| Vela E | 0.5 | 3.95 → **2.92** | 6.64 → **4.81** | 7.65 → **4.63** (-40 %) | 13.37 → **7.00** (-48 %) | 11.15@146 → **9.48@175** | 223 → **271** | 81.4 → **81.1** | 301 → **300** (286) |
-| Vela E | 0.9 | 7.45 → **3.78** | 10.98 → **6.08** | 8.45 → **5.18** (-39 %) | 13.34 → **7.14** (-46 %) | 14.28@136 → **10.47@170** | 223 → **271** | 89.8 → **89.5** | 332 → **330** (314) |
+| Vela E | 0.5 | 3.95 → **2.91** | 6.64 → **4.79** | 7.65 → **4.64** (-39 %) | 13.37 → **7.01** (-48 %) | 11.15@146 → **9.47@175** | 223 → **271** | 81.4 → **81.1** | 301 → **300** (286) |
+| Vela E | 0.9 | 7.45 → **3.55** | 10.98 → **6.13** | 8.45 → **5.91** (-30 %) | 13.34 → **7.59** (-43 %) | 14.28@136 → **10.55@165** | 223 → **271** | 89.8 → **89.5** | 332 → **330** (314) |
 | OC Hypercar, race tune | 0.15 | 3.09 → **2.38** | 5.45 → **3.98** | 6.90 → **4.03** (-42 %) | 13.18 → **6.33** (-52 %) | 10.23@152 → **8.76@183** | 229 → **286** | 71.1 → **70.2** | 247 → **248** (229) |
-| OC Hypercar, race tune | 0.5 | 3.71 → **2.88** | 6.33 → **4.71** | 7.18 → **4.33** (-40 %) | 13.20 → **6.39** (-52 %) | 10.87@150 → **9.33@180** | 229 → **286** | 76.3 → **75.5** | 263 → **264** (247) |
-| OC Hypercar, race tune | 0.9 | 6.30 → **3.72** | 9.59 → **5.97** | 7.90 → **4.98** (-37 %) | 13.27 → **6.63** (-50 %) | 13.25@142 → **10.34@175** | 229 → **285** | 84.0 → **83.0** | 287 → **289** (271) |
+| OC Hypercar, race tune | 0.5 | 3.71 → **2.87** | 6.33 → **4.68** | 7.18 → **4.35** (-39 %) | 13.20 → **6.42** (-51 %) | 10.87@150 → **9.32@180** | 229 → **286** | 76.3 → **75.5** | 263 → **264** (247) |
+| OC Hypercar, race tune | 0.9 | 6.30 → **3.50** | 9.59 → **6.03** | 7.90 → **5.83** (-26 %) | 13.27 → **7.25** (-45 %) | 13.25@142 → **10.47@167** | 229 → **285** | 84.0 → **83.0** | 287 → **289** (271) |
 | Rovente, race tune | 0.15 | 3.09 → **2.38** | 5.45 → **3.98** | 6.90 → **4.03** (-42 %) | 13.18 → **6.33** (-52 %) | 10.23@152 → **8.76@183** | 229 → **286** | 71.1 → **70.2** | 247 → **248** (229) |
-| Rovente, race tune | 0.5 | 3.71 → **2.88** | 6.33 → **4.71** | 7.18 → **4.33** (-40 %) | 13.20 → **6.39** (-52 %) | 10.87@150 → **9.33@180** | 229 → **286** | 76.3 → **75.5** | 263 → **264** (247) |
-| Rovente, race tune | 0.9 | 6.30 → **3.72** | 9.59 → **5.97** | 7.90 → **4.98** (-37 %) | 13.27 → **6.63** (-50 %) | 13.25@142 → **10.34@175** | 229 → **285** | 84.0 → **83.0** | 287 → **289** (271) |
+| Rovente, race tune | 0.5 | 3.71 → **2.87** | 6.33 → **4.68** | 7.18 → **4.35** (-39 %) | 13.20 → **6.42** (-51 %) | 10.87@150 → **9.32@180** | 229 → **286** | 76.3 → **75.5** | 263 → **264** (247) |
+| Rovente, race tune | 0.9 | 6.30 → **3.50** | 9.59 → **6.03** | 7.90 → **5.83** (-26 %) | 13.27 → **7.25** (-45 %) | 13.25@142 → **10.47@167** | 229 → **285** | 84.0 → **83.0** | 287 → **289** (271) |
 | OC Hypercar, Unleashed | 0.15 | 2.20 → **1.60** | 3.75 → **2.62** | 3.50 → **2.27** (-35 %) | 4.85 → **2.91** (-40 %) | 8.35@196 → **7.00@235** | 338 → **401** | 56.1 → **55.2** | 202 → **187** (170) |
 | OC Hypercar, Unleashed | 0.5 | 2.38 → **1.73** | 4.02 → **2.82** | 3.64 → **2.41** (-34 %) | 4.90 → **2.97** (-39 %) | 8.58@195 → **7.19@233** | 338 → **401** | 60.4 → **59.7** | 208 → **201** (184) |
 | OC Hypercar, Unleashed | 0.9 | 3.03 → **2.23** | 4.65 → **3.44** | 3.60 → **2.65** (-26 %) | 4.73 → **3.08** (-35 %) | 9.09@196 → **7.76@230** | 338 → **401** | 66.5 → **66.0** | 225 → **221** (202) |
@@ -1432,23 +1474,23 @@ A steady cruise at 60 (and 100) mph in the gear the automatic picked, then the G
 | Car | h | 60 mph: half / nine tenths s | gear, changes | 100 mph: half / nine tenths s | pedal at 60 to 150 mph s | lowest pull in a shift | under half, s |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Rossini GT | 0.15 | 0.20 / -1.00 → **0.08 / 0.17** | 4, 2 → **4, 4** | 0.22 / -1.00 → **0.11 / 0.20** | 8.10 → **4.77** | -27 % → **47 %** | 0.37 → **0.03** |
-| Rossini GT | 0.5 | 0.17 / 0.30 → **0.07 / 0.12** | 4, 2 → **4, 4** | 0.22 / -1.00 → **0.10 / 0.18** | 8.11 → **5.01** | -27 % → **48 %** | 0.27 → **0.03** |
-| Rossini GT | 0.9 | 0.14 / 0.25 → **0.06 / 0.09** | 4, 2 → **4, 4** | 0.19 / -1.00 → **0.09 / 0.15** | 8.77 → **5.57** | -27 % → **48 %** | 0.29 → **0.03** |
+| Rossini GT | 0.5 | 0.17 / 0.30 → **0.07 / 0.16** | 4, 2 → **4, 4** | 0.22 / -1.00 → **0.10 / 0.18** | 8.11 → **5.03** | -27 % → **48 %** | 0.27 → **0.03** |
+| Rossini GT | 0.9 | 0.14 / 0.25 → **0.06 / 0.15** | 4, 2 → **4, 4** | 0.19 / -1.00 → **0.09 / 0.15** | 8.77 → **6.38** | -27 % → **55 %** | 0.29 → **0.00** |
 | Folata | 0.15 | 0.21 / -1.00 → **0.10 / 0.20** | 4, 2 → **4, 5** | 0.19 / -1.00 → **0.11 / 0.17** | 10.73 → **6.29** | -28 % → **41 %** | 0.28 → **0.08** |
-| Folata | 0.5 | 0.21 / -1.00 → **0.09 / 0.15** | 4, 2 → **4, 5** | 0.19 / -1.00 → **0.11 / 0.18** | 10.73 → **6.38** | -27 % → **41 %** | 0.28 → **0.07** |
-| Folata | 0.9 | 0.17 / 0.29 → **0.07 / 0.12** | 4, 2 → **4, 5** | 0.19 / -1.00 → **0.11 / 0.19** | 10.74 → **6.68** | -27 % → **41 %** | 0.25 → **0.07** |
+| Folata | 0.5 | 0.21 / -1.00 → **0.09 / 0.18** | 4, 2 → **4, 5** | 0.19 / -1.00 → **0.11 / 0.18** | 10.73 → **6.38** | -27 % → **41 %** | 0.28 → **0.07** |
+| Folata | 0.9 | 0.17 / 0.29 → **0.07 / 0.17** | 4, 2 → **4, 5** | 0.19 / -1.00 → **0.10 / 0.17** | 10.74 → **7.08** | -27 % → **41 %** | 0.25 → **0.07** |
 | Tempesta | 0.15 | 0.20 / 0.50 → **0.07 / 0.17** | 4, 4 → **4, 4** | 0.23 / -1.00 → **0.11 / 0.21** | 7.10 → **4.10** | -28 % → **47 %** | 0.37 → **0.03** |
-| Tempesta | 0.5 | 0.17 / 0.46 → **0.07 / 0.12** | 4, 4 → **4, 4** | 0.23 / -1.00 → **0.10 / 0.18** | 7.35 → **4.38** | -28 % → **48 %** | 0.34 → **0.03** |
-| Tempesta | 0.9 | 0.13 / 0.24 → **0.05 / 0.08** | 4, 4 → **4, 4** | 0.19 / -1.00 → **0.09 / 0.15** | 8.10 → **5.00** | -28 % → **51 %** | 0.28 → **0.00** |
+| Tempesta | 0.5 | 0.17 / 0.46 → **0.07 / 0.16** | 4, 4 → **4, 4** | 0.23 / -1.00 → **0.10 / 0.18** | 7.35 → **4.41** | -28 % → **48 %** | 0.34 → **0.03** |
+| Tempesta | 0.9 | 0.13 / 0.24 → **0.06 / 0.15** | 4, 4 → **4, 4** | 0.19 / -1.00 → **0.08 / 0.14** | 8.10 → **5.87** | -28 % → **58 %** | 0.28 → **0.00** |
 | Vela E | 0.15 | 0.14 / 0.27 → **0.08 / 0.17** | 4, 2 → **4, 4** | 0.17 / 0.29 → **0.11 / 0.18** | 7.44 → **4.46** | -15 % → **50 %** | 0.28 → **0.02** |
-| Vela E | 0.5 | 0.12 / 0.22 → **0.07 / 0.12** | 4, 2 → **4, 4** | 0.17 / 0.29 → **0.10 / 0.18** | 7.65 → **4.68** | -15 % → **50 %** | 0.26 → **0.00** |
-| Vela E | 0.9 | 0.10 / 0.17 → **0.05 / 0.09** | 4, 2 → **4, 4** | 0.15 / 0.26 → **0.09 / 0.15** | 8.21 → **5.20** | -15 % → **53 %** | 0.31 → **0.00** |
+| Vela E | 0.5 | 0.12 / 0.22 → **0.07 / 0.16** | 4, 2 → **4, 4** | 0.17 / 0.29 → **0.10 / 0.18** | 7.65 → **4.69** | -15 % → **50 %** | 0.26 → **0.00** |
+| Vela E | 0.9 | 0.10 / 0.17 → **0.06 / 0.16** | 4, 2 → **4, 4** | 0.15 / 0.26 → **0.08 / 0.15** | 8.21 → **5.94** | -15 % → **61 %** | 0.31 → **0.00** |
 | OC Hypercar, race tune | 0.15 | 0.20 / 0.50 → **0.07 / 0.17** | 4, 4 → **4, 4** | 0.23 / -1.00 → **0.11 / 0.21** | 7.10 → **4.10** | -28 % → **47 %** | 0.37 → **0.03** |
-| OC Hypercar, race tune | 0.5 | 0.17 / 0.46 → **0.07 / 0.12** | 4, 4 → **4, 4** | 0.23 / -1.00 → **0.10 / 0.18** | 7.35 → **4.38** | -28 % → **48 %** | 0.34 → **0.03** |
-| OC Hypercar, race tune | 0.9 | 0.13 / 0.24 → **0.05 / 0.08** | 4, 4 → **4, 4** | 0.19 / -1.00 → **0.09 / 0.15** | 8.10 → **5.00** | -28 % → **51 %** | 0.28 → **0.00** |
+| OC Hypercar, race tune | 0.5 | 0.17 / 0.46 → **0.07 / 0.16** | 4, 4 → **4, 4** | 0.23 / -1.00 → **0.10 / 0.18** | 7.35 → **4.41** | -28 % → **48 %** | 0.34 → **0.03** |
+| OC Hypercar, race tune | 0.9 | 0.13 / 0.24 → **0.06 / 0.15** | 4, 4 → **4, 4** | 0.19 / -1.00 → **0.08 / 0.14** | 8.10 → **5.87** | -28 % → **58 %** | 0.28 → **0.00** |
 | Rovente, race tune | 0.15 | 0.20 / 0.50 → **0.07 / 0.17** | 4, 4 → **4, 4** | 0.23 / -1.00 → **0.11 / 0.21** | 7.10 → **4.10** | -28 % → **47 %** | 0.37 → **0.03** |
-| Rovente, race tune | 0.5 | 0.17 / 0.46 → **0.07 / 0.12** | 4, 4 → **4, 4** | 0.23 / -1.00 → **0.10 / 0.18** | 7.35 → **4.38** | -28 % → **48 %** | 0.34 → **0.03** |
-| Rovente, race tune | 0.9 | 0.13 / 0.24 → **0.05 / 0.08** | 4, 4 → **4, 4** | 0.19 / -1.00 → **0.09 / 0.15** | 8.10 → **5.00** | -28 % → **51 %** | 0.28 → **0.00** |
+| Rovente, race tune | 0.5 | 0.17 / 0.46 → **0.07 / 0.16** | 4, 4 → **4, 4** | 0.23 / -1.00 → **0.10 / 0.18** | 7.35 → **4.41** | -28 % → **48 %** | 0.34 → **0.03** |
+| Rovente, race tune | 0.9 | 0.13 / 0.24 → **0.06 / 0.15** | 4, 4 → **4, 4** | 0.19 / -1.00 → **0.08 / 0.14** | 8.10 → **5.87** | -28 % → **58 %** | 0.28 → **0.00** |
 | OC Hypercar, Unleashed | 0.15 | 0.22 / 0.26 → **0.06 / 0.10** | 4, 4 → **3, 3** | 0.20 / -1.00 → **0.09 / 0.13** | 3.72 → **2.30** | -7 % → **65 %** | 0.26 → **0.00** |
 | OC Hypercar, Unleashed | 0.5 | 0.22 / 0.25 → **0.05 / 0.09** | 4, 4 → **3, 4** | 0.20 / -1.00 → **0.08 / 0.12** | 3.86 → **2.44** | -7 % → **71 %** | 0.25 → **0.00** |
 | OC Hypercar, Unleashed | 0.9 | 0.22 / 0.26 → **0.05 / 0.09** | 4, 4 → **3, 4** | 0.18 / -1.00 → **0.08 / 0.12** | 4.23 → **2.67** | 14 % → **56 %** | 0.13 → **0.00** |

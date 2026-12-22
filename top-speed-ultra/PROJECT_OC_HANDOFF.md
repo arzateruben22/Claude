@@ -2722,7 +2722,7 @@ PM PT" on; the owner's words are in `owner-refs/DECISIONS.md`. Ask the owner bef
   third pass, merged 2026-12-01: its own oxblood cabin, the bronze polished by day, hands on the rim, paddles, the
   flank). Since 2026-12-01 it is IN THE GAME: a sixth garage card, locked, labelled with the pack; the owner-test build's
   "TEST: try the pack" switch and owner mode drive it. **Two tunes since 2026-12-01 (owner: "yes get the OC hypercar
-  speed"):** Unleashed in Free Drive on the OC Hypercar's machine with no ability (334 mph measured; 0-60 2.26 s, the
+  speed"):** Unleashed in Free Drive on the OC Hypercar's machine with no ability (334 mph measured; 0-60 2.26 s; since the faster cars of 2026-12-21 402 mph and 1.6 s, the
   hypercar's fan launch stays its own), the Tempesta's (the Corsa's) numbers as its race tune in Pursuit; Unleashed runs on their own
   board; the store text, `cosmetics.json`, rule 3a and `CLAUDE.md` say so. The Chad package
   itself stays "coming soon" (`available: false`): the owner's call. Left before the pack could go on sale: the butterfly doors, the Red Shift skill, an 18+ check at the
