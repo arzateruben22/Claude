@@ -40,9 +40,9 @@ const ASPHALT = `${START}${lane(3.66)}
 		float rough = 0.94 - 0.2 * sPath - 0.08 * a.r;
 		t *= 1.0 - 0.17 * sPath - 0.34 * sOil; rough -= 0.16 * sOil;
 		sN = ( a.ba - 0.5 ) * ( 0.95 - 0.35 * sPath ) + ( sB.ba - 0.5 ) * 0.2;
-		// a cut-out and filled patch in one cell in six, newer, darker and smoother, its edge sealed with tar
+		// a cut-out and filled patch in one cell in eleven, newer, darker and smoother, its edge sealed with tar
 		vec2 cell = vec2( sL, floor( vMapUv.y / 3.0 ) ); float h = sH( mod( cell, 250.0 ) ), k = sH( mod( cell, 250.0 ) + 31.0 );
-		if ( h < 0.17 ) {
+		if ( h < 0.09 ) {
 			vec2 q = vec2( sU * 3.66, fract( vMapUv.y / 3.0 ) * 10.98 ) - vec2( mix( 1.3, 2.3, k ), 5.0 + 1.5 * k );
 			vec2 r = abs( q ) - vec2( 0.85 + 0.35 * fract( k * 7.0 ), 1.1 + 2.4 * fract( k * 13.0 ) ); float e = max( r.x, r.y ) + ( sB.g - 0.5 ) * 0.05;
 			float f = max( sF.x, sF.y ) + 0.01, in_ = clamp( 0.5 - e / f, 0.0, 1.0 );
@@ -53,7 +53,7 @@ const ASPHALT = `${START}${lane(3.66)}
 		// tar: sealed cracks where the pavement is tired, and the paver's seam under a lane line here and there
 		vec2 w = texture2D( roughnessMap, sP / 6.1 + vec2( sL * 0.37, 0.0 ) ).rg;
 		float tired = smoothstep( 0.47, 0.6, sC.g + ( sB.g - 0.5 ) * 0.25 );
-		float tar = smoothstep( 0.45, 0.72, w.r + ( a.r - 0.5 ) * 0.25 + ( sB.g - 0.5 ) * 0.7 ) * tired;
+		float tar = smoothstep( 0.62, 1.0, w.r + ( a.r - 0.5 ) * 0.2 + ( sB.g - 0.5 ) * 0.45 ) * tired * 0.6;
 		tar = max( tar, sLine( min( sU, 1.0 - sU ) * 3.66 + ( sB.g - 0.5 ) * 0.07, 0.011 + 0.02 * smoothstep( 0.5, 0.7, sB.g ), sF.x + 0.005 ) * smoothstep( 0.5, 0.62, sD.g ) * 0.8 );
 		t = mix( t, 0.055, tar * 0.8 ); rough = mix( rough, 0.5, tar ); sN *= 1.0 - 0.7 * tar;
 		t *= 1.0 - 0.3 * w.g * ( 0.35 + sPath * 0.3 + sOil );
@@ -74,12 +74,12 @@ const PCC = `${START}${lane(4.57)}
 		sN = ( a.ba - 0.5 ) * ( 0.42 - 0.18 * sPath ) + ( sB.ba - 0.5 ) * 0.14;
 		vec2 w = texture2D( roughnessMap, sP / 6.1 + vec2( A, C ) * step( 0.5, B ) ).rg;
 		// one slab in six is cracked, a hairline that comes and goes
-		float crack = C < 0.16 ? smoothstep( 0.74, 0.95, w.r + ( a.r - 0.5 ) * 0.3 + ( sB.g - 0.5 ) * 0.9 ) : 0.0;
+		float crack = C < 0.16 ? smoothstep( 0.68, 1.05, w.r + ( a.r - 0.5 ) * 0.3 + ( sB.g - 0.5 ) * 0.6 ) : 0.0;
 		// the joints: sawn, sealed, their edges spalled and the slab dirtier beside them
 		float chip = 0.009 + 0.024 * smoothstep( 0.55, 0.8, sB.g ) * a.r;
 		float joint = max( sLine( jd, chip, sF.y + 0.003 ), sLine( ld, chip * 0.7, sF.x + 0.003 ) * 0.9 );
 		t *= 1.0 - 0.13 * exp( - jd * 7.0 ) - 0.1 * exp( - ld * 9.0 );
-		float tar = max( joint * 0.85, crack * 0.6 );
+		float tar = max( joint * 0.85, crack * 0.4 );
 		t = mix( t, 0.06, tar ); rough = mix( rough, 0.6, tar ); sN *= 1.0 - 0.6 * tar;
 		t *= 1.0 - 0.34 * w.g * ( 0.4 + 0.25 * sPath + sOil );
 		sCol = t * mix( vec3( 1.04, 1.0, 0.915 ), vec3( 1.0, 1.0, 0.965 ), sB.g + ( A - 0.5 ) * 0.6 ); sRough = rough * ( 1.0 - 0.5 * sWet * smoothstep( 0.44, 0.64, sB.g * 0.45 + sC.g * 0.55 + 0.1 * sPath ) );   // (rain stands in the low places)
@@ -92,7 +92,7 @@ const SHOULDER = `${START}
 		vec4 a = texture2D( map, p / 1.3 ), b = texture2D( map, mat2( 0.8, 0.6, -0.6, 0.8 ) * p / 5.3 ), c = texture2D( map, p / vec2( 41.0, 67.0 ) );
 		vec2 w = texture2D( roughnessMap, p / 6.7 ).rg;
 		float foot = abs( vMapUv.x - 1.0 ), t = 0.24 * ( 0.5 + a.r ) * ( 1.0 + ( b.g - 0.5 ) * 0.6 + ( c.g - 0.5 ) * 0.6 );
-		float tar = smoothstep( 0.45, 0.72, w.r + ( b.g - 0.5 ) * 0.7 ) * smoothstep( 0.42, 0.55, c.g );
+		float tar = smoothstep( 0.62, 1.0, w.r + ( b.g - 0.5 ) * 0.45 ) * smoothstep( 0.42, 0.55, c.g );
 		float grit = ( 1.0 - smoothstep( 0.1, 0.42 + 0.3 * b.g, foot ) ) * smoothstep( 0.25, 0.6, b.g + a.r * 0.3 );
 		t = mix( t, 0.05, tar * 0.85 ); t *= 1.0 - 0.25 * w.g;
 		sCol = mix( t * vec3( 1.02, 1.0, 0.95 ), vec3( 0.36, 0.3, 0.215 ) * ( 0.45 + 1.1 * a.r ), grit * 0.75 );
