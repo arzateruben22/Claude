@@ -11,6 +11,8 @@ export type RoadData = {
 };
 const inside = (p:Position, ring:Ring) => ring.every(([nx,nz,c])=>nx*p.x+nz*p.z>=c);
 const CELL = 32, EDGE = 0.35, DECK = 1.25;
+/** the furthest one message may move a car, m. The fastest car's longest honest step has to fit (tests/online-server.mjs) */
+export const REACH = 120;
 const cell = (x:number,z:number) => x + 8192*z;
 const valid = (p:Position) => !!p && Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z) &&
   Math.abs(p.x)<=60000 && Math.abs(p.z)<=60000 && p.y>=-200 && p.y<=1500;
@@ -100,7 +102,7 @@ export class Roads {
   permits(a:Position,b:Position):boolean {
     if (!valid(a) || !valid(b)) return false;
     const dx=b.x-a.x, dy=b.y-a.y, dz=b.z-a.z, length=Math.hypot(dx,dz);
-    if (length>120 || Math.abs(dy)>1+length*.35) return false;
+    if (length>REACH || Math.abs(dy)>1+length*.35) return false;
     const n=Math.max(1,Math.ceil(length));
     for (let i=0; i<=n; ++i) {
       const t=i/n;

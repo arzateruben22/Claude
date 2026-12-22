@@ -3,7 +3,9 @@ import { strictEqual } from 'node:assert';
 import { writeFile } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 import { bakeRoads } from '../drive/bake-roads.mjs';
+import { checkLimits } from '../drive/limits.mjs';
 import { packAtlas, readAtlas } from './src/atlas.ts';
+await checkLimits();
 const map=await bakeRoads();
 const bytes=packAtlas(map);
 // Compare to the source JSON representation (JSON has one zero).

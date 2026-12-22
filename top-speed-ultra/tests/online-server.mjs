@@ -3,8 +3,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 import { DriveHub } from '../server/drive/hub.ts';
-import { CHARACTERS, SPEED_MPS } from '../server/drive/protocol.ts';
-import { Roads } from '../server/drive/roads.ts';
+import { CHARACTERS, STEP_SECONDS, maxSpeed } from '../server/drive/protocol.ts';
+import { REACH, Roads } from '../server/drive/roads.ts';
+import { checkLimits, driveLimits } from '../server/drive/limits.mjs';
+import { CAR_LIMITS, CAST_IDS } from '../src/net/driveLimits.ts';
 
 // A straight kilometre, 10 m across. The real map is tested independently by
 // online-roads.mjs and the two-page drive. This fixture isolates server timing.
@@ -18,9 +20,10 @@ const frame=(n=0,change={})=>({
 const denied=(result,reason,correction,disconnect=false)=>assert.deepEqual(result,{
   ok:false,reason,...(correction ? {correction} : {}),...(disconnect ? {disconnect:true} : {})
 });
-function setup(roads=road) {
+// Unleashed unless a test says otherwise: it is the wider of the two tunes, with the Hypercar's jump.
+function setup(roads=road,options={tune:'unleashed'}) {
   let ms=0;
-  const hub=new DriveHub(roads,()=>ms);
+  const hub=new DriveHub(roads,()=>ms,options);
   hub.setEnabled(true);
   const joined=hub.join(player());
   assert(joined.ok);
@@ -169,7 +172,7 @@ test('off-road starts, wrong decks and crossing an unpaved gap are rejected',()=
 
 test('hard car caps, acceleration, sender order and fixed session appearance',()=>{
   const {send}=setup();
-  denied(send(0,{v:SPEED_MPS.get('rossini-gt')+.01}),'speed');
+  denied(send(0,{v:maxSpeed('rossini-gt','unleashed')+.01}),'speed');
   denied(send(1,{v:-40}),'speed');
   const start=send(2);
   assert(start.ok);
@@ -199,14 +202,22 @@ test('closed schema refuses identities, coordinates, text, custom plates and unb
 
 test('the server allowlists track the actual Free Drive tunes and current playable cast',async()=>{
   const result=await build({stdin:{contents:`
-    export { CARS,topSpeed } from './src/game/cars';
+    export { CARS,topSpeed,tuneFor } from './src/game/cars';
     export { pickable } from './src/onfoot/cast';
     export { sanitise,mask } from './src/net/filter';`,resolveDir:process.cwd()},
     write:false,format:'esm',platform:'node',bundle:true,define:{'import.meta.env':'{}'}});
   const game=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].contents).toString('base64'));
-  assert.deepEqual(SPEED_MPS,new Map(game.CARS.map(car=>[car.id,game.topSpeed(car)*1.10])));
+  await checkLimits();
+  assert.deepEqual({cars:CAR_LIMITS,cast:CAST_IDS},await driveLimits());
+  assert.deepEqual(Object.keys(CAR_LIMITS),game.CARS.map(car=>car.id));
+  for (const car of game.CARS) {
+    assert.equal(maxSpeed(car.id,'unleashed'),game.topSpeed(car)*1.10);
+    assert.equal(maxSpeed(car.id,'race'),game.topSpeed(game.tuneFor(car,'survival'))*1.10);
+    // The fastest honest message has to fit in one step of the road check too.
+    assert(maxSpeed(car.id,'unleashed')*STEP_SECONDS+.5<=REACH,car.id+' outruns the road check');
+  }
   assert.deepEqual(CHARACTERS,new Set(game.pickable(true).map(c=>c.id)));
-  for (const id of [...SPEED_MPS.keys(),...CHARACTERS,frame().plate]) {
+  for (const id of [...Object.keys(CAR_LIMITS),...CHARACTERS,frame().plate]) {
     const checked=game.sanitise(id);
     assert(!checked.blocked && checked.text===id && game.mask(id,10)===id);
   }
@@ -277,7 +288,8 @@ test('200 one-minute drives at 30, 65, 100 and 200 mph survive uneven phone dela
 });
 
 test('all Free Drive tunes allow the 10% downhill margin, including both 156 m/s cars',()=>{
-  for(const [car,v] of SPEED_MPS) {
+  for(const car of Object.keys(CAR_LIMITS)) {
+    const v=maxSpeed(car,'unleashed');
     const {send}=setup();
     denied(send(0,{car,v:v+.001}),'speed');
     assert(send(1,{car,v,z:0}).ok);

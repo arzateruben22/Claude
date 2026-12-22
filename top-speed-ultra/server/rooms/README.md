@@ -37,7 +37,7 @@ node tests/online.mjs
 
 The approved project, account sign-in, dedicated HTTPS test address and device check are still required. Only the owner should configure the services. Keep all identifiers and credentials in service secrets. Keep the general preview, app and store out of this trial.
 
-- Apply the Supabase schema in numeric order through [0008_rooms.sql](../supabase/migrations/0008_rooms.sql). It adds locked-down blocks, reports, bans and bar invite uses, with no Realtime dependency. Use a trusted account policy for each approved test account.
+- Apply the Supabase schema in numeric order through [0011_rooms.sql](../supabase/migrations/0011_rooms.sql). It adds locked-down blocks, reports, bans and bar invite uses, with no Realtime dependency. Use a trusted account policy for each approved test account.
 - Configure the Worker's `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SUPABASE_ANON_KEY` and `ALLOWED_ORIGINS`. Driving requires the exact test origin. A wildcard alone grants no access.
 - The default `DRIVE_TEST=off` denies entry. The private setting requires `owner-only` and a separate `DRIVE_OWNER_ACCOUNTS` secret containing at most two comma-separated Supabase account IDs. There is no public setting. Keep `ULTRA_OFF` in sync with the account service. Including `social` disables the trial.
 - If the optional `MOD` KV binding is present, a nonempty `drive-off` value also shuts down the private rooms. Active objects check it every ten seconds, subject to KV propagation. KV read errors fail closed. This does not promise immediate global revocation.

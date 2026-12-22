@@ -1,6 +1,8 @@
-// Authority for the private Free Drive trial. A trusted socket adapter supplies
-// account id, age band, social permission and block list. A snapshot never can.
-import { identity, motion, validSnapshot, type Relay } from './protocol.ts';
+// The rules of a private Free Drive room: who may sit in it, what a car may claim, who sees whom, when it ends. Online,
+// each room's own object holds one of these with that one room in it (server/rooms/src/drive.ts); the total across rooms
+// is the directory's (directory.ts). A trusted socket adapter supplies account id, age band, social permission and block
+// list. A snapshot never can.
+import { identity, motion, validSnapshot, type Relay, type Tune } from './protocol.ts';
 import type { Roads } from './roads.ts';
 
 export interface Principal {
@@ -8,10 +10,14 @@ export interface Principal {
   ageBand:'13-17'|'18+';
   social:boolean;
 }
-const CAP=8, MAX_ROOMS=32, MAX_ACCOUNTS=512;
-const SILENT_MS=3000, RESERVE_MS=5*60_000, SOLO_MS=10*60_000;
+export const SEATS=8;
+const MAX_ROOMS=32, MAX_ACCOUNTS=512;
+const SILENT_MS=3000, SOLO_MS=10*60_000;
+const IDLE_M=10; // a car that has not moved this far is parked
+export const RESERVE_MS=5*60_000; // how long a dropped driver's seat waits
 const ALPHABET='BCDFGHJKLMNPQRSTVWXYZ23456789';
-function makeCode() {
+export const CODE=/^[BCDFGHJKLMNPQRSTVWXYZ23456789]{6}$/;
+export function makeCode() {
   const bytes=crypto.getRandomValues(new Uint8Array(6));
   return Array.from(bytes,b=>ALPHABET[b%ALPHABET.length]).join('');
 }
@@ -23,6 +29,8 @@ interface Member {
   label:string;
   host:boolean;
   active:number;
+  // Where the car was when it last got anywhere, and when.
+  parked:{x:number;z:number;since:number};
   live:boolean;
   attempts:number[];
   refusals:number;
@@ -40,6 +48,18 @@ interface Room {
   banned:Set<string>;
   blocks:Map<string,Set<string>>;
 }
+/** a room as its object keeps it through a restart: seats, removals and blocks, never a position or a sign-in */
+export interface SavedRoom {
+  code:string; owner:string; banned:string[]; blocks:[string,string[]][]; seats:{accountId:string;label:string}[];
+  /** when the last driver dropped out; 0 while somebody is driving */
+  asleep:number;
+}
+export interface HubOptions {
+  /** 'race' puts the paid cars on their race tune, so nobody paid to be faster. 'unleashed' allows their Free Drive tune */
+  tune?:Tune;
+  /** a car that stays put this long is dropped back to solo */
+  idleMs?:number;
+}
 interface Failure {ok:false;reason:string;correction?:Relay;disconnect?:true}
 const fail=(reason:string):Failure=>({ok:false,reason});
 type RoadsForDrive=Pick<Roads,'covers'|'permits'> & Partial<Pick<Roads,'reset'>>;
@@ -51,10 +71,16 @@ export class DriveHub {
   private attempts=new Map<string,{since:number;count:number;resume:number}>();
   private roads:RoadsForDrive;
   private clock:()=>number;
+  readonly tune:Tune;
+  private idleMs:number;
+  /** why the last sweep ended each driver it returned: 'silent' keeps the seat, 'idle' and 'solo' give it up */
+  readonly ended=new Map<string,'silent'|'idle'|'solo'>();
 
-  constructor(roads:RoadsForDrive, clock=()=>performance.now()) {
+  constructor(roads:RoadsForDrive, clock=()=>performance.now(), {tune='race',idleMs=10*60_000}:HubOptions={}) {
     this.roads=roads;
     this.clock=clock;
+    this.tune=tune;
+    this.idleMs=idleMs;
   }
 
   setEnabled(on:boolean) {
@@ -67,6 +93,43 @@ export class DriveHub {
   }
 
   get hasRooms() { return this.rooms.size>0; }
+  get accounts() { return [...this.players.keys()]; }
+  get live() { let n=0; for (const p of this.players.values()) if (p.live) n++; return n; }
+
+  /** the directory chose this code and its host */
+  open(code:string,owner:string) {
+    if (this.enabled && !this.rooms.has(code)) this.rooms.set(code,this.newRoom(owner));
+  }
+  private newRoom(owner:string):Room {
+    return {owner,seats:new Set(),banned:new Set(),blocks:new Map(),soloSince:this.clock()};
+  }
+  save(code:string):SavedRoom|undefined {
+    const room=this.rooms.get(code);
+    return room && {code,owner:room.owner,banned:[...room.banned],blocks:[...room.blocks].map(([id,set])=>[id,[...set]]),
+      seats:[...room.seats].map(({accountId,label})=>({accountId,label})),
+      asleep:this.live?0:Math.max(0,...[...room.seats].map(s=>s.active))};
+  }
+  /** after a restart: every seat waits for its driver, from the moment the room fell asleep, or from now if it was cut
+   *  off with somebody driving */
+  restore(saved:SavedRoom) {
+    this.open(saved.code,saved.owner);
+    const room=this.rooms.get(saved.code);
+    if (!room || room.seats.size) return;
+    for (const id of saved.banned) room.banned.add(id);
+    for (const [id,others] of saved.blocks) room.blocks.set(id,new Set(others));
+    for (const {accountId,label} of saved.seats) {
+      const seat=this.newSeat(accountId,saved.code,label,accountId===room.owner);
+      seat.live=false;
+      seat.active=saved.asleep||seat.active;
+      this.players.set(accountId,seat);
+      room.seats.add(seat);
+    }
+  }
+  private newSeat(accountId:string,code:string,label:string,host:boolean):Member {
+    const now=this.clock();
+    return {accountId,code,id:crypto.randomUUID(),label,host,active:now,parked:{x:NaN,z:NaN,since:now},live:true,
+      attempts:[],refusals:0,lastReset:-Infinity,lastReport:-Infinity,balance:0};
+  }
 
   join(principal:Principal, code?:string, blocked:readonly string[]=[]) {
     if (!this.enabled) return fail('disabled');
@@ -87,11 +150,11 @@ export class DriveHub {
     if (code===undefined) {
       if (this.rooms.size>=MAX_ROOMS) return fail('busy');
       do { code=makeCode(); } while (this.rooms.has(code));
-      this.rooms.set(code,{owner:accountId,seats:new Set(),banned:new Set(),blocks:new Map(),soloSince:now});
+      this.rooms.set(code,this.newRoom(accountId));
     }
     const room=typeof code==='string' && code.length===6 && this.rooms.get(code);
     if (!room || room.banned.has(accountId)) return fail('code');
-    if (!old && room.seats.size>=CAP) return fail('full');
+    if (!old && room.seats.size>=SEATS) return fail('full');
 
     // A reserved room with nobody driving does not spend its solo time.
     // Count from the last accepted pose, even if a delayed sweep just
@@ -106,8 +169,7 @@ export class DriveHub {
       const labels=new Set([...room.seats].map(s=>s.label));
       let seat=1;
       while (labels.has('Driver '+seat)) seat++;
-      user={accountId, code, id:crypto.randomUUID(), label:'Driver '+seat, host:accountId===room.owner,
-        active:now,live:true,attempts:[],refusals:0,lastReset:-Infinity,lastReport:-Infinity,balance:0};
+      user=this.newSeat(accountId,code!,'Driver '+seat,accountId===room.owner);
       this.players.set(accountId,user);
       room.seats.add(user);
     } else {
@@ -121,11 +183,12 @@ export class DriveHub {
         user.restarting=true;
       }
       user.active=now;
+      user.parked={x:NaN,z:NaN,since:now};
       user.live=true;
     }
     if (others.some(s=>s!==user && s.live)) room.soloSince=now;
     this.rememberBlocks(room,accountId,blocked);
-    return {ok:true as const, code, id:user.id, label:user.label,host:user.host,chat:false as const};
+    return {ok:true as const, code, id:user.id, label:user.label,host:user.host,chat:false as const,tune:this.tune};
   }
 
   private rememberBlocks(room:Room,accountId:string,ids:readonly string[]) {
@@ -178,14 +241,14 @@ export class DriveHub {
     while (attempts.length && now-attempts[0]>=1000) attempts.shift();
     if (attempts.length>=15) return reject('rate');
     attempts.push(now);
-    if (!validSnapshot(value)) return reject('packet');
+    if (!validSnapshot(value,this.tune)) return reject('packet');
     const packet=Object.freeze({...value,id:user.id,label:user.label,at:now});
     // A new socket starts numbering again. Retain the trusted physical
     // anchor and previous valid sequence on corrections until it succeeds.
     const previous=user.restarting && user.last ? {...user.last,seq:-1,t:-1} : user.last;
     let balance=0;
     if (reset) {
-      const bad=identity(previous,packet);
+      const bad=identity(previous,packet,this.tune);
       if (bad) return reject(bad);
       if (now-user.lastReset<3000) return reject('rate');
       // A client cannot grant itself a warp. Only a valid recenter or a
@@ -194,7 +257,7 @@ export class DriveHub {
           !this.roads.covers(packet) || !this.roads.reset?.(user.last,packet)) return reject('reset');
       user.lastReset=now;
     } else {
-      const result=motion(previous,packet,now,user.balance);
+      const result=motion(previous,packet,now,user.balance,this.tune);
       if (typeof result==='string') return reject(result);
       if (!this.roads.covers(packet) || (user.last && !this.roads.permits(user.last,packet))) return reject('road');
       balance=result;
@@ -210,6 +273,7 @@ export class DriveHub {
     user.refusals=0;
     user.balance=balance;
     user.last=packet;
+    if (!(Math.hypot(packet.x-user.parked.x,packet.z-user.parked.z)<IDLE_M)) user.parked={x:packet.x,z:packet.z,since:now};
     const recipients=this.peers(accountId).map(v=>v.id);
     return {ok:true as const,packet,recipients};
   }
@@ -257,14 +321,30 @@ export class DriveHub {
     return member.id;
   }
 
+  // Keep an account out until a time: a fresh start is never a way round a motion check or a flood limit.
+  private hold(accountId:string,until:number) {
+    let counter=this.attempts.get(accountId);
+    if (!counter) this.attempts.set(accountId,counter={since:this.clock(),count:0,resume:0});
+    counter.resume=Math.max(counter.resume,until);
+  }
+  /** a socket that flooded the room loses its place for a minute; its seat waits like any other dropped one */
+  flood(accountId:string) {
+    this.disconnect(accountId);
+    this.hold(accountId,this.clock()+60_000);
+  }
+  /** the account wants a seat in another room: only a seat nobody is driving can be given up */
+  giveUp(accountId:string) {
+    if (this.players.get(accountId)?.live) return false;
+    this.leave(accountId);
+    return true;
+  }
+
   leave(accountId:string) {
     const member=this.players.get(accountId);
     if (!member) return;
     // Explicit exit frees the seat. Do not allow it to reset a motion check.
     const resume=member.active+SILENT_MS;
-    if (member.last && resume>this.clock()) {
-      this.attempts.get(accountId)!.resume=resume;
-    }
+    if (member.last && resume>this.clock()) this.hold(accountId,resume);
     this.players.delete(accountId);
     const room=this.rooms.get(member.code)!;
     room.seats.delete(member);
@@ -274,11 +354,16 @@ export class DriveHub {
 
   sweep() {
     const now=this.clock(), gone:string[]=[];
+    this.ended.clear();
+    const end=(id:string,why:'silent'|'idle'|'solo')=>{ gone.push(id); this.ended.set(id,why); };
     for (const [account,member] of this.players) {
       const silent=now-member.active;
-      if (member.live && silent>=SILENT_MS) gone.push(this.disconnect(account)!);
+      if (member.live && silent>=SILENT_MS) end(this.disconnect(account)!,'silent');
       if (silent>=SILENT_MS) member.last=undefined;
-      if (silent>RESERVE_MS) this.leave(account);
+      if (member.live && now-member.parked.since>=this.idleMs) {
+        end(member.id,'idle');
+        this.leave(account);
+      } else if (silent>RESERVE_MS) this.leave(account);
     }
     for (const room of this.rooms.values()) {
       const live=[...room.seats].filter(s=>s.live).length;
@@ -287,7 +372,7 @@ export class DriveHub {
       // quiet just before the solo deadline. A silent seat expires above.
       if (live && now-room.soloSince>=SOLO_MS) {
         for (const m of room.seats) {
-          if (m.live) gone.push(m.id);
+          if (m.live) end(m.id,'solo');
           this.leave(m.accountId);
         }
       }

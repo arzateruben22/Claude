@@ -1,13 +1,10 @@
-// Independent authority-side allowlists. online-server compares these numbers
-// to the current Free Drive tunes and checks the playable cast on every run.
-export const SPEED_MPS = new Map<string,number>([
-  ['rossini-gt',94.34212172942321 * 1.10], ['rossini-brio',90.0589894029074 * 1.10],
-  ['rossini-corsa',103.50208354850093 * 1.10], ['vela-e',100.26359532733383 * 1.10],
-  ['oc-hyper',150.32840133139635 * 1.10], ['rossini-scarlatta',150.32840133139635 * 1.10],
-]);
-export const CHARACTERS = new Set([
-  'mateo-reyes', 'danny-tran', 'marcus-bell', 'leila-farahani', 'jas-cruz', 'kate-morgan', 'chad',
-]);
+// What a car may claim. Speeds, lifts and the cast come from one file made from the game (limits.mjs); the page reads it too.
+import { CAR_LIMITS, CAST_IDS, type Tune } from '../../src/net/driveLimits.ts';
+export type { Tune };
+
+/** the 10% is for a long downhill, on top of the car's speed on the flat */
+export const maxSpeed = (car:string, tune:Tune) => CAR_LIMITS[car].top[tune]*1.10;
+export const CHARACTERS = new Set(CAST_IDS);
 
 export interface Snapshot {
   seq:number; t:number;
@@ -23,20 +20,20 @@ const unsigned = (n:number, high:number) => Number.isInteger(n) && between(n,0,h
 
 // Only parse capped JSON. No name, editable plate, text or voice fields.
 // The game supplies an OC plus four digit plate, never a user string.
-export function validSnapshot(value:unknown): value is Snapshot {
+export function validSnapshot(value:unknown, tune:Tune): value is Snapshot {
   if (!value || typeof value !== 'object' || Object.getPrototypeOf(value)!==Object.prototype ||
       Object.keys(value).length!==fields.length || !fields.every(k=>Object.prototype.hasOwnProperty.call(value,k))) return false;
   const p=value as Snapshot;
   return unsigned(p.seq,0x7fffffff) && between(p.t,0,Number.MAX_SAFE_INTEGER) &&
     between(p.x,-60000,60000) && between(p.z,-60000,60000) && between(p.y,-200,1500) &&
     between(p.h,-Math.PI,Math.PI) && between(p.travel,-Math.PI,Math.PI) && Number.isFinite(p.v) &&
-    between(p.lift,0,p.car==='oc-hyper'?7.5:0) &&
-    SPEED_MPS.has(p.car) && CHARACTERS.has(p.character) && unsigned(p.paint,0xffffff) &&
+    typeof p.car==='string' && Object.hasOwn(CAR_LIMITS,p.car) && between(p.lift,0,CAR_LIMITS[p.car].lift[tune]) &&
+    CHARACTERS.has(p.character) && unsigned(p.paint,0xffffff) &&
     typeof p.plate==='string' && p.plate.length===6 && /^OC[0-9]{4}$/.test(p.plate);
 }
 
-export function identity(previous:Relay|undefined, p:Snapshot) {
-  if (!between(p.v,-38,SPEED_MPS.get(p.car)!)) return 'speed';
+export function identity(previous:Relay|undefined, p:Snapshot, tune:Tune) {
+  if (!between(p.v,-38,maxSpeed(p.car,tune))) return 'speed';
   if (previous) {
     if (p.seq<=previous.seq || p.t<=previous.t) return 'replay';
     if (previous.car!==p.car || previous.plate!==p.plate || previous.paint!==p.paint ||
@@ -44,10 +41,11 @@ export function identity(previous:Relay|undefined, p:Snapshot) {
   }
 }
 
-const BANK_SECONDS = 2, STEP_SECONDS = .6, JITTER_SECONDS = .1;
+export const STEP_SECONDS = .6;
+const BANK_SECONDS = 2, JITTER_SECONDS = .1;
 
-export function motion(previous:Relay|undefined, p:Snapshot, now:number, balance:number) {
-  const bad=identity(previous,p);
+export function motion(previous:Relay|undefined, p:Snapshot, now:number, balance:number, tune:Tune) {
+  const bad=identity(previous,p,tune);
   if (bad) return bad;
   if (!previous) return 0;
   const a=previous;

@@ -2,7 +2,7 @@
 // No account, handle, editable string, chat or voice fields on the wire.
 import { mask, sanitise } from '../filter';
 import { isCastId } from '../../onfoot/cast';
-import { CARS, topSpeed } from '../../game/cars';
+import { CAR_LIMITS, type Tune } from '../driveLimits';
 
 export type Vehicle = { car:string; paint:number; plate:string; character:string };
 export type Motion = { x:number; y:number; z:number; h:number; travel:number; v:number; lift:number };
@@ -10,31 +10,30 @@ export type PeerPose = Motion & Vehicle & { id:string; label:string };
 export type Snapshot = Vehicle & Motion & { seq:number; t:number };
 export type Relay = Snapshot & { id:string; label:string; at:number };
 const CODE=/^[BCDFGHJKLMNPQRSTVWXYZ23456789]{6}$/;
-export type Joined = { ok:true; id:string; label:string; host:boolean; code:string; chat:false };
+export type Joined = { ok:true; id:string; label:string; host:boolean; code:string; chat:false; tune:Tune };
 export type Admission = (code?:string)=>Promise<Joined|{ok:false}>;
 const seat=(label:unknown):label is string=>typeof label==='string' && /^Driver [1-8]$/.test(label);
 type Track = { last:Relay; previous?:Relay; received:number };
 const interval=100, timeout=3000, coast=450;
 const signed=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a));
 const validID=(v:unknown):v is string=>typeof v==='string' && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(v);
-const cars=new Map(CARS.map(car=>[car.id,topSpeed(car)*1.1]));
 function validAppearance(p:Vehicle) {
-  if (!cars.has(p.car) || !isCastId(p.character) || !Number.isInteger(p.paint) || p.paint<0 || p.paint>0xffffff ||
+  if (!Object.prototype.hasOwnProperty.call(CAR_LIMITS,p.car) || !isCastId(p.character) || !Number.isInteger(p.paint) || p.paint<0 || p.paint>0xffffff ||
       typeof p.plate!=='string' || !/^OC[0-9]{4}$/.test(p.plate)) return false;
   // Only the game plate can be displayed. Never substitute a profile or display name.
   const clean=sanitise(p.plate);
   return !clean.blocked && clean.text===p.plate && mask(clean.text,10)===p.plate;
 }
 const fields=['seq','t','car','paint','character','plate','x','y','z','v','h','travel','lift','id','label','at'];
-function read(value:unknown):value is Relay {
+function read(value:unknown,tune:Tune):value is Relay {
   if (!value || typeof value!=='object' || Object.keys(value).length!==fields.length ||
       !fields.every(k=>Object.prototype.hasOwnProperty.call(value,k))) return false;
   const p=value as Relay;
   return validID(p.id) && seat(p.label) && Number.isSafeInteger(p.seq) && p.seq>=0 && validAppearance(p) &&
     [p.at,p.t,p.x,p.y,p.z,p.h,p.travel,p.v,p.lift].every(Number.isFinite) && p.at>=0 && p.t>=0 &&
     Math.max(Math.abs(p.x),Math.abs(p.z))<=60000 && p.y>=-200 && p.y<=1500 &&
-    Math.abs(p.h)<=Math.PI && Math.abs(p.travel)<=Math.PI && p.v>=-38 && p.v<=cars.get(p.car)! &&
-    p.lift>=0 && p.lift<=(p.car==='oc-hyper'?7.5:0);
+    Math.abs(p.h)<=Math.PI && Math.abs(p.travel)<=Math.PI && p.v>=-38 && p.v<=CAR_LIMITS[p.car].top[tune]*1.1 &&
+    p.lift>=0 && p.lift<=CAR_LIMITS[p.car].lift[tune];
 }
 
 // Align the local monotonic clock to the test authority using a ping echo.
@@ -62,18 +61,20 @@ export class DriveClient {
     const op=++this.generation;
     const reply=await request(code);
     if (op!==this.generation || !reply?.ok || reply.chat!==false || !validID(reply.id) || !seat(reply.label) || typeof reply.host!=='boolean' ||
+        (reply.tune!=='race' && reply.tune!=='unleashed') ||
         typeof reply.code!=='string' || !CODE.test(reply.code) || (code!==undefined && code!==reply.code)) return false;
-    this.member={ok:true,id:reply.id,label:reply.label,host:reply.host,code:reply.code,chat:false};
+    this.member={ok:true,id:reply.id,label:reply.label,host:reply.host,code:reply.code,chat:false,tune:reply.tune};
     return true;
   }
   get code() { return this.member?.code; }
+  get tune() { return this.member?.tune; }
   get host() { return this.member?.host===true; }
   get correction() { return this.anchor; }
   // Ignore a refused update. Keep a trusted anchor for diagnosis and reset,
   // never write an incoming pose into the local driving simulation.
   refused(correction:unknown, disconnect:boolean) {
     if (disconnect) this.close();
-    else if (this.member && read(correction) && correction.id===this.member.id &&
+    else if (this.member && read(correction,this.member.tune) && correction.id===this.member.id &&
       correction.label===this.member.label) this.anchor={...correction};
   }
   ping(sent:number, authority:number, received:number) {
@@ -93,7 +94,7 @@ export class DriveClient {
     return {seq:++this.seq,t:now,...this.vehicle,x,y,z,h:signed(h),travel:signed(travel),v,lift};
   }
   receive(value:unknown, now:number, reset=false) {
-    if (!this.member || !Number.isFinite(now) || !Number.isFinite(this.trip) || !read(value) || value.id===this.member.id || value.label===this.member.label) return false;
+    if (!this.member || !Number.isFinite(now) || !Number.isFinite(this.trip) || !read(value,this.member.tune) || value.id===this.member.id || value.label===this.member.label) return false;
     const age=now+this.clockOffset-value.at;
     if (age< -50 || age>coast) return false;
     this.expire(now);

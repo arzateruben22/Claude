@@ -3,6 +3,7 @@
 --   room_reports  the moderation queue: a report with the SERVER's copy of the reported player's last lines
 --   room_bans     a ban from rooms or a text mute, for a time or for good; checked at every join
 --   invite_uses   which account used which invite code (a code counts each account once)
+--   room_testers  the accounts the owner has invited to try Free Drive online (the 'testers' step); add or delete a row
 -- Every table: row-level security on and NO policy, so players (anon, authenticated) can read and write nothing. Only
 -- the service role, whose key lives in the room server's secrets, touches them. The owner reviews room_reports in the
 -- dashboard's Table Editor and adds a room_bans row to act.
@@ -50,16 +51,23 @@ create table if not exists public.invite_uses (
   primary key (code, user_id)
 );
 
+create table if not exists public.room_testers (
+  user_id    uuid primary key references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+alter table public.room_testers enable row level security;
 alter table public.room_blocks  enable row level security;
 alter table public.room_reports enable row level security;
 alter table public.room_bans    enable row level security;
 alter table public.invite_uses  enable row level security;
 -- Do not rely on a project's default grants. No app role can select
 -- memberships, alter moderation, or redeem an invite on someone else's behalf.
-revoke all on public.room_blocks, public.room_reports, public.room_bans, public.invite_uses
+revoke all on public.room_blocks, public.room_reports, public.room_bans, public.invite_uses, public.room_testers
   from public, anon, authenticated;
 grant select, insert, update, delete on public.room_blocks to service_role;
 grant select, insert on public.room_reports, public.room_bans to service_role;
+grant select on public.room_testers to service_role;
 
 -- an invite code for this account: true if they used it before, or it is valid, unexpired and has a use left (which
 -- is then taken). One statement locks the code's row, so two joins at once cannot both take the last use.

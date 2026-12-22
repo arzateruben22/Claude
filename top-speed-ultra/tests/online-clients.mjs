@@ -9,7 +9,7 @@ import { bakeRoads, testRun } from '../server/drive/bake-roads.mjs';
 
 const roadData=await bakeRoads(), road=testRun(roadData);
 let time=0;
-const hub=new DriveHub(new Roads(roadData),()=>time);
+const hub=new DriveHub(new Roads(roadData),()=>time,{tune:'unleashed'});
 const users=[{accountId:'fixtureA',ageBand:'13-17',social:true},{accountId:'fixtureB',ageBand:'18+',social:true}];
 const cars=[
   {car:'rossini-gt',plate:'OC1682',character:'mateo-reyes',paint:0xe5934c},

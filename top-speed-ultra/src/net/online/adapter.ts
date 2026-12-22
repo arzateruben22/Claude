@@ -6,6 +6,8 @@ import { RADII } from '../proximity';
 import { DriveClient, type Admission, type PeerPose, type Snapshot, type Vehicle } from './session';
 import { GhostFleet } from './ghosts';
 import { localHeight, roadPose } from './elevation';
+import { hasRaceTune } from '../../game/cars';
+import { TUNE_WORDS } from './words';
 
 export type Command =
   | {type:'state'|'reset';packet:Snapshot}
@@ -44,6 +46,7 @@ export class DriveAdapter {
     this.game.adopt(this.fleet.group,true);
     this.ui=new DriverControls(this.client.host,this.send);
     this.mounted=true;
+    this.fair();
     // Observe only these two game-authored moves in the injected build.
     // Ordinary placement, an untrusted packet or a large delta can never
     // declare a reset. The game keeps its exact implementation and timing.
@@ -60,6 +63,31 @@ export class DriveAdapter {
       });
     }
     return true;
+  }
+  // The paid cars' race tune, for as long as the room lasts. The physics numbers and the hypercar's own jump change;
+  // the car on screen is left alone. The run's own mode stays Free Drive.
+  private fair() {
+    const tune=this.client.tune!;
+    this.ui?.notice(TUNE_WORDS[tune]);
+    const g=this.game as unknown as {driving:string;applyCarChoice?(mode:string):void;configureCar?():void;
+      setHyper?(live:boolean):void;hyper?:{live:boolean};ev?:{hud?(h:object):void}};
+    if (tune!=='race' || typeof g.applyCarChoice!=='function' || !hasRaceTune(g.driving)) return;
+    const jump=g.hyper?.live===true;
+    const numbers=(mode:string)=>{
+      const own=Object.getOwnPropertyDescriptor(g,'configureCar');
+      g.configureCar=()=>{};
+      try { g.applyCarChoice!(mode); }
+      finally { if (own) Object.defineProperty(g,'configureCar',own); else Reflect.deleteProperty(g,'configureCar'); }
+    };
+    numbers('survival');
+    // The speedometer's chip says which tune the car runs. It goes by the mode, so it is told here.
+    const ev=g.ev, show=ev?.hud;
+    if (ev && show) {
+      const chip=ev.hud=h=>show.call(ev,{...h,tune:'Race tune'});
+      this.unwatch.push(()=>{ if (ev.hud===chip) ev.hud=show; });
+    }
+    // A run started since then has already put its own tune on.
+    this.unwatch.push(()=>{ if (free(this.game)) { numbers('free'); if (jump) g.setHyper?.(true); } });
   }
   receive(value:unknown, now:number) {
     if (this.closed || !this.mounted || !value || typeof value!=='object') return false;

@@ -1,13 +1,20 @@
 // The room server's calls to Supabase (fetch only, no SDK, as server/supabase/functions/_shared/store.ts). The
-// service key lives in the Worker's secrets and never reaches a player. Tables: server/supabase/migrations/0008_rooms.sql.
+// service key lives in the Worker's secrets and never reaches a player. Tables: server/supabase/migrations/0011_rooms.sql.
 import type { BlockRow, RoomStore } from './room';
 
 export interface Env {
   ROOM: DurableObjectNamespace;
-  DRIVE: DurableObjectNamespace;
-  DRIVE_TEST?: string; ULTRA_OFF?: string;
-  DRIVE_OWNER_ACCOUNTS?: string;     // private test, at most two Supabase account ids, never delivered to a player
-  MOD?: KVNamespace;                 // the hate-term list, key 'hate-list' (one term a line); held here, never in the game's files
+  DRIVE: DurableObjectNamespace;     // one object per Free Drive room, named by its invite code
+  DIRECTORY: DurableObjectNamespace; // one object: seats, the total, the counts
+  ONLINE_ACCESS?: string;            // who may drive online: off | owner | testers | everyone (access.ts)
+  DRIVE_OWNER_ACCOUNTS?: string;     // the owner's list: at most two Supabase account ids, never delivered to a player
+  ONLINE_CAP?: string;               // players online at once, 128 when unset
+  ONLINE_IDLE_MIN?: string;          // minutes a parked car keeps its place
+  ROOM_TUNE?: string;                // race | unleashed: the paid cars' tune in a room
+  ONLINE_COUNTS_KEY?: string;        // opens the owner's counts page; no key, no page
+  JOIN_LIMIT?: { limit(o: { key: string }): Promise<{ success: boolean }> };   // Cloudflare's own rate limiter
+  ULTRA_OFF?: string;
+  MOD?: KVNamespace;                 // 'drive-off' (any text) stops the rooms; 'hate-list' is the bar fixture's (one term a line)
   SUPABASE_URL: string; SUPABASE_SERVICE_KEY: string; SUPABASE_ANON_KEY?: string;
   TICKET_SECRET: string;
   ALLOWED_ORIGINS?: string;          // comma-separated; '*' only for local tests
@@ -17,33 +24,29 @@ export interface Env {
 
 const H = (env: Env, extra: Record<string, string> = {}) => ({ apikey: env.SUPABASE_SERVICE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_KEY}`, 'Content-Type': 'application/json', ...extra });
 const base = (env: Env) => env.SUPABASE_URL.replace(/\/+$/, '');
-const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
-
-export function ownerAccounts(env: Env): string[] {
-  if (env.ULTRA_OFF?.split(',').some(s => s.trim() === 'social')) return [];
-  const ids = (env.DRIVE_OWNER_ACCOUNTS ?? '').split(',').map((s) => s.trim());
-  return env.DRIVE_TEST === 'owner-only' && ids.length <= 2 && ids.every(s => UUID.test(s)) ? ids : [];
-}
+export const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
 // Only the authoritative account policy can open Free Drive. Unlike the
 // legacy bar's self-declaration, Ultra policy cannot be edited by the player.
 export async function drivePolicy(env: Env, uid: string) {
-  if (!ownerAccounts(env).includes(uid)) return null;
   const [p] = await rows<{age_band:number; disabled:string[]}>(env,
     'ultra_policy?user_id=eq.' + uid + '&select=age_band,disabled');
   if (!p || ![13,18].includes(p.age_band) || !Array.isArray(p.disabled) || p.disabled.includes('social')) return null;
   return { accountId:uid, social:true, ageBand:p.age_band === 18 ? '18+' as const : '13-17' as const };
 }
+/** on the owner's list of invited testers (room_testers, added by hand in the dashboard) */
+export async function isTester(env: Env, uid: string) { return (await rows<{ user_id: string }>(env, `room_testers?user_id=eq.${uid}&select=user_id`))[0]?.user_id === uid; }
 
 /** whose sign-in this is (Supabase Auth answers), or null */
 export async function whoIs(env: Env, token: string): Promise<string | null> {
-  const r = await fetch(`${base(env)}/auth/v1/user`, { headers: { apikey: env.SUPABASE_ANON_KEY || env.SUPABASE_SERVICE_KEY, Authorization: `Bearer ${token}` } });
+  const r = await fetch(`${base(env)}/auth/v1/user`, { headers: { apikey: env.SUPABASE_ANON_KEY || env.SUPABASE_SERVICE_KEY, Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(8000) });
+  if (r.status >= 500) throw new Error(`auth ${r.status}`);      // the service is down, not the sign-in
   if (!r.ok) return null;
   const u = (await r.json()) as { id?: string };
   return u.id && UUID.test(u.id) ? u.id : null;
 }
 async function rows<T>(env: Env, path: string): Promise<T[]> {
-  const r = await fetch(`${base(env)}/rest/v1/${path}`, { headers: H(env) });
+  const r = await fetch(`${base(env)}/rest/v1/${path}`, { headers: H(env), signal: AbortSignal.timeout(8000) });
   if (!r.ok) throw new Error(`supabase ${r.status}`);
   return (await r.json()) as T[];
 }

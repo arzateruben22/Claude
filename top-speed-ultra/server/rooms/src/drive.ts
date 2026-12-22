@@ -1,139 +1,203 @@
-// One private authority for the owner's two-device trial. A single object
-// keeps account seats and code guesses global across its isolated invites.
-// No position, access token or invite code is persisted.
-import { DriveHub } from '../../drive/hub';
+// One Free Drive room: its sockets, its seats and its clock. The rules are DriveHub's (server/drive/hub.ts), the total
+// and the invite codes the directory's. It is awake while somebody drives in it. With nobody driving it stores who was
+// sitting where, sets an alarm and stops, so an empty room costs nothing, and it wipes itself once the seats lapse.
+// Stored: the seats' account ids, the host's removals and in-room blocks. Never a position, a sign-in or a message.
+import { DriveHub, CODE, RESERVE_MS, type Principal, type SavedRoom } from '../../drive/hub';
+import type { Report } from '../../drive/directory';
+import { BEAT_S } from '../../drive/cost';
 import { Roads } from '../../drive/roads';
 import map from '../data/roads.ocmap';
 import { readAtlas } from './atlas';
-import { blocksOf, drivePolicy, ownerAccounts, roomStore, standing, type Env } from './store';
-import { randomId } from './ticket';
+import { access, hubOptions, killed } from './access';
+import { ask } from './directory';
+import { roomStore, type Env } from './store';
 
-const response = (body:unknown, status=200) => Response.json(body, { status, headers:{'Cache-Control':'no-store'} });
-const error = (reason:string, status=403) => response({ok:false,reason},status);
+// Several rooms can share one isolate and its 128 MB. One copy of the road map serves them all.
+let roads:Roads|undefined;
+const atlas=()=>roads??=new Roads(readAtlas(map));
+
 const encoder = new TextEncoder();
 const closed = (socket:WebSocket, why:string) => {
   try { socket.close(4000,why); } catch { /* already closed */ }
 };
-interface Seat {
-  socket:WebSocket; uid:string; seen:Set<string>; times:number[]; blockAt:number;
-}
+const said = (why:string) => Response.json({ok:false,reason:why},{status:403});
+interface Seat { socket:WebSocket; uid:string; seen:Set<string>; times:number[]; blockAt:number }
+/** what the Worker hands over with a socket, all of it checked there */
+export interface Entry { code:string; owner:string; principal:Principal; blocks:string[] }
 
 export class DriveObject {
-  private hub = new DriveHub(new Roads(readAtlas(map)), () => Date.now());
+  private hub:DriveHub;
+  private code='';
+  private owner='';
   private seats = new Map<string,Seat>();
-  private tickets = new Map<string,{uid:string;code?:string;expires:number}>();
-  private tries = new Map<string,number[]>();
   private timer?:ReturnType<typeof setInterval>;
-  private lastCheck=0;
-  private checking=false;
+  private saved='';                                 // the stored copy, so an unchanged room writes nothing
+  private gone=new Set<string>();
+  private count={messages:0,awakeS:0,errors:0};
+  private woke=0;
+  private beat=0;
+  private reporting=false;
+  private again=false;
 
-  constructor(_state:DurableObjectState, private env:Env) {}
+  constructor(private state:DurableObjectState, private env:Env) {
+    this.hub=new DriveHub(atlas(),()=>Date.now(),hubOptions(env));
+    void state.blockConcurrencyWhile(async()=>{
+      const room=await state.storage.get<SavedRoom>('room');
+      if (!room) return;
+      this.hub.setEnabled(true);
+      this.hub.restore(room);
+      this.code=room.code; this.owner=room.owner;
+      // Cut off with somebody driving: their five minutes start now, and must not start again at the next wake-up.
+      if (!room.asleep) await state.storage.put('room',this.hub.save(room.code));
+    });
+  }
 
-  // The binding is private. The public Worker sets x-account only after
-  // checking the Bearer session with Supabase. Never copy client headers.
+  // The binding is private: only the Worker calls it, after the sign-in, the age, the standing and the seat.
   async fetch(req:Request) {
     const url=new URL(req.url);
-    if (!ownerAccounts(this.env).length || !(await this.enabled())) {
-      this.stop();
-      return error('disabled');
+    if (url.pathname==='/give-up') {
+      const {uid,code}=await req.json() as {uid:string;code:string};
+      this.code||=code;                             // a room that lost everything still has to tell the directory so
+      const free=this.hub.giveUp(uid);
+      if (free) await this.settle();
+      return Response.json({ok:free});
     }
-    if (url.pathname==='/ticket') {
-      const uid=req.headers.get('x-account') || '';
-      if (!ownerAccounts(this.env).includes(uid)) return error('policy');
-      const now=Date.now(), attempts=(this.tries.get(uid) || []).filter(t=>now-t<60000);
-      if (attempts.length>=6 || attempts.filter(t=>now-t<15000).length>=5) return error('rate',429);
-      this.tries.set(uid,[...attempts,now]);
-      const code=url.searchParams.get('code') ?? undefined;
-      if (code!==undefined && !/^[BCDFGHJKLMNPQRSTVWXYZ23456789]{6}$/.test(code)) return error('code');
-      try {
-        if (!await drivePolicy(this.env,uid)) return error('policy');
-        if ((await standing(this.env,uid,now)).banned) return error('banned');
-      } catch { return error('server',502); }
-      // Opaque, short-lived and single-use. Even decoding the socket URL
-      // cannot expose the account id, age or room code.
-      const ticket=randomId(24);
-      this.tickets.set(ticket,{uid,code,expires:Date.now()+60000});
-      this.wake();
-      return response({ok:true,ticket});
+    if (url.pathname!=='/socket' || req.headers.get('Upgrade')!=='websocket') return said('upgrade');
+    const {code,owner,principal,blocks}=JSON.parse(decodeURIComponent(req.headers.get('x-entry')||'null')) as Entry;
+    if (access(this.env)==='off' || !CODE.test(code) || (this.code && this.code!==code)) return said('disabled');
+    this.hub.setEnabled(true);
+    this.hub.open(code,this.owner=this.owner||owner);
+    this.code=code;
+    this.sweep();
+    this.hub.open(code,this.owner);                 // the sweep may just have closed the last of it
+    const joined=this.hub.join(principal,code,blocks);
+    const pair=new WebSocketPair(), socket=pair[1], uid=principal.accountId;
+    socket.accept();
+    if (joined.ok) {
+      const id=joined.id;
+      this.gone.delete(uid);
+      this.seats.set(id,{socket,uid,seen:new Set(),times:[],blockAt:-Infinity});
+      socket.addEventListener('message',e=>{void this.message(id,e.data).catch(()=>{ this.count.errors++; this.drop(id,'server'); });});
+      socket.addEventListener('close',()=>this.drop(id,'closed'));
+      socket.addEventListener('error',()=>this.drop(id,'error'));
+      this.send(id,{type:'joined',...joined});
+      this.refresh();
+    } else {
+      if (!this.hub.accounts.includes(uid)) this.gone.add(uid);
+      socket.send(JSON.stringify({type:'error',ok:false,reason:joined.reason,disconnect:true}));
+      closed(socket,joined.reason);
     }
-    if (url.pathname!=='/socket' || req.headers.get('Upgrade')!=='websocket') return error('upgrade',426);
-    const nonce=url.searchParams.get('t') || '', ticket=this.tickets.get(nonce);
-    this.tickets.delete(nonce);
-    if (!ticket || ticket.expires<=Date.now()) return error('ticket',401);
-    const {uid,code}=ticket;
-    try {
-      const [principal,st,blocks]=await Promise.all([
-        drivePolicy(this.env,uid),standing(this.env,uid,Date.now()),blocksOf(this.env,uid),
-      ]);
-      if (!principal || st.banned || !(await this.enabled())) return error('policy');
-      this.hub.setEnabled(true);
-      this.sweep();
-      const joined=this.hub.join(principal,code,blocks.map(b=>b.blocker===uid?b.blocked:b.blocker));
-      const pair=new WebSocketPair(), socket=pair[1];
-      socket.accept();
-      if (joined.ok) {
-        const id=joined.id;
-        this.seats.set(id,{socket,uid,seen:new Set(),times:[],blockAt:-Infinity});
-        socket.addEventListener('message',e=>{void this.message(id,e.data).catch(()=>this.drop(id,'server'));});
-        socket.addEventListener('close',()=>this.drop(id,'closed'));
-        socket.addEventListener('error',()=>this.drop(id,'error'));
-        this.send(id,{type:'joined',...joined});
-        this.refresh();
-        this.wake();
-      } else {
-        socket.send(JSON.stringify({type:'error',ok:false,reason:joined.reason,disconnect:true}));
-        closed(socket,joined.reason);
-      }
-      return new Response(null,{status:101,webSocket:pair[0]});
-    } catch { return error('server',502); }
+    // Stored and reported before the socket is handed over, so a crash a moment later has already kept the seat.
+    await this.settle();
+    return new Response(null,{status:101,webSocket:pair[0]});
   }
 
-  private async enabled() {
-    if (!ownerAccounts(this.env).length) return false;
-    if (!this.env.MOD) return true;
-    try { return !(await this.env.MOD.get('drive-off')); } catch { return false; }
+  /** somebody came or went, or the clock says so: store it, tell the directory, sleep if nobody is driving */
+  private async settle() {
+    const live=this.hub.live, room=this.hub.save(this.code);
+    if (live && this.timer===undefined) {
+      this.woke=Date.now();
+      this.timer=setInterval(()=>this.tick(),1000);
+    } else if (!live && this.timer!==undefined) {
+      clearInterval(this.timer);
+      this.timer=undefined;
+      this.awake();
+    }
+    const text=room?.seats.length?JSON.stringify(room):'';
+    if (text!==this.saved) {
+      this.saved=text;
+      if (text) void this.state.storage.put('room',room);
+    }
+    if (text) void this.state.storage.setAlarm(Date.now()+RESERVE_MS+5000);
+    else {
+      void this.state.storage.deleteAlarm();
+      void this.state.storage.deleteAll();
+      this.owner='';                                // the code can be somebody else's next time
+    }
+    await this.report();
   }
-  private wake() {
-    if (this.timer!==undefined) return;
-    this.timer=setInterval(()=>{
-      this.sweep();
-      if (!this.hub.hasRooms && !this.tickets.size) return this.stop();
-      if (this.checking || Date.now()-this.lastCheck<10000) return;
-      this.lastCheck=Date.now();
-      this.checking=true;
-      void this.enabled().then(ok=>{ if(!ok) this.stop(); }).finally(()=>{this.checking=false;});
-    },1000);
+  // Nobody came back, or the object restarted and is alone with its stored seats.
+  async alarm() {
+    this.sweep();
+    if (this.hub.live || this.hub.accounts.length) await this.state.storage.setAlarm(Date.now()+RESERVE_MS+5000);
+    else await this.settle();
+  }
+
+  private awake() { const now=Date.now(); this.count.awakeS+=(now-this.woke)/1000; this.woke=now; }
+  private async report():Promise<void> {
+    // One at a time, always the newest list, so an old one can never arrive last.
+    if (this.reporting) { this.again=true; return; }
+    this.reporting=true;
+    try {
+      do {
+        this.again=false;
+        this.beat=Date.now();
+        if (this.timer!==undefined) this.awake();
+        const sent={...this.count}, gone=[...this.gone], live=this.hub.live, uids=this.hub.accounts;
+        const reply=await ask<{off:boolean;evict:string[]}>(this.env,'report',{
+          code:this.code,owner:this.owner,uids,gone,live,waitMs:live||!uids.length?0:RESERVE_MS,
+          used:{requests:0,messages:sent.messages,awakeS:sent.awakeS},errors:sent.errors,
+        } satisfies Report);
+        if (!reply) {
+          // Driving goes on without the directory. The kill switch must not depend on it.
+          this.count.errors++;
+          if (await killed(this.env)) this.stop();
+          return;
+        }
+        this.count.messages-=sent.messages; this.count.awakeS-=sent.awakeS; this.count.errors-=sent.errors;
+        for (const uid of gone) this.gone.delete(uid);
+        if (reply.off) { if (this.hub.hasRooms) { this.stop(); this.again=true; } }
+        else for (const uid of reply.evict) this.evict(uid);
+      } while (this.again);
+    } finally { this.reporting=false; }
+  }
+  /** the account already sits in another room: the directory's word is final */
+  private evict(uid:string) {
+    const id=[...this.seats].find(([,s])=>s.uid===uid)?.[0];
+    if (id) this.drop(id,'elsewhere',true);
+    else { this.hub.leave(uid); void this.settle(); }
+  }
+
+  private tick() {
+    const before=this.hub.accounts.length, live=this.hub.live;
+    this.sweep();
+    if (this.hub.accounts.length!==before || this.hub.live!==live) void this.settle();
+    else if (Date.now()-this.beat>=BEAT_S*1000) void this.report();
   }
   private sweep() {
-    for (const [nonce,t] of this.tickets) if (t.expires<=Date.now()) this.tickets.delete(nonce);
     this.hub.sweep();
-    for (const id of this.seats.keys()) if (!this.hub.peer(id)?.live) this.drop(id,'expired');
+    for (const [id,seat] of [...this.seats]) if (!this.hub.peer(id)?.live) {
+      const why=this.hub.ended.get(id)??'silent';
+      if (why!=='silent') this.gone.add(seat.uid);
+      this.drop(id,why);
+    }
   }
   private stop() {
     this.hub.setEnabled(false);
-    this.tickets.clear();
     const current=[...this.seats.values()];
     this.seats.clear();
     for (const s of current) closed(s.socket,'disabled');
-    if (this.timer!==undefined) clearInterval(this.timer);
-    this.timer=undefined;
+    void this.settle();
   }
   private send(id:string, body:unknown) {
     const seat=this.seats.get(id);
     if (!seat) return;
     try { seat.socket.send(JSON.stringify(body)); } catch { this.drop(id,'closed'); }
   }
-  private drop(id:string,reason:string) {
+  /** end one socket. `leave` gives the seat up; otherwise it waits five minutes for its driver */
+  private drop(id:string,reason:string,leave=false) {
     const seat=this.seats.get(id);
     if (!seat) return;
     this.seats.delete(id);
     // An old socket's delayed close must never evict a reconnected driver.
     if (this.hub.peer(id)?.live) {
-      if (reason==='leave') this.hub.leave(seat.uid);
+      if (leave) { this.hub.leave(seat.uid); this.gone.add(seat.uid); }
+      else if (reason==='rate' || reason==='size') this.hub.flood(seat.uid);
       else this.hub.disconnect(seat.uid);
     }
     closed(seat.socket,reason);
     this.refresh();
+    void this.settle();
   }
   private refresh() {
     for (const [id,seat] of this.seats) {
@@ -148,7 +212,7 @@ export class DriveObject {
   private async message(id:string, raw:unknown) {
     const seat=this.seats.get(id);
     if (!seat) return;
-    if (!ownerAccounts(this.env).includes(seat.uid)) return this.stop();
+    this.count.messages++;
     // Count every attempt before parsing. DriveHub separately meters positions.
     const at=Date.now();
     seat.times=seat.times.filter(t=>at-t<1000);
@@ -161,7 +225,7 @@ export class DriveObject {
     if (!m || typeof m!=='object' || Array.isArray(m)) return refuse('packet');
     const only=(...keys:string[])=>Object.keys(m).every(k=>k==='type'||keys.includes(k));
     const action=m.type;
-    if (action==='leave' && only()) return this.drop(id,'leave');
+    if (action==='leave' && only()) return this.drop(id,'leave',true);
     if (action==='ping' && only('sent') && Number.isFinite(m.sent)) return this.send(id,{type:'pong',sent:m.sent,at});
     if ((action==='state' || action==='reset') && only('packet')) {
       const result=action==='reset' ? this.hub.reset(seat.uid,m.packet) : this.hub.submit(seat.uid,m.packet);
@@ -170,7 +234,12 @@ export class DriveObject {
         if (result.disconnect) this.drop(id,result.reason);
         return;
       }
-      for (const peer of result.recipients) this.send(peer,{type:action,packet:result.packet});
+      if (result.recipients.length) {
+        const text=JSON.stringify({type:action,packet:result.packet});
+        for (const peer of result.recipients) {
+          try { this.seats.get(peer)?.socket.send(text); } catch { this.drop(peer,'closed'); }
+        }
+      }
       return;
     }
     if (action!=='block' && action!=='report' && action!=='remove') return refuse('packet');
@@ -190,18 +259,22 @@ export class DriveObject {
       action==='remove' ? this.hub.remove(seat.uid,m.id) :
       this.hub.report(seat.uid,m.id,why as 'abuse'|'cheating'|'other');
     if (!r.ok) return failed(r.reason);
-    if (action==='remove') this.drop(m.id,'removed');
-    else {
+    if (action==='remove') {
+      this.gone.add(r.accountId);
+      this.drop(m.id,'removed');
+      await this.settle();                          // also when the removed driver had already dropped out
+    } else {
       const store=roomStore(this.env,()=>Date.now());
       try {
         if (action==='block') {
           this.refresh();
-          if (!await store.block(seat.uid,r.accountId,target.label)) return failed('storage');
+          void this.settle();
+          if (!await store.block(seat.uid,r.accountId,target.label)) { this.count.errors++; return failed('storage'); }
         } else {
           await store.report({reporter:seat.uid,target:r.accountId,targetHandle:target.label,room:'drive:private',
             why:String(why),lines:[]});
         }
-      } catch { return failed('storage'); }
+      } catch { this.count.errors++; return failed('storage'); }
     }
     this.send(id,{type:'ok',action,id:m.id});
   }

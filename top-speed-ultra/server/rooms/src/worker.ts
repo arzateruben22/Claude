@@ -1,4 +1,5 @@
 // The room server (PROJECT_OC_MULTIPLAYER.md, slice 1): a Cloudflare Worker in front of one Durable Object per room.
+//   /drive/*     Free Drive's private rooms (gate.ts). The rest is the local bar fixture:
 //   POST /join   a signed-in player asks for a ticket: the sign-in, 13+, bans and the invite code are checked here
 //   GET  /ws     the WebSocket, opened with that ticket (60 s, once); handed to the room's object
 //   GET  /health counts only
@@ -6,84 +7,21 @@
 // bans are written (to Supabase, store.ts).
 import { Room, type Conn, type VenueData } from './room';
 import { readTicket, signTicket, randomId, type Ticket } from './ticket';
-import { blocksOf, is13, ownerAccounts, redeem, roomStore, standing, whoIs, type Env } from './store';
+import { blocksOf, is13, redeem, roomStore, standing, whoIs, type Env } from './store';
 import { setBlockWords, mask, blockedWhy } from '../../../src/net/filter';
 import { CAP_FRIENDS, CODE_RE, FILTER_FLOOR, HANDLE_RE, SNAPSHOT_HZ, type ByeWhy, type JoinReply, type JoinWhy } from '../../../src/net/roomProtocol';
 import VV from '../data/vv.json';
+import { drive } from './gate';
+import { cors, json, local, originOk } from './http';
 export { DriveObject } from './drive';
+export { DirectoryObject } from './directory';
 
 const VENUES: Record<string, VenueData> = { vv: VV as VenueData };
 const CHARACTERS = /^[a-z0-9-]{2,32}$/;
 
-const origins = (env: Env) => (env.ALLOWED_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
-function originOk(env: Env, req: Request) { const o = req.headers.get('Origin'), list = origins(env); return list.includes('*') || (!!o && list.includes(o)); }
-function cors(env: Env, req: Request): Record<string, string> {
-  const o = req.headers.get('Origin');
-  return originOk(env, req) && o ? { 'Access-Control-Allow-Origin': o, Vary: 'Origin', 'Access-Control-Allow-Headers': 'authorization, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Max-Age': '600' } : {};
-}
-const json = (body: unknown, status: number, headers: Record<string, string> = {}) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers } });
-
 // join tries per account or address, in this isolate's memory: a brake, not a ledger
 const tries = new Map<string, number[]>();
 function tooMany(key: string, now: number, max = 6) { const a = (tries.get(key) ?? []).filter((t) => now - t < 60_000); a.push(now); tries.set(key, a); if (tries.size > 5000) tries.clear(); return a.length > max; }
-
-const local = (url:URL) => ['127.0.0.1','localhost','[::1]'].includes(url.hostname);
-
-async function inviteBody(req:Request) {
-  const reader=req.body?.getReader();
-  if (!reader) throw Error('body');
-  const buf=new Uint8Array(512);
-  let offset=0;
-  for (;;) {
-    const {value,done}=await reader.read();
-    if (done) break;
-    if (value.byteLength>buf.length-offset) { await reader.cancel(); throw Error('bytes'); }
-    buf.set(value,offset);
-    offset+=value.byteLength;
-  }
-  const obj=JSON.parse(new TextDecoder().decode(buf.subarray(0,offset)));
-  if (!obj || typeof obj!=='object' || Array.isArray(obj) || !Object.keys(obj).every(k=>k==='code') ||
-      ('code' in obj && (typeof obj.code!=='string' || obj.code.length!==6))) throw Error('shape');
-  return obj as {code?:string};
-}
-
-async function drive(req:Request, env:Env, url:URL) {
-  const origin=req.headers.get('Origin');
-  if (!ownerAccounts(env).length) return json({ok:false,reason:'disabled'},403);
-  if (!origin || origin==='null' || !origins(env).includes(origin) ||
-      (!local(url) && (url.protocol!=='https:' || !origin.startsWith('https://')))) return new Response('origin',{status:403});
-  const headers=cors(env,req);
-  const fail=(reason:string,status:number)=>json({ok:false,reason},status,headers);
-  // This one authority is deliberately bounded to the two private owner
-  // accounts. An arbitrary code cannot create a new object or a public room.
-  const obj=env.DRIVE.get(env.DRIVE.idFromName('owner-invites-v1'));
-  if (url.pathname==='/drive/join') {
-    if (req.method==='OPTIONS') return new Response(null,{status:204,headers});
-    if (req.method!=='POST') return fail('method',405);
-    if (tooMany('owner-trial',Date.now(),24)) return fail('rate',429);
-    const token=/^Bearer ([^ ]+)$/i.exec(req.headers.get('Authorization')||'')?.[1];
-    if (!token) return fail('signin',401);
-    let code:string|undefined;
-    try { ({code}=await inviteBody(req)); } catch { return fail('packet',400); }
-    try {
-      const uid=await whoIs(env,token);
-      if (!uid) return fail('signin',401);
-      if (!ownerAccounts(env).includes(uid)) return fail('policy',403);
-      const target=new URL('https://drive/ticket');
-      if (code!==undefined) target.searchParams.set('code',code);
-      const r=await obj.fetch(new Request(target,{method:'POST',headers:{'x-account':uid}}));
-      const body=await r.json() as {ticket?:string;reason?:string};
-      if (!r.ok || !body.ticket) return fail(body.reason ?? 'server',r.status);
-      const ws=(url.protocol==='https:'?'wss://':'ws://')+url.host+'/drive/ws';
-      return json({ok:true,ticket:body.ticket,ws},200,headers);
-    } catch { return fail('server',502); }
-  }
-  if (url.pathname!=='/drive/ws') return fail('unknown',404);
-  const ticket=url.searchParams.get('t') || '';
-  if (req.method!=='GET' || req.headers.get('Upgrade')!=='websocket') return fail('upgrade',426);
-  if (!/^[0-9a-f]{48}$/.test(ticket)) return fail('ticket',401);
-  return obj.fetch(new Request('https://drive/socket?t='+ticket,{headers:{Upgrade:'websocket'}}));
-}
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {

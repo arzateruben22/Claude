@@ -3,6 +3,7 @@
 import type { Game } from '../../game/Game';
 import { DriveAdapter, type Command } from './adapter';
 import type { Joined, Vehicle } from './session';
+import { words } from './words';
 
 interface PrivateOptions {
   enabled:boolean;
@@ -11,6 +12,8 @@ interface PrivateOptions {
   origin:string;
   bearer:()=>Promise<string>;
   code?:string;
+  /** why online said no or ended, with the sentence for the player. Free Drive goes on either way */
+  ended?:(reason:string,sentence:string)=>void;
 }
 
 export async function connectOwnerDrive(game:Game,vehicle:Vehicle,options:PrivateOptions) {
@@ -23,6 +26,8 @@ export async function connectOwnerDrive(game:Game,vehicle:Vehicle,options:Privat
     if(socket?.readyState===WebSocket.OPEN) socket.send(JSON.stringify(message));
   };
   const adapter=new DriveAdapter(game,vehicle,send);
+  let told=false;
+  const ended=(reason:string)=>{ if (!told) { told=true; options.ended?.(reason,words(reason)); } };
   let animation=0,previous=performance.now(),ping=-Infinity;
   const shutdown=(leave=false)=>{
     cancelAnimationFrame(animation);
@@ -32,20 +37,24 @@ export async function connectOwnerDrive(game:Game,vehicle:Vehicle,options:Privat
   try {
     const accepted=await adapter.join(async(code)=>{
       const token=await options.bearer();
-      if (!token) return {ok:false};
+      if (!token) { ended('signin'); return {ok:false}; }
       const response=await fetch(new URL('/drive/join',url),{
         method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
         body:JSON.stringify(code?{code}:{}),cache:'no-store',credentials:'omit',redirect:'error',
         signal:AbortSignal.timeout(15000)
       });
-      if(!response.ok) return {ok:false};
-      const {ok,ticket,ws}=await response.json();
+      const {ok,ticket,ws,reason}=await response.json().catch(()=>({}));
+      if(!response.ok) { ended(typeof reason==='string'?reason:'server'); return {ok:false}; }
       const target=(local?'ws://':'wss://')+url.host+'/drive/ws';
       if(ok!==true || ws!==target || typeof ticket!=='string' || !ticket || ticket.length>256) return {ok:false};
       const link=socket=new WebSocket(target+'?t='+encodeURIComponent(ticket));
       return new Promise<Joined|{ok:false}>(resolve=>{
         const timer=setTimeout(()=>{resolve({ok:false});shutdown();},15000);
-        link.onclose=link.onerror=()=>{ clearTimeout(timer);resolve({ok:false});shutdown(); };
+        link.onclose=link.onerror=e=>{
+          clearTimeout(timer);
+          ended((e as CloseEvent|undefined)?.reason||'closed');
+          resolve({ok:false});shutdown();
+        };
         link.onmessage=({data})=>{
           if(typeof data!=='string'||data.length>4096) return;
           let message;
@@ -56,6 +65,7 @@ export async function connectOwnerDrive(game:Game,vehicle:Vehicle,options:Privat
           } else {
             if (message?.type==='error' && message.disconnect) {
               clearTimeout(timer);
+              ended(typeof message.reason==='string'?message.reason:'closed');
               resolve({ok:false});
             }
             adapter.receive(message,performance.now());
@@ -63,7 +73,7 @@ export async function connectOwnerDrive(game:Game,vehicle:Vehicle,options:Privat
         };
       });
     },true,options.code);
-    if(!accepted || !adapter.client.code) { shutdown(); return; }
+    if(!accepted || !adapter.client.code) { ended('closed'); shutdown(); return; }
     const code=adapter.client.code;
     const tick=()=>{
       if (!adapter.client.code || options.enabled!==true) { shutdown(true); return; }
@@ -76,6 +86,6 @@ export async function connectOwnerDrive(game:Game,vehicle:Vehicle,options:Privat
     tick();
     // Pass the invite again after iOS suspends the link. The authority
     // preserves its seat for five minutes but rotates the peer identity.
-    return {code,reset:()=>adapter.reset(performance.now()),close:()=>shutdown(true)};
-  } catch { shutdown(); return; }
+    return {code,reset:()=>adapter.reset(performance.now()),close:()=>{ told=true;shutdown(true); }};
+  } catch { ended('server'); shutdown(); return; }
 }

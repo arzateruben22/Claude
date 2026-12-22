@@ -28,7 +28,7 @@ const bundle=await build({
 });
 const roads=new Roads(await bakeRoads());
 let time=0;
-const hub=new DriveHub(roads,()=>time);
+const hub=new DriveHub(roads,()=>time,{tune:'unleashed'});
 const browser=await venueBrowser(), errors=[], members=[], pages=[];
 const both=fn=>Promise.all(pages.map(fn));
 async function boot(i) {

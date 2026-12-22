@@ -2,7 +2,7 @@
 
 ## Private rooms
 
-The owner test uses [Cloudflare rooms](rooms/README.md) for positions. Supabase provides identity and the private moderation tables in `0008_rooms.sql`. Applying that schema does not enable rooms. The game has no production connection. See the [Free Drive checks](drive/README.md) before testing a map revision.
+The owner test uses [Cloudflare rooms](rooms/README.md) for positions. Supabase provides identity and the private moderation tables in `0011_rooms.sql`. Applying that schema does not enable rooms. The game has no production connection. See the [Free Drive checks](drive/README.md) before testing a map revision.
 
 The store in the game runs in **TEST MODE** until you finish every step below and decide to switch it on. In test
 mode nothing is charged, the card form takes Stripe's test cards only, and nothing leaves the player's browser. This
