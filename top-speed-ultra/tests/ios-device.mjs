@@ -1,5 +1,6 @@
 // Synthetic host readings, plus the actual WebView sampling expression in Chromium.
 // No native compilation or device measurements are performed by this test.
+import { unpackPage } from '../scripts/pack.mjs';
 import { chromium } from 'playwright';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -48,7 +49,7 @@ assert.throws(() => report(line(start) + line(row) + line({...end,seconds:1})), 
 console.log('PASS synthetic sessions, unplugged battery, thermal maximum, host footprint, pause, gaps and malformed records');
 
 const html = process.argv[2] || 'ios-app/www/index.html';
-assert(!readFileSync(html, 'utf8').includes('OC_DEVICE'));
+assert(!unpackPage(readFileSync(html, 'utf8')).includes('OC_DEVICE'));
 const browser = await chromium.launch({ args:['--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
 try {
   const page = await browser.newPage({ viewport: { width: 393, height: 852 }, isMobile:true, hasTouch:true });

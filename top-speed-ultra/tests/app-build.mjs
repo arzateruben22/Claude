@@ -4,6 +4,7 @@
 // placeholders, links open outside the app, no service worker, the store pays through the In-App Purchase seam only
 // (no Stripe, no card fields, no email sign-in) with Restore Purchases, and the safe areas of a notched iPhone.
 // The web builds are checked by the regression suite as before; this file is for the app build only.
+import { unpackPage } from '../scripts/pack.mjs';
 import { chromium } from 'playwright';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -19,7 +20,7 @@ const check = async (name, fn) => {
   console.log(results.at(-1), `(${((Date.now() - t0) / 1000).toFixed(0)} s)`);
 };
 const expect = (ok, msg) => { if (!ok) throw new Error(msg); };
-const html = await (await import('node:fs')).promises.readFile(file, 'utf8');
+const html = unpackPage(await (await import('node:fs')).promises.readFile(file, 'utf8'));   // (the packed scripts' text too)
 const want = (g) => !only.length || only.includes(g);
 
 // a phone-sized page with an empty profile (and, for the first group, owner mode and the pack's TEST unlock saved before)

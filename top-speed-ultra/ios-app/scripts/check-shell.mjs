@@ -1,6 +1,7 @@
 // Check the iPhone shell on any machine (no Mac needed): node scripts/check-shell.mjs
 // The config, the Xcode project's settings that matter for review, the icon and launch screen, and that www/ holds
 // the game's app build (run `npm run web` first). Exit code 1 on any problem.
+import { unpackPage } from '../../scripts/pack.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -38,7 +39,7 @@ const splash = png(at('ios', 'App', 'App', 'Assets.xcassets', 'Splash.imageset',
 ok(!!splash && splash.w === 2732, 'the launch screen image', JSON.stringify(splash));
 ok(/red="0\.0235" green="0\.0510" blue="0\.0941"/.test(read('ios', 'App', 'App', 'Base.lproj', 'LaunchScreen.storyboard')), 'the launch screen\'s colour is the loading screen\'s night blue');
 
-const www = read('www', 'index.html');
+const page = read('www', 'index.html'), www = page && unpackPage(page);   // (the packed scripts' text as well)
 ok(!!www, 'www/index.html exists', 'run npm run web');
 if (www) {
   ok(www.includes('<title>Top Speed OC: Ultra</title>'), 'www/index.html is the app build');

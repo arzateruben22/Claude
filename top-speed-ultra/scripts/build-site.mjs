@@ -18,6 +18,7 @@
 // switches hidden, the store a "coming soon" preview) and VITE_SITE_LINKS=true (Settings' foot links privacy and
 // support). It refuses a live-payments build (VITE_PAYMENTS_LIVE=true): the store stays in test mode until the owner
 // says live. Note: it rebuilds dist/, so run `npm run build` again before republishing dist/artifact.html.
+import { unpackPage } from './pack.mjs';
 import { execSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -48,7 +49,7 @@ const gamePath = join(DIST, 'top-speed-ultra.html');
 if (!existsSync(gamePath)) die('dist/top-speed-ultra.html is missing: run without --skip-build');
 let game = readFileSync(gamePath, 'utf8');
 // the build must be the public site build: the Settings links are in, and the owner-test switch is out
-if (!/VITE_SITE_LINKS"?:\s*"true"/.test(game)) die('dist/ is not a site build (no Settings privacy/support links): run without --skip-build');
+if (!/VITE_SITE_LINKS"?:\s*"true"/.test(unpackPage(game))) die('dist/ is not a site build (no Settings privacy/support links): run without --skip-build');
 if (game.includes('data-build="owner-test"')) die('dist/ is an owner test build: run without --skip-build');
 
 // ------------------------------------------------------------------------------------------- 2. the site's head
@@ -85,7 +86,7 @@ ${url ? `<meta property="og:url" content="${esc(url)}">\n` : ''}<meta property="
 const headRe = /<title>[^<]*<\/title>[\s\S]*?<style data-fonts>[^<]*<\/style>/;
 if (!headRe.test(game)) die('the build\'s <head> changed (no <title> … <style data-fonts>): update build-site.mjs');
 game = game.replace(headRe, () => head);
-if (/fonts\.(googleapis|gstatic)\.com/.test(game)) die('the page still refers to Google Fonts after the head swap');
+if (/fonts\.(googleapis|gstatic)\.com/.test(unpackPage(game))) die('the page still refers to Google Fonts after the head swap');
 
 // ------------------------------------------------------------------------------------------- 3. assemble dist/site
 rmSync(OUT, { recursive: true, force: true });

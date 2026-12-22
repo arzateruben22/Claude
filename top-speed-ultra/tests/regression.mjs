@@ -25,6 +25,7 @@
 // rendering) and real frames are used only where rendering is the point. Screenshots go to tests/out/.
 // Every group opens a fresh browser context, so each starts with an empty profile.
 
+import { unpackPage } from '../scripts/pack.mjs';
 import { chromium } from 'playwright';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -3425,7 +3426,7 @@ await group('abilities', async (use) => {
       g.updateSettings({ ...g.settings, driver: 'closer' });
       return out;
     });
-    const html = readFileSync(GAME, 'utf8');
+    const html = unpackPage(readFileSync(GAME, 'utf8'));   // (packed scripts too: scripts/pack.mjs)
     const text = { recharge: /Recharges in/.test(html), fAbility: /F ability/.test(html), keys: /F use a Pursuit pickup/.test(html), panel: /Pickups on the road give Clear Path, Focus Time or Locked In/.test(html) };
     expect(r.every((x) => x.held === null && x.id === null && !x.used && x.hidden && !x.fx && x.scale === 1 && x.world === 1 && x.grip === 1), JSON.stringify(r));
     expect(!text.recharge && !text.fAbility && text.keys && text.panel, `the build's text: ${JSON.stringify(text)}`);

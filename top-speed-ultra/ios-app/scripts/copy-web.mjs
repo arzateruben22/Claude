@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { unpackPage } from '../../scripts/pack.mjs';
 
 const HERE = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const GAME = path.dirname(HERE);
@@ -16,7 +17,7 @@ if (!process.argv.includes('--no-build')) {
   console.log('building the app build (npm run build:ios in the game folder)…');
   execFileSync('npm', ['run', 'build:ios'], { cwd: GAME, stdio: 'inherit' });
 }
-const html = readFileSync(built, 'utf8');
+const html = unpackPage(readFileSync(built, 'utf8'));   // (what must not be in it is looked for in the packed scripts too)
 // refuse anything but the app build: a web build would bring Stripe, the Google Fonts link and the owner test mark
 const problems = [];
 if (!html.includes('<title>Top Speed OC: Ultra</title>')) problems.push('it is not the app build (run npm run build:ios in the game folder)');

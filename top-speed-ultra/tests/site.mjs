@@ -6,6 +6,7 @@
 //   "coming soon" preview (no Buy, no card form, no 4242/test-mode text); 404.html, robots.txt and .nojekyll; no
 //   app-ads.txt or CNAME without the owner's id/domain.
 // Shots: tests/out/site/.
+import { unpackPage } from '../scripts/pack.mjs';
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
@@ -70,7 +71,7 @@ await check('the site\'s files: .nojekyll, robots.txt, manifest, icons, share im
   expect(!existsSync(path.join(SITE, 'CNAME')), 'CNAME shipped without a domain');
   const m = JSON.parse(readFileSync(path.join(SITE, 'manifest.webmanifest'), 'utf8'));
   expect(m.name === 'OC Ultra' && m.start_url === './' && m.icons.length === 2, JSON.stringify(m).slice(0, 120));
-  const html = readFileSync(path.join(SITE, 'index.html'), 'utf8');
+  const html = unpackPage(readFileSync(path.join(SITE, 'index.html'), 'utf8'));
   expect(!/https?:\/\/[^"'\s]*(googleapis|gstatic)/.test(html), 'index.html still refers to Google Fonts');
   expect(!html.includes('data-build="owner-test"'), 'owner-test mark in index.html');
   const absUrls = [...html.matchAll(/(?:src|href)="(https?:[^"]+)"/g)].map((x) => x[1]);
