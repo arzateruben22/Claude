@@ -19,12 +19,13 @@ export type Command =
 // mutable floating origin or read its mode through a second Game singleton.
 type DriveState = {
   mode:string; over:boolean; streetChase?:unknown; outing?:unknown; ghostRun?:unknown;
-  copsRobbers?:unknown; copsRound?:unknown; car:{root:{position:{x:number;z:number}}};
+  car:{root:{position:{x:number;z:number}}};
 };
 function free(game:Game) {
   const g=game as unknown as DriveState;
   return g.mode==='free' && !g.over && !game.inAttract && !game.venue() && !game.errand &&
-    !g.outing && !g.streetChase && !g.ghostRun && !g.copsRobbers && !g.copsRound;
+    !g.outing && !g.streetChase && !g.ghostRun &&
+    !game.tagState();                             // a Cops & Robbers round: scored, against the computer, and in Free Drive by its mode
 }
 
 export class DriveAdapter {

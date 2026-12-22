@@ -13,6 +13,7 @@ const js=await build({stdin:{resolveDir:process.cwd(),contents:`
   export {FREE_DRIVE_ONLINE} from './src/game/settings';
 `},bundle:true,format:'esm',platform:'node',define:{'import.meta.env':'{}'},write:false});
 const {connectOwnerDrive,DriveClient,DriveAdapter,words,setBlockWords,FREE_DRIVE_ONLINE}=await import('data:text/javascript;base64,'+Buffer.from(js.outputFiles[0].text).toString('base64'));
+import { CAR_LIMITS } from '../src/net/driveLimits.ts';
 const seat={car:'rossini-gt',paint:0xe5934c,character:'mateo-reyes',plate:'OC1682'};
 const grant={ok:true,label:'Driver 1',host:true,id:crypto.randomUUID(),chat:false,tune:'unleashed',code:'BCD246'};
 const id=crypto.randomUUID();
@@ -101,9 +102,12 @@ test('lowest-latency ping survives a late asymmetric echo',async()=>{
   assert(Math.abs(p.z-1.5)<1e-6);
 });
 test('drift, reverse, landing, malformed motion and reset anchoring',async()=>{
+  const limit=CAR_LIMITS[seat.car].top.unleashed*1.1;               // the rule: a tenth over the car's own top speed, for a downhill
   const c=await joined();
-  for(const delta of [{travel:NaN},{travel:4},{lift:10},{lift:1},{label:'Driver 9'},{label:'handle'},{v:105}])
+  for(const delta of [{travel:NaN},{travel:4},{lift:10},{lift:1},{label:'Driver 9'},{label:'handle'},{v:limit+.01},{v:-38.01}])
     assert(!c.receive({...packet,...delta},1150));
+  const fastest=await joined();
+  assert(fastest.receive({...packet,v:limit-.01},1150),'the car\'s own limit is legal');
   assert(c.receive({...packet,h:Math.PI/6,v:26.82},1150));
   const [drift]=c.sample(1200);
   assert.equal(drift.x,0);
@@ -140,7 +144,7 @@ test('private Worker link is opt-in, rejects mismatched sockets and restores all
     t.after(()=>old?Object.defineProperty(globalThis,key,old):Reflect.deleteProperty(globalThis,key));
   };
   const options={origin,enabled:false,bearer:async()=>{secretRequests++;return 'fixture';}};
-  const game={mode:'free',venue:()=>null,adopt:(_,on)=>{adopted+=on?1:-1;},
+  const game={mode:'free',venue:()=>null,tagState:()=>null,adopt:(_,on)=>{adopted+=on?1:-1;},
     car:{root:{position:{x:0,z:0}}},phys:{x:0,y:0,z:0,s:0,altitude:0,vx:30,vy:10,psi:0},path:{id:1},
     rejoin(){rejoin++;},resetCar(){reset++;}};
   replace('performance',{now:()=>now});
@@ -175,6 +179,7 @@ test('private Worker link is opt-in, rejects mismatched sockets and restores all
   assert.equal(await connectOwnerDrive(game,seat,{...options,origin:'http://owner.invalid'}),undefined);
   assert.equal(await connectOwnerDrive({...game,mode:'pursuit'},seat,options),undefined);
   assert.equal(await connectOwnerDrive({...game,outing:{}},seat,options),undefined);
+  assert.equal(await connectOwnerDrive({...game,tagState:()=>({side:0})},seat,options),undefined);
   assert.equal(await connectOwnerDrive(game,seat,{...options,code:'invalid'}),undefined);
   assert.equal(secretRequests,0);
   assert.equal(await connectOwnerDrive(game,seat,options),undefined);
@@ -231,7 +236,7 @@ function page(t,extra={}) {
 }
 function drivenCar(id) {
   const calls=[],chips=[];
-  const game={mode:'free',driving:id,venue:()=>null,adopt(){},hyper:{live:id==='oc-hyper'},ev:{hud(h){chips.push(h.tune);}},
+  const game={mode:'free',driving:id,venue:()=>null,tagState:()=>null,adopt(){},hyper:{live:id==='oc-hyper'},ev:{hud(h){chips.push(h.tune);}},
     car:{root:{position:{x:0,z:0}}},phys:{x:0,y:0,z:0,s:0,altitude:0,vx:30,vy:0,psi:0},path:{id:1},resetCar(){},rejoin(){},
     configureCar(){calls.push('body');},setHyper(on){calls.push('jump '+on);this.hyper.live=on;},
     applyCarChoice(mode){calls.push(mode);if(mode!=='free')this.hyper.live=false;this.configureCar(mode);}};
@@ -267,6 +272,17 @@ test('beside others a paid car runs its race tune and says so; leaving gives its
   game.mode='survival';
   room.frame(0,0);
   assert.deepEqual(calls,['survival']);
+  // A round of Cops & Robbers keeps the mode 'free' (the real game is checked in online-drive-pages.mjs).
+  {
+    const {game,calls}=drivenCar('oc-hyper'), sent=[];
+    const room=new DriveAdapter(game,{...seat,car:'oc-hyper'},m=>sent.push(m.type));
+    assert(await room.join(async()=>({...grant,tune:'race'}),true));
+    game.tagState=()=>({side:0});
+    room.frame(0,0);
+    assert.deepEqual(calls,['survival']);
+    assert.deepEqual(sent,['leave']);
+    assert.equal(room.client.code,undefined);
+  }
   // A server that does not say which tune its room runs is not joined.
   const {tune:_,...silent}=grant;
   assert.equal(await new DriveClient(seat).join(async()=>silent,'free',true),false);

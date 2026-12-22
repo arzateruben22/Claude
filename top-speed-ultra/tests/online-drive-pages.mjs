@@ -455,6 +455,50 @@ async function ramps(terminal) {
   hub.setEnabled(false);
 }
 
+// A round of Cops & Robbers is started from inside a room, on the street the last trial ended on. It is scored, so the room
+// has to let go, and the round has to keep its own race tune: the room must not put the paid car's Free Drive tune back.
+async function tagRound() {
+  hub=new DriveHub(roads,()=>time,{tune:'race'});
+  hub.setEnabled(true);
+  time+=150;
+  const code=await join(0);
+  assert.equal(await join(1,code),code);
+  const seen=await pages[0].evaluate(t=>{
+    const g=window.__game, d=window.room, cars=()=>({jump:g.hyper.live,cap:g.earnCap,top:g.carTop(),mode:g.mode});
+    const room=cars();
+    d.frame(t,.025);
+    const before=d.client.code, sent=window.events.splice(0).map(m=>m.type);
+    const started=g.startTag(), inRound=cars();
+    g.fastForward(.2);
+    const peers=d.frame(t+200,.025);
+    const out={room,before,sent,started,inRound,peers:peers.length,code:d.client.code??null,left:window.events.splice(0).map(m=>m.type),
+      layer:document.querySelectorAll('.drive-room').length,playing:!!g.tagState(),after:cars()};
+    // A second join in the middle of the round asks nobody.
+    g.fastForward(.2);
+    out.later=cars();
+    return out;
+  },time);
+  const refused=await pages[0].evaluate(async car=>{
+    const d=new window.DriveAdapter(window.__game,car,()=>{});
+    let asked=0;
+    const ok=await d.join(async()=>{asked++;return {ok:false};},true);
+    window.__game.endTag();
+    const g=window.__game;
+    return {ok,asked,solo:{jump:g.hyper.live,top:g.carTop(),cap:g.earnCap},playing:!!g.tagState()};
+  },cars[0]);
+  console.log('Cops & Robbers from a room',seen,refused);
+  assert.equal(seen.before,code);
+  assert.deepEqual(seen.sent,['state']);
+  assert(seen.started && seen.playing && seen.after.mode==='free','the round did not start');
+  assert.deepEqual([seen.code,seen.peers,seen.layer,seen.left],[null,0,0,['leave']],'the room did not let go');
+  for(const at of [seen.room,seen.inRound,seen.after,seen.later]) assert.deepEqual([at.jump,at.cap,at.top],[false,0,seen.inRound.top]);
+  assert.deepEqual([refused.ok,refused.asked,refused.playing],[false,0,false]);
+  assert(refused.solo.jump && refused.solo.top>seen.inRound.top+20,'the paid car did not get its own tune back after the round');
+  hub.leave(source(0));
+  await both(page=>page.evaluate(()=>{window.room.close(false);window.__game.leaveCity();}));
+  hub.setEnabled(false);
+}
+
 // The rooms as they are set: a paid car runs its race tune beside others. The same two real pages, the same stretch of
 // road: ten seconds flat out before, during and after the room.
 async function raceTune() {
@@ -524,6 +568,7 @@ try {
   }
   await ramps(true);
   await ramps(false);
+  await tagRound();
   await raceTune();
   assert.deepEqual(errors,[]);
   console.log('PASS two real Free Drive pages, inactive public control, invite return, jitter, block, report, host removal and kill switch');

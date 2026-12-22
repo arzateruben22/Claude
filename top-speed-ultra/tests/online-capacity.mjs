@@ -2,6 +2,7 @@
 // (room-objects.mjs): the ceiling, a full room, two devices, a flood, restarts, sleep, idling, the access steps, the page.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { CAR_LIMITS } from '../src/net/driveLimits.ts';
 import { account, api, drivers, frame, online } from './room-objects.mjs';
 
 const everyone={ONLINE_ACCESS:'everyone',DRIVE_OWNER_ACCOUNTS:'',ONLINE_COUNTS_KEY:'a key long enough to be a key'};
@@ -240,13 +241,22 @@ test('a parked car goes back to solo after five minutes and frees its seat; a dr
   assert((await g.join(0)).me);
 });
 test('a paid car runs its race tune beside others: the room says so and holds it to that speed',async t=>{
+  // The rule is a tenth over the tune's own top speed. The numbers come from the cars, so faster ones move the test along.
+  const {race,unleashed}=CAR_LIMITS['oc-hyper'].top, between=(race+unleashed)/2*1.1;
+  assert(between>race*1.1+5 && between<unleashed*1.1-5);
   for(const [setting,tune,ok] of [[undefined,'race',false],['anything','race',false],['unleashed','unleashed',true]]) {
     const f=await online0(t,{...everyone,ROOM_TUNE:setting}), s=await f.join(0);
     assert.equal(s.me.tune,tune);
-    await s.issue({type:'state',packet:frame(1,{car:'oc-hyper',v:140})});
+    await s.issue({type:'state',packet:frame(1,{car:'oc-hyper',v:between})});
     assert.equal(s.last('error')?.reason,ok?undefined:'speed');
     await s.issue({type:'state',packet:frame(2,{car:'oc-hyper',v:60,lift:1})});
     assert.equal(s.last('error')?.reason,ok?undefined:'packet');
+    // To the hundredth, in this tune.
+    for(const [v,fine] of [[(ok?unleashed:race)*1.1+.01,false],[(ok?unleashed:race)*1.1-.01,true]]) {
+      const g=await online0(t,{...everyone,ROOM_TUNE:setting}), one=await g.join(0);
+      await one.issue({type:'state',packet:frame(1,{car:'oc-hyper',v})});
+      assert.equal(one.last('error')?.reason,fine?undefined:'speed',tune+' at '+v);
+    }
   }
 });
 test('access opens in steps: off, the owner, invited testers, everyone 13+. A wrong age or a ban stops at every step',async t=>{
