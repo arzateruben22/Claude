@@ -76,13 +76,13 @@ const env = loadEnv('production', new URL('..', import.meta.url).pathname, 'VITE
 // Keep the single-file game playable from disk without a connection. Reuse the app's
 // Latin subsets from Fontsource (SIL Open Font License files alongside each family).
 const iosApp = String(env.VITE_IOS_APP ?? '').trim() === 'true';
-const FONT_FAMILIES = { 'big-shoulders-display': 'Big Shoulders Display', 'chakra-petch': 'Chakra Petch', 'jetbrains-mono': 'JetBrains Mono', 'saira-semi-condensed': 'Saira Semi Condensed' };
+const FONT_FAMILIES = { 'big-shoulders-display': 'Big Shoulders Display', 'chakra-petch': 'Chakra Petch', inter: 'Inter', 'jetbrains-mono': 'JetBrains Mono', 'saira-semi-condensed': 'Saira Semi Condensed' };
 function appFonts() {
   const dir = new URL('../ios-app/fonts/', import.meta.url).pathname;
   const faces = readdirSync(dir).filter((f) => f.endsWith('.woff2')).sort().map((f) => {
-    const m = /^(.+)-latin-(\d+)-normal\.woff2$/.exec(f);
+    const m = /^(.+)-latin-(\d+|wght)-normal\.woff2$/.exec(f);
     if (!m || !FONT_FAMILIES[m[1]]) throw new Error(`single-file: ios-app/fonts/${f} is not a font this script knows`);
-    return `@font-face{font-family:'${FONT_FAMILIES[m[1]]}';font-style:normal;font-display:swap;font-weight:${m[2]};src:url(data:font/woff2;base64,${readFileSync(join(dir, f)).toString('base64')}) format('woff2')}`;
+    return `@font-face{font-family:'${FONT_FAMILIES[m[1]]}';font-style:normal;font-display:swap;font-weight:${m[2] === 'wght' ? '100 900' : m[2]};src:url(data:font/woff2;base64,${readFileSync(join(dir, f)).toString('base64')}) format('woff2')}`;
   });
   if (faces.length < 12) throw new Error(`single-file: ios-app/fonts has ${faces.length} fonts, not the 12 the game uses`);
   return faces.join('\n');

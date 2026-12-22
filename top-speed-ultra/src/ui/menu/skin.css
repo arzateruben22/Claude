@@ -1,0 +1,122 @@
+/* The skin: every older menu page in look B, "Neon" (2026-12-22). The pages keep their markup and their own layout rules;
+   this file re-points the tokens they are drawn from and re-dresses the shared parts (card, button, segments, fields).
+   Scope: .overlay (the menu, the pause and end cards, the Store, Rewards, the World Map, Homes). The driving HUD, the
+   touch controls, the loading screen and the chat boxes are not in it. */
+@import "./skin-type.css";
+html .overlay.overlay:not(.loading-screen):not(#_) {
+  --void: #030308; --night-1: #0a0c17; --night-2: #10121f; --night-3: #171a2b;
+  --glass: #0d0f1c; --glass-2: #080a14; --glass-hi: #10121f; --cell: rgba(255, 255, 255, 0.055); --foot: #080a14;
+  --dim: #c4c7d2; --faint: #b3b6c4; --line: rgba(255, 255, 255, 0.1); --line-2: rgba(255, 255, 255, 0.17); --line-3: rgba(255, 255, 255, 0.5);
+  --ice: #2fe6ff; --ice-text: #6feaff; --ice-hi: #b9f6ff; --ice-deep: #8a63ff; --ice-deep-2: #6f4be0; --ice-line: rgba(47, 230, 255, 0.55); --ice-wash: rgba(47, 230, 255, 0.1); --ice-glow: rgba(47, 230, 255, 0.3);
+  --cyan: #2fe6ff; --cyan-line: rgba(47, 230, 255, 0.7); --cyan-wash: rgba(47, 230, 255, 0.13); --cyan-glow: rgba(47, 230, 255, 0.35);
+  --ice-edge: linear-gradient(90deg, #2fe6ff 0%, #8a63ff 52%, #ff3fd0 100%); --good: #5dffc4; --bad: #ff6b7a; --field: rgba(255, 255, 255, 0.055);
+  --volt: #6feaff; --volt-wash: rgba(47, 230, 255, 0.1); --volt-line: rgba(47, 230, 255, 0.5); --mag: #ff3fd0; --mag-ink: #ff93e4; --mag-wash: rgba(255, 63, 208, 0.14);
+  --skew: 0deg; --cut: 0px; --hex: none; --noise: none;
+  --f-display: "Chakra Petch", "Inter", system-ui, sans-serif; --f-ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --f-mono: "Chakra Petch", "Inter", system-ui, sans-serif; --ms-type: "Chakra Petch", "Inter", system-ui, sans-serif;
+  --nx-soft: linear-gradient(90deg, #7af0ff 0%, #b6a6ff 52%, #ff93e4 100%);
+  font-family: var(--f-ui); }
+
+/* cards */
+html .overlay .panel:not(#_) { border-radius: 16px; clip-path: none; background: #0a0c17; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 24px 60px -20px #000; }
+html .overlay .panel:not(#_)::after { display: none; }
+html .overlay.center .panel:not(#_)::before { content: ""; display: block; position: absolute; inset: 0; width: auto; height: auto; padding: 1px; border-radius: 16px; background: linear-gradient(135deg, rgba(47, 230, 255, 0.8), rgba(138, 99, 255, 0.3) 26%, transparent 52%, rgba(255, 63, 208, 0.65)); }
+html .overlay.menu .sheet.sub .panel.in-sheet:not(#_) { padding: 4px 8px 12px; background: none; box-shadow: none; animation: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html .overlay.menu .sheet.sub .panel.in-sheet:not(#_)::before { display: none; }
+html .overlay.menu .sheet.sub .panel.in-sheet.settings:not(#_) { padding: 0; background: #06070f; }
+html .overlay .panel h2:not(#_) { padding: 0; font: 700 34px/1.08 var(--f-display); letter-spacing: -0.01em; color: #fff; }
+html .overlay.center .panel h2:not(#_) { font-size: 28px; }
+html .overlay .panel h2:not(#_)::after { display: none; }
+html .overlay .panel h3:not(#_) { font-style: normal; }
+html .overlay .panel .set-head h2:not(#_) { font-size: 22px; }
+html .overlay :is(.gcell, .card, .pg, .stats, .store-item, .store-account, .store-locker, .store-founder, .bests-card, .ach li, .paint-chip, .cast-card, .cast-pack, .disc-btn, .disc-body, .pg-run, .board, .car-info, .rec):not(#_) { border-radius: 12px; }
+html .overlay :is(.gcell, .ach li, .paint-chip, .cast-card):not(#_) { clip-path: none; }
+html .overlay .stats:not(#_) { overflow: hidden; }
+html .overlay :is(.gcell, .paint-chip, .cast-card):not(#_)::after { border-radius: inherit; }
+
+/* buttons: rounded, one gradient button a page */
+html .overlay .btn:not(.go):not(#_) { min-height: 48px; padding: 0 20px; border-radius: 12px; font: 600 15px/1.15 var(--f-ui); letter-spacing: 0; text-transform: none; color: #fff; }
+html .overlay .btn:not(.go):not(#_)::before { border-radius: 12px; background: rgba(255, 255, 255, 0.07); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.17); transform: none; }
+html .overlay .btn.primary:not(.go):not(#_) { min-height: 52px; font: 700 17px/1.1 var(--f-display); letter-spacing: 0.03em; color: #05060a; }
+html .overlay .btn.primary:not(.go):not(#_)::before { background: var(--nx-soft); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45), 0 12px 34px -14px rgba(138, 99, 255, 0.9); }
+html .overlay .btn:is(:disabled, [aria-disabled="true"]):not(#_) { opacity: 0.6; }
+html .overlay .btn:not(.go):not(#_):active::before { transform: scale(0.98); }
+html .overlay .btn.ptile:not(#_) { min-height: 72px; padding: 8px 2px; font: 600 13px/1 var(--f-ui); }
+/* the pages' own "Done": Back and the tabs do its job on the menu, so it is a quiet second button there */
+html .overlay.menu .sheet.sub .panel.in-sheet > .row:last-child .btn.primary:not(#_) { font: 600 15px/1.15 var(--f-ui); letter-spacing: 0; color: #fff; }
+html .overlay.menu .sheet.sub .panel.in-sheet > .row:last-child .btn.primary:not(#_)::before { background: rgba(255, 255, 255, 0.07); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.17); }
+
+/* segments */
+html .overlay .seg:not(#_) { gap: 2px; padding: 3px; border-radius: 10px; background: rgba(255, 255, 255, 0.055); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+html .overlay .seg button:not(#_) { flex: 1 1 auto; min-height: 44px; padding: 0 12px; border-radius: 7px; clip-path: none; font: 600 15px/1.1 var(--f-ui); letter-spacing: 0; text-transform: none; color: #c4c7d2; background: none; box-shadow: none; }
+html .overlay .seg button:not(#_)::before { background: none; box-shadow: none; border-radius: 7px; transform: none; }
+html .overlay .seg button[aria-pressed="true"]:not(#_) { color: #fff; }
+html .overlay .seg button[aria-pressed="true"]:not(#_)::before { background: rgba(47, 230, 255, 0.14); box-shadow: inset 0 0 0 1px rgba(47, 230, 255, 0.7), 0 0 18px -4px rgba(47, 230, 255, 0.7); }
+
+/* fields */
+html .overlay .toggle input:not(#_) { width: 50px; height: 30px; border-radius: 15px; transform: none; background: radial-gradient(circle at 15px 50%, #fff 11.5px, transparent 12.5px), rgba(255, 255, 255, 0.16); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.17); }
+html .overlay .toggle input:checked:not(#_) { background: radial-gradient(circle at 35px 50%, #05060a 11.5px, transparent 12.5px), linear-gradient(90deg, #7af0ff, #b6a6ff); box-shadow: none; }
+html .overlay input[type="range"]:not(#_)::-webkit-slider-thumb { width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6); }
+html .overlay input[type="range"]:not(#_)::-webkit-slider-runnable-track { border-radius: 2px; }
+html .overlay :is(.s-pick, .s-tab, .store-field input, .store-field select, textarea):not(#_) { border-radius: 10px; font-style: normal; }
+html .overlay .field > label:not(#_) { font: 600 13px/1.3 var(--f-ui); color: #fff; }
+html .overlay :is(.set-foot .done, .set-fb, .s-main .s-title, .s-pick select):not(#_) { font-style: normal; }
+html .overlay .set-foot .done:not(#_) { font: 700 17px/1 var(--f-display); letter-spacing: 0.03em; }
+html .overlay .set-fb:not(#_) { font: 600 15px/1 var(--f-ui); color: #6feaff; }
+html .overlay .chip:not(#_) { padding: 5px 10px; font: 600 12px/1.2 var(--f-ui); }
+html .overlay .chip:not(#_)::before { border-radius: 11px; transform: none; }
+html .overlay :is(.xp, .pg-bar):not(#_) { height: 6px; border-radius: 3px; overflow: hidden; -webkit-mask: none; mask: none; }
+html .overlay :is(.xp, .pg-bar):not(.done):not(#_) i { background: linear-gradient(90deg, #2fe6ff, #8a63ff 52%, #ff3fd0); }
+html .overlay .avatar:not(#_) { border-radius: 50%; clip-path: none; box-shadow: 0 0 0 2px #0a0c17, 0 0 0 4px #ff3fd0; }
+
+/* Founders' Road wherever it stands (the garage): the menu card's colours */
+html .overlay section.pg.hyper.pgx:not(.compact):not(#_) { --pgx-bg: #0a0c17; --pgx-dim: #c4c7d2; --pgx-ice: #6feaff; --pgx-mint: #5dffc4; --pgx-radius: 16px; background: #0a0c17; }
+html .overlay section.pg.hyper.pgx:not(.compact) .pg-hyper-name:not(#_) { font-style: normal; font-weight: 700; }
+html .overlay section.pg.hyper.pgx:not(.compact) h3:not(#_)::before { transform: none; background: #2fe6ff; box-shadow: 0 0 10px #2fe6ff; }
+html .overlay section.pg.hyper.pgx:not(.compact) .pgx-car:not(#_)::after { background: linear-gradient(90deg, #0a0c17 0, rgba(10, 12, 23, 0.55) 30%, transparent 62%), linear-gradient(180deg, transparent 30%, rgba(10, 12, 23, 0.78) 58%, #0a0c17 80%); }
+
+/* the driver's rows (Driver.tsx) */
+html .overlay .nx-links { display: grid; margin-top: 16px; border-radius: 16px; background: #0a0c17; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+html .overlay .nx-link { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 16px; border: 0; background: none; cursor: pointer; text-align: left; color: #fff; }
+html .overlay .nx-link + .nx-link { border-top: 1px solid rgba(255, 255, 255, 0.1); }
+html .overlay .nx-link span { flex: 1; min-width: 0; }
+html .overlay .nx-link b { display: block; font: 600 17px/1.25 var(--f-ui); }
+html .overlay .nx-link small { display: block; margin-top: 2px; font: 400 13px/1.35 var(--f-ui); color: #b3b6c4; }
+html .overlay .nx-link em { font: 600 15px/1 var(--f-display); font-style: normal; color: #c4c7d2; }
+html .overlay .nx-link::after { content: ""; flex: none; width: 8px; height: 8px; border: solid #b3b6c4; border-width: 2px 2px 0 0; transform: rotate(45deg); }
+
+/* the garage: no old map in the corner, no "‹ Menu" (it has its tab), the title as every tab's */
+html .overlay.menu .panel.garage:not(#_) :is(.garage-map, .garage-back) { display: none; }
+
+/* Rewards and the Store: full pages with the tab bar under them */
+html .overlay.ur-layer:not(#_), html .overlay.center.store:not(.store-sheet):not(#_) { background: radial-gradient(72% 40% at 96% -6%, rgba(47, 230, 255, 0.18), transparent 70%), radial-gradient(84% 44% at -10% 106%, rgba(255, 63, 208, 0.18), transparent 70%), #030308; }
+html .app:has(> .nx-t) .overlay.ur-layer:not(#_), html .app:has(> .nx-t) .overlay.center.store:not(.store-sheet):not(#_) { padding-bottom: calc(88px + var(--sa-b)); }
+html .app:has(> .nx-t) .overlay.ur-layer:not(#_) { padding-inline: calc(var(--sa-l) + 4px) calc(var(--sa-r) + 4px); }
+html .overlay .ur:not(#_) { --r-ice: #6feaff; --r-line: rgba(255, 255, 255, 0.12); --r-bg: #0a0c17; border: 0; border-radius: 0; background: none; box-shadow: none; color: #fff; font-family: var(--f-ui); }
+html .overlay .ur header:not(#_) { background: none; }
+html .overlay .ur header strong:not(#_) { font: 700 22px/1.1 var(--f-display); letter-spacing: 0; }
+html .overlay .ur header .ur-balance:not(#_) { border: 0; border-radius: 22px; background: rgba(255, 255, 255, 0.12); font: 600 15px/1 var(--f-display); }
+html .overlay .ur nav:not(#_) { margin: 4px clamp(8px, 2.6vw, 22px); padding: 3px; gap: 2px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, 0.055); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+html .overlay .ur nav button:not(#_) { min-height: 44px; border-radius: 7px; font: 600 13px/1 var(--f-ui); color: #c4c7d2; }
+html .overlay .ur nav button[aria-current]:not(#_) { color: #fff; background: rgba(47, 230, 255, 0.14); box-shadow: inset 0 0 0 1px rgba(47, 230, 255, 0.7), 0 0 18px -4px rgba(47, 230, 255, 0.7); }
+html .overlay .ur :is(h2, h3, h4, .ur-shop-title h3, .ur-wallet-hero h2 b, .ur-level b):not(#_) { font-family: var(--f-display); font-style: normal; letter-spacing: 0; }
+html .overlay .ur h2:not(#_) { font-size: clamp(24px, 4vw, 34px); font-weight: 700; }
+html .overlay .ur :is(section, .ur-hero, .ur-wallet-hero, .ur-deal, .ur-sizes, .ur-stat):not(#_) { border-color: rgba(255, 255, 255, 0.12); background-color: #0a0c17; }
+html .overlay .ur section:not(.ur-wallet-hero):not(.ur-reveal):not(#_) { background-image: none; }
+html .overlay .ur .ur-hero:not(#_) { background: radial-gradient(60% 80% at 82% 60%, rgba(138, 99, 255, 0.32), transparent 100%), #0a0c17; border-color: rgba(138, 99, 255, 0.6); }
+html .overlay .ur button:not(.ur-tile):not(#_) { font-family: var(--f-ui); }
+html .overlay .ur .ur-scroll button:not(.ur-tile):not(.ur-earn):not(#_) { border-color: rgba(255, 255, 255, 0.17); border-radius: 12px; background-color: rgba(255, 255, 255, 0.07); }
+html .overlay .ur small:not(#_) { font-family: var(--f-ui); }
+html .overlay .ur-scroll > small:first-child:not(#_)::before { transform: none; box-shadow: none; background: #2fe6ff; }
+html .overlay.store .store-panel:not(#_) { width: min(820px, 100%); background: none; box-shadow: none; }
+html .overlay.store .store-panel:not(#_)::before { display: none; }
+html .overlay.store:not(#_) { --st-accent: #6feaff; --st-hot: #ff3fd0; --st-sunset: linear-gradient(100deg, #2fe6ff 0%, #8a63ff 52%, #ff3fd0 100%); --st-ice: #b9f6ff; --st-ice-deep: #8a63ff; }
+html .overlay.store .ur-enter:not(#_) { min-height: 56px; border: 0; border-radius: 14px; background: linear-gradient(112deg, rgba(47, 230, 255, 0.2), rgba(138, 99, 255, 0.22) 52%, rgba(255, 63, 208, 0.2)), #0a0c17; box-shadow: inset 0 0 0 1px rgba(138, 99, 255, 0.7); font: 600 17px/1.2 var(--f-ui); }
+html .overlay.store :is(.store-founder, .store-item, .store-account, .store-locker, .store-mode):not(#_) { background: #0a0c17; border-radius: 16px; }
+html .overlay.store .store-founder:not(#_)::before { border-radius: 16px; }
+html .overlay.store .store-founder h3:not(#_) { font-weight: 700; font-size: 28px; }
+html .overlay.store.store-sheet:not(#_) { z-index: 40; }
+html .overlay.center:not(.menu):not(.store):not(.ur-layer):not(.loading-screen):not(#_) .btn.pause-resume { letter-spacing: 0.04em; }
+
+@media (orientation: landscape), (min-width: 900px) {
+  html .app:has(> .nx-t) .overlay.ur-layer:not(#_), html .app:has(> .nx-t) .overlay.center.store:not(.store-sheet):not(#_) { padding-bottom: calc(8px + var(--sa-b)); padding-left: calc(88px + var(--sa-l)); }
+}

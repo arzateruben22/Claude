@@ -37,7 +37,7 @@ import { board } from '../game/records';
 import { AVATARS, ACHIEVEMENTS, ROUTES_ALL, levelOf, xpFor, PROFILE_VERSION } from '../game/profile';
 import { SKINS } from '../game/drivers';
 import { watchUltraPreview } from '../ultra/bridge';
-import { returnToRewards } from '../ultra/returnRoute';
+import { returnToRewards, openRewards } from '../ultra/returnRoute';
 import { isOutfit, type Outfit } from '../ultra/wardrobe/outfits';
 import { CastPicker, PORTRAITS } from './CastPicker';
 import { playableCharacter, packOffer, packTestOffered, packCarOwned } from '../game/castPack';
@@ -52,6 +52,13 @@ import { HUD, HudHandle } from './HUD';
 import { Touch } from './Touch';
 import { Store } from './Store';
 import { SHOW_COMING_SOON, IOS_APP } from '../platform';
+import { TabBar, useMenuCover } from './menu/Shell';
+import { StreetHero, CarFigures, RoadRings } from './menu/Home';
+import { MorePage } from './menu/More';
+import { DriverRows } from './menu/Driver';
+import { NxIco } from './menu/icons';
+import { isRoot, parentOf, tabOf, TAB_PANEL, type MenuTab } from './menu/nav';
+import { TAB_WORD, FREE_LINE } from './menu/words';
 // the app build's garage (src/platform.ts): a pack's car shows only when it is yours or on sale, not as a locked
 // coming-soon entry (App Review rejects placeholders); SHOW_COMING_SOON puts it back
 const appCar = (c: { id: string; pack?: string | null }, owned: string[]) => SHOW_COMING_SOON || !c.pack || owned.includes(c.id) || packOffer().onSale;
@@ -86,7 +93,7 @@ import { BAR_NAME } from '../onfoot/venues/sportsbar/brand';
 import { LOT57_NAME } from '../game/venue-names';
 
 type Screen = 'loading' | 'menu' | 'playing' | 'paused' | 'over' | 'foot';   // foot: walking a venue (its own page is up)
-type Panel = null | 'showcase' | 'settings' | 'start' | 'activities' | 'nav' | 'board' | 'profile' | 'cast' | 'garage' | 'feedback' | 'store' | 'map' | 'homes' | 'goals';
+type Panel = null | 'showcase' | 'settings' | 'start' | 'activities' | 'nav' | 'board' | 'profile' | 'cast' | 'garage' | 'feedback' | 'store' | 'map' | 'homes' | 'goals' | 'more';
 
 const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 // the owner's test build turns owner mode on at every load (settings.ts ownerTestBuild); the Settings row and the garage say so
@@ -142,15 +149,6 @@ function RouteShield({ road }: { road: string }) {
       <path d="M6 3h20c0 3 1.5 4.5 3.5 4.5-.3 9.5-5.5 17-13.5 22C8 24.5 2.8 17 2.5 7.5 4.5 7.5 6 6 6 3z" fill="#fff" />
       <path d="M7.3 4.6h17.4c.4 2.6 1.9 4.1 3.6 4.5-.7 8.2-5.3 14.6-12.3 19-7-4.4-11.6-10.8-12.3-19 1.7-.4 3.2-1.9 3.6-4.5z" fill="#1f7a3e" />
       <text x="16" y="20.5" textAnchor="middle" fill="#fff" fontSize={fs} fontWeight="700" fontFamily="system-ui, sans-serif">{num}</text>
-    </svg>
-  );
-}
-// the header's settings gear (the refs draw a toothed gear; Ico's settings mark is a sun-like cog, kept for the rest)
-function Gear() {
-  return (
-    <svg className="ico gear" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
-      <path d="M10.3 2.8h3.4l.5 2.4 1.7.7 2-1.4 2.4 2.4-1.4 2 .7 1.7 2.4.5v3.4l-2.4.5-.7 1.7 1.4 2-2.4 2.4-2-1.4-1.7.7-.5 2.4h-3.4l-.5-2.4-1.7-.7-2 1.4-2.4-2.4 1.4-2-.7-1.7-2.4-.5v-3.4l2.4-.5.7-1.7-1.4-2 2.4-2.4 2 1.4 1.7-.7z" />
-      <circle cx="12" cy="12" r="3.2" />
     </svg>
   );
 }
@@ -267,9 +265,9 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const getOutRef = useRef<HTMLButtonElement>(null);
   const resumeRef = useRef<HTMLButtonElement>(null);                   // the pause screen's Resume: the keyboard lands on it
   const [navFrom, setNavFrom] = useState<Panel>(null);
-  // the garage and Bests cover the whole menu on a phone: the scene behind isn't drawn meanwhile (Game.setCovered)
-  const wideMenu = useMedia(WIDE_GARAGE);
-  useEffect(() => { game.current?.setCovered(screen === 'menu' && !wideMenu && (panel === 'garage' || panel === 'board')); }, [screen, panel, wideMenu]);                 // the Go to card opened from the World Map goes Back to it
+  const [storeTab, setStoreTab] = useState<MenuTab>('rewards'), [storeSeq, setStoreSeq] = useState(0);      // the Store page counts as the tab it was opened from
+  useEffect(() => { if (panel !== 'store') setStoreTab('rewards'); }, [panel]);
+  const [scrolled, setScrolled] = useState(false);                    // a menu page has moved under the top bar
   const [setSec, setSetSec] = useState('graphics');                  // the Settings rail's current section
   // the radial quick menu (U3): held open from the Pause button or Tab; holdT is the 300 ms timer, held says it opened
   const [radial, setRadial] = useState<{ x: number; y: number } | null>(null);
@@ -460,6 +458,8 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   }, [loadingOn]);
 
   const inMenu = screen === 'menu' && !directTitle && !busy && !error;
+  // the menu has its own picture, so the live freeway behind it isn't drawn (not while the graphics check measures it)
+  useMenuCover(game, screen === 'menu' && !error && !loadingOn && !bench && !benchBoot);
   useEffect(() => { if (inMenu) game.current?.dressMenuCar(); }, [inMenu]);   // (a page that opened on something else: the menu's car takes the full model now)
   // in a drive the queue rations rewards and tips (notices.ts quiet)
   useEffect(() => { notices.quiet = !inMenu; }, [notices, inMenu]);
@@ -634,14 +634,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   // the theme (owner, 2026-11-18): Midnight (dark) or Velocity (light), Auto following the device's prefers-color-scheme;
   // Dark for a new player since 2026-12-06 (owner: "make the default color dark mode"; settings.ts SETTINGS_V 7);
   // styles.css re-points the menu's and Settings' tokens by <html data-theme> (the in-drive HUD keeps its own)
-  const [prefersLight, setPrefersLight] = useState(() => typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: light)').matches);
-  useEffect(() => {
-    if (typeof matchMedia !== 'function') return;
-    const q = matchMedia('(prefers-color-scheme: light)'), f = () => setPrefersLight(q.matches);
-    f(); q.addEventListener('change', f);
-    return () => q.removeEventListener('change', f);
-  }, []);
-  const theme: 'light' | 'dark' = settings.theme === 'auto' ? (prefersLight ? 'light' : 'dark') : settings.theme;
+  const theme = 'dark' as const;   // (2026-12-22: the neon menu is one dark look; the saved theme is kept, unused)
   useEffect(() => { document.documentElement.dataset.theme = theme; document.documentElement.dataset.themeMode = settings.theme; }, [theme, settings.theme]);
   // the menu's live scene follows it: a night freeway behind Midnight, a day one behind Velocity (Game.setMenuTime)
   useEffect(() => { game.current?.setMenuTime(theme === 'dark' ? 'night' : 'day', screen === 'loading'); }, [theme, screen]);
@@ -741,7 +734,9 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         game.current?.setErrand(j.kind === 'errand' ? j : null);   // an errand rides on the next Free Drive
         setPanel(null);
       }} /> } : null;
-      case 'cast': return { cls: 'wide cast', body: <CastPicker settings={settings} update={update} preview={wardrobeFrom?.item} onClose={closeSheet} /> };
+      case 'cast': return { cls: 'wide cast', body: <><CastPicker settings={settings} update={update} preview={wardrobeFrom?.item} onClose={closeSheet} />
+        {screen === 'menu' && !wardrobeFrom && game.current && <DriverRows game={game.current} onProfile={() => setPanel('profile')} onGoals={() => setPanel('goals')} onBoard={openBoard} onShowcase={() => setPanel('showcase')} />}</> };
+      case 'more': return { cls: 'nx-more', body: <MorePage items={moreItems} onSettings={() => setPanel('settings')} /> };
       case 'garage': return game.current ? { cls: 'profile garage', body: <GaragePanel game={game.current} settings={settings} update={update} ui={slots} onClose={() => setPanel(null)} onPick={() => rerender((n) => n + 1)} onCharacter={() => setPanel('cast')} onStore={() => setPanel('store')} /> } : null;
       case 'goals': return game.current ? { cls: 'profile', body: <><h2>Goals and passport</h2><ProgressStrip game={game.current} /><div className="row"><button className="btn primary" onClick={() => setPanel(null)}>Done</button></div></> } : null;
       // (the Driver panel is gone: owner, 2026-12-07, "remove it"; the look is the character, the abilities Pursuit's pickups)
@@ -801,9 +796,12 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       <button type="button" className="mp-loc" onClick={() => { setExitRoadState(null); roadNow.current = null; setPanel('start'); }} aria-label={`Start on ${myExit ? exitRoadOf + ' ' + myExit.text : start.label}. Change`}>
         <RouteShield road={roadLabel} /><span><b>{roadLabel}</b><small>{myExit ? `${myExit.text} exit` : start.blurb}</small></span><em aria-hidden="true">›</em>
       </button>
+      <StreetHero game={game.current} car={car} paints={settings.paints} />
       <div className="mp-hero">
+        <p className="nx-eyebrow">Your car</p>
         {/* the chosen car's name, large; it is the way to the garage (paints, wheels, the car's numbers) */}
         <h2 className="mp-h"><button type="button" className="mp-carline" onClick={() => setPanel('garage')} aria-label={`Garage: ${car.name}, paints and wheels`}><b>{car.name}</b></button></h2>
+        <CarFigures car={car} />
         <p className="mp-brief" id="run-brief">{TILE_BRIEF[tile]}</p>
       </div>
       {game.current && <section className="mp-carpick" aria-labelledby="mp-cars-h">
@@ -824,7 +822,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
                 onClick={() => update({ tile: t === 'free' ? 'free' : lastHeat.current })}>
                 {t === 'free' ? <TileIcon id="free" /> : <BadgeIcon />}
                 <span className="mode-text"><i>{String(i + 1).padStart(2, '0')}</i><b>{t === 'free' ? 'Free Drive' : 'Pursuit'}</b>
-                  <span>{t === 'free' ? `Best drift ${dbest > 0 ? dbest.toLocaleString('en-US') : '—'}` : 'Escape the cops'}</span></span>
+                  <span>{t === 'free' ? FREE_LINE : 'Escape the cops'}</span></span>
                 {on && <svg className="mode-check" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9" /></svg>}
               </button>
               {/* (one Pursuit, Temple Run style: no starting-heat picker; the owner, 2026-12-01) */}
@@ -853,7 +851,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
             <small>{tile === 'free' ? 'Best drift' : 'Personal best'}</small><b>{pb > 0 ? fmtScore(pbKind, pb) : '—'}</b>
           </button>
           {/* the economy lane's Road Points widget (progress.tsx HypercarProgress): a tap opens Goals and passport */}
-          <div className="mp-slot" data-slot="road-points">{slots?.roadPoints ?? (game.current ? <HypercarProgress game={game.current} compact onOpen={() => setPanel('goals')} /> : null)}</div>
+          <div className="mp-slot" data-slot="road-points">{slots?.roadPoints ?? (game.current ? <HypercarProgress game={game.current} compact onOpen={() => setPanel('goals')} /> : null)}{game.current && <RoadRings game={game.current} />}</div>
         </div>
       </div>
       {/* (owner, 2026-12-21: "get rid of the freeway text at the bottom ... from the home page") the map credit line that
@@ -862,15 +860,22 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           run card and both venue pages. */}
     </div>
   );
+  // the five tabs (menu/Shell.tsx) and Back, which goes to the tab a page belongs to (menu/nav.ts)
+  const openTab = (t: MenuTab) => {
+    if (t === tabOf(panel) && panel === TAB_PANEL[t] && t !== 'rewards') { sheetScroll.current?.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' }); return; }
+    if (t === 'rewards') { openRewards(); setStoreTab('rewards'); setStoreSeq((n) => n + 1); }
+    setScrolled(false); setExitRoadState(null); roadNow.current = null; setPanel(TAB_PANEL[t] as Panel);
+  };
+  const backUp = () => { if (wardrobeRoute || (panel === 'start' && exitRoad)) closeSheet(); else { setScrolled(false); setPanel(parentOf(panel) as Panel); } };
   // the top bar's overflow: every screen that is not on the front page
   const moreItems: { key: string; node: ReactNode }[] = [
     { key: 'profile', node: <button type="button" onClick={() => { setMoreOpen(false); setPanel('profile'); }}><Ico name="driver" />Profile{unreadN > 0 && <small className="new">{unreadN} new</small>}</button> },
     { key: 'map', node: <button type="button" onClick={() => { setMoreOpen(false); setPanel('map'); }}><Ico name="map" />World Map</button> },
-    { key: 'homes', node: <button type="button" onClick={() => { setMoreOpen(false); setPanel('homes'); }}><Ico name="home" />Lifestyle</button> },
+    { key: 'homes', node: <button type="button" onClick={() => { setMoreOpen(false); setPanel('homes'); }}><Ico name="home" />Homes</button> },
     // the economy's goals and venue passport (progress.tsx ProgressStrip), and the cast's character picker (CastPicker.tsx)
     { key: 'goals', node: <button type="button" data-goals onClick={() => { setMoreOpen(false); setPanel('goals'); }}><Ico name="career" />Goals</button> },
     { key: 'cast', node: <button type="button" className="cast-pick-btn" onClick={() => { setMoreOpen(false); setPanel('cast'); }}>{castNow ? <img className="ico-portrait" src={PORTRAITS[castNow.id]} alt="" width={22} height={28} /> : <Ico name="driver" />}Character<small>{castNow ? castNow.name : 'Choose'}</small></button> },
-    { key: 'store', node: <button type="button" className="store-open" aria-label="Store" onClick={() => { setMoreOpen(false); setPanel('store'); }}><Ico name="store" /><span><small>Optional</small><b>Store</b><span>OC Hypercar · Founders package. The OC Hypercar Founder Edition, and the Founders package: five finishes with matching calipers. Every freeway, every mode and every car you can earn stays free.</span></span></button> },
+    { key: 'store', node: <button type="button" className="store-open" aria-label="Store" onClick={() => { setMoreOpen(false); setStoreTab('more'); setPanel('store'); }}><Ico name="store" /><span><small>Optional</small><b>Store</b><span>OC Hypercar · Founders package. The OC Hypercar Founder Edition, and the Founders package: five finishes with matching calipers. Every freeway, every mode and every car you can earn stays free.</span></span></button> },
     { key: 'feedback', node: <button type="button" onClick={() => { setMoreOpen(false); openFeedback(); }}><Ico name="chat" />Feedback</button> },
     { key: 'loop', node: <a href="https://claude.ai/artifact/FDj9Q6S961SLYBg1hMaqd1" target="_blank" rel="noopener noreferrer"><Ico name="go" />Loop Lab<small>Coming soon · an arcade preview, separate from OC</small></a> },  ];
   if (!pursuitOn) moreItems.unshift({ key: 'activities', node:
@@ -990,24 +995,12 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         text={linkDriving ? 'Parking out front…' : linkTime < 2.5 ? 'Finding South Claudina Way…' : 'Waking up Anaheim…'} />}
 
       {inMenu && (
-        <div className="overlay menu themed" data-panel={panel ?? 'home'}>
+        <div className="overlay menu themed nx" id="nx" data-panel={panel ?? 'home'} data-scrolled={scrolled ? 1 : 0}>
           <header className="mp-bar">
             <Brand hero />
             {/* (owner, 2026-12-01, the garage on an iPhone: the bar names the screen; styles.css shows it on a phone only) */}
-            {(panel === 'garage' || panel === 'board') && <span className="mp-title" aria-hidden="true">{panel === 'garage' ? 'Garage' : 'Bests'}</span>}
-            <nav className="dock" aria-label="Main menu">
-              <button type="button" className="mp-link" aria-current={panel === 'garage' ? 'page' : undefined} onClick={() => (panel === 'garage' ? setPanel(null) : setPanel('garage'))}>Garage</button>
-              <button type="button" className="mp-link" aria-current={panel === 'board' ? 'page' : undefined} onClick={() => (panel === 'board' ? setPanel(null) : openBoard())}>Bests</button>
-              <button type="button" className="mp-link" aria-current={panel === 'profile' ? 'page' : undefined} onClick={() => (panel === 'profile' ? setPanel(null) : setPanel('profile'))}>Profile</button>
-              <i className="mp-sep" aria-hidden="true" />
-              <div className="mp-more-wrap">
-                <button type="button" className="mp-ic" aria-label="More" aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)}>
-                  <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
-                </button>
-                {moreOpen && <div className="mp-more" aria-label="More">{moreItems.map((m) => <div key={m.key}>{m.node}</div>)}</div>}
-              </div>
-              <button type="button" className="mp-ic" aria-label="Settings" aria-current={panel === 'settings' ? 'page' : undefined} onClick={() => (panel === 'settings' ? setPanel(null) : setPanel('settings'))}><Gear /></button>
-              <i className="mp-sep mp-sep-who" aria-hidden="true" />
+            <div className="nx-top">
+              <button type="button" className="mp-ic" aria-label="Settings" aria-current={panel === 'settings' ? 'page' : undefined} onClick={() => (panel === 'settings' ? setPanel(null) : setPanel('settings'))}><NxIco name="sliders" /></button>
               {/* the profile button is the character (owner, 2026-12-07 "a new character display icon on the main menu";
                   2026-12-09 the new style puts it top right, and it pops in): the portrait, Tyrone by default; a tap opens
                   the character picker */}
@@ -1015,15 +1008,15 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
                 <span className="mp-who-face" aria-hidden="true">{castNow ? <img src={PORTRAITS[castNow.id]} alt="" width={44} height={44} /> : <Ico name="driver" />}</span>
                 <span className="mp-who-text"><small>Character</small><b>{castNow ? castNow.name : 'Choose'}</b></span>
               </button>
-            </nav>
+            </div>
           </header>
           <div className={'sheet ' + (pv ? 'sub' : 'home')}>
             <div className="sheet-main" ref={sheetMain}>
-              <div className="sheet-scroll" ref={sheetScroll}>
+              <div className="sheet-scroll" ref={sheetScroll} onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 8)}>
                 <div className={'sheet-body' + (entering ? ' enter' : '')} key={view} ref={sheetBody} tabIndex={-1}
                   onAnimationEnd={(e) => { if (e.target === e.currentTarget) setEntering(false); }}>
                   {pv ? <>
-                    {panel !== 'settings' && <button type="button" className="back" onClick={closeSheet}><Chevron left />{wardrobeRoute ? 'Back' : 'Menu'}</button>}
+                    {panel !== 'settings' && (wardrobeRoute || !isRoot(panel)) && <button type="button" className="back" aria-label={wardrobeRoute ? 'Back' : `Back to ${TAB_WORD[tabOf(panel)]}`} onClick={backUp}><Chevron left />{wardrobeRoute ? 'Back' : TAB_WORD[tabOf(panel)]}</button>}
                     <div className={'panel in-sheet ' + pv.cls}>{pv.body}</div>
                   </> : home}
                 </div>
@@ -1031,11 +1024,6 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
               <div className="sheet-ghost" ref={ghost} aria-hidden="true" />
             </div>
           </div>
-          <nav className="mp-tabs" aria-label="Tabs">
-            <button type="button" aria-current={!panel ? 'page' : undefined} onClick={() => setPanel(null)}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h14l-3 4.5 3 4.5H5" /></svg>Race</button>
-            <button type="button" aria-current={panel === 'garage' ? 'page' : undefined} onClick={() => setPanel('garage')}><Ico name="garage" />Garage</button>
-            <button type="button" aria-current={panel === 'board' ? 'page' : undefined} onClick={() => openBoard()}><Ico name="career" />Bests</button>
-          </nav>
         </div>
       )}
 
@@ -1134,7 +1122,8 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
 
       {/* away from the main menu (pause, results) a panel is a card of its own over the paused drive */}
       {!inMenu && pv && <div className="overlay center themed"><div className={'panel ' + pv.cls}>{pv.body}</div></div>}
-      {panel === 'store' && game.current && <Store game={game.current} onClose={() => setPanel(null)} />}
+      {panel === 'store' && game.current && <Store key={storeSeq} game={game.current} onClose={() => setPanel(inMenu && storeTab === 'more' ? 'more' : null)} />}
+      {inMenu && !loadingOn && panel !== 'settings' && panel !== 'map' && panel !== 'homes' && <TabBar panel={panel} tab={panel === 'store' ? storeTab : undefined} onTab={openTab} fresh={unreadN > 0} />}
       {/* the World Map fills the screen over the menu or the paused drive (WorldMap.tsx) */}
       {panel === 'map' && game.current && (
         <WorldMap game={game.current} driving={screen !== 'menu'} navTarget={navTarget} focusHome={mapHome} onClose={() => { setMapHome(undefined); setPanel(null); }}

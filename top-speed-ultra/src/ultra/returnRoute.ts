@@ -19,3 +19,7 @@ export function takeRewardRoute():RewardRoute|null{
   ready=false;pending=null;
   return route;
 }
+// The Rewards tab (src/ui/menu/Shell.tsx): the next Store that opens shows Rewards.
+export function openRewards(){
+  pending={tab:'Tonight',item:'',scroll:0,from:0};ready=true;
+}

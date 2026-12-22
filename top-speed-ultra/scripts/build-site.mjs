@@ -55,13 +55,13 @@ const TITLE = 'OC Ultra';
 const DESC = 'Drive Orange County\'s real freeways from the driver\'s seat. A free first-person driving game for your phone and browser.';
 const abs = (p) => (url ? new URL(p, url).href : p);
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-const FAMILIES = { 'big-shoulders-display': 'Big Shoulders Display', 'chakra-petch': 'Chakra Petch', 'jetbrains-mono': 'JetBrains Mono', 'saira-semi-condensed': 'Saira Semi Condensed' };
+const FAMILIES = { 'big-shoulders-display': 'Big Shoulders Display', 'chakra-petch': 'Chakra Petch', inter: 'Inter', 'jetbrains-mono': 'JetBrains Mono', 'saira-semi-condensed': 'Saira Semi Condensed' };
 const fontDir = join(ROOT, 'ios-app', 'fonts');
 const fontFiles = readdirSync(fontDir).filter((f) => f.endsWith('.woff2')).sort();
 const faces = fontFiles.map((f) => {
-  const m = /^(.+)-latin-(\d+)-normal\.woff2$/.exec(f);
+  const m = /^(.+)-latin-(\d+|wght)-normal\.woff2$/.exec(f);
   if (!m || !FAMILIES[m[1]]) die(`ios-app/fonts/${f} is not a font this script knows`);
-  return `@font-face{font-family:'${FAMILIES[m[1]]}';font-style:normal;font-display:swap;font-weight:${m[2]};src:url(fonts/${f}) format('woff2')}`;
+  return `@font-face{font-family:'${FAMILIES[m[1]]}';font-style:normal;font-display:swap;font-weight:${m[2] === 'wght' ? '100 900' : m[2]};src:url(fonts/${f}) format('woff2')}`;
 });
 const head = `<title>${TITLE}</title>
 <meta name="description" content="${esc(DESC)}">

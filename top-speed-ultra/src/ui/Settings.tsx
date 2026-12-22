@@ -6,7 +6,7 @@
 
 import { useEffect, useState } from 'react';
 import type { Game } from '../game/Game';
-import { Settings, TimeOfDay, Weather, HudStyle, Theme, Graphics, GRAPHICS, graphicsOf, graphicsPatch, loadBench, QUALITY, ownerAllowed } from '../game/settings';
+import { Settings, TimeOfDay, Weather, HudStyle, Graphics, GRAPHICS, graphicsOf, graphicsPatch, loadBench, QUALITY, ownerAllowed } from '../game/settings';
 import { levelOf } from '../game/profile';
 import { Seg, Toggle, Range, Handling, Disclosure } from './controls';
 import { STATIONS } from '../game/audio/Radio';
@@ -104,10 +104,6 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
               {/* one line of help: what the choice is and, on Ultra, that Adaptive quality runs behind it, with where it stands now */}
               <p className="help" id="adaptive-note">{GRAPHICS[g].blurb}{g === 'ultra' && game?.dev.phone && <> On a phone it keeps inside the phone's graphics memory: a 2K shadow map and up to 1.5x resolution.</>}{g === 'ultra' && <> Adaptive quality stays on behind it: it turns effects down one at a time when frames run long, and back up when there is room.{' '}<GovNow game={game} /></>}</p>
             </div>
-            <div className="field"><label>Menu theme</label>
-              <Seg label="Menu theme" value={settings.theme} options={['auto', 'light', 'dark'] as Theme[]} labels={(v) => ({ auto: 'Auto', light: 'Light', dark: 'Dark' })[v]} onChange={(v) => update({ theme: v })} />
-              <p className="help">Auto follows this device. Dark is Midnight, light is Velocity. The menu, the pause screen and Settings take it; the drive's HUD stays as it is.</p>
-            </div>
             <Toggle label="Show frame rate" help="A small frame counter on the drive's HUD." value={settings.showFps} onChange={(v) => update({ showFps: v })} />
             <Disclosure label="Performance details" id="perf-details">
               <Toggle label="Show performance" help="Frame times and what Adaptive quality is doing, over the drive." value={settings.showPerf} onChange={(v) => update({ showPerf: v })} />
@@ -195,6 +191,7 @@ const LIBS: [string, string, string, string][] = [
 const FONTS: [string, string][] = [
   ['Big Shoulders Display', 'Copyright The Big Shoulders Project Authors'],
   ['Chakra Petch', 'Copyright 2018 The Chakra Petch Project Authors'],
+  ['Inter', 'Copyright 2016 The Inter Project Authors'],
   ['JetBrains Mono', 'Copyright 2020 The JetBrains Mono Project Authors'],
   ['Saira Semi Condensed', 'Copyright 2016 The Saira Project Authors, with Reserved Font Name "Saira"'],
 ];
