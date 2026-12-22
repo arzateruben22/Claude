@@ -58,9 +58,11 @@ const between=(a,b)=>a+(b-a)*rnd(), late=mean=>-mean*Math.log(1-rnd());
 const data=await bakeRoads();
 // Every freeway carriageway of 20 km or more and every street of 1 km or more, as a line with headings at its points.
 const lines=data.strips.map((row,id)=>{
-  const n=(row.length-2)/3, at=new Float64Array(n), h=new Float64Array(n), seg=[];
-  for(let i=1;i<n;i++) { const j=2+3*i, dx=(row[j]-row[j-3])/100, dz=(row[j+2]-row[j-1])/100; at[i]=at[i-1]+Math.hypot(dx,dz); seg.push(Math.atan2(dx,dz)); }
-  for(let i=0;i<n;i++) { const a=seg[Math.max(0,i-1)], b=seg[Math.min(i,n-2)]; h[i]=a+Math.atan2(Math.sin(b-a),Math.cos(b-a))/2; }
+  const n=(row.length-2)/3, at=new Float64Array(n), h=new Float64Array(n), X=i=>row[2+3*i]/100, Z=i=>row[4+3*i]/100;
+  for(let i=1;i<n;i++) at[i]=at[i-1]+Math.hypot(X(i)-X(i-1),Z(i)-Z(i-1));
+  // The way it points, over ten metres each side. The map's centimetres are too coarse for less: a car in the outside
+  // lane would swing about at every point.
+  for(let i=0,a=0,b=0;i<n;i++) { while(at[i]-at[a]>10) a++; while(b<n-1 && at[b]-at[i]<10) b++; h[i]=Math.atan2(X(b)-X(a),Z(b)-Z(a)); }
   return {row,at,h,len:at[n-1],right:row[0],left:row[1],taper:!!data.widths[id]};
 }).filter(l=>!l.taper && l.len>1000);
 const freeways=lines.filter(l=>l.len>20000), streets=lines.filter(l=>l.len<=5000);
