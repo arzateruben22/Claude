@@ -523,8 +523,8 @@ export class PlayerCar {
 
   // the driver's look (sleeves, gloves, watch, ring, bracelet, skin) without rebuilding the car
   setLook(look: DriverLook) { if (this.cfg) this.configure({ ...this.cfg, look }); }
-  /** Founder Fire (FounderFire.ts), or null without it: the wheel's emblem takes its colour while it burns */
-  setFounderFire(f: { level: number; color: THREE.Vector3; colorTail: THREE.Vector3 } | null) { this.interior?.emblem?.fire(f?.level ?? 0, f?.color, f?.colorTail); }
+  /** Founder Fire (FounderFire.ts), or null without it: the wheel's emblem takes its colour while it burns. calm: reduced motion */
+  setFounderFire(f: { level: number; color: THREE.Vector3; colorTail: THREE.Vector3 } | null, calm = false) { const e = this.interior?.emblem; if (!e) return; e.calm(calm); e.fire(f?.level ?? 0, f?.color, f?.colorTail); }
   /** the driver's door mirror has a live picture this frame (High and Ultra on a computer, from the seat) */
   get liveDoorMirror() { return !!this.interior?.mirrors.some((m) => m.active && m.name === 'door-mirror-left'); }
   // the ability's hand animation: the left hand waves (Clear Path), the left wrist comes up for a watch check (Focus

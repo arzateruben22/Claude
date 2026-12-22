@@ -27,7 +27,7 @@
 import * as THREE from 'three';
 import { OC_MARK, OC_MARK_BOX, drawOcMark } from './oc-mark';
 import { canvas, once } from './car-tex';
-import { rng } from '../game/util';
+import { rng, smoothstep } from '../game/util';
 
 // ------------------------------------------------------------------------------------------------ the ring code
 export const RING = 32, RING_DATA = 20, RING_CHECK = 12;
@@ -241,8 +241,9 @@ function buildCrest(d: EmblemDesign, high: boolean): THREE.BufferGeometry {
   for (const [i, j, k] of faces) c.tri([...all[i], top], [...all[j], top], [...all[k], top], [PART.mark, 0, 0, 1]);
   loops.forEach((l, q) => {
     const area = l.reduce((s, p, i) => { const e = l[(i + 1) % l.length]; return s + p[0] * e[1] - e[0] * p[1]; }, 0), side = (q === 0 ? 1 : -1) * Math.sign(area || 1);
+    const way = (i: number) => { const a = l[(i - 1 + l.length) % l.length], b = l[(i + 1) % l.length], tx = b[0] - a[0], ty = b[1] - a[1], m = Math.hypot(tx, ty) || 1; return [PART.mark, (ty / m) * side, (-tx / m) * side, 0]; };   // (outward: the dark edge it gets at a small size grows this way)
     const outAt = (i: number) => { const a = l[(i - 1 + l.length) % l.length], b = l[(i + 1) % l.length], tx = b[0] - a[0], ty = b[1] - a[1], m = Math.hypot(tx, ty) || 1; return [l[i][0] + (ty / m) * side * 0.42, l[i][1] - (tx / m) * side * 0.42, under]; };
-    for (let i = 0; i < l.length; i++) { const j = (i + 1) % l.length; c.quad(outAt(i), outAt(j), [...l[j], top], [...l[i], top], [PART.mark, 0, 0, 0]); }
+    for (let i = 0; i < l.length; i++) { const j = (i + 1) % l.length; c.quad(outAt(i), outAt(j), [...l[j], top], [...l[i], top], [PART.mark, 0, 0, 0], undefined, [way(i), way(j), [PART.mark, 0, 0, 0], [PART.mark, 0, 0, 0]]); }
   });
   return c.geometry();
 }
@@ -284,7 +285,7 @@ function emblemTexture(text: string): THREE.DataTexture {
 // the film's colour runs with both, as oil on water or a beetle's shell does.
 const LIGHT = /* glsl */`
 uniform vec3 uA, uB, uFireA, uFireB;
-uniform float uClock, uDay, uRetro, uFire, uRevs, uSpin;
+uniform float uClock, uDay, uRetro, uFire, uRevs, uSpin, uSmall, uCalm;
 uniform mat3 uTurn;
 // the cabin as polished metal sees it: the bright windscreen ahead and above, the dark roof and seats, the displays'
 // glow low ahead, two small lamps overhead that give every edge its spark
@@ -311,10 +312,17 @@ vec3 film(float ph) {
   vec3 c = mix(uA, uB, 0.5 + 0.5 * cos(6.2832 * ph));
   return max(vec3(0.0), c * (0.86 + 0.28 * cos(6.2832 * (ph * 2.0 + vec3(0.0, 0.33, 0.67)))));
 }`;
+const MARK_GROW = 0.32;               // (26 mm across becomes 34)
 const CREST_VERT = /* glsl */`
 attribute vec4 aP;
 varying vec3 vPos; varying vec3 vN; varying vec4 vPart;
-void main() { vPos = position; vN = normal; vPart = aP; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+uniform float uSmall;
+void main() {
+  vec3 q = position; vPart = aP;
+  // the mark at the size it has from the seat: a third larger, with a dark edge about a millimetre wide round its letters
+  if (aP.x > 4.5) { q.xy = q.xy * (1.0 + ${MARK_GROW.toFixed(2)} * uSmall) + aP.yz * 0.00075 * uSmall; vPart.yz = vec2(length(aP.yz), 0.0); }
+  vPos = q; vN = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(q, 1.0);
+}`;
 const CREST_FRAG = /* glsl */`
 uniform sampler2D uTex;
 uniform vec3 uEye;
@@ -334,7 +342,8 @@ void main() {
     if (r > ${R.band[1].toFixed(1)} && r < ${R.band[0].toFixed(1)}) {
       float q = (r - ${(R.band[1] + 0.18).toFixed(2)}) / ${(R.band[0] - R.band[1] - 0.36).toFixed(2)};
       float ink = texture2D(uTex, vec2(th / 6.2832 * 4.0, clamp(q, 0.02, 0.98) * ${(BAND / TEX).toFixed(5)})).r * step(0.0, q) * step(q, 1.0);
-      col = mix(col * 0.34 + vec3(0.002), mix(uA, vec3(1.0), 0.45) * (0.50 + 0.45 * e + 0.5 * fan), ink);
+      vec3 cut = mix(col * 0.34 + vec3(0.002), mix(uA, vec3(1.0), 0.45) * (0.50 + 0.45 * e + 0.5 * fan), ink);
+      col = mix(cut, col * 0.55, uSmall);                             // (letters under four pixels tall are a grey smear: plain metal there)
     }
   } else if (part < 1.5) {                                            // the dark enamel floor, lit from inside
     vec3 g = mix(uB, uA, smoothstep(13.0, 25.0, r));                  // (a watch dial's sunburst under dark enamel)
@@ -353,6 +362,7 @@ void main() {
     float ridge = smoothstep(0.84, 1.0, vPart.w), rim = 1.0 - smoothstep(0.0, 0.12, vPart.w);
     if (uRetro > 0.5) { ridge = step(0.86, vPart.w); rim = 0.0; }
     col = f * (0.10 + 1.05 * e + 0.34 * slow * slow) + tint * pow(e * 0.44, 3.0) * 0.6 + mix(f, vec3(1.0), 0.35) * (0.40 * ridge + 0.16 * rim) * (0.55 + 0.45 * slow);
+    col *= 1.0 - 0.62 * uSmall;                                       // (quiet behind the mark, from the seat)
   } else if (part < 4.5) {                                            // the gem: noise and a wandering light seen through its depth
     vec2 q = mm.xy / ${R.gem.toFixed(1)}, sink = q - v.xy / max(v.z, 0.3) * 0.34;
     float w = texture2D(uTex, sink * 0.30 + vec2(uClock * 0.006, -uClock * 0.004)).g, w2 = texture2D(uTex, sink * 0.62 - vec2(uClock * 0.009, 0.0) + w * 0.12).b;
@@ -362,13 +372,17 @@ void main() {
     // (darkest behind the mark, brighter round its rim, so the chrome stands out at the size it has on a phone)
     float rim = 0.30 + 0.90 * smoothstep(0.30, 1.0, length(q * vec2(0.72, 1.35)));
     col = mix(uB, uA, smoothstep(0.3, 0.7, w)) * rim * (0.03 + 0.42 * w2 * w2 + 0.70 * spark + 0.25 * uRevs * w2) + film(ph + 0.4) * pow(1.0 - nv, 3.0) * 0.7 + tint * pow(e * 0.4, 3.0) * 0.45;
+    col *= 1.0 - 0.72 * uSmall;
   } else {                                                            // the OC mark: liquid chrome, a horizon across it
-    float y = mm.y / 4.2 + d.y * 0.55 + (n.y - n.x * 0.3) * 0.8 + 0.10 * sin(mm.x * 0.42 + uClock * 0.6);
+    float y = mm.y / 4.2 + d.y * 0.55 + (n.y - n.x * 0.3) * 0.8 + 0.10 * sin(mm.x * 0.42 + uClock * 0.6) * (1.0 - uSmall);
     float hz = smoothstep(-0.05, 0.02, y);
     float c = mix(mix(0.80, 0.03, smoothstep(-1.0, -0.05, y)), mix(1.75, 0.60, smoothstep(0.0, 1.1, y)), hz) * mix(0.85, 1.2, uDay);
+    // (from the seat: no dark horizon through the letters, bright from top to bottom, dark only round them)
+    c = mix(c, mix(0.62, 1.55, smoothstep(-0.9, 0.9, mm.y / 5.5 + d.y * 0.25)), uSmall);
     if (uRetro > 0.5) c = floor(c * 4.0 + 0.5) / 4.0;
     vec3 f = film(ph + y * 0.18);
-    col = mix(vec3(0.93, 0.97, 1.03), f * 1.35, 0.30) * c + f * 0.10 + tint * pow(e * 0.42, 3.0) * 0.35 + vec3(0.02);
+    col = mix(vec3(0.93, 0.97, 1.03), f * 1.35, 0.30 - 0.18 * uSmall) * c + f * 0.10 + tint * pow(e * 0.42, 3.0) * 0.35 + vec3(0.02);
+    col *= 1.0 - 0.985 * uSmall * smoothstep(0.0, 0.25, 1.0 - vPart.w);
   }
   // past 150 mph the fire is in the metal too
   col += uFireA * uFire * (part > 1.5 && part < 3.5 ? 0.12 : 0.02) * (0.3 + e * 0.5);
@@ -379,7 +393,7 @@ void main() {
 // ------------------------------------------------------------------------------------------------ the mist
 // three thin sheets of it at different heights over the cushion, each turning at its own pace, so it has a depth and
 // curls round the crest; nothing over the crest's middle but a wisp from the topmost
-const MIST_R = 44;
+const MIST_R = 39, CUSHION_TOP = 30.2;   // (the cushion's upper edge over the crest's centre, mm: the mist thins out before it)
 const MIST_VERT = /* glsl */`
 attribute vec2 aM;
 varying vec2 vXY; varying vec2 vM;
@@ -394,16 +408,17 @@ void main() {
   float turn = th / 6.2832 + t + uSpin * 0.10 * (1.0 + k) + 0.55 * log(max(r, 4.0) / 26.0) * (k < 0.5 || k > 1.5 ? 1.0 : -1.0);
   float a = textureLod(uTex, vec2(turn * 2.0 + k * 0.37, r * 0.016 - uClock * (0.014 + 0.004 * k)), 1.0).g;
   float b = textureLod(uTex, vec2(turn * 3.0 + a * 0.35, r * 0.034 - uClock * 0.026 + k * 0.21), 0.5).b;
-  float breath = 0.80 + 0.20 * sin(uClock * 0.85 + k);
-  float ring = smoothstep(k > 1.5 ? 21.0 : 25.0, 31.0, r) * (1.0 - smoothstep(30.0, ${MIST_R.toFixed(1)} - 3.0 * k, r));
-  float wisp = smoothstep(0.42, 0.90, a * 0.62 + b * 0.62);
+  float breath = mix(0.80 + 0.20 * sin(uClock * 0.85 + k), 0.9, uCalm);
+  float ring = smoothstep(k > 1.5 ? 21.0 : 25.0, 31.0, r) * (1.0 - smoothstep(30.0, ${MIST_R.toFixed(1)} - 2.0 * k, r));
+  float wisp = smoothstep(mix(0.46, 0.55, uFire), 0.92, a * 0.62 + b * 0.62);
   float m = ring * (0.025 + 1.15 * wisp * wisp) * breath * (0.55 + 0.85 * uRevs) * (k > 1.5 ? 0.42 : k > 0.5 ? 0.75 : 1.0);
   // the crest's own light on the gloss under it, close round its edge
-  if (k < 0.5) m += 0.26 * exp(-pow((r - 29.2) / 2.6, 2.0)) * breath * (0.8 + 0.5 * uRevs);
-  if (uRetro > 0.5) m = floor(m * 4.0 + 0.45) / 4.0 * 0.85;
+  if (k < 0.5) m += mix(0.20, 0.12, uFire) * exp(-pow((r - 29.2) / 2.6, 2.0)) * breath * (0.8 + 0.5 * uRevs);
+  m *= 1.0 - smoothstep(${(-4.5).toFixed(1)}, 1.5, vXY.y - ${CUSHION_TOP.toFixed(1)});
+  if (uRetro > 0.5) m = m > 0.42 ? 0.62 : m > 0.20 ? 0.30 : 0.0;      // (two flat levels, and clear gaps between the wisps)
   vec3 c = mix(uA, uB, smoothstep(0.30, 0.70, a + 0.18 * sin(th * 2.0 + uClock * 0.2)));
   c = mix(c, mix(uFireA, uFireB, 0.75 * smoothstep(0.50, 0.92, b)), uFire);
-  gl_FragColor = vec4(c * m * mix(0.62, 0.85, uDay) * (1.0 + 0.5 * uFire), 1.0);
+  gl_FragColor = vec4(c * m * mix(0.62, 0.85, uDay) * (1.0 - 0.4 * uFire), 1.0);
   #ifdef TONE_MAPPING
     gl_FragColor.rgb = toneMapping(gl_FragColor.rgb);
   #endif
@@ -412,7 +427,7 @@ void main() {
 function buildMist(high: boolean): THREE.BufferGeometry {
   const pos: number[] = [], m: number[] = [], idx: number[] = [], n = high ? 28 : 18;
   [1.0, 6.0, 11.0].forEach((z, k) => {
-    const o = pos.length / 3, R1 = MIST_R - 3 * k, R0 = k === 2 ? 14 : 22;
+    const o = pos.length / 3, R1 = MIST_R - 2 * k, R0 = k === 2 ? 14 : 22;
     for (let i = 0; i <= n; i++) { const a = (i / n) * TAU; for (const r of [R0, R1]) { pos.push(Math.sin(a) * r / 1000, Math.cos(a) * r / 1000, z / 1000); m.push(k, 0); } }
     for (let i = 0; i < n; i++) { const q = o + i * 2; idx.push(q, q + 3, q + 1, q, q + 2, q + 3); }
   });
@@ -427,6 +442,8 @@ export interface FounderEmblem {
   update(dt: number, wheel: THREE.Object3D, revs: number): void;
   /** the hour (0 night .. 1 day) and whether the Retro look is on */
   light(day: number, retro: boolean): void;
+  /** the phone asks for less motion: the light and the mist at a fifth of their speed, no breathing; the colour still turns with the wheel */
+  calm(on: boolean): void;
   /** Founder Fire's level (0 out .. 1) and its two colours, scene light */
   fire(level: number, a?: THREE.Vector3, b?: THREE.Vector3): void;
 }
@@ -436,7 +453,7 @@ export function buildEmblem(n: number | null, q: 'phone' | 'high'): FounderEmble
   const design = emblemDesign(n), high = q === 'high', col = (c: [number, number, number]) => new THREE.Vector3(...(light(c) as [number, number, number]));
   const U: Record<string, THREE.IUniform> = {
     uTex: { value: emblemTexture(design.text) }, uA: { value: col(design.a) }, uB: { value: col(design.b) }, uFireA: { value: new THREE.Vector3() }, uFireB: { value: new THREE.Vector3() }, uEye: { value: new THREE.Vector3(0, 0, 0.5) },
-    uClock: { value: 0 }, uDay: { value: 1 }, uRetro: { value: 0 }, uFire: { value: 0 }, uRevs: { value: 0 }, uSpin: { value: 0 }, uTurn: { value: new THREE.Matrix3() },
+    uClock: { value: 0 }, uDay: { value: 1 }, uRetro: { value: 0 }, uFire: { value: 0 }, uRevs: { value: 0 }, uSpin: { value: 0 }, uSmall: { value: 0 }, uCalm: { value: 0 }, uTurn: { value: new THREE.Matrix3() },
   };
   const crest = new THREE.Mesh(buildCrest(design, high), new THREE.ShaderMaterial({ name: 'founder-crest', uniforms: U, vertexShader: CREST_VERT, fragmentShader: CREST_FRAG }));
   const mist = new THREE.Mesh(buildMist(high), new THREE.ShaderMaterial({ name: 'founder-mist', uniforms: U, vertexShader: MIST_VERT, fragmentShader: MIST_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide,
@@ -445,17 +462,24 @@ export function buildEmblem(n: number | null, q: 'phone' | 'high'): FounderEmble
   for (const m of [crest, mist]) { m.castShadow = m.receiveShadow = false; }
   // the eye in the crest's own frame, for whichever camera draws it
   const inv = new THREE.Matrix4();
-  crest.onBeforeRender = (_r, _s, cam) => { (U.uEye.value as THREE.Vector3).setFromMatrixPosition(cam.matrixWorld).applyMatrix4(inv.copy(crest.matrixWorld).invert()); };
+  // and how large the crest is there: device pixels a millimetre (uSmall: 1 at under 3 px, 0 from 6)
+  const buf = new THREE.Vector2(), eye = U.uEye.value as THREE.Vector3;
+  crest.onBeforeRender = (r, _s, cam) => {
+    eye.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(inv.copy(crest.matrixWorld).invert());
+    const t = r.getRenderTarget(), h = t ? t.height : r.getDrawingBufferSize(buf).y, px = cam.projectionMatrix.elements[5] * h / 2000 / ((cam as THREE.OrthographicCamera).isOrthographicCamera ? 1 : Math.max(0.01, eye.length()));
+    U.uSmall.value = 1 - smoothstep(3, 6, px);
+  };
   const group = new THREE.Group(); group.name = 'founder-crest'; group.position.copy(CREST_AT); group.add(crest, mist);
-  let clock = 0, revs = 0, level = 0, want = 0;
+  let clock = 0, revs = 0, level = 0, want = 0, slow = 1;
   return {
     group, design,
     update(dt, wheel, r) {
-      clock = (clock + dt) % 10000; revs += (Math.max(0, Math.min(1, (r - 0.25) / 0.7)) - revs) * Math.min(1, dt * 5); level += (want - level) * Math.min(1, dt * 6);
+      clock = (clock + dt * slow) % 10000; revs += (Math.max(0, Math.min(1, (r - 0.25) / 0.7)) - revs) * Math.min(1, dt * 5); level += (want - level) * Math.min(1, dt * 6);
       U.uClock.value = clock; U.uRevs.value = revs * revs; U.uSpin.value = wheel.rotation.z; U.uFire.value = level;
       wheel.updateMatrix(); (U.uTurn.value as THREE.Matrix3).setFromMatrix4(wheel.matrix);
     },
     light(day, retro) { U.uDay.value = Math.max(0, Math.min(1, day)); U.uRetro.value = retro ? 1 : 0; },
+    calm(on) { slow = on ? 0.2 : 1; U.uCalm.value = on ? 1 : 0; },
     fire(l, a, b) { want = l; if (l > 0 && a && b) { (U.uFireA.value as THREE.Vector3).copy(a); (U.uFireB.value as THREE.Vector3).copy(b); } },
   };
 }

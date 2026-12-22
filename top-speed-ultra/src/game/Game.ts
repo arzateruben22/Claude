@@ -197,7 +197,7 @@ const SEAT_HFOV_P = 50, SEAT_VMAX_P = 76, SEAT_HORIZON_P = 0.31, DEG = Math.PI /
 // flat out (the suite's iPhone hood checks are calibrated there)
 const SEAT_FOV_FLAT_OUT = 14;
 // read when it's needed (the Founder Edition's wake-up and reveal), so a change in the system setting is honoured
-const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const motionQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null, reducedMotion = () => !!motionQuery?.matches;   // (one query, always up to date: nothing made a frame)
 
 export interface Hud {
   speed: number; gear: string; rpm: number; rpmFrac: number; distance: number; score: number; combo: number;
@@ -3300,7 +3300,7 @@ export class Game {
         if (this.fire.lightings !== this.fireLit && this.fire.burning) this.fire.reduced = reducedMotion();   // (the system's setting, read as it lights)
         this.fire.update(this.paused ? 0 : dt, alpha, p, this.car, this.env.daylight, !!this.style);
       }
-      this.car.setFounderFire(this.fire);
+      this.car.setFounderFire(this.fire, reducedMotion());
     }
     if (!this.paused) this.soundtrack.update(dt);
     const eye = this.trafficCamera;
@@ -3439,7 +3439,7 @@ export class Game {
     if (seat) this.car.setCabinLight(this.env.daylight, this.cabinSun(), !!this.style);
     // (from the seat the fire keeps clear of the middle of the view while the driver looks ahead; a look to the side,
     // back or from outside sees all of it)
-    const lk = this.input.c, inside = seat && !lk.lookBack && !this.crossing?.active, ahead = inside ? 1 - smoothstep(0.35, 0.9, Math.max(Math.abs(lk.lookYaw), Math.abs(lk.lookPitch) * 2)) : 0;
+    const lk = this.input.c, inside = seat && !lk.lookBack && !this.crossing?.active, ahead = inside ? 1 - smoothstep(0.12, 0.45, Math.max(Math.abs(lk.lookYaw), Math.abs(lk.lookPitch) * 2)) : 0;
     this.fire?.aim(this.camera.position, ahead, this.car.liveDoorMirror, inside);
     if (this.outputSat) this.outputSat.value = this.env.saturation;
     if (this.grade) this.grade.time.value = (now / 1000) % 1000;   // the grain moves every frame, paused or not
