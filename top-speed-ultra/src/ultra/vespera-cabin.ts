@@ -95,7 +95,11 @@ export function buildCabin(k: Kit, high: boolean) {
   for (const r of roll) for (const p of r) p.y = Math.min(p.y, Math.max(0.62, canY(p.x, p.z) - 0.02));
   c(k, 'oxblood', two(gridGeo(roll)));
   // the scuttle: from the dash's front edge forward under the windscreen to the cowl, and down, so nothing shows behind it
-  c(k, 'oxDark', two(gridGeo(roll.filter((_r, i) => i % 2 === 0).map((r) => { const p = r[prof]; return [p.clone(), v(p.x * 0.96, Math.min(p.y - 0.01, 0.69), -0.93), v(p.x * 0.93, 0.6, -1.07), v(p.x * 0.93, 0.36, -1.02)]; }))));
+  const shelf = roll.filter((_r, i) => i % 2 === 0).map((r) => { const p = r[prof]; return [p.clone(), v(p.x * 0.96, Math.min(p.y - 0.01, 0.69), -0.93), v(p.x * 0.93, 0.6, -1.07), v(p.x * 0.93, 0.36, -1.02)]; });
+  c(k, 'matt', two(gridGeo(shelf)));
+  // the demister: champagne slats across it
+  const on = (r: V3[], q: number, y: number): Pt => { const a = r[0], b = r[1]; return [a.x + (b.x - a.x) * q, a.y + (b.y - a.y) * q + y, a.z + (b.z - a.z) * q]; }, m = shelf.length >> 3;
+  for (const q of high ? [0.42, 0.52, 0.62] : [0.52]) c(k, 'champDark', pipe(shelf.slice(m, shelf.length - m).map((r) => on(r, q, 0.004)), 0.0035, high ? 14 : 8, 4));
   const faceY = (x: number) => top(x) - 0.066;
   c(k, 'walnut', facing(gridGeo(lin(nx).map((t) => { const x = (2 * t - 1) * W, z = -0.6 + 0.05 * (x / W) ** 2; return [v(x, faceY(x) + 0.012, z - 0.004), v(x, faceY(x) - 0.05, z + 0.006), v(x, faceY(x) - 0.118, z - 0.006)]; })), v(0, 0, 1)));
   c(k, 'champagne', tubeGeo(lin(nx).map((t) => { const x = (2 * t - 1) * W; return v(x, faceY(x) - 0.119, -0.598 + 0.05 * (x / W) ** 2); }), () => 0.0045, high ? 6 : 4));

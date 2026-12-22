@@ -19,6 +19,7 @@
 //     second during either transition (in the car's frame, across the scene swap). The before build (332358f74) fails
 //     CAM_DPS (373 degrees a second on Drive on, 313 on Get out at the stoppage); its 3.2 m/s passes CAM_MS, which only
 //     guards against a pop (the path's length is unchanged);
+//   - no frame looks straight down: the eye at most DOWN_DEG below level in the car's frame during either transition;
 //   - the swap itself: under SWAP_M metres, SWAP_DEG degrees and SWAP_FOV degrees of field of view between the last
 //     drive frame and the first walking frame, and the picture's mean brightness steps at most SWAP_LUMA;
 //   - a brightness floor on every sampled frame of Get out and Drive on, against the step's own two ends (the seat view
@@ -59,7 +60,7 @@ const html = process.argv.slice(2).find((a) => !a.startsWith('--')) || process.e
 // (repair round: limits in game time, tight enough that the before build fails; the old per-frame numbers are logged)
 const CAM_MS = 3.5, CAM_DPS = 240, FOV_DPS = 30, SCRIPT_MS = 250;
 const SWAP_M = 0.05, SWAP_DEG = 2, SWAP_FOV = 1, SWAP_LUMA = 15, LUMA_MIN = 40, LUMA_DIP = 15, DARK_RISE = 0.12;
-const STEP_MAX = 1.8, DOOR_TOL = 0.15, PITCH_MIN = 0.008, PITCH_DPS = 0.2, SPAWN_CLEAR = 0.35;
+const DOWN_DEG = 35, STEP_MAX = 1.8, DOOR_TOL = 0.15, PITCH_MIN = 0.008, PITCH_DPS = 0.2, SPAWN_CLEAR = 0.35;
 const DOOR_T = { butterfly: { open: 0.9, close: 0.7 }, swing: { open: 0.5, close: 0.45 } };
 mkdirSync(out, { recursive: true });
 
@@ -192,6 +193,8 @@ function analyse(ticks) {
   return {
     ticks: ticks.length, drawn: drawn.length, seconds: +((ticks.at(-1)?.t - ticks[0]?.t) / 1000 || 0).toFixed(3),
     drive: ticks.filter((f) => f.side === 'drive').length, walk: ticks.filter((f) => f.side === 'walk').length,
+    // how far down the eye looks at most, in the car's frame (no frame looking straight down: owner-refs/briefs/prize-cars-2026-12-21.md build 1 item 6)
+    down: +Math.max(...drawn.map((f) => deg(Math.asin(Math.max(-1, Math.min(1, 2 * (f.cam[4] * f.cam[5] - f.cam[3] * f.cam[6]))))))).toFixed(1),
     camMs: +ms.toFixed(2), camDps: +dps.toFixed(1), fovDps: +fps.toFixed(1), camAt: at, dpsAt,
     // each sampled frame: side, progress, mean luma, near-black share
     lumaTrack: lit.map((f) => [f.side[0], f.progress == null ? null : +f.progress.toFixed(2), +f.luma.toFixed(0), +f.dark.toFixed(2)]),
@@ -398,7 +401,7 @@ async function visit(id, link, s, lane) {
   // the door's whole story across get-out + steps + drive-on, as amounts per tick (for the 0 -> open -> 0 checks)
   res.doorTrack = { getout: getout.map((f) => f.door?.amount ?? null), steps: steps.map((f) => f.door?.amount ?? null), back: back.map((f) => f.door?.amount ?? null) };
   log.venues[id] = res;
-  const brief = (k) => { const r = res[k]; return `${k}: ${r.seconds}s ${r.ticks} ticks (drive ${r.drive}/walk ${r.walk}) step ${r.stepSeconds} s, cam ${r.camMs} m/s ${r.camDps} deg/s fov ${r.fovDps}/s (per 60fps frame ${r.camJump} m ${r.camTurn} deg ${r.fovStep}), swap ${JSON.stringify(r.swap)}, luma min ${r.lumaMin} dark max ${r.darkMax} ${JSON.stringify(r.lumaMinAt)} turn at ${JSON.stringify(r.dpsAt)}, door ${r.doorKind}:${r.doorFirst}->${r.doorMax}->${r.doorLast} open ${r.doorOpenS} s close ${r.doorCloseS} s at-leave ${r.doorAtLeave}, script ${r.maxScript} ms, gap ${r.maxGap} ms (median ${r.medianGap}), covered ${r.covered}`; };
+  const brief = (k) => { const r = res[k]; return `${k}: ${r.seconds}s ${r.ticks} ticks (drive ${r.drive}/walk ${r.walk}) step ${r.stepSeconds} s, down ${r.down} deg, cam ${r.camMs} m/s ${r.camDps} deg/s fov ${r.fovDps}/s (per 60fps frame ${r.camJump} m ${r.camTurn} deg ${r.fovStep}), swap ${JSON.stringify(r.swap)}, luma min ${r.lumaMin} dark max ${r.darkMax} ${JSON.stringify(r.lumaMinAt)} turn at ${JSON.stringify(r.dpsAt)}, door ${r.doorKind}:${r.doorFirst}->${r.doorMax}->${r.doorLast} open ${r.doorOpenS} s close ${r.doorCloseS} s at-leave ${r.doorAtLeave}, script ${r.maxScript} ms, gap ${r.maxGap} ms (median ${r.medianGap}), covered ${r.covered}`; };
   for (const k of ['park', 'getout', 'steps', 'back']) console.log(' ', brief(k));
   console.log('  park: tapped at', res.park.tapSpeed, 'm/s; car moved', res.park.carMoved, 'body pitch peak', res.park.bodyDip, 'rad, pitch rate peak', res.park.pitchRate, 'rad/s');
   console.log('  clear', JSON.stringify(clear), 'bay', JSON.stringify(bay), 'away', JSON.stringify(away));
@@ -445,6 +448,7 @@ try {
       for (const k of ['getout', 'back']) {
         const q = r[k];
         expect(q.camMs <= CAM_MS, `${id} ${k}: the camera moved ${q.camMs} m/s in game time (limit ${CAM_MS}) ${JSON.stringify(q.camAt)}`);
+        expect(q.down <= DOWN_DEG, `${id} ${k}: the eye looks ${q.down} degrees down (limit ${DOWN_DEG})`);
         expect(q.camDps <= CAM_DPS, `${id} ${k}: the camera turned ${q.camDps} degrees/s in game time (limit ${CAM_DPS})`);
         expect(q.fovDps <= FOV_DPS, `${id} ${k}: the field of view changed ${q.fovDps} degrees/s (limit ${FOV_DPS})`);
         expect(q.drive >= 3 && q.walk >= 3, `${id} ${k}: both scenes must draw (${q.drive} drive, ${q.walk} walk)`);

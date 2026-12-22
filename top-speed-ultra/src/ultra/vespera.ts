@@ -105,7 +105,8 @@ export function buildVespera(high: boolean, drive = false, parked = false) {
     lamps(brake: boolean, blink: number, rev: boolean, elapsed = Infinity) {
       if (parked || !poly || !rgb) return;
       reverse!.visible = rev; signals[0].visible = blink < 0; signals[1].visible = blink > 0;
-      tail.color.copy(M.tail.color).multiplyScalar(brake ? 2.9 : 1);
+      // (brakes: hotter and warmer; more of the running light's own crimson turns pink once the picture clips it)
+      if (brake) tail.color.setRGB(M.tail.color.r * 2.9, M.tail.color.r * 0.16, M.tail.color.r * 0.06); else tail.color.copy(M.tail.color);
       const t = brake || blink || rev || elapsed < 0 || elapsed >= 900 ? -1 : elapsed / 900;
       if (t === last) return;
       last = t;

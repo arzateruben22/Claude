@@ -73,7 +73,7 @@ export type WheelStyle = 'twin5' | 'five' | 'cl10' | 'aero' | 'multi' | 'mesh' |
 export interface WheelOptions { q: 'phone' | 'high'; front: boolean; style?: WheelStyle; w?: number; sidewall?: number; brand?: 'rossini' | 'vela' | 'oc'; /** a parked car on a phone: fewer turns round, no inner tyre wall */ plain?: boolean }
 // add one wheel (built for the right side) to a kit; m places it, out = -1 mirrors it for the left
 export function addWheel(kit: Kit, o: WheelOptions, m: THREE.Matrix4, out: 1 | -1, spin?: Kit) {
-  const high = o.q === 'high', segs = high ? (o.style === 'turbine' ? 80 : 120) : o.plain ? 32 : 56, style = o.style ?? 'twin5';
+  const high = o.q === 'high', segs = high ? (o.style === 'turbine' ? 76 : 120) : o.plain ? 32 : 56, style = o.style ?? 'twin5';
   const w = o.w ?? (o.front ? WHEEL.wF : WHEEL.wR), hw = w / 2;
   const S = spin ?? kit;                 // spinning parts can go to their own kit
   const sw = o.sidewall ?? 1, R0 = WHEEL.R, bead = 0.256, sRim = (R0 - (R0 - bead) * sw) / bead;
