@@ -32,6 +32,7 @@
 //   - `listed` (shown in the store; absent means yes) is true or false; a listed sku that isn't available says why in
 //     its unavailable_reason (the store's "coming soon" card shows it); the server's copy carries it, and the server
 //     sells no unlisted sku (server/supabase/functions/_shared/store.ts sellable)
+//   - the Ultra graphics mode is granted by its own add-on and the Founder Edition only, and says it is looks only
 //   - no real brand word appears anywhere in either file
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -47,7 +48,8 @@ const errs = [];
 // (2026-11-12: and the Chad & Chadaline pack at exactly $22.22, the owner's decision of 2026-11-11)
 // (2026-12-15: the owner's iPhone-app prices: Chad Pack $12.99, Founders Package (the colours for every car) $4.99)
 // (2026-12-21, "Yes 200 at that price then!": the Founder Edition $24.99 and the regular OC Hypercar $9.99)
-const OWNER_PRICES = { 'hypercar-founder': 2499, 'hypercar-regular': 999, 'cast-pack-duo': 1299, 'founders-package': 499 };
+// (2026-12-21, "9.99 for the price": the Ultra graphics add-on)
+const OWNER_PRICES = { 'ultra-graphics': 999, 'hypercar-founder': 2499, 'hypercar-regular': 999, 'cast-pack-duo': 1299, 'founders-package': 499 };
 // how many of a numbered item are made, ever (the owner, 2026-12-21)
 const OWNER_LIMITS = { 'hypercar-founder': 200 };
 // the founder offers sold in the one founder window: the Founder Pack alone (unlisted since 2026-11-16). The OC Hypercar
@@ -73,7 +75,7 @@ else {
 const ents = new Map(cosmetics.entitlements.map((e) => [e.id, e]));
 if (ents.size !== cosmetics.entitlements.length) errs.push('duplicate entitlement ids');
 
-const KINDS = new Set(['pack', 'livery', 'kit', 'style', 'tip', 'club']);
+const KINDS = new Set(['pack', 'livery', 'kit', 'style', 'tip', 'club', 'graphics']);
 const FIELDS = ['sku', 'name', 'kind', 'price_cents', 'currency', 'mode', 'grants', 'description', 'available'];
 const BADGES = new Set(['badge', 'frame', 'credits-roll']);
 const used = new Set();
@@ -179,6 +181,15 @@ else {
     if (push) errs.push(`${c.sku}: "${push[0]}" hurries the player (no pressure: the brief)`);
     if (/20\d\d|\buntil [A-Z][a-z]+ \d/.test(words)) errs.push(`${c.sku}: a date in the card's words; neither has an end date`);
   }
+}
+// the Ultra graphics mode (owner, 2026-12-21): one add-on sells it by itself, the Founder Edition includes it, nothing else
+// does; its words say what it is (looks only, Retro Low stays free), and its price is written in catalog.json alone
+const ultra = catalog.find((c) => c.sku === 'ultra-graphics'), withUltra = catalog.filter((c) => [...c.grants, ...(c.founder_grants ?? [])].includes('graphics-ultra')).map((c) => c.sku).sort();
+if (withUltra.join() !== [HYPER, 'ultra-graphics'].sort().join()) errs.push(`graphics-ultra comes with the ultra-graphics add-on and ${HYPER}, and nothing else, not ${withUltra.join(', ')}`);
+if (ultra) {
+  if (ultra.grants.join() !== 'graphics-ultra' || ultra.mode !== 'payment') errs.push('ultra-graphics: a one-time payment that grants graphics-ultra alone');
+  if (!/Looks only/.test(ultra.description) || !/Retro Low, which stays free/.test(ultra.description)) errs.push('ultra-graphics: the description says it is looks only and that Retro Low stays free');
+  if (hyperSku && !/Ultra graphics are included/.test(hyperSku.description)) errs.push(`${HYPER}: the description says Ultra graphics are included`);
 }
 // a car the store grants exists in the game before it is sold (CLAUDE.md: nothing is sold before it exists)
 const carsTs = read('src/game/cars.ts');

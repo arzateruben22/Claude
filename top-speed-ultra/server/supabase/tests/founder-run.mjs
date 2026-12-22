@@ -1,6 +1,6 @@
 // The run of 200 Founder Editions, end to end (owner-refs/briefs/founder-200-2026-12-21.md, "Proof"): the real
 // create-checkout, stripe-webhook and Apple delivery functions (their types stripped by Node) against a throwaway local
-// Postgres with migrations 0001, 0002 and 0008. Supabase's REST API and Auth, and Stripe, are answered here: each REST call
+// Postgres with migrations 0001, 0002, 0008 and 0009. Supabase's REST API and Auth, and Stripe, are answered here: each REST call
 // is its own transaction on its own connection, as PostgREST's are, so a race in this test is a race in the database; the
 // Stripe stand-in keeps Checkout Sessions, and refuses what Stripe refuses (a page that closes in under 30 minutes, a
 // payment on a closed page). Nothing real is contacted.
@@ -8,6 +8,7 @@
 //   node server/supabase/tests/founder-run.mjs     (Node 22.18+; Postgres 16: PG_BIN or /usr/lib/postgresql/16/bin)
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { havePostgres, startPostgres } from './pg.mjs';
@@ -24,7 +25,7 @@ const quiet = ['warn', 'error'].map((k) => [k, console[k]]);
 const hush = () => { for (const [k] of quiet) console[k] = () => {}; };      // (the functions log every refusal they are made to give here)
 const loud = () => { for (const [k, f] of quiet) console[k] = f; };
 
-const pg = await startPostgres(['0001_oc_ultra_store.sql', '0002_founder_serials.sql', '0008_founder_200.sql']);
+const pg = await startPostgres(['0001_oc_ultra_store.sql', '0002_founder_serials.sql', '0008_founder_200.sql', '0009_ultra_graphics.sql']);
 const { db } = pg;
 const one = async (sql) => (await db.q(sql))[0]?.[0] ?? null;
 const num = async (sql) => Number(await one(sql));
@@ -189,7 +190,7 @@ async function race(calls) {
   for (const c of [gate, ...runners]) c.close();
   return r;
 }
-const FULL = 'car-oc-hyper paint-oc-founder-silver plaque-founder-edition';
+const FULL = 'car-oc-hyper graphics-ultra paint-oc-founder-silver plaque-founder-edition';
 const withNumber = (n) => FULL.split(' ').map((g) => `${g}:${n}`).join(' ');
 hush();
 
@@ -213,7 +214,7 @@ await check('a hold first, then the page, which closes before the hold does; the
   assert.equal(s.amount_total, 2499); assert.equal(s.form.payment_method_types[0], 'card'); assert.equal(s.client_reference_id, uid(1));
   assert.equal((await shop()).left[F.sku], 199, 'held: one fewer');
   const r = await deliver(pay(c.page));
-  assert.deepEqual([r.status, r.serial, r.granted], [200, 1, 3]); assert.equal(await owns(1), withNumber(1));
+  assert.deepEqual([r.status, r.serial, r.granted], [200, 1, 4]); assert.equal(await owns(1), withNumber(1));
   assert.equal(await holds(), 0); assert.equal(await left(), 199);
   assert.equal(await one(`select status || ' ' || amount_cents || ' ' || test || ' ' || (settled_at is not null) from public.purchases where stripe_session_id = '${c.page}'`), 'paid 2499 false true');
   await invariant();
@@ -388,6 +389,48 @@ await check('a regular checkout left open, paid after buying a Founder Edition, 
   assert.ok(late.refunded); assert.equal(await owns(21), withNumber(r.serial)); await deliver(refundOf(old.page)); assert.equal(await owns(21), withNumber(r.serial));
 });
 
+console.log('\nUltra graphics: sold by itself, and included in the Founder Edition');
+const ULTRA = 'ultra-graphics', G = 'graphics-ultra', U = skuById(ULTRA);
+await check('by itself: $9.99, one payment, no number and no hold; refused a second time at the checkout; refunded, gone; bought again, back', async () => {
+  const h = await holds(), n = await next(), c = await buy(700, ULTRA), s = stripe.sessions.get(c.page); assert.equal(s.amount_total, 999); assert.equal(U.mode, 'payment'); assert.equal(await holds(), h);
+  const r = await deliver(pay(c.page)); assert.deepEqual([r.status, r.granted, 'serial' in r], [200, 1, false]); assert.equal(await owns(700), G); assert.equal(await next(), n); assert.equal((await buy(700, ULTRA)).status, 409);
+  assert.equal(await one(`select settled_at is not null from public.purchases where stripe_session_id = '${c.page}'`), 't', 'the page waiting for it is told');
+  await deliver(refundOf(c.page)); assert.equal(await owns(700), ''); const again = await purchase(700, ULTRA); assert.equal(await owns(700), G); await deliver(refundOf(again.page)); assert.equal(await owns(700), '');
+});
+await check('every order of the two purchases and their refunds: Ultra is there while either of the two is still paid for, and gone with the last; the car and its number follow the Founder Edition alone', async () => {
+  let u = 710; const seen = [];
+  for (const first of ['ultra', 'founder']) for (const back of [['ultra', 'founder'], ['founder', 'ultra']]) {
+    const me = u++, page = {}; let number;
+    // (a founder can't buy the add-on at the checkout: a page opened before they were one is the only way to pay for both)
+    if (first === 'ultra') { page.ultra = (await purchase(me, ULTRA)).page; assert.equal(await owns(me), G); const f = await purchase(me); page.founder = f.page; number = f.serial; assert.equal(stripe.sessions.get(f.page).amount_total, 2499, 'the price stays'); }
+    else {
+      const open = await buy(me, ULTRA), f = await purchase(me); page.founder = f.page; number = f.serial; assert.equal((await buy(me, ULTRA)).status, 409); const late = await deliver(pay(open.page)); page.ultra = open.page;
+      assert.match(late.refused, /already has Ultra graphics/); assert.ok(late.refunded); assert.equal(stripe.refunds.filter((x) => x.payment_intent === 'pi_' + open.page).length, 1);
+      assert.equal(await one(`select status || ' ' || refused_why from public.purchases where stripe_session_id = '${open.page}'`), 'refused owned');
+    }
+    const all = withNumber(number); assert.deepEqual((await owns(me)).split(' ').map((x) => x.split(':')[0]).join(' '), FULL); if (first === 'founder') assert.equal(await owns(me), all);
+    for (const [i, what] of back.entries()) {
+      await deliver(refundOf(page[what])); await deliver(refundOf(page[what]));           // (and Stripe says it twice)
+      const now = (await owns(me)).split(' ').map((x) => x.split(':')[0]).join(' '), founder = !(back.slice(0, i + 1).includes('founder')), alone = first === 'ultra' && !back.slice(0, i + 1).includes('ultra');
+      assert.equal(now, founder ? FULL : alone ? G : '', `${first} first, refunded ${back.slice(0, i + 1).join(' then ')}`);
+    }
+    seen.push(`${first} first, ${back.join(' then ')} back`);
+  }
+  return seen.join('; ');
+});
+await check('a founder from before the add-on: the migration gives them Ultra, once, however often it runs; not to a refunded one, nor over an Ultra they bought by themselves', async () => {
+  const [a, b, c] = [730, 731, 732], pa = await purchase(a), pb = await purchase(b); await purchase(c, ULTRA); const pc = await purchase(c);
+  await db.q(`delete from public.entitlements where entitlement = '${G}' and user_id in ('${uid(a)}', '${uid(b)}')`); await deliver(refundOf(pb.page));
+  await db.q(`update public.entitlements set sku = '${ULTRA}', serial = null where entitlement = '${G}' and user_id = '${uid(c)}'`);
+  const sql = readFileSync(join(fnDir, '..', 'migrations', '0009_ultra_graphics.sql'), 'utf8'); for (let i = 0; i < 2; i++) await db.q(sql);
+  assert.equal(await owns(a), withNumber(pa.serial)); assert.equal(await owns(b), ''); assert.equal(await one(`select sku from public.entitlements where entitlement = '${G}' and user_id = '${uid(c)}'`), ULTRA);
+  await deliver(refundOf(pa.page)); assert.equal(await owns(a), '', 'and a refund takes it back'); await deliver(refundOf(pc.page)); assert.equal(await owns(c), G);
+});
+await check('with test keys a test Ultra never stands in for a real one, and its refund never takes a real one', async () => {
+  await purchase(740, ULTRA); const mine = await owns(740); ENV.STRIPE_SECRET_KEY = 'sk_test_run';
+  try { const t = await buy(740, ULTRA); assert.equal(t.status, 409); const f = await buy(740); await deliver(pay(f.page)); await deliver(refundOf(f.page)); assert.equal(await owns(740), mine); } finally { ENV.STRIPE_SECRET_KEY = 'sk_live_run'; }
+});
+
 console.log('\nin the app: Apple');
 let apples = 5000;
 const receipt = (more = {}) => ({ id: String(++apples), originalId: String(apples), product: 'hypercar_founder', purchaseAt: Date.now(), revoked: false, car: { cents: 2499, currency: 'usd', test: false }, ...more });
@@ -428,7 +471,7 @@ await check('a sandbox purchase by a player with a real number leaves it alone, 
 });
 await check('a second one paid through Apple by a player who has a number: nothing new, their number told, listed for the owner', async () => {
   const mine = await owns(23), tx = receipt(), r = await grantApple(uid(23), tx);
-  assert.equal(r.car.why, 'duplicate'); assert.equal(`plaque-founder-edition:${r.car.number}`, mine.split(' ')[2]); assert.deepEqual(await grantApple(uid(23), tx), r); assert.equal(await owns(23), mine);
+  assert.equal(r.car.why, 'duplicate'); assert.equal(`plaque-founder-edition:${r.car.number}`, mine.split(' ')[3]); assert.deepEqual(await grantApple(uid(23), tx), r); assert.equal(await owns(23), mine);
   assert.equal(await one(`select what_happened from public.apple_no_number where apple_transaction_id = '${tx.id}'`), 'already had a number: given nothing new');
 });
 

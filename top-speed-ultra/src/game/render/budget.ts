@@ -55,7 +55,11 @@ export function capPreset(q: QualityPreset, d: DeviceClass = deviceClass()): Qua
 // before a High or Ultra warm-up, a mark is saved; the game clears it once the preset has drawn for a while (Game
 // `riskTick`). A page that finds the mark at boot died on that preset: it boots on Retro Low and says why.
 const RISK_KEY = 'tsu.gpuRisk';
-export interface GpuRisk { quality: string; why: string; at: number }
+// left: the page was put away by the player (it had time to say so), so the mark says nothing about memory
+export interface GpuRisk { quality: string; why: string; at: number; left?: boolean }
+export function leaveGpuRisk(left: boolean) {
+  try { const v = JSON.parse(localStorage.getItem(RISK_KEY) || 'null') as GpuRisk | null; if (v) localStorage.setItem(RISK_KEY, JSON.stringify({ ...v, left })); } catch { /* storage off */ }
+}
 export function armGpuRisk(quality: string, why: string) {
   try { localStorage.setItem(RISK_KEY, JSON.stringify({ quality, why, at: Date.now() } satisfies GpuRisk)); } catch { /* storage off: no breaker */ }
 }

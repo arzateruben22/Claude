@@ -8,7 +8,7 @@
 //   serialOf(id): the Founder Edition number the server wrote on that entitlement row, or null (never made up here).
 //     The plaque's grant ('plaque-founder-edition') is the one that makes an OC Hypercar a Founder Edition.
 //   storeCars() and syncGarage(book): the cars the store grants, put in the garage outside the slot count.
-//   ULTRA_ENTITLEMENT and ultraUnlocked(): the Ultra graphics mode's flag (decision 15), for the graphics-modes lane.
+//   ULTRA_ENTITLEMENT: the Ultra graphics add-on's id (who may use it: ./ultra.ts).
 import { CONFIG, sbHeaders } from './config';
 import { load, save, emit, onStoreChange } from './bus';
 import { current, accessToken } from './account';
@@ -40,7 +40,13 @@ type Book = Record<string, { items: Owned[]; at: number }>;
 
 let book = load<Book>(OWNED_KEY, {});
 // (the app build has no sign-in: what the Apple ID owns is kept in the ledger under IAP_LEDGER; iap.ts grantIap)
-const mine = (): Owned[] => { const s = current(); return s ? book[s.userId]?.items ?? [] : IOS_APP ? book[IAP_LEDGER]?.items ?? [] : []; };
+const rows = (): Owned[] => { const s = current(); return s ? book[s.userId]?.items ?? [] : IOS_APP ? book[IAP_LEDGER]?.items ?? [] : []; };
+// (the Founder Edition includes Ultra graphics since 2026-12-21: a founder from before has the plaque and no row for it on
+// this device, until the server's own backfill, migration 0009, is read)
+const mine = (): Owned[] => {
+  const r = rows(), plaque = r.find((o) => o.entitlement === 'plaque-founder-edition');
+  return plaque && !r.some((o) => o.entitlement === ULTRA_ENTITLEMENT) ? [...r, { ...plaque, entitlement: ULTRA_ENTITLEMENT }] : r;
+};
 
 export const list = (): Owned[] => mine().slice();
 export const has = (id: string) => mine().some((o) => o.entitlement === id);
@@ -63,15 +69,10 @@ export function syncGarage(book: { setStoreCars(owned: string[], all: string[]):
   return book.setStoreCars(c.owned, c.all);
 }
 
-// The Ultra graphics mode (decision 15, PROJECT_OC_DECISIONS.md): Low and HD are free, and Ultra is the paid tier as
-// an entitlement flag only. Defined like the Founder Edition's car: an entitlement id that only the server's webhook
-// grants and has() reads, and owner mode unlocks it (owner mode is compiled out of public builds or tied to the
-// owner's account before any live sale: PROJECT_OC_MONETIZATION.md §12). No sku grants it and it has no price: nothing
-// is sold for it until the owner prices it and connects a payment processor, and catalog.json and cosmetics.json gain
-// it only then (the checker refuses an entitlement no sku grants). A test-mode build (every build today) unlocks it
-// for everyone, so nothing the game has today is taken away. The graphics-modes lane (claude/modes) reads it here.
+// The Ultra graphics mode (decision 15; the paid add-on since 2026-12-21, and included in the Founder Edition). Who
+// may use it, the lock and the free try are ./ultra.ts; this is only the entitlement's id.
 export const ULTRA_ENTITLEMENT = 'graphics-ultra';
-export const ultraUnlocked = (o: { owner?: boolean } = {}): boolean => !CONFIG.live || o.owner === true || has(ULTRA_ENTITLEMENT);
+export const HAVE_ULTRA = 'You already have Ultra graphics, so there is nothing to buy.';
 
 export const receipts = (): Receipt[] => { const s = current(); return s ? load<Record<string, Receipt[]>>(RECEIPTS_KEY, {})[s.userId] ?? [] : []; };
 

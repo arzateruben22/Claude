@@ -20,7 +20,7 @@ import { cloneElement, useEffect, useId, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { Game } from '../game/Game';
 import { CONFIG } from '../store/config';
-import { STORE_LIST, FOUNDER_SKU, FOUNDERS_SKU, HYPERCAR_SKU, HYPERCAR_REGULAR_SKU, Sku, Entitlement, saleState, priceLine, money, carFor, CAR_NAMES, entById, skuById, grantLine, windowDate, founderOpen, FOUNDER_UNTIL } from '../store/catalog';
+import { STORE_LIST, FOUNDER_SKU, FOUNDERS_SKU, HYPERCAR_SKU, HYPERCAR_REGULAR_SKU, ULTRA_SKU, Sku, Entitlement, saleState, priceLine, money, carFor, CAR_NAMES, entById, skuById, grantLine, windowDate, founderOpen, FOUNDER_UNTIL } from '../store/catalog';
 import * as account from '../store/account';
 import { has, ownsSku, receipts, restore, list, serialOf, Receipt } from '../store/entitlements';
 import { checkout, checkoutReturn, formatCard, formatExpiry, confirmReturn, onSaleFromServer, paying, cleanRollName, ReturnState, PAYMENTS } from '../store/payments';
@@ -30,9 +30,17 @@ import { IOS_APP, SHOW_COMING_SOON, openExternal } from '../platform';
 import { ownedPaints, equippedPaintId, equipPaint, inGame, FOUNDERS_COLLECTION, paintOf } from '../store/locker';
 import { FoundersCollection, FounderPerks, FounderHero } from './Founders';
 import { onStoreChange } from '../store/bus';
+import { ULTRA_ENTITLEMENT } from '../store/entitlements';
+import { ultraGated, ultraOwned, ultraFit } from '../store/ultra';
+import ultraShot from './assets/ultra-on.webp';
 import { carById } from '../game/cars';
 import { FOUNDER_LIMIT, plaqueNumber } from '../game/founder';
 
+// what a grant is called on this item's card, sheet and receipt: Ultra graphics, on the Founder Edition, is included with it
+const lineOf = (sku: string, e: Entitlement) => (sku === HYPERCAR_SKU && e.id === ULTRA_ENTITLEMENT ? 'Ultra graphics included' : grantLine(e));
+// somebody who bought Ultra by itself is told, before they pay for the Founder Edition, that it includes the Ultra they have
+const ultraTwice = (sku: string) => sku === HYPERCAR_SKU && ultraOwned() && !has('plaque-founder-edition');
+const Twice = ({ sku }: { sku: string }) => (ultraTwice(sku) ? <p className="store-includes" role="note">You already own Ultra graphics. The Founder Edition includes that same Ultra, and its price stays {money(skuById(sku)!.price_cents)}.</p> : null);
 const LOOKS_ONLY = 'Looks only: it changes nothing about how any car drives or scores.';
 // the owner's two-tune rule (PROJECT_OC_MONETIZATION.md rule 3a), in the store's words. Free Drive has no clock,
 // but it does keep a score (the distance), a best and a device-only board: hence "stay on your device", and the
@@ -45,7 +53,7 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 
 interface StoreHooks { open: (sku: string) => void; preview: (sku: string) => void; close: () => void }
 
-export function Store({ game, onClose }: { game: Game; onClose: () => void }) {
+export function Store({ game, onClose, onUltra }: { game: Game; onClose: () => void; onUltra: () => void }) {
   const [, bump] = useState(0);
   const [sheet, setSheet] = useState<{ sku: string; preview: boolean } | null>(null);
   const [note, setNote] = useState<{ text: string; kind: 'good' | 'bad' | 'info' } | null>(null);
@@ -135,7 +143,7 @@ export function Store({ game, onClose }: { game: Game; onClose: () => void }) {
               shown, not sold, and still yours (Your items above) if you have it */}
           {(IOS_APP ? STORE_LIST.filter(appShown) : STORE_LIST).map((it) => (it.sku === HYPERCAR_REGULAR_SKU ? null
             : it.sku === HYPERCAR_SKU ? <Hypercars key="hypercar" visit={visit} has={{ plaque: has('plaque-founder-edition'), car: has('car-oc-hyper'), earned: game.progress.hypercarEarned() }} minor={age === 'under13'} onBuy={buy} onAsk={ask} />
-            : it.sku === FOUNDERS_SKU ? <FoundersItem key={it.sku} it={it} locked={lockedWhy(it)} onBuy={buy} game={game} /> : <Item key={it.sku} it={it} locked={lockedWhy(it)} onBuy={buy} />))}
+            : it.sku === FOUNDERS_SKU ? <FoundersItem key={it.sku} it={it} locked={lockedWhy(it)} onBuy={buy} game={game} /> : it.sku === ULTRA_SKU ? <UltraItem key={it.sku} it={it} minor={age === 'under13'} onOpen={onUltra} /> : <Item key={it.sku} it={it} locked={lockedWhy(it)} onBuy={buy} />))}
 
           <Terms />
           {IOS_APP ? <p className="fine">Purchases are made with your Apple ID, and Apple sends the receipt. Playing never needs an account. This build is in test mode.</p> : CONFIG.preview ? <p className="fine">Nothing can be bought yet: no payment is taken and no card is asked for. Playing never needs an account.</p> : <p className="fine">{CONFIG.live ? 'Payments by Stripe. Receipts come from Stripe by email.' : 'This store build is in test mode: live payments need the owner\'s Stripe and Supabase accounts.'} {s ? '' : CONFIG.live ? 'Signing in sends your email to our database host (Supabase); playing never needs it.' : 'In test mode your email stays on this device.'}</p>}
@@ -185,7 +193,7 @@ function Grants({ item, shows = true, but }: { item: Sku; shows?: boolean; but?:
   return (
     <>
       <ul className="store-grants">
-        {ents.map((e) => <li key={e.id} className={has(e.id) ? 'got' : ''}><Swatch hex={swatchOf(e)} mark={markOf(e)} />{e.leds && <Swatch hex={e.leds.hex} label={e.leds.name + ' lights'} />}{grantLine(e)}{e.caliper && <Swatch hex={e.caliper.hex} label={e.caliper.name + ' calipers'} />}</li>)}
+        {ents.map((e) => <li key={e.id} className={has(e.id) ? 'got' : ''}><Swatch hex={swatchOf(e)} mark={markOf(e)} />{e.leds && <Swatch hex={e.leds.hex} label={e.leds.name + ' lights'} />}{lineOf(item.sku, e)}{e.caliper && <Swatch hex={e.caliper.hex} label={e.caliper.name + ' calipers'} />}</li>)}
         {looksOf(item).map((t) => <li key={t}><Swatch mark="silver" />{t}</li>)}
       </ul>
       {shows && <p className="store-shows">{shown === ents.length ? 'Shows in the game now.' : shown ? `In the game now: the paints${ents.some((e) => e.id === 'badge-founder-26') ? ' and the run-card badge and frame' : ''}. The rest is saved to your account and shows once the game can fit it.` : 'Saved to your account; it shows in the game once the game can fit it (test mode only until then).'}</p>}
@@ -210,6 +218,23 @@ function Item({ it, locked, onBuy }: { it: Sku; locked: string | null; onBuy: (s
   );
 }
 
+// Ultra graphics (owner, 2026-12-21): the card opens the one sheet about it (UltraSheet.tsx), which has the comparison, the
+// free try, Buy and Restore. No price for somebody who has it (a founder has it with the car), nor on a device that hasn't
+// shown it can run it (src/store/ultra.ts ultraFit)
+function UltraItem({ it, minor, onOpen }: { it: Sku; minor: boolean; onOpen: () => void }) {
+  const owned = ultraOwned(), soon = !owned && (!saleState(it).ok || (!IOS_APP && CONFIG.preview)), priced = !owned && (soon || !ultraGated() || ultraFit() === 'good');
+  return (
+    <article className={'store-item store-ultra' + (owned ? ' owned' : '') + (soon ? ' is-soon' : '')} data-sku={it.sku} data-soon={soon ? 'true' : undefined}>
+      <img src={ultraShot} alt="An Orange County freeway drawn in Ultra" />
+      <div className="store-item-head"><h4>{it.name}</h4>{priced && <Price item={it} soon={soon} />}</div>
+      <p className="store-desc">{it.line} Looks only: Retro Low has every car, street and reward, and stays free.</p>
+      <p className="store-act">{owned ? <em className="store-owned">{has('plaque-founder-edition') ? 'Included with your Founder Edition' : 'Owned'}</em>
+        : minor ? <em className="store-locked">For players 13 and over</em> : soon ? <em className="store-soon">Coming soon</em>
+        : <button className="btn primary" onClick={onOpen} aria-label={priced ? `See Ultra graphics, ${priceLine(it)}` : 'See Ultra graphics'}>See the difference</button>}</p>
+    </article>
+  );
+}
+
 // The OC Hypercar, two ways side by side, one under the other on a phone (owner, 2026-12-21: 200 numbered Founder Editions at
 // $24.99, and the regular car at $9.99). What each card shows is src/store/hypercar.ts, for every kind of player and every
 // answer from the server; the words say what is true, and nothing hurries anybody.
@@ -229,6 +254,7 @@ function Hypercars({ visit, has: mine, minor, onBuy, onAsk }: { visit: Visit; ha
           <Price item={f} soon={fc.state === 'soon'} />
           <p className="store-car-line">{f.line}</p>
           <Grants item={f} shows={false} but="car-oc-hyper" />
+          <Twice sku={f.sku} />
           {fc.state === 'silent'
             ? <div className="store-act store-silent"><p role="status">{founderStop.silent}</p><button className="btn" onClick={onAsk}>Try again</button></div>
             : <p className="store-act">{fc.state === 'yours' ? <em className="store-owned">Owned · {plaqueNumber(serialOf('plaque-founder-edition'))}</em>
@@ -346,7 +372,7 @@ export function AgeGate() {
   );
 }
 
-function SignIn({ onDone }: { onDone?: () => void }) {
+export function SignIn({ onDone }: { onDone?: () => void }) {
   const [email, setEmail] = useState(''), [state, setState] = useState<'idle' | 'busy' | 'sent'>('idle'), [err, setErr] = useState('');
   if (account.ageState() === 'unknown') return <AgeGate />;
   if (account.ageState() === 'under13') return <p>The store is for players 13 and over. Every freeway, every mode and every car you can earn stays free to play.</p>;
@@ -442,7 +468,7 @@ function Terms() {
 }
 
 // ------------------------------------------------------------------------------------------- the checkout sheet
-function Checkout({ sku, preview, game, garage, onTold, onClose }: { sku: string; preview: boolean; game: Game; garage: string[]; onTold: () => void; onClose: () => void }) {
+export function Checkout({ sku, preview, game, garage, onTold, onClose }: { sku: string; preview: boolean; game: Game; garage: string[]; onTold: () => void; onClose: () => void }) {
   const it = skuById(sku);
   const [, bump] = useState(0);
   const [adult, setAdult] = useState(false), [renew, setRenew] = useState(false);
@@ -481,7 +507,7 @@ function Checkout({ sku, preview, game, garage, onTold, onClose }: { sku: string
           <p className="eyebrow">Thank you</p>
           <h2 id="store-sheet-h" ref={head} tabIndex={-1}>{isTip ? 'Thanks for the fuel' : 'It\'s yours to use'}</h2>
           <ReceiptView r={receipt} />
-          <ul className="store-grants">{receipt.grants.map((g) => entById(g)).filter((e): e is Entitlement => !!e).map((e) => <li key={e.id} className="got"><Swatch hex={swatchOf(e)} mark={markOf(e)} />{grantLine(e)}</li>)}</ul>
+          <ul className="store-grants">{receipt.grants.map((g) => entById(g)).filter((e): e is Entitlement => !!e).map((e) => <li key={e.id} className="got"><Swatch hex={swatchOf(e)} mark={markOf(e)} />{lineOf(sku, e)}</li>)}</ul>
           <div className="row">
             {paint && <button className="btn primary" onClick={() => { equipPaint(game.profile.p.car, paint.id); onClose(); }}>Use {paint.name}</button>}
             <button className={'btn' + (paint ? '' : ' primary')} onClick={onClose}>Done</button>
@@ -491,7 +517,8 @@ function Checkout({ sku, preview, game, garage, onTold, onClose }: { sku: string
           <h2 id="store-sheet-h" ref={head} tabIndex={-1}>{it.name}</h2>
           <p className="store-sheet-price">{isTip ? (CONFIG.live ? `From ${money(a!.minimum_cents)}, you choose` : money(Math.max(0, amount || 0), true)) : sub ? `${money(it.price_cents, true)} a ${per}` : money(it.price_cents, true)}</p>
           {!CONFIG.live && <p className="store-test-tag">{TEST_TAG}</p>}
-          <ul className="store-grants">{it.grants.map(entById).filter((e): e is Entitlement => !!e).map((e) => <li key={e.id}><Swatch hex={swatchOf(e)} mark={markOf(e)} />{grantLine(e)}</li>)}{looksOf(it).map((t) => <li key={t}><Swatch mark="silver" />{t}</li>)}</ul>
+          <ul className="store-grants">{it.grants.map(entById).filter((e): e is Entitlement => !!e).map((e) => <li key={e.id}><Swatch hex={swatchOf(e)} mark={markOf(e)} />{lineOf(sku, e)}</li>)}{looksOf(it).map((t) => <li key={t}><Swatch mark="silver" />{t}</li>)}</ul>
+          <Twice sku={sku} />
           <p className="store-q small">{isTip ? 'It unlocks nothing else, and the badge is the same at any amount.' : isCar ? TWO_TUNE : LOOKS_ONLY}</p>
           {it.limit && <p className="store-q small store-held">{IOS_APP ? `A number is held for your account before Apple asks you to pay, and goes back if you don't. If all ${it.limit} are taken by the time a payment goes through, you get the regular OC Hypercar at once, and we show you how to ask Apple for the money back.`
             : CONFIG.live ? 'A number is held for you while you pay, and goes back if you don\u2019t.' : 'A test purchase gets no number: the plaque reads TEST.'}</p>}

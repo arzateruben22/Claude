@@ -8,6 +8,9 @@ export const FOUNDER = 'hypercar-founder';
 export const REGULAR = 'hypercar-regular';
 /** the two OC Hypercar items: the database settles their payments, in one transaction */
 export const isCar = (s: ServerSku) => s.grants.includes('car-oc-hyper');
+/** ...and the Ultra graphics add-on's (owner, 2026-12-21), because the Founder Edition includes it: paid from a page left
+ *  open after the player got it that way, it is refused and refunded, as a second regular car is */
+export const isSettled = (s: ServerSku) => isCar(s) || s.sku === 'ultra-graphics';
 /** a test purchase (Stripe's test keys, Apple's sandbox) is counted in a run of its own, so it never touches the real 200 */
 export const runOf = (sku: string, test: boolean) => (test ? sku + ':test' : sku);
 

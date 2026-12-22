@@ -45,7 +45,8 @@
       "grants": [
         "car-oc-hyper",
         "plaque-founder-edition",
-        "paint-oc-founder-silver"
+        "paint-oc-founder-silver",
+        "graphics-ultra"
       ],
       "available": true,
       "grants_ready": false,
@@ -60,6 +61,20 @@
       "mode": "payment",
       "grants": [
         "car-oc-hyper"
+      ],
+      "available": true,
+      "grants_ready": true,
+      "while_subscribed": []
+    },
+    {
+      "sku": "ultra-graphics",
+      "name": "Ultra graphics",
+      "kind": "graphics",
+      "price_cents": 999,
+      "currency": "usd",
+      "mode": "payment",
+      "grants": [
+        "graphics-ultra"
       ],
       "available": true,
       "grants_ready": true,

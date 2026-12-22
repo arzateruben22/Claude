@@ -31,7 +31,7 @@
 // Supabase token, the signature is the check.
 import { verifyStripeSignature } from '../_shared/stripe-signature.ts';
 import { skuById, inWindow, grantsAt, allGrants, rest, stripe, env } from '../_shared/store.ts';
-import { isCar, settle, takeBack, releasePage, type Refused } from '../_shared/cars.ts';
+import { isSettled, settle, takeBack, releasePage, type Refused } from '../_shared/cars.ts';
 
 const ok = (body: unknown = { received: true }) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
 const fail = (status: number, msg: string) => new Response(JSON.stringify({ error: msg }), { status, headers: { 'Content-Type': 'application/json' } });
@@ -115,8 +115,8 @@ async function completed(s: Record<string, unknown>, eventCreated: number | unde
   }
 
   const now = new Date().toISOString(), grants = grantsAt(item, createdSec * 1000);   // founder extras: by the session's creation
-  // the OC Hypercar: the number (a Founder Edition's) and the grants, or a refusal, in one database transaction
-  if (isCar(item)) {
+  // the OC Hypercar and the Ultra graphics add-on: the number (a Founder Edition's) and the grants, or a refusal, in one database transaction
+  if (isSettled(item)) {
     const r = await settle(p.id, grants);
     if (r.status === 'refused') return await refundRefused(s, item.sku, r.why ?? 'duplicate');
     if (r.status !== 'paid') {
@@ -152,7 +152,7 @@ async function outsideWindow(s: Record<string, unknown>, user: string, sku: stri
 // retries until it goes through.
 async function refundRefused(s: Record<string, unknown>, sku: string, refused: Refused | 'no_account') {
   const pi = typeof s.payment_intent === 'string' ? s.payment_intent : '';
-  const { why, key } = REFUSED[refused];
+  const { why, key } = refused === 'owned' && sku === 'ultra-graphics' ? { why: 'already has Ultra graphics', key: 'ultra-owned' } : REFUSED[refused];
   if (pi) {
     const r = await stripe('POST', 'refunds', { payment_intent: pi, metadata: { sku, why } }, `${key}-${String(s.id)}`);
     // Stripe keeps an idempotency key for 24 hours: a retry after that asks again and is told it's already refunded

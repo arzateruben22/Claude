@@ -1,5 +1,5 @@
 // The Founder Edition's serial numbers, end to end: the real stripe-webhook function (index.ts, its types stripped by
-// Node) against a throwaway local Postgres with migrations 0001, 0002 and 0008, through a small stand-in for Supabase's
+// Node) against a throwaway local Postgres with migrations 0001, 0002, 0008 and 0009, through a small stand-in for Supabase's
 // REST API (PostgREST) that turns the function's requests into SQL. Signed deliveries go in through the function's own
 // Stripe-Signature check; Stripe's refund call is answered here. Nothing real is contacted.
 //
@@ -61,8 +61,8 @@ const sqlErr = (sql) => { try { sqlSync(sql); return ''; } catch (e) { return St
 sqlSync('create database store', 'postgres');
 const apply = (f) => execFileSync(psqlBin, [...PSQL, '-d', 'store', '-f', f], { stdio: 'pipe' });
 apply(join(here, 'stub-supabase.sql'));
-for (const m of ['0001_oc_ultra_store.sql', '0002_founder_serials.sql', '0008_founder_200.sql']) for (let i = 0; i < 2; i++) apply(join(here, '..', 'migrations', m));
-check('migrations 0001, 0002 and 0008 run twice', true);
+for (const m of ['0001_oc_ultra_store.sql', '0002_founder_serials.sql', '0008_founder_200.sql', '0009_ultra_graphics.sql']) for (let i = 0; i < 2; i++) apply(join(here, '..', 'migrations', m));
+check('migrations 0001, 0002, 0008 and 0009 run twice', true);
 
 // ------------------------------------------------------------------------------------------- a PostgREST stand-in
 // Just the requests the webhook makes, as the service role: GET with eq./is./in. filters and select; POST with

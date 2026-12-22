@@ -70,7 +70,11 @@ import {ProfileMedal} from '../ultra/Rewards';
 import {returnToRewards as returnAfterPreview, forgetReward} from '../ultra/returnRoute';
 import { Ico } from './Icons';
 import { Homes } from './Homes';
-import { takeGpuRisk } from '../game/render/budget';
+import { takeGpuRisk, leaveGpuRisk } from '../game/render/budget';
+import { graphicsFor, ultraAllowed, ultraFit, tryRunning, tryUsed, tryLeft, tryResult, startTry, stopTry, spendTry, noteCrash, tellOnce, testLock, setTestLock } from '../store/ultra';
+import { onStoreChange } from '../store/bus';
+import { ageState } from '../store/account';
+import { UltraSheet, UltraEnd, clock } from './UltraSheet';
 import type { Job } from '../game/story';
 import { WorldMap } from './WorldMap';
 import { RadioCard } from './RadioCard';
@@ -224,14 +228,26 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   // reloaded it) starts on Retro Low, saved, and is told why once the menu is up
   const bootNote = useRef('');
   const [bootShown, setBootShown] = useState('');
-  const [settings, setSettings] = useState<Settings>(() => {
-    const s = loadSettings(), risk = takeGpuRisk();
+  // `saved` is what the player chose, and what is kept; `settings`, everywhere below, is what may be drawn: the same, with
+  // Ultra as Retro Low for somebody who doesn't own it (store/ultra.ts graphicsFor). So a purchase applies at once
+  const [saved, setSettings] = useState<Settings>(() => {
+    const s = loadSettings(), risk = takeGpuRisk(), wasTry = !!risk && tryUsed() && !tryResult() && !ultraAllowed();
+    if (risk && !risk.left) noteCrash();                          // (remembered: this device isn't offered the add-on)
+    if (risk && !ultraAllowed()) {
+      if (risk.left || !wasTry) return s;
+      bootNote.current = 'Your free Ultra try ran this phone short of graphics memory, so it ends here and the game is on Retro Low. Nothing was charged.';
+      const next = { ...s, ...graphicsPatch('retro') }; saveSettings(next); return next;
+    }
     if (!risk || !(s.quality === 'high' || s.quality === 'ultra')) return s;
     const next = { ...s, ...graphicsPatch('retro') };
     saveSettings(next);
     bootNote.current = `The game closed on ${risk.quality === 'ultra' ? 'Ultra' : 'High'} last time (this phone ran short of graphics memory), so it started on Retro Low. You can pick Ultra again in Settings.`;
     return next;
   });
+  const [gate, setGate] = useState(0);                                // counts what can lock or unlock Ultra
+  const settings = useMemo(() => graphicsFor(saved), [saved, gate]);
+  // the one sheet about the Ultra add-on, over whatever opened it, and the card at the end of its free try
+  const [ultraOpen, setUltraOpen] = useState(false), [ultraEnd, setUltraEnd] = useState(false);
   // the menu's tile: Free Drive, or Easy / Medium / Extreme (timed runs, Speed Survival's rules); saved with the settings
   const tile: Tile = settings.tile;
   // Pursuit's starting heat the last time it was picked (the Pursuit tile goes back to it)
@@ -278,8 +294,8 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const [loadShown, setLoadShown] = useState(true);                   // the loading screen, kept up while it fades out
   const [, rerender] = useState(0);                                   // the garage changed the car: the atmosphere follows
   const reportRef = useRef<HTMLTextAreaElement>(null);
-  const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  const settingsRef = useRef(saved);                                  // (the choice, not the picture: update() saves it)
+  settingsRef.current = saved;
   // the graphics check (Game.benchmark): its progress while it runs, and how to stop it
   const [bench, setBench] = useState<null | { i: number; n: number; label: string; manual: boolean }>(null);
   // (owner, 2026-12-02, with a picture of the check's card over the menu: "is there a way to just fully load graphics in
@@ -346,7 +362,6 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   useEffect(() => { (window as unknown as { __notices?: NoticeQueue }).__notices = notices; }, [notices]);
   // the store sheet and its checkout (and Rewards, inside it) are over the menu: notices wait under them rather than
   // cover the product name and the price or catch the taps meant for the sheet (review 2026-12-21), and show when it goes
-  useEffect(() => { notices.hold(panel === 'store'); }, [notices, panel]);
   // Direct links enter through the real street lot and staged walk.
   const goVenue = (g: Game, handoff?: { from: number; shown: () => void }) => {
     void g.jumpToVenue(START_VENUE, handoff).then(ok => {
@@ -368,8 +383,20 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
 
   const update = (patch: Partial<Settings>) => {
     const next = { ...settingsRef.current, ...patch };
-    setSettings(next); saveSettings(next); game.current?.updateSettings(next);
+    settingsRef.current = next;
+    setSettings(next); saveSettings(next); game.current?.updateSettings(next);     // (the game asks store/ultra.ts too)
   };
+  // Ultra bought, restored, refunded or signed out of, or the free try begun or over: the picture follows at once, in place
+  useEffect(() => onStoreChange(() => {
+    setGate((n) => n + 1);
+    const g = game.current;
+    if (g && graphicsOf(g.settings) !== graphicsOf(graphicsFor(settingsRef.current))) g.updateSettings(settingsRef.current);
+  }), []);
+  useEffect(() => {
+    const go = () => leaveGpuRisk(true), back = () => leaveGpuRisk(false);
+    addEventListener('pagehide', go); addEventListener('pageshow', back);
+    return () => { removeEventListener('pagehide', go); removeEventListener('pageshow', back); };
+  }, []);
   // (the HUD's ABS | TCS switches left on 2026-11-24: ABS is always on, TCS follows the handling, settings.ts assistsFor)
 
   useEffect(() => {
@@ -387,6 +414,11 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         loading: (on, text, progress) => { if (text) setLoadingText(text); setLoadProgress((was) => (!on ? was : progress !== undefined ? Math.max(0, Math.min(1, progress)) : null)); setBusy(on); },
         context: (l, note) => { setLostNote(note ?? ''); setLostBack(!l); setLost(l || !!note); },
         settings: (p) => update(p),
+        tryOver: () => {
+          // one quiet card, once, over the drive that goes on; nothing is offered where Ultra ran slow, or to a child
+          if (tryResult() === 'ran' && ageState() !== 'under13') { if (tellOnce()) setUltraEnd(true); }
+          else toast('Your free Ultra try is over \u00b7 back on Retro Low', 'info', 'tip');
+        },
         hudToggle: (on) => setHudOn(on),
         intro: (phase) => setIntroUi(phase),
         corner: (c) => update({ corner: c }),
@@ -402,6 +434,9 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     // the suite's way to change a setting the way Settings does (the App's state, the save and the game together), for a
     // change a player makes with a choice too heavy for a software-rendered test (leaving Retro Low for Ultra)
     (window as unknown as { __updateSettings: (p: Partial<Settings>) => void }).__updateSettings = (p) => update(p);
+    // (test builds only) the free Ultra try and the lock, for the suite: the same calls the game makes
+    if (ownerAllowed()) (window as unknown as { __ultra: unknown }).__ultra = { state: () => ({ allowed: ultraAllowed(), lock: testLock(), trying: tryRunning(), left: tryLeft(), result: tryResult(), fit: ultraFit() }),
+      lock: setTestLock, spend: (s: number, heavy?: boolean) => { const r = spendTry(s, heavy); if (r === 'over') g.tryEnded(); return r; } };
     (window as unknown as { __castBudget: () => Promise<unknown> }).__castBudget = (pack?: boolean) => import('./castStage').then((m) => m.castBudget([2, 1, 0], pack === true));
     (window as unknown as { __castInfo: () => Promise<unknown> }).__castInfo = () => import('./castStage').then((m) => { let s = {}; try { s = JSON.parse(localStorage.getItem('tsu.settings') ?? '{}') ?? {}; } catch { /* no save */ } return m.castInfo(s); });
     g.init().then(() => {
@@ -473,6 +508,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     if (!r) return;
     if (r.inconclusive) { toast(`Graphics check: frames sat at ${r.cap ?? 30} fps in every round, so the check couldn't tell (the display may cap them). Your settings stay`, 'info'); return; }
     const what = `${QUALITY[r.quality].label}${r.scale < 1 ? ` at ${Math.round(r.scale * 100)}% resolution` : ''}${r.target === 30 ? ', a steady 30 fps' : ''}`;
+    if (manual && graphicsOf(r) === 'ultra' && !ultraAllowed()) { setGate((n) => n + 1); toast(`Graphics check: this device holds ${what} \u00b7 Ultra is an add-on, in Settings under Graphics`, 'info'); return; }
     if (manual) { update({ ...graphicsPatch(graphicsOf(r)), qualityChosen: false }); toast(`Graphics check: ${what}`, 'info'); return; }
     const now = settingsRef.current, cur = presetFor(now).label;
     toast(`Graphics check: this device holds ${what}. ${now.qualityChosen ? 'Your own choice stays' : `${cur} stays; Settings > Graphics has the rest`}`, 'info');
@@ -538,6 +574,8 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   // Restart and Drive again repeat the trip without overwriting the player's saved start or exit.
   const clubTrip = useRef<ClubDrive>();
   const drive = (t: Tile = tile, club: ClubDrive | undefined = clubTrip.current, activity?: string) => {
+    if (t !== 'free') stopTry();                                    // the free Ultra try is for Free Drive; what is left is kept
+    setUltraEnd(false);
     if (activity) club = undefined;
     clubTrip.current = club;
     setMoreOpen(false); if (t !== settingsRef.current.tile) update({ tile: t }); setPanel(null); setResult(null); setNavTarget(null);
@@ -566,7 +604,21 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const startActivity = (id: string) => drive('free', undefined, id);
   const resume = () => { setPanel(null); game.current?.setPaused(false); setScreen('playing'); };
   const openFeedback = () => { if (game.current) setReport(formatReport(game.current.report())); setPanel('feedback'); };
-  const toMenu = () => { notices.clear(keepAfterDrive); clubTrip.current = undefined; setPanel(null); setResult(null); game.current?.quitToMenu(); setScreen('menu'); };
+  const toMenu = () => { stopTry(); setUltraEnd(false); notices.clear(keepAfterDrive); clubTrip.current = undefined; setPanel(null); setResult(null); game.current?.quitToMenu(); setScreen('menu'); };
+  // the sheet about Ultra (UltraSheet.tsx). Opening it from Ultra's side of Settings > Graphics is the player choosing Ultra:
+  // that is saved, so owning it applies at once
+  const wantUltra = () => { if (graphicsOf(settingsRef.current) !== 'ultra') update(graphicsPatch('ultra')); };
+  const ultraDrive = () => { setUltraOpen(false); if (screen === 'menu') drive('free', undefined); else resume(); };
+  useEffect(() => { notices.hold(panel === 'store' || ultraOpen); }, [notices, panel, ultraOpen]);
+  // the try says that it has begun, and when its last seconds come; between the two there is only the drive
+  const trying = tryRunning();
+  useEffect(() => {
+    if (!trying || screen !== 'playing' || busy) return;
+    toast(`Ultra free try \u00b7 ${clock(tryLeft())} of driving`, 'info', 'tip', 4500);
+    let last = tryLeft() <= 15;
+    const id = window.setInterval(() => { if (!last && tryLeft() <= 15) { last = true; toast('15 seconds of Ultra left', 'info', 'tip', 4000); } }, 500);
+    return () => window.clearInterval(id);
+  }, [trying, screen, busy, toast]);
   const navigate = (label: string | null) => {
     if (game.current?.navigateTo(label)) setNavTarget(label);
     setPanel(null);
@@ -576,6 +628,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
+      if (e.code === 'Escape' && ultraOpen) { if (!document.querySelector('.store-sheet')) setUltraOpen(false); e.stopImmediatePropagation(); return; }
       if (e.code==='Escape' && panel==='store') {
         const up=document.querySelector<HTMLButtonElement>('[data-ultra-back]');
         if(up){up.click();e.stopImmediatePropagation();return;}
@@ -760,7 +813,8 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       case 'showcase': return game.current ? { cls: 'profile', body: <Showcase game={game.current} settings={settings} token={visitor} back={() => setPanel(visitor ? null : 'profile')} /> } : null;
       case 'settings': return {
         cls: 'wide settings', body: <SettingsPanel game={game.current} settings={settings} update={update} sec={setSec} setSec={setSetSec} onDone={() => setPanel(null)} onFeedback={openFeedback}
-          inMenu={screen === 'menu'} benching={!!bench} runBench={() => void runBench(true)} coarse={coarse} testBuild={TEST_BUILD} />,
+          inMenu={screen === 'menu'} benching={!!bench} runBench={() => void runBench(true)} coarse={coarse} testBuild={TEST_BUILD}
+          onUltra={() => { wantUltra(); if (!tryRunning()) setUltraOpen(true); }} onRetro={() => { stopTry(); update(graphicsPatch('retro')); }} />,
       };
       default: return null;
     }
@@ -1131,7 +1185,9 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
 
       {/* away from the main menu (pause, results) a panel is a card of its own over the paused drive */}
       {!inMenu && pv && <div className="overlay center themed"><div className={'panel ' + pv.cls}>{pv.body}</div></div>}
-      {panel === 'store' && game.current && <Store game={game.current} onClose={() => setPanel(null)} />}
+      {panel === 'store' && game.current && <Store game={game.current} onClose={() => setPanel(null)} onUltra={() => setUltraOpen(true)} />}
+      {ultraOpen && game.current && <UltraSheet game={game.current} from={screen === 'menu' ? 'menu' : tile === 'free' ? 'free' : 'pursuit'} onWant={wantUltra} onDrive={ultraDrive} onClose={() => setUltraOpen(false)} />}
+      {ultraEnd && playing && <UltraEnd onNo={() => setUltraEnd(false)} onSee={() => { setUltraEnd(false); game.current?.setPaused(true); setUltraOpen(true); }} />}
       {/* the World Map fills the screen over the menu or the paused drive (WorldMap.tsx) */}
       {panel === 'map' && game.current && (
         <WorldMap game={game.current} driving={screen !== 'menu'} navTarget={navTarget} focusHome={mapHome} onClose={() => { setMapHome(undefined); setPanel(null); }}

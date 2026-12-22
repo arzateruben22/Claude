@@ -24,8 +24,8 @@ import { IOS_APP } from '../platform';
 import { APPLE_IAP } from './iap';
 import { sessionLoad, sessionSave, shortId } from './bus';
 import { current, accessToken, ensureProfile, ageState } from './account';
-import { grantTest, restore, serialOf, Receipt } from './entitlements';
-import { skuById, saleState, carFor, CAR_NAMES, Sku, grantsAt, HYPERCAR_REGULAR_SKU } from './catalog';
+import { grantTest, restore, serialOf, has, ULTRA_ENTITLEMENT, HAVE_ULTRA, Receipt } from './entitlements';
+import { skuById, saleState, carFor, CAR_NAMES, Sku, grantsAt, HYPERCAR_REGULAR_SKU, ULTRA_SKU } from './catalog';
 import { HAVE_IT } from './hypercar';
 import { FOUNDER_LIMIT } from '../game/founder';
 
@@ -102,6 +102,7 @@ export function precheck(req: CheckoutRequest, now = Date.now()): { ok: true; it
   const sale = saleState(item, now);
   if (!sale.ok) return { ok: false, code: 'refused', message: sale.why };
   if (item.sku === HYPERCAR_REGULAR_SKU && req.garage.includes('oc-hyper')) return { ok: false, code: 'refused', message: HAVE_IT };
+  if (item.sku === ULTRA_SKU && has(ULTRA_ENTITLEMENT)) return { ok: false, code: 'refused', message: HAVE_ULTRA };
   if (ageState() !== 'ok') return { ok: false, code: 'refused', message: 'The store is for players 13 and over.' };
   if (!current()) return { ok: false, code: 'auth', message: 'Sign in first, so your items are saved to your account.' };
   if (!req.adultOrGuardian) return { ok: false, code: 'invalid', message: 'Tick the box to say you are 18 or over, or that a parent or guardian has said yes.' };
@@ -200,8 +201,11 @@ const REFUSED: Record<string, string> = {
   none_left: `All ${FOUNDER_LIMIT} Founder Editions were taken before this payment went through, ${REFUNDED} The regular OC Hypercar drives exactly the same.`,
   duplicate: `This account already has an OC Hypercar Founder Edition, and it is one to a player, ${REFUNDED}`,
   owned: `This account already has the OC Hypercar, ${REFUNDED}`,
+  'owned ultra-graphics': `This account already has Ultra graphics, ${REFUNDED}`,
   window: `This item was no longer sold when the checkout started, ${REFUNDED}`,
 };
+
+const refusedText = (p: { sku: string; refused_why?: string | null }) => REFUSED[`${p.refused_why} ${p.sku}`] ?? REFUSED[p.refused_why ?? ''];
 
 // Poll our own purchases table for the session Stripe sent you back with, then reload your items. The webhook
 // usually lands within seconds; after about 20 s the store says so and the items appear on the next Restore.
@@ -227,13 +231,13 @@ export async function confirmReturn(onState: (s: ReturnState) => void): Promise<
       try {
         const r = await fetch(`${CONFIG.supabaseUrl}/rest/v1/purchases?select=sku,amount_cents,currency,status,created_at,refused_why,settled_at&stripe_session_id=eq.${encodeURIComponent(sessionId)}`, { headers: sbHeaders(token, false) });
         const rows = r.ok ? await r.json() as { sku: string; amount_cents: number; currency: string; status: string; created_at: string; refused_why?: string | null; settled_at?: string | null }[] : [];
-        if (rows[0]?.status === 'refused') { onState({ kind: 'slow', message: REFUSED[rows[0].refused_why ?? ''] ?? `This purchase could not be completed, ${REFUNDED}` }); return; }
+        if (rows[0]?.status === 'refused') { onState({ kind: 'slow', message: refusedText(rows[0]) ?? `This purchase could not be completed, ${REFUNDED}` }); return; }
         // Stripe's refund can land before the player is back: the row then reads 'refunded' (and keeps the reason it was
         // refused for, if it was). Say so at once: nothing will "appear in a minute or two" for a payment that went back.
-        if (rows[0]?.status === 'refunded') { onState({ kind: 'slow', message: REFUSED[rows[0].refused_why ?? ''] ?? 'This payment was refunded in full, so nothing was added. Stripe emails you about the refund.' }); return; }
+        if (rows[0]?.status === 'refunded') { onState({ kind: 'slow', message: refusedText(rows[0]) ?? 'This payment was refunded in full, so nothing was added. Stripe emails you about the refund.' }); return; }
         const item = rows[0] ? skuById(rows[0].sku) : null;
         // (the OC Hypercar's number and grants land together, a moment after the payment is written down: settled_at)
-        if (rows[0]?.status === 'paid' && (rows[0].settled_at || !item?.grants.includes('car-oc-hyper'))) {
+        if (rows[0]?.status === 'paid' && (rows[0].settled_at || !(item?.grants.includes('car-oc-hyper') || item?.sku === ULTRA_SKU))) {
           await restore();
           const test = sessionId.startsWith('cs_test_'), number = item?.serial ? serialOf('plaque-founder-edition') : undefined;
           // A real Founder Edition's receipt never goes out without its number. If the items couldn't be read just now (a

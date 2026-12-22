@@ -84,12 +84,13 @@ certificate verification, consent records and cancellation review.
 Existing device-only entitlements and entitlement IDs remain separate. Never reissue an old SKU as a gem
 product. The historical catalog below retains its own optional bridge contract.
 
-## The four items the store lists
+## The five items the store lists
 
 | Catalog sku | Product id | Type | Reference name | Price (web) | App Store price | In version 1? |
 | --- | --- | --- | --- | --- | --- | --- |
 | `hypercar-founder` | `com.topspeedoc.ultra.hypercar_founder` | Non-Consumable | OC Hypercar Founder Edition | $24.99 | **$24.99** (owner, 2026-12-21; it was $9.99) | **Not before the flames, the emblem and the live server steps below**: 200 made, ever |
 | `hypercar-regular` | `com.topspeedoc.ultra.hypercar_regular` | Non-Consumable | OC Hypercar | $9.99 | **$9.99** (owner, 2026-12-21) | **Yes** |
+| `ultra-graphics` | `com.topspeedoc.ultra.ultra_graphics` | Non-Consumable | Ultra graphics | $9.99 | **$9.99** (owner, 2026-12-21) | **Yes** |
 | `founders-package` | `com.topspeedoc.ultra.founders_package` | Non-Consumable | Founders Package | $4.99 | **$4.99** (owner, 2026-12-15) | **Yes** |
 | `cast-pack-duo` | `com.topspeedoc.ultra.chad_pack` | Non-Consumable | Chad Pack | $12.99 (not on sale) | **$12.99** (owner, 2026-12-15) | **No**: not on sale and hidden in the app (`SHOW_COMING_SOON`); owner decision B5 |
 
@@ -212,6 +213,28 @@ it and change the price; the product ID can't be changed and doesn't need to be.
   under the best car you can earn. The same car is free to earn by driving (400 active miles and a 4:00 Heat 5 Pursuit
   run), with no deadline; this is the skip-the-drive version. No account needed. Restore Purchases is on the Store
   screen."
+
+**Ultra graphics** (`com.topspeedoc.ultra.ultra_graphics`)
+
+In App Store Connect: your app → In-App Purchases (under Monetization) → **+**.
+
+- Type: **Non-Consumable**
+- Reference Name: `Ultra graphics`
+- Product ID: `com.topspeedoc.ultra.ultra_graphics` (exactly; it can never be changed or used again)
+- Availability: every country the app is in
+- Price: **$9.99** (United States as the base; Apple fills in the other countries)
+- Family Sharing: **off**
+- Localization, English (U.S.):
+- Display name (14): `Ultra graphics`
+- Description (41): `The full-detail picture mode. Looks only.`
+- Review screenshot: the Ultra graphics sheet (Settings → Graphics → Ultra) showing the comparison and the price, from the
+  app build on a phone
+- Review note: "One purchase, kept for good. It turns on Ultra, the game's full-detail picture mode, in Settings → Graphics.
+  It changes looks only: every car, street, mode, reward and score is the same in Retro Low, the free picture mode. To find
+  it: Settings → Graphics → tap Ultra. On a phone the game hasn't measured yet, the sheet asks the player to use the free try
+  first (three minutes of driving in Free Drive, once a device, no payment) and shows Buy when the try has run well, so
+  nobody pays for a picture their phone can't draw. The OC Hypercar Founder Edition includes Ultra graphics; a player who
+  owns that is never shown this price. No account needed. Restore Purchases is on the same sheet and on the Store screen."
 
 **Founders Package** (`com.topspeedoc.ultra.founders_package`)
 - Display name (16): `Founders Package`

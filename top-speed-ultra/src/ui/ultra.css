@@ -1,0 +1,80 @@
+/* The Ultra graphics add-on's sheet and the card at the end of its free try (UltraSheet.tsx), on the style guide's night:
+   #060d19 under slate outlines #30445c, ice #9be6ff for the choice, mint #84efd7 for what is yours. One picture, one line, one
+   price. Contrast on #0a1424 (WCAG): #f4f8ff 17.3:1, #b7c4d6 10.4:1, #9be6ff 13.4:1, #84efd7 13.4:1, #ffd9a1 13.8:1. */
+.overlay.ultra-ov { z-index: 45; background: radial-gradient(120% 90% at 50% 45%, rgba(3, 7, 14, 0.62) 0%, rgba(3, 7, 14, 0.86) 100%); }
+.overlay.center .panel.u-sheet { --u-dim: #b7c4d6; --u-line: #30445c; position: relative; display: grid; gap: 0; width: min(440px, 100%); padding: 0; overflow: hidden; clip-path: none; border-radius: 16px;
+  color: #f4f8ff; background: linear-gradient(180deg, #0d192b 0%, #060d19 70%); border: 1px solid var(--u-line); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.panel.u-sheet::before, .panel.u-sheet::after { content: none; }
+.u-x { position: absolute; z-index: 3; top: 8px; right: 8px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; cursor: pointer; color: #f4f8ff; background: none; }
+.u-x::before { content: ""; position: absolute; z-index: -1; inset: 6px; border-radius: 50%; background: rgba(6, 13, 25, 0.72); }
+.u-sheet :is(button, input):focus-visible, .ultra-end button:focus-visible { outline: 2px solid #9be6ff; outline-offset: 2px; }
+.u-sheet h2:focus { outline: none; }
+
+/* the comparison */
+.u-cmp { position: relative; margin: 0; aspect-ratio: 16 / 10; overflow: hidden; background: #060d19; touch-action: pan-y; }
+.u-cmp img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
+.u-cmp-on { clip-path: inset(0 0 0 var(--at)); }
+.u-tag { position: absolute; bottom: 10px; padding: 5px 9px; border-radius: 6px; font: 700 12px/1.1 var(--f-ui); color: #f4f8ff; background: rgba(6, 13, 25, 0.78); }
+.u-tag.off { left: 10px; } .u-tag.on { right: 10px; color: #9be6ff; }
+.u-cmp-line { position: absolute; top: 0; bottom: 0; left: var(--at); width: 2px; margin-left: -1px; background: #f4f8ff; box-shadow: 0 0 10px rgba(0, 0, 0, 0.5); }
+.u-cmp-line b { position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; transform: translate(-50%, -50%); color: #060d19; background: #f4f8ff; }
+.u-cmp input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; -webkit-appearance: none; appearance: none; }
+.u-cmp input::-webkit-slider-thumb { -webkit-appearance: none; width: 48px; height: 400px; }
+.u-cmp:focus-within .u-cmp-line b { box-shadow: 0 0 0 3px #060d19, 0 0 0 5px #9be6ff; }
+
+.u-body { display: grid; gap: 10px; padding: 18px 20px calc(16px + env(safe-area-inset-bottom)); }
+.u-sheet .u-body h2 { margin: 0; font: italic 800 26px/1.05 "Montserrat", "Arial Black", var(--f-ui); letter-spacing: -0.01em; text-transform: none; color: #f4f8ff; }
+.u-body p { margin: 0; }
+.u-what { font-size: 15px; line-height: 1.42; color: #f4f8ff; }
+.u-looks { font-size: 13.5px; line-height: 1.42; color: var(--u-dim); }
+.u-fit { padding: 10px 12px; border-radius: 10px; font-size: 14px; line-height: 1.42; color: #ffd9a1; background: rgba(255, 190, 90, 0.08); box-shadow: inset 0 0 0 1px rgba(255, 217, 161, 0.34); }
+.u-yours { font-size: 14.5px; line-height: 1.42; color: #84efd7; }
+.u-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 9px; padding-top: 4px; }
+.u-price b { font: 800 26px/1 var(--f-ui); font-variant-numeric: tabular-nums; color: #f4f8ff; }
+.u-price span { font-size: 14px; color: var(--u-dim); }
+.u-price small { flex-basis: 100%; font-size: 12px; line-height: 1.3; color: var(--u-dim); }
+.u-acts { display: grid; gap: 8px; padding-top: 4px; }
+.u-sheet .u-acts .btn { width: 100%; min-height: 50px; padding: 0 16px; clip-path: none; transform: none; border: 1px solid var(--u-line); border-radius: 12px; font: 700 16px/1.15 var(--f-ui); letter-spacing: 0; text-transform: none; color: #f4f8ff; background: rgba(155, 230, 255, 0.05); box-shadow: none; }
+.u-sheet .u-acts .btn::before, .u-sheet .u-acts .btn::after { content: none; }
+.u-sheet .u-acts .btn.primary { border-color: #9be6ff; color: #06131f; background: #9be6ff; }
+.u-small { font-size: 12.5px; line-height: 1.42; color: var(--u-dim); }
+.u-restore { justify-self: start; min-height: 44px; padding: 0; border: 0; cursor: pointer; font: 600 14px/1 var(--f-ui); color: #9be6ff; background: none; text-decoration: underline; text-underline-offset: 3px; }
+.u-restore:disabled { color: var(--u-dim); cursor: default; }
+.u-note { font-size: 13.5px; line-height: 1.42; color: #f4f8ff; }
+.u-note.ok { color: #84efd7; }
+
+/* a phone: the sheet stands on the foot of the screen */
+@media (max-width: 700px) { .overlay.center .panel.u-sheet { width: 100%; border-radius: 18px 18px 0 0; border-width: 1px 0 0; } }
+/* a phone on its side: the picture beside the words */
+@media (max-height: 520px) and (min-width: 600px) {
+  .overlay.center.ultra-ov { place-items: center; align-items: center; padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+  .overlay.center .panel.u-sheet { grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr); width: min(800px, 100%); max-height: calc(100dvh - 16px); border-width: 1px; border-radius: 16px; }
+  .u-cmp { aspect-ratio: auto; min-height: 0; }
+  .u-body { max-height: calc(100dvh - 18px); overflow-y: auto; gap: 7px; padding: 14px 18px 10px; }
+  .u-sheet .u-body h2 { padding-right: 36px; font-size: 22px; }
+  .u-what { font-size: 14px; } .u-looks { font-size: 12.5px; }
+  .u-acts { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .u-sheet .u-acts .btn { min-height: 46px; padding: 0 10px; font-size: 14.5px; }
+}
+
+/* the end of the free try: over the windscreen's top, clear of the wheel, the pedals and the map */
+.ultra-end { position: absolute; z-index: 29; left: 50%; top: 22%; transform: translateX(-50%); display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 4px 8px; width: min(420px, calc(100vw - 24px)); padding: 8px 8px 8px 16px;
+  color: #f4f8ff; background: rgba(6, 13, 25, 0.88); border: 1px solid #30445c; border-radius: 14px; animation: notice-fade 0.3s linear both; }
+.ultra-end p { display: grid; gap: 2px; margin: 0; }
+.ultra-end b { font: 700 14.5px/1.2 var(--f-ui); }
+.ultra-end span { font-size: 12.5px; line-height: 1.3; color: #b7c4d6; }
+.ultra-end .btn { min-height: 44px; padding: 0 16px; clip-path: none; transform: none; border: 1px solid #9be6ff; border-radius: 10px; font: 700 14px/1 var(--f-ui); letter-spacing: 0; text-transform: none; color: #9be6ff; background: none; }
+.ultra-end .btn::before, .ultra-end .btn::after { content: none; }
+.ultra-end .u-no { min-height: 44px; padding: 0 10px; border: 0; cursor: pointer; font: 600 14px/1 var(--f-ui); color: #b7c4d6; background: none; }
+.app[data-hud="pp"] .ultra-end { top: calc(var(--sa-t) + var(--map) + 116px); }
+.app[data-hud="pl"] .ultra-end { top: calc(var(--sa-t) + 156px); }
+
+/* Settings > Graphics while Ultra is locked: the same two-way choice, the second side with its lock and price */
+.seg button .u-seg { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.u-lock { flex: none; }
+.set .u-more { margin-left: 4px; padding: 0; min-height: 0; border: 0; cursor: pointer; font: inherit; color: var(--ice-text, #9be6ff); background: none; text-decoration: underline; text-underline-offset: 3px; }
+
+/* the Store's card for it */
+.store .store-ultra { display: grid; gap: 10px; }
+.store .store-ultra img { display: block; width: 100%; aspect-ratio: 16 / 7; object-fit: cover; border-radius: 6px; }
+.store .store-includes { margin: 0; padding: 8px 12px; font-size: 13.5px; line-height: 1.4; color: var(--ink); background: var(--night); box-shadow: inset 3px 0 0 var(--good); }

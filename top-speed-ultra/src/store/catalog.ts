@@ -18,7 +18,7 @@ import { IOS_APP } from '../platform';
 // 200 with no end date. The server's copy and the checker read the same file.
 export const FOUNDER_UNTIL: string = founderJson.FOUNDER_UNTIL;
 
-export type Kind = 'pack' | 'livery' | 'kit' | 'style' | 'tip' | 'club' | 'app';   // app: an iPhone app item (catalog-app.ts)
+export type Kind = 'pack' | 'livery' | 'kit' | 'style' | 'tip' | 'club' | 'graphics' | 'app';   // app: an iPhone app item (catalog-app.ts)
 export type Status = 'ready' | 'hook' | 'build';
 export type FinishName = 'gloss' | 'metallic' | 'satin' | 'pearl';
 
@@ -117,6 +117,8 @@ export const FOUNDER_SKU = 'founder-pack-2026';
 // the OC Hypercar, two ways (owner, 2026-12-21): one of 200 numbered Founder Editions, or the regular car, no limit
 export const HYPERCAR_SKU = 'hypercar-founder';
 export const HYPERCAR_REGULAR_SKU = 'hypercar-regular';
+// the Ultra graphics add-on (owner, 2026-12-21); also included in the Founder Edition. Its price is catalog.json's
+export const ULTRA_SKU = 'ultra-graphics';
 // the Founder Pack's successor (the owner, 2026-11-17: the Colour Studio merged into it), coming soon
 export const FOUNDERS_SKU = 'founders-package';
 

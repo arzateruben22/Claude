@@ -31,6 +31,7 @@ import { RetroStyle, GAME_RETRO } from './render/style';
 import { Input, Controls } from './input';
 import { configureTextures, leanTextures } from './textures';
 import { deviceClass, capPreset, armGpuRisk, clearGpuRisk } from './render/budget';
+import { graphicsFor, tryRunning, spendTry, noteCrash, ultraAllowed } from '../store/ultra';
 import type { DeviceClass } from './render/budget';
 import { Network, Hit, Sign, Overpass, GANTRY_AHEAD, GANTRY_MIN_S } from './world/Network';
 import { Path, Junction, ORIGIN, STEP } from './world/Path';
@@ -341,6 +342,8 @@ export interface GameEvents {
   /** Pursuit's intro (pursuitIntro.ts): a shot is up ('full', or 'still' for reduced motion), the HUD fades in ('hud'),
    *  a retry's flash of the lights ('flash'), or it is over and the player has control ('off') */
   intro?: (phase: IntroPhase) => void;
+  /** the free Ultra try's last second was driven: the picture goes back to Retro Low, the drive goes on */
+  tryOver?: () => void;
 }
 
 /** a store finish on the showroom's car: the paint entitlement's id, its colour, its finish numbers, its calipers */
@@ -825,7 +828,7 @@ export class Game {
   visited = new Set<string>();       // freeways driven this session (for tests and the profile)
 
   constructor(private host: HTMLElement, settings: Settings, private ev: GameEvents) {
-    this.settings = settings;
+    this.settings = graphicsFor(settings);     // (Ultra only for who has it: store/ultra.ts)
     this.seedDisplay();
     const canvas = document.createElement('canvas');
     canvas.className = 'game-canvas';
@@ -984,14 +987,44 @@ export class Game {
   // actual shaders and shadow storage only. Warm-ups run one at a time (warmChain).
   private warming = 0;
   private starts = 0;                // runs started (a switch's sheet doesn't take down a newer run's loading screen)
-  // a new preset mid-drive: the drive stays as it is (paused under Settings) behind a "Preparing Ultra" sheet until the
-  // warm-up is done; the frame loop draws nothing meanwhile
-  private async prepareSwitch() {
-    if (!this.warmNeeded()) return this.warmUp(null);
-    const text = `Preparing ${presetFor(this.settings).label}`, run = this.starts;
-    this.ev.loading(true, text, 0);
-    await this.warmUp(text, 0, 1);
-    if (run === this.starts) this.ev.loading(false);
+  // A new preset, in place (owner's brief, 2026-12-21: "no loading screen, fade or restart"): the last picture is held as a
+  // still over the canvas while the new preset is built and warmed up underneath, and goes with the first real frame of it.
+  // The drive is where it was: nothing moves meanwhile (the frame loop waits for the warm-up), paused or not. The still is
+  // one frame in memory for as long as the change takes, then freed.
+  private still: HTMLCanvasElement | null = null;
+  private holdStill() {
+    if (this.still || this.ctxLost || !this.raf || !this.roads || document.hidden || this.covered) return;
+    try {
+      const cv = this.renderer.domElement;
+      this.draw(performance.now(), 0);                           // (the drawing buffer keeps nothing between frames: draw, then copy at once)
+      const s = document.createElement('canvas'); s.width = cv.width; s.height = cv.height;
+      const x = s.getContext('2d'); if (!x) return;
+      x.drawImage(cv, 0, 0);
+      s.className = 'game-still'; s.setAttribute('aria-hidden', 'true');
+      cv.after(s); this.still = s;
+    } catch (e) { console.warn('still', e); }
+  }
+  // the frame loop waits from the moment the preset changes until its warm-up is over
+  private swaps = 0;
+  private swapUnder() {
+    this.swaps++;
+    void this.warmUp(null).finally(() => { this.swaps--; this.lastDrawn = 0; this.last = performance.now(); });
+  }
+  private dropStill() { const s = this.still; if (!s) return; this.still = null; s.remove(); s.width = s.height = 0; }
+  /** a change of preset is still on its way to the screen */
+  get switching() { return !!this.still || this.swaps > 0 || this.warming > 0; }
+  // the seconds of the free Ultra try, as they are driven in Free Drive (store/ultra.ts keeps the count)
+  private tryMs = 0;
+  /** (tests, through App's __ultra) the try's last second was spent by hand */
+  tryEnded() { this.ev.tryOver?.(); }
+  private tryTick(intervalMs: number) {
+    if (!tryRunning()) { this.tryMs = 0; return; }
+    if (this.paused || this.attract || this.intro || this.foot || this.mode !== 'free' || this.settings.quality !== 'ultra') return;
+    this.tryMs += Math.min(1000, Math.max(0, intervalMs));
+    if (this.tryMs < 500) return;
+    const s = this.tryMs / 1000; this.tryMs = 0;
+    // (every effect stepped down, and still aiming at a steady 30: this device can't hold Ultra)
+    if (spendTry(s, this.govOn() && this.gov.target === T30 && this.gov.level >= this.gov.rungs.length) === 'over') this.ev.tryOver?.();
   }
   private warmChain: Promise<void> = Promise.resolve();
   // the crash-loop breaker (render/budget.ts): when the last phone warm-up finished (0: none pending), frames since
@@ -1532,7 +1565,9 @@ export class Game {
     return this.profile.setStoreCars(owned, all);
   }
 
-  updateSettings(s: Settings) {
+  updateSettings(asked: Settings) {
+    const s = graphicsFor(asked);              // (Ultra only for who has it: store/ultra.ts)
+    if (s.quality !== this.settings.quality || s.style !== this.settings.style) this.holdStill();
     const q = this.settings.quality !== s.quality, d = this.settings.density !== s.density, st = this.settings.style !== s.style;
     const ad = this.settings.adaptive !== s.adaptive || this.settings.qualityChosen !== s.qualityChosen;
     const atmo = s.time !== this.settings.time || s.weather !== this.settings.weather;
@@ -1558,9 +1593,9 @@ export class Game {
     if (q) {
       this.stopBench();                    // a graphics check running on the menu is moot once the player picks a preset
       configureTextures(capPreset(QUALITY[s.quality], this.dev).texture, this.renderer.capabilities.getMaxAnisotropy()); this.applyQuality(true);
-      // the new preset prepared before it is driven: mid-drive (the pause screen's Settings) behind a short "Preparing
-      // Ultra" sheet; on the menu quietly, for its film camera (the run's warm-up does the rest at its start)
-      if (this.attract) void this.warmUp(null); else void this.prepareSwitch();
+      // the new preset prepared before it is seen: mid-drive every camera, on the menu its film camera (the run's warm-up
+      // does the rest at its start), both under the held still
+      this.swapUnder();
     }
     else if (st) this.applyQuality();
     else if (ad || d) { if (ad) this.startScale = this.pickStart(); this.govLadder(!ad); }   // Adaptive quality switched (from the top of the ladder, at its start scale), or a traffic step came or went
@@ -2883,13 +2918,16 @@ export class Game {
     if (this.ctxLost) return;
     this.deviceRun?.stop('Graphics context lost');
     this.ctxLost = true;
+    this.dropStill();
     this.setPaused(true);
     const q = this.preset();
     this.lossNote = '';
     if (q.post && !this.benchQ && !this.retroDown && !document.hidden && (this.dev.phone || this.warming > 0)) {   // (hidden: the app went to the background, not memory)
-      this.lossNote = `${q.label} needed more graphics memory than this ${this.dev.phone ? 'phone' : 'device'} gave it, so the game comes back on Retro Low. You can pick Ultra again in Settings.`;
+      const trying = tryRunning();
+      this.lossNote = `${q.label} needed more graphics memory than this ${this.dev.phone ? 'phone' : 'device'} gave it, so ${trying ? 'your free Ultra try ends here and ' : ''}the game comes back on Retro Low.${trying || !ultraAllowed() ? ' Nothing was charged.' : ' You can pick Ultra again in Settings.'}`;
       this.riskArmed = false; this.riskAt = 0; clearGpuRisk();
       this.retroDown = true;
+      if (this.dev.phone || trying) noteCrash();                  // (remembered: this device isn't offered the add-on)
       // (the world is rebuilt for Retro Low now, while nothing can be drawn; the restore then makes Retro's targets only)
       try { if (this.ev.settings) this.ev.settings(graphicsPatch('retro')); else this.updateSettings({ ...this.settings, ...graphicsPatch('retro') }); } catch (err) { console.warn('step down', err); }
       this.retroDown = false;
@@ -3224,7 +3262,7 @@ export class Game {
 
   private frame = (now: number) => {
     this.raf = requestAnimationFrame(this.frame);
-    if (this.warming > 0) return;                                  // the warm-up draws its own hidden frames behind the loading screen
+    if (this.warming > 0 || this.swaps > 0) return;                // the warm-up draws its own hidden frames behind the loading screen, or under a held still
     // a steady 30 where the governor aims at it: every other display frame at 60 Hz (rendering only ever on rAF)
     if (!this.crossing && this.gov.target === T30 && this.govOn() && now - this.lastDrawn < T30 - 4) return;
     const t0 = performance.now();
@@ -3232,6 +3270,8 @@ export class Game {
     this.frames++;
     if (this.ctxLost) return;
     this.riskTick();
+    this.tryTick(interval);
+    if (this.swaps > 0) return;                                    // (the try ended on this frame: Retro Low is on its way)
     let dt = (now - this.last) / 1000; this.last = now;
     if (!(dt > 0)) dt = 1 / 60;
     dt = Math.min(dt, 0.1);
@@ -3293,6 +3333,7 @@ export class Game {
     this.car.updateSunShade(this.env.sunDir, dt, false, this.renderer.shadowMap.enabled ? this.net : undefined);     // the sun on the driver's arms through the cabin's glass and under bridges' decks where the world casts shadows (hands-sun.ts)
     this.probeTick(dt);                // the reflection probe's step for this frame (a face or the filter), before the frame's own views
     this.draw(now, dt);
+    if (this.still) this.dropStill();                              // the new preset's first real frame is down
     if (!this.photo) this.renderCorner(dt);
     if (!this.attract) {
       this.audio.update(dt, { rpm: this.phys.rpm, throttle: this.phys.throttleOut, speed: Math.abs(this.phys.vx), slip: Math.max(this.phys.slipR, this.phys.slipF) + (this.input.c.handbrake ? 0.2 : 0), limiter: this.phys.limiter, scrape: this.scrape, cockpit: this.cam === 'cockpit' || this.cam === 'free', reverse: this.phys.gear < 0 || this.phys.vx < -0.3 });
@@ -5072,7 +5113,8 @@ export class Game {
     return mountVenue(vid, host, {
       crossing: cross,
       onContextRestored: (rebuild) => this.onContextRestored(rebuild),
-      car: this.driving, paint: this.paintNow(), quality: venueQuality(this.settings.quality, COARSE), clock: venueClock(this.settings.time),
+      car: this.driving, paint: this.paintNow(), // (the free Ultra try is for Free Drive: a venue walked into during it opens as it does for everybody)
+      quality: venueQuality(tryRunning() && !ultraAllowed() ? 'low' : this.settings.quality, COARSE), clock: venueClock(this.settings.time),
       reducedMotion: REDUCED_MOTION, onDrive: () => { void this.drive(); },
       lotArrival: this.city?.lotArrival(vid, this.phys),
       weather: this.env.currentWeather(),

@@ -55,5 +55,5 @@ export function equipPaint(car: string, id: string | null): boolean {
 export const ownedPaints = (car: string) => COSMETICS.entitlements.filter((e) => fits(e, car) && has(e.id));
 
 // does this grant show up in the game yet? (a paint whose status is still build does not)
-const SHOWN = new Set(['badge-founder-26', 'frame-founder-runcard', 'car-oc-hyper', 'plaque-founder-edition']);
+const SHOWN = new Set(['badge-founder-26', 'frame-founder-runcard', 'car-oc-hyper', 'plaque-founder-edition', 'graphics-ultra']);
 export const inGame = (id: string) => { const e = entById(id); return (e?.type === 'paint' && e.status !== 'build') || SHOWN.has(id); };

@@ -290,7 +290,7 @@ export class BarHud {
     const resume = ($('pause').querySelector('.resume') as HTMLElement).getBoundingClientRect();
     return { on: $('pause').classList.contains('on'), page: this.settingsAt, title: page?.querySelector('h2')?.textContent ?? '', back: !!page?.querySelector('[data-back]'), focus: (document.activeElement as HTMLElement | null)?.textContent?.trim().slice(0, 40) ?? '', rows, resume: [Math.round(resume.x), Math.round(resume.y), Math.round(resume.width), Math.round(resume.height)] };
   }
-  /** the Ultra button: unlocked by the shared entitlement (S4 reads RS2's), owner mode or the test build */
+  /** the Ultra button: open or locked by the game's one gate (ultra.ts) */
   setUltra(unlocked: boolean) {
     const b = $('segQ').querySelector('[data-q="ultra"]') as HTMLButtonElement | null;
     if (!b) return;

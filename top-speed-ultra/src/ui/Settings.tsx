@@ -5,11 +5,14 @@
 // foot. One line of help under every control; "Compare handling" and "Performance details" open when asked for.
 
 import { useEffect, useState } from 'react';
+import type { CSSProperties } from 'react';
 import type { Game } from '../game/Game';
 import { Settings, TimeOfDay, Weather, HudStyle, Theme, Graphics, GRAPHICS, graphicsOf, graphicsPatch, loadBench, QUALITY, ownerAllowed } from '../game/settings';
 import { levelOf } from '../game/profile';
 import { Seg, Toggle, Range, Handling, Disclosure } from './controls';
 import { STATIONS } from '../game/audio/Radio';
+import { ultraAllowed, ultraFit, tryRunning, tryLeft, tryUsed, testLock, setTestLock } from '../store/ultra';
+import { ultraPrice, Lock, clock } from './UltraSheet';
 import { DeviceTestAccess } from './DeviceTest';
 import { IOS_APP } from '../platform';
 
@@ -50,21 +53,38 @@ function GovNow({ game }: { game: Game | null }) {
 // what the graphics check measured on this device (saved by Game.benchmark), as a hint: it never picks the graphics by
 // itself (a new player starts on Retro Low; owner, 2026-11-16)
 function BenchHint({ graphics }: { graphics: Graphics }) {
+  const open = ultraAllowed();
   const b = loadBench();
   if (!b || b.skipped || b.inconclusive) return null;
   const nearer = graphicsOf({ quality: b.quality });
   const what = `${GRAPHICS[nearer].label}${b.scale < 1 ? ` at ${Math.round(b.scale * 100)}% resolution` : ''}${b.target === 30 ? ' at a steady 30 fps' : ''}`;
   if (nearer === graphics) return <p className="help bench-hint">The graphics check found this device holds {what}.{graphics === 'retro' ? ' It measured the standard presets, not Retro\'s own picture.' : ''}</p>;
-  return <p className="help bench-hint">The graphics check found this device holds {what}. Pick it above if you want it.</p>;
+  return <p className="help bench-hint">The graphics check found this device holds {what}. {open ? 'Pick it above if you want it.' : 'Ultra is an add-on: tap it above to see it.'}</p>;
+}
+
+// Graphics while Ultra isn't owned: the same two sides, Ultra's with its lock, and its price once this device is known to run
+// it (store/ultra.ts ultraFit); a tap opens the sheet. During the free try Ultra is the pressed side, and Retro Low ends it
+function UltraLocked({ trying, onUltra, onRetro }: { trying: boolean; onUltra: () => void; onRetro: () => void }) {
+  const price = ultraFit() === 'good' ? ultraPrice() : '', left = tryLeft();
+  return <>
+    <div className="seg" role="group" aria-label="Graphics" data-n={2} data-ultra="locked" style={{ '--n': 2 } as CSSProperties}>
+      <button type="button" aria-pressed={!trying} onClick={onRetro}>{GRAPHICS.retro.label}</button>
+      <button type="button" aria-pressed={trying} aria-haspopup="dialog" onClick={onUltra} aria-label={trying ? 'Ultra, your free try' : `Ultra, an add-on${price ? `, ${price} once` : ''}. See what it is`}>
+        <span className="u-seg">{GRAPHICS.ultra.label}{trying ? <small>{clock(left)} left</small> : <><Lock />{price && <small>{price}</small>}</>}</span></button>
+    </div>
+    {!trying && tryUsed() && left > 0 && <p className="help" id="ultra-left">{clock(left)} of your free Ultra try is left. <button type="button" className="u-more" onClick={onUltra}>Carry on</button></p>}
+  </>;
 }
 
 export interface SettingsProps {
   game: Game | null; settings: Settings; update: (p: Partial<Settings>) => void;
   sec: string; setSec: (k: string) => void; onDone: () => void; onFeedback: () => void;
   inMenu: boolean; benching: boolean; runBench: () => void; coarse: boolean; testBuild: boolean;
+  /** Ultra tapped while it is locked: the choice is remembered, and the one sheet about it opens (App.tsx) */
+  onUltra: () => void; onRetro: () => void;
 }
 
-export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onFeedback, inMenu, benching, runBench, coarse, testBuild }: SettingsProps) {
+export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onFeedback, inMenu, benching, runBench, coarse, testBuild, onUltra, onRetro }: SettingsProps) {
   const g = graphicsOf(settings), cur = SET_SECTIONS.find(([k]) => k === sec) ?? SET_SECTIONS[0];
   const pct = (v: number) => Math.round(v * 100) + '%';
   const [, bump] = useState(0);
@@ -100,7 +120,9 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
 
           {cur[0] === 'graphics' && <section className="sgroup" id="set-graphics">
             <div className="field">{inMenu ? <DeviceTestAccess /> : <label>Graphics</label>}
-              <Seg label="Graphics" value={g} options={['retro', 'ultra'] as Graphics[]} labels={(v) => GRAPHICS[v].label} onChange={(v) => update(graphicsPatch(v))} />
+              {ultraAllowed()
+                ? <Seg label="Graphics" value={g} options={['retro', 'ultra'] as Graphics[]} labels={(v) => GRAPHICS[v].label} onChange={(v) => update(graphicsPatch(v))} />
+                : <UltraLocked trying={tryRunning()} onUltra={onUltra} onRetro={onRetro} />}
               {/* one line of help: what the choice is and, on Ultra, that Adaptive quality runs behind it, with where it stands now */}
               <p className="help" id="adaptive-note">{GRAPHICS[g].blurb}{g === 'ultra' && game?.dev.phone && <> On a phone it keeps inside the phone's graphics memory: a 2K shadow map and up to 1.5x resolution.</>}{g === 'ultra' && <> Adaptive quality stays on behind it: it turns effects down one at a time when frames run long, and back up when there is room.{' '}<GovNow game={game} /></>}</p>
             </div>
@@ -167,6 +189,8 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
             <Toggle label="Owner mode (all cars unlocked, test builds only)" help="Every car in the garage to drive, without miles, cash, a level or a slot." value={settings.owner} onChange={(v) => update({ owner: v })} />
             {/* proximity chat, step 1 (src/net/): owner mode only, off by default, a test between tabs on one device */}
             {settings.owner && <Toggle label="Proximity chat (test)" help="Text and push-to-talk voice with players near you in Free Drive. Test: only between tabs on this device. Nothing goes online." value={settings.chat} onChange={(v) => update({ chat: v })} />}
+            {/* (owner's brief, 2026-12-21) every test build has Ultra open; this shows what a player without the add-on sees */}
+            <Toggle label="Show Ultra locked (test)" help="Ultra graphics as somebody who hasn't bought them sees it: the lock, the price, the free try, and the test card. Off, Ultra is open in every test build." value={testLock()} onChange={(v) => { setTestLock(v); bump((n) => n + 1); }} />
             {testBuild && <p className="fine" id="owner-test-note"><b>This test build turns owner mode on</b> every time it opens, so the OC Hypercar and every other car are ready to drive. Turn it off here for this visit, or open the game with #owner=0 in the address.</p>}
             <p className="fine">Your saved garage, cash and level stay as you earned them. A switch on this device, not a sign-in; opening the game with #owner turns it on.</p>
           </section>}

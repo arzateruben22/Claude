@@ -5,11 +5,11 @@
 // signed-in account before Apple's sheet opens, and gives the number from Apple's signed receipt (buyNumbered below).
 import { PRODUCTS } from '../ultra/rules';
 import type { CheckoutRequest, CheckoutResult, PaymentProvider, RestoreResult } from './payments';
-import { skuById, saleState, carFor, CAR_NAMES, CATALOG, Sku, grantsAt, HYPERCAR_SKU, HYPERCAR_REGULAR_SKU } from './catalog';
+import { skuById, saleState, carFor, CAR_NAMES, CATALOG, Sku, grantsAt, HYPERCAR_SKU, HYPERCAR_REGULAR_SKU, ULTRA_SKU } from './catalog';
 import { ageState } from './account';
 import { load, save } from './bus';
 import { HAVE_IT } from './hypercar';
-import { grantIap, list, Owned } from './entitlements';
+import { grantIap, list, has, Owned, ULTRA_ENTITLEMENT, HAVE_ULTRA } from './entitlements';
 
 // The App Store Connect product id of each catalog sku the app can sell (ios-app/store/products.md). Every one is a
 // legacy non-consumable. Keep historic ids even after delisting.
@@ -17,6 +17,7 @@ export const BUNDLE_ID = 'com.topspeedoc.ultra';
 export const IAP_PRODUCTS: Record<string, string> = {
   'hypercar-founder': `${BUNDLE_ID}.hypercar_founder`,
   'hypercar-regular': `${BUNDLE_ID}.hypercar_regular`,
+  'ultra-graphics': `${BUNDLE_ID}.ultra_graphics`,
   'founders-package': `${BUNDLE_ID}.founders_package`,
   'cast-pack-duo': `${BUNDLE_ID}.chad_pack`,
   'remove-ads': `${BUNDLE_ID}.remove_ads`,          // the app's own item (catalog-app.ts; PROJECT_OC_ADS.md)
@@ -37,6 +38,8 @@ export function bridge(): StoreKitBridge | null {
   const cap = (globalThis as unknown as { Capacitor?: { Plugins?: { OcStore?: StoreKitBridge } } }).Capacitor;
   return cap?.Plugins?.OcStore ?? null;
 }
+/** Apple's In-App Purchase is wired into this app build: what it sells is locked until bought (ultra.ts) */
+export const iapConnected = (): boolean => !!bridge();
 export const NOT_CONNECTED = 'In-App Purchase is not connected in this build yet (test mode). Nothing was charged and nothing was added.';
 
 // the App Store's own price for each sku, once loaded (Apple requires the price StoreKit gives, in the player's currency)
@@ -49,8 +52,9 @@ function toLedger(ts: IapTransaction[]): Owned[] {
   for (const t of ts) {
     const sku = t.revoked ? undefined : skuOf(t.productId), it = sku ? skuById(sku) : null;
     // (a Founder Edition is the account's, not the phone's: its number, plaque and paint come from our server, withAccount
-    // below. Apple's word that somebody paid for one is worth the car itself until they sign in)
-    if (it) for (const g of it.limit ? ['car-oc-hyper'] : grantsAt(it, t.purchaseDate)) out.push({ entitlement: g, sku: it.sku, granted_at: t.purchaseDate });
+    // below. Apple's word that somebody paid for one is worth the car itself, and the Ultra graphics it includes, until they
+    // sign in)
+    if (it) for (const g of it.limit ? ['car-oc-hyper', ULTRA_ENTITLEMENT] : grantsAt(it, t.purchaseDate)) out.push({ entitlement: g, sku: it.sku, granted_at: t.purchaseDate });
   }
   return out;
 }
@@ -62,6 +66,7 @@ function precheck(req: CheckoutRequest): { ok: true; item: Sku } | { ok: false; 
   const sale = saleState(item);
   if (!sale.ok) return { ok: false, code: 'refused', message: sale.why };
   if (item.sku === HYPERCAR_REGULAR_SKU && req.garage.includes('oc-hyper')) return { ok: false, code: 'refused', message: HAVE_IT };
+  if (item.sku === ULTRA_SKU && has(ULTRA_ENTITLEMENT)) return { ok: false, code: 'refused', message: HAVE_ULTRA };
   if (ageState() !== 'ok') return { ok: false, code: 'refused', message: 'The store is for players 13 and over.' };
   if (!req.adultOrGuardian) return { ok: false, code: 'invalid', message: item.min_age === 18 ? 'Tick the box to say you are 18 or over.' : 'Tick the box to say you are 18 or over, or that a parent or guardian has said yes.' };
   const car = carFor(item);
@@ -107,7 +112,9 @@ async function withAccount(apple: Owned[]): Promise<Owned[]> {
   const mine = await cars.items().catch(() => null);
   if (mine) save(UNNUMBERED, mine.unnumbered);
   const account = mine ? mine.owned : list().filter((o) => o.serial !== undefined);
-  return [...apple.filter((o) => !account.some((a) => a.entitlement === o.entitlement)), ...account];
+  // (Ultra from a Founder Edition is our server's word once there is an account: a payment that got no number got the regular
+  // car, which doesn't include it. Bought by itself, it is Apple's word like any other item)
+  return [...apple.filter((o) => !account.some((a) => a.entitlement === o.entitlement) && !(o.entitlement === ULTRA_ENTITLEMENT && o.sku === HYPERCAR_SKU)), ...account];
 }
 /** read the account's cars again (after signing in, or a purchase that finished while the app was closed) */
 export async function syncCars(): Promise<void> {

@@ -67,7 +67,7 @@ import { pointInPoly as pointInRing } from '../../engine/geom';
 import { Embed, MountOptions, mountPage, optionsToParams } from '../../embed';
 import { BarLife } from './life';
 import { BarLook, withFillRim, RIM_GAIN, FILL_GAIN } from './look';
-import { ultraEntitlement, asQuality } from './ultra';
+import { ultraEntitlement, asQuality, ULTRA_LOCKED } from './ultra';
 import { RenderGuard, REASON_TEXT, type GuardReason } from './renderguard';
 import { BarAudio } from './audio';
 import { crowdTarget } from './steady';
@@ -77,14 +77,11 @@ import { fanClubGate, arcPlaces, FAN } from '../../engine/fan-club';
 let q = new URLSearchParams(location.search);
 const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const sysReduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-// Ultra is an entitlement flag only (decision 15): owner mode and the test build unlock it; there's no price and no
-// purchase path anywhere. Until RS2's shared entitlement lands (S4), the flag is the page's own: ?ultra=1, the owner
-// flag on this device, or the test hooks.
-// S4: ultra.ts reads the flags that exist until RS2's shared entitlement lands (O29)
-let entitlement = ultraEntitlement(q);
+// Ultra asks the game's one gate (ultra.ts; owner, 2026-12-21): locked, the page draws Low, whatever the address says
+let entitlement = ultraEntitlement();
 let ultraUnlocked = entitlement.unlocked;
 let quality: Quality = asQuality(q.get('quality')) ?? (coarse ? 'low' : 'hd');
-if (quality === 'ultra' && !ultraUnlocked) quality = 'hd';
+if (quality === 'ultra' && !ultraUnlocked) quality = 'low';
 let reduced = q.get('motion') === 'reduced' || sysReduced;
 /** mounted in the game (mount, below): its hooks to stop, release and drive; null on the page's own */
 let embed: Embed | null = null;
@@ -733,7 +730,7 @@ async function main() {
     preparingUltra = true; barHud.busy(ultraNow ? 'Preparing Ultra…' : `Switching to ${LABEL[qq]}…`);
     requestAnimationFrame(() => requestAnimationFrame(() => { applyQuality(qq, rebuild); if (wantsLod0(qq)) buildLod0(); barHud.busy(null); preparingUltra = false; }));
   };
-  hud.onQuality = (q0) => { const qq = asQuality(q0); if (!qq) return; if (qq === 'ultra' && !ultraUnlocked) { hud.toast('Ultra is locked on this device.', 3); return; } switchQuality(qq); };
+  hud.onQuality = (q0) => { const qq = asQuality(q0); if (!qq) return; if (qq === 'ultra' && !ultraUnlocked) { hud.toast(ULTRA_LOCKED, 4); return; } switchQuality(qq); };
   hud.onClock = (c) => { live = c.live; if (!c.live) clock = { day: c.day, hour: c.hour }; applyClock(); };
   hud.onMotion = (rm) => { reduced = rm; player.reducedMotion = rm; overhead.reducedMotion = rm; hud.setMotion(rm); };
   hud.onPause = (on) => { input.enabled = !on && view !== 'overhead'; if (on) life.fillSheets(); };
@@ -1334,7 +1331,7 @@ async function main() {
     /** the steady crowd's rule (steady.ts): the guest target for a number of players (roadmap: no players today) */
     crowdTarget(players = 0) { return crowdTarget(players); },
     clock() { return { day: clock.day, hour: clock.hour, label: C.fmtClock(clock), open, level, share: +share.toFixed(3), night: +night.toFixed(3), business: Sch.businessDay(S, clock.day, clock.hour) }; },
-    setQuality(q0: Quality | 'high') { const qq = asQuality(q0); if (!qq || !PRESET[qq]) throw new Error('quality: low, hd (or high) or ultra'); if (qq === 'ultra') { ultraUnlocked = true; barHud.setUltra(true); } const rebuild = PRESET[qq].people !== PRESET[quality].people; applyQuality(qq, rebuild); if (wantsLod0(qq)) buildLod0(); avDirty = true; return quality; },
+    setQuality(q0: Quality | 'high') { const qq = asQuality(q0); if (!qq || !PRESET[qq]) throw new Error('quality: low, hd (or high) or ultra'); if (qq === 'ultra' && !ultraUnlocked) throw new Error('ultra is locked'); const rebuild = PRESET[qq].people !== PRESET[quality].people; applyQuality(qq, rebuild); if (wantsLod0(qq)) buildLod0(); avDirty = true; return quality; },
     stats() {
       const pass = measurePass(), maps = measureMaps(pass), ao = measureAo();
       // the frame's own count again (the measuring renders above don't touch the last frame's figures)
@@ -1841,7 +1838,7 @@ async function main() {
     buildAll() { if (wantsLod0(quality)) buildLod0(); return life.crowd.buildAll(); },
     /** a change of graphics as the pause sheet makes it: the switch sheet painted first, the switch behind it; resolves
      *  when it's done, with the sheet's text */
-    switchSheet(qq: Quality) { if (qq === 'ultra') { ultraUnlocked = true; barHud.setUltra(true); } const shown: string[] = []; const o = barHud.busy.bind(barHud); barHud.busy = (t: string | null) => { if (t) shown.push(t); o(t); }; switchQuality(qq); return new Promise((res) => { const w = () => { if (!preparingUltra) { barHud.busy = o; res({ quality, sheet: shown }); } else requestAnimationFrame(w); }; w(); }); },
+    switchSheet(qq: Quality) { if (qq === 'ultra' && !ultraUnlocked) throw new Error('ultra is locked'); const shown: string[] = []; const o = barHud.busy.bind(barHud); barHud.busy = (t: string | null) => { if (t) shown.push(t); o(t); }; switchQuality(qq); return new Promise((res) => { const w = () => { if (!preparingUltra) { barHud.busy = o; res({ quality, sheet: shown }); } else requestAnimationFrame(w); }; w(); }); },
   };
   Object.assign(hooks, life.hooks());
   Object.defineProperty(hooks, 'frames', { get: () => frames });
@@ -1929,9 +1926,9 @@ function plantTrees(trees: { x: number; z: number; y: number; s: number; kind: s
 export function mount(host: HTMLElement, o: MountOptions = {}) {
   q = optionsToParams(o, o.html ? '' : location.search);
   // S4: the quality ids are low, hd and ultra (asQuality still reads the game's 'high' as HD); Ultra from ultra.ts
-  entitlement = ultraEntitlement(q); ultraUnlocked = entitlement.unlocked;
+  entitlement = ultraEntitlement(); ultraUnlocked = entitlement.unlocked;
   quality = asQuality(q.get('quality')) ?? (coarse ? 'low' : 'hd');
-  if (quality === 'ultra' && !ultraUnlocked) quality = 'hd';
+  if (quality === 'ultra' && !ultraUnlocked) quality = 'low';
   reduced = q.get('motion') === 'reduced' || sysReduced;
   setLoadBase(o.loadFrom ?? 0);
   return mountPage(host, o, (e) => { embed = o.html ? e : null; return main(); });
