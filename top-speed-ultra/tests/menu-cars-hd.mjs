@@ -28,9 +28,10 @@ const DPR = 3, VIEW = { width: 393, height: 852 };
 const SHARP = 0.9;
 // the hand-over from the picture to the live car: no size or colour jump over 3 %
 const JUMP = 0.03;
-// today's canvas memory during the same swipe, before the pictures (this file with --numbers on v93's build 1908419ea,
-// 2026-12-21): every canvas on the page but the game's own drawing buffer, and those that showed or held the cars
-const BEFORE = { total: 70.09, cars: 10.06 };
+// the canvas memory (MB) of the build from before the pictures, 1908419ea (this file with --numbers on it, 2026-12-21): every
+// canvas on the page but the game's own drawing buffer and this test's, and of them those that showed or held the cars; the
+// most in any frame of the swipe, and at rest on the last car. Each is held against its own
+const BEFORE = { swipe: { total: 56.49, cars: 8.29 }, rest: { total: 59.64, cars: 10.06 } };
 // the car's box on the stage (left, top, right, bottom, as shares of a 16:9 picture): where a picture with the car differs
 // from the same stage without it
 const BOX = { 'rossini-brio': [0.19, 0.223, 0.849, 0.72], 'rossini-gt': [0.153, 0.22, 0.87, 0.729], 'vela-e': [0.146, 0.223, 0.879, 0.731], 'rossini-corsa': [0.129, 0.197, 0.881, 0.734], 'rossini-scarlatta': [0.14, 0.253, 0.881, 0.736], 'oc-hyper': [0.112, 0.26, 0.881, 0.736] };
@@ -204,12 +205,12 @@ try {
         }
         const worst = (k) => rows.reduce((m, r) => (r[k] < m[k] ? r : m)), mean = (k) => rows.reduce((s, r) => s + r[k], 0) / rows.length, say = (r, k) => `${r2(r[k])} (frame ${r.n}, ${r.car} at ${r.op} opacity)`;
         const st = Object.entries(ref.settled).map(([car, im]) => { const a = carArea(g, clip, car, cx), s = sharpness(im, a.x, a.y, a.w, a.h), r = sharpness(ref.live[car], a.x, a.y, a.w, a.h); return `${car} ${r2(s.edge / r.edge)}/${r2(s.fine / r.fine)}`; });
-        const blank = rows.filter((r) => r.edge < 0.1).length, note = `cards with their car as the garage opens, frame by frame: ${opened.join(', ')} of ${cars.length}; ${film.length} frames, ${rows.length} cards in them: edge mean ${r2(mean('edge'))}, least ${say(worst('edge'), 'edge')}; fine mean ${r2(mean('fine'))}, least ${say(worst('fine'), 'fine')}; blank ${blank}; settled cards edge/fine: ${st.join(', ')}; canvas memory at its most ${MB(peak.total)} MB in ${peak.n} canvases, ${MB(peak.cars)} MB of it the cars'; at rest on the last one ${MB(peak.rest)} and ${MB(peak.restCars)} MB (before: ${BEFORE.total} and ${BEFORE.cars} throughout)`;
+        const blank = rows.filter((r) => r.edge < 0.1).length, note = `cards with their car's image as the garage opens, frame by frame: ${opened.join(', ')} of ${cars.length}; ${film.length} frames, ${rows.length} cards in them: edge mean ${r2(mean('edge'))}, least ${say(worst('edge'), 'edge')}; fine mean ${r2(mean('fine'))}, least ${say(worst('fine'), 'fine')}; blank ${blank}; settled cards edge/fine: ${st.join(', ')}; canvas memory at its most ${MB(peak.total)} MB in ${peak.n} canvases, ${MB(peak.cars)} MB of it the cars'; at rest on the last one ${MB(peak.rest)} and ${MB(peak.restCars)} MB (before: ${BEFORE.swipe.total} and ${BEFORE.swipe.cars} moving, ${BEFORE.rest.total} and ${BEFORE.rest.cars} at rest)`;
         if (OUT) writeFileSync(path.join(OUT, 'swipe.json'), JSON.stringify({ rows, peak }));
         expect(film.length > 100 && rows.length > 150, `too little filmed: ${note}`);
         expect(opened.length && opened.every((k) => k === cars.length), `an empty card as the garage opened: ${note}`);
         expect(!blank && worst('edge').edge >= SHARP && worst('fine').fine >= SHARP, note);
-        expect(MB(Math.max(peak.total, peak.rest)) < BEFORE.total && MB(Math.max(peak.cars, peak.restCars)) < BEFORE.cars, note);
+        expect(MB(peak.total) < BEFORE.swipe.total && MB(peak.cars) < BEFORE.swipe.cars && MB(peak.rest) < BEFORE.rest.total && MB(peak.restCars) < BEFORE.rest.cars, note);
         return note;
       });
       // the hand-over: the first car again from the start of a visit (the page's looks forgotten), filmed as the live car comes
