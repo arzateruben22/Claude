@@ -140,7 +140,7 @@ export class Room {
     const vx = -uz * ny, vy = uz * nx - ux * nz, vz = ux * ny;
     let open = 0;
     for (const d of DIRS) { const h = this.hits(px, py, pz, ux * d[0] + nx * d[1] + vx * d[2], ny * d[1] + vy * d[2], uz * d[0] + nz * d[1] + vz * d[2], 1.1); open += h / 1.1; }
-    open = 0.25 + 0.75 * (open / DIRS.length);
+    open = 0.38 + 0.62 * (open / DIRS.length);         // (a phone screen loses anything darker)
     let a = this.ambient * open * (0.86 + 0.14 * ny), b = this.ambientDay * open;
     for (const l of this.lamps) {
       const dx = l.x - px, dy = l.y - py, dz = l.z - pz, d = Math.hypot(dx, dy, dz), reach = l.reach ?? 7;
@@ -218,13 +218,15 @@ export function roomMaterial(atlas: THREE.Texture) {
       float hash( vec2 p ) { return fract( sin( dot( p, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }
       void main() {
         vec3 paint = pow( vCol.rgb, vec3( 2.2 ) ) * mix( vec3( 1.0 ), uAccent, vLit.z ), tex = texture2D( uAtlas, vUv ).rgb, alb;
-        float gloss = 0.0, k = floor( vKind + 0.5 );
-        if ( k == 1.0 || k == 7.0 ) alb = mix( paint, vec3( 0.93, 0.92, 0.88 ), tex.r ); else alb = paint * tex;
+        float gloss = 0.0, glow = vCol.a, k = floor( vKind + 0.5 );
+        if ( k == 1.0 || k == 7.0 ) { alb = mix( paint, vec3( 0.93, 0.92, 0.88 ), tex.r ); glow *= tex.r; } else alb = paint * tex;
         if ( k == 3.0 ) {
           // terrazzo: chips of three stones in the binder, fading to the average where a pixel holds many
-          vec2 c = vP.xz * 22.0; float w = max( fwidth( c.x ), fwidth( c.y ) ), h = hash( floor( c ) + floor( hash( floor( c.yx ) ) * 3.0 ) );
-          vec3 chip = h > 0.93 ? vec3( 0.55, 0.16, 0.24 ) : h > 0.86 ? vec3( 0.20, 0.24, 0.27 ) : h > 0.74 ? vec3( 0.95, 0.90, 0.80 ) : vec3( 1.0 );
-          alb *= mix( chip, vec3( 0.91, 0.88, 0.87 ), clamp( w * 1.4 - 0.2, 0.0, 1.0 ) ); gloss = 0.85;
+          vec2 c = vP.xz * 26.0, id = floor( c ); float w = max( fwidth( c.x ), fwidth( c.y ) ), h = hash( id ), t = hash( id + 7.3 ) * 6.283;
+          vec2 o = fract( c ) - 0.5 - 0.16 * vec2( cos( t * 3.0 ), sin( t * 5.0 ) ), e = vec2( o.x * cos( t ) - o.y * sin( t ), o.x * sin( t ) + o.y * cos( t ) );
+          float r = 0.16 + 0.17 * hash( id + 3.1 ), s = max( abs( e.x ) + 0.45 * abs( e.y ), abs( e.y ) * 1.35 );   // an uneven, turned chip
+          vec3 stone = h > 0.90 ? vec3( 0.58, 0.20, 0.27 ) : h > 0.76 ? vec3( 0.26, 0.30, 0.33 ) : h > 0.52 ? vec3( 0.80, 0.66, 0.46 ) : h > 0.30 ? vec3( 0.80, 0.80, 0.78 ) : vec3( 1.0 );
+          alb *= mix( mix( vec3( 1.0 ), stone, 1.0 - smoothstep( r - 0.5 * w, r + 0.5 * w + 0.02, s ) ), vec3( 0.93, 0.915, 0.90 ), clamp( w * 1.5 - 0.35, 0.0, 1.0 ) ); gloss = 0.85;
         } else if ( k == 4.0 ) {
           float s = dot( vP.xz, vec2( abs( vN.z ), abs( vN.x ) ) ) * 11.0, w = fwidth( s ), f = fract( s );
           float groove = smoothstep( 0.0, 0.10, f ) * ( 1.0 - smoothstep( 0.72, 0.80, f ) );
@@ -233,7 +235,7 @@ export function roomMaterial(atlas: THREE.Texture) {
           vec2 c = vP.xz * 46.0; float w = max( fwidth( c.x ), fwidth( c.y ) );
           alb *= mix( 0.80 + 0.36 * hash( floor( c ) ), 0.98, clamp( w - 0.1, 0.0, 1.0 ) );
         } else if ( k == 6.0 ) gloss = 0.55;
-        vec3 lit = alb * ( uLamp * vLit.x + uDay * vLit.y ) + alb * vCol.a * 1.6;
+        vec3 lit = alb * ( uLamp * vLit.x + uDay * vLit.y ) + alb * glow * 1.6;
         #ifdef GLOSSY
         if ( gloss > 0.0 && vN.y > 0.9 ) {
           vec3 v = normalize( vP - cameraPosition ); float f = 0.035 + 0.75 * pow( 1.0 - abs( v.y ), 5.0 );

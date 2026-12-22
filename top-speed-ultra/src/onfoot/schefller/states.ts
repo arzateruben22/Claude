@@ -21,5 +21,5 @@ const sees = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: nu
 export const seesFront = (c: THREE.Vector3, y: number) => c.z < LOBBY.front && !(c.x > LOBBY.x1 && c.z > LOBBY.az1) && sees(LOBBY.x0, y, LOBBY.front, LOBBY.x1, y + LOBBY.ceiling, LOBBY.front + 0.1);
 /** the window at the end of a hallway? From round the corner in the long hall it is hidden */
 export const seesEnd = (c: THREE.Vector3, y: number) => c.z > -100.1 && c.x < 14.4 && sees(14, y + WINDOW.sill, WINDOW.z0, 14.4, y + WINDOW.head, WINDOW.z1);
-/** a landing's window, from the flights either side of it (`half` its landing's height)? */
-export const seesLanding = (c: THREE.Vector3, half: number) => { const L = LANDING_WINDOW, z = STAIR_A.door + STAIR_A.entry + STAIR_A.run + STAIR_A.half; return c.z > STAIR_A.door - 0.5 && sees(STAIR_A.mid - L.half, half + L.sill, z, STAIR_A.mid + L.half, half + L.head, z + 1.4); };
+/** a landing's window, from the flights either side of it (`half` its landing's height, `next` the storey over it)? */
+export const seesLanding = (c: THREE.Vector3, half: number, next: number) => { const L = LANDING_WINDOW, z = STAIR_A.door + STAIR_A.entry + STAIR_A.run + STAIR_A.half; return c.z > STAIR_A.door - 0.5 && sees(STAIR_A.mid - L.half, half + L.sill, z, STAIR_A.mid + L.half, next + L.over, z + 1.4); };

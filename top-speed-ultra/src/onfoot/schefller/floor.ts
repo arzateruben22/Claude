@@ -58,25 +58,27 @@ export function hall() {
   band('x', x0, 1, z0, z1, [], true);
   wall(r, 'x', x1, -1, z0, z1, 0, H, 0xffffff, [[WINDOW.z0, WINDOW.z1, WINDOW.sill, WINDOW.head]], { accent: 1, step: 0.8 });
   wall(r, 'z', lz, 1, lx0, lx1, 0, H, 0xffffff, [[STAIR_B.dx0, STAIR_B.dx1, 0, STAIR_DOOR]], { accent: 1, step: 0.8 });
-  // what the light can't go through: everything that isn't hall
-  r.block(x0 - 1, 0, z0 - 1, lx0, H, z0); r.block(x0 - 1, 0, lz - 1, lx0, H, z0); r.block(lx1, 0, lz - 1, x1 + 1, H, z0); r.block(x0 - 1, 0, z1, x1 + 1, H, z1 + 1); r.block(x0 - 1, 0, z0, x0, H, z1);
+  // what the light can't go through: everything that isn't hall, from just behind the doors (they stand back 13 cm)
+  const d = 0.14;
+  r.block(x0 - 1, 0, z0 - 1, lx0 - d, H, z0); r.block(x0 - 1, 0, lz - 1, lx0 - d, H, z0); r.block(lx1 + d, 0, lz - 1, x1 + 1, H, z0); r.block(x0 - 1, 0, z1 + d, x1 + 1, H, z1 + 1); r.block(x0 - 1, 0, z0, x0, H, z1);
   r.block(lx0 - 0.1, 0, lz - 1, lx1 + 0.1, H, lz); r.block(x0, H, lz, x1, H + 0.3, z1); r.block(x0, -0.3, lz, x1, 0, z1);
   r.block(x1, 0, z0, x1 + 0.4, WINDOW.sill, z1); r.block(x1, WINDOW.head, z0, x1 + 0.4, H, z1);
   // the numeral, 1.2 m tall, facing the lift; which way the doors go under it
   const glyph = (x: number, y: number, w: number, h: number, uv: readonly number[], kind = GLYPH, em = 0.1) => r.quad([x - w / 2, y, z0 + 0.014], [x + w / 2, y, z0 + 0.014], [x + w / 2, y + h, z0 + 0.014], [x - w / 2, y + h, z0 + 0.014], 0xffffff, { kind, uv, accent: 1, emit: em });
-  glyph(-5.35, 1.02, 0.9, 1.36, UV.numeral, NUMERAL, 0.22);
+  glyph(-4.6, 1.0, 0.92, 1.36, UV.numeral, NUMERAL, 0.22);
   const pair = (x: number, y: number, n: number, s: number) => { glyph(x, y, s * 0.62, s, UV.digit(Math.floor(n / 10))); glyph(x + s * 0.55, y, s * 0.62, s, UV.digit(n % 10)); };
-  glyph(-8.55, 0.98, 0.3, 0.42, UV.left); pair(-8.2, 1.0, 9, 0.36); pair(-7.55, 1.0, 15, 0.36);
-  glyph(-4.3, 1.55, 0.3, 0.42, UV.right); pair(-4.0, 1.57, 1, 0.34); pair(-3.45, 1.57, 8, 0.34);
-  glyph(-4.3, 1.05, 0.3, 0.42, UV.right); pair(-4.0, 1.07, 16, 0.34);
+  const to = (x: number, y: number, s: number) => r.quad([x - s, y - 0.018, z0 + 0.014], [x + s, y - 0.018, z0 + 0.014], [x + s, y + 0.018, z0 + 0.014], [x - s, y + 0.018, z0 + 0.014], 0xf2efe6, { emit: 0.08 });
+  glyph(-6.65, 1.5, 0.26, 0.36, UV.left); pair(-6.37, 1.52, 9, 0.3); to(-6.07, 1.67, 0.04); pair(-5.9, 1.52, 15, 0.3);
+  glyph(-3.9, 1.62, 0.22, 0.31, UV.right); pair(-3.68, 1.64, 1, 0.26); to(-3.43, 1.77, 0.03); pair(-3.3, 1.64, 8, 0.26);
+  glyph(-3.9, 1.26, 0.22, 0.31, UV.right); pair(-3.68, 1.28, 16, 0.26);
   sign(-4.6, 2.47, UV.liftWord, 0.24, 0.18); sign(-0.4, 2.27, UV.stairsWord, 0.26, 0.19);
   { const zz = lz + 0.014, f = (x: number, y: number, w: number, h: number, uv: readonly number[], kind: number) => r.quad([x - w, y, zz], [x + w, y, zz], [x + w, y + h, zz], [x - w, y + h, zz], 0xffffff, { kind, uv, accent: 1, emit: 0.12 }); f(-2, 2.27, 0.26, 0.19, UV.stairsWord, GLYPH); for (const s of [-1, 1]) { r.box(-2 + s * 0.745 - 0.045, 0, lz, -2 + s * 0.745 + 0.045, STAIR_DOOR + 0.09, lz + 0.05, DARK, { faces: 'sewu', light: false }); } r.box(-2.7, STAIR_DOOR, lz, -1.3, STAIR_DOOR + 0.09, lz + 0.05, DARK, { faces: 'sud', light: false }); }
   // the doors
   for (const d of DOORS) r.at(d.x, 0, d.z, TURN[d.face], () => {
     const D = -0.13, q = (a: number, b: number, y0: number, y1: number, z: number, hex: number, o: Parameters<Room['quad']>[5] = {}) => r.quad([a, y0, z], [b, y0, z], [b, y1, z], [a, y1, z], hex, o);
-    q(-HALF, HALF, 0, TOP, D, 0xd8d4cc, { accent: 0.92, step: 0.75 });
-    for (const [y0, y1] of [[0.22, 0.95], [1.12, 1.92]]) { q(-0.36, 0.36, y0, y1, D + 0.012, 0xb9b5ad, { accent: 0.92 }); q(-0.33, 0.33, y0 + 0.03, y1 - 0.03, D + 0.016, 0xe2ded6, { accent: 0.92 }); }
-    r.quad([-HALF, 0, D], [-HALF, 0, 0], [-HALF, TOP, 0], [-HALF, TOP, D], WHITE); r.quad([HALF, 0, 0], [HALF, 0, D], [HALF, TOP, D], [HALF, TOP, 0], WHITE); r.flat(-HALF, D, HALF, 0, TOP, WHITE, {}, false); r.flat(-HALF, D, HALF, 0, 0.002, DARK);
+    q(-HALF, HALF, 0, TOP, D, 0xf2efe8, { accent: 0.8, step: 0.75 });
+    for (const [y0, y1] of [[0.22, 0.95], [1.12, 1.92]]) { q(-0.36, 0.36, y0, y1, D + 0.012, 0xcfcbc3, { accent: 0.8 }); q(-0.33, 0.33, y0 + 0.03, y1 - 0.03, D + 0.016, 0xffffff, { accent: 0.78 }); }
+    r.quad([-HALF, 0, 0], [-HALF, 0, D], [-HALF, TOP, D], [-HALF, TOP, 0], WHITE); r.quad([HALF, 0, D], [HALF, 0, 0], [HALF, TOP, 0], [HALF, TOP, D], WHITE); r.flat(-HALF, D, HALF, 0, TOP, WHITE, {}, false); r.flat(-HALF, D, HALF, 0, 0.002, DARK);
     for (const s of [-1, 1]) r.box(s * (HALF + 0.045) - 0.045, 0, 0, s * (HALF + 0.045) + 0.045, TOP + 0.09, 0.03, WHITE, { faces: 'sewu', light: false });
     r.box(-HALF, TOP, 0, HALF, TOP + 0.09, 0.03, WHITE, { faces: 'sud', light: false });
     // the lever, the eye, and the number on a dark plate with a small lamp over it
@@ -100,7 +102,7 @@ export function hall() {
   r.box(11.2, 0.05, z1 - 0.5, 13.3, 0.4, z1, OAK, { faces: 'nwe', step: 0.7 }); r.box(11.16, 0.4, z1 - 0.54, 13.34, 0.45, z1, 0xa9713f, { faces: 'nweu', step: 0.7 });
   for (const [a, b] of [[11.22, 12.24], [12.26, 13.28]]) r.box(a, 0.45, z1 - 0.52, b, 0.53, z1 - 0.02, 0xeeeae2, { faces: 'nweu', accent: 0.8, step: 0.6, light: false });
   r.at(11.5, 0.72, z1 - 0.12, 0.2, () => r.box(-0.2, -0.19, -0.07, 0.2, 0.19, 0.07, 0xf0e2c0, { light: false })); r.at(12.95, 0.72, z1 - 0.12, -0.15, () => r.box(-0.2, -0.19, -0.07, 0.2, 0.19, 0.07, 0xc21550, { light: false }));
-  r.plant(13.55, z0 + 0.36, 0, 1.25, 0xf2efe8, 12, 2); r.plant(x0 + 0.42, z0 + 0.42, 0, 1.1, 0x24282c, 11, 4);
+  r.plant(10.82, z1 - 0.32, 0, 1.25, 0xf2efe8, 12, 2); r.plant(x0 + 0.42, z0 + 0.42, 0, 1.1, 0x24282c, 11, 4);
   return r;
 }
 
@@ -131,7 +133,7 @@ export function hallWalls(): Collider[] {
     boxMM(x0 - 1, z0 - 0.6, lx0, z0, w, true), boxMM(lx1, z0 - 0.6, x1 + 1, z0, w, true), boxMM(x0 - 0.6, z0 - 0.6, x0, z1 + 0.6, w, true), boxMM(x1, z0 - 0.6, x1 + 0.6, z1 + 0.6, w, true),
     boxMM(lx0 - 0.6, lz - 0.1, lx0, z0, w, true), boxMM(lx1, lz - 0.1, lx1 + 0.6, z0, w, true),
     boxMM(x0 - 0.6, z1, -5.9, z1 + 0.6, w, true), boxMM(2.05, z1, x1 + 0.6, z1 + 0.6, w, true),
-    boxMM(11.16, z1 - 0.54, 13.34, z1, 'bench'), circ(13.55, z0 + 0.36, 0.24, 'planter'), circ(x0 + 0.42, z0 + 0.42, 0.24, 'planter'),
+    boxMM(11.16, z1 - 0.54, 13.34, z1, 'bench'), circ(10.82, z1 - 0.32, 0.24, 'planter'), circ(x0 + 0.42, z0 + 0.42, 0.24, 'planter'),
   ];
   return out;
 }

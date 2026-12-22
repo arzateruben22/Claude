@@ -27,8 +27,9 @@ export function wall(r: Room, axis: 'x' | 'z', at: number, face: 1 | -1, a0: num
 }
 
 // ------------------------------------------------------------------------------------------------- the stairs
-/** the stair door's clear height, and the landing window: its sill and head above the half landing, half its width */
-export const STAIR_DOOR = 2.15, LANDING_WINDOW = { sill: 0.45, head: 2.3, half: 1.45 };
+/** the stair door's clear height, and the landing window: its sill above the half landing, its head above the next
+ *  storey's floor, half its width */
+export const STAIR_DOOR = 2.15, LANDING_WINDOW = { sill: 0.45, over: 0.7, half: 1.45 };
 /**
  * One storey of a stair, `h` metres to the next. It is drawn in the stair's own frame (its door at z 0, in is +z, the
  * climbing flight at x < 0), so stair B is stair A turned about. y is 0 at the storey's floor.
@@ -61,8 +62,8 @@ export function stairModule(s: Stair, h: number, view: boolean) {
     wall(r, 'z', E, -1, -0.06, 0.06, 0, h, 0xffffff, [], { accent: 1 }); wall(r, 'z', E + R, 1, -0.06, 0.06, 0, h, 0xffffff, [], { accent: 1 });
     r.block(-0.06, 0, E, 0.06, h, E + R);
     wall(r, 'x', -W, 1, 0, D, 0, h, WHITE, [], { step: 0.9 }); wall(r, 'x', W, -1, 0, D, 0, h, WHITE, [], { step: 0.9 });
-    const L = LANDING_WINDOW, w0 = mid + L.sill, w1 = mid + L.head;
-    wall(r, 'z', D, -1, -W, W, 0, h, WHITE, view ? [[-L.half, L.half, w0, w1]] : [], { step: 0.9 });
+    const L = LANDING_WINDOW, w0 = mid + L.sill, w1 = h + L.over;
+    if (view) { const low = h > 4 ? 0 : L.over; if (low) wall(r, 'z', D, -1, -W, W, 0, low, WHITE, [[-L.half, L.half, 0, low]], { step: 0.9 }); wall(r, 'z', D, -1, -W, W, low, h, WHITE, [[-L.half, L.half, w0, h]], { step: 0.9 }); } else wall(r, 'z', D, -1, -W, W, 0, h, WHITE, [], { step: 0.9 });
     wall(r, 'z', 0.13, 1, -W, W, 0, h, WHITE, [[-0.7, 0.7, 0, STAIR_DOOR]], { step: 0.9 });
     r.block(-W - 0.2, 0, -0.1, -0.7, h, 0.12); r.block(0.7, 0, -0.1, W + 0.2, h, 0.12); r.block(-0.7, STAIR_DOOR, -0.1, 0.7, h, 0.12);
     r.block(-W - 0.2, 0, 0, -W, h, D); r.block(W, 0, 0, W + 0.2, h, D);
@@ -95,8 +96,8 @@ export function stairModule(s: Stair, h: number, view: boolean) {
     r.quad([W - 0.012, 1.15, 0.22], [W - 0.012, 1.15, 0.9], [W - 0.012, 2.15, 0.9], [W - 0.012, 2.15, 0.22], 0xffffff, { kind: NUMERAL, uv: UV.numeral, accent: 1 });
     // lamps: a round one on each landing's ceiling, a bracket over each flight
     const lamp = (x: number, y: number, z: number, i: number) => { r.cyl(x, z, y - 0.07, y, 0.17, 0.2, 10, 0xffffff, { emit: 1, cap: false, light: false }); r.flat(x - 0.12, z - 0.12, x + 0.12, z + 0.12, y - 0.071, 0xffffff, { emit: 1 }, false); r.lampAt(x, y - 0.25, z, i, 6); };
-    lamp(0, h - T, 0.62, 1.7); lamp(0, h + mid - T - (h > 4 ? 0.75 : 0), E + R + 0.65, 1.7);
-    r.lampAt(0, mid - T - 0.25, E + R + 0.65, 1.4, 5);
+    lamp(0, h - T, 0.62, 1.4); lamp(0, h + mid - T - (h > 4 ? 0.75 : 0), E + R + 0.65, 1.6);
+    r.lampAt(0, mid - T - 0.45, E + R + 0.65, 1.25, 5);
   });
   return r;
 }
@@ -139,7 +140,7 @@ export function cab() {
   for (const [a, b] of [[x0 + 0.05, x0 + 0.1], [x1 - 0.1, x1 - 0.05]]) r.box(a, 0.92, z0 + 0.3, b, 0.97, z1 - 0.1, STEEL, { light: false });
   r.box(x0 + 0.1, 0.92, z1 - 0.1, x1 - 0.1, 0.97, z1 - 0.05, STEEL, { light: false });
   // the light: a warm panel, floating off the ceiling
-  r.flat(x0 + 0.4, z0 + 0.4, x1 - 0.4, z1 - 0.4, H - 0.05, LAMP, { emit: 1 }, false); r.lamps.push({ x: (x0 + x1) / 2, y: H - 0.3, z: (z0 + z1) / 2, i: 1.7, reach: 5 });
+  r.flat(x0 + 0.4, z0 + 0.4, x1 - 0.4, z1 - 0.4, H - 0.05, LAMP, { emit: 1 }, false); r.lamps.push({ x: (x0 + x1) / 2, y: H - 0.5, z: (z0 + z1) / 2, i: 1.45, reach: 5 });
   // the storey you are at, over the door; the panel of buttons beside it
   r.quad([-4.78, tall + 0.0, z0 + 0.015], [-4.42, tall + 0.0, z0 + 0.015], [-4.42, H - 0.0, z0 + 0.015], [-4.78, H - 0.0, z0 + 0.015], DARK, { emit: 0.02 });
   r.quad([-5.72, 1.62, z0 + 0.03], [-5.28, 1.62, z0 + 0.03], [-5.28, 2.24, z0 + 0.03], [-5.72, 2.24, z0 + 0.03], 0xffffff, { kind: NUMERAL, uv: UV.numeral, accent: 1, emit: 0.5 });
@@ -172,7 +173,7 @@ export function landingWall(r: Room, x0: number, x1: number, h: number, o: { sta
   wall(r, 'z', z, -1, x0, x1, 0, h, 0xffffff, holes, { accent: 1, step: 1 });
   // a steel portal round the lift, its sign over it; the same for the stairs in dark paint
   const frame = (a: number, b: number, top: number, hex: number) => { r.box(a - 0.09, 0, z - 0.05, a, top + 0.09, z, hex, { faces: 'newu', light: false }); r.box(b, 0, z - 0.05, b + 0.09, top + 0.09, z, hex, { faces: 'newu', light: false }); r.box(a, top, z - 0.05, b, top + 0.09, z, hex, { faces: 'nud', light: false }); };
-  frame(L[0], L[1], L[3], STEEL); if (S) frame(S.dx0, S.dx1, STAIR_DOOR, DARK);
+  frame(L[0], L[1], L[3], STEEL); const zi = LIFT.z0; r.quad([L[0], 0, zi], [L[0], 0, z], [L[0], L[3], z], [L[0], L[3], zi], STEEL); r.quad([L[1], 0, z], [L[1], 0, zi], [L[1], L[3], zi], [L[1], L[3], z], STEEL); r.flat(L[0], z, L[1], zi, L[3], STEEL, {}, false); if (S) frame(S.dx0, S.dx1, STAIR_DOOR, DARK);
   const sign = (x: number, y: number, uv: readonly number[], w: number, hh: number) => r.quad([x + w, y, z - 0.012], [x - w, y, z - 0.012], [x - w, y + hh, z - 0.012], [x + w, y + hh, z - 0.012], 0xffffff, { kind: GLYPH, uv, accent: 1, emit: 0.12 });
   // (the call plate with its two lit buttons)
   r.box(-3.82, 1.02, z - 0.02, -3.7, 1.3, z, STEEL, { faces: 'newu', light: false });

@@ -12,7 +12,7 @@ export const UV = {
   digit: (d: number) => (d > 1 && d < 8 ? at(d * 128, 0, 128, 192) : at([256, 384][d] ?? (d - 8) * 128, 192, 128, 192)),
   L: at(0, 0, 128, 192), R: at(128, 0, 128, 192), left: at(512, 192, 128, 192), right: at(640, 192, 128, 192), up: at(768, 192, 128, 192), stairs: at(896, 192, 128, 192),
   /** the storey's own pictures (Look.kind PICTURE adds the storey) */
-  pictureA: at(0, 384, 256, 192), pictureB: at(0, 576, 256, 192),
+  picture: (storey: number, second = false) => at((storey - 2) * 256, second ? 576 : 384, 256, 192), pictureA: at(0, 384, 256, 192), pictureB: at(0, 576, 256, 192),
   mural: at(0, 768, 640, 192),
   name: at(640, 768, 384, 64), mail: at(640, 832, 128, 48), stairsWord: at(768, 832, 128, 48), liftWord: at(896, 832, 128, 48),
   notices: at(640, 880, 192, 144), boxes: at(832, 880, 192, 144),
@@ -35,7 +35,7 @@ export function paintAtlas(size: 512 | 1024): THREE.CanvasTexture {
   const arrow = (x: number, turn: number) => { g.save(); g.translate(x + 64, 288); g.rotate(turn); g.lineWidth = 18; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(0, 42); g.lineTo(0, -42); g.moveTo(-32, -10); g.lineTo(0, -44); g.lineTo(32, -10); g.stroke(); g.restore(); };
   arrow(512, -Math.PI / 2); arrow(640, Math.PI / 2); arrow(768, 0);
   g.lineWidth = 16; g.lineJoin = 'miter'; g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(908, 340); for (let i = 0; i < 4; i++) { g.lineTo(908 + i * 26 + 14, 340 - i * 30); g.lineTo(908 + i * 26 + 14, 310 - i * 30); } g.lineTo(1012, 220); g.stroke();
-  { g.font = `800 50px ${FACE}`; const t = 'THE SCHEFLLER'; let x = 662; for (const ch of t) { g.textAlign = 'left'; g.fillText(ch, x, 802); x += g.measureText(ch).width + 5; } g.textAlign = 'center'; }
+  { const t = [...'THE SCHEFLLER'], gap = 6; g.font = `800 52px ${FACE}`; g.textAlign = 'left'; const wide = t.reduce((s, ch) => s + g.measureText(ch).width + gap, -gap), k = Math.min(1, 356 / wide); let x = 0; g.save(); g.translate(832 - wide * k / 2, 802); g.scale(k, 1); for (const ch of t) { g.fillText(ch, x, 0); x += g.measureText(ch).width + gap; } g.restore(); g.textAlign = 'center'; }
   glyph('MAIL', 640, 832, 128, 48, 40); glyph('STAIRS', 768, 832, 128, 48, 40); glyph('LIFT', 896, 832, 128, 48, 40);
 
   const pic = (x: number, y: number, w: number, h: number, draw: (w: number, h: number) => void) => { g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.translate(x, y); draw(w, h); g.restore(); };

@@ -25,6 +25,8 @@ export function lobby() {
   // a well for wet shoes inside the doors
   r.flat(-21.7, -93.6, -18.3, -91.5, 0.006, 0x4c5054, { step: 1 });
   r.flat(x0, z0, x1, front, H, WHITE, { step: 2 }, false); r.flat(x1, z0, ax1, az1, A, WHITE, { step: 1.4 }, false);
+  // four lines in the floor, the storeys' colours: from the doors to the lift
+  for (let k = 0; k < 4; k++) { const a = -19.1 + k * 0.17, b = -99.05 + k * 0.17, o = { kind: POLISH, step: 1.4 }; r.flat(a, b, a + 0.1, -93.7, 0.006, ACCENT[k + 1], o); r.flat(a + 0.1, b, -5.25, b + 0.1, 0.006, ACCENT[k + 1], o); }
   // the ceiling's long lamps, and the alcove's
   for (const x of LINES) { r.box(x - 0.09, H - 0.1, -102.2, x + 0.09, H, -93.8, 0xffffff, { faces: 'nsew', light: false }); r.flat(x - 0.09, -102.2, x + 0.09, -93.8, H - 0.1, LAMP, { emit: 1 }, false); for (const z of [-101, -98.2, -95.4]) r.lampAt(x, H - 0.3, z, 2.7, 8.5, 0.3); }
   r.flat(-5, -101.09, -1.8, -100.91, A - 0.012, LAMP, { emit: 1 }, false); r.flat(-5.1, -99.29, -4.1, -99.11, A - 0.012, LAMP, { emit: 1 }, false); r.lampAt(-3.4, A - 0.25, -101, 2.1, 7, 0.3); r.lampAt(-4.6, A - 0.25, -99.3, 1.5, 5, 0.3); r.lampAt(0.4, A - 0.25, -99.6, 1.4, 5, 0.3);
@@ -32,6 +34,11 @@ export function lobby() {
   const S = { step: 1.2 }, base = (axis: 'x' | 'z', at: number, f: 1 | -1, a: number, b: number) => wall(r, axis, at + f * 0.012, f, a, b, 0, 0.12, DARK, [], { step: 3 });
   wall(r, 'x', x0, 1, z0, z1, 0, H, 0x24444a, [], S); wall(r, 'x', x0, 1, z1, front, 0, H, WHITE, [], S); base('x', x0, 1, z0, front);
   r.box(x0, 0.95, -101.6, x0 + 0.06, 2.75, -95.4, OAK, { faces: 'udnse', light: false, step: 1.2 }); r.quad([x0 + 0.065, 1.0, -95.45], [x0 + 0.065, 1.0, -101.55], [x0 + 0.065, 2.7, -101.55], [x0 + 0.065, 2.7, -95.45], 0xffffff, { uv: UV.mural, emit: 0.06, step: 1.2 });
+  // more of the neighbours' pictures: three over the lounge, two by the armchairs
+  const art = (x: number, z: number, turn: number, storey: number, second: boolean, w: number) => r.at(x, 1.72, z, turn, () => { const h = w * 0.75; r.box(-w - 0.05, -h - 0.05, 0, w + 0.05, h + 0.05, 0.04, OAK, { faces: 'udsew', light: false, step: 1 }); r.quad([-w, -h, 0.045], [w, -h, 0.045], [w, h, 0.045], [-w, h, 0.045], 0xffffff, { uv: UV.picture(storey, second), emit: 0.06, step: 1 }); });
+  art(-31.7, z0, 0, 2, false, 0.8); art(-29.7, z0, 0, 3, false, 0.8); art(-27.7, z0, 0, 4, true, 0.8); art(x1, -96.5, -Math.PI / 2, 4, false, 0.95); art(x1, -94.1, -Math.PI / 2, 5, true, 0.95);
+  // three globes hung over the low table
+  for (const [x, z, y] of [[-31.0, -99.1, 2.55], [-30.5, -98.6, 2.85], [-30.1, -99.15, 2.7]]) { r.cyl(x, z, y, H, 0.008, 0.008, 4, DARK, { cap: false, light: false }); r.ball(x, y - 0.1, z, 0.15, 10, LAMP, { emit: 0.95 }); } r.lampAt(-30.5, 2.4, -98.9, 0.9, 4.5);
   // north: white, oak ribs behind the desk with the name on a dark band, then the mail wall
   wall(r, 'z', z0, 1, x0, -24.6, 0, H, WHITE, [], S); wall(r, 'z', z0, 1, -15.4, ax1, 0, A, WHITE, [], S); wall(r, 'z', z0, 1, -15.4, x1, A, H, WHITE, [], S); base('z', z0, 1, x0, -24.6); base('z', z0, 1, -15.4, ax1);
   wall(r, 'z', z0 + 0.12, 1, -24.6, -15.4, 0, H, 0xcf9a62, [], { kind: SLATS, step: 0.9 }); r.quad([-24.6, 0, z0], [-24.6, 0, z0 + 0.12], [-24.6, H, z0 + 0.12], [-24.6, H, z0], OAK); r.quad([-15.4, 0, z0 + 0.12], [-15.4, 0, z0], [-15.4, H, z0], [-15.4, H, z0 + 0.12], OAK);
