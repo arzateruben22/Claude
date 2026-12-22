@@ -54,8 +54,8 @@ if (ONLY.includes('drives')) for (const heat of HEATS) {
     // as a ring is met: nobody just ahead in the lane, the car under control (a ring lies over a lane no car is about to reach)
     // (nor is it a start when the car already drifts so fast at somebody beside it that no grip there is could stop it in time)
     const ready = () => {
-      const q = g.phys, P = g.path, h = (P.heading(q.s - 7) + P.heading(q.s) + P.heading(q.s + 7)) / 3, rel = Math.sin(q.psi - h), bend = Math.asin(Math.sin(P.heading(q.s + 14) - P.heading(q.s - 14))) / 28 * q.vx * q.vx, vd = -q.vx * rel - q.vy + (bend - q.vx * q.r) * 0.26, d1 = q.d + vd * (0.3 + Math.abs(vd) / 26), a = Math.min(q.d, d1), b = Math.max(q.d, d1);
-      return g.drops.pilot.clearAhead(q, g.path, g.traffic) > 1.5 && Math.abs(q.vy) < 1.5 && Math.abs(bend) < D.ring.push && Math.abs(rel) * q.vx < 4 && q.vx > g.api.FLOOR_MPH[heat] / MPH * 0.8 && Math.abs(q.d - g.path.laneCenter(g.path.laneOf(q.d))) < 1.3
+      const q = g.phys, P = g.path, h = (P.heading(q.s - 7) + P.heading(q.s) + P.heading(q.s + 7)) / 3, rel = Math.sin(q.psi - h), bend = Math.asin(Math.sin(P.heading(q.s + 14) - P.heading(q.s - 14))) / 28 * q.vx * q.vx, vd = -q.vx * rel - q.vy, on = (w) => q.d + w * (0.3 + Math.abs(w) / 26), ends = [q.d, on(vd), on(vd + (bend - q.vx * q.r) * 0.26)], a = Math.min(...ends), b = Math.max(...ends);      // (as it moves now, and as it is being steered)
+      return g.drops.pilot.clearAhead(q, g.path, g.traffic) > 1.5 && Math.abs(q.vy) < 1.5 && Math.abs(bend) < D.ring.push && Math.abs(vd) < 4 && q.vx > g.api.FLOOR_MPH[heat] / MPH * 0.8 && Math.abs(q.d - g.path.laneCenter(g.path.laneOf(q.d))) < 1.3
         && !g.traffic.cars.some((c) => { const ds = c.s - q.s; return c.path === g.path && ds > -6 && ds < Math.max(0, q.vx - c.v) * 1.2 + 6 && c.d > a - 2 && c.d < b + 2; });
     };
     for (let i = 0; i < 24 && !g.over && !ready(); i++) g.fastForward(0.25, {}, 50);

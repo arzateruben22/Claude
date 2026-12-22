@@ -176,7 +176,7 @@ export class Autopilot {
   private over(p: CarPhysics, path: Path, k: number, rel: number, vd: number) {
     const early = this.giving >= 0;
     if (early ? this.giving < 0.12 : this.t < A.secs) return false;
-    const last = early ? this.giving >= A.give + (this.rounded ? A.giveMore : 0) : this.t >= A.secs + A.more;
+    const last = early ? this.giving >= A.give + (this.rounded || Math.abs(rel) > 0.03 ? A.giveMore : 0) : this.t >= A.secs + A.more;
     if (!last && !(early ? !this.round && Math.abs(rel) < 0.02 && Math.abs(vd) < 0.6 : this.settled(p, path, k, rel, vd))) return false;
     this.stop(early ? 'brake' : 'done');
     return true;
