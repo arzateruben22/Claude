@@ -5,7 +5,7 @@
      and without a link for whoever is signed in on this phone, or wants to be
 
    What is open is one plain object, "view":
-     { open: null | { kind: "move" | "again" | "cancel" | "card" | "wait", id: the visit, choice: see booking.js } } */
+     { open: null | { kind: "move" | "again" | "cancel" | "card" | "wait" | "sign", id: the visit, choice: see booking.js } } */
 (function () {
   "use strict";
 
@@ -50,6 +50,7 @@
     const was = view.open, open = next.open;
     view = next;
     if (how && how.words) return load(how.words);
+    if (was && was.kind === "sign") return load();
     if (block && open && was && open.kind === was.kind && open.id === was.id) {
       block.draw(open.choice);
       return toBlock();
@@ -63,7 +64,7 @@
     if (from) { from.focus({ preventScroll: true }); Cut.reveal(from); }
   }
 
-  /* Puts away what is open and reads everything again: something was booked, moved or cancelled. */
+  /* Puts away what is open and reads everything again: something was booked, moved or canceled. */
   function leave(words) {
     if (view.open) trail.go(CLOSED, { words: words }); else load(words);
   }
@@ -79,6 +80,7 @@
   }
 
   function openPanel(open) {
+    if (open.kind === "sign") return askEmail();
     const panel = page.querySelector("[data-panel='" + open.id + "']"), v = visit(open.id);
     if (!panel || (!v && open.kind !== "again" && open.kind !== "wait")) return trail.go(CLOSED);     // it is not there any more
     if (open.kind === "cancel") cancelPanel(panel, v);
@@ -93,7 +95,11 @@
         }
       }, open.kind === "move" ? {
         token: v.token, start: v.b.start, resourceId: v.b.resourceId, lines: v.b.lines.map(function (l) { return { id: l.id, qty: l.qty }; }),
-        done: function (b) { leave("Moved to " + Cut.at(b.start) + "."); }
+        done: async function (b) {
+          const seen = await core.manage.get(v.token);
+          Cut.keep(b, v.token);
+          leave("Moved to " + Cut.at(b.start) + "." + (seen.ok && !seen.can.move ? " That was the last move you can make online." : ""));
+        }
       } : null);
       block.draw(open.choice);
       toBlock();
@@ -115,7 +121,16 @@
 
   // ------------------------------------------------------------ not signed in
 
-  function askEmail(message) {
+  /* Four of the shop's cuts, for whoever has nothing booked. A frame opens on the shop's page. */
+  function shopSheet() {
+    return el("ol", { class: "sheet mine-sheet" }, (core.shop.photos || []).slice(0, 4).map(function (p) {
+      return el("li", { class: "frame" }, el("a", { class: "frame-go", href: "index.html#cut-" + p.id }, el("span", { class: "frame-no" }, Cut.frameNumber(p)),
+        el("span", { class: "frame-pic" }, Cut.picture(p, "(min-width: 56rem) 21vw, 40vw", { alt: "" })), el("span", { class: "frame-name" }, p.look)));
+    }));
+  }
+
+  /* message: why they have to sign in. words: what has just been done, when nothing is booked any more. */
+  function askEmail(message, words) {
     const say = el("div", { "aria-live": "polite" });
     const field = el("input", { id: "email", name: "email", type: "email", autocomplete: "email", inputmode: "email", enterkeyhint: "send", required: true, value: (core.recall("me") || {}).email });
     const form = el("form", { class: "fields mine-ask", novalidate: true },
@@ -125,10 +140,13 @@
       event.preventDefault();
       const button = form.querySelector("button");
       if (button.disabled) return;
+      say.replaceChildren();
       if (!/^\S+@\S+\.\S+$/.test(field.value.trim())) { say.replaceChildren(Cut.problem("That email doesn't look complete.")); return field.focus(); }
       button.disabled = true;
+      button.textContent = "Sending";
       const answer = await core.account.link(field.value.trim());
       button.disabled = false;
+      button.textContent = "Send me the link";
       if (!answer.ok) return say.replaceChildren(Cut.problem(answer.error.message));
       say.replaceChildren(el("p", { class: "ask" }, "If that email has booked here, a link is on its way. It works once, for 15 minutes."));
       if (core.mode !== "demo") return;
@@ -137,11 +155,14 @@
     });
     page.classList.remove("by-link");
     bar.textContent = "Preview: sample visits, sample times and terms.";
-    put(el("h1", { class: "mine-title" }, "Your cuts"),
-      message ? Cut.problem(message) : null,
-      el("p", { class: "ask" }, "See your next cut, move it, or book the same again."), form,
-      core.mode === "demo" ? el("p", { class: "aside" }, "To look around: ", word("use a sample client", function () { field.value = "sample.client.4@example.com"; field.focus(); })) : null,
-      el("p", { class: "mine-first" }, "First time here? ", el("a", { class: "word", href: "index.html#cuts" }, "Pick a cut")));
+    const pick = function (look) { return el("a", { class: look, href: "index.html#cuts" }, "Pick a cut"); };
+    put(el("div", { class: "mine-door" }, words ? spoken(words) : null, el("h1", { class: "mine-title", tabindex: -1 }, words ? "Nothing booked" : "Your cuts"),
+      words ? pick("solid") : [message ? Cut.problem(message) : null, el("p", { class: "ask" }, "See your next cut, move it, or book the same again.")]),
+    el("div", { class: "mine-enter" }, words ? el("h2", {}, "Your earlier cuts") : null, form,
+      core.mode === "demo" ? el("p", { class: "aside" }, "To look around: ", word("use a sample client", function () { field.value = "sample.client.4@example.com"; form.requestSubmit(); })) : null,
+      words ? null : el("p", { class: "mine-first" }, "First time here? ", pick("word"))),
+    shopSheet());
+    if (words) toTop();
   }
 
   // ------------------------------------------------------------ appointments
@@ -150,16 +171,17 @@
     // The last one they paid for: nobody wants the free talk again.
     const last = me && me.past.find(function (v) { const s = v.status === "done" && Cut.service(v.lines[0].id); return s && s.priceCents; });
     if (me && /^sample client/i.test(me.client.name || "")) bar.textContent = "Preview: sample client, sample visits.";
-    put(el("div", { class: "mine-next" }, words ? spoken(words) : null, visits.length ? visits.map(coming) : nothing(last)),
+    put(el("div", { class: "mine-next" }, words ? spoken(words) : null, visits.length ? visits.map(function (v, i) { return coming(v, i, !!words); }) : nothing(last)),
       me ? past() : null,
-      me ? foot() : el("div", { class: "words mine-foot" }, el("a", { class: "word", href: "account.html" }, "All your cuts"), visits[0].can.cancel ? el("a", { class: "word", href: "index.html#cuts" }, "Shop's cuts") : null));
+      me ? foot() : el("div", { class: "words mine-foot" }, link ? el("a", { class: "word", href: "account.html" }, "All your cuts") : word("Sign in to see all your cuts", function () { trail.go({ open: { kind: "sign" } }); }), visits[0].can.cancel ? el("a", { class: "word", href: "index.html#cuts" }, "Shop's cuts") : null),
+      !me && !visits[0].can.cancel ? shopSheet() : null);
     if (view.open) openPanel(view.open);
   }
 
-  const TITLES = { arrived: "You're checked in", pending: "Not booked yet", expired: "This booking was not finished", cancelled: "This one is cancelled", no_show: "Missed", done: "Your cut" };
+  const TITLES = { arrived: "You're checked in", pending: "Not booked yet", expired: "This booking was not finished", cancelled: "This one is canceled", no_show: "Missed", done: "Your cut" };
 
   /* A booked day and time is large and ringed. One that is over or called off is a line of text. */
-  function coming(v, i) {
+  function coming(v, i, told) {
     const b = v.b, id = b.ref, on = ["confirmed", "arrived"].includes(b.status) && b.end > core.time.now();
     const title = on && b.status === "confirmed" ? (i ? "After that" : "Your next cut") : TITLES[b.status === "confirmed" || (b.status === "arrived" && !on) ? "done" : b.status] || "Your cut";
     const opens = function (kind) { return { "data-open": kind, "data-for": id }; };
@@ -171,15 +193,16 @@
     return el("article", { class: "coming" + (on ? "" : " is-over") },
       el("div", { class: "coming-main" },
         el(i ? "h2" : "h1", { class: "coming-title", tabindex: -1 }, title, on ? el("span", { class: "unseen" }, ", " + core.time.label(b.start, "full")) : null),
-        on ? Cut.when(b) : el("p", { class: "coming-old" }, Cut.at(b.start)),
-        el("p", { class: "coming-what" }, on ? core.time.label(b.start, "date") + ". " : null, Cut.names(b), ", " + Cut.long(b.quote.minutes) + ". ", on ? Cut.owed(b) : null),
+        on ? Cut.when(b) : el("p", { class: "coming-old" }, Cut.onOneLine(b.start)),
+        on ? Cut.facts(b, Cut.owed(b)) : [el("p", { class: "coming-what" }, Cut.names(b), ", " + Cut.long(b.quote.minutes) + "."), !told && Cut.settledUp(b) ? el("p", { class: "coming-owed" }, Cut.settledUp(b)) : null],
         b.status === "pending" ? el("p", { class: "coming-terms" }, "The payment step is not finished, so the time is only kept for a few minutes.") : null,
         buttons.length ? el("div", { class: "pair" }, buttons) : null,
         on ? el("div", { class: "words" },
           el("a", { class: "word", href: core.ics(b), download: "upscale-" + b.ref + ".ics" }, "Add to calendar"),
           v.can.card ? word("Use a different card", function (event) { pressed(event, function () { return askCard(v); }); }, opens("card")) : null,
           core.shop.address && core.shop.mapsUrl ? el("a", { class: "word", href: core.shop.mapsUrl, rel: "noopener" }, "Directions") : null) : null,
-        on && !buttons.length ? el("p", { class: "coming-terms" }, "This can't be changed online any more. Please ask the shop.") : null,
+        on && !v.can.move ? el("p", { class: "coming-terms" }, !v.can.cancel ? "This can't be changed online any more. Please ask the shop."
+          : "It can't be moved online any more." + (b.quote.dueNowCents ? " Please ask the shop." : " Ask the shop, or cancel it and pick a new time.")) : null,
         on ? null : el("a", { class: "solid", href: "index.html#cuts" }, "Pick a cut")),
       el("div", { class: "coming-side" },
         el("div", { "data-panel": id }),
@@ -207,21 +230,40 @@
   }
 
   function cancelPanel(panel, v) {
-    const say = el("div", { role: "alert" }), outcome = v.outcome || {};
+    const say = el("div", { role: "alert" }), head = el("p", { class: "ask" }), title = el("h2", { class: "block-name", tabindex: -1 }, "Cancel this cut?");
+    const price = function () { const o = v.outcome || {}; return [o.feeCents || 0, o.refundCents || 0].join(); };
+    let shown = "", late = 0;
+    const tell = function () { shown = price(); head.replaceChildren((v.outcome || {}).sentence || ""); };
+    /* Asked again at the press and when the free time ends: what they agree to is what happens. */
+    async function same() {
+      const seen = await core.manage.get(v.token);
+      if (!seen.ok) { say.replaceChildren(Cut.problem(seen.error.message)); return false; }
+      Object.assign(v, read(seen, v.token));
+      if (!v.can.cancel) { load(); return false; }
+      if (price() === shown) return true;
+      tell();
+      say.replaceChildren(Cut.problem("The free time to cancel has just ended. Please read this again."));
+      return false;
+    }
     const yes = el("button", { type: "button", class: "outlined", onclick: async function () {
       if (yes.disabled) return;
       yes.disabled = true;
-      const answer = await core.manage.cancel(v.token);
+      say.replaceChildren();
+      const answer = (await same()) ? await core.manage.cancel(v.token) : null;
       yes.disabled = false;
+      if (!answer) return;
       if (!answer.ok) return say.replaceChildren(Cut.problem(answer.error.message));
-      Cut.keepNext(null);
+      Cut.drop(v.token);
       Cut.settled();
-      leave([link === "m" ? "" : "Cancelled.", (answer.outcome || {}).sentence].filter(Boolean).join(" "));
+      leave([link === "m" ? "" : "Canceled.", (answer.outcome || {}).sentence].filter(Boolean).join(" "));
     } }, "Cancel it");
-    const head = el("p", { class: "ask", tabindex: -1 }, outcome.sentence);
-    panel.replaceChildren(el("div", { class: "asked" }, head, Cut.sampleTerms(),
+    tell();
+    panel.replaceChildren(el("div", { class: "asked" }, title, head, Cut.sampleTerms(),
       el("div", { class: "pair" }, yes, el("button", { type: "button", class: "outlined is-main", onclick: shut }, "Keep it")), say));
-    head.focus({ preventScroll: true });
+    const until = ((v.b.quote.policy || {}).cancelBy || 0) - core.time.now();
+    if (until > 0 && until < 864e5) late = setTimeout(same, until + 1000);
+    card = { destroy: function () { clearTimeout(late); } };
+    title.focus({ preventScroll: true });
     Cut.reveal(panel);
   }
 
@@ -262,7 +304,7 @@
   }
 
   function row(b) {
-    const s = Cut.service(b.lines[0].id), missed = b.status === "no_show" ? "Missed" : b.status === "cancelled" ? "Cancelled" : "";
+    const s = Cut.service(b.lines[0].id), missed = b.status === "no_show" ? "Missed" : b.status === "cancelled" ? "Canceled" : "";
     return el("li", { class: "visit-row", "data-visit": b.id },
       el("p", { class: "visit-date" }, core.time.label(b.start, "day").split(", ")[1], el("small", {}, core.time.parts(b.start).y)),
       el("div", { class: "visit-what" }, el("p", { class: "visit-name" }, Cut.names(b), missed ? el("small", {}, missed) : null),
@@ -308,7 +350,7 @@
       }))) : null,
       me.cards.length ? opened(me.cards.length > 1 ? "Saved cards" : "Saved card", el("ul", {}, me.cards.map(cardRow))) : null,
       opened("Your details", details()),
-      el("div", { class: "words" }, word("Sign out", async function () { await core.account.out(); Cut.keepNext(null); me = null; askEmail(); }),
+      el("div", { class: "words" }, word("Sign out", async function () { await core.account.out(); Cut.drop(); me = null; askEmail(); }),
         install ? word("Add this to your home screen", function () { install.prompt(); install = null; }) : null));
   }
 
@@ -353,14 +395,13 @@
 
   /* What was saved here the last time: when, what and how long. Nothing that would need the shop. */
   function fromPhone(offline) {
-    const kept = core.recall("next");
-    if (!kept || kept.start + kept.minutes * 60000 < core.time.now()) return false;
-    if (!offline && link === "m" && kept.mark !== (token || "").slice(-6)) return false;
+    const kept = Cut.kept(link === "m" ? token : null);
+    if (!kept) return false;
     if (!offline && link && link !== "m") return false;
     put(el("div", { class: "mine-next" }, el("article", { class: "coming" },
       el("h1", { class: "coming-title" }, "Your next cut", el("span", { class: "unseen" }, ", " + core.time.label(kept.start, "full"))),
       Cut.when({ start: kept.start, ref: String(kept.start) }),
-      el("p", { class: "coming-what" }, core.time.label(kept.start, "date") + ". " + kept.what + ", " + Cut.long(kept.minutes) + "."),
+      Cut.facts({ start: kept.start, lines: [{ name: kept.what }], quote: { minutes: kept.minutes } }),
       offline ? el("p", { class: "ask" }, "No signal. Saved " + core.time.label(kept.at, "weekday") + ", " + core.time.label(kept.at, "time") + ".") : null)));
     return true;
   }
@@ -385,7 +426,19 @@
       if (!seen.ok) return seen.error.code === "server" ? noSignal(seen.error.message) : askEmail(NO_LINK);
       visits = [read(seen, token)];
     } else {
-      if (!core.account.signedIn()) return askEmail();
+      if (!core.account.signedIn()) {
+        // Booked on this phone: here it is, without an email.
+        const mine = await Promise.all(Cut.visits().map(async function (one) {
+          const seen = await core.manage.get(one.token), stands = seen.ok && ["confirmed", "arrived"].includes(seen.booking.status);
+          if (stands) Cut.keep(seen.booking, one.token); else if (seen.ok || seen.error.code !== "server") Cut.drop(one.token);
+          return stands ? read(seen, one.token) : null;
+        }));
+        visits = mine.filter(Boolean);
+        if (!visits.length) return askEmail("", words);
+        page.classList.toggle("by-link", visits.length === 1);
+        return draw(words);
+      }
+      page.classList.remove("by-link");
       const answer = await core.account.me();
       if (!answer.ok) return answer.error.code === "sign_in" ? askEmail("You were signed out because it has been a while.") : noSignal(answer.error.message);
       me = answer;
@@ -395,10 +448,12 @@
       })));
     }
     const ahead = visits.find(function (v) { return ["confirmed", "arrived"].includes(v.b.status) && v.b.end > core.time.now(); });
-    if (ahead) Cut.keepNext(ahead.b, ahead.token); else if (link !== "m") Cut.keepNext(null);
+    if (ahead) Cut.keep(ahead.b, ahead.token); else if (link === "m") Cut.drop(token);
     draw(words);
-    if (words) { scrollTo({ top: 0 }); const top = page.querySelector("h1"); if (top) top.focus({ preventScroll: true }); }
+    if (words) toTop();
   }
+
+  function toTop() { scrollTo({ top: 0 }); page.querySelector("h1").focus({ preventScroll: true }); }
 
   const only = function () { const host = el("div", { class: "mine-part" }); put(host); return host; };
 
@@ -418,7 +473,7 @@
     const back = await Cut.fromBank;
     if (mark === "in") {
       const opened = await core.account.open(token);
-      if (!opened.ok) return askEmail("That sign-in link was used already or is too old. Ask for a new one.");
+      if (!opened.ok && !core.account.signedIn()) return askEmail("That sign-in link was used already or is too old. Ask for a new one.");
     }
     await load(back ? back.ok ? "Your bank approved it." : back.error.message : "");
   }

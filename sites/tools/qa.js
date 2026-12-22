@@ -7,6 +7,8 @@
 //        --quick         390 and 1440 px only, plus the other modes
 //        --all           screenshot every screen of long pages (default: the first 12)
 //        --allow <host>  an outside host a page is allowed to call (repeatable)
+//        --at <HH:MM>    the hour a demo is opened at (?demoTime=, core/API.md section 10), so that pictures
+//                        taken at night show the shop open: --at 11:20. Without it the real time counts
 //        QA_JOBS=2       how many pages to open at once (default 6)
 //
 // Exit code 1 when any check fails. CHECK lines are not failures: they need a person
@@ -427,7 +429,7 @@ function shopFacts(shop) {
 // ---------------------------------------------------------------- one page, every mode
 
 async function checkPage(s, rel, opts) {
-  const url = s.base + "/" + rel.replace(/^\/+/, "");
+  const url = s.base + "/" + rel.replace(/^\/+/, "") + (opts.at ? (rel.includes("?") ? "&" : "?") + "demoTime=" + encodeURIComponent(opts.at) : "");
   const name = rel.replace(/^\/+|\/+$/g, "").replace(/\.html$/, "").replace(/[^a-z0-9]+/gi, "-") || "root";
   const out = opts.out;
   fs.mkdirSync(out, { recursive: true });
@@ -553,11 +555,13 @@ async function main() {
     if (a === "--out") opts.out = path.resolve(args[++i]);
     else if (a === "--shop") opts.shop = path.resolve(args[++i]);
     else if (a === "--allow") opts.allow.push(args[++i]);
+    else if (a === "--at") opts.at = args[++i];
     else if (a === "--quick") opts.quick = true;
     else if (a === "--all") opts.all = true;
     else pages.push(a);
   }
-  if (!pages.length) { console.error("usage: node sites/tools/qa.js sites/<folder>/ [more pages] [--out dir] [--quick] [--all] [--allow host]"); process.exit(2); }
+  if (!pages.length) { console.error("usage: node sites/tools/qa.js sites/<folder>/ [more pages] [--out dir] [--quick] [--all] [--allow host] [--at 11:20]"); process.exit(2); }
+  if (opts.at !== undefined && !/^(\d{4}-\d{2}-\d{2}T)?([01]?\d|2[0-3]):[0-5]\d$/.test(opts.at || "")) { console.error("--at takes an hour like 11:20, or a day and an hour like 2027-01-05T11:20"); process.exit(2); }
   if (!opts.out) opts.out = path.resolve("qa-out", pages[0].replace(/^\/+|\/+$/g, "").replace(/[^a-z0-9]+/gi, "-") || "root");
   const s = await start({ allow: opts.allow });
   let bad = 0;

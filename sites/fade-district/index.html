@@ -11,11 +11,11 @@
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="preload" href="fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script src="guard.js"></script>
 <script defer src="shop.js"></script>
 <script defer src="../core/engine.js"></script>
 <script defer src="../core/core.js"></script>
 <script defer src="../core/kit/move.js"></script>
-<script defer src="guard.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body>
@@ -34,14 +34,18 @@
 </header>
 
 <main>
+  <div data-next></div>
   <div class="hero">
     <div class="name" data-name>
       <h1><span>Low</span> <span>Guard</span> <span class="vh">Barbers</span></h1>
     </div>
-    <p class="lead"><span>Prices by clipper guard.</span> <span>0 is skin, 4 leaves half an inch.</span></p>
+    <p class="lead"><span>Barbers in Orange,&nbsp;California.</span> <span class="open-now" data-open></span></p>
+    <p class="how"><span>Priced by clipper guard: 0 is skin, 4 leaves half an&nbsp;inch.</span> <span>Pick a cut to see its&nbsp;times.</span></p>
   </div>
+  <script>Guard.first();</script>
 
   <div class="rack" id="prices" data-rack>
+    <div class="comb" data-comb aria-hidden="true"><svg viewBox="0 0 78 38"><path d="M1 1H77V11H1ZM3 11h6l-1.4 4.5q-1.6 1.5-3.2 0zM11.25 11h6l-1.4 4.5q-1.6 1.5-3.2 0zM19.5 11h6l-1.4 4.5q-1.6 1.5-3.2 0zM27.75 11h6l-1.4 4.5q-1.6 1.5-3.2 0zM36 11h6l-1.4 4.5q-1.6 1.5-3.2 0zM44.25 11h6l-1.4 4.5q-1.6 1.5-3.2 0zM52.5 11h6l-1.4 4.5q-1.6 1.5-3.2 0zM60.75 11h6l-1.4 4.5q-1.6 1.5-3.2 0zM69 11h6l-1.4 4.5q-1.6 1.5-3.2 0z"/></svg></div>
     <section class="band g0" data-guard="0">
       <h2 class="head"><span class="n">0</span> <span class="leaves">Skin</span></h2>
       <ul class="rows">
@@ -95,13 +99,13 @@
         <table>
           <caption class="vh">Opening hours</caption>
           <tbody data-hours>
-            <tr><th scope="row">Tuesday</th><td>10 AM to 7 PM</td></tr>
-            <tr><th scope="row">Wednesday</th><td>10 AM to 7 PM</td></tr>
-            <tr><th scope="row">Thursday</th><td>10 AM to 7 PM</td></tr>
-            <tr><th scope="row">Friday</th><td>10 AM to 8 PM</td></tr>
-            <tr><th scope="row">Saturday</th><td>9 AM to 5 PM</td></tr>
-            <tr><th scope="row">Sunday</th><td>Closed</td></tr>
-            <tr><th scope="row">Monday</th><td>Closed</td></tr>
+            <tr><th scope="row">Tuesday</th><td>10 AM to 7 PM</td><td>Ray</td></tr>
+            <tr><th scope="row">Wednesday</th><td>10 AM to 7 PM</td><td>Theo, Ray</td></tr>
+            <tr><th scope="row">Thursday</th><td>10 AM to 7 PM</td><td>Theo, Ray</td></tr>
+            <tr><th scope="row">Friday</th><td>10 AM to 8 PM</td><td>Theo, Ray</td></tr>
+            <tr><th scope="row">Saturday</th><td>9 AM to 5 PM</td><td>Theo</td></tr>
+            <tr><th scope="row">Sunday</th><td>Closed</td><td></td></tr>
+            <tr><th scope="row">Monday</th><td>Closed</td><td></td></tr>
           </tbody>
         </table>
       </section>
@@ -111,7 +115,6 @@
         <p>Orange, California (sample shop, no street address)</p>
         <p>Two spaces behind the shop.</p>
         <p>(714) 555-0148</p>
-        <p>Theo cuts Wednesday to Saturday. Ray cuts Tuesday to Friday.</p>
         <noscript><p>Booking on this page needs JavaScript. Without it, call the shop.</p></noscript>
       </section>
     </div>

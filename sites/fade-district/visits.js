@@ -5,6 +5,7 @@
   "use strict";
 
   const core = window.Core.init(window.SHOP);
+  const mine = window.Guard.mine(core);
   const main = document.querySelector("[data-mine]");
   const place = document.querySelector("[data-place]");
   const SVG = "http://www.w3.org/2000/svg";
@@ -101,13 +102,9 @@
     if (!amount) return;
     const canvas = el("canvas", { "aria-hidden": "true" });
     line.before(el("div", { cls: "worth" }, [canvas]));
-    const draw = function () {
-      if (!canvas.isConnected) return;
-      const lettering = window.Guard.name(canvas, [amount[0]]);
-      lettering.measure();
-      lettering.cut(1.5);
-    };
-    document.fonts.load("800 condensed 120px \"Bricolage Grotesque\"").then(draw, draw);
+    const lettering = window.Guard.name(canvas, [amount[0]]);
+    lettering.measure();
+    lettering.cut(1.5);
   }
 
   /* ---------- the parts ---------- */
@@ -115,6 +112,10 @@
   function isAccount() { return !!place.querySelector(":scope > .c-account"); }
 
   function happened(what, detail) {
+    if (detail.booking && core.token("m")) {
+      mine.drop(core.token("m"));
+      mine.keep(detail.booking, core.token("m"));
+    }
     if (isAccount()) {
       if (detail.account) {
         const last = (detail.account.past || []).find(function (one) { return !["cancelled", "no_show"].includes(one.status); });
@@ -127,11 +128,32 @@
       const service = serviceOf(detail.booking || detail.wait);
       dress(service ? service.guard : null);
       cutWorth();
+      nextStep(detail.booking);
     } else if (what === "nolink") dress(null);
+    else if (what === "cancelled") nextStep(detail.booking);
+    showRegular();
+  }
+
+  /* A visit that is over or canceled is not the end of the road: the same cut again, one press away. */
+  function nextStep(booking) {
+    const old = main.querySelector(".onward");
+    if (old) old.remove();
+    if (!booking || !serviceOf(booking) || !["cancelled", "expired", "no_show", "done"].includes(booking.status)) return;
+    main.append(el("p", { cls: "onward" }, [el("button", { type: "button", cls: "go plain", text: booking.status === "done" ? "Same again" : "Pick another time", on: function () { book({ service: serviceOf(booking).id, who: booking.resourceId }); } })]));
+  }
+
+  /* Someone who booked on this device finds it here without the email. */
+  function showBooked() {
+    const old = main.querySelector(".booked"), list = mine.list();
+    if (old) old.remove();
+    if (!list.length || !isAccount() || core.account.signedIn()) return;
+    list.sort(function (a, b) { return a.start - b.start; });
+    main.prepend(el("section", { cls: "booked", "aria-label": "Booked on this device" }, list.map(window.Guard.ticket)));
   }
 
   function showRegular() {
     const wanted = core.mode === "demo" && isAccount() && !core.account.signedIn();
+    showBooked();
     if (!regular) {
       const open = el("button", { type: "button", cls: "word", text: "Open the page of a made-up regular", on: async function () {
         const answer = await core.account.link(core.shop.sampleRegular);
@@ -149,7 +171,7 @@
       title: "Your visits", title_named: "{name}\u2019s visits", signin: "Type the email you booked with. We send a link that opens your page. There is no password.",
       change: "Move or cancel", again: "Same again", past: "Before", details: "You", news: "Email me when it is about time for the next cut"
     },
-    manage: { title: "Your visit", title_past: "You were here", move: "Move it", cancel: "Cancel it", cancel_title: "Cancel this visit?", cancel_yes: "Yes, cancel it", cancel_no: "Keep it", title_cancelled: "Cancelled", title_expired: "Not finished", card_title: "Use a different card", moved: "Moved to {when}.", cancelled: "Your visit is cancelled." },
+    manage: { title: "Your visit", title_past: "You were here", move: "Move it", cancel: "Cancel it", cancel_title: "Cancel this visit?", cancel_yes: "Yes, cancel it", cancel_no: "Keep it", title_cancelled: "Canceled", title_expired: "Not finished", card_title: "Use a different card", moved: "Moved to {when}.", cancelled: "Your visit is canceled." },
     gift: { worth: "{amount} to spend at Low Guard" },
     purchase: { worth: "{amount} to spend at Low Guard" },
     wait: { title: "The waiting list" }
@@ -158,6 +180,7 @@
   function open() {
     const own = {};
     Object.keys(TEXT).forEach(function (name) { own[name] = { text: TEXT[name] }; });
+    own.manage.calendar = function (booking) { return { title: booking.lines[0].name + " at " + core.shop.name, note: core.shop.parking }; };
     own.account.onAgain = function (answer) { if (answer.lines.length) book({ service: answer.lines[0].id, who: answer.resourceId }); };
     own.wait.onPick = function (slot, wait) { book({ service: wait.lines[0].id, slot: { start: slot.start, resourceId: slot.resourceId } }); };
     return core.parts.fromLink(place, Object.assign({

@@ -14,6 +14,7 @@
 
   const core = window.Core.init(window.SHOP);
   const Kit = window.CoreKit;
+  const mine = window.Guard.mine(core);
   const rack = document.querySelector("[data-rack]");
   const bands = Array.from(rack.querySelectorAll(".band"));
   const bare = document.querySelector("[data-guard=none]");
@@ -39,6 +40,7 @@
   let me = null;          // someone who is signed in: { client, cards }
   let applied = null;     // { code or giftCode, quote }: a code the shop has said yes to
   let taken = null;       // { message, slots }: why the times below are not the ones that were picked, and the first of them
+  let back = "";          // what became of a payment that a reload cut off, above the form it belongs to
   let codeAgain = false;  // a code that was typed for an earlier choice is asked about again, once
   let after = null;       // { at: "pay" or "done", what, box, ... }: the stage after a form
   let guard = 0;          // where the comb hangs
@@ -58,6 +60,7 @@
     Object.assign(choice, { slot: null, wait: null, gift: false }, change);
     if (other || !choice.slot) applied = null;
     taken = null;
+    back = "";
     const service = find(choice.service);
     if (service && service.guard !== null) guard = service.guard;
   }
@@ -104,7 +107,6 @@
     const today = core.time.today();
     return date === today ? "Today" : date === dayAfter(today, 1) ? "Tomorrow, " + weekday(date) : longDay(date);
   }
-  function clock(ms) { return core.time.label(ms, "time").replace(/\s?[AP]M$/i, ""); }
 
   /* ---------- 3. asking for times ---------- */
 
@@ -184,7 +186,7 @@
 
   /* The number of a band is a radio button: arrow keys move the guard, a screen reader hears its length. */
   function prepareHeads() {
-    rack.setAttribute("role", "group");
+    rack.setAttribute("role", "radiogroup");
     rack.setAttribute("aria-label", "Clipper guard");
     bands.forEach(function (band, g) {
       const head = band.querySelector(".head");
@@ -332,7 +334,8 @@
     const name = named(slot.resourceId);
     const full = core.time.label(slot.start, "full") + (name ? " with " + name : "");
     return el("button", { type: "button", class: "t", key: "t-" + slot.start, "aria-label": full, on: function (event) { pick(slot, event.currentTarget); } }, [
-      (withDay ? say(slot.start, { weekday: "short" }) + " " : "") + clock(slot.start),
+      withDay ? el("small", { text: core.time.parts(slot.start).date === core.time.today() ? "Today" : say(slot.start, { weekday: "short" }) }) : null,
+      core.time.label(slot.start, "time"),
       choice.who || !name ? null : el("small", { text: name })
     ]);
   }
@@ -477,6 +480,8 @@
   function visitPart(service) {
     const sum = el("dl", { class: "sum", "aria-live": "polite" });
     const terms = el("div", { class: "terms" });
+    const news = el("p", { class: "news", role: "status" });
+    const tell = function (words) { news.textContent = words; };
     const code = field({ name: "code", label: "Gift card or code", optional: true, autocomplete: "off", autocapitalize: "characters", spellcheck: "false" });
     const use = button("word", "Use it", "use", function () { useCode(); });
     code.node.classList.add("code", "wide");
@@ -489,10 +494,11 @@
     const cards = cardPart(function () { show(); });
     const form = makeForm(people.concat([
       field({ name: "note", label: "Note for the barber", optional: true, long: true }), code, me ? null : keepPart(), cards
-    ]), [terms], "", true);
+    ]), [terms, news], "", true);
 
     function show() {
       const quote = currentQuote();
+      tell("");
       if (!quote.ok) return form.say(quote.error.message);
       const lines = [];
       if (quote.discountCents) lines.push([core.money(quote.discountCents) + " off", quote.discountLabel || "Code"]);
@@ -526,11 +532,16 @@
     code.input.addEventListener("input", function () { if (applied) { applied = null; show(); } });
     // Leaving the field asks about the code by itself. A moment later, so that the button being pressed does not move away.
     code.input.addEventListener("change", function () { window.setTimeout(function () { if (code.input.isConnected && !sending) useCode(true); }, 300); });
+    form.onPrice(function () { applied = null; show(); });
     form.onSend(async function () {
-      const before = applied ? applied.text : null;
+      const before = applied ? applied.text : null, seen = currentQuote();
       if (!(await useCode())) return;
-      if ((applied ? applied.text : null) !== before) return; // the amounts have just changed: they are read before the next press
-      const order = Object.assign({}, request(), applied ? applied.part : {}, { client: person(), note: typed.note.trim() || undefined, agreed: true });
+      const quote = currentQuote();
+      // A code that takes money off is just used. Anything else that changed under the press is read before the next one.
+      if ((applied ? applied.text : null) !== before && (quote.giftCents || quote.dueNowCents > seen.dueNowCents || quote.dueLaterCents > seen.dueLaterCents)) {
+        return tell(quote.giftCents ? core.money(quote.giftCents) + " comes off the gift card. Press once more to book." : "The amounts have changed. Press once more to book.");
+      }
+      const order = Object.assign({}, request(), applied ? applied.part : {}, { client: person(), note: typed.note.trim() || undefined, agreed: true, quote: quote });
       if (cards && !cards.node.hidden && savedCard()) order.cardId = savedCard().id;
       delete order.kind;
       return commit("booking", order, form);
@@ -541,7 +552,7 @@
     return el("div", { class: "full" }, [
       el("p", { class: "chosen", tabindex: -1, key: "step", text: whenWords(choice.slot) }),
       el("div", { class: "words" }, [button("word", "Change the time", "back", function () { history.back(); })]),
-      sum, form.node
+      back ? el("p", { class: "said", role: "status", text: back }) : null, sum, form.node
     ]);
   }
 
@@ -675,7 +686,7 @@
     fields = fields.filter(Boolean);
     const send = el("button", { type: "submit", class: "go" + (pays ? "" : " plain"), text: words, key: "send" });
     const node = el("form", { class: "form", novalidate: true }, fields.map(function (one) { return one.node; }).concat(extra, [alert, send]));
-    let task = null, busy = false;
+    let task = null, busy = false, paintSum = function () {};
 
     function complain(text) { alert.textContent = text || ""; alert.hidden = !text; }
 
@@ -686,13 +697,15 @@
       const wrong = fields.map(function (one) { one.clear(); return [one, one.check()]; }).filter(function (one) { return one[1]; });
       wrong.reverse().forEach(function (one) { one[0].refuse(one[1]); });
       if (wrong.length) return;
-      busy = sending = true;
+      busy = true;
+      sending += 1;
       const before = send.textContent;
       send.setAttribute("aria-disabled", "true");
       send.textContent = "One moment";
       try { await task(); }
       finally {
-        busy = sending = false;
+        busy = false;
+        sending -= 1;
         send.removeAttribute("aria-disabled");
         if (send.textContent === "One moment") send.textContent = before;
       }
@@ -701,6 +714,7 @@
     return {
       node: node,
       onSend: function (fn) { task = fn; },
+      onPrice: function (fn) { paintSum = fn; },
       button: function (text) { send.textContent = text; },
       say: complain,
       /* A refusal from the shop goes where it belongs: to its field, back to the times, or above the button. */
@@ -710,6 +724,8 @@
         if (TIME_GONE.includes(error.code) && choice.slot) return timeGone(error);
         if (one) return one.refuse(error.message);
         complain(error.message);
+        // The owner changed a price while the form was open. The new amounts are on the page before the next press.
+        if (error.field === "expectCents") paintSum();
         send.focus();
       }
     };
@@ -794,8 +810,8 @@
 
   function giftCents() {
     if (typed.amount !== "other") return Number(typed.amount) || 0;
-    const dollars = Number(typed.other.replace(/[$,\s]/g, ""));
-    return dollars > 0 ? Math.round(dollars * 100) : 0;
+    const text = typed.other.replace(/[$\s]/g, "").replace(/,(?=\d{3}(\D|$))/g, "").replace(",", ".");
+    return /^\d+(\.\d{0,2})?$/.test(text) ? Math.round(Number(text) * 100) : 0;
   }
 
   /* ---------- 8. painting ---------- */
@@ -874,18 +890,14 @@
   /* ---------- 9. the comb ---------- */
 
   const nameBox = document.querySelector("[data-name]");
-  const canvas = el("canvas", { "aria-hidden": "true" });
+  const lettering = window.Guard.lettering();
   const handle = el("i");
-  const combPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
-  const comb = el("div", { class: "comb", "aria-hidden": "true" });
-  let lettering = null, isSeen = true, cutAt = null, at = 0, starts = [], stopMoving = null, held = null;
+  const comb = rack.querySelector("[data-comb]");
+  const combPath = comb.querySelector("path");
+  let isSeen = true, cutAt = null, at = 0, starts = [], stopMoving = null, held = null;
 
   function buildComb() {
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("viewBox", "0 0 78 38");
-    svg.append(combPath);
-    comb.append(svg, handle);
-    rack.append(comb);
+    comb.append(handle);
     handle.addEventListener("pointerdown", grab);
     handle.addEventListener("pointermove", drag);
     handle.addEventListener("pointerup", letGo);
@@ -917,7 +929,7 @@
   }
 
   function cutName(g) {
-    if (!lettering || (!isSeen && cutAt !== null) || (cutAt !== null && Math.abs(cutAt - g) < 0.004)) return;
+    if ((!isSeen && cutAt !== null) || (cutAt !== null && Math.abs(cutAt - g) < 0.004)) return;
     cutAt = g;
     lettering.cut(g);
   }
@@ -991,22 +1003,18 @@
   }
 
   function prepareName() {
-    lettering = window.Guard.name(canvas, ["LOW", "GUARD"]);
-    nameBox.append(canvas);
-    nameBox.classList.add("cut");
-    lettering.measure();
     new IntersectionObserver(function (seen) {
       isSeen = seen[seen.length - 1].isIntersecting;
       if (isSeen) cutName(guardAt(at));
     }, { rootMargin: "200px" }).observe(nameBox);
-    cutName(guardAt(at));
   }
 
   function relayout() {
     if (stopMoving) stopMoving();
     measure();
     at = starts[guard];
-    if (lettering) { lettering.measure(); cutAt = null; }
+    lettering.measure();
+    cutAt = null;
     place(at);
   }
 
@@ -1027,7 +1035,7 @@
     document.querySelector("[data-hours]").replaceChildren.apply(document.querySelector("[data-hours]"), week.map(function (none, i) {
       const one = week[(first + i) % 7];
       const isToday = one.dow === today;
-      return el("tr", { class: isToday ? "today" : null }, [el("th", { scope: "row", text: DAYS[one.dow] }), el("td", { text: one.text + (isToday ? (one.ranges.length ? ", today" : " today") : "") })]);
+      return el("tr", { class: isToday ? "today" : null }, [el("th", { scope: "row", text: DAYS[one.dow] }), el("td", {}, [one.text, isToday ? el("span", { class: "vh", text: ", today" }) : null]), el("td", { text: core.shop.resources.filter(function (each) { return each.kind === "staff" && each.hours && (each.hours[one.dow] || []).length; }).map(function (each) { return each.name; }).join(", ") })]);
     }));
   }
 
@@ -1076,8 +1084,14 @@
     const was = { start: choice.slot ? choice.slot.start : null, service: choice.service, isDone: !!after && after.at === "done" };
     if (choice.gift || was.isDone) {
       // Finished: the rack is closed again, as it was found.
+      window.Guard.next(mine.list());
       choose({ service: choice.gift || was.isDone ? null : was.service });
       paint({});
+      const ticket = was.isDone && was.start ? document.querySelector(".ticket") : null;
+      if (ticket) {
+        ticket.focus({ preventScroll: true });
+        return window.scrollTo({ top: 0, behavior: "auto" });
+      }
       if (!focusOn(was.service ? "row-" + was.service : "gift")) focusOn("gift");
       return bring(document.activeElement);
     }
@@ -1089,8 +1103,9 @@
 
   /* ---------- 12. sending, paying, done ---------- */
 
-  let sending = false;
+  let sending = 0;          // forms the shop is answering
   let attempt = null;       // { text, idem }: the same order sent twice, by a double tap or after an error, is still one
+  let flight = null;        // what the shop was asked last
   let letting = null;       // a time that was kept for a payment nobody finished, being given back
 
   function isConfirming() {
@@ -1101,12 +1116,20 @@
     if (!after) return;
     const was = after;
     after = null;
-    if (was.part) was.part.destroy();
+    if (was.at !== "pay") return was.part && was.part.destroy();
     // The time would stay taken for ten minutes, also for the person who only went back to correct a line.
-    if (was.at === "pay" && was.what === "booking") {
-      attempt = null;
-      letting = core.manage.cancel(was.token).catch(function () {});
-    }
+    attempt = null;
+    giveBack(was);
+    if (was.part) was.part.destroy();
+  }
+
+  /* What nobody paid for is given back at once. Money that came in at that very moment is never given up: what was
+     booked stands, and its last page opens. */
+  function giveBack(about) {
+    core.remember("paying", null);
+    letting = core.pay.leave(about.result).then(function (left) {
+      if (left.paid && left.paid.ok !== false) finish(Object.assign({}, about, { result: Object.assign({}, about.result, left.paid) }));
+    }).catch(function () {});
   }
 
   /* Every form of this page ends here.
@@ -1115,11 +1138,22 @@
        form     form.refuse(error) puts a refusal where it belongs, form.say(words) shows a line above the button */
   async function commit(what, order, form) {
     if (navigator.onLine === false) return form.say("You are offline, so nothing was sent. What you typed stays here. Press the button again when you are back.");
+    await flight;
     await letting;
     const text = JSON.stringify([what, order]);
     if (!attempt || attempt.text !== text) attempt = { text: text, idem: core.idem() };
     const send = { booking: core.book.start, gift: core.gift.start, wait: core.wait.join }[what];
-    const started = await send(Object.assign({ idem: attempt.idem }, order));
+    const where = { service: choice.service, slot: choice.slot, wait: choice.wait, gift: choice.gift };
+    flight = send(Object.assign({ idem: attempt.idem }, order));
+    const started = await flight;
+    const about = started.ok ? { what: what, order: order, token: started.token, result: started, email: me ? me.client.email : (order.client || order.from).email } : null;
+    if (!form.node.isConnected) {
+      // Back was pressed before the shop had answered. What waits for money is given back, what stands is shown.
+      attempt = null;
+      if (!about) return;
+      if (started.payment) return giveBack(about);
+      return unwind(function () { choose(where); finish(about); });
+    }
     if (!started.ok) {
       // These end the attempt: the next press is a new one.
       if (["expired", "conflict", "payment_failed", "needs_action"].includes(started.error.code)) attempt = null;
@@ -1134,7 +1168,6 @@
       }
       return form.refuse(started.error);
     }
-    const about = { what: what, order: order, token: started.token, result: started, email: me ? me.client.email : (order.client || order.from).email };
     keepPerson();
     if (started.payment) openPay(about);
     else finish(about);
@@ -1160,17 +1193,18 @@
       el("div", { class: "words" }, [button("word", isGift ? "Change the card" : "Change the details", "back", function () { history.back(); })]),
       place
     ]) }, about);
-    const mine = after;
+    const step = after;
+    if (!isGift) holdOpen(about);
     deeper();
     paint({});
     const text = Object.assign({}, PAY_WORDS, isGift ? { title: "Pay for the gift card" } : {
       error_payment_failed: "Declined, and nothing was taken. " + whenWords(choice.slot) + " is still yours for a few minutes. Try a different card."
     });
-    mine.part = core.parts.pay(place, about.result.payment, { what: about.what, token: about.token, text: text, level: 4, focus: false, onRestart: function () { history.back(); } });
-    bring(isGift ? giftBox : mine.box.closest(".band, .bare"), true);
+    step.part = core.parts.pay(place, about.result.payment, { what: about.what, token: about.token, text: text, level: 4, focus: false, onRestart: function () { history.back(); } });
+    bring(isGift ? giftBox : step.box.closest(".band, .bare"), true);
     focusOn("step");
-    const result = await mine.part.promise;
-    if (after !== mine || !result) return;
+    const result = await step.part.promise;
+    if (after !== step || !result) return;
     if (result.ok) finish(Object.assign({}, about, { result: Object.assign({}, about.result, result) }));
     else if (TIME_GONE.includes((result.error || {}).code) && !isGift) {
       after.at = "lost";     // there is nothing left to give back
@@ -1181,7 +1215,9 @@
   /* Paid, or nothing was due. The form is over, so one step is left: this one. */
   function finish(about) {
     attempt = applied = null;
+    core.remember("paying", null);
     if (after) after.at = "settled";
+    if (about.what === "booking") mine.keep(about.result.booking, about.token);
     unwind(function () {
       endAfter();
       if (!depth()) deeper();
@@ -1192,6 +1228,63 @@
       bring(about.what === "gift" ? giftBox : after.box.closest(".band, .bare"), true);
       focusOn("step");
     }, 1);
+  }
+
+  /* The payment step is written down on this device, so that a reload or a closed tab there does not cost anyone their
+     time: the page gives the time back when it opens, and has it chosen again. What was typed stays in this tab only. */
+  const DRAFT = core.shop.id + ":draft";
+  const OPEN = core.shop.id + ":pays:";
+
+  function holdOpen(about) {
+    core.remember("paying", { what: "booking", token: about.token, payment: { id: about.result.payment.id, token: about.result.payment.token }, service: choice.service, slot: choice.slot });
+    try { sessionStorage.setItem(DRAFT, JSON.stringify(typed)); } catch (err) { /* then only the time comes back */ }
+    // While this tab lives no other one gives its time back.
+    if (navigator.locks) navigator.locks.request(OPEN + about.token, function () { return new Promise(function () {}); });
+  }
+
+  async function reopen() {
+    const open = core.recall("paying");
+    if (!open) return false;
+    if (navigator.locks && await navigator.locks.request(OPEN + open.token, { ifAvailable: true }, function (free) { return !free; })) return false;
+    core.remember("paying", null);
+    const left = await core.pay.leave(open);
+    let draft = null;
+    try { draft = JSON.parse(sessionStorage.getItem(DRAFT)); sessionStorage.removeItem(DRAFT); } catch (err) { /* nothing was kept */ }
+    if (draft) Object.assign(typed, draft);
+    const service = find(open.service);
+    if (left.paid && left.paid.booking) {
+      choose({ service: open.service, slot: open.slot });
+      finish({ what: "booking", token: open.token, result: left.paid, email: typed.email || "you" });
+      return true;
+    }
+    if (!service || service.hidden || depth() || choice.service) return !!choice.service;
+    const day = await core.slots({ lines: [{ id: service.id }], date: core.time.parts(open.slot.start).date, resourceId: open.slot.resourceId });
+    if (choice.service) return true;
+    const fits = day.ok && day.slots.some(function (one) { return one.start === open.slot.start; });
+    const words = "The page was closed before you paid, so nothing was booked or charged. " + whenWords(open.slot);
+    if (!fits) {
+      choose({ service: service.id });
+      taken = { message: words + " went to someone else since. These are free.", slots: [] };
+    } else {
+      deeper();
+      choose({ service: service.id, slot: open.slot });
+      back = words + " is still free.";
+      codeAgain = !!typed.code;
+    }
+    paint({});
+    bring(document.querySelector(".is-open"), true);
+    focusOn(fits ? "step" : "head");
+    return true;
+  }
+
+  /* The visit above the prices: the shop is asked whether it still stands, and where. */
+  async function checkMine() {
+    for (const one of mine.list()) {
+      const answer = await core.manage.get(one.token);
+      if (answer.ok) mine.keep(answer.booking, one.token);
+      else if (["not_found", "expired", "bad_request"].includes(answer.error.code)) mine.drop(one.token);
+    }
+    window.Guard.next(mine.list());
   }
 
   function doneBox(head, sentence, more) {
@@ -1221,7 +1314,7 @@
       sumOf(rows),
       el("p", { text: ((quote.policy || {}).sentences || {}).cancel }),
       isWaiting ? null : el("div", { class: "words" }, [
-        word("Add to calendar", core.ics(booking), { download: "low-guard-" + booking.ref + ".ics" }),
+        word("Add to calendar", core.ics(booking, { title: booking.lines[0].name + " at " + core.shop.name, note: core.shop.parking }), { download: "low-guard-" + booking.ref + ".ics" }),
         about.token ? word("Move or cancel", core.shop.links.manage + "#m=" + about.token) : null
       ]),
       el("p", { text: core.shop.parking + " Running late? Call " + core.shop.phoneLabel + ". Booking " + booking.ref + "." })
@@ -1280,7 +1373,7 @@
     const again = core.recall("again");
     core.forget("again");
     const service = again && find(again.service);
-    if (!service || service.hidden) return;
+    if (!service || service.hidden) return reopen();
     choose({ service: service.id, who: again.who && peopleFor(service).some(function (one) { return one.id === again.who; }) ? again.who : null });
     paint({});
     if (again.slot) return pick(again.slot);
@@ -1306,7 +1399,9 @@
   paint({});
   paintHours();
   paintOpen();
-  document.fonts.load("800 condensed 120px \"Bricolage Grotesque\"").then(prepareName, prepareName);
+  prepareName();
+  const wanted = window.Guard.pressed(), early = shown().find(function (one) { return one.name === wanted; });
+  if (early) openAt(early.id, null, null);
 
   document.querySelectorAll("[data-book]").forEach(function (link) {
     link.addEventListener("click", function (event) {
@@ -1340,7 +1435,27 @@
   core.on("catalog", function () { refresh(); paintHours(); paintOpen(); });
   core.on("booking", forgetTimes);
   core.on("account", function () { if (!sending) knowMe(); });
-  window.setInterval(paintOpen, 30000);
+
+  /* A page left open: the times are asked for again every few minutes, and a new day is a new page. */
+  let day = core.time.today(), asked = Date.now();
+  function tick() {
+    paintOpen();
+    if (document.hidden) return;
+    const isNew = day !== core.time.today();
+    if (!isNew && Date.now() - asked < 240000) return;
+    day = core.time.today();
+    asked = Date.now();
+    answers.clear();
+    if (isNew) {
+      if (choice.date && choice.date < day) choose({ days: true, date: null, who: choice.who });
+      paintHours();
+      checkMine();
+      if (!depth()) return refresh();
+    }
+    fetchTimes();
+  }
+  window.setInterval(tick, 30000);
+  document.addEventListener("visibilitychange", tick);
 
   const kept = core.recall("person");
   if (kept) Object.assign(typed, kept, { keep: true });
@@ -1349,6 +1464,7 @@
     await knowMe();
     if (answer) afterBank(answer);
     else startAgain();
+    checkMine();
   });
   // The first band's times are waiting before anyone presses it.
   core.ready().then(function () { const first = shown().find(function (one) { return one.guard === guard; }); if (first && !choice.service) askNext(first.id, null); hint(); }, hint);

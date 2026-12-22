@@ -2,6 +2,7 @@
 
      const block = Cut.booking(host, page, moving)
      block.draw(choice)       draws the whole block from the choice, and from nothing else
+     block.stay()             true while the bank is checking a card: the page says so, and nothing may close
 
    choice, one plain object, made by Cut.fresh(service id, { ... }):
      { id: "haircut",              the service
@@ -12,7 +13,7 @@
        taken: [slots] | null,      the next free times, after someone else took the one they wanted
        said: words | null,         what went wrong a moment ago
        was: ms | null,             the time they had picked for another service
-       again: true | false,        opened from Book, with the service of last time
+       again: "had" | "booked" | null,   opened from Book, with the service of the last visit, or of the last booking
        token: "..." | null }       of the booking, once the shop keeps the time for them
 
    page
@@ -31,6 +32,10 @@
   /* What the customer typed. It stays while they change their mind about the service or the time. */
   const known = core.recall("me") || {};
   const person = { name: known.name || "", email: known.email || "", phone: known.phone || "", note: "", remember: !!known.name, card: "" };
+  /* And after a reload, in this tab only, until it is booked. */
+  const TYPED = "upscale:typed";
+  try { Object.assign(person, JSON.parse(sessionStorage.getItem(TYPED))); } catch (e) { /* nothing was typed */ }
+  function typed() { try { sessionStorage.setItem(TYPED, JSON.stringify({ name: person.name, email: person.email, phone: person.phone, note: person.note })); } catch (e) { /* it is only for a reload */ } }
 
   /* The payment step: how the card field looks, what a refusal says, and the pencil mark in front of it. */
   const DECLINED = "Your bank turned that card down. Nothing was charged. Try another one.";
@@ -43,6 +48,8 @@
   let attempt = null, paying = null;
   const booked = {};       // what was booked on this page, by token
   const given = {};        // tokens of times that were given back
+  let seen = null;         // { id, cents }: the price the details step showed last, to say so when it changes
+  const pause = function (ms) { return new Promise(function (done) { setTimeout(done, ms); }); };
 
   /* Some banks open a page of their own and send the customer back here. Asked first, before anything is drawn. */
   const fromBank = Cut.fromBank = core.pay.resume();
@@ -95,22 +102,56 @@
     return null;
   }
 
+  const stands = function (booking) { return booking && ["confirmed", "arrived"].includes(booking.status) ? booking : null; };
+
   /* Gives back a time that was kept for them and not paid for. Gives the booking when it went through after all. */
   async function letGo(token) {
+    const started = paying && paying.token === token ? paying.started : null;
     attempt = null;
     paying = null;
     if (given[token]) return null;
     given[token] = true;
-    const seen = await core.manage.get(token);
+    core.remember("unpaid", null);
+    if (started) {
+      let left = await core.pay.leave(started);
+      for (let i = 0; i < 20 && !left.ok && left.error.code === "conflict"; i += 1) { await pause(500); left = await core.pay.leave(started); }
+      kept = {};
+      if (left.ok && !left.paid) return null;
+      if (left.ok) return stands(left.paid.booking);
+    }
+    const now = await core.manage.get(token);
     kept = {};
-    if (!seen.ok) return null;
-    if (seen.booking.status === "pending") { await core.manage.cancel(token); kept = {}; return null; }
-    return ["confirmed", "arrived"].includes(seen.booking.status) ? seen.booking : null;
+    if (!now.ok) return null;
+    if (now.booking.status === "pending") { const gone = await core.manage.cancel(token); kept = {}; return gone.ok ? stands(gone.booking) : null; }
+    return stands(now.booking);
+  }
+
+  /* A card step that was left behind in a closed tab still keeps its time. The next page that opens gives it back at once,
+     unless that tab is still there: an open card step holds a lock with the name of its booking. */
+  const lockName = function (token) { return "upscale-card-" + token.slice(-10); };
+  core.ready().then(async function () {
+    const left = core.recall("unpaid"), here = history.state && history.state.view, open = here && (here.book || (here.open || {}).choice);
+    if (!left || (open && open.token === left)) return;
+    const free = async function () { const went = await letGo(left); if (went) Cut.keep(went, left); };
+    if (navigator.locks) navigator.locks.request(lockName(left), { ifAvailable: true }, function (lock) { return lock ? free() : null; }); else free();
+  }).catch(function () { /* the page says so where it asks for times */ });
+
+  /* The block was put away while the bank was thinking. What comes of it shows at the top of the page. */
+  async function watch(token) {
+    for (let i = 0; i < 20; i += 1) {
+      const now = await core.manage.get(token);
+      if (!now.ok) return;
+      if (stands(now.booking)) { core.remember("unpaid", null); return Cut.keep(now.booking, token); }
+      if (now.booking.status !== "pending") return;
+      await pause(1000);
+    }
+    letGo(token);
   }
 
   Cut.booking = function (host, page, moving) {
     let choice = null, step = null, gone = false, busy = false;
-    const root = host.appendChild(el("div", { class: "block" }));
+    const spoken = el("p", { class: "unseen", role: "status" }), body = el("div", { class: "block" });
+    const root = host.appendChild(el("div", {}, spoken, body));
 
     const lines = function () { return moving ? moving.lines : [{ id: choice.id }]; };
     /* What every question about free times carries. A visit that moves does not stand in its own way. */
@@ -119,7 +160,31 @@
     const again = function () { if (!gone && choice.step === "when") paint(); };
     const free = function (slots) { return moving ? slots.filter(function (slot) { return slot.start !== moving.start; }) : slots; };
 
+    /* While the bank is thinking nobody can go back: it would look as if nothing had been booked. The page says so above
+       the button for as long as it takes, and says it again to whoever tries. */
+    const CHECKING = "Your card is being checked. One moment.";
+    const line = el("p", { class: "checking" }, CHECKING);
+    function stay() {
+      if (!step || !step.sent) return false;
+      spoken.textContent = "";
+      spoken.textContent = CHECKING;
+      Cut.reveal(line);
+      return true;
+    }
+    function checking(mine, on) {
+      mine.sent = on;
+      const buttons = root.querySelector(".c-pay__buttons"), row = root.closest("[data-row]");
+      if (on && buttons) buttons.before(line); else line.remove();
+      [root.querySelector(".block-close"), row && row.querySelector("button")].filter(Boolean).forEach(function (close) {
+        if (on) close.setAttribute("aria-disabled", "true"); else close.removeAttribute("aria-disabled");
+      });
+    }
+
     function draw(next) {
+      if (next.step !== "pay" && stay()) {
+        const same = choice;
+        return setTimeout(function () { if (!gone) page.go(same); });
+      }
       choice = next;
       // The time is theirs only while they are paying for it.
       const old = attempt || (choice.token && choice.step === "when" ? choice : null);
@@ -129,26 +194,32 @@
 
     function paint() {
       if (step && choice.step === "pay" && step.token === choice.token) return;
-      if (step) { step.part.destroy(); step = null; }
+      if (step) endStep();
       const s = Cut.service(choice.id) || { id: choice.id, name: "", minutes: 0, includes: [] };
       const held = document.activeElement, field = root.contains(held) ? held.name || held.dataset.key : "";
       const draws = { when: when, who: moving ? sure : who, pay: pay, done: done };
-      root.classList.toggle("is-booked", choice.step === "done");
-      root.replaceChildren(...(choice.step === "done" ? [] : [head(s)]), ...draws[choice.step](s));
+      if (choice.step === "when") seen = null;
+      body.classList.toggle("is-booked", choice.step === "done");
+      body.replaceChildren(...(choice.step === "done" ? [] : [head(s)]), ...draws[choice.step](s));
       if (choice.step === "pay" && paying && paying.token === choice.token) mount();
       if (choice.step === "done") Cut.ringTimes(root);
-      if (field) { const same = root.querySelector('[name="' + field + '"], [data-key="' + field + '"]'); if (same) same.focus({ preventScroll: true }); }
+      if (field) {
+        const same = root.querySelector('[name="' + field + '"], [data-key="' + field + '"]') || root.querySelector("[data-chosen], [data-head]");
+        if (same) { if (!same.matches("button, input")) same.tabIndex = -1; same.focus({ preventScroll: true }); }
+      }
     }
+
+    function endStep() { step.part.destroy(); if (step.let) step.let(); step = null; }
 
     const word = function (text, name, run, label) { return el("button", { type: "button", class: "word", "data-key": name, "aria-label": label, onclick: run }, text); };
 
     function head(s) {
       const before = choice.lastCents && choice.lastCents !== s.priceCents ? " It was " + core.money(choice.lastCents) + " last time." : "";
       return el("div", { class: "block-head" },
-        moving ? el("h3", { class: "block-name", tabindex: -1, "data-head": true }, "Pick a new time")
-          : el("h3", { class: "block-name" + (s.name.length > 24 ? " is-long" : ""), tabindex: -1, "data-head": true }, Cut.name(s.name), s.priceCents ? ", " + Cut.price(s) : null),
-        el("button", { type: "button", class: "word block-close", "data-key": "close", onclick: page.close }, "Close"),
-        moving ? null : el("p", { class: "block-what" }, el("span", { class: "block-long" }, Cut.long(s.minutes) + ". "), s.includes.map(function (one) { return one + ". "; }), before));
+        moving ? el("h3", { class: "block-name", tabindex: -1, "data-head": true, "data-key": "head" }, "Pick a new time")
+          : el("h3", { class: "block-name" + (s.name.length > 24 ? " is-long" : ""), tabindex: -1, "data-head": true, "data-key": "head" }, Cut.name(s.name)),
+        el("button", { type: "button", class: "word block-close", "data-key": "close", onclick: function () { if (!stay()) page.close(); } }, "Close"),
+        moving ? null : el("p", { class: "block-what" }, el("strong", { class: "block-price" }, Cut.price(s)), el("span", { class: "block-long" }, Cut.long(s.minutes) + ". "), s.includes.map(function (one) { return one + ". "; }), before));
     }
 
     // ------------------------------------------------------------ when
@@ -158,13 +229,14 @@
       const lost = choice.taken && choice.taken.length ? choice.taken : null;
       const first = lost ? { ok: true, slots: lost } : ask(key("next"), function () { return core.next(query({ count: 6, scan: 14 })); }, again);
       const parts = [Cut.sampleTimes()];
-      if (choice.again && page.other) parts.push(el("p", { class: "block-again" }, "Same again? This is what you had last time.", word("Change", "other", page.other, "Choose another service")));
+      if (choice.again && page.other) parts.push(el("p", { class: "block-again" }, "Same again? This is what you " + choice.again + " last" + (choice.again === "had" ? " time." : "."), word("Change", "other", page.other, "Choose another service")));
       if (choice.taken) parts.push(problem("That time was just taken." + (choice.taken.length === 1 ? " This is the next one." : choice.taken.length === 3 ? " These are the next three." : choice.taken.length ? " These are the next ones." : "")));
       else if (choice.said) parts.push(problem(choice.said));
       if (choice.was && !choice.start && !choice.taken) parts.push(stillFits(s));
       if (choice.day) parts.push(...calendar(s));
       else {
         const slots = first && first.ok ? free(first.slots) : [];
+        if (first && first.ok) spoken.textContent = slots.length ? slots.length + (slots.length === 1 ? " free time, " : " free times, the first ") + Cut.at(slots[0].start) + "." : "";
         parts.push(!first ? wait() : !first.ok ? failed() : slots.length ? byDay(slots) : el("p", { class: "block-say" }, "Nothing is free in the next two weeks."));
         if (first && first.ok) parts.push(word("Another day", "days", function () { page.go({ day: "first", taken: null, said: null }); }));
       }
@@ -224,12 +296,12 @@
       if (!found) return [wait()];
       if (!found.ok) return [failed()];
       const open = found.days.filter(function (d) { return d.open; });
-      const day = found.days.find(function (d) { return d.date === choice.day && d.reason !== "too_soon"; }) || open[0] || found.days[0];
+      const day = found.days.find(function (d) { return d.date === choice.day; }) || open[0] || found.days[0];
       const grid = el("ul", { class: "fortnight" }, found.days.map(function (d) {
         const words = Cut.dateText(d.date, "day").split(", "), on = d.date === day.date, shut = !d.open && d.reason !== "full";
         return el("li", {}, el("button", {
           type: "button", class: "date" + (d.open ? "" : shut ? " is-shut" : " is-full"), "aria-pressed": String(on), "data-key": d.date,
-          "aria-label": Cut.dateText(d.date, "weekday") + ", " + words[1] + (d.open ? "" : shut ? ", closed" : ", full"),
+          "aria-label": Cut.dateText(d.date, "weekday") + ", " + words[1] + (d.open ? "" : !shut ? ", full" : d.reason === "too_soon" ? ", too late for today" : s.only && s.only.days && !s.only.days.includes(new Date(d.date + "T12:00Z").getUTCDay()) ? ", not offered" : ", closed"),
           onclick: function () { page.go({ day: d.date, taken: null, said: null }); }
         }, el("small", {}, words[0]), el("span", {}, words[1].split(" ")[1])));
       }));
@@ -242,10 +314,11 @@
         const got = ask(key("day") + " " + day.date, function () { return core.slots(query({ date: day.date })); }, again);
         if (!got) return [title, wait()];
         if (!got.ok) return [title, failed()];
+        if (free(got.slots).length) spoken.textContent = title.textContent + ": " + free(got.slots).length + " free times.";
         if (free(got.slots).length) return [title, el("div", { class: "times" }, free(got.slots).map(time))];
       } else if (day.reason !== "full") {
         const only = s.only && s.only.days;
-        return [title, el("p", { class: "block-say" }, day.reason === "too_soon" ? "It's too late to book for today." : only ? "This one isn't offered on a " + name + "." : "Closed on this " + name + ".")];
+        return [title, el("p", { class: "block-say" }, day.reason === "too_soon" ? "It's too late to book for today." : only && !only.includes(new Date(day.date + "T12:00Z").getUTCDay()) ? "This one isn't offered on a " + name + "." : "Closed on this " + name + ".")];
       }
       return [title, el("p", { class: "block-say" }, "Every time is taken on this " + name + "."), moving ? null : waiting(s, day.date, name)].filter(Boolean);
     }
@@ -298,14 +371,19 @@
       const chosen = chosenTime(true);
       if (!quote.ok) return [chosen, problem(quote.error.message)];
       const signedIn = core.account.signedIn();
+      core.parts.load();                           // the card step is there before it is asked for
       if (signedIn && !me) { Cut.me().then(function () { if (!gone && choice.step === "who") paint(); }); return [chosen, wait("One moment")]; }
 
       const p = choice.photo && Cut.photo(choice.photo), client = me && me.client, pays = quote.policy.needsCard || quote.dueNowCents > 0;
       const cards = pays ? cardsOf(me) : [];
-      const say = el("div", { class: "form-say", role: "alert" }, choice.said ? problem(choice.said) : null);
+      const changed = seen && seen.id === choice.id && seen.cents !== quote.totalCents ? "The price changed to " + core.money(quote.totalCents) + ". Please check it before you book." : "";
+      const say = el("div", { class: "form-say", role: "alert" }, changed ? problem(changed) : null);
+      if (!changed) seen = { id: choice.id, cents: quote.totalCents };
       const button = el("button", { type: "submit", class: "solid solid--big" });
-      const name = function () { button.textContent = quote.dueNowCents ? "Pay " + core.money(quote.dueNowCents) + " and book" : pays && person.card === "new" ? "Save card and book" : "Book it"; };
-      const words = [quote.policy.sentences.now, quote.policy.sentences.later, quote.policy.sentences.cancel].filter(Boolean);
+      const saved = function () { return cards.length > 0 && person.card !== "new"; };
+      // Only the last button says that it pays and books.
+      const name = function () { button.textContent = !pays ? "Book it" : quote.dueNowCents ? (saved() ? "Pay " + core.money(quote.dueNowCents) + " and book" : "Next: the " + core.money(quote.dueNowCents) + " deposit") : saved() ? "Book it" : "Next: your card"; };
+      const words = quote.totalCents ? [quote.policy.sentences.now, quote.policy.sentences.later, quote.policy.sentences.cancel].filter(Boolean) : ["It's free. No card needed."];
       const form = el("form", { class: "fields", novalidate: true },
         p ? el("div", { class: "picked" }, Cut.picture(p, "64px", { alt: "" }),
           el("p", {}, "You picked " + p.look + ", frame " + Cut.frameNumber(p)),
@@ -326,6 +404,7 @@
         if (busy || (!client && !checked(form))) return;
         const cut = p ? "Cut: " + p.look + ", frame " + Cut.frameNumber(p) + "." : "";
         send({
+          quote: quote,
           lines: lines(), slot: { start: choice.start, resourceId: choice.resourceId },
           client: client ? undefined : { name: person.name.trim(), email: person.email.trim(), phone: person.phone.trim() || undefined },
           note: [cut, person.note.trim()].filter(Boolean).join(" ") || undefined,
@@ -333,7 +412,8 @@
           agreed: true
         }, form, button, say);
       });
-      return [chosen, form];
+      // What brought them back to this step stands above it. A refusal of the form stands beside its button.
+      return [choice.said ? problem(choice.said) : null, chosen, form].filter(Boolean);
     }
 
     async function signOut() {
@@ -362,23 +442,31 @@
       if (gone || choice.step !== "who") return answer.ok && answer.payment ? letGo(attempt.token) : undefined;
       if (!answer.ok) return refused(answer.error, form, say);
       if (!answer.payment) return finish(answer.booking, attempt.token);
-      paying = { token: attempt.token, payment: answer.payment };
+      paying = { token: attempt.token, payment: answer.payment, started: answer };
+      core.remember("unpaid", attempt.token);
       Cut.settled();
       page.go({ step: "pay", token: attempt.token, said: null });
     }
 
+    const NO_SIGNAL = "No signal. Nothing was booked. Try again when you have one.";
     const TIME_GONE = ["slot_taken", "closed", "too_soon", "too_far", "full", "sold_out", "not_that_day", "out_of_area"];
 
     /* Every refusal says what to do next, on the screen where it can be done. */
     function refused(error, form, say) {
+      if (error.field === "expectCents") return paint();          // the price moved a moment ago: the new one, and a word about it
       if (error.code !== "server" && error.code !== "rate_limited") attempt = null;
       if (TIME_GONE.includes(error.code)) {
         kept = {};
         return page.go({ step: "when", start: null, resourceId: null, day: null, token: null, taken: error.code === "slot_taken" ? error.next || [] : null, said: error.message });
       }
-      if (error.field === "cardId") { person.card = "new"; return page.go({ said: error.message, token: null }); }
+      if (error.field === "cardId") {
+        person.card = "new";
+        page.go({ said: null, token: null });
+        paint();
+        return root.querySelector(".form-say").replaceChildren(problem(error.message));
+      }
       if (form && markField(form, error)) return;
-      say.replaceChildren(problem(navigator.onLine === false ? "No signal. Nothing was booked. Try again when you have one." : error.message));
+      say.replaceChildren(problem(navigator.onLine === false ? NO_SIGNAL : error.message));
     }
 
     // ------------------------------------------------------------ paying
@@ -393,10 +481,13 @@
       const part = core.parts.pay(place, paying.payment, {
         what: "booking", token: token, focus: false, level: 4,
         appearance: Cut.cardLook, text: Cut.cardWords,
-        on: function (what) { if (what === "declined") Cut.markLine(place); }
+        on: function (what) { if (what === "declined") { checking(mine, false); Cut.markLine(place); } }
       });
-      step = { token: token, part: part };
+      const mine = step = { token: token, part: part, sent: false, let: null };
+      place.addEventListener("click", function (event) { if (event.target.closest(".c-pay__button--main:not([aria-disabled='true'])")) checking(mine, true); }, true);
+      if (navigator.locks) navigator.locks.request(lockName(token), function () { return new Promise(function (done) { mine.let = done; }); }).catch(function () {});
       part.promise.then(function (result) {
+        checking(mine, false);
         if (!result || gone) return;
         if (result.ok) return finish(result.booking, token);
         overWith(result.error, result.next);
@@ -404,11 +495,12 @@
     }
 
     /* It can not be finished any more. The time went to someone else, or the bank said no too often. */
-    function overWith(error, next) {
-      attempt = null;
-      paying = null;
-      if (error.code === "slot_taken") return refused(Object.assign({}, error, { next: error.next || next }));
-      page.go({ step: "who", token: null, said: error.message });
+    async function overWith(error, next) {
+      if (error.code === "slot_taken") { attempt = null; paying = null; core.remember("unpaid", null); return refused(Object.assign({}, error, { next: error.next || next })); }
+      const token = choice.token, went = await letGo(token);          // their own time must not be in their way
+      if (gone) return;
+      if (went) return finish(went, token);
+      page.go({ step: "who", token: null, said: navigator.onLine === false ? NO_SIGNAL : error.message });
     }
 
     /* The payment step after a reload, or on the way back from the bank's own page. */
@@ -437,7 +529,9 @@
       kept = {};
       person.note = "";
       booked[token] = booking;
-      Cut.keepNext(booking, token);
+      core.remember("unpaid", null);
+      try { sessionStorage.removeItem(TYPED); } catch (e) { /* it was not kept */ }
+      if (stands(booking)) Cut.keep(booking, token);
       core.remember("last", choice.id);
       if (!core.account.signedIn()) core.remember("me", person.remember ? { name: person.name.trim(), email: person.email.trim(), phone: person.phone.trim() } : null, { personal: true });
       asking = null;                              // the next look at the client's page has this visit in it
@@ -448,24 +542,25 @@
     function done(s) {
       const b = booked[choice.token];
       if (!b) { look(); return [wait("One moment")]; }
-      const on = ["confirmed", "arrived"].includes(b.status), mark = on || b.status === "pending";
+      const on = ["confirmed", "arrived"].includes(b.status), p = choice.photo && Cut.photo(choice.photo);
       return [
         el("div", { class: "booked", "data-booked": true, tabindex: -1 },
-          el("h3", { class: "coming-title" }, on ? "You're booked" : b.status === "pending" ? "Your payment is still going through" : "This one is cancelled",
+          el("h3", { class: "coming-title" }, on ? "You're booked" : b.status === "pending" ? "Your payment is still going through" : "This one is canceled",
             el("span", { class: "unseen" }, ". " + core.time.label(b.start, "full"))),
-          mark && on ? Cut.when(b) : el("p", { class: "coming-old" }, Cut.at(b.start)),
-          el("p", { class: "coming-what" }, core.time.label(b.start, "date") + ". ", Cut.names(b), ", " + Cut.long(b.quote.minutes) + ". ", Cut.owed(b)),
+          on ? Cut.when(b) : el("p", { class: "coming-old" }, Cut.onOneLine(b.start)),
+          Cut.facts(b, on ? Cut.owed(b) : ""),
+          p && on ? el("div", { class: "picked" }, Cut.picture(p, "64px", { alt: "" }), el("p", {}, "You picked " + p.look + ", frame " + Cut.frameNumber(p) + ". The barber sees it with your booking.")) : null,
           on ? el("p", { class: "words" },
-            el("a", { class: "word", href: core.ics(b), download: "upscale-" + b.ref + ".ics" }, "Add to calendar"),
             el("a", { class: "word", href: core.shop.links.manage + "#m=" + choice.token }, "Move or cancel"),
+            el("a", { class: "word", href: core.ics(b), download: "upscale-" + b.ref + ".ics" }, "Add to calendar"),
             el("a", { class: "word", href: core.shop.links.account }, "Your cuts")) : null,
-          el("p", { class: "booked-mail" }, on ? "We'll email you the details." : b.status === "pending" ? "We'll email you as soon as it is booked." : ""),
+          el("p", { class: "booked-mail" }, on ? "We'll email you the details. This phone keeps it too: it is at the top of the page." : b.status === "pending" ? "We'll email you as soon as it is booked." : ""),
           core.mode === "demo" ? el("p", { class: "aside" }, PREVIEW + (on ? " In the real one, \"Move or cancel\" is also the link in the email." : "")) : null),
         el("button", { type: "button", class: "word", "data-key": "close", onclick: page.close }, "Close")
       ];
     }
 
-    /* After a reload, or when it was moved or cancelled on another page. */
+    /* After a reload, or when it was moved or canceled on another page. */
     async function look() {
       const token = choice.token, seen = await core.manage.get(token);
       if (gone || choice.token !== token || choice.step !== "done") return;
@@ -505,14 +600,15 @@
     }
 
     return {
-      draw: draw, root: root,
+      draw: draw, root: root, stay: stay,
       destroy: function () {
         gone = true;
         off();
         removeEventListener("pageshow", changed);
-        if (step) step.part.destroy();
-        // Put away in the middle of paying: the time goes back.
-        if (attempt && attempt.token && !busy) letGo(attempt.token);
+        const sent = step && step.sent ? step.token : "";
+        if (step) endStep();
+        // Put away in the middle of paying: the time goes back, unless the bank has it.
+        if (sent) { attempt = null; watch(sent); } else if (attempt && attempt.token && !busy) letGo(attempt.token);
         root.remove();
       }
     };
@@ -525,7 +621,7 @@
   function input(field, label, set) {
     const id = (set && set.id) || "who-" + field;
     return el("div", { class: "field field--" + field }, el("label", { for: id }, label),
-      el("input", Object.assign({ type: "text", name: field, value: person[field], oninput: function (e) { person[field] = e.target.value; clear(e.target); } }, set, { id: id })));
+      el("input", Object.assign({ type: "text", name: field, value: person[field], oninput: function (e) { person[field] = e.target.value; clear(e.target); typed(); } }, set, { id: id })));
   }
 
   function clear(node) {

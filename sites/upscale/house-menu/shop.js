@@ -36,6 +36,7 @@ window.SHOP = {
 
   sample: {
     hours: { 0: null, 1: null, 2: ["09:00", "18:00"], 3: ["09:00", "18:00"], 4: ["09:00", "18:00"], 5: ["09:00", "18:00"], 6: ["09:00", "18:00"] },
+    closed: ["2026-12-25", "2027-01-01"],
     resources: [{ id: "chair", kind: "staff", name: "The chair" }],
     // Both ways to secure a visit: a saved card for a cut, a deposit from $150 up.
     policy: {
@@ -78,7 +79,7 @@ window.SHOP = {
     { id: "taper-lineup", look: "Low Taper", finish: "Taper at the sideburn and nape, sponge texture on top, crisp line up.", tags: ["taper", "line-up"], options: ["full-service", "haircut"], shopTile: "full-service", focus: "45% 45%" },
     { id: "lineup-waves", look: "Line Up", finish: "Hard corner at the temple and a crisp front hairline on a wave set.", tags: ["line-up", "waves"], options: ["line-up", "haircut"], focus: "50% 50%" },
     { id: "mullet-burst", look: "Burst Fade, Length Kept", finish: "Burst fade around the ear, curls left long on top and at the back.", tags: ["fade", "longer"], options: ["scissor", "haircut"], shopTile: "scissor", focus: "50% 40%" },
-    { id: "braids-fade", look: "Fade Around Braids", finish: "Fade and line up cut clean around braids.", tags: ["fade", "line-up"], options: ["haircut"], note: "The menu doesn't list braiding. Ask the barber before booking if you need the braids done too.", focus: "45% 45%" },
+    { id: "braids-fade", look: "Fade Around Braids", finish: "Fade and line up cut clean around braids.", tags: ["fade", "line-up"], options: ["haircut"], note: "The menu doesn't list braiding. If you need the braids done too, say so in the note when you book.", focus: "45% 45%" },
     { id: "drop-fade", look: "Drop Fade", finish: "Fade that drops behind the ear, short even top, shape-up at the temple.", tags: ["fade", "line-up"], options: ["haircut", "kids"], focus: "55% 40%" },
     { id: "low-taper", look: "Taper + Beard", finish: "Soft taper, short even top, beard trimmed close to match.", tags: ["taper", "beard"], options: ["haircut-beard", "haircut"], focus: "50% 40%" }
   ],
@@ -93,11 +94,11 @@ window.SHOP = {
     "haircut|haircut-beard": { text: "Haircut/Beard adds a beard line up for $5 more, in the same 30 minutes.", at: [[6000, 30], [6500, 30]] },
     "full-service|haircut": { text: "Full Service adds a wash and hot towel, and a beard line up if you need one. It takes an hour instead of 30 minutes.", at: [[8000, 60], [6000, 30]] },
     "haircut|scissor": { text: "Scissor Haircut is cut with scissors and includes a head wash and styling. It takes an hour.", at: [[6000, 30], [7500, 60]] },
-    "haircut|kids": { text: "Kids/Middle/Highschool Haircut is the same any-cut-of-choice service for kids through high school, $10 less.", at: [[6000, 30], [5000, 30]] },
+    "haircut|kids": { text: "Any haircut of choice, for kids through high school. $10 less.", at: [[6000, 30], [5000, 30]] },
     "haircut|line-up": { text: "A Line Up only sharpens the hairline and nape. Choose Haircut if you want the length taken down." },
     "haircut-beard|line-up": { text: "A Line Up is just the hairline and nape. Haircut/Beard is a full cut with the beard lined up." },
     "full-service|haircut-beard": { text: "Full Service adds a wash and a hot towel and takes an hour. The beard line up is included if you need it.", at: [[8000, 60], [6500, 30]] },
-    "early-bird|haircut": { text: "Same any-haircut-of-choice, booked outside regular hours: 6 AM Saturday, before/after hours or Sunday. $40 more.", at: [[10000, 30], [6000, 30]] },
+    "early-bird|haircut": { text: "Any haircut of choice, at 6 AM on a Saturday. $40 more.", at: [[10000, 30], [6000, 30]] },
     "full-service|scissor": { text: "Both take an hour. Scissor Haircut is cut with scissors and styled; Full Service adds a hot towel and a beard line up if needed.", at: [[8000, 60], [7500, 60]] }
   },
 

@@ -1,7 +1,7 @@
 /* Keeps Your cuts on the phone, so that it opens without a signal: the page, its style, type and scripts. Never an
    answer of the shop, and never the shop's own side. With a signal the newest file always goes first. */
-const KEPT = "upscale-cuts-1";
-const FILES = ["account.html", "style.css", "shop.js", "cut.js", "ring.js", "booking.js", "account.js", "logo.svg", "manifest.webmanifest", "icons/icon-192.png",
+const KEPT = "upscale-cuts-2";
+const FILES = ["account.html", "style.css", "shop.js", "cut.js", "ring.js", "booking.js", "account.js", "manifest.webmanifest", "icons/icon-192.png",
   "fonts/big-shoulders-display-latin-wght-normal.woff2", "fonts/familjen-grotesk-latin-400-normal.woff2", "fonts/familjen-grotesk-latin-600-normal.woff2",
   "../core/engine.js", "../core/core.js", "../core/kit/move.js"].map(function (file) { return new URL(file, self.location).href; });
 
