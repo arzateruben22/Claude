@@ -2150,6 +2150,8 @@ Cases. By the standing rule every case item but the Tempesta can also be bought 
   quality ASAP ... GET IT DONE!!" Targets in `owner-refs/images/graphics-target-2026-12-22/`, brief `owner-refs/briefs/ultra-leap-2026-12-22.md`,
   own chat and machine, branch `claude/ultra-leap-2026-12-22`.
 
+- **2026-12-22, ~10:01 AM PT: Ultra fix.** Owner: "push the Ultra fix live once it passes".
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
