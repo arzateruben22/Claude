@@ -8,6 +8,7 @@ const { outputFiles } = await build({
   stdin: { resolveDir: process.cwd(), contents: `
     export * from './src/onfoot/engine/lot-warmup';
     export { disposeTree } from './src/onfoot/embed';
+    export { Toon } from './src/onfoot/lot57/retro';
     export { Environment } from './src/game/env/Environment';
     export * as T from 'three';
     export { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
@@ -20,7 +21,7 @@ const { outputFiles } = await build({
     export { WebGLLights } from 'three/src/renderers/webgl/WebGLLights.js';` },
   bundle: true, write: false, format: 'esm',
 });
-const { compileVenue, lotBuffer, warmLot, casterStandIns, postSteps, disposeTree, T, WebGLPrograms, WebGLLights, Environment,
+const { compileVenue, lotBuffer, warmLot, casterStandIns, postSteps, disposeTree, Toon, T, WebGLPrograms, WebGLLights, Environment,
   GTAOPass, UnrealBloomPass, OutputPass, ShaderPass, RenderPass, CopyShader } =
   await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'));
 const map = (size = 512) => new T.Texture({ width: size, height: size });
@@ -171,6 +172,36 @@ test('releasing the walking page leaves the driving renderer\'s listener on the 
   disposeTree(r2);
   assert.deepEqual(heard, [1]);
 });
+
+for (const first of ['venue', 'source']) {
+  test(`three Retro visits leave only the drive's listener on shared paint (${first} disposed first)`, () => {
+    const paint = new T.MeshStandardMaterial();
+    let driveCalls = 0;
+    const drive = () => driveCalls++;
+    paint.addEventListener('dispose', drive);
+    for (let visit = 1; visit <= 3; visit++) {
+      const toon = new Toon({});
+      const door = new T.Mesh(new T.BufferGeometry(), paint), hood = new T.Mesh(door.geometry, paint);
+      assert.ok(toon.one(door) && toon.one(hood));
+      assert.ok(door.material.isMeshToonMaterial);
+      assert.equal(door.material, hood.material);
+      assert.equal(paint._listeners.dispose.length, 2, 'one listener per visit, not per panel');
+      let released = 0;
+      door.material.addEventListener('dispose', () => released++);
+      if (first === 'source') {
+        paint.dispose();
+        assert.deepEqual(paint._listeners.dispose, [drive], 'source disposal must detach the venue immediately');
+        assert.equal(released, 1);
+      }
+      toon.dispose();
+      assert.equal(door.material, paint);
+      assert.equal(hood.material, paint);
+      assert.deepEqual(paint._listeners.dispose, [drive], `listener leak on visit ${visit}`);
+      assert.equal(released, 1, 'each shared toon material is disposed exactly once');
+      assert.equal(driveCalls, first === 'source' ? visit : 0);
+    }
+  });
+}
 
 test('one map per parked frame, no duplicates or large targets, honours context loss', () => {
   const { scene, camera, renderer, uploads, programs } = setup(false);

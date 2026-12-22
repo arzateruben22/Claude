@@ -39,15 +39,22 @@ export class FanButton {
   constructor() {
     this.el = document.getElementById('fanBtn') as HTMLButtonElement | null;
     this.chip = document.getElementById('fanChip');
-    this.el?.addEventListener('click', (e) => { e.preventDefault(); this.onPress(); });
-    addEventListener('keydown', (e) => {
-      if (e.key !== 'f' && e.key !== 'F') return;
-      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-      const t = e.target as HTMLElement | null;
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
-      if (!this.shown) return;
-      e.preventDefault(); this.onPress();
-    });
+    this.el?.addEventListener('click', this.click);
+    addEventListener('keydown', this.key);
+  }
+  private readonly click = (e: MouseEvent) => { e.preventDefault(); this.onPress(); };
+  private readonly key = (e: KeyboardEvent) => {
+    if (e.key !== 'f' && e.key !== 'F') return;
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target as HTMLElement | null;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    if (!this.shown) return;
+    e.preventDefault(); this.onPress();
+  };
+  dispose() {
+    this.el?.removeEventListener('click', this.click);
+    removeEventListener('keydown', this.key);
+    this.onPress = () => {};
   }
   get visible() { return this.shown; }
   show(on: boolean) {
