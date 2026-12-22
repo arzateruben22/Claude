@@ -16710,3 +16710,24 @@ Frames: `control/onfoot/talk-walk-2026-12-21/`:
 - `lot57-talk-*-{before,after}.png` and `vv-talk-*-{before,after}.png`;
 - `lot57-stride-1..6.png` (the busser at 15 m) and `vv-stride-1..6.png` (Vanessa at 4.5 m), with legs and feet in
   `stride-strip.txt`.
+
+## 2026-12-22 ~2:53 AM PT: Founder Fire and the 1-of-1 wheel emblem (built and pictured; the final build's tests partly waiting)
+
+Branch `claude/founder-fire-2026-12-21` (local, from `claude/pursuit-one`). Brief:
+`owner-refs/briefs/founder-flames-emblem-2026-12-21.md`. The paid Founder Edition only; looks only.
+
+- **Founder Fire** (`src/game/vehicle/FounderFire.ts`): one mesh, one draw call, no picture files. Tyre ribbons on the path
+  the rear axle drove (12 m at 150 mph, 30 m past 250), exhaust jets, arch tongues, embers, road glow, the driver's-seat
+  version with the fire in the mirrors, a stepped Retro version, reduced motion. Orange, magenta, ice blue by speed.
+  Switch: Settings > Graphics, "Founder flames", on by default, shown to an owner only. Sound: a roar and a whoosh in
+  `AudioEngine.ts`.
+- **The emblem** (`src/preview/founder-emblem.ts`): ring code of 32 facets with a decoder, sigil, colour pair, chromatic
+  metal, mist; two draw calls. No number: the TEST pattern. The flat version is on the garage's Founder card
+  (`src/ui/FounderCrest.tsx`).
+- **Fixed this evening, found in the pictures:**
+  - a hard-edged purple patch beside the ribbon in the look back (single corners of a flame were sent off the screen);
+  - a straight bright wire down a ribbon whose sheet was seen edge-on.
+- **Pictures:** 47 and `sheet.jpg` in `control/gfx/founder-fire-2026-12-21/`, all from the final build (10:25 PM PT).
+
+Cost: High +1 draw call and +3,906 triangles; Low +1 and +954; script 0.020 ms a frame; under 145 mph +0 and +0. The GPU's
+own time is not measured (software rendering here).
