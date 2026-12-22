@@ -47,8 +47,10 @@ const dim = (hex: number, k: number) => (Math.round(((hex >> 16) & 255) * k) << 
  *  light after dark; a sign face and floodlit stone carry a share of their own colour (Batch.emit, the street channel) */
 function sink(walls: Batch, panes: Batch, tubes: Batch): Sink {
   const put = (kind: Kind, hex: number, v: number[], quad: boolean) => {
-    const b = kind === 'glass' || kind === 'lit' || kind === 'trim' ? panes : kind === 'neon' ? tubes : walls;
-    b.emit = kind === 'lit' ? [0, 26, 0] : kind === 'glow' ? [0, 1.5, 0] : kind === 'wash' ? [0, 0.5, 0] : null;
+    const b = kind === 'glass' || kind === 'lit' || kind === 'trim' || kind === 'shop' ? panes : kind === 'neon' ? tubes : walls;
+    // (the night's own light, plan.ts: a balcony's recess, a line of light, the washed piers, shop glass; paint and glass by day)
+    b.emit = kind === 'lit' ? [0, 26, 0] : kind === 'glow' ? [0, 1.5, 0] : kind === 'wash' ? [0, 0.5, 0]
+      : kind === 'warm' ? [0, 1.3, 0] : kind === 'line' ? [0, 9, 0] : kind === 'flood' ? [0, 0.9, 0] : kind === 'shop' ? [0, 5, 0] : null;
     const c = kind === 'lit' ? dim(hex, 0.34) : hex, p = (i: number) => [v[i], v[i + 1], v[i + 2]];
     if (quad) b.quad(p(0), p(3), p(6), p(9), c); else b.tri(p(0), p(3), p(6), c);
     b.emit = null;

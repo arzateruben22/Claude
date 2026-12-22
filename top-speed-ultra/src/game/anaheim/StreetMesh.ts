@@ -21,6 +21,9 @@ import { plantTrees, streetLife } from './KitRules';
 
 // One vertex-coloured batch per occupied tile. Absolute coordinates are small (<14 km)
 // and the group is translated by the floating origin when it changes.
+/** Batch.code(1, SOFT + 1024 * strength): a face lit softly in its own colour after dark (a lamp in a painted recess),
+ *  plain paint by day. Strength 0..2; a neon tube is far brighter (the shader's code branch). */
+export const SOFT = 2048;
 export class Batch {
   private pos: number[] = [];
   private indices: number[] = [];
@@ -604,6 +607,8 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
         } else if (code < 3.5 || code > 4.5) {
           glow = 0.;
           tube = 1.;
+          // (a soft light: Batch SOFT. The Schefller's balconies in their own colours, well under a sign's tube)
+          if (code < 1.5 && street.y > 1.9) tube = (street.y - 2.) * (urbanRetro > 0.5 ? 0.7 : 0.2);
           float t = urbanClock * urbanMotion;
           if (code > 1.5 && code < 2.5) {
             // A tube that stutters now and then: short bursts of drop-outs, steady in between (and steady, fully
