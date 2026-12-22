@@ -1,0 +1,27 @@
+[slot] waited 600s at 16:33:42, count 5
+[start] 16:33:42 node tests/anaheim-neon.mjs dist/top-speed-ultra.html
+PASS names and district {
+  names: 35,
+  texts: 72,
+  tiles: 860,
+  signs: 11830,
+  glints: 14204,
+  perTileMax: 63,
+  windowMax: 677,
+  kinds: { fascia: 5955, blade: 5474, board: 37, holo: 364 },
+  gates: 66,
+  gatePosts: 167,
+  worstPostGap: 0.88,
+  gateBoards: 259,
+  brandBoards: 37,
+  tubes: 188580,
+  crowns: 1980,
+  curtain: 2592,
+  cyberBays: 93560,
+  dryCorners: 2228,
+  wetCorners: 0,
+  dryTris: 846,
+  venueGlints: 207
+}
+PASS in the game {"ultra":{"day":{"dusk":0,"wet":0,"envWet":0,"streak":0,"streaksDrawn":false,"signs":727,"signsDrawn":true,"glints":804,"motion":1,"extras":true,"retro":0,"flat":0,"atlas":"2048x2560","signMeshes":1,"streakMeshes":1,"materials":14},"dayDiff":{"mean":0.7342020450863931,"lit":0,"moving":16,"blocks":3720},"sunset":{"dusk":0.7596911973478648,"wet":0.6457375177456851,"envWet":0,"streak":0.26980860941576174,"streaksDrawn":true,"signs":727,"signsDrawn":true,"glints":804,"motion":1,"extras":true,"retro":0,"flat":0,"atlas":"2048x2560","signMeshes":1,"streakMeshes":1,"materials":14},"night":{"dusk":1,"wet":0.85,"envWet":0,"streak":0.4675,"streaksDrawn":true,"signs":727,"signsDrawn":true,"glints":804,"motion":1,"extras":true,"retro":0,"flat":0,"atlas":"2048x2560","signMeshes":1,"streakMeshes":1,"materials":14},"nightDiff":{"mean":5.091092572658773,"lit":202,"moving":4,"blocks":3720},"wetLuma":{"pool":114.50440428977322,"near":43.66840383333344},"dryLuma":{"pool":125.02296610795385,"near":35.91727238888821},"poolRatio":0.916,"nearRatio":1.216,"rainNight":{"dusk":1,"wet":1,"envWet":1,"streak":0.55,"streaksDrawn":true,"signs":727,"signsDrawn":true,"glints":804,"motion":1,"extras":true,"retro":0,"flat":0,"atlas":"2048x2560","signMeshes":1,"streakMeshes":1,"materials":14},"rainDiff":{"mean":6.137273185483871,"lit":228,"moving":0,"blocks":3720},"rainLuma":{"pool":111.44248139204579,"near":43.38748196666635},"rainDay":{"dusk":0,"wet":1,"envWet":1,"streak":0,"streaksDrawn":false,"signs":727,"signsDrawn":true,"glints":804,"motion":1,"extras":true,"retro":0,"flat":0,"atlas":"2048x2560","signMeshes":1,"streakMeshes":1,"materials":14},"governor":{"extras":false,"motion":0,"streaksDrawn":false},"cut":{"on":true,"off":true,"drawn":true}},"retro":{"day":{"dusk":0,"wet":0,"envWet":0,"streak":0,"streaksDrawn":false,"signs":727,"signsDrawn":true,"glints":804,"motion":0,"extras":true,"retro":1,"flat":1,"atlas":"1024x1280","signMeshes":1,"streakMeshes":1,"materials":14},"dayDiff":{"mean":0.13756830140313006,"lit":0,"moving":14,"blocks":3720},"sunset":{"dusk":0.7596911973478648,"wet":0.6457375177456851,"envWet":0,"streak":0.49056110802865766,"streaksDrawn":true,"signs":727,"signsDrawn":true,"glints":804,"motion":0,"extras":true,"retro":1,"flat":1,"atlas":"1024x1280","signMeshes":1,"streakMeshes":1,"materials":14},"night":{"dusk":1,"wet":0.85,"envWet":0,"streak":0.85,"streaksDrawn":true,"signs":727,"signsDrawn":true,"glints":804,"motion":0,"extras":true,"retro":1,"flat":1,"atlas":"1024x1280","signMeshes":1,"streakMeshes":1,"materials":14},"nightDiff":{"mean":7.012596606182796,"lit":204,"moving":0,"blocks":3720},"wetLuma":{"pool":104.03386781250092,"near":22.70071496666905},"dryLuma":{"pool":102.98192582386503,"near":16.870602466667936},"poolRatio":1.01,"nearRatio":1.346,"rainNight":{"dusk":1,"wet":1,"envWet":1,"streak":1,"streaksDrawn":true,"signs":727,"signsDrawn":true,"glints":804,"motion":0,"extras":true,"retro":1,"flat":1,"atlas":"1024x1280","signMeshes":1,"streakMeshes":1,"materials":14},"rainDiff":{"mean":8.206313004032259,"lit":225,"moving":0,"blocks":3720},"rainLuma":{"pool":101.56370565340987,"near":22.116188155562998},"rainDay":{"dusk":0,"wet":1,"envWet":1,"streak":0,"streaksDrawn":false,"signs":727,"signsDrawn":true,"glints":804,"motion":0,"extras":true,"retro":1,"flat":1,"atlas":"1024x1280","signMeshes":1,"streakMeshes":1,"materials":14}}}
+[exit] 0 at 16:49:21

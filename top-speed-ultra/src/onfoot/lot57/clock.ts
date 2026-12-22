@@ -15,6 +15,12 @@ export function isOpen(day: number, hour: number): boolean {
   if (d === 5 || d === 6) return hour >= 11;
   return hour >= 11 && hour < 23;
 }
+/** the busy hour before it last closed (an hour before closing), going back from `day`, `hour` */
+export function lastOpen(day: number, hour: number): { day: number; hour: number } {
+  let d = day, h = hour;
+  for (let i = 0; i < 48 * 7 && !isOpen(d, h); i++) { h -= 0.5; if (h < 0) { h += 24; d = (d + 6) % 7; } }
+  return isOpen(d, h - 1) ? { day: d, hour: h - 1 } : { day: d, hour: h };
+}
 export function closesAt(day: number, hour: number): string {
   const d = ((day % 7) + 7) % 7;
   if (hour < 1 || d === 5 || d === 6) return '01:00';

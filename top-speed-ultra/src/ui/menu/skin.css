@@ -14,7 +14,7 @@ html .overlay.overlay:not(.loading-screen):not(#_) {
   --ice-edge: linear-gradient(90deg, #2fe6ff 0%, #8a63ff 52%, #ff3fd0 100%); --good: #5dffc4; --bad: #ff6b7a; --field: rgba(255, 255, 255, 0.055);
   --volt: #6feaff; --volt-wash: rgba(47, 230, 255, 0.1); --volt-line: rgba(47, 230, 255, 0.5); --mag: #ff3fd0; --mag-ink: #ff93e4; --mag-wash: rgba(255, 63, 208, 0.14);
   --skew: 0deg; --cut: 0px; --hex: none; --noise: none;
-  --f-display: "Chakra Petch", "Inter", system-ui, sans-serif; --f-ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --f-mono: "Chakra Petch", "Inter", system-ui, sans-serif; --ms-type: "Chakra Petch", "Inter", system-ui, sans-serif;
+  --f-display: "Chakra Petch", "Inter Variable", "Inter", system-ui, sans-serif; --f-ui: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --f-mono: "Chakra Petch", "Inter", system-ui, sans-serif; --ms-type: "Chakra Petch", "Inter", system-ui, sans-serif;
   --nx-soft: linear-gradient(90deg, #7af0ff 0%, #b6a6ff 52%, #ff93e4 100%);
   font-family: var(--f-ui); }
 

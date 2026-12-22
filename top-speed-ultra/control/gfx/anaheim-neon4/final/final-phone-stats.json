@@ -1,0 +1,134 @@
+{
+ "final-phone-plaza-night-rain-ultra.jpg": {
+  "calls": 313,
+  "tris": 743563,
+  "gpu": 285.9,
+  "tex": 201,
+  "buf": 17.7,
+  "road": "South Harbor Boulevard",
+  "x": -7910,
+  "z": -9560,
+  "tiles": 25,
+  "mirror": 1,
+  "mirrorSize": "295x639",
+  "mirrorCalls": 6,
+  "kit": {
+   "blocks": 398,
+   "awnings": 23,
+   "crowd": 66,
+   "parked": 0
+  },
+  "trees": {
+   "near": 3,
+   "far": 38
+  },
+  "atlas": "1024x1280",
+  "dropped": {
+   "signs": 0,
+   "pools": 0,
+   "streaks": 0
+  },
+  "gov": 0,
+  "quality": "ultra",
+  "style": "standard"
+ },
+ "final-phone-lincoln-night-ultra.jpg": {
+  "calls": 320,
+  "tris": 772960,
+  "gpu": 286.8,
+  "tex": 201,
+  "buf": 18.6,
+  "road": "East Lincoln Avenue",
+  "x": -7715,
+  "z": -12917,
+  "tiles": 25,
+  "mirror": 1,
+  "mirrorSize": "295x639",
+  "mirrorCalls": 6,
+  "kit": {
+   "blocks": 919,
+   "awnings": 55,
+   "crowd": 66,
+   "parked": 0
+  },
+  "trees": {
+   "near": 2,
+   "far": 30
+  },
+  "atlas": "1024x1280",
+  "dropped": {
+   "signs": 0,
+   "pools": 0,
+   "streaks": 0
+  },
+  "gov": 0,
+  "quality": "ultra",
+  "style": "standard"
+ },
+ "final-phone-plaza-night-rain-retro.jpg": {
+  "calls": 167,
+  "tris": 278391,
+  "gpu": 97,
+  "tex": 60.5,
+  "buf": 14.2,
+  "road": "South Harbor Boulevard",
+  "x": -7910,
+  "z": -9560,
+  "tiles": 25,
+  "mirror": 0,
+  "mirrorSize": null,
+  "mirrorCalls": 0,
+  "kit": {
+   "blocks": 65,
+   "awnings": 3,
+   "crowd": 26,
+   "parked": 0
+  },
+  "trees": {
+   "near": 0,
+   "far": 40
+  },
+  "atlas": "1024x1280",
+  "dropped": {
+   "signs": 0,
+   "pools": 0,
+   "streaks": 0
+  },
+  "gov": 0,
+  "quality": "low",
+  "style": "retro"
+ },
+ "final-phone-lincoln-night-retro.jpg": {
+  "calls": 175,
+  "tris": 282748,
+  "gpu": 97.1,
+  "tex": 60.5,
+  "buf": 14.4,
+  "road": "East Lincoln Avenue",
+  "x": -7715,
+  "z": -12917,
+  "tiles": 25,
+  "mirror": 0,
+  "mirrorSize": null,
+  "mirrorCalls": 0,
+  "kit": {
+   "blocks": 337,
+   "awnings": 26,
+   "crowd": 28,
+   "parked": 0
+  },
+  "trees": {
+   "near": 0,
+   "far": 31
+  },
+  "atlas": "1024x1280",
+  "dropped": {
+   "signs": 0,
+   "pools": 0,
+   "streaks": 0
+  },
+  "gov": 0,
+  "quality": "low",
+  "style": "retro"
+ }
+}

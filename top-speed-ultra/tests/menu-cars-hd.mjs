@@ -498,7 +498,10 @@ try {
     // the graphics context lost just after a full model was built: the simpler model on this visit and on the next one
     const c = await open(); let lost;
     try {
-      const m = await openGarage(c.page) && await c.page.evaluate(() => new Promise((done) => { const t = setInterval(() => { if (!window.__game.rv?.stage) return; clearInterval(t); window.__game.renderer.getContext().getExtension('WEBGL_lose_context').loseContext(); setTimeout(() => done({ ...window.__game.menuModel, mark: localStorage.getItem('tsu.fullModel') }), 1500); }, 20); }));
+      // (the loss is armed before the garage opens: waiting for the whole garage first took a loaded machine past fullModel.ts's LOST_MS)
+      await c.page.evaluate(() => { window.__lostNow = new Promise((done) => { const t = setInterval(() => { if (!window.__game.rv?.stage) return; clearInterval(t); window.__game.renderer.getContext().getExtension('WEBGL_lose_context').loseContext(); setTimeout(() => done({ ...window.__game.menuModel, mark: localStorage.getItem('tsu.fullModel') }), 1500); }, 20); }); });
+      await c.page.locator('.mp-carline').click();
+      const m = await c.page.evaluate(() => window.__lostNow);
       await c.page.reload(); await until(c.page, () => window.__game?.net && document.querySelector('.overlay.menu') && !document.querySelector('.overlay.loading-screen'), null, 900000);
       const n = await state(c.page);
       expect(m.model === 'phone' && n.model === 'phone' && n.hero === 'phone' && /graphics memory/.test(n.why), `the context lost with a full model just built: ${JSON.stringify({ m, n })}`);

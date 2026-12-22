@@ -4,7 +4,9 @@
 // blocks on the flats, palms and street trees, chaparral and oaks on the hills. Plus the Pacific, where the land
 // goes below sea level.
 
+import { seaMaterial } from './water';
 import * as THREE from 'three';
+import { freewayBowl, onPlaza, stadiumX, stadiumZ } from '../anaheim/FreewayBowl';
 import { Network } from './Network';
 import { STEP, ORIGIN, Path } from './Path';
 import * as P from '../road/props';
@@ -30,13 +32,16 @@ export class Terrain {
   private mat: THREE.MeshStandardMaterial;
   private sea: THREE.Mesh;
 
-  constructor(private net: Network, private q: QualityPreset) {
+  constructor(private net: Network, private q: QualityPreset, private daylight = () => 1) {
     const g = T.ground();
     this.mat = new THREE.MeshStandardMaterial({ map: g.map, normalMap: g.normalMap, normalScale: new THREE.Vector2(0.8, 0.8), vertexColors: true, roughness: 1 });
     this.group.name = 'terrain';
-    const seaMat = new THREE.MeshStandardMaterial({ color: 0x24506a, roughness: 0.18, metalness: 0.1, envMapIntensity: 0.9 });
+    // (the Ultra leap, step 5) real water where there is post; drawn last of the ground, and only near the coast: it lay
+    // under the whole county, shaded and then painted over
+    const seaMat = q.post ? seaMaterial(net, this.seaO) : new THREE.MeshStandardMaterial({ color: 0x24506a, roughness: 0.18, metalness: 0.1, envMapIntensity: 0.9 });
     this.sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), seaMat);
     this.sea.rotateX(-Math.PI / 2); this.sea.position.y = -0.4; this.sea.receiveShadow = true;
+    if (q.post) this.sea.renderOrder = 50;
     this.group.add(this.sea);
   }
 
@@ -87,12 +92,20 @@ export class Terrain {
       const step = it.next();
       if (step.done) { next.ready = step.value; next.preparing = undefined; }
     }
-    this.sea.position.x = Math.round((x - ORIGIN.x) / 100) * 100; this.sea.position.z = Math.round((z - ORIGIN.z) / 100) * 100;
+    this.placeSea(x, z);
     return n;
   }
   rebase(x: number, z: number) {
     for (const t of this.tiles.values()) t.group.position.set(t.tx * TILE - ORIGIN.x, 0, t.tz * TILE - ORIGIN.z);
+    this.placeSea(x, z);
+  }
+  dispose() { (this.sea.material as THREE.Material).dispose(); this.sea.geometry.dispose(); }
+  private seaO = new THREE.Vector2(); private seaAt = NaN;
+  private placeSea(x: number, z: number) {
     this.sea.position.x = Math.round((x - ORIGIN.x) / 100) * 100; this.sea.position.z = Math.round((z - ORIGIN.z) / 100) * 100;
+    this.seaO.set(ORIGIN.x, ORIGIN.z);
+    const at = Math.round(x / 200) * 1e5 + Math.round(z / 200);
+    if (this.q.post && at !== this.seaAt) { this.seaAt = at; this.sea.visible = this.net.nearSea(x, z, 3000); }
   }
   clear() { for (const t of this.tiles.values()) this.drop(t); this.tiles.clear(); }
 
@@ -102,6 +115,7 @@ export class Terrain {
       const m = o as THREE.Mesh;
       if ((m as unknown as THREE.InstancedMesh).isInstancedMesh) (m as unknown as THREE.InstancedMesh).dispose();
       else if (m.geometry && m.userData.own) m.geometry.dispose();
+      if (m.userData.ownBowlMaterial) (m.material as THREE.Material).dispose();
     });
   }
 
@@ -208,6 +222,9 @@ export class Terrain {
     const group = new THREE.Group(); group.position.set(x0 - ORIGIN.x, 0, z0 - ORIGIN.z);
     const mesh = new THREE.Mesh(geo, this.mat); mesh.receiveShadow = true; mesh.userData.own = true;
     group.add(mesh);
+    if (tx === Math.floor(stadiumX / TILE) && tz === Math.floor(stadiumZ / TILE)) {
+      group.add(freewayBowl(x0, z0, this.net.ground(stadiumX, stadiumZ), this.daylight));
+    }
     if (lod === 0) this.scenery(group, tx, tz, (x, z) => {
       const fi = clamp((x - x0) / sp, 0, n - 1.001), fj = clamp((z - z0) / sp, 0, n - 1.001), i = Math.floor(fi), j = Math.floor(fj), a = fi - i, b = fj - j;
       // Match the rendered triangle, including the diagonal on a cut bank.
@@ -259,7 +276,9 @@ export class Terrain {
     const r = rng(tx * 7919 + tz * 104729 + 17), r2 = rng(tx * 31 + tz * 17 + 5);   // r2: the palms' lean, crown size and yaw
     const r3 = rng(tx * 6971 + tz * 3571 + 101);                                         // r3: each building's plan and look
     const plans = dens < 0.6 ? 2 : 4;                    // Low (the phone tier) folds the gabled plans into the hipped ones: fewer draw calls
+    const nearPlaza = Math.abs(x0 - stadiumX) <= TILE + 220 && Math.abs(z0 - stadiumZ) <= TILE + 320;
     const clear = (x: number, z: number, m: number) => {
+      if (nearPlaza && onPlaza(x, z, m)) return false;
       for (const h of net.near(x, z, m + 2)) if (h.d > h.path.paveL - m && h.d < h.path.paveR + m && h.s > -m && h.s < h.path.len + m) return false;
       return true;
     };

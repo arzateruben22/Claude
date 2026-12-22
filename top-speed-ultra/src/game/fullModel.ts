@@ -57,13 +57,14 @@ export function fullModelBuilding(d: DeviceClass | undefined) {
 /** a frame of the menu with it up (every frame says so): its HOLD_MS begin */
 export function fullModelUp() {
   if (!waiting) return;
-  waiting = false; hold = window.setTimeout(settled, HOLD_MS);
+  waiting = false; builtAt = performance.now(); hold = window.setTimeout(settled, HOLD_MS);
 }
 /** a drive starts: the menu's full model goes, and what happens from here on is not its doing */
 export function fullModelOff() { if (waiting || hold) settled(); }
 /** the WebGL context was lost: with a full model just built and the page on screen, it did not fit */
 export function fullModelLost(d: DeviceClass | undefined) {
-  if (!d?.phone || (typeof document !== 'undefined' && document.hidden) || performance.now() - builtAt > LOST_MS) return;
+  if (!d?.phone || (typeof document !== 'undefined' && document.hidden)) return;
+  if (!waiting && performance.now() - builtAt > LOST_MS) return;   // (from its first frame, not from the start of its build: a slow phone can take longer than that to build it)
   settled();
   write({ died: Date.now(), lost: true });
   verdict = { ok: false, why: 'the graphics memory was lost with a full model up' };

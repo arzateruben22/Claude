@@ -17,7 +17,7 @@
            the wheel's rim in the seat view.
    Every target 44 px or more. */
 
-.app[data-skin] { --hud-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+.app[data-skin] { --hud-sans: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --nh-steer-h: 64px; --nh-brake-w: 88px; --nh-brake-h: 72px; --nh-gas-w: 66px; --nh-gas-h: 96px; --nh-gap: 10px; --nh-key: 62px;
   --nh-pedals: calc(var(--nh-brake-w) + var(--nh-gap) + var(--nh-gas-w)); }
 

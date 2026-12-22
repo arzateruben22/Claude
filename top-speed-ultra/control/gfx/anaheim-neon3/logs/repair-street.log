@@ -1,0 +1,19 @@
+[slot] waited 600s at 17:19:28, count 5
+[start] 17:19:28 node tests/anaheim-street.mjs dist/top-speed-ultra.html --json=control/gfx/anaheim-neon3/logs/repair-street.json
+ultra side night {"sobelOn":36.605,"sobelOff":38.172,"ratio":0.96,"kit":{"blocks":2358,"awnings":110,"crowd":12,"parked":2},"calls":[335,362,27],"tris":[753935,938447,24.5],"gpu":472.8,"mirror":[1280,720],"mirrorOn":1,"mirrorCalls":6,"canvas":[1280,720],"layers":[true,true,false,false],"lanes":{"n":14,"worst":2.65}}
+ultra lincoln day {"sobelOn":43.233,"sobelOff":37.38,"ratio":1.16,"kit":{"blocks":1350,"awnings":87,"crowd":77,"parked":2},"calls":[340,353,13],"tris":[772616,873064,13],"gpu":472.6,"mirror":[1280,720],"mirrorOn":0,"mirrorCalls":6,"canvas":[1280,720],"layers":[true,true,false,false],"lanes":{"n":79,"worst":2.65}}
+ultra lincoln night {"sobelOn":33.304,"sobelOff":31.194,"ratio":1.07,"kit":{"blocks":1350,"awnings":87,"crowd":77,"parked":2},"calls":[340,367,27],"tris":[766842,912933,19.1],"gpu":472.6,"mirror":[1280,720],"mirrorOn":1,"mirrorCalls":6,"canvas":[1280,720],"layers":[true,true,false,false],"lanes":{"n":79,"worst":2.65}}
+retro side night {"sobelOn":56.021,"sobelOff":54.864,"ratio":1.02,"kit":{"blocks":967,"awnings":67,"crowd":8,"parked":2},"calls":[173,179,6],"tris":[272887,300155,10],"gpu":111.5,"mirror":null,"mirrorOn":0,"mirrorCalls":0,"canvas":[1280,720],"layers":[true,true,false,false],"lanes":{"n":10,"worst":2.65}}
+retro lincoln day {"sobelOn":49.022,"sobelOff":42.582,"ratio":1.15,"kit":{"blocks":470,"awnings":43,"crowd":29,"parked":2},"calls":[168,174,6],"tris":[238079,256503,7.7],"gpu":112.2,"mirror":null,"mirrorOn":0,"mirrorCalls":0,"canvas":[1280,720],"layers":[true,true,false,false],"lanes":{"n":31,"worst":2.65}}
+retro lincoln night {"sobelOn":53.061,"sobelOff":49.263,"ratio":1.08,"kit":{"blocks":470,"awnings":43,"crowd":29,"parked":2},"calls":[173,179,6],"tris":[275025,293449,6.7],"gpu":112.2,"mirror":null,"mirrorOn":0,"mirrorCalls":0,"canvas":[1280,720],"layers":[true,true,false,false],"lanes":{"n":31,"worst":2.65}}
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+locator.click: Target page, context or browser has been closed
+    at session (/home/user/Claude/.claude/worktrees/neon3/top-speed-ultra/tests/anaheim-street.mjs:49:70)
+    at async still (/home/user/Claude/.claude/worktrees/neon3/top-speed-ultra/tests/anaheim-street.mjs:136:37)
+    at async file:///home/user/Claude/.claude/worktrees/neon3/top-speed-ultra/tests/anaheim-street.mjs:148:78
+
+Node.js v22.23.5
+[killed] at 17:39:41 by the 30-minute background limit, after its six measurements, before its assertions

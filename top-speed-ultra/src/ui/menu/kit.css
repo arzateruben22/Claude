@@ -14,7 +14,7 @@
   --nx-soft: linear-gradient(90deg, #7af0ff 0%, #b6a6ff 52%, #ff93e4 100%);
   --nx-tint: #6feaff; --nx-good: #5dffc4; --nx-warn: #ffc457; --nx-bad: #ff6b7a;
   --nx-pad: 20px; --nx-gap: 16px;
-  --nx-title: "Chakra Petch", "Inter", system-ui, sans-serif; --nx-text: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --nx-title: "Chakra Petch", "Inter Variable", "Inter", system-ui, sans-serif; --nx-text: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --nx-st: max(env(safe-area-inset-top, 0px), var(--vis-t, 0px)); --nx-sb: max(env(safe-area-inset-bottom, 0px), var(--vis-b, 0px));
   --nx-sl: max(env(safe-area-inset-left, 0px), var(--vis-l, 0px)); --nx-sr: max(env(safe-area-inset-right, 0px), var(--vis-r, 0px));
   --nx-bar: 56px; --nx-tabs: 64px; --nx-foot: calc(var(--nx-tabs) + 34px + var(--nx-sb));   /* what the floating tab bar covers */

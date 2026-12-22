@@ -1,0 +1,43 @@
+[slot] waited 600s at 10:45:12
+[start] 10:45:12 node tests/zz-park-probe.mjs dist/top-speed-ultra.html
+Visiting lot57
+Parked lot57 low 375
+lot57 {"elapsed":0.8999999999999968,"moved":21,"blackouts":0,"fades":0,"surfaces":0,"caption":false,"sizes":0,"out":{"maxGap":2683.199999999997,"maxScript":192.2,"maxRead":2475.7,"traffic":32,"n":40,"drive":29,"walk":11,"held":0,"repeated":0,"covered":0,"min":14.09,"travel":762.6},"back":{"maxGap":683.3000000000029,"maxScript":164.7,"maxRead":499.8,"traffic":32,"n":23,"drive":14,"walk":9,"held":0,"repeated":0,"covered":0,"min":17.4,"travel":588.4}}
+Journey {
+  calls: [],
+  starts: 0,
+  menuExitTicks: 0,
+  veils: 0,
+  loading: 0,
+  frames: 102
+}
+PASS lot57 park in place, walk and Drive at -5102.617, -8320.987, 1.481
+Visiting stoppage
+Parked stoppage low 375
+stoppage {"elapsed":0.6833333333332945,"moved":13,"blackouts":0,"fades":0,"surfaces":0,"caption":false,"sizes":0,"out":{"maxGap":1599.800000000003,"maxScript":237,"maxRead":1357.4,"traffic":24,"n":38,"drive":27,"walk":11,"held":0,"repeated":0,"covered":0,"min":30.8,"travel":918.1},"back":{"maxGap":416.70000000001164,"maxScript":126.9,"maxRead":282.1,"traffic":32,"n":24,"drive":15,"walk":9,"held":0,"repeated":0,"covered":0,"min":30.95,"travel":743.2}}
+Journey {
+  calls: [],
+  starts: 0,
+  menuExitTicks: 0,
+  veils: 0,
+  loading: 0,
+  frames: 101
+}
+PASS stoppage park in place, walk and Drive at -6597.876, -9382.161, -0.082
+Main-thread script per tick (ms), taproom and bar, out/back: 192.2, 164.7, 237, 126.9 | raw display gap: 2683.199999999997, 683.3000000000029, 1599.800000000003, 416.70000000001164
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Each display gap must be positive and <= 250 ms. Taproom and bar, out/back: 2683.199999999997, 683.3000000000029, 1599.800000000003, 416.70000000001164
+    at file:///home/user/Claude/.claude/worktrees/neon3/top-speed-ultra/tests/zz-park-probe.mjs:338:3 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v22.23.5
+[exit 1] 10:46:30
