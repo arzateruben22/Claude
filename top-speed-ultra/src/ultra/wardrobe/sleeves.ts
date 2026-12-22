@@ -15,7 +15,7 @@ const TRIMS: Record<string, Trim[]> = {
   plum_double_breasted: [t('fore', 0.046, 0.012, 0.0034, 0x6a2350), t('fore', 0.05, 0.0445, 0.005, 0xe0a98c, { metal: true }), t('fore', 0.027, 0.027, 0.0034, 0xffd9c2, { metal: true, studs: true })],
   silver_race_jacket: [t('fore', 0.036, 0.006, 0.0036, 0x23252e), t('fore', 0.041, 0.036, 0.0046, 0xa6ecff), t('fore', 0.12, 0.09, 0.0034, 0x23252e), t('arm', 0.03, 0.066, 0.0034, 0x23252e), t('arm', 0.071, 0.076, 0.0034, 0xa6ecff)],
   // the club stripes on the knitted cuff
-  pier_club_jacket: [t('fore', 0.034, 0.004, 0.0036, 0x103d2f), t('fore', 0.029, 0.0225, 0.0048, 0xe5a92f), t('fore', 0.016, 0.0095, 0.0048, 0xe5a92f), t('fore', 0.12, 0.035, 0.0026, 0xf2e6cd)],
+  pier_club_jacket: [t('fore', 0.034, 0.004, 0.0036, 0x103d2f), t('fore', 0.029, 0.0225, 0.0048, 0xe5a92f), t('fore', 0.016, 0.0095, 0.0048, 0xe5a92f)],
   muse_pier_club_jacket: [t('fore', 0.034, 0.004, 0.0036, 0x1d3f63), t('fore', 0.029, 0.0225, 0.0048, 0xf0c04e), t('fore', 0.016, 0.0095, 0.0048, 0xf0c04e)],
   // the leather bracer and its two buckled straps
   santa_ana_coat: [t('fore', 0.115, 0.012, 0.0036, 0x4a2c1a), t('fore', 0.098, 0.084, 0.0052, 0x24150c), t('fore', 0.044, 0.03, 0.0052, 0x24150c), t('fore', 0.091, 0.091, 0.0052, 0xdcae5c, { metal: true, studs: true }), t('fore', 0.037, 0.037, 0.0052, 0xdcae5c, { metal: true, studs: true })],

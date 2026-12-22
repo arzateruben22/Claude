@@ -38,7 +38,7 @@ export function fitted(base:Look, selection?:Selection):Look {
     case 'plum_double_breasted': l.top = {kind:'shirt',color:0xf2e6e4,sleeve:'long'}; coat(0x43223c,FAB.wool,{edge:0x7d4a70,cuff:0xf2e6e4}); break;
     case 'orange_grove_tee': tee(0xf4efe0); l.outer = null; break;
     case 'muse_orange_grove_tee': tee(0x8fc3e4); l.outer = null; break;
-    case 'pier_club_jacket': tee(0xc9ccd0); coat(0x17523f,FAB.rib,{edge:0x3f8f73,puff:0.004}); break;
+    case 'pier_club_jacket': tee(0xc9ccd0); coat(0x17523f,FAB.rib,{edge:0x3f8f73,puff:0.004,sleeves:0xf2e6cd}); break;
     case 'muse_pier_club_jacket': tee(0xf0c04e); coat(0xf2e6cd,FAB.wool,{edge:0xffffff,puff:0.008}); break;
     case 'santa_ana_coat': case 'muse_santa_ana_coat': { const muse = pieces.top !== 'santa_ana_coat'; tee(0x2d2622); coat(muse?0x9c3f22:0xb98a56,FAB.wool,{edge:muse?0xd57a50:0xe0b982,puff:0.006}); l.acc.watch = l.acc.fitBand = l.acc.bangle = undefined; break; }
     case 'high_tide_coat': case 'muse_high_tide_jacket': { const muse = pieces.top !== 'high_tide_coat'; tee(0x083e4c,FAB.satin); coat(muse?0x0f6f78:0xf1ece4,muse?FAB.velvet:FAB.wool,{edge:muse?0x3fb0b0:0xffffff,puff:0.004});

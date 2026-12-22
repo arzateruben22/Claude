@@ -149,7 +149,7 @@ for(const id of Object.keys(base)) {
     assert.equal(style.hair,base[id].hair);
     assert.equal(style.build,base[id].build);
     const arms = armLookOf(id,{scale:1},saved(id));
-    assert.equal(arms.sleeve.color,style.outer?.color ?? style.top.color);
+    assert.equal(arms.sleeve.color,style.outer?.sleeves ?? style.outer?.color ?? style.top.color);
     assert.equal(arms.gloves,style.gloves??null);
     // The retired pack character has no picker entry. Fit her actual blocks
     // and use her own height on the common animation skeleton.
