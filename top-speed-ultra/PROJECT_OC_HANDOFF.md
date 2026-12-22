@@ -26,6 +26,8 @@ relaunch each with its `scriptPath`.
 **Ready to merge for v97 (2026-12-22): the frozen Ultra iPhone** (`claude/ultra-freeze-2026-12-21`, local, not pushed): the first entry with
 that name in the progress log. Merge first; `App.tsx` no longer sets its own screen, so any branch calling `setScreen` or `ev.pause` must
 change the game's state instead. Then the owner tries Ultra in Anaheim on his phone.
+With `claude/ultra-addon-2026-12-21` it conflicts in Game.ts, App.tsx, render/budget.ts and the progress log: run
+`tools/merges/ultra-freeze-with-ultra-addon.py` after git stops (it keeps both sides), then `node tests/ultra-loss.mjs`.
 
 **Live since 9:17 PM PT: v96** (built from `19136d8ad`). Main version `1797916661-7e03` (seq 94), V&V `1797916665-1582` (seq 45); both
 private. Any "v95" named as live below is out of date.

@@ -3,7 +3,7 @@
 // moment it can go, on a phone's page on Ultra, and each case must end in one of the honest states: the menu; a drive
 // whose BRAKE, GAS, STEER and Pause all answer; the pause screen; or the end card. Never one's picture under another's
 // buttons, never a dead or black screen.
-//   node tests/ultra-loss.mjs [game.html] [case ...]      (no case: all; v96 fails 17 of the 22)
+//   node tests/ultra-loss.mjs [game.html] [case ...]      (no case: all)
 // Half a pixel per point (the picture's size changes nothing tested here; it is what makes this bearable in software).
 // Software rendering: it proves the order of events, not an iPhone's memory limit.
 import { chromium } from 'playwright';
@@ -43,6 +43,11 @@ async function open(set = ULTRA, { wait = true, fresh = false } = {}) {
     localStorage.setItem('seeded', '1'); localStorage.setItem('tsu.settings', JSON.stringify(s));
     localStorage.setItem('tsu.hint.retrotbar', '1'); localStorage.setItem('tsu.hint.radial', '1');
   }, { v: 6, density: 'light', tile: 'free', ...set });
+  // (every WebGL context the page makes: a walk has its own)
+  await ctx.addInitScript(() => { window.__mark = localStorage.getItem('tsu.gpuRisk'); const o = HTMLCanvasElement.prototype.getContext; window.__gls = []; HTMLCanvasElement.prototype.getContext = function (k, ...a) { const c = o.call(this, k, ...a); if (c && /webgl/.test(k) && !window.__gls.includes(c)) window.__gls.push(c); return c; }; });
+  return load(ctx, wait);
+}
+async function load(ctx, wait = true) {
   const p = await ctx.newPage(); p.setDefaultTimeout(WAIT); p.errs = [];
   p.on('pageerror', (e) => p.errs.push(String(e).slice(0, 200)));
   p.on('console', (m) => { if (/corrected|context restore|warm-up|^start /.test(m.text())) p.errs.push(m.text().slice(0, 200)); });
@@ -50,6 +55,19 @@ async function open(set = ULTRA, { wait = true, fresh = false } = {}) {
   await p.goto(GAME); await hooks(p);
   if (wait) await menuUp(p);
   return p;
+}
+// the phone kills the page (no event, unlike a reload), and the viewer opens it again
+async function killed(p) {
+  const ctx = p.context(), gone = p.waitForEvent('crash', { timeout: 30000 });
+  await sleep(1500); p.cdp.send('Page.crash').catch(() => {}); await gone;
+  const n = await load(ctx); await p.close().catch(() => {}); return n;
+}
+// what the next boot says about it
+async function bootNote(p, how) {
+  const n = p.locator('[role=alertdialog]', { hasText: 'Started on Retro Low' });
+  await n.waitFor({ timeout: 10000 }).catch(async () => { throw new Error(`${how}: no note (mark at boot ${await p.evaluate(() => window.__mark)}) ${JSON.stringify(await state(p))}`); });
+  const t = await n.textContent(); must(/lighter version/.test(t), t); must(await p.evaluate(() => localStorage.getItem('tsu.ultraLean')), `${how}: Ultra is not lighter after it`);
+  await n.getByRole('button').tap(); await isMenu(p);
 }
 const hooks = async (p) => {
   await p.waitForFunction(() => window.__game, null, { polling: 20 });
@@ -120,6 +138,19 @@ async function obeys(p) {
   await p.locator('.pause-resume').tap(); await sleep(600);
   const b = await state(p); must(!b.pause && !b.paused && b.controls, `Resume did not resume: ${JSON.stringify(b)}`);
 }
+// ---- a walk: its page has a 3D context of its own over the drive's
+const inPhase = (p, phase) => p.waitForFunction((w) => window.__game.venueState?.phase === w, phase, { ...LONG, polling: 20 });
+const walk = async (id, phase = 'foot') => { const p = await open({ ...ULTRA, owner: true }); p.evaluate((i) => window.__game.jumpToVenue(i), id).catch(() => {}); await inPhase(p, phase); if (phase === 'foot') await sleep(1500); return p; };
+const loseWalk = async (p) => { const own = () => window.__gls.filter((g) => g.canvas.closest?.('#onfoot-host')); await p.waitForFunction(own.toString().replace(/^\(\) => /, '(') + ').length', null, LONG); must(await p.evaluate((f) => { const l = (0, eval)(f)(); for (const g of l) g.getExtension('WEBGL_lose_context').loseContext(); return l.length; }, own.toString()), 'the walk has no context'); };
+const tapDrive = (p) => p.locator('#onfoot-host button:visible', { hasText: /^Drive$/ }).first().tap();
+const atCar = (p) => p.waitForFunction(() => { const g = window.__game; return !g.onFoot && !g.venueState && !g.crossing && !document.getElementById('onfoot-host'); }, null, { timeout: 60000, polling: 100 }).catch(async () => { throw new Error(`never back at the car: ${JSON.stringify({ ...await state(p), buttons: await p.locator('button:visible').allTextContents() })}`); });
+const reloads = async (p) => {
+  await card(p).getByRole('button', { name: /reload/i }).waitFor({ timeout: 20000 }).catch(() => { throw new Error('no card with Reload'); });
+  must(await card(p).getByRole('button').count() === 1, 'no single button');
+  const nav = p.waitForEvent('framenavigated', { timeout: 15000 }); await card(p).getByRole('button').tap(); await nav.catch(() => { throw new Error('its button did nothing'); });
+  await hooks(p); await menuUp(p); await isMenu(p); return p;
+};
+const SKIP = 'not in this build', hasAddon = async (p) => { if (!await p.evaluate(() => !!window.__ultra)) { kept = p; throw new Error(SKIP); } };
 const newDrive = async (p) => { await tapStart(p); await driving(p); await sleep(300); await obeys(p); };
 const toMenu = async (p) => { await p.evaluate(() => window.__game.endDrive()); await p.waitForSelector('.result'); await p.getByRole('button', { name: /^main menu$/i }).tap(); await menuUp(p); };
 // a loss in the middle of a start: nothing runs under the card, and the same start carries on
@@ -179,8 +210,42 @@ const CASES = {
     await p.getByRole('button', { name: /^main menu$/i }).tap(); await menuUp(p); await isMenu(p); return p;
   },
   // ---- a page the phone killed (no event): the next boot
-  'killed in the menu\'s warm-up': async () => { const p = await open(ULTRA, { wait: false }); await p.waitForFunction(() => localStorage.getItem('tsu.gpuRisk'), null, { ...LONG, polling: 20 }); await p.reload(); await hooks(p); await menuUp(p); const n = p.locator('[role=alertdialog]'); must(/Retro Low/.test(await n.textContent()), 'no note'); await n.getByRole('button').tap(); await isMenu(p); return p; },
-  'killed in a start': async () => { const p = await open(); await tapStart(p); await p.waitForFunction(() => localStorage.getItem('tsu.gpuRisk') && !window.__game.attract, null, { ...LONG, polling: 20 }); await p.reload(); await hooks(p); await menuUp(p); await p.locator('[role=alertdialog]').getByRole('button').tap(); await isMenu(p); return p; },
+  'killed in the menu\'s warm-up': async () => { let p = await open(ULTRA, { wait: false }); await p.waitForFunction(() => localStorage.getItem('tsu.gpuRisk'), null, { ...LONG, polling: 20 }); p = await killed(p); await bootNote(p, 'killed in the warm-up'); return p; },
+  'killed in a start': async () => { let p = await open(); await tapStart(p); await p.waitForFunction(() => localStorage.getItem('tsu.gpuRisk') && !window.__game.attract, null, { ...LONG, polling: 20 }); p = await killed(p); await bootNote(p, 'killed in a start'); return p; },
+  // ---- a page the player put away says nothing about memory: Ultra stays, at full strength
+  'put away right after Ultra\'s warm-up': async () => {
+    let p = await open(ULTRA, { fresh: true }); const full = async (how) => { const s = await p.evaluate(() => { const g = window.__game, v = g.govState; return { q: g.settings.quality, sh: v.shadows, ao: v.ao, lean: localStorage.getItem('tsu.ultraLean'), note: document.querySelector('[role=alertdialog]')?.textContent ?? '' }; }); must(s.q === 'ultra' && s.sh === 2048 && s.ao && !s.lean && !s.note, `${how}: ${JSON.stringify(s)}`); };
+    const marked = async (how) => must(await p.evaluate(() => localStorage.getItem('tsu.gpuRisk')), `${how}: no mark, so nothing is tested`);
+    await marked('reload'); await p.reload(); await hooks(p); await menuUp(p); await full('reloaded');
+    // hidden (another app in front), then killed there: iOS says nothing more
+    await marked('hidden'); await p.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); }); p = await killed(p); await full('killed while hidden');
+    // hidden, back in front, then killed: that one counts
+    await marked('back'); await p.evaluate(() => { let h = true; Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); document.dispatchEvent(new Event('visibilitychange')); h = false; document.dispatchEvent(new Event('visibilitychange')); });
+    p = await killed(p); await bootNote(p, 'killed in front of the player'); return p;
+  },
+  // ---- on foot at a venue: the drive's context goes, or the walk's, or both; Drive (the page's own button) always ends in the car
+  'on foot at Lot 57, never back, Drive tapped': async () => { const p = await walk('lot57'); await lose(p); await sleep(500); await tapDrive(p); await atCar(p); await p.screenshot({ path: path.join(OUT, 'foot-never.png') }); return reloads(p); },
+  'on foot at Vega & Vinnie\'s, never back, Drive tapped': async () => { const p = await walk('stoppage'); await lose(p); await sleep(7000); await tapDrive(p); await atCar(p); return reloads(p); },
+  'on foot, back after Drive is tapped': async () => { const p = await walk('lot57'); await lose(p); await sleep(500); await tapDrive(p); await atCar(p); await back(p); await answer(p); await obeys(p); return p; },
+  'getting out, never back': async () => { const p = await walk('lot57', 'leaving'); await lose(p); await inPhase(p, 'foot'); await sleep(1500); await tapDrive(p); await atCar(p); return reloads(p); },
+  'on foot, both contexts gone, never back': async () => { const p = await walk('lot57'); await loseWalk(p); await lose(p); await sleep(500); await tapDrive(p); await atCar(p); return reloads(p); },
+  'on foot, the walk\'s own context gone, never back': async () => { const p = await walk('lot57'); await loseWalk(p); await sleep(500); await tapDrive(p); await atCar(p); await obeys(p); return p; },
+  'getting out, the walk\'s own context gone, never back': async () => { const p = await walk('lot57', 'leaving'); await loseWalk(p); await atCar(p); await obeys(p); return p; },
+  // ---- (a build with the paid Ultra add-on, claude/ultra-addon-2026-12-21; skipped without it)
+  'add-on: a preset change under its held picture': async () => {
+    const p = await open(RETRO); await hasAddon(p); await tapStart(p); await driving(p); await p.evaluate(() => window.__game.fastForward(4, { throttle: 1 }));
+    await p.evaluate((u) => window.__updateSettings(u), ULTRA); await p.waitForSelector('.game-still', { state: 'attached' });
+    const s = await state(p); must(s.controls && !s.pause && !s.paused, `the held picture changed the screen: ${JSON.stringify(s)}`);
+    await lose(p); must(!await p.locator('.game-still').count(), 'the held picture stayed over the lost one'); await back(p); await settled(p); must((await state(p)).q === 'low/retro', 'not on Retro'); await answer(p); await obeys(p); must(!await p.locator('.game-still').count(), 'a held picture is over the drive'); return p;
+  },
+  'add-on: in the free try': async () => {
+    const p = await open(ULTRA, { fresh: true }); await hasAddon(p); await p.evaluate(() => window.__ultra.lock(true)); await settled(p); await p.waitForFunction(() => !window.__game.switching, null, LONG);
+    await p.locator('button[aria-label="Settings"]:visible, .ptile:has-text("Settings"):visible').first().click(); const tab = p.locator('.s-tab:has-text("Graphics"):visible'); if (await tab.count()) await tab.click(); else await p.locator('.s-pick select').selectOption('graphics');
+    await p.locator('.seg[data-ultra="locked"] button').nth(1).click(); await p.getByRole('button', { name: /Try it free/ }).click(); await driving(p); await p.waitForFunction(() => !window.__game.switching, null, LONG); await frames(p, 3);
+    const u = () => p.evaluate(() => window.__ultra.state()); must((await u()).trying && (await state(p)).q === 'ultra/standard', `no try: ${JSON.stringify(await u())}`);
+    await lose(p); await sleep(300); await back(p); const text = await card(p).textContent(), a = await u(); must(/free Ultra try ends here/.test(text) && /Nothing was charged/.test(text), text); must(!a.trying && a.result === 'crashed' && a.fit === 'crashed', JSON.stringify(a));
+    await answer(p); await obeys(p); const q = (await state(p)).q; await p.evaluate(() => window.__ultra.lock(false)); must(q === 'low/retro', q); return p;
+  },
   // ---- a second Ultra on a phone that ran out is lighter; a short phone says so before it loses anything; the ladder
   'Ultra again is lighter; the driver short of memory; the phone\'s ladder': async () => {
     const p = await open({ ...ULTRA, ...ANAHEIM }, { fresh: true }); const at = () => p.evaluate(() => { const g = window.__game, s = g.govState; return { pr: g.renderer.getPixelRatio(), sh: s.shadows, ao: s.ao, msaa: s.msaa, rungs: s.rungs, gentle: g.gov.gentle, stage: g.stage, q: g.settings.quality }; });
@@ -193,15 +258,16 @@ const CASES = {
 };
 
 const names = Object.keys(CASES).filter((n) => !only.length || only.some((o) => n.includes(o)));
-let bad = 0; const t0 = Date.now();
+let bad = 0, skipped = 0; const t0 = Date.now();
 for (const n of names) {
   let p, why = '';
   try { p = await CASES[n](); if (p.errs.some((e) => /corrected/.test(e))) why = `the second line had to step in: ${p.errs.find((e) => /corrected/.test(e))}`; } catch (e) { why = String(e.message ?? e).split('\n')[0].slice(0, 420); }
+  if (why === SKIP) { skipped++; console.log(`skip ${n}: ${why}`); continue; }
   if (why) bad++;
   console.log(`${why ? 'FAIL' : 'ok  '} ${n}${why ? `: ${why}` : ''}${p?.errs?.length ? `   [${p.errs.slice(0, 2).join(' | ')}]` : ''}   (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
   kept = why ? null : p;
   if (why) for (const c of browser.contexts()) await c.close();
 }
 await browser.close();
-console.log(`${names.length - bad} of ${names.length} passed`);
+console.log(`${names.length - bad - skipped} of ${names.length - skipped} passed${skipped ? `, ${skipped} skipped` : ''}`);
 process.exit(bad ? 1 : 0);

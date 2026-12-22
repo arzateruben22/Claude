@@ -338,7 +338,7 @@ export interface GameEvents {
   stage: (s: Stage) => void;
   /** the loading screen on or off; `progress` (0..1) when the work is measured, else the bar runs on its own */
   loading: (on: boolean, text?: string, progress?: number) => void;
-  /** the 3D context (Game.graphics); `note` says what the game did about a loss (a step down to Retro Low) */
+  /** the 3D context (Game.context3D); `note` says what the game did about a loss (a step down to Retro Low) */
   graphics: (g: Graphics3D, note: string) => void;
   /** the game changes a setting the way Settings does (the App's state and the save): a lost context's step down */
   settings?: (patch: Partial<Settings>) => void;
@@ -1564,8 +1564,8 @@ export class Game {
   private onFoot = false;
   private endCard = false;                                     // the finished run's result has been handed to the App
   private told: Stage | null = null;
-  still = false;                                               // a test holds the world with `paused` and keeps the driving screen
-  get stage(): Stage { return this.onFoot ? 'foot' : this.attract ? 'menu' : this.over && this.endCard ? 'over' : this.paused && !this.starting && !this.still ? 'paused' : 'playing'; }
+  testHold = false;                                            // a test holds the world with `paused` and keeps the driving screen
+  get stage(): Stage { return this.onFoot ? 'foot' : this.attract ? 'menu' : this.over && this.endCard ? 'over' : this.paused && !this.starting && !this.testHold ? 'paused' : 'playing'; }
   private publish() {
     if (!this.ready) return;
     const s = this.stage;
@@ -1573,6 +1573,7 @@ export class Game {
   }
   private setFoot(on: boolean) {
     this.onFoot = on; this.ev.foot?.(on);
+    clearInterval(this.walkWatch); this.walkWatch = on ? window.setInterval(() => this.checkWalk(), 500) : 0;
     if (!on && this.gfx !== 'ok' && !this.attract) this.setPaused(true);   // (a loss while walking is answered back at the car)
     this.publish();
   }
@@ -1582,7 +1583,7 @@ export class Game {
     if (on && this.measuring) this.deviceRun?.stop('Paused');
     if (on) this.endIntro('pause');                              // a pause (or a hidden tab) ends the intro: control, then the pause
     if (!on) this.photoMode(false);
-    this.paused = on; this.still = false;
+    this.paused = on; this.testHold = false;
     // (the HUD, and the car's cluster with it, gets the paused state on the next frame: 2026-12-21)
     if (on) { this.audio.suspend(); this.input.clear(); this.profile.save(); this.hudT = 0; } else { this.audio.resume(); this.last = performance.now(); }
     this.publish();
@@ -2973,10 +2974,12 @@ export class Game {
   /** how many times the context has been lost this session */
   losses = 0;
   private gfx: Graphics3D = 'ok';
-  get graphics(): Graphics3D { return this.gfx; }
+  get context3D(): Graphics3D { return this.gfx; }
   private gfxTimer = 0;
   private gfxWaits: (() => void)[] = [];
   private tellGraphics(g: Graphics3D) { this.gfx = g; this.publish(); this.ev.graphics(g, this.lossNote); }
+  // (or gone with its event still on the way: a frame drawn then would only throw inside three)
+  private gpuGone() { return this.ctxLost || this.renderer.getContext().isContextLost(); }
   private graphicsBack(): Promise<void> { return this.ctxLost ? new Promise((res) => this.gfxWaits.push(res)) : Promise.resolve(); }
   private watchGraphics() {
     clearTimeout(this.gfxTimer);
@@ -3364,7 +3367,11 @@ export class Game {
     const t0 = performance.now();
     const interval = this.lastDrawn > 0 ? now - this.lastDrawn : 0; this.lastDrawn = now;
     this.frames++;
-    if (this.ctxLost || this.renderer.getContext().isContextLost()) return;   // (gone, its event still on the way: a frame drawn now would only throw inside three)
+    if (this.gpuGone()) {
+      // (nothing can be drawn, but a step out of or into the car goes on, or the player is left between the two with no button)
+      if (this.crossing?.active) this.crossing.drive(this.camera, interval / 1000);
+      return;
+    }
     this.riskTick();
     this.reloadAway();
     let dt = (now - this.last) / 1000; this.last = now;
@@ -5215,11 +5222,28 @@ export class Game {
       // Draw before the browser can present the newly exposed canvas.
       this.frames++;
       this.updateCamera(1/60);
-      this.draw(performance.now(), 1/60);
+      if (!this.gpuGone()) this.draw(performance.now(), 1/60);
     }, () => { if (current()) this.hold(true); });
     return cross;
   }
-  private footHostFor() { const host = document.createElement('div'); host.id = 'onfoot-host'; document.body.appendChild(host); return host; }
+  private footHostFor() {
+    const host = document.createElement('div'); host.id = 'onfoot-host'; document.body.appendChild(host);
+    // the walking page has a 3D context of its own; when it went (data-lost), for checkWalk
+    host.addEventListener('webglcontextlost', () => { host.dataset.lost = String(performance.now()); }, true);
+    host.addEventListener('webglcontextrestored', () => { delete host.dataset.lost; }, true);
+    return host;
+  }
+  private walkWatch = 0;
+  // The step between the car and the lot is drawn half by each page. With the walking page's context gone its half never
+  // ends: on the way back the player is put in the seat at once; on the way out, once it has had its time to come back.
+  private checkWalk() {
+    const at = Number(this.footHost?.dataset.lost ?? 0), vs = this.venueState;
+    if (!at || !vs || !(vs.phase === 'returning' || (vs.phase === 'leaving' && !document.hidden && performance.now() - at > GFX_WAIT_MS))) return;
+    this.venueState = null;
+    this.leaveFoot(); this.hold(false);
+    if (this.paused) this.audio.suspend(); else this.audio.start();
+    this.navNow();
+  }
   private mountFor(vs: NonNullable<Game['venueState']>, host: HTMLElement, cross: CabinStep | undefined) {
     const vid = vs.vr.venue.id;
     // Shared by staging at Park and an immediate Get out before its timer.
@@ -5392,7 +5416,8 @@ export class Game {
       this.setFoot(false);
     }
     this.venueState = null;
-    this.audio.start(); this.navNow(); return true;
+    if (!this.paused) this.audio.start();                         // (paused: a lost picture's card is up)
+    this.navNow(); return true;
   }
 
   // testing aids: run the simulation ahead with fixed controls (or the autopilot), without waiting for frames

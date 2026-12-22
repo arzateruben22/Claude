@@ -502,7 +502,7 @@ For the first 100 to 300 m a ramp's centreline runs inside the freeway's pavemen
   transition and at the top of every frame. The App never sets its screen itself (only 'loading' until `init` is done); a
   one-second check in `App.tsx` corrects a mismatch with a console warning, and `tests/ultra-loss.mjs` fails if it ever
   has to. New code that starts, ends, pauses or leaves a drive changes the game's state and calls `publish()`.
-  - The lost context is `Game.graphics`: 'ok', 'lost', 'stuck' (not back after `GFX_WAIT_MS`, 6 s: the card's one button
+  - The lost context is `Game.context3D`: 'ok', 'lost', 'stuck' (not back after `GFX_WAIT_MS`, 6 s: the card's one button
     reloads the page) or 'back' (a note to read). The card's button calls `resumeGraphics()`, which resumes a drive and
     leaves the menu and an end card alone. A loss inside a start (`prepareRun`) prepares the same start again once it is
     back; a start that throws goes to the menu with a toast.
@@ -513,6 +513,14 @@ For the first 100 to 300 m a ramp's centreline runs inside the freeway's pavemen
     stand alone (`trimTextures`, back one a frame from the ramp: `reloadAway`), and the walking pages at the drive's caps.
     After a loss, a killed page or the driver's own out-of-memory error, `markLean()` makes Ultra lighter on that phone
     for 14 days (`PHONE_LEAN`). The phone's ladder takes the resolution first, in one step, and frees what it turns off.
+  - The breaker's mark carries `left` (`leaveGpuRisk`, on pagehide, pageshow and visibilitychange): a page the player closed,
+    reloaded or left for another app says nothing about memory, so the next boot stays on Ultra, not lighter, with no note.
+    Only a page that died in front of the player counts. A test of a killed page must crash it (`killed` in
+    `tests/ultra-loss.mjs`), not reload it.
+  - A step into or out of the car (`CabinStep`) goes on without being drawn while the drive's context is lost (`frame`), so
+    the player always arrives on foot or in the seat, where the card is. The walking page's own lost context is noted on its
+    host (`data-lost`), and `checkWalk` puts the player in the seat when that page can no longer finish its half.
+  - `Game.testHold`: a test that sets `paused` by hand to hold the world and keep the driving screen sets this first.
 - **The loading bar is real progress now** (`GameEvents.loading(on, text, progress)`; App `.loadbar.det`): the prebuild
   counts chunks and tiles built against what is still wanted (`Roads.pending`, `Terrain.left`), the warm-up its
   textures, compile and views. Without a progress value the bar runs on its own as before.
