@@ -16,7 +16,7 @@ talk panel, walking, venue music, the menus pass, the new Founders' Road card, n
 Chad's suit and sunglasses (4d72a678d), the engine about half as loud under throttle (c0ac352eb), Chad's Fan Club emote (a7a2c9451; when Cops and Robbers merges, block it there with `fanClubGate.block('cops-round', true)`).
 
 **The machine restarted at ~7:30 PM PT on 2026-12-21** (load had reached 35). Nothing was lost: every branch, worktree and
-scratch file was still on disk. Every build below was restarted at ~7:45 PM PT with a note to continue from its saved work, on
+scratch file was still on disk. Every build below was restarted at ~7:40 PM PT with a note to continue from its saved work, on
 the session's model (the owner switched it and asked for maximum effort). New machine rule for every agent and check: builds
 and browser runs take turns through `scratchpad/bin/slot <command>` (three slots); without it the 4-core machine overloads and
 timing checks fail. If the machine restarts again: the workflow scripts are in
@@ -39,8 +39,8 @@ sunglasses, the quieter engine, the Fan Club emote; log `scratchpad/qc96/log.txt
 | Faster cars | `claude/speed-2026-12-21` (`speed`) | `speed-2026-12-21.md` | tuning, then a review and a repair |
 | Pursuit, crazier (fast heat, spikes, nitro, helicopter, jets, radio) | `claude/pursuit-crazier-2026-12-21` (`heat`) | `pursuit-crazier-2026-12-21.md` | rules being built; bench again after Faster cars merges |
 | Autopilot with gems, the loop track | `claude/pursuit-drops-2026-12-21` (`drops`) | `pursuit-drops-2026-12-21.md` | building; merges with or after the crazier Pursuit |
-| The Schefller: outside, sign, ballpark; lobby, lift, stairs, four floors, the cat; the roof deck and its key | `claude/schefller-2026-12-21` (`schefller`) | `schefller-interior-rooftop-2026-12-21.md` (plan phases 1 to 3), `schefller-exterior-2026-12-21.md` | started 8:05 PM PT (workflow `schefller-build`); the apartment and the roof nights are later phases |
-| Prize cars build 1: the OC Vespera to paid-car standard, its doors, its old-school cockpit, fitted body in every picture, the case reveal | `claude/prize-cars-2026-12-21` (`vespera`), cut from the doors branch | `prize-cars-2026-12-21.md` | started 8:05 PM PT (workflow `prize-cars-build-1`); merges after the doors |
+| The Schefller: outside, sign, ballpark; lobby, lift, stairs, four floors, the cat; the roof deck and its key | `claude/schefller-2026-12-21` (`schefller`) | `schefller-interior-rooftop-2026-12-21.md` (plan phases 1 to 3), `schefller-exterior-2026-12-21.md` | started ~7:46 PM PT (workflow `schefller-build`); the apartment and the roof nights are later phases |
+| Prize cars build 1: the OC Vespera to paid-car standard, its doors, its old-school cockpit, fitted body in every picture, the case reveal | `claude/prize-cars-2026-12-21` (`vespera`), cut from the doors branch | `prize-cars-2026-12-21.md` | started ~7:46 PM PT (workflow `prize-cars-build-1`); merges after the doors |
 | Chat boxes in glass G1, in the game | `claude/chat-glass-2026-12-21` (`glass`) | `chat-glass-2026-12-21.md` | building, then a review and a repair |
 | The crowd without clones; seating at Vega & Vinnie's | `claude/people-variety-2026-12-21` (`people`) | `people-variety-2026-12-21.md` | building, then a review and a repair |
 | Founder Fire and the 1-of-1 emblem | `claude/founder-fire-2026-12-21` (`founder`) | `founder-flames-emblem-2026-12-21.md` | building; the emblem's text becomes "042 / 200" |
