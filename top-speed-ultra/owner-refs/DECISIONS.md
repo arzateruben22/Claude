@@ -1772,6 +1772,32 @@ see-through glass closest to Apple's own look, a white rim, a bright white capsu
 glass") is dropped before it was drawn. The menus stay look B, "Neon". Brief: `owner-refs/briefs/chat-glass-2026-12-21.md`.
 The owner has not seen G1 as pictures: they get the pictures before or with the update that carries it.
 
+## 2026-12-21 ~4:21 PM PT: "Yes to all" (The Schefller, the Rooftop Key, the pool, the cat, the named drivers)
+
+I put five numbered choices to the owner at 4:17 PM PT, each with a recommendation. The owner:
+
+> Yes to all
+
+Decided:
+
+1. **The Schefller is its own building across Orangewood from Diamond Boulevard**; you walk over, no loading screen.
+   Diamond Boulevard's own building stays as it is.
+2. **The rooftop opens with a Rooftop Key.** Lobby, lift, stairs and hallways are free for everyone. The key is a Rare
+   case item (10% a case), or 12,000 in-game cash, or 100 Style Credits, or it comes with buying the apartment there
+   (28,000 cash). **300 gems also buy it** (I asked that as part of number 2; "yes to all" is read as yes). That is
+   the first thing gems buy that is not a cosmetic, a project, a theme or a case: it opens a place, never power.
+   The key enters the case pool only when the roof exists in the game, with the odds and the most it can take shown.
+3. **Pool and jacuzzi: wade in and sit now; real swimming later.**
+4. **Pets: the building's own cat first**, in a new spot each visit; a pet of your own that follows you comes later.
+5. **Cops and Robbers: six named computer drivers**, each tougher than the last (Dale, Rosa, Tank, Nico, Vee,
+   Midnight), with ranks and a daily job. Every card still says "vs the computer". It is not one of the weekly goals.
+
+The plans are in `owner-refs/briefs/schefller-interior-rooftop-2026-12-21.md` ("Build plan") and
+`owner-refs/briefs/cops-and-robbers-2026-12-21.md` ("The fun pass").
+
+Still open: whether the free route to the OC Hypercar closes on Mar 31, 2027 or never closes. I had put it as
+"stop on Mar 31, or never close?", which "yes" does not answer, so the date stands until the owner says.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
