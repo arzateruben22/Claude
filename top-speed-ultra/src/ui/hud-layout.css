@@ -1,6 +1,6 @@
 /* THE NEW HUD's LAYOUT (owner, 2026-11-23: "this will be the new layout design", then the Ultra design "to the best you
-   can incorporate the intricate details"): one DOM and one geometry for both looks, two skins over it (hud-retro.css,
-   the flat graphite Retro skin; hud-ultra.css, the chrome and knurled-metal Ultra skin). Every rule is scoped under
+   can incorporate the intricate details"): one DOM and one geometry for both looks, one look over it since 2026-12-22 (hud-neon.css;
+   before it a graphite Retro skin and a chrome Ultra skin). Every rule is scoped under
    .app[data-skin] (App.tsx sets it from retroOn, in one place), so styles.css keeps its own HUD untouched underneath
    and the menu lane's edits there merge cleanly. This file holds only boxes and places; colours, rims and textures are
    the skins'.

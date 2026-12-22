@@ -6471,20 +6471,20 @@ await group('phone', async (use) => {
         expect(b.steer.r <= b.brake.l && b.brake.r <= b.gas.l && b.emb.l >= b.brake.l && b.emb.r <= b.brake.r && b.emb.t >= b.brake.t && b.emb.b <= b.brake.b, `${label}: BRAKE and its emblem ${JSON.stringify({ steer: b.steer, brake: b.brake, emb: b.emb, gas: b.gas })}`);
         expect(h > w ? b.view.t >= b.menu.b - 0.5 && Math.abs(b.view.l - b.menu.l) < 1 : b.view.r <= b.menu.l + 0.5 && Math.abs(b.view.t - b.menu.t) < 1, `${label}: VIEW is not by Pause ${JSON.stringify({ menu: b.menu, view: b.view })}`);
         out.push(`${label} (${r.skin}): steer to ${Math.round(b.steer.r)}, BRAKE ${Math.round(b.brake.l)}..${Math.round(b.brake.r)} (emblem ${Math.round(b.emb.r - b.emb.l)} px), GAS from ${Math.round(b.gas.l)}, CLEAR PATH ${Math.round(b.clear.l)}..${Math.round(b.clear.r)} x ${Math.round(b.clear.t)}..${Math.round(b.clear.b)}, JUMP ${Math.round(b.thrust.l)}..${Math.round(b.thrust.r)} x ${Math.round(b.thrust.t)}..${Math.round(b.thrust.b)}, VIEW ${Math.round(b.view.l)},${Math.round(b.view.t)}, no overlaps among ${Object.keys(b).join('/')}`);
-        // the Ultra round keys' face must be opaque black glass in a chrome bezel with the tick marks: one invalid layer in
-        // the `background` list made the browser drop the whole declaration (2026-11-23) and the key went see-through, so
-        // the computed ::before background is read (the conic chrome and ticks, five layers) and a pixel inside each face
-        // (clear of the icon and the name) is sampled from a real screenshot: dark, whatever the road behind is
+        // the round keys' face must be dark glass with the light's ring round it (the Neon HUD, 2026-12-22; it was the Ultra
+        // skin's chrome bezel and ticks): one invalid value would drop the whole declaration and the key goes see-through (as
+        // on 2026-11-23), so the face's own alpha and the ring's conic are read, and a pixel inside each face (clear of the
+        // icon and the name) is sampled from a real screenshot: dark, whatever the road behind is
         if (r.skin === 'ultra' && label === '390x844') {
           for (const q of ['.hud-ability', '.hud-thrustbtn']) {
-            const k = await game(page, (sel) => { const e = document.querySelector(sel), bg = getComputedStyle(e, '::before').backgroundImage, r = e.getBoundingClientRect();
-              return { conics: (bg.match(/conic-gradient/g) || []).length, layers: (bg.match(/-gradient\(/g) || []).length, cx: r.left + r.width / 2, cy: r.top + r.height / 2 }; }, q);
+            const k = await game(page, (sel) => { const e = document.querySelector(sel), face = getComputedStyle(e, '::before').backgroundColor.match(/[\d.]+/g).map(Number), ring = getComputedStyle(e, '::after').backgroundImage, r = e.getBoundingClientRect();
+              return { alpha: face[3] ?? 1, lum: Math.max(face[0], face[1], face[2]), conics: (ring.match(/conic-gradient/g) || []).length, cx: r.left + r.width / 2, cy: r.top + r.height / 2 }; }, q);
             const png = await page.screenshot({ clip: { x: k.cx - 14.5, y: k.cy - 13.5, width: 3, height: 3 } });
             const px = await game(page, async (b64) => { const im = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: 'image/png' })); const c = new OffscreenCanvas(im.width, im.height), x = c.getContext('2d'); x.drawImage(im, 0, 0);
               const d = x.getImageData(0, 0, im.width, im.height).data; let sum = 0, n = 0; for (let i = 0; i < d.length; i += 4) { sum += Math.max(d[i], d[i + 1], d[i + 2]); n++; } return sum / n; }, png.toString('base64'));
-            expect(k.conics >= 2 && k.layers >= 5, `${q}: the Ultra face's background was dropped: ${JSON.stringify(k)}`);
+            expect(k.alpha >= 0.75 && k.lum <= 40 && k.conics === 1, `${q}: the dark glass face or its ring of light was dropped: ${JSON.stringify(k)}`);
             expect(px <= 70, `${q}: the face is not dark glass (brightest channel ${px.toFixed(0)} of 255 inside it)`);
-            out.push(`${q} face: ${k.layers} layers, ${k.conics} conic, inside pixel ${px.toFixed(0)}/255`);
+            out.push(`${q} face: glass at ${k.alpha}, its ring, inside pixel ${px.toFixed(0)}/255`);
           }
         }
         await page.screenshot({ path: path.join(OUT, `phone-newhud-layout-${label}.png`) });
@@ -6495,6 +6495,69 @@ await group('phone', async (use) => {
       await frames(page, 2).catch(() => {});
     }
     return out.join('; ');
+  });
+  // the Neon HUD (owner, 2026-12-22: "NEW NEON HUD AND HOTTER PURSUIT MODE!!"): the arc fills with the speed; a Pursuit's heat
+  // turns the edge light up, level by level; the minimum speed warns; every word 12 px or more and 4.5:1 on the glass over
+  // a white sky; nothing flashes faster than 3 times a second, nothing blurs the picture; reduced motion stops it all.
+  // The HUD is fed made-up updates while the game holds (g.ev.hud, the one door), so every state is shown for certain
+  await check('Neon HUD: the arc fills with speed, Heat 1-5 climb, the minimum speed warns, words 12 px+ at 4.5:1 over a white sky, no flash over 3 a second, no blur, still with reduced motion', async () => {
+    if (await game(page, () => window.__game.inAttract)) await drive(page, 'Free Drive');
+    const measure = () => game(page, async () => {
+      const g = window.__game, app = document.querySelector('.app'), hud = document.querySelector('.hud'), out = { skin: app.dataset.skin, arc: [], heat: [], small: [], dim: [], fast: [], blur: [] };
+      let seen = null; const o = g.ev.hud, wait = () => new Promise((res) => setTimeout(res, 160));
+      g.ev.hud = (h) => { seen = h; }; g.sendHud(); g.ev.hud = () => {};
+      const pu = (heat, more = {}) => ({ heat, cops: 3, near: 40, bust: 0, left: 0, escapeLeft: 0, escapeProgress: 0, block: 0, lane: 2, tail: 0, goal: 'Passes 1/3', time: 30, pace: 0, floor: 25 + 25 * heat, floorOff: false, floorUnder: false, floorGrace: -1, ...more });
+      const feed = async (more) => { const h = { ...seen, ...more }; o(h); o(h); await wait(); };
+      const lin = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }, lum = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+      const rgba = (t) => { const m = (t.match(/[\d.]+/g) || []).map(Number); return m.length < 3 ? null : [m[0], m[1], m[2], m[3] ?? 1]; }, over = (a, b) => [0, 1, 2].map((i) => a[i] * a[3] + b[i] * (1 - a[3]));
+      const GLASS = '.hud-plate, .hud-heat, .hud-drift, .touch-steer, .pedal, .hud-ability, .hud-thrustbtn';
+      const words = (state) => { for (const e of document.querySelectorAll('.hud *, .touch *, .tbar *')) {
+        const text = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()), after = getComputedStyle(e, '::after'), said = /^"[^"]*[A-Za-z0-9]/.test(after.content);
+        if (!(text || said) || !e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || e.closest('.tlabel, [aria-hidden="true"].sr')) continue;
+        const b = e.getBoundingClientRect(); if (b.width < 2 || b.height < 2) continue;
+        const cs = getComputedStyle(e), px = parseFloat(cs.fontSize), own = px > 0 && text, size = own ? px : parseFloat(after.fontSize);
+        const name = `${state}: ${String(e.className?.baseVal ?? e.className) || e.tagName} "${(own ? e.textContent : after.content).trim().slice(0, 16)}"`;
+        if (size > 0 && size < 12) out.small.push(`${name} ${size}`);
+        const box = e.closest(GLASS); if (!box || !own || e.closest('.bk-emb')) continue;
+        // what is behind the word: its own tag's face, or the glass over pure white; a face drawn as a gradient counts by its lightest colour
+        let bg = [255, 255, 255]; const st = [getComputedStyle(box), getComputedStyle(box, '::before')].filter((c) => c.backgroundImage === 'none' || !/mask/.test(c.webkitMaskComposite + '')), faces = [];
+        for (const c of st) { const f = rgba(c.backgroundColor); if (f && f[3] > 0.5) faces.push(f); else if (box.matches('.hud-heat')) { const m = c.backgroundImage.match(/rgba?\([^)]*\)/g); if (m && c === st[0]) faces.push(m.map(rgba).sort((x, y) => lum(y) - lum(x))[0]); } }
+        for (const f of faces) bg = over(f, bg);
+        for (let q = e; q && q !== box; q = q.parentElement) { const f = rgba(getComputedStyle(q).backgroundColor); if (f && f[3] > 0.5) { bg = over(f, bg); break; } }
+        if (!faces.length && bg[0] === 255) { out.dim.push(`${name}: no glass behind it`); continue; }
+        const fg = over(rgba(cs.color), bg), a = lum(fg), z = lum(bg), k = (Math.max(a, z) + 0.05) / (Math.min(a, z) + 0.05);
+        out.low = Math.min(out.low ?? 99, k); if (k < 4.5) out.dim.push(`${name} ${k.toFixed(1)}`);
+      } };
+      const flashes = (state) => { for (const a of document.getAnimations()) { const e = a.effect?.target; if (!e || !hud.contains(e)) continue; const t = a.effect.getTiming(); if (t.iterations !== Infinity) continue;
+        const ms = Number(t.duration) * (/alternate/.test(t.direction) ? 2 : 1); out.quick = Math.min(out.quick ?? 1e9, ms); if (ms < 334) out.fast.push(`${state}: ${a.animationName} ${ms} ms`); } };
+      try {
+        for (const mph of [0, 60, 120, 200, 350]) { await feed({ speed: mph, pursuit: null }); const W = 166; out.arc.push({ mph, x: Math.round(new DOMMatrix(getComputedStyle(document.querySelector('.nx-cut')).transform).m41 + W), glow: Number(getComputedStyle(document.querySelector('.nx-glow')).opacity) }); }
+        out.free = app.dataset.heat ?? ''; words('free'); flashes('free');
+        for (const heat of [1, 2, 3, 4, 5]) { await feed({ speed: 180, pursuit: pu(heat, { bust: heat === 5 ? 0.4 : 0 }) }); const cs = getComputedStyle(app);
+          out.heat.push({ on: app.dataset.heat, edge: Number(cs.getPropertyValue('--ek')), beat: parseFloat(cs.getPropertyValue('--beat')) || 0, pips: document.querySelectorAll('.heat-pips i.on').length, light: cs.getPropertyValue('--e1').trim(), mark: !document.querySelector('.nx-min').hidden }); words(`heat ${heat}`); flashes(`heat ${heat}`); }
+        await feed({ speed: 90, pursuit: pu(3, { floorUnder: true, floorGrace: 2 }) });
+        const f = document.querySelector('.hud-floor'), fb = f.getBoundingClientRect(), pb = document.querySelector('.hud-plate').getBoundingClientRect(), fc = getComputedStyle(f);
+        out.warn = { text: f.textContent.trim(), px: parseFloat(fc.fontSize), bg: fc.backgroundColor, w: Math.round(fb.width), inPlate: fb.left >= pb.left && fb.right <= pb.right && fb.top >= pb.top && fb.bottom <= pb.bottom, clear: document.querySelector('.hud-mph').getBoundingClientRect().bottom - fb.top };
+        words('under'); flashes('under');
+        for (const e of document.querySelectorAll('.hud, .hud *, .touch *, .tbar *')) for (const q of [null, '::before', '::after']) { const c = getComputedStyle(e, q); if ((c.backdropFilter && c.backdropFilter !== 'none') || /blur/.test(c.filter)) out.blur.push(String(e.className)); }
+      } finally { g.ev.hud = o; g.sendHud(); }
+      return out;
+    });
+    await game(page, () => window.__game.hold(true));
+    try {
+      const r = await measure();
+      expect(r.arc[0].x < 8 && r.arc.every((a, i) => !i || a.x > r.arc[i - 1].x + 10) && r.arc[4].x >= 158 && r.arc[4].glow > r.arc[1].glow, `the arc: ${JSON.stringify(r.arc)}`);
+      expect(!r.free && r.heat.every((h, i) => h.on === String(i + 1) && h.pips === i + 1 && h.light === '#ff2d46' && h.mark && (!i || h.edge > r.heat[i - 1].edge) && (i < 2 || h.beat < r.heat[i - 1].beat)) && r.heat[4].beat >= 0.8, `the heat: ${JSON.stringify([r.free, r.heat])}`);
+      expect(/100/.test(r.warn.text) && r.warn.px >= 14 && r.warn.bg === 'rgb(201, 20, 46)' && r.warn.w >= 120 && r.warn.inPlate && r.warn.clear <= 3, `the minimum speed's warning: ${JSON.stringify(r.warn)}`);
+      expect(!r.small.length, `words under 12 px: ${[...new Set(r.small)].join('; ')}`);
+      expect(!r.dim.length, `words under 4.5:1 over a white sky: ${[...new Set(r.dim)].join('; ')}`);
+      expect(!r.fast.length && r.quick >= 334, `flashing faster than 3 a second: ${[...new Set(r.fast)].join('; ')}`);
+      expect(!r.blur.length, `a blur over the moving picture: ${[...new Set(r.blur)].join('; ')}`);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      const still = await measure(); await page.emulateMedia({ reducedMotion: 'no-preference' });
+      expect(still.quick === undefined, `reduced motion still moves (quickest ${still.quick} ms)`);
+      return `${r.skin}: arc ${r.arc.map((a) => `${a.mph} mph ${a.x}`).join(', ')} of 166 px; edge ${r.heat.map((h) => h.edge).join(' < ')}, beat ${r.heat.slice(1).map((h) => h.beat).join(' > ')} s; "${r.warn.text}" ${r.warn.w} px wide in the plate; lowest contrast ${r.low.toFixed(1)}:1; quickest repeat ${r.quick} ms; reduced motion: none`;
+    } finally { await page.emulateMedia({ reducedMotion: 'no-preference' }).catch(() => {}); await game(page, () => window.__game.hold(false)).catch(() => {}); }
   });
   // the new HUD's top bar (both looks): on a phone the top bar shows Pause, VIEW (owner, 2026-11-23: "we also need to add
   // the button to change the pov of the game") and Auto-drive when offered, not Go to; a tap on VIEW cycles the camera as
