@@ -353,8 +353,8 @@ export class Social {
     const n = this.npc(id); if (!n || n.draw === 'off' || n.mode !== 'live' || n.hiddenUntil > this.T) return false;
     out.copy(this.headOf(id)); return true;
   }
-  /** (2026-12-22) which way a guest drawn in full is turned, for the middle of their head (null: a flat card) */
-  facing(id: number): number | null { const n = this.npc(id); return n?.p && (n.draw === 'lod1' || n.draw === 'lod2') ? n.heading : null; }
+  /** (2026-12-22) a guest's body while it's drawn in full, for the top of their head (null: a flat card) */
+  bodyOf(id: number) { const n = this.npc(id); return n?.p && (n.draw === 'lod1' || n.draw === 'lod2') ? n.p : null; }
   /** (2026-12-08) the head of the guest you're talking with, for the third-person camera's conversation framing: your
    *  exchange's guest, else the guest of your last interaction for 5 s after it; false when nobody, or they're out of
    *  sight or more than 3.5 m away (walked off to a game, say) */

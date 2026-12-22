@@ -251,7 +251,7 @@ export class BarLife {
       camera: ctx.camera, canvas: ctx.canvas,
       firstPerson: () => ctx.avatarDrawn() === 0 && ctx.view() !== 'overhead',
       npcHead: (id, out) => !!this.crowd && this.crowd.social.headPoint(id, out),
-      npcYaw: (id) => this.crowd?.social.facing(id) ?? null,
+      npcBody: (id) => this.crowd?.social.bodyOf(id) ?? null,
       youHead: (out) => { const p = ctx.person(); if (p && ctx.avatarDrawn() > 0) p.eyes(out); else out.set(ctx.player.x, ctx.player.y + 1.55, ctx.player.z); },
       walled: (x, z) => ctx.view() !== 'overhead' && !!this.crowd && this.crowd.indoorXZ(x, z) !== this.crowd.indoorXZ(ctx.player.x, ctx.player.z),
       topBottom: (x) => ctx.barHud.topAt(x), footTop: () => (this.chat?.open ? Math.min(ctx.barHud.footTop || innerHeight, this.chat.top) : ctx.barHud.footTop),

@@ -27,6 +27,8 @@
 // Pooled DOM (made once), fixed scratch arrays, a bubble's style written only when it moves a pixel: no allocation a
 // frame, and no draw calls. Single-player: "everyone" is everyone in the bar on your screen; nobody else sees it.
 import * as THREE from 'three';
+import { B } from '../../people/body';
+import type { Person } from '../../people';
 import { sideInsets, BUBBLE_GAP, BUBBLE_TAIL } from '../../../ui/chatGlass';
 
 /** the lines kept at once, and the bubbles on the screen at once (chatGlass.css, rule 5: at most three blurs) */
@@ -36,19 +38,31 @@ export const SPEECH_MAX = 3;
 const FAR = 5;
 /** a face, metres from the eyes: this far up, down and to each side */
 const FACE = { up: 0.17, down: 0.2, side: 0.19 };
-/** the top of a drawn head from its eyes, metres: up to the hair, and back from the face to the head's middle (seen from the side
- *  at arm's length, a tail over the eyes hangs in front of the head) */
-const CROWN = { up: 0.28, back: 0.13 };
+/** the top of a drawn head in the middle of it, hair or cap and all, in the head bone's own space (metres over the bone): the figure's
+ *  highest point as it was built. Heads differ by 0.15 m from cropped to curly, and a tail over the eyes hangs in front of the head
+ *  seen from the side at arm's length. Measured once a body */
+const crowns = new WeakMap<Person, { bone: THREE.Object3D; y: number } | null>();
+function crown(p: Person, out: THREE.Vector3) {
+  let c = crowns.get(p);
+  if (c === undefined) {
+    let m: THREE.SkinnedMesh | null = null; p.group.traverse((o) => { if (!m && (o as THREE.SkinnedMesh).isSkinnedMesh && /^lod\d$/.test(o.name)) m = o as THREE.SkinnedMesh; });
+    const s = m as THREE.SkinnedMesh | null, bone = s?.skeleton.bones[B.head];
+    if (s && !s.geometry.boundingBox) s.geometry.computeBoundingBox();
+    crowns.set(p, c = s && bone ? { bone, y: s.geometry.boundingBox!.max.y - p.rig.joints[B.head][1] + 0.02 } : null);
+  }
+  if (!c) return false;
+  c.bone.updateWorldMatrix(true, false); out.set(0, c.y, 0).applyMatrix4(c.bone.matrixWorld); return true;
+}
 /** who's speaking: you, a guest (their id) or a staff body */
-export type Speaker = { kind: 'you' } | { kind: 'npc'; id: number } | { kind: 'staff'; body: { x: number; y: number; z: number; p?: { eyes(out?: THREE.Vector3): THREE.Vector3; group: THREE.Object3D } } };
+export type Speaker = { kind: 'you' } | { kind: 'npc'; id: number } | { kind: 'staff'; body: { x: number; y: number; z: number; p?: Person } };
 export interface SpeechCtx {
   camera: THREE.Camera; canvas: HTMLCanvasElement;
   /** your own head as the camera (first person, no game view showing you) */
   firstPerson: () => boolean;
   /** a guest's head point (written into `out`), or false when they aren't drawn or here */
   npcHead: (id: number, out: THREE.Vector3) => boolean;
-  /** which way a guest drawn in full faces (their body's turn), or null for a flat card */
-  npcYaw: (id: number) => number | null;
+  /** a guest's body while it's drawn in full, or null for a flat card */
+  npcBody: (id: number) => Person | null;
   /** your head point (the avatar's eyes, or your standing height) */
   youHead: (out: THREE.Vector3) => void;
   /** the walls stand between (x, z) and you (not in the overhead view) */
@@ -152,16 +166,16 @@ export class Speech {
       this.hx[k] = W / 2; this.hy[k] = Math.min(foot, low > 0 ? low : foot) - 6; this.pm[k] = 0; e.dist = 0;
       return true;
     }
-    let yaw: number | null = null;
+    let body: Person | null = null;
     if (e.sp.kind === 'you') c.youHead(v);
-    else if (e.sp.kind === 'npc') { if (!c.npcHead(e.sp.id, v)) return false; yaw = c.npcYaw(e.sp.id); }
-    else { const b = e.sp.body; if (b.p && b.p.group.visible) { b.p.eyes(v); yaw = b.p.group.rotation.y; } else v.set(b.x, b.y + 1.6, b.z); }
+    else if (e.sp.kind === 'npc') { if (!c.npcHead(e.sp.id, v)) return false; body = c.npcBody(e.sp.id); }
+    else { const b = e.sp.body; if (b.p && b.p.group.visible) { b.p.eyes(v); body = b.p; } else v.set(b.x, b.y + 1.6, b.z); }
     if (e.sp.kind !== 'you' && c.walled(v.x, v.z)) return false;
     const cp = (c.camera as THREE.PerspectiveCamera).position;
     e.dist = Math.hypot(v.x - cp.x, v.z - cp.z);
     if (e.dist > 22) return false;
     const ex = v.x, ey = v.y, ez = v.z;
-    if (yaw !== null) { v.x -= Math.sin(yaw) * CROWN.back; v.z -= Math.cos(yaw) * CROWN.back; v.y += CROWN.up; } else v.y += 0.32;
+    if (!body || !crown(body, v)) v.y += 0.32;
     v.project(c.camera);
     if (v.z > 1 || v.z < -1) return false;
     const sx = (v.x * 0.5 + 0.5) * W, sy = (-v.y * 0.5 + 0.5) * H;
