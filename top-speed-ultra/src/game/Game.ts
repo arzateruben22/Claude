@@ -3793,9 +3793,22 @@ export class Game {
       if (!ok) { this.ctxLost = true; this.tellGraphics('stuck'); return; }
     }
     for (const fn of [...this.restorers]) { try { fn(n); } catch (e) { console.warn('context restore hook', e); } }
+    void this.skyBack();
     this.tellGraphics(this.lossNote ? 'back' : 'ok');
     for (const res of this.gfxWaits.splice(0)) res();
   };
+  // (the Ultra leap) the film sky's clouds went with the context. They are made again a few slices at a time before the
+  // first frame shows, as behind the loading screen: at one slice a drawn frame the sky came back bare and filled in.
+  private async skyBack() {
+    if (!this.preset().post || this.style || this.driveParked) return;     // (parked for a walk: the way back does it)
+    const seen = this.losses, stop = () => this.losses !== seen || this.gpuGone();
+    this.warming++;
+    try {
+      await this.env.warmSky(() => new Promise<void>((res) => setTimeout(res, 0)), stop);
+      if (!stop()) this.env.flushEnv(true);
+    } catch (e) { console.warn('context restore, the sky', e); }
+    finally { this.warming--; this.lastDrawn = 0; this.last = performance.now(); }
+  }
   private restoreGpu() {
     // A frame drawn between the loss and its event throws inside three and leaves the renderer aimed at a target of the
     // old context (seen: the shadow map). Retro's pass puts back the target it found and drew there: a black screen.

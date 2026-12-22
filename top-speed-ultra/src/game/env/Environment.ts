@@ -600,7 +600,7 @@ export class Environment {
     const from = this.envTex;
     this.envDirty = false; this.envT = 4;
     this.envRT = null; this.envTex = null;
-    this.film?.release(true); this.hills?.restore();      // (the clouds come back a slice a frame and fade in: all at once is a stall on a phone that has just run short)
+    this.film?.release(true); this.hills?.restore();      // (Game.skyBack makes the clouds again, a few slices at a time: all at once is a stall on a phone that has just run short)
     this.pm = null; this.pmKeep = null;    // (their GPU side went with the old context: made again on the new one)
     this.rebuildEnv();
     return { from, to: this.envTex! };
