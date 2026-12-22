@@ -77,6 +77,7 @@ import { Leaderboard, Run, recordRun, board as savedBoard } from './records';
 // the iPhone app's ads (src/ads/, PROJECT_OC_ADS.md): every use below is inside `if (IOS_APP)` or `IOS_APP ? ... : false` (a bare `IOS_APP && x` as a value kept
 // the constant in the web build), so a web build folds them away and keeps none of src/ads/
 import { IOS_APP, haptic } from '../platform';
+import { SEA_TIME } from './world/water';
 import { adHooks, adRunReset } from '../ads/hooks';
 import { ProfileBook, Earned } from './profile';
 import { driverWardrobe } from '../ultra/wardrobe/outfits';
@@ -714,6 +715,7 @@ export class Game {
     hide.push(this.car.root, this.chevrons.mesh, this.pickups.group, this.jets.mesh, this.traffic.group);
     if (this.shadows) hide.push(this.shadows.mesh);
     if (e.rainLines) hide.push(e.rainLines);
+    if (e.film) hide.push(e.film.mesh);              // (its map twin is in mapSky)
     for (const tile of this.terrain.group.children) for (const o of tile.children) {
       const im = o as THREE.InstancedMesh;
       if (!im.isInstancedMesh) continue;
@@ -952,7 +954,7 @@ export class Game {
 
   private buildWorld() {
     if (this.roads) { this.roads.clear(); this.scene.remove(this.roads.group); }
-    if (this.terrain) { this.terrain.clear(); this.scene.remove(this.terrain.group); }
+    if (this.terrain) { this.terrain.clear(); this.terrain.dispose(); this.scene.remove(this.terrain.group); }
     this.syncLive();
     const q = this.live;                 // the live preset: the governor's draw distance and scenery reach the world
     this.roads = new Roads(this.net, q); this.scene.add(this.roads.group);
@@ -2726,6 +2728,7 @@ export class Game {
     this.env.overcastDeck = retroOn(this.settings) && !this.benchQ ? 0 : 1;
     const far = this.live.drawDistance * 1.15;
     this.camera.far = far; this.camera.updateProjectionMatrix();
+    this.env.setFilm(q.post && !(retroOn(this.settings) && !this.benchQ));   // (the Ultra leap: High's and Ultra's own sky and light)
     this.env.setQuality(q.shadows, far);
     if (this.traffic) this.traffic.viewAhead = this.live.drawDistance * 0.95;
     if (rebuild && this.net) {
@@ -3637,6 +3640,7 @@ export class Game {
     this.pickups.frame(this.camera, 1 - this.env.daylight, this.held !== null, !this.attract && this.mode === 'survival');
     this.weatherTick(dt);
     this.realism(dt);
+    SEA_TIME.value = this.time % 7200;
     this.env.follow(this.car.root.position, this.camera, this.time, this.paused ? 0 : dt, this.carVel.set(Math.sin(this.phys.psi) * this.phys.vx, 0, Math.cos(this.phys.psi) * this.phys.vx));
     this.car.updateSunShade(this.env.sunDir, dt, false, this.renderer.shadowMap.enabled ? this.net : undefined);     // the sun on the driver's arms through the cabin's glass and under bridges' decks where the world casts shadows (hands-sun.ts)
     this.probeTick(dt);                // the reflection probe's step for this frame (a face or the filter), before the frame's own views
@@ -3715,10 +3719,11 @@ export class Game {
       fog.far=lerp(fog.far,Math.min(fog.far,320),local);
       // Neon pass 2: the district's own night (haze colour and sky glow, a little more bloom, the grade), by how far in
       // the car is times the dusk: all zero on the freeways, so nothing changes there.
+      this.env.town = streets ? local : 0;
       const city = local * (1 - smoothstep(0.87, 1, this.env.daylight)) * (streets ? 1 : 0);
       this.env.cityGlow(CITY_HAZE, 0.9 * city);
       // (repair: + 0.12 was barely visible; the signs and tubes take a real halo in the district's wet air)
-      if (this.bloom) { this.bloom.strength = this.bloomBase + 0.17 * city; this.bloom.radius = 0.45 + 0.20 * city; }
+      if (this.bloom) { this.bloom.strength = this.bloomBase + 0.17 * city; this.bloom.threshold = lerp(this.preset().grade ? 0.85 : 0.92, 1.35, this.env.film?.k ?? 0); this.bloom.radius = 0.45 + 0.20 * city; }
       if (this.grade) this.grade.cityGrade.value = city;
       if (this.style) this.style.pass.mat.uniforms.uCity.value = city;
       const sk = streets?.skyline;

@@ -4,6 +4,7 @@
 // blocks on the flats, palms and street trees, chaparral and oaks on the hills. Plus the Pacific, where the land
 // goes below sea level.
 
+import { seaMaterial } from './water';
 import * as THREE from 'three';
 import { Network } from './Network';
 import { STEP, ORIGIN, Path } from './Path';
@@ -34,9 +35,12 @@ export class Terrain {
     const g = T.ground();
     this.mat = new THREE.MeshStandardMaterial({ map: g.map, normalMap: g.normalMap, normalScale: new THREE.Vector2(0.8, 0.8), vertexColors: true, roughness: 1 });
     this.group.name = 'terrain';
-    const seaMat = new THREE.MeshStandardMaterial({ color: 0x24506a, roughness: 0.18, metalness: 0.1, envMapIntensity: 0.9 });
+    // (the Ultra leap, step 5) real water where there is post; drawn last of the ground, and only near the coast: it lay
+    // under the whole county, shaded and then painted over
+    const seaMat = q.post ? seaMaterial(net, this.seaO) : new THREE.MeshStandardMaterial({ color: 0x24506a, roughness: 0.18, metalness: 0.1, envMapIntensity: 0.9 });
     this.sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), seaMat);
     this.sea.rotateX(-Math.PI / 2); this.sea.position.y = -0.4; this.sea.receiveShadow = true;
+    if (q.post) this.sea.renderOrder = 50;
     this.group.add(this.sea);
   }
 
@@ -87,12 +91,20 @@ export class Terrain {
       const step = it.next();
       if (step.done) { next.ready = step.value; next.preparing = undefined; }
     }
-    this.sea.position.x = Math.round((x - ORIGIN.x) / 100) * 100; this.sea.position.z = Math.round((z - ORIGIN.z) / 100) * 100;
+    this.placeSea(x, z);
     return n;
   }
   rebase(x: number, z: number) {
     for (const t of this.tiles.values()) t.group.position.set(t.tx * TILE - ORIGIN.x, 0, t.tz * TILE - ORIGIN.z);
+    this.placeSea(x, z);
+  }
+  dispose() { (this.sea.material as THREE.Material).dispose(); this.sea.geometry.dispose(); }
+  private seaO = new THREE.Vector2(); private seaAt = NaN;
+  private placeSea(x: number, z: number) {
     this.sea.position.x = Math.round((x - ORIGIN.x) / 100) * 100; this.sea.position.z = Math.round((z - ORIGIN.z) / 100) * 100;
+    this.seaO.set(ORIGIN.x, ORIGIN.z);
+    const at = Math.round(x / 200) * 1e5 + Math.round(z / 200);
+    if (this.q.post && at !== this.seaAt) { this.seaAt = at; this.sea.visible = this.net.nearSea(x, z, 3000); }
   }
   clear() { for (const t of this.tiles.values()) this.drop(t); this.tiles.clear(); }
 
