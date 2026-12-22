@@ -418,7 +418,10 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     simDate = live ? new Date() : C.anaheimDate(clock.day, clock.hour);
     if (live) clock = C.liveClock();
     const wasOpen = open;
-    open = C.isOpen(clock.day, clock.hour); share = C.crowdShare(clock.day, clock.hour); level = C.crowdLevel(clock.day, clock.hour);
+    // (a Cops & Robbers round's stash is in the yard, so the place stays open late for one: the evening's lights and
+    // guests under tonight's sky. Out of a round the hours are the hours)
+    const late = !!embed?.round && !C.isOpen(clock.day, clock.hour), hrs = late ? C.lastOpen(clock.day, clock.hour) : clock;
+    open = C.isOpen(hrs.day, hrs.hour); share = C.crowdShare(hrs.day, hrs.hour); level = C.crowdLevel(hrs.day, hrs.hour);
     // (open or closed changed: a toast that said it was closed is out of date, so it goes; a new one may follow below)
     if (!firstTime && open !== wasOpen) hud.clearToast(/closed|opens/i);
     env.setVenueTime(simDate);
@@ -430,15 +433,15 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     // the simulated crowd: the parties the hour calls for (settled at once when the clock is set, arriving and leaving
     // over the minutes on the live clock), the staff, the walkers; nobody inside when it's closed
     if (!open) { doings.cancelAll(); fans?.cancel(); }
-    crowd.setCrowd(open, share, night > 0.5, clock.hour, settle);
-    mats.readerTex.draw(open ? `OPEN TILL ${C.closesAt(clock.day, clock.hour)}` : 'CLOSED', open ? 'Taproom · Yard · Trucks' : `Opens ${C.opensAt(clock.day, clock.hour)}`, open);
+    crowd.setCrowd(open, share, night > 0.5, hrs.hour, settle);
+    mats.readerTex.draw(late ? 'OPEN LATE' : open ? `OPEN TILL ${C.closesAt(clock.day, clock.hour)}` : 'CLOSED', open ? 'Taproom · Yard · Trucks' : `Opens ${C.opensAt(clock.day, clock.hour)}`, open);
     // parked cars: a few overnight, more as the simulated crowd grows (seeded by the day and hour)
     parkedFill = [open ? clamp(0.12 + share * 0.92, 0, 0.96) : 0.05, clock.day * 100 + Math.floor(clock.hour)];
     parked.fill(...parkedFill);
     parked.update(player.x, player.z, true);
     dynamic = [...venue.closedOnly, ...venue.openOnly];
     refreshDynamic();
-    hud.setPlace(C.fmtClock(clock), open ? `Open till ${C.closesAt(clock.day, clock.hour)}` : `Closed · opens ${C.opensAt(clock.day, clock.hour)}`);
+    hud.setPlace(C.fmtClock(clock), late ? 'Open late' : open ? `Open till ${C.closesAt(clock.day, clock.hour)}` : `Closed · opens ${C.opensAt(clock.day, clock.hour)}`);
     hud.setCrowd(level);
     hud.setClockMode(live, clock.day, clock.hour);
     if (closing) {

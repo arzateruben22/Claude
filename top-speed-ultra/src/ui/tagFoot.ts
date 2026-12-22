@@ -31,6 +31,7 @@ export interface TagFoot { update(v: TagFootView): void; dispose(): void; readon
 const font = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const mono = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 const BLUE = '#5aa9ff', GOLD = '#ffcf4a';
+const SPLAT = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 6c7 0 8 14 15 16s16-9 22-4-4 15-2 22 13 8 13 15-13 6-16 13 8 16 2 21-14-5-21-2-5 13-13 13-7-12-14-14-15 8-20 3 5-14 2-21S3 60 3 52s14-6 16-13-9-14-4-20 13 4 20 1S43 6 50 6z'/%3E%3Ccircle cx='92' cy='9' r='5'/%3E%3Ccircle cx='7' cy='88' r='6'/%3E%3C/svg%3E")`;   // (tag-hud.css's own)
 // what the venue's own controls do in a round: the act key (Drive) moves 12 px over SPLASH, or left of it on its side;
 // the view switch, the place plate, the second key and the first-visit hint step aside; the strip sits between Car and pause. Off again with the round.
 const CSS = `
@@ -96,8 +97,8 @@ export function mountTagFoot(host: HTMLElement, press: (down: boolean) => void =
   Object.assign(paint.style, { position: 'fixed', inset: '0', overflow: 'hidden', pointerEvents: 'none', opacity: '0', zIndex: '2147482000' });
   for (const [side, y, w, turn] of [['left', 26, 22, 0], ['left', 41, 13, 60], ['left', 52, 22, 140], ['right', 22, 22, 200], ['right', 36, 12, 0], ['right', 46, 22, 300]] as const) {
     const i = document.createElement('i');
-    Object.assign(i.style, { position: 'absolute', top: y + '%', [side]: w < 20 ? '1%' : '-5%', width: w + '%', maxWidth: '15vh', aspectRatio: '1', transform: `rotate(${turn}deg)`, borderRadius: '48% 52% 60% 40% / 55% 42% 58% 45%',
-      background: 'radial-gradient(circle at 35% 28%, #ffffffb0 0 7%, transparent 9%), var(--p)', boxShadow: '0 0 18px var(--p)' });
+    Object.assign(i.style, { position: 'absolute', top: y + '%', [side]: w < 20 ? '1%' : '-5%', width: w + '%', maxWidth: '15vh', aspectRatio: '1', transform: `rotate(${turn}deg)`, webkitMask: `${SPLAT} center / contain no-repeat`, mask: `${SPLAT} center / contain no-repeat`,
+      background: 'radial-gradient(circle at 38% 32%, #ffffffb0 0 5%, transparent 7%), radial-gradient(circle at 50% 50%, transparent 30%, #0003 72%), var(--p)' });
     paint.append(i);
   }
   box.appendChild(paint);

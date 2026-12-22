@@ -901,7 +901,7 @@ export class Game {
     if (t.paint.bag.on) t.paint.bag.y = this.phys.y;
     // the computer: it runs back to its car as you do to yours, and comes off the lot entrance a moment later
     if (v.arrived) { t.back = Math.max(0.05, v.back); t.backAt = v.door; }
-    else if (v.door && v.eta && v.t >= v.eta && !v.walked) t.bot.enterAt(v.door.path, v.door.s);
+    else if (v.door && v.eta && v.t >= v.eta && !v.walked) t.bot.enterAt(v.door.path, v.door.s, true);
     if (v.took) t.bonus = 6;
   }
   private tagCamBack() { const c = this.tagCam; this.tagCam = null; if (c && !this.tag && this.cam === 'cockpit') this.setCam(c, true); }

@@ -159,43 +159,58 @@ export class TagBot {
   }
 
   private spot(view: PlayerView, start: boolean) {
-    const g = this.city.graph, fleet = this.fleet, ring = this.from.ring;
-    const fx = Math.sin(view.psi), fz = Math.cos(view.psi);
-    const list = this.role === 'cop' ? BOT.BEHIND.map((d) => [d, -1] as const)
-      : (start ? BOT.START_AHEAD : BOT.AHEAD).map((d) => [d, 1] as const);
-    for (const [d, dir] of list) {
+    const g = this.city.graph, fleet = this.fleet, ring = this.from.ring, cop = this.role === 'cop';
+    const fx = Math.sin(view.psi), fz = Math.cos(view.psi), dir = cop ? -1 : 1;
+    const clear = (x: number, z: number, m: number) => !fleet.cars.some((c) => Math.hypot(x - c.x, z - c.z) < m);
+    const put = (path: Path, s: number, lane: number, v: number) => (fleet.addPatrol(path, s, lane, v) ? fleet.cops[fleet.cops.length - 1] : undefined);
+    const at = (d: number, room: number, every: boolean) => {
       const w = walk(g, view.path, view.s, d, dir);
-      if (!w) continue;
-      const link = linkOf(g, w.path);
-      if (!link || isVenueRoad(link.label)) continue;
-      const lane = travelLane(link), pt = w.path.at(w.s, w.path.laneCenter(lane));
-      // out of sight behind you (the Cop), and in the arena (the Robber would lose the bag outside it)
-      // (behind the view plane: 50 m back, or anywhere behind you once round a corner 60 m off)
-      const along = (pt.x - view.x) * fx + (pt.z - view.z) * fz;
-      if (dir < 0 && along > -50 && !(along < 0 && Math.hypot(pt.x - view.x, pt.z - view.z) > 60)) continue;
-      if (dir > 0 && Math.hypot(pt.x - ring.x, pt.z - ring.z) > ring.r - 20) continue;
-      if (fleet.cars.some((c) => Math.hypot(pt.x - c.x, pt.z - c.z) < 22)) continue;
-      if (fleet.addPatrol(w.path, w.s, lane, this.role === 'cop' ? Math.min(Math.max(0, view.v), 14) : 12)) return fleet.cops[fleet.cops.length - 1];
-    }
-    // nowhere on your own way (a dead end, a road out of the arena): any street in the arena 90-200 m from you that
-    // you cannot see (behind you, or round the block)
-    for (let k = 0; k < 40; k++) {
-      const link = g.links[Math.floor(this.random() * g.links.length)];
-      if (!link || link.departure || isVenueRoad(link.label)) continue;
-      const p = link.path(link.twoWay && this.random() > 0.5);
-      if (p.len < 40) continue;
-      const s = p.len * (0.3 + 0.4 * this.random()), lane = travelLane(link), pt = p.at(s, p.laneCenter(lane));
-      const d = Math.hypot(pt.x - view.x, pt.z - view.z), along = (pt.x - view.x) * fx + (pt.z - view.z) * fz;
+      const link = w && linkOf(g, w.path);
+      if (!w || !link || isVenueRoad(link.label)) return undefined;
+      const mid = travelLane(link), n = w.path.lanes;
+      for (let k = 0; k < (every ? n : 1); k++) {
+        const lane = every ? (mid + k) % n : mid, pt = w.path.at(w.s, w.path.laneCenter(lane));
+        if (link.twoWay && w.path.laneCenter(lane) * w.path.laneCenter(mid) <= 0) continue;   // (its own side of the road)
+        // out of sight behind you (the Cop), and in the arena (the Robber would lose the bag outside it)
+        // (behind the view plane: 50 m back, or anywhere behind you once round a corner 60 m off)
+        const along = (pt.x - view.x) * fx + (pt.z - view.z) * fz;
+        if (cop && along > -(every ? 38 : 50) && !(along < 0 && Math.hypot(pt.x - view.x, pt.z - view.z) > 60)) continue;
+        if (!cop && Math.hypot(pt.x - ring.x, pt.z - ring.z) > ring.r - 20) continue;
+        if (!clear(pt.x, pt.z, room)) continue;
+        const c = put(w.path, w.s, lane, cop ? Math.min(Math.max(0, view.v), 14) : 12);
+        if (c) return c;
+      }
+      return undefined;
+    };
+    for (const d of cop ? BOT.BEHIND : start ? BOT.START_AHEAD : BOT.AHEAD) { const c = at(d, 22, false); if (c) return c; }
+    // (a busy street: every few metres of the same way, in any lane, with a car's length and a half to spare)
+    for (let d = cop ? 40 : 45; d <= 120; d += 6) { const c = at(d, 9, true); if (c) return c; }
+    // nowhere on your own way (a dead end, a road out of the arena): a street in the arena 90-200 m from you that
+    // you cannot see (behind you, or round the block); of those, the Cop takes the one that points at you best
+    const list: { p: Path; s: number; lane: number; score: number }[] = [];
+    const look = (link: Link | undefined, back: boolean, k: number) => {
+      if (!link || link.departure || isVenueRoad(link.label)) return;
+      const p = link.path(back);
+      if (p.len < 40) return;
+      const s = p.len * k, lane = travelLane(link), pt = p.at(s, p.laneCenter(lane));
+      const dx = pt.x - view.x, dz = pt.z - view.z, d = Math.hypot(dx, dz), along = dx * fx + dz * fz;
       // (the window widens while nothing works, e.g. with you outside the arena)
-      if (d < 90 || d > 200 + 20 * Math.min(5, this.misses) || Math.hypot(pt.x - ring.x, pt.z - ring.z) > ring.r - 30 || (along > 0 && d < 140)) continue;
-      if (fleet.cars.some((c) => Math.hypot(pt.x - c.x, pt.z - c.z) < 22)) continue;
-      if (fleet.addPatrol(p, s, lane, 12)) return fleet.cops[fleet.cops.length - 1];
-    }
+      if (d < 90 || d > 200 + 20 * Math.min(5, this.misses) || Math.hypot(pt.x - ring.x, pt.z - ring.z) > ring.r - 30 || (along > 0 && d < 140)) return;
+      if (!clear(pt.x, pt.z, 14)) return;
+      const h = p.heading(s);
+      list.push({ p, s, lane, score: cop ? -(dx * Math.sin(h) + dz * Math.cos(h)) / d - d / 200 : this.random() });
+    };
+    for (let k = 0; k < 60; k++) { const link = g.links[Math.floor(this.random() * g.links.length)]; look(link, !!link?.twoWay && this.random() > 0.5, 0.3 + 0.4 * this.random()); }
+    // (none of those: every street there is)
+    if (!list.length) for (const link of g.links) for (const k of [0.3, 0.5, 0.7]) { look(link, false, k); if (link.twoWay) look(link, true, k); }
+    list.sort((a, b) => b.score - a.score);
+    for (const q of list) { const c = put(q.p, q.s, q.lane, 12); if (c) return c; }
     this.misses++;
     return undefined;
   }
   private readonly random = rng(4242);
   private misses = 0;
+  private lastD = 0;
 
   /** put the car on the street (the round's start, or a re-entry); false where no spot works this tick */
   enter(view: PlayerView, start = false) {
@@ -212,13 +227,17 @@ export class TagBot {
     return true;
   }
 
-  /** put the car at a given street spot (the lot entrance, after the Robber's walk); false where it will not fit */
-  enterAt(path: Path, s: number) {
+  /** put the car at a given street spot (the lot entrance, after the Robber's walk); false where it will not fit.
+   *  `waited`: it has been standing there while you were on the walking page, so nobody else is in its place */
+  enterAt(path: Path, s: number, waited = false) {
     const link = linkOf(this.city.graph, path);
     if (!link) return false;
     const lane = travelLane(link), old = this.unit;
     if (old) this.leave();
-    if (!this.fleet.addPatrol(path, s, lane, 0)) { if (old) this.unit = undefined; return false; }
+    if (waited) for (let i = this.fleet.cars.length - 1; i >= 0; i--) { const c = this.fleet.cars[i]; if (c.path === path && Math.abs(c.s - s) < 20) this.fleet.cars.splice(i, 1); }
+    // (somebody waiting at the junction: behind them, back along the same street)
+    let at = s;
+    while (!this.fleet.addPatrol(path, at, lane, 0)) { at -= 6; if (at < 8 || at < s - 60) { if (old) this.unit = undefined; return false; } }
     const c = this.fleet.cops[this.fleet.cops.length - 1];
     this.unit = c; this.apart = this.stuck = this.lost = this.misses = 0; this.lastX = c.x; this.lastZ = c.z;
     this.apply(c);
@@ -253,7 +272,9 @@ export class TagBot {
     // far apart for 6 s, or stuck for 4 s out of view: re-enter out of sight
     // (a Robber far from a player who is standing still waits instead: see ROBBER_WAIT)
     const cop = this.role === 'cop';
-    this.apart = dist > (cop ? BOT.COP_APART_M : BOT.APART_M) && (cop || Math.abs(view.v) > 3) ? this.apart + dt : 0;
+    // (a Cop on its way to you, however far off, is let come: starting it over each 4 s kept it from ever arriving)
+    const coming = cop && this.lastD - dist > 2 * dt; this.lastD = dist;
+    this.apart = dist > (cop ? BOT.COP_APART_M : BOT.APART_M) && (cop || Math.abs(view.v) > 3) ? this.apart + (coming ? 0 : dt) : 0;
     const moved = Math.hypot(c.x - this.lastX, c.z - this.lastZ);
     this.lastX = c.x; this.lastZ = c.z;
     const inView = ahead > 0 && dist < 90;
