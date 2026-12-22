@@ -549,10 +549,10 @@ export class Environment {
   private pmKeep: THREE.MeshBasicMaterial | null = null;
   // the environment map now if the sky has moved since it was made (the warm-up: behind the loading screen, not on
   // the run's first seconds)
-  // `quick` (back from a walk): clouds already drawn for a sun a little lower do, and the drive's own frames bring them up to it
+  // `quick` (back from a walk): never the clouds in one go. Those already drawn, if for a sun a little lower, do, and the drive's own frames bring them up to it
   flushEnv(quick = false) {
     this.hills?.unpark();
-    if (!(quick && this.film?.drawn) && this.film?.tick(0, Infinity)) this.envDirty = true;
+    if (!quick && this.film?.tick(0, Infinity)) this.envDirty = true;
     if (this.envDirty || !this.envTex) { this.envDirty = false; this.envT = 4; this.rebuildEnv(); }
   }
   /** the film sky's share of the loading screen, a little between breaths (the rest of flushEnv is then short) */

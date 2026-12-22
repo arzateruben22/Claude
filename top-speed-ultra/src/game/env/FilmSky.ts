@@ -272,9 +272,6 @@ export class FilmSky {
   }
   private probe: THREE.WebGLRenderTarget | null = null;
   private get due() { return !this.target || Math.abs(this.cover - this.bakedCover) > 0.012 || this.bakedSun.angleTo(this.sunDir) >= 0.035; }
-  /** a whole panorama is there to draw, if perhaps for a sun a little lower */
-  get drawn() { return !!this.target && this.whole1; }
-  private whole1 = false;
   private ready() {
     this.noise ??= cloudNoise();
     this.bake ??= new THREE.ShaderMaterial({ name: 'cloud-bake', uniforms: { uNoise: { value: this.noise }, uSunDir: { value: new THREE.Vector3() }, uCover: { value: 0.5 }, uBase: { value: 1.0 }, uTop: { value: 3.1 }, uThick: { value: 1 } },
@@ -302,7 +299,7 @@ export class FilmSky {
     for (let n = 0; n < slices && this.next >= 0; n++) {
       t.scissor.set(this.next * h, 0, h, PANO.h);
       r.setRenderTarget(t); r.render(this.quad, this.cam);
-      if (++this.next >= PANO.slices) { this.next = -1; this.whole1 = true; }
+      if (++this.next >= PANO.slices) this.next = -1;
     }
     r.setRenderTarget(prev); r.autoClear = auto; r.shadowMap.autoUpdate = sm; r.toneMapping = xr;
     this.u.uClouds.value = this.shown;
@@ -329,7 +326,7 @@ export class FilmSky {
   /** Retro: nothing of this is kept. `lost`: after a lost context, dropped rather than disposed */
   release(lost = false) {
     if (!lost) { this.target?.dispose(); this.noise?.dispose(); this.bake?.dispose(); }
-    this.target = null; this.noise = null; this.bake = null; this.next = -1; this.whole1 = false; this.bakedCover = -1; this.u.uClouds.value = 0; this.shown = 0;
+    this.target = null; this.noise = null; this.bake = null; this.next = -1; this.bakedCover = -1; this.u.uClouds.value = 0; this.shown = 0;
     if (!lost) this.mesh.visible = this.map.visible = false;
   }
 }
