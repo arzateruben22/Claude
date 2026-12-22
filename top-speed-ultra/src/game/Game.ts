@@ -3376,7 +3376,7 @@ export class Game {
     this.frames++;
     if (this.gpuGone()) {
       // (nothing can be drawn, but a step out of or into the car goes on, or the player is left between the two with no button)
-      if (this.crossing?.active) this.crossing.drive(this.camera, interval / 1000);
+      if (this.crossing?.active) { this.crossing.drive(this.camera, interval / 1000); this.crossing.drove(now); }   // (drove: the walk waits for the drive's last frame)
       return;
     }
     this.riskTick();
