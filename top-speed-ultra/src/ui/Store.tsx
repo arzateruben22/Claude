@@ -52,7 +52,7 @@ export function Store({ game, onClose }: { game: Game; onClose: () => void }) {
   const [ret, setRet] = useState<ReturnState>({ kind: 'none' });
   // the store's server: asked when the store opens (live only), and again by Try again or on the way back from Stripe
   const [server, setServer] = useState<ServerSays>('asking');
-  const [told, setTold] = useState(false);              // a checkout was just told that all of the 333 are taken
+  const [told, setTold] = useState<false | 'gone' | 'held'>(false);     // a checkout was just told: all given out, or all held
   const [busy, setBusy] = useState(false);
   const [signin, setSignin] = useState(false);
   const [fromPreview,setFromPreview]=useState(takeRewardRoute);
@@ -60,9 +60,10 @@ export function Store({ game, onClose }: { game: Game; onClose: () => void }) {
   const top = useRef<HTMLHeadingElement>(null);
   const here = useRef(true);
   const ask = () => {
+    setTold((t) => (t === 'held' ? false : t));
     if (IOS_APP || !CONFIG.live) return;
     setServer((s) => (s === 'silent' ? 'asking' : s));
-    void onSaleFromServer().then((r) => here.current && setServer(r ? { live: r.livemode, onSale: r.on_sale, left: r.left?.[HYPERCAR_SKU] ?? null } : 'silent'));
+    void onSaleFromServer().then((r) => here.current && setServer(r ? { live: r.livemode, onSale: r.on_sale, left: r.left?.[HYPERCAR_SKU] ?? null, soldOut: r.sold_out?.[HYPERCAR_SKU] === true } : 'silent'));
   };
 
   useEffect(() => onStoreChange(() => bump((n) => n + 1)), []);
@@ -142,7 +143,7 @@ export function Store({ game, onClose }: { game: Game; onClose: () => void }) {
           <div className="row"><button className="btn primary" onClick={onClose}>Done</button></div>
         </div>
       </div>
-      {sheet && <Checkout key={sheet.sku} sku={sheet.sku} preview={sheet.preview} game={game} garage={garage} onTold={() => setTold(true)} onClose={() => setSheet(null)} />}
+      {sheet && <Checkout key={sheet.sku} sku={sheet.sku} preview={sheet.preview} game={game} garage={garage} onTold={setTold} onClose={() => setSheet(null)} />}
     </>
   );
 }
@@ -229,12 +230,12 @@ function Hypercars({ visit, has: mine, minor, onBuy, onAsk }: { visit: Visit; ha
           <Price item={f} soon={fc.state === 'soon'} />
           <p className="store-car-line">{f.line}</p>
           <Grants item={f} shows={false} but="car-oc-hyper" />
-          {fc.state === 'silent'
-            ? <div className="store-act store-silent"><p role="status">{founderStop.silent}</p><button className="btn" onClick={onAsk}>Try again</button></div>
+          {fc.state === 'silent' || fc.state === 'held'
+            ? <div className="store-act store-silent"><p role="status">{founderStop[fc.state]}</p><button className="btn" onClick={onAsk}>Try again</button></div>
             : <p className="store-act">{fc.state === 'yours' ? <em className="store-owned">Owned · {plaqueNumber(serialOf('plaque-founder-edition'))}</em>
               : fc.state === 'soon' ? soon : fc.state === 'buy' ? buy(f)
               : <em className={fc.state === 'gone' ? 'store-gone' : 'store-locked'} role="status">{founderStop[fc.state]}</em>}</p>}
-          <p className="store-car-free">{fc.state === 'yours' ? 'It\u2019s one to a player, and yours for good.' : founderFree(mine)}</p>
+          <p className="store-car-free">{fc.state === 'yours' ? 'One to a player. Saved to your account.' : founderFree(mine)}</p>
         </article>
         {rc.state !== 'hidden' && (
           <article className="store-car" data-sku={r.sku} data-state={rc.state} data-soon={rc.state === 'soon' ? 'true' : undefined} aria-labelledby="store-regular-h">
@@ -429,11 +430,11 @@ function Terms() {
       <summary>Store terms (draft)</summary>
       <ul>
         <li>You get a licence to use the items in OC Ultra, not ownership of them. A refund takes the items back, and the game can change.</li>
-        <li>Looks only: no item changes speed, grip, handling, score, cash or XP. The one exception is the OC Hypercar, which runs Unleashed in Free Drive only ({FREE_DRIVE_ONLY}). It drives exactly the same however you get it: earned free on Founders' Road, bought as the regular car, or bought as a Founder Edition, which adds its number, Glacier Silver paint and Founder Ice lights and nothing in how it drives. In Pursuit the OC Hypercar runs a race tune at or under the best car you can earn, with its ability off, and its Free Drive earnings are capped at that tune's top speed. Cash is never sold. No loot boxes and no premium currency.</li>
-        <li>The Founder Edition: {FOUNDER_LIMIT} are made, ever, numbered 1 to {FOUNDER_LIMIT} by the store's server, one to a player. A number is held for you while you pay and goes back if you don't. A refunded number is retired, never sold again.{IOS_APP ? ' If none is left by the time Apple takes your payment, you get the regular OC Hypercar at once, and you can ask Apple for the money back.' : ' If none is left when a payment arrives, it is refunded in full.'}</li>
+        <li>Looks only: no item changes speed, grip, handling, score, cash or XP. The one exception is the OC Hypercar, which runs Unleashed in Free Drive only ({FREE_DRIVE_ONLY}). It drives exactly the same however you get it: earned free on Founders' Road, bought as the regular car, or bought as a Founder Edition, which adds its number, Glacier Silver paint and Founder Ice lights and nothing in how it drives. In Pursuit the OC Hypercar runs a race tune at or under the best car you can earn, with its ability off, and its Free Drive earnings are capped at that tune's top speed. Cash is never sold. Ultra Gems and After Hours Cases have their own odds and terms in Rewards.</li>
+        <li>The Founder Edition: {FOUNDER_LIMIT} are made, ever, numbered 1 to {FOUNDER_LIMIT} by the store's server, one to a player. A number is held for you while you pay and goes back if you don't. A refunded number is retired, never sold again.{IOS_APP ? ' If none is left by the time Apple takes your payment, you get the regular OC Hypercar at once, and you can ask Apple for the money back.' : ' If none is left when a payment arrives, it is refunded in full.'} Deleting your account gives up the number, its plaque and its paint for good: they can\u2019t be restored or bought again.</li>
         <li>For players 13 and over. Under 18, a parent or guardian must say yes first.</li>
         {IOS_APP ? <li>Refunds for purchases in the app are handled by Apple: ask at reportaproblem.apple.com. A refunded item leaves your items.</li> : <li>Refunds: ask within 14 days if you haven't used the item in a drive. An accidental purchase, or a minor's purchase without permission, is refunded any time. Email (TODO: support email).</li>}
-        {IOS_APP ? <li>Your items belong to your Apple ID: on another iPhone signed in to the same Apple ID, tap Restore Purchases.</li> : <li>Your items are saved to your account: sign in with the same email on any device and tap Restore purchases.</li>}
+        {IOS_APP ? <li>Your items belong to your Apple ID: on another iPhone signed in to the same Apple ID, tap Restore Purchases. A Founder Edition's number and look belong to your game account: sign in with the same account too.</li> : <li>Your items are saved to your account: sign in with the same email on any device and tap Restore purchases.</li>}
         {IOS_APP ? null : <li>Subscriptions renew until you cancel, and you can cancel online in the store at any time.</li>}
       </ul>
       <p className="fine">A draft for the owner's lawyer to review before live mode (TODO).</p>
@@ -442,7 +443,7 @@ function Terms() {
 }
 
 // ------------------------------------------------------------------------------------------- the checkout sheet
-function Checkout({ sku, preview, game, garage, onTold, onClose }: { sku: string; preview: boolean; game: Game; garage: string[]; onTold: () => void; onClose: () => void }) {
+function Checkout({ sku, preview, game, garage, onTold, onClose }: { sku: string; preview: boolean; game: Game; garage: string[]; onTold: (what: 'gone' | 'held') => void; onClose: () => void }) {
   const it = skuById(sku);
   const [, bump] = useState(0);
   const [adult, setAdult] = useState(false), [renew, setRenew] = useState(false);
@@ -469,7 +470,8 @@ function Checkout({ sku, preview, game, garage, onTold, onClose }: { sku: string
       CONFIG.live ? undefined : { number: card, expiry: exp, cvc });
     if (r.ok === true) { setReceipt(r.receipt); setState('done'); setCard(''); setCvc(''); return; }
     if (r.ok === 'redirect') return;                     // on the way to Stripe's page
-    if (r.code === 'sold_out') { setGone(true); onTold(); }     // no number could be held, so there is nothing to pay for
+    if (r.code === 'sold_out') { setGone(true); onTold('gone'); }     // no number could be held, so there is nothing to pay for
+    if (r.code === 'all_held') onTold('held');                        // (one can come back: the button stays, to try again)
     setErr(r.message); setState('form');
   };
   const isCar = sku === HYPERCAR_SKU || sku === HYPERCAR_REGULAR_SKU;
@@ -493,7 +495,7 @@ function Checkout({ sku, preview, game, garage, onTold, onClose }: { sku: string
           {!CONFIG.live && <p className="store-test-tag">{TEST_TAG}</p>}
           <ul className="store-grants">{it.grants.map(entById).filter((e): e is Entitlement => !!e).map((e) => <li key={e.id}><Swatch hex={swatchOf(e)} mark={markOf(e)} />{grantLine(e)}</li>)}{looksOf(it).map((t) => <li key={t}><Swatch mark="silver" />{t}</li>)}</ul>
           <p className="store-q small">{isTip ? 'It unlocks nothing else, and the badge is the same at any amount.' : isCar ? TWO_TUNE : LOOKS_ONLY}</p>
-          {it.limit && <p className="store-q small store-held">{IOS_APP ? `A number is held for your account before Apple asks you to pay, and goes back if you don't. If all ${it.limit} are taken by the time a payment goes through, you get the regular OC Hypercar at once, and we show you how to ask Apple for the money back.`
+          {it.limit && <p className="store-q small store-held">{IOS_APP ? `A number is held for your account before Apple asks you to pay, and goes back if you don't. If no number is left by the time a payment goes through, you get the regular OC Hypercar at once, and we show you how to ask Apple for the money back.`
             : CONFIG.live ? 'A number is held for you while you pay, and goes back if you don\u2019t.' : 'A test purchase gets no number: the plaque reads TEST.'}</p>}
 
           {preview && !sale.ok && <p className="store-note info" role="status">Preview only. {sale.why}</p>}
@@ -575,12 +577,12 @@ function AppAccount({ busy, onRestore }: { busy: boolean; onRestore: () => void 
   if (account.ageState() === 'under13') return <div className="store-account"><p>The store is for players 13 and over. Every freeway, every mode and every car you can earn stays free to play.</p></div>;
   return (
     <div className="store-account" aria-label="Purchases">
-      <p>Purchases belong to your Apple ID. Bought on another iPhone, or after reinstalling? Restore them here.</p>
+      <p>Purchases belong to your Apple ID. Bought on another iPhone, or after reinstalling? Restore them here. A Founder Edition's number and look belong to your game account: sign in with the same account too.</p>
       <div className="row"><button className="btn" id="store-restore" onClick={onRestore} disabled={busy}>{busy ? 'Restoring…' : 'Restore Purchases'}</button></div>
     </div>
   );
 }
-// A payment through Apple that got no number (all 333 were taken before it went through, or the player had one): what
+// A payment through Apple that got no number (none was left when it went through, or the player had one): what
 // happened, said plainly, and how to ask Apple for the money back, since only Apple can give it
 function NoNumber({ why, head, onClose }: { why: 'none_left' | 'duplicate'; head?: React.RefObject<HTMLHeadingElement>; onClose: () => void }) {
   const w = why === 'none_left' ? noNumber : secondNumber;

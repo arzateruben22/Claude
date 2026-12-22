@@ -2,7 +2,7 @@
 // owner-refs/briefs/founder-200-2026-12-21.md). Shared by create-checkout (a number is held before any payment page opens),
 // stripe-webhook and Apple's receipts and notifications (a payment is turned into items). The database counts, in migration
 // 0008; nothing here decides who gets a number, and nothing here takes a browser's word for one.
-import { rest, stripe, skuById, allGrants, SKUS, type ServerSku } from './store.ts';
+import { rest, stripe, stripeLive, skuById, allGrants, SKUS, type ServerSku } from './store.ts';
 
 export const FOUNDER = 'hypercar-founder';
 export const REGULAR = 'hypercar-regular';
@@ -12,17 +12,20 @@ export const isCar = (s: ServerSku) => s.grants.includes('car-oc-hyper');
 export const runOf = (sku: string, test: boolean) => (test ? sku + ':test' : sku);
 
 // Stripe's page can't be set to close in under 30 minutes, so it closes after 31, and the hold lasts 45: it outlives the page
-// by enough for Stripe's word of a payment made in the last minute to arrive. Apple doesn't say how long its sheet may
+// by enough for Stripe's word of a payment made in the last minute to arrive. If no word has come by then the number stays
+// kept, and Stripe is asked (paid.ts settleLate). Apple doesn't say how long its sheet may
 // stay open; the app's hold is as long, and is given back when Apple says the player cancelled.
 export const PAGE_SECONDS = 31 * 60;
 export const HOLD_SECONDS = 45 * 60;
 
+// a test page from before the live keys, which can't see it: nothing real was ever paid on it, so it holds nothing back
+const oldTest = (page: string) => page.startsWith('cs_test_') && stripeLive();
 // Stripe, with "no answer" as null in place of an exception
 const ask = async <T>(method: 'GET' | 'POST', path: string) => { try { return await stripe<T>(method, path); } catch { return null; } };
 
 // ------------------------------------------------------------------------------------------- before a payment: the hold
-type Hold = { hold: string; expires_at: string } | { page: string; live: boolean } | { refused: 'none_left' | 'owned' | 'too_many' };
-export type Stop = 'sold_out' | 'owned' | 'too_many' | 'paid' | 'down';
+type Hold = { hold: string; expires_at: string } | { page: string; live: boolean } | { refused: 'none_left' | 'all_held' | 'owned' | 'too_many' };
+export type Stop = 'sold_out' | 'all_held' | 'owned' | 'too_many' | 'paid' | 'down';
 /** a hold that is this player's; or the payment page they already have open; or why not */
 export type Reserved = { hold: string; until: string } | { url: string } | { stop: Stop };
 
@@ -37,7 +40,7 @@ export async function reserve(user: string, item: ServerSku, test: boolean, chan
     if ('refused' in h) return { stop: h.refused === 'none_left' ? 'sold_out' : h.refused };
     if ('hold' in h) return { hold: h.hold, until: h.expires_at };
     // they have a payment page from before: Stripe knows whether it can still be paid
-    const s = await ask<{ status?: string; url?: string | null }>('GET', `checkout/sessions/${h.page}`);
+    const s = oldTest(h.page) ? { ok: true, data: { status: 'expired', url: null } } : await ask<{ status?: string; url?: string | null }>('GET', `checkout/sessions/${h.page}`);
     if (!s?.ok) return { stop: 'down' };
     if (s.data.status === 'open' && channel === 'web' && h.live && s.data.url) return { url: s.data.url };
     const end = s.data.status === 'complete' ? 'paid' : s.data.status === 'expired' ? 'closed' : await closePage(h.page);
@@ -49,6 +52,7 @@ export async function reserve(user: string, item: ServerSku, test: boolean, chan
 
 /** Make sure nobody can pay on this page any more. 'paid': somebody already has. */
 export async function closePage(page: string): Promise<'closed' | 'paid' | 'down'> {
+  if (oldTest(page)) return 'closed';
   if ((await ask('POST', `checkout/sessions/${page}/expire`))?.ok) return 'closed';
   const s = await ask<{ status?: string }>('GET', `checkout/sessions/${page}`);
   return s?.ok && s.data.status === 'expired' ? 'closed' : s?.ok && s.data.status === 'complete' ? 'paid' : 'down';
@@ -73,9 +77,17 @@ export async function giveBack(user: string, item: ServerSku, test: boolean): Pr
   return await releaseHold(h.hold);
 }
 
-/** how many Founder Editions can be bought right now, by the database's own count; null when it didn't answer */
-export async function founderLeft(): Promise<number | null> {
-  try { const r = await rest<number>('POST', 'rpc/founder_left', {}); return r.ok && Number.isInteger(r.data) ? r.data : null; } catch { return null; }
+/** how many Founder Editions can be bought right now, by the database's own count, and whether all of them are given out (none
+ *  left can also mean that the last ones are being paid for); null when it didn't answer. `late`: pages to ask Stripe about */
+export interface Count { left: number; sold_out: boolean; late: number }
+export async function founderCount(): Promise<Count | null> {
+  try { const r = await rest<Count>('POST', 'rpc/founder_count', {}); return r.ok && Number.isInteger(r.data?.left) ? r.data : null; } catch { return null; }
+}
+/** the payment pages whose time is up and that Stripe has said nothing about, each at most once a minute (paid.ts settleLate) */
+export async function lateCheckouts(run: string): Promise<string[]> {
+  const r = await rest<string[]>('POST', 'rpc/late_pages', { p_sku: run }).catch(() => null);
+  if (!r?.ok) { console.error('late_pages', r?.status, r?.data); return []; }
+  return r.data ?? [];
 }
 
 // ------------------------------------------------------------------------------------------- after a payment
@@ -90,18 +102,21 @@ export async function settle(purchase: string, grants: string[], instead?: Serve
   return r.data;
 }
 
-/** Revoke these grants, unless another of the player's paid purchases grants them too. A test purchase never keeps what a
- *  refunded real one gave (`test`: the purchase being undone was itself a test). */
-export async function takeBack(user: string, grants: string[], test: boolean) {
+/** Write what any other item gives. A test purchase's items are marked, and never replace a real one's. */
+export async function giveItems(user: string, sku: string, grants: string[], test: boolean) {
+  const r = await rest('POST', 'rpc/give_items', { p_user: user, p_sku: sku, p_grants: grants, p_test: test });
+  if (!r.ok) throw new Error(`give_items ${r.status} ${JSON.stringify(r.data)}`);
+}
+
+// what each item can give, for the database to see what another purchase covers. `settled`: settle_purchase gives it
+const GIVES = Object.fromEntries(SKUS.map((s) => [s.sku, { grants: allGrants(s), settled: isCar(s) }]));
+/** Take back what a refunded or ended purchase gave, unless another of the player's paid purchases gives it too: read and
+ *  written in one transaction, which a payment settling at that moment waits for. A test purchase never keeps what a
+ *  refunded real one gave. */
+export async function takeBack(purchase: string, grants: string[]) {
   if (!grants.length) return;
-  const paid = await rest<{ sku: string }[]>('GET', `purchases?user_id=eq.${user}&status=eq.paid${test ? '' : '&test=eq.false'}&select=sku`);
-  if (!paid.ok) throw new Error(`purchases read ${paid.status}`);
-  const covered = new Set(paid.data.flatMap((p) => { const it = SKUS.find((s) => s.sku === p.sku); return it ? allGrants(it) : []; }));
-  const revoke = grants.filter((g) => !covered.has(g));
-  if (!revoke.length) return;
-  const list = revoke.map((g) => `"${g.replace(/"/g, '')}"`).join(',');
-  const r = await rest('PATCH', `entitlements?user_id=eq.${user}&entitlement=in.(${encodeURIComponent(list)})&revoked_at=is.null`, { revoked_at: new Date().toISOString() }, 'return=minimal');
-  if (!r.ok) throw new Error(`entitlements revoke ${r.status}`);
+  const r = await rest('POST', 'rpc/take_back', { p_purchase: purchase, p_grants: grants, p_catalog: GIVES });
+  if (!r.ok) throw new Error(`take_back ${r.status} ${JSON.stringify(r.data)}`);
 }
 
 // ------------------------------------------------------------------------------------------- Apple
@@ -113,7 +128,7 @@ export const isAppleCar = (product: string | undefined) => !!product && Object.h
 /** an App Store transaction Apple has signed, its account and product checked (apple.ts) */
 export interface AppleCar { id: string; product: string; revoked: boolean; cents: number; currency: string; test: boolean }
 /** what the app tells the player: the car they have now, its number, and, when it isn't what they paid for, why */
-export interface CarAnswer { edition: 'founder' | 'standard' | null; number: number | null; of: number | null; why?: 'none_left' | 'duplicate' | 'refunded'; test: boolean }
+export interface CarAnswer { edition: 'founder' | 'standard' | null; number: number | null; of: number | null; why?: 'none_left' | 'duplicate' | 'refunded' | 'no_account'; test: boolean }
 
 /** Settle a Founder Edition paid through Apple, or take one back that Apple refunded. Every delivery of one transaction (the
  *  app's, Apple's own notification, a restore) gets the same answer. Null: the transaction belongs to another account.
@@ -126,6 +141,16 @@ export async function settleApple(user: string, tx: AppleCar): Promise<CarAnswer
     user_id: user, sku: item.sku, apple_transaction_id: tx.id, amount_cents: tx.cents, currency: tx.currency, test: tx.test,
     status: tx.revoked ? 'refunded' : 'paid', refunded_at: tx.revoked ? new Date().toISOString() : null,
   }, 'resolution=ignore-duplicates,return=minimal');
+  if ((ins.data as { code?: string } | null)?.code === '23503') {
+    // The account was deleted before Apple's word arrived (Ask to Buy, approved the next day). It can never succeed, so it is
+    // written down for the owner, without who, and Apple is told it was received: the buyer's refund is Apple's to give.
+    const r = await rest('POST', 'apple_no_account?on_conflict=apple_transaction_id', {
+      apple_transaction_id: tx.id, sku: item.sku, amount_cents: tx.cents, currency: tx.currency, test: tx.test, ...(tx.revoked ? { refunded_at: new Date().toISOString() } : {}),
+    }, 'resolution=merge-duplicates,return=minimal');
+    if (!r.ok) throw new Error(`apple_no_account ${r.status}`);
+    console.warn('apple: a payment for an account that was deleted. See apple_no_number');
+    return { edition: null, number: null, of: null, why: tx.revoked ? 'refunded' : 'no_account', test: tx.test };
+  }
   if (!ins.ok) throw new Error(`purchase insert ${ins.status} ${JSON.stringify(ins.data)}`);
   const row = await rest<{ id: string; user_id: string; sku: string; status: string; test: boolean }[]>('GET', `purchases?apple_transaction_id=eq.${encodeURIComponent(tx.id)}&select=id,user_id,sku,status,test`);
   if (!row.ok || !row.data[0]) throw new Error(`purchase read ${row.status}`);
@@ -138,7 +163,7 @@ export async function settleApple(user: string, tx: AppleCar): Promise<CarAnswer
       if (!r.ok) throw new Error(`purchase update ${r.status}`);
     }
     const had = skuById(p.sku);
-    if (p.status !== 'refused' && had) await takeBack(user, allGrants(had), p.test);
+    if (p.status !== 'refused' && had) await takeBack(p.id, allGrants(had));
     return { edition: null, number: null, of: null, why: 'refunded', test: p.test };
   }
   const r = await settle(p.id, item.grants, regular);

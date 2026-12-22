@@ -1,7 +1,8 @@
 // create-checkout: the only way into a live purchase.
 //
-//   GET   -> { livemode, on_sale: [sku...], left? }   what may be bought right now (the store greys out the rest), and, with
-//            live Stripe keys, how many of the limited item are left: { 'hypercar-founder': 37 }, by the database's count
+//   GET   -> { livemode, on_sale: [sku...], left?, sold_out? }   what may be bought right now (the store greys out the rest),
+//            and, with live Stripe keys, how many of the limited item are left, by the database's count:
+//            { 'hypercar-founder': 37 }, and whether all of them are given out (0 left can also mean: being paid for)
 //   POST  { sku, roll_name?, adult_or_guardian, renewal_agreed? }  with the player's Supabase access token
 //         -> { url }   Stripe Checkout's hosted page for that one item
 //   POST  { sku, adult_or_guardian, pay: 'apple' }   the limited item in the iPhone app, before Apple's sheet opens
@@ -18,14 +19,16 @@
 // metadata.sku, success and cancel URLs from SITE_URL. Deploy with --no-verify-jwt (the function checks the token itself;
 // see README).
 import { SKUS, skuById, sellable, stripeLive, cors, json, rest, userFrom, stripe, env } from '../_shared/store.ts';
-import { FOUNDER, PAGE_SECONDS, reserve, keepPage, releaseHold, closePage, giveBack, founderLeft, type Stop } from '../_shared/cars.ts';
+import { FOUNDER, PAGE_SECONDS, reserve, runOf, keepPage, releaseHold, closePage, giveBack, founderCount, type Stop } from '../_shared/cars.ts';
+import { settleLate } from '../_shared/paid.ts';
 
 const ROLL = /^[\p{L}\p{N} .'-]{1,24}$/u;
 // why the checkout for a limited item didn't open, in words, and as a code the store acts on
 const STOP: Record<Stop, { status: number; error: (made: number) => string }> = {
   sold_out: { status: 409, error: (n) => `All ${n} are taken. Nothing was charged.` },
+  all_held: { status: 409, error: () => 'Every number that is left is being paid for right now. Nothing was charged. If somebody doesn\u2019t finish, theirs goes back: try again in a few minutes.' },
   owned: { status: 409, error: () => 'You already have a Founder Edition. It is one to a player.' },
-  too_many: { status: 429, error: () => 'You have opened this checkout ten times today. Try again tomorrow. Nothing was charged.' },
+  too_many: { status: 429, error: () => 'This checkout was opened and left unpaid too often today. Try again tomorrow. Nothing was charged.' },
   paid: { status: 409, error: () => 'Your payment for this car has already gone through. It arrives in a minute or two: tap Restore purchases.' },
   down: { status: 502, error: () => 'The checkout could not start. Nothing was charged. Try again in a moment.' },
 };
@@ -34,8 +37,10 @@ Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
   if (req.method === 'GET') {
     // the count is the real run's, so it is told only when the store is live
-    const left = stripeLive() ? await founderLeft() : null;
-    return json(req, 200, { livemode: stripeLive(), on_sale: SKUS.filter((s) => sellable(s).ok).map((s) => s.sku), ...(left === null ? {} : { left: { [FOUNDER]: left } }) });
+    let c = stripeLive() ? await founderCount() : null;
+    // pages whose time is up without a word from Stripe: ask it now, for three seconds at most, and count again
+    if (c?.late && await Promise.race([settleLate(FOUNDER), new Promise<boolean>((r) => setTimeout(r, 3000, false))])) c = await founderCount();
+    return json(req, 200, { livemode: stripeLive(), on_sale: SKUS.filter((s) => sellable(s).ok).map((s) => s.sku), ...(c ? { left: { [FOUNDER]: c.left }, sold_out: { [FOUNDER]: c.sold_out } } : {}) });
   }
   if (req.method !== 'POST') return json(req, 405, { error: 'POST only' });
 
@@ -63,16 +68,23 @@ Deno.serve(async (req: Request) => {
   if (!prof.ok) return json(req, 502, { error: 'The store could not check your account. Try again.' });
   if (!prof.data[0]?.is_13_plus) return json(req, 403, { error: 'The store is for players 13 and over.' });
 
-  // (a limited item asks the ledger instead, below: a number is what makes it yours)
+  // (a limited item asks the ledger instead, below: a number is what makes it yours. With live keys, what a test purchase gave
+  // isn't owned)
   if (item.kind !== 'tip' && !item.limit) {
-    const own = await rest<{ entitlement: string }[]>('GET', `entitlements?user_id=eq.${user.id}&revoked_at=is.null&select=entitlement`);
+    const own = await rest<{ entitlement: string }[]>('GET', `entitlements?user_id=eq.${user.id}&revoked_at=is.null${test ? '' : '&test=eq.false'}&select=entitlement`);
     if (own.ok && item.grants.every((g) => own.data.some((o) => o.entitlement === g))) return json(req, 409, { error: 'You already have everything in this item.' });
   }
 
   // one of the 333: a number is held for this player before anything can be paid
   let hold = '';
   if (item.limit) {
-    const r = await reserve(user.id, item, test, apple ? 'app' : 'web');
+    const channel = apple ? 'app' : 'web';
+    let r = await reserve(user.id, item, test, channel);
+    // every number that is left is held: maybe by pages that closed without a word from Stripe
+    if ('stop' in r && r.stop === 'all_held') {
+      if (await settleLate(runOf(item.sku, test))) r = await reserve(user.id, item, test, channel);
+      if ('stop' in r && r.stop === 'all_held') console.warn('founder: every number left is held. If it lasts, look at founder_watch');
+    }
     if ('stop' in r) return json(req, STOP[r.stop].status, { error: STOP[r.stop].error(item.limit), code: r.stop });
     if ('url' in r) return json(req, 200, { url: r.url });    // the page they already have open
     if (apple) return json(req, 200, { held: true, until: r.until });

@@ -122,7 +122,7 @@ const carServer={
     const r=await storeCall<Held>({sku,adult_or_guardian:true,pay:'apple'});
     if(!r)return silent;
     if(r.ok&&r.data.held&&r.data.until)return {ok:true as const,until:r.data.until};
-    return {ok:false as const,code:r.data.code==='sold_out'?'sold_out' as const:r.status===401?'auth' as const:'refused' as const,
+    return {ok:false as const,code:r.data.code==='sold_out'||r.data.code==='all_held'?r.data.code as 'sold_out'|'all_held':r.status===401?'auth' as const:'refused' as const,
       message:r.data.error||'The purchase could not start. Nothing was charged.'};
   },
   async release(sku:string){await storeCall({sku,release:true,pay:'apple'});},
@@ -132,7 +132,7 @@ const carServer={
   async redeem(){await restorePurchases(true);},
   async items(){
     const [owned,paid]=await Promise.all([
-      readOwn<Owned[]>('entitlements?select=entitlement,sku,granted_at,serial&revoked_at=is.null&order=granted_at.asc'),
+      readOwn<Owned[]>('entitlements?select=entitlement,sku,granted_at,serial,test&revoked_at=is.null&order=granted_at.asc'),
       readOwn<{apple_transaction_id:string;asked_sku:string|null;status:string;refused_why:string|null}[]>(
         'purchases?select=apple_transaction_id,asked_sku,status,refused_why&apple_transaction_id=not.is.null&status=in.(paid,refused)'),
     ]);

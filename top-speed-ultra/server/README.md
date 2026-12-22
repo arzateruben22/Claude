@@ -18,6 +18,7 @@ server/
     functions/_shared/catalog.json             the server's own copy of the catalog (npm run store:sync; never by hand)
     functions/_shared/store.ts                 catalog rules, Supabase and Stripe calls (fetch only, no SDKs)
     functions/_shared/cars.ts                  the OC Hypercar: holding a number, settling a payment (Stripe's or Apple's)
+    functions/_shared/paid.ts                  what a paid Stripe checkout becomes; asking Stripe about one it said nothing of
     functions/_shared/stripe-signature.ts      the webhook signature check (Web Crypto)
     functions/_shared/form.ts                  Stripe's form encoding
     tests/run-local.sh                         optional: run the migrations on a throwaway local Postgres and probe their security
@@ -44,7 +45,8 @@ build reads three settings (`../.env.example`). How it fits together:
 ### The 333 Founder Editions: a purchase from tap to number
 
 1. **Buy** → `create-checkout` checks the player, then asks the database for a **hold** (`take_hold`): numbers given out,
-   plus everybody's live holds, never pass 333. No hold: "All 333 are taken", and no payment page opens.
+   plus everybody's holds, never pass 333. No hold, no payment page. "All 333 are taken" is said only when 333 numbers have
+   been given out; while the last ones are only being paid for, the store says that and offers Try again.
 2. With a hold, it opens Stripe's page, set to close after **31 minutes** (Stripe allows nothing under 30). The hold lasts
    **45 minutes**, so it always outlives the page. One hold and one open page a player: tapping Buy again gives the same
    page back.
@@ -52,12 +54,17 @@ build reads three settings (`../.env.example`). How it fits together:
    uses the hold, gives the next number (1 to 333), and writes the car, the plaque and the paint with that number.
 4. The game reads the number back: "042 / 333". The same player gets the same number on any device they sign in on.
 5. If they don't pay, the number goes back: at once when they come back from Stripe or when Stripe says the page expired
-   (`checkout.session.expired`), and by itself after 45 minutes whatever happens.
-6. A payment that still finds no number (its hold ran out, and the last ones went to others) is refused and **refunded in
-   full**, like a second Founder Edition for the same player. In the app Apple gives the refunds: there the player gets the
+   (`checkout.session.expired`). If no word comes within 45 minutes (your webhook is down, or set up wrong), the number
+   stays kept and the server asks Stripe about that page the next time anybody opens the store or taps Buy: expired gives
+   the number back, **paid gives it to the player who paid**. So nobody who paid loses their number to somebody later.
+6. A payment that still finds no number is refused and **refunded in full**, like a second Founder Edition for the same
+   player. In the app Apple gives the refunds: there the player gets the
    regular OC Hypercar at once, sees how to ask Apple, and you find the payment with `select * from apple_no_number;`
    (SQL Editor).
-7. A refund retires the number. It is never sold again: "333 made" counts numbers given out.
+7. A refund retires the number. It is never sold again: "333 made" counts numbers given out. A card dispute the player wins
+   (`charge.dispute.closed`, lost by you) counts as a full refund.
+8. Nobody can sit on numbers: ten payment pages a player a day, and no more than about an hour and a half of unpaid ones.
+   A page that Stripe couldn't open doesn't count.
 
 **Test purchases never take a number.** With Stripe's test keys (and in Apple's sandbox) all of the above runs in a run of
 its own, `hypercar-founder:test`, with its own counter and holds; the plaque reads TEST and the real count doesn't move. So
@@ -99,11 +106,12 @@ URL are your **project ref**. Write the URL and the ref down; you need them belo
 4. Then `server/supabase/migrations/0008_founder_200.sql`: 333 Founder Editions, ever. It needs only 0001 and 0002 (run
    0003 to 0007 before it if you are setting up the Ultra accounts too). It puts the limit on the counter and the ledger,
    adds the holds (`serial_holds`), the functions only the server may call (`take_hold`, `hold_page`, `release_hold`,
-   `settle_purchase`, which takes the place of 0002's `assign_serial`), the public count (`founder_left`) and your list of
-   Apple payments that got no number (`apple_no_number`). Also safe to run twice.
+   `late_pages`, `take_back`, and `settle_purchase`, which takes the place of 0002's `assign_serial`), the public count
+   (`founder_left`), your list of Apple payments that got no number (`apple_no_number`), the run at a glance
+   (`founder_watch`) and the go-live clean-up (`clear_test_items`). Run it before you deploy the functions: every purchase uses it. Also safe to run twice.
 
 **It worked when** the editor says "Success. No rows returned", and **Table Editor** lists `profiles`, `purchases`,
-`entitlements`, `waitlist`, `invite_codes`, `serial_counters`, `serials` and `serial_holds`, each marked **RLS enabled** (no
+`entitlements`, `waitlist`, `invite_codes`, `serial_counters`, `serials`, `serial_holds` and `apple_no_account`, each marked **RLS enabled** (no
 "RLS disabled" warning). `serial_counters` has two rows, `hypercar-founder` and `hypercar-founder:test`, each with `next` 1
 and `cap` 333. The first row's cap can't be changed: the table refuses.
 
@@ -113,14 +121,14 @@ Optional checks (if you have Postgres 16 on your computer; no account and no key
   and call a player or a stranger must not be able to make. It prints each as `refused` and ends with `PASS`.
 - `node server/supabase/tests/founder-run.mjs` runs the real `create-checkout`, `stripe-webhook` and Apple functions through
   the whole run: 333 numbers to 333 purchases and the 334th refused everywhere, fifty players at once for the last one,
-  holds that run out, second payments, late payments, refunds, test purchases, and the count.
+  holds that run out, second payments, late payments, refunds, test purchases, and the count; then the attacks a review tried
+  (a run blocked by accounts that never pay, a Stripe outage, a silent webhook, a dispute, two events at one moment).
 - `node server/supabase/tests/serial-webhook.mjs` checks the numbers through retried and concurrent deliveries, refunds that
   arrive first, and refunds racing the numbering.
 
-Before live mode, two optional hardenings (not built; `PROJECT_OC_MONETIZATION.md` §12): call `restore()` at boot
+Before live mode, one optional hardening (not built; `PROJECT_OC_MONETIZATION.md` §12): call `restore()` at boot
 when a player is signed in, so a locally edited cache can't keep the OC Hypercar or show a made-up number past the
-next launch; and handle `charge.dispute.closed` with status `lost` like a refund (retire the number, take the car
-back). The webhook ignores dispute events today.
+next launch.
 
 ## 3. Sign-in email: settings and a mail sender
 
@@ -209,9 +217,10 @@ with live keys). Re-run sync, review the diff, run checks and redeploy affected 
    destination").
 2. Endpoint URL: `https://<ref>.supabase.co/functions/v1/stripe-webhook`.
 3. Events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired`,
-   `charge.refunded`, `customer.subscription.deleted`. Nothing else is needed (anything else is answered 200 and ignored).
-   (`checkout.session.expired` gives an unpaid Founder Edition's number back as soon as its page closes. Without it, the
-   number goes back by itself 14 minutes later.)
+   `charge.refunded`, `charge.dispute.closed`, `customer.subscription.deleted`. Nothing else is needed (anything else is
+   answered 200 and ignored). (`checkout.session.expired` gives an unpaid Founder Edition's number back as soon as its page
+   closes. Without it, the server asks Stripe itself, 14 minutes later at the earliest. `charge.dispute.closed` takes the items
+   back when a player gets their money through their bank: without it they would keep both.)
 4. Open the endpoint, reveal the **Signing secret** (`whsec_…`), put it in `server/supabase/.env` as
    `STRIPE_WEBHOOK_SECRET`, then in `top-speed-ultra/server`:
    ```
@@ -302,7 +311,8 @@ And the Founder Edition, still in test mode:
 - Buy it with 4242. The plaque, the garage card and the receipt read **TEST**; **serials** has a row
   `hypercar-founder:test`, number 1; `hypercar-founder` in **serial_counters** still says `next` 1.
 - **Sold out**: in the SQL Editor, `update serial_counters set cap = next - 1 where sku = 'hypercar-founder:test';`. Buy with
-  another account: the store says "All 333 are taken" and no Stripe page opens. Put it back:
+  another account: the store says "All 333 are taken" and no Stripe page opens. (With `cap = next` and one account on Stripe's
+  page, a second account is told that the last ones are being paid for.) Put it back:
   `update serial_counters set cap = 333 where sku = 'hypercar-founder:test';`.
 - **Back out**: buy, then go back from Stripe's page without paying. In **serial_holds** the row's `expires_at` is now, and
   its `page` is empty.
@@ -314,18 +324,27 @@ Not before every item in `PROJECT_OC_MONETIZATION.md` §10 is done: the prices a
 statement descriptor set, the terms, refund policy and privacy policy reviewed by a lawyer, the trademark searches
 done, and your decision on an individual seller or an LLC. Then:
 
-0. Refund every test purchase in Stripe (test mode), so no test item stays on anybody's account.
-   `select count(*) from purchases where test and status = 'paid';` must say 0. Test purchases never took a number, so there
-   is nothing to reset: `select next, cap from serial_counters where sku = 'hypercar-founder';` says 1 and 333.
+0. Take back what test purchases gave, Stripe's and Apple's sandbox's alike: in the SQL Editor, `select clear_test_items();`.
+   Then `select count(*) from entitlements where test and revoked_at is null;` must say 0. Run it again after any later sandbox
+   test: a sandbox purchase can still arrive once you are live. (Until you do, a live store already looks past test items: a
+   tester is offered the real ones.) Test purchases never took a number, so there is nothing to reset:
+   `select next, cap from serial_counters where sku = 'hypercar-founder';` says 1 and 333.
 1. Stripe: **Activate payments** (business details, identity, bank account). Switch **Test mode** off.
 2. **Developers → API keys** (live): copy the live secret key (`sk_live_…`) into `server/supabase/.env` as
    `STRIPE_SECRET_KEY`.
-3. **Developers → Webhooks** (live): add the same endpoint and the same five events again. Live and test endpoints
+3. **Developers → Webhooks** (live): add the same endpoint and the same six events again. Live and test endpoints
    have different signing secrets: copy the live `whsec_…` into `STRIPE_WEBHOOK_SECRET`.
 4. `npx supabase@latest secrets set --env-file supabase/.env`, then deploy both functions again (step 6).
 5. Make one real purchase yourself and refund it end to end (`PROJECT_OC_LAUNCH_90.md` L6). **Use the regular OC Hypercar
    ($9.99) or the Founders Package, not a Founder Edition**: a refunded number is retired for good, so a rehearsal with one
    would leave 332 for players.
+6. **Before the Founder Edition goes on sale, see that the live webhook answers.** In Stripe, Developers → Webhooks → your live
+   endpoint, that rehearsal purchase and its refund must both show **200**. A wrong signing secret shows as 400 on every
+   event. Nobody who pays would lose a number over it, but they would wait for it, and refunds would not be recorded.
+7. **A CAPTCHA on sign-in, before the Founder Edition goes on sale.** The one way left to block the run is many accounts that each
+   open a payment page and never pay (about 4,000 of them to hold all 333 for a day). A CAPTCHA makes those expensive.
+   Supabase has it (Authentication → Attack Protection), **but the game doesn't send its token yet: switching it on today would
+   stop everybody from signing in.** It is a small job in the game first ("Not built yet", below).
 
 **What live keys change.** With an `sk_live_`/`rk_live_` key, `create-checkout` sells only items whose every grant is
 `ready` in `src/store/cosmetics.json` (`CLAUDE.md`: nothing is sold before it exists in the game). **On 2026-10-16
@@ -339,8 +358,11 @@ must each say `in_game: true` (owner, 2026-12-21: nothing is offered before they
 says `{"hypercar-founder":333}`.
 
 **While the 333 are selling.** How many are left: that same address, or `select founder_left();`. Who has which number:
-**serials** (`retired_at` set: refunded). Who is paying right now: **serial_holds** with `expires_at` ahead. Never edit these
-by hand: a number is given once, and the tables refuse a 334th.
+**serials** (`retired_at` set: refunded). Never edit these
+by hand: a number is given once, and the tables refuse a 334th. **Once a day, and whenever players say they can't buy:**
+`select * from founder_watch;`. It shows how many are given out, held and left, how many payment pages were opened in the last
+day and how many were paid. If `look` is true, many numbers are held and hardly any get paid: somebody may be blocking the run.
+`waiting_for_stripe` above 0 for more than an hour means your webhook isn't working. Nothing emails you about this.
 
 **Keep Supabase awake.** A Free project pauses after a week with no activity, and a paused project can't answer
 Stripe's webhook (Stripe retries for up to three days in live mode; after that, resend the event from the dashboard).
@@ -355,8 +377,8 @@ back to test mode for everyone. Purchases stay in Supabase and Stripe; refund an
 
 - `create-checkout` refuses: no or expired sign-in (401); an unknown, unavailable or expired item, or (live keys) one
   not yet in the game (409); a missing 18-or-guardian tick, or for the club a missing renewal tick (400); a profile not
-  marked 13+ (403); an item whose grants you already all own (409); a Founder Edition when all 333 are taken or you already
-  have one (409), or after ten tries in a day (429). It never reads a price, a number or an account from the page. The tip's
+  marked 13+ (403); an item whose grants you already all own (409); a Founder Edition when all 333 are taken, when the last ones
+  are being paid for, or when you already have one (409), or after too many unpaid pages in a day (429). It never reads a price, a number or an account from the page. The tip's
   pay-what-you-want price is a Stripe Price it makes once (lookup key `tip-fuel-the-build`, $2 to $100, $5 suggested)
   and reuses.
 - `stripe-webhook` refuses any delivery whose `Stripe-Signature` doesn't match (HMAC-SHA256, 300 s tolerance) with a
@@ -385,8 +407,11 @@ back to test mode for everyone. Purchases stay in Supabase and Stripe; refund an
 - **Invite codes and the waitlist form**: the tables exist; nothing in the game or on a site writes to them yet.
 - **The Founders roll**: the opt-in name is stored on the purchase (`purchases.roll_name`); baking approved names into
   a credits screen is still to build.
-- **Disputes** are ignored by design (no account is ever locked over a dispute, per the FTC's Epic order cited in the
-  monetization doc); answer them from the Stripe dashboard.
+- **A CAPTCHA token from the game's sign-in** (step 10.7): the sign-in form has to show Supabase's CAPTCHA (hCaptcha or
+  Cloudflare Turnstile) and send its token, before the switch in Supabase is turned on.
+- **An open dispute** changes nothing until it is decided (no account is ever locked over a dispute, per the FTC's Epic order
+  cited in the monetization doc): answer it from the Stripe dashboard. One you lose takes back that purchase's items and
+  nothing else.
 
 ## Checked on 2026-10-16, and what to verify at launch
 

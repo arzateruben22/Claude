@@ -38,7 +38,7 @@ await db.q(`insert into auth.users (id, email) select ('00000000-0000-4000-8000-
 // ------------------------------------------------------------------------------------------- Supabase, answered here
 // (a hold is live by the clock read after the look was taken: now() is older than the look, and would count a hold that has
 // run out beside the one that took its place)
-const LIVE = `(select count(*) from public.serial_holds x, (select clock_timestamp() as t offset 0) k where x.sku = c.sku and x.expires_at > k.t)`;
+const LIVE = `(select count(*) from public.serial_holds x, (select clock_timestamp() as t offset 0) k where x.sku = c.sku and (x.expires_at > k.t or x.page is not null))`;
 const pool = await Promise.all(Array.from({ length: 60 }, () => pg.connect())), idle = [...pool];      // open already, so calls made together race
 async function withConnection(work) {
   let c = idle.pop();
@@ -46,7 +46,7 @@ async function withConnection(work) {
   try { return await work(c); } finally { idle.push(c); }
 }
 const ident = (s) => { if (!/^[a-z_][a-z0-9_]*$/.test(s)) throw new Error('bad identifier ' + s); return s; };
-const arg = (v) => (Array.isArray(v) ? `array[${v.map(lit).join(', ')}]::text[]` : typeof v === 'number' ? String(v) : lit(v));
+const arg = (v) => (Array.isArray(v) ? `array[${v.map(lit).join(', ')}]::text[]` : typeof v === 'number' ? String(v) : v && typeof v === 'object' ? `${lit(JSON.stringify(v))}::jsonb` : lit(v));
 function where(q) {
   const out = [];
   for (const [k, v] of q) {
@@ -143,6 +143,7 @@ await load('create-checkout/index.ts'); await load('stripe-webhook/index.ts');
 const [checkoutFn, webhookFn] = handlers;
 const { skuById } = await load('_shared/store.ts');
 const { grantApple, handleUltra } = await load('_shared/ultra.ts');
+const { notify } = await load('_shared/notify.ts');
 const { PAGE_SECONDS, HOLD_SECONDS } = await load('_shared/cars.ts');
 const { verifyStripeSignature } = await load('_shared/stripe-signature.ts');
 const F = skuById('hypercar-founder'), R = skuById('hypercar-regular');
@@ -203,7 +204,7 @@ F.grants_ready = true;                                     // from here on: as i
 
 console.log('\na purchase, from tap to number');
 await check('a hold first, then the page, which closes before the hold does; the payment uses the hold and gets number 1; the count follows', async () => {
-  assert.deepEqual(await shop(), { livemode: true, on_sale: (await shop()).on_sale, left: { [F.sku]: 333 } });
+  assert.deepEqual(await shop(), { livemode: true, on_sale: (await shop()).on_sale, left: { [F.sku]: 333 }, sold_out: { [F.sku]: false } });
   const c = await buy(1), s = stripe.sessions.get(c.page);
   assert.equal(c.url, `https://checkout.stripe.com/c/pay/${c.page}`);
   const [[page, ends, channel]] = await db.q(`select page, extract(epoch from expires_at), channel from public.serial_holds where user_id = '${uid(1)}'`);
@@ -261,7 +262,7 @@ await check('no sign-in, no age, no guardian\'s yes: refused before a hold is ta
   assert.equal((await buy(null)).status, 401); assert.equal((await buy(7)).status, 403); assert.equal((await post(8, { sku: F.sku })).status, 400);
   assert.equal(await holds(), before);
 });
-await check('nobody sits on a number all day: ten holds, then "try again tomorrow"; a day later they may ask again', async () => {
+await check('nobody opens it all day: ten payment pages, then "try again tomorrow"; a day later they may ask again', async () => {
   let n = 0;
   for (; n < 12; n++) { const c = await buy(9); if (!c.page) { assert.equal(c.status, 429); assert.equal(c.code, 'too_many'); break; } assert.deepEqual(await post(9, { sku: F.sku, release: true }, true), { status: 200, released: true }); }
   assert.equal(n, 10);
@@ -273,9 +274,9 @@ console.log('\na hold goes back');
 await check('by itself, when its time is up (the database\'s real clock: a two-second hold)', async () => {
   const hold = (u) => db.q(`select public.take_hold('${uid(u)}', 'hypercar-founder:test', 'web', 2)`).then((r) => JSON.parse(r[0][0]));
   await db.q(`update public.serial_counters set cap = next where sku = 'hypercar-founder:test'`);      // the test run, with one left
-  assert.ok((await hold(10)).hold); assert.deepEqual(await hold(11), { refused: 'none_left' });
+  assert.ok((await hold(10)).hold); assert.deepEqual(await hold(11), { refused: 'all_held' });
   await new Promise((r) => setTimeout(r, 2100));
-  assert.ok((await hold(11)).hold, 'the next player gets it once it has run out'); assert.deepEqual(await hold(10), { refused: 'none_left' });
+  assert.ok((await hold(11)).hold, 'the next player gets it once it has run out'); assert.deepEqual(await hold(10), { refused: 'all_held' });
   await db.q(`update public.serial_counters set cap = 333 where sku = 'hypercar-founder:test'; delete from public.serial_holds where sku = 'hypercar-founder:test'`);
 });
 await check('when the player comes back from Stripe without paying: the page is closed first, then the number goes back; the closed page can\'t be paid', async () => {
@@ -451,25 +452,24 @@ await check('one left, and the players still paying pay: whoever holds a number 
 let last;
 await check('fifty at once for the last one, on fifty connections let go together: exactly one hold', async () => {
   const r = await race(Array.from({ length: 50 }, (_, i) => `public.take_hold('${uid(400 + i)}', 'hypercar-founder', 'web', 2700)`)), won = r.filter((x) => x.hold);
-  assert.equal(won.length, 1); assert.equal(r.filter((x) => x.refused === 'none_left').length, 49); assert.equal(await holds(), 1); assert.equal(await left(), 0); await invariant();
+  assert.equal(won.length, 1); assert.equal(r.filter((x) => x.refused === 'all_held').length, 49); assert.equal(await holds(), 1); assert.equal(await left(), 0); await invariant();
   await db.q(`select public.release_hold('${won[0].hold}')`);
-  return '50 backends, 1 hold, 49 "none left"';
+  return '50 backends, 1 hold, 49 "all held"';
 });
-await check('the same fifty through the checkout, at once: one payment page is opened at Stripe, 49 are told all 333 are taken', async () => {
+await check('the same fifty through the checkout, at once: one payment page is opened at Stripe, 49 are told the last one is being paid for, not that all 333 are taken', async () => {
   const made = stripe.made, r = await Promise.all(Array.from({ length: 50 }, (_, i) => buy(500 + i))), won = r.filter((x) => x.page);
   assert.equal(won.length, 1); assert.equal(stripe.made, made + 1);
-  for (const x of r) if (!x.page) assert.deepEqual([x.status, x.code, x.error], [409, 'sold_out', 'All 333 are taken. Nothing was charged.']);
-  assert.equal((await shop()).left[F.sku], 0); last = won[0].page;
+  for (const x of r) if (!x.page) { assert.deepEqual([x.status, x.code], [409, 'all_held']); assert.match(x.error, /being paid for right now\. Nothing was charged\./); }
+  const s = await shop(); assert.deepEqual([s.left[F.sku], s.sold_out[F.sku]], [0, false]); last = won[0].page;
 });
-await check('while the last one is held it is nobody else\'s; its hold runs out and the next player gets it; the first, paying late, is refunded in full and given nothing', async () => {
+await check('while the last one is held it is nobody else\'s; paid, with Stripe\'s word later than the hold, it is still the payer\'s: they get 333, the next player is told all 333 are taken, and nobody is refunded', async () => {
   const first = stripe.sessions.get(last).client_reference_id, e = pay(last);
-  assert.equal((await buy(600)).code, 'sold_out');
+  assert.equal((await buy(600)).code, 'all_held'); const back = stripe.refunds.length;
   await db.q(`update public.serial_holds set expires_at = now() - interval '1 second' where user_id = '${first}'`);
-  assert.equal(await left(), 1); const c = await buy(601); assert.ok(c.page);
-  const r = await deliver(e); assert.match(r.refused, /all 333/); assert.ok(r.refunded); assert.equal(stripe.refunds.filter((x) => x.payment_intent === 'pi_' + last).length, 1);
-  assert.equal(await num(`select count(*) from public.entitlements where user_id = '${first}'`), 0, 'never granted, not even for a moment');
-  assert.equal(await one(`select status || ' ' || refused_why from public.purchases where stripe_session_id = '${last}'`), 'refused none_left');
-  const won = await deliver(pay(c.page)); assert.equal(won.serial, 333); await invariant();
+  assert.equal(await left(), 0, 'its page may have been paid, so the number stays kept');
+  const c = await buy(601); assert.deepEqual([c.status, c.code, c.error], [409, 'sold_out', 'All 333 are taken. Nothing was charged.']);
+  assert.equal(await one(`select serial from public.entitlements where user_id = '${first}' and entitlement = 'plaque-founder-edition' and revoked_at is null`), '333', 'given when Stripe was asked');
+  const r = await deliver(e); assert.equal(r.serial, 333, 'and Stripe\'s own word, late, changes nothing'); assert.equal(stripe.refunds.length, back); await invariant();
 });
 await check('333 issued to 333 purchases, numbered 1 to 333; the 334th is refused everywhere: at the checkout, in the app, and if it pays', async () => {
   const [[n, lo, hi, players]] = await db.q(`select count(*), min(serial), max(serial), count(distinct purchase_id) from public.serials where sku = 'hypercar-founder'`);
@@ -490,9 +490,9 @@ await check('Apple\'s payment with no number left: the regular car at once, no p
   assert.deepEqual(r, { car: { edition: 'standard', number: null, of: 333, why: 'none_left', test: false } }); assert.deepEqual(await grantApple(uid(605), tx), r, 'the same answer every time');
   assert.equal(await owns(605), 'car-oc-hyper');
   const row = () => one(`select what_happened || ' / ' || amount_cents || ' / ' || refunded_by_apple from public.apple_no_number where apple_transaction_id = '${tx.id}'`);
-  assert.equal(await row(), 'all 333 were taken: given the regular OC Hypercar / 2499 / false');
+  assert.equal(await row(), 'no number was left: given the regular OC Hypercar / 2499 / false');
   assert.equal(await one(`select sku || ' for ' || asked_sku from public.purchases where apple_transaction_id = '${tx.id}'`), 'hypercar-regular for hypercar-founder');
-  await grantApple(uid(605), { ...tx, revoked: true }); assert.equal(await owns(605), ''); assert.equal(await row(), 'all 333 were taken: given the regular OC Hypercar / 2499 / true');
+  await grantApple(uid(605), { ...tx, revoked: true }); assert.equal(await owns(605), ''); assert.equal(await row(), 'no number was left: given the regular OC Hypercar / 2499 / true');
   // someone who had the regular car already keeps it, whatever Apple does
   const old = receipt(); await grantApple(uid(20), old); assert.equal(await owns(20), 'car-oc-hyper'); await grantApple(uid(20), { ...old, revoked: true }); assert.equal(await owns(20), 'car-oc-hyper');
 });
@@ -537,11 +537,11 @@ await check('60 players for 25 numbers, taking, dropping, paying in time, paying
 
 console.log('\nthe count');
 await check('it is one number and nothing else: the checkout\'s answer, and what a visitor\'s own call gets; it can\'t write; it never went below 0', async () => {
-  const s = await shop(); assert.deepEqual(Object.keys(s), ['livemode', 'on_sale', 'left']); assert.deepEqual(s.left, { [F.sku]: 0 });
+  const s = await shop(); assert.deepEqual(Object.keys(s), ['livemode', 'on_sale', 'left', 'sold_out']); assert.deepEqual([s.left, s.sold_out], [{ [F.sku]: 0 }, { [F.sku]: true }]);
   for (const role of ['anon', 'authenticated']) { const r = await db.q(`begin; set local role ${role}; select * from public.founder_left(); commit`); assert.deepEqual(r, [['0']]); }
   assert.equal(await one(`select provolatile::text || ' ' || pronargs from pg_proc where proname = 'founder_left'`), 's 0', 'stable: it reads, and takes no argument');
   assert.ok(Math.min(...lows) >= 0);
-  dbDown = /founder_left/; const quietly = await shop(); dbDown = null; assert.ok(!('left' in quietly) && quietly.livemode, 'the database silent: no count, never a guess');
+  dbDown = /founder_count/; const quietly = await shop(); dbDown = null; assert.ok(!('left' in quietly) && quietly.livemode, 'the database silent: no count, never a guess');
   return `${lows.length} readings, from ${Math.max(...lows)} down to ${Math.min(...lows)}`;
 });
 await check('nobody but the owner can read who: a visitor and another player see no holds, no numbers and no purchases', async () => {
@@ -552,6 +552,109 @@ await check('nobody but the owner can read who: a visitor and another player see
 await check('Stripe\'s signature is still the only way in', async () => {
   const r = await webhookFn(new Request('https://db.invalid/', { method: 'POST', body: '{}', headers: { 'Stripe-Signature': 't=1,v1=00' } })); assert.equal(r.status, 400);
   assert.equal((await verifyStripeSignature('{}', null, SECRET)).ok, false);
+});
+
+// ------------------------------------------------------------------------------------------- the review's attacks
+// Each of these worked on the version a review tried on 2026-12-22 (commit 77ebb5696), and fails there. The run starts again
+// from nothing for each.
+console.log('\nattacks that used to work');
+const fresh = () => db.q(`delete from public.serial_holds; delete from public.entitlements; delete from public.serials; delete from public.purchases; update public.serial_counters set next = 1, cap = 333`);
+const oneLeft = () => db.q(`update public.serial_counters set next = 333 where sku = '${F.sku}'`);
+const lapse = (u) => db.q(`update public.serial_holds set expires_at = clock_timestamp() - interval '1 second' where ${u ? `user_id = '${uid(u)}'` : 'true'}`);
+const attack = (name, fn) => check(name, async () => { await fresh(); try { return await fn(); } finally { stripe.down = null; dbDown = null; ENV.STRIPE_SECRET_KEY = 'sk_live_run'; } });
+/** a page left open to its end without paying, and Stripe's word that it expired */
+async function sitThrough(u) {
+  const c = await buy(u); if (!c.page) return c;
+  await db.q(`update public.serial_holds set ${(await one(`select count(*) from information_schema.columns where table_name = 'serial_holds' and column_name = 'opened_at'`)) === '1' ? `opened_at = opened_at - interval '31 minutes', ` : ''}taken_at = taken_at - interval '31 minutes' where user_id = '${uid(u)}'`);
+  Object.assign(stripe.sessions.get(c.page), { status: 'expired', url: null });
+  await deliver(event('checkout.session.expired', { ...stripe.sessions.get(c.page) })); return c;
+}
+await attack('333 free accounts hold every number and pay for none: the store never says they are taken, says to try again, and the owner can see it; a number that goes back can be bought', async () => {
+  for (let i = 0; i < 333; i += 37) for (const r of await Promise.all(Array.from({ length: 37 }, (_, k) => buy(100 + i + k)))) assert.ok(r.page);
+  const s = await shop(), r = await buy(1); assert.deepEqual([s.left[F.sku], s.sold_out?.[F.sku]], [0, false]);
+  assert.deepEqual([r.status, r.code], [409, 'all_held']); assert.ok(!/taken/.test(r.error) && /try again/.test(r.error), r.error);
+  assert.deepEqual((await db.q('select given_out, held, left_now, paid_24h, look from public.founder_watch'))[0], ['0', '333', '0', '0', 't']);
+  await post(150, { sku: F.sku, release: true }); assert.equal((await purchase(1)).serial, 1);
+});
+await attack('one account can sit on a number for three unpaid pages a day, not ten; backing out at once ten times is still fine, and tomorrow it may ask again', async () => {
+  let n = 0; while (n < 12 && (await sitThrough(1)).page) n++;
+  assert.equal(n, 3); const r = await buy(1); assert.deepEqual([r.status, r.code], [429, 'too_many']); assert.match(r.error, /left unpaid too often today/);
+  await db.q(`update public.serial_holds set tries_from = tries_from - interval '25 hours'`); assert.ok((await buy(1)).page);
+  // (an attacker who gives the page back a minute before its end is counted the same)
+  for (n = 0; n < 12; n++) { const c = await buy(2); if (!c.page) break; await db.q(`update public.serial_holds set opened_at = opened_at - interval '30 minutes' where user_id = '${uid(2)}'`); await post(2, { sku: F.sku, release: true }); }
+  assert.equal(n, 3);
+  for (n = 0; n < 10; n++) { assert.ok((await buy(3)).page, `the ${n + 1}th`); await post(3, { sku: F.sku, release: true }); }
+  return '3 pages of 31 minutes';
+});
+await attack('Stripe is down for fifteen taps: none of them counts, and the next one after it is back opens the checkout', async () => {
+  stripe.down = /^POST checkout\/sessions$/; for (let i = 0; i < 15; i++) { const r = await buy(1); assert.equal(r.status, 502, `tap ${i + 1}: ${r.status} ${r.code}`); }
+  stripe.down = null; dbDown = /hold_page/; for (let i = 0; i < 12; i++) assert.equal((await buy(1)).status, 502); dbDown = null;
+  assert.equal(await left(), 333); const c = await buy(1); assert.ok(c.page, c.error); assert.equal((await deliver(pay(c.page))).serial, 1);
+});
+await attack('the last one is paid for and Stripe\'s word is lost: the number is never sold to somebody else; opening the store settles it, or it waits while Stripe doesn\'t answer', async () => {
+  await oneLeft(); const c = await buy(1), e = pay(c.page); await lapse();
+  assert.equal(await left(), 0); stripe.down = /./; const r = await buy(2); assert.equal(r.code, 'all_held'); assert.equal((await shop()).left[F.sku], 0); assert.equal(await owns(1), ''); stripe.down = null;
+  const asked = calls.length; assert.equal((await shop()).left[F.sku], 0); assert.ok(!calls.slice(asked).some((x) => /stripe/.test(x)), 'asked again within the minute');
+  await db.q(`update public.serial_holds set asked_at = asked_at - interval '2 minutes'`);
+  const s = await shop(); assert.deepEqual([s.left[F.sku], s.sold_out[F.sku]], [0, true]); assert.equal(await owns(1), withNumber(333));
+  assert.equal((await buy(2)).code, 'sold_out'); assert.equal((await deliver(e)).serial, 333); assert.equal(await owns(1), withNumber(333));
+});
+await attack('...and one whose page closed unpaid without a word goes back the moment somebody asks: ten players at once, one gets it', async () => {
+  await oneLeft(); const c = await buy(1); Object.assign(stripe.sessions.get(c.page), { status: 'expired', url: null }); await lapse();
+  const r = await Promise.all(Array.from({ length: 10 }, (_, i) => buy(10 + i))), won = r.filter((x) => x.page);
+  assert.ok(won.length <= 1); const next1 = won[0] ?? await buy(30); assert.ok(next1.page); assert.equal((await deliver(pay(next1.page))).serial, 333); await invariant();
+});
+await attack('the webhook is down all day and 340 players try to buy: 333 can pay and all of them get a number, seven are told the truth and never pay', async () => {
+  const paid = []; let told = 0; await db.q('select 1');
+  for (let b = 0; b < 340; b += 34) { for (const x of await Promise.all(Array.from({ length: 34 }, (_, k) => buy(400 + b + k)))) if (x.page) paid.push(pay(x.page)); else { assert.ok(['all_held', 'sold_out'].includes(x.code), JSON.stringify(x)); told++; } await lapse(); await invariant(); }
+  assert.deepEqual([paid.length, told], [333, 7]); const back = stripe.refunds.length, res = []; for (const e of paid.reverse()) res.push(await deliver(e));
+  assert.equal(new Set(res.map((x) => x.serial)).size, 333); assert.equal(stripe.refunds.length, back); await invariant();
+});
+await attack('a card dispute the player wins takes back that purchase and its number, and nothing else; an open one, or one the owner wins, changes nothing', async () => {
+  const reg = await purchase(1, R.sku), p = await purchase(1), pi = stripe.sessions.get(p.page).payment_intent, dispute = (type, status) => deliver(event(type, { id: 'dp_1', object: 'dispute', status, charge: 'ch_1', payment_intent: pi }, true));
+  await dispute('charge.dispute.created', 'needs_response'); await dispute('charge.dispute.funds_withdrawn', 'under_review'); await dispute('charge.dispute.closed', 'won'); await dispute('charge.dispute.closed', 'warning_closed');
+  assert.equal(await owns(1), withNumber(1));
+  for (let i = 0; i < 2; i++) { const r = await dispute('charge.dispute.closed', 'lost'); assert.deepEqual([r.status, r.retired], [200, 1]); assert.equal(await owns(1), 'car-oc-hyper', 'the regular car was paid for by itself'); }
+  assert.equal((await purchase(2)).serial, 2, 'its number is never sold again'); assert.ok((await buy(1)).page, 'and nobody is locked out'); assert.ok(reg.page);
+});
+await attack('the regular car is refunded while the Founder Edition is being paid for, in every gap there is: the founder keeps the car', async () => {
+  const real = globalThis.fetch; let gaps = 0;
+  for (let gap = 1; gap <= 8; gap++) {
+    const u = 40 + gap, a = await purchase(u, R.sku), c = await buy(u), e = pay(c.page); let n = 0, done = false, inside = false;
+    globalThis.fetch = async (i, init) => { if (!inside && !done && ++n === gap) { done = true; inside = true; await deliver(e); inside = false; } const r = await real(i, init); if (!inside && !done && ++n === gap) { done = true; inside = true; await deliver(e); inside = false; } return r; };
+    try { await deliver(refundOf(a.page)); } finally { globalThis.fetch = real; }
+    if (done) gaps++; else await deliver(e);
+    assert.match(await owns(u), /^car-oc-hyper:\d+ paint-oc-founder-silver:\d+ plaque-founder-edition:\d+$/, `gap ${gap}`);
+  }
+  for (let u = 60; u < 90; u++) { const a = await purchase(u, R.sku), c = await buy(u), e = pay(c.page); await Promise.all([deliver(refundOf(a.page)), deliver(e)]); assert.match(await owns(u), /^car-oc-hyper:\d+ paint/, `side by side, player ${u}`); }
+  return `${gaps} gaps, then 30 side by side`;
+});
+await attack('an item gone missing from a purchase that is still paid for comes back when Stripe says it again; from a refunded one it never does', async () => {
+  const c = await buy(1), e = pay(c.page); await deliver(e); await db.q(`update public.entitlements set revoked_at = now() where entitlement = 'car-oc-hyper'; delete from public.entitlements where entitlement = 'paint-oc-founder-silver'`);
+  await deliver(e); assert.equal(await owns(1), withNumber(1)); await deliver(refundOf(c.page)); await deliver(e); assert.equal(await owns(1), '');
+});
+await attack('Apple takes a payment after the account was deleted: received once and for all, listed for the owner without who, and its refund too', async () => {
+  await db.q(`insert into auth.users (id, email) values ('${uid(9001)}', 'gone@example.com') on conflict do nothing`); await db.q(`delete from auth.users where id = '${uid(9001)}'`);
+  const tx = receipt(), n = await next(), told = async (t) => (await notify(new Request('https://db.invalid/', { method: 'POST', body: JSON.stringify({ signedPayload: 'x' }) }), async () => ({ accountId: uid(9001), tx: t }))).status;
+  for (let i = 0; i < 2; i++) assert.equal(await told(tx), 204);
+  const row = () => db.q(`select player, amount_cents, what_happened, refunded_by_apple from public.apple_no_number where apple_transaction_id = '${tx.id}'`);
+  assert.deepEqual(await row(), [[null, '2499', 'the account was deleted before Apple\'s word arrived: given nothing', 'f']]);
+  assert.equal(await told({ ...tx, revoked: true }), 204); assert.equal(await told(tx), 204); assert.equal((await row())[0][3], 't'); assert.equal(await next(), n);
+  dbDown = /apple_no_account/; assert.equal(await told(receipt()), 503, 'the list not written: Apple tries again');
+});
+await attack('what test purchases gave doesn\'t count once the store is live: a tester is sold the regular car and a real number; the owner\'s clean-up takes the rest back and leaves real ones alone', async () => {
+  ENV.STRIPE_SECRET_KEY = 'sk_test_run'; for (const u of [1, 2, 3]) await purchase(u); await purchase(4, 'founders-package'); ENV.STRIPE_SECRET_KEY = 'sk_live_run';
+  await grantApple(uid(5), receipt({ car: { cents: 0, currency: 'usd', test: true } }));
+  const c = await buy(1, R.sku); assert.equal(c.status, 200, c.error); const r = await deliver(pay(c.page)); assert.equal(r.granted, 1); assert.equal((await buy(1, R.sku)).status, 409, 'now it is really theirs');
+  assert.equal(await one(`select string_agg(entitlement, ' ' order by entitlement) from public.entitlements where user_id = '${uid(1)}' and not test`), 'car-oc-hyper');
+  assert.equal((await purchase(2)).serial, 1); assert.equal(await num(`select count(*) from public.entitlements where user_id = '${uid(2)}' and test`), 0);
+  await db.q('select public.clear_test_items()'); await db.q('select public.clear_test_items()');
+  assert.deepEqual([await owns(1), await owns(2), await owns(3), await owns(4), await owns(5)], ['car-oc-hyper', withNumber(1), '', '', '']);
+  assert.equal(await num('select count(*) from public.entitlements where test and revoked_at is null'), 0); assert.equal(await next(), 2);
+});
+await attack('a page from Stripe\'s test keys, left behind at go-live, doesn\'t lock its player out of the app\'s test run', async () => {
+  ENV.STRIPE_SECRET_KEY = 'sk_test_run'; const c = await buy(1); ENV.STRIPE_SECRET_KEY = 'sk_live_run'; stripe.sessions.delete(c.page);
+  assert.equal((await buy(1, F.sku, { pay: 'apple' })).held, true);
 });
 loud();
 

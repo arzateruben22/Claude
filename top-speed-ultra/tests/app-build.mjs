@@ -239,7 +239,7 @@ if (want('store')) {
     await note.getByRole('button', { name: 'OK', exact: true }).click();
     const gone = await note.count();
     await closeStore(p2); await openStore(p2);
-    expect(/All 333 were taken before your payment went through/i.test(t) && /You have the regular OC Hypercar now: the same car, without the number and the founder look/.test(t) && /reportaproblem\.apple\.com/.test(t) && low === 0, `${t} (${low} too small)`);
+    expect(/No number was left when your payment went through/i.test(t) && /You have the regular OC Hypercar now: the same car, without the number and the founder look/.test(t) && /reportaproblem\.apple\.com/.test(t) && low === 0, `${t} (${low} too small)`);
     expect(opened.join() === 'https://reportaproblem.apple.com' && gone === 0 && await note.count() === 0, JSON.stringify({ opened, gone }));
     return t.slice(0, 160);
   });

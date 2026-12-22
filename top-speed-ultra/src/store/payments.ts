@@ -24,10 +24,9 @@ import { IOS_APP } from '../platform';
 import { APPLE_IAP } from './iap';
 import { sessionLoad, sessionSave, shortId } from './bus';
 import { current, accessToken, ensureProfile, ageState } from './account';
-import { grantTest, restore, serialOf, Receipt } from './entitlements';
+import { grantTest, restore, serialOf, setLiveStore, Receipt } from './entitlements';
 import { skuById, saleState, carFor, CAR_NAMES, Sku, grantsAt, HYPERCAR_REGULAR_SKU } from './catalog';
 import { HAVE_IT } from './hypercar';
-import { FOUNDER_LIMIT } from '../game/founder';
 
 // ------------------------------------------------------------------------------------------- card checks (test mode)
 export function luhnValid(digits: string) {
@@ -86,8 +85,9 @@ export interface CheckoutRequest {
 export interface TestCard { number: string; expiry: string; cvc: string }
 export type CheckoutResult =
   | { ok: true; receipt: Receipt }
-  // sold_out: the server held no number, because all of a limited item are taken; nothing was opened to pay on
-  | { ok: false; code: 'invalid' | 'declined' | 'refused' | 'auth' | 'network' | 'sold_out'; message: string }
+  // sold_out: the server held no number, because all of a limited item are given out; all_held: because the last ones are
+  // being paid for. Nothing was opened to pay on
+  | { ok: false; code: 'invalid' | 'declined' | 'refused' | 'auth' | 'network' | 'sold_out' | 'all_held'; message: string }
   | { ok: 'redirect' };
 
 export function cleanRollName(v: string | null | undefined): string | null {
@@ -166,7 +166,7 @@ async function startStripeCheckout(item: Sku, req: CheckoutRequest): Promise<Che
     });
   } catch { return { ok: false, code: 'network', message: 'No connection. Check your signal and try again.' }; }
   const j = await r.json().catch(() => ({})) as { url?: string; error?: string; code?: string };
-  if (!r.ok || !j.url) return { ok: false, code: r.status === 401 ? 'auth' : j.code === 'sold_out' ? 'sold_out' : 'refused', message: j.error ?? `The checkout could not start (${r.status}).` };
+  if (!r.ok || !j.url) return { ok: false, code: r.status === 401 ? 'auth' : j.code === 'sold_out' || j.code === 'all_held' ? j.code : 'refused', message: j.error ?? `The checkout could not start (${r.status}).` };
   // only ever send the player to Stripe's own page
   if (!/^https:\/\/checkout\.stripe\.com\//.test(j.url)) return { ok: false, code: 'refused', message: 'The checkout link was not Stripe\'s. Nothing was charged.' };
   sessionSave(PENDING, { sku: item.sku, at: Date.now() });
@@ -197,7 +197,7 @@ async function giveBack(sku: string) {
 // a payment the server refused: every one is refunded in full by the webhook
 const REFUNDED = 'so nothing new was added and your payment is being refunded in full. Stripe emails you when it is.';
 const REFUSED: Record<string, string> = {
-  none_left: `All ${FOUNDER_LIMIT} Founder Editions were taken before this payment went through, ${REFUNDED} The regular OC Hypercar drives exactly the same.`,
+  none_left: `No Founder Edition was left when this payment went through, ${REFUNDED} The regular OC Hypercar drives exactly the same.`,
   duplicate: `This account already has an OC Hypercar Founder Edition, and it is one to a player, ${REFUNDED}`,
   owned: `This account already has the OC Hypercar, ${REFUNDED}`,
   window: `This item was no longer sold when the checkout started, ${REFUNDED}`,
@@ -254,13 +254,15 @@ export async function confirmReturn(onState: (s: ReturnState) => void): Promise<
 // live: which skus the server will sell right now (available, in window, and, with live Stripe keys, built and in the
 // game), and how many of the limited one are left, by its own count (from a live store only). null: it didn't answer.
 // Test mode sells every available item, and has no count.
-export async function onSaleFromServer(): Promise<{ on_sale: string[]; livemode: boolean; left?: Record<string, number> } | null> {
+export async function onSaleFromServer(): Promise<{ on_sale: string[]; livemode: boolean; left?: Record<string, number>; sold_out?: Record<string, boolean> } | null> {
   if (!CONFIG.live) return null;
   try {
     // (a server that hasn't answered in 12 seconds is silent: the store says so and offers Try again)
     const r = await fetch(`${CONFIG.supabaseUrl}/functions/v1/create-checkout`, { headers: sbHeaders(null, false), signal: AbortSignal.timeout?.(12000) });
-    const j = r.ok ? await r.json() as { on_sale?: string[]; livemode?: boolean; left?: Record<string, number> } : null;
-    return Array.isArray(j?.on_sale) ? { on_sale: j.on_sale, livemode: j.livemode === true, left: j.left } : null;
+    const j = r.ok ? await r.json() as { on_sale?: string[]; livemode?: boolean; left?: Record<string, number>; sold_out?: Record<string, boolean> } : null;
+    if (!Array.isArray(j?.on_sale)) return null;
+    setLiveStore(j.livemode === true);                    // (a live store looks past what test purchases gave)
+    return { on_sale: j.on_sale, livemode: j.livemode === true, left: j.left, sold_out: j.sold_out };
   } catch { return null; }
 }
 
