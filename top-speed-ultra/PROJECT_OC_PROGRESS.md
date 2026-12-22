@@ -17021,3 +17021,15 @@ Pictures: `control/onfoot/chad-fans-2026-12-21/emote/`:
 - **v96** built 7:41 PM PT in the release worktree from 19136d8ad (Chad's suit and sunglasses, the engine about half as loud
   under throttle, the Fan Club emote). Checks running; results follow in the next entry.
 
+## 2026-12-21 ~8:43 PM PT: three trailers planned; the dark line round cars on wet streets
+
+- Plans, shots, captions, cuts, posts and capture patches: `control/trailers-2026-12-21/` (T1 After Dark, 30.0 s, 735 frames; T2 Heat 5,
+  23.2 s, 639 frames; T3 Friday Night in OC, 35.9 s, 721 frames). Checked in Node, on wireframes and stand-ins only: nothing has been
+  captured and nobody has listened to a sound mix.
+- Waits: T1 on neon pass 4 and the doors; T2 on speed and Pursuit, crazier (`t2-h1` needs nothing); T3 on Chad's third look, the crowd and
+  the doors. T2's street-steal shot assumes touch-to-steal: with the first-person Cops and Robbers use `t2-steal-b` or reshoot it.
+- All three show Ultra graphics: every end card and post needs "Ultra graphics sold separately" (T3 has it; check T1 and T2).
+- To check when the doors merge: T1's planner reports that the Founder Edition's number plate is fixed to the cabin, so it would hang
+  in the open doorway when the door rises.
+- Game fix from two of the planners: `contactPatch` in `src/preview/car.ts` now sets `userData.noAO`, so ambient occlusion no longer
+  sees the shadow patch under a car. Not yet seen in a browser; check a wet street in Ultra on the next build.
