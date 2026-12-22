@@ -84,7 +84,7 @@
       mail: "Email {email}",
       optional: "{label} (optional)",
       day_time: "{day} at {time}",
-      yes: "Yes"
+      yes: "Yes", no: "No"
     },
     pay: {
       subtotal: "Subtotal", total: "Total", tax: "Tax", tip: "Tip", discount: "Discount", gift: "Paid from a gift card", credit: "Paid with your credit", credit_plan: "Covered by your plan", code_used: "Code {code}",
@@ -99,7 +99,8 @@
       kept: "We keep this time for you for {minutes} minutes.",
       paid: "Done. {amount} is paid.",
       held: "Done. {amount} is held on your card, not charged.",
-      saved: "Done. Your card is saved.",
+      setup_now: "Your card is kept on file. Nothing is charged now.",
+      saved: "Card saved.",
       processing: "Your payment is still going through. We will email you when it is done.",
       declined: "The payment did not go through and nothing was charged. Try again, or use another card.",
       lost: "That time was just taken.",
@@ -128,7 +129,10 @@
       reason_too_soon: "It is too late to book for {day}.",
       reason_too_far: "{day} is further ahead than we take bookings.",
       reason_out_of_area: "That address is outside the area we cover.",
-      reason_not_that_day: "We are not in your area on {day}. Pick another day."
+      reason_not_that_day: "We are not in your area on {day}. Pick another day.",
+      // The shop's own sentence comes with this one, and goes first. See whyNone.
+      reason_short_day: "There is not enough time left on {day} for this.",
+      reason_other: "Nothing is free on {day}."
     },
     fields: {
       missing: "Please fill this in.",
@@ -143,7 +147,7 @@
     manage: {
       title: "Your booking",
       title_past: "Your visit",
-      title_cancelled: "This booking is cancelled",
+      title_cancelled: "This booking is canceled",
       title_expired: "This booking was not finished",
       title_no_show: "Missed visit",
       loading: "Looking up your booking",
@@ -152,7 +156,7 @@
       wrong_link: "This link does not work. Sign in with your email to see your visits.",
       to_account: "Sign in with your email",
       status_pending: "The payment step is not finished yet, so this time is only kept for a few minutes.",
-      status_arrived: "You are checked in.",
+      status_arrived: "You're checked in.",
       status_past: "This visit is in the past, so it can not be changed any more.",
       status_cancelled: "Nothing more is needed from you.",
       status_expired: "The payment step was not finished in time. Nothing was booked and nothing is charged.",
@@ -184,7 +188,7 @@
       cancel_title: "Cancel this booking?",
       cancel_yes: "Yes, cancel it",
       cancel_no: "Keep my booking",
-      cancelled: "Your booking is cancelled.",
+      cancelled: "Your booking is canceled.",
       card: "Use a different card",
       card_title: "Use a different card for this booking",
       card_saved: "Your new card is saved for this booking.",
@@ -224,7 +228,8 @@
       ended: "You were signed out because it has been a while. Please sign in again.",
       upcoming: "Coming up", none_upcoming: "Nothing is booked right now.",
       change: "Change or cancel",
-      past: "Past visits", again: "Book again", order_again: "Order again",
+      checked_in: "You're checked in.", left_to_pay: "{amount} is left to pay.", nothing_left: "Nothing is left to pay.",
+      past: "Past visits", past_cancelled: "Past and canceled", cancelled_on: "Canceled on {day}.", again: "Book again", order_again: "Order again",
       photos: "Your photos",
       per_week: "week", per_month: "month", per_year: "year",
       credits: "Visits you have paid for", credit_left: "{left} left", until: "Use by {day}", no_end: "No end date",
@@ -239,7 +244,7 @@
       receipts: "Receipts", on_its_way: "On its way back to you",
       cards: "Saved cards", card_line: "{brand} ending {last4}", card_ends: "Expires {month}/{year}", card_remove: "Remove", card_remove_title: "Remove this card?", card_remove_ask: "The card ending {last4} is no longer kept on file.", card_remove_yes: "Yes, remove it", card_remove_no: "Keep it", card_removed: "The card is removed.", card_sample: "sample card",
       vehicles: "Your vehicles", vehicle_add: "Add a vehicle", vehicle_edit: "Change", vehicle_title: "Vehicle", vehicle_save: "Save", vehicle_saved: "Your vehicle is saved.", vehicle_remove: "Remove", vehicle_remove_title: "Remove this vehicle?", vehicle_remove_ask: "{vehicle} is taken off your account.", vehicle_remove_yes: "Yes, remove it", vehicle_remove_no: "Keep it", vehicle_removed: "The vehicle is removed.",
-      year: "Year", make: "Make", model: "Model", color: "Colour", plate: "Licence plate", size: "Size",
+      year: "Year", make: "Make", model: "Model", color: "Color", plate: "License plate", size: "Size",
       details: "Your details", name: "Name", phone: "Phone", line1: "Street address", city: "City", postal: "ZIP code", news: "Email me reminders and news from the shop", save: "Save", saved: "Your details are saved.",
       signout: "Sign out"
     },
@@ -255,7 +260,7 @@
       status_making: "We are making it now.",
       status_ready: "It is ready. You can pick it up.",
       status_picked_up: "Picked up. Thank you.",
-      status_cancelled: "This order is cancelled.",
+      status_cancelled: "This order is canceled.",
       status_expired: "The payment was not finished in time. Nothing was ordered and nothing is charged.",
       pickup: "Ready about {time}",
       pickup_day: "Ready on {day} at {time}",
@@ -268,8 +273,8 @@
       cancel_ask_free: "Nothing was charged.",
       cancel_yes: "Yes, cancel it",
       cancel_no: "Keep my order",
-      cancelled: "Your order is cancelled. {amount} is on its way back to your card.",
-      cancelled_free: "Your order is cancelled.",
+      cancelled: "Your order is canceled. {amount} is on its way back to your card.",
+      cancelled_free: "Your order is canceled.",
       late: "We could not look just now. We will try again."
     },
     purchase: {
@@ -279,7 +284,7 @@
       old_link: "This link is too old to use. Please ask the shop for a new one.",
       wrong_link: "This link does not work. Please use the one in your email.",
       status_pending: "The payment is not finished yet.",
-      status_cancelled: "This was cancelled.",
+      status_cancelled: "This was canceled.",
       status_refunded: "This was refunded and can not be used.",
       worth: "Worth {amount}", worth_service: "Good for: {name}", balance: "{amount} left",
       sent_to: "For {name}", from: "From {name}", deliver: "It is emailed on {day}.", delivered: "It is emailed to {email}.",
@@ -297,7 +302,7 @@
       subtotal: "Subtotal", total: "Total", paid: "Paid", tax: "Tax", tip: "Tip", discount: "Discount", gift: "Paid from a gift card", credit: "Paid with your credit", credit_plan: "Covered by your plan", code_used: "Code {code}",
       print: "Print",
       cancel: "Cancel and get a refund", cancel_title: "Cancel and get your money back?", cancel_ask: "The code stops working and {amount} goes back to your card.", cancel_ask_plain: "The code stops working and your money goes back to your card.",
-      cancel_yes: "Yes, cancel it", cancel_no: "Keep it", cancelled: "It is cancelled. Your money is on its way back to your card."
+      cancel_yes: "Yes, cancel it", cancel_no: "Keep it", cancelled: "It is canceled. Your money is on its way back to your card."
     },
     gift: {
       title: "A gift from {from}", title_plain: "Your gift card",
@@ -309,7 +314,7 @@
       until: "Use by {day}", show: "Show this at the counter, or type the code when you book.", sign: "Signed by hand by {from}", print: "Print"
     },
     paylink: {
-      title: "Pay {shop}",
+      title: "Pay {shop}", title_for: "Payment: {what}",
       loading: "Looking up the payment",
       no_link: "Open the link the shop sent you to pay here.",
       old_link: "This link is closed. Please ask the shop for a new one.",
@@ -473,11 +478,31 @@
     return "c-" + part.name + "__" + name;
   }
 
+  function wordsFor(part, key) {
+    const from = [part.opts.text || {}, WORDS[part.name], WORDS.every].find(function (words) { return Object.prototype.hasOwnProperty.call(words, key) && words[key] !== undefined; });
+    return from ? from[key] : undefined;
+  }
+
   function say(part, key, values) {
-    const own = part.opts.text || {};
-    const sentence = own[key] !== undefined ? own[key] : WORDS[part.name][key] !== undefined ? WORDS[part.name][key] : WORDS.every[key];
+    const sentence = wordsFor(part, key);
     if (sentence === undefined) throw new Error("CoreParts." + part.name + ": no sentence called " + key);
     return fill(sentence, values);
+  }
+
+  /* For words that go with a state of the shop's: null for one this file does not know, and never the state itself. */
+  function sayState(part, key, values) {
+    const sentence = wordsFor(part, key);
+    return sentence === undefined ? null : fill(sentence, values);
+  }
+
+  /* Words for a person: more than one, and no name with an underscore in it. A code word stays off the page. */
+  function readable(text) {
+    return typeof text === "string" && /^[^(]\S*\s+\S/.test(text.trim()) && !/(^|[\s("'])[a-z]+(_[a-z]+)+\b(?!\S*@)/.test(text) ? text : null;
+  }
+
+  /* On a page an hour stays on one line with its AM. */
+  function tied(text) {
+    return String(text || "").replace(/ (?=[AP]M\b)/g, "\u00a0");
   }
 
   function tell(part, what, detail) {
@@ -488,9 +513,9 @@
   function innerOpts(part, name, more) {
     const own = (part.opts.inner || {})[name] || {};
     return Object.assign({
-      level: level(part, 1), appearance: part.opts.appearance, fonts: part.opts.fonts,
+      level: level(part, 1), appearance: part.opts.appearance, fonts: part.opts.fonts, calendar: part.opts.calendar,
       on: function (what, detail) { tell(part, what, detail); }
-    }, own, more);
+    }, own, more, { within: part }); // the lines that must show stand once, in the outermost part
   }
 
   function nest(part, kid) {
@@ -561,6 +586,18 @@
 
   /* ---------- the lines a site can style but not leave out ---------- */
 
+  function outermost(part) {
+    return part.opts.within ? outermost(part.opts.within) : part;
+  }
+
+  /* While the payment step is open its own note says all of it, so the line at the foot goes, and comes back after. */
+  function footLine(part, isOn) {
+    const outer = outermost(part);
+    const line = Array.from(outer.foot.children).find(function (node) { return node.classList.contains("c-note--preview"); });
+    if (!isOn && line) line.remove();
+    if (isOn && !line && !outer.closed && outer.core.mode === "demo") outer.foot.prepend(previewLine(outer.core));
+  }
+
   function previewLine(core) {
     return core.mode === "demo" ? make("p", { class: "c-note c-note--preview", text: PREVIEW_LINE }) : null;
   }
@@ -574,7 +611,7 @@
 
   function drawFoot(part, sampleNames) {
     part.foot.replaceChildren();
-    add(part.foot, [previewLine(part.core)].concat(sampleLines(part.core, sampleNames || [])));
+    add(part.foot, [part.opts.within ? null : previewLine(part.core)].concat(sampleLines(part.core, sampleNames || [])));
   }
 
   /* ---------- pressing a button that takes a while ---------- */
@@ -621,7 +658,9 @@
   function problemWords(part, error) {
     const given = error || {};
     const own = (part.opts.text || {})["error_" + given.code];
-    return own || given.message || say(part, "broken");
+    if (own || readable(given.message)) return own || given.message;
+    // A refusal without words. The core knows some for every code there is.
+    return given.code && typeof part.core.sentence === "function" ? part.core.sentence({ code: given.code }) : say(part, "broken");
   }
 
   /* An empty line that speaks as soon as it is filled. */
@@ -752,6 +791,12 @@
   }
 
   /* "2 x Taco, Cheese, Red salsa" */
+  /* Stripe's names for cards, as they stand on the card. */
+  function brandName(brand) {
+    const names = { visa: "Visa", mastercard: "Mastercard", amex: "American Express", discover: "Discover", diners: "Diners Club", jcb: "JCB", unionpay: "UnionPay", eftpos_au: "Eftpos", cartes_bancaires: "Cartes Bancaires", link: "Link" };
+    return names[String(brand || "").toLowerCase()] || (/^[a-z ]+$/i.test(brand || "") && brand !== "unknown" ? capital(brand) : "Card");
+  }
+
   function lineText(line) {
     const extras = [].concat(line.variants || [], line.options || []).map(function (extra) { return extra && extra.name; }).filter(Boolean);
     const count = line.qty > 1 ? line.qty + " x " : "";
@@ -912,6 +957,7 @@
   /* ---------- pay ----------
 
      opts: what       "booking" | "order" | "gift" | "pack" | "plan" | "code" | "link" | "card": gives the button its words
+           heading    false leaves the title out, for a place that has a heading of its own
            onNext     (slot) => ...  the time was lost and the customer picked one of the next free ones
            onRestart  () => ...      the payment can not be tried again. Take the customer back to the form
            query      { lines, partySize, resourceId } to look for the next free times with
@@ -932,6 +978,7 @@
     let isMounted = false;
     part.ended = function () {
       if (isMounted) core.pay.unmount();
+      if (part.opts.within) footLine(part, true);
       settle(null);
     };
     // Nothing to pay and no card to keep: the core has confirmed it already.
@@ -949,6 +996,8 @@
     const restart = button(part, say(part, "restart"), function () { part.opts.onRestart(); }, "quiet");
     const again = button(part, say(part, "again"), function () { mount(true); }, "quiet");
     const row = buttons(part, [go, again, restart]);
+    let ahead = [];
+    let prices = null;
     again.hidden = true;
     restart.hidden = true;
     draw();
@@ -963,15 +1012,30 @@
     function draw() {
       const titles = { setup: "title_setup", hold: "title_hold" };
       const minutes = (core.shop.booking || {}).holdMinutes;
-      clearBody(part, [
-        title(part, say(part, titles[payment.mode] || "title")),
-        part.opts.quote ? pairs(part, "money", quoteRows(part, part.opts.quote)) : null,
-        pairs(part, "summary", summaryRows(part, payment.summary)),
+      const words = say(part, titles[payment.mode] || "title");
+      const isSetup = payment.mode === "setup";
+      const sentences = Object.assign({}, payment.sentences);
+      // Before the card is saved nothing says that it is. The shop's own sentence goes first.
+      if (isSetup && !sentences.now) sentences.now = say(part, "setup_now");
+      ahead = [
+        pairs(part, "summary", summaryRows(part, notSaidYet(part, payment, sentences))),
         what === "booking" && minutes ? paragraph(part, "kept", say(part, "kept", { minutes: minutes })) : null,
-        step, terms(part, payment.sentences), line, ways, row
-      ]);
-      add(part.foot, sampleLines(core, ["policy"]));
-      if (part.opts.focus !== false) focusOn(part.titleNode);
+        terms(part, sentences)
+      ];
+      prices = part.opts.quote ? pairs(part, "money", quoteRows(part, part.opts.quote)) : null;
+      clearBody(part, [part.opts.heading === false ? null : title(part, words), prices, ahead[0], ahead[1], step, ahead[2], line, ways, row]);
+      if (part.opts.heading === false) part.root.setAttribute("aria-label", words);
+      if (!part.opts.within || what === "link") add(part.foot, sampleLines(core, ["policy"]));
+      if (part.opts.focus !== false) focusOn(top());
+    }
+
+    function top() {
+      return part.titleNode || part.root;
+    }
+
+    /* What is said about money that is still to be taken goes once it is taken, or can not be any more. */
+    function clearAhead() {
+      ahead.forEach(function (node) { if (node) node.remove(); });
     }
 
     async function mount(byHand) {
@@ -981,12 +1045,13 @@
       note(part, say(part, "loading"));
       part.root.classList.add("is-busy");
       isMounted = true;
-      const answer = await look(part, function () { return core.pay.mount(step, payment, { appearance: part.opts.appearance, fonts: part.opts.fonts, text: part.opts.text, summary: false, keep: { what: what || null, token: part.opts.token || null } }); });
+      const answer = await look(part, function () { return core.pay.mount(step, payment, { appearance: part.opts.appearance, fonts: part.opts.fonts, text: part.opts.text, summary: false, legend: false, keep: { what: what || null, token: part.opts.token || null } }); });
       if (!answer) return;
       loaded(part);
       note(part, "");
-      // The core draws this line itself. Look, so that it is there whatever the core's version.
-      if (core.mode === "demo" && !step.textContent.includes(PREVIEW_LINE)) step.append(previewLine(core));
+      // The core's step has a note that says it is a preview, in its words or in the site's. One is enough.
+      if (core.mode === "demo" && !step.querySelector(".c-paystep__note") && !step.textContent.includes(PREVIEW_LINE)) step.append(previewLine(core));
+      if (part.opts.within) footLine(part, false);
       if (answer.ok) go.removeAttribute("aria-disabled");
       else {
         showProblem(line, problemWords(part, answer.error));
@@ -1011,35 +1076,59 @@
 
     function refusalWords(answer) {
       if (answer.error) return problemWords(part, answer.error);
-      return (answer.failure && answer.failure.message) || answer.message || say(part, "declined");
+      return readable((answer.failure || {}).message) || readable(answer.message) || say(part, "declined");
     }
 
     function finished(answer) {
       const waiting = answer.status === "processing";
       const words = { pay: "paid", hold: "held", setup: "saved" };
       row.remove();
+      clearAhead();
       part.root.classList.add("is-done");
-      note(part, waiting ? answer.message || say(part, "processing") : say(part, words[payment.mode] || "paid", { amount: cash(part, amount) }));
-      focusOn(part.titleNode);
+      note(part, waiting ? readable(answer.message) || say(part, "processing") : say(part, words[payment.mode] || "paid", { amount: cash(part, amount) }));
+      focusOn(top());
       tell(part, PAID_AS[what] || "paid", { what: what, answer: answer });
       settle(answer);
     }
 
-    /* It can not be finished any more: the time went to someone else, or the card failed too often. */
+    /* It can not be finished any more: the time went to someone else, the time to pay ran out, or the card failed too
+       often. One sentence says so, one button goes on, and nothing is left about a payment that will not be made. */
     function lost(answer) {
       const error = answer.error || { code: answer.status === "undone" ? "slot_taken" : "payment_failed", message: refusalWords(answer), field: null };
       if (isMounted) core.pay.unmount();
       isMounted = false;
       step.replaceChildren();
+      clearAhead();
+      if (prices) prices.remove();
+      footLine(part, true);
       go.remove();
       again.hidden = true;
       restart.hidden = typeof part.opts.onRestart !== "function";
       showProblem(line, refusalWords(answer));
-      if (what === "booking") nextTimes(part, answer.next || error.next, ways, say(part, "lost_next"));
+      // Other times only when it was the time that went. Someone who was too slow with the card may still have this one.
+      if (what === "booking" && (answer.next || error.next || error.code === "slot_taken")) nextTimes(part, answer.next || error.next, ways, say(part, "lost_next"));
       focusOn(line);
       tell(part, "lost", { what: what, error: error });
       settle({ ok: false, status: answer.status || null, error: error });
     }
+  }
+
+  // What the core calls the rows that say when the card is charged. Any other row names a thing, and stays.
+  const CHARGE_ROW = /charged now$|^Held on your card|^Due at the visit$|^Charged to your card before/i;
+
+  /* The rows whose amount the terms do not say already: one sum is on the page once. Only a row goes, never a sentence. */
+  function notSaidYet(part, payment, sentences) {
+    const said = [sentences.now, sentences.later].filter(Boolean);
+    return (payment.summary || []).filter(function (row) {
+      if (payment.mode === "setup" && !row.cents) return false; // "Card saved" is not true yet
+      if (!CHARGE_ROW.test(row.label)) return true;
+      const amount = cash(part, row.cents);
+      const at = said.findIndex(function (sentence) {
+        return sentence.split(amount).slice(1).some(function (rest) { return !/^[.,]?\d/.test(rest); }); // "$2" is not in "$20"
+      });
+      if (at >= 0) said.splice(at, 1);
+      return at < 0;
+    });
   }
 
   /* The terms, right above the button that agrees to them. No sentence is ever left out. */
@@ -1153,9 +1242,13 @@
       chosen.replaceChildren();
       chosen.removeAttribute("aria-labelledby");
       chosen.removeAttribute("role");
+      const told = days.map(function (day) { return readable(day.message); }).filter(Boolean);
       const words = later.hidden && from <= today ? say(part, "none_ahead") : say(part, "none", { from: dateText(core, from), to: dateText(core, days.length ? days[days.length - 1].date : from) });
       add(chosen, paragraph(part, "none", words));
-      part.status.textContent = words;
+      // Every day that is open is too short for it: then the first one's sentence is the answer, and not that it is busy.
+      const isShort = told.length > 0 && days.every(function (day) { return readable(day.message) || ["closed", "too_soon", "too_far"].includes(day.reason); });
+      if (isShort) add(chosen, paragraph(part, "none", told[0]));
+      part.status.textContent = isShort ? words + " " + told[0] : words;
       const full = days.find(function (day) { return day.reason === "full"; });
       if (full && part.opts.waitUntil === true) add(chosen, waitBox(full.date));
     }
@@ -1191,7 +1284,8 @@
       const ms = noon(core, day.date);
       const words = { day: dayText(core, ms), left: day.left };
       // A full day can still be opened when the site offers its waiting list.
-      const canOpen = day.open || (day.reason === "full" && typeof part.opts.onWait === "function");
+      // And one that comes with a sentence of the shop's: it says what to do instead.
+      const canOpen = day.open || (day.reason === "full" && typeof part.opts.onWait === "function") || !!readable(day.message);
       const counts = typeof day.left === "number" && day.left > 0;
       const left = day.open ? (counts ? say(part, "free", words) : "") : say(part, day.reason === "full" ? "full" : day.reason === "closed" ? "closed" : "off");
       const isShort = part.opts.short === true;
@@ -1235,7 +1329,7 @@
       const given = answer.ok ? answer.slots || [] : [];
       const slots = given.filter(function (slot) { return slot.start !== part.opts.without; });
       if (!slots.length) {
-        const words = given.length ? say(part, "none_other", { day: dateText(core, date) }) : answer.ok ? say(part, WORDS.times["reason_" + answer.reason] ? "reason_" + answer.reason : "reason_full", { day: dateText(core, date) }) : problemWords(part, answer.error);
+        const words = given.length ? say(part, "none_other", { day: dateText(core, date) }) : answer.ok ? whyNone(answer, dateText(core, date)) : problemWords(part, answer.error);
         add(chosen, make("p", { class: cls(part, "none"), text: words }));
         // Only a day that is full can open again.
         if (answer.ok && (!answer.reason || answer.reason === "full")) add(chosen, waitBox(date));
@@ -1258,6 +1352,13 @@
       part.status.textContent = say(part, slots.length === 1 ? "found_one" : "found", words);
     }
 
+    /* Why a day has nothing: the site's words for it, the shop's own sentence, or ours. */
+    function whyNone(answer, day) {
+      const key = "reason_" + (answer.reason || "full");
+      const own = (part.opts.text || {})[key];
+      return own ? fill(own, { day: day }) : readable(answer.message) || sayState(part, key, { day: day }) || say(part, "reason_other", { day: day });
+    }
+
     /* Whole days have no morning and no evening. */
     function partsOfDay(date, slots) {
       if (isWholeDay || service.mode === "days") return [{ name: null, slots: slots }];
@@ -1273,7 +1374,7 @@
     }
 
     function slotButton(slot, date, isPriced) {
-      const words = isWholeDay ? say(part, "take_day", { day: dateText(core, date) }) : slot.label || clock(core, slot.start);
+      const words = isWholeDay ? say(part, "take_day", { day: dateText(core, date) }) : tied(slot.label) || clock(core, slot.start);
       const shows = (service.mode === "session" || service.mode === "day") && typeof slot.left === "number";
       // "Quiet", "Family": which kind of session it is.
       const kind = slot.kind || slot.name;
@@ -1497,6 +1598,8 @@
   /* ---------- manage ----------
 
      opts: token    the manage token. Without it the link the page was opened with is read (#m=)
+           calendar false leaves "Add to calendar" out, for a shop that has not said how long its visits take. A function
+                    (booking) => ({ title, note }) gives the entry words of the site's own
      Told to opts.on: "loaded", "moved", "changed", "cancelled", "card", "form". detail.booking is the booking as it is now.
      Also "picture" and "picture_removed", from the pictures in it. */
 
@@ -1537,7 +1640,7 @@
       const state = stateOf();
       const isComing = state === "confirmed" || state === "arrived";
       part.root.setAttribute("data-status", state);
-      const words = WORDS.manage["status_" + state] ? say(part, "status_" + state) : null;
+      const words = sayState(part, "status_" + state);
       const sentences = ((booking.quote || {}).policy || {}).sentences || {};
       clearBody(part, [
         title(part, say(part, WORDS.manage["title_" + state] ? "title_" + state : "title")),
@@ -1551,8 +1654,7 @@
         picturesBox(),
         actionsBox(isComing)
       ]);
-      part.foot.replaceChildren();
-      add(part.foot, [previewLine(core)].concat(isComing ? sampleLines(core, ["hours", "policy"]) : []));
+      drawFoot(part, isComing ? ["hours", "policy"] : []);
       if (focus) focusOn(part.titleNode);
     }
 
@@ -1580,7 +1682,7 @@
         isComing ? calendarLink(part, now.booking) : null,
         isComing ? directionsLink(part, now.booking) : null
       ].filter(Boolean);
-      const isStuck = isComing && !can.move && !can.cancel;
+      const isStuck = stateOf() === "confirmed" && !can.move && !can.cancel; // someone who is there already asks at the desk
       const ask = isStuck ? [paragraph(part, "state", say(part, "closed_online"))].concat(contactLinks(part)) : [];
       if (!row.length && !ask.length) return null;
       return make("div", { class: cls(part, "actions") }, ask.concat(row.length ? buttons(part, row) : []));
@@ -2004,7 +2106,8 @@
     const place = make("div", {});
     add(panel.box, [place, buttons(part, button(part, say(part, "back"), function () { closePanel(part, true); }, "quiet"))]);
     const step = inPanel(part, panel, pay(part.core, place, answer.payment, innerOpts(part, "pay", {
-      what: "card", focus: false, level: level(part, 2), onRestart: function () { closePanel(part, true); }
+      // The panel has the heading, and its own way back when this can not be finished.
+      what: "card", focus: false, level: level(part, 2), heading: false
     })));
     step.promise.then(function (result) {
       if (result && result.ok && !part.closed) then(result);
@@ -2077,7 +2180,14 @@
   }
 
   function calendarLink(part, booking) {
-    const file = part.core.ics(booking);
+    const wanted = part.opts.calendar;
+    if (wanted === false) return null;
+    let file = null;
+    try {
+      file = part.core.ics(booking, typeof wanted === "function" ? wanted(booking) : undefined);
+    } catch (err) {
+      return null; // a booking without a time yet has no entry
+    }
     // The one address that is not https: the calendar file the core made in this page.
     if (typeof file !== "string" || !file.startsWith("data:text/calendar")) return null;
     return make("a", { class: cls(part, "link"), href: file, download: "booking-" + (booking.ref || "visit") + ".ics", text: say(part, "calendar") });
@@ -2193,12 +2303,12 @@
       part.root.setAttribute("data-status", "signed-in");
       clearBody(part, [
         title(part, name ? say(part, "title_named", { name: name }) : say(part, "title")),
-        section("upcoming", me.upcoming, visitItem) || section("upcoming", [null], function () { return paragraph(part, "none", say(part, "none_upcoming")); }),
+        section("upcoming", me.upcoming, visitItem) || ((core.shop.services || []).length ? section("upcoming", [null], function () { return paragraph(part, "none", say(part, "none_upcoming")); }) : null),
         section("plan", (me.plans || []).length ? me.plans : me.plan ? [me.plan] : [], planItem),
         section("credits", me.credits, creditItem),
         section("passes", me.passes, passItem),
         section("orders", me.orders, orderItem),
-        section("past", me.past, pastItem),
+        section("past", me.past, pastItem, null, pastName()),
         section("photos", (me.photos || []).length ? [me.photos] : [], photosItem),
         section("receipts", me.receipts, receiptItem),
         section("cards", me.cards, cardItem),
@@ -2208,10 +2318,17 @@
       ]);
     }
 
-    function section(name, list, item, more) {
+    /* A visit that was called off is not a past visit. A site's own words for the list stay as they are. */
+    function pastName() {
+      const own = part.opts.text || {};
+      const hasOne = (me.past || []).some(function (visit) { return visit.status === "cancelled"; });
+      return hasOne && (own.past === undefined || own.past_cancelled !== undefined) ? "past_cancelled" : "past";
+    }
+
+    function section(name, list, item, more, words) {
       const items = (list || []).map(item).filter(Boolean);
       if (!items.length && !more) return null;
-      const head = heading(part, 1, say(part, name), "section-title");
+      const head = heading(part, 1, say(part, words || name), "section-title");
       return make("section", { class: cls(part, "section") + " " + cls(part, "section--" + name), "aria-labelledby": head.id }, [
         head, items.length ? make("ul", { class: cls(part, "list") }, items.map(function (node) { return make("li", { class: cls(part, "item") }, node); })) : null, more
       ]);
@@ -2241,7 +2358,14 @@
       ];
     }
 
+    /* Someone who sits in the chair does not move or cancel any more. */
+    function arrivedItem(visit) {
+      const due = isAmount(visit.due) ? say(part, "left_to_pay", { amount: cash(part, visit.due) }) : visit.due === 0 && visit.paid > 0 ? say(part, "nothing_left") : null;
+      return visitWords(visit).concat([paragraph(part, "state", say(part, "checked_in")), paragraph(part, "item-money", due)]);
+    }
+
     function visitItem(visit) {
+      if (visit.status === "arrived") return arrivedItem(visit);
       const token = visit.token;
       const open = !token ? null : button(part, say(part, "change"), function (opener) {
         const panel = openPanel(part, opener, say(part, "change"));
@@ -2261,11 +2385,22 @@
     }
 
     function pastItem(visit) {
-      const cancelled = ["cancelled", "no_show"].includes(visit.status) ? paragraph(part, "item-note", say(borrowed(part, "manage"), visit.status === "cancelled" ? "title_cancelled" : "title_no_show")) : null;
-      const kept = (visit.visit || []).map(function (field) {
-        return field && field.value !== undefined && field.value !== null && typeof field.value !== "object" ? [field.label, String(field.value)] : null;
-      });
+      const when = visit.status === "cancelled" && visit.cancelledAt ? say(part, "cancelled_on", { day: dayText(core, visit.cancelledAt) }) : null;
+      const cancelled = ["cancelled", "no_show"].includes(visit.status) ? paragraph(part, "item-note", when || say(borrowed(part, "manage"), visit.status === "cancelled" ? "title_cancelled" : "title_no_show")) : null;
+      const kept = (visit.visit || []).map(function (field) { return field ? [field.label, fieldText(field)] : null; });
       return visitWords(visit).concat([cancelled, pairs(part, "facts", kept.filter(Boolean)), photosItem(visit.photos), picturesItem(visit.pictures), againButton(visit, "again", [linesText(visit.lines), dayText(core, visit.start)])]);
+    }
+
+    /* What staff filled in, as words: yes and no for a tick, and the name of a choice instead of its id. */
+    function fieldText(field) {
+      const value = field.value;
+      if (value === true || value === false) return say(part, value ? "yes" : "no");
+      if (value === undefined || value === null || typeof value === "object") return null;
+      const known = (core.shop.visitFields || []).find(function (one) { return one.id === field.id; }) || field;
+      const choice = (known.choices || []).find(function (one) { return one && one.id === value; });
+      if (choice) return choice.name;
+      // An id this page knows no name for. "long_oval" is read as "Long oval".
+      return field.type === "choice" && /^[a-z0-9]+([_-][a-z0-9]+)+$/.test(value) ? capital(value.replace(/[_-]/g, " ")) : String(value);
     }
 
     /* The ones the shop shared with this client. Those that belong to no visit on the page stand on their own. */
@@ -2314,7 +2449,7 @@
       return [
         make("p", { class: cls(part, "item-when") }, [say(part, "order_number", { number: order.number || "" }), at ? ", " : null, at ? timeNode(at, whenText(part, at)) : null]),
         paragraph(part, "item-what", linesText(order.lines)),
-        paragraph(part, "item-note", say(borrowed(part, "order"), "status_" + order.status)),
+        paragraph(part, "item-note", sayState(borrowed(part, "order"), "status_" + order.status)),
         paragraph(part, "item-money", cash(part, (order.quote || {}).totalCents || 0)),
         href ? buttons(part, follow(order, href)) : null,
         againButton(order, "order_again", [say(part, "order_number", { number: order.number || "" })])
@@ -2338,7 +2473,7 @@
     }
 
     function cardItem(card) {
-      const words = say(part, "card_line", { brand: capital(card.brand || "card"), last4: card.last4 });
+      const words = say(part, "card_line", { brand: brandName(card.brand), last4: card.last4 });
       const remove = button(part, say(part, "card_remove"), function (opener) {
         const panel = openPanel(part, opener, say(part, "card_remove_title"));
         askFirst(part, panel, { ask: say(part, "card_remove_ask", { last4: card.last4 }), yes: say(part, "card_remove_yes"), no: say(part, "card_remove_no") },
@@ -2616,7 +2751,7 @@
       loaded(part);
       draw(answer.line);
       if (hadFocus) focusOn(part.titleNode);
-      if (isNew) note(part, say(part, "status_" + status));
+      if (isNew) note(part, sayState(part, "status_" + status));
       tell(part, "status", { order: current });
     }
 
@@ -2631,7 +2766,7 @@
       const isLive = isOpen || current.status === "ready";
       clearBody(part, [
         title(part, current.number ? say(part, "title", { number: current.number }) : say(part, "title_plain")),
-        paragraph(part, "state", say(part, "status_" + current.status)),
+        paragraph(part, "state", sayState(part, "status_" + current.status)),
         time,
         current.status === "received" && ahead > 0 ? paragraph(part, "line", say(part, ahead === 1 ? "ahead_one" : "ahead", { count: ahead })) : null,
         linesList(part, current.lines),
@@ -2712,6 +2847,7 @@
     let now = null;
     let shown = null;
     let timer = null;
+    let money = null;    // the prices and what was paid
     drawFoot(part);
     part.reload = function () { return load(null); };
     part.offs.push(function () { clearTimeout(timer); });
@@ -2719,6 +2855,7 @@
     const seen = function () { if (!document.hidden && now && hasPlace()) refresh(); };
     document.addEventListener("visibilitychange", seen);
     part.offs.push(function () { document.removeEventListener("visibilitychange", seen); });
+    onPrint(part, function () { return now && now.purchase.kind === "gift" ? money : null; });
     if (key) load(part.opts.focus ? "title" : null);
     else drawNoLink(part, null);
     return handle(part, { refresh: function () { return key ? load(null) : null; } });
@@ -2763,14 +2900,15 @@
       part.root.setAttribute("data-status", bought.status);
       part.root.setAttribute("data-kind", bought.kind);
       const isPaid = bought.status === "paid";
-      const words = WORDS.purchase["status_" + bought.status];
+      const words = sayState(part, "status_" + bought.status);
+      money = isPaid ? pairs(part, "money", quoteRows(part, bought.quote).concat([moneyRow(part, say(part, "paid"), bought.paid)])) : null;
       clearBody(part, [
         title(part, say(part, WORDS.purchase["title_" + bought.kind] ? "title_" + bought.kind : "title_code")),
-        words ? paragraph(part, "state", say(part, "status_" + bought.status)) : null,
+        paragraph(part, "state", words),
         about(bought),
         isPaid ? vouchers.map(voucherBox) : null,
         isPaid ? kindWords(bought, vouchers) : null,
-        isPaid ? pairs(part, "money", quoteRows(part, bought.quote).concat([moneyRow(part, say(part, "paid"), bought.paid)])) : null,
+        money,
         buttons(part, [
           isPaid && vouchers.some(function (voucher) { return voucher.shown || voucher.code; }) ? button(part, say(part, "print"), function () { printPart(part); }, "quiet") : null,
           now.canCancel ? button(part, say(part, "cancel"), openCancel, "quiet") : null
@@ -2914,6 +3052,29 @@
   }
 
   /* Marks the part and the page while the print window is open, so that a site can print the part alone. */
+  /* Leaves one thing off the paper, however the page is printed: a gift is handed over without its receipt.
+     `which` gives the element, or null. It is taken out of the page, because hiding it is up to the site's styles. */
+  function onPrint(part, which) {
+    let gone = null;
+    let place = null;
+    const before = function () {
+      gone = which();
+      if (!gone || !gone.isConnected) return;
+      place = document.createComment("");
+      gone.replaceWith(place);
+    };
+    const after = function () {
+      if (place && place.isConnected) place.replaceWith(gone);
+      place = null;
+    };
+    root.addEventListener("beforeprint", before);
+    root.addEventListener("afterprint", after);
+    part.offs.push(function () {
+      root.removeEventListener("beforeprint", before);
+      root.removeEventListener("afterprint", after);
+    });
+  }
+
   function printPart(part) {
     const page = document.documentElement;
     const after = function () {
@@ -2938,13 +3099,22 @@
     const token = part.opts.token || core.token("p");
     let shown = null;
     let choice = null; // { cents } once the customer chose
+    let step = null;   // the payment step, while it is open
     drawFoot(part);
     part.reload = function () { return load(part.opts.focus ? "title" : null); };
     if (token) part.reload();
     else drawNoLink(part, null);
     return handle(part);
 
+    function endStep() {
+      if (!step) return;
+      step.destroy();
+      part.kids.delete(step);
+      step = null;
+    }
+
     async function load(focus) {
+      endStep();
       loading(part);
       const answer = await look(part, function () { return core.pay.link(token); });
       if (!answer) return;
@@ -2952,13 +3122,25 @@
       loaded(part);
       shown = answer;
       tell(part, "loaded", { payment: answer.payment });
-      if (answer.paid || GOOD.includes((answer.payment || {}).status)) return drawPaid(answer.message, focus);
+      if (answer.paid || GOOD.includes((answer.payment || {}).status)) return drawPaid(readable(answer.message), focus);
       if ((answer.tips || []).length) return drawTips(focus);
       drawStep(0, null, focus);
     }
 
+    /* One heading: what is paid for, unless the site has a title of its own. */
     function head() {
-      return title(part, say(part, "title", { shop: core.shop.name }));
+      const what = isNamed() ? shown.summary[0].label : null;
+      return title(part, what ? say(part, "title_for", { what: what.charAt(0).toLowerCase() + what.slice(1), shop: core.shop.name }) : say(part, "title", { shop: core.shop.name }));
+    }
+
+    function isNamed() {
+      const own = part.opts.text || {};
+      return (own.title === undefined || own.title_for !== undefined) && !!((shown.summary || [])[0] || {}).label;
+    }
+
+    /* The heading has said what it is, so the one amount is only "To pay". With a tip there are two, by their names. */
+    function rowsToPay(rows) {
+      return isNamed() && (rows || []).length === 1 ? [Object.assign({}, rows[0], { label: say(part, "total") })] : rows;
     }
 
     function summary(rows) {
@@ -2966,6 +3148,7 @@
     }
 
     function drawPaid(words, focus) {
+      endStep();
       part.root.setAttribute("data-status", "paid");
       clearBody(part, [head(), summary(shown.summary), paragraph(part, "state", words || say(part, "paid"))]);
       if (focus) focusOn(part.titleNode);
@@ -2977,6 +3160,7 @@
     }
 
     function drawTips(focus) {
+      endStep();
       const base = plainCents();
       const before = choice ? choice.cents : shown.payment.tipCents || 0;
       const group = uid("tip");
@@ -3010,7 +3194,7 @@
         tell(part, "tip", { cents: cents });
         drawStep(cents, go, "step");
       });
-      clearBody(part, [head(), summary([{ label: (shown.summary[0] || {}).label || say(part, "total"), cents: base }]), form]);
+      clearBody(part, [head(), summary(rowsToPay([{ label: (shown.summary[0] || {}).label || say(part, "total"), cents: base }])), form]);
       words();
       if (focus) focusOn(part.titleNode);
 
@@ -3043,13 +3227,16 @@
       const answer = pressed ? await press(part, pressed, start) : await look(part, start);
       if (!answer) return;
       if (!answer.ok) return refused(answer.error);
-      if (!answer.payment) return drawPaid(answer.message, "title");
+      if (!answer.payment) return drawPaid(readable(answer.message), "title");
       const place = make("div", {});
       const change = (shown.tips || []).length ? button(part, say(part, "change_tip"), function () { drawTips("title"); }, "quiet") : null;
       clearBody(part, [head(), place, change ? buttons(part, change) : null]);
-      const step = nest(part, pay(core, place, answer.payment, innerOpts(part, "pay", {
-        what: "link", focus: focus === "step", onRestart: function () { load("title"); },
-        on: function (what, detail) { tell(part, what, detail); }
+      step = nest(part, pay(core, place, Object.assign({}, answer.payment, { summary: rowsToPay(answer.payment.summary) }), innerOpts(part, "pay", {
+        what: "link", heading: false, focus: focus === "step", onRestart: function () { load("title"); },
+        on: function (what, detail) {
+          if (what === "lost" && change) change.parentNode.remove(); // there is nothing left to add a tip to
+          tell(part, what, detail);
+        }
       })));
       if (focus === "title") focusOn(part.titleNode);
       const result = await step.promise;
@@ -3071,7 +3258,8 @@
 
      result: the answer of core.pay.confirm(), or of a *.start that needed no payment.
      opts: token   the token of the booking, order or purchase (from the *.start), for the link to its page
-           page    the page to link to, when it is not the one in shop.links */
+           page    the page to link to, when it is not the one in shop.links
+           calendar  as in manage */
 
   function done(core, el, result, options) {
     const part = begin("done", core, el, Object.assign({ focus: true }, options));
@@ -3084,7 +3272,7 @@
     part.root.setAttribute("data-kind", kind);
     const mail = email && core.mode === "live" && !isWaiting ? paragraph(part, "mail", say(part, "mail", { email: email })) : null;
     const draws = { booking: drawBooking, order: drawOrder, purchase: drawPurchase };
-    clearBody(part, [title(part, isWaiting ? say(part, "processing_title") : titleOf()), isWaiting ? paragraph(part, "state", given.message || say(part, "processing")) : null].concat(draws[kind](), mail, links()));
+    clearBody(part, [title(part, isWaiting ? say(part, "processing_title") : titleOf()), isWaiting ? paragraph(part, "state", readable(given.message) || say(part, "processing")) : null].concat(draws[kind](), mail, links()));
     drawFoot(part, kind === "booking" ? ["hours", "policy"] : []);
     if (part.opts.focus) focusOn(part.titleNode);
     return handle(part);
@@ -3192,9 +3380,9 @@
       part.root.setAttribute("data-status", entry.status);
       clearBody(part, [
         title(part, say(part, "title")), paragraph(part, "lines", say(part, own("asked"), words)),
-        isOver ? paragraph(part, "state", say(part, entry.status)) : paragraph(part, "state", say(part, own(free.length ? "free" : "none"), words)),
+        isOver ? paragraph(part, "state", say(part, entry.status)) : paragraph(part, "state", (!free.length && readable(answer.message)) || say(part, own(free.length ? "free" : "none"), words)),
         isOver || !free.length ? null : make("ul", { class: cls(part, "slots") }, free.map(function (slot) {
-          const text = isSpan ? whenText(part, slot.start) : slot.label || clock(core, slot.start);
+          const text = isSpan ? whenText(part, slot.start) : tied(slot.label) || clock(core, slot.start);
           return make("li", { class: cls(part, "slot") }, canPick ? button(part, text, function () { part.opts.onPick(slot, entry); }) : timeNode(slot.start, text));
         })),
         isOver ? null : buttons(part, button(part, say(part, "leave"), leave, "quiet"))

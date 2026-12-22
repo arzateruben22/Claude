@@ -1,77 +1,37 @@
-# Taqueria Los Güeros — Website
+# Taqueria Los Güeros
 
-A single-page, candlelit site for Taqueria Los Güeros, 628 W La Palma Ave, Anaheim, CA.
-No build step: static HTML + CSS + vanilla JS, with GSAP for scroll animation.
-Host it anywhere that serves static files (Netlify, Vercel, GitHub Pages, cPanel).
+The site of a real taqueria, 628 W La Palma Ave, Anaheim, CA. A pickup order page in English and Spanish: the whole
+menu is one table, and every price is the button that orders it. It is a private preview (`noindex, nofollow`): the
+shop has confirmed nothing yet, its name and address included.
 
-## Files
+**Run it.** Serve this folder with any static server and open `index.html`. No build step. In the preview the orders
+live in the browser: nothing is sent and nothing is charged. `account.html` opens an order, a pay link and the
+customer's own page. `owner.html` is the shop's side (PIN 2468, preview only).
 
-| Path | What it is |
-|------|-----------|
-| `index.html` | All page content — menu items, prices, hours, copy |
-| `css/styles.css` | Design system (colors, type, layout) |
-| `js/main.js` | Nav, mobile menu, catering form, GSAP animations |
-| `js/vendor/` | GSAP 3.12.5 + ScrollTrigger (self-hosted) |
-| `fonts/` | Cormorant Garamond + Jost (self-hosted woff2) |
+**See other days.** `?demoTime=12:05`, `07:00`, `20:58` or `now`. `?outcomes` picks what the bank says to a card.
+`?show=out`, `full`, `paused`, `error`, or `cash` (the page if the shop takes no cards: a menu, no online orders).
 
-## Things to fill in before launch
+| To change | Go to |
+|---|---|
+| prices, items, meats, hours, tax, tips, pickup rules | `shop.js`, and the same prices and hours in `index.html` for people without JavaScript |
+| words, both languages | `js/words.js`; names and ingredients in Spanish are in `shop.js` under `es` |
+| the look | the variables at the top of `css/styles.css` |
 
-Search `index.html` and `js/main.js` for `TODO`:
+**Sample, until the shop confirms it:** the 16 items, what is in them, all prices, hours, sales tax, tip choices, pickup
+times and how many orders fit in one. The page says "sample" wherever one shows.
 
-1. **Ordering link** — the "Ordena · Order" buttons currently point at the Visítanos
-   section. Swap the `href` for your DoorDash/Toast/phone link.
-2. **Phone number** — `(714) 555-0000` in the Visítanos section is a placeholder.
-3. **Catering email** — `CATERING_EMAIL` in `js/main.js` (the form opens a prefilled
-   email; for direct submissions, wire it to a service like Formspree).
-4. **Hours & prices** — sample values; edit them directly in `index.html`.
+**Needed from the shop:** which shops are theirs; cards or cash only; hours and holidays; phone; the menu with prices;
+what comes on each item; salsas; how long an order takes at noon; whether they want orders ahead; the email that gets
+the orders; someone to read the Spanish. **From the studio:** the shop's own Stripe account, the server
+(`sites/core/server`), a privacy page (`privacyUrl`, needed before `live`), and the word to publish. Then `confirm`,
+`live` and `preview: false` in `shop.js`, in that order.
 
-## Online ordering
+**Photos to take** (none is shown until there is a real one): the trompo from the customer's side, 4:5; one taco of each
+meat, same plate, from above, 1:1; the salsa bar, 3:2; the front from the street, 3:2; the people on the line, with
+their consent, 3:2. They go in `media/`; the page has no place for a photo until the first one is there.
 
-The menu has add-to-order buttons feeding an order drawer. Adding a dish
-opens a popover with a quantity stepper, salsa cups (roja/verde, max 3
-per item in any mix, tracked per line), and a remove-ingredients list
-driven by each button's `data-ingredients` attribute in `index.html`.
-The drawer includes:
+**Taps, on a phone.** Any price: 0. Three tacos: 3. A burrito to the payment: 3, a name and an email. Directions: 2.
+The last order again, to the payment: 2.
 
-- **Pickup** — ASAP (~20 min) or a scheduled time slot. Slots are generated
-  from `OPEN_HOURS` in `js/main.js` (15-minute steps, last order 30 minutes
-  before close). Keep `OPEN_HOURS` in sync with the hours shown on the page.
-- **Delivery** — locked until the subtotal reaches `DELIVERY_MIN` ($50),
-  card payment only, 45-minute lead time, requires an address.
-
-Every order must be paid when it is placed — there is no pay-at-counter
-option. While no processor is connected, the checkout shows a built-in
-card form in TEST MODE: it formats and validates card fields but only
-accepts the universal test card 4242 4242 4242 4242, transmits and
-stores nothing, and marks the order email "TEST MODE, no charge
-processed". Filling in `PAYMENT_LINKS.stripe` (top of the ordering
-section in `js/main.js`) replaces it with real Stripe checkout;
-`paypalMe`/`venmo` handles add pay-now options with the exact total.
-Delivery additionally offers card-to-the-driver at the door.
-
-Orders are composed into a prefilled email to `ORDER_EMAIL` (top of the
-ordering section in `js/main.js`). To take real card payments online,
-replace the `sendOrder` email handoff with a POS / payment integration
-(Square, Stripe Checkout, or Toast) — the order payload is already
-assembled as structured lines at that point.
-
-## Installable app & Puntos Güeros rewards
-
-The site is a PWA: `manifest.webmanifest` + `sw.js` (offline cache —
-bump `CACHE` in `sw.js` when deploying asset changes) + `icons/`.
-On Android/desktop Chrome an Install button appears in the Rewards
-section; on iPhone the section shows Share → "Add to Home Screen"
-instructions, and the installed app runs full-screen with its own icon.
-
-Points (config at the top of the rewards block in `js/main.js`):
-1 punto per $1 ordered, doubled on Tuesdays, +25 welcome puntos on
-install. Rewards (REWARDS array) claim into the cart as $0 lines —
-one per order — and puntos deduct/earn when the order is sent.
-Balances live in the customer's browser localStorage (digital
-punch-card); syncing across devices needs a backend/POS integration.
-
-## Editing the menu
-
-Each dish is one `<li class="carta-row">` in the La Carta section — copy a row,
-change the name, description, and price. Groups (Tacos, Burritos…) are
-`<div class="carta-group">` blocks; duplicate one to add a category.
+**The studio's other sites** are in `sites/`: start with `sites/CLAUDE.md` and `sites/README.md`. The booking, order and
+payment code this page runs on is `sites/core/`.

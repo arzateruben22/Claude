@@ -140,6 +140,7 @@ window.SHOP = {
     },
     probe: { id: "driveway-wash", size: "car" },
     windowMinutes: 30,
+    // Real ones only: { src: "img/rinse.jpg", w: 1200, h: 1500, alt: "what is in it", says: "A caption", service: "inside-out" }
     photos: []
   }
 };

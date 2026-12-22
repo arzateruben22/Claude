@@ -295,17 +295,14 @@ walk("every visit opens to its lines, notes and money", async (t) => {
   }
 });
 
-walk("two missed visits are said at the top", async (t) => {
+walk("two missed visits are said at the top, one is not", async (t) => {
   const shop = await t.open({ shop: "barber" });
-  const file = await find(shop, (one) => one.totals.noShows > 1).catch(() => null);
-  const found = file || await find(shop, (one) => one.totals.visits > 3);
-  if (!file) await shop.page.evaluate((id) => {
-    // Nobody in the sample book missed two, so this one did.
-    const ask = CoreConsole.app.core.admin;
-    CoreConsole.app.core.admin = async (op, args) => { const got = await ask(op, args); if (op === "client.get" && args.id === id) got.totals.noShows = 2; return got; };
-  }, found.id).catch(() => {});
-  await to(shop, "#/client/" + found.id);
-  if (file) await shop.sees("Missed " + file.totals.noShows + " of");
+  const twice = await find(shop, (one) => one.totals.noShows > 1);
+  await to(shop, "#/client/" + twice.id);
+  await shop.sees("Missed " + twice.totals.noShows + " of " + (twice.totals.visits + twice.totals.noShows) + " visits.");
+  const never = await find(shop, (one) => !one.totals.noShows);
+  await to(shop, "#/client/" + never.id);
+  await shop.seesNot(/Missed \d/);
 });
 
 walk("the marks of a client are drawn on the shop's own figure", async (t) => {

@@ -220,7 +220,7 @@ test("Core.init is enough for prices, times and totals: nothing else is fetched"
   assert.equal(core.moneyExact(4500), "$45.00");
   assert.equal(core.time.now(), TUESDAY);
   assert.equal(core.time.today(), "2027-01-05");
-  assert.equal(core.time.label(TUESDAY, "full"), "Tue, Jan 5 at 9:00 AM");
+  assert.equal(core.time.label(TUESDAY, "full"), "Tue, Jan 5 at 9:00\u00a0AM");
   assert.equal(core.time.toMs("2027-01-05", 540), TUESDAY);
   assert.equal(core.time.toMs("2027-01-05"), TUESDAY - 9 * HOUR);
   assert.deepEqual(plain(core.time.parts(TUESDAY)), { date: "2027-01-05", minutes: 540, dow: 2, y: 2027, m: 1, d: 5, hh: 9, mm: 0 });
@@ -468,6 +468,61 @@ test("a whole day of catering is a date, and the customer's own address wins", (
   assert.ok(lines.includes("DTSTART;VALUE=DATE:20270314"));
   assert.ok(lines.includes("DTEND;VALUE=DATE:20270315"));
   assert.ok(lines.includes("LOCATION:9 Oak Lane\\, Tustin"));
+});
+
+test("a day booking with an hour is that hour, in the shop's zone or anywhere", () => {
+  const { core } = openPage(browser(), restaurant(), { at: TUESDAY });
+  const start = when("2027-03-12 10:30", "America/Los_Angeles");
+  const lines = unfold(core.ics({ ref: "TK-2", mode: "day", start, end: start + 30 * MINUTE, lines: [{ name: "Box", qty: 1 }] }));
+  assert.ok(lines.includes("DTSTART:20270312T183000Z"), lines.join("\n"));
+  assert.ok(lines.includes("DTEND:20270312T190000Z"));
+});
+
+test("the page may hand in the title and the note of a calendar entry", () => {
+  const { core } = openPage(browser(), restaurant(), { at: TUESDAY });
+  const order = { number: 15, status: "received", pickupAt: TUESDAY + HOUR, readyAt: null, lines: [{ qty: 2, name: "Taco" }] };
+  const usual = unfold(core.ics(order));
+  const own = unfold(core.ics(order, { title: "Recoger: Tacos, 2", note: "2 x Taco\nPedido 15" }));
+  assert.ok(own.includes("SUMMARY:Recoger: Tacos\\, 2"), own.join("\n"));
+  assert.ok(own.includes("DESCRIPTION:2 x Taco\\nPedido 15"));
+  assert.ok(!own.join("\n").includes("Order 15"));
+  assert.equal(own.find((line) => line.startsWith("UID:")), usual.find((line) => line.startsWith("UID:")), "it is still the same entry");
+  assert.deepEqual(unfold(core.ics(order, { title: "", note: null })), usual, "nothing given is nothing changed");
+});
+
+test("the hour and its AM stay on one line on a page, and in a calendar file they are plain", () => {
+  const { core } = openPage(browser(), barber(), { at: TUESDAY });
+  assert.equal(core.time.label(TUESDAY, "full"), "Tue, Jan 5 at 9:00\u00a0AM");
+  assert.equal(core.time.label(TUESDAY + 6 * HOUR, "time"), "3:00\u00a0PM");
+  assert.equal(core.time.label(TUESDAY, "day").includes("\u00a0"), false);
+  const booking = { ref: "TB-1", status: "confirmed", mode: "appointment", start: TUESDAY, end: TUESDAY + HOUR, lines: [{ name: "Cut", qty: 1 }] };
+  assert.ok(!decodeURIComponent(core.ics(booking)).includes("\u00a0"));
+});
+
+/* ---------- what a visitor may be told ---------- */
+
+test("core.sentence: every code of the contract has plain words, and a code word is never one", () => {
+  const { core } = openPage(browser(), barber(), { at: TUESDAY });
+  const contract = fs.readFileSync(path.join(CORE, "API.md"), "utf8");
+  const codes = contract.split("\n").find((line) => line.startsWith("`bad_request` `not_found`")).match(/[a-z_]+/g);
+  assert.equal(codes.length, 25, codes.join(" "));
+  const isSentence = (text) => /^[A-Z].* .*\.$/.test(text) && !/_/.test(text);
+  for (const code of codes) {
+    for (const error of [{ code }, { code, message: code }, { code, message: "(core) " + code }, { code, message: "" }, { code, message: null }]) {
+      assert.ok(isSentence(core.sentence(error)), code + ": " + core.sentence(error));
+    }
+  }
+  assert.match(core.sentence({ code: "sold_out" }), /sold out/);
+  assert.equal(core.sentence({ code: "sold_out", message: "The concha is sold out today." }), "The concha is sold out today.");
+  const server = core.sentence({ code: "server" });
+  const odd = new Error("store: not enough left.");
+  odd.code = "sold_out";
+  assert.match(core.sentence(odd), /^That is sold out/, "a thrown error speaks through its code, not in its own words");
+  for (const thing of [undefined, null, "sold_out", 7, {}, { code: "nobody_knows" }, { message: { a: 1 } }, new TypeError("x is not a function"), { code: "constructor" }]) {
+    assert.equal(core.sentence(thing), server);
+  }
+  assert.equal(core.sentence("Please pick another day."), "Please pick another day.");
+  assert.match(core.sentence({ ok: false, error: { code: "closed" } }), /closed/i, "a whole answer will do too");
 });
 
 /* ---------- events ---------- */
@@ -729,7 +784,9 @@ test("a page that is closed in the middle: the sweep lets the time go", async ()
 
 /* ---------- the payment step ---------- */
 
-test("the preview step shows the rows and the two sentences, and never a card field", async () => {
+const STEP_NOTE = "Preview. This is not sent to the shop. Nothing is booked or charged. No card is asked for: on the live site, the card field from Stripe appears here.";
+
+test("the preview step shows the rows and one note that says it all, and never a card field", async () => {
   const page = openPage(browser(), barber(), { at: TUESDAY });
   const booked = ok(await book(page.core));
   const place = page.put();
@@ -738,14 +795,34 @@ test("the preview step shows the rows and the two sentences, and never a card fi
   assert.equal(place.childNodes.length, 1, "it takes the place of what was there");
   assert.equal(place.all("legend")[0].textContent, "What would happen");
   assert.deepEqual(place.all("dd").map((node) => node.textContent), ["$20", "$20"]);
-  assert.ok(place.textContent.includes("Preview. Nothing is charged and no card is asked for. On the live site, the card field from Stripe appears here."));
-  assert.ok(place.textContent.includes(page.core.previewLine()));
+  assert.deepEqual(place.all("p").map((node) => node.textContent), [STEP_NOTE]);
+  assert.ok(STEP_NOTE.startsWith(page.core.previewLine()), "it says what every other preview line says, and that no card is asked for");
   assert.equal(page.core.previewLine(), "Preview. This is not sent to the shop. Nothing is booked or charged.");
   assert.equal(place.all("input").length, 0);
   page.core.pay.unmount();
   assert.equal(place.childNodes.length, 0);
   page.core.pay.unmount();
   assert.equal((await page.core.pay.confirm()).error.code, "not_ready");
+});
+
+test("a site's own note stands alone, and an empty one does not take the note away", async () => {
+  const page = openPage(browser(), barber(), { at: TUESDAY });
+  const booked = ok(await book(page.core));
+  const place = page.put();
+  ok(await page.core.pay.mount(place, booked.payment, { text: { preview_note: "This demo saves no card." } }));
+  assert.deepEqual(place.all("p").map((node) => node.textContent), ["This demo saves no card."]);
+  ok(await page.core.pay.mount(place, booked.payment, { text: { preview_note: " " } }));
+  assert.deepEqual(place.all("p").map((node) => node.textContent), [STEP_NOTE]);
+});
+
+test("a card to be saved is not called saved before it is, and has no amount", async () => {
+  const page = openPage(browser(), barber(), { at: TUESDAY });
+  const booked = ok(await book(page.core));
+  const place = page.put();
+  const setup = Object.assign({}, booked.payment, { mode: "setup", summary: [{ label: "Card saved, nothing charged now", cents: 0 }, { label: "Due at the visit", cents: 4000 }] });
+  ok(await page.core.pay.mount(place, setup));
+  assert.deepEqual(place.all("dt").map((node) => node.textContent), ["Your card is kept on file. Nothing is charged now.", "Due at the visit"]);
+  assert.deepEqual(place.all("dd").map((node) => node.textContent), ["$40"]);
 });
 
 test("with ?outcomes a card can be declined, and the second try works", async () => {
@@ -1611,6 +1688,145 @@ test("a photo is drawn again at 1600 px at most, and one that can not be read is
     assert.deepEqual([answer.ok, answer.error.code, answer.error.field], [false, "bad_request", "file"]);
     assert.match(answer.error.message, /^We could not open that picture\. Please choose/);
   }
+});
+
+test("live: an answer without a sentence gets one before the page sees it", async () => {
+  const says = { "order.start": { code: "sold_out" }, "book.start": { code: "slot_taken", message: "slot_taken" }, "gift.check": { code: "new_code_of_2031", message: "" }, "wait.join": { code: "conflict", message: "Someone was faster." } };
+  const page = openLive((op) => (says[op] ? { ok: false, error: Object.assign({ field: null }, says[op]) } : undefined));
+  assert.equal((await page.core.order.start({})).error.message, "That is sold out.");
+  assert.match((await page.core.book.start({})).error.message, /^That time was just taken/);
+  assert.match((await page.core.gift.check("X")).error.message, /^Something went wrong on our side/);
+  assert.equal((await page.core.gift.check("X")).error.code, "new_code_of_2031", "the code is for the page, and stays");
+  assert.equal((await page.core.wait.join({})).error.message, "Someone was faster.");
+});
+
+test("live: what the bank answers is a sentence too", async () => {
+  const page = openLive((op) => (op === "pay.settle" ? { ok: true, status: "failed", failure: { code: "card_declined", message: "card_declined" } } : undefined));
+  const place = page.put();
+  ok(await page.core.pay.mount(place, HANDLE));
+  const result = await page.core.pay.confirm();
+  assert.equal(result.error.message, "The payment did not go through. Please try again or use another card.");
+});
+
+/* ---------- the quote that was shown, and leaving the payment step ---------- */
+
+const START_ARGS = { lines: [{ id: "cut" }], idem: "6f1c2a34-0b7e-4c11-9a55-0123456789ab" };
+
+test("live: the amount the page showed goes along with every start, and the quote itself does not", async () => {
+  const page = openLive();
+  const quote = { totalCents: 4000, dueNowCents: 2000, lines: [] };
+  for (const what of ["book", "order", "gift", "pack", "plan", "code"]) {
+    ok(await page.core[what].start(Object.assign({ quote }, START_ARGS)));
+    assert.deepEqual(page.sent[page.sent.length - 1].args, Object.assign({ expectCents: 2000 }, START_ARGS), what);
+  }
+  const start = async (more) => { ok(await page.core.book.start(Object.assign({}, START_ARGS, more))); return page.sent[page.sent.length - 1].args; };
+  assert.deepEqual(await start({}), START_ARGS, "no quote, nothing to compare");
+  assert.deepEqual(await start({ quote: Object.assign({ partial: true }, quote) }), START_ARGS, "the page did not know the real total");
+  assert.deepEqual(await start({ quote: { ok: false } }), START_ARGS);
+  assert.deepEqual(await start({ quote, expectCents: 100 }), Object.assign({ expectCents: 100 }, START_ARGS), "what the page says itself wins");
+  assert.deepEqual(await start({ quote: Object.assign({}, quote, { dueNowCents: 0 }) }), Object.assign({ expectCents: 0 }, START_ARGS));
+});
+
+const SETTLED = { open: { ok: true, status: "open", failure: null }, paid: { ok: true, status: "succeeded", booking: { ref: "TB-1", status: "confirmed" } } };
+
+/* A server with one booking on it, whose payment and state are given. */
+function openLeaving(payment, status, more) {
+  const page = openLive((op) => {
+    if (op === "pay.settle") return payment;
+    if (op === "manage.get") return { ok: true, booking: { ref: "TB-1", status } };
+    if (op === "order.get") return { ok: true, order: { number: 4, status } };
+    if (op === "purchase.get") return { ok: true, purchase: { id: "pu_1", status }, vouchers: [] };
+    if (more && more[op]) return more[op];
+    if (op === "manage.cancel") return { ok: true, booking: { ref: "TB-1", status: "expired" }, outcome: null, message: null };
+    if (op === "order.cancel") return { ok: true, order: { number: 4, status: "expired" }, message: null };
+    if (op === "purchase.cancel") return { ok: true, purchase: { id: "pu_1", status: "cancelled" }, message: null };
+    return undefined;
+  });
+  page.writes = () => page.ops().filter((op) => /cancel/.test(op));
+  return page;
+}
+
+const startedAs = (what) => ({ ok: true, [what]: { status: "pending" }, payment: HANDLE, token: TOKEN });
+
+test("live: leaving the payment step gives up what was started, once, however often it is pressed", async () => {
+  for (const [what, op] of [["booking", "manage.cancel"], ["order", "order.cancel"], ["purchase", "purchase.cancel"]]) {
+    const page = openLeaving(SETTLED.open, "pending");
+    const place = page.put();
+    ok(await page.core.pay.mount(place, HANDLE));
+    const started = startedAs(what);
+    const answers = await Promise.all([page.core.pay.leave(started), page.core.pay.leave(started)]);
+    assert.deepEqual(plain(answers), [{ ok: true, left: true }, { ok: true, left: true }]);
+    assert.deepEqual(plain(await page.core.pay.leave(Object.assign({}, started))), { ok: true, left: true });
+    assert.deepEqual(page.writes(), [op]);
+    assert.deepEqual(page.sent.find((one) => one.op === op).args, { token: TOKEN, unpaid: true });
+    assert.equal(page.ops().indexOf("pay.settle") < page.ops().indexOf(op), true, "first it asks whether the money is in");
+    assert.equal(place.childNodes.length, 0, "the step is gone from the page");
+  }
+});
+
+test("live: leaving never touches something that was paid, is on its way, or was not waiting for money", async () => {
+  const paid = openLeaving(SETTLED.paid, "confirmed");
+  const answer = await paid.core.pay.leave(startedAs("booking"));
+  assert.equal(answer.left, false);
+  assert.equal(answer.paid.booking.ref, "TB-1", "the page can show the last page after all");
+  assert.deepEqual(paid.writes(), []);
+  const waiting = openLeaving({ ok: true, status: "processing", message: "Still going through." }, "pending");
+  assert.equal((await waiting.core.pay.leave(startedAs("booking"))).left, false);
+  assert.deepEqual(waiting.writes(), []);
+  // A new card for a booking that stands: the payment is open, the booking is not waiting for it.
+  const standing = openLeaving(SETTLED.open, "confirmed");
+  assert.deepEqual(plain(await standing.core.pay.leave(startedAs("booking"))), { ok: true, left: false });
+  assert.deepEqual(standing.writes(), []);
+  const free = openLeaving(SETTLED.open, "confirmed");
+  for (const thing of [null, undefined, {}, { booking: { ref: "TB-1" }, token: TOKEN }, { booking: { ref: "TB-1" }, token: TOKEN, payment: null }, { payment: HANDLE }]) {
+    assert.deepEqual(plain(await free.core.pay.leave(thing)), { ok: true, left: false });
+  }
+  assert.deepEqual(free.ops(), [], "nothing to ask about");
+});
+
+test("live: money that comes in while the step is being left wins, and the page is told", async () => {
+  const stands = "Your payment went through before this was given up, so your booking stands.";
+  const page = openLeaving(SETTLED.open, "pending", { "manage.cancel": { ok: true, booking: { ref: "TB-1", status: "confirmed" }, outcome: null, message: stands } });
+  assert.deepEqual(plain(await page.core.pay.leave(startedAs("booking"))), { ok: true, left: false, message: stands, paid: { ok: true, status: "succeeded", booking: { ref: "TB-1", status: "confirmed" } } });
+  const bank = "Your bank is still looking at this payment, so it can not be stopped now.";
+  const waiting = openLeaving(SETTLED.open, "pending", { "order.cancel": { ok: true, order: { number: 4, status: "pending" }, message: bank } });
+  assert.deepEqual(plain(await waiting.core.pay.leave(startedAs("order"))), { ok: true, left: false, message: bank });
+});
+
+test("live: leaving while the payment is being confirmed is refused, and nothing is given up", async () => {
+  let go = null;
+  const page = openLeaving(SETTLED.open, "pending");
+  ok(await page.core.pay.mount(page.put(), HANDLE));
+  page.window.stripeSays = [new Promise((resolve) => { go = resolve; })];
+  const paying = page.core.pay.confirm();
+  const answer = await page.core.pay.leave(startedAs("booking"));
+  assert.equal(answer.error.code, "conflict");
+  assert.match(answer.error.message, /still going through/);
+  assert.deepEqual(page.writes(), []);
+  go({ error: { type: "validation_error", message: "Your card number is incomplete." } });
+  await paying;
+  assert.equal((await page.core.pay.leave(startedAs("booking"))).left, true, "a moment later it is possible");
+});
+
+test("live: leaving after an answer that did not arrive can be tried again", async () => {
+  let isAway = true;
+  const page = openLeaving(SETTLED.open, "pending", {});
+  const other = openLive((op) => {
+    if (op === "pay.settle") return isAway ? "offline" : SETTLED.open;
+    if (op === "manage.get") return { ok: true, booking: { status: "pending" } };
+    if (op === "manage.cancel") return { ok: true, booking: { status: "expired" } };
+    return undefined;
+  });
+  assert.equal((await other.core.pay.leave(startedAs("booking"))).error.code, "server");
+  assert.ok(!other.ops().includes("manage.cancel"), "not knowing is no reason to cancel");
+  isAway = false;
+  assert.equal((await other.core.pay.leave(startedAs("booking"))).left, true);
+  // Back from the bank: the page has what it gave parts.pay in `kept`.
+  assert.equal((await page.core.pay.leave({ kept: { what: "gift", token: TOKEN }, payment: HANDLE })).left, true);
+  assert.deepEqual(page.writes(), ["purchase.cancel"]);
+  const link = openLeaving(SETTLED.open, "pending");
+  assert.equal((await link.core.pay.leave({ kept: { what: "card", token: TOKEN }, payment: HANDLE })).left, false, "a card is no thing that holds a time");
+  assert.deepEqual(link.writes(), []);
 });
 
 test("live: a picture goes with the token first, twice under one key when an answer gets lost, and not at all when it can not be read", async () => {

@@ -1048,7 +1048,23 @@
 
   /* ---------- prices, plans, words that follow the shop ---------- */
 
+  /* The driveways are on the page once there is a real photo of one. A caption leads to its row in the price list. */
+  function drawPhotos() {
+    const list = site.photos || [];
+    if (!list.length || $("driveways")) return;
+    const row = make("ul.driveways");
+    list.forEach(function (one) {
+      const photo = make("img", "", { src: one.src, alt: one.alt || "", loading: "lazy", width: String(one.w), height: String(one.h) }), of = one.service ? service(one.service) : null;
+      const item = make("li", "", {}, photo, one.says ? make("p", one.says) : null, of ? make("a.in", of.name, { href: "#" + of.id }) : null);
+      item.style.setProperty("--shape", one.w / one.h);
+      row.append(item);
+    });
+    document.getElementById("regulars").after(make("section.part", "", { id: "driveways", "aria-labelledby": "h-driveways" },
+      make("div.part__head", "", {}, make("h2", "Recent driveways", { id: "h-driveways" })), make("div.part__body", "", {}, row)));
+  }
+
   function paint() {
+    drawPhotos();
     const cheapest = Math.min.apply(null, listed().map(function (one) { return one.priceCents; }));
     document.querySelector("[data-from]").textContent = core.money(cheapest);
     document.querySelectorAll("[data-service]").forEach(function (box) {

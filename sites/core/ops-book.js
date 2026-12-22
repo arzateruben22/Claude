@@ -30,8 +30,9 @@
            check(row, payments, outcome) is called right before anything changes, with everything as it is then. It may
            stop. Not called for a visit that is cancelled already.
      await CoreOps.book.move(ctx, row, slot, { by: "client" | "shop" })          -> { booking: row }
-     await CoreOps.book.change(ctx, row, { lines, partySize }, { by: "client" | "shop" })   -> { booking: row, quote, overpaidCents }
-           by is "shop" when it is left out. A client may only change how many.
+     await CoreOps.book.change(ctx, row, { lines, partySize }, { by: "client" | "shop", agreed })   -> { booking: row, quote, overpaidCents, step }
+           by is "shop" when it is left out. A client may only change how many, and agrees when that costs more. step: the
+           payment row of a hold that has to come first, or null. The booking is unchanged until then.
      await CoreOps.book.outcome(ctx, row, by)                                    -> engine.cancelOutcome (by "shop": free)
      await CoreOps.book.slots(ctx, { ...request, date, resourceId, each, all, except })     -> { date, slots, reason, message }
            except: a booking id, to leave out its own time. moving: the same from a page, by the link of the visit (for the
@@ -45,7 +46,11 @@
      quote.offer     a booking the shop made with a pay link: the terms the customer has not agreed to yet. Until they
                      pay (or add a card) the quote beside it has no fees and nothing marked as paid. Agreeing puts the
                      offer in its place.
-     quote.outcome   what cancelling meant, kept so that asking again gives the same answer. */
+     quote.outcome   what cancelling meant, kept so that asking again gives the same answer. On an expired booking: its
+                     customer gave it up before it was paid.
+     quote.change    more guests that wait for a second hold: { paymentId, lines, partySize, stake }. See askForMore.
+     quote.toApply   the part of it that ops-pay.js carries out. neverOn: the shop called it off before it was paid, so
+                     it is no visit the customer would look for. */
 (function (root) {
   "use strict";
 
@@ -66,6 +71,7 @@
   const HOLD_MARGIN = 12 * HOUR;         // a hold has to last this long past the start of the visit
   const HOLD_LIFE = 5 * DAY;             // the least a bank keeps one, when it does not say
   const DEFAULT_HOLD_LEAD = 72 * HOUR;
+  const MIN_HOLD = 50;                   // cents: less than this can not be put on a card
   const MAX_MARKS = 40;                  // on a question that names its places
   const MAX_POINTS = 30;                 // on a picture the site draws itself
   const MARK_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
@@ -91,6 +97,9 @@
     pending: "You already have two bookings waiting to be finished. Finish one of them, or wait ten minutes.",
     pendingIp: "Too many bookings are waiting to be finished from this connection. Please wait ten minutes.",
     otherPrice: "That time has a different price, so it can not be moved there here. Please contact us and we will move it for you.",
+    gaveUp: "Nothing was charged, and that time is not kept any more.",
+    stands: "Your payment went through before this was given up, so your booking stands. You can cancel it here if you do not want it.",
+    atBank: "Your bank is still looking at this payment, so it can not be stopped now. We will email you when it is done.",
     changeFits: "The new visit does not fit there: the time after it is taken. Move the booking first, or pick something shorter.",
     changePlaces: "There are not that many places left at that time.",
     changeTable: "There is no table free for that many people at that time.",
@@ -535,6 +544,22 @@
     return out;
   }
 
+  /* The answers of an earlier visit that these lines still ask for, and that would still be taken. */
+  function answersAgain(ctx, lines, answers) {
+    const out = {};
+    if (!isObject(answers)) return out;
+    questionsOf(servicesOf(ctx.config, lines)).forEach((question) => {
+      const value = Object.prototype.hasOwnProperty.call(answers, question.id) ? answers[question.id] : null;
+      if (isBlank(value)) return;
+      try {
+        out[question.id] = checkAnswer(question, value, "answers." + question.id);
+      } catch (err) {
+        if (!err || !err.coreStop) throw err; // a color that is not offered any more is asked for again
+      }
+    });
+    return out;
+  }
+
   function questionsOf(services) {
     const all = new Map();
     services.forEach((service) => service.questions.forEach((question) => { if (!all.has(question.id)) all.set(question.id, question); }));
@@ -689,6 +714,10 @@
     const car = await readVehicle(ctx, args, how.by === "public" ? null : person.client);
     const facts = await factsFor(ctx, request, person.client, person.contact);
     let quote = quoteFrom(config, request, facts, how.pay);
+    // Staff have a check of their own at the desk. This one is what the page showed as due now.
+    if (!byStaff && given(args.expectCents) && args.expectCents !== quote.dueNowCents) {
+      Ops.stop("conflict", "It is " + money(ctx, quote.dueNowCents) + " now. Please check and try again.", "expectCents", { cents: quote.dueNowCents, quote: quoteView(quote) });
+    }
     if (!byStaff && quote.policy.type !== "none" && args.agreed !== true) Ops.stop("bad_request", SAY.agree, "agreed");
     // From here on the number stands: value.take() takes all of it in the transaction, or stops.
     if ((quote.creditUsed ? quote.creditUsed.count : 0) < how.credits) Ops.stop("no_credit", SAY.fewCredits);
@@ -954,6 +983,13 @@
     if (!isStep && payment.kind !== "balance") return null; // a tip or a fee changes nothing about the booking
     if (row.status === "cancelled" || row.status === "no_show") return undo(payment, "This booking is over, so there is nothing to pay for.");
     if (!isStep) return null;
+    if (payment.kind === "hold" && !payment.off_session && COMING.includes(row.status)) {
+      const wanted = row.quote.change;
+      if (wanted && wanted.paymentId === payment.id) return changePaid(ctx, tx, payment, row);
+      // A step for a change that they thought better of, finished in another tab.
+      const others = await tx.find("payments", { booking_id: row.id, mode: "hold", status: "authorized" });
+      if (others.some((one) => one.id !== payment.id)) return undo(payment, "This change was replaced by a later one, so your booking stays as it is.");
+    }
     if (row.status === "expired") return takeAgain(ctx, tx, payment, row);
     if (row.status === "pending") {
       await confirm(ctx, tx, row, payment.card_id ? { card_id: payment.card_id } : {});
@@ -1080,14 +1116,19 @@
 
   /* ---------- cancelling ---------- */
 
-  function outcomeFor(ctx, row, payments, free) {
-    return Engine.cancelOutcome(row, payments, ctx.now(), ctx.config, free ? "shop" : "client");
+  function outcomeFor(ctx, row, payments, free, card) {
+    return Engine.cancelOutcome(row, payments, ctx.now(), ctx.config, free ? "shop" : "client", card);
+  }
+
+  /* The card this visit is charged to, or null. */
+  async function cardFor(store, row) {
+    return row.card_id ? store.get("cards", row.card_id) : null;
   }
 
   /* What cancelling now would mean. Nothing was paid for a pending booking, so that is always free. */
   async function outcome(ctx, row, by) {
     const payments = await Ops.pay.forSubject(ctx.store, { booking_id: row.id });
-    return outcomeFor(ctx, row, payments, by === "shop" || row.status === "pending");
+    return outcomeFor(ctx, row, payments, by === "shop" || row.status === "pending", await cardFor(ctx.store, row));
   }
 
   function checkMayCancel(ctx, row, by) {
@@ -1097,6 +1138,24 @@
       return;
     }
     if (!can(ctx, row).cancel) Ops.stop("not_allowed", "This visit has started or is over, so it can not be cancelled here. Please contact us.");
+  }
+
+  /* Somebody went back from the payment step. That is no cancellation: Ops.giveUp lets go of the time, the payment and
+     what was to pay for it, as if the minutes had run out. What it meant is kept, so that asking again gives the same
+     answer. Null: it was called off by the shop in the meantime. */
+  async function letGo(ctx, row) {
+    if (row.status === "expired") return { booking: row, outcome: row.quote.outcome || outcomeFor(ctx, row, [], true), message: SAY.gaveUp };
+    if (row.status !== "pending") return row.status === "cancelled" ? null : { booking: row, outcome: null, message: SAY.stands };
+    const result = await outcome(ctx, row, "client");
+    const done = await Ops.giveUp(ctx, { booking_id: row.id });
+    if (done.row.status === "cancelled") return null;
+    if (done.state !== "gone") return { booking: done.row, outcome: null, message: done.state === "bank" ? SAY.atBank : SAY.stands };
+    const kept = await ctx.store.update("bookings", row.id, { quote: Object.assign({}, done.row.quote, { outcome: result }) }, { status: "expired" });
+    return { booking: kept || done.row, outcome: result, message: SAY.gaveUp };
+  }
+
+  function wasGivenUp(row) {
+    return row.status === "expired" && isObject(row.quote.outcome);
   }
 
   /* Gift card money used when booking has no payment row. What was paid by gift card at the counter has one, and goes
@@ -1127,11 +1186,11 @@
   async function cancelIn(ctx, tx, row, how) {
     const wasPending = row.status === "pending";
     const payments = await Ops.pay.forSubject(tx, { booking_id: row.id });
-    const result = outcomeFor(ctx, row, payments, wasPending || how.waived || how.by === "shop");
+    const result = outcomeFor(ctx, row, payments, wasPending || how.waived || how.by === "shop", await cardFor(tx, row));
     if (how.check) how.check(row, payments, result);
     // Credits and gift money go back here, with the booking. The rest is for ops-pay.js, which must not do it again.
     const gift = giftWithoutRow(payments, result.returnGiftCents);
-    const toApply = Object.assign({}, result, { returnCredit: false, returnGiftCents: result.returnGiftCents - gift });
+    const toApply = Object.assign({}, result, { returnCredit: false, returnGiftCents: result.returnGiftCents - gift }, wasPending ? { neverOn: true } : {});
     const updated = await tx.update("bookings", row.id, {
       status: "cancelled", cancelled_at: ctx.now(), cancelled_by: how.by, cancel_reason: how.reason, hold_until: null, ip_hash: null,
       quote: Object.assign({}, row.quote, { outcome: result, toApply: toApply })
@@ -1164,9 +1223,9 @@
   function cancelWords(ctx, text, policy, cancelBy, start) {
     if (!text || !given(cancelBy) || !policy.cancelHours) return text;
     const until = "Free to cancel until " + Engine.time.label(cancelBy, ctx.config.tz, ctx.config.locale, "full") + ". After that ";
-    const late = "Your visit is less than " + hoursWords(policy.cancelHours) + " away, so it is too late to cancel for free. If you cancel, ";
+    const late = "Your " + Engine.visitWord(ctx.config) + " is less than " + hoursWords(policy.cancelHours) + " away, so it is too late to cancel for free. If you cancel, ";
     const words = cancelBy < ctx.now() && start - ctx.now() < policy.cancelHours * HOUR ? late : until;
-    return text.replace(/^Free to cancel until .+?\. After that /, () => words).replace(/^Your visit is less than .+? too late to cancel for free\. If you cancel, /, () => words);
+    return text.replace(/^Free to cancel until .+?\. After that /, () => words).replace(/^Your .+? is less than .+? too late to cancel for free\. If you cancel, /, () => words);
   }
 
   function holdWords(ctx, text, cents, holdAt) {
@@ -1210,13 +1269,16 @@
     return out;
   }
 
-  /* A hold that a bank would drop before the new time comes. It is let go, and a new one is placed later. */
-  function holdTooShort(ctx, payments, start) {
-    return payments.find((row) => {
-      if (row.mode !== "hold" || row.status !== "authorized" || row.failure_code) return false;
-      const until = given(row.lapses_at) ? row.lapses_at : (row.settled_at || row.created_at) + HOLD_LIFE;
-      return until < start + HOLD_MARGIN;
-    }) || null;
+  function holdsNow(payments) {
+    return payments.filter((row) => row.mode === "hold" && row.status === "authorized" && !row.failure_code);
+  }
+
+  /* The holds, when a bank would drop one of them before the new time comes. They are let go, and one for all of it is
+     placed later. Null: they last. */
+  function holdsTooShort(payments, start) {
+    const holds = holdsNow(payments);
+    const ends = (row) => (given(row.lapses_at) ? row.lapses_at : (row.settled_at || row.created_at) + HOLD_LIFE) < start + HOLD_MARGIN;
+    return holds.some(ends) ? holds : null;
   }
 
   function holdLead(config, row) {
@@ -1291,8 +1353,8 @@
       if (isTaken(err)) await refuseTaken(ctx, config, request, row.id);
       throw err;
     }
-    if (done.release) {
-      await Ops.pay.release(ctx, done.release).catch((err) => ctx.log({ level: "warn", op: "book.move", code: (err && err.code) || null, message: "the old hold is let go later" }));
+    for (const id of done.release || []) {
+      await Ops.pay.release(ctx, id).catch((err) => ctx.log({ level: "warn", op: "book.move", code: (err && err.code) || null, message: "the old hold is let go later" }));
     }
     return { booking: await ctx.store.get("bookings", row.id) };
   }
@@ -1314,7 +1376,7 @@
 
     await checkPlanDay(ctx, tx, row, place.start_at);
     const payments = await Ops.pay.forSubject(tx, { booking_id: row.id });
-    const tooShort = holdTooShort(ctx, payments, place.start_at);
+    const tooShort = holdsTooShort(payments, place.start_at);
     const shift = { by: place.start_at - row.start_at, start: place.start_at, bookedAt: row.created_at, byShop: plan.byShop, holdAt: tooShort ? place.start_at - holdLead(plan.config, row) : undefined };
     const quote = Object.assign({}, row.quote, termsAt(ctx, row.quote, shift));
     if (quote.offer) quote.offer = Object.assign({}, quote.offer, termsAt(ctx, quote.offer, shift));
@@ -1329,7 +1391,7 @@
     if (!updated) Ops.stop("conflict");
     await sayMoved(ctx, tx, updated, plan.byShop);
     await endWaits(ctx, tx, updated);
-    return { release: tooShort ? tooShort.id : null };
+    return { release: tooShort ? tooShort.map((one) => one.id) : null };
   }
 
   async function sayMoved(ctx, tx, row, byShop) {
@@ -1358,8 +1420,9 @@
     return text && from && from !== to ? text.split(money(ctx, from)).join(money(ctx, to)) : text;
   }
 
-  /* New prices under the terms that were agreed. What was paid stays paid, and no fee ever goes up. */
-  function requote(ctx, config, row, request) {
+  /* New prices under the terms that were agreed. What was paid stays paid. No fee goes up, unless the customer asks for
+     more (mayGrow): then what can be charged follows the new number, and changeIn makes sure that they agreed to it. */
+  function requote(ctx, config, row, request, mayGrow) {
     const old = row.quote;
     const facts = { nowMs: Math.min(ctx.now(), row.start_at), bookedAt: row.created_at };
     const asked = Object.assign({}, request);
@@ -1374,7 +1437,7 @@
     }
     const fresh = quoteFor(old.policy.type === "none" ? noTerms(config) : config, asked, facts);
     const now = {
-      fresh: fresh, toPay: fresh.totalCents - fresh.creditCents, holdWaits: given(row.hold_at),
+      fresh: fresh, mayGrow: mayGrow === true, start: row.start_at, toPay: fresh.totalCents - fresh.creditCents, holdWaits: given(row.hold_at),
       giftCents: Math.min(old.giftCents || 0, fresh.totalCents - fresh.creditCents)
     };
     const quote = Object.assign({}, old, {
@@ -1384,6 +1447,7 @@
       creditUsed: fresh.creditUsed ? Object.assign({}, old.creditUsed, { count: fresh.creditUsed.count }) : null
     }, changedTerms(ctx, old, now));
     if (old.offer) quote.offer = Object.assign({}, old.offer, changedTerms(ctx, old.offer, now));
+    delete quote.change; // whatever was waiting for a hold is replaced by this
     return quote;
   }
 
@@ -1391,19 +1455,27 @@
   function changedTerms(ctx, part, now) {
     const policy = part.policy;
     const fresh = now.fresh.policy;
+    // What was paid ahead is all that a deposit or a price paid in full puts at stake: the rest is paid at the visit.
+    const isAtStake = (fee) => ["hold", "card"].includes(policy.type) || (policy.type === "deposit" && fee > policy.depositCents);
+    const grows = (fee, today) => now.mayGrow && fresh.type === policy.type && today > fee && isAtStake(fee || today);
     const lower = (fee, today) => Math.min(fee, fresh.type === policy.type ? today : now.toPay, now.toPay);
-    const late = policy.type === "hold" ? Math.min(policy.lateFeeCents, fresh.lateFeeCents) : lower(policy.lateFeeCents, fresh.lateFeeCents);
-    const missed = policy.type === "hold" ? Math.min(policy.noShowFeeCents, fresh.noShowFeeCents) : lower(policy.noShowFeeCents, fresh.noShowFeeCents);
+    let late = policy.type === "hold" ? Math.min(policy.lateFeeCents, fresh.lateFeeCents) : lower(policy.lateFeeCents, fresh.lateFeeCents);
+    let missed = policy.type === "hold" ? Math.min(policy.noShowFeeCents, fresh.noShowFeeCents) : lower(policy.noShowFeeCents, fresh.noShowFeeCents);
     const dueLater = Math.max(0, now.toPay - now.giftCents - part.dueNowCents);
     const sentences = Object.assign({}, policy.sentences);
-    sentences.cancel = swapMoney(ctx, swapMoney(ctx, sentences.cancel, policy.lateFeeCents, late), policy.noShowFeeCents, missed);
+    if (grows(policy.lateFeeCents, fresh.lateFeeCents)) late = fresh.lateFeeCents;
+    if (grows(policy.noShowFeeCents, fresh.noShowFeeCents)) missed = fresh.noShowFeeCents;
+    // The engine's own words for the new number, with the moment that was agreed. Amounts that go down are put into the old ones.
+    if (late > policy.lateFeeCents || missed > policy.noShowFeeCents) sentences.cancel = cancelWords(ctx, fresh.sentences.cancel, policy, policy.cancelBy, now.start);
+    else sentences.cancel = swapMoney(ctx, swapMoney(ctx, sentences.cancel, policy.lateFeeCents, late), policy.noShowFeeCents, missed);
     if (!dueLater) sentences.later = "";
     else if (sentences.later) sentences.later = swapMoney(ctx, sentences.later, part.dueLaterCents, dueLater);
-    else sentences.later = "The remaining " + money(ctx, dueLater) + " is due at your visit.";
+    else sentences.later = "The remaining " + money(ctx, dueLater) + " is due at your " + Engine.visitWord(ctx.config) + ".";
     const out = { dueLaterCents: dueLater };
     const terms = { lateFeeCents: late, noShowFeeCents: missed, sentences: sentences };
     // A smaller party needs a smaller hold, as long as it was not placed yet.
-    const holdCents = now.holdWaits ? Math.min(policy.holdCents, fresh.holdCents) : policy.holdCents;
+    const smaller = now.holdWaits ? Math.min(policy.holdCents, fresh.holdCents) : policy.holdCents;
+    const holdCents = policy.type === "hold" && grows(policy.holdCents, fresh.holdCents) ? fresh.holdCents : smaller;
     if (holdCents && holdCents !== policy.holdCents) {
       sentences.now = swapMoney(ctx, sentences.now, policy.holdCents, holdCents);
       out.holdCents = holdCents;
@@ -1417,9 +1489,95 @@
     const byClient = !!(options && options.by === "client");
     // The start is theirs already, whoever made it, so it is looked at with the rules of the counter.
     const config = deskConfig(ctx.config);
-    const done = await ctx.store.tx((tx) => changeIn(ctx, tx, row, args, { byClient: byClient, config: config }));
+    const out = {};   // the step that has to come first, when there is one
+    const done = await ctx.store.tx((tx) => changeIn(ctx, tx, row, args, { byClient: byClient, agreed: !!(options && options.agreed), config: config, out: out }));
     const payments = await Ops.pay.forSubject(ctx.store, { booking_id: done.id });
-    return { booking: done, quote: done.quote, overpaidCents: overpaid(done, payments) };
+    return { booking: done, quote: out.quote || done.quote, step: out.step || null, overpaidCents: overpaid(done, payments) };
+  }
+
+  /* ---- more guests, more terms ----
+
+     What can be charged grows with the number, so the customer agrees to it before the change stands. A hold that is
+     still to come, and a fee, are for the card that is saved: they are told its name and what it is for, and send
+     `agreed`. Is the hold on the card already, a second one for the difference comes first. The change waits for it on
+     the booking (quote.change), takes no place until then, and is made by the paid hook. */
+
+  const moneyAtStake = (quote) => [quote.policy.holdCents || 0, quote.policy.lateFeeCents || 0, quote.policy.noShowFeeCents || 0];
+
+  function isMore(before, after) {
+    const was = moneyAtStake(before);
+    return moneyAtStake(after).some((cents, at) => cents > was[at]);
+  }
+
+  /* What is missing of the hold for the new number. Nothing, when it is still to come or when there is none any more. */
+  function holdMissing(row, quote, payments) {
+    const held = holdsNow(payments).reduce((sum, one) => sum + one.amount_cents, 0);
+    if (quote.policy.type !== "hold" || given(row.hold_at) || !held) return 0;
+    const missing = quote.holdCents - held;
+    return missing >= MIN_HOLD ? missing : 0;
+  }
+
+  /* The new terms as they are shown before anybody agrees to them. */
+  function quoteToAgree(ctx, row, quote, missing) {
+    const cash = (cents) => money(ctx, cents);
+    let now = "Nothing is charged now.";
+    if (missing) now = cash(missing) + " more is held on your card, not charged. Together with the " + cash(quote.holdCents - missing) + " that is held already it is " + cash(quote.holdCents) + ".";
+    else if (quote.policy.type === "hold" && given(row.hold_at)) now = "On " + Engine.time.label(row.hold_at, ctx.config.tz, ctx.config.locale, "day") + ", " + cash(quote.holdCents) + " is held on your card, not charged.";
+    const sentences = Object.assign({}, quote.policy.sentences, { now: now });
+    return Object.assign({}, quote, { policy: Object.assign({}, quote.policy, { sentences: sentences }) });
+  }
+
+  function agreeWords(ctx, row, quote, card) {
+    const was = moneyAtStake(row.quote);
+    const is = moneyAtStake(quote);
+    const on = card && card.last4 ? Engine.cardName(card) : "your card";
+    const words = [];
+    if (is[0] > was[0]) words.push(money(ctx, is[0]) + " is held on " + on + " and not " + money(ctx, was[0]));
+    if (is[1] > was[1]) words.push("canceling late costs " + money(ctx, is[1]));
+    if (is[2] > was[2]) words.push("not coming costs " + money(ctx, is[2]));
+    const list = words.length > 1 ? words.slice(0, -1).join(", ") + " and " + words[words.length - 1] : words[0];
+    return "For this number " + list + (is[0] > was[0] ? "." : ", charged to " + on + ".") + " Please agree to that first.";
+  }
+
+  /* Stops until they agreed. True when a hold has to come first. */
+  async function askForMore(ctx, tx, row, quote, args, plan, payments) {
+    const missing = holdMissing(row, quote, payments);
+    const shown = quoteToAgree(ctx, row, quote, missing);
+    if (!plan.agreed) Ops.stop("bad_request", agreeWords(ctx, row, quote, await cardFor(tx, row)), "agreed", { quote: quoteView(shown) });
+    if (!missing) return false;
+    if (plan.paid) Ops.stop("conflict", "What we hold for that number is not the same any more.");
+    const stake = moneyAtStake(quote);
+    const old = row.quote.change;
+    const before = old ? await tx.get("payments", old.paymentId) : null;
+    const isSame = before && before.status === "open" && before.amount_cents === missing && sameLines(old.lines, args.lines, true) && old.partySize === args.partySize && old.stake.join() === stake.join();
+    const step = isSame ? before : await Ops.pay.start(ctx, tx, { kind: "hold", mode: "hold", amountCents: missing, client: { id: row.client_id }, booking_id: row.id });
+    if (!isSame) await tx.update("bookings", row.id, { quote: Object.assign({}, row.quote, { change: { paymentId: step.id, lines: args.lines, partySize: args.partySize, stake: stake } }) });
+    Object.assign(plan.out, { step: step, quote: shown });
+    return true;
+  }
+
+  /* The second hold is there, so the change is made now. Can it not be made any more, the hold is let go again and the
+     booking stays as it was. */
+  async function changePaid(ctx, tx, payment, row) {
+    const wanted = row.quote.change;
+    let why = null;
+    if (row.status !== "confirmed" || row.start_at <= ctx.now()) why = "It is too late to change this booking here.";
+    else if (given(row.hold_at)) why = "Your booking was moved in the meantime.";
+    try {
+      if (!why) await tx.tx((inner) => changeIn(ctx, inner, row, wanted, { byClient: true, agreed: true, paid: wanted, config: deskConfig(ctx.config), out: {} }));
+    } catch (err) {
+      if (!isTaken(err) && !(err && err.coreStop)) throw err;
+      why = isTaken(err) ? SAY.changeTable : err.message;
+    }
+    if (!why) return null;
+    const quote = Object.assign({}, row.quote);
+    delete quote.change;
+    await tx.update("bookings", row.id, { quote: quote });
+    return undo(payment, why + " Your booking stays as it is.");
+  }
+
+  function countOf(lines) {
+    return lines.reduce((sum, line) => sum + (line.qty || 1), 0);
   }
 
   function overpaid(row, payments) {
@@ -1434,17 +1592,24 @@
     const lines = args.lines || row.lines;
     const partySize = args.partySize || row.party_size;
     if (sameLines(lines, row.lines, true) && partySize === row.party_size) return row; // sent twice
-    if (plan.byClient) checkMayChange(ctx, row, lines);
+    if (plan.byClient && !plan.paid) checkMayChange(ctx, row, lines);
     const request = requestFrom(Object.assign({}, row, { lines: lines, party_size: partySize }), { start: row.start_at, resourceId: row.resource_id });
     const need = needOf(plan.config, request);
     if (need.mode !== row.mode) Ops.stop("mixed_lines", "That is booked another way. Please make a new booking for it.", "lines");
     const place = await placeChanged(ctx, tx, plan.config, row, request, need);
-    const quote = requote(ctx, plan.config, row, Object.assign({}, request, { slot: { start: row.start_at, resourceId: place.resource_id } }));
-    if (plan.byClient && overpaid(Object.assign({}, row, { quote: quote }), await Ops.pay.forSubject(tx, { booking_id: row.id }))) Ops.stop("not_allowed", SAY.paidMore, "lines");
+    // Terms the customer has not agreed to yet (a link from the shop) are no terms that could grow.
+    const mayGrow = plan.byClient && !row.quote.offer && (partySize > row.party_size || countOf(lines) > countOf(row.lines));
+    const quote = requote(ctx, plan.config, row, Object.assign({}, request, { slot: { start: row.start_at, resourceId: place.resource_id } }), mayGrow);
+    const payments = plan.byClient ? await Ops.pay.forSubject(tx, { booking_id: row.id }) : [];
+    if (plan.byClient && overpaid(Object.assign({}, row, { quote: quote }), payments)) Ops.stop("not_allowed", SAY.paidMore, "lines");
+    const grows = mayGrow && isMore(row.quote, quote);
+    if (plan.paid && moneyAtStake(quote).some((cents, at) => cents > plan.paid.stake[at])) Ops.stop("conflict", "The terms for that number are not the same any more.");
+    if (grows && (await askForMore(ctx, tx, row, quote, { lines: lines, partySize: partySize }, plan, payments))) return tx.get("bookings", row.id);
     await tx.release(row.id);
     await tx.reserve(place.reservations.map((one) => Object.assign({}, one, { booking_id: row.id })));
     const updated = await tx.update("bookings", row.id, {
-      lines: lines, party_size: partySize, end_at: place.end_at, resource_id: place.resource_id, quote: quote
+      lines: lines, party_size: partySize, end_at: place.end_at, resource_id: place.resource_id, quote: quote,
+      agreed_at: grows ? ctx.now() : row.agreed_at
     }, { status: row.status, start_at: row.start_at });
     if (!updated) Ops.stop("conflict");
     await sameValue(ctx, tx, row, updated);
@@ -1546,7 +1711,7 @@
 
   async function bookingView(ctx, row, audience) {
     const payments = await Ops.pay.forSubject(ctx.store, { booking_id: row.id });
-    return Ops.view.booking(row, audience || "public", { config: ctx.config, payments: payments });
+    return Ops.view.booking(row, audience || "public", { config: ctx.config, payments: payments, now: ctx.now(), card: await cardFor(ctx.store, row) });
   }
 
   async function manageGet(ctx, args) {
@@ -1563,7 +1728,9 @@
 
   async function manageCancel(ctx, args) {
     const row = await byManage(ctx, args.token);
-    const done = await cancel(ctx, row, { by: "client", fee: "policy" });
+    // unpaid: pressed at the payment step. What was paid a second ago must not be cancelled by that, with a fee.
+    const gone = args.unpaid === true || row.status === "pending" || wasGivenUp(row) ? await letGo(ctx, row) : null;
+    const done = gone || (await cancel(ctx, row, { by: "client", fee: "policy" }));
     return Ops.ok({ booking: await bookingView(ctx, done.booking), outcome: done.outcome, message: done.message });
   }
 
@@ -1577,8 +1744,10 @@
   async function manageChange(ctx, args) {
     const row = await byManage(ctx, args.token);
     if (!args.lines && !args.partySize) Ops.stop("bad_request", "Please say how many.", "partySize");
-    const done = await change(ctx, row, { lines: args.lines, partySize: args.partySize }, { by: "client" });
-    return Ops.ok({ booking: await bookingView(ctx, done.booking), quote: quoteView(done.quote) });
+    const done = await change(ctx, row, { lines: args.lines, partySize: args.partySize }, { by: "client", agreed: args.agreed === true });
+    // A hold comes first: the booking is still the old one, and the quote is what it will be.
+    const payment = done.step ? await Ops.pay.open(ctx, done.step, { policy: { sentences: done.quote.policy.sentences } }) : null;
+    return Ops.ok({ booking: await bookingView(ctx, done.booking), quote: quoteView(done.quote), payment: payment });
   }
 
   /* A different card. Asked for twice, it is the same step. */
@@ -1590,7 +1759,15 @@
       const open = (await tx.find("payments", { booking_id: row.id, kind: "card_setup", status: "open" }, { order: "-created_at", limit: 1 }))[0];
       return open || Ops.pay.start(ctx, tx, { kind: "card_setup", mode: "setup", amountCents: 0, client: { id: row.client_id }, booking_id: row.id });
     });
-    return Ops.ok({ payment: await Ops.pay.open(ctx, payment, asAgreed(row.quote)) });
+    return Ops.ok({ payment: await Ops.pay.open(ctx, payment, await cardQuote(ctx, row)) });
+  }
+
+  /* What stands next to that step. Booked by the shop with the terms still open, saving a card is agreeing to them, so
+     they are the terms. For anybody else they were agreed long ago, and "charged now" would be false: nothing is. */
+  async function cardQuote(ctx, row) {
+    if (row.quote.offer) return asAgreed(row.quote);
+    const payments = await Ops.pay.forSubject(ctx.store, { booking_id: row.id });
+    return { policy: { sentences: Engine.cardTerms(row, payments, ctx.now(), ctx.config) } };
   }
 
   /* ---------- the waiting list ---------- */
@@ -1831,13 +2008,13 @@
   /* The quote as the page got it from quote.get, without what is kept inside it for later. */
   function quoteView(quote) {
     const out = Object.assign({}, quote);
-    ["offer", "outcome", "toApply"].forEach((name) => delete out[name]);
+    ["offer", "outcome", "toApply", "change"].forEach((name) => delete out[name]);
     return out;
   }
 
   Ops.book = {
     make: make, cancel: cancel, move: move, change: change, outcome: outcome, slots: slotsFor,
-    forms: forms, can: can, days: daysFor, next: nextFor, quoteView: quoteView, waitSlots: waitSlots
+    forms: forms, can: can, days: daysFor, next: nextFor, quoteView: quoteView, waitSlots: waitSlots, answersAgain: answersAgain
   };
 
   Ops.register({
@@ -1857,13 +2034,13 @@
       args: {
         lines: "lines", slot: "slot", partySize: "int:1:1000?", postal: "postal?", address: "address?", client: "person?", vehicle: "vehicle?",
         answers: "json:8000?", note: "text:500?", code: "code?", giftCode: "code?", useCredit: "bool?", cardId: "id?", marketingOk: "bool?",
-        agreed: "bool?", idem: "uuid"
+        agreed: "bool?", expectCents: "cents:0:5000000?", idem: "uuid"
       }
     },
     "manage.get": { who: "public", limit: "token", args: { token: "token" }, run: manageGet },
-    "manage.cancel": { who: "public", limit: "token", writes: true, args: { token: "token" }, run: manageCancel },
+    "manage.cancel": { who: "public", limit: "token", writes: true, args: { token: "token", unpaid: "bool?" }, run: manageCancel },
     "manage.move": { who: "public", limit: "token", writes: true, args: { token: "token", slot: "slot" }, run: manageMove },
-    "manage.change": { who: "public", limit: "token", writes: true, args: { token: "token", lines: "lines?", partySize: "int:1:1000?" }, run: manageChange },
+    "manage.change": { who: "public", limit: "token", writes: true, args: { token: "token", lines: "lines?", partySize: "int:1:1000?", agreed: "bool?" }, run: manageChange },
     "manage.card": { who: "public", limit: "token", writes: true, args: { token: "token" }, run: manageCard },
     "manage.form": { who: "public", limit: "token", writes: true, args: { token: "token", formId: "id", answers: "json:20000", signedName: "name?" }, run: manageForm },
     "wait.join": {

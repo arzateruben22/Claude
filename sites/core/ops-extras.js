@@ -589,7 +589,11 @@
     if (voucher.kind === "pass") Ops.stop("gift_invalid", "That is a pass, not a gift card. Please show it at the counter.", "giftCode");
     checkUsable(ctx, voucher, "giftCode");
     if (paysVisit(voucher, lineIds(request))) return { balanceCents: voucher.balance_cents, serviceId: voucher.service_id };
-    // Prepaid uses of an item (a wash) are for the counter. The engine says so in its own words.
+    // Prepaid uses of an item (a wash) are for the counter. The engine says so in its own words, but it only knows the
+    // names of services.
+    if (voucher.kind === "service" && !voucher.service_id && !voucher.balance_cents) {
+      Ops.stop("gift_invalid", "That gift card is for " + ((voucher.item && voucher.item.name) || "something else") + ". Please show it at the counter.", "giftCode");
+    }
     if (!voucher.balance_cents) return { balanceCents: 0, serviceId: voucher.item ? voucher.item.id : "none" };
     return { balanceCents: voucher.balance_cents, serviceId: null };
   }
@@ -928,6 +932,12 @@
     return { id: row.id };
   }
 
+  /* The amount the page showed as due now. When it is another one, nothing happens and the page gets the new quote. */
+  function checkSeen(ctx, expectCents, quote) {
+    if (expectCents === undefined || expectCents === null || expectCents === quote.dueNowCents) return;
+    Ops.stop("conflict", "It is " + money(ctx, quote.dueNowCents) + " now. Please check and try again.", "expectCents", { cents: quote.dueNowCents, quote });
+  }
+
   /* The same steps for a gift card, a pack, a plan and prepaid codes (API.md section 9, "book.start, step by step"). */
   async function sell(ctx, args, sale) {
     const before = await Ops.idem(ctx, ctx.store, "purchases", args.idem, args);
@@ -935,6 +945,7 @@
     if (sale.check) await sale.check();
     const quote = engine().quote(ctx.config, sale.request, await facts(ctx, ctx.store, sale.request, sale.contact));
     if (!quote.ok) return quote;
+    checkSeen(ctx, args.expectCents, quote);
     const made = await ctx.store.tx(async (tx) => {
       const client = await Ops.client(ctx, tx, sale.contact, {});
       const id = ctx.id("pu");
@@ -968,7 +979,16 @@
 
   async function answer(ctx, purchase, payment, token) {
     const payments = await Ops.pay.forSubject(ctx.store, { purchase_id: purchase.id });
-    return { purchase: Ops.view.purchase(purchase, "public", { config: ctx.config, payments }), quote: purchase.quote, payment, token };
+    return Object.assign({ purchase: Ops.view.purchase(purchase, "public", { config: ctx.config, payments }), quote: purchase.quote, payment, token }, await otherSide(ctx, purchase));
+  }
+
+  /* A demo sends no email, so nobody would ever see what the person a gift is for gets. There the answer carries the
+     link they would open. Only when the code runs in the page itself: on a server the buyer never gets it. */
+  async function otherSide(ctx, purchase) {
+    if (ctx.demo !== true || !goesToSomeone(purchase)) return {};
+    const voucher = (await ctx.store.find("vouchers", { purchase_id: purchase.id }, { limit: 1 }))[0];
+    if (!voucher || ["void", "frozen"].includes(voucher.status)) return {};
+    return { demoLink: Ops.link(ctx, "gift_code", (await Ops.voucherCode(ctx, voucher)).code) };
   }
 
   /* ---- what the customer gets once it is paid ---- */
@@ -996,8 +1016,10 @@
     const away = goesToSomeone(purchase);
     const day = away && detail.deliverAt > ctx.now() ? detail.deliverAt : null;
     const days = ctx.config.gift && ctx.config.gift.expiresDays;
-    const worth = detail.serviceId
-      ? { kind: "service", service_id: detail.serviceId, uses_left: 1, item: { id: detail.serviceId, name: thingName(ctx, detail.serviceId), paidCents: purchase.quote.totalCents } }
+    // One of an item (a wash) is held the same way, with no service to book. It is used at the counter.
+    const thing = detail.serviceId || detail.itemId;
+    const worth = thing
+      ? { kind: "service", service_id: detail.serviceId || null, uses_left: 1, item: { id: thing, name: purchase.quote.lines[0].name, paidCents: purchase.quote.totalCents } }
       : { kind: "gift", balance_cents: detail.amountCents };
     const voucher = await issue(ctx, tx, purchase, Object.assign({
       // The buyer is not the holder: a card for someone else is not in the buyer's account.
@@ -1331,13 +1353,21 @@
     return purchase;
   }
 
+  /* When it was paid, for a plan its newest bill. With nothing to pay by card it was theirs the moment it was made. */
+  function paidAt(purchase, payments) {
+    const paid = payments.filter((row) => row.kind === purchase.kind && row.status === "succeeded" && row.failure_code !== "undo");
+    if (paid.length) return Math.max(...paid.map((row) => row.settled_at || row.created_at));
+    const wasTheirs = ["paid", "refunded"].includes(purchase.status) || !!(purchase.detail && purchase.detail.cancelledAt);
+    return wasTheirs ? purchase.created_at : null;
+  }
+
   async function purchaseGet(ctx, args) {
     const purchase = await purchaseByToken(ctx, args.token);
     const payments = await Ops.pay.forSubject(ctx.store, { purchase_id: purchase.id });
     const vouchers = await ctx.store.find("vouchers", { purchase_id: purchase.id }, { order: "created_at" });
     const away = goesToSomeone(purchase);
     const out = {
-      purchase: Ops.view.purchase(purchase, "public", { config: ctx.config, payments }),
+      purchase: Object.assign(Ops.view.purchase(purchase, "public", { config: ctx.config, payments }), { paidAt: paidAt(purchase, payments) }),
       vouchers: [], plan: null, canCancel: false,
       // What the buyer drew on a gift card, so that the page that prints it can show it. In this answer and gift.open only.
       sign: (purchase.kind === "gift" && purchase.detail && purchase.detail.sign) || null
@@ -1350,7 +1380,7 @@
       if (plan) out.plan = { name: plan.name, status: plan.status, works: plan.works, why: plan.why, periodEnd: plan.periodEnd, endsAt: plan.endsAt };
     }
     out.canCancel = (await whyNotCancel(ctx, ctx.store, purchase)) === null;
-    return out;
+    return Object.assign(out, await otherSide(ctx, purchase));
   }
 
   /* The buyer of a gift for someone else: that it was sent, and four characters to tell it from another one. Not
@@ -1359,7 +1389,7 @@
     return {
       kind: voucher.kind, hint: voucher.code_hint, serviceId: voucher.service_id, serviceName: thingName(ctx, voucher.service_id), design: voucher.design,
       code: null, shown: null, qr: null, balanceCents: null, usesLeft: null, item: null, status: null, place: null,
-      delivered: voucher.delivered_at !== null, deliveredAt: voucher.delivered_at, deliverAt: voucher.deliver_at, expiresAt: voucher.expires_at
+      lastUsedAt: null, usedToday: null, delivered: voucher.delivered_at !== null, deliveredAt: voucher.delivered_at, deliverAt: voucher.deliver_at, expiresAt: voucher.expires_at
     };
   }
 
@@ -1367,7 +1397,10 @@
     const code = await Ops.voucherCode(ctx, voucher);
     const state = await voucherState(ctx, ctx.store, voucher);
     const place = queue && root.CoreOps.line.place ? await root.CoreOps.line.place(ctx, queue, voucher.id) : null;
+    const isCounted = voucher.uses_left !== null || voucher.kind === "pass"; // money has no number of uses
     return Object.assign(Ops.view.voucher(voucher, "public", { config: ctx.config, code }), {
+      // For a pass that is opened on another phone: "Washed today at 10:40".
+      lastUsedAt: voucher.last_used_at, usedToday: isCounted ? await usesToday(ctx, ctx.store, voucher) : null,
       qr: code.code, design: voucher.design, what: state.what, left: state.left, works: state.works, why: state.why, place: place || null, delivered: null
     });
   }
@@ -1391,8 +1424,39 @@
     return null;
   }
 
+  const GIVEN_UP = {
+    gone: "Nothing was charged, and nothing is kept for you any more.",
+    late: "This was not kept. What you paid goes back to you.",
+    stands: "Your payment went through before this was given up, so your purchase stands.",
+    bank: "Your bank is still looking at this payment, so it can not be stopped now. We will let you know when it is done.",
+    refunded: "This was refunded already."
+  };
+
+  /* It never came about. A purchase its buyer cancelled after paying has the time of that in its detail. */
+  function wasNeverPaid(purchase) {
+    return purchase.status === "cancelled" && !(purchase.detail && purchase.detail.cancelledAt);
+  }
+
+  /* Somebody went back from the payment step. That is no cancellation: Ops.giveUp ends the purchase as if its minutes had
+     run out, and the money, if it was faster, makes it stand. Null: it was paid once and its buyer cancelled it. */
+  async function letGo(ctx, purchase) {
+    const done = purchase.status === "pending" ? await Ops.giveUp(ctx, { purchase_id: purchase.id }) : { row: purchase, state: wasNeverPaid(purchase) ? "gone" : "stands" };
+    const row = done.row;
+    if (row.detail && row.detail.cancelledAt) return null;
+    const isGone = done.state === "gone";
+    const payments = await Ops.pay.forSubject(ctx.store, { purchase_id: row.id });
+    const isLate = isGone && payments.some((payment) => payment.captured_cents > 0); // paid after its minutes ran out
+    return {
+      purchase: Ops.view.purchase(row, "public", { config: ctx.config, payments }), refundedCents: sum(payments, (payment) => payment.refunded_cents),
+      giftReturnedCents: isGone ? (row.quote && row.quote.giftCents) || 0 : 0, message: GIVEN_UP[row.status === "refunded" ? "refunded" : isLate ? "late" : done.state]
+    };
+  }
+
   async function purchaseCancel(ctx, args) {
     const purchase = await purchaseByToken(ctx, args.token);
+    // unpaid: pressed at the payment step. What was paid a second ago must not be cancelled by that.
+    const gone = args.unpaid === true || purchase.status === "pending" || wasNeverPaid(purchase) ? await letGo(ctx, purchase) : null;
+    if (gone) return gone;
     const started = await ctx.store.tx(async (tx) => {
       await tx.lock("purchase:" + purchase.id);
       const row = await tx.get("purchases", purchase.id);
@@ -1471,42 +1535,47 @@
     });
   }
 
+  // expectCents: what the page showed as due now.
+  const BUY_ARGS = {
+    client: "person?", vehicle: "vehicle?", tipCents: "cents:0:5000000?", code: "code?", giftCode: "code?", postal: "postal?", expectCents: "cents:0:5000000?", idem: "uuid"
+  };
+
   Ops.register({
     "gift.start": {
       who: "public", limit: "start", writes: true, run: giftStart,
       args: {
         amountCents: "cents:0:5000000?", serviceId: "id?", "to?": { name: "name", email: "email?" }, "from?": "person", message: "text:300?",
-        "sign?": [[["int:0:1000", 2], SIGN_POINTS], 40], deliverAt: "ms?", design: "id?", idem: "uuid"
+        "sign?": [[["int:0:1000", 2], SIGN_POINTS], 40], deliverAt: "ms?", design: "id?", expectCents: "cents:0:5000000?", idem: "uuid"
       }
     },
     "gift.open": { who: "public", limit: "guess", args: { code: "code" }, run: giftOpen },
     "gift.check": { who: "public", limit: "guess", args: { code: "code" }, run: giftCheck },
     "pack.start": {
       who: "public", limit: "start", writes: true, run: packStart,
-      args: { packId: "id", client: "person?", vehicle: "vehicle?", tipCents: "cents:0:5000000?", code: "code?", giftCode: "code?", postal: "postal?", idem: "uuid" }
+      args: Object.assign({ packId: "id" }, BUY_ARGS)
     },
     "plan.start": {
       who: "public", limit: "start", writes: true, run: planStart,
-      args: { planId: "id", client: "person?", vehicle: "vehicle?", tipCents: "cents:0:5000000?", code: "code?", giftCode: "code?", postal: "postal?", idem: "uuid" }
+      args: Object.assign({ planId: "id" }, BUY_ARGS)
     },
     "code.start": {
       who: "public", limit: "start", writes: true, run: codeStart,
-      args: { lines: "lines", client: "person?", vehicle: "vehicle?", tipCents: "cents:0:5000000?", code: "code?", giftCode: "code?", postal: "postal?", idem: "uuid" }
+      args: Object.assign({ lines: "lines" }, BUY_ARGS)
     },
     "purchase.get": { who: "public", limit: "token", args: { token: "token" }, run: purchaseGet },
-    "purchase.cancel": { who: "public", limit: "token", writes: true, args: { token: "token" }, run: purchaseCancel }
+    "purchase.cancel": { who: "public", limit: "token", writes: true, args: { token: "token", unpaid: "bool?" }, run: purchaseCancel }
   });
 
   /* ---------- at the counter ---------- */
 
-  /* Uses of a pass on the shop's day, less what was taken back. */
+  /* Uses on the shop's day, less what was taken back. A pass is only ever used at the counter, a code online too. */
   async function usesToday(ctx, store, voucher) {
     const time = engine().time;
     const today = shopDay(ctx, ctx.now());
     const from = time.toMs(today, 0, ctx.config.tz);
     const to = time.toMs(time.addDays(today, 1), 0, ctx.config.tz);
     const moves = await store.find("voucher_moves", { voucher_id: voucher.id, created_at: { gte: from, lt: to } });
-    return Math.max(0, -sum(moves.filter((row) => [COUNTER.out, COUNTER.worth, FREE_USE].includes(row.reason)), (row) => row.delta_uses));
+    return Math.max(0, -sum(moves.filter((row) => USES.includes(row.reason) || row.reason === FREE_USE), (row) => row.delta_uses));
   }
 
   /* One voucher in words: { what, left, works, why, usedToday, plan }. */
@@ -1542,10 +1611,43 @@
     });
   }
 
+  /* What the person at the car needs to do it right: { preferences: [{ id, label }], car }. The choices are those the
+     holder said yes to. The car is the one a plan is for, or the one a pack or a code was bought for, and when only its
+     size was asked for, that. A counter tablet gets it too: it stands where the car is. */
+  async function atTheCar(ctx, voucher) {
+    const client = voucher.client_id ? await ctx.store.get("clients", voucher.client_id) : null;
+    const prefs = (client && client.prefs) || {};
+    return {
+      preferences: (ctx.config.preferences || []).filter((choice) => prefs[choice.id] === true).map((choice) => ({ id: choice.id, label: choice.label })),
+      car: carView(ctx, await carFor(ctx, voucher))
+    };
+  }
+
+  async function carFor(ctx, voucher) {
+    // A plan can be moved to another car, so what was typed when it was bought does not count for it.
+    const membership = voucher.membership_id ? await ctx.store.get("memberships", voucher.membership_id) : null;
+    if (membership) return membership.vehicle_id ? ctx.store.get("vehicles", membership.vehicle_id) : null;
+    const purchase = voucher.purchase_id ? await ctx.store.get("purchases", voucher.purchase_id) : null;
+    const typed = (purchase && purchase.detail && purchase.detail.vehicle) || null;
+    if (typed) return typed.id ? ctx.store.get("vehicles", typed.id) : typed;
+    const priced = voucher.item && Array.isArray(voucher.item.variants) ? voucher.item.variants.find((one) => one.id === "size") : null;
+    return priced && priced.choice ? { size: priced.choice } : null;
+  }
+
+  function carView(ctx, car) {
+    if (!car) return null;
+    const out = {};
+    for (const name of ["year", "make", "model", "color", "plate", "size"]) out[name] = car[name] || null;
+    const sizes = known(ctx, "variants", "size");
+    const size = sizes ? sizes.choices.find((choice) => choice.id === out.size) : null;
+    out.sizeName = size ? size.name : null;
+    return Object.values(out).some(Boolean) ? out : null;
+  }
+
   async function voucherLook(ctx, args) {
     const voucher = await counterVoucher(ctx, ctx.store, args);
     const view = await staffVoucher(ctx, ctx.store, voucher);
-    return { voucher: view, left: view.works ? view.left : view.why };
+    return Object.assign({ voucher: view, left: view.works ? view.left : view.why }, await atTheCar(ctx, voucher));
   }
 
   /* The row id of a move made with an idem, so that the same request can be known again: the ledger has no idem column. */
@@ -1574,10 +1676,10 @@
     });
     const voucher = await ctx.store.get("vouchers", seen.id);
     const view = await staffVoucher(ctx, ctx.store, voucher);
-    return {
+    return Object.assign({
       voucher: view, uses: done.uses, cents: done.cents, entry: done.entry, payment: done.payment ? Ops.view.payment(done.payment, "staff") : null, again: done.again === true,
       left: usedWords(ctx, done) + " " + leftAfter(voucher, view)
-    };
+    }, await atTheCar(ctx, voucher));
   }
 
   const SENT_BEFORE = "This was already sent with different details. Please start again.";
@@ -1961,12 +2063,15 @@
   /* What the shop gives is priced like any other gift card, but the shop may go below its own smallest amount. */
   function issueQuote(ctx, args) {
     const gift = ctx.config.gift || { maxCents: 50000 };
-    const services = (ctx.config.services || []).map((service) => service.id);
-    const config = Object.assign({}, ctx.config, { gift: Object.assign({}, gift, { minCents: 1, services }) });
-    const request = args.serviceId ? { kind: "gift", serviceId: args.serviceId } : { kind: "gift", amountCents: args.amountCents };
-    if (args.pay !== "none" || args.serviceId || args.amountCents >= 50) {
+    // The engine knows gifts of services. An item stands in their place, so that it is checked and priced the same way.
+    const things = args.itemId ? ctx.config.items || [] : ctx.config.services || [];
+    const index = args.itemId ? Object.assign({}, ctx.config.index, { services: ctx.config.index.items }) : ctx.config.index;
+    const config = Object.assign({}, ctx.config, { index, gift: Object.assign({}, gift, { minCents: 1, services: things.map((one) => one.id) }) });
+    const thing = args.serviceId || args.itemId;
+    const request = thing ? { kind: "gift", serviceId: thing } : { kind: "gift", amountCents: args.amountCents };
+    if (args.pay !== "none" || thing || args.amountCents >= 50) {
       const quote = engine().quote(config, request, { nowMs: ctx.now() });
-      if (!quote.ok) return quote;
+      if (!quote.ok) return args.itemId && quote.error.field === "serviceId" ? Ops.fail(quote.error.code, quote.error.message, "itemId") : quote;
       return args.pay === "none" ? freeQuote(quote) : Object.assign(quote, { dueNowCents: 0 });
     }
     return Ops.fail("bad_request", "A gift card starts at 50 cents.", "amountCents");
@@ -1980,7 +2085,8 @@
   }
 
   async function voucherIssue(ctx, args) {
-    if ((args.amountCents === undefined || args.amountCents === null) === !args.serviceId) Ops.stop("bad_request", "Please choose an amount or a service.", "amountCents");
+    const picked = [args.amountCents !== undefined && args.amountCents !== null, !!args.serviceId, !!args.itemId].filter(Boolean);
+    if (picked.length !== 1) Ops.stop("bad_request", "Please choose an amount, a service or an item.", "amountCents");
     const before = await Ops.idem(ctx, ctx.store, "purchases", args.idem, args);
     if (before.row) return issued(ctx, before.row);
     if (args.expiresAt && args.expiresAt <= ctx.now()) Ops.stop("bad_request", "Please pick an end date that is still ahead.", "expiresAt");
@@ -1995,9 +2101,9 @@
       const row = await tx.insert("purchases", {
         id, kind: "gift", client_id: client ? client.id : null, contact, quote, link_v: 1, token_hash: token.hash, idem: before.hash, idem_args: before.argsHash,
         detail: {
-          amountCents: args.serviceId ? null : args.amountCents, serviceId: args.serviceId || null, message: args.message || null, design: null, deliverAt: null,
+          amountCents: args.serviceId || args.itemId ? null : args.amountCents, serviceId: args.serviceId || null, message: args.message || null, design: null, deliverAt: null,
           to: Object.assign({ name: args.to.name, email: args.to.email || null }, args.to.lang ? { lang: args.to.lang } : {}), from: args.client ? { name: args.client.name, email: args.client.email || null } : { name: ctx.config.name, email: null },
-          expiresAt: args.expiresAt || null, byShop: true
+          expiresAt: args.expiresAt || null, byShop: true, itemId: args.itemId || null
         }
       });
       if (args.pay !== "none") await Ops.pay.record(ctx, tx, { kind: "gift", mode: args.pay, amountCents: quote.totalCents, purchase_id: id, client });
@@ -2010,7 +2116,7 @@
   async function issued(ctx, purchase) {
     const handed = await handOver(ctx, purchase);
     const voucher = handed.vouchers[0];
-    return { voucher, emailed: handed.emailed, shown: voucher.shown, qr: voucher.qr };
+    return Object.assign({ voucher, emailed: handed.emailed, shown: voucher.shown, qr: voucher.qr }, await otherSide(ctx, purchase));
   }
 
   async function voucherAdjust(ctx, args) {
@@ -2099,7 +2205,7 @@
     "admin.voucher.issue": {
       who: "owner", writes: true, run: voucherIssue,
       args: {
-        amountCents: "cents:1:5000000?", serviceId: "id?", to: "person", client: "person?", message: "text:300?", expiresAt: "ms?", pay: "enum:none|cash|reader", idem: "uuid"
+        amountCents: "cents:1:5000000?", serviceId: "id?", itemId: "id?", to: "person", client: "person?", message: "text:300?", expiresAt: "ms?", pay: "enum:none|cash|reader", idem: "uuid"
       }
     },
     "admin.voucher.adjust": {

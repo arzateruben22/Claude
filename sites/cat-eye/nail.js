@@ -341,6 +341,8 @@ void main() {
     if (bench === null) {
       const c = root.document.createElement("canvas");
       c.width = BENCH[0]; c.height = BENCH[1];
+      // it is never on the page, so it has no size of its own, and would be measured by its pixels, twice as many each time
+      Object.defineProperties(c, { clientWidth: { value: BENCH[0] }, clientHeight: { value: BENCH[1] } });
       const s = surface(c);
       bench = s ? { canvas: c, surface: s } : false;
     }
@@ -371,6 +373,7 @@ void main() {
         const img = images[families.indexOf(n.paint.family)];
         const first = root.SHOP.colors.findIndex(function (c) { return c.family === n.paint.family; }), at = n.paint.at - first;
         const sx = (at % 12) * CELL[0], sy = Math.floor(at / 12) * CELL[1], step = 0.5;
+        const round = 0.55 * n.w, low = halfWidth(n, round);          // under this the picture is cut round, not squeezed to a point
         x.save();
         x.translate(n.x, n.y);
         x.rotate(n.lean);
@@ -378,7 +381,7 @@ void main() {
         trace(x, n);
         x.clip();
         for (let v = 0; v < n.L; v += step) {
-          const a = halfWidth(n, v + step / 2) + 0.6;
+          const a = Math.max(v < round ? low : 0, halfWidth(n, v + step / 2)) + 0.6;
           x.drawImage(img, sx + 1, sy + CELL[1] - 1 - (v / n.L) * (CELL[1] - 3), CELL[0] - 2, 1, -a, -v - step, a * 2, step + 0.4);
         }
         decorate(x, n, ground);

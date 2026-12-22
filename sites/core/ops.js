@@ -41,6 +41,7 @@
      await CoreOps.compose(ctx, message, { hidden: true })           hidden: links and codes left out, for the console
      await CoreOps.audit / state / idem / ipHash / signIn / whoIs / signOut
      CoreOps.onPaid / onFailed / onExpired / onRefunded(subject, fn)     CoreOps.hooks(kind, subject)     CoreOps.onSweep / sweepSteps
+     CoreOps.giveUp(ctx, { of }) -> { row, state }                   what was not paid is let go at once
      CoreOps.view.booking(row, audience, { config, payments })       and friends, listed above the views below
      CoreOps.pay, CoreOps.value                                      filled by ops-pay.js and ops-extras.js */
 (function (root) {
@@ -866,6 +867,8 @@
   async function countCall(ctx, op, args) {
     const none = { refused: null, guessKey: null };
     if (ctx.auth && ctx.auth.kind === "system") return none;
+    // The limit on sign-in links keeps a mailbox from being filled. A demo sends no mail: the page shows the link.
+    if (ctx.demo === true && op.limit === "link") return none;
     try {
       const staff = staffOf(ctx);
       // Staff share the shop's address with the customers on its Wi-Fi, so nothing they look up counts against it.
@@ -989,8 +992,14 @@
     // Raising link_v is enough to void a link, even if the old hash was left on the row.
     if ((await token(ctx, kind, row)).hash !== hash) return null;
     const over = tokenOver(ctx, kind, row, options || {});
-    if (over) stop("expired", over);
+    if (over && !(await stillRuns(store, kind, row))) stop("expired", over);
     return row;
+  }
+
+  /* A plan can run for years, and its page has to open as long as it does. */
+  async function stillRuns(store, kind, row) {
+    if (kind !== "purchase" || row.kind !== "plan") return false;
+    return (await store.find("memberships", { purchase_id: row.id, status: { in: ["active", "past_due", "stopping"] } }, { limit: 1 })).length > 0;
   }
 
   /* The sentence that says why a link no longer works, or null while it does. */
@@ -1015,7 +1024,8 @@
     }
     if (kind === "wait") {
       // Two days past midnight UTC is past the end of that day in every time zone.
-      const day = row.day ? Date.parse(row.day + "T00:00:00Z") : row.created_at;
+      const last = row.until_day || row.day; // any day up to until_day will do
+      const day = last ? Date.parse(last + "T00:00:00Z") : row.created_at;
       return now >= day + 2 * DAY ? "That day has passed, so this link no longer works." : null;
     }
     const used = row.used_at !== null && row.used_at !== undefined;
@@ -1534,6 +1544,67 @@
     return steps.slice().sort(function (a, b) { return a.order - b.order || (a.name < b.name ? -1 : 1); });
   }
 
+  /* ---------- giving up what was not paid ---------- */
+
+  // The row each payment is for, and the status of one that never came about. The same as in ops-pay.js.
+  const UNPAID = { booking_id: { name: "booking", table: "bookings", over: "expired" }, order_id: { name: "order", table: "orders", over: "expired" }, purchase_id: { name: "purchase", table: "purchases", over: "cancelled" } };
+
+  /* Somebody went back from the payment step (API.md section 9, "Giving up"). of: { booking_id | order_id | purchase_id }.
+     The caller has checked that it is theirs. Answers { row, state }:
+       "gone"    it never came about: the payment is closed, and what it kept is free again
+       "stands"  the money had arrived, so it is confirmed. Also for one that was not waiting for a payment any more
+       "bank"    the bank is still thinking about the payment. It stays as it is until the bank answers
+
+     Its minutes are simply over, now. So everything that ends an unfinished booking by itself ends this one, in the
+     same order: first the payment is looked at and closed, then the time goes back. */
+  async function giveUp(ctx, of) {
+    const key = Object.keys(UNPAID).find(function (name) { return of && of[name]; });
+    if (!key) throw new Error("CoreOps.giveUp: needs booking_id, order_id or purchase_id");
+    const kind = UNPAID[key];
+    const id = of[key];
+    // Whoever comes second finds the minutes over already, and does not count as giving up once more.
+    const seen = await ctx.store.tx(async function (tx) {
+      await tx.lock("money:" + id);
+      const row = await tx.get(kind.table, id);
+      if (!row || row.status !== "pending") return { isOpen: false };
+      const isFirst = row.hold_until >= ctx.now();
+      if (isFirst) await tx.update(kind.table, id, { hold_until: ctx.now() - 1 }, { status: "pending" });
+      return { isOpen: true, isFirst: isFirst };
+    });
+    if (seen.isOpen) {
+      const step = steps.find(function (one) { return one.name === "pay.pending"; });
+      if (step) await step.fn(ctx);
+      await ctx.store.tx(function (tx) { return endUnpaid(ctx, tx, kind, key, id); });
+    }
+    const row = await ctx.store.get(kind.table, id);
+    const state = !row || row.status === kind.over ? "gone" : row.status === "pending" ? "bank" : "stands";
+    if (seen.isFirst && state === "gone" && row) await forgetStart(ctx, row.contact);
+    return { row: row, state: state };
+  }
+
+  /* The payment service did not answer, so the payment could not be closed yet. The time is not kept for that: the
+     sweep closes it later, and money that comes in after all goes back or gives them their time again. */
+  async function endUnpaid(ctx, tx, kind, key, id) {
+    await tx.lock("money:" + id);
+    const row = await tx.get(kind.table, id);
+    if (!row || row.status !== "pending") return;
+    if ((await tx.find("payments", { [key]: id, status: "processing" }, { limit: 1 })).length) return;
+    for (const fn of hooks("expired", kind.name)) await fn(ctx, tx, row);
+    await tx.update(kind.table, id, { status: kind.over, ip_hash: null }, { status: "pending" });
+    if (kind.name === "booking") await tx.release(id);
+  }
+
+  /* Going back to add something is not one more try. The connection's own count stays, or this could be done for ever. */
+  async function forgetStart(ctx, contact) {
+    try {
+      for (const counter of countersFor(ctx, "start", { client: contact }).filter(function (one) { return one.by === "contact"; })) {
+        await ctx.store.bump("rate", await limitKey(ctx, "start", counter), "count", -1, { min: 0 });
+      }
+    } catch (err) {
+      unexpected(ctx, "giveUp (limits)", err); // it stays counted: the careful side
+    }
+  }
+
   /* ---------- messages: the words, at the moment of sending ---------- */
 
   const HIDDEN = "(hidden)";
@@ -1654,6 +1725,7 @@
       return out;
     }
     out.sums = sumsOf(booking, await ctx.store.find("payments", { booking_id: booking.id }));
+    out.payCard = await cardOf(ctx, booking); // named where the terms say what is charged to it
     out.money = moneyRows(booking, out.sums);
     // Left with us and done: it is picked up, not waited for.
     out.pickup = Boolean(booking.vehicle) && !booking.address && ["arrived", "done"].includes(booking.status);
@@ -1703,6 +1775,11 @@
 
   /* The sentence the customer was shown before cancelling. The money has moved since, so the payments are first put
      back to how they were at that moment, and the same rule is asked again. data.fee "none": the shop let the fee go. */
+  async function cardOf(ctx, booking) {
+    const card = booking.card_id ? await ctx.store.get("cards", booking.card_id) : null;
+    return card ? { brand: card.brand, last4: card.last4 } : null;
+  }
+
   async function cancelSentence(ctx, booking, by, facts) {
     const at = booking.cancelled_at || ctx.now();
     const before = [];
@@ -1711,7 +1788,7 @@
       before.push(await paymentBefore(ctx, row, at));
     }
     const free = facts.fee === "none" ? "shop" : by;
-    return root.CoreEngine.cancelOutcome(Object.assign({}, booking, { fee_done: false }), before, at, ctx.config, free).sentence;
+    return root.CoreEngine.cancelOutcome(Object.assign({}, booking, { fee_done: false }), before, at, ctx.config, free, await cardOf(ctx, booking)).sentence;
   }
 
   async function paymentBefore(ctx, row, at) {
@@ -1947,7 +2024,7 @@
     await add("manage", "manage", rows.booking);
     await add("order", "order", rows.order);
     if (rows.purchase && rows.purchase.kind === "gift") await add("gift", "purchase", rows.purchase);
-    if (rows.purchase && rows.purchase.kind === "code") await add("pass", "purchase", rows.purchase);
+    if (rows.purchase && ["code", "pack", "plan"].includes(rows.purchase.kind)) await add("pass", "purchase", rows.purchase);
     if (message.template === "payment_link") await add("pay", "pay", rows.payment);
     await add("wait", "wait", rows.wait);
     if (links.wait) links.manage = links.wait; // leaving the list is all there is to manage
@@ -2084,6 +2161,14 @@
 
   const STAMPS = { sample: "sample", createdAt: "created_at", updatedAt: "updated_at" };
 
+  /* The customer's own page says the terms as they are now. The shop's page shows what was agreed. */
+  function sayToday(out, row, more) {
+    if (!out.quote || !out.quote.policy || !out.quote.policy.sentences || !["confirmed", "arrived"].includes(row.status)) return;
+    out.quote.policy.sentences = root.CoreEngine.termsToday(row, more.payments, more.now, more.config, more.card);
+  }
+
+  /* extra: { config, payments, now, card }. now (milliseconds) and card (the row of the card the visit is charged to)
+     are for the customer's own pages. */
   function bookingView(row, audience, extra) {
     if (!row) return null;
     const more = extra || {};
@@ -2097,8 +2182,11 @@
         address: pickJson(row.address, ADDRESS_NAMES),
         vehicle: pickJson(row.vehicle, CAR_NAMES)
       },
-      moneyOf(row, more)
+      moneyOf(row, more),
+      // null without the payments: then nobody knows.
+      { fee: more.payments && root.CoreEngine ? root.CoreEngine.feeOutcome(row, more.payments) : null }
     );
+    if (audience !== "staff" && more.payments && more.now) sayToday(out, row, more);
     if (audience === "public") return out;
     out.id = row.id; // needed to book the same again
     out.receipts = receiptsOf(more);
@@ -2292,7 +2380,7 @@
     client: client, settled: settled, say: say, compose: compose,
     audit: audit, state: state, idem: idem, ipHash: ipHash,
     onPaid: addHook("paid"), onFailed: addHook("failed"), onExpired: addHook("expired"), onRefunded: addHook("refunded"),
-    hooks: hooks, onSweep: onSweep, sweepSteps: sweepSteps,
+    hooks: hooks, onSweep: onSweep, sweepSteps: sweepSteps, giveUp: giveUp,
     phoneDigits: phoneDigits, maskEmail: maskEmail, maskPhone: maskPhone,
     // For ops.test.mjs only.
     inside: { cutIp: cutIp, luhn: luhn, drawLetters: drawLetters, limits: LIMITS }

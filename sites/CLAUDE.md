@@ -64,11 +64,13 @@ Open the real pages in Chromium with Playwright, and fix what you find:
 
 For a link the owner can open on their phone, make a private artifact from `dist/` if you have the artifact tools. An artifact belongs to the Claude account that made it, so if you can't update an earlier one, make a new one.
 
-## What's open (December 21, 2026)
+## What's open (December 22, 2026)
 
-1. **Los Güeros as a fully working restaurant site:** checkout, scheduling, stock, prices and discounts, with Stripe and Apple Pay in test mode, so that connecting the owner's details is the only step left.
-2. **A restaurant template** for the studio.
+1. **Connecting the first shop.** Every site runs on sample data and a payment stand-in. `core/README.md` has the steps from there to a live shop, each with its check. Nothing has run against real Stripe, Supabase, email or text accounts yet. The first run is in Stripe's test mode, with the owner's OK for that shop.
+2. **Taqueria Los Güeros:** waiting on the restaurant for its menu and prices, hours, phone, whether it takes cards, sales tax, prep times and tips, and on a native speaker for the Spanish. The list is in the `README.md` at the repo root.
 3. **MD Cleaning Solutions:** waiting on the owner's answers, listed in `md-cleaning/README.md`.
-4. **Fade District:** six gallery frames waiting for photos. The booking link goes in `fade-district/shop.js`.
-5. **UPSCALE:** the shop's booking link isn't verified (`upscale/HANDOFF.md`). In the booking app (`basalt/`), the logo on the first screen looks clipped or doubled at 1440 px.
+4. **UPSCALE:** the questions for the shop are in `upscale-site/README.md` and `upscale/HANDOFF.md`.
+5. **Who may be shown:** `off: true` in `studio/work.js` takes a style out of the showcase. Lumevina is off until its owner agrees. MD Cleaning and Los Güeros are in it; ask the studio owner before the showcase goes to anyone.
 6. **Studio:** the real studio name and inquiry email go in `studio/work.js`.
+7. **Shawarma Queen:** paused. It is an early copy of the Los Güeros page with facts nobody confirmed, so it needs its own design and the owner's facts before it is shown.
+8. **The prompt library:** the "Used in" lines for the prompts used in this round are still to be written there. The library was not attached to the session that built it.

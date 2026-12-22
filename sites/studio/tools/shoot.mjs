@@ -210,7 +210,7 @@ if (wantsBehind) {
         await signedIn(page);
         if (links.isAbout(piece.screen)) {
           const { tables, now } = await page.evaluate(() => {
-            const key = Object.keys(localStorage).find((k) => k.startsWith("core:" + window.SHOP.id + ":v"));
+            const key = Object.keys(localStorage).find((k) => k.startsWith("core:" + window.SHOP.id + ":v") && /:v\d+$/.test(k));
             return { tables: JSON.parse(localStorage.getItem(key)).tables, now: Core.init(window.SHOP).time.now() };
           });
           const id = links.about(piece.screen, tables, now);

@@ -137,6 +137,8 @@ test("link in a demo: the page gets the link, because nothing is sent", async ()
   const token = /=([A-Za-z0-9_-]{43})/.exec(known.demoLink)[1];
   assert.ok((await rig.ok("account.open", { token })).session.token);
   assert.deepEqual(await rig.ok("account.link", { email: "nobody@example.com" }), { ok: true, sent: true, demoLink: null });
+  // There is no mailbox to fill here, so the second, the fifth and the tenth time give the link again.
+  for (let i = 0; i < 10; i += 1) assert.ok((await rig.ok("account.link", { email: "rosa@example.com" })).demoLink);
   await rig.check();
 });
 
@@ -243,9 +245,9 @@ test("me: the exact names of everything in the answer, and nothing private anywh
   const mine = await me(rig, await rig.asClient("rosa@example.com"));
   sameKeys(mine, "ok client upcoming past photos receipts cards credits plan plans vehicles orders passes");
   sameKeys(mine.client, "name email phone marketingOk firstName address prefs");
-  sameKeys(mine.upcoming[0], "ref status mode start end resourceId partySize answers resourceName lines quote contact address vehicle paid due id receipts token held forms");
-  sameKeys(mine.past[0], "ref status mode start end resourceId partySize answers resourceName lines quote contact address vehicle paid due id receipts visit photos");
-  sameKeys(mine.receipts[0], "id type what cents tipCents at status how card bookingId orderId purchaseId");
+  sameKeys(mine.upcoming[0], "ref status mode start end resourceId partySize answers resourceName lines quote contact address vehicle paid due fee id receipts token held forms");
+  sameKeys(mine.past[0], "ref status mode start end resourceId partySize answers resourceName lines quote contact address vehicle paid due fee id receipts cancelledAt visit photos");
+  sameKeys(mine.receipts[0], "id type what cents tipCents at status how card bookingId orderId purchaseId token");
   sameKeys(mine.cards[0], "brand last4 id expMonth expYear isDefault expired");
   assert.deepEqual(mine.past[0].visit, [{ id: "guard", label: "Guard used", type: "text", value: "Two" }]);
   assert.doesNotMatch(JSON.stringify(mine), /SECRET|pm_|pi_|cus_|hash|idem/);
@@ -274,6 +276,27 @@ test("me: what is held and what is due on each coming visit, and the forms still
   mine = await me(other, await other.asClient("rosa@example.com"));
   assert.deepEqual(mine.upcoming[0].forms, []);
   await other.check();
+});
+
+test("me: what never came about is not a past visit, and a cancelled one says when", async () => {
+  const rig = await startRig(barber());
+  const rosa = await known(rig, ROSA);
+  const start = (text) => rig.ok("book.start", { lines: [{ id: "cut" }], slot: slotAt(rig, text, "ana"), agreed: true, idem: rig.idem() }, rosa);
+  const given = await start("2027-01-07 10:00");
+  await rig.ok("manage.cancel", { token: given.token });
+  const called = await start("2027-01-07 11:00");
+  const row = (await rig.rows("bookings", { ref: called.booking.ref }))[0];
+  await rig.ok("admin.booking.cancel", { id: row.id, by: "shop" }, rig.owner);
+  await start("2027-01-07 12:00"); // left at the payment step
+  const real = await cut(rig, "2027-01-08 10:00", {}, rosa);
+  rig.clock.forward("2h");
+  await rig.sweep();
+  const at = rig.clock.now();
+  await rig.ok("manage.cancel", { token: (await Ops.token(rig.ctx(), "manage", real)).token });
+  const mine = await me(rig, await rig.asClient("rosa@example.com"));
+  assert.deepEqual([mine.upcoming.length, mine.past.map((visit) => [visit.ref, visit.status, visit.cancelledAt])], [0, [[real.ref, "cancelled", at]]]);
+  assert.ok(mine.past[0].start > rig.clock.now(), "its date is still to come");
+  await rig.check();
 });
 
 test("receipts: every payment and refund in plain words", async () => {
@@ -306,7 +329,7 @@ test("credits: bought visits by service with the next end, less what was used", 
   await buy(rig, "pack.start", { packId: "five" }, client);
   let mine = await me(rig, client);
   assert.equal(mine.credits.length, 1);
-  sameKeys(mine.credits[0], "serviceId serviceName left expiresAt expiring");
+  sameKeys(mine.credits[0], "serviceId serviceName left expiresAt expiring packs used");
   assert.deepEqual([mine.credits[0].serviceName, mine.credits[0].left, mine.credits[0].expiring], ["Sauna and plunge", 10, 5]);
 
   const visit = await sauna(rig, "2027-01-08 10:00", { useCredit: true }, client);
@@ -333,6 +356,114 @@ test("prepaid codes: the client who paid sees the codes, a gift card never shows
   await rig.ok("admin.voucher.redeem", { code, uses: 5, idem: rig.idem() }, rig.staff);
   assert.deepEqual((await me(rig, await rig.asClient("rosa@example.com"))).passes, [], "an empty one is not listed");
   await rig.check();
+});
+
+test("a pass, a plan and visits from a pack say what they belong to, open their own page, and list when they were used", async () => {
+  const rig = await startRig(spa());
+  await buy(rig, "pack.start", { packId: "book" });
+  await buy(rig, "pack.start", { packId: "five" });
+  await buy(rig, "plan.start", { planId: "unlimited" });
+  const rosa = await rig.asClient("rosa@example.com");
+  let mine = await me(rig, rosa);
+  const pass = mine.passes[0];
+  assert.deepEqual([pass.planId, pass.packId, pass.name, pass.used], [null, "book", "Five tickets", []]);
+  assert.equal((await rig.ok("purchase.get", { token: pass.token })).vouchers[0].code, pass.code);
+  assert.deepEqual(mine.credits[0].packs.map((row) => [row.packId, row.name, row.left]), [["five", "Five sessions", 5]]);
+  assert.equal((await rig.ok("purchase.get", { token: mine.credits[0].packs[0].token })).purchase.kind, "pack");
+  assert.equal((await rig.ok("purchase.get", { token: mine.plan.token })).plan.name, "Every day");
+  assert.deepEqual([mine.plan.used, mine.plans[0].token], [[], mine.plan.token]);
+
+  // Used at the counter, twice, and one of them given again.
+  const first = rig.clock.now();
+  await rig.ok("admin.voucher.redeem", { code: pass.code, uses: 1, idem: rig.idem() }, rig.staff);
+  rig.clock.forward("1d");
+  const second = rig.clock.now();
+  await rig.ok("admin.voucher.redeem", { code: pass.code, uses: 2, idem: rig.idem() }, rig.staff);
+  assert.deepEqual((await me(rig, rosa)).passes[0].used, [{ at: second, uses: 2, bookingId: null }, { at: first, uses: 1, bookingId: null }]);
+
+  // By booking it counts on the day of the visit, and not at all once it was given back.
+  const visit = await sauna(rig, "2027-01-08 10:00", { useCredit: true }, rosa);
+  const other = await sauna(rig, "2027-01-09 10:00", { useCredit: true }, rosa);
+  mine = await me(rig, rosa);
+  assert.deepEqual([mine.plan.used, mine.credits[0].used], [[], []], "a visit still to come is not a use yet");
+  await rig.ok("manage.cancel", { token: mine.upcoming.find((row) => row.id === other.id).token });
+  rig.clock.set("2027-01-09 12:00");
+  mine = await me(rig, rosa);
+  assert.deepEqual(mine.plan.used.concat(mine.credits[0].used), [{ at: rig.at("2027-01-08 10:00"), uses: 1, bookingId: visit.id }]);
+
+  await rig.check();
+});
+
+test("the last twenty uses, newest first", async () => {
+  const rig = await startRig(carcare());
+  await buy(rig, "plan.start", { planId: "club", vehicle: CAR });
+  const rosa = await rig.asClient("rosa@example.com");
+  const code = (await me(rig, rosa)).passes[0].code;
+  for (let i = 0; i < 23; i += 1) {
+    await rig.ok("admin.voucher.redeem", { code, uses: 1, idem: rig.idem() }, rig.staff);
+    rig.clock.forward("1d");
+  }
+  const mine = await me(rig, rosa);
+  assert.equal(mine.passes[0].planId, "club");
+  assert.equal(mine.passes[0].name, "Wash club");
+  assert.equal(mine.passes[0].used.length, 20);
+  assert.ok(mine.passes[0].used.every((use, at, all) => at === 0 || use.at < all[at - 1].at));
+  assert.deepEqual(mine.plan.used, mine.passes[0].used);
+});
+
+test("receipts: what was bought opens from its receipt, for the buyer alone", async () => {
+  const rig = await startRig(spa());
+  await buy(rig, "gift.start", { amountCents: 5000, to: { name: "Ana Diaz", email: "ana@example.com" }, message: "Enjoy" });
+  await buy(rig, "gift.start", { amountCents: 12000 });
+  await sauna(rig, "2027-01-08 10:00");
+  const rosa = await rig.asClient("rosa@example.com");
+  const receipts = (await me(rig, rosa)).receipts;
+  const gifts = receipts.filter((row) => row.purchaseId);
+  assert.equal(gifts.length, 2);
+  assert.ok(receipts.filter((row) => !row.purchaseId).every((row) => row.token === null));
+  const opened = await Promise.all(gifts.map((row) => rig.ok("purchase.get", { token: row.token })));
+  const own = opened.find((one) => one.purchase.quote.totalCents === 12000);
+  const away = opened.find((one) => one.purchase.quote.totalCents === 5000);
+  assert.ok(own.vouchers[0].code, "their own card prints");
+  assert.equal(away.vouchers[0].code, null, "a card for somebody else never shows its code");
+  const clients = await rig.rows("clients");
+  const seen = await rig.ok("admin.client.get", { id: clients.find((row) => row.email_lc === "rosa@example.com").id }, rig.owner);
+  for (const row of gifts) assert.ok(!JSON.stringify(seen).includes(row.token), "the shop does not get the buyer's link");
+  await rig.check();
+});
+
+test("a buyer of a pack or a plan gets the link to its page by email, like a buyer of a code", async () => {
+  const shop = spa();
+  shop.links.pass = "pass.html";
+  const rig = await startRig(shop);
+  const pack = await buy(rig, "pack.start", { packId: "five" });
+  const plan = await buy(rig, "plan.start", { planId: "monthly" });
+  await rig.sweep();
+  const receipts = (await rig.rows("messages")).filter((row) => row.template === "receipt");
+  assert.equal(receipts.length, 2);
+  const sent = rig.mail.map((mail) => mail.text).join("\n");
+  assert.ok(sent.includes("Open your pack: ") && sent.includes("pass.html#g=" + pack.token), sent);
+  assert.ok(sent.includes("Open your plan: ") && sent.includes("pass.html#g=" + plan.token), sent);
+  await rig.check();
+});
+
+test("again: the answers the service still asks for come back with the lines", async () => {
+  const rig = await startRig(spa());
+  const visit = await rig.ok("book.start", { lines: [{ id: "massage", variants: { length: "60" } }], slot: { start: rig.at("2027-01-08 10:00") }, answers: { pressure: "Firm", where: [{ x: 0.5, y: 0.25 }] }, client: ROSA, agreed: true, idem: rig.idem() });
+  assert.equal((await rig.pay(visit.payment)).ok, true);
+  const rosa = await rig.asClient("rosa@example.com");
+  const id = (await rig.rows("bookings"))[0].id;
+  const again = (config) => rig.ok("account.again", { bookingId: id }, rosa, config ? { config: globalThis.CoreEngine.normalize(config) } : {});
+  assert.deepEqual((await again()).answers, { pressure: "Firm", where: [{ x: 0.5, y: 0.25 }] });
+  const softer = spa();
+  softer.services.find((one) => one.id === "massage").questions[0].choices = ["Light", "Medium"];
+  assert.deepEqual((await again(softer)).answers, { where: [{ x: 0.5, y: 0.25 }] }, "a choice that is gone is asked again");
+  const fewer = spa();
+  fewer.services.find((one) => one.id === "massage").questions.pop();
+  assert.deepEqual((await again(fewer)).answers, { pressure: "Firm" });
+  const none = spa();
+  none.services.find((one) => one.id === "massage").hidden = true;
+  assert.deepEqual((await again(none)).answers, {});
 });
 
 test("photos: only the ones the shop marked, with their visit", async () => {
@@ -550,7 +681,7 @@ test("plan: uses left this period and today, a stop that says the date, and a la
   const rosa = await known(rig, ROSA);
   await buy(rig, "plan.start", { planId: "monthly" }, rosa);
   let plan = (await me(rig, rosa)).plan;
-  sameKeys(plan, "id planId name priceCents interval includes serviceId status nextBillAt nextBillCents endsAt nextPlan left card vehicleId");
+  sameKeys(plan, "id planId name priceCents interval includes serviceId status nextBillAt nextBillCents endsAt nextPlan left card vehicleId token used");
   assert.deepEqual([plan.name, plan.status, plan.nextBillCents, plan.endsAt], ["Monthly", "active", 8900, null]);
   assert.deepEqual(plan.left, { period: 8, today: 1 });
   assert.equal(plan.card.last4, "4242");
@@ -621,12 +752,21 @@ test("plan.card: another card for the plan, and the old one can go", async () =>
   const old = (await me(rig, rosa)).plan.card;
   const step = await rig.ok("account.plan.card", {}, rosa);
   assert.ok(step.payment.id);
+  assert.deepEqual(step.payment.sentences, { now: "Nothing is charged now.", later: "From now on this card is used for your plan: $89 a month, next on Fri, Feb 5.", cancel: "You can stop it any time. It then runs to the end of the month you have paid for." });
+  assert.deepEqual(step.payment.summary, [{ label: "Card saved, nothing charged now", cents: 0 }]);
   assert.equal((await rig.ok("account.plan.card", {}, rosa)).payment.id, step.payment.id, "pressed twice, one step");
   assert.equal((await rig.pay(step.payment)).ok, true);
   const plan = (await me(rig, rosa)).plan;
   assert.ok(plan.card);
   if (plan.card.id !== old.id) await rig.ok("account.card.forget", { id: old.id }, rosa);
   assert.equal((await me(rig, rosa)).receipts.length, 1, "nothing was charged for it");
+  // With an unpaid bill the provider tries that bill again as soon as there is a card, so "nothing" would be false.
+  const row = (await rig.rows("memberships"))[0];
+  await rig.store.update("memberships", row.id, { status: "past_due" });
+  const owed = await rig.ok("account.plan.card", {}, rosa);
+  assert.equal(owed.payment.sentences.now, "The last bill of your plan is still unpaid. Its $89 is charged to this card now.");
+  assert.deepEqual(owed.payment.summary, [{ label: "Unpaid bill, charged now", cents: 8900 }]);
+  await rig.store.update("memberships", row.id, { status: "active" });
   await rig.check();
 });
 
@@ -671,7 +811,7 @@ test("again: the lines to start with, what is gone, and what it cost last time",
   await cut(rig, "2027-01-07 14:00", { client: OTHER });
   const rosa = await rig.asClient("rosa@example.com");
   const answer = await rig.ok("account.again", { bookingId: visit.id }, rosa);
-  sameKeys(answer, "ok kind lines dropped lastCents message resourceId resourceName partySize vehicleId address");
+  sameKeys(answer, "ok kind lines answers dropped lastCents message resourceId resourceName partySize vehicleId address");
   assert.deepEqual(answer.lines, [{ id: "cut", qty: 1, options: ["beard", "wash"], variants: {} }]);
   assert.deepEqual([answer.dropped, answer.lastCents, answer.message, answer.resourceName], [[], 5500, null, "Ana"]);
   // The lines go straight back in.

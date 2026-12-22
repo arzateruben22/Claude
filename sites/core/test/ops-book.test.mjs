@@ -556,6 +556,11 @@ test("a paint job over two days leaves the car in the bay", async () => {
   assert.ok(day.end - day.start > DAY);
   assert.equal(made.row.address, null);
   await rig.check();
+  // The link lives until a day after the car went home, not after it was brought.
+  rig.clock.set("2027-01-14 16:59");
+  assert.equal((await rig.ok("manage.get", { token: made.token })).booking.end, rig.at("2027-01-13 17:00"));
+  rig.clock.set("2027-01-14 17:00");
+  await rig.refused("manage.get", { token: made.token }, "expired");
 });
 
 /* ---------- what is checked before anything is written ---------- */
@@ -776,6 +781,166 @@ test("nobody pays: the time goes back, and so does the code", async () => {
   await booked(rig, cut(rig, { client: client, code: "FIRST10" }));
   await rig.refused("book.start", cut(rig, { client: client, code: "FIRST10", slot: { start: rig.at("2027-01-07 16:00"), resourceId: "ana" } }), "code_invalid");
   await rig.refused("manage.cancel", { token: made.token }, "expired");
+  assert.equal((await rig.ok("manage.cancel", { token: made.token, unpaid: true })).booking.status, "expired", "gone is what the payment step wanted");
+  await rig.check();
+});
+
+test("a price that moved between the page and the press: nothing happens, and the answer has the new one", async () => {
+  const rig = await start(barber());
+  const args = cut(rig, { expectCents: 2000 });
+  shopNow(rig, (now) => { now.services.find((one) => one.id === "cut").priceCents = 5000; });
+  const error = await rig.refused("book.start", args, "conflict");
+  assert.deepEqual([error.field, error.cents, error.quote.dueNowCents, error.quote.totalCents, error.message], ["expectCents", 2500, 2500, 5000, "It is $25 now. Please check and try again."]);
+  assert.deepEqual([(await rig.rows("bookings")).length, (await rig.rows("payments")).length, (await rig.rows("reservations")).length], [0, 0, 0]);
+  const made = await rig.ok("book.start", Object.assign({}, args, { expectCents: error.cents }));
+  assert.equal(made.payment.amountCents, 2500);
+  assert.equal((await rig.ok("book.start", Object.assign({}, args, { expectCents: error.cents }))).payment.id, made.payment.id, "sent twice it is one booking");
+  await rig.ok("book.start", cut(rig, { slot: { start: rig.at("2027-01-08 14:00"), resourceId: "ana" } })); // a page that does not say
+  await rig.check();
+});
+
+test("a shop with another word for a visit says it in the terms and in every message", async () => {
+  const shop = carcare();
+  shop.words = { visit: "drop-off" };
+  const rig = await start(shop);
+  const client = rig.someone();
+  const quote = await rig.ok("quote.get", { kind: "booking", lines: [LINE("full", { variants: { size: "sedan" } })] });
+  assert.match(JSON.stringify(quote.policy.sentences), /drop-off/);
+  const made = await booked(rig, detail(rig, { client: client }));
+  await rig.sweep();
+  await rig.ok("manage.cancel", { token: made.token });
+  await rig.sweep();
+  const mine = rig.mail.filter((mail) => mail.to === client.email);
+  assert.ok(mine.length >= 2);
+  const said = JSON.stringify([made.booking.quote.policy.sentences, mine.map((mail) => [mail.subject, mail.text])]);
+  assert.ok(!/\bvisit\b/i.test(said), said);
+  await rig.check();
+});
+
+/* ---------- going back from the payment step ---------- */
+
+test("given up before it was paid: everything is free again in the same moment, and nothing says cancelled", async () => {
+  const rig = await start(barber());
+  const code = await giftCard(rig, { amountCents: 1000 });
+  const sent = rig.mail.length;
+  const client = rig.someone();
+  const args = cut(rig, { client: client, code: "FIRST10", giftCode: code });
+  const made = await rig.ok("book.start", args);
+  const gone = await rig.ok("manage.cancel", { token: made.token });
+  assert.deepEqual([gone.booking.status, gone.outcome.feeCents, gone.message], ["expired", 0, "Nothing was charged, and that time is not kept any more."]);
+  const row = await rowOf(rig, made);
+  assert.deepEqual([row.cancelled_at, row.cancelled_by, row.fee_done, row.ip_hash], [null, null, false, null]);
+  const payment = await rig.store.get("payments", made.payment.id);
+  assert.equal(payment.status, "canceled");
+  assert.equal((await rig.gateway.get(payment.intent_id)).status, "canceled", "nobody can pay it any more");
+  assert.equal((await rig.ok("gift.check", { code: code })).balanceCents, 1000);
+  assert.deepEqual([(await rig.rows("reservations", { active: true })).length, (await rig.rows("code_uses")).length], [0, 0]);
+  // Pressed twice it is the same answer. The first request sent again starts nothing.
+  assert.deepEqual(await rig.ok("manage.cancel", { token: made.token }), gone);
+  await rig.refused("book.start", args, "expired");
+  // The same person, the same time, with an extra, the same code and the same card.
+  await booked(rig, Object.assign({}, args, { lines: [LINE("cut", { options: ["beard"] })], idem: rig.idem() }));
+  await rig.sweep();
+  const words = rig.mail.slice(sent).map((mail) => mail.subject).join("|");
+  assert.ok(!/cancel/i.test(words), words);
+  const mine = await rig.ok("account.me", {}, await rig.asClient(client.email));
+  assert.deepEqual([mine.upcoming.length, mine.past.length], [1, 0]);
+  await rig.check();
+});
+
+test("going back and forth does not use up the tries of a customer", async () => {
+  const rig = await start(barber());
+  const client = rig.someone();
+  for (let n = 0; n < 9; n += 1) {
+    const made = await rig.ok("book.start", cut(rig, { client: client }));
+    await Promise.all([rig.ok("manage.cancel", { token: made.token }), rig.ok("manage.cancel", { token: made.token })]);
+  }
+  await booked(rig, cut(rig, { client: client }));
+  // One that was not given up counts as before.
+  for (let n = 0; n < 5; n += 1) await rig.call("book.start", cut(rig, { client: client, slot: { start: rig.at("2027-01-08 1" + n + ":00"), resourceId: "ana" } }));
+  await rig.refused("book.start", cut(rig, { client: client, slot: { start: rig.at("2027-01-08 16:00"), resourceId: "ana" } }), "rate_limited");
+  await rig.check();
+});
+
+test("given up after the money had arrived: the booking stands, and the answer says so", async () => {
+  const rig = await start(barber());
+  const made = await rig.ok("book.start", cut(rig));
+  const row = await rig.store.get("payments", made.payment.id);
+  await rig.gateway.finish(row.intent_id, "ok"); // paid in another tab: nobody has told us yet
+  const stands = await rig.ok("manage.cancel", { token: made.token });
+  assert.deepEqual([stands.booking.status, stands.outcome], ["confirmed", null]);
+  assert.match(stands.message, /^Your payment went through before this was given up, so your booking stands\./);
+  assert.equal(stands.booking.paid, 2000);
+  await rig.sweep();
+  assert.ok(rig.mail.some((mail) => mail.subject.includes("booked")), "with its confirmation, like any other");
+  // The payment step's own button never cancels what is paid, however late it is pressed.
+  rig.clock.set("2027-01-07 12:00");
+  assert.deepEqual([(await rig.ok("manage.cancel", { token: made.token, unpaid: true })).booking.status, (await rig.rows("payments", { kind: "fee_late_cancel" })).length], ["confirmed", 0]);
+  rig.clock.set("2027-01-05 10:00");
+  // Now it is a real one, and cancelling it is cancelling.
+  const gone = await rig.ok("manage.cancel", { token: made.token });
+  assert.deepEqual([gone.booking.status, gone.outcome.refundCents], ["cancelled", 2000]);
+  await rig.check();
+});
+
+test("giving up while the bank is thinking, and while the payment service does not answer", async () => {
+  const rig = await start(barber());
+  const made = await rig.ok("book.start", cut(rig));
+  await rig.store.update("payments", made.payment.id, { status: "processing" });
+  const real = rig.gateway.get;
+  rig.gateway.get = async (id) => Object.assign({}, await real(id), { status: "processing" });
+  const waits = await rig.ok("manage.cancel", { token: made.token });
+  assert.equal(waits.booking.status, "pending");
+  assert.match(waits.message, /bank/);
+  assert.equal((await rig.rows("reservations", { active: true })).length, 1, "its time is kept until the bank answers");
+  rig.gateway.get = real;
+  await rig.store.update("payments", made.payment.id, { status: "open" });
+
+  const cancel = rig.gateway.cancel;
+  const down = async () => { throw Object.assign(new Error("no answer"), { code: "gateway", status: 0 }); };
+  Object.assign(rig.gateway, { get: down, cancel: down });
+  const gone = await rig.ok("manage.cancel", { token: made.token });
+  assert.equal(gone.booking.status, "expired");
+  assert.equal((await rig.rows("reservations", { active: true })).length, 0);
+  Object.assign(rig.gateway, { get: real, cancel: cancel });
+  rig.clock.forward("2h");
+  await rig.sweep();
+  assert.equal((await rig.store.get("payments", made.payment.id)).status, "canceled", "closed when it answers again");
+  await rig.check();
+});
+
+test("given up and paid at the same moment: one of the two, never both", async () => {
+  for (let n = 0; n < 6; n += 1) {
+    const rig = await start(barber());
+    const made = await rig.ok("book.start", cut(rig));
+    const row = await rig.store.get("payments", made.payment.id);
+    const [gone] = await Promise.all([rig.call("manage.cancel", { token: made.token, unpaid: true }), rig.gateway.finish(row.intent_id, "ok").then(() => rig.call("pay.settle", { paymentId: made.payment.id, token: made.payment.token }), () => null)]);
+    assert.equal(gone.ok, true, JSON.stringify(gone));
+    await rig.sweep();
+    const booking = await rowOf(rig, made);
+    const payment = await rig.store.get("payments", made.payment.id);
+    assert.ok(["confirmed|succeeded", "expired|canceled"].includes(booking.status + "|" + payment.status), booking.status + " " + payment.status);
+    if (booking.status === "confirmed") assert.equal(payment.refunded_cents, 0);
+    await rig.check();
+  }
+});
+
+test("giving up touches nobody else's, and credits come back", async () => {
+  const shop = spa();
+  shop.services[1].policy.withCredit = { noShow: { cents: 1200 } }; // a fee, so a card is asked for
+  const rig = await start(shop);
+  const client = rig.someone();
+  await rig.pay((await rig.ok("pack.start", { packId: "five", client: client, idem: rig.idem() })).payment);
+  const me = await rig.asClient(client.email);
+  const left = async () => (await rig.ok("account.me", {}, me)).credits[0].left;
+  const other = await rig.ok("book.start", massage(rig));
+  const mine = await rig.ok("book.start", sauna(rig, { client: client, useCredit: true }), me);
+  assert.deepEqual([mine.payment.mode, await left()], ["setup", 4]);
+  const gone = await rig.ok("manage.cancel", { token: mine.token });
+  assert.deepEqual([gone.booking.status, gone.outcome.sentence, await left()], ["expired", "There is no fee: your credit goes back.", 5]);
+  assert.equal((await rowOf(rig, other)).status, "pending");
+  assert.equal((await rig.store.get("payments", other.payment.id)).status, "open");
+  await rig.refused("manage.cancel", { token: mine.token.slice(0, 40) + "xyz" }, "not_found");
   await rig.check();
 });
 
@@ -1063,12 +1228,12 @@ test("a code that works once comes back with a free cancel", async () => {
   await rig.check();
 });
 
-test("cancelling before paying closes the payment step, and tells nobody", async () => {
+test("the shop calls off an unfinished booking: the payment step closes, and nobody is told", async () => {
   const rig = await start(barber());
   const code = await giftCard(rig, { amountCents: 1000 });
   const made = await rig.ok("book.start", cut(rig, { giftCode: code }));
   const messages = (await rig.rows("messages")).length;
-  const gone = await rig.ok("manage.cancel", { token: made.token });
+  const gone = await rig.ok("admin.booking.cancel", { id: (await rowOf(rig, made)).id, by: "shop" }, rig.owner);
   assert.equal(gone.booking.status, "cancelled");
   assert.equal(gone.outcome.feeCents, 0);
   assert.equal(await giftLeft(rig), 1000);
@@ -1080,12 +1245,12 @@ test("cancelling before paying closes the payment step, and tells nobody", async
   await rig.check();
 });
 
-test("paid in the same moment as it is cancelled: the money goes back", async () => {
+test("paid in the same moment as the shop calls it off: the money goes back", async () => {
   const rig = await start(barber());
   const made = await rig.ok("book.start", cut(rig));
   const payment = await rig.store.get("payments", made.payment.id);
   await rig.gateway.finish(payment.intent_id, "ok"); // the bank said yes, our side has not heard
-  await rig.ok("manage.cancel", { token: made.token });
+  await rig.ok("admin.booking.cancel", { id: (await rowOf(rig, made)).id, by: "shop" }, rig.owner);
   await rig.sweep();
   const after = await rig.store.get("payments", made.payment.id);
   assert.deepEqual([after.captured_cents, after.refunded_cents], [2000, 2000]);
@@ -1270,7 +1435,7 @@ test("after the time to cancel has passed a customer can not move, unless the sh
   kind.clock.set(TOO_LATE);
   const moved = await kind.ok("manage.move", { token: late.token, slot: to(kind, "2027-01-14 14:00") });
   assert.equal(moved.booking.quote.policy.cancelBy, kind.at("2027-01-06 14:00"), "the old limit");
-  assert.equal(moved.booking.quote.policy.sentences.cancel, "Free to cancel until Wed, Jan 6 at 2:00 PM. After that the deposit is kept.");
+  assert.equal(moved.booking.quote.policy.sentences.cancel, "The free time to cancel ended Wed, Jan 6 at 2:00 PM. Canceling now costs $20, kept from what you paid.");
   const gone = await kind.ok("manage.cancel", { token: late.token });
   assert.equal(gone.outcome.feeCents, 2000);
   await kind.check();
@@ -1462,7 +1627,7 @@ test("the words about cancelling stay true wherever a visit is moved", async () 
   const close = await booked(rig, cut(rig, { slot: to(rig, "2027-01-05 14:00") }));
   const words = async (made, time) => (await rig.ok("manage.move", { token: made.token, slot: to(rig, time) })).booking.quote.policy.sentences.cancel;
   assert.ok(close.quote.policy.sentences.cancel.startsWith("Your visit is less than 24 hours away"));
-  assert.equal(await words(close, "2027-01-08 14:00"), "Free to cancel until Mon, Jan 4 at 2:00 PM. After that the deposit is kept.");
+  assert.equal(await words(close, "2027-01-08 14:00"), "The free time to cancel ended Mon, Jan 4 at 2:00 PM. Canceling now costs $20, kept from what you paid.");
   assert.equal(await words(close, "2027-01-05 16:00"), close.quote.policy.sentences.cancel);
   const far = await booked(rig, cut(rig, { slot: to(rig, "2027-01-08 15:00") }));
   assert.equal(await words(far, "2027-01-05 17:00"), close.quote.policy.sentences.cancel);
@@ -1648,7 +1813,7 @@ test("the shop adds something: a new price, what was paid stays paid", async () 
   const rig = await start(barber());
   const made = await booked(rig, cut(rig));
   const done = await change(rig, made.row, { lines: [LINE("cut", { options: ["beard"] })] });
-  assert.deepEqual(Object.keys(done).sort(), ["booking", "overpaidCents", "quote"]);
+  assert.deepEqual(Object.keys(done).sort(), ["booking", "overpaidCents", "quote", "step"]);
   assert.deepEqual([done.quote.totalCents, done.quote.dueNowCents, done.quote.dueLaterCents, done.overpaidCents], [5000, 2000, 3000, 0]);
   assert.equal(done.booking.end_at, rig.at("2027-01-07 14:40"));
   assert.equal(done.quote.policy.lateFeeCents, 2000, "a fee never goes up");
@@ -1788,6 +1953,147 @@ test("the shop hears of another number of people only when it wants to hear abou
     assert.equal(rig.mail.filter((mail) => mail.to === "desk@example.com").length, wanted * 2, "the booking and the change, or nothing");
     await rig.check();
   }
+});
+
+/* ---------- more guests, more terms ---------- */
+
+const NEAR = (rig) => ({ slot: { start: rig.at("2027-01-07 19:00") } });   // two days away: the hold is placed at once
+const heldOn = async (rig, made) => (await rig.rows("payments", { booking_id: made.row.id, mode: "hold", status: "authorized" })).map((row) => row.amount_cents);
+const stakeOf = (booking) => [booking.partySize, booking.quote.holdCents, booking.quote.policy.lateFeeCents, booking.quote.policy.noShowFeeCents];
+
+test("more guests before the hold: the customer agrees to it, and then the hold and the fees follow the number", async () => {
+  const rig = await start(restaurant());
+  const made = await booked(rig, dinner(rig));
+  assert.deepEqual(stakeOf((await rig.ok("manage.get", { token: made.token })).booking), [2, 4000, 2000, 4000]);
+  const asked = await rig.refused("manage.change", { token: made.token, partySize: 4 }, "bad_request");
+  assert.equal(asked.field, "agreed");
+  assert.equal(asked.message, "For this number $80 is held on Visa ending 4242 and not $40, canceling late costs $40 and not coming costs $80. Please agree to that first.");
+  assert.equal(asked.quote.policy.sentences.now, "On Wed, Jan 13, $80 is held on your card, not charged.");
+  assert.equal((await rowOf(rig, made)).party_size, 2, "nothing happened yet");
+  const before = (await rowOf(rig, made)).agreed_at;
+  rig.clock.forward("1h");
+  const more = await rig.ok("manage.change", { token: made.token, partySize: 4, agreed: true });
+  assert.equal(more.payment, null);
+  assert.deepEqual(stakeOf(more.booking), [4, 8000, 4000, 8000]);
+  assert.match(more.booking.quote.policy.sentences.cancel, /^Free to cancel until Fri, Jan 15 at 7:00 PM\. After that .*\$40/);
+  assert.ok(more.booking.quote.policy.sentences.now.includes("$80"));
+  assert.ok((await rowOf(rig, made)).agreed_at > before);
+  // Fewer guests lower it, and nobody has to agree to that.
+  const less = await rig.ok("manage.change", { token: made.token, partySize: 3 });
+  assert.deepEqual(stakeOf(less.booking), [3, 6000, 3000, 6000]);
+  rig.clock.set("2027-01-13 19:01");
+  await rig.sweep();
+  assert.deepEqual(await heldOn(rig, made), [6000]);
+  rig.clock.set("2027-01-16 21:00");
+  await rig.ok("admin.booking.noShow", { id: made.row.id, fee: "policy" }, rig.owner);
+  assert.deepEqual(await feeOf(rig, made), feeIs(6000, "hold", "4242"));
+  await rig.check();
+});
+
+test("more guests after the hold: a second hold for the difference first, and then the change", async () => {
+  const rig = await start(restaurant());
+  const made = await booked(rig, dinner(rig, NEAR(rig)));
+  rig.clock.set("2027-01-06 09:00");
+  await rig.refused("manage.change", { token: made.token, partySize: 4 }, "bad_request");
+  const step = await rig.ok("manage.change", { token: made.token, partySize: 4, agreed: true });
+  assert.deepEqual([step.payment.mode, step.payment.holdCents, step.booking.partySize, step.quote.holdCents], ["hold", 4000, 2, 8000]);
+  assert.equal(step.payment.sentences.now, "$40 more is held on your card, not charged. Together with the $40 that is held already it is $80.");
+  assert.deepEqual(step.payment.summary, [{ label: "Held on your card, not charged", cents: 4000 }]);
+  noPrivate(step.booking);
+  assert.ok(!JSON.stringify(step.quote).includes("paymentId"));
+  const again = await rig.ok("manage.change", { token: made.token, partySize: 4, agreed: true });
+  assert.equal(again.payment.id, step.payment.id, "pressed twice it is one step");
+  assert.equal((await rowOf(rig, made)).party_size, 2, "it waits for the hold");
+  await rig.pay(step.payment, "declined");
+  assert.equal((await rowOf(rig, made)).party_size, 2);
+  await rig.pay(step.payment);
+  const now = await rig.ok("manage.get", { token: made.token });
+  assert.deepEqual(stakeOf(now.booking), [4, 8000, 4000, 8000]);
+  assert.equal((await rowOf(rig, made)).quote.change, undefined);
+  assert.deepEqual(await heldOn(rig, made), [4000, 4000]);
+  await rig.sweep();
+  rig.clock.set("2027-01-07 12:00");
+  const gone = await rig.ok("manage.cancel", { token: made.token });
+  assert.deepEqual([gone.outcome.feeCents, gone.outcome.fromHoldCents], [4000, 4000]);
+  assert.deepEqual(await heldOn(rig, made), []);
+  assert.deepEqual(gone.booking.fee, feeIs(4000, "hold", "4242"));
+  await rig.check();
+});
+
+test("a no-show of four takes both holds, and a table for four can be paid from them", async () => {
+  const four = async () => {
+    const shop = restaurant();
+    shop.services[0].policy.releaseOn = "arrived";
+    const rig = await start(shop);
+    const made = await booked(rig, dinner(rig, NEAR(rig)));
+    rig.clock.set("2027-01-06 09:00");
+    await rig.pay((await rig.ok("manage.change", { token: made.token, partySize: 4, agreed: true })).payment);
+    return { rig, made };
+  };
+  const one = await four();
+  one.rig.clock.set("2027-01-07 21:00");
+  await one.rig.ok("admin.booking.noShow", { id: one.made.row.id, fee: "policy" }, one.rig.owner);
+  assert.deepEqual(await feeOf(one.rig, one.made), feeIs(8000, "hold", "4242"));
+  await one.rig.check();
+  const two = await four();
+  two.rig.clock.set("2027-01-07 19:05");
+  await two.rig.ok("admin.booking.status", { id: two.made.row.id, status: "arrived" }, two.rig.staff);
+  await two.rig.sweep();
+  assert.deepEqual(await heldOn(two.rig, two.made), [], "both are let go when they arrive");
+  await two.rig.check();
+});
+
+test("the table went to someone else while the second hold was on its way: it is let go, and the booking stays", async () => {
+  const rig = await start(restaurant());
+  const made = await booked(rig, dinner(rig, NEAR(rig)));
+  rig.clock.set("2027-01-06 09:00");
+  const step = await rig.ok("manage.change", { token: made.token, partySize: 6, agreed: true });
+  await booked(rig, dinner(rig, Object.assign(NEAR(rig), { partySize: 6 })));
+  const paid = await rig.pay(step.payment);
+  assert.match(JSON.stringify(paid), /Your booking stays as it is\. The hold on your card is let go\./);
+  await rig.sweep();
+  const row = await rowOf(rig, made);
+  assert.deepEqual([row.status, row.party_size, row.quote.change], ["confirmed", 2, undefined]);
+  assert.deepEqual(await heldOn(rig, made), [4000]);
+  await rig.check();
+});
+
+test("changed their mind at the second hold: the old step holds nothing, and a move lets both holds go", async () => {
+  const rig = await start(restaurant());
+  const made = await booked(rig, dinner(rig, NEAR(rig)));
+  rig.clock.set("2027-01-05 12:00");
+  const six = await rig.ok("manage.change", { token: made.token, partySize: 6, agreed: true });
+  const four = await rig.ok("manage.change", { token: made.token, partySize: 4, agreed: true });
+  assert.notEqual(six.payment.id, four.payment.id);
+  await rig.pay(four.payment);
+  await rig.pay(six.payment).catch(() => null);
+  await rig.sweep();
+  assert.deepEqual([(await rowOf(rig, made)).party_size, await heldOn(rig, made)], [4, [4000, 4000]]);
+  await rig.ok("manage.move", { token: made.token, slot: { start: rig.at("2027-01-22 19:00") } });
+  assert.deepEqual(await heldOn(rig, made), []);
+  rig.clock.set("2027-01-19 19:01");
+  await rig.sweep();
+  assert.deepEqual(await heldOn(rig, made), [8000]);
+  await rig.check();
+});
+
+test("a fee on a saved card follows the number too, a deposit does not, and the shop's own change raises nothing", async () => {
+  const shop = barber();
+  shop.policy = { type: "card", cancelHours: 24, lateFee: { percent: 50 }, noShow: { percent: 100 } };
+  const rig = await start(shop);
+  const args = cut(rig, { slot: { start: rig.at("2027-01-07 10:00"), resourceId: "ana" } });
+  const made = await booked(rig, args);
+  const two = [LINE("cut", { qty: 2 })];
+  const asked = await rig.refused("manage.change", { token: made.token, lines: two }, "bad_request");
+  assert.equal(asked.message, "For this number canceling late costs $40 and not coming costs $80, charged to Visa ending 4242. Please agree to that first.");
+  const byShop = await rig.ok("admin.booking.change", { id: made.row.id, lines: two }, rig.owner);
+  assert.equal(byShop.booking.quote.policy.noShowFeeCents, 4000, "they did not agree to more");
+  await rig.check();
+  const own = await start(barber());
+  const paid = await booked(own, cut(own, { slot: { start: own.at("2027-01-07 10:00"), resourceId: "ana" } }));
+  const more = await own.ok("manage.change", { token: paid.token, lines: two });
+  assert.deepEqual([more.payment, more.booking.quote.policy.lateFeeCents, more.booking.due], [null, 2000, 6000]);
+  await own.check();
 });
 
 /* ---------- the card for a booking ---------- */
@@ -2522,6 +2828,131 @@ test("a regular books with the plan, moves twice and does not come: the visit is
   assert.equal((await rowOf(rig, made)).status, "no_show");
   assert.equal(await creditsLeft(rig), 1, "the visit is used");
   assert.deepEqual(await moneyOf(rig, made), [["card_setup", "succeeded", 0], ["fee_no_show", "succeeded", 1200]]);
+  await rig.check();
+});
+
+/* ---------- the terms as they are today ---------- */
+
+test("once the free time to cancel is over the page says so, with the price and the card", async () => {
+  const shop = barber();
+  shop.policy = { type: "card", cancelHours: 24, lateFee: { cents: 2500 }, noShow: { percent: 100 } };
+  const rig = await start(shop);
+  const client = rig.someone();
+  const made = await booked(rig, cut(rig, { client: client }));
+  const cancelSays = async () => (await rig.ok("manage.get", { token: made.token })).booking.quote.policy.sentences.cancel;
+  assert.equal(await cancelSays(), "Free to cancel until Wed, Jan 6 at 2:00 PM. After that a $25 late fee is charged to Visa ending 4242. If you do not come, a $40 no-show fee is charged to Visa ending 4242.");
+  rig.clock.set("2027-01-06 15:00");
+  const late = "The free time to cancel ended Wed, Jan 6 at 2:00 PM. Canceling now costs $25, charged to Visa ending 4242. If you do not come, a $40 no-show fee is charged to Visa ending 4242.";
+  assert.equal(await cancelSays(), late);
+  const seen = await rig.ok("manage.get", { token: made.token });
+  assert.equal(seen.cancelOutcome.sentence, "A $25 late fee applies and is charged to Visa ending 4242.");
+  assert.equal((await rig.ok("account.me", {}, await rig.asClient(client.email))).upcoming[0].quote.policy.sentences.cancel, late);
+  const agreed = (await rowOf(rig, made)).quote.policy.sentences.cancel;
+  assert.match(agreed, /^Free to cancel until Wed, Jan 6 at 2:00 PM\./, "what was agreed stays as it was");
+  assert.equal((await rig.ok("admin.booking.get", { id: made.row.id }, rig.owner)).booking.quote.policy.sentences.cancel, agreed);
+  await rig.sweep();
+  const reminder = rig.mail.find((mail) => /reminder/i.test(mail.subject + mail.text) && mail.to === client.email);
+  assert.ok(!reminder || !/Free to cancel until/.test(reminder.text), reminder && reminder.text);
+  rig.clock.set("2027-01-07 14:05");
+  assert.equal(await cancelSays(), "The free time to cancel ended Wed, Jan 6 at 2:00 PM. If you do not come, a $40 no-show fee is charged to Visa ending 4242.");
+  rig.clock.set("2027-01-07 13:00");
+  const gone = await rig.ok("manage.cancel", { token: made.token });
+  assert.ok(gone.outcome.sentence.includes("Visa ending 4242"));
+  await rig.sweep();
+  assert.ok(rig.mail.some((mail) => mail.text.includes("A $25 late fee applies and is charged to Visa ending 4242.")));
+  await rig.check();
+});
+
+test("a deposit and a hold after the free time: what canceling costs comes from there", async () => {
+  const rig = await start(barber());
+  const made = await booked(rig, cut(rig));
+  rig.clock.set("2027-01-07 09:00");
+  assert.match((await rig.ok("manage.get", { token: made.token })).booking.quote.policy.sentences.cancel, /Canceling now costs \$20, kept from what you paid\./);
+  const table = await start(restaurant());
+  const held = await booked(table, dinner(table, { slot: { start: table.at("2027-01-07 19:00") }, partySize: 3 }));
+  table.clock.set("2027-01-07 12:00");
+  assert.match((await table.ok("manage.get", { token: held.token })).booking.quote.policy.sentences.cancel, /Canceling now costs \$30, taken from the hold on Visa ending 4242\./);
+});
+
+test("another card for a visit: nothing is charged now, and what the new card is for", async () => {
+  const rig = await start(carcare());
+  const made = await booked(rig, detail(rig));
+  const seen = await rig.ok("manage.get", { token: made.token });
+  if (!seen.can.card) assert.fail("this visit has a card to change: " + JSON.stringify(seen.can));
+  const step = await rig.ok("manage.card", { token: made.token });
+  const said = step.payment.sentences;
+  assert.equal(said.now, "Nothing is charged now.");
+  assert.match(said.later, /^From now on this card is used for (the rest of )?\$[\d.,]+ (after your visit|on )/);
+  assert.ok(!/4242/.test(said.cancel), "the new card has no name yet");
+  assert.deepEqual(step.payment.summary, [{ label: "Card saved, nothing charged now", cents: 0 }]);
+
+  const table = await start(restaurant());
+  const later = await booked(table, dinner(table));
+  assert.match((await table.ok("manage.card", { token: later.token })).payment.sentences.later, /^From now on this card is used for a hold of \$40 on Wed, Jan 13 and a late fee, if one applies\.$/);
+});
+
+/* ---------- what became of the fee ---------- */
+
+const feeOf = async (rig, made) => (await rig.ok("manage.get", { token: made.token })).booking.fee;
+const feeIs = (cents, from, last4, waived) => ({ feeCents: cents, from: from || null, last4: last4 || null, waived: waived === true });
+
+test("the customer's page can say what a late cancel or a missed visit cost, from what, and whether it was let go", async () => {
+  const rig = await start(barber());
+  const kept = await booked(rig, cut(rig));
+  assert.equal(await feeOf(rig, kept), null, "nothing to say about a visit that is still on");
+  const early = await booked(rig, cut(rig, { slot: { start: rig.at("2027-01-08 14:00"), resourceId: "ana" } }));
+  assert.deepEqual((await rig.ok("manage.cancel", { token: early.token })).booking.fee, feeIs(0));
+  const byShop = await booked(rig, cut(rig, { slot: { start: rig.at("2027-01-07 15:00"), resourceId: "ana" } }));
+  const letGo = await booked(rig, cut(rig, { slot: { start: rig.at("2027-01-07 16:00"), resourceId: "ana" } }));
+  const missed = await booked(rig, cut(rig, { slot: { start: rig.at("2027-01-07 10:00"), resourceId: "ana" } }));
+  rig.clock.set("2027-01-07 11:00");
+  assert.deepEqual((await rig.ok("manage.cancel", { token: kept.token })).booking.fee, feeIs(2000, "deposit", "4242"));
+  await rig.ok("admin.booking.cancel", { id: byShop.row.id, by: "shop" }, rig.owner);
+  assert.deepEqual(await feeOf(rig, byShop), feeIs(0));
+  await rig.ok("admin.booking.cancel", { id: letGo.row.id, by: "client", fee: "none" }, rig.owner);
+  assert.deepEqual(await feeOf(rig, letGo), feeIs(2000, null, null, true));
+  await rig.ok("admin.booking.noShow", { id: missed.row.id, fee: "none" }, rig.owner);
+  assert.deepEqual(await feeOf(rig, missed), feeIs(missed.quote.policy.noShowFeeCents, null, null, true));
+  // The owner gives it back a day later.
+  rig.clock.forward("24h");
+  await rig.ok("admin.fee.waive", { bookingId: kept.row.id }, rig.owner);
+  assert.deepEqual(await feeOf(rig, kept), feeIs(2000, null, null, true));
+  await rig.check();
+});
+
+test("a fee from the hold, from the card, and one the card refused", async () => {
+  const table = await start(restaurant());
+  const held = await booked(table, dinner(table, { slot: { start: table.at("2027-01-07 19:00") }, partySize: 3 }));
+  table.clock.set("2027-01-07 12:00");
+  await table.ok("manage.cancel", { token: held.token });
+  assert.deepEqual(await feeOf(table, held), feeIs(3000, "hold", "4242"));
+
+  const rig = await start(spa());
+  const made = await booked(rig, massage(rig));
+  const second = await booked(rig, massage(rig, { slot: { start: rig.at("2027-01-08 14:00"), resourceId: "mia" } }));
+  rig.clock.set("2027-01-08 09:00");
+  await rig.ok("manage.cancel", { token: made.token });
+  const fee = await feeOf(rig, made);
+  assert.deepEqual([fee.from, fee.last4, fee.waived, fee.feeCents], ["card", "4242", false, made.quote.policy.lateFeeCents]);
+  await rig.ok("admin.fee.waive", { bookingId: made.row.id }, rig.owner);
+  assert.deepEqual(await feeOf(rig, made), feeIs(made.quote.policy.lateFeeCents, null, null, true));
+
+  const card = await rig.store.get("cards", second.row.card_id);
+  await rig.store.update("cards", card.id, { pm: await rig.gateway.saveCard((await rig.store.get("clients", card.client_id)).customer_id, "declined") });
+  await rig.ok("manage.cancel", { token: second.token });
+  assert.deepEqual(await feeOf(rig, second), feeIs(second.quote.policy.lateFeeCents), "refused by the bank: it is still to be paid");
+  await rig.check();
+});
+
+test("a fee that a gift card paid for", async () => {
+  const rig = await start(barber());
+  const code = await giftCard(rig, { amountCents: 10000 });
+  const made = await booked(rig, cut(rig, { giftCode: code }));
+  rig.clock.set("2027-01-07 11:00");
+  await rig.ok("manage.cancel", { token: made.token });
+  const fee = await feeOf(rig, made);
+  assert.deepEqual([fee.from, fee.last4, fee.waived], ["gift", null, false]);
+  assert.equal(fee.feeCents, made.quote.policy.lateFeeCents);
   await rig.check();
 });
 

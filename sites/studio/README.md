@@ -36,13 +36,20 @@ site. On the home page, `index.html#spas` is a trade and `index.html#the-hour` a
 equals sign does not survive a page that runs inside another one. Old links with a slash still work, and names that
 changed are in `moved`.
 
+Some screens are about one thing: `visit`, `checkout`, `refund`, `client`, `order`. `#timetable-owner-refund` opens on a
+payment that can be refunded, because the numbers in a demo are different on every device.
+
+A demo keeps its bookings in the browser, and both sides read the same ones. When a booking, an order or a sale goes
+through on the website, the viewer finds it on the shop's side and says so. "Try it with a declined card", behind the
+site's name, opens the website with a card step where the bank's answer is picked by hand.
+
 ## The pictures
 
 They go out of date when a site's first screen changes. Take them again after a round of changes:
 
 ```
 bash sites/studio/build.sh --no-pictures
-node sites/studio/tools/shoot.mjs             # or: shoot.mjs the-room route, shoot.mjs behind both
+node sites/studio/tools/shoot.mjs             # or: shoot.mjs the-room route, shoot.mjs behind-5 both
 bash sites/studio/build.sh
 ```
 
@@ -51,19 +58,20 @@ over its picture. Then look at them. `strip`, `mid`, `slice` and `band` in `work
 through its largest lettering or its one odd object. No picture may show a rating or a sale.
 
 The sentence in the second section links a phrase to a screen of a shop's side only when `shoot.mjs` could open and
-photograph that screen. Until the console has it, the phrase is a plain word. Nothing has to be edited when it arrives:
-take the pictures again.
+photograph that screen, and says why when it could not. The phrase is a plain word then. `behind-5` is the fifth phrase.
 
-## Add a site
+## Add a new site
 
 1. Build it in its own folder under `sites/`, and add a line for it to the list in `build.sh`.
 2. Add it to `styles` in `work.js`. The wall takes the sites of a trade in that order, best five at most.
-   `pages` holds only pages that exist. `try` is one thing anybody can do on the first screen, 34 characters at most.
+   `pages` holds only pages that exist. `try` is one thing anybody can do on the first screen, 34 characters at most,
+   and has to be true at the hour in `at`: open the page and do it.
 3. Take its pictures, look at the four cuts, build.
 
 `off: true` takes a site off both pages, out of the count and out of the links.
 
 ## Before it is shown outside
 
-- Los Güeros, MD Cleaning Solutions and Lumevina have not said yes to being shown. `off: true` takes one down.
+- Lumevina (Linen) is off until its owner agrees. Los Güeros and MD Cleaning Solutions have not said yes yet either:
+  ask before the page goes to anyone. `off: true` takes one down.
 - Every page says `noindex, nofollow`, and the build stops if one does not.

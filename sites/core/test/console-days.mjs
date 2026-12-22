@@ -7,8 +7,10 @@
    PICTURES=/some/folder leaves a picture of every screen it passes. */
 
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import path from "node:path";
 
+import { CORE } from "./harness.mjs";
 import { run, walk } from "./console-kit.mjs";
 
 const MINUTE = 60 * 1000;
@@ -26,7 +28,6 @@ const timeOf = (ms) => new Date(ms).toLocaleTimeString("en-US", { timeZone: "Ame
 const addDays = (date, n) => new Date(Date.parse(date + "T00:00:00Z") + n * DAY).toISOString().slice(0, 10);
 const cents = (n) => "$" + (n / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 const first = (name) => name.split(" ")[0];
-const publicly = (shop, op, args) => shop.page.evaluate(async ([name, a]) => { const core = CoreConsole.app.core; const [group, one] = name.split("."); return core[group] && core[group][one] ? core[group][one](a) : core.ask(name, a); }, [op, args]);
 
 async function onDay(shop, date) {
   const got = await shop.core("today", { date });
@@ -121,7 +122,7 @@ walk("grid: a column each, a tap in the free time books it there", async (t) => 
   await shop.page.keyboard.press("Enter");
   await shop.quiet();
   await pressRow(shop, "service-cut");
-  await shop.sees("Thu " + /open (\S+ \S+) to/.exec(label)[1]);
+  await shop.sees("Thu " + /open (\S+\s\S+) to/.exec(label)[1].replace(/\s/, " "));
   await keep(shop, "book-desktop");
   await shop.fits();
 });
@@ -554,10 +555,10 @@ walk("change: something on top, with the new price from the core", async (t) => 
   await shop.fits();
   const total = await shop.page.locator(".k-bill dd").last().innerText();
   await shop.slab("Change it for " + first(row.name));
-  await shop.page.waitForTimeout(400);
+  await shop.sees("Changed.");
   const after = (await shop.core("booking.get", { id: row.id })).booking;
-  if (after.lines[0].options.length !== row.lines[0].options.length) assert.equal(cents(after.quote.totalCents), total);
-  else await shop.sees(/does not fit|doesn't fit|not free|taken/);
+  assert.notEqual(after.lines[0].options.length, row.lines[0].options.length);
+  assert.equal(cents(after.quote.totalCents), total);
 });
 
 walk("again: every so many weeks, and what did not work", async (t) => {
@@ -660,7 +661,7 @@ walk("close: move everybody, each with another time", async (t) => {
   await shop.slab("Done");
 });
 
-walk("close: leaving the screen does not stop the moving, and coming back shows it", async (t) => {
+walk("close: leaving the screen does not stop the moving", async (t) => {
   const shop = await t.open({ shop: "barber" });
   const { date, rows } = await busyDay(shop, "ana");
   await goTo(shop, "#/close-day/" + date);
@@ -712,10 +713,10 @@ walk("close: a day nobody is booked on", async (t) => {
 walk("waits: who asked, what is free now, and off the list", async (t) => {
   const shop = await t.open({ shop: "barber" });
   await goTo(shop, "#/waits");
-  let waits = (await shop.core("waits", {})).waits;
+  const waits = (await shop.core("waits", {})).waits;
   await keep(shop, "waits", { fullPage: true });
   await shop.fits();
-  if (!waits.length) { await shop.sees("Nobody is waiting for an opening."); return; }
+  assert.ok(waits.length, "the sample has somebody waiting");
   const free = waits.find((one) => one.slots.length);
   if (free) {
     await press(shop, "wait-book-" + free.id);
@@ -725,8 +726,7 @@ walk("waits: who asked, what is free now, and off the list", async (t) => {
   }
   await press(shop, "wait-off-" + waits[0].id);
   await shop.sees(/off the list\./);
-  waits = (await shop.core("waits", {})).waits;
-  assert.ok(!waits.some((one) => one.id === (free && free.id === waits[0].id ? null : "x")));
+  assert.ok(!(await shop.core("waits", {})).waits.some((one) => one.id === waits[0].id));
 });
 
 /* ---------- the road ---------- */
@@ -781,6 +781,15 @@ walk("stops: a rain day moves the van's people", async (t) => {
 
 /* ---------- the room ---------- */
 
+/* A dining room with walls, benches, stools and a bar, as one of the sites has it. */
+const damson = (() => {
+  const box = {};
+  new Function("window", "self", "globalThis", fs.readFileSync(path.resolve(CORE, "..", "the-room", "shop.js"), "utf8"))(box, box, box);
+  const shop = JSON.parse(JSON.stringify(box.SHOP));
+  delete shop.words;     // the words of its page, not of the console
+  return shop;
+})();
+
 /* Eight tables in feet, without chairs and walls, so that some of them are always free. */
 const inFeet = (one) => {
   const table = one.resources.find((r) => r.kind === "table");
@@ -802,7 +811,7 @@ walk("tables: the list on the phone, where there is no plan", async (t) => {
 });
 
 walk("tables: seat, clear and undo by touch", async (t) => {
-  const shop = await t.open({ site: "the-room", at: "2027-01-05T18:40" });
+  const shop = await t.open({ shop: damson, at: "2027-01-05T18:40" });
   const read = async (id) => (await onDay(shop, TODAY)).find((one) => one.id === id).status;
   const rows = (await onDay(shop, TODAY)).filter((one) => one.mode === "table");
   const next = rows.find((one) => one.status === "confirmed");
@@ -879,7 +888,7 @@ walk("tables: someone walks in and sits at a free table", async (t) => {
 });
 
 walk("tables: the room by touch, and at every size", async (t) => {
-  const shop = await t.open({ site: "the-room", at: "2027-01-05T18:40" });
+  const shop = await t.open({ shop: damson, at: "2027-01-05T18:40" });
   await shop.tap("See the room");
   for (const [width, height, root] of [[360, 740], [390, 844], [768, 1024], [1024, 768], [1180, 820], [360, 800, 32]]) {
     await shop.resize(width, height, root);

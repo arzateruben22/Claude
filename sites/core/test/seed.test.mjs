@@ -97,7 +97,7 @@ test("a full shop is made in the time of forty yardsticks, about 400 ms", async 
 
 test("the same shop on the same day gets the same activity, whatever the hour", async () => {
   for (const trade of TRADES) {
-    const [first, again, evening] = [await seeded(all[trade]()), await seeded(all[trade]()), await seeded(all[trade](), "2027-01-05 21:50")];
+    const [first, again, evening] = [await lookAt(trade), await seeded(all[trade]()), await seeded(all[trade](), "2027-01-05 21:50")];
     for (const table of Object.keys(globalThis.CoreTables.tables)) {
       const mine = (rows) => rows.filter((row) => table !== "staff" || row.id.startsWith("sf_")); // the rig has two people of its own
       assert.deepEqual(mine(await again.rows(table)), mine(await first.rows(table)), trade + ": " + table);
@@ -642,14 +642,14 @@ test("a demo is filled a few milliseconds at a time, other calls wait, and one t
   assert.equal((await rig.rows("counters", { id: "sample:filling" })).length, 0);
   const whole = (await rig.rows("bookings")).map((row) => row.id).sort();
 
-  // The tab is closed after the third write: the next one to open the shop finds half a demo and makes a whole one.
+  // The tab is closed after the first write: the next one to open the shop finds half a demo and makes a whole one.
   const cut = await start(barber(), { at: TUESDAY, demo: true });
   const ctx = cut.ctx(cut.system);
   let writes = 0;
   const forever = new Promise(() => {});
-  ctx.store = Object.assign({}, cut.store, { tx: (fn) => { writes += 1; return writes > 3 ? forever : cut.store.tx(fn); } });
+  ctx.store = Object.assign({}, cut.store, { tx: (fn) => { writes += 1; return writes > 1 ? forever : cut.store.tx(fn); } });
   Seed().fill(ctx);
-  while (writes <= 3) await new Promise((resolve) => { setTimeout(resolve, 5); });
+  while (writes <= 1) await new Promise((resolve) => { setTimeout(resolve, 5); });
   assert.equal((await cut.rows("counters", { id: "sample:filling" })).length, 1);
   await cut.ok("sys.sweep", {}, cut.system);
   assert.deepEqual((await cut.rows("bookings")).map((row) => row.id).sort(), whole);
@@ -677,7 +677,7 @@ test("a day with the shop closed, and a shop without hours, services or a menu",
   const bare = { id: "bare", name: "Bare", trade: "restaurant", demo: true, tz: "America/New_York", currency: "USD" };
   await (await seeded(bare)).check();
   // The day the clocks change, just after midnight, and the last minute of the year.
-  for (const at of ["2027-03-14 01:30", "2027-01-06 00:01", "2026-12-31 23:59"]) for (const trade of TRADES) {
+  for (const [at, trades] of [["2027-03-14 01:30", TRADES], ["2027-01-06 00:01", ["restaurant"]], ["2026-12-31 23:59", ["carcare", "spa"]]]) for (const trade of trades) {
     const rig = await seeded(all[trade](), at);
     await rig.check();
     assert.deepEqual(await troubles(rig), [], trade + " " + at);

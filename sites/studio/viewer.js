@@ -225,7 +225,7 @@
 
   function tablesOf(inside) {
     try {
-      const store = inside.localStorage, key = Object.keys(store).find((k) => k.startsWith("core:" + inside.SHOP.id + ":v"));
+      const store = inside.localStorage, start = "core:" + inside.SHOP.id + ":v", key = Object.keys(store).find((k) => k.startsWith(start) && /^\d+$/.test(k.slice(start.length)));
       return JSON.parse(store.getItem(key)).tables;
     } catch (err) { return null; }                      // no storage here: each side keeps to itself
   }
@@ -517,7 +517,7 @@
     start.href = "index.html#start-" + style.id;
     own.href = links.open(style, cur.kind, cur.screen);
     put(sheet, built, put(make("div", "acts"), press("go", "Send this one", () => openSheet("send", false)), start), put(make("p", "own"), own), put(make("p", "own"), press("word", "Try it with a declined card", tryCard)),
-      has(style, "owner") ? make("p", "who-for", "The shop’s side opens signed in, because this is a demo. A real shop signs in with a code by email.") : null);
+      toldSignedIn ? make("p", "who-for", "The shop’s side opens signed in, because this is a demo. A real shop signs in with a code by email.") : null);
     if (wide.matches) {
       const keys = make("dl", "keys");
       [["Left, Right", "previous, next site"], ["P, C, B", "phone, computer, both sides"], ["S, L", "send, copy the link"], ["A", "every site"], ["Escape", "from the site back to the bar"]]

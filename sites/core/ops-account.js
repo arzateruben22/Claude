@@ -43,7 +43,9 @@
   const HOUR = 60 * MINUTE;
   const SIGN_IN_LIFE = 15 * MINUTE;
   const MAX_VEHICLES = 30;
+  const DAY = 24 * 60 * 60 * 1000;
   const PAST_SHOWN = 30;
+  const USES_SHOWN = 20;    // of a plan, a pack or a code: the last times it was used
   const ORDERS_SHOWN = 20;
 
   const FEE_KINDS = ["fee_late_cancel", "fee_no_show"];
@@ -220,10 +222,11 @@
     const day = aboutVisit(ctx, booking);
     // A hold that was taken after a cancellation or a missed visit was taken as the fee.
     const fee = payment.kind === "hold" && booking ? { cancelled: "fee_late_cancel", no_show: "fee_no_show" }[booking.status] : null;
+    const visit = "our " + engine().visitWord(ctx.config);
     const words = {
-      deposit: "Deposit for your visit" + day, prepay: "Your visit" + day + ", paid ahead", hold: "Your visit" + day + ", taken from the hold",
-      balance: "The rest of your visit" + day, tip: "Tip for your visit" + day,
-      fee_late_cancel: "Late cancellation fee for your visit" + day, fee_no_show: "Missed visit fee for your visit" + day
+      deposit: "Deposit for y" + visit + day, prepay: "Y" + visit + day + ", paid ahead", hold: "Y" + visit + day + ", taken from the hold",
+      balance: "The rest of y" + visit + day, tip: "Tip for y" + visit + day,
+      fee_late_cancel: "Late cancellation fee for y" + visit + day, fee_no_show: "Missed visit fee for y" + visit + day
     };
     return words[fee || payment.kind] || "Payment";
   }
@@ -270,6 +273,12 @@
       }
     }
     return out.sort((a, b) => b.at - a.at || (a.id < b.id ? 1 : -1));
+  }
+
+  /* The same for the client's own page: what they bought opens from its receipt, a gift card for somebody else too, so
+     that it can be printed again. Not in receipts(), which the shop reads as well. */
+  async function ownReceipts(ctx, rows) {
+    return Promise.all(receipts(ctx, rows).map(async (row) => Object.assign(row, { token: await pageToken(ctx, rows, row.purchaseId) })));
   }
 
   /* ---------- what is still to be paid ---------- */
@@ -423,7 +432,7 @@
     tables.forEach((table, at) => { rows[table] = found[at]; });
     [rows.refunds, rows.voucher_moves] = await Promise.all([
       findIn(store, "refunds", "payment_id", rows.payments.map((row) => row.id)),
-      findIn(store, "voucher_moves", "voucher_id", rows.vouchers.filter((row) => row.membership_id).map((row) => row.id))
+      findIn(store, "voucher_moves", "voucher_id", rows.vouchers.filter((row) => ["code", "pass"].includes(row.kind)).map((row) => row.id))
     ]);
     return rows;
   }
@@ -436,35 +445,41 @@
     return ["done", "no_show", "cancelled"].includes(booking.status) || (KEPT.includes(booking.status) && booking.end_at <= ctx.now());
   }
 
+  /* Called off by the shop while the customer was still at the payment step. They never had a visit to look back on. */
+  function neverOn(booking) {
+    return !!(booking.quote && booking.quote.toApply && booking.quote.toApply.neverOn);
+  }
+
   async function accountMe(ctx) {
     const client = await self(ctx, ctx.store);
     const rows = await rowsOf(ctx, ctx.store, client.id);
     const paid = { booking: group(rows.payments, "booking_id"), order: group(rows.payments, "order_id") };
     const coming = rows.bookings.filter((row) => isComing(ctx, row)).sort((a, b) => a.start_at - b.start_at);
-    const past = rows.bookings.filter((row) => isPast(ctx, row)).sort((a, b) => b.start_at - a.start_at).slice(0, PAST_SHOWN);
+    const past = rows.bookings.filter((row) => isPast(ctx, row) && !neverOn(row)).sort((a, b) => b.start_at - a.start_at).slice(0, PAST_SHOWN);
     const photos = await photoViews(ctx, rows.photos.filter((row) => row.to_client), "client");
+    const plans = await Promise.all(running(rows.memberships).map((row) => ownPlanView(ctx, rows, row)));
     const shownPast = new Set(past.map((row) => row.id));
     return {
       client: Ops.view.client(client, "client"),
-      upcoming: await Promise.all(coming.map((row) => upcomingView(ctx, row, paid.booking.get(row.id) || [], rows.form_answers))),
+      upcoming: await Promise.all(coming.map((row) => upcomingView(ctx, row, paid.booking.get(row.id) || [], rows.form_answers, rows.cards.find((card) => card.id === row.card_id) || null))),
       past: past.map((row) => pastView(ctx, row, paid.booking.get(row.id) || [], photos)),
       photos: photos.filter((photo) => !shownPast.has(photo.bookingId)),
-      receipts: receipts(ctx, rows),
+      receipts: await ownReceipts(ctx, rows),
       // Anyone can type an email, so a card that was saved without signing in may be a stranger's.
       cards: rows.cards.filter((row) => row.guest !== true).map((row) => cardView(ctx, row)),
-      credits: credits(ctx, rows.credits),
-      plan: planOf(ctx, rows),
-      plans: plansOf(ctx, rows),
+      credits: await ownCredits(ctx, rows),
+      plan: plans[0] || null,
+      plans,
       vehicles: rows.vehicles.map((row) => Ops.view.vehicle(row, "client")),
       orders: await Promise.all(rows.orders.filter((row) => !["pending", "expired"].includes(row.status)).slice(0, ORDERS_SHOWN)
         .map((row) => orderView(ctx, row, paid.order.get(row.id) || []))),
-      passes: await passesOf(ctx, rows.vouchers)
+      passes: await passesOf(ctx, rows)
     };
   }
 
-  async function upcomingView(ctx, booking, payments, answers) {
+  async function upcomingView(ctx, booking, payments, answers, card) {
     const own = answers.filter((row) => row.booking_id === booking.id);
-    return Object.assign(Ops.view.booking(booking, "client", { config: ctx.config, payments }), {
+    return Object.assign(Ops.view.booking(booking, "client", { config: ctx.config, payments, now: ctx.now(), card }), {
       token: (await Ops.token(ctx, "manage", booking)).token,
       held: engine().due(booking, payments).heldCents,
       forms: formsLeft(ctx.config, booking, own)
@@ -473,6 +488,8 @@
 
   function pastView(ctx, booking, payments, photos) {
     return Object.assign(Ops.view.booking(booking, "client", { config: ctx.config, payments }), {
+      // The date of a visit that was called off can still be to come, so the page needs to say why it stands here.
+      cancelledAt: booking.status === "cancelled" ? booking.cancelled_at : null,
       visit: visitFields(ctx.config, booking),
       photos: photos.filter((photo) => photo.bookingId === booking.id)
     });
@@ -490,14 +507,95 @@
     return Object.assign(Ops.view.card(card, "client"), { expired: given(card.exp_year) && over });
   }
 
+  /* The plan or the pack this code came with. Codes that were bought one by one belong to neither. */
+  function belongsTo(ctx, rows, voucher) {
+    const membership = voucher.membership_id ? (rows.memberships || []).find((row) => row.id === voucher.membership_id) : null;
+    const purchase = (rows.purchases || []).find((row) => row.id === voucher.purchase_id) || null;
+    const planId = membership ? membership.plan_id : null;
+    const packId = purchase && purchase.kind === "pack" ? (purchase.detail || {}).packId || null : null;
+    const thing = planId ? inList(ctx, "plans", planId) : packId ? inList(ctx, "packs", packId) : null;
+    return { planId, packId, name: thing ? thing.name : planId || packId ? purchaseName(ctx, purchase) : null };
+  }
+
+  /* The link to the page of something they bought (purchase.get). For the signed-in buyer only: everything here is
+     theirs. Null when that link would not open any more. */
+  async function pageToken(ctx, rows, purchaseId) {
+    const purchase = purchaseId ? (rows.purchases || []).find((row) => row.id === purchaseId) : null;
+    if (!purchase || !["paid", "refunded"].includes(purchase.status)) return null;
+    const runs = purchase.kind === "plan" && (rows.memberships || []).some((row) => row.purchase_id === purchase.id && RUNNING.includes(row.status));
+    if (!runs && ctx.now() >= purchase.created_at + 365 * DAY) return null;
+    return (await Ops.token(ctx, "purchase", purchase)).token;
+  }
+
+  const USED = ["used", "used_worth", "redeemed", "redeemed_worth"];           // ops-extras.js, ONLINE and COUNTER
+  const GIVEN_BACK = ["returned", "redeem_returned", "raincheck"];
+
+  /* The last times it was used, newest first: [{ at, uses, bookingId }]. A use that was given back is not one. Used by
+     booking online, it counts on the day of the visit, so a visit still to come is not here yet.
+     moves: [{ at, uses, reason, bookingId }], uses below zero when they came back. */
+  function usesOf(ctx, rows, moves) {
+    const out = [];
+    const isBack = (move) => (GIVEN_BACK.includes(move.reason) ? 1 : 0); // in the same moment the use came first
+    for (const move of moves.slice().sort((a, b) => a.at - b.at || isBack(a) - isBack(b))) {
+      const bookingId = move.bookingId || null;
+      if (USED.includes(move.reason)) out.push({ at: move.at, uses: Math.max(1, move.uses), bookingId });
+      let back = GIVEN_BACK.includes(move.reason) ? Math.max(1, -move.uses) : 0;
+      for (let i = out.length - 1; i >= 0 && back > 0; i -= 1) {
+        if (out[i].bookingId !== bookingId) continue;
+        const part = Math.min(back, out[i].uses);
+        out[i].uses -= part;
+        back -= part;
+      }
+    }
+    const visits = new Map((rows.bookings || []).map((row) => [row.id, row]));
+    return out.filter((use) => use.uses > 0).map((use) => {
+      const visit = use.bookingId ? visits.get(use.bookingId) : null;
+      return visit && given(visit.start_at) ? Object.assign(use, { at: visit.start_at }) : use;
+    }).filter((use) => use.at <= ctx.now()).sort((a, b) => b.at - a.at).slice(0, USES_SHOWN);
+  }
+
+  function usesOfVoucher(ctx, rows, voucher) {
+    return usesOf(ctx, rows, (rows.voucher_moves || []).filter((move) => voucher && move.voucher_id === voucher.id)
+      .map((move) => ({ at: move.created_at, uses: -(move.delta_uses || 0), reason: move.reason, bookingId: move.booking_id })));
+  }
+
+  function usesOfCredits(ctx, rows, own) {
+    return usesOf(ctx, rows, own.map((row) => ({ at: row.created_at, uses: -(row.delta || 0), reason: row.reason, bookingId: row.booking_id })));
+  }
+
+  /* A plan on the client's own page: with the link to its page, and when it was used. */
+  async function ownPlanView(ctx, rows, row) {
+    const plan = inList(ctx, "plans", row.plan_id);
+    const pass = plan && plan.asCode ? (rows.vouchers || []).find((voucher) => voucher.membership_id === row.id) : null;
+    return Object.assign(planView(ctx, rows, row), {
+      token: await pageToken(ctx, rows, row.purchase_id),
+      used: plan && plan.asCode ? usesOfVoucher(ctx, rows, pass) : usesOfCredits(ctx, rows, rows.credits.filter((one) => one.membership_id === row.id))
+    });
+  }
+
+  /* Visits that were bought, with the packs they came from, the one that ends first in front. */
+  async function ownCredits(ctx, rows) {
+    return Promise.all(credits(ctx, rows.credits).map(async (row) => {
+      const lots = lotsOf(ctx, rows.credits).filter((lot) => lot.service_id === row.serviceId && !lot.membership_id && lot.purchase_id && lot.left > 0)
+        .sort((a, b) => (a.expires_at || Infinity) - (b.expires_at || Infinity));
+      const packs = await Promise.all(lots.map(async (lot) => {
+        const about = belongsTo(ctx, rows, lot);
+        return { packId: about.packId, name: about.name, left: lot.left, expiresAt: lot.expires_at, token: await pageToken(ctx, rows, lot.purchase_id) };
+      }));
+      return Object.assign(row, { packs, used: usesOfCredits(ctx, rows, rows.credits.filter((one) => one.service_id === row.serviceId && !one.membership_id)) });
+    }));
+  }
+
   /* Prepaid codes and a plan's pass, with the code itself: this is the person who paid for them. A gift card is not
      here, because its code belongs to whoever it was given to. */
-  async function passesOf(ctx, vouchers) {
-    const usable = vouchers.filter((row) => ["code", "pass"].includes(row.kind) && ["active", "frozen"].includes(row.status)
+  async function passesOf(ctx, rows) {
+    const usable = rows.vouchers.filter((row) => ["code", "pass"].includes(row.kind) && ["active", "frozen"].includes(row.status)
       && (row.uses_left === null || row.uses_left > 0) && (!given(row.expires_at) || row.expires_at > ctx.now()));
     return Promise.all(usable.map(async (row) => {
       const code = row.status === "active" ? await Ops.voucherCode(ctx, row) : null;
-      return Ops.view.voucher(row, "client", { config: ctx.config, code });
+      return Object.assign(Ops.view.voucher(row, "client", { config: ctx.config, code }), belongsTo(ctx, rows, row), {
+        token: await pageToken(ctx, rows, row.purchase_id), used: usesOfVoucher(ctx, rows, row)
+      });
     }));
   }
 
@@ -689,7 +787,7 @@
   async function planAnswer(ctx, membershipId, message, more) {
     const membership = await ctx.store.get("memberships", membershipId);
     const rows = await rowsOf(ctx, ctx.store, membership.client_id);
-    return Object.assign({ plan: planView(ctx, rows, membership), message }, more);
+    return Object.assign({ plan: await ownPlanView(ctx, rows, membership), message }, more);
   }
 
   function endWords(ctx, membership) {
@@ -781,7 +879,22 @@
       const open = await tx.find("payments", { purchase_id: membership.purchase_id, kind: "card_setup", status: "open", created_at: { gt: ctx.now() - HOUR } }, { order: "-created_at", limit: 1 });
       return open[0] || Ops.pay.start(ctx, tx, { kind: "card_setup", mode: "setup", client, purchase_id: membership.purchase_id });
     });
-    return { payment: await Ops.pay.open(ctx, payment) };
+    return { payment: await cardStep(ctx, membership, payment) };
+  }
+
+  /* That step with its terms: nothing is sold here, so what the purchase said ("$69 is charged now.") would be false.
+     With another card the provider tries an unpaid bill again at once, and then the page says that. */
+  async function cardStep(ctx, membership, payment) {
+    const plan = inList(ctx, "plans", membership.plan_id);
+    if (!plan) return Ops.pay.open(ctx, payment, { policy: { sentences: { now: "Nothing is charged now.", later: "", cancel: "" } } });
+    const next = (membership.next_plan_id && inList(ctx, "plans", membership.next_plan_id)) || plan;
+    const unpaid = membership.status === "past_due";
+    const sentences = engine().planCardTerms({
+      priceCents: plan.priceCents, nextCents: next.priceCents, interval: next.interval, nextAt: given(membership.ends_at) || unpaid ? null : membership.period_end, unpaid
+    }, ctx.config);
+    if (given(membership.ends_at)) sentences.later = sentences.cancel = "";
+    const step = await Ops.pay.open(ctx, payment, { policy: { sentences } });
+    return unpaid ? Object.assign({}, step, { summary: [{ label: "Unpaid bill, charged now", cents: plan.priceCents }] }) : step;
   }
 
   /* ---------- the same again ---------- */
@@ -838,6 +951,7 @@
     const dropped = [].concat(...checked.map((entry) => entry.dropped));
     const out = { kind, lines, dropped, lastCents: (row.quote && row.quote.totalCents) || 0, message: againWords(lines, dropped) };
     if (kind === "order") return out;
+    out.answers = Ops.book.answersAgain(ctx, lines, row.answers);
     const person = samePerson(ctx, row, lines);
     const vehicle = row.vehicle_id ? await ctx.store.get("vehicles", row.vehicle_id) : null;
     return Object.assign(out, {

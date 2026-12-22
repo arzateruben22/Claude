@@ -34,7 +34,7 @@ h1{padding:0 var(--side);font-weight:300;font-size:min(2.375rem,10.4vw);line-hei
 h1 small{display:block;font-size:1.0625rem;line-height:1.5rem;letter-spacing:0;font-weight:400}
 h1 span{white-space:nowrap;display:inline-block}
 h1 a{display:inline-block;position:relative;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.16em;text-decoration-color:var(--line)}
-h1 a::after{content:"";position:absolute;inset:-1px -2px}
+h1 a::after{content:"";position:absolute;inset:-2px}
 h1 a[aria-current]{font:italic 400 1.12em/1 Goudy,Goudy-like,serif;letter-spacing:-.012em;color:#fff;text-decoration:none}
 .wall{--n:5;--shut:13.34vw;position:relative;container-type:size;overflow:hidden;height:calc(100svh - 17.25rem);min-height:max(25rem,103vw);margin-top:.875rem}
 .pane{position:absolute;inset:0;overflow:hidden;background:var(--ground);transform:translateY(calc(var(--i)*var(--shut) + var(--past)*(100cqh - var(--n)*var(--shut))));transition:transform .42s var(--ease)}
@@ -59,7 +59,7 @@ h1 a[aria-current]{font:italic 400 1.12em/1 Goudy,Goudy-like,serif;letter-spacin
 
 /* what is behind it */
 .both{position:relative;isolation:isolate;padding-top:5.5rem;--light:#8FB8DE}
-.say{padding:0 var(--side);font-weight:300;font-size:min(1.75rem,9.6vw);line-height:max(2.75rem,1.5em);letter-spacing:-.02em}
+.say{padding:0 var(--side);font-weight:300;font-size:min(1.75rem,9.6vw);line-height:max(44px,1.5em);letter-spacing:-.02em}
 .say a{padding:.45rem 0;text-decoration-thickness:1px;text-underline-offset:.24em;text-decoration-color:var(--edge)}
 .say a[aria-current]{text-decoration-color:var(--light);text-decoration-thickness:2px}
 .pair{margin-top:2.5rem}

@@ -26,7 +26,8 @@
       and its final time when it is received.
    4. giveUp() is the only way an unpaid order ends. It moves the status first
       and gives the stock and the gift money back only if that worked, so nothing
-      comes back twice.
+      comes back twice. A customer who goes back from the payment step
+      (order.cancel on an unpaid order) ends it the same way: see letGo().
    5. Cancelling moves the order in one transaction and sends the money back after
       it. If something stops in between, the sweep finishes it.
 
@@ -311,9 +312,10 @@
   }
 
   /* When a customer can have it: { readyAt, earliest, slots }. Refuses with the engine's words, except that what is
-     left is only told when it may be. */
-  async function customerTime(ctx, tx, lines, wanted) {
-    const state = await stateNow(ctx, tx);
+     left is only told when it may be. own: an unpaid order of theirs that does not count. */
+  async function customerTime(ctx, tx, lines, wanted, own) {
+    const now = await stateNow(ctx, tx);
+    const state = own ? stateWithout(ctx, now, own) : now;
     const plan = Engine.pickup(ctx.config, lines, state, ctx.now(), wanted);
     if (plan.ok) return plan;
     // plan.days: it is not sold out but not sold on that weekday. The engine's sentence says so.
@@ -490,10 +492,11 @@
     return Object.assign({}, quote, { dueNowCents: 0, dueLaterCents: cents, policy });
   }
 
-  /* The amount the person at the counter was shown. When it is another one now, nothing happens. */
-  function checkSeen(ctx, expectCents, cents) {
+  /* The amount the person was shown, at the counter or on the page. When it is another one now, nothing happens.
+     quote: the new one, so that a page can show at once what has changed. */
+  function checkSeen(ctx, expectCents, cents, quote) {
     if (!given(expectCents) || expectCents === cents) return;
-    Ops.stop("conflict", "It is " + show(ctx, cents) + " now. Please check and try again.", "expectCents", { cents });
+    Ops.stop("conflict", "It is " + show(ctx, cents) + " now. Please check and try again.", "expectCents", quote ? { cents, quote } : { cents });
   }
 
   /* An unpaid order ends: the status first, and only whoever moved it gives things back. */
@@ -615,7 +618,7 @@
     if (!isStaff) checkContact(ctx, person);
     const request = requestOf(args, person);
     const quote = await quoteFor(ctx, request, isStaff);
-    if (pay !== "none") checkSeen(ctx, args.expectCents, quote.dueNowCents);
+    if (pay !== "none") checkSeen(ctx, args.expectCents, quote.dueNowCents, quote);
     const id = ctx.id("od");
     const token = await Ops.token(ctx, "order", { id, link_v: 1 });
     const made = await ctx.store.tx((tx) => insertOrder(ctx, tx, { args, person, request, quote, isStaff, pay, idem: known, id, token }));
@@ -647,6 +650,15 @@
     if (order.status !== "pending" || order.hold_until < ctx.now()) return orders;
     const own = orders.findIndex((row) => row.status === "pending" && row.pickup_at === order.pickup_at);
     return orders.filter((row, at) => at !== own);
+  }
+
+  /* The kitchen as it would be without this unpaid order: its place in the pickup time is free, and so is what it took. */
+  function stateWithout(ctx, state, order) {
+    const stock = Object.assign({}, state.stock);
+    for (const line of stockOfOrder(ctx, order)) {
+      if (stock[line.id] && given(stock[line.id].left)) stock[line.id] = Object.assign({}, stock[line.id], { left: stock[line.id].left + line.qty });
+    }
+    return Object.assign({}, state, { orders: withoutOwn(ctx, state.orders, order), stock });
   }
 
   /* As soon as possible, counted from now: the customer may have taken minutes to pay. A pause that began
@@ -746,7 +758,7 @@
   }
 
   function refuseCancel(ctx, order, by) {
-    if (order.status === "pending") Ops.stop("not_ready", "This order is not paid yet. If you do not pay, it closes by itself in a few minutes.");
+    if (order.status === "pending") Ops.stop("not_ready", "This order is not paid yet. Nothing was charged, and it closes by itself in a few minutes.");
     if (order.status === "expired") Ops.stop("not_allowed", "This order was never paid, so there is nothing to cancel.");
     if (order.status === "picked_up") Ops.stop("not_allowed", by === "shop" ? "This order was picked up. Refund the payment instead." : "This order was already picked up.");
     Ops.stop("not_allowed", "We have started on your order, so it can not be cancelled here. " + callUs(ctx));
@@ -846,10 +858,12 @@
     return (await lineFor(ctx)).line;
   }
 
-  /* When an order placed now would be ready, before anybody types a name. */
+  /* When an order placed now would be ready, before anybody types a name. token: the order they are paying for. While it
+     is unpaid it is left out, the way a booking does not stand in the way of its own move. */
   async function timesOp(ctx, args) {
     if (!ctx.config.order) Ops.stop("not_ready", "Online orders are not taken here.");
-    const plan = await customerTime(ctx, ctx.store, args.lines, given(args.wanted) ? args.wanted : "asap");
+    const own = args.token ? await orderByToken(ctx, args.token) : null;
+    const plan = await customerTime(ctx, ctx.store, args.lines, given(args.wanted) ? args.wanted : "asap", own && own.status === "pending" ? own : null);
     return { readyAt: plan.readyAt, earliest: plan.earliest, slots: plan.slots };
   }
 
@@ -899,9 +913,30 @@
     };
   }
 
+  const GIVEN_UP = {
+    gone: "Nothing was charged, and nothing is kept for you any more.",
+    paid: "This order was not kept. What you paid goes back to you.",
+    stands: "Your payment went through before this was given up, so your order stands. You can cancel it until we start on it.",
+    bank: "Your bank is still looking at this payment, so it can not be stopped now. We will let you know when it is done."
+  };
+
+  /* Somebody went back from the payment step. That is no cancellation: Ops.giveUp ends the order as if its minutes had
+     run out, and the money, if it was faster, makes the order stand. Null: it was paid once and is cancelled by now. */
+  async function letGo(ctx, row) {
+    const done = row.status === "pending" ? await Ops.giveUp(ctx, { order_id: row.id }) : { row, state: row.status === "expired" ? "gone" : "stands" };
+    if (done.row.status === "cancelled") return null;
+    if (done.state !== "gone") return { order: done.row, refundedCents: 0, message: GIVEN_UP[done.state] };
+    // Paid after its minutes ran out, when what it was for was gone.
+    const late = (await Ops.pay.forSubject(ctx.store, { order_id: row.id })).filter((payment) => isMoney(payment) && payment.captured_cents > 0);
+    return { order: done.row, refundedCents: sum(late, (payment) => payment.refunded_cents), message: late.length ? GIVEN_UP.paid : GIVEN_UP.gone };
+  }
+
   async function cancelOp(ctx, args) {
-    const done = await cancel(ctx, await orderByToken(ctx, args.token), { by: "client", refund: true });
-    return { order: await viewOf(ctx, done.order, "public"), refundedCents: done.refundedCents };
+    const row = await orderByToken(ctx, args.token);
+    // unpaid: pressed at the payment step. What was paid a second ago must not be cancelled by that.
+    const gone = args.unpaid === true || ["pending", "expired"].includes(row.status) ? await letGo(ctx, row) : null;
+    const done = gone || (await cancel(ctx, row, { by: "client", refund: true }));
+    return { order: await viewOf(ctx, done.order, "public"), refundedCents: done.refundedCents, message: done.message || null };
   }
 
   /* ---------- tell me when it is back ---------- */
@@ -931,14 +966,25 @@
     return today;
   }
 
+  /* Who to tell. A name is nice to have; what the message goes to is not: an email address, or a phone when the shop
+     sends texts. */
+  function waiterOf(ctx, args) {
+    const signedIn = ctx.auth && ctx.auth.kind === "client" ? ctx.auth.client : null;
+    const from = args.client || signedIn || {};
+    const person = { name: from.name || null, email: from.email || null, phone: from.phone || null };
+    if (args.client && args.client.lang) person.lang = args.client.lang;
+    if (person.email || (person.phone && ctx.config.texts === true)) return person;
+    return Ops.stop("bad_request", ctx.config.texts === true ? "Please give an email address or a phone number, so that we can tell you."
+      : "Please give an email address, so that we can tell you.", "client.email");
+  }
+
   /* One message, that day, when a sold-out item can be ordered again. Asking twice is asking once. */
   async function stockWaitOp(ctx, args) {
     const item = itemOf(ctx, args.id);
     if (!item || item.hidden || item.sell === false) Ops.stop("not_found", "We could not find that.", "id");
     const known = await Ops.idem(ctx, ctx.store, "waits", args.idem, args);
     if (known.row) return Ops.ok();
-    const person = personOf(ctx, args);
-    if (!person.email && !person.phone) Ops.stop("bad_request", "Please give an email address, so that we can tell you.", "client.email");
+    const person = waiterOf(ctx, args);
     const id = ctx.id("wt");
     const token = await Ops.token(ctx, "wait", { id, link_v: 1 });
     await ctx.store.tx(async (tx) => {
@@ -986,17 +1032,17 @@
 
   const START_ARGS = {
     lines: "lines", pickup: "json:40?", client: "person?", tipCents: "cents:0:5000000?", tipPercent: "int:0:100?",
-    code: "code?", giftCode: "code?", note: "text:500?", idem: "uuid"
+    code: "code?", giftCode: "code?", note: "text:500?", expectCents: "cents:0:5000000?", idem: "uuid"
   };
 
   Ops.register({
     "catalog.get": { who: "public", args: {}, run: catalogOp },
     "queue.get": { who: "public", args: {}, run: queueOp },
-    "order.times": { who: "public", limit: "read", args: { lines: "lines", wanted: "json:40?" }, run: timesOp },
+    "order.times": { who: "public", limit: "read", args: { lines: "lines", wanted: "json:40?", token: "token?" }, run: timesOp },
     "order.start": { who: "public", limit: "start", writes: true, args: START_ARGS, run: startOp },
-    "stock.wait": { who: "public", limit: "start", writes: true, args: { id: "id", client: "person?", idem: "uuid" }, run: stockWaitOp },
+    "stock.wait": { who: "public", limit: "start", writes: true, args: { id: "id", "client?": { name: "name?", email: "email?", phone: "phone?", lang: "lang?" }, idem: "uuid" }, run: stockWaitOp },
     "order.get": { who: "public", limit: "token", args: { token: "token" }, run: getOp },
-    "order.cancel": { who: "public", limit: "token", writes: true, args: { token: "token" }, run: cancelOp }
+    "order.cancel": { who: "public", limit: "token", writes: true, args: { token: "token", unpaid: "bool?" }, run: cancelOp }
   });
 
   /* ---------- the counter: orders ---------- */
@@ -1428,7 +1474,7 @@
   // station: a tablet on the counter or the kitchen screen works with these. Cancelling sends money back, so it is not one of them.
   Ops.register({
     "admin.orders": { who: "staff", station: true, args: { date: "date?" }, run: ordersOp },
-    "admin.order.new": { who: "staff", station: true, writes: true, args: Object.assign({ pay: "enum:none|cash|reader|link", expectCents: "cents:0:5000000?" }, START_ARGS), run: newOp },
+    "admin.order.new": { who: "staff", station: true, writes: true, args: Object.assign({ pay: "enum:none|cash|reader|link" }, START_ARGS), run: newOp },
     "admin.order.get": { who: "staff", station: true, args: { id: "id" }, run: oneOp },
     "admin.order.time": { who: "staff", station: true, writes: true, args: { id: "id", minutes: "int:1:240", from: "ms?" }, run: timeOp },
     "admin.order.number": { who: "staff", station: true, writes: true, args: {}, run: numberOp },

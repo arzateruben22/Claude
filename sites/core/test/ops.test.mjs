@@ -819,6 +819,12 @@ test("limit link: 5 an hour for each address, 1 a minute and 3 an hour for each 
   assert.equal((await send("198.51.100.5", "ana@example.com")).ok, true);
 });
 
+test("limit link: not in a demo, where the page shows the link and no mail is sent", async () => {
+  const w = world();
+  const name = op({ limit: "link", args: { email: "email" } });
+  for (let i = 0; i < 12; i += 1) assert.equal((await Ops.call(w.ctx(PUBLIC, { demo: true, ip: "203.0.113.9" }), name, { email: "ana@example.com" })).ok, true);
+});
+
 test("limit token: 60 a minute for each address, 30 a minute for each token", async () => {
   const w = world();
   const name = op({ limit: "token", args: { token: "token" } });
@@ -1071,6 +1077,9 @@ test("byToken: how long each link lives", async () => {
     ["pay", { status: "open" }, T0 + 7 * DAY],
     ["purchase", { status: "paid" }, T0 + 365 * DAY],
     ["wait", { day: "2027-01-06" }, Date.UTC(2027, 0, 8)],
+    // A car that stays three days: until a day after the last one. A wait for any of several days: until the last has passed.
+    ["manage", { start_at: T0 + DAY, end_at: T0 + 3 * DAY + 9 * HOUR }, T0 + 4 * DAY + 9 * HOUR],
+    ["wait", { day: "2027-01-06", until_day: "2027-01-22" }, Date.UTC(2027, 0, 24)],
     ["sign_in", { kind: "sign_in", expires_at: T0 + 15 * MINUTE }, T0 + 15 * MINUTE]
   ];
   for (const [kind, fields, end] of cases) {
@@ -1082,6 +1091,17 @@ test("byToken: how long each link lives", async () => {
     const error = await stopped(() => Ops.byToken(ctx, ctx.store, kind, token), "expired");
     plainWords(error.message);
   }
+});
+
+test("byToken: the page of a plan opens for as long as the plan runs", async () => {
+  const w = world();
+  const ctx = w.ctx();
+  const plan = await linked(ctx, "purchase", { kind: "plan", status: "paid" });
+  const membership = await w.store.insert("memberships", { client_id: "cl_a", plan_id: "club", purchase_id: plan.row.id, status: "active" });
+  w.clock.set(T0 + 800 * DAY);
+  assert.ok(await Ops.byToken(ctx, ctx.store, "purchase", plan.token));
+  await w.store.update("memberships", membership.id, { status: "ended" });
+  await stopped(() => Ops.byToken(ctx, ctx.store, "purchase", plan.token), "expired");
 });
 
 test("byToken: a pay link ends when it is paid, except for the page that asks how the payment went", async () => {
@@ -1768,7 +1788,7 @@ function markedRow(table, patch) {
   return Object.assign(row, patch);
 }
 
-const BOOKING_PUBLIC = ["ref", "status", "mode", "start", "end", "resourceId", "resourceName", "partySize", "lines", "quote", "contact", "address", "answers", "vehicle", "paid", "due"];
+const BOOKING_PUBLIC = ["ref", "status", "mode", "start", "end", "resourceId", "resourceName", "partySize", "lines", "quote", "contact", "address", "answers", "vehicle", "paid", "due", "fee"];
 const ORDER_PUBLIC = ["number", "status", "pickupAt", "readyAt", "asap", "note", "lines", "quote", "contact", "paid", "due"];
 const PURCHASE_PUBLIC = ["kind", "status", "detail", "quote", "contact", "paid", "due"];
 const PAYMENT_PUBLIC = ["id", "kind", "mode", "status", "amountCents", "tipCents", "refundedCents", "currency", "dueAt", "settledAt", "card"];
@@ -2110,7 +2130,7 @@ test("compose: a reminder says what is true on the day it is sent", async () => 
   assert.ok(early.includes(sentences.later + " " + sentences.cancel), early);
   w.clock.set(T0 + DAY + MINUTE);
   const unpaid = (await Ops.compose(ctx, row)).text;
-  assert.ok(unpaid.includes("$30 is still to pay. The time to cancel for free has passed. If you cancel now, the deposit is kept."), unpaid);
+  assert.ok(unpaid.includes("$30 is still to pay. The free time to cancel ended Wed, Jan 6 at 10:00 AM. If you cancel now, the deposit is kept."), unpaid);
   await w.store.insert("payments", Object.assign({}, deposit, { mode: "saved", kind: "balance", amount_cents: 3000, captured_cents: 3000 }));
   const paid = (await Ops.compose(ctx, row)).text;
   assert.deepEqual(billOf(paid), { Total: 4500, Paid: 4500 });

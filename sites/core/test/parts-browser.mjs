@@ -153,8 +153,10 @@ async function look(tab, page, name) {
   await tab.shot(page, name);
 }
 
-const focused = (page) => page.evaluate(() => document.activeElement.textContent.trim() || document.activeElement.tagName);
-const text = (page, selector) => page.locator(selector).first().innerText();
+// The hour and its AM hang together with a no-break space. What is compared below is what one reads.
+const plain = (words) => words.replace(/\u00a0/g, " ");
+const focused = async (page) => plain(await page.evaluate(() => document.activeElement.textContent.trim() || document.activeElement.tagName));
+const text = async (page, selector) => plain(await page.locator(selector).first().innerText());
 
 /* The rows of a table, out of the document the demo keeps in this browser. */
 async function rows(page, table) {
@@ -273,7 +275,7 @@ for (const width of WIDTHS) {
     assert.equal(await focused(visit), "Cancel", "the keyboard goes back to the button");
     await press(visit, "Cancel");
     await press(visit, "Yes, cancel it");
-    await visit.getByRole("heading", { name: "This booking is cancelled" }).waitFor();
+    await visit.getByRole("heading", { name: "This booking is canceled" }).waitFor();
     await look(tab, visit, "manage-cancelled");
   });
 
@@ -374,7 +376,7 @@ for (const width of WIDTHS) {
     await page.locator("#order-total", { hasText: "$14.50" }).waitFor();
     await press(page, "Order");
     const when = page.getByLabel("When do you want to pick it up?");
-    assert.match(await when.locator("option:checked").innerText(), /^As soon as possible, about 10:\d\d AM$/);
+    assert.match(plain(await when.locator("option:checked").innerText()), /^As soon as possible, about 10:\d\d AM$/);
     await when.selectOption({ label: "11:00 AM" });
     await typeDetails(page);
     await look(tab, page, "order-details");
@@ -389,7 +391,7 @@ for (const width of WIDTHS) {
     await look(tab, page, "order");
     await press(page, "Cancel this order");
     await press(page, /^Yes/);
-    await page.getByText("This order is cancelled.").waitFor();
+    await page.getByText("This order is canceled.").waitFor();
     assert.match(await text(page, ".c-order__status"), /\$14\.50/);
 
     // The same again, from the account.
@@ -440,7 +442,7 @@ test("path: an order while the shop is closed", 390, async (tab) => {
   await page.locator('#order button[type="submit"]').click();
   await page.getByText("We are closed right now. We open Wednesday at 9 AM.").waitFor();
   const when = page.getByLabel("When do you want to pick it up?");
-  assert.equal(await when.locator("option:checked").innerText(), "Wed, Jan 6 at 9:00 AM");
+  assert.equal(plain(await when.locator("option:checked").innerText()), "Wed, Jan 6 at 9:00 AM");
   assert.equal(await page.getByText(/^As soon as possible/).count(), 0);
   await typeDetails(page);
   await press(page, "Continue");
@@ -583,7 +585,7 @@ test("path: what the person who got the gift card sees", 390, async (tab) => {
 
 test("path: with the sample activity of a demo", 390, async (tab) => {
   const page = await tab.page("/example/index.html");
-  await page.getByText("Open now.").waitFor(); // the buttons of the example work once the sample activity is made
+  // At once, while the sample activity is still being made: a press is never lost.
   await press(page, "Book a haircut");
   await page.locator(".c-times__slot").first().click();
   await typeDetails(page);
@@ -599,7 +601,7 @@ async function tabTo(page, words, back) {
     await page.keyboard.press(back ? "Shift+Tab" : "Tab");
     const [name, isRinged] = await page.evaluate(() => {
       const node = document.activeElement;
-      return [(node.labels && node.labels[0] ? node.labels[0].textContent : node.textContent).trim(), getComputedStyle(node).outlineStyle !== "none"];
+      return [(node.labels && node.labels[0] ? node.labels[0].textContent : node.textContent).trim().replace(/\u00a0/g, " "), getComputedStyle(node).outlineStyle !== "none"];
     });
     if (!words.test(name)) continue;
     assert.ok(isRinged, "nothing shows that " + name + " has the keyboard");
@@ -940,15 +942,17 @@ async function stagePage(tab) {
 
 /* [name, what to draw, what must be on the page, what must not] */
 const STATES = [
-  ["pay: a deposit", () => draw("pay", fake({ pay: pays([]) }), [payment()], { what: "booking" }), [/Deposit, charged now\s*\$22\.50/, "Pay $22.50 and book", "Free to cancel until Tuesday.", "We keep this time for you for 10 minutes.", "Preview. This is not sent"]],
-  ["pay: a card is kept", () => draw("pay", fake({ pay: pays([]) }), [payment({ mode: "setup", amountCents: 0, summary: [{ label: "Card kept", cents: 0 }] })], { what: "booking" }), ["Save your card", "Save card and book"]],
+  ["pay: a deposit", () => draw("pay", fake({ pay: pays([]) }), [payment()], { what: "booking" }), ["A $22.50 deposit is charged now.", "Pay $22.50 and book", "Free to cancel until Tuesday.", "We keep this time for you for 10 minutes.", "Preview. This is not sent"], ["Deposit, charged now"]],
+  ["pay: what comes later keeps its row when the terms do not say how much", () => draw("pay", fake({ pay: pays([]) }), [payment({ summary: [{ label: "Deposit, charged now", cents: 2250 }, { label: "Charged to your card before the visit", cents: 2250 }] })], { what: "booking" }), [/Charged to your card before the visit\s*\$22\.50/], ["Deposit, charged now"]],
+  ["pay: an amount that is only part of a longer one is not said yet", () => draw("pay", fake({ pay: pays([]) }), [payment({ summary: [{ label: "Charged now", cents: 200 }] })]), [/Charged now\s*\$2(?![.\d])/]],
+  ["pay: a card is kept", () => draw("pay", fake({ pay: pays([]) }), [payment({ mode: "setup", amountCents: 0, sentences: { cancel: "Free to cancel until Tuesday." }, summary: [{ label: "Card saved, nothing charged now", cents: 0 }] })], { what: "booking" }), ["Save your card", "Your card is kept on file. Nothing is charged now.", "Save card and book"], ["Card saved", "\u2713"]],
   ["pay: a hold", () => draw("pay", fake({ pay: pays([]) }), [payment({ mode: "hold", amountCents: 0, holdCents: 5000 })], { what: "booking" }), ["Card hold", "Hold $50 and book"]],
   ["pay: the step does not load", () => draw("pay", fake({ pay: { mount: () => no("server", "The payment form did not load.") } }), [payment()]), ["The payment form did not load.", "Try again"]],
   ["pay: what it costs, every discount, and then what is charged now", () => draw("pay", fake({ pay: pays([]) }), [payment()], { what: "booking", quote: bill }), [/Subtotal\s*\$90\s*Two for less\s*\u2212\$10\s*Code FIRST10\s*\u2212\$8\s*Tax\s*\$7\.20\s*Tip\s*\$5\s*Total\s*\$84\.20\s*Paid with your credit\s*\$20\s*Paid from a gift card\s*\$30/, "Pay $22.50 and book"]],
   ["pay: a row that takes something off", () => draw("pay", fake({ pay: pays([]) }), [payment({ summary: [{ label: "The visit", cents: 4500 }, { label: "Paid before", cents: -2250 }] })]), [/Paid before\s*\u2212\$22\.50/], ["\u2713"]],
   ["times: nothing free", () => draw("times", fake({ days: async ({ from, count }) => ({ ok: true, days: Array.from({ length: count }, (_, at) => ({ date: real.time.addDays(from, at), open: false, left: null, reason: at % 2 ? "closed" : "full" })) }) }), [{ lines }]), ["Full", "Closed", "Nothing is free from"]],
   ["times: a class with places left", () => draw("times", fake({ shop: shop({ services: [{ id: "class", name: "Class", mode: "session" }] }), days: async () => ({ ok: true, days: [{ date: "2027-01-05", open: true, left: 9, reason: null }] }), slots: async () => ({ ok: true, slots: [{ start: soon, end: soon, left: 3, name: "Quiet" }] }) }), [{ lines: [{ id: "class" }] }]), ["9 free", "Quiet", "3 left"]],
-  ["times: sessions of another kind and price", () => draw("times", fake({ shop: shop({ services: [{ id: "class", name: "Class", mode: "session", priceCents: 1500 }] }), days: async () => ({ ok: true, days: [{ date: "2027-01-05", open: true, left: 9, reason: null }] }), slots: async () => ({ ok: true, slots: [{ start: soon, end: soon, left: 3, kind: "Quiet", priceCents: 1500 }, { start: soon + HOUR, end: soon, left: 6, kind: "Family", priceCents: 1200 }] }) }), [{ lines: [{ id: "class" }] }]), [/4:00 PM\s*Quiet\s*\$15\s*3 left/, /5:00 PM\s*Family\s*\$12\s*6 left/]],
+  ["times: sessions of another kind and price", () => draw("times", fake({ shop: shop({ services: [{ id: "class", name: "Class", mode: "session", priceCents: 1500 }] }), days: async () => ({ ok: true, days: [{ date: "2027-01-05", open: true, left: 9, reason: null }] }), slots: async () => ({ ok: true, slots: [{ start: soon, end: soon, left: 3, kind: "Quiet", priceCents: 1500 }, { start: soon + HOUR, end: soon, left: 6, kind: "Family", priceCents: 1200 }] }) }), [{ lines: [{ id: "class" }] }]), [/4:00\sPM\s*Quiet\s*\$15\s*3 left/, /5:00\sPM\s*Family\s*\$12\s*6 left/]],
   ["times: a price that is always the same is not repeated", () => draw("times", fake({ days: async () => ({ ok: true, days: [{ date: "2027-01-05", open: true, left: null, reason: null }] }), slots: async () => ({ ok: true, slots: [{ start: soon, end: soon, priceCents: 4500 }] }) }), [{ lines }]), ["4:00 PM"], ["$45"]],
   ["times: a whole day", () => draw("times", fake({ shop: shop({ services: [{ id: "cater", name: "Catering", mode: "day" }] }), days: async () => ({ ok: true, days: [{ date: "2027-01-07", open: true, left: 1, reason: null }] }), slots: async () => ({ ok: true, slots: [{ start: soon, end: soon, left: 1 }] }) }), [{ lines: [{ id: "cater" }] }]), ["Take Thursday, January 7"], ["Morning"]],
   ["times: the shop can not be reached", () => draw("times", fake({ days: async () => no("server", "Something went wrong.") }), [{ lines }]), ["Something went wrong.", "Try again"]],
@@ -972,15 +976,18 @@ const STATES = [
   ["manage: a haircut is one haircut", () => draw("manage", fake({ manage: { get: () => ({ ok: true, booking: booking(), can: { change: true, move: true }, forms: [] }) } }), [], { token: "x" }), ["Move"], ["Change how many"]],
   ["manage: not paid yet", () => draw("manage", fake({ manage: { get: () => ({ ok: true, booking: booking({ status: "pending", paid: 0 }), can: { cancel: true }, forms: [] }) } }), [], { token: "x" }), ["The payment step is not finished yet", "Cancel"], ["Add to calendar"]],
   ["manage: held for later", () => draw("manage", fake({ manage: { get: () => ({ ok: true, booking: booking({ paid: 0, due: 0, quote: { totalCents: 0, holdCents: 5000, holdWhen: "later", holdAt: soon - HOUR } }), can: { cancel: true, move: true, card: true }, forms: [] }) } }), [], { token: "x" }), ["Held on your card from Wednesday, January 6", "Move", "Use a different card"]],
-  ["manage: closed for changes", () => draw("manage", fake({ manage: { get: () => ({ ok: true, booking: booking({ status: "arrived" }), can: { cancel: false, move: false, card: false }, forms: [] }) } }), [], { token: "x" }), ["You are checked in.", "Please ask the shop."], ["Move"]],
+  ["manage: closed for changes", () => draw("manage", fake({ manage: { get: () => ({ ok: true, booking: booking({ status: "arrived" }), can: { cancel: false, move: false, card: false }, forms: [] }) } }), [], { token: "x" }), ["You're checked in.", "Due at the visit"], ["Move", "Please ask the shop."]],
+  ["manage: too late for changes", () => draw("manage", fake({ manage: { get: () => ({ ok: true, booking: booking(), can: {}, forms: [] }) } }), [], { token: "x" }), ["Please ask the shop.", "Add to calendar"], ["Move"]],
+  ["manage: a shop that has not said how long a visit takes", () => draw("manage", fake({ manage: { get: () => ({ ok: true, booking: booking(), can: { move: true }, forms: [] }) } }), [], { token: "x", calendar: false }), ["Directions"], ["Add to calendar"]],
+  ["done: without the calendar", () => draw("done", real, [{ booking: booking() }], { calendar: false }), ["Directions"], ["Add to calendar"]],
   ["manage: past", () => draw("manage", fake({ manage: { get: () => ({ ok: true, booking: booking({ start: soon - 60 * HOUR, end: soon - 59 * HOUR, status: "done" }), can: {}, forms: [] }) } }), [], { token: "x" }), ["Your visit", "This visit is in the past"], ["Add to calendar"]],
-  ["manage: cancelled", () => draw("manage", fake({ manage: { get: () => ({ ok: true, booking: booking({ status: "cancelled", paid: 0 }), can: {}, forms: [] }) } }), [], { token: "x" }), ["This booking is cancelled"], ["Free to cancel", "Directions"]],
+  ["manage: cancelled", () => draw("manage", fake({ manage: { get: () => ({ ok: true, booking: booking({ status: "cancelled", paid: 0 }), can: {}, forms: [] }) } }), [], { token: "x" }), ["This booking is canceled"], ["Free to cancel", "Directions"]],
   ["manage: missed", () => draw("manage", fake({ manage: { get: () => ({ ok: true, booking: booking({ status: "no_show" }), can: {}, forms: [] }) } }), [], { token: "x" }), ["Missed visit"]],
   ["manage: never finished", () => draw("manage", fake({ manage: { get: () => ({ ok: true, booking: booking({ status: "expired", paid: 0 }), can: {}, forms: [] }) } }), [], { token: "x" }), ["This booking was not finished", "nothing is charged"]],
   ["manage: a car that stays for days", () => draw("manage", fake({ manage: { get: () => ({ ok: true, booking: booking({ mode: "days", end: soon + 72 * HOUR, vehicle: { year: 2021, make: "Honda", model: "Civic", color: "Blue", plate: "8ABC123" }, address: { line1: "9 Side Road", city: "Torrance", region: "CA", postal: "90501" } }), can: {}, forms: [] }) } }), [], { token: "x" }), ["2021 Blue Honda Civic, 8ABC123", "9 Side Road", "Until Saturday"], ["Directions"]],
   ["account: a session that ended", () => draw("account", fake({ account: { signedIn: () => true, me: () => no("sign_in") } }), []), ["You were signed out because it has been a while.", "Your email"]],
   ["order: no link", () => draw("order", real, [null]), ["Open the link in your order email"]],
-  ...[["pending", "Waiting for the payment."], ["received", "We have your order."], ["making", "We are making it now."], ["ready", "It is ready."], ["picked_up", "Picked up."], ["cancelled", "This order is cancelled."], ["expired", "Nothing was ordered"]]
+  ...[["pending", "Waiting for the payment."], ["received", "We have your order."], ["making", "We are making it now."], ["ready", "It is ready."], ["picked_up", "Picked up."], ["cancelled", "This order is canceled."], ["expired", "Nothing was ordered"]]
     .map(([status, words]) => ["order: " + status, "() => drawOrder('" + status + "')", [words, "2 x Coffee"], status === "received" ? [] : ["Cancel this order"]]),
   ["order: a discount, tax and a tip", () => draw("order", fake({ order: { watch: (token, fn) => { fn({ ok: true, order: order({ quote: { subtotalCents: 1000, discountCents: 100, discounts: [{ kind: "deal", label: "Happy hour", cents: 100 }], taxCents: 90, tipCents: 110, totalCents: 1100, giftCents: 300, creditCents: 0 }, paid: 800 }), line: null, can: {} }); return () => null; } } }), ["x"]), [/Subtotal\s*\$10\s*Happy hour\s*\u2212\$1\s*Tax\s*\$0\.90\s*Tip\s*\$1\.10\s*Total\s*\$11\s*Paid from a gift card\s*\$3\s*Paid\s*\$8/]],
   ["purchase: what a pack cost", () => draw("purchase", fake({ purchase: { get: () => ({ ok: true, purchase: { kind: "pack", status: "paid", detail: { packId: "five-cuts" }, quote: { subtotalCents: 20000, discounts: [{ kind: "code", label: "TEN", cents: 2000 }], discountCents: 2000, totalCents: 18000 }, paid: 18000 }, vouchers: [], canCancel: false }) } }), ["x"]), [/Subtotal\s*\$200\s*Code TEN\s*\u2212\$20\s*Total\s*\$180\s*Paid\s*\$180/]],
@@ -1015,7 +1022,7 @@ for (const width of WIDTHS) {
       await page.evaluate("(" + make + ")()");
       const first = wanted[0];
       await (first instanceof RegExp ? page.locator("#place", { hasText: first }) : page.locator("#place").getByText(first).first()).waitFor().catch(async () => assert.fail(name + ": no " + first + " in:\n" + await text(page, "#place")));
-      const shown = await page.locator("#place").innerText();
+      const shown = plain(await page.locator("#place").innerText());
       for (const words of wanted) assert.ok(words instanceof RegExp ? words.test(shown) : shown.includes(words), name + ": no " + words + " in:\n" + shown);
       for (const words of unwanted || []) assert.ok(!shown.includes(words), name + ": should not say " + words + "\n" + shown);
       assert.ok(shown.includes("Preview. This is not sent to the shop.") || /^(fields|problem|times|every)/.test(name), name + ": no preview line");
@@ -1036,7 +1043,7 @@ function act(name, fn, check) {
     await page.evaluate(() => {
       window.wait = (ms) => new Promise((done) => setTimeout(done, ms || 30));
       window.find = (words) => {
-        const node = Array.from(place.querySelectorAll("button, a")).find((one) => one.textContent.trim() === words || (one.getAttribute("aria-label") || "") === words);
+        const node = Array.from(place.querySelectorAll("button, a")).find((one) => one.textContent.trim().replace(/\u00a0/g, " ") === words || (one.getAttribute("aria-label") || "") === words);
         if (!node) throw new Error("no button " + words + " in " + place.innerText);
         return node;
       };
@@ -1051,7 +1058,7 @@ function act(name, fn, check) {
         field.dispatchEvent(new Event("input", { bubbles: true }));
       };
       window.onIt = () => document.activeElement.textContent.trim() || document.activeElement.tagName;
-      window.page = () => place.innerText;
+      window.page = () => place.innerText.replace(/\u00a0/g, " ");
     });
     check(await page.evaluate(fn), page);
   });
@@ -1143,6 +1150,182 @@ act("pay: nothing to pay is done at once", async () => {
   return part.promise;
 }, (out) => assert.deepEqual(out, { ok: true, status: "none" }));
 
+/* ---------- once is enough ---------- */
+
+const count = (words, one) => words.split(one).length - 1;
+
+act("the preview is said once, wherever the payment step stands, and again when it is gone", async () => {
+  const out = {};
+  const link = { link: () => ({ ok: true, payment: { amountCents: 4500, tipCents: 0, status: "open" }, paid: false, summary: [{ label: "Your visit (ABC234)", cents: 4500 }], tips: [{ percent: 20, cents: 900 }] }),
+    linkStart: () => ({ ok: true, payment: payment({ amountCents: 4500, sentences: null, summary: [{ label: "Your visit (ABC234)", cents: 4500 }] }) }) };
+  const ready = async () => { while (!place.querySelector(".c-pay__button--main:not([aria-disabled])")) await wait(20); };
+  await draw("pay", real, [payment()], { what: "booking" });
+  await ready();
+  out.pay = page();
+  await draw("pay", real, [payment()], { what: "booking", text: { preview_note: "Nothing to type here. No card is needed for this." } });
+  await ready();
+  out.own = page();
+  await draw("paylink", fake({ pay: link }), [], { token: "x" });
+  await seen("form");
+  out.tips = page();
+  await push("Go on with $45");
+  await ready();
+  out.link = page();
+  await push("Change the tip");
+  out.back = page();
+  await draw("manage", fake({ pay: {}, manage: { get: () => ({ ok: true, booking: booking(), can: { card: true }, forms: [] }), card: () => ({ ok: true, payment: payment({ mode: "setup", amountCents: 0, summary: [{ label: "Card saved, nothing charged now", cents: 0 }] }) }) } }), [], { token: "x" });
+  await push("Use a different card");
+  await ready();
+  out.card = page();
+  out.heads = Array.from(place.querySelectorAll(".c-manage__panel :is(h1, h2, h3, h4, h5, h6, legend)")).map((one) => one.textContent);
+  await push("Go back");
+  out.closed = page();
+  return out;
+}, (out) => {
+  for (const name of ["pay", "tips", "link", "back", "card", "closed"]) {
+    assert.equal(count(out[name], "Preview"), 1, name + "\n" + out[name]);
+    assert.equal(count(out[name], "Preview. This is not sent to the shop. Nothing is booked or charged."), 1, name);
+  }
+  for (const name of ["pay", "link", "card"]) assert.equal(count(out[name], "No card is asked for"), 1, name);
+  assert.equal(count(out.own, "Preview"), 0, "the site's own words stand alone\n" + out.own);
+  assert.equal(count(out.own, "Nothing to type here."), 1);
+  assert.deepEqual(out.heads, ["Use a different card for this booking"]);
+});
+
+act("pay: the amount and the terms once, no second heading, and a card is saved only after it is", async () => {
+  const heads = () => Array.from(place.querySelectorAll("h1, h2, h3, h4, h5, h6, legend")).map((one) => one.textContent);
+  await draw("pay", real, [payment({ amountCents: 3800, sentences: { now: "$38 is charged now." }, summary: [{ label: "Charged now", cents: 3800 }] })], { text: { title: "Card", preview_title: "Card, a preview" } });
+  while (!place.querySelector("fieldset")) await wait(20);
+  const first = { heads: heads(), named: place.querySelector("fieldset").getAttribute("aria-label"), words: page() };
+  await draw("pay", fake({ pay: pays([{ ok: true, status: "succeeded" }]) }), [payment({ mode: "setup", amountCents: 0, sentences: null, summary: [{ label: "Card saved, nothing charged now", cents: 0 }] })], { what: "booking" });
+  const before = page();
+  await push("Save card and book");
+  return { first, before, after: page() };
+}, (out) => {
+  assert.deepEqual(out.first.heads, ["Card"]);
+  assert.equal(out.first.named, "Card, a preview");
+  assert.equal(count(out.first.words, "charged now"), 1, out.first.words);
+  assert.equal(count(out.first.words, "$38"), 2, "the sentence and the button\n" + out.first.words);
+  assert.match(out.before, /Your card is kept on file\. Nothing is charged now\./);
+  assert.ok(!/Card saved|\u2713/.test(out.before), out.before);
+  assert.match(out.after, /Card saved\./);
+  assert.ok(!/kept on file/.test(out.after), out.after);
+});
+
+act("paylink: one heading, and it says what is paid for", async () => {
+  const linkOf = (more, paid) => fake({ pay: { link: () => ({ ok: true, payment: { amountCents: 4500, tipCents: 0, status: paid ? "succeeded" : "open" }, paid: !!paid, summary: [{ label: "What is left to pay (ABC234)", cents: 4500 }], tips: [] }), linkStart: () => ({ ok: true, payment: payment(Object.assign({ amountCents: 4500, sentences: null, summary: [{ label: "What is left to pay (ABC234)", cents: 4500 }] }, more)) }) } });
+  const heads = () => Array.from(place.querySelectorAll("h1, h2, h3, h4, h5, h6, legend")).map((one) => one.textContent);
+  const out = [];
+  for (const text of [{}, { title: "Pay {shop}" }]) {
+    await draw("paylink", linkOf(), [], { token: "x", text });
+    while (!place.querySelector(".c-pay__button--main:not([aria-disabled])")) await wait(20);
+    out.push([heads(), page()]);
+  }
+  await draw("paylink", fake({ pay: { link: () => no("expired") } }), [], { token: "x" });
+  return { out, named: out.length, none: heads() };
+}, ({ out, none }) => {
+  assert.deepEqual(out[0][0], ["Payment: what is left to pay (ABC234)"]);
+  assert.equal(count(out[0][1].toLowerCase(), "what is left to pay"), 1, out[0][1]);
+  assert.match(out[0][1], /To pay\s*\$45/);
+  assert.deepEqual(out[1][0], ["Pay Example Shop"], "a site's own title stays");
+  assert.match(out[1][1], /What is left to pay \(ABC234\)\s*\$45/, "and then the row says what it is");
+  assert.deepEqual(none, ["Pay Example Shop"]);
+});
+
+act("pay: when the time to pay has run out there is one sentence and one way on", async () => {
+  const over = "This payment was closed and nothing was charged. Please start again.";
+  const picked = [];
+  const answer = () => ({ ok: false, status: "canceled", error: { code: "payment_failed", message: over, field: null, final: true } });
+  await draw("pay", fake({ pay: pays([answer()]), next: () => { calls.push("next"); return { ok: true, slots: [{ start: soon, resourceId: "ana" }] }; } }), [payment({ summary: [{ label: "Charged now", cents: 1 }] })],
+    { what: "booking", quote: bill, query: { lines }, onNext: () => picked.push("next"), onRestart: () => picked.push("again"), text: { kept: "The time to pay has run out." } });
+  await push("Pay $22.50 and book");
+  await wait(60);
+  const shown = page();
+  const ways = Array.from(place.querySelectorAll("button, a")).filter((one) => one.offsetParent).map((one) => one.textContent);
+  await push("Start again");
+  return { shown, ways, picked, on: calls.includes("next") };
+}, (out) => {
+  assert.equal(count(out.shown, "This payment was closed and nothing was charged. Please start again."), 1);
+  for (const words of ["The time to pay has run out", "Free to cancel", "deposit", "Subtotal", "$"]) assert.ok(!out.shown.includes(words), words + " in\n" + out.shown);
+  assert.deepEqual([out.ways, out.picked, out.on], [["Start again"], ["again"], false]);
+  assert.equal(count(out.shown, "Preview. This is not sent to the shop."), 1);
+});
+
+test("does: the box of the payment step holds its label at large type", 320, async (tab) => {
+  const page = await stagePage(tab);
+  for (const size of ["100%", "200%"]) {
+    const [box, label, tag] = await page.evaluate(async (fontSize) => {
+      document.documentElement.style.fontSize = fontSize;
+      const own = document.createElement("div");
+      place.replaceChildren(own);
+      await real.pay.mount(own, payment(), { text: { preview_title: "Zahlungsinformationsvorschau, a preview of it" } });
+      const legend = own.querySelector("legend");
+      return [own.querySelector("fieldset").getBoundingClientRect().right, legend.getBoundingClientRect().right, own.querySelectorAll("h1, h2, h3, h4, [role=heading]").length];
+    }, size);
+    assert.ok(label <= box, size + ": the label ends at " + label + ", its box at " + box);
+    assert.ok(box <= 320, size);
+    assert.equal(tag, 0, "a label, not a heading");
+    await noSideways(page, "the step at " + size);
+  }
+});
+
+/* ---------- no code word on a page ---------- */
+
+test("does: no code word of the core ever reaches the page", 390, async (tab) => {
+  const page = await stagePage(tab);
+  await page.evaluate(FULL);
+  const out = await page.evaluate(async () => {
+    const bare = (code, message) => () => ({ ok: false, error: { code, message, field: null } });
+    const drawn = [];
+    console.warn = () => null; // what was thrown is for whoever reads the console, and here that is expected
+    const show = async (name, core, args, opts, press) => {
+      await draw(name, core, args, opts);
+      await new Promise((done) => setTimeout(done, 40));
+      const button = press && Array.from(place.querySelectorAll("button")).find((one) => press.test(one.textContent));
+      if (press && !button) throw new Error(name + ": no button " + press + " in " + place.innerText);
+      if (button) { button.click(); await new Promise((done) => setTimeout(done, 60)); }
+      drawn.push([name + " " + (press || ""), place.innerText]);
+    };
+    for (const [code, message] of [["sold_out"], ["slot_taken", "slot_taken"], ["conflict", "(core) conflict"], ["some_new_code", "some_new_code"], ["not_ready", ""]]) {
+      const refuse = bare(code, message);
+      const thrown = () => { const err = new Error("store: not enough left."); err.code = code; throw err; };
+      for (const answer of [refuse, thrown]) {
+        await show("manage", fake({ manage: { get: answer } }), [], { token: "x" });
+        await show("order", fake({ order: { watch: (token, fn) => { fn(refuse()); return () => null; } } }), ["x"]);
+        await show("purchase", fake({ purchase: { get: answer } }), ["x"]);
+        await show("gift", fake({ gift: { open: answer } }), [], { code: "X" });
+        await show("paylink", fake({ pay: { link: answer } }), [], { token: "x" });
+        await show("wait", fake({ wait: { get: answer } }), [], { token: "x" });
+        await show("account", fake({ account: { signedIn: () => true, me: answer } }), []);
+        await show("times", fake({ days: async () => answer() }), [{ lines }]);
+        await show("times", fake({ days: async () => ({ ok: true, days: [{ date: "2027-01-05", open: true }] }), slots: async () => answer() }), [{ lines }]);
+        await show("pay", fake({ pay: { mount: answer } }), [payment()]);
+        await show("pay", fake({ pay: Object.assign(pays([]), { confirm: answer }) }), [payment()], {}, /^Pay/);
+      }
+      await show("problem", real, [refuse().error], {});
+      await show("problem", real, [Object.assign(new Error("(core) " + code), { code })], {});
+      await show("pay", fake({ pay: pays([{ ok: false, status: "failed", failure: { code, message: code } }]) }), [payment()], {}, /^Pay/);
+      await show("pay", fake({ pay: pays([{ ok: true, status: "processing", message: code }]) }), [payment()], {}, /^Pay/);
+    }
+    // States and values nobody here knows.
+    await show("order", fake({ order: { watch: (token, fn) => { fn({ ok: true, order: order({ status: "on_the_shelf" }), can: {} }); return () => null; } } }), ["x"]);
+    await show("manage", fake({ manage: { get: () => ({ ok: true, booking: booking({ status: "in_between" }), can: {}, forms: [] }) } }), [], { token: "x" });
+    await show("purchase", fake({ purchase: { get: () => ({ ok: true, purchase: { kind: "gift", status: "in_between", detail: {}, quote: {} }, vouchers: [] }) } }), ["x"]);
+    await show("times", fake({ days: async () => ({ ok: true, days: [{ date: "2027-01-05", open: true }] }), slots: async () => ({ ok: true, slots: [], reason: "too_windy", message: "too_windy" }) }), [{ lines }]);
+    me.orders[0].status = "on_the_shelf";
+    me.cards.push({ id: "cd_2", brand: "cartes_bancaires", last4: "1111" }, { id: "cd_3", brand: "amex", last4: "2222" }, { id: "cd_4", brand: "some_new_card", last4: "3333" });
+    me.past[0].visit = [{ id: "patch", label: "Patch test", type: "check", value: true }, { id: "asked", label: "Asked", type: "check", value: false }, { id: "shape", label: "Shape", type: "choice", value: "long_oval" }];
+    await show("account", mine(), []);
+    return drawn;
+  });
+  for (const [name, words] of out) {
+    const found = /[a-z]+_[a-z]+|undefined|\[object|Error|\(core\)/.exec(words);
+    assert.equal(found && found[0], null, name + "\n" + words);
+  }
+  const last = plain(out[out.length - 1][1]);
+  for (const words of ["Patch test\nYes", "Asked\nNo", "American Express ending 2222", "Cartes Bancaires ending 1111", "Card ending 3333"]) assert.ok(last.includes(words), "no " + words + " in\n" + last);
+});
+
 act("times: only the newest answer counts, and nothing takes the keyboard", async () => {
   const days = async ({ from, count }) => ({ ok: true, days: Array.from({ length: count }, (_, at) => ({ date: real.time.addDays(from, at), open: true, left: null, reason: null })) });
   const slots = ({ date }) => later(date === "2027-01-06" ? 80 : 10, { ok: true, slots: [{ start: real.time.toMs(date, 600), end: 0, resourceId: "ana" }, { start: real.time.toMs(date, 1100), end: 0, resourceId: "ana" }] });
@@ -1179,7 +1362,9 @@ act("times: a full day opens the waiting list, a closed one nothing", async () =
 
 act("what a screen reader is told: a check mark has a word, a list stays a list, a title is whole", async () => {
   await draw("pay", fake({ pay: pays([]) }), [payment({ mode: "setup", summary: [{ label: "Card saved, nothing charged now", cents: 0 }] })]);
-  const mark = place.querySelector("dd [role=img]").getAttribute("aria-label");
+  const early_ = place.querySelectorAll("[role=img]").length;
+  await draw("manage", fake({ manage: { get: () => ({ ok: true, booking: booking({ quote: { totalCents: 4500, creditUsed: { serviceId: "cut", count: 1 } } }), can: {}, forms: [] }) } }), [], { token: "x" });
+  const mark = place.querySelector("dd [role=img]").getAttribute("aria-label") + early_;
   await draw("gift", fake({ gift: { open: () => no("gift_invalid") } }), [], { code: "NOPE" });
   const title = place.querySelector("h2").textContent;
   await draw("times", fake({ days: () => later(40, { ok: true, days: [{ date: "2027-01-05", open: false, reason: "full" }] }) }), [{ lines }]);
@@ -1188,7 +1373,7 @@ act("what a screen reader is told: a check mark has a word, a list stays a list,
   const none = [place.querySelector("[role=status]").textContent, place.querySelectorAll("[role=group]:not([aria-label], [aria-labelledby])").length];
   return { mark, title, early, none, lists: Array.from(place.querySelectorAll("ol, ul")).every((one) => one.getAttribute("role") === "list") };
 }, (out) => {
-  assert.deepEqual([out.mark, out.title, out.early, out.lists], ["Yes", "Your gift card", 0, true]);
+  assert.deepEqual([out.mark, out.title, out.early, out.lists], ["Yes0", "Your gift card", 0, true]);
   assert.match(out.none[0], /^Nothing is free from/);
   assert.equal(out.none[1], 0);
 });
@@ -1214,6 +1399,99 @@ act("times: a site whose waiting list can hold more than one day", async () => {
   assert.deepEqual(out.ends, ["", "2027-01-07", "2027-01-09"], "not a closed day, and not past one that is free");
   assert.deepEqual(out.waits, [["2027-01-06", null], ["2027-01-06", "2027-01-09"], ["2027-01-09", null]]);
   assert.equal(out.label, "Which day works for you");
+});
+
+act("times: a day that is too short says so in the shop's words, also when a visit is moved, and on the waiting list", async () => {
+  const why = "This takes 5 hours, and we close at 5 PM.";
+  const days = async () => ({ ok: true, days: [{ date: "2027-01-05", open: false, reason: "short_day", message: why }, { date: "2027-01-06", open: true, reason: null }, { date: "2027-01-07", open: false, reason: "closed" }] });
+  const slots = async ({ date }) => (date === "2027-01-06" ? { ok: true, slots: [{ start: soon, end: soon + HOUR }], reason: null } : { ok: true, slots: [], reason: "short_day", message: why });
+  const out = {};
+  await draw("times", fake({ days, slots }), [{ lines }]);
+  await seen(".c-times__slot");
+  out.closed = place.querySelector('[data-date="2027-01-07"]').disabled;
+  place.querySelector('[data-date="2027-01-05"]').click();
+  await wait(40);
+  out.day = page();
+  await draw("times", fake({ days, slots }), [{ lines }], { text: { reason_short_day: "Too long for {day}." } });
+  await seen(".c-times__slot");
+  place.querySelector('[data-date="2027-01-05"]').click();
+  await wait(40);
+  out.own = page();
+  await draw("times", fake({ days: async () => ({ ok: true, days: [{ date: "2027-01-05", open: false, reason: "short_day", message: why }, { date: "2027-01-07", open: false, reason: "closed" }] }), slots }), [{ lines }]);
+  await wait(40);
+  out.none = page();
+  await draw("manage", fake({ days, slots, manage: { get: () => ({ ok: true, booking: booking(), can: { move: true }, forms: [] }) } }), [], { token: "x" });
+  await push("Move");
+  await seen(".c-times__days button");
+  place.querySelector('[data-date="2027-01-05"]').click();
+  await wait(40);
+  out.move = page();
+  await draw("wait", fake({ wait: { get: () => ({ ok: true, wait: { status: "waiting", date: "2027-01-06", lines: [{ id: "cut" }] }, slots: [], reason: "short_day", message: why }) } }), [], { token: "x" });
+  out.wait = page();
+  return out;
+}, (out) => {
+  assert.equal(out.closed, true, "a closed day has nothing to say");
+  for (const name of ["day", "none", "move", "wait"]) {
+    assert.ok(out[name].includes("This takes 5 hours, and we close at 5 PM."), name + "\n" + out[name]);
+    assert.ok(!/is taken/.test(out[name]), name);
+  }
+  assert.ok(out.own.includes("Too long for Tuesday, January 5."), out.own);
+});
+
+act("account: checked in, called off, and a shop without services", async () => {
+  const visit = (more) => Object.assign(booking(more), { id: "bk_9", token: "x" });
+  const meWith = (more, services) => fake(Object.assign({ account: { signedIn: () => true, me: () => Object.assign({ ok: true, client: { firstName: "Sam" }, upcoming: [], past: [], receipts: [], cards: [], credits: [], plans: [], vehicles: [], orders: [], passes: [] }, more) } }, services ? { shop: shop({ services }) } : {}));
+  const heads = () => Array.from(place.querySelectorAll(".c-account__section-title")).map((one) => one.textContent);
+  const out = {};
+  await draw("account", meWith({ upcoming: [visit({ status: "arrived", due: 2250 })] }), []);
+  out.arrived = [page(), place.querySelectorAll(".c-account__section--upcoming button").length];
+  await draw("account", meWith({ upcoming: [visit({ status: "arrived", due: 0 })] }), []);
+  out.paid = page();
+  await draw("account", meWith({ past: [visit({ status: "done" })] }), []);
+  out.past = heads();
+  await draw("account", meWith({ past: [visit({ status: "done" }), visit({ status: "cancelled", cancelledAt: soon - 48 * HOUR })] }), []);
+  out.cancelled = [heads(), page()];
+  await draw("account", meWith({ past: [visit({ status: "cancelled" })] }), [], { text: { past: "Earlier" } });
+  out.own = [heads(), page()];
+  await draw("account", meWith({}, []), []);
+  out.none = [heads(), page()];
+  await draw("account", meWith({}), []);
+  out.some = heads();
+  return out;
+}, (out) => {
+  assert.match(out.arrived[0], /You're checked in\.\s*\$22\.50 is left to pay\./);
+  assert.equal(out.arrived[1], 0, "nothing to move or cancel any more");
+  assert.match(out.paid, /You're checked in\.\s*Nothing is left to pay\./);
+  assert.deepEqual(out.past, ["Coming up", "Past visits", "Your details"]);
+  assert.deepEqual(out.cancelled[0], ["Coming up", "Past and canceled", "Your details"]);
+  assert.match(out.cancelled[1], /Canceled on Monday, January 4\./);
+  assert.ok(out.own[0].includes("Earlier"), "the site's own words for the list stay");
+  assert.match(out.own[1], /This booking is canceled/, "an older server does not say when");
+  assert.deepEqual(out.none[0], ["Your details"], "a shop that takes no bookings has none coming up");
+  assert.deepEqual(out.some, ["Coming up", "Your details"]);
+});
+
+act("a gift card: the buyer sees what it cost, and neither the print nor the one who gets it does", async () => {
+  const bought = { ok: true, purchase: { kind: "gift", status: "paid", detail: { amountCents: 5000, to: { name: "Robin" }, from: { name: "Sam" } }, quote: { totalCents: 5000 }, paid: 5000 }, vouchers: [{ kind: "gift", shown: "AAAA-BBBB", balanceCents: 5000, status: "active" }] };
+  await draw("purchase", fake({ purchase: { get: () => bought } }), ["x"]);
+  const buyer = page();
+  let paper = null;
+  window.print = () => { window.dispatchEvent(new Event("beforeprint")); paper = page(); window.dispatchEvent(new Event("afterprint")); };
+  await push("Print");
+  const after = page();
+  await draw("gift", fake({ gift: { open: () => ({ ok: true, from: "Sam", to: "Robin", message: null, sign: null, service: null, balanceCents: 5000, shown: "AAAA-BBBB" }) } }), [], { code: "AAAABBBB" });
+  return { buyer, paper, after, receiver: page() };
+}, (out) => {
+  for (const name of ["buyer", "after"]) assert.match(out[name], /Total\s*\$50\s*Paid\s*\$50/, name);
+  assert.match(out.paper, /AAAA-BBBB/);
+  for (const name of ["paper", "receiver"]) assert.ok(!/Total|Paid/.test(out[name]), name + "\n" + out[name]);
+});
+
+act("manage: the site's own words in the calendar", async () => {
+  await draw("manage", fake({ manage: { get: () => ({ ok: true, booking: booking(), can: {}, forms: [] }) } }), [], { token: "x", calendar: (one) => ({ title: "Su cita", note: "Reserva " + one.ref }) });
+  return decodeURIComponent(find("Add to calendar").href);
+}, (file) => {
+  assert.match(file, /SUMMARY:Su cita\r\nDESCRIPTION:Reserva ABC234\r\n/);
 });
 
 act("fields: what is missing, what the shop refuses, what is read", async () => {
@@ -1272,7 +1550,7 @@ act("manage: the fee is asked again before cancelling, and a time that is gone i
   assert.equal(out.fee, true);
   assert.equal(out.head, "Cancel this booking?");
   assert.equal(out.back, "Cancel", "Escape closes it and gives the keyboard back");
-  assert.match(out.ask, /^Move your booking from Wednesday, January 6 at 4:00 PM to /);
+  assert.match(out.ask.replace(/\u00a0/g, " "), /^Move your booking from Wednesday, January 6 at 4:00 PM to /);
   assert.equal(out.on, "That time was just taken.");
   assert.ok(out.slots > 0);
 });
@@ -1294,7 +1572,7 @@ act("manage: a visit moves with its own token, also on a server that does not kn
     out.push([asked.slice(), Array.from(place.querySelectorAll(".c-times__slot-time")).map((one) => one.textContent)]);
   }
   return out;
-}, (out) => assert.deepEqual(out, [[["mine", "mine"], ["4:30 PM"]], [["mine", null, null], ["4:30 PM"]]], "the time it has now is not offered"));
+}, (out) => assert.deepEqual(out, [[["mine", "mine"], ["4:30\u00a0PM"]], [["mine", null, null], ["4:30\u00a0PM"]]], "the time it has now is not offered"));
 
 act("manage: how many: the new total first, and only what was shown is saved", async () => {
   const sent = [], asked = [];
@@ -1445,7 +1723,7 @@ test("does: account: everything on it", 390, async (tab) => {
   await press(page, "Save card");
   await page.getByText("Your plan is now paid with your new card.").waitFor();
   await section("vehicles").getByRole("button", { name: /^Change/ }).click();
-  await page.getByLabel("Colour (optional)").fill("");
+  await page.getByLabel("Color (optional)").fill("");
   await page.locator(".c-account__panel").getByRole("button", { name: "Save" }).click();
   await page.getByText("Your vehicle is saved.").waitFor();
   await section("vehicles").getByRole("button", { name: /^Remove/ }).click();
@@ -1527,7 +1805,7 @@ act("purchase: cancel, print, and a code that can not be copied is selected", as
 }, (out) => {
   assert.equal(out.selected, "AAAA-BBBB");
   assert.deepEqual([out.during, out.after, out.ask], [[true, true], false, true]);
-  assert.match(out.end, /It is cancelled\.[\s\S]*This was refunded/);
+  assert.match(out.end, /It is canceled\.[\s\S]*This was refunded/);
 });
 
 act("wait: pick a time, leave the list", async () => {

@@ -25,7 +25,7 @@
     if (kind === "owner") ask.push("demo=in");
     if (style.at) ask.push("demoTime=" + style.at);
     if (isTrying && kind !== "owner") ask.push("outcomes");
-    const first = kind === "owner" && screen && screen in ABOUT ? ABOUT[screen] : screen;
+    const first = screen && screen in ABOUT ? ABOUT[screen] : screen || page[3]; // page[3]: where this shop's side opens, when not on its first screen
     return page[1] + (ask.length ? "?" + ask.join("&") : "") + (kind === "owner" && first ? "#/" + first : "");
   }
 

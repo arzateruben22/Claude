@@ -373,7 +373,8 @@
 
   // ---------------------------------------------------------------- the openings
 
-  const DAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const DAY = DAYS.map(function (d) { return d.slice(0, 3); }), MONTH = MONTHS.map(function (m) { return m.slice(0, 3); });
   function who(id) { const p = byId(shop.resources, id); return p ? p.name : ""; }
   function clock(ms) { return core.time.label(ms, "time").replace(":00", ""); }
   function dayWord(ms) {
@@ -419,10 +420,10 @@
     say("go-when", "Book " + dayWord(one.start) + " " + clock(one.start));
     go.classList.toggle("wordy-go", $("go-when").textContent.length > 19);
     paintHow(now);
-    const first = core.time.parts(one.start).date;
-    others.append(make("span", { textContent: wide.matches ? "or" : "Or " + who(one.resourceId) + " at" }));
+    const first = core.time.parts(one.start).date, next = times.others[0];
+    others.append(make("span", { className: "or", textContent: wide.matches ? "or" : "Or " + who(one.resourceId) + (next && core.time.parts(next.start).date === first ? " at" : "") }));
     times.others.forEach(function (slot) {
-      const same = core.time.parts(slot.start).date === first, t = clock(slot.start).replace(/ (AM|PM)$/, "");
+      const same = core.time.parts(slot.start).date === first, t = clock(slot.start).replace(/(:\d+)\s(AM|PM)$/, "$1");     // 4:45 is clear without PM, a bare 3 is not
       others.append(button(same ? t : dayWord(slot.start).replace(/,$/, "") + " " + t, function () { startBooking(choice, slot); }, "Book " + dayWord(slot.start) + " " + clock(slot.start) + " with " + who(slot.resourceId)));
     });
     others.append(button("more", openTimes, "More times"));
@@ -482,6 +483,26 @@
     });
   }
 
+  /* The eighty colors as a list, for whoever would rather read than slide. The nail behind the sheet changes with it. */
+  function openColors() {
+    openSheet("All colors by name", function (body) {
+      shop.finishes.forEach(function (f) {
+        const option = f.option && byId(shop.options, f.option), group = make("fieldset", { className: "names" }, make("legend", { textContent: f.name + (option ? ", " + money(option.priceCents) : "") }));
+        shop.colors.forEach(function (c, i) {
+          if (c.family !== f.id) return;
+          const r = make("input", { type: "radio", name: "color", value: c.name, checked: c.name === choice.color }), tip = make("i");
+          tip.style.backgroundPosition = (i % 20) / 19 * 100 + "% " + Math.floor(i / 20) / (Math.ceil(many / 20) - 1) * 100 + "%";
+          r.addEventListener("change", function () { change({ color: c.name }); });
+          group.append(make("label", {}, [r, tip, make("span", { textContent: c.name })]));
+        });
+        body.append(group);
+      });
+    });
+    const on = $("sheet-body").querySelector(":checked");
+    if (on) on.closest("label").scrollIntoView({ block: "center" });
+  }
+  $("by-name").addEventListener("click", openColors);
+
   /* ---- Where the booking begins.
      startBooking(choice, slot) is called by the main button, by the other times and by "more". It gets the set as it is on the page and the opening
      as the core gave it, and opens the sheet with what she is about to book. The step with her name, the terms and the deposit goes into the element
@@ -490,7 +511,7 @@
   function startBooking(c, slot) {
     const made = S.linesOf(shop, c), quote = core.local.quote({ kind: "booking", lines: made.lines, slot: slot });
     const p = core.time.parts(slot.start), later = quote.dueLaterCents;
-    return openSheet(core.time.label(slot.start, "full").replace(/^\w+/, ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][p.dow]).replace(":00", ""), function (body) {
+    return openSheet(DAYS[p.dow] + ", " + MONTHS[p.m - 1] + "\u00a0" + p.d + " at\u00a0" + clock(slot.start).replace(/\s/, "\u00a0"), function (body) {
       const picture = make("canvas", { ariaHidden: "true" }), box = make("div", { className: "step" });
       body.append(make("p", { className: "with", textContent: "With " + who(slot.resourceId) + ", " + S.time(quote.minutes) + "." }), picture, make("p", { textContent: S.sentence(shop, c) }),
         make("p", { className: "money", textContent: money(quote.totalCents) + " in all. " + (quote.dueNowCents ? money(quote.dueNowCents) + " now, " + money(later) + " at the table." : "Nothing to pay now.") }), box);
@@ -594,7 +615,7 @@
     Array.from($("lengths-list").children).forEach(function (li, i) {
       const l = shop.lengths[i], r = row(l);
       li.querySelector("b").textContent = money(r.cents);
-      li.querySelector("small").textContent = (r.mm ? r.mm + " mm past the fingertip, " : "gel on your own nails, ") + S.time(r.minutes);
+      li.querySelector("small").replaceChildren(r.mm ? r.mm + " mm past the fingertip " : "gel on your own nails ", make("span", { textContent: S.time(r.minutes) }));
     });
     Array.from($("finishes").querySelectorAll("label")).forEach(function (label) {
       const f = byId(shop.finishes, label.querySelector("input").value), o = f.option && byId(shop.options, f.option);
@@ -685,7 +706,8 @@
     $("card").dataset.ink = color.name === "Champagne" ? "dark" : "light";
     const w = c.clientWidth, h = c.clientHeight, size = h * 0.42;
     const n = { x: w * 0.055, y: h * 0.48, lean: Math.PI / 2, w: size, L: w * 0.88, shape: "almond", paint: N.paint(color.name), art: 0, grown: 0, turn: 1.25, shift: 0.1, bend: 0.03, power: 1.05, id: "card" };
-    N.lay(c, [n], { w: w, h: h, ground: TONES[tone - 1], dpr: Math.min(2, root.devicePixelRatio || 1), tilt: [0, 0] }).then(function () { c.classList.add("on"); });
+    const lean = color.name === "Champagne" ? [0, 0.6] : [0, 0];      // the mirror is tipped so its dark horizon lies under the words
+    N.lay(c, [n], { w: w, h: h, ground: TONES[tone - 1], dpr: Math.min(2, root.devicePixelRatio || 1), tilt: lean }).then(function () { c.classList.add("on"); });
   }
   (function giftForm() {
     const g = shop.gift, amounts = $("gift-amounts"), colors = $("gift-colors");
@@ -719,7 +741,10 @@
   const keptTone = core.recall("skin");
   if (keptTone >= 1 && keptTone <= 6) { tone = keptTone; $("keep-skin").hidden = false; }
   paintTone(!!keptTone);
-  function fit() { if (wide.matches) $("art-panel").hidden = false; else openArt(false); }
+  function fit() {                                   // two hands have room for the kinds of art, so there is nothing to open
+    $("art-words").disabled = wide.matches;
+    if (wide.matches) $("art-panel").hidden = false; else openArt(false);
+  }
   fit();
   at = goal = indexOf(choice.color) + 0.5;
   rest(); layout(); placeFingers();

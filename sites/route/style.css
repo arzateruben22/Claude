@@ -308,6 +308,8 @@ body.is-held { overflow: hidden; }
 .sheet .times.is-bare { padding-left: 0; }
 .sheet .times.is-bare::before { display: none; }
 
+/* The road swings out below the dates. The form stays clear of it. */
+.near .fields, .dates__say .fields { padding-bottom: 44px; }
 .fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; margin-top: 18px; }
 .pair { display: grid; grid-template-columns: 1fr 7.5rem; gap: 18px 12px; }
 .pair.is-apart { grid-template-columns: 1fr; }
@@ -472,6 +474,7 @@ body.is-held { overflow: hidden; }
   .part__head p { margin-top: 16px; }
   .lead { font-size: 1.875rem; line-height: 1.2; letter-spacing: -.012em; }
   .part .lead { margin-top: 6px; }
+  .part .driveways { margin-top: 10px; }
   h3 { font-size: 1.625rem; }
 
   /* A service reads like a row of the week: its name on the left, what it is in the middle, the figures on the right. */
@@ -580,6 +583,12 @@ body.is-held { overflow: hidden; }
 .piece h2 + .past { border-top: 0; }
 .past h3 { font-size: 1.1875rem; }
 .past p { margin-top: 4px; line-height: 1.4; }
+/* Photos of any shape stand at one height in a row. */
+.driveways { display: flex; flex-wrap: wrap; gap: 20px 12px; margin-top: 18px; }
+.driveways li { flex: var(--shape) 1 calc(var(--shape) * 9.5rem); max-width: calc(var(--shape) * 26rem); }
+.driveways img { display: block; width: 100%; height: auto; background: var(--rule); }
+.driveways p { margin-top: 8px; line-height: 1.35; }
+.driveways .in { display: inline-block; padding: 10px 0; }
 .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 6px; margin-top: 10px; }
 .photos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
 .rows { margin-top: 8px; max-width: 34rem; }

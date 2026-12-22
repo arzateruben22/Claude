@@ -289,20 +289,26 @@ function lapsesAt(charge) {
 /* Refund statuses in our words. One that waits for something is still on its way. */
 const REFUND_STATUS = { succeeded: "succeeded", failed: "failed", canceled: "failed" };
 
-/* The refunds of a payment, oldest first, or null when the answer does not hold all of them.
-   The released part of a hold may be in Stripe's list as well. No money moved for it, so it has no
-   entry in Stripe's own books (balance_transaction), and it is left out. */
+/* What Stripe says about a refund, in our words. waitsFor is "balance" when there is less in the shop's
+   Stripe balance than the refund: Stripe sends it by itself once there is enough, and gives up after 45 days.
+   Anything else it can wait for is between Stripe and the bank, and nobody here can help it along. */
+function refundWords(row) {
+  const status = REFUND_STATUS[row.status] || "pending";
+  return {
+    failure: status === "failed" ? word(row.failure_reason) || (row.status === "canceled" ? "canceled" : "unknown") : null,
+    waitsFor: status === "pending" && row.pending_reason === "insufficient_funds" ? "balance" : null
+  };
+}
+
+/* The refunds of a payment, oldest first, or null when the answer does not hold all of them. */
 function refundsOf(intent, charge) {
   const taken = intent.amount_received || 0;
   if (!charge || taken === 0) return [];
   const list = charge.refunds;
   if (!list || !Array.isArray(list.data) || list.has_more) return null;
-  const letGo = charge.amount - taken;
-  const isRelease = (row) => row.reason === "expired_uncaptured_charge" || (letGo > 0 && row.amount === letGo && row.status === "succeeded" && !row.balance_transaction && !refundIdOf(row));
-  return list.data.filter((row) => !isRelease(row)).reverse().sort((a, b) => (a.created || 0) - (b.created || 0)).map((row) => {
-    const status = REFUND_STATUS[row.status] || "pending";
-    return { refundRef: row.id, refundId: refundIdOf(row), amountCents: row.amount, status, failure: status === "failed" ? word(row.failure_reason) || "unknown" : null };
-  });
+  return list.data.slice().reverse().sort((a, b) => (a.created || 0) - (b.created || 0)).map((row) => Object.assign(
+    { refundRef: row.id, refundId: refundIdOf(row), amountCents: row.amount, status: REFUND_STATUS[row.status] || "pending" }, refundWords(row)
+  ));
 }
 
 function refundIdOf(row) {
@@ -311,16 +317,14 @@ function refundIdOf(row) {
 
 /* What went back out of the money that was taken. Counted from the refunds themselves when all of them
    are there: whether Stripe's sum goes down again when a refund fails is not written down anywhere.
-   Without them there is only the sum. Stripe also calls the letting go of a hold a
-   refund: after a part capture, charge.amount_refunded starts at the part that was never taken.
-   That part is taken off again here, or every fee taken from a hold would look like a refund. */
+   Without them there is only the sum. The part of a hold that was never taken is not in it: since API version
+   2025-03-31.basil letting go of a hold makes no refund, leaves amount_refunded alone and sends no charge.refunded.
+   Every call here pins a later version, so the sum is what went back and nothing may be taken off it. */
 function refundedOf(intent, charge, refunds) {
   const taken = intent.amount_received || 0;
   if (taken === 0) return 0;
   if (refunds) return Math.min(taken, refunds.reduce((sum, row) => sum + (row.status === "failed" ? 0 : row.amountCents), 0));
-  const refunded = charge.amount_refunded || 0;
-  const letGo = Math.max(0, charge.amount - taken);
-  return Math.min(taken, refunded >= letGo ? refunded - letGo : refunded);
+  return Math.min(taken, charge.amount_refunded || 0);
 }
 
 /* Which try a state is about. A charge is made for every one, so its id says it. If the bank did
@@ -780,7 +784,7 @@ export function makeGateway(options = {}) {
     needPathId(intentId, "The intent id");
     needCents(amountCents, "A refund");
     const made = await ask("POST", "/v1/refunds", { payment_intent: intentId, amount: amountCents, metadata: { refund_id: id } }, "refund:" + id);
-    return { refundRef: made.id, status: made.status || "pending" };
+    return Object.assign({ refundRef: made.id, status: made.status || "pending" }, refundWords(made));
   }
 
   /* ---- forget a saved card ---- */

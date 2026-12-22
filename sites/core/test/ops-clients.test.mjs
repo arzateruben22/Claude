@@ -1209,6 +1209,33 @@ test("erase: prepaid visits are given up, gifts keep their money without a name"
   await rig.check();
 });
 
+test("erase: a gift that was never paid for, or that was an item, keeps no name either", async () => {
+  const rig = await open(spa());
+  await buy(rig, "pack.start", { packId: "five" });
+  const id = (await byEmail(rig, "rosa@example.com")).id;
+  // Dan went back from the payment step of a gift for Rosa. No card was ever made, but he had typed who it was for.
+  const from = await rig.ok("gift.start", { amountCents: 5000, from: DAN, to: { name: "Rosa Marin", email: "rosa@example.com" }, message: "ZEBRA enjoy", idem: rig.idem() });
+  await rig.ok("purchase.cancel", { token: from.token });
+  // The other one is being paid for right now: it still goes to her.
+  const open_ = await rig.ok("gift.start", { amountCents: 5000, from: DAN, to: { name: "Rosa Marin", email: "rosa@example.com" }, idem: rig.idem() });
+  await rig.ok("admin.client.erase", { id }, rig.owner);
+  const rows = await rig.rows("purchases", { kind: "gift" });
+  assert.deepEqual(rows.map((row) => [row.status, row.detail.to && row.detail.to.name, row.detail.message]).sort(), [["cancelled", null, null], ["pending", "Rosa Marin", null]]);
+  await rig.ok("purchase.cancel", { token: open_.token });
+  await rig.check();
+
+  const wash = await open(carcare());
+  await wash.ok("admin.voucher.issue", { itemId: "wash-best", to: { name: "Rosa Marin", email: "rosa@example.com" }, pay: "none", idem: wash.idem() }, wash.owner);
+  await wash.sweep();
+  const known = await byEmail(wash, "rosa@example.com");
+  await wash.ok("admin.client.export", { id: known.id }, wash.owner);
+  await wash.ok("admin.client.erase", { id: known.id }, wash.owner);
+  await assertNowhere(wash, ["Rosa", "Marin", "rosa@"]);
+  const [purchase] = await wash.rows("purchases");
+  assert.equal(purchase.detail.itemId, "wash-best", "what was given stays in the books");
+  await wash.check();
+});
+
 test("erase: a gift that somebody else has paid for and that is still to be sent keeps its address, and the answer says so", async () => {
   const rig = await open(spa());
   const rosa = await add(rig, ROSA);
@@ -1286,7 +1313,9 @@ test("a whole life of a client: pack, visits, gift card, tip, late cancel, two c
     assert.equal(total(seen.credits, (row) => row.left), want.visits, what + ": visits in the client book");
     assert.deepEqual((await Ops.value.credits(rig.ctx(), rig.store, id)).reduce((sum, lot) => sum + lot.left, 0), want.visits, what + ": visits that can be used");
     const mine = await rig.ok("account.me", {}, rosa);
-    assert.deepEqual([mine.credits, mine.plans.length], [seen.credits, seen.plans.length], what + ": the account and the client book agree");
+    // Their own page may say more about each (where it came from, when it was used). What both say is the same.
+    const shared = mine.credits.map((row, at) => Object.fromEntries(Object.keys(seen.credits[at] || {}).map((name) => [name, row[name]])));
+    assert.deepEqual([shared, mine.plans.length], [seen.credits, seen.plans.length], what + ": the account and the client book agree");
     assert.equal(seen.totals.unpaidCents, want.unpaid || 0, what + ": open");
     return { seen, mine };
   }

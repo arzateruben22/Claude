@@ -18,7 +18,7 @@ A complete site for a made-up business: Marea Mobile Detail, one van that works 
 
 **Saved 21st.dev prompt used:** none.
 
-**Photos.** The demo has none and draws no empty frame. Once real ones are in `site.photos`, a section "Recent driveways" goes between Regulars and Reach us. To take, with a phone, in daylight, no filters:
+**Photos.** The demo has none and draws no empty frame. Once real ones are in `site.photos` in `shop.js` (its comment shows the shape; the files go in `img/`), a section "Recent driveways" goes between Regulars and Reach us. To take, with a phone, in daylight, no filters:
 - The van side-on, doors open, water tank in view (3:2)
 - A car mid-rinse on a driveway (4:5)
 - An interior before and after, same seat, same angle (two, 1:1)

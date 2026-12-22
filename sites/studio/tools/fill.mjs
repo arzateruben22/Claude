@@ -62,7 +62,7 @@ const wall = links.of(STUDIO.trades[0].id).map((s, i) => {
     `<img src="shots/${s.id}-390.webp" width="390" height="844" alt=""></picture></span><span class="foot"><span class="style">${esc(s.style)}</span><span class="open"><span><span class="asks">${esc(s.asks)}</span><span class="note">${esc(s.note)}</span></span></span></span></a>`;
 }).join("\n");
 
-const every = STUDIO.trades.map((t) => `<h3>${esc(t.word[0].toUpperCase() + t.word.slice(1))}</h3>\n<ul>\n` + links.of(t.id).map((s) =>
+const every = STUDIO.trades.map((t) => `<h3 id="${t.id}">${esc(t.word[0].toUpperCase() + t.word.slice(1))}</h3>\n<ul>\n` + links.of(t.id).map((s) =>
   `<li>${s.pages.length ? `<a href="${esc(links.open(s, "site"))}">${esc(s.asks)}</a>` : esc(s.asks)} <span>${esc(s.note)}</span></li>`).join("\n") + "\n</ul>").join("\n");
 
 const open = links.styles.find((s) => s.pages.length);

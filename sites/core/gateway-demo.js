@@ -19,6 +19,8 @@
      failRefund(refundRef, why)   stands in for a bank that sends a refund back, also days later
      slowRefunds(on)              from now on a refund starts out on its way ("pending"), until
      passRefund(refundRef)        it arrives, or fails
+     lowBalance(on)               from now on the shop's balance is too low for a refund: it waits for
+                                  that ("pending", waitsFor "balance") until passRefund or failRefund
      forgetKeys()                 what Stripe does after a day: an id sent again is a new request
      reset()                      forgets everything
 
@@ -179,7 +181,7 @@
       paymentId: intent.paymentId || null,
       disputed: intent.disputed,
       failure: intent.failure ? Object.assign({}, intent.failure) : null
-    }, intent.refunds ? { refunds: intent.refunds.map((one) => Object.assign({}, one)) } : null);   // a record from before there was a list has none
+    }, intent.refunds ? { refunds: intent.refunds.map((one) => Object.assign({ waitsFor: null }, one)) } : null);   // a record from before there was a list has none
   }
 
   function makeIntent(record, given) {
@@ -369,6 +371,7 @@
     let record = emptyRecord();
     let seen = null; // the document as this page last read or wrote it
     let isSlow = false; // refunds start out on their way
+    let isLow = false;  // and wait for the shop's balance
 
     function load() {
       if (!storage) return;
@@ -593,9 +596,9 @@
         if (intent.status !== "succeeded" || intent.capturedCents === 0) throw refuse("Nothing was paid here, so there is nothing to refund.");
         if (args.amountCents > intent.capturedCents - intent.refundedCents) throw refuse("This is more than is left to refund.");
         intent.refundedCents += args.amountCents;
-        const made = { refundRef: newId("re"), refundId: args.id, amountCents: args.amountCents, status: isSlow ? "pending" : "succeeded", failure: null };
+        const made = { refundRef: newId("re"), refundId: args.id, amountCents: args.amountCents, status: isSlow || isLow ? "pending" : "succeeded", failure: null, waitsFor: isLow ? "balance" : null };
         if (intent.refunds) intent.refunds.push(made);
-        return { refundRef: made.refundRef, status: made.status };
+        return { refundRef: made.refundRef, status: made.status, failure: null, waitsFor: made.waitsFor };
       });
     }
 
@@ -611,7 +614,7 @@
     function failRefund(at, refundRef, why) {
       const { intent, found } = needRefund(refundRef);
       if (found.status === "failed") throw refuse("This refund has failed already.");
-      Object.assign(found, { status: "failed", failure: why || "expired_or_canceled_card" });
+      Object.assign(found, { status: "failed", failure: why || "expired_or_canceled_card", waitsFor: null });
       intent.refundedCents -= found.amountCents;
       return stateOf(intent);
     }
@@ -619,7 +622,7 @@
     function passRefund(at, refundRef) {
       const { intent, found } = needRefund(refundRef);
       if (found.status !== "pending") throw refuse("This refund is not on its way any more.");
-      found.status = "succeeded";
+      Object.assign(found, { status: "succeeded", waitsFor: null });
       return stateOf(intent);
     }
 
@@ -721,6 +724,7 @@
       failRefund: call(failRefund),
       passRefund: call(passRefund),
       slowRefunds: (on) => { isSlow = on === true; },
+      lowBalance: (on) => { isLow = on === true; },
       forgetKeys: call(() => { record.answers = {}; }),
       reset
     };

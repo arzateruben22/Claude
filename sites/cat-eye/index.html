@@ -117,19 +117,20 @@
   </div>
   <p class="others js" id="others" hidden></p>
   <p class="picture">Have a picture of what you want? Add up to three right after you book.</p>
+  <p class="by-name">A screen can’t show gel exactly. The real swatches are on the table, and you can change your mind there. <button type="button" class="link js" id="by-name">All colors by name</button></p>
   <noscript><p class="call">Booking online needs JavaScript. Call <a href="tel:+17145550171">(714) 555-0171</a> and we’ll find you a time. A set like this one takes a $30 deposit.</p></noscript>
 </section>
 
 <section class="prices" id="prices" aria-labelledby="h-prices">
   <h2 id="h-prices">Prices</h2>
   <div class="scale">
-    <img src="img/lengths.webp" id="lengths-still" width="1560" height="560" loading="lazy" alt="Four nails side by side at one scale: your own, short, medium and long.">
+    <picture><source media="(min-width: 60em)" srcset="img/lengths-wide.webp"><img src="img/lengths.webp" id="lengths-still" width="780" height="500" loading="lazy" alt="Four nails side by side at one scale: your own, short, medium and long."></picture>
     <canvas class="js" id="lengths-live" aria-hidden="true"></canvas>
     <ol id="lengths-list">
-      <li><b>$48</b> <span>My own</span> <small>gel on your own nails, 1 hr</small></li>
-      <li><b>$70</b> <span>Short</span> <small>6 mm past the fingertip, 1 hr 30 min</small></li>
-      <li><b>$80</b> <span>Medium</span> <small>13 mm past the fingertip, 1 hr 45 min</small></li>
-      <li><b>$92</b> <span>Long</span> <small>19 mm past the fingertip, 2 hr</small></li>
+      <li><b>$48</b> <span>My own</span> <small>gel on your own nails <span>1 hr</span></small></li>
+      <li><b>$70</b> <span>Short</span> <small>6 mm past the fingertip <span>1 hr 30 min</span></small></li>
+      <li><b>$80</b> <span>Medium</span> <small>13 mm past the fingertip <span>1 hr 45 min</span></small></li>
+      <li><b>$92</b> <span>Long</span> <small>19 mm past the fingertip <span>2 hr</span></small></li>
     </ol>
   </div>
 
@@ -204,9 +205,9 @@
     <p id="gift-words">$50, $80 or $120, or any amount from $25 to $300. Good for anything on the list, and it doesn’t expire.</p>
     <form class="js" id="gift-form" novalidate>
       <fieldset class="either" id="gift-amounts"><legend class="visually-hidden">Amount</legend></fieldset>
-      <fieldset class="either" id="gift-colors"><legend class="visually-hidden">Color of the card</legend></fieldset>
       <label class="own-amount" id="gift-own" hidden><span>Any amount, $25 to $300</span> <input id="gift-cents" inputmode="numeric" autocomplete="off" enterkeyhint="done" placeholder="$"></label>
       <p class="trouble" id="gift-trouble" role="alert" hidden></p>
+      <fieldset class="either" id="gift-colors"><legend class="visually-hidden">Color of the card</legend></fieldset>
       <button type="submit" class="go small"><b id="gift-go">Write the card, $80</b></button>
     </form>
     <noscript><p>To buy one, call <a href="tel:+17145550171">(714) 555-0171</a>.</p></noscript>
@@ -230,7 +231,7 @@
     <tr data-dow="5"><th scope="row">Friday</th><td>10 AM to 7 PM</td></tr>
     <tr data-dow="6"><th scope="row">Saturday</th><td>10 AM to 7 PM</td></tr>
   </table>
-  <p class="closed" id="closed-days">Closed December 25, January 1 and February 6. Open until 3 PM on December 24, until 4 PM on December 31.</p>
+  <p class="closed" id="closed-days">Closed December 25, January 1 and February 6. Open until 3 PM on December 24, until 4 PM on December 31.</p>
 </section>
 </main>
 

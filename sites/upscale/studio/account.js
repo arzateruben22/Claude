@@ -13,7 +13,8 @@
   const Studio = window.Studio, core = Studio.core, el = Studio.el, word = Studio.word, problem = Studio.problem;
   const main = document.querySelector("[data-page]");
 
-  /* Which link this is. The history entry remembers it, so a reload opens the same thing and a new visit does not. */
+  /* Which link this is. The history entry remembers it, so a reload opens the same thing and a new visit does not.
+     "All your visits" goes to account.html?all: a link to the very address one is on is a reload to the browser. */
   const mark = (/^#(m|in|p|w)=/.exec(location.hash) || [])[1];
   if (mark && mark !== "in") history.replaceState(Object.assign({}, history.state, { link: mark }), "");
   const link = mark || (history.state || {}).link || "";
@@ -94,7 +95,7 @@
     const after = el("div", { class: "after", "data-moves": "after " + b.ref },
       on && !answers.length ? el("p", {}, "This can't be changed online any more. Please ask the shop.") : null,
       on && sentences.cancel ? el("p", {}, sentences.cancel) : null, on && sentences.cancel ? Studio.sampleTerms() : null,
-      me ? null : el("p", {}, on ? "Looking for an older visit? " : "", el("a", { class: "word", href: on ? "account.html" : "index.html" }, on ? "All your visits" : "What are you coming in for?")));
+      me ? null : el("p", {}, on ? "Looking for an older visit? " : "", el("a", { class: "word", href: on ? "account.html?all" : "index.html" }, on ? "All your visits" : "What are you coming in for?")));
     if (!i) return question(headline(b, on, 0), facts, rows(answers), after);
     return el("section", { class: "question" }, el("h2", { "data-moves": "h " + b.ref }, headline(b, on, i)), facts, rows(answers), after);
   }

@@ -375,6 +375,7 @@ button.k-row__hit:active, a.k-row__hit:active { background: var(--press); }
 /* A box that says what is wrong comes to rest above the slab, not under it. */
 .k-page--book :is(input, textarea) { scroll-margin-block: 3rem 14rem; }
 .k-group { font-weight: 700; padding-top: .75rem; }
+.k-wordrow + .k-times { margin-top: .5rem; }
 .k-times + .k-btns, .k-times + .k-box { margin-top: .75rem; }
 .k-times { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .5rem; }
 .k-btn.k-time { flex-direction: column; line-height: 1.25rem; font-weight: 500; }

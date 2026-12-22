@@ -1113,6 +1113,243 @@ test("no refund by the buyer when the shop does not offer it, or for a gift card
   await books(rig);
 });
 
+/* ---------- going back from the payment step ---------- */
+
+const intentOf = async (rig, payment) => rig.gateway.get((await rig.store.get("payments", payment.id)).intent_id);
+
+test("a purchase given up before it was paid: gift money and code are free in the same moment, and nothing says cancelled", async () => {
+  const rig = await shopOf(barber);
+  const gift = await card(rig, 5000);
+  const client = rig.someone();
+  const args = { packId: "five-cuts", client, giftCode: gift.code, code: "FIRST10", idem: rig.idem() };
+  const sent = (await rig.rows("messages")).length;
+  const made = await rig.ok("pack.start", args);
+  assert.deepEqual([await gift.balance(), made.payment.amountCents], [0, 11200]);
+  assert.ok((await rig.rows("code_uses")).length > 0);
+  const gone = await rig.ok("purchase.cancel", { token: made.token });
+  assert.deepEqual([gone.purchase.status, gone.refundedCents, gone.giftReturnedCents, gone.message], ["cancelled", 0, 5000, "Nothing was charged, and nothing is kept for you any more."]);
+  assert.deepEqual([await gift.balance(), (await rig.rows("code_uses")).length], [5000, 0]);
+  assert.equal((await rig.store.get("payments", made.payment.id)).status, "canceled");
+  assert.equal((await intentOf(rig, made.payment)).status, "canceled", "nobody can pay it any more");
+  const row = await purchaseOf(rig, made.token);
+  assert.equal(row.detail.cancelledAt, undefined, "it is not written as a cancellation");
+  assert.deepEqual([(await rig.rows("refunds")).length, (await rig.rows("messages")).length], [0, sent]);
+  assert.deepEqual(await rig.ok("purchase.cancel", { token: made.token }), gone, "pressed twice it is the same answer");
+  assert.equal(await gift.balance(), 5000, "and nothing comes back twice");
+  assert.equal((await rig.ok("pack.start", args)).payment, null, "the first request sent again starts nothing");
+
+  // The same person at once, with the same card and code.
+  await pays(rig, "pack.start", Object.assign({}, args, { idem: rig.idem() }));
+  assert.equal(await gift.balance(), 0);
+  await rig.sweep();
+  assert.equal((await rig.rows("messages")).filter((message) => message.purchase_id === row.id).length, 0, "no word about the first");
+  assert.ok(!JSON.stringify(await rig.ok("account.me", {}, await rig.asClient(client.email))).includes(row.id), "and it is not in the account");
+  await books(rig);
+});
+
+test("every kind of purchase can be given up, as often as they like, and nobody else's is touched", async () => {
+  const rig = await shopOf(carcare, { shop: (shop) => { shop.gift = { amountsCents: [5000], minCents: 1000, maxCents: 50000, services: [], designs: [], expiresDays: null }; shop.packs = [{ id: "three", name: "Three inside", priceCents: 30000, serviceId: "inside", count: 3, expiresDays: 365 }]; } });
+  const buyer = rig.someone();
+  const other = await rig.ok("code.start", Object.assign({ client: rig.someone(), idem: rig.idem() }, washes));
+  const ways = [["gift.start", { amountCents: 5000, from: buyer }], ["plan.start", { planId: "club", client: buyer }], ["code.start", Object.assign({ client: buyer }, washes)], ["pack.start", { packId: "three", client: buyer, postal: "90501" }]];
+  for (const [name, args] of ways.concat(ways)) {
+    const made = await rig.ok(name, Object.assign({ idem: rig.idem() }, args));
+    const both = await Promise.all([1, 2].map(() => rig.ok("purchase.cancel", { token: made.token, unpaid: true })));
+    assert.deepEqual(both.map((one) => one.purchase.status), ["cancelled", "cancelled"], name);
+    assert.equal((await rig.store.get("payments", made.payment.id)).status, "canceled", name);
+  }
+  assert.deepEqual((await rig.rows("memberships")).map((row) => row.status), ["ended", "ended"]);
+  assert.equal((await rig.rows("vouchers")).length, 0);
+  assert.equal((await purchaseOf(rig, other.token)).status, "pending");
+  assert.equal((await rig.store.get("payments", other.payment.id)).status, "open");
+  await rig.refused("purchase.cancel", { token: other.token.slice(0, 40) + "xyz", unpaid: true }, "not_found");
+  await rig.pay(other.payment);
+  assert.equal((await rig.ok("purchase.get", { token: other.token })).vouchers.length, 2);
+  await books(rig);
+});
+
+test("a purchase given up after the money had arrived stands, and the answer says so", async () => {
+  const rig = await shopOf(carcare);
+  const made = await rig.ok("code.start", Object.assign({ client: rig.someone(), idem: rig.idem() }, washes));
+  await rig.gateway.finish((await rig.store.get("payments", made.payment.id)).intent_id, "ok"); // paid in another tab: nobody has told us yet
+  const stands = await rig.ok("purchase.cancel", { token: made.token });
+  assert.deepEqual([stands.purchase.status, stands.purchase.paid, stands.refundedCents, stands.giftReturnedCents], ["paid", 7300, 0, 0]);
+  assert.match(stands.message, /^Your payment went through before this was given up, so your purchase stands\./);
+  assert.equal((await rig.ok("purchase.get", { token: made.token })).vouchers.length, 2);
+  assert.deepEqual(await rig.ok("purchase.cancel", { token: made.token, unpaid: true }), stands, "the button at the payment step never cancels what is paid");
+  const back = await rig.ok("purchase.cancel", { token: made.token });
+  assert.deepEqual([back.purchase.status, back.refundedCents], ["refunded", 7300]);
+  assert.deepEqual(await rig.ok("purchase.cancel", { token: made.token, unpaid: true }), back);
+  await books(rig);
+
+  // Refunded by the shop: the payment step learns it, and nothing more happens.
+  const shop = await shopOf(barber);
+  const gift = await card(shop, 5000);
+  const payment = (await shop.rows("payments", { purchase_id: gift.purchase.id }))[0];
+  await shop.ok("admin.refund", { paymentId: payment.id, reason: "x", idem: shop.idem() }, shop.owner);
+  const over = await shop.ok("purchase.cancel", { token: gift.made.token, unpaid: true });
+  assert.deepEqual([over.purchase.status, over.refundedCents, over.message], ["refunded", 5000, "This was refunded already."]);
+  await shop.refused("purchase.cancel", { token: gift.made.token }, "not_allowed");
+  await books(shop);
+});
+
+test("giving up a purchase while the bank is thinking, and while the payment service does not answer", async () => {
+  const rig = await shopOf(barber);
+  const gift = await card(rig, 5000);
+  const made = await rig.ok("pack.start", { packId: "five-cuts", client: rig.someone(), giftCode: gift.code, idem: rig.idem() });
+  await rig.store.update("payments", made.payment.id, { status: "processing" });
+  const { get, cancel } = rig.gateway;
+  rig.gateway.get = async (id) => Object.assign({}, await get(id), { status: "processing" });
+  const waits = await rig.ok("purchase.cancel", { token: made.token });
+  assert.deepEqual([waits.purchase.status, waits.giftReturnedCents, await gift.balance()], ["pending", 0, 0]);
+  assert.match(waits.message, /bank/);
+  rig.gateway.get = get;
+  await rig.store.update("payments", made.payment.id, { status: "open" });
+
+  const down = async () => { throw Object.assign(new Error("no answer"), { code: "gateway", status: 0 }); };
+  Object.assign(rig.gateway, { get: down, cancel: down });
+  assert.equal((await rig.ok("purchase.cancel", { token: made.token })).purchase.status, "cancelled");
+  assert.equal(await gift.balance(), 5000);
+  Object.assign(rig.gateway, { get, cancel });
+  rig.clock.forward("2h");
+  await rig.sweep();
+  assert.equal((await rig.store.get("payments", made.payment.id)).status, "canceled", "closed when it answers again");
+  await books(rig);
+});
+
+test("a purchase given up and paid at the same moment: one of the two, never both", async () => {
+  for (let n = 0; n < 6; n += 1) {
+    const rig = await shopOf(barber);
+    const gift = await card(rig, 5000);
+    const made = await rig.ok("pack.start", { packId: "five-cuts", client: rig.someone(), giftCode: gift.code, idem: rig.idem() });
+    const intent = (await rig.store.get("payments", made.payment.id)).intent_id;
+    const [gone] = await Promise.all([
+      rig.call("purchase.cancel", { token: made.token, unpaid: true }),
+      rig.gateway.finish(intent, "ok").then(() => rig.call("pay.settle", { paymentId: made.payment.id, token: made.payment.token }), () => null)
+    ]);
+    assert.equal(gone.ok, true, JSON.stringify(gone));
+    await rig.sweep();
+    const purchase = await purchaseOf(rig, made.token);
+    const payment = await rig.store.get("payments", made.payment.id);
+    const end = purchase.status + "|" + payment.status;
+    assert.ok(["paid|succeeded", "cancelled|canceled"].includes(end), end);
+    assert.equal(payment.refunded_cents, 0);
+    assert.equal(await gift.balance(), purchase.status === "paid" ? 0 : 5000);
+    await books(rig);
+  }
+});
+
+test("the amount the page showed: when a purchase costs something else now, nothing happens and the new quote is there", async () => {
+  const rig = await shopOf(carcare, { shop: (shop) => { shop.gift = { amountsCents: [5000], minCents: 1000, maxCents: 50000, services: [], designs: [], expiresDays: null }; shop.packs = [{ id: "three", name: "Three inside", priceCents: 30000, serviceId: "inside", count: 3, expiresDays: 365 }]; } });
+  const ways = [["gift.start", { amountCents: 5000, from: rig.someone() }, 5000], ["plan.start", { planId: "club", client: rig.someone() }, 3900], ["code.start", Object.assign({ client: rig.someone() }, washes), 7300], ["pack.start", { packId: "three", client: rig.someone(), postal: "90501" }, 30000]];
+  for (const [name, args, cents] of ways) {
+    const all = Object.assign({ idem: rig.idem() }, args);
+    const refused = await rig.refused(name, Object.assign({ expectCents: cents - 100 }, all), "conflict");
+    assert.deepEqual([refused.field, refused.cents, refused.quote.dueNowCents], ["expectCents", cents, cents], name);
+    assert.equal((await rig.rows("purchases")).length + (await rig.rows("payments")).length + (await rig.rows("clients")).length, 0, name + " left nothing behind");
+    const made = await rig.ok(name, Object.assign({ expectCents: cents }, all));
+    assert.equal(made.payment.amountCents, cents);
+    assert.equal((await rig.ok(name, Object.assign({ expectCents: cents }, all))).token, made.token, "sent again it is the same purchase");
+    await rig.ok("purchase.cancel", { token: made.token });
+    for (const table of ["purchases", "payments", "clients", "memberships"]) for (const row of await rig.rows(table)) await rig.store.remove(table, row.id);
+  }
+
+  // A gift card that somebody else spent from in the meantime.
+  const shop = await shopOf(barber);
+  const gift = await card(shop, 5000);
+  const seen = await shop.ok("quote.get", { kind: "pack", packId: "five-cuts", giftCode: gift.code });
+  const order = await bill(shop, "orders", {});
+  await change(shop, (ctx, tx) => Ops.value.take(ctx, tx, { quote: { giftCents: 2000 }, request: { giftCode: gift.code }, order_id: order.id }));
+  const left = await gift.balance();
+  assert.equal(left, 3000);
+  const refused = await shop.refused("pack.start", { packId: "five-cuts", client: shop.someone(), giftCode: gift.code, expectCents: seen.dueNowCents, idem: shop.idem() }, "conflict");
+  assert.equal(refused.cents, 18000 - left);
+  assert.equal(await gift.balance(), left, "nothing was taken off the card");
+});
+
+test("a purchase says when it was paid and used, for a pass that is opened on another phone", async () => {
+  const rig = await shopOf(carcare);
+  const plan = await rig.ok("plan.start", { planId: "club", client: rig.someone({ name: "Marisol Sample" }), vehicle: { make: "Sample", model: "Wagon", plate: "XYZ 987" }, idem: rig.idem() });
+  assert.equal((await rig.ok("purchase.get", { token: plan.token })).purchase.paidAt, null);
+  rig.clock.forward("5m");
+  await rig.pay(plan.payment);
+  const paidAt = rig.clock.now();
+  let seen = await rig.ok("purchase.get", { token: plan.token });
+  assert.deepEqual([seen.purchase.paidAt, seen.vouchers[0].lastUsedAt, seen.vouchers[0].usedToday], [paidAt, null, 0]);
+  rig.clock.set("2027-01-05 10:40");
+  await rig.ok("admin.voucher.redeem", { code: seen.vouchers[0].shown }, rig.staff);
+  rig.clock.set("2027-01-05 18:00");
+  seen = await rig.ok("purchase.get", { token: plan.token });
+  assert.deepEqual([seen.purchase.paidAt, seen.vouchers[0].lastUsedAt, seen.vouchers[0].usedToday], [paidAt, rig.at("2027-01-05 10:40"), 1]);
+  assert.ok(!/XYZ|987|Wagon|Marisol Sample/.test(JSON.stringify(seen)), "whoever has the link sees no plate and no whole name");
+  // The machine stopped, so there is one more today.
+  await rig.ok("admin.voucher.raincheck", { code: seen.vouchers[0].shown, reason: "again", idem: rig.idem() }, rig.staff);
+  assert.equal((await rig.ok("purchase.get", { token: plan.token })).vouchers[0].usedToday, 0);
+  rig.clock.set("2027-01-06 00:10");
+  seen = await rig.ok("purchase.get", { token: plan.token });
+  assert.deepEqual([seen.vouchers[0].lastUsedAt, seen.vouchers[0].usedToday], [rig.at("2027-01-05 10:40"), 0], "yesterday is not today");
+  // Another bill was paid since: the date is the one of the newest.
+  rig.clock.set("2027-02-05 12:00");
+  await rig.sweep();
+  assert.ok((await rig.ok("purchase.get", { token: plan.token })).purchase.paidAt >= rig.at("2027-02-05 08:00"));
+
+  const codes = await pays(rig, "code.start", Object.assign({ client: rig.someone() }, washes));
+  const three = (await rig.ok("purchase.get", { token: codes.token })).vouchers.find((voucher) => voucher.usesLeft === 3);
+  await rig.ok("admin.voucher.redeem", { code: three.shown, uses: 2 }, rig.staff);
+  assert.deepEqual((await rig.ok("purchase.get", { token: codes.token })).vouchers.map((voucher) => [voucher.item.id, voucher.usedToday]).sort(), [["wash-basic", 2], ["wash-best", 0]]);
+  await books(rig);
+});
+
+test("paid without a payment there is a day too, and the buyer of a gift does not hear when it was used", async () => {
+  const rig = await shopOf(barber);
+  const gift = await card(rig, 20000);
+  const pack = await rig.ok("pack.start", { packId: "five-cuts", client: rig.someone(), giftCode: gift.code, idem: rig.idem() });
+  assert.equal(pack.payment, null);
+  assert.equal((await rig.ok("purchase.get", { token: pack.token })).purchase.paidAt, rig.clock.now());
+  const own = await rig.ok("purchase.get", { token: gift.made.token });
+  assert.deepEqual([own.vouchers[0].lastUsedAt, own.vouchers[0].usedToday], [rig.clock.now(), null], "a card with money has no number of uses");
+
+  const away = await pays(rig, "gift.start", { amountCents: 5000, from: rig.someone(), to: { name: "Ro", email: "ro@example.com" } });
+  const voucher = (await rig.rows("vouchers")).find((row) => row.recipient.email === "ro@example.com");
+  await rig.ok("admin.voucher.redeem", { voucherId: voucher.id, amountCents: 1000 }, rig.staff);
+  const seen = await rig.ok("purchase.get", { token: away.token });
+  assert.deepEqual([seen.vouchers[0].lastUsedAt, seen.vouchers[0].usedToday, seen.purchase.paidAt], [null, null, rig.clock.now()]);
+  await books(rig);
+});
+
+/* ---------- a demo shows both sides of a gift ---------- */
+
+test("in a demo the buyer's page links to what the other person would get, and live it never does", async () => {
+  const buys = async (rig) => pays(rig, "gift.start", { amountCents: 5000, from: rig.someone(), to: { name: "Ro", email: "ro@example.com" } });
+  const demo = await shopOf(barber, { demo: true });
+  const made = await buys(demo);
+  const code = await codeOf(demo, await voucherOf(demo));
+  const seen = await demo.ok("purchase.get", { token: made.token });
+  assert.equal(seen.demoLink, Ops.link(demo.ctx(), "gift_code", code.replace(/-/g, "")));
+  assert.equal(seen.vouchers[0].code, null, "the page itself is the same as live");
+  assert.equal((await demo.ok("gift.open", { code: decodeURIComponent(seen.demoLink.split("#c=")[1]) })).to, "Ro");
+  const issued = await demo.ok("admin.voucher.issue", { amountCents: 2000, to: { name: "Mo", email: "mo@example.com" }, client: { name: "Ann Sample", email: "ann@example.com" }, pay: "cash", idem: demo.idem() }, demo.owner);
+  assert.match(issued.demoLink, /#c=/);
+  assert.equal(issued.shown, null);
+  // Their own card has its code on the page. There is no second side to show.
+  const own = await pays(demo, "gift.start", { amountCents: 5000, from: demo.someone() });
+  assert.ok(!("demoLink" in (await demo.ok("purchase.get", { token: own.token }))));
+
+  // config.demo only says that the shop is made up. What decides is where the code runs.
+  const live = await shopOf(barber);
+  assert.equal(live.config.demo, true);
+  const bought = await buys(live);
+  const secret = await codeOf(live, await voucherOf(live));
+  const answers = [bought, await live.ok("purchase.get", { token: bought.token }), await live.ok("purchase.cancel", { token: bought.token, unpaid: true }),
+    await live.ok("admin.voucher.issue", { amountCents: 2000, to: { name: "Mo", email: "mo@example.com" }, client: { name: "Ann Sample", email: "ann@example.com" }, pay: "cash", idem: live.idem() }, live.owner)];
+  for (const answer of answers) {
+    const text = JSON.stringify(answer);
+    assert.ok(!/demoLink|#c=/.test(text), text);
+    assert.ok(!text.includes(secret) && !text.includes(secret.replace(/-/g, "")));
+  }
+  await books(live);
+});
+
 /* ---------- at the counter ---------- */
 
 test("money off a gift card at the counter, alone and toward a bill", async () => {
@@ -1395,6 +1632,92 @@ test("the owner makes a gift card: free, for cash, to print or by email", async 
   assert.equal((await queued(rig, "gift_delivery")).length, 1);
   await rig.refused("admin.voucher.issue", { amountCents: 50100, to: { name: "Mo" }, pay: "none", idem: rig.idem() }, "bad_request", rig.owner);
   await rig.refused("admin.voucher.issue", { amountCents: 1000, to: { name: "Mo" }, pay: "none", expiresAt: rig.clock.now() - 1, idem: rig.idem() }, "bad_request", rig.owner);
+  await books(rig);
+});
+
+test("the owner gives an item too, checked the way a service is", async () => {
+  const rig = await shopOf(carcare, { shop: (shop) => { shop.items.push({ id: "old-wash", name: "Old wash", priceCents: 900, hidden: true, taxable: false }); } });
+  const to = { name: "Ro Sample" };
+  await rig.refused("admin.voucher.issue", { itemId: "wash-best", to, pay: "none", idem: rig.idem() }, "not_allowed", rig.staff);
+  for (const id of ["nothing", "old-wash", "full"]) {
+    assert.equal((await rig.refused("admin.voucher.issue", { itemId: id, to, pay: "none", idem: rig.idem() }, "bad_request", rig.owner)).field, "itemId", id);
+  }
+  await rig.refused("admin.voucher.issue", { itemId: "wash-best", serviceId: "inside", to, pay: "none", idem: rig.idem() }, "bad_request", rig.owner);
+  await rig.refused("admin.voucher.issue", { itemId: "wash-best", amountCents: 1000, to, pay: "none", idem: rig.idem() }, "bad_request", rig.owner);
+  await rig.refused("admin.voucher.issue", { to, pay: "none", idem: rig.idem() }, "bad_request", rig.owner);
+  assert.equal((await rig.rows("purchases")).length, 0);
+
+  const args = { itemId: "wash-best", to, pay: "none", message: "Sorry about the wait", idem: rig.idem() };
+  const free = await rig.ok("admin.voucher.issue", args, rig.owner);
+  assert.deepEqual([free.voucher.kind, free.voucher.serviceId, free.voucher.item.id, free.voucher.usesLeft, free.voucher.what], ["service", null, "wash-best", 1, "Gift card for Best wash"]);
+  assert.equal((await rig.ok("admin.voucher.issue", args, rig.owner)).shown, free.shown);
+  assert.equal((await rig.rows("payments")).length, 0);
+  const opened = await rig.ok("gift.open", { code: free.shown });
+  assert.deepEqual([opened.service, opened.serviceId, opened.usesLeft, opened.works, opened.message], ["Best wash", null, 1, true, "Sorry about the wait"]);
+  assert.equal((await rig.ok("gift.check", { code: free.shown })).service, "Best wash");
+  // It is a wash and not money: online it says so, at the counter it goes into the line.
+  assert.match((await rig.refused("quote.get", { kind: "order", lines: [{ id: "wash-basic", qty: 1 }], giftCode: free.shown }, "gift_invalid")).message, /for Best wash.*counter/);
+  const used = await rig.ok("admin.voucher.redeem", { code: free.shown, lane: "paid", idem: rig.idem() }, rig.staff);
+  assert.deepEqual([used.uses, used.voucher.usesLeft, used.entry.itemId], [1, 0, "wash-best"]);
+  await rig.refused("admin.voucher.redeem", { code: free.shown, idem: rig.idem() }, "gift_empty", rig.staff);
+
+  const sold = await rig.ok("admin.voucher.issue", { itemId: "wash-best", to: { name: "Mo", email: "mo@example.com" }, client: rig.someone(), pay: "cash", idem: rig.idem() }, rig.owner);
+  assert.deepEqual([sold.emailed, sold.shown], [true, null]);
+  const payment = (await rig.rows("payments"))[0];
+  assert.deepEqual([payment.mode, payment.kind, payment.captured_cents], ["cash", "gift", 2800]);
+  await rig.sweep();
+  const mail = rig.mail.find((one) => one.to === "mo@example.com");
+  assert.match(mail.text, /Best wash/);
+  assert.ok(!/null|undefined/.test(mail.text), mail.text);
+  assert.equal((await rig.ok("admin.vouchers", { kind: "service" }, rig.owner)).rows.length, 2);
+  // What is owed on gifts in the books, and the money back when it was not used.
+  await rig.ok("admin.refund", { paymentId: payment.id, reason: "x", idem: rig.idem() }, rig.owner);
+  const row = (await rig.rows("vouchers")).find((voucher) => voucher.recipient.name === "Mo");
+  assert.deepEqual([row.uses_left, row.status], [0, "used"]);
+  await books(rig);
+});
+
+test("an item somebody was given pays for it on an order at the counter", async () => {
+  const rig = await shopOf(restaurant);
+  const gift = await rig.ok("admin.voucher.issue", { itemId: "torta", to: { name: "Ro" }, pay: "none", idem: rig.idem() }, rig.owner);
+  const order = await bill(rig, "orders", { status: "received", quote: { totalCents: 1750, lines: [{ id: "torta", name: "Torta", qty: 1, unitCents: 1300, totalCents: 1300 }, { id: "taco", name: "Taco", qty: 1, unitCents: 450, totalCents: 450 }] } });
+  const done = await rig.ok("admin.voucher.redeem", { code: gift.shown, orderId: order.id, idem: rig.idem() }, rig.staff);
+  assert.deepEqual([done.cents, done.uses, done.voucher.usesLeft], [1300, 1, 0]);
+});
+
+test("what the greeter needs at the car: choices, the plate a plan is for, the size of a pack", async () => {
+  const rig = await shopOf(carcare, { shop: (shop) => { shop.packs = [{ id: "three", name: "Three inside", priceCents: 30000, serviceId: "inside", count: 3, expiresDays: 365, asCode: true }]; } });
+  const buyer = rig.someone();
+  const plan = await pays(rig, "plan.start", { planId: "club", client: buyer, vehicle: { year: 2021, make: "Sample", model: "Wagon", color: "Blue", plate: "XYZ 987", size: "suv" } });
+  const pass = (await rig.ok("purchase.get", { token: plan.token })).vouchers[0].shown;
+  const me = await rig.asClient(buyer.email);
+  const station = await rig.asStaff("station", "Tablet");
+  const car = { year: 2021, make: "Sample", model: "Wagon", color: "Blue", plate: "XYZ 987", size: "suv", sizeName: "SUV" };
+  let look = await rig.ok("admin.voucher.look", { code: pass }, station);
+  assert.deepEqual([look.preferences, look.car], [[], car]);
+  await rig.ok("account.save", { prefs: { "no-scent": true } }, me);
+  const used = await rig.ok("admin.voucher.redeem", { code: pass, idem: rig.idem() }, station);
+  assert.deepEqual([used.preferences, used.car], [[{ id: "no-scent", label: "No air freshener" }], car]);
+  const text = JSON.stringify([used.preferences, used.car]);
+  assert.ok(!text.includes(buyer.email) && !/clientId|note|paintCode/.test(text), "nothing else of the person comes with it");
+
+  // The plan moved to another car.
+  const second = await rig.ok("account.vehicle.save", { vehicle: { make: "Sample", model: "Coupe", plate: "NEW 111", size: "sedan" } }, me);
+  await rig.store.update("memberships", (await rig.rows("memberships"))[0].id, { vehicle_id: second.vehicle.id });
+  look = await rig.ok("admin.voucher.look", { code: pass }, rig.staff);
+  assert.deepEqual([look.car.plate, look.car.sizeName], ["NEW 111", "Sedan or coupe"]);
+
+  const pack = await pays(rig, "pack.start", { packId: "three", client: rig.someone(), postal: "90501", vehicle: { size: "truck" } });
+  const code = (await rig.ok("purchase.get", { token: pack.token })).vouchers[0].shown;
+  look = await rig.ok("admin.voucher.look", { code }, station);
+  assert.deepEqual(look.car, { year: null, make: null, model: null, color: null, plate: null, size: "truck", sizeName: "Truck" });
+
+  // Nothing is known of a wash without a car, or of a gift for somebody who is not in the book.
+  const plain = await pays(rig, "code.start", { client: rig.someone(), lines: [{ id: "wash-basic", qty: 1 }] });
+  look = await rig.ok("admin.voucher.look", { code: (await rig.ok("purchase.get", { token: plain.token })).vouchers[0].shown }, station);
+  assert.deepEqual([look.preferences, look.car], [[], null]);
+  // A page of the customer never gets any of this.
+  assert.ok(!/preferences|"car"/.test(JSON.stringify(await rig.ok("gift.check", { code: pass }))));
   await books(rig);
 });
 

@@ -12,6 +12,8 @@ import { strict as assert } from "node:assert";
 import fs from "node:fs";
 import gatewayContract from "../../test/gateway-contract.mjs";
 import { makeGateway } from "../gateway-stripe.mjs";
+import { build, load } from "../../test/harness.mjs";
+import { restaurant } from "../../test/shops.mjs";
 import { startStripeStub, signBody, API_VERSION } from "./stripe-stub.mjs";
 
 const START = Date.UTC(2027, 0, 5, 18, 0, 0);
@@ -118,17 +120,15 @@ async function contractHarness(stubOptions) {
       const step = await r.gateway.open({ id: "py_harness_" + saves, mode: "setup", customerId, meta: {} });
       return r.stub.confirm(step.intentId, SAVED[which], { approve: true }).payment_method;
     },
-    refunds: { fail: r.stub.failRefund, pass: r.stub.passRefund, slow: r.stub.slowRefunds },
+    refunds: { fail: r.stub.failRefund, pass: r.stub.passRefund, slow: r.stub.slowRefunds, lowBalance: r.stub.lowBalance },
     advance: r.stub.advance,
     close: r.stub.close
   };
 }
 
 test("gateway contract", (t) => gatewayContract(t, () => contractHarness()));
-test("gateway contract, if Stripe does not count a released hold as refunded", (t) => gatewayContract(t, () => contractHarness({ letGoIsRefund: false })));
 test("gateway contract, if a bank's no leaves no charge behind", (t) => gatewayContract(t, () => contractHarness({ bankNoHasCharge: false })));
 test("gateway contract, if a refund that failed stays in Stripe's sum", (t) => gatewayContract(t, () => contractHarness({ failedLeavesSum: false })));
-test("gateway contract, if Stripe lists the released part of a hold as a refund", (t) => gatewayContract(t, () => contractHarness({ letGoIsListed: true })));
 
 /* ---------- what is sent ---------- */
 
@@ -662,7 +662,8 @@ test("a method that is not a card still reads as one line", async () => {
 
 test("a refund that is not finished yet says so", async () => {
   for (const status of ["pending", "requires_action", "succeeded", "failed", "canceled"]) {
-    assert.deepEqual(await canned({ id: "re_1", object: "refund", status }).gateway.refund({ id: "rf_1", intentId: "pi_1", amountCents: 100 }), { refundRef: "re_1", status });
+    const failure = { failed: "unknown", canceled: "canceled" }[status] || null;
+    assert.deepEqual(await canned({ id: "re_1", object: "refund", status }).gateway.refund({ id: "rf_1", intentId: "pi_1", amountCents: 100 }), { refundRef: "re_1", status, failure, waitsFor: null });
   }
 });
 
@@ -725,29 +726,81 @@ withRig("captureBefore is Stripe's own time, in milliseconds", async (r) => {
   assert.equal((await r.gateway.get(hold.intentId)).captureBefore, START + 7 * DAY);
 });
 
-for (const letGoIsRefund of [true, false]) {
-  withRig("a refund made in the dashboard shows, on a payment and on a part capture, letGoIsRefund " + letGoIsRefund, async (r) => {
-    const it = await paid(r);
-    r.stub.refundOutside(it.intentId, 1200);
-    const state = await r.gateway.get(it.intentId);
-    assert.deepEqual([state.status, state.capturedCents, state.refundedCents], ["succeeded", 4500, 1200]);
+withRig("a refund made in the dashboard shows, on a payment and on a part capture", async (r) => {
+  const it = await paid(r);
+  r.stub.refundOutside(it.intentId, 1200);
+  const state = await r.gateway.get(it.intentId);
+  assert.deepEqual([state.status, state.capturedCents, state.refundedCents], ["succeeded", 4500, 1200]);
 
-    const hold = await held(r, 5000);
-    assert.equal((await r.gateway.capture(hold.intentId, 2000)).refundedCents, 0, "letting go of 30 dollars is not a refund");
-    r.stub.refundOutside(hold.intentId, 700);
-    assert.equal((await r.gateway.get(hold.intentId)).refundedCents, 700);
-  }, { letGoIsRefund });
-}
+  const hold = await held(r, 5000);
+  assert.equal((await r.gateway.capture(hold.intentId, 2000)).refundedCents, 0, "letting go of 30 dollars is not a refund");
+  r.stub.refundOutside(hold.intentId, 700);
+  assert.equal((await r.gateway.get(hold.intentId)).refundedCents, 700);
+});
 
-for (const letGoIsRefund of [true, false]) {
-  for (const letGoIsListed of [true, false]) {
-    withRig("a dashboard refund of exactly the part that was let go is a refund, whatever Stripe does with that part: " + letGoIsRefund + ", " + letGoIsListed, async (r) => {
-      const hold = await held(r, 5000);
-      assert.deepEqual((await r.gateway.capture(hold.intentId, 3000)).refunds, []);
-      r.stub.refundOutside(hold.intentId, 2000);
-      const state = await r.gateway.get(hold.intentId);
-      assert.deepEqual([state.refundedCents, state.refunds.map((one) => [one.refundId, one.amountCents])], [2000, [[null, 2000]]]);
-    }, { letGoIsRefund, letGoIsListed });
+withRig("a dashboard refund of exactly the part that was let go is a refund", async (r) => {
+  const hold = await held(r, 5000);
+  assert.deepEqual((await r.gateway.capture(hold.intentId, 3000)).refunds, []);
+  r.stub.refundOutside(hold.intentId, 2000);
+  const state = await r.gateway.get(hold.intentId);
+  assert.deepEqual([state.refundedCents, state.refunds.map((one) => [one.refundId, one.amountCents])], [2000, [[null, 2000]]]);
+});
+
+/* Stripe since 2025-03-31.basil: letting go of a hold makes no refund, leaves amount_refunded alone and
+   sends no charge.refunded. A charge without its list of refunds has only that sum to go by. */
+test("Stripe's own sum is what went back, however much of the hold was never taken", async () => {
+  const read = async (refunded) => {
+    const charge = { id: "ch_1", object: "charge", amount: 5000, amount_captured: 4000, amount_refunded: refunded, disputed: false };
+    return canned(intentOf("succeeded", { amount: 5000, amount_received: 4000, latest_charge: charge })).gateway.get("pi_1");
+  };
+  for (const [refunded, says] of [[0, 0], [700, 700], [1000, 1000], [1001, 1001], [4000, 4000], [5000, 4000]]) {
+    const state = await read(refunded);
+    assert.deepEqual([state.capturedCents, state.refundedCents, "refunds" in state], [4000, says, false], "amount_refunded " + refunded);
+  }
+});
+
+/* The same, all the way: a table held for with $60, a no-show that takes $40 of it, what the owner gives back, the
+   event Stripe sends about it, and the books. With Stripe's list of refunds, and with nothing but its sum. */
+for (const refundsListed of [true, false]) {
+  for (const [cents, where] of [[1000, "here"], [4000, "here"], [1000, "in the dashboard"], [4000, "in the dashboard"]]) {
+    withRig("hold $60, take $40, refund " + cents / 100 + " " + where + ": the books say so, " + (refundsListed ? "with" : "without") + " the list of refunds", async (r) => {
+      await load();
+      const shop = Object.assign(restaurant(), { tz: "America/Los_Angeles" });
+      const clock = { now: r.stub.now, set: (to) => r.stub.advance(to - r.stub.now()) };
+      const store = globalThis.CoreStoreLocal.open(shop.id, { memory: true, now: clock.now });
+      const rig = await build(shop, { clock, store, gateway: r.gateway, play: async (intentId) => r.stub.confirm(intentId, "pm_card_visa") });
+      const tell = async (type, about) => {
+        const { body, signature } = r.stub.signedEvent(type, about);
+        const event = await r.gateway.event(body, signature);
+        return rig.ok("sys.event", event, rig.system);
+      };
+
+      const made = await rig.ok("book.start", { lines: [{ id: "dinner" }], partySize: 3, slot: { start: rig.at("2027-01-06 19:00") }, client: rig.someone(), agreed: true, idem: rig.idem() });
+      assert.deepEqual([made.payment.mode, made.payment.holdCents], ["hold", 6000]);
+      assert.equal((await rig.pay(made.payment)).ok, true);
+      const booking = (await rig.rows("bookings"))[0];
+      await rig.store.update("bookings", booking.id, { quote: Object.assign({}, booking.quote, { policy: Object.assign({}, booking.quote.policy, { noShowFeeCents: 4000 }) }) });
+      clock.set(rig.at("2027-01-06 19:40"));
+      await rig.ok("admin.booking.noShow", { id: booking.id, fee: "policy" }, rig.owner);
+      const hold = async () => { const row = await rig.store.get("payments", made.payment.id); return [row.status, row.captured_cents, row.refunded_cents]; };
+      assert.deepEqual(await hold(), ["succeeded", 4000, 0]);
+      const { latest_charge: chargeId, id: intentId } = r.stub.find((await rig.store.get("payments", made.payment.id)).intent_id);
+      assert.equal(r.stub.find(chargeId).amount_refunded, 0, "letting go of $20 is not a refund");
+      await rig.check();
+
+      if (where === "here") {
+        const back = await rig.ok("admin.refund", { paymentId: made.payment.id, amountCents: cents, idem: rig.idem() }, rig.owner);
+        assert.deepEqual([back.refundedCents, back.leftCents], [cents, 4000 - cents]);
+      } else r.stub.refundOutside(intentId, cents);
+      await tell("charge.refunded", chargeId);
+      await tell("charge.refunded", chargeId);
+      await rig.sweep();
+      assert.deepEqual(await hold(), ["succeeded", 4000, cents]);
+      assert.deepEqual((await rig.rows("refunds")).map((row) => [row.amount_cents, row.status]), [[cents, "succeeded"]]);
+      const day = await rig.ok("admin.money", { from: "2027-01-06", to: "2027-01-06" }, rig.owner);
+      assert.deepEqual([day.feesCents, day.refundsCents, day.netCents], [4000, cents, 4000 - cents]);
+      await rig.check();
+    }, { refundsListed });
   }
 }
 
@@ -768,9 +821,12 @@ test("the words for a refund: only one that failed or was canceled has failed, a
   const rows = [row("canceled"), row("failed", { failure_reason: "expired_or_canceled_card" }), row("requires_action"), row("pending"), row(null), row("succeeded")];
   const state = await read({ object: "list", data: rows, has_more: false });
   assert.deepEqual(state.refunds.map((one) => [one.status, one.failure]), [
-    ["succeeded", null], ["pending", null], ["pending", null], ["pending", null], ["failed", "expired_or_canceled_card"], ["failed", "unknown"]
+    ["succeeded", null], ["pending", null], ["pending", null], ["pending", null], ["failed", "expired_or_canceled_card"], ["failed", "canceled"]
   ]);
   assert.equal(state.refundedCents, 400);
+  // Only the shop's own balance is a reason the owner can do something about.
+  const waits = await read({ object: "list", data: [row("pending", { pending_reason: "charge_pending" }), row("pending", { pending_reason: "insufficient_funds" }), row("succeeded", { pending_reason: "insufficient_funds" })], has_more: false });
+  assert.deepEqual(waits.refunds.map((one) => one.waitsFor), [null, "balance", null]);
   assert.ok(!("refunds" in (await read(undefined))));
 });
 

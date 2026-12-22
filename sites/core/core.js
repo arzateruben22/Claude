@@ -67,6 +67,36 @@
     picture: "We could not open that picture. Please choose a photo, or take a screenshot of it and add that."
   };
 
+  /* What a visitor reads when a refusal came without words of its own: one sentence for every code there is
+     (API.md section 9). A code is for the page to act on, and never for the visitor to read. */
+  const SENTENCES = {
+    bad_request: "Something in that is not right. Please check it and try again.",
+    not_found: "We could not find that.",
+    mixed_lines: "These can not be booked together. Please book them one at a time.",
+    closed: "We are closed then. Please pick another time.",
+    too_soon: "That is too soon for us. Please pick a later time.",
+    too_far: "That is further ahead than we take bookings. Please pick an earlier day.",
+    out_of_area: "That address is outside the area we cover.",
+    slot_taken: "That time was just taken. Please pick another one.",
+    sold_out: "That is sold out.",
+    min_order: "That is below our smallest order.",
+    max_order: "That is above our largest online order. Please call us.",
+    paused: "Online orders are paused right now. Please try again later.",
+    code_invalid: "That code does not work. Please check it and try again.",
+    gift_invalid: "We could not find that gift card. Please check the code.",
+    gift_empty: "There is nothing left on that gift card.",
+    no_credit: "There is no visit left to use for this.",
+    payment_failed: SAY.failed,
+    needs_action: "Your bank needs to approve this payment first.",
+    expired: "This is no longer open. Please start again, or ask us for a new link.",
+    not_allowed: "That is not possible here. Please contact us.",
+    sign_in: "Please sign in first.",
+    rate_limited: "That was a lot of tries. Please wait a few minutes and try again.",
+    conflict: "Something changed in the meantime. Please check the details and try again.",
+    not_ready: "That is not ready yet. Please try again in a moment.",
+    server: SAY.server
+  };
+
   // ---------------------------------------------------------------------
   // 1. Small things
   // ---------------------------------------------------------------------
@@ -81,6 +111,32 @@
 
   function failure(code, message, more) {
     return Object.assign({ ok: false, error: { code: code, message: message, field: null } }, more);
+  }
+
+  /* Words for a person have a space in them, no name with an underscore, which is how codes are written, and do not
+     begin with where in the code they come from: "(core) closed". */
+  function isSentence(text) {
+    return typeof text === "string" && /^[^(]\S*\s+\S/.test(text.trim()) && !/(^|[\s("'])[a-z]+(_[a-z]+)+\b(?!\S*@)/.test(text);
+  }
+
+  /* The words for anything that went wrong: a refusal, a whole answer, a thrown Error, or nothing at all.
+     What an Error says itself is for whoever reads the console, unless it was made to be shown (plainError). */
+  function sentenceFor(problem) {
+    if (typeof problem === "string") return isSentence(problem) ? problem : SAY.server;
+    if (!problem || typeof problem !== "object") return SAY.server;
+    if (problem.ok === false && isObject(problem.error)) return sentenceFor(problem.error);
+    const isThrown = Object.prototype.toString.call(problem) === "[object Error]" && !problem.plain;
+    if (!isThrown && isSentence(problem.message)) return problem.message;
+    return Object.prototype.hasOwnProperty.call(SENTENCES, problem.code) ? SENTENCES[problem.code] : SAY.server;
+  }
+
+  /* An answer as it goes to the page: a refusal always brings a code and a sentence. */
+  function inWords(result) {
+    if (!isObject(result)) return failure("server", SAY.server);
+    if (result.ok !== false) return result;
+    const error = isObject(result.error) ? result.error : {};
+    if (typeof error.code === "string" && error.message && error.message === sentenceFor(error)) return result;
+    return Object.assign({}, result, { error: Object.assign({}, error, { code: typeof error.code === "string" ? error.code : "server", message: sentenceFor(error), field: error.field || null }) });
   }
 
   /* A value as text, to see whether it changed. The names are sorted: a server gives the same things in another order. */
@@ -178,6 +234,17 @@
     ["pickup", "wanted"].forEach(function (name) {
       if (isObject(out[name]) && given(out[name].start)) out[name] = out[name].start;
     });
+    return out;
+  }
+
+  /* A page hands over the quote it showed, and what is due now goes along: when it costs something else by now, the
+     answer is a refusal and not a surprise on the card. A quote that left something out (`partial`) proves nothing. */
+  function withExpected(args) {
+    if (!isObject(args) || !("quote" in args)) return args;
+    const out = Object.assign({}, args);
+    const quote = out.quote;
+    delete out.quote;
+    if (!given(out.expectCents) && isObject(quote) && !quote.partial && Number.isSafeInteger(quote.dueNowCents)) out.expectCents = quote.dueNowCents;
     return out;
   }
 
@@ -684,7 +751,7 @@
     return {
       open: async function () {
         await loadScripts(LIVE_FILES, env.base);
-        live = root.CoreLive.make(env.shop, { fetch: env.fetch });
+        live = root.CoreLive.make(env.shop, { fetch: env.fetch, sentence: sentenceFor });
       },
       call: async function (op, args, session) {
         const token = session ? session.token() : null;
@@ -954,7 +1021,9 @@
 
   const PAY_TEXT = {
     preview_title: "Payment preview",
-    preview_note: "Preview. Nothing is charged and no card is asked for. On the live site, the card field from Stripe appears here.",
+    // The line every preview has, and why there is no card field. One note is enough for both.
+    preview_note: PREVIEW_LINE + " No card is asked for: on the live site, the card field from Stripe appears here.",
+    setup_now: "Your card is kept on file. Nothing is charged now.",
     outcome_title: "Try how it looks when",
     outcome_ok: "The payment goes through",
     outcome_declined: "The card is declined",
@@ -988,7 +1057,7 @@
   function readSettled(answer) {
     if (!answer.ok) return answer;
     if (GOOD_STATES.includes(answer.status)) return answer;
-    const why = (answer.failure && answer.failure.message) || answer.message;
+    const why = [(answer.failure || {}).message, answer.message].find(isSentence);
     const error = { code: "payment_failed", message: why || SAY.failed, field: null, final: ["failed", "canceled"].includes(answer.status) };
     if (answer.status === "needs_action") error.code = "needs_action";
     if (answer.status === "undone") Object.assign(error, { code: "slot_taken", message: why || SAY.undone, final: true });
@@ -1044,26 +1113,37 @@
       const text = Object.assign({}, PAY_TEXT, opts.text);
       mine.text = text;
       const node = el("div", "c-paystep c-paystep--preview");
-      const box = el("fieldset", "c-paystep__box");
-      box.appendChild(el("legend", "c-paystep__title", text.preview_title));
+      const box = stayInside(el("fieldset", "c-paystep__box"));
+      // Inside a part that has its own heading the box is only named, not headed a second time.
+      if (opts.legend === false) box.setAttribute("aria-label", text.preview_title);
+      else box.appendChild(stayInside(el("legend", "c-paystep__title", text.preview_title)));
       const rows = Array.isArray(mine.payment.summary) ? mine.payment.summary : [];
-      if (rows.length && opts.summary !== false) box.appendChild(summaryList(rows));
-      box.appendChild(el("p", "c-paystep__note", text.preview_note));
+      if (rows.length && opts.summary !== false) box.appendChild(summaryList(rows, mine.payment.mode, text));
+      // One note, in the site's words or in ours. It can be styled and reworded, and not be left out.
+      box.appendChild(el("p", "c-paystep__note", String(text.preview_note || "").trim() || PAY_TEXT.preview_note));
       if (wantsOutcomes()) box.appendChild(outcomeChoices(mine, text));
       node.appendChild(box);
-      node.appendChild(el("p", "c-note c-note--preview", PREVIEW_LINE));
       mine.node = node;
       empty(mine.place);
       mine.place.appendChild(node);
       return { ok: true };
     }
 
-    function summaryList(rows) {
+    /* A browser never makes a fieldset or its legend narrower than its longest word, whatever the box around it is.
+       With large text they would stick out of it. */
+    function stayInside(node) {
+      if (node.style) Object.assign(node.style, { minWidth: "0", maxWidth: "100%", boxSizing: "border-box", overflowWrap: "anywhere" });
+      return node;
+    }
+
+    function summaryList(rows, mode, text) {
       const list = el("dl", "c-paystep__rows");
       rows.forEach(function (row) {
         const line = el("div", "c-paystep__row");
-        line.appendChild(el("dt", "c-paystep__label", row.label));
-        line.appendChild(el("dd", "c-paystep__amount", root.CoreEngine.money(row.cents, env.catalog.shop())));
+        // The row that stands for the card to be saved. It is not saved yet, and there is no amount to it.
+        const isCard = mode === "setup" && row.cents === 0;
+        line.appendChild(el("dt", "c-paystep__label", isCard ? text.setup_now : row.label));
+        if (!isCard) line.appendChild(el("dd", "c-paystep__amount", root.CoreEngine.money(row.cents, env.catalog.shop())));
         list.appendChild(line);
       });
       return list;
@@ -1194,11 +1274,11 @@
       const intent = error.payment_intent || error.setup_intent || {};
       if (["succeeded", "requires_capture", "processing"].includes(intent.status)) return null;
       // The form is not complete. Stripe has marked the field, and nothing was sent to the bank.
-      if (error.type === "validation_error") return failure("bad_request", error.message || SAY.failed);
+      if (error.type === "validation_error") return failure("bad_request", isSentence(error.message) ? error.message : SAY.failed);
       // The server counts declines, so it is told. Stripe's sentence is the more exact one.
       const settled = readSettled(await settle(mine.payment));
       if (settled.ok) return settled;
-      const isCard = error.type === "card_error" && error.message;
+      const isCard = error.type === "card_error" && isSentence(error.message);
       if (settled.status === undefined) return failure("payment_failed", isCard ? error.message : SAY.failed);
       if (isCard && !settled.error.final) settled.error.message = error.message;
       if (settled.error.final) env.session.remove(keptKey);
@@ -1273,10 +1353,79 @@
       return Object.assign({}, result, { payment: payment });
     }
 
+    /* ---------- leaving without paying ---------- */
+
+    const SUBJECTS = {
+      booking: { get: "manage.get", cancel: "manage.cancel" },
+      order: { get: "order.get", cancel: "order.cancel" },
+      purchase: { get: "purchase.get", cancel: "purchase.cancel" }
+    };
+    const leaving = new Map(); // payment id -> the answer, or the one on its way
+
+    /* Someone goes back to the form, or to another page: the time or the stock kept for them is free again at once, and
+       not after ten minutes. `started` is what the *.start answered, or what core.pay.resume() gave back. Pressed twice
+       it is done once. Nothing that was paid, held or is on its way is touched, and `left` is false then. */
+    function leave(started) {
+      const thing = unpaidThing(started);
+      if (!thing) return Promise.resolve({ ok: true, left: false });
+      const id = thing.payment.id;
+      const isOpen = step && step.payment.id === id;
+      if (isOpen && step.busy) return Promise.resolve(failure("conflict", SAY.busy));
+      if (isOpen) unmount();
+      if (!leaving.has(id)) {
+        const answer = giveUp(thing).then(function (result) {
+          if (!result.ok) leaving.delete(id); // not known, so it can be pressed again
+          return result;
+        }, function (err) {
+          report(err);
+          leaving.delete(id);
+          return failure("server", SAY.server);
+        });
+        leaving.set(id, answer);
+      }
+      return leaving.get(id);
+    }
+
+    /* What the payment is for, or null when there is nothing that waits for money. */
+    function unpaidThing(started) {
+      if (!isObject(started) || !isObject(started.payment) || !started.payment.id || !started.payment.token) return null;
+      const kept = isObject(started.kept) ? started.kept : started;
+      const named = { booking: "booking", order: "order", purchase: "purchase", gift: "purchase", pack: "purchase", plan: "purchase", code: "purchase" };
+      const kind = Object.keys(SUBJECTS).find(function (name) { return isObject(started[name]); }) ||
+        (Object.prototype.hasOwnProperty.call(named, kept.what) ? named[kept.what] : null);
+      const token = started.token || kept.token;
+      return kind && token ? { kind: kind, token: token, payment: started.payment } : null;
+    }
+
+    async function giveUp(thing) {
+      const ops = SUBJECTS[thing.kind];
+      // The money first. The bank may have said yes a moment ago, in another tab or on a page of its own.
+      const settled = await settle(thing.payment);
+      if (settled.ok && GOOD_STATES.includes(settled.status)) return { ok: true, left: false, paid: settled };
+      if (!settled.ok && ["server", "rate_limited"].includes(settled.error.code)) return settled;
+      const seen = await env.run(ops.get, { token: thing.token });
+      if (!seen.ok) return seen;
+      const isGone = function (one) { return ["expired", "cancelled"].includes((one || {}).status); };
+      if (isGone(seen[thing.kind])) return { ok: true, left: true };
+      if ((seen[thing.kind] || {}).status !== "pending") return { ok: true, left: false };
+      // unpaid: money that comes in at this very moment is not sent back with a fee. The thing stands then.
+      const done = await env.run(ops.cancel, { token: thing.token, unpaid: true });
+      if (!done.ok) return done;
+      const now = done[thing.kind];
+      if (!isGone(now)) {
+        const stands = { ok: true, left: false, message: done.message || null };
+        return (now || {}).status === "pending" ? stands : Object.assign(stands, { paid: { ok: true, status: "succeeded", [thing.kind]: now } });
+      }
+      const kept = readJson(env.session, keptKey);
+      if (isObject(kept) && kept.id === thing.payment.id) env.session.remove(keptKey);
+      return { ok: true, left: true };
+    }
+
     return {
       mount: mount,
       confirm: confirm,
       unmount: unmount,
+      leave: leave,
       resume: resume,
       link: function (token) { return env.run("pay.link", { token: token }); },
       linkStart: function (token, tipCents) { return env.run("pay.link.start", given(tipCents) ? { token: token, tipCents: tipCents } : { token: token }); }
@@ -1324,9 +1473,10 @@
 
   function icsTimes(booking, shop) {
     const E = root.CoreEngine;
-    if (booking.mode === "day") {
-      // Catering: the whole day in the shop's zone, whatever zone the phone is in.
-      const date = E.time.parts(booking.start, shop.tz).date;
+    const date = E.time.parts(booking.start, shop.tz).date;
+    // Catering without an hour starts when the day does. A box picked up at half past ten is half past ten.
+    if (booking.mode === "day" && booking.start === E.time.toMs(date, 0, shop.tz)) {
+      // The whole day in the shop's zone, whatever zone the phone is in.
       const plain = function (day) { return day.replace(/-/g, ""); };
       return ["DTSTART;VALUE=DATE:" + plain(date), "DTEND;VALUE=DATE:" + plain(E.time.addDays(date, 1))];
     }
@@ -1343,7 +1493,9 @@
       start: at, end: at + PICKUP_LONG, lines: order.lines, status: order.status };
   }
 
-  function calendarFile(row, shop, nowMs) {
+  /* words: { title, note } in the page's own language. The title is what the calendar shows, the note what is inside. */
+  function calendarFile(row, shop, nowMs, words) {
+    const own = words || {};
     const isOrder = isObject(row) && !row.ref && given(row.number) && given(row.readyAt || row.pickupAt);
     const booking = isOrder ? orderEntry(row, shop) : row;
     if (!isObject(booking) || !booking.ref || !given(booking.start)) throw new Error("core.ics: needs a booking or an order");
@@ -1359,7 +1511,7 @@
       // The same booking always has the same UID, so a moved one replaces the old entry.
       // SEQUENCE has to grow for that. The minute the file was made does, and nothing else about it is known to a customer's page.
       "UID:" + icsText(booking.ref + "@" + shop.id), "DTSTAMP:" + icsTime(nowMs), "SEQUENCE:" + Math.floor(nowMs / MINUTE)]
-      .concat(icsTimes(booking, shop), ["SUMMARY:" + icsText(shop.name), "DESCRIPTION:" + icsText(about)],
+      .concat(icsTimes(booking, shop), ["SUMMARY:" + icsText(own.title || shop.name), "DESCRIPTION:" + icsText(own.note || about)],
         where ? ["LOCATION:" + icsText(where)] : [],
         ["STATUS:" + (booking.status === "cancelled" ? "CANCELLED" : "CONFIRMED"), "END:VEVENT", "END:VCALENDAR"]);
     return "data:text/calendar;charset=utf-8," + encodeURIComponent(out.map(icsFold).join("\r\n") + "\r\n");
@@ -1514,7 +1666,7 @@
     }
 
     function sentenceOf(err) {
-      return err && err.plain ? err.message : SAY.server;
+      return sentenceFor(err);
     }
 
     async function ready() {
@@ -1541,7 +1693,7 @@
         return failure("server", sentenceOf(err));
       }
       const token = person.token();
-      const result = await backend.call(op, args, person);
+      const result = inWords(await backend.call(op, args, person));
       if (result.ok) signedInBy(op, args, result);
       else if (result.error.code === "sign_in" && token) ended(person, token);
       return result;
@@ -1656,6 +1808,7 @@
       const left = ["giftCode", "useCredit"].concat(isLive ? ["code"] : []).filter(function (name) { return !!asked[name]; });
       left.forEach(function (name) { delete asked[name]; });
       const quote = E.quote(config, asked, { nowMs: now(), gift: null, credits: [], plan: null, codeUsedBefore: false, code: null });
+      if (isObject(quote.error)) return Object.assign({}, quote, { error: Object.assign({}, quote.error, { message: sentenceFor(quote.error) }) });
       return left.length ? Object.assign({}, quote, { partial: true }) : quote;
     }
 
@@ -1774,6 +1927,11 @@
       return function (args) { return run(op, args); };
     }
 
+    /* The *.start calls: the quote the page showed goes along as what it expects to pay. */
+    function starting(op) {
+      return function (args) { return run(op, withExpected(args)); };
+    }
+
     const core = {
       mode: isLive ? "live" : "demo",
       get shop() { return env.catalog.shop(); },
@@ -1797,12 +1955,12 @@
       stockWait: stockWait,
       gallery: function () { return run("gallery.get", {}); },
 
-      book: { start: withArgs("book.start") },
-      order: { start: withArgs("order.start"), get: withToken("order.get"), cancel: withToken("order.cancel"), watch: watchOrder },
-      gift: { start: withArgs("gift.start"), check: function (code) { return run("gift.check", { code: code }); }, open: function (code) { return run("gift.open", { code: code }); } },
-      pack: { start: withArgs("pack.start") },
-      plan: { start: withArgs("plan.start") },
-      code: { start: withArgs("code.start") },
+      book: { start: starting("book.start") },
+      order: { start: starting("order.start"), get: withToken("order.get"), cancel: withToken("order.cancel"), watch: watchOrder },
+      gift: { start: starting("gift.start"), check: function (code) { return run("gift.check", { code: code }); }, open: function (code) { return run("gift.open", { code: code }); } },
+      pack: { start: starting("pack.start") },
+      plan: { start: starting("plan.start") },
+      code: { start: starting("code.start") },
       purchase: { get: withToken("purchase.get"), cancel: withToken("purchase.cancel") },
       pay: pay,
       manage: {
@@ -1855,6 +2013,7 @@
       recall: keep.recall,
       forget: keep.forget,
       on: events.on,
+      sentence: sentenceFor,
       previewLine: function () { return isLive ? "" : PREVIEW_LINE; },
 
       money: function (cents) { return E.money(cents, env.catalog.shop()); },
@@ -1862,7 +2021,8 @@
       time: {
         now: now,
         today: function () { return E.time.today(shop.tz, now()); },
-        label: function (ms, style) { return E.time.label(ms, shop.tz, shop.locale, style); },
+        // On a page only: an hour never stands at the end of a line without its AM. A file or a message has a plain space.
+        label: function (ms, style) { return E.time.label(ms, shop.tz, shop.locale, style).replace(/ (?=[AP]M\b)/g, "\u00a0"); },
         parts: function (ms) { return E.time.parts(ms, shop.tz); },
         toMs: function (date, minutes) { return E.time.toMs(date, minutes || 0, shop.tz); },
         addDays: E.time.addDays
@@ -1871,7 +2031,7 @@
       local: { quote: localQuote },
       parts: makeParts(),
       qr: qr,
-      ics: function (booking) { return calendarFile(booking, env.catalog.shop(), now()); },
+      ics: function (booking, words) { return calendarFile(booking, env.catalog.shop(), now(), words); },
       idem: newIdem
     };
     ["book", "order", "gift", "pack", "plan", "code", "purchase", "pay", "manage", "wait", "account", "time", "local", "parts"]

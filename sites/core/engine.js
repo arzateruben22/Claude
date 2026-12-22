@@ -1173,6 +1173,13 @@
     for (const key of Object.keys(links)) checkSitePath("links." + key, links[key]);
     config.links = links;
 
+    // What the shop calls a visit, after "your" and "the": a car shop says drop-off. Pages and messages both use it.
+    const words = Object.assign({}, check.object("words", config.words, {}));
+    for (const key of Object.keys(words)) if (key !== "visit") wrong("words." + key, "is not a word that can be set. There is: visit");
+    words.visit = check.text("words.visit", words.visit, "visit");
+    if (!/^[a-z][a-z -]{1,22}[a-z]$/.test(words.visit)) wrong("words.visit", "must be one or two words in small letters, like drop-off", words.visit);
+    config.words = words;
+
     const passes = Object.assign({}, check.object("passes", config.passes, {}));
     passes.selfRefund = check.bool("passes.selfRefund", passes.selfRefund, false);
     passes.prefix = check.text("passes.prefix", passes.prefix, "");
@@ -1398,6 +1405,7 @@
       "mapsUrl", "privacyUrl", "reviewUrl", "texts", "hours", "closed", "hoursOn"]);
     out.address = pick(config.address, ["line1", "line2", "city", "region", "postal"]);
     out.links = pick(config.links, ["manage", "account", "order", "gift", "pass", "pay"]);
+    out.words = pick(config.words, ["visit"]);
     out.resources = pickAll(config.resources, ["id", "kind", "name", "services", "hours", "off", "priceCents", "color"]);
     out.resources.forEach((resource, i) => {
       resource.seats = pick(config.resources[i].seats, ["min", "max"]);
@@ -2356,9 +2364,13 @@
     return label(ms, config.tz, config.locale, "day");
   }
 
-  function creditSentence(q, more) {
+  function visitWord(config) {
+    return (config && config.words && config.words.visit) || "visit";
+  }
+
+  function creditSentence(config, q, more) {
     if (!q.creditUsed) return "";
-    if (more.allCredit) return "This visit is paid with your credit.";
+    if (more.allCredit) return "This " + visitWord(config) + " is paid with your credit.";
     if (more.isWhole) return q.creditUsed.count === 1 ? "Your credit pays for the service itself." : "Your credits pay for the service itself.";
     return plural(q.creditUsed.count, "place is", "places are") + " paid with your credit.";
   }
@@ -2367,7 +2379,7 @@
     const cash = (cents) => money(cents, config);
     const type = q.policy.type;
     const due = q.dueNowCents + more.giftNow;
-    const credit = creditSentence(q, more);
+    const credit = creditSentence(config, q, more);
     if (due > 0) {
       const full = q.creditUsed ? "The " + cash(due) + " your credit does not cover" : "The full " + cash(due);
       const what = more.isFull ? full : capital(article(due, config)) + cash(due) + " deposit";
@@ -2394,8 +2406,8 @@
     const what = isRest ? "The remaining " + amount : amount;
     const when = q.balanceAt !== null
       ? " is charged to your card on " + label(q.balanceAt, config.tz, config.locale, "full") + "."
-      : " is due at your visit.";
-    return what + when + (more.from ? " That is the starting price. The final price is set at your visit." : "");
+      : " is due at your " + visitWord(config) + ".";
+    return what + when + (more.from ? " That is the starting price. The final price is set at your " + visitWord(config) + "." : "");
   }
 
   /* "the deposit is kept", "the $50 hold is charged", "a $25 late fee applies" */
@@ -2439,21 +2451,22 @@
 
   function cancelSentence(config, q, more) {
     const terms = q.policy;
+    const visit = visitWord(config);
     if (terms.type === "none") return "";
     const late = feeWords(config, q, terms.lateFeeCents, "late fee");
     const missed = feeWords(config, q, terms.noShowFeeCents, "no-show fee");
     const credit = q.creditUsed ? "the credit is not returned" : "";
     const lost = joinWords([late, credit].filter(Boolean));
     const out = [];
-    if (!lost) out.push("Free to cancel until the visit starts.");
+    if (!lost) out.push("Free to cancel until the " + visit + " starts.");
     else if (terms.cancelBy !== null && terms.cancelBy < more.nowMs) {
-      out.push("Your visit is less than " + hoursWords(terms.cancelHours) + " away, so it is too late to cancel for free. If you cancel, " + lost + ".");
+      out.push("Your " + visit + " is less than " + hoursWords(terms.cancelHours) + " away, so it is too late to cancel for free. If you cancel, " + lost + ".");
     } else {
-      let until = "Free to cancel until the visit starts.";
+      let until = "Free to cancel until the " + visit + " starts.";
       if (terms.cancelHours > 0) {
         until = terms.cancelBy !== null
           ? "Free to cancel until " + label(terms.cancelBy, config.tz, config.locale, "full") + "."
-          : "Free to cancel up to " + hoursWords(terms.cancelHours) + " before your visit" +
+          : "Free to cancel up to " + hoursWords(terms.cancelHours) + " before your " + visit +
             (terms.graceMinutes ? ", and always for " + minutesWords(terms.graceMinutes) + " after booking" : "") + ".";
       }
       out.push(until + " After that " + lost + ".");
@@ -3409,18 +3422,37 @@
     return joinWords(out);
   }
 
-  function feeSentence(name, result, credit, config) {
+  /* "Visa ending 4242", or "your card" when nobody told us which one it is. */
+  function cardName(card) {
+    return isObject(card) && card.last4 ? capital(oneLine(card.brand || "card")) + " ending " + oneLine(card.last4) : "your card";
+  }
+
+  /* An agreed sentence with the name of the card in it. */
+  function onCard(text, card) {
+    return text.split("charged to your card").join("charged to " + cardName(card));
+  }
+
+  /* Where a fee comes from: [cents, words], only the ones that give something. */
+  function feeSources(taken, card) {
+    return [
+      [taken.fromDeposit, "kept from what you paid"],
+      [taken.fromGift, "kept from the gift card"],
+      [taken.fromHold, "taken from the hold on " + cardName(card)],
+      [taken.charge, "charged to " + cardName(card)]
+    ].filter((entry) => entry[0] > 0);
+  }
+
+  function sourceWords(sources, config) {
+    return sources.length === 1 ? sources[0][1] : joinWords(sources.map((entry) => money(entry[0], config) + " " + entry[1]));
+  }
+
+  function feeSentence(name, result, credit, config, card) {
     const cash = (cents) => money(cents, config);
     const taken = result.taken;
     const back = returnWords(result, credit, config);
     if (!taken.fee) return "No " + name + " applies" + (back ? ": " + back : "") + ".";
-    const sources = [
-      [taken.fromDeposit, "kept from what you paid"],
-      [taken.fromGift, "kept from the gift card"],
-      [taken.fromHold, "taken from the hold on your card"],
-      [taken.charge, "charged to your card"]
-    ].filter((entry) => entry[0] > 0);
-    const how = sources.length === 1 ? sources[0][1] : joinWords(sources.map((entry) => cash(entry[0]) + " " + entry[1]));
+    const sources = feeSources(taken, card);
+    const how = sourceWords(sources, config);
     const lead = capital(article(taken.fee, config)) + cash(taken.fee) + " " + name + " applies";
     const main = sources.length === 1 ? lead + " and is " + how : lead + ": " + how;
     return main + (back ? ", and " + back : "") + ".";
@@ -3435,8 +3467,20 @@
     return sum((payments || []).filter((row) => row.kind === "tip" && isTaken(row)), (row) => Math.max(0, (row.captured_cents || 0) - (row.refunded_cents || 0)));
   }
 
-  /* What happens if this booking is cancelled at nowMs. by "shop": everything goes back, no fee, whenever it is. */
-  function cancelOutcome(booking, payments, nowMs, config, by) {
+  /* More guests can have brought a second hold. True when the fee is taken without touching one of them: that one goes. */
+  function holdLeft(payments, fromHold) {
+    let rest = fromHold;
+    if (!rest) return false;
+    return (payments || []).filter((row) => row.mode === "hold" && row.status === "authorized").some((row) => {
+      const isUnused = rest <= 0;
+      rest -= Math.min(rest, row.amount_cents || 0);
+      return isUnused;
+    });
+  }
+
+  /* What happens if this booking is cancelled at nowMs. by "shop": everything goes back, no fee, whenever it is.
+     card: { brand, last4 }, to name the one the fee is charged to. */
+  function cancelOutcome(booking, payments, nowMs, config, by, card) {
     needNow(nowMs, "cancelOutcome");
     const terms = (booking.quote && booking.quote.policy) || {};
     // The moment agreed when booking. Read as it is: nothing here ever moves it later.
@@ -3450,24 +3494,137 @@
     let sentence;
     if (isFree) sentence = back ? "There is no fee: " + back + "." : "There is no fee and nothing to refund.";
     else if (result.settled) sentence = "There is no further fee" + (back ? ": " + back : "") + ".";
-    else sentence = feeSentence("late fee", result, credit ? false : null, config);
+    else sentence = feeSentence("late fee", result, credit ? false : null, config, card);
     return {
       free: isFree, feeCents: result.taken.fee, fromDepositCents: result.taken.fromDeposit, fromGiftCents: result.taken.fromGift,
-      fromHoldCents: result.taken.fromHold, chargeCents: result.taken.charge, refundCents: result.refund, refundTipCents: tips, releaseHold: result.release,
+      fromHoldCents: result.taken.fromHold, chargeCents: result.taken.charge, refundCents: result.refund, refundTipCents: tips, releaseHold: result.release || holdLeft(payments, result.taken.fromHold),
       returnCredit: credit && isFree, returnGiftCents: result.returnGift, sentence: sentence
     };
   }
 
   /* What a no-show costs. Only ever applied by a person pressing the button, who sees this first. */
-  function noShowOutcome(booking, payments, config) {
+  function noShowOutcome(booking, payments, config, card) {
     const terms = (booking.quote && booking.quote.policy) || {};
     const result = outcomeOf(booking, payments, terms.noShowFeeCents || 0, false);
     const credit = usedCredit(booking) ? false : null;
     const back = returnWords(result, credit, config);
     return {
       feeCents: result.taken.fee, fromDepositCents: result.taken.fromDeposit, fromGiftCents: result.taken.fromGift, fromHoldCents: result.taken.fromHold,
-      chargeCents: result.taken.charge, refundCents: result.refund, releaseHold: result.release, returnCredit: false, returnGiftCents: result.returnGift,
-      sentence: result.settled ? "There is no further fee" + (back ? ": " + back : "") + "." : feeSentence("no-show fee", result, credit, config)
+      chargeCents: result.taken.charge, refundCents: result.refund, releaseHold: result.release || holdLeft(payments, result.taken.fromHold), returnCredit: false, returnGiftCents: result.returnGift,
+      sentence: result.settled ? "There is no further fee" + (back ? ": " + back : "") + "." : feeSentence("no-show fee", result, credit, config, card)
+    };
+  }
+
+  const NO_FEE = { feeCents: 0, from: null, last4: null, waived: false };
+
+  /* What a visit that was cancelled or missed came to, as the customer's page says it. The rows say what was really
+     taken: what was decided can still fail, or be given back later. null: the visit is not over in that way.
+     from null with an amount: it is still to be paid. waived: the shop let the amount go. */
+  function feeOutcome(booking, payments) {
+    const isMissed = booking.status === "no_show";
+    if (!isMissed && booking.status !== "cancelled") return null;
+    const quote = booking.quote || {};
+    const decided = quote.outcome || {};
+    const rows = payments || [];
+    const kept = (row) => Math.max(0, (row.captured_cents || 0) - (row.refunded_cents || 0));
+    const fees = rows.filter((row) => FEE_KINDS.includes(row.kind));
+    const visit = rows.filter((row) => !fees.includes(row) && row.kind !== "tip" && isTaken(row));
+    const source = (from, found, most) => {
+      const used = found.filter((row) => kept(row) > 0).sort((a, b) => kept(b) - kept(a));
+      return { from: from, cents: Math.min(most, sum(used, kept)), last4: used.length ? used[0].card_last4 || null : null };
+    };
+    const sources = [
+      source("deposit", visit.filter((row) => row.mode !== "hold"), decided.fromDepositCents || 0),
+      source("hold", visit.filter((row) => row.mode === "hold"), decided.fromHoldCents || 0),
+      source("card", fees.filter(isTaken), Infinity),
+      { from: "gift", cents: Math.min(decided.fromGiftCents || 0, giftIn(booking, sumPayments(rows))), last4: null }
+    ].filter((entry) => entry.cents > 0);
+    const taken = sum(sources, (entry) => entry.cents);
+    if (taken) {
+      const most = sources.reduce((best, entry) => (entry.cents > best.cents ? entry : best));
+      return { feeCents: taken, from: most.from, last4: most.last4, waived: false };
+    }
+    const agreed = decided.feeCents || 0;
+    const letGo = feeLetGo(booking, quote, decided, isMissed);
+    if (letGo) return Object.assign({}, NO_FEE, { feeCents: letGo, waived: true });
+    // Decided a moment ago, and the money is about to move.
+    if (agreed && booking.fee_done !== true) return Object.assign({}, NO_FEE, { feeCents: agreed });
+    if (fees.some((row) => row.waived) || (agreed && visit.some((row) => (row.refunded_cents || 0) > 0))) {
+      return Object.assign({}, NO_FEE, { feeCents: agreed || Math.max(...fees.map((row) => row.amount_cents || 0)), waived: true });
+    }
+    return Object.assign({}, NO_FEE, { feeCents: sum(fees.filter((row) => ["open", "processing"].includes(row.status)), (row) => row.amount_cents || 0) });
+  }
+
+  /* The fee that would have applied, when somebody at the shop chose not to take it: 0 when none would have. */
+  function feeLetGo(booking, quote, decided, isMissed) {
+    const terms = quote.policy || {};
+    if (decided.free !== true || (quote.toApply && quote.toApply.neverOn) || booking.cancelled_by === "shop") return 0;
+    if (isMissed) return terms.noShowFeeCents || 0;
+    return given(terms.cancelBy) && booking.cancelled_at > terms.cancelBy ? terms.lateFeeCents || 0 : 0;
+  }
+
+  /* The agreed terms as they read at this moment, for the customer's own pages: the time to cancel for free may be over,
+     and the card they saved has a name. What was agreed stays as it is on the booking. */
+  function termsToday(booking, payments, nowMs, config, card) {
+    needNow(nowMs, "termsToday");
+    const policy = (booking.quote && booking.quote.policy) || {};
+    const said = policy.sentences || {};
+    const isLate = given(policy.cancelBy) && nowMs > policy.cancelBy;
+    const cancel = isLate && booking.fee_done !== true
+      ? lateNow(oneLine(said.cancel), policy, moneyIn(booking, payments), config, { card: card, hasStarted: nowMs >= booking.start_at })
+      : oneLine(said.cancel);
+    return { now: oneLine(said.now), later: onCard(oneLine(said.later), card), cancel: onCard(cancel, card) };
+  }
+
+  const FREE_UNTIL = /^Free to cancel until .+?\. After that /;
+
+  /* "Free to cancel until ...", once that moment has passed. have: what there is to take a fee from, when it is known. */
+  function lateNow(text, policy, have, config, how) {
+    if (!FREE_UNTIL.test(text)) return text;
+    const ended = given(policy.cancelBy) ? "The free time to cancel ended " + label(policy.cancelBy, config.tz, config.locale, "full") + "." : "The time to cancel for free has passed.";
+    const at = text.indexOf(" If you do not come, ");
+    const missed = at < 0 ? "" : text.slice(at);
+    if (how.hasStarted) return ended + missed;
+    const lost = (at < 0 ? text : text.slice(0, at)).replace(FREE_UNTIL, "");
+    const taken = have && isWhole(policy.lateFeeCents) ? takeFee(policy.lateFeeCents, have) : null;
+    if (!taken || !taken.fee) return ended + " If you cancel now, " + lost + missed;
+    const sources = feeSources(taken, how.card);
+    const credit = lost.includes("the credit is not returned") ? ", and the credit is not returned" : "";
+    return ended + " Canceling now costs " + money(taken.fee, config) + (sources.length > 1 ? ": " : ", ") + sourceWords(sources, config) + credit + "." + missed;
+  }
+
+  /* The terms next to a step that only saves another card for a visit: nothing is charged, and what the card is for. */
+  function cardTerms(booking, payments, nowMs, config) {
+    needNow(nowMs, "cardTerms");
+    const cash = (cents) => money(cents, config);
+    const quote = booking.quote || {};
+    const policy = quote.policy || {};
+    const have = moneyIn(booking, payments);
+    const uses = [];
+    const left = due(booking, payments).dueCents;
+    if (policy.type === "hold" && given(booking.hold_at)) uses.push("a hold of " + cash(policy.holdCents) + " on " + label(booking.hold_at, config.tz, config.locale, "day"));
+    if (left > 0) {
+      const what = have.paid + have.gift + (quote.creditCents || 0) > 0 ? "the rest of " + cash(left) : cash(left);
+      uses.push(what + (given(booking.balance_at) ? " on " + label(booking.balance_at, config.tz, config.locale, "day") : " after your " + visitWord(config)));
+    }
+    const isCharged = (cents) => takeFee(cents || 0, have).charge > 0;
+    const late = booking.fee_done !== true && isCharged(policy.lateFeeCents);
+    const missed = booking.fee_done !== true && isCharged(policy.noShowFeeCents);
+    if (late || missed) uses.push("a " + (late ? "late" : "no-show") + " fee, if one applies");
+    return {
+      now: "Nothing is charged now.", later: uses.length ? "From now on this card is used for " + joinWords(uses) + "." : "This card is kept for your " + visitWord(config) + ".",
+      cancel: termsToday(booking, payments, nowMs, config, null).cancel
+    };
+  }
+
+  /* The same for a plan. unpaid: its last bill did not go through, and is tried again as soon as there is another card. */
+  function planCardTerms(plan, config) {
+    const cash = money(plan.nextCents, config);
+    const next = given(plan.nextAt) ? ", next on " + label(plan.nextAt, config.tz, config.locale, plan.interval === "year" ? "date" : "day") : "";
+    return {
+      now: plan.unpaid ? "The last bill of your plan is still unpaid. Its " + money(plan.priceCents, config) + " is charged to this card now." : "Nothing is charged now.",
+      later: given(plan.nextAt) || plan.unpaid ? "From now on this card is used for your plan: " + cash + " a " + plan.interval + next + "." : "",
+      cancel: "You can stop it any time. It then runs to the end of the " + plan.interval + " you have paid for."
     };
   }
 
@@ -3552,7 +3709,7 @@
   function subjectWords(d) {
     if (d.about === "order") return "your order" + (d.number ? " " + d.number : "");
     if (d.about === "purchase") return d.service || "what you bought";
-    return "your visit" + (d.when ? " on " + d.when : "");
+    return "your " + d.visit + (d.when ? " on " + d.when : "");
   }
 
   function lateWords(d) {
@@ -3612,7 +3769,8 @@
       if (sums.heldCents > 0) ahead = ahead.replace(/Your card is saved now\. On [^.]+?, (\S+) is held on it, not charged\./, "$1 is held on your card, not charged.");
       else if (!isWhole(sums.holdAt) || isPast(sums.holdAt)) ahead = "";
     }
-    return { ahead: ahead, later: waits || !sums ? oneLine(said.later) : laterNow(oneLine(said.later), sums, isPast, config), cancel: cancelNow(oneLine(said.cancel), isPast(policy.cancelBy), policy, data, config) };
+    const later = onCard(waits || !sums ? oneLine(said.later) : laterNow(oneLine(said.later), sums, isPast, config), data.payCard);
+    return { ahead: ahead, later: later, cancel: cancelNow(oneLine(said.cancel), isPast(policy.cancelBy), policy, data, config) };
   }
 
   function laterNow(text, sums, isPast, config) {
@@ -3621,14 +3779,17 @@
     if (text && isPast(sums.balanceAt)) return amount + " is still to pay.";
     // "The remaining" needs something that is paid already. A deposit may have been given back.
     const isPart = sums.leftCents < sums.totalCents || !isWhole(sums.totalCents);
-    if (!text) return (isPart ? "The remaining " : "") + amount + " is due at your visit.";
+    if (!text) return (isPart ? "The remaining " : "") + amount + " is due at your " + visitWord(config) + ".";
     return (isPart ? text : text.replace(/^The remaining /, "")).split(money(sums.laterCents || 0, config)).join(amount);
   }
 
   function cancelNow(text, isLate, policy, data, config) {
-    let words = isLate ? text.replace(/^Free to cancel until .+?\. After that /, "The time to cancel for free has passed. If you cancel now, ") : text;
+    const sums = isObject(data.sums) ? data.sums : null;
+    const have = sums && { paid: sums.paidCents || 0, gift: sums.giftCents || 0, held: sums.heldCents || 0 };
+    let words = isLate ? lateNow(text, policy, have, config, { card: data.payCard }) : text;
     // A deposit paid with a gift card shows nowhere else in the message.
     if (policy.depositCents > 0) words = words.replace("the deposit is kept", "the " + money(policy.depositCents, config) + " deposit is kept");
+    words = onCard(words, data.payCard);
     return data.away === true ? words.replace("If you do not come,", "If you are not there,") : words;
   }
 
@@ -3652,9 +3813,9 @@
     const terms = termsNow(data, config);
     const when = whenWords(data.when, config);
     return {
-      shop: oneLine(config.name), about: oneLine(data.about) || (when ? "visit" : ""),
+      shop: oneLine(config.name), about: oneLine(data.about) || (when ? "visit" : ""), visit: visitWord(config),
       when: when, until: whenWords(data.until, config), people: isWhole(data.partySize) && data.partySize > 0 ? plural(data.partySize, "person", "people") : "",
-      visitTo: data.away === true ? "booking with " : "visit to ", // away: the shop goes to them
+      visitTo: data.away === true ? "booking with " : visitWord(config) === "visit" ? "visit to " : visitWord(config) + " at ", // away: the shop goes to them
       who: nameWords(data.who), where: placeWords(data.where),
       lines: listLines(data.lines), money: moneyRows(data.money, config), short: shortMoney(data, config), cents: centsWords(data.cents, config),
       reason: reasonWords(data.reason), reasonCode: oneLine(data.reason), card: cardWords(data.card), service: nameWords(data.service),
@@ -3689,19 +3850,19 @@
       block("Money:", d.money),
       [d.ahead, d.later, d.cancel].filter(Boolean).join(" "),
       d.bring.length ? "Please bring: " + d.bring.join(", ") + "." : "",
-      d.forms.length ? "Still to fill in before your visit: " + d.forms.join(", ") + "." : "",
+      d.forms.length ? "Still to fill in before your " + d.visit + ": " + d.forms.join(", ") + "." : "",
       linkLine(manageWords(d), data, "manage")
     ];
   }
 
   function visitSms(d, first) {
     const isHeld = d.short[2] !== "";
-    return [first, ...d.short, isHeld ? "" : d.ahead, d.forms.length ? "Still to fill in before your visit: " + d.forms.join(", ") + "." : ""];
+    return [first, ...d.short, isHeld ? "" : d.ahead, d.forms.length ? "Still to fill in before your " + d.visit + ": " + d.forms.join(", ") + "." : ""];
   }
 
   /* "The hold on your card did not go through" and its relatives: what failed, why, and what to do. */
   function failedBody(d, data, first, ask) {
-    return [first, d.reason, d.when && "Your visit: " + d.when, ask];
+    return [first, d.reason, d.when && "Your " + d.visit + ": " + d.when, ask];
   }
 
   /* What a payment was for. A code has its sentence, words somebody typed are used as they are. */
@@ -3725,20 +3886,20 @@
     booking_moved: (d, data) => ({
       subject: "Your " + d.visitTo + d.shop + " has moved" + (d.when ? ": " + d.when : ""),
       body: visitBody(d, data, "Your " + d.visitTo + d.shop + " has a new time."),
-      sms: visitSms(d, "Your visit has moved" + (d.when ? " to " + d.when : "") + "."), act: manageWords(d), link: "manage"
+      sms: visitSms(d, "Your " + d.visit + " has moved" + (d.when ? " to " + d.when : "") + "."), act: manageWords(d), link: "manage"
     }),
     booking_reminder: (d, data) => ({
       subject: "Your " + d.visitTo + d.shop + (d.when ? ": " + d.when : " is coming up"),
       body: visitBody(d, data, "A reminder of your " + d.visitTo + d.shop + "."),
-      sms: visitSms(d, "A reminder of your visit" + (d.when ? " on " + d.when : "") + "."), act: manageWords(d), link: "manage"
+      sms: visitSms(d, "A reminder of your " + d.visit + (d.when ? " on " + d.when : "") + "."), act: manageWords(d), link: "manage"
     }),
     booking_cancelled: (d, data) => {
       const isShop = d.by === "shop";
       const was = d.when ? " on " + d.when : "";
       return {
         subject: "Your " + d.visitTo + d.shop + " is cancelled",
-        body: [isShop ? "We are sorry. " + d.shop + " had to cancel your visit" + was + "." : "Your " + d.visitTo + d.shop + was + " is cancelled.", d.reason, d.outcome, d.ref && "Reference: " + d.ref, linkLine("Book another time", data, "site")],
-        sms: [isShop ? "We are sorry, we had to cancel your visit" + was + "." : "Your visit" + was + " is cancelled.", d.outcome], act: "Book again", link: "site"
+        body: [isShop ? "We are sorry. " + d.shop + " had to cancel your " + d.visit + was + "." : "Your " + d.visitTo + d.shop + was + " is cancelled.", d.reason, d.outcome, d.ref && "Reference: " + d.ref, linkLine("Book another time", data, "site")],
+        sms: [isShop ? "We are sorry, we had to cancel your " + d.visit + was + "." : "Your " + d.visit + was + " is cancelled.", d.outcome], act: "Book again", link: "site"
       };
     },
     booking_on_the_way: (d, data) => ({
@@ -3766,12 +3927,12 @@
     hold_placed: (d, data) => ({
       subject: "A hold on your card for " + d.shop,
       body: [(d.cents || "An amount") + " is held on your card for your " + d.visitTo + d.shop + ". It is not a charge.", d.card && "Card: " + d.card, visitBlock(d), d.cancel, linkLine("Change or cancel", data, "manage")],
-      sms: [(d.cents || "An amount") + " is held on your card for your visit" + (d.when ? " on " + d.when : "") + ". It is not a charge."], act: "Change or cancel", link: "manage"
+      sms: [(d.cents || "An amount") + " is held on your card for your " + d.visit + (d.when ? " on " + d.when : "") + ". It is not a charge."], act: "Change or cancel", link: "manage"
     }),
     hold_failed: (d, data) => ({
       subject: "Your card needs a look: " + d.shop,
       body: failedBody(d, data, "We could not hold " + (d.cents || "the amount") + " on your card for your " + d.visitTo + d.shop + ". A hold is not a charge.", linkLine("Please use a different card", data, "manage")),
-      sms: ["We could not hold " + (d.cents || "the amount") + " on your card for your visit" + (d.when ? " on " + d.when : "") + ". A hold is not a charge."], act: "Please use a different card", link: "manage"
+      sms: ["We could not hold " + (d.cents || "the amount") + " on your card for your " + d.visit + (d.when ? " on " + d.when : "") + ". A hold is not a charge."], act: "Please use a different card", link: "manage"
     }),
     balance_failed: (d, data) => {
       const link = linkOf(data, "pay") ? "pay" : "manage";
@@ -3779,7 +3940,7 @@
       return {
         subject: "Your payment to " + d.shop + " did not go through",
         body: failedBody(d, data, "We could not charge " + (d.cents || "the rest") + " to your card for your " + d.visitTo + d.shop + ".", linkLine(ask, data, link)),
-        sms: ["We could not charge " + (d.cents || "the rest") + " to your card for your visit" + (d.when ? " on " + d.when : "") + "."], act: ask, link: link
+        sms: ["We could not charge " + (d.cents || "the rest") + " to your card for your " + d.visit + (d.when ? " on " + d.when : "") + "."], act: ask, link: link
       };
     },
     plan_failed: (d, data, config) => {
@@ -3797,11 +3958,13 @@
     }),
     receipt: (d, data) => {
       const plan = d.reasonCode === "plan" && data.renews ? "The plan renews every " + oneLine(data.renews) + " until you stop it." + (linkOf(data, "account") ? " You can stop it any time in your account." : "") : "";
+      const page = ["pack", "plan"].includes(d.reasonCode) && linkOf(data, "pass"); // what they bought has a page of its own
       const use = data.useIt === true ? "To use it, sign in when you book." + (d.expires ? " Use it by " + d.expires + "." : "") : "";
       return {
         subject: "Receipt from " + d.shop + (d.cents ? ": " + d.cents : ""),
-        body: ["You paid " + (d.cents || "your bill") + " at " + d.shop + ". Thank you.", forWords(d), block("Details:", d.money), d.card && "Card: " + d.card, d.ref && d.about !== "order" && "Reference: " + d.ref, use, plan, linkLine("See your receipts", data, "account")],
-        sms: ["You paid " + (d.cents || "your bill") + (d.card ? " with " + d.card : "") + ". Thank you.", forWords(d), use], act: "Receipts", link: "account"
+        body: ["You paid " + (d.cents || "your bill") + " at " + d.shop + ". Thank you.", forWords(d), block("Details:", d.money), d.card && "Card: " + d.card, d.ref && d.about !== "order" && "Reference: " + d.ref, use, plan, page && linkLine("Open your " + d.reasonCode, data, "pass"), linkLine("See your receipts", data, "account")],
+        sms: ["You paid " + (d.cents || "your bill") + (d.card ? " with " + d.card : "") + ". Thank you.", forWords(d), use],
+        act: page ? "Open it" : "Receipts", link: page ? "pass" : "account"
       };
     },
     fee_charged: (d, data) => ({
@@ -3979,6 +4142,8 @@
     overpaid: trouble("A customer paid twice", "A payment came in after it was already paid. Please check it and give back what is too much."),
     refund_failed: trouble("A refund did not go through", "The money did not reach the customer. Please try the refund again, or give it back another way."),
     refund_returned: trouble("A refund did not arrive", "The customer's bank sent it back, so the money is with you again and the customer does not have it. It is not sent again by itself. Please give the amount below back another way, in cash or by hand."),
+    refund_waiting: trouble("A refund is waiting for money", "Your balance in Stripe does not cover it yet, so the amount below has not left. It goes out by itself as soon as there is enough. To send it now, add money to your balance in Stripe."),
+    refund_twice: trouble("A customer got money back twice", "A refund was made in Stripe for money you had already given back by hand. The amount below went out on top of what was paid. Please settle it with the customer."),
     refund_disputed: trouble("A refund was stopped by a dispute", "The customer also asked their bank for this money, so the refund below did not go through. Do not give it back another way: the bank decides now. Open the dispute in Stripe."),
     link_stopped: trouble("A pay link was closed after too many declined cards", "Send a new one if they still want to pay."),
     hold_lapsed: trouble("A card hold ran out", "The amount below is not held on the customer's card any more."),
@@ -4031,6 +4196,12 @@
     line: line,
     cancelOutcome: cancelOutcome,
     noShowOutcome: noShowOutcome,
+    feeOutcome: feeOutcome,
+    termsToday: termsToday,
+    cardName: cardName,
+    visitWord: visitWord,
+    cardTerms: cardTerms,
+    planCardTerms: planCardTerms,
     due: due,
     week: week,
     message: message,

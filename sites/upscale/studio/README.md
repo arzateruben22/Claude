@@ -2,7 +2,7 @@
 
 One of two designs made for a real barbershop that it did not choose, kept as a style of its own. The page asks one question, "What are you coming in for?", and answers it with one service, one price and the one it is mixed up with. Private: `noindex, nofollow` on every page, `preview: true` in `shop.js`. Nothing is sent, booked or charged until the shop is connected (`../../core/README.md`).
 
-Run it from the repo: serve `sites/` with any static server and open `upscale/studio/`. No build step. It needs `../../core/` and, for the logo, the icon and the photos, `../../upscale-site/`. The owner's side is `owner.html`, PIN 2468 in the preview; it shares its book with the other UPSCALE pages.
+Run it from the repo: serve `sites/` with any static server and open `upscale/studio/`. No build step. It needs `../../core/` and, for the logo, the icon and the photos, `../../upscale-site/`. The owner's side is `owner.html`, PIN 2468 in the preview. Connected, the three UPSCALE designs share one book. In the preview the sample book on a device starts over when another of the three is opened, because each has its own colors for the owner's side and the core takes that for a changed shop.
 
 | To change | Where |
 |---|---|

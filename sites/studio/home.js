@@ -185,7 +185,8 @@
   function lines(isNew) {
     const first = $(".first"), W = first.clientWidth;
     const a = box($("h1 [aria-current]"), first), w = box(wall, first);
-    let y = Math.min(a.bottom - (wide.matches ? 7 : 3), w.top - 3), d;
+    // Clear of the tail of a "p", which only the last line has.
+    let y = Math.min(a.bottom + (wide.matches ? -4 : w.top - a.bottom < 24 ? 1 : -3), w.top - 3), d;
     if (wide.matches) {
       d = "M" + a.left + " " + y + " H" + (a.right + 4) + " Q" + (a.right + 22) + " " + y + " " + (a.right + 22) + " " + (y + 18) + " V" + (w.top + 60);
     } else {

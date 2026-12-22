@@ -112,6 +112,14 @@ test("a refusal without a sentence or a field gets both", async (t) => {
   assert.equal(result.error.noAnswer, undefined);
 });
 
+test("a code word in the place of a sentence is not passed on", async (t) => {
+  const one = await ask(t, json(409, { ok: false, error: { code: "sold_out", message: "sold_out" } }));
+  assert.equal(one.result.error.code, "sold_out");
+  assert.match(one.result.error.message, /^Something went wrong on our side/);
+  const other = await ask(t, json(409, { ok: false, error: { code: "sold_out" } }), { sentence: (error) => "Words for " + error.code + "." });
+  assert.equal(other.result.error.message, "Words for sold_out.", "whoever makes it may know better words");
+});
+
 test("the server's own 500 keeps its request number", async (t) => {
   const { result } = await ask(t, json(500, { ok: false, error: { code: "server", message: "Something went wrong on our side.", field: null, requestId: "rq_1" } }));
   assert.equal(result.error.code, "server");

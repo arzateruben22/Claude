@@ -682,10 +682,9 @@ test("a gift card used at the counter is filled again when the order is cancelle
   await rig.check();
 });
 
-test("cancelling what can not be: unpaid, picked up, expired, somebody else's", async () => {
+test("cancelling what can not be: picked up, long over, somebody else's", async () => {
   const rig = await kitchen();
   const made = await begin(rig);
-  await rig.refused("order.cancel", { token: made.token }, "not_ready");
   await rig.pay(made.payment);
   const id = (await rowOf(rig, made.token)).id;
   for (const step of ["making", "ready", "picked_up"]) await move(rig, id, step);
@@ -696,6 +695,160 @@ test("cancelling what can not be: unpaid, picked up, expired, somebody else's", 
   await rig.refused("order.get", { token: wrong }, "not_found");
   rig.clock.forward("26h");
   await rig.refused("order.get", { token: made.token }, "expired");
+  await rig.check();
+});
+
+/* ---------- going back from the payment step ---------- */
+
+const intentOf = async (rig, payment) => rig.gateway.get((await rig.store.get("payments", payment.id)).intent_id);
+
+test("given up before it was paid: stock, code and gift money are free in the same moment, and nothing says cancelled", async () => {
+  const rig = await kitchen();
+  const card = await giftCard(rig, 1000);
+  const client = rig.someone();
+  const args = want(rig, { lines: [torta(6)], giftCode: card.code, code: "WELCOME", client });
+  const made = await rig.ok("order.start", args);
+  assert.deepEqual([await left(rig, "rolls"), await card.balance()], [0, 0]);
+  const gone = await rig.ok("order.cancel", { token: made.token });
+  assert.deepEqual([gone.order.status, gone.refundedCents, gone.message], ["expired", 0, "Nothing was charged, and nothing is kept for you any more."]);
+  assert.deepEqual([await left(rig, "rolls"), await card.balance(), (await rig.rows("code_uses")).length], [6, 1000, 0]);
+  assert.equal((await rig.store.get("payments", made.payment.id)).status, "canceled");
+  assert.equal((await intentOf(rig, made.payment)).status, "canceled", "nobody can pay it any more");
+  const row = await rowOf(rig, made.token);
+  assert.deepEqual([row.cancelled_at, row.cancel_reason, row.ip_hash, row.number], [null, null, null, null]);
+  assert.deepEqual([(await rig.rows("refunds")).length, (await rig.rows("audit", { action: "order.cancelled" })).length], [0, 0]);
+  // Pressed twice it is the same answer, and the first request sent again starts nothing.
+  assert.deepEqual(await rig.ok("order.cancel", { token: made.token, unpaid: true }), gone);
+  await rig.refused("order.start", args, "expired");
+  assert.deepEqual([await left(rig, "rolls"), await card.balance()], [6, 1000], "nothing comes back twice");
+
+  // The same person at once: the same things, the same code, the same card.
+  const second = await paid(rig, { lines: [torta(6)], giftCode: card.code, code: "WELCOME", client });
+  assert.equal((await rowOf(rig, second.token)).status, "received");
+  await rig.sweep();
+  assert.equal((await rig.rows("messages")).filter((message) => message.order_id === row.id).length, 0, "no word about the first");
+  const mine = await rig.ok("account.me", {}, await rig.asClient(client.email));
+  assert.ok(!JSON.stringify(mine).includes(row.id), "and it is not in the account");
+  assert.equal(((await board(rig)).cancelled || []).length, 0);
+  await rig.check();
+});
+
+test("going back and forth does not use up the tries of a customer", async () => {
+  const rig = await kitchen();
+  const client = rig.someone();
+  for (let n = 0; n < 9; n += 1) {
+    const made = await begin(rig, { client });
+    const both = await Promise.all([1, 2].map(() => rig.ok("order.cancel", { token: made.token })));
+    assert.deepEqual(both.map((one) => one.order.status), ["expired", "expired"]);
+  }
+  await paid(rig, { client });
+  await rig.check();
+});
+
+test("given up after the money had arrived: the order stands, and the answer says so", async () => {
+  const rig = await kitchen();
+  const made = await begin(rig, { lines: [torta(2)] });
+  await rig.gateway.finish((await rig.store.get("payments", made.payment.id)).intent_id, "ok"); // paid in another tab: nobody has told us yet
+  const stands = await rig.ok("order.cancel", { token: made.token });
+  assert.deepEqual([stands.order.status, stands.order.number, stands.refundedCents, stands.order.paid], ["received", 41, 0, made.quote.totalCents]);
+  assert.match(stands.message, /^Your payment went through before this was given up, so your order stands\./);
+  assert.equal(await left(rig, "rolls"), 4);
+  assert.equal((await queued(rig, "order_received")).length, 1, "with its confirmation, like any other");
+  // The payment step's own button never cancels what is paid.
+  assert.deepEqual(await rig.ok("order.cancel", { token: made.token, unpaid: true }), stands);
+  // Without it, it is a real cancellation, with the money back.
+  const back = await rig.ok("order.cancel", { token: made.token });
+  assert.deepEqual([back.order.status, back.refundedCents, back.message], ["cancelled", made.quote.totalCents, null]);
+  assert.deepEqual(await rig.ok("order.cancel", { token: made.token, unpaid: true }), back, "and the payment step learns that it is over");
+  await rig.check();
+});
+
+test("giving up an order while the bank is thinking, and while the payment service does not answer", async () => {
+  const rig = await kitchen();
+  const made = await begin(rig, { lines: [torta(2)] });
+  await rig.store.update("payments", made.payment.id, { status: "processing" });
+  const { get, cancel } = rig.gateway;
+  rig.gateway.get = async (id) => Object.assign({}, await get(id), { status: "processing" });
+  const waits = await rig.ok("order.cancel", { token: made.token });
+  assert.equal(waits.order.status, "pending");
+  assert.match(waits.message, /bank/);
+  assert.equal(await left(rig, "rolls"), 4, "it is kept until the bank answers");
+  rig.gateway.get = get;
+  await rig.store.update("payments", made.payment.id, { status: "open" });
+
+  const down = async () => { throw Object.assign(new Error("no answer"), { code: "gateway", status: 0 }); };
+  Object.assign(rig.gateway, { get: down, cancel: down });
+  assert.equal((await rig.ok("order.cancel", { token: made.token })).order.status, "expired");
+  assert.equal(await left(rig, "rolls"), 6);
+  Object.assign(rig.gateway, { get, cancel });
+  rig.clock.forward("2h");
+  await rig.sweep();
+  assert.equal((await rig.store.get("payments", made.payment.id)).status, "canceled", "closed when it answers again");
+  await rig.check();
+});
+
+test("an order given up and paid at the same moment: one of the two, never both", async () => {
+  for (let n = 0; n < 6; n += 1) {
+    const rig = await kitchen();
+    const made = await begin(rig, { lines: [torta(2)] });
+    const intent = (await rig.store.get("payments", made.payment.id)).intent_id;
+    const [gone] = await Promise.all([
+      rig.call("order.cancel", { token: made.token, unpaid: true }),
+      rig.gateway.finish(intent, "ok").then(() => rig.call("pay.settle", { paymentId: made.payment.id, token: made.payment.token }), () => null)
+    ]);
+    assert.equal(gone.ok, true, JSON.stringify(gone));
+    await rig.sweep();
+    const order = await rowOf(rig, made.token);
+    const payment = await rig.store.get("payments", made.payment.id);
+    const end = order.status + "|" + payment.status;
+    assert.ok(["received|succeeded", "expired|canceled"].includes(end), end);
+    assert.equal(payment.refunded_cents, 0);
+    assert.equal(await left(rig, "rolls"), order.status === "received" ? 4 : 6);
+    await rig.check();
+  }
+});
+
+test("giving up touches nobody else's order, and one whose minutes ran out is answered the same way", async () => {
+  const rig = await kitchen();
+  const other = await begin(rig, { lines: [torta(2)] });
+  const mine = await begin(rig, { lines: [torta(1)] });
+  await rig.ok("order.cancel", { token: mine.token });
+  assert.equal((await rowOf(rig, other.token)).status, "pending");
+  assert.equal((await rig.store.get("payments", other.payment.id)).status, "open");
+  assert.equal(await left(rig, "rolls"), 4);
+  await rig.refused("order.cancel", { token: mine.token.slice(0, 40) + "xyz" }, "not_found");
+  rig.clock.forward("30m");
+  await rig.sweep();
+  const gone = await rig.ok("order.cancel", { token: other.token, unpaid: true });
+  assert.deepEqual([gone.order.status, gone.refundedCents], ["expired", 0]);
+  await rig.check();
+});
+
+test("paid too late and sent back: giving up does not say that nothing was charged", async () => {
+  const rig = await kitchen();
+  const made = await begin(rig, { lines: [torta(6)] });
+  rig.clock.forward("20m");
+  await rig.ok("order.cancel", { token: made.token, unpaid: true });
+  await rig.ok("admin.stock.set", { id: "rolls", left: 0 }, rig.staff);
+  // The payment went through at the bank all the same.
+  const row = await rig.store.get("payments", made.payment.id);
+  await rig.store.update("payments", row.id, { status: "succeeded", captured_cents: row.amount_cents, refunded_cents: row.amount_cents });
+  assert.equal((await rig.ok("order.cancel", { token: made.token, unpaid: true })).message, "This order was not kept. What you paid goes back to you.");
+});
+
+test("the amount the page showed: when it is another one now, nothing happens and the new price is there", async () => {
+  const rig = await kitchen({ at: "2027-01-05 11:58" }); // the early price ends at 12:00
+  const args = want(rig, { lines: [torta(2)] });
+  const seen = await rig.ok("quote.get", { kind: "order", lines: args.lines });
+  rig.clock.forward("5m");
+  const refused = await rig.refused("order.start", Object.assign({ expectCents: seen.dueNowCents }, args), "conflict");
+  assert.ok(refused.cents > seen.dueNowCents);
+  assert.deepEqual([refused.field, refused.quote.dueNowCents, refused.quote.totalCents], ["expectCents", refused.cents, refused.cents]);
+  assert.deepEqual([(await rig.rows("orders")).length, (await rig.rows("payments")).length, await left(rig, "rolls")], [0, 0, 6]);
+  const made = await rig.ok("order.start", Object.assign({}, args, { expectCents: refused.cents }));
+  assert.equal(made.payment.amountCents, refused.cents);
+  // Sent again, it is the same order, whatever the price is by then.
+  assert.equal((await rig.ok("order.start", Object.assign({}, args, { expectCents: refused.cents }))).token, made.token);
   await rig.check();
 });
 
@@ -897,14 +1050,14 @@ async function owedFor(rig, made) {
 // A torta is $13.00 and $1.01 tax.
 const TORTA = 1401;
 
-test("money given back before pickup is owed again, in part and in full, and everybody says so", async () => {
+test("money given back before pickup that is still owed, in part and in full: everybody says so", async () => {
   for (const cents of [500, undefined]) {
     const rig = await kitchen();
     const made = await paid(rig, { lines: [torta()] });
     const back = cents || TORTA;
     for (const step of ["making", "ready"]) await move(rig, made.id, step);
     assert.equal(await owedFor(rig, made), 0);
-    await rig.ok("admin.refund", { paymentId: made.payment.id, amountCents: cents, idem: rig.idem() }, rig.owner);
+    await rig.ok("admin.refund", { paymentId: made.payment.id, amountCents: cents, stillOwed: true, idem: rig.idem() }, rig.owner);
     assert.equal(await owedFor(rig, made), back);
     const error = await rig.refused("admin.order.status", { id: made.id, status: "picked_up" }, "conflict", rig.staff);
     assert.equal(error.dueCents, back);
@@ -933,12 +1086,27 @@ test("money given back after pickup is not owed again, unless the owner says so,
   }
 });
 
+test("money given back before pickup when nobody says what it is for: a part was a kindness, all of it is owed again", async () => {
+  for (const cents of [500, TORTA]) {
+    const rig = await kitchen();
+    const made = await paid(rig, { lines: [torta()] });
+    for (const step of ["making", "ready"]) await move(rig, made.id, step);
+    await Ops.pay.refund(rig.ctx(), made.payment.id, cents, "missing");
+    const due = cents === TORTA ? TORTA : 0;
+    assert.equal(await owedFor(rig, made), due);
+    if (due) await rig.refused("admin.order.status", { id: made.id, status: "picked_up" }, "conflict", rig.staff);
+    await move(rig, made.id, "picked_up", due ? { pay: "cash", expectCents: due } : {});
+    assert.equal(await owedFor(rig, made), 0);
+    await rig.check();
+  }
+});
+
 test("a part given back before pickup and a part after it", async () => {
   const rig = await kitchen();
   const made = await paid(rig, { lines: [torta()] });
-  const refund = (amountCents) => rig.ok("admin.refund", { paymentId: made.payment.id, amountCents, idem: rig.idem() }, rig.owner);
+  const refund = (amountCents, stillOwed) => rig.ok("admin.refund", { paymentId: made.payment.id, amountCents, stillOwed, idem: rig.idem() }, rig.owner);
   for (const step of ["making", "ready"]) await move(rig, made.id, step);
-  await refund(300);
+  await refund(300, true);
   await move(rig, made.id, "picked_up", { pay: "reader", expectCents: 300 });
   await refund(400);
   assert.equal(await owedFor(rig, made), 0);
@@ -1081,6 +1249,28 @@ test("order.times: when it would be ready, the times to choose from, and what a 
   await rig.check();
 });
 
+test("order.times while someone is paying: their own order does not stand in front of itself", async () => {
+  const rig = await kitchen({ shop: (shop) => { shop.order.perSlot = 1; } });
+  const before = await rig.ok("order.times", { lines: [torta(6)] });
+  const made = await begin(rig, { lines: [torta(6)] });
+  await rig.refused("order.times", { lines: [torta(6)] }, "sold_out");
+  assert.ok((await rig.ok("order.times", { lines: [taco()] })).readyAt > before.readyAt, "for everybody else that time is taken");
+  assert.deepEqual(await rig.ok("order.times", { lines: [torta(6)], token: made.token }), before);
+  const short = await rig.refused("order.times", { lines: [torta(7)], token: made.token }, "sold_out");
+  assert.equal(short.items[0].left, null, "how many are left stays the business of the shop");
+  assert.equal(await left(rig, "rolls"), 0, "asking changes nothing");
+  await rig.refused("order.times", { lines: [taco()], token: made.token.slice(0, 40) + "xyz" }, "not_found");
+
+  // Its minutes are over, but the sweep has not come by yet.
+  rig.clock.forward("6m");
+  assert.equal((await rig.ok("order.times", { lines: [torta(6)], token: made.token })).ok, true);
+  // Paid it stands like any other.
+  const next = await kitchen({ shop: (shop) => { shop.order.perSlot = 1; } });
+  const done = await paid(next, { lines: [torta(6)] });
+  await next.refused("order.times", { lines: [torta(6)], token: done.token }, "sold_out");
+  await rig.check();
+});
+
 test("a shop that takes no orders still has its page, its stock and its line", async () => {
   const rig = await kitchen({ shop: (shop) => { shop.order = null; } });
   await rig.refused("order.start", want(rig), "not_ready");
@@ -1174,6 +1364,41 @@ test("tell me when it is back: once, today, and not more people than pieces", as
   await rig.ok("admin.stock.set", { id: "concha", left: 24 }, rig.staff);
   await rig.sweep();
   assert.equal((await queued(rig, "stock_back")).length, 3, "it was for that day only");
+  await rig.check();
+});
+
+test("tell me when it is back: an email is enough, a phone where texts are on, a name if they like", async () => {
+  const rig = await kitchen({ stock: { concha: 0, rolls: 6 } });
+  await rig.ok("stock.wait", { id: "concha", client: { email: "ana@example.com" }, idem: rig.idem() });
+  assert.equal((await rig.refused("stock.wait", { id: "concha", client: { phone: "+13105550142" }, idem: rig.idem() }, "bad_request")).field, "client.email");
+  assert.equal((await rig.refused("stock.wait", { id: "concha", client: {}, idem: rig.idem() }, "bad_request")).field, "client.email");
+  assert.equal((await rig.refused("stock.wait", { id: "concha", idem: rig.idem() }, "bad_request")).field, "client.email");
+  const [wait] = await rig.rows("waits");
+  assert.deepEqual([wait.contact.name, wait.contact.email], [null, "ana@example.com"]);
+  assert.equal((await rig.rows("clients", { email_lc: "ana@example.com" }))[0].name, null);
+  await rig.ok("admin.stock.set", { id: "concha", left: 5 }, rig.staff);
+  await rig.sweep();
+  const [mail] = rig.mail.filter((one) => one.to === "ana@example.com");
+  assert.match(mail.text, /concha is back today/i);
+  assert.ok(!/null|undefined/i.test(mail.subject + mail.text), mail.text);
+
+  // The client book and what the owner may ask about them do without a name.
+  const [client] = await rig.rows("clients", { email_lc: "ana@example.com" });
+  assert.equal((await rig.ok("admin.clients", {}, rig.owner)).rows.length, 0, "asking about a pastry makes nobody a customer");
+  await rig.ok("admin.client.get", { id: client.id }, rig.owner);
+  await rig.ok("admin.client.export", { id: client.id }, rig.owner);
+  await rig.ok("admin.client.erase", { id: client.id }, rig.owner);
+
+  // Somebody the shop knows keeps their name.
+  const known = rig.someone();
+  await paid(rig, { client: known });
+  await rig.ok("admin.stock.set", { id: "concha", left: 0 }, rig.staff);
+  await rig.ok("stock.wait", { id: "concha", client: { email: known.email }, idem: rig.idem() });
+  assert.equal((await rig.rows("clients", { email_lc: known.email.toLowerCase() }))[0].name, known.name);
+
+  const texts = await kitchen({ stock: { concha: 0 }, shop: (shop) => { shop.texts = true; } });
+  await texts.ok("stock.wait", { id: "concha", client: { phone: "+13105550142" }, idem: texts.idem() });
+  assert.equal((await texts.rows("waits")).length, 1);
   await rig.check();
 });
 

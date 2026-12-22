@@ -1325,7 +1325,7 @@
   function plainPurchase(row) {
     const detail = {};
     // A list of what stays, not of what goes: something new and personal in there is gone without anyone thinking of it.
-    for (const name of ["amountCents", "serviceId", "packId", "pack", "planId", "plan", "design", "deliverAt", "expiresAt", "subscriptionId", "cancelledAt"]) if (row.detail && given(row.detail[name])) detail[name] = row.detail[name];
+    for (const name of ["amountCents", "serviceId", "itemId", "packId", "pack", "planId", "plan", "design", "deliverAt", "expiresAt", "subscriptionId", "cancelledAt"]) if (row.detail && given(row.detail[name])) detail[name] = row.detail[name];
     if (row.detail && row.detail.lines) detail.lines = plainLines(row.detail.lines);
     return { contact: null, detail, quote: plainQuote(row.quote), ip_hash: null, idem_args: null, token_hash: null, link_v: row.link_v + 1 };
   }
@@ -1373,6 +1373,10 @@
       await tx.update("vouchers", row.id, { recipient: null, message: null });
       const purchase = row.purchase_id ? await tx.get("purchases", row.purchase_id) : null;
       if (purchase && purchase.detail) await tx.update("purchases", purchase.id, { detail: Object.assign({}, purchase.detail, { to: null, message: null }) });
+    }
+    // A gift that was never paid for has no card, but it was typed who it was for.
+    for (const purchase of await tx.find("purchases", { kind: "gift", status: "cancelled" })) {
+      if (purchase.detail && isTheirs(purchase.detail.to)) await tx.update("purchases", purchase.id, { detail: Object.assign({}, purchase.detail, { to: null, message: null }) });
     }
     return toCome;
   }

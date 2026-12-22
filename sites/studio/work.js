@@ -35,6 +35,7 @@ window.STUDIO = {
      off: true takes a site off both pages and out of the count.
      at: the hour of the shop's day its demo opens at (?demoTime). Pick one when the shop is open and half full.
      try is the line under the name while the site is open, both the line when its two sides stand next to each other.
+     pages: which, where, the line to try on it, and for the shop's side the screen it opens on when that is not its first.
      Order here is the order on the wall.
      strip, mid, slice, band: where the 390, 768, 1024 and 1024 wide pictures are cut, in pixels from the top, top, left and top.
      Pictures: shots/<id>-390.webp, -768, -1024, -1440, -strip and -slice, all taken by tools/shoot.mjs.
@@ -56,7 +57,7 @@ window.STUDIO = {
       built: ["Books the next open chair", "Keeps a card. Nothing is charged until the visit", "$20 if they don’t come", "Five haircuts paid ahead", "Gift cards"],
       palette: ["#8FB8DE", "#17202B", "#F7FBFF", "#09583F", "#1F3F94", "#7A2A6B", "#96260F"], type: ["Special Gothic"],
       light: "#8FB8DE", ground: "#8FB8DE", strip: 214, mid: 222, slice: 40, band: 462,
-      pages: [["site", "work/timetable/index.html"], ["client", "work/timetable/account.html", "Book first, then find it here"], ["owner", "work/timetable/owner.html", "Check in the next one"]] },
+      pages: [["site", "work/timetable/index.html"], ["client", "work/timetable/account.html", "Book first, then find it here"], ["owner", "work/timetable/owner.html", "Check out the one in the chair"]] },
 
     { id: "house-menu", style: "House Menu", trade: "barbers", client: "UPSCALE Members Barber Suite", short: "UPSCALE", status: "study",
       note: "House Menu, made for UPSCALE", asks: "What does it cost?", at: "11:20",
@@ -75,7 +76,7 @@ window.STUDIO = {
       built: ["Books with a $10 deposit", "Remembers the guard they had last time", "Gift cards and a first-visit code"],
       palette: ["#E3E5E6", "#B9BDC0", "#8C9195", "#4A4E52", "#111315", "#FF5B2E"], type: ["Bricolage Grotesque"],
       light: "#FF5B2E", ground: "#E3E5E6", strip: 216, mid: 140, slice: 10, band: 115,
-      pages: [["site", "work/fade-district/index.html"], ["client", "work/fade-district/account.html", "Book first, then find it here"], ["owner", "work/fade-district/owner.html", "Check in the next one"]] },
+      pages: [["site", "work/fade-district/index.html"], ["client", "work/fade-district/account.html", "Book first, then find it here"], ["owner", "work/fade-district/owner.html", "Check out the one in the chair"]] },
 
     { id: "studio", style: "Studio", trade: "barbers", client: "UPSCALE Members Barber Suite", short: "UPSCALE", status: "study",
       note: "Studio, made for UPSCALE", asks: "Which one do I need?", at: "11:20",
@@ -95,7 +96,7 @@ window.STUDIO = {
       built: ["One tick changes every price", "Books a day with a $50 deposit", "Small jobs keep a card instead", "Gift cards"],
       palette: ["#F7EA9A", "#18233D", "#FFFDF2", "#2E2A6B", "#B3261E"], type: ["Sofia Sans Extra Condensed", "Sofia Sans", "Courier Prime"],
       light: "#F7EA9A", ground: "#F7EA9A", strip: 32, mid: 36, slice: 4, band: 25,
-      pages: [["site", "work/work-order/index.html"], ["client", "work/work-order/account.html", "Book first, then find it here"], ["owner", "work/work-order/owner.html", "Check in the next car"]] },
+      pages: [["site", "work/work-order/index.html"], ["client", "work/work-order/account.html", "Book first, then find it here"], ["owner", "work/work-order/owner.html", "Check out the first car"]] },
 
     { id: "route", style: "Route", trade: "carcare", client: "Marea Mobile Detail", short: "Marea", status: "sample",
       note: "Route, sample shop", asks: "Which day are you near me?", at: "10:10",
@@ -135,7 +136,7 @@ window.STUDIO = {
       built: ["Four packages at his flyer’s prices", "A ZIP check for LA and Orange County", "Ask for a time without leaving the page"],
       palette: ["#0B0D10", "#EAF6FA", "#A8E6FF", "#EEF1F4"], type: ["Anybody", "Onest"],
       light: "#A8E6FF", ground: "#0B0D10", strip: 262, mid: 330, slice: 48, band: 190,
-      pages: [["site", "work/md-cleaning/index.html"], ["client", "work/md-cleaning/account.html", "Ask first, then find it here"], ["owner", "work/md-cleaning/owner.html", "Tell the next stop you’re coming"]] },
+      pages: [["site", "work/md-cleaning/index.html"], ["client", "work/md-cleaning/account.html", "Ask first, then find it here"], ["owner", "work/md-cleaning/owner.html", "Check out the car you’re at"]] },
 
     { id: "now-serving", style: "Now Serving", trade: "restaurants", client: "Ostuni Bros. Delicatessen", short: "Ostuni Bros.", status: "sample",
       note: "Now Serving, sample deli", asks: "When would mine be ready?", at: "11:50",
@@ -175,7 +176,7 @@ window.STUDIO = {
       built: ["Pounds, sides and price for any crowd", "Checks the date before anyone calls", "Pickup, brought to you, or cooked there", "Gift cards"],
       palette: ["#EFA92F", "#A3160F", "#17120D", "#FFF6E0"], type: ["Dela Gothic One", "Zilla Slab"],
       light: "#EFA92F", ground: "#EFA92F", strip: 136, mid: 160, slice: 90, band: 230,
-      pages: [["site", "work/over-the-coals/index.html"], ["client", "work/over-the-coals/account.html", "Ask first, then find it here"], ["owner", "work/over-the-coals/owner.html", "Open the next party"]] },
+      pages: [["site", "work/over-the-coals/index.html"], ["client", "work/over-the-coals/account.html", "Ask first, then find it here"], ["owner", "work/over-the-coals/owner.html", "Open a day with a party on it", "calendar"]] },
 
     { id: "con-todo", style: "Con Todo", trade: "restaurants", client: "Taqueria Los Güeros", short: "Los Güeros", status: "preview",
       note: "Con Todo, Los Güeros preview", asks: "What do you have?", at: "12:10",
@@ -204,7 +205,7 @@ window.STUDIO = {
       built: ["Every minute of a facial, drawn", "Says when they are done, not only when they start", "Books with $15 down"],
       palette: ["#FFAE73", "#3A1230", "#FFF4E6", "#EE7C92"], type: ["Parkinsans", "Reddit Sans"],
       light: "#FFAE73", ground: "#FFAE73", strip: 53, mid: 58, slice: 640, band: 85,
-      pages: [["site", "work/the-hour/index.html"], ["client", "work/the-hour/account.html", "Book first, then find it here"], ["owner", "work/the-hour/owner.html", "Check in the next one"]] },
+      pages: [["site", "work/the-hour/index.html"], ["client", "work/the-hour/account.html", "Book first, then find it here"], ["owner", "work/the-hour/owner.html", "Check out the one in the chair"]] },
 
     { id: "hot-cold", style: "Hot / Cold", trade: "spas", client: "Rounds Bathhouse", short: "Rounds", status: "sample",
       note: "Hot / Cold, sample bathhouse", asks: "When can I come in?", at: "14:10",
@@ -214,7 +215,7 @@ window.STUDIO = {
       built: ["Places left in every session", "Paid when they book", "Five sessions, or by the month"],
       palette: ["#DAF0F0", "#E65A34", "#0F222D", "#175467"], type: ["Epilogue", "Azeret Mono"],
       light: "#F0653E", ground: "#DAF0F0", strip: 288, mid: 276, slice: 836, band: 250,
-      pages: [["site", "work/hot-cold/index.html"], ["client", "work/hot-cold/account.html", "Book first, then find it here"], ["owner", "work/hot-cold/owner.html", "Check in the next guest"]] },
+      pages: [["site", "work/hot-cold/index.html"], ["client", "work/hot-cold/account.html", "Book first, then find it here"], ["owner", "work/hot-cold/owner.html", "Finish the first session"]] },
 
     { id: "pressure-map", style: "Pressure Map", trade: "spas", client: "Rhomboid", short: "Rhomboid", status: "sample",
       note: "Pressure Map, sample studio", asks: "What do I book for my neck?", at: "11:20",
@@ -225,7 +226,7 @@ window.STUDIO = {
       light: "#A7CDBD", ground: "#A7CDBD", strip: 318, mid: 336, slice: 172, band: 270,
       pages: [["site", "work/pressure-map/index.html"], ["client", "work/pressure-map/account.html", "Book first, then find it here"], ["owner", "work/pressure-map/owner.html", "Check in the next one"]] },
 
-    { id: "linen", style: "Linen", trade: "spas", client: "Lumevina", short: "Lumevina", status: "request",
+    { id: "linen", style: "Linen", trade: "spas", client: "Lumevina", short: "Lumevina", status: "request", off: true, // until its owner agrees
       note: "Linen, shown on request", asks: "What is right for my skin?", at: "",
       leads: "Made for Lumevina. There is no copy here to open.",
       try: "",

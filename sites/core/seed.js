@@ -167,7 +167,7 @@
 
   /* ---------- a few milliseconds at a time ---------- */
 
-  const SLICE = 6; // ms of work before the page gets its turn
+  const SLICE = 12; // ms of work before the page gets its turn
 
   function clockNow() {
     return root.performance ? root.performance.now() : Date.now();
@@ -180,7 +180,10 @@
     let since = clockNow();
     const pause = () => new Promise((resolve) => {
       if (!channel) { root.setTimeout(resolve, 0); return; }
-      channel.port1.onmessage = () => resolve();
+      channel.port1.onmessage = () => {
+        if (channel.port1.unref) channel.port1.unref(); // in Node an open port would keep a finished program running
+        resolve();
+      };
       channel.port2.postMessage(null);
     });
     return {
@@ -1999,7 +2002,7 @@
 
   // About how many letters a row of a table is in the store. The rest are about as long as a payment.
   const WEIGHT = { bookings: 1350, orders: 1400, purchases: 1300, clients: 350, reservations: 270 };
-  const PART = 160000; // letters. The store writes a part in one go, and that is a stop for the page
+  const PART = 400000; // letters. The store writes a part in one go, and that is a stop for the page
 
   /* In parts, each one a transaction. FILLING says that there is more to come, so a page that was closed halfway is
      found out (see finishFill). When a part fails, nothing stays. */

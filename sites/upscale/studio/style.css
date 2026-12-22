@@ -139,7 +139,7 @@ a.word { display: inline-grid; align-items: center; }
 
 /* who it is for */
 .chosen { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 0 1rem; }
-.chosen .ask { flex: 1 1 12rem; font-size: 1.4375rem; padding-top: .3125rem; }
+.chosen .ask { flex: 1 1 12rem; min-width: 0; max-width: 100%; font-size: min(1.4375rem, 12vw); padding-top: .3125rem; }
 .fields { display: grid; gap: .875rem; max-width: 32rem; margin-top: .75rem; }
 .fields .main { width: 100%; min-height: 3.5rem; font-size: 1.1875rem; }
 .field label { display: block; margin-bottom: .25rem; font-weight: 600; }
@@ -196,7 +196,7 @@ a.word { display: inline-grid; align-items: center; }
 .c-paylink a { display: inline-grid; align-items: center; min-height: 2.75rem; }
 
 /* booked */
-.booked { margin-top: 1.25rem; font-size: 2.0625rem; line-height: 1.14; text-wrap: balance; }
+.booked { margin-top: 1.25rem; font-size: min(2.0625rem, 13vw); line-height: 1.14; text-wrap: balance; }
 .booked + .say { margin-top: .625rem; }
 .booked ~ .aside { margin-top: .75rem; }
 .aside a, .say a { font-weight: 600; }
@@ -238,6 +238,9 @@ h2 { font-size: 2.0625rem; line-height: 1.12; }
 /* ---- your visits ---- */
 
 .is-waiting { visibility: hidden; }
+/* "Wednesday" stays whole when somebody doubles the size of their text. */
+[data-page] h1 { font-size: min(2.625rem, 14vw); }
+.after, .aside { overflow-wrap: anywhere; }
 .question > h2 { padding: 2.5rem var(--side) .75rem; }
 .lead { padding: 0 var(--side) 1.125rem; }
 .lead p + p { margin-top: .25rem; }

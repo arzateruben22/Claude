@@ -25,11 +25,11 @@ Style names are what the showcase calls them. "Made up" means a sample shop that
 | Restaurants | Tray & Tongs | `tray-and-tongs/` | La Vitrina | Made up |
 | Restaurants | Over the Coals | `over-the-coals/` | Pinquito Barbecue Co. | Made up |
 | Restaurants | Now Serving | `now-serving/` | Ostuni Bros. Delicatessen | Made up |
-| Spas | Linen | branch `claude/holiday-sale`, `lumevina/` | Lumevina | Real, no copy here, shown on request |
 | Spas | Stationery | `stationery/` | Marchbank | Made up |
 | Spas | The Hour | `the-hour/` | Back by One | Made up |
 | Spas | Hot / Cold | `hot-cold/` | Rounds Bathhouse | Made up |
 | Spas | Pressure Map | `pressure-map/` | Rhomboid | Made up |
+| Spas | Cat Eye | `cat-eye/` | Slow Magnet | Made up |
 
 Each folder has the site (`index.html`), the page its emailed links open (`account.html`), the owner's side (`owner.html`), every fact in one file (`shop.js`) and a `README.md` with what is sample, what is missing and where to change things.
 
@@ -42,6 +42,7 @@ Each folder has the site (`index.html`), the page its emailed links open (`accou
 | `tools/` | `qa.js`, the checks every page has to pass |
 | `basalt/` | The old address of UPSCALE's booking app. It sends people to `upscale-site/account.html` |
 | `shawarma-queen/` | Paused, off the showcase |
+| `lumevina/` on branch `claude/holiday-sale` | Lumevina, a client's live site. There is no copy of it on this branch, and it stays switched off in the showcase until its owner agrees |
 
 ## See everything
 

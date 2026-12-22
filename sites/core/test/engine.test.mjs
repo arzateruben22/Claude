@@ -2304,7 +2304,9 @@ describe("messages", () => {
     const text = (sums, now, more) => E.message("booking_reminder", { policy, sums, now, ...more }, c).text;
     const sums = { paidCents: 0, leftCents: 2250, laterCents: 2250, heldCents: 0, holdAt: TUE - 72 * HOUR };
     assert.ok(text(sums, TUE - 96 * HOUR).includes([sentences.now, sentences.later, sentences.cancel].join(" ")));
-    assert.ok(text({ ...sums, heldCents: 5000 }, TUE - 23 * HOUR).includes("$50 is held on your card, not charged. " + sentences.later + " The time to cancel for free has passed. If you cancel now, the $50 is charged."));
+    assert.ok(text({ ...sums, heldCents: 5000 }, TUE - 23 * HOUR).includes("$50 is held on your card, not charged. " + sentences.later + " The free time to cancel ended Mon, Jan 4 at 2:30 PM. If you cancel now, the $50 is charged."));
+    const known = E.message("booking_reminder", { policy: { ...policy, lateFeeCents: 5000 }, sums: { ...sums, heldCents: 5000 }, now: TUE - 23 * HOUR, payCard: { brand: "visa", last4: "4242" } }, c).text;
+    assert.ok(known.includes("The free time to cancel ended Mon, Jan 4 at 2:30 PM. Canceling now costs $50, taken from the hold on Visa ending 4242."), known);
     assert.ok(!text(sums, TUE - 48 * HOUR).includes("is held on it"), "the day of the hold is over and nothing is held");
     assert.ok(!text({ ...sums, leftCents: 0 }, TUE - 96 * HOUR).includes("$22.50"));
     assert.ok(text({ ...sums, leftCents: 3000 }, TUE - 96 * HOUR).includes("The remaining $30 is due at your visit."));
@@ -2320,6 +2322,20 @@ describe("messages", () => {
     assert.ok(back.includes("A reminder of your visit to Test Shop."));
     const away = text({ paidCents: 2000, leftCents: 2000, laterCents: 2000, totalCents: 4000 }, true);
     assert.ok(away.includes("A reminder of your booking with Test Shop.") && away.includes("If you are not there, a $40"), away);
+  });
+  test("another word for a visit is read everywhere, and only a plain word is taken", () => {
+    const own = shop({ words: { visit: "drop-off" }, policy: DEPOSIT });
+    assert.equal(E.publicConfig(own).words.visit, "drop-off");
+    assert.equal(E.publicConfig(c).words.visit, "visit");
+    const said = good(own, book()).policy.sentences;
+    assert.equal(said.later, "The remaining $22.50 is due at your drop-off.");
+    assert.equal(said.cancel, "Free to cancel up to 24 hours before your drop-off. After that the deposit is kept.");
+    for (const name of names.filter((one) => !["thanks", "come_back", "owner_alert"].includes(one))) {
+      const m = E.message(name, { ...full, money: [] }, own);
+      assert.ok(!/\bvisit\b/i.test(m.subject + m.text + m.sms), name + ": " + m.subject + m.text + m.sms);
+    }
+    assert.ok(E.message("booking_moved", full, own).subject.startsWith("Your drop-off at Test Shop has moved"));
+    for (const words of [{ visit: "Drop-off" }, { visit: "" }, { visit: "<b>" }, { visit: "x".repeat(40) }, { visits: "a" }, "drop-off"]) assert.throws(() => shop({ words }), /words/, JSON.stringify(words));
   });
   test("a text message says what is paid, left and held", () => {
     const m = E.message("booking_confirmed", { when: TUE, sums: { paidCents: 2250, leftCents: 2250, heldCents: 0 }, forms: [{ id: "f", name: "Health form" }], links }, c);

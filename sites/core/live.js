@@ -2,7 +2,7 @@
 
    Only loaded when shop.js has `live` set. In a demo the operations run in the page.
 
-     const live = CoreLive.make(shop, { fetch, timeoutMs });
+     const live = CoreLive.make(shop, { fetch, timeoutMs, sentence });
      await live.call("book.start", args, sessionToken) -> { ok: true, ... } | { ok: false, error: { code, message, field } }
 
    call never rejects. A refusal comes back exactly as the server gave it. When there is no
@@ -27,9 +27,15 @@
     return { ok: false, error: { code: "server", message: message, field: null, noAnswer: true } };
   }
 
+  /* What the server said, when it is words. A lone code word is not, and must not reach a visitor.
+     core.js hands in its own (`sentence`), which knows a sentence for every code. */
+  function plainSentence(error) {
+    return typeof error.message === "string" && /\S\s+\S/.test(error.message) ? error.message : SAY.broken;
+  }
+
   /* An answer is only an answer when it has the shape section 9 promises. A page from a
      proxy, a half answer, or an "ok" that came with an error status does not count. */
-  function readAnswer(status, text) {
+  function readAnswer(status, text, sentence) {
     let body = null;
     try {
       body = JSON.parse(text);
@@ -42,7 +48,7 @@
     if (!error || typeof error.code !== "string") return noAnswer(SAY.broken);
     return {
       ok: false,
-      error: Object.assign({}, error, { message: typeof error.message === "string" && error.message ? error.message : SAY.broken, field: error.field || null })
+      error: Object.assign({}, error, { message: sentence(error), field: error.field || null })
     };
   }
 
@@ -75,7 +81,7 @@
       const timer = root.setTimeout(function () { late = true; stopper.abort(); }, timeoutMs);
       try {
         const response = await send(shop.live.api, requestOf(op, args, session, stopper.signal));
-        return readAnswer(response.status, await response.text());
+        return readAnswer(response.status, await response.text(), settings.sentence || plainSentence);
       } catch (err) {
         return noAnswer(late ? SAY.slow : SAY.offline);
       } finally {

@@ -24,9 +24,10 @@
      advance(ms)                  optional. Moves the gateway's clock forward and lets everything that
                                   falls due happen: plans renew, holds lapse. May be async. Without it
                                   the tests that need time to pass are skipped.
-     refunds                      optional. { fail(refundRef), pass(refundRef), slow(on) }: the bank sends a
-                                  refund back, a refund that was on its way arrives, and whether new
-                                  ones start out on their way. Without it those tests are skipped.
+     refunds                      optional. { fail(refundRef, why), pass(refundRef), slow(on), lowBalance(on) }:
+                                  the bank sends a refund back, a refund that was on its way arrives,
+                                  whether new ones start out on their way, and whether the shop's balance
+                                  is too low for them. Without it those tests are skipped.
      close()                      optional. Called when a test is done.
 
    What this suite pins that API.md section 8 does not spell out
@@ -91,7 +92,11 @@
       "pending", "succeeded" or "failed"; failure is a word when it failed.
       A refund the bank sent back days later is "failed" there and is not in
       refundedCents any more. One that is only on its way still is. A gateway
-      that can not tell leaves refunds out: never an empty list by mistake. */
+      that can not tell leaves refunds out: never an empty list by mistake.
+  21. waitsFor, in the answer of refund() and in each entry of refunds, is
+      "balance" while the refund waits for the shop's own balance to cover it.
+      It goes out by itself then, or it fails with "insufficient_funds". For
+      any other refund it is null, also for one that waits for the bank. */
 
 import { strict as assert } from "node:assert";
 
@@ -739,7 +744,7 @@ export default async function gatewayContract(t, makeGateway) {
     assert.deepEqual((await h.gateway.get(it.intentId)).refunds, [], "none yet");
     const args = [refundArgs(it.intentId, 1500), refundArgs(it.intentId, 700)];
     const made = [await h.gateway.refund(args[0]), await h.gateway.refund(args[1])];
-    const want = made.map((one, n) => ({ refundRef: one.refundRef, refundId: args[n].id, amountCents: args[n].amountCents, status: "succeeded", failure: null }));
+    const want = made.map((one, n) => ({ refundRef: one.refundRef, refundId: args[n].id, amountCents: args[n].amountCents, status: "succeeded", failure: null, waitsFor: null }));
     assert.deepEqual((await h.gateway.get(it.intentId)).refunds, want);
   });
 
@@ -803,6 +808,27 @@ export default async function gatewayContract(t, makeGateway) {
     await h.refunds.pass(made[0].refundRef);
     await h.refunds.fail(made[1].refundRef);
     assert.deepEqual(await seen(), [1000, "succeeded", "failed"]);
+  });
+
+  await withBank("refund: more than the shop's balance holds waits for it, says so, and then goes out or not", async (h) => {
+    await h.refunds.lowBalance(true);
+    const it = await paid(h, 4500);
+    const args = [refundArgs(it.intentId, 1000), refundArgs(it.intentId, 600)];
+    const made = [await h.gateway.refund(args[0]), await h.gateway.refund(args[1])];
+    assert.deepEqual(made.map((one) => [one.status, one.waitsFor]), [["pending", "balance"], ["pending", "balance"]]);
+    const seen = async () => {
+      const state = await h.gateway.get(it.intentId);
+      return [state.refundedCents, ...state.refunds.map((one) => [one.status, one.waitsFor, one.failure].join())];
+    };
+    assert.deepEqual(await seen(), [1600, "pending,balance,", "pending,balance,"]);
+    await h.refunds.lowBalance(false);
+    await h.refunds.pass(made[0].refundRef);
+    await h.refunds.fail(made[1].refundRef, "insufficient_funds");
+    assert.deepEqual(await seen(), [1000, "succeeded,,", "failed,,insufficient_funds"]);
+    // One that waits for the bank is not waiting for the balance.
+    await h.refunds.slow(true);
+    const other = await h.gateway.refund(refundArgs(it.intentId, 200));
+    assert.deepEqual([other.status, other.waitsFor], ["pending", null]);
   });
 
   await withBank("refund: sent back after a part capture", async (h) => {
