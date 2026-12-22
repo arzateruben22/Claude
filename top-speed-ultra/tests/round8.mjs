@@ -11,6 +11,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const suites = {
+  'online-free-drive': ['online-client','online-server','online-roads','online-migrations','online-worker','online-clients','online-drive-pages'],
   'ultra-rewards': ['ultra-ledger','ultra-events','ultra-rarity','ultra-sim','ultra-preview','ultra-finish','ultra-storeflow','ultra-rewards'],
   'ultra-wardrobe': ['wardrobe','wardrobe-menu','wardrobe-wallet','wardrobe-stage'],
   'ultra-garage': ['ultra-garage','crew-arrival','ultra-garage-render','ultra-garage-frames'],
@@ -37,7 +38,7 @@ export async function round8({ root, game, only, group, check }) {
           args.push(wallet);
         }
         if (id === 'ultra-rewards' && has(script('wardrobe')) && has(script('ultra-garage'))) args.push('--integrated');
-        if (['cloud-metrics','ultra-accounts','showcase-api'].includes(id)) {
+        if (['cloud-metrics','ultra-accounts','showcase-api','online-migrations'].includes(id)) {
           const db = (id === 'showcase-api' && process.env.R8_DB) || 'tests/out/r8-db';
           const pglite = () => has(resolve(root, db, 'node_modules/@electric-sql/pglite/dist/index.js'));
           // A clean checkout installs the pinned fixture once (npm's registry; tests/out is ignored), so npm test

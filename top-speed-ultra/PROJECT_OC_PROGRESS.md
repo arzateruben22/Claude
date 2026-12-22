@@ -1,5 +1,11 @@
 # Project OC: progress log
 
+## Owner test · Cloudflare rooms · December 21, 2026 · 5:22 PM PT
+
+Brought the December 9 Worker onto the current game with a private Free Drive authority, an opt-in test adapter, two-way blocks, reports and host removal. The normal client still has no connection. The vehicle protocol carries a separate travel heading, lift and a common Anaheim deck. A refused update returns a correction. Five consecutive refusals disconnect. The host can rejoin for five minutes. Eight seats include the host. The private account allowlist is narrower. No names or free chat in the car messages. No deployment.
+
+TypeScript passed on the application and Worker, including server/drive. Node client 9/9, server 25/25, Worker 5/5. The local PGlite replay applied all eight migrations twice. Four room tables enforce row-level security, 18 client permission checks were refused as expected, and account deletion removed the block. Roads 10/10 on the base and 10/10 against #60 via DRIVE_GAME_ROOT. Zero misses in 1,926,127 freeway probes on each map, 214,031 or 420,293 city probes and 24 or 10,414 flare probes. Checked heights for 462 or 1,190 ordered exit pairs. All results here are local. The deployed Worker, an actual phone network and two-device operation have not been tested.
+
 ## One drive · December 20, 2026 · 10:40 PM PT
 
 * #54 limits Park to walking speed, records the pose at the tap, stages shader and shadow setup, protects driving materials and defers readback during the camera move. #50 selects the correct watch wearer in the fixture and restores the original selection. Focused watch render went from 1/2 to 2/2 with 3.8 mm clearance on all four sides. Warm-up tests went from 7/7 to 10/10. The venue exit, sky and Anaheim coast scripts passed 3/3.

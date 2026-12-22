@@ -1,5 +1,9 @@
 # Project OC: session handoff
 
+## Owner test · Cloudflare rooms · December 21, 2026 · 5:22 PM PT
+
+Keep rooms off and the public button at Coming soon. Use server/rooms/README.md and server/drive/README.md. The owner must provide private hosting and accounts outside the repository before any live trial. The Dec 9 local venue fixture is test-only. Do not apply #59’s Realtime proposal. Keep #61 as an unmerged reference. Rebake after road changes.
+
 The owner runs daytime sessions on Opus 5.5 and overnight sessions on Fable 5.1 (`CLAUDE.md`, Model policy). Every
 session starts cold, so this file holds the current state and a ready-to-paste prompt for each kind of session.
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
