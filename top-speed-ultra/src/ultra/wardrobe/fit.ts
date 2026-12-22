@@ -29,7 +29,7 @@ export function fitted(base:Look, selection?:Selection):Look {
     case 'navy_bomber_cobalt_wave': tee(0xf5f6fa); coat(0x14285c,FAB.nylon,{edge:0x2b4a96,puff:0.01,rib:0x0d1733}); break;
     case 'prism_moto': tee(0x12111b); coat(0x241d38,FAB.leather,{edge:0x54427e,puff:0.006}); break;
     case 'black_crown_bomber':
-      tee(0x3b3948,FAB.brocade); coat(0x1d1c27,FAB.velvet,{edge:0x55525f,puff:0.006,cuff:0xf3e4c7});
+      tee(0x5a586b,FAB.brocade); coat(0x1d1c27,FAB.velvet,{edge:0x55525f,puff:0.006,cuff:0xf3e4c7});
       // (Chad keeps his own, the diamond one)
       if (!l.acc.watch?.diamonds) l.acc.watch = undefined;
       l.acc.fitBand = undefined; l.acc.bangle = undefined;

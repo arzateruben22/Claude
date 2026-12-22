@@ -79,8 +79,8 @@ export class Kit {
       this.plate(b, [[a[0] - 0.003, a[1] - 0.012], [a[0] + 0.003, a[1] - 0.012], [a[0] + 0.004, a[1] - 0.032], [a[0] - 0.004, a[1] - 0.032]], lift + 0.003, 0.0025, c, FAB.metal); }
   }
   /** a band round the body: a hem, a belt (y at its middle, h high, `out` proud of the body) */
-  belt(yy: number, h: number, out: number, c: number, fab: number, o: BoxOpts & { bone?: number } = {}) {
-    const H = this.H; this.box(o.bone ?? (yy > 0.495 ? B.chest : B.hips), [0, yy * H, 0], [(this.half(yy) + out * H) * 2, h * H, this.y.td + out * 2 * H], c, fab, { r: 0.006, ...o });
+  belt(yy: number, h: number, out: number, c: number, fab: number, o: BoxOpts & { bone?: number; /** proud of the sides, where no front lies under it */ side?: number } = {}) {
+    const H = this.H; this.box(o.bone ?? (yy > 0.495 ? B.chest : B.hips), [0, yy * H, 0], [(this.half(yy) + (o.side ?? out) * H) * 2, h * H, this.y.td + out * 2 * H], c, fab, { r: 0.006, ...o });
   }
   bones(sd: Side) { return sd === 1 ? { arm: B.armL, fore: B.foreL, hand: B.handL, fing: B.fingL, thigh: B.thighL, shin: B.shinL, foot: B.footL } : { arm: B.armR, fore: B.foreR, hand: B.handR, fing: B.fingR, thigh: B.thighR, shin: B.shinR, foot: B.footR }; }
   /** a band round an arm from t0 to t1 (shares of H down from the shoulder's pivot; the elbow at 0.15, the wrist at 0.28) */

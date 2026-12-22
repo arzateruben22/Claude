@@ -93,7 +93,7 @@ export function signature(m:MeshBuild, l:Look, y:Layout, preview:boolean, lod:nu
   let peak = y.H;
   for (let i=1;i<m.pos.length;i+=3) peak = Math.max(peak,m.pos[i]);
   const [dy,dz] = sockets[l.id];
-  const origin = new T.Vector3(0, peak + (muse ? dy*w : 0), muse ? dz*w : 0);
+  const origin = new T.Vector3(0, peak + (muse ? dy*w : l.id === 'marcus-bell' ? -0.05*w : 0), muse ? dz*w : 0);
   const ranges:{from:number; end:number; name:string; pivot:T.Vector3}[] = [];
   for (const node of model.nodes) {
     // In a venue, keep the fitted pin and loops. The long ends are for the

@@ -5,6 +5,12 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Better clothes by rarity · December 22, 2026 · 2:08 PM PT
+
+Branch `claude/better-clothes-2026-12-22`, from v97. Brief `owner-refs/briefs/better-clothes-2026-12-22.md` on `claude/pursuit-one`; pictures and checks in
+`control/onfoot/better-clothes-2026-12-22/` and the PROGRESS entry of the same time. Done: the six sets, the wheel, the Wardrobe, the case reveal, one review, one repair.
+Left: merge and release (the joining chat); new sets, one per rarity, only after the owner says yes to their design pictures.
+
 ## Stadium and exterior review · December 22, 2026 · 12:19 PT
 
 [PR #63](https://github.com/arzateruben22/Claude/pull/63) is on `codex/stadium-sign-2026-12-22`. [Proof, memory, results and camera commands](control/onfoot/schefller-2026-12-21/22-checks.md). The R, cap gate, palm, exterior and warmer December sunset are shared by the relevant scenes. The corner at the eastern end of the planter shows three piers. The extra view across Dupont shows more of the long wing, with the crosswalk in front. The freeway barrier obscures the stadium base.

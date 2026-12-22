@@ -25,11 +25,11 @@ export function plumTop(k: Kit) {
     if (!far) for (let i = 0; i < 2; i++) k.button(B.chest, sd * 0.043, 0.54 - i * 0.03, 0.0125, 0.0085, ROSE); });
   // pocket square, flower pin, watch chain
   if (!far) {
-    k.plate(B.chest, [[0.094, 0.641], [0.125, 0.645], [0.125, 0.65], [0.117, 0.664], [0.11, 0.652], [0.102, 0.667], [0.094, 0.648]], 0.0125, 0.004, BLUSH, FAB.satin); k.strip(B.chest, [0.09, 0.64], [0.129, 0.645], 0.008, 0.0168, SATIN, FAB.velvet);
+    k.plate(B.chest, [[0.094, 0.641], [0.125, 0.645], [0.125, 0.656], [0.094, 0.652]], 0.0125, 0.004, BLUSH, FAB.satin); k.strip(B.chest, [0.09, 0.64], [0.129, 0.645], 0.008, 0.0168, SATIN, FAB.velvet);
     for (let i = 0; i < 5; i++) k.leaf(B.chest, [-0.088, 0.675], (i / 5) * Math.PI * 2 + 0.3, 0.013, 0.011, 0.016, ROSE); k.stone(B.chest, F(-0.088, 0.675, 0.018), [0, 0, 1], 0.0042, 0xffd9c2, ROSE);
     k.chain(B.chest, F(0.043, 0.51, 0.018), F(0.115, 0.525, 0.014), 0.026, 0.0034, ROSE, 0.5);
   }
-  k.belt(0.499, 0.016, 0.0095, SATIN, FAB.velvet, { bone: B.hips, edge: ROSE }); k.plate(B.hips, [[-0.058, 0.489], [-0.026, 0.489], [-0.026, 0.509], [-0.058, 0.509]], 0.0095, 0.006, ROSE, FAB.metal);
+  k.belt(0.499, 0.016, 0.0142, SATIN, FAB.velvet, { bone: B.hips, edge: ROSE, side: 0.0055 }); k.plate(B.hips, [[-0.058, 0.489], [-0.026, 0.489], [-0.026, 0.509], [-0.058, 0.509]], 0.0142, 0.006, ROSE, FAB.metal);
   // the skirts of the coat, to just above the knee, a vent behind; blush satin inside
   k.sides((sd) => k.drape(sd, (u, v) => { const f = mixN(sd === 1 ? 0 : 0.055 * v, 1 - 0.01 * v, u), yy = mixN(0.5, 0.262 + 0.014 * (1 - u), v); return k.round(sd, f, 0.007 + (sd === 1 ? 0.003 : 0) + 0.021 * v + 0.0035 * v * Math.sin(u * 20), yy); },
     near ? 22 : far ? 4 : 11, near ? 9 : far ? 2 : 5, PLUM, FAB.wool, { lining: 0xd59aa9, follow: 0.6, sway: (u, v) => v * v * (0.15 + 0.35 * u), band: far ? undefined : [0.95, 0.985, ROSE, FAB.thread] }));
@@ -73,8 +73,8 @@ export function raceTop(k: Kit) {
   const { H, fz, near, far, y } = k, F = (x: number, yy: number, l: number): V3 => [x * H, yy * H, fz + l * H], waist = k.half(0.5) / H, sh = k.half(0.77) / H, hip = k.half(0.42) / H;
   k.sides((sd) => {
     const m = (p: P2[]): P2[] => p.map(([x, yy]) => [sd * x, yy]);
-    k.plate(B.chest, m([[0.0045, 0.492], [waist - 0.012, 0.492], [sh - 0.014, 0.768], [0.03, 0.768], [0.0045, 0.755]]), 0, 0.008, SILV, FAB.nylon, { edge: SEDGE });
-    k.plate(B.hips, m([[0.0045, 0.392], [hip - 0.012, 0.392], [hip - 0.012, 0.506], [0.0045, 0.506]]), 0, 0.008, SILV, FAB.nylon, { edge: SEDGE });
+    k.plate(B.chest, m([[0.0045, 0.492], [waist - 0.005, 0.492], [sh - 0.007, 0.768], [0.03, 0.768], [0.0045, 0.755]]), 0, 0.008, SILV, FAB.nylon, { edge: SEDGE });
+    k.plate(B.hips, m([[0.0045, 0.392], [hip - 0.005, 0.392], [hip - 0.005, 0.506], [0.0045, 0.506]]), 0, 0.008, SILV, FAB.nylon, { edge: SEDGE });
     // graphite armour: a yoke that dives to the zip, side panels, and the ice line along it
     k.plate(B.chest, m([[0.012, 0.64], [0.012, 0.612], [sh - 0.017, 0.7], [sh - 0.015, 0.752], [0.1, 0.752]]), 0.008, 0.0042, COAL, FAB.quilt, { edge: CEDGE });
     k.plate(B.chest, m([[0.012, 0.606], [0.012, 0.598], [sh - 0.018, 0.686], [sh - 0.018, 0.694]]), 0.008, 0.0034, ICE, FAB.glow);

@@ -410,7 +410,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     }
     // an outfit's trims: rings round the sleeve, and a pair of studs on the back of it, toward the driver's eyes
     if (sl.kind === 'long') for (const t of look.trims ?? []) {
-      const fore = t.part === 'fore', dir = fore ? fd : ud, M = t.metal ? metalM : clothM;
+      const fore = t.part === 'fore', dir = fore ? fd : ud, M = t.metal && !look.watch?.diamonds ? metalM : clothM;   // (Chad's arms stay two draw calls)
       const p = (x: number) => fore ? at(lenF - x * k - up) : s.E0.clone().addScaledVector(ud, -x * k);
       const mid = (t.from + t.to) / 2, f = 1 + ((taper?.[1] ?? 1) - 1) * Math.min(1, Math.max(0, 1 - (mid * k + up) / lenF));
       const w = (fore ? sleeveW * f : upW + 0.008) + t.grow, d = (fore ? sleeveD * f : upD + 0.008) + t.grow;

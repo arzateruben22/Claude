@@ -39,7 +39,6 @@ export function teeTop(k: Kit) {
   wave(k, -0.092, 0.092, 0.65, 0.0085, 0.017, 0.002, INK, FAB.cotton, false);
   wave(k, -0.074, 0.074, 0.626, 0.0085, 0.0105, 0.002, INK, FAB.cotton, false);
   if (!far) wave(k, -0.045, 0.045, 0.608, 0.007, 0.005, 0.002, INK, FAB.cotton, false);
-  wave(k, -0.055, 0.055, 0.722, 0.0065, 0.0095, 0.001, INK, FAB.cotton, true);
 }
 
 export function bomberTop(k: Kit) {
@@ -106,8 +105,10 @@ export function motoTop(k: Kit) {
   k.plate(B.hips, [[-0.03, 0.473], [0.012, 0.473], [0.012, 0.505], [-0.03, 0.505]], 0.0125, 0.0055, STEEL, FAB.metal); if (!far) k.plate(B.hips, [[-0.021, 0.48], [0.003, 0.48], [0.003, 0.498], [-0.021, 0.498]], 0.0145, 0.005, 0x15121f, FAB.leather);
   k.as(FAB.prism, () => k.m.box(B.hips, F(0.035, 0.432, 0.018), [0.022 * H, 0.1 * H, 0.006 * H], FILM, { seg: far ? 0 : 1, r: 0.004 }), (_x, yy) => step(0.48 * H, 0.38 * H, yy) * 0.45);
   if (!far) { k.chain(B.hips, F(0.062, 0.482, 0.018), [0.142 * H, 0.478 * H, fz * 0.3], 0.05, 0.0042, STEEL, 0.5); k.chain(B.hips, F(0.066, 0.48, 0.018), [0.142 * H, 0.474 * H, fz * 0.2], 0.075, 0.0034, VIO, 0.65); }
-  // the back: three long shards of film, edged in light (our own figure)
-  ([[-0.062, 0.63, -0.018, 0.75, 0.03], [-0.012, 0.6, 0.012, 0.765, 0.034], [0.034, 0.635, 0.064, 0.738, 0.028]] as const).forEach(([x0, y0, x1, y1, w], i) => k.plate(B.chest, [[x0, y0], [x0 + w * 0.9, y0 + 0.052], [x1, y1], [x1 - w * 0.75, y1 - 0.058]], 0.001 + i * 0.0012, 0.0045, [FILM, 0x7d7bff, 0xff5cc8][i], FAB.prism, { back: true, edge: 0xffffff }));
+  // the back: a cut gem seen from the side, each facet its own film (our own figure)
+  const gem: [P2[], number][] = [[[[-0.052, 0.742], [-0.026, 0.742], [-0.036, 0.702], [-0.082, 0.702]], 0x7d7bff], [[[-0.023, 0.742], [0.023, 0.742], [0.033, 0.702], [-0.033, 0.702]], FILM], [[[0.052, 0.742], [0.026, 0.742], [0.036, 0.702], [0.082, 0.702]], 0xff5cc8],
+    [[[-0.08, 0.698], [-0.036, 0.698], [-0.005, 0.605]], 0xff5cc8], [[[-0.032, 0.698], [0.032, 0.698], [0, 0.6]], 0x7d7bff], [[[0.08, 0.698], [0.036, 0.698], [0.005, 0.605]], FILM]];
+  gem.forEach(([p, c], i) => k.plate(B.chest, p, 0.001, 0.0045 + (i % 2) * 0.0006, c, FAB.prism, { back: true, edge: 0xffffff }));
   k.strip(B.chest, [-waist + 0.006, 0.565], [waist - 0.006, 0.565], 0.016, 0.002, 0x15121f, FAB.leather, true);
   k.box(B.hips, [-0.045 * H, 0.462 * H, -fz - 0.027 * H], [0.105 * H, 0.072 * H, 0.036 * H], VIO, FAB.quilt, { r: 0.014, edge: 0xd59bff }); k.box(B.hips, [-0.045 * H, 0.489 * H, -fz - 0.029 * H], [0.108 * H, 0.014 * H, 0.04 * H], INK, FAB.leather, { r: 0.004, edge: EDGE }); if (!far) k.box(B.hips, [-0.045 * H, 0.481 * H, -fz - 0.05 * H], [0.018 * H, 0.018 * H, 0.006 * H], STEEL, FAB.metal, { seg: 0 });
 }

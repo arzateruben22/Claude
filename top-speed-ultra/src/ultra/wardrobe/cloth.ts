@@ -17,9 +17,11 @@ float cHash( vec2 p ) { p = fract( p * vec2( 123.34, 345.45 ) ); p += dot( p, p 
 float cNoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );
   return mix( mix( cHash( i ), cHash( i + vec2( 1.0, 0.0 ) ), f.x ), mix( cHash( i + vec2( 0.0, 1.0 ) ), cHash( i + 1.0 ), f.x ), f.y ); }
 bool isFab( float k ) { return abs( vFab - k ) < 0.5; }
-// a damask: one leaf-and-lozenge figure, woven glossy on matt
-float cDamask( vec2 cu ) { vec2 q = cu / vec2( 0.05, 0.066 ); q.x += 0.5 * mod( floor( q.y ), 2.0 ); vec2 c = fract( q ) - 0.5; float a = atan( c.x, c.y ), r = length( c * vec2( 1.0, 0.85 ) );
-  return max( smoothstep( 0.03, -0.03, r - 0.2 - 0.15 * cos( 4.0 * a ) ) - smoothstep( 0.02, -0.02, r - 0.1 ), smoothstep( 0.03, 0.0, abs( abs( c.x ) + abs( c.y ) - 0.47 ) ) ); }
+// a jacquard of our own: small three-point crowns in staggered rows with a seed between them, woven glossy on matt
+float cDamask( vec2 cu ) { vec2 q = cu / vec2( 0.046, 0.04 ); q.x += 0.5 * mod( floor( q.y ), 2.0 ); vec2 c = fract( q ) - 0.5;
+  float peak = abs( fract( c.x / 0.24 ) * 2.0 - 1.0 ), top = -0.04 + 0.3 * peak * ( 1.0 - 0.6 * abs( c.x ) );
+  float body = smoothstep( 0.03, -0.03, abs( c.x ) - 0.25 ) * smoothstep( 0.04, -0.04, c.y - top ) * smoothstep( -0.03, 0.03, c.y + 0.28 );
+  vec2 d = vec2( abs( c.x ) - 0.5, c.y ); return max( body * ( 1.0 - smoothstep( 0.035, 0.01, abs( c.y + 0.15 ) ) ), smoothstep( 0.075, 0.045, length( d ) ) ); }
 float cQuilt( vec2 cu ) { vec2 q = vec2( cu.x + cu.y, cu.x - cu.y ) * 58.0; return abs( sin( q.x ) * sin( q.y ) ); }
 // how the cloth stands off its own surface (m): long soft folds that lean across the body, then its own weave
 float cRelief( vec2 cu, float fine ) {
@@ -97,6 +99,9 @@ export function clothMaterial(m: THREE.MeshStandardMaterial, u: ClothUniform) {
   m.onBeforeCompile = (sh, r) => {
     before.call(m, sh, r);
     sh.uniforms.uCloth = u;
+    // (Retro runs this same patch over the toon shader, and turns down one that so much as names the physical shader's own
+    // values, style.ts hookFits: the finish goes only where there is a roughness to set)
+    const pbr = sh.fragmentShader.includes('<roughnessmap_fragment>');
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec2 aCloth; varying vec3 vRest; varying vec3 vRestN; flat varying float vFab; uniform vec4 uCloth;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -106,12 +111,16 @@ if ( aCloth.y > 0.0 ) { float cw = aCloth.y * uCloth.w, ct = uCloth.x;
   transformed.x += cw * 0.014 * sin( ct * 1.25 + position.y * 7.0 ); transformed.y += cw * 0.035 * uCloth.y; }`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\n' + PARS)
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + FINISH)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (pbr ? FINISH : ''))
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + SHINE);
   };
   const key = m.customProgramCacheKey();
   m.customProgramCacheKey = () => key + '-cloth';
 }
+
+/** the venues' own Motion setting (their HUD's Reduced): every outfit stands still while it is on */
+let calm = false;
+export const calmCloth = (on: boolean) => { calm = on; };
 
 /** the clock the moving parts share: how long, how fast the wearer walks, and still when seated or with Reduce Motion */
 export function clothClock(ultra: boolean) {
@@ -121,6 +130,8 @@ export function clothClock(ultra: boolean) {
   if (still) u.value.set(0, 0, 0, 0);
   return { u, tick(dt: number, at: THREE.Vector3, seated: number) {
     if (still || !(dt > 0)) return;
+    if (calm) { u.value.set(u.value.x, 0, 0, 0); met = false; return; }
+    u.value.z = ultra ? 1 : 0;
     const v = met ? Math.hypot(at.x - x, at.z - z) / dt : 0;
     x = at.x; z = at.z; met = true;
     u.value.x = (u.value.x + dt) % 1000;

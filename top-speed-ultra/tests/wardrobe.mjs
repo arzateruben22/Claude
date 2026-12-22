@@ -12,6 +12,8 @@ const {outputFiles:[js]} = await build({
     export {armLookOf} from './src/onfoot/blocky/arms';
     export {buildBlocky} from './src/onfoot/blocky/person';
     export {castPerson} from './src/onfoot/cast';
+    export * as THREE from 'three';
+    export {clothClock,calmCloth,clothMaterial} from './src/ultra/wardrobe/cloth';
     export {rankOf} from './src/ultra/Rarity';
     export {sleeveTrims} from './src/ultra/wardrobe/sleeves';
     export {installUltra} from './src/ultra/bridge';
@@ -31,6 +33,21 @@ assert.equal(IDS.length,6);
   assert.equal(tierOf(change(change(defaults(),'coastline_tee','classic'),CROWN,'classic','shoes')),'ultra');
   assert.equal(tierOf(defaults()),undefined);
   for (const top of [...IDS.filter(k=>k!=='coastline_tee').map(k=>LOOKS[k].panels.top),MUSE.top]) for (const t of sleeveTrims(top)) assert(t.grow<=0.007 && t.from<0.13);
+  {
+    // Retro runs the outfit's patch over the toon shader and turns down one that names the physical shader's own values
+    // (src/game/render/style.ts hookFits, onfoot/lot57/retro.ts): it must pass, and the physical one must get the finish
+    const {THREE,clothMaterial,clothClock,calmCloth,buildBlocky,castPerson} = mod.exports;
+    const PBR = eval((await import('node:fs')).readFileSync('src/game/render/style.ts','utf8').match(/const PBR_ONLY = (\/.+\/);/)[1]);
+    const patched = lib => { const p = buildBlocky({...castPerson('mateo-reyes'),lod:1,quality:'phone',wardrobe:change(defaults(),CROWN,'classic')},'mateo-reyes'); let m; p.group.traverse(o=>{ if(o.name==='lod1') m=o.material; });
+      const sh={vertexShader:lib.vertexShader,fragmentShader:lib.fragmentShader,uniforms:{...lib.uniforms},defines:{}}; m.onBeforeCompile(sh,null); p.dispose(); return sh; };
+    const toon = patched(THREE.ShaderLib.toon), std = patched(THREE.ShaderLib.standard);
+    assert(!PBR.test(toon.fragmentShader) && !PBR.test(toon.vertexShader) && toon.fragmentShader.includes('uCloth'));
+    assert(std.fragmentShader.includes('isFab( 14.0 ) ) { float w'));
+    // the venues' own Motion: Reduced stills every outfit, and lets it go again
+    const c = clothClock(true), at = new THREE.Vector3(); c.tick(0.1,at,0); at.x=0.2; c.tick(0.1,at,0); const t=c.u.value.x; assert(c.u.value.y>0);
+    calmCloth(true); c.tick(0.1,at,0); assert.deepEqual(c.u.value.toArray(),[t,0,0,0]); calmCloth(false); c.tick(0.1,at,0); assert(c.u.value.w===1 && c.u.value.z===1 && c.u.value.x>t);
+    console.log('PASS Retro takes the outfits, the venues\' Reduced Motion stills them');
+  }
   console.log('PASS backdrops match the rarities, trims at the wheel stay within 7 mm of the sleeve');
 }
 assert.deepEqual(Object.keys(RIGS).sort(),Object.keys(base).sort());

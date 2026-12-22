@@ -14,21 +14,21 @@ export function crownTop(k: Kit) {
   const { H, fz, near, far } = k, F = (x: number, yy: number, l: number): V3 => [x * H, yy * H, fz + l * H];
   // ---- the waistcoat: damask, a line of small stones down it
   const V = 0.05;
-  k.plate(B.chest, [[-V - 0.012, 0.492], [V + 0.012, 0.492], [V + 0.02, 0.775], [-V - 0.02, 0.775]], 0, 0.003, 0x3b3948, FAB.brocade);
-  k.plate(B.hips, [[-V - 0.012, 0.425], [0, 0.405], [V + 0.012, 0.425], [V + 0.012, 0.506], [-V - 0.012, 0.506]], 0, 0.003, 0x3b3948, FAB.brocade);
+  k.plate(B.chest, [[-V - 0.012, 0.492], [V + 0.012, 0.492], [V + 0.02, 0.775], [-V - 0.02, 0.775]], 0, 0.003, 0x5a586b, FAB.brocade);
+  k.plate(B.hips, [[-V - 0.012, 0.425], [0, 0.405], [V + 0.012, 0.425], [V + 0.012, 0.506], [-V - 0.012, 0.506]], 0, 0.003, 0x5a586b, FAB.brocade);
   if (!far) for (let i = 0; i < 4; i++) k.stone(B.chest, F(0, 0.545 + i * 0.037, 0.003), [0, 0, 1], 0.0052);
   // ---- the fronts: cut away below the waist, a wide platinum border with laurel worked beside it
   const waist = k.half(0.5) / H, shoulder = k.half(0.77) / H;
   k.sides((sd) => {
     const m = (p: P2[]): P2[] => p.map(([x, yy]) => [sd * x, yy]);
     k.plate(B.chest, m([[V - 0.006, 0.492], [waist - 0.012, 0.492], [shoulder - 0.014, 0.765], [V + 0.004, 0.765]]), 0.002, 0.008, ONYX, FAB.velvet, { edge: EDGE });
-    k.plate(B.chest, m([[V - 0.008, 0.492], [V + 0.004, 0.492], [V + 0.012, 0.7], [V, 0.7]]), 0.0095, 0.0032, PLAT, FAB.thread);
+    k.plate(B.chest, m([[V - 0.008, 0.492], [V + 0.009, 0.492], [V + 0.016, 0.7], [V, 0.7]]), 0.0095, 0.0032, PLAT, FAB.thread);
     k.vine(B.chest, m([[V + 0.021, 0.502], [V + 0.03, 0.56], [V + 0.027, 0.62], [V + 0.036, 0.675]]), 9, 0.018, 0.0106, PLAT);
     // the turned pocket on the hip
     if (!far) { k.plate(B.hips, m([[0.075, 0.44], [0.125, 0.447], [0.125, 0.467], [0.075, 0.46]]), 0.014, 0.004, ONYX, FAB.velvet, { edge: PLAT }); k.stone(B.hips, F(sd * 0.1, 0.4535, 0.018), [0, 0, 1], 0.005); }
   });
   // ---- the collar: a deep ivory roll from the waist up over the shoulders and round behind
-  const roll = (sd: 1 | -1): V3[] => [F(sd * 0.047, 0.606, 0.012), F(sd * 0.058, 0.66, 0.021), F(sd * 0.082, 0.715, 0.027), F(sd * 0.112, 0.762, 0.014), [sd * 0.124 * H, 0.797 * H, 0.02 * H], [sd * 0.116 * H, 0.8 * H, -fz * 0.7], [sd * 0.07 * H, 0.772 * H, -fz - 0.026 * H], [0, 0.758 * H, -fz - 0.03 * H]];
+  const roll = (sd: 1 | -1): V3[] => [F(sd * 0.047, 0.606, 0.012), F(sd * 0.058, 0.66, 0.021), F(sd * 0.082, 0.715, 0.027), F(sd * 0.112, 0.762, 0.014), [sd * 0.124 * H, 0.797 * H, 0.02 * H], [sd * 0.116 * H, 0.8 * H, -fz * 0.7], [sd * 0.07 * H, 0.772 * H, -fz - 0.026 * H], [-sd * 0.016 * H, 0.758 * H, -fz - 0.03 * H]];
   k.sides((sd) => k.tube(B.chest, roll(sd), (f) => mixN(0.012, 0.031, step(0, 0.42, f)) * (1 + (near ? 0.05 * Math.sin(f * 41) : 0)), 11, (f) => col(IVORY, 0.93 + 0.07 * Math.sin(f * 23)), FAB.fleece, { smooth: near ? 34 : 13 }));
   // ---- the pin and its chain across the chest
   k.crown(B.chest, [0.081, 0.652], 0.05, 0.036, PLAT);
@@ -38,9 +38,9 @@ export function crownTop(k: Kit) {
     k.stone(B.chest, F(-0.063, 0.657, 0.034), [0, 0, 1], 0.0085, 0xffe3b0, CHAMP);
   }
   // ---- the belt and its clasp
-  k.belt(0.499, 0.026, 0.0105, 0x0f0e13, FAB.leather, { bone: B.hips });
+  k.belt(0.499, 0.026, 0.0105, 0x0f0e13, FAB.leather, { bone: B.hips, side: 0.0065 });
   k.plate(B.hips, [[-0.028, 0.484], [0.028, 0.484], [0.034, 0.499], [0.028, 0.514], [-0.028, 0.514], [-0.034, 0.499]], 0.012, 0.007, PLAT, FAB.metal);
-  if (!far) for (const e of [0.4875, 0.5105]) k.belt(e, 0.0022, 0.0112, PLAT, FAB.thread, { bone: B.hips, seg: 0 });
+  if (!far) for (const e of [0.4875, 0.5105]) k.belt(e, 0.0022, 0.0112, PLAT, FAB.thread, { bone: B.hips, seg: 0, side: 0.0072 });
   if (!far) { k.stone(B.hips, F(0, 0.499, 0.019), [0, 0, 1], 0.0108); for (const x of [-0.021, 0.021]) k.stone(B.hips, F(x, 0.499, 0.019), [0, 0, 1], 0.0045, 0xffe3b0); }
   // ---- the back: a crown in a laurel wreath, a seam in platinum
   k.crown(B.chest, [0, 0.638], 0.092, 0.001, PLAT, true);
@@ -89,7 +89,8 @@ export function crownShoes(k: Kit) {
   const { H, y, far } = k, s = shoe(k);
   k.sides((sd) => {
     const b = k.bones(sd).foot, x = sd * y.legX;
-    k.box(b, [x, y.soleH + 0.013 * H, s.toe - 0.016 * H], [s.w + 0.004, 0.028 * H, 0.034 * H], PLAT, FAB.metal, { r: 0.012 });
+    k.box(b, [x, y.soleH + 0.013 * H, s.toe - 0.016 * H], [s.w + 0.004, 0.028 * H, 0.034 * H], ONYX, FAB.leather, { r: 0.012, edge: EDGE });
+    k.box(b, [x, y.soleH + 0.014 * H, s.toe - 0.034 * H], [s.w + 0.006, 0.031 * H, 0.0055 * H], PLAT, FAB.metal, { r: 0.002, seg: 0 });
     k.box(b, [x, y.soleH + 0.018 * H, s.heel + 0.014 * H], [s.w + 0.005, 0.034 * H, 0.03 * H], PLAT, FAB.metal, { r: 0.01 });
     k.box(b, [x, y.soleH + 0.036 * H, s.zc + 0.018 * H], [s.w + 0.006, 0.011 * H, 0.03 * H], ONYX, FAB.leather, { r: 0.006 });
     if (!far) { k.stone(b, [x, y.soleH + 0.0415 * H, s.zc + 0.02 * H], [0, 1, 0.25], 0.0075); k.box(b, [x, y.soleH + 0.001 * H, s.zc + 0.004], [s.w + 0.012, 0.0045 * H, y.footLen + 0.016], CHAMP, FAB.metal, { seg: 0 }); }
@@ -139,7 +140,7 @@ export function museTop(k: Kit, bag: boolean, skirted: boolean) {
   // ---- the clutch, in the private preview only
   if (bag) {
     const q = (t0: number, t1: number, w: number, d: number, dz: number, c: number, fab: number, dx = 0) => k.cuff(-1, t0, t1, 0, c, fab, { bone: B.handR, w: (w * H) / y.arm, d: (d * H) / y.armD, dz, dx, r: 0.009 });
-    q(0.43, 0.54, 0.165, 0.076, 0, WINE, FAB.quilt); q(0.425, 0.478, 0.17, 0.01, 0.04, RUBY, FAB.leather); q(0.474, 0.48, 0.168, 0.012, 0.0405, GOLD, FAB.metal); q(0.468, 0.492, 0.026, 0.012, 0.045, GOLD, FAB.metal);
+    q(0.43, 0.54, 0.165, 0.076, 0, WINE, FAB.brocade); q(0.425, 0.478, 0.17, 0.01, 0.04, RUBY, FAB.leather); q(0.474, 0.48, 0.168, 0.012, 0.0405, GOLD, FAB.metal); q(0.468, 0.492, 0.026, 0.012, 0.045, GOLD, FAB.metal);
     q(0.372, 0.383, 0.108, 0.022, 0, GOLD, FAB.metal); for (const e of [-1, 1]) q(0.376, 0.432, 0.012, 0.018, 0, GOLD, FAB.metal, e * 0.049);
   }
 }

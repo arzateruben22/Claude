@@ -8,6 +8,7 @@
 // regulars and Leave (lot57/doings.ts, lot57/npcs.ts). P1c fills it: forty people (guests in talking groups, standing
 // and seated, who arrive and leave with the simulated crowd curve; staff; walkers on the sidewalks), drawn inside the
 // phone and desktop budgets (lot57/crowdview.ts). Test hooks: window.__onfoot (see the bottom of this file).
+import { calmCloth } from '../ultra/wardrobe/cloth';
 import { rSignPlinths } from './schefller/plan';
 import { sampleFigures, type FigureSample } from './engine/figure-probe';
 import { compileVenue, lotBuffer, uploadAhead, warmLot } from './engine/lot-warmup';
@@ -299,7 +300,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   if (wantsLod0(quality)) buildLod0();
   const player = new Player(set, grid, (x, z) => grid.isRoad(x, z));
   player.eye = eyeHeight(personOpts);
-  player.reducedMotion = reduced;
+  player.reducedMotion = reduced; calmCloth(reduced);
   player.person = person;
   // start in the lot by your car's door, looking at the gate (or where the URL says)
   const startAt = q.get('at')?.split(',').map(Number);
@@ -639,7 +640,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   hud.onView = (v) => setView(v);
   hud.onQuality = (qq) => { if (qq !== quality) { const rebuild = PRESET[qq].people !== PRESET[quality].people; applyQuality(qq, rebuild); } };
   hud.onClock = (c) => { live = c.live; if (!c.live) clock = { day: c.day, hour: c.hour }; applyClock(); };
-  hud.onMotion = (rm) => { reduced = rm; player.reducedMotion = rm; hud.setMotion(rm); };
+  hud.onMotion = (rm) => { reduced = rm; player.reducedMotion = rm; calmCloth(rm); hud.setMotion(rm); };
   hud.onPause = (on) => { input.enabled = !on && !hud.orderOpen; };
   inputRef = input;
   const ray = new THREE.Raycaster();

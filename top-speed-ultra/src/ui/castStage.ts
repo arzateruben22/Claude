@@ -84,7 +84,7 @@ export function castStage(canvas: HTMLCanvasElement, quality: 'phone' | 'high' =
     if (!still) person?.update(dt);
     if (!state.settled) {
       const ms = Math.max(0,t-cue);
-      if (ms >= 1200) skip(); else person?.signature?.(true,ms);
+      if (ms >= 1200) { state.settled = true; person?.signature?.(true,1200); } else person?.signature?.(true,ms);
     }
     if (state.close !== goal) {
       state.close = still || Math.abs(state.close - goal) < 0.002 ? goal : state.close + (goal - state.close) * (1 - Math.exp(-dt * 3.2));
