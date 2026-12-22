@@ -19,7 +19,7 @@ Verify the Studio curb from the phone by day and night. Keep all three decoratin
 conversation"). It is safe when every branch below is either merged into `claude/pursuit-one` or pushed to GitHub; until
 then their work exists only on the current session's machine. The new chat should do the merging and testing.
 
-**Live (both private links, test mode): v95** (6:52 PM PT; main `1797907946-be62` seq 93, V&V direct `1797907949-4d82` seq 44):
+**Live (both private links, test mode): v95** (6:52 PM PT; main `1797916661-7e03` seq 93, V&V direct `1797916665-1582` seq 44):
 talk panel, walking, venue music, the menus pass, the new Founders' Road card, no closing date. Merged since and waiting for v96:
 Chad's suit and sunglasses (4d72a678d), the engine about half as loud under throttle (c0ac352eb), Chad's Fan Club emote (a7a2c9451; when Cops and Robbers merges, block it there with `fanClubGate.block('cops-round', true)`).
 
@@ -30,6 +30,9 @@ and browser runs take turns through `scratchpad/bin/slot <command>` (three slots
 timing checks fail. If the machine restarts again: the workflow scripts are in
 `/root/.claude/projects/-home-user-Claude/<session>/workflows/scripts/`, already carrying the "continue from the worktree" note;
 relaunch each with its `scriptPath`.
+
+**Live since 9:17 PM PT: v96** (built from `19136d8ad`). Main version `1797916661-7e03` (seq 94), V&V `1797916665-1582` (seq 45); both
+private. Any "v95" named as live below is out of date.
 
 **Models (owner, ~8:08 PM PT):** Fable only for The Schefller's outside, the stadium backdrop and the R sign (phase 1 of workflow
 `schefller-build`); Opus for everything else. The other twelve workflows were stopped and relaunched on Opus at that time,
