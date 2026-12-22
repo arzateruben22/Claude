@@ -463,11 +463,15 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     const P = PRESET[qq];
     quality = qq;
     const mobileUltra = coarse && qq === 'ultra';
-    env.setQuality(mobileUltra ? 3072 : P.shadows, 2600);
+    // At phone DPR the MSAA scene already covers four times as many pixels as at 1x.
+    // Budget shadow texels separately from the screen. Keep HD's 32 texels/metre
+    // across a wider 72 m box, full 2x screen resolution and all four spotlights.
+    const densePhone = mobileUltra && devicePixelRatio > 1;
+    env.setQuality(densePhone ? 2304 : mobileUltra ? 3072 : P.shadows, 2600);
     if (mobileUltra) {
-      // Keep Ultra's full 88 m span. Environment normally chooses HD's narrower box for a sub-4K map.
+      const half = densePhone ? 36 : 44;
       const sc = env.sun.shadow.camera;
-      sc.left = sc.bottom = -44; sc.right = sc.top = 44;
+      sc.left = sc.bottom = -half; sc.right = sc.top = half;
       sc.updateProjectionMatrix();
     }
     renderer.shadowMap.enabled = P.shadows > 0;
@@ -516,7 +520,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     }
     parked.near = nearCars(qq); parked.nearDist = qq === 'low' ? 45 : Infinity; parked.update(player.x, player.z, true);
     hud.setQuality(qq);
-    look.apply(qq, pr);
+    look.apply(qq, pr, densePhone);
     compileVenue(renderer, scene, camera);
   };
   applyQuality(quality, false);
@@ -798,7 +802,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     renderer.info.autoReset = false;
     env.restore();
     env.restoreShadows();
-    look.apply(quality, renderer.getPixelRatio());
+    look.apply(quality, renderer.getPixelRatio(), quality === 'ultra' && coarse && devicePixelRatio > 1);
     // The distant crowd uses a painted atlas, unlike the CPU-backed venue maps.
     for (const n of crowd.npcs) crowd.view.paint(n);
     crowd.view.finishMips();
