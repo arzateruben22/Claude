@@ -25,14 +25,14 @@ sites/core/
   README.md         overview for the owner, go-live steps
   tables.js         CoreTables      every stored table and its fields. Both stores read it.
   engine.js         CoreEngine      rules: prices, deposits, fees, hours, free times, message texts. Pure.
-  ops.js            CoreOps         registry, argument checks, permissions, tokens, views, audit
-  ops-pay.js                        payments, settle, refunds, fees, pay links
-  ops-book.js                       bookings, manage links
-  ops-order.js                      orders, stock, the line
-  ops-extras.js                     gift cards, packs, plans, prepaid codes, discount codes
+  ops.js            CoreOps         registry, argument checks, permissions, sessions, tokens, views, messages, audit
+  ops-pay.js                        payments, settle, refunds, fees, pay links, the sweep
+  ops-book.js                       bookings, manage links, forms, the waiting list
+  ops-order.js                      orders, stock, the live line, and the staff side of all three
+  ops-extras.js                     gift cards, packs, plans, prepaid codes, discount codes, and the staff side of them
   ops-account.js                    client sign-in by emailed link, client account
-  ops-staff.js                      staff sign-in; the day, calendar, checkout, client book
-  ops-owner.js                      catalog, refunds, vouchers, money, staff list, audit, export, erase, sweep
+  ops-staff.js                      staff sign-in; the day, calendar, bookings, checkout, client book, photos
+  ops-owner.js                      catalog, refunds, money, messages, staff list, audit, export, erase
   store-local.js    CoreStoreLocal  storage on the device (demo)
   gateway-demo.js   CoreGatewayDemo payment stand-in (demo)
   seed.js           CoreSeed        sample activity for the console in a demo
@@ -74,6 +74,8 @@ core.shop                                 // the normalized shop (section 4), re
 await core.ready();                       // live: catalog fetched. demo: device storage loaded, sample activity seeded.
 ```
 
+A real business in preview (`preview: true`) keeps every fact it has not confirmed as `null`. To let its booking or ordering run anyway, `sample` may hold stand-ins for whole top-level fields. `Core.init` lays them over the nulls, only while `preview` is true and `live` is null, and `core.sample` lists which ones (`["hours", "policy"]`). Wherever one of them shows, the page says so next to it ("Preview: sample times until the shop confirms its hours"). The parts draw that line themselves. Prices, names, reviews and people are never stand-ins.
+
 Rules for sites:
 
 - **Render from `core.shop` and `core.catalog()`**, never from a second copy of the facts. Re-render on `core.on("catalog")`: a price changed in the console shows on the site.
@@ -97,11 +99,14 @@ window.SHOP = {
   trade: "barber",                 // "barber" | "carcare" | "restaurant" | "spa"
   demo: true,                      // a made-up business. Sample facts. The site says so.
   preview: false,                  // a real business that is not public yet: missing facts show as preview notes.
+  sample: null,                    // only with preview: true. Stand-ins for facts the shop has not given yet: { hours: {...}, policy: {...} }
   tz: "America/Los_Angeles",       // required
   currency: "USD", locale: "en-US",
   phone: null, phoneLabel: null, email: null,          // null hides the matching UI. Never fill a null with a guess.
   address: null,                   // { line1, line2, city, region, postal }
   mapsUrl: null, privacyUrl: null, // https only. privacyUrl is required when live is set.
+  reviewUrl: null,                 // https. Where a customer can leave a review. Set: a thank-you the day after a visit carries it.
+  texts: false,                    // true: the shop has a texting service connected. While false a site says "we'll email you", never "text".
   links: { manage: "account.html", account: "account.html", order: "", gift: "", pass: "", pay: "account.html" },   // which page of the site opens each emailed link
 
   hours: { 0: null, 1: null, 2: ["10:00","19:00"], 5: [["11:00","14:30"],["17:00","22:00"]] },   // one range or a list of ranges. "24:00" and later ("26:00") mean after midnight.
@@ -134,13 +139,18 @@ window.SHOP = {
     options: ["beard"],            // add-ons offered with it
     groups: [ { id: "finish", name: "Finish", min: 0, max: 1, options: ["a","b"] } ],   // choice rules over options
     variants: ["size"], variantAdds: { suv: { addCents: 3000, addMinutes: 30 } },       // this service's own add for a choice
+    qty: { min: 20, max: 300, step: 5, label: "guests" },   // how many one line may have. default 1 to 10; for sessions 1 to capacity
+    tiers: [[20, 2400], [50, 2200], [100, 2000]],           // the price each, by quantity. Replaces priceCents from that quantity up
     only: { days: [6], from: "06:00", to: "08:00" },
     questions: [ { id: "plate", label: "Licence plate", type: "text", required: false } ],  // type: text | long | choice | number | check | map
     policy: { /* overrides the shop policy for this service */ },
     vehicle: false,                // true: ask for a vehicle and keep it in the client book
+    address: false,                // true: the work happens at the customer's address. Asked for and required
+    forms: ["intake"],             // forms to fill in before the visit
+    againDays: 28,                 // a reminder to come back this many days after the visit, only to clients who said yes to reminders
     hidden: false
   } ],
-  options: [ { id: "beard", name: "Beard lineup", priceCents: 1000, minutes: 10, desc: "" } ],
+  options: [ { id: "beard", name: "Beard lineup", priceCents: 1000, minutes: 10, desc: "", flat: false } ],   // flat: charged once per line, whatever the quantity
 
   // Things sold by the piece (dishes, pastries, products, washes).
   items: [ { id: "al-pastor", name: "Al pastor taco", group: "Tacos", desc: "", priceCents: 450,
@@ -148,6 +158,8 @@ window.SHOP = {
              stock: null,          // null = not counted. A number = the sample starting count in a demo.
              pool: null,           // items that share a count, for example every sandwich uses "rolls"
              showLeft: false,      // true: the public page may show the exact count
+             bakes: ["07:00"],     // times more of it is ready. When it is sold out the page can say when it is back
+             tiers: null, qty: null,
              days: null, tags: [], hidden: false } ],   // days: sold only on these weekdays
   pools: [ { id: "rolls", name: "rolls", stock: 60, showLeft: true } ],
   order: { leadMinutes: 15, slotMinutes: 10, perSlot: 6, baseMinutes: 10, perItemMinutes: 1, minCents: 0, maxCents: 50000, maxQty: 20,
@@ -168,6 +180,7 @@ window.SHOP = {
     cancelHours: 24,               // free to cancel until this many hours before
     lateFee: "deposit",            // "deposit" | "hold" | { percent } | { cents } | { perGuestCents } | null
     noShow: "deposit",             // same choices
+    balanceHours: null,            // the rest is charged to the saved card this long before the visit (catering). null: paid at the visit
     under: { cents: 15000, type: "card", lateFee: null, noShow: { cents: 2500 } },   // instead, when the total is below this
     withCredit: { lateFee: { cents: 1200 }, noShow: { cents: 1200 } }                // instead, when paid with a pack or a plan
   },
@@ -177,10 +190,14 @@ window.SHOP = {
   plans: [ { id: "monthly", name: "Monthly", priceCents: 8900, interval: "month", serviceId: "session", perPeriod: 8 /* null = no limit */,
              perDay: 1, asCode: false /* true: a pass code, scanned at the counter */, includes: [] } ],
   codes: [ { code: "FIRST10", percent: 10, on: "any", minCents: 0, until: null, once: true } ],   // or cents: 500. A demo's codes. Live codes live on the server.
+  deals: [ { id: "early", name: "Early bird", percent: 20, on: "items", days: [1,2,3,4,5], from: "07:00", to: "09:00" } ],   // or cents. Applied by itself, by the time of purchase (orders, codes) or of the visit (bookings)
   passes: { selfRefund: true, prefix: "SKY" },         // prepaid codes for items (car washes)
   queue: { lanes: [ { id: "paid", name: "Paid ahead" } ], perItemMinutes: 6, sample: true },    // shops with a live line
 
-  visitFields: [ { id: "found", label: "What I found", type: "long" } ],                       // what staff fill in after a visit
+  visitFields: [ { id: "found", label: "What I found", type: "long", toClient: false } ],      // what staff fill in after a visit. toClient: the client sees it in their account
+  forms: [ { id: "intake", name: "Health form", version: 1, sign: true, fields: [ { id: "allergies", label: "Any allergies?", type: "long", required: true } ] } ],
+  preferences: [ { id: "no-scent", label: "No air freshener" } ],                              // yes or no choices a client keeps in their account. Staff see them at check-in
+  alerts: { email: null, on: ["booking", "cancel", "order"] },                                 // who at the shop is told. Never public
   console: { accent: "#3355ff", ink: "#111111", ground: "#ffffff", mark: null /* same-site image path */ },   // the owner console borrows these
   demoPin: "2468",                 // console PIN in demo mode
   live: null                       // { api, stripeKey }: set at go-live. Publishable values only. Never in this repo.
@@ -230,8 +247,11 @@ line(config, state, nowMs) -> { serving, next, ahead, readyAt, paused } | { lane
 cancelOutcome(booking, payments, nowMs, config) -> { free, feeCents, fromDepositCents, fromHoldCents, chargeCents, refundCents, releaseHold, returnCredit, returnGiftCents, sentence }
 noShowOutcome(booking, payments, config) -> { feeCents, fromDepositCents, fromHoldCents, chargeCents, refundCents, sentence }
 due(subject, payments) -> { totalCents, extrasCents, paidCents, heldCents, refundedCents, giftCents, dueCents }
-message(template, data, config) -> { subject, text }
+week(config) -> [{ dow, name, ranges, text }]                    the weekly hours in words: "10 AM to 7 PM", "Closed"
+message(template, data, config) -> { subject, text, sms }
 ```
+
+`normalize` returns a new object and never changes its input. Giving it its own output changes nothing. It fills every default above, turns `hours`, `hoursOn` and resource hours into lists of minute ranges (`hours[2] = [[600, 1140]]`, `[]` when closed), turns `policy: null` into `{ type: "none" }`, and adds `config.index` (`services`, `items`, `options`, `resources`, `variants`, `zones`, `plans`, `packs`, `forms`, each by id). A service's own `policy` with a `type` stands alone; without a `type` its fields are laid over the shop's. Fields it does not know are kept as they are, so a site can add its own.
 
 `state` is what already exists: `{ reservations: [{ resource_id, start_at, end_at, units, capacity }], orders: [{ pickup_at, status, number }], stock: { itemId: { left, sold_out } }, live_queue }`. Only active rows are passed in.
 
@@ -247,7 +267,9 @@ request = {
   tipCents | tipPercent, code, giftCode, useCredit,
   amountCents                                  // kind "gift" with a custom amount
 }
-facts = { gift: { balanceCents } | null, credits: [{ serviceId, left }], plan: { id, usedToday } | null, codeUsedBefore: bool, code: { ...definition } | null, extras: [{ name, cents }] }
+facts = { nowMs,                               // required
+          gift: { balanceCents, serviceId } | null, credits: [{ serviceId, left }], plan: { id, serviceId, left /* null = no limit */ } | null,
+          codeUsedBefore: bool, code: { ...definition } | null }      // code: the live definition when there is one, else config.codes is used
 
 quote = {
   ok: true, kind,
@@ -258,23 +280,41 @@ quote = {
   creditUsed: { serviceId, count } | null,     // paid with a pack or plan credit
   dueNowCents,                                 // charged at the payment step
   holdCents, holdWhen: "now" | "later" | null, holdAt,      // authorised, not charged
-  dueLaterCents,                               // due at the visit
+  dueLaterCents, balanceAt,                    // due at the visit, or charged to the saved card at balanceAt (ms) when the policy says so
   policy: { type, depositCents, holdCents, cancelHours, cancelBy /* ms or null */, lateFeeCents, noShowFeeCents, needsCard,
             sentences: { now, later, cancel } }
 } | { ok: false, error: { code, message, field } }
 ```
 
-Money rules, in order: line totals -> discount code (on the subtotal, never on tax or tip) -> tax (on taxable lines after discount, rounded half up, once per quote) -> tip (percent of subtotal minus discount) -> total -> credit (a covered line costs 0) -> what is due now by policy -> gift card (first against what is due now, then against what is due later).
+Money rules, in order: line totals (`(unit price by tier + variants + options) x qty`, then `flat` options once) -> the discount (a code or a deal, whichever takes more off, never both; on the subtotal, never on tax or tip) -> tax (on taxable lines after discount, rounded half up, once per quote) -> tip (percent of subtotal minus discount) -> total -> credit (a covered line costs 0) -> what is due now by policy -> gift card (first against what is due now, then against what is due later).
 
 - `deposit`: `dueNow` = the deposit (percent of subtotal minus discount, or fixed, never above the total). The card is saved for the balance.
 - `card`: `dueNow` = 0. A card is saved. Nothing is charged unless a fee applies later.
-- `hold`: `dueNow` = 0, `holdCents` is authorised. When the visit starts within 6 days the hold is placed at the payment step (`holdWhen: "now"`). Otherwise the card is saved now and the hold is placed `holdLeadHours` before (`"later"`, `holdAt`). Bank holds last 5 to 7 days, so a hold is never placed earlier than that.
+- `hold`: `dueNow` = 0, `holdCents` is authorised. When the visit starts within 5 days the hold is placed at the payment step (`holdWhen: "now"`). Otherwise the card is saved now and the hold is placed `holdLeadHours` before (`"later"`, `holdAt`; at most 96 hours). Bank holds last 5 to 7 days, so a hold is never placed earlier than that.
 - `prepay`: `dueNow` = total. Orders, gift cards, packs, codes and plans are always prepay.
 - `none`: no payment step.
 - `policy.under` replaces the policy when the total is below `under.cents`. Lines with different policies: the strictest wins (`prepay`, `deposit`, `hold`, `card`, `none`).
 - A card can not be charged less than 50 cents. When a gift card would leave 1 to 49 cents, the gift card pays less so that the card pays 50.
 - A total of 0 with `deposit` or `prepay` needs no payment step.
-- Bounds, checked by `quote`: `qty` 1 to 50 (`order.maxQty` for orders), at most 40 lines, `partySize` within the service's limits, `tipCents` 0 to the subtotal, `tipPercent` 0 to 100, gift amounts within `gift.minCents` and `gift.maxCents`, every number a safe whole number.
+- A plan or a pack credit covers as many of a line's places as it has left (a plan: its `perDay` and `perPeriod`); the rest are at the normal price.
+- Bounds, checked by `quote`: `qty` within the line's `qty` (whole steps; `order.maxQty` pieces in one order), at most 40 lines, `partySize` within the service's limits, `tipCents` 0 to the subtotal, `tipPercent` 0 to 100, gift amounts within `gift.minCents` and `gift.maxCents`, every number a safe whole number.
+
+`message(template, data, config)` owns every word that is sent. Templates, with what `data` must carry (every one also gets `firstName`, `ref`, `links`):
+
+| template | data |
+|---|---|
+| `booking_confirmed` `booking_moved` `booking_reminder` | `when`, `who`, `where`, `lines`, `money` (label and amount rows), `policy.sentences`, `forms` still to fill in, `bring` |
+| `booking_cancelled` | `when`, `outcome` (the sentence from `cancelOutcome`), `by` |
+| `booking_on_the_way` `booking_late` `booking_ready` | `minutes` |
+| `hold_placed` `hold_failed` `balance_failed` `plan_failed` | `cents`, `when`, `reason` |
+| `payment_link` `receipt` `fee_charged` `refund` | `cents`, `money`, `reason`, `card` (brand and last four) |
+| `order_received` `order_ready` `order_cancelled` | `number`, `readyAt`, `lines`, `money` |
+| `gift_delivery` `gift_sent` `code_ready` | `from`, `to`, `message`, `shown` (the code), `cents` or `service`, `expiresAt` |
+| `sign_in` `staff_code` `email_changed` | `code` |
+| `wait_open` `come_back` `thanks` | `service`, `when` |
+| `owner_alert` | `what`, `when`, `who`, `cents` |
+
+`links` is `{ manage, account, order, gift, pass, pay, site }`, only the ones that exist. `sms` is the same message in one or two short sentences with one link.
 
 The three `policy.sentences` are plain and complete, with the numbers in them. A site may write its own wording from the numbers; it must not leave any number out.
 
@@ -298,11 +338,11 @@ Rows made by `seed.js` carry `sample: true`. The console labels them, and nothin
 |---|---|---|
 | `shops` | | `id` = SHOP.id, `config` (the shop as edited in the console), `live_queue` |
 | `staff` | `st` | the people who may sign in to the console: email, name, role owner or staff, their `resource_id`, `active` |
-| `clients` | `cl` | the client book. `provisional` until something they made is confirmed |
+| `clients` | `cl` | the client book. `provisional` until something they made is confirmed. `prefs`: the choices a client keeps |
 | `vehicles` | `vh` | a client's cars: year, make, model, colour, plate, size, paint code, `data` |
 | `cards` | `cd` | saved cards: the provider's id, brand, last four, expiry. Never a card number |
 | `client_notes` | `nt` | staff notes. Never shown to the client |
-| `photos` | `ph` | before, after and reference photos, private unless shared with consent |
+| `photos` | `ph` | before, after and reference photos. Staff only, unless `to_client` (that client sees it in their account) or `public` (the gallery, with consent) |
 | `bookings` | `bk` | `ref`, status, times, lines, the quote as agreed, `contact` as typed, `card_id`, answers, visit notes and data |
 | `reservations` | `rs` | what is occupied: a resource, a stretch of time, `units` out of `capacity` |
 | `orders` | `od` | `number` and `day`, status, pickup time, lines, quote, `contact` |
@@ -315,7 +355,8 @@ Rows made by `seed.js` carry `sample: true`. The console labels them, and nothin
 | `credits` | `cr` | append-only ledger of pack and plan credits. `ref` is unique, so a renewal can not be counted twice |
 | `memberships` | `mb` | |
 | `code_uses` | `cu` | |
-| `form_answers` | `fa` | |
+| `form_answers` | `fa` | a filled-in form, with its version, the name signed and when |
+| `waits` | `wt` | people waiting for an opening on a day |
 | `messages` | `ms` | what was or will be sent: the template and the ids it is about. **Never the text, a link or a code** |
 | `sessions` | `ss` | sign-in links, staff codes and signed-in sessions, hashed |
 | `audit` | `au` | append-only: who did what |
@@ -323,12 +364,14 @@ Rows made by `seed.js` carry `sample: true`. The console labels them, and nothin
 | `counters` | | |
 | `rate` | | `id` = the limiter key |
 
+`shops.live_queue` is `{ paused, reason, until, entries: [{ id, lane, itemId, label, status: "in_line" | "working" | "ready", at, startedAt, voucherId, note }], updatedAt }`. The public sees counts and waits, never labels or notes. The holder of a pass sees their own entry.
+
 Statuses:
 
 - booking: `pending` (slot held until `hold_until` while the payment step is open) -> `confirmed` -> `arrived` -> `done`; or `cancelled`, `no_show`, `expired`.
 - order: `pending` -> `received` -> `making` -> `ready` -> `picked_up`; or `cancelled`, `expired`.
 - purchase: `pending` -> `paid`; or `cancelled`, `refunded`.
-- voucher: `active`, `used`, `void`, `frozen`.
+- voucher: `active`, `used`, `void`, `frozen`. membership: `incomplete`, `active`, `past_due`, `stopping` (ends at `ends_at`), `ended`. wait: `waiting`, `told`, `booked`, `gone`.
 - payment `kind`: `deposit`, `hold`, `card_setup`, `prepay`, `balance`, `fee_late_cancel`, `fee_no_show`, `tip`, `order`, `gift`, `pack`, `plan`, `code`.
 - payment `mode`: `pay` (charge now), `hold` (authorise), `setup` (save a card), `saved` (charge the saved card, customer not present), `cash`, `reader` (taken on the shop's own card reader), `gift`, `credit`.
 - payment `status`: `open` (waiting for the customer), `processing`, `authorized`, `succeeded`, `failed`, `canceled`. Refunds are tracked in `refunded_cents` and `refunds`.
@@ -339,7 +382,7 @@ Statuses:
 - **Gift cards, prepaid codes and passes** are derived the same way: 16 characters from `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` (80 bits), shown as `XXXX-XXXX-XXXX-XXXX`, with the shop's prefix in front if it has one. The row keeps `HMAC-SHA-256(link key, "code|" + code)` and the last four characters. There is no shorter code of any kind.
 - Sign-in links are random, single use, 15 minutes. Staff sign-in codes are 6 digits, 10 minutes, 5 tries.
 - Lifetimes: manage link until 24 hours after the visit ends; order link until 24 hours after pickup; pay link 7 days or until paid; purchase link 1 year; client session 30 days; staff session 12 hours, and 30 minutes without use. After that the answer is `expired`.
-- **Links are built from the shop's own address** (`ctx.siteUrl`, set in the environment at go-live) plus `shop.links`, never from a request header or an argument. The token travels after the `#` (`#m=` manage, `#in=` sign-in, `#o=` order, `#g=` purchase, `#p=` pay), so it never reaches a web server's log. The part that reads it removes it from the address bar with `history.replaceState`.
+- **Links are built from the shop's own address** (`ctx.siteUrl`, set in the environment at go-live) plus `shop.links`, never from a request header or an argument. The token travels after the `#` (`#m=` manage, `#in=` sign-in, `#o=` order, `#g=` purchase, `#p=` pay, `#w=` waiting list), so it never reaches a web server's log. The part that reads it removes it from the address bar with `history.replaceState`.
 
 ## 7. The storage interface
 
@@ -367,6 +410,8 @@ store.release(booking_id)                      marks that booking's reservations
 store.takeStock(lines) / store.giveStock(lines)   lines: [{ id, qty }]. Items with no stock row or left = null are not counted.
       takeStock is all or nothing and throws { code: "sold_out", items: [{ id, left }] }. A row with sold_out = true has 0 left.
 store.next(name) -> integer                    counter, starts at 1
+store.lock(key)                                only inside tx: waits until no other transaction holds the same key. Held until the
+                                               transaction ends. For checks that read several rows (a client's credits, pending bookings).
 store.hit(key, windowSeconds, max) -> boolean  false when over the limit
 ```
 
@@ -378,7 +423,7 @@ Storage for photos, and sending messages, are separate small interfaces passed i
 
 ```
 files.put(path, bytes, type) -> { path }     files.url(path) -> url that works for 5 minutes     files.remove(path)
-mail.send({ to, subject, text }) -> { ok: true } | { ok: false, held: "reason" }
+mail.send({ channel: "email" | "sms", to, subject, text }) -> { ok: true } | { ok: false, held: "reason" } | { ok: false, error: "reason" }
 ```
 
 Photos: JPEG, PNG or WebP by their first bytes, 5 MB at most. The console redraws them through a canvas at 1600 px, which drops the location data phones add; the server refuses a JPEG that still carries it. The path is made by the operation (`<client id>/<photo id>.<ext>`), never by the caller.
@@ -400,9 +445,10 @@ gateway.capture(intentId, amountCents) -> state        amount may be less than a
 gateway.cancel(intentId) -> state
 gateway.refund({ id, intentId, amountCents, reason }) -> { refundRef, status }
 gateway.forget(pm)                                     detach a saved card
-gateway.subscribe({ id, customerId, plan }) -> { subscriptionId, intentId, clientSecret, status }
+gateway.subscribe({ id, customerId, plan, meta }) -> { subscriptionId, intentId, clientSecret, status }
 gateway.subscription(subscriptionId) -> { status, periodEnd, invoices: [{ id, paid, amountCents, intentId }] }     newest first, at most 5
-gateway.unsubscribe(subscriptionId)
+gateway.changeSubscription(subscriptionId, { plan, pm })      a different plan from the next bill on, or a different card. No proration.
+gateway.unsubscribe(subscriptionId, { atPeriodEnd })
 gateway.event(rawBody, signature) -> { id, type, intentId, subscriptionId } | throws { code: "bad_signature" }
 gateway.public() -> { stripeKey } | { demo: true }
 
@@ -462,14 +508,14 @@ Operations never throw for an expected failure. Error codes (stable; `message` i
 
 | name | limit |
 |---|---|
-| `read` | 120 a minute |
-| `start` | 6 per 10 minutes and 30 a day, shared by every `*.start` |
+| `read` | 240 a minute |
+| `start` | 20 per 10 minutes and 100 a day, shared by every `*.start`; also 6 per 10 minutes per contact |
 | `link` | 5 an hour; also 1 a minute and 3 an hour per email |
 | `token` | 60 a minute; also 30 a minute per token |
 | `guess` | wrong gift, pass, discount and staff codes: 10 per 10 minutes, shared by every operation that takes one |
 | `staff` | 600 a minute per session |
 
-At most 2 pending bookings and 2 pending orders per IP and per contact at one time. If the limiter can not be read, operations that write are refused.
+At most 2 pending bookings and 2 pending orders per contact at one time, and 5 per IP (customers share the shop's Wi-Fi). The rows keep a hash of the address (`ip_hash`) for this, cleared once they are no longer pending. If the limiter can not be read, operations that write are refused.
 
 ### Who is a client
 
@@ -505,17 +551,22 @@ Operations return camelCase views, never raw rows. `CoreOps.view.booking(row, au
 CoreOps.context({ config, store, gateway, mail, files, now, auth, ip, demo, siteUrl, linkKey, log }) -> ctx     adds id(), secret(), hash(), hmac()
 CoreOps.fail(code, message, field) -> { ok: false, error }        CoreOps.ok(fields) -> { ok: true, ...fields }
 CoreOps.stop(code, message, field)                                throws an expected failure from inside a tx; call() turns it into fail()
-CoreOps.token(ctx, kind, row) -> { token, hash }                  kind: "manage" | "order" | "purchase" | "pay" | "photo"
+CoreOps.token(ctx, kind, row) -> { token, hash }                  kind: "manage" | "order" | "purchase" | "pay" | "wait"
 CoreOps.byToken(ctx, store, kind, token) -> row | null            looks up by hash and checks the lifetime (null = not found; stops with "expired")
 CoreOps.voucherCode(ctx, voucher) -> { code, shown, hash, hint }  derived; code is the 16 characters, shown has dashes and prefix
-CoreOps.link(ctx, what, token) -> url                             what: "manage" | "account" | "order" | "gift" | "pass" | "pay"
+CoreOps.link(ctx, what, token) -> url                             what: "manage" | "account" | "order" | "gift" | "pass" | "pay" | "wait"
 CoreOps.client(ctx, tx, person, { marketingOk }) -> client row    find or make, under the rules in "Who is a client"
 CoreOps.settled(ctx, tx, clientId)                                clears provisional and sets last_visit_at when something is confirmed
-CoreOps.say(ctx, tx, template, ids, { sendAfter, to })            queue a message. ids: { booking_id | order_id | purchase_id | payment_id | client_id | voucher_id | session_id }
+CoreOps.say(ctx, tx, template, ids, { sendAfter, to, once, data }) queue a message. data: amounts and reason codes only. once: a key so it is queued one time only. ids: { booking_id | order_id | purchase_id | payment_id | client_id | voucher_id | session_id }
 CoreOps.compose(ctx, message) -> { to, subject, text }            reads the rows, derives the links, calls engine.message. Used by the sweep when it sends.
 CoreOps.audit(ctx, tx, action, target, detail)
-CoreOps.state(ctx, store, { resourceIds, from, to }) -> engine state               active reservations, stock, order load, line
-CoreOps.idem(ctx, store, table, idem, args) -> { hash, row | null }                 stops with "conflict" when the arguments differ
+CoreOps.state(ctx, store, { resourceIds, from, to, except }) -> engine state       active reservations (not those of booking `except`), stock, order load, line
+CoreOps.idem(ctx, store, table, idem, args) -> { hash, argsHash, row | null }       stops with "conflict" when the arguments differ
+CoreOps.signIn(ctx, tx, kind, subjectId) -> { token, expiresAt }                    kind: "client" | "staff". Makes a session
+CoreOps.whoIs(ctx, token) -> auth                                                   the caller behind a session token, or { kind: "public" }. Reads the staff row again every time
+CoreOps.signOut(ctx, tx, { subjectId })                                             ends every session of a person
+CoreOps.onSweep(name, order, fn)                                                    fn(ctx) -> count. sys.sweep runs them by order; one that throws does not stop the rest
+CoreOps.list() -> [{ name, who, limit, args, writes }]                              for tests
 CoreOps.view.{booking, order, purchase, payment, client, voucher, card, photo, message, vehicle}(row, audience, extra)
 CoreOps.valid(spec, value) -> { ok, value | message, field }
 ```
@@ -532,12 +583,23 @@ CoreOps.pay.record(ctx, tx, { kind, mode: "cash" | "reader" | "gift" | "credit",
 CoreOps.pay.capture(ctx, paymentId, amountCents)   CoreOps.pay.release(ctx, paymentId)
 CoreOps.pay.refund(ctx, paymentId, amountCents, reason) -> { refund }
 CoreOps.pay.link(ctx, tx, { kind, amountCents, booking_id | order_id, client }) -> { payment, token }     a pay link for the owner to send
+CoreOps.pay.apply(ctx, booking, outcome, kind, { by }) -> { refunds, payments, link }     carries out a cancelOutcome or noShowOutcome: refund,
+      release, capture, charge, or a pay link when the card fails. Safe to call twice: `fee_done` lets a fee through once.
 CoreOps.pay.forSubject(store, { booking_id | order_id | purchase_id }) -> payment rows
 
 CoreOps.onPaid(subject, fn)        subject: "booking" | "order" | "purchase". fn(ctx, tx, payment, row) runs once, inside settle's
 CoreOps.onFailed(subject, fn)      transaction, the first time a payment reaches a final good state, or a final bad one.
 CoreOps.onExpired(subject, fn)     run by sys.sweep when a pending row passes hold_until.
 CoreOps.onRefunded(subject, fn)    run inside the refund's transaction.
+```
+
+`ops-extras.js` owns gift cards, credits and codes. Bookings and orders use:
+
+```
+CoreOps.value.facts(ctx, store, request, client) -> facts     everything `quote` needs: nowMs, the gift card, credits, the plan, the code and whether it was used
+CoreOps.value.take(ctx, tx, { quote, request, client, booking_id | order_id | purchase_id })     stops with gift_empty, no_credit or code_invalid
+CoreOps.value.giveBack(ctx, tx, { booking_id | order_id | purchase_id })     returns what take() took. Safe to call twice
+CoreOps.value.freeze(ctx, tx, purchaseId)     after a dispute
 ```
 
 A payment is "good" when: mode `pay` or `saved` reached `succeeded`; mode `hold` reached `authorized`; mode `setup` reached `succeeded`. `settle` is safe to call any number of times, from the page, the webhook and the sweep at once: it updates under `store.update(..., { status: [...] })` guards and runs each hook only when its own update changed the row. It also brings in what happened on Stripe's own site: a refund made in the Stripe dashboard becomes a `refunds` row, and a dispute sets `disputed` and freezes vouchers and credits from that purchase.
@@ -549,9 +611,9 @@ A hook that needs to undo money (the slot was lost while the customer paid) retu
 | op | args | returns |
 |---|---|---|
 | `catalog.get` | | `{ shop /* publicConfig */, stock, line, pay: gateway.public() }` |
-| `slots.day` | `{ lines, date, resourceId, partySize, postal }` | `{ date, slots, reason }` |
-| `slots.days` | `{ lines, from, count /* 1 to 42 */, resourceId, partySize, postal }` | `{ days: [{ date, open, left }] }` |
-| `slots.next` | `{ lines, resourceId, partySize, postal, scan /* 1 to 30 */, count /* 1 to 6 */ }` | `{ slots: [{ date, start, end, resourceId }] }` |
+| `slots.day` | `{ lines, date, resourceId, partySize, postal or zone }` | `{ date, slots, reason }` |
+| `slots.days` | `{ lines, from, count /* 1 to 42 */, resourceId, partySize, postal or zone }` | `{ days: [{ date, open, left }] }` |
+| `slots.next` | `{ lines, resourceId, partySize, postal or zone, scan /* 1 to 30 */, count /* 1 to 6 */ }` | `{ slots: [{ date, start, end, resourceId }] }` |
 | `quote.get` | request | quote |
 | `queue.get` | | `engine.line` |
 | `book.start` | `{ lines, slot, partySize, postal, address, client: person, vehicle, answers, note, code, giftCode, useCredit, cardId, marketingOk, agreed, idem }` | `{ booking, quote, payment, token }` |
@@ -560,14 +622,18 @@ A hook that needs to undo money (the slot was lost while the customer paid) retu
 | `gift.start` | `{ amountCents or serviceId, to: { name, email }, from: { name, email }, message, deliverAt, design, idem }` | `{ purchase, quote, payment, token }` |
 | `gift.check` | `{ code }` | `{ balanceCents, service, expiresAt }` |
 | `pack.start` `plan.start` `code.start` | `{ packId or planId or lines, client: person, vehicle, tipCents, code, giftCode, idem }` | `{ purchase, quote, payment, token }` |
-| `purchase.get` | `{ token }` | `{ purchase, vouchers: [{ code, shown, usesLeft, item, status }] }`. For a gift sent to someone else: the hint, never the code or the balance |
+| `purchase.get` | `{ token }` | `{ purchase, vouchers: [{ code, shown, usesLeft, item, status, place }] }`. `place`: its spot in the live line, `{ status, lane, ahead, waitMinutes }`, or null. For a gift sent to someone else: the hint, never the code or the balance |
 | `purchase.cancel` | `{ token }` | a full refund of an unused prepaid code, when `passes.selfRefund` |
 | `pay.settle` | `{ paymentId, token }` | `{ status, booking or order or purchase, message }` asks the gateway and applies the result |
 | `pay.link` | `{ token }` | `{ payment view, tips, summary }` a pay link sent by the shop |
 | `pay.link.start` | `{ token, tipCents }` | `{ payment }` the handle for the payment step |
-| `manage.get` | `{ token }` | `{ booking, can: { cancel, move }, cancelOutcome }` |
+| `manage.get` | `{ token }` | `{ booking, can: { cancel, move, card }, cancelOutcome, forms: [{ id, name, done }] }` |
 | `manage.cancel` | `{ token }` | `{ booking, outcome }` |
 | `manage.move` | `{ token, slot }` | `{ booking }` |
+| `manage.card` | `{ token }` | `{ payment }` a setup step: a different card for this booking. It takes over any fee, hold or balance still to come |
+| `manage.form` | `{ token, formId, answers, signedName }` | `{ forms }` |
+| `wait.join` | `{ lines, date, resourceId, partySize, postal, client: person, idem }` | `{ wait }` tell me if something opens on this day |
+| `wait.leave` | `{ token }` | `{ ok }` |
 | `account.link` | `{ email }` | `{ sent: true }` always, whether or not the email is known. An unknown email gets nothing and makes no row (demo adds `demoLink`) |
 | `account.open` | `{ token }` | `{ session, client }` |
 | `gallery.get` | | `{ photos: [{ url, kind, width, height, caption }] }` shared photos only |
@@ -579,14 +645,14 @@ A hook that needs to undo money (the slot was lost while the customer paid) retu
 `book.start`, step by step (the others follow the same shape):
 
 1. Build the request. `quote`. Refuse on any quote error.
-2. In one transaction: expire stale `pending` bookings for these resources, find or make the client, `engine.place` against current reservations, insert the booking as `pending` with `hold_until = now + holdMinutes`, `store.reserve`, insert the payment row as `open`. A `slot_taken` here is the answer to two people booking at once, and carries the next three free times (`error.next`).
+2. In one transaction: expire stale `pending` bookings for these resources, find or make the client, `engine.place` against current reservations, insert the booking as `pending` with `hold_until = now + holdMinutes`, `store.reserve`, take the gift card money, the credits and the use of a once-only code (`CoreOps.value.take`; they come back if the booking expires or fails), insert the payment row as `open`. A `slot_taken` here is the answer to two people booking at once, and carries the next three free times (`error.next`).
 3. Outside the transaction: `gateway.customer`, `gateway.open`. Save `intent_id`. If the gateway fails, expire the booking and release.
 4. If no payment is needed, confirm at once (step 5 without the gateway).
-5. `pay.settle` (called by the page after the payment step, by the webhook, and by the sweep): if the payment is good, save the card and set `card_id`, confirm the booking, take the gift card money and the credit, queue the confirmation and the reminder. If the hold on the slot had expired, try to reserve it again; if someone else has it, refund or release at once and say so.
+5. `pay.settle` (called by the page after the payment step, by the webhook, and by the sweep): if the payment is good, save the card and set `card_id`, confirm the booking, queue the confirmation, the reminder and the note to the shop. If the hold on the slot had expired, try to reserve it again; if someone else has it, refund or release at once and say so.
 
 ### Client (signed in)
 
-`account.me` -> `{ client, upcoming /* each with its manage token */, past, receipts, cards, credits, plan, vehicles, orders, passes }`. `account.save { name, phone, marketingOk }`. `account.vehicle.save { vehicle }` `account.vehicle.remove { id }`. `account.card.forget { id }`. `account.plan.stop`. `account.again { bookingId or orderId }` -> the lines to start again with. `account.out`.
+`account.me` -> `{ client, upcoming /* each with its manage token */, past /* each with the visit fields and photos marked for the client */, receipts, cards, credits, plan, vehicles, orders, passes }`. `account.save { name, phone, address, prefs, marketingOk }`. `account.vehicle.save { vehicle }` `account.vehicle.remove { id }`. `account.card.forget { id }`. `account.plan.stop` `account.plan.change { planId, vehicleId }` (from the next bill on) `account.plan.card` -> `{ payment }` (a setup step). `account.again { bookingId or orderId }` -> the lines to start again with. `account.out`.
 
 ### Staff
 
@@ -603,6 +669,9 @@ A hook that needs to undo money (the slot was lost while the customer paid) retu
 | `admin.booking.cancel { id, by: "shop" or "client", fee: "policy" or "none" }` | `none` after the deadline is for the owner |
 | `admin.booking.noShow { id, fee: "policy" or "none" }` | marks no-show, applies the fee shown |
 | `admin.booking.move { id, slot }` | free for the customer, whenever |
+| `admin.booking.change { id, lines, partySize }` | other services, size or party. Priced again under the same policy; what was paid stays paid; the new length must fit |
+| `admin.booking.repeat { id, everyWeeks, count }` | up to 12 more at the same time with the same person. `{ made, clashes }` |
+| `admin.booking.say { id, what, minutes }` | `on_the_way`, `late` or `ready` to the customer |
 | `admin.block.add { resourceId, start, end, note }` `admin.block.remove { id }` | time off |
 | `admin.checkout.get { bookingId }` | `{ lines, extras, paid, held, dueCents, tips, card }` |
 | `admin.checkout.extra { bookingId, id or name + cents, qty }` `admin.checkout.extra.remove` | add something at the chair |
@@ -614,9 +683,11 @@ A hook that needs to undo money (the slot was lost while the customer paid) retu
 | `admin.client.photo.add { clientId, bookingId, kind, caption, file }` `admin.client.photo.remove` | |
 | `admin.visit.save { bookingId, notes, data }` | the visit record that lands in the client book |
 | `admin.orders { date }` | `{ later, received, making, ready, done }` |
+| `admin.order.new { ...order.start args, pay: "none" or "cash" or "reader" or "link" }` | an order taken by phone or at the counter |
 | `admin.order.status { id, status }` | |
 | `admin.stock` `admin.stock.set { id, left, soldOut, nextAt }` | |
-| `admin.queue` `admin.queue.add { lane, itemId, label }` `admin.queue.step { id, status }` `admin.queue.remove { id }` `admin.queue.pause { reason }` | the live line; `pause` also stops online orders |
+| `admin.queue` `admin.queue.add { lane, itemId, label }` `admin.queue.step { id, status }` `admin.queue.remove { id }` `admin.queue.pause { on, reason, minutes }` | the live line; `pause` also stops online orders |
+| `admin.waits { date }` `admin.wait.remove { id }` | who is waiting for an opening |
 | `admin.voucher.look { code }` `admin.voucher.redeem { code, uses, amountCents, bookingId, orderId, lane }` | gift cards, passes and prepaid codes at the counter |
 
 ### Owner
@@ -629,7 +700,7 @@ A hook that needs to undo money (the slot was lost while the customer paid) retu
 | `admin.client.photo.share { id, on, how, caption }` | `how` the client agreed: form, message or spoken. Off removes the public copy at once |
 | `admin.catalog.get` `admin.catalog.save { set, add, remove }` | `set: { "services.skin-fade.priceCents": 4800, "hours.2": ["10:00","19:00"] }`, `add: { services: [...] }`, `remove: { services: ["id"] }`. Checked by `engine.normalize`. Refuses `id`, `demo`, `preview`, `demoPin`, `live`, `tz`, `currency`. The old values go in the audit row |
 | `admin.vouchers { q, kind }` `admin.voucher.issue` `admin.voucher.adjust` `admin.voucher.void` `admin.voucher.resend` | resend goes only to the first recipient |
-| `admin.money { from, to }` | `{ salesCents, refundsCents, tipsCents, taxCents, netCents, depositsHeldCents, giftOwedCents, creditsOwed, byDay, byMethod, byLine, byResource }` |
+| `admin.money { from, to }` | `{ salesCents, refundsCents, tipsCents, taxCents, netCents, depositsHeldCents, giftOwedCents, creditsOwed, byDay, byHour, byMethod, byLine, byResource /* with tips */ }` |
 | `admin.payments { from, to, status }` | rows |
 | `admin.messages` | template, masked recipient, status and time, and the text as it would read with links hidden |
 | `admin.staff` `admin.staff.save { id, email, name, role, resourceId, active }` | switching someone off ends their sessions |
@@ -639,7 +710,7 @@ A hook that needs to undo money (the slot was lost while the customer paid) retu
 
 ### System
 
-`sys.sweep`: settle, then expire, `pending` bookings, orders and purchases past `hold_until` (cancel their intents, release slots and stock); place holds that are due; queue nothing twice; send queued messages (a sign-in message older than 15 minutes, a reminder past its visit, or anything older than 48 hours is marked `dropped`, not sent late); deliver gift cards that are due; settle payments stuck in `processing`; remove provisional clients, old sessions, old limiter rows and message rows older than 90 days. Every step is safe to run twice and at the same time as anything else.
+`sys.sweep`: settle, then expire, `pending` bookings, orders and purchases past `hold_until` (cancel their intents, release slots and stock); place holds and charge balances that are due (a failure tells the customer, with a link to change the card, and the shop); tell the next person waiting when an opening fits them; queue nothing twice; send queued messages (a sign-in message older than 15 minutes, a reminder past its visit, or anything older than 48 hours is marked `dropped`, not sent late); deliver gift cards that are due; settle payments stuck in `processing`; remove provisional clients, old sessions, old limiter rows and message rows older than 90 days. Every step is safe to run twice and at the same time as anything else.
 `sys.event { id, type, intentId, subscriptionId }`: drop if `events` has the id; otherwise settle. The event id is written in the same transaction as the result. A renewal adds that period's credits once, keyed by the invoice id.
 
 ## 10. The facade (`Core`)
@@ -657,14 +728,16 @@ core.pay.confirm() -> { ok, status, booking | order | purchase } | { ok: false, 
 core.pay.unmount()
 core.pay.resume() -> result | null          call once on load: finishes a payment after a bank redirect
 core.pay.link(token) core.pay.linkStart(token, tipCents)
-core.manage.get(token) core.manage.cancel(token) core.manage.move(token, slot)
+core.manage.get(token) core.manage.cancel(token) core.manage.move(token, slot) core.manage.card(token) core.manage.form(token, formId, answers, signedName)
+core.wait.join(args) core.wait.leave(token)
 core.account.link(email) core.account.open(token) core.account.me() core.account.save(patch) core.account.out()   core.account.signedIn() -> bool, sync
-core.account.saveVehicle(v) core.account.forgetCard(id) core.account.stopPlan() core.account.again(id)
+core.account.saveVehicle(v) core.account.forgetCard(id) core.account.stopPlan() core.account.changePlan(args) core.account.planCard() core.account.again(id)
 core.gallery()
 core.staff.<name>(args) core.admin.<name>(args)          the console only. admin("booking.status", args) also works
-core.token(name) -> token | null            reads #m= #in= #o= #g= #p= from the address once, removes it, keeps it for this page
+core.token(name) -> token | null            reads #m= #in= #o= #g= #p= #w= from the address once, removes it, keeps it for this page
 core.remember(key, value) / core.recall(key)             small things on this device: last order, last vehicle size. Never contact details unless the customer ticked "remember me"
 core.on(name, fn) -> off()                  "catalog" "stock" "line" "booking" "order" "account" "notice"
+core.sample                                 the top-level facts that are stand-ins in a preview, for example ["hours", "policy"]. [] otherwise
 core.money(cents) core.moneyExact(cents)
 core.time.now() core.time.today() core.time.label(ms, style) core.time.parts(ms) core.time.toMs(date, minutes)
 core.open()                                 open now, in the shop's zone
@@ -693,7 +766,7 @@ Headless: semantic markup with class hooks, behaviour, focus handling and messag
 
 ```
 core.parts.pay(el, payment, opts)      summary lines, policy sentences, the payment step, the button, the error line. -> { promise, destroy }
-core.parts.manage(el, opts)            reads #m=: the booking, cancel with the outcome shown first, move
+core.parts.manage(el, opts)            reads #m=: the booking, cancel with the outcome shown first, move, a different card, forms to fill in
 core.parts.account(el, opts)           sign in by emailed link; upcoming, past, receipts, saved cards, credits, plan, vehicles
 core.parts.order(el, token, opts)      order status that updates itself
 core.parts.purchase(el, token, opts)   a gift card or a prepaid code: code, QR, uses left, print
@@ -721,6 +794,7 @@ Environment names (values are never in the repo, never in chat):
 | `CORE_LINK_KEY` `CORE_CRON_SECRET` | random, 32 characters or more |
 | `STRIPE_SECRET_KEY` `STRIPE_PUBLISHABLE_KEY` `STRIPE_WEBHOOK_SECRET` | the shop's own Stripe account |
 | `RESEND_API_KEY` `MAIL_FROM` | optional: without them messages stay `held` and the console says "not sent: no mail service connected" |
+| `TWILIO_ACCOUNT_SID` `TWILIO_AUTH_TOKEN` `TWILIO_FROM` | optional: text messages. Without them a text goes by email when there is an address, else it stays `held` |
 | `SUPABASE_URL` `SUPABASE_SERVICE_ROLE_KEY` | photo storage only, used by `files.mjs` and never put in `ctx` |
 | `CORE_ENV` `STRIPE_API_BASE` | tests only. An address for Stripe is used only when `CORE_ENV` is `test` and the key starts with `sk_test_` |
 

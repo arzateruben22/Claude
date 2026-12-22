@@ -37,7 +37,7 @@
       prefix: "cl",
       fields: {
         name: "text", email: "text", email_lc: "text", phone: "text", phone_digits: "text",
-        address: "json", summary: "text", tags: "json",
+        address: "json", summary: "text", tags: "json", prefs: "json",
         marketing_ok: "bool", marketing_at: "time", marketing_source: "text",
         customer_id: "text", last_visit_at: "time", provisional: "bool", sample: "bool"
       },
@@ -66,9 +66,9 @@
       prefix: "ph",
       fields: {
         client_id: "text", booking_id: "text", vehicle_id: "text", kind: "text", caption: "text", path: "text",
-        width: "int", height: "int", public: "bool", public_path: "text", public_caption: "text", consent: "json", by_staff: "text"
+        width: "int", height: "int", to_client: "bool", public: "bool", public_path: "text", public_caption: "text", consent: "json", by_staff: "text"
       },
-      defaults: { kind: "after", public: false }
+      defaults: { kind: "after", to_client: false, public: false }
     },
     bookings: {
       prefix: "bk",
@@ -78,7 +78,7 @@
         zone: "text", address: "json", vehicle_id: "text", vehicle: "json", source: "text", hold_until: "time",
         agreed_at: "time", card_id: "text", manage_hash: "text", link_v: "int", idem: "text", idem_args: "text",
         extras: "json", visit_notes: "text", visit_data: "json", cancelled_at: "time", cancel_reason: "text", cancelled_by: "text",
-        fee_done: "bool", hold_at: "time", moves: "int", reminded_at: "time", sample: "bool"
+        fee_done: "bool", hold_at: "time", balance_at: "time", moves: "int", repeat_of: "text", ip_hash: "text", sample: "bool"
       },
       defaults: { status: "pending", source: "site", party_size: 1, extras: [], link_v: 1, fee_done: false, moves: 0, sample: false },
       unique: [["idem"], ["manage_hash"], ["ref"]]
@@ -98,16 +98,17 @@
       fields: {
         number: "int", day: "date", client_id: "text", contact: "json", status: "text", pickup_at: "time", ready_at: "time",
         asap: "bool", lines: "json", quote: "json", note: "text", token_hash: "text", link_v: "int", hold_until: "time",
-        idem: "text", idem_args: "text", started_at: "time", done_at: "time", cancelled_at: "time", cancel_reason: "text", sample: "bool"
+        idem: "text", idem_args: "text", started_at: "time", done_at: "time", cancelled_at: "time", cancel_reason: "text",
+        source: "text", ip_hash: "text", sample: "bool"
       },
-      defaults: { status: "pending", asap: true, link_v: 1, sample: false },
+      defaults: { status: "pending", source: "site", asap: true, link_v: 1, sample: false },
       unique: [["idem"], ["token_hash"]]
     },
     purchases: {
       prefix: "pu",
       fields: {
         client_id: "text", contact: "json", kind: "text", status: "text", detail: "json", quote: "json",
-        token_hash: "text", link_v: "int", hold_until: "time", idem: "text", idem_args: "text", sample: "bool"
+        token_hash: "text", link_v: "int", hold_until: "time", idem: "text", idem_args: "text", ip_hash: "text", sample: "bool"
       },
       defaults: { status: "pending", link_v: 1, sample: false },
       unique: [["idem"], ["token_hash"]]
@@ -165,7 +166,10 @@
     },
     memberships: {
       prefix: "mb",
-      fields: { client_id: "text", plan_id: "text", status: "text", subscription_id: "text", period_end: "time", ends_at: "time", purchase_id: "text", card_id: "text", vehicle_id: "text", sample: "bool" },
+      fields: {
+        client_id: "text", plan_id: "text", next_plan_id: "text", status: "text", subscription_id: "text",
+        period_end: "time", ends_at: "time", purchase_id: "text", card_id: "text", vehicle_id: "text", sample: "bool"
+      },
       defaults: { status: "incomplete", sample: false },
       unique: [["subscription_id"]]
     },
@@ -175,7 +179,16 @@
     },
     form_answers: {
       prefix: "fa",
-      fields: { client_id: "text", booking_id: "text", form_id: "text", answers: "json", signed_name: "text", signed_at: "time" }
+      fields: { client_id: "text", booking_id: "text", form_id: "text", version: "int", answers: "json", signed_name: "text", signed_at: "time" }
+    },
+    waits: {
+      prefix: "wt",
+      fields: {
+        client_id: "text", contact: "json", lines: "json", day: "date", resource_id: "text", party_size: "int", zone: "text",
+        status: "text", told_at: "time", token_hash: "text", link_v: "int", idem: "text", idem_args: "text", sample: "bool"
+      },
+      defaults: { status: "waiting", party_size: 1, link_v: 1, sample: false },
+      unique: [["idem"], ["token_hash"]]
     },
     messages: {
       prefix: "ms",

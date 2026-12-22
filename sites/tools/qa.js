@@ -7,6 +7,7 @@
 //        --quick         390 and 1440 px only, plus the other modes
 //        --all           screenshot every screen of long pages (default: the first 12)
 //        --allow <host>  an outside host a page is allowed to call (repeatable)
+//        QA_JOBS=2       how many pages to open at once (default 6)
 //
 // Exit code 1 when any check fails. CHECK lines are not failures: they need a person
 // (or an agent) to look at the named screenshot and decide.
@@ -35,6 +36,16 @@ const TYPES = {
   xml: "application/xml", map: "application/json", wasm: "application/wasm", ics: "text/calendar",
 };
 const SIZES = [[360, 740], [390, 844], [768, 1024], [1024, 768], [1440, 900]];
+const JOBS = Math.max(1, parseInt(process.env.QA_JOBS || "6", 10));      // pages open at the same time
+
+/* Run the jobs, at most JOBS at once. Findings keep the order of the list. */
+async function inParallel(jobs) {
+  const results = new Array(jobs.length);
+  let next = 0;
+  const worker = async () => { while (next < jobs.length) { const i = next++; results[i] = await jobs[i](); } };
+  await Promise.all(Array.from({ length: Math.min(JOBS, jobs.length) }, worker));
+  return results;
+}
 
 // ---------------------------------------------------------------- server
 
@@ -153,6 +164,12 @@ function measure() {
     const r = el.getBoundingClientRect();
     if (r.width < 1 || r.height < 1) return false;
     if (r.right <= 0 || r.left >= vw) return false;           // parked off-canvas
+    for (let a = el, n = 0; a && a.nodeType === 1 && n < 4; a = a.parentElement, n++) {   // screen-reader-only text
+      const cs = getComputedStyle(a);
+      if (cs.position !== "absolute" && cs.position !== "fixed") continue;
+      const ar = a.getBoundingClientRect();
+      if (/^rect\(0|^rect\(1px/.test(cs.clip) || /inset\((50|100)%/.test(cs.clipPath) || (ar.width <= 2 && ar.height <= 2)) return false;
+    }
     // fully clipped away by a closed container
     let x1 = r.left, x2 = r.right, y1 = r.top, y2 = r.bottom;
     for (let a = el.parentElement; a; a = a.parentElement) {
@@ -254,6 +271,21 @@ function measure() {
       }
     }
   }
+  // words broken in the middle: "Skin Fad/e", or one letter to a line at large text sizes
+  out.broke = []; out.brokeCount = 0;
+  let wordsLeft = 5000;
+  for (const t of texts) {
+    if (t.rects.length < 2 || wordsLeft <= 0) continue;
+    const re = /[\p{L}\p{N}$][\p{L}\p{N}$.,'’]+/gu;             // a hyphen, slash or soft hyphen is a fair place to break
+    let w;
+    while ((w = re.exec(t.node.nodeValue)) && wordsLeft-- > 0) {
+      const range = document.createRange();
+      range.setStart(t.node, w.index); range.setEnd(t.node, w.index + w[0].length);
+      const lines = [];
+      for (const r of range.getClientRects()) if (r.width > 0.5 && !lines.some((y) => Math.abs(y - r.top) < r.height * 0.5)) lines.push(r.top);
+      if (lines.length > 1) { out.brokeCount++; if (out.broke.length < 10) out.broke.push({ el: short(t.el), word: w[0].slice(0, 24), lines: lines.length }); }
+    }
+  }
   out.contrastCount = out.contrast.length;
   out.contrast = out.contrast.sort((a, b) => a.ratio - b.ratio).slice(0, 14);
   out.smallCount = smallSeen.size; out.cutCount = cutSeen.size;
@@ -333,8 +365,8 @@ async function sheet(p, basePath, o) {
   const shots = [];
   for (let i = 0; i < count; i++) {
     await p.evaluate((y) => window.scrollTo(0, y), i * vp.height);
-    await p.waitForTimeout(180);
-    shots.push((await p.screenshot({ type: "png" })).toString("base64"));
+    await p.waitForTimeout(130);
+    shots.push((await p.screenshot({ type: "jpeg", quality: 88 })).toString("base64"));
   }
   await p.evaluate(() => window.scrollTo(0, 0));
   const files = [];
@@ -343,9 +375,9 @@ async function sheet(p, basePath, o) {
   for (let i = 0; i < shots.length; i += perSheet) {
     const part = shots.slice(i, i + perSheet);
     await s.setViewportSize({ width: part.length * (vp.width + 8) + 8, height: vp.height + 16 });
-    await s.setContent("<body style='margin:0;padding:8px;background:#777;display:flex;gap:8px'>" + part.map((b) => "<img style='display:block' width='" + vp.width + "' height='" + vp.height + "' src='data:image/png;base64," + b + "'>").join("") + "</body>");
-    const file = basePath + "-" + String(i / perSheet + 1).padStart(2, "0") + ".png";
-    await s.screenshot({ path: file });
+    await s.setContent("<body style='margin:0;padding:8px;background:#777;display:flex;gap:8px'>" + part.map((b) => "<img style='display:block' width='" + vp.width + "' height='" + vp.height + "' src='data:image/jpeg;base64," + b + "'>").join("") + "</body>");
+    const file = basePath + "-" + String(i / perSheet + 1).padStart(2, "0") + ".jpg";
+    await s.screenshot({ path: file, type: "jpeg", quality: 88 });
     files.push(file);
   }
   await ctx.close();
@@ -358,8 +390,12 @@ function readShop(file) {
   try {
     const w = {};
     w.window = w; w.self = w; w.globalThis = w;
-    vm.runInNewContext(fs.readFileSync(file, "utf8"), w, { timeout: 2000 });
-    for (const k of ["SHOP", ...Object.keys(w)]) {
+    vm.createContext(w);
+    vm.runInContext(fs.readFileSync(file, "utf8"), w, { timeout: 2000 });
+    // Older sites write "const SHOP = ...", which is not a property of window.
+    const named = vm.runInContext("typeof SHOP === 'object' ? SHOP : null", w);
+    if (named) return named;
+    for (const k of Object.keys(w)) {
       const v = w[k];
       if (v && typeof v === "object" && (Array.isArray(v.services) || Array.isArray(v.items) || Array.isArray(v.packages))) return v;
     }
@@ -370,7 +406,8 @@ function shopFacts(shop) {
   const facts = [];
   const money = (c) => { const d = c / 100; return "$" + (Number.isInteger(d) ? String(d) : d.toFixed(2)); };
   for (const key of ["services", "items", "packages"]) {
-    for (const x of shop[key] || []) {
+    const list = Array.isArray(shop[key]) ? shop[key] : Object.values(shop[key] || {});
+    for (const x of list) {
       if (!x || x.hidden || !x.name) continue;
       let price = null;
       if (typeof x.priceCents === "number") price = money(x.priceCents);
@@ -389,12 +426,16 @@ async function checkPage(s, rel, opts) {
   const out = opts.out;
   fs.mkdirSync(out, { recursive: true });
   const rep = { page: rel, url, fails: [], checks: [], runs: {} };
-  const fail = (m) => rep.fails.push(m);
-  const check = (m) => rep.checks.push(m);
+  /* Each mode collects its own findings, so modes can run side by side and still report in order. */
+  const mode = (run) => async () => {
+    const found = { fails: [], checks: [] };
+    await run((m) => found.fails.push(m), (m) => found.checks.push(m));
+    return found;
+  };
   const sizes = opts.quick ? SIZES.filter((x) => x[0] === 390 || x[0] === 1440) : SIZES;
 
   const runs = sizes.map(([w, h]) => ({ key: String(w), w, h })).concat([{ key: "360-text200", w: 360, h: 740, fontScale: 2 }]);
-  for (const r of runs) {
+  const jobs = runs.map((r) => mode(async (fail, check) => {
     const p = await page(s, { width: r.w, height: r.h, fontScale: r.fontScale });
     let m = null;
     try {
@@ -410,6 +451,7 @@ async function checkPage(s, rel, opts) {
       const at = " at " + r.key + " px" + (r.fontScale ? " with text at 200%" : "");
       if (m.sideways > 1) fail("Scrolls sideways by " + m.sideways + " px" + at + ". Widest: " + m.wide.slice(0, 3).map((x) => x.el + " (to " + x.right + ")").join(", "));
       if (m.cutCount) fail(m.cutCount + " piece(s) of text cut off" + at + ": " + m.cut.slice(0, 4).map((x) => "“" + x.text + "” in " + x.el + " by " + x.by).join("; "));
+      if (m.brokeCount) fail(m.brokeCount + " word(s) broken in the middle" + at + ": " + m.broke.slice(0, 5).map((x) => "“" + x.word + "” over " + x.lines + " lines in " + x.el).join("; "));
       if (m.overlap.length) check(m.overlap.length + " possible text overlap(s)" + at + " (look at " + m.sheets[0] + "): " + m.overlap.slice(0, 3).map((x) => x.a + " over " + x.b + " near y " + x.y).join("; "));
       if (m.tapCount && !r.fontScale) fail(m.tapCount + " of " + m.tapTotal + " tap target(s) under 44 px" + at + ": " + m.taps.slice(0, 6).map((x) => "“" + x.text + "” " + x.w + "x" + x.h + " (" + x.el + ")").join("; "));
       if (m.broken.length) fail("Picture(s) did not load" + at + ": " + m.broken.join(", "));
@@ -431,10 +473,10 @@ async function checkPage(s, rel, opts) {
     if (p.qa.failed.length) fail("Files that did not load at " + r.key + ": " + Array.from(new Set(p.qa.failed)).slice(0, 6).join(", "));
     if (p.qa.outside.size) fail("The page called outside hosts at " + r.key + ": " + Array.from(p.qa.outside).join(", "));
     await p.qaClose();
-  }
+  }));
 
   // JavaScript off
-  {
+  jobs.push(mode(async (fail, check) => {
     const p = await page(s, { width: 390, height: 844, js: false });
     try {
       await p.goto(url, { waitUntil: "load", timeout: 45000 });
@@ -462,10 +504,10 @@ async function checkPage(s, rel, opts) {
       }
     } catch (e) { fail("JavaScript off: " + String(e.message || e).split("\n")[0]); }
     await p.qaClose();
-  }
+  }));
 
   // Reduced motion: the page must hold still
-  {
+  jobs.push(mode(async (fail) => {
     const p = await page(s, { width: 390, height: 844, reducedMotion: true });
     try {
       await p.goto(url, { waitUntil: "load", timeout: 45000 });
@@ -480,8 +522,9 @@ async function checkPage(s, rel, opts) {
       if (p.qa.errors.length) fail("Errors in the console under reduced motion: " + p.qa.errors.slice(0, 3).join(" | "));
     } catch (e) { fail("Reduced motion: " + String(e.message || e).split("\n")[0]); }
     await p.qaClose();
-  }
+  }));
 
+  for (const found of await inParallel(jobs)) { rep.fails.push(...found.fails); rep.checks.push(...found.checks); }
   fs.writeFileSync(path.join(out, name + "-report.json"), JSON.stringify(rep, null, 1));
   return rep;
 }
