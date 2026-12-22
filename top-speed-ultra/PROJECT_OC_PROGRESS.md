@@ -1,5 +1,11 @@
 # Project OC: progress log
 
+## Court review · #58 · December 21, 2026 · 5:22 PM PT
+
+Restored the doorway pools and original halos. Updated parking signs, trim material changes, the accessible bay shadow, player car lighting and Low repairs. Kept Ultra at the same 2× phone resolution as HD and Low. Saved space with smaller indirect-light targets, a 2048 sun map and screen-space edge smoothing on the high-density bar view. Delayed parked preparation 500 ms while keeping immediate Get out. Natural population is checked separately from forced maximum load.
+
+TypeScript passed, game build 15,060,737 bytes and standalone bar build passed. Cabin-step, warmup, resolution, batches, court geometry and Anaheim world passed 37/37. Previous concurrent software run on the older code failed the staged script limit at 906.0/221.7 ms for the taproom and 497.3/486.2 ms at the bar. The new trip test covers day, night and wet night and the Drive return.
+
 ## One drive · December 20, 2026 · 10:40 PM PT
 
 * #54 limits Park to walking speed, records the pose at the tap, stages shader and shadow setup, protects driving materials and defers readback during the camera move. #50 selects the correct watch wearer in the fixture and restores the original selection. Focused watch render went from 1/2 to 2/2 with 3.8 mm clearance on all four sides. Warm-up tests went from 7/7 to 10/10. The venue exit, sky and Anaheim coast scripts passed 3/3.

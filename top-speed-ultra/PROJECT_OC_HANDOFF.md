@@ -1,5 +1,9 @@
 # Project OC: session handoff
 
+## Court review · #58 · December 21, 2026 · 5:22 PM PT
+
+Do not carry over the old reduced-resolution memory result. Recheck parking under live traffic on a phone. Verify the door animation and crowd checks with the doors and fan branches when available. The two parking signs use their own renderers.
+
 The owner runs daytime sessions on Opus 5.5 and overnight sessions on Fable 5.1 (`CLAUDE.md`, Model policy). Every
 session starts cold, so this file holds the current state and a ready-to-paste prompt for each kind of session.
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
