@@ -1534,7 +1534,7 @@ export class Game {
     this.syncLive();
     const q = this.live;                 // the live preset: the governor's draw distance and scenery reach the world
     this.roads = new Roads(this.net, q); this.scene.add(this.roads.group);
-    this.terrain = new Terrain(this.net, q); this.scene.add(this.terrain.group);
+    this.terrain = new Terrain(this.net, q, () => this.env.daylight); this.scene.add(this.terrain.group);
     if (!this.traffic) { this.traffic = new Traffic(this.net); this.scene.add(this.traffic.group); }
     this.traffic.viewAhead = q.drawDistance * 0.95;
     this.env.setFlareOccluders([this.roads.group, this.traffic.group], [this.terrain.group], (o, d) => this.car.sunBlocked(o, d));
@@ -1646,6 +1646,7 @@ export class Game {
       // the scene as the first frame will have it: the lamps and beams for this hour and weather, and the environment
       // map for this sky (a run's start sets its atmosphere: the map would otherwise be made on its first seconds)
       this.weatherTick(0);
+      await this.env.warmSky(breathe, stale); if (stale()) return;
       this.env.flushEnv();
       // 1. textures (a traffic class not on the road yet, the cockpit while the view is outside: hidden, still uploaded)
       const tex = this.sceneTextures(phone);
@@ -4239,7 +4240,7 @@ export class Game {
     } else if (this.car.guarding > 0) this.car.splasher.frame(this.paused ? 0 : dt, this.car.guarding, false, 4, 1 - this.env.daylight, REDUCED_MOTION);
     this.weatherTick(dt);
     this.realism(dt);
-    SEA_TIME.value = this.time % 7200;
+    SEA_TIME.value = this.time % 1000;     // (every wave repeats in it)
     this.env.follow(this.car.root.position, this.camera, this.time, this.paused ? 0 : dt, this.carVel.set(Math.sin(this.phys.psi) * this.phys.vx, 0, Math.cos(this.phys.psi) * this.phys.vx));
     this.car.updateSunShade(this.env.sunDir, dt, false, this.renderer.shadowMap.enabled ? this.net : undefined);     // the sun on the driver's arms through the cabin's glass and under bridges' decks where the world casts shadows (hands-sun.ts)
     this.probeTick(dt);                // the reflection probe's step for this frame (a face or the filter), before the frame's own views
@@ -4314,13 +4315,14 @@ export class Game {
         local=1-smoothstep(0,105,Math.hypot(this.phys.x-a.x,this.phys.z-a.z));
         if(local===0) this.revealFrom=undefined;
       }
-      fog.near=lerp(fog.near,Math.min(fog.near,115),local);
-      fog.far=lerp(fog.far,Math.min(fog.far,320),local);
       // Neon pass 2: the district's own night (haze colour and sky glow, a little more bloom, the grade), by how far in
       // the car is times the dusk: all zero on the freeways, so nothing changes there.
-      this.env.town = streets ? local : 0;
+      this.env.town = local;
       const city = local * (1 - smoothstep(0.87, 1, this.env.daylight)) * (streets ? 1 : 0);
       this.env.cityGlow(CITY_HAZE, 0.9 * city);
+      // (after those two: either may set the sky's light again, and with it the fog's own distances)
+      fog.near=lerp(fog.near,Math.min(fog.near,115),local);
+      fog.far=lerp(fog.far,Math.min(fog.far,320),local);
       // (repair: + 0.12 was barely visible; the signs and tubes take a real halo in the district's wet air)
       if (this.bloom) { this.bloom.strength = this.bloomBase + 0.17 * city; this.bloom.threshold = lerp(this.preset().grade ? 0.85 : 0.92, 1.35, this.env.film?.k ?? 0); this.bloom.radius = 0.45 + 0.20 * city; }
       if (this.grade) this.grade.cityGrade.value = city;
@@ -6010,7 +6012,7 @@ export class Game {
       this.driveParked = false;
       // The sky renders first, also advancing r160’s once-per-frame
       // geometry upload cache past the previous view’s shadow pass.
-      if (!this.ctxLost) this.env.flushEnv();
+      if (!this.ctxLost) this.env.flushEnv(true);
     }
     if (on) { cancelAnimationFrame(this.raf); this.raf = 0; this.audio.suspend(); this.input.detach(); this.input.clear(); this.input.takeActions(); return; }
     this.input.attach(); this.input.clear(); this.input.takeActions();

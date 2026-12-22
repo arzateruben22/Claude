@@ -8,12 +8,14 @@
 // regulars and Leave (lot57/doings.ts, lot57/npcs.ts). P1c fills it: forty people (guests in talking groups, standing
 // and seated, who arrive and leave with the simulated crowd curve; staff; walkers on the sidewalks), drawn inside the
 // phone and desktop budgets (lot57/crowdview.ts). Test hooks: window.__onfoot (see the bottom of this file).
+import { rSignPlinths } from './schefller/plan';
 import { sampleFigures, type FigureSample } from './engine/figure-probe';
 import { compileVenue, lotBuffer, uploadAhead, warmLot } from './engine/lot-warmup';
 import { lotVisitors } from './engine/lot-visitors';
 import { outfitName } from './engine/guest-visits';
 import { driverDoor } from './engine/lot-arrival';
 import * as THREE from 'three';
+import { PLAZA_PALM } from './schefller/plan';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Environment } from '../game/env/Environment';
 import { configureTextures } from '../game/textures';
@@ -182,7 +184,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     const prefix = lowShadows.get(m);
     trimVenueBatch(m, prefix === undefined ? undefined : () => quality === 'low' ? prefix : Infinity);
   }
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(3200, 3200), mats.ground);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(3200, 3200, 16, 16), mats.ground);
   ground.rotation.x = -Math.PI / 2; ground.position.y = -0.03; ground.receiveShadow = true; ground.name = 'ground'; world.add(ground);
   // the bulbs (emissive, bloom on High and Ultra; a soft additive glow on every preset), the wires, the lamp glows
   const bulbGeoLow = new THREE.OctahedronGeometry(0.06, 0), bulbGeoHigh = new THREE.SphereGeometry(0.05, 6, 4);
@@ -204,18 +206,23 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   const lampGeo = new THREE.BufferGeometry(); lampGeo.setAttribute('position', new THREE.Float32BufferAttribute(lampPts.flat(), 3));
   const lampGlow = new THREE.Points(lampGeo, mats.lampGlow); lampGlow.name = 'lamp-glow'; lampGlow.renderOrder = 5; world.add(lampGlow);
   // the pools of light on the ground under the same heads (a disc about as wide as the pole is tall), one draw call
+  const pg = new THREE.BufferGeometry();
   {
-    const P: number[] = [], U: number[] = [];
-    for (const [x, y, z] of lampPts) {
-      const r = 0.95 * y, h = 0.17;
+    // Pool the R's reflected light with the existing street lamps, including on Low.
+    const P: number[] = [], U: number[] = [], colours: number[] = [];
+    const lights = [...lampPts, ...rSignPlinths().map(p => [p.x, 14, p.z])];
+    lights.forEach(([x, y, z], i) => {
+      const sign = i >= lampPts.length, r = 0.95 * y, h = sign ? 0.06 : 0.17;
+      for (let v = 0; v < 6; v++) colours.push(...(sign ? [2.3, 0.14, 0.11] : [1, 1, 1]));
       P.push(x - r, h, z - r, x - r, h, z + r, x + r, h, z + r, x - r, h, z - r, x + r, h, z + r, x + r, h, z - r);
       U.push(0, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 0);
-    }
-    const pg = new THREE.BufferGeometry();
+    });
+    pg.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
+    mats.pool.vertexColors = true;
     pg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); pg.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
     pg.computeBoundingSphere();
-    const pools = new THREE.Mesh(pg, mats.pool); pools.name = 'lamp-pools'; pools.renderOrder = 4; world.add(pools);
   }
+  const pools = new THREE.Mesh(pg, mats.pool); pools.name = 'lamp-pools'; pools.renderOrder = 4; world.add(pools);
   // palms along Orangewood (the game's own models), instanced
   const trees: Tree[] = [...venue.trees, ...lot.trees, ...streets.palms.map((p) => ({ x: p.x, z: p.z, y: 0.15, s: p.h, kind: 'palm' as const }))];
   plantTrees(world, trees, quality);
@@ -341,7 +348,9 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
   let open = false, night = 0, share = 0, level: C.CrowdLevel = 'Closed', liveT = 0;
   // the frame at each preset (lot57/look.ts): the retro pass on Low, the composer on HD and Ultra; bloom is tuned to
   // the lights after dark there
-  const look = new Look(renderer, scene, camera, env.sun, env.flare, [env.mountains, env.sky, env.clouds], env);
+  // GTAO replaces every mesh material with opaque normals, even when the lamp lights are off.
+  // The additive pool quads have no normals and would paint black rectangles across the road.
+  const look = new Look(renderer, scene, camera, env.sun, env.flare, [env.mountains, env.sky, env.clouds, pools], env);
   look.spotSources = venue.lightSpots;
   const tuneBloom = () => look.setNight(night, open);
   const hud = track(() => new Hud());
@@ -469,11 +478,12 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     const P = PRESET[qq];
     quality = qq;
     const mobileUltra = coarse && qq === 'ultra';
+    const densePhone = mobileUltra && devicePixelRatio > 1;   // (a dense phone's sun shadow covers 72 m, not 88: sharper at the memory fix's 2048)
     env.setQuality(mobileUltra ? 2048 : P.shadows, 2600);
     if (mobileUltra) {
-      // Keep Ultra's full 88 m span. Environment normally chooses HD's narrower box for a sub-4K map.
+      const half = densePhone ? 36 : 44;
       const sc = env.sun.shadow.camera;
-      sc.left = sc.bottom = -44; sc.right = sc.top = 44;
+      sc.left = sc.bottom = -half; sc.right = sc.top = half;
       sc.updateProjectionMatrix();
     }
     renderer.shadowMap.enabled = P.shadows > 0;
@@ -522,7 +532,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     }
     parked.near = nearCars(qq); parked.nearDist = qq === 'low' ? 45 : Infinity; parked.update(player.x, player.z, true);
     hud.setQuality(qq);
-    look.apply(qq, pr);
+    look.apply(qq, pr, densePhone);
     compileVenue(renderer, scene, camera);
   };
   applyQuality(quality, false);
@@ -842,7 +852,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     renderer.info.autoReset = false;
     env.restore();
     env.restoreShadows();
-    look.apply(quality, renderer.getPixelRatio());
+    look.apply(quality, renderer.getPixelRatio(), quality === 'ultra' && coarse && devicePixelRatio > 1);
     // The distant crowd uses a painted atlas, unlike the CPU-backed venue maps.
     for (const n of crowd.npcs) crowd.view.paint(n);
     crowd.view.finishMips();
@@ -1313,9 +1323,10 @@ function plantTrees(world: THREE.Group, trees: Tree[], quality: Quality) {
   for (const t of trees) {
     if (t.kind !== 'palm') continue;
     const isFar = Math.hypot(t.x, t.z) > 120;
-    const lean = new THREE.Matrix4().makeRotationZ((r() - 0.5) * 0.08), base = new THREE.Matrix4().makeTranslation(t.x, t.y, t.z).multiply(lean);
-    put(palmT, base.clone().multiply(new THREE.Matrix4().makeScale(1, t.s, 1)), isFar);
-    const cs = 1 + r() * 0.2;
+    const scale = t.x === PLAZA_PALM.x && t.z === PLAZA_PALM.z ? PLAZA_PALM.spread : 1;
+    const lean = new THREE.Matrix4().makeRotationZ((r() - 0.5) * 0.08 / scale), base = new THREE.Matrix4().makeTranslation(t.x, t.y, t.z).multiply(lean);
+    put(palmT, base.clone().multiply(new THREE.Matrix4().makeScale(scale, t.s, scale)), isFar);
+    const cs = (1 + r() * 0.2) * scale;
     put(palmC, base.clone().multiply(new THREE.Matrix4().makeTranslation(0, t.s, 0)).multiply(new THREE.Matrix4().makeRotationY(r() * 6)).multiply(new THREE.Matrix4().makeScale(cs, cs, cs)), isFar);
   }
   const inst = (geo: THREE.BufferGeometry, mat: THREE.Material, all: THREE.Matrix4[], name: string) => {
@@ -1326,7 +1337,10 @@ function plantTrees(world: THREE.Group, trees: Tree[], quality: Quality) {
       im.castShadow = cast; im.receiveShadow = true; im.userData.cast = cast; im.computeBoundingSphere(); g.add(im);
     }
   };
-  inst(Props.palmTrunk(), Props.mats.bark(), palmT, 'palm-trunks');
+  // Near-black silhouettes along Orangewood. Leave the shared driving material untouched.
+  const bark = Props.mats.bark().clone();
+  bark.color.setHex(0x312d30);
+  inst(Props.palmTrunk(), bark, palmT, 'palm-trunks');
   inst(Props.palmCrown(quality === 'low' ? 0 : 1), Props.mats.frond(), palmC, 'palm-crowns');
   world.add(g);
 }

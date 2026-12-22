@@ -44,6 +44,7 @@ const BAKE_FRAG = /* glsl */`
     if (c <= 0.0) return 0.0;
     float body = min(c - hf * hf * 0.55 - hf * 0.45, hf * 5.0);
     if (body < -0.32) return 0.0;
+    body -= 0.16 * (1.0 - smoothstep(0.0, 0.3, c));      // (no crumbs of cloud off on their own)
     float w = texture(uNoise, p / 3.6).g - 0.52;
     float d = body + w * 0.62;
     if (detail > 0.5) d += (texture(uNoise, p / 1.55 + 0.4).g - 0.52) * 0.30 + (texture(uNoise, p / 0.52).g - 0.5) * 0.12;
@@ -113,7 +114,7 @@ const SKY_FRAG = /* glsl */`
     vec3 col = mix(uZenith, uMid, exp(-y * 4.2));
     col = mix(col, haze, exp(-y * uHaze0));
     // the bright air round the sun: broad, then close, then the disc
-    col = mix(col, uGlow * 0.92 + haze * 0.15, mix(0.70 * pow(cp, 4.5), 0.42 * pow(cp, 9.0), smoothstep(0.10, 0.42, uSun.y)) + 0.30 * pow(cp, 24.0));
+    col = mix(col, uGlow * 0.92 + haze * 0.15, mix(0.70 * pow(cp, 7.5), 0.42 * pow(cp, 9.0), smoothstep(0.10, 0.42, uSun.y)) + 0.30 * pow(cp, 24.0));
     col += uGlow * (0.28 * pow(cp, 48.0) + 1.0 * pow(cp, 1500.0));
     if (uClouds > 0.0 && d.y > 0.0) {
       float el = asin(min(d.y, 1.0));
@@ -229,7 +230,7 @@ export class FilmSky {
     g(L.zenith, 0.75 * over, 1 + 1.6 * over * (1 - dark)); g(L.mid, 0.75 * over, 1 + 0.25 * over); g(L.haze, 0.8 * over, 1 - 0.35 * dark);
     g(L.lit, 0.8 * over, 1 - 0.55 * dark * over); g(L.shade, 0.7 * over, 1 - 0.35 * dark * over); g(L.base, 0.7 * over, 1 - 0.2 * dark * over);
     L.glow.multiplyScalar(Math.max(0, 1 - 1.05 * over)); g(L.sky, 0.75 * over, 1); g(L.ground, 0.6 * over, 1);
-    L.sun.lerp(this.a.setRGB(0.93, 0.95, 1), over); L.sunI *= s.sun ** 3; L.hemi *= 1 + 2.3 * over * (1 - 0.6 * dark);
+    L.sun.lerp(this.a.setRGB(0.93, 0.95, 1), over); L.sunI *= s.sun ** 3; L.hemi *= 1 + 2.6 * over * (1 - 0.45 * dark);
     this.k = smoothstep(-0.075, -0.01, s.alt);
     haze.lerp(this.a.copy(L.haze).lerp(L.mid, 0.6 * town), this.k);      // (in town the streets end in haze 320 m off: a blue distance, not a white wall)
     if (cityAmount > 0) haze.lerp(city, cityAmount * 0.55);
@@ -254,8 +255,34 @@ export class FilmSky {
     this.spin = time * 0.00004; this.u.uSpin.value = this.spin;
   }
 
-  /** a slice of the panorama if one is due (once a frame), or all of it now. Returns true when it finished one. */
-  tick(dt: number, all = false): boolean {
+  /** the loading screen's share, whatever the hour: the noise and the bake's program (a night drive would otherwise make
+      them on the first frame of its dawn), and by day the clouds themselves, a few slices between breaths. True if it
+      finished a panorama; `stop` leaves the rest to the drive's own frames. */
+  async warm(breathe: () => Promise<void>, stop: () => boolean): Promise<boolean> {
+    const r = this.renderer, prev = r.getRenderTarget();
+    this.ready(); await breathe(); if (stop()) return false;
+    this.quad.material = this.bake!;
+    r.setRenderTarget(this.target ?? (this.probe ??= new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }))); r.compile(this.quad, this.cam); r.setRenderTarget(prev);
+    this.probe?.dispose(); this.probe = null;
+    if (this.k <= 0.002) return false;
+    this.shown = 1; let made = false;
+    // (at most one whole panorama and the start of the next: the frames in between may draw slices of their own)
+    for (let i = 0; i < PANO.slices && (this.next >= 0 || this.due); i++) { if (this.tick(0, 4)) made = true; await breathe(); if (stop()) break; }
+    return made;
+  }
+  private probe: THREE.WebGLRenderTarget | null = null;
+  private get due() { return !this.target || Math.abs(this.cover - this.bakedCover) > 0.012 || this.bakedSun.angleTo(this.sunDir) >= 0.035; }
+  private ready() {
+    this.noise ??= cloudNoise();
+    this.bake ??= new THREE.ShaderMaterial({ name: 'cloud-bake', uniforms: { uNoise: { value: this.noise }, uSunDir: { value: new THREE.Vector3() }, uCover: { value: 0.5 }, uBase: { value: 1.0 }, uTop: { value: 3.1 }, uThick: { value: 1 } },
+      vertexShader: BAKE_VERT, fragmentShader: BAKE_FRAG, depthTest: false, depthWrite: false, toneMapped: false });
+  }
+  /** the walk: what a frame can put back (the noise uploads again from its own copy) leaves the GPU */
+  park() { this.noise?.dispose(); }
+
+  /** a slice of the panorama if one is due (once a frame), so many, or all of it now (Infinity). Returns true when it finished one. */
+  tick(dt: number, slices = 1): boolean {
+    const all = slices > 1;
     if (this.k <= 0.002) return false;
     if (all) this.shown = 1;
     if (this.next < 0) {
@@ -269,11 +296,10 @@ export class FilmSky {
     const h = PANO.w / PANO.slices;
     this.quad.material = this.bake!;
     t.scissorTest = true;
-    while (this.next >= 0) {
+    for (let n = 0; n < slices && this.next >= 0; n++) {
       t.scissor.set(this.next * h, 0, h, PANO.h);
       r.setRenderTarget(t); r.render(this.quad, this.cam);
       if (++this.next >= PANO.slices) this.next = -1;
-      if (!all) break;
     }
     r.setRenderTarget(prev); r.autoClear = auto; r.shadowMap.autoUpdate = sm; r.toneMapping = xr;
     this.u.uClouds.value = this.shown;
@@ -287,10 +313,8 @@ export class FilmSky {
       this.u.uCloud.value = this.target.texture;
       for (const m of [this.mesh, this.map]) (m.material as THREE.ShaderMaterial).uniforms.uCloud.value = this.target.texture;
     }
-    this.noise ??= cloudNoise();
-    this.bake ??= new THREE.ShaderMaterial({ name: 'cloud-bake', uniforms: { uNoise: { value: this.noise }, uSunDir: { value: new THREE.Vector3() }, uCover: { value: 0.5 }, uBase: { value: 1.0 }, uTop: { value: 3.1 }, uThick: { value: 1 } },
-      vertexShader: BAKE_VERT, fragmentShader: BAKE_FRAG, depthTest: false, depthWrite: false, toneMapped: false });
-    const b = this.bake.uniforms;
+    this.ready();
+    const b = this.bake!.uniforms;
     // the sun as the panorama's own frame has it (the sky drifts), and never under the clouds' horizon
     this.v.copy(this.sunDir).applyAxisAngle(UP, -this.spin * 2 * Math.PI); this.v.y = Math.max(this.v.y, 0.03);
     b.uSunDir.value.copy(this.v).normalize(); b.uCover.value = this.cover; b.uThick.value = this.thick;
