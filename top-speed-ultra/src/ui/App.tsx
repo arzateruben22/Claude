@@ -50,6 +50,7 @@ import { rememberReward } from '../ultra/returnRoute';
 import { GLACIER_SILVER, FOUNDER_ICE, plaqueNumber, founderWindowText } from '../game/founder';
 import { HUD, HudHandle } from './HUD';
 import { Touch } from './Touch';
+import { onTurn, useScreenHold, useTurnTip } from './turn';
 import { Store } from './Store';
 import { SHOW_COMING_SOON, IOS_APP } from '../platform';
 import { TabBar, useMenuCover } from './menu/Shell';
@@ -607,6 +608,9 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   // the adaptive HUD (U1): in Minimal, true once a drive has gone IDLE_MS without a tap, mouse move, key or pad button
   const idle = useIdle(playing && settings.hudStyle === 'minimal', () => game.current?.input.padAt ?? 0);
   const layout = useHudLayout();
+  useScreenHold(settings.screen, playing);
+  useTurnTip(notices, () => game.current?.input ?? null, coarse && playing && mode === 'free' && layout === 'pp' && settings.screen !== 'vertical' && !panel && !radial && !radioOpen);
+  useEffect(() => onTurn(() => setRadial(null)), []);   // the quick menu opens round the old screen's middle
   const short = useShortView();
   const mapPx = layout === 'pp' && !retroOn(settings) ? (short ? ULTRA_PP_MAP_SHORT : ULTRA_PP_MAP) : MAP_PX[layout];
   const cornerPx = mapPx[settings.cornerSize] ?? mapPx[1];
