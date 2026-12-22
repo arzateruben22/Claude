@@ -17,7 +17,7 @@ The driving HUD keeps its look, with the street-activity and Cops & Robbers card
 
 **Answers to section 9 (session, 2026-12-21 ~5:41 PM PT).** The build goes with the recommendations: one dark Neon look (1), the
 Store line corrected because it is untrue (2), one set of neon colours for every car (3), the Founder Edition leading the
-Store (4), the plainer names (6). The owner is told and can change any of them. Open: the feedback address (5).
+Store (4), the plainer names (6). The owner approved these ("approve the rest", ~5:43 PM PT). Open: the feedback address (5), which the owner sends later.
 
 ## 1. Five rules a player would feel
 
