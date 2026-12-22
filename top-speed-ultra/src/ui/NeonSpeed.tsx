@@ -6,9 +6,9 @@
 // blur, no canvas). The game's ten updates a second are joined up by a 100 ms transition.
 //
 // It also marks the drive's state for hud-neon.css on .app: data-heat="1".."5" through a Pursuit (the edge light turns
-// police red and blue), and carries the heat's minimum speed as a mark on the arc.
+// police red and blue), keeps the rear view's frame (HUD.tsx .hud-rear) on the picture, and carries the heat's minimum speed as a mark on the arc.
 
-import { forwardRef, useImperativeHandle, useRef } from 'react';
+import { forwardRef, useImperativeHandle, useRef, type RefObject } from 'react';
 import type { Hud } from '../game/Game';
 
 const W = 166, CX = W / 2, R = 342, TOP = 8, CY = TOP + R, END = 78;   // the arc: 2 x END wide, a circle of radius R
@@ -22,10 +22,10 @@ const degAt = (f: number) => Math.asin((xAt(f) - CX) / R) * 180 / Math.PI;
 
 export interface NeonHandle { set: (h: Hud) => void }
 
-export const NeonSpeed = forwardRef<NeonHandle>(function NeonSpeed(_p, ref) {
+export const NeonSpeed = forwardRef<NeonHandle, { rear: RefObject<HTMLElement> }>(function NeonSpeed({ rear }, ref) {
   const root = useRef<HTMLDivElement>(null), cut = useRef<HTMLDivElement>(null), lit = useRef<HTMLDivElement>(null);
   const tip = useRef<HTMLElement>(null), min = useRef<HTMLElement>(null), glow = useRef<HTMLElement>(null);
-  const last = useRef({ mph: -1, floor: -1 });
+  const last = useRef({ mph: -1, floor: -1, rear: '' });
   useImperativeHandle(ref, () => ({
     set(h) {
       const app = root.current?.closest<HTMLElement>('.app'), pu = h.pursuit, L = last.current;
@@ -37,7 +37,13 @@ export const NeonSpeed = forwardRef<NeonHandle>(function NeonSpeed(_p, ref) {
         cut.current.style.transform = `translateX(${dx.toFixed(1)}px)`;
         lit.current.style.transform = `translateX(${(-dx).toFixed(1)}px)`;
         tip.current.style.transform = `rotate(${degAt(f).toFixed(2)}deg)`;
-        glow.current.style.opacity = (f * f).toFixed(2);
+        glow.current.style.opacity = Math.max(0, f * 2 - 1).toFixed(2);
+      }
+      // the rear view's frame, where the game drew it
+      const q = h.rear, at = q ? `${q.x},${q.top},${q.w},${q.h}` : '';
+      if (L.rear !== at && rear.current) {
+        L.rear = at; rear.current.hidden = !q;
+        if (q) { const s = rear.current.style; s.transform = `translate(${q.x - 4}px, ${q.top - 4}px)`; s.width = `${q.w + 8}px`; s.height = `${q.h + 8}px`; }
       }
       const floor = pu && !pu.street ? pu.floor : 0;
       if (L.floor !== floor && min.current) {
@@ -55,7 +61,7 @@ export const NeonSpeed = forwardRef<NeonHandle>(function NeonSpeed(_p, ref) {
           <defs><linearGradient id="nx-heat" gradientUnits="userSpaceOnUse" x1={CX - END} y1="0" x2={CX + END} y2="0">
             <stop offset="0" stopColor="#2fe6ff" /><stop offset="0.36" stopColor="#8a63ff" /><stop offset="0.6" stopColor="#ff3fd0" /><stop offset="0.82" stopColor="#ff2d46" />
           </linearGradient></defs>
-          <path d={ARC} strokeWidth="13" opacity="0.16" /><path d={ARC} strokeWidth="8.5" opacity="0.28" /><path d={ARC} strokeWidth="4.5" />
+          <path d={ARC} strokeWidth="13" opacity="0.16" /><path d={ARC} strokeWidth="8.5" opacity="0.28" /><path d={ARC} strokeWidth="5" /><path className="nx-core" d={ARC} strokeWidth="1.4" />
         </svg>
       </div></div>
       <i className="nx-min" ref={min} hidden />
