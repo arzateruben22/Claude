@@ -1292,7 +1292,7 @@ export class Game {
     this.runDiff = mode === 'survival' ? (diff ?? 'medium') : null;   // a timed run always has a difficulty: Medium's normal rule when none is named
     this.applyDensity();
     this.leaveVenue(); this.leaveCity();
-    fullModelOff();
+    fullModelOff(); this.underTex.clear();
     this.applyCarChoice(mode);
     this.releaseShowroomMaps();
     // the car's own ability comes with its tune (tuneFor): the hypercar's Unleashed tune in Free Drive has it, its race
@@ -1787,6 +1787,7 @@ export class Game {
   private lookShow(l: CarLook, preview?: string) { return this.stageShow(l.car, l.paint, l.look, l.rim, preview, l.own, l.fit); }
   // the showroom's stage with a show's car on it, built in its colour and dressed. Every car view and every picture is this
   private buildStage(sh: StageShow, q = this.revealQuality()): RevealStage {
+    this.releaseUnderCover();
     if (q === 'high') fullModelBuilding(this.dev);
     const stage = buildReveal(this.renderer, q, sh.car as CarId, { paint: sh.paint, edition: sh.std ? 'standard' : 'founder', rim: sh.rim ?? wheelFor(carById(sh.car), this.settings.wheels) }, sh.trim);
     try { this.dressStage(stage, sh, q); } catch (e) { try { stage.dispose(); } catch { /* half built */ } throw e; }
@@ -3659,6 +3660,14 @@ export class Game {
   private underStale = true;
   private underDue = 0;
   private underLinked = false;
+  // what that frame put on a phone's GPU: it goes again before the showroom builds a full model (the menu's peak), and the
+  // frame is drawn again once the showroom has closed
+  private underTex = new Set<THREE.Texture>();
+  private releaseUnderCover() {
+    if (!this.underTex.size) return;
+    for (const t of this.underTex) t.dispose();
+    this.underTex.clear(); this.underStale = true;
+  }
   private drawUnderCover(now: number, dt: number) {
     if (this.underStale) { this.underStale = false; this.underDue = now + UNDER_COVER_MS; this.underLinked = false; }
     if (!this.underDue || now < this.underDue || this.stillJob || this.rv?.stage || !this.attract || this.benchQ) return;
@@ -3670,8 +3679,11 @@ export class Game {
       return;
     }
     this.underDue = 0;
+    const onGpu = (t: THREE.Texture) => !!(this.renderer.properties.get(t) as { __webglTexture?: WebGLTexture }).__webglTexture;
+    const fresh = this.dev.phone ? [...this.sceneTextures()].filter((t) => !onGpu(t)) : [];
     this.covered = false;
     try { this.draw(now, dt); } finally { this.covered = true; this.coverClean = false; }
+    for (const t of fresh) if (onGpu(t)) this.underTex.add(t);
   }
   get isCovered() { return this.covered; }
   private draw(now: number, dt: number) {

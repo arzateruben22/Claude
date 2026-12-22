@@ -17,7 +17,7 @@ export function TabBar({ panel, tab = tabOf(panel), onTab, fresh = false }: { pa
   </>;
 }
 
-/** The menu has its own ground, so the live freeway behind it isn't drawn (it stays built: Start is as quick as ever).
+/** The menu has its own ground, so the live freeway behind it isn't drawn (it stays built, and Game draws it once under the cover: Start is as quick as ever).
  *  `off`: the graphics check is measuring the live scene and needs it drawn. The game itself uncovers when a drive starts. */
 export function useMenuCover(game: { current: Game | null }, on: boolean) {
   useEffect(() => {
