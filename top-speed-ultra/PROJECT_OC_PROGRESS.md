@@ -51,6 +51,121 @@ On `claude/cops-robbers-2026-12-21`, from `claude/v97-2026-12-22`. Aimed at the 
 - **Passed on the build merged with v97 as of c. 1 PM PT:** units 38/38; `regression.mjs` cops-robbers 17/17 (one new), boot + modes + venues 76/76; `cops-robbers-foot` day, night, sideways, retro; `-stash`, `-touch`, `-loss`, `-spots` seed 1 (28 and 29 of 30; before the merge seeds 1 to 5, 144 and 145 of 150, was 142 and 140); `transitions`; `phone-budget`. `cops-robbers-play` (100 rounds) before the merge: the player wins 56 % and 53 % on two seeds, 13 to 15 events a round.
 - **Not checked:** a real phone, how the sounds are to the ear, or how fun it is to people. Nobody has scored it since the 6/10.
 
+## Stuck nose to nose with a traffic car: fixed · 2026-12-22 3:15 PM PT · `claude/traffic-deadlock-2026-12-22` (pushed, not live)
+
+From fb2f9a2d; code at 65b8ee02. Closes the "real traffic fault" in the entry below.
+- **Cause:** a street driver waits for whatever stands in front of it, with no time limit, and a hit never moves a car backward. Nose to nose, neither moved again.
+- **Fix:** after about 2 s the driver backs off (cars queued behind it back up too) and goes round you (`LocalTraffic.giveWay`). GAS or REVERSE held against a stopped car slides it back and aside at walking pace, streets and freeways (`Traffic.shove`); a car ahead facing your way only after about 8 s. Patrol cars and the Cops & Robbers car never give.
+- **New test** `tests/traffic-deadlock.mjs`, 14 of 14 on 65b8ee02; its first 10 cases passed 1 of 10 on the build before. Hands off about 12 to 13 s mid-block (up to 52 s at a junction's mouth), GAS about 3 to 8 s mid-block (up to 14 s at a junction), REVERSE about 3 s (5 to 8 with a car behind).
+- One review (9 findings), one repair. The freeway repair (traffic counts a pushed car as in the lane it stands in) and shoved driveway cars have no test of their own.
+- Also on 65b8ee02: cops-robbers rules, play (50 rounds) and touch pass; regression cops-robbers, modes, survival 52 of 52; street-chase, patrol-lanes, freeway-turnarounds and nine Anaheim street tests pass. Max heat (one car, 60 s): every number the same as before the fix.
+- ultra-loss "Anaheim by day": 11 of 12 on 65b8ee02 (5 of 5 on the build before). The failure: GAS, 9.3 to 4.2 m/s; the first version failed once the same way (1 of 2). Moving, not stuck; it did not come back in 8 traced runs, so **its cause is not known**.
+- Not run: the full regression; a real iPhone. anaheim-moving, -activities and -drivethrough cannot run as called here (arguments, Node version, browser path), the same before the fix.
+
+## The Ultra leap: sky, hills, road, Anaheim by day, water · 2026-12-22 2:30 PM PT · `claude/ultra-leap-2026-12-22` (pushed, not live)
+
+Brief `owner-refs/briefs/ultra-leap-2026-12-22.md`; pictures `control/gfx/ultra-leap-2026-12-22/`; how it works: technical notes, "The Ultra leap".
+Ultra and High only. Everything below ran in software on a 4-core machine: real iPhone speed is unmeasured.
+
+**Steps 1 and 5 (sky, water), for v97: eb0fc987 on 7ee0b51a**
+- ultra-sky 4 of 4 and perf 23 of 23, both on 019718fa (one commit earlier).
+- render 31 of 34; the three failures pass on eb0fc987 (the clouds are now whole before the first frame after a lost context).
+- ultra-loss on eb0fc987: 28 of 30, 2 skipped. The two are not from this work, both also seen on the build before it (`claude/pursuit-one` with the memory fix):
+  - "killed in the menu's warm-up", no note: the crash mark is sometimes lost with the killed page. Comes and goes.
+  - "Anaheim by day", GAS: the car had come to rest against another car, nose to nose, and neither moves again. **Open, a real traffic fault**: on the old
+    build 2 of 2 automatic drives ended so.
+
+**Steps 2, 3 and 4 (hills, road, Anaheim by day), joined with v97: 0195303e**
+- render 34 of 34, perf 23 of 23, ultra-sky 4 of 4, anaheim-budget, overlap-budget and visibility pass. Of 17 Anaheim node tests 15 passed; canopy and
+  neon4 (failing on v97 itself) pass since v97's own fixes were merged.
+- ultra-loss 29 of 30, 2 skipped; "put away right after Ultra's warm-up" (the same lost mark) passed run alone.
+- After these runs only v97's small commits up to 5bbd9b1d were merged (Crowd.ts colours, fullModel.ts, tests): type-check, build, canopy and neon4 re-run, the rest not.
+- Graphics memory (model, Ultra): menu 211.3 MB, run 228.5 MB, peak 228.5; before the leap 273, 261.7 and 294.7. Page 16,146,576 bytes of 16.78 MB.
+
+**Not done:** the full regression; a real iPhone; the freeway lanes' road detail starts again every 3.66 km.
+
+## Better clothes, by rarity: the six sets remade · 2026-12-22 2:08 PM PT · `claude/better-clothes-2026-12-22` (pushed, not merged)
+
+The owner: "Also make better clothes and keep making them better depending on rarity". Brief: `owner-refs/briefs/better-clothes-2026-12-22.md` (on `claude/pursuit-one`).
+Pictures: `control/onfoot/better-clothes-2026-12-22/`. Ids, names, colours, slots and owners are unchanged. Looks only.
+
+**Built**
+- Coastline (Common), Nightwave (Rare), Prism Street (Epic), Black Crown in both fits (Ultra), Nightfall and Silverline (project sets), from one shelf of shared
+  tailoring parts (`src/ultra/wardrobe/parts.ts`) and one fabric shader on the figure's own material (`cloth.ts`). No image files; one draw per figure.
+- Coat tails, chains and the train sway; Ultra has a slow shimmer. All still with Reduce Motion, the venues' own Motion setting included.
+- At the wheel: each set's cuffs, bands and studs (`sleeves.ts`). Up to one more small draw for the metal; Chad's arms stay at two.
+- The Wardrobe: a bigger figure on a phone, a slow turn, a Closer button, a backdrop per rarity (quiet at Common), and a camera entrance from Rare up.
+- The case reveal shows the outfit worn by your character. The rarity badge there is beside its word again.
+
+**Fresh-eyes review** (one, pictures first, no labels): all three shuffled rows ranked right; Epic against Ultra from the front was the one that needed thought (about 80% sure).
+**Repair** (one round): Retro did not cel-shade an outfit (its patch named the physical shader's values); the venues' Motion: Reduced was ignored; Black Crown's camera could
+jump; the waistcoat pattern was too near a luxury monogram and is now our own small crowns; the back of Prism Street, Nightfall's pocket square and the Muse clutch moved away
+from real brands; the crown sits on Marcus's head; Nightfall's belt shows across the front; Black Crown's front is lighter. The front panels of Silverline still have a firm edge.
+
+**Checks**
+- `tests/wardrobe.mjs`: passed. Most triangles at LOD 0/1/2: 55,145 / 13,675 / 2,410 (caps 90,000 / 14,000 / 2,500, none raised). The same test fails on v97 (Chad, 2,746 at LOD 2).
+- New `tests/wardrobe-show.mjs` (backdrops, turn, entrance, Closer, Reduce Motion, the case reveal): passed. `wardrobe-stage`, `-menu`, `-wallet`: passed.
+- `chad-look` 23 passed; `kate-look` passed, after its expected jacket name changed from `bomber` to `coat` (the garment's new name in code).
+- Regression `cast,cast-pack` 21/21, `store` 19/19, `phone` 50/50 passed. These, `chad-look`, `kate-look` and phone-budget ran on the build one line before the last (a small mark on the back of
+  the Coastline tee was then taken out); the wardrobe, show and stage tests ran again after it.
+- `phone-budget`, v97 against this: JS heap 105 and 105 MB at the menu, 176.1 and 176.2 in a Pursuit; GPU model 91.4 and 91.5 MB. Traffic varies between runs.
+- `tsc`: clean. `dist/artifact.html`: 16,125,498 bytes (v97: 16,070,150; the limit is 16.78 million).
+- Not run: the full suite, `transitions`, a real iPhone.
+
+## Faster cars, joined with v97 and tested again · 2026-12-22 2:20 PM PT · `claude/speed-2026-12-21` (pushed)
+
+Joined with `claude/v97-2026-12-22` twice: f60ca037 (ac3c7113), then 7ee0b51a (9462b87a). `dist/artifact.html` 16,075,598 bytes; v97 alone at 7ee0b51a 16,070,150.
+
+- On 9462b87a: dynamics "4222 passed, 0 failed"; `max-heat-bench.mjs --check` "414/414 checks passed"; Cops and Robbers and splash Node tests 37 pass, 0 fail;
+  store:check in sync; regression boot, modes "55/55 passed"; cops-robbers "16/16 passed"; nav-hud "3/3 passed"; `progression --check="owner test build"` "2/2 passed".
+- On ac3c7113 only: boot, survival, pursuit 56/56; modes, abilities 53/53; nav-hud, progression 19/21. The two failures: "owner test build" (my test copy had no
+  `artifact.html` beside it) and the phone check of nav-hud, "Go to: timed out". The same timeout was seen once earlier. On 9462b87a it passed, and on v97 alone
+  too (3/3 each, run after one another). **Cause not found**; it comes and goes.
+- Cops and Robbers, computer-played rounds: the player wins 58 % (goal 50 to 70). With stand-in cars 10 % faster 65 %, passes; 20 % faster 74 %, fails (too easy).
+  The stand-in is not the car's own physics. Measured in the game's physics, 13 to 34 m/s takes 1.9 to 2.1 s, was 2.6 to 2.9.
+- Not tested: a real iPhone; HD or Ultra at 400 mph; Pursuit's balance with the hotter Pursuit.
+
+**Follow-up, 2026-12-22 (after `926fb672`).** Black Crown Classic: a brighter, fuller collar and a thicker gold chain. Coastline: a
+steel-blue line at the neck and sleeves and a small hem tab. `wardrobe.mjs` (55,145/13,675/2,410 triangles, unchanged),
+`wardrobe-show.mjs` and `wardrobe-stage.mjs --retro` passed; `tsc` clean; `dist/artifact.html` 16,125,690 bytes. The other groups were not
+run again. Picture: `small-touches.jpg`; the older sheets show the sets before these touches. Four new outfits are designs only
+(`tools/outfit-designs/`, `control/onfoot/outfit-designs-2026-12-22/`): their ids are in neither build. Close-up triangles 15,206 to
+48,170, one draw; far versions, walking and Retro not checked yet.
+
+## v97: what is in it and how it was checked · 2026-12-22 2:30 PM PT · `claude/v97-2026-12-22` merged into `claude/pursuit-one`
+
+**In it:** Cops and Robbers (third game mode); cars in full detail on the menu; the stadium, the R sign and The Schefller's outside; Chad's fourth
+take and Kate's new look; clear glass chat boxes; new Anaheim people and trees; the Ultra sky, water and haze (eb0fc987); a crash note that trusts
+the saved mark, not the setting.
+
+**Run on 7ee0b51a3** (before the last small fixes): regression boot 27/27, venues 21/21, modes 28, cast, store, cops-robbers all pass; phone 42 passed, then
+my 50 minute limit; chad-look 23/23; kate-look; menu-cars-hd 9/10. **On the final code** (c0291abcc, tests only since): boot 27/27; the phone group's
+remaining checks 9/9; menu-cars-hd "memory" 1/1; chat-glass 191/191; transitions pass; phone-budget Ultra: no page errors, GPU model 257.7 MB in a
+Pursuit run; anaheim-canopy, anaheim-neon4, ultra-garage 8/8; type check. **By the graphics chat on eb0fc987:** ultra-loss 28 of 30, 2 skipped, and the
+three render checks that had failed; render 31/34 before that; on 019718fa perf 23/23 and ultra-sky 4/4.
+
+**Fixed on the way:** the menu's full model answers for a lost picture from its first frame, not from the start of its build (`fullModel.ts`); that check
+dropped the picture too late on a loaded machine; Kate's blonde and plum took the place of the nearest street colours (the record has no room for more,
+and `anaheim-neon4` now checks that); the garage unit test stopped `start`, which now handles a failed start itself.
+
+**Failing, and why it did not hold v97 back:**
+- `chat: voice with the fake microphone`, twice: no sound at all, then sound at the right gain for the distance (0.551 of 0.551) but peaking at 0.031
+  against a floor of 0.05. The voice code is the same as in v96.1; online play is off. Run it once more on a quiet machine.
+- `anaheim-park` timing: 289 / 237 / 755 / 172 ms a tick against 250. The live v96.1 on the same machine: 578 / 243 / 788 / 374. Not new.
+- ultra-loss "killed in the menu's warm-up": the crash mark is sometimes lost with the page. Known.
+- ultra-loss "Anaheim by day": nose to nose with a street car, neither moves again. **A real fault, live since before v97**; being fixed on
+  `claude/traffic-deadlock-2026-12-22`.
+**Not run:** the full suite in one go, a real iPhone.
+
+**Live 2:35 PM PT**, both links: main version `1797978912-dad2`, Vega & Vinnie's direct `1797978915-c627` (merge 770cf47ef). Both pages opened once
+from the finished files first: no page errors; `vv-title` passes; phone-budget passes on normal and Ultra; artifact 16,070,658 bytes.
+
+**Muse for the women only, 2026-12-22 (owner: "Make muse only selectable with girl characters").** `fitsOf` in `outfits.ts`: Jessica, Kate and Leila
+(and Chadaline, retired) choose Classic or Muse; the men get no fit buttons, and Muse can't be previewed, equipped or kept on them. An old Muse
+on a man becomes Classic. Passed: `tsc`, `wardrobe` (new check), `wardrobe-show`, `wardrobe-menu`, `wardrobe-wallet`, `wardrobe-stage --live`
+(Retro and Ultra). `wardrobe` and `wardrobe-stage` were changed to expect the new rule. Seen in the built game with an old Muse save: Tyrone no
+fit buttons, Kate both (`muse-women-only.jpg`). `dist/artifact.html` 16,125,854 bytes. Regression groups not run again.
+
 ## Chat boxes in clear glass: the repair after review (6.5/10) · 2026-12-22 11:20 AM PT · `claude/chat-glass-2026-12-21` (local, not pushed, not merged)
 
 The entry under this one is the build itself; its "Not proven" list is answered here. All three pages were rebuilt with every fix before these runs. Last code line changed: the fade rule (`sportsbar.html`); the V&V and drive pictures, `drive` and regression `phone` ran just before it, all else after it.
@@ -281,6 +396,47 @@ Four PRs target `claude/pursuit-one` with #46 merged. The nine-PR build with Rou
 Newest first. Every claim names how it was checked. "Verified" means it was run in headless Chromium (SwiftShader,
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
+
+## Faster cars, reviewed and repaired · 2026-12-22 ~12:09 PM PT · `claude/speed-2026-12-21` (local, not pushed)
+
+Owner (2026-12-21): "I feel like physics need to be faster when accelerating and make a higher speed limit". Brief:
+`owner-refs/briefs/speed-2026-12-21.md`. The model, the tables and the repair: `PROJECT_OC_DYNAMICS.md` section 12. Records:
+`control/dynamics-2026-12-21/`. All headless; no real phone.
+
+- **What a player gets (Arcade, the default):** 60 to 150 mph in 35 to 42 % less time, 0-60 in 2.4 to 2.6 s (Unleashed 1.6), tops
+  of 240 (Folata), 255 (Rossini GT), 271 (Vela E), 286 (Tempesta) and 402 mph (both paid cars, Free Drive only; in every scored
+  mode they are the Tempesta, number for number). Shorter shifts that keep the pull, a pedal that answers in a tenth of a second,
+  a view that widens a little, streaks at the sides, more wind. The engine is no louder.
+- **The review found two real faults, both in Simulation** with the gas down: a floored start with a trace of stick left the
+  rear-drive cars sideways at 16 mph, and near 100 mph a touch grew to 26 m of drift in 4 s with nobody steering. Custom
+  handling from about 0.7 had it too, and Sport in the wet a little.
+- **Fixed** (`Physics.ts`, the traction control): near straight ahead the rear tyres keep part of their grip for holding the car
+  straight; with the wheel turned past a third they give it all, so a power slide is still there. Simulation's pull from 60 to
+  150 mph is now 26 to 34 % quicker than before the change instead of 35 to 40; its 0-60 is quicker than before the repair.
+  Arcade is unchanged to the hundredth; Sport within 0.03 s.
+- **New checks** (`node tests/dynamics.mjs --only=hands`): every car and tune, six handling values, dry and wet, gas down and no
+  hands. 372 of them fail on the physics before the repair, none now. The held-slide check has its old rule back in full up to a
+  slip ratio of 1.1 and a second rule above it.
+- **A fault in our own test:** the stick's minute at top speed set the car down at 394 mph in a bend it can hold at 230, so it ran
+  11 m wide before the count began (its "least 102 mph"). It now starts at 179 mph and is asked what a driver can do there; top
+  speed for a minute is asked on the rails.
+- **"Go to: timed out" in `nav-hud` was the load of the other machine:** on this one it passes (3/3, 195 s) on the same check.
+  The progression failure was a missing artifact page beside the test build.
+
+Results on the final build (merged with `claude/pursuit-one` 904226fa, game file md5 8bc070ed):
+
+- `node tests/dynamics.mjs`: "4222 passed, 0 failed".
+- `node tests/max-heat-bench.mjs --check`: "414/414 checks passed".
+- Regression: boot, survival "35/35 passed"; pursuit "21/21 passed"; modes, abilities "53/53 passed"; progression "18/18 passed";
+  nav-hud "3/3 passed"; phone "50/50 passed"; scarlatta (the two tunes in the game) 14/14. The suite has no group named `corsa`:
+  the Tempesta against the paid cars is `scarlatta` and the dynamics run, and its cases are `tests/tempesta-cases.mjs` (9 of 9).
+- A minute at top speed, `tests/top-speed.mjs`: "all passed" three times. On rails at 60 and 30 frames a second: mean 400 mph,
+  least 396, 10.7 km, no missing road or ground, no car nearer than 616 m when it first appears. On the stick: mean 306, least
+  239, most 357 mph, never more than 2 m from the lane's centre. GPU memory peaks at 117.9 MB on Low.
+- Pursuit bench, Rossini GT, Arcade: heat 5 "a run lasts 129.6 s (±8.7), median 93.9" (before the faster cars 137.5, -6 %), heat 3
+  "379.4 s (±29.6), median 252.9" (430.9, -12 %), heat 1 too few ends to say (2 in 60 runs). The same as before the repair:
+  Arcade did not change. The means are inside the brief's 15 %; the medians are 18 and 16 % shorter.
+- Not done: no real phone; Ultra and HD looks at 400 mph (the minute ran on Low); the streaks' look is from the earlier frames.
 
 ## Cops & Robbers in first person: finished, reviewed and repaired · 2026-12-22 ~12:00 PM PT · `claude/cops-robbers-2026-12-21` (pushed, not merged, not live)
 

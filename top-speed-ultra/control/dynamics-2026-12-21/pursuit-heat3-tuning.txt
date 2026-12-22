@@ -1,0 +1,25 @@
+# the Rossini GT at Heat 3, 300 runs, up to 300 s each
+
+## before (046d49f9e)
+rossini-gt         heat 3: a run lasts  430.9 s (±35.2), median 300; 150 ends in 64634 s (63 crashes, 87 busts); mean 149 mph, under the floor 1.4 %, 6.5 lane changes a minute, slip 88.9°; a unit within 60 m 72 %, 25 m 40 % of the time; a pull to 150 (7.9 s) leaves a unit 47 m back, on you again at 7.9 s  [606 s]
+    ends: 45 patrol car, 44 bust (both), 41 bust (floor), 7 sedan, 5 SUV, 2 bust (unit), 2 pickup, 1 Hit the wall, 1 box truck, 1 sports car, 1 van
+
+## after, units closing at 19 m/s as before
+rossini-gt         heat 3: a run lasts  299.2 s (±21.5), median 187; 193 ends in 57739 s (87 crashes, 106 busts); mean 147 mph, under the floor 1.6 %, 7 lane changes a minute, slip 88.8°; a unit within 60 m 81 %, 25 m 47 % of the time; a pull to 150 (4.7 s) leaves a unit 51 m back, on you again at 6.9 s  [499 s]
+    ends: 70 bust (both), 58 patrol car, 32 bust (floor), 11 sedan, 9 SUV, 5 sports car, 4 bust (unit), 2 van, 1 Hit the wall, 1 big rig
+
+## the same, their pull 6.8 not 8.3
+rossini-gt         heat 3: a run lasts  368.9 s (±28.3), median 250.8; 170 ends in 62716 s (72 crashes, 98 busts); mean 148 mph, under the floor 1.6 %, 6.7 lane changes a minute, slip 88.7°; a unit within 60 m 79 %, 25 m 46 % of the time; a pull to 150 (4.7 s) leaves a unit 60 m back, on you again at 9 s  [615 s]
+    ends: 68 bust (both), 51 patrol car, 28 bust (floor), 9 sedan, 8 SUV, 2 bust (unit), 2 pickup, 1 sports car, 1 van
+
+## the same, their old pull (5)
+rossini-gt         heat 3: a run lasts  429.1 s (±34.5), median 281.1; 155 ends in 66503 s (76 crashes, 79 busts); mean 148 mph, under the floor 1.3 %, 6.6 lane changes a minute, slip 89.1°; a unit within 60 m 76 %, 25 m 43 % of the time; a pull to 150 (4.7 s) leaves a unit 80 m back, on you again at 11.5 s  [677 s]
+    ends: 59 bust (both), 52 patrol car, 19 bust (floor), 7 SUV, 7 sedan, 4 van, 2 big rig, 2 pickup, 1 box truck, 1 sports car, 1 bust (unit)
+
+## closing at 15 m/s
+rossini-gt         heat 3: a run lasts  611.1 s (±56.5), median 300; 117 ends in 71502 s (45 crashes, 72 busts); mean 149 mph, under the floor 1.1 %, 6.7 lane changes a minute, slip 88.9°; a unit within 60 m 77 %, 25 m 38 % of the time; a pull to 150 (4.7 s) leaves a unit 55 m back, on you again at 8.2 s  [575 s]
+    ends: 49 bust (both), 26 patrol car, 21 bust (floor), 7 sedan, 7 SUV, 3 sports car, 2 bust (unit), 1 pickup, 1 van
+
+## closing at 17 m/s (what the game has)
+rossini-gt         heat 3: a run lasts  379.4 s (±29.6), median 252.9; 164 ends in 62218 s (64 crashes, 100 busts); mean 148 mph, under the floor 1.4 %, 6.7 lane changes a minute, slip 88.9°; a unit within 60 m 81 %, 25 m 44 % of the time; a pull to 150 (4.7 s) leaves a unit 53 m back, on you again at 7.5 s  [510 s]
+    ends: 64 bust (both), 47 patrol car, 35 bust (floor), 6 sedan, 4 van, 4 SUV, 2 pickup, 1 box truck, 1 bust (unit)

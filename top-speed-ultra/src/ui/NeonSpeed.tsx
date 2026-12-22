@@ -14,8 +14,9 @@ import type { Hud } from '../game/Game';
 const W = 166, CX = W / 2, R = 342, TOP = 8, CY = TOP + R, END = 78;   // the arc: 2 x END wide, a circle of radius R
 const y = (dx: number) => CY - Math.sqrt(R * R - dx * dx);
 const ARC = `M${CX - END} ${y(END).toFixed(2)}A${R} ${R} 0 0 1 ${CX + END} ${y(END).toFixed(2)}`;
-/** how full the arc is at a speed: 200 mph is four fifths, the last fifth is for the hypercars (350) */
-export const arcFill = (mph: number) => Math.min(1, Math.max(0, mph < 200 ? mph / 250 : 0.8 + (mph - 200) / 750));
+/** how full the arc is at a speed: 280 mph (the fastest car you can earn tops 286) is four fifths, the last fifth is for
+ *  the hypercars (402; full at 420) */
+export const arcFill = (mph: number) => Math.min(1, Math.max(0, mph < 280 ? mph / 350 : 0.8 + (mph - 280) / 700));
 // a fill as a place on the arc: its x from the box's left, and its angle from the top of the circle
 const xAt = (f: number) => CX - END + 2 * END * f;
 const degAt = (f: number) => Math.asin((xAt(f) - CX) / R) * 180 / Math.PI;

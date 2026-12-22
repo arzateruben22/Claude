@@ -93,10 +93,12 @@ export class ProbeDetails {
     }
     // Only replace batches that exceeded the probe budget. Smaller batches, including trunks,
     // already render as real geometry. The palm matrices start at the crown, oaks at the foot.
+    // (High's and Ultra's leaf cards share one material with the bushes, so Terrain names their crowns: userData.crown)
     const palm = mats.frond(), oak = mats.foliage();
     for (const obj of hidden) {
       const im = obj as THREE.InstancedMesh;
-      if (!im.isInstancedMesh || (im.material !== oak && im.material !== palm)) continue;
+      const crown = im.userData.crown ?? (im.material === palm ? 'palm' : im.material === oak ? 'oak' : null);
+      if (!im.isInstancedMesh || !crown) continue;
       const tile = im.parent!, terrain = tile.parent;
       if (!tile.visible || terrain?.visible === false) continue;
       // Tiles carry the floating origin. The terrain root carries the ramp's lift.
@@ -107,7 +109,7 @@ export class ProbeDetails {
         if ((x - at.x) ** 2 + (z - at.z) ** 2 > RANGE ** 2) continue;
         im.getMatrixAt(i, base);
         e[12] = x; e[13] += lift; e[14] = z;
-        if (im.material === palm) this.add(crowns, PALM, 0, 3.1, 1.4, 3.1);
+        if (crown === 'palm') this.add(crowns, PALM, 0, 3.1, 1.4, 3.1);
         else this.add(crowns, OAK, 5.4, 3.1, 2.85, 3.1);
       }
     }

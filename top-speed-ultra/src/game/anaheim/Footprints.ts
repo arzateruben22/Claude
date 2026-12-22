@@ -103,6 +103,7 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []
   const paint=look===DECK ? 0x8d949b : look===OFFICE ? cy.curtain || 0x7f95a6 : cy.curtain || cy.wall;
   const trim=look===DECK ? 0xc4c9cc : cy.coping;
   const accent=canvas[seed%canvas.length], top=H/10;
+  b.facade(paint,trim,accent);
   const pitched=(roof>=2 || (look===HOUSE && !roof)) && top>3.5;
   // Let the front parapet reach the measured maximum. A lower, recessed
   // roof keeps the returns readable from the side, even across a whole block.
@@ -225,6 +226,7 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []
       const cap=look===OFFICE ? 0.24 : Math.max(0.46,step-3.25);
       panel(-span,span,y+inset,y+step-cap,light ? -glass : glass);
       b.glazing(span*2,seed+i+j,true);
+      if (shop && !j) b.pane(3);
       if (shop && !j) b.tone(1.45,1.45,1.1,1.1);
       else if (main && j===0) b.tone(1,1,0.66,0.66);
       if (j && main && (look===HOTEL || look===FLATS)) {
@@ -270,6 +272,7 @@ export function footprint(b:Batch,g:StreetGraph,lot:number[],signs:Banner[] = []
           b.glazing(6.7,seed+j,true); // two narrower door leaves
           b.tone(1,1,0.45,0.45);
           const colour=look===SHOP ? canvas[(seed+j)%canvas.length] : accent;
+          b.facade(paint,trim,colour);
           const rise=shop ? .24 : district===0 ? 0.55 : district===1 ? 0.33 : 0.17;
           if (!(shop && kit.awning)) {
             panel(u-width,u+width,y-(shop ? .39 : .2),y+rise,colour,shop ? 1.34 : 1.06,0.04);

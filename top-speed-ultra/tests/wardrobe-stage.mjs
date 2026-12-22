@@ -115,10 +115,12 @@ try {
       assert.equal((await saved()).fits.top, quality==='low'?'classic':'muse');
       await page.locator('#wardrobe-open').evaluate(button=>button.click());
       await page.locator('.wr-tabs button').filter({ hasText:'bottom' }).evaluate(button=>button.click());
-      await page.locator('.wr-fit button').filter({ hasText:quality==='low'?'muse':'classic' }).evaluate(button=>button.click());
+      // Muse is offered on the women only: a man has no fit to choose
+      assert.deepEqual(await page.locator('.wr-fit button').allTextContents(), quality==='low'?[]:['classic','muse']);
+      if (quality!=='low') await page.locator('.wr-fit button').filter({ hasText:'classic' }).evaluate(button=>button.click());
       await page.locator('#wardrobe-equip').evaluate(button=>button.click());
       await page.locator('#wardrobe-open').waitFor();
-      assert.equal((await saved()).fits.bottom, quality==='low'?'muse':'classic');
+      assert.equal((await saved()).fits.bottom, 'classic');
       assert.equal((await saved()).fits.top, quality==='low'?'classic':'muse');
       await page.locator('#wardrobe-open').evaluate(button=>button.click());
       await page.locator('.wr-tabs button').filter({ hasText:'shoes' }).evaluate(button=>button.click());
