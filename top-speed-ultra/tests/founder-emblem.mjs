@@ -25,7 +25,9 @@ const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const GAME = process.env.GAME_HTML ? path.resolve(process.env.GAME_HTML) : path.join(ROOT, 'dist', 'top-speed-ultra.html');
 const quick = process.argv.includes('--quick'), wheelsAt = process.argv.indexOf('--wheels');
 let fails = 0, passes = 0;
+const only = (process.argv.find((a) => a.startsWith('--check=')) ?? '').slice(8);   // (only the checks whose names contain one of these texts, separated by |)
 const check = async (name, fn) => {
+  if (only && !only.split('|').some((c) => name.includes(c))) return;
   const t0 = Date.now();
   try { const note = (await fn()) ?? ''; passes++; console.log(`  PASS  ${name}  ${note}  (${((Date.now() - t0) / 1000).toFixed(1)} s)`); }
   catch (e) { fails++; console.log(`  FAIL  ${name}  ${e.message}`); }

@@ -225,7 +225,7 @@ const FRAG = /* glsl */`
 uniform sampler2D uNoise;
 uniform vec3 uHot[3];
 uniform vec3 uCool[3];
-uniform float uFlow, uRise, uGain, uOccl, uGlow, uRetro, uBurst, uFlick;
+uniform float uFlow, uDrift, uRise, uGain, uOccl, uGlow, uRetro, uBurst, uFlick;
 varying vec4 vP;
 varying vec4 vQ;
 varying vec3 vClip;
@@ -263,7 +263,9 @@ void main() {
     // a sheet: licks stand up out of the bed where the broad noise is high, torn by the fine one, with the bright
     // filaments of burning gas in them; near the tyre a tight hot stream, further back open flames with gaps between
     float s = vP.x, y = vP.y, f = vP.w, X = s - uFlow, open = smoothstep(0.4, 3.4, s);
-    float n = burn(vec2(X * 11.0 / 64.0 + vP.z, y * 0.24 - uRise * 12.0 / 64.0)).r;
+    // (the tall shapes drift back slowly and the fine tearing races through them: at one speed the tongues went past a
+    // place a dozen times a second, a flicker; tests/founder-fire.mjs reads the picture for it)
+    float n = burn(vec2((s - uDrift) * 11.0 / 64.0 + vP.z, y * 0.24 - uRise * 12.0 / 64.0)).r;
     vec2 q = vec2(X * 31.0 / 64.0 + vP.z * 3.0 + (n - 0.5) * 0.45, y * 0.62 - uRise * 40.0 / 64.0);
     vec4 k = burn(q);
     #ifdef FINE
@@ -472,7 +474,7 @@ export class FounderFire {
   // the rear axle's path: x, z, the road's y, the heading, the distance driven there, whether the tyres were on the road
   private rx = new Float64Array(RN); private rz = new Float64Array(RN); private ry = new Float64Array(RN); private rh = new Float64Array(RN); private rs = new Float64Array(RN); private rg = new Uint8Array(RN);
   private head = 0; private count = 0;
-  private flow = 0; private rise = 0; private phase = 0; private phaseE = 0; private clock = 0;
+  private flow = 0; private drift = 0; private rise = 0; private phase = 0; private phaseE = 0; private clock = 0;
   private throttle = 0; private mph = 0; private seat = 0; private lx = 0; private lz = 0;
   private readonly axle: number; private hot = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]; private cool = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   private readonly buf = new THREE.Vector3();
@@ -483,7 +485,7 @@ export class FounderFire {
     const f = (value: number) => ({ value });
     this.U = {
       uPath: { value: Array.from({ length: PN }, () => new THREE.Vector4()) },
-      uStep: f(1), uLen: f(12), uHigh: f(0.5), uFlow: f(0), uRise: f(0), uPhase: f(0), uPhaseE: f(0), uClock: f(0), uLevel: f(0), uBurst: f(0), uTrack: f(P.axle.trackR), uJet: f(0.8), uLean: f(1), uGlowLen: f(6),
+      uStep: f(1), uLen: f(12), uHigh: f(0.5), uFlow: f(0), uDrift: f(0), uRise: f(0), uPhase: f(0), uPhaseE: f(0), uClock: f(0), uLevel: f(0), uBurst: f(0), uTrack: f(P.axle.trackR), uJet: f(0.8), uLean: f(1), uGlowLen: f(6),
       uSeat: f(0), uInside: f(0), uGlass: { value: new THREE.Vector2(1, 1) }, uEmber: f(1), uCar: { value: new THREE.Matrix4() }, uBody: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3(1e9, 0, 0) },
       uNoise: { value: fireNoise() }, uHot: { value: this.hot }, uCool: { value: this.cool }, uGain: f(1), uOccl: f(0.5), uGlow: f(0.4), uRetro: f(0), uFlick: f(1),
     };
@@ -531,7 +533,7 @@ export class FounderFire {
   carryOn(o: FounderFire) {
     this.lit = o.lit; this.level = o.level; this.lightings = o.lightings; this.heat = o.heat; this.grow = o.grow; this.burstT = o.burstT; this.dist = o.dist; this.lastStep = o.lastStep;
     this.rx.set(o.rx); this.rz.set(o.rz); this.ry.set(o.ry); this.rh.set(o.rh); this.rs.set(o.rs); this.rg.set(o.rg); this.head = o.head; this.count = o.count; this.lx = o.lx; this.lz = o.lz;
-    this.flow = o.flow; this.rise = o.rise; this.phase = o.phase; this.phaseE = o.phaseE; this.clock = o.clock; this.throttle = o.throttle; this.mph = o.mph;
+    this.flow = o.flow; this.drift = o.drift; this.rise = o.rise; this.phase = o.phase; this.phaseE = o.phaseE; this.clock = o.clock; this.throttle = o.throttle; this.mph = o.mph;
   }
   /** a reset, a new road, the menu: out at once, its path forgotten */
   clear() { this.lit = false; this.level = 0; this.count = 0; this.dist = 0; this.burstT = 9; this.mesh.visible = false; this.U.uLevel.value = 0; }
@@ -548,8 +550,9 @@ export class FounderFire {
     const reach = L * 1.2, step = reach / (PN - 1);
     // the clocks (metres and turns, each wrapped where the noise repeats)
     this.flow = (this.flow + dt * (soft ? 2.2 : lerp(9.5, 17, g))) % 64;
+    this.drift = (this.drift + dt * (soft ? 1.2 : lerp(3.4, 4.2, g))) % 64;
     this.rise = (this.rise + dt * (soft ? 0.35 : lerp(1.15, 1.7, g))) % 64;
-    this.phase = (this.phase + dt * (soft ? 2 : lerp(8, 15, g)) / Math.max(6, L)) % 4096;
+    this.phase = (this.phase + dt * (soft ? 1.5 : lerp(4.5, 7.5, g)) / Math.max(6, L)) % 4096;
     this.phaseE = (this.phaseE + dt * (lerp(11, 22, g)) / Math.max(8, L * 1.2)) % 4096;
     this.clock = (this.clock + dt * (soft ? 0.25 : 1)) % (Math.PI * 200);
     // the path, from the axle as it is drawn back along where it went
@@ -577,7 +580,7 @@ export class FounderFire {
     this.color.copy(this.hot[1]).lerp(this.hot[2], 0.18); this.colorTail.copy(this.cool[1]);
     const night = 1 - clamp(daylight, 0, 1), th = this.throttle, t = this.clock;
     k('uStep', step); k('uLen', L); k('uHigh', lerp(0.52, 0.86, g) * (1 + 0.55 * b2) * (0.45 + 0.55 * this.level) * (soft ? 0.7 : 1));
-    k('uFlow', this.flow); k('uRise', this.rise); k('uPhase', this.phase); k('uPhaseE', this.phaseE); k('uClock', t);
+    k('uFlow', this.flow); k('uDrift', this.drift); k('uRise', this.rise); k('uPhase', this.phase); k('uPhaseE', this.phaseE); k('uClock', t);
     k('uLevel', this.level * this.level * (3 - 2 * this.level)); k('uBurst', b2);
     k('uJet', (0.42 + 0.95 * th) * lerp(0.85, 1.35, g) * (1 + 0.5 * b2) * (soft ? 1 : 1 + 0.07 * Math.sin(t * 12.6)));
     k('uLean', lerp(0.9, 1.7, g)); k('uGlowLen', Math.min(4 + 7 * g, Math.max(2.5, reach * 0.8))); k('uEmber', soft ? 0 : 1);

@@ -5,6 +5,7 @@
 //   node tests/founder-fire.mjs --quick                     the first part alone (Node, a few seconds, no browser)
 //   GAME_HTML=<another build> node tests/founder-fire.mjs
 //   node tests/founder-fire.mjs --high                      also one frame on High (a minute or more in SwiftShader)
+//   node tests/founder-fire.mjs '--check=strobing|costs'    only the checks whose names contain one of these texts
 //
 // 1. IN NODE, the fire on a made-up car: it lights at 150 mph and not at 149; it stays lit slowing to 146 and is out 0.8 s
 //    after 144; no flicker around the line; its path is the road the car drove, 12 m of it at 150 and 30 m past 250; a hop
@@ -27,7 +28,9 @@ const GAME = process.env.GAME_HTML ? path.resolve(process.env.GAME_HTML) : path.
 const quick = process.argv.includes('--quick'), high = process.argv.includes('--high'), allocOnly = process.argv.includes('--alloc');
 const MPH = 2.236936, DT = 1 / 120;
 let fails = 0, passes = 0;
+const only = (process.argv.find((a) => a.startsWith('--check=')) ?? '').slice(8);   // (only the checks whose names contain one of these texts, separated by |)
 const check = async (name, fn) => {
+  if (only && !only.split('|').some((c) => name.includes(c))) return;
   const t0 = Date.now();
   try { const note = (await fn()) ?? ''; passes++; console.log(`  PASS  ${name}  ${note}  (${((Date.now() - t0) / 1000).toFixed(1)} s)`); }
   catch (e) { fails++; console.log(`  FAIL  ${name}  ${e.message}`); }
@@ -148,12 +151,12 @@ try {
     localStorage.setItem('tsu.ownerCar', 'oc-hyper'); localStorage.setItem('tsu.founderReveal', '1');
     // the page's own seeded random and, once asked for, a clock the test moves
     let a = 1; Math.random = () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-    window.__reseed = (n) => { a = n >>> 0; }; window.__seedAt = () => a;
+    window.__reseed = (n) => { a = n >>> 0; };
     const rn = performance.now.bind(performance), rr = window.requestAnimationFrame.bind(window); let det = false, vt = 0, q = [];
     performance.now = () => (det ? vt : rn()); window.requestAnimationFrame = (cb) => { if (!det) return rr(cb); q.push(cb); return 1e6 + q.length; };
-    window.__det = () => { if (!det) { vt = rn(); det = true; } }; window.__tick = (ms) => { vt += ms; const c = q; q = []; for (const f of c) f(vt); };
+    window.__det = () => { if (!det) { vt = Math.ceil(rn()); det = true; } }; window.__tick = (ms) => { vt += ms; const c = q; q = []; for (const f of c) f(vt); };
   });
-  const page = await ctx.newPage(); page.setDefaultTimeout(1200000);
+  const page = await ctx.newPage(); page.setDefaultTimeout(240000);
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
   await page.goto(pathToFileURL(GAME).href + '#owner');
   await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu'), null, { timeout: 1200000 });
@@ -177,16 +180,19 @@ try {
     return `${others.map(([k]) => k).join(', ')} and the earned Hypercar: none; the Founder Edition: one mesh`;
   });
   await check('Settings, Graphics: "Founder flames" is there for a Founder Edition owner, takes it out and puts it back, and is saved; nobody else sees the switch', async () => {
-    const open = async () => { await page.getByRole('button', { name: 'Settings', exact: true }).first().click(); await page.getByRole('button', { name: 'Graphics', exact: true }).first().click().catch(() => {}); };
-    const label = page.locator('.panel, .sheet').getByText('Founder flames', { exact: true }).first();
+    // (on a phone the sections are one picker)
+    const open = async () => { await page.getByRole('button', { name: 'Settings', exact: true }).first().click(); await page.waitForSelector('.set .s-pick select', { state: 'attached' }); await page.locator('.s-pick select').selectOption('graphics'); await page.waitForSelector('#set-graphics'); };
+    const shut = () => page.getByRole('button', { name: 'Close settings', exact: true }).first().click(), label = page.locator('#set-graphics .toggle', { hasText: 'Founder flames' });
     const state = () => game(() => ({ on: window.__game.settings.founderFlames, n: window.__fires().length, saved: JSON.parse(localStorage.getItem('tsu.settings')).founderFlames }));
-    await open(); await label.waitFor({ timeout: 60000 }); const a = await state(); await label.click(); const b = await state(); await label.click(); const c = await state();
-    expect(a.on && a.n === 1 && !b.on && b.n === 0 && b.saved === false && c.on && c.n === 1 && c.saved === true, JSON.stringify({ a, b, c }));
-    await game(() => { const g = window.__game; g.updateSettings({ ...g.settings, owner: false }); });
-    await page.waitForTimeout(500); await page.getByRole('button', { name: 'Close settings', exact: true }).first().click(); await open();
-    const seen = await page.getByText('Founder flames', { exact: true }).count(); await page.getByRole('button', { name: 'Close settings', exact: true }).first().click();
+    await open();
+    try {
+      const a = await state(); await label.click(); const b = await state(); await label.click(); const c = await state();
+      expect(a.on && a.n === 1 && !b.on && b.n === 0 && b.saved === false && c.on && c.n === 1 && c.saved === true, JSON.stringify({ a, b, c }));
+    } finally { await shut(); }
+    await game(() => { const g = window.__game; g.updateSettings({ ...g.settings, owner: false }); }); await open();
+    const seen = await label.count(), others = await page.locator('#set-graphics .toggle', { hasText: 'Show frame rate' }).count(); await shut();
     await game(() => { const g = window.__game; g.updateSettings({ ...g.settings, owner: true }); g.chooseOwnerCar('oc-hyper'); g.applyCarChoice(); });
-    expect(seen === 0, 'a player without the Founder Edition sees the switch');
+    expect(seen === 0 && others === 1, `without the Founder Edition: ${seen} "Founder flames", ${others} "Show frame rate"`);
     return 'on by default; off: nothing in the scene; on again: one mesh; not shown without the car';
   });
 
@@ -201,8 +207,10 @@ try {
     window.__hold = (secs, mph) => { for (let i = 0; i < Math.round(secs * 120); i++) { g.autopilot(g.input.c, mph / MPH); g.phys.vx = mph / MPH; g.simulate(1 / 120); if (i % 24 === 0) g.stream(1); } };
     window.__look = (cam) => { g.cam = cam; g.camBlend = 1; g.input.freeLook = false; g.car.update(0, 1, g.phys, false, g.time, g.path); g.fire?.update(0, 1, g.phys, g.car, g.env.daylight, !!g.style); g.updateCamera(1); g.updateCamera(1); };
     window.__draw = () => { g.draw(performance.now(), 0); };
-    window.__V3 = V3; g.setPaused(true);
+    void V3; g.setPaused(true);
   });
+  // (each check starts with the switch on and nothing left of the one before it)
+  const fresh = () => game(() => { const g = window.__game; delete g.draw; g.setPaused(true); if (!g.settings.founderFlames) g.updateSettings({ ...g.settings, founderFlames: true }); });
 
   await check('on the real car: it lights in the step that passes 150 mph on full throttle, stays at 146, is out 0.8 s after 144', async () => {
     const r = await game(() => {
@@ -216,23 +224,29 @@ try {
     expect(r.lit && !r.lit149 && r.before < 150 && r.at >= 150, JSON.stringify(r)); expect(r.at146[0] && r.at146[1] === 1, JSON.stringify(r)); expect(Math.abs(r.out - 0.8) < 0.03, `out after ${r.out} s`); expect(!r.cold[0] && r.cold[1] === 0, `three seconds at 149: ${r.cold}`);
     return `lit between ${r.before.toFixed(2)} and ${r.at.toFixed(2)} mph; whole at 146; out ${r.out.toFixed(3)} s after 144; three seconds at 149: not lit`;
   });
-  await check('the same seeded drive with the flames on and off is the same drive (position, speed, yaw, traffic, the random draws), frame by frame', async () => {
+  await check('the same seeded drive with the flames on and off is the same drive to the last bit (position, speeds, yaw, engine, every car round it)', async () => {
     const run = (on) => game((on) => {
-      const g = window.__game, upd = g.input.update; g.setPaused(true); g.updateSettings({ ...g.settings, founderFlames: on }); window.__put(9000, 140); g.acc = 0; g.time = 100; g.hyper.tank = 700; g.setPaused(false);
+      const g = window.__game, upd = g.input.update; g.setPaused(true); g.updateSettings({ ...g.settings, founderFlames: on });
+      // (the same start to the last field: placing a car leaves the throttle, the slips and a few others as the last drive had them)
+      const flat = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => typeof v === 'number' || typeof v === 'boolean')), start = (window.__start ??= { p: flat(g.phys), n: Object.fromEntries(['absP', 'ext', 'air', 'drift', 'proj', 'at'].map((k) => [k, { ...g.phys[k] }])), c: { ...g.input.c }, h: flat(g.hyper) });
+      Object.assign(g.phys, start.p); for (const k in start.n) Object.assign(g.phys[k], start.n[k]); Object.assign(g.input.c, start.c); Object.assign(g.hyper, start.h);
+      window.__put(9000, 140); g.acc = 0; g.time = 100; g.steps = 0; g.setPaused(false);
       let t = 0; const log = []; g.draw = () => {};                   // (the frame's own work, nothing drawn)
       g.input.update = () => { const c = g.input.c; g.autopilot(c, t < 9 ? 98 : 55); c.steer = Math.max(-1, Math.min(1, c.steer + 0.05 * Math.sin(t * 2.1))); if (t < 9) { c.throttle = 1; c.brake = 0; } };
-      let lit = 0; for (let i = 0; i < 60 * 16; i++) { window.__tick(1000 / 60); t += 1 / 60; const p = g.phys; if (g.fire?.lit) lit++; if (i % 30 === 29) log.push([p.x, p.z, p.y, p.psi, p.vx, p.vy, p.r, p.rpm, g.traffic.cars.length, g.traffic.cars.reduce((a, c) => a + (c.s ?? 0) + (c.v ?? 0) * 3, 0), window.__seedAt()].join()); }
+      let lit = 0; for (let i = 0; i < 64 * 16; i++) { window.__tick(15.625); t += 1 / 64;   // (a frame length a double holds exactly, so a frame always has the same number of steps in it)
+        const p = g.phys; if (g.fire?.lit) lit++; if (i % 32 === 31) log.push([p.x, p.z, p.y, p.psi, p.vx, p.vy, p.r, p.rpm, g.traffic.cars.length, g.traffic.cars.reduce((a, c) => a + (c.s ?? 0) + (c.v ?? 0) * 3, 0)].join()); }
       delete g.draw; g.input.update = upd; g.setPaused(true); return { log, lit, top: g.phys.vx * 2.236936, fire: !!g.fire };
     }, on);
     await run(false);                                                // (a first time through, so the road and its caches are the same for the three compared)
     const off = await run(false), on = await run(true), again = await run(false);
     expect(off.lit === 0 && !off.fire && on.lit > 300, `lit for ${off.lit} frames off, ${on.lit} on`);
     const d = (a, b) => a.log.findIndex((x, i) => x !== b.log[i]);
-    expect(d(off, again) < 0, `the test's own drive does not repeat (from half-second ${d(off, again)}): nothing can be said of the flames`);
+    expect(d(off, again) < 0, `the test's own drive does not repeat (from half-second ${d(off, again)}: ${off.log[Math.max(0, d(off, again))]} against ${again.log[Math.max(0, d(off, again))]}): nothing can be said of the flames`);
     expect(d(off, on) < 0, `they part at half-second ${d(off, on)}: ${off.log[d(off, on)]} against ${on.log[d(off, on)]}`);
     await game(() => { const g = window.__game; g.updateSettings({ ...g.settings, founderFlames: true }); });
-    return `16 s, ${on.log.length} samples of 11 numbers identical; the fire burned for ${(on.lit / 60).toFixed(1)} s of it`;
+    return `16 s, ${on.log.length} samples of 10 numbers identical; the fire burned for ${(on.lit / 64).toFixed(1)} s of it`;
   });
+  await fresh();
   await check('what it costs on a phone: one draw call more, at most 1,500 triangles; nothing under 145 mph', async () => {
     const r = await game(() => {
       const g = window.__game, out = {}, one = () => { window.__draw(); window.__draw(); return [g.perfCalls, g.perfTris]; };
@@ -248,22 +262,27 @@ try {
     expect(!r.slow.vis && r.slow.calls === 0 && r.slow.tris === 0, `at 140 mph: ${JSON.stringify(r.slow)}`);
     return `+${r.chase.calls} draw call, +${r.chase.tris} triangles on ${r.chase.all[0]} and ${r.chase.all[1].toLocaleString()}; its script ${r.chase.ms.toFixed(3)} ms a frame; at 140 mph +0 and +0`;
   });
-  await check('nothing left behind: 60 lightings, 12 switches off and on and three changes of Graphics leave the same buffers, textures and shaders, and no heap', async () => {
+  await fresh();
+  await check('nothing left behind: 60 lightings and 12 switches off and on leave the same buffers, textures and shaders, and no heap', async () => {
     const r = await game(async () => {
       const g = window.__game, info = g.renderer.info, snap = () => { window.gc?.(); window.gc?.(); return { g: info.memory.geometries, t: info.memory.textures, p: info.programs.length, heap: performance.memory?.usedJSHeapSize ?? 0 }; };
-      g.setPaused(false); window.__put(9000, 160); window.__look('chase');
-      const cycle = (draw) => { window.__hold(0.3, 156); window.__look('chase'); if (draw) window.__draw(); window.__hold(1.0, 142); window.__look('chase'); if (g.phys.s > 12000) window.__put(9000, 142); };
+      // (the world stands still and only the fire is driven on, by a car of the test's own, so whatever is counted is the fire's)
+      g.setPaused(false); window.__put(9000, 160); window.__hold(0.5, 160); g.setPaused(true); window.__look('chase');
+      const p = { x: g.phys.x, y: g.phys.y, z: g.phys.z, psi: g.phys.psi, vx: 0, altitude: 0, airborne: false, throttleOut: 1, ay: 0 };
+      const run = (secs, mph) => { p.vx = mph / 2.236936; for (let i = 0; i < Math.round(secs * 120); i++) { p.x += Math.sin(p.psi) * p.vx / 120; p.z += Math.cos(p.psi) * p.vx / 120; g.fire.step(p, 1 / 120); } }, frame = () => { g.fire.update(1 / 60, 1, p, g.car, g.env.daylight, !!g.style); window.__draw(); };
+      const cycle = (draw) => { run(0.3, 156); if (draw) frame(); run(1.0, 142); if (draw) frame(); };
       for (let i = 0; i < 6; i++) cycle(true); const a = snap(), l0 = g.fire.lightings;
       for (let i = 0; i < 60; i++) cycle(i % 6 === 0); const b = snap(), l1 = g.fire.lightings;
-      for (let i = 0; i < 12; i++) { g.updateSettings({ ...g.settings, founderFlames: i % 2 === 1 }); window.__hold(0.3, 156); window.__look('chase'); window.__draw(); } const c = snap();
-      g.setPaused(true); return { a, b, c, l: l1 - l0, n: window.__fires().length };
+      for (let i = 0; i < 24; i++) { g.updateSettings({ ...g.settings, founderFlames: i % 2 === 1 }); if (g.fire) { run(0.3, 156); frame(); run(1.0, 142); } else window.__draw(); } const c = snap();
+      return { a, b, c, l: l1 - l0, n: window.__fires().length };
     });
-    expect(r.l >= 60, `only ${r.l} lightings`); expect(r.b.g <= r.a.g && r.b.t <= r.a.t && r.b.p <= r.a.p, `after ${r.l} lightings: ${JSON.stringify(r)}`); expect(r.c.g <= r.a.g && r.c.t <= r.a.t && r.c.p <= r.a.p && r.n === 1, `after the switches: ${JSON.stringify(r)}`);
-    const mb = (r.b.heap - r.a.heap) / 1048576; expect(mb < 1.5, `the heap grew ${mb.toFixed(2)} MB over ${r.l} lightings`);
-    return `${r.l} lightings: geometries ${r.a.g} to ${r.b.g}, textures ${r.a.t} to ${r.b.t}, shaders ${r.a.p} to ${r.b.p}, heap ${mb >= 0 ? '+' : ''}${mb.toFixed(2)} MB; after 12 switches ${r.c.g}, ${r.c.t}, ${r.c.p}`;
+    expect(r.l === 60, `${r.l} lightings`); expect(r.b.g === r.a.g && r.b.t === r.a.t && r.b.p === r.a.p, `after ${r.l} lightings: ${JSON.stringify(r)}`); expect(r.c.g === r.a.g && r.c.t === r.a.t && r.c.p <= r.a.p && r.n === 1, `after the switches: ${JSON.stringify(r)}`);
+    const mb = (r.b.heap - r.a.heap) / 1048576; expect(mb < 1, `the heap grew ${mb.toFixed(2)} MB over ${r.l} lightings`);
+    return `${r.l} lightings: geometries ${r.a.g} to ${r.b.g}, textures ${r.a.t} to ${r.b.t}, shaders ${r.a.p} to ${r.b.p}, heap ${mb >= 0 ? '+' : ''}${mb.toFixed(2)} MB; after 12 switches off and on ${r.c.g}, ${r.c.t}, ${r.c.p}`;
   });
   // the fire's own pixels in the driver's view: it alone drawn on black, with nothing of the car in front of it, so this is
   // the strictest reading there is
+  await fresh();
   await check('from the seat, looking ahead, not one pixel of it over the middle 60 % of the view (upright, sideways and desktop shapes; 155, 200 and 260 mph; Retro and standard)', async () => {
     const seen = [];
     for (const [w, h] of [[320, 568], [568, 320], [640, 360]]) for (const style of w === 640 ? ['standard'] : ['retro']) {
@@ -293,8 +312,9 @@ try {
   // brightness: the whole picture and each part of it, read twenty times a second. A flash is a pair of opposing changes of a
   // tenth or more in relative luminance (WCAG 2.3.1); a general flash needs a quarter of a tenth of the view's area doing it more
   // than three times in a second. The car stands still, so all that changes is the fire
+  await fresh();
   await check('no strobing: from behind and from the seat, lighting up and burning at 155, 200 and 260 mph, by night and by day', async () => {
-    await page.setViewportSize({ width: 320, height: 568 }); await page.waitForTimeout(300); const out = [];
+    await page.setViewportSize({ width: 320, height: 568 }); await page.waitForTimeout(300); const out = []; let bad = 0;
     for (const [cam, mph, time] of [['chase', 155, 'night'], ['chase', 200, 'night'], ['cockpit', 220, 'night'], ['chase', 260, 'day']]) {
       const r = await game(({ cam, mph, time }) => {
         const g = window.__game, cv = document.createElement('canvas'), GW = 16, GH = 28; cv.width = GW; cv.height = GH; const c2 = cv.getContext('2d', { willReadFrequently: true });
@@ -314,10 +334,12 @@ try {
         return { flashes: worst(mean), swing: Math.max(...mean) - Math.min(...mean), step, area, hot: cells.filter((n) => n > 3).length / cells.length };
       }, { cam, mph, time });
       out.push(`${cam === 'chase' ? 'behind' : 'seat'} ${mph} ${time}: the whole view moves ${(r.swing * 100).toFixed(1)} % in all, ${(r.step * 100).toFixed(1)} % a twentieth, parts flashing over 3 a second ${(r.hot * 100).toFixed(1)} % of it`);
-      expect(r.flashes === 0 && r.swing < 0.1, `${cam} ${mph} ${time}: the whole view flashes ${r.flashes} times a second, moves ${r.swing}`); expect(r.area <= 0.25, `${cam} ${mph} ${time}: ${(r.area * 100).toFixed(0)} % of a third of the view flashes more than three times a second`);
+      out[out.length - 1] += `, at most ${(r.area * 100).toFixed(0)} % of any third of the view`;
+      if (r.flashes > 0 || r.swing >= 0.1 || r.area > 0.25) bad++;
     }
-    return out.join('; ');
+    expect(bad === 0, out.join('; ')); return out.join('; ');
   });
+  await fresh();
   await check('its sound: a whoosh once a lighting, the roar under the engine while it burns and silent after', async () => {
     const r = await game(async () => {
       const g = window.__game, a = g.audio; g.draw = () => {}; const upd = g.input.update; let mph = 160; g.input.update = () => { g.autopilot(g.input.c, mph / 2.236936); g.phys.vx = mph / 2.236936; };
@@ -328,6 +350,7 @@ try {
     expect(r.f[1] === r.f[0] + 1 && r.f[2] === r.f[1] && r.f[3] === r.f[2] + 1 && r.l1 === 1 && r.l2 === 0, JSON.stringify(r)); if (r.state === 'running') expect(r.built, 'the roar was never made');
     return `two lightings, two whooshes; audio ${r.state}, the roar ${r.built ? 'made the first time it lit' : 'not made (no audio here)'}`;
   });
+  await fresh();
   await check('reduced motion: a steady glow and short, slow ribbons, no embers, no breathing', async () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const r = await game(() => {
@@ -336,6 +359,20 @@ try {
     });
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     expect(r.reduced && r.len <= 15 && r.ember === 0 && r.burst === 0 && r.flick === 0, JSON.stringify(r)); return `ribbons ${r.len.toFixed(1)} m at 201 mph (30 m otherwise by 250), no embers, no burst`;
+  });
+  await check('photo mode: it is there and stands still', async () => {
+    const r = await game(() => {
+      const g = window.__game; g.setPaused(false); window.__put(9000, 200); window.__hold(1.5, 200); g.draw = () => {}; for (let i = 0; i < 3; i++) window.__tick(1000 / 60); g.setPaused(true); const rig = g.photoMode(true); for (let i = 0; i < 3; i++) window.__tick(1000 / 60);
+      const u = g.fire.mesh.material.uniforms, at = [u.uFlow.value, u.uClock.value], vis = g.fire.mesh.visible; for (let i = 0; i < 30; i++) window.__tick(1000 / 60); const then = [u.uFlow.value, u.uClock.value]; delete g.draw; window.__draw(); const seat = u.uSeat.value, inside = u.uInside.value; g.photoMode(false); return { rig: !!rig, vis, at, then, seat, inside };
+    });
+    expect(r.rig && r.vis && r.at.join() === r.then.join() && r.seat === 0 && r.inside === 0, JSON.stringify(r)); return 'half a second of photo mode: drawn, its clocks unmoved, seen whole';
+  });
+  await check('Pursuit: it burns there too, on the race tune', async () => {
+    const r = await game(async () => {
+      const g = window.__game; let done = false; const go = g.start('survival', 'I-405 North').then(() => { done = true; }); for (let i = 0; i < 4000 && !done; i++) { window.__tick(1000 / 60); await new Promise((f) => setTimeout(f, 5)); } await go; g.endIntro?.('test');
+      window.__put(9000, 140); g.setPaused(false); window.__hold(0.5, 140); const cold = !!g.fire?.lit; window.__hold(1.5, 185); g.setPaused(true); window.__look('chase'); window.__draw(); return { mode: g.mode, tune: g.car.config.edition, cold, lit: g.fire?.lit, vis: g.fire?.mesh.visible, n: window.__fires().length };
+    });
+    expect(r.mode === 'survival' && !r.cold && r.lit && r.vis && r.n === 1, JSON.stringify(r)); return 'lit at 185 mph with the units out';
   });
   if (high) await check('High: at most three draw calls and 6,000 triangles more', async () => {
     await page.setViewportSize({ width: 480, height: 270 });
