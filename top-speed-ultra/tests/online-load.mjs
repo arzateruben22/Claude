@@ -375,7 +375,7 @@ async function underWorkers(players) {
   const joinMs=new Spread(), lag=new Spread();
   const net={async join(d,code){
     const from={Origin:origin,'CF-Connecting-IP':address(d.account)}, t0=performance.now();
-    const t=await fetch(api+'/drive/join',{method:'POST',headers:{...from,Authorization:'Bearer player-'+d.account},body:JSON.stringify(code?{code}:{})}).then(r=>r.json(),()=>({ok:false,reason:'no answer'}));
+    const t=await fetch(api+'/drive/join',{method:'POST',headers:{...from,Authorization:'Bearer player-'+d.account},body:JSON.stringify(code?{code}:{})}).then(r=>r.json()).catch(()=>({ok:false,reason:'no answer'}));
     if(!t.ok) return t;
     const ws=new WebSocket(t.ws+'?t='+t.ticket,{headers:from,perMessageDeflate:false}), early=[];
     let driver;

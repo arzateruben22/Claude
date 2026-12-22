@@ -1,5 +1,39 @@
 # Project OC: progress log
 
+## Online rooms: the load runs, the costs and the owner's page · December 22, 2026 · 8:10 AM PT · `claude/online-100-2026-12-21` (local, not pushed)
+
+The second half of the brief: proof, costs, the steps up, the setup page. **Nothing is deployed and online is still off.**
+
+**128 players at once hold, on this machine.** In Cloudflare's own runtime 128 drivers in 16 rooms sent 188,700 messages; none was refused and the room added 1.2 ms at the median (6.5 ms at the 95th percentile). The same code under Node passed at 128, 300, 500 and 1,000 with no honest message refused and no position lost. Every number, and what the runs don't prove, is in [server/rooms/README.md](server/rooms/README.md), "The load run".
+
+**The load run found real faults, now fixed.** All of them hit honest drivers on a bad phone line:
+
+- A line held up for about a second lets go of everything at once. That broke the limit of 15 messages a second, and five refusals in a row put the driver out. A message that is overdue now lets one more through later. Any eight seconds still hold at most 120.
+- Time in hand was kept as metres at the speed of the moment. A car that hit a wall or pulled away during a hold had none, and was refused as a teleport. It is now kept as time, three seconds at most (it was two), the same as the silence that ends a drive.
+- A drive whose first message came late was refused right after it. The two clocks now show how late it was. All of that together never gives more than three seconds.
+- Distance is still held to claimed speed times time. Four new tests cover honest lines and cheats. Eight rules broken on purpose: seven caught at once, the eighth (time in hand without a limit) after a test was added for it.
+
+**Costs, recalculated from the measured messages and room time** (prices found by web search on December 21; check them again): 100 at once for three hours a day is $35 to $54 a month, 128 is $37 to $62, 300 is $52 to $112, 1,000 is $115 to $314. The low number is with eight in a room, the high one with two. **The earlier "about $123 at the very worst" was too low:** it assumed full rooms. With pairs, 128 day and night is $324. The counts page now shows that figure, and says so.
+
+**Written:** [docs/online-setup-for-the-owner.md](docs/online-setup-for-the-owner.md), one page for the owner. The steps up (128, 300, 1,000) with triggers, costs and the exact setting are in the rooms README.
+
+**Checks**
+
+- Rules, directory, capacity, Worker, client, roads and cars: 85 of 85. Type checks clean, app and Worker.
+- The two checks the last entry left open both passed: `online-drive-pages` (two real game pages in one room, with the race tune) and `online-counts-page` at 390 and 1440 px. New pictures in `control/ui/online-100-2026-12-21/`.
+- Early load runs failed at 300 and 1,000 with one refusal each. That was the test car: on a bend its speed jumped 8 m/s in a tenth of a second, because its heading followed the map's centimetres. The car now looks ten metres ahead and behind. The server's rule was not touched for it.
+
+**Left**
+
+- **There is no private test page for two phones.** The guide says so. Claude has to build it once the owner has the accounts.
+- **Before "everyone":** nothing in the game asks for an age and writes the `ultra_policy` row, so players without one are refused. Nobody is named to read reports.
+- The dashboard steps in the guide were written from general knowledge of both websites and not tried on them.
+- One room restarting was tested under Node only. The local runtime would not drop a busy object by itself.
+- A phone that comes back within three seconds of its last message is refused until those three seconds are over. The game's client does not reconnect by itself, so this was left.
+- Each phone takes in 367 bytes for each position: about 85 MB an hour in a full room before network overhead. Shorter messages would cut that.
+- Not tested: real phones, real mobile lines, Cloudflare's own network.
+- At merge: two files are numbered `0009` on other branches. Run `node server/drive/limits.mjs` after the faster cars merge.
+
 ## Online rooms ready for 100 at once: the server side · December 22, 2026 · 2:43 AM PT · `claude/online-100-2026-12-21` (local, not pushed)
 
 Owner: "Let's get ready for the plan of 100 players online at once and push into a better plan if the demand calls for it." The brief is [owner-refs/briefs/online-100-2026-12-21.md](owner-refs/briefs/online-100-2026-12-21.md). This is items 1 to 4, 6 and 7. The load runs and the setup guide are separate. **Nothing is deployed, no account was used, and online stays off by default.** The public Online button still says "Coming soon".
