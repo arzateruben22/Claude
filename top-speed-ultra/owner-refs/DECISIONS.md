@@ -2030,6 +2030,14 @@ the branch's head). Backups only: nothing is merged by this and no pull request 
 
 Every other build, review and repair runs on Opus, The Schefller's inside, roof and key included.
 
+## 2026-12-21 ~8:19 PM PT: Cops and Robbers becomes a first-person splash chase
+
+> Make cops and robbers a pov type of video game pursuit with ultra seamless menu and pov navigation. It's a simple shooter game but
+> the gun isn't actually a gun and keeps this within a non restricted type of game.
+
+Brief: `briefs/cops-robbers-pov-2026-12-21.md`. Decided by the session, the owner can change it: the "gun" is a toy paint launcher
+worn on the hand (working name: the Splasher); three splashes pop the bag loose; first person in the car and on foot; nobody is hurt.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
