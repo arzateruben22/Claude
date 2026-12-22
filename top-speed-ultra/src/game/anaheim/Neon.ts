@@ -271,6 +271,15 @@ export const SIGN_CAP = 1600, STREAK_CAP = 1024;
 const NAME_POOL = [...Array(23).keys(), ...Array(12).keys()].map((k, i) => i < 23 ? FASCIA0 + k : NAMES20 + k).filter(c => c !== 3 && c !== 4 && c !== 21);
 const HOLO_POOL = [BOARD0 + 5, BOARD0 + 6, BOARD0 + 7];
 export const NAME_GAP = 150;
+/** (pass 4, step 3) a name for a new sign at (x, z): the wanted one, or the next that stands nowhere within 150 m of it in
+ * this tile; when every name is taken, a plain strip (OPEN 24 HOURS, ABIERTO, OPEN LATE) no nearer than 40 m; or none */
+export function freeName(signs:NeonSign[], x:number, z:number, want:number) {
+  const taken = (c:number, gap:number) => signs.some(s => s.cell === c && Math.hypot(s.x - x, s.z - z) < gap);
+  const i = Math.max(0, NAME_POOL.indexOf(want));
+  for (let j = 0; j < NAME_POOL.length; j++) { const c = NAME_POOL[(i + j * 7) % NAME_POOL.length]; if (!taken(c, NAME_GAP)) return c; }
+  for (const c of [29, 28, 26]) if (!taken(c, 40)) return c;
+  return -1;
+}
 export function spreadNames(signs:NeonSign[]) {
   const placed:{ x:number; z:number; cell:number }[] = [];
   const near = (s:NeonSign, cell:number) => placed.some(p => p.cell === cell && Math.hypot(p.x - s.x, p.z - s.z) < NAME_GAP && Math.hypot(p.x - s.x, p.z - s.z) > 1);
