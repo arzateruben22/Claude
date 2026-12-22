@@ -3273,6 +3273,26 @@ await group('cops-robbers', async (use) => {
     expect(r.ok && r.during.held === 1 && r.result && r.after.held === 0 && r.after.calls === r.during.calls + 1 && r.end.calls === r.after.calls, JSON.stringify(r));
     return `raised twice mid-round: held ${r.during.held}, shown 0 times; at the result card shown once; after the round no more`;
   });
+  // step 7 (2026-12-22): the Diamond Boulevard stash. The walk itself (park, get out, take it, Drive on, the Cop at the
+  // entrance) is played in tests/cops-robbers-stash.mjs and tests/anaheim-park.mjs --tag; this checks the drive's side.
+  await check('cops-robbers: the stash is marked for the Robber only (a gold beam over Diamond Boulevard, a "Stash · Diamond Blvd" line with metres), Park is for the stash only, and the marks stay within 4 draw calls', async () => {
+    const r = await game(page, async () => {
+      const g = window.__game, frames = async (n) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); };
+      g.endTag(); g.tagFirst = 0;
+      const ok = g.startTag(); g.fastForward(0.3, { throttle: 0.3 }); g.sendHud?.(); await frames(3);
+      const beam = () => g.tagMarks.group.children.find((m) => m.name === 'tag-stash')?.visible ?? null;
+      const robber = { role: g.tagState().role, at: g.tagState().stashAt, line: document.querySelector('[data-tag-stash]')?.textContent ?? '', beam: beam(), park: g.tagCanPark, stash: g.tagState().stash };
+      g.forceTag(); g.fastForward(0.1, { throttle: 0.3 }); g.sendHud?.(); await frames(3);
+      const cop = { role: g.tagState().role, at: g.tagState().stashAt, line: !!document.querySelector('[data-tag-stash]'), beam: beam(), park: g.tagCanPark };
+      const meshes = g.tagMarks.group.children.length;
+      g.endTag();
+      return { ok, robber, cop, meshes };
+    });
+    expect(r.ok && r.robber.role === 'robber' && r.robber.at && r.robber.at.metres > 0 && /Stash · Diamond Blvd/i.test(r.robber.line) && r.robber.beam === true && r.robber.park === true && r.robber.stash === 'open', JSON.stringify(r));
+    expect(r.cop.role === 'cop' && r.cop.at === null && !r.cop.line && r.cop.beam === false && r.cop.park === false, JSON.stringify(r));
+    expect(r.meshes <= 4, 'marks: ' + r.meshes + ' meshes');
+    return `Robber: stash ${r.robber.at.metres} m, beam on, Park allowed there; Cop: none; ${r.meshes} marks meshes`;
+  });
 });
 
 await group('abilities', async (use) => {
