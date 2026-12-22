@@ -35,7 +35,12 @@ const tab = async (p, t) => { await p.locator('.ur nav button').filter({ hasText
 const top = (p) => p.evaluate(() => { document.querySelector('.ur-scroll').scrollTop = 0; });
 const to = (p, sel, block = 'start') => p.evaluate(([s, b]) => document.querySelector(s)?.scrollIntoView({ block: b }), [sel, block]);
 const wide = (p) => p.evaluate(() => [...document.querySelectorAll('.ur, .ur-scroll')].some((n) => n.scrollWidth > n.clientWidth + 1));
-const shot = async (p, name) => { await p.waitForTimeout(300); await p.screenshot({ path: path.join(OUT, `${SET}-${name}.png`) }); lines.push(`${SET}-${name}.png wide=${await wide(p)}`); };
+const shot = async (p, name) => { await p.waitForTimeout(300); await p.screenshot({ path: path.join(OUT, `${SET}-${name}.png`) }); lines.push(`${SET}-${name}.png wide=${await wide(p)} under12=${JSON.stringify(await p.evaluate(() => (() => { const out = new Set(); const root = document.querySelector('.ur') || document.querySelector('.overlay.menu') || document.body;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode());) { const t = n.textContent.trim(); if (!t) continue; const e = n.parentElement; const cs = getComputedStyle(e);
+    if (parseFloat(cs.fontSize) >= 12 || cs.visibility === 'hidden') continue; const r = e.getBoundingClientRect(); if (r.width <= 2 || r.height <= 2 || r.bottom < 0 || r.top > innerHeight) continue;
+    if (e.closest('[aria-hidden="true"] svg')) continue; out.add(cs.fontSize + ' ' + t.slice(0, 22)); }
+  return [...out].slice(0, 12); })()))}`); };
 try {
   const m = await rewards({ width: 390, height: 844 });
   const p = m.p;

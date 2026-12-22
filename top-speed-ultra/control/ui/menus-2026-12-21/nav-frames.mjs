@@ -28,7 +28,12 @@ const audit = () => p.evaluate(() => {
   const clipped = bs.filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent.trim().slice(0, 24));
   return { small, clipped };
 });
-const shot = async (name, wait = 900) => { await p.waitForTimeout(wait); await p.screenshot({ path: path.join(OUT, `${SET}-${name}.png`) }); const a = await audit(); lines.push(`${SET}-${name}.png wide=${await wide()} under44=${JSON.stringify(a.small)} clipped=${JSON.stringify(a.clipped)}`); };
+const shot = async (name, wait = 900) => { await p.waitForTimeout(wait); await p.screenshot({ path: path.join(OUT, `${SET}-${name}.png`) }); const a = await audit(); lines.push(`${SET}-${name}.png wide=${await wide()} under44=${JSON.stringify(a.small)} clipped=${JSON.stringify(a.clipped)} under12=${JSON.stringify(await p.evaluate(() => (() => { const out = new Set(); const root = document.querySelector('.overlay.menu') || document.body;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode());) { const t = n.textContent.trim(); if (!t) continue; const e = n.parentElement; const cs = getComputedStyle(e);
+    if (parseFloat(cs.fontSize) >= 12 || cs.visibility === 'hidden') continue; const r = e.getBoundingClientRect(); if (r.width <= 2 || r.height <= 2 || r.bottom < 0 || r.top > innerHeight) continue;
+    if (e.closest('[aria-hidden="true"] svg')) continue; out.add(cs.fontSize + ' ' + t.slice(0, 22) + ' {' + e.tagName.toLowerCase() + '.' + String(e.className).trim().replace(/\s+/g, '.') + ' < ' + e.parentElement.tagName.toLowerCase() + '.' + String(e.parentElement.className).trim().replace(/\s+/g, '.') + '}'); }
+  return [...out].slice(0, 12); })()))}`); };
 try {
   await p.goto(GAME);
   await p.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu'), null, { timeout: 300000 });
