@@ -2116,7 +2116,7 @@ Cases. By the standing rule every case item but the Tempesta can also be bought 
 - **2026-12-22, ~7:25 AM PT: no "Prototype 01" on the Founder Edition plaque.** Asked whether to take "Prototype 01" off the
   plaque so the owner's own number (1 to 333) is the only number on it, the owner said: "Yes take off Prototype 01".
 
-- **2026-12-22, ~8:40 AM PT: v99 as soon as possible.** Owner: "Bro we need V99 asap!!!" v99 is Cops and Robbers in first person,
+- **2026-12-22, ~8:40 AM PT: v99 as soon as possible.** Owner: "Bro we need V99 asap!!!" and, minutes later, "And also the outside design and stadium" (The Schefller's outside, its R sign and the ballpark go first). v99 is Cops and Robbers in first person,
   The Schefller, the OC Vespera, Luna and the rest of neon Anaheim. Its parts start side by side where they can, get test turns
   first after the Ultra fix, and go live as each one passes instead of waiting for the whole set.
 
