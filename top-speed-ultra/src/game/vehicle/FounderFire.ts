@@ -103,7 +103,7 @@ const K = { glow: 0, bed: 1, sheet: 2, lick: 3, jet: 4, tongue: 5, ember: 6, hal
 const VERT = /* glsl */`
 #define PN ${PN}
 uniform vec4 uPath[PN];                     // the rear axle's path in the scene, uStep m apart: x, the road's y, z, the heading (+ 100: off the ground there)
-uniform float uStep, uLen, uHigh, uFlow, uPhase, uPhaseE, uClock, uLevel, uBurst, uTrack, uJet, uLean, uGlowLen, uSeat, uInside, uEmber;
+uniform float uStep, uLen, uHigh, uFlow, uPhase, uPhaseE, uClock, uLevel, uBurst, uTrack, uJet, uLean, uGlowLen, uSeat, uInside, uEmber, uRetro, uWide;
 uniform vec2 uGlass;                          // the door mirrors with no live picture (left, right): the fire is painted in those
 uniform mat4 uCar, uBody;
 uniform vec3 uEye;
@@ -133,16 +133,16 @@ void main() {
   vec3 up = vec3(0.0, 1.0, 0.0), back, right, p;
   float live = 1.0, strength = 1.0, fade = 1.0, heat = 0.0, pull = 0.0;
   // inSeat: the driver's own view, looking ahead (the middle of it kept clear); near: the driver's own view, any look but
-  // back; mir: a mirror's camera while the driver is in the seat (the fire fills the glass: taller there, and a little out)
-  float eye = distance(cameraPosition, uEye) < 0.02 ? 1.0 : 0.0, inSeat = uSeat * eye, near = uInside * eye, mir = uInside * (1.0 - eye), high = uHigh * (1.0 + 0.55 * mir);
+  // back; mir: a mirror's camera while the driver is in the seat (the fire fills the glass: taller there, and half a metre further out)
+  float eye = distance(cameraPosition, uEye) < 0.02 ? 1.0 : 0.0, inSeat = uSeat * eye, near = uInside * eye, mir = uInside * (1.0 - eye), high = uHigh * (1.0 + 1.0 * mir), out0 = uTrack + 0.45 * mir;
   vP = vec4(u, v, seed, 0.0);
   if (kind < 0.5) {                                                  // the glow on the road, under the car and behind it
     float s = mix(-3.9, uGlowLen, v), w = 2.1 + 0.5 * v;
     p = trail(s, u * w, back, right, live) + up * 0.03;
     vP = vec4(u * w, s, seed, v); pull = 0.012; heat = clamp(s / uLen, 0.0, 1.0);
   } else if (kind < 1.5) {                                           // the burning bed: the tyre's own track
-    float s = 0.06 + uLen * 0.8 * v * (0.3 + 0.7 * v), w = 0.10 + 0.17 * smoothstep(0.0, 0.7, s) - 0.10 * v;
-    p = trail(s, side * uTrack + u * w, back, right, live) + up * 0.035;
+    float s = 0.06 + uLen * 0.8 * v * (0.3 + 0.7 * v), w = (0.10 + 0.17 * smoothstep(0.0, 0.7, s) - 0.10 * v) * uWide;
+    p = trail(s, side * out0 + u * w, back, right, live) + up * 0.035;
     vP = vec4(u, s, seed, v); pull = 0.012; heat = v * 0.9;
   } else if (kind < 2.5) {                                           // the leaning sheets
     float s = uLen * v * (0.35 + 0.65 * v), f = s / uLen;
@@ -150,22 +150,24 @@ void main() {
     float h = high * (0.34 + 0.66 * smoothstep(0.1, 2.6, s)) * (1.0 - 0.6 * f);
     float sway = sin(TAU * (s * 9.0 - uFlow * 9.0) / 64.0 + seed * TAU) * 0.13 + sin(TAU * (s * 23.0 - uFlow * 23.0) / 64.0 + seed * 9.0) * 0.06;
     float off = size * (0.02 + u * h * 0.42) + sway * u * smoothstep(0.3, 3.0, s);
-    p = trail(s, side * (uTrack + 0.16 * mir) + off, back, right, live) + up * (0.01 + u * h) + back * (u * u * h * uLean * mix(1.25, 0.6, f));
+    p = trail(s, side * out0 + off, back, right, live) + up * (0.01 + u * h) + back * (u * u * h * uLean * mix(1.25, 0.6, f));
     vP = vec4(s, u, seed, f); heat = f;
     // (a sheet seen along its own plane closes up into a bright straight wire down the ribbon: it thins out there)
     vec3 nrm = normalize(cross(back, up + right * (size * 0.42)));
-    fade = 0.12 + 0.88 * smoothstep(0.02, 0.20, abs(dot(nrm, normalize(cameraPosition - p))));
+    float face = abs(dot(nrm, normalize(cameraPosition - p)));
+    fade = uRetro > 0.5 ? smoothstep(0.08, 0.36, face) : 0.12 + 0.88 * smoothstep(0.02, 0.20, face);   // (Retro's hard edges make the wire a needle: gone sooner)
   } else if (kind < 3.5) {                                           // the licks that ride back along the ribbon
     float ph = aA.y + uPhase, c = floor(ph), f = ph - c, sd = h1(seed + c * 0.37), se = h1(seed * 1.9 + c * 0.61);
     float s = 0.15 + uLen * f * (0.3 + 0.7 * f);
-    float h = high * (0.45 + 1.05 * sd * sd) * smoothstep(0.0, 1.8, s) * (1.0 - 0.6 * f);
-    vec3 base = trail(s, side * (uTrack + 0.16 * mir + (se - 0.45) * 0.28 * smoothstep(0.2, 2.5, s)), back, right, live);
+    float h = high * (mix(0.45, 0.68, uRetro) + 1.05 * sd * sd) * smoothstep(0.0, 1.8, s) * (1.0 - 0.6 * f);
+    vec3 base = trail(s, side * (out0 + (se - 0.45) * 0.28 * smoothstep(0.2, 2.5, s)), back, right, live);
     vec3 toCam = normalize(cameraPosition - base);
     vec3 r = normalize(cross(up, toCam) + vec3(1e-4, 0.0, 0.0));
     vec3 camUp = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
     vec3 stand = normalize(mix(up, camUp, 0.35));
-    float w = h * (0.30 + 0.80 * abs(dot(r, back)));
-    p = base + r * u * w + stand * (v * h - 0.05 * h) + back * (v * v * h * uLean * mix(1.0, 0.4, f)) + right * side * (v * v * h * 0.35 * (se - 0.2));
+    // (Retro's are broad and lean outward: seen from behind, a third as wide as tall, they came out as needles)
+    float w = h * mix(0.30 + 0.80 * abs(dot(r, back)), 0.50 + 0.45 * abs(dot(r, back)), uRetro);
+    p = base + r * u * w + stand * (v * h - 0.05 * h) + back * (v * v * h * uLean * mix(1.0, 0.4, f)) + right * side * (v * v * h * (0.35 + 0.65 * uRetro) * (se - 0.2));
     vP = vec4(u, v, sd * 7.0, s); heat = f; strength = (1.0 - f) * smoothstep(0.0, 0.06, f);
   } else if (kind < 4.5) {                                           // the exhaust's jets
     vec3 a = (uCar * vec4(aB.xyz, 1.0)).xyz, dir = normalize((uCar * vec4(aB.x * 0.45, -0.015, 1.0, 0.0)).xyz);
@@ -247,6 +249,9 @@ void main() {
   vec3 col;
   // the driver's view: nothing over the middle of it (keep: 0 there, 1 toward its sides)
   float keep = mix(1.0, smoothstep(${GUARD[0].toFixed(3)}, ${GUARD[1].toFixed(3)}, abs(vClip.x / vClip.z)), vQ.w);
+  // Retro draws the edge of whatever is there, so what only faded out (toward the lens, at a flame's end, seen edge-on) was
+  // cut off along a straight line: there it wears the shape itself away instead (er), and it closes in its own outline
+  float er = uRetro * (1.0 - clamp(on / 0.9, 0.0, 1.0)) * 1.5;
   if (kind < 0.5) {
     // the road's glow: two lobes under the tyre lines and one behind the exhaust, breathing slowly with the fire's own noise
     float x = vP.x, s = vP.y;
@@ -261,9 +266,24 @@ void main() {
     float s = vP.y, f = vP.w, x = vP.x;
     vec2 q = vec2(x * 0.16 + vP.z, (s - uFlow) * 11.0 / 64.0);
     float n = burn(q).r, m = burn(q * vec2(3.0, 3.0) + n * 0.2).b;
+    if (uRetro > 0.5) {
+      // (Retro: a line of flames that wanders and swells and, further back, parts into separate ones)
+      // the teeth along each side lean back with the wind: the farther from the middle, the later (lean), so each one ends in a tip
+      float c = burn(vec2(vP.z * 1.7, (s - uFlow) * 7.0 / 64.0)).r - 0.5; c *= 0.8 * smoothstep(0.3, 2.5, s); x += c;
+      // (each side has its own teeth, blended over the middle: no seam down it)
+      float lean = s - uFlow - abs(x) * 0.85, across = smoothstep(-0.22, 0.22, x);
+      vec2 l = burn(vec2(0.77 + vP.z, lean * 19.0 / 64.0)).rg, r = burn(vec2(0.31 + vP.z, lean * 19.0 / 64.0)).rg, e = mix(l, r, across);
+      float part = burn(vec2(vP.z * 0.9 + 0.15, lean * 9.0 / 64.0)).r;    // (further back it parts into separate flames)
+      float wide = 0.30 + 0.62 * smoothstep(0.30, 0.72, e.x) * smoothstep(0.0, 1.2, s) + (e.y - 0.5) * 0.35 - 0.42 * f * f;
+      float d = (min(wide, 0.88 - abs(c)) - abs(x)) * 1.9 - (1.0 - smoothstep(0.25, 0.50, part + 0.55 * (1.0 - f))) * 1.1 - er;
+      a = smoothstep(0.0, 0.4, d) * (1.0 - smoothstep(0.90, 1.0, abs(vP.x))) * smoothstep(0.0, 0.2, s) * step(f, 0.99);
+      float in3 = burn(vec2(x * 0.26 + vP.z, lean * 23.0 / 64.0)).g;     // (hotter and cooler tongues inside it)
+      T = clamp(d * 0.78 + (in3 - 0.5) * 0.9, 0.0, 1.0) * mix(1.12, 0.92, smoothstep(0.3, 5.0, s));
+    } else {
     float d = (1.0 - abs(x)) * 1.25 + (n - 0.5) * 1.3 + (m - 0.5) * 0.6 - smoothstep(0.0, 7.0, s) * 0.75 - f * 0.5;
     a = smoothstep(0.0, 0.5, d) * (1.0 - smoothstep(0.55, 1.0, abs(x))) * (1.0 - smoothstep(0.7, 1.0, f)) * smoothstep(0.0, 0.35, s);
     T = clamp(d * 0.9, 0.0, 1.0) * mix(1.0, 0.55, smoothstep(0.3, 4.0, s));
+    }
   } else if (kind < 2.5) {
     // a sheet: licks stand up out of the bed where the broad noise is high, torn by the fine one, with the bright
     // filaments of burning gas in them; near the tyre a tight hot stream, further back open flames with gaps between
@@ -280,10 +300,15 @@ void main() {
     #endif
     float tip = mix(mix(0.62, 0.05, open), 1.0, smoothstep(0.32, 0.68, n)) * (1.0 - 0.3 * f);
     float d = tip - y + (m - 0.5) * (0.30 + 0.95 * y) - f * f * 0.4;
+    // (Retro: a sheet's straight foot and top never show: it rises out of the bed along a torn line and ends below its top)
+    d -= er + uRetro * (0.7 * (1.0 - smoothstep(0.0, 0.04 + 0.22 * m, y)) + 0.9 * smoothstep(0.62, 0.95, y));
     float hotf = smoothstep(0.34, 0.86, fil);
     a = smoothstep(0.0, 0.30, d) * mix(1.0, 0.26 + 0.74 * smoothstep(0.18, 0.58, fil + d * 0.45), open) * smoothstep(0.0, 0.5, s) * (1.0 - smoothstep(0.72, 1.0, f + (m - 0.5) * 0.25)) * (1.0 - smoothstep(0.80, 1.0, y));
     T = clamp(d * 1.35 * (1.0 - 0.45 * y), 0.0, 1.0) * mix(uRetro > 0.5 ? 0.62 : 0.26, 1.12, hotf) * mix(1.08, 0.86, open) * (1.0 - 0.3 * f);
     a *= mix(0.60, 0.95, clamp(T * 1.6, 0.0, 1.0));
+    #ifndef FINE
+      a *= mix(smoothstep(0.0, 0.07, y), 1.0, uRetro);                // (Low: its foot melts into the bed, which reaches under both sheets there: uWide)
+    #endif
   } else if (kind < 3.5) {
     float x = vP.x, y = vP.y;
     float n = burn(vec2(x * 0.20 + vP.z, y * 0.33 - uRise * 26.0 / 64.0)).r;
@@ -295,29 +320,41 @@ void main() {
     // (narrow at its foot, widest a fifth of the way up, and the foot itself soft: it stands in the ribbon, no edge of it on the road)
     float w = mix(0.86, 0.08, pow(y, 0.7)) * (0.55 + 0.45 * smoothstep(0.0, 0.24, y)), xs = x + (n - 0.5) * 1.15 * y;
     float d = (w - abs(xs)) / max(w, 0.2) - y * 0.42 + (m - 0.5) * (0.5 + 1.1 * y) - (1.0 - keep) * 1.1;
-    a = smoothstep(0.0, 0.5, d) * smoothstep(0.03, 0.26, y) * (1.0 - smoothstep(0.80, 1.0, max(abs(x), y))) * 0.85;
+    // (Retro: the foot closes in a round drop and no side of the card is ever its edge)
+    float foot = max(0.0, 1.0 - y / 0.26), box = smoothstep(0.62, 0.98, max(abs(x), y)); d -= er + uRetro * (foot * foot * 1.5 + box * 1.6);
+    a = smoothstep(0.0, 0.5, d) * max(uRetro, smoothstep(0.03, 0.26, y)) * (1.0 - smoothstep(0.80, 1.0, max(abs(x), y))) * 0.85;
     T = clamp(d * 1.05 * (1.0 - 0.5 * y), 0.0, 1.0) * mix(0.35, 1.10, smoothstep(0.34, 0.86, fil)) * mix(1.0, 0.85, smoothstep(1.0, 5.0, vP.w));
   } else if (kind < 4.5) {
     // a jet: a hot inner cone with faint shock diamonds, a torn sheath round it
     float y = vP.y, n = burn(vec2(vP.x * 0.22 + vP.z, y * vP.w * 0.42 - uRise * 1.75)).r;
     float m = burn(vec2(vP.x * 0.5 - vP.z, y * vP.w * 0.95 - uRise * 2.5)).g;
     float x = abs(vP.x + (n - 0.5) * 1.1 * y) * 1.75;
-    float d = 1.0 - x + (m - 0.5) * (0.25 + 1.5 * y) - y * y * 0.95;
+    float d = 1.0 - x + (m - 0.5) * (0.25 + 1.5 * y) - y * y * 0.95 - er;
     a = smoothstep(0.0, 0.5, d) * (1.0 - smoothstep(0.7, 1.0, y)) * (1.0 - smoothstep(0.8, 1.0, abs(vP.x)));
     float inner = (1.0 - smoothstep(0.0, 0.55, x + y * 0.75)) * (0.84 + 0.16 * cos(y * vP.w * 26.0));
     T = clamp(d * 0.7 * (1.0 - 0.5 * y) + inner * 0.75, 0.0, 1.0);
   } else if (kind < 5.5) {
     // an arch's fire: tongues of different lengths running back off its edge into one another, torn toward their tips
     // (from the seat they pass half a metre away: finer, so they stay thin tongues and not one broad band)
-    float y = vP.y, w = vP.w, near = vClip.y, fine = 1.0 + 1.6 * near;   // w: metres round the arch
+    float y = vP.y, w = vP.w, near = vClip.y, fine = 1.0 + 3.3 * near;   // w: metres round the arch
     float n = burn(vec2(w * 0.55 * (1.0 + 2.4 * near) + vP.z, y * 0.34 * fine - uRise * 0.80)).r;
+    // the driver's clear view: each tongue ends at its own place on the way to it, its heart furthest in and its flanks
+    // before that, so it closes in a point (one line for all of them read as a picture cut off)
+    float own = burn(vec2(w * 2.3 + vP.z * 5.0, uDrift * 1.0 / 64.0 + vP.z)).r, E = mix(1.04, 0.60, clamp((own - 0.28) / 0.42, 0.0, 1.0)) + 0.14 * (1.0 - smoothstep(0.42, 0.66, n));
+    float hold = mix(1.0, smoothstep(E, E + 0.14, abs(vClip.x / vClip.z)), vQ.w);
+    keep = mix(1.0, smoothstep(0.61, 0.65, abs(vClip.x / vClip.z)), vQ.w);
     vec4 k = burn(vec2(w * 1.25 * (1.0 + 2.0 * near) + vP.z * 3.0 + (n - 0.5) * 0.35, y * 0.62 * fine - uRise * 1.55));
-    float tip = mix(0.18, 1.0, smoothstep(0.34, 0.66, n));
-    float d = tip - y + (k.g - 0.5) * (0.25 + 0.95 * y) - (1.0 - keep) * 1.3 - near * 0.12;
+    float tip = mix(0.18 - 0.14 * near, 1.0, smoothstep(0.34 + 0.06 * near, 0.66, n));
+    float d = tip - y + (k.g - 0.5) * (0.25 + 0.95 * y) - (1.0 - hold) * 1.7 - near * 0.18 - er;
     float ends = smoothstep(0.0, 0.14, vP.x) * (1.0 - smoothstep(0.86, 1.0, vP.x));
     a = smoothstep(0.0, 0.36, d) * smoothstep(0.0, 0.05 + 0.10 * near, y + (n - 0.5) * 0.12 * near) * ends * (0.35 + 0.65 * smoothstep(0.18, 0.55, k.b + d * 0.4)) * 0.92;
     T = clamp(d * 1.25 * (1.0 - 0.4 * y), 0.0, 1.0) * mix(0.30, 1.10, smoothstep(0.34, 0.86, k.b)) * (0.6 + 0.4 * ends);
     a *= 1.0 - smoothstep(0.82, 1.0, y);
+    // by day, from outside: a body to it where it leaves the arch, and a white-hot line along the arch's own edge
+    float day = clamp((uOccl - 0.78) / 0.16, 0.0, 1.0) * (1.0 - near), root = (1.0 - smoothstep(0.12, 0.34, y + (n - 0.5) * 0.3)) * ends;
+    a = max(a, root * mix(0.55, 0.98, day) * (1.0 - near) * (1.0 - uRetro) * smoothstep(0.0, 0.02, y));
+    T = max(T, (1.0 - smoothstep(0.0, 0.07, y + (k.g - 0.42) * 0.22)) * ends * (1.0 - near) * mix(0.7, 1.0, day));
+    T = max(T, root * day * (0.12 + 0.75 * smoothstep(0.30, 0.80, k.b)));
   } else if (kind < 6.5) {
     float r2 = vP.x * vP.x + vP.y * vP.y;
     a = uRetro > 0.5 ? step(r2, 0.75) : exp(-3.2 * r2) - 0.04;
@@ -349,7 +386,8 @@ void main() {
     a = smoothstep(0.0, 0.5, body) * smoothstep(0.0, 0.05, min(min(x, 1.0 - x), min(y, 1.0 - y))) * 0.92; T = clamp(body * 0.95, 0.0, 1.0); heat = 0.3;
     occl = max(occl, 0.75);
   }
-  a *= on * keep;
+  // (Retro's own flames have worn their shapes away by "on" already: er)
+  a *= uRetro > 0.5 && kind > 0.5 && kind < 5.5 ? smoothstep(0.0, 0.08, on) * keep : on * keep;
   if (uRetro > 0.5 && occl > 0.0) { a = step(kind > 5.5 && kind < 6.5 ? 0.25 : 0.30, a); T = clamp(T * 1.12, 0.0, 1.0); occl = 1.0; }
   if (a < 0.004) discard;
   col = ramp(T, heat);
@@ -418,7 +456,7 @@ function buildGeometry(tier: FireTier): THREE.BufferGeometry {
       const ang = lerp(a0, a1, u), len = (front ? 1.05 : 1.30) * lerp(0.8, 1.0, Math.sin(Math.PI * clamp(u * 0.8 + 0.2, 0, 1))) * (k ? 0.85 : 1);
       const z = A.z + Math.cos(ang) * R + v * len, y = Math.max(0.06, A.yc + Math.sin(ang) * R) + v * len * lerp(0.03, front ? 0.17 : 0.13, u);
       const x = (z > P.ZR ? S.body.halfWidth(P.ZR) - (z - P.ZR) * 0.14 : flank(z, y)) + 0.012 + 0.012 * v;
-      g.v(u, v, K.tongue, [side, front ? 0.92 : 1, seed, tier === 'low' ? 0.15 : k ? 0.30 : 0.05], [side * x, y, z, ang * A.R]);
+      g.v(u, v, K.tongue, [side, front ? 0.92 : 1, seed, tier === 'low' ? 0.15 : k ? 0.30 : 0.12], [side * x, y, z, ang * A.R]);
     });
   }
   // and over each front fender's shoulder, past the screen's lower corner and back along the side glass (the two the
@@ -492,7 +530,7 @@ export class FounderFire {
       uPath: { value: Array.from({ length: PN }, () => new THREE.Vector4()) },
       uStep: f(1), uLen: f(12), uHigh: f(0.5), uFlow: f(0), uDrift: f(0), uRise: f(0), uPhase: f(0), uPhaseE: f(0), uClock: f(0), uLevel: f(0), uBurst: f(0), uTrack: f(P.axle.trackR), uJet: f(0.8), uLean: f(1), uGlowLen: f(6),
       uSeat: f(0), uInside: f(0), uGlass: { value: new THREE.Vector2(1, 1) }, uEmber: f(1), uCar: { value: new THREE.Matrix4() }, uBody: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3(1e9, 0, 0) },
-      uNoise: { value: fireNoise() }, uHot: { value: this.hot }, uCool: { value: this.cool }, uGain: f(1), uOccl: f(0.5), uGlow: f(0.4), uRetro: f(0), uFlick: f(1),
+      uNoise: { value: fireNoise() }, uHot: { value: this.hot }, uCool: { value: this.cool }, uGain: f(1), uOccl: f(0.5), uGlow: f(0.4), uRetro: f(0), uWide: f(1), uFlick: f(1),
     };
     const mat = new THREE.ShaderMaterial({
       name: 'founder-fire', vertexShader: VERT, fragmentShader: FRAG, uniforms: this.U, defines: tier === 'high' ? { FINE: '' } : {},
@@ -589,11 +627,11 @@ export class FounderFire {
     k('uLevel', this.level * this.level * (3 - 2 * this.level)); k('uBurst', b2);
     k('uJet', (0.42 + 0.95 * th) * lerp(0.85, 1.35, g) * (1 + 0.5 * b2) * (soft ? 1 : 1 + 0.07 * Math.sin(t * 12.6)));
     k('uLean', lerp(0.9, 1.7, g)); k('uGlowLen', Math.min(4 + 7 * g, Math.max(2.5, reach * 0.8))); k('uEmber', soft ? 0 : 1);
-    // (a slow, shallow breath, never a strobe: under three swings a second and within a tenth)
-    k('uFlick', soft ? 1 : 1 + 0.045 * Math.sin(t * 7.9) + 0.035 * Math.sin(t * 12.3 + 1.7));
+    // (a slow, shallow breath, never a strobe: under three swings a second and within a tenth from brightest to dimmest)
+    k('uFlick', soft ? 1 : 1 + 0.027 * Math.sin(t * 7.9) + 0.021 * Math.sin(t * 12.3 + 1.7));
     // (the light it throws is less as it goes to magenta and blue: at one strength those filled the road and the air
     // between the ribbons with flat colour)
-    k('uGain', lerp(1.12, 0.92, night)); k('uOccl', lerp(0.94, 0.78, night)); k('uGlow', lerp(0.15, 0.40, night) * lerp(1, 0.55, clamp(this.heat, 0, 1))); k('uRetro', retro ? 1 : 0);
+    k('uGain', lerp(1.12, 0.92, night)); k('uOccl', lerp(0.94, 0.78, night)); k('uGlow', lerp(0.15, 0.40, night) * lerp(1, 0.55, clamp(this.heat, 0, 1))); k('uRetro', retro ? 1 : 0); k('uWide', retro ? 1.9 : this.tier === 'low' ? 1.4 : 1);
     car.root.updateMatrixWorld(true);
     (U.uCar.value as THREE.Matrix4).copy(car.root.matrixWorld); (U.uBody.value as THREE.Matrix4).copy(car.body.matrixWorld);
     this.mesh.visible = true;

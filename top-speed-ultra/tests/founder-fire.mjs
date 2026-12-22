@@ -35,6 +35,8 @@ const check = async (name, fn) => {
   try { const note = (await fn()) ?? ''; passes++; console.log(`  PASS  ${name}  ${note}  (${((Date.now() - t0) / 1000).toFixed(1)} s)`); }
   catch (e) { fails++; console.log(`  FAIL  ${name}  ${e.message}`); }
 };
+// (the limits that tell the first version's faults from their repair; both measured with this test, 2026-12-22)
+const CUT = 0.5, WIDE = 0.05, WANDER = 0.012, THIN = 0.05;
 const expect = (ok, msg) => { if (!ok) throw new Error(msg); };
 
 // ------------------------------------------------------------------------------------------------ 1. the fire by itself
@@ -107,15 +109,15 @@ await check('hotter with speed: orange at 150, magenta by 200, blue past 250', (
   expect(o[0] > o[1] * 3 && o[1] > o[2] * 3, `151: ${o}`); expect(m[0] > m[2] && m[2] > m[1] * 2, `200: ${m}`); expect(b[2] > b[1] * 1.5 && b[1] > b[0] * 2, `256: ${b}`);
   return [o, m, b].map((c) => '(' + c.map((v) => v.toFixed(2)).join(', ') + ')').join(' ');
 });
-await check('its light breathes gently: under three swings a second, and by less than a tenth', () => {
+await check('its light breathes gently: under three swings a second, and by less than a tenth from its brightest to its dimmest', () => {
   let worstN = 0, worstD = 0;
   for (const mph of [152, 200, 258]) {
     const r = rig(); r.drive(2, mph); const L = []; for (let i = 0; i < 60 * 20; i++) { r.step(mph); r.step(mph); r.draw(1 / 60); L.push(r.fire.mesh.material.uniforms.uFlick.value * r.fire.mesh.material.uniforms.uLevel.value); }
     let up = true, last = L[0], swings = 0; for (const v of L) { if (up ? v < last - 0.02 : v > last + 0.02) { swings++; up = !up; last = v; } else if (up ? v > last : v < last) last = v; }
     worstN = Math.max(worstN, swings / 2 / 20); worstD = Math.max(worstD, Math.max(...L) - Math.min(...L));
   }
-  expect(worstN < 3 && worstD < 0.17, `${worstN} swings a second, ${worstD} from the brightest to the dimmest`);
-  return `${worstN.toFixed(2)} swings a second at most, ${(worstD * 100).toFixed(0)} % between its brightest and its dimmest`;
+  expect(worstN < 3 && worstD < 0.10, `${worstN} swings a second, ${worstD} from the brightest to the dimmest`);
+  return `${worstN.toFixed(2)} swings a second at most, ${(worstD * 100).toFixed(1)} % between its brightest and its dimmest`;
 });
 await check('no Math.random in a drive: the game\'s own draws come out the same with it or without', () => {
   // (three.js names every object it makes with one, so making the car's parts draws some, as every part of the car does)
@@ -282,49 +284,93 @@ try {
   });
   // the fire's own pixels in the driver's view: it alone drawn on black, with nothing of the car in front of it, so this is
   // the strictest reading there is
-  await fresh();
-  await check('from the seat, looking ahead, not one pixel of it over the middle 60 % of the view (upright, sideways and desktop shapes; 155, 200 and 260 mph; Retro and standard)', async () => {
+  // __alone(fn): only the fire in the scene, on black, straight to the screen; fn(read) with read() -> { px, W, H }
+  await game(() => {
+    window.__alone = (fn) => {
+      const g = window.__game, R = g.renderer, W = R.domElement.width, H = R.domElement.height, hid = [];
+      g.scene.traverseVisible((o) => { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o !== g.fire.mesh) hid.push(o); }); for (const o of hid) o.layers.mask = (o.__m = o.layers.mask, 0);
+      const bg = g.scene.background; g.scene.background = null; const cc = R.getClearColor(g.tmpColor.clone()).getHex(), ca = R.getClearAlpha(); R.setClearColor(0, 1); const gl = R.getContext(), px = new Uint8Array(W * H * 4);
+      try { return fn(() => { R.setRenderTarget(null); R.render(g.scene, g.camera); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px); return { px, W, H }; }); }
+      finally { for (const o of hid) { o.layers.mask = o.__m; delete o.__m; } g.scene.background = bg; R.setClearColor(cc, ca); }
+    };
+  });
+  // (the camera and what the fire knows of it are the game's own, from a frame it drew: nothing here tells the fire where the
+  // seat is, so a game that stopped telling it fails)
+  const seatClear = async (sizes) => {
     const seen = [];
-    for (const [w, h] of [[320, 568], [568, 320], [640, 360]]) for (const style of w === 640 ? ['standard'] : ['retro']) {
+    for (const [w, h, style] of sizes) {
       await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(300);
       const r = await game((style) => {
         const g = window.__game, out = []; g.updateSettings({ ...g.settings, style });
         for (const mph of [155, 200, 260]) {
-          g.setPaused(false); window.__put(9000, mph); window.__hold(2.5, mph); g.setPaused(true); window.__look('cockpit'); window.__draw();
-          const R = g.renderer, W = R.domElement.width, H = R.domElement.height, Target = (g.composer?.renderTarget1 ?? g.style?.pass?.target ?? null)?.constructor;
-          const hid = []; g.scene.traverseVisible((o) => { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o !== g.fire.mesh) hid.push(o); }); for (const o of hid) o.layers.mask = (o.__m = o.layers.mask, 0);
-          const bg = g.scene.background; g.scene.background = null; const cc = R.getClearColor(g.tmpColor.clone()).getHex(), ca = R.getClearAlpha(); R.setClearColor(0, 1);
-          let mid = 0, sides = 0; const gl = R.getContext(), px = new Uint8Array(W * H * 4);
-          for (let k = 0; k < 6; k++) {                               // (six moments of it)
-            g.fire.update(0.11, 1, g.phys, g.car, g.env.daylight, style === 'retro'); g.fire.aim(g.camera.position, 1, false); R.setRenderTarget(null); R.render(g.scene, g.camera); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
-            for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (px[i] + px[i + 1] + px[i + 2] > 0) { const u = Math.abs((x + 0.5) / W * 2 - 1); if (u < 0.6) mid++; else sides++; } }
-          }
-          for (const o of hid) { o.layers.mask = o.__m; delete o.__m; } g.scene.background = bg; R.setClearColor(cc, ca); void Target;
-          out.push({ mph, W, H, mid, sides: Math.round(sides / 6) });
+          g.setPaused(false); window.__put(9000, mph); window.__hold(2.5, mph); g.setPaused(true); g.input.c.lookYaw = g.input.c.lookPitch = 0; window.__look('cockpit'); g.fire.aim(g.camera.position, 0, false); window.__draw();
+          const u = g.fire.mesh.material.uniforms, told = { seat: u.uSeat.value, inside: u.uInside.value, off: u.uEye.value.distanceTo(g.camera.position), tier: g.fire.tier };
+          let mid = 0, sides = 0, cut = 0, rowsAt = 0; let W = 0, H = 0;
+          window.__alone((read) => { for (let k = 0; k < 6; k++) {   // (six moments of it)
+            g.fire.update(0.11, 1, g.phys, g.car, g.env.daylight, style === 'retro'); const q = read(), px = q.px; W = q.W; H = q.H;
+            // (cut: of the rows with fire at the left, how many of them have its inner end in the same fiftieth of the view)
+            const ends = new Map(); let rows = 0;
+            for (let y = 0; y < H; y++) { let end = -1; for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (px[i] + px[i + 1] + px[i + 2] > 0) { const u = Math.abs((x + 0.5) / W * 2 - 1); if (u < 0.6) mid++; else sides++; if (x < W / 2 && px[i] + px[i + 1] + px[i + 2] > 60) end = x; } } if (end >= 0 && end > W * 0.05) { rows++; const b = Math.floor(end / W * 50); ends.set(b, (ends.get(b) ?? 0) + 1); } }
+            const c = rows > H * 0.08 ? Math.max(...ends.values()) / rows : 0; if (c > cut) { cut = c; rowsAt = rows; }
+          } });
+          out.push({ mph, W, H, mid, sides: Math.round(sides / 6), cut, rowsAt, told });
         }
         return out;
       }, style);
-      for (const q of r) { seen.push(q); expect(q.mid === 0, `${q.W} x ${q.H} at ${q.mph} mph: ${q.mid} pixels of fire over the middle`); expect(q.sides > 0, `${q.W} x ${q.H} at ${q.mph} mph: nothing of it at the sides either`); }
+      for (const q of r) { seen.push(q); expect(q.told.seat === 1 && q.told.inside === 1 && q.told.off < 0.001, `the game told the fire ${JSON.stringify(q.told)} at the seat`); expect(q.mid === 0, `${q.W} x ${q.H} at ${q.mph} mph: ${q.mid} pixels of fire over the middle`); expect(q.sides > 0, `${q.W} x ${q.H} at ${q.mph} mph: nothing of it at the sides either`); }
     }
+    return seen;
+  };
+  await fresh();
+  await check('from the seat, looking ahead, not one pixel of it over the middle 60 % of the view (upright, sideways and desktop shapes; 155, 200 and 260 mph; Retro and standard), as the game itself aims it; and its flames end each at its own place, not on one upright line', async () => {
+    const seen = await seatClear([[320, 568, 'retro'], [568, 320, 'retro'], [640, 360, 'standard']]);
     await game(() => { const g = window.__game; g.updateSettings({ ...g.settings, style: 'retro' }); });
-    return seen.map((q) => `${q.W}x${q.H} ${q.mph}: 0 and ${q.sides}`).join('; ');
+    const note = seen.map((q) => `${q.W}x${q.H} ${q.mph}: 0 and ${q.sides}, ends in line ${(q.cut * 100).toFixed(0)} %`).join('; ');
+    expect(seen.every((q) => q.cut < CUT), note); return note;
+  });
+  // the default look on a phone: a ribbon is flames, not a strip and not a wire. The left ribbon alone, row by row down the
+  // near half of it: how wide it is for its place, how much its edges wander, how many rows are thinner than a wire
+  await fresh();
+  await check('Retro, the phone\'s default: from behind, the ribbons are broad and torn at 155, 200 and 260 mph, never needles or plain strips', async () => {
+    await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300);
+    const r = await game(() => {
+      const g = window.__game, out = []; g.updateSettings({ ...g.settings, style: 'retro' });
+      for (const mph of [155, 200, 260]) {
+        g.setPaused(false); window.__put(9000, mph); window.__hold(2.5, mph); g.setPaused(true); window.__look('chase'); window.__draw();
+        window.__alone((read) => { let thin = 0, rows = 0, cover = 0; const R = [];
+          for (let k = 0; k < 6; k++) { g.fire.update(0.13, 1, g.phys, g.car, g.env.daylight, true); const { px, W, H } = read(), hot = (x, y) => { const i = (y * W + x) * 4; return Math.max(px[i], px[i + 1], px[i + 2]) > 150; };
+            const L = []; for (let y = Math.round(H * 0.04); y < H * 0.30; y++) { let n = 0, run = 0, best = 0, x0 = -1, x1 = -1; for (let x = 0; x < W / 2; x++) { if (hot(x, y)) { n++; run++; best = Math.max(best, run); if (x0 < 0) x0 = x; x1 = x; } else run = 0; } rows++; if (n) cover++; if (n && best < W * 0.012) thin++; L.push([n / W, x0, x1, y]); }
+            // (the outer edge against the straight line that fits it best)
+            const P = L.filter((l) => l[1] > 0), N = P.length; if (N > 20) { const my = P.reduce((a, p) => a + p[3], 0) / N, mx = P.reduce((a, p) => a + p[1], 0) / N, b = P.reduce((a, p) => a + (p[3] - my) * (p[1] - mx), 0) / P.reduce((a, p) => a + (p[3] - my) ** 2, 0); R.push([Math.sqrt(P.reduce((a, p) => a + (p[1] - mx - b * (p[3] - my)) ** 2, 0) / N) / W, L.reduce((a, l) => a + l[0], 0) / L.length]); } }
+          const av = (i) => R.reduce((a, q) => a + q[i], 0) / Math.max(1, R.length); out.push({ mph, thin: thin / rows, cover: cover / rows, wander: av(0), wide: av(1) }); });
+      }
+      return out;
+    });
+    const note = r.map((q) => `${q.mph}: ${(q.wide * 100).toFixed(1)} % of the view wide, its edge wanders ${(q.wander * 100).toFixed(2)} %, ${(q.thin * 100).toFixed(1)} % of its rows a wire`).join('; ');
+    expect(r.every((q) => q.wide > WIDE && q.wander > WANDER && q.thin < THIN), note); return note;
   });
   // brightness: the whole picture and each part of it, read twenty times a second. A flash is a pair of opposing changes of a
   // tenth or more in relative luminance (WCAG 2.3.1); a general flash needs a quarter of a tenth of the view's area doing it more
   // than three times in a second. The car stands still, so all that changes is the fire
   await fresh();
-  await check('no strobing: from behind and from the seat, lighting up and burning at 155 to 260 mph, by night and by day, Retro and standard', async () => {
+  await check('no strobing: from behind and from the seat, lighting up and burning at 155 to 260 mph, by night and by day, Retro and standard; and driving on, against the same drive without it', async () => {
     await page.setViewportSize({ width: 320, height: 568 }); await page.waitForTimeout(300); const out = []; let bad = 0;
-    for (const [cam, mph, time, style] of [['chase', 155, 'night', 'retro'], ['chase', 200, 'night', 'retro'], ['cockpit', 220, 'night', 'retro'], ['chase', 260, 'day', 'retro'], ['chase', 260, 'night', 'retro'], ['chase', 260, 'night', 'standard']]) {
-      const r = await game(({ cam, mph, time, style }) => {
+    let without = null; for (const [cam, mph, time, style, moving] of [['chase', 155, 'night', 'retro'], ['chase', 200, 'night', 'retro'], ['cockpit', 220, 'night', 'retro'], ['cockpit', 260, 'night', 'retro'], ['cockpit', 260, 'night', 'standard'], ['chase', 260, 'day', 'retro'], ['chase', 260, 'night', 'retro'], ['chase', 260, 'night', 'standard'],
+      // (driving on: the road, the lamps and the cars go by as well, so it is held against the same drive with the flames off)
+      ['chase', 200, 'night', 'retro', 'off'], ['chase', 200, 'night', 'retro', 'on'], ['cockpit', 260, 'night', 'retro', 'off'], ['cockpit', 260, 'night', 'retro', 'on']]) {
+      const r = await game(({ cam, mph, time, style, moving }) => {
         const g = window.__game, cv = document.createElement('canvas'), GW = 16, GH = 28; cv.width = GW; cv.height = GH; const c2 = cv.getContext('2d', { willReadFrequently: true });
         if (g.settings.style !== style) g.updateSettings({ ...g.settings, style });
         if (g.settings.time !== time) { g.updateSettings({ ...g.settings, time }); g.env.set(time, 'clear', true); }
         g.setPaused(false); window.__put(9000, mph); window.__hold(0.4, mph); g.setPaused(true); window.__look(cam);
         // (back to the moment it lights, the car already where it is)
-        g.fire.level = 0.001; g.fire.burstT = 0; const F = [], lin = Array.from({ length: 256 }, (_, i) => { const s = i / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; });
+        if (!moving) { g.fire.level = 0.001; g.fire.burstT = 0; } const F = [], lin = Array.from({ length: 256 }, (_, i) => { const s = i / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; });
         const still = () => { window.__draw(); c2.imageSmoothingEnabled = true; c2.imageSmoothingQuality = 'high'; c2.drawImage(g.renderer.domElement, 0, 0, GW, GH); const d = c2.getImageData(0, 0, GW, GH).data, L = new Float32Array(GW * GH); for (let i = 0; i < L.length; i++) L[i] = 0.2126 * lin[d[i * 4]] + 0.7152 * lin[d[i * 4 + 1]] + 0.0722 * lin[d[i * 4 + 2]]; return L; };
-        const N = 50, h = 1 / 20; for (let i = 0; i < N; i++) { g.fire.level = Math.min(1, g.fire.level + h / 0.12); g.fire.burstT += h; g.fire.update(h, 1, g.phys, g.car, g.env.daylight, !!g.style); F.push(still()); }
+        const N = 50, h = 1 / 20; for (let i = 0; i < N; i++) {
+          if (moving) { g.setPaused(false); window.__hold(h, mph); g.setPaused(true); g.car.update(0, 1, g.phys, false, g.time, g.path); g.updateCamera(h); if (moving === 'off') { g.fire.mesh.visible = false; F.push(still()); continue; } }
+          else { g.fire.level = Math.min(1, g.fire.level + h / 0.12); g.fire.burstT += h; }
+          g.fire.update(h, 1, g.phys, g.car, g.env.daylight, !!g.style); F.push(still());
+        }
         // each cell's flashes in any one second: pairs of opposing changes of a tenth
         const cells = new Uint8Array(GW * GH), mean = F.map((L) => L.reduce((a, b) => a + b, 0) / L.length);
         const turns = (v) => { const at = []; let lo = v[0], hi = v[0], dir = 0; v.forEach((x, i) => { if (dir <= 0 && x - lo >= 0.1) { at.push(i); dir = 1; hi = x; } else if (dir >= 0 && hi - x >= 0.1) { at.push(i); dir = -1; lo = x; } if (dir > 0) hi = Math.max(hi, x); else if (dir < 0) lo = Math.min(lo, x); else { lo = Math.min(lo, x); hi = Math.max(hi, x); } }); return at; };
@@ -333,10 +379,11 @@ try {
         for (let y = 0; y + 9 <= GH; y++) for (let x = 0; x + 5 <= GW; x++) { let n = 0; for (let j = 0; j < 9; j++) for (let i = 0; i < 5; i++) if (cells[(y + j) * GW + x + i] > 3) n++; area = Math.max(area, n / 45); }
         let step = 0; for (let i = 1; i < N; i++) step = Math.max(step, Math.abs(mean[i] - mean[i - 1]));
         return { flashes: worst(mean), swing: Math.max(...mean) - Math.min(...mean), step, area, hot: cells.filter((n) => n > 3).length / cells.length };
-      }, { cam, mph, time, style });
-      out.push(`${cam === 'chase' ? 'behind' : 'seat'} ${mph} ${time}${style === 'retro' ? '' : ' ' + style}: the whole view moves ${(r.swing * 100).toFixed(1)} % in all, ${(r.step * 100).toFixed(1)} % a twentieth, parts flashing over 3 a second ${(r.hot * 100).toFixed(1)} % of it`);
+      }, { cam, mph, time, style, moving });
+      out.push(`${cam === 'chase' ? 'behind' : 'seat'} ${mph} ${time}${moving ? `, driving, flames ${moving}` : ''}${style === 'retro' ? '' : ' ' + style}: the whole view moves ${(r.swing * 100).toFixed(1)} % in all, ${(r.step * 100).toFixed(1)} % a twentieth, parts flashing over 3 a second ${(r.hot * 100).toFixed(1)} % of it`);
       out[out.length - 1] += `, at most ${(r.area * 100).toFixed(0)} % of any third of the view`;
-      if (r.flashes > 0 || r.swing >= 0.1 || r.area > 0.25) bad++;
+      if (moving === 'off') { without = r; continue; }
+      if (moving ? r.flashes > without.flashes || r.area > Math.max(0.25, without.area + 0.05) : r.flashes > 0 || r.swing >= 0.1 || r.area > 0.25) bad++;
     }
     await game(() => { const g = window.__game; g.updateSettings({ ...g.settings, style: 'retro' }); });
     expect(bad === 0, out.join('; ')); return out.join('; ');
@@ -385,6 +432,10 @@ try {
     });
     for (const k of ['chase', 'cockpit']) expect(r[k].tier === 'high' && r[k].calls >= 1 && r[k].calls <= 3 && r[k].tris <= 6000, `${k}: ${JSON.stringify(r[k])}`);
     return `from behind +${r.chase.calls} and +${r.chase.tris} on ${r.chase.all.join(' and ')}; from the seat +${r.cockpit.calls} and +${r.cockpit.tris}`;
+  });
+  if (high) await check('High, from the seat: not one pixel of it over the middle 60 % either, as the game aims it', async () => {
+    const seen = await seatClear([[640, 360, 'standard']]); expect(seen.every((q) => q.told.tier === 'high'), JSON.stringify(seen[0].told));
+    const note = seen.map((q) => `${q.W}x${q.H} ${q.mph}: 0 and ${q.sides}, ends in line ${(q.cut * 100).toFixed(0)} %`).join('; '); expect(seen.every((q) => q.cut < CUT), note); return note;
   });
   await check('no page errors', () => { expect(errors.length === 0, errors.slice(0, 3).join(' | ')); return ''; });
 } finally { await browser.close(); }
