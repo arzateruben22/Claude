@@ -41,6 +41,7 @@ await page.locator('.mode-cell.pursuit > [role="radio"]').click();
 await page.getByRole('button', { name: /^Start (run|pursuit)$/ }).click();
 await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar'), null, { polling: 300 });
 if (city) await page.evaluate((at) => window.__game.start('survival', at, 'medium', { explicitStart: true }), at);      // (a street challenge is its own start)
+if (city) await page.waitForFunction(() => window.__game.city && !document.querySelector('.loadbar'), null, { polling: 300 });
 await page.evaluate(([city, seed]) => {
   const g = window.__game; g.skipIntro?.();
   cancelAnimationFrame(g.raf); const raf = window.requestAnimationFrame; let off = true;
