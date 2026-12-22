@@ -153,22 +153,37 @@ export class Cards {
   private maxUnits = 0;
   /** the unit painted for this person in this pose (-1: none yet) */
   unitOf(who: string, pose: CardPose) { const u = this.byWho.get(who); return u ? u[pose] : -1; }
-  /** whether a unit could be painted ahead of its need: a free place, or one nobody's been drawn from for a while */
-  get room() { if (this.units.length < this.maxUnits) return true; for (const u of this.units) if (u.used < this.frameN - 900) return true; return false; }
-  /** a place for a unit: a free one, else the one not drawn for longest (never one drawn this frame or the last; -1) */
+  /** everyone in the room now (the crowd keeps it): the units of whoever has gone home are the first to be painted over */
+  readonly here = new Set<string>();
+  /** the unit to paint over: someone's who has gone, else a cheer nobody's drawn from now, else the one not drawn for
+   *  longest; never one drawn this frame or the last (-1) */
+  private stale() {
+    let i = -1, best = 3, old = Infinity;
+    for (let k = 0; k < this.units.length; k++) {
+      const u = this.units[k]; if (u.used >= this.frameN - 1) continue;
+      const rank = !this.here.has(u.who) ? 0 : u.pose === CHEERING ? 1 : 2;
+      if (rank < best || (rank === best && u.used < old)) { best = rank; old = u.used; i = k; }
+    }
+    return i;
+  }
+  /** a place nobody here needs: a free one, or the unit of someone who has gone */
+  get open() { if (this.units.length < this.maxUnits) return true; for (const u of this.units) if (u.used < this.frameN - 1 && !this.here.has(u.who)) return true; return false; }
+  /** whether a unit could be painted ahead of its need: an open place, a cheer not in use, or one nobody's been drawn from
+   *  for a while */
+  get room() { if (this.open) return true; for (const u of this.units) if (u.used < this.frameN - (u.pose === CHEERING ? 1 : 900)) return true; return false; }
+  /** whether any place at all could be painted now (false: everyone in the atlas is being drawn) */
+  get fits() { return this.units.length < this.maxUnits || this.stale() >= 0; }
   private place(who: string, pose: CardPose) {
     let i = this.units.length;
     if (i >= this.maxUnits) {
-      i = -1; let old = this.frameN - 1;
-      for (let k = 0; k < this.units.length; k++) if (this.units[k].used < old) { old = this.units[k].used; i = k; }
-      if (i < 0) return -1;
+      i = this.stale(); if (i < 0) return -1;
       const u = this.units[i], w = this.byWho.get(u.who);
       if (w) { w[u.pose] = -1; if (w[0] < 0 && w[1] < 0 && w[2] < 0) this.byWho.delete(u.who); }
       this.work.evicted++;
     }
     this.units[i] = { who, pose, used: this.frameN };
     let w = this.byWho.get(who); if (!w) { w = [-1, -1, -1]; this.byWho.set(who, w); }
-    w[pose] = i; this.work.units = this.units.length;
+    this.here.add(who); w[pose] = i; this.work.units = this.units.length;
     return i;
   }
   /**

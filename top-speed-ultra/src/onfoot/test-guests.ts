@@ -7,6 +7,7 @@
 //   &lod=0|1|2       the level of detail (2: what the far figures are painted from)
 //   &seed=1&from=0   another room; start at the nth guest
 //   &staff=1         everyone in the bar's uniform (the staff are guests in uniform)
+//   &hat=beanie     only guests in that hat (a hat's own sheet: turn it with view=head|back|side, lod=0|1|2)
 //   &cast=1          the eight cast characters in the last row, for comparison (a guest is never one of them)
 // window.__stage.info() lists who is on the sheet (name, age, casting, hair, top) for the log.
 import * as THREE from 'three';
@@ -23,7 +24,7 @@ declare global { interface Window { __stage?: { info(): unknown }; __previewRead
 const q = new URLSearchParams(location.search);
 const venue = q.get('venue') === 'lot' ? 'lot' as const : 'bar' as const;
 const N = Number(q.get('n') ?? 60), COLS = Number(q.get('cols') ?? 15), view = q.get('view') ?? 'body', lod = Number(q.get('lod') ?? 0) as 0 | 1 | 2;
-const seed = Number(q.get('seed') ?? 1), from = Number(q.get('from') ?? 0), staff = q.get('staff') === '1', withCast = q.get('cast') === '1';
+const seed = Number(q.get('seed') ?? 1), from = Number(q.get('from') ?? 0), staff = q.get('staff') === '1', withCast = q.get('cast') === '1', onlyHat = q.get('hat');
 
 async function main() {
   const canvas = document.createElement('canvas');
@@ -47,7 +48,8 @@ async function main() {
     const p = at(i), near: Near[] = looks.map((look, j) => ({ look, d: Math.hypot(at(j).x - p.x, at(j).z - p.z) }));
     const c = castGuest(name, hash32('sheet-guest', seed, i), near, venue);
     const id: GuestId = { name, take: c.take, venue };
-    ids.push(id); looks.push(lookOf(id)); names.push(name);
+    if (onlyHat) for (let k = 1; lookOf(id).hat?.id !== onlyHat && k < 40000; k++) { id.name = FIRST_NAMES[(i * 37 + k) % FIRST_NAMES.length]; id.take = hash32('sheet-hat', seed, i, k); }
+    ids.push(id); looks.push(lookOf(id)); names.push(id.name);
   }
   const uniform = { kind: 'polo' as const, color: 0x2c2758, sleeve: 0.25, neck: 'collar' as const, accent: 0xc3f23a, trousers: 0x1b1b20 };
   const people: { p: Person; label: string }[] = [];

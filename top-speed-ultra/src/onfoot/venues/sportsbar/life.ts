@@ -589,7 +589,7 @@ export class BarLife {
     // what was on screen belongs to the time before the jump
     this.clearMessages();
     // S3a: every pending body first (the plan: fastForward() and pose() build up to the live cap before they measure)
-    this.crowd.buildAll();
+    this.crowd.buildAll(); this.crowd.skip();
     for (let i = 0; i < steps; i++) {
       if (c.player.path) for (let k = 0; k < 60 * SIM_STEP_S; k++) { c.player.step({ x: 0, y: 0, run: false }); if (!c.player.path) break; }
       this.drift += SIM_STEP_S / SECS;

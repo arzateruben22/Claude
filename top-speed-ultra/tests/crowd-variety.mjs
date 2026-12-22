@@ -29,8 +29,8 @@ const NEAR = 12;
 const OUT = resolve(root, 'tests/out/onfoot'); mkdirSync(OUT, { recursive: true });
 const entry = resolve(OUT, 'crowd-variety-entry.ts'), lib = resolve(OUT, 'crowd-variety.mjs');
 const src = (f) => JSON.stringify(resolve(root, 'src/onfoot', f));
-writeFileSync(entry, `export * from ${src('guests/wardrobe.ts')};\nexport * from ${src('guests/guest.ts')};\nexport * from ${src('guests/names.ts')};\nexport { SHEET_W, SHEET_H, SHEET_COUNTS, HEARTS, EYES_OPEN, MOUTHS_SHUT, MOUTHS_OPEN, faceUniforms, setMood } from ${src('blocky/guest-faces.ts')};\nexport { LOOKS } from ${src('blocky/spec.ts')};\nexport { FIRST_NAMES } from ${src('engine/sim/names.ts')};\nexport { regularsPool } from ${src('engine/sim/crowd.ts')};\n`);
-await build({ entryPoints: [entry], format: 'esm', platform: 'node', bundle: true, outfile: lib, logLevel: 'silent' });
+writeFileSync(entry, `export * from ${src('guests/wardrobe.ts')};\nexport * from ${src('guests/guest.ts')};\nexport * from ${src('guests/names.ts')};\nexport { SHEET_W, SHEET_H, SHEET_COUNTS, HEARTS, EYES_OPEN, MOUTHS_SHUT, MOUTHS_OPEN, faceUniforms, setMood } from ${src('blocky/guest-faces.ts')};\nexport { LOOKS } from ${src('blocky/spec.ts')};\nexport { headAndHat } from ${src('blocky/guest-figure.ts')};\nexport { FIRST_NAMES } from ${src('engine/sim/names.ts')};\nexport { regularsPool } from ${src('engine/sim/crowd.ts')};\n`);
+await build({ entryPoints: [entry], format: 'esm', platform: 'node', bundle: true, outfile: lib, logLevel: 'silent', loader: { '.webp': 'empty', '.jpg': 'empty', '.png': 'empty' } });
 const G = await import(pathToFileURL(lib).href);
 /** a clone: the same head (hair or hat, and its colour), the same top and the same face */
 const clone = (a, b) => G.sameHead(a, b) && G.sameTop(a, b) && G.sameFace(a, b);
@@ -88,6 +88,39 @@ if (only.includes('core')) {
   }
   check('core: every pair of eyes has its blink and its hearts, every mouth its open one', off === 0 && moods === G.EYES_OPEN * G.MOUTHS_SHUT, `${moods} of ${G.EYES_OPEN * G.MOUTHS_SHUT} faces; ${off} parts off the sheet in ${n} guests`);
   check('core: the face sheet is inside 2048 x 2048', G.SHEET_W <= 2048 && G.SHEET_H <= 2048, `${G.SHEET_W} x ${G.SHEET_H}`);
+  // (repair, 2026-12-22: scalp came through every beanie) the head stays inside its hat: every point of the head's block above
+  // the hat's band, corners first, has the hat outside it, at all three levels, on the widest, deepest, tallest and
+  // smallest heads that wear one
+  {
+    const HATS = ['beanie', 'cap', 'trucker', 'capBack', 'bucket'], by = new Map(HATS.map((h) => [h, []]));
+    for (let i = 0; i < 24000; i++) { const l = G.guestOf(G.guestPerson({ name: G.FIRST_NAMES[i % 200], take: i * 7919, venue: i % 2 ? 'lot' : 'bar' })); if (l.hat && by.has(l.hat.id)) by.get(l.hat.id).push(l); }
+    /** the least clearance outward (m) from a head point to the hat; -1 when the hat isn't outside it */
+    const outside = (P, I, o, d) => {
+      let far = -1;
+      for (let k = 0; k < I.length; k += 3) {
+        const a = I[k] * 3, b = I[k + 1] * 3, c = I[k + 2] * 3, e1 = [P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]], e2 = [P[c] - P[a], P[c + 1] - P[a + 1], P[c + 2] - P[a + 2]];
+        const h = [d[1] * e2[2] - d[2] * e2[1], d[2] * e2[0] - d[0] * e2[2], d[0] * e2[1] - d[1] * e2[0]], det = e1[0] * h[0] + e1[1] * h[1] + e1[2] * h[2]; if (Math.abs(det) < 1e-12) continue;
+        const s = [o[0] - P[a], o[1] - P[a + 1], o[2] - P[a + 2]], u = (s[0] * h[0] + s[1] * h[1] + s[2] * h[2]) / det; if (u < -1e-6 || u > 1 + 1e-6) continue;
+        const q = [s[1] * e1[2] - s[2] * e1[1], s[2] * e1[0] - s[0] * e1[2], s[0] * e1[1] - s[1] * e1[0]], v = (d[0] * q[0] + d[1] * q[1] + d[2] * q[2]) / det; if (v < -1e-6 || u + v > 1 + 1e-6) continue;
+        const t = (e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) / det; if (t > far) far = t;
+      }
+      return far;
+    };
+    const said = []; let bare = 0, looked = 0;
+    for (const [id, all] of by) {
+      const dims = all.map((l) => { const m = G.headAndHat(l, 2); return { l, w: m.wide, d: m.deep, h: m.high, r: (l.seed >>> 9) % 100 }; }), pick = new Set();
+      for (const f of [(x) => x.w, (x) => x.d, (x) => x.h, (x) => x.w / x.d, (x) => x.w / x.h, (x) => x.r]) { const s = dims.slice().sort((a, b) => f(a) - f(b)); for (const x of [...s.slice(0, 3), ...s.slice(-3)]) pick.add(x.l); }
+      let worst = Infinity, out = 0;
+      for (const l of pick) for (const lod of [0, 1, 2]) {
+        const m = G.headAndHat(l, lod), P = m.head.pos, I = m.head.idx, y0 = m.base + m.high * 0.84, cy = m.base + m.high * 0.6;
+        const test = (x, y, z) => { if (y < y0) return; const L = Math.hypot(x, y - cy, z), d = [x / L, (y - cy) / L, z / L], g = outside(m.hat.pos, m.hat.idx, [x, y, z], d); looked++; if (g < 0.001) out++; worst = Math.min(worst, g); };
+        for (let k = 0; k < P.length; k += 3) test(P[k], P[k + 1], P[k + 2]);
+        for (let k = 0; k < I.length; k += 3) for (const [a, b, c] of [[1 / 3, 1 / 3, 1 / 3], [0.5, 0.5, 0], [0, 0.5, 0.5], [0.5, 0, 0.5]]) { const p = (j) => P[I[k] * 3 + j] * a + P[I[k + 1] * 3 + j] * b + P[I[k + 2] * 3 + j] * c; test(p(0), p(1), p(2)); }
+      }
+      bare += out; said.push(`${id} ${pick.size} heads of ${all.length}, ${out} points bare, the closest ${(worst * 1000).toFixed(1)} mm under`);
+    }
+    check('core: no part of a head comes through its hat (beanie, cap, trucker, cap backwards, bucket; all three levels)', bare === 0 && [...by.values()].every((a) => a.length > 20), `${looked} points: ${said.join('; ')}`);
+  }
   const a = G.regularsPool(11), b = G.regularsPool(11); check('core: the regulars\' pool is the same people every visit', JSON.stringify(a) === JSON.stringify(b), `${a.regulars.length} regulars`);
 }
 
@@ -98,15 +131,38 @@ if (pages.length) {
   const FILE = { lot57: 'onfoot/index.html', vv: 'sportsbar/sportsbar.html' }, NAME = { lot57: 'Diamond Boulevard', vv: "Vega & Vinnie's" };
   for (const v of pages) if (!existsSync(resolve(dist, FILE[v]))) { console.error('missing ' + FILE[v] + ': build the walking pages first'); process.exit(2); }
   const browser = await venueBrowser(), errors = [];
-  const open = async (v) => {
-    const page = await browser.newPage({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 });
+  const open = async (v, o = {}) => {
+    const page = await browser.newPage({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, ...(o.reduce ? { reducedMotion: 'reduce' } : {}) });
     page.setDefaultTimeout(900000); page.on('pageerror', (e) => errors.push(`${v}: ${e.message}`));
     await page.goto(pathToFileURL(resolve(dist, FILE[v])).href + '?quality=low&day=Sat&hour=21&hint=0');
     await page.waitForFunction(() => window.__onfoot?.ready || window.__onfootError, null, { polling: 500, timeout: 900000 });
     const err = await page.evaluate(() => window.__onfootError || null); if (err) throw new Error(err);
+    if (o.asLoaded) return page;
     await page.evaluate((v) => { const o = window.__onfoot; o.setClock('Sat', 21); o.freeze?.(true); if (v === 'vv') o.pose('patio'); o.stepFrames(3, 1 / 30); }, v);
     return page;
   };
+  /** (repair, 2026-12-22: the far figures at Vega & Vinnie's sat still at a goal) a goal on both channels at the dance
+   *  floor's end of the room, and every far figure who cheers followed for 3 s */
+  const goal = (page) => page.evaluate(() => {
+    const o = window.__onfoot; o.pose('tv-east'); o.stepFrames(2, 1 / 30);
+    const fl = o.fillers(), far = fl.length, screen = fl.filter((f) => f.screen).length, before = fl.filter((f) => f.as === 'cheer' || f.as === 'hop').length;
+    for (const c of [1, 2]) { const fx = o.fireMoment('goal', 'X', c); if (fx) o.fireMoment('goal', fx.home, c); }
+    const by = new Map(); let still = 0, frames = 0;
+    for (let i = 0; i < 90; i++) { o.stepFrames(1, 1 / 30); for (const f of o.fillers()) { if (!f.cheers) continue; frames++; let r = by.get(f.slot); if (!r) by.set(f.slot, r = { pic: 0, hop: 0, top: 0, n: 0 }); r.n++; if (f.as === 'cheer') r.pic++; else if (f.as === 'hop') { r.hop++; r.top = Math.max(r.top, f.dy); } else still++; } }
+    const l = [...by.values()], after = o.fillers().filter((f) => f.as === 'cheer' || f.as === 'hop').length;
+    return { far, screen, before, after, cheered: l.length, picture: l.filter((r) => r.pic).length, hopped: l.filter((r) => !r.pic && r.top > 0.05).length, moved: l.filter((r) => r.top > 0).length, still, frames };
+  });
+  /** straight after the load: a walk from the door to the patio's far end, every frame's work on the far figures and who
+   *  came into sight how */
+  const stroll = (page) => page.evaluate(() => {
+    const o = window.__onfoot; o.freeze(true);
+    const f = o.frame(), P = o.areas().patioBox, G = (u, v) => [f.O[0] + u * f.A[0] + v * f.B[0], f.O[1] + u * f.A[1] + v * f.B[1]], made = () => o.builds(1e9).builds.length, painted = () => o.peopleBrief().atlasWork.painted;
+    const out = { frames: 0, inFrame: 0, most: 0, painted: 0, popped: [], walked: 0 }; let was = null;
+    const go = (n, watch) => { for (let i = 0; i < n; i++) { const b = made(), p = painted(); o.stepFrames(1, 1 / 30); out.frames++; out.inFrame += made() - b; const d = painted() - p; out.most = Math.max(out.most, d); out.painted += d; const now = new Map(o.fillers().map((x) => [x.slot + x.name, x])); if (watch && was) for (const [k, x] of now) { const w = was.get(k); if (x.as !== 'none' && x.seen && (w ? w.as === 'none' && w.seen : true)) out.popped.push(x.name); } was = now; } };
+    o.go(...G(10.9, 1.2)); go(60, false);
+    for (const q of [G(P.u0 + 1, -2.75), G(P.u1 - 1, -2.75)]) { const t = o.tap(...q); out.walked += t ? t.length : 0; for (let g = 0; g < 700 && (g < 3 || o.pos().moving); g++) go(1, true); }
+    out.left = o.fillers().filter((x) => x.as === 'none').length; out.fillers = o.fillers().length; return out;
+  });
   const guests = (page) => page.evaluate(() => window.__onfoot.guests());
   for (const v of pages) {
     const at = NAME[v];
@@ -140,9 +196,19 @@ if (pages.length) {
     // the face's moods on a drawn guest
     const m = await page.evaluate(() => { const o = window.__onfoot; return o.guestMoods ? o.guestMoods() : null; });
     check(`${at}: a guest's face blinks, talks and has heart eyes, and is itself again`, !!m && m.hearts[1] === G.HEARTS && m.talk[2] >= G.MOUTHS_SHUT && m.blink && m.after[1] === m.before[1] && m.after[2] === m.before[2], JSON.stringify(m));
+    if (v === 'vv') {
+      const g = await goal(page);
+      check(`${at}: at a goal the far figures who cheer all move (their own cheering picture, or a hop), and sit down again`, g.cheered >= 3 && g.before === 0 && g.after === 0 && g.still === 0 && g.picture + g.hopped === g.cheered, `${g.far} far figures, ${g.screen} who can see a screen; ${g.cheered} cheered: ${g.picture} in their own cheering picture, ${g.hopped} hopping; ${g.still} of ${g.frames} figure-frames still`);
+    }
     const regs = v === 'vv' ? await page.evaluate(() => window.__onfoot.regulars()) : null;
     await page.close();
-    page = await open(v);
+    page = await open(v, { reduce: v === 'vv', asLoaded: v === 'vv' });
+    if (v === 'vv') {
+      const w = await stroll(page);
+      check(`${at}: straight after the load, no body is built outside the time budget, one far painting a frame at most, and nobody pops up in front of you`, w.walked > 15 && w.inFrame === 0 && w.most <= 1 && w.painted > 0 && w.popped.length === 0, `${w.frames} frames, ${w.walked.toFixed(1)} m from the door to the patio's far end; ${w.painted} painted, ${w.most} at most in a frame, ${w.inFrame} bodies built in a drawn frame, ${w.popped.length} popped up ${w.popped.slice(0, 5).join(', ')}; ${w.left} of ${w.fillers} still to come into sight`);
+      const g = await goal(page);
+      check(`${at}: with reduced motion nobody hops`, g.cheered >= 3 && g.moved === 0, `${g.cheered} cheered, ${g.picture} in their own cheering picture, ${g.moved} moved`);
+    }
     const again = (await guests(page)).filter((p) => !p.staff);
     if (v === 'vv') { const r2 = await page.evaluate(() => window.__onfoot.regulars()); check(`${at}: the regulars are the same people next visit`, regs.length > 10 && JSON.stringify(regs) === JSON.stringify(r2), `${regs.length} regulars: ${regs.slice(0, 5).map((r) => `${r.name} (${r.hair}, ${r.top})`).join(', ')}...`); }
     else check(`${at}: the same people next visit`, again.length === crowd.length && again.every((p, i) => p.guest === crowd[i].guest), `${again.length} people`);

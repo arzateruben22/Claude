@@ -30,6 +30,12 @@ const SEG: Record<Kind, [number, number, number]> = { head: [3, 2, 1], major: [2
 /** a soft mass's rings by level */
 const RINGS: Record<'big' | 'mid' | 'curl' | 'bit', [number, number, number]> = { big: [8, 5, 3], mid: [7, 4, 3], curl: [5, 3, 3], bit: [4, 3, -1] };
 
+/** the head's block, its face on the front */
+function headBlock(g: GuestLook, y: Layout, lod: 0 | 1 | 2, M: MeshBuild) {
+  const { W, Hh, D } = y;
+  M.box(B.head, [0, y.headBase + Hh / 2, 0], [W, Hh, D], g.skin, { r: Math.min(W, Hh, D) * (0.13 + ((g.seed >>> 9) % 100) / 1000), decal: { rect: [0, 0, 1, 1], x: [-W / 2, W / 2], y: [0 - Hh / 2, Hh / 2] }, seg: SEG.head[lod] });
+}
+
 export function buildGuestFigure(g: GuestLook, y: Layout, lod: 0 | 1 | 2, uni: Uniform | null): MeshBuild {
   const M = new MeshBuild([-1, -1]);
   const s = y.s, H = y.H, { W, Hh, D } = y, skin = g.skin, a = ARM_ANGLE;
@@ -65,7 +71,7 @@ export function buildGuestFigure(g: GuestLook, y: Layout, lod: 0 | 1 | 2, uni: U
 
   // ---------------------------------------------------------------- the head, its face; the ears; the neck
   const fv = M.verts;
-  head([0, Hh / 2, 0], [W, Hh, D], skin, 'head', { r: Math.min(W, Hh, D) * (0.13 + ((g.seed >>> 9) % 100) / 1000), decal: { rect: [0, 0, 1, 1], x: [-W / 2, W / 2], y: [0 - Hh / 2, Hh / 2] } });
+  headBlock(g, y, lod, M);
   { const c = new THREE.Color(skin); for (const v of M.faceVerts) { M.col[v * 3] = c.r; M.col[v * 3 + 1] = c.g; M.col[v * 3 + 2] = c.b; } void fv; }
   const covered = hat?.id === 'hijab';
   if (!covered) both((sd) => head([sd * (W / 2 + 0.006 * s), Hh * 0.45, -D * 0.04], [0.018 * s, 0.062 * s, 0.044 * s], skin, 'minor', { r: 0.006 * s }));
@@ -452,7 +458,11 @@ function hatOn(hat: GuestLook['hat'], y: Layout, t: Pick<Tools, 'head' | 'lump' 
       if (hat.id === 'trucker') head([0, Hh * 0.95, cd / 2 - 0.006], [cw * 0.8, Hh * 0.3, 0.018], 0xf3f2ee, 'flat', { r: 0.01 }); head([0, Hh * 0.94, cd / 2 + 0.002], [0.05 * s, 0.045 * s, 0.012], d, 'flat', { r: 0.006 }); head([0, Hh * 1.135, 0], [0.026 * s, 0.014, 0.026 * s], d, 'tiny');
       return;
     case 'capBack': head([0, Hh * 0.93, -0.004], [cw, Hh * 0.4, cd], c, 'major', { r: 0.05 * s, taperX: [1, 0.94] }); head([0, Hh * 0.75, -D / 2 - 0.066 * s], [W * 0.84, 0.018, 0.14 * s], d, 'flat', { q: qx(-0.12), r: 0.008 }); head([0, Hh * 0.79, cd / 2], [W * 0.36, 0.028 * s, 0.01], d, 'tiny'); return;
-    case 'beanie': lump([0, Hh * 0.98, -0.012 * s], [W + 0.055 * s, Hh * 0.62, D + 0.05 * s], c, 'big', { e: 0.72 }); head([0, Hh * 0.8, -0.004], [W + 0.048 * s, 0.062 * s, D + 0.048 * s], d, 'major', { r: 0.014 * s }); return;
+    case 'beanie':
+      // (repair, 2026-12-22) a block over the crown first, as the cap has: a rounded lump alone left the head's square
+      // corners out in the knit; the lump on it is the soft top
+      head([0, Hh * 0.93, -0.004], [W + 0.042 * s, Hh * 0.4, D + 0.042 * s], c, 'major', { r: 0.05 * s, taperX: [1, 0.94], taperZ: [1, 0.95] });
+      lump([0, Hh * 1.03, -0.008 * s], [W + 0.05 * s, Hh * 0.52, D + 0.046 * s], c, 'big', { e: 0.62 }); head([0, Hh * 0.8, -0.004], [W + 0.048 * s, 0.062 * s, D + 0.048 * s], d, 'major', { r: 0.014 * s }); return;
     case 'bucket': head([0, Hh * 0.98, -0.004], [cw, Hh * 0.38, cd], c, 'major', { r: 0.03 * s, taperX: [1, 0.9], taperZ: [1, 0.9] }); head([0, Hh * 0.8, 0], [W + 0.15 * s, 0.062 * s, D + 0.15 * s], c, 'major', { r: 0.012 * s, taperX: [1, 0.8], taperZ: [1, 0.8] }); head([0, Hh * 0.845, 0], [cw + 0.006, 0.02 * s, cd + 0.006], d, 'flat'); return;
     case 'cowboy':
       head([0, Hh * 1.04, -0.004], [W * 0.98, Hh * 0.5, D * 1.02], c, 'major', { r: 0.05 * s, taperX: [1.04, 0.74], taperZ: [1, 0.92] }); head([0, Hh * 1.285, -0.004], [W * 0.16, 0.02 * s, D * 0.78], shade(c, 0.7), 'tiny'); head([0, Hh * 0.855, -0.004], [W * 1.0 + 0.02 * s, 0.032 * s, D * 1.02 + 0.02 * s], d, 'flat');
@@ -468,4 +478,14 @@ function hatOn(hat: GuestLook['hat'], y: Layout, t: Pick<Tools, 'head' | 'lump' 
       void qy; return;
     }
   }
+}
+
+/** the head's own block and the hat over it, each alone (the checks: no part of a head outside its hat) */
+export function headAndHat(g: GuestLook, lod: 0 | 1 | 2) {
+  const y = guestLayout(g), H = new MeshBuild([-1, -1]), M = new MeshBuild([-1, -1]);
+  headBlock(g, y, lod, H);
+  const box = (bone: number, c: V3, size: V3, color: number, kind: Kind = 'major', o: BoxOpts = {}) => { const n = o.seg !== undefined ? Math.min(o.seg, SEG[kind][lod]) : SEG[kind][lod]; if (n >= 0) M.box(bone, c, size, color, { ...o, seg: n }); };
+  const blob: Tools['blob'] = (bone, c, size, color, k = 'big', o = {}) => { const n = RINGS[k][lod]; if (n >= 0) M.blob(bone, c, size, color, { seg: n, q: o.q, e: o.e }); };
+  hatOn(g.hat, y, { box, blob, both: (f) => { f(1); f(-1); }, head: (c, size, color, kind, o) => box(B.head, [c[0], y.headBase + c[1], c[2]], size, color, kind, o), lump: (c, size, color, k, o) => blob(B.head, [c[0], y.headBase + c[1], c[2]], size, color, k, o) });
+  return { head: { pos: H.pos, idx: H.idx }, hat: { pos: M.pos, idx: M.idx }, base: y.headBase, high: y.Hh, wide: y.W, deep: y.D };
 }
