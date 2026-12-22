@@ -34,8 +34,8 @@ const SHARP = 0.9;
 const JUMP = 0.03;
 // the canvas memory (MB) of the build from before the pictures, 1908419ea (this file with --numbers on it, 2026-12-21): every
 // canvas on the page but the game's own drawing buffer and this test's, and of them those that showed or held the cars; the
-// most in any frame of the swipe, and at rest on the last car. Each is held against its own
-const BEFORE = { swipe: { total: 56.49, cars: 8.29 }, rest: { total: 59.64, cars: 10.06 }, visit: { first: { total: 0, cars: 0 }, repainted: { total: 0, cars: 0 } } };
+// most in any frame of the swipe, at rest on the last car, and after resting on all six (2026-12-22). Each is held against its own
+const BEFORE = { swipe: { total: 56.49, cars: 8.29 }, rest: { total: 59.64, cars: 10.06 }, visit: { first: { total: 59.64, cars: 10.06 }, repainted: { total: 59.64, cars: 10.06 } } };
 // the car's box on the stage (left, top, right, bottom, as shares of a 16:9 picture): where a picture with the car differs
 // from the same stage without it
 const BOX = { 'rossini-brio': [0.19, 0.223, 0.849, 0.72], 'rossini-gt': [0.153, 0.22, 0.87, 0.729], 'vela-e': [0.146, 0.223, 0.879, 0.731], 'rossini-corsa': [0.129, 0.197, 0.881, 0.734], 'rossini-scarlatta': [0.14, 0.253, 0.881, 0.736], 'oc-hyper': [0.112, 0.26, 0.881, 0.736] };
@@ -346,7 +346,7 @@ try {
   await check('repaint', 'Paint & Wheels: a new paint, and new wheels, on a repainted car whose picture stands in: never the factory paint in between', async () => {
     const { ctx, page, errors } = await open({ 'tsu.settings': { v: 9, paints: { 'rossini-gt': 0x1d4f9c } } });
     try {
-      await openGarage(page); await page.evaluate(() => window.__game.liveSeen.clear()); await paintTab(page); await liveUp(page); await standsIn(page);
+      await openGarage(page); await liveUp(page); await page.evaluate(() => window.__game.liveSeen.clear()); await paintTab(page); await liveUp(page); await standsIn(page);
       const s = await page.evaluate(() => { const r = document.querySelector('.paint-stage').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }), k = Math.min(s.w / 16, s.h / 9), W = 16 * k, H = 9 * k, B = BOX['rossini-gt'];
       const clip = { x: Math.floor(s.x), y: Math.floor(s.y), width: Math.floor(s.w), height: Math.floor(s.h) }, a = [(s.x - clip.x + (s.w - W) / 2 + B[0] * W), (s.y - clip.y + (s.h - H) / 2 + B[1] * H), (B[2] - B[0]) * W, (B[3] - B[1]) * H].map((v) => Math.round(v * DPR));
       const look = async () => png(await shot(page, clip));
@@ -383,7 +383,7 @@ try {
   await check('taps', 'Paint & Wheels: six paints tapped 100 ms apart: only the one the player ends on is made, no car built for the others', async () => {
     const { ctx, page, errors } = await open();
     try {
-      await openGarage(page); await page.evaluate(() => window.__game.liveSeen.clear()); await paintTab(page); await liveUp(page); await until(page, () => window.__game.showroomQueue === 0); await page.waitForTimeout(800);
+      await openGarage(page); await liveUp(page); await page.evaluate(() => window.__game.liveSeen.clear()); await paintTab(page); await liveUp(page); await until(page, () => window.__game.showroomQueue === 0); await page.waitForTimeout(800);
       const r = await page.evaluate(async () => {
         const g = window.__game, build = g.buildStage, wait = (ms) => new Promise((r) => setTimeout(r, ms)); let built = 0, most = 0; g.buildStage = function (...a) { built++; return build.apply(this, a); };
         for (const n of ['Sunset Orange', 'Laguna Blue', 'Canyon Bronze', 'Bianco', 'Nero', 'Sunset Orange']) { [...document.querySelectorAll('.paint-chip')].find((c) => c.querySelector('b').textContent === n).click(); await wait(100); }
