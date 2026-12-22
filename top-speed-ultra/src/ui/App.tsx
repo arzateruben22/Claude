@@ -251,7 +251,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const [bootShown, setBootShown] = useState('');
   const [settings, setSettings] = useState<Settings>(() => {
     const s = loadSettings(), risk = takeGpuRisk();
-    if (!risk || !(s.quality === 'high' || s.quality === 'ultra')) return s;
+    if (!risk || !(risk.quality === 'high' || risk.quality === 'ultra')) return s;   // (the mark says what it died on: the crash can lose the saved setting)
     const next = { ...s, ...graphicsPatch('retro') };
     saveSettings(next);
     bootNote.current = `The game closed on ${risk.quality === 'ultra' ? 'Ultra' : 'High'} last time (this phone ran short of graphics memory), so it started on Retro Low. You can pick Ultra again in Settings${leanUltra() ? '; it will run a lighter version' : ''}.`;

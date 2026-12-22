@@ -1449,6 +1449,9 @@ export class Game {
   // ----------------------------------------------------------------------------------------- set up
   async init() {
     this.ev.loading(true, 'Loading Orange County');
+    // the crash mark goes in before the world is built, not only before the warm-up: a browser takes a few seconds to make
+    // a write safe from a crash (warmJob marks again, riskTick clears it)
+    if (this.dev.phone && this.warmNeeded()) { armGpuRisk(this.settings.quality, 'Loading'); this.riskArmed = true; this.riskAt = 0; this.riskFrames = 0; }
     try { await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))]); } catch { /* fonts are optional */ }
     this.net = await Network.load();
     this.buildWorld();
