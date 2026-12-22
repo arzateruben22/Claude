@@ -2000,6 +2000,19 @@ And right after, for her too:
 
 Fuller lips on her face, in every expression.
 
+## 2026-12-21 ~7:45 PM PT: Chad, third take: designer sunglasses, a black and white suit, diamond earrings
+
+After seeing the before and after of his black hair and diamond watch (`control/onfoot/chad-fans-2026-12-21/hair/compare-head.png`,
+`compare-wrist.png`); no objection to the hair or the watch:
+
+> Make the shingles have a thicker sunglass frame and black like on some designer type of sunshades. Also make the suit black and
+> white and have diamond earrings
+
+Read as ("shingles" = sunglasses): (1) his sunglasses get a thick black designer-style frame (our own design, no brand mark) in
+place of the thin gold wire; (2) his suit becomes black and white: a black double-breasted suit, white shirt, white pocket
+square; (3) diamond stud earrings. Everywhere he is drawn (on foot, picker, portrait, his sleeves at the wheel). Built on
+`claude/chad-hair-2026-12-21` before Kate.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
