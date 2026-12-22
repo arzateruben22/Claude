@@ -10,7 +10,7 @@ const MI = 1609.344;
 
 export interface Character { id: string; name: string; role: string; where: string; colour: string }
 export const CHARACTERS: Character[] = [
-  { id: 'mara', name: 'Mara', role: 'Runs the tyre shop under the Orangewood studio', where: 'Anaheim', colour: '#e8701a' },
+  { id: 'mara', name: 'Mara', role: 'Runs the tire shop under the Orangewood studio', where: 'Anaheim', colour: '#e8701a' },
   { id: 'jun', name: 'Jun', role: 'Aero engineer; tunes cars on weekends', where: 'Irvine', colour: '#3fa7d6' },
   { id: 'sal', name: 'Sal', role: 'Thirty years a courier; knows every exit in the county', where: 'Santa Ana', colour: '#d8b04a' },
   { id: 'dee', name: 'Dee', role: 'Organises the Saturday car meet in the hills', where: 'Laguna Hills', colour: '#9b6bd6' },
@@ -25,6 +25,7 @@ export type Job =
   // an errand (the life half's activities): Free Drive from the start of `road`, take the real exit whose sign reads
   // `exit` within `seconds` (game time; it stops while paused). key names it; what is the errand in a few words
   | { kind: 'errand'; key: string; road: string; exit: string; seconds: number; what: string };
+// (homes: how many you have, the free Studio among them, so 2 is the first one bought)
 // when a message shows: every condition listed must hold (and the message before it in the thread must be done or read)
 // (miles: lifetime miles driven, the profile's distance)
 export interface Unlock { level?: number; homes?: number; miles?: number; after?: string }
@@ -44,7 +45,7 @@ export const MESSAGES: Message[] = [
     job: { kind: 'drive', road: 'I-405 North', miles: 8 }, credits: 2000, xp: 500, done: 'Clean lines. I\'m in. Bring it by when you want it tuned.' },
   { id: 'jun-2', from: 'jun', unlock: { after: 'jun-1', level: 5 }, text: 'Data day. I need one long, steady trace: twelve miles in Free Drive, ending on the 5 South. Smooth throttle, no lifts.',
     job: { kind: 'drive', road: 'I-5 South', miles: 12 }, credits: 3000, xp: 700, done: 'Twelve. Your throttle trace looks like a ruler. Good.' },
-  { id: 'dee-1', from: 'dee', unlock: { homes: 1 }, text: 'Heard you got a place. Congrats! Saturday nights we meet up in the hills. No street racing, just cars and coffee. Bring the car up the 241 North, six miles in Free Drive, and you\'re on the poster.',
+  { id: 'dee-1', from: 'dee', unlock: { homes: 2 }, text: 'Heard you got a place. Congrats! Saturday nights we meet up in the hills. No street racing, just cars and coffee. Bring the car up the 241 North, six miles in Free Drive, and you\'re on the poster.',
     job: { kind: 'drive', road: 'CA-241 North', miles: 6 }, credits: 3500, xp: 800, done: 'Poster\'s printing. Everyone wants to see the car now.' },
   { id: 'sal-3', from: 'sal', unlock: { after: 'sal-2', level: 6 }, text: 'Last lesson. The 5 North through the middle of Santa Ana, eight miles in Free Drive. That\'s a courier\'s commute.',
     job: { kind: 'drive', road: 'I-5 North', miles: 8 }, credits: 4000, xp: 900, done: 'You drive like I used to. Better, honestly. Don\'t tell anyone I said that.' },
@@ -57,8 +58,8 @@ export const MESSAGES: Message[] = [
   // errands: real exits, the clock set for about 50 mph on average (traffic allowing)
   { id: 'sal-e1', from: 'sal', unlock: { after: 'sal-1' }, text: 'Got a parcel for a print shop in Brea that has to be there before they close. 57 North, off at Imperial Highway. Six minutes.',
     job: { kind: 'errand', key: 'brea-print', road: 'CA-57 North', exit: 'Imperial Highway', seconds: 360, what: 'a parcel for a print shop in Brea' }, credits: 1400, xp: 350, done: 'Signed for. They said you were early. Nobody\'s ever early.' },
-  { id: 'mara-e1', from: 'mara', unlock: { after: 'mara-2' }, text: 'A customer\'s stuck on Dyer Road with a flat and the wrong spare. 55 South, Dyer Road exit, four and a half minutes. The tyre\'s in your trunk, don\'t ask how.',
-    job: { kind: 'errand', key: 'dyer-tyre', road: 'CA-55 South', exit: 'Dyer Road', seconds: 270, what: 'a tyre for a customer on Dyer Road' }, credits: 1600, xp: 400, done: 'She sent a photo of the car rolling again. You\'re a hero on the shop\'s group chat.' },
+  { id: 'mara-e1', from: 'mara', unlock: { after: 'mara-2' }, text: 'A customer\'s stuck on Dyer Road with a flat and the wrong spare. 55 South, Dyer Road exit, four and a half minutes. The tire\'s in your trunk, don\'t ask how.',
+    job: { kind: 'errand', key: 'dyer-tyre', road: 'CA-55 South', exit: 'Dyer Road', seconds: 270, what: 'a tire for a customer on Dyer Road' }, credits: 1600, xp: 400, done: 'She sent a photo of the car rolling again. You\'re a hero on the shop\'s group chat.' },
   { id: 'jun-e1', from: 'jun', unlock: { after: 'jun-1' }, text: 'I left the sensor kit at home and the tunnel slot is in five and a half minutes. 405 South, Jamboree Road. Please.',
     job: { kind: 'errand', key: 'jamboree-kit', road: 'I-405 South', exit: 'Jamboree Road', seconds: 330, what: 'a sensor kit for the wind tunnel' }, credits: 2200, xp: 500, done: 'Made the slot with a minute to spare. The data is gorgeous.' },
   { id: 'sal-e2', from: 'sal', unlock: { after: 'sal-2' }, text: 'Florist\'s van broke down in Irvine and there\'s a wedding at noon. Flowers are in the back. 5 North to Jamboree Road, seven minutes. Smooth on the brakes.',
@@ -75,6 +76,8 @@ export type StoryState = Profile['story'];
 const storyOf = (p: Profile): StoryState => p.story;
 
 function unlocked(m: Message, p: Profile, level: number, st: StoryState) {
+  // a message you've read or done stays in its thread (Dee's, for someone who bought the Studio before it was free)
+  if (st.done.includes(m.id) || st.read.includes(m.id)) return true;
   const u = m.unlock ?? {};
   if (u.level && level < u.level) return false;
   if (u.homes && p.homes.length < u.homes) return false;
