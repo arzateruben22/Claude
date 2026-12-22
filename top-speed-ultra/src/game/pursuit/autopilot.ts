@@ -30,6 +30,7 @@ export class Autopilot {
   t = 0;                                   // seconds since it took the wheel
   giving = -1;                             // seconds since the player asked for the car back (-1: he has not)
   ended: PilotEnd = '';
+  coast = -1;                              // seconds since it let go with nobody steering yet (-1: somebody is, or long since)
   hazards: Hazard[] = [];                  // filled by whoever lays them (the crazier Pursuit's spikes)
   readonly plan = new Planner();
   readonly wish: Wish = { lean: 0, left: 0, gems: [], at: 0 };
@@ -42,12 +43,12 @@ export class Autopilot {
   readonly seen = { off: 0, blind: 0 };
 
   take() {
-    this.on = true; this.t = 0; this.giving = -1; this.since = 1e9; this.ended = ''; this.on1 = null;
+    this.on = true; this.t = 0; this.giving = this.coast = -1; this.since = 1e9; this.ended = ''; this.on1 = null;
     this.wish.lean = 0; this.wish.gems.length = 0; this.plan.ready = false;
     this.seen.off = this.seen.blind = 0;
   }
   give() { if (this.on && this.giving < 0) this.giving = 0; }
-  stop(why: PilotEnd) { this.on = false; this.ended = why; }
+  stop(why: PilotEnd) { this.on = false; this.ended = why; this.coast = why === 'off' ? -1 : 0; }
 
   /** seconds it still has the wheel for (0 once it is only waiting for a clear lane) */
   get left() { return this.giving >= 0 ? Math.max(0, A.give - this.giving) : Math.max(0, A.secs - this.t); }
@@ -112,6 +113,19 @@ export class Autopilot {
     if (this.over(p, path, k, rel, vd)) return false;
     this.hold(dt, c, p, v, vd, k);
     return true;
+  }
+  /** the car is the player's again, and he has not turned the wheel yet: it holds its lane for him, its hand opening over the last half
+   *  second. The pedals are his. A straight car let go of in a bend would otherwise be in the wall before he has looked up */
+  coasting(dt: number, c: Controls, p: CarPhysics, path: Path, T: Traffic, scale: number) {
+    if (this.on || this.coast < 0) return;
+    this.coast += dt;
+    if (this.coast >= A.coast || path !== this.on1) { this.coast = -1; c.steer = 0; return; }
+    const gas = c.throttle, brake = c.brake, hand = c.handbrake, t = this.t;
+    this.on = true; this.giving = -1; this.t = Math.min(t, A.secs - 1e-3) - dt;       // (not over yet: over() would let go again)
+    this.drive(dt, c, p, path, T, scale);
+    this.on = false; this.t = t; this.giving = -1;
+    c.throttle = gas; c.brake = brake; c.handbrake = hand;
+    c.steer *= clamp((A.coast - this.coast) / 0.5, 0, 1);
   }
   private rp = { x: 0, y: 0, z: 0, h: 0, k: 0, slope: 0 };
 

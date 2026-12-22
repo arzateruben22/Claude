@@ -58,7 +58,7 @@ export class Drops {
 
   /** a run starts (or the menu's drive: off). `on`: Pursuit on the freeways, the one place both finds are */
   begin(on: boolean, seed?: number) {
-    this.off('off');
+    this.off('off'); this.pilot.coast = -1;
     this.finds.begin(on); this.ring.reset(on, seed); this.gems.clear();
     this.driven = 0; this.got = ''; this.want = this.lean = 0; this.ownSteer = false; this.was.ok = false;
   }
@@ -71,6 +71,7 @@ export class Drops {
   ask(steer: number, brake: boolean) {
     this.want = Math.abs(steer) > 0.12 ? clamp(steer, -1, 1) : 0;
     this.ownSteer = Math.abs(steer) > 0.05;
+    if (this.ownSteer) this.pilot.coast = -1;
     if (brake) this.pilot.give();
   }
 
@@ -83,7 +84,7 @@ export class Drops {
     this.on('take', 0);
   }
   /** it lets go at once (the car was put somewhere else, the run ended) */
-  off(why: PilotEnd = 'off') { if (this.pilot.on) { this.pilot.stop(why); this.ended(why); } }
+  off(why: PilotEnd = 'off') { this.pilot.coast = -1; if (this.pilot.on) { this.pilot.stop(why); this.ended(why); } }
   private ended(why: PilotEnd) {
     this.line.end(); this.gems.hideThread();
     if (this.finds.open) this.ring.steered = 0;
@@ -95,7 +96,7 @@ export class Drops {
   /** before a physics step. True while it drives: `c` is what it does */
   wheel(dt: number, c: Controls, p: CarPhysics, path: Path, T: Traffic, scale: number) {
     const P = this.pilot;
-    if (!P.on) return false;
+    if (!P.on) { P.coasting(dt, c, p, path, T, scale); return false; }
     // (a lean is a wish, not a jerk: it comes and goes over a fifth of a second)
     this.lean += clamp(this.want - this.lean, -dt * 5, dt * 5);
     P.wish.lean = Math.abs(this.lean) < 0.05 ? 0 : this.lean;

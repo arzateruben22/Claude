@@ -5283,6 +5283,7 @@ export class Game {
     Object.assign(this.input.c, c);
     this.input.c.noLine = false;                                  // (the autopilot sets it again each step it steers)
     this.takeOver(Math.abs(c.steer ?? 0) > 0.02 || !!c.handbrake, (c.brake ?? 0) > 0.05 || !!c.handbrake);
+    if (c.steer !== undefined || c.brake || c.handbrake) this.drops.ask(c.steer ?? 0, (c.brake ?? 0) > 0.05 || !!c.handbrake);
     for (let t = 0; t < seconds; t += DT) {
       if (IOS_APP && adHooks.run.hold) break;                     // (the app build: held at a bust while the continue card is up)
       if (cruise > 0) this.autopilot(this.input.c, cruise);
