@@ -23,6 +23,11 @@ timing checks fail. If the machine restarts again: the workflow scripts are in
 `/root/.claude/projects/-home-user-Claude/<session>/workflows/scripts/`, already carrying the "continue from the worktree" note;
 relaunch each with its `scriptPath`.
 
+**Models (owner, ~8:08 PM PT):** Fable only for The Schefller's outside, the stadium backdrop and the R sign (phase 1 of workflow
+`schefller-build`); Opus for everything else. The other twelve workflows were stopped and relaunched on Opus at that time,
+continuing from their worktrees. When the outside stage ends, stop `schefller-build` and resume it from its saved script, whose
+later stages are set to Opus.
+
 **Backups on GitHub (owner, "Yes", 7:51 PM PT):** every in-flight branch below is pushed under its own name, and each
 worktree's uncommitted files are pushed as a snapshot commit to `claude/backup-wip/<worktree>` (`claude/backup-wip/main` holds the
 main checkout's untracked trailer plans). One pass is `bash scratchpad/bin/backup.sh`; run it again at milestones (it is not on
