@@ -29,7 +29,7 @@ import { crowdPerson, castOf } from '../../cast';
 import { cullFarStreets } from './street-culling';
 import { packVenueBatch, venueInstances } from '../../engine/venue-batches';
 import { Kit, P2, rand } from '../../engine/geom';
-import { ColliderSet, exportColliders, isTall, circ } from '../../engine/collide';
+import { ColliderSet, exportColliders, isTall, circ, box } from '../../engine/collide';
 import { WalkGrid, RADIUS } from '../../engine/walkgrid';
 import { STEP } from '../../engine/player';
 import type { Seat } from '../../engine/venue-types';
@@ -1001,9 +1001,11 @@ async function main() {
     if (embed?.dead) return;
     requestAnimationFrame(frame);
     if (embed?.crossing && !embed.crossing.canDrawLot()) {
+      carDoor.prime();   // (before the warm-up's compile: the door's programs too)
       warmup ??= warmLot(renderer, scene, camera, mats, () => (barLook.retroOn ? null : composer), ahead);
       warmup.step(embed.crossing.held ? 8 : 4);   // (parked and still: a larger slice; the head turn keeps 4 ms)
-      carDoor.prime();
+      // the look this page will hand over (its rig's yaw, the camera's convention): the step turns toward it ahead
+      embed.crossing.walkView(player.yaw + Math.PI);
       lastT = now;
       return;
     }
@@ -1317,7 +1319,25 @@ async function main() {
     carDoor: () => carDoor.state(),
     posedDoor: (a: number | null) => { carDoor.pose(a); return carDoor.state(); },
     /** whether your own body is drawn (third person, or a crossing's step) */
-    avatarShown: () => !!person?.group.visible,
+    /** whether your own body is drawn and in the camera's view (repair round: the group's visible flag alone is set in
+     *  first person too) */
+    avatarShown: () => {
+      if (!person?.group.visible || player.view !== 'third') return false;
+      const f = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      return f.containsPoint(new THREE.Vector3(player.x, player.y + 1, player.z));
+    },
+    /** the leaf's least distance over its travel to a person standing at the spawn point (and where you stand now) */
+    doorClear: () => { const s = lot.spawn; return { spawn: s ? carDoor.clearOf(s.x, s.z) : null, here: carDoor.clearOf(player.x, player.z) }; },
+    /** a neighbour parked close on the driver's side (a stand-in box, drawn, and its collider): the bay's limit again */
+    neighbour: (gap = 0.9) => {
+      const g = mine.group, yaw = g.rotation.y, c = Math.cos(yaw), sn = Math.sin(yaw);
+      // the car's left (-x in its frame) at 1.0 m half-width + gap + the neighbour's own 0.95 m half-width
+      const off = 1.0 + gap + 0.95, x = g.position.x - off * c, z = g.position.z + off * sn;
+      const col = box(x, z, 1.9, 4.6, yaw, 'car', true, false); set.add(col); set.rebuild();
+      const m = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.25, 4.6), new THREE.MeshStandardMaterial({ color: 0x8a8f96, roughness: 0.6 }));
+      m.position.set(x, 0.625, z); m.rotation.y = yaw; m.name = 'test-neighbour'; scene.add(m);
+      return carDoor.neighbour();
+    },
     ready: false, frames: 0, buildMs: 0,
     /** (cast) the avatar's character (null: the archetype look) and its skin tone; the six base looks the people here are built from */
     // (cast r2) each person's `face`: a point a metre in front of them (the face-on crowd frames)

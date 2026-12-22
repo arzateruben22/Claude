@@ -171,19 +171,28 @@ export class PlayerCar {
   /** the kind the next build gives the driver's door (Game: atelier carDoorKind) */
   planDoor(kind: DoorKind) { this.doorKind = kind; }
   private fitDoor(c: CarConfig) {
-    if (this.door) { this.door.group.parent?.remove(this.door.group); disposeGeometry(this.door.group); this.door = null; }
+    if (this.door) { this.door.dispose(); this.door = null; }
     if (!this.exterior) return;
-    // (on the Vespera body the stock exterior and the Vespera swap with the view: the door rides on the sprung body)
+    // (on the Vespera body the stock exterior and the Vespera swap with the view: the door rides on the sprung body, and
+    // the stock mirror stays on the stock exterior)
     const host = this.cherry ? this.body : this.exterior;
-    this.door = buildCarDoor(c.car, this.doorKind, this.mats, c.quality);
+    const mirror = this.cherry ? null : (this.exterior.userData.doorMirror as THREE.Object3D | undefined) ?? null;
+    this.door = buildCarDoor(c.car, this.doorKind, this.mats, c.quality, mirror);
     host.add(this.door.group);
+    // the cockpit's own door card and side glass (and the live door mirror) swing with the leaf: the door is seen to
+    // open from the seat (repair round, 2026-12-21)
+    if (this.interior?.door) this.door.follow(this.interior.door, this.interior.group);
   }
-  // Parking (2026-12-21, "super smooth"): the stop itself is in place (the bay is where you tapped Park), so the body
-  // settles on its springs instead, a small nose dip and rise from the speed you stopped at, the way a car rocks as it
-  // comes to rest; the springs below carry it, so it eases out with their damping
+  // Parking (2026-12-21, "super smooth"): the stop itself is in place (the bay is where you tapped Park: anaheim-park
+  // asserts the car does not move after the tap), so the body takes the stop as a car does: its nose dips on the
+  // springs as the brakes take the last of the speed and rises back past level, a visible pitch (about 0.9 degrees
+  // from a 1.9 m/s roll; repair round: the first version's 0.16 degrees was invisible), eased in and out by the
+  // springs' own damping. settleT runs the brakes' load (a target for the pitch spring) for SETTLE_S.
+  private settleK = 0; private settleT = 0;
   settle(speed: number) {
-    const v = Math.min(3, Math.abs(speed));
-    this.sus.pv -= 0.05 + 0.05 * v; this.sus.hv -= 0.012 + 0.006 * v;
+    const v = Math.min(2.5, Math.abs(speed));
+    this.settleK = 0.004 + 0.0065 * v; this.settleT = 0;
+    this.sus.hv -= 0.01 + 0.006 * v;
   }
   private pearl: ReturnType<typeof applyPearl> | null = null;
   // Rebuild only when the selected style changes, not on every wallet change.
@@ -341,7 +350,7 @@ export class PlayerCar {
     this.restoreCabinLight();
     if (this.interior) { for (const m of this.interior.mirrors) m.dispose(); disposeGeometry(this.interior.group); }
     let t = performance.now();
-    const ext = buildCar({ car: c.car, paint: c.paint, quality: c.quality, cabin: 'full', wheels: false, edition: c.edition });
+    const ext = buildCar({ car: c.car, paint: c.paint, quality: c.quality, cabin: 'full', wheels: false, edition: c.edition, doorMirror: true });
     this.stats.carMs = Math.round(performance.now() - t);
     this.exterior = ext; this.body.add(ext);
     // (and the body's low trims, wholly under the cabin's floor: the Brio's carbon sills and splitter drew leaf-shaped
@@ -813,7 +822,15 @@ export class PlayerCar {
     const s = this.sus, v = Math.abs(p.vx);
     // springs, stepped at 120 Hz whatever the frame rate (a big frame step would make them blow up)
     const n = Math.min(24, Math.max(1, Math.ceil(dt * 120))), h = dt / n;
-    const pt = clamp(p.ax * 0.0042, -0.05, 0.045), rt = clamp(-p.ay * 0.0034, -0.045, 0.045);
+    let pt = clamp(p.ax * 0.0042, -0.05, 0.045);
+    const rt = clamp(-p.ay * 0.0034, -0.045, 0.045);
+    // (Park: the brakes' load on the nose, rising over 0.12 s, held, released at 0.36 s: the springs carry the rest)
+    if (this.settleK) {
+      this.settleT += dt;
+      const e = Math.min(1, this.settleT / 0.12) * (this.settleT < 0.36 ? 1 : Math.max(0, 1 - (this.settleT - 0.36) / 0.1));
+      pt -= this.settleK * e * e * (3 - 2 * e);
+      if (this.settleT > 0.46) this.settleK = 0;
+    }
     for (let i = 0; i < n; i++) {
       // The physics already filters load transfer. Let the body follow it
       // promptly, with a damping ratio near 0.74 to limit the rebound.

@@ -5,6 +5,21 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Park, Get out and Drive on: doors and smoothness (2026-12-22 ~1:00 AM PT, in flight)
+
+- **Owner asked** (2026-12-21 ~1:40 PM PT, `owner-refs/DECISIONS.md`): "make sure the animations when getting out the
+  car and parking is super smooth and butterfly doors work accordingly".
+- **Branch**: local `claude/getout-doors-2026-12-21` (worktree `.claude/worktrees/doors`), not pushed, not merged.
+  First build 2669d548d; one review (smoothness 5/10, doors 4/10) and one repair round (PROGRESS 2026-12-22, "Repair
+  round"). Refs: `owner-refs/briefs/brief-scarlatta.md` (the Rovente's butterfly doors: 0.9 s up, 0.7 s down).
+- **Done**: an opening door on every car (butterfly on the Rovente, the Vespera body and the `butterfly_doors` kit;
+  a swing door on the rest), seen from the seat (the cockpit's own door card, glass and mirror swing with it); the
+  door mirror carried on the leaf; one eased camera step with the door on its own clock; Park's nose dip; a separate
+  sound context for the latch; `tests/getout-doors.mjs` with brightness, swap, timing, clipping and Park checks.
+- **Owner questions** (DECISIONS.md, Open): the kit giving butterfly doors to any car; the OC Hypercar's swing door
+  (its spec says no opening doors); the 1.8 s step length.
+- **Left**: see the repair round's "Not done" in PROGRESS; a real iPhone check; merge on the owner's word.
+
 ## State at 2026-12-21 ~8:30 AM PT (read this first)
 ## State at 2026-12-21 ~11:25 AM PT (read this first)
 

@@ -29,7 +29,7 @@ import { buildStreets, DATA_ATTRIBUTION } from './lot57/data';
 import { buildVenue, Seat, Tree } from './lot57/venue';
 import { buildLot, ParkedCars, yourCar, yourCarId } from './lot57/lot';
 import { buildTrees } from './lot57/trees';
-import { ColliderSet, Collider, exportColliders, rayHit } from './lot57/collide';
+import { ColliderSet, Collider, exportColliders, rayHit, box } from './lot57/collide';
 import { truckWheel } from './lot57/wheels';
 import { WalkGrid, RADIUS } from './lot57/walkgrid';
 import { Player, STEP, View, Goal } from './lot57/player';
@@ -796,9 +796,11 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     if (embed?.dead) return;
     requestAnimationFrame(frame);
     if (embed?.crossing && !embed.crossing.canDrawLot()) {
+      carDoor.prime();   // (before the warm-up's compile: the door's programs too)
       warmup ??= warmLot(renderer, scene, camera, mats, postChain, [flareAhead, retroAhead]);
       warmup.step(embed.crossing.held ? 8 : 4);   // (parked and still: a larger slice; the head turn keeps 4 ms)
-      carDoor.prime();
+      // the look this page will hand over (its rig's yaw, the camera's convention): the step turns toward it ahead
+      embed.crossing.walkView(player.yaw + Math.PI);
       lastT = now;
       return;
     }
@@ -902,7 +904,25 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     carDoor: () => carDoor.state(),
     posedDoor: (a: number | null) => { carDoor.pose(a); return carDoor.state(); },
     /** whether your own body is drawn (third person, or a crossing's step) */
-    avatarShown: () => !!person?.group.visible,
+    /** whether your own body is drawn and in the camera's view (repair round: the group's visible flag alone is set in
+     *  first person too) */
+    avatarShown: () => {
+      if (!person?.group.visible || player.view !== 'third') return false;
+      const f = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      return f.containsPoint(new THREE.Vector3(player.x, player.y + 1, player.z));
+    },
+    /** the leaf's least distance over its travel to a person standing at the spawn point (and where you stand now) */
+    doorClear: () => { const s = pose?.spawn ?? null; return { spawn: s ? carDoor.clearOf(s.x, s.z) : null, here: carDoor.clearOf(player.x, player.z) }; },
+    /** a neighbour parked close on the driver's side (a stand-in box, drawn, and its collider): the bay's limit again */
+    neighbour: (gap = 0.9) => {
+      const g = mine.group, yaw = g.rotation.y, c = Math.cos(yaw), sn = Math.sin(yaw);
+      // the car's left (-x in its frame) at 1.0 m half-width + gap + the neighbour's own 0.95 m half-width
+      const off = 1.0 + gap + 0.95, x = g.position.x - off * c, z = g.position.z + off * sn;
+      const col = box(x, z, 1.9, 4.6, yaw, 'car', true, false); set.add(col); set.rebuild();
+      const m = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.25, 4.6), new THREE.MeshStandardMaterial({ color: 0x8a8f96, roughness: 0.6 }));
+      m.position.set(x, 0.625, z); m.rotation.y = yaw; m.name = 'test-neighbour'; scene.add(m);
+      return carDoor.neighbour();
+    },
     get contextRestores() { return restores; },
     ready: false,
     sound: () => patioSound.stats(),

@@ -9,8 +9,8 @@
 //   - The bay: the leaf never opens into another parked car or a post (bayLimit against the page's colliders, the
 //     page's own car left out), and the drive scene takes the same limit through the crossing.
 import * as THREE from 'three';
-import type { CabinStep } from '../../game/CabinStep';
-import { bayLimit, type CarDoor } from '../../preview/car-doors';
+import { DOOR_TIMES, type CabinStep } from '../../game/CabinStep';
+import { bayLimit, leafDistance, type CarDoor } from '../../preview/car-doors';
 import { distTo, type Collider, type ColliderSet, type Hit } from '../lot57/collide';
 
 export const HOLD_M = 2.4;
@@ -20,19 +20,25 @@ export function walkDoor(door: CarDoor | null, car: THREE.Object3D, o: {
   crossing?: CabinStep; sound?: ((open: boolean) => void) | null; reduced: boolean;
   set?: ColliderSet; own?: Collider;
 }) {
-  let hold = 0, shown = -1, holdT = 0, primed = false;   // (shown -1: the first frame takes the door as it is, no latch)
+  let hold = 0, shown = -1, holdT = 0, primed = false, seeded = false;   // (shown -1: the first frame takes the door as it is, no latch)
+  const h: Hit = { d: 0, nx: 0, nz: 0 }, near: Collider[] = [], wp = new THREE.Vector3();
+  /** whether a point of the leaf (car frame) is in another collider than your own car (a neighbour, a post) */
+  const blocked = (x: number, z: number) => {
+    wp.set(x, 0, z).applyMatrix4(car.matrixWorld);
+    o.set!.query(wp.x - 0.5, wp.z - 0.5, wp.x + 0.5, wp.z + 0.5, near);
+    return near.some((c) => c !== o.own && c.on && c.tag !== 'gate' && distTo(c, wp.x, wp.z, h).d < 0.1);
+  };
   // the bay's limit, once the page's parked cars are in (while it warms behind the parked drive, before Get out): the
-  // leaf's outline at each opening against every collider near it but your own car's
-  const prime = () => {
-    if (primed || !door || !o.set) return;
+  // leaf's outline and its mirror at each opening against every collider near it but your own car's
+  const prime = (again = false) => {
+    if ((primed && !again) || !door || !o.set) return;
+    // (the first time, while the page warms: the door a hair open, so its skin, card, glass and opening are drawn by the
+    // warm-up's compile and shadow passes and their programs are not linked inside the first walking frame; the
+    // first update() sets the door as the crossing has it)
+    if (!primed && door.amount === 0) door.set(1e-3);
     primed = true;
     car.updateMatrixWorld(true);
-    const m = car.matrixWorld, p = new THREE.Vector3(), h: Hit = { d: 0, nx: 0, nz: 0 }, near: Collider[] = [];
-    door.limit = bayLimit(door, (x, z) => {
-      p.set(x, 0, z).applyMatrix4(m);
-      o.set!.query(p.x - 0.5, p.z - 0.5, p.x + 0.5, p.z + 0.5, near);
-      return near.some((c) => c !== o.own && c.on && c.tag !== 'gate' && distTo(c, p.x, p.z, h).d < 0.1);
-    });
+    door.limit = bayLimit(door, blocked);
     if (o.crossing) o.crossing.doorLimit = door.limit;
   };
   let posed: number | null = null;
@@ -46,12 +52,18 @@ export function walkDoor(door: CarDoor | null, car: THREE.Object3D, o: {
       if (!door) return;
       prime();
       const c = o.crossing;
-      const line = c && c.active ? c.door : 0;
+      // the crossing's door clock (it keeps running after the step: the door may still be shutting behind you)
+      if (c) c.tickDoor(dt);
+      // Drive on: the crossing's door starts from the door as it stands (a butterfly held open beside the car)
+      if (c?.returning && !seeded) { seeded = true; c.seedDoor(Math.max(0, shown)); }
+      const line = c ? c.door : 0;
       if (door.kind === 'butterfly') {
         const want = Math.hypot(px - dx, pz - dz) < HOLD_M ? 1 : 0;
         // during the crossing the hold follows the timeline's door, so it is already open when the crossing ends
         if (c?.active) holdT = Math.max(holdT, line >= 1 ? 1 : 0);
-        const rate = (want > holdT ? 1 / 0.9 : 1 / 0.7) * (o.reduced ? 2 : 1);
+        // (the crossing's own times, CabinStep DOOR_TIMES: one door, one speed; reduced motion keeps it, a door is no
+        // vestibular motion)
+        const rate = want > holdT ? 1 / DOOR_TIMES.butterfly.open : 1 / DOOR_TIMES.butterfly.close;
         holdT = want > holdT ? Math.min(want, holdT + rate * dt) : Math.max(want, holdT - rate * dt);
         hold = smooth(holdT);
       }
@@ -62,5 +74,21 @@ export function walkDoor(door: CarDoor | null, car: THREE.Object3D, o: {
       door.set(a);
     },
     state() { return door ? { ...door.state(), hold: +hold.toFixed(3) } : null; },
+    /** test hook: the leaf's least distance over its travel to a person standing at (x, z) in the page's frame */
+    clearOf(x: number, z: number) {
+      if (!door) return null;
+      car.updateMatrixWorld(true);
+      const p = new THREE.Vector3(x, 0, z).applyMatrix4(car.matrixWorld.clone().invert());
+      return leafDistance(door, p.x, p.z);
+    },
+    /** test hook: a neighbour parked close on the driver's side: the bay's limit again, and whether any point of the
+     *  leaf or its mirror enters a collider over the limited travel */
+    neighbour() {
+      if (!door || !o.set) return null;
+      prime(true);
+      let inside = 0;
+      for (let i = 1; i <= 10; i++) for (const p of [...door.pointsAt(door.limit * i / 10), ...door.mirrorAt(door.limit * i / 10)]) if (blocked(p.x, p.z)) inside++;
+      return { limit: door.limit, inside };
+    },
   };
 }

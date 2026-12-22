@@ -1652,6 +1652,16 @@ Owner: "ChatGPT finished its recent task - analyze and asses the next prompt to 
 - Session's reading: the Park, Get out and Drive on sequence (camera, door, character) with no hitch or pop, and cars that have butterfly doors open them upward when the player gets out and close them on the way back in; other cars keep ordinary doors.
 
 ## Open (the owner decides)
+- (2026-12-21, from the get-out/doors review) Butterfly doors on other cars: today any car wearing the Ultra
+  "Butterfly doors" kit (`butterfly_doors`) opens its driver's door as a butterfly at Get out and Drive on
+  (`src/ultra/atelier.ts` carDoorKind). The master prompt lists the kit as a "parked cosmetic animation" and the
+  Scarlatta brief put other cars' doors out of scope. Keep it, or limit butterfly doors to the Rovente and the Vespera
+  body?
+- (2026-12-21, same review) The OC Hypercar's door: its document says "The car has no opening doors", but at Get out
+  it now gets an ordinary swing door (every car needs a door to step out of). Keep the swing door, give it a butterfly,
+  or step out with no door moving?
+- (2026-12-21, same review) The step out takes up to 1.8 s with a butterfly door (its 0.9 s gas struts from the
+  Rovente brief; the eye waits until the door is half open). Is that the right length, or should it be quicker?
 - The 1,200 membership price.
 - Whether the Vela E is visible.
 - The Scarlatta's body: a real 3D model (GLB, as for the OC Hypercar) for the sheet's sculpted shapes, or keep
