@@ -353,8 +353,9 @@ export class Traffic {
           if (!(o.lane === c.lane || o.to === c.lane || o.lane === c.to || o.to === c.to)) continue;
           gap = o.s - c.s - (this.classes[o.cls].len + cl.len) / 2; vl = o.v; lead = o; break;
         }
-        // lights and siren: the car ahead of a patrol car pulls over to the next lane where the gap allows
-        if (c.cop && !c.blockFor && lead && !lead.cop && gap < 170 && lead.t < 0 && lead.stopT <= 0) {
+        // lights and siren: the car ahead of a patrol car pulls over to the next lane where the gap allows (not while the
+        // Autopilot threads them: nobody near it starts a move)
+        if (c.cop && !c.blockFor && !(this.cop.ease && playerHere) && lead && !lead.cop && gap < 170 && lead.t < 0 && lead.stopT <= 0) {
           const lc = this.classes[lead.cls];
           for (let k = 1; k >= -1; k -= 2) {
             const to = lead.lane + k;

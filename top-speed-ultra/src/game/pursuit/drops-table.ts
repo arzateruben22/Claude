@@ -33,21 +33,24 @@ export const DROPS = {
         { lift: 9, secs: 1.1, follow: 0, fee: 12 },
         { lift: 9, secs: 2, follow: 0, fee: 20 },
         { lift: 11, secs: 0, follow: 1.5, fee: 34 },
+        { lift: 12, secs: 3, follow: 0, fee: 45 },
         { lift: 12.5, secs: 9, follow: 0, fee: 70 },
       ],
       edge: 1.05,                    // m: how near a lane's outer edge the middle of the car may go
       bend: 7.5, slow: 5, hard: 10,  // m/s2: sideways in a bend, slowing for one, and the most it brakes for one
       sweep: 14,                     // m either side: how much of the road counts as the bend at a place
       first: 8,                      // m/s2: what the line may ask from the car as it is now, before the road's own bounds count
-      grip: 11, limit: 13.2,         // m/s2: the most the search asks of the tyres sideways, the bend included, and the most a finished line may
-      nose: 2.2, doubt: 0.35,        // m kept ahead and behind, growing with the square of the seconds ahead
+      grip: 11, limit: 13.2, later: 10.8,   // m/s2: the most the search asks of the tyres sideways, the bend included, the most a finished line may, and more than 0.8 s ahead
+      nose: 2.2, doubt: 0.35, sure: 0.1,   // m kept ahead and behind, growing with the square of the seconds ahead (less when it is that or nothing)
       side: 0.52,                    // m kept at the side by the search (body to body)
       pass: 0.62,                    // and by the finished line: under 0.9 m is a near miss
       least: 0.34,                   // a line that comes nearer than this is thrown away
+      hair: 0.12,                    // unless the car is on it already and nothing better is left: then this will do
       close: 0.45, thrill: 3, brush: 7,   // passing within this of the side, this many m/s quicker, is worth this
       shy: 0.7, shyFee: 0.6,         // sitting beside somebody costs a little
       middle: 0.1, settle: 1.6,      // off a lane's middle; and in the quiet stretch before the hand-over
       quiet: 0.9, still: 9,          // s before the hand-over the line is straight, and how much a move costs from then on
+      settleLean: 2.4, joinIn: 160,  // s before the hand-over from which a lean is no longer followed; m within which somebody can be followed out of trouble
       after: 2.9,                    // s after the hand-over the lane must stay free: what comes later is the player's
       farLeft: 0.35,                 // the far left lane is the free ride, and where the spikes are
       push: 0.55, slide: 0.05, stray: 0.6,   // changing the sideways speed; moving sideways; still moving at the end

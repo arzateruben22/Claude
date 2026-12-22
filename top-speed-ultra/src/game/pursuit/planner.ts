@@ -29,6 +29,7 @@ const CELL = LANE_W / 12;                          // ... across the road in twe
 const VM = 4, NV = 2 * VM + 1, UM = 2;             // sideways speed in cells a step (1.22 m/s each), and how much a step may change it
 const MAXJ = 200, BLOCK = 1e6, BIG = 1e9;
 const MAXE = MAXO * 14;
+const FOLLOW = P.speeds.findIndex((s) => s.follow > 0);
 /** a car on another road is given by where it will be at these moments (s): addAlong */
 export const KNOTS = [0, 0.6, 1.2, 2, 3, 4.4];
 const VL = 100, VSTEP = 10;                        // the speed the road allows, sampled every 10 m for 1 km
@@ -152,32 +153,46 @@ export class Planner {
   // ------------------------------------------------------------------------------------------------- the plan
   /** plan from here: the car at `d0` moving sideways at `vd0` with `ad0`, `v0` along the road, `pull(v)` its acceleration flat
    *  out. `mine`: half its length and width. Returns whether a clear line was found (if not, the best brake it has) */
-  plan(d0: number, vd0: number, ad0: number, v0: number, pull: (v: number) => number, hl: number, hw: number, wish: Wish) {
+  plan(d0: number, vd0: number, ad0: number, v0: number, pull: (v: number) => number, hl: number, hw: number, wish: Wish, age = -1) {
     this.plans++;
     this.kEnd = clamp(Math.floor((wish.left - P.quiet) / DT), 0, K); this.until = wish.left + P.after;
-    this.columns(d0, wish);
-    let best = BIG, found = false;
-    const lead = this.leadSpeed(d0, hl, hw);
-    this.ad0 = ad0;
+    const lead = this.leadSpeed(d0, hl, hw), B = P.speeds.length - 1;
+    this.ad0 = ad0; this.best = BIG; this.doubt = P.doubt;
+    // (with the hand-over in sight nobody's lean starts another move)
+    const calm = this.calm; calm.left = wish.left; calm.at = wish.at;
+    let w = wish.lean && wish.left < P.settleLean ? calm : wish;
+    this.columns(d0, w);
     for (let p = 0; p < P.speeds.length; p++) {
-      const fee = P.speeds[p].fee;
-      if (found && best <= fee) break;                           // no slower one can be cheaper
-      this.tries++;
-      this.motion(p, v0, pull, lead);
-      this.blocks(hl, hw);
-      this.price1(wish);
-      const c = this.search(d0, vd0);
-      if (c >= BLOCK) continue;
-      this.string(d0, vd0, ad0);
-      const g = this.check();
-      if (this.short < 0) continue;
-      const total = c + fee;
-      if (total < best) { best = total; this.keep(p, g, total); found = true; }
+      if (this.best <= P.speeds[p].fee) break;                   // no slower one can be cheaper
+      this.attempt(p, lead, P.speeds[p].fee, d0, vd0, ad0, v0, pull, hl, hw, w);
     }
+    // nothing, with the player's wishes: once more without them
+    if (this.best >= BIG && (w.lean || w.gems.length)) {
+      w = calm; this.columns(d0, w);
+      for (let p = 0; p <= B && this.best >= BIG; p++) this.attempt(p, lead, P.speeds[p].fee, d0, vd0, ad0, v0, pull, hl, hw, w);
+    }
+    // the way it was already on may still be good: what looked safe from further off is not given up for a doubt
+    this.doubt = P.sure;
+    if (this.best >= BIG && age >= 0 && this.ready) {
+      const o = this.old, s0 = this.at(age, o).s;
+      for (let i = 0; i <= N; i++) { this.at(age + i * H, o); this.x[i] = o.d; this.ps[i] = o.s - s0; this.pv[i] = o.v; }
+      for (let i = 1, a = age / H; i <= N; i++) if (i + a > N) { this.x[i] = this.x[i - 1]; this.pv[i] = this.pv[i - 1]; this.ps[i] = this.ps[i - 1] + this.pv[i] * H; }
+      this.bends(); this.blocks(hl, hw);
+      const g = this.check();
+      if (this.short + P.least > P.hair) { this.best = P.speeds[FOLLOW].fee; this.keep(this.profile, g, this.best); }
+    }
+    // still nothing: fall in behind somebody, whoever it is, and go through where he goes (the only open lane past a strip is often his)
+    for (let i = 0; i < this.n && this.best >= BIG; i++) {
+      if (this.flat[i] || this.os[i] < -12 || this.os[i] > P.joinIn || this.ov[i] > v0 - 1.5) continue;
+      let had = false;
+      for (let j = 0; j < i; j++) if (!this.flat[j] && this.os[j] > -12 && this.os[j] < P.joinIn && Math.abs(this.ov[j] - this.ov[i]) < 1.5) had = true;
+      if (!had) this.attempt(FOLLOW, this.ov[i], P.speeds[FOLLOW].fee, d0, vd0, ad0, v0, pull, hl, hw, w, P.speeds[B].lift);
+    }
+    const found = this.best < BIG;
     if (!found) {
       // nothing is clear at any speed: brake hard, along the least bad way across or straight on, whichever stays clear longer
       const p = P.speeds.length - 1, { x } = this;
-      this.motion(p, v0, pull, 0); this.blocks(hl, hw); this.price1(wish, true);
+      this.motion(p, v0, pull, 0); this.blocks(hl, hw); this.price1(w, true);
       this.search(d0, vd0); this.string(d0, vd0, ad0);
       const across = this.free();
       for (let i = 0; i <= N; i++) this.spareX[i] = x[i];
@@ -188,6 +203,21 @@ export class Planner {
     this.ready = true;
     return found;
   }
+  // one speed tried: the cheapest way at it, pulled tight and checked; kept if it is the best yet
+  private attempt(p: number, lead: number, fee: number, d0: number, vd0: number, ad0: number, v0: number, pull: (v: number) => number, hl: number, hw: number, wish: Wish, lift = P.speeds[p].lift) {
+    this.tries++;
+    this.motion(p, v0, pull, lead, lift);
+    this.blocks(hl, hw);
+    this.price1(wish);
+    const c = this.search(d0, vd0);
+    if (c >= BLOCK) return;
+    this.string(d0, vd0, ad0);
+    const g = this.check(), total = c + fee;
+    if (this.short >= 0 && total < this.best) { this.best = total; this.keep(p, g, total); }
+  }
+  private old = { d: 0, vd: 0, ad: 0, jd: 0, v: 0, s: 0 };
+  private best = BIG; private doubt = P.doubt;
+  private readonly calm: Wish = { lean: 0, left: 0, gems: [], at: 0 };      // the ride with nobody asking for anything
   private keep(p: number, g: number, c: number) {
     for (let i = 0; i <= N; i++) { this.d[i] = this.x[i]; this.s[i] = this.ps[i]; this.v[i] = this.pv[i]; }
     this.profile = p; this.gap = g; this.price = c;
@@ -203,8 +233,8 @@ export class Planner {
     return near < 1e9 ? v : 30;
   }
   // the car's own motion at speed `p` of the table
-  private motion(p: number, v0: number, pull: (v: number) => number, lead: number) {
-    const { lift, secs, follow } = P.speeds[p], { ps, pv, vmax } = this;
+  private motion(p: number, v0: number, pull: (v: number) => number, lead: number, lift = P.speeds[p].lift) {
+    const { secs, follow } = P.speeds[p], { ps, pv, vmax } = this;
     ps[0] = 0; pv[0] = v0;
     for (let i = 0; i < N; i++) {
       const v = pv[i], t = i * H, g = Math.min(VL - 1, ps[i] / VSTEP), k = g | 0;
@@ -215,6 +245,10 @@ export class Planner {
       if (v1 > cap) v1 = Math.max(cap, v - P.hard * H);
       pv[i + 1] = v1; ps[i + 1] = ps[i] + (v + v1) * 0.5 * H;
     }
+    this.bends();
+  }
+  private bends() {
+    const { ps, pv } = this;
     for (let i = 0; i <= N; i++) { const g = Math.min(VL - 1e-3, ps[i] / VSTEP), k = g | 0; this.bend[i] = (this.kap[k] + (this.kap[k + 1] - this.kap[k]) * (g - k)) * pv[i] * pv[i]; }
   }
   // which parts of the road are taken, and when
@@ -226,7 +260,7 @@ export class Planner {
       let r0 = this.alongOf(i, 0) - ps[0], d0 = this.sideOf(i, 0);
       for (let f = 0; f < N && f * H < this.until; f++) {
         const t = (f + 1) * H, r1 = this.alongOf(i, t) - ps[f + 1], d1 = this.sideOf(i, t);
-        const reach = reach0 + P.doubt * t * t * (flat ? 0 : 1);
+        const reach = reach0 + this.doubt * t * t * (flat ? 0 : 1);
         if ((r0 < reach && r0 > -reach) || (r1 < reach && r1 > -reach) || r0 * r1 < 0) {
           if (this.ne < MAXE) {
             const e = this.ne++;
@@ -414,11 +448,12 @@ export class Planner {
       if (o - room(P.least, f) < short) short = o - room(P.least, f);
     }
     this.short = short;
+    // (a move that only just fits is not planned for later: by then it would not fit)
     // (what the wheel is asked for: the push, and the turning in early for its change)
     let a = this.ad0;
     for (let i = 1; i < N; i++) {
       const b = (x[i + 1] - 2 * x[i] + x[i - 1]) / (H * H);
-      if (Math.abs(this.bend[i] - b - (this.lag * (b - a)) / H) > P.limit) this.short = Math.min(short, -1);
+      if (Math.abs(this.bend[i] - b - (this.lag * (b - a)) / H) > (this.doubt < P.doubt || i * H < 0.8 ? P.limit : P.later)) this.short = Math.min(short, -1);
       a = b;
     }
     return g;

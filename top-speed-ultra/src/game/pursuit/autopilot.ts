@@ -59,9 +59,21 @@ export class Autopilot {
   calm(T: Traffic, path: Path, s: number) {
     for (const c of T.cars) {
       if (c.path === path && (c.s < s - 90 || c.s > s + 520)) continue;
-      if (c.t < 0 && c.decide < 2) c.decide = 2;
+      if (c.decide < 2) c.decide = 2;                             // (one just finishing a change too: it would start the next as it lands)
       if (c.cop) { c.ram = 0; if (c.ramT !== undefined && c.ramT < 2) c.ramT = 2; }
     }
+  }
+
+  /** may `lane` be the only one left open past something laid across the road at `s`, while it drives? Nobody in it that it would have to go
+   *  round first, and nobody there as it comes: a way back in behind a car at the last moment is no way. (For whoever lays spikes) */
+  fair(T: Traffic, path: Path, p: CarPhysics, lane: number, s: number) {
+    const t = (s - p.s) / Math.max(10, p.vx);
+    for (const c of T.cars) {
+      if (c.path !== path || (path.laneOf(c.d) !== lane && !(c.t >= 0 && c.to === lane))) continue;
+      const then = c.s + c.v * t;
+      if (then > s - 45 && then < s + 45 || (c.s > p.s - 8 && then < s + 45)) return false;
+    }
+    return true;
   }
 
   /** what is on the road: every car on it (or on a road that shares its lanes here), and what lies on it */
@@ -77,7 +89,11 @@ export class Autopilot {
       }
       const ds = c.s - p.s;
       if (ds < -70 || ds > far) continue;
-      if (c.t >= 0) plan.add(ds, c.d, c.v * scale, c.acc * scale * scale, cl.len / 2, cl.wid / 2, path.laneCenter(c.to), c.t, Math.max(0, c.sigT) / scale, (c.cop ? 1.1 : c.bold ? 2 : 3) / scale);
+      if (c.t >= 0) {
+        // (a long one swings its corners out as it crosses over)
+        const takes = c.cop ? 1.1 : c.bold ? 2 : 3, to = path.laneCenter(c.to), swing = (cl.len / 2) * Math.min(0.15, (1.5 * Math.abs(to - c.d)) / (takes * Math.max(8, c.v)));
+        plan.add(ds, c.d, c.v * scale, c.acc * scale * scale, cl.len / 2, cl.wid / 2 + Math.min(1.2, swing), to, c.t, Math.max(0, c.sigT) / scale, takes / scale);
+      }
       else plan.add(ds, c.d, c.v * scale, clamp(c.acc, -10, 4) * scale * scale, cl.len / 2, cl.wid / 2);
     }
     for (const h of this.hazards) if (h.path === path && h.s > p.s - 5 && h.s < p.s + far) plan.add(h.s - p.s, h.d, 0, 0, h.hl, h.hw, h.d, 0, 0, 0, 0, true);
@@ -150,7 +166,8 @@ export class Autopilot {
   private replan(p: CarPhysics, path: Path, T: Traffic, scale: number, vd: number) {
     const n = this.survey(this.plan, p, path, T, scale, vd);
     this.wish.at = p.s;
-    if (!this.plan.plan(n.d, n.vd, n.ad, n.v, this.pull, SPEC.halfL, SPEC.halfW, this.wish)) this.seen.blind++;
+    const on = this.plan.ready && this.since < 1 && Math.abs(this.plan.at(this.since, this.soon).d - n.d) < 1e-3;      // (still on its line)
+    if (!this.plan.plan(n.d, n.vd, n.ad, n.v, this.pull, SPEC.halfL, SPEC.halfW, this.wish, on ? this.since : -1)) this.seen.blind++;
     this.since = 0;
   }
   /** its time is up and the car can be given back: straight, in its lane, nobody close ahead */

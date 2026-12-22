@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 import { headlessGame } from './headless-game.mjs';
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
-const N = +arg('n', 500), HEATS = arg('heats', '2,3,4,5').split(',').map(Number), SEED = +arg('seed', 1), ONLY = arg('only', 'drives,rings,rules').split(','), WHY = process.argv.includes('--why'), ONE = +arg('one', -1), KIND = arg('kind', '');
+const N = +arg('n', 500), HEATS = arg('heats', '2,3,4,5').split(',').map(Number), SEED = +arg('seed', 1), ONLY = arg('only', 'drives,rings,rules').split(','), WHY = process.argv.includes('--why'), ONE = +arg('one', -1), KIND = arg('kind', ''), TRACE = process.argv.includes('--trace');
 const MPH = 2.236936, DT = 1 / 120;
 const { M } = await headlessGame({ extra: `export { cleanStretch } from './src/game/pursuit/ring'; export { DROPS } from './src/game/pursuit/drops-table';` });
 const D = M.DROPS, A = D.autopilot;
@@ -51,21 +51,25 @@ if (ONLY.includes('drives')) for (const heat of HEATS) {
   for (let n = 0; done < (ONE >= 0 ? 1 : N) && skipped < 200; n++) {
     if (ONE >= 0) n = ONE;
     const seed = SEED * 1000003 + heat * 100000 + n, r = await chase(heat, seed, CARS[n % 4]);
-    if (g.over || !g.path.main || g.path.lanes < D.ring.lanes) { skipped++; if (ONE >= 0) break; continue; }
+    // as a ring is met: nobody just ahead in the lane, the car under control (a ring lies over a lane no car is about to reach)
+    for (let i = 0; i < 24 && !g.over && !(g.drops.pilot.clearAhead(g.phys, g.path, g.traffic) > 1.5 && Math.abs(g.phys.vy) < 1.5 && Math.abs(Math.sin(g.phys.psi - g.path.heading(g.phys.s))) * g.phys.vx < 4); i++) g.fastForward(0.25, {}, 50);
+    if (g.over || g.path.main && !M.cleanStretch(g.net, g.path, g.phys.s, Math.min(g.path.end - g.phys.s - 1, D.ring.room)) || g.path.end - g.phys.s < D.ring.room || !g.path.main || g.path.lanes < D.ring.lanes) { skipped++; if (ONE >= 0) break; continue; }
     done++;
     const p = g.phys, road = g.path, kind = KIND || (n % 10 < 5 ? 'free' : n % 10 < 9 ? 'lean' : 'brake'), K = kinds[kind];
     used.add(road.label);
     // spikes: from Heat 3, on half the drives, a strip or two across all but one or two of the lanes (the crazier Pursuit's)
     const P = g.drops.pilot; P.hazards.length = 0; const strips = [];
     if (heat >= 3 && n % 2) strips.push(p.s + p.vx * 3.5, p.s + p.vx * 7.5);
-    // the crazier Pursuit's own rule for a wave (its Squad.stripMask): every lane may close but one, within reach and with nobody in
-    // it where you will meet the strip; no such lane, no strip
+    // the crazier Pursuit's own rule for a wave (its Squad.stripMask): 2, 3 or 4 lanes by the heat, those nearest you first, and one
+    // open within its reach of one lane (it takes the least crowded; while the Autopilot drives it must be a fair one: Autopilot.fair)
     const lay = (s) => {
-      const t = (s - p.s) / p.vx, me = road.laneOf(p.d), ok = [];
-      for (let l = 0; l < road.lanes; l++) if (Math.abs(l - me) <= 2 && !g.traffic.cars.some((c) => c.path === road && (road.laneOf(c.d) === l || (c.t >= 0 && c.to === l)) && Math.abs(c.s + c.v * t - s) < 45)) ok.push(l);
+      const n = road.lanes, me = road.laneOf(p.d), ok = [];
+      for (let l = 0; l < n; l++) if (Math.abs(l - me) <= 1 && P.fair(g.traffic, road, p, l, s)) ok.push(l);
       if (!ok.length) return;
-      const open = ok[Math.floor(r() * ok.length)];
-      for (let l = 0; l < road.lanes; l++) if (l !== open) P.hazards.push({ path: road, s, d: road.laneCenter(l), hl: 0.4, hw: 1.83 });
+      const open = ok[Math.floor(r() * ok.length)], shut = [];
+      let left = Math.min(n - 1, [0, 0, 0, 2, 3, 4][heat]); if (n - left < 2 && heat < 5) left = n - 2;
+      for (let d = 0; d < n && left > 0; d++) for (const l of d ? [me - d, me + d] : [me]) if (l >= 0 && l < n && l !== open && left > 0) { shut.push(l); left--; }
+      for (const l of shut) P.hazards.push({ path: road, s, d: road.laneCenter(l), hl: 0.4, hw: 1.83 });
     };
     const hits0 = g.collisions, near0 = g.nearMisses, over0 = g.overtakes, touch0 = touches, brakeAt = kind === 'brake' ? 1 + r() * 8 : 99;
     let lean = 0, leanT = 0, k = 0, vs = 0, last = road.laneOf(p.d), lc = 0, spike = 0, ps = p.s, wrong = '';
@@ -76,6 +80,7 @@ if (ONLY.includes('drives')) for (const heat of HEATS) {
       if (heat < 5 && g.pur.t > (heat - 1) * 30 + 20) g.pur.t = (heat - 1) * 30 + 5;
       g.fastForward(DT, { steer: lean, brake: k * DT > brakeAt ? 1 : 0 }); k++; vs += p.vx;
       for (const h of P.hazards) if (ps < h.s && p.s >= h.s) { sum.strips++; if (Math.abs(p.d - h.d) < h.hw + M.SPEC.halfW - 0.4) spike++; }
+      if (TRACE && k % 30 === 0) console.log(`     ${P.t.toFixed(2)} d ${p.d.toFixed(2)} vd ${(P.vd ?? 0).toFixed(1)} v ${p.vx.toFixed(1)} prof ${P.plan.profile} blind ${P.seen.blind} off ${P.seen.off.toFixed(2)} | ` + g.traffic.cars.filter((c) => c.path === g.path && c.s - p.s > -12 && c.s - p.s < 160).sort((a, b) => a.s - b.s).slice(0, 9).map((c) => `${(c.s - p.s).toFixed(0)}:${c.d.toFixed(1)}@${c.v.toFixed(0)}${c.cop ? 'P' : ''}${c.t >= 0 ? '>' + g.path.laneCenter(c.to).toFixed(0) : ''}`).join(' ') + ' | ' + [...new Set(P.hazards.filter((h) => h.s > p.s).map((h) => (h.s - p.s).toFixed(0) + 'm open ' + [...Array(road.lanes).keys()].filter((l) => !P.hazards.some((q) => q.s === h.s && Math.abs(q.d - road.laneCenter(l)) < 1)).map((l) => road.laneCenter(l).toFixed(1))))].join(';'));
       ps = p.s; const l = g.path.laneOf(p.d); if (l !== last) { lc++; last = l; }
       if (g.path !== road && g.path !== road.next) wrong = g.path.label || 'a ramp';
     }
@@ -93,6 +98,7 @@ if (ONLY.includes('drives')) for (const heat of HEATS) {
     P.hazards.length = 0;
   }
   const f = (x) => `${(x.got / x.n).toFixed(2)} of ${(x.laid / x.n).toFixed(2)}`;
+  if (!done) { console.log('(no such start)'); continue; }
   console.log(`Heat ${heat}: ${done} activations on ${used.size} carriageways, ${bad.length} bad; mean ${(sum.v / done * MPH).toFixed(0)} mph, ${(sum.pass / done).toFixed(1)} passes, ${(sum.near / done).toFixed(1)} near misses, ${(sum.lc / done).toFixed(1)} lanes changed; spike rows crossed clean ${sum.strips}; plans with no clear way ${sum.blind}; `
     + `gems taken hands off ${f(kinds.free)}, leaning ${f(kinds.lean)}, braked out ${f(kinds.brake)}; hand-over: at most ${sum.rel.toFixed(2)} degrees off, ${sum.mid.toFixed(2)} m off its lane, at least ${sum.clear.toFixed(1)} s clear, at most ${sum.more.toFixed(1)} s late; ${skipped} starts wrecked before it; ${((performance.now() - t0) / done).toFixed(0)} ms each`);
   for (const b of bad.slice(0, 40)) console.log('   ' + b);
