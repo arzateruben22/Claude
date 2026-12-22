@@ -2079,6 +2079,12 @@ deployed: opening the Cloudflare and Supabase accounts, paying, and turning it o
 Screenshot: `bugs/2026-12-21-ultra-freeze/iphone-v96.png` (upright iPhone, Retro picture, I-405 North, 70 mph, 0.00 mi, the camera low
 behind the car and looking at the road). First priority: fixed before v97's features.
 
+## 2026-12-21 ~10:00 PM PT: a story pack for a YouTube video about making the game
+
+The owner sent a prompt asking for `AppStoreGame_StoryPack.zip` (true story, numbers, timeline, old versions, clips, art and sound) for
+another session that edits the video. Built outside the repo, on copies; nothing in the game changes and nothing is published. No
+real name, email, address, keys, bank or tax details.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
