@@ -1,0 +1,4 @@
+cd /home/user/Claude/.claude/worktrees/neonui/top-speed-ultra
+H=/home/user/Claude/.claude/worktrees/heat/top-speed-ultra/dist/top-speed-ultra.html
+timeout 900 node /tmp/claude-0/s/578810119474/scratchpad/neonui/cap.mjs $H /tmp/claude-0/s/578810119474/scratchpad/neonui/cap std; timeout 900 node /tmp/claude-0/s/578810119474/scratchpad/neonui/cap.mjs $H /tmp/claude-0/s/578810119474/scratchpad/neonui/cap retro
+node /tmp/claude-0/s/578810119474/scratchpad/neonui/lab/prep.mjs; node /tmp/claude-0/s/578810119474/scratchpad/neonui/lab/shoot.mjs /tmp/claude-0/s/578810119474/scratchpad/neonui/lab/v1.json /tmp/claude-0/s/578810119474/scratchpad/neonui/shots; node /tmp/claude-0/s/578810119474/scratchpad/neonui/lab/shoot.mjs /tmp/claude-0/s/578810119474/scratchpad/neonui/lab/s1.json /tmp/claude-0/s/578810119474/scratchpad/neonui/shots; ls /tmp/claude-0/s/578810119474/scratchpad/neonui/shots

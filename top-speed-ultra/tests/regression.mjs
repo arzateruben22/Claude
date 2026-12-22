@@ -3,7 +3,7 @@
 //
 //   npm run build && npm test             every group
 //   npm test -- --only=modes,survival     some groups (boot, interchanges, survival, modes, abilities,
-//                                         progression, render, phone, nav-hud, launch, store, store-founders, store-live, venues,
+//                                         progression, render, phone, cops-robbers, nav-hud, launch, store, store-founders, store-live, venues,
 //                                         venues-trips, economy, economy-garage, economy-hyper, economy-venue, economy-lot57, economy-phone, perf,
 //                                         cast, cast-seat, cast-seat-phone, cast-venues,
 //                                         cast-pack, cast-pack-seat, cast-pack-seat-phone, cast-pack-venues, scarlatta,
@@ -1801,8 +1801,9 @@ await group('survival', async (use) => {
   });
   // the OC Hypercar in Speed Survival (owner mode for the test): its race tune, never Unleashed in a scored mode, on the
   // first check's mark in the same seeded heavy traffic, at the suite's handling (SUITE_HANDLING runs it per profile).
-  // carTop() is the game's flat-out estimate from gearing and drag (the rivals' pace): 234 mph for the race tune, 341
-  // for Unleashed
+  // carTop() is the game's flat-out estimate from gearing and drag (the rivals' pace): 292 mph for the race tune, 405
+  // for Unleashed (232 and 341 until the faster cars of 2026-12-21, when this asked for under 240 and a grip of 1.04:
+  // the race tune is the Tempesta's numbers field for field, and the Tempesta's grip is 1.06 now)
   // (The patrol is off here as it is for the first check, since 2026-12-21: g.start() switches Pursuit's patrol back on,
   // and what ended this run was never the driving: the end reason is "Busted". With the patrol on, the autopilot is
   // busted in 1 of 8 seeded runs (seeds 3 to 10) on the build before the max-heat steering and on the one after, and
@@ -1824,7 +1825,7 @@ await group('survival', async (use) => {
       g.endRun = end;
       return { why, car: g.driving, live: g.hyper.live, grip: g.carGrip, carTop: g.carTop(), h: g.phys.handling, score: g.score, best: g.bestStreak, passes: g.overtakes, near: g.nearMisses, over: g.over, top: g.top };
     });
-    expect(r.car === 'oc-hyper' && !r.live && r.grip === 1.04 && r.carTop * MPH < 240, `not the race tune: ${JSON.stringify(r)}`);
+    expect(r.car === 'oc-hyper' && !r.live && r.grip === 1.06 && r.carTop * MPH < 300, `not the race tune: ${JSON.stringify(r)}`);
     expect(r.h === HANDLING, `the run drove at handling ${r.h}, not the suite's ${HANDLING}`);
     expect(!r.over, `the run ended (${r.why})`);
     expect(r.score > 0 && r.best > 5, `score ${fmt(r.score)}, best streak ${fmt(r.best)} s`);
@@ -2592,6 +2593,7 @@ await group('modes', async (use) => {
     return `survival with a route (${r.routed ? 'set' : 'none'}): offered ${r.offered}, setAutoDrive ${r.took}, HUD offer ${r.hudOffer}`;
   });
   // the hypercar's two tunes: Unleashed in Free Drive, its race tune (the scored one) in Speed Survival
+  // (2026-12-21: the race tune is the Tempesta's 286 mph; carTop's own estimate of it is 292, 229 before: under 300, was 240)
   await check('the hypercar: Unleashed in Free Drive, its race tune in Speed Survival', async () => {
     const r = await game(page, async () => {
       const g = window.__game, s = { ...g.settings, owner: true };
@@ -2602,7 +2604,7 @@ await group('modes', async (use) => {
       g.chooseOwnerCar('rossini-gt'); g.updateSettings({ ...g.settings, owner: false });
       return out;
     });
-    expect(r.free.car === 'oc-hyper' && r.survival.car === 'oc-hyper' && r.free.top > r.survival.top + 20 && r.survival.top <= 240, JSON.stringify(r));
+    expect(r.free.car === 'oc-hyper' && r.survival.car === 'oc-hyper' && r.free.top > r.survival.top + 20 && r.survival.top < 300, JSON.stringify(r));
     return `flat out: Free Drive ${r.free.top} mph (Unleashed), Speed Survival ${r.survival.top} mph (race tune)`;
   });
   // ------------------------------------------------------------------------------------------------- the Midnight Performance menu
@@ -3148,6 +3150,259 @@ await group('modes', async (use) => {
     await page.waitForSelector('.sheet.home .modes');
     expect(r.menu && g.cards > 0 && g.slots === g.cards, `slots: ${JSON.stringify([r, g])}`);
     return `menu slot present; ${g.slots} of ${g.cards} garage cards have an unlock slot`;
+  });
+});
+
+// Cops & Robbers (2026-12-21, owner-refs/briefs/cops-and-robbers-2026-12-21.md): the menu's third card, a 90 s round of tag
+// for a bag of cash against the computer in Anaheim. The rules themselves are unit-tested (tests/cops-robbers.mjs) and
+// played headless (tests/cops-robbers-play.mjs); these checks drive the built game.
+await group('cops-robbers', async (use) => {
+  const { page } = await use({ size: [1440, 900] });
+  const banned = /online|multiplayer|\brivals\b|\bRaces?\b|Time Trial/i;
+  const menu = async (w, h) => {
+    await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(500);
+    return game(page, () => {
+      // (the layout boxes, before the cards' slant: a slanted card's bounding box reaches over its neighbour's)
+      const R = (e) => { const b = e.getBoundingClientRect(), w = e.offsetWidth, h = e.offsetHeight, cx = (b.left + b.right) / 2, cy = (b.top + b.bottom) / 2; return { l: cx - w / 2, r: cx + w / 2, t: cy - h / 2, b: cy + h / 2 }; };
+      const cells = [...document.querySelectorAll('.modes > .mode-cell, .modes > .tag-cell')].map(R);
+      const radios = [...document.querySelectorAll('.modes [role="radio"]')].map((b) => b.querySelector('.mode-text b')?.textContent);
+      const overlap = cells.some((a, i) => cells.some((c, j) => j > i && a.l < c.r - 2 && c.l < a.r - 2 && a.t < c.b - 2 && c.t < a.b - 2));
+      return { radios, overlap, cells: cells.length, inside: cells.every((c) => c.l >= 0 && c.r <= innerWidth) };
+    });
+  };
+  await check('cops-robbers: the menu has three cards (Free Drive, Pursuit, Cops & Robbers) at 1440 and 375, none overlapping; picked, it says "vs the computer" and nothing of online play', async () => {
+    const wide = await menu(1440, 900), narrow = await menu(375, 812);
+    for (const r of [wide, narrow]) expect(r.radios.join() === 'Free Drive,Pursuit,Cops & Robbers' && !r.overlap && r.inside && r.cells === 3, JSON.stringify(r));
+    // (owner, 2026-12-21, "ultra seamless menu": a tap on the card plays at once, so this check selects it with the arrow keys)
+    await page.locator('.mode-cell [role="radio"]').first().focus();
+    for (let i = 0; i < 3 && await page.locator('.tag-cell [aria-checked="true"]').count() === 0; i++) await page.keyboard.press('ArrowDown');
+    const r = await game(page, () => ({ selected: window.__game.inAttract && !window.__game.tagState(), checked: document.querySelector('.tag-cell [role="radio"]')?.getAttribute('aria-checked'), others: [...document.querySelectorAll('.mode-cell [aria-checked="true"]')].length,
+      net: document.querySelectorAll('.mp-net').length, go: document.querySelector('.mp-go .go')?.textContent, text: document.querySelector('.overlay.menu')?.innerText ?? '', modes: document.querySelector('.mp-modes')?.innerText ?? '' }));
+    await page.screenshot({ path: path.join(OUT, 'cops-robbers-menu-375.png') });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    expect(r.checked === 'true' && r.others === 0 && r.net === 0 && r.selected && r.go === 'Play' && /vs the computer/i.test(r.text), JSON.stringify({ ...r, text: undefined }));
+    // (the whole menu: nothing of online play; the modes: no race either. A phone's tab bar has always had a "Race" tab)
+    expect(!/online|multiplayer|\brivals\b|Time Trial/i.test(r.text) && !banned.test(r.modes), `the menu says: ${(/.{0,40}(online|multiplayer|rivals|Time Trial).{0,40}/i.exec(r.text) ?? /.{0,40}(Races?).{0,40}/i.exec(r.modes) ?? [''])[0]}`);
+    return `${wide.radios.join(' / ')} at 1440 and 375; picked: "${r.go}", no connection switch`;
+  });
+  // one tap (2026-12-21): no second button, no loading screen over the menu, and the first picture of the drive is from the seat
+  await check('cops-robbers: one tap on the card plays: no loading screen on the way, in the seat from the first frame, the mitt on your hand, you the Cop and the gold car ahead; the first line says what to do', async () => {
+    await page.evaluate(() => { try { localStorage.removeItem('oc.tag.taught.v1'); } catch { /* fine */ }
+      window.__tagWay = { load: 0, frames: 0, outside: 0, first: null }; const w = window.__tagWay, g = window.__game;
+      const see = () => { if (w.stop) return; if (document.querySelector('.loadbar, .loading-screen')) w.load++; if (!g.inAttract && g.tag) { w.frames++; const d = Math.hypot(g.camera.position.x - g.car.root.position.x, g.camera.position.z - g.car.root.position.z); w.first ??= { cam: g.cam, d: +d.toFixed(2) }; if (g.cam !== 'cockpit' || d > 3) w.outside++; } requestAnimationFrame(see); }; see(); });
+    await page.locator('.tag-cell > [role="radio"]').click();
+    await page.waitForFunction(() => !window.__game.inAttract && window.__game.tagState() && document.querySelector('.tag-hud') && window.__tagWay.frames > 4, null, { timeout: 900000, polling: 500 });
+    // (every credit reward with no XP, as paid: driving itself earns fractions of a credit, so the profile's total can't say)
+    await page.evaluate(() => { const g = window.__game, r = g.profile.reward; window.__tagWay.stop = true; window.__tagPays = []; g.profile.reward = function (xp, c) { if (!xp) window.__tagPays.push(c); return r.call(this, xp, c); }; });
+    const r = await game(page, () => { const g = window.__game, s = g.tagState(), u = g.tag?.bot.unit;
+      return { way: window.__tagWay, s: s && { role: s.role, swaps: s.swaps, line: s.line, lesson: s.lesson, ring: s.ring }, guard: g.car.guard, mode: g.mode, city: !!g.city, bot: g.tag?.bot.role, d: u ? Math.round(Math.hypot(u.x - g.phys.x, u.z - g.phys.z)) : -1 }; });
+    expect(r.way.load === 0 && r.way.outside === 0 && r.way.first?.cam === 'cockpit', JSON.stringify(r.way));
+    expect(r.s && r.s.role === 'cop' && r.bot === 'robber' && r.s.lesson && r.guard === 'splash' && r.mode === 'free' && r.city && /Hold (GAS|W): catch the gold car/.test(r.s.line), JSON.stringify(r));
+    return `menu to seat with no loading screen (${r.way.frames} frames watched, all from the seat), Cop first, the gold car ${r.d} m away, "${r.s.line}"`;
+  });
+  await check('cops-robbers: a round never leaves the seat: the camera key, the View button and looking back all do nothing, and the player\'s own view comes back after it', async () => {
+    const r = await game(page, async () => { const g = window.__game, out = [], frames = async (n) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); };
+      g.endTag(); g.setCam('chase'); g.camBlend = 1; g.startTag(); const at = () => Math.hypot(g.camera.position.x - g.car.root.position.x, g.camera.position.y - g.car.root.position.y, g.camera.position.z - g.car.root.position.z);
+      const cam0 = g.cam; g.fastForward(1, { throttle: 0.4 }); await frames(4); g.camBlend = 1; await frames(2);
+      for (const what of ['chase', 'hood', 'free']) { g.setCam(what); await frames(2); out.push([what, g.cam, +at().toFixed(2)]); }
+      g.input.c.lookBack = true; await frames(2); out.push(['back', g.cam, +at().toFixed(2)]); g.input.c.lookBack = false;
+      const view = [...document.querySelectorAll('.tbtn.view')].some((e) => e.getBoundingClientRect().width > 0);
+      g.endTag(); const after = g.cam; g.startTag(); return { cam0, out, view, after }; });
+    expect(r.cam0 === 'cockpit' && r.out.every(([, c, d]) => c === 'cockpit' && d < 3) && !r.view && r.after === 'chase', JSON.stringify(r));
+    return `asked for chase, hood, free and look back: the seat each time; after the round: ${r.after}`;
+  });
+  await check('cops-robbers: the computer\'s Cop closes on a player who sits still (20 s)', async () => {
+    // (as the Robber: the first round opens as Cop now, so the bag is handed to the player first)
+    const r = await game(page, () => { const g = window.__game, d = []; if (g.tagState().role === 'cop') g.forceTag(); const w0 = g.tagState().swaps, s0 = g.tagState();
+      for (let i = 0; i < 20; i++) { g.fastForward(1, { throttle: 0, brake: 1, steer: 0 }); const s = g.tagState(); d.push(s?.rivalAt?.metres ?? -1); if (s?.swaps > w0) break; }
+      return { d0: s0.rivalAt?.metres ?? -1, d, swaps: (g.tagState()?.swaps ?? 0) - w0 }; });
+    expect(r.swaps >= 1 || Math.min(...r.d.filter((x) => x >= 0)) < r.d0 - 20, JSON.stringify(r));
+    return `from ${r.d0} m: ${r.d.join(', ')} m; swaps ${r.swaps}`;
+  });
+  // (owner, 2026-12-21: the paint replaces the touch. This check was "a touch moves the bag"; it now plays the whole swap)
+  await check('cops-robbers: driving into the other car does nothing; three splashes pop the bag, a grab takes it: +$100, the sides swap and the computer\'s car turns its lights on as Cop; every step shows with the sound off', async () => {
+    const r = await game(page, async () => { const g = window.__game, frames = async (n) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); }, out = { drops: [] };
+      const vol = g.settings.volume; g.updateSettings({ ...g.settings, volume: 0 });
+      g.endTag(); g.tagFirst = 1; const at = g.city.graph.locate(-5480, -8780, Math.PI); g.placeCar(at.path, at.s, 0, 0); g.startTag(); const t = g.tag, u = t.bot.unit, still = { throttle: 0, brake: 0, steer: 0 };
+      t.bot.hold = 1e9; const near = (m) => { const q = t.bot.unit; g.placeCar(q.path, q.s - m, q.path.laneOf(q.d), 0); };
+      // bumper to bumper for four seconds (past the 3 s at a round's start when no splash counts): no swap, no splash
+      near(4.5); g.fastForward(4, { throttle: 0.3 }); out.touch = { swaps: g.tagState().swaps, count: g.tagState().splash.count };
+      near(16); g.fastForward(0.4, still); out.fair = g.tagState().splash.fair;
+      for (let i = 0; i < 3; i++) { if (i) near(16);   /* (it drives off once splashed: you keep up) */ g.splashTap(); g.fastForward(1.2, still); g.sendHud?.(); await frames(3); out.drops.push([g.tagState().splash.count, document.querySelectorAll('.tag-drops i[data-on]').length, g.tagState().splash.loose]); }
+      out.loose = g.tagState().splash.loose; out.role = document.querySelector('.tag-role')?.textContent; out.splash = g.splash(); const cash = g.tagState().you;
+      for (let i = 0; i < 40 && g.tagState().splash.loose; i++) g.fastForward(0.2, { throttle: 0.5 });
+      g.fastForward(0.1, still); g.sendHud?.(); await frames(3);
+      const s = g.tagState(); out.after = { role: s.role, swaps: s.swaps, gain: Math.round(s.you - cash), off: !!t.bot.unit?.lightsOff, bot: t.bot.role, hud: document.querySelector('.tag-role')?.textContent };
+      out.notices = g.tagNotices.slice(); g.updateSettings({ ...g.settings, volume: vol }); return out; });
+    expect(r.touch.swaps === 0 && r.touch.count === 0 && r.fair, JSON.stringify(r));
+    expect(r.drops[0][0] === 1 && r.drops[0][1] === 1 && r.drops[1][0] === 2 && r.drops[1][1] === 2 && r.loose && /Grab the bag/i.test(r.role), JSON.stringify(r));
+    expect(r.after.role === 'robber' && r.after.swaps === 1 && r.after.gain >= 100 && r.after.bot === 'cop' && !r.after.off && /Robber/.test(r.after.hud), JSON.stringify(r));
+    return `4 s of bumping: 0 swaps; drops 1, 2, then "${r.role}"; grabbed: +$${r.after.gain}, you Robber, the computer Cop (lights on)`;
+  });
+  await check('cops-robbers: the big moments show for about a second in the one line\'s place, are no notices and pay as they say: the Cop shaken off +$50, the bag won and lost', async () => {
+    const r = await game(page, async () => { const g = window.__game, t = g.tag, out = [], n0 = g.tagState().notices, wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      const show = async () => { g.sendHud?.(); await wait(350); return { text: document.querySelector('.tag-moment')?.textContent ?? '', line: !!document.querySelector('.tag-line-ws'), good: document.querySelector('.tag-moment')?.hasAttribute('data-good') }; };
+      if (g.tagState().role === 'cop') g.forceTag(); out.push(await show());
+      const cash = t.rules.cash[0], run = (d) => t.rules.step(1 / 60, [{ x: 0, z: 0, y: 0, v: 20, venue: false }, { x: d, z: 0, y: 0, v: 20, venue: false }]);
+      const ring = { x: t.rules.ring?.x ?? 0, z: t.rules.ring?.z ?? 0 }; void ring;
+      const ev = []; run(10); for (let d = 10; d < 40; d += 0.4) ev.push(...run(d)); for (const e of ev) if (e.kind === 'shake') g.tagEvent(e);
+      out.push({ ...await show(), n: ev.filter((e) => e.kind === 'shake').length, paid: t.rules.cash[0] - cash });
+      g.forceTag(); out.push(await show());
+      g.fastForward(1.4, { throttle: 0, brake: 0 }); const after = await show();
+      return { out, after, notices: g.tagState().notices - n0 }; });
+    const [won, shook, lost] = r.out;
+    expect(/You got the bag! Run!\+\$100/.test(won.text) && won.good && !won.line, JSON.stringify(won));
+    expect(/Shook the Cop!\+\$50/.test(shook.text) && shook.n === 1 && shook.paid >= 50, JSON.stringify(shook));
+    expect(/Bag gone! Get it back/.test(lost.text) && !lost.good, JSON.stringify(lost));
+    expect(!r.after.text && r.notices === 0, JSON.stringify(r));
+    return r.out.map((o) => o.text).join(' / ');
+  });
+  await check('cops-robbers: splashed three times by the computer\'s Cop you lose the bag: the edges of your view show paint and never its middle; with reduced motion none, and nothing pulses', async () => {
+    const r = await game(page, async () => { const g = window.__game, frames = async (n) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); }, out = {};
+      g.endTag(); g.tagFirst = 0; const at = g.city.graph.locate(-5480, -8780, Math.PI); g.placeCar(at.path, at.s, 0, 0); g.startTag();
+      for (let i = 0; i < 240 && !g.tag.onMe; i++) g.fastForward(0.25, { throttle: 0, brake: 0 });
+      g.sendHud?.(); await frames(2); out.onMe = g.tag.onMe; const v = document.querySelector('.tag-view'); out.view = !!v;
+      out.mid = v ? [...v.children].map((e) => [e.offsetLeft, e.offsetLeft + e.offsetWidth]).every(([l, r]) => r <= innerWidth * 0.2 || l >= innerWidth * 0.8) : null; return out; });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const still = await game(page, () => { const d = document.createElement('div'); d.className = 'tag-view'; document.querySelector('.app').append(d); const b = document.createElement('button'); b.className = 'tag-splash'; b.dataset.fair = ''; document.querySelector('.app').append(b);
+      const o = { view: getComputedStyle(d).display, pulse: getComputedStyle(b).animationName }; d.remove(); b.remove(); return o; });
+    await page.emulateMedia({ reducedMotion: null });
+    expect(r.onMe >= 1 && r.view && r.mid && still.view === 'none' && still.pulse === 'none', JSON.stringify({ ...r, still }));
+    return `splashed ${r.onMe}: paint on the outer fifth only; reduced motion: no view paint, no pulse`;
+  });
+  await check('cops-robbers: F, Enter and a held key each lob; the thrust and ability keys stay out of it; the HUD never says shoot, gun, kill, weapon, ammo, target, online or multiplayer; at most 5 more draw calls', async () => {
+    await game(page, () => { const g = window.__game; g.endTag(); g.tagFirst = 1; g.startTag(); g.tag.bot.hold = 1e9; const q = g.tag.bot.unit; g.placeCar(q.path, q.s - 60, q.path.laneOf(q.d), 0); });
+    const n = () => game(page, () => window.__game.tag.paint.launched[0]);
+    const n0 = await n(); await page.keyboard.press('KeyF'); await page.waitForTimeout(300); await game(page, () => window.__game.fastForward(0.6, {}));
+    const n1 = await n(); await page.keyboard.press('Enter'); await page.waitForTimeout(300); await game(page, () => window.__game.fastForward(0.6, {})); const n2 = await n();
+    const r = await game(page, async () => { const g = window.__game, frames = async (n) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); }, calls = () => { let c = 0; const seen = (o) => { if (!o.visible) return; if (o.isMesh && (!o.isInstancedMesh || o.count > 0)) c++; o.children.forEach(seen); }; [g.splashView.group, g.car.splasher.group, g.tagMarks.group].forEach(seen); return c; };
+      g.splashTap(); g.fastForward(0.3, {}); await frames(3); return { calls: calls(), text: document.querySelector('.app').innerText, aria: [...document.querySelectorAll('.tag-hud [aria-label], .tag-splash')].map((e) => e.getAttribute('aria-label')).join(' '), tris: g.car.splasher.tris }; });
+    const bad = /\b(shoot|gun|kill|weapon|ammo|target|online|multiplayer)/i;
+    expect(n1 === n0 + 1 && n2 === n1 + 1, `lobs ${n0} ${n1} ${n2}`);
+    expect(r.calls <= 9, `${r.calls} meshes for the round (5 for the paint: mitt, globe, balls, marks, bag; 4 for the marks of the driving round)`);
+    expect(!bad.test(r.text) && !bad.test(r.aria), `says: ${bad.exec(r.text + ' ' + r.aria)?.[0]}`);
+    return `F and Enter: one ball each; ${r.calls} meshes for the mitt, paint and marks together (mitt ${r.tris} triangles)`;
+  });
+  await check('cops-robbers: the computer\'s Robber stays inside the ring for 30 s', async () => {
+    const r = await game(page, () => { const g = window.__game, ring = g.tagState().ring, far = [];
+      g.endTag(); g.tagFirst = 1; g.startTag();   // (the player as Cop, sitting still)
+      for (let i = 0; i < 30; i++) { g.fastForward(1, { brake: 1 }); const u = g.tag?.bot.unit; if (u) far.push(Math.round(Math.hypot(u.x - ring.x, u.z - ring.z))); }
+      return { far, r: ring.r, role: g.tagState()?.role, re: g.tag?.bot.reentries }; });
+    expect(r.far.length >= 25 && Math.max(...r.far) <= r.r + 30, JSON.stringify(r));
+    return `furthest ${Math.max(...r.far)} m of ${r.r} m (re-entries ${r.re})`;
+  });
+  await check('cops-robbers: a full round to the result card pays 40 or 20 credits once after 60 s of driving, and at most 3 notices', async () => {
+    // (its own round, the player holding the bag first, so AGAIN below hands it to the computer)
+    const r = await game(page, () => { const g = window.__game; g.endTag(); g.tagFirst = 0; g.startTag(); window.__tagPays.length = 0; g.tag.manual = 61;
+      for (let i = 0; i < 120 && !g.tagState()?.result; i++) g.fastForward(1, { brake: 1 });
+      const s = g.tagState(), n = window.__tagPays.length; g.fastForward(1, { brake: 1 });
+      return { res: s?.result && { win: s.result.win, credits: s.result.credits, you: s.result.you, rival: s.result.rival }, paid: window.__tagPays.slice(0, n).reduce((a, b) => a + b, 0), pays: n, again: window.__tagPays.length - n, notices: g.tagNotices.slice() }; });
+    await page.waitForSelector('.tag-result', { timeout: 240000 });
+    const card = await page.locator('.tag-result').innerText();
+    expect(r.res && r.pays === 1 && r.paid === (r.res.win ? 40 : 20) && r.res.credits === r.paid && r.again === 0, JSON.stringify(r));
+    expect(r.notices.length <= 3 && !r.notices.some((n) => banned.test(n)), r.notices.join(' | '));
+    expect(/Again/i.test(card) && /credits/.test(card), card);
+    return `${r.res.win ? 'won' : 'lost'} $${r.res.you} to $${r.res.rival}, +${r.paid} credits once; notices: ${r.notices.join(' | ')}`;
+  });
+  await check('cops-robbers: AGAIN starts the next round from the same spot with no loading screen, the computer holding the bag first', async () => {
+    const before = await game(page, () => ({ x: window.__game.phys.x, z: window.__game.phys.z }));
+    await page.locator('.tag-result').getByRole('button', { name: 'Again' }).click();
+    const r = await game(page, () => { const g = window.__game, s = g.tagState(); return { s: s && { role: s.role, result: !!s.result }, x: g.phys.x, z: g.phys.z, load: !!document.querySelector('.loadbar'), city: !!g.city }; });
+    const moved = Math.hypot(r.x - before.x, r.z - before.z);
+    expect(r.s && !r.s.result && r.s.role === 'cop' && moved < 2 && !r.load && r.city, JSON.stringify({ ...r, moved }));
+    return `moved ${moved.toFixed(2)} m, you start as Cop`;
+  });
+  await check('cops-robbers: a player who sits still as Cop loses; under 60 s of driving pays nothing; the card goes and Free Drive goes on', async () => {
+    // (no input at all: a held brake is the driver's own input and counts toward the 60 s)
+    const r = await game(page, () => { const g = window.__game, none = { throttle: 0, brake: 0, steer: 0, handbrake: false }; window.__tagPays.length = 0;
+      for (let i = 0; i < 120 && !g.tagState()?.result; i++) g.fastForward(1, none);
+      const s = g.tagState(); const res = s?.result && { win: s.result.win, credits: s.result.credits, why: s.result.why, you: s.result.you, rival: s.result.rival, manual: Math.round(g.tag.manual) };
+      g.fastForward(9, none);
+      return { res, paid: window.__tagPays.length, after: g.tagState(), mode: g.mode, city: !!g.city }; });
+    expect(r.res && !r.res.win && r.res.credits === 0 && /60 s/.test(r.res.why) && r.paid === 0, JSON.stringify(r));
+    expect(r.after === null && r.mode === 'free' && r.city, JSON.stringify(r));
+    return `lost $${r.res.you} to $${r.res.rival}, "${r.res.why}"; back to Free Drive in Anaheim`;
+  });
+  await check('cops-robbers: Auto-drive ends a round unscored; the pause screen offers "Cops & Robbers here" on a street', async () => {
+    const r = await game(page, () => { const g = window.__game; const ok = g.startTag(); window.__tagPays.length = 0; g.autoDrive = true; g.fastForward(0.2, {}); const s = g.tagState(); g.autoDrive = false;
+      return { ok, s, paid: window.__tagPays.length, here: g.tagHere }; });
+    expect(r.ok && r.s === null && r.paid === 0, JSON.stringify(r));
+    await game(page, () => window.__game.setPaused(true));
+    await page.waitForSelector('.panel.paused', { timeout: 60000 });
+    const has = await page.locator('.panel.paused [data-tag-here]').count();
+    await page.locator('.panel.paused [data-tag-here]').click();
+    const s = await game(page, () => ({ s: !!window.__game.tagState(), paused: window.__game.paused, load: !!document.querySelector('.loadbar') }));
+    await game(page, () => window.__game.endTag());
+    expect(has === 1 && s.s && !s.paused && !s.load, JSON.stringify({ has, ...s }));
+    return 'Auto-drive: round over, 0 credits; pause → "Cops & Robbers here" starts a round in place';
+  });
+  // the brief's must-fix 1 (the two-tune rule, CLAUDE.md "Never sell power"): a round is scored, so the two paid cars run
+  // their race tune in it and get their Free Drive tune back after; every other car is unchanged
+  await check('cops-robbers: the OC Hypercar and the Rovente run their race tune in a round (at or under the Tempesta, no thrust) and their Free Drive tune after it; the Rossini GT is unchanged', async () => {
+    const r = await game(page, () => {
+      const g = window.__game, s0 = { ...g.settings }, out = {}, mph = (v) => Math.round(v * 2.236936);
+      g.updateSettings({ ...s0, owner: true });
+      const read = () => ({ top: mph(g.carTop()), hyper: !!g.hyper.live, thrust: !!g.input.thrustLive, v: mph(g.phys.vx) });
+      for (const id of ['rossini-corsa', 'oc-hyper', 'rossini-scarlatta', 'rossini-gt']) {
+        g.endTag(); g.chooseOwnerCar(id); g.applyCarChoice('free'); g.setHyper(id === 'oc-hyper' || id === 'rossini-scarlatta');
+        if (id === 'oc-hyper') g.phys.vx = 120;   // (flat out on the way in: capped to the race tune's top, not above)
+        const free = read(), ok = g.startTag(), round = read(); g.endTag(); const after = read();
+        out[id] = { car: g.carId, ok, free, round, after };
+      }
+      g.chooseOwnerCar('rossini-gt'); g.applyCarChoice('free'); g.updateSettings({ ...g.settings, owner: s0.owner });
+      return out;
+    });
+    const temp = r['rossini-corsa'].round.top;
+    for (const id of ['oc-hyper', 'rossini-scarlatta']) {
+      const c = r[id];
+      expect(c.car === id && c.ok && c.free.top > temp && c.round.top <= temp && !c.round.hyper && !c.round.thrust && c.after.top === c.free.top && c.round.v <= c.round.top, `${id}: ${JSON.stringify(c)}`);
+    }
+    const gt = r['rossini-gt'];
+    expect(gt.ok && gt.round.top === gt.free.top && gt.after.top === gt.free.top && !gt.round.hyper, `rossini-gt: ${JSON.stringify(gt)}`);
+    return `top speed Free Drive / round / after: Hypercar ${r['oc-hyper'].free.top}/${r['oc-hyper'].round.top}/${r['oc-hyper'].after.top} mph (into the round at ${r['oc-hyper'].free.v}, held to ${r['oc-hyper'].round.v}), Rovente ${r['rossini-scarlatta'].free.top}/${r['rossini-scarlatta'].round.top}/${r['rossini-scarlatta'].after.top}, Tempesta ${temp}, Rossini GT ${gt.free.top}/${gt.round.top}/${gt.after.top}`;
+  });
+  // the brief's must-fix 2: other notices are held while a round is live, not dropped
+  await check('cops-robbers: the hourly break reminder raised mid-round is held and appears once when the result card is up', async () => {
+    const r = await game(page, () => {
+      // (the round's gate is inside g.ev.toast, so a spy on it sees each call: the reminder's own call, held, then the
+      // one that shows it; the held list says which was shown)
+      const g = window.__game, calls = []; const o = g.ev.toast; g.ev.toast = (m, k, p) => { if (/Time for a break/.test(m)) calls.push(m); o(m, k, p); };
+      const brk = () => g.tagHeld.filter((h) => /Time for a break/.test(h[0])).length;
+      const ok = g.startTag(); g.onProgress({ type: 'break' }); g.onProgress({ type: 'break' }); g.fastForward(0.5, { brake: 1 });
+      const during = { calls: calls.length, held: brk() };
+      g.tag.rules.t = 89.95; g.fastForward(0.3, { brake: 1 });
+      const result = !!g.tagState()?.result, after = { calls: calls.length, held: brk() };
+      g.fastForward(1, { brake: 1 }); g.endTag();
+      const end = { calls: calls.length, held: brk() };
+      g.ev.toast = o;
+      return { ok, during, result, after, end };
+    });
+    // two raised mid-round: both calls held as one; the result card shows it once (one more call), the exit adds none
+    expect(r.ok && r.during.held === 1 && r.result && r.after.held === 0 && r.after.calls === r.during.calls + 1 && r.end.calls === r.after.calls, JSON.stringify(r));
+    return `raised twice mid-round: held ${r.during.held}, shown 0 times; at the result card shown once; after the round no more`;
+  });
+  // step 7 (2026-12-22): the Diamond Boulevard stash. The walk itself (park, get out, take it, Drive on, the Cop at the
+  // entrance) is played in tests/cops-robbers-stash.mjs and tests/anaheim-park.mjs --tag; this checks the drive's side.
+  await check('cops-robbers: the stash is marked for the Robber only (a gold beam over Diamond Boulevard, a "Stash · Diamond Blvd" line with metres), Park is for the stash only, and the marks stay within 4 draw calls', async () => {
+    const r = await game(page, async () => {
+      const g = window.__game, frames = async (n) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); };
+      g.endTag(); g.tagFirst = 0;
+      // (on the round's own start street, in the Platinum Triangle's arena, which holds the lot: the checks above leave
+      // the car wherever their chases ended, and an in-place ring elsewhere need not hold Diamond Boulevard)
+      const at = g.city.graph.locate(-5480, -8780, Math.PI); g.placeCar(at.path, at.s, 0, 0);
+      const ok = g.startTag(); g.fastForward(0.3, { throttle: 0.3 }); g.sendHud?.(); await frames(3);
+      const beam = () => g.tagMarks.group.children.find((m) => m.name === 'tag-stash')?.visible ?? null;
+      const robber = { role: g.tagState().role, at: g.tagState().stashAt, line: document.querySelector('[data-tag-stash]')?.textContent ?? '', beam: beam(), park: g.tagCanPark, stash: g.tagState().stash };
+      g.forceTag(); g.fastForward(0.1, { throttle: 0.3 }); g.sendHud?.(); await frames(3);
+      const cop = { role: g.tagState().role, at: g.tagState().stashAt, line: !!document.querySelector('[data-tag-stash]'), beam: beam(), park: g.tagCanPark };
+      const meshes = g.tagMarks.group.children.length;
+      g.endTag();
+      return { ok, robber, cop, meshes };
+    });
+    expect(r.ok && r.robber.role === 'robber' && r.robber.at && r.robber.at.metres > 0 && /Stash · Diamond Blvd/i.test(r.robber.line) && r.robber.beam === true && r.robber.park === true && r.robber.stash === 'open', JSON.stringify(r));
+    expect(r.cop.role === 'cop' && r.cop.at === null && !r.cop.line && r.cop.beam === false && r.cop.park === false, JSON.stringify(r));
+    expect(r.meshes <= 4, 'marks: ' + r.meshes + ' meshes');
+    return `Robber: stash ${r.robber.at.metres} m, beam on, Park allowed there; Cop: none; ${r.meshes} marks meshes`;
   });
 });
 
@@ -3993,7 +4248,7 @@ await group('abilities', async (use) => {
       const key = await game(page, () => { const g = window.__game; const k = { c: g.input.c.thrust, fx: g.phys.ext.fx, jets: g.jets.live }; g.setPaused(true); return k; });
       await page.keyboard.up('ShiftLeft');
       const dom = await game(page, () => ({ btn: !document.querySelector('.hud-thrustbtn').hidden, strip: !document.querySelector('.hud-thr').hidden, box: !!document.querySelector('.hud-thrust'), chip: [...document.querySelectorAll('.hud-chips i')].map((e) => e.textContent).find((t) => t === 'Unleashed' || t === 'Race tune') }));
-      expect(!r.live && !r.keys && r.car === 'oc-hyper' && r.grip === 1.04, `${mode}: ${JSON.stringify(r)}`);
+      expect(!r.live && !r.keys && r.car === 'oc-hyper' && r.grip === 1.06, `${mode}: ${JSON.stringify(r)}`);
       expect(run.fx === 0 && run.tank === 1 && run.hop === 'off' && !run.air && key.c === 0 && key.fx === 0 && key.jets === 0, `${mode}: ${JSON.stringify(run)} key ${JSON.stringify(key)}`);
       expect(!dom.btn && !dom.strip && !dom.box, `${mode}: THRUST on screen ${JSON.stringify(dom)}`);
       out.push(`${mode}: race tune (grip ${r.grip}), chip "${dom.chip}", no button, THRUST held: 0 N, no jets`);
@@ -4370,8 +4625,10 @@ await group('progression', async (use) => {
     await drive(page, 'Free Drive');
     await frames(page, 2);
     const free = await chips();
-    // 30 s each at 150 m/s (the plan's test speed: no road here lets the autopilot hold it, so the car is put back on
-    // its lane at that speed every quarter second and coasts) and at 90 m/s, both Unleashed: what each paid. The
+    // 30 s each at 178 m/s (the car's top speed, as the plan's 150 m/s was until the faster cars of 2026-12-21, when the
+    // cap went from 103.5 to 127.6 m/s and 150 was no longer a quarter over it: no road here lets the autopilot hold it,
+    // so the car is put back on its lane at that speed every quarter second and coasts) and at 90 m/s, both Unleashed:
+    // what each paid. The
     // economy (progress.ts, v27) pays on the same capped speed: its active miles, Road Points and speed-bonus cash.
     // The cash goes to the same wallet (the profile's credits), so the run reads the economy's own cash from its run
     // tally and takes it off: what is left is the distance pay. Today's goals and the weekly are held done meanwhile (a
@@ -4393,7 +4650,7 @@ await group('progression', async (use) => {
         const e1 = pr.runDelta(), bonus = e1.cash - e0.cash;
         return { credits: p.credits - c0 - bonus, all: p.credits - c0, bonus, miles: pr.s.miles - m0, points: e1.points - e0.points, xp: p.xp - x0, profileDist: p.distance - d0, driven: g.distance - s0, t: (g.steps - n0) / 120 };
       };
-      const out = { driving: g.driving, mode: g.mode, cap: g.earnCap, fast: run(150), slow: run(90) };
+      const out = { driving: g.driving, mode: g.mode, cap: g.earnCap, fast: run(178), slow: run(90) };
       d.goals.forEach((x, i) => { x.done = held.goals[i]; }); d.bonus = held.bonus; if (w) w.done = held.weekly;
       return out;
     });
@@ -4414,25 +4671,25 @@ await group('progression', async (use) => {
     const paidFast = r.fast.credits * 200, paidSlow = r.slow.credits * 200;
     expect(r.driving === 'oc-hyper' && r.mode === 'free' && free.includes('Unleashed') && !free.includes('Race tune'), `Free Drive in ${r.driving}: chips ${free.join(', ')}`);
     expect(race.driving === 'oc-hyper' && race.mode === 'survival' && scored.includes('Race tune') && !scored.includes('Unleashed') && race.cap === 0, `Survival in ${race.driving}: chips ${scored.join(', ')}, cap ${race.cap}`);
-    expect(r.cap > 100 && r.cap < 106, `cap ${fmt(r.cap)} m/s`);
+    expect(r.cap > 125 && r.cap < 131, `cap ${fmt(r.cap)} m/s`);
     // (t: the simulated seconds, about 31.5: earnings are flushed every half second, so the window pays for between
     // t - 0.5 and t seconds at the cap, plus what was left over from before it, a few metres)
     const capM = r.cap * r.fast.t;
-    expect(r.fast.driven > capM * 1.25, `at 150 m/s drove ${Math.round(r.fast.driven)} m in ${fmt(r.fast.t)} s, not over the cap's ${Math.round(capM)} m`);
-    expect(paidFast <= capM + 20 && paidFast >= r.cap * (r.fast.t - 0.5) - 1 && Math.abs(r.fast.xp - 2 * r.fast.credits) < 1, `at 150 m/s paid for ${Math.round(paidFast)} m in ${fmt(r.fast.t)} s (cap ${Math.round(capM)} m), ${fmt(r.fast.xp)} XP for ${fmt(r.fast.credits)} credits`);
+    expect(r.fast.driven > capM * 1.25, `at 178 m/s drove ${Math.round(r.fast.driven)} m in ${fmt(r.fast.t)} s, not over the cap's ${Math.round(capM)} m`);
+    expect(paidFast <= capM + 20 && paidFast >= r.cap * (r.fast.t - 0.5) - 1 && Math.abs(r.fast.xp - 2 * r.fast.credits) < 1, `at 178 m/s paid for ${Math.round(paidFast)} m in ${fmt(r.fast.t)} s (cap ${Math.round(capM)} m), ${fmt(r.fast.xp)} XP for ${fmt(r.fast.credits)} credits`);
     expect(Math.abs(r.fast.profileDist - r.fast.driven) < 160, `the profile counted ${Math.round(r.fast.profileDist)} m of ${Math.round(r.fast.driven)} m driven`);
     expect(r.slow.driven < r.cap * r.slow.t && Math.abs(paidSlow - r.slow.driven) < 160, `at 90 m/s it paid for ${Math.round(paidSlow)} m of ${Math.round(r.slow.driven)} m`);
-    // the economy under the same cap: at 150 m/s its active miles (and Free Drive's 1 Road Point a mile) are the cap's
+    // the economy under the same cap: at 178 m/s its active miles (and Free Drive's 1 Road Point a mile) are the cap's
     // metres, not the metres driven, and its speed bonus (6 + 10 cash a mile above 200 mph) is on those capped miles;
     // at 90 m/s (under the cap) the miles are the metres driven
     const mFast = r.fast.miles * 1609.344, mSlow = r.slow.miles * 1609.344;
-    expect(mFast <= capM + 20 && mFast >= r.cap * (r.fast.t - 0.5) - 1 && Math.abs(r.fast.points - r.fast.miles) < 0.01, `at 150 m/s the economy counted ${Math.round(mFast)} m (cap ${Math.round(capM)} m), ${fmt(r.fast.points)} Road Points for ${fmt(r.fast.miles)} mi`);
-    expect(r.fast.bonus <= r.fast.miles * 16 + 0.01 && r.fast.bonus >= r.fast.miles * 16 - 0.5, `at 150 m/s the speed bonus paid ${fmt(r.fast.bonus)} cash for ${fmt(r.fast.miles)} capped miles`);
+    expect(mFast <= capM + 20 && mFast >= r.cap * (r.fast.t - 0.5) - 1 && Math.abs(r.fast.points - r.fast.miles) < 0.01, `at 178 m/s the economy counted ${Math.round(mFast)} m (cap ${Math.round(capM)} m), ${fmt(r.fast.points)} Road Points for ${fmt(r.fast.miles)} mi`);
+    expect(r.fast.bonus <= r.fast.miles * 16 + 0.01 && r.fast.bonus >= r.fast.miles * 16 - 0.5, `at 178 m/s the speed bonus paid ${fmt(r.fast.bonus)} cash for ${fmt(r.fast.miles)} capped miles`);
     expect(Math.abs(mSlow - r.slow.driven) < 160, `at 90 m/s the economy counted ${Math.round(mSlow)} m of ${Math.round(r.slow.driven)} m`);
-    return `Free Drive chips ${free.join(', ')}; Survival chips ${scored.join(', ')} (cap off); cap ${fmt(r.cap)} m/s; ${fmt(r.fast.t)} s at 150 m/s: drove ${Math.round(r.fast.driven)} m, `
+    return `Free Drive chips ${free.join(', ')}; Survival chips ${scored.join(', ')} (cap off); cap ${fmt(r.cap)} m/s; ${fmt(r.fast.t)} s at 178 m/s: drove ${Math.round(r.fast.driven)} m, `
       + `paid ${fmt(r.fast.credits)} credits / ${fmt(r.fast.xp)} XP (${Math.round(paidFast)} m; the cap allows ${Math.round(capM)}); ${fmt(r.slow.t)} s at 90 m/s: drove ${Math.round(r.slow.driven)} m, `
       + `paid ${Math.round(r.slow.credits)} credits / ${Math.round(r.slow.xp)} XP; profile distance ${Math.round(r.fast.profileDist)} m flat out; `
-      + `economy at 150 m/s: ${fmt(r.fast.miles)} mi (${Math.round(mFast)} m), ${fmt(r.fast.points)} Road Points, speed bonus ${fmt(r.fast.bonus)} cash`;
+      + `economy at 178 m/s: ${fmt(r.fast.miles)} mi (${Math.round(mFast)} m), ${fmt(r.fast.points)} Road Points, speed bonus ${fmt(r.fast.bonus)} cash`;
   });
   // the Founder Edition's exclusives (hypercar M6, PROJECT_OC_HYPERCAR.md section 7): no serial until the store assigns
   // one, so every plaque reads No. 0000 · TEST; Glacier Silver and the Founder Ice LEDs on the hypercar only
@@ -4461,6 +4718,7 @@ await group('progression', async (use) => {
     await ensureMenu(page);
     await game(page, () => { const g = window.__game; window.__updateSettings({ owner: false, paints: {} }); g.profile.p.car = 'rossini-gt'; g.applyCarChoice(); });
     await page.waitForFunction(() => window.__game.carId === 'rossini-gt' && !window.__game.settings.owner, null, { timeout: 30000 });
+    await game(page, () => window.__game.liveSeen.clear());   // (its live car comes up, as on a first visit: once seen, its picture stands in)
     await page.locator('.mp-carline').click();
     await page.waitForSelector('.panel.profile .car-rail .gcell.car');
     const read = () => game(page, () => {
@@ -4468,23 +4726,24 @@ await group('progression', async (use) => {
       const cast = document.querySelector('.garage-cast'), cb = cast.getBoundingClientRect(), sm = cast.querySelector('small').getBoundingClientRect(), nm = cast.querySelector('b').getBoundingClientRect();
       const tr = document.querySelector('.car-track').getBoundingClientRect(), cr = c.getBoundingClientRect();
       return { order: cards.map((x) => x.dataset.car), n: cards.length, labels: cards.map((x) => x.getAttribute('aria-label')), centred: c?.dataset.car, driving: g.carId, mid: Math.abs((cr.left + cr.right) / 2 - (tr.left + tr.right) / 2),
-        canvas: !!c.querySelector('.car-stage canvas, .fe-stage canvas'), stages: document.querySelectorAll('.car-track .car-stage:not(.car-ph) canvas, .car-track .fe-stage canvas').length, stills: document.querySelectorAll('.car-track .car-still').length, show: g.revealShow, frames: g.revealState.frames,
+        canvas: !!c.querySelector('.car-stage canvas, .fe-stage canvas'), live: g.revealState.live && g.revealState.built && g.cardShows === 'live', px: c.querySelector('.car-stage canvas, .fe-stage canvas')?.width ?? 0, stages: document.querySelectorAll('.car-track .car-stage:not(.car-ph) canvas, .car-track .fe-stage canvas').length, stills: document.querySelectorAll('.car-track .car-still').length, show: g.revealShow, frames: g.revealState.frames,
         locks: Object.fromEntries(cards.filter((x) => x.querySelector('.car-lock')).map((x) => [x.dataset.car, x.querySelector('.car-lock').textContent])),
         owned: [...g.profile.p.vehicles], missing: g.ownerMode ? [] : cards.filter((x) => !g.profile.p.vehicles.includes(x.dataset.car) && !x.querySelector('.car-lock')).map((x) => x.dataset.car), drive: cards.map((x) => [...x.querySelectorAll('button, em')].map((b) => b.textContent.trim()).filter((t) => /^(Drive|Driving it|Locked|Not unlocked)/.test(t)).length),
         cast: { h: cb.height, stacked: sm.bottom <= nm.top + 1, label: cast.getAttribute('aria-label') }, count: document.querySelector('.car-count').textContent, side: document.documentElement.scrollWidth > innerWidth };
     });
     const r0 = await read();
-    await page.waitForFunction(() => window.__game.revealShow?.shown > 0, null, { timeout: 900000, polling: 500 });
+    await page.waitForFunction(() => window.__game.cardShows === 'live', null, { timeout: 900000, polling: 500 });
     const r1 = await read();
     await page.screenshot({ path: path.join(OUT, 'garage-carousel-1280.png') });
     expect(r0.n >= 5 && r0.labels.every((l, i) => new RegExp(`^${i + 1} of ${r0.n}: `).test(l)) && r0.centred === r0.driving && r0.mid < 2 && !r0.side, `the carousel: ${JSON.stringify(r0)}`);
-    // (owner, 2026-12-07: the slowest car first, then to the fastest, by the card's top speed; the OC Hypercar last of the two at 336 mph)
+    // (owner, 2026-12-07: the slowest car first, then to the fastest, by the card's top speed; the OC Hypercar last of the two at 402 mph, 336 until 2026-12-21)
     expect(JSON.stringify(r0.order) === JSON.stringify(['rossini-brio', 'rossini-gt', 'vela-e', 'rossini-corsa', 'rossini-scarlatta', 'oc-hyper']), `the cars' order, slowest first: ${JSON.stringify(r0.order)}`);
     expect(r0.drive.every((k) => k === 1), `every card has its Drive (or its state): ${JSON.stringify(r0.drive)}`);
-    expect(r1.canvas && r1.stages === 1 && r1.stills === r1.n - 1 && r1.show.car === r0.driving && r1.show.shown > 0, `the centred car's stage: ${JSON.stringify(r1)}`);
+    expect(r1.canvas && r1.stages === 1 && r1.stills === r1.n - 1 && r1.show.car === r0.driving && r1.show.shown > 0 && r1.live && r1.px > 0, `the centred car's stage: ${JSON.stringify(r1)}`);
     // the neighbours: stills of their own models (owner, 2026-11-24: "make the car selection display the cars"), each drawn
     await page.waitForFunction(() => window.__game.showroomQueue === 0 && [...document.querySelectorAll('.car-track .car-still')].every((c) => c.dataset.ready === '1'), null, { timeout: 900000, polling: 500 });
-    const lit = await game(page, () => [...document.querySelectorAll('.car-track .car-still')].map((c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let m = 0; for (let i = 0; i < d.length; i += 16) m = Math.max(m, (d[i] + d[i + 1] + d[i + 2]) / 3); return Math.round(m); }));
+    // (since 2026-12-21 each is an image, never a canvas of its own: read back at its own size)
+    const lit = await game(page, () => [...document.querySelectorAll('.car-track .car-still')].map((c) => { const t = document.createElement('canvas'), w = t.width = c.naturalWidth, h = t.height = c.naturalHeight; if (!w || !c.complete) return 0; t.getContext('2d').drawImage(c, 0, 0); const d = t.getContext('2d').getImageData(0, 0, w, h).data; let m = 0; for (let i = 0; i < d.length; i += 16) m = Math.max(m, (d[i] + d[i + 1] + d[i + 2]) / 3); return Math.round(m); }));
     expect(lit.every((m) => m > 60), `a neighbour's still is blank: brightest ${lit.join(', ')}`);
     // (2026-12-01: the sixth card is the Rossini Scarlatta, the pack's car: its chip names the pack and its age rule, never miles)
     // (2026-12-21: the Tempesta's chip names the cases it comes from, never miles or cash)
@@ -4507,7 +4766,7 @@ await group('progression', async (use) => {
     expect(r3.centred !== r2.centred, `ArrowRight: ${r2.centred} → ${r3.centred}`);
     // the Paint tab: the car on the stage, repainted live by a swatch (the stage's paint follows the pick)
     await page.locator('.seg[aria-label="Garage"]').getByRole('button', { name: 'Paint & Wheels', exact: true }).click();
-    await page.waitForFunction(() => window.__game.revealShow?.shown > 0 && document.querySelector('.paint-stage canvas'), null, { timeout: 600000, polling: 500 })
+    await page.waitForFunction(() => !!window.__game.cardShows && document.querySelector('.paint-stage canvas'), null, { timeout: 600000, polling: 500 })
       .catch(async () => { throw new Error(`the Paint tab's stage: ${await game(page, () => JSON.stringify({ show: window.__game.revealShow, rv: window.__game.revealState, q: window.__game.showroomQueue, canvas: !!document.querySelector('.paint-stage canvas') }))}`); });
     const p0 = await game(page, () => ({ show: window.__game.revealShow, frames: window.__game.revealState.frames }));
     const free = page.locator('.paint-chip:not(.locked):not(.on)').first();
@@ -4516,10 +4775,10 @@ await group('progression', async (use) => {
     const rs = () => game(page, () => JSON.stringify({ show: window.__game.revealShow, rv: window.__game.revealState, q: window.__game.showroomQueue, on: document.querySelector('.paint-chip.on b')?.textContent }));
     await page.waitForFunction((was) => window.__game.revealShow && window.__game.revealShow.paint !== was, p0.show.paint, { timeout: 120000, polling: 250 }).catch(async () => { throw new Error(`the pick did not reach the stage: ${await rs()}`); });
     // (drawn in it: the stage repainted and rendered, or the session's frame of that car in that paint drawn)
-    await page.waitForFunction((n) => { const g = window.__game, sh = g.revealShow; return sh && (sh.shown > n || (sh.shown > 0 && !g.revealState.built)); }, p0.show.shown, { timeout: 600000, polling: 250 }).catch(async () => { throw new Error(`the stage did not draw the new paint: ${await rs()}`); });
-    const p1 = await game(page, () => ({ show: window.__game.revealShow, built: window.__game.revealState.built, saved: JSON.parse(localStorage.getItem('tsu.settings') || '{}').paints }));
+    await page.waitForFunction((n) => { const g = window.__game, sh = g.revealShow; return sh && ((g.cardShows === 'live' && sh.shown > n) || g.cardShows === 'picture'); }, p0.show.shown, { timeout: 600000, polling: 250 }).catch(async () => { throw new Error(`the stage did not draw the new paint: ${await rs()}`); });
+    const p1 = await game(page, () => ({ show: window.__game.revealShow, shows: window.__game.cardShows, built: window.__game.revealState.built, saved: JSON.parse(localStorage.getItem('tsu.settings') || '{}').paints }));
     await page.screenshot({ path: path.join(OUT, 'garage-paint-1280.png') });
-    expect(p0.show.car === r0.driving && p1.show.car === r0.driving && p1.show.paint !== p0.show.paint && p1.show.shown > 0, `the Paint tab's stage: ${JSON.stringify({ p0, p1 })}`);
+    expect(p0.show.car === r0.driving && p1.show.car === r0.driving && p1.show.paint !== p0.show.paint && !!p1.shows, `the Paint tab's stage: ${JSON.stringify({ p0, p1 })}`);
     // back to the factory paint the suite expects
     await game(page, () => window.__updateSettings({ paints: {} }));
     await page.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click();
@@ -4534,7 +4793,8 @@ await group('progression', async (use) => {
   // then the dark theme, a lost and restored WebGL context, the Paint tab and back. The centred card's car view (or the
   // Paint tab's) is read after each frame: a near-black picture (mean luminance under 8 of 255, a transparent pixel counted
   // as the black room behind it) is never seen. (The Founder Edition's reveal is marked seen: its first play opens from
-  // the dark on purpose.)
+  // the dark on purpose.) Since 2026-12-21 the card's car is its picture (an image) with the live car's canvas over it once
+  // it has settled: both are read, one over the other, as the player sees them.
   await check('garage at 390 × 844: the centred car view is never black (swiping through every car and back, the theme changed, a lost context, the Paint tab and back)', async () => {
     const ph = await open({ phone: true, settings: { theme: 'light' } });
     const pg = ph.page;
@@ -4548,12 +4808,13 @@ await group('progression', async (use) => {
           if (S.stop) return;
           if (now - last >= 90) {
             last = now;
-            const paint = document.querySelector('.paint-stage canvas'), cv = paint || document.querySelector('.car-track > .gcell.car.centred canvas');
+            const paint = document.querySelector('.paint-stage'), view = paint || document.querySelector('.car-track > .gcell.car.centred')?.querySelector('.car-stage, .fe-stage');
             const car = paint ? 'paint' : document.querySelector('.car-track > .gcell.car.centred')?.dataset.car;
             if (car) {
               let mean = 0;
-              if (cv && cv.width && cv.height) {
-                g.clearRect(0, 0, 48, 27); g.drawImage(cv, 0, 0, 48, 27);
+              const parts = [...(view?.querySelectorAll('img, canvas') ?? [])].filter((e) => (e.tagName === 'IMG' ? e.complete && e.naturalWidth : e.width && e.height) && getComputedStyle(e).visibility === 'visible' && getComputedStyle(e).opacity === '1');
+              if (parts.length) {
+                g.clearRect(0, 0, 48, 27); for (const e of parts) g.drawImage(e, 0, 0, 48, 27);
                 const d = g.getImageData(0, 0, 48, 27).data; let s = 0;
                 for (let i = 0; i < d.length; i += 4) s += ((0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) * d[i + 3]) / 255;
                 mean = s / (d.length / 4);
@@ -4569,7 +4830,7 @@ await group('progression', async (use) => {
       await pg.locator('.mp-carline').click();
       await pg.waitForSelector('.panel.profile .car-rail .gcell.car.centred');
       await game(pg, () => document.querySelector('.car-rail').scrollIntoView({ block: 'start' }));
-      await pg.waitForFunction(() => window.__game.revealShow?.shown > 0, null, { timeout: 900000, polling: 250 });
+      await pg.waitForFunction(() => !!window.__game.cardShows, null, { timeout: 900000, polling: 250 });
       const ids = await game(pg, () => [...document.querySelectorAll('.car-track > .gcell.car')].map((x) => x.dataset.car));
       const at0 = ids.indexOf(await game(pg, () => document.querySelector('.car-track > .gcell.car.centred').dataset.car));
       await phase('swipe');
@@ -4627,7 +4888,7 @@ await group('progression', async (use) => {
         await pg.locator('.mp-carline').click();
         await pg.waitForSelector('.panel.profile');
         await pg.locator('.seg[aria-label="Garage"]').getByRole('button', { name: 'Paint & Wheels', exact: true }).click();
-        await pg.waitForFunction(() => window.__game.revealShow?.shown > 0 && document.querySelector('.paint-stage canvas'), null, { timeout: 900000, polling: 250 });
+        await pg.waitForFunction(() => !!window.__game.cardShows && document.querySelector('.paint-stage canvas'), null, { timeout: 900000, polling: 250 });
         // a pick, settled: the stage in that paint, drawn, nothing left to draw; the stage's picture at 96 px across
         const settle = async (name) => {
           await pg.locator('.paint-chip', { hasText: name }).click();
@@ -4684,9 +4945,12 @@ await group('progression', async (use) => {
   await check('the hypercar\'s garage card: the reveal stage plays once, keeps its last frame, Replay plays it again; choosing the car wakes its lights; reduced motion shows it still', async () => {
     if (await page.locator('.panel.profile').count()) await page.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click().catch(() => {});   // (a garage left open by a failed check before)
     await game(page, () => { const g = window.__game; g.updateSettings({ ...g.settings, owner: true }); localStorage.removeItem('tsu.founderReveal'); });
+    // (what the card shows: its picture with the live stage's canvas over it, read at the canvas's size; 2026-12-21)
     const lit = () => game(page, () => {
-      const c = document.querySelector('.gcell.car.founder .fe-stage canvas'); if (!c) return null;
-      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let sum = 0, max = 0, ice = 0;
+      const st = document.querySelector('.gcell.car.founder .fe-stage'), cv = st?.querySelector('canvas'); if (!cv) return null;
+      const c = document.createElement('canvas'); c.width = Math.round(st.clientWidth * Math.min(2, devicePixelRatio)); c.height = Math.round(st.clientHeight * Math.min(2, devicePixelRatio));
+      const x = c.getContext('2d'); for (const e of st.querySelectorAll('img, canvas')) if (e.tagName === 'IMG' ? e.complete && e.naturalWidth : e.width && e.height) x.drawImage(e, 0, 0, c.width, c.height);
+      const d = x.getImageData(0, 0, c.width, c.height).data; let sum = 0, max = 0, ice = 0;
       for (let i = 0; i < d.length; i += 16) { const l = (d[i] + d[i + 1] + d[i + 2]) / 3; sum += l; max = Math.max(max, l); if (d[i + 2] > 180 && d[i + 2] > d[i] + 40) ice++; }
       return { mean: sum / (d.length / 16), max, ice, w: c.width, h: c.height };
     });
@@ -5639,7 +5903,8 @@ await group('render', async (use) => {
         // the live rear-view (a render target on the glass) comes with High and Ultra on a desktop; Low keeps the environment map
         let live = false; g.scene.traverse((o) => { if (o.name === 'rear-view-mirror' && o.target) live = true; });
         // the palm crowns' triangles at this tier (alpha-tested frond cards; fewer fronds below High)
-        let crown = 0; g.terrain.group.traverse((o) => { if (o.isInstancedMesh && o.material.alphaTest > 0) crown = (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; });
+        // (High and Ultra have leaf-card trees, bushes and grass too, so there the palms are the ones marked as palms)
+        let crown = 0; g.terrain.group.traverse((o) => { if (o.isInstancedMesh && o.material.alphaTest > 0 && (qq === 'low' || o.userData.crown === 'palm')) crown = (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; });
         // the house plans built (W1): four on High and Ultra, two on Low
         const plans = new Set(); g.terrain.group.traverse((o) => { if (o.isInstancedMesh && /^house-/.test(o.geometry.name)) plans.add(o.geometry.name); });
         return { ...g.stats, post: !!g.composer, live, crown, plans: plans.size };
@@ -6160,7 +6425,7 @@ await group('phone', async (use) => {
     await centreCar(page, ids[1]);
     await page.waitForFunction((id) => document.querySelector('.car-track > .gcell.car.centred')?.dataset.car === id, ids[1], { timeout: 30000 });
     await game(page, () => document.querySelector('.car-rail').scrollIntoView({ block: 'start' }));
-    await page.waitForFunction((id) => window.__game.revealShow?.car === id && window.__game.revealShow.shown > 0, ids[1], { timeout: 900000, polling: 500 });
+    await page.waitForFunction((id) => window.__game.revealShow?.car === id && !!window.__game.cardShows, ids[1], { timeout: 900000, polling: 500 });
     await page.screenshot({ path: path.join(OUT, 'phone-garage-carousel.png') });
     const r = await game(page, () => {
       const box = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width, h: b.height }; };
@@ -6179,7 +6444,7 @@ await group('phone', async (use) => {
     expect(snapped < 3, `after the swipe the centred card sits ${snapped} px off the middle`);
     // the Paint tab: the stage and the first row of swatches on screen together (the tab bar at the bottom excluded)
     await page.locator('.seg[aria-label="Garage"]').getByRole('button', { name: 'Paint & Wheels', exact: true }).click();
-    await page.waitForFunction(() => window.__game.revealShow?.shown > 0 && document.querySelector('.paint-stage canvas'), null, { timeout: 900000, polling: 500 });
+    await page.waitForFunction(() => !!window.__game.cardShows && document.querySelector('.paint-stage canvas'), null, { timeout: 900000, polling: 500 });
     await page.waitForTimeout(800);
     await page.screenshot({ path: path.join(OUT, 'phone-garage-paint.png') });
     const pv = await game(page, () => {
@@ -6344,7 +6609,7 @@ await group('phone', async (use) => {
     const scenario = async (name, act) => {
       await game(page, () => {
         const g = window.__game, m = g.findMain('I-405 North'), f = window.findStraight('I-405 North', 700, 3000);
-        g.paused = true; g.traffic.clearAround(g.phys.x, g.phys.z, 800);   // (the flag alone: the pause screen would take the controls away)
+        g.testHold = true; g.paused = true; g.traffic.clearAround(g.phys.x, g.phys.z, 800);   // (the flag alone: the pause screen would take the controls away)
         g.placeCar(m, f.s0 + 100, 1, 30); g.apLane = 1; g.phys.handling = 0.5; g.input.clear();
         g.input.c.handbrake = false; g.autoDrive && g.setAutoDrive(false);
       });
@@ -7479,7 +7744,7 @@ await group('phone', async (use) => {
       return out;
     }, png ? png.toString('base64') : null);
     const diff = (a, b) => a.reduce((t, p, i) => t + (Math.abs(p[0] - b[i][0]) + Math.abs(p[1] - b[i][1]) + Math.abs(p[2] - b[i][2])) / 3, 0) / a.length;
-    await game(page, () => { const g = window.__game; for (let i = 0; i < 3 && g.settings.corner !== 'sky'; i++) g.cycleCorner(); g.paused = true; });   // still, without the pause screen
+    await game(page, () => { const g = window.__game; for (let i = 0; i < 3 && g.settings.corner !== 'sky'; i++) g.cycleCorner(); g.testHold = true; g.paused = true; });   // still, without the pause screen
     await frames(page, 4);
     const copy = await blocks(null);
     await game(page, () => { document.querySelector('.corner.sky canvas').style.visibility = 'hidden'; });
@@ -7984,9 +8249,12 @@ await group('phone', async (use) => {
       const g = window.__game, was = window.__cmFull; window.__cmFull = false;
       try {
         const cards = [...document.querySelectorAll('.mp-car .car-still')].map((c) => {
-          // lit: bright pixels; col: coloured ones (the car's paint, its lamps and wheels: the empty showroom a card is
-          // seeded with while its still is made is grey-blue and has almost none)
-          const x = c.getContext('2d'), d = x && c.width && c.height ? x.getImageData(0, 0, c.width, c.height).data : new Uint8ClampedArray(0); let lit = 0, col = 0, n = 0;
+          // lit: bright pixels; col: coloured ones (the car's paint, its lamps and wheels: the empty showroom a card was
+          // seeded with while its still was made is grey-blue and has almost none)
+          // (since 2026-12-21 a card's picture is an image: what it holds is drawn at the size the card shows it, and read)
+          const t = document.createElement('canvas'), up = c.tagName === 'IMG' && c.complete && c.naturalWidth > 0; t.width = up ? c.clientWidth * 2 : 0; t.height = up ? c.clientHeight * 2 : 0;
+          const x = t.width && t.height ? t.getContext('2d') : null; x?.drawImage(c, 0, 0, t.width, t.height);
+          const d = x ? x.getImageData(0, 0, t.width, t.height).data : new Uint8ClampedArray(0); let lit = 0, col = 0, n = 0;
           for (let i = 0; i < d.length; i += 16) {
             n++; if (d[i + 3] > 200 && (d[i] + d[i + 1] + d[i + 2]) / 3 > 45) lit++;
             if (d[i + 3] > 200 && Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) > 40) col++;
@@ -8053,9 +8321,11 @@ await group('phone', async (use) => {
         expect(nulls > 0, 'the stand-in refused no canvas');
         expect(!full.liar.length, `cards marked ready with nothing drawn: ${full.liar.join(', ')} ${JSON.stringify(full.cards)}`);
         expect(full.hero > 0.15, `the scene behind the menu: ${full.hero}`);
-        // meanwhile each card shows its car's last good still as an image (an <img> isn't counted against canvas memory)
-        const backups = await game(pg, () => [...document.querySelectorAll('.mp-car')].map((c) => { const i = c.querySelector('.mp-car-img .car-still-img'); return !!i && i.complete && i.naturalWidth > 0; }));
-        expect(backups.length >= 3 && backups.every(Boolean), `cards without their last good still meanwhile: ${JSON.stringify(backups)}`);
+        // meanwhile each card shows its car as an image (an <img> isn't counted against canvas memory): its picture itself since
+        // 2026-12-21 (until then the last good still, standing in for a canvas), whole: ready, lit and coloured
+        const backups = await game(pg, () => [...document.querySelectorAll('.mp-car')].map((c) => { const i = c.querySelector('.mp-car-img img'); return !!i && i.complete && i.naturalWidth > 0; }));
+        expect(backups.length >= 3 && backups.every(Boolean), `cards without their picture meanwhile: ${JSON.stringify(backups)}`);
+        expect(full.cards.length >= 3 && full.cards.every((c) => c.ready && c.lit > 0.06 && c.col > 0.03), `cards with no car in them while no canvas can be had: ${JSON.stringify(full.cards)}`);
         expect(!mc.errors.length, `page errors with no canvas memory: ${mc.errors.slice(0, 3).join(' | ')}`);
         await game(pg, () => { window.__cmFull = false; });
         const r = await carsDrawn(pg, 'memory back', 180000);
@@ -8063,9 +8333,9 @@ await group('phone', async (use) => {
         await pg.waitForFunction(() => !!window.__game.showroomStill('vela-e', 0x2a7f3c), null, { timeout: 180000, polling: 2000 });
         await game(pg, () => window.__mcOff());
         await shot('canvas-back');
-        const after = await game(pg, () => document.querySelectorAll('.mp-car-img .car-still-img').length);
-        expect(after === 0, `${after} stand-in images left once the canvases drew`);
-        return `${nulls} canvases refused, no card marked ready blank, each showed its last good still as an image, hero ${full.hero}; ${r}`;
+        const after = await game(pg, () => document.querySelectorAll('.mp-car-img .car-still-img, .mp-car-img .car-still[data-own="0"]').length);
+        expect(after === 0, `${after} stand-in pictures left once every car's own could be made`);
+        return `${nulls} canvases refused, no card marked ready blank, each showed its car as an image throughout, hero ${full.hero}; ${r}`;
       });
       await check('menu cars: no page errors on the menu cars page', () => { expect(!mc.errors.length, mc.errors.slice(0, 3).join(' | ')); });
     } finally { await mc.ctx.close(); }
@@ -11355,16 +11625,22 @@ mkdirSync(SCAR_OUT, { recursive: true });
 // grip], each one's own six paints and two wheels. Names: the owner's of 2026-12-01 (every car its own name,
 // owner-refs/briefs/car-names-2026-12-01.md): the Rossini Brio is the Folata and the Rossini Corsa the Tempesta, a
 // deliberate change. Rule 3a now also puts the Hypercar on the Tempesta's numbers in scored play.
+// (2026-12-21, the owner's "physics need to be faster when accelerating and make a higher speed limit",
+// owner-refs/briefs/speed-2026-12-21.md) the machines are the faster ones: power, torque, drag, downforce and final drive
+// of every car moved, on purpose, and the Tempesta's grip with them (1.04 to 1.06, for the downforce it gave up); mass,
+// redline, the other cars' grip, names, paints and wheels did not. Before: GT 530000 W, 770 Nm, 0.62, 0.5, 4.44; Folata
+// 350000, 520, 0.57, 0.55, 5.0; Tempesta 611000, 820, 0.68, 1.0, 1.04, 4.3; Vela E 760000, 1400, 0.6, 0.45, 4.7; OC
+// Hypercar 1500000, 2000, 0.62, 2.2, 3.0 and the Tempesta's old numbers as its race tune.
 const CARS_BEFORE = {
-  'rossini-gt': { name: 'Rossini GT', paint: 0xa80d10, spec: [1480, 530000, 770, 8000, 0.62, 0.5, 1, 4.44], race: null, ability: null,
+  'rossini-gt': { name: 'Rossini GT', paint: 0xa80d10, spec: [1480, 872500, 1580, 8000, 0.65, 0.7, 1, 3.59], race: null, ability: null,
     paints: [['Rossini Red', 0xa80d10], ['Sunset Orange', 0xe5620b], ['Laguna Blue', 0x1d4f9c], ['Canyon Bronze', 0x8a5a2b], ['Bianco', 0xf1f0ec], ['Nero', 0x111214]], wheels: [['Forged Twin', 'twin5'], ['Cross Lace', 'mesh']] },
-  'rossini-brio': { name: 'Folata', paint: 0x1d4f9c, spec: [1250, 350000, 520, 8600, 0.57, 0.55, 1.07, 5.0], race: null, ability: null,
+  'rossini-brio': { name: 'Folata', paint: 0x1d4f9c, spec: [1250, 552000, 980, 8600, 0.6, 0.65, 1.07, 4.1], race: null, ability: null,
     paints: [['Coast Blue', 0x1d4f9c], ['Seafoam', 0x2fa99a], ['Dune', 0xd8c7a0], ['Rossini Red', 0xa80d10], ['Pearl', 0xeeeae2], ['Nero', 0x111214]], wheels: [['Classic Five', 'five'], ['Cross Lace', 'mesh']] },
-  'rossini-corsa': { name: 'Tempesta', paint: 0xf5c518, spec: [1410, 611000, 820, 8500, 0.68, 1.0, 1.04, 4.3], race: null, ability: null,
+  'rossini-corsa': { name: 'Tempesta', paint: 0xf5c518, spec: [1410, 1014000, 1800, 8500, 0.67, 0.85, 1.06, 3.4], race: null, ability: null,
     paints: [['Track Yellow', 0xf5c518], ['Pit Orange', 0xff6a13], ['Graphite', 0x3a3d42], ['Rossini Red', 0xa80d10], ['Bianco', 0xf1f0ec], ['Matte Black', 0x161616]], wheels: [['Centre Lock Ten', 'cl10'], ['Turbine Blade', 'blade']] },
-  'vela-e': { name: 'Vela E', paint: 0xf3f1ec, spec: [2150, 760000, 1400, 9000, 0.6, 0.45, 1.0, 4.7], race: null, ability: null,
+  'vela-e': { name: 'Vela E', paint: 0xf3f1ec, spec: [2150, 1290000, 2350, 9000, 0.61, 0.6, 1.0, 3.83], race: null, ability: null,
     paints: [['Glacier White', 0xf3f1ec], ['Volt Violet', 0x6a3fcf], ['Electric Blue', 0x2a6fdc], ['Silver', 0xb9bfc8], ['Graphite', 0x3a3d42], ['Nero', 0x111214]], wheels: [['Aero Disc', 'aero'], ['Turbine Blade', 'blade']] },
-  'oc-hyper': { name: 'OC Hypercar', paint: 0xc8d3e8, spec: [1690, 1500000, 2000, 9000, 0.62, 2.2, 1.3, 3.0], race: [1410, 611000, 820, 4.3, 0.68, 1.0, 1.04], ability: 'hyper',
+  'oc-hyper': { name: 'OC Hypercar', paint: 0xc8d3e8, spec: [1690, 2401000, 4100, 9000, 0.595, 2.2, 1.3, 2.55], race: [1410, 1014000, 1800, 3.4, 0.67, 0.85, 1.06], ability: 'hyper',
     paints: [['Glacier Silver', 0xc8d3e8], ['Ice Blue', 0x9cc8ff], ['Platinum', 0xe6e8ea], ['Titanium', 0x7d828a], ['Midnight', 0x111a33], ['Obsidian', 0x0e1116]], wheels: [['Split Five', 'multi'], ['Aero Disc', 'aero']] },
 };
 // in the page: the garage card of a car, as text
@@ -11375,7 +11651,7 @@ const scarCard = (page) => game(page, (id) => {
   return { over, centred: c.classList.contains('centred'), lock: t('.car-lock'), chip: t('.chip.pack'), drive: c.querySelectorAll('.drive-car').length, row: t('.row em'), note: t('.car-pack .fine'), test: t('#garage-pack-test'), stats: t('.car-stats'),
     canvas: !!c.querySelector('.car-stage canvas'), side: document.documentElement.scrollWidth > innerWidth, owned: g.profile.p.vehicles.includes(id), car: g.carId, packTest: g.settings.packTest, slots: g.profile.slotsUsed };
 }, SCAR);
-const scarStage = (page) => page.waitForFunction((id) => window.__game.revealShow?.car === id && window.__game.revealShow.shown > 0, SCAR, { timeout: 900000, polling: 500 })
+const scarStage = (page) => page.waitForFunction((id) => window.__game.revealShow?.car === id && !!window.__game.cardShows, SCAR, { timeout: 900000, polling: 500 })
   .catch(async () => { throw new Error(`the Scarlatta's stage: ${await game(page, () => JSON.stringify({ show: window.__game.revealShow, rv: window.__game.revealState, q: window.__game.showroomQueue }))}`); });
 const scarTop = (page) => game(page, () => { document.querySelector('.car-rail')?.scrollIntoView({ block: 'start' }); });
 
@@ -11442,7 +11718,7 @@ await group('scarlatta', async (use) => {
     await page.locator(`.gcell.car[data-car="${SCAR}"] .drive-car`).click();
     await page.waitForFunction((id) => window.__game.carId === id && window.__game.driving === id && window.__game.car.config?.car === id, SCAR, { timeout: 600000, polling: 250 });
     await page.locator('.seg[aria-label="Garage"]').getByRole('button', { name: 'Paint & Wheels', exact: true }).click();
-    await page.waitForFunction((id) => { const sh = window.__game.revealShow; return sh?.car === id && sh.shown > 0 && !!document.querySelector('.paint-stage canvas'); }, SCAR, { timeout: 900000, polling: 500 });
+    await page.waitForFunction((id) => { const sh = window.__game.revealShow; return sh?.car === id && !!window.__game.cardShows && !!document.querySelector('.paint-stage canvas'); }, SCAR, { timeout: 900000, polling: 500 });
     await frames(page, 3);
     await page.screenshot({ path: path.join(SCAR_OUT, 'garage-paint-390x844.png') });
     const p = await game(page, () => ({ chips: [...document.querySelectorAll('.paint-chip b')].map((b) => b.textContent), on: document.querySelector('.paint-chip.on b')?.textContent, show: window.__game.revealShow, side: document.documentElement.scrollWidth > innerWidth }));
@@ -11740,9 +12016,9 @@ await group('scarlatta', async (use) => {
       if (mode === 'survival') {
         for (const car of [s, h]) expect(!car.hyper && car.t60 === c.t60 && car.t100 === c.t100 && car.mph === c.mph && car.grip === c.grip, `Pursuit: ${JSON.stringify(car)}, the Corsa ${JSON.stringify(c)}`);
       }
-      // Free Drive: the hypercar's machine without the hypercar's ability. Measured 2026-12-01: the same top speed
-      // (334.3 mph, within 1%) on the same grip, and a launch between the two (0-60 2.26 s against the hypercar's 1.34 s
-      // and the Corsa's 3.24 s): the hypercar's fan launch is its own, live only on it (h.hyper), and stays that way
+      // Free Drive: the hypercar's machine without the hypercar's ability. Measured 2026-12-22: the same top speed
+      // (398.4 mph, within 1%; 334.3 until 2026-12-21) on the same grip, and a launch between the two (0-60 1.67 s against
+      // the hypercar's 1.08 s and the Corsa's 2.52 s; 2.26, 1.34 and 3.24 s until then): the hypercar's fan launch is its own, live only on it (h.hyper), and stays that way
       else expect(h.hyper && Math.abs(s.mph - h.mph) <= h.mph * 0.01 && s.grip === h.grip && s.mph > c.mph + 50 && s.t60 < c.t60 - 0.5 && s.t100 < c.t100 - 1 && s.t60 >= h.t60 && s.t100 >= h.t100, `Free Drive: the Scarlatta ${JSON.stringify(s)}, the hypercar ${JSON.stringify(h)}, the Corsa ${JSON.stringify(c)}`);
       rows.push(`${mode === 'free' ? 'Free Drive' : 'Pursuit'}: Scarlatta 0-60 ${s.t60} s, 0-100 ${s.t100} s, ${s.mph} mph after 40 s flat out; OC Hypercar ${h.t60} s, ${h.t100} s, ${h.mph} mph; Corsa ${c.t60} s, ${c.t100} s, ${c.mph} mph`);
     }

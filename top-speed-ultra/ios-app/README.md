@@ -14,7 +14,7 @@ The game wrapped as an iPhone app with [Capacitor](https://capacitorjs.com) 8.6.
 | `scripts/make-icons.py` | Makes the icon and the launch screen from the game's OC mask (Pillow) |
 | `assets/icon-1024.png` | The icon master: 1024 x 1024, square corners, no transparency (App Store Connect takes this) |
 | `assets/splash-2732.png` | The launch screen's mark on the loading screen's night blue (`#060d18`) |
-| `fonts/` | The game's four font families (SIL Open Font License, Latin subsets), put inside the app build's page so it starts with no network |
+| `fonts/` | The game's five font families (SIL Open Font License, Latin subsets), put inside the app build's page so it starts with no network |
 | `ios/` | The Xcode project, made by `npx cap add ios` **on Linux** (Capacitor 8 uses Swift Package Manager, so no CocoaPods was needed). `ios/App/App/public/` (the copied game) is not committed: `cap sync` writes it |
 | `store/` | The App Store Connect paperwork: products, privacy label, age rating, listing, name check, screenshots |
 | `pages/` | The privacy policy and support page, ready to host (the policy has an Ads section since 2026-12-09) |

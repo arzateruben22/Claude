@@ -8,6 +8,7 @@
 // COPY of lot57 main.ts's page loop and applyQuality: E0 replaces them with engine/page.ts and engine/quality.ts.
 // Its choices (the parked cars' quality and count, your avatar's level of detail, the trees, the shadows) are the
 // bar's own, as the plan states them. Test hooks: window.__onfoot (see the bottom of this file).
+import { calmCloth } from '../../../ultra/wardrobe/cloth';
 import { sampleFigures, type FigureSample } from '../../engine/figure-probe';
 import { offerCrew } from '../../../ultra/crew';
 import { compileVenue, lotBuffer, uploadAhead, warmLot } from '../../engine/lot-warmup';
@@ -65,6 +66,7 @@ import type { DoorId } from './venue';
 import { LOT_SIGN_ASPECT } from './tex';
 import { pointInPoly as pointInRing } from '../../engine/geom';
 import { Embed, MountOptions, mountPage, optionsToParams } from '../../embed';
+import { glassLight } from '../../../ui/chatGlass';
 import { BarLife } from './life';
 import { BarLook, withFillRim, RIM_GAIN, FILL_GAIN } from './look';
 import { ultraEntitlement, asQuality } from './ultra';
@@ -76,6 +78,9 @@ import { fanClubGate, arcPlaces, FAN } from '../../engine/fan-club';
 
 let q = new URLSearchParams(location.search);
 const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+// a phone (2026-12-22, the owner's iPhone ran out of graphics memory on Ultra): the drive's own caps (game/render/budget.ts
+// PHONE_CAP). At ratio 2, 4x MSAA and a 2560 sun map this page asked for more than any other scene in the game.
+if (coarse) for (const p of [PRESET.hd, PRESET.ultra]) { p.maxPR = Math.min(p.maxPR, 1.5); p.msaa = Math.min(p.msaa, 2); }
 const sysReduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Ultra is an entitlement flag only (decision 15): owner mode and the test build unlock it; there's no price and no
 // purchase path anywhere. Until RS2's shared entitlement lands (S4), the flag is the page's own: ?ultra=1, the owner
@@ -355,7 +360,7 @@ async function main() {
     { poly: [fd(-0.2, 0.2), fd(1.2, 0.2), fd(1.2, 10.25), fd(-0.2, 10.25)], capY: 2.95 },
   ];
   player.eye = eyeHeight(personOpts);
-  player.reducedMotion = reduced;
+  player.reducedMotion = reduced; calmCloth(reduced);
   player.person = person;
   const startAt = q.get('at')?.split(',').map(Number);
   if (startAt && startAt.length >= 2) { const [lx, lz] = toL(startAt[0], startAt[1]); player.place(lx, lz); }
@@ -531,9 +536,9 @@ async function main() {
     applyDetail(qq);
     lotFolk.setQuality(qq); refreshDynamic();
     const mobileUltra = coarse && qq === 'ultra';
-    env.setQuality(mobileUltra ? 2560 : P.shadows, 2600);
+    env.setQuality(mobileUltra ? 2048 : P.shadows, 2600);
     if (mobileUltra) {
-      // Keep the entire 88 m sun box at 3.44 cm per texel. The pool table maps stay at 1024.
+      // Keep the entire 88 m sun box at 4.3 cm per texel. The pool table maps stay at 1024.
       const sc = env.sun.shadow.camera;
       sc.left = sc.bottom = -44; sc.right = sc.top = 44;
       sc.updateProjectionMatrix();
@@ -735,7 +740,7 @@ async function main() {
   };
   hud.onQuality = (q0) => { const qq = asQuality(q0); if (!qq) return; if (qq === 'ultra' && !ultraUnlocked) { hud.toast('Ultra is locked on this device.', 3); return; } switchQuality(qq); };
   hud.onClock = (c) => { live = c.live; if (!c.live) clock = { day: c.day, hour: c.hour }; applyClock(); };
-  hud.onMotion = (rm) => { reduced = rm; player.reducedMotion = rm; overhead.reducedMotion = rm; hud.setMotion(rm); };
+  hud.onMotion = (rm) => { reduced = rm; player.reducedMotion = rm; calmCloth(rm); overhead.reducedMotion = rm; hud.setMotion(rm); };
   hud.onPause = (on) => { input.enabled = !on && view !== 'overhead'; if (on) life.fillSheets(); };
   const ray = new THREE.Raycaster();
   const tapMeshes = () => [...worldMeshes, ...streets.near.meshes].filter((m) => m.visible && (m as THREE.Mesh).isMesh && !((m as THREE.Mesh).material as THREE.Material).transparent && !/plants|signs|neon|screens|lamps|exit|wordmark|blade/.test(m.name));
@@ -1075,6 +1080,7 @@ async function main() {
     // what's drawn: the state from the camera (the rule runs once a frame, after the camera moves)
     const np = nearPoint();
     if (vis.update(camera, view, quality, np)) avDirty = true;
+    glassLight(night > 0.5 || vis.state === 'inside');                         // the chat boxes: less light behind them at night and indoors
     if (!onCarWalk()) carPath = null;
     easeExposure(dt); flicker(simTime);
     parked.update(np.x, np.z);
@@ -1148,7 +1154,7 @@ async function main() {
     life, player, camera, canvas, scene, isChad: choice.character === 'chad', avatar: () => person, view: () => view,
     walkable: (x, z) => grid.isFree(x, z), open: () => open, paused: () => hud.paused, reduced: () => reduced,
     busy: () => hud.orderOpen || barHud.anySheet() || barHud.radialOpen || life.chat.open || life.idCard.open,
-    volume: () => (hud.paused ? 0 : sound.mix.effects),
+    volume: () => (hud.paused ? 0 : sound.mix.effects), top: (x) => barHud.topAt(x),
   });
   embed?.onDispose?.(() => fans.sound.dispose());
   // S4: the sound, made in code (audio.ts); it starts on the first tap or key

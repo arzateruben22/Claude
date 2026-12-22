@@ -1,0 +1,16 @@
+rossini-gt         heat 4: a run lasts  182.2 s (±19.8), median 144.6; 85 ends in 15490 s (47 crashes, 38 busts); mean 152 mph, under the floor 3.9 %, 7.3 lane changes a minute, slip 85.3°; a unit within 60 m 89 %, 25 m 59 % of the time; a pull to 150 (4.7 s) leaves a unit 49 m back, on you again at 6.2 s  [142 s]
+    ends: 45 patrol car, 36 bust (floor), 2 bust (unit), 1 SUV, 1 sedan
+rossini-gt         heat 3: a run lasts  291.6 s (±35.9), median 186.5; 66 ends in 19247 s (29 crashes, 37 busts); mean 147 mph, under the floor 1.8 %, 6.9 lane changes a minute, slip 88.5°; a unit within 60 m 83 %, 25 m 48 % of the time; a pull to 150 (4.7 s) leaves a unit 51 m back, on you again at 6.9 s  [161 s]
+    ends: 23 bust (both), 20 patrol car, 11 bust (floor), 4 sedan, 3 bust (unit), 2 sports car, 2 SUV, 1 Hit the wall
+rossini-gt         heat 2: a run lasts  984.7 s (±193.1), median 300; 26 ends in 25602 s (13 crashes, 13 busts); mean 147 mph, under the floor 0.3 %, 6 lane changes a minute, slip 83°; a unit within 60 m 72 %, 25 m 36 % of the time; a pull to 150 (4.7 s) leaves a unit 51 m back, on you again at 6.9 s  [235 s]
+    ends: 10 patrol car, 10 bust (unit), 2 bust (both), 2 sedan, 1 bust (floor), 1 SUV
+rossini-gt         heat 1: a run lasts 4852.2 s (±1980.9), median 300; 6 ends in 29113 s (6 crashes, 0 busts); mean 149 mph, under the floor 0.0 %, 5.8 lane changes a minute, slip 17.1°; a unit within 60 m 48 %, 25 m 18 % of the time; a pull to 150 (4.7 s) leaves a unit 51 m back, on you again at 6.9 s  [323 s]
+    ends: 3 patrol car, 1 sedan, 1 sports car, 1 van
+rossini-gt         heat 4: a run lasts  187.5 s (±20.8), median 147; 81 ends in 15191 s (47 crashes, 34 busts); mean 153 mph, under the floor 4.4 %, 7 lane changes a minute, slip 83.2°; a unit within 60 m 83 %, 25 m 51 % of the time; a pull to 150 (7.9 s) leaves a unit 45 m back, on you again at 7.9 s  [153 s]
+    ends: 37 patrol car, 26 bust (floor), 5 bust (unit), 4 sedan, 3 bust (both), 2 pickup, 1 Hit the wall, 1 van, 1 SUV, 1 big rig
+rossini-gt         heat 3: a run lasts  429.2 s (±60.1), median 279; 51 ends in 21891 s (19 crashes, 32 busts); mean 149 mph, under the floor 1.4 %, 6.6 lane changes a minute, slip 88.8°; a unit within 60 m 73 %, 25 m 39 % of the time; a pull to 150 (7.9 s) leaves a unit 47 m back, on you again at 7.9 s  [207 s]
+    ends: 17 bust (floor), 14 patrol car, 13 bust (both), 3 sedan, 2 SUV, 2 bust (unit)
+rossini-gt         heat 2: a run lasts    912 s (±172.4), median 300; 28 ends in 25536 s (14 crashes, 14 busts); mean 145 mph, under the floor 0.5 %, 6 lane changes a minute, slip 88.2°; a unit within 60 m 63 %, 25 m 32 % of the time; a pull to 150 (7.9 s) leaves a unit 47 m back, on you again at 7.9 s  [241 s]
+    ends: 10 bust (unit), 6 sedan, 3 big rig, 2 bust (floor), 2 bust (both), 2 SUV, 2 pickup, 1 patrol car
+rossini-gt         heat 1: a run lasts 3212.3 s (±1070.8), median 300; 9 ends in 28911 s (9 crashes, 0 busts); mean 148 mph, under the floor 0.0 %, 5.7 lane changes a minute, slip 30.6°; a unit within 60 m 39 %, 25 m 15 % of the time; a pull to 150 (7.9 s) leaves a unit 47 m back, on you again at 7.9 s  [268 s]
+    ends: 3 sedan, 3 pickup, 2 SUV, 1 van

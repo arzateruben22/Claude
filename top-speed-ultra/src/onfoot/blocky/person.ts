@@ -14,8 +14,10 @@ import type { PersonOptions } from '../people/params';
 import { LOOKS } from './spec';
 import { fitted } from '../../ultra/wardrobe/fit';
 import { signature } from '../../ultra/wardrobe/signature';
+import { clothClock, clothMaterial } from '../../ultra/wardrobe/cloth';
 import { layout, blockyRig, buildFigure, eyePoint, Uniform } from './figure';
 import { faceAtlas, FaceId, FACE_IDS, ROW_V, ROW } from './faces';
+import { MOUTH_V } from './sculpt-skin';
 
 /** the atlas's inputs: each character's skin and the head's front's shape (height over width) */
 export function atlasSpecs() {
@@ -36,7 +38,10 @@ const rnd = (seed: number) => { let a = (seed * 2654435761) >>> 0 || 1; return (
 export function buildBlocky(o: PersonOptions, id: FaceId): Person {
   const t0 = performance.now();
   const uni = uniformOf(o), preview = !!o.wardrobePreview;
-  const L = fitted(LOOKS[id],uni ? undefined : o.wardrobe), y = layout(L), rig = blockyRig(L, y);
+  // (the sculpted head is the character's own: a member of the crowd drawn from him, or him in a uniform, has the light block head)
+  const own = fitted(LOOKS[id],uni ? undefined : o.wardrobe), L = own.sculpt && (uni || /:crowd$/.test(o.name ?? '')) ? { ...own, sculpt: false } : own, y = layout(L), rig = blockyRig(L, y);
+  // (an outfit's fabrics and its moving parts; nothing of it on a figure in its own clothes)
+  const cloth = L.pieces ? clothClock(/crown|muse|onyx_trousers|black_ivory/.test(Object.values(L.pieces).join())) : null;
   const effects:ReturnType<typeof signature>[] = [];
   const sk = makeSkeleton(rig);
   const group = new THREE.Group();
@@ -60,6 +65,8 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
     const mat = lodMaterial();
     mat.map = faceAtlas(atlasSpecs());
     mat.name = 'blocky';
+    if (L.fill) mat.emissive.setHex(L.fill);
+    if (cloth && g.attributes.aCloth) clothMaterial(mat, cloth.u);
     mats.push(mat);
     const m = new THREE.SkinnedMesh(g, mat);
     m.name = 'lod' + n;
@@ -88,7 +95,9 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
     const f = faces[lod];
     if (!f) return;
     const uv = f.mesh.geometry.attributes.uv as THREE.BufferAttribute;
-    for (let i = 0; i < f.verts.length; i++) uv.setY(f.verts[i], f.base[i] - k * ROW_V);
+    // (the sculpted head has a mouth, closed or open, and its eyes are behind the glasses)
+    const drop = L.sculpt ? (k === ROW.talk || k === ROW.heartsTalk ? MOUTH_V : 0) : k * ROW_V;
+    for (let i = 0; i < f.verts.length; i++) uv.setY(f.verts[i], f.base[i] - drop);
     uv.needsUpdate = true;
     row = k;
   };
@@ -120,6 +129,7 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
       anim.update(dt, sk.bones, sk.rest, (out) => sk.bones[B.head].getWorldPosition(out), group);
       anim.talkAmount += ((speakLeft > 0 ? 1 : 0) - anim.talkAmount) * Math.min(1, dt * 4);
       face(dt);
+      cloth?.tick(dt, group.position, anim.transit ? 1 : anim.seated);
     },
     signature(visible,elapsedMs) {
       for (let n=0;n<effects.length;n++) {

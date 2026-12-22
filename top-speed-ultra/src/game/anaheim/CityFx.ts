@@ -1,11 +1,11 @@
-// Anaheim neon pass 2: the city's moving light, and its five set pieces (owner, 2026-12-20;
+// Anaheim neon pass 2: the city's moving light (owner, 2026-12-20;
 // owner-refs/briefs/anaheim-neon-pass2-2026-12-20.md). ONE mesh, one draw call, light only (additive, no collider,
 // nothing on the paved ground): every piece is built once into one geometry and moved by the vertex shader.
 //   ribbons   hoops of light over Katella (the ribbon mile, a pulse running down the street), the arches at the two
-//             ends of the Lincoln canyon (Puerta Anaheim), the halo over the ballpark
+//             ends of the Lincoln canyon (Puerta Anaheim)
 //   holograms La Golondrina (a swallow, ninety metres across, circling the Harbor and Katella plaza with three
 //             smaller ones behind her) and one over the Lincoln canyon
-//   beams     searchlights from the ballpark's rim and from the tallest towers' roofs
+//   beams     searchlights from the tallest towers' roofs
 // It is drawn into the wet street's mirror too (Mirror.ts). Reduced motion (and the governor's first step) holds the
 // clock: everything stands still and steady.
 import * as THREE from 'three';
@@ -19,7 +19,7 @@ export const SET_PIECES: { id:string; name:string; x:number; z:number }[] = [
   { id: 'B', name: 'the Lincoln tower canyon', x: -7755, z: -12911 },
   { id: 'C', name: 'La Golondrina over Harbor and Katella', x: -7890.6, z: -9205.3 },
   { id: 'D', name: 'the Katella ribbon mile', x: -7200, z: -9215 },
-  { id: 'E', name: 'the ballpark halo', x: BOWL.x, z: BOWL.z },
+  { id: 'E', name: 'the ballpark floodlights', x: BOWL.x, z: BOWL.z },
 ];
 const PLAZA = SET_PIECES[2];
 export const GATES = [-8000, -7430];                           // Puerta Anaheim: where the arches cross Lincoln (x)
@@ -50,7 +50,7 @@ const CYAN = [0.05, 0.9, 1.0], MAGENTA = [1.0, 0.17, 0.84], AMBER = [1.0, 0.62, 
 interface Out { pos:number[]; fx:number[]; col:number[]; anchor:number[]; bary:number[] }
 
 // A ribbon of light along a polyline: `width` across, lying in the plane of the curve when `flat` (seen face on from
-// along the street) or standing on it (the halo's band).
+// along the street) or standing on it.
 function ribbon(o:Out, pts:number[][], width:number, col:number[], phase:number, rate:number, stand = false) {
   let run = 0;
   for (let i = 0; i + 1 < pts.length; i++) {
@@ -206,14 +206,8 @@ function build(g:StreetGraph, dry = false) {
         n++;
       }
     }
-    // E. the ballpark: a halo of light over the bowl (two bands, counter-running chases) and six searchlights
-    const ring = (r:number, y:number, n = 72) => Array.from({ length: n + 1 }, (_, i) => [BOWL.x + Math.cos(i / n * 6.2831853) * r, y, BOWL.z + Math.sin(i / n * 6.2831853) * r]);
-    // (repair: the halo twice as deep and in a sheath, the beams half again as strong: it reads from Katella)
-    ribbon(o, ring(150, 64), 7, AMBER, 0, 2, true);
-    ribbon(X, ring(150, 64), 26, AMBER.map(k => k * 0.2), 0, -5, true);
-    ribbon(o, ring(158, 73), 3, CYAN, 0.5, -2, true);
-    ribbon(o, ring(142, 56), 2.4, MAGENTA, 0.25, 3, true);
-    for (let i = 0; i < 6; i++) beam(o, BOWL.x + Math.cos(i * 1.047) * 165, 30, BOWL.z + Math.sin(i * 1.047) * 165, 520, i * 0.37, (i % 2 ? [0.7, 0.85, 1.0] : [1.0, 0.85, 0.6]).map(k => k * 1.5));
+    // E now lights itself in the stadium batch. Keep the city ribbons and
+    // searchlights off the R and out of the view through the light towers.
     // the tallest towers' searchlights
     const tall = [...TOWERS].sort((a, b) => b[6] - a[6]).slice(0, 14);
     tall.forEach((t, i) => beam(o, t[0] / 10, t[5] / 10 + t[6], t[1] / 10, 420, 1.3 + i * 0.71, [CYAN, MAGENTA, [0.8, 0.9, 1.0]][i % 3]));

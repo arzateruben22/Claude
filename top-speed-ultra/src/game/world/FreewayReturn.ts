@@ -221,14 +221,17 @@ export function returnOpening(net:Network,target:Path,s:number) {
   return s>=at-49 && s<=at-4;
 }
 
+// The game slows the car for the loop: from 300 m before the road's end at 8 m/s². Over 177 mph (the cars of 2026-12-21
+// do 240 to 400) from as far back as it takes at 14 m/s², which it firms up to between 110 and 180 mph, so a car comes
+// to the loop no faster than one did at the old top speeds.
 export function followReturn(net:Network,car:CarPhysics,road:Path,dt:number) {
   if(road.next && !(road instanceof FreewayReturn)) return;
-  if(road.end-car.s>300 && !(road instanceof FreewayReturn)) return;
+  if(road.end-car.s>Math.max(300,75+car.vx*car.vx/28) && !(road instanceof FreewayReturn)) return;
   const lane=road instanceof FreewayReturn?road:freewayReturn(net,road);
   if(!lane) return;
   const gap=lane===road?0:Math.max(0,lane.fromS-car.s);
   const limit=Math.sqrt((lane.source.main?22:15)**2+13*gap);
-  if(car.vx>limit) car.vx=Math.max(limit,car.vx-dt*8);
+  if(car.vx>limit) car.vx=Math.max(limit,car.vx-dt*(8+6*smoothstep(50,80,car.vx)));
   return lane.follow(car,road,dt);
 }
 

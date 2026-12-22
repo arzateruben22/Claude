@@ -1,0 +1,2 @@
+[start] 15:32:29 npx tsc --noEmit -p .
+[exit] 0

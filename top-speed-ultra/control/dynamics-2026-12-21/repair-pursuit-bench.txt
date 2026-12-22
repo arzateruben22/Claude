@@ -1,0 +1,7 @@
+# after the repair of 2026-12-22, the Rossini GT, runs up to 300 s: heat 5 (240 runs), heat 3 (300), heat 1 (60)
+rossini-gt         heat 5: a run lasts  129.6 s (±8.7), median 93.9; 220 ends in 28507 s (136 crashes, 84 busts); mean 162 mph, under the floor 8.4 %, 8.6 lane changes a minute, slip 88.8°; a unit within 60 m 91 %, 25 m 60 % of the time; a pull to 150 (4.7 s) leaves a unit 48 m back, on you again at 5.7 s  [435 s]
+    ends: 126 patrol car, 71 bust (floor), 11 bust (unit), 4 sedan, 3 SUV, 2 bust (both), 1 pickup, 1 sports car, 1 big rig
+rossini-gt         heat 3: a run lasts  379.4 s (±29.6), median 252.9; 164 ends in 62218 s (64 crashes, 100 busts); mean 148 mph, under the floor 1.4 %, 6.7 lane changes a minute, slip 88.9°; a unit within 60 m 81 %, 25 m 44 % of the time; a pull to 150 (4.7 s) leaves a unit 53 m back, on you again at 7.5 s  [751 s]
+    ends: 64 bust (both), 47 patrol car, 35 bust (floor), 6 sedan, 4 van, 4 SUV, 2 pickup, 1 box truck, 1 bust (unit)
+rossini-gt         heat 1: a run lasts 8845.1 s (±6254.5), median 300; 2 ends in 17690 s (2 crashes, 0 busts); mean 149 mph, under the floor 0.0 %, 5.8 lane changes a minute, slip 16.9°; a unit within 60 m 46 %, 25 m 17 % of the time; a pull to 150 (4.7 s) leaves a unit 53 m back, on you again at 7.5 s  [198 s]
+    ends: 1 patrol car, 1 sedan

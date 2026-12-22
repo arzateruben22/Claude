@@ -1,0 +1,62 @@
+[slot] waited 315s at 11:02:00
+[start] 11:02:00 node tests/regression.mjs --only=boot,venues
+handling 0.35 (Custom)
+
+boot
+  PASS  loads to the main menu  menu after 3.29 s  (0.0 s)
+  PASS  the keys in Settings and the Store tile at 1280 × 720: THRUST is a jump (Left Shift or J), no Cold Thrust, no double-tap; the tile names what the store holds  keys: "OC Hypercar in Free Drive: tap Left Shift or J (gamepad: D-pad up) to jump over the traffic ahead (Thrust Hop). A slide that won't start one way: many keyboards can't hold Up, Left and Space at once; use W A S D, or Right Shift for the handbrake."; Store tile: "OPTIONAL STORE OC Hypercar · Founders package. The OC Hypercar Founder Edition, and the Founders package: five finishes with matching calipers. Every freeway, every mode and every car you can earn stays free."  (41.5 s)
+  PASS  network: ten freeways, both directions  20 carriageways, 10 routes  (0.3 s)
+  PASS  no barrier within 1 m of any travel lane, on all 20 carriageways  781,426 lane points clear  (7.4 s)
+  PASS  the outside of the 91 split is protected without obstructing through traffic  30 collision samples, all clear of through lanes  (0.3 s)
+  PASS  barriers come out the same on a first look as on a second  5,884,157 segments both times, 25 over 3 m both times  (4.5 s)
+  PASS  near() finds the road under any point on or beside its pavement  69,880 points, the road found at all but 5 (mains: all 37,315)  (0.5 s)
+  PASS  no scenery on the pavement and no ground through it, along all 20 carriageways  331 tiles: 33,964 plants and buildings clear of every road; 13,410,644 pavement points over the ground at both levels of detail  (4.9 s)
+  PASS  no road structure inside the travel lanes of the 20 carriageways  8,773 chunks and bridges built, 25,820,432 triangles: nothing in a travel lane from 0.05 to 4.5 m up  (59.2 s)
+  PASS  no road structure inside the travel lanes of the 28 Go To exit ramps  28 ramps: 315 chunks and bridges built, 875,524 triangles: nothing in their travel lanes from 0.05 to 4.5 m up  (4.0 s)
+  PASS  no cut road surface left open over the road under it, no paint where its surface went  6,510 chunks a better-ranked road can cut, 5,081 cut edges closed (1,392 more left open where a side would stand in a carriageway's lanes, or free on a shoulder below a road at grade), 1,023,079 paint quads on their surface, no other road's paint or shoulder in a carriageway's lanes  (53.8 s)
+  PASS  no cut side standing on the ground, no road ending over a carriageway's lanes  9,144 chunks: 265,065 cut-side feet, every one on another road's pavement; no road ends over a carriageway's lanes (3 cut back off them)  (28.7 s)
+  PASS  both CA-241 South approaches climb steadily and clear the northbound deck  peak grade 9.12%, minimum crossing gap 10.28 m, maximum merge difference 0.05 m  (0.3 s)
+  PASS  I-5 South connectors clear both flyovers and West Main, with the right edge protected  7.14/8.08/7.4 m gaps, peak grade 7.84%, 254,362 triangles clear  (1.8 s)
+  PASS  no neighbouring surface, wall or structure intrudes on the thirteen loop ramps  144 chunks and bridges, 444,474 triangles clear  (2.1 s)
+  PASS  cloverleaf returns clear the lower lane on their own path  13 returns, 332 points, 7.68 m minimum separation  (0.3 s)
+  PASS  CA-73 North ramp 794 settles onto the freeway before the lanes meet  peak grade 6.21%, maximum merge difference 0.97 cm, 57,268 triangles clear  (1.0 s)
+  PASS  CA-241 ridge and ramp 140 share the descent and leave the lower ramps clear  ramp 140 max grade 8.68%, adjacent gap 0.02 m, opposite 0.12 m, minimum clearance 7 m  (0.3 s)
+  PASS  CA-241 parallel ramps stay close to the adjacent grade through the ridge  743: 0.03 m max difference, 6.01% max grade, 188: 0.04 m max difference, 5.65% max grade, 638: 2.3 m max difference, 7.88% max grade  (0.3 s)
+  PASS  roads meet level at every junction  1,256 junctions, the roads at each within 0.30 m  (0.3 s)
+  PASS  levelled heights add no crest, dip or steep grade the map does not have  972 roads moved, 139,161 10 m stretches checked; where sharper than the map's own, the sharpest: mains crest 66 m/s, dip 92 m/s; ramps crest 22 m/s, dip 27 m/s; steepest grade over the map's 14.2%  (0.7 s)
+  PASS  the heights and ends baked at build time are what the height passes give  baked heights and ends (3 roads cut back) applied in 15 ms at boot, within 0.5 mm and 0.4 mm of the passes' (which take 511 ms here)  (2.2 s)
+  PASS  menu credits the map data and has no Controls screen    (0.7 s)
+  PASS  menu: the character icon (the bar's profile button, top right: a round portrait that pops in, clear of the car line; it opens the character picker)  {"label":"Character: Tyrone. Choose a character","face":[44,44],"apart":true,"inside":true,"inBar":true,"topRight":true,"pop":"mp-who-pop"}  (11.7 s)
+  PASS  field of view: one fixed value (+13) on a new device and over any saved value; no Field of view slider in Settings  new device +13; an old 0, an old +5 and a 0 chosen at version 2 all read +13 (saved 13, version 8) and stay after a reload; no slider in Settings > Graphics  (27.6 s)
+  PASS  Retro Low by default: a new device boots Low in the Retro style; an older profile with no pick of its own moves to it once; a saved pick stays  a new device: Retro · Low (Retro on), again after a reload; High saved before v3 with no pick: Retro · Low, saved as {"q":"low","style":"retro","v":8}, and a later Standard kept over a reload (Low); High picked before: Ultra · auto kept; standard Low picked before: Retro · Low kept  (123.2 s)
+  PASS  boot: no page errors    (0.0 s)
+  (392 s)
+
+venues
+  PASS  venues: both lot markers open Places and offer a Free Drive start  Diamond Boulevard, Vega & Vinnie's  (44.3 s)
+  PASS  venues: Diamond Boulevard and Vega & Vinnie's are places in the Go to sheet  Diamond Boulevard, Vega & Vinnie's  (9.1 s)
+  PASS  venues: the old name "Stoppage Time" and "Vega & Vinnie’s" (typographic) map to Vega & Vinnie's (id stoppage)  Stoppage Time -> Vega & Vinnie's (stoppage); Vega & Vinnie's -> Vega & Vinnie's (stoppage); Vega & Vinnie’s -> Vega & Vinnie's (stoppage)  (0.4 s)
+  PASS  venues: Diamond Boulevard: Auto-drive hands Go to from freeway to street, no fade or automatic parking  94 s of Auto-drive on 1 hand-offs; exit 1142, handback at 7.1 m/s, 7 street legs; "Parked in Anaheim"  (9.2 s)
+  PASS  venues: Diamond Boulevard: the parked seat stays fixed while the signal clock and local traffic advance  16 moving cars while parked  (0.7 s)
+  PASS  venues: Diamond Boulevard: Get out steps from the same parked car into a presented walking frame  ready in 12.6 s; the game drew 0 frames on foot; low; 27 people; clock Sun 19:30; standing 0.20 m from the driver's door, Drive on offer  (14.6 s)
+  PASS  venues: Diamond Boulevard: a short walk and an Order at the bar  walked 66.1 m (straight line) to the bar; Order opened the sheet; ordered an agua fresca (making)  (0.5 s)
+  PASS  venues: Diamond Boulevard: tap Car, then the venue's own Drive: back at the exact parked pose on the street at 0 mph, the venue gone  Car walked you to 0.11 m from the door, Drive (76x76) tapped: parked in Lot 57 (path -1761) at 59.7 m, 0 mph; ""  (19.0 s)
+  PASS  venues: Vega & Vinnie's: Auto-drive hands Go to from freeway to street, no fade or automatic parking  94 s of Auto-drive on 1 hand-offs; exit 124, handback at 8.1 m/s, 7 street legs; "Parked in Anaheim"  (8.1 s)
+  PASS  venues: Vega & Vinnie's: the parked seat stays fixed while the signal clock and local traffic advance  13 moving cars while parked  (0.7 s)
+  PASS  venues: Vega & Vinnie's: Get out steps from the same parked car into a presented walking frame  ready in 11.5 s; the game drew 0 frames on foot; low; 36 people; clock Sun 19:30; standing 0.20 m from the driver's door, Drive on offer  (14.0 s)
+  PASS  venues: Vega & Vinnie's: a short walk and in through the front door  walked 37.7 m to the front door and in (indoors: true)  (1.8 s)
+  PASS  venues: Vega & Vinnie's: tap Car, then the venue's own Drive: back at the exact parked pose on the street at 0 mph, the venue gone  Car walked you to 0.11 m from the door, Drive (76x76) tapped: parked in Claudina Court (path -1763) at 14.1 m, 0 mph; ""  (17.7 s)
+  PASS  venues: no page errors    (0.0 s)
+  (168 s)
+
+venues
+  PASS  venues phone: no exit ramp offers Park, even without a destination  No Park on exits 1142, 124, 573, 1264, 562  (5.2 s)
+  PASS  venues phone: Park needs a near stop (refused at 15 m/s on the lot aisle, accepted stopped)  at 34 mph on the aisle: no Park, still rolling  (0.4 s)
+  PASS  venues phone: the lot prompt parks in place and Get out replaces the pedals (44 px or more, labelled, focusable)  prompt 195x52 "Park at Diamond Boulevard"; Get out 168x52 at (42, 750), focused; Drive on 127x52; no pedals  (11.4 s)
+  PASS  venues phone: Drive on returns at zero speed to the same Anaheim lot pose  parked on Lot 57 at 57.9 m  (4.1 s)
+  PASS  venues phone: on foot, no passport pill at Vega & Vinnie's (its card from Tonight's Passport row), Diamond Boulevard's pill at the top left clear of My car, the view, chat and the walk stick's corner; My car takes its own taps; a thumb in the corner starts the stick  vv: no pill; Tonight's row "Passport · First visit2 of 10 stamps · saved on this device›", clear of tl/car/menu/viewBtn/chatBtn/act; the stick's corner empty; opens; hidden under a sheet | lot57: no pill; Tonight's row "Passport · First visit 2 of 9 stamps · saved on this device", clear of tl/tr/car/menu/viewBtn/act/tc0; the stick's corner empty; opens; hidden under a sheet  (81.8 s)
+  PASS  venues: no page errors    (0.0 s)
+  (141 s)
+
+47/47 passed
+[exit 0] 11:13:41

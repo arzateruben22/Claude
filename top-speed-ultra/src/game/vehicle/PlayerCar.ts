@@ -20,6 +20,7 @@ import { buildCar, carPaint, caliperMaterials, SWITCHED_LAMPS } from '../../prev
 import type { PaintFinish, CaliperLook } from '../../preview/car';
 import { buildCockpit, Cockpit } from '../../preview/cockpit';
 import type { DashReadout } from '../../preview/car-dash';
+import { Splasher } from '../splasher';
 import { buildDriverArms, DriverArms, HandPose } from '../../preview/hands';
 import { sameOutfit, type Selection } from '../../ultra/wardrobe/outfits';
 import { buildBlockyArms, armLookOf, BLOCKY_HANDS } from '../../onfoot/blocky/arms';
@@ -55,7 +56,7 @@ export type CarQuality = 'phone' | 'high';
 export type MirrorMode = 'live' | 'env';
 // finish: a store paint's finish (gloss, metallic, satin, pearl); null or absent is the car's factory metallic flake
 // wheel: the garage's rim style (cars.ts WHEELS); absent, the car's own
-export interface CarConfig { wardrobe?: Selection; car: CarId; paint: number; finish?: PaintFinish | null; /** brake calipers in another colour (a store finish's matching calipers); absent: the car's own */ caliper?: CaliperLook | null; quality: CarQuality; mirrors: MirrorMode; look: DriverLook; presentation: Presentation; nails: number | null; wheel?: WheelStyle; edition?: 'founder' | 'standard'; /** the chosen character (cast.ts id; the blocky hands' sleeves, watch and rings are its sheet's), null without one */ character?: string | null }
+export interface CarConfig { wardrobe?: Selection; car: CarId; paint: number; finish?: PaintFinish | null; /** brake calipers in another colour (a store finish's matching calipers); absent: the car's own */ caliper?: CaliperLook | null; quality: CarQuality; /** the shape seen from outside (the body and the wheels) in its own quality: the menu's car has the full model's whatever the driving setting; absent: `quality`, which its materials keep */ outside?: CarQuality; mirrors: MirrorMode; look: DriverLook; presentation: Presentation; nails: number | null; wheel?: WheelStyle; edition?: 'founder' | 'standard'; /** the chosen character (cast.ts id; the blocky hands' sleeves, watch and rings are its sheet's), null without one */ character?: string | null }
 // paused: the game is paused (the hands' off-wheel blend and wave hold still)
 // handling, tank and tcs feed the sport steering wheel's displays: the handling value (its profile on the left dial),
 // the hypercar's Thrust tank (0..1) and whether the traction control is on (the right dial)
@@ -81,6 +82,7 @@ const POOL_ROWS = 14, POOL_LIFT = 0.025, POOL_LEVEL = 0.18;
 //   stalk does, when the wheel comes back inside SIG_BACK rad (armed after SIG_TURN_ARM s).
 // Small corrections, weaving inside a lane, curves (the offset is measured along the road) and reversing never
 // signal.
+const outsideOf = (c: CarConfig): CarQuality => c.outside ?? c.quality;
 const GEARS = ['N', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'];   // gear words without a string a frame
 /** the drawn wheel's angles (rad): it follows the steering ratio exactly up to the knee, then eases into the maximum
  *  (updateCockpit says why) */
@@ -145,6 +147,8 @@ export interface SunDecks {
 // Retro style is on (render/style.ts Stylizer); the body's shell (roof, pillars, doors) and the world still shade the
 // cabin, and the arms keep their own sun test (updateSunShade).
 function noRetroCast(root: THREE.Object3D) { root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.userData.retroNoCast = true; }); }
+
+const ROUND_FILL = 4;   // the cabin's own light at night in a Cops & Robbers round, times every other drive's
 
 export class PlayerCar {
   readonly root = new THREE.Group();          // position, heading, the road's grade
@@ -270,28 +274,30 @@ export class PlayerCar {
     if (trim.paint) c = { ...c, paint: trim.paint.hex, finish: trim.paint.finish };
     const o = this.cfg;
     const carChanged = !o || o.car !== c.car || o.quality !== c.quality || o.mirrors !== c.mirrors || o.edition !== c.edition;
-    const paintChanged = !carChanged && (o!.paint !== c.paint || JSON.stringify(o!.finish ?? null) !== JSON.stringify(c.finish ?? null));
+    // (the menu's full model on, or off as a drive starts: the body and the wheels alone; the cabin and the arms stay)
+    const outsideChanged = !carChanged && outsideOf(o!) !== outsideOf(c), rebuilt = carChanged || outsideChanged;
+    const paintChanged = !rebuilt && (o!.paint !== c.paint || JSON.stringify(o!.finish ?? null) !== JSON.stringify(c.finish ?? null));
     const calKey = (x?: CaliperLook | null) => (x ? `${x.hex}${x.metal ? 'm' : ''}` : '');
-    const caliperChanged = !carChanged && calKey(o!.caliper) !== calKey(c.caliper);
-    const wheelsChanged = !carChanged && (o!.wheel !== c.wheel || caliperChanged);
+    const caliperChanged = !rebuilt && calKey(o!.caliper) !== calKey(c.caliper);
+    const wheelsChanged = !rebuilt && (o!.wheel !== c.wheel || caliperChanged);
     // a new skin tone alone (another character of the same presentation and sleeves) goes through the hands' public
     // setTone; anything else about the arms rebuilds them
     const handsChanged = carChanged || (BLOCKY_HANDS && !sameOutfit(o!.wardrobe,c.wardrobe)) || o!.presentation !== c.presentation || o!.nails !== c.nails || JSON.stringify({ ...o!.look, skin: 0 }) !== JSON.stringify({ ...c.look, skin: 0 }) || (BLOCKY_HANDS && (o!.character ?? null) !== (c.character ?? null));
     const toneChanged = !handsChanged && o!.look.skin !== c.look.skin;
     this.cfg = c;
     const t0 = performance.now();
-    if (carChanged) { this.buildCarAndCockpit(c); if (c.finish) this.setPaint(c.paint, c.finish); }
+    if (rebuilt) { this.buildCarAndCockpit(c, carChanged); if (c.finish) this.setPaint(c.paint, c.finish); }
     else if (paintChanged) this.setPaint(c.paint, c.finish ?? null);
     if (this.exterior) fitPlate(this.exterior, c.car, trim.tag);
     if (caliperChanged) this.setCaliper(c);   // (the calipers are on the wheels: rebuilt just below)
     if (wheelsChanged) this.buildWheels(c);   // the garage's Wheels tab, or new calipers: only the four wheels are rebuilt
     if (handsChanged) this.buildHands(c);
     else if (toneChanged && this.arms) { this.arms.setTone(c.look.skin); this.armsTone = c.look.skin; }
-    if (carChanged && this.exterior) {
+    if (rebuilt && this.exterior) {
       if(this.custom===AURORA)this.pearl=applyPearl(this.exterior,c.car,c.quality,true);
       if(this.custom===VESPERA){
         this.setPaint(0x710b21);
-        this.cherry=buildVespera(c.quality==='high',true);
+        this.cherry=buildVespera(outsideOf(c)==='high',true);
         this.body.add(this.cherry.group);
         const shadow=this.exterior.getObjectByName('contact-shadow');
         if(shadow)this.cherry.group.add(shadow);
@@ -313,13 +319,14 @@ export class PlayerCar {
     rv.hide = own.filter((o): o is THREE.Object3D => !!o);
   }
 
-  private buildCarAndCockpit(c: CarConfig) {
+  // (`cabin` false: the outside alone, in another quality; the cockpit stays as it is)
+  private buildCarAndCockpit(c: CarConfig, cabin = true) {
     this.releaseBodywork();
     if (this.exterior) disposeGeometry(this.exterior);
     this.restoreCabinLight();
-    if (this.interior) { for (const m of this.interior.mirrors) m.dispose(); disposeGeometry(this.interior.group); }
+    if (cabin && this.interior) { for (const m of this.interior.mirrors) m.dispose(); disposeGeometry(this.interior.group); }
     let t = performance.now();
-    const ext = buildCar({ car: c.car, paint: c.paint, quality: c.quality, cabin: 'full', wheels: false, edition: c.edition });
+    const ext = buildCar({ car: c.car, paint: c.paint, quality: outsideOf(c), materials: c.quality, cabin: 'full', wheels: false, edition: c.edition });
     this.stats.carMs = Math.round(performance.now() - t);
     this.exterior = ext; this.body.add(ext);
     // (and the body's low trims, wholly under the cabin's floor: the Brio's carbon sills and splitter drew leaf-shaped
@@ -328,11 +335,13 @@ export class PlayerCar {
     this.mats = ext.userData.materials as Record<string, THREE.Material>;
     this.outsideParts = OUTSIDE_ONLY.map((k) => ext.getObjectByName(k)).filter((x): x is THREE.Object3D => !!x);
     t = performance.now();
-    const ck = buildCockpit({ car: c.car, paint: c.paint, quality: c.quality, mirrors: c.mirrors, body: false, edition: c.edition });
-    this.stats.cockpitMs = Math.round(performance.now() - t);
-    this.interior = ck; this.body.add(ck.group);
-    noRetroCast(ck.group);
-    ck.wheel.rotation.z = this.wheelAngle;
+    const ck = cabin || !this.interior ? buildCockpit({ car: c.car, paint: c.paint, quality: c.quality, mirrors: c.mirrors, body: false, edition: c.edition }) : this.interior;
+    if (ck !== this.interior) {
+      this.stats.cockpitMs = Math.round(performance.now() - t);
+      this.interior = ck; this.body.add(ck.group);
+      noRetroCast(ck.group);
+      ck.wheel.rotation.z = this.wheelAngle;
+    }
     const B = bodyFor(c.car), P = shapeFor(c.car);
     this.buildSunOccluder(B, ck);
     // the driver's eye (the hypercar's sits lower, further in and forward), and the headlamp beams from this car's lamps
@@ -385,7 +394,7 @@ export class PlayerCar {
       const r = front ? A.r : rearR(P), k = r / 0.345, scale = new THREE.Matrix4().makeScale(1, k, k);
       for (const out of [1, -1] as const) {
         const hub = new Kit(), spinKit = new Kit();
-        addWheel(hub, { q: c.quality, front, style: c.wheel ?? P.wheel, w: front ? A.wF : A.wR, sidewall: P.sidewall, brand: P.brand }, scale, out, spinKit);
+        addWheel(hub, { q: outsideOf(c), front, style: c.wheel ?? P.wheel, w: front ? A.wF : A.wR, sidewall: P.sidewall, brand: P.brand }, scale, out, spinKit);
         const steer = new THREE.Group(), spin = new THREE.Group();
         hub.build(this.mats, steer, { shadow: () => false });
         spinKit.build(this.mats, spin, { shadow: (key) => key === 'tyre' || key === 'rimPaint' });
@@ -473,6 +482,9 @@ export class PlayerCar {
     const s = this.sus;
     s.hv -= Math.min(2.4, 0.3 * vz); s.pv -= Math.min(0.4, 0.04 * vz);
   }
+  // a gear change under power (Game.speedFeel, 2026-12-21): the drive is cut for a sixteenth of a second, the nose dips a
+  // quarter of a degree and the springs bring it back, in every view (the seat's eye rides on the body). `k`: rad/s
+  nod(k: number) { this.sus.pv -= k; }
 
   private buildHands(c: CarConfig) {
     if (this.arms) { this.arms.dispose(); this.arms.group.parent?.remove(this.arms.group); }
@@ -492,6 +504,8 @@ export class PlayerCar {
     noRetroCast(this.arms.group);
     this.arms.group.position.copy(this.armsAt);
     this.arms.setWheelAngle(this.wheelAngle);
+    this.arms.wear?.(this.splasher.group);
+    if (this.guard) this.arms.setPose(this.guard, true);
   }
 
   // A new colour or finish: swap the body paint material for the cached one of that colour and finish, on every mesh
@@ -524,7 +538,14 @@ export class PlayerCar {
   setLook(look: DriverLook) { if (this.cfg) this.configure({ ...this.cfg, look }); }
   // the ability's hand animation: the left hand waves (Clear Path), the left wrist comes up for a watch check (Focus
   // Time), the right hand rests on the console (Locked In); null puts both hands back on the rim. Blended in 0.3 s.
-  setPose(pose: HandPose | null) { this.arms?.setPose(pose ?? 'wheel'); }
+  setPose(pose: HandPose | null) { this.arms?.setPose(pose ?? this.guard ?? 'wheel'); }
+  /** the pose the hands go back to (Cops & Robbers: the right hand up in its paint mitt for the round; null: both on the rim) */
+  setGuard(pose: HandPose | null) { this.guard = pose; this.setPose(null); }
+  private guard: HandPose | null = null;
+  /** Cops & Robbers' mitt (splasher.ts), on the right hand; hidden while the hand is on the wheel */
+  readonly splasher = new Splasher();
+  /** how far the right hand is up in the mitt (0..1) */
+  get guarding() { return this.arms?.worn?.() ?? 0; }
   flickPaddle(_dir: 1 | -1) { /* the preview's paddles are fixed */ }
   // from outside the car the tinted glass and the cabin silhouette show; from the seat they would be in the way.
   // The live mirrors only render from the seat: from outside they are a few pixels behind the glass.
@@ -557,7 +578,10 @@ export class PlayerCar {
   setCabinLight(day: number, sun?: CabinSun | null) {
     // (the cars and cabins at night, 2026-12-07: every cabin's faint light of its own after dusk, cabin-light.ts; the
     // realistic looks only, nothing by day or at sunset)
-    setCabinFill(1 - smoothstep(0.1, 0.45, day), this.interior?.group);
+    // (in a Cops & Robbers round the seat is the whole view and on a phone the cabin is half of it: its own light comes up
+    // with the mitt, ROUND_FILL times, and goes with it; every other drive as it was)
+    this.roundFill += ((this.guard === 'splash' ? ROUND_FILL : 1) - this.roundFill) * 0.06;
+    setCabinFill((1 - smoothstep(0.1, 0.45, day)) * this.roundFill, this.interior?.group);
     // (the cockpit interiors pass, 2026-12-07: the cabin's daylight, the sky's through the glass and the sun's bounced
     // round the cabin by the car's heading, cabin-light.ts setCabinDay; the realistic looks only, from the seat only)
     setCabinDay(smoothstep(0.02, 0.4, day), this.interior?.group, sun);
@@ -579,6 +603,7 @@ export class PlayerCar {
     for (const key of ['alc', 'alcW', 'nappa', 'carbon', 'plastic', 'head', 'white', 'doorLow']) set(key, null, lerp(1.0, 0.6, k));
   }
   private scarLit = false;
+  private roundFill = 1;
   private restoreCabinLight() {
     setCabinFill(0); setCabinDay(0);
     for (const [m, b] of this.cabinBase) { m.emissiveIntensity = b.e; m.envMapIntensity = b.env; }

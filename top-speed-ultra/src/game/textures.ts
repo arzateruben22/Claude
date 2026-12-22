@@ -24,6 +24,16 @@ function tex(c: HTMLCanvasElement, srgb: boolean, rx = 1, ry = 1) {
   t.anisotropy = ANISO;
   return t;
 }
+// a roughness map keeps two channels (three reads green), half a canvas's GPU memory and half its own; the canvas goes
+function roughTex(c: HTMLCanvasElement) {
+  const w = c.width, h = c.height, d = c.getContext('2d')!.getImageData(0, 0, w, h).data, rg = new Uint8Array(w * h * 2);
+  for (let i = 0; i < rg.length; i += 2) { rg[i] = d[i * 2]; rg[i + 1] = d[i * 2 + 1]; }
+  c.width = c.height = 1;
+  const t = new THREE.DataTexture(rg, w, h, THREE.RGFormat);
+  t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANISO;
+  t.flipY = true; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
+  return t;
+}
 // a tangent-space normal map from a height field (wraps at the edges)
 function normalMap(h: Float32Array, w: number, hh: number, strength: number) {
   const [c, g] = mk(w, hh), img = g.createImageData(w, hh), d = img.data;
@@ -81,7 +91,7 @@ export function asphalt(): PBR {
       for (let s = 0; s < 40; s++) { a += (r() - 0.5) * 0.6; x += Math.cos(a) * 8 * q; y += Math.sin(a) * 8 * q; g.lineTo(x, y); rg.lineTo(x, y); }
       g.stroke(); rg.stroke();
     }
-    return { map: tex(c, true), normalMap: normalMap(height, n, n, 2.2), roughnessMap: tex(rc, false) };
+    return { map: tex(c, true), normalMap: normalMap(height, n, n, 2.2), roughnessMap: roughTex(rc) };
   });
 }
 
@@ -159,7 +169,7 @@ export function pcc(): PBR {
       for (let s = 0; s < 30; s++) { a += (r() - 0.5) * 0.8; x += Math.cos(a) * 6 * q; y += Math.sin(a) * 6 * q; g.lineTo(x, y); }
       g.stroke();
     }
-    return { map: tex(c, true), normalMap: normalMap(height, n, n, 1.6), roughnessMap: tex(rc, false) };
+    return { map: tex(c, true), normalMap: normalMap(height, n, n, 1.6), roughnessMap: roughTex(rc) };
   });
 }
 
@@ -249,6 +259,134 @@ export function carbon(): PBR {
     }
     g.putImageData(img, 0, 0);
     return { map: tex(c, true), normalMap: normalMap(height, n, n, 1.2) };
+  });
+}
+
+// ---------------------------------------------------------------- the Ultra leap's two shared tiles (road/surfaces.ts)
+function data4(d: Uint8Array, n: number) {
+  const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat);
+  t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANISO;
+  t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
+  return t;
+}
+// Aggregate: stones packed about 104 across, each its own tone (r, dark in the gaps), their relief (ba, a tilt), and a slow
+// cloud (g, spread to the whole range). Both tones average a half, so a far mip is a plain mid tone.
+export function grain(): THREE.Texture {
+  return once('grain', () => {
+    const n = 512, cells = 104, r = rng(301), px = new Float32Array(cells * cells), py = new Float32Array(cells * cells), tone = new Float32Array(cells * cells);
+    for (let i = 0; i < px.length; i++) { px[i] = r(); py[i] = r(); tone[i] = r(); }
+    const h = new Float32Array(n * n), d = new Uint8Array(n * n * 4), cloud = new Float32Array(n * n);
+    let mean = 0, mc = 0, sc = 0;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const u = (x / n) * cells, v = (y / n) * cells, ci = Math.floor(u), cj = Math.floor(v);
+      let a = 9, b = 9, id = 0;
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+        const k = ((cj + j + cells) % cells) * cells + ((ci + i + cells) % cells), dx = ci + i + px[k] - u, dy = cj + j + py[k] - v, q = dx * dx + dy * dy;
+        if (q < a) { b = a; a = q; id = k; } else if (q < b) b = q;
+      }
+      const edge = clamp((Math.sqrt(b) - Math.sqrt(a)) * 2.2, 0, 1), o = y * n + x;
+      h[o] = edge * (0.45 + 0.55 * tone[id]);
+      const t = (0.25 + 0.75 * edge) * (0.3 + 0.7 * tone[id]); d[o * 4] = t * 255; mean += t;
+      const c = tfbm((x / n) * 4, (y / n) * 4, 4, 6, 303); cloud[o] = c; mc += c; sc += c * c;
+    }
+    const N = n * n; mean /= N; mc /= N; sc = Math.sqrt(sc / N - mc * mc);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const o = y * n + x, k = 0.55;
+      d[o * 4] = clamp(d[o * 4] * 0.5 / mean, 0, 255);
+      d[o * 4 + 1] = clamp((0.5 + (cloud[o] - mc) / sc * 0.17) * 255, 0, 255);
+      d[o * 4 + 2] = clamp((0.5 + (h[y * n + ((x + n - 1) % n)] - h[y * n + ((x + 1) % n)]) * k) * 255, 0, 255);
+      d[o * 4 + 3] = clamp((0.5 + (h[((y + n - 1) % n) * n + x] - h[((y + 1) % n) * n + x]) * k) * 255, 0, 255);
+    }
+    return data4(d, n);
+  });
+}
+// Wear: r wandering cracks and tar seals (soft-edged, so the shader picks their width), g drips and stains, and a mass
+// of leaves: b each leaf's own tone, a its shape (bright on the blade, dark in the depths between).
+export function wear(): THREE.Texture {
+  return once('wear', () => {
+    const n = 512, r = rng(311), out = new Uint8Array(n * n * 4);
+    const paint = (ch: number, bg: string, draw: (g: Ctx) => void) => {
+      const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d', { willReadFrequently: true })!;
+      g.fillStyle = bg; g.fillRect(0, 0, n, n); draw(g);
+      const d = g.getImageData(0, 0, n, n).data; for (let i = 0; i < n * n; i++) out[i * 4 + ch] = d[i * 4];
+      c.width = 1;
+    };
+    // drawn at every edge it crosses, so the tile has no seam
+    const tiled = (g: Ctx, draw: () => void) => { for (const x of [-n, 0, n]) for (const y of [-n, 0, n]) { g.save(); g.translate(x, y); draw(); g.restore(); } };
+    paint(0, '#000', (g) => {
+      g.lineCap = g.lineJoin = 'round';
+      // (each one jogs from stone to stone; its middle is brightest, so a shader's threshold is its width)
+      for (let k = 0; k < 8; k++) {
+        const a0 = (k % 4 ? 0 : Math.PI / 2) + (r() - 0.5) * 0.5, pts: [number, number][] = [[((k * 0.38) % 1) * n, ((k * 0.62 + 0.1) % 1) * n]];
+        for (let s = 0, m = 26 + r() * 44, a = a0; s < m; s++) { a += (r() - 0.5) * 1.7 + (a0 - a) * 0.4; const [x, y] = pts[s]; pts.push([x + Math.cos(a) * 5, y + Math.sin(a) * 5]); }
+        for (const [w, col] of [[5, '#4a4a4a'], [3.2, '#888'], [1.4, '#e8e8e8']] as const) tiled(g, () => { g.globalCompositeOperation = 'lighten'; g.strokeStyle = col; g.lineWidth = w; g.beginPath(); pts.forEach(([X, Y], i) => (i ? g.lineTo(X, Y) : g.moveTo(X, Y))); g.stroke(); });
+      }
+    });
+    paint(1, '#000', (g) => {
+      for (let k = 0; k < 70; k++) {
+        const x = r() * n, y = r() * n, q = 2 + r() * r() * 34, l = (0.25 + r() * 0.55) * (q > 16 ? 0.5 : 1), sy = 1 + r() * 1.6;
+        tiled(g, () => { g.translate(x, y); g.scale(1, sy); const gr = g.createRadialGradient(0, 0, 0, 0, 0, q); gr.addColorStop(0, `rgba(255,255,255,${l})`); gr.addColorStop(0.6, `rgba(255,255,255,${l * 0.6})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(-q, -q, 2 * q, 2 * q); });
+      }
+    });
+    const leaves: number[][] = []; for (let k = 0; k < 1500; k++) leaves.push([r() * n, r() * n, 8 + r() * 9, r() * 6.28, r(), 0.35 + 0.65 * (k / 1500)]);
+    const blade = (g: Ctx, q: number) => { g.beginPath(); g.moveTo(0, -q); g.quadraticCurveTo(q * 0.8, -q * 0.3, q * 0.55, q * 0.5); g.quadraticCurveTo(0, q * 0.9, -q * 0.55, q * 0.5); g.quadraticCurveTo(-q * 0.8, -q * 0.3, 0, -q); g.fill(); };
+    const each = (g: Ctx, col: (l: number[]) => void) => { for (const l of leaves) for (const x of [-n, 0, n]) for (const y of [-n, 0, n]) { const X = l[0] + x, Y = l[1] + y; if (X < -20 || Y < -20 || X > n + 20 || Y > n + 20) continue; g.save(); g.translate(X, Y); g.rotate(l[3]); col(l); g.restore(); } };
+    paint(2, '#222', (g) => each(g, (l) => { const v = l[4] * 235 + 20 | 0; g.fillStyle = `rgb(${v},${v},${v})`; blade(g, l[2]); }));
+    paint(3, '#080808', (g) => each(g, (l) => { const v = l[5] * 235 | 0; g.fillStyle = `rgb(${v * 0.45 | 0},0,0)`; blade(g, l[2]); g.fillStyle = `rgb(${v},0,0)`; blade(g, l[2] * 0.8); g.fillStyle = `rgb(${Math.min(255, v * 1.12) | 0},0,0)`; g.fillRect(-0.6, -l[2] * 0.7, 1.2, l[2] * 1.2); }));
+    return data4(out, n);
+  });
+}
+
+// The roadside's leaves, one cut-out atlas (road/plants.ts), y down in 512: a broad-leaved spray, a eucalyptus spray
+// (long blades that hang) over an oleander in flower, a tuft of dry grass, a leaf mass for the inside of a crown and
+// bark. The colour goes on under the cut, so far mips keep their edges; the texture is the ImageData itself, as frond()'s.
+export const LEAVES = { broad: [0, 0, 256, 256], gum: [256, 0, 256, 256], bush: [0, 256, 256, 256], grass: [256, 256, 256, 128], mass: [256, 384, 128, 128], bark: [384, 384, 128, 128] } as const;
+export function leaves(): THREE.Texture {
+  return once('leaves', () => {
+    const n = 512, r = rng(331), cpu = (): [HTMLCanvasElement, Ctx] => { const c = document.createElement('canvas'); c.width = c.height = n; return [c, c.getContext('2d', { willReadFrequently: true })!]; };
+    const [c, g] = cpu(), [mc, mg] = cpu();
+    g.fillStyle = '#4c5f2a'; g.fillRect(0, 0, n, n); g.fillStyle = '#9a8450'; g.fillRect(256, 256, 256, 128); mg.fillStyle = '#000'; mg.fillRect(0, 0, n, n);
+    // a leaf from (x, y) along angle a: length q, half-width w, its far half a shade lighter down one side
+    const leaf = (x: number, y: number, a: number, q: number, w: number, col: number[], l: number) => {
+      const rgb = (k: number) => `rgb(${col[0] * k | 0},${col[1] * k | 0},${col[2] * k | 0})`;
+      for (const [ctx, half, fill] of [[mg, 0, '#fff'], [g, 0, rgb(l * 0.86)], [g, 1, rgb(l * 1.12)]] as const) {
+        ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.fillStyle = fill; ctx.beginPath(); ctx.moveTo(0, 0);
+        ctx.bezierCurveTo(q * 0.25, -w * 1.3, q * 0.7, -w, q, 0); if (half) ctx.lineTo(0, 0); else ctx.bezierCurveTo(q * 0.7, w, q * 0.25, w * 1.3, 0, 0);
+        ctx.fill(); ctx.restore();
+      }
+    };
+    const box = (b: readonly number[], draw: () => void) => { for (const x of [g, mg]) { x.save(); x.beginPath(); x.rect(b[0] + 2, b[1] + 2, b[2] - 4, b[3] - 4); x.clip(); } draw(); for (const x of [g, mg]) x.restore(); };
+    // a spray: twigs heading out from round the middle, the back ones first and darker, small leaves in pairs along each,
+    // so its rim is twig ends with sky between them, not a rosette. `hang` bends the twigs and their leaves down
+    const spray = (b: readonly number[], twigs: number, len: number, q: number, w: number, hang: number, cols: number[][], rim = 118) => box(b, () => {
+      const X = b[0] + 128, Y = b[1] + 128;
+      for (let i = 0; i < twigs; i++) {
+        const f = i / twigs, a = i * 2.39996 + r(), d0 = r() * (rim - len * 0.75), L = len * (0.7 + r() * 0.45), n0 = Math.round(L / (q * 0.34)), tone = (0.5 + 0.55 * f) * (0.86 + r() * 0.28), col = cols[Math.floor(r() * cols.length)];
+        let x = X + Math.cos(a) * d0, y = Y + Math.sin(a) * d0, dir = a + (r() - 0.5) * 1.6; const curl = (r() - 0.5) * 0.12;
+        for (let k = 0; k < n0; k++) {
+          const down = Math.sin(dir) < 0.97 ? (Math.cos(dir) > 0 ? hang : -hang) * 0.16 : 0; dir += curl + down;
+          x += Math.cos(dir) * q * 0.34; y += Math.sin(dir) * q * 0.34;
+          if (Math.hypot(x - X, y - Y) > rim) break;
+          const side = k % 2 ? 1 : -1, la = dir + side * (0.95 - 0.45 * (k / n0)) + (r() - 0.5) * 0.5;
+          leaf(x, y, hang > 0.5 ? la * 0.45 + (Math.PI / 2 + (r() - 0.5) * 0.5) * 0.55 : la, q * (0.75 + r() * 0.5), w * (0.8 + r() * 0.4), col, tone * (0.84 + r() * 0.32));
+        }
+      }
+    });
+    spray(LEAVES.broad, 64, 74, 17, 4.8, 0.2, [[104, 132, 60], [94, 122, 54], [118, 142, 64], [86, 114, 60]]);
+    spray(LEAVES.gum, 40, 92, 31, 3.1, 0.9, [[118, 134, 86], [106, 124, 80], [130, 140, 84], [124, 126, 74]]);
+    spray(LEAVES.bush, 58, 74, 24, 3.4, 0.08, [[90, 118, 54], [100, 128, 58], [80, 108, 50], [112, 136, 62]], 112);
+    box(LEAVES.bush, () => { for (let i = 0; i < 17; i++) { const a = r() * 6.28, d = 25 + r() * 68, x = 128 + Math.cos(a) * d, y = 384 + Math.sin(a) * d, p = r() < 0.5; for (let k = 0; k < 9; k++) leaf(x + (r() - 0.5) * 11, y + (r() - 0.5) * 11, r() * 6.28, 8, 3.6, p ? [232, 150, 172] : [238, 214, 214], 0.8 + r() * 0.22); } });
+    box(LEAVES.grass, () => { for (let i = 0; i < 210; i++) { const f = i / 210, x = 384 + (r() - 0.5) * 170, lean = (x - 384) / 85 * 0.5 + (r() - 0.5) * 0.7; leaf(x, 384, -Math.PI / 2 + lean, 45 + r() * 76, 1.7, r() < 0.2 ? [134, 136, 74] : [206, 180, 112], (0.5 + 0.55 * f) * (0.8 + r() * 0.3)); } });
+    const solid = (b: readonly number[]) => { mg.fillStyle = '#fff'; mg.fillRect(b[0], b[1], b[2], b[3]); };
+    box(LEAVES.mass, () => { g.fillStyle = '#1d2812'; g.fillRect(256, 384, 128, 128); for (let i = 0; i < 520; i++) leaf(256 + r() * 128, 384 + r() * 128, r() * 6.28, 15, 4, [88, 116, 50], 0.3 + 0.6 * (i / 520)); });
+    solid(LEAVES.mass);
+    box(LEAVES.bark, () => { for (let x = 384; x < 512; x++) for (let y = 384; y < 512; y++) { const v = 0.55 + 0.75 * Math.pow(tnoise(x * 0.22, y * 0.045, 28, 335), 1.2) + (tnoise(x * 0.7, y * 0.5, 64, 336) - 0.5) * 0.3; g.fillStyle = `rgb(${118 * v | 0},${100 * v | 0},${80 * v | 0})`; g.fillRect(x, y, 1, 1); } });
+    solid(LEAVES.bark);
+    const img = g.getImageData(0, 0, n, n), mask = mg.getImageData(0, 0, n, n).data; for (let i = 0; i < img.data.length; i += 4) img.data[i + 3] = mask[i];
+    c.width = mc.width = 1;
+    const t = new THREE.Texture(img);
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(4, ANISO); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true;
+    return t;
   });
 }
 
@@ -452,7 +590,7 @@ function finish(cs: HTMLCanvasElement[], n: number, H: number, bump: number, wit
     for (let i = 0; i < h.length; i++) h[i] = hd[i * 4] / 255;
     normal = normalMap(h, n, H, bump); normal.wrapT = THREE.ClampToEdgeWrapping;
   }
-  if (withRough) { rough = tex(rc, false); rough.wrapT = THREE.ClampToEdgeWrapping; } else rc.width = 1;
+  if (withRough) { rough = roughTex(rc); rough.wrapT = THREE.ClampToEdgeWrapping; } else rc.width = 1;
   mc.width = hc.width = c.width = 1;                               // free the canvases the textures don't keep
   return { map, normalMap: normal, roughnessMap: rough };
 }

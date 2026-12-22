@@ -1,0 +1,43 @@
+[slot] waited 600s at 17:02:38, count 5
+[start] 17:02:38 node tests/anaheim-park.mjs dist/top-speed-ultra.html
+Visiting lot57
+Parked lot57 low 375
+lot57 {"elapsed":0.8999999999999968,"moved":21,"blackouts":0,"fades":0,"surfaces":0,"caption":false,"sizes":0,"out":{"maxGap":5799.6999999999825,"maxScript":485.4,"maxRead":5296.8,"traffic":32,"n":39,"drive":28,"walk":11,"held":0,"repeated":0,"covered":0,"min":14.13,"travel":757.3},"back":{"maxGap":2083.3000000000175,"maxScript":619.4,"maxRead":1424.2,"traffic":32,"n":23,"drive":14,"walk":9,"held":0,"repeated":0,"covered":0,"min":17.45,"travel":602.3}}
+Journey {
+  calls: [],
+  starts: 0,
+  menuExitTicks: 0,
+  veils: 0,
+  loading: 0,
+  frames: 105
+}
+PASS lot57 park in place, walk and Drive at -5102.619, -8320.987, 1.481
+Visiting stoppage
+Parked stoppage low 375
+stoppage {"elapsed":0.9999999999999432,"moved":18,"blackouts":0,"fades":0,"surfaces":0,"caption":false,"sizes":0,"out":{"maxGap":6333.100000000006,"maxScript":640.6,"maxRead":5660.4,"traffic":32,"n":33,"drive":22,"walk":11,"held":0,"repeated":0,"covered":0,"min":32.27,"travel":871.3},"back":{"maxGap":1466.6999999999825,"maxScript":231.4,"maxRead":1199.3,"traffic":32,"n":23,"drive":14,"walk":9,"held":0,"repeated":0,"covered":0,"min":31.78,"travel":731.9}}
+Journey {
+  calls: [],
+  starts: 0,
+  menuExitTicks: 0,
+  veils: 0,
+  loading: 0,
+  frames: 98
+}
+PASS stoppage park in place, walk and Drive at -6597.874, -9382.190, -0.082
+Main-thread script per tick (ms), taproom and bar, out/back: 485.4, 619.4, 640.6, 231.4 | raw display gap: 5799.6999999999825, 2083.3000000000175, 6333.100000000006, 1466.6999999999825
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Each tick's frame callbacks must take <= 250 ms. Taproom and bar, out/back: 485.4, 619.4, 640.6, 231.4
+    at file:///home/user/Claude/.claude/worktrees/neon3/top-speed-ultra/tests/anaheim-park.mjs:335:3 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v22.23.5
+[exit] 1 at 17:06:17

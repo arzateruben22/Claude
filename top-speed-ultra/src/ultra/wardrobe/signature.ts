@@ -6,6 +6,7 @@ import { B } from '../../onfoot/people/body';
 import type { MeshBuild, V3 } from '../../onfoot/blocky/geo';
 import type { Layout } from '../../onfoot/blocky/figure';
 import type { Look } from '../../onfoot/blocky/spec';
+import { FAB } from './cloth';
 import crown from './black-crown.glb?url';
 import bow from './muse-bow.glb?url';
 
@@ -39,9 +40,10 @@ function source(url:string) {
 
 // The crowd's far budget includes the prop. Collapse sub-pixel bevels in
 // GLB space per material. Keep each original node's pivot and vertex colour.
-const distant = new WeakMap<object,T.BufferGeometry>();
+const distant = new WeakMap<object,Map<number,T.BufferGeometry>>();
 function farGeometry(part:object, geom:T.BufferGeometry, cell:number) {
-  const cached = distant.get(part);
+  const kept = distant.get(part) ?? new Map<number,T.BufferGeometry>(), cached = kept.get(cell);
+  distant.set(part,kept);
   if (cached) return cached;
   const p = geom.attributes.position, bins = new Map<string,number>();
   const remap:number[] = [], xyz:number[] = [], faces:number[] = [];
@@ -60,7 +62,7 @@ function farGeometry(part:object, geom:T.BufferGeometry, cell:number) {
   out.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
   out.setIndex(faces);
   out.computeVertexNormals();
-  distant.set(part,out);
+  kept.set(cell,out);
   return out;
 }
 
@@ -91,7 +93,7 @@ export function signature(m:MeshBuild, l:Look, y:Layout, preview:boolean, lod:nu
   let peak = y.H;
   for (let i=1;i<m.pos.length;i+=3) peak = Math.max(peak,m.pos[i]);
   const [dy,dz] = sockets[l.id];
-  const origin = new T.Vector3(0, peak + (muse ? dy*w : 0), muse ? dz*w : 0);
+  const origin = new T.Vector3(0, peak + (muse ? dy*w : l.id === 'marcus-bell' ? -0.05*w : 0), muse ? dz*w : 0);
   const ranges:{from:number; end:number; name:string; pivot:T.Vector3}[] = [];
   for (const node of model.nodes) {
     // In a venue, keep the fitted pin and loops. The long ends are for the
@@ -106,8 +108,10 @@ export function signature(m:MeshBuild, l:Look, y:Layout, preview:boolean, lod:nu
       g.setAttribute('normal',attr(part.attributes.NORMAL));
       if (part.indices !== undefined) g.setIndex(index(part.indices));
       const material = model.materials[part.material], pbr = material.pbrMetallicRoughness;
-      const shape = lod===2 ? farGeometry(part,g,muse ? 0.14 : 0.065) : g;
+      const shape = lod===2 ? farGeometry(part,g,muse ? 0.14 : 0.065) : lod===1 ? farGeometry(part,g,l.sculpt ? (muse && node.name !== 'Crown_Pin' ? 0.09 : 0.03) : muse && node.name !== 'Crown_Pin' ? 0.06 : 0.012) : g;
+      const cut = m.verts;
       m.geo(B.head,shape,matrix,new T.Color().fromArray(pbr.baseColorFactor).getHex(),pbr.roughnessFactor);
+      m.tag(cut, muse && node.name !== 'Crown_Pin' ? FAB.satin : FAB.metal);
       // The closed pin has its own rear faces. The single-sheet satin
       // needs explicit back faces at all three distances.
       if (material.doubleSided && (lod===0 || node.name !== 'Crown_Pin')) {

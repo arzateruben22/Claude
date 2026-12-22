@@ -1,0 +1,242 @@
+{
+ "pass3-person6-night-rain-ultra.jpg": {
+  "calls": 78,
+  "tris": 167669,
+  "gpu": 470.5,
+  "tex": 300.6,
+  "buf": 16.7,
+  "road": "North West Street",
+  "x": -9174,
+  "z": -13106,
+  "tiles": 25,
+  "mirror": 1,
+  "mirrorSize": "1280x720",
+  "mirrorCalls": 4,
+  "kit": {
+   "blocks": 0,
+   "awnings": 0,
+   "crowd": 31,
+   "parked": 0
+  },
+  "trees": null,
+  "atlas": "2048x2560",
+  "dropped": {
+   "signs": 0,
+   "pools": 0,
+   "streaks": 0
+  },
+  "gov": 0,
+  "quality": "ultra",
+  "style": "standard"
+ },
+ "pass3-person6-day-ultra.jpg": {
+  "calls": 73,
+  "tris": 144060,
+  "gpu": 470.5,
+  "tex": 300.6,
+  "buf": 16.7,
+  "road": "North West Street",
+  "x": -9174,
+  "z": -13106,
+  "tiles": 25,
+  "mirror": 0,
+  "mirrorSize": "1280x720",
+  "mirrorCalls": 4,
+  "kit": {
+   "blocks": 0,
+   "awnings": 0,
+   "crowd": 31,
+   "parked": 0
+  },
+  "trees": null,
+  "atlas": "2048x2560",
+  "dropped": {
+   "signs": 0,
+   "pools": 0,
+   "streaks": 0
+  },
+  "gov": 0,
+  "quality": "ultra",
+  "style": "standard"
+ },
+ "pass3-tree6-night-rain-ultra.jpg": {
+  "calls": 89,
+  "tris": 177761,
+  "gpu": 471.6,
+  "tex": 300.6,
+  "buf": 17.8,
+  "road": "South Harbor Boulevard",
+  "x": -7907,
+  "z": -9530,
+  "tiles": 25,
+  "mirror": 1,
+  "mirrorSize": "1280x720",
+  "mirrorCalls": 6,
+  "kit": {
+   "blocks": 72,
+   "awnings": 8,
+   "crowd": 59,
+   "parked": 0
+  },
+  "trees": null,
+  "atlas": "2048x2560",
+  "dropped": {
+   "signs": 0,
+   "pools": 0,
+   "streaks": 0
+  },
+  "gov": 0,
+  "quality": "ultra",
+  "style": "standard"
+ },
+ "pass3-tree6-day-ultra.jpg": {
+  "calls": 82,
+  "tris": 152076,
+  "gpu": 471.6,
+  "tex": 300.6,
+  "buf": 17.8,
+  "road": "South Harbor Boulevard",
+  "x": -7907,
+  "z": -9530,
+  "tiles": 25,
+  "mirror": 0,
+  "mirrorSize": "1280x720",
+  "mirrorCalls": 6,
+  "kit": {
+   "blocks": 72,
+   "awnings": 8,
+   "crowd": 59,
+   "parked": 0
+  },
+  "trees": null,
+  "atlas": "2048x2560",
+  "dropped": {
+   "signs": 0,
+   "pools": 0,
+   "streaks": 0
+  },
+  "gov": 0,
+  "quality": "ultra",
+  "style": "standard"
+ },
+ "pass3-person6-night-rain-retro.jpg": {
+  "calls": 47,
+  "tris": 120081,
+  "gpu": 110.5,
+  "tex": 55.5,
+  "buf": 12.8,
+  "road": "North West Street",
+  "x": -9174,
+  "z": -13106,
+  "tiles": 25,
+  "mirror": 0,
+  "mirrorSize": null,
+  "mirrorCalls": 0,
+  "kit": {
+   "blocks": 0,
+   "awnings": 0,
+   "crowd": 16,
+   "parked": 0
+  },
+  "trees": null,
+  "atlas": "1024x1280",
+  "dropped": {
+   "signs": 0,
+   "pools": 0,
+   "streaks": 0
+  },
+  "gov": 0,
+  "quality": "low",
+  "style": "retro"
+ },
+ "pass3-person6-day-retro.jpg": {
+  "calls": 44,
+  "tris": 119503,
+  "gpu": 110.5,
+  "tex": 55.5,
+  "buf": 12.8,
+  "road": "North West Street",
+  "x": -9174,
+  "z": -13106,
+  "tiles": 25,
+  "mirror": 0,
+  "mirrorSize": null,
+  "mirrorCalls": 0,
+  "kit": {
+   "blocks": 0,
+   "awnings": 0,
+   "crowd": 16,
+   "parked": 0
+  },
+  "trees": null,
+  "atlas": "1024x1280",
+  "dropped": {
+   "signs": 0,
+   "pools": 0,
+   "streaks": 0
+  },
+  "gov": 0,
+  "quality": "low",
+  "style": "retro"
+ },
+ "pass3-tree6-night-rain-retro.jpg": {
+  "calls": 51,
+  "tris": 121257,
+  "gpu": 110.5,
+  "tex": 55.5,
+  "buf": 12.9,
+  "road": "South Harbor Boulevard",
+  "x": -7907,
+  "z": -9530,
+  "tiles": 25,
+  "mirror": 0,
+  "mirrorSize": null,
+  "mirrorCalls": 0,
+  "kit": {
+   "blocks": 14,
+   "awnings": 0,
+   "crowd": 21,
+   "parked": 0
+  },
+  "trees": null,
+  "atlas": "1024x1280",
+  "dropped": {
+   "signs": 0,
+   "pools": 0,
+   "streaks": 0
+  },
+  "gov": 0,
+  "quality": "low",
+  "style": "retro"
+ },
+ "pass3-tree6-day-retro.jpg": {
+  "calls": 48,
+  "tris": 120167,
+  "gpu": 110.5,
+  "tex": 55.5,
+  "buf": 12.9,
+  "road": "South Harbor Boulevard",
+  "x": -7907,
+  "z": -9530,
+  "tiles": 25,
+  "mirror": 0,
+  "mirrorSize": null,
+  "mirrorCalls": 0,
+  "kit": {
+   "blocks": 14,
+   "awnings": 0,
+   "crowd": 21,
+   "parked": 0
+  },
+  "trees": null,
+  "atlas": "1024x1280",
+  "dropped": {
+   "signs": 0,
+   "pools": 0,
+   "streaks": 0
+  },
+  "gov": 0,
+  "quality": "low",
+  "style": "retro"
+ }
+}
