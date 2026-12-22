@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Hilltop Detail Shop, Signal Hill: prices by vehicle, book a day</title>
+<meta name="description" content="Tick your vehicle and see the exact price. Two bays in Signal Hill. Book a drop-off with a $50 deposit.">
+<meta name="theme-color" content="#FFFDF2">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/sofia-sans-extra-condensed-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.className = "js";</script>
+<script defer src="shop.js"></script>
+<script defer src="../core/engine.js"></script>
+<script defer src="../core/core.js"></script>
+<script defer src="../core/kit/move.js"></script>
+<script defer src="paper.js"></script>
+<script defer src="app.js"></script>
+<script defer src="pay.js"></script>
+</head>
+<body>
+<a class="skip" href="#box-1">Skip to the work order</a>
+<p class="demo">Demo site: sample prices, hours and address</p>
+
+<header class="head">
+  <h1 class="head__name">Hilltop Detail Shop</h1>
+  <div class="head__no">
+    <span class="lab">Work order</span>
+    <span class="no">No.<span class="no__ref" id="ref"></span></span>
+    <span class="head__date" id="today-line" hidden><span class="lab">Date</span> <span class="typed" id="today"></span></span>
+  </div>
+  <div class="head__line">
+    <p class="head__open"><span class="head__street">2460 Gantry Street, Unit B, </span><span id="status">Signal Hill</span></p>
+    <nav class="head__links" aria-label="The shop"><a href="#shop">Hours, map</a><a href="tel:+15625550142" aria-label="Call (562) 555-0142">Call<span class="head__tel"> (562) 555-0142</span></a></nav>
+  </div>
+</header>
+
+<noscript><p class="plain">Prices for every vehicle are in the price sheet below. To book, call <a href="tel:+15625550142">(562) 555-0142</a>.</p></noscript>
+
+<main>
+  <div class="again" id="again" hidden>
+    <p id="again-line"></p>
+    <button type="button" class="ink" id="again-yes">Same again</button>
+    <button type="button" class="link" id="again-no">Forget it</button>
+  </div>
+
+  <form class="order" id="order" novalidate autocomplete="on">
+    <section class="box" id="box-1" role="radiogroup" aria-labelledby="h-1">
+      <h2 class="cap" id="h-1"><b class="num">1</b> What do you drive?</h2>
+      <p class="miss" id="miss-1" hidden></p>
+      <div class="cells">
+          <label class="cell">
+            <input type="radio" name="size" value="car" id="size-car">
+            <span class="tick"><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19"/><path d="M19 5 5 19"/></svg></span><span class="cell__name">Car</span>
+            <span class="cell__eg">sedan, coupe, hatch</span>
+            <svg class="auto" viewBox="0 0 120 46" aria-hidden="true"><path d="M13.4 38.6Q10.4 38.6 10.4 35.8L10.8 31.8Q11.2 28.8 14.2 28.1Q26 25.2 37.4 24.5L50.6 16.9Q54.6 14.8 60.4 14.8H67.6Q76.6 14.8 83.2 18.2L95.6 24.4L105.8 25.7Q109.9 26.4 109.9 30.2L109.6 35.8Q109.4 38.6 106.6 38.6Z"/><path d="M43.8 24.6L53.2 19.1Q56.2 17.6 60.8 17.6H67.2Q75 17.6 80.8 20.4L89 24.6ZM66.4 17.8V38.4"/><circle cx="29.4" cy="37.2" r="7.6"/><circle class="hub" cx="29.4" cy="37.2" r="2.2"/><circle cx="88.6" cy="37.2" r="7.6"/><circle class="hub" cx="88.6" cy="37.2" r="2.2"/></svg>
+          </label>
+          <label class="cell">
+            <input type="radio" name="size" value="suv" id="size-suv">
+            <span class="tick"><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19"/><path d="M19 5 5 19"/></svg></span><span class="cell__name">Small SUV</span>
+            <span class="cell__eg">crossover, small truck</span>
+            <svg class="auto" viewBox="0 0 120 46" aria-hidden="true"><path d="M14.8 38.2Q11.8 38.2 11.8 35.2L12.2 27.2Q12.6 23.6 16.2 22.8Q26.4 20.9 37.2 20.4L46.8 11.6Q48.8 9.8 52 9.8H92.4Q96.8 9.8 99 13.4L103.8 20.8Q107.4 24.6 107.4 29V35.2Q107.4 38.2 104.8 38.2Z"/><path d="M43 20.4L49.8 14Q51 12.9 53 12.9H90.8Q93.8 12.9 95.4 15.4L98.6 20.4ZM64.6 13V38M82.8 13V20.4M55 9.6V6.6H91V9.6"/><circle cx="30.4" cy="36.8" r="8.2"/><circle class="hub" cx="30.4" cy="36.8" r="2.4"/><circle cx="88.2" cy="36.8" r="8.2"/><circle class="hub" cx="88.2" cy="36.8" r="2.4"/></svg>
+          </label>
+          <label class="cell">
+            <input type="radio" name="size" value="large" id="size-large">
+            <span class="tick"><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19"/><path d="M19 5 5 19"/></svg></span><span class="cell__name">Large</span>
+            <span class="cell__eg">3-row, truck, minivan</span>
+            <svg class="auto" viewBox="0 0 120 46" aria-hidden="true"><path d="M6.4 36.4Q3.4 36.4 3.4 33.4V24.2Q3.4 20.6 7 19.9Q18 18 30.2 17.6L38.2 8.3Q39.6 6.8 41.8 6.8H67.8Q70.6 6.8 71.1 9.4L72.7 18.2H114.2Q116.6 18.2 116.6 20.6V33.4Q116.6 36.4 113.6 36.4Z"/><path d="M35.8 17.7L41.2 11.3Q42.1 10.2 43.6 10.2H66.4Q67.8 10.2 68.1 11.6L69.3 17.7ZM54.4 10.2V36.2M72.7 18.4V36.2"/><circle cx="24.3" cy="35.6" r="9.4"/><circle class="hub" cx="24.3" cy="35.6" r="2.8"/><circle cx="94.4" cy="35.6" r="9.4"/><circle class="hub" cx="94.4" cy="35.6" r="2.8"/></svg>
+          </label>
+          <label class="cell">
+            <input type="radio" name="size" value="oversize" id="size-oversize">
+            <span class="tick"><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19"/><path d="M19 5 5 19"/></svg></span><span class="cell__name">Oversize</span>
+            <span class="cell__eg">lifted, dually, tall van</span>
+            <svg class="auto" viewBox="0 0 120 46" aria-hidden="true"><path d="M7.4 38.6Q4.4 38.6 4.4 35.6L4.8 28Q5 24.8 8 23.7L17 20.4L27.4 5Q29.8 1.5 34 1.5H111.6Q116 1.5 116 5.9V35.6Q116 38.6 113 38.6Z"/><path d="M21.4 20.6L29.8 8.2Q30.8 6.8 32.6 6.8H42.4V20.6ZM47.8 6.8V38.4M77.4 6.8V38.4M77.4 22.6H109"/><circle cx="24.4" cy="37" r="8.2"/><circle class="hub" cx="24.4" cy="37" r="2.4"/><circle cx="94.6" cy="37" r="8.2"/><circle class="hub" cx="94.6" cy="37" r="2.4"/></svg>
+          </label>
+      </div>
+      <p class="fine">Not sure? Tick the bigger one. We fix it at drop-off.</p>
+    </section>
+
+    <section class="box" id="box-2" role="radiogroup" aria-labelledby="h-2">
+      <h2 class="cap" id="h-2"><b class="num">2</b> What are we doing?</h2>
+      <p class="miss" id="miss-2" hidden></p>
+      <div class="matrix" id="matrix">
+        <div class="matrix__col" id="col" hidden></div>
+        <div class="matrix__heads"><label for="size-car">Car</label><label for="size-suv">Small SUV</label><label for="size-large">Large</label><label for="size-oversize">Oversize</label></div>
+        <div class="matrix__rows">
+          <div class="svc" data-service="wash-vac">
+            <label class="svc__pick">
+              <input type="radio" name="service" value="wash-vac">
+              <span class="tick"><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19"/><path d="M19 5 5 19"/></svg></span>
+              <span class="svc__name">Wash &amp; Vacuum</span>
+              <span class="svc__desc">Hand wash, wheels, vacuum, windows.</span>
+              <span class="svc__one">
+                <span class="price"><span class="price__now" aria-hidden="true">$45 to 80</span></span><span class="sr">45 to 80 dollars</span>
+                <span class="svc__time">45 to 75 min</span>
+              </span>
+              <span class="svc__cols" aria-hidden="true"><span class="svc__col" data-size="car"><span class="price"><span class="price__now">$45</span></span><span class="svc__time">45 min</span></span><span class="svc__col" data-size="suv"><span class="price"><span class="price__now">$55</span></span><span class="svc__time">50 min</span></span><span class="svc__col" data-size="large"><span class="price"><span class="price__now">$65</span></span><span class="svc__time">1 h</span></span><span class="svc__col" data-size="oversize"><span class="price"><span class="price__now">$80</span></span><span class="svc__time">1 h 15</span></span></span>
+            </label>
+            <button type="button" class="more" aria-expanded="false" aria-controls="in-wash-vac">What's in it</button>
+            <ul class="svc__in" id="in-wash-vac" hidden><li>Hand wash with two buckets</li><li>Wheels, tires and wheel wells</li><li>Towel dry, door jambs wiped</li><li>Vacuum of seats, carpet and trunk</li><li>Windows inside and out</li></ul>
+          </div>
+          <div class="svc" data-service="interior">
+            <label class="svc__pick">
+              <input type="radio" name="service" value="interior">
+              <span class="tick"><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19"/><path d="M19 5 5 19"/></svg></span>
+              <span class="svc__name">Interior Detail</span>
+              <span class="svc__desc">Every surface, seats and carpet shampooed.</span>
+              <span class="svc__one">
+                <span class="price"><span class="price__now" aria-hidden="true">$185 to 295</span></span><span class="sr">185 to 295 dollars</span>
+                <span class="svc__time">2½ to 4 hours</span>
+              </span>
+              <span class="svc__cols" aria-hidden="true"><span class="svc__col" data-size="car"><span class="price"><span class="price__now">$185</span></span><span class="svc__time">2 h 30</span></span><span class="svc__col" data-size="suv"><span class="price"><span class="price__now">$215</span></span><span class="svc__time">3 h</span></span><span class="svc__col" data-size="large"><span class="price"><span class="price__now">$255</span></span><span class="svc__time">3 h 30</span></span><span class="svc__col" data-size="oversize"><span class="price"><span class="price__now">$295</span></span><span class="svc__time">4 h</span></span></span>
+            </label>
+            <button type="button" class="more" aria-expanded="false" aria-controls="in-interior">What's in it</button>
+            <ul class="svc__in" id="in-interior" hidden><li>Mats out and cleaned on their own</li><li>Vacuum, including under the seats</li><li>Carpet and cloth seats shampooed and extracted, or leather cleaned and conditioned</li><li>Dash, console, vents and cup holders steamed and wiped</li><li>Door panels and jambs</li><li>Headliner spot-cleaned</li><li>Glass inside</li></ul>
+          </div>
+          <div class="svc" data-service="exterior">
+            <label class="svc__pick">
+              <input type="radio" name="service" value="exterior">
+              <span class="tick"><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19"/><path d="M19 5 5 19"/></svg></span>
+              <span class="svc__name">Exterior Detail</span>
+              <span class="svc__desc">Hand wash, clay bar, wax. Lasts three months.</span>
+              <span class="svc__one">
+                <span class="price"><span class="price__now" aria-hidden="true">$165 to 275</span></span><span class="sr">165 to 275 dollars</span>
+                <span class="svc__time">2 to 3½ hours</span>
+              </span>
+              <span class="svc__cols" aria-hidden="true"><span class="svc__col" data-size="car"><span class="price"><span class="price__now">$165</span></span><span class="svc__time">2 h</span></span><span class="svc__col" data-size="suv"><span class="price"><span class="price__now">$195</span></span><span class="svc__time">2 h 30</span></span><span class="svc__col" data-size="large"><span class="price"><span class="price__now">$235</span></span><span class="svc__time">3 h</span></span><span class="svc__col" data-size="oversize"><span class="price"><span class="price__now">$275</span></span><span class="svc__time">3 h 30</span></span></span>
+            </label>
+            <button type="button" class="more" aria-expanded="false" aria-controls="in-exterior">What's in it</button>
+            <ul class="svc__in" id="in-exterior" hidden><li>Hand wash</li><li>Iron remover and clay bar until the paint feels smooth</li><li>Wax applied by machine, lasts about three months</li><li>Wheels cleaned as far into the barrel as we can reach</li><li>Tires and plastic trim dressed</li><li>Glass outside</li></ul>
+          </div>
+          <div class="svc" data-service="full">
+            <label class="svc__pick">
+              <input type="radio" name="service" value="full">
+              <span class="tick"><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19"/><path d="M19 5 5 19"/></svg></span>
+              <span class="svc__name">Full Detail</span>
+              <span class="svc__desc">Interior and Exterior, one visit. Saves $35 or more.</span>
+              <span class="svc__one">
+                <span class="price"><span class="price__now" aria-hidden="true">$315 to 495</span></span><span class="sr">315 to 495 dollars</span>
+                <span class="svc__time">4½ to 7 hours</span>
+              </span>
+              <span class="svc__cols" aria-hidden="true"><span class="svc__col" data-size="car"><span class="price"><span class="price__now">$315</span></span><span class="svc__time">4 h 30</span></span><span class="svc__col" data-size="suv"><span class="price"><span class="price__now">$365</span></span><span class="svc__time">5 h</span></span><span class="svc__col" data-size="large"><span class="price"><span class="price__now">$435</span></span><span class="svc__time">6 h</span></span><span class="svc__col" data-size="oversize"><span class="price"><span class="price__now">$495</span></span><span class="svc__time">7 h</span></span></span>
+            </label>
+            <button type="button" class="more" aria-expanded="false" aria-controls="in-full">What's in it</button>
+            <ul class="svc__in" id="in-full" hidden><li>Everything in Interior Detail</li><li>Everything in Exterior Detail</li><li>One visit, one day</li></ul>
+          </div>
+          <div class="svc" data-service="polish">
+            <label class="svc__pick">
+              <input type="radio" name="service" value="polish">
+              <span class="tick"><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19"/><path d="M19 5 5 19"/></svg></span>
+              <span class="svc__name">Polish &amp; Seal</span>
+              <span class="svc__desc">Wax hides light swirls for a while. This removes them.</span>
+              <span class="svc__one">
+                <span class="price"><span class="price__now" aria-hidden="true">$395 to 595</span></span><span class="sr">395 to 595 dollars</span>
+                <span class="svc__time">5 to 8 hours</span>
+              </span>
+              <span class="svc__cols" aria-hidden="true"><span class="svc__col" data-size="car"><span class="price"><span class="price__now">$395</span></span><span class="svc__time">5 h</span></span><span class="svc__col" data-size="suv"><span class="price"><span class="price__now">$455</span></span><span class="svc__time">6 h</span></span><span class="svc__col" data-size="large"><span class="price"><span class="price__now">$525</span></span><span class="svc__time">7 h</span></span><span class="svc__col" data-size="oversize"><span class="price"><span class="price__now">$595</span></span><span class="svc__time">8 h</span></span></span>
+            </label>
+            <button type="button" class="more" aria-expanded="false" aria-controls="in-polish">What's in it</button>
+            <ul class="svc__in" id="in-polish" hidden><li>Everything in Exterior Detail except the wax</li><li>One pass of machine polish on every painted panel</li><li>Takes out light swirl marks and haze, not deep scratches</li><li>Sealant that lasts about six months</li></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="box" id="box-3" role="radiogroup" aria-labelledby="h-3">
+      <h2 class="cap" id="h-3"><b class="num">3</b> What shape is the inside in?</h2>
+      <p class="skip-line" id="inside-skip" hidden>Outside only. Skip this box.</p>
+      <p class="miss" id="miss-3" hidden></p>
+      <div id="inside-rows">
+        <div class="rows">
+          <label class="row">
+            <input type="radio" name="inside" value="kept">
+            <span class="tick"><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19"/><path d="M19 5 5 19"/></svg></span><span class="row__name">Kept up</span>
+            <span class="row__desc">vacuumed now and then, no stains</span>
+            <span class="row__price"><span class="row__time">No charge</span></span>
+          </label>
+          <label class="row">
+            <input type="radio" name="inside" value="lived">
+            <span class="tick"><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19"/><path d="M19 5 5 19"/></svg></span><span class="row__name">Lived in</span>
+            <span class="row__desc">crumbs, a few stains, a long commute</span>
+            <span class="row__price"><span class="price"><span class="price__now">$35</span></span><span class="row__time">+ 30 min</span></span>
+          </label>
+          <label class="row">
+            <input type="radio" name="inside" value="rough">
+            <span class="tick"><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19"/><path d="M19 5 5 19"/></svg></span><span class="row__name">Rough</span>
+            <span class="row__desc">pet hair, sand, spills or smoke</span>
+            <span class="row__price"><span class="price"><span class="price__now">$85</span></span><span class="row__time">+ 1 h 15</span></span>
+          </label>
+        </div>
+        <p class="fine">If it's worse than the box you ticked, we call before we start. Nothing gets added without your OK.</p>
+      </div>
+    </section>
+
+    <section class="box" id="box-4" role="group" aria-labelledby="h-4">
+      <h2 class="cap" id="h-4"><b class="num">4</b> Anything else?</h2>
+      <div class="rows" id="extras">
+          <label class="row" data-option="engine">
+            <input type="checkbox" name="option" value="engine">
+            <span class="tick"><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19"/><path d="M19 5 5 19"/></svg></span><span class="row__name">Engine bay clean</span>
+            <span class="row__desc"></span>
+            <span class="row__price"><span class="price"><span class="price__now">$55</span></span><span class="row__time">+ 30 min</span></span>
+          </label>
+          <label class="row" data-option="headlights">
+            <input type="checkbox" name="option" value="headlights">
+            <span class="tick"><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19"/><path d="M19 5 5 19"/></svg></span><span class="row__name">Headlight restoration, pair</span>
+            <span class="row__desc"></span>
+            <span class="row__price"><span class="price"><span class="price__now">$85</span></span><span class="row__time">+ 45 min</span></span>
+          </label>
+          <label class="row" data-option="odor">
+            <input type="checkbox" name="option" value="odor">
+            <span class="tick"><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19"/><path d="M19 5 5 19"/></svg></span><span class="row__name">Ozone odor treatment</span>
+            <span class="row__desc">Goes with an Interior or a Full Detail.</span>
+            <span class="row__price"><span class="price"><span class="price__now">$65</span></span><span class="row__time">+ 1 h</span></span>
+          </label>
+          <label class="row" data-option="ceramic-spray">
+            <input type="checkbox" name="option" value="ceramic-spray">
+            <span class="tick"><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19"/><path d="M19 5 5 19"/></svg></span><span class="row__name">Six-month ceramic spray</span>
+            <span class="row__desc">Goes over an Exterior or a Full Detail.</span>
+            <span class="row__price"><span class="price"><span class="price__now">$75</span></span><span class="row__time">+ 30 min</span></span>
+          </label>
+          <div class="row row--seats" role="radiogroup" aria-labelledby="seats-name">
+            <span class="row__name" id="seats-name">Child seats cleaned</span>
+            <span class="row__desc">$20 and 15 min a seat.</span>
+            <span class="row__price" id="seats-price"></span>
+            <span class="seats"><label class="seat"><input type="radio" name="seats" value="0" checked><span class="tick"><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19"/><path d="M19 5 5 19"/></svg></span><span>0</span></label><label class="seat"><input type="radio" name="seats" value="1"><span class="tick"><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19"/><path d="M19 5 5 19"/></svg></span><span>1</span></label><label class="seat"><input type="radio" name="seats" value="2"><span class="tick"><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19"/><path d="M19 5 5 19"/></svg></span><span>2</span></label><label class="seat"><input type="radio" name="seats" value="3"><span class="tick"><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19"/><path d="M19 5 5 19"/></svg></span><span>3</span></label></span>
+          </div>
+      </div>
+      <p class="say" id="extras-say" role="status"></p>
+    </section>
+
+    <section class="box box--tally" id="box-5" aria-labelledby="h-5">
+      <h2 class="cap" id="h-5"><b class="num">5</b> That comes to</h2>
+      <table class="tally">
+        <caption class="sr">Your order, line by line</caption>
+        <colgroup><col><col></colgroup>
+        <tbody id="lines"><tr class="blank"><th scope="row"></th><td></td></tr><tr class="blank"><th scope="row"></th><td></td></tr><tr class="blank"><th scope="row"></th><td></td></tr></tbody>
+        <tbody class="tally__sum">
+          <tr><th scope="row">Time in shop</th><td id="t-time"></td></tr>
+          <tr class="tally__total"><th scope="row">Total</th><td><span id="t-total"></span></td></tr>
+          <tr><th scope="row">Deposit today</th><td id="t-now"></td></tr>
+          <tr><th scope="row">Due at pickup</th><td id="t-later"></td></tr>
+        </tbody>
+      </table>
+      <p class="tally__note" id="rule-note"></p>
+      <p class="fine">No sales tax on this work.</p>
+      <div class="code">
+        <label class="lab" for="f-code">Code or gift card</label>
+        <div class="code__line"><input id="f-code" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" maxlength="40"><button type="button" class="hollow" id="code-go">Apply</button></div>
+        <p class="code__say" id="code-say" role="status"></p>
+      </div>
+      <button type="button" class="ink tally__go" data-go>Next: your car</button>
+      <p class="tally__shop"><span id="tally-hours">Mon to Sat, 8 AM to 6 PM</span><br>2460 Gantry Street, Unit B, Signal Hill</p>
+    </section>
+
+    <section class="box" id="box-6" aria-labelledby="h-6">
+      <h2 class="cap" id="h-6"><b class="num">6</b> When can you drop it off?</h2>
+      <p class="wait-line" id="wait-6">After you pick a service.</p>
+      <div id="when" hidden>
+        <p class="fine" id="book-line">Sample openings.</p>
+        <p class="miss" id="miss-6" hidden></p>
+        <div class="days" id="days"></div>
+        <div class="days__foot">
+          <p class="key"><span class="bay" aria-hidden="true"></span> bay open <span class="bay bay--full" aria-hidden="true"></span> bay taken</p>
+          <button type="button" class="link" id="earlier" hidden>Earlier dates</button>
+          <button type="button" class="link" id="later">Later dates</button>
+        </div>
+        <div class="day-says" id="day-says" role="status"></div>
+        <div id="times-box" hidden>
+          <h3 class="lab" id="times-head">Drop-off time</h3>
+          <div class="times" id="times" role="group" aria-labelledby="times-head"></div>
+        </div>
+        <dl class="dates" id="dates" hidden>
+          <div><dt>Date in</dt><dd class="typed" id="date-in"></dd></div>
+          <div><dt>Promised</dt><dd class="typed" id="promised"></dd></div>
+        </dl>
+        <p class="fine">We email you when it's done. Leave a number and we'll call too.</p>
+        <p class="fine">Need it sooner? Call <a href="tel:+15625550142">(562) 555-0142</a>.</p>
+      </div>
+    </section>
+
+    <section class="box" id="box-7" aria-labelledby="h-7">
+      <h2 class="cap" id="h-7"><b class="num">7</b> Who and which car?</h2>
+      <p class="wait-line" id="wait-7">After you pick a service.</p>
+      <div id="who" hidden>
+        <div class="missed" id="missed" hidden tabindex="-1"><p>Still to fill in</p><ul id="missed-list"></ul></div>
+        <div class="fields">
+            <div class="field w6">
+              <label for="f-name">Name</label>
+              <input id="f-name" name="name" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" maxlength="80">
+              
+              <p class="field__miss" id="e-name" hidden></p>
+            </div>
+            <div class="field w6">
+              <label for="f-email">Email</label>
+              <input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" enterkeyhint="next" maxlength="120" aria-describedby="h-email">
+              <p class="field__hint" id="h-email">Your copy and the ready note go here.</p>
+              <p class="field__miss" id="e-email" hidden></p>
+            </div>
+            <div class="field w12">
+              <label for="f-phone">Phone <small>optional</small></label>
+              <input id="f-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" enterkeyhint="next" maxlength="30" aria-describedby="h-phone">
+              <p class="field__hint" id="h-phone">Only if we have a question about the car.</p>
+              <p class="field__miss" id="e-phone" hidden></p>
+            </div>
+            <div class="field w2">
+              <label for="f-year">Year</label>
+              <input id="f-year" name="year" type="text" autocomplete="off" inputmode="numeric" enterkeyhint="next" maxlength="4">
+              
+              <p class="field__miss" id="e-year" hidden></p>
+            </div>
+            <div class="field w5">
+              <label for="f-make">Make</label>
+              <input id="f-make" name="make" type="text" autocomplete="off" autocapitalize="words" enterkeyhint="next" maxlength="40">
+              
+              <p class="field__miss" id="e-make" hidden></p>
+            </div>
+            <div class="field w6h w5b">
+              <label for="f-model">Model</label>
+              <input id="f-model" name="model" type="text" autocomplete="off" autocapitalize="words" enterkeyhint="next" maxlength="40">
+              
+              <p class="field__miss" id="e-model" hidden></p>
+            </div>
+            <div class="field w6h w4">
+              <label for="f-color">Color</label>
+              <input id="f-color" name="color" type="text" autocomplete="off" enterkeyhint="next" maxlength="30">
+              
+              <p class="field__miss" id="e-color" hidden></p>
+            </div>
+            <div class="field w12 w4">
+              <label for="f-plate">Plate <small>optional</small></label>
+              <input id="f-plate" name="plate" type="text" autocomplete="off" autocapitalize="characters" enterkeyhint="next" maxlength="12">
+              
+              <p class="field__miss" id="e-plate" hidden></p>
+            </div>
+            <div class="field w12">
+              <label for="f-note">Anything we should know? <small>optional</small></label>
+              <textarea id="f-note" name="note" rows="2" maxlength="500" placeholder="Child seat stays in. Dog rides in the back."></textarea>
+              
+              <p class="field__miss" id="e-note" hidden></p>
+            </div>
+        </div>
+        <label class="check"><input type="checkbox" name="remember"><span class="tick"><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19"/><path d="M19 5 5 19"/></svg></span><span>Remember this car on this phone</span></label>
+      </div>
+    </section>
+
+    <section class="box box--sheet" id="box-8" aria-labelledby="h-8">
+      <div class="sheet" id="sheet">
+        <h2 class="cap" id="h-8"><b class="num">8</b> Deposit</h2>
+        <p class="wait-line" id="wait-8">After you pick a service.</p>
+        <div id="deposit" hidden>
+          <dl class="three"><div><dt>Total</dt><dd id="d-total"></dd></div><div><dt>Today</dt><dd id="d-now"></dd></div><div><dt>At pickup</dt><dd id="d-later"></dd></div></dl>
+          <p class="terms" id="terms-now"></p>
+          <p class="terms" id="terms-cancel"></p>
+          <label class="check" id="agree-row"><input type="checkbox" name="agree" aria-describedby="terms-now terms-cancel"><span class="tick"><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19"/><path d="M19 5 5 19"/></svg></span><span>I've read the deposit and cancellation terms.</span></label>
+          <p class="miss" id="miss-8" hidden></p>
+          <div class="pay" id="pay"></div>
+          <button type="button" class="ink sheet__go" data-go>Pay $50 deposit</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="foot-line" aria-hidden="true"><span>White: shop</span><span>Canary: customer</span><span>Pink: file</span></div>
+  </form>
+
+  <section class="part part--sheet" id="prices" aria-labelledby="h-prices">
+    <h2 class="cap" id="h-prices">The whole price sheet</h2>
+    <div class="part__two">
+      <table class="sheet-table">
+        <caption class="sr">Every service by vehicle, with the time in the shop</caption>
+        <thead><tr><td></td><th scope="col" data-size="car">Car</th><th scope="col" data-size="suv">Small SUV</th><th scope="col" data-size="large">Large</th><th scope="col" data-size="oversize">Oversize</th></tr></thead>
+        <tbody id="sheet-rows">
+            <tr data-service="wash-vac"><th scope="row"><a href="#box-2" data-tick="wash-vac">Wash &amp; Vacuum</a></th><td data-size="car" data-name="Car"><span class="price"><span class="price__now">$45</span></span> <span class="sheet__time">45 min</span></td><td data-size="suv" data-name="Small SUV"><span class="price"><span class="price__now">$55</span></span> <span class="sheet__time">50 min</span></td><td data-size="large" data-name="Large"><span class="price"><span class="price__now">$65</span></span> <span class="sheet__time">1 h</span></td><td data-size="oversize" data-name="Oversize"><span class="price"><span class="price__now">$80</span></span> <span class="sheet__time">1 h 15</span></td></tr>
+            <tr data-service="interior"><th scope="row"><a href="#box-2" data-tick="interior">Interior Detail</a></th><td data-size="car" data-name="Car"><span class="price"><span class="price__now">$185</span></span> <span class="sheet__time">2 h 30</span></td><td data-size="suv" data-name="Small SUV"><span class="price"><span class="price__now">$215</span></span> <span class="sheet__time">3 h</span></td><td data-size="large" data-name="Large"><span class="price"><span class="price__now">$255</span></span> <span class="sheet__time">3 h 30</span></td><td data-size="oversize" data-name="Oversize"><span class="price"><span class="price__now">$295</span></span> <span class="sheet__time">4 h</span></td></tr>
+            <tr data-service="exterior"><th scope="row"><a href="#box-2" data-tick="exterior">Exterior Detail</a></th><td data-size="car" data-name="Car"><span class="price"><span class="price__now">$165</span></span> <span class="sheet__time">2 h</span></td><td data-size="suv" data-name="Small SUV"><span class="price"><span class="price__now">$195</span></span> <span class="sheet__time">2 h 30</span></td><td data-size="large" data-name="Large"><span class="price"><span class="price__now">$235</span></span> <span class="sheet__time">3 h</span></td><td data-size="oversize" data-name="Oversize"><span class="price"><span class="price__now">$275</span></span> <span class="sheet__time">3 h 30</span></td></tr>
+            <tr data-service="full"><th scope="row"><a href="#box-2" data-tick="full">Full Detail</a></th><td data-size="car" data-name="Car"><span class="price"><span class="price__now">$315</span></span> <span class="sheet__time">4 h 30</span></td><td data-size="suv" data-name="Small SUV"><span class="price"><span class="price__now">$365</span></span> <span class="sheet__time">5 h</span></td><td data-size="large" data-name="Large"><span class="price"><span class="price__now">$435</span></span> <span class="sheet__time">6 h</span></td><td data-size="oversize" data-name="Oversize"><span class="price"><span class="price__now">$495</span></span> <span class="sheet__time">7 h</span></td></tr>
+            <tr data-service="polish"><th scope="row"><a href="#box-2" data-tick="polish">Polish &amp; Seal</a></th><td data-size="car" data-name="Car"><span class="price"><span class="price__now">$395</span></span> <span class="sheet__time">5 h</span></td><td data-size="suv" data-name="Small SUV"><span class="price"><span class="price__now">$455</span></span> <span class="sheet__time">6 h</span></td><td data-size="large" data-name="Large"><span class="price"><span class="price__now">$525</span></span> <span class="sheet__time">7 h</span></td><td data-size="oversize" data-name="Oversize"><span class="price"><span class="price__now">$595</span></span> <span class="sheet__time">8 h</span></td></tr>
+        </tbody>
+      </table>
+      <div class="adds">
+        <table class="adds-table"><caption>Inside, for an Interior or a Full Detail</caption><tbody><tr data-inside="kept"><th scope="row">Kept up</th><td class="adds__time"></td><td>No charge</td></tr><tr data-inside="lived"><th scope="row">Lived in</th><td class="adds__time">+ 30 min</td><td><span class="price"><span class="price__now">$35</span></span></td></tr><tr data-inside="rough"><th scope="row">Rough</th><td class="adds__time">+ 1 h 15</td><td><span class="price"><span class="price__now">$85</span></span></td></tr></tbody></table>
+        <table class="adds-table"><caption>Extras</caption><tbody><tr data-option="engine"><th scope="row">Engine bay clean</th><td class="adds__time">+ 30 min</td><td><span class="price"><span class="price__now">$55</span></span></td></tr><tr data-option="headlights"><th scope="row">Headlight restoration, pair</th><td class="adds__time">+ 45 min</td><td><span class="price"><span class="price__now">$85</span></span></td></tr><tr data-option="odor"><th scope="row">Ozone odor treatment</th><td class="adds__time">+ 1 h</td><td><span class="price"><span class="price__now">$65</span></span></td></tr><tr data-option="ceramic-spray"><th scope="row">Six-month ceramic spray</th><td class="adds__time">+ 30 min</td><td><span class="price"><span class="price__now">$75</span></span></td></tr><tr data-option="seat-1"><th scope="row">Child seat cleaned, each</th><td class="adds__time">+ 15 min</td><td><span class="price"><span class="price__now">$20</span></span></td></tr></tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <div class="pair">
+  <section class="part part--day" aria-labelledby="h-day">
+    <h2 class="cap" id="h-day">How a day here goes</h2>
+    <ol class="steps">
+      <li>Drop off at the time you picked. We open at 8.</li>
+      <li>We walk the car with you and write down any marks already on it.</li>
+      <li>We email you when it's done, by the time printed on your order.</li>
+      <li>Pay the rest at pickup: the card you booked with, another card, or cash.</li>
+    </ol>
+  </section>
+
+  <section class="part part--shop" id="shop" aria-labelledby="h-shop">
+    <h2 class="cap" id="h-shop">Find the shop</h2>
+    <div class="find">
+      <div class="find__where">
+        <p class="find__street">2460 Gantry Street, Unit B<br>Signal Hill, CA 90755</p>
+        <p>Two roll-up doors on the alley side.</p>
+        <p class="find__go"><a class="hollow" id="directions" href="https://www.google.com/maps/search/?api=1&amp;query=2460+Gantry+Street+Unit+B+Signal+Hill+CA+90755" target="_blank" rel="noopener noreferrer">Directions</a><a class="hollow" href="tel:+15625550142" aria-label="Call (562) 555-0142">Call</a></p>
+        <p class="typed-tel">(562) 555-0142</p>
+      </div>
+      <div>
+        <table class="hours"><caption class="sr">Opening hours</caption><tbody><tr data-dow="1"><th scope="row">Monday</th><td>8 AM to 6 PM</td></tr><tr data-dow="2"><th scope="row">Tuesday</th><td>8 AM to 6 PM</td></tr><tr data-dow="3"><th scope="row">Wednesday</th><td>8 AM to 6 PM</td></tr><tr data-dow="4"><th scope="row">Thursday</th><td>8 AM to 6 PM</td></tr><tr data-dow="5"><th scope="row">Friday</th><td>8 AM to 6 PM</td></tr><tr data-dow="6"><th scope="row">Saturday</th><td>8 AM to 6 PM</td></tr><tr data-dow="0"><th scope="row">Sunday</th><td>Closed</td></tr></tbody></table>
+        <p class="fine" id="odd-days"><span>Thu Dec 24: 8 AM to 1 PM.</span> <span>Fri Dec 25: closed.</span> <span>Fri Jan 1: closed.</span></p>
+      </div>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="part part--gift" id="gift" aria-labelledby="h-gift">
+    <h2 class="cap" id="h-gift">Gift a detail</h2>
+    <p class="part__lead">Pick an amount and a day. We email the code to them. It doesn't expire.</p>
+    <noscript><p>To buy one, call <a href="tel:+15625550142">(562) 555-0142</a>.</p></noscript>
+    <form id="gift-form" class="gift" novalidate>
+      <div class="amounts" role="radiogroup" aria-label="Amount"><label class="amount"><input type="radio" name="amount" value="5000"><span class="tick"><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19"/><path d="M19 5 5 19"/></svg></span><span class="typed">$50</span></label><label class="amount"><input type="radio" name="amount" value="10000"><span class="tick"><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19"/><path d="M19 5 5 19"/></svg></span><span class="typed">$100</span></label><label class="amount"><input type="radio" name="amount" value="15000"><span class="tick"><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19"/><path d="M19 5 5 19"/></svg></span><span class="typed">$150</span></label><label class="amount"><input type="radio" name="amount" value="31500"><span class="tick"><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19"/><path d="M19 5 5 19"/></svg></span><span class="typed">$315</span></label><label class="amount amount--other"><input type="radio" name="amount" value="other"><span class="tick"><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19"/><path d="M19 5 5 19"/></svg></span><span>Other, $25 to $600</span></label></div>
+      <p class="miss" id="miss-gift" hidden></p>
+      <div class="fields">
+            <div class="field w12 is-other">
+              <label for="f-g-amount">Amount</label>
+              <input id="f-g-amount" name="g-amount" type="text" autocomplete="off" inputmode="decimal" enterkeyhint="next" maxlength="6">
+              
+              <p class="field__miss" id="e-g-amount" hidden></p>
+            </div>
+            <div class="field w6">
+              <label for="f-g-to">Who it is for</label>
+              <input id="f-g-to" name="g-to" type="text" autocomplete="off" autocapitalize="words" enterkeyhint="next" maxlength="80">
+              
+              <p class="field__miss" id="e-g-to" hidden></p>
+            </div>
+            <div class="field w6">
+              <label for="f-g-to-email">Their email</label>
+              <input id="f-g-to-email" name="g-to-email" type="email" autocomplete="off" inputmode="email" enterkeyhint="next" maxlength="120">
+              
+              <p class="field__miss" id="e-g-to-email" hidden></p>
+            </div>
+            <div class="field w6">
+              <label for="f-g-from">Your name</label>
+              <input id="f-g-from" name="g-from" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" maxlength="80">
+              
+              <p class="field__miss" id="e-g-from" hidden></p>
+            </div>
+            <div class="field w6">
+              <label for="f-g-from-email">Your email</label>
+              <input id="f-g-from-email" name="g-from-email" type="email" autocomplete="email" inputmode="email" enterkeyhint="next" maxlength="120">
+              
+              <p class="field__miss" id="e-g-from-email" hidden></p>
+            </div>
+            <div class="field w12">
+              <label for="f-g-day">Send it on</label>
+              <input id="f-g-day" name="g-day" type="date" autocomplete="off" enterkeyhint="next" maxlength="80">
+              
+              <p class="field__miss" id="e-g-day" hidden></p>
+            </div>
+            <div class="field w12">
+              <label for="f-g-message">Message <small>optional</small></label>
+              <textarea id="f-g-message" name="g-message" rows="2" maxlength="300"></textarea>
+              
+              <p class="field__miss" id="e-g-message" hidden></p>
+            </div>
+      </div>
+      <div class="pay" id="gift-pay"></div>
+      <button type="submit" class="ink">Send the gift card</button>
+    </form>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>Been here before? <a href="account.html">See your work orders</a></p>
+  <p>Type your email and we'll send you a link to them.</p>
+  <p class="foot__rule" id="rule">$50 deposit on any order of $150 or more, and it comes off the bill. Under $150 there is no deposit: we keep a card on file. Cancel free until 24 hours before drop-off, and always for 15 minutes after booking. After that the deposit stays with the shop, or $25 is charged to the card.</p>
+  <p>Hilltop Detail Shop is a sample business made for this demo. <a href="owner.html">Owner</a></p>
+</footer>
+
+<div class="bar" id="bar">
+  <p class="bar__say" id="bar-say" role="status"></p>
+  <div class="bar__total"><span class="lab">Total</span><span class="bar__sum" id="sum" aria-hidden="true">$<i></i></span></div>
+  <button type="button" class="ink bar__go" data-go>Next: your car</button>
+  <a class="ink bar__call" href="tel:+15625550142">Call (562) 555-0142</a>
+</div>
+<output class="sr" id="speak" aria-live="polite"></output>
+</body>
+</html>

@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Skylark Hand Car Wash, Van Nuys: prices and the line right now</title>
+<meta name="description" content="Four washes from $19. See how long the line is before you leave home. Pay here and use the Paid ahead lane.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#3FC9C0">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/shrikhand.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.className = "js";</script>
+<script defer src="shop.js"></script>
+<script defer src="../core/engine.js"></script>
+<script defer src="../core/core.js"></script>
+<script defer src="../core/kit/move.js"></script>
+<script defer src="glass.js"></script>
+<script defer src="common.js"></script>
+<script defer src="app.js"></script>
+<script defer src="checkout.js"></script>
+<script defer src="pay.js"></script>
+</head>
+<body>
+<a class="skip" href="#board">Skip to the prices</a>
+
+<header class="sign band">
+  <p class="sign__demo">Demo site: sample prices, hours and address</p>
+  <h1 class="sign__name"><span aria-hidden="true">Skylark</span><span class="vh">Skylark Hand Car Wash, Van Nuys</span></h1>
+  <nav class="sign__links" aria-label="On this page">
+    <a href="#monthly">Monthly</a>
+    <a href="#find">Find us</a>
+    <a href="#gift">Gift a wash</a>
+  </nav>
+</header>
+
+<main>
+  <section class="line band" aria-labelledby="line-title">
+    <div class="line__top">
+      <h2 class="line__title" id="line-title">Line right now</h2>
+      <p class="line__time js-only" id="line-time">Sample line</p>
+    </div>
+    <div class="line__body js-only" id="line-body">
+      <ul class="lanes" id="lanes">
+        <li class="lane" data-lane="paid"><span class="vh" data-say>Paid ahead lane: counting cars</span><span class="lane__name" aria-hidden="true">Paid ahead</span><span class="lane__road" aria-hidden="true"><span class="lane__wait">Counting cars</span></span><b class="lane__min" aria-hidden="true"></b></li>
+        <li class="lane" data-lane="a"><span class="vh" data-say>Pay here lane: counting cars</span><span class="lane__name" aria-hidden="true">Pay here</span><span class="lane__road" aria-hidden="true"></span><b class="lane__min" aria-hidden="true"></b></li>
+        <li class="lane" data-lane="b"><span class="vh" data-say>Pay here lane: counting cars</span><span class="lane__name" aria-hidden="true">Pay here</span><span class="lane__road" aria-hidden="true"></span><b class="lane__min" aria-hidden="true"></b></li>
+      </ul>
+      <div class="line__say" id="line-say" hidden></div>
+    </div>
+    <noscript>
+      <p class="line__off">The live line needs JavaScript. Call <a href="tel:+18185550137">(818) 555-0137</a> and we'll tell you how long it is.</p>
+      <p class="line__hours">Monday to Saturday 8:00 AM to 6:00 PM. Sunday 8:00 AM to 5:00 PM.</p>
+    </noscript>
+  </section>
+
+  <section class="board" id="board" aria-label="Prices">
+    <div class="board__again band" id="again" hidden></div>
+    <p class="board__early band" id="early" hidden></p>
+    <fieldset class="words words--size band js-only">
+      <legend class="vh">What do you drive?</legend>
+          <label class="word"><input type="radio" name="size" value="car" data-size checked><span>Car</span></label>
+          <label class="word"><input type="radio" name="size" value="suv" data-size><span>SUV or truck</span></label>
+          <label class="word"><input type="radio" name="size" value="oversize" data-size><span>Oversize</span></label>
+    </fieldset>
+    <p class="board__sizes band no-js">Prices for a car. SUV or truck add $4. Oversize (3-row SUV, lifted truck, van) add $8.</p>
+    <ol class="rows">
+        <li class="row" id="no-1" data-wash="w1">
+          <div class="row__head">
+            <span class="row__no">1</span>
+            <span class="row__what"><b class="row__name">Express</b><span class="row__in">Hand wash, wheels, towel dry</span><span class="row__full"><b>Hand wash, wheels, towel dry</b></span></span>
+            <span class="row__now"><b class="row__price">$19</b><span class="row__out"><span class="row__min">about 10 min</span> <small>once it's your turn</small></span></span>
+            <span class="row__all"><b class="row__price">$39</b><span class="row__out">all month</span></span>
+          </div>
+          <div class="row__more">
+            <div class="row__text">
+              <p class="row__over">The outside only. Good between proper washes.</p>
+              <p class="row__add">Add at checkout: hand wax $20 · mat shampoo $10 · leather conditioner $15 · bug and tar removal $12</p>
+              <details class="row__get">
+                <summary>Everything in a No. 1</summary>
+                <ul><li>Hand wash</li><li>Wheels and rims</li><li>Towel dry</li></ul>
+              </details>
+              <p class="row__month"><a href="#month-1">Or wash all month for $39</a></p>
+            </div>
+          </div>
+        </li>
+        <li class="row" id="no-2" data-wash="w2">
+          <div class="row__head">
+            <span class="row__no">2</span>
+            <span class="row__what"><b class="row__name">Wash &amp; Vacuum</b><span class="row__in">No. 1, plus vacuum, windows, dash</span><span class="row__full">Hand wash, wheels, towel dry, <b>vacuum, windows, dash</b></span></span>
+            <span class="row__now"><b class="row__price">$29</b><span class="row__out"><span class="row__min">about 18 min</span> <small>once it's your turn</small></span></span>
+            <span class="row__all"><b class="row__price">$55</b><span class="row__out">all month</span></span>
+          </div>
+          <div class="row__more">
+            <div class="row__text">
+              <p class="row__over">Over a No. 1 you get the vacuum, the windows inside and a wiped dash.</p>
+              <p class="row__add">Add at checkout: hand wax $20 · mat shampoo $10 · leather conditioner $15 · bug and tar removal $12</p>
+              <details class="row__get">
+                <summary>Everything in a No. 2</summary>
+                <ul><li>Hand wash</li><li>Wheels and rims</li><li>Towel dry</li><li>Vacuum of seats, carpet and trunk</li><li>Windows inside and out</li><li>Dash wiped</li></ul>
+              </details>
+              <p class="row__month"><a href="#month-2">Or wash all month for $55</a></p>
+            </div>
+          </div>
+        </li>
+        <li class="row" id="no-3" data-wash="w3">
+          <div class="row__head">
+            <span class="row__no">3</span>
+            <span class="row__what"><b class="row__name">Full Service</b><span class="row__in">No. 2, plus foam, tire shine, door jambs</span><span class="row__full">Hand wash, wheels, towel dry, vacuum, windows, dash, <b>foam, tire shine, door jambs</b></span></span>
+            <span class="row__now"><b class="row__price">$39</b><span class="row__out"><span class="row__min">about 25 min</span> <small>once it's your turn</small></span></span>
+            <span class="row__all"><b class="row__price">$69</b><span class="row__out">all month</span></span>
+          </div>
+          <div class="row__more">
+            <div class="row__text">
+              <p class="row__over">Over a No. 2 you get the pink foam conditioner, tire shine and clean door jambs. Same vacuum.</p>
+              <p class="row__add">Add at checkout: hand wax $20 · mat shampoo $10 · leather conditioner $15 · bug and tar removal $12</p>
+              <details class="row__get">
+                <summary>Everything in a No. 3</summary>
+                <ul><li>Hand wash</li><li>Wheels and rims</li><li>Towel dry</li><li>Vacuum of seats, carpet and trunk</li><li>Windows inside and out</li><li>Dash wiped</li><li>Pink foam conditioner</li><li>Tire shine</li><li>Door jambs</li></ul>
+              </details>
+              <p class="row__month"><a href="#month-3">Or wash all month for $69</a></p>
+            </div>
+          </div>
+        </li>
+        <li class="row" id="no-4" data-wash="w4">
+          <div class="row__head">
+            <span class="row__no">4</span>
+            <span class="row__what"><b class="row__name">The Works</b><span class="row__in">No. 3, plus hand wax and shampooed mats</span><span class="row__full">Hand wash, wheels, towel dry, vacuum, windows, dash, foam, tire shine, door jambs, <b>hand wax, shampooed mats</b></span></span>
+            <span class="row__now"><b class="row__price">$59</b><span class="row__out"><span class="row__min">about 45 min</span> <small>once it's your turn</small></span></span>
+            <span class="row__all"><b class="row__price">$99</b><span class="row__out">all month</span></span>
+          </div>
+          <div class="row__more">
+            <div class="row__text">
+              <p class="row__over">Over a No. 3 you get a coat of wax put on by hand and your mats shampooed. Allow 45 minutes.</p>
+              <p class="row__add">Add at checkout: leather conditioner $15 · bug and tar removal $12</p>
+              <details class="row__get">
+                <summary>Everything in a No. 4</summary>
+                <ul><li>Hand wash</li><li>Wheels and rims</li><li>Towel dry</li><li>Vacuum of seats, carpet and trunk</li><li>Windows inside and out</li><li>Dash wiped</li><li>Pink foam conditioner</li><li>Tire shine</li><li>Door jambs</li><li>Wax put on by hand</li><li>Mats shampooed</li><li>Leather or vinyl wiped down</li></ul>
+              </details>
+              <p class="row__month"><a href="#month-4">Or wash all month for $99</a></p>
+            </div>
+          </div>
+        </li>
+    </ol>
+  </section>
+  <p class="vh" id="announce" aria-live="polite"></p>
+
+  <section class="ahead band" aria-labelledby="ahead-title">
+    <p class="ahead__now">Pay here first and <span id="ahead-now">skip the pay window.</span></p>
+    <h2 id="ahead-title">Paying ahead</h2>
+    <p class="ahead__how">Buy your number here. Pull into the Paid ahead lane and show the code. We scan it, write your number on the windshield and wash the car.</p>
+    <p class="ahead__off no-js">Buying ahead needs JavaScript. You can always pay at the window.</p>
+  </section>
+
+  <section class="board board--month" id="monthly" aria-labelledby="month-title">
+    <div class="intro band">
+      <h2 id="month-title">Wash all month</h2>
+      <p>One car, one wash a day. Billed monthly. Stop any time before your next bill.</p>
+    </div>
+    <fieldset class="words words--size band js-only">
+      <legend class="vh">What do you drive?</legend>
+          <label class="word"><input type="radio" name="size-month" value="car" data-size checked><span>Car</span></label>
+          <label class="word"><input type="radio" name="size-month" value="suv" data-size><span>SUV or truck</span></label>
+          <label class="word"><input type="radio" name="size-month" value="oversize" data-size><span>Oversize</span></label>
+    </fieldset>
+    <ol class="rows">
+        <li class="row row--month" id="month-1" data-month="w1">
+          <div class="row__head">
+            <span class="row__no">1</span>
+            <span class="row__what"><b class="row__name">Express</b><span class="row__in">Costs less from your 3rd wash</span></span>
+            <span class="row__now"><span class="by-size" data-for="car"><i class="vh">No. 1 all month, </i><i class="by-size__name">Car</i> <b class="row__price">$39</b></span> <span class="by-size" data-for="suv"><i class="vh">No. 1 all month, </i><i class="by-size__name">SUV or truck</i> <b class="row__price">$44</b></span> <span class="by-size" data-for="oversize"><i class="vh">No. 1 all month, </i><i class="by-size__name">Oversize</i> <b class="row__price">$49</b></span> <span class="row__out">a month</span></span>
+          </div>
+        </li>
+        <li class="row row--month" id="month-2" data-month="w2">
+          <div class="row__head">
+            <span class="row__no">2</span>
+            <span class="row__what"><b class="row__name">Wash &amp; Vacuum</b><span class="row__in">Costs less from your 2nd wash</span></span>
+            <span class="row__now"><span class="by-size" data-for="car"><i class="vh">No. 2 all month, </i><i class="by-size__name">Car</i> <b class="row__price">$55</b></span> <span class="by-size" data-for="suv"><i class="vh">No. 2 all month, </i><i class="by-size__name">SUV or truck</i> <b class="row__price">$60</b></span> <span class="by-size" data-for="oversize"><i class="vh">No. 2 all month, </i><i class="by-size__name">Oversize</i> <b class="row__price">$65</b></span> <span class="row__out">a month</span></span>
+          </div>
+        </li>
+        <li class="row row--month" id="month-3" data-month="w3">
+          <div class="row__head">
+            <span class="row__no">3</span>
+            <span class="row__what"><b class="row__name">Full Service</b><span class="row__in">Costs less from your 2nd wash</span></span>
+            <span class="row__now"><span class="by-size" data-for="car"><i class="vh">No. 3 all month, </i><i class="by-size__name">Car</i> <b class="row__price">$69</b></span> <span class="by-size" data-for="suv"><i class="vh">No. 3 all month, </i><i class="by-size__name">SUV or truck</i> <b class="row__price">$74</b></span> <span class="by-size" data-for="oversize"><i class="vh">No. 3 all month, </i><i class="by-size__name">Oversize</i> <b class="row__price">$79</b></span> <span class="row__out">a month</span></span>
+          </div>
+        </li>
+        <li class="row row--month" id="month-4" data-month="w4">
+          <div class="row__head">
+            <span class="row__no">4</span>
+            <span class="row__what"><b class="row__name">The Works</b><span class="row__in">Costs less from your 2nd wash</span></span>
+            <span class="row__now"><span class="by-size" data-for="car"><i class="vh">No. 4 all month, </i><i class="by-size__name">Car</i> <b class="row__price">$99</b></span> <span class="by-size" data-for="suv"><i class="vh">No. 4 all month, </i><i class="by-size__name">SUV or truck</i> <b class="row__price">$104</b></span> <span class="by-size" data-for="oversize"><i class="vh">No. 4 all month, </i><i class="by-size__name">Oversize</i> <b class="row__price">$109</b></span> <span class="row__out">a month</span></span>
+          </div>
+        </li>
+    </ol>
+    <div class="books band" id="books">
+      <div class="books__text">
+        <h2 id="books-title">Wash books</h2>
+        <p>Five washes for the price of four, on one code. Anyone with the code can use one. It never expires.</p>
+        <button class="buy js-only" type="button" data-open="book">Buy a wash book</button>
+      </div>
+      <table class="books__table" aria-labelledby="books-title">
+        <thead><tr><td></td><th scope="col"><i class="vh">No. </i>1</th><th scope="col"><i class="vh">No. </i>2</th><th scope="col"><i class="vh">No. </i>3</th><th scope="col"><i class="vh">No. </i>4</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Car</th><td data-book="w1-car" data-n="1"><i class="vh">Five No. 1 washes, Car: </i>$76</td><td data-book="w2-car" data-n="2"><i class="vh">Five No. 2 washes, Car: </i>$116</td><td data-book="w3-car" data-n="3"><i class="vh">Five No. 3 washes, Car: </i>$156</td><td data-book="w4-car" data-n="4"><i class="vh">Five No. 4 washes, Car: </i>$236</td></tr>
+          <tr><th scope="row">SUV or truck</th><td data-book="w1-suv" data-n="1"><i class="vh">Five No. 1 washes, SUV or truck: </i>$92</td><td data-book="w2-suv" data-n="2"><i class="vh">Five No. 2 washes, SUV or truck: </i>$132</td><td data-book="w3-suv" data-n="3"><i class="vh">Five No. 3 washes, SUV or truck: </i>$172</td><td data-book="w4-suv" data-n="4"><i class="vh">Five No. 4 washes, SUV or truck: </i>$252</td></tr>
+          <tr><th scope="row">Oversize</th><td data-book="w1-oversize" data-n="1"><i class="vh">Five No. 1 washes, Oversize: </i>$108</td><td data-book="w2-oversize" data-n="2"><i class="vh">Five No. 2 washes, Oversize: </i>$148</td><td data-book="w3-oversize" data-n="3"><i class="vh">Five No. 3 washes, Oversize: </i>$188</td><td data-book="w4-oversize" data-n="4"><i class="vh">Five No. 4 washes, Oversize: </i>$268</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="hours band" id="hours" aria-labelledby="hours-title">
+    <h2 id="hours-title">Hours and rain</h2>
+    <dl class="hours__days" id="hours-days">
+      <div><dt>Monday to Saturday</dt><dd>8:00 AM to 6:00 PM</dd></div>
+      <div><dt>Sunday</dt><dd>8:00 AM to 5:00 PM</dd></div>
+    </dl>
+    <div class="hours__more">
+      <p id="quiet">Quietest on weekdays, 8 to 10 AM.</p>
+      <p>Last car in 15 minutes before closing. Last No. 4 an hour before.</p>
+      <p id="closed-days">Closed December 25 and January 1.</p>
+    </div>
+    <div class="hours__rain">
+      <p>We stop when it rains. This page says so when we do.</p>
+      <p>Rain within 48 hours of your wash? Tell the greeter. We'll email you a code for a free No. 1.</p>
+      <p>Not happy with it? Tell the lead before you leave and we do it again.</p>
+    </div>
+  </section>
+
+  <section class="find band" id="find" aria-labelledby="find-title">
+    <h2 id="find-title">Find us</h2>
+    <address class="find__where">6210 Larkin Boulevard,<br> Van Nuys, CA 91411</address>
+    <p class="find__how">Turn in from Larkin Blvd. Paid ahead is the lane on the left.</p>
+    <p class="find__do">
+      <a class="find__go" href="https://www.google.com/maps/dir/?api=1&amp;destination=6210%20Larkin%20Boulevard%2C%20Van%20Nuys%2C%20CA%2091411" target="_blank" rel="noopener noreferrer">Directions</a>
+      <a class="find__go" href="tel:+18185550137">Call (818) 555-0137</a>
+    </p>
+  </section>
+
+  <section class="gift band" id="gift" aria-labelledby="gift-title">
+    <h2 id="gift-title">Gift a wash</h2>
+    <p class="gift__text">Pick an amount. We email the code to them, or to you to hand over. It never expires.</p>
+    <fieldset class="words words--money js-only" id="gift-amounts">
+      <legend class="vh">Amount</legend>
+    </fieldset>
+    <p class="no-js gift__off">$25, $39, $59, $100 or any amount from $10 to $300. Buy one at the pay window or call (818) 555-0137.</p>
+    <button class="buy js-only" type="button" data-open="gift">Send the gift card</button>
+  </section>
+</main>
+
+<footer class="foot band">
+  <p class="foot__acct"><span>Bought before?</span> <a href="account.html">See your washes and plan</a> <span class="foot__how">Give us your email and we'll send the link.</span></p>
+  <p>Codes, wash books and gift cards never expire. A code nobody has used is refunded in full. No sales tax on a car wash.</p>
+  <p class="foot__last">Skylark Hand Car Wash is a sample business made for this demo. <a href="owner.html">Owner</a></p>
+</footer>
+
+<dialog class="sheet" id="sheet" aria-labelledby="sheet-title">
+  <form class="sheet__form" id="sheet-form" novalidate>
+    <header class="sheet__top">
+      <h2 id="sheet-title" tabindex="-1">Your wash</h2>
+      <button class="link" type="button" id="sheet-close">Close</button>
+    </header>
+
+    <div class="sheet__part" data-modes="wash month book">
+      <fieldset class="picks" id="sheet-numbers"><legend class="vh">Number</legend></fieldset>
+      <p class="sheet__line sheet__line--big"><b id="sheet-name"></b><b id="sheet-price"></b></p>
+      <p class="sheet__soft" id="sheet-in"></p>
+      <fieldset class="words words--size">
+        <legend class="vh">What do you drive?</legend>
+          <label class="word"><input type="radio" name="size-sheet" value="car" data-size checked><span>Car</span></label>
+          <label class="word"><input type="radio" name="size-sheet" value="suv" data-size><span>SUV or truck</span></label>
+          <label class="word"><input type="radio" name="size-sheet" value="oversize" data-size><span>Oversize</span></label>
+      </fieldset>
+      <p class="sheet__soft" id="sheet-size-note" hidden></p>
+    </div>
+
+    <fieldset class="sheet__part" data-modes="wash">
+      <legend>Add at the lane</legend>
+      <div id="sheet-extras"></div>
+      <p class="sheet__soft" id="sheet-extras-note" role="status"></p>
+    </fieldset>
+
+    <fieldset class="sheet__part" data-modes="wash">
+      <legend>Tip the crew</legend>
+      <div class="words words--money" id="sheet-tips"></div>
+      <p class="field field--short" id="tip-other-field" hidden><label for="tip-other">Tip in dollars</label><input id="tip-other" inputmode="decimal" autocomplete="off" enterkeyhint="done"></p>
+      <p class="sheet__soft">All of it goes to the crew working that day. After the wash, cash is fine.</p>
+    </fieldset>
+
+    <div data-modes="gift" class="sheet__part">
+      <fieldset class="bare">
+        <legend class="vh">Amount</legend>
+        <div class="words words--money" id="sheet-amounts"></div>
+      </fieldset>
+      <p class="field field--short" id="amount-other-field" hidden><label for="amount-other">Amount in dollars, $10 to $300</label><input id="amount-other" inputmode="decimal" autocomplete="off" enterkeyhint="done"><span class="field__error" id="amount-other-error"></span></p>
+    </div>
+    <fieldset class="sheet__part" data-modes="gift">
+      <legend>Who is it for?</legend>
+      <p class="field"><label for="to-name">Their name</label><input id="to-name" name="to-name" autocomplete="off" maxlength="80"><span class="field__error" id="to-name-error"></span></p>
+      <p class="field"><label for="to-email">Their email <small>Leave it empty and we send the code to you</small></label><input id="to-email" name="to-email" type="email" inputmode="email" autocomplete="off" maxlength="160"><span class="field__error" id="to-email-error"></span></p>
+      <p class="field"><label for="to-message">A line from you <small>Optional</small></label><textarea id="to-message" name="to-message" rows="2" maxlength="300"></textarea></p>
+      <p class="field field--short"><label for="to-day">Send it on <small>Empty means now</small></label><input id="to-day" name="to-day" type="date"><span class="field__error" id="to-day-error"></span></p>
+    </fieldset>
+
+    <fieldset class="sheet__part" data-modes="month">
+      <legend>Which car?</legend>
+      <p class="field field--short"><label for="car-plate">Plate</label><input id="car-plate" name="car-plate" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16"><span class="field__error" id="car-plate-error"></span></p>
+      <p class="field"><label for="car-make">Make and model</label><input id="car-make" name="car-make" autocomplete="off" maxlength="80"><span class="field__error" id="car-make-error"></span></p>
+      <p class="field field--short"><label for="car-color">Color</label><input id="car-color" name="car-color" autocomplete="off" maxlength="40"></p>
+    </fieldset>
+
+    <fieldset class="sheet__part">
+      <legend id="who-legend">Where do we email your code?</legend>
+      <p class="field"><label for="who-name">Name</label><input id="who-name" name="name" autocomplete="name" maxlength="80"><span class="field__error" id="who-name-error"></span></p>
+      <p class="field"><label for="who-email">Email</label><input id="who-email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="160"><span class="field__error" id="who-email-error"></span></p>
+      <p class="field field--short" data-modes="wash"><label for="who-plate">Plate <small>Optional, so the greeter spots you</small></label><input id="who-plate" name="plate" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16"></p>
+      <label class="tick"><input type="checkbox" id="who-keep"><span>Remember my name and email on this phone</span></label>
+    </fieldset>
+
+    <div class="sheet__part" data-modes="wash book">
+      <p class="field field--code"><label for="pay-code">Gift card or code</label><span class="field__row"><input id="pay-code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" enterkeyhint="done"><button class="link" type="button" id="pay-apply">Apply</button></span><span class="field__error" id="pay-code-error"></span></p>
+    </div>
+
+    <div class="sheet__part sheet__end">
+      <table class="sums"><caption class="vh">Total</caption><tbody id="sheet-sums"></tbody></table>
+      <p class="sheet__terms" id="sheet-terms"></p>
+      <p class="sheet__note" id="sheet-note" role="status"></p>
+      <p class="sheet__error" id="sheet-error" role="alert"></p>
+      <button class="buy" type="submit" id="sheet-pay">Pay</button>
+    </div>
+  </form>
+  <div class="sheet__next" id="sheet-next" hidden></div>
+</dialog>
+</body>
+</html>

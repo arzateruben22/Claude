@@ -1,0 +1,44 @@
+/* The card on paper. On the screen the same sheet is the preview. */
+
+.gift__sheet { container-type: inline-size; width: 100%; max-width: 26rem; margin: 1rem auto 0; }
+.sheet {
+  --in: calc(100cqi / 8.5); position: relative; width: calc(8.5 * var(--in)); height: calc(11 * var(--in)); background: #fffdf6; color: #15392c;
+  display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; overflow: hidden;
+  font: 500 calc(.153 * var(--in))/1.4 var(--desk); -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.sheet__side { position: relative; display: flex; flex-direction: column; padding: calc(.55 * var(--in)); }
+.sheet__turned { transform: rotate(180deg); }
+.sheet__side p + p { margin-top: calc(.07 * var(--in)); }
+.sheet__front { margin: 0 calc(.35 * var(--in)) calc(.35 * var(--in)) 0; align-items: center; justify-content: center; padding: 0; background-size: calc(.8 * var(--in)); }
+.sheet__front[data-paper="ticking"] { background-size: calc(.54 * var(--in)); }
+.sheet__front[data-paper="trellis"] { background-size: calc(.66 * var(--in)); }
+.sheet__label { width: calc(2.6 * var(--in)); min-height: calc(1.1 * var(--in)); display: flex; align-items: center; justify-content: center; text-align: center; background: #fffdf6; padding: calc(.12 * var(--in)); font: italic 400 calc(.333 * var(--in))/1.15 var(--hand); }
+.sheet__label.is-long { font-size: calc(.25 * var(--in)); }
+.sheet__back { justify-content: flex-end; font-size: calc(.128 * var(--in)); }
+.sheet__name { font: 400 calc(.26 * var(--in))/1.2 var(--hand); }
+.sheet__right { justify-content: center; }
+.sheet__words { font: italic 400 calc(.235 * var(--in))/1.45 var(--hand); white-space: pre-line; overflow-wrap: anywhere; }
+.sheet__words.is-long { font-size: calc(.19 * var(--in)); }
+.sheet__right .ink { width: calc(1.7 * var(--in)); height: calc(.756 * var(--in)); margin-top: calc(.12 * var(--in)); }
+.sheet__from { font: italic 400 calc(.235 * var(--in))/1.4 var(--hand); }
+.sheet__words + .sheet__from { margin-top: calc(.2 * var(--in)) !important; }
+.sheet__worth { font: 400 calc(.36 * var(--in))/1.2 var(--hand); margin-top: calc(.24 * var(--in)) !important; }
+.sheet__left { justify-content: center; }
+.sheet__to-use { font: 400 calc(.26 * var(--in))/1.2 var(--hand); }
+.sheet__code { font-weight: 700; font-size: calc(.205 * var(--in)); white-space: nowrap; }
+.sheet__qr { width: calc(1.3 * var(--in)); height: calc(1.3 * var(--in)); margin: calc(.08 * var(--in)) 0 0 calc(-.15 * var(--in)); }
+.sheet__qr svg { display: block; width: 100%; height: 100%; }
+.sheet__mark { position: absolute; background: #15392c; }
+.sheet__mark.is-top, .sheet__mark.is-bottom { left: 50%; width: 1px; height: calc(.083 * var(--in)); }
+.sheet__mark.is-left, .sheet__mark.is-right { top: 50%; height: 1px; width: calc(.083 * var(--in)); }
+.is-top { top: 0; } .is-bottom { bottom: 0; } .is-left { left: 0; } .is-right { right: 0; }
+
+@page { size: letter portrait; margin: 0; }
+@media print {
+  html, body { background: #fff !important; }
+  body > *, .gift__in > * { display: none !important; }
+  body > .gift__in, .gift__in > .gift__sheet { display: block !important; }
+  .gift__in { max-width: none !important; padding: 0 !important; margin: 0 !important; }
+  .gift__sheet { max-width: none; width: 8.5in; margin: 0; }
+  .sheet { --in: 1in; background: #fff; }
+}

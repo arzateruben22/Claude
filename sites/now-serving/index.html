@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#15181A">
+<title>Ostuni Bros. Delicatessen: order ahead for pickup, Orange CA</title>
+<meta name="description" content="Demo site for a made-up deli. Cold cuts sliced to order, eleven sandwiches, and a number in the line before you leave home.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/libre-franklin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.className = "js";</script>
+<script defer src="shop.js"></script>
+<script defer src="../core/engine.js"></script>
+<script defer src="../core/core.js"></script>
+<script defer src="../core/kit/move.js"></script>
+<script defer src="demo.js"></script>
+<script defer src="line.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<div class="bars">
+<p class="demo"><span>Demo site: sample prices, hours and address. The line and stock counts are simulated.</span> <a id="lunch" href="?at=12:04" hidden>See it at lunchtime</a></p>
+
+<header class="head">
+  <a class="name" href="#top" id="top">Ostuni Bros.</a>
+  <nav aria-label="Page"><a href="#menu">Menu</a> <a href="#find">Find us</a></nav>
+</header>
+</div>
+
+<!-- Your place in the line and what you have so far. It appears with the first thing you add. -->
+<button class="strip" id="strip" type="button" hidden aria-haspopup="dialog">
+  <span class="tab small" data-tab="mine"><b data-num="mine"></b></span>
+  <span class="have"><span id="have">Nothing yet.</span> <span id="when">Tap a price to add it.</span></span>
+  <span class="see" id="see">See order</span>
+</button>
+
+<main class="shop">
+  <div class="wall" id="wall">
+    <div class="state"><span id="label">Now serving</span> <strong id="open" class="isopen"></strong></div>
+
+    <div class="sign" id="sign">
+      <div class="big" id="big" aria-hidden="true"><span class="roll"></span></div>
+      <p class="sr" id="serving"></p>
+      <div class="machine" id="machine">
+        <div class="feed">
+          <span class="tab next" data-tab="next" aria-hidden="true"><b data-num="after"></b><small data-caption>next<br>number</small></span>
+          <button class="tab front" id="take" type="button"><b data-num="next"></b><small data-caption>next<br>number</small></button>
+        </div>
+        <span class="slot" aria-hidden="true"></span>
+      </div>
+    </div>
+
+    <h1 class="says" id="says">Order for pickup today.</h1>
+    <a class="go" id="go" href="#menu">Order for pickup</a>
+    <button class="text" id="usual" type="button" aria-expanded="false" aria-controls="usual-ask">Been in before? Order your usual</button>
+    <form class="ask" id="usual-ask" hidden novalidate>
+      <label for="usual-email">Type the email you ordered with. We’ll send a link that brings your last order back.</label>
+      <span class="with"><input id="usual-email" type="email" autocomplete="email" inputmode="email" enterkeyhint="send" required><button type="submit">Send</button></span>
+      <p class="line" id="usual-says" role="status"></p>
+    </form>
+
+    <!-- Without JavaScript the number can not be true, so none is shown. -->
+    <div class="nojs">
+      <p class="says">Order by phone</p>
+      <a class="go" href="tel:+17145550146">Call (714) 555-0146</a>
+      <p>Ordering online needs JavaScript. Call and we’ll put you in the line.</p>
+    </div>
+
+    <div id="wall-order"></div>
+
+    <div class="foot" id="wall-foot">
+      <p>218 Palmetto Row<br>Orange, CA 92866</p>
+      <p><a href="tel:+17145550146">(714) 555-0146</a><br><span data-today>Tuesday 9:30 to 6:00</span></p>
+    </div>
+  </div>
+
+  <div class="board" id="menu" tabindex="-1">
+    <p class="today" id="today">100 rolls come in each morning. When they’re gone, sandwiches are done for the day.</p>
+    <div class="lists">
+      <nav class="jump" aria-label="Menu sections"><a href="#cold">Cold</a> <a href="#hot">Hot</a> <a href="#sides">Sides</a> <a href="#pound">By the pound</a> <a href="#sweets">Drinks</a></nav>
+      <!-- board -->
+      <section class="list" id="cold" data-group="Cold sandwiches" aria-labelledby="h-cold">
+        <h2 id="h-cold">Cold sandwiches</h2>
+        <p class="note">Small is 6 inches, large is 10.</p>
+        <ul>
+          <li class="item n2" data-id="cs-01"><h3>The Italian</h3><p>Mortadella, capicola, Genoa salami, provolone, dressed</p><div class="buy"><span class="price" data-choice="small"><i>Small</i> <b><span class="usd">$</span>11.95</b></span> <span class="price" data-choice="large"><i>Large</i> <b><span class="usd">$</span>16.95</b></span></div></li>
+          <li class="item n2" data-id="cs-02"><h3>Turkey &amp; Provolone</h3><p>Oven turkey sliced to order, provolone, dressed</p><div class="buy"><span class="price" data-choice="small"><i>Small</i> <b><span class="usd">$</span>10.95</b></span> <span class="price" data-choice="large"><i>Large</i> <b><span class="usd">$</span>15.95</b></span></div></li>
+          <li class="item n2" data-id="cs-03"><h3>Roast Beef &amp; Cheddar</h3><p>Rare roast beef, sharp cheddar, horseradish mayo, dressed</p><div class="buy"><span class="price" data-choice="small"><i>Small</i> <b><span class="usd">$</span>12.50</b></span> <span class="price" data-choice="large"><i>Large</i> <b><span class="usd">$</span>17.50</b></span></div></li>
+          <li class="item n2" data-id="cs-04"><h3>Prosciutto &amp; Mozzarella</h3><p>Prosciutto di Parma, fresh mozzarella, basil, olive oil</p><div class="buy"><span class="price" data-choice="small"><i>Small</i> <b><span class="usd">$</span>13.50</b></span> <span class="price" data-choice="large"><i>Large</i> <b><span class="usd">$</span>18.95</b></span></div></li>
+          <li class="item n2" data-id="cs-05"><h3>Caprese</h3><p>Fresh mozzarella, tomato, basil, balsamic. No meat</p><div class="buy"><span class="price" data-choice="small"><i>Small</i> <b><span class="usd">$</span>10.50</b></span> <span class="price" data-choice="large"><i>Large</i> <b><span class="usd">$</span>14.95</b></span></div></li>
+          <li class="item n2" data-id="cs-06"><h3>Tuna &amp; Hot Peppers</h3><p>Olive-oil tuna, hot pepper spread, red onion</p><div class="buy"><span class="price" data-choice="small"><i>Small</i> <b><span class="usd">$</span>10.95</b></span> <span class="price" data-choice="large"><i>Large</i> <b><span class="usd">$</span>15.50</b></span></div></li>
+        </ul>
+        <p class="note after">Dressed means lettuce, tomato, onion, oil and vinegar, oregano. Peppers come mild unless you say hot.</p>
+      </section>
+      <section class="list" id="hot" data-group="Hot sandwiches" aria-labelledby="h-hot">
+        <h2 id="h-hot">Hot sandwiches</h2>
+        <p class="note">Same rolls, same two sizes. These take a few minutes longer.</p>
+        <ul>
+          <li class="item n2" data-id="hs-07"><h3>Meatball Parm</h3><p>Beef and pork meatballs, red sauce, provolone</p><div class="buy"><span class="price" data-choice="small"><i>Small</i> <b><span class="usd">$</span>12.50</b></span> <span class="price" data-choice="large"><i>Large</i> <b><span class="usd">$</span>17.50</b></span></div></li>
+          <li class="item n2" data-id="hs-08"><h3>Chicken Cutlet</h3><p>Breaded cutlet, broccoli rabe, sharp provolone</p><div class="buy"><span class="price" data-choice="small"><i>Small</i> <b><span class="usd">$</span>13.50</b></span> <span class="price" data-choice="large"><i>Large</i> <b><span class="usd">$</span>18.50</b></span></div></li>
+          <li class="item n2" data-id="hs-09"><h3>Sausage &amp; Peppers</h3><p>Sweet sausage, roasted peppers and onions</p><div class="buy"><span class="price" data-choice="small"><i>Small</i> <b><span class="usd">$</span>12.50</b></span> <span class="price" data-choice="large"><i>Large</i> <b><span class="usd">$</span>17.50</b></span></div></li>
+          <li class="item n2" data-id="hs-10"><h3>Eggplant Parm</h3><p>Fried eggplant, red sauce, provolone. No meat</p><div class="buy"><span class="price" data-choice="small"><i>Small</i> <b><span class="usd">$</span>11.95</b></span> <span class="price" data-choice="large"><i>Large</i> <b><span class="usd">$</span>16.95</b></span></div></li>
+          <li class="item n2" data-id="hs-11"><h3>Friday Roast Pork</h3><p>Roast pork, sharp provolone, long hot peppers</p><div class="buy"><span class="price" data-choice="small"><i>Small</i> <b><span class="usd">$</span>13.95</b></span> <span class="price" data-choice="large"><i>Large</i> <b><span class="usd">$</span>18.95</b></span></div></li>
+        </ul>
+      </section>
+      <section class="list" id="sides" data-group="Sides" aria-labelledby="h-sides">
+        <h2 id="h-sides">Sides</h2>
+        <ul>
+          <li class="item n2" data-id="sd-01"><h3>Macaroni salad</h3><div class="buy"><span class="price" data-choice="half-pint"><i>Half pint</i> <b><span class="usd">$</span>4.50</b></span> <span class="price" data-choice="pint"><i>Pint</i> <b><span class="usd">$</span>8.00</b></span></div></li>
+          <li class="item n2" data-id="sd-02"><h3>Potato salad</h3><div class="buy"><span class="price" data-choice="half-pint"><i>Half pint</i> <b><span class="usd">$</span>4.50</b></span> <span class="price" data-choice="pint"><i>Pint</i> <b><span class="usd">$</span>8.00</b></span></div></li>
+          <li class="item n2" data-id="sd-03"><h3>Marinated olives</h3><div class="buy"><span class="price" data-choice="half-pint"><i>Half pint</i> <b><span class="usd">$</span>5.50</b></span> <span class="price" data-choice="pint"><i>Pint</i> <b><span class="usd">$</span>9.50</b></span></div></li>
+          <li class="item n2" data-id="sd-04"><h3>Giardiniera</h3><div class="buy"><span class="price" data-choice="half-pint"><i>Half pint</i> <b><span class="usd">$</span>5.00</b></span> <span class="price" data-choice="pint"><i>Pint</i> <b><span class="usd">$</span>9.00</b></span></div></li>
+          <li class="item n1" data-id="sd-05"><h3>Bag of chips</h3><div class="buy"><span class="price"><i>Add</i> <b><span class="usd">$</span>2.25</b></span></div></li>
+        </ul>
+      </section>
+      <section class="list" id="pound" data-group="By the pound" aria-labelledby="h-pound">
+        <h2 id="h-pound">By the pound</h2>
+        <p class="note">Sliced when your number comes up. Pick shaved, thin or sandwich cut in your order.</p>
+        <ul>
+          <li class="item n3" data-id="lb-01"><h3>Mortadella</h3><div class="buy"><span class="price" data-choice="quarter"><i>¼ lb</i> <b><span class="usd">$</span>4.25</b></span> <span class="price" data-choice="half"><i>½ lb</i> <b><span class="usd">$</span>7.95</b></span> <span class="price" data-choice="pound"><i>1 lb</i> <b><span class="usd">$</span>14.95</b></span></div></li>
+          <li class="item n3" data-id="lb-02"><h3>Genoa salami</h3><div class="buy"><span class="price" data-choice="quarter"><i>¼ lb</i> <b><span class="usd">$</span>4.75</b></span> <span class="price" data-choice="half"><i>½ lb</i> <b><span class="usd">$</span>8.95</b></span> <span class="price" data-choice="pound"><i>1 lb</i> <b><span class="usd">$</span>16.95</b></span></div></li>
+          <li class="item n3" data-id="lb-03"><h3>Hot capicola</h3><div class="buy"><span class="price" data-choice="quarter"><i>¼ lb</i> <b><span class="usd">$</span>5.25</b></span> <span class="price" data-choice="half"><i>½ lb</i> <b><span class="usd">$</span>9.95</b></span> <span class="price" data-choice="pound"><i>1 lb</i> <b><span class="usd">$</span>18.95</b></span></div></li>
+          <li class="item n3" data-id="lb-04"><h3>Prosciutto di Parma</h3><div class="buy"><span class="price" data-choice="quarter"><i>¼ lb</i> <b><span class="usd">$</span>9.50</b></span> <span class="price" data-choice="half"><i>½ lb</i> <b><span class="usd">$</span>17.95</b></span> <span class="price" data-choice="pound"><i>1 lb</i> <b><span class="usd">$</span>34.00</b></span></div></li>
+          <li class="item n3" data-id="lb-05"><h3>Oven turkey</h3><div class="buy"><span class="price" data-choice="quarter"><i>¼ lb</i> <b><span class="usd">$</span>4.50</b></span> <span class="price" data-choice="half"><i>½ lb</i> <b><span class="usd">$</span>8.50</b></span> <span class="price" data-choice="pound"><i>1 lb</i> <b><span class="usd">$</span>15.95</b></span></div></li>
+          <li class="item n3" data-id="lb-06"><h3>Sharp provolone</h3><div class="buy"><span class="price" data-choice="quarter"><i>¼ lb</i> <b><span class="usd">$</span>3.75</b></span> <span class="price" data-choice="half"><i>½ lb</i> <b><span class="usd">$</span>6.95</b></span> <span class="price" data-choice="pound"><i>1 lb</i> <b><span class="usd">$</span>12.95</b></span></div></li>
+        </ul>
+      </section>
+      <section class="list" id="sweets" data-group="Drinks and sweets" aria-labelledby="h-sweets">
+        <h2 id="h-sweets">Drinks and sweets</h2>
+        <ul>
+          <li class="item n1" data-id="dr-01"><h3>San Pellegrino Aranciata, can</h3><div class="buy"><span class="price"><i>Add</i> <b><span class="usd">$</span>2.75</b></span></div></li>
+          <li class="item n1" data-id="dr-02"><h3>Mexican Coke, bottle</h3><div class="buy"><span class="price"><i>Add</i> <b><span class="usd">$</span>3.50</b></span></div></li>
+          <li class="item n1" data-id="dr-03"><h3>Bottled water</h3><div class="buy"><span class="price"><i>Add</i> <b><span class="usd">$</span>2.00</b></span></div></li>
+          <li class="item n1" data-id="dr-04"><h3>House iced tea, 16 oz</h3><div class="buy"><span class="price"><i>Add</i> <b><span class="usd">$</span>3.25</b></span></div></li>
+          <li class="item n1" data-id="sw-01"><h3>Cannoli, filled to order</h3><div class="buy"><span class="price"><i>Add</i> <b><span class="usd">$</span>4.50</b></span></div></li>
+          <li class="item n1" data-id="sw-02"><h3>Rainbow cookie</h3><div class="buy"><span class="price"><i>Add</i> <b><span class="usd">$</span>3.00</b></span></div></li>
+          <li class="item n1" data-id="sw-03"><h3>Pizzelle, bag of 6</h3><div class="buy"><span class="price"><i>Add</i> <b><span class="usd">$</span>5.00</b></span></div></li>
+        </ul>
+      </section>
+      <!-- /board -->
+    </div>
+
+    <section class="pickup" aria-labelledby="h-pickup">
+      <h2 id="h-pickup">How pickup works</h2>
+      <div class="pair">
+        <ol>
+          <li>Order here and pay. You get a number in the same line as everybody else.</li>
+          <li>We email you when it’s on the shelf, and this page says so.</li>
+          <li>Walk past the line to the pickup shelf at the end of the counter. Your bag has your number on it.</li>
+        </ol>
+        <!-- plan -->
+        <svg class="plan" viewBox="0 0 320 196" role="img" aria-label="Plan of the shop. You come in at the bottom left, by the number machine, walk past the line at the counter, and the pickup shelf is at the far right end of the counter.">
+          <g fill="none" stroke="#15181A" stroke-width="2">
+            <path d="M28 184H8V10h304v174H64" stroke-width="3"/>
+            <path d="M64 184a36 36 0 0 0-36-36v36" stroke-width="1.5"/>
+          </g>
+          <!-- the counter, its top seen from above -->
+          <path d="M24 44h222v30H24z" fill="#15181A" fill-opacity=".08" stroke="#15181A" stroke-width="2"/>
+          <text x="34" y="60">Counter</text>
+          <path d="M24 66h222M98 66v8M135 66v8M172 66v8M209 66v8" fill="none" stroke="#15181A" stroke-width="1.5"/>
+          <!-- the pickup shelf, with bags -->
+          <path d="M254 44h48v30h-48z" fill="#0B6B3A"/>
+          <g fill="#fff"><path d="M259 52h10v14h-10zM273 52h10v14h-10zM287 52h10v14h-10z"/></g>
+          <text x="302" y="35" text-anchor="end">Pickup shelf</text>
+          <!-- the line -->
+          <g fill="#15181A"><circle cx="214" cy="93" r="6.5"/><circle cx="190" cy="95" r="6.5"/><circle cx="166" cy="92" r="6.5"/><circle cx="142" cy="96" r="6.5"/><circle cx="118" cy="93" r="6.5"/></g>
+          <text x="24" y="98">The line</text>
+          <!-- your way in -->
+          <path d="M46 178v-28q0-28 28-28h176q28 0 28-28v-4" fill="none" stroke="#15181A" stroke-width="2" stroke-dasharray="7 5"/>
+          <path d="M271 92l7-9 7 9" fill="none" stroke="#15181A" stroke-width="2"/>
+          <text x="104" y="140">You, straight past</text>
+          <!-- the number machine -->
+          <path d="M80 153h16v13a7 7 0 0 1-7 7h-2a7 7 0 0 1-7-7z" fill="#fff" stroke="#C8241B" stroke-width="2"/>
+          <path d="M77 149h22v5H77z" fill="#15181A"/>
+          <text x="106" y="170">Numbers for walk-ins</text>
+        </svg>
+        <!-- /plan -->
+      </div>
+    </section>
+
+    <section class="find" id="find" aria-labelledby="h-find" tabindex="-1">
+      <h2 id="h-find">Find us</h2>
+      <div class="pair">
+        <div>
+          <p class="where">218 Palmetto Row<br>Orange, CA 92866</p>
+          <p>Park in the lot behind the shop.</p>
+          <p class="acts"><a href="https://www.google.com/maps/dir/?api=1&amp;destination=218+Palmetto+Row%2C+Orange%2C+CA+92866" rel="noopener">Get directions</a> <a href="tel:+17145550146">Call (714) 555-0146</a></p>
+        </div>
+        <table class="hours">
+          <caption class="sr">Hours</caption>
+          <tbody id="hours">
+            <tr><th scope="row">Monday</th><td>Closed</td></tr>
+            <tr><th scope="row">Tuesday to Friday</th><td>9:30 to 6:00</td></tr>
+            <tr><th scope="row">Saturday</th><td>9:00 to 5:00</td></tr>
+            <tr><th scope="row">Sunday</th><td>10:00 to 3:00</td></tr>
+          </tbody>
+          <tbody id="hours-on">
+            <tr><th scope="row">December 24 and 31</th><td>9:00 to 3:00</td></tr>
+            <tr><th scope="row">December 25, January 1</th><td>Closed</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="pair last">
+      <section aria-labelledby="h-gift">
+        <h2 id="h-gift">Gift cards</h2>
+        <p>A gift card works at the counter and here. $25, $50, $100, or any amount up to $250.</p>
+        <p class="acts"><a href="account.html#gift" id="gift">Buy a gift card</a></p>
+      </section>
+      <section aria-labelledby="h-crowd">
+        <h2 id="h-crowd">Feeding a crowd?</h2>
+        <p>Online orders stop at 20 things so the line keeps moving. For more, call the day before and we’ll have it boxed.</p>
+        <p class="acts"><a href="tel:+17145550146">Call the counter</a></p>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer class="end">
+  <div>
+    <p class="name">Ostuni Bros.</p>
+    <p>Closed Monday. Tuesday to Friday 9:30 to 6:00, Saturday 9:00 to 5:00, Sunday 10:00 to 3:00.</p>
+    <p class="acts"><a href="tel:+17145550146">(714) 555-0146</a> <a href="account.html">Receipts and past orders</a> <a href="owner.html">Owner</a></p>
+  </div>
+  <ul>
+    <li>You pay in full when you order.</li>
+    <li>Up to 20 things in one online order.</li>
+    <li>Pickup today or the next open day.</li>
+    <li>Cancel free until we start making it.</li>
+    <li>We hold your rolls for 10 minutes while you pay.</li>
+  </ul>
+</footer>
+
+<!-- Your order. On a phone it opens under the strip. On a wide screen it stands in the wall. -->
+<dialog class="sheet" id="sheet" aria-labelledby="order-title"><div class="sheet-in" id="sheet-in">
+  <div class="order" id="order">
+    <div class="top">
+      <span class="tab small" data-tab="mine"><b data-num="mine"></b></span>
+      <h2 id="order-title">Your order</h2>
+      <p id="order-when"></p>
+      <button class="text shut" id="shut" type="button">Close</button>
+    </div>
+    <p class="empty" id="empty">Nothing yet. Tap a price to add it.</p>
+    <ul class="lines" id="lines"></ul>
+    <p class="undo" id="undo" role="status"></p>
+    <form id="form" novalidate>
+      <fieldset class="when">
+        <legend>Pickup</legend>
+        <p class="ahead" id="ahead"></p>
+        <label class="pick" id="asap-row"><input type="radio" name="when" value="asap" checked><span id="asap">As soon as it’s ready</span></label>
+        <label class="pick" id="later-row"><input type="radio" name="when" value="later"><span>Pick a later time</span></label>
+        <label class="field" id="time-row" hidden><span id="time-label">Pickup time</span><select id="time"></select></label>
+      </fieldset>
+      <label class="field"><span>Name for the order</span><input id="name" name="name" autocomplete="name" enterkeyhint="next" maxlength="60" required aria-describedby="name-bad"><em id="name-bad"></em></label>
+      <label class="field"><span>Email, for your number and receipt</span><input id="email" name="email" type="email" autocomplete="email" inputmode="email" enterkeyhint="next" maxlength="120" required aria-describedby="email-bad"><em id="email-bad"></em></label>
+      <label class="field"><span>Phone (optional)</span><input id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" enterkeyhint="done" maxlength="30"></label>
+      <label class="tick"><input type="checkbox" id="remember"><span>Remember me on this phone</span></label>
+      <fieldset class="tip">
+        <legend>Tip</legend>
+        <div class="tips" id="tips"></div>
+        <label class="field" id="other-row" hidden><span>Tip in dollars</span><input id="other" inputmode="decimal" maxlength="7" enterkeyhint="done"></label>
+      </fieldset>
+      <button class="text" id="code-open" type="button" aria-expanded="false" aria-controls="code-row">Gift card or code</button>
+      <div class="field" id="code-row" hidden><label for="code">Gift card or code</label><span class="with"><input id="code" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="24" enterkeyhint="done" aria-describedby="code-says"><button id="code-go" type="button">Apply</button></span><p class="line" id="code-says" role="status"></p></div>
+      <table class="sums"><caption class="sr">Totals</caption><tbody id="sums"></tbody></table>
+      <div class="bad" id="bad" role="alert" hidden></div>
+      <div class="pay">
+        <button class="go" id="continue" type="submit">Continue to payment</button>
+        <p id="promise">You pay now. We start it when your number comes up.</p>
+      </div>
+    </form>
+  </div>
+</div></dialog>
+<p class="sr" id="say" role="status" aria-live="polite"></p>
+</body>
+</html>

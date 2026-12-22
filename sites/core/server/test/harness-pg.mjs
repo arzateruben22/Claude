@@ -27,10 +27,11 @@
    so that a scenario may use them on either rig.
 
    A database is slow to make and quick to empty, so close() empties it and
-   keeps it for the next rig of the same file. When the file is done, rigs that
-   were not closed are closed, and every database is dropped. */
+   keeps it for the next rig of the same file. A rig that a test starts is closed
+   when that test is done, so a test need not do it; one that is started outside
+   the tests stays for the whole file. At the end every database is dropped. */
 
-import { after } from "node:test";
+import { after, afterEach, beforeEach } from "node:test";
 import { build, load, when } from "../../test/harness.mjs";
 import { makeStore } from "../store-pg.mjs";
 import { makeGateway } from "../gateway-stripe.mjs";
@@ -52,12 +53,17 @@ const UNITS = { m: 60 * 1000, h: 60 * 60 * 1000, d: 24 * 60 * 60 * 1000 };
 
 const free = []; // emptied databases, waiting for the next rig
 const open = new Set(); // rigs that are still running
+const ofThisTest = new Set(); // the ones among them that the running test started
+let depth = 0; // 1 inside a test, 2 inside a test in a test
 let made = 0;
 
 async function takeDatabase() {
   if (free.length) return free.pop();
   made += 1;
-  return freshDatabase("rig_" + made);
+  const db = await freshDatabase("rig_" + made);
+  // Few, and let go when idle: several files run at once on one server.
+  db.pool = db.connect({ max: 6, idle_timeout: 1 });
+  return db;
 }
 
 /* "25h", "3d", "90m" or plain milliseconds. */
@@ -128,15 +134,17 @@ export async function start(shop, options) {
     if (closed) return;
     closed = true;
     open.delete(close);
+    ofThisTest.delete(close);
     await stub.close();
     await db.clear();
     free.push(db);
   };
   open.add(close);
+  if (depth > 0) ofThisTest.add(close);
 
   const rig = await build(shop, {
     clock,
-    store: makeStore(db.app, shop.id, { now: clock.now }),
+    store: makeStore(db.pool, shop.id, { now: clock.now }),
     gateway: gatewayFor(stub),
     demo: false,
     mail: settings.mail,
@@ -156,5 +164,14 @@ export async function stop() {
   for (const close of [...open]) await close();
   await Promise.all(free.splice(0).map((db) => db.drop()));
 }
+
+beforeEach(() => {
+  depth += 1;
+});
+
+afterEach(async () => {
+  depth -= 1;
+  if (depth === 0) for (const close of [...ofThisTest]) await close();
+});
 
 after(stop);

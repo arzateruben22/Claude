@@ -1,0 +1,485 @@
+/* Back by One. Apricot wall, Plum lines, Cream for the time that is yours. Rose is one thing only: the step you tapped.
+   Text sizes are in rem, and the layout answers to the width in rem (container queries), so a visitor with doubled text
+   gets the narrow page instead of a squeezed one. */
+
+@font-face { font-family: Parkinsans; src: url(fonts/parkinsans.woff2) format("woff2"); font-weight: 300 800; font-display: swap; }
+@font-face { font-family: "Reddit Sans"; src: url(fonts/reddit-sans.woff2) format("woff2"); font-weight: 200 900; font-display: swap; }
+@font-face { font-family: "Parkinsans stand-in"; src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"); size-adjust: 106.7%; ascent-override: 98.4%; descent-override: 32.8%; line-gap-override: 0%; }
+@font-face { font-family: "Reddit stand-in"; src: local("Arial"), local("ArialMT"), local("Liberation Sans"); size-adjust: 100.7%; ascent-override: 100.3%; descent-override: 28.8%; line-gap-override: 0%; }
+
+:root {
+  --apricot: #FFAE73; --plum: #3A1230; --plum-pressed: #551D47; --plum-soft: #6B3A55; --cream: #FFF4E6; --rose: #EE7C92;
+  --display: Parkinsans, "Parkinsans stand-in", Verdana, sans-serif;
+  --text: "Reddit Sans", "Reddit stand-in", Arial, sans-serif;
+  --side: 1rem;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --rule: 2px solid var(--plum);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: .75rem; background: var(--apricot); }
+body { margin: 0; background: var(--apricot); color: var(--plum); font: 500 1.0625rem/1.5rem var(--text); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+main, footer { container-type: inline-size; }
+h1, h2, h3, h4, p, ul, ol, table, fieldset, figure { margin: 0; padding: 0; border: 0; min-width: 0; font-size: inherit; font-weight: inherit; }
+ul, ol { list-style: none; }
+address { font-style: normal; }
+p { text-wrap: pretty; }
+button, input, textarea { font: inherit; color: inherit; letter-spacing: inherit; border-radius: 0; }
+button { appearance: none; margin: 0; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; touch-action: manipulation; }
+[hidden] { display: none !important; }
+a, .link { color: inherit; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+[href^="tel:"] { white-space: nowrap; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+:focus-visible { outline: 3px solid var(--plum); outline-offset: 3px; }
+h2:focus, h2:focus-visible { outline: none; }
+
+/* A link in a sentence: the finger gets 44 px, the line stays where it is. */
+.link { display: inline-block; font-weight: 600; padding-block: .6875rem; margin-block: -.6875rem; }
+.link:active, a:active { text-decoration-thickness: 3px; }
+
+h2 { font: 600 1.875rem/2.125rem var(--display); letter-spacing: -.02em; }
+
+/* ---------- the first screen ---------- */
+
+.offline { background: var(--plum); color: var(--cream); padding: .5rem var(--side); font-size: 1rem; line-height: 1.375rem; }
+.hour { padding: max(.375rem, env(safe-area-inset-top)) 0 2.5rem; }
+.demo { padding: 0 var(--side); font-size: .875rem; line-height: 1.25rem; }
+.hour-ask, .hour-answer { padding: 0 var(--side); }
+.name { display: flex; justify-content: space-between; align-items: baseline; margin-top: .125rem; font: 700 1.5rem/1.875rem var(--display); letter-spacing: -.02em; }
+.name a { font: 600 1rem/1.875rem var(--text); letter-spacing: 0; padding-block: .5rem; margin-block: -.5rem; }
+h1 { margin-top: .125rem; font: 600 2.1875rem/2.3125rem var(--display); letter-spacing: -.03em; }
+.again { margin-top: .25rem; }
+.again .link { min-height: 2.75rem; margin: 0; text-align: left; }
+
+.lengths { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: .5rem; }
+.lengths label { position: relative; display: grid; justify-items: center; height: 3.875rem; cursor: pointer; }
+.lengths input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.lengths span { position: relative; display: block; width: 3.875rem; height: 3.875rem; border-radius: 50%; text-align: center; font: 700 1.875rem/2.5rem var(--display); letter-spacing: -.02em; }
+.lengths small { display: block; margin-top: -.125rem; font: 500 .875rem/1rem var(--text); letter-spacing: 0; }
+.lengths input:checked + span { background: var(--plum); color: var(--cream); }
+.lengths input:active + span { background: var(--plum-pressed); color: var(--cream); }
+.lengths input:focus-visible + span { outline: 3px solid var(--plum); outline-offset: 3px; }
+
+/* The clock. --r is its radius; dial.js reads the size from here and draws the lines at their true weight. */
+.clock { --r: 8rem; position: relative; height: 19.125rem; }
+.dial { position: absolute; left: 50%; top: 9.625rem; width: calc(2 * var(--r)); height: calc(2 * var(--r)); margin: calc(-1 * var(--r)) 0 0 calc(-1 * var(--r)); }
+.paint, .face { position: absolute; inset: 0; width: 100%; height: 100%; }
+.paint:not(.is-drawn) { visibility: hidden; }
+.face { overflow: visible; }
+.face path, .face circle { vector-effect: non-scaling-stroke; }
+.slice, .small path { fill: var(--cream); stroke: var(--plum); stroke-width: 2; stroke-linejoin: round; }
+.slice { pointer-events: all; cursor: pointer; }
+.dial:not(.is-flat) .slice { transition: fill-opacity 160ms linear; }
+.dial.is-flat .paint { visibility: hidden; }
+.dial:not(.is-flat) .paint.is-drawn + .face .slice { fill-opacity: 0; }
+.lit { fill: none; stroke: var(--plum); stroke-width: 3.5; stroke-linejoin: round; pointer-events: none; }
+.dial.is-flat .slice.is-lit, .paint:not(.is-drawn) + .face .slice.is-lit { fill: var(--rose); }
+.rim { fill: none; stroke: var(--plum); stroke-width: 2; }
+.tick { fill: none; stroke: var(--plum); stroke-width: 1.2; }
+.tick-5 { stroke-width: 2.4; }
+.hand { stroke: var(--plum); fill: none; pointer-events: none; }
+.face .hand { vector-effect: none; }
+.pin, .now { fill: var(--plum); pointer-events: none; }
+.eye { fill: var(--cream); pointer-events: none; }
+.spare { fill: url(#stripes); stroke: none; }
+.stripe { stroke: var(--plum); stroke-width: 1.2; vector-effect: none !important; }
+.word, .number { font: 700 1rem/1 var(--text); fill: var(--plum); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.number, .key { display: none; }
+.knob { position: absolute; left: 50%; top: 50%; width: 3rem; height: 3rem; margin: -1.5rem 0 0 -1.5rem; border-radius: 50%; touch-action: none; cursor: grab; transform: translateY(var(--r)); }
+.knob:focus-visible { outline: none; }
+.knob:focus-visible::after { content: ""; position: absolute; inset: 50%; width: 2.625rem; height: 2.625rem; margin: -1.3125rem; border: 3px solid var(--plum); border-radius: 50%; }
+.is-held .knob { cursor: grabbing; }
+.is-held .eye { fill: var(--plum); }
+
+.when { position: absolute; top: .375rem; font: 600 1rem/1.25rem var(--text); pointer-events: none; }
+.when b { display: block; font: 700 1.6875rem/1.75rem var(--display); }
+.when-in { left: var(--side); }
+.when-out { right: var(--side); text-align: right; }
+.corner { position: absolute; bottom: -.25rem; min-width: 2.875rem; font-weight: 600; font-size: 1rem; line-height: 2.75rem; }
+.corner-prices { left: var(--side); }
+.corner-find { right: var(--side); text-align: right; }
+
+/* What you get for it. The two lines under the name keep their room, so the button never moves between facials. */
+.pick { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; font: 700 1.5625rem/1.875rem var(--display); letter-spacing: -.02em; }
+.about { min-height: 2.875rem; line-height: 1.4375rem; }
+.inside { margin: .75rem 0 .25rem; }
+.inside li { display: grid; grid-template-columns: 3.625rem 1fr; padding: .4375rem 0; line-height: 1.375rem; }
+.inside li b { font: 700 1.0625rem/1.375rem var(--display); }
+.inside li strong { font-weight: 700; }
+.plain { margin-top: 1rem; font-weight: 600; }
+
+.main { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; min-height: 3.5rem; padding: .5rem 1.125rem; background: var(--plum); color: var(--cream); font: 700 1.1875rem/1.5rem var(--text); }
+.main > span + span { font-weight: 500; font-size: 1rem; white-space: nowrap; }
+.main:active { background: var(--plum-pressed); }
+.main[aria-disabled="true"] { cursor: default; }
+.offer .main { margin-top: .75rem; }
+.second { display: inline-flex; align-items: center; min-height: 2.75rem; padding: .25rem 1rem; border: var(--rule); font-weight: 700; text-decoration: none; }
+.second:active { background: var(--plum); color: var(--cream); }
+
+.or { display: flex; flex-wrap: wrap; min-height: 2.875rem; align-items: center; font-weight: 600; }
+.or .link { min-height: 2.75rem; margin: 0; padding-inline: .5625rem; }
+.or span { padding-right: .5625rem; }
+.fits { min-height: 8.25rem; }
+.fits li { border-top: var(--rule); }
+.fit { display: grid; grid-template-columns: 3.25rem 1fr auto; column-gap: .75rem; align-items: center; width: 100%; min-height: 4rem; padding: .25rem 0; line-height: 1.25rem; font-size: 1rem; }
+.fit b { display: block; font: 700 1.125rem/1.375rem var(--text); }
+.fit em { font: 700 1.25rem/1.5rem var(--display); }
+.fit:active b { text-decoration: underline; text-underline-offset: 3px; }
+
+.small { display: block; width: 3.25rem; height: 3.25rem; }
+.small path, .small circle { vector-effect: non-scaling-stroke; stroke-width: 1.5; }
+.small circle { fill: none; stroke: var(--plum); }
+.small text { display: none; }
+
+/* Something the visitor has to know before the button. */
+.notice { margin-top: .75rem; font-weight: 700; }
+.notice .link { font-weight: 600; }
+.notice p + p { margin-top: .5rem; }
+.wrong { display: grid; grid-template-columns: 1.5rem 1fr; gap: .625rem; margin-top: .75rem; font-weight: 700; }
+.wrong svg { width: 1.5rem; height: 1.5rem; }
+.cut { fill: none; stroke: var(--plum); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+
+.or[hidden] ~ .fits { margin-top: 1.25rem; }
+.wait { display: grid; gap: .75rem; margin: 1rem 0 1.25rem; }
+.wait .main { margin-top: .25rem; }
+.wait-done { font-weight: 700; }
+
+/* ---------- your booking ---------- */
+
+.booking { margin: 1rem calc(-1 * var(--side)) 0; padding: 1.25rem var(--side) 1.5rem; background: var(--cream); }
+.booking-head { display: flex; justify-content: space-between; align-items: baseline; }
+.booking-head .link { min-width: 2.75rem; text-align: right; }
+.booking h3, .booking legend { padding: 0; font: 700 1.0625rem/1.5rem var(--text); }
+.booking > * + * { margin-top: 1.375rem; }
+.hint { color: var(--plum-soft); font-size: .9375rem; line-height: 1.25rem; }
+.when-now { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; font: 700 1.25rem/1.75rem var(--display); letter-spacing: -.01em; }
+.when-now .link { font: 600 1.0625rem/1.5rem var(--text); letter-spacing: 0; }
+
+.days { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: .25rem; margin-top: .625rem; }
+.day { display: grid; justify-items: center; align-content: center; justify-self: center; width: 2.875rem; height: 2.875rem; border-radius: 50%; font: 700 1.125rem/1.25rem var(--display); text-align: center; }
+.day small { font: 500 .8125rem/.9375rem var(--text); }
+.day[aria-pressed="true"], .time[aria-pressed="true"] { background: var(--plum); color: var(--cream); }
+.day.is-off { color: var(--plum-soft); font-weight: 500; }
+.day.is-off span { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.day.is-off[aria-pressed="true"] { color: var(--cream); }
+.days-word { margin-top: .75rem; font-weight: 700; }
+.times { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: .375rem; }
+.time { min-height: 2.75rem; text-align: center; font: 600 1.0625rem/1.25rem var(--display); font-variant-numeric: tabular-nums; }
+.time:active, .day:active { background: var(--plum-pressed); color: var(--cream); }
+
+.who-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1.25rem; }
+.who-list label:first-child { grid-column: 1 / -1; }
+.tick-box { position: relative; display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; cursor: pointer; }
+.tick-box input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.tick-box i { flex: none; width: 1.375rem; height: 1.375rem; border: var(--rule); }
+.tick-box input[type="radio"] ~ i { border-radius: 50%; }
+.tick-box input:checked ~ i { background: var(--plum); box-shadow: inset 0 0 0 3px var(--cream); }
+.tick-box input:focus-visible ~ i { outline: 3px solid var(--plum); outline-offset: 3px; }
+.tick-box input:disabled { cursor: default; }
+.tick-box input:disabled ~ * { color: var(--plum-soft); border-color: var(--plum-soft); }
+.extras .tick-box { display: grid; grid-template-columns: 1.375rem 1fr auto; width: 100%; padding: .4375rem 0; }
+.extras .tick-box em { font: 700 1.0625rem/1.5rem var(--display); }
+
+.you { display: grid; gap: .875rem; }
+.field label { display: block; font-weight: 600; }
+.field input, .field textarea { display: block; width: 100%; min-height: 3rem; margin-top: .25rem; padding: .625rem .75rem; border: var(--rule); background: transparent; font-weight: 500; }
+.field textarea { min-height: 4.5rem; resize: vertical; }
+.field input:focus-visible, .field textarea:focus-visible { outline-offset: 0; }
+.field [aria-invalid="true"] { border-width: 4px; padding: .5rem .625rem; }
+
+.sum { padding-top: 1rem; border-top: var(--rule); }
+.sum-what { font: 700 1.25rem/1.625rem var(--display); letter-spacing: -.01em; }
+.sum-money { margin-top: .375rem; font-weight: 700; }
+.sum-terms { margin-top: .125rem; }
+.booking .main { margin-top: 1rem; }
+
+/* The ring in the button: a clock hand going round while the bank answers, a full circle once it has. */
+.ring { width: 1.5rem; height: 1.5rem; flex: none; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke: currentColor; stroke-width: 3; }
+.ring circle:first-child { opacity: .35; }
+.ring circle:last-child { stroke-dasharray: 25 75; stroke-linecap: butt; }
+.is-busy .ring circle:last-child { animation: round 900ms linear infinite; }
+.is-done .ring circle:last-child { stroke-dasharray: 100 0; transition: stroke-dasharray 200ms var(--ease); }
+@keyframes round { to { stroke-dashoffset: -100; } }
+
+/* ---------- prices ---------- */
+
+.prices, .seven { background: var(--cream); padding-inline: var(--side); }
+.prices { padding-top: 2.75rem; }
+.prices header p { margin-top: .375rem; }
+.menu-group { margin-top: 2rem; }
+.menu-group h3 { padding-bottom: .5rem; border-bottom: var(--rule); font: 600 1.375rem/1.75rem var(--display); letter-spacing: -.02em; }
+.menu article { display: grid; grid-template-columns: 4.5rem 1fr auto; grid-template-rows: auto auto 1fr; column-gap: .875rem; padding: 1.125rem 0 1.25rem; }
+.menu article + article { border-top: 1px solid var(--plum); }
+.menu .small { grid-area: 1 / 1 / span 3; width: 4.5rem; height: 4.5rem; }
+.menu .small path { fill: var(--apricot); }
+.menu-name { font: 700 1.125rem/1.5rem var(--text); }
+.menu-price { font: 700 1.25rem/1.5rem var(--display); text-align: right; }
+.menu-desc { grid-column: 2 / -1; margin-top: .125rem; }
+.menu-steps { grid-column: 2 / -1; margin-top: .375rem; color: var(--plum-soft); font-size: .9375rem; line-height: 1.25rem; }
+.menu .second { grid-area: 1 / 1 / span 3; align-self: start; justify-content: center; width: 4.5rem; padding-inline: 0; margin-top: 5.25rem; }
+.menu-teen { border-top: var(--rule); margin-top: 1.5rem; }
+
+/* ---------- the seven steps ---------- */
+
+.seven { padding-top: 3.25rem; padding-bottom: 3.5rem; }
+.seven ol { margin-top: 1.125rem; }
+.seven li { padding: .75rem 0; border-top: var(--rule); }
+.seven h3 { display: inline; font-weight: 700; }
+.seven li p { display: inline; }
+.strip { display: none; }
+.has-paint .seven li { display: grid; grid-template-columns: 6rem 1fr; column-gap: .875rem; align-items: start; min-height: 5rem; }
+.has-paint .strip { display: block; grid-row: 1 / span 2; width: 6rem; height: 3.5rem; border: var(--rule); }
+.strip canvas { display: block; width: 100%; height: 100%; }
+.has-paint .seven h3, .has-paint .seven li p { display: block; grid-column: 2; }
+
+/* ---------- first time, the people, the place ---------- */
+
+.split { padding: 3rem var(--side) 0; }
+.find { padding-bottom: 3.5rem; }
+.first-list { margin-top: 1.25rem; display: grid; gap: 1.125rem; }
+.first strong { display: block; font: 600 1.25rem/1.625rem var(--display); letter-spacing: -.01em; }
+.chairs p { margin-top: .375rem; }
+.chairs ul { margin-top: 1.25rem; }
+.chairs li { display: grid; grid-template-columns: auto 1fr; column-gap: .75rem; align-items: baseline; padding: .75rem 0 .875rem; border-top: var(--rule); }
+.chairs h3 { font: 700 1.75rem/2.25rem var(--display); letter-spacing: -.02em; }
+.chairs .does { margin: 0; text-align: right; }
+/* The days each person is in, as the same discs the lengths and the days have. */
+.in { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(6, 1fr); margin: .5rem -.125rem 0; }
+.in i { justify-self: center; width: 3rem; height: 3rem; border: var(--rule); border-radius: 50%; background: var(--cream); font: 600 .9375rem/2.75rem var(--text); text-align: center; }
+.in .off { background: none; border-color: transparent; font-weight: 500; }
+.find address { margin-top: 1rem; font: 700 1.375rem/1.75rem var(--display); letter-spacing: -.01em; }
+.find address ~ p { margin-top: .75rem; }
+.find-do { display: flex; flex-wrap: wrap; gap: .75rem; }
+.walks { margin-top: 2rem; display: grid; gap: .75rem; }
+.walks li { display: grid; grid-template-columns: 4.5rem 1fr; gap: .875rem; align-items: center; }
+.walks .small { width: 4.5rem; height: 4.5rem; }
+.week { width: 100%; margin-top: 1.75rem; border-collapse: collapse; }
+.week th, .week td { padding: .4375rem 0; font-weight: 500; text-align: left; border-top: 1px solid var(--plum); }
+.week td { text-align: right; font-variant-numeric: tabular-nums; }
+.week .is-today th, .week .is-today td { font-weight: 800; }
+.week small { font: inherit; }
+.holidays { margin-top: .75rem; padding-top: .75rem; border-top: 1px solid var(--plum); }
+
+footer { background: var(--plum); color: var(--cream); }
+footer :focus-visible { outline-color: var(--cream); }
+.foot { padding: 2.25rem var(--side) calc(2.25rem + env(safe-area-inset-bottom)); }
+.foot-name { font: 700 1.5rem/1.875rem var(--display); letter-spacing: -.02em; }
+.foot address { margin-top: .5rem; }
+.foot address a, .foot-links a { display: inline-block; line-height: 2.75rem; font-weight: 600; }
+.foot-links { display: flex; flex-wrap: wrap; column-gap: 1.25rem; }
+.terms { margin-top: 1.25rem; }
+.terms h2 { font-size: 1.25rem; line-height: 1.75rem; }
+.terms p { max-width: 38rem; margin-top: .5rem; }
+.foot-demo { margin-top: .75rem; font-size: .9375rem; line-height: 1.375rem; }
+
+/* ---------- narrower ---------- */
+
+@container (max-width: 23.5rem) {
+  .clock { --r: 7.25rem; }
+  .or .link { padding-inline: .4375rem; }
+}
+
+/* Under 21rem: 360 px with the text doubled. The names leave the clock and stand under it, with the same numbers. */
+@container (max-width: 21rem) {
+  h1 { font-size: 1.75rem; line-height: 1.9375rem; }
+  h1 br { display: none; }
+  .lengths { grid-template-columns: 1fr 1fr; row-gap: .25rem; }
+  .clock { --r: 38cqw; height: auto; display: grid; grid-template-columns: 1fr 1fr; padding: .5rem var(--side) 0; }
+  .when, .corner { position: static; }
+  .when b { font-size: 1.375rem; }
+  .dial { position: relative; grid-column: 1 / -1; left: auto; top: auto; margin: 1.75rem auto 1.5rem; }
+  .dial { order: 1; }
+  .corner { order: 2; }
+  .corner-find { text-align: right; }
+  .word { display: none; }
+  .number { display: block; font-size: .875rem; }
+  .key { display: block; margin: .25rem var(--side) .75rem; list-style: decimal inside; font-weight: 600; }
+  .pick, .main, .booking-head, .when-now { flex-wrap: wrap; row-gap: 0; }
+  .pick { font-size: 1.375rem; }
+  .fit { grid-template-columns: 1fr auto; padding: .5rem 0; }
+  .fit > span:first-child { display: none; }
+  .chairs li { display: block; }
+  .chairs .does { text-align: left; }
+  .in { grid-template-columns: repeat(3, 1fr); justify-items: start; }
+  .in i { justify-self: start; }
+  .second { padding-inline: .625rem; }
+  .second[href^="tel:"] { white-space: normal; }
+  .who-list, .you { grid-template-columns: 1fr; }
+  .or { row-gap: 0; }
+  .days { grid-template-columns: repeat(3, 1fr); }
+  .knob { width: 2rem; height: 2rem; margin: -1rem 0 0 -1rem; }
+  .times { grid-template-columns: 1fr 1fr; }
+  .menu article { grid-template-columns: 1fr auto; }
+  .menu .small { grid-area: auto / 1 / auto / -1; margin-bottom: .5rem; }
+  .menu-name { grid-column: 1; }
+  .menu-desc, .menu-steps { grid-column: 1 / -1; }
+  .menu .second { grid-area: auto / 1; width: auto; margin-top: .75rem; }
+  .has-paint .seven li, .walks li { display: block; }
+  .has-paint .strip { margin-bottom: .5rem; }
+  .week th, .week td { display: block; text-align: left; }
+  .week td { border: 0; padding-top: 0; }
+  .week th { padding-bottom: 0; }
+  .inside li { display: block; }
+}
+
+/* ---------- a tablet ---------- */
+
+@container (min-width: 48rem) {
+  section, .foot { --side: 3rem; }
+  .hour-ask, .hour-answer { max-width: 41rem; }
+  .clock { max-width: 41rem; }
+  .clock { --r: 11rem; height: 25.5rem; }
+  .dial { top: 12.75rem; }
+  .booking { margin-inline: 0; padding: 1.5rem; }
+  .menu { display: grid; grid-template-columns: 1fr 1fr; column-gap: 2.5rem; align-items: start; }
+  .first-list { grid-template-columns: 1fr 1fr; gap: 1.5rem 2.5rem; }
+  .menu-teen { grid-column: 1 / -1; }
+}
+
+/* ---------- a desk: the question on the left, the clock on the right ---------- */
+
+/* --r is worked out from what the left column leaves, so the corners of the box always stay clear of the ticks. */
+@container (min-width: 60rem) {
+  .hour { --left: 25rem; --gap: 2rem; display: grid; grid-template-columns: var(--left) minmax(0, 1fr); column-gap: var(--gap); grid-template-rows: auto auto 1fr; padding: .625rem var(--side) 3.5rem; }
+  .demo { grid-column: 1 / -1; padding: 0; }
+  .hour-ask, .hour-answer { padding: 0; max-width: none; grid-column: 1; }
+  .name { margin-top: .25rem; font-size: 1.75rem; line-height: 2.75rem; }
+  h1 { margin-top: .5rem; font-size: 3.0625rem; line-height: 3.125rem; }
+  .again { margin-top: .5rem; }
+  .lengths { margin-top: 1.25rem; }
+  .clock { --r: min(19.875rem, (100cqw - 2 * var(--side) - var(--left) - var(--gap)) * .4225); grid-column: 2; grid-row: 2 / span 2; align-self: start; position: sticky; top: .5rem; max-width: none; height: calc(2 * var(--r) + 7.75rem); margin-top: .25rem; }
+  .dial { top: calc(var(--r) + 3.875rem); }
+  .when { top: 1.25rem; font-size: 1.125rem; line-height: 1.5rem; }
+  .when b { font-size: 2.125rem; line-height: 2.25rem; }
+  .when-in, .corner-prices { left: 0; }
+  .when-out, .corner-find { right: 0; }
+  .corner { bottom: 1.5rem; font-size: 1.125rem; }
+  .hour-answer { padding-top: 1.5rem; }
+  .pick { font-size: 1.75rem; line-height: 2.25rem; }
+  .main { min-height: 3.75rem; }
+}
+
+@container (min-width: 88rem) {
+  .hour { --left: 32.5rem; --gap: 2.5rem; }
+  .name { font-size: 2.125rem; }
+  h1 { font-size: 3.875rem; line-height: 3.875rem; }
+  .again { font-size: 1.1875rem; }
+  .lengths { margin-top: 1.375rem; }
+  .lengths label { height: 5.5rem; }
+  .lengths span { width: 5.5rem; height: 5.5rem; font-size: 2.625rem; line-height: 3.5rem; }
+  .lengths small { font-size: 1rem; line-height: 1.125rem; }
+  .dial { left: 48.5%; }
+  .word { font-size: 1.4375rem; }
+  .knob { width: 4.5rem; height: 4.5rem; margin: -2.25rem 0 0 -2.25rem; }
+  .knob:focus-visible::after { width: 5.125rem; height: 5.125rem; margin: -2.5625rem; }
+  .when { font-size: 1.25rem; line-height: 1.625rem; }
+  .when b { font-size: 3.25rem; line-height: 3.25rem; }
+  .corner { font-size: 1.25rem; }
+
+  .hour-answer { padding-top: 1.625rem; }
+  .pick { font-size: 2.375rem; line-height: 2.75rem; }
+  .about { margin-top: .25rem; font-size: 1.1875rem; line-height: 1.75rem; min-height: 3.5rem; }
+  .inside { font-size: 1.1875rem; }
+  .inside li { grid-template-columns: 4.5rem 1fr; line-height: 1.625rem; }
+  .inside li b { font-size: 1.1875rem; line-height: 1.625rem; }
+  .main { min-height: 4.125rem; font-size: 1.375rem; }
+  .main > span + span { font-size: 1.125rem; }
+  .or { min-height: 3.5rem; font-size: 1.125rem; }
+  .or .link { padding-inline: .75rem; }
+  .fits { min-height: 9.5rem; }
+  .fit { min-height: 4.625rem; }
+  .fit b { font-size: 1.1875rem; }
+  .booking { margin-top: 1rem; padding: 1.75rem; }
+  .you { grid-template-columns: 1fr 1fr; }
+  .field:last-child { grid-column: 1 / -1; }
+}
+
+/* The rest of the page on a desk. */
+@container (min-width: 68.75rem) {
+  section, .foot { --side: max(4rem, (100cqw - 90rem) / 2 + 4rem); }
+
+  .prices h2, .seven h2, .split h2 { font-size: 3rem; line-height: 3.25rem; }
+  .prices { padding-top: 5rem; }
+  .prices header { display: grid; grid-template-columns: minmax(0, 32.5rem) 1fr; column-gap: 2.5rem; align-items: baseline; }
+  .prices header p { margin: 0; font-size: 1.1875rem; }
+
+  /* The four lengths again, side by side: a column for each. */
+  .menu { grid-template-columns: repeat(4, 1fr); column-gap: 2vw; column-gap: clamp(1.75rem, 2.75cqw, 2.5rem); }
+  .menu-group { margin-top: 2.75rem; }
+  .menu-group h3 { padding-bottom: .75rem; font-size: 1.625rem; line-height: 2rem; }
+  .menu article { padding: 1.5rem 0 1.625rem; }
+  .menu-group article { grid-template-columns: 1fr auto; grid-template-rows: none; }
+  .menu-group .small { grid-area: auto / 1 / auto / -1; width: 7rem; height: 7rem; margin-bottom: 1rem; }
+  .menu .small path, .menu .small circle { stroke-width: 2; }
+  .menu-price { font-size: 1.5rem; }
+  .menu-group .menu-desc, .menu-group .menu-steps { grid-column: 1 / -1; }
+  .menu-group .second { grid-area: auto / 1; width: 5.5rem; margin-top: .875rem; }
+  .menu-hour .small { width: 100%; height: auto; }
+  .menu-hour .small text { display: block; font: 700 3px/1 var(--text); fill: var(--plum); text-anchor: middle; dominant-baseline: central; }
+  /* For someone else than the reader, so on a line of its own. */
+  .menu article.menu-teen { grid-template-columns: 7rem 9.625rem 1fr auto auto; grid-template-rows: auto auto; column-gap: 1.25rem; align-items: center; padding: 1.5rem 0; margin-top: 1rem; }
+  .menu-teen .small { grid-area: 1 / 1 / span 2; width: 7rem; height: 7rem; }
+  .menu-teen .menu-name { grid-area: 1 / 2 / span 2; }
+  .menu-teen .menu-desc { grid-area: 1 / 3; align-self: end; font-size: 1.1875rem; }
+  .menu-teen .menu-steps { grid-area: 2 / 3; align-self: start; }
+  .menu-teen .menu-price { grid-area: 1 / 4 / span 2; }
+  .menu-teen .second { grid-area: 1 / 5 / span 2; align-self: center; width: 5.5rem; margin: 0 0 0 1.25rem; }
+
+  /* The products in order, as they lie on the cart. */
+  .seven { padding-top: 5.5rem; padding-bottom: 6rem; }
+  .seven ol { display: grid; grid-template-columns: repeat(7, 1fr); margin-top: 2rem; }
+  .has-paint .seven li, .seven li { display: block; min-height: 0; padding: 0; border: 0; }
+  .seven h3, .seven li p { display: block; padding-right: 1.25rem; }
+  .has-paint .strip { width: calc(100% + 2px); height: 14rem; margin-bottom: 1rem; }
+  .seven h3 { font: 700 1.375rem/1.75rem var(--display); letter-spacing: -.01em; }
+
+  .split { display: grid; grid-template-columns: minmax(0, 32.5rem) minmax(0, 1fr); column-gap: 2.5rem; padding-top: 6rem; }
+  .first-list { margin-top: .5rem; gap: 2.25rem 2.5rem; font-size: 1.1875rem; line-height: 1.75rem; }
+  .first strong { font-size: 1.5rem; line-height: 2rem; margin-bottom: .25rem; }
+  .chairs > div { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: baseline; }
+  .chairs p { font-size: 1.1875rem; }
+  .chairs ul { grid-column: 1 / -1; margin-top: 2rem; }
+  .chairs li { grid-template-columns: minmax(0, 15rem) minmax(0, 15rem) 1fr; column-gap: 1.25rem; align-items: center; padding: .875rem 0; }
+  .chairs h3 { font-size: 2.625rem; line-height: 3.5rem; }
+  .chairs .does { text-align: left; }
+  .in { grid-column: 3; margin: 0; }
+  .in i { width: 3.75rem; height: 3.75rem; font-size: 1.0625rem; line-height: 3.5rem; justify-self: end; }
+  .find { padding-bottom: 6rem; }
+  .find address { font-size: 1.875rem; line-height: 2.375rem; }
+  .find-where { font-size: 1.1875rem; line-height: 1.75rem; }
+  .find-more { display: grid; grid-template-columns: 1fr 1fr; column-gap: 2.5rem; align-items: start; }
+  .walks { margin-top: .75rem; gap: 1.5rem; }
+  .walks li { grid-template-columns: 5.5rem 1fr; }
+  .walks .small { width: 5.5rem; height: 5.5rem; }
+  .week { margin-top: .5rem; }
+  .week tr:first-child th, .week tr:first-child td { border-top: 0; }
+
+  .foot { display: grid; grid-template-columns: minmax(0, 32.5rem) minmax(0, 1fr); column-gap: 2.5rem; padding-block: 4rem; }
+  .foot-name { font-size: 2.125rem; line-height: 2.75rem; }
+  .foot address { grid-column: 1; }
+  .foot-links { grid-column: 2; grid-row: 1; }
+  .foot-links { margin-top: 0; }
+  .foot .terms { grid-column: 2; grid-row: 2 / span 3; margin-top: 1rem; }
+  .foot .terms h2 { font-size: 1.5rem; line-height: 2rem; }
+}
+
+@container (min-width: 88rem) { .menu .menu-name { font-size: 1.25rem; } }
+
+/* Until the script measures the clock, or when it never runs, the drawing is the phone's, stretched. Its names must not stretch with it. */
+@container (min-width: 48rem) { .face[viewBox="-128 -128 256 256"] .word { font-size: .72rem; } }
+@container (min-width: 68.75rem) { .face[viewBox="-128 -128 256 256"] .word { font-size: .58rem; } }
+
+/* ---------- movement ---------- */
+
+::view-transition { pointer-events: none; }
+::view-transition-group(*) { animation-duration: 240ms; animation-timing-function: cubic-bezier(.2, .7, .2, 1); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 140ms; }
+@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+@media (forced-colors: active) {
+  .lengths input:checked + span, .day[aria-pressed="true"], .time[aria-pressed="true"], .tick-box input:checked ~ i { forced-color-adjust: none; }
+}
+@media print { .needs-js, .offer, .paint { display: none; } }

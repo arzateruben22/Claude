@@ -18,7 +18,7 @@ What it sells, and what each thing shows:
 - Haircut: half is paid when booking.
 - Beard trim: nothing is paid when booking, but a card is kept. It asks a question and has a form for before the visit.
 - Table for dinner: $50 is held on the card.
-- Coffee and cake: an order for pickup, with stock.
+- Coffee and cake: an order for pickup, with stock. As soon as it is ready, or at one of the pickup times.
 - Five haircuts: a pack. The visits are in the account.
 - A gift card.
 
@@ -30,7 +30,10 @@ npx http-server sites/core -p 8080
 
 Then open `http://localhost:8080/example/`. It is in demo mode: everything stays in this browser, and nothing is charged or sent.
 
-Add `?outcomes` to the address to choose what the bank says: approved, declined, or asks for approval.
+Add `?outcomes` to the address to choose what the bank says: approved, declined, or asks for approval. After "asks for
+approval" the next press of the button stands for the customer approving it.
+
+Add `?demoTime=11:20` to see the shop at that time of its day, for example when it is closed right now. `?demoTime=now` goes back.
 
 An emailed link can be opened from the account: book something, then sign in with the same email.
 

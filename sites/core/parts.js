@@ -10,6 +10,8 @@
      core.parts.purchase(el, token, opts)       a gift card or a prepaid code (#g=)
      core.parts.paylink(el, opts)               a pay link sent by the shop (#p=)
      core.parts.gift(el, opts)                  a gift card, for the person who got it (#c=)
+     core.parts.wait(el, opts)                  a place on the waiting list (#w=)
+     core.parts.fromLink(el, opts)              the right one of the above for the link the page was opened with
 
    Pieces the parts above are made of, and that a site can use for its own pages:
 
@@ -17,11 +19,10 @@
      core.parts.fields(el, list, opts)          questions from shop.js as form fields -> { read, check, showError }
      core.parts.done(el, result, opts)          what was just booked, ordered or bought
      core.parts.problem(el, error, opts)        a refusal in words, with the next free times as buttons (opts.onNext)
-     core.parts.wait(el, opts)                  a place on the waiting list (#w=)
-     core.parts.fromLink(el, opts)              the right one of the above for the link the page was opened with
 
-   core.parts loads this file when a part is first used. A page that uses the second group loads parts.js with a
-   script tag of its own and calls CoreParts.<name>(core, el, ...) or, shorter, const parts = CoreParts.make(core).
+   core.parts has all thirteen and loads this file when a part is first used. Until it is there the handle of a part
+   stands in for the real one, and `await core.parts.load()` waits for it. A page that wants a part drawn at once may
+   load parts.js with a script tag of its own. `CoreParts.make(core)` gives the same parts as core.parts.
 
    Every part empties `el`, puts one root element in it and gives back { destroy }.
    A second part put in the same element ends the first. An answer that comes in
@@ -45,15 +46,16 @@
                   button  button--main  button--quiet  button--danger  buttons  link
                   panel  panel-title (what a button opened)  facts  money  row (label and value)  state (a sentence
                   about where it stands)  lead (the sentence under the title)
-     c-pay        summary row step terms kept next error button
+     c-pay        money (the prices, with opts.quote) summary row step terms kept next error button
      c-times      days day day-name day-date day-left earlier later  chosen (the day shown)
-                  part-title part part-name slots slot slot-time slot-name slot-left  none
+                  part-title part part-name slots slot slot-time slot-name slot-price slot-left  none  wait
      c-manage     when lines line facts money terms forms form-item part-title actions outcome outcome-box
-     c-account    signin sent demo-link  section section--upcoming --past --credits --plan --passes --orders --receipts
-                  --cards --vehicles --details   section-title  list item item-when item-what item-money item-note
+                  change (the form for how many)
+     c-account    signin sent demo-link  section section--upcoming --past --photos --credits --plan --passes --orders
+                  --receipts --cards --vehicles --details   section-title  list item item-when item-what item-money item-note
                   photos photo
      c-order      number when line lines money
-     c-purchase   voucher code group hint qr left place about balance deliver
+     c-purchase   voucher code group hint qr left place about balance deliver money
      c-gift       to message sign worth code group qr until
      c-paylink    money tips tip tip-other
      c-fields     field label hint input error choices choice spot
@@ -78,9 +80,12 @@
       broken: "We could not reach the shop. Check your connection and try again.",
       call: "Call {phone}",
       mail: "Email {email}",
-      optional: "{label} (optional)"
+      optional: "{label} (optional)",
+      day_time: "{day} at {time}",
+      yes: "Yes"
     },
     pay: {
+      subtotal: "Subtotal", total: "Total", tax: "Tax", tip: "Tip", discount: "Discount", gift: "Paid from a gift card", credit: "Paid with your credit", credit_plan: "Covered by your plan", code_used: "Code {code}",
       title: "Payment",
       title_setup: "Save your card",
       title_hold: "Card hold",
@@ -111,7 +116,9 @@
       morning: "Morning", afternoon: "Afternoon", evening: "Evening", night: "After midnight",
       left: "{left} left",
       take_day: "Take {day}",
+      none_other: "There is no other free time on {day}.",
       wait: "Tell me if something opens on this day",
+      wait_days: "Tell me if something opens", wait_when: "Which day works for you", wait_one: "Only {day}", wait_until: "Any day up to {to}",
       none: "Nothing is free from {from} to {to}. Try later days.",
       none_ahead: "Nothing is free in the days we take bookings for.",
       reason_closed: "We are closed on {day}.",
@@ -149,7 +156,7 @@
       status_expired: "The payment step was not finished in time. Nothing was booked and nothing is charged.",
       status_no_show: "This visit was marked as missed. If that is wrong, please tell the shop.",
       what: "What", who: "With", place: "Where", party: "Guests", name: "Name", ref: "Booking number", car: "Vehicle", until: "Until",
-      total: "Total", discount: "Discount", tax: "Tax", tip: "Tip", gift: "Paid from a gift card", credit: "Paid with your credit", paid: "Paid", held: "Held on your card, not charged",
+      subtotal: "Subtotal", total: "Total", discount: "Discount", tax: "Tax", tip: "Tip", gift: "Paid from a gift card", credit: "Paid with your credit", credit_plan: "Covered by your plan", code_used: "Code {code}", extras: "Added at the visit", paid: "Paid", held: "Held on your card, not charged",
       held_later: "Held on your card from {day}", due: "Due at the visit", due_card: "Charged to your card on {day}",
       places: "{count} places", one_place: "1 place",
       forms: "Before your visit",
@@ -163,6 +170,14 @@
       move_yes: "Yes, move it",
       move_other: "Pick another time",
       moved: "Your booking is moved to {when}.",
+      change: "Change how many", change_party: "Change the number of guests",
+      change_title: "How many will it be?", change_title_party: "How many guests will you be?",
+      change_guests: "Guests", change_count: "How many: {name}",
+      change_same: "That is what you have booked now.",
+      change_total: "The new total is {amount}. It was {before}.", change_total_same: "The total stays {amount}.", change_free: "This change costs nothing.",
+      change_before: "The new total is {amount}, before {less}. That is taken off when you save.", change_credit: "the visits you have paid for", change_plan: "what your plan covers",
+      change_yes: "Save the change",
+      changed: "Your booking is changed.", changed_total: "Your booking is changed. The total is now {amount}.",
       cancel: "Cancel",
       cancel_title: "Cancel this booking?",
       cancel_yes: "Yes, cancel it",
@@ -195,6 +210,8 @@
       upcoming: "Coming up", none_upcoming: "Nothing is booked right now.",
       change: "Change or cancel",
       past: "Past visits", again: "Book again", order_again: "Order again",
+      photos: "Your photos",
+      per_week: "week", per_month: "month", per_year: "year",
       credits: "Visits you have paid for", credit_left: "{left} left", until: "Use by {day}", no_end: "No end date",
       plan: "Your plan", plan_price: "{amount} every {interval}", plan_next: "The next payment is on {day}.", plan_ends: "It ends on {day}. Nothing more is charged.",
       plan_due: "The last payment did not go through. Use a different card to keep your plan.", plan_left: "{left} left this {interval}", plan_change: "From {day} on you are on {name}.",
@@ -229,7 +246,7 @@
       pickup_day: "Ready on {day} at {time}",
       ahead_one: "1 order is ahead of yours.",
       ahead: "{count} orders are ahead of yours.",
-      total: "Total", paid: "Paid", tax: "Tax", tip: "Tip", discount: "Discount", gift: "Paid from a gift card", due: "To pay at pickup",
+      subtotal: "Subtotal", total: "Total", paid: "Paid", tax: "Tax", tip: "Tip", discount: "Discount", gift: "Paid from a gift card", credit: "Paid with your credit", credit_plan: "Covered by your plan", code_used: "Code {code}", due: "To pay at pickup",
       cancel: "Cancel this order",
       cancel_title: "Cancel this order?",
       cancel_ask: "You get your {amount} back.",
@@ -262,6 +279,7 @@
       pack: "{count} visits are in your account. Sign in with your email when you book, and they are used first.",
       plan: "Your plan has started. Sign in with your email when you book.",
       to_account: "Open your account",
+      subtotal: "Subtotal", total: "Total", paid: "Paid", tax: "Tax", tip: "Tip", discount: "Discount", gift: "Paid from a gift card", credit: "Paid with your credit", credit_plan: "Covered by your plan", code_used: "Code {code}",
       print: "Print",
       cancel: "Cancel and get a refund", cancel_title: "Cancel and get your money back?", cancel_ask: "The code stops working and {amount} goes back to your card.", cancel_ask_plain: "The code stops working and your money goes back to your card.",
       cancel_yes: "Yes, cancel it", cancel_no: "Keep it", cancelled: "It is cancelled. Your money is on its way back to your card."
@@ -306,9 +324,9 @@
       no_link: "Open the link in your email to see it here.",
       old_link: "This link is too old to use.",
       wrong_link: "This link does not work.",
-      asked: "You asked for {what} on {day}.",
-      free: "Free on {day} right now:",
-      none: "Nothing is free on {day} yet. We email you when something opens.",
+      asked: "You asked for {what} on {day}.", asked_until: "You asked for {what} on any day from {day} to {until}.",
+      free: "Free on {day} right now:", free_until: "Free right now:",
+      none: "Nothing is free on {day} yet. We email you when something opens.", none_until: "Nothing is free from {day} to {until} yet. We email you when something opens.",
       gone: "You are off the list.",
       booked: "You have booked a time. You are off the list.",
       leave: "Take me off the list"
@@ -329,6 +347,8 @@
 
   const HOUR = 60 * 60 * 1000;
   const DAYS_SHOWN = 14;
+  const WAIT_DAYS = 60;              // the longest stretch wait.join takes
+  const NEXT_SHOWN = 6;              // free times offered after a refusal
   const LOOK_AGAIN = 20 * 1000;      // a code that is in the live line is looked up this often
   const LIVE_BOOKING = ["pending", "confirmed", "arrived"];
   const GOOD = ["succeeded", "authorized"];
@@ -349,6 +369,8 @@
   function make(tag, attrs, children) {
     const node = document.createElement(tag);
     const given = attrs || {};
+    // Safari stops calling it a list when the site takes the bullets away.
+    if (tag === "ul" || tag === "ol") node.setAttribute("role", "list");
     Object.keys(given).forEach(function (key) {
       const value = given[key];
       if (value === null || value === undefined || value === false) return;
@@ -548,15 +570,18 @@
     if (part.busy || part.closed) return null;
     part.busy = true;
     const words = Array.from(node.childNodes);
+    const label = node.getAttribute("aria-label"); // it would be read in place of the words that say it is working
     // Not `disabled`: that would throw the keyboard off the button.
     node.classList.add("is-busy");
     node.setAttribute("aria-disabled", "true");
+    node.removeAttribute("aria-label");
     node.textContent = say(part, "working");
     const answer = await ask(part, task);
     part.busy = false;
     node.classList.remove("is-busy");
     node.removeAttribute("aria-disabled");
     node.replaceChildren.apply(node, words);
+    if (label) node.setAttribute("aria-label", label);
     return part.closed ? null : answer;
   }
 
@@ -671,8 +696,8 @@
     return core.time.label(ms, "time");
   }
 
-  function whenText(core, ms) {
-    return dayText(core, ms) + " at " + clock(core, ms);
+  function whenText(part, ms) {
+    return say(part, "day_time", { day: dayText(part.core, ms), time: clock(part.core, ms) });
   }
 
   function dateText(core, date) {
@@ -700,9 +725,10 @@
     return !!service && service.mode === "day" && !(service.times || []).length;
   }
 
-  function startText(core, visit) {
+  function startText(part, visit) {
+    const core = part.core;
     const isDay = visit.mode === "day" && takesWholeDay(serviceOf(core, ((visit.lines || [])[0] || {}).id) || { mode: "day" });
-    return isDay ? dayText(core, visit.start) : whenText(core, visit.start);
+    return isDay ? dayText(core, visit.start) : whenText(part, visit.start);
   }
 
   function capital(text) {
@@ -744,6 +770,43 @@
 
   function moneyRow(part, label, cents) {
     return isAmount(cents) ? [label, cash(part, cents)] : null;
+  }
+
+  function lessRow(part, label, cents) {
+    return isAmount(cents) ? [label, "\u2212" + cash(part, cents)] : null;
+  }
+
+  /* A check mark, and a word for it for someone who listens. */
+  function tick(part) {
+    return make("span", { role: "img", "aria-label": say(part, "yes"), text: "\u2713" });
+  }
+
+  /* What a payment is made of, as the shop wrote it down. A row without an amount says it all in its label:
+     "Card saved, nothing charged now". */
+  function summaryRows(part, rows) {
+    return (rows || []).map(function (row) {
+      return isAmount(row.cents) ? moneyRow(part, row.label, row.cents) : row.cents < 0 ? lessRow(part, row.label, -row.cents)
+        : [row.label, tick(part)];
+    });
+  }
+
+  /* From the prices to the total and who paid what, so that someone who adds it up gets there: what it costs before
+     anything, every discount by its own name, tax, tip, the total. After the total come the credit and the gift card;
+     with what was paid and what is due they make up the total again. */
+  function quoteRows(part, given) {
+    const quote = given || {};
+    // An empty list next to a discount: the shop could not tell them apart any more, so there is one row for all of it.
+    const cuts = (quote.discounts || []).length ? quote.discounts : [{ label: quote.discountLabel, cents: quote.discountCents }];
+    const between = cuts.map(function (cut) { return lessRow(part, cut.kind === "code" ? say(part, "code_used", { code: cut.label }) : cut.label || say(part, "discount"), cut.cents); })
+      .concat([moneyRow(part, say(part, "tax"), quote.taxCents), moneyRow(part, say(part, "tip"), quote.tipCents)]).filter(Boolean);
+    const used = quote.creditUsed;
+    const creditWords = say(part, (used || {}).source === "plan" ? "credit_plan" : "credit");
+    return [between.length ? moneyRow(part, say(part, "subtotal"), quote.subtotalCents) : null].concat(between, [
+      moneyRow(part, say(part, "total"), quote.totalCents),
+      isAmount(quote.creditCents) ? moneyRow(part, creditWords, quote.creditCents)
+        : used ? [creditWords, used.count > 1 ? say(borrowed(part, "manage"), "places", { count: used.count }) : tick(part)] : null,
+      moneyRow(part, say(part, "gift"), quote.giftCents)
+    ]);
   }
 
   /* The lines of a booking or an order as they were asked for, to look for times or to start again. */
@@ -791,7 +854,7 @@
   }
 
   function plainTitle(part) {
-    const names = { order: "title_plain", purchase: "title_gift" };
+    const names = { order: "title_plain", purchase: "title_gift", gift: "title_plain" };
     return say(part, names[part.name] || "title", { shop: part.core.shop.name });
   }
 
@@ -800,7 +863,7 @@
   /* Buttons for the times in an error's `next`, or for the ones found now for the same request. */
   async function nextTimes(part, next, place, words) {
     if (typeof part.opts.onNext !== "function") return;
-    let slots = Array.isArray(next) ? next : [];
+    let slots = Array.isArray(next) ? next.slice(0, NEXT_SHOWN) : [];
     // A refusal that brings times says so itself: "Here are the next three."
     const isSaid = slots.length > 0;
     if (!slots.length && part.opts.query) {
@@ -809,7 +872,7 @@
     }
     if (part.closed || !slots.length) return;
     const list = make("ul", { class: cls(part, "next"), "aria-label": isSaid ? words : null }, slots.map(function (slot) {
-      return make("li", {}, button(part, whenText(part.core, slot.start), function () { part.opts.onNext(slot); }));
+      return make("li", {}, button(part, whenText(part, slot.start), function () { part.opts.onNext(slot); }));
     }));
     place.replaceChildren();
     add(place, [isSaid ? null : make("p", { text: words }), list]);
@@ -824,7 +887,9 @@
     const restart = typeof part.opts.onRestart === "function" ? button(part, say(part, "restart"), function () { part.opts.onRestart(); }) : null;
     clearBody(part, [line, ways, restart ? buttons(part, restart) : null]);
     showProblem(line, problemWords(part, error));
-    if ((error || {}).code === "slot_taken" || (error || {}).next) nextTimes(part, error.next, ways, say(part, "next"));
+    // `next` after a lost time, `slots` when someone asked to wait for days on which something is free.
+    const free = (error || {}).next || (error || {}).slots;
+    if ((error || {}).code === "slot_taken" || free) nextTimes(part, free, ways, say(part, "next"));
     if (part.opts.focus !== false) focusOn(line);
     return handle(part);
   }
@@ -835,6 +900,9 @@
            onNext     (slot) => ...  the time was lost and the customer picked one of the next free ones
            onRestart  () => ...      the payment can not be tried again. Take the customer back to the form
            query      { lines, partySize, resourceId } to look for the next free times with
+           quote      the quote the *.start answered. Its prices and discounts then stand above what is charged now
+           token      the token the *.start answered. After a bank's own page core.pay.resume() gives it back, in
+                      `kept`: { what, token }, for the link to the booking, the order or what was bought
      promise: the answer of core.pay.confirm() once the money is taken, held or on its way, or the card saved. When it
      can not be finished any more: { ok: false, error }, and the part itself shows why and what to do. null when it was
      closed first. A decline is not an answer: the customer tries again.
@@ -879,12 +947,11 @@
 
     function draw() {
       const titles = { setup: "title_setup", hold: "title_hold" };
-      const rows = (payment.summary || []).map(function (entry) { return [entry.label, entry.cents > 0 ? cash(part, entry.cents) : "\u2713"]; });
-      rows.forEach(function (entry) { if (entry[1] === "\u2713") entry[1] = make("span", { "aria-hidden": "true", text: "\u2713" }); });
       const minutes = (core.shop.booking || {}).holdMinutes;
       clearBody(part, [
         title(part, say(part, titles[payment.mode] || "title")),
-        pairs(part, "summary", rows),
+        part.opts.quote ? pairs(part, "money", quoteRows(part, part.opts.quote)) : null,
+        pairs(part, "summary", summaryRows(part, payment.summary)),
         what === "booking" && minutes ? paragraph(part, "kept", say(part, "kept", { minutes: minutes })) : null,
         step, terms(part, payment.sentences), line, ways, row
       ]);
@@ -899,7 +966,7 @@
       note(part, say(part, "loading"));
       part.root.classList.add("is-busy");
       isMounted = true;
-      const answer = await look(part, function () { return core.pay.mount(step, payment, { appearance: part.opts.appearance, fonts: part.opts.fonts, text: part.opts.text, summary: false }); });
+      const answer = await look(part, function () { return core.pay.mount(step, payment, { appearance: part.opts.appearance, fonts: part.opts.fonts, text: part.opts.text, summary: false, keep: { what: what || null, token: part.opts.token || null } }); });
       if (!answer) return;
       loaded(part);
       note(part, "");
@@ -970,9 +1037,12 @@
 
   /* ---------- times ----------
 
-     query: { lines, resourceId, partySize, postal, zone }
+     query: { lines, resourceId, partySize, postal, zone, moving }
      opts:  onPick   (slot, date) => ...  may return a promise: the button shows that it is working until it is done
-            onWait   (date) => ...        gives a full day a button "Tell me if something opens on this day"
+            onWait   (date, until) => ...  gives a full day a button "Tell me if something opens on this day"
+            waitUntil  true: the customer may also say "any day from this one to that one". `until` is that last day, or
+                     null for only this one. Hand both to core.wait.join. Leave it out when onWait looks at the date alone
+            without  a start (ms) that is left out: the time a visit that is being moved has now
             date     the day to open on   heading: false leaves the title out
             short    true: "Tue", "Jan 5" on the days instead of "Tuesday", "January 5". It is still read out in full
      Gives back refresh(), for when a time was lost.
@@ -987,6 +1057,7 @@
     let from = today;
     let turn = 0;          // only the newest answer counts
     let chosenDate = null;
+    const known = new Map(); // every day that was on the page
 
     const line = errorLine(part);
     const list = make("ol", { class: cls(part, "days") });
@@ -994,7 +1065,8 @@
     const later = button(part, say(part, "later"), function () { page(1); }, "quiet");
     earlier.classList.add(cls(part, "earlier"));
     later.classList.add(cls(part, "later"));
-    const chosen = make("div", { class: cls(part, "chosen"), role: "group" });
+    const chosen = make("div", { class: cls(part, "chosen") });
+    [earlier, later].forEach(function (node) { node.hidden = true; }); // until there are days
     clearBody(part, [part.opts.heading === false ? null : title(part, say(part, "title")), line, list, buttons(part, [earlier, later]), chosen]);
     if (part.opts.heading === false) part.root.setAttribute("aria-label", say(part, "title"));
     add(part.foot, sampleLines(core, ["hours", "booking"]));
@@ -1008,6 +1080,15 @@
       showPage(null, false, way < 0 ? earlier : later);
     }
 
+    /* `moving` is the one thing in the query that a shop's server may be too old to know. The times it can give without
+       it are still right, there are only fewer of them. */
+    async function lookUp(task, more) {
+      const answer = await look(part, function () { return task(Object.assign({}, query, more)); });
+      if (!answer || answer.ok || !query.moving || answer.error.code !== "bad_request") return answer;
+      query = Object.assign({}, query, { moving: undefined });
+      return lookUp(task, more);
+    }
+
     /* One page of days. Opening the part goes on to the first page with something free. */
     async function showPage(wanted, seek, pressed) {
       turn += 1;
@@ -1017,7 +1098,7 @@
       note(part, say(part, "loading"));
       let answer = null;
       for (;;) {
-        answer = await look(part, function () { return core.days(Object.assign({}, query, { from: from, count: DAYS_SHOWN })); });
+        answer = await lookUp(core.days, { from: from, count: DAYS_SHOWN });
         if (!answer || mine !== turn) return;
         const isLast = addDays(core, from, DAYS_SHOWN) > last;
         if (!seek || !answer.ok || isLast || daysIn(answer).some(function (day) { return day.open; })) break;
@@ -1047,6 +1128,7 @@
       showProblem(line, "");
       list.replaceChildren();
       const open = days.filter(function (day) { return day.open; });
+      days.forEach(function (day) { known.set(day.date, day); });
       add(list, days.map(dayItem));
       earlier.hidden = from <= today;
       later.hidden = addDays(core, from, DAYS_SHOWN) > last;
@@ -1054,8 +1136,40 @@
       if (start) return showDay(start.date);
       chosenDate = null;
       chosen.replaceChildren();
+      chosen.removeAttribute("aria-labelledby");
+      chosen.removeAttribute("role");
       const words = later.hidden && from <= today ? say(part, "none_ahead") : say(part, "none", { from: dateText(core, from), to: dateText(core, days.length ? days[days.length - 1].date : from) });
       add(chosen, paragraph(part, "none", words));
+      part.status.textContent = words;
+      const full = days.find(function (day) { return day.reason === "full"; });
+      if (full && part.opts.waitUntil === true) add(chosen, waitBox(full.date));
+    }
+
+    /* The last days one can wait for. Never past a day that has something free: that one can be booked now, and the
+       core refuses to put anyone on the list for it. */
+    function waitEnds(date) {
+      const ends = [];
+      for (let count = 1; count < WAIT_DAYS; count += 1) {
+        const day = addDays(core, date, count);
+        const seen = known.get(day) || {};
+        if (day > last || seen.open) break;
+        if (seen.reason !== "closed") ends.push(day);
+      }
+      return ends;
+    }
+
+    /* The way onto the waiting list: for this day or, when the site can take it, for any day up to a later one. */
+    function waitBox(date) {
+      if (typeof part.opts.onWait !== "function") return null;
+      const ends = part.opts.waitUntil === true ? waitEnds(date) : [];
+      if (!ends.length) return buttons(part, button(part, say(part, "wait"), function () { part.opts.onWait(date, null); }, "quiet"));
+      const select = make("select", { id: uid("wait"), class: cls(part, "input") }, [make("option", { value: "", text: say(part, "wait_one", { day: dateText(core, date) }) })].concat(ends.map(function (day) {
+        return make("option", { value: day, text: say(part, "wait_until", { from: dateText(core, date), to: dateText(core, day) }) });
+      })));
+      return make("div", { class: cls(part, "wait") }, [
+        make("label", { for: select.id, text: say(part, "wait_when") }), " ", select,
+        buttons(part, button(part, say(part, "wait_days"), function () { part.opts.onWait(date, select.value || null); }, "quiet"))
+      ]);
     }
 
     function dayItem(day) {
@@ -1090,7 +1204,7 @@
         node.setAttribute("aria-pressed", String(isIt));
       });
       chosen.classList.add("is-busy");
-      const answer = await look(part, function () { return core.slots(Object.assign({}, query, { date: date })); });
+      const answer = await lookUp(core.slots, { date: date });
       if (!answer || mine !== turn) return;
       chosen.classList.remove("is-busy");
       tell(part, "day", { date: date });
@@ -1101,18 +1215,23 @@
       chosen.replaceChildren();
       const head = heading(part, 1, dateText(core, date), "part-title");
       chosen.setAttribute("aria-labelledby", head.id);
+      chosen.setAttribute("role", "group");
       add(chosen, head);
-      const slots = answer.ok ? answer.slots || [] : [];
+      const given = answer.ok ? answer.slots || [] : [];
+      const slots = given.filter(function (slot) { return slot.start !== part.opts.without; });
       if (!slots.length) {
-        const words = answer.ok ? say(part, WORDS.times["reason_" + answer.reason] ? "reason_" + answer.reason : "reason_full", { day: dateText(core, date) }) : problemWords(part, answer.error);
+        const words = given.length ? say(part, "none_other", { day: dateText(core, date) }) : answer.ok ? say(part, WORDS.times["reason_" + answer.reason] ? "reason_" + answer.reason : "reason_full", { day: dateText(core, date) }) : problemWords(part, answer.error);
         add(chosen, make("p", { class: cls(part, "none"), text: words }));
-        if (typeof part.opts.onWait === "function" && answer.ok) add(chosen, buttons(part, button(part, say(part, "wait"), function () { part.opts.onWait(date); }, "quiet")));
-        note(part, words);
+        // Only a day that is full can open again.
+        if (answer.ok && (!answer.reason || answer.reason === "full")) add(chosen, waitBox(date));
+        part.status.textContent = words;
         return;
       }
+      // What it costs is said where one start costs something else than another.
+      const isPriced = slots.some(function (slot) { return typeof slot.priceCents === "number" && slot.priceCents !== service.priceCents; });
       partsOfDay(date, slots).forEach(function (group) {
         const box = make("div", { class: cls(part, "part") });
-        const items = make("ul", { class: cls(part, "slots") }, group.slots.map(function (slot) { return make("li", {}, slotButton(slot, date)); }));
+        const items = make("ul", { class: cls(part, "slots") }, group.slots.map(function (slot) { return make("li", {}, slotButton(slot, date, isPriced)); }));
         if (group.name) {
           const name = heading(part, 2, say(part, group.name), "part-name");
           items.setAttribute("aria-labelledby", name.id);
@@ -1138,12 +1257,16 @@
       return groups;
     }
 
-    function slotButton(slot, date) {
+    function slotButton(slot, date, isPriced) {
       const words = isWholeDay ? say(part, "take_day", { day: dateText(core, date) }) : slot.label || clock(core, slot.start);
       const shows = (service.mode === "session" || service.mode === "day") && typeof slot.left === "number";
+      // "Quiet", "Family": which kind of session it is.
+      const kind = slot.kind || slot.name;
+      const price = isPriced && typeof slot.priceCents === "number" ? cash(part, slot.priceCents) : null;
       const node = make("button", { type: "button", class: cls(part, "slot"), "data-start": slot.start, "aria-pressed": "false" }, [
         make("span", { class: cls(part, "slot-time"), text: words }),
-        slot.name ? " " : null, slot.name ? make("span", { class: cls(part, "slot-name"), text: slot.name }) : null,
+        kind ? " " : null, kind ? make("span", { class: cls(part, "slot-name"), text: kind }) : null,
+        price ? " " : null, price ? make("span", { class: cls(part, "slot-price"), text: price }) : null,
         shows ? " " : null, shows ? make("span", { class: cls(part, "slot-left"), text: say(part, "left", { left: slot.left }) }) : null
       ]);
       node.addEventListener("click", function () { choose(node, slot, date); });
@@ -1184,6 +1307,7 @@
     phone: { type: "tel", autocomplete: "tel" }, number: { type: "text", inputmode: "decimal" }
   };
   const MOST_BUTTONS = 6; // more choices than this become a drop-down list
+  const MOST_COUNTS = 60; // and more numbers than this a field to type in
 
   function fields(core, el, list, options) {
     const part = begin("fields", core, el, options);
@@ -1358,7 +1482,7 @@
   /* ---------- manage ----------
 
      opts: token    the manage token. Without it the link the page was opened with is read (#m=)
-     Told to opts.on: "loaded", "moved", "cancelled", "card", "form". detail.booking is the booking as it is now. */
+     Told to opts.on: "loaded", "moved", "changed", "cancelled", "card", "form". detail.booking is the booking as it is now. */
 
   function manage(core, el, options) {
     const part = begin("manage", core, el, options);
@@ -1420,6 +1544,7 @@
       const can = now.can || {};
       const row = [
         can.move ? button(part, say(part, "move"), openMove) : null,
+        can.change && countsOf(now.booking).length ? button(part, say(part, now.booking.mode === "table" ? "change_party" : "change"), openChange, "quiet") : null,
         can.card ? button(part, say(part, "card"), openCard, "quiet") : null,
         can.cancel ? button(part, say(part, "cancel"), openCancel, "quiet") : null,
         isComing ? calendarLink(part, now.booking) : null,
@@ -1456,24 +1581,25 @@
       add(panel.box, [place, question, line, buttons(part, button(part, say(part, "back"), function () { closePanel(part, true); }, "quiet"))]);
       const booking = now.booking;
       const staff = (core.shop.resources || []).find(function (one) { return one.id === booking.resourceId && one.kind === "staff"; });
-      const query = { lines: asRequest(booking.lines) };
+      // Its own time does not stand in the way: with the token it can also move by half an hour.
+      const query = { lines: asRequest(booking.lines), moving: token };
       // The same person, when it is about a person. Any table, van or bay will do.
       if (staff) query.resourceId = staff.id;
       if ((serviceOf(core, (booking.lines[0] || {}).id) || {}).mode === "table") query.partySize = booking.partySize;
       if (booking.address && booking.address.postal) query.postal = booking.address.postal;
-      const picker = inPanel(part, panel, times(core, place, query, innerOpts(part, "times", { heading: false, date: core.time.parts(booking.start).date, level: level(part, 1), onPick: confirmMove })));
+      const picker = inPanel(part, panel, times(core, place, query, innerOpts(part, "times", { heading: false, date: core.time.parts(booking.start).date, without: booking.start, level: level(part, 1), onPick: confirmMove })));
 
       function confirmMove(slot) {
         showProblem(line, "");
         question.replaceChildren();
-        const ask = make("p", { class: cls(part, "outcome"), text: say(part, "move_ask", { from: startText(core, booking), to: startText(core, Object.assign({}, booking, { start: slot.start })) }) });
+        const ask = make("p", { class: cls(part, "outcome"), text: say(part, "move_ask", { from: startText(part, booking), to: startText(part, Object.assign({}, booking, { start: slot.start })) }) });
         const yes = button(part, say(part, "move_yes"), async function (node) {
           showProblem(line, "");
           const answer = await press(part, node, function () { return core.manage.move(token, { start: slot.start, resourceId: slot.resourceId }); });
           if (!answer) return;
           if (answer.ok) {
             tell(part, "moved", { booking: answer.booking });
-            return load("title", say(part, "moved", { when: startText(core, answer.booking) }));
+            return load("title", say(part, "moved", { when: startText(part, answer.booking) }));
           }
           question.replaceChildren();
           showProblem(line, problemWords(part, answer.error));
@@ -1486,6 +1612,129 @@
         }, "quiet");
         add(question, [ask, buttons(part, [yes, other])]);
         focusOn(ask);
+      }
+    }
+
+    /* ---- more or fewer of the same ---- */
+
+    /* What there can be more or fewer of: the guests at a table, the places in a session, or things the shop sells by
+       the number. A haircut is one haircut, unless the shop says otherwise. */
+    function countsOf(booking) {
+      const lines = booking.lines || [];
+      if (booking.mode === "table") {
+        const service = serviceOf(core, (lines[0] || {}).id);
+        return service && service.partyMax > service.partyMin
+          ? [{ id: "party", label: say(part, "change_guests"), now: booking.partySize, min: service.partyMin, max: service.partyMax, step: 1 }] : [];
+      }
+      return lines.map(function (line, at) {
+        const service = serviceOf(core, line.id);
+        const rule = (service || {}).qty;
+        if (!rule || rule.max <= rule.min) return null;
+        const isByNumber = ["session", "day"].includes(service.mode) || rule.label || rule.min !== 1 || rule.max !== 10 || rule.step > 1 || line.qty > 1;
+        const label = rule.label && lines.length === 1 ? capital(rule.label) : say(part, "change_count", { name: line.name });
+        return isByNumber ? { id: "line-" + at, line: at, label: label, now: line.qty || 1, min: rule.min, max: rule.max, step: rule.step || 1 } : null;
+      }).filter(Boolean);
+    }
+
+    function countField(count) {
+      const field = { id: count.id, label: count.label, required: true, value: String(count.now) };
+      const steps = Math.floor((count.max - count.min) / count.step);
+      if (steps >= MOST_COUNTS) return Object.assign(field, { type: "number" });
+      const choices = Array.from({ length: steps + 1 }, function (none, at) { return String(count.min + at * count.step); });
+      return Object.assign(field, { type: "choice", choices: choices });
+    }
+
+    /* The new total comes first. Nothing is saved before it has been on the page, for this very number. */
+    function openChange(opener) {
+      const booking = now.booking;
+      const isTable = booking.mode === "table";
+      const counts = countsOf(booking);
+      const panel = openPanel(part, opener, say(part, isTable ? "change_title_party" : "change_title"));
+      const place = make("div", {});
+      const total = make("div", { class: cls(part, "outcome-box") });
+      const sentence = make("p", { class: cls(part, "outcome"), role: "status" });
+      const table = make("div", {});
+      const line = errorLine(part);
+      const save = make("button", { type: "submit", class: cls(part, "button") + " " + cls(part, "button--main"), text: say(part, "change_yes") });
+      const form = make("form", { class: cls(part, "change"), novalidate: true, "aria-labelledby": panel.head.id }, [
+        place, add(total, [sentence, table]), line, buttons(part, [save, button(part, say(part, "back"), function () { closePanel(part, true); }, "quiet")])
+      ]);
+      add(panel.box, form);
+      const asked = inPanel(part, panel, fields(core, place, counts.map(countField), innerOpts(part, "fields")));
+      let seen = null;   // the numbers whose total is on the page
+      let turn = 0;
+
+      form.addEventListener("change", function () { showTotal(); });
+      form.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        if (part.busy || !asked.check()) return;
+        const wanted = change();
+        if (!wanted) return showProblem(line, say(part, "change_same"));
+        if (seen !== JSON.stringify(wanted)) {
+          await showTotal(); // typed and sent at once: the total first, and a second press saves it
+          return;
+        }
+        showProblem(line, "");
+        const answer = await press(part, save, function () { return core.manage.change(token, wanted); });
+        if (!answer) return;
+        if (!answer.ok) return showProblem(line, problemWords(part, answer.error));
+        tell(part, "changed", { booking: answer.booking });
+        const cents = (answer.quote || {}).totalCents;
+        load("title", isAmount(cents) ? say(part, "changed_total", { amount: cash(part, cents) }) : say(part, "changed"));
+      });
+
+      /* What manage.change takes, or null when nothing is different. */
+      function change() {
+        const typed = asked.read();
+        const isSame = counts.every(function (count) { return Number(typed[count.id]) === count.now; });
+        if (isSame) return null;
+        if (isTable) return { partySize: Number(typed.party) };
+        const lines = asRequest(booking.lines);
+        lines.forEach(function (one, at) { if (booking.lines[at].note) one.note = booking.lines[at].note; });
+        counts.forEach(function (count) { lines[count.line].qty = Number(typed[count.id]); });
+        return { lines: lines };
+      }
+
+      async function showTotal() {
+        turn += 1;
+        const mine = turn;
+        seen = null;
+        showProblem(line, "");
+        sentence.textContent = "";
+        table.replaceChildren();
+        const wanted = change();
+        if (!wanted) return;
+        const request = { kind: "booking", lines: wanted.lines || asRequest(booking.lines), slot: { start: booking.start, resourceId: booking.resourceId } };
+        if (isTable) request.partySize = wanted.partySize;
+        if (booking.address && booking.address.postal) request.postal = booking.address.postal;
+        const quote = await look(part, function () { return core.quote(request); });
+        if (!quote || mine !== turn || part.panel !== panel) return;
+        if (!quote.ok) return showProblem(line, problemWords(part, quote.error));
+        seen = JSON.stringify(wanted);
+        drawTotal(quote);
+      }
+
+      function drawTotal(quote) {
+        const before = booking.quote || {};
+        const less = takenOff(before);
+        const values = { amount: cash(part, quote.totalCents), before: cash(part, before.totalCents || 0), less: less };
+        const isSame = quote.totalCents === before.totalCents;
+        sentence.textContent = say(part, less ? "change_before" : !isSame ? "change_total" : quote.totalCents ? "change_total_same" : "change_free", values);
+        if (less || !quote.totalCents) return;
+        const gift = Math.min(before.giftCents || 0, quote.totalCents);
+        add(table, pairs(part, "money", quoteRows(part, Object.assign({}, quote, { giftCents: gift })).concat([
+          moneyRow(part, say(part, "paid"), booking.paid),
+          moneyRow(part, before.balanceAt ? say(part, "due_card", { day: dayText(core, before.balanceAt) }) : say(part, "due"), quote.totalCents - gift - (booking.paid || 0))
+        ])));
+      }
+
+      /* A code or a credit that was agreed for this visit counts for the new number too, but only the shop can work it
+         out. The page says that it is still to come off, and does not guess. */
+      function takenOff(quote) {
+        if (quote.creditUsed) return say(part, quote.creditUsed.source === "plan" ? "change_plan" : "change_credit");
+        const code = (quote.discounts || []).find(function (cut) { return cut.kind === "code"; });
+        if (code) return code.label;
+        return !(quote.discounts || []).length && quote.discountCents ? quote.discountLabel || say(part, "discount") : null;
       }
     }
 
@@ -1558,9 +1807,9 @@
   function whenLine(part, booking) {
     if (!booking || !booking.start) return null;
     const core = part.core;
-    const pieces = [timeNode(booking.start, startText(core, booking))];
+    const pieces = [timeNode(booking.start, startText(part, booking))];
     // Work that takes days: when to bring it and when it is done.
-    if (booking.mode === "days" && booking.end) pieces.push(". ", timeNode(booking.end, say(part, "until") + " " + whenText(core, booking.end)));
+    if (booking.mode === "days" && booking.end) pieces.push(". ", timeNode(booking.end, say(part, "until") + " " + whenText(part, booking.end)));
     return make("p", { class: cls(part, "when") }, pieces);
   }
 
@@ -1602,18 +1851,22 @@
     const day = function (ms) { return ms ? dayText(part.core, ms) : ""; };
     const isHeldNow = quote.holdWhen === "now" || (quote.holdWhen === "later" && quote.holdAt && quote.holdAt <= part.core.time.now());
     const held = typeof booking.held === "number" ? booking.held : isComing && isHeldNow ? quote.holdCents : 0;
-    return [
-      moneyRow(part, say(part, "discount"), quote.discountCents),
-      moneyRow(part, say(part, "tax"), quote.taxCents),
-      moneyRow(part, say(part, "tip"), quote.tipCents),
-      moneyRow(part, say(part, "total"), quote.totalCents),
-      quote.creditUsed ? [say(part, "credit"), quote.creditUsed.count > 1 ? say(part, "places", { count: quote.creditUsed.count }) : "\u2713"] : null,
-      moneyRow(part, say(part, "gift"), quote.giftCents),
+    return quoteRows(part, quote).concat([
+      moneyRow(part, say(part, "extras"), addedLater(booking)),
       moneyRow(part, say(part, "paid"), booking.paid),
       moneyRow(part, say(part, "held"), held),
       isComing && quote.holdWhen === "later" && !isHeldNow ? moneyRow(part, say(part, "held_later", { day: day(quote.holdAt) }), quote.holdCents) : null,
       moneyRow(part, quote.balanceAt && isComing ? say(part, "due_card", { day: day(quote.balanceAt) }) : say(part, "due"), booking.due)
-    ];
+    ]);
+  }
+
+  /* What was added at the chair is not in the price that was agreed. While something is still due, it is what the rows
+     would otherwise be short of. */
+  function addedLater(booking) {
+    if (typeof booking.extrasCents === "number") return booking.extrasCents;
+    const quote = booking.quote || {};
+    if (!isAmount(booking.due) || typeof quote.creditCents !== "number") return 0;
+    return booking.due + (booking.paid || 0) + quote.creditCents + (quote.giftCents || 0) - (quote.totalCents || 0);
   }
 
   function calendarLink(part, booking) {
@@ -1734,11 +1987,12 @@
       clearBody(part, [
         title(part, name ? say(part, "title_named", { name: name }) : say(part, "title")),
         section("upcoming", me.upcoming, visitItem) || section("upcoming", [null], function () { return paragraph(part, "none", say(part, "none_upcoming")); }),
-        section("plan", me.plan ? [me.plan] : [], planItem),
+        section("plan", (me.plans || []).length ? me.plans : me.plan ? [me.plan] : [], planItem),
         section("credits", me.credits, creditItem),
         section("passes", me.passes, passItem),
         section("orders", me.orders, orderItem),
         section("past", me.past, pastItem),
+        section("photos", (me.photos || []).length ? [me.photos] : [], photosItem),
         section("receipts", me.receipts, receiptItem),
         section("cards", me.cards, cardItem),
         vehiclesSection(),
@@ -1775,7 +2029,7 @@
 
     function visitWords(visit) {
       return [
-        make("p", { class: cls(part, "item-when") }, timeNode(visit.start, startText(core, visit))),
+        make("p", { class: cls(part, "item-when") }, timeNode(visit.start, startText(part, visit))),
         paragraph(part, "item-what", linesText(visit.lines) + (visit.resourceName && isPerson(core, visit) ? ", " + visit.resourceName : ""))
       ];
     }
@@ -1790,22 +2044,27 @@
         inPanel(part, panel, manage(core, place, innerOpts(part, "manage", {
           token: token, level: level(part, 2), inner: part.opts.inner,
           on: function (what, detail) {
-            if (["moved", "cancelled", "form", "card"].includes(what)) isStale = true;
+            if (["moved", "changed", "cancelled", "form", "card"].includes(what)) isStale = true;
             tell(part, what, detail);
           }
         })));
       });
-      if (open) open.setAttribute("aria-label", say(part, "change") + ", " + startText(core, visit));
+      if (open) open.setAttribute("aria-label", say(part, "change") + ", " + startText(part, visit));
       return visitWords(visit).concat(open ? buttons(part, open) : []);
     }
 
     function pastItem(visit) {
-      const cancelled = ["cancelled", "no_show"].includes(visit.status) ? paragraph(part, "item-note", say(visitPart, visit.status === "cancelled" ? "title_cancelled" : "title_no_show")) : null;
+      const cancelled = ["cancelled", "no_show"].includes(visit.status) ? paragraph(part, "item-note", say(borrowed(part, "manage"), visit.status === "cancelled" ? "title_cancelled" : "title_no_show")) : null;
       const kept = (visit.visit || []).map(function (field) {
         return field && field.value !== undefined && field.value !== null && typeof field.value !== "object" ? [field.label, String(field.value)] : null;
       });
-      const photos = (visit.photos || []).map(photoOf).filter(Boolean);
-      return visitWords(visit).concat([cancelled, pairs(part, "facts", kept.filter(Boolean)), photos.length ? make("div", { class: cls(part, "photos") }, photos) : null, againButton(visit, "again")]);
+      return visitWords(visit).concat([cancelled, pairs(part, "facts", kept.filter(Boolean)), photosItem(visit.photos), againButton(visit, "again", [linesText(visit.lines), dayText(core, visit.start)])]);
+    }
+
+    /* The ones the shop shared with this client. Those that belong to no visit on the page stand on their own. */
+    function photosItem(list) {
+      const photos = (list || []).map(photoOf).filter(Boolean);
+      return photos.length ? make("div", { class: cls(part, "photos") }, photos) : null;
     }
 
     function photoOf(photo) {
@@ -1815,7 +2074,14 @@
       return src ? make("img", { class: cls(part, "photo"), src: src, alt: photo.caption || "", width: photo.width, height: photo.height, loading: "lazy" }) : null;
     }
 
-    function againButton(row, words) {
+    /* Two buttons with the same words, one after the other, sound the same. When there are more of them, each one also
+       says what it is about. */
+    function tellApart(node, list, about) {
+      if (node && (list || []).length > 1) node.setAttribute("aria-label", [node.textContent].concat(about).filter(Boolean).join(", "));
+      return node;
+    }
+
+    function againButton(row, words, about) {
       if (typeof part.opts.onAgain !== "function" || !row.id) return null;
       const line = errorLine(part);
       const node = button(part, say(part, words), async function (pressed) {
@@ -1825,6 +2091,7 @@
         if (answer.ok) part.opts.onAgain(answer, row);
         else showProblem(line, problemWords(part, answer.error));
       }, "quiet");
+      tellApart(node, words === "again" ? me.past : me.orders, about);
       return make("div", {}, [line, buttons(part, node)]);
     }
 
@@ -1833,13 +2100,18 @@
       const token = order.token;
       const href = token ? pageOf(core, "order", "o", token) : null;
       return [
-        make("p", { class: cls(part, "item-when") }, [say(part, "order_number", { number: order.number || "" }), at ? ", " : null, at ? timeNode(at, whenText(core, at)) : null]),
+        make("p", { class: cls(part, "item-when") }, [say(part, "order_number", { number: order.number || "" }), at ? ", " : null, at ? timeNode(at, whenText(part, at)) : null]),
         paragraph(part, "item-what", linesText(order.lines)),
-        paragraph(part, "item-note", say(orderPart, "status_" + order.status)),
+        paragraph(part, "item-note", say(borrowed(part, "order"), "status_" + order.status)),
         paragraph(part, "item-money", cash(part, (order.quote || {}).totalCents || 0)),
-        href ? buttons(part, link(part, href, say(donePart, "order"))) : null,
-        againButton(order, "order_again")
+        href ? buttons(part, follow(order, href)) : null,
+        againButton(order, "order_again", [say(part, "order_number", { number: order.number || "" })])
       ];
+    }
+
+    function follow(order, href) {
+      const words = say(borrowed(part, "done"), "order");
+      return tellApart(link(part, href, words), me.orders, [say(part, "order_number", { number: order.number || "" })]);
     }
 
     /* ---- money ---- */
@@ -1884,10 +2156,25 @@
         const panel = openPanel(part, opener, say(part, "pass_code"));
         add(panel.box, codeBox(part, shown).concat(buttons(part, button(part, say(part, "close"), function () { closePanel(part, true); }, "quiet"))));
       });
+      tellApart(open, me.passes, [name]);
       return [paragraph(part, "item-what", name), isAmount(pass.balanceCents) ? paragraph(part, "item-money", cash(part, pass.balanceCents)) : null, paragraph(part, "item-note", left), open ? buttons(part, open) : null];
     }
 
     /* ---- the plan ---- */
+
+    function spanWords(plan) {
+      return say(part, { week: "per_week", year: "per_year" }[plan.interval] || "per_month");
+    }
+
+    /* Most people have one plan. With more of them the core has to be told which one is meant. */
+    function whichPlan(plan) {
+      return (me.plans || []).length > 1 ? { id: plan.id } : undefined;
+    }
+
+    /* The buttons of the second plan say which plan they are for. */
+    function planButton(plan, words, open) {
+      return tellApart(button(part, say(part, words), open, "quiet"), me.plans, [plan.name]);
+    }
 
     /* plan.id is this person's own plan, plan.planId which of the shop's plans it is. */
     function planItem(plan) {
@@ -1895,8 +2182,8 @@
       const left = (plan.left || {}).period;
       const lines = [
         paragraph(part, "item-what", plan.name),
-        isAmount(plan.priceCents) ? paragraph(part, "item-money", say(part, "plan_price", { amount: cash(part, plan.priceCents), interval: plan.interval || "month" })) : null,
-        typeof left === "number" ? paragraph(part, "item-note", say(part, "plan_left", { left: left, interval: plan.interval || "month" })) : null
+        isAmount(plan.priceCents) ? paragraph(part, "item-money", say(part, "plan_price", { amount: cash(part, plan.priceCents), interval: spanWords(plan) })) : null,
+        typeof left === "number" ? paragraph(part, "item-note", say(part, "plan_left", { left: left, interval: spanWords(plan) })) : null
       ];
       if (plan.endsAt) return lines.concat(paragraph(part, "item-note", say(part, "plan_ends", { day: dayText(core, plan.endsAt) })));
       lines.push(plan.status === "past_due" ? make("p", { class: cls(part, "item-note") + " is-error", text: say(part, "plan_due") })
@@ -1907,9 +2194,9 @@
         return one.interval === plan.interval && one.id !== (next ? next.planId : plan.planId);
       });
       return lines.concat(buttons(part, [
-        others.length ? button(part, say(part, "plan_switch"), function (opener) { openSwitch(opener, others); }, "quiet") : null,
-        button(part, say(part, "plan_card"), openPlanCard, "quiet"),
-        button(part, say(part, "plan_stop"), function (opener) { openStop(opener, plan); }, "quiet")
+        others.length ? planButton(plan, "plan_switch", function (opener) { openSwitch(opener, plan, others); }) : null,
+        planButton(plan, "plan_card", function (opener) { openPlanCard(opener, plan); }),
+        planButton(plan, "plan_stop", function (opener) { openStop(opener, plan); })
       ]));
     }
 
@@ -1918,17 +2205,17 @@
       const panel = openPanel(part, opener, say(part, "plan_stop_title"));
       askFirst(part, panel, {
         ask: end ? say(part, "plan_stop_ask", { day: dayText(core, end) }) : say(part, "plan_stop_ask_plain"), yes: say(part, "plan_stop_yes"), no: say(part, "plan_stop_no")
-      }, function () { return core.account.stopPlan(); }, function () { done("plan_stopped", "plan"); });
+      }, function () { return core.account.stopPlan(whichPlan(plan)); }, function () { done("plan_stopped", "plan"); });
     }
 
-    function openSwitch(opener, others) {
+    function openSwitch(opener, mine, others) {
       const panel = openPanel(part, opener, say(part, "plan_switch_title"));
       const line = errorLine(part);
       add(panel.box, [paragraph(part, "outcome", say(part, "plan_switch_note")), line, buttons(part, others.map(function (plan) {
-        const words = say(part, "plan_switch_yes", { name: plan.name }) + ", " + say(part, "plan_price", { amount: cash(part, plan.priceCents), interval: plan.interval });
+        const words = say(part, "plan_switch_yes", { name: plan.name }) + ", " + say(part, "plan_price", { amount: cash(part, plan.priceCents), interval: spanWords(plan) });
         return button(part, words, async function (node) {
           showProblem(line, "");
-          const answer = await press(part, node, function () { return core.account.changePlan({ planId: plan.id }); });
+          const answer = await press(part, node, function () { return core.account.changePlan(Object.assign({ planId: plan.id }, whichPlan(mine))); });
           if (!answer) return;
           if (answer.ok) done("plan_switched", "plan", { name: plan.name });
           else showProblem(line, problemWords(part, answer.error));
@@ -1936,8 +2223,8 @@
       }).concat(button(part, say(part, "back"), function () { closePanel(part, true); }, "quiet")))]);
     }
 
-    async function openPlanCard(opener) {
-      const answer = await press(part, opener, function () { return core.account.planCard(); });
+    async function openPlanCard(opener, plan) {
+      const answer = await press(part, opener, function () { return core.account.planCard(whichPlan(plan)); });
       if (!answer) return;
       const panel = openPanel(part, opener, say(part, "plan_card_title"));
       openCardStep(part, panel, answer, function () { done("plan_card_saved", "plan"); });
@@ -2051,11 +2338,6 @@
     }
   }
 
-  // For borrowing a sentence of another part.
-  const visitPart = { name: "manage", opts: {} };
-  const orderPart = { name: "order", opts: {} };
-  const donePart = { name: "done", opts: {} };
-
   /* The token in a link the core made: "...#in=abc" -> "abc". */
   function tokenIn(href, mark) {
     const found = new RegExp("#(?:.*&)?" + mark + "=([^&]+)").exec(String(href || ""));
@@ -2134,7 +2416,6 @@
       const isToday = at && core.time.parts(at).date === core.time.today();
       const time = isOpen && at ? make("p", { class: cls(part, "when") }, timeNode(at, say(part, isToday ? "pickup" : "pickup_day", { time: clock(core, at), day: dayText(core, at) }))) : null;
       const ahead = place ? place.ahead : 0;
-      const quote = current.quote || {};
       const isLive = isOpen || current.status === "ready";
       clearBody(part, [
         title(part, current.number ? say(part, "title", { number: current.number }) : say(part, "title_plain")),
@@ -2142,11 +2423,9 @@
         time,
         current.status === "received" && ahead > 0 ? paragraph(part, "line", say(part, ahead === 1 ? "ahead_one" : "ahead", { count: ahead })) : null,
         linesList(part, current.lines),
-        pairs(part, "money", [
-          moneyRow(part, say(part, "discount"), quote.discountCents), moneyRow(part, say(part, "tax"), quote.taxCents), moneyRow(part, say(part, "tip"), quote.tipCents),
-          moneyRow(part, say(part, "total"), quote.totalCents), moneyRow(part, say(part, "gift"), quote.giftCents), moneyRow(part, say(part, "paid"), current.paid),
-          isLive ? moneyRow(part, say(part, "due"), current.due) : null
-        ]),
+        pairs(part, "money", quoteRows(part, current.quote).concat([
+          moneyRow(part, say(part, "paid"), current.paid), isLive ? moneyRow(part, say(part, "due"), current.due) : null
+        ])),
         placeOf(),
         buttons(part, [can.cancel ? button(part, say(part, "cancel"), openCancel, "quiet") : null].concat(isLive ? contactLinks(part) : []))
       ]);
@@ -2174,7 +2453,7 @@
 
   /* The code in its groups, a button to copy it and the QR. Used by the account, a purchase and a gift. */
   function codeBox(part, shown) {
-    const words = { name: "purchase", opts: part.name === "purchase" ? part.opts : {} };
+    const words = borrowed(part, "purchase");
     const groups = String(shown).split("-");
     const code = make("p", { class: cls(part, "code") }, groups.reduce(function (all, group, at) {
       return all.concat(at ? "-" : [], make("span", { class: cls(part, "group"), text: group }));
@@ -2279,6 +2558,7 @@
         about(bought),
         isPaid ? vouchers.map(voucherBox) : null,
         isPaid ? kindWords(bought, vouchers) : null,
+        isPaid ? pairs(part, "money", quoteRows(part, bought.quote).concat([moneyRow(part, say(part, "paid"), bought.paid)])) : null,
         buttons(part, [
           isPaid && vouchers.some(function (voucher) { return voucher.shown || voucher.code; }) ? button(part, say(part, "print"), function () { printPart(part); }, "quiet") : null,
           now.canCancel ? button(part, say(part, "cancel"), openCancel, "quiet") : null
@@ -2470,7 +2750,7 @@
     }
 
     function summary(rows) {
-      return pairs(part, "money", (rows || []).map(function (row) { return [row.label, cash(part, row.cents)]; }));
+      return pairs(part, "money", summaryRows(part, rows));
     }
 
     function drawPaid(words, focus) {
@@ -2621,7 +2901,7 @@
       const isToday = at && core.time.parts(at).date === core.time.today();
       const words = at ? say(borrowed(part, "order"), isToday ? "pickup" : "pickup_day", { time: clock(core, at), day: dayText(core, at) }) : null;
       return [at ? make("p", { class: cls(part, "when") }, timeNode(at, words)) : null, linesList(part, row.lines),
-        pairs(part, "money", [moneyRow(part, say(borrowed(part, "order"), "total"), (row.quote || {}).totalCents), moneyRow(part, say(borrowed(part, "order"), "paid"), row.paid)])];
+        pairs(part, "money", paidRows())];
     }
 
     function drawPurchase() {
@@ -2633,8 +2913,13 @@
       return [
         paragraph(part, "what", line ? line.name : (known || {}).name),
         row.kind === "gift" && to.email && !isWaiting ? paragraph(part, "state", say(part, isLater ? "gift_later" : "gift_now", { email: to.email, day: isLater ? dayText(core, detail.deliverAt) : "" })) : null,
-        pairs(part, "money", [moneyRow(part, say(borrowed(part, "order"), "paid"), row.paid)])
+        pairs(part, "money", paidRows())
       ];
+    }
+
+    function paidRows() {
+      const facts = borrowed(part, "order");
+      return quoteRows(facts, row.quote).concat([moneyRow(facts, say(facts, "paid"), row.paid), isWaiting ? null : moneyRow(facts, say(facts, "due"), kind === "order" ? row.due : 0)]);
     }
 
     function links() {
@@ -2650,9 +2935,10 @@
     }
   }
 
-  /* The same part, speaking and drawing with another part's words, under its own class names. */
+  /* The same part, speaking and drawing with another part's words, under its own class names. A sentence the site
+     replaced for that other part (inner) or for this one counts here too. */
   function borrowed(part, name) {
-    const words = Object.assign({}, WORDS[name], part.opts.text);
+    const words = Object.assign({}, WORDS[name], ((part.opts.inner || {})[name] || {}).text, part.opts.text);
     return Object.assign({}, part, { opts: Object.assign({}, part.opts, { text: words }) });
   }
 
@@ -2685,15 +2971,18 @@
     function draw(answer) {
       const entry = answer.wait;
       const isOver = entry.status === "gone" || entry.status === "booked";
-      const words = { what: linesText(withNames(entry.lines)), day: dateText(core, entry.date) };
+      // For one day, or for any day up to another one.
+      const isSpan = !!entry.until && entry.until > entry.date;
+      const words = { what: linesText(withNames(entry.lines)), day: dateText(core, entry.date), until: isSpan ? dateText(core, entry.until) : "" };
+      const own = function (key) { return isSpan ? key + "_until" : key; };
       const free = answer.slots || [];
       const canPick = typeof part.opts.onPick === "function";
       part.root.setAttribute("data-status", entry.status);
       clearBody(part, [
-        title(part, say(part, "title")), paragraph(part, "lines", say(part, "asked", words)),
-        isOver ? paragraph(part, "state", say(part, entry.status)) : paragraph(part, "state", say(part, free.length ? "free" : "none", words)),
+        title(part, say(part, "title")), paragraph(part, "lines", say(part, own("asked"), words)),
+        isOver ? paragraph(part, "state", say(part, entry.status)) : paragraph(part, "state", say(part, own(free.length ? "free" : "none"), words)),
         isOver || !free.length ? null : make("ul", { class: cls(part, "slots") }, free.map(function (slot) {
-          const text = slot.label || clock(core, slot.start);
+          const text = isSpan ? whenText(part, slot.start) : slot.label || clock(core, slot.start);
           return make("li", { class: cls(part, "slot") }, canPick ? button(part, text, function () { part.opts.onPick(slot, entry); }) : timeNode(slot.start, text));
         })),
         isOver ? null : buttons(part, button(part, say(part, "leave"), leave, "quiet"))

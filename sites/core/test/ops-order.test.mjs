@@ -1614,7 +1614,8 @@ test("a day at the lunch counter: pickup times that fill up, a phone order, one 
   for (const status of ["making", "ready"]) await move(rig, kim, status);
   await rig.refused("admin.order.status", { id: kim, status: "picked_up" }, "conflict", rig.staff);
   await move(rig, kim, "picked_up", { pay: "cash", expectCents: 1401 });
-  assert.equal((await rig.call("pay.link.start", { token: phone.link.token })).ok, false);
+  const again = await rig.ok("pay.link.start", { token: phone.link.token });
+  assert.deepEqual([again.paid, again.payment], [true, null]);
   for (const status of ["making", "ready", "picked_up"]) await move(rig, soon.id, status);
 
   rig.clock.set("2027-01-05 22:05");

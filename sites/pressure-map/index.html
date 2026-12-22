@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Rhomboid, Culver City: massage booked by where it hurts</title>
+<meta name="description" content="Demo of a massage studio in Culver City. Mark where it hurts and how hard we should press, and see the session, the price and the next open times.">
+<meta name="theme-color" content="#1B1D1F">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -5 26 26'%3E%3Crect x='-2' y='-5' width='26' height='26' fill='%23A7CDBD'/%3E%3Cpath d='M6 1h15l-5 14H1z' fill='none' stroke='%231B1D1F' stroke-width='2.4'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/spectral-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/albert-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.className = "js";</script>
+<script defer src="shop.js"></script>
+<script defer src="../core/engine.js"></script>
+<script defer src="../core/core.js"></script>
+<script defer src="../core/kit/move.js"></script>
+<script defer src="figure.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<svg class="symbols" width="0" height="0" aria-hidden="true" focusable="false">
+  <symbol id="m-light" viewBox="0 0 20 20"><circle cx="10" cy="10" r="4"/></symbol>
+  <symbol id="m-firm" viewBox="0 0 20 20"><circle cx="10" cy="10" r="3"/><circle cx="10" cy="10" r="7"/></symbol>
+  <symbol id="m-deep" viewBox="0 0 20 20"><circle class="dot" cx="10" cy="10" r="2"/><circle cx="10" cy="10" r="5.2"/><circle cx="10" cy="10" r="8.4"/></symbol>
+  <symbol id="m-avoid" viewBox="0 0 20 20"><path d="M4 4l12 12M16 4L4 16"/></symbol>
+</svg>
+
+<p class="demo">Demo site: sample prices, hours and address</p>
+
+<header class="head">
+  <a class="name" href="#chart"><svg width="22" height="16" viewBox="0 0 22 16" aria-hidden="true"><path d="M6 1h15l-5 14H1z"/></svg>Rhomboid</a>
+  <nav aria-label="Main">
+    <a href="#prices">Prices</a>
+    <a href="#find">Find us</a>
+    <a href="account.html" data-account>Sign in</a>
+  </nav>
+</header>
+<p class="offline" id="offline" role="status" hidden>You're offline. Your marks are kept on this phone. Booking needs a connection.</p>
+
+<main>
+<div class="desk">
+
+  <section class="chart" id="chart" aria-labelledby="ask">
+    <div class="ask">
+      <h1 id="ask">Where does it hurt?</h1>
+      <p class="left-on" id="left-on" hidden></p>
+      <p class="how needs-js">Pick a pressure, then tap the body or a name.</p>
+      <p class="how without-js">Booking online needs JavaScript. Call <a href="tel:+13105550164">(310) 555-0164</a> and tell us where it hurts.</p>
+      <div class="key needs-js" id="key" role="radiogroup" aria-label="Pressure" aria-describedby="status">
+        <label><input type="radio" name="brush" value="light"><span><svg class="mk" width="20" height="20" aria-hidden="true"><use href="#m-light"/></svg>Light</span></label>
+        <label><input type="radio" name="brush" value="firm" checked><span><svg class="mk" width="20" height="20" aria-hidden="true"><use href="#m-firm"/></svg>Firm</span></label>
+        <label><input type="radio" name="brush" value="deep"><span><svg class="mk" width="20" height="20" aria-hidden="true"><use href="#m-deep"/></svg>Deep</span></label>
+        <label><input type="radio" name="brush" value="avoid"><span><svg class="mk" width="20" height="20" aria-hidden="true"><use href="#m-avoid"/></svg>Avoid</span></label>
+      </div>
+      <p class="status needs-js" id="status" aria-live="polite">Firm: slow and steady. You feel it working.</p>
+    </div>
+
+    <div class="figures" id="figures" data-side="back">
+      <div class="turn needs-js" role="group" aria-label="Side of the body">
+        <button type="button" data-turn="back" aria-pressed="true">Back</button><button type="button" data-turn="front" aria-pressed="false">Front</button>
+      </div>
+      <figure class="figure" id="figure-back" data-view="back">
+        <svg class="leads" viewBox="0 0 390 500" aria-hidden="true">
+          <path data-lead="head" d="M298 36L217 38"/>
+          <path data-lead="neck" d="M98 76L180 74"/>
+          <path data-lead="shoulders" d="M298 98L257 102"/>
+          <path data-lead="upper-back" d="M98 140L141 143"/>
+          <path data-lead="arms" d="M298 152L273 158"/>
+          <path data-lead="mid-back" d="M298 202L244 194"/>
+          <path data-lead="low-back" d="M98 232L147 232"/>
+          <path data-lead="hips" d="M298 276L248 278"/>
+          <path data-lead="hands" d="M298 320L290 312"/>
+          <path data-lead="hamstrings" d="M98 350L147 350"/>
+          <path data-lead="calves" d="M298 428L240 426"/>
+          <path data-lead="feet" d="M98 470L146 475"/>
+        </svg>
+        <div class="body-box">
+          <canvas aria-hidden="true"></canvas>
+          <svg class="shapes" viewBox="0 0 390 500" aria-hidden="true">
+            <rect class="pad" data-part="neck" x="173" y="58.5" width="44" height="28"/>
+            <rect class="pad" data-part="hands" x="88" y="285" width="44" height="44"/>
+            <rect class="pad" data-part="hands" x="258" y="285" width="44" height="44"/>
+            <rect class="pad" data-part="feet" x="144" y="449" width="44" height="44"/>
+            <rect class="pad" data-part="feet" x="202" y="449" width="44" height="44"/>
+            <path class="part" data-part="head" d="M195 13Q214.5 13 214.5 36Q214.5 51 206 60.5Q195 69 184 60.5Q175.5 51 175.5 36Q175.5 13 195 13Z"/>
+            <path class="part" data-part="neck" d="M184.5 60.9Q195 69 205.5 60.9Q206 75 212 81L178 81Q184 75 184.5 60.9Z"/>
+            <path class="part" data-part="shoulders" d="M177 84L193.5 84L193.5 117L139 117Q131 108 135 100Q139 94 148 91.5Q166 89 177 84ZM213 84L196.5 84L196.5 117L251 117Q259 108 255 100Q251 94 242 91.5Q224 89 213 84Z"/>
+            <path class="part" data-part="upper-back" d="M139 120L251 120Q249 146 245 167L145 167Q141 146 139 120Z"/>
+            <path class="part" data-part="arms" d="M119.5 131Q122 121 131 121Q140 122 139.5 133L129.5 205Q128 211 121 210Q113 209 113 202ZM112.5 215Q113 212 121 213Q129 214 128.5 219L118 286Q117 290 111.5 289Q106 288 106 284ZM270.5 131Q268 121 259 121Q250 122 250.5 133L260.5 205Q262 211 269 210Q277 209 277 202ZM277.5 215Q277 212 269 213Q261 214 261.5 219L272 286Q273 290 278.5 289Q284 288 284 284Z"/>
+            <path class="part" data-part="mid-back" d="M145.5 170L244.5 170Q243 194 241 213L149 213Q147 194 145.5 170Z"/>
+            <path class="part" data-part="low-back" d="M149 216L241 216Q240 232 245 249L145 249Q150 232 149 216Z"/>
+            <path class="part" data-part="hips" d="M144.5 252L193.5 252L193.5 306L147 303Q138 280 144.5 252ZM245.5 252L196.5 252L196.5 306L243 303Q252 280 245.5 252Z"/>
+            <path class="part" data-part="hands" d="M105.5 293Q111 291 117 293.5Q119 303 116.5 313Q113 323 107.5 322Q101 320 101.5 309Q102 300 105.5 293ZM284.5 293Q279 291 273 293.5Q271 303 273.5 313Q277 323 282.5 322Q289 320 288.5 309Q288 300 284.5 293Z"/>
+            <path class="part" data-part="hamstrings" d="M147 306L193 309Q192.5 352 187 392L154 392Q146 350 147 306ZM243 306L197 309Q197.5 352 203 392L236 392Q244 350 243 306Z"/>
+            <path class="part" data-part="calves" d="M154 395L187 395Q190 428 181 457L162 457Q149 428 154 395ZM236 395L203 395Q200 428 209 457L228 457Q241 428 236 395Z"/>
+            <path class="part" data-part="feet" d="M163 460L180.5 460Q184 468 181 475Q172 478 160 482Q148 484 147.5 478Q148 473 156 468Q161 465 163 460ZM227 460L209.5 460Q206 468 209 475Q218 478 230 482Q242 484 242.5 478Q242 473 234 468Q229 465 227 460Z"/>
+            <path class="detail" d="M195 86v2M195 92v2M195 98v2M195 104v2M195 110v2M195 116v2M195 122v2M195 128v2M195 134v2M195 140v2M195 146v2M195 152v2M195 158v2M195 164v2M195 170v2M195 176v2M195 182v2M195 188v2M195 194v2M195 200v2M195 206v2M195 212v2M195 218v2M195 224v2M195 230v2M195 236v2M195 242v2"/>
+          </svg>
+        </div>
+        <ul class="names">
+          <li class="right" style="--y:36"><button type="button" data-name="head" aria-pressed="false" disabled><span>Head</span></button></li>
+          <li class="left" style="--y:76"><button type="button" data-name="neck" aria-pressed="false" disabled><span>Neck</span></button></li>
+          <li class="right" style="--y:98"><button type="button" data-name="shoulders" aria-pressed="false" disabled><span>Shoulders</span></button></li>
+          <li class="left" style="--y:140"><button type="button" data-name="upper-back" aria-pressed="false" disabled><span>Upper back</span></button></li>
+          <li class="right" style="--y:152"><button type="button" data-name="arms" aria-pressed="false" disabled><span>Arms</span></button></li>
+          <li class="right" style="--y:202"><button type="button" data-name="mid-back" aria-pressed="false" disabled><span>Mid back</span></button></li>
+          <li class="left" style="--y:232"><button type="button" data-name="low-back" aria-pressed="false" disabled><span>Low back</span></button></li>
+          <li class="right" style="--y:276"><button type="button" data-name="hips" aria-pressed="false" disabled><span>Hips</span></button></li>
+          <li class="right" style="--y:320"><button type="button" data-name="hands" aria-pressed="false" disabled><span>Hands</span></button></li>
+          <li class="left" style="--y:350"><button type="button" data-name="hamstrings" aria-pressed="false" disabled><span>Hamstrings</span></button></li>
+          <li class="right" style="--y:428"><button type="button" data-name="calves" aria-pressed="false" disabled><span>Calves</span></button></li>
+          <li class="left" style="--y:470"><button type="button" data-name="feet" aria-pressed="false" disabled><span>Feet</span></button></li>
+        </ul>
+        <figcaption>Back</figcaption>
+      </figure>
+      <figure class="figure" id="figure-front" data-view="front">
+        <svg class="leads" viewBox="0 0 390 500" aria-hidden="true">
+          <path data-lead="jaw" d="M298 36L214 47"/>
+          <path data-lead="front-neck" d="M98 76L180 74"/>
+          <path data-lead="front-shoulders" d="M298 98L257 102"/>
+          <path data-lead="chest" d="M98 140L141 143"/>
+          <path data-lead="arms" d="M298 152L273 158"/>
+          <path data-lead="ribs" d="M298 202L244 194"/>
+          <path data-lead="stomach" d="M98 232L147 232"/>
+          <path data-lead="hip-flexors" d="M298 276L248 278"/>
+          <path data-lead="hands" d="M298 320L290 312"/>
+          <path data-lead="quads" d="M98 350L147 350"/>
+          <path data-lead="shins" d="M298 428L240 426"/>
+          <path data-lead="feet" d="M98 470L146 475"/>
+        </svg>
+        <div class="body-box">
+          <canvas aria-hidden="true"></canvas>
+          <svg class="shapes" viewBox="0 0 390 500" aria-hidden="true">
+            <rect class="pad" data-part="front-neck" x="173" y="58.5" width="44" height="28"/>
+            <rect class="pad" data-part="hands" x="88" y="285" width="44" height="44"/>
+            <rect class="pad" data-part="hands" x="258" y="285" width="44" height="44"/>
+            <rect class="pad" data-part="feet" x="144" y="449" width="44" height="44"/>
+            <rect class="pad" data-part="feet" x="202" y="449" width="44" height="44"/>
+            <path class="part" data-part="jaw" d="M195 13Q214.5 13 214.5 36Q214.5 51 206 60.5Q195 69 184 60.5Q175.5 51 175.5 36Q175.5 13 195 13Z"/>
+            <path class="part" data-part="front-neck" d="M184.5 60.9Q195 69 205.5 60.9Q206 75 212 81L178 81Q184 75 184.5 60.9Z"/>
+            <path class="part" data-part="front-shoulders" d="M177 84L193.5 84L193.5 117L139 117Q131 108 135 100Q139 94 148 91.5Q166 89 177 84ZM213 84L196.5 84L196.5 117L251 117Q259 108 255 100Q251 94 242 91.5Q224 89 213 84Z"/>
+            <path class="part" data-part="chest" d="M139 120L251 120Q249 146 245 167L145 167Q141 146 139 120Z"/>
+            <path class="part" data-part="arms" d="M119.5 131Q122 121 131 121Q140 122 139.5 133L129.5 205Q128 211 121 210Q113 209 113 202ZM112.5 215Q113 212 121 213Q129 214 128.5 219L118 286Q117 290 111.5 289Q106 288 106 284ZM270.5 131Q268 121 259 121Q250 122 250.5 133L260.5 205Q262 211 269 210Q277 209 277 202ZM277.5 215Q277 212 269 213Q261 214 261.5 219L272 286Q273 290 278.5 289Q284 288 284 284Z"/>
+            <path class="part" data-part="ribs" d="M145.5 170L244.5 170Q243 194 241 213L149 213Q147 194 145.5 170Z"/>
+            <path class="part" data-part="stomach" d="M149 216L241 216Q240 232 245 249L145 249Q150 232 149 216Z"/>
+            <path class="part" data-part="hip-flexors" d="M144.5 252L193.5 252L193.5 306L147 303Q138 280 144.5 252ZM245.5 252L196.5 252L196.5 306L243 303Q252 280 245.5 252Z"/>
+            <path class="part" data-part="hands" d="M105.5 293Q111 291 117 293.5Q119 303 116.5 313Q113 323 107.5 322Q101 320 101.5 309Q102 300 105.5 293ZM284.5 293Q279 291 273 293.5Q271 303 273.5 313Q277 323 282.5 322Q289 320 288.5 309Q288 300 284.5 293Z"/>
+            <path class="part" data-part="quads" d="M147 306L193 309Q192.5 352 187 392L154 392Q146 350 147 306ZM243 306L197 309Q197.5 352 203 392L236 392Q244 350 243 306Z"/>
+            <path class="part" data-part="shins" d="M154 395L187 395Q190 428 181 457L162 457Q149 428 154 395ZM236 395L203 395Q200 428 209 457L228 457Q241 428 236 395Z"/>
+            <path class="part" data-part="feet" d="M163 460L180.5 460Q184 468 181 475Q172 478 160 482Q148 484 147.5 478Q148 473 156 468Q161 465 163 460ZM227 460L209.5 460Q206 468 209 475Q218 478 230 482Q242 484 242.5 478Q242 473 234 468Q229 465 227 460Z"/>
+            <path class="detail" d="M188 92Q170 96 154 94M202 92Q220 96 236 94M193.4 232a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0M162 386q8 -5 16 0M212 386q8 -5 16 0"/>
+          </svg>
+        </div>
+        <ul class="names">
+          <li class="right" style="--y:36"><button type="button" data-name="jaw" aria-pressed="false" disabled><span>Jaw</span></button></li>
+          <li class="left" style="--y:76"><button type="button" data-name="front-neck" aria-pressed="false" disabled><span>Neck</span></button></li>
+          <li class="right" style="--y:98"><button type="button" data-name="front-shoulders" aria-pressed="false" disabled><span>Shoulders</span></button></li>
+          <li class="left" style="--y:140"><button type="button" data-name="chest" aria-pressed="false" disabled><span>Chest</span></button></li>
+          <li class="right" style="--y:152"><button type="button" data-name="arms" aria-pressed="false" disabled><span>Arms</span></button></li>
+          <li class="right" style="--y:202"><button type="button" data-name="ribs" aria-pressed="false" disabled><span>Ribs</span></button></li>
+          <li class="left" style="--y:232"><button type="button" data-name="stomach" aria-pressed="false" disabled><span>Stomach</span></button></li>
+          <li class="right" style="--y:276"><button type="button" data-name="hip-flexors" aria-pressed="false" disabled><span>Hip flexors</span></button></li>
+          <li class="right" style="--y:320"><button type="button" data-name="hands" aria-pressed="false" disabled><span>Hands</span></button></li>
+          <li class="left" style="--y:350"><button type="button" data-name="quads" aria-pressed="false" disabled><span>Quads</span></button></li>
+          <li class="right" style="--y:428"><button type="button" data-name="shins" aria-pressed="false" disabled><span>Shins</span></button></li>
+          <li class="left" style="--y:470"><button type="button" data-name="feet" aria-pressed="false" disabled><span>Feet</span></button></li>
+        </ul>
+        <figcaption>Front</figcaption>
+      </figure>
+    </div>
+    <p class="kept needs-js" id="kept" hidden>Kept on this phone. <button type="button" class="link" id="clear">Clear</button></p>
+  </section>
+
+  <section class="session needs-js" id="session" aria-labelledby="session-head">
+    <h2 id="session-head">Your session</h2>
+    <div class="marked" id="marked" hidden>
+      <h3>You marked</h3>
+      <ul id="marked-list"></ul>
+    </div>
+    <p class="total" id="total">60 minutes, $130</p>
+    <div class="minutes" id="minutes" aria-hidden="true"><i class="rest" style="--m:60"></i></div>
+    <p class="why" id="why">Nothing marked. A 60 covers the whole body at an even pressure.</p>
+    <fieldset class="lengths" id="lengths">
+      <legend class="vh">How long</legend>
+      <label><input type="radio" name="length" value="massage-30"><span><b>30 minutes</b><b class="cost" data-price="massage-30">$75</b><small></small></span></label>
+      <label><input type="radio" name="length" value="massage-60" checked><span><b>60 minutes</b><b class="cost" data-price="massage-60">$130</b><small></small></span></label>
+      <label><input type="radio" name="length" value="massage-90"><span><b>90 minutes</b><b class="cost" data-price="massage-90">$185</b><small></small></span></label>
+      <label><input type="radio" name="length" value="massage-120"><span><b>120 minutes</b><b class="cost" data-price="massage-120">$240</b><small></small></span></label>
+    </fieldset>
+    <p class="other-back" id="other-back" hidden><button type="button" class="link" id="use-map">Book a massage from the chart instead</button></p>
+    <a class="btn wide-only" id="go" href="#times">See times for a 60</a>
+  </section>
+
+  <div class="extras needs-js">
+    <fieldset class="adds" id="adds">
+      <legend>Add to it</legend>
+      <p>These happen inside your session and don't make it longer.</p>
+      <label><input type="checkbox" name="add" value="cupping"><span>Cupping<b class="cost" data-option="cupping">$20</b></span></label>
+      <label><input type="checkbox" name="add" value="stones"><span>Hot stones<b class="cost" data-option="stones">$25</b></span></label>
+      <label><input type="checkbox" name="add" value="scalp"><span>Scalp oil<b class="cost" data-option="scalp">$15</b></span></label>
+    </fieldset>
+    <div class="tell">
+      <label for="note">One side only, an injury, a surgery?</label>
+      <textarea id="note" name="note" rows="3" maxlength="140" autocomplete="off" aria-describedby="note-left"></textarea>
+      <p id="note-left">Your therapist reads this before you come.</p>
+    </div>
+    <div class="onward narrow-only">
+      <a class="btn" id="go-narrow" href="#times">See times for a 60</a>
+      <a class="link" href="#chart">Back to the chart</a>
+    </div>
+  </div>
+</div>
+
+<section class="times needs-js" id="times" aria-labelledby="times-head">
+  <div class="pick">
+  <h2 id="times-head"><span>Pick a time</span></h2>
+    <fieldset class="who" id="who">
+      <legend>Who?</legend>
+      <div class="who-row">
+        <label><input type="radio" name="who" value="" checked><span><b>First available</b><small></small></span></label>
+        <label><input type="radio" name="who" value="dana"><span><b>Dana</b><small></small></span></label>
+        <label><input type="radio" name="who" value="luis"><span><b>Luis</b><small></small></span></label>
+        <label><input type="radio" name="who" value="kris"><span><b>Kris</b><small></small></span></label>
+      </div>
+    </fieldset>
+    <div class="trouble" id="trouble" role="alert" tabindex="-1" hidden></div>
+    <div class="days" id="days" aria-live="off"></div>
+    <button type="button" class="btn quiet" id="more">Show more days</button>
+  </div>
+  <form class="hold is-empty" id="hold" novalidate>
+    <h3 id="hold-head" tabindex="-1">Hold it</h3>
+    <div id="hold-empty">
+      <p class="summary" id="hold-now">60 minutes, $130</p>
+      <p class="summary-marks" id="hold-marks">Nothing marked yet.</p>
+      <p class="terms">Pick a time and it shows here. Nothing is charged when you book.</p>
+    </div>
+    <div id="hold-on" hidden>
+      <p class="summary" id="summary"></p>
+      <p class="summary-marks" id="summary-marks"></p>
+      <div id="fields">
+        <div class="field">
+          <label for="name">Your name</label>
+          <input id="name" name="name" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" maxlength="80" required>
+          <p class="wrong" id="name-wrong" hidden></p>
+        </div>
+        <div class="field">
+          <label for="email">Your email</label>
+          <input id="email" name="email" type="email" autocomplete="email" inputmode="email" enterkeyhint="done" maxlength="120" required>
+          <p class="wrong" id="email-wrong" hidden></p>
+        </div>
+        <label class="keep"><input type="checkbox" id="keep-me"><span>Remember me on this device</span></label>
+      </div>
+      <p class="for-whom" id="for-whom" hidden></p>
+      <button type="button" class="link" id="other-card" hidden></button>
+      <p class="until" id="until" tabindex="-1" hidden></p>
+      <div class="card-step" id="card-step" hidden></div>
+      <p class="terms" id="terms"></p>
+      <button type="submit" class="btn" id="commit">Hold it with a card</button>
+      <p class="wrong" id="hold-wrong" role="alert" hidden></p>
+      <div class="next-step" id="next-step"></div>
+      <button type="button" class="link" id="go-back" hidden>Go back</button>
+    </div>
+    <div class="done" id="done" hidden></div>
+  </form>
+</section>
+
+<section class="prices" id="prices" aria-labelledby="prices-head">
+  <h2 id="prices-head"><span>Prices</span></h2>
+  <div class="aside">
+    <p class="lead">We don't sell Swedish, deep tissue and sports as three different massages. You choose the pressure, part by part.</p>
+    <p>You pay after the session. Tips are up to you. At checkout we offer 18, 20 and 22 percent, or type your own.</p>
+  </div>
+  <div class="body">
+    <div>
+    <table class="rates">
+      <thead><tr><th scope="col">Minutes</th><th scope="col"><span class="vh">What fits</span></th><th scope="col">Price</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><span class="vh">Massage, </span>30<span class="vh"> minutes</span></th><td><span class="minutes" style="--of:25" aria-hidden="true"><i class="work" style="--m:15"><svg class="mk" width="20" height="20"><use href="#m-firm"/></svg></i><i class="work" style="--m:15"><svg class="mk" width="20" height="20"><use href="#m-firm"/></svg></i></span>Two areas, nothing else</td><td><a href="#find" data-length="massage-30" data-price="massage-30">$75</a></td></tr>
+        <tr><th scope="row"><span class="vh">Massage, </span>60<span class="vh"> minutes</span></th><td><span class="minutes" style="--of:50" aria-hidden="true"><i class="work" style="--m:15"><svg class="mk" width="20" height="20"><use href="#m-firm"/></svg></i><i class="work" style="--m:15"><svg class="mk" width="20" height="20"><use href="#m-firm"/></svg></i><i class="rest" style="--m:30"></i></span>Two areas and the rest of you</td><td><a href="#find" data-length="massage-60" data-price="massage-60">$130</a></td></tr>
+        <tr><th scope="row"><span class="vh">Massage, </span>90<span class="vh"> minutes</span></th><td><span class="minutes" style="--of:75" aria-hidden="true"><i class="work" style="--m:15"><svg class="mk" width="20" height="20"><use href="#m-firm"/></svg></i><i class="work" style="--m:15"><svg class="mk" width="20" height="20"><use href="#m-firm"/></svg></i><i class="work" style="--m:15"><svg class="mk" width="20" height="20"><use href="#m-firm"/></svg></i><i class="work" style="--m:15"><svg class="mk" width="20" height="20"><use href="#m-firm"/></svg></i><i class="rest" style="--m:30"></i></span>Four areas and the rest of you</td><td><a href="#find" data-length="massage-90" data-price="massage-90">$185</a></td></tr>
+        <tr><th scope="row"><span class="vh">Massage, </span>120<span class="vh"> minutes</span></th><td><span class="minutes" style="--of:100" aria-hidden="true"><i class="work" style="--m:15"><svg class="mk" width="20" height="20"><use href="#m-firm"/></svg></i><i class="work" style="--m:15"><svg class="mk" width="20" height="20"><use href="#m-firm"/></svg></i><i class="work" style="--m:15"><svg class="mk" width="20" height="20"><use href="#m-firm"/></svg></i><i class="work" style="--m:15"><svg class="mk" width="20" height="20"><use href="#m-firm"/></svg></i><i class="work" style="--m:15"><svg class="mk" width="20" height="20"><use href="#m-firm"/></svg></i><i class="work" style="--m:15"><svg class="mk" width="20" height="20"><use href="#m-firm"/></svg></i><i class="rest" style="--m:30"></i></span>Six areas and the rest of you</td><td><a href="#find" data-length="massage-120" data-price="massage-120">$240</a></td></tr>
+      </tbody>
+    </table>
+    <p class="hint needs-js">Tap a price to see its times.</p>
+    </div>
+
+    <div class="rates-side">
+      <div>
+        <h3>Other sessions</h3>
+        <table class="rates small">
+          <tbody>
+            <tr><th scope="row">Prenatal massage</th><td>60 minutes. Side-lying, from the second trimester.</td><td><a href="#find" data-other="prenatal-60" data-price="prenatal-60">$140</a></td></tr>
+            <tr><th scope="row">Table stretch</th><td>30 minutes. Clothed, no oil.</td><td><a href="#find" data-other="stretch-30" data-price="stretch-30">$70</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <h3>Add to a massage</h3>
+        <table class="rates small">
+          <tbody>
+            <tr><th scope="row">Cupping</th><td></td><td data-option="cupping">$20</td></tr>
+            <tr><th scope="row">Hot stones</th><td></td><td data-option="stones">$25</td></tr>
+            <tr><th scope="row">Scalp oil</th><td></td><td data-option="scalp">$15</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="people" id="people" aria-labelledby="people-head">
+  <h2 id="people-head"><span>Who you'll see</span></h2>
+  <p class="aside sample">Sample staff for this demo.</p>
+  <div class="body">
+    <ul>
+      <li data-person="dana"><h3>Dana</h3><p>Deep work on necks and shoulders.<br><span data-days>Tuesday to Saturday.</span></p><a class="link needs-js" href="#times" data-who="dana">Dana's times</a></li>
+      <li data-person="luis"><h3>Luis</h3><p>Runners, lifters and stretching.<br><span data-days>Monday to Friday.</span></p><a class="link needs-js" href="#times" data-who="luis">Luis's times</a></li>
+      <li data-person="kris"><h3>Kris</h3><p>Prenatal and lighter pressure.<br><span data-days>Wednesday to Sunday.</span></p><a class="link needs-js" href="#times" data-who="kris">Kris's times</a></li>
+    </ul>
+  </div>
+</section>
+
+<section class="before" id="before" aria-labelledby="before-head">
+  <h2 id="before-head"><span>Before you come</span></h2>
+  <div class="body">
+    <ul class="advice">
+      <li>Come five minutes early. We start and end on time.</li>
+      <li>Undress as far as you're comfortable. You're under a sheet the whole time.</li>
+      <li>Tell us about injuries, surgery, pregnancy or blood thinners. The note box is for that.</li>
+      <li>Sore the next day is normal after deep work. Sharp pain on the table is not. Say so and we change it.</li>
+    </ul>
+    <div class="terms-all" id="policies">
+      <h3>If you can't make it</h3>
+      <p>A card holds your time, and nothing is charged when you book. Move or cancel free until 24 hours before. Booked with less than 24 hours to go? Then you have 15 minutes to cancel free.</p>
+      <table class="fees">
+        <thead><tr><th scope="col">Minutes</th><th scope="col">Cancel after that</th><th scope="col">Don't come</th></tr></thead>
+        <tbody>
+          <tr data-fee="massage-30"><th scope="row">30</th><td>$37.50</td><td>$75</td></tr>
+          <tr data-fee="massage-60"><th scope="row">60</th><td>$65</td><td>$130</td></tr>
+          <tr data-fee="massage-90"><th scope="row">90</th><td>$92.50</td><td>$185</td></tr>
+          <tr data-fee="massage-120"><th scope="row">120</th><td>$120</td><td>$240</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="find" id="find" aria-labelledby="find-head">
+  <h2 id="find-head"><span>Find us</span></h2>
+  <div class="body">
+    <div class="where">
+      <p class="address">3327 Orrin Street, <br>Culver City, CA 90232</p>
+      <p>Two-hour street parking on Orrin. Two spaces behind us.</p>
+      <p class="find-links"><a class="btn" href="https://www.google.com/maps/search/?api=1&amp;query=3327%20Orrin%20Street%2C%20Culver%20City%2C%20CA%2090232" target="_blank" rel="noopener">Get directions</a>
+      <a class="btn quiet" href="tel:+13105550164">Call (310) 555-0164</a></p>
+    </div>
+    <div class="open">
+      <p class="now needs-js" id="now" hidden></p>
+      <table class="hours" id="hours">
+        <caption class="vh">Hours</caption>
+        <tbody>
+          <tr data-day="1"><th scope="row">Monday</th><td>9:00 AM to 8:00 PM</td></tr>
+          <tr data-day="2"><th scope="row">Tuesday</th><td>9:00 AM to 8:00 PM</td></tr>
+          <tr data-day="3"><th scope="row">Wednesday</th><td>9:00 AM to 8:00 PM</td></tr>
+          <tr data-day="4"><th scope="row">Thursday</th><td>9:00 AM to 8:00 PM</td></tr>
+          <tr data-day="5"><th scope="row">Friday</th><td>9:00 AM to 8:00 PM</td></tr>
+          <tr data-day="6"><th scope="row">Saturday</th><td>9:00 AM to 6:00 PM</td></tr>
+          <tr data-day="0"><th scope="row">Sunday</th><td>9:00 AM to 6:00 PM</td></tr>
+        </tbody>
+      </table>
+      <p id="closed-days">Closed December 25.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <p class="foot-name"><svg width="22" height="16" viewBox="0 0 22 16" aria-hidden="true"><path d="M6 1h15l-5 14H1z"/></svg>Rhomboid</p>
+  <p>3327 Orrin Street, Culver City, CA 90232<br><a href="tel:+13105550164">(310) 555-0164</a></p>
+  <ul>
+    <li><a href="account.html" data-account>Sign in</a></li>
+    <li><a href="account.html">Move or cancel a booking</a></li>
+    <li><a href="#policies">Policies</a></li>
+    <li><a href="owner.html">Owner</a></li>
+  </ul>
+  <p class="foot-demo">This is a demo. The business, staff, prices, hours and address are samples.</p>
+</footer>
+
+<div class="bar needs-js" id="bar">
+  <a class="bar-text" href="#session"><span class="bar-top" id="bar-top">Nothing marked yet</span><span class="bar-main" id="bar-main">60 minutes, $130</span></a>
+  <button type="button" id="bar-go">See times</button>
+</div>
+</body>
+</html>

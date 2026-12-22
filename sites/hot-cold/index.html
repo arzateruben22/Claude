@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Rounds Bathhouse, Long Beach: sauna and cold plunge sessions</title>
+<meta name="description" content="Sauna and cold plunge in Long Beach by the 75-minute session. Twelve places in each. See which ones have room and book.">
+<meta name="theme-color" content="#DAF0F0">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23DAF0F0' d='M0 0h16v16H0z'/%3E%3Cpath fill='%230F222D' d='M1 1h4v14H1z'/%3E%3Cpath fill='%23E65A34' d='M6 1h4v14H6zM11 1h4v14h-4z'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/epilogue.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/azeret-mono.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.className = "js";</script>
+<script defer src="shop.js"></script>
+<script defer src="../core/engine.js"></script>
+<script defer src="../core/core.js"></script>
+<script defer src="../core/kit/move.js"></script>
+<script defer src="sample.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<p class="offline" id="offline" role="status" hidden>You're offline. The places shown may be out of date, and booking needs a connection.</p>
+<p class="demo">Demo site: sample prices, hours and address</p>
+
+<main>
+  <section class="sessions" id="sessions" aria-labelledby="title">
+    <p class="name">Rounds</p>
+    <h1 id="title" tabindex="-1">Sessions <span class="plain">every day</span><span class="narrow" id="title-day">today</span><span class="wide">this week</span></h1>
+
+    <p class="lead lead-narrow">Sauna and cold plunge, 75 minutes. Twelve lockers, so twelve places. <a href="#find">418 Alder St</a><span id="open-now">, Long Beach.</span></p>
+    <p class="lead lead-wide">Sauna and cold plunge, 75 minutes. <b data-price="low">$34</b> on weekdays until 3:00 PM, <b data-price="high">$42</b> evenings and weekends. <span class="needs-js">Orange is a locker taken.</span></p>
+
+    <i class="top-mark" id="top-mark"></i>
+    <div class="tabs" id="tabs" role="tablist" aria-label="Day"></div>
+
+    <div class="links">
+      <nav aria-label="On this page">
+        <a href="#prices">Prices</a>
+        <a href="#first-visit" id="new-here">First visit</a>
+        <a class="wide" href="#find">Find us</a>
+        <a href="account.html" id="sign-in">Sign in</a>
+      </nav>
+      <p class="key"><i></i>locker taken</p>
+    </div>
+
+    <div class="board" id="board">
+      <p class="call">Booking online needs JavaScript. Call <a href="tel:+15625550142">(562) 555-0142</a> and we'll book you in. This is a sample weekday.</p>
+      <ol class="rows" id="rows">
+        <li class="row" style="--t:1"><div class="hit"><span class="when"><span class="time"><b>6<i>:</i>00</b> <small>AM</small></span> <span class="kind">Quiet<span class="vh"> session</span>, <b>$34</b></span></span> <span class="count"><span class="vh">1 of 12 taken, </span><b>11</b> left</span> <span class="strip" aria-hidden="true"><i class="run"></i></span></div></li>
+        <li class="row" style="--t:4"><div class="hit"><span class="when"><span class="time"><b>7<i>:</i>30</b> <small>AM</small></span> <span class="kind">Open<span class="vh"> session</span>, <b>$34</b></span></span> <span class="count"><span class="vh">4 of 12 taken, </span><b>8</b> left</span> <span class="strip" aria-hidden="true"><i class="run"></i></span></div></li>
+        <li class="row" style="--t:4"><div class="hit"><span class="when"><span class="time"><b>9<i>:</i>00</b> <small>AM</small></span> <span class="kind">Open<span class="vh"> session</span>, <b>$34</b></span></span> <span class="count"><span class="vh">4 of 12 taken, </span><b>8</b> left</span> <span class="strip" aria-hidden="true"><i class="run"></i></span></div></li>
+        <li class="row" style="--t:3"><div class="hit"><span class="when"><span class="time"><b>10<i>:</i>30</b> <small>AM</small></span> <span class="kind">Open<span class="vh"> session</span>, <b>$34</b></span></span> <span class="count"><span class="vh">3 of 12 taken, </span><b>9</b> left</span> <span class="strip" aria-hidden="true"><i class="run"></i></span></div></li>
+        <li class="row" style="--t:12"><div class="hit"><span class="when"><span class="time"><b>12<i>:</i>00</b> <small>PM</small></span> <span class="kind">Quiet<span class="vh"> session</span>, <b>$34</b></span></span> <span class="count"><span class="vh">12 of 12 taken, </span>Full</span> <span class="strip" aria-hidden="true"><i class="run"></i></span></div></li>
+        <li class="row" style="--t:5"><div class="hit"><span class="when"><span class="time"><b>1<i>:</i>30</b> <small>PM</small></span> <span class="kind">Open<span class="vh"> session</span>, <b>$34</b></span></span> <span class="count"><span class="vh">5 of 12 taken, </span><b>7</b> left</span> <span class="strip" aria-hidden="true"><i class="run"></i></span></div></li>
+        <li class="row" style="--t:4"><div class="hit"><span class="when"><span class="time"><b>3<i>:</i>00</b> <small>PM</small></span> <span class="kind">Open<span class="vh"> session</span>, <b>$34</b></span></span> <span class="count"><span class="vh">4 of 12 taken, </span><b>8</b> left</span> <span class="strip" aria-hidden="true"><i class="run"></i></span></div></li>
+        <li class="row" style="--t:8"><div class="hit"><span class="when"><span class="time"><b>4<i>:</i>30</b> <small>PM</small></span> <span class="kind">Open<span class="vh"> session</span>, <b>$42</b></span></span> <span class="count"><span class="vh">8 of 12 taken, </span><b>4</b> left</span> <span class="strip" aria-hidden="true"><i class="run"></i></span></div></li>
+        <li class="row" style="--t:12"><div class="hit"><span class="when"><span class="time"><b>6<i>:</i>00</b> <small>PM</small></span> <span class="kind">Open<span class="vh"> session</span>, <b>$42</b></span></span> <span class="count"><span class="vh">12 of 12 taken, </span>Full</span> <span class="strip" aria-hidden="true"><i class="run"></i></span></div></li>
+        <li class="row" style="--t:10"><div class="hit"><span class="when"><span class="time"><b>7<i>:</i>30</b> <small>PM</small></span> <span class="kind">Open<span class="vh"> session</span>, <b>$42</b></span></span> <span class="count"><span class="vh">10 of 12 taken, </span><b>2</b> left</span> <span class="strip" aria-hidden="true"><i class="run"></i></span></div></li>
+        <li class="row" style="--t:4"><div class="hit"><span class="when"><span class="time"><b>9<i>:</i>00</b> <small>PM</small></span> <span class="kind">Quiet<span class="vh"> session</span>, <b>$42</b></span></span> <span class="count"><span class="vh">4 of 12 taken, </span><b>8</b> left</span> <span class="strip" aria-hidden="true"><i class="run"></i></span></div></li>
+      </ol>
+      <div class="week" id="week" role="grid" aria-label="Sessions this week, by time and day"></div>
+      <p class="vh" id="say" role="status"></p>
+    </div>
+  </section>
+
+  <div class="rest" id="rest">
+  <section class="prices" id="prices" aria-labelledby="prices-title">
+    <h2 id="prices-title">What it costs</h2>
+    <ul class="ways">
+      <li>
+        <h3><span>One session</span> <span class="sum"><b data-price="low">$34</b> or <b data-price="high">$42</b></span></h3>
+        <p><b data-price="low">$34</b> for weekday sessions that start at 3:00 PM or earlier. <b data-price="high">$42</b> for evenings and weekends.</p>
+        <p class="go needs-js"><a href="#sessions" class="to-board">See today's sessions</a></p>
+      </li>
+      <li>
+        <h3><span>Five sessions</span> <span class="sum"><b data-price="five">$175</b></span></h3>
+        <p><b data-price="five-each">$35</b> each, any session, good for a year. Share them: book a friend with your credits.</p>
+        <p class="go needs-js"><button type="button" data-buy="five" aria-expanded="false">Buy five sessions</button></p>
+      </li>
+      <li>
+        <h3><span>Monthly</span> <span class="sum"><b data-price="monthly">$149</b></span></h3>
+        <p>One session a day, any time. <span data-text="pays-off">Four evenings cost $168, so it pays from the fourth.</span> Anyone you bring is the normal price. Stop whenever you like.</p>
+        <p class="go needs-js"><button type="button" data-buy="monthly" aria-expanded="false">Start monthly</button></p>
+      </li>
+    </ul>
+    <p class="after">Robes are <b data-price="robe">$6</b>. Towels are on us.</p>
+  </section>
+
+  <section class="visit" id="first-visit" aria-labelledby="visit-title">
+    <h2 id="visit-title">How a session goes</h2>
+    <p class="say">A round is 15 minutes hot, 2 cold, 8 resting. You get three in a session.</p>
+    <div class="round" role="img" aria-label="75 minutes in three rounds. Each one is 15 minutes hot, 2 minutes cold and 8 minutes of rest.">
+      <i class="hot"></i><i class="cold"></i><i class="ease"></i><i class="hot"></i><i class="cold"></i><i class="ease"></i><i class="hot"></i><i class="cold"></i><i class="ease"></i>
+    </div>
+    <p class="round-key" aria-hidden="true"><span><i class="hot"></i><b>15</b> hot</span> <span><i class="cold"></i><b>2</b> cold</span> <span><i class="ease"></i><b>8</b> rest</span> <span>three times</span></p>
+    <ul class="temps">
+      <li>Sauna, 190°F, dry heat, water on the stones</li>
+      <li>Plunge, 45°F, two minutes is plenty</li>
+    </ul>
+    <p class="say">Skip the plunge if you like.</p>
+  </section>
+
+  <div class="pair">
+    <section class="bring" aria-labelledby="bring-title">
+      <h2 id="bring-title">What to bring</h2>
+      <ul>
+        <li><b>A swimsuit.</b> It's required.</li>
+        <li><b>A water bottle.</b> You can fill it here.</li>
+        <li><b>Nothing else.</b> Two towels and a locker come with your place.</li>
+      </ul>
+      <h3>House rules</h3>
+      <ul>
+        <li>Shower before you go in.</li>
+        <li>Phones stay in the locker.</li>
+        <li>18 and over. 16 and 17 with a parent on the same booking.</li>
+        <li>Pregnant, or a heart condition? Ask your doctor first.</li>
+      </ul>
+    </section>
+
+    <section class="rooms" aria-labelledby="rooms-title">
+      <h2 id="rooms-title">The rooms</h2>
+      <svg class="plan" viewBox="0 0 358 220" role="img" aria-label="Floor plan. From the front door and the desk you go through the lockers, the showers and the rest room to the plunge and the sauna.">
+        <path class="p-heat" d="M1 1h149v149H1z"/>
+        <path class="p-wood" d="M2 2h147v15H17v132H2z"/>
+        <path class="p-thin" d="M2 9.500h147M9.500 9.500V149M17 17h132M17 17v132"/>
+        <path class="p-ink" d="M120 108h18v18h-18z"/>
+        <g class="p-stones"><circle cx="125" cy="113" r="2.200"/><circle cx="131" cy="112.500" r="2.600"/><circle cx="134" cy="117.500" r="1.900"/><circle cx="128.500" cy="118" r="2.500"/><circle cx="124" cy="121" r="2"/><circle cx="132" cy="122" r="2.100"/></g>
+        <path class="p-water" d="M166 24h68v86h-68z"/>
+        <path class="p-steps" d="M182 93h36M182 98.500h36M182 104h36"/>
+        <path class="p-wood" d="M341 2h15v147h-15z"/>
+        <path class="p-thin" d="M341 2v147M341 51h15M341 100h15"/>
+        <path class="p-wood" d="M72 160h12v24H72z"/>
+        <path class="p-thin" d="M72 160h12v24H72z"/>
+        <g class="p-lockers" id="plan-lockers"><path d="M118 154h9v20h-9zM129 154h9v20h-9zM140 154h9v20h-9zM151 154h9v20h-9zM162 154h9v20h-9zM173 154h9v20h-9zM184 154h9v20h-9zM195 154h9v20h-9zM206 154h9v20h-9zM217 154h9v20h-9zM228 154h9v20h-9zM239 154h9v20h-9z"/></g>
+        <g class="p-showers"><circle cx="272" cy="180" r="7"/><circle cx="303" cy="180" r="7"/><circle cx="334" cy="180" r="7"/></g>
+        <path class="p-wall" d="M40 219H1V1h356v218H64M1 150h261M286 150h71M150 1v127M250 1v127M110 150v36M250 150v36M110 208v11M250 208v11"/>
+        <g class="p-words">
+          <g transform="translate(36 72)"><g class="tag"><circle r="9"/><text class="no" y="4.200">3</text><text x="15" y="4.800">Sauna</text></g></g>
+          <g transform="translate(168 133)"><g class="tag"><circle r="9"/><text class="no" y="4.200">4</text><text x="13" y="4.800">Plunge</text></g></g>
+          <g transform="translate(272 72)"><g class="tag"><circle r="9"/><text class="no" y="4.200">5</text><text x="15" y="4.800">Rest</text></g></g>
+          <g transform="translate(132 197)"><g class="tag"><circle r="9"/><text class="no" y="4.200">1</text><text x="15" y="4.800">Lockers</text></g></g>
+          <g transform="translate(272 204)"><g class="tag"><circle r="9"/><text class="no" y="4.200">2</text><text x="15" y="4.800">Showers</text></g></g>
+          <g transform="translate(14 176)"><g class="tag"><text y="4.800">Desk</text></g></g>
+        </g>
+      </svg>
+      <p>One sauna, one plunge, one rest room. The numbers are the order you use them in.</p>
+    </section>
+  </div>
+
+  <section class="find" id="find" aria-labelledby="find-title">
+    <h2 id="find-title">Find us</h2>
+    <div class="where">
+      <address>418 Alder Street, Long&nbsp;Beach, CA&nbsp;90802</address>
+      <p>Free lot behind the building. Drive in from Alder Court.</p>
+      <p class="do"><a href="https://www.google.com/maps/dir/?api=1&amp;destination=418+Alder+Street+Long+Beach+CA+90802" target="_blank" rel="noopener" id="directions">Get directions</a> <a href="tel:+15625550142">Call (562) 555-0142</a></p>
+    </div>
+    <div class="hours">
+      <table>
+        <caption>First and last session</caption>
+        <tbody id="hours">
+          <tr><th scope="row">Monday</th><td>6:00 AM</td><td>9:00 PM</td></tr>
+          <tr><th scope="row">Tuesday</th><td>6:00 AM</td><td>9:00 PM</td></tr>
+          <tr><th scope="row">Wednesday</th><td>6:00 AM</td><td>9:00 PM</td></tr>
+          <tr><th scope="row">Thursday</th><td>6:00 AM</td><td>9:00 PM</td></tr>
+          <tr><th scope="row">Friday</th><td>6:00 AM</td><td>9:00 PM</td></tr>
+          <tr><th scope="row">Saturday</th><td>7:30 AM</td><td>7:30 PM</td></tr>
+          <tr><th scope="row">Sunday</th><td>7:30 AM</td><td>7:30 PM</td></tr>
+        </tbody>
+      </table>
+      <p>The doors open at 5:45 AM on weekdays and 7:15 AM on weekends. The last session ends at 10:15 PM, or 8:45 PM on weekends. <span id="closed-days">Closed December 25.</span></p>
+    </div>
+    <p class="back needs-js"><a href="#sessions" class="to-board">See today's sessions</a></p>
+  </section>
+
+  <footer>
+    <p class="name">Rounds Bathhouse</p>
+    <p>418 Alder Street, Long Beach, CA 90802<br><a href="tel:+15625550142">(562) 555-0142</a></p>
+    <nav aria-label="Your bookings"><a href="account.html">Sign in</a> <a href="account.html">Move or cancel a booking</a></nav>
+    <details id="policies">
+      <summary>Policies</summary>
+      <ul>
+        <li>You pay in full when you book, by card, with a credit or with a monthly plan.</li>
+        <li>Free to cancel or move until 4 hours before the start. Money goes back to the card, a credit goes back to the pack.</li>
+        <li>Booked with less than 4 hours to go, it is free to cancel for 10 minutes.</li>
+        <li>After that there is no refund. The places are yours, and you may give them to someone else. A credit is spent. On Monthly, that day's session is used.</li>
+        <li>Move to a session of the same price or lower. For a dearer one, cancel in time and book again.</li>
+        <li>On Monthly your own place is covered, once a day. Everyone else pays the normal price of that session.</li>
+        <li>Monthly renews on the same date each month and can be stopped any time. It runs to the end of the month you've paid for.</li>
+        <li>Arrive 10 minutes before. Doors close 15 minutes after the start.</li>
+      </ul>
+    </details>
+    <p class="made-up">This is a demo. The business, prices, hours and address are samples.</p>
+  </footer>
+  </div>
+</main>
+
+<!-- One panel for the whole page. The script moves it under the session that is open, so what was typed stays. -->
+<div class="panel" id="panel" role="group" aria-labelledby="panel-title" hidden>
+  <div class="wall" id="wall" aria-hidden="true"></div>
+  <form class="choose" id="choose" novalidate>
+    <div class="party">
+      <h2 class="panel-title" id="panel-title"></h2>
+      <p class="quiet" id="quiet" hidden>Quiet session: no talking in the sauna, phones stay in the locker.</p>
+      <div class="people">
+        <span id="people-label">How many of you?</span>
+        <span class="step" role="group" aria-labelledby="people-label">
+          <button type="button" id="less" aria-label="One fewer"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 7h12"/></svg></button>
+          <output id="people" aria-live="polite">1</output>
+          <button type="button" id="more" aria-label="One more"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 7h12M7 1v12"/></svg></button>
+        </span>
+      </div>
+      <p class="hint" id="hint" role="status" hidden></p>
+      <label class="tick"><input type="checkbox" id="robe"><span id="robe-label">Add a robe, $6 each</span></label>
+      <fieldset class="pay-ways" id="pay-ways" hidden><legend class="vh">How to pay</legend></fieldset>
+    </div>
+    <div class="commit">
+      <div class="fields" id="fields">
+        <label class="field"><span>Your name</span><input id="who-name" name="name" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" maxlength="80"></label>
+        <p class="wrong" id="name-wrong" role="alert" hidden></p>
+        <label class="field"><span>Your email</span><input id="who-email" name="email" type="email" autocomplete="email" inputmode="email" enterkeyhint="done" maxlength="120"></label>
+        <p class="wrong" id="email-wrong" role="alert" hidden></p>
+      </div>
+      <p class="wrong" id="wrong" role="alert" hidden></p>
+      <button class="book" id="book" type="submit">Book</button>
+      <div class="pay-step" id="pay-step"></div>
+      <p class="terms" id="terms"></p>
+      <div class="extras" id="extras">
+        <button type="button" id="code-open" aria-expanded="false" aria-controls="code-row">Have a code?</button>
+        <a href="account.html" id="have-credits">Have credits or a plan? Sign in</a>
+      </div>
+      <div class="code" id="code-row" hidden>
+        <label class="field"><span>Code</span><input id="code" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" maxlength="30"></label>
+        <p class="hint" id="code-says" role="status" hidden></p>
+      </div>
+    </div>
+  </form>
+  <div class="full" id="full" hidden>
+    <p class="full-says" id="full-says"></p>
+    <button type="button" class="book" id="full-next"></button>
+    <button type="button" class="under" id="wait-open" aria-expanded="false" aria-controls="wait">Tell me if a place opens</button>
+    <form id="wait" class="wait" novalidate hidden>
+      <label class="field"><span>Your name</span><input id="wait-name" name="name" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" maxlength="80"></label>
+      <label class="field"><span>Your email</span><input id="wait-email" name="email" type="email" autocomplete="email" inputmode="email" enterkeyhint="send" maxlength="120"></label>
+      <p class="wrong" id="wait-wrong" role="alert" hidden></p>
+      <button class="book" type="submit" id="wait-send">Email me</button>
+    </form>
+    <p class="hint" id="wait-says" role="status" hidden></p>
+  </div>
+</div>
+
+<!-- Opens under the line it belongs to in the prices. -->
+<form class="buy" id="buy" novalidate hidden>
+  <div class="fields">
+    <label class="field"><span>Your name</span><input id="buy-name" name="name" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" maxlength="80"></label>
+    <p class="wrong" id="buy-name-wrong" role="alert" hidden></p>
+    <label class="field"><span>Your email</span><input id="buy-email" name="email" type="email" autocomplete="email" inputmode="email" enterkeyhint="done" maxlength="120"></label>
+    <p class="wrong" id="buy-email-wrong" role="alert" hidden></p>
+  </div>
+  <p class="wrong" id="buy-wrong" role="alert" hidden></p>
+  <button class="book" type="submit" id="buy-pay">Pay</button>
+  <div class="pay-step" id="buy-step"></div>
+  <p class="terms" id="buy-terms"></p>
+</form>
+</body>
+</html>

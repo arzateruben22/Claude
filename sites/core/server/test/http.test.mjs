@@ -5,7 +5,7 @@
 
    Run from sites/core/server:  node --test test/http.test.mjs */
 
-import { test, after } from "node:test";
+import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import { start, STUB_KEYS } from "./harness-pg.mjs";
@@ -32,7 +32,9 @@ function settings(shop, more) {
 const envOf = (values) => readEnv((name) => values[name]);
 
 const servers = new Set();
-after(async () => { for (const stop of [...servers]) await stop(); });
+afterEach(async () => {
+  for (const stop of [...servers]) await stop();
+});
 
 /* The body of a node request as a web stream. When the reader has had enough the rest is thrown
    away, so that the answer still gets back to a caller who is in the middle of sending. */
@@ -93,7 +95,7 @@ async function live(shop, more = {}) {
     return fetch(url, request);
   };
   const env = envOf(settings(shop, Object.assign({ STRIPE_API_BASE: rig.stub.url }, more.env)));
-  const deps = Object.assign({ sql: rig.db.connect({ max: more.max || 10 }), config: shop, fetch: toStub, now: rig.clock.now, log: (entry) => log.push(entry) }, more.deps);
+  const deps = Object.assign({ sql: rig.db.connect({ max: more.max || 10, idle_timeout: 1 }), config: shop, fetch: toStub, now: rig.clock.now, log: (entry) => log.push(entry) }, more.deps);
   if (more.later) deps.later = (promise) => later.push(promise);
   const server = await serve((request) => handle(request, env, deps));
 

@@ -930,7 +930,9 @@
     const state = await Ops.state(ctx, ctx.store, {});
     const lately = await ctx.store.find("waits", Object.assign({ status: "told", told_at: { gt: ctx.now() - STOCK_TURN } }, mine));
     let count = 0;
-    // Counted after closing it is for tomorrow, and "back today" would not be true.
+    // What is counted after closing is for tomorrow, and nobody hears about it in the middle of the night: only from
+    // the first opening of the day to the last closing is "back today" true and of use.
+    if (!openingsOn(ctx, today).some((range) => range.start <= ctx.now())) return 0;
     for (const item of ctx.config.items.filter((one) => isBack(state.stock, one) && canBeBackOn(ctx, one, today))) {
       const isFor = (row) => row.lines[0].id === item.id;
       const lefts = [item.id, item.pool].map((id) => (id ? leftIn(state.stock, id) : null)).filter(given);
@@ -944,9 +946,7 @@
     return ctx.store.tx(async (tx) => {
       if (!(await tx.update("waits", row.id, { status: "told", told_at: ctx.now() }, { status: "waiting" }))) return false;
       const to = { email: row.contact.email || null, phone: row.contact.phone || null };
-      // Counted the evening before, it is told when the shop opens and not in the middle of the night.
-      const opens = Math.min(...openingsOn(ctx, row.day).map((range) => range.start));
-      await Ops.say(ctx, tx, "stock_back", { client_id: row.client_id }, { to, once: "stock_back:" + row.id, sendAfter: Math.max(ctx.now(), opens), data: { wait_id: row.id, service: item.id } });
+      await Ops.say(ctx, tx, "stock_back", { client_id: row.client_id }, { to, once: "stock_back:" + row.id, data: { wait_id: row.id, service: item.id } });
       return true;
     });
   }

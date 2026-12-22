@@ -77,6 +77,9 @@ if [ "$mode" = "server" ]; then
 else
   # The site as it is in the repository: section 3 of API.md, checked by the tool every site is checked with.
   report="$(node "$tools/check-static.mjs" "$site")" || { echo "$report" >&2; stop "this site is not ready. Fix what is marked FAIL and try again."; }
+  # A link would point at a file on this computer, or put one online that nobody looked at.
+  links="$(find "$site" -type l)"
+  [ -z "$links" ] || stop "this is a link to another file. Put the file itself there: $links"
   copy "$site" "$out"
   copy "$core" "$out/core" --exclude='./example'
   out="$(cd "$out" && pwd)"

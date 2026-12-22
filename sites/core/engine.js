@@ -739,7 +739,8 @@
 
   function checkNotCard(path, list) {
     list.forEach((entry, i) => {
-      if (CARD_WORDS.includes(entry.id)) wrong(path + "[" + i + "].id", "can not be " + joinWords(CARD_WORDS).replace(" and ", " or ") + ", because the server refuses those names", entry.id);
+      // The server reads "card-number" as "cardnumber".
+      if (CARD_WORDS.includes(String(entry.id).toLowerCase().replace(/[^a-z0-9]/g, ""))) wrong(path + "[" + i + "].id", "can not be " + joinWords(CARD_WORDS).replace(" and ", " or ") + ", because the server refuses those names", entry.id);
     });
   }
 
@@ -754,6 +755,11 @@
       field.required = check.bool(at + ".required", field.required, false);
       if (given(field.choices)) check.list(at + ".choices", field.choices);
       if (field.type !== "map") return;
+      // A page draws from the figure when the question has one, and answers with the ids it finds there.
+      const figure = isObject(field.figure) ? field.figure : {};
+      const named = (list) => (Array.isArray(list) ? list.filter(isObject) : []);
+      named(figure.views).forEach((view, j) => checkNotCard(at + ".figure.views[" + j + "].parts", named(view.parts)));
+      checkNotCard(at + ".figure.marks", named(figure.marks));
       for (const [key, what] of [["parts", "the places on the picture"], ["marks", "what can be marked there"]]) {
         // With neither, the site draws the picture and knows its own places.
         if (!given(field.parts) && !given(field.marks)) continue;
@@ -2315,7 +2321,7 @@
     const credit = creditSentence(q, more);
     if (due > 0) {
       const full = q.creditUsed ? "The " + cash(due) + " your credit does not cover" : "The full " + cash(due);
-      const what = more.isFull ? full : "A " + cash(due) + " deposit";
+      const what = more.isFull ? full : capital(article(due, config)) + cash(due) + " deposit";
       const covered = more.isFull ? "" : credit;
       if (!more.giftNow) return join([what + " is charged now.", covered]);
       if (!q.dueNowCents) return join([what + " is paid from your gift card. Nothing is charged now.", covered]);
@@ -2351,11 +2357,17 @@
     const paid = q.totalCents - q.creditCents;
     if (type === "deposit" && cents === q.policy.depositCents) return "the deposit is kept";
     if (type === "prepay" && cents === paid) return "what you paid is not refunded";
-    if (type === "prepay" && cents > paid) return "a " + money(cents, config) + " " + name + " applies"; // more than was paid: the number has to be said
+    if (type === "prepay" && cents > paid) return article(cents, config) + money(cents, config) + " " + name + " applies"; // more than was paid: the number has to be said
     if (type === "hold" && cents === q.policy.holdCents) return "the " + money(cents, config) + " is charged";
     if (type === "deposit" && cents < q.policy.depositCents) return money(cents, config) + " of the deposit is kept";
     if (type === "prepay") return money(cents, config) + " of what you paid is kept";
-    return "a " + money(cents, config) + " " + name + " is charged to your card";
+    return article(cents, config) + money(cents, config) + " " + name + " is charged to your card";
+  }
+
+  /* "a $20", "an $85": a number that is said with eight, eleven or eighteen in front. */
+  function article(cents, config) {
+    const said = (/\d+/.exec(money(cents, config)) || [""])[0];
+    return /^8/.test(said) || said === "11" || said === "18" ? "an " : "a ";
   }
 
   function capital(text) {
@@ -3314,7 +3326,7 @@
       [taken.charge, "charged to your card"]
     ].filter((entry) => entry[0] > 0);
     const how = sources.length === 1 ? sources[0][1] : joinWords(sources.map((entry) => cash(entry[0]) + " " + entry[1]));
-    const lead = "A " + cash(taken.fee) + " " + name + " applies";
+    const lead = capital(article(taken.fee, config)) + cash(taken.fee) + " " + name + " applies";
     const main = sources.length === 1 ? lead + " and is " + how : lead + ": " + how;
     return main + (back ? ", and " + back : "") + ".";
   }
@@ -3412,30 +3424,58 @@
   // Reason codes the operations and the payment provider use, in words. Anything else that reads
   // like a sentence is used as it is; a code nobody has words for is left out.
   const REASONS = {
-    late_cancel: "Cancelled after the free time had ended.",
-    fee_late_cancel: "Cancelled after the free time had ended.",
-    no_show: "Missed visit.",
-    fee_no_show: "Missed visit.",
     card_declined: "The card was declined.",
     generic_decline: "The card was declined.",
     insufficient_funds: "The card did not have enough money on it.",
     expired_card: "The card has expired.",
     authentication_required: "The bank wants you to approve it yourself.",
-    balance: "The rest of your visit.",
-    deposit: "Deposit.",
-    order: "Your order.",
-    cancelled: "Cancelled.",
-    shop_cancelled: "The shop cancelled.",
-    slot_taken: "Someone else took the time while the payment went through."
+    cancelled: "It was cancelled.",
+    shop_cancelled: "We had to cancel it.",
+    slot_taken: "Someone else took the time while the payment went through.",
+    refund: "", hold: "", card_setup: ""
   };
 
   function reasonWords(value) {
     const text = oneLine(value);
     if (!text) return "";
     if (has(REASONS, text)) return REASONS[text];
+    if (has(PURPOSES, text)) return ""; // what a payment is for has a sentence of its own
     if (/^[a-z0-9_]+$/.test(text) && text.includes("_")) return "";
     const sentence = capital(text);
     return /[.!?]$/.test(sentence) ? sentence.replace(/!+$/, ".") : sentence + ".";
+  }
+
+  /* What the money is about: "your visit on Tue, Jan 5 at 2:30 PM", "your order 47", "Five haircuts". */
+  function subjectWords(d) {
+    if (d.about === "order") return "your order" + (d.number ? " " + d.number : "");
+    if (d.about === "purchase") return d.service || "what you bought";
+    return "your visit" + (d.when ? " on " + d.when : "");
+  }
+
+  function lateWords(d) {
+    return "It is the fee for cancelling " + subjectWords(d) + " after the time to cancel for free had passed.";
+  }
+
+  function missedWords(d) {
+    return "It is the fee for missing " + subjectWords(d) + ".";
+  }
+
+  // What a payment is for. The codes are the kinds of payment (API.md section 6).
+  const PURPOSES = {
+    deposit: (d) => "It is the deposit for " + subjectWords(d) + ".",
+    balance: (d) => "It is the rest of the bill for " + subjectWords(d) + ".",
+    prepay: (d) => "It is for " + subjectWords(d) + ".",
+    order: (d) => "It is for " + subjectWords(d) + ".",
+    tip: (d) => "It is a tip for " + subjectWords(d) + ".",
+    fee_late_cancel: lateWords, late_cancel: lateWords, fee_no_show: missedWords, no_show: missedWords,
+    pack: (d) => "It is for " + (d.service || "your pack") + ".",
+    plan: (d) => "It is for your plan" + (d.service ? ", " + d.service : "") + ".",
+    code: (d) => "It is for " + (d.service || "your prepaid code") + ".",
+    gift: () => "It is for your gift card."
+  };
+
+  function purposeWords(code, d) {
+    return has(PURPOSES, code) ? PURPOSES[code](d) : "";
   }
 
   function linkOf(data, name) {
@@ -3454,23 +3494,73 @@
     return plain.length < 4 ? "" : plain.slice(-4).toUpperCase();
   }
 
+  /* The agreed sentences as they read today. A reminder goes out days after booking: the balance may be paid by then, the
+     hold placed, and the time to cancel for free over. data.sums is what the payments say now, data.now the time.
+     Without them the sentences stay as they were agreed. */
+  function termsNow(data, config) {
+    const policy = isObject(data.policy) ? data.policy : {};
+    const said = isObject(policy.sentences) ? policy.sentences : {};
+    const sums = isObject(data.sums) ? data.sums : null;
+    const isPast = (ms) => isWhole(data.now) && isWhole(ms) && data.now >= ms;
+    const waits = data.toPay === true; // a pay link is out, and paying it is agreeing to the terms
+    // "charged now" is over by the time this is read. A hold still to come is not, and neither is a link still to pay.
+    let ahead = policy.type === "hold" || waits ? oneLine(said.now) : "";
+    if (ahead && sums && !waits) {
+      if (sums.heldCents > 0) ahead = ahead.replace(/Your card is saved now\. On [^.]+?, (\S+) is held on it, not charged\./, "$1 is held on your card, not charged.");
+      else if (!isWhole(sums.holdAt) || isPast(sums.holdAt)) ahead = "";
+    }
+    return { ahead: ahead, later: waits || !sums ? oneLine(said.later) : laterNow(oneLine(said.later), sums, isPast, config), cancel: cancelNow(oneLine(said.cancel), isPast(policy.cancelBy), policy, data, config) };
+  }
+
+  function laterNow(text, sums, isPast, config) {
+    if (!sums.leftCents) return "";
+    const amount = money(sums.leftCents, config);
+    if (text && isPast(sums.balanceAt)) return amount + " is still to pay.";
+    // "The remaining" needs something that is paid already. A deposit may have been given back.
+    const isPart = sums.leftCents < sums.totalCents || !isWhole(sums.totalCents);
+    if (!text) return (isPart ? "The remaining " : "") + amount + " is due at your visit.";
+    return (isPart ? text : text.replace(/^The remaining /, "")).split(money(sums.laterCents || 0, config)).join(amount);
+  }
+
+  function cancelNow(text, isLate, policy, data, config) {
+    let words = isLate ? text.replace(/^Free to cancel until .+?\. After that /, "The time to cancel for free has passed. If you cancel now, ") : text;
+    // A deposit paid with a gift card shows nowhere else in the message.
+    if (policy.depositCents > 0) words = words.replace("the deposit is kept", "the " + money(policy.depositCents, config) + " deposit is kept");
+    return data.away === true ? words.replace("If you do not come,", "If you are not there,") : words;
+  }
+
+  /* The bill in a text message, where there is no room for all of it. */
+  function shortMoney(data, config) {
+    const sums = isObject(data.sums) ? data.sums : {};
+    const say = (label, cents) => (cents > 0 ? label + money(cents, config) + "." : "");
+    return [say("Paid: ", sums.paidCents), say("Left to pay: ", sums.leftCents), say("Held on your card, not charged: ", sums.heldCents)];
+  }
+
+  /* The codes of a purchase, each with what it is good for. */
+  function codeLines(codes) {
+    return (Array.isArray(codes) ? codes : []).filter((one) => isObject(one) && one.shown)
+      .map((one) => oneLine(one.shown) + (one.name ? ": " + (one.uses > 1 ? one.uses + " x " : "") + oneLine(one.name) : ""));
+  }
+
   /* The things most messages share, read once. Every one of them may be "". */
   function readData(data, config) {
-    const policy = isObject(data.policy) && isObject(data.policy.sentences) ? data.policy.sentences : {};
     const forms = (Array.isArray(data.forms) ? data.forms : []).map(nameWords).filter(Boolean);
     const bring = (Array.isArray(data.bring) ? data.bring : [data.bring]).map(oneLine).filter(Boolean);
+    const terms = termsNow(data, config);
+    const when = whenWords(data.when, config);
     return {
-      shop: oneLine(config.name),
-      when: whenWords(data.when, config), who: nameWords(data.who), where: placeWords(data.where),
-      lines: listLines(data.lines), money: moneyRows(data.money, config), cents: centsWords(data.cents, config),
-      reason: reasonWords(data.reason), card: cardWords(data.card), service: nameWords(data.service),
+      shop: oneLine(config.name), about: oneLine(data.about) || (when ? "visit" : ""),
+      when: when, until: whenWords(data.until, config), people: isWhole(data.partySize) && data.partySize > 0 ? plural(data.partySize, "person", "people") : "",
+      visitTo: data.away === true ? "booking with " : "visit to ", // away: the shop goes to them
+      who: nameWords(data.who), where: placeWords(data.where),
+      lines: listLines(data.lines), money: moneyRows(data.money, config), short: shortMoney(data, config), cents: centsWords(data.cents, config),
+      reason: reasonWords(data.reason), reasonCode: oneLine(data.reason), card: cardWords(data.card), service: nameWords(data.service),
       number: given(data.number) ? oneLine(data.number) : "", readyAt: whenWords(data.readyAt, config),
       minutes: isWhole(data.minutes) && data.minutes > 0 ? minutesWords(data.minutes) : "",
-      code: oneLine(data.code), shown: oneLine(data.shown), ending: lastFour(given(data.hint) ? data.hint : data.shown), from: nameWords(data.from), to: nameWords(data.to), note: paragraph(data.message),
+      code: oneLine(data.code), shown: oneLine(data.shown), codes: codeLines(data.codes), ending: lastFour(given(data.hint) ? data.hint : data.shown),
+      from: nameWords(data.from), to: nameWords(data.to), note: paragraph(data.message),
       expires: isWhole(data.expiresAt) ? label(data.expiresAt, config.tz, config.locale, "date") : isDate(data.expiresAt) ? whenWords(data.expiresAt, config) : "",
-      later: oneLine(policy.later), cancel: oneLine(policy.cancel),
-      // "charged now" is over by the time this is read. A hold still to come is not.
-      ahead: isObject(data.policy) && data.policy.type === "hold" ? oneLine(policy.now) : "",
+      ahead: terms.ahead, later: terms.later, cancel: terms.cancel,
       forms: forms, bring: bring, by: oneLine(data.by), outcome: oneLine(data.outcome), what: oneLine(data.what), ref: oneLine(data.ref)
     };
   }
@@ -3480,7 +3570,12 @@
   }
 
   function visitBlock(d) {
-    return [d.when && "When: " + d.when, d.who && "With: " + d.who, d.where && "Where: " + d.where, d.ref && "Reference: " + d.ref].filter(Boolean).join("\n");
+    return [d.when && "When: " + d.when, d.until && "Ready: " + d.until, d.people && "For: " + d.people, d.who && "With: " + d.who, d.where && "Where: " + d.where, d.ref && "Reference: " + d.ref]
+      .filter(Boolean).join("\n");
+  }
+
+  function manageWords(d) {
+    return d.forms.length ? "Fill in, change or cancel" : "Change or cancel";
   }
 
   function visitBody(d, data, first) {
@@ -3492,13 +3587,28 @@
       [d.ahead, d.later, d.cancel].filter(Boolean).join(" "),
       d.bring.length ? "Please bring: " + d.bring.join(", ") + "." : "",
       d.forms.length ? "Still to fill in before your visit: " + d.forms.join(", ") + "." : "",
-      linkLine(d.forms.length ? "Fill in, change or cancel" : "Change or cancel", data, "manage")
+      linkLine(manageWords(d), data, "manage")
     ];
+  }
+
+  function visitSms(d, first) {
+    const isHeld = d.short[2] !== "";
+    return [first, ...d.short, isHeld ? "" : d.ahead, d.forms.length ? "Still to fill in before your visit: " + d.forms.join(", ") + "." : ""];
   }
 
   /* "The hold on your card did not go through" and its relatives: what failed, why, and what to do. */
   function failedBody(d, data, first, ask) {
     return [first, d.reason, d.when && "Your visit: " + d.when, ask];
+  }
+
+  /* What a payment was for. A code has its sentence, words somebody typed are used as they are. */
+  function forWords(d) {
+    return purposeWords(d.reasonCode, d) || d.reason;
+  }
+
+  /* " for your visit on Tue, Jan 5 at 2:30 PM", when that is known. */
+  function forSubject(d) {
+    return d.about ? " for " + subjectWords(d) : "";
   }
 
   // One writer per template: { subject, body: [paragraphs], sms: [sentences], link: the one link of the text message }.
@@ -3507,128 +3617,171 @@
     booking_confirmed: (d, data) => ({
       subject: "You are booked at " + d.shop + (d.when ? ": " + d.when : ""),
       body: visitBody(d, data, "You are booked at " + d.shop + "."),
-      sms: ["You are booked" + (d.when ? " for " + d.when : "") + "."], act: "Change or cancel", link: "manage"
+      sms: visitSms(d, "You are booked" + (d.when ? " for " + d.when : "") + "."), act: manageWords(d), link: "manage"
     }),
     booking_moved: (d, data) => ({
-      subject: "Your visit to " + d.shop + " has moved" + (d.when ? ": " + d.when : ""),
-      body: visitBody(d, data, "Your visit to " + d.shop + " has a new time."),
-      sms: ["Your visit has moved" + (d.when ? " to " + d.when : "") + "."], act: "Change or cancel", link: "manage"
+      subject: "Your " + d.visitTo + d.shop + " has moved" + (d.when ? ": " + d.when : ""),
+      body: visitBody(d, data, "Your " + d.visitTo + d.shop + " has a new time."),
+      sms: visitSms(d, "Your visit has moved" + (d.when ? " to " + d.when : "") + "."), act: manageWords(d), link: "manage"
     }),
     booking_reminder: (d, data) => ({
-      subject: "Your visit to " + d.shop + (d.when ? ": " + d.when : " is coming up"),
-      body: visitBody(d, data, "A reminder of your visit to " + d.shop + "."),
-      sms: ["A reminder of your visit" + (d.when ? " on " + d.when : "") + "."], act: "Change or cancel", link: "manage"
+      subject: "Your " + d.visitTo + d.shop + (d.when ? ": " + d.when : " is coming up"),
+      body: visitBody(d, data, "A reminder of your " + d.visitTo + d.shop + "."),
+      sms: visitSms(d, "A reminder of your visit" + (d.when ? " on " + d.when : "") + "."), act: manageWords(d), link: "manage"
     }),
     booking_cancelled: (d, data) => {
-      const lead = (d.by === "shop" ? d.shop + " had to cancel your visit" : "Your visit to " + d.shop + " is cancelled") + (d.when ? ". It was for " + d.when : "") + ".";
+      const isShop = d.by === "shop";
+      const was = d.when ? " on " + d.when : "";
       return {
-        subject: "Your visit to " + d.shop + " is cancelled",
-        body: [lead, d.reason, d.outcome, d.ref && "Reference: " + d.ref, linkLine("Book another time", data, "site")],
-        sms: ["Your visit" + (d.when ? " on " + d.when : "") + " is cancelled.", d.outcome], act: "Book again", link: "site"
+        subject: "Your " + d.visitTo + d.shop + " is cancelled",
+        body: [isShop ? "We are sorry. " + d.shop + " had to cancel your visit" + was + "." : "Your " + d.visitTo + d.shop + was + " is cancelled.", d.reason, d.outcome, d.ref && "Reference: " + d.ref, linkLine("Book another time", data, "site")],
+        sms: [isShop ? "We are sorry, we had to cancel your visit" + was + "." : "Your visit" + was + " is cancelled.", d.outcome], act: "Book again", link: "site"
       };
     },
     booking_on_the_way: (d, data) => ({
       subject: d.shop + " is on the way",
       body: ["We are on the way" + (d.minutes ? ". We should be there in about " + d.minutes : "") + ".", visitBlock(d), linkLine("Your booking", data, "manage")],
-      sms: ["We are on the way" + (d.minutes ? ", about " + d.minutes : "") + "."], act: "Your booking", link: "manage"
+      sms: ["We are on the way" + (d.minutes ? ". We should be there in about " + d.minutes : "") + "."], act: "Your booking", link: "manage"
     }),
     booking_late: (d, data) => ({
       subject: d.shop + " is running late",
       body: ["We are running " + (d.minutes ? "about " + d.minutes + " " : "") + "late. Sorry for the wait.", visitBlock(d), linkLine("Your booking", data, "manage")],
       sms: ["We are running " + (d.minutes ? "about " + d.minutes + " " : "") + "late. Sorry for the wait."], act: "Your booking", link: "manage"
     }),
-    booking_ready: (d, data) => ({
-      subject: d.shop + " is ready for you",
-      body: [d.minutes ? "We will be ready for you in about " + d.minutes + "." : "We are ready for you.", visitBlock(d), linkLine("Your booking", data, "manage")],
-      sms: [d.minutes ? "We will be ready for you in about " + d.minutes + "." : "We are ready for you."], act: "Your booking", link: "manage"
-    }),
+    booking_ready: (d, data) => {
+      // A car left at the shop is what is ready. Everyone else is waited for.
+      const isCar = data.pickup === true;
+      const first = isCar
+        ? "Your vehicle " + (d.minutes ? "will be ready to pick up in about " + d.minutes : "is ready to pick up") + "."
+        : d.minutes ? "We will be ready for you in about " + d.minutes + "." : "We are ready for you.";
+      return {
+        subject: isCar ? "Your vehicle at " + d.shop + (d.minutes ? " is almost ready" : " is ready") : d.shop + (d.minutes ? " is almost ready for you" : " is ready for you"),
+        body: [first, isCar ? [d.where && "Pick up at: " + d.where, d.ref && "Reference: " + d.ref].filter(Boolean).join("\n") : visitBlock(d), isCar ? block("Money:", d.money) : "", linkLine("Your booking", data, "manage")],
+        sms: [first, ...(isCar ? d.short : [])], act: "Your booking", link: "manage"
+      };
+    },
     hold_placed: (d, data) => ({
       subject: "A hold on your card for " + d.shop,
-      body: [(d.cents || "An amount") + " is held on your card for your visit to " + d.shop + ". It is not a charge.", d.card && "Card: " + d.card, visitBlock(d), d.cancel, linkLine("Change or cancel", data, "manage")],
-      sms: [(d.cents || "An amount") + " is held on your card" + (d.when ? " for " + d.when : "") + ". It is not a charge."], act: "Your booking", link: "manage"
+      body: [(d.cents || "An amount") + " is held on your card for your " + d.visitTo + d.shop + ". It is not a charge.", d.card && "Card: " + d.card, visitBlock(d), d.cancel, linkLine("Change or cancel", data, "manage")],
+      sms: [(d.cents || "An amount") + " is held on your card for your visit" + (d.when ? " on " + d.when : "") + ". It is not a charge."], act: "Change or cancel", link: "manage"
     }),
     hold_failed: (d, data) => ({
       subject: "Your card needs a look: " + d.shop,
-      body: failedBody(d, data, "We could not hold " + (d.cents || "the amount") + " on your card for your visit to " + d.shop + ".", linkLine("Please use a different card", data, "manage")),
-      sms: ["We could not hold " + (d.cents || "the amount") + " on your card for your visit."], act: "Use a different card", link: "manage"
+      body: failedBody(d, data, "We could not hold " + (d.cents || "the amount") + " on your card for your " + d.visitTo + d.shop + ". A hold is not a charge.", linkLine("Please use a different card", data, "manage")),
+      sms: ["We could not hold " + (d.cents || "the amount") + " on your card for your visit" + (d.when ? " on " + d.when : "") + ". A hold is not a charge."], act: "Please use a different card", link: "manage"
     }),
-    balance_failed: (d, data) => ({
-      subject: "Your payment to " + d.shop + " did not go through",
-      body: failedBody(d, data, "We could not charge " + (d.cents || "the rest") + " to your card for your visit to " + d.shop + ".",
-        linkOf(data, "pay") ? linkLine("Pay here", data, "pay") : linkLine("Please use a different card", data, "manage")),
-      sms: ["We could not charge " + (d.cents || "the rest") + " to your card."], act: linkOf(data, "pay") ? "Pay here" : "Use a different card", link: linkOf(data, "pay") ? "pay" : "manage"
-    }),
-    plan_failed: (d, data) => ({
-      subject: "Your plan payment to " + d.shop + " did not go through",
-      body: ["We could not charge " + (d.cents || "your plan") + " to your card" + (d.when ? " on " + d.when : "") + ".", d.reason, "Please change your card so that the plan can go on.", linkLine("Change your card", data, "account")],
-      sms: ["We could not charge " + (d.cents || "your plan") + " to your card for your plan."], act: "Change your card", link: "account"
-    }),
+    balance_failed: (d, data) => {
+      const link = linkOf(data, "pay") ? "pay" : "manage";
+      const ask = link === "pay" ? "Pay here" : "Please use a different card";
+      return {
+        subject: "Your payment to " + d.shop + " did not go through",
+        body: failedBody(d, data, "We could not charge " + (d.cents || "the rest") + " to your card for your " + d.visitTo + d.shop + ".", linkLine(ask, data, link)),
+        sms: ["We could not charge " + (d.cents || "the rest") + " to your card for your visit" + (d.when ? " on " + d.when : "") + "."], act: ask, link: link
+      };
+    },
+    plan_failed: (d, data, config) => {
+      const day = whenWords(data.when, config, "day");
+      return {
+        subject: "Your plan payment to " + d.shop + " did not go through",
+        body: ["We could not charge " + (d.cents || "your plan") + " to your card" + (day ? " on " + day : "") + ".", d.service && "Your plan: " + d.service, d.reason, "Please change your card so that the plan can go on.", linkLine("Change your card", data, "account")],
+        sms: ["We could not charge " + (d.cents || "your plan") + " to your card for your plan. Please change your card so that it can go on."], act: "Change your card", link: "account"
+      };
+    },
     payment_link: (d, data) => ({
       subject: "A payment for " + d.shop + (d.cents ? ": " + d.cents : ""),
-      body: [d.shop + " sent you a payment" + (d.cents ? " of " + d.cents : "") + ".", d.reason, block("What it is for:", d.money), linkLine("Pay here", data, "pay"), "The link works for 7 days."],
-      sms: [d.cents ? "You have " + d.cents + " to pay." : "You have a payment to make."], act: "Pay here", link: "pay"
+      body: [d.shop + " asks you to pay" + (d.cents ? " " + d.cents : "") + ".", forWords(d), block("What it is for:", d.money), linkLine("Pay here", data, "pay"), "The link works for 7 days."],
+      sms: [d.cents ? "You have " + d.cents + " to pay." : "You have a payment to make.", forWords(d)], act: "Pay here", link: "pay"
     }),
-    receipt: (d, data) => ({
-      subject: "Receipt from " + d.shop + (d.cents ? ": " + d.cents : ""),
-      body: ["You paid " + (d.cents || "your bill") + " at " + d.shop + ". Thank you.", d.reason, block("Details:", d.money), d.card && "Card: " + d.card, d.when && "Visit: " + d.when, d.ref && "Reference: " + d.ref, linkLine("See your receipts", data, "account")],
-      sms: ["You paid " + (d.cents || "your bill") + (d.card ? " with " + d.card : "") + ". Thank you."], act: "Receipts", link: "account"
-    }),
+    receipt: (d, data) => {
+      const plan = d.reasonCode === "plan" && data.renews ? "The plan renews every " + oneLine(data.renews) + " until you stop it." + (linkOf(data, "account") ? " You can stop it any time in your account." : "") : "";
+      const use = data.useIt === true ? "To use it, sign in when you book." + (d.expires ? " Use it by " + d.expires + "." : "") : "";
+      return {
+        subject: "Receipt from " + d.shop + (d.cents ? ": " + d.cents : ""),
+        body: ["You paid " + (d.cents || "your bill") + " at " + d.shop + ". Thank you.", forWords(d), block("Details:", d.money), d.card && "Card: " + d.card, d.ref && d.about !== "order" && "Reference: " + d.ref, use, plan, linkLine("See your receipts", data, "account")],
+        sms: ["You paid " + (d.cents || "your bill") + (d.card ? " with " + d.card : "") + ". Thank you.", forWords(d), use], act: "Receipts", link: "account"
+      };
+    },
     fee_charged: (d, data) => ({
       subject: "A fee from " + d.shop + (d.cents ? ": " + d.cents : ""),
-      body: [d.shop + " charged a fee" + (d.cents ? " of " + d.cents : "") + ".", d.reason, block("Details:", d.money), d.card && "Card: " + d.card, d.when && "Visit: " + d.when, d.ref && "Reference: " + d.ref, "If this looks wrong, please get in touch with us."],
-      sms: ["A fee" + (d.cents ? " of " + d.cents : "") + " was charged" + (d.card ? " to " + d.card : "") + ".", d.reason], act: "Details", link: "manage"
+      body: [d.shop + " charged a fee" + (d.cents ? " of " + d.cents : "") + ".", forWords(d), block("Details:", d.money), d.card && "Card: " + d.card, d.ref && "Reference: " + d.ref, linkLine("Your booking", data, "manage"), "If this looks wrong, please get in touch with us."],
+      sms: ["A fee" + (d.cents ? " of " + d.cents : "") + " was charged" + (d.card ? " to " + d.card : "") + ".", forWords(d)], act: "Details", link: "manage"
     }),
-    refund: (d, data) => ({
-      subject: "A refund from " + d.shop + (d.cents ? ": " + d.cents : ""),
-      body: [d.shop + " refunded " + (d.cents || "your payment") + "." + (d.card ? " Banks take 5 to 10 days to show it." : ""), d.reason, block("Details:", d.money), d.card && "Card: " + d.card, d.ref && "Reference: " + d.ref],
-      sms: [(d.cents || "Your payment") + " was refunded." + (d.card ? " Banks take 5 to 10 days to show it." : "")], act: "Details", link: "account"
-    }),
-    order_received: (d, data) => ({
-      subject: "Order" + (d.number ? " " + d.number : "") + " at " + d.shop,
-      body: ["We have your order" + (d.number ? ". Your number is " + d.number : "") + ".", d.readyAt && "Ready: " + d.readyAt, d.where && "Pick up at: " + d.where, block("Your order:", d.lines), block("Money:", d.money), linkLine("Follow your order", data, "order")],
-      sms: ["We have your order" + (d.number ? " " + d.number : "") + (d.readyAt ? ". Ready " + d.readyAt : "") + "."], act: "Follow it", link: "order"
-    }),
+    refund: (d, data) => {
+      const how = data.byHand === true ? "It was not paid online, so the shop gives it back to you directly." : d.card ? "Banks take 5 to 10 days to show it." : "";
+      return {
+        subject: "A refund from " + d.shop + (d.cents ? ": " + d.cents : ""),
+        body: [d.shop + " refunded " + (d.cents || "your payment") + forSubject(d) + ".", d.reason, how, block("Details:", d.money), d.card && "Card: " + d.card, d.ref && d.about !== "order" && "Reference: " + d.ref],
+        sms: [(d.cents || "Your payment") + " was refunded" + forSubject(d) + ".", how], act: "Details", link: "account"
+      };
+    },
+    order_received: (d, data) => {
+      const pay = data.payBy === "link" ? "You can pay with the link we sent you, or when you pick it up." : data.payBy === "pickup" ? "You pay when you pick it up." : "";
+      return {
+        subject: "Order" + (d.number ? " " + d.number : "") + " at " + d.shop,
+        body: ["We have your order" + (d.number ? ". Your number is " + d.number : "") + ".", d.readyAt && "Ready: " + d.readyAt, d.where && "Pick up at: " + d.where, block("Your order:", d.lines), block("Money:", d.money), pay, linkLine("Follow your order", data, "order")],
+        sms: ["We have your order" + (d.number ? " " + d.number : "") + "." + (d.readyAt ? " Ready " + d.readyAt + "." : ""), ...d.short, pay], act: "Follow it", link: "order"
+      };
+    },
     order_ready: (d, data) => ({
       subject: "Order" + (d.number ? " " + d.number : "") + " is ready at " + d.shop,
-      body: ["Your order" + (d.number ? " " + d.number : "") + " is ready to pick up.", d.where && "Pick up at: " + d.where, linkLine("Your order", data, "order")],
-      sms: ["Your order" + (d.number ? " " + d.number : "") + " is ready to pick up."], act: "Your order", link: "order"
+      body: ["Your order" + (d.number ? " " + d.number : "") + " is ready to pick up.", d.where && "Pick up at: " + d.where, data.payBy ? block("Money:", d.money) : "", linkLine("Your order", data, "order")],
+      sms: ["Your order" + (d.number ? " " + d.number : "") + " is ready to pick up.", ...(data.payBy ? d.short : [])], act: "Your order", link: "order"
     }),
-    order_cancelled: (d, data) => ({
-      subject: "Order" + (d.number ? " " + d.number : "") + " at " + d.shop + " is cancelled",
-      body: ["Your order" + (d.number ? " " + d.number : "") + " is cancelled.", d.reason, block("Money:", d.money), linkLine("Your order", data, "order")],
-      sms: ["Your order" + (d.number ? " " + d.number : "") + " is cancelled.", d.reason], act: "Your order", link: "order"
-    }),
+    order_cancelled: (d, data) => {
+      const isShop = d.reasonCode === "shop_cancelled";
+      const order = "your order" + (d.number ? " " + d.number : "");
+      const first = isShop ? "We are sorry, we had to cancel " + order + "." : capital(order) + " is cancelled.";
+      return {
+        subject: "Order" + (d.number ? " " + d.number : "") + " at " + d.shop + " is cancelled",
+        body: [first, isShop ? "" : d.reason, block("Money:", d.money), linkLine("Your order", data, "order")],
+        sms: [first, isShop ? "" : d.reason, data.cents > 0 ? d.cents + " is refunded." : ""], act: "Your order", link: "order"
+      };
+    },
     order_late: (d, data) => ({
       subject: "Your order " + (d.number ? d.number + " " : "") + "at " + d.shop + " needs a little longer",
-      body: ["Your order" + (d.number ? " " + d.number : "") + " needs a little longer. Sorry for the wait.", d.readyAt && "Ready: " + d.readyAt, d.where && "Pick up at: " + d.where, linkLine("Your order", data, "order")],
-      sms: ["Your order" + (d.number ? " " + d.number : "") + " needs a little longer." + (d.readyAt ? " Ready " + d.readyAt + "." : "")], act: "Your order", link: "order"
+      body: ["Your order" + (d.number ? " " + d.number : "") + " needs a little longer. Sorry for the wait.", d.readyAt && "New time: " + d.readyAt, d.where && "Pick up at: " + d.where, linkLine("Your order", data, "order")],
+      sms: ["Your order" + (d.number ? " " + d.number : "") + " needs a little longer. Sorry for the wait.", d.readyAt && "New time: " + d.readyAt + "."], act: "Your order", link: "order"
     }),
     stock_back: (d, data) => ({
       subject: "Back today at " + d.shop,
       body: [(d.service || "What you asked about") + " is back today.", "It may sell out again.", linkLine("Order", data, linkOf(data, "order") ? "order" : "site")],
-      sms: [(d.service || "What you asked about") + " is back today."], act: "Order", link: linkOf(data, "order") ? "order" : "site"
+      sms: [(d.service || "What you asked about") + " is back today. It may sell out again."], act: "Order", link: linkOf(data, "order") ? "order" : "site"
     }),
     gift_delivery: (d, data) => ({
       subject: (d.from ? d.from + " sent you a gift" : "A gift for you") + " from " + d.shop,
       body: [(d.from ? d.from + " sent you" : "You have") + " a gift card for " + d.shop + (giftWorth(d) ? ": " + giftWorth(d) : "") + ".", d.note && "\"" + d.note + "\"",
-        d.shown && "Your code: " + d.shown, d.expires && "Use it by " + d.expires + ".", linkLine("See your gift card", data, "gift"), linkLine("Book or order", data, "site"), "Keep this message. The code works like cash."],
-      sms: [(d.from ? d.from + " sent you" : "You have") + " a gift card" + (d.cents ? " of " + d.cents : "") + "."], act: "Open it", link: "gift"
+        d.shown && "Your code: " + d.shown, d.expires && "Use it by " + d.expires + ".", "Type the code when you book or order, or show it when you pay.", linkLine("See your gift card", data, "gift"), linkLine("Book or order", data, "site"),
+        "Keep this message. The code works like cash."],
+      sms: [(d.from ? d.from + " sent you" : "You have") + " a gift card" + (d.cents ? " of " + d.cents : "") + ".", d.shown && !linkOf(data, "gift") ? "Your code: " + d.shown + "." : ""], act: "Open it", link: "gift"
     }),
     gift_sent: (d, data) => ({
-      subject: "Your gift card from " + d.shop + " is on its way",
-      body: [d.when ? "Your gift card" + (d.to ? " to " + d.to : "") + " goes out on " + d.when + "." : "Your gift card" + (d.to ? " to " + d.to : "") + " was sent.", giftWorth(d) && "Gift: " + giftWorth(d), d.ending && "Its code ends in " + d.ending + ".", d.note && "Your message: \"" + d.note + "\"", d.expires && "It can be used until " + d.expires + ".", linkLine("See the gift", data, "gift")],
-      sms: ["Your gift card" + (d.to ? " to " + d.to : "") + (d.when ? " goes out on " + d.when : " was sent") + "."], act: "See it", link: "gift"
+      subject: "Your gift card from " + d.shop + (d.when ? " is paid and waiting" : " is on its way"),
+      body: [d.when ? "Your gift card" + (d.to ? " to " + d.to : "") + " goes out on " + d.when + "." : "Your gift card" + (d.to ? " to " + d.to : "") + " was sent.", giftWorth(d) && "Gift: " + giftWorth(d), block("What you paid:", d.money), d.ending && "Its code ends in " + d.ending + ".",
+        d.note && "Your message: \"" + d.note + "\"", d.expires && "It can be used until " + d.expires + ".", linkLine("See the gift", data, "gift")],
+      sms: ["Your gift card" + (d.to ? " to " + d.to : "") + (d.when ? " goes out on " + d.when : " was sent") + ".", ...d.short], act: "See it", link: "gift"
     }),
-    code_ready: (d, data) => ({
-      subject: "Your code from " + d.shop,
-      body: ["Your code is ready to use" + (giftWorth(d) ? ": " + giftWorth(d) : "") + ".", d.shown && "Your code: " + d.shown, d.expires && "Use it by " + d.expires + ".", linkLine("Show it at the counter", data, "pass")],
-      sms: ["Your code is ready" + (d.shown ? ": " + d.shown : "") + "."], act: "Show it", link: "pass"
-    }),
-    sign_in: (d, data) => ({
-      subject: "Your sign-in link for " + d.shop,
-      body: [linkOf(data, "account") ? "Use this link to sign in. It works once, for 15 minutes." : "Use this code to sign in. It works once, for 15 minutes.", linkLine("Sign in", data, "account"), d.code && "Code: " + d.code, "If you did not ask for this, you can ignore it."],
-      sms: [d.code ? "Your sign-in code is " + d.code + "." : "Here is your sign-in link. It works for 15 minutes."], act: "Sign in", link: "account"
-    }),
+    code_ready: (d, data) => {
+      if (data.kind === "gift") return cardReady(d, data);
+      const isMany = d.codes.length > 1;
+      const uses = isObject((data.codes || [])[0]) ? data.codes[0].uses : 0;
+      const worth = giftWorth(d) ? (uses > 1 ? uses + " x " : "") + giftWorth(d) : "";
+      return {
+        subject: (isMany ? "Your codes from " : "Your code from ") + d.shop,
+        body: [isMany ? "Your codes are ready to use." : "Your code is ready to use" + (worth ? ": " + worth : "") + ".", isMany ? block("Your codes:", d.codes) : d.shown && "Your code: " + d.shown, block("What you paid:", d.money), d.expires && "Use " + (isMany ? "them" : "it") + " by " + d.expires + ".",
+          linkOf(data, "pass") ? linkLine(isMany ? "Show them at the counter" : "Show it at the counter", data, "pass") : "Show " + (isMany ? "them" : "it") + " at the counter."],
+        sms: [isMany ? "Your codes are ready: " + d.codes.join(", ") + "." : "Your code is ready" + (worth ? " for " + worth : "") + (d.shown ? ": " + d.shown : "") + ".", ...d.short, linkOf(data, "pass") ? "" : "Show " + (isMany ? "them" : "it") + " at the counter."], act: isMany ? "Show them" : "Show it", link: "pass"
+      };
+    },
+    sign_in: (d, data) => {
+      const url = linkOf(data, "account");
+      // The session is gone: used, or too old.
+      const over = !url && !d.code ? "This sign-in link does not work any more. Please ask for a new one." : "";
+      return {
+        subject: "Your sign-in link for " + d.shop,
+        body: [over || (url ? "Use this link to sign in. It works once, for 15 minutes." : "Use this code to sign in. It works once, for 15 minutes."), linkLine("Sign in", data, "account"), d.code && "Code: " + d.code, "If you did not ask for this, you can ignore it."],
+        sms: [over || (d.code ? "Your sign-in code is " + d.code + "." : "Here is your sign-in link.") + " It works once, for 15 minutes."], act: "Sign in", link: "account"
+      };
+    },
     staff_code: (d) => ({
       subject: "Your sign-in code for " + d.shop,
       body: [d.code && "Your code: " + d.code, "It works for 10 minutes. Nobody from the shop will ever ask you for it.", "If you did not ask for this, tell the owner."],
@@ -3637,42 +3790,97 @@
     email_changed: (d) => ({
       subject: "Your email at " + d.shop + " was changed",
       body: ["The email address on your account at " + d.shop + " was changed. You were signed out everywhere.", "If this was not you, please get in touch with us right away."],
-      sms: ["The email on your account was changed. If this was not you, please call us."], act: "", link: ""
+      sms: ["The email on your account was changed. If this was not you, please get in touch with us right away."], act: "", link: ""
     }),
-    wait_open: (d, data) => ({
-      subject: "A time has opened at " + d.shop + (d.when ? ": " + d.when : ""),
-      body: ["A time has opened at " + d.shop + (d.when ? " on " + d.when : "") + ".", d.service && "You asked about: " + d.service, "The first person to book it gets it.", linkLine("Book it", data, "site"), linkLine("Stop telling me", data, "wait")],
-      sms: ["A time has opened" + (d.when ? " on " + d.when : "") + ". The first person to book it gets it."], act: "Book it", link: "site"
-    }),
+    wait_open: (d, data) => {
+      // Their own place on the list shows this opening with what they asked for filled in.
+      const book = linkOf(data, "wait") ? "wait" : "site";
+      const asked = d.lines.length ? d.lines.join(", ") : d.service;
+      return {
+        subject: "A time has opened at " + d.shop + (d.when ? ": " + d.when : ""),
+        body: ["A time has opened at " + d.shop + (d.when ? " on " + d.when : "") + ".", [asked && "You asked about: " + asked, d.people && "For: " + d.people].filter(Boolean).join("\n"), "The first person to book it gets it.", linkLine("Book it", data, book), linkLine("Stop telling me", data, "wait")],
+        sms: ["A time has opened" + (d.when ? " on " + d.when : "") + ". The first person to book it gets it."], act: "Book it", link: book
+      };
+    },
     come_back: (d, data) => ({
       subject: "Time for your next visit to " + d.shop,
       body: ["It is about time for your next visit to " + d.shop + ".", d.service && "Last time: " + d.service + (d.when ? ", " + d.when : ""), linkLine("Book", data, "site"),
         linkOf(data, "account") ? linkLine("You asked for these reminders. To stop them", data, "account") : "You asked for these reminders. To stop them, tell us."],
       sms: ["It is about time for your next visit."], act: "Book", link: "site"
     }),
-    thanks: (d, data, config) => ({
-      subject: "Thank you for coming to " + d.shop,
-      body: ["Thank you for coming in" + (d.who ? " to see " + d.who : "") + ".", config.reviewUrl ? "If you have a minute, a review helps us: " + config.reviewUrl : "", linkLine("Book again", data, "site")],
-      sms: ["Thank you for coming in."], act: config.reviewUrl ? "Leave a review" : "Book again", link: config.reviewUrl ? "" : "site", url: config.reviewUrl || ""
-    }),
+    thanks: (d, data, config) => {
+      const isAway = data.away === true; // the shop came to them
+      return {
+        subject: isAway ? "Thank you from " + d.shop : "Thank you for coming to " + d.shop,
+        body: [isAway ? "Thank you for having us." : "Thank you for coming in" + (d.who ? " to see " + d.who : "") + ".", config.reviewUrl ? "If you have a minute, a review helps us: " + config.reviewUrl : "", linkLine("Book again", data, "site")],
+        sms: [isAway ? "Thank you for having us." : "Thank you for coming in."], act: config.reviewUrl ? "Leave a review" : "Book again", link: config.reviewUrl ? "" : "site", url: config.reviewUrl || ""
+      };
+    },
     owner_alert: (d, data) => {
       // A code without words here must not reach the owner as a code.
-      const what = (has(ALERTS, d.what) ? ALERTS[d.what] : /^[a-z0-9_]*$/.test(d.what) ? "" : d.what.replace(/\.$/, "")) || "Something needs a look";
+      const known = has(ALERTS, d.what) ? ALERTS[d.what] : null;
+      const what = known ? known.title : (/^[a-z0-9_]*$/.test(d.what) ? "" : d.what.replace(/\.$/, "")) || "Something needs a look";
+      const words = known ? known.words(d) : "Please open the console and check.";
+      const time = d.about === "order" ? "pickup" : "visit";
+      // "A customer paid twice, Jan 20" would read as the day it went wrong. It is the day of the visit.
+      const when = d.when ? ", " + (known && known.isNews ? "" : time + " on ") + d.when : "";
+      const bought = { order: "Ordered: ", purchase: "Bought: " }[d.about] || "Booked: ";
       return {
-        subject: d.shop + ": " + what + (d.when ? ", " + d.when : ""),
-        body: [what + ".", [d.who && "Who: " + d.who, d.when && "When: " + d.when, d.cents && "Amount: " + d.cents, d.number && "Order: " + d.number, d.ref && "Reference: " + d.ref].filter(Boolean).join("\n"), d.reason, linkLine("Open the console", data, "site")],
-        sms: [what + (d.when ? ", " + d.when : "") + (d.who ? ", " + d.who : "") + (d.cents ? ", " + d.cents : "") + "."], act: "", link: "", isOwner: true
+        subject: d.shop + ": " + what + when,
+        body: [what + ". " + words, [d.who && "Who: " + d.who, d.when && capital(time) + ": " + d.when, d.people && "For: " + d.people, d.lines.length && bought + d.lines.join(", "), d.cents && "Amount: " + d.cents, d.number && "Order: " + d.number, d.ref && "Reference: " + d.ref].filter(Boolean).join("\n"),
+          d.reason, linkLine("Open the console", data, "site")],
+        sms: [what + when + (d.who ? ", " + d.who : "") + (d.people ? ", " + d.people : "") + (d.cents ? ", " + d.cents : "") + "."], act: "", link: "", isOwner: true
       };
     }
   };
 
+  /* A gift card the buyer hands over: nobody else is told, so this is the only place its code is. */
+  function cardReady(d, data) {
+    const forWhom = d.to ? " for " + d.to : "";
+    return {
+      subject: "Your gift card code from " + d.shop,
+      body: ["Your gift card" + forWhom + " is ready" + (giftWorth(d) ? ": " + giftWorth(d) : "") + ".", d.shown && "Its code: " + d.shown, block("What you paid:", d.money), d.expires && "Use it by " + d.expires + ".",
+        d.to ? "Print this or pass the code on. Whoever has the code can use it." : "Type the code when you book or order, or show it when you pay. Whoever has the code can use it.", linkLine("See and print it", data, "gift")],
+      sms: ["Your gift card" + forWhom + " is ready" + (d.shown ? ". Its code: " + d.shown : "") + ".", ...d.short], act: "See and print it", link: "gift"
+    };
+  }
+
+  function news(title, words) {
+    return { title: title, words: typeof words === "function" ? words : () => words, isNews: true };
+  }
+
+  function trouble(title, words) {
+    return { title: title, words: () => words, isNews: false };
+  }
+
+  // What the shop is told, by data.what: a title for the subject, and what it means or what to do about it.
   const ALERTS = {
-    booking: "New booking", cancel: "Booking cancelled", move: "Booking moved", order: "New order", order_cancel: "Order cancelled", gift: "Gift card sold", pack: "Pack sold", plan: "New plan",
-    code: "Prepaid code sold", no_show: "No-show", hold_failed: "A card hold failed", balance_failed: "A payment failed", plan_failed: "A plan payment failed",
-    charge_failed: "A charge failed", dispute: "A customer disputed a payment", overpaid: "A customer paid twice", refund_failed: "A refund did not go through",
-    link_stopped: "A pay link was closed after too many declined cards", hold_lapsed: "A card hold ran out", hold_stuck: "A card hold could not be charged or let go",
-    charge_unknown: "A charge may or may not have gone through", fee_undecided: "A late fee is waiting for you to decide",
-    give_back_cash: "Money to give back by hand", low_stock: "Low stock", wait: "Someone joined the waiting list"
+    booking: news("New booking", "It is in your calendar."),
+    cancel: news("Booking cancelled", (d) => (d.by === "shop" ? "It was cancelled by the shop." : d.by === "client" ? "The customer cancelled." : "The visit is off.") + " The time is free again."),
+    move: news("Booking moved", "The customer chose the new time below."),
+    change: news("Booking changed", "The customer changed how many are coming. The new number is below."),
+    order: news("New order", "It came in from the site."),
+    order_cancel: news("Order cancelled", "The customer cancelled it before you started. There is nothing to make."),
+    gift: news("Gift card sold", "It is delivered by itself. There is nothing you need to do."),
+    pack: news("Pack sold", "The visits are in the customer's account."),
+    plan: news("New plan", "The customer is a member from now on. The next bills are charged on their own."),
+    code: news("Prepaid code sold", "The customer shows the code at the counter."),
+    wait: news("Someone joined the waiting list", "They are told by themselves when a time opens."),
+    no_show: news("No-show", "The visit is marked as missed."),
+    low_stock: trouble("Low stock", "Please count it, or make more."),
+    hold_failed: trouble("A card hold failed", "The amount could not be held on the customer's card. They were asked to use another card."),
+    balance_failed: trouble("A payment failed", "The rest of the bill could not be charged to the customer's card. They were asked to use another card."),
+    plan_failed: trouble("A plan payment failed", "The plan could not be charged to the customer's card. They were asked to change the card."),
+    charge_failed: trouble("A charge failed", "The customer's saved card could not be charged."),
+    dispute: trouble("A customer disputed a payment", "They asked their bank to take it back. Open it in Stripe to see what to send, and by when."),
+    overpaid: trouble("A customer paid twice", "They paid with a link after it was already paid. Please check it and give back what is too much."),
+    refund_failed: trouble("A refund did not go through", "The money did not reach the customer. Please try the refund again, or give it back another way."),
+    link_stopped: trouble("A pay link was closed after too many declined cards", "Send a new one if they still want to pay."),
+    hold_lapsed: trouble("A card hold ran out", "The amount below is not held on the customer's card any more."),
+    hold_stuck: trouble("A card hold could not be charged or let go", "Please look at it in Stripe. The amount may still be held on the customer's card."),
+    charge_unknown: trouble("A charge may or may not have gone through", "We got no answer about it. Look in Stripe before you charge the customer again."),
+    fee_undecided: trouble("A late fee is waiting for you to decide", "The visit was cancelled late and the fee below was not charged. Please choose whether the customer pays it."),
+    give_back_cash: trouble("Money to give back by hand", "It was paid at the counter, so it can not go back by itself. Please give the customer the amount below.")
   };
 
   function giftWorth(d) {

@@ -73,6 +73,8 @@
   const STEP_KINDS = ["deposit", "prepay", "hold", "card_setup"];
   const COMING = ["confirmed", "arrived"];
   const OPEN_WAITS = ["waiting", "told"];
+  // Messages that make no sense once a visit is cancelled. A pay link for it is closed, so its message goes too.
+  const BEFORE_VISIT = ["booking_confirmed", "booking_moved", "booking_reminder", "booking_on_the_way", "booking_late", "booking_ready", "payment_link"];
 
   const SAY = {
     link: "This link does not work. Please open it again from the message we sent.",
@@ -831,8 +833,10 @@
     else await Ops.say(ctx, tx, "booking_reminder", { booking_id: row.id }, { once: once, sendAfter: sendAfter, data: { start: row.start_at } });
   }
 
-  async function dropQueued(ctx, tx, bookingId, templates, why) {
-    for (const old of await tx.find("messages", { booking_id: bookingId, template: { in: templates }, status: "queued" })) {
+  /* What waits to be sent about a booking and is not true any more. alerts: which notes to the shop go with it. */
+  async function dropQueued(ctx, tx, bookingId, templates, why, alerts) {
+    for (const old of await tx.find("messages", { booking_id: bookingId, template: { in: templates.concat("owner_alert") }, status: "queued" })) {
+      if (old.template === "owner_alert" && !alerts.includes((old.data || {}).what)) continue;
       await tx.update("messages", old.id, { status: "dropped", error: why }, { status: "queued" });
     }
   }
@@ -1067,7 +1071,7 @@
     await tx.release(row.id);
     // A free cancel also gives back a code that works once.
     if (gift > 0 || result.returnCredit || result.free) await Ops.value.giveBack(ctx, tx, { booking_id: row.id, giftCents: gift, credit: result.returnCredit === true });
-    await dropQueued(ctx, tx, row.id, ["booking_reminder", "booking_moved"], "the visit was cancelled");
+    await dropQueued(ctx, tx, row.id, BEFORE_VISIT, "the visit was cancelled", ["booking", "move", "change"]);
     if (!wasPending) { // nobody was told about a booking that was never finished
       const data = { by: how.by };
       if (how.waived) data.fee = "none";
@@ -1261,7 +1265,7 @@
 
   async function sayMoved(ctx, tx, row, byShop) {
     // A message is written when it is sent, so an older one that is still waiting would say the same thing twice.
-    await dropQueued(ctx, tx, row.id, ["booking_moved"], "the visit was moved again");
+    await dropQueued(ctx, tx, row.id, ["booking_moved"], "the visit was moved again", ["move"]);
     const key = row.id + ":" + row.start_at + ":" + ctx.now();
     await Ops.say(ctx, tx, "booking_moved", { booking_id: row.id }, { once: "booking_moved:" + key });
     await remind(ctx, tx, row);
@@ -1375,7 +1379,8 @@
     }, { status: row.status, start_at: row.start_at });
     if (!updated) Ops.stop("conflict");
     await sameValue(ctx, tx, row, updated);
-    if (plan.byClient) await Ops.say(ctx, tx, "owner_alert", { booking_id: row.id }, { once: "owner_alert:change:" + row.id + ":" + ctx.now(), data: { what: "change" } });
+    const alerts = ctx.config.alerts || {};
+    if (plan.byClient && (!Array.isArray(alerts.on) || alerts.on.includes("booking"))) await Ops.say(ctx, tx, "owner_alert", { booking_id: row.id }, { once: "owner_alert:change:" + row.id + ":" + ctx.now(), data: { what: "change" } });
     return updated;
   }
 

@@ -2211,8 +2211,54 @@ describe("messages", () => {
     for (const part of ["Hi Rosa,", "When: Tue, Jan 5 at 2:30 PM", "With: Ana", "Where: 1 Main St, Torrance", "Reference: A1B2", "2 x " + SERVICE + " (Beard lineup)", "Paid: $22.50", "LATER. CANCEL.",
       "Please bring: a photo.", "Health form", links.manage, "555 0100"]) assert.ok(m.text.includes(part), part);
     assert.ok(!m.text.includes("NOW.")); // what is charged now is over by then
-    assert.equal(m.sms, "Test Shop: You are booked for Tue, Jan 5 at 2:30 PM. Change or cancel: " + links.manage);
+    assert.equal(m.sms, "Test Shop: You are booked for Tue, Jan 5 at 2:30 PM. Still to fill in before your visit: Health form. Fill in, change or cancel: " + links.manage);
   });
+  test("money and time that moved since booking", () => {
+    const sentences = { now: "Your card is saved now. On Sat, Jan 2, $50 is held on it, not charged.", later: "The remaining $22.50 is due at your visit.", cancel: "Free to cancel until Mon, Jan 4 at 2:30 PM. After that the $50 is charged." };
+    const policy = { type: "hold", cancelBy: TUE - 24 * HOUR, sentences };
+    const text = (sums, now, more) => E.message("booking_reminder", { policy, sums, now, ...more }, c).text;
+    const sums = { paidCents: 0, leftCents: 2250, laterCents: 2250, heldCents: 0, holdAt: TUE - 72 * HOUR };
+    assert.ok(text(sums, TUE - 96 * HOUR).includes([sentences.now, sentences.later, sentences.cancel].join(" ")));
+    assert.ok(text({ ...sums, heldCents: 5000 }, TUE - 23 * HOUR).includes("$50 is held on your card, not charged. " + sentences.later + " The time to cancel for free has passed. If you cancel now, the $50 is charged."));
+    assert.ok(!text(sums, TUE - 48 * HOUR).includes("is held on it"), "the day of the hold is over and nothing is held");
+    assert.ok(!text({ ...sums, leftCents: 0 }, TUE - 96 * HOUR).includes("$22.50"));
+    assert.ok(text({ ...sums, leftCents: 3000 }, TUE - 96 * HOUR).includes("The remaining $30 is due at your visit."));
+    const sms = E.message("booking_confirmed", { policy, sums, now: TUE - 96 * HOUR, when: TUE }, c).sms;
+    assert.ok(sms.includes("On Sat, Jan 2, $50 is held on it, not charged."), "a text says it too: " + sms);
+  });
+  test("a deposit that was given back leaves nothing remaining, and the deposit has its amount", () => {
+    const sentences = { later: "The remaining $20 is due at your visit.", cancel: "Free to cancel until Mon, Jan 4 at 2:30 PM. After that the deposit is kept. If you do not come, a $40 no-show fee applies." };
+    const text = (sums, away) => E.message("booking_reminder", { policy: { type: "deposit", depositCents: 2000, sentences }, sums, away, now: TUE - 96 * HOUR }, c).text;
+    const back = text({ paidCents: 0, leftCents: 4000, laterCents: 2000, totalCents: 4000 });
+    assert.ok(back.includes("$40 is due at your visit.") && !back.includes("remaining"), back);
+    assert.ok(back.includes("After that the $20 deposit is kept."));
+    assert.ok(back.includes("A reminder of your visit to Test Shop."));
+    const away = text({ paidCents: 2000, leftCents: 2000, laterCents: 2000, totalCents: 4000 }, true);
+    assert.ok(away.includes("A reminder of your booking with Test Shop.") && away.includes("If you are not there, a $40"), away);
+  });
+  test("a text message says what is paid, left and held", () => {
+    const m = E.message("booking_confirmed", { when: TUE, sums: { paidCents: 2250, leftCents: 2250, heldCents: 0 }, forms: [{ id: "f", name: "Health form" }], links }, c);
+    assert.equal(m.sms, "Test Shop: You are booked for Tue, Jan 5 at 2:30 PM. Paid: $22.50. Left to pay: $22.50. Still to fill in before your visit: Health form. Fill in, change or cancel: " + links.manage);
+  });
+  test("an opening: the link to their place on the list, else the site", () => {
+    const place = "https://s.test/a#w=T";
+    const m = E.message("wait_open", { when: TUE, links: { ...links, wait: place } }, c);
+    assert.ok(m.text.includes("Book it: " + place) && m.text.includes("Stop telling me: " + place) && m.sms.endsWith("Book it: " + place));
+    assert.ok(E.message("wait_open", { when: TUE, links: { site: links.site } }, c).sms.endsWith("Book it: " + links.site));
+  });
+  test("what a payment is for is a sentence", () => {
+    const text = (reason, more) => E.message("receipt", { cents: 2250, reason, when: TUE, ...more }, c).text;
+    assert.ok(text("deposit").includes("It is the deposit for your visit on Tue, Jan 5 at 2:30 PM."));
+    assert.ok(text("order", { about: "order", number: 47 }).includes("It is for your order 47."));
+    assert.ok(text("pack", { about: "purchase", service: "Five haircuts" }).includes("It is for Five haircuts."));
+    assert.ok(text("fee_no_show").includes("It is the fee for missing your visit on Tue"));
+    assert.ok(!text("refund").includes("Refund."), "a code that says nothing is left out");
+  });
+  test("a refund by hand does not wait for a bank", () => {
+    const m = E.message("refund", { cents: 500, about: "order", number: 47, byHand: true }, c);
+    assert.ok(m.text.includes("refunded $5 for your order 47.") && m.text.includes("gives it back to you directly") && !m.text.includes("Banks"));
+  });
+  test("a sign-in link that is gone says so", () => assert.ok(E.message("sign_in", {}, c).text.includes("Please ask for a new one.")));
   test("a hold still to come is told", () => {
     const m = E.message("booking_confirmed", { ...full, policy: { type: "hold", sentences: { now: "On Sat, Jan 2, $50 is held on it, not charged.", later: "", cancel: "CANCEL." } } }, c);
     assert.ok(m.text.includes("On Sat, Jan 2, $50 is held on it, not charged. CANCEL."));
@@ -2836,6 +2882,15 @@ test("a length of time reads in hours up to 47 and in days from 48 on", () => {
   }
 });
 
+test("eighty, eleven and eighteen dollars take an", () => {
+  const words = [[800, "an $8"], [1100, "an $11"], [1800, "an $18"], [8000, "an $80"], [8550, "an $85.50"], [80000, "an $800"], [1000, "a $10"], [11000, "a $110"], [180000, "a $1,800"], [1100000, "an $11,000"]];
+  for (const [cents, text] of words) {
+    const c = shop({ policy: { ...CARD, lateFee: { cents }, noShow: { cents } }, services: [{ id: "cut", name: "Cut", minutes: 45, priceCents: 2000000 }] });
+    const q = good(c, book());
+    assert.ok(q.policy.sentences.cancel.includes("After that " + text + " late fee"), q.policy.sentences.cancel);
+  }
+});
+
 test("minutes read as hours and days when there are many", () => {
   const words = [[1, "1 minute"], [90, "90 minutes"], [119, "119 minutes"], [120, "2 hours"], [150, "2 hours and 30 minutes"], [1440, "24 hours"], [2880, "2 days"]];
   for (const [graceMinutes, text] of words) {
@@ -2852,6 +2907,11 @@ test("a question can not have a name the server refuses", () => {
     says({ visitFields: [{ id: "ok", label: "Fine" }, { id, label: "Which one?" }] }, "visitFields[1].id can not be");
     says(cut({ id: "map", label: "Where?", type: "map", parts: [{ id, name: "Here" }], marks: [{ id: "x", name: "X" }] }), "questions[0].parts[0].id can not be");
   }
+  says(cut({ id: "card-number", label: "Which one?" }), "services[0].questions[0].id can not be"); // the server reads it as cardnumber
+  const drawn = (part, mark) => cut({ id: "where", label: "Where?", type: "map", figure: { views: [{ id: "front", name: "Front", parts: [{ id: part, name: "Neck", d: "M0 0" }] }], marks: [{ id: mark, name: "Sore" }] } });
+  shop(drawn("neck", "sore"));
+  says(drawn("cvc", "sore"), "services[0].questions[0].figure.views[0].parts[0].id can not be");
+  says(drawn("neck", "exp"), "services[0].questions[0].figure.marks[0].id can not be");
   shop(cut({ id: "plate-number", label: "Plate" }));
 });
 

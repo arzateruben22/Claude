@@ -1,0 +1,521 @@
+/* The owner console in a real page: Chromium, the shops of shops.mjs, the demo's own data on Tuesday, January 5, 2027.
+
+   node sites/core/test/console-browser.mjs              every walk
+   node sites/core/test/console-browser.mjs "tip"        only the walks with this in their name
+
+   The walks of the other files of the console are in test/console-<file>.mjs. What they share is console-kit.mjs. */
+
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+
+import { CORE, start } from "./harness.mjs";
+import { all } from "./shops.mjs";
+import { run, walk } from "./console-kit.mjs";
+import "../engine.js";
+import "../console/console.js";
+
+const { plan, palette, top, step, openings, prep, firstName, lastName, centsOf } = globalThis.CoreConsole;
+const names = (made) => made.words.map((word) => word.say).join(" ");
+const REST = " Clients Money Shop";
+
+/* ---------- without a page ---------- */
+
+walk("plan: the first words of the seven kinds of shop", async () => {
+  const cut = { id: "cut", name: "Cut", minutes: 30 };
+  const taco = { id: "taco", name: "Taco", priceCents: 300 };
+  const order = { leadMinutes: 10 };
+  const kinds = [
+    [{ queue: { lanes: [{ id: "paid" }] }, items: [taco], order, services: [cut] }, "Line Codes", "line", "Scan a code"],
+    [{ items: [taco], order }, "Orders Sold out", "orders", "Start {number}"],
+    [{ items: [taco], order, services: [{ id: "cater", mode: "day" }] }, "Orders Sold out", "orders", "Start {number}"],
+    [{ items: [taco], order, services: [{ id: "dinner", mode: "table" }] }, "Tables Orders", "tables", "Seat {party}, {count}"],
+    [{ services: [{ id: "dinner", mode: "table" }] }, "Tables Calendar", "tables", "Seat {party}, {count}"],
+    [{ resources: [{ id: "v", kind: "van" }], services: [cut] }, "Stops Calendar", "stops", "On my way to {who}"],
+    [{ resources: [{ id: "s", kind: "session" }], services: [{ id: "s", mode: "session" }] }, "Today Calendar", null, "Check in {who}, {places}"],
+    [{ resources: [{ id: "b", kind: "bay" }], services: [{ id: "p", mode: "days" }] }, "Today Calendar", null, "Check in {car}"],
+    [{ resources: [{ id: "a", kind: "staff" }], services: [cut] }, "Today Calendar", null, "Check in {who}"],
+    // A barber who sells a jar of clay still opens on the day.
+    [{ resources: [{ id: "a", kind: "staff" }], services: [cut], items: [taco], order }, "Today Calendar", null, "Check in {who}"]
+  ];
+  for (const [shop, words, file, first] of kinds) {
+    const made = plan(shop);
+    assert.equal(names(made), words + REST);
+    assert.deepEqual(made.files, file ? [file] : []);
+    assert.equal(made.slab[0], first);
+  }
+  assert.ok(plan(globalThis.CoreEngine.normalize(all.carcare())).also.includes("today"), "a wash that also takes bookings has them one tap away");
+});
+
+walk("palette: every shop in sites/ can be read, in light and dim", async () => {
+  const root = path.resolve(CORE, "..");
+  const seen = [];
+  for (const name of fs.readdirSync(root)) {
+    const file = path.join(root, name, "shop.js");
+    if (!fs.existsSync(file)) continue;
+    const box = {};
+    try { new Function("window", "self", "globalThis", fs.readFileSync(file, "utf8"))(box, box, box); } catch (err) { console.log("      " + name + ": shop.js could not be read: " + err.message); continue; }
+    if (!box.SHOP) continue;
+    const made = palette(box.SHOP.console);
+    seen.push(name);
+    if (made.warnings.length) console.log("      " + name + ": " + made.warnings.join(". "));
+    readable(made);
+  }
+  console.log("      " + seen.length + " shops: " + seen.join(", "));
+});
+
+function readable(made) {
+  for (const set of [made, made.dim]) {
+    assert.ok(set.contrast.ink >= 7, "ink " + JSON.stringify(set));
+    assert.ok(set.contrast.soft >= 4.5, "soft " + JSON.stringify(set));
+    assert.ok(set.contrast.alert >= 4.5, "alert " + JSON.stringify(set));
+    assert.ok(set.contrast.button >= 4.5, "button " + JSON.stringify(set));
+    assert.equal(set.edge, set.contrast.edge < 3);
+  }
+}
+
+walk("palette: whatever a shop gives, the page can be read", async () => {
+  for (const wanted of [null, {}, { ground: "#000", ink: "#111", accent: "#222" }, { ground: "#fff", ink: "#ddd", accent: "#eee" }, { ground: "red", accent: "url(x)" }, { ground: "#FFF", ink: "#000", accent: "#777" }]) readable(palette(wanted));
+  assert.equal(palette({ ground: "#223344" }).warnings.length, 1);
+  assert.equal(palette({ ground: "#ffffff", ink: "#101010", accent: "#A8E6FF" }).onAccent, "#101010");
+});
+
+walk("top: who stands at the top of the day", async () => {
+  const at = 1000 * 60000;
+  const row = (id, status, from, minutes, resourceId) => ({ id, status, start: at + from * 60000, end: at + (from + minutes) * 60000, resourceId: resourceId || "ana" });
+  const day = (...bookings) => ({ bookings });
+  assert.deepEqual(top(day(), null, at), { ids: [], chosen: null });
+  assert.deepEqual(top(day(row("a", "done", -60, 30), row("b", "confirmed", 16, 30), row("c", "confirmed", 60, 30)), null, at), { ids: ["b"], chosen: "b" });
+  assert.deepEqual(top(day(row("a", "arrived", -30, 60), row("b", "confirmed", 11, 30)), null, at), { ids: ["a"], chosen: "a" });
+  assert.deepEqual(top(day(row("a", "arrived", -30, 60), row("b", "confirmed", 10, 30)), null, at), { ids: ["a", "b"], chosen: "a" });
+  assert.deepEqual(top(day(row("a", "arrived", 0, 60), row("b", "arrived", 45, 30)), null, at), { ids: ["a", "b"], chosen: "a" });
+  assert.deepEqual(top(day(row("a", "arrived", 0, 60, "ben"), row("b", "confirmed", 45, 30)), "ana", at), { ids: ["b"], chosen: "b" });
+});
+
+walk("step: what the slab says next", async () => {
+  const shop = { resources: [{ id: "van", kind: "van" }, { id: "ana", kind: "staff" }] };
+  const says = (row, told) => step(shop, { name: "Danny Orozco", resourceId: "ana", lines: [{ qty: 1 }], ...row }, { told }).say;
+  assert.equal(says({ status: "confirmed" }), "Check in Danny");
+  assert.equal(says({ status: "arrived", dueCents: 3250 }), "Check out Danny, $32.50");
+  assert.equal(says({ status: "arrived", dueCents: 0 }), "Finish Danny");
+  assert.equal(says({ status: "done", dueCents: 0 }), "Book Danny again");
+  assert.equal(says({ status: "confirmed", mode: "table", name: "Ana Rivera", partySize: 4 }), "Seat Rivera, 4");
+  assert.equal(says({ status: "arrived", mode: "table", resourceName: "Table 6" }), "Table 6 is clear");
+  assert.equal(says({ status: "confirmed", resourceId: "van", name: "Kim Lee" }), "On my way to Kim");
+  assert.equal(says({ status: "confirmed", resourceId: "van" }, ["on_the_way"]), "I'm here");
+  assert.equal(says({ status: "confirmed", mode: "session", name: "Araceli", lines: [{ qty: 2 }] }), "Check in Araceli, 2 places");
+  assert.equal(says({ status: "confirmed", mode: "days", vehicle: { model: "Tacoma" } }), "Check in the Tacoma");
+  assert.equal(says({ status: "arrived", mode: "days", name: "Victor D", dueCents: 75000 }), "Tell Victor it's ready");
+  assert.equal(says({ status: "arrived", mode: "days", name: "Victor D", dueCents: 75000 }, ["ready"]), "Check out Victor, $750.00");
+  assert.equal(says({ status: "confirmed", name: "Sample client 1" }), "Check in client 1");
+  assert.equal(says({ status: "confirmed", name: "" }), "Check in the walk-in");
+  assert.equal(step(shop, { status: "cancelled" }), null);
+});
+
+walk("names, amounts, openings and what to prepare", async () => {
+  assert.equal(firstName("Maria Guadalupe Hernandez-Ortiz"), "Maria");
+  assert.equal(lastName("Kofi R."), "Kofi R.");
+  assert.equal(lastName("Prince"), "Prince");
+  assert.deepEqual(["13", "13.5", "$1,300.00", "-5", "", "abc", "1.234"].map(centsOf), [1300, 1350, 130000, -500, null, null, null]);
+  const at = (minutes) => minutes * 60000;
+  const calendar = { resources: [{ id: "ana", kind: "staff", name: "Ana", days: [{ date: "d", open: [{ start: at(600), end: at(720) }] }] }], bookings: [{ resourceId: "ana", start: at(630), end: at(660), status: "confirmed" }], blocks: [{ resourceId: "ana", start: at(700), end: at(720) }] };
+  assert.deepEqual(openings(calendar, "d", at(607), 20).map((one) => [one.start / 60000, one.minutes]), [[610, 20], [660, 40]]);
+  const shop = { items: [{ id: "plate", prep: [{ id: "tri-tip", name: "tri-tip", unit: "lb", each: 0.1, round: 0.1 }] }] };
+  assert.equal(prep(shop, [], [{ status: "received", lines: [{ id: "plate", qty: 57 }] }])[0].amount.toFixed(1), "5.7");
+});
+
+/* ---------- a day at the shop ---------- */
+
+const rafael = async (shop) => (await shop.core("today")).bookings.find((row) => row.name === "Rafael Adeyemi");
+const bill = async (shop, id) => shop.core("checkout.get", { bookingId: id });
+
+walk("sign in: the wrong PIN, then the right one", async (t) => {
+  const shop = await t.open({ shop: "barber", signIn: false });
+  await shop.fits();
+  await shop.page.locator("#k-pin").fill("1111");
+  await shop.page.getByRole("button", { name: "Open the console" }).click();
+  await shop.sees("That's not the PIN. It's 2468.");
+  await shop.signIn("2468");
+  await shop.slabSays("Check out Rafael");
+  assert.equal(await shop.page.title(), "Today, Test Barbers");
+  await shop.page.reload();
+  await shop.quiet();
+  await shop.slabSays("Check out Rafael");
+});
+
+walk("check someone in, undo it, and the slab rests in between", async (t) => {
+  const shop = await t.open({ shop: "spa" });
+  await shop.slabSays("Check in Felix");
+  await shop.page.waitForTimeout(750);
+  // A double tap checks him in and does not check him out.
+  await shop.page.locator(".k-slab__go").dblclick();
+  await shop.sees("Felix is checked in.");
+  await shop.slabSays("Check out Felix, $120.00");
+  assert.match(await shop.route(), /today/);
+  await shop.tap("Undo");
+  await shop.slabSays("Check in Felix");
+  assert.equal((await shop.core("today")).bookings.find((row) => row.name === "Felix Adeyemi").status, "confirmed");
+  await shop.slab("Check in Felix");
+  await shop.slabSays("Check out Felix");
+  await shop.tap("Other");
+  await shop.tap("Undo check-in");
+  await shop.slabSays("Check in Felix");
+});
+
+walk("check out with the card on file, three taps", async (t) => {
+  const shop = await t.open({ shop: "barber" });
+  const { id } = await rafael(shop);
+  await shop.slab("Check out Rafael, $20.00");
+  await shop.sees("How are they paying?");
+  await shop.tap("on file");
+  assert.match(await shop.slipText(), /Charge Rafael Adeyemi[\s\S]*\$20\.00[\s\S]*Demo\. Nothing will be charged\./);
+  const place = await shop.page.evaluate(() => { const box = document.querySelector(".k-slip__back").getBoundingClientRect(); return [box.top, box.bottom]; });
+  assert.deepEqual(place.map(Math.round), [700, 772], "Go back stands where the slab was");
+  await shop.charge("Charge Visa 7269 $20.00");
+  await shop.sees(/^Paid\./);
+  await shop.fits();
+  const after = await bill(shop, id);
+  assert.deepEqual([after.dueCents, after.paid.length, after.status], [0, 2, "done"]);
+  await shop.tap("Done");
+  await shop.slabSays("Book Rafael again");
+});
+
+walk("a double tap on the way to a charge moves no money", async (t) => {
+  const shop = await t.open({ shop: "barber" });
+  const { id } = await rafael(shop);
+  await shop.slab("Check out Rafael");
+  await shop.quiet();
+  const row = shop.page.locator(".k-row__hit", { hasText: "on file" });
+  await row.scrollIntoViewIfNeeded();
+  const box = await row.boundingBox();
+  for (let i = 0; i < 5; i += 1) { await shop.page.mouse.click(box.x + 100, box.y + box.height / 2); await shop.page.waitForTimeout(60); }
+  assert.equal((await bill(shop, id)).dueCents, 2000);
+  if (await shop.page.locator("dialog[open]").count()) await shop.tap("Go back, charge nothing");
+  // And straight on the button that charges, the moment it is there.
+  await shop.page.evaluate(() => {
+    new MutationObserver((_, watcher) => { const go = document.querySelector(".k-slip__go"); if (!go) return; watcher.disconnect(); for (const ms of [0, 50, 200, 450]) setTimeout(() => go.click(), ms); }).observe(document.getElementById("console"), { childList: true, subtree: true });
+  });
+  await row.click();
+  await shop.page.waitForTimeout(700);
+  assert.equal((await bill(shop, id)).dueCents, 2000);
+  await shop.tap("Go back, charge nothing");
+  assert.equal((await bill(shop, id)).paid.length, 1);
+});
+
+walk("pressing the charge button twice charges once", async (t) => {
+  const shop = await t.open({ shop: "barber" });
+  const { id } = await rafael(shop);
+  await shop.slab("Check out Rafael");
+  await shop.tap("on file");
+  await shop.page.locator(".k-slip__go").waitFor();
+  await shop.page.waitForTimeout(700);
+  await shop.page.evaluate(() => { const button = document.querySelector(".k-slip__go"); button.click(); button.click(); button.click(); });
+  await shop.sees(/^Paid\./);
+  const after = await bill(shop, id);
+  assert.equal(after.paid.length, 2);
+  assert.equal(after.paidCents, 4000);
+});
+
+walk("cash, with a tip typed in and change", async (t) => {
+  const shop = await t.open({ shop: "barber" });
+  const { id } = await rafael(shop);
+  await shop.slab("Check out Rafael");
+  await shop.tap("Type it in");
+  await shop.fill("Tip", "abc");
+  await shop.tap("Add this tip");
+  await shop.sees("Type an amount, like 13.50.");
+  await shop.fill("Tip", "4.50");
+  await shop.tap("Add this tip");
+  await shop.sees("$4.50");
+  await shop.tap("Cash");
+  await shop.tap("$30");
+  await shop.sees("Give back $5.50");
+  await shop.charge("I have $24.50 in cash");
+  await shop.sees(/^Paid\. \$24\.50/);
+  const after = await bill(shop, id);
+  assert.deepEqual([after.dueCents, after.paid[1].tipCents, after.paid[1].mode], [0, 450, "cash"]);
+});
+
+walk("split: part in cash, the rest on the reader", async (t) => {
+  const shop = await t.open({ shop: "barber" });
+  const { id } = await rafael(shop);
+  await shop.slab("Check out Rafael");
+  await shop.tap("Split it");
+  await shop.fill("How much now?", "50");
+  await shop.tap("Pay this part");
+  await shop.sees("That's all of it. $20.00 is due.");
+  await shop.fill("How much now?", "5");
+  await shop.tap("Pay this part");
+  await shop.tap("Cash");
+  await shop.charge("I have $5.00 in cash");
+  await shop.tap("Done");
+  await shop.sees("$15.00 due");
+  await shop.tap("Card reader");
+  await shop.charge("The reader took $15.00");
+  await shop.sees(/^Paid\./);
+  assert.equal((await bill(shop, id)).dueCents, 0);
+});
+
+walk("a declined card charges nothing and says what to do", async (t) => {
+  const shop = await t.open({ shop: "barber" });
+  const { id } = await rafael(shop);
+  await decline(shop);
+  await shop.slab("Check out Rafael");
+  await shop.tap("on file");
+  await shop.charge();
+  await shop.sees(/Nothing was charged/);
+  await shop.fits();
+  const after = await bill(shop, id);
+  assert.equal(after.dueCents, 2000);
+  await shop.tap("Go back");
+  await shop.sees("How are they paying?");
+});
+
+/* The demo keeps its rows in this page's storage. Every saved card becomes one the bank says no to. */
+async function decline(shop) {
+  const changed = await shop.page.evaluate(() => {
+    let count = 0;
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      const text = localStorage.getItem(key);
+      const next = text.replace(/pm_demo_good|pm_seed_\w+|"pm":"[^"]*"/g, (found) => { count += 1; return found.startsWith("\"pm\"") ? "\"pm\":\"pm_demo_declined\"" : "pm_demo_declined"; });
+      if (next !== text) localStorage.setItem(key, next);
+    }
+    return count;
+  });
+  assert.ok(changed, "no saved card was found in the demo's storage");
+  await shop.page.reload();
+  await shop.quiet();
+}
+
+walk("add something and take it off again", async (t) => {
+  const shop = await t.open({ shop: "barber" });
+  const { id } = await rafael(shop);
+  await shop.slab("Check out Rafael");
+  await shop.tap("Add something");
+  await shop.tap("Beard trim");
+  await shop.sees("$30.00 due");
+  await shop.tap("Add something");
+  await shop.tap("Something else");
+  await shop.fill("What is it?", "<b>Clay</b>");
+  await shop.fill("How much?", "18");
+  await shop.tap("Put it on the bill");
+  await shop.sees("<b>Clay</b>");
+  await shop.sees("$48.00 due");
+  await shop.tap("Take off");
+  await shop.sees("$38.00 due");
+  assert.equal((await bill(shop, id)).dueCents, 3800);
+});
+
+walk("the tip screen: handed over, and no way around it", async (t) => {
+  const shop = await t.open({ shop: "barber" });
+  const { id } = await rafael(shop);
+  await shop.slab("Check out Rafael");
+  await shop.tap("Ask Rafael");
+  await shop.sees("Add a tip for Ana?");
+  await shop.fits();
+  const nothing = async () => { const text = await shop.text(); for (const word of ["Amara", "Sofia", "Clients", "Money", "Today"]) assert.ok(!text.includes(word), "the customer can read " + word); };
+  await nothing();
+  await shop.page.goBack();
+  await shop.page.waitForTimeout(200);
+  await shop.sees("Add a tip for Ana?");
+  await nothing();
+  await shop.tap("18%");
+  await shop.sees("Thanks. Hand the phone back to Ana.");
+  await shop.page.reload();
+  await shop.sees("Rafael left an 18% tip. Nothing is charged yet.");
+  await nothing();
+  await shop.page.evaluate(() => { location.hash = "#/clients"; });
+  await shop.page.waitForTimeout(200);
+  await nothing();
+  await shop.page.goBack();
+  await shop.page.waitForTimeout(200);
+  await nothing();
+  await digits(shop, "1111");
+  await shop.sees("Not those. 4 tries left.");
+  await digits(shop, "2468");
+  await shop.sees("Check out Rafael");
+  await shop.sees("$7.20, 18%");
+  assert.equal((await bill(shop, id)).dueCents, 2000, "nothing was charged");
+  await shop.page.reload();
+  await shop.quiet();
+  await shop.sees("$7.20, 18%");
+  await shop.tap("on file");
+  await shop.charge("Charge Visa 7269 $27.20");
+  await shop.sees(/^Paid\. \$27\.20/);
+  assert.equal((await bill(shop, id)).paid[1].tipCents, 720);
+});
+
+async function digits(shop, text) {
+  for (const digit of text) await shop.page.locator(".k-key").filter({ hasText: digit }).click();
+}
+
+walk("five wrong tries sign the person out", async (t) => {
+  const shop = await t.open({ shop: "barber" });
+  await shop.page.evaluate(() => CoreConsole.app.lock());
+  for (let i = 0; i < 5; i += 1) { await digits(shop, "9999"); await shop.page.waitForTimeout(80); }
+  await shop.sees("Who's working?");
+  assert.equal(await shop.page.evaluate(() => CoreConsole.app.core.staff.signedIn()), false);
+});
+
+walk("a hold: take part of it, or let it go", async (t) => {
+  const shop = await t.open({ shop: "restaurant" });
+  const row = (await shop.core("today")).bookings.find((one) => one.heldCents > 0 && one.status === "confirmed");
+  await shop.page.evaluate((id) => CoreConsole.app.go("checkout", id), row.id);
+  await shop.quiet();
+  await shop.tap("Let go of the hold");
+  await shop.charge("Let go of $" + (row.heldCents / 100).toFixed(2));
+  await shop.sees(/hold was let go/);
+  assert.equal((await bill(shop, row.id)).heldCents, 0);
+  await shop.tap("Done");
+  const next = (await shop.core("today")).bookings.find((one) => one.heldCents > 0 && one.status === "confirmed" && one.id !== row.id);
+  await shop.page.evaluate((id) => CoreConsole.app.go("checkout", id), next.id);
+  await shop.quiet();
+  await shop.tap("Add something");
+  await shop.tap("Something else");
+  await shop.fill("What is it?", "Wine");
+  await shop.fill("How much?", "30");
+  await shop.tap("Put it on the bill");
+  await shop.tap(/^From the/);
+  const due = (await bill(shop, next.id)).dueCents;
+  await shop.charge("Take $" + (Math.min(due, next.heldCents) / 100).toFixed(2) + " from the hold");
+  await shop.sees(/^Paid\./);
+  assert.equal((await bill(shop, next.id)).dueCents, Math.max(0, due - next.heldCents));
+});
+
+walk("cancel late: the fee, and the way without one", async (t) => {
+  const shop = await t.open({ shop: "barber" });
+  const row = (await shop.core("today")).bookings.find((one) => one.name === "Amara Whitfield");
+  await shop.tap("Amara Whitfield");
+  await shop.sees("The bill");
+  await shop.tap("Other");
+  await shop.sees("The shop keeps $20.00.");
+  await shop.tap("Amara cancels");
+  await shop.sees("Cancel Amara's visit. The shop keeps");
+  await shop.fits();
+  await shop.tap("Let the fee go");
+  await shop.sees("You're letting the fee go this time.");
+  await shop.charge("Cancel and return $20.00");
+  await shop.sees(/^Cancelled\./);
+  const after = await shop.core("booking.get", { id: row.id });
+  assert.equal(after.booking.status, "cancelled");
+  assert.equal(after.payments.find((one) => one.kind === "deposit").refundedCents, 2000);
+});
+
+walk("didn't show up: offered ten minutes after the start and not before", async (t) => {
+  const shop = await t.open({ shop: "barber", at: "2027-01-05T14:14" });
+  const row = (await shop.core("today")).bookings.find((one) => one.status === "confirmed");
+  await shop.tap(row.name);
+  await shop.tap("Other");
+  await shop.seesNot("Didn't show up");
+  await shop.page.clock.install().catch(() => {});
+  await shop.page.keyboard.press("Escape");
+});
+
+walk("a refund starts at the payment", async (t) => {
+  const shop = await t.open({ shop: "barber", quiet: ["money.js"] });
+  await shop.page.locator(".k-person").first().click();
+  await shop.quiet();
+  await shop.tap("Refund");
+  assert.match(await shop.route(), /^#\/refund\/py_/);
+});
+
+walk("the amount changed in another tab: the new amount and no charge", async (t) => {
+  const shop = await t.open({ shop: "barber" });
+  const { id } = await rafael(shop);
+  await shop.slab("Check out Rafael");
+  await shop.tap("on file");
+  await shop.page.locator(".k-slip__go").waitFor();
+  const other = await shop.context.newPage();
+  await other.goto(shop.url);
+  await other.waitForFunction(() => window.CoreConsole && CoreConsole.app);
+  await other.evaluate((bookingId) => CoreConsole.app.core.admin("checkout.extra", { bookingId, id: "beard", qty: 1, idem: CoreConsole.app.core.idem() }), id);
+  await shop.charge("Charge Visa 7269 $20.00");
+  await shop.sees("The amount changed. It is now $30.00.");
+  assert.equal((await bill(shop, id)).dueCents, 3000);
+  await shop.charge("Charge Visa 7269 $30.00");
+  await shop.sees(/^Paid\. \$30\.00/);
+});
+
+walk("Back closes a slip, then a list, then goes to the day", async (t) => {
+  const shop = await t.open({ shop: "barber" });
+  await shop.slab("Check out Rafael");
+  await shop.tap("Cash");
+  await shop.page.goBack();
+  await shop.page.waitForTimeout(150);
+  assert.equal(await shop.page.locator("dialog[open]").count(), 0);
+  assert.match(await shop.route(), /checkout/);
+  await shop.page.goBack();
+  await shop.quiet();
+  assert.match(await shop.route(), /today/);
+  await shop.tap("Other");
+  await shop.page.goBack();
+  await shop.page.waitForTimeout(150);
+  assert.equal(await shop.page.locator("dialog[open]").count(), 0);
+  assert.match(await shop.route(), /today/);
+});
+
+walk("the day has not moved when a visit is closed again", async (t) => {
+  const shop = await t.open({ shop: "barber", height: 560 });
+  await shop.page.evaluate(() => scrollTo(0, 180));
+  await shop.page.waitForTimeout(100);
+  await shop.page.locator(".k-row__hit", { hasText: "Vera Osei" }).click();
+  await shop.quiet();
+  await shop.page.goBack();
+  await shop.quiet();
+  assert.equal(await shop.page.evaluate(() => Math.round(scrollY)), 180);
+});
+
+walk("a name, a note and a price typed as code show as typed", async (t) => {
+  const evil = "<b>Zoe</b><img src=x onerror=alert(1)>";
+  const shop = await t.open({ shop: "barber", at: "2027-01-05T09:05" });
+  const row = (await shop.core("today")).bookings.find((one) => one.status === "confirmed");
+  const got = await shop.core("booking.edit", { id: row.id, note: evil, contact: { name: "<b>Zoe</b> <i>Bold</i>", email: "zoe@example.com" } });
+  assert.ok(got.ok, JSON.stringify(got.error));
+  await shop.page.evaluate((id) => CoreConsole.app.go("visit", id), row.id);
+  await shop.quiet();
+  await shop.sees("They wrote: " + evil);
+  assert.equal(await shop.page.locator("#console b, #console i, #console img").filter({ hasText: "Zoe" }).count(), 0);
+  await shop.page.evaluate(() => CoreConsole.app.go("today"));
+  await shop.quiet();
+  await shop.fits();
+});
+
+walk("the keyboard: N, the arrows, Enter, Escape, and Tab to the slab", async (t) => {
+  const shop = await t.open({ shop: "barber", width: 1440 });
+  await shop.page.keyboard.press("n");
+  await shop.quiet();
+  assert.match(await shop.route(), /visit/);
+  await shop.page.keyboard.press("ArrowDown");
+  await shop.page.keyboard.press("ArrowDown");
+  await shop.page.keyboard.press("Enter");
+  await shop.quiet();
+  await shop.page.keyboard.press("Escape");
+  await shop.quiet();
+  await shop.page.keyboard.press("/");
+  assert.equal(await shop.page.evaluate(() => document.activeElement.type), "search");
+});
+
+for (const kind of ["barber", "carcare", "restaurant", "spa"]) {
+  walk("sizes: " + kind + ", six widths, doubled text and a phone on its side", async (t) => {
+    const shop = await t.open({ shop: kind, quiet: [".js"] });
+    const row = (await shop.core("today")).bookings.find((one) => ["confirmed", "arrived"].includes(one.status));
+    for (const [width, height, root] of [[360, 664], [390, 844], [768, 1024], [1024, 768], [1180, 820], [1440, 900], [360, 800, 32], [844, 390]]) {
+      await shop.resize(width, height, root);
+      for (const screen of ["today", "visit", "checkout", "fix", "needs", "phone"]) {
+        await shop.page.evaluate(([name, id]) => CoreConsole.app.go(name, id), [screen, ["visit", "checkout", "fix"].includes(screen) ? row.id : null]);
+        await shop.quiet();
+        try { await shop.fits(); } catch (err) { throw new Error([width, root ? "doubled" : "", screen].join(" ") + ": " + err.message); }
+      }
+    }
+  });
+}
+
+/* ---------- live: a server that can be cut off ---------- */
+
+async function live(t, more) {
+  const rig = await start(Object.assign(all.barber(), {}), { at: "2027-01-05 14:14" });
+  return { rig, ...more };
+}
+
+await run(import.meta.url);

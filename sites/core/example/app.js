@@ -143,7 +143,8 @@
     open = parts.times(openStep(), booking, {
       focus: true,
       onPick: function (slot) { askDetails(booking, slot); },
-      onWait: function (date) { joinWaitingList(booking, date); }
+      waitUntil: true, // someone who can come on more than one day has a better chance
+      onWait: function (date, until) { joinWaitingList(booking, date, until); }
     });
   }
 
@@ -174,11 +175,11 @@
     }, []);
   }
 
-  function joinWaitingList(booking, date) {
+  function joinWaitingList(booking, date, until) {
     const form = detailsForm(openStep(), "Tell me if something opens", [], "Put me on the list");
     const idem = core.idem();
     form.onSend(async function (typed) {
-      const answer = await core.wait.join(Object.assign({}, booking, { date: date, client: form.person(typed), idem: idem }));
+      const answer = await core.wait.join(Object.assign({}, booking, { date: date, until: until || undefined, client: form.person(typed), idem: idem }));
       if (answer.ok) finish("You are on the list. We will email you when a time opens.");
       else form.refuse(answer.error, function () { refused(answer.error, booking); });
     });
@@ -191,6 +192,8 @@
     if (!started.payment) return showDone(started, started.token);
     open = parts.pay(openStep(), started.payment, {
       what: what,
+      token: started.token, // comes back with core.pay.resume(), for the link on the last page
+      quote: started.quote, // the price and every discount, above what is charged now
       // The time went to someone else while the card was typed: the next free ones are buttons.
       onNext: booking ? function (slot) { askDetails(booking, slot); } : null,
       onRestart: function () { history.back(); }
@@ -203,9 +206,12 @@
     open = parts.done(openStep(), result, { token: token });
   }
 
-  async function afterBank(result) {
-    if (result.ok) return showDone(result, null);
-    if (result.payment) return pay("booking", { payment: result.payment, token: null });
+  /* Some banks open a page of their own, and the customer comes back to the page they paid on. core.pay.resume() is
+     the first thing such a page asks. `kept` is what parts.pay was told before the customer left. */
+  function afterBank(result) {
+    const kept = result.kept || {};
+    if (result.ok) return showDone(result, kept.token);
+    if (result.payment && kept.what) pay(kept.what, { payment: result.payment, token: kept.token });
     say(result.error.message);
   }
 
@@ -268,10 +274,10 @@
           if (asked.check()) await working(send, function () { return task(asked.read()); });
         });
       },
-      /* Every refusal has a code. What was typed stays, unless the time itself is gone. */
+      /* Every refusal has a code. What was typed stays, unless the time itself is gone or there are other times to offer. */
       refuse: function (problem, elsewhere) {
         if (asked.showError(problem)) return;
-        if (["slot_taken", "closed", "full", "too_soon", "too_far", "out_of_area"].includes(problem.code)) return elsewhere();
+        if (problem.slots || ["slot_taken", "closed", "full", "too_soon", "too_far", "out_of_area"].includes(problem.code)) return elsewhere();
         complain(problem.message);
         send.focus();
       }
@@ -312,19 +318,36 @@
     line.hidden = !words;
   }
 
-  function sendOrder(event) {
+  async function sendOrder(event) {
     event.preventDefault();
     opener = event.submitter || opener;
     const lines = basket();
     if (!lines.length) return orderProblem("Choose at least one thing first.");
     orderProblem("");
-    const form = detailsForm(openStep(), "Your order", [], "Continue");
+    const inside = openStep();
+    const times = await core.pickup({ lines: lines });
+    if (!inside.isConnected) return;
+    const choices = pickupChoices(times);
+    if (!choices.length) return refused(times.error);
+    const when = { id: "pickup", type: "choice", label: "When do you want to pick it up?", required: true, value: choices[0].id, choices: choices };
+    // A shop that is closed right now says so, and the first time after it opens is chosen.
+    if (!times.ok) when.hint = times.error.message;
+    const form = detailsForm(inside, "Your order", [when], "Continue");
     const idem = core.idem();
     form.onSend(async function (typed) {
-      const answer = await core.order.start({ lines: lines, pickup: "asap", client: form.person(typed), idem: idem });
+      const pickup = typed.pickup === "asap" ? "asap" : Number(typed.pickup);
+      const answer = await core.order.start({ lines: lines, pickup: pickup, client: form.person(typed), idem: idem });
       if (answer.ok) pay("order", answer);
       else form.refuse(answer.error, function () { refused(answer.error); });
     });
+  }
+
+  /* As soon as it can be ready, or one of the times the kitchen still has room for. While the shop is closed there is
+     only the second kind, and it comes with the refusal. */
+  function pickupChoices(times) {
+    const slots = (times.ok ? times.slots : times.error.slots) || [];
+    const soonest = times.ok ? [{ id: "asap", name: "As soon as possible, about " + core.time.label(times.readyAt, "time") }] : [];
+    return soonest.concat(slots.map(function (slot) { return { id: String(slot.start), name: slot.label }; }));
   }
 
   /* ---------- a pack ---------- */
@@ -334,6 +357,7 @@
     const form = detailsForm(openStep(), pack.name, [], "Continue");
     const idem = core.idem();
     form.onSend(async function (typed) {
+      // A pack or a plan for work at the customer's address also needs `postal`, so that nobody pays for a place the shop does not go to.
       const answer = await core.pack.start({ packId: id, client: form.person(typed), idem: idem });
       if (answer.ok) pay("purchase", answer);
       else form.refuse(answer.error, function () { refused(answer.error); });
@@ -343,11 +367,14 @@
   /* ---------- the page behind the emailed links ---------- */
 
   /* One page takes four links: a booking, a pay link, the waiting list and the sign-in. The part knows which it is. */
-  function startAccount() {
+  async function startAccount() {
+    // First, because it also puts back which link this was: a pay link opens as the same pay link.
+    const back = await core.pay.resume();
     parts.fromLink(place, {
       account: { onAgain: bookAgain },
       wait: { onPick: function (slot, wait) { goBook({ booking: bookingOf(wait), slot: slot }); } }
     });
+    if (back) say(back.ok ? back.message || "Your bank approved it." : back.error.message);
   }
 
   function bookAgain(answer) {
@@ -373,7 +400,9 @@
   /* ---------- gift cards ---------- */
 
   /* With a link: the card that was bought (#g=) or received (#c=). Without one: the form to buy one. */
-  function startGift() {
+  async function startGift() {
+    const back = await core.pay.resume();
+    if (back) return giftAfterBank(back);
     if (isGiftLink()) return parts.fromLink(place);
     sellGift();
     // The link of a card that was just bought leads to this same page, and only the part after the # changes.
@@ -397,13 +426,27 @@
       const answer = await core.gift.start({
         amountCents: Number(typed.amount), to: { name: typed.to, email: typed.toEmail || null }, from: form.person(typed), message: typed.message || null, idem: idem
       });
-      if (!answer.ok) return form.refuse(answer.error, function () { say(answer.error.message); });
-      const inside = make("div");
-      place.replaceChildren(inside);
-      const step = parts.pay(inside, answer.payment, { what: "purchase", focus: true, onRestart: function () { location.reload(); } });
-      const result = await step.promise;
-      if (result && result.ok) parts.done(inside, Object.assign({}, answer, result), { token: answer.token });
+      if (answer.ok) payGift(answer);
+      else form.refuse(answer.error, function () { say(answer.error.message); });
     });
+  }
+
+  async function payGift(started) {
+    const inside = make("div");
+    place.replaceChildren(inside);
+    const step = parts.pay(inside, started.payment, {
+      what: "purchase", token: started.token, quote: started.quote, focus: true, onRestart: function () { location.reload(); }
+    });
+    const result = await step.promise;
+    if (result && result.ok) parts.done(inside, Object.assign({}, started, result), { token: started.token });
+  }
+
+  function giftAfterBank(result) {
+    const token = (result.kept || {}).token;
+    if (result.ok) return parts.done(place, result, { token: token });
+    if (result.payment) payGift({ payment: result.payment, token: token });
+    else sellGift();
+    say(result.error.message);
   }
 
   /* ---------- the owner's page ---------- */

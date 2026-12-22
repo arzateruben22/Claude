@@ -60,11 +60,19 @@ dd { margin: 0; text-align: right; }
 .c-times__slot { background: var(--ground); color: var(--accent); }
 .c-times .is-chosen { background: var(--accent); color: var(--ground); }
 
+.c-times__wait { margin: 1rem 0; }
+.c-times__slot-name, .c-times__slot-price, .c-times__slot-left { margin-left: 0.375rem; }
+.c-times__slot { flex-wrap: wrap; }
+.c-times__slots > li, .c-wait__slots > li { max-width: 100%; }
+button, a[class$="__link"], [class*="__row"] > * { overflow-wrap: anywhere; }
+
 .c-fields__field, .c-account__section { margin: 1rem 0; }
 .c-fields__field.is-error { color: inherit; font-weight: inherit; }
 .c-fields__label { display: block; font-weight: 600; }
 .c-fields__hint { color: var(--soft); margin: 0; }
 .c-fields__choice, .c-paylink__tip, .c-paystep label { display: flex; align-items: center; gap: 0.75rem; min-height: 44px; }
+
+.c-fields__choice > span, .c-paylink__tip > span { min-width: 0; overflow-wrap: anywhere; }
 
 .c-account__list { list-style: none; margin: 0; padding: 0; }
 .c-account__item { border-bottom: 1px solid #cccccc; padding: 0.75rem 0; }

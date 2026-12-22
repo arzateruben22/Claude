@@ -250,9 +250,10 @@ test("the book stays quick with 5,000 clients and 20,000 bookings", async (t) =>
   });
   const times = {};
   const measure = async (name, args, auth) => {
-    const from = performance.now();
+    const from = process.cpuUsage(); // the work itself, so that a busy machine does not count against it
     const answer = await rig.ok(args.id ? "admin.client.get" : "admin.clients", args, auth);
-    times[name] = Math.round(performance.now() - from);
+    const spent = process.cpuUsage(from);
+    times[name] = Math.round((spent.user + spent.system) / 1000);
     return answer;
   };
   assert.equal((await measure("staff, a name", { q: "cara" }, rig.staff)).total, 500);

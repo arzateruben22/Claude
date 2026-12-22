@@ -725,10 +725,25 @@ test("with ?outcomes a card can be declined, and the second try works", async ()
   choose(2);
   const bank = await page.core.pay.confirm();
   assert.equal(bank.error.code, "needs_action");
+  assert.match(bank.error.message, /press the button again/, "the preview says how to go on");
+  choose(1);
+  assert.equal((await page.core.pay.confirm()).error.code, "payment_failed", "or something else goes wrong first");
   choose(0);
   const done = ok(await page.core.pay.confirm());
   assert.equal(done.booking.status, "confirmed");
   assert.deepEqual(plain(await page.core.pay.confirm()), plain(done), "a press after that changes nothing");
+});
+
+test("with ?outcomes the bank asks once, and the next press is its approval", async () => {
+  const page = openPage(browser(), barber(), { at: TUESDAY, search: "?outcomes" });
+  const booked = ok(await book(page.core));
+  const place = page.put();
+  ok(await page.core.pay.mount(place, booked.payment, { text: { bank_asked: "Our words." } }));
+  const bank = place.all("input")[2];
+  bank.checked = true;
+  bank.dispatch("change");
+  assert.equal((await page.core.pay.confirm()).error.message, "Our words.");
+  assert.equal(ok(await page.core.pay.confirm()).booking.status, "confirmed");
 });
 
 test("a card that keeps being declined ends the payment, and the page is told it is over", async () => {
@@ -1268,39 +1283,63 @@ test("staff on their own phone and a station stay signed in when the tab is clos
 test("every method sends the operation and the arguments section 9 names", async () => {
   const page = openLive();
   const core = page.core;
+  const LINES = [{ id: "cut", qty: 1 }], who = person(), idem = core.idem();
+  const BOOK = {
+    lines: LINES, slot: { start: 1, resourceId: "ana" }, partySize: 2, postal: "90501", address: { line1: "1 Side Road" }, client: who, vehicle: { make: "Kia" }, answers: { a: "b" }, note: "n",
+    code: "FIRST10", giftCode: "G", useCredit: true, cardId: "cd_1", marketingOk: true, agreed: true, idem
+  };
+  const ORDER = { lines: LINES, pickup: "asap", client: who, tipCents: 100, code: "FIRST10", giftCode: "G", note: "n", idem };
+  const GIFT = { amountCents: 5000, to: { name: "Robin", email: null }, from: who, message: "m", sign: [[[1, 2]]], deliverAt: 5, design: "plain", idem };
+  const PACK = { packId: "five", client: who, vehicle: { make: "Kia" }, tipCents: 0, code: "FIRST10", giftCode: "G", postal: "90501", idem };
+  const PLAN = { planId: "monthly", client: who, vehicle: { make: "Kia" }, tipCents: 0, code: "FIRST10", giftCode: "G", postal: "90501", idem };
+  const CODE = { lines: LINES, client: who, postal: "90501", idem };
+  const WAIT = { lines: LINES, date: "2027-01-06", until: "2027-01-09", resourceId: "ana", partySize: 2, postal: "90501", client: who, idem };
   const cases = [
-    [() => core.next({ count: 3 }), "slots.next", { count: 3 }],
+    [() => core.slots({ lines: LINES, date: "2027-01-06", moving: "t" }), "slots.day", { lines: LINES, date: "2027-01-06", moving: "t" }],
+    [() => core.next({ lines: LINES, count: 3, moving: "t" }), "slots.next", { lines: LINES, count: 3, moving: "t" }],
     [() => core.days({ count: 3 }), "slots.days", { from: "2027-01-05", count: 3 }],
-    [() => core.days({ from: "2027-02-01", count: 3 }), "slots.days", { from: "2027-02-01", count: 3 }],
+    [() => core.days({ from: "2027-02-01", count: 3, moving: "t" }), "slots.days", { from: "2027-02-01", count: 3, moving: "t" }],
+    [() => core.book.start(BOOK), "book.start", BOOK], [() => core.order.start(ORDER), "order.start", ORDER],
     [() => core.admin.days({ count: 3 }), "slots.days", { from: "2027-01-05", count: 3 }],
     [() => core.admin.next({ count: 3 }), "slots.next", { count: 3 }],
     [() => core.quote({ kind: "gift" }), "quote.get", { kind: "gift" }],
     [() => core.pickup({ lines: [], wanted: "asap" }), "order.times", { lines: [], wanted: "asap" }],
     [() => core.order.get("t"), "order.get", { token: "t" }], [() => core.order.cancel("t"), "order.cancel", { token: "t" }],
-    [() => core.gift.start({ a: 1 }), "gift.start", { a: 1 }], [() => core.gift.check("c"), "gift.check", { code: "c" }], [() => core.gift.open("c"), "gift.open", { code: "c" }],
-    [() => core.pack.start({ a: 1 }), "pack.start", { a: 1 }], [() => core.plan.start({ a: 1 }), "plan.start", { a: 1 }], [() => core.code.start({ a: 1 }), "code.start", { a: 1 }],
+    [() => core.gift.start(GIFT), "gift.start", GIFT], [() => core.gift.check("c"), "gift.check", { code: "c" }], [() => core.gift.open("c"), "gift.open", { code: "c" }],
+    [() => core.pack.start(PACK), "pack.start", PACK], [() => core.plan.start(PLAN), "plan.start", PLAN], [() => core.code.start(CODE), "code.start", CODE],
     [() => core.purchase.get("t"), "purchase.get", { token: "t" }], [() => core.purchase.cancel("t"), "purchase.cancel", { token: "t" }],
     [() => core.pay.link("t"), "pay.link", { token: "t" }], [() => core.pay.linkStart("t", 500), "pay.link.start", { token: "t", tipCents: 500 }], [() => core.pay.linkStart("t"), "pay.link.start", { token: "t" }],
     [() => core.manage.get("t"), "manage.get", { token: "t" }], [() => core.manage.cancel("t"), "manage.cancel", { token: "t" }], [() => core.manage.card("t"), "manage.card", { token: "t" }],
     [() => core.manage.move("t", { start: 1 }), "manage.move", { token: "t", slot: { start: 1 } }],
-    [() => core.manage.change("t", { partySize: 3 }), "manage.change", { token: "t", partySize: 3 }],
+    [() => core.manage.change("t", { partySize: 3 }), "manage.change", { token: "t", partySize: 3 }], [() => core.manage.change("t", { lines: LINES }), "manage.change", { token: "t", lines: LINES }],
     [() => core.manage.form("t", "health", { a: "b" }, "Pat"), "manage.form", { token: "t", formId: "health", answers: { a: "b" }, signedName: "Pat" }],
     [() => core.manage.form("t", "health"), "manage.form", { token: "t", formId: "health", answers: {} }],
-    [() => core.wait.join({ a: 1 }), "wait.join", { a: 1 }], [() => core.wait.get("t"), "wait.get", { token: "t" }], [() => core.wait.leave("t"), "wait.leave", { token: "t" }],
+    [() => core.wait.join(WAIT), "wait.join", WAIT], [() => core.wait.get("t"), "wait.get", { token: "t" }], [() => core.wait.leave("t"), "wait.leave", { token: "t" }],
     [() => core.account.link("pat@example.com"), "account.link", { email: "pat@example.com" }], [() => core.account.me(), "account.me", {}], [() => core.account.save({ name: "P" }), "account.save", { name: "P" }],
     [() => core.account.saveVehicle({ make: "Kia" }), "account.vehicle.save", { vehicle: { make: "Kia" } }], [() => core.account.removeVehicle("vh_1"), "account.vehicle.remove", { id: "vh_1" }],
-    [() => core.account.forgetCard("cd_1"), "account.card.forget", { id: "cd_1" }], [() => core.account.stopPlan(), "account.plan.stop", {}],
-    [() => core.account.changePlan({ planId: "x" }), "account.plan.change", { planId: "x" }], [() => core.account.planCard(), "account.plan.card", {}],
+    [() => core.account.forgetCard("cd_1"), "account.card.forget", { id: "cd_1" }], [() => core.account.stopPlan(), "account.plan.stop", {}], [() => core.account.stopPlan({ id: "mb_1" }), "account.plan.stop", { id: "mb_1" }],
+    [() => core.account.changePlan({ planId: "x" }), "account.plan.change", { planId: "x" }], [() => core.account.planCard(), "account.plan.card", {}], [() => core.account.planCard({ id: "mb_1" }), "account.plan.card", { id: "mb_1" }],
     [() => core.account.again("od_1"), "account.again", { orderId: "od_1" }], [() => core.account.again("bk_1"), "account.again", { bookingId: "bk_1" }], [() => core.account.again({ orderId: "od_2" }), "account.again", { orderId: "od_2" }],
-    [() => core.gallery(), "gallery.get", {}], [() => core.line(), "queue.get", {}],
+    [() => core.gallery(), "gallery.get", {}], [() => core.line(), "queue.get", {}], [() => core.account.out({ everywhere: true }), "account.out", { everywhere: true }],
+    [() => core.account.open("t"), "account.open", { token: "t" }], [() => core.staff.pin({ pin: "2468" }), "staff.pin", { pin: "2468" }],
+    [() => core.staff.link({ email: "o@example.com" }), "staff.link", { email: "o@example.com" }], [() => core.staff.open({ email: "o@example.com", code: "123456", keep: true }), "staff.open", { email: "o@example.com", code: "123456", keep: true }],
     [() => core.admin.client.photo.add({ kind: "before" }), "admin.client.photo.add", { kind: "before" }], [() => core.admin("booking.noShow", { id: "bk_1" }), "admin.booking.noShow", { id: "bk_1" }]
   ];
+  // What the operations themselves take, so that a name that only this test knows is found.
+  const demo = openPage(browser(), barber(), { at: TUESDAY });
+  ok(await demo.core.ready());
+  const ops = new Map(plain(demo.window.CoreOps.list()).map((one) => [one.name, one]));
   for (const [ask, op, args] of cases) {
     ok(await ask());
     const last = page.sent[page.sent.length - 1];
     assert.equal(last.op, op);
     assert.deepEqual(last.args, args, op);
+    const known = Object.keys(ops.get(op).args).map((name) => name.replace(/\?$/, ""));
+    assert.deepEqual(Object.keys(args).filter((name) => !known.includes(name)), [], op + " does not take this");
   }
+  // And the other way round: nothing a visitor or a client may ask for is without a method.
+  const tried = new Set(cases.map((one) => one[1]).concat("catalog.get", "pay.settle", "stock.wait"));
+  assert.deepEqual([...ops.values()].filter((one) => ["public", "client"].includes(one.who) && !tried.has(one.name)).map((one) => one.name), []);
   ok(await core.stockWait("concha", person()));
   ok(await core.stockWait("concha", person()));
   ok(await core.stockWait("torta", person()));
@@ -1507,7 +1546,7 @@ function backFromBank(extra) {
 
 async function leaveForBank(answer) {
   const page = openLive(answer);
-  ok(await page.core.pay.mount(page.put(), HANDLE));
+  ok(await page.core.pay.mount(page.put(), HANDLE, { keep: { what: "booking", token: "mine" } }));
   page.window.stripeSays = [new Promise(() => {})]; // the page goes to the bank and never comes back
   page.core.pay.confirm();
   await settle();
@@ -1522,6 +1561,7 @@ test("live: back from the bank's page the payment is finished, the address clean
   const page = openLive((op) => (op === "pay.settle" ? settled("succeeded") : undefined), { search: backFromBank(), sessionStorage: left.session });
   const result = ok(await page.core.pay.resume());
   assert.equal(result.booking.ref, "TB-1");
+  assert.deepEqual(plain(result.kept), { what: "booking", token: "mine" }, "what the page asked to have back");
   assert.equal(page.address(), "/site/index.html?tab=2");
   assert.equal(await page.core.pay.resume(), null);
   assert.equal(await openLive(undefined, { search: "?tab=2" }).core.pay.resume(), null, "an ordinary visit");
@@ -1535,6 +1575,7 @@ test("live: the bank said no. The page gets the same payment back to try again",
   assert.equal(result.ok, false);
   assert.equal(result.payment.id, HANDLE.id);
   assert.equal(result.payment.clientSecret, "pi_1_secret_2");
+  assert.deepEqual([result.kept.token, result.payment.kept, result.payment.page], ["mine", undefined, undefined]);
   ok(await page.core.pay.mount(page.put(), result.payment));
 });
 

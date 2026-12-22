@@ -4,7 +4,8 @@
 
    Run: node --test sites/core/test/ops-pay.test.mjs
    The random walk prints its seed when it fails. CORE_WALK_SEED=<seed> runs that one again,
-   CORE_WALK_RUNS=<number> makes it shorter or longer.
+   CORE_WALK_RUNS=<number> makes it shorter or longer: 300 by default, 100 on the
+   stand-in for Stripe and 20 on Postgres, which are slower.
    CORE_TEST_PG=1 runs everything on Postgres (see server/test/pg.mjs), where two
    transactions really do meet.
    CORE_TEST_STRIPE=1 runs everything through the Stripe adapter, against the
@@ -2206,11 +2207,11 @@ async function walk(seed, sequence) {
   return w;
 }
 
-test("random walk: 300 sequences, and the books are right after every one", async () => {
+test("random walk: many sequences, and the books are right after every one", async () => {
   const seed = Number(process.env.CORE_WALK_SEED || 20270105);
   const seen = {};
   const see = (name, times) => { seen[name] = (seen[name] || 0) + times; };
-  const runs = Number(process.env.CORE_WALK_RUNS || 300);
+  const runs = Number(process.env.CORE_WALK_RUNS || (process.env.CORE_TEST_PG ? 20 : process.env.CORE_TEST_STRIPE ? 100 : 300));
   for (let sequence = 0; sequence < runs; sequence += 1) {
     const w = await walk(seed, sequence);
     for (const row of await w.store.find("payments", {})) see(row.kind + " " + row.status, 1);

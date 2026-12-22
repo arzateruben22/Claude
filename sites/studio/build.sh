@@ -19,6 +19,13 @@ copy() { # copy <from> <to>, leaving out notes, tests, screenshots, tools and se
      --exclude='dist' --exclude='node_modules' .) | (cd "$2" && tar xf -)
 }
 
+# UPSCALE's facts live in upscale-site/shop.js. Its two style studies carry a copy, because the
+# checks compare a page with the shop.js beside it. Edit the first; this keeps the copies the same.
+for study in house-menu studio; do
+  [ -d "$sites/upscale/$study" ] || continue
+  cmp -s "$sites/upscale-site/shop.js" "$sites/upscale/$study/shop.js" || cp "$sites/upscale-site/shop.js" "$sites/upscale/$study/shop.js"
+done
+
 # The showcase itself
 cp "$here"/*.{html,css,js} "$out/"
 cp -R "$here/fonts" "$here/shots" "$out/"
@@ -38,7 +45,6 @@ done <<'LIST'
 timetable         timetable
 upscale-site      upscale-site
 upscale           upscale-templates
-basalt            upscale-app
 fade-district     fade-district
 md-cleaning       md-cleaning
 work-order        work-order

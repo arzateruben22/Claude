@@ -911,7 +911,8 @@
     outcome_title: "Try how it looks when",
     outcome_ok: "The payment goes through",
     outcome_declined: "The card is declined",
-    outcome_bank: "The bank asks for approval"
+    outcome_bank: "The bank asks for approval",
+    bank_asked: "Your bank asks you to approve this payment. This is a preview: press the button again, and it is approved."
   };
 
   let stripeScript = null;
@@ -972,7 +973,7 @@
       if (!isObject(payment) || !payment.id || !payment.token) return failure("bad_request", SAY.noPayment);
       if (step && step.busy) return failure("conflict", SAY.busy);
       unmount();
-      const mine = { payment: payment, place: place, node: null, busy: null, done: null, paid: false, stripe: null, elements: null, element: null };
+      const mine = { payment: payment, place: place, node: null, busy: null, done: null, paid: false, stripe: null, elements: null, element: null, keep: opts.keep, text: PAY_TEXT, bankAsked: false };
       step = mine;
       if (env.isLive) return mountLive(mine, opts);
       return mountDemo(mine, opts);
@@ -994,6 +995,7 @@
 
     function mountDemo(mine, opts) {
       const text = Object.assign({}, PAY_TEXT, opts.text);
+      mine.text = text;
       const node = el("div", "c-paystep c-paystep--preview");
       const box = el("fieldset", "c-paystep__box");
       box.appendChild(el("legend", "c-paystep__title", text.preview_title));
@@ -1099,20 +1101,26 @@
     }
 
     async function confirmDemo(mine) {
+      const wanted = mine.outcome || "ok";
+      // Live, the bank's window opens and the customer approves there. Here the second press stands for that.
+      const outcome = wanted === "needs_bank" && mine.bankAsked ? "ok" : wanted;
       try {
-        if (!mine.paid) await env.backend().finish(mine.payment.intentId, mine.outcome || "ok");
-        if ((mine.outcome || "ok") === "ok") mine.paid = true;
+        if (!mine.paid) await env.backend().finish(mine.payment.intentId, outcome);
+        mine.bankAsked = outcome === "needs_bank";
+        if (outcome === "ok") mine.paid = true;
       } catch (err) {
         // It can not be finished any more, for example because it lapsed. pay.settle says so in plain words.
         if (!err || err.code !== "gateway") throw err;
       }
-      return readSettled(await settleSurely(mine.payment));
+      const result = readSettled(await settleSurely(mine.payment));
+      if (!result.ok && result.error.code === "needs_action") result.error.message = mine.text.bank_asked;
+      return result;
     }
 
     async function confirmLive(mine) {
       if (!mine.elements) return failure("not_ready", SAY.noStep);
       if (!mine.paid) {
-        keep(mine.payment);
+        keep(mine.payment, mine.keep);
         const answer = await askStripe(mine);
         if (answer.error) {
           const known = await afterStripeError(mine, answer.error);
@@ -1161,12 +1169,32 @@
     }
 
     /* What is needed to pick the payment up again after the bank's page. Never the client secret:
-       Stripe puts that in the address itself. */
-    function keep(payment) {
+       Stripe puts that in the address itself. `mine` is what the page asked to have back (mount's `keep`), and `page`
+       what its place in the history held: the bank brings the customer to a new one. */
+    function keep(payment, mine) {
       env.session.set(keptKey, JSON.stringify({
+        kept: mine || null, page: pageState(),
         id: payment.id, token: payment.token, mode: payment.mode, amountCents: payment.amountCents, holdCents: payment.holdCents,
         summary: payment.summary, sentences: payment.sentences, intent: intentOf(payment.clientSecret)
       }));
+    }
+
+    function pageState() {
+      try {
+        JSON.stringify(root.history.state);
+        return root.history.state || null;
+      } catch (err) {
+        return null; // something a page can hold and text can not
+      }
+    }
+
+    function restorePage(state) {
+      if (!state || root.history.state) return;
+      try {
+        root.history.replaceState(state, "");
+      } catch (err) {
+        // A page inside another one may not be allowed to. It opens as on a first visit.
+      }
     }
 
     function intentOf(secret) {
@@ -1186,14 +1214,15 @@
       const kept = readJson(env.session, keptKey);
       // Opened in another tab or browser by the bank's app. The webhook finishes it there.
       if (!isObject(kept) || kept.intent !== intent) return failure("not_ready", SAY.checking);
-      const result = readSettled(await settleSurely(kept));
+      restorePage(kept.page);
+      const result = Object.assign({}, readSettled(await settleSurely(kept)), { kept: kept.kept || null });
       if (result.ok || result.error.final) {
         env.session.remove(keptKey);
         return result;
       }
       // The bank said no. The same payment can be tried again, so the page gets what it needs for that.
       const payment = Object.assign({}, kept, { clientSecret: secret });
-      delete payment.intent;
+      ["intent", "kept", "page"].forEach(function (name) { delete payment[name]; });
       return Object.assign({}, result, { payment: payment });
     }
 
@@ -1658,9 +1687,10 @@
         saveVehicle: function (vehicle) { return run("account.vehicle.save", { vehicle: vehicle }); },
         removeVehicle: function (id) { return run("account.vehicle.remove", { id: id }); },
         forgetCard: function (id) { return run("account.card.forget", { id: id }); },
-        stopPlan: function () { return run("account.plan.stop", {}); },
+        // Someone with more than one plan says which: { id }.
+        stopPlan: function (args) { return run("account.plan.stop", args || {}); },
         changePlan: withArgs("account.plan.change"),
-        planCard: function () { return run("account.plan.card", {}); },
+        planCard: function (args) { return run("account.plan.card", args || {}); },
         again: function (id) {
           if (isObject(id)) return run("account.again", id);
           return run("account.again", String(id).startsWith("od_") ? { orderId: id } : { bookingId: id });

@@ -36,9 +36,7 @@ function filesIn(folder) {
   const found = [];
   for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
     const full = path.join(folder, entry.name);
-    // It would point at a file on this computer, or put one online that nobody looked at.
-    if (entry.isSymbolicLink()) problem(path.relative(out, full) + " is a link to another file. Put the file itself there.");
-    else if (entry.isDirectory()) found.push(...filesIn(full));
+    if (entry.isDirectory()) found.push(...filesIn(full));
     else found.push(full);
   }
   return found;

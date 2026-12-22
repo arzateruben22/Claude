@@ -864,7 +864,8 @@ test("one more wash: not for a use from three days ago, and not on a code that i
   rig.clock.forward("49h");
   await rig.refused("admin.voucher.raincheck", ask(), "not_allowed", rig.staff);
   await rig.ok("admin.voucher.redeem", { code, idem: rig.idem() }, rig.staff);
-  await rig.ok("admin.voucher.raincheck", ask(), rig.staff);
+  const both = await Promise.all([rig.call("admin.voucher.raincheck", ask(), rig.staff), rig.call("admin.voucher.raincheck", ask(), rig.staff)]);
+  assert.deepEqual(both.map((one) => one.ok).sort(), [false, true], "two people press at the same moment");
   // One of the two that were paid for was used today and one three days ago: the one that is left is the free one.
   const payment = (await rig.rows("payments"))[0];
   await rig.refused("admin.refund", { paymentId: payment.id, amountCents: 1500, idem: rig.idem() }, "not_allowed", rig.owner);

@@ -1551,6 +1551,7 @@
     });
     if (data.code) data.code = HIDDEN;
     if (data.shown) data.shown = HIDDEN;
+    if (data.codes) data.codes = data.codes.map(function (one) { return Object.assign({}, one, { shown: HIDDEN }); });
   }
 
   // About one payment. Any other message keeps the whole bill, also when it was queued with a payment's id.
@@ -1562,17 +1563,18 @@
     const booking = rows.booking;
     const order = rows.order;
     const person = template === "gift_delivery" ? giftTo(rows) : contactOf(rows);
-    const out = { firstName: firstName(person.name), ref: refOf(rows), lang: null };
+    const out = { firstName: firstName(person.name), ref: refOf(rows), lang: null, now: ctx.now(), about: aboutOf(rows), away: Boolean(booking && booking.address) };
 
     if (template === "owner_alert") return Object.assign(out, alertFacts(ctx, rows, facts));
     out.lang = person.lang || null; // for a site that brings its own words. The engine writes English.
     if (template.startsWith("gift_") || template === "code_ready") return Object.assign(out, await giftFacts(ctx, template, rows));
     if (template === "sign_in" || template === "staff_code") return Object.assign(out, await signInFacts(ctx, template, rows));
-    if (template === "wait_open" || template === "come_back" || template === "thanks") return Object.assign(out, invitationFacts(ctx, rows, facts));
+    if (template === "wait_open" || template === "stock_back" || template === "come_back" || template === "thanks") return Object.assign(out, invitationFacts(ctx, rows, facts));
 
     if (booking) Object.assign(out, await bookingFacts(ctx, template, booking, facts));
-    if (order && !booking) Object.assign(out, orderFacts(ctx, template, order, facts));
+    if (order && !booking) Object.assign(out, await orderFacts(ctx, template, order, facts));
     if (MONEY_TEMPLATES.includes(template)) Object.assign(out, await moneyFacts(ctx, template, rows, facts));
+    if (rows.purchase && !booking && !order) Object.assign(out, await purchaseFacts(ctx, template, rows));
     if (rows.membership && facts.when === undefined) out.when = rows.membership.period_end;
     return out;
   }
@@ -1583,12 +1585,36 @@
     return null;
   }
 
+  function aboutOf(rows) {
+    return rows.booking ? "visit" : rows.order ? "order" : rows.purchase ? "purchase" : null;
+  }
+
   function resourceName(ctx, id) {
     return nameIn({ config: ctx.config }, "resources", id);
   }
 
+  /* The person somebody comes to see. A van, a bay or a table is the shop's own business, and may still change. */
+  function personName(ctx, id) {
+    const found = (ctx.config.resources || []).find(function (entry) { return entry.id === id; });
+    return found && (!found.kind || found.kind === "staff") ? found.name : null;
+  }
+
+  function thingName(ctx, id) {
+    return nameIn({ config: ctx.config }, "services", id) || nameIn({ config: ctx.config }, "items", id);
+  }
+
   function serviceNames(ctx, lines) {
-    return (lines || []).map(function (line) { return line.name || nameIn({ config: ctx.config }, "services", line.id); }).filter(Boolean).join(", ") || null;
+    return (lines || []).map(function (line) { return line.name || thingName(ctx, line.id); }).filter(Boolean).join(", ") || null;
+  }
+
+  /* A day without an hour (catering, say) is kept as midnight. Said as a time it would be wrong. */
+  function timeOf(ctx, lines, start) {
+    const isDay = (lines || []).some(function (line) {
+      return (ctx.config.services || []).some(function (service) { return service.id === line.id && service.mode === "day" && !(service.times && service.times.length); });
+    });
+    if (!isDay || typeof start !== "number") return start;
+    const at = root.CoreEngine.time.parts(start, ctx.config.tz);
+    return at.minutes === 0 ? at.date : start;
   }
 
   /* The lines for a message: what and how many. The note the customer typed on a line stays out. */
@@ -1599,21 +1625,44 @@
   }
 
   async function bookingFacts(ctx, template, booking, facts) {
+    const quote = booking.quote || {};
     const out = {
-      when: booking.start_at,
-      who: resourceName(ctx, booking.resource_id),
+      when: timeOf(ctx, booking.lines, booking.start_at),
+      until: booking.mode === "days" ? booking.end_at : null,
+      partySize: booking.mode === "table" ? booking.party_size : null,
+      who: personName(ctx, booking.resource_id),
       where: booking.address || ctx.config.address || null,
       lines: messageLines(booking),
-      money: moneyRows(booking.quote),
       policy: (quoteView(booking.quote) || {}).policy || null,
+      toPay: isObject(quote.offer),
       forms: await formsLeft(ctx, booking),
       bring: bringFor(ctx, booking)
     };
     if (template === "booking_cancelled") {
       out.by = cancelledBy(booking, facts);
       out.outcome = await cancelSentence(ctx, booking, out.by, facts);
+      return out;
     }
+    out.sums = sumsOf(booking, await ctx.store.find("payments", { booking_id: booking.id }));
+    out.money = moneyRows(booking, out.sums);
+    // Left with us and done: it is picked up, not waited for.
+    out.pickup = Boolean(booking.vehicle) && !booking.address && ["arrived", "done"].includes(booking.status);
     return out;
+  }
+
+  /* What was paid, what is held and what is left today. The quote says what was agreed, the payments what happened since:
+     a reminder goes out after the balance was charged, and a pay link may still be open. */
+  function sumsOf(row, payments) {
+    const quote = row.quote || {};
+    const extras = (row.extras || []).reduce(function (sum, extra) { return sum + (extra.cents || 0) * (extra.qty || 1); }, 0);
+    const out = {
+      laterCents: quote.dueLaterCents || 0, balanceAt: quote.balanceAt || null, holdAt: quote.holdAt || null,
+      paidCents: quote.dueNowCents || 0, leftCents: (quote.dueLaterCents || 0) + extras, heldCents: quote.holdWhen === "now" ? quote.holdCents || 0 : 0,
+      giftCents: quote.giftCents || 0, totalCents: (quote.totalCents || 0) + extras
+    };
+    if (!payments.length) return out;
+    const now = root.CoreEngine.due(row, payments);
+    return Object.assign(out, { paidCents: now.paidCents, leftCents: now.dueCents, heldCents: now.heldCents, giftCents: now.giftCents, totalCents: now.totalCents });
   }
 
   /* The forms the services ask for that are not filled in yet: names only, never what was answered. */
@@ -1664,25 +1713,92 @@
     return ended ? Object.assign(was, { status: "authorized", captured_cents: 0 }) : was;
   }
 
-  function orderFacts(ctx, template, order, facts) {
-    const refunded = facts.cents ? [{ label: "Refunded", cents: facts.cents }] : [];
+  async function orderFacts(ctx, template, order, facts) {
+    const payments = await ctx.store.find("payments", { order_id: order.id });
+    const sums = sumsOf(order, payments);
+    const hasLink = payments.some(function (row) { return row.mode === "pay" && row.status === "open" && row.due_at; });
     return {
-      number: order.number, readyAt: order.ready_at || order.pickup_at, when: order.pickup_at, where: ctx.config.address || null,
-      lines: messageLines(order), money: template === "order_cancelled" ? refunded : moneyRows(order.quote)
+      number: order.number, readyAt: template === "order_late" ? order.pickup_at : order.ready_at || order.pickup_at, when: order.pickup_at, where: ctx.config.address || null,
+      lines: messageLines(order), sums: sums, payBy: sums.leftCents > 0 ? (hasLink ? "link" : "pickup") : null,
+      money: template === "order_cancelled" ? await cancelledRows(ctx, order, payments, facts.cents || 0) : moneyRows(order, sums)
     };
   }
 
-  /* The quote as rows to read. What is 0 is left out, and so is a subtotal that is the same as the total. */
-  function moneyRows(quote) {
+  /* An order that is off: what was paid for it and what goes back, a gift card included. */
+  async function cancelledRows(ctx, order, payments, backCents) {
+    const paid = payments.filter(function (row) { return row.status === "succeeded" && row.mode !== "gift"; })
+      .reduce(function (sum, row) { return sum + row.captured_cents; }, 0);
+    const moves = await ctx.store.find("voucher_moves", { order_id: order.id, reason: "returned" });
+    const gift = moves.reduce(function (sum, row) { return sum + (row.delta_cents || 0); }, 0);
+    const rows = [{ label: "Paid", cents: paid }, { label: "Refunded", cents: backCents }, { label: "Back on your gift card", cents: gift }];
+    return rows.filter(function (row) { return row.cents > 0 || (row.label === "Refunded" && paid > 0); });
+  }
+
+  /* Each discount by its own name. A quote whose list does not add up to what was taken off is told in one row. */
+  function discountRows(quote) {
+    const all = discountsOf(quote);
+    if (all.length) return all.map(function (one) { return [one.kind === "code" ? "Code " + one.label : one.label || "Discount", -one.cents]; });
+    return [[quote.discountLabel || "Discount", -(quote.discountCents || 0)]];
+  }
+
+  function discountsOf(quote) {
+    const all = (Array.isArray(quote.discounts) ? quote.discounts : []).filter(isObject);
+    const cents = all.reduce(function (sum, one) { return sum + (one.cents || 0); }, 0);
+    return cents === (quote.discountCents || 0) ? all.map(function (one) { return pickJson(one, ["kind", "id", "label", "cents"]); }) : [];
+  }
+
+  function creditLabel(quote) {
+    const used = quote.creditUsed || {};
+    if (used.source === "plan") return "Covered by your plan";
+    return used.count > 1 ? "Covered by your credits" : "Covered by your credit";
+  }
+
+  /* The bill as rows to read, each step of it: what is paid in one way or another and what is left add up to the total.
+     What is 0 is left out, and so is a subtotal that is the same as the total. sums: from sumsOf. */
+  function moneyRows(row, sums) {
+    const quote = row.quote;
     if (!quote) return [];
-    const rows = [
-      ["Subtotal", quote.subtotalCents === quote.totalCents ? 0 : quote.subtotalCents],
-      [quote.discountLabel || "Discount", -(quote.discountCents || 0)],
-      ["Tax", quote.taxCents], ["Tip", quote.tipCents], ["Total", quote.totalCents],
-      ["From your gift card", quote.giftCents], ["Paid", quote.dueNowCents],
-      ["Held on your card", quote.holdWhen === "now" ? quote.holdCents : 0], ["Left to pay", quote.dueLaterCents]
-    ];
-    return rows.filter(function (row) { return row[1]; }).map(function (row) { return { label: row[0], cents: row[1] }; });
+    const extras = (row.extras || []).map(function (extra) { return [extra.name || "Extra", (extra.cents || 0) * (extra.qty || 1)]; });
+    const isPlain = quote.subtotalCents === sums.totalCents;
+    const rows = [["Subtotal", isPlain ? 0 : quote.subtotalCents]].concat(discountRows(quote), [["Tax", quote.taxCents], ["Tip", quote.tipCents]], extras, [
+      ["Total", sums.totalCents], [creditLabel(quote), quote.creditCents], ["From your gift card", sums.giftCents], ["Paid", sums.paidCents],
+      ["Held on your card, not charged", sums.heldCents], ["Left to pay", sums.leftCents]
+    ]);
+    return rows.filter(function (one) { return one[1]; }).map(function (one) { return { label: one[0], cents: one[1] }; });
+  }
+
+  /* A gift card, a pack, a plan or a prepaid code: its name, and for a receipt what to do with it. */
+  async function purchaseFacts(ctx, template, rows) {
+    const purchase = rows.purchase;
+    const detail = giftDetail(rows);
+    const plan = purchase.kind === "plan" ? await planOf(ctx, rows) : null;
+    const out = { service: plan ? plan.name : purchase.kind === "gift" ? "your gift card" : serviceNames(ctx, lineViews(purchase)) };
+    if (template !== "receipt") return out;
+    out.renews = plan && plan.renews ? plan.interval : null;
+    if (purchase.kind !== "pack") return out;
+    const pack = detail.pack || (ctx.config.packs || []).find(function (entry) { return entry.id === detail.packId; }) || {};
+    out.useIt = !pack.asCode; // a pack with a code says how to use it in the message that brings the code
+    const given = out.useIt ? await ctx.store.find("credits", { purchase_id: purchase.id, reason: "pack" }) : [];
+    out.expiresAt = given.length ? given[0].expires_at : null;
+    const money = purchaseMoney(purchase, []);
+    if (money.length > 1) out.money = money; // one row would only say again what was paid
+    return out;
+  }
+
+  /* The plan they are on now, which may be another one than was bought at first. */
+  async function planOf(ctx, rows) {
+    const own = rows.membership || (await ctx.store.find("memberships", { purchase_id: rows.purchase.id }, { limit: 1 }))[0] || null;
+    const id = (own && own.plan_id) || giftDetail(rows).planId;
+    const plan = (ctx.config.plans || []).find(function (entry) { return entry.id === id; }) || {};
+    return { name: plan.name || serviceNames(ctx, lineViews(rows.purchase)), interval: plan.interval || null, renews: !own || !["stopping", "ended"].includes(own.status) };
+  }
+
+  /* What a purchase cost, when there is more to say than one sum. */
+  function purchaseMoney(purchase, payments) {
+    const quote = purchase.quote;
+    if (!quote) return [];
+    const rows = moneyRows({ quote: quote }, sumsOf({ quote: quote }, payments));
+    return rows.length > 2 ? rows : rows.filter(function (row) { return row.label !== "Total"; });
   }
 
   /* A receipt, a fee, a refund, a pay link, a hold or a balance: this payment only, not the whole bill. */
@@ -1693,6 +1809,7 @@
     const tip = ["receipt", "payment_link"].includes(template) && payment.kind !== "tip" ? payment.tip_cents || 0 : 0;
     const out = {
       cents: cents,
+      byHand: ["cash", "reader"].includes(payment.mode),
       money: tip > 0 && tip < cents ? [{ label: "Bill", cents: cents - tip }, { label: "Tip", cents: tip }] : [],
       reason: (refund && refund.reason) || facts.reason || payment.failure_code || payment.kind || null,
       card: payment.card_last4 ? { brand: payment.card_brand, last4: payment.card_last4 } : null
@@ -1725,21 +1842,40 @@
     const vouchers = await giftVouchers(ctx, rows);
     const first = vouchers[0] || {};
     const codes = [];
-    for (const voucher of vouchers) codes.push(await voucherCode(ctx, voucher));
+    for (const voucher of vouchers) codes.push(Object.assign(await voucherCode(ctx, voucher), { name: voucherThing(ctx, voucher), uses: voucher.uses_left }));
     // gift_sent goes to the buyer, who never gets the code of a gift for someone else: only its last four characters,
     // to tell it apart. Their link shows what they may see.
     const buyer = template === "gift_sent";
+    const to = giftTo(rows).name || null;
+    const paid = template === "gift_delivery" ? [] : await onlineMoney(ctx, rows); // what it cost is not for the person who gets it
     return {
+      kind: first.kind || null,
+      codes: buyer ? null : codes.map(function (code) { return { shown: code.shown, name: code.name, uses: code.uses }; }),
+      money: paid.rows || [], sums: paid.sums || null,
       hint: buyer && codes.length ? codes[0].hint : null,
       from: (giftDetail(rows).from || contactOf(rows)).name || null,
-      to: giftTo(rows).name || null,
+      to: template === "code_ready" && to === contactOf(rows).name ? null : to, // their own card is not "for" them
       message: first.message || giftDetail(rows).message || null,
       shown: buyer ? null : codes.map(function (code) { return code.shown; }).join(", ") || null,
       when: first.deliver_at > ctx.now() ? first.deliver_at : null,
       cents: first.initial_cents || null,
-      service: nameIn({ config: ctx.config }, "services", first.service_id) || (first.item && (first.item.name || nameIn({ config: ctx.config }, "items", first.item.id))) || null,
+      service: voucherThing(ctx, first),
       expiresAt: first.expires_at || null
     };
+  }
+
+  function voucherThing(ctx, voucher) {
+    return nameIn({ config: ctx.config }, "services", voucher.service_id) || (voucher.item && (voucher.item.name || nameIn({ config: ctx.config }, "items", voucher.item.id))) || null;
+  }
+
+  /* What the buyer paid on the site. Money taken at the counter came with its own slip, perhaps from someone else. */
+  async function onlineMoney(ctx, rows) {
+    const purchase = rows.purchase;
+    if (!purchase || !purchase.quote) return {};
+    const payments = await ctx.store.find("payments", { purchase_id: purchase.id });
+    if (payments.some(function (row) { return ["cash", "reader"].includes(row.mode); })) return {};
+    if (!payments.some(function (row) { return row.status === "succeeded"; }) && !purchase.quote.giftCents) return {};
+    return { rows: purchaseMoney(purchase, payments), sums: { paidCents: sumsOf(purchase, payments).paidCents } };
   }
 
   async function signInFacts(ctx, template, rows) {
@@ -1747,24 +1883,38 @@
     return { code: (await signInCode(ctx, rows.session)).code };
   }
 
-  /* wait_open, come_back, thanks. */
+  /* wait_open, stock_back, come_back, thanks. */
   function invitationFacts(ctx, rows, facts) {
-    const lines = (rows.wait && rows.wait.lines) || (rows.booking && lineViews(rows.booking)) || [];
+    const wait = rows.wait;
+    const lines = (wait && wait.lines) || (rows.booking && lineViews(rows.booking)) || [];
+    const when = facts.when || (rows.booking && rows.booking.start_at) || (wait && wait.day) || null;
     return {
-      who: rows.booking ? resourceName(ctx, rows.booking.resource_id) : null,
-      service: facts.service ? nameIn({ config: ctx.config }, "services", facts.service) : serviceNames(ctx, lines),
-      when: facts.when || (rows.booking && rows.booking.start_at) || (rows.wait && rows.wait.day) || null
+      who: rows.booking ? personName(ctx, rows.booking.resource_id) : null,
+      service: facts.service ? thingName(ctx, facts.service) : serviceNames(ctx, lines),
+      lines: wait ? lines.map(function (line) { return { name: line.name || thingName(ctx, line.id), qty: line.qty }; }).filter(function (line) { return line.name; }) : [],
+      partySize: wait && isTable(ctx, lines) ? wait.party_size : null,
+      when: timeOf(ctx, lines, when)
     };
   }
 
+  function isTable(ctx, lines) {
+    return lines.some(function (line) { return (ctx.config.services || []).some(function (service) { return service.id === line.id && service.mode === "table"; }); });
+  }
+
   function alertFacts(ctx, rows, facts) {
-    const subject = rows.booking || rows.order || rows.purchase;
+    const booking = rows.booking;
+    const subject = booking || rows.order || rows.purchase;
     const quote = (subject && subject.quote) || {};
     return {
       what: facts.what || null,
-      when: facts.when || (rows.booking && rows.booking.start_at) || (rows.order && rows.order.pickup_at) || null,
+      when: facts.when || (booking && timeOf(ctx, booking.lines, booking.start_at)) || (rows.order && rows.order.pickup_at) || null,
       who: contactOf(rows).name || null,
-      cents: facts.cents === undefined ? quote.totalCents || 0 : facts.cents
+      by: booking && booking.status === "cancelled" ? cancelledBy(booking, facts) : null,
+      partySize: booking && booking.mode === "table" ? booking.party_size : null,
+      lines: subject ? messageLines(subject) : [],
+      number: rows.order && !booking ? rows.order.number : null,
+      ref: booking ? booking.ref : null,
+      cents: (facts.cents === undefined ? quote.totalCents : facts.cents) || null
     };
   }
 
@@ -1886,13 +2036,14 @@
   }
 
   const QUOTE_NAMES = ["kind", "minutes", "days", "subtotalCents", "discountCents", "discountLabel", "taxCents", "tipCents", "totalCents",
-    "giftCents", "dueNowCents", "holdCents", "holdWhen", "holdAt", "dueLaterCents", "balanceAt"];
+    "giftCents", "creditCents", "dueNowCents", "holdCents", "holdWhen", "holdAt", "dueLaterCents", "balanceAt"];
   const POLICY_NAMES = ["type", "depositCents", "holdCents", "cancelHours", "cancelBy", "lateFeeCents", "noShowFeeCents", "needsCard"];
 
   function quoteView(quote) {
     const out = pickJson(quote, QUOTE_NAMES);
     if (!out) return null;
-    out.creditUsed = pickJson(quote.creditUsed, ["serviceId", "count"]);
+    out.discounts = discountsOf(quote);
+    out.creditUsed = pickJson(quote.creditUsed, ["serviceId", "count", "source"]);
     out.policy = pickJson(quote.policy, POLICY_NAMES);
     if (out.policy) out.policy.sentences = pickJson(quote.policy.sentences, ["now", "later", "cancel"]);
     return out;

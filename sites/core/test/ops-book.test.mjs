@@ -254,6 +254,14 @@ test("a time whose payment was never finished is free again when its minutes are
   await rig.check();
 });
 
+/* The work a call takes: processor time, so that a busy machine does not count against it. */
+async function workOf(call) {
+  const before = process.cpuUsage();
+  await call();
+  const used = process.cpuUsage(before);
+  return (used.user + used.system) / 1000;
+}
+
 test("42 days are looked at quickly", async () => {
   const shop = barber();
   shop.resources = ["ana", "ben", "cleo"].map((id) => ({ id: id, kind: "staff", name: id }));
@@ -277,11 +285,7 @@ test("42 days are looked at quickly", async () => {
   const ask = () => rig.ok("slots.days", { lines: [LINE("cut", { options: ["beard"] })], from: "2027-01-05", count: 42 });
   await ask();
   const times = [];
-  for (let i = 0; i < 5; i += 1) {
-    const before = performance.now();
-    await ask();
-    times.push(performance.now() - before);
-  }
+  for (let i = 0; i < 5; i += 1) times.push(await workOf(ask));
   const best = Math.min(...times);
   console.log("slots.days, 42 days, 3 people, " + count + " reservations: " + best.toFixed(1) + " ms");
   assert.ok(best < 100, "it took " + best + " ms");
@@ -1044,6 +1048,32 @@ test("a crash between the cancel and the money is finished later", async () => {
   assert.equal(again.outcome.refundCents, 2000);
   assert.equal(await refundsOf(rig, made.row.id), 2000);
   rig.logged.length = 0; // the crash is in the log, as it should be
+  await rig.check();
+});
+
+test("cancelled before the first email has gone out: nobody reads afterwards that the visit is on", async () => {
+  const rig = await start(barber());
+  const made = await booked(rig, cut(rig));
+  await rig.ok("manage.move", { token: made.token, slot: { start: rig.at("2027-01-08 14:00"), resourceId: "ana" } });
+  await rig.ok("manage.cancel", { token: made.token });
+  const linked = await desk(rig, cut(rig, { agreed: undefined }), "link");
+  await rig.ok("manage.cancel", { token: linked.token });
+  await rig.sweep();
+  const subjects = (person) => rig.mail.filter((mail) => mail.to === person).map((mail) => mail.subject).sort();
+  assert.deepEqual(subjects(made.row.contact.email), ["A refund from Test Barbers: $20", "Your visit to Test Barbers is cancelled"]);
+  assert.deepEqual(subjects(linked.booking.contact.email), ["Your visit to Test Barbers is cancelled"], "and no link that does not work");
+  assert.ok(subjects("desk@example.com").every((subject) => subject.includes("Booking cancelled")), subjects("desk@example.com").join());
+  await rig.check();
+});
+
+test("moved twice in a minute, the shop hears of it once", async () => {
+  const rig = await start(barber());
+  const made = await booked(rig, cut(rig));
+  await rig.sweep();
+  rig.mail.length = 0;
+  for (const time of ["2027-01-08 14:00", "2027-01-12 14:00"]) await rig.ok("manage.move", { token: made.token, slot: { start: rig.at(time), resourceId: "ana" } });
+  await rig.sweep();
+  assert.deepEqual(rig.mail.map((mail) => mail.to).sort(), ["desk@example.com", made.row.contact.email].sort());
   await rig.check();
 });
 
@@ -2064,11 +2094,186 @@ test("many people waiting for many days are looked at quickly", async () => {
   for (let n = 0; n < 300; n += 1) {
     await rig.store.insert("waits", { kind: "visit", client_id: "cl_" + n, contact: { name: "Pat Sample", email: "pat" + n + "@example.com" }, lines: [LINE("shave")], day: "2027-01-07", until_day: "2027-03-06" });
   }
-  const before = performance.now();
-  await rig.sweep();
-  const took = performance.now() - before;
+  const took = await workOf(() => rig.sweep());
   console.log("the sweep with 300 people waiting for 59 days: " + took.toFixed(0) + " ms");
   assert.ok(took < 1500, "it took " + took + " ms");
+});
+
+/* ---------- six visits from the first question to the end ---------- */
+
+/* What one person was sent since the last time. */
+async function letters(rig, person) {
+  await rig.sweep();
+  const mine = rig.mail.filter((mail) => mail.to === person.email);
+  rig.mail.length = 0;
+  return mine;
+}
+
+async function moneyOf(rig, made) {
+  return (await rig.store.find("payments", { booking_id: made.row.id }, { order: "created_at" })).map((row) => [row.kind, row.status, row.captured_cents - row.refunded_cents]);
+}
+
+test("a table for two on the evening the clocks change: 7 PM stays 7 PM, and the hold comes three days before", async () => {
+  for (const [day, now, holdAt, freeUntil] of [["2027-03-14", "2027-02-20 09:00", "2027-03-11 18:00", "2027-03-13 18:00"], ["2027-11-07", "2027-10-20 09:00", "2027-11-04 20:00", "2027-11-06 20:00"]]) {
+    const rig = await start(restaurant(), { at: now });
+    const client = rig.someone();
+    const slots = (await rig.ok("slots.day", { lines: [LINE("dinner")], date: day, partySize: 2 })).slots;
+    assert.equal(slots[0].label, "9:00 AM");
+    assert.equal(slots.find((slot) => slot.label === "7:00 PM").start, rig.at(day + " 19:00"));
+    // Booked for the Saturday before, then moved over the night in which the clocks change.
+    const saturday = globalThis.CoreEngine.time.addDays(day, -1);
+    const made = await booked(rig, dinner(rig, { client: client, slot: { start: rig.at(saturday + " 19:00") } }));
+    const moved = await rig.ok("manage.move", { token: made.token, slot: { start: rig.at(day + " 19:00") } });
+    const row = await rowOf(rig, made);
+    assert.equal(row.hold_at, rig.at(holdAt), "72 hours are 72 hours");
+    assert.equal(moved.booking.quote.policy.cancelBy, rig.at(freeUntil));
+    assert.equal(row.end_at - row.start_at, 90 * 60000);
+    const said = await letters(rig, client);
+    assert.ok(said.every((mail) => mail.text.includes("at 7:00 PM") && mail.text.includes("$40 is held")), said.map((mail) => mail.text).join("\n"));
+
+    rig.clock.set(row.hold_at + 1000);
+    assert.deepEqual((await letters(rig, client)).map((mail) => mail.subject), ["A hold on your card for Test Kitchen"]);
+    assert.deepEqual(await moneyOf(rig, made), [["card_setup", "succeeded", 0], ["hold", "authorized", 0]]);
+    rig.clock.set(rig.at(freeUntil) + 60000);
+    assert.equal((await rig.ok("manage.get", { token: made.token })).cancelOutcome.fromHoldCents, 2000);
+    const gone = await rig.ok("manage.cancel", { token: made.token });
+    noPrivate(gone.booking);
+    assert.deepEqual(await moneyOf(rig, made), [["card_setup", "succeeded", 0], ["hold", "succeeded", 2000]], "$10 for each guest, the rest let go");
+    await rig.check();
+  }
+});
+
+test("a sauna for four where one drops out: paid with money and paid with a pack", async () => {
+  const rig = await start(spa());
+  const slot = { start: rig.at("2027-01-08 18:00") };
+  const three = [LINE("session", { qty: 3 })];
+  const left = async () => (await rig.ok("slots.day", { lines: [LINE("session")], date: "2027-01-08" })).slots.find((one) => one.start === slot.start).left;
+  const made = await booked(rig, sauna(rig, { lines: [LINE("session", { qty: 4 })], slot: slot }));
+  assert.equal(await left(), 4);
+  const error = await rig.refused("manage.change", { token: made.token, lines: three }, "not_allowed");
+  assert.ok(error.message.includes("give the difference back"), error.message);
+  const changed = await change(rig, made.row, { lines: three });
+  assert.deepEqual([changed.overpaidCents, changed.quote.totalCents, changed.quote.policy.lateFeeCents], [3500, 10500, 10500]);
+  assert.equal(await left(), 5);
+  // Nobody gave the difference back yet: a late cancel keeps three places and returns the fourth.
+  rig.clock.set("2027-01-08 07:00");
+  const gone = await rig.ok("manage.cancel", { token: made.token });
+  assert.deepEqual([gone.outcome.feeCents, gone.outcome.refundCents], [10500, 3500]);
+  assert.deepEqual(await moneyOf(rig, made), [["prepay", "succeeded", 10500]]);
+  assert.equal(await left(), 8);
+  await rig.check();
+
+  const packs = await start(spa());
+  const who = await withPack(packs, "five");
+  const four = await member(packs, who, "2027-01-08 18:00", { lines: [LINE("session", { qty: 4 })] });
+  assert.equal(await creditsLeft(packs), 1);
+  const fewer = await packs.ok("manage.change", { token: four.token, lines: three });
+  assert.equal(await creditsLeft(packs), 2);
+  assert.deepEqual([fewer.booking.due, fewer.quote.creditUsed.count], [0, 3]);
+  noPrivate(fewer.booking);
+  packs.clock.set("2027-01-08 07:00");
+  await packs.ok("manage.cancel", { token: four.token });
+  assert.equal(await creditsLeft(packs), 2, "too late: the three are used");
+  assert.deepEqual(await moneyOf(packs, four), []);
+  await packs.check();
+});
+
+test("a detail at home on a day the van is somewhere else", async () => {
+  const rig = await start(carcare());
+  const client = rig.someone();
+  const lines = [LINE("full", { variants: { size: "suv" }, options: ["pet-hair"] })];
+  const tuesday = { start: rig.at("2027-01-12 10:00") };                                      // the van is in the south
+  const ask = (more) => detail(rig, Object.assign({ lines: lines, client: client, note: "Gate code 4411", answers: { water: true, marks: { "front-bumper": "scratch" } } }, more));
+  assert.equal((await rig.ok("slots.day", { lines: lines, date: "2027-01-12", postal: "90501" })).reason, "not_that_day");
+  await rig.refused("book.start", ask({ slot: tuesday }), "out_of_area");
+  await rig.refused("book.start", ask({ slot: tuesday, postal: "90801" }), "out_of_area");      // the address counts, not the ZIP typed first
+  await rig.refused("wait.join", { lines: lines, date: "2027-01-12", postal: "90501", client: client, idem: rig.idem() }, "out_of_area");
+  assert.equal((await rig.rows("bookings")).length, 0);
+  const next = (await rig.ok("slots.next", { lines: lines, postal: "90501", count: 1 })).slots[0];
+  assert.equal(next.date, "2027-01-06", "a Wednesday");
+
+  const made = await booked(rig, ask());
+  const thursday = { start: rig.at("2027-01-14 10:00") };
+  await rig.refused("manage.move", { token: made.token, slot: thursday }, "out_of_area");
+  await stopped(globalThis.CoreOps.book.move(rig.ctx(rig.staff), made.row, thursday, { by: "shop" }), "out_of_area");
+  const moved = await rig.ok("manage.move", { token: made.token, slot: { start: rig.at("2027-01-15 10:00") } });
+  noPrivate(moved.booking);
+  const held = (await rig.rows("reservations", { booking_id: made.row.id, active: true }))[0];
+  // 180 minutes, 30 for the SUV and 30 for the hair, and half an hour to get there.
+  assert.deepEqual([held.start_at, held.end_at], [rig.at("2027-01-15 09:30"), rig.at("2027-01-15 14:00")]);
+  await rig.sweep();
+  assert.ok(rig.mail.find((mail) => mail.to === client.email).text.includes("12 Sample Street"));
+  const sent = JSON.stringify(rig.mail) + JSON.stringify(await rig.rows("messages"));
+  assert.ok(!/4411|bumper|scratch|7ABC123/.test(sent), "the note, the answers and the plate are for the shop");
+  await rig.check();
+});
+
+test("a coating that takes three days over a closed Sunday", async () => {
+  const rig = await start(carcare());
+  const lines = [LINE("paint", { options: ["coating"] })];
+  const ask = (date) => ({ lines: lines, slot: { start: rig.at(date + " 08:00") }, vehicle: { make: "Honda", plate: "7ABC123" }, client: rig.someone(), agreed: true, idem: rig.idem() });
+  assert.equal((await rig.ok("slots.day", { lines: lines, date: "2027-01-10" })).reason, "closed");
+  const friday = await booked(rig, ask("2027-01-08"));
+  assert.equal(friday.row.end_at, rig.at("2027-01-11 17:00"), "Friday, Saturday and Monday");
+  assert.deepEqual([friday.quote.days, friday.quote.totalCents, friday.quote.dueNowCents], [3, 150000, 0]);
+  await booked(rig, ask("2027-01-09"));
+  // Both bays are full until Monday evening. The first one is free again on Tuesday.
+  const error = await rig.refused("book.start", ask("2027-01-11"), "slot_taken");
+  assert.equal(error.next[0].date, "2027-01-12");
+  // Its own days are no obstacle when it moves by one.
+  const moved = await rig.ok("manage.move", { token: friday.token, slot: { start: rig.at("2027-01-11 08:00") } });
+  assert.deepEqual([moved.booking.end, moved.booking.quote.policy.cancelBy], [rig.at("2027-01-13 17:00"), rig.at("2027-01-10 08:00")]);
+  rig.clock.set("2027-01-10 09:00");
+  assert.equal((await rig.ok("manage.cancel", { token: friday.token })).outcome.feeCents, 5000);
+  assert.deepEqual(await moneyOf(rig, friday), [["card_setup", "succeeded", 0], ["fee_late_cancel", "succeeded", 5000]]);
+  await rig.check();
+});
+
+test("a massage with a form and a body map, cancelled late: half of it is charged and nothing private is sent", async () => {
+  const rig = await start(spa());
+  const client = rig.someone();
+  const made = await booked(rig, massage(rig, { lines: [LINE("massage", { variants: { length: "90" } })], client: client, note: "Bad knee", answers: { pressure: "Firm", where: { "left-shoulder": "sore" } } }));
+  assert.deepEqual(made.row.answers.where, { "left-shoulder": "sore" });
+  assert.ok((await letters(rig, client))[0].text.includes("Health form"));
+  await rig.ok("manage.form", { token: made.token, formId: "health", answers: { allergies: "Peanuts" }, signedName: "Pat Sample" });
+  rig.clock.set("2027-01-07 11:01");
+  const open = await rig.ok("manage.get", { token: made.token });
+  assert.deepEqual(open.forms, [{ id: "health", name: "Health form", done: true }]);
+  assert.equal(open.cancelOutcome.feeCents, 8500);
+  noPrivate(open.booking);
+  assert.ok(!JSON.stringify(open).includes("Peanuts"), "the link shows that the form is done, not what it says");
+  const gone = await rig.ok("manage.cancel", { token: made.token });
+  assert.deepEqual(await moneyOf(rig, made), [["card_setup", "succeeded", 0], ["fee_late_cancel", "succeeded", 8500]]);
+  assert.ok(gone.outcome.sentence.includes("$85"));
+  await rig.sweep();
+  const sent = JSON.stringify(rig.mail) + JSON.stringify(await rig.rows("messages")) + JSON.stringify(await rig.rows("payments")) + JSON.stringify(rig.logged);
+  assert.ok(!/Peanuts|knee|shoulder|sore|Firm/.test(sent), sent);
+  await rig.refused("manage.form", { token: made.token, formId: "health", answers: { allergies: "None" }, signedName: "Pat Sample" }, "not_allowed");
+  await rig.check();
+});
+
+test("a regular books with the plan, moves twice and does not come: the visit is used and the agreed $12 is charged once", async () => {
+  const shop = barber();
+  shop.plans = [{ id: "two-cuts", name: "Two cuts a month", priceCents: 7000, interval: "month", serviceId: "cut", perPeriod: 2, perDay: 1 }];
+  shop.policy = { type: "card", cancelHours: 24, lateFee: { percent: 50 }, noShow: { percent: 100 }, withCredit: { lateFee: { cents: 1200 }, noShow: { cents: 1200 } } };
+  const rig = await start(shop);
+  const who = await withPlan(rig, "two-cuts");
+  const made = await booked(rig, cut(rig, { client: undefined, useCredit: true }), who.auth);
+  assert.deepEqual([made.quote.creditCents, made.quote.dueNowCents, made.quote.dueLaterCents], [4000, 0, 0]);
+  assert.equal(await creditsLeft(rig), 1);
+  for (const time of ["2027-01-08 14:00", "2027-01-12 14:00"]) await rig.ok("manage.move", { token: made.token, slot: to(rig, time) });
+  await rig.refused("manage.move", { token: made.token, slot: to(rig, "2027-01-13 14:00") }, "not_allowed");
+  assert.equal(await creditsLeft(rig), 1, "a move uses nothing");
+  const row = await rowOf(rig, made);
+  assert.deepEqual([row.resource_id, row.moves, row.quote.policy.cancelBy], ["ana", 2, rig.at("2027-01-11 14:00")]);
+  rig.clock.set("2027-01-12 14:20");
+  await rig.sweep();
+  for (let i = 0; i < 2; i += 1) await rig.call("admin.booking.noShow", { id: row.id, fee: "policy" }, rig.owner);
+  await rig.sweep();
+  assert.equal((await rowOf(rig, made)).status, "no_show");
+  assert.equal(await creditsLeft(rig), 1, "the visit is used");
+  assert.deepEqual(await moneyOf(rig, made), [["card_setup", "succeeded", 0], ["fee_no_show", "succeeded", 1200]]);
+  await rig.check();
 });
 
 /* ---------- everything at once ---------- */
@@ -2110,7 +2315,7 @@ async function busyWeek(shop, seed, steps, services) {
       if (made.ok) tokens.push(made.token);
       return made;
     },
-    pay: async () => (open.length ? rig.pay(roll.of(open), roll.of(["ok", "ok", "ok", "declined"])).catch((err) => { if (!["gateway"].includes(err.code)) throw err; }) : null),
+    pay: async () => (open.length ? rig.pay(roll.of(open), roll.of(["ok", "ok", "ok", "declined"])).catch((err) => { if (!paidBefore(err)) throw err; }) : null),
     link: async () => {
       const waiting = (await rig.rows("payments", { status: "open" })).find((one) => one.token_hash);
       if (!waiting) return null;
@@ -2145,6 +2350,8 @@ async function busyWeek(shop, seed, steps, services) {
     time: async () => { rig.clock.forward(roll.of(["1m", "11m", "3h", "9h"])); },
     sweep: async () => rig.sweep()
   };
+  // Somebody presses pay for what is paid or closed: the demo gateway and the Stripe stand-in each say it their way.
+  const paidBefore = (err) => err.code === "gateway" || /can not pay an intent that is/.test(err.message);
   const plain = (err) => { if (!err || !(err.coreStop || err.code === "gateway")) throw err; };
   const names = Object.keys(actions).concat(["start", "start", "start", "pay", "pay", "pay"]);
   for (let step = 0; step < steps; step += 1) {

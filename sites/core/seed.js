@@ -388,10 +388,10 @@
     return line;
   }
 
-  /* most: how many places a session still has for sample people. */
-  function quantityFor(world, service, most) {
+  /* most: how many places a session still has for sample people. more: bigger parties, when the day is fuller than the book of clients is long. */
+  function quantityFor(world, service, most, more) {
     const range = service.qty;
-    if (service.mode === "session") return clamp(world.dice.pick([1, 1, 2, 2, 3]), 1, Math.max(1, Math.min(service.capacity || 1, most || 10, range && range.max ? range.max : 10)));
+    if (service.mode === "session") return clamp(world.dice.pick([1, 1, 2, 2, 3]) + (more || 0), 1, Math.max(1, Math.min(service.capacity || 1, most || 10, range && range.max ? range.max : 10)));
     if (!range || !(range.min > 1)) return 1;
     const step = range.step || 1;
     const steps = Math.floor((Math.min(range.max || range.min * 3, range.min * 4) - range.min) / step);
@@ -463,17 +463,21 @@
 
   /* The person who is due for a visit: the longest waiting first, never twice on one day. */
   function whoComes(world, date, service, seen, fate) {
-    const { dice } = world;
     // It is always the same one who does not show up.
     if (fate && fate.kind === "no_show") return world.people.find((person) => person.kind === "missing" && !seen.has(person)) || null;
-    const can = world.people.filter((person) => !seen.has(person) && canCome(world, person, service)).sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
-    const due = can.filter((person) => person.due <= date);
-    if (due.length) return due[dice.whole(0, Math.min(2, due.length - 1))];
-    // Someone may come a little early: to a sauna twice in a week, to a chair not twice in twelve days.
+    const due = whoCould(world, date, service, seen, true);
+    const free = due.length ? due : whoCould(world, date, service, seen, false);
+    return free.length ? free[world.dice.whole(0, Math.min(2, free.length - 1))] : null;
+  }
+
+  /* Those who are due, or with onlyDue false also those who may come a little early: to a sauna every other
+     day, to a chair not twice in twelve days. */
+  function whoCould(world, date, service, seen, onlyDue) {
     const isSession = service.mode === "session";
-    const before = addDays(world, date, isSession ? -2 : -11);
-    const free = can.filter((person) => person.visits > 0 && person.last < before && (person.kind === "regular" || (isSession && person.kind === "casual")));
-    return free.length ? free[dice.whole(0, Math.min(2, free.length - 1))] : null;
+    const before = addDays(world, date, isSession ? -1 : -11);
+    const early = (person) => person.visits > 0 && person.last < before && (person.kind === "regular" || (isSession && person.kind === "casual"));
+    return world.people.filter((person) => !seen.has(person) && (person.due <= date || (!onlyDue && early(person))) && canCome(world, person, service))
+      .sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
   }
 
   function canCome(world, person, service) {
@@ -545,7 +549,7 @@
     const at = bookedAt(world, date, service);
     const car = person && service.vehicle ? carOf(world, person, at) : null;
     const address = person && service.address ? addressOf(world, person) : null;
-    const qty = quantityFor(world, service, options.most);
+    const qty = quantityFor(world, service, options.most, options.more);
     const lines = [lineFor(world, service, person, qty)];
     const request = { kind: "booking", lines };
     if (service.mode === "table") request.partySize = partyFor(world, service, options.resource);
@@ -999,7 +1003,10 @@
     const usual = sum(pools, (pool) => (openMinutesUsually(world, pool.resource) * (curveOf(pool) ? averageLoad(world, curveOf(pool)) : busy)) / (sum(pool.services, lengthOf) / pool.services.length));
     const usualSessions = sum(sessions, (service) => (startsUsually(service) * (service.capacity || 8) * (averageOf(loadOn(world, service.id, 3)) || busy)) / 1.8);
     const perDay = usual + usualSessions;
-    const size = perDay > MOST_A_DAY ? MOST_A_DAY / perDay : 1;
+    // Where everybody fills in a form there are no strangers, so the days can only be as full as the book of clients is long.
+    const strangers = pools.length > 0 || sessions.some((service) => !(service.forms || []).length);
+    const most = strangers ? MOST_A_DAY : Math.min(MOST_A_DAY, Math.max(1, world.people.length / 6));
+    const size = perDay > most ? most / perDay : 1;
     const curve = curveFor(perDay * size);
     // back: from how many days ago it may happen. The first visit that fits is the one.
     const fates = [
@@ -1132,15 +1139,18 @@
     const at = dayAt(world, day.date, 0) - Math.max(2, Math.ceil(config.booking.leadMinutes / 1440)) * DAY;
     const found = world.Engine.slots(config, { date: day.date, lines: [{ id: service.id, qty: 1 }] }, stateOn(world, day.date, 1), at);
     const load = loadOn(world, service.id, weekdayOf(day.date));
-    found.slots.forEach((slot, i) => {
-      // With a hint the day looks as it says. Without one every start is a little different.
-      const share = Array.isArray(load) ? clamp(Number(load[i]) || 0, 0, 1) * day.part : day.share * (0.4 + dice.whole(0, 100) / 90);
-      let places = Math.round((service.capacity || 1) * Math.min(1, share));
+    // With a hint the day looks as it says. Without one every start is a little different.
+    const shareOf = (i) => (Array.isArray(load) ? clamp(Number(load[i]) || 0, 0, 1) * day.part : day.share * (0.4 + dice.whole(0, 100) / 90));
+    const starts = found.slots.map((slot, i) => ({ start: slot.start, places: Math.round((service.capacity || 1) * Math.min(1, shareOf(i))) }));
+    const each = sum(starts, (one) => one.places) / Math.max(1, whoCould(world, day.date, service, day.seen, false).length);
+    // The fullest first: if somebody has to be missing, then not at the busy hour.
+    for (const one of starts.sort((a, b) => b.places - a.places || a.start - b.start)) {
+      let { places } = one;
       for (let tries = 0; places > 0 && tries < 20; tries += 1) {
-        const booking = tryVisit(world, day, service, { start: slot.start, most: places, walkIn: dice.chance(0.25) || tries > 9 });
+        const booking = tryVisit(world, day, service, { start: one.start, most: places, more: clamp(Math.ceil(each - 1.8), 0, 3), walkIn: dice.chance(0.25) || tries > 9 });
         if (booking) places -= booking.row.lines[0].qty;
       }
-    });
+    }
   }
 
   /* Catering and jobs of several days: a few in a month, and one or two to come. */

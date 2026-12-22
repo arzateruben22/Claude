@@ -1,6 +1,6 @@
 /* The parts and the example site in Chromium: node sites/core/test/parts-browser.mjs
 
-   Two halves. "Paths": the example as a customer uses it, over the real operations in demo mode, at 390 and 1280 px.
+   Two halves. "Paths": the example as a customer uses it, over the real operations in demo mode, at 390 and 1440 px.
    "States": every part in every state it can be in. There the real core of the example is used with single answers
    replaced, because states like "the bank is still thinking" can not be reached by clicking.
 
@@ -25,7 +25,7 @@ const TMP = process.env.CORE_TEST_TMP || join(tmpdir(), "core-parts");
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const START = Date.parse("2027-01-05T18:00:00Z"); // a Tuesday, ten in the morning in the shop
-const WIDTHS = [390, 1280];
+const WIDTHS = [390, 1440];
 const AT_ONCE = 4;
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".json": "application/json" };
 
@@ -238,7 +238,11 @@ for (const width of WIDTHS) {
     await press(page, "Pay $22.50 and book");
     await page.locator(".c-pay__error.is-error").waitFor();
     await look(tab, page, "pay-declined");
-    await page.getByRole("radio", { name: /goes through/i }).check();
+    // The bank asks, and the next press is the customer who approves it.
+    await page.getByRole("radio", { name: /asks for approval/i }).check();
+    await press(page, "Pay $22.50 and book");
+    await page.getByText(/Your bank asks you to approve this payment/).waitFor();
+    await look(tab, page, "pay-bank");
     await press(page, "Pay $22.50 and book");
     await page.locator(".c-done").waitFor();
     await look(tab, page, "done-booking");
@@ -339,6 +343,8 @@ for (const width of WIDTHS) {
     const page = await tab.page("/example/index.html");
     await page.getByLabel("Guests").selectOption("4");
     await press(page, "Book a table");
+    await page.locator('.c-times__day[data-date="2027-01-07"]').click();
+    await page.getByRole("heading", { name: "Thursday, January 7" }).waitFor();
     await page.locator(".c-times__slot", { hasText: /^6:00/ }).first().click();
     await typeDetails(page);
     await press(page, "Continue");
@@ -346,6 +352,17 @@ for (const width of WIDTHS) {
     await page.locator(".c-done").waitFor();
     assert.match(await text(page, ".c-done"), /Guests\s*4/);
     await look(tab, page, "done-table");
+    // More people than the table has: the shop's own words. One fewer: it is saved, and the page shows it.
+    const visit = await tab.page(await emailed(page, "booking_confirmed", "manage", "bookings", "account.html", "m"));
+    await press(visit, "Change the number of guests");
+    assert.equal(await focused(visit), "How many guests will you be?");
+    assert.equal(await visit.getByRole("radio", { name: "4" }).isChecked(), true);
+    await visit.getByRole("radio", { name: "3" }).check();
+    await visit.getByText("This change costs nothing.").waitFor();
+    await look(tab, visit, "manage-change");
+    await press(visit, "Save the change");
+    await visit.getByText("Your booking is changed.").waitFor();
+    assert.match(await text(visit, ".c-manage"), /Guests\s*3/);
   });
 
   test("path: an order, followed to the counter", width, async (tab) => {
@@ -356,10 +373,15 @@ for (const width of WIDTHS) {
     await page.getByLabel("How many slices").selectOption("1");
     await page.locator("#order-total", { hasText: "$14.50" }).waitFor();
     await press(page, "Order");
+    const when = page.getByLabel("When do you want to pick it up?");
+    assert.match(await when.locator("option:checked").innerText(), /^As soon as possible, about 10:\d\d AM$/);
+    await when.selectOption({ label: "11:00 AM" });
     await typeDetails(page);
+    await look(tab, page, "order-details");
     await press(page, "Continue");
     await press(page, /^Pay \$14\.50 and order/);
     await page.locator(".c-done").waitFor();
+    assert.match(await text(page, ".c-done__when"), /11:00 AM/);
     await look(tab, page, "done-order");
     await page.locator(".c-done__link").first().click();
     await page.waitForURL(/order\.html/);
@@ -409,6 +431,80 @@ for (const width of WIDTHS) {
   });
 }
 
+/* The demo's own clock instead of one that stands still: the shop at eleven at night. */
+test("path: an order while the shop is closed", 390, async (tab) => {
+  const page = await tab.page("/example/index.html?demoTime=2027-01-05T23:00");
+  await page.getByText("Closed now.").waitFor();
+  await page.getByLabel("How many coffees").selectOption("1");
+  await page.locator("#order-total", { hasText: "$4" }).waitFor();
+  await page.locator('#order button[type="submit"]').click();
+  await page.getByText("We are closed right now. We open Wednesday at 9 AM.").waitFor();
+  const when = page.getByLabel("When do you want to pick it up?");
+  assert.equal(await when.locator("option:checked").innerText(), "Wed, Jan 6 at 9:00 AM");
+  assert.equal(await page.getByText(/^As soon as possible/).count(), 0);
+  await typeDetails(page);
+  await press(page, "Continue");
+  await press(page, "Pay $4 and order");
+  await page.locator(".c-done").waitFor();
+  assert.match(await text(page, ".c-done__when"), /Wednesday, January 6/);
+});
+
+globalThis.window = {};
+await import("../engine.js");
+await import("../example/shop.js");
+const shopForBank = globalThis.CoreEngine.publicConfig(globalThis.CoreEngine.normalize(Object.assign({}, window.SHOP, { demo: false, privacyUrl: "https://shop.example/privacy", live: { api: HOME + "/api", stripeKey: "pk_test_stub" } })));
+
+/* The part before the bank's page is in core-browser.mjs. Here the page the customer comes back to is under test: what the
+   core kept is put where it keeps it, and the server is a stand-in. */
+for (const [name, kept, answer, check] of [
+  ["a booking", { page: "index", what: "booking", state: null }, { ok: true, status: "succeeded", booking: { ref: "ABC234", status: "confirmed", mode: "time", start: START + DAY, end: START + DAY + HOUR, lines: [{ id: "cut", name: "Haircut", qty: 1 }], paid: 2250, due: 2250, quote: { totalCents: 4500 }, contact: {} } },
+    async (page) => {
+      await page.getByRole("heading", { name: "You are booked" }).waitFor();
+      assert.match(await page.locator(".c-done__link", { hasText: /booking/i }).last().getAttribute("href"), /account\.html#m=mine$/);
+    }],
+  ["an order that the bank refused", { page: "index", what: "order", state: null }, { ok: true, status: "open", failure: { message: "Your bank said no." } },
+    async (page) => {
+      await page.getByText("Your bank said no.").waitFor();
+      await page.getByRole("button", { name: "Pay $22.50 and order" }).waitFor();
+    }],
+  ["a gift card", { page: "gift", what: "purchase", state: null }, { ok: true, status: "succeeded", purchase: { kind: "gift", status: "paid", detail: { to: { name: "Robin" } }, quote: { totalCents: 5000 }, paid: 5000 } },
+    async (page) => {
+      await page.getByRole("heading", { name: "Your gift card is ready" }).waitFor();
+      assert.match(await page.locator(".c-done__link").last().getAttribute("href"), /gift\.html#g=mine$/);
+    }],
+  ["a pay link", { page: "account", what: null, state: { corePart: "p" } }, { ok: true, status: "succeeded" },
+    async (page) => {
+      await page.getByText("Your bank approved it.").waitFor();
+      await page.getByText("This is paid. Nothing more is due.").waitFor();
+    }]
+]) {
+  test("path: back from the bank's own page: " + name, 390, async (tab) => {
+    const facts = { livemode: false, stripeKey: "pk_test_stub" };
+    await tab.context.route("**/example/shop.js", (route) => route.fulfill({
+      contentType: TYPES[".js"], body: readFileSync(join(ROOT, "example/shop.js"), "utf8") + ';Object.assign(window.SHOP, { demo: false, privacyUrl: "https://shop.example/privacy", live: { api: location.origin + "/api", stripeKey: "pk_test_stub" } });'
+    }));
+    await tab.context.route("https://js.stripe.com/**", (route) => route.fulfill({ contentType: TYPES[".js"], body: "window.Stripe = () => ({ elements: () => ({ create: () => { const on = {}; return { on: (name, fn) => { on[name] = fn; }, mount: () => setTimeout(() => on.ready(), 0), destroy: () => null }; } }) });" }));
+    await tab.context.route("**/api", async (route) => {
+      const { op } = route.request().postDataJSON();
+      const answers = {
+        "catalog.get": () => ({ ok: true, shop: shopForBank, stock: {}, line: null, pay: facts }), "pay.settle": () => answer,
+        "pay.link": () => ({ ok: true, payment: { amountCents: 4500, tipCents: 0, status: "succeeded" }, paid: true, summary: [], tips: [] })
+      };
+      await route.fulfill({ contentType: TYPES[".json"], body: JSON.stringify(answers[op] ? answers[op]() : { ok: false, error: { code: "not_found", message: op } }) });
+    });
+    const page = await tab.page("/example/style.css");
+    tab.trouble.length = 0; // a page of this address with nothing on it, to put things into its storage
+    await page.evaluate(([payment, mark]) => {
+      sessionStorage.setItem("core:example-shop:paying", JSON.stringify(payment));
+      if (mark) sessionStorage.setItem("core:example-shop:token:" + mark + ":/example/account.html", "mine");
+    }, [{ id: "py_1", token: "t", mode: "pay", amountCents: 2250, holdCents: 0, summary: [{ label: "Charged now", cents: 2250 }], sentences: null, intent: "pi_1", kept: { what: kept.what, token: "mine" }, page: kept.state }, (kept.state || {}).corePart]);
+    await page.goto(HOME + "/example/" + kept.page + ".html?payment_intent=pi_1&payment_intent_client_secret=pi_1_secret_x&redirect_status=succeeded");
+    await check(page);
+    assert.ok(!page.url().includes("payment_intent"), "the address is clean again");
+    tab.trouble = tab.trouble.filter((one) => !one.startsWith("request to https://js.stripe.com/"));
+  });
+}
+
 /* A pay link is made by the shop, so this signs in to the console's own operations first. */
 test("path: a pay link with a tip", 390, async (tab) => {
   const page = await tab.page("/example/index.html");
@@ -442,24 +538,29 @@ test("path: a full day, the waiting list, and a time that opens", 390, async (ta
   await page.getByText("Open now.").waitFor();
   const blocks = [];
   for (const resourceId of ["ana", "ben"]) {
-    const [start, end] = ["2027-01-08T08:00:00Z", "2027-01-09T08:00:00Z"].map(Date.parse);
+    const [start, end] = ["2027-01-08T08:00:00Z", "2027-01-11T08:00:00Z"].map(Date.parse);
     blocks.push(await asShop(page, "block.add", { resourceId, start, end, note: "Course" }));
   }
   await press(page, "Book a haircut");
   await page.locator('.c-times__day.is-off[data-date="2027-01-08"]', { hasText: "Full" }).click();
-  await press(page, "Tell me if something opens on this day");
+  // As far as the days that are full go, and not past the Tuesday that can be booked now. Monday is closed.
+  assert.deepEqual(await page.getByLabel("Which day works for you").locator("option").allInnerTexts(), ["Only Friday, January 8", "Any day up to Saturday, January 9", "Any day up to Sunday, January 10"]);
+  await page.getByLabel("Which day works for you").selectOption({ label: "Any day up to Sunday, January 10" });
+  await look(tab, page, "times-wait");
+  await press(page, "Tell me if something opens");
+  await page.getByRole("heading", { name: "Tell me if something opens" }).waitFor();
   await typeDetails(page);
   await press(page, "Put me on the list");
   await page.getByText("You are on the list. We will email you when a time opens.").waitFor();
   const link = await linkOf(page, "wait", (await rows(page, "waits"))[0], "account.html", "w");
   const place = await tab.page(link);
-  await place.getByText("Nothing is free on Friday, January 8 yet.").waitFor();
+  await place.getByText("Nothing is free from Friday, January 8 to Sunday, January 10 yet.").waitFor();
   await look(tab, place, "wait-none");
   await asShop(page, "block.remove", { id: blocks[0].block.id });
   await place.reload();
-  await place.getByRole("button", { name: "10:00 AM" }).waitFor();
+  await place.getByRole("button", { name: "Friday, January 8 at 10:00 AM" }).waitFor();
   await look(tab, place, "wait-free");
-  await press(place, "10:00 AM");
+  await press(place, "Friday, January 8 at 10:00 AM");
   await place.waitForURL(/index\.html/);
   await place.getByRole("heading", { name: "Haircut, Fri, Jan 8 at 10:00 AM" }).waitFor();
 });
@@ -491,45 +592,92 @@ test("path: with the sample activity of a demo", 390, async (tab) => {
   await tab.shot(page, "sample");
 }, true);
 
-test("path: booking with the keyboard alone", 390, async (tab) => {
-  const page = await tab.page("/example/index.html");
-  await page.getByText("Open now.").waitFor();
-  const tabTo = async (words, back) => {
-    for (let at = 0; at < 80; at += 1) {
-      await page.keyboard.press(back ? "Shift+Tab" : "Tab");
-      const [name, isRinged] = await page.evaluate(() => {
-        const node = document.activeElement;
-        return [(node.labels && node.labels[0] ? node.labels[0].textContent : node.textContent).trim(), getComputedStyle(node).outlineStyle !== "none"];
-      });
-      if (!words.test(name)) continue;
-      assert.ok(isRinged, "nothing shows that " + name + " has the keyboard");
-      return;
-    }
-    assert.fail("the keyboard never reaches " + words);
-  };
-  await tabTo(/^Book a haircut$/);
-  await page.keyboard.press("Enter");
-  await page.locator(".c-times__slot").first().waitFor();
-  await tabTo(/^Wednesday January 6/);
-  await page.keyboard.press("Space");
-  await page.getByRole("heading", { name: "Wednesday, January 6" }).waitFor();
-  assert.match(await focused(page), /^Wednesday January 6/, "choosing a day leaves the keyboard on it");
-  await tabTo(/^10:00 AM$/);
-  await page.keyboard.press("Enter");
-  await page.getByLabel("Name").waitFor();
-  assert.match(await focused(page), /^Haircut/);
-  await tabTo(/^Name$/);
-  await page.keyboard.type("Sam Tester");
-  await tabTo(/^Email$/);
-  await page.keyboard.type("sam@example.com");
-  await page.keyboard.press("Enter");
-  await page.locator(".c-pay__button--main:not([aria-disabled])").waitFor();
-  assert.equal(await focused(page), "Payment");
-  await tabTo(/^Pay \$22\.50 and book$/);
-  await page.keyboard.press("Enter");
-  await page.locator(".c-done").waitFor();
-  assert.equal(await focused(page), "You are booked");
-});
+/* Only Tab, arrows, Space and Enter. `back` goes the other way. */
+async function tabTo(page, words, back) {
+  for (let at = 0; at < 80; at += 1) {
+    await page.keyboard.press(back ? "Shift+Tab" : "Tab");
+    const [name, isRinged] = await page.evaluate(() => {
+      const node = document.activeElement;
+      return [(node.labels && node.labels[0] ? node.labels[0].textContent : node.textContent).trim(), getComputedStyle(node).outlineStyle !== "none"];
+    });
+    if (!words.test(name)) continue;
+    assert.ok(isRinged, "nothing shows that " + name + " has the keyboard");
+    return;
+  }
+  assert.fail("the keyboard never reaches " + words);
+}
+
+for (const width of WIDTHS) {
+  test("path: booking with the keyboard alone", width, async (tab) => {
+    const page = await tab.page("/example/index.html");
+    await page.getByText("Open now.").waitFor();
+    await tabTo(page, /^Book a haircut$/);
+    await page.keyboard.press("Enter");
+    await page.locator(".c-times__slot").first().waitFor();
+    await tabTo(page, /^Wednesday January 6/);
+    await page.keyboard.press("Space");
+    await page.getByRole("heading", { name: "Wednesday, January 6" }).waitFor();
+    assert.match(await focused(page), /^Wednesday January 6/, "choosing a day leaves the keyboard on it");
+    await tabTo(page, /^10:00 AM$/);
+    await page.keyboard.press("Enter");
+    await page.getByLabel("Name").waitFor();
+    assert.match(await focused(page), /^Haircut/);
+    await tabTo(page, /^Name$/);
+    await page.keyboard.type("Sam Tester");
+    await tabTo(page, /^Email$/);
+    await page.keyboard.type("sam@example.com");
+    await page.keyboard.press("Enter");
+    await page.locator(".c-pay__button--main:not([aria-disabled])").waitFor();
+    assert.equal(await focused(page), "Payment");
+    await tabTo(page, /^Pay \$22\.50 and book$/);
+    await page.keyboard.press("Enter");
+    await page.locator(".c-done").waitFor();
+    assert.equal(await focused(page), "You are booked");
+  });
+
+  test("path: changing a booking with the keyboard alone", width, async (tab) => {
+    const page = await tab.page("/example/index.html");
+    const answer = await page.evaluate(async () => {
+      const core = window.Core.init(window.SHOP);
+      const booking = { lines: [{ id: "dinner" }], partySize: 4 };
+      const day = await core.slots(Object.assign({ date: "2027-01-07" }, booking));
+      const made = await core.book.start(Object.assign({ slot: { start: day.slots[0].start, resourceId: day.slots[0].resourceId }, client: { name: "Sam Tester", email: "sam@example.com" }, agreed: true, idem: core.idem() }, booking));
+      const box = document.body.appendChild(document.createElement("div"));
+      const paid = await core.pay.mount(box, made.payment);
+      return paid.ok && core.pay.confirm();
+    });
+    assert.equal(answer.ok, true, JSON.stringify(answer));
+    const visit = await tab.page(await emailed(page, "booking_confirmed", "manage", "bookings", "account.html", "m"));
+    await visit.locator(".c-manage__facts").waitFor();
+    await tabTo(visit, /^Change the number of guests$/);
+    await visit.keyboard.press("Enter");
+    await visit.locator(".c-manage__change").waitFor();
+    assert.equal(await focused(visit), "How many guests will you be?");
+    await visit.keyboard.press("Escape");
+    assert.equal(await focused(visit), "Change the number of guests");
+    await visit.keyboard.press("Enter");
+    await tabTo(visit, /^4$/);
+    await visit.keyboard.press("ArrowUp");
+    await visit.getByText("This change costs nothing.").waitFor();
+    await tabTo(visit, /^Save the change$/);
+    await visit.keyboard.press("Enter");
+    await visit.getByText("Your booking is changed.").waitFor();
+    assert.equal(await focused(visit), "Your booking");
+    assert.match(await text(visit, ".c-manage"), /Guests\s*3/);
+    await tabTo(visit, /^Move$/);
+    await visit.keyboard.press("Enter");
+    await visit.locator(".c-times__slot").first().waitFor();
+    assert.equal(await focused(visit), "Pick a new time");
+    await tabTo(visit, /^7:00 PM$/);
+    await visit.keyboard.press("Enter");
+    await visit.getByText(/^Move your booking from/).waitFor();
+    assert.match(await focused(visit), /^Move your booking from/);
+    await tabTo(visit, /^Yes, move it$/);
+    await visit.keyboard.press("Enter");
+    await visit.getByText(/^Your booking is moved to/).waitFor();
+    assert.equal(await focused(visit), "Your booking");
+  });
+}
 
 test("path: two people want the same time", 390, async (tab) => {
   const first = await tab.page("/example/index.html");
@@ -617,6 +765,9 @@ function stage() {
   const place = document.getElementById("place");
 
   Object.assign(window, {
+    // 90 - 10 - 8 + 7.20 + 5 = 84.20, of which 20 with a credit and 30 from a gift card.
+    bill: { subtotalCents: 9000, discountCents: 1800, discountLabel: "FIRST10", discounts: [{ kind: "bundle", id: "two", label: "Two for less", cents: 1000 }, { kind: "code", id: "FIRST10", label: "FIRST10", cents: 800 }],
+      taxCents: 720, tipCents: 500, totalCents: 8420, creditCents: 2000, creditUsed: { serviceId: "cut", count: 1 }, giftCents: 3000 },
     HOUR, real, soon, lines, sentences, no, place, told: [], calls: [],
     /* { manage: { get: () => ... } }: a function answers in place of the core, the rest stays real. Every call is counted. */
     fake(over) {
@@ -653,7 +804,7 @@ function stage() {
       window.calls.length = 0;
       const box = document.createElement("div");
       place.replaceChildren(box);
-      window.part = window.CoreParts[name](core, box, ...args, Object.assign({ on: window.on }, opts));
+      window.part = window.CoreParts[name](core, box, ...args, Object.assign({ on: window.on }, window.always, opts));
       return new Promise((done) => setTimeout(done, 25));
     }
   });
@@ -677,8 +828,12 @@ const STATES = [
   ["pay: a card is kept", () => draw("pay", fake({ pay: pays([]) }), [payment({ mode: "setup", amountCents: 0, summary: [{ label: "Card kept", cents: 0 }] })], { what: "booking" }), ["Save your card", "Save card and book"]],
   ["pay: a hold", () => draw("pay", fake({ pay: pays([]) }), [payment({ mode: "hold", amountCents: 0, holdCents: 5000 })], { what: "booking" }), ["Card hold", "Hold $50 and book"]],
   ["pay: the step does not load", () => draw("pay", fake({ pay: { mount: () => no("server", "The payment form did not load.") } }), [payment()]), ["The payment form did not load.", "Try again"]],
+  ["pay: what it costs, every discount, and then what is charged now", () => draw("pay", fake({ pay: pays([]) }), [payment()], { what: "booking", quote: bill }), [/Subtotal\s*\$90\s*Two for less\s*\u2212\$10\s*Code FIRST10\s*\u2212\$8\s*Tax\s*\$7\.20\s*Tip\s*\$5\s*Total\s*\$84\.20\s*Paid with your credit\s*\$20\s*Paid from a gift card\s*\$30/, "Pay $22.50 and book"]],
+  ["pay: a row that takes something off", () => draw("pay", fake({ pay: pays([]) }), [payment({ summary: [{ label: "The visit", cents: 4500 }, { label: "Paid before", cents: -2250 }] })]), [/Paid before\s*\u2212\$22\.50/], ["\u2713"]],
   ["times: nothing free", () => draw("times", fake({ days: async ({ from, count }) => ({ ok: true, days: Array.from({ length: count }, (_, at) => ({ date: real.time.addDays(from, at), open: false, left: null, reason: at % 2 ? "closed" : "full" })) }) }), [{ lines }]), ["Full", "Closed", "Nothing is free from"]],
   ["times: a class with places left", () => draw("times", fake({ shop: shop({ services: [{ id: "class", name: "Class", mode: "session" }] }), days: async () => ({ ok: true, days: [{ date: "2027-01-05", open: true, left: 9, reason: null }] }), slots: async () => ({ ok: true, slots: [{ start: soon, end: soon, left: 3, name: "Quiet" }] }) }), [{ lines: [{ id: "class" }] }]), ["9 free", "Quiet", "3 left"]],
+  ["times: sessions of another kind and price", () => draw("times", fake({ shop: shop({ services: [{ id: "class", name: "Class", mode: "session", priceCents: 1500 }] }), days: async () => ({ ok: true, days: [{ date: "2027-01-05", open: true, left: 9, reason: null }] }), slots: async () => ({ ok: true, slots: [{ start: soon, end: soon, left: 3, kind: "Quiet", priceCents: 1500 }, { start: soon + HOUR, end: soon, left: 6, kind: "Family", priceCents: 1200 }] }) }), [{ lines: [{ id: "class" }] }]), [/4:00 PM\s*Quiet\s*\$15\s*3 left/, /5:00 PM\s*Family\s*\$12\s*6 left/]],
+  ["times: a price that is always the same is not repeated", () => draw("times", fake({ days: async () => ({ ok: true, days: [{ date: "2027-01-05", open: true, left: null, reason: null }] }), slots: async () => ({ ok: true, slots: [{ start: soon, end: soon, priceCents: 4500 }] }) }), [{ lines }]), ["4:00 PM"], ["$45"]],
   ["times: a whole day", () => draw("times", fake({ shop: shop({ services: [{ id: "cater", name: "Catering", mode: "day" }] }), days: async () => ({ ok: true, days: [{ date: "2027-01-07", open: true, left: 1, reason: null }] }), slots: async () => ({ ok: true, slots: [{ start: soon, end: soon, left: 1 }] }) }), [{ lines: [{ id: "cater" }] }]), ["Take Thursday, January 7"], ["Morning"]],
   ["times: the shop can not be reached", () => draw("times", fake({ days: async () => no("server", "Something went wrong.") }), [{ lines }]), ["Something went wrong.", "Try again"]],
   ["times: short names", () => draw("times", real, [{ lines: [{ id: "cut" }] }], { short: true }), ["Tue", "Jan 5"]],
@@ -693,6 +848,12 @@ const STATES = [
   ["manage: a link that is too old", () => draw("manage", fake({ manage: { get: () => no("expired") } }), [], { token: "x" }), ["This link is too old to use."], ["Refused"]],
   ["manage: a wrong link", () => draw("manage", fake({ manage: { get: () => no("not_found") } }), [], { token: "x" }), ["This link does not work."]],
   ["manage: no connection", () => draw("manage", fake({ manage: { get: () => no("server", "Check your connection.") } }), [], { token: "x" }), ["Check your connection.", "Try again"]],
+  ["manage: money that adds up", () => draw("manage", fake({ manage: { get: () => ({ ok: true, booking: booking({ quote: Object.assign({ policy: { sentences } }, bill), paid: 2000, due: 1420 }), can: {}, forms: [] }) } }), [], { token: "x" }), [/Subtotal\s*\$90\s*Two for less\s*\u2212\$10\s*Code FIRST10\s*\u2212\$8\s*Tax\s*\$7\.20\s*Tip\s*\$5\s*Total\s*\$84\.20\s*Paid with your credit\s*\$20\s*Paid from a gift card\s*\$30\s*Paid\s*\$20\s*Due at the visit\s*\$14\.20/], ["Added at the visit"]],
+  ["manage: a quote of before the discounts had names", () => draw("manage", fake({ manage: { get: () => ({ ok: true, booking: booking({ quote: { policy: { sentences }, subtotalCents: 4500, discountCents: 450, discountLabel: "TEN", totalCents: 4050, creditUsed: { serviceId: "cut", count: 1 } }, paid: 0, due: 4050 }), can: {}, forms: [] }) } }), [], { token: "x" }), [/Subtotal\s*\$45\s*TEN\s*\u2212\$4\.50\s*Total\s*\$40\.50/, "Paid with your credit"], ["Added at the visit"]],
+  ["manage: covered by a plan, and discounts the shop can not tell apart", () => draw("manage", fake({ manage: { get: () => ({ ok: true, booking: booking({ quote: { policy: { sentences }, subtotalCents: 4500, discountCents: 500, discounts: [], discountLabel: "Two offers", creditCents: 4000, creditUsed: { source: "plan" }, totalCents: 4000 }, paid: 0, due: 0 }), can: {}, forms: [] }) } }), [], { token: "x" }), [/Two offers\s*\u2212\$5\s*Total\s*\$40\s*Covered by your plan\s*\$40/]],
+  ["manage: something added at the chair", () => draw("manage", fake({ manage: { get: () => ({ ok: true, booking: booking({ status: "arrived", quote: { policy: { sentences }, subtotalCents: 4500, discountCents: 0, discounts: [], creditCents: 0, totalCents: 4500 }, paid: 2250, due: 3250 }), can: {}, forms: [] }) } }), [], { token: "x" }), [/Total\s*\$45\s*Added at the visit\s*\$10\s*Paid\s*\$22\.50\s*Due at the visit\s*\$32\.50/]],
+  ["manage: how many can be changed", () => draw("manage", fake({ manage: { get: () => ({ ok: true, booking: booking({ mode: "table", partySize: 2, lines: [{ id: "dinner", name: "Dinner", qty: 1 }] }), can: { change: true }, forms: [] }) } }), [], { token: "x" }), ["Change the number of guests"]],
+  ["manage: a haircut is one haircut", () => draw("manage", fake({ manage: { get: () => ({ ok: true, booking: booking(), can: { change: true, move: true }, forms: [] }) } }), [], { token: "x" }), ["Move"], ["Change how many"]],
   ["manage: not paid yet", () => draw("manage", fake({ manage: { get: () => ({ ok: true, booking: booking({ status: "pending", paid: 0 }), can: { cancel: true }, forms: [] }) } }), [], { token: "x" }), ["The payment step is not finished yet", "Cancel"], ["Add to calendar"]],
   ["manage: held for later", () => draw("manage", fake({ manage: { get: () => ({ ok: true, booking: booking({ paid: 0, due: 0, quote: { totalCents: 0, holdCents: 5000, holdWhen: "later", holdAt: soon - HOUR } }), can: { cancel: true, move: true, card: true }, forms: [] }) } }), [], { token: "x" }), ["Held on your card from Wednesday, January 6", "Move", "Use a different card"]],
   ["manage: closed for changes", () => draw("manage", fake({ manage: { get: () => ({ ok: true, booking: booking({ status: "arrived" }), can: { cancel: false, move: false, card: false }, forms: [] }) } }), [], { token: "x" }), ["You are checked in.", "Please ask the shop."], ["Move"]],
@@ -705,6 +866,8 @@ const STATES = [
   ["order: no link", () => draw("order", real, [null]), ["Open the link in your order email"]],
   ...[["pending", "Waiting for the payment."], ["received", "We have your order."], ["making", "We are making it now."], ["ready", "It is ready."], ["picked_up", "Picked up."], ["cancelled", "This order is cancelled."], ["expired", "Nothing was ordered"]]
     .map(([status, words]) => ["order: " + status, "() => drawOrder('" + status + "')", [words, "2 x Coffee"], status === "received" ? [] : ["Cancel this order"]]),
+  ["order: a discount, tax and a tip", () => draw("order", fake({ order: { watch: (token, fn) => { fn({ ok: true, order: order({ quote: { subtotalCents: 1000, discountCents: 100, discounts: [{ kind: "deal", label: "Happy hour", cents: 100 }], taxCents: 90, tipCents: 110, totalCents: 1100, giftCents: 300, creditCents: 0 }, paid: 800 }), line: null, can: {} }); return () => null; } } }), ["x"]), [/Subtotal\s*\$10\s*Happy hour\s*\u2212\$1\s*Tax\s*\$0\.90\s*Tip\s*\$1\.10\s*Total\s*\$11\s*Paid from a gift card\s*\$3\s*Paid\s*\$8/]],
+  ["purchase: what a pack cost", () => draw("purchase", fake({ purchase: { get: () => ({ ok: true, purchase: { kind: "pack", status: "paid", detail: { packId: "five-cuts" }, quote: { subtotalCents: 20000, discounts: [{ kind: "code", label: "TEN", cents: 2000 }], discountCents: 2000, totalCents: 18000 }, paid: 18000 }, vouchers: [], canCancel: false }) } }), ["x"]), [/Subtotal\s*\$200\s*Code TEN\s*\u2212\$20\s*Total\s*\$180\s*Paid\s*\$180/]],
   ["purchase: a gift sent to someone", () => draw("purchase", fake({ purchase: { get: () => ({ ok: true, purchase: { kind: "gift", status: "paid", detail: { amountCents: 5000, to: { name: "Robin", email: "r***@example.com" }, from: { name: "Sam" }, message: "Enjoy" }, quote: { totalCents: 5000 }, paid: 5000 }, vouchers: [{ kind: "gift", hint: "F62G", code: null, shown: null, status: null }], canCancel: false }) } }), ["x"]), ["For Robin", "Enjoy", "The code ends in F62G."], ["Copy the code", "Print"]],
   ["purchase: codes in the line", () => draw("purchase", fake({ purchase: { get: () => ({ ok: true, purchase: { kind: "code", status: "paid", detail: {}, quote: {}, paid: 3000 }, canCancel: true, vouchers: [
     { kind: "code", code: "AAAA-BBBB-CCCC-DDDD", shown: "AAAA-BBBB-CCCC-DDDD", usesLeft: 3, status: "active", item: { name: "Basic wash" }, place: { status: "waiting", lane: "a", ahead: 2, waitMinutes: 15 }, expiresAt: soon },
@@ -715,13 +878,17 @@ const STATES = [
   ["gift: spent", () => draw("gift", fake({ gift: { open: () => ({ ok: true, from: "Sam", to: null, message: null, sign: null, service: null, balanceCents: 0, expiresAt: null, shown: null }) } }), [], { code: "AAAA-BBBB" }), ["Everything on this gift card is spent."]],
   ["gift: a wrong code", () => draw("gift", fake({ gift: { open: () => no("gift_invalid") } }), [], { code: "NOPE" }), ["We could not find that gift card."]],
   ["paylink: tips", () => draw("paylink", fake({ pay: { link: () => ({ ok: true, payment: { amountCents: 4500, tipCents: 0, status: "open" }, paid: false, summary: [{ label: "Your visit (ABC234)", cents: 4500 }], tips: [{ percent: 15, cents: 675 }, { percent: 20, cents: 900 }] }) } }), [], { token: "x" }), ["Pay Example Shop", "15%, $6.75", "No tip", "Go on with $45"]],
-  ["paylink: paid", () => draw("paylink", fake({ pay: { link: () => ({ ok: true, payment: { amountCents: 4500, tipCents: 0, status: "succeeded" }, paid: true, summary: [{ label: "Your visit", cents: 4500 }], tips: [] }) } }), [], { token: "x" }), ["This is paid."]],
+  ["paylink: paid", () => draw("paylink", fake({ pay: { link: () => ({ ok: true, payment: { amountCents: 4500, tipCents: 0, status: "succeeded" }, paid: true, summary: [{ label: "The visit", cents: 4500 }], tips: [] }) } }), [], { token: "x" }), ["This is paid."]],
   ["paylink: closed", () => draw("paylink", fake({ pay: { link: () => no("expired") } }), [], { token: "x" }), ["This link is closed."]],
   ["done: still going through", () => draw("done", real, [{ ok: true, status: "processing", booking: booking() }]), ["Almost there", "Your payment is still going through."], ["You are booked", "Add to calendar"]],
   ["done: a gift sent later", () => draw("done", real, [{ purchase: { kind: "gift", status: "paid", paid: 5000, detail: { to: { name: "Robin", email: "r***@example.com" }, deliverAt: soon } } }]), ["Your gift card is ready", "It is emailed to r***@example.com on Wednesday, January 6."]],
+  ["done: every row of an order", () => draw("done", real, [{ ok: true, order: order({ quote: { subtotalCents: 1000, discountCents: 200, discounts: [{ kind: "code", label: "TWO", cents: 200 }], totalCents: 800 } }) }]), [/Subtotal\s*\$10\s*Code TWO\s*\u2212\$2\s*Total\s*\$8\s*Paid\s*\$8/]],
+  ["wait: any day up to another", () => draw("wait", fake({ wait: { get: () => ({ ok: true, wait: { status: "told", date: "2027-01-06", until: "2027-01-09", lines: [{ id: "cut" }], partySize: 1 }, slots: [{ start: soon, end: soon, date: "2027-01-06", resourceId: "ana" }] }) } }), [], { token: "x", onPick: () => null }), ["You asked for Haircut on any day from Wednesday, January 6 to Saturday, January 9.", "Free right now:", "Wednesday, January 6 at 4:00 PM"]],
+  ["wait: nothing free in all those days", () => draw("wait", fake({ wait: { get: () => ({ ok: true, wait: { status: "waiting", date: "2027-01-06", until: "2027-01-09", lines: [{ id: "cut" }], partySize: 1 }, slots: [] }) } }), [], { token: "x" }), ["Nothing is free from Wednesday, January 6 to Saturday, January 9 yet."]],
   ["wait: something is free", () => draw("wait", fake({ wait: { get: () => ({ ok: true, wait: { status: "told", date: "2027-01-06", lines: [{ id: "cut" }], partySize: 1 }, slots: [{ start: soon, end: soon, resourceId: "ana" }] }) } }), [], { token: "x", onPick: () => null }), ["You asked for Haircut on Wednesday, January 6.", "4:00 PM", "Take me off the list"]],
   ["wait: off the list", () => draw("wait", fake({ wait: { get: () => ({ ok: true, wait: { status: "gone", date: "2027-01-06", lines: [{ id: "cut" }] }, slots: [] }) } }), [], { token: "x" }), ["You are off the list."], ["Take me off"]],
-  ["problem: the time is gone", () => draw("problem", real, [no("slot_taken", "That time was just taken.", { next: [{ start: soon, resourceId: "ana" }] }).error], { onNext: () => null, onRestart: () => null }), ["That time was just taken.", "Wednesday, January 6 at 4:00 PM", "Pick another time"]]
+  ["problem: the time is gone", () => draw("problem", real, [no("slot_taken", "Someone else has just taken that time.", { next: [{ start: soon, resourceId: "ana" }] }).error], { onNext: () => null, onRestart: () => null }), ["Someone else has just taken that time.", "Wednesday, January 6 at 4:00 PM", "Pick another time"]],
+  ["problem: waiting for days that have something free", () => draw("problem", real, [no("conflict", "There are free times on those days.", { slots: Array.from({ length: 9 }, (_, at) => ({ start: soon + at * HOUR, resourceId: "ana" })) }).error], { onNext: () => null }), ["There are free times on those days.", "Wednesday, January 6 at 9:00 PM"], ["10:00 PM"]]
 ];
 
 for (const width of WIDTHS) {
@@ -894,6 +1061,45 @@ act("times: a full day opens the waiting list, a closed one nothing", async () =
   return [closed, waits, page().includes("Everything on Wednesday, January 6 is taken.")];
 }, (out) => assert.deepEqual(out, [true, ["2027-01-06"], true]));
 
+act("what a screen reader is told: a check mark has a word, a list stays a list, a title is whole", async () => {
+  await draw("pay", fake({ pay: pays([]) }), [payment({ mode: "setup", summary: [{ label: "Card saved, nothing charged now", cents: 0 }] })]);
+  const mark = place.querySelector("dd [role=img]").getAttribute("aria-label");
+  await draw("gift", fake({ gift: { open: () => no("gift_invalid") } }), [], { code: "NOPE" });
+  const title = place.querySelector("h2").textContent;
+  await draw("times", fake({ days: () => later(40, { ok: true, days: [{ date: "2027-01-05", open: false, reason: "full" }] }) }), [{ lines }]);
+  const early = place.querySelectorAll("button:not([hidden])").length;
+  while (!place.querySelector(".c-times__none")) await wait(20);
+  const none = [place.querySelector("[role=status]").textContent, place.querySelectorAll("[role=group]:not([aria-label], [aria-labelledby])").length];
+  return { mark, title, early, none, lists: Array.from(place.querySelectorAll("ol, ul")).every((one) => one.getAttribute("role") === "list") };
+}, (out) => {
+  assert.deepEqual([out.mark, out.title, out.early, out.lists], ["Yes", "Your gift card", 0, true]);
+  assert.match(out.none[0], /^Nothing is free from/);
+  assert.equal(out.none[1], 0);
+});
+
+act("times: a site whose waiting list can hold more than one day", async () => {
+  const waits = [];
+  const days = [["05", true], ["06", false, "full"], ["07", false, "full"], ["08", false, "closed"], ["09", false, "full"], ["10", true]].map(([day, open, reason]) => ({ date: "2027-01-" + day, open, reason: reason || null, left: null }));
+  const core = fake({ days: async () => ({ ok: true, days }), slots: async ({ date }) => (date === "2027-01-05" ? { ok: true, slots: [{ start: soon, end: soon }] } : { ok: true, slots: [], reason: "full" }) });
+  await draw("times", core, [{ lines: [{ id: "cut" }] }], { onWait: (date, until) => waits.push([date, until]), waitUntil: true });
+  part.root.querySelector('[data-date="2027-01-06"]').click();
+  await wait();
+  const select = place.querySelector(".c-times__wait select");
+  const ends = Array.from(select.options).map((one) => one.value);
+  const label = select.labels[0].textContent;
+  await push("Tell me if something opens");
+  select.value = "2027-01-09";
+  await push("Tell me if something opens");
+  part.root.querySelector('[data-date="2027-01-09"]').click();
+  await wait();
+  await push("Tell me if something opens on this day");
+  return { ends, waits, label };
+}, (out) => {
+  assert.deepEqual(out.ends, ["", "2027-01-07", "2027-01-09"], "not a closed day, and not past one that is free");
+  assert.deepEqual(out.waits, [["2027-01-06", null], ["2027-01-06", "2027-01-09"], ["2027-01-09", null]]);
+  assert.equal(out.label, "Which day works for you");
+});
+
 act("fields: what is missing, what the shop refuses, what is read", async () => {
   await draw("fields", real, [[
     { id: "email", type: "email", label: "Email", required: true }, { id: "year", type: "number", label: "Year" }, { id: "size", type: "choice", label: "Size", choices: [{ id: "s", name: "Small" }, { id: "l", name: "Large" }], required: true },
@@ -955,6 +1161,129 @@ act("manage: the fee is asked again before cancelling, and a time that is gone i
   assert.ok(out.slots > 0);
 });
 
+act("manage: a visit moves with its own token, also on a server that does not know it yet", async () => {
+  const asked = [];
+  const answer = (value) => (args) => { asked.push(args.moving || null); return args.moving && window.isOld ? no("bad_request", "There is something here we did not expect.", { field: "moving" }) : value(args); };
+  const core = fake({
+    manage: { get: () => ({ ok: true, booking: booking(), can: { move: true }, forms: [] }) },
+    days: answer(() => ({ ok: true, days: [{ date: "2027-01-06", open: true, left: null, reason: null }] })),
+    slots: answer(() => ({ ok: true, slots: [soon, soon + HOUR / 2].map((start) => ({ start, end: start + HOUR, resourceId: "ana" })) }))
+  });
+  const out = [];
+  for (window.isOld of [false, true]) {
+    asked.length = 0;
+    await draw("manage", core, [], { token: "mine" });
+    await push("Move");
+    await seen(".c-times__slot");
+    out.push([asked.slice(), Array.from(place.querySelectorAll(".c-times__slot-time")).map((one) => one.textContent)]);
+  }
+  return out;
+}, (out) => assert.deepEqual(out, [[["mine", "mine"], ["4:30 PM"]], [["mine", null, null], ["4:30 PM"]]], "the time it has now is not offered"));
+
+act("manage: how many: the new total first, and only what was shown is saved", async () => {
+  const sent = [], asked = [];
+  let answer = no("full", "There are only 3 places left.");
+  let now = booking({ mode: "session", lines: [{ id: "class", name: "Class", qty: 2, options: ["mat"], variants: { size: "l" } }], quote: { totalCents: 3000, policy: {} }, paid: 1000, due: 2000 });
+  const core = fake({
+    shop: shop({ services: [{ id: "class", name: "Class", mode: "session", qty: { min: 1, max: 4, step: 1, label: "" } }] }),
+    quote: async (args) => { asked.push(args); return args.lines[0].qty === 4 ? no("full", "It is full.") : later(args.lines[0].qty === 1 ? 60 : 5, { ok: true, kind: "booking", totalCents: 1500 * args.lines[0].qty }); },
+    manage: { get: () => ({ ok: true, booking: now, can: { change: true }, forms: [] }), change: (token, args) => { sent.push([token, args]); return answer; } }
+  });
+  await draw("manage", core, [], { token: "x" });
+  await push("Change how many");
+  const pick = (count) => place.querySelector('.c-manage__change input[value="' + count + '"]').click();
+  const line = () => Array.from(place.querySelectorAll('.c-manage__change > [role="alert"]')).map((one) => one.textContent).join();
+  await push("Save the change");
+  const same = line();
+  pick(4);
+  await wait();
+  const full = line();
+  pick(1); // slower than the next one
+  pick(3);
+  await wait(90);
+  const shown = place.querySelector(".c-manage__outcome-box").innerText;
+  await push("Save the change");
+  const refused = line();
+  now = booking({ mode: "session", lines: [{ id: "class", name: "Class", qty: 3 }], quote: { totalCents: 4500, policy: {} }, paid: 1000, due: 3500 });
+  answer = { ok: true, booking: now, quote: { totalCents: 4500 } };
+  await push("Save the change");
+  return { same, full, shown, refused, sent, first: asked[0], told: told.slice(), on: onIt(), words: page() };
+}, (out) => {
+  assert.equal(out.same, "That is what you have booked now.");
+  assert.equal(out.full, "It is full.");
+  assert.match(out.shown, /The new total is \$45\. It was \$30\.\s*Total\s*\$45\s*Paid\s*\$10\s*Due at the visit\s*\$35/);
+  assert.equal(out.refused, "There are only 3 places left.");
+  const lines = [{ id: "class", qty: 3, options: ["mat"], variants: { size: "l" } }];
+  assert.deepEqual(out.sent, [["x", { lines }], ["x", { lines }]]);
+  assert.equal(out.first.kind, "booking");
+  assert.deepEqual(out.told, ["loaded", "changed", "loaded"]);
+  assert.equal(out.on, "Your booking");
+  assert.match(out.words, /Your booking is changed\. The total is now \$45\./);
+});
+
+act("manage: a code that was agreed is not guessed at", async () => {
+  const one = booking({ mode: "table", partySize: 2, lines: [{ id: "dinner", name: "Dinner", qty: 1 }], quote: { totalCents: 4000, discountCents: 500, discounts: [{ kind: "code", label: "FIVE", cents: 500 }] } });
+  const core = fake({ quote: async () => ({ ok: true, totalCents: 9000 }), manage: { get: () => ({ ok: true, booking: one, can: { change: true }, forms: [] }) } });
+  await draw("manage", core, [], { token: "x" });
+  await push("Change the number of guests");
+  place.querySelector('input[value="4"]').click();
+  await wait();
+  return place.querySelector(".c-manage__outcome-box").innerText.trim();
+}, (out) => assert.equal(out, "The new total is $90, before FIVE. That is taken off when you save."));
+
+test("does: every sentence of every part can be replaced", 390, async (tab) => {
+  const page = await stagePage(tab);
+  await page.evaluate(FULL);
+  await page.evaluate(() => {
+    window.PARTS = Object.keys(window.CoreParts.make(real));
+    const marked = (name) => Object.fromEntries(Object.entries(window.CoreParts.words(name)).map(([key, words]) => [key, "\u00ab" + words + "\u00bb"]));
+    window.always = { inner: Object.fromEntries(PARTS.map((name) => [name, { text: marked(name) }])) };
+    window.plainWords = PARTS.flatMap((name) => Object.values(window.CoreParts.words(name)));
+    const draws = window.draw;
+    window.draw = (name, core, args, opts) => draws(name, core, args, Object.assign({ text: marked(name) }, opts));
+    /* A text on the page that is one of the parts' own sentences, without the marks. */
+    window.missed = () => {
+      const all = document.createTreeWalker(place, NodeFilter.SHOW_TEXT);
+      const out = [];
+      while (all.nextNode()) if (plainWords.includes(all.currentNode.data.trim())) out.push(all.currentNode.data.trim());
+      place.querySelectorAll("[aria-label]").forEach((node) => { if (plainWords.some((words) => node.getAttribute("aria-label").startsWith(words + ","))) out.push(node.getAttribute("aria-label")); });
+      return out;
+    };
+  });
+  for (const [name, make] of STATES.concat([["account: everything", '() => draw("account", mine(), [])']])) {
+    await page.evaluate("(" + make + ")()");
+    await page.waitForTimeout(30);
+    assert.deepEqual(await page.evaluate(() => missed()), [], name);
+  }
+});
+
+/* Long words, large type, a narrow phone. Nothing is asked of the words here, only that they fit. */
+test("does: every part with long names and large type", 360, async (tab) => {
+  const page = await stagePage(tab);
+  await page.evaluate(FULL);
+  await page.evaluate(AXE);
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+    const LONG = "Donaudampfschifffahrtsgesellschaft and the whole family from out of town";
+    const longer = (value) => {
+      if (Array.isArray(value)) return value.map(longer);
+      if (!value || typeof value !== "object") return value;
+      return Object.fromEntries(Object.entries(value).map(([key, one]) => [key, typeof one === "string" && ["name", "label", "resourceName", "firstName", "serviceName", "kind_", "message", "city", "make"].includes(key) ? one + " " + LONG : longer(one)]));
+    };
+    const fakes = window.fake;
+    window.fake = (over) => {
+      const wrap = (one) => (typeof one !== "function" ? one : (...args) => { const answer = one(...args); return answer && typeof answer.then === "function" ? answer.then(longer) : answer && typeof answer === "object" ? longer(answer) : answer; });
+      return fakes(Object.fromEntries(Object.entries(over || {}).map(([name, value]) => [name, name === "shop" ? longer(value) : typeof value === "function" ? wrap(value) : value && typeof value === "object" && !Array.isArray(value) ? Object.fromEntries(Object.entries(value).map(([key, one]) => [key, ["watch", "signedIn"].includes(key) ? one : wrap(one)])) : value])));
+    };
+  });
+  for (const [name, make] of STATES.concat([["account: everything", '() => draw("account", mine(), [])']])) {
+    await page.evaluate("(" + make + ")()");
+    await page.waitForTimeout(30);
+    await noSideways(page, name);
+    await bigTargets(page, name);
+  }
+});
+
 const FULL = `window.me = {
   ok: true, client: { firstName: "Sam", name: "Sam Tester", email: "sam@example.com", phone: "(555) 010-0111", address: { line1: "9 Side Road", city: "Torrance", postal: "90501" }, prefs: { quiet: true }, marketingOk: true },
   upcoming: [Object.assign(booking(), { id: "bk_1", token: "x" })],
@@ -1013,7 +1342,7 @@ test("does: account: everything on it", 390, async (tab) => {
   await press(page, "Show the code");
   await page.locator(".c-account__panel .c-account__code").waitFor();
   await press(page, "Close");
-  await press(page, "Book again");
+  await press(page, /^Book again, Haircut, /);
   assert.deepEqual(await page.evaluate(() => sent), [
     ["card", "cd_1"], ["stop", null], ["change", { planId: "blue" }],
     ["vehicle", { id: "vh_1", year: 2021, make: "Honda", model: "Civic", color: null, plate: "8ABC123" }], ["unvehicle", "vh_1"],

@@ -1,0 +1,580 @@
+/* Marchbank. One sheet for every page. Sizes in rem, so the page follows the reader's own text size.
+
+   1. fonts and colours   2. the four papers   3. plain things   4. head of the page   5. the envelope and the card
+   6. under the card      7. the signature     8. prices         9. use a gift card   10. book a visit
+   11. rooms, giving, find us, footer   12. the envelope that opens   13. moving   14. wide screens */
+
+/* ---------- 1. fonts and colours ---------- */
+
+@font-face { font-family: Rosarivo; src: url(fonts/rosarivo.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Rosarivo; font-style: italic; src: url(fonts/rosarivo-italic.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Rosarivo; src: url(fonts/rosarivo-ext.woff2) format("woff2"); font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF; }
+@font-face { font-family: Rosarivo; font-style: italic; src: url(fonts/rosarivo-italic-ext.woff2) format("woff2"); font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF; }
+@font-face { font-family: "Ysabeau Office"; font-weight: 100 900; src: url(fonts/ysabeau-office.woff2) format("woff2"); font-display: swap; }
+/* What stands in until the fonts are here, brought to the same width. */
+@font-face { font-family: "Rosarivo Wait"; src: local("Georgia"), local("Gelasio"), local("DejaVu Serif"); size-adjust: 92%; ascent-override: 103%; descent-override: 40%; line-gap-override: 0%; }
+@font-face { font-family: "Ysabeau Wait"; src: local("Gill Sans"), local("Carlito"), local("Arial"), local("Liberation Sans"); size-adjust: 93%; ascent-override: 100%; descent-override: 30%; line-gap-override: 0%; }
+
+:root {
+  --wisteria: #cbbfe8;
+  --ink: #15392c;
+  --card: #fffdf6;
+  --envelope: #efeaf8;
+  --vermilion: #c93a1e;
+  --vermilion-pressed: #a92e15;
+  --quiet: #3f5c50;        /* on Card and Envelope only */
+  --waiting: #5e776c;      /* placeholders */
+  --hair: rgba(21, 57, 44, .25);
+  --hand: Rosarivo, "Rosarivo Wait", Georgia, serif;
+  --desk: "Ysabeau Office", "Ysabeau Wait", "Gill Sans", sans-serif;
+  --ease: cubic-bezier(.3, .7, .2, 1);
+  --side: min(1.875rem, 8.4vw);        /* the left edge of the card, and of all text on a phone */
+}
+
+/* ---------- 2. the four papers ----------
+   Each is a drawn tile, shown at its own size and never blown up: a bigger wall shows more paper. */
+
+:root {
+  --leaf: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cdefs%3E%3Cg id='t'%3E%3Cpath fill='%23fffdf6' d='M0 0Q16 4 20 20Q4 16 0 0ZM40 0Q36 16 20 20Q24 4 40 0ZM0 40Q4 24 20 20Q16 36 0 40ZM40 40Q24 36 20 20Q36 24 40 40Z'/%3E%3Cpath stroke='%23c93a1e' stroke-width='1.4' d='M0 0L40 40M40 0L0 40'/%3E%3C/g%3E%3C/defs%3E%3Cpath fill='%23c93a1e' d='M0 0h80v80H0z'/%3E%3Cuse href='%23t'/%3E%3Cuse href='%23t' x='40'/%3E%3Cuse href='%23t' y='40'/%3E%3Cuse href='%23t' x='40' y='40'/%3E%3C/svg%3E");
+  --trellis: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cpath fill='%2315392c' d='M0 0h64v64H0z'/%3E%3Cpath stroke='%23cbbfe8' stroke-width='1.3' d='M-4 12L12 -4M-4 28L28 -4M-4 44L44 -4M-4 60L60 -4M4 68L68 4M20 68L68 20M36 68L68 36M52 68L68 52M-4 52L12 68M-4 36L28 68M-4 20L44 68M-4 4L60 68M4 -4L68 60M20 -4L68 44M36 -4L68 28M52 -4L68 12'/%3E%3Cpath fill='%23edc44b' d='M13.5 13.5h5v5h-5zM45.5 13.5h5v5h-5zM13.5 45.5h5v5h-5zM45.5 45.5h5v5h-5zM29.5 29.5h5v5h-5zM-2.5 -2.5h5v5h-5zM29.5 -2.5h5v5h-5zM61.5 -2.5h5v5h-5zM-2.5 29.5h5v5h-5zM61.5 29.5h5v5h-5zM-2.5 61.5h5v5h-5zM29.5 61.5h5v5h-5zM61.5 61.5h5v5h-5z'/%3E%3C/svg%3E");
+  --ripple: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='56'%3E%3Cdefs%3E%3Cg id='t' fill='none' stroke='%2315392c'%3E%3Cpath stroke-width='2.6' d='M-24 4Q-12 11 0 4T24 4T48 4T72 4T96 4T120 4'/%3E%3Cpath stroke-width='.9' d='M-24 11Q-12 18 0 11T24 11T48 11T72 11T96 11T120 11'/%3E%3C/g%3E%3C/defs%3E%3Cpath fill='%23edc44b' d='M0 0h96v56H0z'/%3E%3Cuse href='%23t' y='-14'/%3E%3Cuse href='%23t'/%3E%3Cuse href='%23t' y='14'/%3E%3Cuse href='%23t' y='28'/%3E%3Cuse href='%23t' y='42'/%3E%3C/svg%3E");
+  --ticking: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='26'%3E%3Cpath fill='%23fffdf6' d='M0 0h52v26H0z'/%3E%3Cpath fill='%237c63be' d='M2 0h9v26H2zM28 0h9v26h-9z'/%3E%3Cpath fill='%2315392c' d='M14 0h1.6v26H14zM18 0h1.6v26H18zM22 0h1.6v26H22zM40 0h1.6v26H40zM44 0h1.6v26H44zM48 0h1.6v26H48z'/%3E%3C/svg%3E");
+  --paper-scale: 1;
+}
+.paper { display: block; background-position: 50% 0; }
+[data-paper="leaf"] { background-color: #c93a1e; background-image: var(--leaf); background-size: calc(80px * var(--paper-scale)); }
+[data-paper="trellis"] { background-color: #15392c; background-image: var(--trellis); background-size: calc(64px * var(--paper-scale)); }
+[data-paper="ripple"] { background-color: #edc44b; background-image: var(--ripple); background-size: calc(96px * var(--paper-scale)); }
+[data-paper="ticking"] { background-color: #fffdf6; background-image: var(--ticking); background-size: calc(52px * var(--paper-scale)); }
+
+/* ---------- 3. plain things ---------- */
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: 1rem; background: var(--ink); }
+body {
+  margin: 0; background: var(--wisteria); color: var(--ink);
+  font: 500 1.0625rem/1.5rem var(--desk); font-variant-numeric: tabular-nums lining-nums;
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; overflow-wrap: break-word;
+}
+h1, h2, h3, h4, p, dl, dd, ul, fieldset, address, table { margin: 0; padding: 0; border: 0; }
+address { font-style: normal; }
+a[href^="tel:"] { white-space: nowrap; }
+fieldset { min-width: 0; }
+legend { padding: 0; }
+ul { list-style: none; }
+h1, h2, h3 { font-weight: 400; text-wrap: balance; }
+[hidden] { display: none !important; }
+button, input, textarea, select { font: inherit; color: inherit; border-radius: 0; }
+button { appearance: none; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+a { color: inherit; -webkit-tap-highlight-color: transparent; }
+::placeholder { color: var(--waiting); opacity: 1; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.on-green :focus-visible { outline-color: var(--card); }
+[tabindex="-1"]:focus-visible:not(input, button, textarea) { outline: 0; }
+
+.title { font: 400 min(1.875rem, 13vw)/1.13 var(--hand); letter-spacing: -.01em; }
+.panel-title { font: 400 1.5rem/1.75rem var(--hand); }
+
+/* Words that do something. */
+.link {
+  display: inline-flex; align-items: center; min-height: 2.75rem; min-width: 2.75rem; text-align: left;
+  font-weight: 600; font-size: 1rem; line-height: 1.25rem;
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .25rem;
+}
+.link:active { text-decoration-thickness: 3px; }
+
+.main {
+  display: flex; align-items: center; justify-content: center; width: 100%; min-height: 3.5rem; padding: .5rem 1rem;
+  background: var(--vermilion); color: #fff; font: 700 1.25rem/1.5rem var(--desk); text-align: center; text-decoration: none;
+}
+.main:active, .main[aria-disabled="true"] { background: var(--vermilion-pressed); }
+
+/* A line to write on. */
+.field { display: block; }
+.field > span, .field > label { display: block; font-weight: 600; font-size: 1rem; line-height: 1.375rem; margin-bottom: .25rem; }
+.field input, .field textarea, .field select {
+  display: block; width: 100%; min-height: 3rem; padding: .5rem .75rem; appearance: none;
+  background: var(--card); border: 1.5px solid var(--ink); font-size: 1.125rem; line-height: 1.5rem;
+}
+.field textarea { min-height: 5.5rem; resize: vertical; }
+
+/* Something to correct is underlined twice, the way it is done on paper. The sentence says what. */
+.problem { font-size: 1rem; line-height: 1.375rem; font-weight: 600; }
+.is-wrong {
+  background-image: linear-gradient(var(--vermilion), var(--vermilion)), linear-gradient(var(--vermilion), var(--vermilion)) !important;
+  background-repeat: no-repeat !important; background-size: 100% 2px, 100% 2px !important;
+  background-position: 0 100%, 0 calc(100% - 5px) !important; background-attachment: scroll !important;
+}
+
+.offline { background: var(--ink); color: var(--card); padding: .5rem 1rem; text-align: center; font-size: .9375rem; line-height: 1.3125rem; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- 4. head of the page ---------- */
+
+.demo { padding: .375rem 1rem 0; text-align: center; font-size: .875rem; line-height: 1.125rem; }
+.head { display: grid; grid-template-columns: 1fr auto auto 1fr; column-gap: 1.375rem; padding: .25rem 1rem 0; }
+.head__name { grid-column: 1 / -1; grid-row: 1; justify-self: center; font: 400 min(2rem, 14vw)/1.125 var(--hand); text-decoration: none; min-height: 2.75rem; padding: .25rem .5rem; margin-bottom: -.5rem; }
+.head .link { grid-row: 2; }
+.head__book { grid-column: 2; }
+.head__use { grid-column: 3; }
+.head__wide.link { display: none; }
+
+/* ---------- 5. the envelope and the card ----------
+   --w is the width of the drawing. Across, everything is a share of it. Down, everything is in rem and the card
+   decides, so the envelope grows with what is written. */
+
+.write { container: write / inline-size; }
+.write__in { --w: min(100cqi, 35rem); --u: calc(var(--w) / 390); width: var(--w); margin: 0 auto; }
+.write__head { padding: .375rem calc(30 * var(--u)) 0; }
+.write h1 { font: 400 2.125rem/2.375rem var(--hand); letter-spacing: -.01em; }
+.write__line { margin-top: .125rem; }
+
+.env { position: relative; margin-top: .75rem; }
+.env__back, .env__paper, .env__pocket { position: absolute; }
+.env__back {
+  inset: 0 calc(12 * var(--u)) 0; background: var(--envelope);
+  clip-path: polygon(0 100%, 21px 9px, 21.6px 5px, 23.5px 2px, 26.5px .4px, 30px 0, calc(100% - 30px) 0, calc(100% - 26.5px) .4px, calc(100% - 23.5px) 2px, calc(100% - 21.6px) 5px, calc(100% - 21px) 9px, 100% 100%);
+}
+.env__paper {
+  inset: 9px calc(23 * var(--u)) 0; overflow: hidden;
+  clip-path: polygon(0 100%, 20px 0, calc(100% - 20px) 0, 100% 100%);
+}
+.env__paper .paper { position: absolute; inset: 0; }
+.env__paper .is-coming { animation: line-it 260ms var(--ease); }
+@keyframes line-it { from { transform: translateY(100%); } }
+.env__change { position: absolute; top: 0; left: calc(30 * var(--u)); right: calc(30 * var(--u)); height: 3.375rem; z-index: 2; }
+.env__pocket { left: calc(12 * var(--u)); right: calc(12 * var(--u)); bottom: -1px; height: 2.9375rem; z-index: 4; pointer-events: none; }
+.env__pocket svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+.card {
+  position: relative; z-index: 2; margin: 0 calc(30 * var(--u)); top: 0; background: var(--card);
+  padding: .75rem 1.125rem 3.125rem;
+}
+.env { padding-top: 3.375rem; }
+.card:focus { outline: 0; }
+.card__row { display: flex; align-items: flex-end; min-height: 2.125rem; }
+.card__row + .card__row, .card__last { margin-top: .5rem; }
+.card label { flex: none; font-weight: 600; font-size: 1rem; line-height: 2.125rem; margin-right: .5rem; }
+.card__line { flex: 1; min-width: 0; height: 2.125rem; margin-right: 1.125rem; border-bottom: 1.5px solid var(--ink); display: flex; align-items: center; }
+.card__line:focus-within { box-shadow: 0 1.5px 0 var(--ink); }
+.card__line input, .card__words {
+  --lines: 3;   width: 100%; min-width: 0; padding: 0; border: 0; background: none; outline: 0;
+  font: italic 400 1.3125rem/2.125rem var(--hand);
+}
+.card__line input { height: 2.75rem; }
+.card__words {
+  --lines: 3;   display: block; margin-top: .5rem; height: 5.25rem; resize: none; overflow: hidden;
+  font-size: 1.1875rem; line-height: 1.75rem;
+  background: repeating-linear-gradient(transparent 0 calc(1.75rem - 1px), var(--hair) calc(1.75rem - 1px) 1.75rem) 0 0 / 100% 1.75rem local;
+}
+.card__words:focus { background-image: repeating-linear-gradient(transparent 0 calc(1.75rem - 1px), var(--ink) calc(1.75rem - 1px) 1.75rem); }
+.card__words::-webkit-scrollbar { width: 0; }
+.card__left { font-size: .9375rem; line-height: 1.3125rem; color: var(--quiet); text-align: right; }
+.card__worth { flex: none; min-height: 2.75rem; min-width: 2.75rem; margin: -.3125rem 0; font: 400 1.875rem/2.125rem var(--hand); text-align: right; letter-spacing: -.01em; }
+.card__worth.is-treatment { max-width: 7.75rem; font-size: 1.125rem; line-height: 1.25rem; letter-spacing: 0; text-wrap: balance; }
+.card__sign.link { flex: none; margin-bottom: -.3125rem; }
+.card .problem { padding: .3125rem 0 .25rem; }
+.card__line.is-wrong { height: calc(2.125rem + 5px); border-bottom-color: transparent; }
+
+/* ---------- 6. under the card: the front of the pocket ---------- */
+
+.pocket { position: relative; z-index: 3; margin: 0 calc(12 * var(--u)); padding: .75rem calc(18 * var(--u)) .75rem; background: var(--envelope); }
+
+.amounts { display: flex; justify-content: space-between; align-items: flex-start; }
+.amounts__one { position: relative; display: flex; justify-content: center; min-width: 2.75rem; cursor: pointer; font: 400 1.625rem/2.5625rem var(--hand); }
+.amounts__one input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.amounts__one span { border-bottom: 3px solid transparent; }
+.amounts__one:first-of-type { justify-content: flex-start; }
+.amounts__one:last-of-type { justify-content: flex-end; }
+.amounts__one input:checked + span { border-color: var(--ink); }
+.amounts__one input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
+.amounts__own { display: flex; align-items: center; border-bottom: 3px solid var(--ink); font: 400 1.625rem/2.5625rem var(--hand); }
+.amounts__own input { width: 3.25rem; height: 2.75rem; margin-block: -.125rem; padding: 0; border: 0; background: none; outline-offset: 0; font: italic 400 1.625rem/2.5rem var(--hand); }
+.amounts__help { margin-top: .5rem; font-size: 1rem; line-height: 1.375rem; }
+.pocket .main { margin-top: .625rem; }
+.lining { display: flex; align-items: center; justify-content: space-between; column-gap: 1rem; margin-top: .25rem; min-height: 2.75rem; font-size: 1rem; line-height: 1.25rem; }
+.pocket__links { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 1rem; }
+
+.write__foot { padding: .875rem calc(30 * var(--u)) 2.5rem; font-size: 1rem; line-height: 1.5rem; }
+.write__foot .link { font-weight: 500; font-size: inherit; min-height: 0; padding-block: .625rem; margin-block: -.625rem; line-height: 1.5rem; }
+
+.write__where [data-open] { display: inline-block; }
+
+/* Where it goes. */
+.choices { margin-top: .5rem; }
+.choices__one { position: relative; display: flex; align-items: center; min-height: 3.25rem; padding: .5rem 0; border-top: 1px solid var(--hair); cursor: pointer; font-size: 1.125rem; }
+.choices__one:last-child { border-bottom: 1px solid var(--hair); }
+.choices__one input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.choices__one span { border-bottom: 3px solid transparent; padding-bottom: 1px; }
+.choices__one input:checked + span { border-color: var(--ink); font-weight: 700; }
+.choices__one input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
+.pocket .field { margin-top: .875rem; }
+.pocket .field + .problem { margin-top: .375rem; }
+@media (max-width: 74.99em) { [data-panel]:not([data-panel="write"]) .panel-title { margin-top: .625rem; } }
+.pocket__note { margin-top: .5rem; font-size: 1rem; line-height: 1.375rem; }
+.pocket [data-panel="where"] .main { margin-top: 1rem; }
+.sum { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-top: .5rem; padding: .625rem 0; border-block: 1px solid var(--hair); font-size: 1.125rem; }
+
+html:not(.js) .needs-js { display: none; }
+html:not(.js) .card input, html:not(.js) .card textarea { visibility: hidden; }
+.js .no-js { display: none; }
+.no-js { padding-bottom: .5rem; font-size: 1.125rem; line-height: 1.625rem; }
+
+/* ---------- 7. the signature ---------- */
+
+.pad { margin: .75rem -1.125rem 0; padding: 0 1.5rem .5rem; display: flex; flex-direction: column; align-items: center; }
+.pad__sheet { position: relative; width: min(16.875rem, 100%); aspect-ratio: 270 / 120; border-top: 1px solid var(--hair); }
+.pad__sheet canvas, .pad__sheet svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pad__sheet canvas { touch-action: none; cursor: crosshair; }
+.pad__sheet::after { content: ""; position: absolute; left: 0; right: 0; bottom: 22%; border-bottom: 1.5px solid var(--ink); pointer-events: none; }
+.pad__hint { position: absolute; left: 0; right: 0; bottom: 24%; text-align: center; color: var(--waiting); font-size: 1rem; pointer-events: none; }
+.pad__buttons { display: flex; justify-content: space-between; flex-wrap: wrap; column-gap: 1rem; width: min(18.375rem, 100%); }
+.pad.is-signed { padding-bottom: 0; margin: .25rem -1.125rem -1.5rem; }
+.pad.is-signed .pad__sheet { border-top: 0; }
+.pad.is-signed .pad__sheet::after { display: none; }
+.ink { overflow: visible; fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- 8. treatments and prices ---------- */
+
+.section { padding: 3.5rem var(--side); }
+.section--card { background: var(--card); }
+.section__in { max-width: 82rem; margin: 0 auto; }
+
+.prices__line { margin-top: .75rem; }
+.group { margin-top: 2rem; }
+.group__rows { container: rows / inline-size; }
+.group__name { font: 400 1.5rem/1.75rem var(--hand); }
+.row { display: grid; grid-template-columns: 3.75rem 1fr; padding: 1rem 0 .375rem; }
+@container rows (max-width: 15rem) { .row { display: block; } }
+.group__rows .row + .row { border-top: 1px solid var(--hair); }
+.row__price { font-weight: 600; font-size: 1.1875rem; line-height: 1.5625rem; }
+.row__name { font: 700 1.1875rem/1.5625rem var(--desk); }
+.row__what { grid-column: 2; }
+.row__do { grid-column: 2; display: flex; gap: 1.75rem; }
+.row__do .link { font-size: 1.0625rem; }
+
+/* ---------- 9. use a gift card ---------- */
+
+.use { background: var(--ink); color: var(--card); }
+.use__line { margin-top: .75rem; }
+.use .field { margin-top: 1.25rem; }
+.use .field input { color: var(--ink); border-color: var(--card); font-weight: 700; font-size: 1.25rem; letter-spacing: .02em; min-height: 3.5rem; }
+.use .main { margin-top: .875rem; }
+.use .problem { margin-top: .5rem; }
+.use__left { font: 400 1.875rem/2.25rem var(--hand); margin-top: 1rem; text-wrap: balance; }
+.use__small { margin-top: 1.25rem; font-size: 1rem; line-height: 1.375rem; }
+
+/* ---------- 10. book a visit ---------- */
+
+.visit__sheet { margin: 1.25rem calc(12px - var(--side)) 0; padding: 1.25rem calc(var(--side) - 12px) 1.5rem; background: var(--envelope); }
+.visit h3 { font: 400 1.5rem/1.75rem var(--hand); }
+.pick { margin-top: .5rem; }
+.pick__one { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; width: 100%; min-height: 3rem; padding: .6875rem 0; text-align: left; border-top: 1px solid var(--hair); font-size: 1.125rem; }
+.pick__one b { font-weight: 600; }
+.pick__one:active { border-top-color: var(--ink); }
+.visit__chosen { display: flex; justify-content: space-between; align-items: center; column-gap: 1rem; border-bottom: 1px solid var(--hair); padding-bottom: .5rem; }
+.visit__chosen b { font: 700 1.1875rem/1.5625rem var(--desk); }
+.visit__block { margin-top: 1.5rem; }
+.visit__bar { display: flex; justify-content: space-between; align-items: center; min-height: 2.75rem; }
+.days { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: .25rem; margin-top: .25rem; }
+.day { display: flex; flex-direction: column; align-items: center; min-width: 0; min-height: 4.25rem; padding-top: .25rem; font-size: .9375rem; line-height: 1.125rem; }
+.day b { font-weight: 600; font-size: 1.375rem; line-height: 1.875rem; border-bottom: 3px solid transparent; min-width: 1.75rem; text-align: center; }
+.day[aria-pressed="true"] b { border-color: var(--ink); }
+.day small { font-size: .8125rem; line-height: 1rem; color: var(--quiet); }
+.day:disabled { cursor: default; color: var(--quiet); }
+.times h4 { margin-top: .75rem; font: 600 1rem/1.375rem var(--desk); color: var(--quiet); }
+.visit__sheet { container: sheet / inline-size; }
+.times__set { display: grid; grid-template-columns: repeat(4, 1fr); }
+@container sheet (max-width: 19.5rem) { .times__set { grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); } .time { grid-area: auto !important; } }
+.visit__turn { display: flex; }
+.visit__turn .link { justify-content: flex-end; }
+.time { min-height: 2.75rem; text-align: left; white-space: nowrap; font-size: 1.0625rem; }
+.time span { border-bottom: 3px solid transparent; padding-bottom: 1px; }
+.time[aria-pressed="true"] span { border-color: var(--ink); font-weight: 700; }
+.visit__say { margin-top: .5rem; min-height: 1.5rem; }
+.adds { margin-top: .25rem; }
+.adds label { position: relative; display: flex; align-items: center; gap: .75rem; min-height: 3rem; font-size: 1.125rem; border-top: 1px solid var(--hair); cursor: pointer; }
+.adds label:last-child { border-bottom: 1px solid var(--hair); }
+.adds input { flex: none; appearance: none; width: 1.375rem; height: 1.375rem; margin: 0; background: var(--card); border: 1.5px solid var(--ink); }
+.adds input:checked { background: var(--card) linear-gradient(var(--ink), var(--ink)) center / .75rem .75rem no-repeat; }
+.adds b { margin-left: auto; font-weight: 600; }
+.visit__sheet .field { margin-top: .875rem; }
+.visit__sheet .problem { margin-top: .375rem; }
+.visit__sheet .main { margin-top: 1rem; }
+.visit__sheet .visit__sum { font: 400 1.375rem/1.875rem var(--hand); margin-top: 1.75rem; text-wrap: pretty; }
+.visit__money { margin-top: .75rem; font-weight: 700; font-size: 1.1875rem; line-height: 1.625rem; }
+.visit__terms { margin-top: .5rem; }
+.policies { margin-top: 1.5rem; max-width: 38rem; }
+
+.booked { margin: 1.25rem calc(0px - var(--side)) 0; padding: 2.5rem var(--side); }
+.booked__label { background: var(--card); padding: 1.5rem 1.25rem 1rem; max-width: 30rem; }
+.booked__label h3 { font: 400 1.875rem/2.125rem var(--hand); }
+.booked__label p { margin-top: .5rem; }
+.booked__links { display: flex; flex-wrap: wrap; column-gap: 1.375rem; margin-top: .75rem; }
+
+/* ---------- 11. rooms, giving, find us, footer ---------- */
+
+.rooms { padding: 3.5rem 0 0; }
+.rooms__head { padding: 0 var(--side) 1.75rem; max-width: 87rem; margin: 0 auto; }
+.rooms__head p { margin-top: .75rem; max-width: 33rem; }
+.band { min-height: 11.25rem; display: flex; align-items: center; padding: 1.75rem var(--side); }
+.band__label { background: var(--card); padding: .875rem min(1.125rem, 6vw) .25rem; min-width: min(14rem, 100%); }
+.band__label h3 { font: 400 1.5rem/1.75rem var(--hand); }
+.band img { display: block; width: 8rem; aspect-ratio: 4 / 5; object-fit: cover; }
+
+.giving dl { margin-top: 1.5rem; display: grid; gap: 1.5rem; }
+.giving dt { font: 700 1.1875rem/1.5625rem var(--desk); }
+.giving dd { margin-top: .25rem; max-width: 34rem; }
+
+.find__envelope { margin: 1.25rem calc(16px - var(--side)) 0; min-height: 12.5rem; background: var(--envelope); display: flex; align-items: center; padding: 1.5rem 1rem 1.5rem 34%; }
+.find__envelope address { font: 400 1.375rem/2.125rem var(--hand); }
+.find__envelope span { display: block; }
+.find__facts { margin-top: 1.5rem; }
+.hours { border-collapse: collapse; width: 100%; max-width: 24rem; }
+.hours th { text-align: left; font-weight: 500; padding: .125rem 0; }
+.hours td { text-align: right; padding: .125rem 0; }
+.hours tr.is-today { font-weight: 700; }
+.hours tr.is-today th { font-weight: 700; }
+.find__soon, .find__park { margin-top: 1rem; }
+.find__links { display: flex; flex-wrap: wrap; column-gap: 1.75rem; margin-top: .5rem; }
+
+.foot { background: var(--ink); color: var(--card); padding: 2.5rem var(--side) calc(2rem + env(safe-area-inset-bottom)); }
+.foot__in { max-width: 82rem; margin: 0 auto; }
+.foot__name { font: 400 min(1.875rem, 13vw)/1.13 var(--hand); }
+.foot__where { margin-top: .5rem; }
+.foot__links { display: grid; margin-top: 1rem; }
+.foot__links .link { width: fit-content; }
+.foot__note { margin-top: 1rem; font-size: .9375rem; line-height: 1.3125rem; }
+
+/* ---------- 12. the envelope that opens ----------
+   Drawn 390 wide and 420 tall, and shown as wide as there is room. --s is one of its units. */
+
+.fold { container-type: inline-size; position: relative; width: 100%; max-width: 390px; height: calc(min(100vw, 390px) / 390 * 420); margin: 0 auto; overflow-x: clip; }
+.fold__envelope { --s: calc(100cqi / 390); position: absolute; inset: 0; perspective: 1200px; perspective-origin: 50% 176px; }
+.fold__envelope > * { position: absolute; }
+.fold__back { left: calc(12 * var(--s)); top: calc(176 * var(--s)); width: calc(366 * var(--s)); height: calc(236 * var(--s)); background: var(--envelope); }
+.fold__paper { left: calc(20 * var(--s)); top: calc(182 * var(--s)); width: calc(350 * var(--s)); height: calc(200 * var(--s)); }
+.fold__pocket { left: calc(12 * var(--s)); top: calc(176 * var(--s)); width: calc(366 * var(--s)); height: calc(236 * var(--s)); z-index: 3; overflow: visible; }
+.fold__name { left: calc(30 * var(--s)); right: calc(30 * var(--s)); top: calc(352 * var(--s)); z-index: 4; text-align: center; font: italic 400 1.5rem/2.125rem var(--hand); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fold__name.is-long { font-size: 1.2rem; }
+.fold__flap { left: calc(12 * var(--s)); top: calc(176 * var(--s)); width: calc(366 * var(--s)); height: calc(158 * var(--s)); transform-origin: 50% 0; transform-style: preserve-3d; z-index: 5; will-change: transform; }
+.fold__face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.fold__face svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.fold__face--in { transform: rotateX(180deg); }
+.fold__lining, .fold__shade { position: absolute; inset: 0; }
+.fold__lining { clip-path: polygon(4.9% 98.1%, 95.1% 98.1%, 52.7% 11.4%, 51.4% 9.5%, 50% 8.9%, 48.6% 9.5%, 47.3% 11.4%); }
+.fold__shade { background: var(--ink); opacity: 0; }
+.fold__shade--down { clip-path: polygon(0 0, 100% 0, 53.6% 95%, 51.8% 97.5%, 50% 98.1%, 48.2% 97.5%, 46.4% 95%); }
+.fold__shade--up { clip-path: polygon(0 100%, 100% 100%, 53.6% 5%, 51.8% 2.5%, 50% 1.9%, 48.2% 2.5%, 46.4% 5%); }
+.fold__card { left: calc(30 * var(--s)); top: 0; width: calc(330 * var(--s)); z-index: 2; background: var(--card); padding: 1rem 1.25rem; font: italic 400 1.1875rem/1.75rem var(--hand); will-change: transform; }
+.fold__words { white-space: pre-line; overflow-wrap: anywhere; max-height: 15.75rem; overflow: hidden; }
+.fold__from { margin-top: .5rem; font-size: 1.3125rem; }
+.fold__card .ink { display: block; width: 9.5rem; height: 4.2222rem; margin-top: .25rem; }
+.fold__envelope { cursor: pointer; }
+.fold__grip { left: calc(12 * var(--s)); top: calc(176 * var(--s)); width: calc(366 * var(--s)); height: calc(158 * var(--s)); z-index: 7; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.fold:not(.is-fixed) .fold__grip { cursor: grab; }
+.fold[data-state="closed"]:not(.is-fixed) .fold__grip { touch-action: none; }
+.fold.is-open .fold__grip { pointer-events: none; }
+
+/* The page a card opens: gift.html. */
+.gift__head { text-align: center; padding: .125rem 1rem 0; }
+.gift .head__name { display: inline-flex; font-size: 1.625rem; line-height: 2rem; margin: 0; align-items: center; }
+.gift__in { padding: .25rem var(--side) 2.5rem; }
+.gift__title { font: 400 2rem/2.375rem var(--hand); letter-spacing: -.01em; text-align: center; outline: 0; }
+.gift__title.is-long { font-size: 1.625rem; line-height: 2rem; }
+.gift__envelope { margin: .5rem auto 0; }
+@media (max-width: 26.375em) { .gift__envelope { width: 100vw; max-width: none; margin-inline: calc(0px - var(--side)); } }
+.facts > div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: 1rem; line-height: 1.75rem; }
+.facts dd { font-weight: 700; font-size: 1.1875rem; }
+.facts__code { white-space: nowrap; letter-spacing: .01em; }
+.gift .main { margin-top: .75rem; }
+.gift__links { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 1.375rem; margin-top: .375rem; }
+.gift__say { margin-top: .5rem; text-wrap: pretty; }
+.gift__gone { margin-top: .75rem; }
+.gift__foot { padding: 0 var(--side) 2rem; font-size: .9375rem; line-height: 1.375rem; }
+.gift__foot p:first-child { display: flex; flex-wrap: wrap; column-gap: 1.375rem; }
+.gift__in[data-view="loading"] .gift__envelope { height: calc(min(100vw, 390px) / 390 * 420); }
+html:has(.gift) { background: var(--wisteria); }
+
+/* Sent: the envelope that was written on is the one that closes. */
+.write[data-step="sent"] .env, .write[data-step="sent"] .write__foot { display: none; }
+.write[data-step="sent"] .pocket { background: none; padding-bottom: 3rem; padding-top: 0; }
+.sent__links { display: flex; flex-wrap: wrap; column-gap: 1.375rem; }
+.sent__fold { max-width: none; height: calc(100cqi / 390 * 370); margin-top: calc(-46 * var(--u)); }
+
+/* ---------- 13. moving from one step to the next ---------- */
+
+::view-transition { pointer-events: none; }
+::view-transition-group(*) { animation-duration: 260ms; animation-timing-function: cubic-bezier(.3, .7, .2, 1); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 140ms; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ---------- large text on a small phone: the drawing folds away, the card stays ---------- */
+
+@container write (max-width: 21rem) {
+  .env__back, .env__pocket { display: none; }
+  .env { padding-top: 56px; }
+  .env__paper { inset: 0 0 auto; height: 56px; clip-path: none; }
+  .env__change { left: 0; right: 0; height: 56px; }
+  .card { margin: 0; padding: .75rem 1rem 1rem; min-height: 0; }
+  .card__row { flex-wrap: wrap; }
+  .card__line { flex: 1 0 100%; margin-right: 0; }
+  .card__worth { margin-left: auto; }
+  .card__worth.is-treatment { max-width: none; }
+  .card__sign.link { margin-bottom: 0; }
+  .pocket { margin: 0; padding-inline: 1rem; }
+  .amounts { display: grid; grid-template-columns: 1fr 1fr; row-gap: .5rem; justify-items: start; }
+  .lining, .pocket__links { flex-wrap: wrap; }
+  .write__head, .write__foot { padding-inline: 1rem; }
+}
+
+/* ---------- 14. wide screens ----------
+   From 48em the phone's drawing, larger. From 75em its own composition: the words and the choices on the left, the
+   envelope on the right with the whole front of its pocket showing. */
+
+@media (min-width: 48em) {
+  :root { --side: 3rem; }
+  .write h1 { font-size: 3.25rem; line-height: 3.5rem; }
+  .write__line { font-size: 1.1875rem; line-height: 1.75rem; }
+  .write__head { padding-top: 1.5rem; }
+  .title { font-size: 2.875rem; line-height: 3.125rem; }
+  .section { padding-block: 5rem; }
+  .visit__sheet { margin-inline: 0; padding: 2rem; }
+  .booked { margin-inline: 0; }
+  .find__envelope { margin-inline: 0; }
+}
+
+@media (min-width: 75em) {
+  :root { --side: 4rem; --paper-scale: 1.5; }
+  .env, .fold { --paper-scale: 1; }
+  body { font-size: 1.1875rem; line-height: 1.8125rem; }
+  .link { font-size: 1.125rem; }
+  .main { min-height: 4rem; font-size: 1.3125rem; }
+  .panel-title { font-size: 1.875rem; line-height: 2.125rem; }
+
+  .demo { padding-top: .5rem; }
+  .head { position: relative; display: flex; column-gap: 2rem; align-items: center; max-width: 90rem; margin: 0 auto; padding: .375rem 4rem 0; height: 4.5rem; }
+  .head__wide.link { display: inline-flex; }
+  .head__name { position: absolute; left: 50%; transform: translateX(-50%); font-size: 2.875rem; line-height: 3.125rem; margin: 0; }
+  .head__use { margin-left: auto; }
+
+  .write__in { --e: min(100cqi - 40.75rem, 49.25rem); width: auto; max-width: 90rem; padding: .75rem 4rem 3rem; display: grid; grid-template-columns: 28.25rem var(--e); justify-content: space-between; grid-template-rows: auto auto 1fr; }
+  .write__head { padding: 2.5rem 0 0; }
+  .write h1 { font-size: 4.25rem; line-height: 4.375rem; max-width: 6.2em; }
+  .write__line { margin-top: 1.125rem; font-size: 1.25rem; line-height: 1.875rem; }
+
+  .env { grid-column: 2; grid-row: 1 / 4; align-self: start; margin-top: 0; padding: 7.375rem 0 8.75rem; }
+  .sent__fold { grid-column: 2; grid-row: 1 / 4; height: calc(var(--e) / 390 * 420); margin-top: -4rem; }
+  .sent__fold .fold__card { padding: 1.75rem 2.25rem; font-size: 1.8125rem; line-height: 2.75rem; }
+  .sent__fold .fold__name { font-size: 2.5rem; line-height: 3.5rem; }
+  .env__back { inset: 0 0 8.75rem;
+    clip-path: polygon(0 100%, 39px 12px, 40px 7px, 42.5px 3px, 47px .6px, 53px 0, calc(100% - 53px) 0, calc(100% - 47px) .6px, calc(100% - 42.5px) 3px, calc(100% - 40px) 7px, calc(100% - 39px) 12px, 100% 100%); }
+  .env__paper { inset: 1.25rem 1.25rem 8.75rem; clip-path: polygon(0 100%, 38px 0, calc(100% - 38px) 0, 100% 100%); }
+  .env__change { left: 3.625rem; right: 3.625rem; height: 7.375rem; }
+  .env__pocket { left: 0; right: 0; bottom: 8.75rem; height: 6.25rem; }
+  .env::after { content: ""; position: absolute; inset: auto 0 0; height: 8.8rem; background: var(--envelope); z-index: 3; }
+  .card { margin: 0 5.84%; padding: 2rem 2.75rem 4.75rem; }
+  .card__row { min-height: 3.25rem; }
+  .card label { font-size: 1.125rem; line-height: 3.25rem; margin-right: .875rem; }
+  .card__line { height: 3.25rem; margin-right: 2.5rem; }
+  .card__line input { height: 3.25rem; font-size: 2.125rem; line-height: 3.125rem; }
+  .card__words { --lines: 4; margin-top: 1.375rem; height: 11.5rem; font-size: 1.8125rem; line-height: 2.875rem;
+    background: repeating-linear-gradient(transparent 0 calc(2.875rem - 1px), var(--hair) calc(2.875rem - 1px) 2.875rem) 0 0 / 100% 2.875rem local; }
+  .card__words:focus { background-image: repeating-linear-gradient(transparent 0 calc(2.875rem - 1px), var(--ink) calc(2.875rem - 1px) 2.875rem); }
+  .card__worth { font-size: 3.625rem; line-height: 3.75rem; margin: 0; }
+  .card__worth.is-treatment { max-width: 13rem; font-size: 1.75rem; line-height: 1.875rem; }
+  .card__sign.link { margin-bottom: .125rem; }
+  .card__line.is-wrong { height: calc(3.25rem + 5px); }
+  .pad, .pad.is-signed { margin: .75rem 0 -1.5rem; padding: 0; }
+
+  .pocket { grid-column: 1; grid-row: 2; margin: 2rem 0 0; padding: 0; background: none; }
+  .amounts__one, .amounts__own { font-size: 2.25rem; line-height: 3.3125rem; }
+  .amounts__own input { height: 3.5rem; width: 4.5rem; font-size: 2.25rem; line-height: 3rem; }
+  .amounts__help { font-size: 1.125rem; line-height: 1.625rem; margin-top: .75rem; }
+  .pocket .main { margin-top: 1.625rem; }
+  .lining { font-size: 1.125rem; min-height: 3rem; margin-top: .625rem; }
+  .pocket .field { margin-top: 1.125rem; }
+  .pocket__note { font-size: 1.0625rem; line-height: 1.5rem; }
+  .write__foot { display: contents; }
+  .write__never { grid-column: 1; grid-row: 3; font-size: 1.125rem; line-height: 1.75rem; margin-top: .875rem; }
+  .write[data-step]:not([data-step="write"]) .write__never { display: none; }
+  /* The address, where the back of an envelope carries it. */
+  .write__where { grid-column: 2; grid-row: 1 / 4; align-self: start; justify-self: center; margin-top: calc(var(--env-tall, 42.75rem) - 3.375rem); z-index: 5; text-align: center; font-size: 1.125rem; line-height: 1.75rem; }
+
+  .prices__in { display: grid; }
+  .group { display: grid; grid-template-columns: 20rem 1fr; column-gap: 2rem; margin-top: 0; padding-top: 1.75rem; }
+  .prices__list { margin-top: 1.5rem; }
+  .group__name { font-size: 1.875rem; line-height: 2.125rem; padding-top: 1.125rem; }
+  .row { grid-template-columns: 6rem 1fr auto; padding: 1rem 0; align-items: baseline; }
+  .row__price { font-size: 1.375rem; line-height: 1.75rem; }
+  .row__name { font-size: 1.375rem; line-height: 1.75rem; }
+  .row__do { grid-column: 3; grid-row: 1 / 3; align-self: center; gap: 1.5rem; }
+  .row__do .link { font-size: 1.1875rem; }
+
+  .use__in { display: grid; grid-template-columns: 1fr 33rem; column-gap: 4rem; align-items: start; }
+  .use .field { margin-top: 0; }
+  .use__left { font-size: 2.875rem; line-height: 3.25rem; margin-top: 0; }
+
+  .visit h3 { font-size: 1.875rem; line-height: 2.125rem; }
+  .visit__sheet { padding: 2.5rem 3rem 3rem; margin-top: 2rem; }
+  .visit__sheet:not(.is-list) { display: grid; grid-template-columns: 1fr 1fr; column-gap: 5rem; }
+  .is-list .pick { columns: 2; column-gap: 5rem; margin-top: 1rem; }
+  .pick__one { break-inside: avoid; }
+  .visit__right .visit__block { margin-top: 0; }
+  .visit__rest { grid-column: 1 / -1; }
+  .visit__form { display: grid; grid-template-columns: 1fr 1fr; column-gap: 5rem; margin-top: 2.5rem; border-top: 1px solid var(--hair); }
+  .visit__sheet .visit__sum { font-size: 1.875rem; line-height: 2.5rem; margin-top: 1.25rem; }
+  .visit__total { position: sticky; top: 1rem; align-self: start; }
+  .day { min-height: 5rem; font-size: 1.0625rem; }
+  .day b { font-size: 1.625rem; line-height: 2.125rem; }
+  .day small { font-size: .9375rem; }
+  .policies { max-width: 46rem; }
+  .booked { min-height: 26rem; display: flex; align-items: center; }
+  .booked__label { padding: 2rem 2.25rem 1.25rem; }
+
+  .rooms__head { max-width: 90rem; padding-inline: 4rem; padding-bottom: 2.5rem; }
+  .rooms__head p { max-width: 40rem; }
+  .band { min-height: 18.75rem; padding-inline: max(4rem, calc((100vw - 82rem) / 2)); }
+  .band__label { min-width: 19rem; padding: 1.25rem 1.5rem .5rem; }
+  .band__label h3 { font-size: 1.875rem; line-height: 2.125rem; }
+  /* One door after another, down the corridor. */
+  .band__label { position: relative; left: calc((min(100vw - 8rem, 82rem) - 19rem) / 3 * var(--door, 0)); }
+  .band[data-paper="trellis"] { --door: 1; }
+  .band[data-paper="ripple"] { --door: 2; }
+  .band[data-paper="ticking"] { --door: 3; }
+
+  .giving .section__in { display: grid; grid-template-columns: 20rem 1fr; column-gap: 2rem; }
+  .giving dl { margin-top: .5rem; grid-template-columns: 1fr 1fr; gap: 2.25rem 4rem; }
+  .giving dt { font-size: 1.375rem; line-height: 1.75rem; }
+
+  .find__in { display: grid; grid-template-columns: 35rem 1fr; column-gap: 5rem; margin-top: 2rem; align-items: start; }
+  .find__envelope { margin: 0; min-height: 18.75rem; padding-left: 40%; }
+  .find__envelope address { font-size: 1.625rem; line-height: 2.375rem; }
+  .find__facts { margin-top: 0; }
+
+  .gift { min-height: 100vh; display: flex; flex-direction: column; }
+  .gift__in { width: 100%; margin: auto; display: grid; grid-template-columns: minmax(0, 28rem) 35rem; column-gap: 5rem; justify-content: center; align-content: center; grid-template-rows: auto auto 1fr; padding-top: 2rem; }
+  .gift__title { grid-column: 1; text-align: left; font-size: 3.25rem; line-height: 3.5rem; margin-top: 6rem; }
+  .gift__title.is-long { font-size: 2.25rem; line-height: 2.625rem; }
+  .gift__envelope { grid-column: 2; grid-row: 1 / 4; max-width: none; height: 37.7rem; margin: 0; }
+  .gift__envelope .fold__card { padding: 1.5rem 1.875rem; font-size: 1.6875rem; line-height: 2.5rem; }
+  .gift__envelope .fold__words { max-height: 22.5rem; }
+  .gift__envelope .fold__card .ink { width: 13.5rem; height: 6rem; }
+  .gift__envelope .fold__name { font-size: 2rem; line-height: 3rem; }
+  .gift__facts { grid-column: 1; margin-top: 1.5rem; }
+  .gift__in[data-view="lost"] { display: block; max-width: 36rem; margin: 0 auto; }
+  .gift__sheet { grid-column: 2; grid-row: 1 / 4; max-width: 30rem; }
+  .gift__foot { text-align: center; }
+  .gift__foot p:first-child { justify-content: center; }
+
+  .foot__in { display: grid; grid-template-columns: 1fr auto; column-gap: 4rem; }
+  .foot__links { margin-top: 0; grid-template-columns: repeat(2, auto); column-gap: 3rem; }
+  .foot__note { grid-column: 1 / -1; }
+}
+
+/* A very tall or a very short text setting on a phone: rows become stacks. */
+@media (max-width: 47.99em) {
+  .days { font-size: min(.9375rem, 4vw); }
+}

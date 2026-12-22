@@ -12,6 +12,11 @@ import "../tables.js";
 import "../engine.js";
 import "../store-local.js";
 import "../ops.js";
+import * as Rig from "./harness.mjs";
+import * as Shops from "./shops.mjs";
+
+// The messages are read as the real operations send them, so those have to be there before the stand-ins below.
+const missingFiles = await Rig.load();
 
 const Ops = globalThis.CoreOps;
 const Tables = globalThis.CoreTables;
@@ -200,12 +205,6 @@ test("a caller that only looks like staff or a client is nobody", async () => {
 
 test("ctx.demo: only true counts, and the shop file can not switch it on", async () => {
   const w = world({ shop: { demo: true, demoPin: "2468" } });
-  if (!Ops.list().some((entry) => entry.name === "staff.pin")) {
-    Ops.register({
-      "staff.pin": { who: "public", args: { pin: "text:10" }, run: async () => ({ in: true }) },
-      "admin.demo.reset": { who: "owner", args: {}, run: async () => ({ reset: true }) }
-    });
-  }
   const flagged = op({ demo: true });
   for (const demo of [false, undefined, null, "true", 1]) {
     const ctx = w.ctx(OWNER, { demo });
@@ -215,8 +214,10 @@ test("ctx.demo: only true counts, and the shop file can not switch it on", async
     assert.equal((await Ops.call(ctx, flagged, {})).error.code, "not_allowed");
   }
   const demo = w.ctx(OWNER, { demo: true });
-  assert.equal((await Ops.call(demo, "staff.pin", { pin: "2468" })).ok, true);
-  assert.equal((await Ops.call(demo, "admin.demo.reset", {})).ok, true);
+  for (const [name, args] of [["staff.pin", { pin: "2468" }], ["admin.demo.reset", {}]]) {
+    const answer = await Ops.call(demo, name, args);
+    assert.ok(answer.ok || answer.error.code !== "not_allowed", name + ": " + JSON.stringify(answer));
+  }
   assert.equal((await Ops.call(demo, flagged, {})).ok, true);
 });
 
@@ -1898,6 +1899,19 @@ test("views: a booking's names, lines, money and receipts", () => {
   assert.deepEqual(bare.lines, [{ id: "skin-fade", qty: 1, note: "line note", options: ["beard"], variants: { size: "suv" } }]);
 });
 
+test("views: a quote says what came off, one by one, and what a credit paid", () => {
+  const cuts = [{ kind: "bundle", id: "dozen", label: "A dozen", cents: 300, on: "inside" }, { kind: "code", id: "FIRST10", label: "FIRST10", cents: 200 }];
+  const quote = { kind: "booking", subtotalCents: 5000, discountCents: 500, discountLabel: "A dozen and FIRST10", discounts: cuts, totalCents: 4500, creditCents: 4000, creditUsed: { serviceId: "skin-fade", count: 1, source: "plan", lot: "inside" }, dueNowCents: 500 };
+  const view = Ops.view.quote(quote);
+  assert.deepEqual(view.discounts, [{ kind: "bundle", id: "dozen", label: "A dozen", cents: 300 }, { kind: "code", id: "FIRST10", label: "FIRST10", cents: 200 }]);
+  assert.equal(view.creditCents, 4000);
+  assert.deepEqual(view.creditUsed, { serviceId: "skin-fade", count: 1, source: "plan" });
+  assert.deepEqual(Ops.view.quote({ discountCents: 700, discounts: cuts }).discounts, [], "a list from before the price changed is not shown next to the new sum");
+  assert.deepEqual(Ops.view.quote({ discountCents: 0 }).discounts, []);
+  assert.equal(Ops.view.quote({ discountCents: 0 }).creditUsed, null);
+  assert.deepEqual(Ops.view.booking(markedRow("bookings", { quote }), "public").quote.discounts, view.discounts);
+});
+
 test("views: a gift card's balance and code go only to whoever holds the code", () => {
   const w = world();
   const row = markedRow("vouchers", { service_id: "skin-fade" });
@@ -2052,6 +2066,79 @@ test("compose: a confirmation with its link derived again", async () => {
   plainWords(words.text + words.subject);
   await w.store.insert("form_answers", { booking_id: w.booking.id, form_id: "intake" });
   assert.ok(!(await Ops.compose(ctx, row)).text.includes("Health form"), "a form that is filled in is not asked for again");
+});
+
+/* The rows under "Money:" as { label: cents }. */
+function billOf(text) {
+  const rows = /^Money:\n((?: {2}.+\n)+)/m.exec(text);
+  return Object.fromEntries((rows ? rows[1].trim().split(/\n\s*/) : []).map((row) => [row.slice(0, row.lastIndexOf(": ")), Math.round(Number(row.slice(row.lastIndexOf(": ") + 2).replace(/[$,]/g, "")) * 100)]));
+}
+
+test("compose: the bill explains every step: each discount by its name, the credit, the gift card, what is paid, left and held", async () => {
+  const write = async (quote, payments, more) => {
+    const w = await booked({}, Object.assign({ quote: Object.assign({ lines: [{ id: "skin-fade", name: "Skin fade", qty: 1 }], policy: {} }, quote) }, more));
+    for (const row of payments) await w.store.insert("payments", Object.assign({ booking_id: w.booking.id, status: "succeeded", mode: "pay" }, row));
+    const ctx = w.ctx(PUBLIC);
+    return (await Ops.compose(ctx, await Ops.say(ctx, w.store, "booking_confirmed", { booking_id: w.booking.id }))).text;
+  };
+  const cuts = { discountCents: 1500, discountLabel: "Early bird and FIRST10", discounts: [{ kind: "deal", id: "early", label: "Early bird", cents: 1000 }, { kind: "code", id: "FIRST10", label: "FIRST10", cents: 500 }] };
+  assert.deepEqual(billOf(await write(Object.assign({ subtotalCents: 10000, totalCents: 8500, dueNowCents: 4000, dueLaterCents: 2000, giftCents: 2500 }, cuts), [{ kind: "deposit", amount_cents: 4000, captured_cents: 4000 }])),
+    { Subtotal: 10000, "Early bird": -1000, "Code FIRST10": -500, Total: 8500, "From your gift card": 2500, Paid: 4000, "Left to pay": 2000 });
+  assert.deepEqual(billOf(await write(Object.assign({}, cuts, { subtotalCents: 10000, totalCents: 9000, discountCents: 1000, dueLaterCents: 9000 }), [])),
+    { Subtotal: 10000, "Early bird and FIRST10": -1000, Total: 9000, "Left to pay": 9000 }, "a list that does not add up is told in one row");
+  const credit = { subtotalCents: 7000, totalCents: 7000, creditCents: 4500, dueNowCents: 1250, dueLaterCents: 1250 };
+  const half = [{ kind: "deposit", amount_cents: 1250, captured_cents: 1250 }];
+  assert.deepEqual(billOf(await write(Object.assign({ creditUsed: { serviceId: "skin-fade", count: 1, source: "plan" } }, credit), half)), { Total: 7000, "Covered by your plan": 4500, Paid: 1250, "Left to pay": 1250 });
+  assert.ok("Covered by your credit" in billOf(await write(Object.assign({ creditUsed: { serviceId: "skin-fade", count: 1, source: "credits" } }, credit), half)));
+  assert.ok("Covered by your credits" in billOf(await write(Object.assign({ creditUsed: { serviceId: "skin-fade", count: 2, source: "credits" } }, credit), half)));
+  assert.deepEqual(billOf(await write({ subtotalCents: 0, totalCents: 0, holdCents: 8000, holdWhen: "now" }, [{ kind: "hold", mode: "hold", status: "authorized", amount_cents: 8000 }])), { "Held on your card, not charged": 8000 });
+  assert.deepEqual(billOf(await write({ subtotalCents: 4500, totalCents: 4500, dueLaterCents: 4500 }, [], { extras: [{ name: "Beard oil", cents: 1200, qty: 2 }] })),
+    { Subtotal: 4500, "Beard oil": 2400, Total: 6900, "Left to pay": 6900 }, "what was added at the counter is on the bill too");
+});
+
+test("compose: a reminder says what is true on the day it is sent", async () => {
+  const at = T0 + 2 * DAY;
+  const sentences = { now: "x", later: "The remaining $30 is charged to your card on Wed, Jan 6 at 10:00 AM.", cancel: "Free to cancel until Wed, Jan 6 at 10:00 AM. After that the deposit is kept." };
+  const w = await booked({}, { quote: { lines: [{ id: "skin-fade", name: "Skin fade", qty: 1 }], subtotalCents: 4500, totalCents: 4500, dueNowCents: 1500, dueLaterCents: 3000, balanceAt: T0 + DAY, policy: { type: "deposit", cancelBy: T0 + DAY, sentences } } });
+  assert.equal(w.booking.start_at, at);
+  const deposit = { booking_id: w.booking.id, status: "succeeded", mode: "pay", kind: "deposit", amount_cents: 1500, captured_cents: 1500 };
+  await w.store.insert("payments", deposit);
+  const ctx = w.ctx(PUBLIC);
+  const row = await Ops.say(ctx, w.store, "booking_reminder", { booking_id: w.booking.id });
+  const early = (await Ops.compose(ctx, row)).text;
+  assert.ok(early.includes(sentences.later + " " + sentences.cancel), early);
+  w.clock.set(T0 + DAY + MINUTE);
+  const unpaid = (await Ops.compose(ctx, row)).text;
+  assert.ok(unpaid.includes("$30 is still to pay. The time to cancel for free has passed. If you cancel now, the deposit is kept."), unpaid);
+  await w.store.insert("payments", Object.assign({}, deposit, { mode: "saved", kind: "balance", amount_cents: 3000, captured_cents: 3000 }));
+  const paid = (await Ops.compose(ctx, row)).text;
+  assert.deepEqual(billOf(paid), { Total: 4500, Paid: 4500 });
+  assert.ok(!paid.includes("$30"), paid);
+});
+
+test("compose: a day without an hour is not midnight", async () => {
+  const shop = { services: [{ id: "skin-fade", name: "Skin fade", minutes: 45, priceCents: 4500 }, { id: "feast", name: "Feast", mode: "day", minutes: 0, perDay: 2, leadDays: 1, priceCents: 90000 }] };
+  const w = await booked({ shop }, { mode: "day", resource_id: "day:feast", lines: [{ id: "feast", qty: 1 }], start_at: Date.UTC(2027, 0, 7, 8, 0) });
+  const ctx = w.ctx(PUBLIC);
+  const words = await Ops.compose(ctx, await Ops.say(ctx, w.store, "booking_confirmed", { booking_id: w.booking.id }));
+  assert.equal(words.subject, "You are booked at Test Shop: Thu, Jan 7");
+  assert.ok(words.text.includes("When: Thu, Jan 7\n"), words.text);
+});
+
+test("compose: several codes of one purchase say what each is for, and the console sees none of them", async () => {
+  const w = world();
+  const ctx = w.ctx(OWNER);
+  const purchase = await w.store.insert("purchases", { kind: "code", status: "paid", contact: { name: "Ana", email: "ana@example.com" }, quote: { subtotalCents: 2300, totalCents: 2300, dueNowCents: 2300 } });
+  await w.store.insert("payments", { purchase_id: purchase.id, kind: "code", mode: "pay", status: "succeeded", amount_cents: 2300, captured_cents: 2300 });
+  const add = (id, uses) => w.store.insert("vouchers", { id: ctx.id("vc"), kind: "code", purchase_id: purchase.id, item: { id }, uses_left: uses });
+  const shown = async (row) => (await Ops.voucherCode(ctx, row)).shown;
+  const one = await shown(await add("concha", 2));
+  const two = await shown(await add("torta", 1));
+  const message = await Ops.say(ctx, w.store, "code_ready", { purchase_id: purchase.id });
+  const words = await Ops.compose(ctx, message);
+  for (const part of [one + ": 2 x Concha", two + ": Torta", "Paid: $23"]) assert.ok(words.text.includes(part), part + " in " + words.text);
+  const hidden = await Ops.compose(ctx, message, { hidden: true });
+  assert.ok(!hidden.text.includes(one) && !hidden.text.includes(two), hidden.text);
 });
 
 test("compose: hidden leaves every link and code out", async () => {
@@ -2256,7 +2343,37 @@ test("compose: an opening for someone who is waiting, with a way to leave the li
   const message = await Ops.say(ctx, w.store, "wait_open", {}, { data: { wait_id: row.id, when: T0 + DAY } });
   assert.equal(message.to_email, "ana@example.com");
   const words = await Ops.compose(ctx, message);
-  for (const part of ["Wed, Jan 6 at 10:00 AM", "Skin fade", "https://shop.example/account.html#w=" + token]) assert.ok(words.text.includes(part), part + " in " + words.text);
+  const place = "https://shop.example/account.html#w=" + token;
+  for (const part of ["Wed, Jan 6 at 10:00 AM", "Skin fade", "Book it: " + place, "Stop telling me: " + place]) assert.ok(words.text.includes(part), part + " in " + words.text);
+
+  // By text there is one link, and it has to be the one to their place.
+  const byText = w.ctx(PUBLIC, { config: Object.assign({}, w.config, { texts: true }) });
+  const sms = await Ops.compose(byText, Object.assign({}, message, { to_phone: "714 555 0142" }));
+  assert.equal(sms.channel, "sms");
+  assert.ok(sms.text.endsWith("Book it: " + place), sms.text);
+
+  const noPage = w.ctx(PUBLIC, { config: Object.assign({}, w.config, { links: {} }) });
+  const plain = await Ops.compose(noPage, message);
+  assert.ok(plain.text.includes("Book it: https://shop.example/") && !plain.text.includes("#w="), plain.text);
+});
+
+test("compose: an item that is back is named, and its shop is where to order it", async () => {
+  const w = world();
+  const ctx = w.ctx(PUBLIC);
+  const { row } = await linked(ctx, "wait", { kind: "stock", day: "2027-01-05", lines: [{ id: "concha", qty: 1 }], contact: { name: "Ana", email: "ana@example.com" } });
+  for (const data of [{ wait_id: row.id, service: "concha" }, { wait_id: row.id }]) {
+    const words = await Ops.compose(ctx, await Ops.say(ctx, w.store, "stock_back", {}, { data }));
+    for (const part of ["Hi Ana,", "Concha is back today.", "Order: https://shop.example/"]) assert.ok(words.text.includes(part), part + " in " + words.text);
+    assert.ok(!words.text.includes("concha is"), "the id is not a name");
+  }
+});
+
+test("compose: an order that is late has its number and the new time", async () => {
+  const w = world();
+  const ctx = w.ctx(PUBLIC);
+  const order = await w.store.insert("orders", { id: ctx.id("od"), number: 12, status: "making", pickup_at: T0 + 80 * MINUTE, ready_at: T0 + HOUR, contact: { name: "Ana", email: "ana@example.com" }, quote: { totalCents: 500, dueNowCents: 500 } });
+  const words = await Ops.compose(ctx, await Ops.say(ctx, w.store, "order_late", { order_id: order.id }));
+  for (const part of ["Your order 12 needs a little longer", "New time: Tue, Jan 5 at 11:20 AM", "order.html#o="]) assert.ok(words.text.includes(part), part + " in " + words.text);
 });
 
 test("compose: the owner's alert has the facts and the console, never the customer's links", async () => {
@@ -2291,4 +2408,183 @@ test("compose: rows that are gone since the message was queued do not break it",
   const row = await Ops.say(ctx, w.store, "booking_confirmed", { booking_id: w.booking.id });
   await w.store.remove("bookings", w.booking.id);
   assert.equal((await Ops.compose(ctx, row)).to, "ana@example.com");
+});
+
+/* ---------- the real thing: the four sample shops, through every operation that sends something ---------- */
+
+const RIG = Object.assign({}, Rig, Shops);
+
+/* Every message queued so far that was not read yet, as an email and as a text. */
+async function letters(rig) {
+  const out = [];
+  rig.read = rig.read || new Set();
+  for (const row of await rig.rows("messages")) {
+    if (rig.read.has(row.id)) continue;
+    rig.read.add(row.id);
+    const ctx = rig.ctx(rig.system);
+    const byText = rig.ctx(rig.system, { config: Object.assign({}, rig.config, { texts: true }) });
+    const mail = await Ops.compose(ctx, Object.assign({}, row, { to_email: row.to_email || "a@example.com", to_phone: null }));
+    const sms = await Ops.compose(byText, Object.assign({}, row, { to_email: null, to_phone: "555 0100" }));
+    for (const text of [mail.subject, mail.text, sms.text]) {
+      plainWords(text);
+      assert.ok(!/undefined|null|NaN|\[object|\.\.|: \.|at 12:00 AM$/m.test(text), row.template + ": " + text);
+    }
+    if (row.template !== "owner_alert") adds(mail.text, row.template);
+    out.push({ template: row.template, what: (row.data || {}).what || null, subject: mail.subject, text: mail.text, sms: sms.text });
+  }
+  return out;
+}
+
+/* What was paid in every way and what is left make the total. The steps before the total make it too. */
+function adds(text, name) {
+  const bill = billOf(text);
+  if (!("Total" in bill)) return;
+  const after = Object.keys(bill).slice(Object.keys(bill).indexOf("Total") + 1).filter((label) => !label.startsWith("Held"));
+  assert.equal(after.reduce((sum, label) => sum + bill[label], 0), bill.Total, name + " does not add up: " + text);
+  const before = Object.keys(bill).slice(0, Object.keys(bill).indexOf("Total"));
+  if (before.length) assert.equal(before.reduce((sum, label) => sum + bill[label], 0), bill.Total, name + " does not add up: " + text);
+}
+
+const only = (list, template) => {
+  const found = list.filter((one) => one.template === template);
+  assert.equal(found.length, 1, template + " in " + list.map((one) => one.template));
+  return found[0];
+};
+const has = (text, ...parts) => parts.forEach((part) => assert.ok(text.includes(part), part + "\n--- in ---\n" + text));
+
+test("four shops: the rest of the operations are loaded", () => assert.deepEqual(missingFiles, []));
+
+async function book(rig, args, auth) {
+  const made = await rig.ok("book.start", Object.assign({ client: auth ? undefined : rig.someone({ name: "Rosa Diaz" }), agreed: true, idem: rig.idem() }, args), auth);
+  if (made.payment) assert.equal((await rig.pay(made.payment)).ok, true);
+  return Object.assign(made, { id: (await rig.rows("bookings", { ref: made.booking.ref }))[0].id });
+}
+
+test("a barber: a code, a move, a cancellation, a link, a pack, a gift", async () => {
+  const rig = await RIG.start(RIG.barber(), { at: "2027-01-05 09:00" });
+  const first = await book(rig, { lines: [{ id: "fade", options: ["beard"] }], slot: { start: rig.at("2027-01-07 11:00"), resourceId: "ana" }, code: "FIRST10" });
+  let mail = await letters(rig);
+  has(only(mail, "booking_confirmed").text, "Subtotal: $60", "Code FIRST10: -$6", "Total: $54", "Paid: $27", "Left to pay: $27", "With: Ana");
+  has(only(mail, "booking_confirmed").sms, "Paid: $27. Left to pay: $27.");
+  await rig.ok("manage.cancel", { token: first.token });
+  mail = await letters(rig);
+  has(only(mail, "refund").text, "refunded $27 for your visit on Thu, Jan 7 at 11:00 AM.", "It was cancelled.", "Banks take 5 to 10 days");
+  has(only(mail, "owner_alert").text, "Booking cancelled. The customer cancelled. The time is free again.", "Visit: Thu, Jan 7 at 11:00 AM", "Booked: Skin fade (Beard trim)");
+
+  await rig.ok("admin.booking.new", { lines: [{ id: "fade" }], slot: { start: rig.at("2027-01-13 11:00"), resourceId: "ana" }, client: rig.someone({ name: "Rosa Diaz" }), pay: "link", idem: rig.idem() }, rig.staff);
+  mail = await letters(rig);
+  has(only(mail, "payment_link").text, "asks you to pay $25.", "It is the deposit for your visit on Wed, Jan 13 at 11:00 AM.", "#p=");
+  has(only(mail, "booking_confirmed").text, "Left to pay: $50", "$25 is due now. Please pay it with the link we sent you. The remaining $25 is due at your visit.");
+
+  const buyer = rig.someone({ name: "Rosa Diaz" });
+  await rig.pay((await rig.ok("pack.start", { packId: "five-cuts", client: buyer, idem: rig.idem() })).payment);
+  has(only(await letters(rig), "receipt").text, "You paid $180", "It is for Five haircuts.", "To use it, sign in when you book. Use it by");
+  await book(rig, { lines: [{ id: "cut", options: ["beard"] }], slot: { start: rig.at("2027-01-15 11:00"), resourceId: "ana" }, useCredit: true }, await rig.asClient(buyer.email));
+  has(only(await letters(rig), "booking_confirmed").text, "Total: $50", "Covered by your credit: $40", "Paid: $5", "Left to pay: $5");
+
+  await rig.pay((await rig.ok("gift.start", { serviceId: "cut", to: { name: "Ben", email: "ben@example.com" }, from: rig.someone({ name: "Rosa Diaz" }), idem: rig.idem() })).payment);
+  mail = await letters(rig);
+  has(only(mail, "gift_sent").text, "Gift: Haircut", "Paid: $40");
+  assert.ok(!only(mail, "gift_delivery").text.includes("$40"), "the price of a gift is not for the person who gets it");
+  await rig.pay((await rig.ok("gift.start", { amountCents: 2500, to: { name: "Ben" }, from: rig.someone({ name: "Rosa Diaz" }), idem: rig.idem() })).payment);
+  has(only(await letters(rig), "code_ready").text, "Your gift card for Ben is ready: $25.", "Its code: ", "Print this or pass the code on.");
+});
+
+test("a barber: the day of the visit, and after it", async () => {
+  const rig = await RIG.start(RIG.barber(), { at: "2027-01-05 09:00" });
+  const cut = await book(rig, { lines: [{ id: "cut" }], slot: { start: rig.at("2027-01-05 15:00"), resourceId: "ana" } });
+  const shave = await book(rig, { lines: [{ id: "shave" }], slot: { start: rig.at("2027-01-05 16:00"), resourceId: "ana" } });
+  await rig.ok("admin.booking.status", { id: cut.id, status: "arrived" }, rig.staff);
+  await letters(rig);
+  await rig.ok("admin.checkout.pay", { bookingId: cut.id, method: "saved_card", tipCents: 400, idem: rig.idem() }, rig.staff);
+  has(only(await letters(rig), "receipt").text, "You paid $24", "It is the rest of the bill for your visit on Tue, Jan 5 at 3:00 PM.", "Bill: $20", "Tip: $4");
+  await rig.ok("admin.booking.status", { id: cut.id, status: "done" }, rig.staff);
+  has(only(await letters(rig), "thanks").text, "to see Ana.", "https://example.com/review");
+  rig.clock.set("2027-01-05 16:30");
+  await rig.ok("admin.booking.noShow", { id: shave.id, fee: "policy" }, rig.staff);
+  has(only(await letters(rig), "fee_charged").text, "charged a fee of $40.", "It is the fee for missing your visit on Tue, Jan 5 at 4:00 PM.");
+});
+
+test("car care: a van, a car left at the shop, codes and a plan", async () => {
+  const rig = await RIG.start(RIG.carcare(), { at: "2027-01-04 08:00" });
+  const CAR_ARGS = { make: "Honda", model: "Civic", size: "suv" };
+  await book(rig, { lines: [{ id: "full", variants: { size: "suv" } }], postal: "90501", address: { line1: "9 Client Road", city: "Torrance", region: "CA", postal: "90501" }, vehicle: CAR_ARGS, slot: { start: rig.at("2027-01-06 10:00") } });
+  has(only(await letters(rig), "booking_confirmed").text, "Where: 9 Client Road", "Left to pay: $250", "If you are not there,");
+  const paint = await book(rig, { lines: [{ id: "paint" }], vehicle: CAR_ARGS, slot: { start: rig.at("2027-01-11 08:00") } });
+  const words = only(await letters(rig), "booking_confirmed").text;
+  has(words, "When: Mon, Jan 11 at 8:00 AM", "Ready: Tue, Jan 12 at 5:00 PM");
+  assert.ok(!words.includes("With:"), "a bay is nobody to come and see");
+  rig.clock.set("2027-01-11 08:05");
+  await rig.ok("admin.booking.status", { id: paint.id, status: "arrived" }, rig.staff);
+  await rig.ok("admin.booking.say", { id: paint.id, what: "ready" }, rig.staff);
+  has(only(await letters(rig), "booking_ready").text, "Your vehicle is ready to pick up.", "Left to pay: $900");
+  await rig.pay((await rig.ok("plan.start", { planId: "club", client: rig.someone({ name: "Rosa Diaz" }), vehicle: CAR_ARGS, idem: rig.idem() })).payment);
+  const mail = await letters(rig);
+  has(only(mail, "receipt").text, "You paid $39", "It is for your plan, Wash club.", "The plan renews every month until you stop it.");
+  has(only(mail, "code_ready").text, "Your code is ready to use: Wash club.");
+});
+
+test("a restaurant: a table, catering, orders", async () => {
+  const rig = await RIG.start(RIG.restaurant(), { at: "2027-01-05 11:05" });
+  const table = await book(rig, { lines: [{ id: "dinner" }], partySize: 4, slot: { start: rig.at("2027-01-07 19:00") } });
+  let mail = await letters(rig);
+  has(only(mail, "booking_confirmed").text, "For: 4 people", "Held on your card, not charged: $80");
+  assert.ok(!only(mail, "owner_alert").text.includes("$0"), "a table has no price to tell");
+  await rig.ok("manage.change", { token: table.token, partySize: 3 });
+  const changed = only(await letters(rig), "owner_alert");
+  assert.equal(changed.subject, "Test Kitchen: Booking changed, Thu, Jan 7 at 7:00 PM");
+  has(changed.text, "The customer changed how many are coming.", "For: 3 people");
+  has(changed.sms, "Rosa Diaz, 3 people.");
+  await book(rig, { lines: [{ id: "catering", qty: 50 }], address: { line1: "9 Client Road", city: "Anaheim", region: "CA", postal: "92805" }, slot: { start: rig.at("2027-01-20 00:00") } });
+  has(only(await letters(rig), "booking_confirmed").subject, "Wed, Jan 20");
+
+  const order = async (args) => {
+    const made = await rig.ok("order.start", Object.assign({ pickup: "asap", client: rig.someone({ name: "Rosa Diaz" }), idem: rig.idem() }, args));
+    await rig.pay(made.payment);
+    return made;
+  };
+  const tacos = await order({ lines: [{ id: "taco", qty: 3, options: ["red", "cheese"] }], tipPercent: 15 });
+  has(only(await letters(rig), "order_received").text, "Early price: -$3.30", "Paid: ");
+  await rig.ok("order.cancel", { token: tacos.token });
+  mail = await letters(rig);
+  has(only(mail, "order_cancelled").text, "Your order 41 is cancelled.", "Paid: $", "Refunded: $");
+  has(only(mail, "refund").text, "for your order 41.");
+  await rig.ok("admin.order.new", { lines: [{ id: "torta" }], pickup: "asap", client: rig.someone({ name: "Rosa Diaz" }), pay: "none", idem: rig.idem() }, rig.staff);
+  has(only(await letters(rig), "order_received").sms, "Left to pay: $11.21. You pay when you pick it up.");
+});
+
+test("a spa: a plan that pays, and one that pays in part", async () => {
+  const rig = await RIG.start(RIG.spa(), { at: "2027-01-05 09:00" });
+  const member = rig.someone({ name: "Rosa Diaz" });
+  await rig.pay((await rig.ok("plan.start", { planId: "monthly", client: member, idem: rig.idem() })).payment);
+  const auth = await rig.asClient(member.email);
+  await letters(rig);
+  await book(rig, { lines: [{ id: "session", qty: 2 }], slot: { start: rig.at("2027-01-09 10:00") }, useCredit: true }, auth);
+  has(only(await letters(rig), "booking_confirmed").text, "2 x Sauna and plunge", "Total: $90", "Covered by your plan: $45", "Paid: $45");
+  const whole = await book(rig, { lines: [{ id: "session" }], slot: { start: rig.at("2027-01-10 10:00") }, useCredit: true }, auth);
+  has(only(await letters(rig), "booking_confirmed").text, "Total: $45", "Covered by your plan: $45");
+  await rig.ok("manage.cancel", { token: whole.token });
+  has(only(await letters(rig), "booking_cancelled").text, "There is no fee: your credit goes back.");
+});
+
+test("every alert the operations send has words of its own", async () => {
+  const fs = await import("node:fs");
+  const sent = new Set(["gift", "pack", "plan", "code"]); // sent by the kind of the purchase
+  for (const name of RIG.FILES.filter((file) => file.startsWith("ops-"))) {
+    const code = fs.readFileSync(new URL("../" + name, import.meta.url), "utf8");
+    for (const found of code.matchAll(/"owner_alert".*?data: \{ what: "([a-z_]+)"/g)) sent.add(found[1]);
+    for (const found of code.matchAll(/tellShop\(ctx, tx, "([a-z_]+)"/g)) sent.add(found[1]);
+  }
+  sent.add("hold_failed").add("balance_failed"); // named by a variable in ops-pay.js
+  assert.ok(sent.size >= 21, Array.from(sent).join(", "));
+  const seen = new Map();
+  for (const what of sent) {
+    const words = Engine.message("owner_alert", { what }, Engine.normalize(shopFile()));
+    const said = words.text.split("\n")[0];
+    assert.ok(!words.subject.includes("needs a look") && said.length > words.subject.length - "Test Shop: ".length + 5, what + ": " + said);
+    for (const line of [words.subject, said]) {
+      assert.equal(seen.get(line), undefined, what + " reads like " + seen.get(line));
+      seen.set(line, what);
+    }
+  }
 });

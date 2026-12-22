@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Marchbank, Claremont: write a gift card, or book a visit</title>
+<meta name="description" content="A four-room day spa on Quince Street in Claremont. Write a gift card and we email it today, or book a massage or a facial. A demo site with sample facts.">
+<meta name="theme-color" content="#cbbfe8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23c93a1e' d='M2 6h28v20H2z'/%3E%3Cpath fill='none' stroke='%23fffdf6' stroke-width='2' d='M2 7l14 11L30 7'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/rosarivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/ysabeau-office.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.className = "js";</script>
+<script defer src="shop.js"></script>
+<script defer src="../core/engine.js"></script>
+<script defer src="../core/core.js"></script>
+<script defer src="../core/kit/move.js"></script>
+<script defer src="sign.js"></script>
+<script defer src="fold.js"></script>
+<script defer src="app.js"></script>
+<script defer src="visit.js"></script>
+<script defer src="checkout.js"></script>
+</head>
+<body id="top">
+
+<p class="offline" id="offline" role="status" hidden></p>
+<p class="demo">Demo site: sample prices, hours and address</p>
+
+<header>
+  <nav class="head" aria-label="Marchbank">
+    <a class="link head__wide" href="#prices">Treatments and prices</a>
+    <a class="link head__book" href="#prices">Book a visit</a>
+    <a class="head__name" href="#top">Marchbank</a>
+    <a class="link head__use" href="#use">Use a gift card</a>
+    <a class="link head__wide" href="#find">Find us</a>
+  </nav>
+</header>
+
+<main>
+
+<!-- The card. It is the form, and it is what arrives. -->
+<section class="write" id="write" aria-labelledby="write-title">
+  <div class="write__in">
+    <div class="write__head">
+      <h1 id="write-title" tabindex="-1">Write the card here.</h1>
+      <p class="write__line">We email it today, or you print it.</p>
+    </div>
+
+    <div class="env" id="envelope">
+      <div class="env__back"></div>
+      <div class="env__paper" id="paper"><span class="paper" data-paper="leaf"></span></div>
+      <button class="env__change needs-js" id="paper-tap" type="button" tabindex="-1" aria-hidden="true"></button>
+
+      <form class="card" id="card" tabindex="-1" aria-label="The card" novalidate>
+        <div class="card__row">
+          <label for="to">To</label>
+          <span class="card__line"><input id="to" name="to" type="text" maxlength="60" placeholder="Their name" autocomplete="off" autocapitalize="words" enterkeyhint="next"></span>
+          <button class="card__worth" id="worth" type="button" tabindex="-1">$150</button>
+        </div>
+        <label class="unseen" for="words">Your message</label>
+        <textarea class="card__words" id="words" name="words" rows="3" maxlength="240" placeholder="What you would like to say"></textarea>
+        <p class="card__left" id="left" aria-live="polite" hidden></p>
+        <div class="card__last">
+          <div class="card__row" id="from-row">
+            <label for="from">From</label>
+            <span class="card__line"><input id="from" name="from" type="text" maxlength="60" placeholder="Your name" autocomplete="given-name" autocapitalize="words" enterkeyhint="done"></span>
+            <button class="link card__sign needs-js" id="sign" type="button">Sign by hand</button>
+          </div>
+          <div class="pad" id="pad" hidden></div>
+        </div>
+      </form>
+
+      <div class="env__pocket" aria-hidden="true">
+        <svg viewBox="0 0 366 46" preserveAspectRatio="none" focusable="false">
+          <path d="M0 0L183 46L366 0V48H0Z" fill="#efeaf8"/>
+          <path d="M0 0L183 46L366 0" fill="none" stroke="#15392c" stroke-width="1.2" vector-effect="non-scaling-stroke"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="pocket" id="pocket">
+      <div class="no-js">
+        <p>Gift cards run from $25 to $500, or you can give any treatment below.</p>
+        <p>Buying online needs JavaScript. Call <a href="tel:+19095550138">(909) 555-0138</a> and we'll make the card up for you.</p>
+      </div>
+
+      <div class="needs-js" data-panel="write">
+        <fieldset class="amounts" id="amounts">
+          <legend class="unseen">How much is on the card</legend>
+          <label class="amounts__one"><input type="radio" name="amount" value="7500"><span>$75</span></label>
+          <label class="amounts__one"><input type="radio" name="amount" value="15000" checked><span>$150</span></label>
+          <label class="amounts__one"><input type="radio" name="amount" value="25000"><span>$250</span></label>
+          <label class="amounts__one" id="other-word"><input type="radio" name="amount" value="other"><span>Other</span></label>
+          <label class="amounts__own" id="other-own" hidden><span aria-hidden="true">$</span><input id="own" type="text" inputmode="numeric" maxlength="6" autocomplete="off" enterkeyhint="done" aria-label="Another amount, in dollars"></label>
+        </fieldset>
+        <p class="problem" id="amount-problem" role="alert" hidden></p>
+        <p class="amounts__help" id="help" aria-live="polite" hidden></p>
+        <button class="main" id="next" type="button">Next: where it goes</button>
+        <div class="lining">
+          <span id="lined" aria-live="polite">Lined with Leaf Room paper</span>
+          <button class="link" id="change" type="button" aria-label="Envelope lining: Leaf Room paper. Change it">Change it</button>
+        </div>
+        <div class="pocket__links">
+          <a class="link" id="instead" href="#prices">Give one treatment instead</a>
+          <button class="link" id="over" type="button" hidden>Start over</button>
+        </div>
+      </div>
+
+      <div class="needs-js" data-panel="where" hidden></div>
+      <div class="needs-js" data-panel="pay" hidden></div>
+      <div class="needs-js" data-panel="sent" hidden></div>
+    </div>
+
+    <p class="write__foot">
+      <span class="write__never">Never expires. Good for anything on the menu.</span>
+      <span class="write__where"><a class="link" href="#find">618 Quince Street, Claremont.</a> <span data-open></span></span>
+    </p>
+  </div>
+</section>
+
+<!-- Every row can be given or booked. The prices are painted again from shop.js, and from the shop's own changes. -->
+<section class="section section--card prices" id="prices" aria-labelledby="prices-title">
+  <div class="section__in">
+    <div class="prices__head">
+      <h2 class="title" id="prices-title" tabindex="-1">Treatments and prices</h2>
+      <p class="prices__line">Every price is the whole price. Tips are up to you.</p>
+      <p class="no-js">To book, call <a href="tel:+19095550138">(909) 555-0138</a>.</p>
+      <p class="prices__line" id="carried" role="status" hidden></p>
+    </div>
+    <div class="prices__list" id="list">
+      <section class="group">
+        <h3 class="group__name">Massage</h3>
+        <div class="group__rows">
+          <div class="row" data-service="massage-60"><p class="row__price">$135</p><h4 class="row__name">Massage, 60 minutes</h4><p class="row__what">Back, legs, arms, neck. You say how firm.</p></div>
+          <div class="row" data-service="massage-90"><p class="row__price">$190</p><h4 class="row__name">Massage, 90 minutes</h4><p class="row__what">The same, with time for feet, hands and scalp.</p></div>
+          <div class="row" data-service="stone-75"><p class="row__price">$170</p><h4 class="row__name">Hot stone massage</h4><p class="row__what">75 minutes. Warm basalt stones on the back and legs.</p></div>
+          <div class="row" data-service="both-120"><p class="row__price">$260</p><h4 class="row__name">Massage and facial</h4><p class="row__what">120 minutes. One hour of each, same room.</p></div>
+        </div>
+      </section>
+      <section class="group">
+        <h3 class="group__name">Face</h3>
+        <div class="group__rows">
+          <div class="row" data-service="facial-30"><p class="row__price">$80</p><h4 class="row__name">Short facial</h4><p class="row__what">30 minutes. Cleanse, exfoliate, mask.</p></div>
+          <div class="row" data-service="facial-60"><p class="row__price">$140</p><h4 class="row__name">Facial, 60 minutes</h4><p class="row__what">The short facial, plus extractions and a face and neck massage.</p></div>
+        </div>
+      </section>
+      <section class="group">
+        <h3 class="group__name">Body</h3>
+        <div class="group__rows">
+          <div class="row" data-service="scrub-45"><p class="row__price">$95</p><h4 class="row__name">Salt scrub</h4><p class="row__what">45 minutes. Salt and oil, then a rinse.</p></div>
+          <div class="row" data-service="wrap-75"><p class="row__price">$165</p><h4 class="row__name">Scrub and wrap</h4><p class="row__what">75 minutes. The scrub, then twenty minutes in a warm wrap.</p></div>
+        </div>
+      </section>
+      <section class="group">
+        <h3 class="group__name">For two</h3>
+        <div class="group__rows">
+          <div class="row" data-service="two-60"><p class="row__price">$270</p><h4 class="row__name">Massage for two</h4><p class="row__what">60 minutes. Two tables, two therapists, one room.</p></div>
+          <div class="row" data-service="two-120"><p class="row__price">$480</p><h4 class="row__name">Two hours for two</h4><p class="row__what">120 minutes. A massage and a facial each, side by side.</p></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</section>
+
+<section class="section use on-green" id="use" aria-labelledby="use-title">
+  <div class="section__in use__in">
+    <div>
+      <h2 class="title" id="use-title" tabindex="-1">Use a gift card</h2>
+      <p class="use__line">Type the code from the card.</p>
+    </div>
+    <div class="use__side">
+      <p class="no-js">Checking a code here needs JavaScript. Call <a href="tel:+19095550138">(909) 555-0138</a> and read it out.</p>
+      <form class="needs-js" id="use-form" novalidate>
+        <div class="field">
+          <label for="code">Code</label>
+          <input id="code" name="code" type="text" maxlength="24" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="XXXX-XXXX-XXXX-XXXX">
+        </div>
+        <p class="problem" id="code-problem" role="alert" hidden></p>
+        <button class="main" type="submit">See what's on it</button>
+      </form>
+      <div id="use-found" role="status" hidden></div>
+      <p class="use__small">Under $15 left? Ask at the desk and we'll give you the rest in cash.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section visit" id="visit" aria-labelledby="visit-title">
+  <div class="section__in">
+    <h2 class="title" id="visit-title" tabindex="-1">Book a visit</h2>
+    <p class="no-js">Booking online needs JavaScript. Call <a href="tel:+19095550138">(909) 555-0138</a>. Tuesday to Sunday, we pick up.</p>
+    <div class="visit__sheet needs-js" id="visit-sheet"></div>
+    <div id="booked" hidden></div>
+    <p class="policies" id="policies">A visit is held with 20 percent now. The rest is paid when you come. Free to cancel or move until 24 hours before, and you can move it twice. After that the 20 percent stays with us.</p>
+  </div>
+</section>
+
+<section class="rooms" id="rooms" aria-labelledby="rooms-title">
+  <div class="rooms__head">
+    <h2 class="title" id="rooms-title">The four rooms</h2>
+    <p>Each room has its own wallpaper. We line the gift envelopes with what was left on the rolls.</p>
+  </div>
+  <div class="band" data-paper="leaf"><div class="band__label"><h3>Leaf Room</h3><p>Massage and facials.</p><button class="link needs-js" type="button" data-line="leaf">Line the card with it</button></div></div>
+  <div class="band" data-paper="trellis"><div class="band__label"><h3>Trellis Room</h3><p>Massage and facials.</p><button class="link needs-js" type="button" data-line="trellis">Line the card with it</button></div></div>
+  <div class="band" data-paper="ripple"><div class="band__label"><h3>Ripple Room</h3><p>Scrubs, wraps and massage.</p><button class="link needs-js" type="button" data-line="ripple">Line the card with it</button></div></div>
+  <div class="band" data-paper="ticking"><div class="band__label"><h3>Ticking Room</h3><p>Two tables, for two people.</p><button class="link needs-js" type="button" data-line="ticking">Line the card with it</button></div></div>
+</section>
+
+<section class="section section--card giving" id="giving" aria-labelledby="giving-title">
+  <div class="section__in">
+    <h2 class="title" id="giving-title">How giving works</h2>
+    <dl>
+      <div><dt>How does it arrive?</dt><dd>As an email with the card in it and a code. Or you print it yourself on one sheet of letter paper.</dd></div>
+      <div><dt>What if it gets lost?</dt><dd>Call us. We can send the same card again to the address you gave.</dd></div>
+      <div><dt>Can I change it?</dt><dd>Until it's sent, yes. Call us.</dd></div>
+      <div><dt>What about what's left over?</dt><dd>It stays on the card. When it's under $15 you can have it in cash.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="section find" id="find" aria-labelledby="find-title">
+  <div class="section__in">
+    <h2 class="title" id="find-title">Find us</h2>
+    <div class="find__in">
+      <div class="find__envelope">
+        <address><span>Marchbank</span><span>618 Quince Street</span><span>Claremont, California</span><span>91711</span></address>
+      </div>
+      <div class="find__facts">
+        <table class="hours" id="hours">
+          <caption class="unseen">Opening hours</caption>
+          <tbody>
+            <tr data-day="1"><th scope="row">Monday</th><td>Closed</td></tr>
+            <tr data-day="2"><th scope="row">Tuesday</th><td>10 AM to 7 PM</td></tr>
+            <tr data-day="3"><th scope="row">Wednesday</th><td>10 AM to 7 PM</td></tr>
+            <tr data-day="4"><th scope="row">Thursday</th><td>10 AM to 8 PM</td></tr>
+            <tr data-day="5"><th scope="row">Friday</th><td>10 AM to 8 PM</td></tr>
+            <tr data-day="6"><th scope="row">Saturday</th><td>9 AM to 6 PM</td></tr>
+            <tr data-day="0"><th scope="row">Sunday</th><td>10 AM to 5 PM</td></tr>
+          </tbody>
+        </table>
+        <p class="find__soon" id="soon" hidden></p>
+        <p class="find__park">Two spaces behind us. Free two-hour parking on Quince.</p>
+        <p class="find__links">
+          <a class="link" id="directions" href="https://www.google.com/maps/dir/?api=1&amp;destination=Claremont%2C+CA+91711" target="_blank" rel="noopener noreferrer">Get directions</a>
+          <a class="link" href="tel:+19095550138">Call (909) 555-0138</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot on-green">
+  <div class="foot__in">
+    <div>
+      <p class="foot__name">Marchbank</p>
+      <p class="foot__where">618 Quince Street, Claremont, CA 91711<br>(909) 555-0138</p>
+    </div>
+    <nav class="foot__links" aria-label="More">
+      <a class="link" href="account.html">Find a gift I bought</a>
+      <a class="link" href="account.html">My visits</a>
+      <a class="link" href="account.html">Move or cancel a visit</a>
+      <a class="link" href="#policies">Policies</a>
+      <a class="link" href="owner.html">Owner</a>
+    </nav>
+    <p class="foot__note">This is a demo. The business, prices, hours and address are samples.</p>
+  </div>
+</footer>
+
+</body>
+</html>
