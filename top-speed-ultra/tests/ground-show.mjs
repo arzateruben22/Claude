@@ -105,7 +105,7 @@ await check('the convoy: how many at each heat, on both looks', () => {
   return rows.join(', ');
 });
 await check('they are never on your own pavement ahead of you or beside you (shoulders too), never in your lanes, never in each other, never made or let go within 150 m of you, never jump', () => {
-  let n = 0, own = 0, born = 1e9, gone = 1e9, fast = 0; const kinds = {};
+  let n = 0, own = 0, med = 0, born = 1e9, gone = 1e9, fast = 0; const kinds = {};
   for (const [start, at, heat] of [['I-405 North', 0.12, 5], ['I-5 South', 0.3, 5], ['CA-91 East', 0.3, 5], ['CA-57 North', 0.2, 4], ['CA-73 South', 0.4, 5], ['CA-55 South', 0.75, 5], ['I-405 North', 0.12, 1], ['I-5 South', 0.3, 1], ['I-405 South', 0.4, 2], ['CA-91 East', 0.3, 2]]) {
     startRun(M, g, { seed: 31, heat, v: 60, lane: 1, start, at }); const S = new G.GroundShow(), bot = new Bot(M, g, 'strong', 31), was = new Map();
     for (let i = 0; i < 60 / DT; i++) {
@@ -115,6 +115,7 @@ await check('they are never on your own pavement ahead of you or beside you (sho
       for (const c of L) {
         n++; kinds[c.kind] = (kinds[c.kind] ?? 0) + 1; const r = dist(c), o = was.get(c.id); if (!o) born = Math.min(born, r); else fast = Math.max(fast, Math.hypot(c.x - o.x, c.z - o.z) / (4 * DT)); was.set(c.id, { x: c.x, z: c.z, r });
         const q = p.project(c.x, c.z, g.phys.s + c.u, { s: 0, d: 0 }); if (q.s < 0 || q.s > p.len || Math.abs(p.height(q.s) - c.y) > 3.5) continue;
+        if (c.med) { med++; expect(q.d + HALF < p.paveL - 0.95, `${start}: one in the median is in your barrier, ${q.d.toFixed(1)} m`); const t = c.path.project(c.x, c.z, c.s, { s: 0, d: 0 }); expect(t.d + HALF < c.path.paveL - 0.9, `${start}: one in the median is in the other barrier`); expect(!g.net.near(c.x, c.z, 0.5).some((h) => h.path.height(Math.max(0, Math.min(h.path.len, h.s))) < c.y + 4), `${start}: one in the median is on a road`); expect(c.y - g.net.ground(c.x, c.z) < 3.5, `${start}: one in the median is in the air`); }
         if (c.kind !== 'back' || c.u > -25) { own++; expect(q.d + HALF <= p.paveL || q.d - HALF >= p.paveR, `${start}: a ${c.kind} on your own pavement, ${c.u.toFixed(0)} m ahead at ${q.d.toFixed(1)} m; it is paved from ${p.paveL.toFixed(1)} to ${p.paveR.toFixed(1)}`); }
         expect(q.d + HALF <= p.edgeL + 0.01 || q.d - HALF >= p.edgeR - 0.01, `${start}: a ${c.kind} at ${q.d.toFixed(1)} m, your lanes are ${p.edgeL.toFixed(1)} to ${p.edgeR.toFixed(1)}`);
       }
@@ -122,17 +123,17 @@ await check('they are never on your own pavement ahead of you or beside you (sho
     }
   }
   expect(kinds.run && kinds.back && kinds.park && kinds.over && kinds.wait, JSON.stringify(kinds)); expect(born >= G.CLEAR_M && gone >= G.CLEAR_M, `made at ${born.toFixed(0)} m, let go at ${gone.toFixed(0)} m`); expect(fast < 160, `${fast.toFixed(0)} m/s`);
-  return `${n} places on ten drives (${Object.keys(kinds).join(', ')}), ${own} of them level with your road and none on its pavement; made no nearer than ${born.toFixed(0)} m, let go no nearer than ${gone.toFixed(0)} m, quickest ${fast.toFixed(0)} m/s`;
+  return `${n} places on ten drives (${Object.keys(kinds).join(', ')}), ${own} of them level with your road and none on its pavement, ${med} in the median's dirt clear of both barriers; made no nearer than ${born.toFixed(0)} m, let go no nearer than ${gone.toFixed(0)} m, quickest ${fast.toFixed(0)} m/s`;
 });
 await check('Heat 1: one waits dark across the median, lights up as you come, pulls out behind you; Heat 2: two race beside you within seconds', () => {
   const rows = [];
   for (const [start, at] of [['I-405 North', 0.12], ['I-5 South', 0.3], ['CA-91 East', 0.3]]) for (const v of [30, 45]) {
-    startRun(M, g, { seed: 7, heat: 1, v, lane: 2, start, at }); const S = new G.GroundShow(), hold = () => { g.pur.bust = 0; g.over = false; g.phys.placeAt(g.path, g.phys.s, g.path.laneCenter(2), v); }; let dark = 0, lit = 0, tail = 0, most = 0;
+    startRun(M, g, { seed: 7, heat: 1, v, lane: 2, start, at }); const S = new G.GroundShow(), hold = () => { g.pur.bust = 0; g.over = false; g.phys.placeAt(g.path, g.phys.s, g.path.laneCenter(2), v); }; let dark = 0, lit = 0, tail = 0, most = 0, ends = 0;
     for (let i = 0; i < 24 / DT; i++) { g.chase.bar.bar = 1.3; if (g.chase.heat !== 1) g.chase.setHeat(1); hold(); g.input.c.steer = 0; step(g); if (i % 4) continue; draw(S, { dt: 4 * DT }); most = Math.max(most, S.convoy.count('wait')); expect(!S.convoy.count('run'), 'one races at Heat 1');
-      for (const c of S.convoy.list) if (c.on && c.kind === 'wait') { if (c.u > 150) { dark++; expect(!c.lit, `lit ${c.u.toFixed(0)} m ahead`); } if (c.u > 8 && c.u < 90 && c.lit === 1) lit += 4 * DT; if (c.u < -20 && c.u > -60 && c.lit === 1) tail += 4 * DT; } }
-    expect(most === G.WAIT[1] && dark && lit > 3 && tail > 3, `${start} at ${v} m/s: ${most} at once, lit in front of you ${lit.toFixed(1)} s, behind you ${tail.toFixed(1)} s`);
+      for (const c of S.convoy.list) if (c.on && c.kind === 'wait') { if (c.ends) ends = 1; if (c.u > 150) { dark++; expect(!c.lit, `lit ${c.u.toFixed(0)} m ahead`); } if (c.u > 8 && c.u < 90 && c.lit === 1) lit += 4 * DT; if (c.u < -20 && c.u > -60 && c.lit === 1) tail += 4 * DT; } }
+    expect(most === G.WAIT[1] && dark && lit > 3 && (tail > 3 || (ends && tail > 1)), `${start} at ${v} m/s: ${most} at once, lit in front of you ${lit.toFixed(1)} s, behind you ${tail.toFixed(1)} s`);
     let t2 = -1; for (let i = 0; i < 12 / DT; i++) { g.chase.bar.bar = 2.3; hold(); step(g); if (g.chase.heat !== 2) g.chase.setHeat(2); if (i % 4) continue; draw(S, { dt: 4 * DT }); expect(S.convoy.count('run') <= 2 && !S.convoy.count('wait'), `${S.convoy.count('run')} race, ${S.convoy.count('wait')} wait at ${(i * DT).toFixed(1)} s, heat ${g.chase.heat}`); if (t2 < 0 && S.convoy.list.filter((c) => c.on && c.kind === 'run' && c.lit === 1 && c.u > 8 && c.u < 80).length === 2) t2 = i * DT; }
-    expect(t2 >= 0 && t2 < 7, `${start} at ${v} m/s: both in view after ${t2.toFixed(1)} s`); rows.push(`${start} ${v} m/s: lit ahead ${lit.toFixed(1)} s, behind ${tail.toFixed(1)} s; Heat 2 pair in view after ${t2.toFixed(1)} s`);
+    expect(t2 >= 0 && t2 < 7, `${start} at ${v} m/s: both in view after ${t2.toFixed(1)} s`); rows.push(`${start} ${v} m/s: lit ahead ${lit.toFixed(1)} s, behind ${tail.toFixed(1)} s${ends ? ' (the median ended)' : ''}; Heat 2 pair in view after ${t2.toFixed(1)} s`);
   }
   return rows.join('; ');
 });

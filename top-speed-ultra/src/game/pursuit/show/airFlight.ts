@@ -65,7 +65,7 @@ export class Heli {
 // windscreen for three and more. So: over you on the boom, down low over the road ahead, their fire toward you; then up and apart.
 export const PASS = { up: { road: 27, street: 34 }, low: { road: 13, street: 20 }, lowSeat: { road: 10.2, street: 14.5 }, rise: 2.9, side: { road: 10.5, street: 9.5 }, leadB: 13, apart: 3.8, after: 5.2, size: 1.6 };
 /** metres they are ahead of you, `u` s from the boom: quick over the roof, then held in front of you, then gone */
-export const lead = (u: number, low = false) => (u < 0 ? 80 * u : (low ? 20 * u + 110 * (1 - Math.exp(-2.8 * u)) : 29 * u + 47 * (1 - Math.exp(-2.3 * u))) + (u > PASS.apart ? 55 * (u - PASS.apart) ** 2 : 0));
+export const lead = (u: number, low = false) => (u < 0 ? 80 * u : (low ? 21 * u + 97 * (1 - Math.exp(-2.8 * u)) : 29 * u + 47 * (1 - Math.exp(-2.3 * u))) + (u > PASS.apart ? 55 * (u - PASS.apart) ** 2 : 0));
 /** s after the boom that they are down over the road in front of you: in the windscreen, and under the mirror of a phone on its side, within half a second */
 export const DOWN_S = 0.6, DOWN_LOW_S = 0.46;
 const HOLD = 0.8;                                     // s at most that the pass waits over a bridge you are under at the boom

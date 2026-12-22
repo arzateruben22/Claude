@@ -221,8 +221,8 @@ export class GroundShow {
         if (far < 140) F.add(POOL, x, y + 0.03, z, sn * 6.6, 0, cs * 6.6, 3.1, 0, 0, 0, 0, 0.85);                          // (its own shade under it)
       }
       if (o.lit > 0.01) this.beacon(x, y + roof + 0.13, z, cs, sn, f, g, roof + 0.1, far, day);
-      if (o.kind === 'wait' && o.out > 0 && o.v < 26 && far < 120) {                    // (it pulls out hard: the shoulder's dust off its tyres)
-        this.dustT -= c.dt; if (this.dustT <= 0 && c.dt > 0) { this.dustT = c.low ? 0.09 : 0.055; this.puff(o.x - sn * 1.8, y + 0.35, o.z - cs * 1.8, sn * o.v * 0.4, cs * o.v * 0.4, 0.8, 3.6, 1.3, 0.5, 0.8); }
+      if (o.v > 2 && far < 110 && (o.med || (o.kind === 'wait' && o.v < 26))) {         // (it pulls out hard, or tears along the dirt: a plume off its tyres)
+        this.dustT -= c.dt; if (this.dustT <= 0 && c.dt > 0) { this.dustT = c.low ? 0.07 : 0.045; F.emit(SMOKE, o.x - sn * 2.2, y + 0.4, o.z - cs * 2.2, sn * o.v * 0.35 + Math.random() - 0.5, 1.2 + Math.random(), cs * o.v * 0.35 + Math.random() - 0.5, 1.2 + 0.5 * Math.random(), 1, 4.4, 0.92, 0.76, 0.54, 0.6); }
       }
       const fx = sn * 2.4, fz = cs * 2.4;
       if (o.kind === 'back' || o.kind === 'wait' || (o.kind === 'mouth' && o.hot)) for (let e = -1; e <= 1; e += 2) F.add(GLOW, x + fx + cs * e * 0.6, y + 0.68, z + fz - sn * e * 0.6, 0, 0, 0, 0.55 + 0.35 * night, 3.2, 1.5, 1.42, 1.25, 0);
