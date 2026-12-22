@@ -933,7 +933,7 @@ export class Game {
     this.syncLive();
     const q = this.live;                 // the live preset: the governor's draw distance and scenery reach the world
     this.roads = new Roads(this.net, q); this.scene.add(this.roads.group);
-    this.terrain = new Terrain(this.net, q); this.scene.add(this.terrain.group);
+    this.terrain = new Terrain(this.net, q, () => this.env.daylight); this.scene.add(this.terrain.group);
     if (!this.traffic) { this.traffic = new Traffic(this.net); this.scene.add(this.traffic.group); }
     this.traffic.viewAhead = q.drawDistance * 0.95;
     this.env.setFlareOccluders([this.roads.group, this.traffic.group], [this.terrain.group], (o, d) => this.car.sunBlocked(o, d));

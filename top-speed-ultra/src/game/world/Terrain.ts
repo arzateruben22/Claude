@@ -5,6 +5,7 @@
 // goes below sea level.
 
 import * as THREE from 'three';
+import { freewayBowl, onPlaza, stadiumX, stadiumZ } from '../anaheim/FreewayBowl';
 import { Network } from './Network';
 import { STEP, ORIGIN, Path } from './Path';
 import * as P from '../road/props';
@@ -30,7 +31,7 @@ export class Terrain {
   private mat: THREE.MeshStandardMaterial;
   private sea: THREE.Mesh;
 
-  constructor(private net: Network, private q: QualityPreset) {
+  constructor(private net: Network, private q: QualityPreset, private daylight = () => 1) {
     const g = T.ground();
     this.mat = new THREE.MeshStandardMaterial({ map: g.map, normalMap: g.normalMap, normalScale: new THREE.Vector2(0.8, 0.8), vertexColors: true, roughness: 1 });
     this.group.name = 'terrain';
@@ -102,6 +103,7 @@ export class Terrain {
       const m = o as THREE.Mesh;
       if ((m as unknown as THREE.InstancedMesh).isInstancedMesh) (m as unknown as THREE.InstancedMesh).dispose();
       else if (m.geometry && m.userData.own) m.geometry.dispose();
+      if (m.userData.ownBowlMaterial) (m.material as THREE.Material).dispose();
     });
   }
 
@@ -208,6 +210,9 @@ export class Terrain {
     const group = new THREE.Group(); group.position.set(x0 - ORIGIN.x, 0, z0 - ORIGIN.z);
     const mesh = new THREE.Mesh(geo, this.mat); mesh.receiveShadow = true; mesh.userData.own = true;
     group.add(mesh);
+    if (tx === Math.floor(stadiumX / TILE) && tz === Math.floor(stadiumZ / TILE)) {
+      group.add(freewayBowl(x0, z0, this.net.ground(stadiumX, stadiumZ), this.daylight));
+    }
     if (lod === 0) this.scenery(group, tx, tz, (x, z) => {
       const fi = clamp((x - x0) / sp, 0, n - 1.001), fj = clamp((z - z0) / sp, 0, n - 1.001), i = Math.floor(fi), j = Math.floor(fj), a = fi - i, b = fj - j;
       // Match the rendered triangle, including the diagonal on a cut bank.
@@ -259,7 +264,9 @@ export class Terrain {
     const r = rng(tx * 7919 + tz * 104729 + 17), r2 = rng(tx * 31 + tz * 17 + 5);   // r2: the palms' lean, crown size and yaw
     const r3 = rng(tx * 6971 + tz * 3571 + 101);                                         // r3: each building's plan and look
     const plans = dens < 0.6 ? 2 : 4;                    // Low (the phone tier) folds the gabled plans into the hipped ones: fewer draw calls
+    const nearPlaza = Math.abs(x0 - stadiumX) <= TILE + 220 && Math.abs(z0 - stadiumZ) <= TILE + 320;
     const clear = (x: number, z: number, m: number) => {
+      if (nearPlaza && onPlaza(x, z, m)) return false;
       for (const h of net.near(x, z, m + 2)) if (h.d > h.path.paveL - m && h.d < h.path.paveR + m && h.s > -m && h.s < h.path.len + m) return false;
       return true;
     };

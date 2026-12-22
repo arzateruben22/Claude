@@ -5,6 +5,7 @@ import { build } from 'esbuild';
 const { outputFiles } = await build({
   stdin: { contents: `
     export { District } from './src/game/anaheim/District';
+    export { freewayBowl, stadiumX, stadiumZ } from './src/game/anaheim/FreewayBowl';
     export { CityFx } from './src/game/anaheim/CityFx';
     export { COURTS } from './src/game/anaheim/LotSurface';
     export { ORIGIN, EDGE, LOT_START, PLAN } from './src/onfoot/lot57/coords';
@@ -153,3 +154,24 @@ assert(rays > 0);
 console.log('PASS', rays, 'city ribbon and beam vertices clear of both sites');
 lights.dispose();
 district.dispose();
+
+// The freeway sees the same low layer even before the district preview is built.
+// Compare every vertex after translation, including the gate and the sign's tip.
+const x0 = Math.floor(M.stadiumX/480)*480, z0 = Math.floor(M.stadiumZ/480)*480;
+const distant = M.freewayBowl(x0,z0,47,()=>1), xyz = distant.geometry.attributes.position;
+let i = 0;
+const check = (_, colour, v) => {
+  for (let j=0; j<v.length; j+=3, ++i) {
+    assert(Math.abs(xyz.getX(i)+x0-ORIGIN.x-v[j]) < .001);
+    assert(Math.abs(xyz.getY(i)-47-v[j+1]) < .001);
+    assert(Math.abs(xyz.getZ(i)+z0-ORIGIN.z-v[j+2]) < .001);
+  }
+};
+const compare = {quad:check,tri:check};
+M.ballpark(compare,0); M.rSign(compare,0);
+assert.equal(i,xyz.count);
+assert.equal(distant.material.map,null);
+assert.equal(distant.castShadow,false);
+assert.equal(distant.geometry.index.count/3,1658);
+console.log('PASS freeway silhouette',i,'shared corners, 1658 triangles, no maps or shadow pass');
+distant.geometry.dispose(); distant.material.dispose();
