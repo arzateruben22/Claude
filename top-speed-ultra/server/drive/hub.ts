@@ -2,7 +2,7 @@
 // each room's own object holds one of these with that one room in it (server/rooms/src/drive.ts); the total across rooms
 // is the directory's (directory.ts). A trusted socket adapter supplies account id, age band, social permission and block
 // list. A snapshot never can.
-import { BANK_SECONDS, identity, motion, validSnapshot, type Relay, type Tune } from './protocol.ts';
+import { BANK_SECONDS, NOTHING, identity, motion, validSnapshot, type Budget, type Relay, type Tune } from './protocol.ts';
 import type { Roads } from './roads.ts';
 
 export interface Principal {
@@ -13,6 +13,7 @@ export interface Principal {
 export const SEATS=8;
 const MAX_ROOMS=32, MAX_ACCOUNTS=512;
 const SILENT_MS=3000, SOLO_MS=10*60_000;
+const SHOVE_MS=5000; // another car can shove this one so often, and no oftener
 const IDLE_M=10; // a car that has not moved this far is parked
 export const RESERVE_MS=5*60_000; // how long a dropped driver's seat waits
 const ALPHABET='BCDFGHJKLMNPQRSTVWXYZ23456789';
@@ -59,7 +60,8 @@ interface Member {
   refusals:number;
   lastReset:number;
   lastReport:number;
-  balance:number;
+  budget:Budget;
+  lastShove:number;
   // The quickest message so far, phone clock to server clock in ms, and the time given for slower ones before it, s.
   quickest:number;
   given:number;
@@ -154,7 +156,7 @@ export class DriveHub {
   private newSeat(accountId:string,code:string,label:string,host:boolean):Member {
     const now=this.clock();
     return {accountId,code,id:crypto.randomUUID(),label,host,active:now,parked:{x:NaN,z:NaN,since:now},live:true,
-      meter:new Meter(15,now),refusals:0,lastReset:-Infinity,lastReport:-Infinity,balance:0,quickest:Infinity,given:0};
+      meter:new Meter(15,now),refusals:0,lastReset:-Infinity,lastReport:-Infinity,budget:NOTHING,lastShove:-Infinity,quickest:Infinity,given:0};
   }
 
   join(principal:Principal, code?:string, blocked:readonly string[]=[]) {
@@ -203,7 +205,7 @@ export class DriveHub {
       // rapid reconnect must not buy another free starting position.
       user.id=crypto.randomUUID();
       if (now-user.active>=SILENT_MS) {
-        user.last=undefined; user.balance=0; user.given=0; user.refusals=0; user.airborneAt=undefined;
+        user.last=undefined; user.budget=NOTHING; user.given=0; user.refusals=0; user.airborneAt=undefined;
       } else if (user.last) {
         user.last={...user.last,id:user.id};
         user.restarting=true;
@@ -268,7 +270,7 @@ export class DriveHub {
     // A new socket starts numbering again. Retain the trusted physical
     // anchor and previous valid sequence on corrections until it succeeds.
     const previous=user.restarting && user.last ? {...user.last,seq:-1,t:-1} : user.last;
-    let balance=0, late=0;
+    let budget=NOTHING, late=0, shoved=false;
     if (reset) {
       const bad=identity(previous,packet,this.tune);
       if (bad) return reject(bad);
@@ -282,10 +284,14 @@ export class DriveHub {
       // Two messages' own times show when the earlier one was held up on its way: a drive that starts on a bad line. The
       // phone's clock is only a claim, so all of it together never comes to more than the time a car may have in hand.
       if (previous && !user.restarting) late=Math.min(BANK_SECONDS-user.given,Math.max(0,user.quickest-now+packet.t)/1000);
-      const result=motion(previous,packet,now,user.balance,this.tune,late);
+      let result=motion(previous,packet,now,user.budget,this.tune,late);
+      if (result==='speed' && now-user.lastShove>=SHOVE_MS) {
+        result=motion(previous,packet,now,user.budget,this.tune,late,true);
+        shoved=typeof result!=='string';
+      }
       if (typeof result==='string') return reject(result);
       if (!this.roads.covers(packet) || (user.last && !this.roads.permits(user.last,packet))) return reject('road');
-      balance=result;
+      budget=result;
     }
     // Never treat a sustained airborne position as a road. The longest
     // legitimate hop is 2.5 s plus a tick for uneven delivery.
@@ -298,7 +304,8 @@ export class DriveHub {
     user.given+=late;
     user.restarting=false;
     user.refusals=0;
-    user.balance=balance;
+    user.budget=budget;
+    if (shoved) user.lastShove=now;
     user.last=packet;
     if (!(Math.hypot(packet.x-user.parked.x,packet.z-user.parked.z)<IDLE_M)) user.parked={x:packet.x,z:packet.z,since:now};
     const recipients=this.peers(accountId).map(v=>v.id);

@@ -46,13 +46,25 @@ export const STEP_SECONDS = .6;
 export const BANK_SECONDS = 3;
 const JITTER_SECONDS = .1;
 
-/** The car's balance after this move, or why not. Below 0: seconds in hand, for messages a bad line held back and now
- *  brings together. Above 0: metres ahead of its time. `late` is time the last message is now known to have lost on the way. */
-export function motion(previous:Relay|undefined, p:Snapshot, now:number, balance:number, tune:Tune, late=0) {
+/** What a car has in hand, or owes, on the server's clock */
+export interface Budget {
+  /** below 0: seconds in hand, for messages a bad line held back and now brings together. Above 0: metres ahead of its time */
+  road:number;
+  /** above 0: m/s ahead of what the car can have gained by now. Below 0: what it may still catch up. Never more of that
+   *  than its seconds in hand are worth, so a car that is simply driving has none */
+  pull:number;
+}
+export const NOTHING:Budget={road:0,pull:0};
+/** Traffic can shove a slow or standing car. That is no engine: it takes nobody past a fast truck's speed, m/s */
+export const SHOVE_SPEED=40;
+
+/** The car's budget after this move, or why not. `late` is time the last message is now known to have lost on the way.
+ *  `shoved` is true when a shove by traffic may explain it (hub.ts allows one every few seconds). */
+export function motion(previous:Relay|undefined, p:Snapshot, now:number, had:Budget, tune:Tune, late=0, shoved=false):Budget|string {
   const bad=identity(previous,p,tune);
   if (bad) return bad;
-  if (!previous) return 0;
-  const a=previous;
+  if (!previous) return NOTHING;
+  const a=previous, balance=had.road;
   // Budget only server time. An early message can borrow a single tick, not one tick per packet.
   // The half-metre quantisation tolerance is also cumulative, even at rest.
   const elapsed=Math.max(0,(now-a.at)/1000);
@@ -63,8 +75,11 @@ export function motion(previous:Relay|undefined, p:Snapshot, now:number, balance
   const have=elapsed+Math.max(0,-balance)+late, over=travelled-speed*have;
   // A pose the phone skipped inside a held-up bunch is a longer step, paid from the time in hand.
   const dt=Math.min(Math.max(elapsed,speed>0 ? Math.min(have,distance/speed) : 0)+JITTER_SECONDS,STEP_SECONDS);
-  // A wall hit can stop a car immediately. Accelerating away is still bounded.
-  if (after-before>35*dt+.5) return 'speed';
+  // A wall hit can stop a car immediately. Speeding up is paid for in time, like distance: braking earns nothing, and the
+  // jitter is lent once, not with every message.
+  const rate=CAR_LIMITS[p.car].pull[tune], ahead=had.pull+Math.max(0,after-before)-rate*(elapsed+late);
+  const excess=ahead>.5+rate*JITTER_SECONDS;
+  if (excess && !(shoved && after<=SHOVE_SPEED)) return 'speed';
   if (over>.5+speed*JITTER_SECONDS || distance>.5+speed*dt ||
       Math.abs(p.y-a.y)>.5+25*dt || Math.abs(p.lift-a.lift)>.5+20*dt) return 'teleport';
   // Compare against the velocity vector, not the direction of the bonnet.
@@ -73,5 +88,6 @@ export function motion(previous:Relay|undefined, p:Snapshot, now:number, balance
   if (Math.abs(side)>.5+14*dt || along*Math.sign(a.v+p.v)<-.5-5*dt) return 'teleport';
   // A wall impact may spend the last borrowed tick while stopping.
   // Scale the carry to the new speed so a stationary follow-up can settle.
-  return over>0 ? Math.min(.5+after*JITTER_SECONDS,over) : -Math.min(BANK_SECONDS,have-(speed>0 ? travelled/speed : 0));
+  const road=over>0 ? Math.min(.5+after*JITTER_SECONDS,over) : -Math.min(BANK_SECONDS,have-(speed>0 ? travelled/speed : 0));
+  return {road,pull:excess ? 0 : Math.max(rate*Math.min(0,road),ahead)};
 }

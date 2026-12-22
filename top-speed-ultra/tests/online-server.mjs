@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 import { DriveHub } from '../server/drive/hub.ts';
-import { CHARACTERS, STEP_SECONDS, maxSpeed } from '../server/drive/protocol.ts';
+import { CHARACTERS, STEP_SECONDS, maxSpeed, motion } from '../server/drive/protocol.ts';
 import { REACH, Roads } from '../server/drive/roads.ts';
 import { checkLimits, driveLimits } from '../server/drive/limits.mjs';
 import { CAR_LIMITS, CAST_IDS } from '../src/net/driveLimits.ts';
@@ -316,6 +316,67 @@ test('a false phone clock and every trick with silence gain three seconds of roa
     }
     assert(z>v*50);
   }
+});
+
+test('no car speeds up harder than its own engine for long: the jitter is lent once, not with every message',()=>{
+  const open={covers:()=>true,permits:()=>true};
+  for(const car of Object.keys(CAR_LIMITS)) for(const tune of ['race','unleashed']) for(const every of [67,100,200]) for(const stand of [0,1,5000]) {
+    const pull=CAR_LIMITS[car].pull[tune], goal=Math.min(100,maxSpeed(car,tune)), from=stand===1?20:0;
+    const {hub,time}=setup(open,{tune});
+    let ms=0, seq=0, z=0, v=from;
+    const send=(v2,z2)=>hub.submit(host,frame(seq++,{car,t:ms,v:v2,z:z2}));
+    assert(send(v,z).ok);
+    // Five minutes of steady driving, or five seconds at a light, then as hard as the server will have it.
+    for(const wait=stand===1?60000:stand;ms<wait;) { ms+=100; time(ms); z+=v*.1; assert(send(v,z).ok); }
+    const start=ms;
+    while(v<goal && ms<start+60000) {
+      ms+=every; time(ms);
+      for(const gain of [60,20,8,4,2,1,.5]) {
+        const next=Math.min(goal,v+gain*every/100);
+        // What a cheat would send: refused, it tries less. (A new room each time would be the same.)
+        const before=structuredClone(hub.players?.get?.(host)?.budget), ack=motion({v,x:0,y:0,z,travel:0,lift:0,seq:0,t:0,at:ms-every,car,plate:'OC0123',paint:0xabc123,character:'mateo-reyes'},frame(1,{car,t:ms,v:next,z:z+(v+next)/2*every/1000}),ms,before,tune);
+        if(typeof ack==='string') continue;
+        z+=(v+next)/2*every/1000; assert(send(next,z).ok); v=next;
+        break;
+      }
+      if(ms-start>50000) assert.fail('it never got there');
+    }
+    const took=(ms-start)/1000, honest=(goal-from)/pull, hand=stand>1?3:0;
+    assert(took>=honest-hand-.35,`${car} ${tune}, a message every ${every} ms: ${from} to ${goal} m/s in ${took} s, its engine needs ${honest.toFixed(1)}`);
+  }
+});
+test('a car flat out from a standing start is never refused, whatever its line does',()=>{
+  const open={covers:()=>true,permits:()=>true};
+  let seed=77; const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  for(const car of Object.keys(CAR_LIMITS)) for(const tune of ['race','unleashed']) for(let trial=0;trial<30;trial++) {
+    const pull=CAR_LIMITS[car].pull[tune]/1.25, top=CAR_LIMITS[car].top[tune], {hub,time}=setup(open,{tune});
+    let at=0, held=0, z=0, v=0;
+    for(let i=0;i<300;i++) {
+      if(rnd()<.02) held=i*100+300+rnd()*2200;                       // the line goes quiet, then lets everything go at once
+      const crash=rnd()<.01, next=crash ? v*rnd() : Math.min(top,v+pull*.1);
+      if(i) z+=(v+next)/2*.1; v=next;
+      if(rnd()<.05) continue;                                        // the phone skipped one
+      at=Math.min(Math.max(at,held,i*100+30-20*Math.log(1-rnd())),at+2900);
+      time(at);
+      const ack=hub.submit(host,frame(i,{car,v,z}));
+      assert(ack.ok,`${car} ${tune}, drive ${trial}, message ${i} at ${v.toFixed(1)} m/s: ${ack.reason}`);
+    }
+  }
+});
+test('traffic can shove a slow car, once in five seconds and never past forty metres a second',()=>{
+  const {hub,time}=setup();
+  let ms=0, seq=0, z=0;
+  const send=(v,step)=>{ ms+=100; time(ms); const ack=hub.submit(host,frame(seq++,{t:ms,v,z:z+step})); if(ack.ok) z+=step; return ack; };
+  assert(send(5,0).ok);
+  // Hit from behind at a light: 5 to 27 m/s between two messages. Then braking, and the same again too soon.
+  assert(send(27,2).ok);
+  for(let i=0;i<20;i++) assert(send(5,.5).ok);
+  assert.equal(send(27,2).reason,'speed');
+  assert(send(5,.5).ok);
+  for(let i=0;i<30;i++) assert(send(5,.5).ok);
+  assert(send(27,2).ok);
+  for(let i=0;i<60;i++) assert(send(27,2.7).ok);
+  assert.equal(send(41,3).reason,'speed');
 });
 
 test('standing still while claiming speed saves up three seconds, not more',()=>{
