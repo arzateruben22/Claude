@@ -31,6 +31,9 @@ export interface Profile {
   story: { done: string[]; read: string[] };   // story.ts: jobs done and messages read
   achievements: string[];
   created: number;
+  /** (2026-12-21) pictures fans took of Chad on foot ("Fan Club", src/onfoot/engine/fan-club-view.ts): a number only,
+   *  for a later Driver page line; it changes nothing else. The walking pages add to it in storage directly. */
+  fanPhotos?: number;
 }
 
 export const AVATARS = [
@@ -100,7 +103,13 @@ export function loadProfile(): Profile {
     return profile;
   } catch { return fresh(); }
 }
-export function saveProfile(p: Profile) { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* a convenience */ } }
+export function saveProfile(p: Profile) {
+  try {
+    // (Fan Club) the walking pages count pictures in storage while this copy is held: the larger count is kept
+    try { const was = JSON.parse(localStorage.getItem(KEY) ?? 'null')?.fanPhotos; if (typeof was === 'number' && isFinite(was) && was > (p.fanPhotos ?? 0)) p.fanPhotos = was; } catch { /* a convenience */ }
+    localStorage.setItem(KEY, JSON.stringify(p));
+  } catch { /* a convenience */ }
+}
 
 // what a stretch of driving earns: XP and credits, plus anything newly unlocked
 export interface Earned { xp: number; credits: number; levelUp: number | null; unlocked: string[] }
