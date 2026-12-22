@@ -13,6 +13,8 @@ import type { P2 } from './geom';
 
 export const CELL = 0.5;
 export const RADIUS = 0.3;
+/** the A* heap, one for every grid (a search runs start to finish; schefller/levels.ts adds a grid per storey) */
+let HEAP: { heap: Int32Array; hf: Float32Array } | null = null;
 
 export class WalkGrid {
   readonly nx: number; readonly nz: number;
@@ -27,7 +29,7 @@ export class WalkGrid {
     const n = this.nx * this.nz;
     this.region = new Uint8Array(n); this.raised = new Uint8Array(n); this.road = new Uint8Array(n); this.free = new Uint8Array(n);
     this.g = new Float32Array(n); this.from = new Int32Array(n); this.seen = new Uint32Array(n); this.closed = new Uint32Array(n);
-    this.heap = new Int32Array(1 << 20); this.hf = new Float32Array(1 << 20);
+    ({ heap: this.heap, hf: this.hf } = HEAP ??= { heap: new Int32Array(1 << 20), hf: new Float32Array(1 << 20) });
   }
   ix(x: number) { return Math.floor((x - this.x0) / CELL); }
   iz(z: number) { return Math.floor((z - this.z0) / CELL); }
@@ -36,7 +38,7 @@ export class WalkGrid {
   idx(x: number, z: number) { const i = this.ix(x), j = this.iz(z); return i < 0 || j < 0 || i >= this.nx || j >= this.nz ? -1 : j * this.nx + i; }
   inRegion(x: number, z: number) { const k = this.idx(x, z); return k >= 0 && this.region[k] === 1; }
   isFree(x: number, z: number) { const k = this.idx(x, z); return k >= 0 && this.free[k] === 1; }
-  height(x: number, z: number) { const k = this.idx(x, z); return k >= 0 && this.raised[k] ? 0.15 : 0; }
+  height(x: number, z: number): number { const k = this.idx(x, z); return k >= 0 && this.raised[k] ? 0.15 : 0; }
   isRoad(x: number, z: number) { const k = this.idx(x, z); return k >= 0 && this.road[k] === 1; }
 
   // ------------------------------------------------------------------ painting the layers
