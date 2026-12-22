@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { gpuMemInit } from './gpu-mem.mjs';
 import assert from 'node:assert/strict';
-const [file='dist/onfoot/index.html', out='tests/out/schefller', units='low,ultra', views='sign,near,far', hours='12.5,18.5,20.75'] = process.argv.slice(2);
+const [file='dist/onfoot/index.html', out='tests/out/schefller', units='low,ultra', views='sign,near,far', hours='12.5,16.65,20.75'] = process.argv.slice(2);
 assert.ok(existsSync(file), 'Needs the on-foot build. Run npx vite build --config src/onfoot/vite.config.ts first.');
 const cams = {
   sign:[39.25,1.8,-33,68,21,-108],
@@ -40,7 +40,7 @@ try {
     await page.waitForFunction(f=>window.__onfoot.frames>=f+3,first);
     const label=name+'-'+q+'-'+hour;
     await page.screenshot({path:resolve(out,label+'.jpg'),quality:80});
-    const stats=await page.evaluate(()=>{let s=window.__onfoot.stats(),m=window.__gpuMem.snap();return {q:s.quality,calls:s.calls,tris:s.triangles??s.tris,tex:m.tex,total:m.total,peak:m.peak,lost:m.lost}});
+    const stats=await page.evaluate(()=>{let s=window.__onfoot.stats(),m=window.__gpuMem.snap();return {q:s.quality,clock:window.__onfoot.clock().label,night:window.__onfoot.clock().night,calls:s.calls,tris:s.triangles??s.tris,tex:m.tex,total:m.total,peak:m.peak,lost:m.lost}});
     console.log(label,JSON.stringify(stats));assert.equal(stats.lost,0);assert.equal(stats.q,q);
    }
   }
