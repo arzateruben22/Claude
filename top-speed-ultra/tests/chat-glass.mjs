@@ -80,7 +80,8 @@ async function talk(v, s) {
       if (v === 'vv') {
         const m = await page.evaluate(() => ({ chat: getComputedStyle(document.getElementById('chatBtn')).display, say: window.__onfoot.speech().shown }));
         check(`${at}: the chat button steps aside; only the talk's own bubble`, m.chat === 'none' && m.say.length <= 1, `${m.chat}, ${m.say.map((x) => x.name)}`);
-        if (s === 'l' && r.eyes?.front) { const p = await page.evaluate(() => document.getElementById('talkPanel').getBoundingClientRect().top); check(`${at}: the panel is clear of the speaker's face`, p > r.eyes.y + 8, `eyes at ${Math.round(r.eyes.y)}, the panel from ${Math.round(p)}`); }
+        // (2026-12-22: from their drawn eyes; it was a point 1.6 m over the floor, 20 px under Aisha's real ones. Down to the mouth, 0.08 m under)
+        if (s === 'l') { const p = await page.evaluate((id) => ({ top: document.getElementById('talkPanel').getBoundingClientRect().top, e: window.__onfoot.headAt(id) }), r.id); check(`${at}: the panel is clear of the speaker's eyes and mouth`, p.e && p.top > p.e.y + Math.max(8, 0.08 * p.e.m), `eyes at ${p.e?.y}, ${p.e?.m} px a metre, the panel from ${Math.round(p.top)}`); }
       }
       await type(page, s, 'Offside is offside'); await settle(page);
       await sized(`${at}: typing`, page, '#chatBox .cg-type', { ...safe, b: 0 });
