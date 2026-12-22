@@ -35,7 +35,33 @@ Ultra. The list is in `PROJECT_OC_APP_STORE.md`. `CLAUDE.md` already has the own
   no account to hold it, and asking for one before a free try would be worse.
 
 **Proof**
-@@PROOF@@
+Joined with `claude/pursuit-one` at 18f7937b (v96.1) and tested 2026-12-22, 12:30 to 3:11 PM PT, on a shared machine in software rendering. "Final" is the
+build of 2:26 PM PT. Results marked (a) ran on the first joined build of 12:32 PM, (b) on the one of 1:08 PM. Between those and the
+final build only the Ultra sheet's layers, two words and the Founder card's two lines changed.
+- Final: `npm run build` and both walking pages, exit 0. `store:check`: "catalog ok: 26 skus", server catalog in sync. (b) `tsc --noEmit -p .`: exit 0.
+- Final, server and Node: `founder-run` 58/58, `serial-webhook` 25/25, `run-local.sh` PASS (58 forbidden calls refused), `ultra-accounts` exit 0 (12/12
+  on (a)), `founder-200` 34/34, `founder-extras` all passed, `ultra-addon` 19/19, `apple-iap` 4/4. (a) `progress` 109/109.
+- `ultra-addon-page.mjs`: flow and founder 10/10 on the final build; a lost picture, a phone on its side and a phone that can't run it 5/5 on (b).
+- **One check fails and stays failing:** "the same drive in both looks, number for number" (trace, 1/2 on (b)). Traffic is made as far as the look can see:
+  855 m ahead in Retro Low, 2,280 m in Ultra (86 cars against 228, the same number per kilometre). With that reach made equal, 90 s of Free Drive
+  and 90 s of Pursuit are identical, 4,140 numbers each. Making them equal for good would change the live game's look or a phone's load: the owner's to decide.
+- `founder-fire.mjs --high`: 26/26 on (b). Retro ribbons at 155 mph: 8.6 % of the view wide, 0.2 % of rows a thin wire.
+- `founder-emblem.mjs`: 15/15 on the final build. All 333 numbers read back off the wheel in 5,328 pictures (day, night, eight turns). An earlier run
+  failed on 309: the reader cut half way to the brightest stone, and the light that runs round the ring moves that. It cuts at the widest gap now, and
+  the gap must be over 20 % of the range (worst: 36 %). The emblem's code did not change.
+- Regression groups: (a) boot 27/27, render 34/34, modes 28/28, economy-garage 5/5, economy-hyper 3/3. Final: store-founders 5/5; store and store-live 30/30 (29/30
+  before: the test's list of cards lacked the Ultra card). The reveal stage: at 390 x 844 2/2; the garage card 2/2 (run alone it first timed out, 1/2: it began in a drive and now goes to the menu first).
+- (b) `ultra-loss.mjs` 32 of 32. (a) `transitions.mjs` PASS.
+- (a) `phone-budget.mjs`, which measures and has no limit: Pursuit in Retro Low 378 draw calls, 809k triangles, 93.5 MB of graphics memory by its model (peak 127.2);
+  in Ultra 867 calls, 3,482k, 261.7 MB (peak 294.7).
+- iPhone build: ok. `app-build.mjs --only=app,store` 16/18. Both failures count a `blob:` address made inside the page (a menu car's picture) as a request; one of
+  the two was already on record before this work.
+- `dist/artifact.html`: 15,304,443 bytes before, 15,310,989 after (+6.5 KB).
+- **Found by the page test and fixed:** the checkout opened behind the Ultra sheet, so Buy led nowhere. The lost-picture card would have been behind it too.
+- The Founder card in the Store names the flames and the emblem now (`looks` in `catalog.json`), as the brief says to once that branch is in. That
+  also ends the block that kept live keys from selling the Founder Edition; the store is still in test mode.
+- New pictures, all looked at: `control/gfx/founder-fire-2026-12-21/final-2026-12-22/`. The Retro ribbons are broad and torn; thin red seams show when enlarged.
+- Not run: the full suite; a real iPhone. "Prototype 01" in the garage's description of the car waits for the owner.
 
 ---
 
@@ -16830,7 +16856,8 @@ Tests, brought up to date 2026-12-22 ~6:46 AM PT (the last code change is commit
   0.037 ms a frame here, 0.020 on a quieter run; the light's breath is 16 % from brightest to dimmest (8 % each way).
 - `node tests/founder-emblem.mjs`: "all 12 passed" on the build of 7:08 PM PT. The emblem's code has not changed since; not run
   again on the final build.
-- **Not run on any finished pass:** the regression groups (`boot,render,modes,economy-garage,economy-hyper,store-founders`) and
+- **Brought up to date 2026-12-22: the checks listed here as not run have been run on the joined build; the results are in the Ultra graphics entry at the top.**
+- **Not run on any finished pass (at the time):** the regression groups (`boot,render,modes,economy-garage,economy-hyper,store-founders`) and
   `tests/phone-budget.mjs`. A `boot,modes` run at 7:15 PM PT had 9 passes and then lost its browser when the machine
   restarted; that is no result either way. Later the queue for a machine slot gave them no turn in over two hours of waiting.
 - **Not as good as it should be:** in Retro (the phone default) at about 155 mph the ribbons' far ends come out as thin straight
@@ -17247,7 +17274,8 @@ its once-only items need `settled: isSettled(s)` where `takeBack` in `cars.ts` s
   `ultra-accounts.mjs` ran to its end, nothing cancelled or skipped.
 - `founder-200.mjs` "34/34 passed"; `founder-extras.mjs` "all passed"; `apple-iap.mjs` 4 of 4; `progress.mjs` "109 of 109 checks
   passed"; `npm run store:check` "catalog ok"; `npx tsc --noEmit -p .` clean; `npm run build` ok.
-- **Not run after the repair: every browser check, and the iPhone build.** That is `regression.mjs
+- **Brought up to date 2026-12-22: the checks listed here as not run have been run on the joined build; the results are in the Ultra graphics entry at the top.**
+- **Not run after the repair (at the time): every browser check, and the iPhone build.** That is `regression.mjs
   --only=store,store-founders,store-live`, the garage checks (with the new one for the locked card), the card's reveal check and
   `app-build.mjs --only=app,store`. They waited in the machine's queue for more than two hours, twice, and never got a turn. Their
   new and changed lines have therefore never been executed. **Run them before this merges.**
