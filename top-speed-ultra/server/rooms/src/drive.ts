@@ -173,31 +173,35 @@ export class DriveObject {
       for (const peer of result.recipients) this.send(peer,{type:action,packet:result.packet});
       return;
     }
+    if (action!=='block' && action!=='report' && action!=='remove') return refuse('packet');
+    // A failed write needs a visible response even after this room has
+    // hidden the blocked car. Only echo one of the three fixed actions.
+    const failed=(reason:string)=>this.send(id,{type:'error',ok:false,reason,action});
     if (typeof m.id!=='string' || m.id===id || !(action==='report' ? only('id','why') : only('id'))) return refuse('packet');
     if (action==='block') {
-      if (at-seat.blockAt<1000) return refuse('rate');
+      if (at-seat.blockAt<1000) return failed('rate');
       seat.blockAt=at;
     }
     const target=this.hub.peer(m.id);
-    if (!target) return refuse('peer');
+    if (!target) return failed('peer');
     const why=m.why;
-    if (action==='report' && why!=='abuse' && why!=='cheating' && why!=='other') return refuse('reason');
+    if (action==='report' && why!=='abuse' && why!=='cheating' && why!=='other') return failed('reason');
     const r=action==='block' ? this.hub.block(seat.uid,m.id) :
       action==='remove' ? this.hub.remove(seat.uid,m.id) :
-      action==='report' ? this.hub.report(seat.uid,m.id,why as 'abuse'|'cheating'|'other') : null;
-    if (!r || !r.ok) return refuse(r?.reason ?? 'packet');
+      this.hub.report(seat.uid,m.id,why as 'abuse'|'cheating'|'other');
+    if (!r.ok) return failed(r.reason);
     if (action==='remove') this.drop(m.id,'removed');
     else {
       const store=roomStore(this.env,()=>Date.now());
       try {
         if (action==='block') {
           this.refresh();
-          if (!await store.block(seat.uid,r.accountId,target.label)) return refuse('storage');
+          if (!await store.block(seat.uid,r.accountId,target.label)) return failed('storage');
         } else {
           await store.report({reporter:seat.uid,target:r.accountId,targetHandle:target.label,room:'drive:private',
             why:String(why),lines:[]});
         }
-      } catch { return refuse('storage'); }
+      } catch { return failed('storage'); }
     }
     this.send(id,{type:'ok',action,id:m.id});
   }

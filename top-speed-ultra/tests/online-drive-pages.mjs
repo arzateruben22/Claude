@@ -3,7 +3,7 @@
 // server, account or production connection. A shared clock schedules packet
 // delivery, not car motion: each car runs Game.fastForward at the usual 120 Hz.
 import assert from 'node:assert/strict';
-import {existsSync,mkdirSync} from 'node:fs';
+import {existsSync,mkdirSync,readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {build} from 'esbuild';
@@ -255,54 +255,181 @@ async function moderate(i,action) {
   }
 }
 
-async function hopCrashReset() {
-  let apex=0, crash=0, received=false, landing=false, restarted=false;
-  for(let n=0;n<90;n++) {
-    const event=await pages[0].evaluate(({t,hop,crash,landed})=>{
-      const g=window.__game,d=window.room,p=g.phys;
-      let impact=0;
-      if(crash)g.resetCar();
-      else {
-        if(!hop) g.thrustHop();
-        for(let j=0;j<12;j++) {
-          if(landed)g.fastForward(1/120,{steer:-1,throttle:.2,handbrake:false,brake:0});
-          else g.fastForward(1/120,{},44.704);
-          for(const hit of p.impacts)if(hit.kind==='wall')impact=Math.max(impact,hit.speed);
+// The game takes twelve 120 Hz physics steps to each snapshot. Both network
+// legs vary independently. Sort uplinks by arrival before advancing the hub's
+// clock; never stamp a late snapshot with the sender's simulation time.
+function unevenLink() {
+  const down=[[],[]], lags=new Set();
+  let accepted=0;
+  return {
+    inbox(i,t) {
+      const messages=[];
+      while(down[i][0]?.due<=t)messages.push(down[i].shift());
+      return messages;
+    },
+    exchange(pair,n,corrupt=false) {
+      const start=time;
+      const order=pair.map((event,i)=>({event,i,lag:[60,89,72,90,64][(n+i)%5]}));
+      for(const {event,i,lag} of order.sort((a,b)=>a.lag-b.lag)) {
+        time=start+lag;
+        lags.add(lag);
+        assert.equal(event.code,members[i].code);
+        assert.equal(event.packets.length,1);
+        const {packet:p,type}=event.packets[0];
+        assert.equal(p.t,start);
+        assert.equal(type,event.expectReset?'reset':'state');
+        assert.equal(p.lift,event.lift);
+        const due=time+[84,64,81,60,86][(n+2*i)%5];
+        if(corrupt && i===0) {
+          const bad=hub.submit(source(0),{...p,x:p.x+700});
+          assert(!bad.ok && bad.reason==='teleport' && bad.correction && !bad.disconnect);
+          down[0].push({due,msg:{type:'error',...bad}});
+          continue;
         }
+        const reply=type==='reset'?hub.reset(source(i),p):hub.submit(source(i),p);
+        assert(reply.ok,JSON.stringify({n,i,p,reply}));
+        assert.deepEqual(reply.recipients,[members[1-i].id]);
+        down[1-i].push({due,msg:{type,packet:reply.packet}});
+        accepted++;
       }
-      g.car.update(.1,1,p,false,g.time,g.path);
-      d.frame(t,.1);
-      return {packets:window.events.splice(0),impact,lift:p.altitude,code:d.client.code};
-    },{t:time,hop:apex>0,crash:crash>0,landed:landing});
-    assert.equal(event.code,members[0].code);
-    assert.equal(event.packets.length,1);
-    const {packet:p,type}=event.packets[0];
-    assert.equal(type,crash?'reset':'state');
-    assert.equal(p.lift,event.lift);
-    // One corrupted packet must yield a trusted correction, never move the
-    // game car, and must not shut out the following legitimate update.
-    if(n===0) {
-      const bad=hub.submit(source(0),{...p,x:p.x+700});
-      assert(!bad.ok && bad.reason==='teleport' && bad.correction && !bad.disconnect);
-      assert(await pages[0].evaluate(({bad,time})=>{
-        const d=window.room, p=window.__game.phys, x=p.x;
-        d.receive({type:'error',...bad},time);
-        return d.client.correction?.seq===bad.correction.seq && p.x===x && !!d.client.code;
-      },{bad,time}));
-    } else {
-      const reply=type==='reset'?hub.reset(source(0),p):hub.submit(source(0),p);
-      assert(reply.ok,JSON.stringify({n,p,reply}));
-      received=true;
-      if(type==='reset') {assert.equal(p.v,0);restarted=true;break;}
+      time=start+100;
+    },
+    async finish() {
+      assert.equal(lags.size,5);
+      await both((page,i)=>page.evaluate(inbox=>{
+        for(const {msg,due} of inbox)if(!window.room.receive(msg,due))throw Error('final relay rejected');
+      },down[i]));
+      time+=100;
+      hub.sweep();
+      for(const i of [0,1])assert.deepEqual(hub.peers(source(i)).map(v=>v.id),[members[1-i].id]);
+      return accepted;
+    }
+  };
+}
+
+function networkTick({i,t,inbox,hop,landed,reset,trial}) {
+  const g=window.__game,d=window.room,p=g.phys;
+  let impact=0, corrected=false;
+  for(const {msg,due} of inbox) {
+    const x=p.x;
+    if(!d.receive(msg,due))throw Error('rejected relay '+JSON.stringify(msg));
+    if(msg.type==='error') {
+      if(d.client.correction?.seq!==msg.correction.seq || p.x!==x)throw Error('bad correction');
+      corrected=true;
+    }
+  }
+  const jumping=trial==='jump' && i===0;
+  const before=g.path.id;
+  if(reset && jumping)g.resetCar();
+  else {
+    if(jumping && !hop)g.thrustHop();
+    for(let j=0;j<12;j++) {
+      if(jumping && landed)g.fastForward(1/120,{steer:-1,throttle:.2,handbrake:false,brake:0});
+      else g.fastForward(1/120,{},trial==='jump'?44.704:12);
+      for(const hit of p.impacts)if(hit.kind==='wall')impact=Math.max(impact,hit.speed);
+    }
+  }
+  g.car.update(.1,1,p,false,g.time,g.path);
+  g.updateCamera(.1);
+  const peers=d.frame(t,.1), body=d.fleet.body;
+  if(body.count!==peers.length)throw Error('lost ghost mesh');
+  const model=body.count?{id:peers[0].id,lift:peers[0].lift,y:body.instanceMatrix.array[13]}:null;
+  const expectReset=jumping && reset || trial==='terminal' && before!==g.path.id;
+  return {packets:window.events.splice(0),impact,lift:p.altitude,code:d.client.code,corrected,expectReset,model,
+    x:p.x,y:p.y,z:p.z,speed:p.speed,path:g.path.id,city:g.city?.graph.base,preview:g.approach?.visible};
+}
+
+async function hopCrashReset() {
+  const link=unevenLink();
+  let apex=0, crash=0, received=false, landing=false, restarted=false,corrected=false,seen=0;
+  for(let n=0;n<90;n++) {
+    const t=time;
+    const pair=await both((page,i)=>page.evaluate(networkTick,{trial:'jump',i,t,inbox:link.inbox(i,t),
+      hop:apex>0,reset:crash>0,landed:landing}));
+    const event=pair[0];
+    link.exchange(pair,n,n===0);
+    corrected ||= event.corrected;
+    seen=Math.max(seen,pair[1].model?.lift??0);
+    if(n===1)received=true;
+    if(crash) {
+      assert.equal(event.packets[0].packet.v,0);
+      restarted=true;
+      await both((page,i)=>render(page,i,true,t));
+      break;
     }
     apex=Math.max(apex,event.lift);
     landing ||= apex>1.25 && event.lift===0;
     crash=Math.max(crash,event.impact);
-    time+=100;
   }
-  assert(received && landing && crash>6 && restarted,JSON.stringify({received,apex,crash,restarted}));
-  console.log('PASS rejected 700 m warp, recovered next tick, jump apex m',apex.toFixed(2),'wall impact m/s',crash.toFixed(2),'and Reset');
+  const accepted=await link.finish();
+  assert(received && corrected && landing && crash>6 && restarted && seen>1.25,JSON.stringify({received,corrected,apex,seen,crash,restarted}));
+  console.log('PASS rejected 700 m warp, recovered next tick, jump apex m',apex.toFixed(2),'seen by guest',seen.toFixed(2),
+    'wall impact m/s',crash.toFixed(2),'and Reset, 60–90 ms uplink, accepted',accepted);
 }
+
+// One real CA-55 terminal calls Game.rejoin(). The two CA-57 exits take
+// opposite sides of Orangewood with different local elevations. Place only
+// before joining the trial; the game itself crosses each boundary.
+async function ramps(terminal) {
+  const trial=terminal?'terminal':'Anaheim';
+  const cuts=JSON.parse(readFileSync('src/data/anaheim/drive-exits.json','utf8'));
+  const starts=await both((page,i)=>page.evaluate(({i,terminal,cuts})=>{
+    const g=window.__game, ramp=g.net.paths[terminal?123:i?1142:562];
+    g.leaveCity();g.input.clear();g.traffic.clear();g.traffic.level.perKmLane=0;g.apLane=0;
+    g.lastMain=ramp.inc.find(j=>j.to.main).to;
+    const seam=(terminal?ramp.end:Math.min(ramp.end,cuts[ramp.id][2]))-30;
+    g.placeCar(ramp,seam-(terminal?12+6*i:132),0,12);
+    g.stream(40);g.updateCamera(1);
+    return {id:ramp.id,from:g.lastMain.label};
+  },{i,terminal,cuts}));
+  hub.setEnabled(true);
+  time+=150;
+  const code=await join(0);
+  assert.equal(await join(1,code),code);
+  const link=unevenLink(), frames=terminal?48:124;
+  const progress=starts.map(s=>({...s,road:0,city:0,preview:false,resets:0,maxStep:0,seen:0}));
+  let prev, spread=0, maxDeckError=0, deckSamples=0;
+  for(let n=0;n<frames;n++) {
+    const t=time;
+    const pair=await both((page,i)=>page.evaluate(networkTick,{trial,i,t,inbox:link.inbox(i,t)}));
+    link.exchange(pair,n);
+    for(const [i,f] of pair.entries()) {
+      const a=progress[i], other=pair[1-i];
+      if(f.path===a.id)a.road++;
+      if(f.city!==undefined)a.city++;
+      if(f.preview)a.preview=true;
+      if(f.expectReset)a.resets++;
+      if(prev)a.maxStep=Math.max(a.maxStep,distance(f,prev[i]));
+      assert(f.speed>5 && !f.impact,JSON.stringify({trial,n,i,f}));
+      if(f.model) {
+        assert.equal(f.model.id,members[1-i].id);
+        a.seen++;
+      }
+      if(!terminal && f.city!==undefined && other.city!==undefined && a.city>4 && progress[1-i].city>4) {
+        assert(f.model,'no peer on the other side of Orangewood');
+        spread=Math.abs(f.city-other.city);
+        // Compare actual ghost height with the other game's physics,
+        // translated into this driver's local district coordinates.
+        maxDeckError=Math.max(maxDeckError,Math.abs(f.model.y-(other.y+f.city-other.city)));
+        deckSamples++;
+      }
+    }
+    prev=pair;
+    if(n===frames-1)await both((page,i)=>render(page,i,true,t));
+  }
+  const accepted=await link.finish();
+  assert.equal(accepted,frames*2);
+  for(const a of progress) {
+    assert(a.road>=8 && a.seen>=8,JSON.stringify(a));
+    if(terminal)assert(a.resets===1 && a.maxStep>250 && !a.city,JSON.stringify(a));
+    else assert(!a.resets && a.road>=100 && a.preview && a.city>=8 && a.maxStep<2,JSON.stringify(a));
+  }
+  if(!terminal)assert(spread>1.5 && deckSamples>=8 && maxDeckError<.1,JSON.stringify({spread,deckSamples,maxDeckError}));
+  console.log('PASS',trial,'60–90 ms uplink, accepted',accepted,'no ejections',progress,{spread,deckSamples,maxDeckError});
+  await both(page=>page.evaluate(()=>window.room.close(false)));
+  hub.setEnabled(false);
+}
+
 
 try {
   for(const i of [0,1])pages.push(await boot(i));
@@ -327,14 +454,16 @@ try {
       time+=5000;
       assert(!hub.join(users[1],code).ok,'removed guest rejoined');
     } else {
+      await hopCrashReset();
       await moderate(1,'report');
       await moderate(1,'block');
-      await hopCrashReset();
     }
     await both(page=>page.evaluate(()=>window.room.close(false)));
     hub.setEnabled(false);
     assert.equal(hub.join(users[0]).reason,'disabled');
   }
+  await ramps(true);
+  await ramps(false);
   assert.deepEqual(errors,[]);
   console.log('PASS two real Free Drive pages, inactive public control, invite return, jitter, block, report, host removal and kill switch');
 } finally { await browser.close(); }

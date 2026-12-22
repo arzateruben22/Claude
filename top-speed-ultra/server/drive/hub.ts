@@ -93,6 +93,14 @@ export class DriveHub {
     if (!room || room.banned.has(accountId)) return fail('code');
     if (!old && room.seats.size>=CAP) return fail('full');
 
+    // A reserved room with nobody driving does not spend its solo time.
+    // Count from the last accepted pose, even if a delayed sweep just
+    // noticed the silence. Reconnecting never grants ten fresh minutes.
+    const others=[...room.seats];
+    if (others.length && !others.some(s=>s.live)) {
+      const silentSince=Math.max(room.soloSince,...others.map(s=>s.active));
+      room.soloSince+=Math.max(0,now-silentSince);
+    }
     let user=old;
     if (!user) {
       const labels=new Set([...room.seats].map(s=>s.label));
@@ -115,7 +123,7 @@ export class DriveHub {
       user.active=now;
       user.live=true;
     }
-    if (room.seats.size>=2) room.soloSince=now;
+    if (others.some(s=>s!==user && s.live)) room.soloSince=now;
     this.rememberBlocks(room,accountId,blocked);
     return {ok:true as const, code, id:user.id, label:user.label,host:user.host,chat:false as const};
   }

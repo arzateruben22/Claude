@@ -413,3 +413,35 @@ test('the solo deadline cannot cut a backgrounded host’s five minutes short',(
   const returning=hub.join(player(),joined.code);
   assert(returning.ok && returning.host);
 });
+
+test('host-first return keeps the remaining solo minute and the invite through the next sweep',()=>{
+  for (const explicit of [true,false]) {
+    const {hub,time,joined}=setup();
+    for (let i=0;i<=270;i++) {
+      time(i*2000);
+      assert(hub.submit(host,frame(i,{v:0,z:1})).ok);
+      assert.deepEqual(hub.sweep(),[]);
+    }
+    if (explicit) assert(hub.disconnect(host));
+    time(780000);
+    const back=hub.join(player(),joined.code);
+    assert(back.ok && back.host && back.id!==joined.id);
+    for(let i=0;i<30;i++) {
+      time(780000+i*2000);
+      assert(hub.submit(host,frame(i,{v:0,z:1})).ok);
+      assert.deepEqual(hub.sweep(),[]);
+    }
+    if (explicit) {
+      time(839999);
+      assert(hub.join(player('friend'),joined.code).ok);
+      time(840000);
+      assert.deepEqual(hub.sweep(),[]);
+      assert.equal(hub.peers(host).length,1);
+    } else {
+      // The four idle minutes do not renew the ten-minute solo allowance.
+      time(840000);
+      assert.deepEqual(hub.sweep(),[back.id]);
+      assert.equal(hub.hasRooms,false);
+    }
+  }
+});

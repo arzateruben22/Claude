@@ -144,7 +144,12 @@ test('private Worker link is opt-in, rejects mismatched sockets and restores all
   replace('performance',{now:()=>now});
   replace('requestAnimationFrame',cb=>{frame=cb;return 1;});
   replace('cancelAnimationFrame',()=>{frame=null;});
-  replace('document',{body:{append(){}},createElement(){return {append(){},remove(){},setAttribute(){}};}});
+  let status;
+  replace('document',{body:{append(){}},createElement(){return {
+    textContent:'',append(){},remove(){},setAttribute(name,value){
+      if(name==='role' && value==='status')status=this;
+    },
+  };}});
   let target='wss://wrong.invalid/drive/ws';
   replace('fetch',async (url,opts)=>{
     assert.equal(url.href,origin+'/drive/join');
@@ -182,6 +187,15 @@ test('private Worker link is opt-in, rejects mismatched sockets and restores all
   assert.equal(commands[1].packet.h,0);
   assert.equal(adopted,1);
   link.onmessage({data:JSON.stringify({type:'error',reason:'road'})});
+  assert.equal(status.textContent,'');
+  link.onmessage({data:JSON.stringify({type:'error',reason:'storage',action:'report'})});
+  assert.equal(status.textContent,'Could not confirm your report. Try again.');
+  link.onmessage({data:JSON.stringify({type:'error',reason:'storage',action:'block'})});
+  assert.equal(status.textContent,'Block applies in this room only. Could not save it.');
+  link.onmessage({data:JSON.stringify({type:'error',reason:'rate',action:'report'})});
+  assert.equal(status.textContent,'Please wait before reporting again.');
+  link.onmessage({data:JSON.stringify({type:'ok',action:'report',id})});
+  assert.equal(status.textContent,'Report sent.');
   game.resetCar();
   now=25;frame();
   assert.equal(commands.length,2);

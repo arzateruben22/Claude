@@ -28,7 +28,7 @@ const credentials=accounts.map(()=>crypto.randomUUID());
 const frame=(i)=>({seq:i,t:i*100,x:0,y:0,z:4*i,h:0,travel:0,lift:0,v:40,car:'rossini-gt',paint:1,plate:'OC1234',character:'marcus-bell'});
 
 let epoch=0;
-function fixture(t) {
+function fixture(t, failWrites=false) {
   class Socket extends EventTarget {
     sent=[]; closed=null;
     accept(){}
@@ -72,6 +72,7 @@ function fixture(t) {
       return index<0?new Response(null,{status:401}):Response.json({id:accounts[index]});
     }
     assert.equal(init.headers.Authorization,'Bearer '+env.SUPABASE_SERVICE_KEY);
+    if (failWrites && data) return new Response(null,{status:503});
     switch(u.pathname) {
       case '/rest/v1/ultra_policy':return Response.json([{age_band:age,disabled}]);
       case '/rest/v1/room_bans':return Response.json(bans);
@@ -139,6 +140,23 @@ test('Drive Worker enforces ticket lifetime and counts denied requests',async t=
   assert.equal((await f.connect(nonce)).status,401);
   for(let n=0;n<5;n++)assert.equal((await f.request(0,{code:'!!!!!!'})).status,403);
   assert.equal((await f.request(0)).status,429);
+});
+
+test('failed moderation writes identify the action, hide the blocked driver for this room and keep the drive running',async t=>{
+  const f=fixture(t,true), host=await f.join(0), a=host.last('joined');
+  const guest=await f.join(1,a.code), b=guest.last('joined');
+  for (const action of ['report','block']) {
+    await host.issue({type:action,id:b.id,...(action==='report'?{why:'other'}:{})});
+    assert.deepEqual(host.last('error'),{type:'error',ok:false,reason:'storage',action});
+  }
+  assert.equal(host.last('ok'),undefined);
+  assert.equal(host.last('left').id,b.id);
+  assert.equal(guest.last('left').id,a.id);
+  await guest.issue({type:'state',packet:frame(0)});
+  assert.equal(host.last('state'),undefined);
+  assert.equal(host.closed,null);
+  assert.deepEqual(f.blocks,[]);
+  assert.deepEqual(f.reports,[]);
 });
 
 test('Socket reports, removes, blocks both ways, hides accounts, and stops on the kill switch',async t=>{

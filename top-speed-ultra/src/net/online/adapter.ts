@@ -77,14 +77,20 @@ export class DriveAdapter {
       case 'ok':
         if (typeof m.id!=='string') return false;
         if (m.type==='ok') {
-          if (m.action==='report') return true;
+          if (m.action==='report') { this.ui?.notice('Report sent.'); return true; }
           if (m.action!=='block' && m.action!=='remove') return false;
+          this.ui?.notice(m.action==='block'?'Driver blocked.':'Driver removed.');
           this.hidden.add(m.id);
         }
         this.client.leave(m.id);
         this.ui?.drop(m.id);
         return true;
       case 'error':
+        if (m.action==='report') this.ui?.notice(m.reason==='rate'
+          ? 'Please wait before reporting again.' : 'Could not confirm your report. Try again.');
+        if (m.action==='block') this.ui?.notice(m.reason==='storage'
+          ? 'Block applies in this room only. Could not save it.' : 'Could not block this driver. Try again.');
+        if (m.action==='remove') this.ui?.notice('Could not remove this driver.');
         this.client.refused(m.correction,m.disconnect===true);
         if (m.disconnect===true) this.close(false);
         return true;
@@ -152,6 +158,8 @@ class DriverControls {
   private labels=new Map<string,HTMLButtonElement>();
   private point=new Vector3();
   private panel=document.createElement('div');
+  private status=document.createElement('div');
+  private hideStatus?:ReturnType<typeof setTimeout>;
   constructor(private host:boolean,private send:(m:Command)=>void) {
     this.layer.className='drive-room';
     const style=document.createElement('style');
@@ -166,13 +174,22 @@ class DriverControls {
       .drive-room-actions:not([hidden]) {position:absolute;pointer-events:auto;left:max(5vw,env(safe-area-inset-left));
         bottom:max(6vh,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:6px;align-items:center;
         padding:10px;max-width:min(86vw,340px);border:1px solid #30445c;border-radius:10px;background:#060d19}
-      .drive-room-actions b {flex-basis:100%;color:#9be6ff;font-style:italic}`;
+      .drive-room-actions b {flex-basis:100%;color:#9be6ff;font-style:italic}
+      .drive-room [role=status]:not(:empty) {position:absolute;top:calc(env(safe-area-inset-top) + 12px);
+        left:50%;transform:translateX(-50%);width:max-content;max-width:84vw;padding:9px 12px;
+        text-align:center;border-radius:var(--radius,10px);border:1px solid #506984;background:#060d19}`;
     this.panel.hidden=true;
     this.panel.className='drive-room-actions';
     this.panel.setAttribute('role','group');
-    this.layer.append(style,this.panel);
+    this.status.setAttribute('role','status');
+    this.layer.append(style,this.panel,this.status);
     this.layer.onkeydown=e=>{if (e.key==='Escape') this.hide();};
     document.body.append(this.layer);
+  }
+  notice(text:string) {
+    clearTimeout(this.hideStatus);
+    this.status.textContent=text;
+    this.hideStatus=setTimeout(()=>{this.status.textContent='';},5000);
   }
   private hide() {
     const id=this.panel.dataset.peer;
@@ -237,5 +254,5 @@ class DriverControls {
       }
     }
   }
-  dispose() { this.layer.remove(); this.labels.clear(); }
+  dispose() { clearTimeout(this.hideStatus); this.layer.remove(); this.labels.clear(); }
 }
