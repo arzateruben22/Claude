@@ -63,7 +63,7 @@ export const onBallpark = (x: number, z: number) => ((x - BALLPARK.x) / 175) ** 
 const WHITE = 0xf2efe8, GREY = 0x8b9094, GREY_D = 0x6c7175, DARK = 0x1f2327, GLASS = 0x26323c, WARM = 0xffd9a0;
 const PLINTH = 0x9a9a96, SOFFIT = 0xd9d6cf, SLAB = 0x8a8d90, ROOF = 0xb5b2aa;
 const RED = 0xc9252b, YELLOW = 0xecb51f, BLUE = 0x2a62b8, TEAL = 0x1c9a98, MAGENTA = 0xc21550, ORANGE = 0xe06a1c, ORANGE_D = 0xa94d12;
-const TUBE = 0xff3b52, CORE = 0xfff0ee;
+const TUBE = 0xff3b52, CORE = 0xfff0ee, LETTER = 0xffe2ea;   // (the box's letters are white tubes, as in the owner's picture: they read on the magenta by day)
 const R_RED = 0xd31f2b, NAVY = 0x141d3a, SILVER = 0xcdd2d6, STEEL = 0x2b2f34, BOLT = 0x9aa0a6;
 const STONE = 0xe7dcc0, STONE_D = 0xcdc1a3, GREEN = 0x1f5e40, GREEN_D = 0x174a32, SHADE = 0x23292d, FLAG = 0xcf1f2a;
 const TRUNK = 0x7a6a55, FROND = 0x3f7a3a;
@@ -268,8 +268,8 @@ export function shell(s: Sink, layer: Layer) {
   const big = { w: 2.3, h: 2.9, gap: 0.75 }, small = { w: 1.0, h: 1.15, gap: 0.42 };
   const bigA = b0 + (wide - (9 * big.w + 8 * big.gap)) / 2, smallA = b0 + (wide - (3 * small.w + 2 * small.gap)) / 2;
   if (base) {
-    letters(south, 'neon', TUBE, 'SCHEFLLER', bigA, B.y0 + 0.95, big.w, big.h, big.gap, 0.15, B.out + 0.1);
-    letters(south, 'neon', TUBE, 'THE', smallA, B.y0 + 4.65, small.w, small.h, small.gap, 0.085, B.out + 0.1);
+    letters(south, 'neon', LETTER, 'SCHEFLLER', bigA, B.y0 + 0.95, big.w, big.h, big.gap, 0.15, B.out + 0.1);
+    letters(south, 'neon', LETTER, 'THE', smallA, B.y0 + 4.65, small.w, small.h, small.gap, 0.085, B.out + 0.1);
   } else if (hd) {
     letters(south, 'neon', CORE, 'SCHEFLLER', bigA, B.y0 + 0.95, big.w, big.h, big.gap, 0.05, B.out + 0.13);
     letters(south, 'neon', CORE, 'THE', smallA, B.y0 + 4.65, small.w, small.h, small.gap, 0.03, B.out + 0.13);
