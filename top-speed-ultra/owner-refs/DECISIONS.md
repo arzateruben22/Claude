@@ -2120,6 +2120,11 @@ Cases. By the standing rule every case item but the Tempesta can also be bought 
   The Schefller, the OC Vespera, Luna and the rest of neon Anaheim. Its parts start side by side where they can, get test turns
   first after the Ultra fix, and go live as each one passes instead of waiting for the whole set.
 
+- **2026-12-22, ~8:45 AM PT: The Schefller, the R sign and the stadium must match the pictures.** Owner, with three pictures
+  (`owner-refs/images/schefller-target-2026-12-22/`: building front, building corner, sign and stadium): "Needs to resemble this as
+  closely possible", and "WE NEED ALL UPDATES ASAP!!" One matching shot per picture decides pass or fail. The first build's R stood
+  about 320 m from the lawn and the stadium was a thin strip, so both are being rebuilt.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
