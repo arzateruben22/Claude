@@ -8,6 +8,8 @@ export type Action =
 
 export interface Controls {
   throttle: number;   // 0..1, smoothed
+  gas?: number;       // 0..1, what the driver asks for right now (a pad or key down is 1 at once): the automatic picks its
+                      // gear by it, ahead of the eased pedal. Absent for a scripted driver: the throttle is its foot
   brake: number;      // 0..1, smoothed
   steer: number;      // -1 (left) .. 1 (right), smoothed and speed-limited by the car
   handbrake: boolean;
@@ -68,6 +70,9 @@ export class Input {
   // how much gas the driver asks for (0..1, keys, touch or a pad's trigger): under Auto-drive the car speeds up with it
   // while the autopilot keeps steering (owner, 2026-12-07)
   gasAsked = 0;
+  // on Anaheim's streets (the game sets it) the pedal keeps its slower travel, 0.3 s to the floor; on the freeways it is
+  // down in a sixth of a second, so the car answers at once (owner, 2026-12-21: "faster when accelerating")
+  town = false;
   private keyBound = false;
   // THRUST, the OC Hypercar's jump (owner, 2026-11-16: "make the thrust option to only have the ability to jump over"):
   // Left Shift, D-pad up or the on-screen key. A press queues a Thrust Hop (as J does); holding it does nothing more
@@ -195,11 +200,11 @@ export class Input {
 
     this.steerAsked = steerT !== 0 || (analogSteer !== null && analogSteer !== 0);
     this.brakeAsked = brkT > 0 || (analogBrk ?? 0) > 0.05 || hb;
-    this.gasAsked = Math.max(thrT, analogThr ?? 0);
+    this.gasAsked = c.gas = Math.max(thrT, analogThr ?? 0);
     // ease toward the targets
     const sp = clamp(speed / 70, 0, 1);
     if (analogThr !== null) c.throttle = Math.max(analogThr, thrT);
-    else c.throttle = approach(c.throttle, thrT, thrT > c.throttle ? 3.2 : 6, dt);
+    else c.throttle = approach(c.throttle, thrT, this.town && thrT > c.throttle ? 3.2 : 6, dt);
     if (analogBrk !== null) c.brake = Math.max(analogBrk, brkT);
     else {
       // Touch needs to reach emergency pressure in a sixth of a second. Keep
