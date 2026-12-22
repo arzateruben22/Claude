@@ -184,6 +184,9 @@ if (pages.length) {
       const bodies = all.filter((p) => p.body), far = all.filter((p) => p.draw === 'card');
       check(`${at}: every body is the person it stands for`, bodies.length > 0 && bodies.every((p) => p.body === p.guest), `${bodies.length} bodies`);
       check(`${at}: everyone far off is drawn from their own painting`, far.length > 0 && far.every((p) => p.card), `${far.length} far figures, ${far.filter((p) => !p.card).length} without their own`);
+      // (repair, 2026-12-22) and nobody's left out: at once nobody the view can show, and a second later nobody at all
+      const out = await page.evaluate(() => { const o = window.__onfoot, gap = () => o.fillers().filter((f) => f.shown && f.as === 'none'), a = gap(); o.stepFrames(30, 1 / 30); return { now: a.length, seen: a.filter((f) => f.canShow).map((f) => f.name), later: gap().map((f) => f.name) }; });
+      check(`${at}: nobody far off is missing (behind a wall for the first second at most)`, out.seen.length === 0 && out.later.length === 0, `3 frames after the view opens ${out.now} still to be painted, ${out.seen.length} of them in sight ${out.seen.join(', ')}; a second on ${out.later.length} ${out.later.join(', ')}`);
     }
     // the same people through an hour, near and far
     const key = (l) => new Map(l.map((p) => [p.id, p.guest]));

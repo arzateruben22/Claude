@@ -2324,7 +2324,7 @@ export class Crowd {
     const nw = this.life.now(), gn = this.life.tv.gameNight(this.life.weekNow(), nw.day, nw.hour);
     return (u: Unit) => u.fillerOk && !(gn && u.slots.some((id) => DANCE_SET.has(id))) && !u.slots.some((s) => { const h = this.life.res.holder(s); return !!h || (this.slotTaken(s) && !this.fillers.has(s)); }) && u.slots.every((s) => { const sl = this.slots.get(s)!; return Math.hypot(sl.x - P.x, sl.z - P.z) >= minD; });
   }
-  fillerList() { const P = this.viewPoint(); return [...this.fillers.values()].map((f) => ({ slot: f.slot, unit: f.unit, name: f.name, body: this.spares.find((s) => s.opts.name === f.opts.name)?.p.group.uuid ?? null, pose: f.pose, shown: f.shown, as: f.as, dy: +f.dy.toFixed(4), cheers: this.drawnT >= f.cheerAt && f.cheerUntil > this.drawnT, screen: !!this.sees.get(f.slot)?.length, picture: this.cards.unitOf(f.opts.name!, CHEERING) >= 0, seen: this.inView(f.x, f.y, f.z), d: +Math.hypot(f.x - P.x, f.z - P.z).toFixed(2) })); }
+  fillerList() { const P = this.viewPoint(); return [...this.fillers.values()].map((f) => ({ slot: f.slot, unit: f.unit, name: f.name, body: this.spares.find((s) => s.opts.name === f.opts.name)?.p.group.uuid ?? null, pose: f.pose, shown: f.shown, as: f.as, dy: +f.dy.toFixed(4), cheers: this.drawnT >= f.cheerAt && f.cheerUntil > this.drawnT, screen: !!this.sees.get(f.slot)?.length, picture: this.cards.unitOf(f.opts.name!, CHEERING) >= 0, seen: this.inView(f.x, f.y, f.z), canShow: this.canShow(f.x, f.y, f.z), d: +Math.hypot(f.x - P.x, f.z - P.z).toFixed(2) })); }
   /** (2026-12-21) everyone here for the checks: who they are, how they look, where, how they're drawn, and whether the far
    *  card they'd be drawn as is painted from them */
   people() {
@@ -2332,7 +2332,7 @@ export class Crowd {
       ({ id, name, kind, regular, x: +x.toFixed(2), z: +z.toFixed(2), draw, card: C.unitOf(opts.name!, SEATED) >= 0 || C.unitOf(opts.name!, STANDING) >= 0, body: p ? p.options.name ?? null : null, ...guestCard(opts, p) });
     return [
       ...this.npcs.map((n) => put(n.key, n.name, 'guest', n.opts, n.p, n.x, n.z, n.draw, n.regular)),
-      ...[...this.fillers.values()].map((f) => put('filler ' + f.slot, f.name, 'filler', f.opts, null, f.x, f.z, 'card', null)),
+      ...[...this.fillers.values()].map((f) => put('filler ' + f.slot, f.name, 'filler', f.opts, null, f.x, f.z, f.as === 'none' ? 'off' : 'card', null)),
       ...this.staff.filter((s) => s.body.on).map((s) => put('staff ' + s.name, s.name, 'staff', s.body.p.options, s.body.p, s.body.x, s.body.z, s.draw, null)),
     ];
   }
