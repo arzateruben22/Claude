@@ -39,6 +39,18 @@ Ultra. The list is in `PROJECT_OC_APP_STORE.md`. `CLAUDE.md` already has the own
 
 ---
 
+## v96.1 live · 2026-12-22 12:00 PM PT · the Ultra fix (merge 43020ac57)
+
+- Both links updated (main seq 95, Vega & Vinnie's direct seq 46) from the release build of that merge.
+- On that exact build: `tests/ultra-loss.mjs`, 15 cases pass, the owner's Anaheim drive among them twice. "GAS" after a loss in Settings failed once in
+  five full runs over the day (32.7 to 33.2 m/s, limit 0.5) and passed here: taken as the slow test machine.
+- **Known, not fixed:** "Started on Retro Low" after the phone kills the page during an Ultra load. On this build the ultra-loss
+  cases passed 1 of 4; a separate timeline script passed 5 of 6. In its one failure the crash mark was saved 8 s before the kill
+  and gone at the next boot (the browser had not kept the write), so Ultra started again. In two of the test's failures the game did start on Retro
+  Low but showed no note; cause not found. Neither leaves dead buttons. To fix in v97.
+- Regression `--only=phone`: 46 passed, 0 failed when it went live, the last 4 still running (the group passed 50/50 on the branch earlier).
+- No real iPhone has run it yet.
+
 ## One drive · December 20, 2026 · 10:40 PM PT
 
 * #54 limits Park to walking speed, records the pose at the tap, stages shader and shadow setup, protects driving materials and defers readback during the camera move. #50 selects the correct watch wearer in the fixture and restores the original selection. Focused watch render went from 1/2 to 2/2 with 3.8 mm clearance on all four sides. Warm-up tests went from 7/7 to 10/10. The venue exit, sky and Anaheim coast scripts passed 3/3.
@@ -58,6 +70,44 @@ Four PRs target `claude/pursuit-one` with #46 merged. The nine-PR build with Rou
 Newest first. Every claim names how it was checked. "Verified" means it was run in headless Chromium (SwiftShader,
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
+
+## The frozen Ultra iPhone (v96) · 2026-12-22 ~7:15 AM PT · `claude/ultra-freeze-2026-12-21` (local, not pushed)
+
+Owner (2026-12-21): "When using ultra mode, it seems to be glitchy and it automagically loaded this screen and the buttons
+won't work either"; "that also happened after driving for like 30 seconds". Full rule: technical notes, "Driving or menu: one
+answer".
+
+- **What it was.** The phone took the 3D context away on Ultra. The game stepped down to Retro and showed "Graphics reset";
+  its Resume always put the driving screen up, on the menu too: the menu's self-driving car at 70 mph under controls that
+  steer nothing. The test gets the owner's exact state on v96 (`attract` on, controls up, 70 mph, low/retro). Also found on
+  v96: three's `compileAsync` never settles after a loss (loading for good), a black picture after two losses, a run live
+  under the card, a finished run's end card lost, no way out if the context never returns.
+- **Now.** `Game.stage` is the one answer to menu, drive, pause, end card or walk, and the App only shows it. A loss in a
+  start prepares the same start again on Retro Low; a start that throws returns to the menu; not back after 6 s: a plain card
+  with one Reload button. A one-second check corrects a mismatch as a second line; it never had to in the test.
+- **Found on the way and fixed:** a loss inside the reflection probe's sky draw left the car hidden for the rest of the visit.
+- **Memory on a phone, Ultra** (`tests/gpu-mem.mjs`'s model at 393 x 852 @3, MB, v96 -> now): menu with every car picture
+  317 -> 251; I-405 in chase view 288 -> 249; Anaheim 282 -> 177 by day, 285 -> 180 at night; highest peak 334 -> 295; a switch
+  to Ultra in a drive 267 -> 232; Lot 57's walk 346 -> 237; Vega & Vinnie's 362 -> 271. Page canvases about 16 MB less.
+  - Cuts: MSAA 4x -> 2x, a 16-bit depth buffer for the sun's map, two-channel roughness maps, the showroom's maps freed after
+    the menu's pictures, the freeway's textures off the GPU while in town, the walking pages at the drive's caps (pixel
+    ratio 1.5, 2048 sun map).
+  - Gentle steps: the phone's ladder lowers the resolution once, then the costly effects, and frees what it turns off; a
+    suspected frame cap tries one step, not all. After a loss, a killed page or an out-of-memory error from the driver,
+    Ultra on that phone is lighter for 14 days (pixel ratio 1.2, 1024 shadows, no ambient occlusion).
+- **Pictures** (looked at, v96 beside now, same spots): I-405 and Anaheim, day and night, chase and cockpit: no visible loss;
+  zoomed in, a few far window patterns differ. The two walks drop from pixel ratio 2 to 1.5: the same at phone size, a
+  little softer up close. `control/gfx/ultra-phone-2026-12-22/`.
+- **Checks.** `tests/ultra-loss.mjs`: 22 of 22 (v96: 5 of 22; one of its 17 failures is the new ladder, not a loss).
+  tsc, `npm run build` and both walking-page builds: exit 0. `tests/transitions.mjs`: pass on Retro and on Ultra at 375
+  and 1440 wide. `tests/phone-budget.mjs`: no page errors on Retro and Ultra (its `--graphics=ultra` had been
+  measuring Retro: the seed now says the player chose it). Regression boot, modes and phone: 103/105 first; both failures were
+  fixtures that set `paused` by hand to hold the world, which now shows the pause screen; they say so with `Game.still` (now `testHold`) (the
+  checks are unchanged); the whole phone group then passed
+  50/50 on the final build, and boot and modes had no failure (run before that last edit, which touches no drawing).
+- **Not proved.** Software rendering: the order of events is proved, not an iPhone's memory limit, speed or heat, and the
+  memory is a model. "Never runs out" can't be promised; it asks for less, and a loss no longer strands anyone. The owner's
+  phone is the test: Ultra, Anaheim, two minutes; then Ultra again.
 
 ## Playable at max heat: high-speed physics · 2026-12-20 ~6:55 PM PT · `claude/max-heat-physics-2026-12-20` (local, not pushed)
 

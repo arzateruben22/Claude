@@ -1,0 +1,21 @@
+#!/bin/bash
+# slot <command...>: wait for a machine slot, then run the command (keeps the 4-core machine usable).
+# Lanes: the story pack has its own (s) while it is being made; type checks have their own (t); everything else shares 1 to 3,
+# first come, first served (one at a time stands at the front and looks for a free lane).
+L=/tmp/claude-0/s/578810119474/scratchpad/locks; mkdir -p "$L"
+case "$*" in *scratchpad/neon4/r2/guard.sh*) exec /tmp/claude-0/s/578810119474/scratchpad/bin/lane3 "$@";; esac
+line=1
+case "$PWD $*" in
+  *scratchpad/story*) lanes="s"; line=0;;
+  *"tsc --noEmit"*) lanes="t"; line=0;;
+  *) lanes="1 2 3";;
+esac
+if [ $line = 1 ]; then exec {q}>"$L/line.lock"; flock "$q"; fi
+while true; do
+  for i in $lanes; do
+    exec {fd}>"$L/slot$i.lock"
+    if flock -n "$fd"; then [ $line = 1 ] && exec {q}>&-; "$@"; rc=$?; exit $rc; fi
+    exec {fd}>&-
+  done
+  sleep 0.3
+done

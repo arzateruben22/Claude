@@ -76,6 +76,9 @@ import { fanClubGate, arcPlaces, FAN } from '../../engine/fan-club';
 
 let q = new URLSearchParams(location.search);
 const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+// a phone (2026-12-22, the owner's iPhone ran out of graphics memory on Ultra): the drive's own caps (game/render/budget.ts
+// PHONE_CAP). At ratio 2, 4x MSAA and a 2560 sun map this page asked for more than any other scene in the game.
+if (coarse) for (const p of [PRESET.hd, PRESET.ultra]) { p.maxPR = Math.min(p.maxPR, 1.5); p.msaa = Math.min(p.msaa, 2); }
 const sysReduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Ultra asks the game's one gate (ultra.ts; owner, 2026-12-21): locked, the page draws Low, whatever the address says
 let entitlement = ultraEntitlement();
@@ -528,9 +531,9 @@ async function main() {
     applyDetail(qq);
     lotFolk.setQuality(qq); refreshDynamic();
     const mobileUltra = coarse && qq === 'ultra';
-    env.setQuality(mobileUltra ? 2560 : P.shadows, 2600);
+    env.setQuality(mobileUltra ? 2048 : P.shadows, 2600);
     if (mobileUltra) {
-      // Keep the entire 88 m sun box at 3.44 cm per texel. The pool table maps stay at 1024.
+      // Keep the entire 88 m sun box at 4.3 cm per texel. The pool table maps stay at 1024.
       const sc = env.sun.shadow.camera;
       sc.left = sc.bottom = -44; sc.right = sc.top = 44;
       sc.updateProjectionMatrix();

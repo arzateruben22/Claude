@@ -2116,6 +2116,57 @@ Cases. By the standing rule every case item but the Tempesta can also be bought 
   streets), #58 (V&V lot), #57 (Orangewood house) and #62 (online rooms) are checked against
   `codex-prompts/pr-fixes-2026-12-21.md` and merged in that order if they pass.
 
+- **2026-12-22, ~7:25 AM PT: no "Prototype 01" on the Founder Edition plaque.** Asked whether to take "Prototype 01" off the
+  plaque so the owner's own number (1 to 333) is the only number on it, the owner said: "Yes take off Prototype 01".
+
+- **2026-12-22, ~8:40 AM PT: v99 as soon as possible.** Owner: "Bro we need V99 asap!!!" and, minutes later, "And also the outside design and stadium" (The Schefller's outside, its R sign and the ballpark go first). v99 is Cops and Robbers in first person,
+  The Schefller, the OC Vespera, Luna and the rest of neon Anaheim. Its parts start side by side where they can, get test turns
+  first after the Ultra fix, and go live as each one passes instead of waiting for the whole set.
+
+- **2026-12-22, ~8:45 AM PT: The Schefller, the R sign and the stadium must match the pictures.** Owner, with three pictures
+  (`owner-refs/images/schefller-target-2026-12-22/`: building front, building corner, sign and stadium): "Needs to resemble this as
+  closely possible", and "WE NEED ALL UPDATES ASAP!!" One matching shot per picture decides pass or fail. The first build's R stood
+  about 320 m from the lawn and the stadium was a thin strip, so both are being rebuilt.
+
+- **2026-12-22, ~8:50 AM PT: neon HUD and hotter Pursuit now.** Owner: "NEW NEON HUD AND HOTTER PURSUIT MODE!!" The neon menu system
+  (look B) starts now and covers the driving HUD too; the Pursuit build moves up the test line.
+
+- **2026-12-22, ~8:55 AM PT: order.** Owner: "Prioritize the hotter pursuit and neon hud and menus". They go ahead of The Schefller,
+  Cops and Robbers, Luna and the Vespera in the test line; the Ultra freeze fix stays first.
+
+- **2026-12-22, ~9:00 AM PT: ChatGPT builds the stadium and the R sign.** Owner: "Give me a prompt to have ChatGPT work on the stadium and
+  r-design etc". Prompt: `codex-prompts/stadium-sign-2026-12-22.md`. Our own outside build is stopped so the two don't collide.
+
+- **2026-12-22, ~8:58 AM PT: finish and move to a new chat.** Owner: "Finish whatever tasks so I can transfer this conversation over already
+  too". Nothing new starts in this chat; what is close gets finished; the opening prompt is at the top of `PROJECT_OC_HANDOFF.md`.
+
+- **2026-12-22, ~9:05 AM PT: quicker.** Owner: "We need this done quicker!!" Nine jobs paused so the Ultra fix, v97, hotter Pursuit and the
+  neon HUD and menus get the machine.
+
+- **2026-12-22, ~9:12 AM PT: a second chat.** Owner: "Yes start the second chat now". It takes the nine paused jobs on its own machine.
+
+- **2026-12-22, ~9:38 AM PT: speed it up.** Owner, with a post about 100+ agents rebuilding Manhattan
+  (`owner-refs/images/speed-comparison-2026-12-22/`): "This is ridiculous!!! Speed this project up!!" The neon HUD and menus, hotter Pursuit,
+  and Cops and Robbers each move to a chat with its own machine.
+
+- **2026-12-22, ~9:41 AM PT: graphics leap.** Owner, with a picture of a browser surf game: "Graphics like this are insane too ... get me this
+  quality ASAP ... GET IT DONE!!" Targets in `owner-refs/images/graphics-target-2026-12-22/`, brief `owner-refs/briefs/ultra-leap-2026-12-22.md`,
+  own chat and machine, branch `claude/ultra-leap-2026-12-22`.
+
+- **2026-12-22, ~10:01 AM PT: Ultra fix.** Owner: "push the Ultra fix live once it passes".
+
+- **2026-12-22, ~10:25 AM PT: The Schefller outside, seven fixes** sent to ChatGPT by the owner ("Pasted") for PR #63: black road patches in
+  Ultra, the long wing's view, bold sign letters, palm behind the R, tan stadium with windows and its gate arch, deeper red R, sunset light.
+  Check all seven against `owner-refs/images/schefller-target-2026-12-22/` before merging.
+
+- **2026-12-22, ~10:30 AM PT: vertical or sideways.** Owner: "Should we make this game turn horizontal when playing or keep it vertical ?"
+  Suggested and approved ("Yes"): keep both, vertical first. (1) A one-time tip on the first drive, "Turn your phone for a wider view.", shown once
+  and never interrupting; (2) a setting: Auto, Vertical, Sideways; (3) the neon HUD designed properly for sideways: steering under one
+  thumb, gas and brake under the other. Built in the neon HUD chat on `claude/neon-ui-2026-12-22`.
+
+- **2026-12-22, ~10:50 AM PT: Kate approved.** Owner, shown her new look: "Yes" to putting her in v97 with softer brown eyebrows (they were
+  jet black). The block characters' paler arms at the wheel by day: fix for all of them later.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
