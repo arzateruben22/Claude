@@ -3,7 +3,7 @@
 //           game's own frame(): is the road, the ground and the traffic there before the car is, and what it costs
 //   frames  the view at rest, under a hard pull at 80 and at 200 mph, and flat out, with and without reduced motion
 //   node tests/top-speed.mjs dist/top-speed-ultra.html [--only=minute,frames] [--secs=60] [--fps=60,30] [--quality=low] [--out=dir]
-// The clock is the test's: requestAnimationFrame is held and frame() is called with the time of the next frame, so a slow
+// The clock is the test's: the game's requestAnimationFrame is held and frame() is called with the time of the next frame, so a slow
 // machine loses nothing. In the minute one frame in six is drawn (every one is simulated and streamed) and contacts with the
 // traffic are off (a hit at 400 mph would end the minute; what is measured is when each car is first there).
 import { chromium } from 'playwright';
@@ -30,7 +30,8 @@ async function open(car, camera, reduced, density) {
   await page.evaluate(() => {
     const g = window.__game; g.skipIntro?.();
     // the clock is ours from here
-    window.__raf = window.requestAnimationFrame; window.requestAnimationFrame = () => 1;
+    // (only the game's own loop is held: the menu leaves and the HUD draws on the page's clock)
+    const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (cb) => cb === g.frame ? 1 : raf(cb);
     const T = (window.__t = { now: performance.now() + 50 });
     window.tick = (fps) => { T.now += 1000 / fps; g.frame(T.now); };
     // the lane held by the autopilot, the pedal ours
@@ -38,6 +39,7 @@ async function open(car, camera, reduced, density) {
     const sim = g.simulate.bind(g);
     g.simulate = (dt) => { if (window.__pedal !== null) { const c = g.input.c; g.autopilot(c, 200); c.throttle = c.gas = window.__pedal; c.brake = 0; } return sim(dt); };
   });
+  await page.waitForFunction(() => !document.querySelector('.overlay.menu'), null, { timeout: 120000 });
   return { ctx, page, errors };
 }
 
@@ -99,6 +101,7 @@ if (ONLY.includes('frames')) for (const reduced of [false, true]) for (const cam
       const rn = g.renderer.render; g.renderer.render = () => {}; for (let i = 0; i < warm - 1; i++) window.tick(60); g.renderer.render = rn; window.tick(60); 
       return { name, mph: +(p.vx * 2.236936).toFixed(0), gear: p.gear, fov: +g.camera.fov.toFixed(2), pull: +(g.pullK ?? 0).toFixed(2), streaks: g.streaks.shown };
     }, [name, mph, warm, pedal]));
+    await page.waitForTimeout(400);   // (the HUD and its notices settle)
     await page.screenshot({ path: `${OUT}/${tag}-${name}.png` });
   }
   console.log(`frames ${tag}: ` + rows.map((r) => JSON.stringify(r)).join('\n  '));

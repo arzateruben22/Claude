@@ -42,10 +42,10 @@ export interface CopTuning { close: number; top: number; ramEvery: number }
 // a patrol car's hardest pull, x IDM.accel: 8.0 m/s² (x 5) on your tail, as it always was, and up to 13.3 (x 8.3) once it
 // has dropped back 30 to 60 m and is not yet faster than you. The player's cars got 1.6 times their pull on 2026-12-21.
 // Measured (tests/pursuit-bench.mjs --runs=0): a unit 45 m behind a flat-out run from 60 to 150 mph drops to 46 m back at
-// most behind the Folata, 51 m the Rossini GT, 54 m the Vela E and 57 m the Tempesta (heats 1 and 2; 2 m more at Heat 3, up to 4 m less at heats
-// 4 and 5): 1 to 3 m more than behind the same cars before (45, 47, 51, 54 m); with the old pull everywhere it is 75 m. Only
-// while it is losing ground: when the harder pull also closed the gap, units hit the bench's bot at speed and a Heat 5 run
-// lasted 90 s against 137 s before; as it is now it lasts as long as before (control/dynamics-2026-12-21/).
+// most behind the Folata, 51 m the Rossini GT, 54 m the Vela E and 57 m the Tempesta (heats 1 and 2; 2 m more at Heat 3,
+// up to 4 m less at heats 4 and 5): 1 to 5 m more than behind the same cars before (45, 47, 51, 54 m); with the old pull
+// everywhere it is 75 m. Only while it is losing ground: when the harder pull also closed the gap, units hit the bench's
+// bot at speed and a Heat 5 run lasted 90 s against 137 s before (control/dynamics-2026-12-21/).
 const COP_ACCEL = 5, COP_CATCH = 8.3;
 // how far ahead a driver in your lane notices you coming up fast and moves over: 140 m, or three seconds of the closing
 // speed when that is more (over about 105 mph of it, where only the cars of 2026-12-21 get)

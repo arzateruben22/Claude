@@ -2593,6 +2593,7 @@ await group('modes', async (use) => {
     return `survival with a route (${r.routed ? 'set' : 'none'}): offered ${r.offered}, setAutoDrive ${r.took}, HUD offer ${r.hudOffer}`;
   });
   // the hypercar's two tunes: Unleashed in Free Drive, its race tune (the scored one) in Speed Survival
+  // (2026-12-21: the race tune is the Tempesta's 286 mph; carTop's own estimate of it is 292, 229 before: under 300, was 240)
   await check('the hypercar: Unleashed in Free Drive, its race tune in Speed Survival', async () => {
     const r = await game(page, async () => {
       const g = window.__game, s = { ...g.settings, owner: true };
@@ -2603,7 +2604,7 @@ await group('modes', async (use) => {
       g.chooseOwnerCar('rossini-gt'); g.updateSettings({ ...g.settings, owner: false });
       return out;
     });
-    expect(r.free.car === 'oc-hyper' && r.survival.car === 'oc-hyper' && r.free.top > r.survival.top + 20 && r.survival.top <= 240, JSON.stringify(r));
+    expect(r.free.car === 'oc-hyper' && r.survival.car === 'oc-hyper' && r.free.top > r.survival.top + 20 && r.survival.top < 300, JSON.stringify(r));
     return `flat out: Free Drive ${r.free.top} mph (Unleashed), Speed Survival ${r.survival.top} mph (race tune)`;
   });
   // ------------------------------------------------------------------------------------------------- the Midnight Performance menu
