@@ -1994,6 +1994,12 @@ smooth blonde hair with a centre part, and a matching gym set (fitted sports top
 everywhere she is drawn, her arms at the wheel included. Same face, freckles and build. Built with Chad's hair
 (`claude/chad-hair-2026-12-21`), committed on its own.
 
+And right after, for her too:
+
+> Bigger lips too
+
+Fuller lips on her face, in every expression.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
