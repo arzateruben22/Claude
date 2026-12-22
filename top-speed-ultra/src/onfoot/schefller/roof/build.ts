@@ -8,7 +8,7 @@ import type { Mats } from '../../lot57/mats';
 import { buildTrees } from '../../lot57/trees';
 import { BAR, BED, CABANA, CLIMB, CORE, DAYBEDS, DECK, DOORS, GYM, JACUZZI, LAMPS, LAWN, LOUNGERS, MURAL, OVERLOOK, PERGOLA, PLANTERS, POOL, POOL_WIDE, POUFS, RAILS, RING, SCREEN, SHELF, SOFAS, STOOLS, TABLE, TREES, TURF, UMBRELLAS, within, type Rect } from './plan';
 
-const PAVE = 0xe2d2bf, COPE = 0x77706c, TUB = 0x68625e, WICKER = 0x3a322d, WHITE = 0xf3f1ec, BLACK = 0x1b1c1f, GREY = 0x8d9093, CHAR = 0x34373c, CREAM = 0xefe6d6, STEEL = 0xd4d8dc, ROOF = 0xb5b2aa, WOOD = 0x9a6b42, LEAF = 0x4c7a3a, PINK = 0xe0378c;
+const PAVE = 0xcfb69c, COPE = 0x77706c, TUB = 0x68625e, WICKER = 0x4c4038, WHITE = 0xf3f1ec, BLACK = 0x1b1c1f, GREY = 0x8d9093, CHAR = 0x4b4e54, CREAM = 0xefe6d6, STEEL = 0xd4d8dc, ROOF = 0xb5b2aa, WOOD = 0x9a6b42, LEAF = 0x4c7a3a, PINK = 0xe0378c;
 
 /** the paving round every hole and lawn, in rectangles no longer than `step` */
 function pave(b: Batch, area: Rect, holes: Rect[], y: number, hex: number, step: number) {
@@ -38,7 +38,7 @@ export function* buildRoof(kit: Kit, mats: Mats, stone: Mats['paint'], make: (uv
   pave(floor, DECK, [...stoneRing, ...shafts, LAWN, TURF, GYM], 0, PAVE, low ? 2.4 : 1.4);
   yield;
   for (const t of [LAWN, TURF]) pave(turf, t, [], 0.015, 0xb9c98a, 1.6);
-  const cope = (x0: number, z0: number, x1: number, z1: number) => floor.boxMM(Math.min(x0, x1), -0.1, Math.min(z0, z1), Math.max(x0, x1), 0.025, Math.max(z0, z1), COPE);
+  const cope = (x0: number, z0: number, x1: number, z1: number) => floor.boxMM(Math.min(x0, x1) - 0.03, -0.06, Math.min(z0, z1) - 0.03, Math.max(x0, x1) + 0.03, 0.025, Math.max(z0, z1) + 0.03, COPE);
   cope(P.x0 - c, S.z0 - c, P.x0, P.z1 + c); cope(P.x0, P.z1, P.x1 + c, P.z1 + c); cope(P.x1, W.z1 + c, P.x1 + c, P.z1); cope(P.x1, W.z1, W.x1 + c, W.z1 + c); cope(W.x1, S.z0, W.x1 + c, W.z1); cope(P.x0, S.z0 - c, W.x1 + c, S.z0);
   cope(J.x0 - c, J.z0 - c, J.x0, J.z1 + c); cope(J.x1, J.z0 - c, J.x1 + c, J.z1 + c); cope(J.x0, J.z0 - c, J.x1, J.z0); cope(J.x0, J.z1, J.x1, J.z1 + c);
   for (const [x0, x1, z0, z1] of [[-56, DECK.x0, -270, -91], [DECK.x0, 14, -270, DECK.z0]]) { paint.quad([x0, 0, z0], [x0, 0, z1], [x1, 0, z1], [x1, 0, z0], ROOF); }
@@ -49,7 +49,7 @@ export function* buildRoof(kit: Kit, mats: Mats, stone: Mats['paint'], make: (uv
     const n = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0) / (low ? 4 : 2))), dx = (x1 - x0) / n, dz = (z1 - z0) / n;
     paint.boxMM(Math.min(x0, x1) - 0.12, y, Math.min(z0, z1) - 0.12, Math.max(x0, x1) + 0.12, y + kerb, Math.max(z0, z1) + 0.12, WHITE);
     for (let i = 0; i <= n; i++) steel.box(x0 + dx * i, y + (kerb + 1.12) / 2, z0 + dz * i, 0.045, 1.12 - kerb, 0.045, BLACK);
-    steel.box((x0 + x1) / 2, y + 1.13, (z0 + z1) / 2, Math.abs(x1 - x0) + 0.05, 0.05, Math.abs(z1 - z0) + 0.05, BLACK);
+    steel.box((x0 + x1) / 2, y + 1.13, (z0 + z1) / 2, Math.abs(x1 - x0) + 0.04, 0.035, Math.abs(z1 - z0) + 0.04, BLACK);
     glass.quad([x0, y + kerb, z0], [x1, y + kerb, z1], [x1, y + 1.1, z1], [x0, y + 1.1, z0], 0xffffff);
   };
   rail(14, DECK.z0, 14, DECK.z1, 0, 0.3); rail(-34, DECK.z1, 14, DECK.z1, 0, 0.3); rail(-34, DECK.z0, MURAL.x0, DECK.z0, 0, 0.3); rail(MURAL.x1, DECK.z0, 14, DECK.z0, 0, 0.3);
@@ -59,12 +59,14 @@ export function* buildRoof(kit: Kit, mats: Mats, stone: Mats['paint'], make: (uv
   const G = GYM, O = OVERLOOK, K = CLIMB, top = O.y, clear = 3.7;
   paint.quad([G.x0, 0.01, G.z0], [G.x0, 0.01, G.z1], [G.x1, 0.01, G.z1], [G.x1, 0.01, G.z0], 0x4a4c50);
   for (let z = G.z0 + 1; z < G.z1; z += 2) paint.quad([G.x0, clear, z], [G.x1, clear, z], [G.x1, clear, z + 2 > G.z1 ? G.z1 : z + 2], [G.x0, clear, z + 2 > G.z1 ? G.z1 : z + 2], 0xe9e6df);
-  paint.emit = [0, 7, 0];
+  // (channel c is an indoor light, on by day too: the gym is lit before dark, as in the sunset pictures)
+  paint.emit = [0, 7, 9];
   for (let z = G.z0 + 2.5; z < G.z1 - 1; z += 4) paint.box(-30, clear - 0.04, z, 5.6, 0.05, 0.14, 0xfff4e0);
-  paint.emit = [0, 0.5, 0];
+  paint.emit = [0, 0.4, 1.5];
   paint.boxMM(G.x0, 0, G.z0, G.x0 + 0.1, clear, G.z1, 0xd9d2c6); paint.boxMM(G.x0, 0, G.z1 - 0.1, G.x1, clear, G.z1, 0x2b8288); paint.boxMM(G.x0, 0, G.z0, G.x1, clear, G.z0 + 0.1, 0x2b8288);
   paint.emit = null;
   for (let z = G.z0 + 2.5; z < G.z1; z += 4) lamp(-29.4, clear - 0.2, z, 13, 11);
+  yield;
   paint.boxMM(O.x0, clear + 0.02, O.z0, O.x1 + 0.25, top - 0.02, G.z1, WHITE);                                 // its roof slab, with a black fascia line
   paint.boxMM(O.x1 + 0.25, clear + 0.35, O.z0, O.x1 + 0.3, clear + 0.55, G.z1, BLACK);
   paint.boxMM(O.x0, 0, G.z1, O.x1, top - 0.02, O.z1, WHITE); paint.boxMM(O.x0, 0, O.z0 - 0.15, O.x1, top - 0.02, O.z0, WHITE);
@@ -73,6 +75,7 @@ export function* buildRoof(kit: Kit, mats: Mats, stone: Mats['paint'], make: (uv
   pave(floor, O, [], top, PAVE, low ? 2.6 : 2);
   for (let z = G.z0; z <= G.z1 + 0.01; z += 3) paint.box(G.x1, clear / 2, Math.min(G.z1 - 0.05, z), 0.1, clear, 0.08, BLACK);
   paint.box(G.x1, 0.06, -114.5, 0.12, 0.12, 21, BLACK); glass.quad([G.x1, 0.1, G.z0], [G.x1, 0.1, G.z1], [G.x1, clear, G.z1], [G.x1, clear, G.z0], 0xffffff);
+  yield;
   // inside it: treadmills at the glass, racks and dumbbells on the back wall, balls, benches
   for (let i = 0; i < 5; i++) {
     const z = -123 + i * 2, x = -28;
@@ -82,6 +85,10 @@ export function* buildRoof(kit: Kit, mats: Mats, stone: Mats['paint'], make: (uv
   for (const y of [0.35, 0.75, 1.15]) { steel.box(-33.4, y, -116, 0.5, 0.05, 7, STEEL); for (let i = 0; i < 12; i++) paint.box(-33.4, y + 0.12, -119.2 + i * 0.58, 0.42, 0.18, 0.2, i % 4 ? BLACK : 0xc7522f); }
   for (const [x, z, h] of [[-28, -110, 0x2f6fd0], [-28.9, -109.1, 0xd8323c], [-27.6, -108.6, 0xf2c230]]) for (let k = 0; k < 4; k++) { const a = -Math.PI / 2 + k * Math.PI / 4, b = a + Math.PI / 4; paint.cyl(x, 0.33 + 0.32 * Math.sin(a), z, 0.32 * Math.cos(a) + 1e-3, 0.32 * Math.cos(b) + 1e-3, 0.32 * (Math.sin(b) - Math.sin(a)), 8, h, false); }
   for (const z of [-113, -107]) { paint.box(-31, 0.45, z, 1.4, 0.1, 0.36, BLACK); paint.box(-31, 0.2, z, 1, 0.4, 0.08, GREY); steel.tube([-31.4, 1.05, z - 0.8], [-31.4, 1.05, z + 0.8], 0.02, 5, STEEL); for (const s of [-0.72, 0.72]) paint.box(-31.4, 1.05, z + s, 0.4, 0.4, 0.08, BLACK); }
+  yield;
+  // two power racks with their plates, kettlebells
+  for (const z of [-121, -118.4]) { for (const x of [-32.6, -31.4]) for (const s of [-0.6, 0.6]) paint.box(x, 1.15, z + s, 0.08, 2.3, 0.08, BLACK); for (const x of [-32.6, -31.4]) paint.box(x, 2.27, z, 0.08, 0.08, 1.2, BLACK); for (const s of [-0.6, 0.6]) paint.box(-32, 2.27, z + s, 1.2, 0.08, 0.08, BLACK); steel.tube([-31.4, 1.4, z - 1.05], [-31.4, 1.4, z + 1.05], 0.02, 5, STEEL); for (const s of [-0.88, 0.88]) paint.box(-31.4, 1.4, z + s, 0.44, 0.44, 0.1, s > 0 ? 0xd8323c : 0x2f6fd0); }
+  for (let i = 0; i < 6; i++) { paint.cyl(-27, 0.02, -113.6 + i * 0.5, 0.12, 0.09, 0.2, 7, [0xf2c230, 0x2bb7c9, 0xf07a2a][i % 3]); paint.box(-27, 0.28, -113.6 + i * 0.5, 0.16, 0.05, 0.04, BLACK); }
   yield;
   // the stair to the Overlook, the mural panel that hides it, the rails up there
   const steps = low ? 14 : 27, run = K.x1 - K.top;
@@ -122,9 +129,10 @@ export function* buildRoof(kit: Kit, mats: Mats, stone: Mats['paint'], make: (uv
   for (const s of STOOLS) { wood.cyl(s.x, 0.72, s.z, 0.19, 0.19, 0.06, seg, WOOD); steel.tube([s.x, 0, s.z], [s.x, 0.72, s.z], 0.03, 5, STEEL); steel.cyl(s.x, 0, s.z, 0.18, 0.16, 0.03, seg, STEEL); }
   for (const [x, z] of [[-24, -135.8], [-20, -135.8], [-17.3, -135.8]]) { lamp(x, Q.top - 0.2, z, 6, 8); paint.emit = [0, 9, 0]; paint.cyl(x, Q.top - 0.42, z, 0.1, 0.07, 0.2, 8, 0xffe2b0); paint.emit = null; }
   const leaf = (x: number, y: number, z: number, s: number, hex: number) => { const a = r() * 6.3, t = r() * 1.4 - 0.3, dx = Math.cos(a) * s, dz = Math.sin(a) * s, uy = Math.cos(t) * s; plant.quad([x - dx, y, z - dz], [x + dx, y, z + dz], [x + dx * 0.6 - dz * t, y + uy, z + dz * 0.6 + dx * t], [x - dx * 0.6 - dz * t, y + uy, z - dz * 0.6 + dx * t], hex, 0.75 + r() * 0.4); };
-  for (let i = 0, n = low ? 260 : 900; i < n; i++) {
+  for (let i = 0, n = low ? 320 : 1700; i < n; i++) {
     const along = r(), side = r(), drop = r() * r() * 1.5, x = side < 0.62 ? Q.x0 + 12 * along : Q.x0 + r() * 0.5, z = side < 0.62 ? Q.z1 - 0.1 + r() * 0.35 : Q.z0 + 5.6 * along, thick = 0.4 + 0.6 * Math.abs(Math.sin(along * 9));
-    leaf(x, Q.top + 0.35 - drop * thick, z, low ? 0.17 : 0.1, r() < 0.68 ? (r() < 0.5 ? PINK : 0xf05aa6) : LEAF);
+    if (i % 150 === 149) yield;
+    leaf(x, Q.top + 0.35 - drop * thick, z, low ? 0.15 : 0.07, r() < 0.72 ? (r() < 0.5 ? PINK : 0xf05aa6) : LEAF);
   }
   yield;
 
@@ -138,11 +146,13 @@ export function* buildRoof(kit: Kit, mats: Mats, stone: Mats['paint'], make: (uv
   cloth.boxMM(B.x0 + 0.5, 0.12, B.z1 - 1.05, B.x1 - 0.3, 0.44, B.z1 - 0.3, CREAM); cloth.boxMM(B.x0 + 0.5, 0.12, B.z1 - 0.32, B.x1 - 0.3, 0.95, B.z1 - 0.1, CREAM);
   for (let i = 0; i < 4; i++) cloth.box(B.x0 + 1 + i * 0.85, 0.62, B.z1 - 0.42, 0.42, 0.36, 0.14, [0xf07a2a, 0x2bb7c9, 0xf2c230, 0xd8323c][i], 0.1);
   paint.cyl(bx, 0, B.z0 + 1.2, 0.32, 0.32, 0.4, seg, BLACK); lamp(bx, B.top - 0.2, B.z0 + 1.8, 6, 7);
+  yield;
   // the big screen's frame, on two posts
   const V = SCREEN;
   paint.boxMM(V.x - V.w / 2 - 0.14, V.foot - 0.14, V.z, V.x + V.w / 2 + 0.14, V.foot + V.h + 0.14, V.z + 0.28, BLACK);
   for (const s of [-2.6, 2.6]) paint.box(V.x + s, V.foot / 2, V.z + 0.14, 0.3, V.foot, 0.24, BLACK);
 
+  yield;
   // ---- furniture: one of each, stamped where the plan says (its forward is +z)
   const stamp = (n: number, f: (b: Batch) => void) => { const b = make(n); f(b); return b; };
   const lounger = stamp(1, (b) => { b.box(0, 0.27, 0.28, 0.66, 0.08, 1.36, CHAR); b.quad([-0.33, 0.32, -0.4], [0.33, 0.32, -0.4], [0.33, 0.78, -0.98], [-0.33, 0.78, -0.98], CHAR); b.quad([0.33, 0.24, -0.4], [-0.33, 0.24, -0.4], [-0.33, 0.7, -0.98], [0.33, 0.7, -0.98], CHAR); for (const x of [-0.28, 0.28]) for (const z of [-0.35, 0.85]) b.box(x, 0.12, z, 0.05, 0.24, 0.05, BLACK); });
@@ -156,6 +166,7 @@ export function* buildRoof(kit: Kit, mats: Mats, stone: Mats['paint'], make: (uv
   // a thrown cushion: a soft square, fat in the middle, leaning back by `tilt`
   const pillow = stamp(1, (b) => { const q = 0.23, k = 0.09; for (const f of [1, -1]) for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const [X, Y] = [-y * 1, x * 1], tri = [[x * q, y * q, 0], [X * q, Y * q, 0], [0, 0, k * f]]; if (f > 0) b.tri(tri[0], tri[1], tri[2], 0xffffff); else b.tri(tri[1], tri[0], tri[2], 0xffffff); } });
   const throwOn = (x: number, y: number, z: number, rot: number, tilt: number, hex: number) => { const b = make(1), s = Math.sin(tilt), k = Math.cos(tilt); b.add(pillow); for (let i = 0; i < b.pos.length; i += 3) { for (const a of [b.pos, b.nor]) { const Y = a[i + 1], Z = a[i + 2]; a[i + 1] = Y * k + Z * s; a[i + 2] = Z * k - Y * s; } } const c = lin(hex); for (let i = 0; i < b.col.length; i++) b.col[i] *= c[i % 3]; cloth.add(b, x, y, z, rot); };
+  yield;
   for (const d of DAYBEDS) {
     paint.box(d.x, 0.17, d.z, d.w, 0.26, d.d, WICKER); for (const x of [-0.45, 0.45]) for (const z of [-0.45, 0.45]) paint.box(d.x + x * d.w * 0.95, 0.03, d.z + z * d.d * 0.95, 0.08, 0.06, 0.08, WOOD);
     cloth.box(d.x - 0.06, 0.38, d.z, d.w - 0.16, 0.17, d.d - 0.06, CREAM); paint.box(d.x + d.w / 2 - 0.06, 0.52, d.z, 0.12, 0.5, d.d, WICKER);
@@ -167,6 +178,7 @@ export function* buildRoof(kit: Kit, mats: Mats, stone: Mats['paint'], make: (uv
     for (const [e, h] of [[-1.05, 0xd8323c], [-0.35, 0xf2c230], [0.4, 0x2bb7c9], [1.05, 0xf07a2a]]) throwOn(f.x - s * 0.24, 0.66, f.z + e, f.rot, 0.3, h);
   }
   paint.cyl(TABLE.x, 0, TABLE.z, 0.16, 0.12, 0.34, 8, BLACK); wood.cyl(TABLE.x, 0.34, TABLE.z, TABLE.r, TABLE.r, 0.05, seg + 4, WOOD);
+  yield;
   for (const p of POUFS) { for (let k = 0; k < 4; k++) { const w = [0.84, 0.98, 1, 0.9, 0.74]; paint.cyl(p.x, k * 0.1, p.z, p.r * w[k], p.r * w[k + 1], 0.1, low ? 10 : 18, k % 2 ? 0x57463c : 0x453730, k === 3); } paint.cyl(p.x, 0.4, p.z, 0.09, 0.09, 0.012, 8, BLACK); }
   for (const u of UMBRELLAS) {
     steel.tube([u.x, 0, u.z], [u.x, 2.62, u.z], 0.03, 6, 0x4a4c50); paint.box(u.x, 0.05, u.z, 0.5, 0.1, 0.5, BLACK);
@@ -186,14 +198,18 @@ export function* buildRoof(kit: Kit, mats: Mats, stone: Mats['paint'], make: (uv
   }
   // lamps
   for (const [x, z] of LAMPS) { paint.cyl(x, 0, z, 0.06, 0.045, 2.9, 6, BLACK); paint.emit = [0, 12, 0]; paint.cyl(x, 2.9, z, 0.13, 0.13, 0.3, 8, 0xffe9c6); paint.emit = null; paint.cyl(x, 3.2, z, 0.17, 0.17, 0.05, 8, BLACK); lamp(x, 3.05, z, 14, 13); }
+  yield;
   // planters, the bed before the gym, the ring seat round the lawn's palm
   const tuft = (x: number, z: number, y: number, h: number, hex: number) => { const n = low ? 3 : 6; for (let i = 0; i < n; i++) { const a = r() * 6.3, l = 0.12 + r() * 0.2, w = low ? 0.07 : 0.035, X = x + Math.cos(a) * 0.08, Z = z + Math.sin(a) * 0.08; plant.tri([X - Math.sin(a) * w, y, Z + Math.cos(a) * w], [X + Math.sin(a) * w, y, Z - Math.cos(a) * w], [X + Math.cos(a) * l, y + h * (0.7 + r() * 0.5), Z + Math.sin(a) * l], hex, 0.8 + r() * 0.4); } };
   const tub = (x: number, z: number, w: number, d: number, h = 0.55) => { paint.boxMM(x - w / 2, 0, z - d / 2, x + w / 2, h, z + d / 2, TUB); paint.emit = [0, 3, 0]; if (w > 3) for (const e of [-0.3, 0.3]) paint.box(x + w * e, h * 0.55, z - d / 2 - 0.004, 0.16, 0.12, 0.02, 0xffdfae); paint.emit = null; paint.quad([x - w / 2 + 0.07, h + 0.005, z - d / 2 + 0.07], [x - w / 2 + 0.07, h + 0.005, z + d / 2 - 0.07], [x + w / 2 - 0.07, h + 0.005, z + d / 2 - 0.07], [x + w / 2 - 0.07, h + 0.005, z - d / 2 + 0.07], 0x4b3a2a); const n = Math.round(w * d * (low ? 9 : 22)); for (let i = 0; i < n; i++) tuft(x + (r() - 0.5) * (w - 0.3), z + (r() - 0.5) * (d - 0.3), h, 0.6, r() < 0.7 ? 0x76ad45 : 0xa3c750); };
-  for (const [x, z, w, d] of PLANTERS) tub(x, z, w, d);
+  yield;
+  for (const [x, z, w, d] of PLANTERS) { tub(x, z, w, d); yield; }
   tub((BED.x0 + BED.x1) / 2, (BED.z0 + BED.z1) / 2, 1, BED.z1 - BED.z0, 0.4);
   // small trees in the planters: the page's own leaves and bark, only the crown this preset draws
   const scrap = make(1), kept: Record<string, Batch> = low ? { 'phone-leaves': kit.get('roof-leaves', mats.leaves, { uv: 1, cast: true, ao: false }), 'phone-bark': kit.get('roof-bark', mats.bark, { uv: 1, cast: true, ao: false }) } : { 'high-leaves': kit.get('roof-leaves', mats.leaves, { uv: 1, cast: true, ao: false }), 'hq-bark': kit.get('roof-bark', mats.bark, { uv: 1, cast: true, ao: false }) };
   for (const t of TREES) { buildTrees({ get: (name: string) => kept[name] ?? scrap } as unknown as Kit, mats, [{ ...t, y: 0.55, kind: 'olive' }]); scrap.pos.length = scrap.nor.length = scrap.col.length = scrap.uv.length = 0; yield; }
+  // (a fresher green than the lawn's olives)
+  { const c = kept[low ? 'phone-leaves' : 'high-leaves'].col; for (let i = 0; i < c.length; i += 3) { c[i] *= 1.15; c[i + 1] *= 1.5; c[i + 2] *= 0.8; } }
   const n = low ? 12 : 24, ring = (rr: number) => Array.from({ length: n }, (_, i) => [RING.x + Math.cos(i / n * Math.PI * 2) * rr, RING.z + Math.sin(i / n * Math.PI * 2) * rr] as [number, number]);
   paint.walls(ring(RING.r1), 0, RING.y, CHAR); paint.cap(ring(RING.r1), RING.y, 0x4a4d52, [ring(RING.r0)]); paint.cap(ring(RING.r0), RING.y - 0.06, 0x4b3a2a); for (let i = 0; i < 14; i++) { const a = r() * 6.3, q = r() * 0.6; tuft(RING.x + Math.cos(a) * q, RING.z + Math.sin(a) * q, RING.y - 0.06, 0.5, LEAF); }
 }

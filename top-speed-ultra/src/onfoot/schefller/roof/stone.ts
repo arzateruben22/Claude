@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 import { glowify } from '../../lot57/mats';
 
-export function slabs(): THREE.MeshStandardMaterial {
+/** `plain`: no grain in the stone (Low's few colour steps would turn it into speckle) */
+export function slabs(plain: boolean): THREE.MeshStandardMaterial {
   const m = glowify(new THREE.MeshStandardMaterial({ name: 'roof-slabs', vertexColors: true, roughness: 0.78 })), glow = m.onBeforeCompile;
   m.onBeforeCompile = (sh, r) => {
     glow.call(m, sh, r);
@@ -19,10 +20,10 @@ float slabHash( vec2 p ) { p = fract( p * vec2( 123.34, 345.45 ) ); p += dot( p,
   vec2 id = floor( g ), w = fwidth( vSlab ), e = ( 0.5 - abs( fract( g ) - 0.5 ) ) * vec2( 1.2, 0.6 );
   float far = clamp( 1.0 - max( w.x, w.y ) * 9.0, 0.0, 1.0 );
   float joint = 1.0 - min( smoothstep( 0.004, 0.012 + w.x, e.x ), smoothstep( 0.004, 0.012 + w.y, e.y ) );
-  float grain = slabHash( floor( vSlab * 28.0 ) ) - 0.5;
-  diffuseColor.rgb *= ( 0.94 + 0.12 * slabHash( id + 3.7 ) ) * ( 1.0 + 0.05 * grain * far ) * ( 1.0 - 0.42 * joint * far );
+  float grain = ${plain ? '0.0' : 'slabHash( floor( vSlab * 28.0 ) ) - 0.5'};
+  diffuseColor.rgb *= ( ${plain ? '0.97 + 0.06' : '0.93 + 0.14'} * slabHash( id + 3.7 ) ) * ( 1.0 + 0.05 * grain * far ) * ( 1.0 - 0.42 * joint * far );
 }`);
   };
-  m.customProgramCacheKey = () => 'roof-slabs';
+  m.customProgramCacheKey = () => (plain ? 'roof-slabs-plain' : 'roof-slabs');
   return m;
 }

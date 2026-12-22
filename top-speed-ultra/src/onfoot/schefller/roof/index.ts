@@ -4,7 +4,7 @@
 // last flight. Until the Rooftop Key's switch is on (src/ultra/rules.ts ROOFTOP_KEY.on) nobody can come up: `open()`
 // says so. Nothing is built until `prepare()` runs, and `release()` gives all of it back.
 import * as THREE from 'three';
-import { Batch, Kit } from '../../lot57/geom';
+import { Batch, Kit, type Emitter } from '../../lot57/geom';
 import type { Mats, Quality } from '../../lot57/mats';
 import * as Props from '../../../game/road/props';
 import { packVenueBatch, trimVenueBatch } from '../../engine/venue-batches';
@@ -39,11 +39,11 @@ export function makeRoof(d: RoofDeps) {
 
   function* work(q: Quality): Generator<void> {
     const low = q === 'low', kit = new Kit();
-    const stone = slabs(); own.push(stone);
+    const stone = slabs(low); own.push(stone);
     yield* buildRoof(kit, d.mats, stone, (uv) => new Batch(uv), low);
     for (const e of kit.entries) {
       if (e.batch.empty) continue;
-      if (e.glow) e.batch.bake(kit.emitters);
+      if (e.glow) yield* bakeSlowly(e.batch, kit.emitters);
       yield;
       const m = e.batch.mesh(e.mat, e.name, { cast: e.cast, receive: e.receive });
       yield;
@@ -62,8 +62,8 @@ export function makeRoof(d: RoofDeps) {
     });
     for (const [m, n] of [[trunk, 'roof-palm-trunks'], [crown, 'roof-palm-crowns']] as const) { m.name = n; m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); group.add(m); own.push(m); }
     yield;
-    tv = new Tv(LEAGUES_ON.noiseSeed, LEAGUES_ON);
-    screen = new Broadcast(tv, { title: 'The Schefller', line: 'Fictional leagues · simulated matches' }); screen.setQuality(low ? 'low' : 'hd');
+    tv = new Tv(LEAGUES_ON.noiseSeed, LEAGUES_ON); yield;
+    screen = new Broadcast(tv, { title: 'The Schefller', line: 'Fictional leagues · simulated matches' }); screen.setQuality(low ? 'low' : 'hd'); yield;
     const b = new Batch(1); b.panel(SCREEN.x, SCREEN.foot + SCREEN.h / 2, SCREEN.z - 0.01, SCREEN.w, SCREEN.h, 0, -1, { u0: 0, v0: 0, u1: 1, v1: 1 });
     panel = b.mesh(new THREE.MeshBasicMaterial({ map: screen.texture, toneMapped: false }), 'roof-screen', { receive: false }); channel = 0;
     group.add(panel); own.push(panel.geometry, panel.material as THREE.Material);
@@ -104,6 +104,14 @@ export function makeRoof(d: RoofDeps) {
     stats: () => ({ built, screen: screen ? { ...screen.stats } : null, channel, held: own.length }),
     dispose() { drop(); group.removeFromParent(); },
   };
+}
+/** the lamps' light on a batch (geom.ts bake), some 900 corners at a time, so no slice holds a frame up */
+function* bakeSlowly(b: Batch, lamps: Emitter[], n = 900): Generator<void> {
+  b.bake([]);                                                            // (what glows by itself)
+  for (let i = 0; i < b.pos.length; i += n * 3) {
+    const part = new Batch(b.uvScale); part.pos = b.pos.slice(i, i + n * 3); part.nor = b.nor.slice(i, i + n * 3); part.glow = b.glow!.subarray(i, i + n * 3);
+    part.bake(lamps); yield;
+  }
 }
 /** the ISO week of a date, as Vega & Vinnie's counts it (venues/sportsbar/life.ts): both show the same week's matches */
 function isoWeek(d: Date) {

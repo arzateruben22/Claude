@@ -155,10 +155,11 @@ export function paintRegion(rect: (x0: number, z0: number, x1: number, z1: numbe
 }
 
 // ------------------------------------------------------------------------------------------------------------- seats
-/** where you can lie, sit and soak. `y` is the seat above the DECK, so -0.5 is the jacuzzi's bench; kind 'lawn' is the
- *  page's reclined seat. Ids start at 9000, clear of Diamond Boulevard's own */
+/** where you can lie, sit and soak; kind 'lawn' is the page's reclined seat. Heights are given here from the deck (-0.5 is
+ *  the jacuzzi's bench) and kept in the Seat from the floor you sit down from, because the player stays at that floor's
+ *  height while seated (lot57/player.ts sit). Ids start at 9000, clear of Diamond Boulevard's own */
 export function roofSeats(): Seat[] {
-  const out: Seat[] = [], put = (x: number, z: number, y: number, f: number, kind: Seat['kind'], at: string, ax: number, az: number) => out.push({ id: 9000 + out.length, x, z, y, face: f, kind, at, ax, az });
+  const out: Seat[] = [], put = (x: number, z: number, y: number, f: number, kind: Seat['kind'], at: string, ax: number, az: number) => out.push({ id: 9000 + out.length, x, z, y: y - floorAt(ax, az), face: f, kind, at, ax, az });
   for (const l of LOUNGERS) {
     // get on from the foot of a poolside one (its sides are its neighbours'), from the side of the rest
     const fx = Math.sin(l.rot), fz = Math.cos(l.rot), poolside = l.rot === EAST, side = l.water ? (l.x < -16 ? -0.85 : 0.85) : Math.round((l.x - 5) / 2.2) % 2 ? 0.8 : -0.8;

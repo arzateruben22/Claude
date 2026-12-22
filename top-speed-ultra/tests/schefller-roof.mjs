@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { readFileSync } from 'node:fs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 // three's canvas textures ask for a document; nothing here is drawn
@@ -51,7 +52,16 @@ test('the doors stand where the lift and the stairs open (levels.ts)', () => {
   const d = P.DOORS; near(d.lift.x0, M.LIFT.dx0); near(d.lift.x1, M.LIFT.dx1); near(d.lift.z, M.LIFT.door);
   for (const [a, b] of [[d.stairA, M.STAIR_A], [d.stairB, M.STAIR_B]]) { near(a.x0, b.dx0); near(a.x1, b.dx1); near(a.z, b.door); }
 });
-test('ids and seats are the roof\'s own', () => { const ids = new Set(R.seats.map((s) => s.id)); assert.equal(ids.size, R.seats.length); assert.ok(Math.min(...ids) >= 9000); assert.ok(R.seats.filter((s) => s.at === 'jacuzzi').every((s) => s.y === -0.5)); });
+test('ids and seats are the roof\'s own', () => { const ids = new Set(R.seats.map((s) => s.id)); assert.equal(ids.size, R.seats.length); assert.ok(Math.min(...ids) >= 9000); });
+test('sitting down keeps the floor you stood on: in the jacuzzi you are on its bench with your eyes over the water, everywhere else above the deck', () => {
+  const EYE = 0.68;                                                      // lot57/player.ts: a seated head over its seat
+  const src = readFileSync(path.join(ROOT, 'src/onfoot/lot57/player.ts'), 'utf8'); assert.ok(src.includes('this.seat.y + 0.68'));
+  const over = (s) => P.floorAt(s.ax, s.az) + s.y;
+  const soak = R.seats.filter((s) => s.at === 'jacuzzi'); assert.equal(soak.length, 7);
+  for (const s of soak) near(over(s), -P.JACUZZI.benchDepth);
+  for (const s of R.seats) assert.ok(over(s) + EYE > P.WATER + 0.2, `seat ${s.id} (${s.at}): eyes at ${(over(s) + EYE).toFixed(2)}`);
+  for (const s of R.seats) if (s.at !== 'jacuzzi') assert.ok(over(s) >= 0.05 && over(s) < 0.9, `seat ${s.id} (${s.at}) is ${over(s).toFixed(2)} over the deck`);
+});
 
 for (const [q, calls, tris] of [['low', 26, 60e3], ['hd', 28, 130e3]]) test(`${q}: the deck itself is under ${calls} calls and ${tris / 1e3}k triangles, built in small steps`, () => {
   const r = roof(q); let steps = 0, worst = 0;

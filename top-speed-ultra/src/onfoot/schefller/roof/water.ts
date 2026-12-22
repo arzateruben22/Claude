@@ -4,7 +4,7 @@
 // both read the sun, the sky and the night level themselves (`light`), once a frame.
 import * as THREE from 'three';
 import { GLOW } from '../../lot57/mats';
-import { BASINS, JACUZZI, POOL, POOL_WIDE, SHELF, WATER, within } from './plan';
+import { BASINS, JACUZZI, POOL, POOL_WIDE, SHELF, WATER } from './plan';
 
 /** one set of numbers for both materials */
 function uniforms() {
@@ -45,7 +45,7 @@ const FLOOR_FRAG = /* glsl */ `
     lit += uSun * k * 0.9 * smoothstep( 0.0, 0.25, uSunDir.y ) * smoothstep( 0.02, 0.4, deep ) * max( 0.0, vN.y + 0.35 );
     c *= lit;
     // the lights in the walls after dark: they and the net they throw are the deck's key light
-    c += vC * vL * uNight * ( 0.85 + 0.9 * k );
+    c += vC * vL * uNight * ( 1.15 + 0.9 * k );
     // water takes the red first and gives back turquoise
     vec3 body = vec3( 0.01, 0.34, 0.42 ) * ( uSky + uSun * max( 0.0, uSunDir.y ) ) + vec3( 0.0, 0.26, 0.36 ) * uNight;
     float eye = deep / max( 0.35, abs( normalize( cameraPosition - vW ).y ) );
@@ -68,13 +68,13 @@ const TOP_FRAG = /* glsl */ `
     s += vec2( -0.5, 0.87 ) * cos( dot( p, vec2( -0.5, 0.87 ) ) * 5.3 + t * 2.1 ) * 0.035;
     s += vec2( 0.96, -0.28 ) * cos( dot( p, vec2( 0.96, -0.28 ) ) * 8.7 - t * 2.9 ) * 0.03;
     s += ( vec2( noise( p * 5.0 + t ), noise( p * 5.0 - t + 7.0 ) ) - 0.5 ) * 0.10;
-    s += ( vec2( noise( p * 11.0 + t * 3.0 ), noise( p * 11.0 - t * 3.0 ) ) - 0.5 ) * 0.7 * vJ;
+    s += ( vec2( noise( p * 11.0 + t * 3.0 ), noise( p * 11.0 - t * 3.0 ) ) - 0.5 ) * 0.4 * vJ;
     vec3 n = normalize( vec3( -s.x * far, 1.0, -s.y * far ) ), v = normalize( cameraPosition - vW );
     float f = 0.02 + 0.98 * pow( 1.0 - max( 0.0, dot( n, v ) ), 5.0 );
     vec3 r = reflect( -v, n );
     vec3 sky = mix( uHaze, uSky, clamp( r.y * 1.4, 0.0, 1.0 ) );
     float glit = pow( max( 0.0, dot( r, uSunDir ) ), 650.0 ) * 26.0 + pow( max( 0.0, dot( r, uSunDir ) ), 60.0 ) * 0.35;
-    float foam = vJ * smoothstep( 0.52, 0.8, noise( p * 7.0 + vec2( t * 1.3, -t ) ) * 0.6 + noise( p * 17.0 - t * 2.0 ) * 0.5 );
+    float foam = vJ * smoothstep( 0.62, 1.0, noise( p * 9.0 + vec2( t * 1.3, -t ) ) * 0.45 + noise( p * 27.0 - t * 2.0 ) * 0.4 + 0.3 * vJ );
     vec3 c = sky * f + uSun * glit + foam * ( uSky + uSun * 0.7 + vL * uNight * 0.9 ) * 0.8;
     gl_FragColor = vec4( c, clamp( f + foam * 0.8 + 0.03, 0.0, 1.0 ) );
     // (the surface is premultiplied, so the haze is weighed by its own cover)
@@ -90,6 +90,8 @@ const TOP_FRAG = /* glsl */ `
 
 export interface Water { group: THREE.Group; light(sun: THREE.DirectionalLight, hemi: THREE.HemisphereLight | null, haze: THREE.Color): void; tick(t: number): void; dispose(): void; night: { value: number } }
 
+/** the jacuzzi's jets: a white cap on the floor, a patch of froth over it */
+const JETS = [[-1.25, -119.4], [-1.25, -118], [-1.25, -116.6]];
 /** where the underwater lights are: along the lap pool's east wall, the shelf's step, and two in the jacuzzi */
 const LIGHTS: [number, number, number, number][] = [[-14, -0.65, -103.5, 1], [-14, -0.65, -109, 1], [-14, -0.65, -114.5, 1], [-12.5, -0.65, -121, 1], [-12.5, -0.65, -124.5, 1], [-16.2, -0.18, -131, 0.5], [0.5, -0.3, -119.3, 0.8], [0.5, -0.3, -116.7, 0.8]];
 export const glowAt = (x: number, y: number, z: number) => { let s = 0.17; for (const [a, b, c, i] of LIGHTS) if ((a > -5) === (x > -5)) s += 1.5 * i / (1 + 0.8 * ((x - a) ** 2 + (y - b) ** 2 + (z - c) ** 2)); return s; };
@@ -169,7 +171,7 @@ function basins(): Tiles {
   band(J.x1, J.z0, J.x1, J.z1, -1); band(J.x0, J.z0, J.x1, J.z0, 1); band(J.x0, J.z1, J.x1, J.z1, -1);
   // the jets' white caps on its floor, and the lamps' faces in the walls
   const disc = (c: number[], u: number[], v: number[], n: number[], q: number, hex: number, kind: number) => { for (let i = 0; i < 4; i++) { const w = q * Math.cos((i + 0.5) * Math.PI / 8), h = q * Math.sin((i + 0.5) * Math.PI / 8); t.face(c.map((k, m) => k - u[m] * w - v[m] * h + n[m] * i * 8e-4), u.map((k) => k * 2 * w), v.map((k) => k * 2 * h), n, hex, kind); } };
-  for (const [x, z] of [[-1.3, -119.2], [-1.3, -116.8]]) disc([x, -J.depth + 0.02, z], [1, 0, 0], [0, 0, 1], [0, 1, 0], 0.13, 0xffffff, 0);
+  for (const [x, z] of JETS) disc([x, -J.depth + 0.02, z], [1, 0, 0], [0, 0, 1], [0, 1, 0], 0.13, 0xffffff, 0);
   for (const [x, y, z] of LIGHTS) if (z === SHELF.z0) disc([x, y, z + 0.006], [1, 0, 0], [0, 1, 0], [0, 0, 1], 0.07, 0xffffff, 2); else disc([x - 0.006, y, z], [0, 0, 1], [0, 1, 0], [-1, 0, 0], 0.11, 0xffffff, 2);
   return t;
 }
@@ -194,11 +196,11 @@ export function makeWater(low: boolean, y: number): Water {
   // the surface: a coarse sheet over every basin (the waves are in its shading, not its shape)
   const pos: number[] = [], lit: number[] = [], jet: number[] = [];
   for (const b of BASINS) {
-    const j = b === (JACUZZI as unknown), s = j ? 0.7 : 2.5, nx = Math.ceil((b.x1 - b.x0) / s), nz = Math.ceil((b.z1 - b.z0) / s);
+    const j = b === (JACUZZI as unknown), s = j ? 0.35 : 2.5, nx = Math.ceil((b.x1 - b.x0) / s), nz = Math.ceil((b.z1 - b.z0) / s);
     const at = (i: number, k: number): [number, number] => [b.x0 + (b.x1 - b.x0) * i / nx, b.z0 + (b.z1 - b.z0) * k / nz];
     for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) for (const [a, c] of [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]]) {
       const [x, z] = at(i + a, k + c), g = glowAt(x, WATER, z);
-      pos.push(x, WATER, z); lit.push(0.06 * g, 0.62 * g, 0.78 * g); jet.push(j ? (within(JACUZZI, x, z, -0.3) ? 1 : 0.35) : 0);
+      pos.push(x, WATER, z); lit.push(0.06 * g, 0.62 * g, 0.78 * g); jet.push(j ? 0.12 + 0.88 * Math.min(1, JETS.reduce((s, [a, c]) => s + Math.exp(-((x - a) ** 2 + (z - c) ** 2) / 0.35), 0)) : 0);
     }
   }
   const tg = new THREE.BufferGeometry();
@@ -210,8 +212,10 @@ export function makeWater(low: boolean, y: number): Water {
     group, night: u.uNight,
     light(sun, hemi, haze) {
       const n = Math.min(1, GLOW.b.value.r * 2), k = sun.intensity / Math.PI;
-      u.uNight.value = n; sm.opacity = 0.2 * n; spill.visible = n > 0.02;
       u.uSun.value.copy(sun.color).multiplyScalar(k); u.uSunDir.value.copy(sun.position).sub(sun.target.position).normalize();
+      // the lights under the water come on with the sun low, before the street's: the sunset pictures' glow
+      const s = Math.min(1, Math.max(0, (0.26 - u.uSunDir.value.y) / 0.2)), lit = Math.max(n, 0.95 * s * s * (3 - 2 * s));
+      u.uNight.value = lit; sm.opacity = 0.11 * lit; spill.visible = lit > 0.02;
       if (hemi) u.uSky.value.copy(hemi.color).multiplyScalar(hemi.intensity / Math.PI + 0.32 * (1 - n) + 0.02);
       u.uHaze.value.copy(haze);
     },
