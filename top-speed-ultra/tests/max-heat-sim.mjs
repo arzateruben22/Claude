@@ -89,7 +89,7 @@ export function startRun(M, g, { seed = 7, start = 'I-405 North', at = 0.12, hea
   const p = g.phys; p.impacts.length = 0;
   p.placeAt(m, m.len * at, m.laneCenter(Math.min(lane, m.lanes - 1)), v); p.handling = 0.15; p.abs = p.tc = true; p.auto = true; p.ext.fx = p.ext.fz = 0;
   p.slope = 0; p.fastG = 0; p.slipF = p.slipR = 0;          // (what placeAt leaves from the run before: a run is the same whatever ran before it)
-  T.level = density; T.scale = 1; T.heatPace = 1; T.reseed(1000 + seed); T.fill(g.view());
+  T.level = density; T.scale = 1; T.heatPace = T.share = 1; T.reseed(1000 + seed); T.fill(g.view());
   g.pur = Object.assign(g.pur ?? {}, PUR(), { heat });
   g.copTune(); g.beginChase();
   g.chase.reset({ seed, heat, top: M.topSpeed(g.carDef), mass: g.carDef.mass });
