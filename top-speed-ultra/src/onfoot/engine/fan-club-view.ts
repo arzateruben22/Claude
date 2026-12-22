@@ -172,8 +172,8 @@ export class FanFx {
   flashes = 0; sparkles = 0;
   constructor() {
     this.root.name = 'fan-club';
-    const mat = new THREE.MeshLambertMaterial({ color: 0x17181c });
-    this.phones = new THREE.InstancedMesh(new THREE.BoxGeometry(0.072, 0.145, 0.012), mat, PHONES);
+    const mat = new THREE.MeshLambertMaterial({ color: 0x1d2026 });
+    this.phones = new THREE.InstancedMesh(new THREE.BoxGeometry(0.085, 0.165, 0.014), mat, PHONES);
     this.phones.name = 'fan-phones'; this.phones.count = 0; this.phones.frustumCulled = false; this.phones.visible = false;
     this.root.add(this.phones);
     const g = new THREE.BufferGeometry();
@@ -209,6 +209,15 @@ export class FanFx {
     if (k) this.phones.instanceMatrix.needsUpdate = true;
   }
   get phonesUp() { return this.phones.visible ? this.phones.count : 0; }
+  /** (for the checks) where the first raised phone is drawn, its size and whether it's in the scene */
+  phoneProbe() {
+    if (!this.phones.count) return null;
+    this.phones.getMatrixAt(0, this._m); this._v.setFromMatrixPosition(this._m);
+    let inScene = false; for (let o: THREE.Object3D | null = this.root; o; o = o.parent) if ((o as THREE.Scene).isScene) inScene = true;
+    return { x: +this._v.x.toFixed(3), y: +this._v.y.toFixed(3), z: +this._v.z.toFixed(3), count: this.phones.count, visible: this.phones.visible && this.root.visible, inScene };
+  }
+  /** a flash or the sparkle is drawn now */
+  get lit() { return this.pts.visible; }
   update(dt: number) {
     let any = false;
     for (let i = 0; i < SPOTS; i++) {

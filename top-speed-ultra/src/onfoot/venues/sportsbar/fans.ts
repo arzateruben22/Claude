@@ -117,7 +117,7 @@ export class BarFans {
     if (this.c.view() !== 'third' || !p) { out.set(P.x + Math.sin(P.yaw) * 1.4, P.y + 1.55, P.z + Math.cos(P.yaw) * 1.4); return true; }
     p.eyes(out); out.y += 0.35; return true;
   }
-  private phoneAt(n: Npc, out: THREE.Vector3) { if (!n.p || !n.p.group.visible || !handPoint(n.p, out)) return false; out.y += 0.08; out.x += Math.sin(n.heading) * 0.05; out.z += Math.cos(n.heading) * 0.05; return true; }
+  private phoneAt(n: Npc, out: THREE.Vector3) { if (!n.p || !n.p.group.visible || !handPoint(n.p, out)) return false; out.y += 0.2; out.x += Math.sin(n.heading) * 0.05; out.z += Math.cos(n.heading) * 0.05; return true; }
   private sparkleAt(out: THREE.Vector3) {
     const P = this.c.player, p = this.c.avatar(), cam = this.c.camera;
     if (this.c.view() !== 'third' || !p) { out.set(0.12, 0.33, -1).applyMatrix4(cam.matrixWorld); return true; }
@@ -150,7 +150,7 @@ export class BarFans {
     if (av && this.moveK > 0.01 && this.move) chadPose(av, this.move, this.moveK);
     const list = this.phoneList; list.length = 0;
     for (const n of this.phones) { if (n.p && n.p.group.visible) { phonePose(n.p, 1); list.push(n); } }
-    this.fx.phonesAt(list.length, (k, out) => { const n = list[k]; if (!n.p || !handPoint(n.p, out)) return NaN; return n.heading; });
+    this.fx.phonesAt(list.length, (k, out) => { const n = list[k]; if (!n.p || !handPoint(n.p, out)) return NaN; out.y += 0.13; out.x += Math.sin(n.heading) * 0.03; out.z += Math.cos(n.heading) * 0.03; return n.heading; });
     this.fx.setScale(this.c.canvas.clientHeight, this.c.camera.fov);
     this.fx.update(paused ? 0 : dt);
     this.bubbles.update(paused ? 0 : dt);
@@ -165,7 +165,7 @@ export class BarFans {
   }
   cancel() { this.club.cancel(); this.phones.clear(); this.fx.clear(); this.bubbles.clear(); this.move = null; }
   report() {
-    return { ...this.club.report(), shown: this.button.visible, allowed: this.allowed(), bubbles: this.bubbles.rects(), maxBubbles: this.bubbles.maxShown, phones: this.fx.phonesUp, flashesDrawn: this.fx.flashes, sparkles: this.fx.sparkles, sound: { ...this.sound.played }, move: this.move, moveK: +this.moveK.toFixed(2), hello: this.hello.report(), gate: fanClubGate.enabled };
+    return { ...this.club.report(), shown: this.button.visible, allowed: this.allowed(), bubbles: this.bubbles.rects(), maxBubbles: this.bubbles.maxShown, phones: this.fx.phonesUp, flashesDrawn: this.fx.flashes, lit: this.fx.lit, phone0: this.fx.phoneProbe(), sparkles: this.fx.sparkles, sound: { ...this.sound.played }, move: this.move, moveK: +this.moveK.toFixed(2), hello: this.hello.report(), gate: fanClubGate.enabled };
   }
   eligibleNow() { return this.list().filter((p) => p.info.woman && p.info.free && !p.info.staff && !p.info.withYou && !p.info.yourGroup).map((p) => ({ id: p.n.id, name: p.n.name, x: p.n.x, z: p.n.z, seated: this.c.life.crowd.seatedAt(p.n) })); }
 }

@@ -1104,7 +1104,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     freeze(on: boolean) { frozen = on; return frozen; },
     /** (2026-12-21) Chad's "Fan Club" (lot57/fans.ts): its state (the fans' places in game coordinates), the press (as
      *  the button and F), the people who could be fans now, the gate (a mode's block), and a spot near the most of them */
-    fans() { if (!fans) return null; const r = fans.report(); return { ...r, you: G(player.x, player.z), fans: r.fans.map((f) => ({ ...f, ...G(f.x, f.z), place: f.place ? G(f.place.x, f.place.z) : null })), people: crowd.npcs.filter((n) => n.shown && (n.fan || n.p.group.userData.hearts)).map((n) => ({ id: n.id, hearts: !!n.p.group.userData.hearts, fan: n.fan ?? null })) }; },
+    fans() { if (!fans) return null; const r = fans.report(); return { ...r, phone0: r.phone0 ? { ...r.phone0, ...G(r.phone0.x, r.phone0.z) } : null, you: { ...G(player.x, player.z), y: +player.y.toFixed(3) }, fans: r.fans.map((f) => ({ ...f, ...G(f.x, f.z), place: f.place ? G(f.place.x, f.place.z) : null })), people: crowd.npcs.filter((n) => n.shown && (n.fan || n.p.group.userData.hearts)).map((n) => ({ id: n.id, hearts: !!n.p.group.userData.hearts, fan: n.fan ?? null })) }; },
     fanPress() { return fans?.press() ?? null; },
     fanEligible() { return fans ? fans.eligibleNow().map((e) => ({ ...e, ...G(e.x, e.z) })) : []; },
     /** (for the checks) the cooldown's last `s` seconds only, so a check needn't wait the 40 s out */

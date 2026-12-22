@@ -11,6 +11,7 @@ import { FanClub, FanHello, fanClubGate, HELLO_HEARTS, type FanInfo, type FanRoo
 import { FanButton, FanBubbles, FanFx, FanSound, addLifetimePhotos, chadPose, phonePose, handPoint } from '../engine/fan-club-view';
 import { mulberry, hash32 } from '../engine/sim/rng';
 import { castById, castOf } from '../cast';
+import { ROW, ROW_V } from '../blocky/faces';
 import type { Crowd, Npc } from './npcs';
 import type { Player } from './player';
 import type { Doings } from './doings';
@@ -66,7 +67,7 @@ export class LotFans {
       move: (n, how) => c.crowd().fanMove(n, how),
       home: (n) => (n.seat && n.mode === 'seat' ? { x: n.seat.ax, z: n.seat.az, heading: n.seat.face } : { x: n.tx, z: n.tz, heading: n.th }),
       release: (n) => { c.crowd().fanOff(n); c.refreshPeople(); },
-      hearts: (n, on) => { n.p.setExpression('hearts', on ? 1 : 0); if (!on) this.heartsT.delete(n); },
+      hearts: (n, on) => { n.p.setExpression('hearts', on ? 1 : 0); this.viewHearts(n, on); if (!on) this.heartsT.delete(n); },
       look: (n, at) => c.crowd().partyLook(n, at === 'you' ? 'you' : null),
       say: (n, text, s) => { c.crowd().sayLine(n, text, s); this.bubbles.say(n.id, text, s, (out) => this.head(n, out)); },
       phone: (n, up) => { if (up) this.phones.add(n); else this.phones.delete(n); },
@@ -119,7 +120,7 @@ export class LotFans {
     if (P.view === 'first' || !p) { out.set(P.x + Math.sin(P.yaw) * 1.4, P.y + 1.55, P.z + Math.cos(P.yaw) * 1.4); return true; }
     p.eyes(out); out.y += 0.35; return true;
   }
-  private phoneAt(n: Npc, out: THREE.Vector3) { if (!n.shown || !handPoint(n.p, out)) return false; out.y += 0.08; out.x += Math.sin(n.heading) * 0.05; out.z += Math.cos(n.heading) * 0.05; return true; }
+  private phoneAt(n: Npc, out: THREE.Vector3) { if (!n.shown || !handPoint(n.p, out)) return false; out.y += 0.2; out.x += Math.sin(n.heading) * 0.05; out.z += Math.cos(n.heading) * 0.05; return true; }
   /** the glint: on his right lens in third person; at the top of the view in first person */
   private sparkleAt(out: THREE.Vector3) {
     const P = this.c.player, p = this.c.avatar(), cam = this.c.camera;
@@ -139,10 +140,33 @@ export class LotFans {
     who.p.setExpression('hearts', 1); this.heartsT.set(who, HELLO_HEARTS);
     return { by: who, line: this.hello.line() };
   }
+  /**
+   * Heart eyes on the crowd's own level-1 body. Diamond Boulevard draws a guest near you with a copy of their LOD 1
+   * made off the main thread (crowdview.ts `m1`), which the Person's face rows don't reach (it never blinks or talks
+   * either): its face decal's vertices (the ones in the atlas's top row) are moved to the hearts row and back here.
+   * Each geometry is read once; nothing allocates after that.
+   */
+  private viewFaces = new WeakMap<THREE.BufferGeometry, { verts: Uint32Array; base: Float32Array; row: number }>();
+  private viewHearts(n: Npc, on: boolean) {
+    const m = n.m1; if (!m) return;
+    const g = m.geometry, uv = g.attributes.uv as THREE.BufferAttribute | undefined; if (!uv) return;
+    let f = this.viewFaces.get(g);
+    if (!f) {
+      const lim = 1 - ROW_V + 1e-4; let k = 0;
+      for (let i = 0; i < uv.count; i++) if (uv.getY(i) > lim) k++;
+      f = { verts: new Uint32Array(k), base: new Float32Array(k), row: 0 }; k = 0;
+      for (let i = 0; i < uv.count; i++) { const y = uv.getY(i); if (y > lim) { f.verts[k] = i; f.base[k++] = y; } }
+      this.viewFaces.set(g, f);
+    }
+    const row = on ? ROW.hearts : ROW.drawn;
+    if (f.row === row || !f.verts.length) return;
+    for (let i = 0; i < f.verts.length; i++) uv.setY(f.verts[i], f.base[i] - row * ROW_V);
+    uv.needsUpdate = true; f.row = row;
+  }
   /** the world's step (the page's worldStep: not while paused) */
   tick(dt: number) {
     this.club.tick(dt); this.hello.tick(dt);
-    for (const [n, t] of this.heartsT) { const l = t - dt; if (l <= 0) { this.heartsT.delete(n); if (!n.fan) n.p.setExpression('hearts', 0); } else this.heartsT.set(n, l); }
+    for (const [n, t] of this.heartsT) { const l = t - dt; if (l <= 0) { this.heartsT.delete(n); if (!n.fan) { n.p.setExpression('hearts', 0); this.viewHearts(n, false); } } else this.heartsT.set(n, l); }
   }
   /** after the avatar's and the crowd's animation: his move, the phones, the flashes, the bubbles, the button */
   post(dt: number) {
@@ -152,11 +176,14 @@ export class LotFans {
     const want = this.move && P.view === 'third' && P.speed < 0.3 ? 1 : 0;
     this.moveK += (want - this.moveK) * Math.min(1, dt * 7);
     if (av && this.moveK > 0.01 && this.move) chadPose(av, this.move, this.moveK);
+    // (a level-1 body built after her hearts came on: the hearts on it too)
+    for (const f of this.club.fans) if (f.stage !== 'gone') this.viewHearts(f.n, !!f.n.p.group.userData.hearts);
+    for (const n of this.heartsT.keys()) this.viewHearts(n, true);
     // the phones up in the fans' hands
     let i = 0;
     for (const n of this.phones) { if (n.shown) phonePose(n.p, 1); i++; }
     const list = this.phoneList; list.length = 0; for (const n of this.phones) list.push(n);
-    this.fx.phonesAt(list.length, (k, out) => { const n = list[k]; if (!n.shown || !handPoint(n.p, out)) return NaN; return n.heading; });
+    this.fx.phonesAt(list.length, (k, out) => { const n = list[k]; if (!n.shown || !handPoint(n.p, out)) return NaN; out.y += 0.13; out.x += Math.sin(n.heading) * 0.03; out.z += Math.cos(n.heading) * 0.03; return n.heading; });
     this.fx.setScale(this.c.canvas.clientHeight, this.c.camera.fov);
     this.fx.update(dt);
     this.bubbles.update(dt);
@@ -175,7 +202,7 @@ export class LotFans {
   /** let everyone go at once (closing time, a rebuilt crowd) */
   cancel() { this.club.cancel(); this.phones.clear(); this.fx.clear(); this.bubbles.clear(); this.move = null; }
   report() {
-    return { ...this.club.report(), shown: this.button.visible, allowed: this.allowed(), bubbles: this.bubbles.rects(), maxBubbles: this.bubbles.maxShown, phones: this.fx.phonesUp, flashesDrawn: this.fx.flashes, sparkles: this.fx.sparkles, sound: { ...this.sound.played }, move: this.move, moveK: +this.moveK.toFixed(2), hello: this.hello.report(), gate: fanClubGate.enabled };
+    return { ...this.club.report(), shown: this.button.visible, allowed: this.allowed(), bubbles: this.bubbles.rects(), maxBubbles: this.bubbles.maxShown, phones: this.fx.phonesUp, flashesDrawn: this.fx.flashes, lit: this.fx.lit, phone0: this.fx.phoneProbe(), sparkles: this.fx.sparkles, sound: { ...this.sound.played }, move: this.move, moveK: +this.moveK.toFixed(2), hello: this.hello.report(), gate: fanClubGate.enabled };
   }
   /** for the checks: the people who could be fans now, in game-free local coordinates */
   eligibleNow() { return this.list().filter((p) => p.info.woman && p.info.free && !p.info.staff && !p.info.withYou && !p.info.yourGroup).map((p) => ({ id: p.n.id, name: p.n.name, x: p.n.x, z: p.n.z, seated: p.n.pose === 'sit' })); }
