@@ -226,7 +226,7 @@ function UltraItem({ it, minor, onOpen }: { it: Sku; minor: boolean; onOpen: () 
   const owned = ultraOwned(), soon = !owned && (!saleState(it).ok || (!IOS_APP && CONFIG.preview)), priced = !owned && (soon || !ultraGated() || ultraFit() === 'good');
   return (
     <article className={'store-item store-ultra' + (owned ? ' owned' : '') + (soon ? ' is-soon' : '')} data-sku={it.sku} data-soon={soon ? 'true' : undefined}>
-      <img src={ultraShot} alt="An Orange County freeway drawn in Ultra" />
+      <img src={ultraShot} alt="A wet Anaheim street at night, drawn in Ultra" />
       <div className="store-item-head"><h4>{it.name}</h4>{priced && <Price item={it} soon={soon} />}</div>
       <p className="store-desc">{it.line} Looks only: Retro Low has every car, street and reward, and stays free.</p>
       <p className="store-act">{owned ? <em className="store-owned">{has('plaque-founder-edition') ? 'Included with your Founder Edition' : 'Owned'}</em>
