@@ -54,13 +54,14 @@ export class Chase {
   private city = false; private fired = 0;          // on Anaheim's streets; the speed you had when the nitro there fired
   private cityPath: unknown = null; private cityD = 0;
   private warned = false;
+  private hid = 0; private hidT = 0;                // strips hit while hiding, and s since the last
   private was = 0;                                  // the light's state last step
 
   reset(o: ChaseStart) {
     this.t = 0; this.topOwn = o.top; this.mass = o.mass; this.r = rng(o.seed);
     this.bar.reset(o.heat); this.far.reset(); this.tyres.reset(); this.burn.reset(); this.strips.reset(); this.cans.reset(o.seed + 3);
     this.squad.reset(o.seed + 7, o.heat); this.light.reset(); this.jets.reset(o.seed + 11); this.radio.reset();
-    this.streets.reset(o.seed + 13); this.city = false; this.cityPath = null; this.fired = 0; this.cans.strict = true;
+    this.streets.reset(o.seed + 13); this.city = false; this.cityPath = null; this.fired = 0; this.hid = this.hidT = 0; this.cans.strict = true;
     if (o.heat >= 5) this.jets.arm(0, true);
     this.fastT = CHASE.fast.every[0] * 0.6; this.side = 0; this.sideT = 9; this.warned = false; this.was = 0;
   }
@@ -93,6 +94,8 @@ export class Chase {
     return f;
   }
 
+  /** on the rims for going back to hide once too often: this one can end the run */
+  get caught() { return this.tyres.flat > 0 && this.tyres.cap > 0; }
   /** how much of the run's own traffic is still on the road */
   get thin() { return CHASE.thin[this.bar.heat]; }
   // the traffic's own pace: as fast as the heat needs (Game's Heat 4 and Heat 5 numbers), easing in before the heat comes
@@ -159,7 +162,9 @@ export class Chase {
       if (this.far.tick(dt, inside, wait)) this.layHere(v, t);
     }
     const hit = this.strips.tick(v);
-    if (hit && this.tyres.hit()) { this.burn.left = 0; this.burn.link = 0; this.radio.say('hit', t); this.on('hit', hit.why); }
+    this.hidT += dt; if (this.hidT > CHASE.spikes.againForget) this.hid = 0;
+    const again = !!hit && hit.why === 'hide' && this.hid + 1 >= CHASE.spikes.again;
+    if (hit && this.tyres.hit(undefined, again ? v.v * CHASE.spikes.againTop : 0)) { if (hit.why === 'hide') { this.hid++; this.hidT = 0; } this.burn.left = 0; this.burn.link = 0; this.radio.say('hit', t); this.on('hit', hit.why); }
 
     // nitro
     const can = this.cans.tick(t, v, T, net, roads, this.strips, this.squad.closed, held || calm || !R.nitro);
@@ -243,13 +248,14 @@ export class Chase {
   private layHere(v: PlayerView, t: number) {
     const p = v.path, on = FarLeft.shoulder(v.d, p.edgeL), both = this.bar.heat >= CHASE.spikes.shoulderFrom;
     const s = v.s + stripAhead(v.v); if (s > p.end - 200) return;
-    if (this.strips.lay(p, s, on && !both ? 0 : 1, on || both, false, 'hide', v, t)) { this.radio.say('spikes', t); this.on('spikes', on ? 'shoulder' : 'lane'); }
+    const wide = this.far.level >= CHASE.spikes.wideFrom && p.lanes >= 4;    // (tick() has counted this one)
+    if (this.strips.lay(p, s, wide ? 0b11 : on && !both ? 0 : 1, on || both || wide, false, 'hide', v, t)) { this.radio.say('spikes', t); this.on('spikes', on ? 'shoulder' : 'lane'); }
   }
 
   /** the Busted meter after a strip: with a unit on you it creeps up, never past its share (Game's meter is `most` long) */
   meter(dt: number, bust: number, near: number, most: number, within: number) {
     if (this.tyres.flat <= 0 || near < 0 || near > within) return bust;
-    const cap = most * CHASE.spikes.meterMost;
+    const cap = most * (this.caught ? CHASE.spikes.againMost : CHASE.spikes.meterMost);
     return bust >= cap ? bust : Math.min(cap, bust + CHASE.spikes.meter * dt);
   }
 

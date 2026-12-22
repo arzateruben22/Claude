@@ -1,0 +1,6 @@
+import { build } from 'esbuild'; import { copyFileSync, writeFileSync, readFileSync } from 'node:fs';
+const N = process.argv[2], SRC = process.argv[3], extra = process.argv[4] ? readFileSync(process.argv[4], 'utf8') : '';
+await build({ entryPoints: [N + '/lab/stage.tsx'], bundle: true, outfile: N + '/lab/out/stage.js', format: 'iife', jsx: 'automatic', define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env': '{}' }, loader: { '.png': 'file', '.webp': 'file', '.jpg': 'file' }, nodePaths: ['/home/user/Claude/top-speed-ultra/node_modules'],
+  plugins: [{ name: 's', setup(b) { b.onResolve({ filter: /^SRC\// }, (a) => b.resolve(a.path.replace('SRC', SRC), { resolveDir: SRC, kind: a.kind })); } }], logLevel: 'error' });
+const F = '/tmp/claude-0/s/578810119474/scratchpad/look/fonts/', face = (n, w, f) => `@font-face{font-family:"${n}";font-weight:${w};src:url(${F}${f})}`;
+writeFileSync(N + '/lab/out/index.html', `<!doctype html><html data-look="hd" data-car="rossini-gt"><meta name="viewport" content="width=device-width,viewport-fit=cover"><style>${[500, 600, 700].map((w) => face('Chakra Petch', w, `chakra-petch-latin-${w}-normal.woff2`)).join('')}${face('Inter', '100 900', 'inter-latin-wght-normal.woff2')}</style><link rel="stylesheet" href="stage.css"><style>${extra}</style><div id="root"></div><script src="stage.js"></script>`);

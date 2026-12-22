@@ -314,6 +314,18 @@ await check('spikes never end a run by themselves: no minimum speed for 7 s, and
   X.tyres.reset(); expect(X.meter(DT, 0.5, 12, 3, 25) === 0.5, 'it rose with the tyres on');
   return `${f1(under)} s under the floor after the hit, meter ${f2(maxBust)}; on the rims with a unit at 12 m it stops at ${f2(bust)} of 3`;
 });
+
+await check('going back to hide: the second strip hit while hiding cuts the speed you had by 40%, whatever the car can do, and only then may the Busted meter fill; strips of a wave never do that; a minute later it is forgotten', () => {
+  const A = C.spikes, X = new M.Chase(); X.reset({ seed: 1, heat: 2, top: 94, mass: 1480 });
+  X.tyres.hit(); expect(!X.caught, 'an ordinary strip counts as a repeat');
+  let b = 0; for (let t = 0; t < 10; t += DT) b = X.meter(DT, b, 12, 3, 25); expect(near(b, 3 * A.meterMost, 1e-6), `ordinary strip: meter ${f2(b)}`);
+  X.tyres.reset(); X.tyres.hit(undefined, 40 * A.againTop); expect(X.caught, 'the repeat is not one');
+  b = 0; for (let t = 0; t < 10; t += DT) b = X.meter(DT, b, 12, 3, 25); expect(near(b, 3 * A.againMost, 1e-6), `repeat: meter ${f2(b)}`);
+  const car = { vx: 40, r: 0, grip: 1, airborne: false, ext: { fx: 0 } }; for (let t = 0; t < 3; t += DT) { car.ext.fx = 0; car.grip = 1; X.tyres.drive(DT, car, 1480, 94); car.vx += car.ext.fx / 1480 * DT; }
+  expect(car.vx < 40 * A.againTop * 1.05, `40 m/s fell to ${f1(car.vx)}`);
+  X.tyres.reset(); expect(!X.caught, 'reset keeps it');
+  return `40 m/s to ${f1(car.vx)} m/s; the meter stops at ${f2(3 * A.meterMost)} of 3 after one strip, may fill after a repeat`;
+});
 await check('the far left has a little life: now and then a fast car uses it, and keeps it', () => {
   const X = quietRun({ v: 50, lane: 3, density: { perKmLane: 2, bold: 0, speed: 1 }, rules: { fast: true } }), ev = events(X);
   run(40, () => laneD(3), 50, () => ev.filter((e) => e.e === 'fast').length >= 2);
