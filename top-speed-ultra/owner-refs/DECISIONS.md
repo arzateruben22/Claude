@@ -2061,6 +2061,61 @@ Replaces the $4.99 working figure. The Founder Edition question is answered belo
 
 Answers "should the $24.99 Founder Edition come with Ultra included?". Only the Founder Edition; the regular OC Hypercar does not.
 
+## 2026-12-21 ~8:47 PM PT: 333 Founder Editions, not 200
+
+> Well also make it 333 instead of 200
+
+Still $24.99, still never more once they are gone, numbered 1 to 333, Ultra graphics included. Nothing has been sold, so no number
+changes for anyone.
+
+## 2026-12-21 ~9:08 PM PT: get online ready for 100 players at once, grow with demand
+
+> Let's get ready for the plan of 100 players online at once and push into a better plan if the demand calls for it
+
+Brief: `briefs/online-100-2026-12-21.md`. This takes ChatGPT's pull request #62 off hold as the base. Still off by default and not
+deployed: opening the Cloudflare and Supabase accounts, paying, and turning it on are the owner's steps.
+
+## 2026-12-21 ~9:41 PM PT: bug: Ultra glitches, drops to a frozen screen, buttons dead (v96, iPhone)
+
+> When using ultra mode, it seems to be glitchy and it automagically loaded this screen and the buttons won't work either
+
+Screenshot: `bugs/2026-12-21-ultra-freeze/iphone-v96.png` (upright iPhone, Retro picture, I-405 North, 70 mph, 0.00 mi, the camera low
+behind the car and looking at the road). First priority: fixed before v97's features.
+
+## 2026-12-21 ~10:00 PM PT: a story pack for a YouTube video about making the game
+
+The owner sent a prompt asking for `AppStoreGame_StoryPack.zip` (true story, numbers, timeline, old versions, clips, art and sound) for
+another session that edits the video. Built outside the repo, on copies; nothing in the game changes and nothing is published. No
+real name, email, address, keys, bank or tax details.
+
+## 2026-12-21 ~11:32 PM PT: Chad's fourth take, from the owner's picture
+
+> Make Chad resemble this more
+
+Picture: `images/chad-look-2026-12-21/chad-target-head-eight-views.png` (one head from eight sides), sent after seeing the third take.
+What it shows: a sculpted head with a strong square jaw, a real nose, ears and a thick neck; swept, wavy black hair in thick locks with
+one curl on the forehead and a soft skin fade at the sides and back; slim, wide black rectangular sunglasses with a small silver bar on
+each arm; thick, low brows; a small closed smirk; light stubble; square-cut diamond studs; black suit, open white collar.
+It replaces the third take's hair, glasses, face and studs. The suit and the diamond watch stay.
+
+## 2026-12-21 ~11:38 PM PT: Chad stays realistic and stands out from the blocky cast
+
+> Keep him realistic, I want him to stand out
+
+The answer to whether his new head should blend in with the rest of the cast. It should not: match the target picture fully.
+
+## 2026-12-22 ~12:03 AM PT: Luna, the girl version of the realistic Chad; rarity 3 of 4
+
+> That's the girl version and the name will be be Luna and her rarity will be 3/4 in terms of getting
+
+Picture: `images/luna-2026-12-22/luna-target-body-and-shoes.png`. Brief: `briefs/luna-2026-12-22.md`. Rarity 3/4 is Epic, in After Hours
+Cases. By the standing rule every case item but the Tempesta can also be bought directly, so she also has the normal Epic price (675 gems or
+225 Style Credits). Session's choices, changeable: 26 years old, 170 cm.
+
+- **2026-12-22, ~6:35 AM PT: ChatGPT's pull requests are ready to check.** Owner: "ChatGPT also finished". #60 (ten arterial
+  streets), #58 (V&V lot), #57 (Orangewood house) and #62 (online rooms) are checked against
+  `codex-prompts/pr-fixes-2026-12-21.md` and merged in that order if they pass.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

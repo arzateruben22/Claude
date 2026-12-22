@@ -16750,6 +16750,45 @@ Frames: `control/onfoot/talk-walk-2026-12-21/`:
 - `lot57-stride-1..6.png` (the busser at 15 m) and `vv-stride-1..6.png` (Vanessa at 4.5 m), with legs and feet in
   `stride-strip.txt`.
 
+## 2026-12-22 ~2:53 AM PT: Founder Fire and the 1-of-1 wheel emblem (built and pictured; the final build's tests partly waiting)
+
+Branch `claude/founder-fire-2026-12-21` (local, from `claude/pursuit-one`). Brief:
+`owner-refs/briefs/founder-flames-emblem-2026-12-21.md`. The paid Founder Edition only; looks only.
+
+- **Founder Fire** (`src/game/vehicle/FounderFire.ts`): one mesh, one draw call, no picture files. Tyre ribbons on the path
+  the rear axle drove (12 m at 150 mph, 30 m past 250), exhaust jets, arch tongues, embers, road glow, the driver's-seat
+  version with the fire in the mirrors, a stepped Retro version, reduced motion. Orange, magenta, ice blue by speed.
+  Switch: Settings > Graphics, "Founder flames", on by default, shown to an owner only. Sound: a roar and a whoosh in
+  `AudioEngine.ts`.
+- **The emblem** (`src/preview/founder-emblem.ts`): ring code of 32 facets with a decoder, sigil, colour pair, chromatic
+  metal, mist; two draw calls. No number: the TEST pattern. The flat version is on the garage's Founder card
+  (`src/ui/FounderCrest.tsx`).
+- **Fixed this evening, found in the pictures:**
+  - a hard-edged purple patch beside the ribbon in the look back (single corners of a flame were sent off the screen);
+  - a straight bright wire down a ribbon whose sheet was seen edge-on.
+- **Pictures:** 47 and `sheet.jpg` in `control/gfx/founder-fire-2026-12-21/`, all from the final build (10:25 PM PT).
+
+Cost: High +1 draw call and +3,906 triangles; Low +1 and +954; script 0.020 ms a frame; under 145 mph +0 and +0. The GPU's
+own time is not measured (software rendering here).
+
+Tests, brought up to date 2026-12-22 ~6:46 AM PT (the last code change is commit c. 9:25 PM PT on 12-21; its build is `dist/`):
+
+- `npx tsc --noEmit -p .`: exit 0. `npm run build`: exit 0. `npm run store:check`: "catalog ok", "Server catalog in sync".
+- `node tests/founder-fire.mjs --high` on the final build: **"all 24 passed"** (full output:
+  `control/gfx/founder-fire-2026-12-21/founder-fire-test.txt`). Its strobing check was made stricter first: 260 mph by night,
+  Retro and standard, were not in it; worst case now 9 % of any third of the view (limit 25 %). Two notes: script time read
+  0.037 ms a frame here, 0.020 on a quieter run; the light's breath is 16 % from brightest to dimmest (8 % each way).
+- `node tests/founder-emblem.mjs`: "all 12 passed" on the build of 7:08 PM PT. The emblem's code has not changed since; not run
+  again on the final build.
+- **Not run on any finished pass:** the regression groups (`boot,render,modes,economy-garage,economy-hyper,store-founders`) and
+  `tests/phone-budget.mjs`. A `boot,modes` run at 7:15 PM PT had 9 passes and then lost its browser when the machine
+  restarted; that is no result either way. Later the queue for a machine slot gave them no turn in over two hours of waiting.
+- **Not as good as it should be:** in Retro (the phone default) at about 155 mph the ribbons' far ends come out as thin straight
+  needles, and some licks have a foot cut off flat. A fix is written but has never been compiled or seen:
+  `control/gfx/founder-fire-2026-12-21/retro-needles-untested.patch` (apply with `git apply` from the repo root, build, look at
+  pictures 22 and 27, run the fire test again).
+- No real phone has run it. The branch has not been merged with later work on `claude/pursuit-one`.
+
 ## 2026-12-21 ~4:40 PM PT · Menus pass: Rewards (Cases first), the Founders' Road card, Skip animation, Garage and Wardrobe navigation, a 12 px floor
 
 Branch `claude/menus-aesthetic-2026-12-21` (local, not pushed), merged with `claude/pursuit-one` at c791570b7. Asks covered:
@@ -17169,3 +17208,25 @@ Owner: "Yes take off Prototype 01". `plaqueTex` (`src/preview/car-tex.ts`) now r
 number. Checked by drawing 042, 288 and 333 with the game's own code and fonts
 (`control/ui/founder-200-2026-12-21/plaques-042-288-333.png`); not yet seen on the door sill in the game. The founder-run server
 test was also run whole after the repair: 54/54 passed. The car's description in the garage still says "Prototype 01".
+
+## 2026-12-21 ~8:43 PM PT: three trailers planned; the dark line round cars on wet streets
+
+- Plans, shots, captions, cuts, posts and capture patches: `control/trailers-2026-12-21/` (T1 After Dark, 30.0 s, 735 frames; T2 Heat 5,
+  23.2 s, 639 frames; T3 Friday Night in OC, 35.9 s, 721 frames). Checked in Node, on wireframes and stand-ins only: nothing has been
+  captured and nobody has listened to a sound mix.
+- Waits: T1 on neon pass 4 and the doors; T2 on speed and Pursuit, crazier (`t2-h1` needs nothing); T3 on Chad's third look, the crowd and
+  the doors. T2's street-steal shot assumes touch-to-steal: with the first-person Cops and Robbers use `t2-steal-b` or reshoot it.
+- All three show Ultra graphics: every end card and post needs "Ultra graphics sold separately" (T3 has it; check T1 and T2).
+- To check when the doors merge: T1's planner reports that the Founder Edition's number plate is fixed to the cabin, so it would hang
+  in the open doorway when the door rises.
+- Game fix from two of the planners: `contactPatch` in `src/preview/car.ts` now sets `userData.noAO`, so ambient occlusion no longer
+  sees the shadow patch under a car. Not yet seen in a browser; check a wet street in Ultra on the next build.
+
+## 2026-12-21 9:17 PM PT: v96 live on both links
+
+- Contents: Chad's double-breasted suit and sunglasses, his Fan Club emote, the engine about half as loud under throttle.
+- Checks on this build: boot and venues 48/48; cast passed; chad-look passed; V&V title page passed; transitions PASS (run from the main
+  checkout: the release worktree lacks a helper it imports); progress 109/109; reverse sound 5/5; store:check ok.
+- Phone 48/50 on a busy machine; the two misses (compass and Minimal map, sky camera) passed when run again alone (5/5).
+- chad-fans 104 of 105: one fan sat back down in another chair (Henry, 2.83 m away); shipped knowingly, the crowd job covers seating.
+- Queue tool: type checks now have their own lane; v96's last checks had waited 24 minutes behind about 50 queued jobs.
