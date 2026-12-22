@@ -6,11 +6,11 @@
 //     owner set (OWNER_PRICES below), and those items cost exactly that
 //   - only the old Founder Pack has a sales window, and it is the one constant FOUNDER_UNTIL (src/store/founder.json),
 //     the last second of a Pacific day; an item that grants a car never has one (owner, 2026-12-21: the Founder Edition
-//     ends when the 200 are gone, the regular car never)
+//     ends when the 333 are gone, the regular car never)
 //   - the OC Hypercar Founder Edition shares no grant and no name with the other founder offers (the Founder Pack and
 //     the Founders package don't include the car)
 //   - a car the store grants (an entitlement with a `vehicle`) is sold only once that car is in src/game/cars.ts
-//   - a numbered sku (`serial`) is a one-time payment and a limited run (`limit`). The run of 200 is 200 everywhere it is
+//   - a numbered sku (`serial`) is a one-time payment and a limited run (`limit`). The run of 333 is 333 everywhere it is
 //     written: the catalog, the game's plaque (src/game/founder.ts FOUNDER_LIMIT) and the server's migration, which seeds
 //     the counter and the test run's with that cap
 //   - the regular OC Hypercar grants the car alone, costs less than the Founder Edition, and its words claim nothing
@@ -47,13 +47,13 @@ const errs = [];
 // the prices the owner set, exempt from the whole-dollar rule (PROJECT_OC_MONETIZATION.md §5): these skus at these prices only
 // (2026-11-12: and the Chad & Chadaline pack at exactly $22.22, the owner's decision of 2026-11-11)
 // (2026-12-15: the owner's iPhone-app prices: Chad Pack $12.99, Founders Package (the colours for every car) $4.99)
-// (2026-12-21, "Yes 200 at that price then!": the Founder Edition $24.99 and the regular OC Hypercar $9.99)
+// (2026-12-21, "Yes 200 at that price then!", then "make it 333 instead of 200": the Founder Edition $24.99 and the regular OC Hypercar $9.99)
 // (2026-12-21, "9.99 for the price": the Ultra graphics add-on)
 const OWNER_PRICES = { 'ultra-graphics': 999, 'hypercar-founder': 2499, 'hypercar-regular': 999, 'cast-pack-duo': 1299, 'founders-package': 499 };
 // how many of a numbered item are made, ever (the owner, 2026-12-21)
-const OWNER_LIMITS = { 'hypercar-founder': 200 };
+const OWNER_LIMITS = { 'hypercar-founder': 333 };
 // the founder offers sold in the one founder window: the Founder Pack alone (unlisted since 2026-11-16). The OC Hypercar
-// Founder Edition left it on 2026-12-21 (a run of 200, no end date)
+// Founder Edition left it on 2026-12-21 (a run of 333, no end date)
 const FOUNDER_SKUS = new Set(['founder-pack-2026']);
 // (owner, 2026-12-15, option A) the Founders package has no window; its founder extras (founder_grants) come only with
 // a purchase made inside the founder window. Only it may carry founder_grants, and they are exactly the Founder Pack's
@@ -164,7 +164,7 @@ for (const other of catalog.filter((c) => FOUNDER_SKUS_ALL.has(c.sku) && c.sku !
     if ((nx.includes(ny) || ny.includes(nx)) && !NAMES_APART.some(([p, q]) => (p === x.name && q === y.name) || (p === y.name && q === x.name))) errs.push(`${HYPER} and ${other.sku}: names blur: "${x.name}" and "${y.name}"`);
   }
 }
-// the 200 Founder Editions and the regular car beside them (owner, 2026-12-21)
+// the 333 Founder Editions and the regular car beside them (owner, 2026-12-21)
 const regular = catalog.find((c) => c.sku === HYPER_REGULAR);
 if (!hyperSku || !regular) errs.push(`the store sells the OC Hypercar as ${HYPER} and ${HYPER_REGULAR}: ${!hyperSku ? HYPER : HYPER_REGULAR} is missing`);
 else {

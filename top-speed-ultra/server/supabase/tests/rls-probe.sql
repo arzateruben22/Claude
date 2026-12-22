@@ -86,7 +86,7 @@ select 'A serials after refund: ' || string_agg(serial || case when retired_at i
 select 'A car row after refund: ' || coalesce(serial::text, 'no number') from entitlements where entitlement = 'car-oc-hyper';
 reset role;
 select 'ledger (owner view): ' || string_agg(serial || case when retired_at is null then ' live' else ' retired' end, ', ' order by serial) || '; counter next ' || (select next from serial_counters where sku = 'hypercar-founder') from serials;
--- ------------------------------------------------------------------------------------------- 0008: the 200 and their holds
+-- ------------------------------------------------------------------------------------------- 0008: the 333 and their holds
 -- the checkout function (service role) holds a number for B, who already has one (refused), and for a new player, C
 \set C '33333333-3333-3333-3333-333333333333'
 insert into auth.users values (:'C', 'c@example.com') on conflict do nothing;
@@ -119,9 +119,9 @@ select take_hold('00000000-0000-0000-0000-000000000000', 'hypercar-founder', 'we
 select release_hold(null, 'cs_any');
 select 'anon reads the owner''s Apple list: ' || count(*) from apple_no_number;
 reset role;
--- the run is 200, whoever edits it (the owner's own role here): the counter's cap, and a number past it
-update serial_counters set cap = 201 where sku = 'hypercar-founder';
+-- the run is 333, whoever edits it (the owner's own role here): the counter's cap, and a number past it
+update serial_counters set cap = 334 where sku = 'hypercar-founder';
 update serial_counters set cap = null where sku = 'hypercar-founder';
-update serial_counters set next = 202 where sku = 'hypercar-founder';
-insert into serials (sku, serial) values ('hypercar-founder', 201);
+update serial_counters set next = 335 where sku = 'hypercar-founder';
+insert into serials (sku, serial) values ('hypercar-founder', 334);
 select 'the run (owner view): cap ' || cap || ', next ' || next || '; left ' || founder_left() from serial_counters where sku = 'hypercar-founder';

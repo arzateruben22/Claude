@@ -202,15 +202,15 @@ if (want('store')) {
     expect(/4,99 €/.test(price) && /It's yours/i.test(r.msg) && has.length >= 3 && after.items === 0 && /No purchases/.test(after.note) && after.calls.includes('sync'), JSON.stringify({ price, r, has, after }));
     return `price ${price}; bought: ${has.length} items; refunded and restored: ${after.items} items; calls ${after.calls.join(', ')}`;
   });
-  // (owner, 2026-12-21: 200 numbered Founder Editions at $24.99, the regular car at $9.99. A number is held by our server for a
+  // (owner, 2026-12-21: 333 numbered Founder Editions at $24.99, the regular car at $9.99. A number is held by our server for a
   // signed-in account before Apple's sheet opens; this build has no account server, so the Founder Edition stops there. The
   // purchase itself, from the hold to the number, is tests/founder-200.mjs and server/supabase/tests/founder-run.mjs)
   await check('the OC Hypercar in the app: two cards at the App Store\'s own prices, the free route on both, no count and no Stripe; without an account server no Founder Edition is sold and nothing is charged; the regular car is bought from Apple and stands in the garage', async () => {
     const cards = () => p2.evaluate(() => Object.fromEntries([...document.querySelectorAll('.store-car')].map((c) => [c.dataset.sku, { state: c.dataset.state, run: c.querySelector('.store-car-run').textContent, price: c.querySelector('.store-price').textContent, act: c.querySelector('.store-act').textContent, free: c.querySelector('.store-car-free').textContent }])));
     const a = await cards(), text = await p2.locator('.store-cars').innerText();
     const f = a['hypercar-founder'], g = a['hypercar-regular'];
-    expect(f?.state === 'buy' && f.run === '200 made, ever' && f.price === '24,99 €' && f.act === 'Buy · 24,99 €' && g?.state === 'buy' && g.price === '9,99 €' && g.act === 'Buy · 9,99 €', JSON.stringify(a));
-    expect([f, g].every((c) => /400 active miles and a 4:00 Heat 5 chase, with no deadline/.test(c.free)) && !/\d+ of 200 left|Stripe|20\d\d/.test(text), text.slice(0, 500));
+    expect(f?.state === 'buy' && f.run === '333 made, ever' && f.price === '24,99 €' && f.act === 'Buy · 24,99 €' && g?.state === 'buy' && g.price === '9,99 €' && g.act === 'Buy · 9,99 €', JSON.stringify(a));
+    expect([f, g].every((c) => /400 active miles and a 4:00 Heat 5 chase, with no deadline/.test(c.free)) && !/\d+ of 333 left|Stripe|20\d\d/.test(text), text.slice(0, 500));
     const before = await p2.evaluate(() => window.__iapCalls.filter((c) => c.startsWith('purchase')).length);
     const no = await buyFounders(p2, 'hypercar-founder');
     const held = await p2.locator('.store-sheet .store-held').textContent();
@@ -239,7 +239,7 @@ if (want('store')) {
     await note.getByRole('button', { name: 'OK', exact: true }).click();
     const gone = await note.count();
     await closeStore(p2); await openStore(p2);
-    expect(/All 200 were taken before your payment went through/i.test(t) && /You have the regular OC Hypercar now: the same car, without the number and the founder look/.test(t) && /reportaproblem\.apple\.com/.test(t) && low === 0, `${t} (${low} too small)`);
+    expect(/All 333 were taken before your payment went through/i.test(t) && /You have the regular OC Hypercar now: the same car, without the number and the founder look/.test(t) && /reportaproblem\.apple\.com/.test(t) && low === 0, `${t} (${low} too small)`);
     expect(opened.join() === 'https://reportaproblem.apple.com' && gone === 0 && await note.count() === 0, JSON.stringify({ opened, gone }));
     return t.slice(0, 160);
   });

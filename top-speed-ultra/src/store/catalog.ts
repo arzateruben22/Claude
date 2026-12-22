@@ -15,7 +15,7 @@ import { IOS_APP } from '../platform';
 // The one founder window (src/store/founder.json), to the last second of March 31, 2027, Pacific time (moved from December
 // 31, 2026, owner 2026-12-15): the Founders Package's founder extras come with a purchase made inside it, and the old
 // Founder Pack, unlisted, names it ("FOUNDER_UNTIL"). The OC Hypercar Founder Edition left it on 2026-12-21: it is a run of
-// 200 with no end date. The server's copy and the checker read the same file.
+// 333 with no end date. The server's copy and the checker read the same file.
 export const FOUNDER_UNTIL: string = founderJson.FOUNDER_UNTIL;
 
 export type Kind = 'pack' | 'livery' | 'kit' | 'style' | 'tip' | 'club' | 'graphics' | 'app';   // app: an iPhone app item (catalog-app.ts)
@@ -114,7 +114,7 @@ export const grantsAt = (s: Pick<Sku, 'grants' | 'founder_grants'>, at: string |
 export const founderOpen = (now = Date.now()) => now <= Date.parse(FOUNDER_UNTIL);
 export const entById = (id: string) => ENTS.get(id) ?? null;
 export const FOUNDER_SKU = 'founder-pack-2026';
-// the OC Hypercar, two ways (owner, 2026-12-21): one of 200 numbered Founder Editions, or the regular car, no limit
+// the OC Hypercar, two ways (owner, 2026-12-21): one of 333 numbered Founder Editions, or the regular car, no limit
 export const HYPERCAR_SKU = 'hypercar-founder';
 export const HYPERCAR_REGULAR_SKU = 'hypercar-regular';
 // the Ultra graphics add-on (owner, 2026-12-21); also included in the Founder Edition. Its price is catalog.json's

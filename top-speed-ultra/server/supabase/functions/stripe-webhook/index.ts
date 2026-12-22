@@ -7,8 +7,8 @@
 //     it is paid after the deadline; a session created after it (which create-checkout never makes) grants nothing,
 //     is recorded as 'refused' and is refunded in full. The two OC Hypercar items are settled by the database in one
 //     transaction (migration 0008's settle_purchase): the Founder Edition uses the player's hold and gets the next of
-//     its 200 numbers, one per Checkout Session, so a retried delivery gets the same number back. It is refused, and
-//     refunded here in full, when the player already has a number (two checkouts paid side by side) or when all 200 were
+//     its 333 numbers, one per Checkout Session, so a retried delivery gets the same number back. It is refused, and
+//     refunded here in full, when the player already has a number (two checkouts paid side by side) or when all 333 were
 //     taken before a late payment arrived; the regular car is refused and refunded for a player who already has the
 //     car. A payment made with Stripe's test keys goes the same way in a run of its own and carries no number.
 //     A delivery for a purchase refunded since takes back anything a delivery racing that refund granted. A payment
@@ -43,7 +43,7 @@ const PURCHASE = 'id,user_id,sku,status,refused_why,test';
 const REFUSED: Record<Refused | 'no_account', { why: string; key: string }> = {
   window: { why: 'founder window closed before checkout', key: 'founder-window' },
   duplicate: { why: 'already holds a live Founder Edition number', key: 'founder-duplicate' },
-  none_left: { why: 'all 200 Founder Editions were taken', key: 'founder-none-left' },
+  none_left: { why: 'all 333 Founder Editions were taken', key: 'founder-none-left' },
   owned: { why: 'already has the OC Hypercar', key: 'hypercar-owned' },
   no_account: { why: 'the account was deleted before the payment arrived', key: 'account-deleted' },
 };

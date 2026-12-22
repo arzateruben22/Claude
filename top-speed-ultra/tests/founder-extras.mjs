@@ -22,9 +22,9 @@ ok(cat.saleState(fp, Date.parse('2028-06-01T12:00:00Z')).ok, 'still on sale in 2
 const before = cat.grantsAt(fp, '2027-03-31T23:59:00-07:00'), after = cat.grantsAt(fp, '2027-04-01T00:00:00-07:00');
 ok(extras.every((g) => before.includes(g)) && before.length === 8, `bought at 11:59 PM on March 31, 2027: ${before.length} grants, extras included`);
 ok(extras.every((g) => !after.includes(g)) && after.length === 5, `bought at midnight on April 1, 2027: ${after.length} grants, no extras`);
-// (owner, 2026-12-21: until then the Founder Edition ended at the same moment; now it is a run of 200 with no date)
+// (owner, 2026-12-21: until then the Founder Edition ended at the same moment; now it is a run of 333 with no date)
 const fe = cat.skuById('hypercar-founder'), reg = cat.skuById('hypercar-regular');
-ok(!fe.window && fe.limit === 200 && cat.saleState(fe, Date.parse('2028-06-01T12:00:00Z')).ok && !reg.window && cat.saleState(reg, Date.parse('2028-06-01T12:00:00Z')).ok, 'the OC Hypercar has no date: 200 Founder Editions, ever, and the regular one, both still on sale in 2028');
+ok(!fe.window && fe.limit === 333 && cat.saleState(fe, Date.parse('2028-06-01T12:00:00Z')).ok && !reg.window && cat.saleState(reg, Date.parse('2028-06-01T12:00:00Z')).ok, 'the OC Hypercar has no date: 333 Founder Editions, ever, and the regular one, both still on sale in 2028');
 const app = await load('src/store/catalog.ts', { VITE_IOS_APP: 'true' }, true);
 const afp = app.skuById('founders-package');
 ok(afp.grants.includes('no-ads') && app.grantsAt(afp, '2030-01-01T00:00:00Z').includes('no-ads'), 'in the app it turns the ads off, bought any time');

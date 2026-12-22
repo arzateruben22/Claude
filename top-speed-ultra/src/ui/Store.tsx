@@ -8,7 +8,7 @@ import { Rewards } from '../ultra/Rewards';
 // The rules it shows, from PROJECT_OC_MONETIZATION.md: looks only; a licence, not ownership (California AB 2426);
 // 13+ with a neutral age question, and a parent's or guardian's OK under 18; a subscription's terms before its
 // checkbox (California's automatic renewal law); the founder extras' fixed end date, with no countdown. The OC Hypercar
-// (owner, 2026-12-21) has two cards: one of 200 numbered Founder Editions, and the regular car, with the free route named in
+// (owner, 2026-12-21) has two cards: one of 333 numbered Founder Editions, and the regular car, with the free route named in
 // both. What each shows for each kind of player and each answer from the server is src/store/hypercar.ts; the count of how
 // many are left is the server's own, and only a live store has one.
 // Styles: `.store` in styles.css. Opened from the main menu and the pause menu (App.tsx).
@@ -60,7 +60,7 @@ export function Store({ game, onClose, onUltra }: { game: Game; onClose: () => v
   const [ret, setRet] = useState<ReturnState>({ kind: 'none' });
   // the store's server: asked when the store opens (live only), and again by Try again or on the way back from Stripe
   const [server, setServer] = useState<ServerSays>('asking');
-  const [told, setTold] = useState(false);              // a checkout was just told that all of the 200 are taken
+  const [told, setTold] = useState(false);              // a checkout was just told that all of the 333 are taken
   const [busy, setBusy] = useState(false);
   const [signin, setSignin] = useState(false);
   const [fromPreview,setFromPreview]=useState(takeRewardRoute);
@@ -235,7 +235,7 @@ function UltraItem({ it, minor, onOpen }: { it: Sku; minor: boolean; onOpen: () 
   );
 }
 
-// The OC Hypercar, two ways side by side, one under the other on a phone (owner, 2026-12-21: 200 numbered Founder Editions at
+// The OC Hypercar, two ways side by side, one under the other on a phone (owner, 2026-12-21: 333 numbered Founder Editions at
 // $24.99, and the regular car at $9.99). What each card shows is src/store/hypercar.ts, for every kind of player and every
 // answer from the server; the words say what is true, and nothing hurries anybody.
 function Hypercars({ visit, has: mine, minor, onBuy, onAsk }: { visit: Visit; has: Has; minor: boolean; onBuy: (sku: string) => void; onAsk: () => void }) {
@@ -607,7 +607,7 @@ function AppAccount({ busy, onRestore }: { busy: boolean; onRestore: () => void 
     </div>
   );
 }
-// A payment through Apple that got no number (all 200 were taken before it went through, or the player had one): what
+// A payment through Apple that got no number (all 333 were taken before it went through, or the player had one): what
 // happened, said plainly, and how to ask Apple for the money back, since only Apple can give it
 function NoNumber({ why, head, onClose }: { why: 'none_left' | 'duplicate'; head?: React.RefObject<HTMLHeadingElement>; onClose: () => void }) {
   const w = why === 'none_left' ? noNumber : secondNumber;

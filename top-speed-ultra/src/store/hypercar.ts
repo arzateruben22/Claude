@@ -1,7 +1,7 @@
 // What the Store's two OC Hypercar cards show, for every kind of player and every answer from the store's server (owner,
 // 2026-12-21; owner-refs/briefs/founder-200-2026-12-21.md). Pure, with no imports but the run's size, so
 // tests/founder-200.mjs can walk through every case; src/ui/Store.tsx draws what it says. The rules:
-//   - one of the 200 can be bought by anyone who doesn't have one, the regular or the earned car no bar, while there is one;
+//   - one of the 333 can be bought by anyone who doesn't have one, the regular or the earned car no bar, while there is one;
 //   - a Founder Edition's owner is never offered the regular car, and nobody is sold a regular car they already have;
 //   - "how many are left" is the server's own count, shown only when the store is live and the server has answered; without an
 //     answer nothing is offered, because no number could be held;

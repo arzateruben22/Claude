@@ -41,7 +41,7 @@
       "currency": "usd",
       "mode": "payment",
       "serial": true,
-      "limit": 200,
+      "limit": 333,
       "grants": [
         "car-oc-hyper",
         "plaque-founder-edition",

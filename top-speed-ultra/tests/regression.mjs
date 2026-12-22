@@ -4435,7 +4435,7 @@ await group('progression', async (use) => {
       + `economy at 150 m/s: ${fmt(r.fast.miles)} mi (${Math.round(mFast)} m), ${fmt(r.fast.points)} Road Points, speed bonus ${fmt(r.fast.bonus)} cash`;
   });
   // the Founder Edition's exclusives (hypercar M6, PROJECT_OC_HYPERCAR.md section 7): no serial until the store assigns
-  // one, so every plaque reads No. 0000 · TEST; Glacier Silver and the Founder Ice LEDs on the hypercar only. 200 are made,
+  // one, so every plaque reads No. 0000 · TEST; Glacier Silver and the Founder Ice LEDs on the hypercar only. 333 are made,
   // ever, with no end date (owner, 2026-12-21; until then it was sold until the founder window's end)
   await check('Founder Edition: the plaque reads "FOUNDER EDITION · No. 0000 · TEST" with no serial; Glacier Silver and Founder Ice on the hypercar only; still never bought or sold for credits', async () => {
     const r = await game(page, () => {
@@ -4443,7 +4443,7 @@ await group('progression', async (use) => {
       return { ...f, buy: g.profile.buy('oc-hyper'), sell: g.profile.sell('oc-hyper'), owned: g.profile.p.vehicles.includes('oc-hyper') };
     });
     expect(r.serial === null && r.number === 'No. 0000 · TEST' && r.plaque === 'FOUNDER EDITION · No. 0000 · TEST', `serial ${r.serial}, plaque "${r.plaque}"`);
-    expect(r.paint.name === 'Glacier Silver' && r.led.name === 'Founder Ice' && r.made === 200 && !('until' in r), `${r.paint.name}, ${r.led.name}, ${r.made} made, until ${r.until}`);
+    expect(r.paint.name === 'Glacier Silver' && r.led.name === 'Founder Ice' && r.made === 333 && !('until' in r), `${r.paint.name}, ${r.led.name}, ${r.made} made, until ${r.until}`);
     const wrong = Object.entries(r.finishes).filter(([id, names]) => names.includes('Glacier Silver') !== (id === 'oc-hyper'));
     expect(!wrong.length, `Glacier Silver offered on: ${JSON.stringify(r.finishes)}`);
     expect(r.ledCars.join() === 'oc-hyper', `cars with the Founder Ice LED strips: ${r.ledCars.join(', ')}`);
@@ -8430,7 +8430,7 @@ await group('launch', async (use) => {
 // The paywall in TEST MODE (the build has no VITE_ store settings): the catalog on show with its prices, a declined
 // test card, the Founder Pack bought with 4242, a reload, the paint on the car, the tip's floor, a subscription's
 // terms, the run-card badge, the phone layout, and no request to Supabase or Stripe. The OC Hypercar's two cards (owner,
-// 2026-12-21: one of 200 Founder Editions at $24.99, the regular car at $9.99; the Founder Edition alone at $9.99 before) and
+// 2026-12-21: one of 333 Founder Editions at $24.99, the regular car at $9.99; the Founder Edition alone at $9.99 before) and
 // its garage grant (outside the slot count, never sold for credits, out on sign-out and back on sign-in). Plus, in Node, the server's webhook signature check against
 // known vectors, its Stripe form encoding, and the Founder Edition's serial numbers through the real webhook on a
 // throwaway Postgres (server/supabase/tests/serial-webhook.mjs; reported as not run where Postgres isn't installed).
@@ -8762,7 +8762,7 @@ await group('store', async (use) => {
     return `${shown.length} cards: ${shown.map((x) => `${x.sku} ${x.price}${x.soon ? ' (coming soon, no button)' : ''}`).join(', ')}; ${cat.length - listed.length} unlisted; an unlisted item asked for directly: "${why}"; "${banner}"`;
   });
 
-  await check('the OC Hypercar two ways, side by side (owner, 2026-12-21): the Founder Edition $24.99, "200 made, ever", its number, paint and lights; the regular car $9.99; the free route named in both; no count, no date and no hurry in test mode; not in the Founder Pack', async () => {
+  await check('the OC Hypercar two ways, side by side (owner, 2026-12-21): the Founder Edition $24.99, "333 made, ever", its number, paint and lights; the regular car $9.99; the free route named in both; no count, no date and no hurry in test mode; not in the Founder Pack', async () => {
     const card = page.locator('.store-panel [data-sku="hypercar-founder"]'), row = page.locator('.store-cars');
     await card.waitFor();
     const r = await row.evaluate((el) => {
@@ -8777,12 +8777,12 @@ await group('store', async (use) => {
     expect(f.tracks === 1 && g.tracks === 1, `the cards' grids have ${f.tracks} and ${g.tracks} columns`);
     expect(f.box[1] === g.box[1] && g.box[0] >= f.box[2], `side by side: ${f.box} and ${g.box}`);
     // the prices the owner gave on 2026-12-21 ($9.99 for the Founder Edition until then), both on sale with one Buy
-    expect(hyper.available && hyper.price_cents === 2499 && hyper.limit === 200 && regular.available && regular.price_cents === 999 && !regular.limit, `${hyper.price_cents} (${hyper.limit}) and ${regular.price_cents} cents`);
+    expect(hyper.available && hyper.price_cents === 2499 && hyper.limit === 333 && regular.available && regular.price_cents === 999 && !regular.limit, `${hyper.price_cents} (${hyper.limit}) and ${regular.price_cents} cents`);
     for (const [n, c] of [['founder', f], ['regular', g]]) expect(c.soon === null && c.state === 'buy' && c.buttons === 1 && !c.text.includes('Coming soon'), `the ${n} card: data-soon ${c.soon}, ${c.state}, ${c.buttons} buttons`);
-    for (const k of ['OC Hypercar Founder Edition', '$24.99', '200 made, ever']) expect(f.text.includes(k), `the Founder Edition's card lacks "${k}": ${f.text.slice(0, 300)}`);
+    for (const k of ['OC Hypercar Founder Edition', '$24.99', '333 made, ever']) expect(f.text.includes(k), `the Founder Edition's card lacks "${k}": ${f.text.slice(0, 300)}`);
     for (const k of ['OC Hypercar', '$9.99', 'No limit, no deadline']) expect(g.text.includes(k), `the regular card lacks "${k}": ${g.text.slice(0, 300)}`);
     // test mode has no count ("how many are left" is the live server's), and nothing here has a date or hurries anybody
-    expect(f.run === '200 made, ever' && !/\d+ of 200 left|\d+ left/.test(r.all), `a count in test mode: ${f.run}`);
+    expect(f.run === '333 made, ever' && !/\d+ of 333 left|\d+ left/.test(r.all), `a count in test mode: ${f.run}`);
     expect(!/20\d\d|sold until|hurry|last chance|limited time|don.t miss|selling fast|while (it|they) last/i.test(r.all), `a date or a hurry: ${r.all.slice(0, 400)}`);
     // the free way, in both (400 active miles and a 4:00 Heat 5 chase, no deadline)
     for (const c of [f, g]) expect(/^Free instead: .*by driving\. 400 active miles and a 4:00 Heat 5 chase, with no deadline\.$/.test(c.free), `the free route: "${c.free}"`);
@@ -9129,7 +9129,7 @@ await group('store', async (use) => {
 // Supabase Auth, REST and Functions and Stripe Checkout's page. Nothing real is contacted. It checks the magic-link
 // request and return, that the checkout call carries the player's token and a sku but no price, that the card form
 // is never shown, the hand-off to Stripe's page, the return, the receipt from the server's purchase row, the items
-// from the server's entitlements, a cancelled checkout and a refused item. And the 200 Founder Editions (owner, 2026-12-21):
+// from the server's entitlements, a cancelled checkout and a refused item. And the 333 Founder Editions (owner, 2026-12-21):
 // how many are left, from the server alone and only once it has answered; sold out, on the card and at the checkout; the
 // server silent; the number on the receipt, the card and the plaque; the hold given back; the same number after signing in
 // again. (The server's side of it, with the real functions and a real database, is server/supabase/tests/founder-run.mjs.)
@@ -9269,7 +9269,7 @@ await group('store-live', async () => {
       const b = JSON.parse(r.postData() || '{}');
       if (auth !== 'Bearer at-1') return reply(route, 401, { error: 'Sign in again to buy.' });
       if (b.release) return reply(route, 200, { released: true });
-      if (mock.soldOut) return reply(route, 409, { error: 'All 200 are taken. Nothing was charged.', code: 'sold_out' });
+      if (mock.soldOut) return reply(route, 409, { error: 'All 333 are taken. Nothing was charged.', code: 'sold_out' });
       if (mock.refuse) return reply(route, 409, { error: 'Not on sale yet: it goes on sale once it is in the game.' });
       return reply(route, 200, { url: `https://checkout.stripe.com/c/pay/cs_test_mock${b.sku === hyper.sku && !mock.cancel ? 'F' : 'X'}` });
     }
@@ -9315,9 +9315,9 @@ await group('store-live', async () => {
       mock.hold = null; letGo();
       await founderIs('buy');
       const after = await cards(), all = await page.locator('.store-cars').textContent();
-      expect(before['hypercar-founder'].state === 'asking' && before['hypercar-founder'].run === '200 made, ever' && before['hypercar-founder'].act === 'Checking how many are left' && !before['hypercar-founder'].buttons.length, `before the server answered: ${JSON.stringify(before)}`);
+      expect(before['hypercar-founder'].state === 'asking' && before['hypercar-founder'].run === '333 made, ever' && before['hypercar-founder'].act === 'Checking how many are left' && !before['hypercar-founder'].buttons.length, `before the server answered: ${JSON.stringify(before)}`);
       expect(before['hypercar-regular'].state === 'buy', `the regular car needs no number, so no answer: ${JSON.stringify(before)}`);
-      expect(after['hypercar-founder'].run === '37 of 200 left' && after['hypercar-founder'].buttons.join() === 'Buy · $24.99' && after['hypercar-regular'].buttons.join() === 'Buy · $9.99', `after: ${JSON.stringify(after)}`);
+      expect(after['hypercar-founder'].run === '37 of 333 left' && after['hypercar-founder'].buttons.join() === 'Buy · $24.99' && after['hypercar-regular'].buttons.join() === 'Buy · $9.99', `after: ${JSON.stringify(after)}`);
       expect(!/hurry|last chance|limited time|don.t miss|selling fast|\d+:\d\d (left|remaining)/i.test(all), `a hurry: ${all.slice(0, 300)}`);
       await page.locator('.store-cars').evaluate((el) => el.scrollIntoView({ block: 'start' }));
       await storeShot(page, 'store-live-hypercar-1280.png');
@@ -9328,14 +9328,14 @@ await group('store-live', async () => {
       mock.silent = true;
       await reopen(); await founderIs('silent');
       const quiet = await cards(), h = await page.locator('.store-car .store-silent button').evaluate((b) => b.getBoundingClientRect().height);
-      expect(quiet['hypercar-founder'].run === '200 made, ever' && /isn.t answering, so no number can be held for you right now/.test(quiet['hypercar-founder'].act) && quiet['hypercar-founder'].buttons.join() === 'Try again' && quiet['hypercar-regular'].state === 'buy' && h >= 44, `silent: ${JSON.stringify(quiet)}, the button ${h} px`);
+      expect(quiet['hypercar-founder'].run === '333 made, ever' && /isn.t answering, so no number can be held for you right now/.test(quiet['hypercar-founder'].act) && quiet['hypercar-founder'].buttons.join() === 'Try again' && quiet['hypercar-regular'].state === 'buy' && h >= 44, `silent: ${JSON.stringify(quiet)}, the button ${h} px`);
       mock.silent = false;
       await page.locator('.store-car').getByRole('button', { name: 'Try again' }).click();
       await founderIs('buy');
       return `"${quiet['hypercar-founder'].act}", then "${(await cards())['hypercar-founder'].run}"`;
     });
 
-    await check('live: all 200 taken: said on the card, with no way to pay; the regular car and the free route stay', async () => {
+    await check('live: all 333 taken: said on the card, with no way to pay; the regular car and the free route stay', async () => {
       mock.left = 0;
       await reopen(); await founderIs('gone');
       const r = await cards(), free = await page.locator('.store-car[data-sku="hypercar-founder"] .store-car-free').textContent();
@@ -9343,7 +9343,7 @@ await group('store-live', async () => {
       await storeShot(page, 'store-live-sold-out-1280.png');
       mock.left = 37;
       await reopen(); await founderIs('buy');
-      expect(r['hypercar-founder'].run === '200 made, ever' && r['hypercar-founder'].act === 'All 200 are taken' && !r['hypercar-founder'].buttons.length && r['hypercar-regular'].state === 'buy' && /^Free instead: earn the regular OC Hypercar by driving\./.test(free), JSON.stringify({ r, free }));
+      expect(r['hypercar-founder'].run === '333 made, ever' && r['hypercar-founder'].act === 'All 333 are taken' && !r['hypercar-founder'].buttons.length && r['hypercar-regular'].state === 'buy' && /^Free instead: earn the regular OC Hypercar by driving\./.test(free), JSON.stringify({ r, free }));
       return `"${r['hypercar-founder'].act}"; the regular car: ${r['hypercar-regular'].buttons.join()}`;
     });
 
@@ -9380,7 +9380,7 @@ await group('store-live', async () => {
       mock.soldOut = true;
       await sheet.getByRole('button', { name: /^Checkout/ }).click();
       const none = await sheet.locator('.store-err').innerText(), off = await sheet.getByRole('button', { name: /^Checkout/ }).isDisabled();
-      expect(none === 'All 200 are taken. Nothing was charged.' && off && !calls.some((c) => c.path.startsWith('stripe:')) && (await cards())['hypercar-founder'].state === 'gone', `sold out at the checkout: "${none}", the button ${off ? 'off' : 'on'}, ${JSON.stringify(await cards())}`);
+      expect(none === 'All 333 are taken. Nothing was charged.' && off && !calls.some((c) => c.path.startsWith('stripe:')) && (await cards())['hypercar-founder'].state === 'gone', `sold out at the checkout: "${none}", the button ${off ? 'off' : 'on'}, ${JSON.stringify(await cards())}`);
       mock.soldOut = false;
       await sheet.getByRole('button', { name: 'Cancel' }).click();
       await reopen(); await founderIs('buy');
@@ -9405,11 +9405,11 @@ await group('store-live', async () => {
       await loaded();
       await page.waitForSelector('.store-panel .store-receipt', { timeout: 120000 });
       const r = (await page.locator('.store-panel .store-receipt').innerText()).replace(/\s+/g, ' ');
-      expect(r.includes('$24.99') && /test mode/i.test(r) && r.includes('OC Hypercar Founder Edition') && /Your number 042 \/ 200/i.test(r), `receipt: ${r}`);
+      expect(r.includes('$24.99') && /test mode/i.test(r) && r.includes('OC Hypercar Founder Edition') && /Your number 042 \/ 333/i.test(r), `receipt: ${r}`);
       await page.waitForFunction(() => window.__game.profile.p.vehicles.includes('oc-hyper'), null, { timeout: 120000 });
       const own = await page.evaluate(() => { const f = window.__game.founder; return { serial: f.serial, number: f.number, plaque: f.plaque, edition: window.__game.hypercarEdition, locker: document.querySelector('.store-serial').textContent }; }), c2 = await cards();
-      expect(own.serial === 42 && own.number === '042 / 200' && own.plaque === 'FOUNDER EDITION · 042 / 200' && own.edition === 'founder' && /Founder Edition: 042 \/ 200, given by the store.s server/.test(own.locker), `the number: ${JSON.stringify(own)}`);
-      expect(c2['hypercar-founder'].state === 'yours' && c2['hypercar-founder'].act === 'Owned · 042 / 200' && !c2['hypercar-founder'].buttons.length && !c2['hypercar-regular'], `the cards of a Founder Edition's owner: ${JSON.stringify(c2)}`);
+      expect(own.serial === 42 && own.number === '042 / 333' && own.plaque === 'FOUNDER EDITION · 042 / 333' && own.edition === 'founder' && /Founder Edition: 042 \/ 333, given by the store.s server/.test(own.locker), `the number: ${JSON.stringify(own)}`);
+      expect(c2['hypercar-founder'].state === 'yours' && c2['hypercar-founder'].act === 'Owned · 042 / 333' && !c2['hypercar-founder'].buttons.length && !c2['hypercar-regular'], `the cards of a Founder Edition's owner: ${JSON.stringify(c2)}`);
       const url = await page.evaluate(() => location.href);
       expect(!/checkout=|session_id=/.test(url), `address not cleaned: ${url}`);
       const polled = calls.filter((c) => c.path === '/rest/v1/purchases').length;
@@ -9453,7 +9453,7 @@ await group('store-live', async () => {
       await founderIs('yours');
       const back = await page.evaluate(() => ({ number: window.__game.founder.number, edition: window.__game.hypercarEdition, car: window.__game.profile.p.vehicles.includes('oc-hyper') })), c2 = await cards();
       expect(out.serial === null && out.edition === null && c1['hypercar-founder'].state === 'buy' && c1['hypercar-regular'].state === 'buy', `signed out: ${JSON.stringify({ out, c1 })}`);
-      expect(back.number === '042 / 200' && back.edition === 'founder' && back.car && c2['hypercar-founder'].act === 'Owned · 042 / 200', `signed in again: ${JSON.stringify({ back, c2 })}`);
+      expect(back.number === '042 / 333' && back.edition === 'founder' && back.car && c2['hypercar-founder'].act === 'Owned · 042 / 333', `signed in again: ${JSON.stringify({ back, c2 })}`);
       return `signed out: no car, no number; signed in again: ${c2['hypercar-founder'].act}`;
     });
 
