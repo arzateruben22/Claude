@@ -2753,7 +2753,8 @@ await group('modes', async (use) => {
     });
     const before = { engine: 0.9 * 0.55, radio: 0.6 * 0.55 }, db = (x) => 20 * Math.log10(x);
     const gap0 = db(before.radio) - db(before.engine), gap1 = db(a.radio) - db(a.engine);
-    expect(Math.abs(a.engine - 0.6 * 0.55) < 0.01 && Math.abs(a.radio - 0.85 * 0.8) < 0.01, `graph gains engine ${a.engine.toFixed(3)}, radio ${a.radio.toFixed(3)} (context ${a.ctx})`);
+    // (the engine bus's trim 0.55 -> 0.46 with the owner's third ask, 2026-12-21: "lower the acceleration volume still")
+    expect(Math.abs(a.engine - 0.6 * 0.46) < 0.01 && Math.abs(a.radio - 0.85 * 0.8) < 0.01, `graph gains engine ${a.engine.toFixed(3)}, radio ${a.radio.toFixed(3)} (context ${a.ctx})`);
     expect(gap1 - gap0 > 8, `radio over engine ${gap0.toFixed(1)} dB before, ${gap1.toFixed(1)} dB after`);
     return `defaults engine 0.6 / radio 0.85 (bus 0.8) / Music 0.75; untouched old defaults move, moved sliders kept, a v7 save (engine 0.9, radio 0.45) loads engine 0.6, radio 0.45; graph: engine bus ${before.engine.toFixed(3)} → ${a.engine.toFixed(3)} (${(db(a.engine) - db(before.engine)).toFixed(1)} dB), radio bus ${before.radio.toFixed(3)} → ${a.radio.toFixed(3)} (+${(db(a.radio) - db(before.radio)).toFixed(1)} dB); radio over engine ${gap0.toFixed(1)} → ${gap1.toFixed(1)} dB`;
   });
@@ -7897,11 +7898,14 @@ await group('phone', async (use) => {
           await game(pg, () => window.__game.ev.toast('Could not copy · Select the text and copy it', 'info'));
           await pg.waitForTimeout(2500);   // (longer than its own 1.6 s: held, it neither shows nor times out)
           const inStore = await game(pg, () => document.querySelectorAll('.notice, .toast').length);
+          // (it lives 1.6 s once the store closes, so the page itself catches the first one, and whether the store was still
+          // up under it; read over another round trip on a loaded machine it had already gone: null, twice, 2026-12-21)
+          await game(pg, () => { window.__firstNotice = null; const iv = setInterval(() => { const n = document.querySelector('.notice, .toast'); if (n) { window.__firstNotice = { text: n.textContent, store: !!document.querySelector('.store-sheet, .store-panel') }; clearInterval(iv); } }, 30); });
           for (let i = 0; i < 4 && await game(pg, () => !!document.querySelector('.store-sheet, .store-panel')); i++) { await pg.keyboard.press('Escape'); await pg.waitForTimeout(400); }
           const gone = await game(pg, () => !document.querySelector('.store-sheet, .store-panel'));
-          await pg.waitForSelector('.notice', { timeout: 30000 }).catch(() => {});
-          const after = await game(pg, () => document.querySelector('.notice')?.textContent ?? null);
-          expect(inStore === 0 && gone && after === 'Could not copy · Select the text and copy it', `store: ${inStore} drawn over the checkout; closed ${gone}; then ${JSON.stringify(after)}`);
+          await pg.waitForFunction(() => window.__firstNotice, null, { timeout: 30000 }).catch(() => {});
+          const after = await game(pg, () => window.__firstNotice);
+          expect(inStore === 0 && gone && after?.text === 'Could not copy · Select the text and copy it' && !after.store, `store: ${inStore} drawn over the checkout; closed ${gone}; then ${JSON.stringify(after)}`);
           out.push('the checkout is never covered: the notice showed after it closed');
         }
         await drive(pg, 'Free Drive');
@@ -8536,7 +8540,7 @@ await group('store', async (use) => {
       await p.locator('.ur nav button').filter({ hasText: 'Cases' }).click();
       await p.waitForSelector('.ur-odds .ur-tempesta');
     };
-    const read = (p) => p.evaluate(() => { const t = document.querySelector('.ur-tempesta'); return { sr: t?.querySelector('[data-tempesta-sr]')?.textContent ?? '', vis: (t?.querySelector('[aria-hidden="true"]')?.textContent ?? '').replace(/\s+/g, ' '), role: t?.getAttribute('role'), label: t?.getAttribute('aria-label'), state: t?.dataset.tempesta, wide: document.querySelector('.ur').scrollWidth > document.querySelector('.ur').clientWidth + 1, rows: [...document.querySelectorAll('.ur-odds>div>span')].map((e) => e.textContent) }; });
+    const read = (p) => p.evaluate(() => { const t = document.querySelector('.ur-tempesta'); return { sr: t?.querySelector('[data-tempesta-sr]')?.textContent ?? '', vis: [...(t?.children ?? [])].filter((e) => !e.matches('[data-tempesta-sr]')).map((e) => e.textContent).join(' ').replace(/\s+/g, ' '), role: t?.getAttribute('role'), label: t?.getAttribute('aria-label'), state: t?.dataset.tempesta, wide: document.querySelector('.ur').scrollWidth > document.querySelector('.ur').clientWidth + 1, rows: [...document.querySelectorAll('.ur-odds>div>span')].map((e) => e.textContent) }; });
     const shot = (p, name) => p.screenshot({ path: path.join(FR, name), timeout: FRAMES_MS });
     const scrollTo = (p, sel) => p.evaluate((sel) => document.querySelector(sel)?.scrollIntoView({ block: 'center' }), sel);
     const out = [];
@@ -8567,6 +8571,16 @@ await group('store', async (use) => {
       expect(a.state === 'open' && a.role === 'group' && a.label === 'Tempesta odds and guarantee' && !a.wide, `card: ${JSON.stringify(a)}`);
       expect(a.sr === 'Tempesta, Epic, rarity 3 of 4. Chance 3% on the next case. Counter 0 of 4. Guaranteed by case 4. Most it can take: 4 more cases (1 already in your stock) · 450 gems · ≈$4.50, or one $4.99 gem pack with your balance. Never sold directly for money, gems or credits.', `screen reader: ${a.sr}`);
       expect(/3% on the next case/.test(a.vis) && /Counter 0 \/ 4 · guaranteed by case 4/.test(a.vis) && /never sold directly for money, gems, Style Credits or cash/.test(a.vis) && a.rows.some((r) => /Tempesta 3%/.test(r)), `visible: ${a.vis} | rows ${a.rows.join(' / ')}`);
+      // the menus pass (owner, 2026-12-21, "make the menus more aesthetic") moved the explanations into a collapsed "How it
+      // works"; the figures must stay on screen at 390 without opening anything: every tier's odds, the Tempesta's chance,
+      // its counter (text and pips), its most-it-can-take with the cost, and both guarantee counters with their "at most"
+      const seen = await p.evaluate(() => {
+        const on = (e) => !!e && e.checkVisibility() && !e.closest('details:not([open])') && e.getBoundingClientRect().width > 0;
+        const txt = (sel) => { const e = document.querySelector(sel); return on(e) ? e.textContent.replace(/\s+/g, ' ') : null; };
+        return { odds: [...document.querySelectorAll('.ur-odds>div>b strong')].filter(on).map((e) => e.textContent), chance: txt('[data-tempesta-chance]'), counter: txt('[data-tempesta-counter]'), pips: [...document.querySelectorAll('.ur-pips i')].filter(on).length, most: txt('[data-tempesta-most]'), guarantees: [...document.querySelectorAll('[data-guarantee]')].filter(on).map((e) => e.textContent.replace(/\s+/g, ' ')), closed: [...document.querySelectorAll('.ur-odds details')].every((d) => !d.open), wide: document.querySelector('.ur-scroll').scrollWidth > document.querySelector('.ur-scroll').clientWidth + 1 };
+      });
+      expect(seen.odds.join(' ') === '60% 30% 9% 1%' && seen.chance === '3% on the next case' && seen.counter === 'Counter 0 / 4 · guaranteed by case 4' && seen.pips === 4 && /^Most it can take4 more cases450 gems · ≈\$4\.50/.test(seen.most) && seen.guarantees.length === 2 && /0\/8 misses.*8 more1,200 gems · ≈\$12\.00/.test(seen.guarantees[0]) && /0\/24 misses.*24 more3,600 gems · ≈\$36\.00/.test(seen.guarantees[1]) && seen.closed && !seen.wide, `visible without opening "How it works" at 390: ${JSON.stringify(seen)}`);
+      out.push(`390 on screen: odds ${seen.odds.join('/')}, ${seen.chance}, ${seen.counter}, ${seen.pips} pips, "${seen.most}"`);
       await scrollTo(p, '.ur-tempesta');
       await shot(p, 'cases-odds-390x844.png');
       // the purchase review (no gems: short, and the disclosure still comes first)

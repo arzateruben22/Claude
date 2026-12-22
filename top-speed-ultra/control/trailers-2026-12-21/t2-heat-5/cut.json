@@ -1,0 +1,1841 @@
+{
+ "trailer": "T2 Heat 5",
+ "fps": 30,
+ "size": [
+  1080,
+  1920
+ ],
+ "frames": 697,
+ "seconds": 23.233,
+ "loop": "frame 696 (t2-h5, 199) is followed by frame 0 (t2-h5, 0): the same road, light, car, lane and framing; nobody behind you, then everybody",
+ "beats": {
+  "bpm": 124,
+  "beat_s": 0.483871,
+  "frame_of_beat": [
+   0,
+   15,
+   29,
+   44,
+   58,
+   73,
+   87,
+   102,
+   116,
+   131,
+   145,
+   160,
+   174,
+   189,
+   203,
+   218,
+   232,
+   247,
+   261,
+   276,
+   290,
+   305,
+   319,
+   334,
+   348,
+   363,
+   377,
+   392,
+   406,
+   421,
+   435,
+   450,
+   465,
+   479,
+   494,
+   508,
+   523,
+   537,
+   552,
+   566,
+   581,
+   595,
+   610,
+   624,
+   639,
+   653,
+   668,
+   682,
+   697
+  ],
+  "note": "beat k starts at k x 0.483871 s; the cut is on the nearest frame, never more than 16.7 ms off"
+ },
+ "captures": [
+  {
+   "id": "t2-h5-hud",
+   "frames": 15,
+   "used_in": [
+    26
+   ],
+   "note": "--at=40 to 54"
+  },
+  {
+   "id": "t2-steal",
+   "frames": 58,
+   "used_in": [
+    4,
+    5
+   ]
+  },
+  {
+   "id": "t2-h1",
+   "frames": 84,
+   "used_in": [
+    6,
+    7,
+    8
+   ]
+  },
+  {
+   "id": "t2-h2",
+   "frames": 84,
+   "used_in": [
+    9,
+    10,
+    11,
+    12
+   ]
+  },
+  {
+   "id": "t2-h3",
+   "frames": 113,
+   "used_in": [
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+   ]
+  },
+  {
+   "id": "t2-h4",
+   "frames": 85,
+   "used_in": [
+    19,
+    20,
+    21,
+    22,
+    23
+   ]
+  },
+  {
+   "id": "t2-h5",
+   "frames": 200,
+   "used_in": [
+    1,
+    2,
+    3,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31
+   ]
+  }
+ ],
+ "wait_for": {
+  "now": [
+   "t2-h1"
+  ],
+  "claude/cops-robbers-2026-12-21": [
+   "t2-steal"
+  ],
+  "claude/pursuit-crazier-2026-12-21 with claude/speed-2026-12-21": [
+   "t2-h2",
+   "t2-h3",
+   "t2-h4",
+   "t2-h5",
+   "t2-h5-hud"
+  ]
+ },
+ "rules": {
+  "src": "capture frames, both ends counted; hold: the first one stays this many extra frames (a hit-stop)",
+  "speed": "No speed changes in the edit: slow motion and fast motion are captured (the shots' `pace`), so every frame is a rendered frame",
+  "flash": "Never more than 3 flashes in any second, none over 35 % or longer than 5 frames; no strobing: the light bars flash at the game's own rate and stay under a quarter of the picture"
+ },
+ "segments": [
+  {
+   "n": 1,
+   "out": [
+    0,
+    28
+   ],
+   "out_s": [
+    0.0,
+    0.967
+   ],
+   "frames": 29,
+   "beat": 0,
+   "shot": "t2-h5",
+   "src": [
+    0,
+    25
+   ],
+   "hold": 3,
+   "transition": "match",
+   "fx": [],
+   "what": "Everything behind you at 203 mph: five light bars in one row across the freeway (Heat 5, seen early)"
+  },
+  {
+   "n": 2,
+   "out": [
+    29,
+    43
+   ],
+   "out_s": [
+    0.967,
+    1.467
+   ],
+   "frames": 15,
+   "beat": 2,
+   "shot": "t2-h5",
+   "src": [
+    26,
+    39
+   ],
+   "hold": 1,
+   "transition": "whip-left",
+   "fx": [],
+   "what": "Flanked: a patrol car on one side, your flank on the other"
+  },
+  {
+   "n": 3,
+   "out": [
+    44,
+    57
+   ],
+   "out_s": [
+    1.467,
+    1.933
+   ],
+   "frames": 14,
+   "beat": 3,
+   "shot": "t2-h5",
+   "src": [
+    40,
+    53
+   ],
+   "hold": 0,
+   "transition": "cut",
+   "fx": [],
+   "what": "The driver's seat, a wall of police lights ahead"
+  },
+  {
+   "n": 4,
+   "out": [
+    58,
+    86
+   ],
+   "out_s": [
+    1.933,
+    2.9
+   ],
+   "frames": 29,
+   "beat": 4,
+   "shot": "t2-steal",
+   "src": [
+    0,
+    28
+   ],
+   "hold": 0,
+   "transition": "punch",
+   "fx": [],
+   "what": "Neon Anaheim, State College Boulevard: closing on the car under the gold beam"
+  },
+  {
+   "n": 5,
+   "out": [
+    87,
+    115
+   ],
+   "out_s": [
+    2.9,
+    3.867
+   ],
+   "frames": 29,
+   "beat": 6,
+   "shot": "t2-steal",
+   "src": [
+    29,
+    57
+   ],
+   "hold": 0,
+   "transition": "flash-gold",
+   "fx": [],
+   "what": "The touch: gold turns blue, his light bar wakes, you pull away"
+  },
+  {
+   "n": 6,
+   "out": [
+    116,
+    159
+   ],
+   "out_s": [
+    3.867,
+    5.333
+   ],
+   "frames": 44,
+   "beat": 8,
+   "shot": "t2-h1",
+   "src": [
+    0,
+    40
+   ],
+   "hold": 3,
+   "transition": "whip-right",
+   "fx": [
+    "slam"
+   ],
+   "what": "HEAT 1: one patrol car. Sunrise, the 55, Rossini GT"
+  },
+  {
+   "n": 7,
+   "out": [
+    160,
+    173
+   ],
+   "out_s": [
+    5.333,
+    5.8
+   ],
+   "frames": 14,
+   "beat": 11,
+   "shot": "t2-h1",
+   "src": [
+    41,
+    54
+   ],
+   "hold": 0,
+   "transition": "cut",
+   "fx": [],
+   "what": "Back over your roof: his grille and light bar fill the frame"
+  },
+  {
+   "n": 8,
+   "out": [
+    174,
+    202
+   ],
+   "out_s": [
+    5.8,
+    6.767
+   ],
+   "frames": 29,
+   "beat": 12,
+   "shot": "t2-h1",
+   "src": [
+    55,
+    83
+   ],
+   "hold": 0,
+   "transition": "cut",
+   "fx": [
+    "shake"
+   ],
+   "what": "The bumper tap: it shoves you forward, and he swings out beside you"
+  },
+  {
+   "n": 9,
+   "out": [
+    203,
+    231
+   ],
+   "out_s": [
+    6.767,
+    7.733
+   ],
+   "frames": 29,
+   "beat": 14,
+   "shot": "t2-h2",
+   "src": [
+    0,
+    25
+   ],
+   "hold": 3,
+   "transition": "cut",
+   "fx": [
+    "slam"
+   ],
+   "what": "HEAT 2: three. Day, the 405, Folata"
+  },
+  {
+   "n": 10,
+   "out": [
+    232,
+    246
+   ],
+   "out_s": [
+    7.733,
+    8.233
+   ],
+   "frames": 15,
+   "beat": 16,
+   "shot": "t2-h2",
+   "src": [
+    26,
+    40
+   ],
+   "hold": 0,
+   "transition": "cut",
+   "fx": [],
+   "what": "THE BOX-IN: one level with your door, one on your bumper, a big rig closing the other side"
+  },
+  {
+   "n": 11,
+   "out": [
+    247,
+    275
+   ],
+   "out_s": [
+    8.233,
+    9.2
+   ],
+   "frames": 29,
+   "beat": 17,
+   "shot": "t2-h2",
+   "src": [
+    41,
+    69
+   ],
+   "hold": 0,
+   "transition": "cut",
+   "fx": [],
+   "what": "Quarter speed: the slit between the big rig and your flank"
+  },
+  {
+   "n": 12,
+   "out": [
+    276,
+    289
+   ],
+   "out_s": [
+    9.2,
+    9.667
+   ],
+   "frames": 14,
+   "beat": 19,
+   "shot": "t2-h2",
+   "src": [
+    70,
+    83
+   ],
+   "hold": 0,
+   "transition": "cut",
+   "fx": [
+    "radial"
+   ],
+   "what": "Double speed: out the other side"
+  },
+  {
+   "n": 13,
+   "out": [
+    290,
+    318
+   ],
+   "out_s": [
+    9.667,
+    10.633
+   ],
+   "frames": 29,
+   "beat": 20,
+   "shot": "t2-h3",
+   "src": [
+    0,
+    25
+   ],
+   "hold": 3,
+   "transition": "cut",
+   "fx": [
+    "slam"
+   ],
+   "what": "HEAT 3: three, two of them heavy SUVs. Sunset, the 91, Vela E"
+  },
+  {
+   "n": 14,
+   "out": [
+    319,
+    333
+   ],
+   "out_s": [
+    10.633,
+    11.133
+   ],
+   "frames": 15,
+   "beat": 22,
+   "shot": "t2-h3",
+   "src": [
+    26,
+    40
+   ],
+   "hold": 0,
+   "transition": "cut",
+   "fx": [],
+   "what": "THE SPIKES across your lane, the gold token over the clear one; you slide over"
+  },
+  {
+   "n": 15,
+   "out": [
+    334,
+    347
+   ],
+   "out_s": [
+    11.133,
+    11.6
+   ],
+   "frames": 14,
+   "beat": 23,
+   "shot": "t2-h3",
+   "src": [
+    41,
+    54
+   ],
+   "hold": 0,
+   "transition": "cut",
+   "fx": [],
+   "what": "At the strip itself: token in hand, you go through the gap and past the lens"
+  },
+  {
+   "n": 16,
+   "out": [
+    348,
+    362
+   ],
+   "out_s": [
+    11.6,
+    12.1
+   ],
+   "frames": 15,
+   "beat": 24,
+   "shot": "t2-h3",
+   "src": [
+    55,
+    69
+   ],
+   "hold": 0,
+   "transition": "flash-cyan",
+   "fx": [],
+   "what": "Clear Path used: the driver waves traffic aside"
+  },
+  {
+   "n": 17,
+   "out": [
+    363,
+    376
+   ],
+   "out_s": [
+    12.1,
+    12.567
+   ],
+   "frames": 14,
+   "beat": 25,
+   "shot": "t2-h3",
+   "src": [
+    70,
+    83
+   ],
+   "hold": 0,
+   "transition": "cut",
+   "fx": [],
+   "what": "From above: cars ahead start to move over"
+  },
+  {
+   "n": 18,
+   "out": [
+    377,
+    405
+   ],
+   "out_s": [
+    12.567,
+    13.533
+   ],
+   "frames": 29,
+   "beat": 26,
+   "shot": "t2-h3",
+   "src": [
+    84,
+    112
+   ],
+   "hold": 0,
+   "transition": "continuous",
+   "fx": [
+    "radial"
+   ],
+   "what": "Double speed: the road opens, left and right"
+  },
+  {
+   "n": 19,
+   "out": [
+    406,
+    420
+   ],
+   "out_s": [
+    13.533,
+    14.033
+   ],
+   "frames": 15,
+   "beat": 28,
+   "shot": "t2-h4",
+   "src": [
+    0,
+    11
+   ],
+   "hold": 3,
+   "transition": "cut",
+   "fx": [
+    "slam"
+   ],
+   "what": "HEAT 4: four, in one row. Night, rain, the 57, Tempesta"
+  },
+  {
+   "n": 20,
+   "out": [
+    421,
+    434
+   ],
+   "out_s": [
+    14.033,
+    14.5
+   ],
+   "frames": 14,
+   "beat": 29,
+   "shot": "t2-h4",
+   "src": [
+    12,
+    25
+   ],
+   "hold": 0,
+   "transition": "cut",
+   "fx": [
+    "pulse"
+   ],
+   "what": "THE SEARCHLIGHT: from the helicopter's place, its light on you, the pack closing"
+  },
+  {
+   "n": 21,
+   "out": [
+    435,
+    449
+   ],
+   "out_s": [
+    14.5,
+    15.0
+   ],
+   "frames": 15,
+   "beat": 30,
+   "shot": "t2-h4",
+   "src": [
+    26,
+    40
+   ],
+   "hold": 0,
+   "transition": "cut",
+   "fx": [
+    "pulse"
+   ],
+   "what": "The seat: an armoured truck's lights in your lane"
+  },
+  {
+   "n": 22,
+   "out": [
+    450,
+    464
+   ],
+   "out_s": [
+    15.0,
+    15.5
+   ],
+   "frames": 15,
+   "beat": 31,
+   "shot": "t2-h4",
+   "src": [
+    41,
+    55
+   ],
+   "hold": 0,
+   "transition": "cut",
+   "fx": [
+    "pulse"
+   ],
+   "what": "From above and behind: it is not moving over"
+  },
+  {
+   "n": 23,
+   "out": [
+    465,
+    493
+   ],
+   "out_s": [
+    15.5,
+    16.467
+   ],
+   "frames": 29,
+   "beat": 32,
+   "shot": "t2-h4",
+   "src": [
+    56,
+    84
+   ],
+   "hold": 0,
+   "transition": "cut",
+   "fx": [],
+   "what": "From in front of the truck: you burst out from behind it and go by the lens"
+  },
+  {
+   "n": 24,
+   "out": [
+    494,
+    522
+   ],
+   "out_s": [
+    16.467,
+    17.433
+   ],
+   "frames": 29,
+   "beat": 34,
+   "shot": "t2-h5",
+   "src": [
+    0,
+    25
+   ],
+   "hold": 3,
+   "transition": "cut",
+   "fx": [
+    "slam"
+   ],
+   "what": "HEAT 5: five in one row. Sunset, the 5, OC Hypercar (the frames of cut 1)"
+  },
+  {
+   "n": 25,
+   "out": [
+    523,
+    536
+   ],
+   "out_s": [
+    17.433,
+    17.9
+   ],
+   "frames": 14,
+   "beat": 36,
+   "shot": "t2-h5",
+   "src": [
+    26,
+    39
+   ],
+   "hold": 0,
+   "transition": "cut",
+   "fx": [
+    "pulse"
+   ],
+   "what": "Flanked (the frames of cut 2)"
+  },
+  {
+   "n": 26,
+   "out": [
+    537,
+    551
+   ],
+   "out_s": [
+    17.9,
+    18.4
+   ],
+   "frames": 15,
+   "beat": 37,
+   "shot": "t2-h5",
+   "src": [
+    40,
+    54
+   ],
+   "hold": 0,
+   "transition": "cut",
+   "fx": [
+    "pulse"
+   ],
+   "what": "The seat (the frames of cut 3), and over it the same frames as a player sees them: a phone-shaped picture with the game's HUD, wheel and pedals",
+   "inset": {
+    "shot": "t2-h5-hud",
+    "src": [
+     40,
+     54
+    ],
+    "box": [
+     176,
+     348,
+     832,
+     1514
+    ],
+    "radius": 64,
+    "bezel": 12,
+    "behind": "the full frame, blurred 14 px and darkened 45 %",
+    "note": "656 x 1166 px, not the 743 x 1320 asked for: that fills the safe area from top to bottom and leaves no place for STAY OVER 150"
+   }
+  },
+  {
+   "n": 27,
+   "out": [
+    552,
+    558
+   ],
+   "out_s": [
+    18.4,
+    18.633
+   ],
+   "frames": 7,
+   "beat": 38,
+   "shot": "t2-h5",
+   "src": [
+    55,
+    61
+   ],
+   "hold": 0,
+   "transition": "cut",
+   "fx": [
+    "pulse"
+   ],
+   "what": "From above: four units across five lanes, one gap"
+  },
+  {
+   "n": 28,
+   "out": [
+    559,
+    565
+   ],
+   "out_s": [
+    18.633,
+    18.867
+   ],
+   "frames": 7,
+   "beat": 38.5,
+   "shot": "t2-h5",
+   "src": [
+    62,
+    68
+   ],
+   "hold": 0,
+   "transition": "cut",
+   "fx": [
+    "pulse"
+   ],
+   "what": "The gap, right there"
+  },
+  {
+   "n": 29,
+   "out": [
+    566,
+    580
+   ],
+   "out_s": [
+    18.867,
+    19.367
+   ],
+   "frames": 15,
+   "beat": 39,
+   "shot": "t2-h5",
+   "src": [
+    69,
+    83
+   ],
+   "hold": 0,
+   "transition": "cut",
+   "fx": [],
+   "what": "STILLNESS. From straight above, quarter speed: you between two of them"
+  },
+  {
+   "n": 30,
+   "out": [
+    581,
+    609
+   ],
+   "out_s": [
+    19.367,
+    20.333
+   ],
+   "frames": 29,
+   "beat": 40,
+   "shot": "t2-h5",
+   "src": [
+    84,
+    112
+   ],
+   "hold": 0,
+   "transition": "cut",
+   "fx": [
+    "shake"
+   ],
+   "what": "THE JETS. The count frame again: two of them low over the road, and every light falls away"
+  },
+  {
+   "n": 31,
+   "out": [
+    610,
+    696
+   ],
+   "out_s": [
+    20.333,
+    23.233
+   ],
+   "frames": 87,
+   "beat": 42,
+   "shot": "t2-h5",
+   "src": [
+    113,
+    199
+   ],
+   "hold": 0,
+   "transition": "continuous",
+   "fx": [],
+   "what": "The same picture holds, the road empty behind you, under the logo; it eases back to the framing of frame 0"
+  }
+ ],
+ "fallback": {
+  "when": "Cops & Robbers (claude/cops-robbers-2026-12-21) is not in the build being captured",
+  "segments": [
+   {
+    "n": 4,
+    "shot": "t2-steal-b",
+    "src": [
+     0,
+     28
+    ],
+    "what": "State College Boulevard: closing on a patrol car, its bar already lit"
+   },
+   {
+    "n": 5,
+    "shot": "t2-steal-b",
+    "src": [
+     29,
+     57
+    ],
+    "transition": "cut",
+    "what": "Past it: it falls in behind you, you pull away"
+   }
+  ],
+  "cues": {
+   "remove": [
+    "touch",
+    "touch-chime"
+   ],
+   "change": {
+    "siren-wakes": {
+     "frame": 58,
+     "t": 1.933,
+     "db": -18
+    }
+   },
+   "add": [
+    {
+     "id": "past-him",
+     "frame": 87,
+     "t": 2.9,
+     "sound": "whoosh",
+     "db": -9,
+     "big": true
+    }
+   ]
+  },
+  "captions": "captions.json, fallback"
+ },
+ "transitions": {
+  "cut": "hard cut",
+  "continuous": "the same capture runs on, no cut",
+  "match": "hard cut between two frames with the same framing: the loop, frame 696 to frame 0",
+  "whip-left": "3 frames before and 3 after the cut: the picture slides left 0, 90, 260 px | -260, -90, 0 px with a horizontal blur of 40, 120, 220 | 220, 120, 40 px (edge pixels repeated)",
+  "whip-right": "the same, to the right",
+  "punch": "the new picture starts at 112 % and settles to 100 % over 6 frames (eased out)",
+  "flash-gold": "#FFD166 over the picture at 30 %, 18 %, 10 %, 4 %",
+  "flash-cyan": "#5FE3FF, the item's own flash colour, at 32 %, 22 %, 14 %, 8 %, 3 %; and the picture from 108 % to 100 % over 6 frames"
+ },
+ "fx": {
+  "slam": "hit-stop: the held frames; the picture 110 % to 100 % over 7 frames; #FF3B2F at 18 % then 8 % on the first two frames; a shake of 4 + 2 x heat px that dies over 8 frames",
+  "shake": "10 px, dying over 10 frames",
+  "radial": "a zoom blur about the middle of the picture (8 copies, 1.00 to 1.05), the inner 30 % sharp",
+  "pulse": "the picture swells 1.2 % x heat on each beat and falls back over 5 frames (Heats 2 to 5; none at Heat 1); not on the inset"
+ },
+ "scrim": {
+  "frames": [
+   617,
+   696
+  ],
+  "color": "#030915",
+  "opacity": 0.5,
+  "y": [
+   200,
+   770
+  ],
+  "feather": 120,
+  "note": "under the logo and the end words; in over 6 frames, out over f683-690"
+ },
+ "siren_wash": {
+  "frames": [
+   [
+    0,
+    43
+   ],
+   [
+    523,
+    565
+   ]
+  ],
+  "note": "the game's own red and blue edges with a unit within 60 m (styles.css .hud-siren): 60 px in from each side, #FF281E left and #285AFF right at 45 %, swapping every 15 frames"
+ },
+ "captions": "captions.json",
+ "audio": {
+  "rate": 48000,
+  "length_s": 23.2333,
+  "music": {
+   "file": "owner-refs/audio/pursuit-music-2026-12-07/shadow-circuit.mp4",
+   "in_s": 89.032,
+   "out_s": 112.258,
+   "source_bars": [
+    47,
+    58
+   ],
+   "bpm": 124,
+   "note": "One unbroken stretch, 12 bars. Filters: 2nd order high-pass and low-pass at the two corners; 12 ms cross-fades where they change. The last bar runs into the first: the clip loops in time",
+   "sections": [
+    {
+     "frames": [
+      0,
+      57
+     ],
+     "t": [
+      0.0,
+      1.933
+     ],
+     "hp": 30,
+     "lp": 18000,
+     "db": -1,
+     "what": "the hook, wide open"
+    },
+    {
+     "frames": [
+      58,
+      115
+     ],
+     "t": [
+      1.933,
+      3.867
+     ],
+     "hp": 50,
+     "lp": 10000,
+     "db": -3,
+     "what": "the steal"
+    },
+    {
+     "frames": [
+      116,
+      202
+     ],
+     "t": [
+      3.867,
+      6.767
+     ],
+     "hp": 200,
+     "lp": 3200,
+     "db": -4,
+     "what": "Heat 1: small, like a radio"
+    },
+    {
+     "frames": [
+      203,
+      246
+     ],
+     "t": [
+      6.767,
+      8.233
+     ],
+     "hp": 150,
+     "lp": 5200,
+     "db": -3.2,
+     "what": "Heat 2"
+    },
+    {
+     "frames": [
+      247,
+      275
+     ],
+     "t": [
+      8.233,
+      9.2
+     ],
+     "hp": 120,
+     "lp": 900,
+     "db": -7,
+     "what": "the quarter-speed slit: under water"
+    },
+    {
+     "frames": [
+      276,
+      289
+     ],
+     "t": [
+      9.2,
+      9.667
+     ],
+     "hp": 110,
+     "lp": 7000,
+     "db": -2.8,
+     "what": "out of it"
+    },
+    {
+     "frames": [
+      290,
+      405
+     ],
+     "t": [
+      9.667,
+      13.533
+     ],
+     "hp": 80,
+     "lp": 9500,
+     "db": -2.2,
+     "what": "Heat 3"
+    },
+    {
+     "frames": [
+      406,
+      467
+     ],
+     "t": [
+      13.533,
+      15.6
+     ],
+     "hp": 45,
+     "lp": 14000,
+     "db": -1.2,
+     "what": "Heat 4"
+    },
+    {
+     "frames": [
+      468,
+      476
+     ],
+     "t": [
+      15.6,
+      15.9
+     ],
+     "hp": 60,
+     "lp": 1100,
+     "db": -7,
+     "what": "the breath before the pass"
+    },
+    {
+     "frames": [
+      477,
+      493
+     ],
+     "t": [
+      15.9,
+      16.467
+     ],
+     "hp": 40,
+     "lp": 15000,
+     "db": -1,
+     "what": "the pass"
+    },
+    {
+     "frames": [
+      494,
+      500
+     ],
+     "t": [
+      16.467,
+      16.7
+     ],
+     "hp": 25,
+     "lp": 20000,
+     "db": 0,
+     "what": "Heat 5: everything"
+    },
+    {
+     "frames": [
+      501,
+      565
+     ],
+     "t": [
+      16.7,
+      18.867
+     ],
+     "hp": 25,
+     "lp": 20000,
+     "db": -3.5,
+     "what": "the same, making room for the radio call"
+    },
+    {
+     "frames": [
+      566,
+      580
+     ],
+     "t": [
+      18.867,
+      19.367
+     ],
+     "hp": 0,
+     "lp": 0,
+     "db": -120,
+     "what": "STILLNESS: no music"
+    },
+    {
+     "frames": [
+      581,
+      616
+     ],
+     "t": [
+      19.367,
+      20.567
+     ],
+     "hp": 25,
+     "lp": 20000,
+     "db": 0.5,
+     "what": "THE HIT"
+    },
+    {
+     "frames": [
+      617,
+      681
+     ],
+     "t": [
+      20.567,
+      22.733
+     ],
+     "hp": 40,
+     "lp": 9000,
+     "db": -4,
+     "what": "the end card"
+    },
+    {
+     "frames": [
+      682,
+      696
+     ],
+     "t": [
+      22.733,
+      23.233
+     ],
+     "hp": 30,
+     "lp": 18000,
+     "db": -1,
+     "what": "the fill that leads back to frame 0"
+    }
+   ]
+  },
+  "cues": [
+   {
+    "id": "engine-hook",
+    "frame": 0,
+    "t": 0.0,
+    "to_frame": 57,
+    "to_t": 1.933,
+    "sound": "engine",
+    "db": -16,
+    "hz": [
+     232,
+     244
+    ]
+   },
+   {
+    "id": "hook-hit",
+    "frame": 0,
+    "t": 0.0,
+    "sound": "slam",
+    "db": -6,
+    "note": "nobody, then everybody: the hit is the loop"
+   },
+   {
+    "id": "siren-hook",
+    "frame": 0,
+    "t": 0.0,
+    "to_frame": 57,
+    "to_t": 1.933,
+    "sound": "siren",
+    "db": -10,
+    "voices": 5,
+    "start": 1.4,
+    "note": "five sirens, already at the top of the sweep on frame 0"
+   },
+   {
+    "id": "whip-1",
+    "frame": 26,
+    "t": 0.867,
+    "sound": "whoosh",
+    "db": -10,
+    "big": false
+   },
+   {
+    "id": "steal-engine",
+    "frame": 58,
+    "t": 1.933,
+    "to_frame": 115,
+    "to_t": 3.867,
+    "sound": "engine",
+    "db": -20,
+    "hz": [
+     120,
+     190
+    ]
+   },
+   {
+    "id": "touch",
+    "frame": 87,
+    "t": 2.9,
+    "sound": "thump",
+    "db": -8,
+    "intensity": 6
+   },
+   {
+    "id": "touch-chime",
+    "frame": 87,
+    "t": 2.9,
+    "sound": "pickup",
+    "db": -14
+   },
+   {
+    "id": "siren-wakes",
+    "frame": 90,
+    "t": 3.0,
+    "to_frame": 115,
+    "to_t": 3.867,
+    "sound": "siren",
+    "db": -15,
+    "voices": 1,
+    "rise": 0.5
+   },
+   {
+    "id": "riser-1",
+    "frame": 102,
+    "t": 3.4,
+    "to_frame": 115,
+    "to_t": 3.867,
+    "sound": "riser",
+    "db": -24
+   },
+   {
+    "id": "whip-2",
+    "frame": 113,
+    "t": 3.767,
+    "sound": "whoosh",
+    "db": -11,
+    "big": false
+   },
+   {
+    "id": "engine-1",
+    "frame": 116,
+    "t": 3.867,
+    "to_frame": 202,
+    "to_t": 6.767,
+    "sound": "engine",
+    "db": -26,
+    "hz": [
+     92,
+     100
+    ]
+   },
+   {
+    "id": "sirens-1",
+    "frame": 116,
+    "t": 3.867,
+    "to_frame": 202,
+    "to_t": 6.767,
+    "sound": "siren",
+    "db": -22,
+    "voices": 1,
+    "note": "1 behind you, 1 siren"
+   },
+   {
+    "id": "slam-1",
+    "frame": 116,
+    "t": 3.867,
+    "sound": "slam",
+    "db": -9,
+    "note": "the first floor"
+   },
+   {
+    "id": "tap",
+    "frame": 174,
+    "t": 5.8,
+    "sound": "thump",
+    "db": -7,
+    "intensity": 8
+   },
+   {
+    "id": "tap-chirp",
+    "frame": 174,
+    "t": 5.8,
+    "sound": "chirp",
+    "db": -18
+   },
+   {
+    "id": "riser-2",
+    "frame": 189,
+    "t": 6.3,
+    "to_frame": 202,
+    "to_t": 6.767,
+    "sound": "riser",
+    "db": -22
+   },
+   {
+    "id": "engine-2",
+    "frame": 203,
+    "t": 6.767,
+    "to_frame": 289,
+    "to_t": 9.667,
+    "sound": "engine",
+    "db": -24,
+    "hz": [
+     122,
+     138
+    ]
+   },
+   {
+    "id": "sirens-2",
+    "frame": 203,
+    "t": 6.767,
+    "to_frame": 289,
+    "to_t": 9.667,
+    "sound": "siren",
+    "db": -20,
+    "voices": 3,
+    "note": "3 behind you, 3 sirens"
+   },
+   {
+    "id": "slam-2",
+    "frame": 203,
+    "t": 6.767,
+    "sound": "slam",
+    "db": -8.5,
+    "note": "the heat title"
+   },
+   {
+    "id": "box-in",
+    "frame": 232,
+    "t": 7.733,
+    "sound": "thump",
+    "db": -10,
+    "intensity": 6,
+    "note": "the big rig shuts the last side"
+   },
+   {
+    "id": "slit-in",
+    "frame": 243,
+    "t": 8.1,
+    "sound": "whoosh",
+    "db": -14,
+    "big": true,
+    "reverse": true
+   },
+   {
+    "id": "near-miss-ding",
+    "frame": 254,
+    "t": 8.467,
+    "sound": "pickup",
+    "db": -15
+   },
+   {
+    "id": "near-miss",
+    "frame": 261,
+    "t": 8.7,
+    "sound": "whoosh",
+    "db": -7,
+    "big": true
+   },
+   {
+    "id": "riser-3",
+    "frame": 276,
+    "t": 9.2,
+    "to_frame": 289,
+    "to_t": 9.667,
+    "sound": "riser",
+    "db": -20
+   },
+   {
+    "id": "slit-out",
+    "frame": 276,
+    "t": 9.2,
+    "sound": "whoosh",
+    "db": -10,
+    "big": true
+   },
+   {
+    "id": "engine-3",
+    "frame": 290,
+    "t": 9.667,
+    "to_frame": 405,
+    "to_t": 13.533,
+    "sound": "engine",
+    "db": -22,
+    "hz": [
+     158,
+     176
+    ]
+   },
+   {
+    "id": "sirens-3",
+    "frame": 290,
+    "t": 9.667,
+    "to_frame": 405,
+    "to_t": 13.533,
+    "sound": "siren",
+    "db": -18,
+    "voices": 3,
+    "note": "3 behind you, 3 sirens"
+   },
+   {
+    "id": "slam-3",
+    "frame": 290,
+    "t": 9.667,
+    "sound": "slam",
+    "db": -8,
+    "note": "the heat title"
+   },
+   {
+    "id": "spikes-down",
+    "frame": 319,
+    "t": 10.633,
+    "sound": "rattle",
+    "db": -13,
+    "note": "the strip goes across"
+   },
+   {
+    "id": "token",
+    "frame": 334,
+    "t": 11.133,
+    "sound": "pickup",
+    "db": -9
+   },
+   {
+    "id": "strip-pass",
+    "frame": 341,
+    "t": 11.367,
+    "sound": "whoosh",
+    "db": -8,
+    "big": false
+   },
+   {
+    "id": "clear-path",
+    "frame": 348,
+    "t": 11.6,
+    "sound": "sting-clear",
+    "db": -9
+   },
+   {
+    "id": "part",
+    "frame": 377,
+    "t": 12.567,
+    "sound": "whoosh",
+    "db": -14,
+    "big": false
+   },
+   {
+    "id": "part-2",
+    "frame": 391,
+    "t": 13.033,
+    "sound": "whoosh",
+    "db": -13,
+    "big": false
+   },
+   {
+    "id": "riser-4",
+    "frame": 392,
+    "t": 13.067,
+    "to_frame": 405,
+    "to_t": 13.533,
+    "sound": "riser",
+    "db": -18
+   },
+   {
+    "id": "engine-4",
+    "frame": 406,
+    "t": 13.533,
+    "to_frame": 493,
+    "to_t": 16.467,
+    "sound": "engine",
+    "db": -20,
+    "hz": [
+     186,
+     190
+    ]
+   },
+   {
+    "id": "rain",
+    "frame": 406,
+    "t": 13.533,
+    "to_frame": 493,
+    "to_t": 16.467,
+    "sound": "rain",
+    "db": -27
+   },
+   {
+    "id": "rotor",
+    "frame": 406,
+    "t": 13.533,
+    "to_frame": 493,
+    "to_t": 16.467,
+    "sound": "rotor",
+    "db": -17,
+    "note": "the police helicopter; loudest in cut 20"
+   },
+   {
+    "id": "sirens-4",
+    "frame": 406,
+    "t": 13.533,
+    "to_frame": 493,
+    "to_t": 16.467,
+    "sound": "siren",
+    "db": -15.5,
+    "voices": 4,
+    "note": "4 behind you, 4 sirens"
+   },
+   {
+    "id": "slam-4",
+    "frame": 406,
+    "t": 13.533,
+    "sound": "slam",
+    "db": -7,
+    "note": "the heat title"
+   },
+   {
+    "id": "light-on",
+    "frame": 421,
+    "t": 14.033,
+    "sound": "thump",
+    "db": -9,
+    "intensity": 6,
+    "note": "the searchlight"
+   },
+   {
+    "id": "truck-doppler",
+    "frame": 470,
+    "t": 15.667,
+    "to_frame": 493,
+    "to_t": 16.467,
+    "sound": "siren-pass",
+    "db": -11,
+    "pass_frame": 479
+   },
+   {
+    "id": "truck-pass",
+    "frame": 479,
+    "t": 15.967,
+    "sound": "whoosh",
+    "db": -5,
+    "big": true
+   },
+   {
+    "id": "riser-5",
+    "frame": 480,
+    "t": 16.0,
+    "to_frame": 493,
+    "to_t": 16.467,
+    "sound": "riser",
+    "db": -14
+   },
+   {
+    "id": "engine-5",
+    "frame": 494,
+    "t": 16.467,
+    "to_frame": 565,
+    "to_t": 18.867,
+    "sound": "engine",
+    "db": -15,
+    "hz": [
+     232,
+     240
+    ]
+   },
+   {
+    "id": "sirens-5",
+    "frame": 494,
+    "t": 16.467,
+    "to_frame": 565,
+    "to_t": 18.867,
+    "sound": "siren",
+    "db": -12,
+    "voices": 5,
+    "note": "5 behind you, 5 sirens"
+   },
+   {
+    "id": "slam-5",
+    "frame": 494,
+    "t": 16.467,
+    "sound": "slam",
+    "db": -5,
+    "note": "the heat title"
+   },
+   {
+    "id": "jets-coming",
+    "frame": 501,
+    "t": 16.7,
+    "to_frame": 565,
+    "to_t": 18.867,
+    "sound": "jet-come",
+    "db": -15,
+    "note": "far off, rising; it stops dead with everything else"
+   },
+   {
+    "id": "radio-call",
+    "frame": 501,
+    "t": 16.7,
+    "to_frame": 578,
+    "to_t": 19.3,
+    "sound": "radio",
+    "db": -10,
+    "file": "src/game/audio/radio/jets.mp3",
+    "text": "Falcon flight, you are cleared for a low pass.",
+    "note": "the game's own line (pursuit/radio.ts LINES.jets). Nine words take about 2.5 s, so it starts under Heat 5 and its last words land alone in the still beat. The owner's recording if that file exists; else a garbled voice made in code"
+   },
+   {
+    "id": "cut-hit-1",
+    "frame": 523,
+    "t": 17.433,
+    "sound": "thump",
+    "db": -13,
+    "intensity": 5
+   },
+   {
+    "id": "squeeze",
+    "frame": 530,
+    "t": 17.667,
+    "to_frame": 565,
+    "to_t": 18.867,
+    "sound": "riser",
+    "db": -15
+   },
+   {
+    "id": "cut-hit-2",
+    "frame": 537,
+    "t": 17.9,
+    "sound": "thump",
+    "db": -12,
+    "intensity": 5
+   },
+   {
+    "id": "cut-hit-3",
+    "frame": 552,
+    "t": 18.4,
+    "sound": "thump",
+    "db": -10,
+    "intensity": 5
+   },
+   {
+    "id": "cut-hit-4",
+    "frame": 559,
+    "t": 18.633,
+    "sound": "thump",
+    "db": -9,
+    "intensity": 5
+   },
+   {
+    "id": "still",
+    "frame": 566,
+    "t": 18.867,
+    "to_frame": 580,
+    "to_t": 19.367,
+    "sound": "air",
+    "db": -46,
+    "note": "under the last of the radio line"
+   },
+   {
+    "id": "engine-away",
+    "frame": 581,
+    "t": 19.367,
+    "to_frame": 638,
+    "to_t": 21.3,
+    "sound": "engine",
+    "db": -19,
+    "hz": [
+     240,
+     262
+    ]
+   },
+   {
+    "id": "hit",
+    "frame": 581,
+    "t": 19.367,
+    "sound": "slam",
+    "db": -3,
+    "big": true,
+    "note": "the boom"
+   },
+   {
+    "id": "hit-drop",
+    "frame": 581,
+    "t": 19.367,
+    "sound": "subdrop",
+    "db": -6
+   },
+   {
+    "id": "jets-over",
+    "frame": 581,
+    "t": 19.367,
+    "to_frame": 640,
+    "to_t": 21.367,
+    "sound": "jet-over",
+    "db": -5,
+    "note": "two jets, right to left over the lens, and gone"
+   },
+   {
+    "id": "lights-fall-away",
+    "frame": 581,
+    "t": 19.367,
+    "to_frame": 616,
+    "to_t": 20.567,
+    "sound": "siren-away",
+    "db": -12,
+    "voices": 5
+   },
+   {
+    "id": "logo",
+    "frame": 617,
+    "t": 20.567,
+    "sound": "thump",
+    "db": -9,
+    "intensity": 7
+   },
+   {
+    "id": "loop-riser",
+    "frame": 682,
+    "t": 22.733,
+    "to_frame": 696,
+    "to_t": 23.233,
+    "sound": "riser",
+    "db": -13,
+    "note": "into frame 0"
+   }
+  ],
+  "synth": {
+   "siren": "AudioEngine.siren (src/game/audio/AudioEngine.ts:185): a saw and a square (x 1.006) through a band-pass at 1100 Hz, Q 0.9; 480 Hz up to 1280 over `rise` (1.4 s), down to 720, up to 1180; then repeated for as long as the cue runs. Extra voices: rates x 0.93, 1.07, 0.88, 1.13, started 0.31 s apart, panned L R L R",
+   "whoosh": "AudioEngine.passBy (:304): a noise burst through a band-pass, Q 0.8, 1600 Hz falling to 380 over 0.6 s; big: 900 to 220 over 0.9 s",
+   "pickup": "AudioEngine.pickup (:208): a 1320 Hz sine 0.12 s and a 1980 Hz triangle 0.2 s",
+   "sting-clear": "AudioEngine.abilitySting('clear') (:214): 523.25 Hz up 0, 4, 7, 12 semitones, 55 ms apart, two detuned saws a fifth apart through a low-pass opening 600 to 5200 Hz, over an 82 Hz swell",
+   "rattle": "nine 1900 Hz ticks, 14 ms apart, falling: metal on concrete",
+   "rotor": "low-passed noise and a 55 Hz tone chopped 13 times a second",
+   "jet-come": "noise through a low-pass opening 250 to 2400 Hz, level rising 30 dB",
+   "jet-over": "the same noise at full, low-pass closing 7000 to 300 Hz, pitch-swept by a 900 to 300 Hz band, panned right to left, falling 32 dB",
+   "radio": "the recording if there is one, else ten voiced syllables (a 118 Hz buzz through two moving formants); either way band-passed 350 to 2900 Hz, clipped, with a click and static at each end",
+   "thump": "AudioEngine.thump (:315): an 80 Hz tone 0.15 s and a 2600 Hz noise tick 0.25 s",
+   "slam": "thump at full, plus a 55 Hz tone 0.35 s and AudioEngine.crash's (:309) low-passed burst at half level; big: twice as long",
+   "subdrop": "a sine gliding 62 to 27 Hz over 1.2 s, 10 ms attack, eased out",
+   "riser": "white noise through a band-pass gliding 300 to 5000 Hz, level rising as t^2, cut dead on its last frame",
+   "engine": "six harmonics of `hz` (1/n), soft-clipped, band-passed 90 to 2200 Hz, `hz` gliding first to last",
+   "chirp": "a 1900 Hz band-pass noise tick, Q 5, 0.18 s (AudioEngine.land)",
+   "rain": "pink noise 1.2 to 9 kHz, steady",
+   "air": "noise 300 to 900 Hz, steady",
+   "siren-pass": "one siren voice, pitch x 1.10 to frame 479, x 0.88 after it, panned left to right",
+   "siren-away": "the five voices, pitch falling to x 0.86, low-pass falling 6000 to 500 Hz, level falling 34 dB over the cue"
+  },
+  "duck": "the music dips 3 dB for 120 ms under each slam and the hit",
+  "master": {
+   "lufs": -14,
+   "true_peak_db": -1.5,
+   "note": "two-pass loudnorm, linear, as cut_promo.py; no fade at either end: the clip loops"
+  }
+ },
+ "encode": "H.264 High, CRF 18, yuv420p, bt709, 30 fps; AAC 256 kb/s 48 kHz (the promo cut's own settings)"
+}

@@ -86,3 +86,30 @@
   .wr-sets .oc-rank > img { width:24px; height:24px; }
   .wr { gap:14px; }
 }
+
+/* Menus pass (owner, 2026-12-21: "make sure the wardrobe navigation ... is easy to find"): the Wardrobe names where it
+   is and its one way back (to the character), in the same bar as the Ultra collection; the sheet's own Menu button
+   steps aside there so there is one back control. The character's way in is a labelled card with an icon. */
+.sheet-body:has(> .cast > .crumb-bar) > .back { display:none; }
+.crumb-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 10px; }
+.crumb-bar .crumb-back {
+  display:inline-flex; align-items:center; gap:8px; min-height:44px; min-width:44px; padding:0 14px 0 10px; cursor:pointer;
+  border:1px solid #364f6b; border-radius:10px; background:#0a1626cf; color:#d4e5fa; font:700 14px/1 var(--f-ui);
+}
+.crumb-bar .crumb-back i { font:600 20px/1 var(--f-ui); font-style:normal; color:#9be6ff; margin-top:-2px; }
+.crumb-bar .crumb-back:focus-visible { outline:2px solid #fff; outline-offset:-3px; }
+.crumb-here { display:flex; align-items:center; gap:9px; color:#9be6ff; font:700 12px/1.4 var(--f-ui); letter-spacing:.09em; text-transform:uppercase; }
+.crumb-here::before { content:""; display:inline-block; width:11px; height:13px; transform:skew(-26deg); border-inline:4px solid #9be6ff; }
+.panel.cast:has(> .crumb-bar) .wr-title { padding-top:0; margin-top:0; }
+.cast-stage .btn.go-card {
+  display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:10px; width:100%; min-height:56px;
+  padding:8px 12px; margin-top:8px; text-align:left; letter-spacing:0; text-transform:none; font:700 15px/1.2 var(--f-ui);
+  color:#f6fbff; border-radius:12px; border:1px solid #4a7398;
+  background:linear-gradient(110deg,#133553,#0d1c32 65%,#262545); clip-path:none;
+}
+.cast-stage .btn.go-card::before { display:none; }
+.cast-stage .btn.go-card svg { color:#9be6ff; }
+.cast-stage .btn.go-card span { display:grid; gap:2px; color:#f6fbff; font-size:15px; }
+.cast-stage .btn.go-card small { color:#b4c6dc; font:500 12px/1.2 var(--f-ui); letter-spacing:0; text-transform:none; }
+.cast-stage .btn.go-card i { font:600 22px/1 var(--f-ui); font-style:normal; color:#9be6ff; }
+.cast-stage .btn.go-card small { font-size:13px; }

@@ -1829,6 +1829,290 @@ goes past 150 mph, and a **1-of-1 logo emblem** in the centre of the steering wh
 means no two founders have the same one, so it is drawn from the founder's own number. Brief:
 `owner-refs/briefs/founder-flames-emblem-2026-12-21.md`.
 
+## 2026-12-21 ~4:35 PM PT: every new car gets its own cockpit
+
+> And give you the new cars a unique cockpit as well too - whether ultra super simplistic, or one has ambient lighting,
+> one looks old school with widgets and buttons, etc.
+
+Read as: "give all the new cars a unique cockpit". The new cars are the prize bodies (the OC Vespera, and the floating
+OC Halo and OC Monarch), which today borrow another car's cockpit or have none. The owner named three styles and there
+are three cars, so each gets one:
+
+- **OC Halo: ultra simple.** Almost nothing: a slim yoke, one line of light, one pane of glass.
+- **OC Monarch: ambient lighting.** A lounge that glows: light lines through the doors and dash that follow the hour and
+  the music, a ceiling of small stars, quilted leather, gold trim.
+- **OC Vespera: old school.** Round dials with real needles, toggle switches, knobs, a wood-rimmed wheel, a radio with a
+  tuning needle.
+
+Looks only: same speed, grip and score as the car underneath. Added to `owner-refs/briefs/prize-cars-2026-12-21.md`.
+
+## 2026-12-21 ~4:38 PM PT: the cars look HD on the main menu when moving between them
+
+> And make sure they look HD on the main menu as well too when navigating between cars
+
+Decided: every car (the new ones and the rest) is sharp and fully detailed on the main menu while the player moves
+from car to car: no soft stand-in picture, no low-detail model, no blank tile, no pop from soft to sharp. It goes into
+the menu system build (look B) and the prize cars build.
+
+## 2026-12-21 ~4:45 PM PT: only 200 Founder Editions?
+
+The owner, quoting my description of the 1-of-1 emblem:
+
+> I like this idea, what if we only have 200 instead ? And make it more limited edition like that ?
+
+Read as: the Founder Edition becomes a run of 200, numbered 1 to 200, and never more. My answer the same minute:
+yes, with three things that go with it, waiting for the owner's word:
+
+1. **Price.** At $9.99, all 200 bring in $1,998 before Apple's cut (about $1,700 after 15%). Recommended: $24.99 for the
+   numbered 200 (about $5,000 before the cut).
+2. **A regular OC Hypercar stays on sale at $9.99**, unlimited: the same car without the number, the flames or the
+   emblem, for players who don't want to earn it by driving or miss the 200. Free by driving stays free, no deadline.
+3. **The Mar 31, 2027 date goes** from the Founder Edition: 200 made, and when they're gone, they're gone.
+
+How it must work, whatever the price: the store's server counts, never the device; a number is held for the buyer for a
+few minutes before Apple's payment sheet opens, so nobody can pay for a 201st; the "how many are left" line shows only
+the server's real count and only once live; a refunded number is retired, never resold (as migration 0002 already
+does); test purchases take no number. The plaque and the emblem read "042 / 200".
+
+## 2026-12-21 ~4:45 PM PT: the Cases screen gets the Neon look too
+
+With a picture of the tidied Cases screen in the old look (`images/menus-2026-12-21/owner-sent-cases-screen-neon-question.png`):
+
+> Also this will have the new neon design correct ? That you showed in comparison with the glass style ?
+
+Yes: the tidied layout ships first (v95), and the menu system build puts every menu, this one included, in look B, "Neon".
+
+## 2026-12-21 ~4:47 PM PT: 200 Founder Editions at $24.99, and a regular OC Hypercar at $9.99
+
+Asked "Do you want 200 at $24.99, with the regular $9.99 version next to it?", the owner:
+
+> Yes 200 at that price then!
+
+Decided:
+
+- **OC Hypercar Founder Edition: $24.99, 200 made, ever.** Numbered 1 to 200 by the store's server ("042 / 200"), with the
+  plaque, Glacier Silver and Founder Ice, Founder Fire past 150 mph and the 1-of-1 emblem. No end date: when the 200 are
+  gone, they're gone (replaces $9.99 and "sold until Mar 31, 2027").
+- **OC Hypercar (regular): $9.99, no limit.** The same car and the same speed rules (two tunes), without the number, the
+  founder paint, the flames or the emblem.
+- **Free by driving, always:** 400 active miles and a 4:00 Heat 5 chase unlock the regular OC Hypercar. No deadline.
+- The founder extras in the Founders package (badge, frame, roll) keep their own terms; not part of this decision.
+- Test mode stays until the owner says live, and nothing is offered before the flames and the emblem are in the game.
+
+Brief: `owner-refs/briefs/founder-200-2026-12-21.md`.
+
+## 2026-12-21 ~4:52 PM PT: v95 goes live when it passes
+
+> push v95 live once it passes
+
+Decided: both private links are updated with v95 as soon as its checks pass, without asking again.
+
+## 2026-12-21 ~5:26 PM PT: when to move to a new conversation
+
+> Lmk when to transfer into a different conversation
+
+Decided: the session tells the owner the moment it is safe, with the opening message to paste (`PROJECT_OC_HANDOFF.md`, top).
+
+## 2026-12-21 ~5:43 PM PT: the Neon menu plan's choices approved; the feedback e-mail comes later
+
+Told the choices in the menu system plan and asked for a public e-mail address for players' feedback, the owner:
+
+> I'll get back to that later with the email and approve the rest
+
+Decided: the Light menu theme goes away; one set of neon colours for every car; the Store leads with the Founder Edition,
+then the regular OC Hypercar; the plainer names (Goals, Looks, Homes, My card, The 405 mile); the Store line "No loot boxes
+and no premium currency" is corrected. Open: the feedback address. Until it comes, Share and Copy work as today.
+
+## 2026-12-21 ~5:50 PM PT: Chad's hair: black, better, "Bruce Wayne vibes"
+
+After seeing the first pictures of his new look (sunglasses, double-breasted suit, brown gentleman's cut):
+
+> The hair needs too look better and have black hair - the hair should give Bruce Wayne vibes
+
+Decided: Chad's hair becomes jet black, slicked and side-parted, smooth and well groomed: the classic billionaire look, in
+our own blocky style. The brows and the shadow of his beard go black with it. It is a mood, not a copy: no character's face,
+name or symbol appears anywhere. The rest of the look (sunglasses, suit) stands.
+
+## 2026-12-21 ~5:52 PM PT: Chad wears a diamond watch
+
+> Also make Chad have a diamond watch
+
+Decided: a diamond watch on his left wrist, on foot and on his arms on the steering wheel. Our own design, no maker's look or
+logo. Being built with his hair (`claude/chad-hair-2026-12-21`).
+
+## 2026-12-21 ~6:24 PM PT: faster acceleration and higher top speeds
+
+> I feel like physics need to be faster when accelerating and make a higher speed limit
+
+Decided: every car pulls harder, off the line and above all from 60 mph up, and every car's top speed goes up. The order of
+the cars, the two-tune rule (the paid cars race at or under the Tempesta) and the steering's calm at high speed stay. Brief:
+`owner-refs/briefs/speed-2026-12-21.md`.
+
+## 2026-12-21 ~6:26 PM PT: the acceleration still too loud
+
+> And lower the acceleration volume still
+
+The third time (after the Sunday list and "make the acceleration less loud"). Decided: a real cut, about half as loud at full
+throttle on a phone's speaker (about 10 dB; the last cut was 2.4 dB), about 7 dB off a cruise, so the music and the road sit on
+top. Players can still raise the Engine slider.
+
+## 2026-12-21 ~6:37 PM PT: Pursuit gets crazier: spike traps, nitro, faster heat, helicopter and jets at Heat 5
+
+> Put spike traps whenever ur in the left side too long (the lane with no cars). Also make like a nitro power up when you
+> swing by. Also make the police hear easier to level up if that make sense. Like it should escalate heat levels very quickly
+> so the user can get to level 5 and try to keep it at that pace of being followed. Also with Every heat level, make the police
+> chase get crazier and crazier. Like heat level 5 should have helicopter and fighter jet announcements etc.
+
+("hear" is heat: voice typing.) Decided:
+
+1. **Spike traps** punish sitting in the far left, the lane with no cars.
+2. **Nitro**: a power-up you grab by swinging through it.
+3. **Heat climbs fast** to 5, and the game becomes staying at 5 with everything on you.
+4. **Every heat level is crazier than the last**, up to a helicopter and fighter jets at Heat 5, announced over the radio.
+
+Brief: `owner-refs/briefs/pursuit-crazier-2026-12-21.md`.
+
+## 2026-12-21 ~6:41 PM PT: an auto-drive power-up that collects gems, and an ultra-rare drop onto the loop track
+
+> Make a power up to have auto drive as well too for like 10 seconds and let's you collect some gems too etc. And make an ultra
+> rare drop where it loads the hot wheels like track that we designed a while ago and you just collect gems too. It's to go
+> super fast and seamlessly drive going on a crazy track. But this should be very rare to have this drop as well too.
+
+Decided: two more things to find in Pursuit. (1) **Autopilot**: about 10 seconds in which the car drives itself, fast and clean,
+down a line of gems. (2) **The loop track** (our own "Loop Lab", designed earlier; never named after a toy brand): an ultra-rare
+drop that sends you, with no loading screen, onto a crazy looping track at huge speed to collect gems, then back into the chase.
+Brief: `owner-refs/briefs/pursuit-drops-2026-12-21.md`.
+
+## 2026-12-21 ~6:59 PM PT: Kate gets straight blonde hair and a gym set
+
+After the Fan Club pictures, where the blonde guests wear Kate's look:
+
+> Change the blonde charga her to have straight blond hair and wearing a gym set
+
+Read as: "change the blonde character to have straight blonde hair, wearing a gym set": Kate (`kate-morgan`). Decided: long, straight,
+smooth blonde hair with a centre part, and a matching gym set (fitted sports top, high-waist leggings, trainers), tasteful and PG,
+everywhere she is drawn, her arms at the wheel included. Same face, freckles and build. Built with Chad's hair
+(`claude/chad-hair-2026-12-21`), committed on its own.
+
+And right after, for her too:
+
+> Bigger lips too
+
+Fuller lips on her face, in every expression.
+
+## 2026-12-21 ~7:45 PM PT: Chad, third take: designer sunglasses, a black and white suit, diamond earrings
+
+After seeing the before and after of his black hair and diamond watch (`control/onfoot/chad-fans-2026-12-21/hair/compare-head.png`,
+`compare-wrist.png`); no objection to the hair or the watch:
+
+> Make the shingles have a thicker sunglass frame and black like on some designer type of sunshades. Also make the suit black and
+> white and have diamond earrings
+
+Read as ("shingles" = sunglasses): (1) his sunglasses get a thick black designer-style frame (our own design, no brand mark) in
+place of the thin gold wire; (2) his suit becomes black and white: a black double-breasted suit, white shirt, white pocket
+square; (3) diamond stud earrings. Everywhere he is drawn (on foot, picker, portrait, his sleeves at the wheel). Built on
+`claude/chad-hair-2026-12-21` before Kate.
+
+## 2026-12-21 ~7:52 PM PT: yes, push the unfinished branches to GitHub as backups
+
+After the machine restart, asked "Want me to push the unfinished branches to GitHub as backups?", the owner answered:
+
+> Yes
+
+(This replaces "As is fine, continue going" of ~5:27 PM PT.) Done at 7:51 PM PT: every in-flight branch is pushed under its own
+name, and each worktree's uncommitted files went to a side branch `claude/backup-wip/<worktree>` (a snapshot commit on top of
+the branch's head). Backups only: nothing is merged by this and no pull request is opened.
+
+## 2026-12-21 ~8:08 PM PT: Fable only for The Schefller's outside, the stadium and the R sign
+
+> Only use fable mode for the outside architect for the Scheffler. That's including both the outside the stadium design and also
+> the Big Sign that's an R.
+
+Every other build, review and repair runs on Opus, The Schefller's inside, roof and key included.
+
+## 2026-12-21 ~8:19 PM PT: Cops and Robbers becomes a first-person splash chase
+
+> Make cops and robbers a pov type of video game pursuit with ultra seamless menu and pov navigation. It's a simple shooter game but
+> the gun isn't actually a gun and keeps this within a non restricted type of game.
+
+Brief: `briefs/cops-robbers-pov-2026-12-21.md`. Decided by the session, the owner can change it: the "gun" is a toy paint launcher
+worn on the hand (working name: the Splasher); three splashes pop the bag loose; first person in the car and on foot; nobody is hurt.
+
+## 2026-12-21 ~8:36 PM PT: Ultra graphics become a paid add-on
+
+> Let's also charge ultra as an add on. Like only for that graphic mode
+
+Brief: `briefs/ultra-graphics-addon-2026-12-21.md`. One purchase, only the Ultra graphics mode; Retro Low and everything else stays
+free. This is the owner's exception to "Everything the game has today stays free". Decided by the session, open to change: $4.99 once
+(a working figure in test mode), a free 3-minute try, not bundled with any car or pack.
+
+## 2026-12-21 ~8:37 PM PT: the Ultra graphics add-on costs $9.99
+
+> 9.99 for the price
+
+Replaces the $4.99 working figure. The Founder Edition question is answered below.
+
+## 2026-12-21 ~8:38 PM PT: the Founder Edition includes Ultra graphics free
+
+> And yes that's that's a free add on
+
+Answers "should the $24.99 Founder Edition come with Ultra included?". Only the Founder Edition; the regular OC Hypercar does not.
+
+## 2026-12-21 ~8:47 PM PT: 333 Founder Editions, not 200
+
+> Well also make it 333 instead of 200
+
+Still $24.99, still never more once they are gone, numbered 1 to 333, Ultra graphics included. Nothing has been sold, so no number
+changes for anyone.
+
+## 2026-12-21 ~9:08 PM PT: get online ready for 100 players at once, grow with demand
+
+> Let's get ready for the plan of 100 players online at once and push into a better plan if the demand calls for it
+
+Brief: `briefs/online-100-2026-12-21.md`. This takes ChatGPT's pull request #62 off hold as the base. Still off by default and not
+deployed: opening the Cloudflare and Supabase accounts, paying, and turning it on are the owner's steps.
+
+## 2026-12-21 ~9:41 PM PT: bug: Ultra glitches, drops to a frozen screen, buttons dead (v96, iPhone)
+
+> When using ultra mode, it seems to be glitchy and it automagically loaded this screen and the buttons won't work either
+
+Screenshot: `bugs/2026-12-21-ultra-freeze/iphone-v96.png` (upright iPhone, Retro picture, I-405 North, 70 mph, 0.00 mi, the camera low
+behind the car and looking at the road). First priority: fixed before v97's features.
+
+## 2026-12-21 ~10:00 PM PT: a story pack for a YouTube video about making the game
+
+The owner sent a prompt asking for `AppStoreGame_StoryPack.zip` (true story, numbers, timeline, old versions, clips, art and sound) for
+another session that edits the video. Built outside the repo, on copies; nothing in the game changes and nothing is published. No
+real name, email, address, keys, bank or tax details.
+
+## 2026-12-21 ~11:32 PM PT: Chad's fourth take, from the owner's picture
+
+> Make Chad resemble this more
+
+Picture: `images/chad-look-2026-12-21/chad-target-head-eight-views.png` (one head from eight sides), sent after seeing the third take.
+What it shows: a sculpted head with a strong square jaw, a real nose, ears and a thick neck; swept, wavy black hair in thick locks with
+one curl on the forehead and a soft skin fade at the sides and back; slim, wide black rectangular sunglasses with a small silver bar on
+each arm; thick, low brows; a small closed smirk; light stubble; square-cut diamond studs; black suit, open white collar.
+It replaces the third take's hair, glasses, face and studs. The suit and the diamond watch stay.
+
+## 2026-12-21 ~11:38 PM PT: Chad stays realistic and stands out from the blocky cast
+
+> Keep him realistic, I want him to stand out
+
+The answer to whether his new head should blend in with the rest of the cast. It should not: match the target picture fully.
+
+## 2026-12-22 ~12:03 AM PT: Luna, the girl version of the realistic Chad; rarity 3 of 4
+
+> That's the girl version and the name will be be Luna and her rarity will be 3/4 in terms of getting
+
+Picture: `images/luna-2026-12-22/luna-target-body-and-shoes.png`. Brief: `briefs/luna-2026-12-22.md`. Rarity 3/4 is Epic, in After Hours
+Cases. By the standing rule every case item but the Tempesta can also be bought directly, so she also has the normal Epic price (675 gems or
+225 Style Credits). Session's choices, changeable: 26 years old, 170 cm.
+
+- **2026-12-22, ~6:35 AM PT: ChatGPT's pull requests are ready to check.** Owner: "ChatGPT also finished". #60 (ten arterial
+  streets), #58 (V&V lot), #57 (Orangewood house) and #62 (online rooms) are checked against
+  `codex-prompts/pr-fixes-2026-12-21.md` and merged in that order if they pass.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

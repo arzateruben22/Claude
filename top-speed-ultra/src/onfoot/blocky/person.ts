@@ -15,7 +15,7 @@ import { LOOKS } from './spec';
 import { fitted } from '../../ultra/wardrobe/fit';
 import { signature } from '../../ultra/wardrobe/signature';
 import { layout, blockyRig, buildFigure, eyePoint, Uniform } from './figure';
-import { faceAtlas, FaceId, FACE_IDS, ROW_V } from './faces';
+import { faceAtlas, FaceId, FACE_IDS, ROW_V, ROW } from './faces';
 
 /** the atlas's inputs: each character's skin and the head's front's shape (height over width) */
 export function atlasSpecs() {
@@ -81,6 +81,9 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
   // ---- the face: a blink now and then, the mouth open and shut while a line is spoken, open while laughing
   const r = rnd(o.seed * 7 + 3);
   let blinkIn = 1.5 + r() * 3, blinkLeft = 0, speakLeft = 0, flapIn = 0, open = false, expr = '';
+  /** (2026-12-21, Chad's "Fan Club") heart eyes: their own switch, so they combine with talking (the mouth still
+   *  moves) and outlast any other expression set meanwhile; no blink while they're on */
+  let hearts = false;
   const setRow = (k: number) => {
     const f = faces[lod];
     if (!f) return;
@@ -97,13 +100,16 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
       speakLeft -= dt; flapIn -= dt;
       if (flapIn <= 0) { open = !open; flapIn = open ? 0.09 + r() * 0.12 : 0.06 + r() * 0.1; }
     } else open = expr === 'laugh';
-    const k = blinkLeft > 0 ? 1 : open ? 2 : 0;
+    const k = hearts ? (open ? ROW.heartsTalk : ROW.hearts) : blinkLeft > 0 ? ROW.blink : open ? ROW.talk : ROW.drawn;
     if (k !== row) setRow(k);
   };
 
   const p: Person = {
     group, options: o, rig,
-    setExpression(name) { expr = name; if (name === 'laugh') anim.play('laugh'); },
+    setExpression(name, w = 1) {
+      if (name === 'hearts') { hearts = w > 0.05; group.userData.hearts = hearts; return; }
+      expr = name; if (name === 'laugh') anim.play('laugh');
+    },
     say(_line, seconds) { speakLeft = Math.max(0, seconds); flapIn = 0; },
     lookAt(target) { anim.lookTarget = target ? target.clone() : null; },
     play(a) { anim.play(a); },

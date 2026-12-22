@@ -1,0 +1,84 @@
+--- a/top-speed-ultra/tools/trailer/capture.mjs
++++ b/top-speed-ultra/tools/trailer/capture.mjs
+@@ -16,15 +16,16 @@
+ import { mkdirSync, existsSync, writeFileSync } from 'node:fs';
+ import path from 'node:path';
+ import { pathToFileURL } from 'node:url';
+-import { SHOTS, UPDATE, V60_SHOTS, PROMO_SHOTS, BAR } from './shots.mjs';
++import { SHOTS, UPDATE, V60_SHOTS, PROMO_SHOTS, AFTER_DARK, BAR } from './shots.mjs';
+ import { DRIFT_SRC } from './drift.mjs';
++import { RIG_SRC } from './rig.mjs';
+ 
+ const opt = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) ?? `=${d}`).split('=').slice(1).join('=');
+ const REF = process.argv.includes('--ref');
+ const FPS = 30, MS = 1000 / FPS;
+ const GAME = path.join(path.resolve(opt('build', 'dist')), 'top-speed-ultra.html');
+ if (!existsSync(GAME)) { console.error(`No build at ${GAME}`); process.exit(2); }
+-const ALL = [...SHOTS, ...UPDATE, ...V60_SHOTS, ...PROMO_SHOTS];
++const ALL = [...SHOTS, ...UPDATE, ...V60_SHOTS, ...PROMO_SHOTS, ...AFTER_DARK];
+ const shot = ALL.find((s) => s.id === opt('shot', ''));
+ if (!shot) { console.error(`--shot= one of ${ALL.map((s) => s.id).join(', ')}`); process.exit(2); }
+ // a shot may render bigger than the frame and keep a 1920x1080 window of it (clip: [x, y, w, h] in the render's pixels):
+@@ -38,7 +39,7 @@
+ const frames = shot.frames ?? Math.round(shot.bars * BAR * FPS);
+ 
+ async function run(variant, dir) {
+-  const s = { ...shot, ...(variant ?? {}) };
++  const s = { ...shot, ...(variant ?? {}), renderH: Math.round(H / DPR) };
+   mkdirSync(dir, { recursive: true });
+   const browser = await chromium.launch({ executablePath: process.env.TRAILER_CHROME || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+   const ctx = await browser.newContext({ viewport: { width: Math.round(W / DPR), height: Math.round(H / DPR) }, deviceScaleFactor: DPR, reducedMotion: 'no-preference' });
+@@ -50,6 +51,7 @@
+     if (s.paint != null) settings.paints = { [s.car]: s.paint };
+     localStorage.setItem('tsu.settings', JSON.stringify(settings));
+     localStorage.setItem('tsu.ownerCar', s.car);
++    for (const [k, v] of Object.entries(s.local ?? {})) localStorage.setItem(k, JSON.stringify(v));   // (T1: a kit the shot's car wears)
+     let a = 1;
+     const rnd = () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+     Math.random = rnd;
+@@ -127,6 +129,8 @@
+       g.traffic.fill(g.view());
+       return { main: m.label, lanes: m.lanes, s: Math.round(g.phys.s), junction: Math.round(j.toS) };
+     }, { pl: s.place })));
++    // (T1 After Dark) the camera on rails (rig.mjs): the car on its mark, standing, before the warm-up fills the traffic
++    if (s.rig || s.at) console.error('rig', JSON.stringify(await page.evaluate(async ({ s, src }) => { window.__rig = eval(src)(window.__game, s); return window.__rig.place(); }, { s, src: RIG_SRC })));
+     await page.evaluate(({ s, src }) => {
+       const g = window.__game, d = s.drift;
+       g.setPaused(true);
+@@ -142,8 +146,10 @@
+       // accumulator could give 3 or 5 on a rounding), as the search simulated it, and a per-frame log.
+       const drift = d ? eval(src) : null, st = { t: 0, rec: false, log: [], c0: 0 };
+       g.__trailer = st;
++      if (s.at) { if (s.warm) window.__rig.mark(); }
+       g.input.update = (dt) => {
+         const c = g.input.c;
++        if (window.__rig?.steer(c)) { if (st.rec) st.t += 1 / 30; return; }   // (a rig shot drives itself)
+         if (d) { g.apLane = want(); g.acc = 1e-9 + 1 / 30 - dt; }   // the frame then adds dt: exactly 1/30 s, four steps
+         const mine = d && st.rec && drift(st.t, g, c, d);
+         if (!mine) { c.handbrake = false; g.autopilot(c, cruise); }
+@@ -197,7 +203,7 @@
+   else if (s.onfoot) { for (let i = 0; i < 8; i++) { await page.evaluate(() => { const f = window.__onfoot; f.walkStep ? f.walkStep(1, { read: false }) : f.sim(1 / 60); }); await page.waitForTimeout(250); } }
+   for (let i = 0; i < pre; i++) { await page.evaluate((ms) => window.__tick(ms), MS); if (i < 6) await page.waitForTimeout(300); }
+   if (s.cam === 'cinematic' || s.menu) await page.evaluate(({ s }) => { const g = window.__game; g.cineShot = s.cine; g.cineT = 0; }, { s });
+-  if (!s.onfoot) await page.evaluate(() => { const st = window.__game.__trailer; if (st) { st.rec = true; st.c0 = window.__game.collisions; } });
++  if (!s.onfoot) await page.evaluate(() => { const st = window.__game.__trailer; if (st) { st.rec = true; st.c0 = window.__game.collisions; } window.__rig?.go(); });
+   // (the update: every recorded frame logs the speed, any new collision and whether the sun's lens flare is drawn)
+   if (!s.onfoot) await page.evaluate(() => { const g = window.__game; g.__log = { c0: g.collisions, rows: [] }; });
+   const list = opt('at', '') ? opt('at', '').split(',').map(Number) : REF ? [Math.floor(frames / 2)] : [...Array(frames).keys()];
+@@ -214,6 +220,7 @@
+     else await page.evaluate(({ ms, f, s, n }) => {
+       const g = window.__game;
+       g.__frame = f;
++      window.__rig?.frame(f);
+       if (s.reveal) g.revealHold(s.revealFrom + (f / n) * ((s.revealTo ?? 6.2) - s.revealFrom));
+       if (s.wake) g.car.wakeHold = s.wake.at + f / 30;
+       // (the promo: `tap` presses a HUD button with its own click at that frame, as a tap on it does; where it was on
+@@ -225,7 +232,7 @@
+       }
+       window.__tick(ms);
+       if (!s.reveal) g.__log.rows.push({ f, mph: Math.round(Math.abs(g.stats.v) * 2.237), hit: g.collisions - g.__log.c0, flare: !!g.env?.flare?.visible, wake: s.wake ? +g.car.wakeHold.toFixed(2) : undefined,
+-        ...(s.promo ? { road: g.path?.label || 'ramp', city: g.inAnaheim, heat: g.pur?.on ? g.pur.heat : undefined, cops: g.pur?.on ? g.traffic.cops.length : undefined, over: g.over || undefined,
++        ...(g.__rigged ? { rig: g.__rigged } : {}), ...(s.promo ? { road: g.path?.label || 'ramp', city: g.inAnaheim, heat: g.pur?.on ? g.pur.heat : undefined, cops: g.pur?.on ? g.traffic.cops.length : undefined, over: g.over || undefined,
+           prompt: document.querySelector('.street-prompt')?.innerText.replace(/\s+/g, ' ') || undefined, film: g.__film?.cop } : {}) });
+       const st = g.__trailer;
+       if (s.drift && st) {
