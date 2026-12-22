@@ -60,6 +60,9 @@ const PRESET: Record<Quality, { shadows: number; post: boolean; bloom: boolean; 
 };
 let q = new URLSearchParams(location.search);
 const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+// a phone (2026-12-22, the owner's iPhone ran out of graphics memory on Ultra): the drive's own caps (game/render/budget.ts
+// PHONE_CAP). At ratio 2, 4x MSAA and a 3072 sun map this page asked for more than any other scene in the game.
+if (coarse) for (const p of [PRESET.hd, PRESET.ultra]) { p.maxPR = Math.min(p.maxPR, 1.5); p.msaa = Math.min(p.msaa, 2); }
 const sysReduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** the preset's name for the crowd and the held items (theirs are low, high, ultra); 'high' is still read as HD */
 const tier = (qq: Quality) => (qq === 'hd' ? 'high' : qq) as 'low' | 'high' | 'ultra';
@@ -457,7 +460,7 @@ async function main(registerRestore?: MountOptions['onContextRestored']) {
     const P = PRESET[qq];
     quality = qq;
     const mobileUltra = coarse && qq === 'ultra';
-    env.setQuality(mobileUltra ? 3072 : P.shadows, 2600);
+    env.setQuality(mobileUltra ? 2048 : P.shadows, 2600);
     if (mobileUltra) {
       // Keep Ultra's full 88 m span. Environment normally chooses HD's narrower box for a sub-4K map.
       const sc = env.sun.shadow.camera;
