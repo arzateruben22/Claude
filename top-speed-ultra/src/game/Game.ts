@@ -97,7 +97,7 @@ import { onStoreChange } from '../store/bus';
 import { serialOf } from '../store/entitlements';
 import { VENUES, Venue, VenueId, VenueExit, VenueRamp, venueByName, venueRamps, venueRoute, toStreet, venueQuality, venueClock } from './venues';
 import { mountVenue, prepareVenue } from './onfoot';
-import { CabinStep, STEP_LIFT } from './CabinStep';
+import { CabinStep, STEP_LIFT, STEP_GLARE } from './CabinStep';
 import { Progress, ProgressEvent, TickIn, tierOf, TIER_CASH, CAR_MILES, MEMBERSHIPS, passportVenue, GOAL_COPY, SIT_IDLE_SECS, VENUE_IDLE_SECS } from './progress';
 import { dailyComplete, DriveEvents, played } from '../ultra/events';
 import { mountVenueCard, VenueCard } from '../ui/progressVenue';
@@ -3460,7 +3460,7 @@ export class Game {
       // the buffers back in order (an odd number of swapping passes leaves them crossed): the scene is always drawn into
       // the first, the multisampled one with a depth buffer, so the second needs neither (applyQuality)
       if (c.readBuffer !== c.renderTarget1) c.swapBuffers();
-    } else if (this.style) { this.style.lift = STEP_LIFT * (this.crossing?.active ? this.crossing.adapt : 0); this.style.render(this.scene, this.camera, this.env); } else this.renderer.render(this.scene, this.camera);
+    } else if (this.style) { const c = this.crossing?.active ? this.crossing : null; this.style.lift.set(c ? STEP_LIFT * c.adapt : 0, c ? STEP_GLARE * c.glare : 0); this.style.render(this.scene, this.camera, this.env); } else this.renderer.render(this.scene, this.camera);
     EYE.value = 0;
     if(clipped) {
       clipped.clipTiles(null);
@@ -4176,7 +4176,22 @@ export class Game {
   // the sun and sky as the cabin's daylight takes them (cabin-light.ts setCabinDay; the cockpit interiors pass, 2026-12-07)
   private cabinSunO = { dir: null as unknown as THREE.Vector3, color: null as unknown as THREE.Color, intensity: 0, sky: null as unknown as THREE.Color, skyIntensity: 0 };
   private cabinSun() { const o = this.cabinSunO, e = this.env; o.dir = e.sunDir; o.color = e.sun.color; o.sky = e.hemi.color; o.intensity = e.sun.intensity; o.skyIntensity = e.hemi.intensity; return o; }
+  // (Drive on with the chase camera: the rig keeps settling behind the car while you are on foot, so the step ends beside
+  // it, not on it. What is left between the two is eased away on top of the live rig, driving or not)
+  private chaseHome: { p: THREE.Vector3; q: THREE.Quaternion; fov: number; t: number; from: boolean } | null = null;
   private updateCamera(dt: number) {
+    this.placeCamera(dt);
+    const j = this.chaseHome, c = this.camera;
+    if (!j || this.crossing?.active) return;
+    if (this.view3() !== 'chase' || this.photo) { this.chaseHome = null; return; }
+    if (j.from) { j.from = false; j.p.sub(c.position); j.q.multiply(this.tmpQ.copy(c.quaternion).invert()); j.fov -= c.fov; if (j.p.length() > 12) { this.chaseHome = null; return; } }
+    j.t = Math.min(1, j.t + dt / 0.9);
+    const k = 1 - j.t * j.t * (3 - 2 * j.t);
+    c.position.addScaledVector(j.p, k); c.quaternion.premultiply(this.tmpQ.identity().slerp(j.q, k));
+    c.fov += j.fov * k; c.updateProjectionMatrix(); c.updateMatrixWorld();
+    if (j.t === 1) this.chaseHome = null;
+  }
+  private placeCamera(dt: number) {
     if (this.crossing?.active) {
       this.crossing.doorKind = this.car.door?.kind ?? 'swing';
       this.crossing.drive(this.camera, dt);
@@ -5281,6 +5296,7 @@ export class Game {
       await cross.returnToSeat();
       if (this.venueState !== vs) return false;
       this.crossing = null;
+      if (this.view3() === 'chase') this.chaseHome = { p: this.camera.position.clone(), q: this.camera.quaternion.clone(), fov: this.camera.fov, t: 0, from: true };
       if (cross.doorBusy) this.doorTail = cross;
       this.ev.foot?.(false);
     }

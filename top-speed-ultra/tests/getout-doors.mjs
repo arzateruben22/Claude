@@ -44,7 +44,7 @@ import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith('--' + k + '='))?.split('=')[1] ?? d;
-const car = arg('car', process.argv.includes('--vespera') ? 'rossini-corsa' : 'rossini-gt') /* (the Vespera body goes on the Folata: ultra/vespera.ts DONOR) */, tag = arg('tag', 'after'), measure = process.argv.includes('--measure'), closeups = process.argv.includes('--closeups');
+const car = arg('car', process.argv.includes('--vespera') ? 'rossini-corsa' : 'rossini-gt') /* (the Vespera body goes on the Tempesta: ultra/vespera.ts DONOR) */, tag = arg('tag', 'after'), measure = process.argv.includes('--measure'), closeups = process.argv.includes('--closeups');
 const flag = (k) => process.argv.includes('--' + k);
 const third = flag('third'), chase = flag('chase'), reduced = flag('reduced'), kit = flag('kit'), vespera = flag('vespera'), neighbour = flag('neighbour');
 const variant = [third && 'third', chase && 'chase', reduced && 'reduced', kit && 'kit', vespera && 'vespera', neighbour && 'neighbour'].filter(Boolean).join('-');
@@ -78,6 +78,8 @@ await page.addInitScript(({ car, kit, vespera }) => {
   if (kit || vespera) localStorage.setItem('oc.ultra.sandbox.v1', JSON.stringify(kit ? { owned: ['butterfly_doors'], equipped: { doors: 'butterfly_doors' } } : { owned: ['oc_vespera'], equipped: { body: 'oc_vespera' } }));
   localStorage.setItem('tsu.settings', JSON.stringify({ v: 6, quality: 'low', style: 'retro', adaptive: false, qualityChosen: true, owner: true,
     start: 'Anaheim: Harbor Blvd', density: 'moderate', time: 'day', weather: 'clear' }));
+  // (the Vespera body needs its donor car earned: ultra/atelier.ts fitted)
+  if (vespera) localStorage.setItem('tsu.profile', JSON.stringify({ v: 1, vehicles: ['rossini-gt', car], car }));
   localStorage.setItem('tsu.ownerCar', car);
   localStorage.setItem('tsu.bench', JSON.stringify({ v: 1, quality: 'low', scale: 1, target: 60, skipped: true, at: '2026-11-24', rounds: [] }));
   const raf = requestAnimationFrame.bind(window);
@@ -95,7 +97,7 @@ await page.addInitScript(({ car, kit, vespera }) => {
       // what is on screen this tick, read after all of this tick's callbacks have run (a later callback of the same
       // tick adds to the script time and replaces the sample)
     }
-    f.script += script;
+    f.script += script; (f.parts ??= []).push(+script.toFixed(1));   // (each callback's own share: the drive's, the page's)
     const g = window.__game, o = window.__onfoot;
     if (g.frames === g0 && o?.frames === w0) return;   // (nothing drawn by this callback)
     const foot = document.getElementById('view');
@@ -216,7 +218,7 @@ function analyse(ticks) {
     lumaMinAt: lit.length ? (() => { const f = lit.reduce((m, f) => (f.luma < m.luma ? f : m)); return { side: f.side, progress: f.progress, door: f.door?.amount ?? null }; })() : null,
     stepSeconds: +elapsed.toFixed(3), doorOpenS: doorTime(0, 1), doorCloseS: doorTime(1, 0), doorAtLeave: leave?.door?.amount ?? null,
     maxScript: +Math.max(0, ...ticks.map((f) => f.script)).toFixed(1),
-    maxScriptAt: (() => { let b = null; ticks.forEach((f, i) => { if (!b || f.script > b.ms) b = { i, ms: +f.script.toFixed(1), side: f.side ?? null, progress: f.progress, prevSide: ticks[i - 1]?.side ?? null }; }); return b; })(), maxGap: +Math.max(0, ...gaps).toFixed(1),
+    maxScriptAt: (() => { let b = null; ticks.forEach((f, i) => { if (!b || f.script > b.ms) b = { i, ms: +f.script.toFixed(1), side: f.side ?? null, progress: f.progress, prevSide: ticks[i - 1]?.side ?? null, parts: f.parts }; }); return b; })(), maxGap: +Math.max(0, ...gaps).toFixed(1),
     medianGap: +([...gaps].sort((x, y) => x - y)[gaps.length >> 1] ?? 0).toFixed(1),
     covered: ticks.filter((f) => f.covered).length,
     doorMax: doors.length ? +Math.max(...doors).toFixed(3) : null, doorFirst: doors[0] ?? null, doorLast: doors.at(-1) ?? null,

@@ -16,6 +16,18 @@ import { distTo, type Collider, type ColliderSet, type Hit } from '../lot57/coll
 export const HOLD_M = 2.4;
 const smooth = (x: number) => x * x * (3 - 2 * x);
 
+/** third person beside your own car: the camera looks over its roof (ROOF m, eased down past the car's edge), never
+ *  through the cabin */
+const ROOF = 1.42, roofHit: Hit = { d: 0, nx: 0, nz: 0 };
+export function overRoof(cam: THREE.Camera, own: Collider) {
+  distTo(own, cam.position.x, cam.position.z, roofHit);
+  cam.position.y = Math.max(cam.position.y, ROOF - 1.3 * Math.max(0, roofHit.d));
+}
+/** and the step's camera starts (Drive on: ends) at your own eyes, so your character is drawn only once it is this far
+ *  from them: the lens never passes through your shoulders */
+export const BODY_M = 1;
+export const insideBody = (cam: THREE.Camera, x: number, z: number) => Math.hypot(cam.position.x - x, cam.position.z - z) < BODY_M;
+
 export function walkDoor(door: CarDoor | null, car: THREE.Object3D, o: {
   crossing?: CabinStep; sound?: ((open: boolean) => void) | null; reduced: boolean;
   set?: ColliderSet; own?: Collider;

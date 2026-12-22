@@ -34,6 +34,8 @@ await page.addInitScript(({ car, kit, vespera, time }) => {
   if (kit || vespera) localStorage.setItem('oc.ultra.sandbox.v1', JSON.stringify(kit ? { owned: ['butterfly_doors'], equipped: { doors: 'butterfly_doors' } } : { owned: ['oc_vespera'], equipped: { body: 'oc_vespera' } }));
   localStorage.setItem('tsu.settings', JSON.stringify({ v: 6, quality: 'low', style: 'retro', adaptive: false, qualityChosen: true, owner: true,
     start: 'Anaheim: Harbor Blvd', density: 'moderate', time, weather: 'clear' }));
+  // (the Vespera body needs its donor car earned: ultra/atelier.ts fitted)
+  if (vespera) localStorage.setItem('tsu.profile', JSON.stringify({ v: 1, vehicles: ['rossini-gt', car], car }));
   localStorage.setItem('tsu.ownerCar', car);
   localStorage.setItem('tsu.bench', JSON.stringify({ v: 1, quality: 'low', scale: 1, target: 60, skipped: true, at: '2026-11-24', rounds: [] }));
   // the step's clock: held at 0 unless a frame is asked for (window.hold.steps), then HOLD_DT a frame
