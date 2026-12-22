@@ -1,10 +1,12 @@
 # Project OC: progress log
 
-## Owner test · Cloudflare rooms · December 21, 2026 · 5:22 PM PT
+## Owner test · Cloudflare rooms · December 21, 2026 · 6:09 PM PT
 
 Brought the December 9 Worker onto the current game with a private Free Drive authority, an opt-in test adapter, two-way blocks, reports and host removal. The normal client still has no connection. The vehicle protocol carries a separate travel heading, lift and a common Anaheim deck. A refused update returns a correction. Five consecutive refusals disconnect. The host can rejoin for five minutes. Eight seats include the host. The private account allowlist is narrower. No names or free chat in the car messages. No deployment.
 
 TypeScript passed on the application and Worker, including server/drive. Node client 9/9, server 25/25, Worker 5/5. The local PGlite replay applied all eight migrations twice. Four room tables enforce row-level security, 18 client permission checks were refused as expected, and account deletion removed the block. Roads 10/10 on the base and 10/10 against #60 via DRIVE_GAME_ROOT. Zero misses in 1,926,127 freeway probes on each map, 214,031 or 420,293 city probes and 24 or 10,414 flare probes. Checked heights for 462 or 1,190 ordered exit pairs. All results here are local. The deployed Worker, an actual phone network and two-device operation have not been tested.
+
+The private clients' fixed-delay drive at 100 mph, 10 Hz, 150 ms round trip and 5% packet loss each way passed. For 394 samples per driver, mean / p95 / worst errors were 0.0077 / 0.0130 / 0.0327 m and 0.0078 / 0.0143 / 0.0356 m. The original host could be ejected on returning before a friend. The empty-room interval now pauses the solo timer. A failed report or unsaved block is visible in the private panel. Three targeted checks reproduced these issues. All 52 client, server, road, Worker and migration tests now pass. Both TypeScript projects passed again. The 15,042,699-byte game matched its merged base byte for byte.
 
 ## One drive · December 20, 2026 · 10:40 PM PT
 
