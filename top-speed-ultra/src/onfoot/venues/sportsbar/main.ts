@@ -25,7 +25,10 @@ import { Environment } from '../../../game/env/Environment';
 import { configureTextures } from '../../../game/textures';
 import * as Props from '../../../game/road/props';
 import { buildPerson, Person } from '../../people';
-import { crowdPerson, castOf } from '../../cast';
+import { castOf } from '../../cast';
+import { keepFaces } from '../../blocky';
+import type { FaceId } from '../../blocky/faces';
+import { seededGuest, guestOf, womanOf } from '../../guests/guest';
 import { cullFarStreets } from './street-culling';
 import { packVenueBatch, venueInstances } from '../../engine/venue-batches';
 import { Kit, P2, rand } from '../../engine/geom';
@@ -274,7 +277,7 @@ async function main() {
   const carId = yourCarId(choice.car);
   let mine = yourCar(site.yourStall, carId, embed?.paint, PRESET[quality].people);
   mine.group.userData.group = 'your-car'; scene.add(mine.group);
-  const visitors = arrival && lotVisitors(arrival, F.origin, scene);
+  const visitors = arrival && lotVisitors(arrival, F.origin, scene, 'bar');
   const carBox = new THREE.Box3().setFromObject(mine.group), carSize = carBox.getSize(new THREE.Vector3());
   const paintHex = (() => { let c = 0xb8b8b8; mine.group.traverse((o) => { const mm = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if ((o as THREE.Mesh).isMesh && mm && o.name.includes('paint') && mm.color) c = mm.color.getHex(); }); return c; })();
   const standinMat = mats.standin.clone(); standinMat.color.setHex(paintHex);
@@ -323,6 +326,7 @@ async function main() {
   // keeps LOD 1, the phone budget, as Lot 57 does.)
   const wantsLod0 = (qq: Quality) => qq !== 'low';
   const personOpts = driverPerson(choice);
+  if (choice.character) keepFaces([choice.character as FaceId]);
   let person: Person | null = null, lod0Ready = false, avDirty = true;
   /** what applyAvatar last ran for (compared field by field each frame; no string is built) */
   const avLast = { view: '', lod0: false, quality: '', hide: false, game: '' };
@@ -1323,7 +1327,21 @@ async function main() {
   };
   const hooks = {
     ready: false, frames: 0, buildMs: 0,
-    /** (cast) the avatar's character (null: the archetype look) and its skin tone; the six base looks the people here are built from */
+    /** (2026-12-21) everyone here, and the regulars' pool: who they are and how they look (tests/crowd-variety.mjs) */
+    guests() { return life.crowd ? life.crowd.people() : []; },
+    /** (2026-12-21) a drawn guest's face through its moods, as the shader takes it: brow, eyes, mouth, under (the checks) */
+    guestMoods() {
+      const p = (life.crowd?.npcs.find((n) => n.p && n.mode === 'live' && n.draw !== 'card' && n.draw !== 'off'))?.p; if (!p) return null;
+      const v = (p.group.userData.faceU as { a: { value: { x: number; y: number; z: number; w: number } } }).a.value, at = () => [v.x, v.y, v.z, v.w], run = (s: number, f: () => boolean) => { for (let t = 0; t < s; t += 0.05) { p.update(0.05); if (f()) return at(); } return at(); };
+      p.setExpression('hearts', 0); const rest = [guestOf(p.options)!.face.eyes, guestOf(p.options)!.face.mouth];
+      const calm = () => v.y === rest[0] && v.z === rest[1], before = run(2, calm);
+      p.setExpression('hearts', 1); const hearts = at(); p.setExpression('hearts', 0);
+      const shut = run(8, () => v.y !== rest[0]), blink = shut[1] !== rest[0];
+      run(1, calm); p.say('', 1); const talk = run(1, () => v.z !== rest[1]); p.say('', 0);
+      return { before, hearts, blink, talk, after: run(2, calm) };
+    },
+    regulars() { return life.crowd ? life.crowd.regularsList() : []; },
+    /** (cast) the avatar's character (null: the archetype look) and its skin tone; and which of the eight characters anyone here is (null, everyone: they're their own people) */
     // (cast r2) each person's `face`: a point a metre in front of them (the face-on crowd frames)
     cast() { const pool = life.crowd ? life.crowd.castPool() : []; return { avatar: castOf(personOpts), choice: choice.character, skin: personOpts.look.skin, hair: personOpts.look.hair, height: personOpts.body.height, pool, notCast: pool.filter((x) => !x).length, people: pool.length, where: life.crowd ? life.crowd.npcs.filter((n) => n.p && n.p.group.visible).map((n) => ({ ...G(n.x, n.z), cast: castOf(n.opts), draw: n.draw, lod: n.p!.stats().lod, face: G(n.x + Math.sin(n.p!.group.rotation.y), n.z + Math.cos(n.p!.group.rotation.y)) })) : [], you: person ? { lod: person.stats().lod, tris: person.stats().tris } : null }; },
     attribution: (slice as { attribution: string }).attribution,
@@ -1415,7 +1433,7 @@ async function main() {
     /** (for the checks) the cooldown's last `s` seconds only, so a check needn't wait the 40 s out */
     fanCool(s = 0.05) { const c = fans.club; if (c && c.phase === 'cool') c.coolLeft = Math.min(c.coolLeft, s); return c?.coolLeft ?? null; },
     /** (for the checks) who each of these people is built from (the cast); the bar's staff aren't guests at all */
-    fanCast(ids: number[]) { return ids.map((id) => { const n = life.crowd.byId(id); return n ? { id, name: n.name, cast: castOf(n.opts), staff: false } : { id, cast: null, staff: null }; }); },
+    fanCast(ids: number[]) { return ids.map((id) => { const n = life.crowd.byId(id); return n ? { id, name: n.name, cast: castOf(n.opts), woman: womanOf(n.opts).woman, age: womanOf(n.opts).age, staff: false } : { id, cast: null, staff: null }; }); },
     /** (for the checks) where these people are now (game coordinates) and whether they're seated */
     fanWhere(ids: number[]) { return ids.map((id) => { const n = life.crowd.byId(id); return n ? { id, ...G(n.x, n.z), seated: life.crowd.seatedAt(n) } : { id, x: NaN, z: NaN, seated: false }; }); },
     fanGate(reason: string, on: boolean) { fanClubGate.block(reason, on); return fanClubGate.enabled; },
@@ -1811,7 +1829,7 @@ async function main() {
     peopleCosts(which: string = 'npc') {
       const out: Record<string, unknown>[] = [];
       for (const quality2 of ['phone', 'high'] as const) {
-        const opts = which === 'driver' ? { ...personOpts } : crowdPerson(4242, 1);
+        const opts = which === 'driver' ? { ...personOpts } : seededGuest(4242, 'bar');
         const t0 = performance.now(); const p = buildPerson({ ...opts, quality: quality2, lod: 2 as const }); const t2 = performance.now() - t0;
         const s2 = p.stats();
         let t = performance.now(); p.setLod(1); const t1 = performance.now() - t; const s1 = p.stats();

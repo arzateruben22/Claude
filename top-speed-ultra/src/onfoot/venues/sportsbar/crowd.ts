@@ -8,8 +8,11 @@
 //   - autonomy over the objects' adverts and (S3b, social.ts) people's, reservations, the watchdog and the decision log;
 //   - the staff: two to four bartenders on the lane path by sections (the westmost one's flap trips at Low), one to
 //     three servers on the job queue, the host, the barback, the cooks' plates at the pass, restroom visits;
-//   - fillers and cards: the atlas eight, the cards' one instanced mesh and the blobs (cards.ts), where fillers go, the
-//     hand-over to live guests with the 6 spare bodies, their reactions;
+//   - who they are (2026-12-21, "Everybody is somebody"): every guest and every filler is their own person, a first name
+//     and a look cast against whoever is already in the room (guests/), the same near and far and all night; a regular's
+//     look comes from the regular, so it's the same every visit;
+//   - fillers and cards: the cards' one instanced mesh, everyone's own cells and the blobs (cards.ts), where fillers go,
+//     the hand-over to live guests (as themselves, with the 6 nearest fillers' bodies ready), their reactions;
 //   - how people are drawn: LODs and the visibility rule for people, the casting people (each with its LOD 1 body,
 //     hidden under a LOD 2 where it's drawn at LOD 2), Ultra's pool-slot people, no NPC LOD 0;
 //   - the background builds on the time budget and a change of graphics (the live count to the new cap, held guests,
@@ -20,7 +23,9 @@ import * as THREE from 'three';
 import { buildPerson } from '../../people';
 import { boothDuration } from '../../people/booth';
 import type { Seat } from '../../engine/venue-types';
-import { crowdPerson, castOf, CROWD_CAST } from '../../cast';
+import { castOf } from '../../cast';
+import { guestPerson, guestOf, guestCard } from '../../guests/guest';
+import { castGuest, type Near } from '../../guests/wardrobe';
 import type { Person, PersonOptions } from '../../people';
 import type { P2, VisState } from '../../engine/venue-def';
 import type { Quality } from '../../engine/mats';
@@ -43,11 +48,10 @@ import { DRINKS, FOODS, itemById, EMPTY } from './menu';
 import { Bartender, Server, Host, Barback, handPoint } from './crew';
 import { setHiddenCaster } from './visibility';
 import { crowdTarget } from './steady';
-import { Cards, SEATED, STANDING, CHEERING, CardPose, LOOKS } from './cards';
+import { Cards, SEATED, STANDING, CHEERING, CardPose } from './cards';
 import { SCREENS, fd, POOL_TABLES, PATIO, southWallV, MAIN_GATE_OUT, MAIN_WALK, BAR_SECTION, LANE_LEG, barC, PICKUP, SERVER_HOMES, BAR_STOOLS_V, BAR_GAPS_V } from './layout';
 import type { BarLife } from './life';
 import { withFillRim } from './look';
-import { apartFromSkin } from './dress';
 import { sfx } from './sfx';
 
 const SECS = 60;
@@ -57,6 +61,8 @@ const BODY_M = 42;
 /** someone who has just moved keeps their body this long (s): the sit or the turn at the end of a walk, the far booth
  *  seat's slide along the bench (2.45 s) included */
 const MOVED_S = 3;
+/** (2026-12-21) the most far cards painted in one frame outside a load (the background builds paint them ahead) */
+const PAINTS = 3;
 /** a sim step this long or longer (s) is a fast-forward's, nobody watching: walks aren't eased or held back in it */
 const SEEN_S = 0.25;
 /**
@@ -92,7 +98,7 @@ export interface Party {
 }
 export interface Npc {
   id: number; key: string; name: string; regular: string | null;
-  opts: PersonOptions; look: number;
+  opts: PersonOptions;
   traits: Traits; needs: Needs; moodlets: Moodlets; team: string | null; favourites: { drink: string; food: string; game: string };
   party: Party; mode: 'live' | 'held'; met: boolean;
   p: Person | null; q: 'phone' | 'high' | null; lod1: boolean;
@@ -125,7 +131,7 @@ export interface Npc {
    *  she held waits in `stash` (as the party guest's) */
   fan?: 'walk' | 'stand' | null;
 }
-interface Filler { slot: string; unit: string; look: number; pose: CardPose; yaw: number; cheerUntil: number; x: number; y: number; z: number }
+interface Filler { slot: string; unit: string; name: string; opts: PersonOptions; pose: CardPose; yaw: number; cheerUntil: number; x: number; y: number; z: number }
 interface Unit { id: string; kind: 'table' | 'single'; slots: string[]; zone: string; patio: boolean; fillerOk: boolean; object: string | null; x: number; z: number }
 interface StaffRec { role: 'bartender' | 'server' | 'host' | 'barback' | 'house'; body: { p: Person; x: number; z: number; y: number; heading: number; on: boolean; animate?: (dt: number) => void }; id: number; name: string; draw: DrawMode; caster: number; dist: number; lod1: boolean; stuckT: number; maxStuck: number; lastX: number; lastZ: number;
   /** (2026-12-21) the lane's coordinate at the last step (a bartender's), and that they were held back from walking as a card */
@@ -154,7 +160,8 @@ export interface CrowdReport { [k: string]: unknown }
 
 export class Crowd {
   npcs: Npc[] = [];
-  /** (cast) which of the six each person here is built from: guests, spares, the staff and the house player */
+  /** which of the eight characters each person here is (null, everyone, since 2026-12-21): guests, spares, the staff and
+   *  the house player */
   castPool() {
     const staff = [...this.bartenders, ...this.servers, this.host, this.barback, this.life.house as unknown as { p?: Person } | undefined].filter((x) => !!x?.p).map((x) => x!.p!.options);
     return [...this.npcs.map((n) => n.opts), ...this.spares.map((s) => s.opts), ...staff].map((o) => castOf(o));
@@ -173,9 +180,11 @@ export class Crowd {
   private nextId = 1; private nextParty = 1; private seedN = 1;
   private pool: { regulars: Regular[]; groups: RegularGroup[] };
   private r: Rnd;
+  /** up to 6 bodies built ahead for the fillers nearest you, each that filler's own (opts.name says whose) */
   private spares: { p: Person; opts: PersonOptions; q: 'phone' | 'high' }[] = [];
-  /** the guests whose garments dress.ts moved away from their skin colour (the test hooks' list shows them) */
-  private recoloured = new WeakSet<PersonOptions>();
+  /** the regulars' own looks, by their key: cast once from the pool's seed, so they're the same every visit */
+  private regularLook = new Map<string, PersonOptions>();
+  private regularNames = new Set<string>();
   private empties: Empty[] = [];
   private plates: { x: number; z: number; until: number }[] = [];
   private decisionLog: unknown[] = [];
@@ -202,7 +211,7 @@ export class Crowd {
     this.cards = new Cards(renderer);
     scene.add(this.cards.group);
     this.r = mulberry(hash32('crowd', 1));
-    this.pool = regularsPool(life.save.regularsSeed || 1);
+    this.pool = regularsPool(life.save.regularsSeed || 1); this.castRegulars();
     this.social = new Social(this, life);
   }
   /** S3b: people with each other (social.ts): groups, the interactions, relationships, guests' games */
@@ -370,24 +379,50 @@ export class Crowd {
     const sk = new Set<THREE.Skeleton>(); p.group.traverse((o) => { const m = o as THREE.SkinnedMesh; if (m.isSkinnedMesh && m.skeleton) sk.add(m.skeleton); });
     p.dispose(); for (const k of sk) k.dispose();
   }
-  private newNpc(party: Party, o: { regular?: Regular; opts?: PersonOptions; t: number }): Npc {
+  /** the regulars' looks for this pool: each cast against the ones before (their own group the nearest) */
+  private castRegulars() {
+    this.regularLook.clear(); this.regularNames.clear();
+    const near: Near[] = [], group: number[] = [];
+    for (const g of this.pool.regulars) {
+      for (let i = 0; i < near.length; i++) near[i].d = group[i] === g.group ? 1 : 8;
+      const opts = guestPerson({ name: g.name, take: castGuest(g.name, hash32('regular-look', g.seed), near, 'bar', 6).take, venue: 'bar' });
+      this.regularLook.set(g.key, opts); this.regularNames.add(g.name);
+      near.push({ look: guestOf(opts)!, d: 8 }); group.push(g.group);
+    }
+  }
+  /** everyone in the room as the casting sees them: their look, and how far from (x, z) (with no place yet: a party's own
+   *  members beside them, anyone else across the room) */
+  private roomNear(party: Party | null, x?: number, z?: number): Near[] {
+    const out: Near[] = [];
+    for (const n of this.npcs) { const look = guestOf(n.opts); if (look) out.push({ look, d: x === undefined ? (n.party === party ? 1 : 6) : Math.hypot(n.x - x, n.z - z!) }); }
+    for (const f of this.fillers.values()) { const look = guestOf(f.opts); if (look) out.push({ look, d: x === undefined ? 6 : Math.hypot(f.x - x, f.z - z!) }); }
+    return out;
+  }
+  private nameHere(name: string) { if (this.regularNames.has(name)) return true; for (const n of this.npcs) if (n.name === name) return true; for (const f of this.fillers.values()) if (f.name === name) return true; return false; }
+  /** everyone who has been in tonight, by first name: a name is one person for the whole visit */
+  private tonight = new Map<string, PersonOptions>();
+  /** a walk-in from a draw (0 to 1): the next name along nobody has had tonight, cast against whoever is near; once every
+   *  name has been in, someone who went home comes back, as themselves */
+  private walkin(u: number, seed: number, near: () => Near[]): { name: string; opts: PersonOptions } {
+    const L = FIRST_NAMES.length, at = Math.floor(u * L); let back = -1;
+    for (let k = 0, i = at; k < L; k++, i = (i + 37) % L) {
+      const name = FIRST_NAMES[i]; if (this.nameHere(name)) continue;
+      if (this.tonight.has(name)) { if (back < 0) back = i; continue; }
+      const opts = guestPerson({ name, take: castGuest(name, seed, near(), 'bar').take, venue: 'bar' });
+      this.tonight.set(name, opts); return { name, opts };
+    }
+    const name = FIRST_NAMES[back < 0 ? at : back]; return { name, opts: this.tonight.get(name) ?? guestPerson({ name, take: seed, venue: 'bar' }) };
+  }
+  private newNpc(party: Party, o: { regular?: Regular; who?: { name: string; opts: PersonOptions }; t: number }): Npc {
     const id = this.nextId++, r = mulberry(hash32('npc', this.seedN, id));
     const reg = o.regular ?? null;
-    // everyone is one of the characters from the character selection (the six since 2026-11-11, all eight since the
-    // owner's 2026-12-01 ask): a regular is always the same character (by its seed) unless their party already has that
-    // one; a walk-in's by the party and their place in it; nobody in a party is another member's double
-    const seedP = reg ? reg.seed % 100000 : hash32('walkin', this.seedN, id) % 100000;
-    const NC = CROWD_CAST.length;
-    let slot = reg ? reg.seed % NC : party.id * 2 + party.members.length;
-    const taken = new Set(party.members.map((m) => castOf(m.opts)));
-    for (let k = 0; k < NC && taken.has(CROWD_CAST[((slot % NC) + NC) % NC].id); k++) slot++;
-    const raw = o.opts ?? crowdPerson(seedP, slot), opts = apartFromSkin(raw);
-    if (opts !== raw) this.recoloured.add(opts);
-    // (S4's fourth pass: no body garment in the wearer's own skin colour, dress.ts; the card and the body agree)
+    // (2026-12-21) everyone is their own person: a regular in their own look, a filler's hand-over as the filler, a
+    // walk-in cast by their name against whoever is here
+    const drawn = reg ? 0 : r(), { name, opts } = reg ? { name: reg.name, opts: this.regularLook.get(reg.key)! } : o.who ?? this.walkin(drawn, hash32('walkin', this.seedN, id), () => this.roomNear(party));
     const featured = this.life.tv.featured(fromAbs(o.t / SECS).week, fromAbs(o.t / SECS).day);
     const n: Npc = {
-      id, key: `n${id}`, name: reg ? reg.name : FIRST_NAMES[Math.floor(r() * FIRST_NAMES.length)], regular: reg ? reg.key : null,
-      opts, look: this.cards.nearestLook(opts),
+      id, key: `n${id}`, name, regular: reg ? reg.key : null,
+      opts,
       traits: reg ? reg.traits : traitsOf(r), needs: startNeeds(r), moodlets: new Moodlets(), team: reg ? reg.team : teamAt(r, o.t / SECS, featured),
       favourites: reg ? reg.favourites : { drink: DRINK_FAVES[Math.floor(r() * 6)], food: FOOD_FAVES[Math.floor(r() * 7)], game: GAME_FAVES[Math.floor(r() * 3)] },
       party, mode: 'live', met: false,
@@ -407,9 +442,7 @@ export class Crowd {
     this.unparty(n);
     this.social.gone(n, true);
     this.releaseAll(n);
-    // a body kept as a spare forgets its draw state and its clip, so its next applyBody sets its visibility, LOD and
-    // casting afresh (a stale 'card' signature would leave a reused body shown under a card)
-    if (n.p) { if (this.spares.length < 6 && n.q === this.pq) { n.p.group.visible = false; n.p.group.userData.drawSig = ''; this.life.clips.forget(n.p); this.spares.push({ p: n.p, opts: n.opts, q: n.q }); } else this.disposeBody(n.p); }
+    if (n.p) this.disposeBody(n.p);
     n.p = null;
     const i = this.npcs.indexOf(n); if (i >= 0) this.npcs.splice(i, 1);
     this.byKey.delete(n.key);
@@ -551,13 +584,13 @@ export class Crowd {
   seed(n: number, first = false) {
     this.passages.clear();
     this.seedN = n; this.r = mulberry(hash32('crowd', n));
-    this.pool = regularsPool(n);
+    this.pool = regularsPool(n); this.castRegulars(); this.tonight.clear();
     for (const x of [...this.npcs]) this.removeNpc(x);
     this.parties = []; this.fillers.clear(); this.empties = [];
     this.social.reset();
     this.applyStaff();
     this.settle(true);
-    if (first) this.paintAtlas('fill', true);
+    if (first) this.paintAtlas('fill');
     return { seed: n, regulars: this.pool.regulars.length, groups: this.pool.groups.length, live: this.live, fillers: this.fillers.size };
   }
   /** the clock was set: the crowd settles at once (Lot 57's rule): closed, nobody; open, the live guests come to their
@@ -595,6 +628,7 @@ export class Crowd {
       }
     }
     this.relayFillers();
+    this.paintFree = true;
   }
   private partyDist(p: Party, pl: { x: number; z: number }) { let d = Infinity; for (const m of p.members) d = Math.min(d, Math.hypot(m.x - pl.x, m.z - pl.z)); return d; }
 
@@ -624,43 +658,52 @@ export class Crowd {
       for (const id of u.slots) this.addFiller(id, u);
     }
   }
-  private addFiller(id: string, u: Unit) {
+  private addFiller(id: string, u: Unit, who?: { name: string; opts: PersonOptions }) {
     const s = this.slots.get(id)!, seat = s.seatId !== undefined ? this.c.venue.seats[s.seatId] : null;
-    const h = hash32('filler', this.seedN, id.length * 977 + Math.round(s.x * 10) * 31 + Math.round(s.z * 10));
-    // S4's second repair (the art review: identical bodies side by side, three brown jackets in a row at the TV wall):
-    // the seeded look, moved on to the next of the cards' looks while a filler within 3 m already wears it (a filler
-    // keeps its look once placed, so nothing changes under the camera)
-    const near: number[] = [];
-    for (const g of this.fillers.values()) if (Math.abs(g.x - s.x) < 3 && Math.abs(g.z - s.z) < 3 && Math.hypot(g.x - s.x, g.z - s.z) < 3) near.push(g.look);
-    let look = h % LOOKS;
-    for (let k = 0; k < LOOKS && near.includes(look); k++) look = (look + 1) % LOOKS;
-    const f: Filler = { slot: id, unit: u.id, look, pose: seat ? SEATED : STANDING, yaw: seat ? seat.face : this.F.yawFromFrame(s.face[0], s.face[1]), cheerUntil: 0, x: seat ? seat.x : s.x, y: seat ? Math.max(-0.1, seat.y - 0.47) : this.c.grid.height(s.x, s.z), z: seat ? seat.z : s.z };
+    const x = seat ? seat.x : s.x, z = seat ? seat.z : s.z;
+    // (2026-12-21) a filler is somebody too: a name and a look cast against whoever is near the place (someone live who
+    // has just made room stays who they were, in the body they had)
+    const h = who ? 0 : hash32('filler', this.seedN, this.nextId++, Math.round(s.x * 10) * 31 + Math.round(s.z * 10));
+    const { name, opts } = who ?? this.walkin((h % 100003) / 100003, h, () => this.roomNear(null, x, z));
+    const f: Filler = { slot: id, unit: u.id, name, opts, pose: seat ? SEATED : STANDING, yaw: seat ? seat.face : this.F.yawFromFrame(s.face[0], s.face[1]), cheerUntil: 0, x, y: seat ? Math.max(-0.1, seat.y - 0.47) : this.c.grid.height(s.x, s.z), z };
     this.fillers.set(id, f);
   }
+  /** a filler unit made live: the same people (names, looks), each in the body built ahead for them if there is one */
+  private liveFillers(u: Unit, ids: string[], r: Rnd): Party {
+    const who = ids.map((id) => this.fillers.get(id)!);
+    for (const id of ids) this.fillers.delete(id);
+    const party: Party = { id: this.nextParty++, members: [], from: 'filler', leaving: false, regularGroup: null, group: null, arrivedT: this.T, stayUntil: this.T + stayMinutes(r) * SECS, yours: false, unit: null };
+    for (const f of who) this.takeSpare(this.newNpc(party, { t: this.T, who: f }));
+    this.parties.push(party);
+    this.social.partyGroup(party);
+    this.seatParty(party, ids, u);
+    return party;
+  }
+  private takeSpare(m: Npc) {
+    const i = this.spares.findIndex((x) => x.q === this.pq && x.opts.name === m.opts.name); if (i < 0) return;
+    const sp = this.spares.splice(i, 1)[0];
+    // (hidden, with no draw state, till this frame's applyBody draws it by its mode: a card leaves it hidden)
+    m.p = sp.p; m.q = sp.q; m.lod1 = !!sp.p.group.getObjectByName('lod1'); m.p.group.visible = false; m.p.group.userData.drawSig = ''; m.p.group.name = `npc-${m.id}`; m.p.group.userData.group = 'people'; this.c.scene.add(m.p.group); this.noCast(m.p);
+  }
+  /** a body kept for a filler: in place of one whose filler has gone, or let go when six are kept already */
+  private keepSpare(p: Person, opts: PersonOptions, q: 'phone' | 'high') {
+    p.group.visible = false; p.group.name = 'spare'; p.group.userData.drawSig = ''; this.life.clips.forget(p); this.noCast(p);
+    if (q === this.pq && this.spares.length >= 6) { const i = this.spares.findIndex((x) => !this.isFiller(x.opts.name)); if (i >= 0) this.disposeBody(this.spares.splice(i, 1)[0].p); }
+    if (q === this.pq && this.spares.length < 6) { if (!p.group.parent) this.c.scene.add(p.group); this.spares.push({ p, opts, q }); return true; }
+    this.disposeBody(p); return false;
+  }
+  private isFiller(who: string | undefined) { for (const f of this.fillers.values()) if (f.opts.name === who) return true; return false; }
   /** the point fillers keep their distance from: you, or the overhead's target */
   private viewPoint() { const c = this.c; if (c.view() === 'overhead') { const t = this.life.overheadTarget(); return { x: t.x, z: t.z }; } return { x: c.player.x, z: c.player.z }; }
-  /** you came within the distance of a filler's table or spot, or tapped one: that unit is handed to live walk-ins from
-   *  the spare bodies, in the same frame; past the cap, the farthest seated, idle table of walk-ins (no regulars, nobody
+  /** you came within the distance of a filler's table or spot, or tapped one: that unit is handed to live walk-ins (the
+   *  same people, in the bodies built ahead for them) in the same frame; past the cap, the farthest seated, idle table of walk-ins (no regulars, nobody
    *  you've met) becomes fillers first */
   private handOver(u: Unit, tapped: string | null = null): Npc | null {
     const ids = u.slots.filter((s) => this.fillers.has(s)); if (!ids.length) return null;
-    const P = this.viewPoint();
     // room under the cap (the farthest seated, idle table of walk-ins to fillers; fewer places, single walk-ins held)
     if (!this.makeRoom(ids.length)) return null;
-    void P;
-    for (const id of ids) this.fillers.delete(id);
     const r = mulberry(hash32('handover', this.seedN, Math.floor(this.T), ids.length));
-    const party = this.makeParty(ids.length, 'filler', this.T, r);
-    while (party.members.length > ids.length) this.removeNpc(party.members[party.members.length - 1]);
-    while (party.members.length < ids.length) this.newNpc(party, { t: this.T });
-    this.social.partyGroup(party);
-    // the spare bodies: each new guest takes one (and its look)
-    for (const m of party.members) {
-      const sp = this.spares.find((x) => x.q === this.pq);
-      // (hidden, with no draw state, till this frame's applyBody draws it by its mode: a card leaves it hidden)
-      if (sp) { this.spares.splice(this.spares.indexOf(sp), 1); m.p = sp.p; m.q = sp.q; m.opts = sp.opts; m.look = this.cards.nearestLook(sp.opts); m.lod1 = !!sp.p.group.getObjectByName('lod1'); m.p.group.visible = false; m.p.group.userData.drawSig = ''; m.p.group.name = `npc-${m.id}`; m.p.group.userData.group = 'people'; this.c.scene.add(m.p.group); this.noCast(m.p); }
-    }
-    this.seatParty(party, ids, u);
+    const party = this.liveFillers(u, ids, r);
     const t = tapped ? party.members[ids.indexOf(tapped)] ?? party.members[0] : null;
     return t;
   }
@@ -677,8 +720,11 @@ export class Crowd {
         .sort((a, b) => this.partyDist(b, P) - this.partyDist(a, P))[0];
       if (!cand) break;
       const cu = this.units.get(cand.unit!)!;
-      for (const m of [...cand.members]) this.removeNpc(m);
-      if (cu.fillerOk) for (const s of cu.slots) this.addFiller(s, cu);
+      // (they stay who they are: the same people at the same seats, as fillers, their bodies kept while there's room)
+      const were = cand.members.map((m) => ({ slot: m.slot!, name: m.name, opts: m.opts, p: m.p, q: m.q }));
+      for (const m of [...cand.members]) { m.p = null; this.removeNpc(m); }
+      if (cu.fillerOk) for (const s of cu.slots) this.addFiller(s, cu, were.find((w) => w.slot === s));
+      for (const w of were) if (w.p) { if (cu.fillerOk && w.q) this.keepSpare(w.p, w.opts, w.q); else this.disposeBody(w.p); }
       over = this.liveGuests + k - this.guestCap();
     }
     if (over > 0) {
@@ -861,13 +907,7 @@ export class Crowd {
       if (!fs) break;
       const u = this.units.get(fs.unit)!, ids = u.slots.filter((s) => this.fillers.has(s));
       const room = want - this.liveGuests;
-      for (const id of ids) this.fillers.delete(id);
-      const r = mulberry(hash32('topup', this.seedN, Math.floor(this.T), guard));
-      const party = this.makeParty(ids.length, 'filler', this.T, r);
-      while (party.members.length > ids.length) this.removeNpc(party.members[party.members.length - 1]);
-      while (party.members.length < ids.length) this.newNpc(party, { t: this.T });
-      this.social.partyGroup(party);
-      this.seatParty(party, ids, u);
+      const party = this.liveFillers(u, ids, mulberry(hash32('topup', this.seedN, Math.floor(this.T), guard)));
       // the last unit overshot: the excess are held, from its seats farthest from the camera
       if (ids.length > room) { const ex = party.members.slice().sort((a, b) => Math.hypot(b.x - P.x, b.z - P.z) - Math.hypot(a.x - P.x, a.z - P.z)).slice(0, ids.length - room); for (const m of ex) m.mode = 'held'; }
     }
@@ -1549,8 +1589,7 @@ export class Crowd {
       for (const s of this.spares) this.disposeBody(s.p); this.spares = [];
       this.buildStaff(this.pq, false);
       this.sections();
-      rebuilt = this.paintAtlas('switch', false);
-      for (const n of this.npcs) n.look = this.cards.nearestLook(n.opts);
+      rebuilt = this.paintAtlas('switch');
     }
     this.relayFillers();
     // the bodies queued after a change of people quality are rebuilds: logged with the reason 'switch'
@@ -1565,13 +1604,7 @@ export class Crowd {
       if (!fs) break;
       const room = gc - this.liveGuests;
       const u = this.units.get(fs.unit)!, ids = u.slots.filter((s) => this.fillers.has(s));
-      for (const id of ids) this.fillers.delete(id);
-      const r = mulberry(hash32('up', this.seedN, guard, Math.floor(this.T)));
-      const party = this.makeParty(ids.length, 'filler', this.T, r);
-      while (party.members.length > ids.length) this.removeNpc(party.members[party.members.length - 1]);
-      while (party.members.length < ids.length) this.newNpc(party, { t: this.T });
-      this.social.partyGroup(party);
-      this.seatParty(party, ids, u);
+      const party = this.liveFillers(u, ids, mulberry(hash32('up', this.seedN, guard, Math.floor(this.T))));
       if (ids.length > room) { const ex = party.members.slice().sort((a, b) => Math.hypot(b.x - P.x, b.z - P.z) - Math.hypot(a.x - P.x, a.z - P.z)).slice(0, ids.length - room); for (const m of ex) this.hold(m); }
     }
   }
@@ -1586,54 +1619,84 @@ export class Crowd {
     n.path = null; n.exit = null; n.mode = 'held'; n.act = n.slot ? this.restAct(n, this.slots.get(n.slot)!) : null;
     this.dueQ = this.dueQ.filter((x) => x !== n);
   }
-  /** the atlas eight: the 8 live people nearest the camera, at LOD 2 at the preset's quality (built now if they aren't),
-   *  then the atlas painted from them; spares fill in when the room has fewer than eight */
-  private paintAtlas(reason: BuildReason, atLoad: boolean) {
-    const cp = this.camPoint(), P = atLoad ? { x: this.c.player.x, z: this.c.player.z } : { x: cp.x, z: cp.z };
-    // S4's second repair (the art review: at Low, cards of a bald guest in a grey shirt with skin showing through the
-    // chest, twice in one frame): a LOD 2 body smears an open or deep neckline's skin over the chest, and the atlas
-    // repeats that look across the room, so of the 14 nearest the 8 with closed tops go first (nearest first within each)
-    const deep = (n: Npc) => n.opts.outfit.some((g) => (g.kind === 'shirt' && g.open === true) || g.neck === 'v' || g.neck === 'scoop' || g.neck === 'strap' || g.neck === 'square') ? 1 : 0;
-    const near = this.npcs.filter((n) => n.mode === 'live').sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z)).slice(0, 14)
-      .map((n, i) => ({ n, k: deep(n) * 100 + i })).sort((a, b) => a.k - b.k).slice(0, 8).map((x) => x.n);
+  /** (2026-12-21) the cards' atlas afresh, at the load or behind the sheet of a change of people quality: everyone live
+   *  gets their LOD 2 body now, and the next frame paints whoever it draws as a card from their own (cardOf); one unit is
+   *  painted here, so the painting's shaders are ready whatever that frame draws */
+  private paintAtlas(reason: BuildReason) {
     let built = 0;
-    for (const n of near) if (!n.p || n.q !== this.pq) { this.sched.run(this.bodyJob(n, 2, reason), -1, true); built++; }
-    const bodies = near.filter((n) => n.p).map((n) => ({ p: n.p!, name: n.name }));
-    while (bodies.length < 8 && this.spares.length < 6) { this.sched.run(this.spareJob(reason), -1, true); built++; }
-    for (const s of this.spares) if (bodies.length < 8) bodies.push({ p: s.p, name: 'spare' });
-    this.cards.paint(bodies, this.pq === 'high', this.life.clips, this.quality === 'low' ? this.restyle ?? undefined : undefined);
-    for (const b of bodies) b.p.group.userData.drawSig = '';
-    for (const n of this.npcs) n.look = this.cards.nearestLook(n.opts);
+    this.cards.reset(this.pq === 'high');
+    for (const n of this.npcs) if (n.mode === 'live' && (!n.p || n.q !== this.pq)) { this.sched.run(this.bodyJob(n, 2, reason), -1, true); built++; }
+    const first = this.npcs.find((n) => n.p);
+    if (first) this.paintFrom(first.p!, first.opts, SEATED);
+    this.paintFree = true;
     this.sched.after(performance.now(), 0);
     return built;
   }
-
+  /** the next frame's painting has no limit (the load, a reset room, a change of people quality, all behind a cover);
+   *  otherwise a frame paints at most PAINTS units, and builds a body for at most one filler who has none */
+  private paintFree = false; private paintLeft = 0; private tempLeft = 0;
+  /** someone's unit in a pose from their own body, in the atlas's own even light (no fill from where they stand) */
+  private paintFrom(p: Person, opts: PersonOptions, pose: CardPose) {
+    this.fills.get(p)?.value.setRGB(0, 0, 0);
+    return this.cards.paint(opts.name!, pose, p, this.life.clips, this.quality === 'low' ? this.restyle ?? undefined : undefined);
+  }
+  /** the painted unit someone is drawn from as a card: theirs in this pose, painted now if this frame still can, else
+   *  theirs at rest; -1 when there's none yet (they're drawn the moment there is) */
+  private cardOf(opts: PersonOptions, p: Person | null, pose: CardPose, rest: CardPose): number {
+    const C = this.cards, who = opts.name!, u = C.unitOf(who, pose); if (u >= 0) return u;
+    if (pose !== rest) { const at = C.unitOf(who, rest); if (at < 0 || !p || this.paintLeft <= 0) { if (at >= 0) return at; pose = rest; } }
+    if (this.paintLeft <= 0 && !this.paintFree) return C.unitOf(who, pose === SEATED ? STANDING : SEATED);
+    const sp = p ? null : this.spares.find((x) => x.q === this.pq && x.opts.name === who);
+    let body = p ?? sp?.p ?? null, mine = false;
+    if (!body) {
+      if (this.tempLeft <= 0 && !this.paintFree) return -1;
+      this.tempLeft--; mine = true;
+      const job: BuildJob = { who: -200, level: 2, quality: this.pq, reason: this.pendingSwitch ? 'switch' : 'fill', run: () => { body = buildPerson({ ...opts, quality: this.pq, lod: 2 }); } };
+      this.sched.run(job, -1, true);
+    }
+    this.paintLeft--;
+    const at = this.paintFrom(body!, opts, pose);
+    if (mine) this.keepSpare(body!, opts, this.pq);
+    return at;
+  }
   // ------------------------------------------------------------------------------------------------ the builds
   private bodyJob(n: Npc, level: 1 | 2, reason: BuildReason): BuildJob {
     return { who: n.id, level, quality: this.pq, reason, run: () => {
       if (level === 2 || !n.p || n.q !== this.pq) {
         if (n.p) this.disposeBody(n.p);
-        n.p = buildPerson({ ...this.forBuild(n.opts), quality: this.pq, lod: 2 }); n.q = this.pq; n.lod1 = false;
+        n.p = buildPerson({ ...n.opts, quality: this.pq, lod: 2 }); n.q = this.pq; n.lod1 = false;
         n.p.group.name = `npc-${n.id}`; n.p.group.userData.group = 'people'; n.p.group.visible = false;
         this.noCast(n.p); this.c.scene.add(n.p.group);
       }
       if (level === 1 && n.p) { const was = n.p.stats().lod; n.p.setLod(1); n.p.setLod(was as 1 | 2); n.lod1 = true; this.noCast(n.p); }
     } };
   }
-  /** what a body is built from: at phone quality (Low) a deep or open neckline is built closed (S4's second repair, the
-   *  art review: phone LOD bodies smear the skin of a V, a scoop or an open shirt over the whole chest, which the
-   *  Retro look turns into a flat skin-coloured patch); the person's own options (their card, their look) are kept */
-  private forBuild(o: PersonOptions): PersonOptions {
-    if (this.pq !== 'phone' || !o.outfit.some((g) => g.open || (g.neck && g.neck !== 'crew' && g.neck !== 'collar'))) return o;
-    return { ...o, outfit: o.outfit.map((g) => (g.kind === 'shirt' || g.kind === 'tee' || g.kind === 'fitted' || g.kind === 'blouse' || g.kind === 'tank' || g.kind === 'cardigan' || g.kind === 'dress' || g.kind === 'polo') ? { ...g, open: false, neck: g.neck === 'collar' ? 'collar' : 'crew' } : g) };
-  }
   private staffLod1Job(s: StaffRec): BuildJob { return { who: s.id, level: 1, quality: this.pq, reason: 'fill', run: () => { const was = s.body.p.stats().lod; s.body.p.setLod(1); s.body.p.setLod(was as 1 | 2); s.lod1 = true; this.noCast(s.body.p); } }; }
-  private spareJob(reason: BuildReason): BuildJob {
-    const k = hash32('spare', this.seedN, this.nextId++);
-    return { who: -200, level: 2, quality: this.pq, reason, run: () => { const opts = apartFromSkin(crowdPerson(k % 100000, k % CROWD_CAST.length)); const p = buildPerson({ ...this.forBuild(opts), quality: this.pq, lod: 2 }); p.group.visible = false; p.group.name = 'spare'; this.noCast(p); this.c.scene.add(p.group); this.spares.push({ p, opts, q: this.pq }); } };
+  /** the nearest filler (within the six nearest you) with no body built ahead yet, or null */
+  private spareWant(): Filler | null {
+    if (!this.fillers.size) return null;
+    let free = 6 - this.spares.length;
+    if (free <= 0) { for (const s of this.spares) if (!this.isFiller(s.opts.name)) free++; if (free <= 0) return null; }
+    const P = this.viewPoint(); let best: Filler | null = null, bd = Infinity;
+    for (const f of this.fillers.values()) { const d = Math.hypot(f.x - P.x, f.z - P.z); if (d >= bd) continue; let has = false; for (const s of this.spares) if (s.opts.name === f.opts.name) { has = true; break; } if (!has) { bd = d; best = f; } }
+    return best;
   }
+  private spareJob(f: Filler, reason: BuildReason): BuildJob {
+    return { who: -200, level: 2, quality: this.pq, reason, run: () => { this.keepSpare(buildPerson({ ...f.opts, quality: this.pq, lod: 2 }), f.opts, this.pq); } };
+  }
+  /** someone live with a body whose far card isn't painted yet (so walking out of the room, or their stepping back past
+   *  the bodies' count, never waits on it), or null */
+  private cardWant(): Npc | null {
+    if (!this.cards.room) return null;
+    for (const n of this.npcs) if (n.mode === 'live' && n.p && n.q === this.pq && !n.path && !n.exit && !n.partying && !n.fan && n.clipUntil < this.T && n.dist > 4 && n.draw !== 'card' && this.cards.unitOf(n.opts.name!, this.restPose(n)) < 0) return n;
+    return null;
+  }
+  private restPose(n: Npc): CardPose { return n.slot && this.slots.get(n.slot)?.seatId !== undefined ? SEATED : STANDING; }
+  /** (a drawn body is posed for the painting and back in the same frame: its next update starts from a pose, as a body
+   *  taking a card's place does) */
+  private cardJob(n: Npc, reason: BuildReason): BuildJob { return { who: n.id, level: 3, quality: this.pq, reason, run: () => { this.paintFrom(n.p!, n.opts, this.restPose(n)); n.shownP = null; } }; }
   /** the next build in the plan's order: everyone live not yet built (LOD 2, nearest the camera first); then the casters'
-   *  LOD 1; then the drawn LOD 1 count's, nearest first; then the 6 spares. A tap puts that person's LOD 1 first. The LOD 1
+   *  LOD 1; then the drawn LOD 1 count's, nearest first; then the nearest fillers' bodies, then the far cards. A tap puts that person's LOD 1 first. The LOD 1
    *  list is the frame's (`wantLod1()`, worked out once a frame and at the start of buildAll) */
   private nextJob(): BuildJob | null {
     if (this.tapFront && this.byKey.has(this.tapFront.key)) { const n = this.tapFront; this.tapFront = null; if (!n.p || n.q !== this.pq || !n.lod1) return this.bodyJob(n, 1, 'tap'); }
@@ -1658,7 +1721,8 @@ export class Crowd {
       if (want.kind === 'npc') { const n = want.n!; if (!n.lod1 && this.byKey.has(n.key) && n.mode === 'live') return this.bodyJob(n, 1, this.pendingSwitch ? 'switch' : 'fill'); }
       else { const s = want.s!; if (!s.lod1) return this.staffLod1Job(s); }
     }
-    if (this.spares.length < 6) return this.spareJob(this.pendingSwitch ? 'switch' : 'fill');
+    const why = this.pendingSwitch ? 'switch' : 'fill', f = this.spareWant(); if (f) return this.spareJob(f, why);
+    const c = this.cardWant(); if (c) return this.cardJob(c, why);
     this.pendingSwitch = false;
     return null;
   }
@@ -1742,7 +1806,7 @@ export class Crowd {
     let k = 0;
     this.topUp();
     this.fillPeople(); this.wantLod1();
-    for (let guard = 0; guard < 400; guard++) { const j = this.nextJob(); if (!j) break; this.sched.run(j, -1, true); k++; }
+    for (let guard = 0; guard < 800; guard++) { const j = this.nextJob(); if (!j) break; this.sched.run(j, -1, true); k++; }
     return { built: k, live: this.live, cap: this.cap };
   }
 
@@ -1764,7 +1828,7 @@ export class Crowd {
     // the crowd's own CPU this frame, less the build that landed in it (the build log has its own time)
     this.frameMs = performance.now() - t0 - (b ? b.dur : 0); this.frameBuildMs = b ? b.dur : 0;
   }
-  private hasWork() { if (this.tapFront) return true; for (const n of this.npcs) if (n.mode === 'live' && (!n.p || n.q !== this.pq)) return true; for (let i = 0; i < this.wantN; i++) { const w = this.wanted[i]; if (w.kind === 'npc' ? !w.n!.lod1 : !w.s!.lod1) return true; } return this.spares.length < 6; }
+  private hasWork() { if (this.tapFront) return true; for (const n of this.npcs) if (n.mode === 'live' && (!n.p || n.q !== this.pq)) return true; for (let i = 0; i < this.wantN; i++) { const w = this.wanted[i]; if (w.kind === 'npc' ? !w.n!.lod1 : !w.s!.lod1) return true; } return !!this.spareWant() || !!this.cardWant(); }
   /** fillers and held guests within the distance of you are handed over / come back (and any you've just tapped) */
   /** (true when anyone came or went: the frame's people list is filled again) */
   private nearYou() {
@@ -1858,7 +1922,7 @@ export class Crowd {
   }
   private drawBodies(dt: number) {
     const C = this.cards, night = this.c.clock().night;
-    C.begin();
+    C.begin(); this.paintLeft = PAINTS; this.tempLeft = 1;
     const now = this.T;
     // pending reaction clips start at their staggered time
     for (let i = this.pendingClips.length - 1; i >= 0; i--) { const pc = this.pendingClips[i]; if (now >= pc.at + pc.seconds) { this.pendingClips.splice(i, 1); this.clipLog.push({ t: +(now / SECS).toFixed(3), npc: pc.n.key, clip: pc.clip, missed: true }); continue; } if (now >= pc.at) { this.pendingClips.splice(i, 1); if (pc.n.p && (pc.n.draw === 'lod1' || pc.n.draw === 'lod2')) { const seated = !!pc.n.slot && this.slots.get(pc.n.slot)?.seatId !== undefined; this.life.clips.play(pc.n.p, pc.clip, { upper: seated, seconds: pc.seconds, jump: pc.jump }); this.clipLog.push({ t: +(now / SECS).toFixed(3), npc: pc.n.key, clip: pc.clip, lod: pc.n.p.stats().lod, draw: pc.n.draw }); } } }
@@ -1872,7 +1936,10 @@ export class Crowd {
       const tint = this.indoorAt(n.x, n.z) ? 0.95 : 1 - 0.5 * night;
       if (n.draw === 'card') {
         const pose: CardPose = n.cheerCardUntil > now ? CHEERING : seated ? SEATED : STANDING;
-        C.put(n.x, n.y, n.z, n.heading, n.look, pose, tint);
+        if (this.paintFree && n.mode === 'live' && (!n.p || n.q !== this.pq)) this.sched.run(this.bodyJob(n, 2, 'fill'), -1, true);
+        // (someone who has just come and has no body yet, off at the door or the car park, is drawn once they have one)
+        const u = n.p || n.mode === 'held' ? this.cardOf(n.opts, n.p && n.q === this.pq ? n.p : null, pose, seated ? SEATED : STANDING) : C.unitOf(n.opts.name!, seated ? SEATED : STANDING);
+        if (!C.put(n.x, n.y, n.z, n.heading, u, tint)) continue;
         C.blob(n.x, this.c.grid.height(n.x, n.z), n.z, seated ? 0.9 : 0.75);
         continue;
       }
@@ -1906,17 +1973,17 @@ export class Crowd {
       if (s.draw === 'off' || s.draw === 'card') s.shownP = null;
       else if (s.shownP !== s.body.p) { s.shownP = s.body.p; s.body.p.update(0.25); }   // (a body where a card was: posed there first, as the guests)
       if (s.draw === 'off') continue;
-      if (s.draw === 'card') { C.put(s.body.x, s.body.y, s.body.z, s.body.heading, this.cards.nearestLook(s.body.p.options), STANDING, this.indoorAt(s.body.x, s.body.z) ? 0.95 : 1 - 0.5 * night); C.blob(s.body.x, s.body.y, s.body.z, 0.75); continue; }
+      if (s.draw === 'card') { if (C.put(s.body.x, s.body.y, s.body.z, s.body.heading, this.cardOf(s.body.p.options, s.body.p, STANDING, STANDING), this.indoorAt(s.body.x, s.body.z) ? 0.95 : 1 - 0.5 * night)) C.blob(s.body.x, s.body.y, s.body.z, 0.75); continue; }
       if (s.role !== 'house') s.body.animate?.(dt);
       this.setFill(s.body.p, s.body.x, s.body.z);
       C.blob(s.body.x, s.body.y, s.body.z, 0.75);
     }
     for (const f of this.fillers.values()) {
       const tint = this.indoorAt(f.x, f.z) ? 0.95 : 1 - 0.5 * night;
-      C.put(f.x, f.y, f.z, f.yaw, f.look, f.cheerUntil > now ? CHEERING : f.pose, tint);
+      if (!C.put(f.x, f.y, f.z, f.yaw, this.cardOf(f.opts, null, f.cheerUntil > now ? CHEERING : f.pose, f.pose), tint)) continue;
       C.blob(f.x, this.c.grid.height(f.x, f.z), f.z, f.pose === SEATED ? 0.9 : 0.75);
     }
-    C.end();
+    C.end(); this.paintFree = false;
   }
   /** (2026-12-21, the walking check) everyone drawn as a flat card this frame: guests, staff and the fillers */
   flatFigures() {
@@ -2128,7 +2195,7 @@ export class Crowd {
       cap: this.cap, live: this.live, liveGuests: this.liveGuests, held: this.heldGuests, fillers: this.fillers.size, staff: this.staffOn, staffRoles, plan: this.plan,
       target: this.target(), guestCap: this.guestCap(), parties: this.parties.length, regulars: this.npcs.filter((n) => n.regular).length, spares: this.spares.length,
       moodMedian: moods.length ? +moods[Math.floor(moods.length / 2)].toFixed(2) : null, lowShare: +lowShare.toFixed(3),
-      draws: this.stats, cards: this.cards.cards, blobs: this.cards.blobCount, atlas: this.cards.source,
+      draws: this.stats, cards: this.cards.cards, blobs: this.cards.blobCount, atlas: this.cards.source, atlasWork: { ...this.cards.work, ms: Math.round(this.cards.work.ms) },
       stuckMax: Math.max(0, ...this.npcs.map((n) => n.maxStuck), ...this.staff.map((s) => s.maxStuck)), rescues: this.npcs.reduce((a, n) => a + n.rescues, 0),
       audits: { ...this.audits, minGap: Number.isFinite(this.audits.minGap) ? +this.audits.minGap.toFixed(3) : null },
       decideMs: this.decideMs.length ? { mean: +(this.decideMs.reduce((a, b) => a + b, 0) / this.decideMs.length).toFixed(3), max: +Math.max(...this.decideMs).toFixed(3), n: this.decideMs.length } : null,
@@ -2139,7 +2206,7 @@ export class Crowd {
   list() {
     const F = this.F;
     return [
-      ...this.npcs.map((n) => { const [u, v] = F.toFrame(n.x, n.z); return { id: n.id, key: n.key, name: n.name, kind: 'guest', regular: n.regular, mode: n.mode, draw: n.draw, lod: n.p ? n.p.stats().lod : null, quality: n.q, lod1: n.lod1, caster: n.caster, u: +u.toFixed(2), v: +v.toFixed(2), indoor: this.indoorAt(n.x, n.z), slot: n.slot, home: n.home, walking: !!n.path, action: n.act?.action ?? null, stage: n.act?.stage ?? null, mood: +n.mood.toFixed(1), label: n.label, emotion: n.emotion, speedK: n.speedK, team: n.team, party: n.party.id, yours: n.party.yours, fan: +n.traits.fan.toFixed(3), active: +n.traits.active.toFixed(3), holding: { drink: n.hand.drink?.item ?? null, food: n.hand.food?.item ?? null }, order: n.order, dist: +n.dist.toFixed(2), look: n.look, hidden: n.hiddenUntil > this.T, body: n.p?.group.uuid ?? null, skin: '#' + n.opts.look.skin.toString(16).padStart(6, '0'), wear: n.opts.outfit.map((g) => `${g.kind} #${g.color.toString(16).padStart(6, '0')}`).join(', '), recoloured: this.recoloured.has(n.opts) }; }),
+      ...this.npcs.map((n) => { const [u, v] = F.toFrame(n.x, n.z); return { id: n.id, key: n.key, name: n.name, kind: 'guest', regular: n.regular, mode: n.mode, draw: n.draw, lod: n.p ? n.p.stats().lod : null, quality: n.q, lod1: n.lod1, caster: n.caster, u: +u.toFixed(2), v: +v.toFixed(2), indoor: this.indoorAt(n.x, n.z), slot: n.slot, home: n.home, walking: !!n.path, action: n.act?.action ?? null, stage: n.act?.stage ?? null, mood: +n.mood.toFixed(1), label: n.label, emotion: n.emotion, speedK: n.speedK, team: n.team, party: n.party.id, yours: n.party.yours, fan: +n.traits.fan.toFixed(3), active: +n.traits.active.toFixed(3), holding: { drink: n.hand.drink?.item ?? null, food: n.hand.food?.item ?? null }, order: n.order, dist: +n.dist.toFixed(2), look: this.cards.unitOf(n.opts.name!, SEATED), hidden: n.hiddenUntil > this.T, body: n.p?.group.uuid ?? null, skin: '#' + n.opts.look.skin.toString(16).padStart(6, '0'), wear: n.opts.outfit.map((g) => `${g.kind} #${g.color.toString(16).padStart(6, '0')}`).join(', ')  }; }),
       ...this.staff.map((s) => { const [u, v] = F.toFrame(s.body.x, s.body.z); return { id: s.id, key: s.name, name: s.name, kind: 'staff', role: s.role, mode: s.body.on ? 'live' : 'off', draw: s.draw, lod: s.body.p.stats().lod, quality: this.pq, lod1: s.lod1, caster: s.caster, u: +u.toFixed(2), v: +v.toFixed(2), indoor: this.indoorAt(s.body.x, s.body.z), dist: +s.dist.toFixed(2) }; }),
     ];
   }
@@ -2163,7 +2230,20 @@ export class Crowd {
     const nw = this.life.now(), gn = this.life.tv.gameNight(this.life.weekNow(), nw.day, nw.hour);
     return (u: Unit) => u.fillerOk && !(gn && u.slots.some((id) => DANCE_SET.has(id))) && !u.slots.some((s) => { const h = this.life.res.holder(s); return !!h || (this.slotTaken(s) && !this.fillers.has(s)); }) && u.slots.every((s) => { const sl = this.slots.get(s)!; return Math.hypot(sl.x - P.x, sl.z - P.z) >= minD; });
   }
-  fillerList() { const P = this.viewPoint(); return [...this.fillers.values()].map((f) => ({ slot: f.slot, unit: f.unit, look: f.look, pose: f.pose, d: +Math.hypot(f.x - P.x, f.z - P.z).toFixed(2) })); }
+  fillerList() { const P = this.viewPoint(); return [...this.fillers.values()].map((f) => ({ slot: f.slot, unit: f.unit, name: f.name, body: this.spares.find((s) => s.opts.name === f.opts.name)?.p.group.uuid ?? null, pose: f.pose, d: +Math.hypot(f.x - P.x, f.z - P.z).toFixed(2) })); }
+  /** (2026-12-21) everyone here for the checks: who they are, how they look, where, how they're drawn, and whether the far
+   *  card they'd be drawn as is painted from them */
+  people() {
+    const C = this.cards, put = (id: string, name: string, kind: string, opts: PersonOptions, p: Person | null, x: number, z: number, draw: string, regular: string | null) =>
+      ({ id, name, kind, regular, x: +x.toFixed(2), z: +z.toFixed(2), draw, card: C.unitOf(opts.name!, SEATED) >= 0 || C.unitOf(opts.name!, STANDING) >= 0, body: p ? p.options.name ?? null : null, ...guestCard(opts, p) });
+    return [
+      ...this.npcs.map((n) => put(n.key, n.name, 'guest', n.opts, n.p, n.x, n.z, n.draw, n.regular)),
+      ...[...this.fillers.values()].map((f) => put('filler ' + f.slot, f.name, 'filler', f.opts, null, f.x, f.z, 'card', null)),
+      ...this.staff.filter((s) => s.body.on).map((s) => put('staff ' + s.name, s.name, 'staff', s.body.p.options, s.body.p, s.body.x, s.body.z, s.draw, null)),
+    ];
+  }
+  /** the regulars' pool and their looks (the checks: the same people every visit) */
+  regularsList() { return this.pool.regulars.map((g) => ({ key: g.key, name: g.name, ...guestCard(this.regularLook.get(g.key)!) })); }
   staffReport() {
     return {
       bartenders: this.bartenders.map((b, i) => ({ i, on: b.on, u: +b.u.toFixed(2), s: +b.s.toFixed(2), section: b.section.map((x) => +x.toFixed(2)), served: [...b.served].sort((a, c) => a - c), trip: b.trip?.stage ?? null, trips: b.trips })),

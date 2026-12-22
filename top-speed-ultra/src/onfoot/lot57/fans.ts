@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { FanClub, FanHello, fanClubGate, HELLO_HEARTS, type FanInfo, type FanRoom } from '../engine/fan-club';
 import { FanButton, FanBubbles, FanFx, FanSound, addLifetimePhotos, chadPose, phonePose, handPoint } from '../engine/fan-club-view';
 import { mulberry, hash32 } from '../engine/sim/rng';
-import { castById, castOf } from '../cast';
+import { womanOf as whoIs } from '../guests/guest';
 import { ROW, ROW_V } from '../blocky/faces';
 import type { Crowd, Npc } from './npcs';
 import type { Player } from './player';
@@ -33,7 +33,7 @@ export interface LotFansCtx {
   refreshPeople: () => void;
 }
 
-const womanOf = (n: Npc) => { const c = castById(castOf(n.opts)); return { woman: c?.presentation === 'f', age: c?.age ?? 0 }; };
+const womanOf = (n: Npc) => whoIs(n.opts);
 
 export class LotFans {
   readonly club: FanClub<Npc>;
@@ -148,7 +148,8 @@ export class LotFans {
    */
   private viewFaces = new WeakMap<THREE.BufferGeometry, { verts: Uint32Array; base: Float32Array; row: number }>();
   private viewHearts(n: Npc, on: boolean) {
-    const m = n.m1; if (!m) return;
+    // (a guest's level-1 body shares their face's numbers with the far one, blocky/guest-faces.ts: nothing to move)
+    const m = n.m1; if (!m || n.p.group.userData.faceU) return;
     const g = m.geometry, uv = g.attributes.uv as THREE.BufferAttribute | undefined; if (!uv) return;
     let f = this.viewFaces.get(g);
     if (!f) {

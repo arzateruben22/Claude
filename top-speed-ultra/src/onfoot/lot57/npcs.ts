@@ -25,9 +25,13 @@
 import * as THREE from 'three';
 import { buildPerson, Person, PersonOptions, LOD_RANGES } from '../people';
 import type { Garment } from '../people';
-import { crowdPerson, staffPerson as castStaff, castOf } from '../cast';
+import { castOf } from '../cast';
+import { guestPerson, guestOf, seededGuest, staffGuest } from '../guests/guest';
+import { castGuest, type Near } from '../guests/wardrobe';
+import { LOT_NAMES } from '../guests/names';
+import { hash32 } from '../engine/sim/rng';
 import { Items, ItemId } from './items';
-import { Exchange, OPENERS, FOLLOWUPS, WRAPS, LATER, HELLO, NAMES, pick, fill } from './talk';
+import { Exchange, OPENERS, FOLLOWUPS, WRAPS, LATER, HELLO, pick, fill } from './talk';
 import { rand, P2 } from './geom';
 import type { Seat, SeatKind } from './venue';
 import { PeopleView, Rep, Tier, ViewNpc } from './crowdview';
@@ -160,63 +164,10 @@ const ROSTER: PartyDef[] = [
   { label: 'at table 9 in the yard', cx: -12, cz: -5, r: 1.2, table: true, n: 2, holds: ['horchata', null], from: 'lot', order: 10, sit: 'bench', at: 'table 9' },
 ];
 
-const TOPS = new Set<Garment['kind']>(['dress', 'tee', 'fitted', 'tank', 'shirt', 'blouse', 'polo', 'henley']);
-const OUTER = new Set<Garment['kind']>(['jacket', 'leather', 'blazer', 'cardigan', 'bomber', 'overshirt', 'workJacket']);
-/** colours a top swaps to when it would read as bare skin (ours, from the builder's night palette) */
-const TOP_SWAP = [0x1d2a44, 0x2f4a3a, 0x3a2f4f, 0x0f3550, 0x7a1d24, 0x161616];
-/** a tan, beige or brown in the range of skin tones (sRGB hue 12 to 50 degrees, some saturation, not near black or white) */
-function skinLike(hex: number) {
-  const r = ((hex >> 16) & 255) / 255, g = ((hex >> 8) & 255) / 255, b = (hex & 255) / 255;
-  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
-  if (d < 1e-6) return false;
-  const s = d / (1 - Math.abs(2 * l - 1));
-  let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  h *= 60; if (h < 0) h += 360;
-  return h >= 12 && h <= 50 && s >= 0.15 && s <= 0.8 && l >= 0.2 && l <= 0.85;
-}
-/**
- * The regulars' clothes at patio distance. The people builder's LOD 1 shells (what everyone here is drawn with on Low
- * and High) cut an open neckline (v, scoop, square) and a sleeveless armhole with a ragged edge that shows the skin in
- * patches, so a dress reads as torn; and a tan or beige top reads as bare skin under the warm string lights. Rendered
- * side by side at LOD 1, a crew neck with half sleeves came out clean on a slim and a heavy build. Until those shells
- * close up (a change for the people builder's own session), the regulars' tops and dresses take a crew neck (shirts
- * and polos keep their collars), sleeves to at least the mid upper arm, and a colour that isn't skin; nobody wears
- * heels on the lawn. The builder's own files are unchanged.
- */
-export function patioOutfit(o: PersonOptions, lawn: boolean, seed: number): PersonOptions {
-  const outfit = o.outfit.map((gm): Garment => {
-    if (lawn && gm.kind === 'heels') return { ...gm, kind: 'flats' };
-    const top = TOPS.has(gm.kind);
-    if (!top && !OUTER.has(gm.kind)) return gm;
-    const g: Garment = { ...gm };
-    if (top) {
-      if (g.kind === 'tank') g.kind = 'fitted';
-      if (g.kind !== 'shirt' && g.kind !== 'polo' && g.kind !== 'henley') g.neck = 'crew';
-      if ((g.sleeve ?? 0.25) < 0.3) g.sleeve = 0.5;
-    }
-    if (skinLike(g.color)) g.color = TOP_SWAP[seed % TOP_SWAP.length];
-    return g;
-  });
-  return { ...o, outfit };
-}
-/** after dark, a few more people in a layer (clothes follow the clock): an open jacket or cardigan over the top */
-const LAYERS: Garment[] = [
-  { kind: 'jacket', color: 0x2a3a5c, fabric: 'denim', sleeve: 1, open: true },
-  { kind: 'cardigan', color: 0x4a4a48, fabric: 'knit', sleeve: 1, open: true },
-  { kind: 'leather', color: 0x161616, fabric: 'leather', sleeve: 1, open: true },
-  { kind: 'jacket', color: 0x3a2a1e, fabric: 'cotton', sleeve: 1, open: true },
-];
-function forTheHour(o: PersonOptions, night: boolean, seed: number): PersonOptions {
-  if (!night || o.outfit.some((g) => OUTER.has(g.kind) || g.kind === 'dress') || seed % 3 !== 0) return o;
-  const shoes = o.outfit.findIndex((g) => ['heels', 'boots', 'sneakers', 'loafers', 'flats', 'sandals', 'deckShoes', 'lowHeels', 'chunkySneakers', 'workBoots'].includes(g.kind));
-  const outfit = [...o.outfit]; outfit.splice(shoes < 0 ? outfit.length : shoes, 0, { ...LAYERS[seed % LAYERS.length] });
-  return { ...o, outfit };
-}
-
-/** a staff member: one of the six (src/onfoot/cast.ts) in our patina-green top (the aprons are a garment the people
- *  builder doesn't make yet). `slot` picks which of the six (staff side by side get different ones) */
-function staffPerson(seed: number, slot: number, top: Garment['kind']): PersonOptions {
-  return castStaff(seed, slot, { kind: top, color: 0x4f7f6a, sleeve: top === 'polo' ? 0.25 : 0.22 });
+/** a member of staff: their own person (guests/guest.ts; until 2026-12-21 one of the eight characters) in our
+ *  patina-green top (the aprons are a garment the people builder doesn't make yet) */
+function staffPerson(seed: number, sex: 'f' | 'm', top: Garment['kind']): PersonOptions {
+  return staffGuest(seed, 'lot', { kind: top, color: 0x4f7f6a, sleeve: top === 'polo' ? 0.25 : 0.22 }, sex);
 }
 
 export interface StaffPost {
@@ -291,29 +242,34 @@ export class Crowd {
     this.root.add(this.view.root);
   }
 
-  /** (cast) which of the six each person here is built from: everyone (guests, staff, crew, walkers), for the checks */
+  /** which of the eight characters each person here is (null, everyone: guests, staff, crew and walkers are their own
+   *  people since 2026-12-21), for the checks */
   castPool() { return [...this.npcs, ...this.staff, ...this.crew, ...this.walkers].map((n) => castOf(n.opts)); }
   /** build everyone (at load: a far body takes about a third of a second; the patio bodies come from the worker) */
-  async build(posts: StaffPost[], ctx: CrowdCtx, night: boolean, progress: (k: number, n: number) => Promise<void> | void = () => {}) {
+  async build(posts: StaffPost[], ctx: CrowdCtx, progress: (k: number, n: number) => Promise<void> | void = () => {}) {
     const t0 = performance.now();
     this.ctx = ctx;
     // (with no progress to show, nothing is awaited and the whole build runs straight through)
     const total = 40, step = async () => { const k = this.npcs.length; if (k % 4 === 0) { const w = progress(k, total); if (w) await w; } };
-    let seed = 300;
+    // (2026-12-21, "Everybody is somebody") each guest is their own person, cast by name against those already placed: the
+    // nearer, the less alike (guests/wardrobe.ts castGuest). The roster, the names and the seeds don't change, so it's the
+    // same 31 people every visit, whatever the hour
+    const cast: { near: Near; x: number; z: number }[] = [];
     for (let gi = 0; gi < ROSTER.length; gi++) {
       const d = ROSTER[gi];
       const party: Party = { size: d.n, state: 'away', stay: 0, from: d.from, order: d.order, out: 0 };
       const g: Group = { id: gi, label: d.label, cx: d.cx, cz: d.cz, r: d.r, table: d.table, members: [], home: [], speaker: -1, prev: -1, turnT: 0, pauseT: 0.5 + gi, lookAt: 0, lookT: 0, laughT: 20 + gi * 13, you: null, talk: null, active: false, seed: 77 + gi * 31, seated: !!d.sit, ready: false, party, hush: 0 };
       const seats = d.sit ? this.pickSeats(ctx.seats, d) : [];
       for (let k = 0; k < d.n; k++) {
-        // adults on a night out, dressed for the patio (patioOutfit, above), every one of them one of the six (the cast,
-        // 2026-11-11): the members of a group are different characters (consecutive slots), and the groups start at
-        // different characters, so nobody stands beside their own double; the clothes' tints vary by seed
-        const o = forTheHour(patioOutfit(crowdPerson(seed, gi * 5 + k), !d.table, seed), night && gi >= 2, seed); seed++;
         const a = (k / d.n) * Math.PI * 2 + gi * 0.7;
         const st = seats[k] ?? null;
         const x = st ? st.x : d.cx + Math.sin(a) * d.r, z = st ? st.z : d.cz + Math.cos(a) * d.r;
-        const n = this.add(o, 'regular', d.sit ? 'seat' : 'circle', NAMES[(gi * 5 + k * 3) % NAMES.length], x, 0, z, st ? st.face : wrap(a + Math.PI), !!st);
+        const who = cast.length, name = LOT_NAMES[who % LOT_NAMES.length];
+        for (const c of cast) c.near.d = Math.hypot(c.x - d.cx, c.z - d.cz);
+        const look = castGuest(name, hash32('lot-guest', who), cast.map((c) => c.near), 'lot');
+        const o = guestPerson({ name, take: look.take, venue: 'lot' });
+        cast.push({ near: { look: guestOf(o)!, d: 0 }, x, z });
+        const n = this.add(o, 'regular', d.sit ? 'seat' : 'circle', name, x, 0, z, st ? st.face : wrap(a + Math.PI), !!st);
         n.group = g; g.members.push(n); g.home.push(a); n.seat = st;
         n.hold = d.holds[k] ?? null;
         await step();
@@ -321,7 +277,7 @@ export class Crowd {
       this.groups.push(g);
     }
     posts.forEach((s, i) => {
-      const o = staffPerson(900 + i * 17, i * 2 + 1, s.role === 'bartender' ? 'polo' : 'tee');
+      const o = staffPerson(900 + i * 17, i % 2 ? 'f' : 'm', s.role === 'bartender' ? 'polo' : 'tee');
       const n = this.add(o, s.role, 'post', s.role === 'bartender' ? 'Bartender' : 'Cook', s.x, s.y, s.z, s.face, false);
       n.tx = s.x; n.tz = s.z; n.th = s.face; n.seeX = s.seeX;
       (n as Npc & { post: StaffPost }).post = s;
@@ -336,12 +292,8 @@ export class Crowd {
       ['busser', 'Busser', 983, true, -16, -26, Math.PI / 2],
       ['attendant', 'Lot attendant', 991, false, -45.5, 44.5, -Math.PI / 2],
     ];
-    let crewN = 0;
     for (const [role, name, sd, f, x, z, h] of crew) {
-      // the posts' staff are Danny and Leila (slots 1, 3); the crew are the other four, a woman where the role had one
-      // (barback Jas, host Marcus, busser Kate, attendant Mateo), so all six work here and no two staff are the same
-      const slot = [4, 2, 5, 0][crewN] ?? (f ? 3 : 0);
-      const n = this.add(staffPerson(sd, slot, role === 'barback' ? 'polo' : 'tee'), role, 'crew', name, x, 0, z, h, false); crewN++;
+      const n = this.add(staffPerson(sd, f ? 'f' : 'm', role === 'barback' ? 'polo' : 'tee'), role, 'crew', name, x, 0, z, h, false);
       n.tx = x; n.tz = z; n.th = h;
       if (role === 'barback' && bar) { (n as Npc & { post: StaffPost }).post = bar; n.seeX = bar.seeX; }
       this.crew.push(n);
@@ -349,8 +301,8 @@ export class Crowd {
     }
     // two walkers on the Orangewood sidewalks (one jogs)
     for (let k = 0; k < 2; k++) {
-      const o = crowdPerson(410 + k * 7, 2 + k * 3);
-      const n = this.add(patioOutfit(o, true, 410 + k), 'walker', 'walker', k ? 'Jogger' : 'Walker', 0, 0.15, -54, Math.PI / 2, false);
+      const o = seededGuest(410 + k * 7, 'lot', k ? { casting: 'gym', sex: 'm' } : {});
+      const n = this.add(o, 'walker', 'walker', k ? 'Jogger' : 'Walker', 0, 0.15, -54, Math.PI / 2, false);
       n.spd = k ? 2.6 : 1.3;
       this.walkers.push(n);
     }

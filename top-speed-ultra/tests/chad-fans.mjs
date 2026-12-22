@@ -36,7 +36,6 @@ mkdirSync(OUT, { recursive: true });
 let pass = 0, fail = 0;
 const results = [];
 const check = (name, ok, detail) => { (ok ? pass++ : fail++); results.push({ name, ok: !!ok, detail }); console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); };
-const WOMEN = new Set(['leila-farahani', 'jas-cruz', 'kate-morgan', 'chadaline']);
 const LIMIT = { lot57: { low: [150, 250e3], hd: [350, 700e3] }, vv: { low: [150, 250e3], hd: [294, 880e3] } };
 
 // ------------------------------------------------------------------------------------------------ core (no browser)
@@ -292,7 +291,7 @@ async function venue(v) {
     const fanIds = st1.fans.map((f) => f.id);
     const women = await page.evaluate((ids) => window.__onfoot.fanCast(ids), fanIds);
     check(`${at}: 4 to 7 fans come`, fanIds.length >= 4 && fanIds.length <= 7, `${fanIds.length}: ${st1.fans.map((f) => f.name).join(', ')}`);
-    check(`${at}: every fan is a woman among the guests (cast presentation f), none on staff`, !!women && women.every((w) => WOMEN.has(w.cast) && !w.staff), JSON.stringify(women));
+    check(`${at}: every fan is a woman among the guests, 21 or over, none on staff, none a cast member`, !!women && women.every((w) => w.woman && w.age >= 21 && !w.staff && w.cast === null), JSON.stringify(women));
     check(`${at}: each ends 1.1 to 2.4 m from him, facing him within 25 degrees`, !!arrived && arrived.fans.every((f) => f.d >= 1.1 && f.d <= 2.4 && f.facing <= 25), JSON.stringify(arrived?.fans.map((f) => [f.name, f.d, f.facing])));
     const a = analyse(samples, dt);
     check(`${at}: no fan within 40 m moves 0.3 m with still legs`, !a.glides.length, JSON.stringify(a.glides.slice(0, 4)));

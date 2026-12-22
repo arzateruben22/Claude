@@ -10,8 +10,10 @@
 // and each change of graphics mark the frame they happen on. S3a's marks are taken from this log (tests/sportsbar-s3a.mjs).
 
 export type BuildReason = 'fill' | 'tap' | 'switch';
-export interface BuildJob { who: number; level: 1 | 2; quality: 'phone' | 'high'; reason: BuildReason; run: () => void }
-export interface BuildRec { i: number; who: number; level: 1 | 2; quality: 'phone' | 'high'; reason: BuildReason; start: number; dur: number; frame: number; sync: boolean }
+/** level 1 and 2: a body's; 3 (2026-12-21): someone's far card, painted from their body (venues/sportsbar/cards.ts) */
+export type BuildLevel = 1 | 2 | 3;
+export interface BuildJob { who: number; level: BuildLevel; quality: 'phone' | 'high'; reason: BuildReason; run: () => void }
+export interface BuildRec { i: number; who: number; level: BuildLevel; quality: 'phone' | 'high'; reason: BuildReason; start: number; dur: number; frame: number; sync: boolean }
 export interface FrameRec { f: number; start: number; len: number; build: number; t: number; need: number; since: number; queued: boolean; mark: '' | 'load' | 'switch' }
 
 const KEEP_FRAMES = 6000, KEEP_BUILDS = 3000;

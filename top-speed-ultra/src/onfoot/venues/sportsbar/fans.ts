@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { FanClub, FanHello, fanClubGate, HELLO_HEARTS, type FanInfo, type FanRoom } from '../../engine/fan-club';
 import { FanButton, FanBubbles, FanFx, FanSound, addLifetimePhotos, chadPose, phonePose, handPoint } from '../../engine/fan-club-view';
 import { mulberry, hash32 } from '../../engine/sim/rng';
-import { castById, castOf } from '../../cast';
+import { womanOf as whoIs } from '../../guests/guest';
 import type { Npc } from './crowd';
 import type { BarLife } from './life';
 import type { BarPlayer } from './player';
@@ -30,7 +30,7 @@ export interface BarFansCtx {
   volume: () => number;
 }
 
-const womanOf = (n: Npc) => { const c = castById(castOf(n.opts)); return { woman: c?.presentation === 'f', age: c?.age ?? 0 }; };
+const womanOf = (n: Npc) => whoIs(n.opts);
 
 export class BarFans {
   readonly club: FanClub<Npc>;

@@ -18,6 +18,7 @@ import type { Person, PersonOptions } from '../people';
 import { lodMaterial } from '../people/lod';
 import type { BuildDone, BuildJob } from './crowd-worker';
 import { RIM, RIM_GAIN } from './mats';
+import { guestMaterial } from '../blocky/guest-person';
 
 /** how the page starts a build worker (main.ts: its own script again); none, and the patio bodies are built here */
 let workerFactory: (() => Worker) | null = null;
@@ -172,7 +173,7 @@ function blobTexture() {
 // (P1d) and a rim: light wrapping round the body's edge as seen from the camera (the sky's by day, the string lights'
 // after dark: mats.ts RIM), so people stand out of the lit yard rather than sit flat in it
 function withFill(mat: THREE.Material, fill: { value: THREE.Color }) {
-  const before = mat.onBeforeCompile;
+  const before = mat.onBeforeCompile, key = mat.customProgramCacheKey();
   mat.onBeforeCompile = (sh, r) => {
     before.call(mat, sh, r);
     sh.uniforms.uFill = fill; sh.uniforms.uRim = RIM; sh.uniforms.uRimGain = RIM_GAIN;
@@ -180,7 +181,8 @@ function withFill(mat: THREE.Material, fill: { value: THREE.Color }) {
       .replace('#include <common>', '#include <common>\nuniform vec3 uFill;\nuniform vec3 uRim;\nuniform vec2 uRimGain;')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uFill * uRimGain.y;\n{ float rimK = 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 ); totalEmissiveRadiance += uRim * uRimGain.x * ( 0.3 + diffuseColor.rgb ) * rimK * rimK * rimK; }');
   };
-  mat.customProgramCacheKey = () => 'person-lod-fill-rim';
+  // (a guest's material has their face in it, guest-faces.ts: its own program, not the plain one's)
+  mat.customProgramCacheKey = () => (key === 'person-lod' ? 'person-lod-fill-rim' : key + '|fill-rim');
   mat.needsUpdate = true;
 }
 
@@ -324,7 +326,10 @@ export class PeopleView {
     const src = n.p.group.getObjectByName('lod2') as THREE.SkinnedMesh | undefined;
     if (!src?.skeleton) return;
     // (2026-12-06, the blocky cast: a blocky figure's levels sample the face decals' atlas; null for anyone else, as before)
-    const mat = lodMaterial(); mat.map = (src.material as THREE.MeshStandardMaterial).map ?? null; this.lod1Mats.push(mat); withFill(mat, this.fillOf(n));
+    // (2026-12-21) a guest's face is in their material: the same one set of numbers as the far body's, so they blink, talk
+    // and look on with heart eyes here too
+    const U = n.p.group.userData.faceU as Parameters<typeof guestMaterial>[0] | undefined;
+    const own = U ? null : lodMaterial(), mat: THREE.Material = own ?? guestMaterial(U!); if (own) own.map = (src.material as THREE.MeshStandardMaterial).map ?? null; this.lod1Mats.push(mat); withFill(mat, this.fillOf(n));
     const m = new THREE.SkinnedMesh(g, mat);
     m.name = 'lod1-view'; m.frustumCulled = false; m.castShadow = false; m.receiveShadow = true;
     const holder = new THREE.Group(); holder.name = 'lod1-view-group'; holder.visible = false; holder.add(m);

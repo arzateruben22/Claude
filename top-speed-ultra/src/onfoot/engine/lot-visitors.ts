@@ -1,21 +1,20 @@
 // The city clock stays paused, so only this lot's pedestrians advance.
 import type * as THREE from 'three';
 import { visitor, type LotArrival } from '../../game/anaheim/VenueLots';
-import { crowdPerson } from '../cast';
+import { seededGuest, guestOf } from '../guests/guest';
 import { buildPerson } from '../people';
 
-export function lotVisitors(a: LotArrival, [ox, oz]: readonly [number, number], scene: THREE.Scene) {
+export function lotVisitors(a: LotArrival, [ox, oz]: readonly [number, number], scene: THREE.Scene, venue: 'bar' | 'lot' = 'lot') {
   const time = () => a.time + a.elapsed;
   const people = Array.from({length: a.count}, (_, i) => {
     const v = visitor(a.site, i, time());
-    const options = crowdPerson(3211 + i * 71, 3 + i);
-    const look = {...options.look, skin: v.skin};
-    const outfit = options.outfit.map((g, index) => index ? g : {...g, color: v.shirt});
-    const body = buildPerson({...options, look, outfit, quality: 'phone', lod: 2});
+    // (2026-12-21: their own person, in the skin and the shirt they were seen in from the car)
+    const options = seededGuest(3211 + i * 71, venue, {skin: v.skin, top: v.shirt}), who = guestOf(options)!;
+    const body = buildPerson({...options, quality: 'phone', lod: 2});
     body.group.name = v.id;
     body.group.traverse(m => { m.castShadow = false; });
     scene.add(body.group);
-    return {body, skin: look.skin, shirt: outfit[0].color};
+    return {body, skin: who.skin, shirt: who.top.color};
   });
   let greeting = 2.5;
   const advance = (dt: number, player?: {x: number; z: number}, greet?: () => void) => {
