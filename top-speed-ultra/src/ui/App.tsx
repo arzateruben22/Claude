@@ -1083,7 +1083,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           <div className="overlay center themed pause-ov">
             {game.current && <PhotoMode game={game.current} />}
             <div className="panel narrow paused" role="dialog" aria-labelledby="pause-title">
-              <div className="panel-head"><OcLockup size="md" /><p className="eyebrow">{tile === 'free' ? 'Free Drive' : DIFFICULTY[tile].label}</p></div>
+              <div className="panel-head"><OcLockup size="md" /><p className="eyebrow">{game.current?.tagState() ? 'Cops & Robbers' : tile === 'free' ? 'Free Drive' : DIFFICULTY[tile].label}</p></div>
               <h2 id="pause-title">Paused</h2>
               {/* what left the driving HUD: the time the sky shows, the temperature and where it comes from, the handling
                   chips, the run's numbers */}
@@ -1099,7 +1099,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
                 <button type="button" className="btn ptile" onClick={() => setPanel('settings')}><Ico name="settings" /><span>Settings</span></button>
               </div>
               <div className="pause-more" role="group" aria-label="More">
-                <button type="button" className="btn slim" onClick={() => drive(tile, clubTrip.current, game.current?.activity?.phase==='complete' ? undefined : game.current?.activity?.route.id)}>Restart</button>
+                <button type="button" className="btn slim" onClick={() => game.current?.tagState() ? startTagHere() : drive(tile, clubTrip.current, game.current?.activity?.phase==='complete' ? undefined : game.current?.activity?.route.id)}>Restart</button>
                 {/* END DRIVE ends the run through the game's own ending in every mode, so the end card shows and its score is filed;
                     the card's Main menu goes on to the menu */}
                 <button type="button" className="btn slim" onClick={() => game.current?.endDrive()}>End drive</button>

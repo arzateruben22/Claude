@@ -84,6 +84,7 @@ export function Touch({ input, manual, onShift }: { input: Input; manual: boolea
     if (which === 'gas') {
       if (on ? gasId.current !== null : gasId.current !== e.pointerId) return;
       gasId.current = on ? e.pointerId : null;
+      input.touch.gasFinger = on;
       if (!on) input.setSplash(false);
     }
     input.touch[which] = on;

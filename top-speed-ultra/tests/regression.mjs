@@ -3195,7 +3195,7 @@ await group('cops-robbers', async (use) => {
     const r = await game(page, () => { const g = window.__game, s = g.tagState(), u = g.tag?.bot.unit;
       return { way: window.__tagWay, s: s && { role: s.role, swaps: s.swaps, line: s.line, lesson: s.lesson, ring: s.ring }, guard: g.car.guard, mode: g.mode, city: !!g.city, bot: g.tag?.bot.role, d: u ? Math.round(Math.hypot(u.x - g.phys.x, u.z - g.phys.z)) : -1 }; });
     expect(r.way.load === 0 && r.way.outside === 0 && r.way.first?.cam === 'cockpit', JSON.stringify(r.way));
-    expect(r.s && r.s.role === 'cop' && r.bot === 'robber' && r.s.lesson && r.guard === 'splash' && r.mode === 'free' && r.city && /SPLASH|Press F/.test(r.s.line), JSON.stringify(r));
+    expect(r.s && r.s.role === 'cop' && r.bot === 'robber' && r.s.lesson && r.guard === 'splash' && r.mode === 'free' && r.city && /Hold (GAS|W): catch the gold car/.test(r.s.line), JSON.stringify(r));
     return `menu to seat with no loading screen (${r.way.frames} frames watched, all from the seat), Cop first, the gold car ${r.d} m away, "${r.s.line}"`;
   });
   await check('cops-robbers: a round never leaves the seat: the camera key, the View button and looking back all do nothing, and the player\'s own view comes back after it', async () => {

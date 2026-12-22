@@ -261,6 +261,10 @@ test('Diamond Boulevard\'s lot is no hideout: nothing banked in it, and 20 s the
   f.takeStash(0);
   run(f, 19.9, inLot, cop);
   assert.equal(f.holder, 0, 'time to drive out with the stash');
+  // sat parked, where no paint reaches you: the lot's clock runs TAG.PARKED times as fast, so a lead can't be sat out there
+  const p = new TagRules(0, ring), parked = actor(0, 0, 0, { lot: true, parked: true });
+  run(p, TAG.LOT_S / TAG.PARKED - 0.1, parked, cop); assert.equal(p.holder, 0);
+  run(p, 0.2, parked, cop); assert.equal(p.holder, 1, 'parked hands the bag over sooner');
   // the same rule for either side
   const b = new TagRules(1, ring);
   run(b, 20.05, cop, inLot);

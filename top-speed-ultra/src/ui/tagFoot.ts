@@ -36,6 +36,7 @@ const SPLAT = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'
 // the view switch, the place plate, the second key and the first-visit hint step aside; the strip sits between Car and pause. Off again with the round.
 const CSS = `
 .tag-foot-live #viewBtn, .tag-foot-live #act2, .tag-foot-live #hint, .tag-foot-live #segView, .tag-foot-live #tc { display: none !important; }
+.tag-foot-card #viewBtn { display: none !important; }
 .tag-foot-live #act { right: calc(22px + env(safe-area-inset-right)) !important; bottom: calc(140px + env(safe-area-inset-bottom)) !important; }
 [data-tag-splash] { position: fixed; right: calc(18px + env(safe-area-inset-right)); bottom: calc(44px + env(safe-area-inset-bottom)); width: 84px; height: 84px; padding: 0; border: 0; border-radius: 50%; z-index: 2147483000;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
@@ -155,10 +156,11 @@ export function mountTagFoot(host: HTMLElement, press: (down: boolean) => void =
         p.textContent = [r.win ? `Streak ${r.streak}` : `${money(r.you)} – ${money(r.rival)}`, r.newBest ? 'New best' : '', r.text].filter(Boolean).join(' · '); q.textContent = 'Go again from your car';
         for (const e of [p, q]) Object.assign(e.style, { margin: '3px 0 0', fontSize: '12.5px', color: '#dce7fb' });
         card.replaceChildren(k, h, p, q); card.style.boxShadow = `inset 0 0 0 1px ${r.win ? '#c9a23a' : '#526882'}, inset 0 3px 0 ${r.win ? GOLD : BLUE}, 0 6px 16px #02061255`; card.style.display = 'block';
+        host.classList.add('tag-foot-card');   // (your own eyes until the card goes)
         root.style.display = 'none';
-        cardT = window.setTimeout(() => { card.style.display = 'none'; }, 8000);   // (ignored for 8 s: just the walk again)
+        cardT = window.setTimeout(() => { card.style.display = 'none'; host.classList.remove('tag-foot-card'); }, 8000);   // (ignored for 8 s: just the walk again)
       }
     },
-    dispose() { clearTimeout(cardT); press(false); host.classList.remove('tag-foot-live'); box.remove(); },
+    dispose() { clearTimeout(cardT); press(false); host.classList.remove('tag-foot-live', 'tag-foot-card'); box.remove(); },
   };
 }

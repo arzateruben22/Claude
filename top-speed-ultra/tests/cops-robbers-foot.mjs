@@ -65,6 +65,11 @@ try {
   await page.evaluate(() => { const o = window.__onfoot, c = o.chase(), p = o.pos(); o.look(Math.atan2(c.x - p.x, c.z - p.z) * 180 / Math.PI, -4); });
   await shot('foot-out');
 
+  // walking counts toward the round's credits as driving does, and standing about stops counting after TAG.PLAYED_S
+  const played = await page.evaluate(() => { const g = window.__game, o = window.__onfoot, r = g.tag.rules, run = (s) => { const m = g.tag.manual, t = r.t; for (let i = 0; i < s * 30; i++) { o.sim(1 / 30); g.footForward(1 / 30); } return [g.tag.manual - m, r.t - t]; };
+    const v = g.tag.visit, keep = [r.t, v.t]; v.active = 10; const on = run(1); v.active = 0; const idle = run(1); v.active = 10; return { on, idle, keep }; });
+  check(played.on[0] > 0.9 * played.on[1] && played.on[1] > 0.5 && played.idle[0] === 0, `on foot, your own play counts toward the 60 s (${played.on[0].toFixed(1)} s of ${played.on[1].toFixed(1)}; standing about ${played.idle[0]})`);
+
   // the computer gets out of its car and comes; you walk to meet it, stepped together
   const chase = await page.evaluate(async () => {
     const g = window.__game, o = window.__onfoot, r = g.tag.rules, P = g.tag.paint, out = { free: true, guest: 99, phases: [], cash0: [...r.cash] };

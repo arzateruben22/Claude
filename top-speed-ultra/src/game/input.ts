@@ -53,7 +53,7 @@ export class Input {
   freeLook = false;                     // free-look camera: the view stays where you leave it
   // touch inputs written by the on-screen controls
   // (`handbrake`: a thumb slid up from BRAKE and held above the line, Touch.tsx)
-  readonly touch = { steer: 0, gas: false, brake: false, handbrake: false, splash: false, active: false };
+  readonly touch = { steer: 0, gas: false, brake: false, handbrake: false, splash: false, active: false, gasFinger: false };   // (gasFinger: a thumb that went down on GAS itself)
   // Cops & Robbers (the game sets it for a round): F, Enter, the pad's right bumper and the on-screen SPLASH button lob
   // paint. A press is one ball, holding keeps lobbing while the other side is in reach. The button holds the gas on as
   // well, and the gas bridges GAS_BRIDGE s while the thumb moves between the two (the brake always wins)
@@ -61,6 +61,8 @@ export class Input {
   private splashKey = false; private splashPad = false; private gasBridge = 0;
   get splashHeld() { return this.splashLive && (this.splashKey || this.splashPad || this.touch.splash); }
   setSplash(on: boolean) { if (on && !this.touch.splash && this.splashLive) this.queue.push('splash'); this.touch.splash = on; }
+  /** a round starts: no press of SPLASH left over from before it; pedals and steering as they are */
+  dropSplash() { this.touch.splash = this.splashKey = this.splashPad = false; this.queue = this.queue.filter((a) => a !== 'splash'); }
   // a touch pull of the handbrake holds at least this long after the thumb lets go: on a phone the same thumb is back on
   // GAS at once, and a flick is how the slide is started, so a quick flick must last long enough for the rear to let go
   private hbHold = 0;
@@ -124,7 +126,7 @@ export class Input {
   };
   private onKeyUp = (e: KeyboardEvent) => { const k = KEYS[e.code]; if (k) this.held.delete(k); if (e.code === 'KeyF' || e.code === 'Enter') this.splashKey = false; if (e.code === 'ShiftLeft') this.setThrust('key', false); };
   clear = () => {
-    this.held.clear(); this.drag = null; this.touch.gas = this.touch.brake = this.touch.handbrake = this.touch.splash = false; this.touch.steer = 0; this.hbHold = 0;
+    this.held.clear(); this.drag = null; this.touch.gas = this.touch.brake = this.touch.handbrake = this.touch.splash = this.touch.gasFinger = false; this.touch.steer = 0; this.hbHold = 0;
     this.splashKey = this.splashPad = false; this.gasBridge = 0;
     this.thrustSrc.key = this.thrustSrc.pad = this.thrustSrc.touch = false; this.c.thrust = 0;
   };

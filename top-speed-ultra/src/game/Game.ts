@@ -481,6 +481,8 @@ export class Game {
     onMe: number; onIt: number;
     /** your speed limit while splashed as Cop (m/s) */
     cap: number;
+    /** seconds until the Cop's siren wails again */
+    siren: number;
     /** the player's own view, given back after the round */
     cam: CamMode;
     manual: number; auto: boolean; notices: number; outSaid: boolean; paid: number;
@@ -496,6 +498,8 @@ export class Game {
       round: FootRound | null; arrived: boolean; showT: number;
       /** the computer played on foot (not the wait at the lot entrance), and how far it is from its car (s) as you sit back in */
       walked: boolean; back: number;
+      /** seconds left of your own play on foot (walking or splashing starts it over) */
+      active: number;
     };
     /** the computer is on its way back to its car after a chase on foot: seconds until it is on the street again */
     back: number; backAt: ReturnType<typeof lotDoor>;
@@ -548,10 +552,13 @@ export class Game {
   private readonly tagMe: SplashBody = { x: 0, y: 0, z: 0, v: 0, h: 0 };
   private readonly tagIt: SplashBody = { x: 0, y: 0, z: 0, v: 0, h: 0 };
   private readonly tagSides: [SplashBody, SplashBody | null] = [this.tagMe, null];
+  private readonly tagActors: [Actor, Actor] = [{ x: 0, z: 0, y: 0, v: 0, venue: false }, { x: 0, z: 0, y: 0, v: 0, venue: false }];
+  private readonly tagSpots = [0, 1, 2].map(() => ({ x: 0, y: 0, z: 0 }));   // (the marks: the rival, the drop, the stash)
   private readonly tagHold: [boolean, boolean] = [false, false];
   private readonly tagNest = new THREE.Vector3();
   /** the SPLASH button (or F, Enter, the pad's right bumper) went down: one ball */
   splashTap() { const t = this.tag; if (t && !t.result && !t.visit && !this.paused) t.paint.tap(0); }
+  private readonly tagAt = (i: number, x: number, y: number, z: number) => { const o = this.tagSpots[i]; o.x = x; o.y = y; o.z = z; return o; };
   /** the two drivers can lob at each other: on the same street or two that meet, so never through a building */
   private tagClear(other: Path) {
     const g = this.city?.graph; if (!g) return false;
@@ -569,12 +576,14 @@ export class Game {
   }
   private tagPaint(dt: number) {
     const t = this.tag!, s = t.paint, u = t.bot.unit;
+    // (the first round: how to splash, once the gold car is in reach and a ball can land)
+    if (t.lesson && t.step === 0 && s.fair[0]) { t.step = 1; this.tagSay(`${this.tagTouch ? 'Tap SPLASH' : 'Press F'}: 3 splashes pop the bag`, 6); }
     const bodies = this.tagBodies();
     this.tagHold[0] = this.input.splashHeld;
     if (t.bot.splash(dt, s.fair[1])) s.tap(1);
     for (const e of s.step(dt, bodies, this.tagHold, !!u && this.tagClear(u.path))) {
       if (e.kind === 'launch') {
-        if (e.by === 0) { this.car.splasher.flick(); haptic([8]); if (t.lesson && t.step === 0) t.lineT = Math.min(t.lineT, 6); }
+        if (e.by === 0) { this.car.splasher.flick(); haptic([8]); }
         this.audio.bloop(e.by === 0 ? 1 : 0.35);
       } else if (e.kind === 'land') {
         const m = s.marks[(s.lastMark)]; this.splashView.burst(m.x, m.y, m.z, e.by, 0, 0, 7);
@@ -612,6 +621,7 @@ export class Game {
   startTag() {
     if (!this.tagHere || !this.city) return false;
     const own = this.tag?.cam ?? this.cam;   // (AGAIN stays in the seat; the view given back in the end is still the player's)
+    const redo = this.tag && !this.tag.result ? this.tag.first : undefined;
     if (this.tag) this.tag.cam = 'cockpit';
     this.endTag();
     this.exitActivity();
@@ -619,6 +629,8 @@ export class Game {
     const p = this.phys;
     // the arena: the Platinum Triangle's (with Diamond Boulevard's lot) when you are in it, else 400 m round you
     const ring: Ring = Math.hypot(p.x - ARENA.x, p.z - ARENA.z) < TAG.RING - 60 ? { ...ARENA, r: TAG.RING } : { x: p.x, z: p.z, r: 400 };
+    // (Restart in the middle of a round starts that round again, your side the same)
+    if (redo !== undefined) this.tagFirst = redo;
     const first = this.tagFirst;
     this.tagFirst = first === 0 ? 1 : 0;
     const rules = new TagRules(first, ring);
@@ -632,7 +644,7 @@ export class Game {
     const lot = this.city.graph.links.find((l) => l.label === LOT57_ROAD)?.path();
     const paint = new Splash(rules, random);
     paint.scatter[1] = bot.tune.scatter;
-    this.tag = { rules, bot, ring, first, paint, lesson, line: '', lineT: 0, step: 0, onMe: 0, onIt: 0, cap: 0, cam: own, manual: 0, auto: false, notices: 0, outSaid: false, paid: 0, random, result: null,
+    this.tag = { rules, bot, ring, first, paint, lesson, line: '', lineT: 0, step: 0, onMe: 0, onIt: 0, cap: 0, siren: 0, cam: own, manual: 0, auto: false, notices: 0, outSaid: false, paid: 0, random, result: null,
       stashY: lot ? lot.at(lot.len / 2, 0).y : 45, bonus: 0, visit: null, back: 0, backAt: null };
     this.tagNotices = [];
     this.tagTune(true);
@@ -640,15 +652,15 @@ export class Game {
     this.setCam('cockpit', true);
     this.tagNest.set(0, 0, 0);
     this.endAbility(); this.car.setGuard('splash');
-    this.input.splashLive = true; this.input.clear();
+    this.input.splashLive = true; this.input.dropSplash();   // (only the paint's own press: a thumb on GAS stays on it through AGAIN)
     bot.enter(this.view(), true);
     this.tagDrop();
     this.audio.thump(3);
-    const key = this.input.touch.active || matchMedia?.('(pointer: coarse)').matches ? 'Tap SPLASH' : 'Press F';
-    this.tagSay(first === 0 ? 'You have the bag: run!' : lesson ? `${key} to paint the gold car` : '3 splashes pop the bag', lesson && first === 1 ? 14 : 4);
+    this.tagSay(first === 0 ? 'You have the bag: run!' : lesson ? `Hold ${this.tagTouch ? 'GAS' : 'W'}: catch the gold car` : '3 splashes pop the bag', lesson && first === 1 ? 14 : 4);
     if (lesson && first === 0) this.tag.step = 1;
     return true;
   }
+  private get tagTouch() { return this.input.touch.active || !!matchMedia?.('(pointer: coarse)').matches; }
   /** the result card's AGAIN: the next round from where you are (the other side holds the bag first) */
   tagAgain() { return !!this.tag?.result && this.startTag(); }
   /** leave a round (no pay unless it had finished): the patrol car off the street */
@@ -659,7 +671,7 @@ export class Game {
     this.city?.traffic.release();
     this.tag = null;
     this.tagFootStop();
-    this.tagMarks.hide(); this.splashView.hide();
+    this.tagMarks.hide(); this.splashView.hide(); this.audio.sirenStop();
     this.car.setGuard(null); this.input.splashLive = false;
     if (this.cam === 'cockpit' && t.cam !== 'cockpit') { if (this.venueState) this.tagCam = t.cam; else this.setCam(t.cam, true); }   // (your own view back, on the same blend)
     this.tagTune(false);
@@ -723,7 +735,7 @@ export class Game {
       if (credits && !t.paid) { t.paid = credits; this.profile.reward(0, credits); }
       const rec = why ? { ...tagRecord(), newBest: false } : saveTagRecord(you, win);
       t.result = { win, you, rival, streak: rec.streak, best: rec.best, newBest: rec.newBest, credits, why, left: 8 };   // (s on the simulation's clock: a pause holds it)
-      t.bot.setRole('cop'); t.bot.hold = 1e9;   // (the patrol car pulls over while the card is up)
+      t.bot.rest(); this.audio.sirenStop();   // (the computer's car stops where it is while the card is up)
       if (t.lesson && !t.auto) tagTaught(true);
       this.car.setGuard(null); this.input.splashLive = false;   // (both hands back on the wheel; the view stays in the seat)
       t.line = '';
@@ -739,7 +751,7 @@ export class Game {
     if (t.visit && !this.venueState) this.tagBackInCar();
     t.bonus = Math.max(0, t.bonus - dt);
     if (this.autoDrive && !t.result) { t.auto = true; this.endTag(); return; }   // Auto-drive ends a round, unscored
-    if (t.result) { t.result.left -= dt; if (t.result.left <= 0) this.endTag(); return; }   // ignored for 8 s: back to Free Drive
+    if (t.result) { t.bot.rest(); t.result.left -= dt; if (t.result.left <= 0) this.endTag(); return; }   // ignored for 8 s: back to Free Drive
     const p = this.phys, view = this.view(), r = t.rules;
     if (this.manualPlay) t.manual += dt;
     if (t.back > 0) { t.back -= dt; if (t.back <= 0 && t.backAt) t.bot.enterAt(t.backAt.path, t.backAt.s); }
@@ -750,14 +762,20 @@ export class Game {
     const link = this.city.graph.links[Math.floor((-this.path.id - 1) / 2)];
     // (Diamond Boulevard's lot: nothing banked in it and a limit to a stay, TAG.LOT_S; held while you step out or back in)
     const inCar = !this.venueState || this.venueState.phase === 'parked';
-    const me = { x: p.x, z: p.z, y: p.y - p.altitude, v: p.vx, venue: !!link && handsOver(link.label), lot: inCar ? this.tagInLot : undefined };
-    const it = u ? { x: u.x, z: u.z, y: u.y, v: u.v, venue: false } : { x: 1e7, z: 1e7, y: 0, v: 0, venue: false };
-    for (const e of r.step(dt, [me, it])) this.tagEvent(e);
+    const [me, it] = this.tagActors;
+    me.x = p.x; me.z = p.z; me.y = p.y - p.altitude; me.v = p.vx; me.venue = !!link && handsOver(link.label); me.lot = inCar ? this.tagInLot : undefined; me.parked = !!this.venueState;
+    if (u) { it.x = u.x; it.z = u.z; it.y = u.y; it.v = u.v; } else { it.x = it.z = 1e7; it.y = it.v = 0; }
+    for (const e of r.step(dt, this.tagActors)) this.tagEvent(e);
     if (!this.tag) return;
     // out of bounds with the bag: one notice a round
     if (r.holder === 0 && !t.outSaid && (r.out > 0.4 || r.lot > 0.4)) { t.outSaid = true; this.tagSay('Back inside the ring in 3 s or the bag goes', 3); }
     if (!r.drop && !t.result) this.tagDrop();
-    this.soundtrack.setIntensity(r.hot ? 1 : 0);
+    // the computer Cop's siren while it is after you: soft from 90 m, louder as it closes (a wail at a time)
+    t.siren -= dt;
+    if (r.holder === 0 && u && !t.visit && t.bot.hold <= 0 && !t.result) {
+      const d = Math.hypot(u.x - p.x, u.z - p.z);
+      if (d < 90 && t.siren <= 0) { t.siren = 2.7; this.audio.siren(1.1, 2.6, 0.75 - 0.55 * clamp((d - 12) / 78, 0, 1)); }
+    } else if (t.siren > 0) { t.siren = 0; this.audio.sirenStop(); }
   }
   // ------------------------------------------------------------------ the Diamond Boulevard stash (the brief's step 7)
   // Only the Robber may stop for it: Park at Diamond Boulevard is offered in a round to the bag holder while the stash is
@@ -782,7 +800,7 @@ export class Game {
     if (!t || !this.city) return;
     this.splashView.hide(); t.paint.fresh();
     const door = lotDoor(this.city.graph, LOT57_ROAD, { x: this.phys.x, z: this.phys.z });
-    t.visit = { door, from: u ? { x: u.x, z: u.z } : { x: this.phys.x + 150, z: this.phys.z }, eta: door ? TAG.DOOR_TRIP : 0, t: 0, took: false, lost: false, round: null, arrived: false, showT: 0, walked: false, back: 0 };
+    t.visit = { door, from: u ? { x: u.x, z: u.z } : { x: this.phys.x + 150, z: this.phys.z }, eta: door ? TAG.DOOR_TRIP : 0, t: 0, took: false, lost: false, round: null, arrived: false, showT: 0, walked: false, back: 0, active: TAG.PLAYED_S };
     clearInterval(this.tagFootTimer);
     this.tagFootLast = performance.now();
     this.tagFootTimer = window.setInterval(this.tagFootTick, 100);
@@ -808,7 +826,7 @@ export class Game {
     const hook = (window as unknown as { __onfoot?: { passport?: () => { x: number; z: number } } }).__onfoot?.passport;
     const page = this.tag?.visit?.round?.page;
     for (let s = 0; s < seconds - 1e-9; s += DT) if (page) page.step(DT); else this.tagFootStep(DT, typeof hook === 'function' ? hook() : null);
-    this.tagFootShow();
+    if (!page) this.tagFootShow(typeof hook === 'function' ? hook() : null);   // (the page's own steps show it, with where you are)
     this.tagFootLast = performance.now();
     return this.tagState();
   }
@@ -848,6 +866,10 @@ export class Game {
         ev.length = 0;
         if (!round.live()) return ev;
         const r = t.rules, out = round.out();
+        // your own play on foot counts toward the round's credits as your driving does: while you walk or splash, and
+        // PLAYED_S after (the step out and the step back in with it)
+        v.active = you.v > 0.3 || hold[0] ? TAG.PLAYED_S : Math.max(0, v.active - dt);
+        if (v.active > 0) t.manual += dt;
         t.lineT = Math.max(0, t.lineT - dt); if (t.lineT <= 0) t.line = '';
         if (gate || this.tagNoPath) { if (!v.arrived) v.walked = false; this.tagFootStep(dt, you); return ev; }
         v.walked = true;
@@ -933,7 +955,7 @@ export class Game {
       role: r.holder === 0 ? 'robber' as const : 'cop' as const, holder: r.holder, grace: r.grace, swaps: r.swaps,
       out: r.holder === 0 ? Math.max(r.out, r.lot) : 0,
       // seconds left in Diamond Boulevard's lot before the bag goes (nothing is banked there); null: not in it
-      lotLeft: r.holder === 0 && this.tagInLot ? Math.max(0, TAG.LOT_S - r.camp) : null,
+      lotLeft: r.holder === 0 && this.tagInLot ? Math.max(0, TAG.LOT_S - r.camp) / (this.venueState ? TAG.PARKED : 1) : null,
       rivalAt: u ? bearing(u.x, u.z) : null,
       dropAt: r.drop && r.holder === 0 ? bearing(r.drop.x, r.drop.z) : null,
       // the stash: for the Robber only, until it is taken; the chip back in the car after taking it
@@ -3816,9 +3838,10 @@ export class Game {
     if (this.tag) {
       const t = this.tag, u = t.bot.unit, live = !t.result, bag = t.paint.bag, d = bag.on ? null : t.rules.drop, night = 1 - this.env.daylight, step = this.paused ? 0 : dt;
       this.car.splasher.frame(step, this.car.guarding, t.rules.holder === 0, t.paint.tank[0], night, REDUCED_MOTION);
-      this.tagMarks.frame(this.camera, step, u ? { x: u.x, y: u.y, z: u.z } : null, t.rules.holder === 1,
-        live && bag.on ? bag : live && d ? { x: d.x, y: this.tagDropY, z: d.z } : null, night,
-        live && t.rules.canStash(0) ? { x: t.rules.stash!.x, y: t.stashY, z: t.rules.stash!.z } : null, bag.on, live && t.paint.fair[0]);
+      const at = this.tagAt;
+      this.tagMarks.frame(this.camera, step, u ? at(0, u.x, u.y, u.z) : null, t.rules.holder === 1,
+        live && bag.on ? bag : live && d ? at(1, d.x, this.tagDropY, d.z) : null, night,
+        live && t.rules.canStash(0) ? at(2, t.rules.stash!.x, t.stashY, t.rules.stash!.z) : null, bag.on, live && t.paint.fair[0]);
       if (!t.visit) {
         const worn = this.car.guarding > 0.02;
         this.splashView.frame(this.camera, step, t.paint, this.tagBodies(), worn ? this.car.splasher.nest : null);

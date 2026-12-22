@@ -51,6 +51,8 @@ export const TAG = {
   // is held while you are out of the car (there the Cop at the entrance is the risk) and starts again when the stash
   // is taken, so there is time to drive out
   LOT_S: 20,
+  PARKED: 2,          // ... and it runs this many times as fast while you sit parked, where nobody can splash you
+  PLAYED_S: 10,       // s on foot after a step or a splash that still count as playing (PAY_MIN_S)
 } as const;
 
 /** where the stash stands, game coordinates: in Diamond Boulevard's fenced yard, 12 m inside the gate from the lot
@@ -65,6 +67,8 @@ export interface Actor {
   /** Diamond Boulevard's lot. true: this driver's car is in it (nothing banked; the lot's clock runs); false: it is
    *  not (the clock starts over); left out: as it was (the driver is out of the car: the clock is held) */
   lot?: boolean;
+  /** sitting in the car on the parked screen: out of reach of the paint, so the lot's clock runs TAG.PARKED times as fast */
+  parked?: boolean;
 }
 export interface Ring { x: number; z: number; r: number }
 export type TagEvent =
@@ -156,7 +160,7 @@ export class TagRules {
       this.lot = r.venue ? this.lot + dt : 0;
       // Diamond Boulevard's lot: the clock runs with the Robber's car in it, starts over off it, and is held while the
       // Robber is out of the car (`lot` left out)
-      if (r.lot !== undefined) this.camp = r.lot ? this.camp + dt : 0;
+      if (r.lot !== undefined) this.camp = r.lot ? this.camp + dt * (r.parked ? TAG.PARKED : 1) : 0;
       // (only to a Cop inside the ring: two drivers outside it would pass the bag back and forth every 3 s)
       const nearer = this.inRing(c.x, c.z);
       if ((this.out >= TAG.OUT_S && nearer) || (this.lot >= TAG.OUT_S && !c.venue) || (this.camp >= TAG.LOT_S && !c.lot)) {

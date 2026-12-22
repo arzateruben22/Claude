@@ -244,6 +244,14 @@ export class TagBot {
     return true;
   }
 
+  /** the round is over: it stops where it is, no siren run, no chase */
+  rest() {
+    const c = this.unit, local = this.city.traffic;
+    if (local.chaser) local.chaser = undefined;
+    local.runReds = false;
+    if (c) c.v0 = 0;
+  }
+
   /** take the car off the street */
   leave() {
     const c = this.unit;

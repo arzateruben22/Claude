@@ -28,10 +28,14 @@
 .tag-bag { flex: none; color: #ffcf4a; }
 
 .tag-row { display: flex; align-items: center; gap: 6px; min-height: 20px; }
+.tag-role, .tag-hot { white-space: nowrap; }
 .tag-role { font: 800 13px/1 var(--hud-sans); letter-spacing: .06em; text-transform: uppercase; color: var(--tag-side); }
 .tag-hot { padding: 2px 5px; border-radius: 4px; font: 700 10.5px/1.1 var(--f-mono); text-transform: uppercase; color: #1a0b00; background: #ff8a3d; }
 .tag-to { margin-left: auto; display: flex; align-items: center; gap: 3px; font: 700 13px/1 var(--f-mono); color: var(--tag-side); white-space: nowrap; }
 .tag-to svg { flex: none; }
+/* where the Cop is, for the Robber: its own blue, filled once it is right on you */
+.tag-to[data-cop] { padding: 2px 5px; border-radius: 5px; color: #8cc4ff; }
+.tag-to[data-cop="near"] { color: #fff; background: #1564d6; }
 /* the Diamond Boulevard stash (step 7): its own line, the bag's gold whatever your side */
 .tag-stash { min-height: 18px; padding-top: 3px; border-top: 1px solid #2a3a52; color: #ffcf4a; font: 700 11px/1.1 var(--f-mono); text-transform: uppercase; }
 .tag-stash .tag-to { color: #ffcf4a; font-size: 12px; }
@@ -95,6 +99,7 @@
 }
 .tag-actions button:first-child { color: #1a1000; background: #ffcf4a; border-color: #ffe08a; text-transform: uppercase; letter-spacing: .06em; }
 .tag-actions small { font: 600 11px/1 var(--f-mono); opacity: .75; }
+.tag-actions button:disabled { opacity: .6; cursor: default; font-size: 12px; }
 .tag-actions button:hover { filter: brightness(1.12); }
 @media (min-width: 690px) {
   .tag-result { left: calc(50% + (var(--sa-l) - var(--sa-r)) / 2); transform: translateX(-50%); top: calc(var(--sa-t) + 12px); }

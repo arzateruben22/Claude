@@ -186,14 +186,14 @@ export class AudioEngine {
   // seconds and wailing once before it fades. One at a time; sirenStop() fades it at once (a skipped intro).
   private sirenG: GainNode | null = null;
   sirens = 0;                        // (tests) how many were asked for
-  siren(rise = 1.4, dur = 2.6) {
+  siren(rise = 1.4, dur = 2.6, level = 1) {
     this.sirens++;
     const ctx = this.ctx; if (!ctx || ctx.state !== 'running') return;
     this.sirenStop();
     const t = ctx.currentTime, g = ctx.createGain(), f = ctx.createBiquadFilter();
     f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = 0.9;
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05, t + rise * 0.6); g.gain.linearRampToValueAtTime(0.075, t + rise);
-    g.gain.setValueAtTime(0.075, t + dur - 0.7); g.gain.linearRampToValueAtTime(0, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05 * level, t + rise * 0.6); g.gain.linearRampToValueAtTime(0.075 * level, t + rise);
+    g.gain.setValueAtTime(0.075 * level, t + dur - 0.7); g.gain.linearRampToValueAtTime(0, t + dur);
     f.connect(g); g.connect(this.ambientBus);
     for (const [type, mult] of [['sawtooth', 1], ['square', 1.006]] as [OscillatorType, number][]) {
       const o = ctx.createOscillator(); o.type = type;
