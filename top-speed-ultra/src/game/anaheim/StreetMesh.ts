@@ -15,7 +15,7 @@ import type { NeonSign, Glint } from './Neon';
 import { spreadNames } from './Neon';
 import { gates, lampGlints, onVenueGround } from './Cyber';
 import { KitBuilder } from './Kit';
-import { streetLife } from './KitRules';
+import { plantTrees, streetLife } from './KitRules';
 
 // One vertex-coloured batch per occupied tile. Absolute coordinates are small (<14 km)
 // and the group is translated by the floating origin when it changes.
@@ -35,6 +35,9 @@ export class Batch {
   readonly gates: {x:number;z:number}[][] = [];
   // (neon pass 3) the street kit's, the people's and the parked cars' records (Kit.ts, KitRules.ts)
   readonly kit = new KitBuilder();
+  // (neon pass 4) the tile's shade trees: where they stand (Blocks.verge), and their records (KitRules.plantTrees)
+  readonly trees: {x:number;z:number;h:number;n:number}[] = [];
+  planted = new Float32Array(0);
   // Position along the road and signed lane coordinate. Packed into
   // four bytes per corner. Zero denotes ordinary architecture.
   private readonly paving:number[]=[];
@@ -452,6 +455,7 @@ export class Batch {
     mesh.userData.glints = this.glints;
     mesh.userData.gates = this.gates;
     mesh.userData.kit = this.kit.pack();
+    mesh.userData.trees = this.planted;
     return mesh;
   }
 }
@@ -489,9 +493,12 @@ export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, 
   forecourts(b,graph,id);
   blocks(b,id,graph,banners);
   furniture(b,graph,id);
-  // (neon pass 3: after the blocks, so the people take the colour of the signs round them)
-  streetLife(b,graph,id);
   gates(b,graph,id);
+  // (neon pass 3: after the blocks, so the people take the colour of the signs round them; pass 4: and after every sign
+  // has its last name, or a person or a tree would be lit in the colour of a name that is no longer there)
+  spreadNames(b.neon);
+  streetLife(b,graph,id);
+  b.planted=plantTrees(b,graph,id);
   lampGlints(b,id);
   // (no streak on a venue's own ground: it stays dry at night)
   for (let i=b.glints.length-1;i>=0;i--) if (onVenueGround(b.glints[i].x,b.glints[i].z)) b.glints.splice(i,1);

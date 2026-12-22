@@ -340,48 +340,10 @@ export function palm(b:Batch,x:number,z:number,h:number,seed:number,resort=false
   });
 }
 
-// A flared bole and two offset rings share their corners and normals. The
-// underside is in leaf shade, with the palest new growth above the shoulder.
+// A shade tree: only its place, its trunk's height and its number here (neon pass 4, step 1). KitRules.plantTrees makes
+// the record once the tile's signs are built, and Trees.ts draws it: a trunk that splits, leaves, sky between them.
 export function shadeTree(b:Batch,x:number,z:number,h:number,n:number) {
-  const angle=n*1.52;
-  const stem:number[]=[];
-  for(let j=0;j<3;j++) {
-    const a=angle+j*2*Math.PI/3, dx=Math.cos(a), dz=Math.sin(a);
-    stem.push(x+dx*0.31,-0.1,z+dz*0.31,x+dx*0.16+0.12,h,z+dz*0.16);
-  }
-  b.patch(0x745a40,[0,1,2,2,1,3,2,3,4,4,3,5,4,5,0,0,5,1],stem,[1,0.5,1,0.5,1,0.5]);
-  // (neon pass 3, review repair) A canopy of four leaf clusters, not one lump: three around the leader and one on
-  // top, each a rounded mass of its own size and lean, with every outer point pushed in or out so the outline is
-  // broken. Shade is baked per point: dark under each cluster, pale new growth at the crowns. About 2.2 m across.
-  const r0=1.0+(n%5)*0.06;
-  const clusters:[number,number,number,number][]=[];
-  for (let c=0;c<3;c++) {
-    const a=angle+c*2*Math.PI/3+0.3*Math.sin(n+c);
-    const d=0.85+0.2*Math.sin(n*1.7+c*2.1);
-    clusters.push([x+0.12+d*Math.cos(a),h+0.15+0.35*Math.sin(n+c*1.3),z+d*Math.sin(a),r0*(0.95+0.15*Math.cos(n+c))]);
-  }
-  clusters.push([x+0.12+0.25*Math.cos(angle),h+1.05,z+0.25*Math.sin(angle),r0*1.05]);
-  // (the crown and one side cluster in the tile's batch, the other two in its close-up trim: a far tree's silhouette
-  // costs about what pass 2's lump did)
-  clusters.forEach(([px,py,pz,rc],c)=>{ (c===1 || c===2 ? b.near.bind(b) : (f:()=>void)=>f())(()=>{
-    const v=[px,py-0.62*rc,pz], t=[0.45], f:number[]=[], N=5, st=2*Math.PI/N;
-    for (let j=0;j<N;j++) {
-      const a=angle*1.3+c+j*st, w=1+0.22*Math.sin(5*a+n);
-      v.push(px+Math.cos(a)*rc*w,py-0.12*rc+0.18*Math.sin(3*a),pz+Math.sin(a)*rc*w);
-      t.push(0.7+0.12*Math.cos(2*a+c));
-    }
-    for (let j=0;j<N;j++) {
-      const a=angle*1.3+c+(j+0.5)*st, w=0.62+0.16*Math.cos(4*a+n);
-      v.push(px+Math.cos(a)*rc*w,py+0.5*rc+0.12*Math.sin(2*a),pz+Math.sin(a)*rc*w);
-      t.push(1.08+0.14*Math.sin(3*a+c));
-    }
-    v.push(px+0.1*rc,py+0.88*rc,pz-0.08*rc); t.push(1.3);
-    for (let j=0;j<N;j++) {
-      const l=1+j, l2=1+(j+1)%N, u=1+N+j, u2=1+N+(j+N-1)%N;
-      f.push(0,l,l2, l,u,l2, l,u2,u, 2*N+1,u,u2);
-    }
-    b.patch(c===3 ? (n%3 ? 0x7b9a46 : 0x5f8a47) : (n+c)%3 ? 0x709041 : 0x557f43,f,v,t);
-  }); });
+  b.trees.push({x,z,h,n});
 }
 
 // Low clipped planting and rounded crowns where there is room beyond the sidewalk.

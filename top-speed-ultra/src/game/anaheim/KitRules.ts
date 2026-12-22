@@ -7,7 +7,9 @@
 // (Vega & Vinnie's ground, the cantina, the Lot 57 and Diamond compound, the ballpark bowl) or a venue's road.
 import type { Batch } from './StreetMesh';
 import { key, TILE, type Link, type StreetGraph } from './StreetGraph';
-import { F_BLOCK, F_AWNING, F_CROWD, F_PARKED, K, pack565 } from './Kit';
+import { F_BLOCK, F_AWNING, F_PARKED, K, pack565 } from './Kit';
+import { crowdBits, dressCode, lampCode, signCode, wardrobe } from './Crowd';
+import { crownOf, signIndex, TREE_STRIDE, treeLampCode, treeSignCode } from './Trees';
 import { venueNear } from './TowerPlan';
 import { isVenueRoad } from '../venue-names';
 import { drivewayAt } from './Forecourts';
@@ -314,6 +316,8 @@ function tileCtx(g:StreetGraph, id:number):Ctx {
   }
   return { lots, fix };
 }
+const CTX = new WeakMap<Batch, Ctx>();
+const ctxOf = (b:Batch, g:StreetGraph, id:number) => { let c = CTX.get(b); if (!c) CTX.set(b, c = tileCtx(g, id)); return c; };
 function standHere(ctx:Ctx, g:StreetGraph, x:number, z:number) {
   for (let n = 0; n < ctx.fix.length; n += 3) if (Math.abs(ctx.fix[n] - x) < ctx.fix[n + 2] && Math.abs(ctx.fix[n + 1] - z) < ctx.fix[n + 2] && Math.hypot(ctx.fix[n] - x, ctx.fix[n + 1] - z) < ctx.fix[n + 2]) return false;
   for (const l of ctx.lots) {
@@ -335,21 +339,44 @@ function standHere(ctx:Ctx, g:StreetGraph, x:number, z:number) {
   // tone was tried: the posterizer turned it into a pale band across the walk and the parking lane.)
   return !venueNear(x, z, 6) && pavedGap(g, x, z) >= KERB_CLEAR && !drivewayAt(x, z, 0.4);
 }
-function rimNear(signs:NeonSign[], x:number, z:number) {
-  let best = 144, colour = 0;
-  for (const s of signs) { const d = (s.x - x) ** 2 + (s.z - z) ** 2; if (d < best) { best = d; colour = artOf(s.cell).colour; } }
-  return colour ? pack565(colour) : 0;
+// (pass 4, step 1) What lights a person or a tree after dark: the nearest signs and the nearest lamp, kept with the record
+// as places, not as one colour for the whole body, so the shader can light the side that faces each, and light it less
+// with distance, as the walker walks past.
+/** the part of a sign nearest a height (a totem's foot, not its middle, is beside a person) */
+const signAt = (s:NeonSign, y:number) => Math.max(s.y - s.t / 2, Math.min(s.y + s.t / 2, y));
+const REACH = 14;
+function signNear(signs:NeonSign[], x:number, z:number, y:number, reach:number, ok?:(s:NeonSign) => boolean) {
+  let best = reach * reach, hit:NeonSign | null = null;
+  for (const s of signs) {
+    const h = signAt(s, y);
+    if (h > 11.5) continue;                       // (over the roofs: past the codes' reach, and past lighting anybody)
+    const d = (s.x - x) ** 2 + (s.z - z) ** 2 + (h - y) ** 2;
+    if (d < best && (!ok || ok(s))) { best = d; hit = s; }
+  }
+  return hit;
 }
-const TOPS = [0xc0392b, 0x2e86c1, 0xf1c40f, 0x27ae60, 0x8e44ad, 0xecf0f1, 0x212f3d, 0xe67e22, 0x16a085, 0xd35400, 0x5d6d7e, 0xf5b7b1];
-function person(b:Batch, ring:number, x:number, y:number, z:number, yaw:number, anim:number, len:number, n:number, day:boolean, keep:boolean, umb:boolean, rim:number) {
-  const look = n % 8, s = 0.92 + 0.16 * h01(n * 3);
-  const bits = anim + (umb ? 8 : 0) + (day ? 16 : 0) + (keep ? 32 : 0) + 64 * look;
-  b.kit.put(F_CROWD, ring, x, y, z, s, s, s, yaw, TOPS[mix(n * 5) % TOPS.length], bits, len, Math.floor(h01(n * 11) * 4095), rim);
+function lampNear(b:Batch, x:number, z:number) {
+  let best = 48 * 48, hit:{ x:number; z:number } | null = null;
+  for (const l of b.lamps) { const d = (l.x - x) ** 2 + (l.z - z) ** 2; if (d < best) { best = d; hit = l; } }
+  return hit;
+}
+const CHEST = 1.25, WALK_Y = -0.046;   // (the walk is laid at -5 cm: feet on it, not over it)
+function person(b:Batch, ring:number, x:number, z:number, yaw:number, anim:number, len:number, n:number, day:boolean, keep:boolean, umb:boolean) {
+  const h = (salt:number) => h01(n * 31 + salt * 977), size = 0.92 + 0.16 * h01(n * 3);
+  const sin = Math.sin(yaw), cos = Math.cos(yaw), at = (t:number) => [x + sin * len * t, z + cos * len * t];
+  // a bag or a backpack on about half of those walking, fewer of those standing
+  const r = h(5), prop = anim === 3 ? 1 : anim === 0 ? (r < 0.26 ? 2 : r < 0.52 ? 3 : 0) : r < 0.14 ? 2 : r < 0.32 ? 3 : 0;
+  const d = wardrobe(h, Math.floor(h(3) * 8) % 8, prop);
+  const code = (s:NeonSign | null) => s ? signCode((s.x - x) * sin + (s.z - z) * cos, (s.x - x) * cos - (s.z - z) * sin, signAt(s, CHEST), signIndex(artOf(s.cell).colour)) : 0;
+  const [ax, az] = at(len ? 0.25 : 0), [bx, bz] = at(0.75), [mx, mz] = at(0.5);
+  const A = signNear(b.neon, ax, az, CHEST, REACH), B = len ? signNear(b.neon, bx, bz, CHEST, REACH) : null, l = lampNear(b, mx, mz);
+  b.kit.person(ring, x, WALK_Y, z, size, yaw, dressCode(d), code(A), code(B === A ? null : B),
+    crowdBits(anim, umb, day, keep, d), len, Math.floor(h01(n * 11) * 4095), l ? lampCode((l.x - x) * sin + (l.z - z) * cos, (l.x - x) * cos - (l.z - z) * sin) : 0);
 }
 /** the people of one tile's streets, and the parked cars in its lots (after the tile's signs are built) */
 export function streetLife(b:Batch, g:StreetGraph, id:number) {
   if (id === CLAUDINA) return;
-  const ctx = tileCtx(g, id);
+  const ctx = ctxOf(b, g, id);
   let count = 0;
   for (const road of g.cells.get(id) ?? []) {
     if (road.departure || road.arrival || isVenueRoad(road.label)) continue;
@@ -386,7 +413,6 @@ function walkers(b:Batch, g:StreetGraph, ctx:Ctx, road:Link, side:number, s0:num
   const seed = road.id * 977 + Math.round(s0) * 31 + side;
   // the expected count, rounded by hash (a 6 m run on a quiet street sometimes has one)
   const want = len / night, n = Math.floor(want) + (h01(seed) < want % 1 ? 1 : 0);
-  const signs = b.neon;
   // the chord the walkers use (the run is straight: it ends where the road bends; its middles between the 3 m samples
   // are checked too)
   const a0 = p.at(s0, side * (w + 2.65)), a1 = p.at(s1, side * (w + 2.65));
@@ -401,7 +427,7 @@ function walkers(b:Batch, g:StreetGraph, ctx:Ctx, road:Link, side:number, s0:num
     if (r < 0.62 && len >= 5 && straight) {
       // a walker on the run's chord (from either end, so the direction varies)
       const fwd = h01(m + 13) < 0.5, a = fwd ? A : B, c = fwd ? B : A;
-      person(b, ring, a.x, 0, a.z, Math.atan2(c.x - a.x, c.z - a.z), 0, chord, m, day, keep, umb, rimNear(signs, a.x, a.z));
+      person(b, ring, a.x, a.z, Math.atan2(c.x - a.x, c.z - a.z), 0, chord, m, day, keep, umb);
     } else {
       // standing: alone (idle, phone, waiting) or a pair talking
       const s = s0 + h01(m + 17) * len, q = p.at(s, side * (w + 2.65)), h = p.heading(s);
@@ -409,17 +435,58 @@ function walkers(b:Batch, g:StreetGraph, ctx:Ctx, road:Link, side:number, s0:num
       if (anim === 2) {
         const qx = q.x, qz = q.z, tx = Math.sin(h) * 0.45, tz = Math.cos(h) * 0.45;
         if (!standHere(ctx, g, qx + tx, qz + tz) || !standHere(ctx, g, qx - tx, qz - tz)) continue;
-        const rim = rimNear(signs, qx, qz);
-        person(b, ring, qx - tx, 0, qz - tz, h, 2, 0, m, day, keep, umb, rim);
-        person(b, ring, qx + tx, 0, qz + tz, h + Math.PI, 2, 0, m + 1, day, keep, umb, rim);
+        person(b, ring, qx - tx, qz - tz, h, 2, 0, m, day, keep, umb);
+        person(b, ring, qx + tx, qz + tz, h + Math.PI, 2, 0, m + 1, day, keep, umb);
       } else {
         const face = anim === 4 ? h - side * Math.PI / 2 : h + (h01(m + 19) - 0.5) * 2.5;
-        person(b, ring, q.x, 0, q.z, face, anim, 0, m, day, keep, umb, rimNear(signs, q.x, q.z));
+        person(b, ring, q.x, q.z, face, anim, 0, m, day, keep, umb);
       }
     }
   }
   return n;
 }
+/** how far (m) a place is from the nearest building of its neighbourhood (0: inside one) */
+function wallGap(ctx:Ctx, x:number, z:number) {
+  let best = Infinity;
+  for (const l of ctx.lots) {
+    const dx = x - l.x, dz = z - l.z;
+    if (Math.abs(dx) > l.r + 34 || Math.abs(dz) > l.r + 34) continue;
+    const o = l.o;
+    if (!o) { best = Math.min(best, Math.hypot(Math.max(0, Math.abs(dx * l.c - dz * l.s) - l.hw), Math.max(0, Math.abs(dx * l.s + dz * l.c) - l.hd))); continue; }
+    let inside = false;
+    for (let p = 0, q = o.length - 2; p < o.length; q = p, p += 2) {
+      const ex = o[p] - o[q], ez = o[p + 1] - o[q + 1], t = Math.max(0, Math.min(1, ((x - o[q]) * ex + (z - o[q + 1]) * ez) / (ex * ex + ez * ez || 1)));
+      best = Math.min(best, Math.hypot(x - o[q] - ex * t, z - o[q + 1] - ez * t));
+      if ((o[p + 1] > z) !== (o[q + 1] > z) && x < (o[q] - o[p]) * (z - o[p + 1]) / (o[q + 1] - o[p + 1]) + o[p]) inside = !inside;
+    }
+    if (inside) return 0;
+  }
+  return best;
+}
+/**
+ * (pass 4, step 1) The tile's shade trees as records for Trees.ts, where Blocks.verge puts them (`b.trees`), after the
+ * tile's signs are built. A tree whose trunk would stand in a building is left out (about one in forty of the old list
+ * did), and a crown near a wall is held in so it brushes the wall and no more.
+ */
+export function plantTrees(b:Batch, g:StreetGraph, id:number) {
+  if (!b.trees.length) return new Float32Array(0);
+  const ctx = ctxOf(b, g, id), out:number[] = [];
+  for (const { x, z, h, n } of b.trees) {
+    const gap = wallGap(ctx, x, z);
+    if (gap < 0.4) continue;
+    const T = h + 1.9, R = Math.max(1.35, Math.min(2.45 * (0.92 + 0.14 * h01(n * 17 + 3)), gap + 0.55)), mid = crownOf(T).mid;
+    const a = signNear(b.neon, x, z, mid, 18);
+    // (the second: the nearest one well round the tree from the first, so its two sides can take two colours)
+    const c = a && signNear(b.neon, x, z, mid, 18, (s) => {
+      const p = Math.hypot(a.x - x, a.z - z) || 1, q = Math.hypot(s.x - x, s.z - z) || 1;
+      return ((a.x - x) * (s.x - x) + (a.z - z) * (s.z - z)) / (p * q) < 0.5;
+    });
+    const code = (s:NeonSign | null) => s ? treeSignCode(s.x - x, s.z - z, signAt(s, mid), signIndex(artOf(s.cell).colour)) : 0, l = lampNear(b, x, z);
+    out.push(x, -0.11, z, n * 1.52 % (2 * Math.PI), T, R, h01(n * 29 + Math.round(x * 3 + z * 7)), mix(n * 7 + 5) % 3, code(a), code(c), l ? treeLampCode(l.x - x, l.z - z) : 0, 0);
+  }
+  return Float32Array.from(out);
+}
+export const treeCount = (t:Float32Array) => t.length / TREE_STRIDE;
 // A paved lot (forecourts.json kind 0) that faces a street: a low fence along each edge that runs beside the walk, and a
 // lot lamp every 25 m behind it (pass 2's "one side of the side street is an empty dark lot").
 function lotFrontage(b:Batch, g:StreetGraph, r:number[]) {
