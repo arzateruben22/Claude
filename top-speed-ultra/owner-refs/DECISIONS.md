@@ -1913,6 +1913,16 @@ Decided: both private links are updated with v95 as soon as its checks pass, wit
 
 Decided: the session tells the owner the moment it is safe, with the opening message to paste (`PROJECT_OC_HANDOFF.md`, top).
 
+## 2026-12-21 ~5:43 PM PT: the Neon menu plan's choices approved; the feedback e-mail comes later
+
+Told the choices in the menu system plan and asked for a public e-mail address for players' feedback, the owner:
+
+> I'll get back to that later with the email and approve the rest
+
+Decided: the Light menu theme goes away; one set of neon colours for every car; the Store leads with the Founder Edition,
+then the regular OC Hypercar; the plainer names (Goals, Looks, Homes, My card, The 405 mile); the Store line "No loot boxes
+and no premium currency" is corrected. Open: the feedback address. Until it comes, Share and Copy work as today.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
