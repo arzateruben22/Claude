@@ -77,8 +77,9 @@ float lunaStrand( vec3 t, vec3 h, float e ) { float d = dot( t, h ); return pow(
 {
   float lk = floor( vMapUv.x / 64.0 + 0.5 );
   vec2 lu = vMapUv, lx = dFdx( lu ), ly = dFdy( lu ), fw = max( abs( lx ), abs( ly ) );
-  vec4 lp = texture2D( map, lu ), lt = textureGrad( tLuna, lu, lx * 0.7, ly * 0.7 );
+  vec4 lp = texture2D( map, lu ), lt = texture2D( tLuna, lu, -0.5 );   // (a triangle is all one kind, so no look-up below straddles two; and each neighbour is read only where a pixel is fine enough to show it)
   float near = 1.0 - smoothstep( 0.005, 0.018, max( fw.x, fw.y ) ), st = max( 0.0039, max( fw.x, fw.y ) );
+  vec4 ta = lt; if ( near > 0.0 && lk > 0.5 ) ta = texture2D( tLuna, lu + vec2( st, 0.0 ), -0.5 );
   if ( lk < 0.5 ) { diffuseColor *= lp; lunaSkin = 1.0 - smoothstep( 0.08, 0.26, abs( lp.a - 0.4 ) ); lunaS = ( 0.42 * smoothstep( 0.0, 0.7, lp.a ) + 0.1 * lunaSkin ) * ( 1.0 - 0.6 * smoothstep( 0.8, 1.0, lp.a ) ); lunaR = mix( mix( 0.78, 0.92, smoothstep( 0.42, 0.7, lp.a ) ), 0.16, smoothstep( 0.76, 1.0, lp.a ) ); lunaL = 0.6; lunaW = 0.62; }
   else if ( lk > 3.5 && lk < 4.5 ) {
     if ( lu.y < 1.0 ) { lunaSkin = step( 0.9, vLod.y ) * smoothstep( 0.03, 0.2, vColor.r ); lunaL = 0.6 * lunaSkin; lunaS = mix( 0.05 + 0.95 * smoothstep( 0.01, 0.1, vColor.r ), 0.32, lunaSkin ); lunaR = mix( 1.0, 0.8, lunaSkin ); }
@@ -87,7 +88,7 @@ float lunaStrand( vec3 t, vec3 h, float e ) { float d = dot( t, h ); return pow(
   } else if ( lk < 1.5 || lk > 4.5 || lk > 2.5 ) {
     // lace: the thread stands on what is under it and drops a little shadow on it, down from the light; seen flat along, a sheer sleeve closes up
     float bord = step( 2.5, lk ) * step( lk, 3.5 ), side = lk < 1.5 ? -1.0 : 1.0;
-    vec4 ta = textureGrad( tLuna, lu + vec2( st, 0.0 ), lx, ly ), tb = textureGrad( tLuna, lu + vec2( 0.0, st ), lx, ly ), ts = textureGrad( tLuna, lu + vec2( 0.007, 0.013 * side ), lx, ly );
+    vec4 tb = lt, ts = lt; if ( near > 0.0 ) { tb = texture2D( tLuna, lu + vec2( 0.0, st ), -0.5 ); ts = texture2D( tLuna, lu + vec2( 0.007, 0.013 * side ) ); }
     float lm = mix( lt.r, smoothstep( 0.02, 0.4, lt.a ), bord ), lh = mix( lt.g, max( 0.0, lt.a * 1.6 - 0.6 ), bord );
     float flat1 = 1.0 - abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) ); if ( lk < 1.5 ) lm = min( 1.0, lm + 0.55 * flat1 * flat1 * flat1 );
     lunaW = 0.42; float ls = min( 1.1, vColor.r / ( lk < 1.5 ? LUNA_SKIN : LUNA_LINING ) ), on = smoothstep( 0.32, 0.68, lm ), drop = smoothstep( 0.15, 0.8, mix( ts.r, 0.0, bord ) );
@@ -99,7 +100,7 @@ float lunaStrand( vec3 t, vec3 h, float e ) { float d = dot( t, h ); return pow(
     vec2 dh = vec2( ha - h0, hb - h0 ) / st * 0.0011 * near; lunaG = vec2( dot( dh, lx ), dot( dh, ly ) );
   } else {
     // hair: its strands, fine ones and the wider locks they lie in; between them it is warm and deep
-    vec4 wide = texture2D( tLuna, vec2( lu.x * 0.37 + 0.3, lu.y * 0.5 ) ); float fa = textureGrad( tLuna, lu + vec2( st, 0.0 ), lx, ly ).b;
+    vec4 wide = texture2D( tLuna, vec2( lu.x * 0.37 + 0.3, lu.y * 0.5 ) ); float fa = ta.b;
     lunaHair = 1.0; lunaN = 0.62 * lt.b + 0.38 * wide.b; diffuseColor.rgb *= mix( vec3( 0.62, 0.46, 0.4 ), vec3( 1.28 ), smoothstep( 0.12, 0.85, lunaN ) ); lunaS = 0.12;
     lunaG = vec2( ( fa - lt.b ) / st * 0.0004 * near * lx.x, ( fa - lt.b ) / st * 0.0004 * near * ly.x );
     lunaT = normalize( vStrand.xyz );

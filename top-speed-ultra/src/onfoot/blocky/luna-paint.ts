@@ -246,7 +246,7 @@ export function tilePaint(): Uint8Array {
 // ------------------------------------------------------------------------------------------------ the textures
 let tile: THREE.DataTexture | null = null, page: THREE.DataTexture | null = null, done: Promise<void> = Promise.resolve();
 const made = (d: Uint8Array, w: number, h: number, name: string) => { const t = new THREE.DataTexture(d as unknown as BufferSource, w, h, THREE.RGBAFormat); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.name = name; t.needsUpdate = true; return t; };
-export function lunaTile() { if (!tile) { tile = made(tilePaint(), TILE, TILE, 'luna-lace'); tile.wrapS = tile.wrapT = THREE.RepeatWrapping; } return tile; }
+export function lunaTile() { if (!tile) { tile = made(tilePaint(), TILE, TILE, 'luna-lace'); tile.anisotropy = 2; tile.wrapS = tile.wrapT = THREE.RepeatWrapping; } return tile; }
 /** her face: a rough coat at once, the fine one between frames */
 export function lunaPage(skinHex: number) {
   if (page) return page;
