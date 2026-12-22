@@ -5,6 +5,10 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Vega & Vinnie’s · isolated parking timings · PR #58 · December 21, 2026 · 9:10 PM PT
+
+Check display gaps on a real phone. The isolated 375 px runs passed the callback limits on both presets and failed raw gaps. When combining the Studio, keep its per-visit cancellation and retain every parking gate, including the Studio ground flash check.
+
 ## Vega & Vinnie’s parked cars and crowd · PR #58 · December 21, 2026 · 8:31 PM PT
 
 Recheck the parking callbacks separately from other rendering workloads. Keep the 250 ms script and display limits.

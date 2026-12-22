@@ -1,5 +1,16 @@
 # Project OC: progress log
 
+## Vega & Vinnie’s · isolated parking timings · PR #58 · December 21, 2026 · 9:10 PM PT
+
+Both isolated 375 px staged parking runs on `3c74d98d` passed the script limit and **failed the raw display-gap limit**. All 196 handoff frames had 31–32 traffic cars and zero holds, repeats, blackouts, covers or fades. Both sites returned to the parked pose. Peak tap time was 6.4 ms. The largest synchronous pixel read on SwiftShader took 13,514.1 ms. Neither 250 ms gate has a software exemption. [Strips and measurements](https://github.com/arzateruben22/Claude/tree/codex/vv-lot/top-speed-ultra/control/gfx/vv-lot-2026-12-21/staged).
+
+| Preset and venue | Peak callbacks out / back (ms) | Peak display gaps out / back (ms) |
+|---|---:|---:|
+| Retro Low · Diamond Boulevard | 63.6 / 34.0 | 2116.6 / 3749.8 |
+| Retro Low · Vega & Vinnie’s | 53.9 / 31.9 | 1516.6 / 1216.6 |
+| Ultra · Diamond Boulevard | 205.5 / 91.6 | 10316.3 / 13549.4 |
+| Ultra · Vega & Vinnie’s | 164.0 / 81.4 | 8333.1 / 5266.5 |
+
 ## Vega & Vinnie’s parked cars and crowd · PR #58 · December 21, 2026 · 8:31 PM PT
 
 After the Fan Club merge the standalone bar passed 20/20 in `sportsbar-s4 --only=budgets,look --presets=low,hd` and 7/7 in `sportsbar --only=cars,steady`. All 18 parked cars retained their stall, colour and model on the HD to Ultra change. `transitions.mjs` passed at 375 Retro Low with all six traffic samples at 32, zero contact and no loading cards.
