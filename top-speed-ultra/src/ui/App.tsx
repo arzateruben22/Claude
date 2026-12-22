@@ -47,7 +47,7 @@ import { CAR_MILES } from '../game/progress';
 import { HypercarProgress, CarGate, ProgressStrip, RunProgressLine, VenueMembership, TempestaGate, tempestaLine } from './progress';
 import { TEMPESTA } from '../ultra/rules';
 import { rememberReward } from '../ultra/returnRoute';
-import { GLACIER_SILVER, FOUNDER_ICE, plaqueNumber, founderWindowText } from '../game/founder';
+import { GLACIER_SILVER, FOUNDER_ICE, FOUNDER_LIMIT, founderSerial, plaqueNumber } from '../game/founder';
 import { HUD, HudHandle } from './HUD';
 import { Touch } from './Touch';
 import { Store } from './Store';
@@ -1530,7 +1530,7 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
               : <div className="car-stage car-ph" aria-hidden="true"><ShowroomStill game={game} car={c.id} paint={paint} look={worn} urgent={near} /></div>}
             {locked && <span className="car-lock"><Ico name="lock" />{c.founder ? "Founders' Road · free" : pack ? `${pack.name} · ${pack.age}+` : c.id === TEMPESTA.car ? `After Hours Cases · Epic` : miles ? `Opens at ${miles} mi` : 'Locked'}</span>}
             <div className="car-info">
-            <div className="carhead"><span className="paint" title={worn ? worn.name : c.founder && !std ? GLACIER_SILVER.name : undefined} style={{ background: '#' + (worn?.hex ?? paint).toString(16).padStart(6, '0') }} /><b>{c.name}</b>{c.founder && (std ? <span className="chip ice">Earned · Founders' Road</span> : <span className="chip ice">Founder Edition</span>)}{pack && <span className="chip ice pack">{byTest ? 'Pack car · TEST' : 'Pack car'}</span>}</div>
+            <div className="carhead"><span className="paint" title={worn ? worn.name : c.founder && !std ? GLACIER_SILVER.name : undefined} style={{ background: '#' + (worn?.hex ?? paint).toString(16).padStart(6, '0') }} /><b>{c.name}</b>{c.founder && (std ? <span className="chip ice">{game.hypercarFrom === 'earned' ? "Earned · Founders' Road" : 'From the Store'}</span> : <span className="chip ice">Founder Edition</span>)}{pack && <span className="chip ice pack">{byTest ? 'Pack car · TEST' : 'Pack car'}</span>}</div>
             <small className="car-stats">{([[f.hp.toLocaleString(), 'hp', 'Power'], [String(f.zeroSixty), 's', '0-60 mph'], [String(f.topMph), 'mph', 'Top speed'], [c.mass.toLocaleString(), 'kg', 'Weight']] as const).map(([v, u, l], i, a) => <span key={i}><strong><b>{v}</b> {u}</strong><em>{l}</em>{i < a.length - 1 && <i className="sep"> ·</i>}</span>)}</small>
             {/* the paint it wears (and the Founder Edition's lights), as swatches with their names (the wide garage) */}
             <p className="car-swatches">
@@ -1547,7 +1547,7 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
                 : <em>Locked: opens by miles driven</em>}
               {!owner && !owned && <span className="lock-chip" aria-hidden="true"><Ico name="lock" />Locked</span>}
             </div>
-            <details className="car-more"><summary>Car details</summary><span>{blurbFor(c, game.hypercarEdition)}</span></details>
+            <details className="car-more"><summary>Car details</summary><span>{blurbFor(c, game.hypercarFrom)}</span></details>
             {/* the pack's car: what it is and how it opens; in a test build the same labelled TEST switch as the character picker's */}
             {pack && !owner && <div className="car-pack" data-pack-car={c.id}>
               {locked && <p className="fine">{pack.onSale ? `Sold only with the ${pack.name}, in the Store.` : `Not on sale yet: nothing can be bought. It will come only with the ${pack.name}; never by miles or cash.`}</p>}
@@ -1562,11 +1562,12 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
             {c.founder && !std && <details className="fe-more"><summary>Founder details</summary>
             <ul className="fe-list">
               <li><b>{GLACIER_SILVER.name}</b> paint and <b>{FOUNDER_ICE.name}</b> lights, on this car only</li>
-              <li>A numbered plaque on the door sill and the console: <b>{plaqueNumber()}</b> until the store assigns real numbers</li>
+              <li>{!game.hypercarEdition ? <>Its own number, 1 to {FOUNDER_LIMIT}, on the door sill and the console</> : <>Your number on the door sill and the console: <b>{plaqueNumber()}</b>{founderSerial() === null ? ' (only the store\u2019s server gives a real one)' : ''}</>}</li>
               <li>Its lights wake in a sweep when you choose it and on the start line</li>
-              <li>{founderWindowText()} (Pacific)</li>
+              <li>{FOUNDER_LIMIT} made, ever, in the Store</li>
+              {!game.hypercarEdition && <li>The OC Hypercar you earn free by driving drives the same, without the number and this look</li>}
             </ul></details>}
-            {c.founder && !std && <p className="car-plate" aria-hidden="true">{plaqueNumber()}</p>}
+            {c.founder && !std && <p className="car-plate" aria-hidden="true">{game.hypercarEdition ? plaqueNumber() : `${FOUNDER_LIMIT} made, ever`}</p>}
             </div>
         </>);
       }} />}
@@ -1603,7 +1604,7 @@ function FounderStage({ game }: { game: Game }) {
   return (
     <div className="fe-stage">
       <canvas ref={ref} role="img" aria-label="The OC Hypercar Founder Edition on its reveal stage, turning on a turntable while its lights wake. A procedural model built in code." />
-      <p className="fe-cap" aria-hidden="true"><b>Founder Edition</b><span>{plaqueNumber()}</span></p>
+      <p className="fe-cap" aria-hidden="true"><b>Founder Edition</b><span>{game.hypercarEdition ? plaqueNumber() : `${FOUNDER_LIMIT} made, ever`}</span></p>
       <button className="btn fe-replay" onClick={() => game.playReveal('reveal')}>Replay reveal</button>
     </div>
   );

@@ -1,7 +1,8 @@
 import {IOS_APP} from '../platform';
-import {CLUB_LINKS,purchaseUltra,restoreUltra,ultraPrice} from '../store/iap';
+import {attachCars,CLUB_LINKS,purchaseUltra,restoreUltra,syncCars,ultraPrice,type CarGrant,type Unnumbered} from '../store/iap';
+import type {Owned} from '../store/entitlements';
 import {authority,setAuthority,type Authority} from './authority';
-import {accountId,assertAccount,cloudCall,cloudEnabled,connect,disconnect,recordMetric,resumeAccount,requestDeletion} from './cloudAuth';
+import {accountId,assertAccount,cloudCall,cloudEnabled,connect,disconnect,readOwn,recordMetric,resumeAccount,requestDeletion,sayAge,storeCall} from './cloudAuth';
 import {attachShowcase} from './channel';
 import {checked,localSnapshot,restoreOnBoot,type Snapshot} from './cloudSave';
 import {fresh,transact,type Ledger,type Action} from './rules';
@@ -105,8 +106,41 @@ export async function restorePurchases(sync=true){
   }
 }
 function drain(){
-  if(IOS_APP&&accountId()&&!restoring)void restorePurchases(false).catch(()=>{cloudProblem='A receipt is pending. Retry Restore.';notify();});
+  if(IOS_APP&&accountId()&&!restoring)void restorePurchases(false).catch(()=>{cloudProblem='A receipt is pending. Retry Restore.';notify();})
+    .then(()=>syncCars()).catch(()=>{ /* offline: what this phone knew stays */ });
 }
+// The numbered OC Hypercar in the app (src/store/iap.ts buyNumbered): a number held
+// for this account before Apple's sheet, the signed receipt delivered to the same
+// endpoint as the wallet's, and the account's own rows read back with the number.
+type Held={held?:boolean;until?:string;error?:string;code?:string};
+const carServer={
+  account:accountId,
+  signIn:()=>signIn('apple'),
+  async hold(sku:string){
+    const silent={ok:false as const,code:'network' as const,message:'Our server could not be reached, so no number could be held. Nothing was charged.'};
+    try{await sayAge();}catch{return silent;}
+    const r=await storeCall<Held>({sku,adult_or_guardian:true,pay:'apple'});
+    if(!r)return silent;
+    if(r.ok&&r.data.held&&r.data.until)return {ok:true as const,until:r.data.until};
+    return {ok:false as const,code:r.data.code==='sold_out'?'sold_out' as const:r.status===401?'auth' as const:'refused' as const,
+      message:r.data.error||'The purchase could not start. Nothing was charged.'};
+  },
+  async release(sku:string){await storeCall({sku,release:true,pay:'apple'});},
+  async deliver(signedTransactionInfo:string){
+    return (await walletCall<{car:CarGrant}>({op:'apple',signedTransactionInfo})).car;
+  },
+  async redeem(){await restorePurchases(true);},
+  async items(){
+    const [owned,paid]=await Promise.all([
+      readOwn<Owned[]>('entitlements?select=entitlement,sku,granted_at,serial&revoked_at=is.null&order=granted_at.asc'),
+      readOwn<{apple_transaction_id:string;asked_sku:string|null;status:string;refused_why:string|null}[]>(
+        'purchases?select=apple_transaction_id,asked_sku,status,refused_why&apple_transaction_id=not.is.null&status=in.(paid,refused)'),
+    ]);
+    const unnumbered:Unnumbered[]=paid.filter(p=>p.asked_sku||p.refused_why==='duplicate')
+      .map(p=>({id:p.apple_transaction_id,why:p.asked_sku?'none_left':'duplicate'}));
+    return {owned,unnumbered};
+  },
+};
 export function selectCloudWallet(active:boolean){
   const id=accountId();assertAccount(id);
   setAuthority(active?client(id):null);
@@ -134,6 +168,7 @@ export function startCloud(){
   catch{cloudProblem='Save restore paused. Check available storage and retry.';}
   if(!cloudEnabled)return;
   attachShowcase({invoke:body=>cloudCall('ultra-showcase',body),connected:()=>!!accountId()});
+  if(IOS_APP)attachCars(carServer);
   window.addEventListener('ocu:storekit',drain);
   window.addEventListener('ocu:funnel',e=>{
     const {stage,product}=(e as CustomEvent).detail;

@@ -1,17 +1,22 @@
 // Legacy non-consumables still use the original optional OcStore contract.
 // The new account-bound StoreKit 2 sandbox uses ocUltraStore below. Its
 // transactions never enter the legacy device-only entitlement book.
+// The OC Hypercar Founder Edition is the one store item that is account-bound too: our server holds one of the 200 for the
+// signed-in account before Apple's sheet opens, and gives the number from Apple's signed receipt (buyNumbered below).
 import { PRODUCTS } from '../ultra/rules';
 import type { CheckoutRequest, CheckoutResult, PaymentProvider, RestoreResult } from './payments';
-import { skuById, saleState, carFor, CAR_NAMES, CATALOG, Sku, grantsAt } from './catalog';
+import { skuById, saleState, carFor, CAR_NAMES, CATALOG, Sku, grantsAt, HYPERCAR_SKU, HYPERCAR_REGULAR_SKU } from './catalog';
 import { ageState } from './account';
-import { grantIap, Owned } from './entitlements';
+import { load, save } from './bus';
+import { HAVE_IT } from './hypercar';
+import { grantIap, list, Owned } from './entitlements';
 
 // The App Store Connect product id of each catalog sku the app can sell (ios-app/store/products.md). Every one is a
 // legacy non-consumable. Keep historic ids even after delisting.
 export const BUNDLE_ID = 'com.topspeedoc.ultra';
 export const IAP_PRODUCTS: Record<string, string> = {
   'hypercar-founder': `${BUNDLE_ID}.hypercar_founder`,
+  'hypercar-regular': `${BUNDLE_ID}.hypercar_regular`,
   'founders-package': `${BUNDLE_ID}.founders_package`,
   'cast-pack-duo': `${BUNDLE_ID}.chad_pack`,
   'remove-ads': `${BUNDLE_ID}.remove_ads`,          // the app's own item (catalog-app.ts; PROJECT_OC_ADS.md)
@@ -43,7 +48,9 @@ function toLedger(ts: IapTransaction[]): Owned[] {
   const out: Owned[] = [];
   for (const t of ts) {
     const sku = t.revoked ? undefined : skuOf(t.productId), it = sku ? skuById(sku) : null;
-    if (it) for (const g of grantsAt(it, t.purchaseDate)) out.push({ entitlement: g, sku: it.sku, granted_at: t.purchaseDate });
+    // (a Founder Edition is the account's, not the phone's: its number, plaque and paint come from our server, withAccount
+    // below. Apple's word that somebody paid for one is worth the car itself until they sign in)
+    if (it) for (const g of it.limit ? ['car-oc-hyper'] : grantsAt(it, t.purchaseDate)) out.push({ entitlement: g, sku: it.sku, granted_at: t.purchaseDate });
   }
   return out;
 }
@@ -54,6 +61,7 @@ function precheck(req: CheckoutRequest): { ok: true; item: Sku } | { ok: false; 
   if (!item || !IAP_PRODUCTS[item.sku]) return { ok: false, code: 'refused', message: 'That item is not in the store.' };
   const sale = saleState(item);
   if (!sale.ok) return { ok: false, code: 'refused', message: sale.why };
+  if (item.sku === HYPERCAR_REGULAR_SKU && req.garage.includes('oc-hyper')) return { ok: false, code: 'refused', message: HAVE_IT };
   if (ageState() !== 'ok') return { ok: false, code: 'refused', message: 'The store is for players 13 and over.' };
   if (!req.adultOrGuardian) return { ok: false, code: 'invalid', message: item.min_age === 18 ? 'Tick the box to say you are 18 or over.' : 'Tick the box to say you are 18 or over, or that a parent or guardian has said yes.' };
   const car = carFor(item);
@@ -61,11 +69,86 @@ function precheck(req: CheckoutRequest): { ok: true; item: Sku } | { ok: false; 
   return { ok: true, item };
 }
 
+// ------------------------------------------------------------------------------------------- the numbered car
+/** what the app needs from the player's account and our server for a Founder Edition; src/ultra/cloud.ts attaches it when a
+ *  build has an account server, and without one the numbered car can't be bought in the app */
+export interface CarServer {
+  /** the signed-in account, '' when signed out */
+  account(): string;
+  signIn(): Promise<boolean>;
+  /** a number held for this account, until `until` (ISO time), before anything can be paid; or why not */
+  hold(sku: string): Promise<{ ok: true; until: string } | { ok: false; code: 'refused' | 'auth' | 'network' | 'sold_out'; message: string }>;
+  /** the player closed Apple's sheet: the number goes back */
+  release(sku: string): Promise<void>;
+  /** Apple's signed receipt, to our server: the same answer however often it is sent */
+  deliver(signedTransactionInfo: string): Promise<CarGrant>;
+  /** Apple's own list of this account's purchases, delivered again (Restore Purchases) */
+  redeem(): Promise<void>;
+  /** what the account owns, and its payments that got no number and that Apple hasn't refunded */
+  items(): Promise<{ owned: Owned[]; unnumbered: Unnumbered[] }>;
+}
+export interface CarGrant { edition: 'founder' | 'standard' | null; number: number | null; why?: 'none_left' | 'duplicate' | 'refunded'; test: boolean }
+export interface Unnumbered { id: string; why: 'none_left' | 'duplicate' }
+let cars: CarServer | null = null;
+export const attachCars = (s: CarServer) => { cars = s; };
+/** the account a Founder Edition would belong to: '' signed out, null when this build has no account server */
+export const carAccount = (): string | null => (cars && ultraNative() ? cars.account() : null);
+export const carSignIn = (): Promise<boolean> => cars?.signIn() ?? Promise.resolve(false);
+
+// payments that got no number, for the store to tell the player about until Apple refunds them (or they close the note)
+const UNNUMBERED = 'ocu.store.unnumbered', TOLD = 'ocu.store.unnumbered.told';
+export const unnumbered = (): Unnumbered[] => { const told = load<string[]>(TOLD, []); return load<Unnumbered[]>(UNNUMBERED, []).filter((u) => !told.includes(u.id)); };
+export const toldUnnumbered = (id: string) => save(TOLD, [...load<string[]>(TOLD, []), id].slice(-20));
+
+/** the ledger: what Apple says this Apple ID owns, with the account's own items over it (they carry the number). With no
+ *  answer from our server, the Founder Edition this phone already knew stays as it was */
+async function withAccount(apple: Owned[]): Promise<Owned[]> {
+  if (!cars?.account()) return apple;
+  const mine = await cars.items().catch(() => null);
+  if (mine) save(UNNUMBERED, mine.unnumbered);
+  const account = mine ? mine.owned : list().filter((o) => o.sku === HYPERCAR_SKU);
+  return [...apple.filter((o) => !account.some((a) => a.entitlement === o.entitlement)), ...account];
+}
+/** read the account's cars again (after signing in, or a purchase that finished while the app was closed) */
+export async function syncCars(): Promise<void> {
+  const b = bridge();
+  const apple = b ? await b.currentEntitlements().then((x) => toLedger(x.transactions), () => null) : [];
+  if (apple) grantIap(await withAccount(apple));
+}
+
+const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+async function buyNumbered(item: Sku): Promise<CheckoutResult> {
+  const b = ultraNative(), s = cars, productId = IAP_PRODUCTS[item.sku];
+  if (!b || !s) return { ok: false, code: 'refused', message: NOT_CONNECTED };
+  const account = s.account();
+  if (!account) return { ok: false, code: 'auth', message: 'Sign in first, so your number is saved to your account.' };
+  const price = await b.postMessage({ op: 'price', productId }).catch(() => null);
+  if (!price?.displayPrice) return { ok: false, code: 'network', message: 'The App Store could not be reached. Nothing was charged.' };
+  // (a product still at another price in App Store Connect is never sold at it)
+  if (price.cents !== String(item.price_cents)) return { ok: false, code: 'refused', message: 'The App Store has another price for this car, so it can\u2019t be sold right now. Nothing was charged.' };
+  // no hold, no payment
+  const hold = await s.hold(item.sku);
+  if (!hold.ok) return hold;
+  const t = await b.postMessage({ op: 'purchase', productId, account, price: price.displayPrice, cents: price.cents }).catch(() => null);
+  if (t?.status === 'cancelled') { await s.release(item.sku); return { ok: false, code: 'refused', message: 'Purchase cancelled. Nothing was charged.' }; }
+  if (t?.status === 'pending') return { ok: false, code: 'refused', message: `Waiting for a parent\u2019s OK (Ask to Buy). A number is held for you until ${clock(hold.until)}. If they say yes after that and all ${item.limit} are taken, you get the regular OC Hypercar, and we show you how to ask Apple for the money back.` };
+  // (no clear answer: the hold is left alone, because Apple may have taken the payment)
+  if (t?.status !== 'purchased' || t.productId !== productId) return { ok: false, code: 'network', message: 'The App Store didn\u2019t finish. If you were charged, your car arrives by itself in a few minutes, or tap Restore Purchases.' };
+  let got: CarGrant;
+  try { got = await s.deliver(t.signedTransactionInfo); } catch { return { ok: false, code: 'network', message: 'Apple took your payment, and our server hasn\u2019t answered yet. Your car is safe: it arrives by itself in a few minutes, or tap Restore Purchases.' }; }
+  await b.postMessage({ op: 'finish', account, id: t.id }).catch(() => undefined);       // (not finished: it is delivered again later, and gets the same answer)
+  await syncCars();
+  const gave = got.edition === 'founder' ? item : skuById(HYPERCAR_REGULAR_SKU)!;
+  if (got.why === 'none_left' || got.why === 'duplicate') toldUnnumbered(t.id);           // (the receipt says it now)
+  return { ok: true, receipt: { id: t.id, sku: item.sku, name: item.name, amount_cents: item.price_cents, currency: item.currency, at: new Date().toISOString(), test: got.test, grants: got.why === 'duplicate' ? [] : gave.grants.slice(), number: got.number, ...(got.why === 'none_left' || got.why === 'duplicate' ? { why: got.why } : {}) } };
+}
+
 export const APPLE_IAP: PaymentProvider = {
   id: 'apple-iap',
   async buy(req: CheckoutRequest): Promise<CheckoutResult> {
     const pre = precheck(req);
     if (!pre.ok) return pre;
+    if (pre.item.limit) return buyNumbered(pre.item);
     const b = bridge();
     if (!b) return { ok: false, code: 'refused', message: NOT_CONNECTED };
     let r: IapPurchase;
@@ -74,18 +157,19 @@ export const APPLE_IAP: PaymentProvider = {
     if (r.status === 'pending') return { ok: false, code: 'refused', message: 'Waiting for approval (Ask to Buy). Your items appear once it is approved.' };
     if (r.status === 'failed') return { ok: false, code: 'declined', message: r.message || 'The purchase did not go through. Nothing was charged.' };
     const owned = await b.currentEntitlements().then((x) => x.transactions, () => [r.transaction]);
-    grantIap(toLedger(owned.some((t) => t.transactionId === r.transaction.transactionId) ? owned : [...owned, r.transaction]));
+    grantIap(await withAccount(toLedger(owned.some((t) => t.transactionId === r.transaction.transactionId) ? owned : [...owned, r.transaction])));
     return { ok: true, receipt: { id: r.transaction.transactionId, sku: pre.item.sku, name: pre.item.name, amount_cents: pre.item.price_cents, currency: pre.item.currency, at: r.transaction.purchaseDate, test: false, grants: pre.item.grants.slice() } };
   },
   async restore(): Promise<RestoreResult> {
-    const b = bridge();
-    if (!b) return { ok: false, count: 0, message: 'Restore Purchases asks Apple for the items your Apple ID owns. In-App Purchase is not connected in this build yet (test mode), so there is nothing to restore.' };
+    const b = bridge(), mine = !!carAccount();
+    if (!b && !mine) return { ok: false, count: 0, message: 'Restore Purchases asks Apple for the items your Apple ID owns. In-App Purchase is not connected in this build yet (test mode), so there is nothing to restore.' };
     try {
-      await b.sync();
-      const items = toLedger((await b.currentEntitlements()).transactions);
+      if (b) await b.sync();
+      if (mine) await cars!.redeem();                       // (the Founder Edition: its receipt again, for its number)
+      const items = await withAccount(b ? toLedger((await b.currentEntitlements()).transactions) : []);
       grantIap(items);
-      const n = new Set(items.map((o) => o.sku)).size;
-      return { ok: true, count: items.length, message: n ? `${n} purchase${n === 1 ? '' : 's'} restored from your Apple ID.` : 'No purchases on this Apple ID.' };
+      const n = new Set(items.map((o) => o.sku)).size, number = !mine && items.some((o) => o.sku === HYPERCAR_SKU);
+      return { ok: true, count: items.length, message: (n ? `${n} purchase${n === 1 ? '' : 's'} restored from your Apple ID.` : 'No purchases on this Apple ID.') + (number ? ' Sign in to your account to get your Founder Edition\u2019s number back.' : '') };
     } catch {
       return { ok: false, count: 0, message: 'The App Store could not be reached. The items on this device still work offline.' };
     }
@@ -152,7 +236,8 @@ export async function ultraPrice(product: string): Promise<string | null> {
 // receipt from Transaction.unfinished. The provider ID makes retries harmless.
 export type VerifyUltra = (body: {op: 'apple'; signedTransactionInfo: string; approval?: string}) => Promise<unknown>;
 async function deliver(b: UltraNative, account: string, t: UltraReceipt, verify: VerifyUltra, approval?: string) {
-  if (!t.signedTransactionInfo || !t.id || !PRODUCTS.some(p => ultraId(p.id) === t.productId))
+  // (the numbered car comes this way too: the same signed receipt, to the same endpoint, which gives it its number)
+  if (!t.signedTransactionInfo || !t.id || !PRODUCTS.some(p => ultraId(p.id) === t.productId) && t.productId !== IAP_PRODUCTS[HYPERCAR_SKU])
     throw new Error('Unknown App Store purchase.');
   await verify({op: 'apple', signedTransactionInfo: t.signedTransactionInfo, approval});
   await b.postMessage({op: 'finish', account, id: t.id});

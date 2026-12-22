@@ -1,0 +1,78 @@
+// What the Store's two OC Hypercar cards show, for every kind of player and every answer from the store's server (owner,
+// 2026-12-21; owner-refs/briefs/founder-200-2026-12-21.md). Pure, with no imports but the run's size, so
+// tests/founder-200.mjs can walk through every case; src/ui/Store.tsx draws what it says. The rules:
+//   - one of the 200 can be bought by anyone who doesn't have one, the regular or the earned car no bar, while there is one;
+//   - a Founder Edition's owner is never offered the regular car, and nobody is sold a regular car they already have;
+//   - "how many are left" is the server's own count, shown only when the store is live and the server has answered; without an
+//     answer nothing is offered, because no number could be held;
+//   - no timers, no hurry, no number made up here.
+import { FOUNDER_LIMIT } from '../game/founder';
+
+/** the store's server, as this visit knows it: still asking, no answer, or what it said (`left`: from a live store only) */
+export type ServerSays = 'asking' | 'silent' | { live: boolean; onSale: string[]; left: number | null };
+export interface Visit {
+  /** test: this build charges nothing; live: Stripe; preview: the public build before live mode; app: the iPhone app */
+  shop: 'test' | 'live' | 'preview' | 'app';
+  server: ServerSays;
+  /** a checkout was told just now that all of them are taken */
+  told: boolean;
+}
+/** what this player has: the Founder Edition's plaque, the car from the store (either item), the car earned by driving */
+export interface Has { plaque: boolean; car: boolean; earned: boolean }
+
+export type FounderCard = { state: 'yours' | 'gone' | 'asking' | 'silent' | 'soon' } | { state: 'buy'; left: number | null };
+export function founderCard(has: Has, v: Visit, sku: string): FounderCard {
+  if (has.plaque) return { state: 'yours' };
+  if (v.shop === 'preview') return { state: 'soon' };
+  if (v.told) return { state: 'gone' };
+  if (v.shop !== 'live') return { state: 'buy', left: null };
+  if (v.server === 'asking' || v.server === 'silent') return { state: v.server };
+  if (!v.server.onSale.includes(sku)) return { state: 'soon' };
+  if (!v.server.live) return { state: 'buy', left: null };          // a live build on the server's test keys: no count
+  const left = v.server.left;
+  if (left === null || !Number.isInteger(left) || left < 0) return { state: 'silent' };
+  return left === 0 ? { state: 'gone' } : { state: 'buy', left };
+}
+
+/** nobody is sold a regular car they already have, however they came by it (the server can't see an earned one) */
+export const HAVE_IT = 'The OC Hypercar is in your garage already, so there is nothing to buy.';
+
+export type RegularCard = { state: 'hidden' | 'bought' | 'earned' | 'buy' | 'soon' };
+export function regularCard(has: Has, v: Visit, sku: string): RegularCard {
+  if (has.plaque) return { state: 'hidden' };
+  if (has.car) return { state: 'bought' };
+  if (has.earned) return { state: 'earned' };
+  if (v.shop === 'preview' || (v.shop === 'live' && typeof v.server === 'object' && !v.server.onSale.includes(sku))) return { state: 'soon' };
+  return { state: 'buy' };
+}
+
+// ------------------------------------------------------------------------------------------- the cards' words
+/** the line over the Founder Edition's name */
+export const runLine = (c: FounderCard) => (c.state === 'gone' ? `All ${FOUNDER_LIMIT} are taken` : c.state === 'buy' && c.left !== null ? `${c.left} of ${FOUNDER_LIMIT} left` : `${FOUNDER_LIMIT} made, ever`);
+/** the free way, said on both cards */
+export const FREE_ROUTE = '400 active miles and a 4:00 Heat 5 chase, with no deadline';
+export const founderFree = (has: Has) => (has.earned ? 'You earned the OC Hypercar free by driving. This one drives the same: it adds the number and the look.'
+  : has.car ? 'You have the regular OC Hypercar. This one drives the same: it adds the number and the look.'
+  : `Free instead: earn the regular OC Hypercar by driving. ${FREE_ROUTE[0].toUpperCase() + FREE_ROUTE.slice(1)}.`);
+export const regularFree = (c: RegularCard) => (c.state === 'earned' ? 'You earned it free by driving. It\u2019s yours for good.'
+  : c.state === 'bought' ? 'It\u2019s in your garage. Everyone can also earn it free by driving.'
+  : `Free instead: earn it by driving. ${FREE_ROUTE[0].toUpperCase() + FREE_ROUTE.slice(1)}.`);
+/** in place of the Founder Edition's Buy button */
+export const founderStop: Record<'gone' | 'asking' | 'silent', string> = {
+  gone: `All ${FOUNDER_LIMIT} are taken`,
+  asking: 'Checking how many are left',
+  silent: 'The store isn\u2019t answering, so no number can be held for you right now.',
+};
+/** a payment through Apple that found no number left (Apple gives refunds itself): what happened, said plainly */
+export const APPLE_REFUND_URL = 'https://reportaproblem.apple.com';
+export const noNumber = {
+  title: `All ${FOUNDER_LIMIT} were taken before your payment went through`,
+  what: 'You paid for a Founder Edition, and there was no number left to give you. You have the regular OC Hypercar now: the same car, without the number and the founder look.',
+  how: ['Open reportaproblem.apple.com and sign in with your Apple ID.', 'Choose "Request a refund", then the OC Hypercar Founder Edition.', 'Apple decides. If it refunds you, the car goes back too.'],
+};
+/** ...and one for a player who already had a number */
+export const secondNumber = {
+  title: 'You already have a Founder Edition',
+  what: 'This second payment gave you nothing new: it is one to a player.',
+  how: [...noNumber.how.slice(0, 2), 'Apple decides. Your Founder Edition and its number stay yours.'],
+};

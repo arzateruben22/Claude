@@ -176,7 +176,7 @@ export class ProfileBook {
   // Hypercar by Founders' Road or the store. Kept so older callers get a plain answer.
   buy(id: string): string | null {
     if (this.p.vehicles.includes(id)) return 'Already in your garage';
-    return id === 'oc-hyper' ? 'The OC Hypercar comes from Founders\' Road or the Founder Edition'
+    return id === 'oc-hyper' ? 'The OC Hypercar comes from Founders\' Road, free by driving, or from the Store'
       : id === 'rossini-corsa' ? 'The Tempesta comes only from After Hours Cases, free by case 4 through play: never by cash'
       : 'Cars open by miles driven now, not by cash';
   }

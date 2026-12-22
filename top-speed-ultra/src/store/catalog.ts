@@ -12,9 +12,10 @@ import { carById } from '../game/cars';
 import { APP_ITEMS } from './catalog-app';
 import { IOS_APP } from '../platform';
 
-// The one founder window (src/store/founder.json): the Founder Pack and the OC Hypercar Founder Edition are sold until
-// the last second of March 31, 2027, Pacific time (moved from December 31, 2026, owner 2026-12-15). catalog.json's founder items name it ("FOUNDER_UNTIL"); the
-// server's copy and the checker read the same file.
+// The one founder window (src/store/founder.json), to the last second of March 31, 2027, Pacific time (moved from December
+// 31, 2026, owner 2026-12-15): the Founders Package's founder extras come with a purchase made inside it, and the old
+// Founder Pack, unlisted, names it ("FOUNDER_UNTIL"). The OC Hypercar Founder Edition left it on 2026-12-21: it is a run of
+// 200 with no end date. The server's copy and the checker read the same file.
 export const FOUNDER_UNTIL: string = founderJson.FOUNDER_UNTIL;
 
 export type Kind = 'pack' | 'livery' | 'kit' | 'style' | 'tip' | 'club' | 'app';   // app: an iPhone app item (catalog-app.ts)
@@ -30,7 +31,12 @@ export interface Sku {
   mode: 'payment' | 'subscription';
   interval?: 'month' | 'year';
   window?: { until: string };
-  serial?: boolean;                // the server numbers each sale (migration 0002); the device never does
+  serial?: boolean;                // the server numbers each sale (migration 0008); the device never does
+  limit?: number;                  // how many are made, ever: the server holds one for the player before any payment opens
+  line?: string;                   // what it is, in one short line, for its card
+  // what this edition has in the game beyond its grants, a line each. Shown, and the item sold for real money, only once
+  // in_game says it is there (nothing is sold before it exists); tools/store-check-catalog.mjs wants the file that draws it
+  looks?: { text: string; in_game: boolean; file: string | null }[];
   custom_amount?: { minimum_cents: number; preset_cents: number; maximum_cents: number };
   grants: string[];
   // granted too when the purchase is made by FOUNDER_UNTIL, never after (owner, 2026-12-15, option A: the Founders
@@ -40,7 +46,7 @@ export interface Sku {
   available: boolean;
   // shown in the store? Absent means yes. false: kept in the catalog (what it granted still works for anyone who owns
   // it, and the server can restore it) but not shown and not sold (the owner's trim, 2026-11-16, updated 2026-11-17:
-  // the store shows the character pack, the Founders package and the OC Hypercar Founder Edition only)
+  // the store shows the character pack, the Founders package and the OC Hypercar, a Founder Edition or the regular one)
   listed?: boolean;
   unavailable_reason?: string;     // why it can't be sold yet, in words the store shows
   caveat?: string;                 // a note for the owner (not shown in the store)
@@ -108,7 +114,9 @@ export const grantsAt = (s: Pick<Sku, 'grants' | 'founder_grants'>, at: string |
 export const founderOpen = (now = Date.now()) => now <= Date.parse(FOUNDER_UNTIL);
 export const entById = (id: string) => ENTS.get(id) ?? null;
 export const FOUNDER_SKU = 'founder-pack-2026';
+// the OC Hypercar, two ways (owner, 2026-12-21): one of 200 numbered Founder Editions, or the regular car, no limit
 export const HYPERCAR_SKU = 'hypercar-founder';
+export const HYPERCAR_REGULAR_SKU = 'hypercar-regular';
 // the Founder Pack's successor (the owner, 2026-11-17: the Colour Studio merged into it), coming soon
 export const FOUNDERS_SKU = 'founders-package';
 
@@ -119,19 +127,18 @@ export const CAR_NAMES: Record<string, string> = Object.fromEntries(['rossini-gt
 export const listed = (s: Pick<Sku, 'listed'>) => s.listed !== false;
 // The store's one list, in the owner's order (2026-11-16: "remove any additional store options other than the chad
 // package, oc hypercar, and color kit"; 2026-11-17: the colour kit merged into the Founders package): every listed sku,
-// a character pack (a listed `pack` that is neither of the two founder items, like claude/cast's two-character pack
-// once that branch merges) first, then the Founders package, then the OC Hypercar Founder Edition, then the rest, each
-// group in catalog order. Nothing is added here: an item shows only by being in catalog.json and listed (store-order.ts,
-// a pure rule the suite checks on its own).
+// a character pack (a listed `pack` that is none of the others, like claude/cast's two-character pack once that branch
+// merges) first, then the Founders package, then the OC Hypercar's two items side by side (the Founder Edition, then the
+// regular one), then the rest, each group in catalog order. Nothing is added here: an item shows only by being in
+// catalog.json and listed (store-order.ts, a pure rule the suite checks on its own).
 export { storeOrder };
-export const STORE_LIST: Sku[] = storeOrder(CATALOG.filter(listed), HYPERCAR_SKU, FOUNDERS_SKU);
+export const STORE_LIST: Sku[] = storeOrder(CATALOG.filter(listed), [HYPERCAR_SKU, HYPERCAR_REGULAR_SKU], FOUNDERS_SKU);
 
 // on sale right now? (listed, available, and inside its window if it has one)
 export function saleState(s: Sku, now = Date.now()): { ok: true } | { ok: false; why: string } {
   if (!listed(s)) return { ok: false, why: 'Not in the store.' };
   if (!s.available) return { ok: false, why: s.unavailable_reason ?? 'Not on sale yet: it goes on sale once it is in the game.' };
-  // "never sold again" is the Founder Pack's promise only: for the OC Hypercar Founder Edition, what it covers is the
-  // owner's open decision (PROJECT_OC_MONETIZATION.md §12), so its copy gives the end date and no more
+  // (the old Founder Pack is the one item with a window; the OC Hypercar has none)
   if (s.window && now > Date.parse(s.window.until)) return { ok: false, why: `${s.name} was sold until ${windowDate(s)}${s.sku === FOUNDER_SKU ? ' and is never sold again' : ''}.` };
   return { ok: true };
 }
@@ -160,14 +167,15 @@ export function carFor(s: Sku): string | null {
   return cars.size === 1 && s.grants.every((g) => !!ENTS.get(g)?.car) ? [...cars][0] : null;
 }
 
-// every grant works through a code path the game has today (cosmetics.json's 'ready'); live mode sells only these
-export const grantsReady = (s: Sku) => s.grants.every((g) => ENTS.get(g)?.status === 'ready');
+// every grant works through a code path the game has today (cosmetics.json's 'ready') and every one of its looks is in the
+// game; live mode sells only these
+export const grantsReady = (s: Sku) => s.grants.every((g) => ENTS.get(g)?.status === 'ready') && (s.looks ?? []).every((l) => l.in_game);
 
 // a short line for each grant: what it is, for the item card
 export function grantLine(e: Entitlement): string {
   switch (e.type) {
     case 'paint': return `${e.name} paint (${e.sub ? e.sub.toLowerCase() : e.finish})${e.leds ? `, ${e.leds.name} lights` : ''}${e.caliper ? `, ${e.caliper.name.toLowerCase()} calipers` : ''}`;
-    case 'plaque': return `${e.name}, numbered`;
+    case 'plaque': return `${e.name}, with your own number`;
     case 'wheels': return `${e.name} wheels, ${e.caliper?.name.toLowerCase()} calipers`;
     case 'style': return `${e.name}: ${[e.gloves?.name ?? 'bare hands', e.watch ? `the ${e.watch.model} watch` : '', e.sleeve?.name.toLowerCase()].filter(Boolean).join(', ')}`;
     case 'badge': return `${e.name} badge`;

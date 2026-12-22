@@ -57,7 +57,7 @@ import { EYE } from '../preview/car-mats';
 import { restyleCar } from '../preview/car';
 import type { PaintFinish, CaliperLook } from '../preview/car';
 import { scarlattaRimDepth } from '../preview/scarlatta-wheel';
-import { FOUNDER_CAR, FOUNDER_UNTIL, GLACIER_SILVER, FOUNDER_ICE, founderSerial, setFounderSerial, plaqueLine, plaqueNumber, finishesFor, paintFor as founderPaint } from './founder';
+import { FOUNDER_CAR, FOUNDER_LIMIT, GLACIER_SILVER, FOUNDER_ICE, founderSerial, setFounderSerial, plaqueLine, plaqueNumber, finishesFor, hypercarFrom, editionOf, paintFor as founderPaint, type HypercarFrom } from './founder';
 import { Traffic, PlayerView, PassEvent } from './traffic/Traffic';
 import { Environment } from './env/Environment';
 import { AudioEngine, MUSIC_BUS } from './audio/AudioEngine';
@@ -91,7 +91,7 @@ const fmtClock = (t: number) => `${Math.floor(Math.max(0, t) / 60)}:${String(Mat
 import { equippedPaint } from '../store/locker';
 import { carFinish, watchFinish, OWN_STAGE_SLOTS, type CarFinish } from '../ultra/finish';
 import { onStoreChange } from '../store/bus';
-import { serialOf } from '../store/entitlements';
+import { has, serialOf } from '../store/entitlements';
 import { VENUES, Venue, VenueId, VenueExit, VenueRamp, venueByName, venueRamps, venueRoute, toStreet, venueQuality, venueClock } from './venues';
 import { mountVenue, prepareVenue } from './onfoot';
 import { CabinStep } from './CabinStep';
@@ -1521,7 +1521,7 @@ export class Game {
     return this.renderer.domElement;
   }
   // The cars only the store gives, into the garage outside the slot count (entitlements.ts storeCars, profile
-  // setStoreCars): the OC Hypercar Founder Edition while its grant is owned, and the Rossini Scarlatta while the pack's
+  // setStoreCars): the OC Hypercar while its grant is owned (a Founder Edition or the regular one), and the Rossini Scarlatta while the pack's
   // car is unlocked (castPack.ts: its grant, or a test-mode build's TEST switch). One that is no longer held leaves the
   // garage, and the chosen car falls back to the first you own. Returns whether the garage changed.
   private syncStoreCars(): boolean {
@@ -2047,7 +2047,7 @@ export class Game {
   }
   get founder() {
     return {
-      car: FOUNDER_CAR, until: FOUNDER_UNTIL, serial: founderSerial(), plaque: plaqueLine(), number: plaqueNumber(),
+      car: FOUNDER_CAR, made: FOUNDER_LIMIT, from: this.hypercarFrom, serial: founderSerial(), plaque: plaqueLine(), number: plaqueNumber(),
       paint: GLACIER_SILVER, led: FOUNDER_ICE,
       finishes: Object.fromEntries(CARS.map((c) => [c.id, finishesFor(c.id).map((f) => f.name)])),
       ledCars: CAR_IDS.filter((id) => shapeFor(id).led?.color === FOUNDER_ICE.core),   // (the Scarlatta's strips are its own gold)
@@ -4874,12 +4874,14 @@ export class Game {
   get trafficTier() { return this.runDiff && this.mode !== 'free' ? this.runDiff : tierOf(this.density, this.mode); }
   /** what a run's own pay is multiplied by: 1.5 on Extreme (progress.ts TIER_CASH) */
   get cashMult() { return TIER_CASH[this.trafficTier]; }
-  /** which edition of the OC Hypercar this player has: the paid Founder Edition (its plaque, Glacier Silver and Founder
-   *  Ice lights; owner mode counts), the standard car earned on Founders' Road, or null (not yours) */
-  get hypercarEdition(): 'founder' | 'standard' | null {
-    if (this.settings.owner || storeCars().owned.includes(FOUNDER_CAR)) return 'founder';
-    return this.progress.hypercarEarned() ? 'standard' : null;
+  /** how this player comes by the OC Hypercar (founder.ts hypercarFrom): a Founder Edition, earned on Founders' Road, the
+   *  regular one bought in the store, or null (not yours) */
+  get hypercarFrom(): HypercarFrom {
+    return hypercarFrom({ owner: this.settings.owner, plaque: has('plaque-founder-edition'), car: storeCars().owned.includes(FOUNDER_CAR), earned: this.progress.hypercarEarned() });
   }
+  /** which edition that is: the Founder Edition (its numbered plaque, Glacier Silver and Founder Ice lights; owner mode
+   *  counts), the standard car (earned, or the regular one from the store), or null */
+  get hypercarEdition(): 'founder' | 'standard' | null { return editionOf(this.hypercarFrom); }
 
   // ----------------------------------------------------------------------------------------- the venues (Phase 3a)
   // Routed visits use the Anaheim parking aisle. The optional shortcut

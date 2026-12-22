@@ -6,6 +6,7 @@
 //
 //   has(id), list(), restore(), onStoreChange(fn) (from ./bus) for the change event the game listens to.
 //   serialOf(id): the Founder Edition number the server wrote on that entitlement row, or null (never made up here).
+//     The plaque's grant ('plaque-founder-edition') is the one that makes an OC Hypercar a Founder Edition.
 //   storeCars() and syncGarage(book): the cars the store grants, put in the garage outside the slot count.
 //   ULTRA_ENTITLEMENT and ultraUnlocked(): the Ultra graphics mode's flag (decision 15), for the graphics-modes lane.
 import { CONFIG, sbHeaders } from './config';
@@ -14,8 +15,8 @@ import { current, accessToken } from './account';
 import { skuById, COSMETICS } from './catalog';
 import { IOS_APP } from '../platform';
 
-// serial: the number the stripe-webhook assigned when the payment succeeded (migration 0002). Test purchases have
-// none: only the server numbers a sale.
+// serial: the number the server gave when the payment succeeded (migration 0008), 1 to 200. Test purchases have none:
+// only the server numbers a sale.
 export interface Owned { entitlement: string; sku: string; granted_at: string; serial?: number | null }
 export interface Receipt {
   id: string;                     // OCU-TEST-… in test mode, the Stripe Checkout Session id live
@@ -28,6 +29,9 @@ export interface Receipt {
   test: boolean;
   grants: string[];
   roll_name?: string | null;
+  number?: number | null;         // a Founder Edition's number, as the server gave it; null: a test purchase (none)
+  // (the app) paid through Apple for a Founder Edition, but no number was given: none were left, or the player had one
+  why?: 'none_left' | 'duplicate';
 }
 
 const OWNED_KEY = 'ocu.store.owned';          // { [userId]: { items, at } }: the test ledger, or the live cache
@@ -45,9 +49,6 @@ export function serialOf(id: string): number | null {
   const n = mine().find((o) => o.entitlement === id)?.serial;
   return typeof n === 'number' && Number.isInteger(n) && n >= 1 ? n : null;
 }
-// No. 0000 is owner mode's test number (PROJECT_OC_HYPERCAR.md §7); a sale's number starts at 0001
-export const OWNER_TEST_SERIAL = 0;
-export const serialLabel = (n: number) => n === OWNER_TEST_SERIAL ? 'No. 0000 · TEST' : `No. ${String(n).padStart(4, '0')}`;
 
 // The cars the store grants (cosmetics.json: type 'car' with a `vehicle`, `outside_slots` and `sell_back: false`).
 // `all` are the vehicles only the store gives; `owned` are those the signed-in account owns right now.

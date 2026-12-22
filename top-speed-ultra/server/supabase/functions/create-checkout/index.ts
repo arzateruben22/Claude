@@ -1,35 +1,61 @@
 // create-checkout: the only way into a live purchase.
 //
-//   GET   -> { livemode, on_sale: [sku...] }   what may be bought right now (the store greys out the rest)
+//   GET   -> { livemode, on_sale: [sku...], left? }   what may be bought right now (the store greys out the rest), and, with
+//            live Stripe keys, how many of the limited item are left: { 'hypercar-founder': 37 }, by the database's count
 //   POST  { sku, roll_name?, adult_or_guardian, renewal_agreed? }  with the player's Supabase access token
 //         -> { url }   Stripe Checkout's hosted page for that one item
+//   POST  { sku, adult_or_guardian, pay: 'apple' }   the limited item in the iPhone app, before Apple's sheet opens
+//         -> { held: true, until }   a number is held for this account until then
+//   POST  { sku, release: true, pay?: 'apple' }   the player changed their mind -> { released }
 //
 // The page sends a sku, never a price: the price, the grants, the mode and the window all come from this server's
 // copy of the catalog (_shared/catalog.json). Checks, in order: a valid sign-in; the item exists, is available, is
-// inside its window (FOUNDER_UNTIL for the two founder offers, checked here with the server's clock, never the
-// device's; the webhook checks it again against the session's creation time) and, with live Stripe keys, is built
-// and in the game; the player's profile says 13 or over;
-// the 18-or-guardian box was ticked (and, for a subscription, the renewal terms); the player doesn't already own
-// everything it grants. Then a Checkout Session: client_reference_id = the user's id, metadata.sku, success and
-// cancel URLs from SITE_URL. Deploy with --no-verify-jwt (the function checks the token itself; see README).
+// inside its window if it has one (checked here with the server's clock, never the device's; the webhook checks it again
+// against the session's creation time) and, with live Stripe keys, is built and in the game; the player's profile says 13
+// or over; the 18-or-guardian box was ticked (and, for a subscription, the renewal terms); the player doesn't already own
+// everything it grants. Then, for the 200 Founder Editions, a number is held for this player (_shared/cars.ts reserve): no
+// hold, no payment page, and the hold outlives the page. Then a Checkout Session: client_reference_id = the user's id,
+// metadata.sku, success and cancel URLs from SITE_URL. Deploy with --no-verify-jwt (the function checks the token itself;
+// see README).
 import { SKUS, skuById, sellable, stripeLive, cors, json, rest, userFrom, stripe, env } from '../_shared/store.ts';
+import { FOUNDER, PAGE_SECONDS, reserve, keepPage, releaseHold, closePage, giveBack, founderLeft, type Stop } from '../_shared/cars.ts';
 
 const ROLL = /^[\p{L}\p{N} .'-]{1,24}$/u;
+// why the checkout for a limited item didn't open, in words, and as a code the store acts on
+const STOP: Record<Stop, { status: number; error: (made: number) => string }> = {
+  sold_out: { status: 409, error: (n) => `All ${n} are taken. Nothing was charged.` },
+  owned: { status: 409, error: () => 'You already have a Founder Edition. It is one to a player.' },
+  too_many: { status: 429, error: () => 'You have opened this checkout ten times today. Try again tomorrow. Nothing was charged.' },
+  paid: { status: 409, error: () => 'Your payment for this car has already gone through. It arrives in a minute or two: tap Restore purchases.' },
+  down: { status: 502, error: () => 'The checkout could not start. Nothing was charged. Try again in a moment.' },
+};
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
-  if (req.method === 'GET') return json(req, 200, { livemode: stripeLive(), on_sale: SKUS.filter((s) => sellable(s).ok).map((s) => s.sku) });
+  if (req.method === 'GET') {
+    // the count is the real run's, so it is told only when the store is live
+    const left = stripeLive() ? await founderLeft() : null;
+    return json(req, 200, { livemode: stripeLive(), on_sale: SKUS.filter((s) => sellable(s).ok).map((s) => s.sku), ...(left === null ? {} : { left: { [FOUNDER]: left } }) });
+  }
   if (req.method !== 'POST') return json(req, 405, { error: 'POST only' });
-  if (!env('STRIPE_SECRET_KEY') || !env('SITE_URL')) return json(req, 503, { error: 'The store is not set up yet.' });
+
+  let body: { sku?: unknown; roll_name?: unknown; adult_or_guardian?: unknown; renewal_agreed?: unknown; pay?: unknown; release?: unknown };
+  try { body = await req.json(); } catch { return json(req, 400, { error: 'Bad request.' }); }
+  if (!body || typeof body !== 'object') return json(req, 400, { error: 'Bad request.' });
+  const apple = body.pay === 'apple';
+  if (!apple && (!env('STRIPE_SECRET_KEY') || !env('SITE_URL'))) return json(req, 503, { error: 'The store is not set up yet.' });
 
   const user = await userFrom(req);
   if (!user) return json(req, 401, { error: 'Sign in again to buy.' });
 
-  let body: { sku?: unknown; roll_name?: unknown; adult_or_guardian?: unknown; renewal_agreed?: unknown };
-  try { body = await req.json(); } catch { return json(req, 400, { error: 'Bad request.' }); }
   const item = skuById(body.sku);
-  const sale = sellable(item, Date.now());                    // the founder window, on the server's clock
+  // Apple's purchases are its sandbox's until the owner says live, whatever the Stripe keys are (_shared/apple.ts)
+  const test = apple || !stripeLive();
+  if (body.release === true) return json(req, 200, { released: !!item?.limit && await giveBack(user.id, item, test) });
+
+  const sale = sellable(item, Date.now());                    // an item's window, on the server's clock
   if (!sale.ok || !item) return json(req, 409, { error: sale.ok ? 'That item is not in the store.' : sale.why });
+  if (apple && !item.limit) return json(req, 400, { error: 'Only the numbered car is held here before Apple takes the payment.' });
   if (body.adult_or_guardian !== true) return json(req, 400, { error: 'Tick the box to say you are 18 or over, or that a parent or guardian has said yes.' });
   if (item.mode === 'subscription' && body.renewal_agreed !== true) return json(req, 400, { error: 'Tick the box to agree to the renewal terms.' });
 
@@ -37,9 +63,20 @@ Deno.serve(async (req: Request) => {
   if (!prof.ok) return json(req, 502, { error: 'The store could not check your account. Try again.' });
   if (!prof.data[0]?.is_13_plus) return json(req, 403, { error: 'The store is for players 13 and over.' });
 
-  if (item.kind !== 'tip') {
+  // (a limited item asks the ledger instead, below: a number is what makes it yours)
+  if (item.kind !== 'tip' && !item.limit) {
     const own = await rest<{ entitlement: string }[]>('GET', `entitlements?user_id=eq.${user.id}&revoked_at=is.null&select=entitlement`);
     if (own.ok && item.grants.every((g) => own.data.some((o) => o.entitlement === g))) return json(req, 409, { error: 'You already have everything in this item.' });
+  }
+
+  // one of the 200: a number is held for this player before anything can be paid
+  let hold = '';
+  if (item.limit) {
+    const r = await reserve(user.id, item, test, apple ? 'app' : 'web');
+    if ('stop' in r) return json(req, STOP[r.stop].status, { error: STOP[r.stop].error(item.limit), code: r.stop });
+    if ('url' in r) return json(req, 200, { url: r.url });    // the page they already have open
+    if (apple) return json(req, 200, { held: true, until: r.until });
+    hold = r.hold;
   }
 
   const site = env('SITE_URL'), sep = site.includes('?') ? '&' : '?';
@@ -62,7 +99,7 @@ Deno.serve(async (req: Request) => {
       },
     };
   }
-  const s = await stripe<{ id: string; url: string }>('POST', 'checkout/sessions', {
+  const session = {
     mode: item.mode,
     line_items: [line],
     client_reference_id: user.id,
@@ -72,10 +109,24 @@ Deno.serve(async (req: Request) => {
     metadata: meta,
     payment_intent_data: item.mode === 'payment' ? { metadata: { sku: item.sku, user_id: user.id } } : undefined,
     subscription_data: item.mode === 'subscription' ? { metadata: { sku: item.sku, user_id: user.id } } : undefined,
-  });
+    // a held number: the page closes before the hold does, and takes cards (Apple Pay and Google Pay with them), which pay
+    // at once: a bank debit would settle days after the number went back
+    ...(hold ? { expires_at: Math.floor(Date.now() / 1000) + PAGE_SECONDS, payment_method_types: ['card'] } : {}),
+  };
+  let s: { ok: boolean; status: number; data: { id?: string; url?: string; error?: { message?: string } } };
+  try { s = await stripe('POST', 'checkout/sessions', session, hold ? `hold-${hold}` : undefined); }
+  catch (e) { s = { ok: false, status: 0, data: { error: { message: String(e) } } }; }
   if (!s.ok || !s.data.url) {
     console.error('stripe: checkout session failed', s.status, s.data.error?.message);
+    if (hold) await releaseHold(hold);
     return json(req, 502, { error: 'The checkout could not start. Try again in a moment.' });
+  }
+  // the page goes on its hold before the player gets it. If that can't be written, the page is closed: a page nobody
+  // remembers could be paid after its number went back
+  if (hold && !(await keepPage(hold, String(s.data.id)))) {
+    await closePage(String(s.data.id));
+    await releaseHold(hold);
+    return json(req, 502, { error: STOP.down.error(0), code: 'down' });
   }
   return json(req, 200, { url: s.data.url });
 });

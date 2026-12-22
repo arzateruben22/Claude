@@ -1,4 +1,5 @@
--- Row-level security probe for 0001_oc_ultra_store.sql and 0002_founder_serials.sql (run-local.sh). Each refused write below is expected.
+-- Row-level security probe for 0001_oc_ultra_store.sql, 0002_founder_serials.sql and 0008_founder_200.sql (run-local.sh).
+-- Each refused write below is expected.
 \set ON_ERROR_STOP 0
 \set A '11111111-1111-1111-1111-111111111111'
 \set B '22222222-2222-2222-2222-222222222222'
@@ -44,14 +45,14 @@ reset role;
 set role authenticated; set request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}';
 select 'A live entitlements after refund: ' || count(*) from entitlements where revoked_at is null;
 -- ------------------------------------------------------------------------------------------- 0002: serial numbers
--- the webhook (service role) records an OC Hypercar Founder Edition purchase for A and one for B, grants the car and
--- numbers each through assign_serial (a second call for the same purchase gets the same number)
+-- the webhook (service role) records an OC Hypercar Founder Edition purchase for A and one for B, and settles each through
+-- settle_purchase (0008; it took assign_serial's place), which grants the car and gives the number (a second call for the
+-- same purchase gets the same number)
 set role service_role;
-insert into purchases (user_id, sku, stripe_session_id, stripe_payment_intent, amount_cents, currency) values (:'A', 'hypercar-founder', 'cs_test_A2', 'pi_A2', 499, 'usd'), (:'B', 'hypercar-founder', 'cs_test_B2', 'pi_B2', 499, 'usd');
-insert into entitlements (user_id, entitlement, sku) values (:'A', 'car-oc-hyper', 'hypercar-founder'), (:'B', 'car-oc-hyper', 'hypercar-founder');
-select 'service: assign_serial for A = ' || assign_serial((select id from purchases where stripe_session_id = 'cs_test_A2'));
-select 'service: assign_serial for B = ' || assign_serial((select id from purchases where stripe_session_id = 'cs_test_B2'));
-select 'service: assign_serial for A again = ' || assign_serial((select id from purchases where stripe_session_id = 'cs_test_A2'));
+insert into purchases (user_id, sku, stripe_session_id, stripe_payment_intent, amount_cents, currency) values (:'A', 'hypercar-founder', 'cs_test_A2', 'pi_A2', 2499, 'usd'), (:'B', 'hypercar-founder', 'cs_test_B2', 'pi_B2', 2499, 'usd');
+select 'service: settle_purchase for A = ' || settle_purchase((select id from purchases where stripe_session_id = 'cs_test_A2'), array['car-oc-hyper'])::text;
+select 'service: settle_purchase for B = ' || settle_purchase((select id from purchases where stripe_session_id = 'cs_test_B2'), array['car-oc-hyper'])::text;
+select 'service: settle_purchase for A again = ' || settle_purchase((select id from purchases where stripe_session_id = 'cs_test_A2'), array['car-oc-hyper'])::text;
 reset role;
 -- player A: reads their own number (in serials and on the entitlement row) and nothing else; every write and call is refused
 set role authenticated; set request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}';
@@ -63,7 +64,7 @@ update serials set retired_at = now() where true;
 delete from serials where true;
 update serial_counters set next = 1 where true;
 update entitlements set serial = 1 where entitlement = 'car-oc-hyper';
-select assign_serial((select id from purchases where stripe_session_id = 'cs_test_A2'));
+select settle_purchase((select id from purchases where stripe_session_id = 'cs_test_A2'), array['car-oc-hyper']);
 select retire_serial();
 select 'A serials after write attempts: ' || coalesce(string_agg(serial || case when retired_at is null then ' live' else ' retired' end, ','), 'none') from serials;
 reset role;
@@ -73,7 +74,7 @@ select 'anon reads serials: ' || count(*) from serials;
 select 'anon reads serial_counters: ' || count(*) from serial_counters;
 insert into serials (sku, serial, user_id) values ('hypercar-founder', 98, :'A');
 update serial_counters set next = 1 where true;
-select assign_serial('00000000-0000-0000-0000-000000000000');
+select settle_purchase('00000000-0000-0000-0000-000000000000', array['car-oc-hyper']);
 select retire_serial();
 reset role;
 -- a refund (service role) retires A's number and clears it from A's car row; B's stays
@@ -85,3 +86,42 @@ select 'A serials after refund: ' || string_agg(serial || case when retired_at i
 select 'A car row after refund: ' || coalesce(serial::text, 'no number') from entitlements where entitlement = 'car-oc-hyper';
 reset role;
 select 'ledger (owner view): ' || string_agg(serial || case when retired_at is null then ' live' else ' retired' end, ', ' order by serial) || '; counter next ' || (select next from serial_counters where sku = 'hypercar-founder') from serials;
+-- ------------------------------------------------------------------------------------------- 0008: the 200 and their holds
+-- the checkout function (service role) holds a number for B, who already has one (refused), and for a new player, C
+\set C '33333333-3333-3333-3333-333333333333'
+insert into auth.users values (:'C', 'c@example.com') on conflict do nothing;
+set role service_role;
+select 'service: a hold for B, who has a number = ' || take_hold(:'B', 'hypercar-founder', 'web', 2700)::text;
+select 'service: a hold for C = ' || (take_hold(:'C', 'hypercar-founder', 'web', 2700) ? 'hold');
+select 'service: holds live = ' || count(*) from serial_holds where expires_at > now();
+reset role;
+-- player A: can't read, take, move, extend or drop a hold, theirs or anyone's, and can't run any of its functions. The
+-- count is the one thing they may read
+set role authenticated; set request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}';
+select 'A reads the count: ' || founder_left();
+select 'A reads holds: ' || count(*) from serial_holds;
+insert into serial_holds (sku, user_id, hold, channel, taken_at, expires_at, tries, tries_from) values ('hypercar-founder', :'A', '00000000-0000-0000-0000-00000000000a', 'web', now(), now() + interval '1 year', 1, now());
+update serial_holds set user_id = :'A' where user_id = :'C';
+update serial_holds set expires_at = now() + interval '1 year' where true;
+delete from serial_holds where true;
+select take_hold(:'A', 'hypercar-founder', 'web', 7200);
+select take_hold(:'C', 'hypercar-founder', 'web', 7200);
+select hold_page('00000000-0000-0000-0000-00000000000a', 'cs_mine');
+select release_hold('00000000-0000-0000-0000-00000000000a');
+select 'A reads the owner''s Apple list: ' || count(*) from apple_no_number;
+update purchases set settled_at = null, status = 'paid' where true;
+reset role;
+-- an anonymous visitor: the count, and nothing else
+set role anon; reset request.jwt.claims;
+select 'anon reads the count: ' || founder_left();
+select 'anon reads holds: ' || count(*) from serial_holds;
+select take_hold('00000000-0000-0000-0000-000000000000', 'hypercar-founder', 'web', 60);
+select release_hold(null, 'cs_any');
+select 'anon reads the owner''s Apple list: ' || count(*) from apple_no_number;
+reset role;
+-- the run is 200, whoever edits it (the owner's own role here): the counter's cap, and a number past it
+update serial_counters set cap = 201 where sku = 'hypercar-founder';
+update serial_counters set cap = null where sku = 'hypercar-founder';
+update serial_counters set next = 202 where sku = 'hypercar-founder';
+insert into serials (sku, serial) values ('hypercar-founder', 201);
+select 'the run (owner view): cap ' || cap || ', next ' || next || '; left ' || founder_left() from serial_counters where sku = 'hypercar-founder';

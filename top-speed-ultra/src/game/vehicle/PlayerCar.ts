@@ -28,6 +28,7 @@ import { Kit, mat } from '../../preview/car-kit';
 import { bodyFor } from '../../preview/car-body';
 import type { CarBody } from '../../preview/car-body';
 import { CarId, shapeFor, rearR, seatOffset } from '../../preview/car-shape';
+import { FOUNDER_CAR, plaqueNumber } from '../founder';
 import { EYE, WHEEL_MAX } from '../../preview/spec';
 import { WAKE, WAKE_SECONDS, wakeAt } from '../../preview/car-wake';
 import { scarlattaGrip } from '../../preview/scarlatta-wheel';
@@ -161,6 +162,7 @@ export class PlayerCar {
   stats = { buildMs: 0, carMs: 0, cockpitMs: 0, handsMs: 0 };
 
   private cfg: CarConfig | null = null;
+  private plaque = '';                 // the number on the cockpit's plaques as built ('': a car without them)
   private exterior: THREE.Group | null = null;
   private custom: CustomerStyle | '' = '';
   private cherry: ReturnType<typeof buildVespera> | null = null;
@@ -269,7 +271,10 @@ export class PlayerCar {
     const trim = carFinish();
     if (trim.paint) c = { ...c, paint: trim.paint.hex, finish: trim.paint.finish };
     const o = this.cfg;
-    const carChanged = !o || o.car !== c.car || o.quality !== c.quality || o.mirrors !== c.mirrors || o.edition !== c.edition;
+    // (a Founder Edition's number is cut into its plaques: when it changes, by a restore or a refund, they are made again)
+    const plaque = c.car === FOUNDER_CAR && c.edition !== 'standard' ? plaqueNumber() : '';
+    const carChanged = !o || o.car !== c.car || o.quality !== c.quality || o.mirrors !== c.mirrors || o.edition !== c.edition || plaque !== this.plaque;
+    this.plaque = plaque;
     const paintChanged = !carChanged && (o!.paint !== c.paint || JSON.stringify(o!.finish ?? null) !== JSON.stringify(c.finish ?? null));
     const calKey = (x?: CaliperLook | null) => (x ? `${x.hex}${x.metal ? 'm' : ''}` : '');
     const caliperChanged = !carChanged && calKey(o!.caliper) !== calKey(c.caliper);

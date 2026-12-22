@@ -37,17 +37,29 @@
       "sku": "hypercar-founder",
       "name": "OC Hypercar Founder Edition",
       "kind": "pack",
-      "price_cents": 999,
+      "price_cents": 2499,
       "currency": "usd",
       "mode": "payment",
-      "window": {
-        "until": "2027-03-31T23:59:59-07:00"
-      },
       "serial": true,
+      "limit": 200,
       "grants": [
         "car-oc-hyper",
         "plaque-founder-edition",
         "paint-oc-founder-silver"
+      ],
+      "available": true,
+      "grants_ready": false,
+      "while_subscribed": []
+    },
+    {
+      "sku": "hypercar-regular",
+      "name": "OC Hypercar",
+      "kind": "pack",
+      "price_cents": 999,
+      "currency": "usd",
+      "mode": "payment",
+      "grants": [
+        "car-oc-hyper"
       ],
       "available": true,
       "grants_ready": true,
