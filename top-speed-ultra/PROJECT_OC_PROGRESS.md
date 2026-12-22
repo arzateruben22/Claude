@@ -22,7 +22,7 @@ from real brands; the crown sits on Marcus's head; Nightfall's belt shows across
 - `tests/wardrobe.mjs`: passed. Most triangles at LOD 0/1/2: 55,145 / 13,675 / 2,410 (caps 90,000 / 14,000 / 2,500, none raised). The same test fails on v97 (Chad, 2,746 at LOD 2).
 - New `tests/wardrobe-show.mjs` (backdrops, turn, entrance, Closer, Reduce Motion, the case reveal): passed. `wardrobe-stage`, `-menu`, `-wallet`: passed.
 - `chad-look` 23 passed; `kate-look` passed, after its expected jacket name changed from `bomber` to `coat` (the garment's new name in code).
-- Regression `cast,cast-pack` 21/21, `store` 19/19, `phone`: no failures. These, `chad-look`, `kate-look` and phone-budget ran on the build one line before the last (a small mark on the back of
+- Regression `cast,cast-pack` 21/21, `store` 19/19, `phone` 50/50 passed. These, `chad-look`, `kate-look` and phone-budget ran on the build one line before the last (a small mark on the back of
   the Coastline tee was then taken out); the wardrobe, show and stage tests ran again after it.
 - `phone-budget`, v97 against this: JS heap 105 and 105 MB at the menu, 176.1 and 176.2 in a Pursuit; GPU model 91.4 and 91.5 MB. Traffic varies between runs.
 - `tsc`: clean. `dist/artifact.html`: 16,125,498 bytes (v97: 16,070,150; the limit is 16.78 million).
