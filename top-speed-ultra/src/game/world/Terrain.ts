@@ -22,6 +22,28 @@ interface Tile {
 }
 const tKey = (tx: number, tz: number) => (tx + 512) * 1024 + (tz + 512);
 
+// (the Ultra leap, 2026-12-22) under the film fog (FilmSky: High and Ultra alone define FOG_EXP2), by day: the open ground
+// was one mustard carpet. Its own texture read twice more, wide (patches of 16 and 50 m), puts brush and bare earth over
+// it, more brush the steeper it is, and dries the grass to straw. The patches come from the texture's green over red,
+// which only its earth changes, not its blades. Watered grass is left alone; after dark nothing of this applies
+const FILM_GROUND = /* glsl */`
+  #if defined( FOG_EXP2 ) && defined( USE_MAP ) && NUM_HEMI_LIGHTS > 0
+  {
+    float day = smoothstep( 0.14, 0.32, hemisphereLights[ 0 ].skyColor.b );
+    if ( day > 0.0 ) {
+      vec3 g1 = texture2D( map, vMapUv * 0.113 + 0.37 ).rgb, g2 = texture2D( map, vMapUv.yx * 0.037 ).rgb;
+      float p1 = clamp( ( g1.g / g1.r - 0.70 ) * 9.5, 0.0, 1.0 ), p2 = clamp( ( g2.g / g2.r - 0.70 ) * 9.5, 0.0, 1.0 );
+      float dry = 1.0 - smoothstep( 1.12, 1.32, vColor.g / max( vColor.r, 1e-3 ) );
+      float steep = 1.0 - inverseTransformDirection( normalize( vNormal ), viewMatrix ).y;
+      float brush = smoothstep( 0.52, 0.18, p1 * 0.55 + p2 * 0.45 - steep * 1.6 );
+      float l = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
+      vec3 straw = mix( diffuseColor.rgb, l * vec3( 1.17, 0.96, 0.60 ), 0.6 ) * mix( 0.80, 1.06, p1 ) * mix( 0.84, 1.06, p2 );
+      vec3 film = mix( straw, l * vec3( 0.42, 0.45, 0.22 ), brush * 0.85 );
+      diffuseColor.rgb = mix( diffuseColor.rgb, film, day * dry );
+    }
+  }
+  #endif`;
+
 export class Terrain {
   readonly group = new THREE.Group();
   private tiles = new Map<number, Tile>();
@@ -33,6 +55,7 @@ export class Terrain {
   constructor(private net: Network, private q: QualityPreset) {
     const g = T.ground();
     this.mat = new THREE.MeshStandardMaterial({ map: g.map, normalMap: g.normalMap, normalScale: new THREE.Vector2(0.8, 0.8), vertexColors: true, roughness: 1 });
+    this.mat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + FILM_GROUND); };
     this.group.name = 'terrain';
     const seaMat = new THREE.MeshStandardMaterial({ color: 0x24506a, roughness: 0.18, metalness: 0.1, envMapIntensity: 0.9 });
     this.sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), seaMat);
